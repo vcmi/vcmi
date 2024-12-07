@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - beta
-      - master
+      - googleplay
       - develop
   pull_request:
   workflow_dispatch:
@@ -15,7 +15,7 @@ on:
         default: false
 
 env:
-  VCMI_ENABLE_LTO: ${{ (github.ref == 'refs/heads/master' || inputs.enable_lto) && 'ON' || 'OFF' }}
+  VCMI_ENABLE_LTO: ${{ (github.ref == 'refs/heads/googleplay' || inputs.enable_lto) && 'ON' || 'OFF' }}
   CCACHE_COMPRESSLEVEL: '12'
   SCCACHE_CACHE_ZSTD_LEVEL: '10'
   # Quota fits caches of only develop and beta; release builds on master always start clean
@@ -409,7 +409,7 @@ jobs:
     - name: Configure (non-MSVC)
       if: ${{ !startsWith(matrix.platform, 'msvc') }}
       run: |
-        if [[ ("${{ matrix.preset }}" == "android-conan-ninja-release") && ("${{ github.ref }}" != 'refs/heads/master') ]]; then
+        if [[ ("${{ matrix.preset }}" == "android-conan-ninja-release") && ("${{ github.ref }}" != 'refs/heads/googleplay') ]]; then
           # key1=value1;key2=value2;...
           gradleProperties=$(python3 CI/android/gradle_daily_props.py)
           androidOptions=("-DANDROID_GRADLE_PROPERTIES=$gradleProperties")

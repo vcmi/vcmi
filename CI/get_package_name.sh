@@ -15,14 +15,14 @@ if [ -z "$TMP_PRID" ] || [ "$TMP_PRID" == "false" ]
 then
 	branch_name=$(echo "$TMP_BRANCH" | sed 's/[^[:alnum:]]\+/_/g')
 	VCMI_PACKAGE_FILE_NAME="${VCMI_PACKAGE_FILE_NAME}-branch-${branch_name}-${TMP_COMMIT}"
-	if [ "${branch_name}" != "master" ];
+	if [ "${branch_name}" != "googleplay" ];
 	then
 		VCMI_PACKAGE_NAME_SUFFIX="(branch ${branch_name})"
 	else
 		VCMI_PACKAGE_GOLDMASTER="ON"
 	fi
 	case "${branch_name}" in
-		master) VCMI_PACKAGE_UPDATE_CHANNEL="stable" ;;
+		googleplay) VCMI_PACKAGE_UPDATE_CHANNEL="stable" ;;
 		beta|develop) VCMI_PACKAGE_UPDATE_CHANNEL="${branch_name}" ;;
 	esac
 else
