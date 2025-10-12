@@ -585,6 +585,12 @@ Increases movement speed of units in battle
 
 - val: additional movement speed points
 
+### STACKS_INITIATIVE
+
+Increases initiative of units in battle. Has no effect on creatures without their own initiative, since they act according to their speed
+
+- val: additional initiative points
+
 ### CREATURE_DAMAGE
 
 Increases base damage of creature in battle
