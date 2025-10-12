@@ -112,10 +112,11 @@
 			},
 			"description" : "Cost to resurrect this creature when used as commander; falls back to config/commanders.json when omitted"
 		},
-		"speed" :     { "type" : "number" },
-		"hitPoints" : { "type" : "number" },
-		"attack" :    { "type" : "number" },
-		"defense" :   { "type" : "number" },
+		"speed" :      { "type" : "number" },
+		"initiative" : { "type" : "number" },
+		"hitPoints" :  { "type" : "number" },
+		"attack" :     { "type" : "number" },
+		"defense" :    { "type" : "number" },
 		"damage" : {
 			"type" : "object",
 			"additionalProperties" : false,

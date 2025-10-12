@@ -87,6 +87,11 @@ In order to make functional creature you also need:
 	"defense" : 0,
 	"hitPoints" : 0,
 	"speed" : 0,
+
+	// Optional, position in turn order. Used only if "initiative" module is enabled in game settings
+	// If not set, creature acts according to its speed
+	"initiative" : 0,
+
 	"damage" :
 	{
 		"min" : 0,
