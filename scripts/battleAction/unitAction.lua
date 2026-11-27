@@ -37,4 +37,21 @@ end
 function Script:apply(env, battle, action)
 end
 
+--- Adds the text to the problem, if a problem is given
+function Script:addProblem(problem, textID)
+	if problem then
+		problem:addCustom({ append = { textID } })
+	end
+end
+
+--- Unit named by the destination, or the living unit on its hex
+function Script:getDestinationUnit(battle, destination)
+	return destination.unit or battle:getUnitByPos(destination.hex, true)
+end
+
+--- Spell named by the subtype of the trigger bonuses, or nil
+function Script:getTriggerSpell(bonuses)
+	return LIBRARY:getSpellByName(bonuses:getBonus(1):getSubtype())
+end
+
 return Script

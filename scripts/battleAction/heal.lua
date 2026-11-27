@@ -6,33 +6,17 @@ Script.__index = Script
 
 local SPELL_LIKE_ATTACK = ENUM.SpellMode.spellLikeAttack
 
-local function addProblem(problem, textID)
-	if problem then
-		problem:addCustom({ append = { textID } })
-	end
-end
-
---- Spell of the trigger bonuses of the option or action, or nil
-function Script:getHealerSpell(bonuses)
-	return LIBRARY:getSpellByName(bonuses:getBonus(1):getSubtype())
-end
-
---- Unit named by the destination, or the living unit on its hex
-function Script:getDestinationUnit(battle, destination)
-	return destination.unit or battle:getUnitByPos(destination.hex, true)
-end
-
 --- True if the healer can heal the unit with the spell. Otherwise, explains the reason through `problem`, if given
 function Script:canHeal(battle, healer, spell, healed, problem)
 	if healed:getSide() ~= healer:getSide() then
-		addProblem(problem, "vcmi.battle.problem.healTargetNotOwnSide")
+		self:addProblem(problem, "vcmi.battle.problem.healTargetNotOwnSide")
 		return false
 	end
 
 	-- canCastAt accepts immune units, on which H3 lets spells be wasted, but first aid must not waste the turn of the tent
 	local target = { { unit = healed, hex = healed:getPosition() } }
 	if not battle:canCastAt(healer, spell, SPELL_LIKE_ATTACK, target, problem) or not battle:isReceptive(healer, spell, SPELL_LIKE_ATTACK, healed) then
-		addProblem(problem, "vcmi.battle.problem.healTargetNotHealable")
+		self:addProblem(problem, "vcmi.battle.problem.healTargetNotHealable")
 		return false
 	end
 	return true
@@ -78,9 +62,9 @@ end
 
 function Script:validate(battle, action, problem)
 	local unit = action.actor
-	local spell = self:getHealerSpell(action.bonuses)
+	local spell = self:getTriggerSpell(action.bonuses)
 	if not spell then
-		addProblem(problem, "vcmi.battle.problem.cannotHeal")
+		self:addProblem(problem, "vcmi.battle.problem.cannotHeal")
 		return false
 	end
 
@@ -90,7 +74,7 @@ function Script:validate(battle, action, problem)
 
 	local healed = self:getDestinationUnit(battle, action.target[1])
 	if not healed then
-		addProblem(problem, "vcmi.battle.problem.healTargetNotUnit")
+		self:addProblem(problem, "vcmi.battle.problem.healTargetNotUnit")
 		return false
 	end
 
@@ -99,7 +83,7 @@ end
 
 function Script:apply(env, battle, action)
 	local unit = action.actor
-	local spell = self:getHealerSpell(action.bonuses)
+	local spell = self:getTriggerSpell(action.bonuses)
 
 	if #action.target > 0 then
 		local destination = action.target[1]
