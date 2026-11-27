@@ -142,6 +142,9 @@ std::optional<battle::Target> BattleActionType::buildTarget(const CBattleInfoCal
 
 std::optional<BattleAction> BattleActionType::build(const CBattleInfoCallback & battle, const ActionOption & option, const ActionContext & context) const
 {
+	if(isUnitAction() && !context.actor)
+		throw std::runtime_error("Unit action built without an acting unit");
+
 	const std::optional<battle::Target> target = buildTarget(battle, option, context);
 	if(!target)
 		return std::nullopt;
@@ -149,13 +152,12 @@ std::optional<BattleAction> BattleActionType::build(const CBattleInfoCallback & 
 	BattleAction action;
 	action.actionType = id;
 	action.spell = option.spell;
+	action.subtype = option.subtype;
 	action.setTarget(*target);
 
 	// the context of a hero option may name the active unit, which does not make the action
 	if(isUnitAction())
 	{
-		if(!context.actor)
-			throw std::runtime_error("Unit action built without an acting unit");
 		action.side = context.actor->unitSide();
 		action.stackNumber = context.actor->unitId();
 	}

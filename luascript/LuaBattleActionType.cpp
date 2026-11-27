@@ -43,37 +43,50 @@ std::shared_ptr<LuaContext> LuaBattleActionType::contextOf(const CBattleInfoCall
 	return LuaContext::of(battle.getScriptContextPool(), script);
 }
 
-bool LuaBattleActionType::isAvailable(const CBattleInfoCallback & battle, const battle::Unit & actor, const ActionOption & option) const
+BonusList LuaBattleActionType::getOptionBonuses(const battle::Unit & actor, const ActionOption & option) const
 {
-	return contextOf(battle)->callMethod<bool>("isAvailable", noParameters(), &battle, &actor, api::ActionOptionPayload(option));
+	const auto bonuses = getTriggerBonuses(actor, option.subtype, true);
+	return bonuses ? *bonuses : BonusList();
+}
+
+bool LuaBattleActionType::isAvailable(const CBattleInfoCallback & battle, const battle::Unit & actor, const ActionOption & option, const BonusList & bonuses) const
+{
+	return contextOf(battle)->callMethod<bool>("isAvailable", noParameters(), &battle, &actor, api::ActionOptionPayload(option, bonuses));
 }
 
 int LuaBattleActionType::getPriority(const CBattleInfoCallback & battle, const ActionOption & option, const battle::Unit & actor, const battle::Unit * target) const
 {
-	const auto priority = contextOf(battle)->callMethod<std::optional<int>>("getPriority", noParameters(), &battle, api::ActionOptionPayload(option), &actor, target);
+	const api::ActionOptionPayload optionPayload(option, getOptionBonuses(actor, option));
+	const auto priority = contextOf(battle)->callMethod<std::optional<int>>("getPriority", noParameters(), &battle, optionPayload, &actor, target);
 	return priority.value_or(getConfig().priority);
 }
 
 ActionPreview LuaBattleActionType::preview(const IGameInfoCallback & game, const CBattleInfoCallback & battle, const ActionOption & option, const ActionContext & context) const
 {
 	const bool legal = isLegal(game, battle, option, context);
-	const auto descriptor = contextOf(battle)->callMethod<api::ActionPreviewDescriptor>("preview", noParameters(), &battle, api::ActionOptionPayload(option), api::ActionContextPayload(context, legal));
+	const api::ActionOptionPayload optionPayload(option, getOptionBonuses(*context.actor, option));
+	const auto descriptor = contextOf(battle)->callMethod<api::ActionPreviewDescriptor>("preview", noParameters(), &battle, optionPayload, api::ActionContextPayload(context, legal));
 	return descriptor.toPreview();
 }
 
 std::optional<battle::Target> LuaBattleActionType::buildTarget(const CBattleInfoCallback & battle, const ActionOption & option, const ActionContext & context) const
 {
-	return contextOf(battle)->callMethod<std::optional<battle::Target>>("buildTarget", noParameters(), &battle, api::ActionOptionPayload(option), api::ActionContextPayload(context, false));
+	const api::ActionOptionPayload optionPayload(option, getOptionBonuses(*context.actor, option));
+	return contextOf(battle)->callMethod<std::optional<battle::Target>>("buildTarget", noParameters(), &battle, optionPayload, api::ActionContextPayload(context, false));
 }
 
-bool LuaBattleActionType::validate(const IGameInfoCallback & game, const CBattleInfoCallback & battle, const BattleAction & action, spells::Problem & problem) const
+bool LuaBattleActionType::validateRules(const CBattleInfoCallback & battle, const BattleAction & action, const BonusList & bonuses, spells::Problem & problem) const
 {
-	return contextOf(battle)->callMethod<bool>("validate", noParameters(), &battle, api::BattleActionPayload(battle, action), &problem);
+	return contextOf(battle)->callMethod<bool>("validate", noParameters(), &battle, api::BattleActionPayload(battle, action, bonuses), &problem);
 }
 
 void LuaBattleActionType::apply(IBattleActionEnvironment & env, const CBattleInfoCallback & battle, const BattleAction & action) const
 {
-	contextOf(battle)->callMethod<void>("apply", noParameters(), &env, &battle, api::BattleActionPayload(battle, action));
+	const auto bonuses = getTriggerBonuses(getActor(battle, action), action.subtype, action.subtype.hasValue());
+	if(!bonuses)
+		throw std::runtime_error("Battle action applied without the trigger bonuses that its validation requires: " + action.toString());
+
+	contextOf(battle)->callMethod<void>("apply", noParameters(), &env, &battle, api::BattleActionPayload(battle, action, *bonuses));
 }
 
 }
