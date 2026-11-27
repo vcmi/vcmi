@@ -45,9 +45,10 @@ void RangedAttackAction::collectOptions(const CBattleInfoCallback & battle, cons
 
 int RangedAttackAction::getPriority(const CBattleInfoCallback & battle, const ActionOption & option, const battle::Unit & actor, const battle::Unit * target) const
 {
-	// an area shot at an empty hex is only chosen when no other option is legal there
+	// an area shot at an empty hex is only chosen when no other option is legal there,
+	// but before a unit spell, which falls back to 100 on such hexes
 	if(target == nullptr || !battle.battleMatchOwner(&actor, target) || !target->alive())
-		return 100;
+		return 99;
 
 	return 4;
 }

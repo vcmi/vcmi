@@ -1,0 +1,97 @@
+# Battle Action Scripts
+
+Declared with `"implements" : "battleAction"` in the [scripts](Script_Types.md) section of a mod. This script type holds the rules of a battle action of a unit, such as the built-in `core:heal`. The action itself is declared in the `battleActions` section of a mod and names its script.
+
+## Declaring an action
+
+An action entry in the `battleActions` section:
+
+- `script` - identifier of the `battleAction` script with the rules of the action
+- `priority` - order in which the client tries the actions of a unit for a hovered hex, lower first. Used when the script returns no priority of its own
+- `button` - optional button of the unit action panel that selects the action, with `order` (position in the panel, lower first), `icon` and `tooltip`. A tooltip starting with `@` is the identifier of an existing text
+- `turnStatus` - turn status of the unit once the action starts: `acted` (default), `waiting`, `defended`, or `keep` to leave it as it is
+- `usesUnitSpellcast` - the action uses up the spellcasting of the unit for the turn
+- `tacticsAction` - the action is allowed during the tactics phase
+
+```json
+"battleActions" : {
+	"heal" : {
+		"script" : "healAction",
+		"priority" : 12
+	}
+},
+"scripts" : {
+	"healAction" : {
+		"implements" : "battleAction",
+		"script" : "battleAction/heal",
+		"patches" : [ ],
+		"schema" : { "properties" : {}, "additionalProperties" : false }
+	}
+}
+```
+
+Action and script identifiers are separate: `core:heal` is the action, `core:healAction` its script, and `core:heal` among scripts is a spell effect.
+
+## Writing a script
+
+Scripts are kept in `scripts/battleAction/`. A script derives from the base script `battleAction/unitAction`, which provides a default for every function, and overrides the functions it needs:
+
+```lua
+local Base = require("battleAction/unitAction")
+local Script = setmetatable({}, {__index = Base})
+Script.__index = Script
+
+function Script:isAvailable(battle, unit, option)
+	return unit:hasBonuses({ type = "HEALER" })
+end
+
+return Script
+```
+
+Call other functions of the script through `self`, never through `Base` or a local function, so that a script derived from yours can override them. A script may derive from another action script in the same way, for example `require("battleAction/heal")`.
+
+The functions receive the battle as [Battle](../Lua_Reference/Battle.md), units as [Unit](../Lua_Reference/Unit.md), and the other data as tables: [ActionOption](../Lua_Reference/ActionOption.md), [ActionContext](../Lua_Reference/ActionContext.md) and [BattleAction](../Lua_Reference/BattleAction.md). Changes to these tables have no effect on the game.
+
+## Assumptions and guarantees
+
+- the game calls the functions in any order and any number of times: on the client for every hovered hex, on the server for every action, and in AI for estimates
+- `apply` is called only for an action that passed `validate`
+- the global state of the script is not kept between calls
+
+## Functions
+
+### isAvailable
+
+Signature: `function Script:isAvailable(battle, unit, option)`
+
+Returns true if the action offers the option to the unit on its turn. Default: true.
+
+### getPriority
+
+Signature: `function Script:getPriority(battle, option, unit, target)`
+
+Returns the order in which the client tries the options of the unit for a hovered hex, lower first. `target` is the unit on the hovered hex, or nil. Default: nil, which uses `priority` of the action.
+
+### preview
+
+Signature: `function Script:preview(battle, option, context)`
+
+Returns the [ActionPreview](../Lua_Reference/ActionPreview.md) that the client shows for the option on the hovered hex. `context.legal` is true if clicking the hex makes an action that passes `validate`. Default: the `combatBlocked` cursor for a hex that is not legal, and `combatPointer` otherwise.
+
+### buildTarget
+
+Signature: `function Script:buildTarget(battle, option, context)`
+
+Returns the destinations of the action made by clicking the hovered hex, as a `Destination[]`, or nil if the option has no action for the hex. Default: nil.
+
+### validate
+
+Signature: `function Script:validate(battle, action, problem)`
+
+Returns true if the side may make the action. Otherwise, adds the reason to `problem`, a [SpellProblem](../Lua_Reference/SpellProblem.md). Runs on the server for every action, and on the client to check hovered hexes. Default: false.
+
+### apply
+
+Signature: `function Script:apply(env, battle, action)`
+
+Applies the action through `env`, a [BattleActionEnvironment](../Lua_Reference/BattleActionEnvironment.md). Runs only on the server. Default: does nothing.
