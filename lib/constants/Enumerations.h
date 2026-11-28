@@ -233,7 +233,7 @@ enum class ChangeValueMode : int8_t
 	ABSOLUTE
 };
 
-enum class CombatEventType : int8_t
+enum class BattleEventType : int8_t
 {
 	INVALID = 0,
 	BEFORE_ATTACK = 1,

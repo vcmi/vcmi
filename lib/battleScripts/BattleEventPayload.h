@@ -1,5 +1,5 @@
 /*
- * CombatEventPayload.h, part of VCMI engine
+ * BattleEventPayload.h, part of VCMI engine
  *
  * Authors: listed in file AUTHORS in main folder
  *
@@ -22,7 +22,7 @@ namespace spells
 class Spell;
 }
 
-/// Attack or spell target data reported to combat scripts.
+/// Attack or spell target data reported to battle event scripts.
 /// BEFORE_ATTACK provides only `unit` and `healthBeforeAttack` because damage is not rolled yet.
 struct DLL_LINKAGE AttackedTarget final : public scripting::ApiSerializable<AttackedTarget>
 {
@@ -46,9 +46,9 @@ struct DLL_LINKAGE AttackedTarget final : public scripting::ApiSerializable<Atta
 	}
 };
 
-/// Data describing one specific combat event. Events that carry no data leave every field empty,
+/// Data describing one specific battle event. Events that carry no data leave every field empty,
 /// so a script may read the fields of the event it handles without checking which event fired.
-struct DLL_LINKAGE CombatEventPayload final : public scripting::ApiSerializable<CombatEventPayload>
+struct DLL_LINKAGE BattleEventPayload final : public scripting::ApiSerializable<BattleEventPayload>
 {
 	std::vector<AttackedTarget> targets;
 	const spells::Spell * spell = nullptr;

@@ -86,7 +86,7 @@ end
 return Map
 )lua";
 
-/// Handler that fights the visited pandora: startCombat replaces the box's garrison with 10 pikemen and
+/// Handler that fights the visited pandora: startBattle replaces the box's garrison with 10 pikemen and
 /// pauses; the post-combat resource grant must wait until the battle resolves.
 constexpr auto COMBAT_SCRIPT = R"lua(
 local Map = {}
@@ -101,7 +101,7 @@ end
 
 function Map:onVisit(game, server, object, hero)
 	local player = hero:getOwner()
-	server:startCombat(hero, {
+	server:startBattle(hero, {
 		{10, "core:pikeman"}, {0, ""}, {0, ""}, {0, ""}, {0, ""}, {0, ""}, {0, ""}
 	})
 	server:giveResource(player, LIBRARY:getResourceByName("gold"), 777) -- post-combat; must not run until the battle resolves
@@ -331,7 +331,7 @@ TEST_F(MapScriptTest, showQuestionPausesUntilAnswered)
 	EXPECT_EQ(gems(), baseGems + 1) << "the sibling after showQuestion must run after the answer";
 }
 
-TEST_F(MapScriptTest, startCombatReplacesGarrisonAndPauses)
+TEST_F(MapScriptTest, startBattleReplacesGarrisonAndPauses)
 {
 	auto builder = baseMap(EMapFormat::SOD, COMBAT_SCRIPT);
 	builder.pandora({10, 10, 0});
@@ -349,7 +349,7 @@ TEST_F(MapScriptTest, startCombatReplacesGarrisonAndPauses)
 	const int baseGold = gold();
 
 	auto handle = dispatcher->onObjectVisit(*gameEventCallback, "onVisit", pandora, hero);
-	ASSERT_TRUE(handle.has_value()) << "startCombat must pause the script";
+	ASSERT_TRUE(handle.has_value()) << "startBattle must pause the script";
 
 	// The event army replaced the (empty) garrison, and the post-combat grant has not run yet.
 	ASSERT_EQ(pandora->stacksCount(), 1) << "the event army must be placed into the pandora";

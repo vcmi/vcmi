@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Order in which combat events reach Lua scripts. Nested boxes are loops; dashed boxes are alternative branches. Coordinates are absolute: adding an event means inserting a pill plus its text, then shifting what follows down and growing the enclosing rects. -->
+<!-- Order in which battle events reach Lua scripts. Nested boxes are loops; dashed boxes are alternative branches. Coordinates are absolute: adding an event means inserting a pill plus its text, then shifting what follows down and growing the enclosing rects. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1180" height="1455" viewBox="0 0 1180 1455" font-family="Segoe UI, DejaVu Sans, Helvetica, Arial, sans-serif">
   <rect width="1180" height="1455" fill="#ffffff"/>
   <rect x="16" y="16" width="1148" height="1423" rx="10" fill="#fbfcfe" stroke="#5b7fa6" stroke-width="1.5"/>
-  <text x="30" y="36" font-size="14" fill="#5b7fa6" font-weight="600">the whole combat</text>
+  <text x="30" y="36" font-size="14" fill="#5b7fa6" font-weight="600">the whole battle</text>
   <rect x="30" y="46" width="122" height="25" rx="12.5" fill="#cfe4fb" stroke="#2f6fa8" stroke-width="1.2"/>
   <text x="41" y="63" font-size="13.5" fill="#123a5c" font-weight="600">onBattleSetup</text>
   <text x="164" y="63" font-size="12.5" fill="#555555">every unit, dead ones included - before anything else happens</text>
@@ -13,7 +13,7 @@
   <text x="164" y="118" font-size="12.5" fill="#555555">every unit present, after tactics</text>
   <text x="42" y="146" font-size="12.5" fill="#777777" font-style="italic">opening battle spells are cast</text>
   <rect x="30" y="156" width="1120" height="1269" rx="10" fill="#f6faf5" stroke="#5e8f5e" stroke-width="1.5"/>
-  <text x="44" y="176" font-size="14" fill="#5e8f5e" font-weight="600">for every combat round - until one side is defeated</text>
+  <text x="44" y="176" font-size="14" fill="#5e8f5e" font-weight="600">for every battle round - until one side is defeated</text>
   <rect x="44" y="186" width="114" height="25" rx="12.5" fill="#cfe4fb" stroke="#2f6fa8" stroke-width="1.2"/>
   <text x="55" y="203" font-size="13.5" fill="#123a5c" font-weight="600">onRoundStart</text>
   <text x="170" y="203" font-size="12.5" fill="#555555">every living unit; skipped in round 1, which onBattleStart covers</text>

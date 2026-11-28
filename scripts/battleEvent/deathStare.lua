@@ -1,4 +1,4 @@
-local Base = require("combat/combatScript")
+local Base = require("battleEvent/battleEvent")
 local Script = setmetatable({}, {__index = Base})
 Script.__index = Script
 
@@ -9,7 +9,7 @@ Script.__index = Script
 ---  situation - when the ability applies: "melee", "ranged", "rangedDistancePenalty",
 ---              "rangedWallPenalty" or "rangedDistanceAndWallPenalty". A situation this script
 ---              does not know is left to whatever patches are stacked over it
----  spell     - spell used for immunity, animation and combat log; defaults to death stare
+---  spell     - spell used for immunity, animation and battle log; defaults to death stare
 
 local SPELL = "core:deathStare"
 

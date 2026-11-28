@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "../lib/combatScripts/IDamageCalculatorScript.h"
+#include "../lib/battleScripts/IDamageCalculatorScript.h"
 #include "../lib/bonuses/BonusEnum.h"
 
 namespace scripting

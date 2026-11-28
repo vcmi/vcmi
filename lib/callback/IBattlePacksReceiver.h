@@ -1,5 +1,5 @@
 /*
- * IBattleEventsReceiver.h, part of VCMI engine
+ * IBattlePacksReceiver.h, part of VCMI engine
  *
  * Authors: listed in file AUTHORS in main folder
  *
@@ -33,7 +33,7 @@ class CStack;
 enum class BattleSide : int8_t;
 enum class EGateState : int8_t;
 
-class DLL_LINKAGE IBattleEventsReceiver
+class DLL_LINKAGE IBattlePacksReceiver
 {
 public:
 	virtual void actionFinished(const BattleID & battleID, const BattleAction &action){};//occurs AFTER every action taken by any stack or by the hero

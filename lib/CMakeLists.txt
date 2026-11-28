@@ -552,7 +552,7 @@ set(lib_MAIN_HEADERS
 	callback/CPlayerSpecificInfoCallback.h
 	callback/GameCallbackHolder.h
 	callback/IBattleCallback.h
-	callback/IBattleEventsReceiver.h
+	callback/IBattlePacksReceiver.h
 	callback/IClient.h
 	callback/IGameActionCallback.h
 	callback/CGameInfoCallback.h
@@ -844,9 +844,9 @@ set(lib_MAIN_HEADERS
 	spells/adventure/TownPortalEffect.h
 	spells/adventure/ViewWorldEffect.h
 
-	combatScripts/CombatEventPayload.h
-	combatScripts/ICombatEventScript.h
-	combatScripts/IDamageCalculatorScript.h
+	battleScripts/BattleEventPayload.h
+	battleScripts/IBattleEventScript.h
+	battleScripts/IDamageCalculatorScript.h
 
 	scripting/ScriptHandler.h
 	scripting/ScriptService.h

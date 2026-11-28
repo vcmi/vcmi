@@ -1,25 +1,25 @@
-# Combat Event Scripts
+# Battle Event Scripts
 
-`"implements" : "combatEvent"` in a mod's [scripts](Script_Types.md) section declares a combat event script. These scripts handle unit events during battle, including waits, attacks and round starts. Use them for effects triggered by battle events.
+`"implements" : "battleEvent"` in a mod's [scripts](Script_Types.md) section declares a battle event script. These scripts handle unit events during battle, including waits, attacks and round starts. Use them for effects triggered by battle events.
 
 ## Attaching a script to a unit
 
-A [COMBAT_EVENT_TRIGGER](../Bonus/Bonus_Types.md#combat_event_trigger) bonus assigns a combat event script to a unit. Creature abilities, artifacts, secondary skills and other bonus sources can grant it:
+A [BATTLE_EVENT_TRIGGER](../Bonus/Bonus_Types.md#battle_event_trigger) bonus assigns a battle event script to a unit. Creature abilities, artifacts, secondary skills and other bonus sources can grant it:
 
 ```json
 "drainsLife" : {
-    "type" : "COMBAT_EVENT_TRIGGER",
+    "type" : "BATTLE_EVENT_TRIGGER",
     "subtype" : "lifeDrain",
     "val" : 100
 }
 ```
 
-A spell grants the same bonus for its own duration through the built-in [attachCombatScript](../Entities_Format/Spell_Format.md#attach-combat-script) spell effect:
+A spell grants the same bonus for its own duration through the built-in [attachBattleEvent](../Entities_Format/Spell_Format.md#attach-battle-event) spell effect:
 
 ```json
 "effects" : {
     "attachSpikes" : {
-        "type" : "attachCombatScript",
+        "type" : "attachBattleEvent",
         "eventScript" : "spikes",
         "eventValue" : 10,
         "eventParameters" : { "poison" : true }
@@ -31,12 +31,12 @@ A spell grants the same bonus for its own duration through the built-in [attachC
 
 ## Description shown to the player
 
-Every scripted ability uses the same `COMBAT_EVENT_TRIGGER` bonus type. The script's `description` field provides its player-facing text. `${val}` is replaced with the total value of bonuses granting this script. `${parameterName}` is replaced with the corresponding bonus parameter:
+Every scripted ability uses the same `BATTLE_EVENT_TRIGGER` bonus type. The script's `description` field provides its player-facing text. `${val}` is replaced with the total value of bonuses granting this script. `${parameterName}` is replaced with the corresponding bonus parameter:
 
 ```json
 "lifeDrain" : {
-    "implements" : "combatEvent",
-    "script" : "combat/lifeDrain",
+    "implements" : "battleEvent",
+    "script" : "battleEvent/lifeDrain",
     "patches" : [ ],
     "priority" : 0,
     "schema" : { "properties" : {}, "additionalProperties" : false },
@@ -46,10 +46,10 @@ Every scripted ability uses the same `COMBAT_EVENT_TRIGGER` bonus type. The scri
 
 ## Writing a script
 
-Scripts extend `combatScript` and define only the required event methods. Events without a matching method are skipped:
+Scripts extend `battleEvent` and define only the required event methods. Events without a matching method are skipped:
 
 ```lua
-local Base = require("combat/combatScript")
+local Base = require("battleEvent/battleEvent")
 local Script = setmetatable({}, {__index = Base})
 Script.__index = Script
 
@@ -118,14 +118,14 @@ Handlers:
 - `onBattleStart` - executes once for every unit after tactics and before opening spells. `other` is nil
 - `onRoundStart` - executes for every alive unit at the start of each round after the first. `onBattleStart` covers the first round. `other` is nil
 
-![Order in which combat events fire](Combat_Event_Flow.svg)
+![Order in which battle events fire](Battle_Event_Flow.svg)
 
 Attack events execute in this order for each attack:
 
 ```text
 onBeforeAttack   (attacker)  \  one group, ordered by priority
 onBeforeAttacked (each unit about to be hit)  /
-      ... damage is calculated and applied, combat log entries are added ...
+      ... damage is calculated and applied, battle log entries are added ...
 onAfterAttack    (attacker)  \  one group, ordered by priority
 onAfterAttacked  (each unit that was hit)  /
 ```
@@ -154,7 +154,7 @@ Death events execute after the action that caused them. Deaths from one action f
 
 ## Built-in scripts
 
-Every combat event script declares `priority` in its `scripts` entry. Handlers for the same event execute from lowest to highest priority. The usual value is `0`. The field is required because the fallback bonus order is alphabetical and therefore unsuitable for behavior ordering.
+Every battle event script declares `priority` in its `scripts` entry. Handlers for the same event execute from lowest to highest priority. The usual value is `0`. The field is required because the fallback bonus order is alphabetical and therefore unsuitable for behavior ordering.
 
 Priority also orders death handlers. Resurrection scripts use a priority below 100. Scripts that react to a final death use 100 or higher.
 
@@ -217,9 +217,9 @@ Parameters:
 
 - `val` - chance for each creature to kill one, in percent
 - `situation` - when the ability applies: `"melee"`, `"ranged"`, `"rangedDistancePenalty"`, `"rangedWallPenalty"` or `"rangedDistanceAndWallPenalty"`
-- `spell` - spell used for the animation, immunities and combat log. Defaults to death stare
+- `spell` - spell used for the animation, immunities and battle log. Defaults to death stare
 
-`killsIn` returns the kill count, or nil when the ability does not apply. Override it in a patch to add another situation. `combat/deathStareCommander` is an example:
+`killsIn` returns the kill count, or nil when the ability does not apply. Override it in a patch to add another situation. `battleEvent/deathStareCommander` is an example:
 
 ```lua
 function Script:killsIn(server, battle, unit, other, payload)

@@ -34,14 +34,14 @@ void BattleActionEnvironmentProxy::registerMethods(MethodRegistrar & R)
 			{"target", "Destinations the spell is aimed at."}
 		}, {},
 		"Casts the spell of the unit at the target, with its animation, its effects and the battle log line.");
-	R.function<&BattleActionEnvironmentProxy::fireCombatEvent>("fireCombatEvent",
+	R.function<&BattleActionEnvironmentProxy::fireBattleEvent>("fireBattleEvent",
 		{
-			{"event", "Event to fire, from `ENUM.CombatEvent`."},
+			{"event", "Event to fire, from `ENUM.BattleEvent`."},
 			{"unit",  "Unit the event happens to."},
 			{"other", "Other unit of the event, or nil."},
 			{"spell", "Spell the event is about, or nil."}
 		}, {},
-		"Runs the combat event scripts of the unit and of every other unit reacting to the event.");
+		"Runs the battle event scripts of the unit and of every other unit reacting to the event.");
 	R.method<&IBattleActionEnvironment::triggerObstaclesUnder>("triggerObstaclesUnder",
 		{{"unit", "Unit whose hexes are checked."}}, {},
 		"Triggers the obstacles on the hexes the unit occupies.");
@@ -59,9 +59,9 @@ void BattleActionEnvironmentProxy::castSpell(IBattleActionEnvironment & object, 
 	object.castSpell(caster, spell.getId().toSpell(), mode, level, target);
 }
 
-void BattleActionEnvironmentProxy::fireCombatEvent(IBattleActionEnvironment & object, CombatEventType event, const battle::Unit & unit, const battle::Unit * other, const spells::Spell * spell)
+void BattleActionEnvironmentProxy::fireBattleEvent(IBattleActionEnvironment & object, BattleEventType event, const battle::Unit & unit, const battle::Unit * other, const spells::Spell * spell)
 {
-	object.fireCombatEvent(event, &unit, other, spell ? spell->getId().toSpell() : nullptr);
+	object.fireBattleEvent(event, &unit, other, spell ? spell->getId().toSpell() : nullptr);
 }
 
 int64_t BattleActionEnvironmentProxy::rngInt(IBattleActionEnvironment & object, int64_t low, int64_t high)

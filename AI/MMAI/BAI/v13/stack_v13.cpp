@@ -33,8 +33,8 @@ using GA = Schema::V13::GlobalAttribute;
 
 namespace
 {
-	/// Combat script the name refers to, or NONE if no mod provides it.
-	ScriptID combatScriptID(const std::string & name)
+	/// Battle event script the name refers to, or NONE if no mod provides it.
+	ScriptID battleEventScriptID(const std::string & name)
 	{
 		auto index = LIBRARY->identifiers()->getIdentifier(ModScope::scopeGame(), "script", name, false);
 		return index.has_value() ? ScriptID(*index) : ScriptID::NONE;
@@ -74,24 +74,24 @@ namespace
 	}
 }
 
-bool runsCombatScript(const Bonus & bonus, const std::string & script)
+bool runsBattleEventScript(const Bonus & bonus, const std::string & script)
 {
-	if(bonus.type != BonusType::COMBAT_EVENT_TRIGGER)
+	if(bonus.type != BonusType::BATTLE_EVENT_TRIGGER)
 		return false;
 
-	auto scriptID = combatScriptID(script);
+	auto scriptID = battleEventScriptID(script);
 
 	return scriptID != ScriptID::NONE && bonus.subtype.as<ScriptID>() == scriptID;
 }
 
-bool hasCombatScript(const CStack * cstack, const std::string & script)
+bool hasBattleEventScript(const CStack * cstack, const std::string & script)
 {
-	auto scriptID = combatScriptID(script);
+	auto scriptID = battleEventScriptID(script);
 
 	if(scriptID == ScriptID::NONE)
 		return false;
 
-	return cstack->hasBonus(Selector::typeSubtype(BonusType::COMBAT_EVENT_TRIGGER, BonusSubtypeID(scriptID)));
+	return cstack->hasBonus(Selector::typeSubtype(BonusType::BATTLE_EVENT_TRIGGER, BonusSubtypeID(scriptID)));
 }
 
 // static
@@ -330,10 +330,10 @@ void Stack::processBonuses()
 			case BonusType::ENEMY_DEFENCE_REDUCTION:
 				setflag(F1::ENEMY_DEFENCE_REDUCTION);
 				break;
-			case BonusType::COMBAT_EVENT_TRIGGER:
-				if(runsCombatScript(*bonus, "lifeDrain"))
+			case BonusType::BATTLE_EVENT_TRIGGER:
+				if(runsBattleEventScript(*bonus, "lifeDrain"))
 					setflag(F1::LIFE_DRAIN);
-				else if(runsCombatScript(*bonus, "deathStare"))
+				else if(runsBattleEventScript(*bonus, "deathStare"))
 					setflag(F1::DEATH_STARE);
 				break;
 			case BonusType::DOUBLE_DAMAGE_CHANCE:

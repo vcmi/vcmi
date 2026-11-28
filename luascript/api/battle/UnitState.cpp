@@ -109,7 +109,7 @@ void LuaUnitStateProxy::registerMethods(MethodRegistrar & R)
 		"Marks the unit as transitioning to the ghost state.");
 	R.method<&LuaUnitState::setSummoned>("setSummoned",
 		{{"value", "New summoned flag."}}, {},
-		"Marks the unit as summoned during combat.");
+		"Marks the unit as summoned during battle.");
 
 	// Mutable — other fields
 	R.method<&LuaUnitState::setPosition>("setPosition",

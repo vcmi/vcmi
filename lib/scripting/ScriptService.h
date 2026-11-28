@@ -14,7 +14,7 @@
 
 #include "../constants/EntityIdentifiers.h"
 
-class ICombatEventScript;
+class IBattleEventScript;
 class IDamageCalculatorScript;
 class BattleActionType;
 struct ScriptedBattleActionConfig;
@@ -41,7 +41,7 @@ public:
 
 	/// One creator per script kind. Returning null is a load error, which the handler reports
 	/// rather than passing on.
-	virtual std::shared_ptr<ICombatEventScript> createCombatEventScript(const std::string & scriptId) const = 0;
+	virtual std::shared_ptr<IBattleEventScript> createBattleEventScript(const std::string & scriptId) const = 0;
 	virtual std::shared_ptr<IDamageCalculatorScript> createDamageCalculatorScript(const std::string & scriptId) const = 0;
 	virtual std::shared_ptr<spells::effects::Effect> createSpellEffect(const std::string & scriptId) const = 0;
 	virtual std::shared_ptr<const BattleActionType> createBattleActionType(const std::string & scriptId, BattleActionID id, const ScriptedBattleActionConfig & config) const = 0;
@@ -52,7 +52,7 @@ class ScriptService : boost::noncopyable
 public:
 	virtual ~ScriptService() = default;
 
-	/// Everything the game knows about one script, including the shared instance of a combat event
+	/// Everything the game knows about one script, including the shared instance of a battle event
 	/// script. Throws on an id naming no script, which can only come from content that was never
 	/// validated - there is nothing sensible to hand back for it.
 	virtual const ScriptTypeDescription & getById(ScriptID scriptID) const = 0;

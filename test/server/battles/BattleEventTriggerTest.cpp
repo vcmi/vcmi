@@ -1,5 +1,5 @@
 /*
- * CombatEventTriggerTest.cpp, part of VCMI engine
+ * BattleEventTriggerTest.cpp, part of VCMI engine
  *
  * Authors: listed in file AUTHORS in main folder
  *
@@ -34,13 +34,13 @@ constexpr int markerSpellHit = 128;
 /// The ON_COMBAT_EVENT bonus reacts to events of the unit carrying it with a predefined action -
 /// granting a bonus or casting a spell. This pins that the four events of an attack reach it, on
 /// both sides of that attack.
-class CombatEventTriggerTest : public BattleTestFixture
+class BattleEventTriggerTest : public BattleTestFixture
 {
 public:
 	static constexpr int32_t stackCount = 100;
 
 	/// Makes `unit` grant itself a luck bonus of `marker` whenever `event` happens to it.
-	static void reactWithMarker(CStack * unit, CombatEventType event, int marker)
+	static void reactWithMarker(CStack * unit, BattleEventType event, int marker)
 	{
 		BonusParametersOnCombatEvent::CombatEffectBonus effect;
 		effect.bonus = std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::LUCK, BonusSource::OTHER, marker, BonusSourceID());
@@ -61,7 +61,7 @@ public:
 	}
 };
 
-TEST_F(CombatEventTriggerTest, everyAttackEventReachesItsUnit)
+TEST_F(BattleEventTriggerTest, everyAttackEventReachesItsUnit)
 {
 	startGame();
 	startBattle();
@@ -72,10 +72,10 @@ TEST_F(CombatEventTriggerTest, everyAttackEventReachesItsUnit)
 	// a retaliation would fire the same events again, with the roles swapped
 	blockRetaliation(attacker);
 
-	reactWithMarker(attacker, CombatEventType::BEFORE_ATTACK, markerBeforeAttack);
-	reactWithMarker(attacker, CombatEventType::AFTER_ATTACK, markerAfterAttack);
-	reactWithMarker(defender, CombatEventType::BEFORE_ATTACKED, markerBeforeAttacked);
-	reactWithMarker(defender, CombatEventType::AFTER_ATTACKED, markerAfterAttacked);
+	reactWithMarker(attacker, BattleEventType::BEFORE_ATTACK, markerBeforeAttack);
+	reactWithMarker(attacker, BattleEventType::AFTER_ATTACK, markerAfterAttack);
+	reactWithMarker(defender, BattleEventType::BEFORE_ATTACKED, markerBeforeAttacked);
+	reactWithMarker(defender, BattleEventType::AFTER_ATTACKED, markerAfterAttacked);
 
 	ASSERT_EQ(markersOf(attacker), 0);
 	ASSERT_EQ(markersOf(defender), 0);
@@ -88,7 +88,7 @@ TEST_F(CombatEventTriggerTest, everyAttackEventReachesItsUnit)
 }
 
 /// Verifies one ACTION_FINISHED event per participant after UNIT_DEATH
-TEST_F(CombatEventTriggerTest, deathAndTheEndOfAnActionReachEvenTheUnitTheActionKilled)
+TEST_F(BattleEventTriggerTest, deathAndTheEndOfAnActionReachEvenTheUnitTheActionKilled)
 {
 	startGame();
 	startBattle();
@@ -100,9 +100,9 @@ TEST_F(CombatEventTriggerTest, deathAndTheEndOfAnActionReachEvenTheUnitTheAction
 	attacker->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::ADDITIONAL_ATTACK, BonusSource::OTHER, 1, BonusSourceID()));
 	ASSERT_EQ(attacker->getTotalAttacks(false), 2);
 
-	reactWithMarker(victim, CombatEventType::UNIT_DEATH, markerDeath);
-	reactWithMarker(victim, CombatEventType::ACTION_FINISHED, markerActionFinished);
-	reactWithMarker(attacker, CombatEventType::ACTION_FINISHED, markerActionFinished);
+	reactWithMarker(victim, BattleEventType::UNIT_DEATH, markerDeath);
+	reactWithMarker(victim, BattleEventType::ACTION_FINISHED, markerActionFinished);
+	reactWithMarker(attacker, BattleEventType::ACTION_FINISHED, markerActionFinished);
 
 	beginCombat();
 
@@ -114,7 +114,7 @@ TEST_F(CombatEventTriggerTest, deathAndTheEndOfAnActionReachEvenTheUnitTheAction
 }
 
 /// Verifies separate movement events for approach and RETURN_AFTER_STRIKE
-TEST_F(CombatEventTriggerTest, theStepBackAfterStrikingIsAnnouncedAsAMove)
+TEST_F(BattleEventTriggerTest, theStepBackAfterStrikingIsAnnouncedAsAMove)
 {
 	constexpr int attackFromHex = leftHex + 3;
 	constexpr int targetHex = leftHex + 4;
@@ -130,7 +130,7 @@ TEST_F(CombatEventTriggerTest, theStepBackAfterStrikingIsAnnouncedAsAMove)
 	// Keep the attacker alive for the return movement.
 	blockRetaliation(attacker);
 
-	reactWithMarker(attacker, CombatEventType::AFTER_MOVE, markerMove);
+	reactWithMarker(attacker, BattleEventType::AFTER_MOVE, markerMove);
 
 	beginCombat();
 
@@ -141,7 +141,7 @@ TEST_F(CombatEventTriggerTest, theStepBackAfterStrikingIsAnnouncedAsAMove)
 }
 
 /// Verifies that script-applied spells do not generate SPELL_HIT
-TEST_F(CombatEventTriggerTest, aScriptedCastIsNoSpellHit)
+TEST_F(BattleEventTriggerTest, aScriptedCastIsNoSpellHit)
 {
 	startGame();
 
@@ -155,7 +155,7 @@ TEST_F(CombatEventTriggerTest, aScriptedCastIsNoSpellHit)
 	CStack * bystander = addStack(BattleSide::DEFENDER, creatureByName("core:pikeman"), BattleHex(rightHex + 1), stackCount);
 	CStack * killer = addStack(BattleSide::ATTACKER, creatureByName("core:pikeman"), BattleHex(leftHex), stackCount);
 
-	reactWithMarker(bystander, CombatEventType::SPELL_HIT, markerSpellHit);
+	reactWithMarker(bystander, BattleEventType::SPELL_HIT, markerSpellHit);
 
 	beginCombat();
 
@@ -187,7 +187,7 @@ struct ActionEventCase
 {
 	const char * name;
 	int creature;
-	CombatEventType event;
+	BattleEventType event;
 	/// Grants the unit what the action needs and returns the action.
 	BattleAction (*setUp)(CStack * unit, const CStack * ally);
 };
@@ -195,7 +195,7 @@ struct ActionEventCase
 }
 
 /// Events that the actions other than an attack fire for the acting unit.
-class ActionEventTest : public CombatEventTriggerTest, public ::testing::WithParamInterface<ActionEventCase>
+class ActionEventTest : public BattleEventTriggerTest, public ::testing::WithParamInterface<ActionEventCase>
 {
 };
 
@@ -216,29 +216,29 @@ TEST_P(ActionEventTest, actionFiresEventOnce)
 }
 
 INSTANTIATE_TEST_SUITE_P(Actions, ActionEventTest, ::testing::Values(
-	ActionEventCase{"wait", pikeman, CombatEventType::WAIT, [](CStack * unit, const CStack *)
+	ActionEventCase{"wait", pikeman, BattleEventType::WAIT, [](CStack * unit, const CStack *)
 	{
 		return BattleAction::makeWait(unit);
 	}},
-	ActionEventCase{"defend", pikeman, CombatEventType::DEFEND, [](CStack * unit, const CStack *)
+	ActionEventCase{"defend", pikeman, BattleEventType::DEFEND, [](CStack * unit, const CStack *)
 	{
 		return BattleAction::makeDefend(unit);
 	}},
-	ActionEventCase{"walkBeforeMove", pikeman, CombatEventType::BEFORE_MOVE, [](CStack * unit, const CStack *)
+	ActionEventCase{"walkBeforeMove", pikeman, BattleEventType::BEFORE_MOVE, [](CStack * unit, const CStack *)
 	{
 		return BattleAction::makeMove(unit, BattleHex(5, 5));
 	}},
-	ActionEventCase{"walkAfterMove", pikeman, CombatEventType::AFTER_MOVE, [](CStack * unit, const CStack *)
+	ActionEventCase{"walkAfterMove", pikeman, BattleEventType::AFTER_MOVE, [](CStack * unit, const CStack *)
 	{
 		return BattleAction::makeMove(unit, BattleHex(5, 5));
 	}},
-	ActionEventCase{"creatureSpell", stormElemental, CombatEventType::UNIT_SPELLCAST, [](CStack * unit, const CStack * ally)
+	ActionEventCase{"creatureSpell", stormElemental, BattleEventType::UNIT_SPELLCAST, [](CStack * unit, const CStack * ally)
 	{
 		battle::Target target;
 		target.emplace_back(ally);
 		return BattleAction::makeUnitSpell(unit, target, SpellID::PROTECTION_FROM_AIR);
 	}},
-	ActionEventCase{"walkAndCast", pikeman, CombatEventType::UNIT_SPELLCAST, [](CStack * unit, const CStack * ally)
+	ActionEventCase{"walkAndCast", pikeman, BattleEventType::UNIT_SPELLCAST, [](CStack * unit, const CStack * ally)
 	{
 		BattleTestFixture::grantSpell(unit, BonusType::ADJACENT_SPELLCASTER, SpellID::BLESS, 0);
 		return BattleAction::makeAdjacentSpell(unit, ally->getPosition().cloneInDirection(BattleHex::LEFT), ally, SpellID::BLESS);
@@ -246,14 +246,14 @@ INSTANTIATE_TEST_SUITE_P(Actions, ActionEventTest, ::testing::Values(
 ),
 	[](const ::testing::TestParamInfo<ActionEventCase> & info) { return info.param.name; });
 
-TEST_F(CombatEventTriggerTest, refusedWalkFiresNoMoveEvent)
+TEST_F(BattleEventTriggerTest, refusedWalkFiresNoMoveEvent)
 {
 	startGame();
 	startBattle();
 
 	CStack * unit = addStack(BattleSide::ATTACKER, CreatureID(pikeman), BattleHex(3, 5), 10);
-	reactWithMarker(unit, CombatEventType::BEFORE_MOVE, 1);
-	reactWithMarker(unit, CombatEventType::AFTER_MOVE, 2);
+	reactWithMarker(unit, BattleEventType::BEFORE_MOVE, 1);
+	reactWithMarker(unit, BattleEventType::AFTER_MOVE, 2);
 
 	// out of the reach of a pikeman
 	ASSERT_FALSE(act(BattleAction::makeMove(unit, BattleHex(9, 5))));

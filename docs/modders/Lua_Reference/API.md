@@ -66,4 +66,4 @@ Auto-generated from C++ host bindings via `vcmiserver --export-lua-docs`. Do not
 - [PlayerStatus](PlayerStatus.md)
 - [ComponentType](ComponentType.md)
 - [SpellMode](SpellMode.md)
-- [CombatEvent](CombatEvent.md)
+- [BattleEvent](BattleEvent.md)

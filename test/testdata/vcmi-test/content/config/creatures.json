@@ -1,4 +1,4 @@
-// Creatures carrying combat scripts that no Heroes 3 creature has, so that the scripts can be
+// Creatures carrying battle event scripts that no Heroes 3 creature has, so that the scripts can be
 // tested in a real battle. Stats are deliberately flat - equal minimum and maximum damage, no
 // abilities beyond the tested one - so that what a scenario measures is the script and not a
 // damage roll. Graphics and sounds are borrowed from the pikeman; nothing here is ever rendered.
@@ -39,7 +39,7 @@
 		{
 			"transmutes" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "transmutation",
 				"val" : 100,
 				"addInfo" : { "creature" : "core:pikeman", "transmuteBy" : "count" }
@@ -63,7 +63,7 @@
 		{
 			"transmutes" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "transmutation",
 				"val" : 100,
 				"addInfo" : { "creature" : "core:pikeman", "transmuteBy" : "health" }
@@ -87,7 +87,7 @@
 		{
 			"destroys" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "destruction",
 				"val" : 100,
 				"addInfo" : { "killBy" : "percentage", "amount" : 20 }
@@ -111,7 +111,7 @@
 		{
 			"destroys" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "destruction",
 				"val" : 100,
 				"addInfo" : { "killBy" : "count", "amount" : 7 }
@@ -135,7 +135,7 @@
 		{
 			"stealsSouls" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "soulSteal",
 				"val" : 2,
 				"addInfo" : { "permanent" : false }
@@ -159,7 +159,7 @@
 		{
 			"enchanted" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "enchanted",
 				"addInfo" : { "spell" : "core:bloodlust", "massive" : false }
 			}
@@ -182,7 +182,7 @@
 		{
 			"enchanted" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "enchanted",
 				"addInfo" : { "spell" : "core:bloodlust", "massive" : true }
 			}
@@ -205,7 +205,7 @@
 		{
 			"enchanted" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "enchanted",
 				"val" : 2,
 				"addInfo" : { "spell" : "core:bloodlust", "massive" : false }
@@ -231,7 +231,7 @@
 		{
 			"summonsGuardians" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "summonGuardians",
 				"val" : 50,
 				"addInfo" : { "creature" : "core:pikeman" }
@@ -255,7 +255,7 @@
 		{
 			"summonsGuardians" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "summonGuardians",
 				"val" : 50,
 				"addInfo" : { "creature" : "core:wyvern" }
@@ -280,7 +280,7 @@
 		{
 			"summonsGuardians" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "summonGuardians",
 				"val" : 50,
 				"addInfo" : { "creature" : "core:pikeman" }
@@ -305,7 +305,7 @@
 		{
 			"summonsGuardians" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "summonGuardians",
 				"val" : 50,
 				"addInfo" : { "creature" : "core:wyvern" }
@@ -395,7 +395,7 @@
 		"sound" : {},
 		"abilities" :
 		{
-			"detonates" : { "type" : "COMBAT_EVENT_TRIGGER", "subtype" : "automatonDetonation" },
+			"detonates" : { "type" : "BATTLE_EVENT_TRIGGER", "subtype" : "automatonDetonation" },
 			// Removing the corpse prevents repeated detonation in a chain.
 			"removeCorpse" : { "type" : "DISINTEGRATE" }
 		}
@@ -414,7 +414,7 @@
 		"fightValue" : 100, "aiValue" : 100,
 		"graphics" : { "animation" : "CPKMAN.DEF", "animationTime" : { "attack" : 1.0, "walk" : 1.0, "idle" : 1.0 }, "timeBetweenFidgets" : 1 },
 		"sound" : {},
-		"abilities" : { "devours" : { "type" : "COMBAT_EVENT_TRIGGER", "subtype" : "devourCorpses" } }
+		"abilities" : { "devours" : { "type" : "BATTLE_EVENT_TRIGGER", "subtype" : "devourCorpses" } }
 	},
 
 	// Double-wide footprint is required for cone-origin tests.

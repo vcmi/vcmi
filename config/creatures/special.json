@@ -83,7 +83,7 @@
 			{
 				"type" : "SIEGE_WEAPON"
 			},
-			"heroAttackDamage" : { "type" : "COMBAT_EVENT_TRIGGER", "subtype" : "ballistaDamage", "val" : 1 },
+			"heroAttackDamage" : { "type" : "BATTLE_EVENT_TRIGGER", "subtype" : "ballistaDamage", "val" : 1 },
 			"shooter" :
 			{
 				"type" : "SHOOTER"
@@ -186,7 +186,7 @@
 			"attackAlwaysZero" : { "type" : "PRIMARY_SKILL", "subtype" : "attack", "val" : 0, "valueType" : "AT_MOST" },
 			"noArcheryBonuses" : { "type" : "PERCENTAGE_DAMAGE_BOOST", "subtype" : "damageTypeRanged", "val" : 0, "valueType" : "AT_MOST" },
 			"cpuControlled" : { "type" : "CPU_CONTROLLED" },
-			"townDamage" : { "type" : "COMBAT_EVENT_TRIGGER", "subtype" : "arrowTowerDamage" }
+			"townDamage" : { "type" : "BATTLE_EVENT_TRIGGER", "subtype" : "arrowTowerDamage" }
 		},
 		"graphics" :
 		{

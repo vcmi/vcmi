@@ -137,7 +137,7 @@ TEST(JsonTest, conflictDetectionTestArrayAppendAlwaysSafe)
 	EXPECT_EQ(result.Struct().size(), 0);
 }
 
-/// A script declares what its kind needs: every one of them a schema, and a combat event script
+/// A script declares what its kind needs: every one of them a schema, and a battle event script
 /// also the description and the priority that decide how its ability reads and when it runs.
 class ScriptSchemaTest : public ::testing::Test
 {
@@ -157,11 +157,11 @@ public:
 	}
 };
 
-TEST_F(ScriptSchemaTest, combatEventScriptDeclaresEverythingItsKindNeeds)
+TEST_F(ScriptSchemaTest, battleEventScriptDeclaresEverythingItsKindNeeds)
 {
 	EXPECT_TRUE(isValid(R"({
-		"implements" : "combatEvent",
-		"script" : "combat/spikes",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/spikes",
 		"patches" : [ ],
 		"priority" : 0,
 		"schema" : { "properties" : {}, "additionalProperties" : false },
@@ -169,22 +169,22 @@ TEST_F(ScriptSchemaTest, combatEventScriptDeclaresEverythingItsKindNeeds)
 	})"));
 }
 
-TEST_F(ScriptSchemaTest, combatEventScriptWithoutPriorityIsRejected)
+TEST_F(ScriptSchemaTest, battleEventScriptWithoutPriorityIsRejected)
 {
 	EXPECT_FALSE(isValid(R"({
-		"implements" : "combatEvent",
-		"script" : "combat/spikes",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/spikes",
 		"patches" : [ ],
 		"schema" : { "properties" : {}, "additionalProperties" : false },
 		"description" : "{Spikes}"
 	})"));
 }
 
-TEST_F(ScriptSchemaTest, combatEventScriptWithoutDescriptionIsRejected)
+TEST_F(ScriptSchemaTest, battleEventScriptWithoutDescriptionIsRejected)
 {
 	EXPECT_FALSE(isValid(R"({
-		"implements" : "combatEvent",
-		"script" : "combat/spikes",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/spikes",
 		"patches" : [ ],
 		"priority" : 0,
 		"schema" : { "properties" : {}, "additionalProperties" : false }

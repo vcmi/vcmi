@@ -147,7 +147,7 @@ TEST_F(TargetConditionTest, SerializesObjectConditions)
 	JsonNode & condition = config["noneOf"]["rebirth"];
 	condition["type"].String() = "bonus";
 	condition["mode"].String() = "absolute";
-	condition["bonusType"].String() = "COMBAT_EVENT_TRIGGER";
+	condition["bonusType"].String() = "BATTLE_EVENT_TRIGGER";
 	condition["bonusSubtype"].String() = "rebirth";
 
 	// object without mode is reported and skipped

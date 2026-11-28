@@ -89,7 +89,7 @@ function AdventureServer:giveResource(player, resource, amount) end
 ---@param owner integer # New owner. Pass the neutral player to make the object unowned.
 function AdventureServer:setOwner(object, owner) end
 
----Teaches a spell to a hero, writing it into the hero's spellbook. The hero needs a spellbook for the spell to be usable in combat. Teaching a spell the hero already knows does nothing.
+---Teaches a spell to a hero, writing it into the hero's spellbook. The hero needs a spellbook for the spell to be usable in battle. Teaching a spell the hero already knows does nothing.
 ---@param hero HeroInstance # Hero that learns the spell.
 ---@param spell Spell # Spell to teach, as returned by Services:getSpellByName.
 function AdventureServer:grantSpell(hero, spell) end
@@ -148,7 +148,7 @@ function AdventureServer:grantWarMachine(hero, machine) end
 ---@param machine Artifact # War machine to remove, as returned by Services:getArtifactByName.
 function AdventureServer:takeWarMachine(hero, machine) end
 
----Gives a spellbook to a hero, without which learned spells cannot be cast in combat. Does nothing if the hero already has a spellbook.
+---Gives a spellbook to a hero, without which learned spells cannot be cast in battle. Does nothing if the hero already has a spellbook.
 ---@param hero HeroInstance # Hero that receives the spellbook.
 function AdventureServer:grantSpellbook(hero) end
 
@@ -204,11 +204,11 @@ function AdventureServer:showMessage(player, text, components, soundID, windowTy
 ---@param components Component[]? # Optional icons shown under the text.
 function AdventureServer:spawnDialog(player, text, mode, components) end
 
----Internal plumbing for the startCombat helper: replaces the host object's garrison with the given creatures and starts a battle against the visiting hero. Scripts should call startCombat instead.
+---Internal plumbing for the startBattle helper: replaces the host object's garrison with the given creatures and starts a battle against the visiting hero. Scripts should call startBattle instead.
 ---@param host MapObject # The visited event/pandora whose garrison is replaced with the opposing army.
 ---@param hero HeroInstance # Hero that fights the army.
 ---@param army any # List of {count, creatureKey} pairs describing the opposing army.
-function AdventureServer:spawnCombat(host, hero, army) end
+function AdventureServer:spawnBattle(host, hero, army) end
 
 ---A static artifact definition from the game database. Identifies an artifact kind; concrete instances worn by heroes are a separate concept not currently exposed to scripts.
 ---@class Artifact
@@ -430,12 +430,12 @@ local BattleActionEnvironment = {}
 ---@param target Destination[] # Destinations the spell is aimed at.
 function BattleActionEnvironment:castSpell(caster, spell, mode, level, target) end
 
----Runs the combat event scripts of the unit and of every other unit reacting to the event.
----@param event CombatEvent # Event to fire, from `ENUM.CombatEvent`.
+---Runs the battle event scripts of the unit and of every other unit reacting to the event.
+---@param event BattleEvent # Event to fire, from `ENUM.BattleEvent`.
 ---@param unit Unit # Unit the event happens to.
 ---@param other Unit # Other unit of the event, or nil.
 ---@param spell Spell # Spell the event is about, or nil.
-function BattleActionEnvironment:fireCombatEvent(event, unit, other, spell) end
+function BattleActionEnvironment:fireBattleEvent(event, unit, other, spell) end
 ---@field bonuses BonusList # Trigger bonuses of the unit that grant the action, all with the same subtype. Empty for an action without a trigger.
 
 ---Triggers the obstacles on the hexes the unit occupies.
@@ -524,7 +524,7 @@ function BattleHexArray:size() end
 ---@return BattleHex
 function BattleHexArray:at(index) end
 
----The authoritative battle mutation interface. Available only to scripts running on the server: spawn or remove battle units, move them, deal damage, alter bonuses, drop obstacles, append to the combat log, draw from the seeded RNG. Every call emits a network pack so clients receive the resulting state change.
+---The authoritative battle mutation interface. Available only to scripts running on the server: spawn or remove battle units, move them, deal damage, alter bonuses, drop obstacles, append to the battle log, draw from the seeded RNG. Every call emits a network pack so clients receive the resulting state change.
 ---@class BattleServer
 local BattleServer = {}
 
@@ -624,14 +624,21 @@ function BattleServer:rngInt(low, high) end
 ---@return integer # How many of them succeeded.
 function BattleServer:rngBinomial(trials, chance) end
 
----Rolls a chance-based combat ability. Use this rather than `rngInt` for abilities that trigger with a percentage chance - it draws from the per-army biased sequence
+---Rolls a chance-based ability of a unit. Use this instead of `rngInt` for abilities that trigger with a percentage chance - it draws from the per-army biased sequence.
+---@param battle Battle # Battle the acting unit fights in.
+---@param actor Unit # Unit whose ability is being rolled.
+---@param percentageChance integer # Chance to succeed, in percent.
+---@return boolean # True if the ability triggers.
+function BattleServer:rollAbility(battle, actor, percentageChance) end
+
+---Deprecated, renamed to `rollAbility`.
 ---@param battle Battle # Battle the acting unit fights in.
 ---@param actor Unit # Unit whose ability is being rolled.
 ---@param percentageChance integer # Chance to succeed, in percent.
 ---@return boolean # True if the ability triggers.
 function BattleServer:rollCombatAbility(battle, actor, percentageChance) end
 
----Casts a spell as a passive ability of the caster: announces it so that clients play its animation and sound, filters the targets through the spell's own immunity rules, and applies its effects with the given magnitude. Casting this way never fires a combat event, so a script that casts cannot re-enter itself.
+---Casts a spell as a passive ability of the caster: announces it so that clients play its animation and sound, filters the targets through the spell's own immunity rules, and applies its effects with the given magnitude. Casting this way never fires a battle event, so a script that casts cannot re-enter itself.
 ---@param battle Battle # Battle the spell is cast in.
 ---@param caster Unit # Unit whose ability casts the spell.
 ---@param spell Spell # Spell to cast.
@@ -686,7 +693,7 @@ function Bonus:getSourceID() end
 ---@return BonusSource
 function Bonus:getSource() end
 
----Returns the kind of combat the bonus is limited to. A bonus that applies to melee only is silently absent while shooting, and the other way round.
+---Returns the kind of attack the bonus is limited to. A bonus that applies to melee only has no effect on ranged attacks, and the other way round.
 ---@return BonusLimitEffect
 function Bonus:getEffectRange() end
 
@@ -896,7 +903,7 @@ function Creature:isDoubleWide() end
 ---@field BonusDuration BonusDuration # Lifetime selectors used by Bonus / BonusDescriptor `duration`.
 ---@field BonusSource BonusSource # Origin classes used by Bonus / BonusDescriptor `sourceType`.
 ---@field BonusValueType BonusValueType # Combination rules used by Bonus / BonusDescriptor `valueType`.
----@field BonusLimitEffect BonusLimitEffect # Kinds of combat a bonus is limited to, used by Bonus `effectRange`.
+---@field BonusLimitEffect BonusLimitEffect # Kinds of attack a bonus is limited to, used by Bonus `effectRange`.
 ---@field ObstacleType ObstacleType # Obstacle categories used by SpellObstacleDescriptor `obstacleType`.
 ---@field WallPart WallPart # Town-wall sections referenced by siege APIs and `catapultAttack`.
 ---@field BattleSide BattleSide # Battlefield side identifiers: none / attacker / defender.
@@ -926,7 +933,7 @@ local HealPower = {
     ---Resurrected troops persist into the post-battle stack state.
     permanent = 1,
 ---@field SpellMode SpellMode # Ways a spell is cast, used by BattleActionEnvironment `castSpell`.
----@field CombatEvent CombatEvent # Combat events, used by BattleActionEnvironment `fireCombatEvent`.
+---@field BattleEvent BattleEvent # Battle events, used by BattleActionEnvironment `fireBattleEvent`.
 }
 
 ---Error codes returned from spell-cast validation.
@@ -1066,10 +1073,10 @@ local BonusValueType = {
     independentMin = 7,
 }
 
----Kinds of combat a bonus is limited to, used by Bonus `effectRange`.
+---Kinds of attack a bonus is limited to, used by Bonus `effectRange`.
 ---@enum BonusLimitEffect
 local BonusLimitEffect = {
-    ---Applies to every kind of combat.
+    ---Applies to every kind of attack.
     noLimit = 0,
     ---Applies only while shooting.
     onlyDistanceFight = 1,
@@ -1260,9 +1267,9 @@ local SpellMode = {
     spellLikeAttack = 4,
 }
 
----Combat events, used by BattleActionEnvironment `fireCombatEvent`.
----@enum CombatEvent
-local CombatEvent = {
+---Battle events, used by BattleActionEnvironment `fireBattleEvent`.
+---@enum BattleEvent
+local BattleEvent = {
     ---A unit cast its active spell.
     unitSpellcast = 9,
 }
@@ -1560,7 +1567,7 @@ function Spell:getNameTextID() end
 ---@return boolean
 function Spell:isAdventure() end
 
----True if the spell can only be cast during combat.
+---True if the spell can only be cast in battle.
 ---@return boolean
 function Spell:isCombat() end
 
@@ -1793,7 +1800,7 @@ function SpellSchool:getJsonKey() end
 ---@return string
 function SpellSchool:getNameTextID() end
 
----A creature stack as it exists in an army outside of combat (hero slot, town garrison, or any other map object). Carries the creature type, current count, and any bonuses it contributes. For the battle-side view of the same stack, see Unit.
+---A creature stack as it exists in an army outside of battle (hero slot, town garrison, or any other map object). Carries the creature type, current count, and any bonuses it contributes. For the battle-side view of the same stack, see Unit.
 ---@class StackInstance
 local StackInstance = {}
 
@@ -1837,7 +1844,7 @@ function TownInstance:getGarrisonHero() end
 ---@return Faction # Faction of the town, comparable with the result of Services:getFactionByName.
 function TownInstance:getFaction() end
 
----Represents a creature stack participating in the current battle. Provides access to the live combat state — position, owner, current health, applied bonuses, ability checks. To stage modifications, copy into a UnitState, edit it, then commit via server.
+---Represents a creature stack participating in the current battle. Provides access to the live battle state — position, owner, current health, applied bonuses, ability checks. To stage modifications, copy into a UnitState, edit it, then commit via server.
 ---@class Unit
 local Unit = {}
 
@@ -2180,7 +2187,7 @@ function UnitState:setGhost(value) end
 ---@param value boolean # New ghost-pending flag.
 function UnitState:setGhostPending(value) end
 
----Marks the unit as summoned during combat.
+---Marks the unit as summoned during battle.
 ---@param value boolean # New summoned flag.
 function UnitState:setSummoned(value) end
 

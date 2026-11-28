@@ -1,6 +1,6 @@
 # Unit
 
-Represents a creature stack participating in the current battle. Provides access to the live combat state — position, owner, current health, applied bonuses, ability checks. To stage modifications, copy into a UnitState, edit it, then commit via server.
+Represents a creature stack participating in the current battle. Provides access to the live battle state — position, owner, current health, applied bonuses, ability checks. To stage modifications, copy into a UnitState, edit it, then commit via server.
 
 ### getBonuses
 

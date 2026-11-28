@@ -248,9 +248,10 @@
 			"additionalProperties" : false
 		}
 	},
-	"attachCombatScript" : {
+	"attachBattleEvent" : {
 		"implements" : "spellEffect",
-		"script" : "spells/attachCombatScript",
+		"compatibilityIdentifiers" : [ "attachCombatScript" ], // MOD COMPATIBILITY: remove after 1.8 release
+		"script" : "spells/attachBattleEvent",
 		"patches" : [ ],
 		"schema" : {
 			"properties" : {

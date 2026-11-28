@@ -1,6 +1,6 @@
 -- Runtime layer stacked over a map's event-handler table (available here as the global Base).
 -- Decorates the raw AdventureServer proxy with the blocking actions (showQuestion /
--- showRewardsMessage / startCombat / grantCreatures) and drives handlers as coroutines so those
+-- showRewardsMessage / startBattle / grantCreatures) and drives handlers as coroutines so those
 -- actions can pause the script until the player replies. Returns a {run, resume} driver; other lookups (e.g. init)
 -- fall through to the handler table via __index.
 
@@ -27,12 +27,14 @@ local function wrapServer(raw, player, host, town)
 		coroutine.yield()
 		if reward then reward() end
 	end
-	function server:startCombat(hero, slots)
+	function server:startBattle(hero, slots)
 		-- Reuses the visited event/pandora (an armed instance) as the opposing army: its garrison is
 		-- replaced with the event's creatures and a battle starts. The coroutine pauses until it ends.
-		raw:spawnCombat(host, hero, slots)
+		raw:spawnBattle(host, hero, slots)
 		coroutine.yield()
 	end
+	-- MOD COMPATIBILITY: remove after 1.8 release - name used before the release, by maps and saves converted then
+	server.startCombat = server.startBattle
 	function server:grantCreatures(hero, creature, count)
 		-- Creatures that do not fit into the hero's army wait in the visited object or in the town garrison
 		-- while a garrison window is open. The coroutine pauses until it closes.

@@ -1,6 +1,6 @@
-# CombatEvent
+# BattleEvent
 
-Combat events, used by BattleActionEnvironment `fireCombatEvent`.
+Battle events, used by BattleActionEnvironment `fireBattleEvent`.
 
 | Key | Value | Description |
 | --- | ----- | ----------- |

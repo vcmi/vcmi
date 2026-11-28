@@ -3,8 +3,8 @@
 // spelled out twice. A mod is expected to declare the text right here instead.
 {
 	"transmutation" : {
-		"implements" : "combatEvent",
-		"script" : "combat/transmutation",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/transmutation",
 		"patches" : [ ],
 		"priority" : 300,
 		"schema" : {
@@ -17,8 +17,8 @@
 		"description" : ""
 	},
 	"summonGuardians" : {
-		"implements" : "combatEvent",
-		"script" : "combat/summonGuardians",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/summonGuardians",
 		"patches" : [ ],
 		"priority" : 0,
 		"schema" : {
@@ -31,8 +31,8 @@
 		"description" : ""
 	},
 	"enchanted" : {
-		"implements" : "combatEvent",
-		"script" : "combat/enchanted",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/enchanted",
 		"patches" : [ ],
 		"priority" : 0,
 		"schema" : {
@@ -48,8 +48,8 @@
 		"description" : ""
 	},
 	"ballistaDamage" : {
-		"implements" : "combatEvent",
-		"script" : "combat/ballistaDamage",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/ballistaDamage",
 		"patches" : [ ],
 		"priority" : 0,
 		"schema" : {
@@ -59,8 +59,8 @@
 		"description" : ""
 	},
 	"rebirth" : {
-		"implements" : "combatEvent",
-		"script" : "combat/rebirth",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/rebirth",
 		"patches" : [ ],
 		"priority" : 0,
 		"schema" : {
@@ -72,8 +72,8 @@
 		"description" : ""
 	},
 	"lifeDrain" : {
-		"implements" : "combatEvent",
-		"script" : "combat/lifeDrain",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/lifeDrain",
 		"patches" : [ ],
 		"priority" : 0,
 		"schema" : {
@@ -83,8 +83,8 @@
 		"description" : ""
 	},
 	"arrowTowerDamage" : {
-		"implements" : "combatEvent",
-		"script" : "combat/arrowTowerDamage",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/arrowTowerDamage",
 		"patches" : [ ],
 		"priority" : 0,
 		"schema" : {
@@ -117,8 +117,8 @@
 		}
 	},
 	"fireShield" : {
-		"implements" : "combatEvent",
-		"script" : "combat/fireShield",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/fireShield",
 		"patches" : [ ],
 		"priority" : 50,
 		"schema" : {
@@ -128,9 +128,9 @@
 		"description" : ""
 	},
 	"deathStare" : {
-		"implements" : "combatEvent",
-		"script" : "combat/deathStare",
-		"patches" : [ "combat/deathStareCommander" ],
+		"implements" : "battleEvent",
+		"script" : "battleEvent/deathStare",
+		"patches" : [ "battleEvent/deathStareCommander" ],
 		"priority" : 100,
 		"schema" : {
 			"properties" : {
@@ -142,8 +142,8 @@
 		"description" : ""
 	},
 	"destruction" : {
-		"implements" : "combatEvent",
-		"script" : "combat/destruction",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/destruction",
 		"patches" : [ ],
 		"priority" : 400,
 		"schema" : {
@@ -156,8 +156,8 @@
 		"description" : ""
 	},
 	"soulSteal" : {
-		"implements" : "combatEvent",
-		"script" : "combat/soulSteal",
+		"implements" : "battleEvent",
+		"script" : "battleEvent/soulSteal",
 		"patches" : [ ],
 		"priority" : 0,
 		"schema" : {

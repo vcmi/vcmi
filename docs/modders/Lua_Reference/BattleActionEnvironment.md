@@ -12,11 +12,11 @@ Casts the spell of the unit at the target, with its animation, its effects and t
 - param `level`: `integer` — Mastery level of the spell.
 - param `target`: `Destination[]` — Destinations the spell is aimed at.
 
-### fireCombatEvent
+### fireBattleEvent
 
-Runs the combat event scripts of the unit and of every other unit reacting to the event.
+Runs the battle event scripts of the unit and of every other unit reacting to the event.
 
-- param `event`: [`CombatEvent`](CombatEvent.md) — Event to fire, from `ENUM.CombatEvent`.
+- param `event`: [`BattleEvent`](BattleEvent.md) — Event to fire, from `ENUM.BattleEvent`.
 - param `unit`: [`Unit`](Unit.md) — Unit the event happens to.
 - param `other`: [`Unit`](Unit.md) — Other unit of the event, or nil.
 - param `spell`: [`Spell`](Spell.md) — Spell the event is about, or nil.

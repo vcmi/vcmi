@@ -103,7 +103,7 @@ EntityTypeEnum bonusSubtypeEntityType(BonusType type)
 		case BonusType::NO_TERRAIN_PENALTY:
 			return EntityTypeEnum::TERRAIN;
 
-		case BonusType::COMBAT_EVENT_TRIGGER:
+		case BonusType::BATTLE_EVENT_TRIGGER:
 			return EntityTypeEnum::SCRIPT;
 
 		case BonusType::PRIMARY_SKILL:

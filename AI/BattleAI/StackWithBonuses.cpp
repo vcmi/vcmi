@@ -525,7 +525,7 @@ bool HypotheticBattle::HypotheticServerCallback::rollCombatAbility(const IBattle
 
 void HypotheticBattle::HypotheticServerCallback::apply(CPackForClient & pack)
 {
-	// battle-wide bonuses from combat scripts rely on limiters, which hypothetical units do not evaluate
+	// battle-wide bonuses from battle event scripts rely on limiters, which hypothetical units do not evaluate
 	if(dynamic_cast<GiveBonus *>(&pack))
 		return;
 

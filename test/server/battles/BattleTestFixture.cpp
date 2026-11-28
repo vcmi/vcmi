@@ -211,7 +211,7 @@ void BattleTestFixture::beginCombat()
 {
 	// Test-added units bypass layout processing and require explicit BATTLE_SETUP dispatch.
 	for(const auto & unit : battle()->stacks)
-		gameHandler->battles->processBattleEventTriggers(*battle(), CombatEventType::BATTLE_SETUP, unit.get(), nullptr);
+		gameHandler->battles->processBattleEventTriggers(*battle(), BattleEventType::BATTLE_SETUP, unit.get(), nullptr);
 
 	// ending the tactics phase is what fires the battle-start triggers, so the battle is put back
 	// into one for as long as it takes to end it

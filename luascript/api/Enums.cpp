@@ -220,7 +220,7 @@ EnumGroup<BonusValueType> Enums::exportBonusValueType() const
 EnumGroup<BonusLimitEffect> Enums::exportBonusLimitEffect() const
 {
 	return {{
-		{ "noLimit",            BonusLimitEffect::NO_LIMIT,             "Applies to every kind of combat." },
+		{ "noLimit",            BonusLimitEffect::NO_LIMIT,             "Applies to every kind of attack." },
 		{ "onlyDistanceFight",  BonusLimitEffect::ONLY_DISTANCE_FIGHT,  "Applies only while shooting." },
 		{ "onlyMeleeFight",     BonusLimitEffect::ONLY_MELEE_FIGHT,     "Applies only in melee." },
 	}};
@@ -234,10 +234,10 @@ EnumGroup<spells::Mode> Enums::exportSpellMode() const
 	}};
 }
 
-EnumGroup<CombatEventType> Enums::exportCombatEvent() const
+EnumGroup<BattleEventType> Enums::exportBattleEvent() const
 {
 	return {{
-		{ "unitSpellcast", CombatEventType::UNIT_SPELLCAST, "A unit cast its active spell." },
+		{ "unitSpellcast", BattleEventType::UNIT_SPELLCAST, "A unit cast its active spell." },
 	}};
 }
 

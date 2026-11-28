@@ -12,7 +12,7 @@
 #include "LuaScriptFactory.h"
 
 #include "LuaBattleActionType.h"
-#include "LuaCombatEventScript.h"
+#include "LuaBattleEventScript.h"
 #include "LuaDamageCalculatorScript.h"
 #include "LuaScriptInstance.h"
 #include "LuaScriptPool.h"
@@ -55,9 +55,9 @@ void LuaScriptFactory::initialize(const ScriptTypeDescription & description, con
 	store.load(description, filesystem);
 }
 
-std::shared_ptr<ICombatEventScript> LuaScriptFactory::createCombatEventScript(const std::string & scriptId) const
+std::shared_ptr<IBattleEventScript> LuaScriptFactory::createBattleEventScript(const std::string & scriptId) const
 {
-	return std::make_shared<LuaCombatEventScript>(store.get(scriptId));
+	return std::make_shared<LuaBattleEventScript>(store.get(scriptId));
 }
 
 std::shared_ptr<IDamageCalculatorScript> LuaScriptFactory::createDamageCalculatorScript(const std::string & scriptId) const

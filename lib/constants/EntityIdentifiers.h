@@ -1130,7 +1130,7 @@ public:
 	const spells::SpellSchoolType * toEntity(const Services * services) const;
 };
 
-/// Identifies a script of any kind - spell effect, combat event handler
+/// Identifies a script of any kind - spell effect, battle event handler
 class ScriptID : public EntityIdentifier<ScriptID>
 {
 public:

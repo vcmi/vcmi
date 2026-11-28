@@ -374,7 +374,7 @@ static bool warnIfRetiredBonus(const std::string & bonusType)
 	if(script.empty())
 		return false;
 
-	logMod->warn("Bonus %s in spell target condition was retired. Use condition { \"type\" : \"bonus\", \"bonusType\" : \"COMBAT_EVENT_TRIGGER\", \"bonusSubtype\" : \"%s\" } instead", bonusType, script);
+	logMod->warn("Bonus %s in spell target condition was retired. Use condition { \"type\" : \"bonus\", \"bonusType\" : \"BATTLE_EVENT_TRIGGER\", \"bonusSubtype\" : \"%s\" } instead", bonusType, script);
 	return true;
 }
 

@@ -53,8 +53,8 @@ public:
 	/// Adds the bonuses to the unit, as IBattleState::updateUnitBonus does
 	virtual void updateUnitBonuses(const battle::Unit & unit, const std::vector<Bonus> & bonuses) = 0;
 	virtual void addBattleLogLine(const MetaString & line) = 0;
-	/// Runs combat event handlers of the unit and of every other unit reacting to the event. Spell is the one the event is about, or nullptr
-	virtual void fireCombatEvent(CombatEventType event, const battle::Unit * unit, const battle::Unit * other, const CSpell * spell) = 0;
+	/// Runs battle event handlers of the unit and of every other unit reacting to the event. Spell is the one the event is about, or nullptr
+	virtual void fireBattleEvent(BattleEventType event, const battle::Unit * unit, const battle::Unit * other, const CSpell * spell) = 0;
 	/// Triggers obstacles on the hexes the unit occupies
 	virtual void triggerObstaclesUnder(const battle::Unit & unit) = 0;
 	/// Moves the unit to the hex, stopping early at obstacles on the way. Fires BEFORE_MOVE and AFTER_MOVE

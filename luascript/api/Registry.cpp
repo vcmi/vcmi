@@ -137,7 +137,7 @@ Registry::Registry()
 	registerLuaName<PlayerColor>("PlayerColor");
 	registerLuaName<EPlayerStatus>("PlayerStatus");
 	registerLuaName<::spells::Mode>("SpellMode");
-	registerLuaName<CombatEventType>("CombatEvent");
+	registerLuaName<BattleEventType>("BattleEvent");
 
 	// EWallState has no enum group of its own and is exposed as integer to Lua
 	registerLuaName<EWallState>("integer");

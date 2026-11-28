@@ -11,7 +11,7 @@ set(lualib_SRCS
 		LuaScriptPool.cpp
 		LuaScriptFactory.cpp
 		LuaSpellEffect.cpp
-		LuaCombatEventScript.cpp
+		LuaBattleEventScript.cpp
 		LuaDamageCalculatorScript.cpp
 		LuaStack.cpp
 
@@ -70,7 +70,7 @@ set(lualib_HDRS
 		LuaScriptInstance.h
 		LuaContext.h
 		LuaSpellEffect.h
-		LuaCombatEventScript.h
+		LuaBattleEventScript.h
 		LuaDamageCalculatorScript.h
 		LuaScriptPool.h
 		LuaScriptFactory.h

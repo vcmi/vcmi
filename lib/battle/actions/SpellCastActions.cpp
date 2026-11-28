@@ -296,7 +296,7 @@ void UnitSpellAction::apply(IBattleActionEnvironment & env, const CBattleInfoCal
 	const CSpell * spell = action.spell.toSpell();
 
 	env.castSpell(unit, spell, spells::Mode::CREATURE_ACTIVE, unit.getSpellSchoolLevel(spell), action.getTarget(&battle));
-	env.fireCombatEvent(CombatEventType::UNIT_SPELLCAST, &unit, nullptr, spell);
+	env.fireBattleEvent(BattleEventType::UNIT_SPELLCAST, &unit, nullptr, spell);
 	env.triggerObstaclesUnder(unit);
 }
 
@@ -451,7 +451,7 @@ void AdjacentSpellAction::apply(IBattleActionEnvironment & env, const CBattleInf
 	const auto ability = getAdjacentCastAbility(unit, action.spell);
 
 	env.castSpell(unit, spell, spells::Mode::CREATURE_ACTIVE, unit.getAbilitySpellLevel(std::max(0, ability->val), spell), {battle::Destination(subject)});
-	env.fireCombatEvent(CombatEventType::UNIT_SPELLCAST, &unit, nullptr, spell);
+	env.fireBattleEvent(BattleEventType::UNIT_SPELLCAST, &unit, nullptr, spell);
 
 	// a unit that moved was charged by the obstacles during the movement
 	if(movement.distance == 0)

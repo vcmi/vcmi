@@ -1,15 +1,15 @@
 local Script = {}
 Script.__index = Script
-Script.type = "combatScript"
+Script.type = "battleEvent"
 
---- Base class for scripts attached to units via the COMBAT_EVENT_TRIGGER bonus.
+--- Base class for scripts attached to units via the BATTLE_EVENT_TRIGGER bonus.
 --- Define handlers only for supported events.
 ---
 --- The handlers, all of them `function Script:on<Event>(server, battle, unit, other, payload)`:
 --- onBeforeAttack, onAfterAttack, onBeforeAttacked, onAfterAttacked, onWait, onDefend,
 --- onBeforeMove, onAfterMove, onUnitSpellcast, onSpellHit, onDeath, onActionFinished,
 --- onBattleSetup, onBattleStart, onRoundStart.
---- See docs/modders/Lua/Combat_Event_Scripts.md for what each of them means.
+--- See docs/modders/Lua/Battle_Event_Scripts.md for what each of them means.
 ---
 --- `unit` is the bonus bearer. `other` is the other event participant and may be nil.
 --- Bonus parameters are read-only fields of `self`; persistent state requires a separate bonus.

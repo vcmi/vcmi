@@ -380,6 +380,13 @@ int LuaContext::loadModule()
 		modulePath = temp.at(1);
 	}
 
+	// MOD COMPATIBILITY: remove after 1.8 release - path used before the release
+	if(modulePath == "combat/combatScript")
+	{
+		logMod->warn("require: module 'combat/combatScript' was renamed to 'battleEvent/battleEvent'");
+		modulePath = "battleEvent/battleEvent";
+	}
+
 	auto * loader = scope.empty() ? CResourceHandler::get() : CResourceHandler::get(scope);
 
 	ScriptPath id = ScriptPath::builtinTODO(modulePath).addPrefix("SCRIPTS/");

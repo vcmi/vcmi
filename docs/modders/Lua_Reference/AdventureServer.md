@@ -89,7 +89,7 @@ Transfers ownership of a map object to another player. For a town or mine this i
 
 ### grantSpell
 
-Teaches a spell to a hero, writing it into the hero's spellbook. The hero needs a spellbook for the spell to be usable in combat. Teaching a spell the hero already knows does nothing.
+Teaches a spell to a hero, writing it into the hero's spellbook. The hero needs a spellbook for the spell to be usable in battle. Teaching a spell the hero already knows does nothing.
 
 - param `hero`: [`HeroInstance`](HeroInstance.md) — Hero that learns the spell.
 - param `spell`: [`Spell`](Spell.md) — Spell to teach, as returned by Services:getSpellByName.
@@ -170,7 +170,7 @@ Removes a war machine from a hero. Does nothing if the hero did not carry it.
 
 ### grantSpellbook
 
-Gives a spellbook to a hero, without which learned spells cannot be cast in combat. Does nothing if the hero already has a spellbook.
+Gives a spellbook to a hero, without which learned spells cannot be cast in battle. Does nothing if the hero already has a spellbook.
 
 - param `hero`: [`HeroInstance`](HeroInstance.md) — Hero that receives the spellbook.
 
@@ -244,9 +244,9 @@ Internal plumbing for the blocking showQuestion / showRewardsMessage helpers: sh
 - param `mode`: `integer` — 0 shows a plain acknowledge box; any other value shows a yes/no question.
 - param `components`: [`Component[]?`](Component.md) — Optional icons shown under the text.
 
-### spawnCombat
+### spawnBattle
 
-Internal plumbing for the startCombat helper: replaces the host object's garrison with the given creatures and starts a battle against the visiting hero. Scripts should call startCombat instead.
+Internal plumbing for the startBattle helper: replaces the host object's garrison with the given creatures and starts a battle against the visiting hero. Scripts should call startBattle instead.
 
 - param `host`: [`MapObject`](MapObject.md) — The visited event/pandora whose garrison is replaced with the opposing army.
 - param `hero`: [`HeroInstance`](HeroInstance.md) — Hero that fights the army.

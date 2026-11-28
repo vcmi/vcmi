@@ -60,7 +60,7 @@ void WaitAction::apply(IBattleActionEnvironment & env, const CBattleInfoCallback
 	const battle::Unit & unit = getActor(battle, action);
 
 	env.addBattleLogLine(unit.formatGeneralMessage(136));
-	env.fireCombatEvent(CombatEventType::WAIT, &unit, nullptr, nullptr);
+	env.fireBattleEvent(BattleEventType::WAIT, &unit, nullptr, nullptr);
 	env.triggerObstaclesUnder(unit);
 }
 
@@ -117,7 +117,7 @@ void DefendAction::apply(IBattleActionEnvironment & env, const CBattleInfoCallba
 
 	env.addBattleLogLine(text);
 
-	env.fireCombatEvent(CombatEventType::DEFEND, &unit, nullptr, nullptr);
+	env.fireBattleEvent(BattleEventType::DEFEND, &unit, nullptr, nullptr);
 	env.triggerObstaclesUnder(unit);
 }
 

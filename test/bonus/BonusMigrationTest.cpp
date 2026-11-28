@@ -26,7 +26,7 @@ TEST(BonusMigrationTest, EnchantedKeepsMasteryInValue)
 	JsonNode migrated;
 	ASSERT_TRUE(BonusMigration::migrateBonus(legacyEnchanted(2), migrated));
 
-	EXPECT_EQ(migrated["type"].String(), "COMBAT_EVENT_TRIGGER");
+	EXPECT_EQ(migrated["type"].String(), "BATTLE_EVENT_TRIGGER");
 	EXPECT_EQ(migrated["subtype"].String(), "enchanted");
 	EXPECT_EQ(migrated["val"].Integer(), 2);
 	EXPECT_EQ(migrated["addInfo"]["spell"].String(), "shield");

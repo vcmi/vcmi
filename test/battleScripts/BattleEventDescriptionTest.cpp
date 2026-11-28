@@ -1,5 +1,5 @@
 /*
- * CombatScriptDescriptionTest.cpp, part of VCMI engine
+ * BattleEventDescriptionTest.cpp, part of VCMI engine
  *
  * Authors: listed in file AUTHORS in main folder
  *
@@ -21,23 +21,23 @@
 namespace test
 {
 
-/// Every scripted ability shares the COMBAT_EVENT_TRIGGER bonus type, so its description has to
+/// Every scripted ability shares the BATTLE_EVENT_TRIGGER bonus type, so its description has to
 /// come from the script rather than from the bonus type.
-class CombatScriptDescriptionTest : public ::testing::Test
+class BattleEventDescriptionTest : public ::testing::Test
 {
 public:
 	static std::shared_ptr<Bonus> triggerBonus(const std::string & script, int value, const JsonNode & eventParameters = JsonNode())
 	{
 		auto scriptID = ScriptID(*LIBRARY->identifiers()->getIdentifier(ModScope::scopeGame(), "script", script, false));
 
-		auto bonus = std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::COMBAT_EVENT_TRIGGER, BonusSource::CREATURE_ABILITY, value, BonusSourceID(), BonusSubtypeID(scriptID));
+		auto bonus = std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::BATTLE_EVENT_TRIGGER, BonusSource::CREATURE_ABILITY, value, BonusSourceID(), BonusSubtypeID(scriptID));
 		bonus->parameters = std::make_shared<BonusParameters>(eventParameters);
 		return bonus;
 	}
 };
 
 /// The magnitude of a scripted ability lives in the bonus value, like every other bonus.
-TEST_F(CombatScriptDescriptionTest, ValueIsSubstituted)
+TEST_F(BattleEventDescriptionTest, ValueIsSubstituted)
 {
 	auto description = LIBRARY->bth->bonusToString(triggerBonus("lifeDrain", 100));
 
@@ -46,7 +46,7 @@ TEST_F(CombatScriptDescriptionTest, ValueIsSubstituted)
 }
 
 /// Everything that is not a magnitude stays a named script parameter.
-TEST_F(CombatScriptDescriptionTest, ParametersAreSubstitutedByName)
+TEST_F(BattleEventDescriptionTest, ParametersAreSubstitutedByName)
 {
 	JsonNode parameters;
 	parameters["creature"].String() = "core:woodElf";
@@ -61,7 +61,7 @@ TEST_F(CombatScriptDescriptionTest, ParametersAreSubstitutedByName)
 /// A parameter is resolved as whatever its schema declares it to be, rather than against every
 /// service in turn - a json key can name a creature and a spell at once, and only the script knows
 /// which of the two it meant.
-TEST_F(CombatScriptDescriptionTest, ParameterIsResolvedAsItsDeclaredType)
+TEST_F(BattleEventDescriptionTest, ParameterIsResolvedAsItsDeclaredType)
 {
 	const auto * creature = LIBRARY->creatures()->getByName("core:woodElf");
 	ASSERT_NE(creature, nullptr);
@@ -77,7 +77,7 @@ TEST_F(CombatScriptDescriptionTest, ParameterIsResolvedAsItsDeclaredType)
 
 /// Regression guard: the shared bonus type has no bonuses.json entry, so it is hidden by default
 /// and scripted abilities used to render as nothing at all.
-TEST_F(CombatScriptDescriptionTest, DescriptionIsNotEmpty)
+TEST_F(BattleEventDescriptionTest, DescriptionIsNotEmpty)
 {
 	auto description = LIBRARY->bth->bonusToString(triggerBonus("soulSteal", 1));
 

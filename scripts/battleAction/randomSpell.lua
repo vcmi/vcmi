@@ -128,7 +128,7 @@ function Script:apply(env, battle, action)
 	local level = unit:getAbilitySpellLevel(math.max(0, action.bonuses:getBonus(1):getVal()), spell)
 
 	env:castSpell(unit, spell, CREATURE_ACTIVE, level, action.target)
-	env:fireCombatEvent(ENUM.CombatEvent.unitSpellcast, unit, nil, spell)
+	env:fireBattleEvent(ENUM.BattleEvent.unitSpellcast, unit, nil, spell)
 	env:triggerObstaclesUnder(unit)
 end
 
