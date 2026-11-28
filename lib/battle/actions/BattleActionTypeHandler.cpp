@@ -28,8 +28,6 @@
 
 static const SkipTurnAction skipTurnAction(BattleActionID::SKIP_TURN);
 static const BadMoraleAction badMoraleAction(BattleActionID::BAD_MORALE);
-static const WaitAction waitAction(BattleActionID::WAIT);
-static const DefendAction defendAction(BattleActionID::DEFEND);
 static const EndTacticsPhaseAction endTacticsPhaseAction(BattleActionID::END_TACTICS_PHASE);
 static const RetreatAction retreatAction(BattleActionID::RETREAT);
 static const SurrenderAction surrenderAction(BattleActionID::SURRENDER);
@@ -49,11 +47,9 @@ struct BuiltInActionType
 };
 
 /// Built-in types written in C++. The others are loaded from config/battleActions.json
-static const std::array<BuiltInActionType, 15> builtInTypes = {{
+static const std::array<BuiltInActionType, 13> builtInTypes = {{
 	{&skipTurnAction, "skipTurn"},
 	{&badMoraleAction, "badMorale"},
-	{&waitAction, "wait"},
-	{&defendAction, "defend"},
 	{&endTacticsPhaseAction, "endTacticsPhase"},
 	{&retreatAction, "retreat"},
 	{&surrenderAction, "surrender"},

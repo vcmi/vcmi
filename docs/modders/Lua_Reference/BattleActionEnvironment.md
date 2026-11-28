@@ -35,3 +35,16 @@ Returns a random integer from the random generator of the server.
 - param `high`: `integer` — Inclusive upper bound.
 
 - returns `integer` — Random integer in [low, high].
+
+### addBattleLogLine
+
+Adds a line to the battle log of every client.
+
+- param `line`: [`MetaString`](MetaString.md) — Text of the line.
+
+### updateUnitBonuses
+
+Adds the bonuses to the unit.
+
+- param `unit`: [`Unit`](Unit.md) — Unit that receives the bonuses.
+- param `bonuses`: [`BonusDescriptor[]`](BonusDescriptor.md) — Bonuses to add.

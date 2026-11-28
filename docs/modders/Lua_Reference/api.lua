@@ -468,6 +468,15 @@ function BattleActionEnvironment:triggerObstaclesUnder(unit) end
 ---@return integer # Random integer in [low, high].
 function BattleActionEnvironment:rngInt(low, high) end
 
+---Adds a line to the battle log of every client.
+---@param line MetaString # Text of the line.
+function BattleActionEnvironment:addBattleLogLine(line) end
+
+---Adds the bonuses to the unit.
+---@param unit Unit # Unit that receives the bonuses.
+---@param bonuses BonusDescriptor[] # Bonuses to add.
+function BattleActionEnvironment:updateUnitBonuses(unit, bonuses) end
+
 ---Represents a single tile on the battlefield gridallows computing geometric relationships (distance, neighbours, line-of-sight) that don't rely on current state of a battlefield
 ---@class BattleHex
 local BattleHex = {}
@@ -799,6 +808,11 @@ function BonusList:filter(predicate) end
 ---@param index integer # 1-based position of the bonus to fetch.
 ---@return Bonus # Bonus stored at the given position.
 function BonusList:getBonus(index) end
+
+---Returns a copy of this list with the bonuses added, for example to compute with `totalValue` what bonuses would change.
+---@param bonuses BonusDescriptor[] # Bonuses to add to the copy.
+---@return BonusList # Copy of this list with the bonuses added.
+function BonusList:withBonuses(bonuses) end
 
 ---A building of a town, as `TownInstance:getBuildings` reports it.
 ---@class Building
@@ -1270,6 +1284,10 @@ local SpellMode = {
 ---Battle events, used by BattleActionEnvironment `fireBattleEvent`.
 ---@enum BattleEvent
 local BattleEvent = {
+    ---A unit waited.
+    wait = 5,
+    ---A unit defended.
+    defend = 6,
     ---A unit cast its active spell.
     unitSpellcast = 9,
 }

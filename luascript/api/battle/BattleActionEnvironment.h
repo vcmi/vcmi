@@ -10,7 +10,9 @@
 #pragma once
 
 #include "../../LuaWrapper.h"
+#include "../LuaMetaString.h"
 #include "../MethodRegistrar.h"
+#include "../library/BonusDescriptor.h"
 #include "../../../lib/battle/Destination.h"
 #include "../../../lib/battle/actions/IBattleActionEnvironment.h"
 
@@ -36,6 +38,8 @@ public:
 	static void castSpell(IBattleActionEnvironment & object, const battle::Unit & caster, const spells::Spell & spell, spells::Mode mode, int level, const std::vector<battle::Destination> & target);
 	static void fireBattleEvent(IBattleActionEnvironment & object, BattleEventType event, const battle::Unit & unit, const battle::Unit * other, const spells::Spell * spell);
 	static int64_t rngInt(IBattleActionEnvironment & object, int64_t low, int64_t high);
+	static void addBattleLogLine(IBattleActionEnvironment & object, const LuaMetaString & line);
+	static void updateUnitBonuses(IBattleActionEnvironment & object, const battle::Unit & unit, const std::vector<BonusDescriptor> & bonuses);
 };
 
 }

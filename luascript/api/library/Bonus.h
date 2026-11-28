@@ -12,6 +12,7 @@
 
 #include "../../LuaWrapper.h"
 #include "../MethodRegistrar.h"
+#include "BonusDescriptor.h"
 #include "../../../lib/bonuses/Bonus.h"
 #include "../../../lib/bonuses/BonusList.h"
 #include "../../../lib/bonuses/BonusEnum.h"
@@ -61,6 +62,7 @@ public:
 	static int32_t totalValue(const BonusList & list);
 	static int filter(lua_State * L);
 	static Bonus getBonus(const BonusList & list, int32_t index);
+	static BonusList withBonuses(const BonusList & list, const std::vector<BonusDescriptor> & bonuses);
 };
 
 }

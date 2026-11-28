@@ -1,4 +1,16 @@
 {
+	"waitAction" : {
+		"implements" : "battleAction",
+		"script" : "battleAction/wait",
+		"patches" : [ ],
+		"schema" : { "properties" : {}, "additionalProperties" : false }
+	},
+	"defendAction" : {
+		"implements" : "battleAction",
+		"script" : "battleAction/defend",
+		"patches" : [ ],
+		"schema" : { "properties" : {}, "additionalProperties" : false }
+	},
 	"catapultAction" : {
 		"implements" : "battleAction",
 		"script" : "battleAction/catapult",

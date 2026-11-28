@@ -16,6 +16,7 @@
 
 #include "../../LuaStack.h"
 #include "../../../lib/battle/Unit.h"
+#include "../../../lib/bonuses/Bonus.h"
 #include "../../../lib/spells/CSpell.h"
 
 #include <vstd/RNG.h>
@@ -52,6 +53,15 @@ void BattleActionEnvironmentProxy::registerMethods(MethodRegistrar & R)
 		},
 		{"Random integer in [low, high]."},
 		"Returns a random integer from the random generator of the server.");
+	R.function<&BattleActionEnvironmentProxy::addBattleLogLine>("addBattleLogLine",
+		{{"line", "Text of the line."}}, {},
+		"Adds a line to the battle log of every client.");
+	R.function<&BattleActionEnvironmentProxy::updateUnitBonuses>("updateUnitBonuses",
+		{
+			{"unit",    "Unit that receives the bonuses."},
+			{"bonuses", "Bonuses to add."}
+		}, {},
+		"Adds the bonuses to the unit.");
 }
 
 void BattleActionEnvironmentProxy::castSpell(IBattleActionEnvironment & object, const battle::Unit & caster, const spells::Spell & spell, spells::Mode mode, int level, const std::vector<battle::Destination> & target)
@@ -67,6 +77,19 @@ void BattleActionEnvironmentProxy::fireBattleEvent(IBattleActionEnvironment & ob
 int64_t BattleActionEnvironmentProxy::rngInt(IBattleActionEnvironment & object, int64_t low, int64_t high)
 {
 	return object.getRandom().nextInt64(low, high);
+}
+
+void BattleActionEnvironmentProxy::addBattleLogLine(IBattleActionEnvironment & object, const LuaMetaString & line)
+{
+	object.addBattleLogLine(line.toMetaString());
+}
+
+void BattleActionEnvironmentProxy::updateUnitBonuses(IBattleActionEnvironment & object, const battle::Unit & unit, const std::vector<BonusDescriptor> & bonuses)
+{
+	std::vector<Bonus> result;
+	for(const auto & bonus : bonuses)
+		result.push_back(bonus.toBonus());
+	object.updateUnitBonuses(unit, result);
 }
 
 }

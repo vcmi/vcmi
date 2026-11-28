@@ -237,6 +237,8 @@ EnumGroup<spells::Mode> Enums::exportSpellMode() const
 EnumGroup<BattleEventType> Enums::exportBattleEvent() const
 {
 	return {{
+		{ "wait",          BattleEventType::WAIT,           "A unit waited." },
+		{ "defend",        BattleEventType::DEFEND,         "A unit defended." },
 		{ "unitSpellcast", BattleEventType::UNIT_SPELLCAST, "A unit cast its active spell." },
 	}};
 }

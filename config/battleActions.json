@@ -1,4 +1,14 @@
 {
+	"wait" : {
+		"index" : 6,
+		"script" : "waitAction",
+		"turnStatus" : "waiting"
+	},
+	"defend" : {
+		"index" : 7,
+		"script" : "defendAction",
+		"turnStatus" : "defended"
+	},
 	"catapult" : {
 		"index" : 10,
 		"script" : "catapultAction",

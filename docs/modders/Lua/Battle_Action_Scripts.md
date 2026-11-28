@@ -113,6 +113,14 @@ Applies the action through `env`, a [BattleActionEnvironment](../Lua_Reference/B
 
 ## Built-in actions
 
+### wait
+
+`core:wait`, script `battleAction/wait`. The unit acts again later in the round. Selected with the wait button of the battle window, so it offers no option on a hovered hex.
+
+### defend
+
+`core:defend`, script `battleAction/defend`. Raises the defence of the unit until its next turn, by 20% plus the value of its `DEFENSIVE_STANCE` bonuses, and by at least one point. `getDefenceBonuses` returns the bonuses and the defence they add; a patch overrides it to change the stance. Selected with the defend button of the battle window.
+
 ### heal
 
 `core:heal`, script `battleAction/heal`, trigger `HEALER`. Casts the spell named by the subtype of the bonus at a wounded unit of the own side, such as the first aid of the First Aid Tent. Without a target, heals the unit that has lost the most health.
