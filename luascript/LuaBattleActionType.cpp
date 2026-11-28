@@ -61,6 +61,23 @@ int LuaBattleActionType::getPriority(const CBattleInfoCallback & battle, const A
 	return priority.value_or(getConfig().priority);
 }
 
+std::vector<ActionApproach> LuaBattleActionType::getApproaches(const CBattleInfoCallback & battle, const ActionOption & option, const battle::Unit & actor, const BattleHex & hoveredHex) const
+{
+	const api::ActionOptionPayload optionPayload(option, getOptionBonuses(actor, option));
+	const auto approaches = contextOf(battle)->callMethod<std::vector<api::ActionApproachPayload>>("getApproaches", noParameters(), &battle, optionPayload, &actor, hoveredHex);
+
+	std::vector<ActionApproach> result;
+	for(const auto & approach : approaches)
+		result.push_back(approach.toApproach());
+	return result;
+}
+
+bool LuaBattleActionType::isMeleeAttackFrom(const CBattleInfoCallback & battle, const ActionOption & option, const battle::Unit & actor, const BattleHex & targetHex, const BattleHex & attackFrom) const
+{
+	const api::ActionOptionPayload optionPayload(option, getOptionBonuses(actor, option));
+	return contextOf(battle)->callMethod<bool>("isMeleeAttackFrom", noParameters(), &battle, optionPayload, &actor, targetHex, attackFrom);
+}
+
 ActionPreview LuaBattleActionType::preview(const IGameInfoCallback & game, const CBattleInfoCallback & battle, const ActionOption & option, const ActionContext & context) const
 {
 	const bool legal = isLegal(game, battle, option, context);

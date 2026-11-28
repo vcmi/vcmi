@@ -115,6 +115,53 @@ std::vector<ActionApproach> BattleActionType::getApproaches(const CBattleInfoCal
 	return {};
 }
 
+bool BattleActionType::isMeleeAttackFrom(const CBattleInfoCallback & battle, const ActionOption & option, const battle::Unit & actor, const BattleHex & targetHex, const BattleHex & attackFrom) const
+{
+	return false;
+}
+
+std::optional<BattleAction> BattleActionType::buildAutomaticAttack(const CBattleInfoCallback & battle, const battle::Unit & actor, const BattleHex & targetHex, const BattleHex & attackFrom)
+{
+	const battle::Unit * defender = battle.battleGetUnitByPos(targetHex, true);
+	if(!defender)
+		return std::nullopt;
+
+	std::vector<ActionOption> options;
+	collectAllOptions(battle, actor, options);
+
+	const ActionOption * best = nullptr;
+	int bestPriority = 0;
+
+	for(const auto & option : options)
+	{
+		if(!option.type->isMeleeAttackFrom(battle, option, actor, targetHex, attackFrom))
+			continue;
+
+		const int priority = option.type->getPriority(battle, option, actor, defender);
+		if(!best || priority < bestPriority)
+		{
+			best = &option;
+			bestPriority = priority;
+		}
+	}
+
+	if(!best)
+		return std::nullopt;
+
+	const ActionContext context{&actor, targetHex, ActionApproach{BattleHex::NONE, attackFrom}};
+	return best->type->build(battle, *best, context);
+}
+
+BattleAction BattleActionType::makeAutomaticAttack(const CBattleInfoCallback & battle, const battle::Unit & actor, const BattleHex & targetHex, const BattleHex & attackFrom)
+{
+	if(auto attack = buildAutomaticAttack(battle, actor, targetHex, attackFrom))
+		return *attack;
+
+	// the AI and the rules of the attack actions disagree about the attack
+	logGlobal->error("%s has no melee attack at hex %d from hex %d, and defends instead", actor.getDescription(), targetHex.toInt(), attackFrom.toInt());
+	return BattleAction::makeDefend(&actor);
+}
+
 bool BattleActionType::isLegal(const IGameInfoCallback & game, const CBattleInfoCallback & battle, const ActionOption & option, const ActionContext & context) const
 {
 	const std::optional<BattleAction> action = build(battle, option, context);

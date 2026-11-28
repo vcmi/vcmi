@@ -23,6 +23,24 @@
 		"patches" : [ ],
 		"schema" : { "properties" : {}, "additionalProperties" : false }
 	},
+	"meleeAttackAction" : {
+		"implements" : "battleAction",
+		"script" : "battleAction/meleeAttack",
+		"patches" : [ ],
+		"schema" : { "properties" : {}, "additionalProperties" : false }
+	},
+	"meleeAttackAndReturnAction" : {
+		"implements" : "battleAction",
+		"script" : "battleAction/meleeAttackAndReturn",
+		"patches" : [ ],
+		"schema" : { "properties" : {}, "additionalProperties" : false }
+	},
+	"longWeaponAttackAction" : {
+		"implements" : "battleAction",
+		"script" : "battleAction/longWeaponAttack",
+		"patches" : [ ],
+		"schema" : { "properties" : {}, "additionalProperties" : false }
+	},
 	"catapultAction" : {
 		"implements" : "battleAction",
 		"script" : "battleAction/catapult",

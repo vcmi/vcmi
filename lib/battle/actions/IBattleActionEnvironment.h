@@ -59,8 +59,8 @@ public:
 	virtual void triggerObstaclesUnder(const battle::Unit & unit) = 0;
 	/// Moves the unit to the hex, stopping early at obstacles on the way. Fires BEFORE_MOVE and AFTER_MOVE
 	virtual UnitMoveResult moveUnit(const battle::Unit & unit, const BattleHex & destination) = 0;
-	/// Makes the strikes of a melee attack at the hex of the defender, with first strike, retaliation and extra attacks. Distance is the one moved before the attack
-	virtual void meleeAttack(const battle::Unit & attacker, const battle::Unit & defender, const BattleHex & targetHex, int distance, bool longWeapon) = 0;
+	/// Makes the strikes of a melee attack at the hex of the defender, with first strike and extra attacks, and retaliation if it is allowed. Distance is the one moved before the attack
+	virtual void meleeAttack(const battle::Unit & attacker, const battle::Unit & defender, const BattleHex & targetHex, int distance, bool retaliation) = 0;
 	/// Makes the shots of a ranged attack at the hex, with first strike, ranged retaliation and extra shots
 	virtual void rangedAttack(const battle::Unit & attacker, const BattleHex & destination) = 0;
 	/// Casts the spell of the unit at the target with the given mode and spell level

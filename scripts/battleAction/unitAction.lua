@@ -15,6 +15,18 @@ function Script:getPriority(battle, option, unit, target)
 	return nil
 end
 
+--- Ways for the unit to reach the hovered hex, as ActionApproach tables, that the player selects between with the cursor position.
+--- Empty if the option needs no approach
+function Script:getApproaches(battle, option, unit, hex)
+	return {}
+end
+
+--- True if the option makes a melee attack at the unit on the target hex from the attack hex.
+--- Automatic actions and AI pick the attack among the options for which it is true
+function Script:isMeleeAttackFrom(battle, option, unit, targetHex, attackFrom)
+	return false
+end
+
 --- Cursor and status bar text for the option on the hovered hex
 function Script:preview(battle, option, context)
 	if not context.legal then

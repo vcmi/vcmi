@@ -12,7 +12,7 @@
 #include "../../lib/CStack.h"
 #include "../../lib/CCreatureHandler.h"
 #include "../../lib/battle/BattleAction.h"
-#include "../../lib/battle/actions/MeleeAttackActions.h"
+#include "../../lib/battle/actions/BattleActionType.h"
 #include "../../lib/battle/BattleInfo.h"
 #include "../../lib/battle/CPlayerBattleCallback.h"
 #include "../../lib/callback/CBattleCallback.h"
@@ -190,7 +190,7 @@ void CStupidAI::activeStack(const BattleID & battleID, const CStack * stack)
 		const EnemyInfo &ei= *std::max_element(enemiesReachable.begin(), enemiesReachable.end(), &isMoreProfitable);
 		BattleHex targetHex = *std::max_element(ei.attackFrom.begin(), ei.attackFrom.end(), [&](auto a, auto b) { return willSecondHexBlockMoreEnemyShooters(cb, battleID, a, b);});
 
-		cb->battleMakeUnitAction(battleID, MeleeAttackBase::makeAutomaticAttack(*cb->getBattle(battleID), *stack, ei.s->getPosition(), targetHex));
+		cb->battleMakeUnitAction(battleID, BattleActionType::makeAutomaticAttack(*cb->getBattle(battleID), *stack, ei.s->getPosition(), targetHex));
 		return;
 	}
 	else if(enemiesUnreachable.size()) //due to #955 - a buggy battle may occur when there are no enemies

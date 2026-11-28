@@ -12,7 +12,7 @@
 
 #include "BAI/v15/graph/nodes/action_v15.h"
 #include "battle/BattleAction.h"
-#include "battle/actions/MeleeAttackActions.h"
+#include "battle/actions/BattleActionType.h"
 #include "battle/BattleHex.h"
 #include "battle/BattleStateInfoForRetreat.h"
 #include "battle/CBattleInfoEssentials.h"
@@ -353,7 +353,7 @@ namespace
 				assert(a->by && &a->by->cstack == acstack);
 				assert(a->endsAt.size() > 0);
 				assert(a->target && battle.isMeleeAttackPossible(acstack, &a->target->cstack, a->endsAt.front()->bhex));
-				return MeleeAttackBase::makeAutomaticAttack(battle, *acstack, a->target->cstack.getPosition(), a->endsAt.front()->bhex);
+				return BattleActionType::makeAutomaticAttack(battle, *acstack, a->target->cstack.getPosition(), a->endsAt.front()->bhex);
 			case AT::SHOOT:
 				assert(a->by && &a->by->cstack == acstack);
 				assert(a->target && battle.battleCanShoot(acstack, a->target->cstack.getPosition()));

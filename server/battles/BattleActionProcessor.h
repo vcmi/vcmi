@@ -137,7 +137,7 @@ class BattleActionProcessor : boost::noncopyable
 
 	/// Runs one melee attack to completion: first strike, every attacker hit, the retaliation,
 	/// and expiry of bonuses that last for the sequence.
-	void performAttackSequence(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const BattleHex & targetHex, int distance, bool longWeaponAttack);
+	void performAttackSequence(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const BattleHex & targetHex, int distance, bool retaliation);
 
 	/// Rolls luck, Death Blow and Ballista double damage
 	void rollAttackFlags(const CBattleInfoCallback & battle, const CStack * attacker, BattleAttack & bat) const;

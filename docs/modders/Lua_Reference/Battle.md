@@ -68,6 +68,7 @@ True if the attacker stands where it could hit the defender in melee. False for 
 
 - param `attacker`: [`Unit`](Unit.md) — Unit that would strike.
 - param `defender`: [`Unit`](Unit.md) — Unit that would be struck.
+- param `attackerHex`: [`BattleHex?`](BattleHex.md) — Position the attacker would strike from, or nil for its current one.
 
 - returns `boolean`
 
@@ -116,6 +117,14 @@ Returns the unit covering the given hex, or nil.
 
 - param `hex`: [`BattleHex`](BattleHex.md) — Hex to inspect for a unit.
 - param `onlyAlive`: `boolean` — Pass true to skip dead-but-resurrectable stacks.
+
+- returns [`Unit`](Unit.md)
+
+### getUnitByID
+
+Returns the unit with the ID, dead or alive, or nil if the battle has none.
+
+- param `id`: `integer` — Unit ID, as Unit:unitID returns it.
 
 - returns [`Unit`](Unit.md)
 
@@ -291,6 +300,71 @@ Returns what a spell of the unit aimed at the hex covers, for a preview.
 - param `hex`: [`BattleHex`](BattleHex.md) — Hex the spell is aimed at.
 
 - returns [`SpellArea`](SpellArea.md) — Hexes and units of the spell aimed at the hex.
+
+### isLongWeaponAttack
+
+True if the attacker could strike the defender from the position over one free hex between them.
+
+- param `attacker`: [`Unit`](Unit.md) — Unit with a LONG_WEAPON bonus that would strike.
+- param `defender`: [`Unit`](Unit.md) — Unit that would be struck.
+- param `attackerHex`: [`BattleHex`](BattleHex.md) — Position the attacker would strike from.
+
+- returns `boolean`
+
+### getMeleeApproaches
+
+Returns the hexes next to the hex that the unit can stop at to strike it, with the side of the hex each one is on.
+
+- param `unit`: [`Unit`](Unit.md) — Unit that would attack.
+- param `hex`: [`BattleHex`](BattleHex.md) — Hex of the unit to attack.
+
+- returns [`ActionApproach[]`](ActionApproach.md) — Approaches the unit can reach this turn, at most one per direction.
+
+### getLongWeaponApproaches
+
+Returns the hexes the unit can stop at to strike the hex over one free hex, with the side of the hex each one is on. In each direction, the unit's own position is preferred when it can strike from there.
+
+- param `unit`: [`Unit`](Unit.md) — Unit with a LONG_WEAPON bonus that would attack.
+- param `hex`: [`BattleHex`](BattleHex.md) — Hex of the unit to attack.
+
+- returns [`ActionApproach[]`](ActionApproach.md) — Approaches the unit can reach this turn, at most one per direction.
+
+### getAttackedUnits
+
+Returns the units that a melee attack strikes, such as by breath or by an attack on all adjacent units, as the server picks them.
+
+- param `attacker`: [`Unit`](Unit.md) — Unit that would attack.
+- param `targetHex`: [`BattleHex`](BattleHex.md) — Hex of the unit to attack.
+- param `attackerHex`: [`BattleHex`](BattleHex.md) — Position the attacker would strike from.
+
+- returns [`Unit[]`](Unit.md) — Units that the melee attack strikes, which may include the unit on the target hex.
+
+### canAttackUnit
+
+True if the attacker may attack the defender, which is a living vulnerable unit of the other side. Distance is not checked.
+
+- param `attacker`: [`Unit`](Unit.md) — Unit that would attack.
+- param `defender`: [`Unit`](Unit.md) — Unit that would be attacked.
+
+- returns `boolean`
+
+### isReachable
+
+True if the unit can reach the position this turn.
+
+- param `unit`: [`Unit`](Unit.md) — Unit that would move.
+- param `hex`: [`BattleHex`](BattleHex.md) — Position to reach.
+
+- returns `boolean`
+
+### getPath
+
+Returns the path of the unit from its position to another one, in reverse order.
+
+- param `unit`: [`Unit`](Unit.md) — Unit that would move.
+- param `to`: [`BattleHex`](BattleHex.md) — Position the path ends at.
+
+- returns [`BattleHexArray`](BattleHexArray.md) — Positions of the path, starting at `to` and ending next to the position of the unit. Empty if there is no path.
 
 ### hasHero
 

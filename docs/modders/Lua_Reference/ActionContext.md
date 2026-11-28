@@ -14,6 +14,12 @@ Hex under the cursor.
 
 - type: [`BattleHex`](BattleHex.md)
 
+### approach
+
+Approach to the hovered hex that the cursor position selects among those of `getApproaches`, or nil.
+
+- type: [`ActionApproach?`](ActionApproach.md)
+
 ### partialTarget
 
 Destinations chosen with earlier clicks.

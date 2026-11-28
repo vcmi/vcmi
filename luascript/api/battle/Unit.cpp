@@ -131,6 +131,8 @@ void UnitProxy::registerMethods(MethodRegistrar & R)
 		"True if the unit may move this turn, which war machines and bound units can not.");
 	R.function<&UnitProxy::getMovementRange>("getMovementRange", {},
 		"Returns how many hexes the unit can move this turn.");
+	R.method<&Unit::isMeleeAttacker>("isMeleeAttacker", {},
+		"True if the unit attacks in melee, which war machines and units that only shoot do not.");
 	R.function<&UnitProxy::getShotsLeft>("getShotsLeft", {},
 		"Returns how many shots the unit has left.");
 	R.function<&UnitProxy::getSurroundingHexes>("getSurroundingHexes", {},

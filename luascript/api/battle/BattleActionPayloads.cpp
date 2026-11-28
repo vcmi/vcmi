@@ -25,9 +25,21 @@ ActionOptionPayload::ActionOptionPayload(const ActionOption & option, const Bonu
 {
 }
 
+ActionApproachPayload::ActionApproachPayload(const ActionApproach & approach)
+	: direction(approach.direction)
+	, from(approach.from)
+{
+}
+
+ActionApproach ActionApproachPayload::toApproach() const
+{
+	return {direction, from};
+}
+
 ActionContextPayload::ActionContextPayload(const ActionContext & context, bool legal)
 	: actor(context.actor)
 	, hoveredHex(context.hoveredHex)
+	, approach(context.approach ? std::optional(ActionApproachPayload(*context.approach)) : std::nullopt)
 	, partialTarget(context.partialTarget)
 	, side(context.side)
 	, legal(legal)

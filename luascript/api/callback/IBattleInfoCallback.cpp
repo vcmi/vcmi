@@ -84,8 +84,9 @@ void IBattleInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 		"True if a ranged attack along this line crosses a wall or moat (per the flags).");
 	R.function<&IBattleInfoCallbackProxy::isMeleeAttackPossible>("isMeleeAttackPossible",
 		{
-			{"attacker", "Unit that would strike."},
-			{"defender", "Unit that would be struck."}
+			{"attacker",    "Unit that would strike."},
+			{"defender",    "Unit that would be struck."},
+			{"attackerHex", "Position the attacker would strike from, or nil for its current one."}
 		}, {},
 		"True if the attacker stands where it could hit the defender in melee. False for units that "
 		"an area attack reached without being adjacent to them, such as a dragon breath's second target.");
@@ -125,6 +126,9 @@ void IBattleInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 			{"onlyAlive", "Pass true to skip dead-but-resurrectable stacks."}
 		}, {},
 		"Returns the unit covering the given hex, or nil.");
+	R.function<&IBattleInfoCallbackProxy::getUnitByID>("getUnitByID",
+		{{"id", "Unit ID, as Unit:unitID returns it."}}, {},
+		"Returns the unit with the ID, dead or alive, or nil if the battle has none.");
 	R.function<&IBattleInfoCallbackProxy::getUnitController>("getUnitController",
 		{{"unit", "Unit whose controller is queried."}}, {},
 		"Returns the player currently controlling the unit. Unlike Unit:getOwner, this accounts for "
@@ -221,6 +225,54 @@ void IBattleInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 		},
 		{"Hexes and units of the spell aimed at the hex."},
 		"Returns what a spell of the unit aimed at the hex covers, for a preview.");
+	R.function<&IBattleInfoCallbackProxy::isLongWeaponAttack>("isLongWeaponAttack",
+		{
+			{"attacker",    "Unit with a LONG_WEAPON bonus that would strike."},
+			{"defender",    "Unit that would be struck."},
+			{"attackerHex", "Position the attacker would strike from."}
+		}, {},
+		"True if the attacker could strike the defender from the position over one free hex between them.");
+	R.function<&IBattleInfoCallbackProxy::getMeleeApproaches>("getMeleeApproaches",
+		{
+			{"unit", "Unit that would attack."},
+			{"hex",  "Hex of the unit to attack."}
+		},
+		{"Approaches the unit can reach this turn, at most one per direction."},
+		"Returns the hexes next to the hex that the unit can stop at to strike it, with the side of the hex each one is on.");
+	R.function<&IBattleInfoCallbackProxy::getLongWeaponApproaches>("getLongWeaponApproaches",
+		{
+			{"unit", "Unit with a LONG_WEAPON bonus that would attack."},
+			{"hex",  "Hex of the unit to attack."}
+		},
+		{"Approaches the unit can reach this turn, at most one per direction."},
+		"Returns the hexes the unit can stop at to strike the hex over one free hex, with the side of the hex each one is on. In each direction, the unit's own position is preferred when it can strike from there.");
+	R.function<&IBattleInfoCallbackProxy::getAttackedUnits>("getAttackedUnits",
+		{
+			{"attacker",    "Unit that would attack."},
+			{"targetHex",   "Hex of the unit to attack."},
+			{"attackerHex", "Position the attacker would strike from."}
+		},
+		{"Units that the melee attack strikes, which may include the unit on the target hex."},
+		"Returns the units that a melee attack strikes, such as by breath or by an attack on all adjacent units, as the server picks them.");
+	R.function<&IBattleInfoCallbackProxy::canAttackUnit>("canAttackUnit",
+		{
+			{"attacker", "Unit that would attack."},
+			{"defender", "Unit that would be attacked."}
+		}, {},
+		"True if the attacker may attack the defender, which is a living vulnerable unit of the other side. Distance is not checked.");
+	R.function<&IBattleInfoCallbackProxy::isReachable>("isReachable",
+		{
+			{"unit", "Unit that would move."},
+			{"hex",  "Position to reach."}
+		}, {},
+		"True if the unit can reach the position this turn.");
+	R.function<&IBattleInfoCallbackProxy::getPath>("getPath",
+		{
+			{"unit", "Unit that would move."},
+			{"to",   "Position the path ends at."}
+		},
+		{"Positions of the path, starting at `to` and ending next to the position of the unit. Empty if there is no path."},
+		"Returns the path of the unit from its position to another one, in reverse order.");
 	R.function<&IBattleInfoCallbackProxy::hasHero>("hasHero",
 		{{"side", "Battle side to inspect."}}, {},
 		"True if the given side has a hero.");
@@ -385,10 +437,64 @@ SpellAreaPayload IBattleInfoCallbackProxy::getSpellArea(const IBattleInfoCallbac
 	return result;
 }
 
-bool IBattleInfoCallbackProxy::isMeleeAttackPossible(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender)
+bool IBattleInfoCallbackProxy::isMeleeAttackPossible(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender, std::optional<BattleHex> attackerHex)
 {
 	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
-	return cb.isMeleeAttackPossible(&attacker, &defender);
+	return cb.isMeleeAttackPossible(&attacker, &defender, attackerHex.value_or(BattleHex::INVALID));
+}
+
+bool IBattleInfoCallbackProxy::isLongWeaponAttack(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender, BattleHex attackerHex)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return cb.isLongWeaponAttack(&attacker, &defender, attackerHex);
+}
+
+static std::vector<ActionApproachPayload> toApproachPayloads(const std::vector<ActionApproach> & approaches)
+{
+	std::vector<ActionApproachPayload> result;
+	for(const auto & approach : approaches)
+		result.emplace_back(approach);
+	return result;
+}
+
+std::vector<ActionApproachPayload> IBattleInfoCallbackProxy::getMeleeApproaches(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex hex)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return toApproachPayloads(BattleActionType::getReachableApproaches(cb, unit, hex, false));
+}
+
+std::vector<ActionApproachPayload> IBattleInfoCallbackProxy::getLongWeaponApproaches(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex hex)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return toApproachPayloads(BattleActionType::getReachableApproaches(cb, unit, hex, true));
+}
+
+std::vector<const battle::Unit *> IBattleInfoCallbackProxy::getAttackedUnits(const IBattleInfoCallback & object, const battle::Unit & attacker, BattleHex targetHex, BattleHex attackerHex)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	const CStack * stack = cb.battleGetStackByID(attacker.unitId(), false);
+	if(!stack)
+		throw std::runtime_error("getAttackedUnits: attacker " + attacker.getDescription() + " is not a stack of the battle");
+	const battle::Units units = cb.getAttackedCreatures(stack, targetHex, false, attackerHex).first;
+	return {units.begin(), units.end()};
+}
+
+bool IBattleInfoCallbackProxy::canAttackUnit(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return cb.battleCanAttackUnit(&attacker, &defender);
+}
+
+bool IBattleInfoCallbackProxy::isReachable(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex hex)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return cb.battleGetAvailableHexes(&unit, false).contains(hex);
+}
+
+BattleHexArray IBattleInfoCallbackProxy::getPath(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex to)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return cb.getPath(unit.getPosition(), to, &unit).first;
 }
 
 bool IBattleInfoCallbackProxy::hasDistancePenalty(const IBattleInfoCallback & object, const battle::Unit & shooter, const battle::Unit & target, std::optional<BattleHex> shooterHex, std::optional<BattleHex> targetHex)
@@ -442,6 +548,12 @@ int IBattleInfoCallbackProxy::getAvailableHex(lua_State * L)
 const battle::Unit * IBattleInfoCallbackProxy::getUnitByPos(const IBattleInfoCallback & object, BattleHex hex, bool onlyAlive)
 {
 	return object.battleGetUnitByPos(hex, onlyAlive);
+}
+
+const battle::Unit * IBattleInfoCallbackProxy::getUnitByID(const IBattleInfoCallback & object, uint32_t id)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return cb.battleGetUnitByID(id);
 }
 
 PlayerColor IBattleInfoCallbackProxy::getUnitController(const IBattleInfoCallback & object, const battle::Unit & unit)

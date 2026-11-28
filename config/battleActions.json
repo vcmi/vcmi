@@ -19,6 +19,23 @@
 		"index" : 9,
 		"script" : "rangedAttackAction"
 	},
+	"meleeAttack" : {
+		"index" : 8,
+		"script" : "meleeAttackAction",
+		"priority" : 7
+	},
+	"meleeAttackAndReturn" : {
+		"index" : 15,
+		"script" : "meleeAttackAndReturnAction",
+		"trigger" : { "type" : "RETURN_AFTER_STRIKE" },
+		"priority" : 5
+	},
+	"longWeaponAttack" : {
+		"index" : 16,
+		"script" : "longWeaponAttackAction",
+		"trigger" : { "type" : "LONG_WEAPON" },
+		"priority" : 6
+	},
 	"catapult" : {
 		"index" : 10,
 		"script" : "catapultAction",

@@ -55,7 +55,7 @@ BattleActionProcessor::BattleActionProcessor(BattleProcessor * owner, CGameHandl
 {
 }
 
-void BattleActionProcessor::performAttackSequence(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const BattleHex & targetHex, int distance, bool longWeaponAttack)
+void BattleActionProcessor::performAttackSequence(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const BattleHex & targetHex, int distance, bool retaliation)
 {
 	int totalAttacks = attacker->getTotalAttacks(false);
 
@@ -71,7 +71,7 @@ void BattleActionProcessor::performAttackSequence(const CBattleInfoCallback & ba
 
 	for (int i = 0; i < totalAttacks; ++i)
 	{
-		if(i == 0 && firstStrike && defender->ableToRetaliate() && !attacker->hasBonusOfType(BonusType::BLOCKS_RETALIATION) && !attacker->isInvincible() && !longWeaponAttack)
+		if(i == 0 && firstStrike && defender->ableToRetaliate() && !attacker->hasBonusOfType(BonusType::BLOCKS_RETALIATION) && !attacker->isInvincible() && retaliation)
 		{
 			makeAttack(battle, defender, attacker, {.targetHex = attacker->getPosition(), .first = true, .counter = true});
 		}
@@ -98,7 +98,7 @@ void BattleActionProcessor::performAttackSequence(const CBattleInfoCallback & ba
 		if(attacker->alive()
 			&& !attacker->hasBonusOfType(BonusType::BLOCKS_RETALIATION)
 			&& !attacker->isInvincible()
-			&& !longWeaponAttack
+			&& retaliation
 			&& (i == 0 && !firstStrike)
 			&& defender->ableToRetaliate())
 		{
@@ -245,9 +245,17 @@ public:
 		return {result.distance, !result.obstacleHit && !result.invalidRequest};
 	}
 
-	void meleeAttack(const battle::Unit & attacker, const battle::Unit & defender, const BattleHex & targetHex, int distance, bool longWeapon) override
+	void meleeAttack(const battle::Unit & attacker, const battle::Unit & defender, const BattleHex & targetHex, int distance, bool retaliation) override
 	{
-		processor.performAttackSequence(battle, battle.battleGetStackByID(attacker.unitId()), battle.battleGetStackByID(defender.unitId()), targetHex, distance, longWeapon);
+		const CStack * attackerStack = battle.battleGetStackByID(attacker.unitId());
+		const CStack * defenderStack = battle.battleGetStackByID(defender.unitId());
+		// the rules of the action type, which a mod may change, are what should refuse such an attack
+		if(!attackerStack || !defenderStack || !attackerStack->alive() || !defenderStack->alive())
+		{
+			logMod->error("Melee attack of %s at %s, one of which is not a living unit, is not made", attacker.getDescription(), defender.getDescription());
+			return;
+		}
+		processor.performAttackSequence(battle, attackerStack, defenderStack, targetHex, distance, retaliation);
 	}
 
 	void rangedAttack(const battle::Unit & attacker, const BattleHex & destination) override

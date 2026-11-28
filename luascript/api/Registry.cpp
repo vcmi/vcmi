@@ -109,6 +109,7 @@ Registry::Registry()
 	registerSerializable<SpellObstacleDescriptor>();
 	registerSerializable<TargetStepDescriptor>();
 	registerSerializable<ActionOptionPayload>();
+	registerSerializable<ActionApproachPayload>();
 	registerSerializable<ActionContextPayload>();
 	registerSerializable<BattleActionPayload>();
 	registerSerializable<ActionPreviewDescriptor>();
@@ -144,6 +145,7 @@ Registry::Registry()
 	registerLuaName<EPlayerStatus>("PlayerStatus");
 	registerLuaName<::spells::Mode>("SpellMode");
 	registerLuaName<BattleEventType>("BattleEvent");
+	registerLuaName<BattleHex::EDir>("HexDirection");
 
 	// EWallState has no enum group of its own and is exposed as integer to Lua
 	registerLuaName<EWallState>("integer");

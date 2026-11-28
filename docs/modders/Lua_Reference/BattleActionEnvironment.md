@@ -2,6 +2,16 @@
 
 Server operations available to a battle action while it is applied, bound to the battle of the action. Passed to the `apply` function of a battle action script.
 
+### meleeAttack
+
+Makes the strikes of a melee attack, with first strike and extra attacks, and retaliation if it is allowed.
+
+- param `attacker`: [`Unit`](Unit.md) — Unit that strikes.
+- param `defender`: [`Unit`](Unit.md) — Unit that is struck.
+- param `targetHex`: [`BattleHex`](BattleHex.md) — Hex of the defender that is struck, which decides the units hit by breath and similar abilities.
+- param `distance`: `integer` — Number of hexes the attacker moved before the attack.
+- param `retaliation`: `boolean` — True if the defender may retaliate.
+
 ### rangedAttack
 
 Makes the shots of a ranged attack at the hex, with first strike, ranged retaliation and extra shots.

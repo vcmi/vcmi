@@ -17,6 +17,7 @@
 
 #include "../../lib/constants/Enumerations.h"
 #include "../../lib/bonuses/BonusEnum.h"
+#include "../../lib/battle/BattleHex.h"
 #include "../../lib/battle/BattleSide.h"
 #include "../../lib/battle/CObstacleInstance.h"
 #include "../../lib/constants/EntityIdentifiers.h"
@@ -64,6 +65,7 @@ class Enums : public scripting::ApiSerializable<Enums>
 	EnumGroup<ComponentType> exportComponentType() const;
 	EnumGroup<spells::Mode> exportSpellMode() const;
 	EnumGroup<BattleEventType> exportBattleEvent() const;
+	EnumGroup<BattleHex::EDir> exportHexDirection() const;
 
 public:
 	static constexpr std::string_view luaName = "Enums";
@@ -93,6 +95,7 @@ public:
 		s("ComponentType",    exportComponentType(),    "Kinds of icons shown in message windows, used by Component `type`.");
 		s("SpellMode",        exportSpellMode(),        "Ways a spell is cast, used by BattleActionEnvironment `castSpell`.");
 		s("BattleEvent",      exportBattleEvent(),      "Battle events, used by BattleActionEnvironment `fireBattleEvent`.");
+		s("HexDirection",     exportHexDirection(),     "Side from which a unit approaches a hex, used by ActionApproach `direction`.");
 	}
 };
 

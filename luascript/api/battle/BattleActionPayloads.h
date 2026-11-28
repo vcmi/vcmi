@@ -23,6 +23,7 @@
 
 class BattleAction;
 class CBattleInfoCallback;
+struct ActionApproach;
 struct ActionContext;
 struct ActionOption;
 struct ActionPreview;
@@ -52,6 +53,30 @@ struct ActionOptionPayload final : ApiSerializable<ActionOptionPayload>
 	}
 };
 
+/// One way for the acting unit to reach the hovered hex
+struct ActionApproachPayload final : ApiSerializable<ActionApproachPayload>
+{
+	static constexpr std::string_view luaName = "ActionApproach";
+	static constexpr std::string_view luaDescription =
+		"One way for the acting unit to reach the hovered hex: the side the hex is approached from, and the hex the unit acts from. "
+		"Returned by the `getApproaches` function of a battle action script.";
+
+	BattleHex::EDir direction = BattleHex::NONE;
+	BattleHex from;
+
+	explicit ActionApproachPayload(const ActionApproach & approach);
+	ActionApproachPayload() = default;
+
+	ActionApproach toApproach() const;
+
+	template<typename Serializer>
+	void serializeScript(Serializer & s)
+	{
+		s("direction", direction, "Side of the hovered hex the unit comes from, from `ENUM.HexDirection`.");
+		s("from", from, "Hex the unit acts from.");
+	}
+};
+
 /// Acting unit and hovered hex of a query about an option
 struct ActionContextPayload final : ApiSerializable<ActionContextPayload>
 {
@@ -61,6 +86,7 @@ struct ActionContextPayload final : ApiSerializable<ActionContextPayload>
 
 	const battle::Unit * actor = nullptr;
 	BattleHex hoveredHex;
+	std::optional<ActionApproachPayload> approach;
 	std::vector<battle::Destination> partialTarget;
 	BattleSide side = BattleSide::NONE;
 	bool legal = false;
@@ -73,6 +99,7 @@ struct ActionContextPayload final : ApiSerializable<ActionContextPayload>
 	{
 		s("actor", actor, "Unit that would make the action.");
 		s("hoveredHex", hoveredHex, "Hex under the cursor.");
+		s("approach", approach, "Approach to the hovered hex that the cursor position selects among those of `getApproaches`, or nil.");
 		s("partialTarget", partialTarget, "Destinations chosen with earlier clicks.");
 		s("side", side, "Side that would make the action.");
 		s("legal", legal, "True if clicking the hovered hex makes an action that passes `validate`. Set only for `preview`.");

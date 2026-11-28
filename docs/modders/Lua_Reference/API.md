@@ -4,6 +4,7 @@ Auto-generated from C++ host bindings via `vcmiserver --export-lua-docs`. Do not
 
 ## Classes
 
+- [ActionApproach](ActionApproach.md)
 - [ActionContext](ActionContext.md)
 - [ActionOption](ActionOption.md)
 - [ActionPreview](ActionPreview.md)
@@ -73,3 +74,4 @@ Auto-generated from C++ host bindings via `vcmiserver --export-lua-docs`. Do not
 - [ComponentType](ComponentType.md)
 - [SpellMode](SpellMode.md)
 - [BattleEvent](BattleEvent.md)
+- [HexDirection](HexDirection.md)

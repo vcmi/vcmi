@@ -297,6 +297,12 @@ Returns how many hexes the unit can move this turn.
 
 - returns `integer`
 
+### isMeleeAttacker
+
+True if the unit attacks in melee, which war machines and units that only shoot do not.
+
+- returns `boolean`
+
 ### getShotsLeft
 
 Returns how many shots the unit has left.

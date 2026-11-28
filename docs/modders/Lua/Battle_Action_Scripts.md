@@ -95,6 +95,18 @@ Signature: `function Script:getPriority(battle, option, unit, target)`
 
 Returns the order in which the client tries the options of the unit for a hovered hex, lower first. `target` is the unit on the hovered hex, or nil. Default: nil, which uses `priority` of the action.
 
+### getApproaches
+
+Signature: `function Script:getApproaches(battle, option, unit, hex)`
+
+Returns the ways for the unit to reach the hovered hex, as an array of [ActionApproach](../Lua_Reference/ActionApproach.md), for an action that the unit makes from another hex, such as a melee attack. The player selects between them with the cursor position, and `context.approach` of the other functions is the selected one. Default: an empty array, for an action without approaches.
+
+### isMeleeAttackFrom
+
+Signature: `function Script:isMeleeAttackFrom(battle, option, unit, targetHex, attackFrom)`
+
+Returns true if the option makes a melee attack at the unit on `targetHex` from `attackFrom`. Automatic actions, such as the attack of a berserk unit, and AI take the attack with the best priority among the options for which it is true. Default: false.
+
 ### preview
 
 Signature: `function Script:preview(battle, option, context)`
@@ -124,6 +136,25 @@ Applies the action through `env`, a [BattleActionEnvironment](../Lua_Reference/B
 ### move
 
 `core:move`, script `battleAction/move`. Walks or flies the unit to the hovered hex, or as close to it as a two-hex unit fits. Allowed during the tactics phase.
+
+### meleeAttack
+
+`core:meleeAttack`, script `battleAction/meleeAttack`. Moves the unit next to the unit on the hovered hex and strikes it. The base of melee attacks, with these functions for derived scripts and patches:
+
+- `findApproaches(battle, unit, hex)` - approaches to the hex that the unit can reach, before `canStrikeFrom` checks them
+- `canStrikeFrom(battle, attacker, defender, from)` - true if the attacker can strike the defender from the position
+- `allowsRetaliation(battle, attacker, defender)` - true if the defender may retaliate
+- `getSplashUnits(battle, attacker, targetHex, from)` - units that the preview shows as struck, such as by breath, with their kills included. Overriding it changes only the preview: the server picks the struck units with the rules of `Battle:getAttackedUnits`
+- `estimate(battle, attacker, defender, from, withRetaliation)` - estimated outcome of the strike, an [AttackEstimation](../Lua_Reference/AttackEstimation.md)
+- `afterStrike(env, battle, action, strike)` - called after the strikes, with `strike.startPosition` and `strike.startMovementRange` of the attacker before it moved; does nothing by default
+
+### meleeAttackAndReturn
+
+`core:meleeAttackAndReturn`, script `battleAction/meleeAttackAndReturn`, trigger `RETURN_AFTER_STRIKE`. A melee attack after which the unit moves back to the position it attacked from. If the attack reduced the movement range of the unit, the way back is shorter by the same number of hexes. Overrides `afterStrike`. Its priority value is lower than that of `meleeAttack`, so a returning unit returns unless its player selects the plain attack.
+
+### longWeaponAttack
+
+`core:longWeaponAttack`, script `battleAction/longWeaponAttack`, trigger `LONG_WEAPON`. A melee attack over one free hex between the units, which is not retaliated and strikes no other unit. Overrides `findApproaches`, `canStrikeFrom` and `allowsRetaliation`.
 
 ### rangedAttack
 

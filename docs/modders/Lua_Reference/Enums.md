@@ -109,3 +109,9 @@ Ways a spell is cast, used by BattleActionEnvironment `castSpell`.
 Battle events, used by BattleActionEnvironment `fireBattleEvent`.
 
 - type: [`BattleEvent`](BattleEvent.md)
+
+### HexDirection
+
+Side from which a unit approaches a hex, used by ActionApproach `direction`.
+
+- type: [`HexDirection`](HexDirection.md)

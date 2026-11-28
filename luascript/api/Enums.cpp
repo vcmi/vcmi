@@ -234,6 +234,21 @@ EnumGroup<spells::Mode> Enums::exportSpellMode() const
 	}};
 }
 
+EnumGroup<BattleHex::EDir> Enums::exportHexDirection() const
+{
+	return {{
+		{ "none",        BattleHex::NONE,         "No direction." },
+		{ "topLeft",     BattleHex::TOP_LEFT,     "From the top left." },
+		{ "topRight",    BattleHex::TOP_RIGHT,    "From the top right." },
+		{ "right",       BattleHex::RIGHT,        "From the right." },
+		{ "bottomRight", BattleHex::BOTTOM_RIGHT, "From the bottom right." },
+		{ "bottomLeft",  BattleHex::BOTTOM_LEFT,  "From the bottom left." },
+		{ "left",        BattleHex::LEFT,         "From the left." },
+		{ "top",         BattleHex::TOP,          "From the top." },
+		{ "bottom",      BattleHex::BOTTOM,       "From the bottom." },
+	}};
+}
+
 EnumGroup<BattleEventType> Enums::exportBattleEvent() const
 {
 	return {{

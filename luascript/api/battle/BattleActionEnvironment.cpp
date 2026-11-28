@@ -26,6 +26,15 @@ namespace scripting::api
 
 void BattleActionEnvironmentProxy::registerMethods(MethodRegistrar & R)
 {
+	R.method<&IBattleActionEnvironment::meleeAttack>("meleeAttack",
+		{
+			{"attacker",    "Unit that strikes."},
+			{"defender",    "Unit that is struck."},
+			{"targetHex",   "Hex of the defender that is struck, which decides the units hit by breath and similar abilities."},
+			{"distance",    "Number of hexes the attacker moved before the attack."},
+			{"retaliation", "True if the defender may retaliate."}
+		}, {},
+		"Makes the strikes of a melee attack, with first strike and extra attacks, and retaliation if it is allowed.");
 	R.method<&IBattleActionEnvironment::rangedAttack>("rangedAttack",
 		{
 			{"attacker",    "Unit that shoots."},
