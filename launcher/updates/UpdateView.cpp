@@ -134,6 +134,7 @@ void UpdateView::refresh()
 	ui->buttonChangelog->setVisible(update.changelogUrl.isValid());
 	ui->textBrowserChangelog->document()->setMarkdown(update.changelog, QTextDocument::MarkdownFeature::MarkdownNoHTML);
 	ui->textBrowserChangelog->setVisible(!update.changelog.isEmpty());
+	ui->labelChangelog->setVisible(!update.changelog.isEmpty());
 }
 
 void UpdateView::on_buttonAction_clicked()

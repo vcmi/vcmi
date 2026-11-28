@@ -14,6 +14,7 @@
 #include "../modManager/cdownloadmanager_moc.h"
 
 #include "../../lib/CConfigHandler.h"
+#include "../../lib/GameConstants.h"
 #include "../../lib/json/JsonNode.h"
 
 #ifdef VCMI_IOS
@@ -97,6 +98,17 @@ static EUpdateDistribution distributionFromInstaller(const QString & installer)
 }
 #endif
 
+/// same length as the commit in names of CI builds and in update service responses
+static QString buildCommit()
+{
+	return QString(GameConstants::GIT_SHA1).left(7);
+}
+
+static bool isStableChannel()
+{
+	return QString(VCMI_UPDATE_CHANNEL) == "stable";
+}
+
 UpdateChecker::UpdateChecker(QObject * parent)
 	: QObject(parent)
 	, state(isEnabled() ? EUpdateCheckState::NOT_CHECKED : EUpdateCheckState::DISABLED)
@@ -105,7 +117,11 @@ UpdateChecker::UpdateChecker(QObject * parent)
 
 bool UpdateChecker::isEnabled()
 {
-	return QString(VCMI_UPDATE_CHANNEL) == "stable" && !operatingSystemName().isEmpty() && !architectureName().isEmpty();
+	// commit is "GITDIR-NOTFOUND" or similar for builds made without git
+	static const QRegularExpression commitPattern("^[0-9a-f]{7}$");
+	if(QString(VCMI_UPDATE_CHANNEL) == "none" || (!isStableChannel() && !commitPattern.match(buildCommit()).hasMatch()))
+		return false;
+	return !operatingSystemName().isEmpty() && !architectureName().isEmpty();
 }
 
 UpdateChecker::~UpdateChecker() = default;
@@ -167,6 +183,11 @@ void UpdateChecker::check()
 	query.addQueryItem("arch", architectureName());
 	query.addQueryItem("dist", distributionName(getDistribution()));
 	query.addQueryItem("lang", QString::fromStdString(settings["general"]["language"].String()));
+	if(!isStableChannel())
+	{
+		query.addQueryItem("channel", VCMI_UPDATE_CHANNEL);
+		query.addQueryItem("commit", buildCommit());
+	}
 
 	QUrl url(QString::fromStdString(settings["launcher"]["updateConfigUrl"].String()));
 	url.setQuery(query);
@@ -233,6 +254,10 @@ void UpdateChecker::parseResponse(const QByteArray & data)
 
 	UpdateInfo result;
 	result.version = QString::fromStdString(response["version"].String());
+	// builds of beta and develop channels share their version, commit tells them apart
+	const QString commit = QString::fromStdString(response["commit"].String());
+	if(!commit.isEmpty())
+		result.version += "." + commit;
 	result.date = QString::fromStdString(response["date"].String());
 	result.changelog = QString::fromStdString(response["changelog"].String());
 	for(const auto & note : response["notes"].Vector())

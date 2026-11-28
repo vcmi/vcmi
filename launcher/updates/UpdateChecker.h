@@ -81,7 +81,7 @@ public:
 	explicit UpdateChecker(QObject * parent);
 	~UpdateChecker() override;
 
-	/// false for builds of a channel other than stable, or for a platform unknown to the update service
+	/// false for builds without an update channel, or for a platform unknown to the update service
 	static bool isEnabled();
 
 	/// starts a check, unless checks are disabled or a check is already running
