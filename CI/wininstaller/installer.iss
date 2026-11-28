@@ -84,7 +84,9 @@
 ; #define SmallLogo "C:\_VCMI_Source\CI\wininstaller\vcmismalllogo.bmp"
 ; #define WizardLogo "C:\_VCMI_Source\CI\wininstaller\vcmilogo.bmp"
 
-#define VCMIFilesFolder "My Games\vcmi"
+#define VCMIFilesFolder "vcmi"
+; Location used by older VCMI versions, relative to user Documents folder
+#define VCMILegacyFilesFolder "My Games\vcmi"
 
 ; Display name (user-facing). VCMIFolder above is the install/registry identity and must not change.
 #ifndef VCMIDisplayName
@@ -494,6 +496,18 @@ begin
 end;
 
 
+function GetVCMIDataFolder: String;
+begin
+  Result := GetUserFolderPath('{localappdata}') + '\{#VCMIFilesFolder}';
+end;
+
+
+function GetVCMILegacyDataFolder: String;
+begin
+  Result := GlobalUserDocsFolder + '\{#VCMILegacyFilesFolder}';
+end;
+
+
 function GetUserDesktopFolder(Default: String): String;
 begin
   Result := GetUserFolderPath('{userdesktop}');
@@ -542,6 +556,10 @@ function IsCopyFilesNeeded(): Boolean;
 begin
   // Check if any of the required folders are not valid
   Result := not (IsFolderValid(VCMIDataFolder) and IsFolderValid(VCMIMapsFolder) and IsFolderValid(VCMIMp3Folder));
+
+  // Launcher can only move existing data into a location without H3 data
+  if FileExists(GetVCMILegacyDataFolder + '\config\settings.json') then
+    Result := False;
   
 end;
 
@@ -567,9 +585,9 @@ begin
   GlobalUserAppdataFolder := GetUserAppdataFolder();
 
   // Define paths for VCMI
-  VCMIMapsFolder := GlobalUserDocsFolder + '\' + '{#VCMIFilesFolder}' + '\Maps';
-  VCMIDataFolder := GlobalUserDocsFolder + '\' + '{#VCMIFilesFolder}' + '\Data';
-  VCMIMp3Folder := GlobalUserDocsFolder + '\' + '{#VCMIFilesFolder}' + '\Mp3';
+  VCMIMapsFolder := GetVCMIDataFolder + '\Maps';
+  VCMIDataFolder := GetVCMIDataFolder + '\Data';
+  VCMIMp3Folder := GetVCMIDataFolder + '\Mp3';
   
   // Check for Heroes 3 installation paths
   Heroes3Path := RegistryQueryPath('SOFTWARE\GOG.com\Games\1207658787', 'path');
@@ -810,7 +828,7 @@ procedure CreateDefaultSettingsFile();
 var
   ConfigDir, SettingsFile, Language, JSONContent: String;
 begin
-  ConfigDir := GlobalUserDocsFolder + '\' + '{#VCMIFilesFolder}' + '\config';
+  ConfigDir := GetVCMIDataFolder + '\config';
   SettingsFile := ConfigDir + '\settings.json';
 
   if not FileExists(SettingsFile) then
@@ -868,7 +886,16 @@ begin
         begin
           SubPath := FolderPath + '\' + FindResult.Name;
 
-          if (FindResult.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+          // remove junctions and links without touching their targets
+          if ((FindResult.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and ((FindResult.Attributes and FILE_ATTRIBUTE_REPARSE_POINT) <> 0) then
+          begin
+            if not RemoveDir(SubPath) then
+            begin
+              Result := False;
+              Exit;
+            end;
+          end
+          else if (FindResult.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
           begin
             if not DeleteFolderContents(SubPath) then
             begin
@@ -898,24 +925,38 @@ begin
 end;
 
 
-procedure PerformFileDeletion;
+procedure DeleteUserDataFolder(const UserDataFolder: String);
 var
-  UserDataFolder: String;
+  FindResult: TFindRec;
+begin
+  if not DirExists(UserDataFolder) then
+    Exit;
+
+  // Folder may be a link to data that player moved elsewhere - remove only the link
+  if FindFirst(UserDataFolder, FindResult) then
+  begin
+    try
+      if (FindResult.Attributes and FILE_ATTRIBUTE_REPARSE_POINT) <> 0 then
+      begin
+        RemoveDir(UserDataFolder);
+        Exit;
+      end;
+    finally
+      FindClose(FindResult);
+    end;
+  end;
+
+  if DeleteFolderContents(UserDataFolder) then
+    RemoveDir(UserDataFolder);
+end;
+
+
+procedure PerformFileDeletion;
 begin
   if (DeleteUserDataCheckbox <> nil) and DeleteUserDataCheckbox.Checked then
   begin
-    UserDataFolder := GlobalUserDocsFolder + '\' + '{#VCMIFilesFolder}';
-
-    if DirExists(UserDataFolder) then
-    begin
-      if DeleteFolderContents(UserDataFolder) then
-      begin
-        if not RemoveDir(UserDataFolder) then
-        begin
-          // Log or handle failed root directory removal if necessary
-        end;
-      end;
-    end;
+    DeleteUserDataFolder(GetVCMIDataFolder);
+    DeleteUserDataFolder(GetVCMILegacyDataFolder);
   end;
 end;
 
@@ -1007,7 +1048,7 @@ begin
       Top := DeleteUserDataCheckbox.Top + ScaleY(20); // Position below the checkbox
       Left := DeleteUserDataCheckbox.Left + ScaleX(20); // Indent slightly to align with the text
       Width := ScaleX(400);
-      Caption := GlobalUserDocsFolder + '\' + '{#VCMIFilesFolder}';
+      Caption := GetVCMIDataFolder + #13#10 + GetVCMILegacyDataFolder;
     end;
 
     // -- Activate the first page
