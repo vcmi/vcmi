@@ -54,6 +54,13 @@ struct UpdateInfo
 	QUrl changelogUrl;
 };
 
+/// Installation made by the VCMI Windows installer
+struct InstallerRegistration
+{
+	QString location; ///< InstallLocation of the uninstall key
+	bool allUsers = false; ///< registered for all users of the computer instead of only the current user
+};
+
 /// Queries the update service for a newer version of VCMI
 class UpdateChecker : public QObject
 {
@@ -85,6 +92,8 @@ public:
 	const QString & getErrorMessage() const;
 
 	static EUpdateDistribution getDistribution();
+	/// returns nullopt if the running build was not installed by the Windows installer
+	static std::optional<InstallerRegistration> findInstallerRegistration();
 
 signals:
 	void stateChanged();

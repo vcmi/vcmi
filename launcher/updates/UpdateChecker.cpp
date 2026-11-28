@@ -72,33 +72,6 @@ static QString distributionName(EUpdateDistribution distribution)
 	throw std::runtime_error("Unknown update distribution");
 }
 
-#ifdef VCMI_WINDOWS
-static bool isInstalledByInstaller()
-{
-	const QString launcherDirectory = QDir(QCoreApplication::applicationDirPath()).canonicalPath();
-
-	// the installer runs in 32-bit mode, so machine-wide installs are registered in the 32-bit registry view
-	for(const auto root : {QLatin1String("HKEY_CURRENT_USER"), QLatin1String("HKEY_LOCAL_MACHINE")})
-	{
-		QSettings uninstallKeys(root + QLatin1String(R"(\Software\Microsoft\Windows\CurrentVersion\Uninstall)"), QSettings::Registry32Format);
-		for(const QString & application : uninstallKeys.childGroups())
-		{
-			// suffix of all applications installed by Inno Setup
-			if(!application.endsWith("_is1"))
-				continue;
-
-			const QString installLocation = uninstallKeys.value(application + "/InstallLocation").toString();
-			if(installLocation.isEmpty())
-				continue;
-
-			if(QDir(installLocation).canonicalPath().compare(launcherDirectory, Qt::CaseInsensitive) == 0)
-				return true;
-		}
-	}
-	return false;
-}
-#endif
-
 #ifdef VCMI_ANDROID
 static EUpdateDistribution distributionFromInstaller(const QString & installer)
 {
@@ -137,10 +110,38 @@ bool UpdateChecker::isEnabled()
 
 UpdateChecker::~UpdateChecker() = default;
 
+std::optional<InstallerRegistration> UpdateChecker::findInstallerRegistration()
+{
+#ifdef VCMI_WINDOWS
+	const QString launcherDirectory = QDir(QCoreApplication::applicationDirPath()).canonicalPath();
+
+	// the installer runs in 32-bit mode, so machine-wide installs are registered in the 32-bit registry view
+	for(const bool allUsers : {false, true})
+	{
+		const QString root = allUsers ? QLatin1String("HKEY_LOCAL_MACHINE") : QLatin1String("HKEY_CURRENT_USER");
+		QSettings uninstallKeys(root + QLatin1String(R"(\Software\Microsoft\Windows\CurrentVersion\Uninstall)"), QSettings::Registry32Format);
+		for(const QString & application : uninstallKeys.childGroups())
+		{
+			// suffix of all applications installed by Inno Setup
+			if(!application.endsWith("_is1"))
+				continue;
+
+			const QString installLocation = uninstallKeys.value(application + "/InstallLocation").toString();
+			if(installLocation.isEmpty())
+				continue;
+
+			if(QDir(installLocation).canonicalPath().compare(launcherDirectory, Qt::CaseInsensitive) == 0)
+				return InstallerRegistration{installLocation, allUsers};
+		}
+	}
+#endif
+	return std::nullopt;
+}
+
 EUpdateDistribution UpdateChecker::getDistribution()
 {
 #if defined(VCMI_WINDOWS)
-	return isInstalledByInstaller() ? EUpdateDistribution::INSTALLER : EUpdateDistribution::PACKAGE;
+	return findInstallerRegistration() ? EUpdateDistribution::INSTALLER : EUpdateDistribution::PACKAGE;
 #elif defined(VCMI_ANDROID)
 	return distributionFromInstaller(Helper::getInstallerPackageName());
 #elif defined(VCMI_IOS)
