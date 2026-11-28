@@ -26,6 +26,12 @@ namespace scripting::api
 
 void BattleActionEnvironmentProxy::registerMethods(MethodRegistrar & R)
 {
+	R.method<&IBattleActionEnvironment::rangedAttack>("rangedAttack",
+		{
+			{"attacker",    "Unit that shoots."},
+			{"destination", "Hex the unit shoots at."}
+		}, {},
+		"Makes the shots of a ranged attack at the hex, with first strike, ranged retaliation and extra shots.");
 	R.function<&BattleActionEnvironmentProxy::castSpell>("castSpell",
 		{
 			{"caster", "Unit whose ability casts the spell."},

@@ -12,7 +12,6 @@
 
 #include "MeleeAttackActions.h"
 #include "NoTargetActions.h"
-#include "RangedAttackAction.h"
 #include "ScriptedBattleActionType.h"
 #include "SpellCastActions.h"
 
@@ -30,7 +29,6 @@ static const BadMoraleAction badMoraleAction(BattleActionID::BAD_MORALE);
 static const EndTacticsPhaseAction endTacticsPhaseAction(BattleActionID::END_TACTICS_PHASE);
 static const RetreatAction retreatAction(BattleActionID::RETREAT);
 static const SurrenderAction surrenderAction(BattleActionID::SURRENDER);
-static const RangedAttackAction rangedAttackAction(BattleActionID::RANGED_ATTACK);
 static const MeleeAttackAction meleeAttackAction(BattleActionID::MELEE_ATTACK);
 static const MeleeAttackAndReturnAction meleeAttackAndReturnAction(BattleActionID::MELEE_ATTACK_AND_RETURN);
 static const LongWeaponAttackAction longWeaponAttackAction(BattleActionID::LONG_WEAPON_ATTACK);
@@ -45,13 +43,12 @@ struct BuiltInActionType
 };
 
 /// Built-in types written in C++. The others are loaded from config/battleActions.json
-static const std::array<BuiltInActionType, 12> builtInTypes = {{
+static const std::array<BuiltInActionType, 11> builtInTypes = {{
 	{&skipTurnAction, "skipTurn"},
 	{&badMoraleAction, "badMorale"},
 	{&endTacticsPhaseAction, "endTacticsPhase"},
 	{&retreatAction, "retreat"},
 	{&surrenderAction, "surrender"},
-	{&rangedAttackAction, "rangedAttack"},
 	{&meleeAttackAction, "meleeAttack"},
 	{&meleeAttackAndReturnAction, "meleeAttackAndReturn"},
 	{&longWeaponAttackAction, "longWeaponAttack"},

@@ -2,6 +2,13 @@
 
 Server operations available to a battle action while it is applied, bound to the battle of the action. Passed to the `apply` function of a battle action script.
 
+### rangedAttack
+
+Makes the shots of a ranged attack at the hex, with first strike, ranged retaliation and extra shots.
+
+- param `attacker`: [`Unit`](Unit.md) — Unit that shoots.
+- param `destination`: [`BattleHex`](BattleHex.md) — Hex the unit shoots at.
+
 ### castSpell
 
 Casts the spell of the unit at the target, with its animation, its effects and the battle log line.

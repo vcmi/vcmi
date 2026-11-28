@@ -24,9 +24,6 @@ namespace DamageEstimationTexts
 DLL_LINKAGE MetaString plural(DamageRange amount, const std::string & baseTextID);
 /// "Attack %CREATURE (%DAMAGE, %KILLS)."
 DLL_LINKAGE MetaString meleeAttack(const DamageEstimation & estimation, const battle::Unit & target);
-/// "Shoot %CREATURE (%SHOTS, %DAMAGE, %KILLS).", with the target name given as a text id
-DLL_LINKAGE MetaString rangedAttack(const DamageEstimation & estimation, const std::string & targetNameTextID, int shotsLeft);
-DLL_LINKAGE MetaString rangedAttack(const DamageEstimation & estimation, const battle::Unit & target, int shotsLeft);
 /// "May retaliate (%DAMAGE, %KILLS)." or "Will not retaliate."
 DLL_LINKAGE MetaString retaliation(const DamageEstimation & estimation, bool mayBeKilled);
 /// Text of the "<baseTextID>.<index>" form for the amount of health, with "%d" replaced by the amount

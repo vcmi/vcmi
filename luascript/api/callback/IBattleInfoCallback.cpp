@@ -28,12 +28,14 @@
 #include "../../../lib/battle/CBattleInfoCallback.h"
 #include "../../../lib/battle/CBattleInfoEssentials.h"
 #include "../../../lib/battle/CObstacleInstance.h"
+#include "../../../lib/battle/actions/BattleActionType.h"
 #include "../../../lib/BattleFieldHandler.h"
 #include "../../../lib/mapObjects/CGTownInstance.h"
 #include "../../../lib/spells/CSpell.h"
 #include "../../../lib/spells/ISpellMechanics.h"
 #include "../../../lib/spells/Problem.h"
 
+#include "../battle/BattleActionPayloads.h"
 #include "../library/Spell.h"
 #include "../spells/Problem.h"
 
@@ -176,6 +178,49 @@ void IBattleInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 		},
 		{"Position the unit stands at after moving onto the hex, or an invalid hex if it can not reach it."},
 		"Returns the position of a unit that moves onto the hex. A two-hex unit may stand with its front or back on it.");
+	R.function<&IBattleInfoCallbackProxy::canShoot>("canShoot",
+		{
+			{"shooter", "Unit that would shoot."},
+			{"hex",     "Hex to shoot at, or nil to ask whether the unit can shoot at all."}
+		}, {},
+		"True if the unit can shoot now: it is a shooter with shots left and no enemy next to it. With a hex given, the hex must also hold a living vulnerable enemy, unless the unit can target empty hexes.");
+	R.function<&IBattleInfoCallbackProxy::canTargetEmptyHex>("canTargetEmptyHex",
+		{{"shooter", "Unit that would shoot."}}, {},
+		"True if the shots of the unit are area attacks that can be aimed at an empty hex.");
+	R.function<&IBattleInfoCallbackProxy::hasShootingPenalty>("hasShootingPenalty",
+		{
+			{"shooter", "Unit that would shoot."},
+			{"hex",     "Hex to shoot at."}
+		}, {},
+		"True if a shot of the unit at the hex has a distance or wall penalty.");
+	R.function<&IBattleInfoCallbackProxy::estimateAttack>("estimateAttack",
+		{
+			{"attacker",        "Unit that attacks."},
+			{"defender",        "Unit that is attacked."},
+			{"attackerHex",     "Hex the attacker strikes from, or nil for its position. A melee attacker that moves there first deals the damage of the distance it moves."},
+			{"ranged",          "True for a shot, false for a melee strike."},
+			{"withRetaliation", "True to also estimate the retaliation."}
+		},
+		{"Estimated outcome of the attack, with at most every creature of the defender killed, and of the retaliation."},
+		"Estimates the damage of one attack, and of the retaliation to it.");
+	R.function<&IBattleInfoCallbackProxy::estimateSpellLikeAttack>("estimateSpellLikeAttack",
+		{
+			{"shooter", "Unit whose shot is an area attack."},
+			{"spell",   "Spell of the area attack."},
+			{"hex",     "Hex the shot is aimed at."}
+		},
+		{"Estimated outcome of the shot, summed over the units it hits."},
+		"Estimates the damage of an area shot aimed at a hex.");
+	R.function<&IBattleInfoCallbackProxy::getSpellArea>("getSpellArea",
+		{
+			{"caster", "Unit that casts the spell."},
+			{"spell",  "Spell to cast."},
+			{"mode",   "Way the spell is cast, from `ENUM.SpellMode`."},
+			{"level",  "Mastery level of the spell."},
+			{"hex",    "Hex the spell is aimed at."}
+		},
+		{"Hexes and units of the spell aimed at the hex."},
+		"Returns what a spell of the unit aimed at the hex covers, for a preview.");
 	R.function<&IBattleInfoCallbackProxy::hasHero>("hasHero",
 		{{"side", "Battle side to inspect."}}, {},
 		"True if the given side has a hero.");
@@ -271,6 +316,73 @@ BattleHex IBattleInfoCallbackProxy::toWhichHexMove(const IBattleInfoCallback & o
 {
 	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
 	return cb.toWhichHexMove(&unit, hex);
+}
+
+bool IBattleInfoCallbackProxy::canShoot(const IBattleInfoCallback & object, const battle::Unit & shooter, std::optional<BattleHex> hex)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return hex ? cb.battleCanShoot(&shooter, *hex) : cb.battleCanShoot(&shooter);
+}
+
+bool IBattleInfoCallbackProxy::canTargetEmptyHex(const IBattleInfoCallback & object, const battle::Unit & shooter)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return cb.battleCanTargetEmptyHex(&shooter);
+}
+
+bool IBattleInfoCallbackProxy::hasShootingPenalty(const IBattleInfoCallback & object, const battle::Unit & shooter, BattleHex hex)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return cb.battleHasShootingPenalty(&shooter, hex);
+}
+
+AttackEstimationPayload IBattleInfoCallbackProxy::estimateAttack(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender, std::optional<BattleHex> attackerHex, bool ranged, bool withRetaliation)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+
+	if(attackerHex && !attackerHex->isValid())
+		throw std::runtime_error("estimateAttack: attacker hex " + std::to_string(attackerHex->toInt()) + " is not on the battlefield");
+
+	int distance = 0;
+	if(!ranged && attackerHex)
+		distance = cb.battleGetDistances(&attacker, attacker.getPosition())[attackerHex->toInt()];
+
+	BattleAttackInfo attackInfo(&attacker, &defender, distance, ranged);
+	if(attackerHex)
+		attackInfo.attackerPos = *attackerHex;
+
+	DamageEstimation retaliation{};
+	DamageEstimation estimation = cb.battleEstimateDamage(attackInfo, withRetaliation ? &retaliation : nullptr);
+	vstd::amin(estimation.kills.min, defender.getCount());
+	vstd::amin(estimation.kills.max, defender.getCount());
+
+	AttackEstimationPayload result;
+	result.attack = DamageEstimationPayload(estimation);
+	result.retaliation = DamageEstimationPayload(retaliation);
+	return result;
+}
+
+DamageEstimationPayload IBattleInfoCallbackProxy::estimateSpellLikeAttack(const IBattleInfoCallback & object, const battle::Unit & shooter, const spells::Spell & spell, BattleHex hex)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return DamageEstimationPayload(cb.estimateSpellLikeAttackDamage(&shooter, spell.getId().toSpell(), hex));
+}
+
+SpellAreaPayload IBattleInfoCallbackProxy::getSpellArea(const IBattleInfoCallback & object, const battle::Unit & caster, const spells::Spell & spell, spells::Mode mode, int level, BattleHex hex)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	spells::BattleCast cast(&cb, &caster, mode, spell.getId().toSpell());
+	cast.setSpellLevel(level);
+	const auto mechanics = spell.getId().toSpell()->battleMechanics(&cast);
+
+	ActionPreview preview;
+	BattleActionType::addSpellArea(preview, *mechanics, hex);
+
+	SpellAreaPayload result;
+	result.hexes = preview.shadedHexes;
+	for(const uint32_t unitID : preview.affectedUnits)
+		result.units.push_back(cb.battleGetUnitByID(unitID));
+	return result;
 }
 
 bool IBattleInfoCallbackProxy::isMeleeAttackPossible(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender)

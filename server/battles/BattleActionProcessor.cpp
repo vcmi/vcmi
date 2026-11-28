@@ -134,8 +134,14 @@ void BattleActionProcessor::removeBonuses(const CBattleInfoCallback & battle, co
 void BattleActionProcessor::makeRangedAttack(const CBattleInfoCallback & battle, const CStack * stack, const BattleHex & destination)
 {
 	const CStack * destinationStack = battle.battleGetStackByPos(destination);
-	// RangedAttackAction::validate guarantees a target unit for shooters that can't target empty hexes
 	const bool emptyTileAreaAttack = battle.battleCanTargetEmptyHex(stack);
+
+	// the rules of the action type, which a mod may change, are what should refuse such a shot
+	if(!emptyTileAreaAttack && !destinationStack)
+	{
+		logMod->error("Ranged attack of %s at hex %d, which holds no unit, is not made", stack->getDescription(), destination.toInt());
+		return;
+	}
 
 	bool firstStrike = false;
 	if(!emptyTileAreaAttack)

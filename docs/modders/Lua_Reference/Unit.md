@@ -297,6 +297,12 @@ Returns how many hexes the unit can move this turn.
 
 - returns `integer`
 
+### getShotsLeft
+
+Returns how many shots the unit has left.
+
+- returns `integer`
+
 ### getSurroundingHexes
 
 Returns the hexes adjacent to the unit - six for a single-hex unit, eight for a double-wide one.

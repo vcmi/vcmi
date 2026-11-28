@@ -232,6 +232,66 @@ Returns the position of a unit that moves onto the hex. A two-hex unit may stand
 
 - returns [`BattleHex`](BattleHex.md) — Position the unit stands at after moving onto the hex, or an invalid hex if it can not reach it.
 
+### canShoot
+
+True if the unit can shoot now: it is a shooter with shots left and no enemy next to it. With a hex given, the hex must also hold a living vulnerable enemy, unless the unit can target empty hexes.
+
+- param `shooter`: [`Unit`](Unit.md) — Unit that would shoot.
+- param `hex`: [`BattleHex?`](BattleHex.md) — Hex to shoot at, or nil to ask whether the unit can shoot at all.
+
+- returns `boolean`
+
+### canTargetEmptyHex
+
+True if the shots of the unit are area attacks that can be aimed at an empty hex.
+
+- param `shooter`: [`Unit`](Unit.md) — Unit that would shoot.
+
+- returns `boolean`
+
+### hasShootingPenalty
+
+True if a shot of the unit at the hex has a distance or wall penalty.
+
+- param `shooter`: [`Unit`](Unit.md) — Unit that would shoot.
+- param `hex`: [`BattleHex`](BattleHex.md) — Hex to shoot at.
+
+- returns `boolean`
+
+### estimateAttack
+
+Estimates the damage of one attack, and of the retaliation to it.
+
+- param `attacker`: [`Unit`](Unit.md) — Unit that attacks.
+- param `defender`: [`Unit`](Unit.md) — Unit that is attacked.
+- param `attackerHex`: [`BattleHex?`](BattleHex.md) — Hex the attacker strikes from, or nil for its position. A melee attacker that moves there first deals the damage of the distance it moves.
+- param `ranged`: `boolean` — True for a shot, false for a melee strike.
+- param `withRetaliation`: `boolean` — True to also estimate the retaliation.
+
+- returns [`AttackEstimation`](AttackEstimation.md) — Estimated outcome of the attack, with at most every creature of the defender killed, and of the retaliation.
+
+### estimateSpellLikeAttack
+
+Estimates the damage of an area shot aimed at a hex.
+
+- param `shooter`: [`Unit`](Unit.md) — Unit whose shot is an area attack.
+- param `spell`: [`Spell`](Spell.md) — Spell of the area attack.
+- param `hex`: [`BattleHex`](BattleHex.md) — Hex the shot is aimed at.
+
+- returns [`DamageEstimation`](DamageEstimation.md) — Estimated outcome of the shot, summed over the units it hits.
+
+### getSpellArea
+
+Returns what a spell of the unit aimed at the hex covers, for a preview.
+
+- param `caster`: [`Unit`](Unit.md) — Unit that casts the spell.
+- param `spell`: [`Spell`](Spell.md) — Spell to cast.
+- param `mode`: [`SpellMode`](SpellMode.md) — Way the spell is cast, from `ENUM.SpellMode`.
+- param `level`: `integer` — Mastery level of the spell.
+- param `hex`: [`BattleHex`](BattleHex.md) — Hex the spell is aimed at.
+
+- returns [`SpellArea`](SpellArea.md) — Hexes and units of the spell aimed at the hex.
+
 ### hasHero
 
 True if the given side has a hero.

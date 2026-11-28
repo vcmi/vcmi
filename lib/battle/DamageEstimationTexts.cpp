@@ -56,17 +56,6 @@ MetaString DamageEstimationTexts::meleeAttack(const DamageEstimation & estimatio
 	return attack(estimation, baseTextID, unitNameTextID(target), 0);
 }
 
-MetaString DamageEstimationTexts::rangedAttack(const DamageEstimation & estimation, const std::string & targetNameTextID, int shotsLeft)
-{
-	const std::string baseTextID = estimation.kills.max == 0 ? "vcmi.battleWindow.damageEstimation.ranged" : "vcmi.battleWindow.damageEstimation.rangedKills";
-	return attack(estimation, baseTextID, targetNameTextID, shotsLeft);
-}
-
-MetaString DamageEstimationTexts::rangedAttack(const DamageEstimation & estimation, const battle::Unit & target, int shotsLeft)
-{
-	return rangedAttack(estimation, unitNameTextID(target), shotsLeft);
-}
-
 MetaString DamageEstimationTexts::retaliation(const DamageEstimation & estimation, bool mayBeKilled)
 {
 	if(estimation.damage.max == 0)

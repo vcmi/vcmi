@@ -17,6 +17,12 @@
 		"patches" : [ ],
 		"schema" : { "properties" : {}, "additionalProperties" : false }
 	},
+	"rangedAttackAction" : {
+		"implements" : "battleAction",
+		"script" : "battleAction/rangedAttack",
+		"patches" : [ ],
+		"schema" : { "properties" : {}, "additionalProperties" : false }
+	},
 	"catapultAction" : {
 		"implements" : "battleAction",
 		"script" : "battleAction/catapult",

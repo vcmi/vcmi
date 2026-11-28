@@ -32,6 +32,10 @@ enum class Mode;
 namespace scripting::api
 {
 
+struct AttackEstimationPayload;
+struct DamageEstimationPayload;
+struct SpellAreaPayload;
+
 class IBattleInfoCallbackProxy : public RawPointerWrapper<const IBattleInfoCallback, IBattleInfoCallbackProxy>
 {
 public:
@@ -71,6 +75,12 @@ public:
 	static BattleHexArray getAttackableWallParts(const IBattleInfoCallback & object);
 	static bool hasHero(const IBattleInfoCallback & object, BattleSide side);
 	static BattleHex toWhichHexMove(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex hex);
+	static bool canShoot(const IBattleInfoCallback & object, const battle::Unit & shooter, std::optional<BattleHex> hex);
+	static bool canTargetEmptyHex(const IBattleInfoCallback & object, const battle::Unit & shooter);
+	static bool hasShootingPenalty(const IBattleInfoCallback & object, const battle::Unit & shooter, BattleHex hex);
+	static AttackEstimationPayload estimateAttack(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender, std::optional<BattleHex> attackerHex, bool ranged, bool withRetaliation);
+	static DamageEstimationPayload estimateSpellLikeAttack(const IBattleInfoCallback & object, const battle::Unit & shooter, const spells::Spell & spell, BattleHex hex);
+	static SpellAreaPayload getSpellArea(const IBattleInfoCallback & object, const battle::Unit & caster, const spells::Spell & spell, spells::Mode mode, int level, BattleHex hex);
 	static int64_t getFirstAidHealValue(const IBattleInfoCallback & object, const battle::Unit & healer, const battle::Unit & target);
 	static bool canCastAt(const IBattleInfoCallback & object, const battle::Unit & caster, const spells::Spell & spell, spells::Mode mode, const std::vector<battle::Destination> & target, spells::Problem * problem);
 	static bool isReceptive(const IBattleInfoCallback & object, const battle::Unit & caster, const spells::Spell & spell, spells::Mode mode, const battle::Unit & unit);

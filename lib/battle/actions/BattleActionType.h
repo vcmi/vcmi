@@ -88,6 +88,8 @@ public:
 	/// Adds the options of every action type for the unit
 	static void collectAllOptions(const CBattleInfoCallback & battle, const battle::Unit & actor, std::vector<ActionOption> & out);
 
+	/// Adds the area of the spell aimed at the hovered hex to the shaded hexes, and the units it affects to the affected units
+	static void addSpellArea(ActionPreview & preview, const spells::Mechanics & mechanics, const BattleHex & hoveredHex);
 	/// Checks that the unit exists, is alive and may act now
 	static bool checkUnitCanAct(const CBattleInfoCallback & battle, const battle::Unit * unit, spells::Problem & problem);
 
@@ -98,6 +100,4 @@ protected:
 	static const battle::Unit * getDestinationUnit(const CBattleInfoCallback & battle, const battle::Destination & destination);
 	/// Approaches from every direction to a hex that the actor can stop at to act on the hovered hex
 	static std::vector<ActionApproach> getReachableApproaches(const CBattleInfoCallback & battle, const battle::Unit & actor, const BattleHex & hoveredHex, bool longWeapon);
-	/// Adds the area of the spell aimed at the hovered hex to the shaded hexes, and the units it affects to the affected units
-	static void addSpellArea(ActionPreview & preview, const spells::Mechanics & mechanics, const BattleHex & hoveredHex);
 };

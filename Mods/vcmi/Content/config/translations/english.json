@@ -379,6 +379,7 @@
 	"vcmi.battle.action.shoot": "Use ranged attack",
 	"vcmi.battle.problem.cannotCastNow": "This unit can not cast a spell now.",
 	"vcmi.battle.problem.cannotHeal": "This unit can not heal.",
+	"vcmi.battle.problem.cannotShoot": "This unit can not shoot at this hex.",
 	"vcmi.battle.problem.cannotShootWalls": "This unit can not shoot at walls.",
 	"vcmi.battle.problem.destinationUnreachable": "This unit can not reach the destination.",
 	"vcmi.battle.problem.healTargetNotHealable": "Heal target can not be healed.",

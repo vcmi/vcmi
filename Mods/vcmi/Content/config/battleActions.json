@@ -2,6 +2,9 @@
 	"core:move" : {
 		"button" : { "order" : 0, "icon" : "battle/actionMove", "tooltip" : "@vcmi.battle.action.move" }
 	},
+	"core:rangedAttack" : {
+		"button" : { "order" : 3, "icon" : "battle/actionShoot", "tooltip" : "@vcmi.battle.action.shoot" }
+	},
 	"core:randomSpell" : {
 		"button" : { "order" : 4, "icon" : "battle/actionGenie", "tooltip" : "@vcmi.battle.action.genie" }
 	}

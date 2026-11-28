@@ -125,6 +125,10 @@ Applies the action through `env`, a [BattleActionEnvironment](../Lua_Reference/B
 
 `core:move`, script `battleAction/move`. Walks or flies the unit to the hovered hex, or as close to it as a two-hex unit fits. Allowed during the tactics phase.
 
+### rangedAttack
+
+`core:rangedAttack`, script `battleAction/rangedAttack`. Shoots at the unit on the hovered hex. A unit with a `SPELL_LIKE_ATTACK` bonus shoots an area attack with the spell of the bonus, which `getAreaShotSpell` returns, and the preview shades its area. Offered while `battle:canShoot(unit)` is true.
+
 ### wait
 
 `core:wait`, script `battleAction/wait`. The unit acts again later in the round. Selected with the wait button of the battle window, so it offers no option on a hovered hex.

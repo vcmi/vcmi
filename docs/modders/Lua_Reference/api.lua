@@ -250,6 +250,12 @@ function Artifact:isTradable() end
 ---@return integer
 function Artifact:getPrice() end
 
+---Estimated outcome of an attack, and of the retaliation to it.
+---@class AttackEstimation
+---@field attack DamageEstimation # Outcome of the attack for the defender.
+---@field retaliation DamageEstimation # Outcome of the retaliation for the attacker. Zero if the retaliation is not estimated.
+local AttackEstimation = {}
+
 ---Battlefield query interface. The handle scripts receive whenever they are passed a battle context — enumerate units and obstacles, test hex accessibility and shooting penalties, inspect wall state on siege maps. Read-only; mutations go through Server.
 ---@class Battle
 local Battle = {}
@@ -408,6 +414,48 @@ function Battle:getAttackableWallParts() end
 ---@return BattleHex # Position the unit stands at after moving onto the hex, or an invalid hex if it can not reach it.
 function Battle:toWhichHexMove(unit, hex) end
 
+---True if the unit can shoot now: it is a shooter with shots left and no enemy next to it. With a hex given, the hex must also hold a living vulnerable enemy, unless the unit can target empty hexes.
+---@param shooter Unit # Unit that would shoot.
+---@param hex BattleHex? # Hex to shoot at, or nil to ask whether the unit can shoot at all.
+---@return boolean
+function Battle:canShoot(shooter, hex) end
+
+---True if the shots of the unit are area attacks that can be aimed at an empty hex.
+---@param shooter Unit # Unit that would shoot.
+---@return boolean
+function Battle:canTargetEmptyHex(shooter) end
+
+---True if a shot of the unit at the hex has a distance or wall penalty.
+---@param shooter Unit # Unit that would shoot.
+---@param hex BattleHex # Hex to shoot at.
+---@return boolean
+function Battle:hasShootingPenalty(shooter, hex) end
+
+---Estimates the damage of one attack, and of the retaliation to it.
+---@param attacker Unit # Unit that attacks.
+---@param defender Unit # Unit that is attacked.
+---@param attackerHex BattleHex? # Hex the attacker strikes from, or nil for its position. A melee attacker that moves there first deals the damage of the distance it moves.
+---@param ranged boolean # True for a shot, false for a melee strike.
+---@param withRetaliation boolean # True to also estimate the retaliation.
+---@return AttackEstimation # Estimated outcome of the attack, with at most every creature of the defender killed, and of the retaliation.
+function Battle:estimateAttack(attacker, defender, attackerHex, ranged, withRetaliation) end
+
+---Estimates the damage of an area shot aimed at a hex.
+---@param shooter Unit # Unit whose shot is an area attack.
+---@param spell Spell # Spell of the area attack.
+---@param hex BattleHex # Hex the shot is aimed at.
+---@return DamageEstimation # Estimated outcome of the shot, summed over the units it hits.
+function Battle:estimateSpellLikeAttack(shooter, spell, hex) end
+
+---Returns what a spell of the unit aimed at the hex covers, for a preview.
+---@param caster Unit # Unit that casts the spell.
+---@param spell Spell # Spell to cast.
+---@param mode SpellMode # Way the spell is cast, from `ENUM.SpellMode`.
+---@param level integer # Mastery level of the spell.
+---@param hex BattleHex # Hex the spell is aimed at.
+---@return SpellArea # Hexes and units of the spell aimed at the hex.
+function Battle:getSpellArea(caster, spell, mode, level, hex) end
+
 ---True if the given side has a hero.
 ---@param side BattleSide # Battle side to inspect.
 ---@return boolean
@@ -448,6 +496,11 @@ local BattleAction = {}
 ---Server operations available to a battle action while it is applied, bound to the battle of the action. Passed to the `apply` function of a battle action script.
 ---@class BattleActionEnvironment
 local BattleActionEnvironment = {}
+
+---Makes the shots of a ranged attack at the hex, with first strike, ranged retaliation and extra shots.
+---@param attacker Unit # Unit that shoots.
+---@param destination BattleHex # Hex the unit shoots at.
+function BattleActionEnvironment:rangedAttack(attacker, destination) end
 
 ---Casts the spell of the unit at the target, with its animation, its effects and the battle log line.
 ---@param caster Unit # Unit whose ability casts the spell.
@@ -939,6 +992,18 @@ function Creature:getRecruitCost(resourceID) end
 ---True if the creature occupies two hexes on the battlefield.
 ---@return boolean
 function Creature:isDoubleWide() end
+
+---Estimated damage of an attack on one unit, and the creatures it kills.
+---@class DamageEstimation
+---@field damage DamageRange # Damage dealt.
+---@field kills DamageRange # Creatures killed.
+local DamageEstimation = {}
+
+---Range of an estimated amount, such as damage or kills.
+---@class DamageRange
+---@field min integer # Lowest amount.
+---@field max integer # Highest amount.
+local DamageRange = {}
 
 ---The global `ENUM` table — string->integer constants scripts use to avoid magic numbers. Each field below is a named group; the runtime value is a Lua table whose keys are the constant names.
 ---@class Enums
@@ -1693,6 +1758,12 @@ function Spell:getSchools() end
 ---@return integer
 function Spell:adjustDamage(battle, actor, target, rawDamage) end
 
+---Hexes that a spell aimed at a hex covers, and the units it affects.
+---@class SpellArea
+---@field hexes BattleHexArray # Hexes of the area, without the edge columns that the battlefield does not show.
+---@field units Unit[] # Units that the spell affects, besides the one on the aimed hex.
+local SpellArea = {}
+
 ---Per-cast spell context: which Spell is being cast, who is casting it, at what power and level. Lua spell scripts receive this as the entry point to their cast logic and consult it for caster identity, target validation, and damage formulas.
 ---@class SpellMechanics
 local SpellMechanics = {}
@@ -2100,6 +2171,10 @@ function Unit:canMove() end
 ---Returns how many hexes the unit can move this turn.
 ---@return integer
 function Unit:getMovementRange() end
+
+---Returns how many shots the unit has left.
+---@return integer
+function Unit:getShotsLeft() end
 
 ---Returns the hexes adjacent to the unit - six for a single-hex unit, eight for a double-wide one.
 ---@return BattleHexArray

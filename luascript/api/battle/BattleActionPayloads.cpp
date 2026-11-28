@@ -43,6 +43,14 @@ BattleActionPayload::BattleActionPayload(const CBattleInfoCallback & battle, con
 {
 }
 
+DamageEstimationPayload::DamageEstimationPayload(const DamageEstimation & estimation)
+{
+	damage.min = estimation.damage.min;
+	damage.max = estimation.damage.max;
+	kills.min = estimation.kills.min;
+	kills.max = estimation.kills.max;
+}
+
 ActionPreview ActionPreviewDescriptor::toPreview() const
 {
 	std::vector<uint32_t> affectedUnitIDs;

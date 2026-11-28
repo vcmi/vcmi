@@ -17,6 +17,7 @@
 #include "../../../lib/battle/BattleHexArray.h"
 #include "../../../lib/battle/BattleSide.h"
 #include "../../../lib/battle/Destination.h"
+#include "../../../lib/battle/IBattleInfoCallback.h"
 #include "../../../lib/battle/Unit.h"
 #include "../../../lib/bonuses/BonusList.h"
 
@@ -102,6 +103,77 @@ struct BattleActionPayload final : ApiSerializable<BattleActionPayload>
 		s("spell", spell, "Spell of the action, or nil.");
 		s("target", target, "Destinations of the action.");
 		s("bonuses", bonuses, "Trigger bonuses of the unit that grant the action, all with the same subtype. Empty for an action without a trigger.");
+	}
+};
+
+/// Range of an estimated amount
+struct DamageRangePayload final : ApiSerializable<DamageRangePayload>
+{
+	static constexpr std::string_view luaName = "DamageRange";
+	static constexpr std::string_view luaDescription = "Range of an estimated amount, such as damage or kills.";
+
+	int64_t min = 0;
+	int64_t max = 0;
+
+	template<typename Serializer>
+	void serializeScript(Serializer & s)
+	{
+		s("min", min, "Lowest amount.");
+		s("max", max, "Highest amount.");
+	}
+};
+
+/// Estimated outcome of an attack on one unit
+struct DamageEstimationPayload final : ApiSerializable<DamageEstimationPayload>
+{
+	static constexpr std::string_view luaName = "DamageEstimation";
+	static constexpr std::string_view luaDescription = "Estimated damage of an attack on one unit, and the creatures it kills.";
+
+	DamageRangePayload damage;
+	DamageRangePayload kills;
+
+	explicit DamageEstimationPayload(const DamageEstimation & estimation);
+	DamageEstimationPayload() = default;
+
+	template<typename Serializer>
+	void serializeScript(Serializer & s)
+	{
+		s("damage", damage, "Damage dealt.");
+		s("kills", kills, "Creatures killed.");
+	}
+};
+
+/// Estimated outcome of an attack and of the retaliation to it
+struct AttackEstimationPayload final : ApiSerializable<AttackEstimationPayload>
+{
+	static constexpr std::string_view luaName = "AttackEstimation";
+	static constexpr std::string_view luaDescription = "Estimated outcome of an attack, and of the retaliation to it.";
+
+	DamageEstimationPayload attack;
+	DamageEstimationPayload retaliation;
+
+	template<typename Serializer>
+	void serializeScript(Serializer & s)
+	{
+		s("attack", attack, "Outcome of the attack for the defender.");
+		s("retaliation", retaliation, "Outcome of the retaliation for the attacker. Zero if the retaliation is not estimated.");
+	}
+};
+
+/// Hexes and units of a spell aimed at a hex
+struct SpellAreaPayload final : ApiSerializable<SpellAreaPayload>
+{
+	static constexpr std::string_view luaName = "SpellArea";
+	static constexpr std::string_view luaDescription = "Hexes that a spell aimed at a hex covers, and the units it affects.";
+
+	BattleHexArray hexes;
+	std::vector<const battle::Unit *> units;
+
+	template<typename Serializer>
+	void serializeScript(Serializer & s)
+	{
+		s("hexes", hexes, "Hexes of the area, without the edge columns that the battlefield does not show.");
+		s("units", units, "Units that the spell affects, besides the one on the aimed hex.");
 	}
 };
 
