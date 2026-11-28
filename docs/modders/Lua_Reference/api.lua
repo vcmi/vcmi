@@ -21,8 +21,6 @@ local ActionOption = {}
 ---@class ActionPreview
 ---@field cursor string # Identifier of the cursor from `config/cursors.json`.
 ---@field text MetaString # Status bar text.
----@field healthGain integer # If above zero, appended to `text` in brackets with the plural forms of `healthGainTextID`.
----@field healthGainTextID string # Base text ID of the health gain, such as `vcmi.battleWindow.healValuePreview`.
 ---@field shadedHexes BattleHexArray # Hexes highlighted on the battlefield, such as where the unit ends up.
 ---@field affectedUnits Unit[] # Units affected besides the one on the hovered hex, which the client highlights.
 local ActionPreview = {}
@@ -1520,7 +1518,17 @@ function MapSetup:objects() end
 ---@field append string[] # Sequence of text-ID tokens to concatenate.
 ---@field replaceStrings string[] # Values that fill %s placeholders in the appended tokens, in order.
 ---@field replaceNumbers integer[] # Values that fill %d placeholders in the appended tokens, in order.
+---@field steps MetaStringStep[] # Appends and token replacements applied in order after the other fields, for texts built from several parts.
 local MetaString = {}
+
+---One step of building a MetaString. Without `token`, appends the text of `textID`, the raw string `raw`, or a line break if `lineBreak` is set. With `token`, replaces its first occurrence in the text built so far by the text of `textID`, the number `number`, or the raw string `raw`.
+---@class MetaStringStep
+---@field token string # Token to replace, such as `%DAMAGE` or `%d`. Empty for an append.
+---@field textID string # Text ID to append or to replace the token with.
+---@field raw string # Untranslated string to append or to replace the token with, such as a number range.
+---@field number integer? # Number to replace the token with.
+---@field lineBreak boolean # Appends a line break.
+local MetaStringStep = {}
 
 ---A battlefield obstacle (static map decoration, moat tile, or spell-created hazard). Exposed read-only — to add or remove obstacles use the `server:addObstacle` or `server:removeObstacle` methods.
 ---@class Obstacle

@@ -1,6 +1,7 @@
 --- First aid: heals a unit of the own side with the spell of the HEALER bonus.
 --- Without a target, heals the most wounded unit, as the first aid tent does on its own
 local Base = require("battleAction/unitAction")
+local Texts = require("damageEstimationTexts")
 local Script = setmetatable({}, {__index = Base})
 Script.__index = Script
 
@@ -48,12 +49,19 @@ function Script:preview(battle, option, context)
 
 	local target = battle:getUnitByPos(context.hoveredHex, true)
 	local creature = target:getCreature()
-	return {
-		cursor = "combatHeal",
-		text = { append = { "core.genrltxt.419" }, replaceStrings = { creature:getNameTextID(target:getCount()) } }, -- Apply first aid to the %s
-		healthGain = battle:getFirstAidHealValue(context.actor, target),
-		healthGainTextID = "vcmi.battleWindow.healValuePreview",
-	}
+	-- Apply first aid to the %s
+	local text = { append = { "core.genrltxt.419" }, replaceStrings = { creature:getNameTextID(target:getCount()) }, steps = {} }
+
+	local healthGain = battle:getFirstAidHealValue(context.actor, target)
+	if healthGain > 0 then
+		table.insert(text.steps, { raw = " (" })
+		for _, step in ipairs(Texts.healthGain(healthGain, "vcmi.battleWindow.healValuePreview").steps) do
+			table.insert(text.steps, step)
+		end
+		table.insert(text.steps, { raw = ")" })
+	end
+
+	return { cursor = "combatHeal", text = text }
 end
 
 function Script:buildTarget(battle, option, context)

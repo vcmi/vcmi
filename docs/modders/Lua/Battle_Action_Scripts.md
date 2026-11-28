@@ -62,6 +62,14 @@ The base script also provides helpers for derived scripts:
 
 The functions receive the battle as [Battle](../Lua_Reference/Battle.md), units as [Unit](../Lua_Reference/Unit.md), and the other data as tables: [ActionOption](../Lua_Reference/ActionOption.md), [ActionContext](../Lua_Reference/ActionContext.md) and [BattleAction](../Lua_Reference/BattleAction.md). Changes to these tables have no effect on the game.
 
+## Preview texts
+
+The module `damageEstimationTexts` builds the status bar texts of attack and heal previews as [MetaString](../Lua_Reference/MetaString.md) tables: `meleeAttack(estimation, target)`, `rangedAttack(estimation, targetNameTextID, shotsLeft)`, `rangedAttackAt(estimation, target, shotsLeft)`, `retaliation(estimation, mayBeKilled)` and `healthGain(amount, baseTextID)`. `lines(...)` joins texts with line breaks. A text made of several parts uses the `steps` of MetaString, which append text and replace tokens in order.
+
+```lua
+local Texts = require("damageEstimationTexts")
+```
+
 ## Trigger bonuses
 
 `option.bonuses` and `action.bonuses` are the trigger bonuses of the unit that grant the option or the action, all with the same subtype, as a [BonusList](../Lua_Reference/BonusList.md). A script reads the parameters of its ability from them: for example, first aid casts the spell named by the subtype. Only the action type and the subtype are sent over the network, and the server collects the bonuses again.

@@ -14,18 +14,6 @@ Status bar text.
 
 - type: [`MetaString`](MetaString.md)
 
-### healthGain
-
-If above zero, appended to `text` in brackets with the plural forms of `healthGainTextID`.
-
-- type: `integer`
-
-### healthGainTextID
-
-Base text ID of the health gain, such as `vcmi.battleWindow.healValuePreview`.
-
-- type: `string`
-
 ### shadedHexes
 
 Hexes highlighted on the battlefield, such as where the unit ends up.

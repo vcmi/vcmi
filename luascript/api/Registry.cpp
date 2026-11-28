@@ -101,6 +101,7 @@ Registry::Registry()
 	registerPrivate<TownInstanceProxy>();
 
 	registerSerializable<Enums>();
+	registerSerializable<LuaMetaStringStep>();
 	registerSerializable<LuaMetaString>();
 	registerSerializable<LuaComponent>();
 	registerSerializable<BonusDescriptor>();

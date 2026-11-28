@@ -13,7 +13,6 @@
 
 #include "../../../lib/battle/BattleAction.h"
 #include "../../../lib/battle/CBattleInfoCallback.h"
-#include "../../../lib/battle/DamageEstimationTexts.h"
 #include "../../../lib/battle/actions/ActionOption.h"
 #include "../../../lib/spells/CSpell.h"
 
@@ -46,17 +45,10 @@ BattleActionPayload::BattleActionPayload(const CBattleInfoCallback & battle, con
 
 ActionPreview ActionPreviewDescriptor::toPreview() const
 {
-	MetaString statusText = text.toMetaString();
-	if(healthGain > 0)
-	{
-		statusText.appendRawString(" (");
-		statusText.append(DamageEstimationTexts::healthGain(healthGain, healthGainTextID));
-		statusText.appendRawString(")");
-	}
 	std::vector<uint32_t> affectedUnitIDs;
 	for(const auto * unit : affectedUnits)
 		affectedUnitIDs.push_back(unit->unitId());
-	return {cursor, statusText, shadedHexes, affectedUnitIDs};
+	return {cursor, text.toMetaString(), shadedHexes, affectedUnitIDs};
 }
 
 }
