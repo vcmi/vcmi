@@ -102,6 +102,7 @@ def _decide_branch(request, snapshot, branch):
     response = {
         "status": "update",
         "version": manifest.version,
+        "commit": manifest.commit,
         "date": manifest.date[:10],
         "action": DISTRIBUTION_ACTIONS[request.dist],
     }
