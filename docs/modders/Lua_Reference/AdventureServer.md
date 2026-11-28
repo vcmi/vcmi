@@ -144,7 +144,7 @@ Adds creatures to a hero's army.
 
 - param `hero`: [`HeroInstance`](HeroInstance.md) — Hero whose army grows.
 - param `creature`: [`Creature`](Creature.md) — Creature to add, as returned by Services:getCreatureByName.
-- param `count`: `integer` — How many creatures to add. They join an existing stack of the same creature, or take a new army slot; if the army is full of other creatures the new ones are lost.
+- param `count`: `integer` — How many creatures to add. They join an existing stack of the same creature, or take a new army slot. If the army has no room, a map script running on an object visit shows a garrison window to choose which creatures to keep, and a town event moves them to the garrison of the town that the hero visits; otherwise they are lost.
 
 ### takeCreatures
 
@@ -251,3 +251,31 @@ Internal plumbing for the startBattle helper: replaces the host object's garriso
 - param `host`: [`MapObject`](MapObject.md) — The visited event/pandora whose garrison is replaced with the opposing army.
 - param `hero`: [`HeroInstance`](HeroInstance.md) — Hero that fights the army.
 - param `army`: `any` — List of {count, creatureKey} pairs describing the opposing army.
+
+### spawnCreatureGrant
+
+Internal plumbing for the grantCreatures helper of object visits. Scripts should call grantCreatures instead.
+
+- param `host`: [`MapObject`](MapObject.md) — The visited object that holds the creatures the hero has no room for.
+- param `hero`: [`HeroInstance`](HeroInstance.md) — Hero whose army grows.
+- param `creature`: [`Creature`](Creature.md) — Creature to add.
+- param `count`: `integer` — How many creatures to add.
+
+- returns `boolean` — True if a garrison window was opened and the script must wait for it to close.
+
+### spawnTownCreatureGrant
+
+Internal plumbing for the grantCreatures helper of town events. Scripts should call grantCreatures instead.
+
+- param `town`: [`TownInstance`](TownInstance.md) — Town of the event, whose garrison takes the creatures the hero has no room for.
+- param `hero`: [`HeroInstance`](HeroInstance.md) — Hero whose army grows.
+- param `creature`: [`Creature`](Creature.md) — Creature to add.
+- param `count`: `integer` — How many creatures to add.
+
+- returns `boolean` — True if a garrison window was opened and the script must wait for it to close.
+
+### discardArmy
+
+Internal plumbing for the grantCreatures helper: removes the creatures that the hero left in the visited object, so they do not stay there as its guards. Scripts should call grantCreatures instead.
+
+- param `host`: [`MapObject`](MapObject.md) — The visited object whose army is removed.

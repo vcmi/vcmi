@@ -129,7 +129,7 @@ function AdventureServer:takeArtifact(hero, artifact) end
 ---Adds creatures to a hero's army.
 ---@param hero HeroInstance # Hero whose army grows.
 ---@param creature Creature # Creature to add, as returned by Services:getCreatureByName.
----@param count integer # How many creatures to add. They join an existing stack of the same creature, or take a new army slot; if the army is full of other creatures the new ones are lost.
+---@param count integer # How many creatures to add. They join an existing stack of the same creature, or take a new army slot. If the army has no room, a map script running on an object visit shows a garrison window to choose which creatures to keep, and a town event moves them to the garrison of the town that the hero visits; otherwise they are lost.
 function AdventureServer:grantCreatures(hero, creature, count) end
 
 ---Removes creatures of one type from a hero's army.
@@ -209,6 +209,26 @@ function AdventureServer:spawnDialog(player, text, mode, components) end
 ---@param hero HeroInstance # Hero that fights the army.
 ---@param army any # List of {count, creatureKey} pairs describing the opposing army.
 function AdventureServer:spawnBattle(host, hero, army) end
+
+---Internal plumbing for the grantCreatures helper of object visits. Scripts should call grantCreatures instead.
+---@param host MapObject # The visited object that holds the creatures the hero has no room for.
+---@param hero HeroInstance # Hero whose army grows.
+---@param creature Creature # Creature to add.
+---@param count integer # How many creatures to add.
+---@return boolean # True if a garrison window was opened and the script must wait for it to close.
+function AdventureServer:spawnCreatureGrant(host, hero, creature, count) end
+
+---Internal plumbing for the grantCreatures helper of town events. Scripts should call grantCreatures instead.
+---@param town TownInstance # Town of the event, whose garrison takes the creatures the hero has no room for.
+---@param hero HeroInstance # Hero whose army grows.
+---@param creature Creature # Creature to add.
+---@param count integer # How many creatures to add.
+---@return boolean # True if a garrison window was opened and the script must wait for it to close.
+function AdventureServer:spawnTownCreatureGrant(town, hero, creature, count) end
+
+---Internal plumbing for the grantCreatures helper: removes the creatures that the hero left in the visited object, so they do not stay there as its guards. Scripts should call grantCreatures instead.
+---@param host MapObject # The visited object whose army is removed.
+function AdventureServer:discardArmy(host) end
 
 ---A static artifact definition from the game database. Identifies an artifact kind; concrete instances worn by heroes are a separate concept not currently exposed to scripts.
 ---@class Artifact
@@ -378,6 +398,15 @@ function Battle:hexToWallPart(hex) end
 ---@return BattleHex
 function Battle:getTowerShooterHex(part) end
 
+---Returns the hexes of the wall sections that can be targeted by an attack.
+---@return BattleHexArray
+function Battle:getAttackableWallParts() end
+
+---True if the given side has a hero.
+---@param side BattleSide # Battle side to inspect.
+---@return boolean
+function Battle:hasHero(side) end
+
 ---Returns the health that first aid of the healer restores to the target.
 ---@param healer Unit # Unit that applies first aid. The skills of the hero of its army raise the value.
 ---@param target Unit # Unit that would be healed.
@@ -398,15 +427,6 @@ function Battle:canCastAt(caster, spell, mode, target, problem) end
 ---@param spell Spell # Spell to check.
 ---@param mode SpellMode # Way the spell would be cast, from `ENUM.SpellMode`.
 ---@param unit Unit # Unit that would be affected.
----Returns the hexes of the wall sections that can be targeted by an attack.
----@return BattleHexArray
-function Battle:getAttackableWallParts() end
-
----True if the given side has a hero.
----@param side BattleSide # Battle side to inspect.
----@return boolean
-function Battle:hasHero(side) end
-
 ---@return boolean
 function Battle:isReceptive(caster, spell, mode, unit) end
 
@@ -416,6 +436,7 @@ function Battle:isReceptive(caster, spell, mode, unit) end
 ---@field actor Unit # Unit making the action.
 ---@field spell Spell # Spell of the action, or nil.
 ---@field target Destination[] # Destinations of the action.
+---@field bonuses BonusList # Trigger bonuses of the unit that grant the action, all with the same subtype. Empty for an action without a trigger.
 local BattleAction = {}
 
 ---Server operations available to a battle action while it is applied, bound to the battle of the action. Passed to the `apply` function of a battle action script.
@@ -436,7 +457,6 @@ function BattleActionEnvironment:castSpell(caster, spell, mode, level, target) e
 ---@param other Unit # Other unit of the event, or nil.
 ---@param spell Spell # Spell the event is about, or nil.
 function BattleActionEnvironment:fireBattleEvent(event, unit, other, spell) end
----@field bonuses BonusList # Trigger bonuses of the unit that grant the action, all with the same subtype. Empty for an action without a trigger.
 
 ---Triggers the obstacles on the hexes the unit occupies.
 ---@param unit Unit # Unit whose hexes are checked.
@@ -468,26 +488,6 @@ function BattleHex:getClosestTile(side, hexes) end
 
 ---Returns the neighbouring hex one step north-west.
 ---@return BattleHex
-function BattleHex:copyToWest() end
-
----Returns the column of this hex, from 0 at the left edge of the battlefield to 16 at the right one. The two edge columns only hold the heroes, so no unit ever stands there.
----@return integer
-function BattleHex:getX() end
-
----Returns the row of this hex, from 0 at the top of the battlefield to 10 at the bottom. Odd rows are shifted half a hex to the right.
----@return integer
-function BattleHex:getY() end
-
----A list of BattleHex values. Used wherever the engine returns or accepts a set of tiles (reachable hexes, area-of-effect, obstacle footprint, …). Supports indexed access, insertion, and erasure; iteration order matches insertion order
----@class BattleHexArray
-local BattleHexArray = {}
-
----Adds the given hex to the list (no-op if already present).
----@param hex BattleHex # Hex to insert.
-function BattleHexArray:insert(hex) end
-
----Removes the given hex from the list (no-op if absent).
----@param hex BattleHex # Hex to remove.
 function BattleHex:copyToNorthWest() end
 
 ---Returns the neighbouring hex one step north-east.
@@ -508,6 +508,26 @@ function BattleHex:copyToSouthWest() end
 
 ---Returns the neighbouring hex one step west.
 ---@return BattleHex
+function BattleHex:copyToWest() end
+
+---Returns the column of this hex, from 0 at the left edge of the battlefield to 16 at the right one. The two edge columns only hold the heroes, so no unit ever stands there.
+---@return integer
+function BattleHex:getX() end
+
+---Returns the row of this hex, from 0 at the top of the battlefield to 10 at the bottom. Odd rows are shifted half a hex to the right.
+---@return integer
+function BattleHex:getY() end
+
+---A list of BattleHex values. Used wherever the engine returns or accepts a set of tiles (reachable hexes, area-of-effect, obstacle footprint, …). Supports indexed access, insertion, and erasure; iteration order matches insertion order
+---@class BattleHexArray
+local BattleHexArray = {}
+
+---Adds the given hex to the list (no-op if already present).
+---@param hex BattleHex # Hex to insert.
+function BattleHexArray:insert(hex) end
+
+---Removes the given hex from the list (no-op if absent).
+---@param hex BattleHex # Hex to remove.
 function BattleHexArray:erase(hex) end
 
 ---True if the list contains the given hex.
@@ -747,6 +767,7 @@ function Bonus:getParametersAsVector() end
 ---@field propagator any # Rule for propagating the bonus upwards for area effect (army-wide, player-wide, …).
 ---@field updater any # Rules for recalculation of bonus parameters (e.g. scales with stack count).
 ---@field propagationUpdater any # Updater applied to bonuses produced by this one's propagator.
+---@field sourceSecondaryID any # Secondary ID of the bonus source, such as the mastery level of a spell.
 local BonusDescriptor = {}
 
 ---Which bonuses of a bearer a query is about, handed to `getBonuses`, `getBonusesValue` and `hasBonuses` as a plain table. Every field left out widens the answer, so `{}` asks for all of them.
@@ -767,7 +788,6 @@ function BonusList:size() end
 
 ---Computes total value of bonuses in the list, accounting for bonus value types
 ---@return integer
----@field sourceSecondaryID any # source secondary id of a bonus (for example mastery level of the spell)
 function BonusList:totalValue() end
 
 ---Returns the bonuses of this list the predicate accepts. Use to narrow a list down before `totalValue`, which combines what is left by the rules of the engine.
@@ -912,6 +932,8 @@ function Creature:isDoubleWide() end
 ---@field PlayerColor PlayerColor # Player colours, plus the neutral owner used by unowned objects.
 ---@field PlayerStatus PlayerStatus # Whether a player is still playing, has won, or has lost.
 ---@field ComponentType ComponentType # Kinds of icons shown in message windows, used by Component `type`.
+---@field SpellMode SpellMode # Ways a spell is cast, used by BattleActionEnvironment `castSpell`.
+---@field BattleEvent BattleEvent # Battle events, used by BattleActionEnvironment `fireBattleEvent`.
 local Enums = {}
 
 ---Outcome categories for the heal action: plain heal / resurrect / overheal.
@@ -932,8 +954,6 @@ local HealPower = {
     oneBattle = 0,
     ---Resurrected troops persist into the post-battle stack state.
     permanent = 1,
----@field SpellMode SpellMode # Ways a spell is cast, used by BattleActionEnvironment `castSpell`.
----@field BattleEvent BattleEvent # Battle events, used by BattleActionEnvironment `fireBattleEvent`.
 }
 
 ---Error codes returned from spell-cast validation.
@@ -1238,6 +1258,22 @@ local ComponentType = {
     flag = 15,
 }
 
+---Ways a spell is cast, used by BattleActionEnvironment `castSpell`.
+---@enum SpellMode
+local SpellMode = {
+    ---Active spell of a unit, cast instead of its attack.
+    creatureActive = 2,
+    ---Ability of a unit that works like a spell, such as first aid or a catapult shot.
+    spellLikeAttack = 4,
+}
+
+---Battle events, used by BattleActionEnvironment `fireBattleEvent`.
+---@enum BattleEvent
+local BattleEvent = {
+    ---A unit cast its active spell.
+    unitSpellcast = 9,
+}
+
 ---A town/army faction definition (Castle, Rampart, Inferno, …). Identifies the kind, not a placed town; use Game lookups for the latter.
 ---@class Faction
 local Faction = {}
@@ -1258,22 +1294,6 @@ local Game = {}
 ---@param objectID integer # Map object identifier of the hero to fetch.
 ---@return HeroInstance
 function Game:getHero(objectID) end
----Ways a spell is cast, used by BattleActionEnvironment `castSpell`.
----@enum SpellMode
-local SpellMode = {
-    ---Active spell of a unit, cast instead of its attack.
-    creatureActive = 2,
-    ---Ability of a unit that works like a spell, such as first aid or a catapult shot.
-    spellLikeAttack = 4,
-}
-
----Battle events, used by BattleActionEnvironment `fireBattleEvent`.
----@enum BattleEvent
-local BattleEvent = {
-    ---A unit cast its active spell.
-    unitSpellcast = 9,
-}
-
 
 ---Returns the map object by its identifier, or nil if not found.
 ---@param objectID integer # Map object identifier of the object to fetch.
@@ -1985,6 +2005,20 @@ function Unit:getFirstHPleft() end
 ---@return boolean
 function Unit:isShooter() end
 
+---True if the stack can shoot now: it is a shooter and has shots left.
+---@return boolean
+function Unit:canShoot() end
+
+---True if the stack can cast its active spell this turn.
+---@return boolean
+function Unit:canCast() end
+
+---Returns the mastery level at which the unit casts the spell of its ability.
+---@param abilityLevel integer # Level that the ability of the unit gives the spell.
+---@param spell Spell # Spell cast by the ability.
+---@return integer
+function Unit:getAbilitySpellLevel(abilityLevel, spell) end
+
 ---True when the unit is alive and has an unused retaliation this round. Attacker-side retaliation blocking is not considered.
 ---@return boolean
 function Unit:ableToRetaliate() end
@@ -2005,20 +2039,6 @@ function Unit:getMaxHealth() end
 ---@param position BattleHex # Battlefield hex to test against the unit's footprint.
 ---@return boolean
 function Unit:coversPos(position) end
----True if the stack can shoot now: it is a shooter and has shots left.
----@return boolean
-function Unit:canShoot() end
-
----True if the stack can cast its active spell this turn.
----@return boolean
-function Unit:canCast() end
-
----Returns the mastery level at which the unit casts the spell of its ability.
----@param abilityLevel integer # Level that the ability of the unit gives the spell.
----@param spell Spell # Spell cast by the ability.
----@return integer
-function Unit:getAbilitySpellLevel(abilityLevel, spell) end
-
 
 ---Returns the Creature type of the units in this stack.
 ---@return Creature
