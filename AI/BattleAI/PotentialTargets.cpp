@@ -33,7 +33,7 @@ PotentialTargets::PotentialTargets(
 	{
 		const BattleAction forcedAction = AutomaticActions::chooseBerserkAction(*state, *attackerInfo);
 		const bool melee = forcedAction.actionType == BattleActionID::MELEE_ATTACK
-			|| forcedAction.actionType == BattleActionID::MELEE_ATTACK_NO_RETURN
+			|| forcedAction.actionType == BattleActionID::MELEE_ATTACK_AND_RETURN
 			|| forcedAction.actionType == BattleActionID::LONG_WEAPON_ATTACK;
 		berserkShoots = forcedAction.actionType == BattleActionID::RANGED_ATTACK;
 

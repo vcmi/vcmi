@@ -27,9 +27,11 @@ public:
 	bool validate(const IGameInfoCallback & game, const CBattleInfoCallback & battle, const BattleAction & action, spells::Problem & problem) const override;
 	void apply(IBattleActionEnvironment & env, const CBattleInfoCallback & battle, const BattleAction & action) const override;
 
-	/// Attack that clicking the defender from the hex makes: the melee attack option of the actor with the best priority that strikes the defender from the hex.
+	/// Attack that clicking the target hex from the attack hex makes: the melee attack option of the actor with the best priority that strikes the unit on the target hex from the attack hex.
 	/// Nothing if no option does
-	static std::optional<BattleAction> buildAutomaticAttack(const CBattleInfoCallback & battle, const battle::Unit & actor, const battle::Unit & defender, const BattleHex & attackFrom);
+	static std::optional<BattleAction> buildAutomaticAttack(const CBattleInfoCallback & battle, const battle::Unit & actor, const BattleHex & targetHex, const BattleHex & attackFrom);
+	/// Attack of buildAutomaticAttack for an AI that chose to strike from the attack hex. Defends, with an error in the log, if no option strikes from there
+	static BattleAction makeAutomaticAttack(const CBattleInfoCallback & battle, const battle::Unit & actor, const BattleHex & targetHex, const BattleHex & attackFrom);
 
 protected:
 	/// Strikes over one free hex instead of at an adjacent unit, and is not retaliated
@@ -43,8 +45,18 @@ private:
 	BattleHexArray getAttackedHexes(const CBattleInfoCallback & battle, const battle::Unit & attacker, const BattleHex & destinationTile, const BattleHex & attackerPos) const;
 };
 
-/// MELEE_ATTACK: melee attack, after which a unit with RETURN_AFTER_STRIKE returns
+/// MELEE_ATTACK: melee attack, after which the unit stays at its target
 class MeleeAttackAction : public MeleeAttackBase
+{
+public:
+	using MeleeAttackBase::MeleeAttackBase;
+
+	void collectOptions(const CBattleInfoCallback & battle, const battle::Unit & actor, std::vector<ActionOption> & out) const override;
+	int getPriority(const CBattleInfoCallback & battle, const ActionOption & option, const battle::Unit & actor, const battle::Unit * target) const override;
+};
+
+/// MELEE_ATTACK_AND_RETURN: melee attack of a RETURN_AFTER_STRIKE unit, after which it moves back to the position it attacked from
+class MeleeAttackAndReturnAction : public MeleeAttackBase
 {
 public:
 	using MeleeAttackBase::MeleeAttackBase;
@@ -54,16 +66,6 @@ public:
 
 protected:
 	bool returnsAfterStrike() const override;
-};
-
-/// MELEE_ATTACK_NO_RETURN: melee attack of a unit that stays at its target
-class MeleeAttackNoReturnAction : public MeleeAttackBase
-{
-public:
-	using MeleeAttackBase::MeleeAttackBase;
-
-	void collectOptions(const CBattleInfoCallback & battle, const battle::Unit & actor, std::vector<ActionOption> & out) const override;
-	int getPriority(const CBattleInfoCallback & battle, const ActionOption & option, const battle::Unit & actor, const battle::Unit * target) const override;
 };
 
 /// LONG_WEAPON_ATTACK: attack of a LONG_WEAPON unit over one free hex

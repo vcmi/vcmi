@@ -86,7 +86,7 @@ INSTANTIATE_TEST_SUITE_P(Units, UnitOptionsTest, ::testing::Values(
 	UnitOptionsCase{"shooter", archer, nullptr,
 		{BattleActionID::MOVE, BattleActionID::RANGED_ATTACK, BattleActionID::MELEE_ATTACK}},
 	UnitOptionsCase{"returning", harpy, nullptr,
-		{BattleActionID::MOVE, BattleActionID::MELEE_ATTACK, BattleActionID::MELEE_ATTACK_NO_RETURN}},
+		{BattleActionID::MOVE, BattleActionID::MELEE_ATTACK, BattleActionID::MELEE_ATTACK_AND_RETURN}},
 	UnitOptionsCase{"longWeapon", pikeman, [](CStack * unit)
 		{
 			unit->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::LONG_WEAPON, BonusSource::OTHER, 0, BonusSourceID()));

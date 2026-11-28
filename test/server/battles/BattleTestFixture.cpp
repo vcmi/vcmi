@@ -23,6 +23,7 @@
 #include "../../../lib/StartInfo.h"
 #include "../../../lib/battle/BattleAction.h"
 #include "../../../lib/battle/actions/BattleActionType.h"
+#include "../../../lib/battle/actions/MeleeAttackActions.h"
 #include "../../../lib/battle/BattleInfo.h"
 #include "../../../lib/battle/BattleLayout.h"
 #include "../../../lib/battle/CObstacleInstance.h"
@@ -309,7 +310,8 @@ bool BattleTestFixture::attack(const CStack * attacker, const BattleHex & target
 
 bool BattleTestFixture::attackFrom(const CStack * attacker, const BattleHex & targetHex, const BattleHex & fromHex)
 {
-	return act(BattleAction::makeMeleeAttack(attacker, targetHex, fromHex));
+	const auto attack = MeleeAttackBase::buildAutomaticAttack(*battle(), *attacker, targetHex, fromHex);
+	return act(attack.value_or(BattleAction::makeMeleeAttack(attacker, targetHex, fromHex)));
 }
 
 bool BattleTestFixture::act(const BattleAction & action)

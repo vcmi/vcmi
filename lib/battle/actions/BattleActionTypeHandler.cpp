@@ -36,7 +36,7 @@ static const SurrenderAction surrenderAction(BattleActionID::SURRENDER);
 static const MoveAction moveAction(BattleActionID::MOVE);
 static const RangedAttackAction rangedAttackAction(BattleActionID::RANGED_ATTACK);
 static const MeleeAttackAction meleeAttackAction(BattleActionID::MELEE_ATTACK);
-static const MeleeAttackNoReturnAction meleeAttackNoReturnAction(BattleActionID::MELEE_ATTACK_NO_RETURN);
+static const MeleeAttackAndReturnAction meleeAttackAndReturnAction(BattleActionID::MELEE_ATTACK_AND_RETURN);
 static const LongWeaponAttackAction longWeaponAttackAction(BattleActionID::LONG_WEAPON_ATTACK);
 static const HeroSpellAction heroSpellAction(BattleActionID::HERO_SPELL);
 static const UnitSpellAction unitSpellAction(BattleActionID::UNIT_SPELL);
@@ -60,7 +60,7 @@ static const std::array<BuiltInActionType, 15> builtInTypes = {{
 	{&moveAction, "move"},
 	{&rangedAttackAction, "rangedAttack"},
 	{&meleeAttackAction, "meleeAttack"},
-	{&meleeAttackNoReturnAction, "meleeAttackNoReturn"},
+	{&meleeAttackAndReturnAction, "meleeAttackAndReturn"},
 	{&longWeaponAttackAction, "longWeaponAttack"},
 	{&heroSpellAction, "heroSpell"},
 	{&unitSpellAction, "unitSpell"},

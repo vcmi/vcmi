@@ -34,8 +34,12 @@ bool MeleeAttackBase::returnsAfterStrike() const
 	return false;
 }
 
-std::optional<BattleAction> MeleeAttackBase::buildAutomaticAttack(const CBattleInfoCallback & battle, const battle::Unit & actor, const battle::Unit & defender, const BattleHex & attackFrom)
+std::optional<BattleAction> MeleeAttackBase::buildAutomaticAttack(const CBattleInfoCallback & battle, const battle::Unit & actor, const BattleHex & targetHex, const BattleHex & attackFrom)
 {
+	const battle::Unit * defender = battle.battleGetUnitByPos(targetHex, true);
+	if(!defender)
+		return std::nullopt;
+
 	std::vector<ActionOption> options;
 	collectAllOptions(battle, actor, options);
 
@@ -45,10 +49,10 @@ std::optional<BattleAction> MeleeAttackBase::buildAutomaticAttack(const CBattleI
 	for(const auto & option : options)
 	{
 		const auto * attack = dynamic_cast<const MeleeAttackBase *>(option.type);
-		if(!attack || !attack->canStrikeFrom(battle, actor, defender, attackFrom))
+		if(!attack || !attack->canStrikeFrom(battle, actor, *defender, attackFrom))
 			continue;
 
-		const int priority = attack->getPriority(battle, option, actor, &defender);
+		const int priority = attack->getPriority(battle, option, actor, defender);
 		if(!best || priority < bestPriority)
 		{
 			best = &option;
@@ -59,8 +63,18 @@ std::optional<BattleAction> MeleeAttackBase::buildAutomaticAttack(const CBattleI
 	if(!best)
 		return std::nullopt;
 
-	const ActionContext context{&actor, defender.getPosition(), ActionApproach{BattleHex::NONE, attackFrom}};
+	const ActionContext context{&actor, targetHex, ActionApproach{BattleHex::NONE, attackFrom}};
 	return best->type->build(battle, *best, context);
+}
+
+BattleAction MeleeAttackBase::makeAutomaticAttack(const CBattleInfoCallback & battle, const battle::Unit & actor, const BattleHex & targetHex, const BattleHex & attackFrom)
+{
+	if(auto attack = buildAutomaticAttack(battle, actor, targetHex, attackFrom))
+		return *attack;
+
+	// the AI and the rules of the attack actions disagree about the attack
+	logGlobal->error("%s has no melee attack at hex %d from hex %d, and defends instead", actor.getDescription(), targetHex.toInt(), attackFrom.toInt());
+	return BattleAction::makeDefend(&actor);
 }
 
 bool MeleeAttackBase::canStrikeFrom(const CBattleInfoCallback & battle, const battle::Unit & attacker, const battle::Unit & defender, const BattleHex & attackerPos) const
@@ -266,7 +280,7 @@ void MeleeAttackBase::apply(IBattleActionEnvironment & env, const CBattleInfoCal
 		env.triggerObstaclesUnder(attacker);
 }
 
-bool MeleeAttackAction::returnsAfterStrike() const
+bool MeleeAttackAndReturnAction::returnsAfterStrike() const
 {
 	return true;
 }
@@ -288,24 +302,24 @@ static bool offersMeleeAttack(const CBattleInfoCallback & battle, const battle::
 void MeleeAttackAction::collectOptions(const CBattleInfoCallback & battle, const battle::Unit & actor, std::vector<ActionOption> & out) const
 {
 	if(offersMeleeAttack(battle, actor))
-		out.push_back({this, actor.hasBonusOfType(BonusType::RETURN_AFTER_STRIKE) ? returnButton : attackButton});
+		out.push_back({this, attackButton});
 }
 
 int MeleeAttackAction::getPriority(const CBattleInfoCallback & battle, const ActionOption & option, const battle::Unit & actor, const battle::Unit * target) const
 {
-	// a returning unit prefers to return, a unit with a long weapon to use it
-	return actor.hasBonusOfType(BonusType::RETURN_AFTER_STRIKE) ? 5 : 7;
+	return 7;
 }
 
-void MeleeAttackNoReturnAction::collectOptions(const CBattleInfoCallback & battle, const battle::Unit & actor, std::vector<ActionOption> & out) const
+void MeleeAttackAndReturnAction::collectOptions(const CBattleInfoCallback & battle, const battle::Unit & actor, std::vector<ActionOption> & out) const
 {
 	if(offersMeleeAttack(battle, actor) && actor.hasBonusOfType(BonusType::RETURN_AFTER_STRIKE))
-		out.push_back({this, attackButton});
+		out.push_back({this, returnButton});
 }
 
-int MeleeAttackNoReturnAction::getPriority(const CBattleInfoCallback & battle, const ActionOption & option, const battle::Unit & actor, const battle::Unit * target) const
+int MeleeAttackAndReturnAction::getPriority(const CBattleInfoCallback & battle, const ActionOption & option, const battle::Unit & actor, const battle::Unit * target) const
 {
-	return 7;
+	// ahead of plain melee and long weapon, so that a returning unit returns unless its player selects another attack
+	return 5;
 }
 
 void LongWeaponAttackAction::collectOptions(const CBattleInfoCallback & battle, const battle::Unit & actor, std::vector<ActionOption> & out) const

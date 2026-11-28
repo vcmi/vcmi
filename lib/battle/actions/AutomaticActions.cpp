@@ -238,7 +238,7 @@ static std::optional<BattleAction> chooseMeleeUnitAction(const CBattleInfoCallba
 
 	if(bestTarget.isReachable)
 	{
-		const auto attack = MeleeAttackBase::buildAutomaticAttack(battle, *actingStack, *bestTarget.stack, bestTarget.attackableFromHex);
+		const auto attack = MeleeAttackBase::buildAutomaticAttack(battle, *actingStack, bestTarget.stack->getPosition(), bestTarget.attackableFromHex);
 		return attack ? *attack : BattleAction::makeSkipTurn(actingStack);
 	}
 
@@ -355,7 +355,7 @@ BattleAction AutomaticActions::chooseBerserkAction(const CBattleInfoCallback & b
 	})[0];
 
 	if (closestUnit.distance <= berserker->getMovementRange())
-		return MeleeAttackBase::buildAutomaticAttack(battle, *berserker, *closestUnit.target, closestUnit.closestAttackableHex).value_or(noAction);
+		return MeleeAttackBase::buildAutomaticAttack(battle, *berserker, closestUnit.target->getPosition(), closestUnit.closestAttackableHex).value_or(noAction);
 
 	if (closestUnit.distance != ReachabilityInfo::INFINITE_DIST && berserker->getMovementRange() > 0)
 	{

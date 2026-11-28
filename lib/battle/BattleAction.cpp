@@ -85,23 +85,6 @@ BattleAction BattleAction::makeMeleeAttack(const battle::Unit * stack, const Bat
 	return ba;
 }
 
-/// This is for cases where target hex does not matter (for example berserk spell) and we did not calculate it (for example we only calculated closest attackable hex of two hex unit)
-BattleAction BattleAction::makeMeleeAttack(const battle::Unit * stack, const battle::Unit * target, const BattleHex & attackFrom)
-{
-	BattleAction ba = makeUnitAction(stack, BattleActionID::MELEE_ATTACK);
-	ba.aimToHex(attackFrom);
-	ba.aimToUnit(target);
-	return ba;
-}
-
-BattleAction BattleAction::makeLongWeaponAttack(const battle::Unit * stack, const BattleHex & destination, const BattleHex & attackFrom)
-{
-	BattleAction ba = makeUnitAction(stack, BattleActionID::LONG_WEAPON_ATTACK);
-	ba.aimToHex(attackFrom);
-	ba.aimToHex(destination);
-	return ba;
-}
-
 BattleAction BattleAction::makeRangedAttack(const battle::Unit * shooter, const battle::Unit * target)
 {
 	BattleAction ba = makeUnitAction(shooter, BattleActionID::RANGED_ATTACK);

@@ -78,7 +78,7 @@ TEST_F(MeleeActionTest, returningAttackerFliesBackToStart)
 	CStack * target = addStack(BattleSide::DEFENDER, CreatureID(pikeman), targetHex, stackCount);
 	const auto targetHealth = target->getAvailableHealth();
 
-	ASSERT_TRUE(act(BattleAction::makeMeleeAttack(attacker, targetHex, attackFrom)));
+	ASSERT_TRUE(BattleTestFixture::attackFrom(attacker, targetHex, attackFrom));
 	EXPECT_LT(target->getAvailableHealth(), targetHealth);
 	EXPECT_EQ(attacker->getPosition(), attackerStart);
 }
@@ -94,7 +94,9 @@ TEST_F(MeleeActionTest, longWeaponAttackOfAdjacentTargetIsRefused)
 
 	const auto targetHealth = target->getAvailableHealth();
 
-	EXPECT_FALSE(act(BattleAction::makeLongWeaponAttack(attacker, targetHex, attackFrom)));
+	BattleAction attack = BattleAction::makeMeleeAttack(attacker, targetHex, attackFrom);
+	attack.actionType = BattleActionID::LONG_WEAPON_ATTACK;
+	EXPECT_FALSE(act(attack));
 	EXPECT_EQ(target->getAvailableHealth(), targetHealth);
 }
 
@@ -319,8 +321,8 @@ TEST_F(MeleeOptionTest, returningUnitPrefersToReturn)
 	CStack * target = addStack(BattleSide::DEFENDER, CreatureID(pikeman), targetHex, stackCount);
 	const auto targetHealth = target->getAvailableHealth();
 
-	const auto returning = optionOf(attacker, BattleActionID::MELEE_ATTACK);
-	const auto staying = optionOf(attacker, BattleActionID::MELEE_ATTACK_NO_RETURN);
+	const auto returning = optionOf(attacker, BattleActionID::MELEE_ATTACK_AND_RETURN);
+	const auto staying = optionOf(attacker, BattleActionID::MELEE_ATTACK);
 
 	EXPECT_LT(returning.type->getPriority(*battle(), returning, *attacker, target), staying.type->getPriority(*battle(), staying, *attacker, target));
 	EXPECT_NE(returning.button, staying.button);
