@@ -60,6 +60,10 @@ private:
 	/// map scrolling shortcuts that are currently held by player
 	std::set<EShortcut> heldScrollShortcuts;
 
+	/// costume save/load shortcuts that are currently held by player,
+	/// used to trigger costume switching only on first key press
+	std::set<EShortcut> heldCostumeShortcuts;
+
 	/// state of Ctrl, Alt and Shift keys, only ever compared for changes
 	using KeyboardModifiers = std::tuple<bool, bool, bool>;
 

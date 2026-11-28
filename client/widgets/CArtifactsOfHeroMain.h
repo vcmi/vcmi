@@ -20,7 +20,8 @@ public:
 	void keyReleased(EShortcut key) override;
 	void keyCanceled(EShortcut key) override;
 
-private:
+	/// costume save/load shortcut keys, shared with the adventure map so that
+	/// sets can be switched without opening the hero screen
 	static constexpr std::array costumeSaveShortcuts = {
 		EShortcut::HERO_COSTUME_SAVE_0,
 		EShortcut::HERO_COSTUME_SAVE_1,

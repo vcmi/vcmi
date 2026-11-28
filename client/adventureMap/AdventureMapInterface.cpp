@@ -26,6 +26,7 @@
 #include "../replay/GameplayReplayer.h"
 #include "../windows/InfoWindows.h"
 #include "../widgets/RadialMenu.h"
+#include "../widgets/CArtifactsOfHeroMain.h"
 #include "../gui/CursorHandler.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
@@ -158,6 +159,7 @@ void AdventureMapInterface::deactivate()
 {
 	CIntObject::deactivate();
 	heldScrollShortcuts.clear();
+	heldCostumeShortcuts.clear();
 	ENGINE->cursor().set(Cursor::Map::POINTER);
 
 	if(GAME->interface())
@@ -358,6 +360,22 @@ void AdventureMapInterface::keyPressed(EShortcut key)
 			break;
 	}
 
+	// switch costume sets (artifact configurations) of the currently selected hero
+	if (const CGHeroInstance * hero = GAME->interface()->localState->getCurrentHero())
+	{
+		const int saveIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeSaveShortcuts, key);
+		const int loadIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeLoadShortcuts, key);
+
+		if (saveIdx != -1 || loadIdx != -1)
+		{
+			// only act on the first press, ignore key auto-repeat
+			if (!vstd::contains(heldCostumeShortcuts, key))
+				GAME->interface()->cb->manageHeroCostume(hero->id, saveIdx != -1 ? saveIdx : loadIdx, saveIdx != -1);
+
+			heldCostumeShortcuts.insert(key);
+		}
+	}
+
 	if (key == EShortcut::GLOBAL_CANCEL && spellBeingCasted)
 		hotkeyAbortCastingMode();
 	if (key == EShortcut::GLOBAL_CANCEL && getState() == EAdventureState::DISEMBARKING)
@@ -374,6 +392,7 @@ void AdventureMapInterface::keyCanceled(EShortcut key)
 void AdventureMapInterface::keyReleased(EShortcut key)
 {
 	heldScrollShortcuts.erase(key);
+	heldCostumeShortcuts.erase(key);
 }
 
 void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
