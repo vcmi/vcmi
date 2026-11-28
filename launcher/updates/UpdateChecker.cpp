@@ -254,8 +254,24 @@ void UpdateChecker::parseResponse(const QByteArray & data)
 	const std::string & action = response["action"].String();
 	if(urlAllowed && action != "external")
 	{
-		result.action = action == "install" ? EUpdateAction::INSTALL : EUpdateAction::DOWNLOAD;
+		result.action = EUpdateAction::DOWNLOAD;
 		result.url = url;
+	}
+
+	if(result.action == EUpdateAction::DOWNLOAD && action == "install")
+	{
+		static const QRegularExpression sha256Pattern("^[0-9a-f]{64}$");
+		const QString sha256 = QString::fromStdString(response["sha256"].String());
+		const qint64 size = response["size"].Integer();
+
+		if(sha256Pattern.match(sha256).hasMatch() && size > 0)
+		{
+			result.action = EUpdateAction::INSTALL;
+			result.sha256 = sha256;
+			result.size = size;
+		}
+		else
+			logGlobal->warn("Installer without valid hash and size, offering download instead");
 	}
 
 	update = result;

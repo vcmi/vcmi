@@ -49,6 +49,8 @@ struct UpdateInfo
 	QString date;
 	EUpdateAction action = EUpdateAction::EXTERNAL;
 	QUrl url; ///< file to download, set for INSTALL and DOWNLOAD
+	QString sha256; ///< hash of the file, set for INSTALL
+	qint64 size = 0; ///< size of the file, set for INSTALL
 	QStringList notes;
 	QString changelog; ///< Markdown
 	QUrl changelogUrl;
