@@ -14,6 +14,7 @@
 
 #include "../LuaMetaString.h"
 #include "../../../lib/battle/BattleHex.h"
+#include "../../../lib/battle/BattleHexArray.h"
 #include "../../../lib/battle/BattleSide.h"
 #include "../../../lib/battle/Destination.h"
 #include "../../../lib/battle/Unit.h"
@@ -116,6 +117,8 @@ struct ActionPreviewDescriptor final : ApiSerializable<ActionPreviewDescriptor>
 	LuaMetaString text;
 	int64_t healthGain = 0;
 	std::string healthGainTextID;
+	BattleHexArray shadedHexes;
+	std::vector<const battle::Unit *> affectedUnits;
 
 	ActionPreview toPreview() const;
 
@@ -126,6 +129,8 @@ struct ActionPreviewDescriptor final : ApiSerializable<ActionPreviewDescriptor>
 		s("text", text, "Status bar text.");
 		s("healthGain", healthGain, "If above zero, appended to `text` in brackets with the plural forms of `healthGainTextID`.");
 		s("healthGainTextID", healthGainTextID, "Base text ID of the health gain, such as `vcmi.battleWindow.healValuePreview`.");
+		s("shadedHexes", shadedHexes, "Hexes highlighted on the battlefield, such as where the unit ends up.");
+		s("affectedUnits", affectedUnits, "Units affected besides the one on the hovered hex, which the client highlights.");
 	}
 };
 

@@ -25,3 +25,15 @@ If above zero, appended to `text` in brackets with the plural forms of `healthGa
 Base text ID of the health gain, such as `vcmi.battleWindow.healValuePreview`.
 
 - type: `string`
+
+### shadedHexes
+
+Hexes highlighted on the battlefield, such as where the unit ends up.
+
+- type: [`BattleHexArray`](BattleHexArray.md)
+
+### affectedUnits
+
+Units affected besides the one on the hovered hex, which the client highlights.
+
+- type: [`Unit[]`](Unit.md)

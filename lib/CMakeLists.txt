@@ -77,7 +77,6 @@ set(lib_MAIN_SRCS
 	battle/actions/BattleActionType.cpp
 	battle/actions/BattleActionTypeHandler.cpp
 	battle/actions/MeleeAttackActions.cpp
-	battle/actions/MoveAction.cpp
 	battle/actions/NoTargetActions.cpp
 	battle/actions/RangedAttackAction.cpp
 	battle/actions/ScriptedBattleActionType.cpp
@@ -517,7 +516,6 @@ set(lib_MAIN_HEADERS
 	battle/actions/BattleActionTypeHandler.h
 	battle/actions/IBattleActionEnvironment.h
 	battle/actions/MeleeAttackActions.h
-	battle/actions/MoveAction.h
 	battle/actions/NoTargetActions.h
 	battle/actions/RangedAttackAction.h
 	battle/actions/ScriptedBattleActionType.h

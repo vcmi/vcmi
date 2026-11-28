@@ -223,6 +223,15 @@ Returns the hexes of the wall sections that can be targeted by an attack.
 
 - returns [`BattleHexArray`](BattleHexArray.md)
 
+### toWhichHexMove
+
+Returns the position of a unit that moves onto the hex. A two-hex unit may stand with its front or back on it.
+
+- param `unit`: [`Unit`](Unit.md) — Unit that moves.
+- param `hex`: [`BattleHex`](BattleHex.md) — Hex the unit is to move to.
+
+- returns [`BattleHex`](BattleHex.md) — Position the unit stands at after moving onto the hex, or an invalid hex if it can not reach it.
+
 ### hasHero
 
 True if the given side has a hero.

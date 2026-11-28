@@ -82,7 +82,8 @@ void ScriptedBattleActionType::collectOptions(const CBattleInfoCallback & battle
 
 	for(const auto & subtype : subtypes)
 	{
-		ActionOption option{this, config.button};
+		// options of the tactics phase have no unit action panel button
+		ActionOption option{this, battle.battleTacticDist() > 0 ? std::nullopt : config.button};
 		option.subtype = subtype;
 		if(isAvailable(battle, actor, option, *getTriggerBonuses(actor, subtype, true)))
 			out.push_back(option);

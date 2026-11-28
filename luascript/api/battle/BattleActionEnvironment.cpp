@@ -43,6 +43,13 @@ void BattleActionEnvironmentProxy::registerMethods(MethodRegistrar & R)
 			{"spell", "Spell the event is about, or nil."}
 		}, {},
 		"Runs the battle event scripts of the unit and of every other unit reacting to the event.");
+	R.function<&BattleActionEnvironmentProxy::moveUnit>("moveUnit",
+		{
+			{"unit",        "Unit that moves."},
+			{"destination", "Position the unit moves to."}
+		},
+		{"How far the unit moved, and whether it got there."},
+		"Moves the unit to the position, stopping early at obstacles on the way. Fires the battle events of the move, which scripts handle with `onBeforeMove` and `onAfterMove`.");
 	R.method<&IBattleActionEnvironment::triggerObstaclesUnder>("triggerObstaclesUnder",
 		{{"unit", "Unit whose hexes are checked."}}, {},
 		"Triggers the obstacles on the hexes the unit occupies.");
@@ -72,6 +79,15 @@ void BattleActionEnvironmentProxy::castSpell(IBattleActionEnvironment & object, 
 void BattleActionEnvironmentProxy::fireBattleEvent(IBattleActionEnvironment & object, BattleEventType event, const battle::Unit & unit, const battle::Unit * other, const spells::Spell * spell)
 {
 	object.fireBattleEvent(event, &unit, other, spell ? spell->getId().toSpell() : nullptr);
+}
+
+UnitMoveResultPayload BattleActionEnvironmentProxy::moveUnit(IBattleActionEnvironment & object, const battle::Unit & unit, BattleHex destination)
+{
+	const UnitMoveResult result = object.moveUnit(unit, destination);
+	UnitMoveResultPayload payload;
+	payload.distance = result.distance;
+	payload.completed = result.completed;
+	return payload;
 }
 
 int64_t BattleActionEnvironmentProxy::rngInt(IBattleActionEnvironment & object, int64_t low, int64_t high)

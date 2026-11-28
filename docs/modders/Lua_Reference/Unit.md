@@ -279,9 +279,23 @@ Returns the initial number of creatures this stack had at battle start.
 
 ### getHexes
 
-Returns the list of hexes currently occupied by the unit.
+Returns the list of hexes the unit occupies at the position.
+
+- param `position`: [`BattleHex?`](BattleHex.md) — Position the unit would stand at, or nil for its current one.
 
 - returns [`BattleHexArray`](BattleHexArray.md)
+
+### canMove
+
+True if the unit may move this turn, which war machines and bound units can not.
+
+- returns `boolean`
+
+### getMovementRange
+
+Returns how many hexes the unit can move this turn.
+
+- returns `integer`
 
 ### getSurroundingHexes
 

@@ -9,7 +9,7 @@ An action entry in the `battleActions` section:
 - `script` - identifier of the `battleAction` script with the rules of the action
 - `trigger` - bonus types that grant the action, as `{ "type" : "HEALER" }` or `{ "type" : [ "TYPE_A", "TYPE_B" ] }`. A unit gets one option of the action per distinct subtype of these bonuses; bonuses with the same subtype, or with none, give one option. Without a trigger, the action is offered to every unit
 - `priority` - order in which the client tries the actions of a unit for a hovered hex, lower first. Used when the script returns no priority of its own
-- `button` - optional button of the unit action panel that selects the action, with `order` (position in the panel, lower first), `icon` and `tooltip`. A tooltip starting with `@` is the identifier of an existing text
+- `button` - optional button of the unit action panel that selects the action, with `order` (position in the panel, lower first), `icon` and `tooltip`. A tooltip starting with `@` is the identifier of an existing text. Options of the tactics phase have no button
 - `turnStatus` - turn status of the unit once the action starts: `acted` (default), `waiting`, `defended`, or `keep` to leave it as it is
 - `usesUnitSpellcast` - the action uses up the spellcasting of the unit for the turn
 - `tacticsAction` - the action is allowed during the tactics phase
@@ -112,6 +112,10 @@ Signature: `function Script:apply(env, battle, action)`
 Applies the action through `env`, a [BattleActionEnvironment](../Lua_Reference/BattleActionEnvironment.md). Runs only on the server. Default: does nothing.
 
 ## Built-in actions
+
+### move
+
+`core:move`, script `battleAction/move`. Walks or flies the unit to the hovered hex, or as close to it as a two-hex unit fits. Allowed during the tactics phase.
 
 ### wait
 

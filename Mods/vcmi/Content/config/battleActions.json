@@ -1,4 +1,7 @@
 {
+	"core:move" : {
+		"button" : { "order" : 0, "icon" : "battle/actionMove", "tooltip" : "@vcmi.battle.action.move" }
+	},
 	"core:randomSpell" : {
 		"button" : { "order" : 4, "icon" : "battle/actionGenie", "tooltip" : "@vcmi.battle.action.genie" }
 	}

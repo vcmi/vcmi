@@ -111,6 +111,7 @@ Registry::Registry()
 	registerSerializable<ActionContextPayload>();
 	registerSerializable<BattleActionPayload>();
 	registerSerializable<ActionPreviewDescriptor>();
+	registerSerializable<UnitMoveResultPayload>();
 
 	// Aliases for C++ types that have no dedicated proxy but appear in binding signatures.
 	registerLuaName<CBattleInfoCallback>("Battle");

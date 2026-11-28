@@ -53,7 +53,10 @@ ActionPreview ActionPreviewDescriptor::toPreview() const
 		statusText.append(DamageEstimationTexts::healthGain(healthGain, healthGainTextID));
 		statusText.appendRawString(")");
 	}
-	return {cursor, statusText, {}, {}};
+	std::vector<uint32_t> affectedUnitIDs;
+	for(const auto * unit : affectedUnits)
+		affectedUnitIDs.push_back(unit->unitId());
+	return {cursor, statusText, shadedHexes, affectedUnitIDs};
 }
 
 }

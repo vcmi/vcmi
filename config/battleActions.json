@@ -9,6 +9,12 @@
 		"script" : "defendAction",
 		"turnStatus" : "defended"
 	},
+	"move" : {
+		"index" : 5,
+		"script" : "moveAction",
+		"priority" : 10,
+		"tacticsAction" : true
+	},
 	"catapult" : {
 		"index" : 10,
 		"script" : "catapultAction",

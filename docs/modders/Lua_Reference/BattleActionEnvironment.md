@@ -21,6 +21,15 @@ Runs the battle event scripts of the unit and of every other unit reacting to th
 - param `other`: [`Unit`](Unit.md) — Other unit of the event, or nil.
 - param `spell`: [`Spell`](Spell.md) — Spell the event is about, or nil.
 
+### moveUnit
+
+Moves the unit to the position, stopping early at obstacles on the way. Fires the battle events of the move, which scripts handle with `onBeforeMove` and `onAfterMove`.
+
+- param `unit`: [`Unit`](Unit.md) — Unit that moves.
+- param `destination`: [`BattleHex`](BattleHex.md) — Position the unit moves to.
+
+- returns [`UnitMoveResult`](UnitMoveResult.md) — How far the unit moved, and whether it got there.
+
 ### triggerObstaclesUnder
 
 Triggers the obstacles on the hexes the unit occupies.

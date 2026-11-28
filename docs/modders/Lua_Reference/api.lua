@@ -23,6 +23,8 @@ local ActionOption = {}
 ---@field text MetaString # Status bar text.
 ---@field healthGain integer # If above zero, appended to `text` in brackets with the plural forms of `healthGainTextID`.
 ---@field healthGainTextID string # Base text ID of the health gain, such as `vcmi.battleWindow.healValuePreview`.
+---@field shadedHexes BattleHexArray # Hexes highlighted on the battlefield, such as where the unit ends up.
+---@field affectedUnits Unit[] # Units affected besides the one on the hovered hex, which the client highlights.
 local ActionPreview = {}
 
 ---The authoritative adventure-map mutation interface. Available only to scripts running on the server; every call emits a network pack so clients receive the resulting state change. Grants rewards, shows dialogs, removes map objects and stores script variables.
@@ -402,6 +404,12 @@ function Battle:getTowerShooterHex(part) end
 ---@return BattleHexArray
 function Battle:getAttackableWallParts() end
 
+---Returns the position of a unit that moves onto the hex. A two-hex unit may stand with its front or back on it.
+---@param unit Unit # Unit that moves.
+---@param hex BattleHex # Hex the unit is to move to.
+---@return BattleHex # Position the unit stands at after moving onto the hex, or an invalid hex if it can not reach it.
+function Battle:toWhichHexMove(unit, hex) end
+
 ---True if the given side has a hero.
 ---@param side BattleSide # Battle side to inspect.
 ---@return boolean
@@ -457,6 +465,12 @@ function BattleActionEnvironment:castSpell(caster, spell, mode, level, target) e
 ---@param other Unit # Other unit of the event, or nil.
 ---@param spell Spell # Spell the event is about, or nil.
 function BattleActionEnvironment:fireBattleEvent(event, unit, other, spell) end
+
+---Moves the unit to the position, stopping early at obstacles on the way. Fires the battle events of the move, which scripts handle with `onBeforeMove` and `onAfterMove`.
+---@param unit Unit # Unit that moves.
+---@param destination BattleHex # Position the unit moves to.
+---@return UnitMoveResult # How far the unit moved, and whether it got there.
+function BattleActionEnvironment:moveUnit(unit, destination) end
 
 ---Triggers the obstacles on the hexes the unit occupies.
 ---@param unit Unit # Unit whose hexes are checked.
@@ -2066,9 +2080,18 @@ function Unit:getCreature() end
 ---@return integer
 function Unit:getBaseAmount() end
 
----Returns the list of hexes currently occupied by the unit.
+---Returns the list of hexes the unit occupies at the position.
+---@param position BattleHex? # Position the unit would stand at, or nil for its current one.
 ---@return BattleHexArray
-function Unit:getHexes() end
+function Unit:getHexes(position) end
+
+---True if the unit may move this turn, which war machines and bound units can not.
+---@return boolean
+function Unit:canMove() end
+
+---Returns how many hexes the unit can move this turn.
+---@return integer
+function Unit:getMovementRange() end
 
 ---Returns the hexes adjacent to the unit - six for a single-hex unit, eight for a double-wide one.
 ---@return BattleHexArray
@@ -2089,6 +2112,12 @@ function Unit:getLevel() end
 ---DEPRECATED. Returns the unit's internal numeric identifier.
 ---@return integer
 function Unit:unitID() end
+
+---Outcome of BattleActionEnvironment `moveUnit`.
+---@class UnitMoveResult
+---@field distance integer # Number of hexes the unit moved.
+---@field completed boolean # False if an obstacle stopped the unit or the move was refused.
+local UnitMoveResult = {}
 
 ---Editable copy of a battle Unit. Obtained via `Unit:copy()`; scripts edit fields (position, clone, summoned, …) and inflict damage locally, then hand the result to ServerCallback `changeUnit` or `addUnit` to broadcast the update through a battle pack.
 ---@class UnitState

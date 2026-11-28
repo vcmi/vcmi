@@ -124,8 +124,13 @@ void UnitProxy::registerMethods(MethodRegistrar & R)
 		"Returns the Creature type of the units in this stack.");
 	R.method<&Unit::unitBaseAmount, Unit>("getBaseAmount", {},
 		"Returns the initial number of creatures this stack had at battle start.");
-	R.function<&UnitProxy::getHexes>("getHexes", {},
-		"Returns the list of hexes currently occupied by the unit.");
+	R.function<&UnitProxy::getHexes>("getHexes",
+		{{"position", "Position the unit would stand at, or nil for its current one."}}, {},
+		"Returns the list of hexes the unit occupies at the position.");
+	R.function<&UnitProxy::canMove>("canMove", {},
+		"True if the unit may move this turn, which war machines and bound units can not.");
+	R.function<&UnitProxy::getMovementRange>("getMovementRange", {},
+		"Returns how many hexes the unit can move this turn.");
 	R.function<&UnitProxy::getSurroundingHexes>("getSurroundingHexes", {},
 		"Returns the hexes adjacent to the unit - six for a single-hex unit, eight for a double-wide one.");
 	R.function<&UnitProxy::copy>("copy", {},
@@ -156,9 +161,19 @@ std::optional<std::string> UnitProxy::getTurretPart(const Unit & unit)
 	}
 }
 
-BattleHexArray UnitProxy::getHexes(const Unit & unit)
+BattleHexArray UnitProxy::getHexes(const Unit & unit, std::optional<BattleHex> position)
 {
-	return unit.getHexes();
+	return position ? unit.getHexes(*position) : unit.getHexes();
+}
+
+bool UnitProxy::canMove(const Unit & unit)
+{
+	return unit.canMove();
+}
+
+int UnitProxy::getMovementRange(const Unit & unit)
+{
+	return unit.getMovementRange(0);
 }
 
 BattleHexArray UnitProxy::getSurroundingHexes(const Unit & unit)

@@ -45,6 +45,7 @@ Auto-generated from C++ host bindings via `vcmiserver --export-lua-docs`. Do not
 - [TargetStepDescriptor](TargetStepDescriptor.md)
 - [TownInstance](TownInstance.md)
 - [Unit](Unit.md)
+- [UnitMoveResult](UnitMoveResult.md)
 - [UnitState](UnitState.md)
 
 ## Enums

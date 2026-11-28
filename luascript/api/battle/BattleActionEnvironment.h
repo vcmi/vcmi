@@ -25,6 +25,23 @@ enum class Mode;
 namespace scripting::api
 {
 
+/// Outcome of a move, as BattleActionEnvironment `moveUnit` returns it
+struct UnitMoveResultPayload final : ApiSerializable<UnitMoveResultPayload>
+{
+	static constexpr std::string_view luaName = "UnitMoveResult";
+	static constexpr std::string_view luaDescription = "Outcome of BattleActionEnvironment `moveUnit`.";
+
+	int distance = 0;
+	bool completed = false;
+
+	template<typename Serializer>
+	void serializeScript(Serializer & s)
+	{
+		s("distance", distance, "Number of hexes the unit moved.");
+		s("completed", completed, "False if an obstacle stopped the unit or the move was refused.");
+	}
+};
+
 class BattleActionEnvironmentProxy : public RawPointerWrapper<IBattleActionEnvironment, BattleActionEnvironmentProxy>
 {
 public:
@@ -37,6 +54,7 @@ public:
 
 	static void castSpell(IBattleActionEnvironment & object, const battle::Unit & caster, const spells::Spell & spell, spells::Mode mode, int level, const std::vector<battle::Destination> & target);
 	static void fireBattleEvent(IBattleActionEnvironment & object, BattleEventType event, const battle::Unit & unit, const battle::Unit * other, const spells::Spell * spell);
+	static UnitMoveResultPayload moveUnit(IBattleActionEnvironment & object, const battle::Unit & unit, BattleHex destination);
 	static int64_t rngInt(IBattleActionEnvironment & object, int64_t low, int64_t high);
 	static void addBattleLogLine(IBattleActionEnvironment & object, const LuaMetaString & line);
 	static void updateUnitBonuses(IBattleActionEnvironment & object, const battle::Unit & unit, const std::vector<BonusDescriptor> & bonuses);

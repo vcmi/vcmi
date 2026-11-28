@@ -11,6 +11,12 @@
 		"patches" : [ ],
 		"schema" : { "properties" : {}, "additionalProperties" : false }
 	},
+	"moveAction" : {
+		"implements" : "battleAction",
+		"script" : "battleAction/move",
+		"patches" : [ ],
+		"schema" : { "properties" : {}, "additionalProperties" : false }
+	},
 	"catapultAction" : {
 		"implements" : "battleAction",
 		"script" : "battleAction/catapult",

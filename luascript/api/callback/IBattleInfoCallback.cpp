@@ -169,6 +169,13 @@ void IBattleInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 		"Returns the hex used by the tower shooter for the given wall section.");
 	R.function<&IBattleInfoCallbackProxy::getAttackableWallParts>("getAttackableWallParts", {},
 		"Returns the hexes of the wall sections that can be targeted by an attack.");
+	R.function<&IBattleInfoCallbackProxy::toWhichHexMove>("toWhichHexMove",
+		{
+			{"unit", "Unit that moves."},
+			{"hex",  "Hex the unit is to move to."}
+		},
+		{"Position the unit stands at after moving onto the hex, or an invalid hex if it can not reach it."},
+		"Returns the position of a unit that moves onto the hex. A two-hex unit may stand with its front or back on it.");
 	R.function<&IBattleInfoCallbackProxy::hasHero>("hasHero",
 		{{"side", "Battle side to inspect."}}, {},
 		"True if the given side has a hero.");
@@ -258,6 +265,12 @@ bool IBattleInfoCallbackProxy::hasPenaltyOnLine(const IBattleInfoCallback & obje
 {
 	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
 	return cb.battleHasPenaltyOnLine(from, dest, checkWall, checkMoat);
+}
+
+BattleHex IBattleInfoCallbackProxy::toWhichHexMove(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex hex)
+{
+	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
+	return cb.toWhichHexMove(&unit, hex);
 }
 
 bool IBattleInfoCallbackProxy::isMeleeAttackPossible(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender)
