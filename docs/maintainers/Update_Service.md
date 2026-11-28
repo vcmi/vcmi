@@ -24,7 +24,7 @@ The service reloads its data within 10 seconds of any change. If changed data is
 - `/var/lib/vcmi-updates/releases/<version>.json` - release record, created by `vcmi-updates-release add`
 - `/var/lib/vcmi-updates/releases/<version>.md` - changelog section shown for that release
 - `/var/lib/vcmi-updates/altstore.json` - template of the AltStore source
-- `/home/downloader/www/branch/<branch>/metadata/*.json` - build manifests uploaded by CI, one per CI run, listing all builds of that run
+- `/home/downloader/www/branch/<branch>/metadata/*.json` - build manifests uploaded by CI, one per CI run in which all platforms succeeded, listing all builds of that run
 
 ### Release record
 
