@@ -23,10 +23,6 @@ class Config:
         return self.data_dir / "releases"
 
     @property
-    def channels_dir(self):
-        return self.data_dir / "channels"
-
-    @property
     def altstore_template(self):
         return self.data_dir / "altstore.json"
 
