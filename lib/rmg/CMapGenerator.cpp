@@ -24,6 +24,7 @@
 #include "../mapping/CMapEditManager.h"
 #include "../constants/StringConstants.h"
 #include "../filesystem/Filesystem.h"
+#include "../json/JsonUtils.h"
 #include "CZonePlacer.h"
 #include "CRoadRandomizer.h"
 #include "TileInfo.h"
@@ -57,7 +58,7 @@ int CMapGenerator::getRandomSeed() const
 
 void CMapGenerator::loadConfig()
 {
-	JsonNode randomMapJson(JsonPath::builtin("config/randomMap.json"));
+	JsonNode randomMapJson = JsonUtils::assembleFromFiles("config/randomMap.json");
 
 	config.shipyardGuard = randomMapJson["waterZone"]["shipyard"]["value"].Integer();
 	for(auto & treasure : randomMapJson["waterZone"]["treasure"].Vector())
