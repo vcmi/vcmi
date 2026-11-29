@@ -14,7 +14,7 @@
 * Map editor is now available on Android systems and on iPads
 * Added support for HotA 1.8.1 maps and campaigns
 * Added support for HotA scripting (Extended Event System)
-* Added support for Lithuanian and Norwegian languages
+* Added support for Lithuanian, Faroese and Norwegian languages
 * Added support for HotA Quest Gates, Seer Huts with multiple quests, and quests limited by game difficulty
 * Added support for HotA fixed hero levels, heroes not gaining experience, and heroes not receiving random skill on map start flags in map format
 * Implemented better save management logic - each playthrough now stores its saves, including autosaves, in its own dedicated directory
@@ -38,6 +38,13 @@
 * Fixed rare crash on rebalancing stacks when stack experience is active
 * Fixed possible crash if no units can act in the current round
 * Fixed possible memory corruption during sound playback
+* Fixed rare crash on installing a downloaded mod
+* Fixed possible crash if a save is removed from disk while the game is running
+* Fixed client crash when a Black Market has no visitable tile
+* Fixed possible crash on rearranging troops in a multiplayer game
+* Invalid zones in a random map template are now reported as an error instead of causing a crash
+* Fixed freeze during random map generation if a zone uses its own town type as a hint but has no player owner
+* Fixed random map generator freezing instead of reporting an error if map generation fails
 
 ### Performance
 
@@ -52,6 +59,8 @@
 * Save games are now compressed, reducing their disk usage several times
 * Improved performance of generating shadow and overlay images
 * Improved performance of importing .zip archives in the Launcher
+* Greatly reduced random map generation time on maps with water and three or more layers
+* Treasure placement on random maps is now around 40% faster
 
 ### Interface - General
 
@@ -69,6 +78,7 @@
 * It is now possible to manage VCMI data with file managers on Android
 * Fixed inability to maximize the game window after leaving fullscreen mode
 * Clicking on inactive game window will now only activate window on macOS, in line with OS behaviour
+* Video player now correctly loops .smk videos, avoiding visual artifacts
 
 ### Interface - Adventure Map
 
@@ -83,6 +93,8 @@
 * Added support for scrolling the map with the keyboard, by default bound to Ctrl+arrow keys
 * Fixed text shown in a Pyramid if the hero already knows the spell
 * Fixed bug where Seer Huts would display incorrect portraits for heroes with custom portrait for "be a hero" mission
+* Added icons for towns on the minimap, controlled by the "Show icons on minimap" option
+* When only part of a monster stack is willing to join the hero, the game now shows how many of them will join
 
 ### Interface - Towns and Windows
 
@@ -100,6 +112,8 @@
 * Fixed ordering of animations played in the unit information window
 * Escape key now closes the Hero Exchange window
 * Escape key now closes the game statistics window
+* Fixed unreplaced text placeholder in the "Split stack" button tooltip
+* Parts of a combined artifact that are not equipped but present in the backpack are now shown in yellow in the right-click popup
 
 ### Interface - Pregame
 
@@ -138,6 +152,7 @@
 * Active spell descriptions in the unit window now show the description for the correct mastery level instead of basic
 * Right-click on battlefield when unit action such as shoot selected will no longer cancel action selection
 * Added missing battle log entries for Blind, Curse, Fear, Rebirth abilities when cast by creatures
+* Fixed missing description of creature abilities in the active spell list when a spell is cast at expert level on Magic Plains
 
 ### Interface - Spell Animations
 
@@ -182,6 +197,12 @@
 * Added support for town events that affect neutral towns on HotA maps
 * Added support for building or banning faction-specific buildings in towns on HotA maps
 * Implemented rumor that hints on which part of the map contains Grail
+* Fixed victory conditions of several campaign scenarios to match H3
+* Added custom logic for Yog, Gem, Gelu, and Xeron in campaigns, to match H3
+* Fixed a bug where a scenario bonus to hero primary skills would reset in the next scenario
+* Implemented list of allowed difficulties on HotA maps
+* Implemented option to disable hiring of defeated heroes on HotA maps
+* Fixed missing town buildings on .vmap maps, most notably on restarting an already generated random map
 
 ### Mechanics - Heroes and Artifacts
 
@@ -225,6 +246,7 @@
 * Summon Boat prefers boat last used by the caster, then nearest by Manhattan distance, and ignores boats owned by other players as in original H3
 * Do not apply general hero speed specialties to adventure map movement
 * Added support for custom quest timeout messages on HotA maps
+* Fixed inability to visit some map objects from the top on HotA maps
 
 ### Mechanics - Combat
 
@@ -254,6 +276,11 @@
 * Fixed a rare case where a double-wide unit standing in the moat could not attack an enemy
 * Commanders in creature banks have been moved to a different position to prevent overlaps with double-wide units
 * Fixed some of the bugs related to Orb of Vulnerability handling
+* Fixed battles on the shore not spawning obstacles unique to this battlefield
+* Fixed attempt to deal negative damage if creature damage is reduced by more than 100%
+* Winning a combat with only summoned units now ends in a draw if the defeated hero retreats or surrenders
+* In case of a draw, both heroes now return to the tavern if the defeated hero retreats or surrenders, in line with H3
+* Fixed Berserked unit attempting to shoot an invalid target
 
 ### Mechanics - Spells and Abilities
 
@@ -278,6 +305,7 @@
 * Fixed numerous issues with the Hypnotize spell, bringing it in line with H3
 * It is no longer possible to use the Pit Lord ability on a dead commander
 * Fixed bug allowing to learn special spells like Titan Thunder from Eagle Eye
+* Resurrection spells with an area of effect no longer attempt to resurrect multiple corpses on the same hex
 
 ### Random Maps Generator
 
@@ -289,6 +317,18 @@
 * Game can now place subterranean gates at a certain distance from each other, to allow connecting non-intersecting zones
 * Generator will now respect requested zone sizes more closely
 * It is now possible to select the map layer type for random maps, for example creating a map with two underground layers
+* Fixed an explicitly specified road not being present on the generated random map in some template layouts
+* Fixed player zones in Jebus Cross not always being on opposite sides of the central zone
+* Zone shapes on random maps are now more varied and less uneven
+* Roads on random maps are now curved instead of following straight lines
+* Fixed roads missing on some templates with fictive connections, such as Grond
+* Fixed unnatural "step" near roads at zone borders
+* Fixed Shipyards that could not build a boat because their boat spawn location was blocked
+* Fixed a subterranean gate or its guard sometimes being placed on water, leaving the hero stuck after passing through the gate
+* Fixed weak treasure guards being replaced with Azure Dragons when no suitable creature was available
+* Magic Spring can now appear on random maps
+* Oasis, Watering Hole and Magic Spring are now placed on their own, without guards
+* Objects with several visitable tiles are now placed so that all their entrances are reachable
 
 ### Adventure AI
 
@@ -322,6 +362,7 @@
 * Fixed rare crash where AI could move hero out of town without clearing visitation state
 * Fixed several bugs where NKAI would make incorrect decision due to attempting to read information it has no access to
 * Fixed bug where NKAI would attempt to recruit hero without funds to do so
+* Fixed AI attempting to summon a boat to an invalid location
 
 ### Combat AI
 
@@ -361,6 +402,7 @@
 * Launcher now shows translation progress for mods that provide this information
 * Added new update information dialog with full changelog information
 * Fixed inability to unistall mod if custom user data path is configured on Windows
+* Fixed invisible progress bars on macOS 26
 
 ### Map Editor
 
@@ -381,6 +423,10 @@
 * Fixed object image positions in preview and object browser
 * Fix time expired loss condition in map editor
 * Changed the object browser from a tree view to an icon grid, like in H3
+* Added buttons to change the size of icons shown in the object browser
+* Added a filter by mod to the object browser
+* Town and hero appearance in the map editor now reflects their properties
+* Added command line option to generate a random map and save it without opening the editor window
 
 ### Modding - General
 
@@ -404,6 +450,27 @@
 * Added support for dedicated spell cast sound for creatures
 * Authors in mod.json can now be specified as a list
 * Fixed `anyOf` block in spell `targetCondition` always being satisfied
+* Game configs are now only loaded from game data, and user config files are only loaded from the user config directory
+* Added support for more detailed spell target conditions
+* Added support for creature level limits in spell target conditions
+* `visitDir` in object templates is now deprecated in favour of the `visitableFromTop` flag in object type
+* It is now possible to use fused artifacts as components of combined artifacts
+* Stack experience values are no longer read from WoG CREXPMOD.TXT and are now configured as game settings
+* Added modding support for overriding built-in mine names
+* Added `standalone` flag for objects on random maps, to place them as a separate unguarded treasure
+
+### Modding - Random Map Templates
+
+* It is now possible to define custom objects (`customObjects`) at template level, which applies them to all zones of the template
+* Templates can now add custom Pandora Boxes with chosen rewards to the zone treasure pool
+* Templates can now add Spell Scrolls with a fixed spell to the zone treasure pool, or require them in a zone
+* Templates can now add custom Seer Huts with chosen rewards
+* Templates can now configure monster disposition, joining chance and "join only for gold" for zone guards, either for the whole template or for each zone
+* Added `oneWay` connection type that connects two zones with a one-way Monolith
+* Added `penroseTileScale` option to control smoothness of zone borders
+* Added `townsIgnoreGuards` option to place additional towns in a zone far from each other, for templates such as Jebus Outcast or Duel
+* Random map generator messages are now written to a separate log file, `VCMI_RMG_log.txt`
+* Added option to save an ASCII dump of the map after selected generation stages, for template debugging
 
 ### Modding - Bonus System
 
@@ -431,6 +498,8 @@
 * `SPECIAL_UPGRADE` can now use limiters to specify affected creatures
 * `SPELL` bonus now supports `addInfo`. If set to true, spell granted by bonus will be possible to cast even without spellbook presence
 * `HERO_GRANTS_ATTACKS` bonus is deprecated in favor of `ADDITIONAL_ATTACK` with creature limiter
+* Value types `INDEPENDENT_MIN` and `INDEPENDENT_MAX` have been renamed to `AT_MOST` and `AT_LEAST`. Old names are still supported
+* Fixed propagation updaters not being recomputed on hero level-up
 
 ### Modding - Scripting
 
