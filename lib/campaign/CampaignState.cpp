@@ -503,7 +503,8 @@ const CampaignScenario & Campaign::scenario(CampaignScenarioID which) const
 
 bool CampaignState::isCampaignFinished() const
 {
-	return conqueredScenarios() == campaign->allScenarios();
+	// campaign with a scenario whose preconditions can not be met would otherwise never be finished
+	return std::ranges::none_of(campaign->allScenarios(), [this](CampaignScenarioID scenarioID){ return isAvailable(scenarioID); });
 }
 
 HeroTypeID CampaignHeader::getYogWizardID() const
