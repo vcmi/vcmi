@@ -167,9 +167,12 @@ std::function<void()> CGarrisonSlot::getDismiss() const
 bool CGarrisonSlot::viewInfo()
 {
 	UpgradeInfo pom(ID.getNum());
-	GAME->interface()->cb->fillUpgradeInfo(getObj(), ID, pom);
+	// server rejects upgrade info requests for armies of other players, e.g. neutral creatures joining the hero
+	const bool ourArmy = getObj()->tempOwner == GAME->interface()->playerID;
+	if(ourArmy)
+		GAME->interface()->cb->fillUpgradeInfo(getObj(), ID, pom);
 
-	bool canUpgrade = getObj()->tempOwner == GAME->interface()->playerID && pom.canUpgrade(); //upgrade is possible
+	bool canUpgrade = ourArmy && pom.canUpgrade(); //upgrade is possible
 	std::function<void(CreatureID)> upgr = nullptr;
 	auto dism = getDismiss();
 	if(canUpgrade) upgr = [this] (CreatureID newID) { GAME->interface()->cb->upgradeCreature(getObj(), ID, newID); };
