@@ -1426,16 +1426,8 @@ struct TownPortalFinder
 				continue;
 			}
 
-			if(!townSelectionAllowed)
-			{
-				const CGTownInstance * nearestTown = *vstd::minElementByFun(targetTowns, [&](const CGTownInstance * t) -> int
-				{
-					return node->coord.dist2dSQ(t->visitablePos());
-				});
-
-				if(targetTown != nearestTown)
-					continue;
-			}
+			if(!townSelectionAllowed && targetTown != TownPortalEffect::findNearestTown(node->coord, targetTowns))
+				continue;
 
 			return node;
 		}
@@ -1513,12 +1505,16 @@ void AINodeStorage::calculateTownPortal(
 		if (!townPortalEffect)
 			continue;
 
-		TownPortalFinder townPortalFinder(actor, initialNodes, towns, this, spell->id);
+		auto spellTowns = towns;
+		if(townPortalEffect->occupiedTownsSkipped())
+			vstd::erase_if(spellTowns, [](const CGTownInstance * t){ return t->getVisitingHero() != nullptr; });
+
+		TownPortalFinder townPortalFinder(actor, initialNodes, spellTowns, this, spell->id);
 
 		if(!townPortalFinder.actorCanCastTownPortal())
 			continue;
 
-		for(const CGTownInstance * targetTown : towns)
+		for(const CGTownInstance * targetTown : spellTowns)
 		{
 			if(targetTown->getVisitingHero()
 				&& targetTown->getUpperArmy()->stacksCount()
