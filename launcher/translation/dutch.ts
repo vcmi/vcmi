@@ -887,7 +887,6 @@ Do you want to turn off this check and try again? You can turn it back on at any
         <translation type="unfinished">Gemengd</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1499"/>
         <source>Select a display mode for the game
 
 Windowed - the game will run inside a window that covers part of your screen.
@@ -895,7 +894,7 @@ Windowed - the game will run inside a window that covers part of your screen.
 Borderless Windowed Mode - the game will run in a full-screen window, matching your screen&apos;s resolution.
 
 Fullscreen Exclusive Mode - the game will cover the entirety of your screen and will use selected resolution.</source>
-        <translation type="unfinished">Selecteer een weergavemodus voor het spel:
+        <translation type="obsolete">Selecteer een weergavemodus voor het spel:
 
 Venstermodus - het spel wordt uitgevoerd in een venster dat een deel van je scherm bedekt.
 
@@ -984,6 +983,11 @@ Exclusieve modus op volledig scherm - het spel bedekt je hele scherm en gebruikt
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1249"/>
+        <source>Display mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1278"/>
         <source>Autosaves per game (0 = unlimited)</source>
         <translation type="unfinished"></translation>
@@ -1002,6 +1006,17 @@ Exclusieve modus op volledig scherm - het spel bedekt je hele scherm en gebruikt
         <location filename="../settingsView/csettingsview_moc.ui" line="1338"/>
         <source>Input - Touchscreen</source>
         <translation type="unfinished">Invoer - Touchscreen</translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1499"/>
+        <source>Select a display mode for the game
+
+Windowed - the game will run inside a window that covers part of your screen.
+
+Fullscreen - the game will fill your screen using the desktop resolution.
+
+Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1606"/>
@@ -1084,9 +1099,8 @@ Exclusieve modus op volledig scherm - het spel bedekt je hele scherm en gebruikt
         <translation type="unfinished">Raam</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1517"/>
         <source>Borderless fullscreen</source>
-        <translation type="unfinished">Randloos volledig scherm</translation>
+        <translation type="obsolete">Randloos volledig scherm</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1522"/>
@@ -1161,7 +1175,7 @@ Exclusieve modus op volledig scherm - het spel bedekt je hele scherm en gebruikt
         <translation type="unfinished">Controle bij opstarten</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1249"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1517"/>
         <source>Fullscreen</source>
         <translation type="unfinished">Volledig scherm</translation>
     </message>
@@ -1240,27 +1254,27 @@ Exclusieve modus op volledig scherm - het spel bedekt je hele scherm en gebruikt
         <translation type="unfinished">EmptyAI - Geen geldige AI-bibliotheken gevonden!</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="776"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="779"/>
         <source>Active</source>
         <translation type="unfinished">Actief</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="781"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="784"/>
         <source>Disabled</source>
         <translation type="unfinished">Gehandicapt</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="782"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="785"/>
         <source>Enable</source>
         <translation type="unfinished">Inschakelen</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="787"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="790"/>
         <source>Not Installed</source>
         <translation type="unfinished">Niet geïnstalleerd</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="788"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="791"/>
         <source>Install</source>
         <translation type="unfinished">Installeren</translation>
     </message>
@@ -1916,116 +1930,121 @@ Bin (%n byte):
     </message>
     <message>
         <location filename="../languages.cpp" line="30"/>
+        <source>Faroese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../languages.cpp" line="31"/>
         <source>Filipino</source>
         <translation type="unfinished">Filipijns</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="31"/>
+        <location filename="../languages.cpp" line="32"/>
         <source>Finnish</source>
         <translation type="unfinished">Fins</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="32"/>
+        <location filename="../languages.cpp" line="33"/>
         <source>French</source>
         <translation type="unfinished">Frans</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="33"/>
+        <location filename="../languages.cpp" line="34"/>
         <source>German</source>
         <translation type="unfinished">Duits</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="34"/>
+        <location filename="../languages.cpp" line="35"/>
         <source>Greek</source>
         <translation type="unfinished">Grieks</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="35"/>
+        <location filename="../languages.cpp" line="36"/>
         <source>Hungarian</source>
         <translation type="unfinished">Hongaars</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="36"/>
+        <location filename="../languages.cpp" line="37"/>
         <source>Italian</source>
         <translation type="unfinished">Italiaans</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="37"/>
+        <location filename="../languages.cpp" line="38"/>
         <source>Japanese</source>
         <translation type="unfinished">Japanse</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="38"/>
+        <location filename="../languages.cpp" line="39"/>
         <source>Korean</source>
         <translation type="unfinished">Koreaans</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="39"/>
+        <location filename="../languages.cpp" line="40"/>
         <source>Latvian</source>
         <translation type="unfinished">Lets</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="40"/>
+        <location filename="../languages.cpp" line="41"/>
         <source>Lithuanian</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="41"/>
+        <location filename="../languages.cpp" line="42"/>
         <source>Norwegian</source>
         <translation type="unfinished">Noors</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="42"/>
+        <location filename="../languages.cpp" line="43"/>
         <source>Polish</source>
         <translation type="unfinished">Pools</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="43"/>
+        <location filename="../languages.cpp" line="44"/>
         <source>Portuguese</source>
         <translation type="unfinished">Portugees</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="44"/>
+        <location filename="../languages.cpp" line="45"/>
         <source>Romanian</source>
         <translation type="unfinished">Roemeense</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="45"/>
+        <location filename="../languages.cpp" line="46"/>
         <source>Russian</source>
         <translation type="unfinished">Russisch</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="46"/>
+        <location filename="../languages.cpp" line="47"/>
         <source>Serbian</source>
         <translation type="unfinished">Servisch</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="47"/>
+        <location filename="../languages.cpp" line="48"/>
         <source>Spanish</source>
         <translation type="unfinished">Spaans</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="48"/>
+        <location filename="../languages.cpp" line="49"/>
         <source>Swedish</source>
         <translation type="unfinished">Zweeds</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="49"/>
+        <location filename="../languages.cpp" line="50"/>
         <source>Turkish</source>
         <translation type="unfinished">Turks</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="50"/>
+        <location filename="../languages.cpp" line="51"/>
         <source>Ukrainian</source>
         <translation type="unfinished">Oekraïens</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="51"/>
+        <location filename="../languages.cpp" line="52"/>
         <source>Vietnamese</source>
         <translation type="unfinished">Vietnamees</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="73"/>
+        <location filename="../languages.cpp" line="74"/>
         <source>Auto (%1)</source>
         <translation type="unfinished">Automatisch (%1)</translation>
     </message>

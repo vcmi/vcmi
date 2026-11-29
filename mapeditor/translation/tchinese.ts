@@ -409,7 +409,7 @@
     <name>EditorMainWindow</name>
     <message>
         <location filename="../mainwindow.ui" line="14"/>
-        <location filename="../mainwindow.cpp" line="571"/>
+        <location filename="../mainwindow.cpp" line="530"/>
         <source>VCMI Map Editor</source>
         <translation>VCMI地圖編輯器</translation>
     </message>
@@ -735,7 +735,7 @@
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1270"/>
-        <location filename="../mainwindow.cpp" line="1689"/>
+        <location filename="../mainwindow.cpp" line="1648"/>
         <source>Select map layer type</source>
         <translation>選擇地圖層級類型</translation>
     </message>
@@ -747,16 +747,16 @@
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1281"/>
-        <location filename="../mainwindow.cpp" line="1629"/>
-        <location filename="../mainwindow.cpp" line="1644"/>
+        <location filename="../mainwindow.cpp" line="1588"/>
+        <location filename="../mainwindow.cpp" line="1603"/>
         <source>Add level</source>
         <translation>新增層級</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1289"/>
-        <location filename="../mainwindow.cpp" line="1538"/>
-        <location filename="../mainwindow.cpp" line="1542"/>
-        <location filename="../mainwindow.cpp" line="1600"/>
+        <location filename="../mainwindow.cpp" line="1497"/>
+        <location filename="../mainwindow.cpp" line="1501"/>
+        <location filename="../mainwindow.cpp" line="1559"/>
         <source>Update appearance</source>
         <translation>更新外觀</translation>
     </message>
@@ -953,12 +953,12 @@
         <translation>Ctrl+Shift+=</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="509"/>
+        <location filename="../mainwindow.cpp" line="468"/>
         <source>Mapeditor</source>
         <translation>地圖編輯器</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="510"/>
+        <location filename="../mainwindow.cpp" line="469"/>
         <source>Mapeditor on Android is experimental.
 
 For the best experience, we recommend using the map editor on a tablet (or with a mouse/pen).</source>
@@ -967,74 +967,74 @@ For the best experience, we recommend using the map editor on a tablet (or with 
 為獲得最佳體驗，建議在平板裝置上使用地圖編輯器（或搭配滑鼠/手寫筆）。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="537"/>
+        <location filename="../mainwindow.cpp" line="496"/>
         <source>Confirmation</source>
         <translation>確認</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="537"/>
+        <location filename="../mainwindow.cpp" line="496"/>
         <source>Unsaved changes will be lost, are you sure?</source>
         <translation>未儲存的變更將會遺失，您確定要這麼做嗎？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1617"/>
-        <location filename="../mainwindow.cpp" line="1706"/>
+        <location filename="../mainwindow.cpp" line="1576"/>
+        <location filename="../mainwindow.cpp" line="1665"/>
         <source>Level %1: %2</source>
         <translation>層級%1：%2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="630"/>
+        <location filename="../mainwindow.cpp" line="589"/>
         <source>Mods are required</source>
         <translation>需要模組</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="638"/>
-        <location filename="../mainwindow.cpp" line="644"/>
+        <location filename="../mainwindow.cpp" line="597"/>
+        <location filename="../mainwindow.cpp" line="603"/>
         <source>Failed to open map</source>
         <translation>開啟地圖失敗</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="675"/>
+        <location filename="../mainwindow.cpp" line="634"/>
         <source>Open map</source>
         <translation>開啟地圖</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="677"/>
+        <location filename="../mainwindow.cpp" line="636"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
         <translation>所有支援的地圖類型(*.vmap *.h3m);;VCMI地圖(*.vmap);;英雄無敵3地圖(*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="732"/>
+        <location filename="../mainwindow.cpp" line="691"/>
         <source>Recently Opened Files</source>
         <translation>最近開啟檔案</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="785"/>
+        <location filename="../mainwindow.cpp" line="744"/>
         <source>Map validation</source>
         <translation>地圖驗證</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="787"/>
+        <location filename="../mainwindow.cpp" line="746"/>
         <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
         <translation>地圖有致命問題，很可能無法遊玩。開啟地圖選單的驗證功能以定位問題</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="789"/>
+        <location filename="../mainwindow.cpp" line="748"/>
         <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
         <translation>地圖有一些錯誤，開啟地圖選單的驗證功能以定位問題</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="816"/>
+        <location filename="../mainwindow.cpp" line="775"/>
         <source>Failed to save map</source>
         <translation>儲存地圖失敗</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="829"/>
+        <location filename="../mainwindow.cpp" line="788"/>
         <source>Save map</source>
         <translation>儲存地圖</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="830"/>
+        <location filename="../mainwindow.cpp" line="789"/>
         <source>VCMI maps (*.vmap)</source>
         <translation>VCMI地圖(*.vmap)</translation>
     </message>
@@ -1043,152 +1043,152 @@ For the best experience, we recommend using the map editor on a tablet (or with 
         <translation type="vanished">類型</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1041"/>
+        <location filename="../mainwindow.cpp" line="1000"/>
         <source>Towns</source>
         <translation>城鎮</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1042"/>
+        <location filename="../mainwindow.cpp" line="1001"/>
         <source>Objects</source>
         <translation>物體</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1043"/>
+        <location filename="../mainwindow.cpp" line="1002"/>
         <source>Heroes</source>
         <translation>英雄</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1044"/>
+        <location filename="../mainwindow.cpp" line="1003"/>
         <source>Artifacts</source>
         <translation>神器</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1045"/>
+        <location filename="../mainwindow.cpp" line="1004"/>
         <source>Resources</source>
         <translation>資源</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1046"/>
+        <location filename="../mainwindow.cpp" line="1005"/>
         <source>Banks</source>
         <translation>寶屋</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1047"/>
+        <location filename="../mainwindow.cpp" line="1006"/>
         <source>Dwellings</source>
         <translation>巢穴</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1048"/>
+        <location filename="../mainwindow.cpp" line="1007"/>
         <source>Grounds</source>
         <translation>地面</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1049"/>
+        <location filename="../mainwindow.cpp" line="1008"/>
         <source>Teleports</source>
         <translation>傳送門</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1050"/>
+        <location filename="../mainwindow.cpp" line="1009"/>
         <source>Mines</source>
         <translation>礦井</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1051"/>
+        <location filename="../mainwindow.cpp" line="1010"/>
         <source>Triggers</source>
         <translation>觸發器</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1052"/>
+        <location filename="../mainwindow.cpp" line="1011"/>
         <source>Monsters</source>
         <translation>怪物</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1053"/>
+        <location filename="../mainwindow.cpp" line="1012"/>
         <source>Quests</source>
         <translation>任務</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1054"/>
+        <location filename="../mainwindow.cpp" line="1013"/>
         <source>Wog Objects</source>
         <translation>Wog物體</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1055"/>
+        <location filename="../mainwindow.cpp" line="1014"/>
         <source>Obstacles</source>
         <translation>障礙物</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1056"/>
+        <location filename="../mainwindow.cpp" line="1015"/>
         <source>Other</source>
         <translation>其他</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1195"/>
+        <location filename="../mainwindow.cpp" line="1154"/>
         <source>Mods loading problem</source>
         <translation>模組載入遇到問題</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1195"/>
+        <location filename="../mainwindow.cpp" line="1154"/>
         <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
         <translation>載入模組時遇到致命錯誤，請停用無效模組後重新啟動。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1258"/>
+        <location filename="../mainwindow.cpp" line="1217"/>
         <source>All mods</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1259"/>
+        <location filename="../mainwindow.cpp" line="1218"/>
         <source>Heroes III (core)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1273"/>
+        <location filename="../mainwindow.cpp" line="1232"/>
         <source>Undo clicked</source>
         <translation>已復原</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1284"/>
+        <location filename="../mainwindow.cpp" line="1243"/>
         <source>Redo clicked</source>
         <translation>已重做</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1295"/>
+        <location filename="../mainwindow.cpp" line="1254"/>
         <source>Passability clicked</source>
         <translation>開關通行性</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1308"/>
+        <location filename="../mainwindow.cpp" line="1267"/>
         <source>Grid clicked</source>
         <translation>觸發網格</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1388"/>
+        <location filename="../mainwindow.cpp" line="1347"/>
         <source>Fill clicked</source>
         <translation>觸發填充</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1538"/>
+        <location filename="../mainwindow.cpp" line="1497"/>
         <source>No objects selected</source>
         <translation>未選擇任何物體</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1542"/>
+        <location filename="../mainwindow.cpp" line="1501"/>
         <source>This operation is irreversible. Do you want to continue?</source>
         <translation>此操作無法被復原，您確定要繼續嗎？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1600"/>
+        <location filename="../mainwindow.cpp" line="1559"/>
         <source>Errors occurred. %1 objects were not updated</source>
         <translation>發生錯誤！%1 個物體未完成更新</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1629"/>
+        <location filename="../mainwindow.cpp" line="1588"/>
         <source>This map already has the maximum number of levels supported by the editor.</source>
         <translation>該地圖已達到編輯器支援的最大層數。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1645"/>
+        <location filename="../mainwindow.cpp" line="1604"/>
         <source>Select the type of the new level.
 
 Warning: levels cannot be removed once added.</source>
@@ -1197,89 +1197,89 @@ Warning: levels cannot be removed once added.</source>
 警告：層級新增後便無法刪除。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1690"/>
+        <location filename="../mainwindow.cpp" line="1649"/>
         <source>Type:</source>
         <translation>類型：</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1751"/>
+        <location filename="../mainwindow.cpp" line="1710"/>
         <source>Image format</source>
         <translation>圖像格式</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1752"/>
+        <location filename="../mainwindow.cpp" line="1711"/>
         <source>Select image format:</source>
         <translation>選擇圖像格式：</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1766"/>
-        <location filename="../mainwindow.cpp" line="1770"/>
+        <location filename="../mainwindow.cpp" line="1725"/>
+        <location filename="../mainwindow.cpp" line="1729"/>
         <source>Save to image</source>
         <translation>儲存為圖片</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1812"/>
+        <location filename="../mainwindow.cpp" line="1771"/>
         <source>Failed to save image</source>
         <translation>未能儲存圖像</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1812"/>
+        <location filename="../mainwindow.cpp" line="1771"/>
         <source>Cannot save image to %1.</source>
         <translation>無法儲存圖像至%1。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1832"/>
+        <location filename="../mainwindow.cpp" line="1791"/>
         <source>Select maps to convert</source>
         <translation>選擇待轉換的地圖</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1834"/>
+        <location filename="../mainwindow.cpp" line="1793"/>
         <source>HoMM3 maps(*.h3m)</source>
         <translation>英雄無敵3地圖檔案(*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1840"/>
-        <location filename="../mainwindow.cpp" line="1847"/>
+        <location filename="../mainwindow.cpp" line="1799"/>
+        <location filename="../mainwindow.cpp" line="1806"/>
         <source>Choose directory to save converted maps</source>
         <translation>選擇儲存轉換地圖的目錄</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1842"/>
+        <location filename="../mainwindow.cpp" line="1801"/>
         <source>Directory</source>
         <translation>目錄</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1863"/>
+        <location filename="../mainwindow.cpp" line="1822"/>
         <source>Operation completed</source>
         <translation>操作完成</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1863"/>
+        <location filename="../mainwindow.cpp" line="1822"/>
         <source>Successfully converted %1 maps</source>
         <translation>成功轉換 %1 張地圖</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1867"/>
+        <location filename="../mainwindow.cpp" line="1826"/>
         <source>Failed to convert the map. Abort operation</source>
         <translation>轉換地圖失敗，操作終止</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1875"/>
+        <location filename="../mainwindow.cpp" line="1834"/>
         <source>Select campaign to convert</source>
         <translation>選擇待轉換的戰役</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1876"/>
+        <location filename="../mainwindow.cpp" line="1835"/>
         <source>HoMM3 campaigns (*.h3c)</source>
         <translation>英雄無敵3戰役檔案(*.h3c)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1882"/>
+        <location filename="../mainwindow.cpp" line="1841"/>
         <source>Select destination file</source>
         <translation>選擇目標檔案</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1883"/>
+        <location filename="../mainwindow.cpp" line="1842"/>
         <source>VCMI campaigns (*.vcmp)</source>
         <translation>VCMI戰役檔案(*.vcmp)</translation>
     </message>
@@ -1819,134 +1819,136 @@ Do you want to do that now ?</source>
         <translation>禁用物件類別</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="35"/>
+        <location filename="../templateeditor/objectselector.cpp" line="37"/>
         <source>Object Selector</source>
         <translation>物件選擇器</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="99"/>
+        <location filename="../templateeditor/objectselector.cpp" line="137"/>
         <source>Category</source>
         <translation>類別</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="99"/>
-        <location filename="../templateeditor/objectselector.cpp" line="167"/>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="137"/>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Action</source>
         <translation>動作</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="103"/>
+        <location filename="../templateeditor/objectselector.cpp" line="141"/>
         <source>Other</source>
         <translation>其他</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="104"/>
+        <location filename="../templateeditor/objectselector.cpp" line="142"/>
         <source>All</source>
         <translation>全選</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="105"/>
-        <location filename="../templateeditor/objectselector.cpp" line="260"/>
+        <location filename="../templateeditor/objectselector.cpp" line="143"/>
+        <location filename="../templateeditor/objectselector.cpp" line="256"/>
         <source>None</source>
         <translation>無</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="106"/>
+        <location filename="../templateeditor/objectselector.cpp" line="144"/>
         <source>Creature bank</source>
         <translation>生物寶屋</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="107"/>
+        <location filename="../templateeditor/objectselector.cpp" line="145"/>
         <source>Bonus</source>
         <translation>獎勵</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="108"/>
+        <location filename="../templateeditor/objectselector.cpp" line="146"/>
         <source>Dwelling</source>
         <translation>巢穴</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="109"/>
+        <location filename="../templateeditor/objectselector.cpp" line="147"/>
         <source>Resource</source>
         <translation>資源</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="110"/>
+        <location filename="../templateeditor/objectselector.cpp" line="148"/>
         <source>Resource generator</source>
         <translation>資源生產器</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="111"/>
+        <location filename="../templateeditor/objectselector.cpp" line="149"/>
         <source>Spell scroll</source>
         <translation>魔法卷軸</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="112"/>
+        <location filename="../templateeditor/objectselector.cpp" line="150"/>
         <source>Random artifact</source>
         <translation>隨機神器</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="113"/>
+        <location filename="../templateeditor/objectselector.cpp" line="151"/>
         <source>Pandoras box</source>
         <translation>潘朵拉之盒</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="114"/>
+        <location filename="../templateeditor/objectselector.cpp" line="152"/>
         <source>Quest artifact</source>
         <translation>任務神器</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="115"/>
+        <location filename="../templateeditor/objectselector.cpp" line="153"/>
         <source>Seer hut</source>
         <translation>先知小屋</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="127"/>
-        <location filename="../templateeditor/objectselector.cpp" line="187"/>
-        <location filename="../templateeditor/objectselector.cpp" line="264"/>
-        <location filename="../templateeditor/objectselector.cpp" line="348"/>
+        <location filename="../templateeditor/objectselector.cpp" line="121"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="142"/>
-        <location filename="../templateeditor/objectselector.cpp" line="202"/>
-        <location filename="../templateeditor/objectselector.cpp" line="281"/>
-        <location filename="../templateeditor/objectselector.cpp" line="363"/>
+        <location filename="../templateeditor/objectselector.cpp" line="171"/>
+        <location filename="../templateeditor/objectselector.cpp" line="213"/>
+        <location filename="../templateeditor/objectselector.cpp" line="267"/>
+        <location filename="../templateeditor/objectselector.cpp" line="325"/>
         <source>Add</source>
         <translation>新增</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="167"/>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Object</source>
         <translation>物件</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <source>Banned</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
         <source>Count</source>
         <translation>數量</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
         <source>Guard</source>
         <translation>守衛</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Value</source>
         <translation>值</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Probability</source>
         <translation>機率</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Max per zone</source>
         <translation>每個區域的最大數量</translation>
     </message>
@@ -2557,115 +2559,114 @@ Do you want to do that now ?</source>
         <translation>自訂</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="452"/>
         <source>Quest:</source>
-        <translation>任務：</translation>
+        <translation type="vanished">任務：</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="453"/>
         <location filename="../inspector/questwidget.cpp" line="523"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="500"/>
         <source>Day of Week: %1</source>
         <translation>每週天數：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="454"/>
         <location filename="../inspector/questwidget.cpp" line="525"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="502"/>
         <source>Days Passed: %1</source>
         <translation>起始天數：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="455"/>
         <location filename="../inspector/questwidget.cpp" line="527"/>
         <location filename="../inspector/rewardswidget.cpp" line="574"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="420"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="504"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="429"/>
         <source>Hero Level: %1</source>
         <translation>英雄等級：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="456"/>
         <location filename="../inspector/questwidget.cpp" line="529"/>
         <location filename="../inspector/rewardswidget.cpp" line="575"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="422"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="506"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="431"/>
         <source>Hero Experience: %1</source>
         <translation>英雄經驗值：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="457"/>
         <location filename="../inspector/questwidget.cpp" line="531"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="508"/>
         <source>Mana Points: %1</source>
         <translation>魔法值：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="458"/>
         <location filename="../inspector/questwidget.cpp" line="533"/>
         <location filename="../inspector/rewardswidget.cpp" line="577"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="426"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="510"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="435"/>
         <source>Mana Percentage: %1</source>
         <translation>魔法值百分比：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="459"/>
         <location filename="../inspector/questwidget.cpp" line="535"/>
         <location filename="../inspector/rewardswidget.cpp" line="580"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="432"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="512"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="441"/>
         <source>Primary Skills: %1/%2/%3/%4</source>
         <translation>主屬性：%1/%2/%3/%4</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="470"/>
         <location filename="../inspector/questwidget.cpp" line="546"/>
         <location filename="../inspector/rewardswidget.cpp" line="590"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="443"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="523"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="452"/>
         <source>Resources: %1</source>
         <translation>資源：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="477"/>
         <location filename="../inspector/questwidget.cpp" line="555"/>
         <location filename="../inspector/rewardswidget.cpp" line="596"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="450"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="532"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="459"/>
         <source>Artifacts: %1</source>
         <translation>神器：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="484"/>
         <location filename="../inspector/questwidget.cpp" line="565"/>
         <location filename="../inspector/rewardswidget.cpp" line="602"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="458"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="542"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="467"/>
         <source>Spells: %1</source>
         <translation>魔法：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="491"/>
         <location filename="../inspector/questwidget.cpp" line="575"/>
         <location filename="../inspector/rewardswidget.cpp" line="608"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="467"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="552"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="476"/>
         <source>Secondary Skills: %1</source>
         <translation>輔助技能：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="498"/>
         <location filename="../inspector/questwidget.cpp" line="585"/>
         <location filename="../inspector/rewardswidget.cpp" line="614"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="476"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="562"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="485"/>
         <source>Creatures: %1</source>
         <translation>生物：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="505"/>
         <location filename="../inspector/questwidget.cpp" line="595"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="572"/>
         <source>Heroes: %1</source>
         <translation>英雄：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="512"/>
         <location filename="../inspector/questwidget.cpp" line="605"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="582"/>
         <source>Hero Classes: %1</source>
         <translation>英雄職業：%1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="521"/>
         <location filename="../inspector/questwidget.cpp" line="617"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="594"/>
         <source>Players: %1</source>
         <translation>玩家：%1</translation>
     </message>
@@ -2681,31 +2682,31 @@ Do you want to do that now ?</source>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="576"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="424"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="433"/>
         <source>Mana Diff: %1</source>
         <translation>魔法值變動：%1</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="578"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="428"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="437"/>
         <source>Move Points: %1</source>
         <translation>移動點數：%1</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="579"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="430"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="439"/>
         <source>Move Percentage: %1</source>
         <translation>移動點數百分比：%1</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="617"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="480"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="489"/>
         <source>Spell Cast: %1 (%2)</source>
         <translation>施法：%1（%2）</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="625"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="491"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="500"/>
         <source>Bonuses: %1</source>
         <translation>獎勵：%1</translation>
     </message>
@@ -2817,12 +2818,18 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="623"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="604"/>
         <source>Empty Quest</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="497"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="506"/>
         <source>Empty Reward</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/questwidget.cpp" line="599"/>
+        <source>Kill enemy: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2834,128 +2841,123 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation type="unfinished">任務目標</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="28"/>
-        <source>Day of week</source>
-        <translation type="unfinished">每週天數</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="45"/>
-        <source>Days passed</source>
-        <translation type="unfinished">起始天數</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="79"/>
-        <source>Hero level</source>
-        <translation type="unfinished">英雄等級</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="96"/>
-        <source>Hero experience</source>
-        <translation type="unfinished">英雄經驗</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="136"/>
-        <source>Spell points</source>
-        <translation type="unfinished">魔法值</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="156"/>
-        <source>%</source>
-        <translation type="unfinished">%</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="183"/>
-        <source>Kill hero/monster</source>
-        <translation type="unfinished">擊敗英雄/怪物</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="197"/>
-        <source>...</source>
-        <translation type="unfinished">...</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="206"/>
-        <source>Primary skills</source>
-        <translation type="unfinished">主屬性</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="221"/>
-        <source>Attack</source>
-        <translation type="unfinished">攻擊力</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="231"/>
-        <source>Defence</source>
-        <translation type="unfinished">防禦力</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="241"/>
-        <source>Spell power</source>
-        <translation type="unfinished">力量</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="251"/>
-        <source>Knowledge</source>
-        <translation type="unfinished">知識</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="289"/>
-        <source>Resources</source>
-        <translation type="unfinished">資源</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="338"/>
-        <source>Artifacts</source>
-        <translation type="unfinished">神器</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="370"/>
-        <source>Spells</source>
-        <translation type="unfinished">魔法</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="402"/>
-        <source>Skills</source>
-        <translation type="unfinished">技能</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="442"/>
-        <source>Creatures</source>
-        <translation type="unfinished">生物</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="491"/>
-        <source>Add</source>
-        <translation type="unfinished">新增</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="498"/>
-        <source>Remove</source>
-        <translation type="unfinished">移除</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="538"/>
-        <source>Heroes</source>
-        <translation type="unfinished">英雄</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="570"/>
-        <source>Hero classes</source>
-        <translation type="unfinished">英雄職業</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.ui" line="602"/>
-        <source>Players</source>
-        <translation type="unfinished">玩家</translation>
-    </message>
-    <message>
-        <location filename="../inspector/questguardwidget.cpp" line="43"/>
-        <source>None</source>
+        <location filename="../inspector/questguardwidget.ui" line="47"/>
+        <source>First visit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="45"/>
-        <source>Day %1</source>
+        <location filename="../inspector/questguardwidget.ui" line="57"/>
+        <source>Next visit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Day of week</source>
+        <translation type="obsolete">每週天數</translation>
+    </message>
+    <message>
+        <source>Days passed</source>
+        <translation type="obsolete">起始天數</translation>
+    </message>
+    <message>
+        <source>Hero level</source>
+        <translation type="obsolete">英雄等級</translation>
+    </message>
+    <message>
+        <source>Hero experience</source>
+        <translation type="obsolete">英雄經驗</translation>
+    </message>
+    <message>
+        <source>Spell points</source>
+        <translation type="obsolete">魔法值</translation>
+    </message>
+    <message>
+        <source>%</source>
+        <translation type="obsolete">%</translation>
+    </message>
+    <message>
+        <source>Kill hero/monster</source>
+        <translation type="obsolete">擊敗英雄/怪物</translation>
+    </message>
+    <message>
+        <source>...</source>
+        <translation type="obsolete">...</translation>
+    </message>
+    <message>
+        <source>Primary skills</source>
+        <translation type="obsolete">主屬性</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation type="obsolete">攻擊力</translation>
+    </message>
+    <message>
+        <source>Defence</source>
+        <translation type="obsolete">防禦力</translation>
+    </message>
+    <message>
+        <source>Spell power</source>
+        <translation type="obsolete">力量</translation>
+    </message>
+    <message>
+        <source>Knowledge</source>
+        <translation type="obsolete">知識</translation>
+    </message>
+    <message>
+        <source>Resources</source>
+        <translation type="obsolete">資源</translation>
+    </message>
+    <message>
+        <source>Artifacts</source>
+        <translation type="obsolete">神器</translation>
+    </message>
+    <message>
+        <source>Spells</source>
+        <translation type="obsolete">魔法</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation type="obsolete">技能</translation>
+    </message>
+    <message>
+        <source>Creatures</source>
+        <translation type="obsolete">生物</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation type="obsolete">新增</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="obsolete">移除</translation>
+    </message>
+    <message>
+        <source>Heroes</source>
+        <translation type="obsolete">英雄</translation>
+    </message>
+    <message>
+        <source>Hero classes</source>
+        <translation type="obsolete">英雄職業</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation type="obsolete">玩家</translation>
+    </message>
+</context>
+<context>
+    <name>QuestSourceWidget</name>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="128"/>
+        <source>%1 quest on position %2</source>
+        <translation type="unfinished">位於 %2 的 %1 任務</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="212"/>
+        <source>Add reward</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="212"/>
+        <source>Remove reward</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2970,192 +2972,198 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation type="vanished">刪除</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="17"/>
+        <location filename="../inspector/questsourcewidget.ui" line="17"/>
         <source>Missions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="35"/>
+        <location filename="../inspector/questsourcewidget.ui" line="35"/>
         <source>Reward</source>
         <translation type="unfinished">獎勵</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="52"/>
+        <location filename="../inspector/questsourcewidget.ui" line="52"/>
         <source>Add Reward</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="59"/>
+        <location filename="../inspector/questsourcewidget.ui" line="59"/>
         <source>Add Quest</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="66"/>
+        <location filename="../inspector/questsourcewidget.ui" line="66"/>
         <source>Delete Quest</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="93"/>
+        <location filename="../inspector/questsourcewidget.ui" line="93"/>
         <source>Move up</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="100"/>
+        <location filename="../inspector/questsourcewidget.ui" line="100"/>
         <source>Move down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="113"/>
+        <location filename="../inspector/questsourcewidget.ui" line="113"/>
         <source>First Visit</source>
         <translation>初次到訪</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="141"/>
+        <location filename="../inspector/questsourcewidget.ui" line="141"/>
         <source>Next Visit</source>
         <translation>下次到訪</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="163"/>
+        <location filename="../inspector/questsourcewidget.ui" line="163"/>
         <source>Completed</source>
         <translation>已完成</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="199"/>
+        <location filename="../inspector/questsourcewidget.ui" line="199"/>
         <source>Quest</source>
         <translation type="unfinished">任務</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="214"/>
         <source>Repeatable</source>
-        <translation>可重複的</translation>
+        <translation type="vanished">可重複的</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="224"/>
+        <location filename="../inspector/segments/questwidget.ui" line="19"/>
+        <source>Repetable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/questwidget.ui" line="29"/>
         <source>Set Deadline</source>
         <translation>設定截止日期</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="245"/>
+        <location filename="../inspector/segments/questwidget.ui" line="43"/>
         <source>Day of week</source>
         <translation>每週天數</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="262"/>
+        <location filename="../inspector/segments/questwidget.ui" line="60"/>
         <source>Days passed</source>
         <translation>起始天數</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="296"/>
+        <location filename="../inspector/segments/questwidget.ui" line="94"/>
         <source>Hero level</source>
         <translation>英雄等級</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="313"/>
+        <location filename="../inspector/segments/questwidget.ui" line="111"/>
         <source>Hero experience</source>
         <translation>英雄經驗</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="353"/>
+        <location filename="../inspector/segments/questwidget.ui" line="151"/>
         <source>Spell points</source>
         <translation>魔法值</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="373"/>
+        <location filename="../inspector/segments/questwidget.ui" line="171"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="400"/>
+        <location filename="../inspector/segments/questwidget.ui" line="199"/>
         <source>Kill hero/monster</source>
         <translation>擊敗英雄/怪物</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="414"/>
+        <location filename="../inspector/segments/questwidget.ui" line="213"/>
         <source>...</source>
         <translation>...</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="423"/>
+        <location filename="../inspector/segments/questwidget.ui" line="223"/>
         <source>Primary skills</source>
         <translation>主屬性</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="438"/>
+        <location filename="../inspector/segments/questwidget.ui" line="238"/>
         <source>Attack</source>
         <translation>攻擊力</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="448"/>
+        <location filename="../inspector/segments/questwidget.ui" line="248"/>
         <source>Defence</source>
         <translation>防禦力</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="458"/>
+        <location filename="../inspector/segments/questwidget.ui" line="258"/>
         <source>Spell power</source>
         <translation>力量</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="468"/>
+        <location filename="../inspector/segments/questwidget.ui" line="268"/>
         <source>Knowledge</source>
         <translation>知識</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="506"/>
+        <location filename="../inspector/segments/questwidget.ui" line="306"/>
         <source>Resources</source>
         <translation>資源</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="555"/>
+        <location filename="../inspector/segments/questwidget.ui" line="355"/>
         <source>Artifacts</source>
         <translation>神器</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="587"/>
+        <location filename="../inspector/segments/questwidget.ui" line="387"/>
         <source>Spells</source>
         <translation>魔法</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="619"/>
+        <location filename="../inspector/segments/questwidget.ui" line="419"/>
         <source>Skills</source>
         <translation>技能</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="659"/>
+        <location filename="../inspector/segments/questwidget.ui" line="459"/>
         <source>Creatures</source>
         <translation>生物</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="708"/>
+        <location filename="../inspector/segments/questwidget.ui" line="508"/>
         <source>Add</source>
         <translation>新增</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="715"/>
+        <location filename="../inspector/segments/questwidget.ui" line="515"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="755"/>
+        <location filename="../inspector/segments/questwidget.ui" line="555"/>
         <source>Heroes</source>
         <translation>英雄</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="787"/>
+        <location filename="../inspector/segments/questwidget.ui" line="587"/>
         <source>Hero classes</source>
         <translation>英雄職業</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="819"/>
+        <location filename="../inspector/segments/questwidget.ui" line="619"/>
         <source>Players</source>
         <translation>玩家</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="45"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="48"/>
         <source>None</source>
         <translation>無</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="47"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="50"/>
         <source>Day %1</source>
         <translation>第 %1 日</translation>
     </message>
@@ -4160,7 +4168,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <name>TemplateEditor</name>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="14"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="663"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="667"/>
         <source>VCMI Template Editor</source>
         <translation>VCMI模板編輯器</translation>
     </message>
@@ -4191,7 +4199,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="139"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1327"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1334"/>
         <location filename="../templateeditor/templateeditor.cpp" line="283"/>
         <source>Add</source>
         <translation>新增</translation>
@@ -4229,21 +4237,21 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="266"/>
         <location filename="../templateeditor/templateeditor.ui" line="365"/>
-        <location filename="../templateeditor/templateeditor.ui" line="587"/>
+        <location filename="../templateeditor/templateeditor.ui" line="594"/>
         <source>X</source>
         <translation>X</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="296"/>
         <location filename="../templateeditor/templateeditor.ui" line="395"/>
-        <location filename="../templateeditor/templateeditor.ui" line="617"/>
+        <location filename="../templateeditor/templateeditor.ui" line="624"/>
         <source>Y</source>
         <translation>Y</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="326"/>
         <location filename="../templateeditor/templateeditor.ui" line="425"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1380"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1387"/>
         <source>Z</source>
         <translation>Z</translation>
     </message>
@@ -4312,289 +4320,290 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation>已禁用英雄</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="563"/>
+        <location filename="../templateeditor/templateeditor.ui" line="570"/>
         <source>Zone</source>
         <translation>區域</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="569"/>
+        <location filename="../templateeditor/templateeditor.ui" line="576"/>
         <source>Visualisation</source>
         <translation>視覺化</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="575"/>
+        <location filename="../templateeditor/templateeditor.ui" line="582"/>
         <source>Position</source>
         <translation>位置</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="647"/>
-        <location filename="../templateeditor/templateeditor.ui" line="703"/>
+        <location filename="../templateeditor/templateeditor.ui" line="654"/>
+        <location filename="../templateeditor/templateeditor.ui" line="710"/>
         <source>Size</source>
         <translation>尺寸</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="675"/>
+        <location filename="../templateeditor/templateeditor.ui" line="682"/>
         <source>ID</source>
         <translation>識別碼</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="691"/>
+        <location filename="../templateeditor/templateeditor.ui" line="698"/>
         <location filename="../templateeditor/templateeditor.cpp" line="455"/>
         <source>Type</source>
         <translation>類型</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="719"/>
+        <location filename="../templateeditor/templateeditor.ui" line="726"/>
         <source>Owner</source>
         <translation>所有者</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="731"/>
+        <location filename="../templateeditor/templateeditor.ui" line="738"/>
         <source>Forced level</source>
         <translation>強制等級</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="743"/>
+        <location filename="../templateeditor/templateeditor.ui" line="750"/>
         <source>Zone link</source>
         <translation>區域連接</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="749"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1247"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1253"/>
+        <location filename="../templateeditor/templateeditor.ui" line="756"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1254"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1260"/>
         <source>Mines</source>
         <translation>礦井</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="756"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1269"/>
+        <location filename="../templateeditor/templateeditor.ui" line="538"/>
+        <location filename="../templateeditor/templateeditor.ui" line="763"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1276"/>
         <source>Custom objects</source>
         <translation>自訂物體</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="763"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1141"/>
+        <location filename="../templateeditor/templateeditor.ui" line="770"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1148"/>
         <source>Towns</source>
         <translation>城鎮</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="770"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1111"/>
+        <location filename="../templateeditor/templateeditor.ui" line="777"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1118"/>
         <source>Terrain</source>
         <translation>地形</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="787"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1231"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1237"/>
+        <location filename="../templateeditor/templateeditor.ui" line="794"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1238"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1244"/>
         <location filename="../templateeditor/templateeditor.cpp" line="396"/>
         <source>Treasure</source>
         <translation>財寶</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="850"/>
+        <location filename="../templateeditor/templateeditor.ui" line="857"/>
         <source>Town info</source>
         <translation>城鎮資訊</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="856"/>
+        <location filename="../templateeditor/templateeditor.ui" line="863"/>
         <source>Town count</source>
         <translation>城鎮數量</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="868"/>
-        <location filename="../templateeditor/templateeditor.ui" line="931"/>
-        <location filename="../templateeditor/templateeditor.ui" line="994"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1057"/>
+        <location filename="../templateeditor/templateeditor.ui" line="875"/>
+        <location filename="../templateeditor/templateeditor.ui" line="938"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1001"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1064"/>
         <source>Player</source>
         <translation>玩家</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="894"/>
-        <location filename="../templateeditor/templateeditor.ui" line="957"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1020"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1083"/>
+        <location filename="../templateeditor/templateeditor.ui" line="901"/>
+        <location filename="../templateeditor/templateeditor.ui" line="964"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1027"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1090"/>
         <source>Neutral</source>
         <translation>中立</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="919"/>
+        <location filename="../templateeditor/templateeditor.ui" line="926"/>
         <source>Castle count</source>
         <translation>城堡數量</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="982"/>
+        <location filename="../templateeditor/templateeditor.ui" line="989"/>
         <source>Town density</source>
         <translation>城鎮密度</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1045"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1052"/>
         <source>Castle density</source>
         <translation>城堡密度</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1117"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1124"/>
         <source>Match terrain to town</source>
         <translation>城鎮匹配地形</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1124"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1131"/>
         <source>Terrain types</source>
         <translation>地形類型</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1131"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1138"/>
         <source>Banned terrain types</source>
         <translation>禁用地形類型</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1147"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1154"/>
         <source>Towns are same type</source>
         <translation>城鎮是同一類型</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1154"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1161"/>
         <source>Allowed towns</source>
         <translation>允許城鎮</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1161"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1168"/>
         <source>Banned towns</source>
         <translation>禁用城鎮</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1168"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1175"/>
         <source>Town hints</source>
         <translation>城鎮提示</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1178"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1185"/>
         <source>Monsters</source>
         <translation>怪物</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1184"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1191"/>
         <source>Allowed monsters</source>
         <translation>允許怪物</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1191"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1198"/>
         <source>Banned monsters</source>
         <translation>禁用怪物</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1209"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1216"/>
         <source>Strength</source>
         <translation>強度</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1263"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1270"/>
         <source>Objects</source>
         <translation>物體</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1301"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1308"/>
         <source>Connections</source>
         <translation>連接</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1345"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1352"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1353"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1360"/>
         <source>Save</source>
         <translation>儲存</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1361"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1368"/>
         <source>New</source>
         <translation>新增</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1369"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1376"/>
         <source>Save as...</source>
         <translation>另存為⋯</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1372"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1379"/>
         <source>Ctrl+Shift+S</source>
         <translation>Ctrl+Shift+S</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1377"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1384"/>
         <source>Add zone</source>
         <translation>新增區域</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1388"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1395"/>
         <source>Remove zone</source>
         <translation>移除區域</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1391"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="486"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1398"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="487"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1396"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1403"/>
         <source>Auto position</source>
         <translation>自動選擇位置</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1399"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1406"/>
         <source>Ctrl+P</source>
         <translation>Ctrl+P</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1404"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1411"/>
         <source>Zoom in</source>
         <translation>放大</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1407"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1414"/>
         <source>Ctrl++</source>
         <translation>Ctrl++</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1412"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1419"/>
         <source>Zoom out</source>
         <translation>縮小</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1415"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1422"/>
         <source>Ctrl+-</source>
         <translation>Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1420"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1427"/>
         <source>Zoom auto</source>
         <translation>自動縮放</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1423"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1430"/>
         <source>Ctrl+Shift+:</source>
         <translation>Ctrl+Shift+:</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1428"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1435"/>
         <source>Zoom reset</source>
         <translation>重設縮放</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1431"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1438"/>
         <source>Ctrl+Shift+=</source>
         <translation>Ctrl+Shift+=</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1436"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1443"/>
         <source>Exit</source>
         <translation>退出</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1439"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1446"/>
         <source>Ctrl+Q</source>
         <translation>Ctrl+Q</translation>
     </message>
@@ -4615,7 +4624,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="272"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="487"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="488"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
@@ -4671,7 +4680,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="435"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="474"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="475"/>
         <source>Random</source>
         <translation>隨機</translation>
     </message>
@@ -4731,17 +4740,22 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation>強制傳送門</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="475"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="474"/>
+        <source>One-way portal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="476"/>
         <source>Yes</source>
         <translation>是</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="476"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="477"/>
         <source>No</source>
         <translation>否</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="591"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="592"/>
         <source>Zone A: %1
 Zone B: %2
 Guard: %3</source>
@@ -4750,114 +4764,114 @@ Guard: %3</source>
 守衛：%3</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="651"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="655"/>
         <source>Confirmation</source>
         <translation>確認</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="651"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="655"/>
         <source>Unsaved changes will be lost, are you sure?</source>
         <translation>未儲存的變更將會遺失，您確定要這麼做嗎？</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="675"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="679"/>
         <source>Validation failed!</source>
         <translation>驗證失敗！</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="680"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="684"/>
         <source>No player range defined.</source>
         <translation>未定義玩家範圍。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="687"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="691"/>
         <source>Invalid range for players.</source>
         <translation>玩家範圍無效。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="695"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="699"/>
         <source>Invalid range for human players.</source>
         <translation>人類玩家範圍無效。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="710"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="714"/>
         <source>Connection references non-existing zone(s): %1 - %2</source>
         <translation>連接引用了不存在的區域：%1 - %2</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="722"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="726"/>
         <source>Zone %1 has no connections.</source>
         <translation>區域%1沒有任何連接。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="746"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="750"/>
         <source>Player %1 must have exactly one player start zone (found %2).</source>
         <translation>玩家%1必須有且只能有一個玩家起始區域（現有%2）。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="793"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="797"/>
         <source>Open template</source>
         <translation>開啟模板</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="795"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="799"/>
         <source>VCMI templates(*.json)</source>
         <translation>VCMI模板(*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="807"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="811"/>
         <source>Failed to open template</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="821"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="825"/>
         <source>Save template</source>
         <translation>儲存模板</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="822"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="826"/>
         <source>VCMI templates (*.json)</source>
         <translation>VCMI模板(*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="1002"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="965"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1006"/>
         <source>Enter Name</source>
         <translation>輸入名稱</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="1002"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="965"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1006"/>
         <source>Name:</source>
         <translation>名稱：</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="968"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="972"/>
         <source>Already existing!</source>
         <translation>已存在！</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="968"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="972"/>
         <source>A template with this name is already existing.</source>
         <translation>同名模板已存在。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="985"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="989"/>
         <source>Too few templates!</source>
         <translation>模板過少！</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="985"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="989"/>
         <source>At least one template should remain after removing.</source>
         <translation>移除後最少需要保留一個模板。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1235"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1239"/>
         <source>Too few zones</source>
         <translation>區域過少</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1235"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1239"/>
         <source>Create at least two zones before adding a connection.</source>
         <translation>新增連結前需要建立至少兩個區域。</translation>
     </message>
@@ -5838,29 +5852,99 @@ Guard: %3</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../mainwindow.cpp" line="217"/>
+        <location filename="../mainwindow.cpp" line="215"/>
         <source>Filepath of the map to open.</source>
         <translation>要開啟的地圖所在的檔案路徑。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="220"/>
+        <location filename="../mainwindow.cpp" line="218"/>
         <source>Extract original H3 archives into a separate folder.</source>
         <translation>將原始H3檔案解壓縮到特定目錄。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="221"/>
+        <location filename="../mainwindow.cpp" line="219"/>
         <source>From an extracted archive, it Splits TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 and Un44 into individual PNG&apos;s.</source>
         <translation>資料檔案解壓縮後，將TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32和Un44切分為獨立的PNG檔案。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="222"/>
+        <location filename="../mainwindow.cpp" line="220"/>
         <source>From an extracted archive, Converts single Images (found in Images folder) from .pcx to png.</source>
         <translation>資料檔案解壓縮後，將每一張圖片（Images目錄）從pcx格式轉換為png格式。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="223"/>
+        <location filename="../mainwindow.cpp" line="221"/>
         <source>Delete original files, for the ones split / converted.</source>
         <translation>當切分/轉換完成後，原始檔案將被刪除。</translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="49"/>
+        <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="50"/>
+        <source>Random map template (id, name, or substring).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="51"/>
+        <source>Map width in tiles. Must be given together with --height.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="52"/>
+        <source>Map height in tiles. Must be given together with --width.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="53"/>
+        <source>Number of map levels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="54"/>
+        <source>Human-or-CPU player count.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="55"/>
+        <source>Computer-only player count.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="56"/>
+        <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="57"/>
+        <source>Monster strength: random, weak, normal, strong.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="58"/>
+        <source>RNG seed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="59"/>
+        <source>Run the random map generator on one thread.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="60"/>
+        <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="61"/>
+        <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="421"/>
+        <source>Generate a random map without opening the editor window.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>
