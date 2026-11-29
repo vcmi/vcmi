@@ -11,6 +11,7 @@
 #include "Nullkiller.h"
 
 #include "../../../lib/CPlayerState.h"
+#include "../../../lib/IGameSettings.h"
 #include "../../../lib/StartInfo.h"
 #include "../../../lib/pathfinder/PathfinderCache.h"
 #include "../../../lib/pathfinder/PathfinderOptions.h"
@@ -972,6 +973,12 @@ bool Nullkiller::repeatsIdleInteraction(const CGHeroInstance * hero, const int3 
 
 	idleInteractions.push_back(interaction);
 	return false;
+}
+
+bool Nullkiller::canSwapGarrisonHero(const CGTownInstance * town) const
+{
+	// without a visiting hero to take its place, the garrison hero becomes one more wandering hero
+	return town->getVisitingHero() || cc->getHeroCount(playerID, false) < cc->getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP);
 }
 
 bool Nullkiller::isPathKnownToFail(const AIPathNodeInfo & node) const

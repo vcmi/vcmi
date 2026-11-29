@@ -139,6 +139,18 @@ Goals::TGoalVec GatherArmyBehavior::deliverArmyToHero(const Nullkiller * aiNk, c
 			continue;
 		}
 
+		const bool receiverMustLeaveGarrison = receiverHero->isGarrisoned()
+			&& path.turn() == 0
+			&& path.targetHero->getVisitedTown() != receiverHero->getVisitedTown();
+
+		if(receiverMustLeaveGarrison && !aiNk->canSwapGarrisonHero(receiverHero->getVisitedTown()))
+		{
+#if NK2AI_TRACE_LEVEL >= 2
+			logAi->trace("GatherArmyBehavior::deliverArmyToHero Receiver can not leave garrison, wandering heroes limit is reached");
+#endif
+			continue;
+		}
+
 		auto danger = path.getTotalDanger();
 		auto isSafe = isSafeToVisit(receiverHero, path.heroArmy, danger, aiNk->settings->getSafeAttackRatio());
 
