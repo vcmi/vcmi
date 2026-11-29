@@ -19,9 +19,6 @@
 #include "RmgObject.h"
 #include "modificators/Modificator.h"
 
-//uncomment to generate dumps afger every step of map generation
-//#define RMG_DUMP
-
 class RmgMap;
 class CMapGenerator;
 class Modificator;
@@ -100,6 +97,8 @@ public:
 	
 	FactionID getTownType() const;
 	void setTownType(FactionID town);
+	const std::vector<FactionID> & getHintedTownTypes() const;
+	void setHintedTownTypes(std::vector<FactionID> types);
 	TerrainId getTerrainType() const;
 	void setTerrainType(TerrainId terrain);
 		
@@ -152,5 +151,6 @@ protected:
 	
 	//template info
 	FactionID townType;
+	std::vector<FactionID> hintedTownTypes;
 	TerrainId terrainType;
 };

@@ -44,6 +44,7 @@ set(test_SRCS
 		filesystem/SavegamePathTest.cpp
 
 		game/BattleSpellCastTest.cpp
+		game/HeroLevelUpTest.cpp
 		game/HeroRecruitmentTest.cpp
 		game/HeroMovementTest.cpp
 		game/HeroSecondarySkillsTest.cpp
@@ -55,6 +56,7 @@ set(test_SRCS
 
 		json/JsonTests.cpp
 
+		serializer/BattleActionSerializationTest.cpp
 		serializer/SaveFileTest.cpp
 
 		map/CMapEditManagerTest.cpp
@@ -67,6 +69,9 @@ set(test_SRCS
 		map/PlayerFactionsTest.cpp
 		map/ScenarioMetadataTest.cpp
 		map/TinyH3MBuilderTest.cpp
+
+		rmg/RmgObjectTest.cpp
+		rmg/StandaloneObjectRulesTest.cpp
 
 		modding/ModDescriptionTest.cpp
 
@@ -81,6 +86,14 @@ set(test_SRCS
 		quest/CQuestGuardTest.cpp
 		quest/CQuestBorderTest.cpp
 		quest/CQuestGateTest.cpp
+
+		rmg/CRmgTemplateTest.cpp
+		rmg/MonsterJoiningOptionsTest.cpp
+		rmg/ObjectConfigTest.cpp
+		rmg/SeerHutTreasuresTest.cpp
+		rmg/ModificatorSchedulerTest.cpp
+		rmg/TreasurePlacerTest.cpp
+		rmg/TreasureRewardsTest.cpp
 
 		netpacks/NetPackFixture.cpp
 
@@ -123,6 +136,7 @@ set(test_SRCS
 		server/battles/ActionOptionsTest.cpp
 		server/battles/AttackSequenceTest.cpp
 		server/battles/BallistaDamageTest.cpp
+		server/battles/BattleDrawTest.cpp
 		server/battles/BattleTestFixture.cpp
 		server/battles/CombatEventTriggerTest.cpp
 		server/battles/DamageCalculatorTest.cpp
@@ -138,6 +152,7 @@ set(test_SRCS
 		server/battles/ResurrectionCasualtiesTest.cpp
 		server/battles/MeleeActionTest.cpp
 		server/battles/MoatActionTest.cpp
+		server/battles/MoveActionTest.cpp
 		server/battles/NoTargetActionTest.cpp
 		server/battles/RangedActionTest.cpp
 		server/battles/RebirthTest.cpp
@@ -147,8 +162,8 @@ set(test_SRCS
 		server/battles/SummonGuardiansTest.cpp
 		server/battles/TurnOrderTest.cpp
 		server/battles/TransmutationTest.cpp
-		server/battles/WalkActionTest.cpp
 		server/activities/ActivityProcessorTest.cpp
+		mapObjects/CGCreatureJoiningTest.cpp
 		server/ArmyManagementTest.cpp
 		server/NeutralTownEventsTest.cpp
 		server/TavernRumorsTest.cpp
@@ -156,8 +171,19 @@ set(test_SRCS
 		texts/TextOperationsTest.cpp
 
 		rmg/WaterZoneLevelsTest.cpp
+		rmg/GuardFallbackTest.cpp
+		rmg/TownFactionFallbackTest.cpp
+		rmg/ZoneFactionOrderTest.cpp
 		rmg/TileDistanceIndexTest.cpp
 		rmg/RmgPathTest.cpp
+		rmg/RmgRoadCleanupTest.cpp
+		rmg/RmgMapDumperTest.cpp
+		rmg/PredictBoatTileTest.cpp
+		rmg/PlayerZoneArrangementTest.cpp
+		rmg/OneWayConnectionTest.cpp
+		rmg/CRoadRandomizerTest.cpp
+		rmg/PenroseTilingTest.cpp
+		rmg/CRmgTemplatePenroseScaleTest.cpp
 
 		mock/BattleFake.cpp
 		mock/GameHandlerTestClient.cpp
@@ -241,6 +267,7 @@ if(ENABLE_NULLKILLER2_AI)
 		nullkiller2/Helpers/ExplorationHelperTest.cpp
 		nullkiller2/Helpers/TinyH3MDimensionDoorExplorationTest.cpp
 		nullkiller2/Pathfinding/AIPathNodePoolTest.cpp
+		nullkiller2/Pathfinding/AdventureCastActionTest.cpp
 		nullkiller2/Pathfinding/ArmyLossTest.cpp
 		nullkiller2/Pathfinding/DimensionDoorActionTest.cpp
 		nullkiller2/Pathfinding/QuestActionTest.cpp

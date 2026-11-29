@@ -24,13 +24,19 @@
 #include "../mapping/CMapEditManager.h"
 #include "../constants/StringConstants.h"
 #include "../filesystem/Filesystem.h"
+#include "../logging/CLogger.h"
+#include "../CConfigHandler.h"
 #include "../json/JsonUtils.h"
+#include "../VCMIDirs.h"
 #include "CZonePlacer.h"
 #include "CRoadRandomizer.h"
 #include "TileInfo.h"
 #include "Zone.h"
 #include "Functions.h"
 #include "RmgMap.h"
+#include "ZoneFactionResolver.h"
+#include "RmgMapDumper.h"
+#include "ModificatorScheduler.h"
 #include "modificators/ObjectManager.h"
 #include "modificators/TreasurePlacer.h"
 #include "modificators/RoadPlacer.h"
@@ -38,11 +44,24 @@
 #include <vstd/RNG.h>
 #include <vcmi/HeroTypeService.h>
 
-#include <tbb/task_group.h>
+CMapGenerator::RmgLogFileSession::RmgLogFileSession()
+{
+	auto fileTarget = std::make_unique<CLogFileTarget>(VCMIDirs::get().userLogsPath() / "VCMI_RMG_log.txt", false);
+	const JsonNode & fileFormatNode = settings["logging"]["file"]["format"];
+	if(!fileFormatNode.isNull())
+		fileTarget->setFormatter(CLogFormatter(fileFormatNode.String()));
+	CLogger::getLogger(CLoggerDomain("rmg"))->addTarget(std::move(fileTarget));
+}
+
+CMapGenerator::RmgLogFileSession::~RmgLogFileSession()
+{
+	CLogger::getLogger(CLoggerDomain("rmg"))->clearTargets();
+}
 
 CMapGenerator::CMapGenerator(CMapGenOptions& mapGenOptions, IGameInfoCallback * cb, int RandomSeed) :
 	mapGenOptions(mapGenOptions), randomSeed(RandomSeed),
 	monolithIndex(0),
+	oneWayMonolithIndex(0),
 	rand(std::make_unique<CRandomGenerator>(RandomSeed))
 {
 	loadConfig();
@@ -83,14 +102,19 @@ void CMapGenerator::loadConfig()
 	for(auto & i : randomMapJson["quests"]["rewardValue"].Vector())
 		config.questRewardValues.push_back(i.Integer());
 	config.seerHutValue = randomMapJson["quests"]["seerHutValue"].Integer();
-	logGlobal->info("Seer Hut value: %d", config.seerHutValue);
+	logRmg->info("Seer Hut value: %d", config.seerHutValue);
 	config.pandoraMultiplierGold = randomMapJson["pandoras"]["valueMultiplierGold"].Integer();
 	config.pandoraMultiplierExperience = randomMapJson["pandoras"]["valueMultiplierExperience"].Integer();
 	config.pandoraMultiplierSpells = randomMapJson["pandoras"]["valueMultiplierSpells"].Integer();
 	config.pandoraSpellSchool = randomMapJson["pandoras"]["valueSpellSchool"].Integer();
 	config.pandoraSpell60 = randomMapJson["pandoras"]["valueSpell60"].Integer();
 	config.singleThread = randomMapJson["singleThread"].Bool();
-	const auto & zonePlacementJson = randomMapJson["zonePlacement"];
+	// A mod that ships config/randomMap.json replaces that whole file; assemble so core dumpStages still apply.
+	const JsonNode assembledRandomMap = JsonUtils::assembleFromFiles("config/randomMap.json");
+	config.dumpStages.clear();
+	for(const auto & stage : assembledRandomMap["debug"]["dumpStages"].Vector())
+		config.dumpStages.insert(stage.String());
+	const auto & zonePlacementJson = assembledRandomMap["zonePlacement"];
 	config.zonePlacement.attempts = zonePlacementJson["attempts"].Integer();
 	config.zonePlacement.scoreDirect = zonePlacementJson["scoreDirect"].Integer();
 	config.zonePlacement.scoreGate = zonePlacementJson["scoreSubterraneanGate"].Integer();
@@ -107,6 +131,11 @@ const CMapGenerator::Config & CMapGenerator::getConfig() const
 void CMapGenerator::setSingleThread(bool value)
 {
 	config.singleThread = value;
+}
+
+void CMapGenerator::setDumpStages(std::set<std::string> stages)
+{
+	config.dumpStages = std::move(stages);
 }
 
 //must be instantiated in .cpp file for access to complete types of all member fields
@@ -133,6 +162,12 @@ std::unique_ptr<CMap> CMapGenerator::generate()
 {
 	Load::Progress::reset();
 	Load::Progress::setupStepsTill(5, 30);
+	mapDumper.reset();
+	if(!config.dumpStages.empty())
+	{
+		config.singleThread = true;
+		mapDumper = std::make_unique<RmgMapDumper>(*map, *this, config.dumpStages);
+	}
 	try
 	{
 		addHeaderInfo();
@@ -140,7 +175,10 @@ std::unique_ptr<CMap> CMapGenerator::generate()
 		Load::Progress::step();
 		initQuestArtsRemaining();
 		genZones();
+		if(mapDumper)
+			mapDumper->dumpZones();
 		map->addWaterZones(*this, *rand);
+		ZoneFactionResolver(*map).run();
 		Load::Progress::step();
 		map->getMap(this).calculateGuardingGreaturePositions(); //clear map so that all tiles are unguarded
 		map->addModificators();
@@ -154,7 +192,7 @@ std::unique_ptr<CMap> CMapGenerator::generate()
 	}
 	catch (rmgException &e)
 	{
-		logGlobal->error("Random map generation received exception: %s", e.what());
+		logRmg->error("Random map generation received exception: %s", e.what());
 		throw;
 	}
 	Load::Progress::finish();
@@ -291,7 +329,7 @@ void CMapGenerator::addPlayerInfo()
 			}
 			teamOffset += teamCountNorm;
 		}
-		logGlobal->info("Current player settings size: %d",  mapGenOptions.getPlayersSettings().size());
+		logRmg->info("Current player settings size: %d",  mapGenOptions.getPlayersSettings().size());
 
 		// Team numbers are assigned randomly to every player
 		//TODO: allow to customize teams in rmg template
@@ -314,7 +352,7 @@ void CMapGenerator::addPlayerInfo()
 			{
 				if (teamNumbers[j].empty())
 				{
-					logGlobal->error("Not enough places in team for %s player", ((j == CPUONLY) ? "CPU" : "CPU or human"));
+					logRmg->error("Not enough places in team for %s player", ((j == CPUONLY) ? "CPU" : "CPU or human"));
 					assert (teamNumbers[j].size());
 				}
 				auto itTeam = RandomGeneratorUtil::nextItem(teamNumbers[j], *rand);
@@ -325,7 +363,7 @@ void CMapGenerator::addPlayerInfo()
 			map->getMap(this).players[pSettings.getColor().getNum()] = player;
 		}
 
-		logGlobal->info("Current team count: %d", teamsTotal.size());
+		logRmg->info("Current team count: %d", teamsTotal.size());
 
 	}
 	// FIXME: 0
@@ -341,10 +379,11 @@ void CMapGenerator::genZones()
 	placer->assignZones(rand.get());
 	placer->RemoveRoadsForWideConnections();
 	
-	CRoadRandomizer roadRandomizer(*map);
-	roadRandomizer.dropRandomRoads(rand.get());
+	CRmgTemplate::Zones zoneOptions(map->getZones().begin(), map->getZones().end());
+	CRoadRandomizer roadRandomizer(std::move(zoneOptions));
+	roadRandomizer.dropRandomRoads(*rand);
 
-	logGlobal->info("Zones generated successfully");
+	logRmg->info("Zones generated successfully");
 }
 
 void CMapGenerator::addWaterTreasuresInfo()
@@ -364,7 +403,7 @@ void CMapGenerator::fillZones()
 {
 	addWaterTreasuresInfo();
 
-	logGlobal->info("Started filling zones");
+	logRmg->info("Started filling zones");
 
 	size_t numZones = map->getZones().size();
 
@@ -379,6 +418,9 @@ void CMapGenerator::fillZones()
 		Progress::Progress::step();
 	}
 
+	if(mapDumper)
+		mapDumper->expectModificators();
+
 	std::vector<std::shared_ptr<Zone>> treasureZones;
 
 	TModificators allJobs;
@@ -389,61 +431,15 @@ void CMapGenerator::fillZones()
 
 	Load::Progress::setupStepsTill(allJobs.size(), 240);
 
-	if (config.singleThread) //No thread pool, just queue with deterministic order
+	rmg::runModificators(std::move(allJobs), config.singleThread, [this](const Modificator & m)
 	{
-		while (!allJobs.empty())
-		{
-			for (auto it = allJobs.begin(); it != allJobs.end();)
-			{
-				if ((*it)->isReady())
-				{
-					auto jobCopy = *it;
-					jobCopy->run();
-					Progress::Progress::step(); //Update progress bar
-					allJobs.erase(it);
-					break; //Restart from the first job
-				}
-				else
-				{
-					++it;
-				}
-			}
-		}
-	}
-	else
-	{
-		tbb::task_group pool;
+		if(mapDumper)
+			mapDumper->onModificatorFinished(m);
+		Progress::Progress::step();
+	});
 
-		while (!allJobs.empty())
-		{
-			for (auto it = allJobs.begin(); it != allJobs.end();)
-			{
-				if ((*it)->isFinished())
-				{
-					it = allJobs.erase(it);
-					Progress::Progress::step();
-				}
-				else if ((*it)->isReady())
-				{
-					auto jobCopy = *it;
-					pool.run([this, jobCopy]() -> void
-						{
-							jobCopy->run();
-							Progress::Progress::step(); //Update progress bar
-						}
-					);
-					it = allJobs.erase(it);
-				}
-				else
-				{
-					++it;
-				}
-			}
-		}
-
-		//Wait for all the tasks
-		pool.wait();
-	}
+	if(mapDumper)
+		mapDumper->reportUnknownStages();
 
 	for (const auto& it : map->getZones())
 	{
@@ -463,7 +459,7 @@ void CMapGenerator::fillZones()
 	map->getMap(this).grailPos = *RandomGeneratorUtil::nextItem(grailZone->freePaths()->getTiles(), *rand);
 	map->getMap(this).reindexObjects();
 
-	logGlobal->info("Zones filled successfully");
+	logRmg->info("Zones filled successfully");
 
 	Load::Progress::set(250);
 }
@@ -508,28 +504,44 @@ void CMapGenerator::addHeaderInfo()
 		m.allowedHeroes.insert(hero);
 }
 
+int CMapGenerator::nextUsableMonolithIndex(int & index, const std::vector<MapObjectID> & objectIds)
+{
+	while (true)
+	{
+		for (const auto & id : objectIds)
+		{
+			if (index >= LIBRARY->objtypeh->knownSubObjects(id).size())
+				throw rmgException(boost::str(boost::format("There is no monolith with index %d available!") % index));
+		}
+
+		bool usable = true;
+		for (const auto & id : objectIds)
+		{
+			auto objectTemplates = LIBRARY->objtypeh->getHandlerFor(id, index).getTemplates();
+			if (objectTemplates.empty() || !objectTemplates[0]->canBePlacedAtAnyTerrain())
+			{
+				usable = false;
+				break;
+			}
+		}
+
+		if (usable)
+			return index++;
+
+		++index;
+	}
+}
+
 int CMapGenerator::getNextMonlithIndex()
 {
 	std::lock_guard lock(monolithIndexMutex);
+	return nextUsableMonolithIndex(monolithIndex, {Obj::MONOLITH_TWO_WAY});
+}
 
-	while (true)
-	{
-		if (monolithIndex >= LIBRARY->objtypeh->knownSubObjects(Obj::MONOLITH_TWO_WAY).size())
-			throw rmgException(boost::str(boost::format("There is no Monolith Two Way with index %d available!") % monolithIndex));
-		else
-		{
-			//Skip modded Monoliths which can't beplaced on every terrain
-			auto templates = LIBRARY->objtypeh->getHandlerFor(Obj::MONOLITH_TWO_WAY, monolithIndex).getTemplates();
-			if (templates.empty() || !templates[0]->canBePlacedAtAnyTerrain())
-			{
-				monolithIndex++;
-			}
-			else
-			{
-				return monolithIndex++;
-			}
-		}
-	}
+int CMapGenerator::getNextOneWayMonolithIndex()
+{
+	std::lock_guard lock(monolithIndexMutex);
+	return nextUsableMonolithIndex(oneWayMonolithIndex, {Obj::MONOLITH_ONE_WAY_ENTRANCE, Obj::MONOLITH_ONE_WAY_EXIT});
 }
 
 bool CMapGenerator::canReserveGatePairLocked(const int3 & posA, const int3 & posB) const
