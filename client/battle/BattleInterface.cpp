@@ -348,31 +348,31 @@ void BattleInterface::battleFinished(const BattleResult& br, QuestionID question
 	{
 		if(ownsQuestion)
 			curInt->cb->selectionMade(0, questionID);
-		windowObject->close();
-		CPlayerInterface::battleInt.reset(); // must stay last, it destroys this object
-		return;
 	}
-
-	// a replay has nothing to ask, so the result window is skipped like every other dialog
-	if(GAME->server().isReplayActive())
+	else if(!GAME->server().isReplayActive()) // replay has no player to answer the result window, same as for other dialogs
 	{
-		windowObject->close();
-		CPlayerInterface::battleInt.reset();
-		return;
-	}
-
-	auto wnd = std::make_shared<BattleResultWindow>(br, *(this->curInt));
-	if(ownsQuestion)
-	{
-		wnd->resultCallback = [this, questionID](ui32 selection)
+		auto wnd = std::make_shared<BattleResultWindow>(br, *(this->curInt));
+		if(ownsQuestion)
 		{
-			curInt->cb->selectionMade(selection, questionID);
-		};
-	}
-	ENGINE->windows().pushWindow(wnd);
+			wnd->resultCallback = [this, questionID](ui32 selection)
+			{
+				curInt->cb->selectionMade(selection, questionID);
+			};
+		}
+		ENGINE->windows().pushWindow(wnd);
 
-	curInt->waitWhileDialog(); // Avoid freeze when AI end turn after battle. Check bug #1897
-	CPlayerInterface::battleInt.reset();
+		curInt->waitWhileDialog(); // Avoid freeze when AI end turn after battle. Check bug #1897
+	}
+
+	if(!vstd::contains(ENGINE->windows().findWindows<BattleWindow>(), windowObject))
+		throw std::runtime_error("Battle window is not on the window stack after the end of the battle!");
+
+	// windows opened over the battle window, e.g. popups, must not outlive the battle interface
+	while(!ENGINE->windows().isTopWindow(windowObject))
+		ENGINE->windows().popWindows(1);
+	windowObject->close();
+
+	CPlayerInterface::battleInt.reset(); // must stay last, it destroys this object
 }
 
 void BattleInterface::spellCast(const BattleSpellCast * sc)
