@@ -136,6 +136,7 @@ protected:
 	void initTypeData(LibraryLoadContext & context, const JsonNode & config) override;
 	
 	std::vector<std::shared_ptr<Bonus>> bonuses;
+	ResourceSet cost;
 	EPathfindingLayer layer;
 	bool onboardAssaultAllowed; //if true, hero can attack units from transport
 	bool onboardVisitAllowed; //if true, hero can visit objects from transport
@@ -149,5 +150,6 @@ public:
 
 	/// Returns boat preview animation, for use in Shipyards
 	AnimationPath getBoatAnimationName() const;
+	const ResourceSet & getBoatCost() const;
 	EPathfindingLayer getLayer() const;
 };

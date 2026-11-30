@@ -154,6 +154,10 @@
 			"aiValue" : 0,
 			"removable": true,
 			"layer" : "sail",
+			"cost" : {
+				"wood" : 10,
+				"gold" : 1000
+			},
 			"onboardAssaultAllowed" : true,
 			"onboardVisitAllowed" : true,
 			"base" : {
