@@ -77,7 +77,7 @@ int CMapGenerator::getRandomSeed() const
 
 void CMapGenerator::loadConfig()
 {
-	JsonNode randomMapJson(JsonPath::builtin("config/randomMap.json"));
+	JsonNode randomMapJson = JsonUtils::assembleFromFiles("config/randomMap.json");
 
 	config.shipyardGuard = randomMapJson["waterZone"]["shipyard"]["value"].Integer();
 	for(auto & treasure : randomMapJson["waterZone"]["treasure"].Vector())
