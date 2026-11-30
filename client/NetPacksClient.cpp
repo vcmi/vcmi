@@ -573,7 +573,7 @@ void ApplyClientNetPackVisitor::visitTryMoveHero(TryMoveHero & pack)
 	switch(pack.result)
 	{
 		case TryMoveHero::SUCCESS:
-			GAME->map().onHeroMoved(h, pack.start, pack.end);
+			GAME->map().onHeroMoved(h, pack.start, pack.end, pack.layer);
 			break;
 		case TryMoveHero::EMBARK:
 			GAME->map().onAfterHeroEmbark(h, pack.start, pack.end);

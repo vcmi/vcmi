@@ -24,6 +24,15 @@
 	
 	// Path to file that contains animated boat movement
 	"actualAnimation" : "",
+	// Optional frame ranges [first, last) used for Airship movement between AVIATE and AIR layers
+	"movementAnimation" : {
+		"low" : [ 0, 0 ],
+		"ascending" : [ 0, 0 ],
+		"high" : [ 0, 0 ],
+		"descending" : [ 0, 0 ],
+		// Maximum upward offset of the movement and separate flag animations, in pixels
+		"verticalOffset" : 0
+	},
 	
 	// Path to file that contains animated overlay animation, such as waves around boat
 	"overlayAnimation" : "",

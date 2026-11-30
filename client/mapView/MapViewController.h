@@ -12,6 +12,9 @@
 #include "IMapRendererObserver.h"
 #include "../../lib/ConditionalWait.h"
 #include "../../lib/Point.h"
+#include "../../lib/constants/EntityIdentifiers.h"
+
+#include <map>
 
 struct ObjectPosInfo;
 class PlayerColor;
@@ -53,6 +56,7 @@ class MapViewController : public IMapObjectObserver
 	std::shared_ptr<MapRendererWorldViewContext> worldViewContext;
 	std::shared_ptr<MapRendererSpellViewContext> spellViewContext;
 	std::shared_ptr<MapRendererPuzzleMapContext> puzzleMapContext;
+	std::map<ObjectInstanceID, EPathfindingLayer> movementLayers;
 
 private:
 	const int defaultTileSize = 32;
@@ -84,7 +88,7 @@ private:
 	void onObjectInstantRemove(const CGObjectInstance * obj, const PlayerColor & initiator) override;
 	void onAfterHeroTeleported(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
 	void onBeforeHeroTeleported(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
-	void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
+	void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest, const EPathfindingLayer & layer) override;
 	void onBeforeHeroEmbark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
 	void onAfterHeroEmbark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
 	void onBeforeHeroDisembark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;

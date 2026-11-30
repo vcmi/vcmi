@@ -365,6 +365,24 @@ void BoatInstanceConstructor::initTypeData(LibraryLoadContext & context, const J
 	overlayAnimation = AnimationPath::fromJson(input["overlayAnimation"]);
 	for(int i = 0; i < flagAnimations.size() && i < input["flagAnimations"].Vector().size(); ++i)
 		flagAnimations[i] = AnimationPath::fromJson(input["flagAnimations"].Vector()[i]);
+
+	const auto loadAnimationRange = [](const JsonNode & node)
+	{
+		BoatAnimationRange result;
+		if(node.Vector().size() == 2)
+		{
+			result.first = node.Vector()[0].Integer();
+			result.last = node.Vector()[1].Integer();
+		}
+		return result;
+	};
+
+	const auto & movement = input["movementAnimation"];
+	movementAnimation.low = loadAnimationRange(movement["low"]);
+	movementAnimation.ascending = loadAnimationRange(movement["ascending"]);
+	movementAnimation.high = loadAnimationRange(movement["high"]);
+	movementAnimation.descending = loadAnimationRange(movement["descending"]);
+	movementAnimation.verticalOffset = movement["verticalOffset"].Integer();
 	bonuses = JsonRandom::loadBonuses(input["bonuses"], context);
 }
 
@@ -393,4 +411,9 @@ const ResourceSet & BoatInstanceConstructor::getBoatCost() const
 EPathfindingLayer BoatInstanceConstructor::getLayer() const
 {
 	return layer;
+}
+
+const BoatMovementAnimation & BoatInstanceConstructor::getMovementAnimation() const
+{
+	return movementAnimation;
 }

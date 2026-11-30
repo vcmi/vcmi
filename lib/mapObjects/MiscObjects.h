@@ -316,6 +316,32 @@ public:
 	}
 };
 
+struct BoatAnimationRange
+{
+	// Half-open frame range [first, last).
+	size_t first = 0;
+	size_t last = 0;
+
+	bool valid() const
+	{
+		return first < last;
+	}
+};
+
+struct BoatMovementAnimation
+{
+	BoatAnimationRange low;
+	BoatAnimationRange ascending;
+	BoatAnimationRange high;
+	BoatAnimationRange descending;
+	int32_t verticalOffset = 0;
+
+	bool valid() const
+	{
+		return low.valid() && ascending.valid() && high.valid() && descending.valid();
+	}
+};
+
 class DLL_LINKAGE CGBoat : public CGObjectInstance, public CBonusSystemNode
 {
 	ObjectInstanceID boardedHeroID;
@@ -340,6 +366,7 @@ public:
 	void setBoardedHero(const CGHeroInstance * hero);
 	const CGHeroInstance * getBoardedHero() const;
 	ObjectInstanceID getLastHeroID() const { return lastHeroID; }
+	const BoatMovementAnimation & getMovementAnimation() const;
 
 	template <typename Handler> void serialize(Handler &h)
 	{
