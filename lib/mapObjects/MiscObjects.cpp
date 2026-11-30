@@ -1150,6 +1150,11 @@ const CGHeroInstance * CGBoat::getBoardedHero() const
 		return nullptr;
 }
 
+AudioPath CGBoat::getMovementSound() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(getObjectHandler()).getMovementSound();
+}
+
 void CGSirens::initObj(IGameRandomizer & gameRandomizer)
 {
 	blockVisit = true;

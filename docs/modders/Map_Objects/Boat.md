@@ -24,6 +24,11 @@
 	
 	// Path to file that contains animated boat movement
 	"actualAnimation" : "",
+
+	// Optional movement sounds. If omitted, movement uses the sound of the terrain below the boat
+	"sounds" : {
+		"move" : [ "" ]
+	},
 	
 	// Path to file that contains animated overlay animation, such as waves around boat
 	"overlayAnimation" : "",

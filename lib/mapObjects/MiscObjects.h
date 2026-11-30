@@ -340,6 +340,7 @@ public:
 	void setBoardedHero(const CGHeroInstance * hero);
 	const CGHeroInstance * getBoardedHero() const;
 	ObjectInstanceID getLastHeroID() const { return lastHeroID; }
+	AudioPath getMovementSound() const;
 
 	template <typename Handler> void serialize(Handler &h)
 	{

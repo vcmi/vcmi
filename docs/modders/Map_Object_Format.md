@@ -131,6 +131,8 @@ These are internal types that are generally not available for modding and are ha
 			"visit" : [ "" ],
 			// Sounds that play when this object is removed from the map
 			"removal" : [ "" ],
+			// Sounds played while this object is used as a moving transport
+			"move" : [ "" ],
 		},
 
 		// Data for random map generator that describes how object should be placed.
