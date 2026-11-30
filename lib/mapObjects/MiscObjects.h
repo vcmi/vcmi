@@ -274,6 +274,10 @@ public:
 
 	static void postInit(IGameInfoCallback * cb);
 
+	/// Partner index for each gate position, -1 for an unpaired gate, by the rule postInit applies.
+	/// Positions must be sorted by int3 order.
+	DLL_LINKAGE static std::vector<int> pairByPosition(const std::vector<int3> & sortedPositions);
+
 	/// no-op: gates are paired by postInit() above instead
 	void assignTeleportChannel() override {}
 

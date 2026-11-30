@@ -110,3 +110,14 @@ std::shared_ptr<CGObjectInstance> createSpellScroll(RmgMap & map, SpellID spell)
 /// The tile where IBoatGenerator::bestLocation() will put the boat:
 /// the first origin + offset, in offsets order, that isWater accepts; int3(-1,-1,-1) if none.
 DLL_LINKAGE int3 predictBoatTile(const std::vector<int3> & offsets, const int3 & origin, const std::function<bool(const int3 &)> & isWater);
+
+/// A placed subterranean gate with the squared 2D distance to the gate it was paired with
+struct ReservedGate
+{
+	int3 pos;
+	int pairingDistanceSqr;
+};
+
+/// True if gates at posA and posB, paired with each other, would make some gate's nearest other-level gate a stranger.
+/// Ties count as conflicts, since in-game pairing breaks them by position order rather than by intent.
+DLL_LINKAGE bool gatePairConflicts(const std::vector<ReservedGate> & reserved, const int3 & posA, const int3 & posB);
