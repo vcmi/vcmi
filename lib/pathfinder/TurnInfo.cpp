@@ -165,7 +165,11 @@ TurnInfo::TurnInfo(TurnInfoCache * sharedCache, const CGHeroInstance * target, i
 	}
 
 	{
-		movePointsLimitAir = target->cb->getSettings().getInteger(EGameSettings::HEROES_MOVEMENT_POINTS_AIR);
+		const auto & vectorAir = target->cb->getSettings().getValue(EGameSettings::HEROES_MOVEMENT_POINTS_AIR).Vector();
+		if (lowestSpeed < vectorAir.size())
+			movePointsLimitAir = vectorAir[lowestSpeed].Integer();
+		else
+			movePointsLimitAir = vectorAir.back().Integer();
 	}
 
 	{
