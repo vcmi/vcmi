@@ -165,8 +165,7 @@ TurnInfo::TurnInfo(TurnInfoCache * sharedCache, const CGHeroInstance * target, i
 	}
 
 	{
-		// A hero in an airship has 2000 movements. No modificators increasing the speed of moving either by land or water influence this quantity.
-		movePointsLimitAir = 2000;
+		movePointsLimitAir = target->cb->getSettings().getInteger(EGameSettings::HEROES_MOVEMENT_POINTS_AIR);
 	}
 
 	{
