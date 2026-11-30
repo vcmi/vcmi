@@ -357,6 +357,8 @@ void BoatInstanceConstructor::initTypeData(LibraryLoadContext & context, const J
 	else
 		logMod->error("Unknown layer %s found in boat!", input["layer"].String());
 
+	cost.resolveFromJson(input["cost"], context.resolver);
+
 	onboardAssaultAllowed = input["onboardAssaultAllowed"].Bool();
 	onboardVisitAllowed = input["onboardVisitAllowed"].Bool();
 	actualAnimation = AnimationPath::fromJson(input["actualAnimation"]);
@@ -381,6 +383,11 @@ void BoatInstanceConstructor::initializeObject(CGBoat * boat) const
 AnimationPath BoatInstanceConstructor::getBoatAnimationName() const
 {
 	return actualAnimation;
+}
+
+const ResourceSet & BoatInstanceConstructor::getBoatCost() const
+{
+	return cost;
 }
 
 EPathfindingLayer BoatInstanceConstructor::getLayer() const

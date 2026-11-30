@@ -1268,19 +1268,6 @@ EPathfindingLayer CGShipyard::getBoatLayer() const
 	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getLayer();
 }
 
-void CGShipyard::getBoatCost(ResourceSet & cost) const
-{
-	if (getBoatLayer() == EPathfindingLayer::AVIATE)
-	{
-		cost[EGameResID::WOOD] = 20;
-		cost[EGameResID::GOLD] = 5000;
-	}
-	else
-	{
-		IShipyard::getBoatCost(cost);
-	}
-}
-
 const IOwnableObject * CGShipyard::asOwnable() const
 {
 	return this;

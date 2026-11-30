@@ -19,6 +19,8 @@
 #include "../callback/IGameEventCallback.h"
 #include "CGHeroInstance.h"
 #include "../mapping/TerrainTile.h"
+#include "../mapObjectConstructors/CObjectClassesHandler.h"
+#include "../mapObjectConstructors/CommonConstructors.h"
 #include "../networkPacks/PacksForClient.h"
 
 void IObjectInterface::showInfoDialog(IGameEventCallback & gameEvents, const ui32 txtID, const ui16 soundID, EInfoWindowMode mode) const
@@ -165,6 +167,6 @@ void IBoatGenerator::getProblemText(MetaString &out, const CGHeroInstance *visit
 
 void IShipyard::getBoatCost(TResources & cost) const
 {
-	cost[EGameResID::WOOD] = 10;
-	cost[EGameResID::GOLD] = 1000;
+	const auto & boatConstructor = dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType()));
+	cost = boatConstructor.getBoatCost();
 }
