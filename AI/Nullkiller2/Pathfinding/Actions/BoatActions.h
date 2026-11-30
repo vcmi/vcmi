@@ -20,6 +20,8 @@ namespace AIPathfinding
 {
 	class VirtualBoatAction : public SpecialAction
 	{
+	public:
+		virtual EPathfindingLayer getLayer() const = 0;
 	};
 	
 	class SummonBoatAction : public VirtualBoatAction
@@ -45,6 +47,7 @@ namespace AIPathfinding
 		const ChainActor * getActor(const ChainActor * sourceActor) const override;
 
 		std::string toString() const override;
+		EPathfindingLayer getLayer() const override { return EPathfindingLayer::SAIL; }
 
 	private:
 		int32_t getManaCost(const CGHeroInstance * hero) const;
@@ -75,6 +78,7 @@ namespace AIPathfinding
 		std::string toString() const override;
 
 		const CGObjectInstance * targetObject() const override;
+		EPathfindingLayer getLayer() const override { return shipyard->getBoatLayer(); }
 	};
 
 	class BuildBoatActionFactory : public ISpecialActionFactory

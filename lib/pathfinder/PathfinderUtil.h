@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../mapObjects/CGObjectInstance.h"
+#include "../mapObjects/MiscObjects.h"
 #include "../mapping/TerrainTile.h"
 #include "../mapping/MapTilesStorage.h"
 #include "../callback/IGameInfoCallback.h"
@@ -82,6 +83,12 @@ namespace PathfinderUtil
 
 		case ELayer::AVIATE:
 			//cannot aviate over blocked and visitable tiles (use FLY layer instead)
+			for(const auto objID : tinfo.visitableObjects)
+			{
+				const auto * boat = dynamic_cast<const CGBoat *>(gameInfo.getObjInstance(objID));
+				if(boat && boat->layer == ELayer::AVIATE)
+					return EPathAccessibility::VISITABLE;
+			}
 			if(tinfo.blocked() || tinfo.visitable())
 				return EPathAccessibility::BLOCKED;
 			return EPathAccessibility::ACCESSIBLE;

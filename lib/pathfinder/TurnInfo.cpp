@@ -226,9 +226,11 @@ bool TurnInfo::isLayerAvailable(const EPathfindingLayer & layer) const
 
 int TurnInfo::getMaxMovePoints(const EPathfindingLayer & layer) const
 {
+	const bool usesAirship = target && target->inBoat()	&& target->getBoat()->layer == EPathfindingLayer::AVIATE;
+
 	if(layer == EPathfindingLayer::SAIL)
 		return getMovePointsLimitWater();
-	else if(layer == EPathfindingLayer::AVIATE)
+	else if(layer == EPathfindingLayer::AVIATE || (layer == EPathfindingLayer::AIR && usesAirship))
 		return getMovePointsLimitAir();
 	else
 		return getMovePointsLimitLand();

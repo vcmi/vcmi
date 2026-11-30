@@ -17,12 +17,15 @@
 #include "../IGameSettings.h"
 #include "../GameLibrary.h"
 #include "../callback/IGameInfoCallback.h"
+#include "../mapObjects/CGHeroInstance.h"
+#include "../mapObjects/MiscObjects.h"
 
 PathfinderOptions::PathfinderOptions(const IGameInfoCallback & cb)
 	: useFlying(true)
 	, useWaterWalking(true)
-	, ignoreGuards(cb.getSettings().getBoolean(EGameSettings::PATHFINDER_IGNORE_GUARDS))
 	, useEmbarkAndDisembark(cb.getSettings().getBoolean(EGameSettings::PATHFINDER_USE_BOAT))
+	, useAirship(false)
+	, ignoreGuards(cb.getSettings().getBoolean(EGameSettings::PATHFINDER_IGNORE_GUARDS))
 	, useTeleportTwoWay(cb.getSettings().getBoolean(EGameSettings::PATHFINDER_USE_MONOLITH_TWO_WAY))
 	, useTeleportOneWay(cb.getSettings().getBoolean(EGameSettings::PATHFINDER_USE_MONOLITH_ONE_WAY_UNIQUE))
 	, useTeleportOneWayRandom(cb.getSettings().getBoolean(EGameSettings::PATHFINDER_USE_MONOLITH_ONE_WAY_RANDOM))
@@ -44,6 +47,21 @@ PathfinderConfig::PathfinderConfig(std::shared_ptr<INodeStorage> nodeStorage, co
 	rules(std::move(rules)),
 	options(callback)
 {
+}
+
+bool PathfinderConfig::isLayerAvailable(const PathNodeInfo & source, EPathfindingLayer layer, CPathfinderHelper * pathfinderHelper) const
+{
+	return pathfinderHelper->isLayerAvailable(layer);
+}
+
+int PathfinderConfig::getMaxMovePoints(const PathNodeInfo & source, EPathfindingLayer layer, CPathfinderHelper * pathfinderHelper) const
+{
+	return pathfinderHelper->getMaxMovePoints(layer);
+}
+
+bool PathfinderConfig::isAirshipMovement(const PathNodeInfo & source, CPathfinderHelper * pathfinderHelper) const
+{
+	return pathfinderHelper->hero->inBoat() && pathfinderHelper->hero->getBoat()->layer == EPathfindingLayer::AVIATE;
 }
 
 std::vector<std::shared_ptr<IPathfindingRule>> SingleHeroPathfinderConfig::buildRuleSet()

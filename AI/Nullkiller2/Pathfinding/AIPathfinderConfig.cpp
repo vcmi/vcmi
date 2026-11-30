@@ -40,6 +40,7 @@ namespace AIPathfinding
 		: PathfinderConfig(nodeStorage, *aiNk->cc, makeRuleset(aiNk->cc.get(), aiNk, nodeStorage, allowBypassObjects)), aiNodeStorage(nodeStorage)
 	{
 		options.canUseCast = true;
+		options.useAirship = true;
 		options.useDimensionDoor = useDimensionDoor;
 		options.allowLayerTransitioningAfterBattle = true;
 		options.useTeleportWhirlpool = true;
@@ -64,6 +65,24 @@ namespace AIPathfinding
 		}
 
 		return helper.get();
+	}
+
+	bool AIPathfinderConfig::isLayerAvailable(const PathNodeInfo & source, EPathfindingLayer layer, CPathfinderHelper * pathfinderHelper) const
+	{
+		return (layer == EPathfindingLayer::AIR && isAirshipMovement(source, pathfinderHelper)) || PathfinderConfig::isLayerAvailable(source, layer, pathfinderHelper);
+	}
+
+	int AIPathfinderConfig::getMaxMovePoints(const PathNodeInfo & source, EPathfindingLayer layer, CPathfinderHelper * pathfinderHelper) const
+	{
+		if(layer == EPathfindingLayer::AIR && isAirshipMovement(source, pathfinderHelper))
+			return pathfinderHelper->getMaxMovePoints(EPathfindingLayer::AVIATE);
+
+		return PathfinderConfig::getMaxMovePoints(source, layer, pathfinderHelper);
+	}
+
+	bool AIPathfinderConfig::isAirshipMovement(const PathNodeInfo & source, CPathfinderHelper * pathfinderHelper) const
+	{
+		return aiNodeStorage->getAINode(source.node)->airshipMovement;
 	}
 }
 
