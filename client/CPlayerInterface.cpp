@@ -1497,7 +1497,11 @@ void CPlayerInterface::showShipyardDialog(const IShipyard *obj)
 	auto state = obj->shipyardStatus();
 	TResources cost;
 	obj->getBoatCost(cost);
-	ENGINE->windows().createAndPushWindow<CShipyardWindow>(cost, state, obj->getBoatType(), [this, obj](){ cb->buildBoat(obj); });
+	const auto * previewTerrain = obj->getBoatLayer() == EPathfindingLayer::AVIATE ? cb->getTile(obj->getObject()->visitablePos()) : nullptr;
+	const auto titleText = LIBRARY->generaltexth->translate(obj->getDialogTitleTextID());
+	const auto buildButtonTooltip = LIBRARY->generaltexth->translate(obj->getBuildButtonTooltipTextID());
+	const auto cancelButtonTooltip = LIBRARY->generaltexth->translate(obj->getCancelButtonTooltipTextID());
+	ENGINE->windows().createAndPushWindow<CShipyardWindow>(cost, state, obj->getBoatType(), previewTerrain, titleText, buildButtonTooltip, cancelButtonTooltip, [this, obj](){ cb->buildBoat(obj); });
 }
 
 void CPlayerInterface::newObject( const CGObjectInstance * obj )

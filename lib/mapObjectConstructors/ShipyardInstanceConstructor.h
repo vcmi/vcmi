@@ -18,10 +18,18 @@ class CGShipyard;
 class ShipyardInstanceConstructor final : public CDefaultObjectTypeHandler<CGShipyard>
 {
 	JsonNode parameters;
+	AnimationPath kingdomOverviewImage;
+	std::string dialogTitleTextID;
+	std::string buildButtonTooltipTextID;
+	std::string cancelButtonTooltipTextID;
 
 protected:
 	void initTypeData(LibraryLoadContext & context, const JsonNode & config) override;
 	void initializeObject(CGShipyard * object) const override;
 
 public:
+	AnimationPath getKingdomOverviewImage() const;
+	std::string getDialogTitleTextID() const;
+	std::string getBuildButtonTooltipTextID() const;
+	std::string getCancelButtonTooltipTextID() const;
 };

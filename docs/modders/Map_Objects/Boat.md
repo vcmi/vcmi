@@ -24,6 +24,10 @@
 	
 	// Path to file that contains animated boat movement
 	"actualAnimation" : "",
+
+	// Optional path to animation displayed in Shipyards. Group 0 is played in a loop.
+	// If omitted, group 7 of actualAnimation is used instead.
+	"previewAnimation" : "",
 	
 	// Path to file that contains animated overlay animation, such as waves around boat
 	"overlayAnimation" : "",

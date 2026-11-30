@@ -219,6 +219,9 @@
 			"object" : {
 				"index" : 0,
 				"aiValue" : 1000,
+				"dialogTitle" : "@core.jktext.13",
+				"buildButtonTooltip" : "@core.genrltxt.598",
+				"cancelButtonTooltip" : "@core.genrltxt.599",
 				"rmg" : {
 				},
 				"boat" : "boatCastle"

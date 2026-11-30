@@ -362,10 +362,26 @@ void BoatInstanceConstructor::initTypeData(LibraryLoadContext & context, const J
 	onboardAssaultAllowed = input["onboardAssaultAllowed"].Bool();
 	onboardVisitAllowed = input["onboardVisitAllowed"].Bool();
 	actualAnimation = AnimationPath::fromJson(input["actualAnimation"]);
+	previewAnimation = AnimationPath::fromJson(input["previewAnimation"]);
 	overlayAnimation = AnimationPath::fromJson(input["overlayAnimation"]);
 	for(int i = 0; i < flagAnimations.size() && i < input["flagAnimations"].Vector().size(); ++i)
 		flagAnimations[i] = AnimationPath::fromJson(input["flagAnimations"].Vector()[i]);
 	bonuses = JsonRandom::loadBonuses(input["bonuses"], context);
+
+	auto loadTextID = [&](const std::string & key) -> std::string
+	{
+		const std::string text = input[key].String();
+		if(!text.empty() && text.front() == '@')
+			return text.substr(1);
+
+		const std::string textID = TextIdentifier(getBaseTextID(), key).get();
+		context.lib.generaltexth->registerString(input.getModScope(), textID, input[key]);
+		return textID;
+	};
+
+	dialogTitleTextID = loadTextID("dialogTitle");
+	buildButtonTooltipTextID = loadTextID("buildButtonTooltip");
+	cancelButtonTooltipTextID = loadTextID("cancelButtonTooltip");
 }
 
 void BoatInstanceConstructor::initializeObject(CGBoat * boat) const
@@ -382,7 +398,12 @@ void BoatInstanceConstructor::initializeObject(CGBoat * boat) const
 
 AnimationPath BoatInstanceConstructor::getBoatAnimationName() const
 {
-	return actualAnimation;
+	return previewAnimation.empty() ? actualAnimation : previewAnimation;
+}
+
+size_t BoatInstanceConstructor::getBoatAnimationGroup() const
+{
+	return previewAnimation.empty() ? 7 : 0;
 }
 
 const ResourceSet & BoatInstanceConstructor::getBoatCost() const
@@ -393,4 +414,19 @@ const ResourceSet & BoatInstanceConstructor::getBoatCost() const
 EPathfindingLayer BoatInstanceConstructor::getLayer() const
 {
 	return layer;
+}
+
+std::string BoatInstanceConstructor::getDialogTitleTextID() const
+{
+	return dialogTitleTextID;
+}
+
+std::string BoatInstanceConstructor::getBuildButtonTooltipTextID() const
+{
+	return buildButtonTooltipTextID;
+}
+
+std::string BoatInstanceConstructor::getCancelButtonTooltipTextID() const
+{
+	return cancelButtonTooltipTextID;
 }
