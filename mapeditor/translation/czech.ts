@@ -413,7 +413,7 @@
     <name>EditorMainWindow</name>
     <message>
         <location filename="../mainwindow.ui" line="14"/>
-        <location filename="../mainwindow.cpp" line="571"/>
+        <location filename="../mainwindow.cpp" line="530"/>
         <source>VCMI Map Editor</source>
         <translation>Editor map VCMI</translation>
     </message>
@@ -739,22 +739,22 @@
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1270"/>
-        <location filename="../mainwindow.cpp" line="1689"/>
+        <location filename="../mainwindow.cpp" line="1648"/>
         <source>Select map layer type</source>
         <translation>Vyberte typ vrstvy mapy</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1281"/>
-        <location filename="../mainwindow.cpp" line="1629"/>
-        <location filename="../mainwindow.cpp" line="1644"/>
+        <location filename="../mainwindow.cpp" line="1588"/>
+        <location filename="../mainwindow.cpp" line="1603"/>
         <source>Add level</source>
         <translation>Přidat úroveň</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1289"/>
-        <location filename="../mainwindow.cpp" line="1538"/>
-        <location filename="../mainwindow.cpp" line="1542"/>
-        <location filename="../mainwindow.cpp" line="1600"/>
+        <location filename="../mainwindow.cpp" line="1497"/>
+        <location filename="../mainwindow.cpp" line="1501"/>
+        <location filename="../mainwindow.cpp" line="1559"/>
         <source>Update appearance</source>
         <translation>Aktualizovat vzhled</translation>
     </message>
@@ -957,12 +957,12 @@
         <translation>Ctrl+Shift+=</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="509"/>
+        <location filename="../mainwindow.cpp" line="468"/>
         <source>Mapeditor</source>
         <translation>Editor map</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="510"/>
+        <location filename="../mainwindow.cpp" line="469"/>
         <source>Mapeditor on Android is experimental.
 
 For the best experience, we recommend using the map editor on a tablet (or with a mouse/pen).</source>
@@ -971,74 +971,74 @@ For the best experience, we recommend using the map editor on a tablet (or with 
 Pro nejlepší zážitek doporučujeme používat editor map na tabletu (nebo s myší/stylusem).</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="537"/>
+        <location filename="../mainwindow.cpp" line="496"/>
         <source>Confirmation</source>
         <translation>Potvrzení</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="537"/>
+        <location filename="../mainwindow.cpp" line="496"/>
         <source>Unsaved changes will be lost, are you sure?</source>
         <translation>Neuložené změny budou ztraceny, jste si jisti?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1617"/>
-        <location filename="../mainwindow.cpp" line="1706"/>
+        <location filename="../mainwindow.cpp" line="1576"/>
+        <location filename="../mainwindow.cpp" line="1665"/>
         <source>Level %1: %2</source>
         <translation>Úroveň %1: %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="630"/>
+        <location filename="../mainwindow.cpp" line="589"/>
         <source>Mods are required</source>
         <translation>Vyžadované modifikace</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="638"/>
-        <location filename="../mainwindow.cpp" line="644"/>
+        <location filename="../mainwindow.cpp" line="597"/>
+        <location filename="../mainwindow.cpp" line="603"/>
         <source>Failed to open map</source>
         <translation>Otevření mapy se nezdařilo</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="675"/>
+        <location filename="../mainwindow.cpp" line="634"/>
         <source>Open map</source>
         <translation>Otevřít mapu</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="677"/>
+        <location filename="../mainwindow.cpp" line="636"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
         <translation>Všechny podporované mapy (*.vmap *.h3m);; Mapy VCMI(*.vmap);;Mapy HoMM3(*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="732"/>
+        <location filename="../mainwindow.cpp" line="691"/>
         <source>Recently Opened Files</source>
         <translation>Naposledny otevřené soubory</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="785"/>
+        <location filename="../mainwindow.cpp" line="744"/>
         <source>Map validation</source>
         <translation>Kontrola mapy</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="787"/>
+        <location filename="../mainwindow.cpp" line="746"/>
         <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
         <translation>Mapa obsahuje kritické problémy a pravděpodobně nebude hratelná. Otevřete Validátor z nabídky Mapa, abyste zobrazili nalezené chyby</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="789"/>
+        <location filename="../mainwindow.cpp" line="748"/>
         <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
         <translation>Mapa obsahuje chyby. Otevřete Validátor z nabídky Mapa, abyste zobrazili nalezené problémy</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="816"/>
+        <location filename="../mainwindow.cpp" line="775"/>
         <source>Failed to save map</source>
         <translation>Nepodařilo se uložit mapu</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="829"/>
+        <location filename="../mainwindow.cpp" line="788"/>
         <source>Save map</source>
         <translation>Uložit mapu</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="830"/>
+        <location filename="../mainwindow.cpp" line="789"/>
         <source>VCMI maps (*.vmap)</source>
         <translation>Mapy VCMI (*.vmap)</translation>
     </message>
@@ -1047,152 +1047,152 @@ Pro nejlepší zážitek doporučujeme používat editor map na tabletu (nebo s 
         <translation type="vanished">Druh</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1041"/>
+        <location filename="../mainwindow.cpp" line="1000"/>
         <source>Towns</source>
         <translation>Města</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1042"/>
+        <location filename="../mainwindow.cpp" line="1001"/>
         <source>Objects</source>
         <translation>Objekty</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1043"/>
+        <location filename="../mainwindow.cpp" line="1002"/>
         <source>Heroes</source>
         <translation>Hrdinové</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1044"/>
+        <location filename="../mainwindow.cpp" line="1003"/>
         <source>Artifacts</source>
         <translation>Artefakty</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1045"/>
+        <location filename="../mainwindow.cpp" line="1004"/>
         <source>Resources</source>
         <translation>Suroviny</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1046"/>
+        <location filename="../mainwindow.cpp" line="1005"/>
         <source>Banks</source>
         <translation>Zásobárny</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1047"/>
+        <location filename="../mainwindow.cpp" line="1006"/>
         <source>Dwellings</source>
         <translation>Obydlí</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1048"/>
+        <location filename="../mainwindow.cpp" line="1007"/>
         <source>Grounds</source>
         <translation>Země</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1049"/>
+        <location filename="../mainwindow.cpp" line="1008"/>
         <source>Teleports</source>
         <translation>Teleporty</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1050"/>
+        <location filename="../mainwindow.cpp" line="1009"/>
         <source>Mines</source>
         <translation>Doly</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1051"/>
+        <location filename="../mainwindow.cpp" line="1010"/>
         <source>Triggers</source>
         <translation>Spouštěče</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1052"/>
+        <location filename="../mainwindow.cpp" line="1011"/>
         <source>Monsters</source>
         <translation>Jednotky</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1053"/>
+        <location filename="../mainwindow.cpp" line="1012"/>
         <source>Quests</source>
         <translation>Úkoly</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1054"/>
+        <location filename="../mainwindow.cpp" line="1013"/>
         <source>Wog Objects</source>
         <translation>WoG objekty</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1055"/>
+        <location filename="../mainwindow.cpp" line="1014"/>
         <source>Obstacles</source>
         <translation>Překážky</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1056"/>
+        <location filename="../mainwindow.cpp" line="1015"/>
         <source>Other</source>
         <translation>Ostatní</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1195"/>
+        <location filename="../mainwindow.cpp" line="1154"/>
         <source>Mods loading problem</source>
         <translation>Problém s načítáním modifikací</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1195"/>
+        <location filename="../mainwindow.cpp" line="1154"/>
         <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
         <translation>Kritická chyba při načítání modifikací. Deaktivujte neplatné modifikace a restartujte.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1258"/>
+        <location filename="../mainwindow.cpp" line="1217"/>
         <source>All mods</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1259"/>
+        <location filename="../mainwindow.cpp" line="1218"/>
         <source>Heroes III (core)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1273"/>
+        <location filename="../mainwindow.cpp" line="1232"/>
         <source>Undo clicked</source>
         <translation>Kliknuto na Zpět</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1284"/>
+        <location filename="../mainwindow.cpp" line="1243"/>
         <source>Redo clicked</source>
         <translation>Kliknuto na Znovu</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1295"/>
+        <location filename="../mainwindow.cpp" line="1254"/>
         <source>Passability clicked</source>
         <translation>Kliknuto na Průchodnost</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1308"/>
+        <location filename="../mainwindow.cpp" line="1267"/>
         <source>Grid clicked</source>
         <translation>Kliknuto na Mřížku</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1388"/>
+        <location filename="../mainwindow.cpp" line="1347"/>
         <source>Fill clicked</source>
         <translation>Kliknuto na Výplň</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1538"/>
+        <location filename="../mainwindow.cpp" line="1497"/>
         <source>No objects selected</source>
         <translation>Nejsou vybrány žádné objekty</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1542"/>
+        <location filename="../mainwindow.cpp" line="1501"/>
         <source>This operation is irreversible. Do you want to continue?</source>
         <translation>Tento úkon je nezvratný. Chcete pokračovat?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1600"/>
+        <location filename="../mainwindow.cpp" line="1559"/>
         <source>Errors occurred. %1 objects were not updated</source>
         <translation>Nastaly chyby. Nebylo aktualizováno %1 objektů</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1629"/>
+        <location filename="../mainwindow.cpp" line="1588"/>
         <source>This map already has the maximum number of levels supported by the editor.</source>
         <translation>Tato mapa již má maximální počet úrovní podporovaný editorem.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1645"/>
+        <location filename="../mainwindow.cpp" line="1604"/>
         <source>Select the type of the new level.
 
 Warning: levels cannot be removed once added.</source>
@@ -1201,89 +1201,89 @@ Warning: levels cannot be removed once added.</source>
 Varování: Přidané úrovně nelze odstranit.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1690"/>
+        <location filename="../mainwindow.cpp" line="1649"/>
         <source>Type:</source>
         <translation>Typ:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1751"/>
+        <location filename="../mainwindow.cpp" line="1710"/>
         <source>Image format</source>
         <translation>Formát obrázku</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1752"/>
+        <location filename="../mainwindow.cpp" line="1711"/>
         <source>Select image format:</source>
         <translation>Vyberte formát obrázku:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1766"/>
-        <location filename="../mainwindow.cpp" line="1770"/>
+        <location filename="../mainwindow.cpp" line="1725"/>
+        <location filename="../mainwindow.cpp" line="1729"/>
         <source>Save to image</source>
         <translation>Uložit do obrázku</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1812"/>
+        <location filename="../mainwindow.cpp" line="1771"/>
         <source>Failed to save image</source>
         <translation>Obrázek se nepodařilo uložit</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1812"/>
+        <location filename="../mainwindow.cpp" line="1771"/>
         <source>Cannot save image to %1.</source>
         <translation>Nelze uložit obrázek do %1.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1832"/>
+        <location filename="../mainwindow.cpp" line="1791"/>
         <source>Select maps to convert</source>
         <translation>Vyberte mapy pro převod</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1834"/>
+        <location filename="../mainwindow.cpp" line="1793"/>
         <source>HoMM3 maps(*.h3m)</source>
         <translation>Mapy HoMM3 (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1840"/>
-        <location filename="../mainwindow.cpp" line="1847"/>
+        <location filename="../mainwindow.cpp" line="1799"/>
+        <location filename="../mainwindow.cpp" line="1806"/>
         <source>Choose directory to save converted maps</source>
         <translation>Vyberte složku pro uložení převedených map</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1842"/>
+        <location filename="../mainwindow.cpp" line="1801"/>
         <source>Directory</source>
         <translation>Složka</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1863"/>
+        <location filename="../mainwindow.cpp" line="1822"/>
         <source>Operation completed</source>
         <translation>Operace dokončena</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1863"/>
+        <location filename="../mainwindow.cpp" line="1822"/>
         <source>Successfully converted %1 maps</source>
         <translation>Úspěšně převedeno %1 map</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1867"/>
+        <location filename="../mainwindow.cpp" line="1826"/>
         <source>Failed to convert the map. Abort operation</source>
         <translation>Převod map selhal. Úkon zrušen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1875"/>
+        <location filename="../mainwindow.cpp" line="1834"/>
         <source>Select campaign to convert</source>
         <translation>Vyberte kampaň ke konverzi</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1876"/>
+        <location filename="../mainwindow.cpp" line="1835"/>
         <source>HoMM3 campaigns (*.h3c)</source>
         <translation>Kampaně HoMM3 (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1882"/>
+        <location filename="../mainwindow.cpp" line="1841"/>
         <source>Select destination file</source>
         <translation>Vyberte cílový soubor</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1883"/>
+        <location filename="../mainwindow.cpp" line="1842"/>
         <source>VCMI campaigns (*.vcmp)</source>
         <translation>Kampaně VCMI (*.vcmp)</translation>
     </message>
@@ -1830,134 +1830,136 @@ Chcete to udělat nyní?</translation>
         <translation>Zakázané kategorie objektů</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="35"/>
+        <location filename="../templateeditor/objectselector.cpp" line="37"/>
         <source>Object Selector</source>
         <translation>Výběr objektu</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="99"/>
+        <location filename="../templateeditor/objectselector.cpp" line="137"/>
         <source>Category</source>
         <translation>Kategorie</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="99"/>
-        <location filename="../templateeditor/objectselector.cpp" line="167"/>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="137"/>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Action</source>
         <translation>Akce</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="103"/>
+        <location filename="../templateeditor/objectselector.cpp" line="141"/>
         <source>Other</source>
         <translation>Ostatní</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="104"/>
+        <location filename="../templateeditor/objectselector.cpp" line="142"/>
         <source>All</source>
         <translation>Vše</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="105"/>
-        <location filename="../templateeditor/objectselector.cpp" line="260"/>
+        <location filename="../templateeditor/objectselector.cpp" line="143"/>
+        <location filename="../templateeditor/objectselector.cpp" line="256"/>
         <source>None</source>
         <translation>Žádné</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="106"/>
+        <location filename="../templateeditor/objectselector.cpp" line="144"/>
         <source>Creature bank</source>
         <translation>Banka tvorů</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="107"/>
+        <location filename="../templateeditor/objectselector.cpp" line="145"/>
         <source>Bonus</source>
         <translation>Bonus</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="108"/>
+        <location filename="../templateeditor/objectselector.cpp" line="146"/>
         <source>Dwelling</source>
         <translation>Obydlí</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="109"/>
+        <location filename="../templateeditor/objectselector.cpp" line="147"/>
         <source>Resource</source>
         <translation>Surovina</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="110"/>
+        <location filename="../templateeditor/objectselector.cpp" line="148"/>
         <source>Resource generator</source>
         <translation>Generátor surovin</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="111"/>
+        <location filename="../templateeditor/objectselector.cpp" line="149"/>
         <source>Spell scroll</source>
         <translation>&quot;Kouzelný svitek</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="112"/>
+        <location filename="../templateeditor/objectselector.cpp" line="150"/>
         <source>Random artifact</source>
         <translation>Náhodný artefakt</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="113"/>
+        <location filename="../templateeditor/objectselector.cpp" line="151"/>
         <source>Pandoras box</source>
         <translation>Pandořina skříňka</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="114"/>
+        <location filename="../templateeditor/objectselector.cpp" line="152"/>
         <source>Quest artifact</source>
         <translation>Úkolový artefakt</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="115"/>
+        <location filename="../templateeditor/objectselector.cpp" line="153"/>
         <source>Seer hut</source>
         <translation>Chata věštce</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="127"/>
-        <location filename="../templateeditor/objectselector.cpp" line="187"/>
-        <location filename="../templateeditor/objectselector.cpp" line="264"/>
-        <location filename="../templateeditor/objectselector.cpp" line="348"/>
+        <location filename="../templateeditor/objectselector.cpp" line="121"/>
         <source>Delete</source>
         <translation>Smazat</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="142"/>
-        <location filename="../templateeditor/objectselector.cpp" line="202"/>
-        <location filename="../templateeditor/objectselector.cpp" line="281"/>
-        <location filename="../templateeditor/objectselector.cpp" line="363"/>
+        <location filename="../templateeditor/objectselector.cpp" line="171"/>
+        <location filename="../templateeditor/objectselector.cpp" line="213"/>
+        <location filename="../templateeditor/objectselector.cpp" line="267"/>
+        <location filename="../templateeditor/objectselector.cpp" line="325"/>
         <source>Add</source>
         <translation>Přidat</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="167"/>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Object</source>
         <translation>Objekt</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <source>Banned</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
         <source>Count</source>
         <translation>Počet</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
         <source>Guard</source>
         <translation>Stráž</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Value</source>
         <translation>Hodnota</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Probability</source>
         <translation>Pravděpodobnost</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Max per zone</source>
         <translation>Max na zónu</translation>
     </message>
@@ -2588,115 +2590,114 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
         <translation>Vlastní</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="452"/>
         <source>Quest:</source>
-        <translation>Úkol:</translation>
+        <translation type="vanished">Úkol:</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="453"/>
         <location filename="../inspector/questwidget.cpp" line="523"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="500"/>
         <source>Day of Week: %1</source>
         <translation>Den v týdnu: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="454"/>
         <location filename="../inspector/questwidget.cpp" line="525"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="502"/>
         <source>Days Passed: %1</source>
         <translation>Uplynulé dny: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="455"/>
         <location filename="../inspector/questwidget.cpp" line="527"/>
         <location filename="../inspector/rewardswidget.cpp" line="574"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="420"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="504"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="429"/>
         <source>Hero Level: %1</source>
         <translation>Úroveň hrdiny: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="456"/>
         <location filename="../inspector/questwidget.cpp" line="529"/>
         <location filename="../inspector/rewardswidget.cpp" line="575"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="422"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="506"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="431"/>
         <source>Hero Experience: %1</source>
         <translation>Zkušenosti hrdiny: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="457"/>
         <location filename="../inspector/questwidget.cpp" line="531"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="508"/>
         <source>Mana Points: %1</source>
         <translation>Magická energie: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="458"/>
         <location filename="../inspector/questwidget.cpp" line="533"/>
         <location filename="../inspector/rewardswidget.cpp" line="577"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="426"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="510"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="435"/>
         <source>Mana Percentage: %1</source>
         <translation>Podíl magické energie: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="459"/>
         <location filename="../inspector/questwidget.cpp" line="535"/>
         <location filename="../inspector/rewardswidget.cpp" line="580"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="432"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="512"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="441"/>
         <source>Primary Skills: %1/%2/%3/%4</source>
         <translation>Primární dovednosti: %1/%2/%3/%4</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="470"/>
         <location filename="../inspector/questwidget.cpp" line="546"/>
         <location filename="../inspector/rewardswidget.cpp" line="590"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="443"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="523"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="452"/>
         <source>Resources: %1</source>
         <translation>Suroviny: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="477"/>
         <location filename="../inspector/questwidget.cpp" line="555"/>
         <location filename="../inspector/rewardswidget.cpp" line="596"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="450"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="532"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="459"/>
         <source>Artifacts: %1</source>
         <translation>Artefakty: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="484"/>
         <location filename="../inspector/questwidget.cpp" line="565"/>
         <location filename="../inspector/rewardswidget.cpp" line="602"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="458"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="542"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="467"/>
         <source>Spells: %1</source>
         <translation>Kouzla: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="491"/>
         <location filename="../inspector/questwidget.cpp" line="575"/>
         <location filename="../inspector/rewardswidget.cpp" line="608"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="467"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="552"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="476"/>
         <source>Secondary Skills: %1</source>
         <translation>Dovednosti: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="498"/>
         <location filename="../inspector/questwidget.cpp" line="585"/>
         <location filename="../inspector/rewardswidget.cpp" line="614"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="476"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="562"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="485"/>
         <source>Creatures: %1</source>
         <translation>Jednotky: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="505"/>
         <location filename="../inspector/questwidget.cpp" line="595"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="572"/>
         <source>Heroes: %1</source>
         <translation>Hrdinové: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="512"/>
         <location filename="../inspector/questwidget.cpp" line="605"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="582"/>
         <source>Hero Classes: %1</source>
         <translation>Rasy hrdinů: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="521"/>
         <location filename="../inspector/questwidget.cpp" line="617"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="594"/>
         <source>Players: %1</source>
         <translation>Hráči: %1</translation>
     </message>
@@ -2712,31 +2713,31 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="576"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="424"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="433"/>
         <source>Mana Diff: %1</source>
         <translation>Spotřeba magické energie: %1</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="578"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="428"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="437"/>
         <source>Move Points: %1</source>
         <translation>Body pohybu:%1</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="579"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="430"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="439"/>
         <source>Move Percentage: %1</source>
         <translation>Podíl pohybu: %1</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="617"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="480"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="489"/>
         <source>Spell Cast: %1 (%2)</source>
         <translation>Seslané kouzlo: %1 (%2)</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="625"/>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="491"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="500"/>
         <source>Bonuses: %1</source>
         <translation>Bonusy: %1</translation>
     </message>
@@ -2830,13 +2831,19 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="623"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="604"/>
         <source>Empty Quest</source>
         <translation>Prázdný úkol</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/rewardwidget.cpp" line="497"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="506"/>
         <source>Empty Reward</source>
         <translation>Prázdná odměna</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/questwidget.cpp" line="599"/>
+        <source>Kill enemy: %1</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2847,129 +2854,132 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
         <translation>Cíl mise</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="28"/>
+        <location filename="../inspector/questguardwidget.ui" line="47"/>
+        <source>First visit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questguardwidget.ui" line="57"/>
+        <source>Next visit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Day of week</source>
-        <translation>Den týdne</translation>
+        <translation type="vanished">Den týdne</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="45"/>
         <source>Days passed</source>
-        <translation>Uběhlých dní</translation>
+        <translation type="vanished">Uběhlých dní</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="79"/>
         <source>Hero level</source>
-        <translation>Úroveň hrdiny</translation>
+        <translation type="vanished">Úroveň hrdiny</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="96"/>
         <source>Hero experience</source>
-        <translation>Zkušenosti hrdiny</translation>
+        <translation type="vanished">Zkušenosti hrdiny</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="136"/>
         <source>Spell points</source>
-        <translation>Magická energie</translation>
+        <translation type="vanished">Magická energie</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="156"/>
         <source>%</source>
-        <translation>%</translation>
+        <translation type="vanished">%</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="183"/>
         <source>Kill hero/monster</source>
-        <translation>Zabít hrdinu/příšeru</translation>
+        <translation type="vanished">Zabít hrdinu/příšeru</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="197"/>
         <source>...</source>
-        <translation>...</translation>
+        <translation type="vanished">...</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="206"/>
         <source>Primary skills</source>
-        <translation>Základní schopnosti</translation>
+        <translation type="vanished">Základní schopnosti</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="221"/>
         <source>Attack</source>
-        <translation>Útok</translation>
+        <translation type="vanished">Útok</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="231"/>
         <source>Defence</source>
-        <translation>Obrana</translation>
+        <translation type="vanished">Obrana</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="241"/>
         <source>Spell power</source>
-        <translation>Síla kouzel</translation>
+        <translation type="vanished">Síla kouzel</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="251"/>
         <source>Knowledge</source>
-        <translation>Znalosti</translation>
+        <translation type="vanished">Znalosti</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="289"/>
         <source>Resources</source>
-        <translation>Zdroje</translation>
+        <translation type="vanished">Zdroje</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="338"/>
         <source>Artifacts</source>
-        <translation>Artefakty</translation>
+        <translation type="vanished">Artefakty</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="370"/>
         <source>Spells</source>
-        <translation>Kouzla</translation>
+        <translation type="vanished">Kouzla</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="402"/>
         <source>Skills</source>
-        <translation>Dovednosti</translation>
+        <translation type="vanished">Dovednosti</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="442"/>
         <source>Creatures</source>
-        <translation>Jednotky</translation>
+        <translation type="vanished">Jednotky</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="491"/>
         <source>Add</source>
-        <translation>Přidat</translation>
+        <translation type="vanished">Přidat</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="498"/>
         <source>Remove</source>
-        <translation>Odebrat</translation>
+        <translation type="vanished">Odebrat</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="538"/>
         <source>Heroes</source>
-        <translation>Hrdinové</translation>
+        <translation type="vanished">Hrdinové</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="570"/>
         <source>Hero classes</source>
-        <translation>Třídy hrdinů</translation>
+        <translation type="vanished">Třídy hrdinů</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.ui" line="602"/>
         <source>Players</source>
-        <translation>Hráči</translation>
+        <translation type="vanished">Hráči</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="43"/>
         <source>None</source>
-        <translation>Žádný</translation>
+        <translation type="vanished">Žádný</translation>
     </message>
     <message>
-        <location filename="../inspector/questguardwidget.cpp" line="45"/>
         <source>Day %1</source>
-        <translation>Den %1</translation>
+        <translation type="vanished">Den %1</translation>
+    </message>
+</context>
+<context>
+    <name>QuestSourceWidget</name>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="128"/>
+        <source>%1 quest on position %2</source>
+        <translation type="unfinished">%1 úkol na pozici %2</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="212"/>
+        <source>Add reward</source>
+        <translation type="unfinished">Přidat odměnu</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="212"/>
+        <source>Remove reward</source>
+        <translation type="unfinished">Odebrat odměnu</translation>
     </message>
 </context>
 <context>
@@ -2983,192 +2993,198 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
         <translation type="vanished">Smazat</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="17"/>
+        <location filename="../inspector/questsourcewidget.ui" line="17"/>
         <source>Missions</source>
         <translation>Mise</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="35"/>
+        <location filename="../inspector/questsourcewidget.ui" line="35"/>
         <source>Reward</source>
         <translation>Odměna</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="52"/>
+        <location filename="../inspector/questsourcewidget.ui" line="52"/>
         <source>Add Reward</source>
         <translation>Přidat odměnu</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="59"/>
+        <location filename="../inspector/questsourcewidget.ui" line="59"/>
         <source>Add Quest</source>
         <translation>Přidat úkol</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="66"/>
+        <location filename="../inspector/questsourcewidget.ui" line="66"/>
         <source>Delete Quest</source>
         <translation>Smazat úkol</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="93"/>
+        <location filename="../inspector/questsourcewidget.ui" line="93"/>
         <source>Move up</source>
         <translation>Posunout nahoru</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="100"/>
+        <location filename="../inspector/questsourcewidget.ui" line="100"/>
         <source>Move down</source>
         <translation>Posunout dolů</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="113"/>
+        <location filename="../inspector/questsourcewidget.ui" line="113"/>
         <source>First Visit</source>
         <translation>První návštěva</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="141"/>
+        <location filename="../inspector/questsourcewidget.ui" line="141"/>
         <source>Next Visit</source>
         <translation>Další návštěva</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="163"/>
+        <location filename="../inspector/questsourcewidget.ui" line="163"/>
         <source>Completed</source>
         <translation>Splněno</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="199"/>
+        <location filename="../inspector/questsourcewidget.ui" line="199"/>
         <source>Quest</source>
         <translation>Úkol</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="214"/>
         <source>Repeatable</source>
-        <translation>Opakovatelný</translation>
+        <translation type="vanished">Opakovatelný</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="224"/>
+        <location filename="../inspector/segments/questwidget.ui" line="19"/>
+        <source>Repetable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/questwidget.ui" line="29"/>
         <source>Set Deadline</source>
         <translation>Nastavit lhůtu</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="245"/>
+        <location filename="../inspector/segments/questwidget.ui" line="43"/>
         <source>Day of week</source>
         <translation>Den týdne</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="262"/>
+        <location filename="../inspector/segments/questwidget.ui" line="60"/>
         <source>Days passed</source>
         <translation>Uběhlých dní</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="296"/>
+        <location filename="../inspector/segments/questwidget.ui" line="94"/>
         <source>Hero level</source>
         <translation>Úroveň hrdiny</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="313"/>
+        <location filename="../inspector/segments/questwidget.ui" line="111"/>
         <source>Hero experience</source>
         <translation>Zkušenosti hrdiny</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="353"/>
+        <location filename="../inspector/segments/questwidget.ui" line="151"/>
         <source>Spell points</source>
         <translation>Magická energie</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="373"/>
+        <location filename="../inspector/segments/questwidget.ui" line="171"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="400"/>
+        <location filename="../inspector/segments/questwidget.ui" line="199"/>
         <source>Kill hero/monster</source>
         <translation>Zabít hrdinu/příšeru</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="414"/>
+        <location filename="../inspector/segments/questwidget.ui" line="213"/>
         <source>...</source>
         <translation>...</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="423"/>
+        <location filename="../inspector/segments/questwidget.ui" line="223"/>
         <source>Primary skills</source>
         <translation>Základní schopnosti</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="438"/>
+        <location filename="../inspector/segments/questwidget.ui" line="238"/>
         <source>Attack</source>
         <translation>Útok</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="448"/>
+        <location filename="../inspector/segments/questwidget.ui" line="248"/>
         <source>Defence</source>
         <translation>Obrana</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="458"/>
+        <location filename="../inspector/segments/questwidget.ui" line="258"/>
         <source>Spell power</source>
         <translation>Síla kouzel</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="468"/>
+        <location filename="../inspector/segments/questwidget.ui" line="268"/>
         <source>Knowledge</source>
         <translation>Znalosti</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="506"/>
+        <location filename="../inspector/segments/questwidget.ui" line="306"/>
         <source>Resources</source>
         <translation>Zdroje</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="555"/>
+        <location filename="../inspector/segments/questwidget.ui" line="355"/>
         <source>Artifacts</source>
         <translation>Artefakty</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="587"/>
+        <location filename="../inspector/segments/questwidget.ui" line="387"/>
         <source>Spells</source>
         <translation>Kouzla</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="619"/>
+        <location filename="../inspector/segments/questwidget.ui" line="419"/>
         <source>Skills</source>
         <translation>Dovednosti</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="659"/>
+        <location filename="../inspector/segments/questwidget.ui" line="459"/>
         <source>Creatures</source>
         <translation>Jednotky</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="708"/>
+        <location filename="../inspector/segments/questwidget.ui" line="508"/>
         <source>Add</source>
         <translation>Přidat</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="715"/>
+        <location filename="../inspector/segments/questwidget.ui" line="515"/>
         <source>Remove</source>
         <translation>Odebrat</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="755"/>
+        <location filename="../inspector/segments/questwidget.ui" line="555"/>
         <source>Heroes</source>
         <translation>Hrdinové</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="787"/>
+        <location filename="../inspector/segments/questwidget.ui" line="587"/>
         <source>Hero classes</source>
         <translation>Třídy hrdinů</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="819"/>
+        <location filename="../inspector/segments/questwidget.ui" line="619"/>
         <source>Players</source>
         <translation>Hráči</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="45"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="48"/>
         <source>None</source>
         <translation>Žádný</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="47"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="50"/>
         <source>Day %1</source>
         <translation>Den %1</translation>
     </message>
@@ -4181,7 +4197,7 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
     <name>TemplateEditor</name>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="14"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="663"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="667"/>
         <source>VCMI Template Editor</source>
         <translation>Editor šablon VCMI</translation>
     </message>
@@ -4212,7 +4228,7 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="139"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1327"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1334"/>
         <location filename="../templateeditor/templateeditor.cpp" line="283"/>
         <source>Add</source>
         <translation>Přidat</translation>
@@ -4250,21 +4266,21 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="266"/>
         <location filename="../templateeditor/templateeditor.ui" line="365"/>
-        <location filename="../templateeditor/templateeditor.ui" line="587"/>
+        <location filename="../templateeditor/templateeditor.ui" line="594"/>
         <source>X</source>
         <translation>X</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="296"/>
         <location filename="../templateeditor/templateeditor.ui" line="395"/>
-        <location filename="../templateeditor/templateeditor.ui" line="617"/>
+        <location filename="../templateeditor/templateeditor.ui" line="624"/>
         <source>Y</source>
         <translation>Y</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="326"/>
         <location filename="../templateeditor/templateeditor.ui" line="425"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1380"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1387"/>
         <source>Z</source>
         <translation>Z</translation>
     </message>
@@ -4333,289 +4349,290 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
         <translation>Zakázaní hrdinové</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="563"/>
+        <location filename="../templateeditor/templateeditor.ui" line="570"/>
         <source>Zone</source>
         <translation>Zóna</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="569"/>
+        <location filename="../templateeditor/templateeditor.ui" line="576"/>
         <source>Visualisation</source>
         <translation>Vizualizace</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="575"/>
+        <location filename="../templateeditor/templateeditor.ui" line="582"/>
         <source>Position</source>
         <translation>Pozice</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="647"/>
-        <location filename="../templateeditor/templateeditor.ui" line="703"/>
+        <location filename="../templateeditor/templateeditor.ui" line="654"/>
+        <location filename="../templateeditor/templateeditor.ui" line="710"/>
         <source>Size</source>
         <translation>Velikost</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="675"/>
+        <location filename="../templateeditor/templateeditor.ui" line="682"/>
         <source>ID</source>
         <translation>ID</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="691"/>
+        <location filename="../templateeditor/templateeditor.ui" line="698"/>
         <location filename="../templateeditor/templateeditor.cpp" line="455"/>
         <source>Type</source>
         <translation>Typ</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="719"/>
+        <location filename="../templateeditor/templateeditor.ui" line="726"/>
         <source>Owner</source>
         <translation>Vlastník</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="731"/>
+        <location filename="../templateeditor/templateeditor.ui" line="738"/>
         <source>Forced level</source>
         <translation>Vynucená úroveň</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="743"/>
+        <location filename="../templateeditor/templateeditor.ui" line="750"/>
         <source>Zone link</source>
         <translation>Propojení zón</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="749"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1247"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1253"/>
+        <location filename="../templateeditor/templateeditor.ui" line="756"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1254"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1260"/>
         <source>Mines</source>
         <translation>Doly</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="756"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1269"/>
+        <location filename="../templateeditor/templateeditor.ui" line="538"/>
+        <location filename="../templateeditor/templateeditor.ui" line="763"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1276"/>
         <source>Custom objects</source>
         <translation>Vlastní objekty</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="763"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1141"/>
+        <location filename="../templateeditor/templateeditor.ui" line="770"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1148"/>
         <source>Towns</source>
         <translation>Města</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="770"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1111"/>
+        <location filename="../templateeditor/templateeditor.ui" line="777"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1118"/>
         <source>Terrain</source>
         <translation>Terén</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="787"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1231"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1237"/>
+        <location filename="../templateeditor/templateeditor.ui" line="794"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1238"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1244"/>
         <location filename="../templateeditor/templateeditor.cpp" line="396"/>
         <source>Treasure</source>
         <translation>Poklad</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="850"/>
+        <location filename="../templateeditor/templateeditor.ui" line="857"/>
         <source>Town info</source>
         <translation>Informace o městě</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="856"/>
+        <location filename="../templateeditor/templateeditor.ui" line="863"/>
         <source>Town count</source>
         <translation>Počet měst</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="868"/>
-        <location filename="../templateeditor/templateeditor.ui" line="931"/>
-        <location filename="../templateeditor/templateeditor.ui" line="994"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1057"/>
+        <location filename="../templateeditor/templateeditor.ui" line="875"/>
+        <location filename="../templateeditor/templateeditor.ui" line="938"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1001"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1064"/>
         <source>Player</source>
         <translation>Hráč</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="894"/>
-        <location filename="../templateeditor/templateeditor.ui" line="957"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1020"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1083"/>
+        <location filename="../templateeditor/templateeditor.ui" line="901"/>
+        <location filename="../templateeditor/templateeditor.ui" line="964"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1027"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1090"/>
         <source>Neutral</source>
         <translation>Neutrální</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="919"/>
+        <location filename="../templateeditor/templateeditor.ui" line="926"/>
         <source>Castle count</source>
         <translation>Počet hradů</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="982"/>
+        <location filename="../templateeditor/templateeditor.ui" line="989"/>
         <source>Town density</source>
         <translation>Hustota měst</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1045"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1052"/>
         <source>Castle density</source>
         <translation>Hustota hradů</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1117"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1124"/>
         <source>Match terrain to town</source>
         <translation>Přiřadit terén k městu</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1124"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1131"/>
         <source>Terrain types</source>
         <translation>Typy terénu</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1131"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1138"/>
         <source>Banned terrain types</source>
         <translation>Zakázané typy terénu</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1147"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1154"/>
         <source>Towns are same type</source>
         <translation>Města jsou stejného typu</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1154"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1161"/>
         <source>Allowed towns</source>
         <translation>Povolená města</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1161"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1168"/>
         <source>Banned towns</source>
         <translation>Zakázaná města</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1168"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1175"/>
         <source>Town hints</source>
         <translation>Nápovědy k městům</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1178"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1185"/>
         <source>Monsters</source>
         <translation>Jednotky</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1184"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1191"/>
         <source>Allowed monsters</source>
         <translation>Povoleni tvorové</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1191"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1198"/>
         <source>Banned monsters</source>
         <translation>Zakázaní tvorové</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1209"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1216"/>
         <source>Strength</source>
         <translation>Síla</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1263"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1270"/>
         <source>Objects</source>
         <translation>Objekty</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1301"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1308"/>
         <source>Connections</source>
         <translation>Spojení</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1345"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1352"/>
         <source>Open</source>
         <translation>Otevřít</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1353"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1360"/>
         <source>Save</source>
         <translation>Uložit</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1361"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1368"/>
         <source>New</source>
         <translation>Nové</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1369"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1376"/>
         <source>Save as...</source>
         <translation>Uložit jako...</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1372"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1379"/>
         <source>Ctrl+Shift+S</source>
         <translation>Ctrl+Shift+S</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1377"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1384"/>
         <source>Add zone</source>
         <translation>Přidat zónu</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1388"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1395"/>
         <source>Remove zone</source>
         <translation>Odebrat zónu</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1391"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="486"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1398"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="487"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1396"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1403"/>
         <source>Auto position</source>
         <translation>Automaticky umístit</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1399"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1406"/>
         <source>Ctrl+P</source>
         <translation>Ctrl+P</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1404"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1411"/>
         <source>Zoom in</source>
         <translation>Přiblížit</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1407"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1414"/>
         <source>Ctrl++</source>
         <translation>Ctrl++</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1412"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1419"/>
         <source>Zoom out</source>
         <translation>Oddálit</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1415"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1422"/>
         <source>Ctrl+-</source>
         <translation>Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1420"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1427"/>
         <source>Zoom auto</source>
         <translation>Automatické přiblížení</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1423"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1430"/>
         <source>Ctrl+Shift+:</source>
         <translation>Ctrl+Shift+:</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1428"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1435"/>
         <source>Zoom reset</source>
         <translation>Zrušit přiblížení</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1431"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1438"/>
         <source>Ctrl+Shift+=</source>
         <translation>Ctrl+Shift+=</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1436"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1443"/>
         <source>Exit</source>
         <translation>Ukončit</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1439"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1446"/>
         <source>Ctrl+Q</source>
         <translation>Ctrl+Q</translation>
     </message>
@@ -4636,7 +4653,7 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="272"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="487"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="488"/>
         <source>Delete</source>
         <translation>Smazat</translation>
     </message>
@@ -4692,7 +4709,7 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="435"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="474"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="475"/>
         <source>Random</source>
         <translation>Náhodně</translation>
     </message>
@@ -4752,17 +4769,22 @@ Přidejte ji do povinných modifikací mapy v nabídce Mapa-&gt;Obecné nastaven
         <translation>Vynutit portál</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="475"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="474"/>
+        <source>One-way portal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="476"/>
         <source>Yes</source>
         <translation>Ano</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="476"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="477"/>
         <source>No</source>
         <translation>Ne</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="591"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="592"/>
         <source>Zone A: %1
 Zone B: %2
 Guard: %3</source>
@@ -4771,114 +4793,114 @@ Zóna B: %2
 Stráž: %3</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="651"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="655"/>
         <source>Confirmation</source>
         <translation>Potvrzení</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="651"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="655"/>
         <source>Unsaved changes will be lost, are you sure?</source>
         <translation>Neuložené změny budou ztraceny, jste si jisti?</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="675"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="679"/>
         <source>Validation failed!</source>
         <translation>Ověření selhalo!</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="680"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="684"/>
         <source>No player range defined.</source>
         <translation>Není definován rozsah hráčů.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="687"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="691"/>
         <source>Invalid range for players.</source>
         <translation>Neplatný rozsah hráčů.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="695"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="699"/>
         <source>Invalid range for human players.</source>
         <translation>Rozsah lidských hráčů je neplatný.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="710"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="714"/>
         <source>Connection references non-existing zone(s): %1 - %2</source>
         <translation>Spojení odkazuje na neexistující zóny: %1 – %2</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="722"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="726"/>
         <source>Zone %1 has no connections.</source>
         <translation>Zóna %1 nemá žádná spojení.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="746"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="750"/>
         <source>Player %1 must have exactly one player start zone (found %2).</source>
         <translation>Hráč %1 musí mít jen jednu startovní zónu - nalezeno %2.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="793"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="797"/>
         <source>Open template</source>
         <translation>Otevřít šablonu</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="795"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="799"/>
         <source>VCMI templates(*.json)</source>
         <translation>Šablony VCMI (*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="807"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="811"/>
         <source>Failed to open template</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="821"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="825"/>
         <source>Save template</source>
         <translation>Uložit šablonu</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="822"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="826"/>
         <source>VCMI templates (*.json)</source>
         <translation>Šablony VCMI (*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="1002"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="965"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1006"/>
         <source>Enter Name</source>
         <translation>Zadejte jméno</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="1002"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="965"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1006"/>
         <source>Name:</source>
         <translation>Jméno:</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="968"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="972"/>
         <source>Already existing!</source>
         <translation>Již existuje!</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="968"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="972"/>
         <source>A template with this name is already existing.</source>
         <translation>Šablona s tímto názvem již existuje.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="985"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="989"/>
         <source>Too few templates!</source>
         <translation>Nedostatek šablon!</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="985"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="989"/>
         <source>At least one template should remain after removing.</source>
         <translation>Po odebrání by měla zůstat alespoň jedna šablona.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1235"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1239"/>
         <source>Too few zones</source>
         <translation>Příliš málo zón</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1235"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1239"/>
         <source>Create at least two zones before adding a connection.</source>
         <translation>Před přidáním propojení vytvořte alespoň dvě zóny.</translation>
     </message>
@@ -5867,29 +5889,99 @@ Stráž: %3</translation>
 <context>
     <name>main</name>
     <message>
-        <location filename="../mainwindow.cpp" line="217"/>
+        <location filename="../mainwindow.cpp" line="215"/>
         <source>Filepath of the map to open.</source>
         <translation>Cesta k souboru mapy, kterou chcete otevřít.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="220"/>
+        <location filename="../mainwindow.cpp" line="218"/>
         <source>Extract original H3 archives into a separate folder.</source>
         <translation>Rozbalit originální archivy H3 do zvláštní složky.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="221"/>
+        <location filename="../mainwindow.cpp" line="219"/>
         <source>From an extracted archive, it Splits TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 and Un44 into individual PNG&apos;s.</source>
         <translation>Z rozbaleného archivu rozdělí TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 a Un44 do jednotlivých PNG.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="222"/>
+        <location filename="../mainwindow.cpp" line="220"/>
         <source>From an extracted archive, Converts single Images (found in Images folder) from .pcx to png.</source>
         <translation>Z rozbaleného archivu převede jednoduché obrázky (nalezené ve složce Images) z .pcx do png.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="223"/>
+        <location filename="../mainwindow.cpp" line="221"/>
         <source>Delete original files, for the ones split / converted.</source>
         <translation>Odstranit původní soubory pro ty, které byly rozděleny nebo převedeny.</translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="49"/>
+        <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="50"/>
+        <source>Random map template (id, name, or substring).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="51"/>
+        <source>Map width in tiles. Must be given together with --height.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="52"/>
+        <source>Map height in tiles. Must be given together with --width.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="53"/>
+        <source>Number of map levels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="54"/>
+        <source>Human-or-CPU player count.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="55"/>
+        <source>Computer-only player count.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="56"/>
+        <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="57"/>
+        <source>Monster strength: random, weak, normal, strong.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="58"/>
+        <source>RNG seed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="59"/>
+        <source>Run the random map generator on one thread.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="60"/>
+        <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="61"/>
+        <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="421"/>
+        <source>Generate a random map without opening the editor window.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
