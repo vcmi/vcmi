@@ -558,6 +558,10 @@ In battle, army affected by this bonus will cast spell at the very start of the 
 
 Heroes affected by this bonus will not lose all movement points when embarking or disembarking ship. Movement points are converted depending on max land and water movement range.
 
+### FREE_AIRSHIP_BOARDING
+
+Heroes affected by this bonus will not lose all movement points when embarking or disembarking an Airship. Movement points are converted depending on maximum land and Airship movement range.
+
 ### WHIRLPOOL_PROTECTION
 
 Heroes affected by this bonus won't lose army when moving through whirlpool

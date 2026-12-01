@@ -176,6 +176,11 @@
 		"blockDescriptionPropagation": true
 	},
 
+	"FREE_AIRSHIP_BOARDING":
+	{
+		"blockDescriptionPropagation": true
+	},
+
 	"FREE_SHOOTING":
 	{
 		"subtypeDescriptions" : {

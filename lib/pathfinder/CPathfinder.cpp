@@ -472,9 +472,9 @@ bool CPathfinderHelper::addTeleportWhirlpool(const CGWhirlpool * obj) const
 	return options.useTeleportWhirlpool && (whirlpoolProtection || options.forceUseTeleportWhirlpool) && obj;
 }
 
-int CPathfinderHelper::movementPointsAfterEmbark(int movement, int basicCost, bool disembark) const
+int CPathfinderHelper::movementPointsAfterEmbark(int movement, int basicCost, EPathfindingLayer sourceLayer, EPathfindingLayer destinationLayer) const
 {
-	return hero->movementPointsAfterEmbark(movement, basicCost, disembark, getTurnInfo());
+	return hero->movementPointsAfterEmbark(movement, basicCost, sourceLayer, destinationLayer, getTurnInfo());
 }
 
 bool CPathfinderHelper::passOneTurnLimitCheck(const PathNodeInfo & source) const

@@ -52,6 +52,11 @@ int TurnInfo::hasFreeShipBoarding() const
 	return freeShipBoardingTest;
 }
 
+int TurnInfo::hasFreeAirshipBoarding() const
+{
+	return freeAirshipBoardingTest;
+}
+
 int TurnInfo::getFlyingMovementValue() const
 {
 	return flyingMovementValue;
@@ -123,6 +128,12 @@ TurnInfo::TurnInfo(TurnInfoCache * sharedCache, const CGHeroInstance * target, i
 		static const CSelector selector = Selector::type()(BonusType::FREE_SHIP_BOARDING);
 		const auto & bonuses = sharedCache->freeShipBoarding.getBonusList(target, selector);
 		freeShipBoardingTest = bonuses->getFirst(daySelector) != nullptr;
+	}
+
+	{
+		static const CSelector selector = Selector::type()(BonusType::FREE_AIRSHIP_BOARDING);
+		const auto & bonuses = sharedCache->freeAirshipBoarding.getBonusList(target, selector);
+		freeAirshipBoardingTest = bonuses->getFirst(daySelector) != nullptr;
 	}
 
 	{
