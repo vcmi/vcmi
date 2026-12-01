@@ -1,0 +1,309 @@
+"""Mock AI router: a small HTTP server that speaks the endpoints VCMI's model opponents use, at no cost.
+
+Endpoints (the shapes follow the real APIs as documented on 2026-12-01):
+  GET  /v1/models, /models                 LiteLLM / OpenAI model list
+  GET  /model_group/info                   LiteLLM capabilities and prices (flat fields)
+  GET  /model/info                         LiteLLM, older shape (fields under "model_info")
+  POST /v1/chat/completions                OpenAI-compatible chat; with tools it calls the first tool.
+                                           Cost in the x-litellm-response-cost header, like LiteLLM
+  POST /v1/decisions                       OpenAI Decisions API (also LiteLLM's native route)
+  POST /api/alpha/decisions, /alpha/decisions   Jev on OpenRouter (cost in usage.cost)
+Test helpers:
+  GET  /_mock/requests                     every request received so far (Authorization removed)
+  POST /_mock/reset                        forget them
+
+Model names steer the behaviour, so one server covers success and failure paths:
+  error/...    HTTP 500 with an OpenAI-style error body
+  slow/...     waits --slow-seconds before answering (timeout and cancellation tests)
+  refuse/...   decision APIs answer with a refusal
+  nocost/...   no x-litellm-response-cost header (cost must be estimated)
+  badjson/...  a 200 response that is not JSON
+Decisions pick the first option, or the option whose value contains "end_turn" if --prefer-end-turn.
+
+Usage:
+  python3 tests/mock_router.py --port 0 [--key test-key] [--port-file path]
+It prints "MOCK_ROUTER_URL=http://127.0.0.1:<port>" once it listens.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+MODELS = [
+    # LiteLLM model groups: name, mode, tools, context window, USD per input token, per output token, provider
+    ("mock/chat-large", "chat", True, 200000, 3e-06, 1.5e-05, "anthropic"),
+    ("mock/chat-small", "chat", True, 8000, 1e-07, 4e-07, "openai"),
+    ("mock/no-tools", "chat", False, 128000, 1e-07, 4e-07, "openai"),
+    ("nocost/chat", "chat", True, 128000, 1e-06, 2e-06, "openai"),
+    ("mock/embedding", "embedding", False, 8000, 1e-08, 0.0, "openai"),
+    ("openai/gpt-6-luna", "decisions", False, 262144, 1e-07, 0.0, "openai"),
+    ("openrouter/typesafe/jev-1.14", "decisions", False, 262144, 2e-07, 1e-06, "openrouter"),
+]
+
+
+def tokens_of(value) -> int:
+    """Rough token count: 4 characters per token."""
+    return max(1, len(json.dumps(value)) // 4)
+
+
+def sample_for(schema: dict):
+    """A value that satisfies a JSON schema well enough for tests."""
+    if not isinstance(schema, dict):
+        return None
+    if "enum" in schema and schema["enum"]:
+        return schema["enum"][0]
+    kind = schema.get("type")
+    if kind == "object":
+        props = schema.get("properties", {})
+        required = schema.get("required", list(props))
+        return {name: sample_for(props.get(name, {})) for name in required}
+    if kind == "array":
+        return [sample_for(schema.get("items", {}))] if schema.get("minItems", 0) > 0 else []
+    if kind == "integer":
+        return int(schema.get("minimum", 0))
+    if kind == "number":
+        return float(schema.get("minimum", 0))
+    if kind == "boolean":
+        return True
+    return "mock"
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "MockRouter/1"
+    protocol_version = "HTTP/1.1"
+
+    # --- plumbing ---------------------------------------------------------
+
+    def log_message(self, fmt, *args):  # quiet unless --verbose
+        if self.server.args.verbose:
+            sys.stderr.write("mock_router: " + fmt % args + "\n")
+
+    def _send(self, status: int, payload, headers: dict | None = None, raw: bytes | None = None):
+        body = raw if raw is not None else json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _error(self, status: int, message: str, kind: str = "invalid_request_error"):
+        self._send(status, {"error": {"message": message, "type": kind, "param": None, "code": status}})
+
+    def _record(self, body):
+        with self.server.lock:
+            self.server.requests.append({
+                "method": self.command, "path": self.path, "body": body,
+                "has_auth": bool(self.headers.get("Authorization")),
+                "content_type": self.headers.get("Content-Type"),
+            })
+
+    def _authorised(self) -> bool:
+        key = self.server.args.key
+        if not key:
+            return True
+        if self.headers.get("Authorization") == f"Bearer {key}":
+            return True
+        self._error(401, "Authentication Error, invalid key", "auth_error")
+        return False
+
+    def _read_json(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length) if length else b""
+        try:
+            return json.loads(raw or b"{}")
+        except json.JSONDecodeError:
+            return None
+
+    # --- routes -----------------------------------------------------------
+
+    def do_GET(self):  # noqa: N802
+        self._record(None)
+        path = self.path.split("?")[0]
+        if path == "/_mock/requests":
+            with self.server.lock:
+                return self._send(200, {"requests": list(self.server.requests)})
+        if not self._authorised():
+            return
+        if path in ("/v1/models", "/models"):
+            return self._send(200, {"object": "list", "data": [
+                {"id": name, "object": "model", "created": 1700000000, "owned_by": "openai"} for name, *_ in MODELS]})
+        if path == "/model_group/info":
+            if self.server.args.no_model_group_info:
+                return self._error(404, "Not Found")
+            return self._send(200, {"data": [{
+                "model_group": name, "providers": [provider], "max_input_tokens": float(ctx),
+                "max_output_tokens": 8192.0, "input_cost_per_token": cin, "output_cost_per_token": cout,
+                "mode": mode, "tpm": None, "rpm": None, "supports_function_calling": tools,
+                "supports_parallel_function_calling": tools, "supports_vision": False,
+            } for name, mode, tools, ctx, cin, cout, provider in MODELS]})
+        if path in ("/model/info", "/v1/model/info"):
+            return self._send(200, {"data": [{
+                "model_name": name, "litellm_params": {"model": f"{provider}/{name}"},
+                "model_info": {"id": str(i), "max_tokens": 8192, "max_input_tokens": ctx,
+                               "input_cost_per_token": cin, "output_cost_per_token": cout,
+                               "litellm_provider": provider, "mode": mode,
+                               "supports_function_calling": tools},
+            } for i, (name, mode, tools, ctx, cin, cout, provider) in enumerate(MODELS)]})
+        self._error(404, f"no route {path}")
+
+    def do_POST(self):  # noqa: N802
+        path = self.path.split("?")[0]
+        body = self._read_json()
+        self._record(body)
+        if path == "/_mock/reset":
+            with self.server.lock:
+                self.server.requests.clear()
+            return self._send(200, {"ok": True})
+        if not self._authorised():
+            return
+        if body is None:
+            return self._error(400, "request body is not JSON")
+        model = str(body.get("model", ""))
+        if model.startswith("error/"):
+            return self._error(500, "mock upstream failure", "internal_server_error")
+        if model.startswith("slow/"):
+            time.sleep(self.server.args.slow_seconds)
+        if model.startswith("badjson/"):
+            return self._send(200, None, raw=b"<html>not json</html>")
+        if path == "/v1/chat/completions":
+            return self._chat(body, model)
+        if path == "/v1/decisions":
+            return self._openai_decision(body, model)
+        if path in ("/api/alpha/decisions", "/alpha/decisions", "/openrouter/alpha/decisions"):
+            return self._openrouter_decision(body, model)
+        self._error(404, f"no route {path}")
+
+    # --- behaviours ---------------------------------------------------------
+
+    def _cost_headers(self, model: str, cost: float) -> dict:
+        return {} if model.startswith("nocost/") else {"x-litellm-response-cost": repr(cost)}
+
+    def _chat(self, body: dict, model: str):
+        messages = body.get("messages") or []
+        if not isinstance(messages, list) or not messages:
+            return self._error(400, "messages must be a non-empty list")
+        prompt_tokens = tokens_of(messages) + tokens_of(body.get("tools") or [])
+        message = {"role": "assistant", "content": None}
+        tools = body.get("tools") or []
+        finish = "stop"
+        if tools and body.get("tool_choice") != "none":
+            fn = tools[0]["function"]
+            args = sample_for(fn.get("parameters", {"type": "object", "properties": {}}))
+            message["tool_calls"] = [{"id": "call_mock_1", "type": "function",
+                                      "function": {"name": fn["name"], "arguments": json.dumps(args)}}]
+            finish = "tool_calls"
+        else:
+            message["content"] = "mock reply"
+        completion_tokens = tokens_of(message)
+        cin, cout = next(((c_in, c_out) for name, _, _, _, c_in, c_out, _ in MODELS if name == model), (1e-06, 2e-06))
+        cost = prompt_tokens * cin + completion_tokens * cout
+        reply = {
+            "id": "chatcmpl-mock", "object": "chat.completion", "created": int(time.time()), "model": model,
+            "choices": [{"index": 0, "message": message, "finish_reason": finish}],
+            "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens,
+                      "total_tokens": prompt_tokens + completion_tokens,
+                      "prompt_tokens_details": {"cached_tokens": 0}},
+        }
+        self._send(200, reply, self._cost_headers(model, cost))
+
+    def _pick(self, values: list):
+        if self.server.args.prefer_end_turn:
+            for value in values:
+                if "end_turn" in str(value):
+                    return value
+        return values[0]
+
+    def _openai_decision(self, body: dict, model: str):
+        questions = body.get("questions")
+        if not isinstance(questions, list) or not (1 <= len(questions) <= 400):
+            return self._error(400, "questions must hold 1 to 400 questions")
+        answers = []
+        for q in questions:
+            if model.startswith("refuse/"):
+                answers.append({"type": "refusal", "name": q.get("name")})
+                continue
+            if q.get("type") != "choice":
+                return self._error(400, "the mock only answers choice questions")
+            choices = q.get("choices") or []
+            if not (2 <= len(choices) <= 255):
+                return self._error(400, "choice questions need 2 to 255 choices")
+            values = [c["value"] for c in choices]
+            if len(set(map(json.dumps, values))) != len(values):
+                return self._error(400, "choice values must be unique")
+            pick = self._pick(values)
+            answers.append({"type": "choice", "name": q.get("name"), "choice": pick, "confidence": 0.9,
+                            "probabilities": [{"value": v, "probability": 0.9 if v == pick else 0.1 / (len(values) - 1)}
+                                              for v in values]})
+        input_tokens = tokens_of(body.get("input")) + tokens_of(questions)
+        reply = {"model": model, "answers": answers,
+                 "usage": {"input_tokens": input_tokens,
+                           "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
+                           "output_tokens": 0, "output_tokens_details": {"reasoning_tokens": 0},
+                           "total_tokens": input_tokens}}
+        headers = self._cost_headers(model, input_tokens * 1e-07) if self.server.args.decision_cost_header else {}
+        self._send(200, reply, headers)
+
+    def _openrouter_decision(self, body: dict, model: str):
+        questions = body.get("questions")
+        if not isinstance(questions, dict) or not questions or "state" not in body:
+            return self._error(400, "state and a questions object are required")
+        answers = {}
+        for name, q in questions.items():
+            if model.startswith("refuse/"):
+                answers[name] = {"type": "refusal"}
+                continue
+            if q.get("type") != "choice" or not isinstance(q.get("criteria"), dict) or len(q["criteria"]) < 2:
+                return self._error(400, "the mock only answers choice questions with 2 or more criteria")
+            options = list(q["criteria"])
+            pick = self._pick(options)
+            answers[name] = {"type": "choice", "choice": pick, "confidence": 0.8,
+                             "probabilities": {o: (0.8 if o == pick else 0.2 / (len(options) - 1)) for o in options}}
+        input_tokens = tokens_of(body.get("state")) + tokens_of(questions)
+        reply = {"id": "gen-dec-mock", "model": model, "provider": "TypeSafe", "answers": answers,
+                 "usage": {"input_tokens": input_tokens, "output_tokens": 10,
+                           "cost": round(input_tokens * 2e-07 + 10 * 1e-06, 9)}}
+        self._send(200, reply)
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=4000, help="0 picks a free port")
+    p.add_argument("--port-file", help="write the URL here once listening")
+    p.add_argument("--key", default="", help="require this Bearer key (default: no auth)")
+    p.add_argument("--slow-seconds", type=float, default=5.0)
+    p.add_argument("--prefer-end-turn", action="store_true")
+    p.add_argument("--no-model-group-info", action="store_true", help="404 on /model_group/info, like old proxies")
+    p.add_argument("--decision-cost-header", action="store_true",
+                   help="add x-litellm-response-cost to /v1/decisions replies (LiteLLM routing)")
+    p.add_argument("--verbose", action="store_true")
+    args = p.parse_args()
+
+    class Server(ThreadingHTTPServer):
+        request_queue_size = 128  # default 5 drops bursts of parallel calls
+
+    server = Server((args.host, args.port), Handler)
+    server.daemon_threads = True
+    server.args = args
+    server.lock = threading.Lock()
+    server.requests = []
+    url = f"http://{args.host}:{server.server_address[1]}"
+    if args.port_file:
+        with open(args.port_file, "w") as f:
+            f.write(url)
+    print(f"MOCK_ROUTER_URL={url}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

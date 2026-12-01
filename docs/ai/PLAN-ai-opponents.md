@@ -1,6 +1,6 @@
 # Plan: pick any AI model as a VCMI opponent
 
-Status: milestone A in review (W1 and the bridge move as stacked PRs #2 and #3); milestone B under way. Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service. Updated the same day with the fork, PR #1 and the known Nullkiller2 crash.
+Status: milestone A in review (W1 and the bridge move as stacked PRs #2 and #3); milestone B under way (W2 in PR #4). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service. Updated the same day with the fork, PR #1 and the known Nullkiller2 crash.
 Owner: the user. Audience: the agent that will build it.
 
 ## 1. Goal
@@ -53,6 +53,13 @@ Code today:
   - `AI/.env.example`; the user's filled-in copy (`AI/.env`, or any `*.ai.env`) is gitignored;
   - this plan, in `docs/ai/`.
   - The old `~/Documents/vcmi-work/vcmi-bridge` repo is frozen; it still holds the user's `.env`.
+- **W2, HTTP and router clients** ([PR #4](https://github.com/ericmarcos/vcmi-ai/pull/4), branch `w2-http-router`, stacked on PR #3):
+  - `lib/network/HttpClient`: blocking GET/POST, in-memory responses, headers, timeouts, cancellation. Proxy, TLS and CA handling are shared with `HttpDownloader` through `HttpCurlSetup`. libcurl is now on for client builds.
+  - `lib/ai`: `LiteLlmClient` (`/v1/models`, `/model_group/info` with `/model/info` fallback, `/v1/chat/completions` with tools), `OpenAiDecisionsClient` (`/v1/decisions`, also LiteLLM's native route), `OpenRouterDecisionsClient` (Jev, `/api/alpha/decisions`). Field names follow the providers' docs as of 2026-12-01; **not yet checked against the user's real LiteLLM proxy**, because the env file had no router URL or key.
+  - Cost: LiteLLM's `x-litellm-response-cost` header; else Jev's `usage.cost`; else tokens × price (model info, or $0.10 per million uncached input tokens for `gpt-6-luna`).
+  - `AI/python/tests/mock_router.py` speaks all of these endpoints; `AI/python/tests/run_cpp_tests.sh` runs the C++ tests (`test/ai`) against it.
+  - LiteLLM (v1.104.2+) serves decision models natively on `/v1/decisions` and `/v1/systemone`, so decision models can go through the user's LiteLLM; they show up as `litellm-decisions:<model>` when their model info says `mode: decisions` (or `evaluation`).
+- **Known: some Nullkiller2 unit tests hang** in `vcmitest` (`Nullkiller2_AIGateway.stopsRouteWhenMoveConsumesLastMovementPoint`, `Nullkiller2_Behaviors_GatherArmyBehavior.upgradesPikemenCarriedByGarrisonHero`). All other tests pass.
 
 Verified: dozens of headless games with 0 rejected actions, including battles, dialogs, teleports and boats. Not yet tried in the GUI with a human player. The socket now uses `boost::asio`, but no Windows build has been tried yet (needs CI).
 
@@ -182,6 +189,8 @@ Status: done in PR #2. The adventure-map options are each a valid action plus `i
 
 ### W2. HTTP client and router clients
 
+Status: done in PR #4, except the manual check against the user's real router (no router URL or key in the env file yet).
+
 - **`HttpClient`**, generalised from `HttpDownloader`:
   - POST and GET with headers and a JSON body;
   - the response kept in memory;
@@ -307,7 +316,7 @@ Each needs a probe test, like the teleport and boat probes.
 | Milestone | Contains | Demo | Status |
 |---|---|---|---|
 | A | W0, W1 | The fork builds in CI, installs next to official VCMI, and today's Python bots still play through the shared core | In review: W1 (PR #2) and the bridge move (PR #3). Not done: CI (Actions not enabled on the fork) and the side-by-side rename (app name undecided) |
-| B | W2, W3, W4 | `--opponent blue=litellm:...` creates a `ModelAI` that lists models and makes calls; `--ai-check` works | In progress |
+| B | W2, W3, W4 | `--opponent blue=litellm:...` creates a `ModelAI` that lists models and makes calls; `--ai-check` works | In progress: W2 in review (PR #4) |
 | C | W6 | A chat model plays a full game headless within budget; cost report | |
 | D | W5 | Human vs "Opus 5.5" picked in the lobby; save and load keep it | |
 | E | W7 | Jev and `gpt-6-luna` battles; composite profile | |

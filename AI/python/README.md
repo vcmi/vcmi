@@ -126,6 +126,17 @@ python3 tests/random_options_bot.py Maps/bench/s2p_seed1 7792 30 random-options
 
 `probe_teleports_boats.py` walks through monoliths and back, builds shipyards and boats and boards them. Boats are only boarded once the bot's island is explored, so use 90 days on `w2p_islands`.
 
+### Mock AI router
+
+`tests/mock_router.py` imitates the AI router endpoints that model opponents call (LiteLLM model list, model info and chat completions; OpenAI's `/v1/decisions`; Jev's `/api/alpha/decisions`), so tests cost nothing:
+
+```bash
+python3 tests/mock_router.py --port 4000          # then VCMI_AI_ROUTER_URL=http://127.0.0.1:4000
+tests/run_cpp_tests.sh                            # C++ HttpClient and router tests (needs -DENABLE_TEST=ON)
+```
+
+Model names steer it: `error/...` fails with HTTP 500, `slow/...` waits, `refuse/...` refuses decisions, `nocost/...` omits the cost header. See the docstring.
+
 ## Not yet
 
 - Location-targeted spells (fire wall, quicksand, land mine), creature spells and adventure-map spells.
