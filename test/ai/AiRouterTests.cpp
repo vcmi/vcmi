@@ -164,6 +164,15 @@ TEST(AiRouterTest, liteLlmModelInfoSortsKindsAndAvailability)
 
 	EXPECT_EQ(findModel(models, "litellm:mock/embedding"), nullptr);
 
+	// LiteLLM has no data on these: supports_function_calling is false by default, the params decide
+	const ModelInfo * unknown = findModel(models, "litellm:mock/unknown-info");
+	ASSERT_NE(unknown, nullptr);
+	EXPECT_TRUE(unknown->supportsTools);
+	EXPECT_TRUE(unknown->available);
+	const ModelInfo * autoRouter = findModel(models, "litellm:mock/auto-router");
+	ASSERT_NE(autoRouter, nullptr);
+	EXPECT_FALSE(autoRouter->available);
+
 	const ModelInfo * luna = findModel(models, "litellm-decisions:openai/gpt-6-luna");
 	ASSERT_NE(luna, nullptr);
 	EXPECT_EQ(luna->kind, ModelKind::DECISION);

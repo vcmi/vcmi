@@ -135,9 +135,19 @@ bool LiteLlmClient::listModelInfo(std::vector<ModelInfo> & models, std::string &
 
 		if(model.kind == ModelKind::CHAT)
 		{
-			// Unknown means the proxy didn't say; only an explicit false rules the model out
+			// /model_group/info reports supports_function_calling = false for models LiteLLM has no data on
+			// (mode and context window empty), so false alone doesn't rule a model out. The OpenAI params
+			// the proxy accepts for the model are the better evidence when it lists them.
 			const JsonNode & tools = info["supports_function_calling"];
-			model.supportsTools = !tools.isBool() || tools.Bool();
+			const JsonNode & params = info["supported_openai_params"];
+			if(tools.isBool() && tools.Bool())
+				model.supportsTools = true;
+			else if(params.isVector() && !params.Vector().empty())
+				model.supportsTools = vstd::contains(params.Vector(), JsonNode("tools"));
+			else if(info["mode"].isNull())
+				model.supportsTools = true; // nothing known: let the user try it
+			else
+				model.supportsTools = !tools.isBool() || tools.Bool();
 			if(!model.supportsTools)
 			{
 				model.available = false;

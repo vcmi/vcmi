@@ -42,7 +42,12 @@ MODELS = [
     ("mock/embedding", "embedding", False, 8000, 1e-08, 0.0, "openai"),
     ("openai/gpt-6-luna", "decisions", False, 262144, 1e-07, 0.0, "openai"),
     ("openrouter/typesafe/jev-1.14", "decisions", False, 262144, 2e-07, 1e-06, "openrouter"),
+    # Models LiteLLM has no data on: mode and context window empty, supports_function_calling false
+    # by default; only supported_openai_params tells whether tools work (seen on a real proxy)
+    ("mock/unknown-info", None, False, None, 1e-06, 2e-06, "azure"),
+    ("mock/auto-router", None, False, None, 0.0, 0.0, "auto_router"),
 ]
+NO_TOOL_PARAMS = {"mock/auto-router", "mock/no-tools", "mock/embedding"}
 
 
 def tokens_of(value) -> int:
@@ -137,10 +142,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.server.args.no_model_group_info:
                 return self._error(404, "Not Found")
             return self._send(200, {"data": [{
-                "model_group": name, "providers": [provider], "max_input_tokens": float(ctx),
+                "model_group": name, "providers": [provider], "max_input_tokens": float(ctx) if ctx else None,
                 "max_output_tokens": 8192.0, "input_cost_per_token": cin, "output_cost_per_token": cout,
                 "mode": mode, "tpm": None, "rpm": None, "supports_function_calling": tools,
                 "supports_parallel_function_calling": tools, "supports_vision": False,
+                "supported_openai_params": ["temperature", "max_tokens", "stream"]
+                + ([] if name in NO_TOOL_PARAMS else ["tools", "tool_choice"]),
             } for name, mode, tools, ctx, cin, cout, provider in MODELS]})
         if path in ("/model/info", "/v1/model/info"):
             return self._send(200, {"data": [{
