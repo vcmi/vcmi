@@ -227,6 +227,15 @@ class Handler(BaseHTTPRequestHandler):
         return values[0]
 
     def _openai_decision(self, body: dict, model: str):
+        # As strict as LiteLLM's /v1/decisions: a string, or user messages with input_text / input_image parts
+        inputs = body.get("input")
+        if not isinstance(inputs, str):
+            for message in inputs if isinstance(inputs, list) else [None]:
+                if not isinstance(message, dict) or message.get("role") != "user":
+                    return self._error(400, "Invalid Decisions request: input messages must have role 'user'")
+                content = message.get("content")
+                if isinstance(content, list) and any(p.get("type") not in ("input_text", "input_image") for p in content):
+                    return self._error(400, "Invalid Decisions request: content parts must be input_text or input_image")
         questions = body.get("questions")
         if not isinstance(questions, list) or not (1 <= len(questions) <= 400):
             return self._error(400, "questions must hold 1 to 400 questions")

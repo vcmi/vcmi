@@ -105,37 +105,23 @@ JsonNode OpenAiDecisionsClient::buildBody(const DecisionRequest & request)
 	JsonNode body;
 	body["model"].String() = request.model;
 
-	JsonNode & input = body["input"];
-	input.Vector();
+	// One user message with text parts: LiteLLM's /v1/decisions accepts only role "user" and the
+	// input_text / input_image parts, although OpenAI also documents developer messages and input_json
+	JsonNode message;
+	message["type"].String() = "message";
+	message["role"].String() = "user";
 	if(!request.context.empty())
 	{
-		JsonNode message;
-		message["type"].String() = "message";
-		message["role"].String() = "developer";
 		JsonNode part;
 		part["type"].String() = "input_text";
 		part["text"].String() = request.context;
 		message["content"].Vector().push_back(part);
-		input.Vector().push_back(message);
 	}
-	{
-		JsonNode message;
-		message["type"].String() = "message";
-		message["role"].String() = "user";
-		JsonNode part;
-		if(request.state.isStruct())
-		{
-			part["type"].String() = "input_json";
-			part["data"] = request.state;
-		}
-		else
-		{
-			part["type"].String() = "input_text";
-			part["text"].String() = request.state.isString() ? request.state.String() : request.state.toCompactString();
-		}
-		message["content"].Vector().push_back(part);
-		input.Vector().push_back(message);
-	}
+	JsonNode statePart;
+	statePart["type"].String() = "input_text";
+	statePart["text"].String() = request.state.isString() ? request.state.String() : request.state.toCompactString();
+	message["content"].Vector().push_back(statePart);
+	body["input"].Vector().push_back(message);
 
 	JsonNode question;
 	question["type"].String() = "choice";

@@ -90,9 +90,17 @@ TEST(AiRouterTest, openAiDecisionBodyHasOneChoiceQuestion)
 {
 	JsonNode body = OpenAiDecisionsClient::buildBody(sampleDecision("gpt-6-luna"));
 	EXPECT_EQ(body["model"].String(), "gpt-6-luna");
-	ASSERT_EQ(body["input"].Vector().size(), 2);
-	EXPECT_EQ(body["input"].Vector()[0]["role"].String(), "developer");
-	EXPECT_EQ(body["input"].Vector()[1]["content"].Vector()[0]["type"].String(), "input_json");
+	// one user message with text parts: what both OpenAI and LiteLLM's /v1/decisions accept
+	ASSERT_EQ(body["input"].Vector().size(), 1);
+	const JsonNode & message = body["input"].Vector()[0];
+	EXPECT_EQ(message["role"].String(), "user");
+	ASSERT_EQ(message["content"].Vector().size(), 2);
+	EXPECT_EQ(message["content"].Vector()[0]["text"].String(), "You play a strategy game.");
+	EXPECT_EQ(message["content"].Vector()[1]["type"].String(), "input_text");
+	JsonNode state;
+	std::string error;
+	ASSERT_TRUE(parseJson(message["content"].Vector()[1]["text"].String(), state, error)) << error;
+	EXPECT_EQ(state["day"].Integer(), 3);
 	ASSERT_EQ(body["questions"].Vector().size(), 1);
 	const JsonNode & question = body["questions"].Vector()[0];
 	EXPECT_EQ(question["type"].String(), "choice");

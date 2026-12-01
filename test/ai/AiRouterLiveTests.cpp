@@ -11,12 +11,14 @@
 
 #ifdef ENABLE_LIBCURL
 
+#include "../../lib/ai/DecisionClients.h"
 #include "../../lib/ai/LiteLlmClient.h"
 #include "../../lib/network/HttpClient.h"
 
 /// Checks against a real AI router; costs a fraction of a cent. Skipped unless VCMI_AI_LIVE_TEST=1.
-/// Reads VCMI_AI_ROUTER_URL, VCMI_AI_ROUTER_KEY and VCMI_AI_TEST_CHAT_MODEL (an opponent id such as
-/// litellm:<model>) from the environment, e.g.:
+/// Reads VCMI_AI_ROUTER_URL, VCMI_AI_ROUTER_KEY, VCMI_AI_TEST_CHAT_MODEL (an opponent id such as
+/// litellm:<model>) and VCMI_AI_TEST_DECISION_MODELS (comma separated; litellm-decisions:<model> ids are
+/// called through the router's /v1/decisions) from the environment, e.g.:
 ///   set -a; source ai.env; set +a; VCMI_AI_LIVE_TEST=1 ./vcmitest --gtest_filter='AiRouterLiveTest.*'
 namespace
 {
@@ -86,6 +88,41 @@ TEST(AiRouterLiveTest, chatModelCallsATool)
 	std::cout << "live call: " << request.model << " chose " << choice << ", " << response.usage.inputTokens << " in / "
 		<< response.usage.outputTokens << " out tokens, $" << response.usage.costUsd
 		<< (response.usage.costReported ? " (reported by the router)" : " (estimated)") << ", " << response.latency.count() << " ms" << std::endl;
+}
+
+TEST(AiRouterLiveTest, decisionModelsPickAnOption)
+{
+	REQUIRE_LIVE_ROUTER();
+	std::vector<std::string> ids;
+	boost::split(ids, env("VCMI_AI_TEST_DECISION_MODELS"), boost::is_any_of(","));
+	HttpClient http;
+	int tested = 0;
+	for(auto id : ids)
+	{
+		boost::algorithm::trim(id);
+		if(id.rfind("litellm-decisions:", 0) != 0)
+			continue;
+		AiRouter::OpenAiDecisionsClient client(http, env("VCMI_AI_ROUTER_URL"), env("VCMI_AI_ROUTER_KEY"));
+		AiRouter::DecisionRequest request;
+		request.model = id.substr(18);
+		request.context = "You play a strategy game. Growing the economy early wins games.";
+		request.state["day"].Integer() = 1;
+		request.state["gold"].Integer() = 5000;
+		request.question = "Which action should the player take now?";
+		request.options = {{"build:t1:b11", "Build a town hall (more gold every day)"}, {"end_turn", "End the turn without doing anything"}};
+		request.timeout = std::chrono::seconds(60);
+
+		AiRouter::DecisionResponse response = client.decide(request);
+		ASSERT_TRUE(response.ok) << id << ": " << response.error;
+		EXPECT_TRUE(response.choice == "build:t1:b11" || response.choice == "end_turn") << response.choice;
+		EXPECT_GT(response.usage.inputTokens, 0);
+		std::cout << "live decision: " << id << " chose " << response.choice << " (confidence " << response.confidence << "), "
+			<< response.usage.inputTokens << " in / " << response.usage.outputTokens << " out tokens, $" << response.usage.costUsd
+			<< (response.usage.costReported ? " (reported by the router)" : " (estimated)") << ", " << response.latency.count() << " ms" << std::endl;
+		++tested;
+	}
+	if(tested == 0)
+		GTEST_SKIP() << "no litellm-decisions:<model> id in VCMI_AI_TEST_DECISION_MODELS";
 }
 
 #endif
