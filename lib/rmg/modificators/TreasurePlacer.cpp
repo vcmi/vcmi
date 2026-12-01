@@ -689,7 +689,8 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 	// FIXME: No need to use iterator here
 	for (auto t  = treasureInfo.begin(); t != treasureInfo.end(); t++)
 	{
-		std::vector<rmg::Object> treasures;
+		// Each pile keeps the infos it was drawn from, to give back their zone limits if it is not placed
+		std::vector<std::pair<rmg::Object, std::vector<ObjectInfo*>>> treasures;
 
 		//discard objects with too high value to be ever placed
 		objects.discardObjectsAboveValue(t->max);
@@ -741,13 +742,14 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 				if (guarded)
 					guarded = manager.addGuard(rmgObject, value);
 
-				treasures.push_back(rmgObject);
+				treasures.emplace_back(rmgObject, treasurePileInfos);
 				break;
 			}
 		}
 
-		for (auto& rmgObject : treasures)
+		for (auto& treasure : treasures)
 		{
+			auto & rmgObject = treasure.first;
 			const bool guarded = rmgObject.isGuarded();
 
 			auto path = rmg::Path::invalid();
@@ -827,6 +829,11 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 					if(instance->object().isVisitable())
 						target.add(instance->object().visitablePos());
 				}
+			}
+			else
+			{
+				// Before the next treasure tier discards objects: the infos point into the object pool
+				restoreZoneLimits(treasure.second);
 			}
 		}
 	}
