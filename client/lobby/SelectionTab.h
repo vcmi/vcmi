@@ -26,6 +26,7 @@ class IImage;
 class CAnimation;
 class CToggleButton;
 class ScenarioTabConfigurable;
+class SelectionTabConfigurable;
 
 enum ESortBy
 {
@@ -56,6 +57,8 @@ public:
 
 class SelectionTab : public CIntObject
 {
+	friend class SelectionTabConfigurable;
+
 	struct ListItem : public CIntObject
 	{
 		std::shared_ptr<CLabel> labelAmountOfPlayers;
@@ -173,6 +176,7 @@ private:
 
 	std::shared_ptr<CToggleButton> buttonDeleteMode;
 	std::shared_ptr<ScenarioTabConfigurable> scenarioTabConfigurable;
+	std::shared_ptr<SelectionTabConfigurable> selectionTabConfigurable;
 	bool deleteMode;
 
 	bool enableUiEnhancements;
@@ -180,6 +184,7 @@ private:
 
 	size_t getRequiredHumanPlayers() const;
 	bool isMapCompatibleWithLobbyPlayerCount(const ElementInfo & info) const;
+	void initializeSearch(const std::string & searchTextID);
 	void toggleSearch(bool enabled);
 	/// Absolute path of an entry, resolved on demand - too expensive to compute for every listed file
 	std::string getFullFileURI(const ElementInfo & item) const;

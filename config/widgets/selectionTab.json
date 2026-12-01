@@ -1,0 +1,13 @@
+{
+	"items":
+	[
+		{
+			"name": "buttonSearch",
+			"type": "toggleButton",
+			"image": "lobby/searchButton",
+			"hotkey": "adventureSearch",
+			"callback": "toggleSearch",
+			"position": {"x": 24, "y": 18}
+		}
+	]
+}

@@ -64,7 +64,7 @@ public:
 
 	bool captureThisKey(EShortcut key) override
 	{
-		return hasFocus();
+		return hasFocus() && (key == EShortcut::GLOBAL_BACKSPACE || key == EShortcut::GLOBAL_CANCEL || key == EShortcut::ADVENTURE_SEARCH);
 	}
 
 	void keyPressed(EShortcut key) override
@@ -109,6 +109,26 @@ public:
 			else
 				label->disable();
 		}
+	}
+};
+
+class SelectionTabConfigurable : public InterfaceObjectConfigurable
+{
+public:
+	explicit SelectionTabConfigurable(SelectionTab & owner)
+		: InterfaceObjectConfigurable()
+	{
+		addCallback("toggleSearch", [&owner](int enabled)
+		{
+			owner.toggleSearch(enabled != 0);
+		});
+
+		build(JsonNode(JsonPath::builtin("config/widgets/selectionTab.json")));
+	}
+
+	std::shared_ptr<CToggleButton> searchButton() const
+	{
+		return widget<CToggleButton>("buttonSearch");
 	}
 };
 
@@ -282,48 +302,15 @@ SelectionTab::SelectionTab(ESelectionScreen Type)
 
 	if(enableUiEnhancements)
 	{
+		selectionTabConfigurable = std::make_shared<SelectionTabConfigurable>(*this);
+		addChild(selectionTabConfigurable.get(), false);
+		buttonSearch = selectionTabConfigurable->searchButton();
+		if(buttonSearch)
+			initializeSearch(searchTextID);
+
 		auto sortByDate = std::make_shared<CButton>(Point(371 - (ENGINE->isRoeData() ? 36 : 0), 85), AnimationPath::builtin("selectionTabSortDate"), CButton::tooltip("", LIBRARY->generaltexth->translate("vcmi.lobby.sortDate")), std::bind(&SelectionTab::sortBy, this, ESortBy::_changeDate), EShortcut::MAPS_SORT_CHANGEDATE);
 		sortByDate->setOverlay(std::make_shared<CPicture>(ImagePath::builtin("lobby/selectionTabSortDate")));
 		buttonsSortBy.push_back(sortByDate);
-
-		const Rect searchRect(49, 18, 312 - (ENGINE->isRoeData() ? 36 : 0), 20);
-		const std::string searchText = LIBRARY->generaltexth->translate(searchTextID);
-		searchDescription = std::make_shared<CLabel>(searchRect.center().x, searchRect.center().y, FONT_MEDIUM, ETextAlignment::CENTER, Colors::YELLOW, searchText);
-		searchDescription->disable();
-
-		searchInput = std::make_shared<SearchTextInput>(searchRect, [this](EShortcut key){
-			if(key == EShortcut::ADVENTURE_SEARCH)
-				buttonSearch->setSelected(!buttonSearch->isSelected());
-			else if(key == EShortcut::GLOBAL_CANCEL)
-			{
-				if(searchInput->getText().empty())
-					buttonSearch->setSelected(false);
-				else
-				{
-					searchInput->setText("");
-					searchDescription->enable();
-					filter(-1, true);
-				}
-			}
-		});
-		searchInput->setColor(Colors::YELLOW);
-		searchInput->setCallback([this](const std::string & text) {
-			searchDescription->setEnabled(text.empty());
-			std::shared_ptr<ElementInfo> selectedMap = getSelectedElement();
-			bool hideSelectedElement = !selectedMap || !checkNameFilter(selectedMap->name);
-			filter(-1, hideSelectedElement);
-			if(!hideSelectedElement)
-			{
-				auto it = find(curItems.begin(), curItems.end(), selectedMap);
-				if(it != curItems.end())
-					selectAbs(it - curItems.begin());
-			}
-		});
-		searchInput->disable();
-
-		buttonSearch = std::make_shared<CToggleButton>(Point(24, 18), AnimationPath::builtin("lobby/searchButton"), CButton::tooltip("", searchText), [this](bool selected){
-			toggleSearch(selected);
-		});
 
 		if(tabType == ESelectionScreen::loadGame)
 		{
@@ -576,12 +563,6 @@ void SelectionTab::clickReleased(const Point & cursorPosition)
 
 void SelectionTab::keyPressed(EShortcut key)
 {
-	if(key == EShortcut::ADVENTURE_SEARCH && buttonSearch)
-	{
-		buttonSearch->setSelected(!buttonSearch->isSelected());
-		return;
-	}
-
 	int moveBy = 0;
 	switch(key)
 	{
@@ -719,7 +700,7 @@ void SelectionTab::filter(int size, bool selectFirst)
 				continue;
 			}
 
-			if(!enableUiEnhancements || checkNameFilter(elem->name))
+			if(!searchInput || checkNameFilter(elem->name))
 				curItems.push_back(elem);
 		}
 	}
@@ -747,6 +728,50 @@ void SelectionTab::filter(int size, bool selectFirst)
 		slider->block(true);
 		notifySelection(nullptr);
 	}
+}
+
+void SelectionTab::initializeSearch(const std::string & searchTextID)
+{
+	const Rect searchRect(49, 18, 312 - (ENGINE->isRoeData() ? 36 : 0), 20);
+	const std::string searchText = LIBRARY->generaltexth->translate(searchTextID);
+	searchDescription = std::make_shared<CLabel>(searchRect.center().x, searchRect.center().y, FONT_MEDIUM, ETextAlignment::CENTER, Colors::YELLOW, searchText);
+	searchDescription->disable();
+
+	searchInput = std::make_shared<SearchTextInput>(searchRect, [this](EShortcut key){
+		if(key == EShortcut::ADVENTURE_SEARCH)
+			buttonSearch->setSelected(!buttonSearch->isSelected());
+		else if(key == EShortcut::GLOBAL_CANCEL)
+		{
+			if(searchInput->getText().empty())
+			buttonSearch->setSelected(false);
+			else
+			{
+				auto selectedElement = getSelectedElement();
+				searchInput->setText("");
+				searchDescription->enable();
+				filter(-1);
+
+				auto selectedElementPosition = std::ranges::find(curItems, selectedElement);
+				if(selectedElementPosition != curItems.end())
+					selectAbs(selectedElementPosition - curItems.begin());
+			}
+		}
+	});
+	searchInput->setColor(Colors::YELLOW);
+	searchInput->setCallback([this](const std::string & text) {
+		searchDescription->setEnabled(text.empty());
+		std::shared_ptr<ElementInfo> selectedMap = getSelectedElement();
+		bool hideSelectedElement = !selectedMap || !checkNameFilter(selectedMap->name);
+		filter(-1, hideSelectedElement);
+		if(!hideSelectedElement)
+		{
+			auto it = find(curItems.begin(), curItems.end(), selectedMap);
+			if(it != curItems.end())
+				selectAbs(it - curItems.begin());
+		}
+	});
+	searchInput->disable();
+	buttonSearch->setHelp(CButton::tooltip("", searchText));
 }
 
 void SelectionTab::toggleSearch(bool enabled)
