@@ -184,6 +184,7 @@ set(test_SRCS
 		rmg/CRoadRandomizerTest.cpp
 		rmg/PenroseTilingTest.cpp
 		rmg/CRmgTemplatePenroseScaleTest.cpp
+		rmg/GatePairingTest.cpp
 
 		mock/BattleFake.cpp
 		mock/GameHandlerTestClient.cpp

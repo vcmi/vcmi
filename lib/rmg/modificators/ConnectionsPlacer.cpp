@@ -79,6 +79,15 @@ int3 otherZoneRoadNode(const int3 & connectionTile, const rmg::Area & theirPath,
 	}
 	return fallback;
 }
+
+/// The tile heroes enter the gate from. rmg::Object::getVisitablePosition() returns the guard's tile once the gate is guarded.
+int3 gateTile(const rmg::Object & gate)
+{
+	for(const auto * instance : gate.instances())
+		if(instance->object().ID == Obj::SUBTERRANEAN_GATE)
+			return instance->getVisitablePosition();
+	return gate.getVisitablePosition();
+}
 }
 
 std::pair<Zone::Lock, Zone::Lock> ConnectionsPlacer::lockZones(std::shared_ptr<Zone> otherZone)
@@ -381,18 +390,23 @@ bool ConnectionsPlacer::gatePairingOk(const GatePair & gates) const
 {
 	// Checked during the search, so that a conflicting tile is merely skipped instead of costing the
 	// whole connection.
-	return generator.canReserveGatePair(gates.gate1.getVisitablePosition(), gates.gate2.getVisitablePosition());
+	return generator.canReserveGatePair(gateTile(gates.gate1), gateTile(gates.gate2));
 }
 
 bool ConnectionsPlacer::commitGatePair(const rmg::ZoneConnection & connection, GatePair & gates, rmg::Path & path1, rmg::Path & path2)
 {
 	// placeAndConnectObject only searched, it did not mark any tiles yet. Another zone may have reserved a
 	// conflicting pair in the meantime, so reserving can still fail here.
-	if(!generator.reserveGatePair(gates.gate1.getVisitablePosition(), gates.gate2.getVisitablePosition()))
+	if(!generator.reserveGatePair(gateTile(gates.gate1), gateTile(gates.gate2)))
 		return false;
 
 	gates.manager.placeObject(gates.gate1, gates.guarded1, true, gates.allowRoad);
 	gates.managerOther.placeObject(gates.gate2, gates.guarded2, true, gates.allowRoad);
+
+	const int3 visitable1 = gateTile(gates.gate1);
+	const int3 visitable2 = gateTile(gates.gate2);
+	logRmg->info("Connection outcome %d zones %d-%d: gate (%d,%d,%d)-(%d,%d,%d)", connection.getId(), zone.getId(), gates.otherZone.getId(),
+		visitable1.x, visitable1.y, visitable1.z, visitable2.x, visitable2.y, visitable2.z);
 
 	replaceWithCurvedPath(path1, zone, gates.gate1.getVisitablePosition());
 	replaceWithCurvedPath(path2, gates.otherZone, gates.gate2.getVisitablePosition());
@@ -485,7 +499,7 @@ void ConnectionsPlacer::selfSideIndirectConnection(const rmg::ZoneConnection & c
 	auto & otherZone = map.getZones().at(otherZoneId);
 
 	//3. place subterrain gates
-	if(zone.isUnderground() != otherZone->isUnderground())
+	if(zone.getPos().z != otherZone->getPos().z)
 	{
 		int3 zShift(0, 0, zone.getPos().z - otherZone->getPos().z);
 
@@ -564,6 +578,10 @@ void ConnectionsPlacer::placeMonolithConnection(const rmg::ZoneConnection & conn
 		zone.getModificator<ObjectManager>()->addRequiredObject(obj1);
 		otherZone->getModificator<ObjectManager>()->addRequiredObject(obj2);
 	}
+
+	if(zone.getPos().z != otherZone->getPos().z)
+		logRmg->info("Connection outcome %d zones %d-%d: monolith levels %d-%d", connection.getId(), zone.getId(), otherZone->getId(),
+			zone.getPos().z, otherZone->getPos().z);
 
 	dCompleted.push_back(connection);
 
