@@ -1,0 +1,392 @@
+# Plan: pick any AI model as a VCMI opponent
+
+Status: W0 partly done (fork created, first PR open). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service. Updated the same day with the fork, PR #1 and the known Nullkiller2 crash.
+Owner: the user. Audience: the agent that will build it.
+
+## 1. Goal
+
+A HoMM3 player starts our VCMI build, sets one or more player slots to **Computer ▸ Opus 5.5** (or any other model their AI router offers), and plays. Everything can also be configured with command-line flags when starting the game, with or without the game window.
+
+User stories:
+
+1. **Choose opponents in the UI.** In the new-game lobby, each computer slot has an opponent picker: VCMI's built-in AIs plus every model the configured AI router offers. Any number of slots can use models, with different models in different slots.
+2. **Configure everything from the command line.** Every setting (router, opponents, battle mode, budget) is a `vcmiclient` flag. With the GUI, `--opponent blue=...` preselects lobby slots; with `--headless --testmap ...`, the game starts directly.
+3. **AI router.** Models are reached through a router, starting with LiteLLM. URL and key come from env vars, an env file or flags. Later, an in-game settings window.
+4. **Dynamic list.** The picker shows what the configured router actually serves.
+5. **Two kinds of models.** Chat LLMs (tool calling) and decision models that pick from a fixed option set: TypeSafe's Jev and OpenAI's Decisions API.
+
+### Decisions from the user (2026-12-01)
+
+| Topic | Decision |
+|---|---|
+| Who fights battles for chat models | Configurable: `VCMI_AI_BATTLES` / `--ai-battles` = `auto` (VCMI BattleAI) or `model`. Unset: chat models `auto`, decision models `model` |
+| Cost cap | **$20 per game** by default, across all model players in that game. `VCMI_AI_MAX_COST_USD` / `--ai-max-cost-usd` |
+| License | **GPL-2.0-or-later** for everything |
+| Test router and models | The user fills in an env file (template provided). Tests read model ids from it |
+| "Headless via CLI" | A command line that configures everything at startup, not a human playing in a terminal |
+| Where the AI runs | **In-process C++ inside VCMI**, no separate service in the shipped product |
+| How it ships | **A fork of VCMI**, packaged as its own app next to official VCMI |
+| Fork | **https://github.com/ericmarcos/vcmi-ai** (personal account, a real GitHub fork of `vcmi/vcmi`; default branch `develop`) |
+| Naming | Repo stays descriptive (`vcmi-ai`). The product and app name is chosen later; renaming a repo keeps redirects. Ask the VCMI maintainers whether they're fine with "vcmi-ai" before promoting it |
+
+## 2. Where things stand (read this first)
+
+Code today:
+
+- **VCMI clone** `~/Documents/vcmi-work/vcmi` (full history). Branch `external-ai`: 4 commits rebased onto the fork's `develop` at `0717f8d` (1.8.0 dev). It's pushed to the fork and open as **[PR #1](https://github.com/ericmarcos/vcmi-ai/pull/1)** into `develop`: mergeable, not yet merged.
+  - Git remotes: `origin` = `vcmi/vcmi` (upstream, fetch only), `fork` = `git@github.com:ericmarcos/vcmi-ai.git` (push here).
+  - `gh` is logged in as `ericmarcos`, and `gh repo set-default` points this clone at the fork. Still pass `--repo ericmarcos/vcmi-ai` explicitly on every `gh pr` command, so nothing goes to `vcmi/vcmi` by accident.
+  - A pre-rebase copy of the branch is kept locally as `backup/external-ai-pre-rebase`. Delete it once PR #1 is merged.
+  - The 4 commits:
+  - **`AI/ExternalAI`**: a `CAdventureAI` that drives a player from an outside process over JSON lines on localhost TCP (protocol v2).
+    - It builds the player's fog-of-war view: heroes, towns, visible objects with per-hero reachability, frontier tiles.
+    - It enumerates battle options and asks dialog questions.
+    - It runs actions: move (including teleports and boats), build, recruit, transfer_army, recruit_hero, build_boat, end_turn.
+    - It tracks when the server is busy with battles, visits and pending questions. **That logic is what this plan reuses.**
+  - **Opponent choice per colour** comes from env `VCMI_EXTERNAL_AI_PLAYERS`, read in `client/Client.cpp` `CClient::initPlayerInterfaces`.
+  - **Day cap:** `VCMI_MAX_DAYS` (server side). **Results:** `VCMI_RESULTS_FILE` (client side).
+  - **Shutdown fixes:** in `client/Client.h` (`ThreadSafeVector`) and `AI/Nullkiller2/AIGateway.cpp`.
+- **vcmi-bridge** `~/Documents/vcmi-work/vcmi-bridge` (GPL):
+  - the Python controller (`BaseBot` hooks), `greedy.py` and `run_match.py`;
+  - `README.md` with the full protocol v2 reference;
+  - this plan, and `.env.example` plus a gitignored `.env` the user fills in.
+
+Verified: dozens of headless games with 0 rejected actions, including battles, dialogs, teleports and boats. Not yet tried in the GUI with a human player. Sockets are POSIX only.
+
+**CI:** VCMI's build workflow (`.github/workflows/github.yml`, triggered on `pull_request` and on pushes to `develop`) hasn't run on the fork yet. GitHub disables workflows on new forks until the owner enables them on the Actions tab. **The user needs to click "enable" at https://github.com/ericmarcos/vcmi-ai/actions** before CI results exist.
+
+**Known issue: Nullkiller2 crash when playing against the external bot.** After the rebase, 3 of 24 headless bot games (Python greedy bot vs Nullkiller2, small map) crashed during Nullkiller2's own turn:
+- `DeepDecomposer::isCompositionLoop`: `SIGBUS` copying a `TSubgoal`;
+- `DeepDecomposer::decomposeCached`: `SIGSEGV`;
+- `HeroPtr::verify` via `GatherArmyBehavior::deliverArmyToHero`: `SIGSEGV`.
+
+All-Nullkiller2 games: 0 of 18 crashed. None of our code is on the stacks, and no upstream commit in the rebase touched Nullkiller2. It looks like a latent Nullkiller2 memory bug, perhaps a stale pointer to an opponent hero, that the bot's play exposes. Crash reports are in `~/Library/Logs/DiagnosticReports/vcmiclient-2026-12-01-18*.ips`.
+- It matters for this plan: the human or model opponent plays against Nullkiller2, and Nullkiller2 is also the planned "smart fallback". Investigate before milestone C.
+- How to reproduce: run batches with `run_match.py` (8 or more in parallel), or build with AddressSanitizer to catch it at the first bad access.
+
+What VCMI already provides for this plan:
+
+- **HTTPS**: libcurl is linked into the core library (`lib/CMakeLists.txt`: `CURL::libcurl`). `lib/network/HttpDownloader.{h,cpp}` already handles proxies, TLS 1.2+ and CA certificates on every platform, including Android, where OpenSSL can't read the system store.
+  - Dependencies: system curl on macOS; `libcurl/[^8.17]` from Conan elsewhere (`dependencies/conanfile.py`).
+  - Catch: `ENABLE_LIBCURL` is tied to `ENABLE_LAUNCHER` in `CMakeLists.txt`.
+- **JSON**: `JsonNode` (`lib/json`). glaze is an optional dependency.
+- **Async work**: `AsyncRunner` (TBB), already used by AIs.
+- **Precedent**: MMAI runs an ONNX model in-process as a battle AI. An optional built-in model AI follows a pattern the maintainers have accepted.
+
+No official C++ SDK exists from OpenAI or Anthropic. Community libraries (liboai, which is unmaintained; openai-cpp variants; ClickHouse ai-sdk-cpp) are uneven and would add a dependency to every platform's build. **Decision: write a thin client of our own** on top of VCMI's curl and `JsonNode`.
+
+## 3. Architecture
+
+```
+┌──────────────────────── VCMI fork (C++, GPL) ─────────────────────────┐
+│                                                                       │
+│  Lobby UI (per-slot picker) ── Catalog ── RouterClients ── HttpClient ┼──► LiteLLM proxy
+│  CLI flags / env / env file ── AiConfig                    (libcurl)  ┼──► OpenAI /v1/decisions
+│                                                                       ┼──► OpenRouter (Jev)
+│  AIFactory: "Nullkiller2" | "external:<port>" | "<router>:<model>"    │
+│      │                         │                      │               │
+│      ▼                         ▼                      ▼               │
+│  Nullkiller2            ExternalAI (socket)      ModelAI (in-process) │
+│                          Python / research        policies, budgets,  │
+│                          bots, heroes-bench       transcripts         │
+│                         └───────────┬───────────────┘                 │
+│                                     ▼                                 │
+│              AI core (shared): PlayerView (observation),              │
+│              OptionEnumerator (legal options), ActionExecutor,        │
+│              ServerStatus (busy tracking), QuestionRouter, BattleRouter│
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+### Decisions (and why)
+
+- **D1. Ship a fork.** The product is a fork of VCMI with its own app name, bundle id and data folder, so it can be installed next to official VCMI without touching its settings or saves. Keep the diff small and isolated, rebase on upstream regularly, and offer the generic pieces upstream (§7).
+- **D2. Model opponents run in-process.** A new adventure AI, **`ModelAI`**, calls routers over HTTPS directly. There's no separate service, socket or Python runtime in the shipped app, and installers stay VCMI's existing ones.
+- **D3. One shared AI core.** Extract the view, options, execution and status-tracking code from `ExternalAI` into a shared module used by both `ExternalAI` and `ModelAI`. Both then see and act on exactly the same game, and the socket bridge stays the bring-your-own-bot path for Python, RL research and heroes-bench.
+- **D4. Our own thin HTTP and router clients** on libcurl and `JsonNode`. Only a few endpoints are needed (§W2).
+- **D5. Opponent ids are stable strings**, for example:
+  - `builtin:Nullkiller2`;
+  - `litellm:anthropic/claude-opus-5-5`;
+  - `openai-decisions:gpt-6-luna`;
+  - `openrouter-decisions:typesafe/jev-1.14`;
+  - `external:7777`, for a Python bot on a socket.
+
+  Saves and the CLI store ids; display names come from the router.
+- **D6. An opponent is a profile**: strategy policy + battle policy + dialog policy + budgets. Every discovered model gets a default profile. Later, users can define composites, such as a chat model for strategy plus Jev for battles.
+- **D7. Battles are configurable** (user decision, §1). Strategic choices (engage or not, retreat or surrender) always stay with the strategy policy.
+- **D8. Never stall the game.** Every model call has a timeout. Errors, timeouts, budget overruns and invalid replies all fall back to safe behaviour:
+  - battles: VCMI's BattleAI;
+  - dialogs: default answers;
+  - adventure map: the scripted fallback, ported from `greedy.py` to C++.
+
+  Fallbacks are counted and reported.
+- **D9. AI memory lives in the save**, via `cc->saveLocalState(JsonNode)`, as Nullkiller2 does with `playerLocalSettings`.
+- **D10. Prompts and rules are data, not code.** System prompts, observation templates, tool descriptions and priority lists live in `config/ai/*.json` and `config/ai/prompts/*.txt`. They can be edited and tuned without recompiling, and modded later. This is the answer to "C++ is slower to iterate".
+- **D11. Model calls never block the network thread or the game-state lock.** Calls run on `AsyncRunner` workers, with the game-state lock released while waiting (the same discipline `ExternalAI` uses).
+  - Battle decisions also move off the network thread: `activeStack` starts the call on a worker, which then calls `battleMakeUnitAction`. Only BattleAI fallbacks stay synchronous.
+
+## 4. Repository layout (the fork)
+
+```
+<fork>/
+  AI/AICore/          shared core (W1): PlayerView, OptionEnumerator, ActionExecutor, ServerStatus
+  AI/ExternalAI/      socket front end (exists; slimmed down to use AICore)
+  AI/ModelAI/         in-process model AI: policies, budgets, transcripts, catalog
+  lib/network/HttpClient.{h,cpp}   generalised from HttpDownloader (W2)
+  lib/ai/             router clients + AiConfig (usable from lobby and AI)
+  config/ai/          prompts, tool schemas, profiles, priority lists (D10)
+  ai/python/          today's vcmi-bridge (controller, bots, run_match.py, mock router)
+  ai/.env.example     configuration template (the user's filled .env is gitignored)
+  docs/ai/            this plan, protocol reference, operator guide
+```
+
+## 5. Workstreams
+
+Roughly in order. Each one ends with something runnable.
+
+### W0. Fork and repository setup
+
+- Done:
+  - The user created the fork, `ericmarcos/vcmi-ai`.
+  - `external-ai` was rebased onto `develop`, pushed, and opened as PR #1.
+- To do:
+  - Merge PR #1 once CI is green, which needs the Actions tab enabled first (§2).
+  - Move vcmi-bridge into `ai/python/` keeping its history (`git subtree add` or a filtered import), with this plan in `docs/ai/`. Do this as its own PR.
+  - Message the VCMI maintainers about the `vcmi-ai` name (§1).
+- **Rename for side-by-side installs.** The app name is still open (§10); use a working name until the user picks one. Change:
+  - the executable and bundle names;
+  - the macOS bundle id and Windows app id;
+  - the user data, config and saves folders (today `~/Library/Application Support/vcmi` on macOS). Find where VCMI derives them: `lib/VCMIDirs.cpp`.
+  - Keep "VCMI" in the "about" text and credits, as the GPL and courtesy require, but don't present the fork as official VCMI.
+- **CI**: once the user has enabled Actions on the fork, VCMI's `github.yml` builds Windows, macOS and Linux packages on every PR. Check that PR #1 goes green before relying on it.
+- Acceptance: official VCMI and the fork are both installed on one Mac, and each keeps its own settings and saves.
+
+### W1. Extract the shared AI core
+
+- Move these from `AI/ExternalAI/ExternalAI.cpp` into `AI/AICore`, with `ExternalAI` keeping only the socket front end:
+  - `describeState` / `describeHero` / `describeTown` (frontier, reach);
+  - battle option enumeration (`playBattleTurn`);
+  - dialog question building (choices and defaults);
+  - `executeAction` / `moveHero` (teleports, boats);
+  - the status tracking (battles, visits, questions, movement, `waitTillFree`).
+- **Add adventure-map option enumeration** (`OptionEnumerator`), which decision models need. Each option is a compact list of candidate actions the server would accept now, with a stable id and a one-line description. Example: `{"id":"move:h12:o345","type":"move","hero":12,"to":[..],"target":"mine","turns":0}`.
+- **Port the socket to `boost::asio`** for Windows.
+- Acceptance: the existing Python probes and `run_match.py` batches pass unchanged, with 0 rejected actions. Port the probe scripts into `ai/python/tests/` first, so this refactor is checked against them.
+
+### W2. HTTP client and router clients
+
+- **`HttpClient`**, generalised from `HttpDownloader`:
+  - POST and GET with headers and a JSON body;
+  - the response kept in memory;
+  - per-request timeout and cancellation;
+  - the same TLS and CA handling;
+  - streaming not needed at first.
+- **Turn on `ENABLE_LIBCURL` for client builds**, not only when the launcher is built. Linux packagers then need libcurl dev packages, so document it.
+- **Router clients** (`lib/ai`), each a small class over `HttpClient` and `JsonNode`:
+  - `LiteLlmClient`:
+    - `GET /v1/models`;
+    - `GET /model/info` (or `/model_group/info`) for capabilities: tool calling, context window, cost;
+    - `POST /v1/chat/completions` with tools.
+    - Verify field names against the deployed LiteLLM version.
+    - Use the router's reported per-response cost if available; otherwise compute tokens × price from model info.
+  - `OpenAiDecisionsClient`: `POST /v1/decisions` (model `gpt-6-luna`). Read https://developers.openai.com/api/docs/guides/decisions for the request and response schema before coding.
+  - `OpenRouterDecisionsClient` for Jev (`typesafe/jev-1.14`). Read https://openrouter.ai/docs/guides/community/jev.
+    - If LiteLLM can forward decision endpoints (its pass-through routes), prefer routing them through the user's LiteLLM. Otherwise call the providers directly with their own keys.
+- Acceptance: a C++ unit test against a mock server, plus a manual check against the user's real router listing models and making one chat call.
+
+### W3. Configuration
+
+- New `ai` section in `config/schemas/settings.json` for non-secret settings, with env vars and flags layered on top (§9). Precedence: flag, then process env var, then env file, then settings, then default.
+- Env file: `VCMI_AI_ENV_FILE` / `--ai-env-file`, defaulting to `ai.env` in the fork's user config folder. A minimal `KEY=VALUE` parser is enough; don't add a dependency.
+- Flags are parsed in `clientapp/EntryPoint.cpp`, next to `--headless` and `--testmap`, and stored in `settings["session"]`.
+- **Secrets**: never written to `settings.json`, saves, logs, transcripts or results files. Prefer `--ai-router-key-env NAME` over `--ai-router-key`, which leaks into `ps` and shell history.
+- `vcmiclient --ai-check` prints each setting and where it came from (keys shown only as set or missing), checks the router, prints the catalog and exits.
+
+### W4. Opponents per player, end to end
+
+- **Save field.** Add `std::string opponent` to `PlayerSettings` (`lib/StartInfo.h`). Serialize it behind a new `ESerializationVersion` value (`lib/serializer/ESerializationVersion.h`). Old saves load with Nullkiller2.
+- **Factory.** `AIFactory::createAdventureAI` routes ids:
+  - `builtin:*` to the existing AIs;
+  - `external:<port>` to `ExternalAI`;
+  - router ids to `ModelAI` with the resolved profile.
+- **Client.** `CClient::initPlayerInterfaces` uses the field. `VCMI_EXTERNAL_AI_PLAYERS` stays as a fallback for one release.
+- **Lobby pack.** Extend `LobbyChangePlayerOption` (`lib/networkPacks/PacksForLobby.h`) with an opponent option carrying the id string, or add a new pack. The server applies it in `CVCMIServer` (`setPlayer`, `setPlayerConnectedId`). Only the lobby host can change AI slots.
+- **CLI.** `--opponent <color>=<id>` (repeatable), plus `--max-days` and `--results` as flag forms of the existing env vars.
+- Acceptance: `vcmiclient --headless --testmap Maps/bench/s2p_seed1 --opponent red=external:7777 --opponent blue=builtin:Nullkiller2 --max-days 60 --results out.json` runs with the Python greedy bot and exits 0.
+
+### W5. Lobby picker
+
+- In `client/lobby/OptionsTab.cpp` (`PlayerOptionsEntry`), add an opponent selector for computer slots. Groups:
+  - "VCMI" (Nullkiller2);
+  - router chat models, grouped by provider;
+  - "Decision models";
+  - "External bot" (socket, for developers; hidden unless enabled in settings).
+- Show the display name (for example "Opus 5.5"). Hovering shows the id, the kind and the battle mode.
+- The catalog loads asynchronously when the lobby opens, is cached for about 60 s, and has a refresh button.
+  - Unavailable entries are greyed out with a reason: no key, router unreachable, no tool calling, or context window too small (minimum about 64k).
+  - Remember the last choice per slot.
+- Multiplayer: AIs run on the lobby host, using the host's config and budget.
+- Acceptance: red human; blue and tan on two different router models picked in the lobby; both play; the choice survives save and load.
+
+### W6. `ModelAI` with chat models
+
+- **Observation**: compact text and JSON built from `PlayerView` using templates in `config/ai/`. A full object dump on a big map is tens of thousands of tokens, so summarise. Include:
+  - day; resources and income; heroes; towns with what can be built and recruited;
+  - known threats; nearby objects; the last turn's outcomes.
+- **Plan per turn.** One call returns an ordered list of actions plus a short intent note. `ModelAI` runs them through `ActionExecutor`, and makes a cheaper re-plan call only when something unexpected happens: an action fails, a battle changes things, new information appears.
+  - Expect roughly 1–3 calls per in-game day per model player. Measure it.
+- **Tools**: one JSON-schema tool per action, generated from the same definitions `ActionExecutor` validates against.
+- **Dialogs**: a small call that includes the current plan. `VCMI_AI_DIALOGS=default` uses the rule-based answers instead, to save calls.
+- **Battles**: per `VCMI_AI_BATTLES`.
+  - `auto` delegates to BattleAI.
+  - `model` makes one call per unit turn using the enumerated options.
+  - Before engaging, the strategy policy decides whether to fight at all.
+- **Memory**: a short notes field the model updates each turn, stored in the save (D9).
+- **Prompt caching**: keep the rules and static context in a stable prefix, with provider caching through LiteLLM.
+- **Budgets**:
+  - **Per game**: `VCMI_AI_MAX_COST_USD`, default 20, shared across the game's model players and tracked in the save so it survives reloads.
+  - **Optional per turn**: `VCMI_AI_MAX_TURN_COST_USD`.
+  - **Per call**: a timeout (default 60 s) with one retry.
+  - **Per turn**: a wall-clock limit (default 300 s), after which the fallback finishes the turn.
+  - When the game cap is hit, every model player switches to the fallback for the rest of the game, and the in-game chat and results say so.
+  - Stretch goal: hand the player to Nullkiller2 instead of the scripted fallback. In-process, this can be an `AIGateway` that `ModelAI` holds and delegates to.
+- **Commentary** for "learn from AIs": the per-turn intent goes to the in-game chat (`cc->sendMessage`) and the transcript.
+- **UX**: a visible "Opus 5.5 is thinking…" state for the human, never a frozen screen.
+- Acceptance: a small 2-player map, 60 days, chat model vs Nullkiller2, with no stall. The results file reports calls, tokens, cost and fallbacks.
+
+### W7. `ModelAI` with decision models
+
+- **Battles**: one decision per unit turn, choosing among the enumerated options. Prune them first to the 20–40 sensible ones.
+- **Adventure map**: a loop of single decisions over the `OptionEnumerator` list until `end_turn` is chosen or a per-turn cap is reached.
+- **Low confidence**: fall back, or ask the chat model in composite profiles.
+- **Composite profile** "chat for strategy, decision model for battles": likely the best default "smart" opponent.
+- TypeSafe notes Jev doesn't treat input as hostile by default. Never put player chat or other free text into decision prompts.
+- Acceptance: Jev and `gpt-6-luna` each play a full small-map game; battle decisions average under 1 s; no invalid action reaches the server.
+
+### W8. Game actions still missing (in AICore, so both front ends get them)
+
+In this order:
+
+1. Hero-to-hero army and artifact exchange.
+2. Garrison management (split, merge, swap; hero in and out of the garrison).
+3. Market trading.
+4. Adventure spells (town portal, dimension door, fly, water walk, view air/earth).
+5. Location-targeted battle spells (fire wall, quicksand, land mine).
+6. Digging for the grail.
+7. Artifact equip, unequip and assemble.
+
+Each needs a probe test, like the teleport and boat probes.
+
+### W9. Observability, evaluation and tests
+
+- **Transcripts**: per game and model player, JSONL in the log or run folder with:
+  - the observation hash, prompt template version, reply, chosen action and result;
+  - latency, tokens and cost.
+  - Secrets are redacted. This is the input for "analyse my game" later.
+- **Results file**: extend it with per-player calls, tokens, cost and fallbacks.
+- **Mock router**: a small Python server under `ai/python/tests/` that speaks the OpenAI-compatible and decisions endpoints and replays recorded replies, so full games run in CI at no cost.
+- **Eval batches**: headless model vs Nullkiller2 and model vs model, reporting win rate, days to win and cost per game. Reuse heroes-bench's tournament and OpenSkill ideas.
+- **Stability check**: batches of headless games must all exit 0, as in today's checks.
+
+### W10. Settings window (later)
+
+- An in-game "AI opponents" settings page, holding:
+  - router URL and key, a "Test connection" button and a model list preview;
+  - default battle and dialog modes and budgets.
+- Store keys in the OS keychain (macOS Keychain, Windows Credential Manager, libsecret on Linux) through each platform's native API. Never store them in `settings.json`.
+
+## 6. Milestones
+
+| Milestone | Contains | Demo |
+|---|---|---|
+| A | W0, W1 | The fork builds in CI, installs next to official VCMI, and today's Python bots still play through the shared core |
+| B | W2, W3, W4 | `--opponent blue=litellm:...` creates a `ModelAI` that lists models and makes calls; `--ai-check` works |
+| C | W6 | A chat model plays a full game headless within budget; cost report |
+| D | W5 | Human vs "Opus 5.5" picked in the lobby; save and load keep it |
+| E | W7 | Jev and `gpt-6-luna` battles; composite profile |
+| F | W8, W9 | Model opponents use markets, exchanges and spells; eval batches with win rates |
+| G | W10 | Settings window, keychain |
+
+## 7. Upstream strategy
+
+Offer these to VCMI as separate pull requests, smallest first. Each one merged shrinks the fork:
+
+1. The shutdown hang and crash fixes (plain bug fixes).
+2. The day cap and results file (useful for anyone automating games).
+3. Per-player AI selection in the lobby and CLI (useful even without models).
+4. `ExternalAI` plus `AICore` (bring-your-own-bot).
+5. `ModelAI` behind a build flag (`ENABLE_MODEL_AI`, off by default), like MMAI. Ask the maintainers first; they may prefer it out of tree.
+
+## 8. Other considerations
+
+- **Cost and latency**: measure in milestone C before promising anything. A human waits through each model turn, so the per-turn wall-clock limit matters as much as the dollar cap.
+- **Fairness**: model opponents see only their fog-of-war view. Document Nullkiller2's difficulty settings and any map-reveal behaviour (`cheatMapReveal` in `AI/Nullkiller2/AIGateway.cpp`), so comparisons are honest.
+- **Privacy**: game state goes to third-party providers. Say so once, when a router is first configured. Never send player names, chat or file paths.
+- **Rate limits**: several model players on one key can hit provider limits. Add a per-model concurrency limit, and backoff that turns into a fallback, not a stall.
+- **Simultaneous turns**: VCMI can run turns at the same time until players meet. Model players then think in parallel; budgets are per game, shared safely across threads.
+- **Save compatibility**: fork saves won't load in official VCMI (new field). The separate data folder (W0) keeps users from mixing them up.
+- **Multiplayer**: AIs run on the lobby host, with the host's keys and budget. Other players need no router access.
+- **Determinism**: model replies vary. For reproducible benchmarks, record transcripts and replay them through the mock router.
+- **Distribution**: macOS signing and notarisation, Windows SmartScreen. Players still supply their own HoMM3 data, as with VCMI.
+- **Licensing and naming**: GPL-2.0-or-later throughout. Keep the HoMM trademark out of the product name, and don't call the fork "VCMI". Get a lawyer's view before charging for anything, for example a hosted router with model credits.
+
+## 9. Configuration reference
+
+Precedence: flag, then process env var, then env file, then settings, then default. `ai/.env.example` holds the same list.
+
+| Env var | Flag | Default | Meaning |
+|---|---|---|---|
+| `VCMI_AI_ROUTER_URL` | `--ai-router-url` | none | LiteLLM proxy base URL, for example `http://localhost:4000` |
+| `VCMI_AI_ROUTER_KEY` | `--ai-router-key-env NAME` (preferred) or `--ai-router-key` | none | Router API key |
+| `OPENAI_API_KEY` | `--openai-key-env NAME` | none | Direct Decisions API access, if not routed through LiteLLM |
+| `OPENROUTER_API_KEY` | `--openrouter-key-env NAME` | none | Direct Jev access, if not routed through LiteLLM |
+| `VCMI_AI_BATTLES` | `--ai-battles` | per kind (chat `auto`, decision `model`) | `auto` = VCMI BattleAI, `model` = the opponent's model |
+| `VCMI_AI_DIALOGS` | `--ai-dialogs` | `model` | `model`, or `default` for rule-based answers |
+| `VCMI_AI_MAX_COST_USD` | `--ai-max-cost-usd` | `20` | Spend cap per game, all model players together |
+| `VCMI_AI_MAX_TURN_COST_USD` | `--ai-max-turn-cost-usd` | none | Optional cap per model turn |
+| `VCMI_AI_CALL_TIMEOUT_S` | `--ai-call-timeout` | `60` | Timeout per model call (one retry) |
+| `VCMI_AI_TURN_TIMEOUT_S` | `--ai-turn-timeout` | `300` | Wall-clock limit per model turn |
+| `VCMI_AI_TRANSCRIPTS_DIR` | `--ai-transcripts-dir` | the log or run folder | Where transcripts go |
+| `VCMI_AI_ENV_FILE` | `--ai-env-file` | `ai.env` in the user config folder | Env file to read |
+| (none) | `--opponent <color>=<id>` | none | Opponent per player; repeatable |
+| `VCMI_MAX_DAYS` | `--max-days` | none | Day cap (exists) |
+| `VCMI_RESULTS_FILE` | `--results` | none | Results JSON path (exists) |
+| `VCMI_AI_TEST_CHAT_MODEL` | (tests) | none | Opponent id the tests use for a chat model |
+| `VCMI_AI_TEST_DECISION_MODELS` | (tests) | none | Comma-separated decision-model opponent ids for tests |
+| (none) | `--ai-check` | | Print config with sources, test the router, list the catalog, exit |
+
+Kept for the socket path: `VCMI_EXTERNAL_AI_PLAYERS` (superseded by `--opponent ...=external:<port>`) and `VCMI_EXTERNAL_AI_PORT`.
+
+The user's filled-in `.env` is currently at `~/Documents/vcmi-work/vcmi-bridge/.env`. When the bridge moves into the fork (W0), keep it gitignored and point `VCMI_AI_ENV_FILE` at it for development.
+
+## 10. Open questions for the user
+
+1. **The app and product name** (used for the app, bundle id and data folder). The repo stays `vcmi-ai`. Candidates checked on 2026-12-01: **Grailsage** (`.com`, `.gg` and `.ai` free; no close US trademark in software or game classes) and Fogsage (`.com` and `.gg` free). Check the EU register too before committing to one.
+2. **Platform after macOS:** Windows first, since most HoMM3 players use it?
+3. **Organisation:** keep the personal account, or move the repo into a GitHub organisation later? Transferring keeps redirects.
+
+## 11. Reference
+
+- Build: `cd ~/Documents/vcmi-work/vcmi/build && ninja` (Ninja, RelWithDebInfo, already configured).
+- Fork and PRs: https://github.com/ericmarcos/vcmi-ai (PR #1: https://github.com/ericmarcos/vcmi-ai/pull/1).
+- Run a Python-bot match today: `python3 run_match.py --map Maps/bench/s2p_seed1 --external red --max-days 60` (in vcmi-bridge).
+- Test maps: `~/Library/Application Support/vcmi/Maps/bench/` (`s2p_seed1`, `l4p_seed2` with two levels and monoliths, `w2p_normal`, `w2p_islands` with boats). Generate more with `./vcmieditor --generate <path>.vmap --width 72 --height 72 --levels 1 --players 2 --seed N --water normal|islands`.
+- Code to touch:
+  - shared core source: `AI/ExternalAI/ExternalAI.{h,cpp}`;
+  - opponent assignment: `client/Client.cpp`;
+  - per-player field: `lib/StartInfo.h`;
+  - save versioning: `lib/serializer/ESerializationVersion.h`;
+  - lobby packs: `lib/networkPacks/PacksForLobby.h`;
+  - lobby server: `server/CVCMIServer.cpp`;
+  - lobby UI: `client/lobby/OptionsTab.{h,cpp}`;
+  - CLI: `clientapp/EntryPoint.cpp`;
+  - settings schema: `config/schemas/settings.json`;
+  - AI registration: `lib/callback/AIFactory.cpp`;
+  - HTTP base: `lib/network/HttpDownloader.{h,cpp}`;
+  - curl switch: `CMakeLists.txt` (`ENABLE_LIBCURL`);
+  - data folders: `lib/VCMIDirs.cpp`;
+  - Nullkiller2 (fallback and stretch goal): `AI/Nullkiller2/AIGateway.{h,cpp}`.
+- Sources:
+  - OpenAI Decisions API: https://developers.openai.com/api/docs/guides/decisions
+  - Jev on OpenRouter: https://openrouter.ai/docs/guides/community/jev
+  - LiteLLM docs: https://docs.litellm.ai (check `/model/info` fields for the deployed version)
+  - ClickHouse ai-sdk-cpp (considered, not used): https://github.com/ClickHouse/ai-sdk-cpp
