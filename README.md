@@ -48,7 +48,7 @@ Every VCMI message that needs a reply gets exactly one, in order. Only what the 
 | VCMI sends | reply | contents |
 |---|---|---|
 | `hello` | `config` | `player`, `protocol`, `map_size` |
-| `state` | adventure action | `day`, `resources`, `heroes`, `towns`, `objects`, `last_result` |
+| `state` | adventure action | `day`, `resources`, `heroes`, `towns`, `objects`, `options`, `last_result` |
 | `question` | `{"value": ...}` | `kind`, `choices: [{value, label}]`, `default`, plus kind-specific fields |
 | `battle` | battle action | the battlefield and the active unit's legal options |
 | `battle_end` | none | `battle_id`, `won` |
@@ -59,6 +59,7 @@ Every VCMI message that needs a reply gets exactly one, in order. Only what the 
 - **Heroes:** `id`, `name`, `pos`, `movement`, `mana`, `level`, `army`, `in_town`, `in_boat`, and `frontier` (up to 5 cheapest reachable tiles next to unexplored fog).
 - **Towns:** `built`, `can_build` (with cost), `recruit` (with availability and cost), `garrison`, `built_today`, `has_shipyard`.
 - **Objects:** every visible visitable object, with `reach` keyed by hero id: `{turns, cost}`.
+- **Options:** the actions the server would accept right now, built from the same state. Each option is itself a valid action (send it back as is) plus `id` (stable within the state, e.g. `move:h12:o345`, `build:t3:b11`), `desc` (one line) and hints for moves (`target`, `target_type`, `turns`, `cost`). Covered: builds and recruits you can afford, hero hiring, boats, garrison transfers, moves to objects and exploration tiles reachable today (the 25 cheapest objects per hero), and `end_turn`. Decision models choose from this list; `tools/random_options_bot.py` checks that none is rejected.
 
 | action | fields |
 |---|---|

@@ -18,8 +18,8 @@ from pathlib import Path
 from vcmi_bridge.controller import Controller
 from vcmi_bridge.greedy import GreedyBot
 
-VCMI_BIN = Path.home() / "Documents/vcmi-work/vcmi/build/bin"
-RUNS = Path.home() / "Documents/vcmi-work/runs"
+VCMI_BIN = Path(os.environ.get("VCMI_BIN", Path.home() / "Documents/vcmi-work/vcmi/build/bin"))
+RUNS = Path(os.environ.get("VCMI_RUNS_DIR", Path.home() / "Documents/vcmi-work/runs"))
 
 
 def main() -> int:
