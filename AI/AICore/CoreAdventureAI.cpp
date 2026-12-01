@@ -176,7 +176,11 @@ void CoreAdventureAI::yourTurn(QuestionID questionID)
 		}
 		catch(const std::exception & e)
 		{
-			logAi->error("%s: turn aborted: %s", aiName(), e.what());
+			// the game ending (e.g. at the day cap) stops the turn's thread; that is not an error
+			if(status.gameEnded())
+				logAi->info("%s: turn stopped, the game is over (%s)", aiName(), e.what());
+			else
+				logAi->error("%s: turn aborted: %s", aiName(), e.what());
 		}
 		onTurnFinished();
 	});
