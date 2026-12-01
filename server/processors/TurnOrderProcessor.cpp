@@ -275,6 +275,12 @@ void TurnOrderProcessor::doStartNewDay()
 	assert(awaitingPlayers.empty());
 	assert(actingPlayers.empty());
 
+	if(gameHandler->endGameIfDayCapReached())
+	{
+		gameHandler->gameServer().setState(EServerState::SHUTDOWN);
+		return;
+	}
+
 	gameHandler->onNewTurn();
 
 	bool activePlayer = false;

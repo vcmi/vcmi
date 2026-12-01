@@ -323,6 +323,9 @@ public:
 	void checkVictoryLossConditionsForPlayer(PlayerColor player);
 	void checkVictoryLossConditions(const std::set<PlayerColor> & playerColors);
 	void checkVictoryLossConditionsForAll();
+	/// Ends the game for everyone still playing, with no winner, once the day limit set in
+	/// the VCMI_MAX_DAYS environment variable has been played. Returns true if it did.
+	bool endGameIfDayCapReached();
 
 	vstd::RNG & getRandomGenerator() override;
 

@@ -47,6 +47,8 @@
 #include "../lib/battle/BattleInfo.h"
 #include "../lib/GameConstants.h"
 #include "../lib/CPlayerState.h"
+#include "../lib/gameState/GameStatistics.h"
+#include "../lib/json/JsonNode.h"
 
 // TODO: as Tow suggested these template should all be part of CClient
 // This will require rework spectator interface properly though
@@ -446,8 +448,105 @@ void ApplyClientNetPackVisitor::visitChangeObjPos(ChangeObjPos & pack)
 	callAllInterfaces(cl, &CGameInterface::invalidatePaths);
 }
 
+namespace
+{
+/// Outcome of every player whose game has ended, for the results file (VCMI_RESULTS_FILE)
+struct PlayerOutcome
+{
+	std::string outcome; // "won", "lost" or "draw" (day limit reached)
+	int day = 0;
+};
+std::map<PlayerColor, PlayerOutcome> endedPlayers;
+StatisticDataSet lastStatistic;
+
+JsonNode resourcesToJson(const TResources & resources)
+{
+	JsonNode result;
+	result.Struct();
+	for(const auto & [resource, amount] : resources)
+		result[GameResID::encode(resource.getNum())].Integer() = amount;
+	return result;
+}
+
+void writeResultsFile(CClient & cl, const CGameState & gs)
+{
+	const char * path = std::getenv("VCMI_RESULTS_FILE");
+	if(!path)
+		return;
+
+	JsonNode results;
+	results["day"].Integer() = gs.day;
+	bool anyWinner = false;
+	bool anyDraw = false;
+	for(const auto & [color, outcome] : endedPlayers)
+	{
+		anyWinner |= outcome.outcome == "won";
+		anyDraw |= outcome.outcome == "draw";
+	}
+	results["end_reason"].String() = anyWinner ? "victory" : (anyDraw ? "day_cap" : "all_lost");
+
+	results["players"].Vector();
+	for(const auto & [color, playerState] : gs.players)
+	{
+		if(!color.isValidPlayer())
+			continue;
+		JsonNode entry;
+		entry["color"].String() = color.toString();
+		auto ended = endedPlayers.find(color);
+		entry["outcome"].String() = ended != endedPlayers.end() ? ended->second.outcome : "unknown";
+		entry["ended_day"].Integer() = ended != endedPlayers.end() ? ended->second.day : gs.day;
+		auto interface = cl.playerint.find(color);
+		entry["controller"].String() = interface != cl.playerint.end() && interface->second ? interface->second->dllName : "";
+
+		// Last statistics row recorded for this player
+		const StatisticDataSetEntry * last = nullptr;
+		for(const auto & row : lastStatistic.data)
+			if(row.player == color && (!last || row.day >= last->day))
+				last = &row;
+		if(last)
+		{
+			JsonNode stats;
+			stats["day"].Integer() = last->day;
+			stats["heroes"].Integer() = last->numberHeroes;
+			stats["towns"].Integer() = last->numberTowns;
+			stats["dwellings"].Integer() = last->numberDwellings;
+			stats["artifacts"].Integer() = last->numberArtifacts;
+			stats["army_strength"].Integer() = last->armyStrength;
+			stats["total_experience"].Integer() = last->totalExperience;
+			stats["max_hero_level"].Integer() = last->maxHeroLevel;
+			stats["income"].Integer() = last->income;
+			stats["map_explored"].Float() = last->mapExploredRatio;
+			stats["town_built_ratio"].Float() = last->townBuiltRatio;
+			stats["score"].Integer() = last->score;
+			int mines = 0;
+			for(const auto & [resource, count] : last->numMines)
+				mines += count;
+			stats["mines"].Integer() = mines;
+			stats["battles_neutral"].Integer() = last->numBattlesNeutral;
+			stats["battles_won_neutral"].Integer() = last->numWinBattlesNeutral;
+			stats["battles_player"].Integer() = last->numBattlesPlayer;
+			stats["battles_won_player"].Integer() = last->numWinBattlesPlayer;
+			stats["resources"] = resourcesToJson(last->resources);
+			entry["stats"] = stats;
+		}
+		results["players"].Vector().push_back(entry);
+	}
+
+	std::ofstream out(path, std::ios::trunc);
+	out << results.toString();
+	logGlobal->info("Wrote game results to %s", path);
+}
+}
+
 void ApplyClientNetPackVisitor::visitPlayerEndsGame(PlayerEndsGame & pack)
 {
+	endedPlayers[pack.player] = {
+		pack.victoryLossCheckResult.victory() ? "won" : (pack.victoryLossCheckResult.loss() ? "lost" : "draw"),
+		static_cast<int>(gs.day)
+	};
+	if(!pack.statistic.data.empty())
+		lastStatistic = pack.statistic;
+
 	callAllInterfaces(cl, &IGameEventsReceiver::gameOver, pack.player, pack.victoryLossCheckResult);
 
 	bool localHumanWinsGame = vstd::contains(cl.playerint, pack.player) && cl.gameInfo().getPlayerState(pack.player)->human && pack.victoryLossCheckResult.victory();
@@ -481,6 +580,7 @@ void ApplyClientNetPackVisitor::visitPlayerEndsGame(PlayerEndsGame & pack)
 		if (allPlayersEndedGame)
 		{
 		logAi->info("All players have ended the game. Ending game.");
+		writeResultsFile(cl, gs);
 
 		GAME->onShutdownRequested(settings["session"]["spectate"].Bool()); // if spectator is active ask to close client or not
 		}
