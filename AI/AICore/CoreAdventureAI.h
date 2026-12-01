@@ -61,6 +61,9 @@ protected:
 	/// Called when a turn starts and after it ended (endTurn sent or turn aborted)
 	virtual void onTurnStarted() {}
 	virtual void onTurnFinished() {}
+	/// Called right before the turn is ended, with the game-state lock held and the server idle
+	/// (e.g. to store the AI's memory in the save with cc->saveLocalState)
+	virtual void onTurnEnding() {}
 
 	/// Whether dialogs go to answerQuestion; otherwise default answers are used
 	virtual bool controlsDialogs() const = 0;
@@ -74,6 +77,9 @@ protected:
 
 	/// Notifications without reply: battle_end (only when controlsBattles), game_over
 	virtual void notify(const JsonNode & message) {}
+	/// After every battle of this player, whoever fought it: {"won", "battle_id", "day", "enemy" (hero
+	/// name or "neutral"), "tile"}. Called on the network thread; keep it short.
+	virtual void onBattleResult(const JsonNode & summary) {}
 	/// Unblocks anything the front end is waiting on (sockets, HTTP calls); called by finish()
 	virtual void interrupt() {}
 
