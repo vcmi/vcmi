@@ -48,6 +48,10 @@ class AIStatus
 	bool ongoingChannelProbing; // true if AI currently explore bidirectional teleport channel exits
 
 	bool havingTurn;
+	/// Counts the turns this player was given. The next turn can start while the thread that ended
+	/// the previous one is still checking whether that worked, so "do we still have the turn" must
+	/// be asked about one particular turn.
+	int turnNumber = 0;
 
 public:
 	AIStatus(AIGateway * aiGw);
@@ -64,6 +68,10 @@ public:
 	void madeTurn();
 	void waitTillFree();
 	bool haveTurn();
+	/// The turn that started last (see turnNumber)
+	int currentTurn();
+	/// Whether the player still has the turn that currentTurn() returned as `turn`
+	bool haveTurn(int turn);
 	void attemptedAnsweringQuestion(QuestionID questionID, int answerRequestID);
 	void receivedAnswerConfirmation(int answerRequestID, int result);
 	void heroVisit(const CGObjectInstance * obj, bool started);
