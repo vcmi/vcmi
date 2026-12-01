@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .controller import BaseBot
+
 # Object types worth walking to (VCMI object type names)
 WANTED_ONCE = {"resource", "treasureChest", "artifact", "campfire", "scholar",
                "seaChest", "flotsam", "shipwreckSurvivor", "pandoraBox"}
@@ -24,11 +26,110 @@ def _affordable(cost: dict[str, int], have: dict[str, int]) -> bool:
     return all(have.get(res, 0) >= amount for res, amount in cost.items())
 
 
-class GreedyBot:
-    def __init__(self) -> None:
+BATTLE_WIDTH = 17
+
+SKILL_PRIORITY = ["offence", "armorer", "logistics", "archery", "leadership", "wisdom",
+                  "earthMagic", "airMagic", "tactics", "pathfinding", "luck", "resistance"]
+DAMAGE_SPELLS = ["implosion", "chainLightning", "lightningBolt", "iceBolt", "fireball",
+                 "frostRing", "inferno", "meteorShower", "magicArrow"]
+
+
+def hex_distance(a: int, b: int) -> int:
+    """VCMI's BattleHex::getDistance."""
+    y1, y2 = a // BATTLE_WIDTH, b // BATTLE_WIDTH
+    x1, x2 = a % BATTLE_WIDTH + y1 // 2, b % BATTLE_WIDTH + y2 // 2
+    dx, dy = x2 - x1, y2 - y1
+    if (dx >= 0 and dy >= 0) or (dx < 0 and dy < 0):
+        return max(abs(dx), abs(dy))
+    return abs(dx) + abs(dy)
+
+
+def _name(key: str) -> str:
+    return key.split(":")[-1]
+
+
+class GreedyBot(BaseBot):
+    """Controls the adventure map, battles and dialogs with simple rules."""
+
+    def __init__(self, battles: bool = True, dialogs: bool = True) -> None:
+        self.external_battles = battles
+        self.external_dialogs = dialogs
         self.day = -1
         self.tried: set[str] = set()      # actions already attempted this turn
         self.done_objects: set[int] = set()  # one-time objects we already took
+
+    def config(self) -> dict[str, Any]:
+        return {"type": "config",
+                "battles": "external" if self.external_battles else "auto",
+                "dialogs": "external" if self.external_dialogs else "auto"}
+
+    # --- dialogs ---------------------------------------------------------
+
+    def answer(self, q: dict[str, Any]) -> dict[str, Any]:
+        choices = q["choices"]
+        values = [c["value"] for c in choices]
+        kind = q["kind"]
+        if kind == "level_up":
+            for wanted in SKILL_PRIORITY:
+                for c in choices:
+                    if _name(c["label"]) == wanted:
+                        return {"value": c["value"]}
+        elif kind == "choose":
+            # treasure-style choices: experience beats gold
+            for c in choices:
+                if c["label"].startswith("experience"):
+                    return {"value": c["value"]}
+        elif kind == "yes_no":
+            return {"value": 1}
+        elif kind == "recruit":
+            orders = [{"creature": o["creature_id"], "amount": o["available"]}
+                      for o in sorted(q["offers"], key=lambda o: -o["cost"].get("gold", 0))
+                      if o["available"] > 0]
+            return {"value": 0, "recruit": orders}
+        return {"value": q["default"] if q["default"] in values else values[0]}
+
+    # --- battles ---------------------------------------------------------
+
+    def battle(self, b: dict[str, Any]) -> dict[str, Any]:
+        units = {u["id"]: u for u in b["units"]}
+        me = units[b["active"]]
+        enemies = [u for u in b["units"] if not u["mine"] and not u["turret"]]
+        if not enemies:
+            return {"type": "defend"}
+
+        def threat(u):
+            return u["count"] * (u["min_damage"] + u["max_damage"])
+
+        # Hero spell first: strongest damage spell on the most threatening enemy it can hit
+        spells = {_name(s["name"]): s for s in b["spells"]}
+        for wanted in DAMAGE_SPELLS:
+            spell = spells.get(wanted)
+            if not spell:
+                continue
+            targets = [t for t in spell["targets"] if t["unit"] in units and not units[t["unit"]]["mine"]]
+            if targets:
+                best = max(targets, key=lambda t: threat(units[t["unit"]]))
+                return {"type": "cast", "spell": spell["id"], "target_hex": best["hex"]}
+
+        if b["ranged"]:
+            target = max(b["ranged"], key=lambda uid: threat(units[uid]))
+            return {"type": "shoot", "target": target}
+
+        if b["melee"]:
+            best = max(b["melee"], key=lambda m: (threat(units[m["target"]]), m["from"] == me["pos"]))
+            return {"type": "melee", "target": best["target"], "from": best["from"]}
+
+        if me["shooter"]:
+            return {"type": "defend"}
+
+        if b["moves"]:
+            def closeness(hex_):
+                return min(hex_distance(hex_, e["pos"]) for e in enemies)
+            return {"type": "move", "hex": min(b["moves"], key=closeness)}
+
+        return {"type": "defend"}
+
+    # --- adventure map ---------------------------------------------------
 
     def act(self, state: dict[str, Any]) -> dict[str, Any]:
         if state["day"] != self.day:
@@ -95,6 +196,16 @@ class GreedyBot:
                                key=f"explore:{hero['id']}:{spot['pos']}")
                 if a:
                     return a
+            # Nothing left on this landmass: take a visible boat
+            if not hero["in_boat"]:
+                boats = [o for o in state["objects"] if o["type"] == "boat"
+                         and str(hero["id"]) in o["reach"] and o["reach"][str(hero["id"])]["turns"] == 0]
+                if boats:
+                    boat = min(boats, key=lambda o: o["reach"][str(hero["id"])]["cost"])
+                    a = self._once({"type": "move", "hero": hero["id"], "to": boat["pos"]},
+                                   key=f"boat:{hero['id']}:{boat['id']}")
+                    if a:
+                        return a
 
         return {"type": "end_turn"}
 

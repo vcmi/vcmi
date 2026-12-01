@@ -30,13 +30,15 @@ def main() -> int:
     p.add_argument("--max-days", type=int, default=0, help="end the game with no winner after this many days (0 = no cap)")
     p.add_argument("--max-seconds", type=float, default=600, help="safety net: kill the client after this long")
     p.add_argument("--run-name", default=time.strftime("bridge-%Y%m%d-%H%M%S"))
+    p.add_argument("--auto-battles", action="store_true", help="let VCMI's BattleAI fight for the bot")
+    p.add_argument("--auto-dialogs", action="store_true", help="let VCMI answer dialogs for the bot")
     p.add_argument("--dump-first-state", action="store_true")
     args = p.parse_args()
 
     run_dir = RUNS / args.run_name
     run_dir.mkdir(parents=True, exist_ok=True)
 
-    controller = Controller(GreedyBot(), port=args.port)
+    controller = Controller(GreedyBot(battles=not args.auto_battles, dialogs=not args.auto_dialogs), port=args.port)
     result: dict = {}
 
     def serve():
@@ -84,6 +86,13 @@ def main() -> int:
         "states": log.states,
         "actions": log.actions,
         "failed_actions": log.failed_actions,
+        "questions": log.questions,
+        "battle_turns": log.battle_turns,
+        "battle_actions": log.battle_actions,
+        "failed_battle_actions": log.failed_battle_actions,
+        "battles_won": log.battles_won,
+        "battles_lost": log.battles_lost,
+        "bot_errors": log.errors,
         "game_over_events": log.game_over,
         "error": result.get("error"),
         "run_dir": str(run_dir),
