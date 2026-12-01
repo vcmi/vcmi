@@ -549,9 +549,13 @@ bool CServerHandler::applyCommandLineOpponents()
 		auto player = si->playerInfos.find(color);
 		if(player == si->playerInfos.end())
 			continue;
-		if(!appliedCommandLineOpponents.emplace(si->mapname, color).second)
-			continue;
+		// sent once per map and colour, so a change the user makes afterwards stays; but sent again
+		// when the slot is empty, which only happens when the map was selected again (the picker
+		// never sets an empty opponent)
+		const bool sentBefore = !appliedCommandLineOpponents.emplace(si->mapname, color).second;
 		if(player->second.opponent == opponent.String())
+			continue;
+		if(sentBefore && !player->second.opponent.empty())
 			continue;
 		if(!player->second.isControlledByAI())
 		{
@@ -562,6 +566,23 @@ bool CServerHandler::applyCommandLineOpponents()
 		sent = true;
 	}
 	return sent;
+}
+
+void CServerHandler::applyRememberedOpponents()
+{
+	const JsonNode & remembered = settings["ai"]["modelOpponents"]["lastOpponents"];
+	if(!isHost() || !si || si->mode != EStartMode::NEW_GAME || !remembered.isStruct())
+		return;
+
+	// The picker never sets an empty opponent (it offers Nullkiller2 by name), so an empty computer
+	// slot has not been chosen yet: also after the map is selected again, which resets the slots
+	for(const auto & [color, player] : si->playerInfos)
+	{
+		const std::string opponent = remembered[color.toString()].String();
+		if(opponent.empty() || !player.opponent.empty() || !player.isControlledByAI())
+			continue;
+		setPlayerOpponent(color, opponent);
+	}
 }
 
 void CServerHandler::setPlayerHandicap(PlayerColor color, Handicap handicap) const

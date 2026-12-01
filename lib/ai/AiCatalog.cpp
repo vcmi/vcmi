@@ -63,6 +63,53 @@ ModelKind OpponentId::kind() const
 	return boost::algorithm::ends_with(router, "-decisions") ? ModelKind::DECISION : ModelKind::CHAT;
 }
 
+std::string displayName(const std::string & opponentId)
+{
+	if(opponentId.empty())
+		return "Default AI";
+	auto id = OpponentId::parse(opponentId);
+	if(!id)
+		return opponentId;
+	if(id->isBuiltin())
+		return id->model;
+	if(id->isExternal())
+		return "External bot (port " + id->model + ")";
+
+	std::string name = id->model;
+	auto slash = name.rfind('/');
+	if(slash != std::string::npos)
+		name = name.substr(slash + 1);
+	for(const std::string prefix : {"global.anthropic.", "us.anthropic.", "eu.anthropic.", "apac.anthropic.", "anthropic.", "openai.", "~"})
+		if(boost::algorithm::starts_with(name, prefix))
+			name = name.substr(prefix.size());
+	if(boost::algorithm::ends_with(name, "-latest"))
+		name.resize(name.size() - 7);
+
+	// Words capitalised, version numbers joined with dots: claude-opus-5-5 -> Claude Opus 5.5
+	std::vector<std::string> parts;
+	boost::split(parts, name, boost::is_any_of("-_ "), boost::token_compress_on);
+	std::string result;
+	bool lastWasNumber = false;
+	for(auto & part : parts)
+	{
+		if(part.empty())
+			continue;
+		const bool number = std::all_of(part.begin(), part.end(), [](char c){ return std::isdigit(static_cast<unsigned char>(c)) || c == '.'; });
+		if(number && lastWasNumber)
+			result += "." + part;
+		else
+		{
+			if(part == "gpt" || part == "ai")
+				boost::algorithm::to_upper(part);
+			else
+				part[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(part[0])));
+			result += (result.empty() ? "" : " ") + part;
+		}
+		lastWasNumber = number;
+	}
+	return result.empty() ? opponentId : result;
+}
+
 #ifdef ENABLE_LIBCURL
 
 Catalog Catalog::build(const AiConfig & config, const HttpClient & http)

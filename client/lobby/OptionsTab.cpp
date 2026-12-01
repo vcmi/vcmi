@@ -11,6 +11,7 @@
 #include "OptionsTab.h"
 
 #include "CSelectionBase.h"
+#include "OpponentPicker.h"
 
 #include "../CServerHandler.h"
 #include "../GameEngine.h"
@@ -46,6 +47,7 @@
 #include "../../lib/networkPacks/PacksForLobby.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/CConfigHandler.h"
+#include "../../lib/ai/AiCatalog.h"
 #include "../../lib/mapping/CMapInfo.h"
 #include "../../lib/mapping/CMapHeader.h"
 #include "../../lib/GameLibrary.h"
@@ -66,6 +68,10 @@ OptionsTab::OptionsTab()
 
 void OptionsTab::recreate()
 {
+	// The opponent pickers list the AI router's models; start loading them early
+	if(GAME->server().isHost())
+		OpponentCatalog::get().ensureFresh();
+
 	entries.clear();
 	humanPlayers = 0;
 
@@ -1078,7 +1084,25 @@ OptionsTab::PlayerOptionsEntry::PlayerOptionsEntry(const PlayerSettings & S, con
 	}};
 
 	background = std::make_shared<CPicture>(ImagePath::builtin(bgs[s->color]), 0, 0);
-	if(s->isControlledByAI() || GAME->server().isGuest())
+	if(s->isControlledByAI())
+	{
+		// Who plays this computer slot: the built-in AI or an AI model (W5 in docs/ai/PLAN-ai-opponents.md)
+		const std::string opponentName = s->opponent.empty() ? settings["ai"]["adventureEnemyAI"].String() : AiRouter::displayName(s->opponent);
+		labelPlayerName = std::make_shared<CLabel>(55, 10, EFonts::FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, opponentName, 95);
+		const PlayerColor slotColor = s->color;
+		const std::string slotOpponent = s->opponent;
+		const bool canChoose = GAME->server().isHost() && SEL->screenType != ESelectionScreen::scenarioInfo;
+		opponentArea = std::make_shared<LRClickableArea>(Rect(6, 3, 95, 15), [slotColor, slotOpponent, canChoose]()
+		{
+			if(canChoose)
+				OpponentPickerWindow::open(slotColor, slotOpponent);
+		}, [slotOpponent]()
+		{
+			CRClickPopup::createAndPush(OpponentCatalog::get().describe(slotOpponent)
+				+ (GAME->server().isHost() ? "\n\nClick the name to choose who plays this slot." : ""));
+		});
+	}
+	else if(GAME->server().isGuest())
 		labelPlayerName = std::make_shared<CLabel>(55, 10, EFonts::FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, name, 95);
 	else
 		labelPlayerNameEdit = std::make_shared<CTextInputWithConfirm>(Rect(6, 3, 95, 15), EFonts::FONT_SMALL, ETextAlignment::CENTER, name, false, [this](){ updateName(); });

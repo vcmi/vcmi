@@ -37,6 +37,11 @@ struct DLL_LINKAGE OpponentId
 	ModelKind kind() const;
 };
 
+/// A short name for people: "litellm:global.anthropic.claude-opus-5-5" -> "Claude Opus 5.5",
+/// "openai-decisions:gpt-6-luna" -> "GPT 6 Luna", "builtin:Nullkiller2" -> "Nullkiller2",
+/// "external:7777" -> "External bot (port 7777)"; empty -> "Default AI"
+DLL_LINKAGE std::string displayName(const std::string & opponentId);
+
 #ifdef ENABLE_LIBCURL
 
 /// What the configured routers offer

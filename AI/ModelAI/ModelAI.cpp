@@ -60,19 +60,6 @@ std::string plainLine(const std::string & text, size_t maxChars)
 	return result;
 }
 
-/// "litellm:global.anthropic.claude-haiku-5-5" -> "claude-haiku-5-5"
-std::string shortModelName(const std::string & model)
-{
-	std::string name = model;
-	auto slash = name.rfind('/');
-	if(slash != std::string::npos)
-		name = name.substr(slash + 1);
-	for(const std::string prefix : {"global.anthropic.", "anthropic.", "us.anthropic.", "eu.anthropic.", "openai.", "~"})
-		if(boost::algorithm::starts_with(name, prefix))
-			name = name.substr(prefix.size());
-	return name.empty() ? model : name;
-}
-
 std::string fileSafe(const std::string & text)
 {
 	std::string result;
@@ -121,7 +108,7 @@ ModelAI::ModelAI(const std::string & opponentId)
 	, cancellation(std::make_shared<HttpCancellation>())
 #endif
 {
-	displayName = id ? shortModelName(id->model) : opponentId;
+	displayName = AiRouter::displayName(opponentId);
 }
 
 ModelAI::~ModelAI()
