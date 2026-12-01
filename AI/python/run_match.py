@@ -18,8 +18,10 @@ from pathlib import Path
 from vcmi_bridge.controller import Controller
 from vcmi_bridge.greedy import GreedyBot
 
-VCMI_BIN = Path(os.environ.get("VCMI_BIN", Path.home() / "Documents/vcmi-work/vcmi/build/bin"))
-RUNS = Path(os.environ.get("VCMI_RUNS_DIR", Path.home() / "Documents/vcmi-work/runs"))
+REPO = Path(__file__).resolve().parents[2]
+# vcmiclient folder (default: the fork's own build) and where run folders go
+VCMI_BIN = Path(os.environ.get("VCMI_BIN", REPO / "build" / "bin"))
+RUNS = Path(os.environ.get("VCMI_RUNS_DIR", REPO / "build" / "ai-runs"))
 
 
 def main() -> int:

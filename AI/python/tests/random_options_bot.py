@@ -1,4 +1,4 @@
-# Usage: python3 tools/random_options_bot.py Maps/bench/<map> <port> <max_days> <run_name> [seed]
+# Usage: python3 tests/random_options_bot.py Maps/bench/<map> <port> <max_days> <run_name> [seed]
 """Plays only actions taken from the state's "options" list, at random, and reports how many were rejected.
 
 Every option is meant to be an action the server accepts right now, so the expected count is 0.

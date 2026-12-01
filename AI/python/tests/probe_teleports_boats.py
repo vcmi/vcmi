@@ -1,9 +1,11 @@
-# Usage: python3 tools/probe_teleports_boats.py Maps/bench/<map> <port> <max_days> <run_name>
+# Usage: python3 tests/probe_teleports_boats.py Maps/bench/<map> <port> <max_days> <run_name>
 """Probe bot: actively uses teleports, shipyards and boats, and reports what happened."""
 import json, os, subprocess, sys, threading, collections
-sys.path.insert(0, os.path.expanduser("~/Documents/vcmi-work/vcmi-bridge"))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from vcmi_bridge.controller import Controller
 from vcmi_bridge.greedy import GreedyBot
+from run_match import VCMI_BIN, RUNS
 
 TELEPORTS = {"monolithTwoWay", "monolithOneWayEntrance", "subterraneanGate"}
 events = []
@@ -94,11 +96,11 @@ class ProbeBot(GreedyBot):
 mapname, port, days, run = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
 c = Controller(ProbeBot(), port=port)
 t = threading.Thread(target=c.serve, daemon=True); t.start()
-rd = os.path.expanduser(f"~/Documents/vcmi-work/runs/{run}"); os.makedirs(rd, exist_ok=True)
+rd = str(RUNS / run); os.makedirs(rd, exist_ok=True)
 env = dict(os.environ, VCMI_EXTERNAL_AI_PLAYERS="red", VCMI_EXTERNAL_AI_PORT=str(port), VCMI_MAX_DAYS=days,
            VCMI_RESULTS_FILE=os.path.join(rd, "results.json"))
 p = subprocess.run(["./vcmiclient", "--headless", "--testmap", mapname, "--logLocation", rd],
-                   cwd=os.path.expanduser("~/Documents/vcmi-work/vcmi/build/bin"), env=env,
+                   cwd=VCMI_BIN, env=env,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
 t.join(5)
 res = json.load(open(os.path.join(rd, "results.json"))) if os.path.exists(os.path.join(rd, "results.json")) else None

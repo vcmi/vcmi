@@ -1,6 +1,6 @@
 # Plan: pick any AI model as a VCMI opponent
 
-Status: W0 partly done (fork created, first PR open). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service. Updated the same day with the fork, PR #1 and the known Nullkiller2 crash.
+Status: milestone A in review (W1 and the bridge move as stacked PRs #2 and #3); milestone B under way. Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service. Updated the same day with the fork, PR #1 and the known Nullkiller2 crash.
 Owner: the user. Audience: the agent that will build it.
 
 ## 1. Goal
@@ -46,12 +46,15 @@ Code today:
   - **Opponent choice per colour** comes from env `VCMI_EXTERNAL_AI_PLAYERS`, read in `client/Client.cpp` `CClient::initPlayerInterfaces`.
   - **Day cap:** `VCMI_MAX_DAYS` (server side). **Results:** `VCMI_RESULTS_FILE` (client side).
   - **Shutdown fixes:** in `client/Client.h` (`ThreadSafeVector`) and `AI/Nullkiller2/AIGateway.cpp`.
-- **vcmi-bridge** `~/Documents/vcmi-work/vcmi-bridge` (GPL):
-  - the Python controller (`BaseBot` hooks), `greedy.py` and `run_match.py`;
-  - `README.md` with the full protocol v2 reference;
-  - this plan, and `.env.example` plus a gitignored `.env` the user fills in.
+- **W1, shared AI core** ([PR #2](https://github.com/ericmarcos/vcmi-ai/pull/2), branch `w1-ai-core`, stacked on PR #1): `AI/AICore` holds `PlayerView`, `OptionEnumerator` (battle options and the new adventure-map `options` list in every `state`), `ActionExecutor`, `ServerStatus` and `CoreAdventureAI`, the `CAdventureAI` base with decision hooks. `ExternalAI` is a thin socket front end, now on `boost::asio`. Same batch before and after: 8/8 bot games and 4/4 all-Nullkiller2 games clean, 0 failed actions; teleports and boats still work; a random-options bot had 0 of 481 options rejected.
+- **The Python bridge is in the fork** ([PR #3](https://github.com/ericmarcos/vcmi-ai/pull/3), branch `w0-bridge-move`, stacked on PR #2), imported with `git subtree` so its history is kept:
+  - `AI/python/`: the controller (`BaseBot` hooks), `greedy.py`, `run_match.py` and `README.md` with the protocol v2 reference;
+  - `AI/python/tests/`: `probe_teleports_boats.py` and `random_options_bot.py`;
+  - `AI/.env.example`; the user's filled-in copy (`AI/.env`, or any `*.ai.env`) is gitignored;
+  - this plan, in `docs/ai/`.
+  - The old `~/Documents/vcmi-work/vcmi-bridge` repo is frozen; it still holds the user's `.env`.
 
-Verified: dozens of headless games with 0 rejected actions, including battles, dialogs, teleports and boats. Not yet tried in the GUI with a human player. Sockets are POSIX only.
+Verified: dozens of headless games with 0 rejected actions, including battles, dialogs, teleports and boats. Not yet tried in the GUI with a human player. The socket now uses `boost::asio`, but no Windows build has been tried yet (needs CI).
 
 **CI:** VCMI's build workflow (`.github/workflows/github.yml`, triggered on `pull_request` and on pushes to `develop`) hasn't run on the fork yet. GitHub disables workflows on new forks until the owner enables them on the Actions tab. **The user needs to click "enable" at https://github.com/ericmarcos/vcmi-ai/actions** before CI results exist.
 
@@ -134,8 +137,10 @@ No official C++ SDK exists from OpenAI or Anthropic. Community libraries (liboai
   lib/network/HttpClient.{h,cpp}   generalised from HttpDownloader (W2)
   lib/ai/             router clients + AiConfig (usable from lobby and AI)
   config/ai/          prompts, tool schemas, profiles, priority lists (D10)
-  ai/python/          today's vcmi-bridge (controller, bots, run_match.py, mock router)
-  ai/.env.example     configuration template (the user's filled .env is gitignored)
+  AI/python/          today's vcmi-bridge (controller, bots, run_match.py, mock router)
+  AI/.env.example     configuration template (the user's filled .env is gitignored)
+                      (under AI/, not a separate ai/: the two would be one folder on the
+                      case-insensitive file systems of macOS and Windows)
   docs/ai/            this plan, protocol reference, operator guide
 ```
 
@@ -148,9 +153,9 @@ Roughly in order. Each one ends with something runnable.
 - Done:
   - The user created the fork, `ericmarcos/vcmi-ai`.
   - `external-ai` was rebased onto `develop`, pushed, and opened as PR #1.
+  - vcmi-bridge moved into `AI/python/` with its history (`git subtree add`), this plan into `docs/ai/`, `.env.example` into `AI/` (PR #3). The plan first said `ai/python/`, but `ai/` and the existing `AI/` are the same folder on macOS and Windows, so the bridge lives in `AI/python/`.
 - To do:
   - Merge PR #1 once CI is green, which needs the Actions tab enabled first (§2).
-  - Move vcmi-bridge into `ai/python/` keeping its history (`git subtree add` or a filtered import), with this plan in `docs/ai/`. Do this as its own PR.
   - Message the VCMI maintainers about the `vcmi-ai` name (§1).
 - **Rename for side-by-side installs.** The app name is still open (§10); use a working name until the user picks one. Change:
   - the executable and bundle names;
@@ -162,6 +167,9 @@ Roughly in order. Each one ends with something runnable.
 
 ### W1. Extract the shared AI core
 
+Status: done in PR #2. The adventure-map options are each a valid action plus `id`, `desc` and hints; see `AI/python/README.md`.
+
+
 - Move these from `AI/ExternalAI/ExternalAI.cpp` into `AI/AICore`, with `ExternalAI` keeping only the socket front end:
   - `describeState` / `describeHero` / `describeTown` (frontier, reach);
   - battle option enumeration (`playBattleTurn`);
@@ -170,7 +178,7 @@ Roughly in order. Each one ends with something runnable.
   - the status tracking (battles, visits, questions, movement, `waitTillFree`).
 - **Add adventure-map option enumeration** (`OptionEnumerator`), which decision models need. Each option is a compact list of candidate actions the server would accept now, with a stable id and a one-line description. Example: `{"id":"move:h12:o345","type":"move","hero":12,"to":[..],"target":"mine","turns":0}`.
 - **Port the socket to `boost::asio`** for Windows.
-- Acceptance: the existing Python probes and `run_match.py` batches pass unchanged, with 0 rejected actions. Port the probe scripts into `ai/python/tests/` first, so this refactor is checked against them.
+- Acceptance: the existing Python probes and `run_match.py` batches pass unchanged, with 0 rejected actions. Port the probe scripts into `AI/python/tests/` first, so this refactor is checked against them.
 
 ### W2. HTTP client and router clients
 
@@ -283,7 +291,7 @@ Each needs a probe test, like the teleport and boat probes.
   - latency, tokens and cost.
   - Secrets are redacted. This is the input for "analyse my game" later.
 - **Results file**: extend it with per-player calls, tokens, cost and fallbacks.
-- **Mock router**: a small Python server under `ai/python/tests/` that speaks the OpenAI-compatible and decisions endpoints and replays recorded replies, so full games run in CI at no cost.
+- **Mock router**: a small Python server under `AI/python/tests/` that speaks the OpenAI-compatible and decisions endpoints and replays recorded replies, so full games run in CI at no cost.
 - **Eval batches**: headless model vs Nullkiller2 and model vs model, reporting win rate, days to win and cost per game. Reuse heroes-bench's tournament and OpenSkill ideas.
 - **Stability check**: batches of headless games must all exit 0, as in today's checks.
 
@@ -296,15 +304,15 @@ Each needs a probe test, like the teleport and boat probes.
 
 ## 6. Milestones
 
-| Milestone | Contains | Demo |
-|---|---|---|
-| A | W0, W1 | The fork builds in CI, installs next to official VCMI, and today's Python bots still play through the shared core |
-| B | W2, W3, W4 | `--opponent blue=litellm:...` creates a `ModelAI` that lists models and makes calls; `--ai-check` works |
-| C | W6 | A chat model plays a full game headless within budget; cost report |
-| D | W5 | Human vs "Opus 5.5" picked in the lobby; save and load keep it |
-| E | W7 | Jev and `gpt-6-luna` battles; composite profile |
-| F | W8, W9 | Model opponents use markets, exchanges and spells; eval batches with win rates |
-| G | W10 | Settings window, keychain |
+| Milestone | Contains | Demo | Status |
+|---|---|---|---|
+| A | W0, W1 | The fork builds in CI, installs next to official VCMI, and today's Python bots still play through the shared core | In review: W1 (PR #2) and the bridge move (PR #3). Not done: CI (Actions not enabled on the fork) and the side-by-side rename (app name undecided) |
+| B | W2, W3, W4 | `--opponent blue=litellm:...` creates a `ModelAI` that lists models and makes calls; `--ai-check` works | In progress |
+| C | W6 | A chat model plays a full game headless within budget; cost report | |
+| D | W5 | Human vs "Opus 5.5" picked in the lobby; save and load keep it | |
+| E | W7 | Jev and `gpt-6-luna` battles; composite profile | |
+| F | W8, W9 | Model opponents use markets, exchanges and spells; eval batches with win rates | |
+| G | W10 | Settings window, keychain | |
 
 ## 7. Upstream strategy
 
@@ -331,7 +339,7 @@ Offer these to VCMI as separate pull requests, smallest first. Each one merged s
 
 ## 9. Configuration reference
 
-Precedence: flag, then process env var, then env file, then settings, then default. `ai/.env.example` holds the same list.
+Precedence: flag, then process env var, then env file, then settings, then default. `AI/.env.example` holds the same list.
 
 | Env var | Flag | Default | Meaning |
 |---|---|---|---|
@@ -356,7 +364,7 @@ Precedence: flag, then process env var, then env file, then settings, then defau
 
 Kept for the socket path: `VCMI_EXTERNAL_AI_PLAYERS` (superseded by `--opponent ...=external:<port>`) and `VCMI_EXTERNAL_AI_PORT`.
 
-The user's filled-in `.env` is currently at `~/Documents/vcmi-work/vcmi-bridge/.env`. When the bridge moves into the fork (W0), keep it gitignored and point `VCMI_AI_ENV_FILE` at it for development.
+The user's filled-in `.env` is still at `~/Documents/vcmi-work/vcmi-bridge/.env`. For development, point `VCMI_AI_ENV_FILE` at it, or copy it to `AI/.env` in the fork (gitignored).
 
 ## 10. Open questions for the user
 
@@ -368,7 +376,7 @@ The user's filled-in `.env` is currently at `~/Documents/vcmi-work/vcmi-bridge/.
 
 - Build: `cd ~/Documents/vcmi-work/vcmi/build && ninja` (Ninja, RelWithDebInfo, already configured).
 - Fork and PRs: https://github.com/ericmarcos/vcmi-ai (PR #1: https://github.com/ericmarcos/vcmi-ai/pull/1).
-- Run a Python-bot match today: `python3 run_match.py --map Maps/bench/s2p_seed1 --external red --max-days 60` (in vcmi-bridge).
+- Run a Python-bot match today: `python3 run_match.py --map Maps/bench/s2p_seed1 --external red --max-days 60` (in `AI/python`).
 - Test maps: `~/Library/Application Support/vcmi/Maps/bench/` (`s2p_seed1`, `l4p_seed2` with two levels and monoliths, `w2p_normal`, `w2p_islands` with boats). Generate more with `./vcmieditor --generate <path>.vmap --width 72 --height 72 --levels 1 --players 2 --seed N --water normal|islands`.
 - Code to touch:
   - shared core source: `AI/ExternalAI/ExternalAI.{h,cpp}`;

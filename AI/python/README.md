@@ -1,8 +1,14 @@
-# vcmi-bridge (prototype)
+# Python bots for ExternalAI
 
-Drive a VCMI player from Python. The C++ side is `AI/ExternalAI` on the `external-ai` branch of the VCMI clone in `~/Documents/vcmi-work/vcmi`.
+Drive a VCMI player from Python over a local socket. The C++ side is `AI/ExternalAI`, a thin socket front end over the shared AI core in `AI/AICore`. This folder was the separate `vcmi-bridge` repository until it moved into the fork (its history is kept). The plan for model opponents is `docs/ai/PLAN-ai-opponents.md`.
+
+Licence: GPL-2.0-or-later, like the rest of the fork.
+
+Paths: `run_match.py` starts `vcmiclient` from `build/bin` of this checkout (override with `VCMI_BIN`) and writes run folders to `build/ai-runs` (override with `VCMI_RUNS_DIR`). Maps are looked up in VCMI's data folder, e.g. `Maps/bench/s2p_seed1` for `~/Library/Application Support/vcmi/Maps/bench/s2p_seed1.vmap` on macOS.
 
 ## Run a match
+
+From `AI/python`:
 
 ```bash
 python3 run_match.py --map Maps/bench/s2p_seed1 --external red --max-days 60
@@ -59,7 +65,7 @@ Every VCMI message that needs a reply gets exactly one, in order. Only what the 
 - **Heroes:** `id`, `name`, `pos`, `movement`, `mana`, `level`, `army`, `in_town`, `in_boat`, and `frontier` (up to 5 cheapest reachable tiles next to unexplored fog).
 - **Towns:** `built`, `can_build` (with cost), `recruit` (with availability and cost), `garrison`, `built_today`, `has_shipyard`.
 - **Objects:** every visible visitable object, with `reach` keyed by hero id: `{turns, cost}`.
-- **Options:** the actions the server would accept right now, built from the same state. Each option is itself a valid action (send it back as is) plus `id` (stable within the state, e.g. `move:h12:o345`, `build:t3:b11`), `desc` (one line) and hints for moves (`target`, `target_type`, `turns`, `cost`). Covered: builds and recruits you can afford, hero hiring, boats, garrison transfers, moves to objects and exploration tiles reachable today (the 25 cheapest objects per hero), and `end_turn`. Decision models choose from this list; `tools/random_options_bot.py` checks that none is rejected.
+- **Options:** the actions the server would accept right now, built from the same state. Each option is itself a valid action (send it back as is) plus `id` (stable within the state, e.g. `move:h12:o345`, `build:t3:b11`), `desc` (one line) and hints for moves (`target`, `target_type`, `turns`, `cost`). Covered: builds and recruits you can afford, hero hiring, boats, garrison transfers, moves to objects and exploration tiles reachable today (the 25 cheapest objects per hero), and `end_turn`. Decision models choose from this list; `tests/random_options_bot.py` checks that none is rejected.
 
 | action | fields |
 |---|---|
@@ -107,6 +113,18 @@ One `battle` message per turn of each of your units:
 | `auto` | VCMI's BattleAI acts for this unit |
 
 Every reply is checked against the listed options before it reaches the server. An invalid one is reported in the next `last_result` and that unit's turn goes to BattleAI, so a bad reply can't stall the game. Tactics phases, catapults and first aid tents always use BattleAI.
+
+## Tests
+
+Each test starts a headless game and prints a summary; all should report 0 failed actions.
+
+```bash
+python3 tests/probe_teleports_boats.py Maps/bench/l4p_seed2 7790 40 probe-l4p
+python3 tests/probe_teleports_boats.py Maps/bench/w2p_islands 7791 90 probe-islands
+python3 tests/random_options_bot.py Maps/bench/s2p_seed1 7792 30 random-options
+```
+
+`probe_teleports_boats.py` walks through monoliths and back, builds shipyards and boats and boards them. Boats are only boarded once the bot's island is explored, so use 90 days on `w2p_islands`.
 
 ## Not yet
 

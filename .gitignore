@@ -78,3 +78,9 @@ compile_commands.json
 # CLion
 .idea/
 .qtcreator/
+
+# AI opponents: the user's own router keys and model ids (see AI/.env.example)
+AI/.env
+AI/**/.env
+*.ai.env
+AI/python/**/__pycache__/
