@@ -610,7 +610,7 @@
 			"type" : "object",
 			"additionalProperties" : false,
 			"default" : {},
-			"required" : [ "adventureAlliedAI", "adventureEnemyAI", "combatEnemyAI", "combatAlliedAI", "combatNeutralAI" ],
+			"required" : [ "adventureAlliedAI", "adventureEnemyAI", "combatEnemyAI", "combatAlliedAI", "combatNeutralAI", "modelOpponents" ],
 			"properties" : {
 				"adventureAlliedAI" : {
 					"type" : "string",
@@ -636,6 +636,24 @@
 					"type" : "string",
 					"enum" : [ "EmptyAI", "StupidAI", "BattleAI", "MMAI" ],
 					"default" : "BattleAI"
+				},
+				"modelOpponents" : {
+					"type" : "object",
+					"additionalProperties" : false,
+					"default" : {},
+					"description" : "AI model opponents. Never put API keys here: use env vars, an env file or flags (see docs/ai/PLAN-ai-opponents.md section 9). Env vars and flags override these values",
+					"required" : [ "routerUrl", "battles", "dialogs", "maxCostUsd", "maxTurnCostUsd", "callTimeoutS", "turnTimeoutS", "transcriptsDir", "envFile" ],
+					"properties" : {
+						"routerUrl" : { "type" : "string", "default" : "" },
+						"battles" : { "type" : "string", "enum" : [ "", "auto", "model" ], "default" : "" },
+						"dialogs" : { "type" : "string", "enum" : [ "model", "default" ], "default" : "model" },
+						"maxCostUsd" : { "type" : "number", "default" : 20 },
+						"maxTurnCostUsd" : { "type" : "number", "default" : 0 },
+						"callTimeoutS" : { "type" : "number", "default" : 60 },
+						"turnTimeoutS" : { "type" : "number", "default" : 300 },
+						"transcriptsDir" : { "type" : "string", "default" : "" },
+						"envFile" : { "type" : "string", "default" : "" }
+					}
 				}
 			}
 		},

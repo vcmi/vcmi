@@ -1,6 +1,6 @@
 # Plan: pick any AI model as a VCMI opponent
 
-Status: milestone A in review (W1 and the bridge move as stacked PRs #2 and #3); milestone B under way (W2 in PR #4). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service. Updated the same day with the fork, PR #1 and the known Nullkiller2 crash.
+Status: milestone A in review (W1 and the bridge move as stacked PRs #2 and #3); milestone B under way (W2 in PR #4, W3 in PR #5). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service. Updated the same day with the fork, PR #1 and the known Nullkiller2 crash.
 Owner: the user. Audience: the agent that will build it.
 
 ## 1. Goal
@@ -59,7 +59,13 @@ Code today:
   - Cost: LiteLLM's `x-litellm-response-cost` header; else Jev's `usage.cost`; else tokens × price (model info, or $0.10 per million uncached input tokens for `gpt-6-luna`).
   - `AI/python/tests/mock_router.py` speaks all of these endpoints; `AI/python/tests/run_cpp_tests.sh` runs the C++ tests (`test/ai`) against it.
   - LiteLLM (v1.104.2+) serves decision models natively on `/v1/decisions` and `/v1/systemone`, so decision models can go through the user's LiteLLM; they show up as `litellm-decisions:<model>` when their model info says `mode: decisions` (or `evaluation`).
-- **Known: some Nullkiller2 unit tests hang** in `vcmitest` (`Nullkiller2_AIGateway.stopsRouteWhenMoveConsumesLastMovementPoint`, `Nullkiller2_Behaviors_GatherArmyBehavior.upgradesPikemenCarriedByGarrisonHero`). All other tests pass.
+- **W3, configuration** ([PR #5](https://github.com/ericmarcos/vcmi-ai/pull/5), branch `w3-ai-config`, stacked on PR #4):
+  - `lib/ai/AiConfig`: every setting of §9 from flag > env var > env file > `settings.json` (`ai/modelOpponents`, no secrets) > default. Flag values stay in memory only; keys are never written to settings, logs or results (only "set" or "missing").
+  - Env file: `--ai-env-file` > `VCMI_AI_ENV_FILE` > `ai/modelOpponents/envFile` > `ai.env` in the user config folder. `--ai-router-key-env NAME` (and the OpenAI/OpenRouter equivalents) read a key from another env var or env-file entry.
+  - Bad values (e.g. `VCMI_AI_BATTLES=sometimes`) are reported and replaced by the default, never fatal.
+  - `lib/ai/AiCatalog`: opponent ids (`OpponentId`), the catalog (LiteLLM models plus `openai-decisions:gpt-6-luna` / `openrouter-decisions:typesafe/jev-1.14` when their keys are set), and the clients for an id.
+  - `vcmiclient --ai-check` prints the settings with their sources, checks the router, lists the catalog and exits (1 if a configured router fails). Added test-only `VCMI_AI_OPENAI_BASE_URL` and `VCMI_AI_OPENROUTER_BASE_URL`.
+- **Known: some Nullkiller2 unit tests hang** in `vcmitest` (`Nullkiller2_AIGateway.stopsRouteWhenMoveConsumesLastMovementPoint`, `Nullkiller2_Behaviors_GatherArmyBehavior.upgradesPikemenCarriedByGarrisonHero`). All other tests pass. Both hang on plain `external-ai` (PR #1) too, so they predate this work; not checked on `develop`.
 
 Verified: dozens of headless games with 0 rejected actions, including battles, dialogs, teleports and boats. Not yet tried in the GUI with a human player. The socket now uses `boost::asio`, but no Windows build has been tried yet (needs CI).
 
@@ -212,6 +218,8 @@ Status: done in PR #4, except the manual check against the user's real router (n
 
 ### W3. Configuration
 
+Status: done in PR #5.
+
 - New `ai` section in `config/schemas/settings.json` for non-secret settings, with env vars and flags layered on top (§9). Precedence: flag, then process env var, then env file, then settings, then default.
 - Env file: `VCMI_AI_ENV_FILE` / `--ai-env-file`, defaulting to `ai.env` in the fork's user config folder. A minimal `KEY=VALUE` parser is enough; don't add a dependency.
 - Flags are parsed in `clientapp/EntryPoint.cpp`, next to `--headless` and `--testmap`, and stored in `settings["session"]`.
@@ -316,7 +324,7 @@ Each needs a probe test, like the teleport and boat probes.
 | Milestone | Contains | Demo | Status |
 |---|---|---|---|
 | A | W0, W1 | The fork builds in CI, installs next to official VCMI, and today's Python bots still play through the shared core | In review: W1 (PR #2) and the bridge move (PR #3). Not done: CI (Actions not enabled on the fork) and the side-by-side rename (app name undecided) |
-| B | W2, W3, W4 | `--opponent blue=litellm:...` creates a `ModelAI` that lists models and makes calls; `--ai-check` works | In progress: W2 in review (PR #4) |
+| B | W2, W3, W4 | `--opponent blue=litellm:...` creates a `ModelAI` that lists models and makes calls; `--ai-check` works | In progress: W2 (PR #4) and W3 (PR #5) in review |
 | C | W6 | A chat model plays a full game headless within budget; cost report | |
 | D | W5 | Human vs "Opus 5.5" picked in the lobby; save and load keep it | |
 | E | W7 | Jev and `gpt-6-luna` battles; composite profile | |
@@ -363,6 +371,8 @@ Precedence: flag, then process env var, then env file, then settings, then defau
 | `VCMI_AI_CALL_TIMEOUT_S` | `--ai-call-timeout` | `60` | Timeout per model call (one retry) |
 | `VCMI_AI_TURN_TIMEOUT_S` | `--ai-turn-timeout` | `300` | Wall-clock limit per model turn |
 | `VCMI_AI_TRANSCRIPTS_DIR` | `--ai-transcripts-dir` | the log or run folder | Where transcripts go |
+| `VCMI_AI_OPENAI_BASE_URL` | (none) | `https://api.openai.com` | OpenAI API root for direct decision calls; tests point it at the mock |
+| `VCMI_AI_OPENROUTER_BASE_URL` | (none) | `https://openrouter.ai/api` | OpenRouter API root for direct Jev calls |
 | `VCMI_AI_ENV_FILE` | `--ai-env-file` | `ai.env` in the user config folder | Env file to read |
 | (none) | `--opponent <color>=<id>` | none | Opponent per player; repeatable |
 | `VCMI_MAX_DAYS` | `--max-days` | none | Day cap (exists) |
