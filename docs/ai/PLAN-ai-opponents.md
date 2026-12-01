@@ -1,6 +1,6 @@
 # Plan: pick any AI model as a VCMI opponent
 
-Status: milestones A and B in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6. Checked against the user's real LiteLLM proxy on 2026-12-01 (see W2). Next: milestone C (W6). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service. Updated the same day with the fork, PR #1 and the known Nullkiller2 crash.
+Status: milestones A, B and C in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9; the Nullkiller2 crash fix is #7 (on `develop`). Milestone C was checked against the user's real LiteLLM proxy on 2026-12-01 (Haiku 5.5, 60-day game). Next: milestone D (W5). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
 Owner: the user. Audience: the agent that will build it.
 
 ## 1. Goal
@@ -73,7 +73,18 @@ Code today:
   - Flags: `--opponent <color>=<id>` (repeatable; preselects lobby slots in the GUI, applied before start with `--testmap`), `--max-days`, `--results`. `run_match.py` now uses them.
   - Results file: per player `opponent` and, for model players, `ai` (calls, tokens, cost, picks, fallbacks, skips); top-level `ai_budget` and `ai_config` (keys only as set or missing).
   - **`AI/ModelAI` skeleton**: loads its config, checks that the router lists its model (and learns prices), and asks the model once per turn to pick one of the adventure-map `options` (chat models through a `choose_option` tool, decision models directly); the pick is played first and the scripted fallback (`ScriptedPolicy`, `greedy.py` in C++) plays the rest. Battles: BattleAI. Dialogs: default answers. Every call counts against `lib/ai/AiBudget` (game cap shared by all model players, optional per-turn cap); calls that would not fit are skipped. Timeouts, errors, refusals and missing routers fall back to scripted play. A call can overshoot the cap by its own cost at most (the check before a call uses an estimate).
-  - Not done: the lobby picker UI (W5), transcripts (W9), budget kept in the save (W6).
+  - Not done in W4: the lobby picker UI (W5). Transcripts and the budget in the save came with W6.
+- **W6, ModelAI with chat models** ([PR #9](https://github.com/ericmarcos/vcmi-ai/pull/9), branch `w6-chat-policy`, stacked on #8):
+  - One planning call per turn: a compact text summary (`AI/ModelAI/ChatObservation`) and one tool per action type generated from `ActionExecutor::definitions()` with the state's values as enums, plus `note` (intent and notes). Replies run one by one through `ActionExecutor`. Re-plans only when an action fails, a battle or hero is lost, an enemy hero shows up nearby, or once when a plan ends without `end_turn` while heroes can still move (at most 2 per turn).
+  - Engaging: a move onto an army stronger than the hero's is skipped unless the model sets `accept_battle` (`PlayerView` now reports army strength).
+  - Dialogs: a small call with the intent and notes (`VCMI_AI_DIALOGS=default` keeps the rules); dwellings recruit what can be afforded. Battles per `VCMI_AI_BATTLES`; `model` means one call per unit turn over pruned options (`AI/ModelAI/BattleOptions`, shared with W7), on an AI worker, not the network thread.
+  - Notes, intent, last turn's events and the game's spend live in the save (`saveLocalState`). Per call a timeout and one retry, per turn a wall-clock limit and the optional cap; when the game's cap can't pay for another call, all model players switch to the fallback and say so in the chat and results. After three failed turns in a row, calls are tried only every fourth turn.
+  - Commentary: each turn's intent in the in-game chat; a JSON lines transcript per game and player (`VCMI_AI_TRANSCRIPTS_DIR`, default the log folder) with template version, prompt, reply, actions, results, latency, tokens and cost; keys redacted.
+  - Prompts, line formats, limits and tool descriptions: `config/ai/chat.json`, `config/ai/prompts/` (D10). Template version `chat-v2`.
+  - Mock router: ModelAI-shaped plans and answers, `--replay <transcript>`, `--fail-plans`; `vcmiclient --save-at-day N` saves headless games for save/load tests, and `--testsave` games now close at the end.
+  - **Measured on the real proxy (Haiku 5.5 vs Nullkiller2, s2p_seed1, 60-day cap):** no stall; Nullkiller2 won on day 41; 63 calls (41 plans, 19 re-plans, 3 dialogs) = 1.54 per day; 0 failed calls, 0 fallbacks, 4 failed actions; $0.029 for the game; 2.0 s per call, 3.2 s per turn on average (7.3 s max).
+  - Not done: a visible "thinking" state for a human (the intent appears in the chat after planning); provider prompt caching (the system prompt is a stable prefix, but tool enums change every turn, and LiteLLM caching isn't configured).
+- **Fixed: the rare Nullkiller2 crash** ([PR #7](https://github.com/ericmarcos/vcmi-ai/pull/7), on `develop`, an upstream candidate). `AIGateway::endTurn` repeated `EndTurn` while `haveTurn()`; when the other player finished quickly, the next turn had already started by the time of the check, so it was ended too. That turn's thread kept acting without a turn and the following turn started a second making-turn thread: two threads in Nullkiller at once (heap-use-after-free under ASan). Turns are now counted. Reproduced deterministically by holding the old thread 1.5 s outside the lock: 6 of 8 games crashed or hung without the fix, 0 of 8 with it. W6 carries the fix as a cherry-pick until #7 merges.
 - **Fixed while testing W4**: `recruit_hero` didn't check the server's rules (tavern, visiting hero, gold, hero caps), so the server sometimes rejected the hire although the bot saw `ok: true`. The executor now checks them, and the greedy bot only hires when the town has a tavern and no visiting hero.
 - **Fixed: the server refused many battle attacks** ("Attack cannot be performed!", 51 to 267 per 80-day Python-bot game, never in all-Nullkiller2 games). Cause: the option enumerator checked melee options with the older `battleCanAttackFromHex`, while the server validates with the battle-action rules (`BattleActionType::validate`, `isMeleeAttackPossible`), which are stricter in some positions; each refused action cost the unit its turn, and the refusal arrived too late for `failed_battle_actions` to see it. Every battle option is now checked with the server's own `validate`, the chosen action again before it is sent, and refusals that still happen are counted (`battle_end.server_rejected_actions`, `run_match.py`'s `server_rejected_battle_actions`). Same batch: 0 refusals. Branch `aicore-battle-fixes`, with the AICore end-turn race below.
 - **Fixed: `CoreAdventureAI::finishTurn` could end the next turn too** (the same race as Nullkiller2's, see below): `ServerStatus` now counts turns.
@@ -83,14 +94,7 @@ Verified: dozens of headless games with 0 rejected actions, including battles, d
 
 **CI:** VCMI's build workflow (`.github/workflows/github.yml`, triggered on `pull_request` and on pushes to `develop`) hasn't run on the fork yet. GitHub disables workflows on new forks until the owner enables them on the Actions tab. **The user needs to click "enable" at https://github.com/ericmarcos/vcmi-ai/actions** before CI results exist.
 
-**Known issue: Nullkiller2 crash when playing against the external bot.** After the rebase, 3 of 24 headless bot games (Python greedy bot vs Nullkiller2, small map) crashed during Nullkiller2's own turn:
-- `DeepDecomposer::isCompositionLoop`: `SIGBUS` copying a `TSubgoal`;
-- `DeepDecomposer::decomposeCached`: `SIGSEGV`;
-- `HeroPtr::verify` via `GatherArmyBehavior::deliverArmyToHero`: `SIGSEGV`.
-
-All-Nullkiller2 games: 0 of 18 crashed. None of our code is on the stacks, and no upstream commit in the rebase touched Nullkiller2. It looks like a latent Nullkiller2 memory bug, perhaps a stale pointer to an opponent hero, that the bot's play exposes. Crash reports are in `~/Library/Logs/DiagnosticReports/vcmiclient-2026-12-01-18*.ips`.
-- It matters for this plan: the human or model opponent plays against Nullkiller2, and Nullkiller2 is also the planned "smart fallback". Investigate before milestone C.
-- How to reproduce: run batches with `run_match.py` (8 or more in parallel), or build with AddressSanitizer to catch it at the first bad access.
+The Nullkiller2 crash that used to be listed here is fixed (see above).
 
 What VCMI already provides for this plan:
 
@@ -269,6 +273,8 @@ Status: done in PR #6, with a `ModelAI` skeleton (see §2). The lobby picker UI 
 
 ### W6. `ModelAI` with chat models
 
+Status: done in PR #9 (see §2 for what was built and measured).
+
 - **Observation**: compact text and JSON built from `PlayerView` using templates in `config/ai/`. A full object dump on a big map is tens of thousands of tokens, so summarise. Include:
   - day; resources and income; heroes; towns with what can be built and recruited;
   - known threats; nearby objects; the last turn's outcomes.
@@ -340,7 +346,7 @@ Each needs a probe test, like the teleport and boat probes.
 |---|---|---|---|
 | A | W0, W1 | The fork builds in CI, installs next to official VCMI, and today's Python bots still play through the shared core | In review: W1 (PR #2) and the bridge move (PR #3). Not done: CI (Actions not enabled on the fork) and the side-by-side rename (app name undecided) |
 | B | W2, W3, W4 | `--opponent blue=litellm:...` creates a `ModelAI` that lists models and makes calls; `--ai-check` works | In review: W2 (PR #4), W3 (PR #5), W4 (PR #6). Shown against the mock router, and against the user's real LiteLLM proxy for a chat model and Jev |
-| C | W6 | A chat model plays a full game headless within budget; cost report | |
+| C | W6 | A chat model plays a full game headless within budget; cost report | In review: W6 (PR #9), on the AICore fixes (PR #8). Haiku 5.5 played a 60-day-cap game against Nullkiller2 on the real proxy: no stall, 1.54 calls per day, $0.029 |
 | D | W5 | Human vs "Opus 5.5" picked in the lobby; save and load keep it | |
 | E | W7 | Jev and `gpt-6-luna` battles; composite profile | |
 | F | W8, W9 | Model opponents use markets, exchanges and spells; eval batches with win rates | |
