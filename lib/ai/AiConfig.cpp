@@ -305,6 +305,26 @@ std::chrono::milliseconds AiConfig::turnTimeout() const
 	return std::chrono::milliseconds(static_cast<int64_t>(getNumber("VCMI_AI_TURN_TIMEOUT_S") * 1000));
 }
 
+namespace
+{
+std::mutex logFolderMutex;
+boost::filesystem::path logFolderPath;
+}
+
+void AiConfig::setLogFolder(const boost::filesystem::path & folder)
+{
+	std::lock_guard lock(logFolderMutex);
+	logFolderPath = folder;
+}
+
+boost::filesystem::path AiConfig::transcriptsFolder() const
+{
+	if(!transcriptsDir().empty())
+		return boost::filesystem::path(transcriptsDir());
+	std::lock_guard lock(logFolderMutex);
+	return logFolderPath.empty() ? VCMIDirs::get().userLogsPath() : logFolderPath;
+}
+
 std::vector<std::string> AiConfig::describe() const
 {
 	std::vector<std::string> lines;

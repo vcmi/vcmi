@@ -10,8 +10,12 @@
 #include "StdInc.h"
 #include "ModelAI.h"
 
+#include "BattleOptions.h"
+
+#include "../../lib/CPlayerState.h"
 #include "../../lib/StartInfo.h"
 #include "../../lib/callback/CCallback.h"
+#include "../../lib/gameState/CGameState.h"
 
 #ifdef ENABLE_LIBCURL
 #include "../../lib/ai/DecisionClients.h"
@@ -21,16 +25,93 @@
 
 namespace
 {
-/// Options offered to the model per call; the rest are left to the fallback
-constexpr size_t MAX_OPTIONS_PER_CALL = 60;
+/// Options offered to a decision model per call; the rest are left to the fallback
+constexpr size_t MAX_DECISION_OPTIONS = 60;
 /// Rough tokens per character of a request, for cost estimates before a call
 constexpr double TOKENS_PER_CHAR = 0.25;
+/// Lines of last turn's events shown in a prompt
+constexpr size_t MAX_EVENTS_IN_PROMPT = 25;
 
-const std::string RULES = "You command one player in Heroes of Might and Magic III (VCMI). "
-	"Each turn you see a summary of your kingdom and the adventure-map actions you can take now. "
-	"Pick the single action that best grows your economy and army, or captures what the enemy owns. "
-	"Answer only by choosing one of the listed option ids.";
-const std::string QUESTION = "Which of the listed actions should the player take first this turn?";
+const std::string DECISION_QUESTION = "Which of the listed actions should the player take first this turn?";
+
+std::string tileText(const JsonNode & tile)
+{
+	const auto & v = tile.Vector();
+	if(v.size() != 3)
+		return "?";
+	return std::to_string(v[0].Integer()) + "," + std::to_string(v[1].Integer()) + "," + std::to_string(v[2].Integer());
+}
+
+/// One line of plain text, at most maxChars; safe to put in the in-game chat (no commands, no codes)
+std::string plainLine(const std::string & text, size_t maxChars)
+{
+	std::string result;
+	for(char c : text)
+	{
+		const auto u = static_cast<unsigned char>(c);
+		if(c == '\n' || c == '\r' || c == '\t')
+			result += ' ';
+		else if(u >= 32 && c != '{' && c != '}')
+			result += c;
+	}
+	boost::algorithm::trim(result);
+	if(result.size() > maxChars)
+		result = result.substr(0, maxChars - 3) + "...";
+	return result;
+}
+
+/// "litellm:global.anthropic.claude-haiku-5-5" -> "claude-haiku-5-5"
+std::string shortModelName(const std::string & model)
+{
+	std::string name = model;
+	auto slash = name.rfind('/');
+	if(slash != std::string::npos)
+		name = name.substr(slash + 1);
+	for(const std::string prefix : {"global.anthropic.", "anthropic.", "us.anthropic.", "eu.anthropic.", "openai.", "~"})
+		if(boost::algorithm::starts_with(name, prefix))
+			name = name.substr(prefix.size());
+	return name.empty() ? model : name;
+}
+
+std::string fileSafe(const std::string & text)
+{
+	std::string result;
+	for(char c : text)
+		result += std::isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '.' ? c : '_';
+	return result;
+}
+
+JsonNode toolCallsToJson(const std::vector<AiRouter::ToolCall> & toolCalls)
+{
+	JsonNode result;
+	result.Vector();
+	for(const auto & call : toolCalls)
+	{
+		JsonNode entry;
+		entry["name"].String() = call.name;
+		entry["arguments"] = call.arguments.isNull() ? JsonNode(call.rawArguments) : call.arguments;
+		result.Vector().push_back(entry);
+	}
+	return result;
+}
+
+/// The monster, hero, town or guarded object standing on a tile, if it is not ours
+const JsonNode * defenderAt(const JsonNode & state, const JsonNode & tile)
+{
+	const std::string me = state["player"].String();
+	for(const auto & object : state["objects"].Vector())
+		if(object["pos"] == tile && object["owner"].String() != me && object["strength"].Integer() > 0)
+			return &object;
+	return nullptr;
+}
+
+const JsonNode * heroIn(const JsonNode & state, int64_t heroID)
+{
+	for(const auto & hero : state["heroes"].Vector())
+		if(hero["id"].Integer() == heroID)
+			return &hero;
+	return nullptr;
+}
 }
 
 ModelAI::ModelAI(const std::string & opponentId)
@@ -40,6 +121,7 @@ ModelAI::ModelAI(const std::string & opponentId)
 	, cancellation(std::make_shared<HttpCancellation>())
 #endif
 {
+	displayName = id ? shortModelName(id->model) : opponentId;
 }
 
 ModelAI::~ModelAI()
@@ -52,14 +134,21 @@ std::string ModelAI::aiName() const
 	return "ModelAI";
 }
 
+std::string ModelAI::battlesMode() const
+{
+	if(!config.battles().empty())
+		return config.battles();
+	return id && id->kind() == AiRouter::ModelKind::DECISION ? "model" : "auto";
+}
+
 bool ModelAI::controlsDialogs() const
 {
-	return false; // skeleton: default answers (W6 asks the model)
+	return true; // dwelling recruitment always, other dialogs per VCMI_AI_DIALOGS (answerQuestion)
 }
 
 bool ModelAI::controlsBattles() const
 {
-	return false; // skeleton: VCMI's battle AI (W6/W7 follow VCMI_AI_BATTLES)
+	return battlesMode() == "model";
 }
 
 void ModelAI::interrupt()
@@ -69,25 +158,78 @@ void ModelAI::interrupt()
 #endif
 }
 
+bool ModelAI::chatReady() const
+{
+	std::lock_guard lock(statsMutex);
+#ifdef ENABLE_LIBCURL
+	return modelReady && clients.chat != nullptr;
+#else
+	return false;
+#endif
+}
+
+bool ModelAI::stopped() const
+{
+	{
+		std::lock_guard lock(memoryMutex);
+		if(modelsStopped)
+			return true;
+	}
+	return budget && !budget->stoppedReason().empty();
+}
+
+// ---------------------------------------------------------------------------
+// Setup and memory
+
 void ModelAI::onGameStart()
 {
 	config = AiRouter::AiConfig::load();
 	for(const auto & warning : config.warnings())
 		logAi->warn("ModelAI: %s", warning);
 
+	std::vector<std::string> promptProblems;
+	prompts = PromptLibrary::load(promptProblems);
+	for(const auto & problem : promptProblems)
+		logAi->error("ModelAI: %s", problem);
+
 	const StartInfo * startInfo = cc->getStartInfo();
 	const std::string gameKey = startInfo ? std::to_string(startInfo->startTime) + "|" + startInfo->fileURI : "game";
 	budget = AiRouter::GameBudget::forGame(gameKey, config.maxCostUsd());
+	loadMemory();
 
-	const std::string battles = config.battles().empty()
-		? (id && id->kind() == AiRouter::ModelKind::DECISION ? "model" : "auto")
-		: config.battles();
-	logAi->info("ModelAI: player %s is %s; budget $%.2f per game (spent so far $%.4f); battles %s requested, played by %s in this version",
-		playerID.toString(), opponentId, budget->cap(), budget->spent(), battles, getBattleAIName());
+	const std::string player = playerID.toString();
+	std::vector<std::string> secrets = {config.routerKey(), config.openAiKey(), config.openRouterKey()};
+	const std::string file = "ai-transcript-" + player + "-" + fileSafe(displayName) + "-" + std::to_string(startInfo ? startInfo->startTime : 0) + ".jsonl";
+	if(transcript.open(config.transcriptsFolder(), file, secrets))
+	{
+		JsonNode entry;
+		entry["type"].String() = "start";
+		entry["player"].String() = player;
+		entry["opponent"].String() = opponentId;
+		entry["template_version"].String() = prompts.version();
+		entry["day"].Integer() = cc->getCalendar().getCurrentDay();
+		entry["battles"].String() = battlesMode();
+		entry["dialogs"].String() = config.dialogs();
+		entry["budget_cap_usd"].Float() = budget->cap();
+		entry["budget_spent_usd"].Float() = budget->spent();
+		entry["notes"].String() = notes;
+		transcript.write(entry);
+	}
+	else
+		logAi->warn("ModelAI: cannot write the transcript to %s", (config.transcriptsFolder() / file).string());
+
+	logAi->info("ModelAI: player %s is %s; budget $%.2f per game (spent so far $%.4f); battles %s, dialogs %s; prompts %s; transcript %s",
+		player, opponentId, budget->cap(), budget->spent(), battlesMode(), config.dialogs(), prompts.version(), transcript.path().string());
 
 	if(!id || !id->isModel())
 	{
 		setupError = "'" + opponentId + "' is not a model opponent id";
+		logAi->error("ModelAI: %s; the scripted fallback plays", setupError);
+		return;
+	}
+	if(id->kind() == AiRouter::ModelKind::CHAT && (prompts.prompt("system").empty() || prompts.prompt("turn").empty()))
+	{
+		setupError = "the chat prompts in config/ai are missing";
 		logAi->error("ModelAI: %s; the scripted fallback plays", setupError);
 		return;
 	}
@@ -134,81 +276,502 @@ void ModelAI::onGameStart()
 #endif
 }
 
+void ModelAI::loadMemory()
+{
+	const PlayerState * state = cc->getPlayerState(playerID);
+	if(!state || !state->playerLocalSettings)
+		return;
+	const JsonNode & saved = (*state->playerLocalSettings)["modelAI"];
+	if(saved.isNull())
+		return;
+	std::lock_guard lock(memoryMutex);
+	notes = saved["notes"].String();
+	intent = saved["intent"].String();
+	for(const auto & event : saved["last_turn"].Vector())
+		lastTurnEvents.push_back(event.String());
+	const double spent = saved["budget"]["spent_usd"].Float();
+	budget->restore(spent, saved["budget"]["calls"].Integer());
+	logAi->info("ModelAI: player %s restored its notes (%d characters) and the game's spend so far ($%.4f) from the save",
+		playerID.toString(), notes.size(), budget->spent());
+}
+
+void ModelAI::saveMemory()
+{
+	const PlayerState * state = cc->getPlayerState(playerID);
+	JsonNode local = state && state->playerLocalSettings ? *state->playerLocalSettings : JsonNode();
+	JsonNode memory;
+	{
+		std::lock_guard lock(memoryMutex);
+		memory["opponent"].String() = opponentId;
+		memory["template_version"].String() = prompts.version();
+		memory["notes"].String() = notes;
+		memory["intent"].String() = intent;
+		memory["last_turn"].Vector();
+		for(const auto & event : turnEvents)
+			memory["last_turn"].Vector().emplace_back(event);
+	}
+	JsonNode spent = budget->toJson();
+	memory["budget"]["spent_usd"] = spent["spent_usd"];
+	memory["budget"]["calls"] = spent["calls"];
+	local["modelAI"] = memory;
+	cc->saveLocalState(local);
+}
+
+void ModelAI::addEvent(const std::string & text)
+{
+	std::lock_guard lock(memoryMutex);
+	turnEvents.push_back(text);
+}
+
+void ModelAI::say(const std::string & text)
+{
+	if(!prompts.chatMessages() || status.gameEnded())
+		return;
+	const std::string line = "[" + plainLine(displayName, 40) + "] " + plainLine(text, static_cast<size_t>(prompts.limit("intentMaxChars", 240)) + 40);
+	try
+	{
+		// Called with the game-state lock released (model calls); sending a request needs it
+		std::shared_lock gsLock(CGameState::mutex);
+		cc->sendMessage(line);
+		logAi->info("ModelAI %s says: %s", playerID.toString(), line);
+	}
+	catch(const std::exception & e)
+	{
+		logAi->debug("ModelAI: chat message not sent: %s", e.what());
+	}
+}
+
+void ModelAI::stopModels(const std::string & reason)
+{
+	{
+		std::lock_guard lock(memoryMutex);
+		if(modelsStopped)
+			return;
+		modelsStopped = true;
+		stopReason = reason;
+	}
+	logAi->warn("ModelAI %s: %s; the scripted fallback plays for the rest of the game", playerID.toString(), reason);
+	if(budget->stopModels(reason))
+		say(reason + ". Model players play with the scripted fallback for the rest of the game.");
+	JsonNode entry;
+	entry["type"].String() = "models_stopped";
+	entry["player"].String() = playerID.toString();
+	entry["reason"].String() = reason;
+	transcript.write(entry);
+}
+
+// ---------------------------------------------------------------------------
+// Turns
+
 void ModelAI::onTurnStarted()
 {
-	consultedThisTurn = false;
-	turnSpentUsd = 0;
-	turnStarted = std::chrono::steady_clock::now();
+	turn = TurnState();
+	turn.started = std::chrono::steady_clock::now();
+	const int64_t day = cc->getCalendar().getCurrentDay();
+	{
+		std::lock_guard lock(memoryMutex);
+		// events since the last turn (including battles in the other players' turns)
+		lastTurnEvents = turnEvents;
+		turnEvents.clear();
+	}
 	std::lock_guard lock(statsMutex);
+	turnSpentUsd = 0;
 	++turns;
+	if(firstDay == 0)
+		firstDay = day;
+	lastDay = day;
+}
+
+void ModelAI::onTurnEnding()
+{
+	saveMemory();
+}
+
+void ModelAI::onTurnFinished()
+{
+	JsonNode entry;
+	entry["type"].String() = "turn";
+	entry["player"].String() = playerID.toString();
+	{
+		std::lock_guard lock(statsMutex);
+		entry["day"].Integer() = lastDay;
+		entry["spent_usd"].Float() = turnSpentUsd;
+	}
+	{
+		std::lock_guard lock(memoryMutex);
+		entry["intent"].String() = intent;
+		entry["notes"].String() = notes;
+	}
+	entry["steps"].Vector() = turn.log;
+	entry["replans"].Integer() = turn.replans;
+	if(turn.fallback)
+		entry["fallback"].String() = turn.fallbackReason;
+	entry["seconds"].Float() = std::chrono::duration<double>(std::chrono::steady_clock::now() - turn.started).count();
+	transcript.write(entry);
 }
 
 JsonNode ModelAI::chooseAction(const JsonNode & state)
 {
-	if(!consultedThisTurn)
+	if(id && id->kind() == AiRouter::ModelKind::DECISION)
 	{
-		consultedThisTurn = true;
-		JsonNode picked = consultModel(state);
-		if(!picked.isNull())
+		if(!turn.consultedDecision && !stopped())
 		{
-			std::lock_guard lock(statsMutex);
-			++modelActions;
-			return picked;
+			turn.consultedDecision = true;
+			JsonNode picked = consultDecisionModel(state);
+			if(!picked.isNull())
+			{
+				std::lock_guard lock(statsMutex);
+				++modelActions;
+				return picked;
+			}
 		}
-		std::lock_guard lock(statsMutex);
-		++fallbackTurns;
+		return fallbackAction(state, "decision model: rest of the turn");
 	}
+	return chooseChatAction(state);
+}
 
+JsonNode ModelAI::fallbackAction(const JsonNode & state, const std::string & reason)
+{
 	std::lock_guard lock(statsMutex);
+	if(!turn.fallback)
+	{
+		turn.fallback = true;
+		turn.fallbackReason = reason;
+		++fallbackTurns;
+		++fallbackReasons[reason];
+	}
 	++fallbackActions;
 	return fallback.chooseAction(state);
 }
 
-JsonNode ModelAI::compactState(const JsonNode & state) const
+std::string ModelAI::checkPendingResult(const JsonNode & state)
 {
-	JsonNode result;
-	result["day"] = state["day"];
-	result["resources"] = state["resources"];
-	for(const auto & hero : state["heroes"].Vector())
+	if(!turn.pending)
+		return {};
+	const PlanStep step = *turn.pending;
+	turn.pending.reset();
+
+	const JsonNode & result = state["last_result"];
+	JsonNode entry;
+	entry["step"].String() = step.label;
+	entry["action"] = step.action;
+	entry["ok"].Bool() = result["ok"].Bool();
+	for(const std::string key : {"error", "arrived", "hero_alive", "steps", "amount"})
+		if(!result[key].isNull())
+			entry[key] = result[key];
+	turn.log.push_back(entry);
+
+	if(!result["ok"].Bool())
 	{
-		JsonNode entry;
-		entry["id"] = hero["id"];
-		entry["name"] = hero["name"];
-		entry["pos"] = hero["pos"];
-		entry["movement"] = hero["movement"];
-		entry["level"] = hero["level"];
-		int64_t army = 0;
-		for(const auto & stack : hero["army"].Vector())
-			army += stack["count"].Integer();
-		entry["army_units"].Integer() = army;
-		result["heroes"].Vector().push_back(entry);
+		{
+			std::lock_guard lock(statsMutex);
+			++failedModelActions;
+		}
+		const std::string what = step.label + " failed: " + result["error"].String();
+		addEvent(what);
+		return what;
 	}
-	for(const auto & town : state["towns"].Vector())
+	addEvent(step.label + (result["arrived"].isNull() || result["arrived"].Bool() ? "" : " (still on the way)"));
+	if(step.tool == "build")
+		turn.builtTowns.insert(step.action["town"].Integer());
+
+	if(step.tool == "move" && !result["hero_alive"].isNull() && !result["hero_alive"].Bool())
+		return "the hero was lost during: " + step.label;
 	{
-		JsonNode entry;
-		entry["id"] = town["id"];
-		entry["name"] = town["name"];
-		entry["built"].Integer() = static_cast<int64_t>(town["built"].Vector().size());
-		result["towns"].Vector().push_back(entry);
+		std::lock_guard lock(memoryMutex);
+		if(lostBattles > turn.lostBattlesAtStep)
+			return "a battle was lost during: " + step.label;
 	}
-	return result;
+
+	// An enemy hero close to our heroes that wasn't visible when the plan was made
+	const std::string me = state["player"].String();
+	for(const auto & object : state["objects"].Vector())
+	{
+		if(object["type"].String() != "hero" || object["owner"].String() == me || object["owner"].String() == "neutral")
+			continue;
+		const int64_t enemyID = object["id"].Integer();
+		if(turn.enemyHeroesAtPlan.count(enemyID))
+			continue;
+		turn.enemyHeroesAtPlan.insert(enemyID);
+		for(const auto & [heroID, reach] : object["reach"].Struct())
+			if(reach["turns"].Integer() <= 1)
+				return "an enemy hero (" + object["owner"].String() + ", strength " + std::to_string(object["strength"].Integer()) + ") appeared at " + tileText(object["pos"]);
+	}
+	return {};
 }
+
+JsonNode ModelAI::chooseChatAction(const JsonNode & state)
+{
+	if(stopped())
+		return fallbackAction(state, "the game's AI budget is used up");
+	if(!chatReady())
+		return fallbackAction(state, setupError.empty() ? "the model is not ready" : "setup: " + setupError);
+	if(turn.fallback)
+		return fallbackAction(state, turn.fallbackReason);
+	if(config.turnTimeout().count() > 0 && std::chrono::steady_clock::now() - turn.started > config.turnTimeout())
+	{
+		{
+			std::lock_guard lock(statsMutex);
+			++skippedForTurnTime;
+		}
+		addEvent("ran out of time for this turn; the scripted fallback finished it");
+		return fallbackAction(state, "turn time limit");
+	}
+
+	const std::string replanReason = checkPendingResult(state);
+	if(!turn.planned)
+	{
+		// After three failed turns in a row (router down, model gone), try again only every fourth
+		// turn, so a human doesn't wait through two timed-out calls every turn
+		int64_t turnNumber = 0;
+		{
+			std::lock_guard lock(statsMutex);
+			turnNumber = turns;
+		}
+		if(failedPlanStreak >= 3 && turnNumber % 4 != 0)
+			return fallbackAction(state, "model calls paused after repeated failures");
+		if(!plan(state, ""))
+		{
+			if(stopped())
+				return fallbackAction(state, "the game's AI budget is used up");
+			if(turn.refusedByTurnCap)
+				return fallbackAction(state, "the turn's AI budget is used up");
+			++failedPlanStreak;
+			return fallbackAction(state, "the planning call failed");
+		}
+		failedPlanStreak = 0;
+	}
+	else if(!replanReason.empty() && turn.replans < static_cast<int>(prompts.limit("maxReplansPerTurn", 2)))
+	{
+		++turn.replans;
+		plan(state, replanReason); // if it fails, the rest of the old plan goes on
+		if(stopped())
+			return fallbackAction(state, "the game's AI budget is used up");
+	}
+
+	const auto maxSteps = static_cast<int>(prompts.limit("maxPlanSteps", 30));
+	const double ratio = prompts.limit("battleRatioToEngage", 1.0);
+	while(!turn.steps.empty())
+	{
+		PlanStep step = turn.steps.front();
+		turn.steps.pop_front();
+		if(step.tool == "end_turn" || turn.stepsTaken >= maxSteps)
+		{
+			turn.steps.clear();
+			break;
+		}
+
+		// One building per town per day: a second one would only be refused
+		if(step.tool == "build" && turn.builtTowns.count(step.action["town"].Integer()))
+		{
+			JsonNode entry;
+			entry["step"].String() = step.label;
+			entry["skipped"].String() = "the town already built today";
+			turn.log.push_back(entry);
+			addEvent("skipped " + step.label + ": the town already built today (one building per day)");
+			continue;
+		}
+
+		// The plan decides whether to fight: a move onto a stronger army needs accept_battle
+		if(step.tool == "move" && !step.acceptBattle)
+		{
+			const JsonNode * defender = defenderAt(state, step.action["to"]);
+			const JsonNode * hero = heroIn(state, step.action["hero"].Integer());
+			if(defender && hero && static_cast<double>((*defender)["strength"].Integer()) > ratio * static_cast<double>((*hero)["strength"].Integer()))
+			{
+				{
+					std::lock_guard lock(statsMutex);
+					++skippedBattles;
+				}
+				const std::string what = "skipped " + step.label + ": defended by strength " + std::to_string((*defender)["strength"].Integer())
+					+ " against the hero's " + std::to_string((*hero)["strength"].Integer()) + " (accept_battle not set)";
+				addEvent(what);
+				JsonNode entry;
+				entry["step"].String() = step.label;
+				entry["skipped"].String() = what;
+				turn.log.push_back(entry);
+				continue;
+			}
+		}
+
+		turn.pending = step;
+		++turn.stepsTaken;
+		{
+			std::lock_guard lock(memoryMutex);
+			turn.lostBattlesAtStep = lostBattles;
+		}
+		std::lock_guard lock(statsMutex);
+		++modelActions;
+		return step.action;
+	}
+
+	// The plan ran out without end_turn while heroes can still use most of their movement: ask once
+	// to go on (an explicit end_turn is respected)
+	if(!turn.endTurnPlanned && !turn.continued && turn.replans < static_cast<int>(prompts.limit("maxReplansPerTurn", 2)))
+	{
+		std::vector<std::string> idle;
+		for(const auto & hero : state["heroes"].Vector())
+			if(hero["movement"].Integer() >= 1000)
+				idle.push_back(hero["name"].String() + " (" + std::to_string(hero["movement"].Integer()) + " movement)");
+		if(!idle.empty())
+		{
+			turn.continued = true;
+			++turn.replans;
+			if(plan(state, "your plan ended, but these heroes can still move: " + boost::algorithm::join(idle, ", ")) && !turn.steps.empty())
+				return chooseChatAction(state);
+		}
+	}
+
+	JsonNode endTurn;
+	endTurn["type"].String() = "end_turn";
+	return endTurn;
+}
+
+bool ModelAI::plan(const JsonNode & state, const std::string & reason)
+{
+	const ChatObservation observation = ChatObservation::build(state, prompts);
+	std::map<std::string, std::string> values = observation.values;
+	{
+		std::lock_guard lock(memoryMutex);
+		values["notes"] = notes.empty() ? "none yet" : notes;
+		values["intent"] = intent.empty() ? "none yet" : intent;
+		std::string events;
+		const size_t first = lastTurnEvents.size() > MAX_EVENTS_IN_PROMPT ? lastTurnEvents.size() - MAX_EVENTS_IN_PROMPT : 0;
+		for(size_t i = first; i < lastTurnEvents.size(); ++i)
+			events += (events.empty() ? "" : "\n") + PromptLibrary::fill(prompts.line("lastTurn"), {{"text", lastTurnEvents[i]}});
+		values["last_turn"] = events.empty() ? "nothing to report" : events;
+	}
+
+	std::string userText;
+	if(reason.empty())
+		userText = PromptLibrary::render(prompts.prompt("turn"), values);
+	else
+	{
+		values["reason"] = reason;
+		std::string done;
+		for(const auto & entry : turn.log)
+			done += (done.empty() ? "" : "\n") + std::string("- ") + entry["step"].String()
+				+ (entry["skipped"].isNull() ? (entry["ok"].Bool() ? ": done" : ": failed, " + entry["error"].String()) : ": skipped");
+		std::string remaining;
+		for(const auto & step : turn.steps)
+			remaining += (remaining.empty() ? "" : "\n") + std::string("- ") + step.label;
+		values["done"] = done.empty() ? "nothing" : done;
+		values["remaining"] = remaining.empty() ? "none" : remaining;
+		userText = PromptLibrary::render(prompts.prompt(prompts.prompt("replan").empty() ? "turn" : "replan"), values);
+	}
+
+	JsonNode messages;
+	messages.Vector() = {systemMessage(prompts.prompt("system")), userMessage(userText)};
+	const JsonNode tools = buildPlanTools(state, observation, prompts);
+	const std::string purpose = reason.empty() ? "plan" : "replan";
+	const int maxTokens = static_cast<int>(prompts.limit(reason.empty() ? "planMaxTokens" : "replanMaxTokens", 1500));
+
+	CallResult result = callChat(purpose, messages, tools, maxTokens, [](const AiRouter::ChatResponse & response) -> std::string
+	{
+		return response.toolCalls.empty() ? "the model called no tool" : "";
+	});
+	turn.refusedByTurnCap = result.refusedByBudget && !stopped();
+	if(!result.ok)
+		return false;
+
+	std::deque<PlanStep> steps;
+	std::string newIntent;
+	std::string newNotes;
+	JsonNode rejected;
+	rejected.Vector();
+	for(const auto & call : result.response.toolCalls)
+	{
+		PlanStep step = toPlanStep(call, observation);
+		if(!step.error.empty())
+		{
+			rejected.Vector().emplace_back(call.name + ": " + step.error);
+			continue;
+		}
+		if(step.tool == "note")
+		{
+			newIntent = step.intent;
+			newNotes = step.notes;
+			continue;
+		}
+		steps.push_back(step);
+		if(step.tool == "end_turn")
+			break;
+	}
+
+	turn.steps = steps;
+	turn.planned = true;
+	turn.endTurnPlanned = !steps.empty() && steps.back().tool == "end_turn";
+	for(auto enemy : observation.visibleEnemyHeroes)
+		turn.enemyHeroesAtPlan.insert(enemy);
+
+	const auto maxNotes = static_cast<size_t>(prompts.limit("notesMaxChars", 800));
+	const auto maxIntent = static_cast<size_t>(prompts.limit("intentMaxChars", 240));
+	std::string announced;
+	{
+		std::lock_guard lock(memoryMutex);
+		if(!newIntent.empty())
+			intent = plainLine(newIntent, maxIntent);
+		if(!newNotes.empty())
+			notes = newNotes.size() > maxNotes ? newNotes.substr(0, maxNotes) : newNotes;
+		announced = intent;
+	}
+
+	JsonNode entry;
+	entry["type"].String() = "plan";
+	entry["purpose"].String() = purpose;
+	entry["player"].String() = playerID.toString();
+	entry["day"].Integer() = state["day"].Integer();
+	entry["intent"].String() = newIntent;
+	entry["steps"].Vector();
+	for(const auto & step : steps)
+		entry["steps"].Vector().emplace_back(step.label);
+	entry["rejected_calls"] = rejected;
+	transcript.write(entry);
+
+	if(reason.empty() && !newIntent.empty())
+		say("Day " + std::to_string(state["day"].Integer()) + ": " + announced);
+	return true;
+}
+
+JsonNode ModelAI::systemMessage(const std::string & text) const
+{
+	JsonNode message;
+	message["role"].String() = "system";
+	message["content"].String() = text;
+	return message;
+}
+
+JsonNode ModelAI::userMessage(const std::string & text) const
+{
+	JsonNode message;
+	message["role"].String() = "user";
+	message["content"].String() = text;
+	return message;
+}
+
+// ---------------------------------------------------------------------------
+// Calls
 
 bool ModelAI::budgetAllows(size_t requestChars)
 {
-	const double estimate = requestChars * TOKENS_PER_CHAR * inputCostPerToken;
+	const double estimate = static_cast<double>(requestChars) * TOKENS_PER_CHAR * inputCostPerToken;
 	if(!budget->allows(estimate))
+	{
+		stopModels(boost::str(boost::format("The AI budget for this game ($%.2f) is used up") % budget->cap()));
 		return false;
+	}
 	const double turnCap = config.maxTurnCostUsd();
+	std::lock_guard lock(statsMutex);
 	return turnCap <= 0 || turnSpentUsd + estimate <= turnCap;
 }
 
-void ModelAI::recordCall(const AiRouter::Usage & callUsage, bool ok, std::chrono::milliseconds latency, const std::string & error)
+void ModelAI::recordCall(const AiRouter::Usage & callUsage, bool ok, std::chrono::milliseconds latency, const std::string & error, const std::string & purpose)
 {
 	budget->record(playerID.toString(), callUsage);
-	turnSpentUsd += callUsage.costUsd;
 	std::lock_guard lock(statsMutex);
+	turnSpentUsd += callUsage.costUsd;
 	++calls;
+	++callsByPurpose[purpose];
 	usage += callUsage;
 	totalLatency += latency;
 	if(!ok)
@@ -218,7 +781,269 @@ void ModelAI::recordCall(const AiRouter::Usage & callUsage, bool ok, std::chrono
 	}
 }
 
-JsonNode ModelAI::consultModel(const JsonNode & state)
+ModelAI::CallResult ModelAI::callChat(const std::string & purpose, const JsonNode & messages, const JsonNode & tools, int maxTokens,
+	const std::function<std::string(const AiRouter::ChatResponse &)> & validate)
+{
+	CallResult result;
+#ifdef ENABLE_LIBCURL
+	for(int attempt = 0; attempt < 2; ++attempt)
+	{
+		if(status.gameEnded())
+		{
+			result.error = "the game ended";
+			break;
+		}
+		if(attempt > 0)
+		{
+			std::lock_guard lock(statsMutex);
+			++retries;
+		}
+
+		AiRouter::ChatRequest request;
+		request.model = clients.model;
+		request.messages = messages;
+		request.tools = tools;
+		request.toolChoice = tools.isNull() ? "" : "required";
+		request.maxTokens = maxTokens;
+		request.timeout = config.callTimeout();
+		request.cancellation = cancellation;
+
+		if(!budgetAllows(messages.toCompactString().size() + tools.toCompactString().size()))
+		{
+			std::lock_guard lock(statsMutex);
+			++skippedForBudget;
+			result.refusedByBudget = true;
+			result.error = "budget";
+			return result;
+		}
+
+		AiRouter::ChatResponse response = clients.chat->chat(request);
+		const std::string error = response.ok ? validate(response) : response.error;
+		recordCall(response.usage, error.empty(), response.latency, error, purpose);
+
+		JsonNode entry;
+		entry["type"].String() = "call";
+		entry["purpose"].String() = purpose;
+		entry["attempt"].Integer() = attempt;
+		entry["player"].String() = playerID.toString();
+		entry["model"].String() = clients.model;
+		entry["template_version"].String() = prompts.version();
+		entry["prompt"] = messages.Vector().empty() ? JsonNode() : messages.Vector().back()["content"];
+		entry["tools"].Vector();
+		for(const auto & tool : tools.Vector())
+			entry["tools"].Vector().push_back(tool["function"]["name"]);
+		entry["reply"] = response.message;
+		entry["tool_calls"] = toolCallsToJson(response.toolCalls);
+		entry["ok"].Bool() = error.empty();
+		if(!error.empty())
+			entry["error"].String() = error;
+		entry["http_status"].Integer() = response.httpStatus;
+		entry["latency_ms"].Integer() = response.latency.count();
+		entry["usage"] = response.usage.toJson();
+		transcript.write(entry);
+
+		result.response = response;
+		if(error.empty())
+		{
+			result.ok = true;
+			result.error.clear();
+			return result;
+		}
+		result.error = error;
+		logAi->warn("ModelAI %s: %s call failed: %s", playerID.toString(), purpose, error);
+		// HTTP 4xx (bad request, auth) won't get better on a retry; transport errors, 5xx and bad replies might
+		if((response.httpStatus >= 400 && response.httpStatus < 500) || status.gameEnded())
+			break;
+	}
+#else
+	result.error = "this build has no libcurl";
+#endif
+	return result;
+}
+
+// ---------------------------------------------------------------------------
+// Dialogs
+
+JsonNode ModelAI::answerQuestion(const JsonNode & question)
+{
+	const std::string kind = question["kind"].String();
+	if(kind == "recruit")
+	{
+		// A visited dwelling: recruit what can be afforded, most expensive creatures first
+		std::vector<const JsonNode *> offers;
+		for(const auto & offer : question["offers"].Vector())
+			if(offer["available"].Integer() > 0)
+				offers.push_back(&offer);
+		std::sort(offers.begin(), offers.end(), [](const JsonNode * a, const JsonNode * b){ return (*a)["cost"]["gold"].Integer() > (*b)["cost"]["gold"].Integer(); });
+		JsonNode reply;
+		reply["value"].Integer() = 0;
+		reply["recruit"].Vector();
+		for(const auto * offer : offers)
+		{
+			JsonNode order;
+			order["creature"].Integer() = (*offer)["creature_id"].Integer();
+			order["amount"].Integer() = (*offer)["available"].Integer();
+			reply["recruit"].Vector().push_back(order);
+		}
+		return reply;
+	}
+
+	const auto & choices = question["choices"].Vector();
+	if(config.dialogs() == "default" || choices.size() < 2 || kind == "teleport" || !chatReady() || stopped() || failedPlanStreak >= 3)
+		return {};
+
+	std::string questionText;
+	if(kind == "level_up")
+		questionText = "Hero #" + std::to_string(question["hero"].Integer()) + " reached level " + std::to_string(question["level"].Integer())
+			+ " (+1 " + question["primary_skill"].String() + ") and can learn one secondary skill.";
+	else
+	{
+		questionText = plainLine(question["text"].String(), 600);
+		std::vector<std::string> components;
+		for(const auto & component : question["components"].Vector())
+			components.push_back(component.String());
+		if(!components.empty())
+			questionText += " (" + boost::algorithm::join(components, ", ") + ")";
+		if(questionText.empty())
+			questionText = kind;
+	}
+	std::string choiceText;
+	JsonNode values;
+	for(const auto & choice : choices)
+	{
+		choiceText += (choiceText.empty() ? "" : "\n") + std::to_string(choice["value"].Integer()) + ": " + choice["label"].String();
+		values.Vector().push_back(choice["value"]);
+	}
+
+	std::map<std::string, std::string> v;
+	v["question"] = questionText;
+	v["choices"] = choiceText;
+	{
+		std::lock_guard lock(statsMutex);
+		v["day"] = std::to_string(lastDay);
+	}
+	{
+		std::lock_guard lock(memoryMutex);
+		v["intent"] = intent.empty() ? "none yet" : intent;
+		v["notes"] = notes.empty() ? "none yet" : notes;
+	}
+	JsonNode messages;
+	messages.Vector() = {systemMessage(prompts.prompt("system")), userMessage(PromptLibrary::render(prompts.prompt("dialog"), v))};
+
+	JsonNode tool;
+	tool["type"].String() = "function";
+	tool["function"]["name"].String() = "answer";
+	tool["function"]["description"].String() = prompts.toolDescription("answer");
+	tool["function"]["parameters"]["type"].String() = "object";
+	tool["function"]["parameters"]["properties"]["value"]["type"].String() = "integer";
+	tool["function"]["parameters"]["properties"]["value"]["enum"] = values;
+	tool["function"]["parameters"]["required"].Vector().emplace_back("value");
+	JsonNode tools;
+	tools.Vector().push_back(tool);
+
+	auto valid = [&](const AiRouter::ChatResponse & response) -> std::string
+	{
+		if(response.toolCalls.empty())
+			return "the model called no tool";
+		const JsonNode & value = response.toolCalls.front().arguments["value"];
+		for(const auto & choice : choices)
+			if(value.isNumber() && choice["value"].Integer() == value.Integer())
+				return "";
+		return "the answer is not one of the choices";
+	};
+	CallResult result = callChat("dialog", messages, tools, static_cast<int>(prompts.limit("dialogMaxTokens", 300)), valid);
+	if(!result.ok)
+		return {};
+	std::lock_guard lock(statsMutex);
+	++dialogAnswers;
+	JsonNode reply;
+	reply["value"].Integer() = result.response.toolCalls.front().arguments["value"].Integer();
+	return reply;
+}
+
+// ---------------------------------------------------------------------------
+// Battles
+
+JsonNode ModelAI::chooseBattleAction(const JsonNode & battle)
+{
+	JsonNode autoReply;
+	autoReply["type"].String() = "auto";
+	auto useBattleAI = [&]()
+	{
+		std::lock_guard lock(statsMutex);
+		++battleFallbacks;
+		return autoReply;
+	};
+	if(!chatReady() || stopped() || failedPlanStreak >= 3)
+		return useBattleAI(); // decision models: W7
+
+	std::vector<BattleChoice> choices = pruneBattleOptions(battle, static_cast<size_t>(prompts.limit("battleOptions", 32)));
+	if(choices.empty())
+		return useBattleAI();
+	if(choices.size() == 1)
+		return choices.front().reply;
+
+	std::string optionText;
+	JsonNode ids;
+	for(const auto & choice : choices)
+	{
+		optionText += (optionText.empty() ? "" : "\n") + choice.id + ": " + choice.description;
+		ids.Vector().emplace_back(choice.id);
+	}
+	std::map<std::string, std::string> v;
+	v["side"] = battle["my_side"].String();
+	v["units"] = describeBattleUnits(battle);
+	v["active"] = describeActiveUnit(battle);
+	v["options"] = optionText;
+	{
+		std::lock_guard lock(memoryMutex);
+		v["intent"] = intent.empty() ? "none yet" : intent;
+	}
+	JsonNode messages;
+	messages.Vector() = {systemMessage(prompts.prompt("system")), userMessage(PromptLibrary::render(prompts.prompt("battle"), v))};
+
+	JsonNode tool;
+	tool["type"].String() = "function";
+	tool["function"]["name"].String() = "battle_action";
+	tool["function"]["description"].String() = prompts.toolDescription("battle_action");
+	tool["function"]["parameters"]["type"].String() = "object";
+	tool["function"]["parameters"]["properties"]["option"]["type"].String() = "string";
+	tool["function"]["parameters"]["properties"]["option"]["enum"] = ids;
+	tool["function"]["parameters"]["required"].Vector().emplace_back("option");
+	JsonNode tools;
+	tools.Vector().push_back(tool);
+
+	auto findChoice = [&](const AiRouter::ChatResponse & response) -> const BattleChoice *
+	{
+		if(response.toolCalls.empty())
+			return nullptr;
+		const std::string picked = response.toolCalls.front().arguments["option"].String();
+		for(const auto & choice : choices)
+			if(choice.id == picked)
+				return &choice;
+		return nullptr;
+	};
+	CallResult result = callChat("battle", messages, tools, static_cast<int>(prompts.limit("battleMaxTokens", 300)),
+		[&](const AiRouter::ChatResponse & response) -> std::string { return findChoice(response) ? "" : "not one of the listed battle options"; });
+	if(!result.ok)
+		return useBattleAI();
+	std::lock_guard lock(statsMutex);
+	++battleDecisions;
+	return findChoice(result.response)->reply;
+}
+
+void ModelAI::onBattleResult(const JsonNode & summary)
+{
+	std::lock_guard lock(memoryMutex);
+	turnEvents.push_back(std::string(summary["won"].Bool() ? "won" : "lost") + " a battle against " + summary["enemy"].String());
+	if(!summary["won"].Bool())
+		++lostBattles;
+}
+
+// ---------------------------------------------------------------------------
+// Decision models: one pick per turn (milestone B; W7 replaces this)
+
+JsonNode ModelAI::consultDecisionModel(const JsonNode & state)
 {
 	{
 		std::lock_guard lock(statsMutex);
@@ -226,9 +1051,9 @@ JsonNode ModelAI::consultModel(const JsonNode & state)
 			return {};
 	}
 #ifdef ENABLE_LIBCURL
-	if(status.gameEnded())
+	if(status.gameEnded() || !clients.decision)
 		return {};
-	if(config.turnTimeout().count() > 0 && std::chrono::steady_clock::now() - turnStarted > config.turnTimeout())
+	if(config.turnTimeout().count() > 0 && std::chrono::steady_clock::now() - turn.started > config.turnTimeout())
 	{
 		std::lock_guard lock(statsMutex);
 		++skippedForTurnTime;
@@ -237,148 +1062,105 @@ JsonNode ModelAI::consultModel(const JsonNode & state)
 
 	std::vector<const JsonNode *> options;
 	for(const auto & option : state["options"].Vector())
-		if(option["type"].String() != "end_turn" && options.size() < MAX_OPTIONS_PER_CALL)
+		if(option["type"].String() != "end_turn" && options.size() < MAX_DECISION_OPTIONS)
 			options.push_back(&option);
-	if(options.empty())
+	if(options.size() < 2)
 		return {};
 
-	auto optionById = [&](const std::string & optionId) -> JsonNode
+	JsonNode summary;
+	summary["day"] = state["day"];
+	summary["resources"] = state["resources"];
+	for(const auto & hero : state["heroes"].Vector())
 	{
-		for(const auto * option : options)
-			if((*option)["id"].String() == optionId)
-				return *option;
-		return {};
-	};
+		JsonNode entry;
+		entry["id"] = hero["id"];
+		entry["pos"] = hero["pos"];
+		entry["movement"] = hero["movement"];
+		entry["strength"] = hero["strength"];
+		summary["heroes"].Vector().push_back(entry);
+	}
 
-	const JsonNode summary = compactState(state);
 	for(int attempt = 0; attempt < 2; ++attempt)
 	{
-		if(attempt > 0)
+		AiRouter::DecisionRequest request;
+		request.model = clients.model;
+		request.context = prompts.prompt("decisionContext");
+		request.state = summary;
+		request.question = DECISION_QUESTION;
+		request.timeout = config.callTimeout();
+		request.cancellation = cancellation;
+		for(const auto * option : options)
+			request.options.push_back({(*option)["id"].String(), (*option)["desc"].String()});
+
+		if(!budgetAllows(summary.toCompactString().size() + request.context.size() + options.size() * 60))
 		{
 			std::lock_guard lock(statsMutex);
-			++retries;
+			++skippedForBudget;
+			return {};
 		}
 
-		if(clients.chat)
-		{
-			AiRouter::ChatRequest request;
-			request.model = clients.model;
-			request.timeout = config.callTimeout();
-			request.cancellation = cancellation;
-			request.maxTokens = 300;
-			request.toolChoice = "required";
-
-			std::string optionText;
-			JsonNode ids;
+		AiRouter::DecisionResponse response = clients.decision->decide(request);
+		JsonNode picked;
+		if(response.ok)
 			for(const auto * option : options)
-			{
-				optionText += (*option)["id"].String() + ": " + (*option)["desc"].String() + "\n";
-				ids.Vector().push_back((*option)["id"]);
-			}
-			JsonNode system;
-			system["role"].String() = "system";
-			system["content"].String() = RULES;
-			JsonNode user;
-			user["role"].String() = "user";
-			user["content"].String() = "Kingdom: " + summary.toCompactString() + "\n\nOptions:\n" + optionText + "\n" + QUESTION;
-			request.messages.Vector() = {system, user};
-
-			JsonNode tool;
-			tool["type"].String() = "function";
-			tool["function"]["name"].String() = "choose_option";
-			tool["function"]["description"].String() = "Take one of the listed actions";
-			JsonNode & parameters = tool["function"]["parameters"];
-			parameters["type"].String() = "object";
-			parameters["properties"]["option_id"]["type"].String() = "string";
-			parameters["properties"]["option_id"]["enum"] = ids;
-			parameters["required"].Vector().emplace_back("option_id");
-			request.tools.Vector().push_back(tool);
-
-			if(!budgetAllows(user["content"].String().size() + RULES.size()))
-			{
-				std::lock_guard lock(statsMutex);
-				++skippedForBudget;
-				return {};
-			}
-
-			AiRouter::ChatResponse response = clients.chat->chat(request);
-			std::string error = response.error;
-			JsonNode picked;
-			if(response.ok)
-			{
-				if(response.toolCalls.empty())
-					error = "the model called no tool";
-				else
-				{
-					picked = optionById(response.toolCalls.front().arguments["option_id"].String());
-					if(picked.isNull())
-						error = "the model picked an option that is not listed";
-				}
-			}
-			recordCall(response.usage, !picked.isNull(), response.latency, error);
-			if(!picked.isNull())
-				return picked;
-			logAi->warn("ModelAI %s: call failed: %s", playerID.toString(), error);
-			// HTTP 4xx (bad request, auth) won't get better on a retry; transport errors and 5xx might
-			if((response.httpStatus >= 400 && response.httpStatus < 500) || status.gameEnded())
-				break;
-		}
-		else if(clients.decision)
-		{
-			AiRouter::DecisionRequest request;
-			request.model = clients.model;
-			request.context = RULES;
-			request.state = summary;
-			request.question = QUESTION;
-			request.timeout = config.callTimeout();
-			request.cancellation = cancellation;
-			for(const auto * option : options)
-				request.options.push_back({(*option)["id"].String(), (*option)["desc"].String()});
-
-			if(!budgetAllows(summary.toCompactString().size() + RULES.size() + options.size() * 60))
-			{
-				std::lock_guard lock(statsMutex);
-				++skippedForBudget;
-				return {};
-			}
-
-			AiRouter::DecisionResponse response = clients.decision->decide(request);
-			JsonNode picked = response.ok ? optionById(response.choice) : JsonNode();
-			recordCall(response.usage, !picked.isNull(), response.latency, response.error);
-			if(!picked.isNull())
-				return picked;
-			logAi->warn("ModelAI %s: decision failed: %s", playerID.toString(), response.error);
-			if(response.refusal || (response.httpStatus >= 400 && response.httpStatus < 500) || status.gameEnded())
-				break;
-		}
+				if((*option)["id"].String() == response.choice)
+					picked = *option;
+		recordCall(response.usage, !picked.isNull(), response.latency, response.error, "decision");
+		if(!picked.isNull())
+			return picked;
+		logAi->warn("ModelAI %s: decision failed: %s", playerID.toString(), response.error);
+		if(response.refusal || (response.httpStatus >= 400 && response.httpStatus < 500) || status.gameEnded())
+			break;
 	}
 #endif
 	return {};
 }
 
+// ---------------------------------------------------------------------------
+// Results
+
 JsonNode ModelAI::aiResults() const
 {
-	std::lock_guard lock(statsMutex);
 	JsonNode result;
-	result["opponent"].String() = opponentId;
-	result["kind"].String() = id ? AiRouter::toString(id->kind()) : "unknown";
-	result["model_ready"].Bool() = modelReady;
-	if(!setupError.empty())
-		result["setup_error"].String() = setupError;
-	if(!lastError.empty())
-		result["last_error"].String() = lastError;
-	result["turns"].Integer() = turns;
-	result["calls"].Integer() = calls;
-	result["failed_calls"].Integer() = failedCalls;
-	result["retries"].Integer() = retries;
-	result["average_latency_ms"].Integer() = calls ? totalLatency.count() / calls : 0;
-	result["usage"] = usage.toJson();
-	result["model_actions"].Integer() = modelActions;
-	result["fallback_actions"].Integer() = fallbackActions;
-	result["fallback_turns"].Integer() = fallbackTurns;
-	result["skipped_for_budget"].Integer() = skippedForBudget;
-	result["skipped_for_turn_time"].Integer() = skippedForTurnTime;
-	result["battles"].String() = "battle AI (" + getBattleAIName() + ")";
-	result["dialogs"].String() = "default answers";
+	{
+		std::lock_guard lock(statsMutex);
+		result["opponent"].String() = opponentId;
+		result["kind"].String() = id ? AiRouter::toString(id->kind()) : "unknown";
+		result["model_ready"].Bool() = modelReady;
+		result["template_version"].String() = prompts.version();
+		if(!setupError.empty())
+			result["setup_error"].String() = setupError;
+		if(!lastError.empty())
+			result["last_error"].String() = lastError;
+		result["turns"].Integer() = turns;
+		const int64_t days = turns;
+		result["calls"].Integer() = calls;
+		result["calls_per_day"].Float() = days ? static_cast<double>(calls) / static_cast<double>(days) : 0.0;
+		for(const auto & [purpose, count] : callsByPurpose)
+			result["calls_by_purpose"][purpose].Integer() = count;
+		result["failed_calls"].Integer() = failedCalls;
+		result["retries"].Integer() = retries;
+		result["average_latency_ms"].Integer() = calls ? totalLatency.count() / calls : 0;
+		result["usage"] = usage.toJson();
+		result["model_actions"].Integer() = modelActions;
+		result["failed_model_actions"].Integer() = failedModelActions;
+		result["skipped_battles"].Integer() = skippedBattles;
+		result["fallback_actions"].Integer() = fallbackActions;
+		result["fallback_turns"].Integer() = fallbackTurns;
+		for(const auto & [reason, count] : fallbackReasons)
+			result["fallback_reasons"][reason].Integer() = count;
+		result["skipped_for_budget"].Integer() = skippedForBudget;
+		result["skipped_for_turn_time"].Integer() = skippedForTurnTime;
+		result["dialog_answers"].Integer() = dialogAnswers;
+		result["battle_decisions"].Integer() = battleDecisions;
+		result["battle_fallbacks"].Integer() = battleFallbacks;
+		result["battles"].String() = battlesMode() == "model" ? "model" : "battle AI (" + getBattleAIName() + ")";
+		result["dialogs"].String() = config.dialogs() == "default" ? "default answers" : "model";
+		result["transcript"].String() = transcript.path().string();
+	}
+	std::lock_guard lock(memoryMutex);
+	if(modelsStopped)
+		result["models_stopped"].String() = stopReason;
+	result["notes"].String() = notes;
 	return result;
 }

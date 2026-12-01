@@ -1,13 +1,21 @@
 set(modelAI_SRCS
+		BattleOptions.cpp
+		ChatObservation.cpp
 		ModelAI.cpp
+		PromptLibrary.cpp
 		ScriptedPolicy.cpp
+		Transcript.cpp
 )
 
 set(modelAI_HEADERS
 		StdInc.h
 
+		BattleOptions.h
+		ChatObservation.h
 		ModelAI.h
+		PromptLibrary.h
 		ScriptedPolicy.h
+		Transcript.h
 )
 
 assign_source_group(${modelAI_SRCS} ${modelAI_HEADERS})

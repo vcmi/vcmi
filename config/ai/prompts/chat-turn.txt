@@ -1,0 +1,24 @@
+Day {{day}} (week {{week}}, day {{day_of_week}} of the week). You play {{player}}.
+
+Resources: {{resources}}
+Mines: {{mines}}
+
+Your heroes:
+{{heroes}}
+
+Your towns:
+{{towns}}
+
+Threats:
+{{threats}}
+
+Places your heroes can reach (days of travel per hero; 0 = today):
+{{objects}}
+
+Last turn:
+{{last_turn}}
+
+Your notes:
+{{notes}}
+
+Plan this turn: note first, then the actions in order, then end_turn.

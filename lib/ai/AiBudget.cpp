@@ -78,6 +78,33 @@ void GameBudget::record(const std::string & player, const Usage & usage)
 	++calls;
 }
 
+void GameBudget::restore(double spentUsd, int64_t callsBefore)
+{
+	std::lock_guard lock(mx);
+	if(spentUsd > spentTotal.costUsd)
+	{
+		spentTotal.costUsd = spentUsd;
+		spentTotal.costReported = false;
+	}
+	calls = std::max(calls, callsBefore);
+}
+
+bool GameBudget::stopModels(const std::string & reason)
+{
+	std::lock_guard lock(mx);
+	if(exhaustionAnnounced)
+		return false;
+	exhaustionAnnounced = true;
+	stopReason = reason;
+	return true;
+}
+
+std::string GameBudget::stoppedReason() const
+{
+	std::lock_guard lock(mx);
+	return stopReason;
+}
+
 JsonNode GameBudget::toJson() const
 {
 	std::lock_guard lock(mx);
@@ -87,6 +114,8 @@ JsonNode GameBudget::toJson() const
 	result["exhausted"].Bool() = spentTotal.costUsd >= capUsd;
 	result["calls"].Integer() = calls;
 	result["calls_refused_by_budget"].Integer() = refusedCalls;
+	if(!stopReason.empty())
+		result["models_stopped"].String() = stopReason;
 	result["usage"] = spentTotal.toJson();
 	for(const auto & [player, usage] : perPlayer)
 		result["players"][player] = usage.toJson();

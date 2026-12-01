@@ -24,6 +24,8 @@ class DLL_LINKAGE GameBudget
 	int64_t calls = 0;
 	int64_t refusedCalls = 0;
 	std::map<std::string, Usage> perPlayer;
+	bool exhaustionAnnounced = false;
+	std::string stopReason; ///< why model players stopped calling models, once they did
 
 public:
 	GameBudget(const std::string & gameKey, double capUsd);
@@ -42,6 +44,14 @@ public:
 	bool allows(double estimatedCostUsd);
 	/// Adds what a call actually used (also for failed calls that were billed)
 	void record(const std::string & player, const Usage & usage);
+
+	/// After loading a save: what the game had spent before (the larger of this and what is known)
+	void restore(double spentUsd, int64_t callsBefore);
+	/// Model players switch to their fallback for the rest of the game once the budget can't pay for
+	/// another call. The first caller gets true (and announces it); later callers get false.
+	bool stopModels(const std::string & reason);
+	/// Why models were stopped, empty while they may still be called
+	std::string stoppedReason() const;
 
 	JsonNode toJson() const;
 };

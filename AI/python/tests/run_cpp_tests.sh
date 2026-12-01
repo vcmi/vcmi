@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs the C++ AI router tests (vcmitest, built with -DENABLE_TEST=ON) against the mock router.
+# Runs the C++ AI router and model opponent tests (vcmitest, built with -DENABLE_TEST=ON) against the mock router.
 # Usage: AI/python/tests/run_cpp_tests.sh [build dir, default build] [extra gtest args]
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -12,4 +12,4 @@ trap 'kill $MOCK 2>/dev/null; rm -f "$PORT_FILE"' EXIT
 for _ in $(seq 50); do [ -s "$PORT_FILE" ] && break; sleep 0.1; done
 export VCMI_AI_MOCK_ROUTER_URL="$(cat "$PORT_FILE")" VCMI_AI_MOCK_ROUTER_KEY=test-key
 cd "$BUILD/bin"
-./vcmitest --gtest_filter='HttpClientTest.*:AiRouterTest.*:AiConfigTest.*' "$@"
+./vcmitest --gtest_filter='HttpClientTest.*:AiRouterTest.*:AiConfigTest.*:ModelAiTest.*' "$@"

@@ -1,0 +1,11 @@
+Battle. You are the {{side}} side. Your intent this turn: {{intent}}
+
+Units (id, creature x count, health, position hex, attack/defense, damage, speed):
+{{units}}
+
+Active unit: {{active}}
+
+Options:
+{{options}}
+
+Choose one option with the battle_action tool.
