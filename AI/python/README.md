@@ -1,0 +1,115 @@
+# vcmi-bridge (prototype)
+
+Drive a VCMI player from Python. The C++ side is `AI/ExternalAI` on the `external-ai` branch of the VCMI clone in `~/Documents/vcmi-work/vcmi`.
+
+## Run a match
+
+```bash
+python3 run_match.py --map Maps/bench/s2p_seed1 --external red --max-days 60
+```
+
+Use `--external ""` for an all-Nullkiller2 game.
+
+`run_match.py` opens a TCP server on 127.0.0.1, then starts `vcmiclient --headless --testmap ...` with:
+
+- `VCMI_EXTERNAL_AI_PLAYERS=red` (comma separated colours driven by Python; the others stay on Nullkiller2)
+- `VCMI_EXTERNAL_AI_PORT=7777`
+- `VCMI_MAX_DAYS=60` (server side: after that many days, the game ends with no winner for everyone still playing)
+- `VCMI_RESULTS_FILE=<run dir>/results.json` (client side: written once every player's game has ended)
+
+`results.json` holds:
+- `end_reason`: `victory`, `day_cap` or `all_lost`.
+- `day`: the last day played.
+- Per player: `color`, `controller` (`ExternalAI`, `Nullkiller2`, ...), `outcome` (`won`, `lost`, `draw`), `ended_day`.
+- Per player `stats`, taken from VCMI's own statistics: towns, heroes, army strength, income, mines, battles, map explored, score, resources.
+
+`summary.json` in the same folder adds the bot's side: action counts, dialog and battle counts, and failed actions.
+
+Flags `--auto-battles` and `--auto-dialogs` hand battles or dialogs back to VCMI.
+
+## Writing a bot
+
+Subclass `vcmi_bridge.controller.BaseBot` and override what you want to control:
+
+| method | called for | return |
+|---|---|---|
+| `config()` | `hello` | `{"type": "config", "battles": "external" or "auto", "dialogs": "external" or "auto"}` |
+| `act(state)` | `state` | an adventure-map action |
+| `answer(question)` | `question` (only with `dialogs: external`) | `{"value": ...}`, one of `question["choices"]` |
+| `battle(battle)` | `battle` (only with `battles: external`) | a battle action, or `{"type": "auto"}` |
+| `notify(message)` | `game_over`, `battle_end` | nothing |
+
+`vcmi_bridge/greedy.py` is a worked example that controls all four.
+
+## Protocol v2 (one JSON object per line)
+
+Every VCMI message that needs a reply gets exactly one, in order. Only what the player can see is sent (VCMI's fog-of-war callbacks).
+
+| VCMI sends | reply | contents |
+|---|---|---|
+| `hello` | `config` | `player`, `protocol`, `map_size` |
+| `state` | adventure action | `day`, `resources`, `heroes`, `towns`, `objects`, `options`, `last_result` |
+| `question` | `{"value": ...}` | `kind`, `choices: [{value, label}]`, `default`, plus kind-specific fields |
+| `battle` | battle action | the battlefield and the active unit's legal options |
+| `battle_end` | none | `battle_id`, `won` |
+| `game_over` | none | `player`, `victory`, `me`, `day` |
+
+### Adventure map
+
+- **Heroes:** `id`, `name`, `pos`, `movement`, `mana`, `level`, `army`, `in_town`, `in_boat`, and `frontier` (up to 5 cheapest reachable tiles next to unexplored fog).
+- **Towns:** `built`, `can_build` (with cost), `recruit` (with availability and cost), `garrison`, `built_today`, `has_shipyard`.
+- **Objects:** every visible visitable object, with `reach` keyed by hero id: `{turns, cost}`.
+- **Options:** the actions the server would accept right now, built from the same state. Each option is itself a valid action (send it back as is) plus `id` (stable within the state, e.g. `move:h12:o345`, `build:t3:b11`), `desc` (one line) and hints for moves (`target`, `target_type`, `turns`, `cost`). Covered: builds and recruits you can afford, hero hiring, boats, garrison transfers, moves to objects and exploration tiles reachable today (the 25 cheapest objects per hero), and `end_turn`. Decision models choose from this list; `tools/random_options_bot.py` checks that none is rejected.
+
+| action | fields |
+|---|---|
+| `move` | `hero`, `to: [x, y, z]`. Walks today's part of the path, including boarding and leaving boats and going through monoliths and subterranean gates (the exit the path planned is taken). The result says `steps` and `arrived` |
+| `build` | `town`, `building` (id from `can_build`) |
+| `recruit` | `town`, `creature` (`creature_id`), `amount` (clamped to what is available and affordable) |
+| `transfer_army` | `town`, `hero`. Moves the town garrison into a hero visiting the town |
+| `recruit_hero` | `town`, optional `hero_index` |
+| `build_boat` | `object`: a town with a shipyard, or a shipyard you own |
+| `end_turn` | |
+
+### Questions (`dialogs: external`)
+
+| kind | when | choices |
+|---|---|---|
+| `level_up` | a hero levels up | one per offered secondary skill (`label` is the skill) |
+| `commander_level_up` | a commander levels up | one per option |
+| `yes_no` | e.g. "fight the guards?" | `1` yes, `0` no |
+| `choose` | e.g. treasure chest: gold or experience | the `components`, numbered from 1; `0` declines when allowed |
+| `acknowledge` | an information message | `0` |
+| `teleport` | a hero steps onto a teleport without a planned exit | `-1` random, or an exit index (each with `pos`) |
+| `recruit` | a hero visits a creature dwelling | `0` closes it. The reply may add `"recruit": [{"creature", "amount"}]` to hire first; `offers` lists what is for sale |
+
+An answer that isn't one of the choices falls back to `default`. Market, university, tavern and hero-exchange windows, garrison dialogs and map-object selection are still closed automatically.
+
+### Battles (`battles: external`)
+
+One `battle` message per turn of each of your units:
+- `my_side` and `active` (the unit to act).
+- `units`: id, creature, side, `mine`, count, health, `pos` (hex), attack, defense, damage, speed, `shooter`, `waited`, `turret`.
+- `moves`: reachable hexes.
+- `melee`: `[{target, from}]` (move to `from` and attack).
+- `ranged`: targets the unit can shoot.
+- `spells`: hero spells castable now, each with `id`, `name`, `cost` and `targets: [{hex, unit}]`.
+- `can_wait`, `can_retreat`, `hero_mana`.
+- `last_result`: the outcome of your previous battle action.
+
+| action | fields |
+|---|---|
+| `move` | `hex` (from `moves`) |
+| `melee` | `target`, `from` (a pair from `melee`) |
+| `shoot` | `target` (from `ranged`) |
+| `cast` | `spell`, `target_hex` (from that spell's `targets`). The same unit is then asked again for its own action |
+| `wait`, `defend`, `retreat` | |
+| `auto` | VCMI's BattleAI acts for this unit |
+
+Every reply is checked against the listed options before it reaches the server. An invalid one is reported in the next `last_result` and that unit's turn goes to BattleAI, so a bad reply can't stall the game. Tactics phases, catapults and first aid tents always use BattleAI.
+
+## Not yet
+
+- Location-targeted spells (fire wall, quicksand, land mine), creature spells and adventure-map spells.
+- Trading at markets, hero-to-hero army exchange, garrison management, digging.
+- `--max-seconds` is only a safety net; `--max-days` is the real limit.
