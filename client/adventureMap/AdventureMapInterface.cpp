@@ -159,7 +159,6 @@ void AdventureMapInterface::deactivate()
 {
 	CIntObject::deactivate();
 	heldScrollShortcuts.clear();
-	heldCostumeShortcuts.clear();
 	ENGINE->cursor().set(Cursor::Map::POINTER);
 
 	if(GAME->interface())
@@ -361,18 +360,16 @@ void AdventureMapInterface::keyPressed(EShortcut key)
 	}
 
 	// switch costume sets (artifact configurations) of the currently selected hero
-	if (const CGHeroInstance * hero = GAME->interface()->localState->getCurrentHero())
+	// only on the local player's turn, outside world view where the same keys set zoom level
+	if (getState() == EAdventureState::MAKING_TURN && GAME->interface()->makingTurn)
 	{
-		const int saveIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeSaveShortcuts, key);
-		const int loadIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeLoadShortcuts, key);
-
-		if (saveIdx != -1 || loadIdx != -1)
+		if (const CGHeroInstance * hero = GAME->interface()->localState->getCurrentHero())
 		{
-			// only act on the first press, ignore key auto-repeat
-			if (!vstd::contains(heldCostumeShortcuts, key))
-				GAME->interface()->cb->manageHeroCostume(hero->id, saveIdx != -1 ? saveIdx : loadIdx, saveIdx != -1);
+			const int saveIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeSaveShortcuts, key);
+			const int loadIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeLoadShortcuts, key);
 
-			heldCostumeShortcuts.insert(key);
+			if (saveIdx != -1 || loadIdx != -1)
+				GAME->interface()->cb->manageHeroCostume(hero->id, saveIdx != -1 ? saveIdx : loadIdx, saveIdx != -1);
 		}
 	}
 
@@ -392,7 +389,6 @@ void AdventureMapInterface::keyCanceled(EShortcut key)
 void AdventureMapInterface::keyReleased(EShortcut key)
 {
 	heldScrollShortcuts.erase(key);
-	heldCostumeShortcuts.erase(key);
 }
 
 void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
