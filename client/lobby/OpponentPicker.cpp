@@ -170,7 +170,7 @@ std::string OpponentCatalog::routerStatus() const
 	return "AI router: " + std::to_string(state->models.size()) + " models";
 }
 
-std::vector<OpponentChoice> OpponentCatalog::choices() const
+std::vector<OpponentChoice> OpponentCatalog::choices(const std::string & current) const
 {
 	std::vector<OpponentChoice> result;
 	auto addHeader = [&](const std::string & text)
@@ -252,6 +252,37 @@ std::vector<OpponentChoice> OpponentCatalog::choices() const
 	if(state->loadedOnce && state->config.openRouterKey().empty())
 		addStatus(AiRouter::displayName("openrouter-decisions:typesafe/jev-1.14") + " - no OPENROUTER_API_KEY", "Jev through OpenRouter needs OPENROUTER_API_KEY (or a LiteLLM route).");
 
+	// Composites: the slot's chat model plays the turns, a decision model the battles
+	std::optional<AiRouter::OpponentId> currentChat;
+	if(auto currentId = AiRouter::OpponentId::parse(current))
+	{
+		if(auto parts = currentId->compositeParts())
+			currentChat = parts->first;
+		else if(currentId->isModel() && currentId->kind() == AiRouter::ModelKind::CHAT)
+			currentChat = currentId;
+	}
+	std::vector<const AiRouter::ModelInfo *> usableDeciders;
+	for(const auto * model : decisionModels)
+		if(model->available)
+			usableDeciders.push_back(model);
+	if(!usableDeciders.empty())
+	{
+		addHeader("Chat model + decision-model battles");
+		if(currentChat)
+		{
+			for(const auto * decider : usableDeciders)
+			{
+				OpponentChoice choice;
+				choice.id = "composite:" + currentChat->toString() + "+" + decider->opponentId;
+				choice.label = AiRouter::displayName(choice.id);
+				choice.selectable = true;
+				result.push_back(choice);
+			}
+		}
+		else
+			addStatus("Pick a chat model first", "Choose a chat model for this slot, then open the picker again to let a decision model play its battles.");
+	}
+
 	if(settings["ai"]["modelOpponents"]["showExternalBots"].Bool())
 	{
 		addHeader("External bot");
@@ -287,6 +318,13 @@ std::string OpponentCatalog::describe(const std::string & opponentId) const
 		return name + "\n\nId: " + opponentId + "\nKind: VCMI's built-in AI\nBattles: VCMI's battle AI\nPlays on this computer, no AI router needed.";
 	if(id->isExternal())
 		return name + "\n\nId: " + opponentId + "\nKind: a program connected over a local socket (see AI/python)\nBattles and dialogs: as the program chooses.";
+
+	if(auto parts = id->compositeParts())
+	{
+		return name + "\n\nId: " + opponentId + "\nKind: chat model for the turns and dialogs, decision model for the battles"
+			+ "\nTurns: " + AiRouter::displayName(parts->first.toString()) + " (" + parts->first.toString() + ")"
+			+ "\nBattles: " + AiRouter::displayName(parts->second.toString()) + " (" + parts->second.toString() + "), one decision per unit turn; when it is unsure, the chat model decides";
+	}
 
 	std::lock_guard lock(state->mx);
 	std::string text = name + "\n\nId: " + opponentId + "\nKind: " + (id->kind() == AiRouter::ModelKind::DECISION ? "decision model (picks one of the listed options)" : "chat model (plans each turn with tools)")
@@ -401,7 +439,7 @@ void OpponentPickerWindow::open(PlayerColor color, const std::string & current)
 	title.appendRawString("Who plays ");
 	title.appendName(color);
 	title.appendRawString("?");
-	ENGINE->windows().createAndPushWindow<OpponentPickerWindow>(color, catalog.choices(), selected, title.toString(&GAME->translator()), description);
+	ENGINE->windows().createAndPushWindow<OpponentPickerWindow>(color, catalog.choices(selected), selected, title.toString(&GAME->translator()), description);
 }
 
 void OpponentPickerWindow::remember(PlayerColor color, const std::string & opponentId)

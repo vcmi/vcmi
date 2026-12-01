@@ -1088,7 +1088,9 @@ OptionsTab::PlayerOptionsEntry::PlayerOptionsEntry(const PlayerSettings & S, con
 	{
 		// Who plays this computer slot: the built-in AI or an AI model (W5 in docs/ai/PLAN-ai-opponents.md)
 		const std::string opponentName = s->opponent.empty() ? settings["ai"]["adventureEnemyAI"].String() : AiRouter::displayName(s->opponent);
-		labelPlayerName = std::make_shared<CLabel>(55, 10, EFonts::FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, opponentName, 95);
+		// long names (composites: "Claude Haiku 5.5 + Jev") in the tiny font so they fit
+		const auto font = ENGINE->renderHandler().loadFont(EFonts::FONT_SMALL)->getStringWidth(opponentName) > 95 ? EFonts::FONT_TINY : EFonts::FONT_SMALL;
+		labelPlayerName = std::make_shared<CLabel>(55, 10, font, ETextAlignment::CENTER, Colors::WHITE, opponentName, 95);
 		const PlayerColor slotColor = s->color;
 		const std::string slotOpponent = s->opponent;
 		const bool canChoose = GAME->server().isHost() && SEL->screenType != ESelectionScreen::scenarioInfo;

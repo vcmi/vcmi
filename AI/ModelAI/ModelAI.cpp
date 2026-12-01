@@ -11,6 +11,7 @@
 #include "ModelAI.h"
 
 #include "BattleOptions.h"
+#include "DecisionOptions.h"
 
 #include "../../lib/CPlayerState.h"
 #include "../../lib/StartInfo.h"
@@ -25,14 +26,11 @@
 
 namespace
 {
-/// Options offered to a decision model per call; the rest are left to the fallback
-constexpr size_t MAX_DECISION_OPTIONS = 60;
 /// Rough tokens per character of a request, for cost estimates before a call
 constexpr double TOKENS_PER_CHAR = 0.25;
 /// Lines of last turn's events shown in a prompt
 constexpr size_t MAX_EVENTS_IN_PROMPT = 25;
 
-const std::string DECISION_QUESTION = "Which of the listed actions should the player take first this turn?";
 
 std::string tileText(const JsonNode & tile)
 {
@@ -109,6 +107,15 @@ ModelAI::ModelAI(const std::string & opponentId)
 #endif
 {
 	displayName = AiRouter::displayName(opponentId);
+	if(id && id->isComposite())
+	{
+		// D6: the chat model plays the turns and dialogs, the decision model the battles
+		auto parts = id->compositeParts();
+		id = parts->first;
+		battleId = parts->second;
+	}
+	else if(id && id->isModel() && id->kind() == AiRouter::ModelKind::DECISION)
+		battleId = id;
 }
 
 ModelAI::~ModelAI()
@@ -123,6 +130,8 @@ std::string ModelAI::aiName() const
 
 std::string ModelAI::battlesMode() const
 {
+	if(battleId && id && id->kind() == AiRouter::ModelKind::CHAT)
+		return "model"; // a composite: its decision model plays the battles
 	if(!config.battles().empty())
 		return config.battles();
 	return id && id->kind() == AiRouter::ModelKind::DECISION ? "model" : "auto";
@@ -254,6 +263,15 @@ void ModelAI::onGameStart()
 	}
 	else if(id->router == "openai-decisions" || id->router == "litellm-decisions")
 		inputCostPerToken = AiRouter::OpenAiDecisionsClient::DEFAULT_INPUT_COST_PER_TOKEN;
+
+	if(battleId && clients.chat)
+	{
+		std::string battleError;
+		if(AiRouter::ModelClients::create(*battleId, config, *http, battleClients, battleError))
+			logAi->info("ModelAI: player %s plays battles with %s", playerID.toString(), battleId->toString());
+		else
+			logAi->warn("ModelAI: battle model %s unavailable (%s); VCMI's battle AI plays the battles", battleId->toString(), battleError);
+	}
 
 	std::lock_guard lock(statsMutex);
 	modelReady = true;
@@ -400,20 +418,7 @@ void ModelAI::onTurnFinished()
 JsonNode ModelAI::chooseAction(const JsonNode & state)
 {
 	if(id && id->kind() == AiRouter::ModelKind::DECISION)
-	{
-		if(!turn.consultedDecision && !stopped())
-		{
-			turn.consultedDecision = true;
-			JsonNode picked = consultDecisionModel(state);
-			if(!picked.isNull())
-			{
-				std::lock_guard lock(statsMutex);
-				++modelActions;
-				return picked;
-			}
-		}
-		return fallbackAction(state, "decision model: rest of the turn");
-	}
+		return chooseDecisionAction(state);
 	return chooseChatAction(state);
 }
 
@@ -769,7 +774,7 @@ void ModelAI::recordCall(const AiRouter::Usage & callUsage, bool ok, std::chrono
 }
 
 ModelAI::CallResult ModelAI::callChat(const std::string & purpose, const JsonNode & messages, const JsonNode & tools, int maxTokens,
-	const std::function<std::string(const AiRouter::ChatResponse &)> & validate)
+	const std::function<std::string(const AiRouter::ChatResponse &)> & validate, std::chrono::milliseconds timeout)
 {
 	CallResult result;
 #ifdef ENABLE_LIBCURL
@@ -792,7 +797,7 @@ ModelAI::CallResult ModelAI::callChat(const std::string & purpose, const JsonNod
 		request.tools = tools;
 		request.toolChoice = tools.isNull() ? "" : "required";
 		request.maxTokens = maxTokens;
-		request.timeout = config.callTimeout();
+		request.timeout = timeout.count() > 0 ? timeout : config.callTimeout();
 		request.cancellation = cancellation;
 
 		if(!budgetAllows(messages.toCompactString().size() + tools.toCompactString().size()))
@@ -955,21 +960,42 @@ JsonNode ModelAI::chooseBattleAction(const JsonNode & battle)
 {
 	JsonNode autoReply;
 	autoReply["type"].String() = "auto";
+	bool ready = false;
+	{
+		std::lock_guard lock(statsMutex);
+		ready = modelReady;
+	}
+	const AiRouter::IDecisionClient * decider = battleDecider();
+	if(!ready || stopped() || failedPlanStreak >= 3 || (!decider && !chatReady()))
+	{
+		std::lock_guard lock(statsMutex);
+		++battleFallbacks;
+		return autoReply;
+	}
+
+	const size_t maxChoices = static_cast<size_t>(prompts.limit(decider ? "decisionBattleOptions" : "battleOptions", 32));
+	std::vector<BattleChoice> choices = pruneBattleOptions(battle, maxChoices);
+	if(choices.empty())
+	{
+		std::lock_guard lock(statsMutex);
+		++battleFallbacks;
+		return autoReply;
+	}
+	if(choices.size() == 1)
+		return choices.front().reply;
+	return decider ? decisionBattleAction(battle, choices) : chatBattleAction(battle, choices);
+}
+
+JsonNode ModelAI::chatBattleAction(const JsonNode & battle, const std::vector<BattleChoice> & choices)
+{
+	JsonNode autoReply;
+	autoReply["type"].String() = "auto";
 	auto useBattleAI = [&]()
 	{
 		std::lock_guard lock(statsMutex);
 		++battleFallbacks;
 		return autoReply;
 	};
-	if(!chatReady() || stopped() || failedPlanStreak >= 3)
-		return useBattleAI(); // decision models: W7
-
-	std::vector<BattleChoice> choices = pruneBattleOptions(battle, static_cast<size_t>(prompts.limit("battleOptions", 32)));
-	if(choices.empty())
-		return useBattleAI();
-	if(choices.size() == 1)
-		return choices.front().reply;
-
 	std::string optionText;
 	JsonNode ids;
 	for(const auto & choice : choices)
@@ -1011,7 +1037,8 @@ JsonNode ModelAI::chooseBattleAction(const JsonNode & battle)
 		return nullptr;
 	};
 	CallResult result = callChat("battle", messages, tools, static_cast<int>(prompts.limit("battleMaxTokens", 300)),
-		[&](const AiRouter::ChatResponse & response) -> std::string { return findChoice(response) ? "" : "not one of the listed battle options"; });
+		[&](const AiRouter::ChatResponse & response) -> std::string { return findChoice(response) ? "" : "not one of the listed battle options"; },
+		std::chrono::milliseconds(static_cast<int64_t>(prompts.limit("battleCallTimeoutS", 10) * 1000)));
 	if(!result.ok)
 		return useBattleAI();
 	std::lock_guard lock(statsMutex);
@@ -1028,79 +1055,265 @@ void ModelAI::onBattleResult(const JsonNode & summary)
 }
 
 // ---------------------------------------------------------------------------
-// Decision models: one pick per turn (milestone B; W7 replaces this)
+// Decision models (W7): single decisions over the enumerated options
 
-JsonNode ModelAI::consultDecisionModel(const JsonNode & state)
+const AiRouter::IDecisionClient * ModelAI::battleDecider() const
 {
-	{
-		std::lock_guard lock(statsMutex);
-		if(!modelReady)
-			return {};
-	}
 #ifdef ENABLE_LIBCURL
-	if(status.gameEnded() || !clients.decision)
-		return {};
-	if(config.turnTimeout().count() > 0 && std::chrono::steady_clock::now() - turn.started > config.turnTimeout())
-	{
-		std::lock_guard lock(statsMutex);
-		++skippedForTurnTime;
-		return {};
-	}
+	if(!battleId)
+		return nullptr;
+	if(clients.decision)
+		return clients.decision.get();
+	return battleClients.decision.get();
+#else
+	return nullptr;
+#endif
+}
 
-	std::vector<const JsonNode *> options;
-	for(const auto & option : state["options"].Vector())
-		if(option["type"].String() != "end_turn" && options.size() < MAX_DECISION_OPTIONS)
-			options.push_back(&option);
-	if(options.size() < 2)
-		return {};
+bool ModelAI::holdBackDecision()
+{
+	if(failedDecisionStreak < 3)
+		return false;
+	return ++decisionsHeldBack % 8 != 0;
+}
 
-	JsonNode summary;
-	summary["day"] = state["day"];
-	summary["resources"] = state["resources"];
-	for(const auto & hero : state["heroes"].Vector())
-	{
-		JsonNode entry;
-		entry["id"] = hero["id"];
-		entry["pos"] = hero["pos"];
-		entry["movement"] = hero["movement"];
-		entry["strength"] = hero["strength"];
-		summary["heroes"].Vector().push_back(entry);
-	}
-
+ModelAI::DecisionResult ModelAI::callDecision(const std::string & purpose, const AiRouter::IDecisionClient & client, const AiRouter::DecisionRequest & request)
+{
+	DecisionResult result;
+	// After three failed calls in a row (router down), only every eighth call is tried, so battles
+	// and turns don't wait through timeouts
+	if(holdBackDecision())
+		return result;
 	for(int attempt = 0; attempt < 2; ++attempt)
 	{
-		AiRouter::DecisionRequest request;
-		request.model = clients.model;
-		request.context = prompts.prompt("decisionContext");
-		request.state = summary;
-		request.question = DECISION_QUESTION;
-		request.timeout = config.callTimeout();
-		request.cancellation = cancellation;
-		for(const auto * option : options)
-			request.options.push_back({(*option)["id"].String(), (*option)["desc"].String()});
-
-		if(!budgetAllows(summary.toCompactString().size() + request.context.size() + options.size() * 60))
+		if(status.gameEnded())
+			break;
+		if(attempt > 0)
+		{
+			std::lock_guard lock(statsMutex);
+			++retries;
+		}
+		const size_t chars = request.state.toCompactString().size() + request.context.size() + request.question.size() + request.options.size() * 60;
+		if(!budgetAllows(chars))
 		{
 			std::lock_guard lock(statsMutex);
 			++skippedForBudget;
-			return {};
+			result.refusedByBudget = true;
+			return result;
 		}
 
-		AiRouter::DecisionResponse response = clients.decision->decide(request);
-		JsonNode picked;
-		if(response.ok)
-			for(const auto * option : options)
-				if((*option)["id"].String() == response.choice)
-					picked = *option;
-		recordCall(response.usage, !picked.isNull(), response.latency, response.error, "decision");
-		if(!picked.isNull())
-			return picked;
-		logAi->warn("ModelAI %s: decision failed: %s", playerID.toString(), response.error);
+		AiRouter::DecisionResponse response = client.decide(request);
+		bool listed = false;
+		for(const auto & option : request.options)
+			listed |= option.value == response.choice;
+		const bool ok = response.ok && listed;
+		const std::string error = response.ok && !listed ? "the model chose an option that is not listed" : response.error;
+		recordCall(response.usage, ok, response.latency, error, purpose);
+
+		JsonNode entry;
+		entry["type"].String() = "decision";
+		entry["purpose"].String() = purpose;
+		entry["attempt"].Integer() = attempt;
+		entry["player"].String() = playerID.toString();
+		entry["model"].String() = request.model;
+		entry["template_version"].String() = prompts.version();
+		entry["state"] = request.state;
+		entry["options"].Integer() = static_cast<int64_t>(request.options.size());
+		entry["choice"].String() = response.choice;
+		for(const auto & option : request.options)
+			if(option.value == response.choice)
+				entry["choice_description"].String() = option.description;
+		entry["confidence"].Float() = response.confidence;
+		entry["ok"].Bool() = ok;
+		if(!error.empty())
+			entry["error"].String() = error;
+		if(response.refusal)
+			entry["refusal"].Bool() = true;
+		entry["http_status"].Integer() = response.httpStatus;
+		entry["latency_ms"].Integer() = response.latency.count();
+		entry["usage"] = response.usage.toJson();
+		transcript.write(entry);
+
+		result.response = response;
+		failedDecisionStreak = ok ? 0 : failedDecisionStreak + 1;
+		if(ok)
+		{
+			result.ok = true;
+			std::lock_guard lock(statsMutex);
+			confidenceSum += response.confidence;
+			++confidenceCount;
+			return result;
+		}
+		logAi->warn("ModelAI %s: %s decision failed: %s", playerID.toString(), purpose, error);
 		if(response.refusal || (response.httpStatus >= 400 && response.httpStatus < 500) || status.gameEnded())
 			break;
 	}
-#endif
-	return {};
+	return result;
+}
+
+JsonNode ModelAI::chooseDecisionAction(const JsonNode & state)
+{
+	if(stopped())
+		return fallbackAction(state, "the game's AI budget is used up");
+	const AiRouter::IDecisionClient * decider = battleDecider();
+	bool ready = false;
+	{
+		std::lock_guard lock(statsMutex);
+		ready = modelReady;
+		lastDay = state["day"].Integer();
+	}
+	if(!ready || !decider)
+		return fallbackAction(state, setupError.empty() ? "the model is not ready" : "setup: " + setupError);
+	if(turn.fallback)
+		return fallbackAction(state, turn.fallbackReason);
+	if(config.turnTimeout().count() > 0 && std::chrono::steady_clock::now() - turn.started > config.turnTimeout())
+	{
+		{
+			std::lock_guard lock(statsMutex);
+			++skippedForTurnTime;
+		}
+		return fallbackAction(state, "turn time limit");
+	}
+
+	// The previous pick's result: an option that failed is not offered again this turn
+	if(!turn.pendingOption.empty())
+	{
+		const JsonNode & result = state["last_result"];
+		JsonNode entry;
+		entry["step"].String() = turn.pendingOption;
+		entry["ok"].Bool() = result["ok"].Bool();
+		if(!result["error"].isNull())
+			entry["error"] = result["error"];
+		turn.log.push_back(entry);
+		if(!result["ok"].Bool())
+		{
+			turn.failedOptions.insert(turn.pendingOption);
+			std::lock_guard lock(statsMutex);
+			++failedModelActions;
+		}
+		else if(boost::algorithm::starts_with(turn.pendingOption, "move:"))
+			turn.failedOptions.insert(turn.pendingOption); // made: the same move again would go nowhere
+		turn.pendingOption.clear();
+	}
+
+	JsonNode endTurn;
+	endTurn["type"].String() = "end_turn";
+	if(turn.decisionsTaken >= static_cast<int>(prompts.limit("decisionsPerTurn", 30)))
+		return endTurn;
+
+	const DecisionMenu menu = buildAdventureMenu(state, static_cast<size_t>(prompts.limit("decisionOptions", 40)),
+		prompts.limit("battleRatioToEngage", 1.0), turn.failedOptions);
+	if(menu.options.size() < 2)
+		return endTurn; // only end_turn is left
+
+	AiRouter::DecisionRequest request;
+	request.model = clients.model;
+	request.context = prompts.prompt("decisionContext");
+	request.state = adventureDecisionState(state);
+	request.question = "Which of these actions should the player take next this turn? Moving heroes to mines, resources, dwellings and towns, building and recruiting are usually better than ending the turn early; choose end the turn only when nothing useful is left.";
+	request.options = menu.options;
+	request.timeout = config.callTimeout();
+	request.cancellation = cancellation;
+
+	const auto started = std::chrono::steady_clock::now();
+	DecisionResult result = callDecision("adventure", *decider, request);
+	{
+		std::lock_guard lock(statsMutex);
+		adventureDecisionLatency += std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started);
+	}
+	if(!result.ok)
+		return fallbackAction(state, stopped() ? "the game's AI budget is used up" : "the decision call failed");
+
+	++turn.decisionsTaken;
+	{
+		std::lock_guard lock(statsMutex);
+		++decisions;
+	}
+	// Unsure means less confident than decisionMinConfidence times a uniform pick (1 / options)
+	const double adventureThreshold = prompts.limit("decisionMinConfidence", 0.0) / static_cast<double>(request.options.size());
+	if(result.response.confidence < adventureThreshold)
+	{
+		// Unsure: the scripted fallback plays this step (its pick is not offered as the model's)
+		{
+			std::lock_guard lock(statsMutex);
+			++lowConfidence;
+			++fallbackActions;
+		}
+		return fallback.chooseAction(state);
+	}
+
+	const std::string & choice = result.response.choice;
+	auto action = menu.actions.find(choice);
+	if(action == menu.actions.end() || action->second["type"].String() == "end_turn")
+		return endTurn;
+	turn.pendingOption = choice;
+	std::lock_guard lock(statsMutex);
+	++modelActions;
+	return action->second;
+}
+
+JsonNode ModelAI::decisionBattleAction(const JsonNode & battle, const std::vector<BattleChoice> & choices)
+{
+	JsonNode autoReply;
+	autoReply["type"].String() = "auto";
+	const AiRouter::IDecisionClient * decider = battleDecider();
+
+	AiRouter::DecisionRequest request;
+	request.model = battleId ? battleId->model : clients.model;
+	request.context = prompts.prompt("decisionBattleContext").empty() ? prompts.prompt("decisionContext") : prompts.prompt("decisionBattleContext");
+	request.state = battleDecisionState(battle);
+	request.question = "What should the active unit do now?";
+	for(const auto & choice : choices)
+		request.options.push_back({choice.id, choice.description});
+	request.timeout = std::chrono::milliseconds(static_cast<int64_t>(prompts.limit("battleCallTimeoutS", 10) * 1000));
+	request.cancellation = cancellation;
+
+	const auto started = std::chrono::steady_clock::now();
+	DecisionResult result = callDecision("battle", *decider, request);
+	{
+		std::lock_guard lock(statsMutex);
+		battleDecisionLatency += std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started);
+		++battleDecisionCalls;
+	}
+	if(!result.ok)
+	{
+		std::lock_guard lock(statsMutex);
+		++battleFallbacks;
+		return autoReply;
+	}
+
+	if(result.response.confidence < prompts.limit("decisionMinConfidence", 0.0) / static_cast<double>(request.options.size()))
+	{
+		{
+			std::lock_guard lock(statsMutex);
+			++battleLowConfidence;
+		}
+		// Composite profiles ask their chat model; otherwise VCMI's battle AI plays this unit turn
+		if(chatReady())
+		{
+			{
+				std::lock_guard lock(statsMutex);
+				++chatBattleRescues;
+			}
+			return chatBattleAction(battle, choices);
+		}
+		std::lock_guard lock(statsMutex);
+		++battleFallbacks;
+		return autoReply;
+	}
+
+	for(const auto & choice : choices)
+	{
+		if(choice.id == result.response.choice)
+		{
+			std::lock_guard lock(statsMutex);
+			++battleDecisions;
+			return choice.reply;
+		}
+	}
+	std::lock_guard lock(statsMutex);
+	++battleFallbacks;
+	return autoReply;
 }
 
 // ---------------------------------------------------------------------------
@@ -1141,8 +1354,30 @@ JsonNode ModelAI::aiResults() const
 		result["dialog_answers"].Integer() = dialogAnswers;
 		result["battle_decisions"].Integer() = battleDecisions;
 		result["battle_fallbacks"].Integer() = battleFallbacks;
+		if(battleId)
+		{
+			result["battle_model"].String() = battleId->toString();
+			result["battle_low_confidence"].Integer() = battleLowConfidence;
+			result["battle_decision_calls"].Integer() = battleDecisionCalls;
+			result["battle_decision_average_ms"].Integer() = battleDecisionCalls ? battleDecisionLatency.count() / battleDecisionCalls : 0;
+			if(id && id->kind() == AiRouter::ModelKind::CHAT)
+				result["chat_battle_rescues"].Integer() = chatBattleRescues;
+		}
+		if(id && id->kind() == AiRouter::ModelKind::DECISION)
+		{
+			result["decisions"].Integer() = decisions;
+			result["low_confidence"].Integer() = lowConfidence;
+			result["adventure_decision_average_ms"].Integer() = decisions ? adventureDecisionLatency.count() / decisions : 0;
+		}
+		if(confidenceCount)
+			result["average_confidence"].Float() = confidenceSum / static_cast<double>(confidenceCount);
 		result["battles"].String() = battlesMode() == "model" ? "model" : "battle AI (" + getBattleAIName() + ")";
-		result["dialogs"].String() = config.dialogs() == "default" ? "default answers" : "model";
+#ifdef ENABLE_LIBCURL
+		const bool hasChat = clients.chat != nullptr;
+#else
+		const bool hasChat = false;
+#endif
+		result["dialogs"].String() = config.dialogs() == "default" || !hasChat ? "default answers" : "model";
 		result["transcript"].String() = transcript.path().string();
 	}
 	std::lock_guard lock(memoryMutex);

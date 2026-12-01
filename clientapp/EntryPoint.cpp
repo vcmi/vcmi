@@ -206,7 +206,7 @@ int main(int argc, char * argv[])
 
 	po::options_description aiOpts("AI model opponents (flag > env var > env file > settings; see docs/ai/PLAN-ai-opponents.md)");
 	aiOpts.add_options()
-		("opponent", po::value<std::vector<std::string>>(), "who plays a computer player, <color>=<id>; repeatable. Ids: builtin:Nullkiller2, external:<port>, or a model id from --ai-check, e.g. litellm:anthropic/claude-opus-5-5")
+		("opponent", po::value<std::vector<std::string>>(), "who plays a computer player, <color>=<id>; repeatable. Ids: builtin:Nullkiller2, external:<port>, a model id from --ai-check, e.g. litellm:anthropic/claude-opus-5-5, or composite:<chat model id>+<decision model id> (the decision model fights the battles)")
 		("max-days", po::value<si64>(), "end the game with no winner after this many days (VCMI_MAX_DAYS)")
 		("results", po::value<std::string>(), "write the game results as JSON to this file when the game ends (VCMI_RESULTS_FILE)")
 		("save-at-day", po::value<si64>(), "save the game when this day starts (VCMI_SAVE_AT_DAY), to Saves/ai-test or --save-name; load it with --testsave")
