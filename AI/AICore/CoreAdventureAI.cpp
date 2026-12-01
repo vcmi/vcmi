@@ -246,10 +246,12 @@ void CoreAdventureAI::finishTurn()
 	if(cc->getPlayerStatus(playerID) != EPlayerStatus::INGAME)
 		return;
 
+	// Repeated until this turn is over, but only this one: the next turn may already have started
+	const int turn = status.currentTurn();
 	for(int attempt = 0; attempt < 10; ++attempt)
 	{
 		cc->endTurn();
-		if(!status.havingTurn() || status.gameEnded())
+		if(!status.havingTurn(turn) || status.gameEnded())
 			break;
 	}
 }

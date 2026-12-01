@@ -27,6 +27,7 @@ class ServerStatus
 	bool battleOngoing = false;
 	bool heroMoving = false;
 	bool turnActive = false;
+	int turnNumber = 0; ///< counts the turns given to this player (see havingTurn(int))
 	bool ended = false;
 	int visitsInProgress = 0;
 	std::set<QuestionID> pendingQuestions;
@@ -48,6 +49,11 @@ public:
 
 	void setHavingTurn(bool value);
 	bool havingTurn() const;
+	/// The turn that started last
+	int currentTurn() const;
+	/// Whether the player still has that turn. The next turn can start while the thread that ended
+	/// the previous one still checks whether that worked; ending it too would skip it.
+	bool havingTurn(int turn) const;
 
 	/// The game ended for this player, or the AI is shutting down; wakes every waiter
 	void setGameEnded();

@@ -90,7 +90,21 @@ void ServerStatus::battleEnded()
 void ServerStatus::setHavingTurn(bool value)
 {
 	std::lock_guard lock(mx);
+	if(value)
+		++turnNumber;
 	turnActive = value;
+}
+
+int ServerStatus::currentTurn() const
+{
+	std::lock_guard lock(mx);
+	return turnNumber;
+}
+
+bool ServerStatus::havingTurn(int turn) const
+{
+	std::lock_guard lock(mx);
+	return turnActive && turnNumber == turn;
 }
 
 bool ServerStatus::havingTurn() const
