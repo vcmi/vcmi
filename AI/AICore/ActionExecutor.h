@@ -22,8 +22,8 @@ namespace AICore
 class ServerStatus;
 
 /// Runs protocol v2 adventure-map actions for one player and reports the outcome as
-/// {"ok": true, ...} or {"ok": false, "error": "..."}. Every action is validated first, so the
-/// server never receives a request it would reject.
+/// {"ok": true, ...} or {"ok": false, "error": "..."}. Actions are validated first with the rules
+/// the server applies, so an invalid action is reported here instead of being rejected by the server.
 ///
 /// Actions: end_turn, move {hero, to: [x,y,z]} (walks the whole path today, through teleports and
 /// boats), build {town, building}, recruit {town, creature, amount}, transfer_army {town, hero},

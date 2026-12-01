@@ -155,7 +155,9 @@ class GreedyBot(BaseBot):
                     if a:
                         return a
 
-        if state["towns"] and len(state["heroes"]) < 3 and res.get("gold", 0) >= 4000:
+        if state["towns"] and len(state["heroes"]) < 3 and res.get("gold", 0) >= 4000 \
+                and state["towns"][0]["visiting_hero"] == -1 \
+                and any(_name(b) == "tavern" for b in state["towns"][0]["built"]):
             a = self._once({"type": "recruit_hero", "town": state["towns"][0]["id"]})
             if a:
                 return a
