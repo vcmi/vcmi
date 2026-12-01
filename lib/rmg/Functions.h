@@ -12,7 +12,10 @@
 
 #include "Zone.h"
 #include <boost/heap/priority_queue.hpp> //A*
+#include <map>
+#include <functional>
 #include <memory>
+#include <vector>
 
 class RmgMap;
 class ObjectManager;
@@ -37,6 +40,14 @@ public:
 };
 
 void replaceWithCurvedPath(rmg::Path & path, Zone & zone, const int3 & src, bool onlyStraight = true);
+rmg::BezierCurve chooseCurve(const Zone & zone, const int3 & src, const rmg::DistanceMap & borderDistance, vstd::RNG & rng);
+
+/// `roads` with dead-end spurs stripped; tiles in `keep` are never removed
+rmg::Area pruneRoadDeadEnds(const rmg::Area & roads, const rmg::Tileset & keep);
+
+/// `roads` without 2x2 squares, which are drawn as small rings. Each square loses one tile that is not
+/// in `keep` and whose removal keeps the network connected, preferring the one that leaves a diagonal road.
+rmg::Area removeRoadSquares(const rmg::Area & roads, const rmg::Tileset & keep);
 
 rmg::Tileset collectDistantTiles(const Zone & zone, int distance);
 
@@ -71,6 +82,19 @@ struct GuardCandidate
 /// nearest to the strength, the first one in order on a tie, Peasant if there are no candidates
 CreatureID chooseFallbackGuard(si32 strength, const std::vector<GuardCandidate> & candidates);
 
+/// True when `faction` is a real faction with a town object; false for NONE, RANDOM and town-less factions such as neutral
+bool factionHasTown(FactionID faction);
+
+/// Faction for a town whose hint chose `hinted`: `hinted` when it is a faction with a town object, otherwise a
+/// random faction from `allowed` that has one, or from the library's default town factions when `allowed` has none
+FactionID townFactionOrRandom(FactionID hinted, const std::set<FactionID> & allowed, vstd::RNG & rand);
+
+/// Zones in the order their main town faction must be resolved: every zone named by a zone's first town hint comes
+/// before that zone, ties by lower zone id. Only the hint's active field counts (likeZone, else notLikeZone, else
+/// relatedToZoneTerrain); a first hint naming its own zone and hints of later towns add no edge.
+/// Throws rmgException naming the zones on a cycle.
+std::vector<TRmgTemplateZoneId> orderZonesByFirstTownHint(const std::map<TRmgTemplateZoneId, std::vector<rmg::ZoneOptions::CTownHints>> & townHints);
+
 /// Stack size of a guard of given strength, never below 1
 si32 guardStackSize(si32 strength, si32 aiValue);
 
@@ -82,3 +106,18 @@ bool footprintKeepsDistance(const rmg::Area & footprint, const rmg::Area & place
 
 /// Spell scroll map object holding `spell`.
 std::shared_ptr<CGObjectInstance> createSpellScroll(RmgMap & map, SpellID spell);
+
+/// The tile where IBoatGenerator::bestLocation() will put the boat:
+/// the first origin + offset, in offsets order, that isWater accepts; int3(-1,-1,-1) if none.
+DLL_LINKAGE int3 predictBoatTile(const std::vector<int3> & offsets, const int3 & origin, const std::function<bool(const int3 &)> & isWater);
+
+/// A placed subterranean gate with the squared 2D distance to the gate it was paired with
+struct ReservedGate
+{
+	int3 pos;
+	int pairingDistanceSqr;
+};
+
+/// True if gates at posA and posB, paired with each other, would make some gate's nearest other-level gate a stranger.
+/// Ties count as conflicts, since in-game pairing breaks them by position order rather than by intent.
+DLL_LINKAGE bool gatePairConflicts(const std::vector<ReservedGate> & reserved, const int3 & posA, const int3 & posB);

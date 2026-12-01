@@ -15,6 +15,7 @@
 #include "RmgMap.h"
 #include "TileInfo.h"
 #include "RmgPath.h"
+#include "modificators/RoadPlacer.h"
 #include "../TerrainHandler.h"
 #include "../mapping/CMap.h"
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
@@ -23,41 +24,221 @@
 #include "../CCreatureHandler.h"
 #include "../entities/faction/CFaction.h"
 #include "../entities/faction/CTown.h"
+#include "../entities/faction/CTownHandler.h"
 #include "../mapObjects/MiscObjects.h"
 
 #include <vstd/RNG.h>
 
+#include <set>
+#include <string>
+
+rmg::BezierCurve chooseCurve(const Zone & zone, const int3 & src, const rmg::DistanceMap & borderDistance, vstd::RNG & rng)
+{
+	constexpr int MIN_RING = 4; // reject a curve that comes this close to the zone border
+	constexpr int MAX_TRIES = 10;
+
+	const auto & tiles = zone.area()->getTilesVector();
+	rmg::BezierCurve best;
+	int bestRing = std::numeric_limits<int>::min();
+
+	for(int attempt = 0; attempt < MAX_TRIES; ++attempt)
+	{
+		const int3 control1 = tiles[rng.nextInt(0, static_cast<int>(tiles.size()) - 1)];
+		const int3 control2 = tiles[rng.nextInt(0, static_cast<int>(tiles.size()) - 1)];
+		const rmg::BezierCurve candidate{src, control1, control2, zone.getPos()};
+
+		const int ring = candidate.minSampledRing(borderDistance, MIN_RING);
+		if(ring >= MIN_RING)
+			return candidate;
+
+		if(ring > bestRing)
+		{
+			best = candidate;
+			bestRing = ring;
+		}
+	}
+
+	logRmg->debug("Zone %d: no Bezier curve stayed inside", zone.getId());
+	return best;
+}
+
 void replaceWithCurvedPath(rmg::Path & path, Zone & zone, const int3 & src, bool onlyStraight /* = true */)
 {
-	// Get random control points from within the zone
-	auto & rng = zone.getRand();
-	const auto & tiles = zone.area()->getTilesVector();
-
-	if(tiles.size() < 2)
+	if(zone.area()->getTilesVector().size() < 2)
 	{
 		logRmg->warn("Zone too small for curved path");
 		return;
 	}
 
-	// Pick two random control points (Q1, Q2) from zone tiles
-	int3 control1 = tiles[rng.nextInt(0, static_cast<int>(tiles.size()) - 1)];
-	int3 control2 = tiles[rng.nextInt(0, static_cast<int>(tiles.size()) - 1)];
-
-	// Create Bezier cost function: Q0=start, Q1=control1, Q2=control2, Q3=src
-	auto costFunction = rmg::Path::createBezierCostFunction(src, control1, control2, zone.getPos());
+	const auto borderDistance = zone.area()->computeDistanceMap();
+	const auto curve = chooseCurve(zone, src, borderDistance, zone.getRand());
 
 	auto pathArea = zone.areaForRoads();
 	rmg::Path curvedPath(pathArea);
 	curvedPath.connect(zone.freePaths().get());
-	curvedPath = curvedPath.search(src, onlyStraight, costFunction);
+	curvedPath = curvedPath.search(src, onlyStraight, curve.costFunction(borderDistance));
 	if (curvedPath.valid())
 	{
 		path = curvedPath;
+		if(auto * rp = zone.getModificator<RoadPlacer>())
+			rp->setNodeCurve(src, curve);
 	}
 	else
 	{
 		logRmg->warn("Failed to create curved path to %s", src.toString());
 	}
+}
+
+namespace
+{
+// 4-adjacent roads, plus a diagonal when the two tiles share no 4-adjacent road tile.
+int roadEndDegree(const rmg::Area & roads, const int3 & tile)
+{
+	int degree = 0;
+	for(const auto & dir : rmg::dirs4)
+	{
+		if(roads.contains(tile + dir))
+			++degree;
+	}
+	for(const auto & dir : rmg::dirsDiagonal)
+	{
+		const int3 next = tile + dir;
+		if(!roads.contains(next))
+			continue;
+		const int3 sharedX = tile + int3(dir.x, 0, 0);
+		const int3 sharedY = tile + int3(0, dir.y, 0);
+		if(!roads.contains(sharedX) && !roads.contains(sharedY))
+			++degree;
+	}
+	return degree;
+}
+}
+
+rmg::Area pruneRoadDeadEnds(const rmg::Area & roads, const rmg::Tileset & keep)
+{
+	rmg::Area remaining = roads;
+	bool changed = true;
+	while(changed)
+	{
+		changed = false;
+		std::vector<int3> toRemove;
+		for(const int3 & tile : remaining.getTiles())
+		{
+			if(keep.contains(tile))
+				continue;
+			if(roadEndDegree(remaining, tile) <= 1)
+				toRemove.push_back(tile);
+		}
+
+		for(const int3 & tile : toRemove)
+		{
+			remaining.erase(tile);
+			changed = true;
+		}
+	}
+	return remaining;
+}
+
+namespace
+{
+// Road sprites join only orthogonal neighbours, so a road network is connected in 4 directions.
+int countRoadPieces(const rmg::Area & roads)
+{
+	rmg::Tileset unvisited = roads.getTiles();
+	int pieces = 0;
+	while(!unvisited.empty())
+	{
+		++pieces;
+		std::vector<int3> queue = {*unvisited.begin()};
+		unvisited.erase(unvisited.begin());
+		while(!queue.empty())
+		{
+			const int3 tile = queue.back();
+			queue.pop_back();
+			for(const auto & dir : rmg::dirs4)
+			{
+				if(unvisited.erase(tile + dir))
+					queue.push_back(tile + dir);
+			}
+		}
+	}
+	return pieces;
+}
+
+// A turn whose two neighbours continue the staircase is drawn as a diagonal road piece.
+bool isStaircaseTile(const rmg::Area & roads, const int3 & tile)
+{
+	std::vector<int3> neighbours;
+	for(const auto & dir : rmg::dirs4)
+	{
+		if(roads.contains(tile + dir))
+			neighbours.push_back(dir);
+	}
+	if(neighbours.size() != 2 || neighbours[0] + neighbours[1] == int3())
+		return false;
+	const int3 & a = neighbours[0];
+	const int3 & b = neighbours[1];
+	return roads.contains(tile + a - b) && roads.contains(tile + b - a);
+}
+
+int countStaircaseTiles(const rmg::Area & roads, const int3 & topLeft, int radius)
+{
+	int count = 0;
+	for(int y = topLeft.y - radius; y <= topLeft.y + 1 + radius; ++y)
+	{
+		for(int x = topLeft.x - radius; x <= topLeft.x + 1 + radius; ++x)
+		{
+			const int3 tile(x, y, topLeft.z);
+			if(roads.contains(tile) && isStaircaseTile(roads, tile))
+				++count;
+		}
+	}
+	return count;
+}
+}
+
+rmg::Area removeRoadSquares(const rmg::Area & roads, const rmg::Tileset & keep)
+{
+	constexpr int SCORE_RADIUS = 2;
+	rmg::Area remaining = roads;
+	const int pieces = countRoadPieces(remaining);
+	bool changed = true;
+	while(changed)
+	{
+		changed = false;
+		std::vector<int3> corners = remaining.getTilesVector();
+		std::sort(corners.begin(), corners.end());
+		for(const int3 & corner : corners)
+		{
+			const std::array<int3, 4> square = {corner, corner + int3(1, 0, 0), corner + int3(0, 1, 0), corner + int3(1, 1, 0)};
+			if(!std::all_of(square.begin(), square.end(), [&remaining](const int3 & t) { return remaining.contains(t); }))
+				continue;
+
+			std::optional<int3> best;
+			int bestScore = -1;
+			for(const int3 & tile : square)
+			{
+				if(keep.contains(tile))
+					continue;
+				rmg::Area candidate = remaining;
+				candidate.erase(tile);
+				if(countRoadPieces(candidate) != pieces)
+					continue;
+				const int score = countStaircaseTiles(candidate, corner, SCORE_RADIUS);
+				if(score > bestScore)
+				{
+					best = tile;
+					bestScore = score;
+				}
+			}
+			if(best)
+			{
+				remaining.erase(*best);
+				changed = true;
+			}
+		}
+	}
+	return remaining;
 }
 
 rmg::Tileset collectDistantTiles(const Zone& zone, int distance)
@@ -137,6 +318,111 @@ std::vector<int> waterZoneLevels(EWaterContent::EWaterContent water,
 	return result;
 }
 
+bool factionHasTown(FactionID faction)
+{
+	if(!faction.isValid())
+		return false;
+	const auto * f = faction.toFaction();
+	return f && f->hasTown();
+}
+
+FactionID townFactionOrRandom(FactionID hinted, const std::set<FactionID> & allowed, vstd::RNG & rand)
+{
+	if(factionHasTown(hinted))
+		return hinted;
+
+	std::set<FactionID> pool;
+	for(const auto & faction : allowed)
+	{
+		if(factionHasTown(faction))
+			pool.insert(faction);
+	}
+
+	if(pool.empty())
+		pool = LIBRARY->townh->getDefaultAllowed();
+
+	return *RandomGeneratorUtil::nextItem(pool, rand);
+}
+
+namespace
+{
+std::vector<TRmgTemplateZoneId> firstHintDependencies(const std::vector<rmg::ZoneOptions::CTownHints> & hints)
+{
+	if(hints.empty())
+		return {};
+
+	const auto & hint = hints.front();
+	if(hint.likeZone != rmg::ZoneOptions::NO_ZONE)
+		return {hint.likeZone};
+	if(!hint.notLikeZone.empty())
+		return hint.notLikeZone;
+	if(hint.relatedToZoneTerrain != rmg::ZoneOptions::NO_ZONE)
+		return {hint.relatedToZoneTerrain};
+	return {};
+}
+}
+
+std::vector<TRmgTemplateZoneId> orderZonesByFirstTownHint(const std::map<TRmgTemplateZoneId, std::vector<rmg::ZoneOptions::CTownHints>> & townHints)
+{
+	std::map<TRmgTemplateZoneId, std::vector<TRmgTemplateZoneId>> dependents;
+	std::map<TRmgTemplateZoneId, int> indegree;
+	for(const auto & [zoneId, _] : townHints)
+		indegree[zoneId] = 0;
+
+	for(const auto & [zoneId, hints] : townHints)
+	{
+		std::set<TRmgTemplateZoneId> uniqueDeps;
+		for(const auto dep : firstHintDependencies(hints))
+		{
+			if(dep == zoneId || !townHints.contains(dep))
+				continue;
+			uniqueDeps.insert(dep);
+		}
+		for(const auto dep : uniqueDeps)
+		{
+			dependents[dep].push_back(zoneId);
+			++indegree[zoneId];
+		}
+	}
+
+	std::set<TRmgTemplateZoneId> ready;
+	for(const auto & [zoneId, degree] : indegree)
+	{
+		if(degree == 0)
+			ready.insert(zoneId);
+	}
+
+	std::vector<TRmgTemplateZoneId> order;
+	order.reserve(townHints.size());
+	while(!ready.empty())
+	{
+		const auto zoneId = *ready.begin();
+		ready.erase(ready.begin());
+		order.push_back(zoneId);
+		for(const auto next : dependents[zoneId])
+		{
+			if(--indegree[next] == 0)
+				ready.insert(next);
+		}
+	}
+
+	if(order.size() == townHints.size())
+		return order;
+
+	std::string message = "Town hints form a dependency cycle between zones ";
+	bool first = true;
+	for(const auto & [zoneId, degree] : indegree)
+	{
+		if(degree <= 0)
+			continue;
+		if(!first)
+			message += ", ";
+		first = false;
+		message += std::to_string(zoneId);
+	}
+	throw rmgException(message);
+}
+
 CreatureID chooseFallbackGuard(si32 strength, const std::vector<GuardCandidate> & candidates)
 {
 	if(candidates.empty())
@@ -199,4 +485,39 @@ std::shared_ptr<CGObjectInstance> createSpellScroll(RmgMap & map, SpellID spell)
 	const auto * a = map.getMapProxy()->createScroll(spell);
 	obj->setArtifactInstance(a);
 	return obj;
+}
+
+int3 predictBoatTile(const std::vector<int3> & offsets, const int3 & origin, const std::function<bool(const int3 &)> & isWater)
+{
+	for(const auto & offset : offsets)
+	{
+		int3 tile = origin + offset;
+		if(isWater(tile))
+			return tile;
+	}
+	return int3(-1, -1, -1);
+}
+
+bool gatePairConflicts(const std::vector<ReservedGate> & reserved, const int3 & posA, const int3 & posB)
+{
+	// Squared 2D distance between the two ends of this pair (z is ignored - gates pair across levels).
+	const int pairSqr = static_cast<int>(posA.dist2dSQ(posB));
+
+	// Admissible only if both new gates stay strictly farther from every reserved opposite-level gate than
+	// from their own partner, and than that gate is from its partner - that keeps every gate's nearest
+	// opposite-level gate equal to its intended one. Ties are rejected, postInit breaks them by order.
+	auto conflicts = [&](const int3 & pos)
+	{
+		for(const auto & g : reserved)
+		{
+			if(g.pos.z == pos.z)
+				continue; // same level never pairs
+			const int d = static_cast<int>(g.pos.dist2dSQ(pos));
+			if(d <= pairSqr || d <= g.pairingDistanceSqr)
+				return true;
+		}
+		return false;
+	};
+
+	return conflicts(posA) || conflicts(posB);
 }

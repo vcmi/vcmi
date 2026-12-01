@@ -77,7 +77,7 @@ void CBattleAI::actionFinished(const BattleID & battleID, const BattleAction & a
 	tacticsHandler->onActionFinished(action);
 }
 
-static float getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side)
+float CBattleAI::getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side)
 {
 	auto stacks = cb->battleGetAllStacks();
 	uint64_t our = 0;
@@ -164,11 +164,11 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 		return;
 	}
 
-	if(result.actionType == EActionType::DEFEND)
+	if(result.actionType == BattleActionID::DEFEND)
 	{
 		movesSkippedByDefense++;
 	}
-	else if(result.actionType != EActionType::WAIT)
+	else if(result.actionType != BattleActionID::WAIT)
 	{
 		movesSkippedByDefense = 0;
 	}
@@ -254,6 +254,3 @@ std::optional<BattleAction> CBattleAI::considerFleeingOrSurrendering(const Battl
 
 	return cb->makeSurrenderRetreatDecision(battleID, bs);
 }
-
-
-

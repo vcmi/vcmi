@@ -1456,6 +1456,9 @@ BattleHex CBattleInfoCallback::getClosestHexToTargetInRange(const ReachabilityIn
 	if (unit.hasBonusOfType(BonusType::FLYING))
 	{
 		BattleHexArray reachableHexes = battleGetAvailableHexes(cache, &unit, false);
+		if(reachableHexes.empty())
+			return BattleHex::INVALID;
+
 		return std::ranges::min_element(reachableHexes, [&targetHex](const BattleHex & lhs, const BattleHex & rhs)
 		{
 			return BattleHex::getDistance(lhs, targetHex) < BattleHex::getDistance(rhs, targetHex);
@@ -1483,101 +1486,6 @@ BattleHex CBattleInfoCallback::getClosestHexToTargetInRange(const ReachabilityIn
 	{
 		return BattleHex::getDistance(h, targetHex);
 	});
-}
-
-ForcedAction CBattleInfoCallback::getBerserkForcedAction(const battle::Unit * berserker) const
-{
-	logGlobal->trace("Handle Berserk effect");
-	auto targets = battleGetUnitsIf([&berserker](const battle::Unit * u)
-	{
-		return u->isValidTarget(false) && !u->isInvincible() && u->unitId() != berserker->unitId();
-	});
-
-	if (targets.empty())
-	{
-		logGlobal->trace("No attackable target found for berserk unit");
-		ForcedAction result = {
-			EActionType::NO_ACTION,
-			berserker->getPosition(),
-			nullptr
-		};
-		return result;
-	}
-
-	auto cache = getReachability(berserker);
-
-	if (battleCanShoot(berserker))
-	{
-		const auto target = std::ranges::min_element(targets, [&berserker](const battle::Unit * lhs, const battle::Unit * rhs)
-		{
-			return BattleHex::getDistance(berserker->getPosition(), lhs->getPosition()) < BattleHex::getDistance(berserker->getPosition(), rhs->getPosition());
-		})[0];
-		ForcedAction result = {
-			EActionType::SHOOT,
-			berserker->getPosition(),
-			target
-		};
-		return result;
-	}
-	else
-	{
-		struct TargetData
-		{
-			const battle::Unit * target;
-			BattleHex closestAttackableHex;
-			uint32_t distance;
-		};
-
-		std::vector<TargetData> targetData;
-		targetData.reserve(targets.size());
-		for (const battle::Unit * uTarget : targets)
-		{
-			BattleHexArray attackableHexes = uTarget->getAttackableHexes(berserker);
-			auto closestAttackableHex = std::ranges::min_element(attackableHexes, [&cache](const BattleHex & lhs, const BattleHex & rhs)
-			{
-				return cache.distances[lhs.toInt()] < cache.distances[rhs.toInt()];
-			})[0];
-			uint32_t distance = cache.distances[closestAttackableHex.toInt()];
-			TargetData temp = {uTarget, closestAttackableHex, distance};
-			targetData.push_back(temp);
-		}
-
-		auto closestUnit = std::ranges::min_element(targetData, [](const TargetData & lhs, const TargetData & rhs)
-		{
-			return lhs.distance < rhs.distance;
-		})[0];
-
-		if (closestUnit.distance <= berserker->getMovementRange())
-		{
-			ForcedAction result = {
-				EActionType::WALK_AND_ATTACK,
-				closestUnit.closestAttackableHex,
-				closestUnit.target
-			};
-			return result;
-		}
-		else if (closestUnit.distance != ReachabilityInfo::INFINITE_DIST && berserker->getMovementRange() > 0)
-		{
-			BattleHex intermediaryHex = getClosestHexToTargetInRange(cache, *berserker, closestUnit.closestAttackableHex);
-
-			ForcedAction result = {
-				EActionType::WALK,
-				intermediaryHex,
-				closestUnit.target
-			};
-			return result;
-		}
-		else
-		{
-			logGlobal->trace("No target found or unit cannot move");
-			ForcedAction result = {
-				EActionType::NO_ACTION,
-				berserker->getPosition(),
-				nullptr
-			};
-			return result;
-		}
-	}
 }
 
 BattleHex CBattleInfoCallback::getAvailableHex(const Creature * creature, BattleSide side, BattleHex initialPos) const
@@ -2387,10 +2295,8 @@ std::optional<BattleSide> CBattleInfoCallback::battleIsFinished() const
 
 	for(auto & unit : units)
 	{
-		if(!unit->isClone() && !unit->acquireState()->summoned && !dynamic_cast <const CCommanderInstance *>(unit))
-		{
+		if(isPermanentUnit(*unit))
 			hasUnit.at(unit->unitSide()) = true;
-		}
 	}
 
 	if(!hasUnit[BattleSide::ATTACKER] && !hasUnit[BattleSide::DEFENDER])
@@ -2399,6 +2305,22 @@ std::optional<BattleSide> CBattleInfoCallback::battleIsFinished() const
 		return BattleSide::ATTACKER;
 	else
 		return BattleSide::DEFENDER;
+}
+
+bool CBattleInfoCallback::battleHasPermanentUnits(BattleSide side) const
+{
+	THROW_IF_NOT_BATTLE();
+
+	return !battleGetUnitsIf([side](const battle::Unit * unit)
+	{
+		return unit->unitSide() == side && unit->alive() && !unit->isTurret() && !unit->hasBonusOfType(BonusType::SIEGE_WEAPON) && isPermanentUnit(*unit);
+	}).empty();
+}
+
+bool CBattleInfoCallback::isPermanentUnit(const battle::Unit & unit)
+{
+	// summoned units and clones disappear with the battle
+	return !unit.isClone() && !unit.acquireState()->summoned;
 }
 
 const scripting::Pool & CBattleInfoCallback::getScriptContextPool() const

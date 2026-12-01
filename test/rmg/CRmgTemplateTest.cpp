@@ -367,4 +367,162 @@ TEST_F(CRmgTemplateTest, AfterLoadMergesTemplateMonsterJoining)
 	EXPECT_EQ(zoneC.joinOnlyForMoney, true);
 }
 
+TEST_F(CRmgTemplateTest, TownHintsKeepOnlyTheGivenFieldsAcrossRoundTrip)
+{
+	constexpr char text[] = R"({
+		"minSize" : "s",
+		"maxSize" : "s",
+		"players" : "1",
+		"zones" : {
+			"1" : { "type" : "treasure", "size" : 10 },
+			"2" : { "type" : "treasure", "size" : 10 },
+			"3" : {
+				"type" : "treasure",
+				"size" : 10,
+				"townHints" : [
+					{ "relatedToZoneTerrain" : 2 },
+					{ "notLikeZone" : [1, 2] },
+					{ "notLikeZone" : 1 },
+					{ "likeZone" : 1 }
+				]
+			}
+		},
+		"connections" : [
+			{ "a" : "1", "b" : "2", "guard" : 1000 },
+			{ "a" : "2", "b" : "3", "guard" : 1000 }
+		]
+	})";
+
+	const auto load = [](JsonNode config)
+	{
+		config.setModScope(ModScope::scopeBuiltin());
+		auto subject = std::make_shared<CRmgTemplate>();
+		subject->setId("townHints");
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, config);
+		subject->serializeJson(handler, *LIBRARY->objtypeh);
+		return subject;
+	};
+
+	const auto expectHints = [](const CRmgTemplate & tpl)
+	{
+		const auto & hints = tpl.getZones().at(3)->getTownHints();
+		ASSERT_EQ(hints.size(), 4u);
+
+		EXPECT_EQ(hints[0].relatedToZoneTerrain, 2);
+		EXPECT_THAT(hints[0].notLikeZone, IsEmpty());
+		EXPECT_EQ(hints[0].likeZone, rmg::ZoneOptions::NO_ZONE);
+
+		EXPECT_THAT(hints[1].notLikeZone, ElementsAre(1, 2));
+		EXPECT_THAT(hints[2].notLikeZone, ElementsAre(1));
+
+		EXPECT_EQ(hints[3].likeZone, 1);
+		EXPECT_THAT(hints[3].notLikeZone, IsEmpty());
+		EXPECT_EQ(hints[3].relatedToZoneTerrain, rmg::ZoneOptions::NO_ZONE);
+	};
+
+	const auto subject = load(JsonNode(text, std::size(text), "TownHintsKeepOnlyTheGivenFieldsAcrossRoundTrip"));
+	expectHints(*subject);
+
+	JsonNode saved;
+	{
+		JsonSerializer handler(nullptr, saved);
+		subject->serializeJson(handler, *LIBRARY->objtypeh);
+	}
+
+	expectHints(*load(saved));
+}
+
+TEST_F(CRmgTemplateTest, AfterLoadInheritsTemplateTownsIgnoreGuards)
+{
+	/*
+	 * Asserts: after afterLoad, a zone without townsIgnoreGuards takes the template
+	 * value, an explicit zone value overrides it, and townsLikeZone copies the source.
+	 * Pass: zone 1 is true, zone 2 is false, zone 3 copies zone 2 and is false.
+	 * Fail: unset zones stay false, explicit false is treated as absent, or townsLikeZone
+	 * keeps the zone's own value.
+	 */
+	constexpr char text[] = R"({
+		"minSize" : "s",
+		"maxSize" : "s",
+		"players" : "1",
+		"townsIgnoreGuards" : true,
+		"zones" : {
+			"1" : { "type" : "treasure", "size" : 10 },
+			"2" : {
+				"type" : "treasure",
+				"size" : 10,
+				"townsIgnoreGuards" : false
+			},
+			"3" : {
+				"type" : "treasure",
+				"size" : 10,
+				"townsIgnoreGuards" : true,
+				"townsLikeZone" : 2
+			}
+		},
+		"connections" : [
+			{ "a" : "1", "b" : "2", "guard" : 1000 },
+			{ "a" : "2", "b" : "3", "guard" : 1000 }
+		]
+	})";
+
+	JsonNode config(text, std::size(text), "AfterLoadInheritsTemplateTownsIgnoreGuards");
+	auto subject = std::make_shared<CRmgTemplate>();
+	subject->setId("townsIgnoreGuards");
+
+	{
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, config);
+		subject->serializeJson(handler, *LIBRARY->objtypeh);
+	}
+
+	subject->afterLoad(*LIBRARY);
+
+	EXPECT_TRUE(subject->getZones().at(1)->getTownsIgnoreGuards());
+	EXPECT_FALSE(subject->getZones().at(2)->getTownsIgnoreGuards());
+	EXPECT_FALSE(subject->getZones().at(3)->getTownsIgnoreGuards());
+}
+
+TEST_F(CRmgTemplateTest, AfterLoadDefaultTownsIgnoreGuardsIsFalse)
+{
+	/*
+	 * Asserts: after afterLoad, a template without townsIgnoreGuards leaves unset
+	 * zones false, and an explicit zone true is kept.
+	 * Pass: zone 1 is false, zone 2 is true.
+	 * Fail: missing template key is treated as true, or the zone key is ignored.
+	 */
+	constexpr char text[] = R"({
+		"minSize" : "s",
+		"maxSize" : "s",
+		"players" : "1",
+		"zones" : {
+			"1" : { "type" : "treasure", "size" : 10 },
+			"2" : {
+				"type" : "treasure",
+				"size" : 10,
+				"townsIgnoreGuards" : true
+			}
+		},
+		"connections" : [
+			{ "a" : "1", "b" : "2", "guard" : 1000 }
+		]
+	})";
+
+	JsonNode config(text, std::size(text), "AfterLoadDefaultTownsIgnoreGuardsIsFalse");
+	auto subject = std::make_shared<CRmgTemplate>();
+	subject->setId("townsIgnoreGuardsDefault");
+
+	{
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, config);
+		subject->serializeJson(handler, *LIBRARY->objtypeh);
+	}
+
+	subject->afterLoad(*LIBRARY);
+
+	EXPECT_FALSE(subject->getZones().at(1)->getTownsIgnoreGuards());
+	EXPECT_TRUE(subject->getZones().at(2)->getTownsIgnoreGuards());
+}
+
 }

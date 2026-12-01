@@ -9,6 +9,12 @@
 	// "air" - object can fly across any terrain but can not interact with objects or hover over unpassable terrain
 	// "aviate" - object can fly across and hover over any terrain but can not interact with objects
 	"layer" : "",
+
+	// Resources required to build this boat in a shipyard
+	"cost" : {
+		"wood" : 10,
+		"gold" : 1000
+	},
 	
 	// If set to true, it is possible to attack wandering monsters from boat
 	"onboardAssaultAllowed" : true;

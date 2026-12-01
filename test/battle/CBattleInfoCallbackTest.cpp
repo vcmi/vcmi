@@ -11,7 +11,10 @@
 
 #include "../../lib/battle/CBattleInfoCallback.h"
 #include "../../lib/battle/CObstacleInstance.h"
+#include "../../lib/battle/CPlayerBattleCallback.h"
 #include "../../lib/battle/CUnitState.h"
+#include "../../lib/battle/actions/AutomaticActions.h"
+#include "../../lib/callback/CBattleCallback.h"
 
 #include <vstd/RNG.h>
 
@@ -237,6 +240,18 @@ public:
 		unit.addCreatureAbility(BonusType::TWO_HEX_ATTACK_BREATH);
 		unit.makeDoubleWide();
 
+		return unit;
+	}
+
+	/// Berserk shooter with Steel Elves ability: shoots freely while blocked, but only in melee at adjacent units
+	UnitFake & addBerserkElves(BattleHex hex, BattleSide side)
+	{
+		auto & unit = addRegularMelee(hex, side);
+		unit.addCreatureAbility(BonusType::ATTACKS_NEAREST_CREATURE);
+		unit.addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::FREE_SHOOTING, BonusSource::CREATURE_ABILITY, 0, BonusSourceID(), BonusCustomSubtype::freeShootingExceptAdjacent));
+		EXPECT_CALL(unit, canShoot()).WillRepeatedly(Return(true));
+		EXPECT_CALL(unit, canShootBlocked()).WillRepeatedly(Return(true));
+		EXPECT_CALL(unit, unitType()).WillRepeatedly(Return(CreatureID(CreatureID::ARCHER).toCreature()));
 		return unit;
 	}
 
@@ -752,6 +767,44 @@ TEST_F(AttackableHexesTest, DefenderPositionOverride_BreathCountsHypoteticDefend
 	EXPECT_TRUE(vstd::contains(attacked, &next));
 }
 
+TEST_F(AttackableHexesTest, BerserkShooterAttacksAdjacentUnitItCanNotShootInMelee)
+{
+	UnitFake & shooter = addBerserkElves(60, BattleSide::ATTACKER);
+	UnitFake & neighbour = addRegularMelee(61, BattleSide::DEFENDER);
+	UnitFake & distant = addRegularMelee(100, BattleSide::DEFENDER);
+	EXPECT_CALL(shooter, unitId()).WillRepeatedly(Return(1));
+	EXPECT_CALL(neighbour, unitId()).WillRepeatedly(Return(2));
+	EXPECT_CALL(distant, unitId()).WillRepeatedly(Return(3));
+
+	startBattle();
+	redirectUnitsToFake();
+	EXPECT_CALL(battleMock, getSidePlayer(Eq(BattleSide::ATTACKER))).WillRepeatedly(Return(PlayerColor(0)));
+	EXPECT_CALL(battleMock, getSidePlayer(Eq(BattleSide::DEFENDER))).WillRepeatedly(Return(PlayerColor(1)));
+
+	const BattleAction action = AutomaticActions::chooseBerserkAction(subject, shooter);
+	EXPECT_EQ(action.actionType, BattleActionID::MELEE_ATTACK);
+	EXPECT_EQ(action.getTarget(&subject).back().hexValue, neighbour.getPosition());
+}
+
+TEST_F(AttackableHexesTest, BerserkShooterShootsNearestAlly)
+{
+	UnitFake & shooter = addBerserkElves(60, BattleSide::ATTACKER);
+	UnitFake & ally = addRegularMelee(63, BattleSide::ATTACKER);
+	UnitFake & enemy = addRegularMelee(100, BattleSide::DEFENDER);
+	EXPECT_CALL(shooter, unitId()).WillRepeatedly(Return(1));
+	EXPECT_CALL(ally, unitId()).WillRepeatedly(Return(2));
+	EXPECT_CALL(enemy, unitId()).WillRepeatedly(Return(3));
+
+	startBattle();
+	redirectUnitsToFake();
+	EXPECT_CALL(battleMock, getSidePlayer(Eq(BattleSide::ATTACKER))).WillRepeatedly(Return(PlayerColor(0)));
+	EXPECT_CALL(battleMock, getSidePlayer(Eq(BattleSide::DEFENDER))).WillRepeatedly(Return(PlayerColor(1)));
+
+	const BattleAction action = AutomaticActions::chooseBerserkAction(subject, shooter);
+	EXPECT_EQ(action.actionType, BattleActionID::RANGED_ATTACK);
+	EXPECT_EQ(action.getTarget(&subject).back().unitValue, &ally);
+}
+
 class BattleFinishedTest : public CBattleInfoCallbackTest
 {
 public:
@@ -1038,4 +1091,20 @@ TEST_F(BattleMatchOwnerTest, hypnotizedToHypnotizedEnemy)
 
 	EXPECT_TRUE(subject.battleMatchOwner(&unit1, &unit2, true));
 	EXPECT_FALSE(subject.battleMatchOwner(&unit1, &unit2, false));
+}
+
+TEST(CBattleCallbackTest, playerNotTakingPartWatchesBattleAsSpectator)
+{
+	NiceMock<BattleStateMock> battle;
+	ON_CALL(battle, getBattleID()).WillByDefault(Return(BattleID(0)));
+	ON_CALL(battle, getSidePlayer(BattleSide::ATTACKER)).WillByDefault(Return(PlayerColor(0)));
+	ON_CALL(battle, getSidePlayer(BattleSide::DEFENDER)).WillByDefault(Return(PlayerColor(1)));
+
+	CBattleCallback participant(PlayerColor(1), nullptr);
+	participant.onBattleStarted(&battle);
+	EXPECT_EQ(participant.getBattle(BattleID(0))->battleGetMySide(), BattleSide::DEFENDER);
+
+	CBattleCallback watcher(PlayerColor(2), nullptr);
+	watcher.onBattleStarted(&battle);
+	EXPECT_EQ(watcher.getBattle(BattleID(0))->battleGetMySide(), BattleSide::ALL_KNOWING);
 }

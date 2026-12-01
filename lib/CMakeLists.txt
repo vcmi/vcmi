@@ -73,14 +73,16 @@ set(lib_MAIN_SRCS
 	battle/SideInBattle.cpp
 	battle/SiegeInfo.cpp
 	battle/Unit.cpp
+	battle/actions/AutomaticActions.cpp
 	battle/actions/BattleActionType.cpp
+	battle/actions/BattleActionTypeHandler.cpp
 	battle/actions/CatapultAction.cpp
 	battle/actions/HealAction.cpp
 	battle/actions/MeleeAttackActions.cpp
+	battle/actions/MoveAction.cpp
 	battle/actions/NoTargetActions.cpp
-	battle/actions/ShootAction.cpp
+	battle/actions/RangedAttackAction.cpp
 	battle/actions/SpellCastActions.cpp
-	battle/actions/WalkAction.cpp
 
 	bonuses/Bonus.cpp
 	bonuses/BonusCache.cpp
@@ -248,17 +250,20 @@ set(lib_MAIN_SRCS
 	rmg/RmgObject.cpp
 	rmg/RmgPath.cpp
 	rmg/CMapGenerator.cpp
+	rmg/ModificatorScheduler.cpp
 	rmg/CMapGenOptions.cpp
 	rmg/CRmgTemplate.cpp
 	rmg/CRmgTemplateStorage.cpp
 	rmg/CZonePlacer.cpp
 	rmg/CZoneGridPlacer.cpp
+	rmg/PlayerZoneArrangement.cpp
 	rmg/ZonePlacementLog.cpp
 	rmg/RmgMapDumper.cpp
 	rmg/CRoadRandomizer.cpp
 	rmg/TileInfo.cpp
 	rmg/Zone.cpp
 	rmg/Functions.cpp
+	rmg/ZoneFactionResolver.cpp
 	rmg/ObjectInfo.cpp
 	rmg/ObjectConfig.cpp
 	rmg/PandoraBoxTreasures.cpp
@@ -508,15 +513,17 @@ set(lib_MAIN_HEADERS
 	battle/SiegeInfo.h
 	battle/Unit.h
 	battle/actions/ActionOption.h
+	battle/actions/AutomaticActions.h
 	battle/actions/BattleActionType.h
+	battle/actions/BattleActionTypeHandler.h
 	battle/actions/CatapultAction.h
 	battle/actions/HealAction.h
 	battle/actions/IBattleActionEnvironment.h
 	battle/actions/MeleeAttackActions.h
+	battle/actions/MoveAction.h
 	battle/actions/NoTargetActions.h
-	battle/actions/ShootAction.h
+	battle/actions/RangedAttackAction.h
 	battle/actions/SpellCastActions.h
-	battle/actions/WalkAction.h
 
 	bonuses/Bonus.h
 	bonuses/BonusCache.h
@@ -748,11 +755,13 @@ set(lib_MAIN_HEADERS
 	rmg/RmgObject.h
 	rmg/RmgPath.h
 	rmg/CMapGenerator.h
+	rmg/ModificatorScheduler.h
 	rmg/CMapGenOptions.h
 	rmg/CRmgTemplate.h
 	rmg/CRmgTemplateStorage.h
 	rmg/CZonePlacer.h
 	rmg/CZoneGridPlacer.h
+	rmg/PlayerZoneArrangement.h
 	rmg/ZonePlacementLog.h
 	rmg/RmgMapDumper.h
 	rmg/ZonePlacementConfig.h
@@ -762,6 +771,7 @@ set(lib_MAIN_HEADERS
 	rmg/RmgMap.h
 	rmg/float3.h
 	rmg/Functions.h
+	rmg/ZoneFactionResolver.h
 	rmg/ObjectInfo.h
 	rmg/ObjectConfig.h
 	rmg/PandoraBoxTreasures.h

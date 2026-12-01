@@ -19,6 +19,8 @@
 #include "../callback/IGameEventCallback.h"
 #include "CGHeroInstance.h"
 #include "../mapping/TerrainTile.h"
+#include "../mapObjectConstructors/CObjectClassesHandler.h"
+#include "../mapObjectConstructors/CommonConstructors.h"
 #include "../networkPacks/PacksForClient.h"
 
 void IObjectInterface::showInfoDialog(IGameEventCallback & gameEvents, const ui32 txtID, const ui16 soundID, EInfoWindowMode mode) const
@@ -79,12 +81,17 @@ void IObjectInterface::experienceApplied(IGameEventCallback & gameEvents, const 
 
 int3 IBoatGenerator::bestLocation() const
 {
+	return bestLocationFrom(getObject()->visitablePos());
+}
+
+int3 IBoatGenerator::bestLocationFrom(const int3 & origin) const
+{
 	std::vector<int3> offsets;
 	getOutOffsets(offsets);
 
 	for (auto & offset : offsets)
 	{
-		int3 targetTile = getObject()->visitablePos() + offset;
+		int3 targetTile = origin + offset;
 		const TerrainTile *tile = getObject()->cb->tryGetTile(targetTile);
 
 		if(!tile)
@@ -160,6 +167,6 @@ void IBoatGenerator::getProblemText(MetaString &out, const CGHeroInstance *visit
 
 void IShipyard::getBoatCost(TResources & cost) const
 {
-	cost[EGameResID::WOOD] = 10;
-	cost[EGameResID::GOLD] = 1000;
+	const auto & boatConstructor = dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType()));
+	cost = boatConstructor.getBoatCost();
 }
