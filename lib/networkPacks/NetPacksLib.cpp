@@ -896,6 +896,11 @@ void LobbySetPlayerName::visitTyped(ICPackVisitor & visitor)
 	visitor.visitLobbySetPlayerName(*this);
 }
 
+void LobbySetPlayerOpponent::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbySetPlayerOpponent(*this);
+}
+
 void LobbySetPlayerHandicap::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitLobbySetPlayerHandicap(*this);

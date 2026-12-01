@@ -96,6 +96,9 @@ struct DLL_LINKAGE PlayerSettings
 	std::string name;
 	std::set<PlayerConnectionID> connectedPlayerIDs; //Empty - AI, or connectrd player ids
 	bool compOnly; //true if this player is a computer only player; required for RMG
+	/// Who plays this slot when a computer plays it: "builtin:Nullkiller2", "external:<port>" or an AI model id
+	/// such as "litellm:anthropic/claude-opus-5-5" (see lib/ai/AiCatalog.h). Empty: the default AI from settings
+	std::string opponent;
 	template <typename Handler>
 	void serialize(Handler &h)
 	{
@@ -109,6 +112,9 @@ struct DLL_LINKAGE PlayerSettings
 		h & name;
 		h & connectedPlayerIDs;
 		h & compOnly;
+		if(h.version >= Handler::Version::AI_OPPONENT_ID)
+			h & opponent;
+		// older saves have no opponent: the default AI (Nullkiller2) plays
 	}
 
 	PlayerSettings();

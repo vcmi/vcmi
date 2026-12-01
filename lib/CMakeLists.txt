@@ -29,6 +29,7 @@ set(lib_SRCS
 	logging/CLogger.cpp
 	logging/VisualLogger.cpp
 
+	ai/AiBudget.cpp
 	ai/AiCatalog.cpp
 	ai/AiConfig.cpp
 	ai/AiTypes.cpp
@@ -427,6 +428,7 @@ set(lib_HEADERS
 	logging/CLogger.h
 	logging/VisualLogger.h
 
+	ai/AiBudget.h
 	ai/AiCatalog.h
 	ai/AiConfig.h
 	ai/AiHttp.h

@@ -255,6 +255,9 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyUpdateState(LobbyUpdateState &
 	}
 	// the campaign state the previous texts came from is gone now
 	handler.installLobbyTexts();
+	// --opponent preselects computer slots in the lobby too
+	if(!handler.scenarioToStart)
+		handler.applyCommandLineOpponents();
 	if(handler.scenarioToStart && handler.mi)
 	{
 		// debug test games are played by AI only, so the player of this client leaves its color first
@@ -263,6 +266,9 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyUpdateState(LobbyUpdateState &
 			handler.setPlayer(handler.myFirstColor());
 			return;
 		}
+		// --opponent: wait for the state that has them before starting
+		if(handler.applyCommandLineOpponents())
+			return;
 
 		handler.scenarioToStart.reset();
 		handler.sendStartGame();

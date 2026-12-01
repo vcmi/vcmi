@@ -613,6 +613,12 @@ void ApplyOnServerNetPackVisitor::visitLobbySetPlayerName(LobbySetPlayerName & p
 	result = true;
 }
 
+void ApplyOnServerNetPackVisitor::visitLobbySetPlayerOpponent(LobbySetPlayerOpponent & pack)
+{
+	srv.setPlayerOpponent(pack.color, pack.opponent);
+	result = true;
+}
+
 void ApplyOnServerNetPackVisitor::visitLobbySetPlayerHandicap(LobbySetPlayerHandicap & pack)
 {
 	srv.setPlayerHandicap(pack.color, pack.handicap);

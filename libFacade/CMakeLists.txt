@@ -35,6 +35,7 @@ if(NOT ENABLE_MINIMAL_LIB)
 		target_link_libraries(vcmi PRIVATE EmptyAI)
 		target_link_libraries(vcmi PRIVATE AICore)
 		target_link_libraries(vcmi PRIVATE ExternalAI)
+		target_link_libraries(vcmi PRIVATE ModelAI)
 
 		if(ENABLE_NULLKILLER2_AI)
 			target_link_libraries(vcmi PRIVATE Nullkiller2)

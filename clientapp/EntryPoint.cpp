@@ -127,6 +127,16 @@ static void prog_version()
 	std::cout << VCMIDirs::get().genHelpString();
 }
 
+/// Sets an env var of this process (also seen by a server started from it)
+static void setEnvVar(const char * name, const std::string & value)
+{
+#ifdef VCMI_WINDOWS
+	_putenv_s(name, value.c_str());
+#else
+	setenv(name, value.c_str(), 1);
+#endif
+}
+
 static void prog_help(const po::options_description &opts)
 {
 	auto time = std::time(nullptr);
@@ -195,6 +205,9 @@ int main(int argc, char * argv[])
 
 	po::options_description aiOpts("AI model opponents (flag > env var > env file > settings; see docs/ai/PLAN-ai-opponents.md)");
 	aiOpts.add_options()
+		("opponent", po::value<std::vector<std::string>>(), "who plays a computer player, <color>=<id>; repeatable. Ids: builtin:Nullkiller2, external:<port>, or a model id from --ai-check, e.g. litellm:anthropic/claude-opus-5-5")
+		("max-days", po::value<si64>(), "end the game with no winner after this many days (VCMI_MAX_DAYS)")
+		("results", po::value<std::string>(), "write the game results as JSON to this file when the game ends (VCMI_RESULTS_FILE)")
 		("ai-check", "print the AI settings and where each comes from, check the router, list its models and exit")
 		("ai-env-file", po::value<std::string>(), "env file with KEY=VALUE lines (env VCMI_AI_ENV_FILE; default ai.env in the user config folder)")
 		("ai-router-url", po::value<std::string>(), "LiteLLM proxy base URL (VCMI_AI_ROUTER_URL)")
@@ -351,6 +364,31 @@ int main(int argc, char * argv[])
 		if(vm.count("ai-router-key"))
 			std::cerr << "Warning: --ai-router-key is visible to other users in process lists and stays in shell history; prefer --ai-router-key-env" << std::endl;
 		AiRouter::AiConfig::setCommandLine(aiCommandLine);
+
+		// --max-days and --results are read where the env vars are: the server (in this process or a child) and the client
+		if(vm.count("max-days"))
+			setEnvVar("VCMI_MAX_DAYS", std::to_string(vm["max-days"].as<si64>()));
+		if(vm.count("results"))
+			setEnvVar("VCMI_RESULTS_FILE", vm["results"].as<std::string>());
+
+		if(vm.count("opponent"))
+		{
+			Settings opponents = settings.write["session"]["opponents"];
+			for(const auto & entry : vm["opponent"].as<std::vector<std::string>>())
+			{
+				auto equals = entry.find('=');
+				std::string colorName = equals == std::string::npos ? "" : boost::algorithm::to_lower_copy(entry.substr(0, equals));
+				std::string opponent = equals == std::string::npos ? "" : entry.substr(equals + 1);
+				const bool validColor = PlayerColor::decode(colorName) >= 0 && PlayerColor::decode(colorName) < PlayerColor::PLAYER_LIMIT_I;
+				const bool validId = AiRouter::OpponentId::parse(opponent).has_value();
+				if(!validColor || !validId)
+				{
+					std::cerr << "Invalid --opponent '" << entry << "': expected <color>=<id>, e.g. blue=builtin:Nullkiller2, red=external:7777, tan=litellm:<model>" << std::endl;
+					return 2;
+				}
+				opponents[colorName].String() = opponent;
+			}
+		}
 
 		if(vm.count("ai-check"))
 		{

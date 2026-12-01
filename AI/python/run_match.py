@@ -27,7 +27,7 @@ RUNS = Path(os.environ.get("VCMI_RUNS_DIR", REPO / "build" / "ai-runs"))
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--map", default="Maps/bench/s2p_seed1")
-    p.add_argument("--external", default="red", help="colours driven by the Python bot, comma separated; empty for none")
+    p.add_argument("--external", default="red", help="colour driven by the Python bot; empty for none")
     p.add_argument("--port", type=int, default=7777)
     p.add_argument("--max-days", type=int, default=0, help="end the game with no winner after this many days (0 = no cap)")
     p.add_argument("--max-seconds", type=float, default=600, help="safety net: kill the client after this long")
@@ -35,6 +35,10 @@ def main() -> int:
     p.add_argument("--auto-battles", action="store_true", help="let VCMI's BattleAI fight for the bot")
     p.add_argument("--auto-dialogs", action="store_true", help="let VCMI answer dialogs for the bot")
     p.add_argument("--dump-first-state", action="store_true")
+    p.add_argument("--opponent", action="append", default=[],
+                   help="extra vcmiclient --opponent <color>=<id>, e.g. blue=litellm:mock/chat-large; repeatable")
+    p.add_argument("--vcmi-arg", action="append", default=[],
+                   help="extra vcmiclient argument, e.g. --vcmi-arg=--ai-router-url=http://127.0.0.1:4000; repeatable")
     args = p.parse_args()
 
     run_dir = RUNS / args.run_name
@@ -55,15 +59,20 @@ def main() -> int:
 
     results_file = run_dir / "results.json"
     results_file.unlink(missing_ok=True)
-    env = dict(os.environ, VCMI_EXTERNAL_AI_PLAYERS=args.external, VCMI_EXTERNAL_AI_PORT=str(args.port),
-               VCMI_RESULTS_FILE=str(results_file))
+    command = ["./vcmiclient", "--headless", "--testmap", args.map, "--logLocation", str(run_dir),
+               "--results", str(results_file)]
+    # The bot serves one connection, so it drives the first colour listed
+    for colour in [c for c in args.external.split(",") if c][:1]:
+        command += ["--opponent", f"{colour}=external:{args.port}"]
+    for opponent in args.opponent:
+        command += ["--opponent", opponent]
     if args.max_days > 0:
-        env["VCMI_MAX_DAYS"] = str(args.max_days)
+        command += ["--max-days", str(args.max_days)]
+    command += args.vcmi_arg
+    env = {k: v for k, v in os.environ.items() if k not in ("VCMI_EXTERNAL_AI_PLAYERS", "VCMI_MAX_DAYS", "VCMI_RESULTS_FILE")}
     started = time.time()
     with open(run_dir / "stdout.txt", "wb") as out:
-        proc = subprocess.Popen(
-            ["./vcmiclient", "--headless", "--testmap", args.map, "--logLocation", str(run_dir)],
-            cwd=VCMI_BIN, env=env, stdout=out, stderr=subprocess.STDOUT)
+        proc = subprocess.Popen(command, cwd=VCMI_BIN, env=env, stdout=out, stderr=subprocess.STDOUT)
         try:
             proc.wait(timeout=args.max_seconds)
             outcome = f"exited({proc.returncode})"

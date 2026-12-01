@@ -111,6 +111,8 @@ class CServerHandler final : public IServerAPI, public LobbyInfo, public INetwor
 	std::unique_ptr<GameplayReplayer> gameplayReplayer;
 	/// Selected once connected, and started once the server has loaded it
 	std::optional<ScenarioSelection> scenarioToStart;
+	/// --opponent values already sent, as (map, colour), so a lobby slot the user changes afterwards keeps the change
+	std::set<std::pair<std::string, PlayerColor>> appliedCommandLineOpponents;
 	std::vector<std::string> localPlayerNames;
 	/// Quick save of the running game can be loaded, as reported by the server
 	bool quickSaveAvailable = false;
@@ -232,6 +234,10 @@ public:
 	void selectScenario(const ScenarioSelection & selection, std::shared_ptr<CMapGenOptions> mapGenOpts = {}) const override;
 	void setPlayer(PlayerColor color) const override;
 	void setPlayerName(PlayerColor color, const std::string & name) const override;
+	void setPlayerOpponent(PlayerColor color, const std::string & opponent) const;
+	/// Host only: sends the opponents given with --opponent (settings session/opponents) that the
+	/// current map has not got yet, once per map and colour. Returns true if anything was sent.
+	bool applyCommandLineOpponents();
 	void setPlayerHandicap(PlayerColor color, Handicap handicap) const override;
 	void setPlayerOption(ui8 what, int32_t value, PlayerColor player) const override;
 	void setDifficulty(int to) const override;

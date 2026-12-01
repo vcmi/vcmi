@@ -239,8 +239,10 @@ void CClient::initPlayerInterfaces()
 						alliedToHuman = true;
 
 				auto AiToGive = aiNameForPlayer(playerInfo.second, false, alliedToHuman);
-				// Comma-separated colours to hand to an external controller, e.g. VCMI_EXTERNAL_AI_PLAYERS=red
-				if(const char * externalPlayers = std::getenv("VCMI_EXTERNAL_AI_PLAYERS"))
+				// Older way to pick the external bot, kept for one release: comma-separated colours,
+				// e.g. VCMI_EXTERNAL_AI_PLAYERS=red (port from VCMI_EXTERNAL_AI_PORT). --opponent red=external:<port> replaces it
+				const char * externalPlayers = std::getenv("VCMI_EXTERNAL_AI_PLAYERS");
+				if(externalPlayers && playerInfo.second.opponent.empty())
 				{
 					std::vector<std::string> colours;
 					boost::split(colours, std::string(externalPlayers), boost::is_any_of(","));
@@ -290,6 +292,10 @@ std::optional<PlayerColor> CClient::findPlayerColorForSpectatorInterface() const
 
 std::string CClient::aiNameForPlayer(const PlayerSettings & ps, bool battleAI, bool alliedToHuman) const
 {
+	// Opponent chosen in the lobby or with --opponent: an id AIFactory understands
+	if(!battleAI && !ps.opponent.empty() && AIFactory::isAvailableAdventureAI(ps.opponent))
+		return ps.opponent;
+
 	if(ps.name.size() && AIFactory::isAvailableAdventureAI(ps.name))
 		return ps.name;
 

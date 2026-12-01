@@ -17,6 +17,7 @@
 #include "processors/PlayerMessageProcessor.h"
 
 #include "../lib/CThreadHelper.h"
+#include "../lib/ai/AiCatalog.h"
 #include "../lib/GameLibrary.h"
 #include "../lib/CPlayerState.h"
 #include "../lib/campaign/CampaignState.h"
@@ -802,6 +803,23 @@ void CVCMIServer::setPlayerName(PlayerColor color, const std::string & name)
 
 	playerNames[nameID].name = name;
 	setPlayerConnectedId(player, nameID);
+}
+
+void CVCMIServer::setPlayerOpponent(PlayerColor color, const std::string & opponent)
+{
+	if(!si->playerInfos.count(color))
+	{
+		logNetwork->warn("Opponent for %s ignored: no such player on this map", color.toString());
+		return;
+	}
+	static const std::set<std::string> legacyNames = {"Nullkiller2", "EmptyAI", "ExternalAI"};
+	if(!opponent.empty() && !AiRouter::OpponentId::parse(opponent) && !legacyNames.count(opponent))
+	{
+		logNetwork->warn("Opponent '%s' for %s ignored: not a known AI or opponent id", opponent, color.toString());
+		return;
+	}
+	si->playerInfos.at(color).opponent = opponent;
+	logNetwork->info("Player %s will be played by %s", color.toString(), opponent.empty() ? "the default AI" : opponent);
 }
 
 void CVCMIServer::setPlayerHandicap(PlayerColor color, Handicap handicap)
