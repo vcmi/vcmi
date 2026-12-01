@@ -10,21 +10,23 @@
 #pragma once
 
 #include "../../lib/callback/CAdventureAI.h"
+#include "../../lib/json/JsonNode.h"
 
 class AsyncRunner;
 class CCallback;
 class PathfinderCache;
-class JsonNode;
+class CPlayerBattleCallback;
 class CGHeroInstance;
 class CGTownInstance;
 
 /// Adventure AI that hands every adventure-map decision to an external process.
 ///
 /// The process listens on a TCP port on localhost (env VCMI_EXTERNAL_AI_PORT, default 7777).
-/// Messages are one JSON object per line in both directions:
-///   AI -> process: {"type":"hello"}, {"type":"state",...}, {"type":"game_over",...}
-///   process -> AI: one action per "state": move / build / recruit / recruit_hero / end_turn
-/// Battles are delegated to the configured combat AI; dialogs are answered with defaults.
+/// Messages are one JSON object per line in both directions. Messages that need a reply:
+///   hello -> config, state -> action, question -> answer, battle -> battle action.
+/// Notifications (no reply): game_over, battle_end.
+/// The config reply decides whether battles and dialogs go to the process or are handled
+/// here (battles by the configured combat AI, dialogs with default answers).
 class DLL_EXPORT ExternalAI : public CAdventureAI
 {
 	std::shared_ptr<CCallback> cc;
@@ -46,13 +48,27 @@ class DLL_EXPORT ExternalAI : public CAdventureAI
 	int sock = -1;
 	std::string readBuffer;
 	std::mutex sendMutex;
+	std::mutex conversationMutex; ///< held for a whole request/reply exchange
+
+	// What the controller asked to handle itself (config reply to hello)
+	bool externalBattles = false;
+	bool externalDialogs = false;
+
+	// Exit chosen by the path a hero is walking, for the teleport dialog that follows
+	int3 plannedTeleportExit = int3(-1);
+
+	JsonNode lastBattleResult;
 
 	void connectToController();
 	void sendMessage(const JsonNode & message);
 	JsonNode receiveMessage();
+	JsonNode exchange(const JsonNode & message);
 
 	void addQuestion(QuestionID questionID);
 	void answerAsync(QuestionID questionID, int selection);
+	/// Asks the controller (or uses the default) and answers the question. `question` must hold
+	/// "kind" and "choices" ([{value, label}]); the reply's "value" must be one of the choices.
+	void askQuestion(QuestionID questionID, JsonNode question, int defaultValue, std::function<void(const JsonNode &)> beforeAnswer = {});
 	void waitTillFree();
 
 	void playTurn();
@@ -61,6 +77,7 @@ class DLL_EXPORT ExternalAI : public CAdventureAI
 	JsonNode describeTown(const CGTownInstance * town);
 	JsonNode executeAction(const JsonNode & action, bool & endTurn);
 	JsonNode moveHero(const CGHeroInstance * hero, const int3 & destination);
+	void playBattleTurn(const BattleID & battleID, const CStack * stack);
 	void finishTurn();
 
 public:
@@ -72,6 +89,8 @@ public:
 	void initGameInterface(std::shared_ptr<Environment> env, std::shared_ptr<CCallback> callback) override;
 	void yourTurn(QuestionID questionID) override;
 	void finish() override;
+
+	void activeStack(const BattleID & battleID, const CStack * stack) override;
 
 	void heroGotLevel(const CGHeroInstance * hero, PrimarySkill pskill, const std::vector<SecondarySkill> & skills, bool moreLevelsFollow, QuestionID questionID) override;
 	void commanderGotLevel(const CCommanderInstance * commander, std::vector<ui32> skills, bool moreLevelsFollow, QuestionID questionID) override;

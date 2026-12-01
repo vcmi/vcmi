@@ -30,11 +30,23 @@
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapping/TerrainTile.h"
 #include "../../lib/networkPacks/PacksForClient.h"
+#include "../../lib/networkPacks/PacksForClientBattle.h"
 #include "../../lib/networkPacks/PacksForServer.h"
 #include "../../lib/pathfinder/CGPathNode.h"
 #include "../../lib/pathfinder/PathfinderCache.h"
 #include "../../lib/pathfinder/PathfinderOptions.h"
 #include "../../lib/serializer/CTypeList.h"
+#include "../../lib/CStack.h"
+#include "../../lib/battle/BattleAction.h"
+#include "../../lib/battle/CPlayerBattleCallback.h"
+#include "../../lib/battle/Destination.h"
+#include "../../lib/callback/CBattleCallback.h"
+#include "../../lib/mapObjects/CGDwelling.h"
+#include "../../lib/mapObjects/IObjectInterface.h"
+#include "../../lib/networkPacks/Component.h"
+#include "../../lib/spells/CSpellHandler.h"
+#include "../../lib/spells/ISpellMechanics.h"
+#include "../../lib/spells/Problem.h"
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -44,7 +56,7 @@
 
 namespace
 {
-constexpr int PROTOCOL_VERSION = 1;
+constexpr int PROTOCOL_VERSION = 2;
 
 JsonNode tileToJson(const int3 & tile)
 {
@@ -203,6 +215,13 @@ JsonNode ExternalAI::receiveMessage()
 	}
 }
 
+JsonNode ExternalAI::exchange(const JsonNode & message)
+{
+	std::lock_guard lock(conversationMutex);
+	sendMessage(message);
+	return receiveMessage();
+}
+
 // ---------------------------------------------------------------------------
 // Status tracking (mirrors the parts of Nullkiller2's AIStatus we need)
 
@@ -222,8 +241,61 @@ void ExternalAI::answerAsync(QuestionID questionID, int selection)
 	{
 		ScopedThreadName guard("ExternalAI::answer");
 		std::shared_lock gsLock(CGameState::mutex);
-		if(questionID != QuestionID(-1))
-			cc->selectionMade(selection, questionID);
+		try
+		{
+			if(questionID != QuestionID(-1))
+				cc->selectionMade(selection, questionID);
+		}
+		catch(const std::exception & e)
+		{
+			logAi->debug("ExternalAI: answer not sent: %s", e.what());
+		}
+	});
+}
+
+void ExternalAI::askQuestion(QuestionID questionID, JsonNode question, int defaultValue, std::function<void(const JsonNode &)> beforeAnswer)
+{
+	addQuestion(questionID);
+	if(!asyncTasks)
+		return;
+
+	question["type"].String() = "question";
+	question["default"].Integer() = defaultValue;
+
+	asyncTasks->run([this, questionID, question, defaultValue, beforeAnswer]()
+	{
+		ScopedThreadName guard("ExternalAI::question");
+		std::shared_lock gsLock(CGameState::mutex);
+
+		int answer = defaultValue;
+		JsonNode reply;
+		if(externalDialogs)
+		{
+			auto unlock = vstd::makeUnlockSharedGuard(CGameState::mutex);
+			reply = exchange(question);
+		}
+		if(reply["value"].isNumber())
+		{
+			int value = static_cast<int>(reply["value"].Integer());
+			for(const auto & choice : question["choices"].Vector())
+				if(choice["value"].Integer() == value)
+					answer = value;
+			if(answer != value)
+				logAi->warn("ExternalAI: answer %d is not a valid choice for %s, using %d", value, question["kind"].String(), answer);
+		}
+
+		try
+		{
+			if(beforeAnswer)
+				beforeAnswer(reply);
+
+			if(questionID != QuestionID(-1))
+				cc->selectionMade(answer, questionID);
+		}
+		catch(const std::exception & e)
+		{
+			logAi->debug("ExternalAI: answer not sent: %s", e.what());
+		}
 	});
 }
 
@@ -296,6 +368,16 @@ void ExternalAI::battleStart(const BattleID & battleID, const CCreatureSet * arm
 
 void ExternalAI::battleEnd(const BattleID & battleID, const BattleResult * br, QuestionID questionID)
 {
+	if(externalBattles)
+	{
+		JsonNode message;
+		message["type"].String() = "battle_end";
+		message["battle_id"].Integer() = battleID.getNum();
+		auto battle = cbc->getBattle(battleID);
+		message["won"].Bool() = battle && br->winner == battle->battleGetMySide();
+		sendMessage(message);
+	}
+	lastBattleResult = JsonNode();
 	CAdventureAI::battleEnd(battleID, br, questionID);
 }
 
@@ -346,7 +428,12 @@ void ExternalAI::initGameInterface(std::shared_ptr<Environment> ENV, std::shared
 	hello["player"].String() = playerID.toString();
 	int3 mapSize = cc->getMapSize();
 	hello["map_size"] = tileToJson(mapSize);
-	sendMessage(hello);
+
+	// The controller answers with what it wants to decide itself
+	JsonNode config = exchange(hello);
+	externalBattles = config["battles"].String() == "external";
+	externalDialogs = config["dialogs"].String() == "external";
+	logAi->info("ExternalAI: battles %s, dialogs %s", externalBattles ? "external" : "auto", externalDialogs ? "external" : "auto");
 }
 
 void ExternalAI::finish()
@@ -411,8 +498,7 @@ void ExternalAI::playTurn()
 		{
 			// Let the game state change while the controller thinks
 			auto unlock = vstd::makeUnlockSharedGuard(CGameState::mutex);
-			sendMessage(state);
-			action = receiveMessage();
+			action = exchange(state);
 		}
 
 		if(action.isNull())
@@ -476,6 +562,7 @@ JsonNode ExternalAI::describeHero(const CGHeroInstance * hero)
 	result["experience"].Integer() = hero->exp;
 	result["army"] = armyToJson(*hero);
 	result["in_town"].Integer() = hero->getVisitedTown() ? hero->getVisitedTown()->id.getNum() : -1;
+	result["in_boat"].Bool() = hero->inBoat();
 	return result;
 }
 
@@ -488,6 +575,7 @@ JsonNode ExternalAI::describeTown(const CGTownInstance * town)
 	result["pos"] = tileToJson(town->visitablePos());
 	result["built_today"].Bool() = town->built >= cc->getSettings().getInteger(EGameSettings::TOWNS_BUILDINGS_PER_TURN_CAP);
 	result["visiting_hero"].Integer() = town->getVisitingHero() ? town->getVisitingHero()->id.getNum() : -1;
+	result["has_shipyard"].Bool() = town->hasBuilt(BuildingID::SHIPYARD);
 	result["garrison"] = armyToJson(*town);
 
 	result["built"].Vector();
@@ -748,6 +836,28 @@ JsonNode ExternalAI::executeAction(const JsonNode & action, bool & endTurn)
 		return result;
 	}
 
+	if(type == "build_boat")
+	{
+		// object: one of our towns with a shipyard, or a shipyard we own
+		const auto * object = cc->tryGetObj(ObjectInstanceID(static_cast<int32_t>(action["object"].Integer())));
+		if(!object || object->getOwner() != playerID)
+			return errorResult("no such object of ours");
+		const auto * shipyard = dynamic_cast<const IShipyard *>(object);
+		if(!shipyard)
+			return errorResult("object cannot build boats");
+		if(const auto * town = dynamic_cast<const CGTownInstance *>(object))
+			if(!town->hasBuilt(BuildingID::SHIPYARD))
+				return errorResult("town has no shipyard");
+		if(shipyard->shipyardStatus() != IBoatGenerator::GOOD)
+			return errorResult("boat cannot be built here now (already built, blocked or no water)");
+		ResourceSet cost;
+		shipyard->getBoatCost(cost);
+		if(!cc->getResourceAmount().canAfford(cost))
+			return errorResult("cannot afford a boat");
+		cc->buildBoat(shipyard);
+		return okResult();
+	}
+
 	if(type == "recruit_hero")
 	{
 		const auto * town = cc->getTown(ObjectInstanceID(static_cast<int32_t>(action["town"].Integer())));
@@ -810,9 +920,25 @@ JsonNode ExternalAI::moveHero(const CGHeroInstance * hero, const int3 & destinat
 		if(next.turns > 0)
 			break; // out of movement points for today
 		if(next.isTeleportAction())
-			break; // teleports are not supported yet
+		{
+			// The hero stands on the entrance; entering it opens the exit dialog, which picks this exit
+			{
+				std::lock_guard lock(mx);
+				plannedTeleportExit = next.coord;
+			}
+			cc->moveHero(hero, hero->pos, false);
+			waitTillFree();
+			{
+				std::lock_guard lock(mx);
+				plannedTeleportExit = int3(-1);
+			}
+			++steps;
+			continue;
+		}
 
-		bool transit = next.layer == EPathfindingLayer::AIR;
+		// Air needs transit; so does stepping onto a teleport we are about to enter on the next step,
+		// so the hero waits on it instead of visiting it (and picking an exit) right away
+		bool transit = next.layer == EPathfindingLayer::AIR || (i >= 2 && path.nodes[i - 2].isTeleportAction());
 		cc->moveHero(hero, hero->convertFromVisitablePos(next.coord), transit, next.layer);
 		waitTillFree();
 		++steps;
@@ -831,31 +957,404 @@ JsonNode ExternalAI::moveHero(const CGHeroInstance * hero, const int3 & destinat
 }
 
 // ---------------------------------------------------------------------------
-// Dialogs: answered with simple defaults for now
+// Battles: one message per unit turn when the controller handles battles
+
+namespace
+{
+const char * sideName(BattleSide side)
+{
+	return side == BattleSide::LEFT_SIDE ? "left" : "right";
+}
+}
+
+void ExternalAI::activeStack(const BattleID & battleID, const CStack * stack)
+{
+	auto battle = cbc->getBattle(battleID);
+	const bool siegeHelper = stack->isCatapult() || (stack->hasBonusOfType(BonusType::SIEGE_WEAPON) && stack->hasBonusOfType(BonusType::HEALER));
+	if(!externalBattles || !battle || battle->battleGetTacticDist() > 0 || siegeHelper)
+	{
+		CAdventureAI::activeStack(battleID, stack);
+		return;
+	}
+	playBattleTurn(battleID, stack);
+}
+
+void ExternalAI::playBattleTurn(const BattleID & battleID, const CStack * stack)
+{
+	auto battle = cbc->getBattle(battleID);
+	const BattleSide mySide = battle->battleGetMySide();
+
+	JsonNode message;
+	message["type"].String() = "battle";
+	message["battle_id"].Integer() = battleID.getNum();
+	message["my_side"].String() = sideName(mySide);
+	message["active"].Integer() = stack->unitId();
+	if(!lastBattleResult.isNull())
+		message["last_result"] = lastBattleResult;
+	lastBattleResult = JsonNode();
+
+	// Units on the battlefield
+	std::vector<const CStack *> enemies;
+	message["units"].Vector();
+	for(const auto * unit : battle->battleGetAllStacks())
+	{
+		if(!unit->alive() || unit->isGhost())
+			continue;
+		JsonNode entry;
+		entry["id"].Integer() = unit->unitId();
+		entry["creature"].String() = unit->unitType()->getJsonKey();
+		entry["side"].String() = sideName(unit->unitSide());
+		entry["mine"].Bool() = unit->unitSide() == mySide;
+		entry["count"].Integer() = unit->getCount();
+		entry["first_hp_left"].Integer() = unit->getFirstHPleft();
+		entry["total_health"].Integer() = unit->getTotalHealth();
+		entry["pos"].Integer() = unit->getPosition().toInt();
+		entry["double_wide"].Bool() = unit->doubleWide();
+		entry["shooter"].Bool() = unit->isShooter();
+		entry["speed"].Integer() = unit->getMovementRange();
+		entry["attack"].Integer() = unit->getAttack(false);
+		entry["defense"].Integer() = unit->getDefense(false);
+		entry["min_damage"].Integer() = unit->getMinDamage(false);
+		entry["max_damage"].Integer() = unit->getMaxDamage(false);
+		entry["waited"].Bool() = unit->waited();
+		entry["turret"].Bool() = unit->isTurret();
+		message["units"].Vector().push_back(entry);
+		if(unit->unitSide() != mySide && unit->isValidTarget())
+			enemies.push_back(unit);
+	}
+
+	// What the active unit can do; the reply is checked against these before it is sent
+	BattleHexArray reachable = battle->battleGetAvailableHexes(stack, true);
+	BattleHexArray standable = reachable;
+	standable.insert(stack->getPosition());
+
+	std::set<int> moves;
+	message["moves"].Vector();
+	for(const auto & hex : reachable)
+	{
+		if(hex == stack->getPosition())
+			continue;
+		moves.insert(hex.toInt());
+		message["moves"].Vector().emplace_back(static_cast<int32_t>(hex.toInt()));
+	}
+
+	std::set<std::pair<uint32_t, int>> melee;
+	message["melee"].Vector();
+	for(const auto * enemy : enemies)
+	{
+		if(!battle->battleCanAttackUnit(stack, enemy))
+			continue;
+		for(const auto & from : standable)
+		{
+			bool canAttack = false;
+			for(const auto & targetHex : enemy->getHexes())
+				if(battle->battleCanAttackFromHex(standable, stack, targetHex, from))
+					canAttack = true;
+			if(!canAttack || !melee.emplace(enemy->unitId(), from.toInt()).second)
+				continue;
+			JsonNode entry;
+			entry["target"].Integer() = enemy->unitId();
+			entry["from"].Integer() = from.toInt();
+			message["melee"].Vector().push_back(entry);
+		}
+	}
+
+	std::set<uint32_t> ranged;
+	message["ranged"].Vector();
+	if(battle->battleCanShoot(stack))
+	{
+		for(const auto * enemy : enemies)
+		{
+			if(!battle->battleCanShoot(stack, enemy->getPosition()))
+				continue;
+			ranged.insert(enemy->unitId());
+			message["ranged"].Vector().emplace_back(static_cast<int64_t>(enemy->unitId()));
+		}
+	}
+
+	const bool canWait = !stack->waited();
+	const bool canRetreat = battle->battleCanFlee();
+	message["can_wait"].Bool() = canWait;
+	message["can_retreat"].Bool() = canRetreat;
+
+	// Hero spells that can be cast now, with the unit hexes each one can target
+	std::map<int, std::set<int>> spellTargets;
+	message["spells"].Vector();
+	const CGHeroInstance * hero = battle->battleGetMyHero();
+	if(hero)
+	{
+		message["hero_mana"].Integer() = hero->mana;
+		if(battle->battleCanCastSpell(hero, spells::Mode::HERO) == ESpellCastProblem::OK)
+		{
+			for(const auto * spell : LIBRARY->spellh->getObjects())
+			{
+				if(!spell->isCombat() || !spell->canBeCast(battle.get(), spells::Mode::HERO, hero))
+					continue;
+				spells::BattleCast cast(battle.get(), hero, spells::Mode::HERO, spell);
+				auto mechanics = spell->battleMechanics(&cast);
+				JsonNode entry;
+				entry["id"].Integer() = spell->getIndex();
+				entry["name"].String() = spell->getJsonKey();
+				entry["cost"].Integer() = battle->battleGetSpellCost(spell, hero);
+				entry["targets"].Vector();
+				for(const auto * unit : battle->battleGetAllStacks())
+				{
+					if(!unit->alive() || unit->isGhost())
+						continue;
+					spells::detail::ProblemImpl problem;
+					battle::Target target = {battle::Destination(unit->getPosition())};
+					if(!mechanics->canBeCastAt(target, problem))
+						continue;
+					if(spellTargets[spell->getIndex()].insert(unit->getPosition().toInt()).second)
+					{
+						JsonNode t;
+						t["hex"].Integer() = unit->getPosition().toInt();
+						t["unit"].Integer() = unit->unitId();
+						entry["targets"].Vector().push_back(t);
+					}
+				}
+				if(!entry["targets"].Vector().empty())
+					message["spells"].Vector().push_back(entry);
+			}
+		}
+	}
+
+	JsonNode reply = exchange(message);
+	const std::string type = reply["type"].String();
+	auto battleNow = cbc->getBattle(battleID);
+	if(!battleNow)
+		return;
+
+	auto fallback = [&](const std::string & why)
+	{
+		lastBattleResult["ok"].Bool() = false;
+		lastBattleResult["error"].String() = why;
+		lastBattleResult["action"] = reply;
+		CAdventureAI::activeStack(battleID, stack);
+	};
+	auto accept = [&]()
+	{
+		lastBattleResult["ok"].Bool() = true;
+		lastBattleResult["action"] = reply;
+	};
+
+	if(type == "move")
+	{
+		int hex = static_cast<int>(reply["hex"].Integer());
+		if(!moves.count(hex))
+			return fallback("hex is not reachable");
+		accept();
+		cbc->battleMakeUnitAction(battleID, BattleAction::makeMove(stack, BattleHex(hex)));
+	}
+	else if(type == "melee")
+	{
+		auto targetID = static_cast<uint32_t>(reply["target"].Integer());
+		int from = static_cast<int>(reply["from"].Integer());
+		const auto * target = battleNow->battleGetUnitByID(targetID);
+		if(!target || !melee.count({targetID, from}))
+			return fallback("not a listed melee option");
+		accept();
+		cbc->battleMakeUnitAction(battleID, BattleAction::makeMeleeAttack(stack, target, BattleHex(from)));
+	}
+	else if(type == "shoot")
+	{
+		auto targetID = static_cast<uint32_t>(reply["target"].Integer());
+		const auto * target = battleNow->battleGetUnitByID(targetID);
+		if(!target || !ranged.count(targetID))
+			return fallback("cannot shoot that target");
+		accept();
+		cbc->battleMakeUnitAction(battleID, BattleAction::makeRangedAttack(stack, target));
+	}
+	else if(type == "wait")
+	{
+		if(!canWait)
+			return fallback("unit already waited");
+		accept();
+		cbc->battleMakeUnitAction(battleID, BattleAction::makeWait(stack));
+	}
+	else if(type == "defend")
+	{
+		accept();
+		cbc->battleMakeUnitAction(battleID, BattleAction::makeDefend(stack));
+	}
+	else if(type == "retreat")
+	{
+		if(!canRetreat)
+			return fallback("cannot retreat");
+		accept();
+		cbc->battleMakeUnitAction(battleID, BattleAction::makeRetreat(mySide));
+	}
+	else if(type == "cast")
+	{
+		int spellID = static_cast<int>(reply["spell"].Integer());
+		int hex = static_cast<int>(reply["target_hex"].Integer());
+		auto it = spellTargets.find(spellID);
+		if(it == spellTargets.end() || !it->second.count(hex))
+			return fallback("spell or target not available");
+		accept();
+		// after a hero spell the same unit is asked again for its own action
+		battle::Target target = {battle::Destination(BattleHex(hex))};
+		cbc->battleMakeSpellAction(battleID, BattleAction::makeHeroSpell(mySide, target, SpellID(spellID)));
+	}
+	else
+	{
+		if(type != "auto")
+			return fallback("unknown battle action '" + type + "'");
+		lastBattleResult["ok"].Bool() = true;
+		lastBattleResult["action"] = reply;
+		CAdventureAI::activeStack(battleID, stack);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Dialogs: asked to the controller when it handles dialogs, otherwise default answers
+
+namespace
+{
+JsonNode choice(int value, const std::string & label)
+{
+	JsonNode result;
+	result["value"].Integer() = value;
+	result["label"].String() = label;
+	return result;
+}
+
+const char * componentTypeName(ComponentType type)
+{
+	switch(type)
+	{
+		case ComponentType::PRIM_SKILL: return "primary_skill";
+		case ComponentType::SEC_SKILL: return "secondary_skill";
+		case ComponentType::RESOURCE: return "resource";
+		case ComponentType::RESOURCE_PER_DAY: return "resource_per_day";
+		case ComponentType::CREATURE: return "creature";
+		case ComponentType::ARTIFACT: return "artifact";
+		case ComponentType::SPELL_SCROLL: return "spell_scroll";
+		case ComponentType::MANA: return "mana";
+		case ComponentType::EXPERIENCE: return "experience";
+		case ComponentType::LEVEL: return "level";
+		case ComponentType::SPELL: return "spell";
+		case ComponentType::MORALE: return "morale";
+		case ComponentType::LUCK: return "luck";
+		case ComponentType::BUILDING: return "building";
+		case ComponentType::HERO_PORTRAIT: return "hero";
+		case ComponentType::FLAG: return "flag";
+		default: return "none";
+	}
+}
+
+std::string componentLabel(const Component & component)
+{
+	std::string label = componentTypeName(component.type);
+	if(component.subType.getNum() >= 0)
+		label += ":" + component.subType.toString();
+	if(component.value)
+		label += ":" + std::to_string(*component.value);
+	return label;
+}
+}
 
 void ExternalAI::heroGotLevel(const CGHeroInstance * hero, PrimarySkill pskill, const std::vector<SecondarySkill> & skills, bool moreLevelsFollow, QuestionID questionID)
 {
-	addQuestion(questionID);
-	answerAsync(questionID, 0);
+	JsonNode question;
+	question["kind"].String() = "level_up";
+	question["hero"].Integer() = hero->id.getNum();
+	question["level"].Integer() = hero->level;
+	question["primary_skill"].String() = PrimarySkill::encode(pskill.getNum());
+	question["choices"].Vector();
+	for(size_t i = 0; i < skills.size(); ++i)
+		question["choices"].Vector().push_back(choice(static_cast<int>(i), SecondarySkill::encode(skills[i].getNum())));
+	if(skills.empty())
+		question["choices"].Vector().push_back(choice(0, "none"));
+	askQuestion(questionID, question, 0);
 }
 
 void ExternalAI::commanderGotLevel(const CCommanderInstance * commander, std::vector<ui32> skills, bool moreLevelsFollow, QuestionID questionID)
 {
-	addQuestion(questionID);
-	answerAsync(questionID, 0);
+	JsonNode question;
+	question["kind"].String() = "commander_level_up";
+	question["choices"].Vector();
+	for(size_t i = 0; i < std::max<size_t>(skills.size(), 1); ++i)
+		question["choices"].Vector().push_back(choice(static_cast<int>(i), "option " + std::to_string(i)));
+	askQuestion(questionID, question, 0);
 }
 
 void ExternalAI::showBlockingDialog(const std::string & text, const std::vector<Component> & components, QuestionID questionID, const int soundID, bool selection, bool cancel, bool safeToAutoaccept)
 {
-	addQuestion(questionID);
-	// yes/no -> yes; choice -> first option (choices are numbered from 1)
-	answerAsync(questionID, 1);
+	JsonNode question;
+	question["text"].String() = text;
+	question["components"].Vector();
+	for(const auto & component : components)
+		question["components"].Vector().emplace_back(componentLabel(component));
+	question["choices"].Vector();
+
+	int defaultValue = 0;
+	if(selection)
+	{
+		// pick one of the components (numbered from 1); 0 declines when the dialog allows it
+		question["kind"].String() = "choose";
+		for(size_t i = 0; i < components.size(); ++i)
+			question["choices"].Vector().push_back(choice(static_cast<int>(i + 1), componentLabel(components[i])));
+		if(cancel)
+			question["choices"].Vector().push_back(choice(0, "decline"));
+		defaultValue = 1;
+	}
+	else if(cancel)
+	{
+		question["kind"].String() = "yes_no";
+		question["choices"].Vector().push_back(choice(1, "yes"));
+		question["choices"].Vector().push_back(choice(0, "no"));
+		defaultValue = 1;
+	}
+	else
+	{
+		question["kind"].String() = "acknowledge";
+		question["choices"].Vector().push_back(choice(0, "ok"));
+	}
+	askQuestion(questionID, question, defaultValue);
 }
 
 void ExternalAI::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelID channel, TTeleportExitsList exits, bool impassable, QuestionID questionID)
 {
-	addQuestion(questionID);
-	answerAsync(questionID, -1);
+	if(impassable)
+	{
+		addQuestion(questionID);
+		answerAsync(questionID, -1);
+		return;
+	}
+
+	// A hero walking a path through this teleport takes the exit the path was planned with
+	int3 planned;
+	{
+		std::lock_guard lock(mx);
+		planned = plannedTeleportExit;
+	}
+	if(planned.isValid())
+	{
+		for(size_t i = 0; i < exits.size(); ++i)
+		{
+			const auto * exitObject = cc->tryGetObj(exits[i].first);
+			if(exits[i].second == planned || (exitObject && exitObject->visitablePos() == planned))
+			{
+				addQuestion(questionID);
+				answerAsync(questionID, static_cast<int>(i));
+				return;
+			}
+		}
+	}
+
+	JsonNode question;
+	question["kind"].String() = "teleport";
+	question["hero"].Integer() = hero->id.getNum();
+	question["choices"].Vector();
+	question["choices"].Vector().push_back(choice(-1, "random"));
+	for(size_t i = 0; i < exits.size(); ++i)
+	{
+		auto entry = choice(static_cast<int>(i), "exit");
+		entry["pos"] = tileToJson(exits[i].second);
+		question["choices"].Vector().push_back(entry);
+	}
+	askQuestion(questionID, question, -1);
 }
 
 void ExternalAI::showGarrisonDialog(const CArmedInstance * up, const CGHeroInstance * down, QuestionID questionID, const MetaString & customTitle)
@@ -872,14 +1371,64 @@ void ExternalAI::showMapObjectSelectDialog(QuestionID questionID, const Componen
 	asyncTasks->run([this, questionID]()
 	{
 		std::shared_lock gsLock(CGameState::mutex);
-		cc->sendQuestionAnswer(std::nullopt, questionID);
+		try
+		{
+			cc->sendQuestionAnswer(std::nullopt, questionID);
+		}
+		catch(const std::exception & e)
+		{
+			logAi->debug("ExternalAI: answer not sent: %s", e.what());
+		}
 	});
 }
 
 void ExternalAI::showRecruitmentDialog(const CGDwelling * dwelling, const CArmedInstance * dst, int level, QuestionID questionID)
 {
-	addQuestion(questionID);
-	answerAsync(questionID, 0);
+	// A hero visiting a creature dwelling: the controller may recruit before the dialog closes
+	JsonNode question;
+	question["kind"].String() = "recruit";
+	question["dwelling"].Integer() = dwelling->id.getNum();
+	question["hero"].Integer() = dst->id.getNum();
+	question["offers"].Vector();
+	for(size_t i = 0; i < dwelling->creatures.size(); ++i)
+	{
+		const auto & [available, creatureIDs] = dwelling->creatures[i];
+		for(const auto & creatureID : creatureIDs)
+		{
+			JsonNode offer;
+			offer["creature"].String() = creatureID.toCreature()->getJsonKey();
+			offer["creature_id"].Integer() = creatureID.getNum();
+			offer["available"].Integer() = available;
+			offer["cost"] = resourcesToJson(creatureID.toCreature()->getFullRecruitCost());
+			question["offers"].Vector().push_back(offer);
+		}
+	}
+	question["choices"].Vector().push_back(choice(0, "close"));
+
+	const ObjectInstanceID dwellingID = dwelling->id;
+	const ObjectInstanceID recruiterID = dst->id;
+	askQuestion(questionID, question, 0, [this, dwellingID, recruiterID](const JsonNode & reply)
+	{
+		const auto * d = dynamic_cast<const CGDwelling *>(cc->tryGetObj(dwellingID));
+		const auto * recruiter = dynamic_cast<const CArmedInstance *>(cc->tryGetObj(recruiterID));
+		if(!d || !recruiter)
+			return;
+		for(const auto & order : reply["recruit"].Vector())
+		{
+			CreatureID creature(static_cast<int32_t>(order["creature"].Integer()));
+			int amount = static_cast<int>(order["amount"].Integer());
+			for(size_t level = 0; level < d->creatures.size(); ++level)
+			{
+				if(!vstd::contains(d->creatures[level].second, creature))
+					continue;
+				vstd::amin(amount, static_cast<int>(d->creatures[level].first));
+				vstd::amin(amount, cc->getResourceAmount().affordableCount(creature.toCreature()->getFullRecruitCost()));
+				if(amount > 0 && recruiter->getSlotFor(creature).validSlot())
+					cc->recruitCreatures(d, recruiter, creature, amount, static_cast<int>(level));
+				break;
+			}
+		}
+	});
 }
 
 void ExternalAI::showMarketWindow(const IMarket * market, const CGHeroInstance * visitor, QuestionID questionID)
