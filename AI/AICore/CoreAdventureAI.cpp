@@ -109,6 +109,7 @@ void CoreAdventureAI::battleEnd(const BattleID & battleID, const BattleResult * 
 		message["battle_id"].Integer() = battleID.getNum();
 		auto battle = cbc->getBattle(battleID);
 		message["won"].Bool() = battle && br->winner == battle->battleGetMySide();
+		message["server_rejected_actions"].Integer() = status.battleActionsRejected(); // whole game so far
 		notify(message);
 	}
 	lastBattleResult = JsonNode();
@@ -274,7 +275,7 @@ void CoreAdventureAI::activeStack(const BattleID & battleID, const CStack * stac
 void CoreAdventureAI::playBattleTurn(const BattleID & battleID, const CStack * stack)
 {
 	auto battle = cbc->getBattle(battleID);
-	BattleTurnOptions options = enumerateBattleTurn(battleID, *battle, stack);
+	BattleTurnOptions options = enumerateBattleTurn(*cc, battleID, *battle, stack);
 	if(!lastBattleResult.isNull())
 		options.message["last_result"] = lastBattleResult;
 	lastBattleResult = JsonNode();
@@ -284,7 +285,7 @@ void CoreAdventureAI::playBattleTurn(const BattleID & battleID, const CStack * s
 	if(!battleNow)
 		return;
 
-	auto decision = options.decide(reply, *battleNow, stack);
+	auto decision = options.decide(reply, *cc, *battleNow, stack);
 	lastBattleResult["ok"].Bool() = decision.kind != BattleTurnOptions::Kind::INVALID;
 	if(decision.kind == BattleTurnOptions::Kind::INVALID)
 		lastBattleResult["error"].String() = decision.error;

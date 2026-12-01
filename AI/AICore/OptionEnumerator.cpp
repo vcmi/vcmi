@@ -18,6 +18,7 @@
 #include "../../lib/IGameSettings.h"
 #include "../../lib/battle/CPlayerBattleCallback.h"
 #include "../../lib/battle/Destination.h"
+#include "../../lib/battle/actions/BattleActionType.h"
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/constants/NumericConstants.h"
 #include "../../lib/entities/hero/CHero.h"
@@ -259,7 +260,28 @@ const char * sideName(BattleSide side)
 }
 }
 
-BattleTurnOptions enumerateBattleTurn(const BattleID & battleID, const CPlayerBattleCallback & battle, const CStack * stack)
+bool battleActionAccepted(const IGameInfoCallback & game, const CPlayerBattleCallback & battle, const BattleAction & action, std::string * why)
+{
+	const auto * type = BattleActionType::find(action);
+	if(!type)
+	{
+		if(why)
+			*why = "unknown battle action type";
+		return false;
+	}
+	spells::detail::ProblemImpl problem;
+	if(type->validate(game, battle, action, problem))
+		return true;
+	if(why)
+	{
+		std::vector<std::string> texts;
+		problem.getAll(texts);
+		*why = texts.empty() ? "refused by the battle rules" : boost::algorithm::join(texts, "; ");
+	}
+	return false;
+}
+
+BattleTurnOptions enumerateBattleTurn(const IGameInfoCallback & game, const BattleID & battleID, const CPlayerBattleCallback & battle, const CStack * stack)
 {
 	BattleTurnOptions result;
 	result.mySide = battle.battleGetMySide();
@@ -309,7 +331,7 @@ BattleTurnOptions enumerateBattleTurn(const BattleID & battleID, const CPlayerBa
 	message["moves"].Vector();
 	for(const auto & hex : reachable)
 	{
-		if(hex == stack->getPosition())
+		if(hex == stack->getPosition() || !battleActionAccepted(game, battle, BattleAction::makeMove(stack, hex)))
 			continue;
 		result.moves.insert(hex.toInt());
 		message["moves"].Vector().emplace_back(static_cast<int32_t>(hex.toInt()));
@@ -326,7 +348,12 @@ BattleTurnOptions enumerateBattleTurn(const BattleID & battleID, const CPlayerBa
 			for(const auto & targetHex : enemy->getHexes())
 				if(battle.battleCanAttackFromHex(standable, stack, targetHex, from))
 					canAttack = true;
-			if(!canAttack || !result.melee.emplace(enemy->unitId(), from.toInt()).second)
+			// battleCanAttackFromHex is looser than the server's check (isMeleeAttackPossible in
+			// MeleeAttackBase::validate) for some positions; the server refuses those attacks and
+			// the unit loses its turn, so only attacks the server accepts are offered
+			if(!canAttack || !battleActionAccepted(game, battle, BattleAction::makeMeleeAttack(stack, enemy, from)))
+				continue;
+			if(!result.melee.emplace(enemy->unitId(), from.toInt()).second)
 				continue;
 			JsonNode entry;
 			entry["target"].Integer() = enemy->unitId();
@@ -340,15 +367,15 @@ BattleTurnOptions enumerateBattleTurn(const BattleID & battleID, const CPlayerBa
 	{
 		for(const auto * enemy : enemies)
 		{
-			if(!battle.battleCanShoot(stack, enemy->getPosition()))
+			if(!battle.battleCanShoot(stack, enemy->getPosition()) || !battleActionAccepted(game, battle, BattleAction::makeRangedAttack(stack, enemy)))
 				continue;
 			result.ranged.insert(enemy->unitId());
 			message["ranged"].Vector().emplace_back(static_cast<int64_t>(enemy->unitId()));
 		}
 	}
 
-	result.canWait = !stack->waited();
-	result.canRetreat = battle.battleCanFlee();
+	result.canWait = !stack->waited() && battleActionAccepted(game, battle, BattleAction::makeWait(stack));
+	result.canRetreat = battle.battleCanFlee() && battleActionAccepted(game, battle, BattleAction::makeRetreat(mySide));
 	message["can_wait"].Bool() = result.canWait;
 	message["can_retreat"].Bool() = result.canRetreat;
 
@@ -379,6 +406,8 @@ BattleTurnOptions enumerateBattleTurn(const BattleID & battleID, const CPlayerBa
 					battle::Target target = {battle::Destination(unit->getPosition())};
 					if(!mechanics->canBeCastAt(target, problem))
 						continue;
+					if(!battleActionAccepted(game, battle, BattleAction::makeHeroSpell(mySide, target, SpellID(spell->getIndex()))))
+						continue;
 					if(result.spellTargets[spell->getIndex()].insert(unit->getPosition().toInt()).second)
 					{
 						JsonNode t;
@@ -396,7 +425,19 @@ BattleTurnOptions enumerateBattleTurn(const BattleID & battleID, const CPlayerBa
 	return result;
 }
 
-BattleTurnOptions::Decision BattleTurnOptions::decide(const JsonNode & reply, const CPlayerBattleCallback & battleNow, const CStack * stack) const
+BattleTurnOptions::Decision BattleTurnOptions::decide(const JsonNode & reply, const IGameInfoCallback & game, const CPlayerBattleCallback & battleNow, const CStack * stack) const
+{
+	Decision decision = decideListed(reply, battleNow, stack);
+	std::string why;
+	if((decision.kind == Kind::UNIT_ACTION || decision.kind == Kind::HERO_SPELL) && !battleActionAccepted(game, battleNow, decision.action, &why))
+	{
+		decision.kind = Kind::INVALID;
+		decision.error = "the server would refuse it: " + why;
+	}
+	return decision;
+}
+
+BattleTurnOptions::Decision BattleTurnOptions::decideListed(const JsonNode & reply, const CPlayerBattleCallback & battleNow, const CStack * stack) const
 {
 	const std::string type = reply["type"].String();
 	Decision decision;

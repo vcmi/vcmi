@@ -101,6 +101,7 @@ def main() -> int:
         "battle_turns": log.battle_turns,
         "battle_actions": log.battle_actions,
         "failed_battle_actions": log.failed_battle_actions,
+        "server_rejected_battle_actions": log.server_rejected_battle_actions,
         "battles_won": log.battles_won,
         "battles_lost": log.battles_lost,
         "bot_errors": log.errors,
