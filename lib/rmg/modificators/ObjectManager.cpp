@@ -638,6 +638,11 @@ bool ObjectManager::createRequiredObjects()
 	return true;
 }
 
+size_t ObjectManager::getPlacedObjectsCount() const
+{
+	return placedObjectsCount.load();
+}
+
 void ObjectManager::placeObject(rmg::Object & object, bool guarded, bool updateDistance, bool createRoad/* = false*/)
 {	
 	if (object.instances().size() == 1 && object.instances().front()->object().ID == Obj::MONSTER)
@@ -695,6 +700,8 @@ void ObjectManager::placeObject(rmg::Object & object, bool guarded, bool updateD
 
 	if (updateDistance)
 	{
+		placedObjectsCount++;
+
 		//Update distances in every adjacent zone (including this one) in case of wide connection
 
 		std::set<TRmgTemplateZoneId> adjacentZones;

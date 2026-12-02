@@ -10,6 +10,7 @@
 #include "StdInc.h"
 
 #include "../../lib/mapObjectConstructors/RandomMapInfo.h"
+#include "../../lib/rmg/Functions.h"
 #include "../../lib/rmg/ObjectInfo.h"
 #include "../../lib/rmg/modificators/TreasurePlacer.h"
 
@@ -95,6 +96,63 @@ TEST(TreasurePlacerTest, ApplyCommonObjectDefaultsRejectsMissingDefault)
 	defaults.rarity = 40;
 
 	EXPECT_FALSE(TreasurePlacer::applyCommonObjectDefaults(object, defaults));
+}
+
+TEST(TreasurePlacerTest, TreasureMinDistanceWithoutPreplacedObjects)
+{
+	/*
+	 * Asserts: with no objects placed before treasures, the spacing threshold is the treasure-only
+	 * formula min / 10 / density under a square root.
+	 * Pass: sqrt(1200) for min 12000, density 1.
+	 * Fail: any other value, i.e. an empty zone changes the spacing of treasures.
+	 */
+
+	EXPECT_FLOAT_EQ(treasureMinDistance(12000, 1, 0, 3600), std::sqrt(1200.0f));
+}
+
+TEST(TreasurePlacerTest, TreasureMinDistanceCountsPreplacedObjectsAsDensity)
+{
+	/*
+	 * Asserts: each object placed before treasures adds density as one treasure pile would
+	 * (400 / zone area per object).
+	 * Pass: 18 objects in 3600 tiles add density 2, so sqrt(12000 / 10 / 3) = 20.
+	 * Fail: the objects are ignored (sqrt(1200)) or weighted differently.
+	 */
+
+	EXPECT_FLOAT_EQ(treasureMinDistance(12000, 1, 18, 3600), 20.0f);
+}
+
+TEST(TreasurePlacerTest, TreasureMinDistanceClampsTierMin)
+{
+	/*
+	 * Asserts: a tier min above 30000 is clamped to 30000.
+	 * Pass: sqrt(30000 / 10 / 3) = sqrt(1000) for min 50000, density 3.
+	 * Fail: the unclamped sqrt(50000 / 10 / 3).
+	 */
+
+	EXPECT_FLOAT_EQ(treasureMinDistance(50000, 3, 0, 3600), std::sqrt(1000.0f));
+}
+
+TEST(TreasurePlacerTest, TreasureMinDistanceNeverBelowOne)
+{
+	/*
+	 * Asserts: the threshold never drops below 1, however dense the zone.
+	 * Pass: 1 for min 100, density 21 plus 18 objects in 3600 tiles.
+	 * Fail: a value below 1, which would let piles touch.
+	 */
+
+	EXPECT_FLOAT_EQ(treasureMinDistance(100, 21, 18, 3600), 1.0f);
+}
+
+TEST(TreasurePlacerTest, TreasureMinDistanceIgnoresPreplacedObjectsInEmptyArea)
+{
+	/*
+	 * Asserts: a zone with no tiles adds no density from objects instead of dividing by zero.
+	 * Pass: sqrt(1200) for min 12000, density 1, 18 objects, area 0.
+	 * Fail: infinity, NaN or 1 from a division by the zero area.
+	 */
+
+	EXPECT_FLOAT_EQ(treasureMinDistance(12000, 1, 18, 0), std::sqrt(1200.0f));
 }
 
 }
