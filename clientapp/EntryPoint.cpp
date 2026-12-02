@@ -31,6 +31,8 @@
 #include "../lib/AsyncRunner.h"
 #include "../lib/CConsoleHandler.h"
 #include "../lib/CConfigHandler.h"
+#include "../lib/ai/AiCatalog.h"
+#include "../lib/ai/AiConfig.h"
 #include "../lib/CThreadHelper.h"
 #include "../lib/ExceptionsCommon.h"
 #include "../lib/filesystem/Filesystem.h"
@@ -191,6 +193,24 @@ int main(int argc, char * argv[])
 		("serverport", po::value<si64>(), "override port specified in config file")
 		("savefrequency", po::value<si64>(), "limit auto save creation to each N days");
 
+	po::options_description aiOpts("AI model opponents (flag > env var > env file > settings; see docs/ai/PLAN-ai-opponents.md)");
+	aiOpts.add_options()
+		("ai-check", "print the AI settings and where each comes from, check the router, list its models and exit")
+		("ai-env-file", po::value<std::string>(), "env file with KEY=VALUE lines (env VCMI_AI_ENV_FILE; default ai.env in the user config folder)")
+		("ai-router-url", po::value<std::string>(), "LiteLLM proxy base URL (VCMI_AI_ROUTER_URL)")
+		("ai-router-key-env", po::value<std::string>(), "name of the env var holding the router key (preferred over --ai-router-key)")
+		("ai-router-key", po::value<std::string>(), "router key; visible in process lists and shell history, prefer --ai-router-key-env")
+		("openai-key-env", po::value<std::string>(), "name of the env var holding the OpenAI key (OPENAI_API_KEY)")
+		("openrouter-key-env", po::value<std::string>(), "name of the env var holding the OpenRouter key (OPENROUTER_API_KEY)")
+		("ai-battles", po::value<std::string>(), "who fights battles for model players: auto (BattleAI) or model (VCMI_AI_BATTLES)")
+		("ai-dialogs", po::value<std::string>(), "model, or default for rule-based answers (VCMI_AI_DIALOGS)")
+		("ai-max-cost-usd", po::value<std::string>(), "spend cap per game in USD, all model players together; default 20 (VCMI_AI_MAX_COST_USD)")
+		("ai-max-turn-cost-usd", po::value<std::string>(), "optional spend cap per model turn in USD (VCMI_AI_MAX_TURN_COST_USD)")
+		("ai-call-timeout", po::value<std::string>(), "seconds per model call; default 60 (VCMI_AI_CALL_TIMEOUT_S)")
+		("ai-turn-timeout", po::value<std::string>(), "seconds per model turn; default 300 (VCMI_AI_TURN_TIMEOUT_S)")
+		("ai-transcripts-dir", po::value<std::string>(), "where decision transcripts go (VCMI_AI_TRANSCRIPTS_DIR)");
+	opts.add(aiOpts);
+
 	if(argc > 1)
 	{
 		try
@@ -315,6 +335,33 @@ int main(int argc, char * argv[])
 	// Initialize logging based on settings
 	logConfigurator.configure();
 	logGlobal->debug("settings = %s", settings.toJsonNode().toString());
+
+	// AI model opponents: flag values, kept in memory only (keys must never reach settings.json or logs)
+	{
+		AiRouter::AiConfig::CommandLine aiCommandLine;
+		for(const auto & definition : AiRouter::AiConfig::definitions())
+		{
+			if(!definition.flag.empty() && vm.count(definition.flag))
+				aiCommandLine.values[definition.env] = vm[definition.flag].as<std::string>();
+			if(!definition.keyEnvFlag.empty() && vm.count(definition.keyEnvFlag))
+				aiCommandLine.keyEnvNames[definition.env] = vm[definition.keyEnvFlag].as<std::string>();
+		}
+		if(vm.count("ai-env-file"))
+			aiCommandLine.values["VCMI_AI_ENV_FILE"] = vm["ai-env-file"].as<std::string>();
+		if(vm.count("ai-router-key"))
+			std::cerr << "Warning: --ai-router-key is visible to other users in process lists and stays in shell history; prefer --ai-router-key-env" << std::endl;
+		AiRouter::AiConfig::setCommandLine(aiCommandLine);
+
+		if(vm.count("ai-check"))
+		{
+			int exitCode = AiRouter::runAiCheck(std::cout);
+#ifdef VCMI_IOS
+			exit(exitCode);
+#else
+			return exitCode;
+#endif
+		}
+	}
 
 	try
 	{
