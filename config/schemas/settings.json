@@ -642,7 +642,7 @@
 					"additionalProperties" : false,
 					"default" : {},
 					"description" : "AI model opponents. Never put API keys here: use env vars, an env file or flags (see docs/ai/PLAN-ai-opponents.md section 9). Env vars and flags override these values",
-					"required" : [ "routerUrl", "battles", "dialogs", "maxCostUsd", "maxTurnCostUsd", "callTimeoutS", "turnTimeoutS", "transcriptsDir", "envFile" ],
+					"required" : [ "routerUrl", "battles", "dialogs", "maxCostUsd", "maxTurnCostUsd", "callTimeoutS", "turnTimeoutS", "transcriptsDir", "envFile", "showExternalBots", "externalBotPort", "lastOpponents" ],
 					"properties" : {
 						"routerUrl" : { "type" : "string", "default" : "" },
 						"battles" : { "type" : "string", "enum" : [ "", "auto", "model" ], "default" : "" },
@@ -652,7 +652,17 @@
 						"callTimeoutS" : { "type" : "number", "default" : 60 },
 						"turnTimeoutS" : { "type" : "number", "default" : 300 },
 						"transcriptsDir" : { "type" : "string", "default" : "" },
-						"envFile" : { "type" : "string", "default" : "" }
+						"envFile" : { "type" : "string", "default" : "" },
+						"showExternalBots" : { "type" : "boolean", "default" : false, "description" : "Offer 'External bot' (a program on a local socket, see AI/python) in the lobby's opponent picker" },
+						"externalBotPort" : { "type" : "number", "default" : 7777 },
+						"lastOpponents" : {
+							"type" : "object",
+							"default" : {},
+							"additionalProperties" : false,
+							"description" : "Last opponent picked in the lobby per player colour; preselected for new games",
+							"required" : [ "red", "blue", "tan", "green", "orange", "purple", "teal", "pink" ],
+							"properties" : { "red" : { "type" : "string", "default" : "" }, "blue" : { "type" : "string", "default" : "" }, "tan" : { "type" : "string", "default" : "" }, "green" : { "type" : "string", "default" : "" }, "orange" : { "type" : "string", "default" : "" }, "purple" : { "type" : "string", "default" : "" }, "teal" : { "type" : "string", "default" : "" }, "pink" : { "type" : "string", "default" : "" } }
+						}
 					}
 				}
 			}

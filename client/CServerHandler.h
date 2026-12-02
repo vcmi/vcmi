@@ -238,6 +238,9 @@ public:
 	/// Host only: sends the opponents given with --opponent (settings session/opponents) that the
 	/// current map has not got yet, once per map and colour. Returns true if anything was sent.
 	bool applyCommandLineOpponents();
+	/// Host only, new games only: preselects each computer slot that has no opponent with the last one
+	/// picked for that colour in the lobby (settings ai/modelOpponents/lastOpponents)
+	void applyRememberedOpponents();
 	void setPlayerHandicap(PlayerColor color, Handicap handicap) const override;
 	void setPlayerOption(ui8 what, int32_t value, PlayerColor player) const override;
 	void setDifficulty(int to) const override;

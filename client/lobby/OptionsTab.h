@@ -215,6 +215,7 @@ private:
 		std::shared_ptr<SelectedBox> bonus;
 		std::shared_ptr<LRClickableArea> handicap;
 		std::shared_ptr<CMultiLineLabel> labelHandicap;
+		std::shared_ptr<LRClickableArea> opponentArea; ///< computer slots: click to choose who plays, right-click for details
 		enum {HUMAN_OR_CPU, HUMAN, CPU} whoCanPlay;
 
 		PlayerOptionsEntry(const PlayerSettings & S, const OptionsTab & parentTab);

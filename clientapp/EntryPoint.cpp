@@ -23,6 +23,7 @@
 #include "../client/gui/CursorHandler.h"
 #include "../client/gui/WindowHandler.h"
 #include "../client/mainmenu/CMainMenu.h"
+#include "../lib/StartInfo.h"
 #include "render/Graphics.h"
 #include "render/IRenderHandler.h"
 #include "../client/windows/CMessage.h"
@@ -210,6 +211,7 @@ int main(int argc, char * argv[])
 		("results", po::value<std::string>(), "write the game results as JSON to this file when the game ends (VCMI_RESULTS_FILE)")
 		("save-at-day", po::value<si64>(), "save the game when this day starts (VCMI_SAVE_AT_DAY), to Saves/ai-test or --save-name; load it with --testsave")
 		("save-name", po::value<std::string>(), "save name for --save-at-day, e.g. Saves/my-test (VCMI_SAVE_NAME)")
+		("lobby-map", po::value<std::string>(), "open the new-game lobby with this map selected and the options tab shown, e.g. Maps/bench/l4p_seed2 (for checking the lobby)")
 		("ai-check", "print the AI settings and where each comes from, check the router, list its models and exit")
 		("ai-env-file", po::value<std::string>(), "env file with KEY=VALUE lines (env VCMI_AI_ENV_FILE; default ai.env in the user config folder)")
 		("ai-router-url", po::value<std::string>(), "LiteLLM proxy base URL (VCMI_AI_ROUTER_URL)")
@@ -498,6 +500,13 @@ int main(int argc, char * argv[])
 			session["testsave"].String() = vm["testsave"].as<std::string>();
 			session["onlyai"].Bool() = true;
 			GAME->server().debugStartTest(session["testsave"].String(), true);
+		}
+		else if(vm.count("lobby-map") && !settings["session"]["headless"].Bool())
+		{
+			// For checking the lobby (e.g. the opponent pickers) without clicking through the menus
+			session["lobbyMap"].String() = vm["lobby-map"].as<std::string>();
+			GAME->mainmenu()->makeActiveInterface();
+			CMainMenu::openLobby(ESelectionScreen::newGame, true, {}, ELoadMode::NONE, false);
 		}
 		else if (!settings["session"]["headless"].Bool())
 		{

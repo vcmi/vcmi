@@ -1,6 +1,6 @@
 # Plan: pick any AI model as a VCMI opponent
 
-Status: milestones A, B and C in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9; the Nullkiller2 crash fix is #7 (on `develop`). Milestone C was checked against the user's real LiteLLM proxy on 2026-12-01 (Haiku 5.5, 60-day game). Next: milestone D (W5). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
+Status: milestones A to D in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9, W5 #10; the Nullkiller2 crash fix is #7 (on `develop`). Milestones C and D were checked against the user's real LiteLLM proxy on 2026-12-01. Next: milestone E (W7). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
 Owner: the user. Audience: the agent that will build it.
 
 ## 1. Goal
@@ -84,6 +84,12 @@ Code today:
   - Mock router: ModelAI-shaped plans and answers, `--replay <transcript>`, `--fail-plans`; `vcmiclient --save-at-day N` saves headless games for save/load tests, and `--testsave` games now close at the end.
   - **Measured on the real proxy (Haiku 5.5 vs Nullkiller2, s2p_seed1, 60-day cap):** no stall; Nullkiller2 won on day 41; 63 calls (41 plans, 19 re-plans, 3 dialogs) = 1.54 per day; 0 failed calls, 0 fallbacks, 4 failed actions; $0.029 for the game; 2.0 s per call, 3.2 s per turn on average (7.3 s max).
   - Not done: a visible "thinking" state for a human (the intent appears in the chat after planning); provider prompt caching (the system prompt is a stable prefix, but tool enums change every turn, and LiteLLM caching isn't configured).
+- **W5, lobby picker** ([PR #10](https://github.com/ericmarcos/vcmi-ai/pull/10), branch `w5-lobby-picker`, stacked on #9):
+  - A computer slot in the lobby's options shows who plays it ("Claude Haiku 5.5", "Nullkiller2"); the host clicks the name to open the picker, anyone right-clicks it for the id, kind, who plays battles, provider, context window, prices and availability (`client/lobby/OpponentPicker`).
+  - The picker (VCMI's searchable list window) groups VCMI, chat models by provider, decision models and, when `ai/modelOpponents/showExternalBots` is on, the external bot. Unavailable models are greyed with the reason (no tool calling, context too small, router unreachable or not configured, no OPENAI_API_KEY / OPENROUTER_API_KEY for the direct decision models). The catalog loads on a background thread when the lobby opens and is kept for 60 s; "Refresh the model list" reloads it.
+  - The last pick per colour is kept in settings (`ai/modelOpponents/lastOpponents`) and preselected for new games; `--opponent` still wins. Both are re-applied when selecting the map again resets the slots (the picker never sets an empty opponent, so empty means "not chosen").
+  - `AiRouter::displayName()` turns ids into short names for the lobby and the in-game chat. `vcmiclient --lobby-map <map>` opens the lobby with that map and the options tab (with `VCMI_LOBBY_SCREENSHOTS=<colour>[:<colour>]` it also takes screenshots of the lobby, a picker and a details popup), for checking the lobby without clicking.
+  - **Checked on the real proxy (l4p_seed2, 4 players, headless):** blue Claude Haiku 5.5, tan GPT-4o mini, red and green Nullkiller2; saved on day 7 and loaded: both models kept their slots, notes and the game's spend and played on to day 12; 0 failed calls or actions; $0.028. The GUI flow was checked with screenshots; clicking through it by hand is left to the user (see PR #10).
 - **Fixed: the rare Nullkiller2 crash** ([PR #7](https://github.com/ericmarcos/vcmi-ai/pull/7), on `develop`, an upstream candidate). `AIGateway::endTurn` repeated `EndTurn` while `haveTurn()`; when the other player finished quickly, the next turn had already started by the time of the check, so it was ended too. That turn's thread kept acting without a turn and the following turn started a second making-turn thread: two threads in Nullkiller at once (heap-use-after-free under ASan). Turns are now counted. Reproduced deterministically by holding the old thread 1.5 s outside the lock: 6 of 8 games crashed or hung without the fix, 0 of 8 with it. W6 carries the fix as a cherry-pick until #7 merges.
 - **Fixed while testing W4**: `recruit_hero` didn't check the server's rules (tavern, visiting hero, gold, hero caps), so the server sometimes rejected the hire although the bot saw `ok: true`. The executor now checks them, and the greedy bot only hires when the town has a tavern and no visiting hero.
 - **Fixed: the server refused many battle attacks** ("Attack cannot be performed!", 51 to 267 per 80-day Python-bot game, never in all-Nullkiller2 games). Cause: the option enumerator checked melee options with the older `battleCanAttackFromHex`, while the server validates with the battle-action rules (`BattleActionType::validate`, `isMeleeAttackPossible`), which are stricter in some positions; each refused action cost the unit its turn, and the refusal arrived too late for `failed_battle_actions` to see it. Every battle option is now checked with the server's own `validate`, the chosen action again before it is sent, and refusals that still happen are counted (`battle_end.server_rejected_actions`, `run_match.py`'s `server_rejected_battle_actions`). Same batch: 0 refusals. Branch `aicore-battle-fixes`, with the AICore end-turn race below.
@@ -259,6 +265,8 @@ Status: done in PR #6, with a `ModelAI` skeleton (see §2). The lobby picker UI 
 
 ### W5. Lobby picker
 
+Status: done in PR #10 (see §2).
+
 - In `client/lobby/OptionsTab.cpp` (`PlayerOptionsEntry`), add an opponent selector for computer slots. Groups:
   - "VCMI" (Nullkiller2);
   - router chat models, grouped by provider;
@@ -347,7 +355,7 @@ Each needs a probe test, like the teleport and boat probes.
 | A | W0, W1 | The fork builds in CI, installs next to official VCMI, and today's Python bots still play through the shared core | In review: W1 (PR #2) and the bridge move (PR #3). Not done: CI (Actions not enabled on the fork) and the side-by-side rename (app name undecided) |
 | B | W2, W3, W4 | `--opponent blue=litellm:...` creates a `ModelAI` that lists models and makes calls; `--ai-check` works | In review: W2 (PR #4), W3 (PR #5), W4 (PR #6). Shown against the mock router, and against the user's real LiteLLM proxy for a chat model and Jev |
 | C | W6 | A chat model plays a full game headless within budget; cost report | In review: W6 (PR #9), on the AICore fixes (PR #8). Haiku 5.5 played a 60-day-cap game against Nullkiller2 on the real proxy: no stall, 1.54 calls per day, $0.029 |
-| D | W5 | Human vs "Opus 5.5" picked in the lobby; save and load keep it | |
+| D | W5 | Human vs "Opus 5.5" picked in the lobby; save and load keep it | In review: W5 (PR #10). Two router models on l4p_seed2 kept their slots through save and load on the real proxy; the GUI picker checked with screenshots, hand checks listed in the PR |
 | E | W7 | Jev and `gpt-6-luna` battles; composite profile | |
 | F | W8, W9 | Model opponents use markets, exchanges and spells; eval batches with win rates | |
 | G | W10 | Settings window, keychain | |

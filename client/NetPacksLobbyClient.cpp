@@ -15,6 +15,7 @@
 #include "lobby/CSavingScreen.h"
 
 #include "lobby/OptionsTab.h"
+#include "lobby/OpponentPicker.h"
 #include "lobby/RandomMapTab.h"
 #include "lobby/TurnOptionsTab.h"
 #include "lobby/ExtraOptionsTab.h"
@@ -31,6 +32,7 @@
 #include "GameChatHandler.h"
 #include "Client.h"
 #include "GameEngine.h"
+#include "render/IScreenHandler.h"
 #include "GameInstance.h"
 #include "gui/WindowHandler.h"
 #include "widgets/Buttons.h"
@@ -38,6 +40,7 @@
 #include "media/CMusicHandler.h"
 #include "media/IVideoPlayer.h"
 #include "windows/GUIClasses.h"
+#include "windows/InfoWindows.h"
 
 #include "../lib/CConfigHandler.h"
 #include "../lib/GameLibrary.h"
@@ -255,9 +258,68 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyUpdateState(LobbyUpdateState &
 	}
 	// the campaign state the previous texts came from is gone now
 	handler.installLobbyTexts();
-	// --opponent preselects computer slots in the lobby too
+	// --opponent preselects computer slots in the lobby too, then the last choices per colour
 	if(!handler.scenarioToStart)
+	{
 		handler.applyCommandLineOpponents();
+		handler.applyRememberedOpponents();
+	}
+	// --lobby-map: select the map once, then show the options tab
+	const std::string lobbyMap = settings["session"]["lobbyMap"].String();
+	if(!lobbyMap.empty() && handler.isHost() && handler.getState() == EClientState::LOBBY)
+	{
+		static int mapRequests = 0;
+		static bool optionsShown = false;
+		// the lobby restores its last selected map after the first update, so ask until it shows ours
+		const bool ourMap = boost::algorithm::iequals(handler.si->mapname, lobbyMap);
+		if(!ourMap && mapRequests < 5)
+		{
+			++mapRequests;
+			ScenarioSelection selection;
+			selection.fileURI = lobbyMap;
+			selection.type = ScenarioSelection::EType::MAP;
+			handler.selectScenario(selection, nullptr);
+		}
+		else if(ourMap && !optionsShown && handler.mi && handler.mi->mapHeader)
+		{
+			optionsShown = true;
+			if(auto lobby = ENGINE->windows().topWindow<CLobbyScreen>())
+				lobby->toggleTab(lobby->tabOpt);
+
+			// VCMI_LOBBY_SCREENSHOTS=<colour>: screenshots of the lobby and of that colour's opponent
+			// picker (in the user data folder's extracted/screenshots), for checking the layout
+			if(const char * pickerColor = std::getenv("VCMI_LOBBY_SCREENSHOTS"))
+			{
+				// "tan" or "tan:blue": the picker of the first colour, the details of the second slot
+				std::vector<std::string> colors;
+				boost::split(colors, std::string(pickerColor), boost::is_any_of(":"));
+				const PlayerColor color(PlayerColor::decode(colors.front()));
+				const PlayerColor detailsColor(PlayerColor::decode(colors.back()));
+				std::thread([color, detailsColor]()
+				{
+					auto onMain = [](std::function<void()> f){ if(ENGINE) ENGINE->dispatchMainThread(f); };
+					std::this_thread::sleep_for(std::chrono::seconds(5));
+					onMain([](){ ENGINE->screenHandler().screenShot(); });
+					std::this_thread::sleep_for(std::chrono::seconds(2));
+					onMain([color](){ OpponentPickerWindow::open(color, ""); });
+					std::this_thread::sleep_for(std::chrono::seconds(2));
+					onMain([](){ ENGINE->screenHandler().screenShot(); });
+					std::this_thread::sleep_for(std::chrono::seconds(2));
+					onMain([detailsColor]()
+					{
+						for(const auto & window : ENGINE->windows().findWindows<OpponentPickerWindow>())
+							window->close();
+						std::string current;
+						if(GAME->server().si && GAME->server().si->playerInfos.count(detailsColor))
+							current = GAME->server().si->playerInfos.at(detailsColor).opponent;
+						CRClickPopup::createAndPush(OpponentCatalog::get().describe(current));
+					});
+					std::this_thread::sleep_for(std::chrono::seconds(2));
+					onMain([](){ ENGINE->screenHandler().screenShot(); });
+				}).detach();
+			}
+		}
+	}
 	if(handler.scenarioToStart && handler.mi)
 	{
 		// debug test games are played by AI only, so the player of this client leaves its color first

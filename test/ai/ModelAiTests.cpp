@@ -15,6 +15,7 @@
 #include "../../AI/ModelAI/PromptLibrary.h"
 #include "../../AI/ModelAI/Transcript.h"
 #include "../../lib/ai/AiBudget.h"
+#include "../../lib/ai/AiCatalog.h"
 #include "../../lib/ai/AiTypes.h"
 
 namespace
@@ -274,4 +275,18 @@ TEST(ModelAiTest, budgetIsRestoredAndStopsModelsOnce)
 	EXPECT_FALSE(budget.stopModels("used up again"));
 	EXPECT_EQ(budget.stoppedReason(), "used up");
 	EXPECT_EQ(budget.toJson()["models_stopped"].String(), "used up");
+}
+
+TEST(ModelAiTest, opponentDisplayNames)
+{
+	EXPECT_EQ(AiRouter::displayName("litellm:global.anthropic.claude-haiku-5-5"), "Claude Haiku 5.5");
+	EXPECT_EQ(AiRouter::displayName("litellm:anthropic/claude-opus-5-5"), "Claude Opus 5.5");
+	EXPECT_EQ(AiRouter::displayName("openai-decisions:gpt-6-luna"), "GPT 6 Luna");
+	EXPECT_EQ(AiRouter::displayName("litellm:gpt-4o-mini"), "GPT 4o Mini");
+	EXPECT_EQ(AiRouter::displayName("openrouter-decisions:typesafe/jev-1.14"), "Jev 1.14");
+	EXPECT_EQ(AiRouter::displayName("litellm-decisions:openrouter/jev"), "Jev");
+	EXPECT_EQ(AiRouter::displayName("builtin:Nullkiller2"), "Nullkiller2");
+	EXPECT_EQ(AiRouter::displayName("external:7777"), "External bot (port 7777)");
+	EXPECT_EQ(AiRouter::displayName(""), "Default AI");
+	EXPECT_EQ(AiRouter::displayName("nonsense"), "nonsense");
 }
