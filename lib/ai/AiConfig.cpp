@@ -75,8 +75,9 @@ const std::vector<SettingDefinition> & AiConfig::definitions()
 	static const std::vector<SettingDefinition> list = {
 		{"VCMI_AI_ROUTER_URL", "ai-router-url", "", "routerUrl", "", false, "LiteLLM proxy base URL"},
 		{"VCMI_AI_ROUTER_KEY", "ai-router-key", "ai-router-key-env", "", "", true, "router API key"},
-		{"OPENAI_API_KEY", "", "openai-key-env", "", "", true, "OpenAI key for the Decisions API, if not routed"},
-		{"OPENROUTER_API_KEY", "", "openrouter-key-env", "", "", true, "OpenRouter key for Jev, if not routed"},
+		{"ANTHROPIC_API_KEY", "", "anthropic-key-env", "", "", true, "Anthropic key for Claude chat models without a proxy"},
+		{"OPENAI_API_KEY", "", "openai-key-env", "", "", true, "OpenAI key for chat models and the Decisions API without a proxy"},
+		{"OPENROUTER_API_KEY", "", "openrouter-key-env", "", "", true, "OpenRouter key for chat models and Jev without a proxy"},
 		{"VCMI_AI_BATTLES", "ai-battles", "", "battles", "", false, "auto (BattleAI) or model; empty: chat auto, decision model"},
 		{"VCMI_AI_DIALOGS", "ai-dialogs", "", "dialogs", "model", false, "model, or default (rule-based answers)"},
 		{"VCMI_AI_MAX_COST_USD", "ai-max-cost-usd", "", "maxCostUsd", "20", false, "spend cap per game, all model players"},
@@ -87,6 +88,7 @@ const std::vector<SettingDefinition> & AiConfig::definitions()
 		{"VCMI_AI_TRANSCRIPTS_DIR", "ai-transcripts-dir", "", "transcriptsDir", "", false, "where transcripts go; empty = log folder"},
 		{"VCMI_AI_CLAUDE_CLI", "", "", "", "", false, "Claude Code executable, if not on PATH or in its usual install folders"},
 		{"VCMI_AI_CODEX_CLI", "", "", "", "", false, "Codex executable, if not on PATH or in its usual install folders"},
+		{"VCMI_AI_ANTHROPIC_BASE_URL", "", "", "", "https://api.anthropic.com", false, "Anthropic API root for direct chat calls (tests point it at the mock)"},
 		{"VCMI_AI_OPENAI_BASE_URL", "", "", "", "https://api.openai.com", false, "OpenAI API root for direct decision calls (tests point it at the mock)"},
 		{"VCMI_AI_OPENROUTER_BASE_URL", "", "", "", "https://openrouter.ai/api", false, "OpenRouter API root for direct Jev calls"},
 	};

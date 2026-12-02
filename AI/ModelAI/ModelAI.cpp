@@ -32,6 +32,8 @@ constexpr double TOKENS_PER_CHAR = 0.25;
 constexpr size_t MAX_EVENTS_IN_PROMPT = 25;
 /// How long a subscription CLI's usage limit pauses model calls before they are tried again
 constexpr auto RATE_LIMIT_PAUSE = std::chrono::minutes(15);
+/// The same for a provider's rate limit on an API key (HTTP 429)
+constexpr auto API_RATE_LIMIT_PAUSE = std::chrono::minutes(1);
 
 
 std::string tileText(const JsonNode & tile)
@@ -197,7 +199,7 @@ void ModelAI::onGameStart()
 	loadMemory();
 
 	const std::string player = playerID.toString();
-	std::vector<std::string> secrets = {config.routerKey(), config.openAiKey(), config.openRouterKey()};
+	std::vector<std::string> secrets = {config.routerKey(), config.anthropicKey(), config.openAiKey(), config.openRouterKey()};
 	const std::string file = "ai-transcript-" + player + "-" + fileSafe(displayName) + "-" + std::to_string(startInfo ? startInfo->startTime : 0) + ".jsonl";
 	if(transcript.open(config.transcriptsFolder(), file, secrets))
 	{
@@ -529,7 +531,7 @@ JsonNode ModelAI::chooseChatAction(const JsonNode & state)
 			+ id->model + ", the host's subscription). Battles: " + (battleId ? AiRouter::displayName(battleId->toString()) : std::string("VCMI's battle AI")) + ".");
 	}
 	if(rateLimited())
-		return fallbackAction(state, "the CLI reported a usage limit");
+		return fallbackAction(state, subscription ? "the CLI reported a usage limit" : "the provider reported a rate limit");
 
 	const std::string replanReason = checkPendingResult(state);
 	if(!turn.planned)
@@ -880,12 +882,18 @@ ModelAI::CallResult ModelAI::callChat(const std::string & purpose, const JsonNod
 		logAi->warn("ModelAI %s: %s call failed: %s", playerID.toString(), purpose, error);
 		if(response.rateLimited)
 		{
-			// a subscription's usage window: no retry; the fallback plays until it should have lifted
+			// a subscription's usage window or a provider's rate limit: no retry; the fallback plays meanwhile
+			const auto pause = subscription ? RATE_LIMIT_PAUSE : API_RATE_LIMIT_PAUSE;
 			const auto now = std::chrono::steady_clock::now().time_since_epoch();
-			rateLimitedUntilMs = std::chrono::duration_cast<std::chrono::milliseconds>(now + RATE_LIMIT_PAUSE).count();
+			rateLimitedUntilMs = std::chrono::duration_cast<std::chrono::milliseconds>(now + pause).count();
 			if(!rateLimitAnnounced.exchange(true))
-				say("The host's " + std::string(id && id->cli() == "codex" ? "Codex" : "Claude Code") + " sign-in reports a usage limit; "
-					"the scripted fallback plays until it lifts (asked again every 15 minutes).");
+			{
+				if(subscription)
+					say("The host's " + std::string(id && id->cli() == "codex" ? "Codex" : "Claude Code") + " sign-in reports a usage limit; "
+						"the scripted fallback plays until it lifts (asked again every 15 minutes).");
+				else
+					say("The AI provider reports a rate limit; the scripted fallback plays meanwhile (asked again after a minute).");
+			}
 			break;
 		}
 		// HTTP 4xx (bad request, auth) won't get better on a retry; transport errors, 5xx and bad replies might

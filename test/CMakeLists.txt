@@ -58,6 +58,7 @@ set(test_SRCS
 		ai/AiRouterLiveTests.cpp
 		ai/AiRouterTests.cpp
 		ai/CliChatClientTests.cpp
+		ai/DirectChatClientTests.cpp
 		ai/HttpClientTests.cpp
 		ai/ModelAiTests.cpp
 

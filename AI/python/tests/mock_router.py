@@ -8,6 +8,13 @@ Endpoints (the shapes follow the real APIs as documented on 2026-12-01):
                                            Cost in the x-litellm-response-cost header, like LiteLLM
   POST /v1/decisions                       OpenAI Decisions API (also LiteLLM's native route)
   POST /api/alpha/decisions, /alpha/decisions   Jev on OpenRouter (cost in usage.cost)
+Direct providers (W13), under a path prefix so one server stands in for each of them:
+  GET  /anthropic/v1/models, POST /anthropic/v1/messages   Anthropic Messages API (x-api-key, anthropic-version);
+                                           tool_use blocks; usage with cache_creation/cache_read_input_tokens
+                                           (a call whose tools and system match the previous one reads the cache)
+  GET  /openai/v1/models, POST /openai/v1/chat/completions, /openai/v1/decisions   OpenAI
+  GET  /api/v1/models, POST /api/v1/chat/completions      OpenRouter (prices, supported_parameters, usage.cost)
+  Model names steer these too (error/, slow/); "ratelimit/" answers HTTP 429.
 Test helpers:
   GET  /_mock/requests                     every request received so far (Authorization removed)
   POST /_mock/reset                        forget them
@@ -58,6 +65,12 @@ MODELS = [
     ("mock/unknown-info", None, False, None, 1e-06, 2e-06, "azure"),
     ("mock/auto-router", None, False, None, 0.0, 0.0, "auto_router"),
 ]
+# Direct providers (W13): id, context window, USD per input token, per output token
+ANTHROPIC_MODELS = [("claude-haiku-5-5", 1000000), ("claude-sonnet-5-5", 1000000), ("ratelimit/claude", 1000000)]
+OPENAI_MODELS = ["gpt-4o-mini", "gpt-4o", "text-embedding-3-small", "whisper-1", "gpt-4o-mini-tts"]
+OPENROUTER_MODELS = [("anthropic/claude-haiku-5-5", 1000000, 1e-07, 5e-07, True),
+                     ("openai/gpt-4o-mini", 128000, 1.5e-07, 6e-07, True),
+                     ("meta-llama/llama-tiny", 8000, 1e-08, 1e-08, False)]
 NO_TOOL_PARAMS = {"mock/auto-router", "mock/no-tools", "mock/embedding"}
 
 
@@ -123,7 +136,7 @@ class Handler(BaseHTTPRequestHandler):
         key = self.server.args.key
         if not key:
             return True
-        if self.headers.get("Authorization") == f"Bearer {key}":
+        if self.headers.get("Authorization") == f"Bearer {key}" or self.headers.get("x-api-key") == key:
             return True
         self._error(401, "Authentication Error, invalid key", "auth_error")
         return False
@@ -146,6 +159,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"requests": list(self.server.requests)})
         if not self._authorised():
             return
+        if path == "/anthropic/v1/models":
+            if not self.headers.get("anthropic-version"):
+                return self._error(400, "anthropic-version header is required")
+            return self._send(200, {"data": [{"type": "model", "id": name, "display_name": name, "created_at": "2026-11-01T00:00:00Z",
+                                              "max_input_tokens": ctx, "max_tokens": 128000} for name, ctx in ANTHROPIC_MODELS],
+                                    "has_more": False, "first_id": ANTHROPIC_MODELS[0][0], "last_id": ANTHROPIC_MODELS[-1][0]})
+        if path == "/openai/v1/models":
+            return self._send(200, {"object": "list", "data": [
+                {"id": name, "object": "model", "created": 1700000000, "owned_by": "openai"} for name in OPENAI_MODELS]})
+        if path == "/api/v1/models":
+            return self._send(200, {"data": [{
+                "id": name, "name": name, "context_length": ctx,
+                "pricing": {"prompt": repr(cin), "completion": repr(cout)},
+                "supported_parameters": ["max_tokens", "temperature"] + (["tools", "tool_choice"] if tools else []),
+            } for name, ctx, cin, cout, tools in OPENROUTER_MODELS]})
         if path in ("/v1/models", "/models"):
             return self._send(200, {"object": "list", "data": [
                 {"id": name, "object": "model", "created": 1700000000, "owned_by": "openai"} for name, *_ in MODELS]})
@@ -189,8 +217,16 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(self.server.args.slow_seconds)
         if model.startswith("badjson/"):
             return self._send(200, None, raw=b"<html>not json</html>")
-        if path == "/v1/chat/completions":
+        if model.startswith("ratelimit/"):
+            return self._error(429, "mock: rate limit", "rate_limit_error")
+        if path in ("/v1/chat/completions", "/openai/v1/chat/completions"):
             return self._chat(body, model)
+        if path == "/api/v1/chat/completions":
+            return self._chat(body, model, openrouter=True)
+        if path == "/anthropic/v1/messages":
+            return self._anthropic(body, model)
+        if path == "/openai/v1/decisions":
+            return self._openai_decision(body, model)
         if path == "/v1/decisions":
             return self._openai_decision(body, model)
         if path in ("/api/alpha/decisions", "/alpha/decisions", "/openrouter/alpha/decisions"):
@@ -262,7 +298,7 @@ class Handler(BaseHTTPRequestHandler):
             queue = self.server.replay.get(kind) or []
             return queue.pop(0) if queue else None
 
-    def _chat(self, body: dict, model: str):
+    def _chat(self, body: dict, model: str, openrouter: bool = False):
         messages = body.get("messages") or []
         if not isinstance(messages, list) or not messages:
             return self._error(400, "messages must be a non-empty list")
@@ -296,7 +332,45 @@ class Handler(BaseHTTPRequestHandler):
                       "total_tokens": prompt_tokens + completion_tokens,
                       "prompt_tokens_details": {"cached_tokens": 0}},
         }
+        if openrouter:
+            if (body.get("usage") or {}).get("include"):
+                reply["usage"]["cost"] = cost
+            return self._send(200, reply)
         self._send(200, reply, self._cost_headers(model, cost))
+
+    def _anthropic(self, body: dict, model: str):
+        """Anthropic Messages API: OpenAI-shaped replies converted to content blocks."""
+        if not self.headers.get("anthropic-version"):
+            return self._error(400, "anthropic-version header is required")
+        if body.get("tool_choice", {}).get("type") in ("any", "tool"):
+            return self._error(400, "tool_choice: type \"tool\" and \"any\" are not supported for this model.")
+        if not isinstance(body.get("max_tokens"), int):
+            return self._error(400, "max_tokens: Field required")
+        tools = [{"type": "function", "function": {"name": t["name"], "description": t.get("description", ""),
+                                                   "parameters": t.get("input_schema", {})}} for t in body.get("tools") or []]
+        system = body.get("system") or []
+        system_tokens = tokens_of(system) + tokens_of(body.get("tools") or [])
+        cached = any(isinstance(b, dict) and b.get("cache_control") for b in system)
+        key = json.dumps([body.get("tools"), system], sort_keys=True)
+        with self.server.lock:
+            hit = cached and self.server.last_anthropic_prefix == key
+            self.server.last_anthropic_prefix = key
+        content = []
+        if tools:
+            replayed = self._replayed(tools) if self.server.replay else None
+            calls = replayed["tool_calls"] if replayed and replayed.get("tool_calls") else self._play_calls(tools)
+            for call in calls:
+                content.append({"type": "tool_use", "id": call["id"].replace("call_mock", "toolu_mock"),
+                                "name": call["function"]["name"], "input": json.loads(call["function"]["arguments"] or "{}")})
+        else:
+            content.append({"type": "text", "text": "mock reply"})
+        usage = {"input_tokens": tokens_of(body.get("messages") or []), "output_tokens": tokens_of(content),
+                 "cache_creation_input_tokens": 0 if hit or not cached else system_tokens,
+                 "cache_read_input_tokens": system_tokens if hit else 0}
+        if not cached:
+            usage["input_tokens"] += system_tokens
+        self._send(200, {"id": "msg_mock", "type": "message", "role": "assistant", "model": model, "content": content,
+                         "stop_reason": "tool_use" if tools else "end_turn", "stop_details": None, "usage": usage})
 
     def _pick(self, values: list):
         if self.server.args.prefer_end_turn:
@@ -427,6 +501,7 @@ def main() -> int:
     server.args = args
     server.lock = threading.Lock()
     server.requests = []
+    server.last_anthropic_prefix = None
     server.counter = 0
     server.replay = load_replay(args.replay) if args.replay else {}
     url = f"http://{args.host}:{server.server_address[1]}"

@@ -85,6 +85,7 @@ public:
 
 	std::string routerUrl() const { return get("VCMI_AI_ROUTER_URL"); }
 	std::string routerKey() const { return get("VCMI_AI_ROUTER_KEY"); }
+	std::string anthropicKey() const { return get("ANTHROPIC_API_KEY"); }
 	std::string openAiKey() const { return get("OPENAI_API_KEY"); }
 	std::string openRouterKey() const { return get("OPENROUTER_API_KEY"); }
 	/// "auto", "model", or empty for the per-kind default

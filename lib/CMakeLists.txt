@@ -31,6 +31,7 @@ set(lib_SRCS
 
 	ai/AiBudget.cpp
 	ai/CliChatClient.cpp
+	ai/DirectChatClients.cpp
 	ai/AiCatalog.cpp
 	ai/AiConfig.cpp
 	ai/AiTypes.cpp
@@ -437,6 +438,7 @@ set(lib_HEADERS
 	ai/DecisionClients.h
 	ai/LiteLlmClient.h
 	ai/CliChatClient.h
+	ai/DirectChatClients.h
 
 	network/HttpClient.h
 	network/HttpCommon.h
