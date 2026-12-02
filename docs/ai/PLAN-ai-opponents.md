@@ -1,6 +1,6 @@
 # Plan: pick any AI model as a VCMI opponent
 
-Status: milestones A to E in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9, W5 #10, W7 #11; the Nullkiller2 crash fix is #7 (on `develop`). Milestones C, D and E were checked against the user's real LiteLLM proxy on 2026-12-01 (gpt-6-luna as a decision model was not: no OpenAI key). Next: milestone F (W8, W9). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
+Status (2026-12-02): roadmap extended with W11 (cost indicator), W12 (subscriptions, blocked on the providers' terms) and W13 (chat models without a proxy). Milestones A to E in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9, W5 #10, W7 #11; the Nullkiller2 crash fix is #7 (on `develop`). Milestones C, D and E were checked against the user's real LiteLLM proxy on 2026-12-01 (gpt-6-luna as a decision model was not: no OpenAI key). Next: milestone F (W8, W9). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
 Owner: the user. Audience: the agent that will build it.
 
 ## 1. Goal
@@ -14,6 +14,8 @@ User stories:
 3. **AI router.** Models are reached through a router, starting with LiteLLM. URL and key come from env vars, an env file or flags. Later, an in-game settings window.
 4. **Dynamic list.** The picker shows what the configured router actually serves.
 5. **Two kinds of models.** Chat LLMs (tool calling) and decision models that pick from a fixed option set: TypeSafe's Jev and OpenAI's Decisions API.
+6. **See what a game costs** (added 2026-12-02). While playing, the player sees how much the game's AI players have spent against the game's cap (W11).
+7. **Use an AI subscription instead of an API** (added 2026-12-02, under review). Players with a Claude or ChatGPT subscription want to use it instead of paying for API calls. See W12: the providers' terms rule out most ways of doing this.
 
 ### Decisions from the user (2026-12-01)
 
@@ -27,6 +29,8 @@ User stories:
 | Where the AI runs | **In-process C++ inside VCMI**, no separate service in the shipped product |
 | How it ships | **A fork of VCMI**, packaged as its own app next to official VCMI |
 | Fork | **https://github.com/ericmarcos/vcmi-ai** (personal account, a real GitHub fork of `vcmi/vcmi`; default branch `develop`) |
+| Cost indicator | Show the game's AI spend against its cap in the game's UI (W11) |
+| Subscriptions | Wanted; blocked on the providers' terms, see W12 and §10 |
 | Naming | Repo stays descriptive (`vcmi-ai`). The product and app name is chosen later; renaming a repo keeps redirects. Ask the VCMI maintainers whether they're fine with "vcmi-ai" before promoting it |
 
 ## 2. Where things stand (read this first)
@@ -358,6 +362,61 @@ Each needs a probe test, like the teleport and boat probes.
   - default battle and dialog modes and budgets.
 - Store keys in the OS keychain (macOS Keychain, Windows Credential Manager, libsecret on Linux) through each platform's native API. Never store them in `settings.json`.
 
+### W11. Cost indicator in the game
+
+Added 2026-12-02 (user request). The spend is already tracked (`GameBudget`, shared by the game's model players and kept in the save); W11 shows it.
+
+- **Adventure map**: a small indicator on the host's screen, e.g. "AI $0.12 / $20.00", next to the resource bar or in the info box, with a progress colour (normal, then yellow at 50 %, red at 80 %). Hidden when no slot is a model.
+- **Right-click** (or hover): per model player its spend, calls, tokens, calls per day and the average latency; whether each cost was reported by the router or estimated; the per-turn cap if set.
+- **Chat warnings** at 50 %, 80 % and 100 % of the cap, once each, and a clear message when model players switch to the fallback (that last one exists since W6).
+- **Lobby**: next to each model slot, a rough "~$0.03 per 60 days" estimate from the model's prices and the tokens per day measured in milestone C (about 4,000 input + 500 output tokens per day for chat models; decision models scale with battles), plus the game's cap. Shown as an estimate, never as a promise.
+- **Settings**: a switch to hide the indicator; the cap itself (until W10 has a page for it, settings.json and the existing flag/env var).
+
+Red flags:
+- **Only the host can see real numbers.** Model players run on the host's client with the host's keys (§8). Guests in multiplayer see nothing, or only "AI opponents: N"; they must never see the host's spend details unless the host allows it.
+- **Some costs are estimates.** LiteLLM's response-cost header and Jev's `usage.cost` are reported; everything else is tokens × listed price. Mark estimated amounts with "~" and say in the tooltip which is which, or users will treat the number as their bill.
+- **The cap is per game, not per month.** A player who plays ten games a day can spend ten caps. If users ask for a monthly limit, that needs a small persistent ledger in the user data folder (not settings.json), and should come with W10.
+- **Subscription players (W12) have no dollar cost.** The indicator would show calls and tokens against a call cap, not dollars.
+- **Screen space**: the HoMM3 adventure map has little free room at 800×600. Design it with the smallest supported resolution first; the right-click detail window carries the rest.
+- **Thread safety**: the UI reads the budget on the main thread while AI workers write it; `GameBudget` is already mutex-protected, so poll it on a timer or on turn changes, never block on it.
+
+Acceptance: a GUI game with one model opponent shows the spend going up after each model turn, matching the results file at the end; the 50 % warning appears in the chat when the cap is set low; guests see no amounts.
+
+### W12. Subscriptions instead of API keys (blocked: needs the providers' consent)
+
+Added 2026-12-02 (user request): let players use a Claude (Pro, Max) or ChatGPT (Plus, Pro) subscription instead of API keys.
+
+What the providers' own terms say (checked 2026-12-02):
+- **Anthropic** (Claude Code "Legal and compliance", "Authentication and credential use"): subscription OAuth is "designed to support ordinary use of Claude Code and other native Anthropic applications"; "Anthropic does not permit third-party developers to offer Claude.ai login into their own applications, or to route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users", and developers "may not collect, store, or intermediate Claude.ai credentials or session tokens". The Agent SDK overview repeats it: "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products." Developers are told to use API keys. Enforcement against third-party clients using subscription OAuth was reported from January 2026 and made explicit in February 2026.
+- The same page allows "an end user ... signing in to the unmodified Claude Code binary with their own Claude subscription". It does not say whether another app may launch that binary (`claude -p`) for the user. The "rate limits", "route requests" and "intermediate" wording points against it, and the page says to contact Anthropic sales about specific authentication use cases. Plan usage limits "assume ordinary, individual usage".
+- **OpenAI**: Codex documents "Sign in with ChatGPT" for subscription access and recommends API keys for programmatic workflows ("API keys are still the recommended default for automation"). We found no statement allowing or forbidding third-party apps that drive the Codex CLI on a ChatGPT login.
+
+So:
+- **Ruled out**: our own claude.ai or ChatGPT login, reading or storing the CLIs' tokens, or calling the providers' subscription endpoints with them. All of these are explicitly prohibited (Anthropic) or unsupported (OpenAI), and would put the user's account at risk.
+- **The only possible design**: "bring your own CLI". The player installs the official, unmodified `claude` or `codex` CLI and signs in to it themselves; ModelAI launches it as a subprocess for each planning call, and never sees credentials. Even this is not clearly allowed. **Don't build or advertise it until Anthropic (and OpenAI for Codex) confirm in writing that an open-source game may do this.** Until then it stays a design.
+
+The cost argument is weaker than it looks. Measured in milestones C to E, a whole game costs about $0.03 with Haiku 5.5, GPT-4o mini or Jev on API keys, and a stronger model like Sonnet would be roughly ten times that. The real obstacle for players is the setup (a LiteLLM proxy and a key), not the price. **Recommended instead, and unblocked:** W13, chat models directly with an Anthropic, OpenAI or OpenRouter key, no proxy needed, plus a first-run guide in W10 and the cost estimate from W11.
+
+If the providers agree, the design and its red flags:
+- **Security, the biggest technical risk.** Both CLIs are agents that can read files and run shell commands. Game state includes map texts written by strangers (town names, event messages), a ready prompt-injection channel. The CLI must run with every tool turned off, in an empty temporary folder, with no access to the user's files, and the flags that do this must be checked for every supported CLI version. If a version can't be fully locked down, refuse to use it.
+- **No tool calling.** The CLIs don't take our function tools. The plan would come back as JSON matching a schema (both CLIs have a structured-output mode; check the exact flags), validated exactly like tool calls today.
+- **Latency.** Each call starts a process and an agent session: seconds of overhead. Fine for one plan per turn, too slow for one call per battle unit turn, so battles stay with BattleAI or an API decision model.
+- **Usage limits.** Subscription windows (five-hour, weekly) are shared with the player's own use of Claude or ChatGPT. A long game could use up their allowance for the day, and a limit hit mid-game must turn into the fallback, never a stall. No dollar budget applies; a per-game call cap replaces it in W11's indicator.
+- **Fragility.** Output formats and flags change between CLI versions; detect the installed version and sign-in state (`--version`, an auth check) at game start, pin tested versions, and fall back cleanly when the CLI is missing, logged out or too new.
+- **Platforms and multiplayer.** Windows and Linux installs differ; in multiplayer only the host's subscription is used, which may break the subscription's "individual use" assumption.
+- **Branding.** Anthropic allows saying a product "runs Claude Code" in plain text but not using "Claude Code" in its name.
+
+Steps: (1) the user asks Anthropic and OpenAI (§10); (2) only with a written yes, a spike: one planning call through each locked-down CLI, measuring latency and checking the sandbox; (3) then the subprocess backend behind an opt-in setting, off by default.
+
+### W13. Chat models without a proxy (recommended instead of W12)
+
+Today chat models need a LiteLLM proxy; only decision models can be reached directly. W13 adds direct chat clients, so a player needs only one key:
+- **Anthropic Messages API** (tool use), **OpenAI Responses or Chat Completions API** (tools) and **OpenRouter** (one key, many models), next to the existing LiteLLM client, behind the same `ChatRequest`/`ChatResponse` types. Opponent ids such as `anthropic:claude-haiku-5-5`, `openai:gpt-4o-mini`, `openrouter:<model>`.
+- Model lists from each provider's models endpoint, prices from a small bundled price table (updated with releases) when the provider doesn't report them; costs then are estimates (W11 marks them).
+- Prompt caching where the provider supports it (Anthropic cache control), which also cuts cost.
+- Keys from env vars, the env file or W10's keychain; never in settings.json.
+- Acceptance: with only `ANTHROPIC_API_KEY` set (or only `OPENAI_API_KEY`, or only `OPENROUTER_API_KEY`), the lobby lists that provider's chat models and one plays a full game.
+
 ## 6. Milestones
 
 | Milestone | Contains | Demo | Status |
@@ -369,6 +428,9 @@ Each needs a probe test, like the teleport and boat probes.
 | E | W7 | Jev and `gpt-6-luna` battles; composite profile | In review: W7 (PR #11). Jev played a full game on the real proxy (battle decisions 0.38 s on average, 0 refused actions, $0.028); composite profile done. `gpt-6-luna` untested (no OpenAI key; the proxy serves it as a chat model) |
 | F | W8, W9 | Model opponents use markets, exchanges and spells; eval batches with win rates | |
 | G | W10 | Settings window, keychain | |
+| H | W11 | The player sees the game's AI spend against its cap while playing; lobby cost estimates | Added 2026-12-02. Small; can come before F |
+| I | W13 | A chat model plays with only an Anthropic, OpenAI or OpenRouter key, no proxy | Added 2026-12-02. Recommended path for cheaper and simpler access |
+| J | W12 | A chat model plans through the player's own signed-in `claude` or `codex` CLI | Added 2026-12-02. **Blocked** until Anthropic and OpenAI confirm in writing that this is allowed (§10) |
 
 ## 7. Upstream strategy
 
@@ -429,6 +491,8 @@ The user's filled-in `.env` is still at `~/Documents/vcmi-work/vcmi-bridge/.env`
 1. **The app and product name** (used for the app, bundle id and data folder). The repo stays `vcmi-ai`. Candidates checked on 2026-12-01: **Grailsage** (`.com`, `.gg` and `.ai` free; no close US trademark in software or game classes) and Fogsage (`.com` and `.gg` free). Check the EU register too before committing to one.
 2. **Platform after macOS:** Windows first, since most HoMM3 players use it?
 3. **Organisation:** keep the personal account, or move the repo into a GitHub organisation later? Transferring keeps redirects.
+4. **Subscriptions (W12):** will you ask Anthropic (sales, as their legal page suggests) and OpenAI whether an open-source game may launch the player's own signed-in, unmodified `claude` / `codex` CLI for its AI opponents? Until a written yes, W12 stays a design. Third-party claude.ai login and reusing the CLIs' tokens are prohibited outright.
+5. **Order of the next milestones:** suggested H (W11, small), then F with W9 first (evaluation, to measure before tuning), then I (W13), then the rest of F (W8).
 
 ## 11. Reference
 
