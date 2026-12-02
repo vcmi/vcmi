@@ -124,13 +124,20 @@ void AiCostWidget::update()
 	postWarnings();
 
 	const bool visible = settings["ai"]["modelOpponents"]["showCostIndicator"].Bool();
-	const auto players = budget->players();
+	// which caps to show follows the game's opponents, also before their first call
 	bool apiPlayers = false;
 	bool subscriptionPlayers = false;
-	for(const auto & entry : players)
-		(entry.second.subscription ? subscriptionPlayers : apiPlayers) = true;
-	if(players.empty())
-		apiPlayers = true; // before the first call
+	for(const auto & entry : GAME->interface()->cb->getStartInfo()->playerInfos)
+	{
+		auto id = AiRouter::OpponentId::parse(entry.second.opponent);
+		if(!id || !id->isModel())
+			continue;
+		const bool cli = AiRouter::usesSubscription(entry.second.opponent);
+		subscriptionPlayers = subscriptionPlayers || cli;
+		apiPlayers = apiPlayers || !cli || id->isComposite(); // a composite's decision model costs dollars
+	}
+	if(!apiPlayers && !subscriptionPlayers)
+		apiPlayers = true;
 
 	const double cap = budget->cap();
 	const double spent = budget->spent();

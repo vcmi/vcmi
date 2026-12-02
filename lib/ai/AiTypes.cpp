@@ -37,6 +37,11 @@ JsonNode Usage::toJson() const
 	return result;
 }
 
+bool IChatClient::listModelInfo(std::vector<ModelInfo> & models, std::string & error, std::chrono::milliseconds timeout) const
+{
+	return true;
+}
+
 std::string toString(ModelKind kind)
 {
 	return kind == ModelKind::CHAT ? "chat" : "decision";

@@ -30,6 +30,8 @@ namespace
 constexpr double TOKENS_PER_CHAR = 0.25;
 /// Lines of last turn's events shown in a prompt
 constexpr size_t MAX_EVENTS_IN_PROMPT = 25;
+/// How long a subscription CLI's usage limit pauses model calls before they are tried again
+constexpr auto RATE_LIMIT_PAUSE = std::chrono::minutes(15);
 
 
 std::string tileText(const JsonNode & tile)
@@ -132,6 +134,8 @@ std::string ModelAI::battlesMode() const
 {
 	if(battleId && id && id->kind() == AiRouter::ModelKind::CHAT)
 		return "model"; // a composite: its decision model plays the battles
+	if(id && id->isSubscription())
+		return "auto"; // a CLI call takes seconds: far too slow for one call per unit turn
 	if(!config.battles().empty())
 		return config.battles();
 	return id && id->kind() == AiRouter::ModelKind::DECISION ? "model" : "auto";
@@ -237,10 +241,14 @@ void ModelAI::onGameStart()
 		return;
 	}
 
+	subscription = clients.subscription;
+	if(subscription)
+		logAi->info("ModelAI: player %s plans through the host's own %s CLI (%s); calls count against the game's call cap of %d",
+			playerID.toString(), id->cli(), id->model, budget->callCapacity());
+	std::vector<AiRouter::ModelInfo> models;
 	if(clients.chat)
 	{
-		// Confirms the router serves the model, and learns its prices for estimates
-		std::vector<AiRouter::ModelInfo> models;
+		// Confirms the router or provider serves the model, and learns its prices for estimates
 		std::string error;
 		if(!clients.chat->listModelInfo(models, error, std::min(config.callTimeout(), std::chrono::milliseconds(20000))))
 		{
@@ -248,6 +256,9 @@ void ModelAI::onGameStart()
 			logAi->error("ModelAI: %s; the scripted fallback plays", setupError);
 			return;
 		}
+	}
+	if(!models.empty())
+	{
 		auto it = std::find_if(models.begin(), models.end(), [&](const AiRouter::ModelInfo & m){ return m.model == id->model; });
 		if(it == models.end())
 		{
@@ -511,6 +522,15 @@ JsonNode ModelAI::chooseChatAction(const JsonNode & state)
 		return fallbackAction(state, "turn time limit");
 	}
 
+	if(subscription && !introduced)
+	{
+		introduced = true;
+		say("Plans its turns through the host's own " + std::string(id->cli() == "claude" ? "Claude Code" : "Codex") + " sign-in (model "
+			+ id->model + ", the host's subscription). Battles: " + (battleId ? AiRouter::displayName(battleId->toString()) : std::string("VCMI's battle AI")) + ".");
+	}
+	if(rateLimited())
+		return fallbackAction(state, "the CLI reported a usage limit");
+
 	const std::string replanReason = checkPendingResult(state);
 	if(!turn.planned)
 	{
@@ -745,8 +765,21 @@ JsonNode ModelAI::userMessage(const std::string & text) const
 // ---------------------------------------------------------------------------
 // Calls
 
+bool ModelAI::rateLimited() const
+{
+	const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+	return now < rateLimitedUntilMs;
+}
+
 bool ModelAI::budgetAllows(size_t requestChars)
 {
+	if(subscription)
+	{
+		if(budget->allowsSubscriptionCall())
+			return true;
+		stopModels("The subscription call cap for this game is used up");
+		return false;
+	}
 	const double estimate = static_cast<double>(requestChars) * TOKENS_PER_CHAR * inputCostPerToken;
 	if(!budget->allows(estimate))
 	{
@@ -761,7 +794,7 @@ bool ModelAI::budgetAllows(size_t requestChars)
 
 void ModelAI::recordCall(const AiRouter::Usage & callUsage, bool ok, std::chrono::milliseconds latency, const std::string & error, const std::string & purpose)
 {
-	budget->record(playerID.toString(), callUsage, latency, ok);
+	budget->record(playerID.toString(), callUsage, latency, ok, subscription);
 	std::lock_guard lock(statsMutex);
 	turnSpentUsd += callUsage.costUsd;
 	++calls;
@@ -845,6 +878,16 @@ ModelAI::CallResult ModelAI::callChat(const std::string & purpose, const JsonNod
 		}
 		result.error = error;
 		logAi->warn("ModelAI %s: %s call failed: %s", playerID.toString(), purpose, error);
+		if(response.rateLimited)
+		{
+			// a subscription's usage window: no retry; the fallback plays until it should have lifted
+			const auto now = std::chrono::steady_clock::now().time_since_epoch();
+			rateLimitedUntilMs = std::chrono::duration_cast<std::chrono::milliseconds>(now + RATE_LIMIT_PAUSE).count();
+			if(!rateLimitAnnounced.exchange(true))
+				say("The host's " + std::string(id && id->cli() == "codex" ? "Codex" : "Claude Code") + " sign-in reports a usage limit; "
+					"the scripted fallback plays until it lifts (asked again every 15 minutes).");
+			break;
+		}
 		// HTTP 4xx (bad request, auth) won't get better on a retry; transport errors, 5xx and bad replies might
 		if((response.httpStatus >= 400 && response.httpStatus < 500) || status.gameEnded())
 			break;
@@ -883,7 +926,7 @@ JsonNode ModelAI::answerQuestion(const JsonNode & question)
 	}
 
 	const auto & choices = question["choices"].Vector();
-	if(config.dialogs() == "default" || choices.size() < 2 || kind == "teleport" || !chatReady() || stopped() || failedPlanStreak >= 3)
+	if(config.dialogs() == "default" || choices.size() < 2 || kind == "teleport" || !chatReady() || stopped() || failedPlanStreak >= 3 || rateLimited())
 		return {};
 
 	std::string questionText;
@@ -1290,8 +1333,8 @@ JsonNode ModelAI::decisionBattleAction(const JsonNode & battle, const std::vecto
 			std::lock_guard lock(statsMutex);
 			++battleLowConfidence;
 		}
-		// Composite profiles ask their chat model; otherwise VCMI's battle AI plays this unit turn
-		if(chatReady())
+		// Composite profiles ask their chat model (unless it is a CLI, seconds per call); otherwise VCMI's battle AI plays this unit turn
+		if(chatReady() && !subscription && !rateLimited())
 		{
 			{
 				std::lock_guard lock(statsMutex);

@@ -11,6 +11,7 @@
 #include "AiCatalog.h"
 
 #include "AiConfig.h"
+#include "CliChatClient.h"
 
 #ifdef ENABLE_LIBCURL
 #include "DecisionClients.h"
@@ -23,7 +24,7 @@ namespace AiRouter
 namespace
 {
 const std::vector<std::string> knownRouters = {
-	"builtin", "external", "litellm", "litellm-decisions", "openai-decisions", "openrouter-decisions", "composite"
+	"builtin", "external", "litellm", "litellm-decisions", "openai-decisions", "openrouter-decisions", "composite", "cli-claude", "cli-codex"
 };
 
 /// Decision models offered directly (no LiteLLM) when their provider key is set
@@ -81,6 +82,16 @@ ModelKind OpponentId::kind() const
 	return boost::algorithm::ends_with(router, "-decisions") ? ModelKind::DECISION : ModelKind::CHAT;
 }
 
+bool usesSubscription(const std::string & opponentId)
+{
+	auto id = OpponentId::parse(opponentId);
+	if(!id)
+		return false;
+	if(auto parts = id->compositeParts())
+		return parts->first.isSubscription();
+	return id->isSubscription();
+}
+
 std::string displayName(const std::string & opponentId)
 {
 	if(opponentId.empty())
@@ -94,6 +105,13 @@ std::string displayName(const std::string & opponentId)
 		return "External bot (port " + id->model + ")";
 	if(auto parts = id->compositeParts())
 		return displayName(parts->first.toString()) + " + " + displayName(parts->second.toString());
+	if(id->isSubscription())
+	{
+		std::string model = id->model;
+		if(!model.empty())
+			model[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(model[0])));
+		return (id->cli() == "claude" ? "Claude Code " : "Codex ") + model;
+	}
 
 	std::string name = id->model;
 	auto slash = name.rfind('/');
@@ -158,6 +176,29 @@ Catalog Catalog::build(const AiConfig & config, const HttpClient & http)
 		addDirect("openai-decisions", DIRECT_OPENAI_MODEL, "openai");
 	if(!config.openRouterKey().empty())
 		addDirect("openrouter-decisions", DIRECT_OPENROUTER_MODEL, "typesafe");
+
+#ifdef VCMI_AI_CLI
+	for(const std::string cli : {"claude", "codex"})
+	{
+		const CliStatus status = detectCli(cli);
+		std::vector<std::string> models = cliModels(cli);
+		if(models.empty())
+			models.push_back("default"); // one line saying why the CLI can't be used
+		for(const auto & model : models)
+		{
+			ModelInfo info;
+			info.router = "cli-" + cli;
+			info.model = model;
+			info.opponentId = info.router + ":" + model;
+			info.kind = ModelKind::CHAT;
+			info.provider = cli == "claude" ? "Claude Code (your subscription)" : "Codex (your subscription)";
+			info.supportsTools = true;
+			info.available = status.usable();
+			info.unavailableReason = status.unavailableReason;
+			catalog.models.push_back(info);
+		}
+	}
+#endif
 	return catalog;
 }
 
@@ -190,6 +231,28 @@ bool ModelClients::create(const OpponentId & id, const AiConfig & config, const 
 		else
 			result.decision = std::make_unique<OpenAiDecisionsClient>(http, config.routerUrl(), config.routerKey());
 		return true;
+	}
+	if(id.isSubscription())
+	{
+#ifdef VCMI_AI_CLI
+		const CliStatus status = detectCli(id.cli());
+		if(!status.usable())
+		{
+			error = status.unavailableReason;
+			return false;
+		}
+		if(id.cli() != "claude")
+		{
+			error = "the " + id.cli() + " CLI is not supported yet";
+			return false;
+		}
+		result.chat = std::make_unique<ClaudeCliClient>(status.path);
+		result.subscription = true;
+		return true;
+#else
+		error = "this build can't run the player's own CLI";
+		return false;
+#endif
 	}
 	if(id.router == "openai-decisions")
 	{
@@ -244,6 +307,17 @@ int runAiCheck(std::ostream & out)
 	else
 		out << "Router: " << redactUrl(config.routerUrl()) << ": FAILED: " << catalog.routerError << "\n";
 
+#ifdef VCMI_AI_CLI
+	for(const std::string cli : {"claude", "codex"})
+	{
+		const CliStatus status = detectCli(cli);
+		out << (cli == "claude" ? "Claude Code CLI: " : "Codex CLI: ");
+		if(!status.installed)
+			out << "not installed\n";
+		else
+			out << status.path << ", version " << status.version << ", " << (status.usable() ? "signed in, locked down" : status.unavailableReason) << "\n";
+	}
+#endif
 	out << "Catalog: " << catalog.models.size() << " model" << (catalog.models.size() == 1 ? "" : "s") << "\n";
 	for(const auto & model : catalog.models)
 	{

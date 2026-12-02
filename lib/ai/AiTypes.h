@@ -83,8 +83,22 @@ struct DLL_LINKAGE ChatResponse
 	std::string content;
 	std::vector<ToolCall> toolCalls;
 	std::string finishReason;
+	bool rateLimited = false; ///< the provider refused because of a rate limit or a used-up quota
 	Usage usage;
 	std::chrono::milliseconds latency{0};
+};
+
+/// Common interface of the chat-model clients (LiteLLM, the player's own CLI, direct providers)
+class DLL_LINKAGE IChatClient
+{
+public:
+	virtual ~IChatClient() = default;
+	/// Tool calls come back in ChatResponse::toolCalls, whatever the client's own format is
+	virtual ChatResponse chat(const ChatRequest & request) const = 0;
+	/// The models this client can call, with capabilities and prices (also remembered for cost
+	/// estimates); false and error if listing failed. Clients that can't list models (the player's
+	/// own CLI) return true and leave models empty.
+	virtual bool listModelInfo(std::vector<ModelInfo> & models, std::string & error, std::chrono::milliseconds timeout) const;
 };
 
 struct DLL_LINKAGE DecisionOption

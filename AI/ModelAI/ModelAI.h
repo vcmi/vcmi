@@ -61,6 +61,12 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	AiRouter::ModelClients battleClients; ///< composites only
 #endif
 	double inputCostPerToken = 0; ///< from the router's model info, for estimates before a call
+	bool subscription = false; ///< plans through the player's own CLI (W12): calls count against the call cap
+	bool introduced = false; ///< subscription players say once which CLI and model plan their turns
+	std::atomic<int64_t> rateLimitedUntilMs{0}; ///< steady-clock time until which the CLI's usage limit pauses calls
+	std::atomic<bool> rateLimitAnnounced{false};
+	/// Whether the CLI reported a usage limit recently; calls wait until it should have lifted
+	bool rateLimited() const;
 	ScriptedPolicy fallback;
 	Transcript transcript;
 

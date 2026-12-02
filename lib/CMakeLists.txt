@@ -30,6 +30,7 @@ set(lib_SRCS
 	logging/VisualLogger.cpp
 
 	ai/AiBudget.cpp
+	ai/CliChatClient.cpp
 	ai/AiCatalog.cpp
 	ai/AiConfig.cpp
 	ai/AiTypes.cpp
@@ -435,6 +436,7 @@ set(lib_HEADERS
 	ai/AiTypes.h
 	ai/DecisionClients.h
 	ai/LiteLlmClient.h
+	ai/CliChatClient.h
 
 	network/HttpClient.h
 	network/HttpCommon.h

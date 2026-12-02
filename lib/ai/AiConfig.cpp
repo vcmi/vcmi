@@ -85,6 +85,8 @@ const std::vector<SettingDefinition> & AiConfig::definitions()
 		{"VCMI_AI_CALL_TIMEOUT_S", "ai-call-timeout", "", "callTimeoutS", "60", false, "seconds per model call (one retry)"},
 		{"VCMI_AI_TURN_TIMEOUT_S", "ai-turn-timeout", "", "turnTimeoutS", "300", false, "seconds per model turn"},
 		{"VCMI_AI_TRANSCRIPTS_DIR", "ai-transcripts-dir", "", "transcriptsDir", "", false, "where transcripts go; empty = log folder"},
+		{"VCMI_AI_CLAUDE_CLI", "", "", "", "", false, "Claude Code executable, if not on PATH or in its usual install folders"},
+		{"VCMI_AI_CODEX_CLI", "", "", "", "", false, "Codex executable, if not on PATH or in its usual install folders"},
 		{"VCMI_AI_OPENAI_BASE_URL", "", "", "", "https://api.openai.com", false, "OpenAI API root for direct decision calls (tests point it at the mock)"},
 		{"VCMI_AI_OPENROUTER_BASE_URL", "", "", "", "https://openrouter.ai/api", false, "OpenRouter API root for direct Jev calls"},
 	};

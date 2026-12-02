@@ -64,6 +64,7 @@
 #include "../lib/modding/ModIncompatibility.h"
 #include "../lib/rmg/CMapGenOptions.h"
 #include "../lib/serializer/GameConnection.h"
+#include "../lib/ai/AiCatalog.h"
 #include "../lib/UnlockGuard.h"
 
 #include <boost/uuid/uuid.hpp>
@@ -583,7 +584,8 @@ void CServerHandler::applyRememberedOpponents()
 		if(commandLine.isStruct() && commandLine.Struct().count(color.toString()))
 			continue;
 		const std::string opponent = remembered[color.toString()].String();
-		if(opponent.empty() || !player.opponent.empty() || !player.isControlledByAI())
+		// a subscription is only ever picked by hand (W12)
+		if(opponent.empty() || AiRouter::usesSubscription(opponent) || !player.opponent.empty() || !player.isControlledByAI())
 			continue;
 		setPlayerOpponent(color, opponent);
 	}

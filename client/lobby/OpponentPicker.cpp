@@ -49,6 +49,15 @@ std::string battlesFor(const AiRouter::AiConfig & config, AiRouter::ModelKind ki
 	return mode == "model" ? "the model, one decision per unit turn" : "VCMI's battle AI";
 }
 
+/// Shown once, before the host first picks a model that plays through their own CLI (W12)
+std::string subscriptionNotice(const std::string & cli)
+{
+	const bool claude = cli != "codex";
+	return std::string("Uses your own ") + (claude ? "Claude Code" : "Codex") + " sign-in on this computer and counts against your "
+		+ "subscription's usage limits, together with your own use of the CLI. Subject to " + (claude ? "Anthropic" : "OpenAI")
+		+ "'s terms. The CLI runs with its tools, MCP servers and settings turned off, and this game never sees your sign-in.";
+}
+
 /// Days the lobby's cost estimate covers
 constexpr int ESTIMATE_DAYS = 60;
 
@@ -230,10 +239,13 @@ std::vector<OpponentChoice> OpponentCatalog::choices(const std::string & current
 	// Chat models, by provider
 	std::map<std::string, std::vector<const AiRouter::ModelInfo *>> chatByProvider;
 	std::vector<const AiRouter::ModelInfo *> decisionModels;
+	std::vector<const AiRouter::ModelInfo *> subscriptionModels;
 	for(const auto & model : state->models)
 	{
 		if(model.kind == AiRouter::ModelKind::DECISION)
 			decisionModels.push_back(&model);
+		else if(AiRouter::usesSubscription(model.opponentId))
+			subscriptionModels.push_back(&model);
 		else
 			chatByProvider[model.provider.empty() ? "other" : model.provider].push_back(&model);
 	}
@@ -243,7 +255,7 @@ std::vector<OpponentChoice> OpponentCatalog::choices(const std::string & current
 		choice.id = model.opponentId;
 		const std::string name = AiRouter::displayName(model.opponentId);
 		choice.selectable = model.available;
-		const std::string estimate = estimateText({&model}, true);
+		const std::string estimate = AiRouter::usesSubscription(model.opponentId) ? "subscription" : estimateText({&model}, true);
 		choice.label = model.available ? (estimate.empty() ? name : name + "  " + grey(estimate)) : grey(name + " - " + model.unavailableReason);
 		choice.reason = model.available ? "" : name + " can't be picked: " + model.unavailableReason + ".";
 		result.push_back(choice);
@@ -269,6 +281,27 @@ std::vector<OpponentChoice> OpponentCatalog::choices(const std::string & current
 		addHeader("Chat models: " + provider);
 		for(const auto * model : models)
 			addModel(*model);
+	}
+
+	// Never preselected: the host picks it here, and confirms a notice the first time (W12)
+	if(!subscriptionModels.empty())
+	{
+		addHeader("Your subscription");
+		std::set<std::string> unavailableClis;
+		for(const auto * model : subscriptionModels)
+		{
+			// a CLI that can't be used gets one line with the reason, not one per model
+			if(!model->available)
+			{
+				if(unavailableClis.insert(model->router).second)
+				{
+					const std::string cliName = model->router == "cli-claude" ? "Claude Code" : "Codex";
+					addStatus(cliName + " - " + model->unavailableReason, model->provider + " can't be used: " + model->unavailableReason + ".");
+				}
+				continue;
+			}
+			addModel(*model);
+		}
 	}
 
 	addHeader("Decision models");
@@ -372,6 +405,12 @@ std::string OpponentCatalog::describe(const std::string & opponentId) const
 		return text + costLines(estimateText({chatInfo, decisionInfo}), state->config.maxCostUsd());
 	}
 
+	if(id->isSubscription())
+		return name + "\n\nId: " + opponentId + "\nKind: chat model through your own " + (id->cli() == "claude" ? "Claude Code" : "Codex")
+			+ " sign-in on this computer\nBattles: VCMI's battle AI (a CLI call takes seconds)\nCost: calls count against your subscription's limits, "
+			+ "not dollars; this game allows " + std::to_string(state->config.maxSubscriptionCalls()) + " calls for all subscription players together"
+			+ "\n\n" + subscriptionNotice(id->cli());
+
 	std::lock_guard lock(state->mx);
 	std::string text = name + "\n\nId: " + opponentId + "\nKind: " + (id->kind() == AiRouter::ModelKind::DECISION ? "decision model (picks one of the listed options)" : "chat model (plans each turn with tools)")
 		+ "\nBattles: " + battlesFor(state->config, id->kind());
@@ -419,6 +458,19 @@ OpponentPickerWindow::OpponentPickerWindow(PlayerColor color, const std::vector<
 			{
 				if(!choice.reason.empty())
 					CRClickPopup::createAndPush(choice.reason);
+				return;
+			}
+			if(AiRouter::usesSubscription(choice.id) && !settings["ai"]["modelOpponents"]["subscriptionNoticeAccepted"].Bool())
+			{
+				const std::string id = choice.id;
+				auto parsed = AiRouter::OpponentId::parse(id);
+				const std::string cli = parsed && parsed->compositeParts() ? parsed->compositeParts()->first.cli() : (parsed ? parsed->cli() : "claude");
+				CInfoWindow::showYesNoDialog(subscriptionNotice(cli) + "\n\nUse it for this slot?", {}, [color, id]()
+				{
+					Settings accepted = settings.write["ai"]["modelOpponents"]["subscriptionNoticeAccepted"];
+					accepted->Bool() = true;
+					GAME->server().setPlayerOpponent(color, id);
+				}, nullptr);
 				return;
 			}
 			GAME->server().setPlayerOpponent(color, choice.id);
@@ -490,6 +542,8 @@ void OpponentPickerWindow::open(PlayerColor color, const std::string & current)
 
 void OpponentPickerWindow::remember(PlayerColor color, const std::string & opponentId)
 {
+	if(AiRouter::usesSubscription(opponentId))
+		return; // never preselected for a new game: picked by hand each time (W12)
 	Settings last = settings.write["ai"]["modelOpponents"]["lastOpponents"];
 	last[color.toString()].String() = opponentId;
 }
