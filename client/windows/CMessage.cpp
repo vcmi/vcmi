@@ -303,6 +303,8 @@ void CMessage::drawIWindow(CInfoWindow * ret, std::string text, PlayerColor play
 		if(!ret->text->slider)
 			break; // suitable size found, use it
 	}
+	if(ret->compactTextLayout && !ret->text->slider)
+		ret->text->trimToFit();
 
 	int textHeight = ret->text->pos.h;
 

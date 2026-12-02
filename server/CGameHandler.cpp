@@ -2890,21 +2890,25 @@ bool CGameHandler::moveArtifact(const PlayerColor & player, const ArtifactLocati
 	const auto * dstArtifact = dstArtSet->getArt(dstSlot);
 	const bool isDstSlotOccupied = dstArtSet->bearerType() == ArtBearer::ALTAR ? false : dstArtifact != nullptr;
 	const bool isDstSlotBackpack = dstArtSet->bearerType() == ArtBearer::HERO ? ArtifactUtils::isSlotBackpack(dstSlot) : false;
+	const auto * srcSlotInfo = srcArtSet->getSlot(src.slot);
+	const auto * dstSlotInfo = dstArtSet->getSlot(dstSlot);
+	const bool isSpecialEquipAttempt = srcArtifact && src.artHolder == dst.artHolder && src.slot == ArtifactPosition::TRANSITION_POS && ArtifactUtils::isSlotEquipment(dstSlot);
+	const auto equipPlan = isSpecialEquipAttempt ? ArtifactUtils::getArtifactEquipPlan(*dstArtSet, *srcArtifact, dstSlot) : std::nullopt;
+	const bool requiresBulkMove = equipPlan && equipPlan->requiresBulkMove;
 
 	if(srcArtifact == nullptr)
 		COMPLAIN_RET("No artifact to move!");
 	if(isDstSlotOccupied && gameState().getOwner(src.artHolder) != gameState().getOwner(dst.artHolder) && !isDstSlotBackpack)
 		COMPLAIN_RET("Can't touch artifact on hero of another player!");
+	if(isSpecialEquipAttempt && !equipPlan)
+		COMPLAIN_RET("Cannot replace artifacts during equip operation!");
 
 	// Check if src/dest slots are appropriate for the artifacts exchanged.
 	// Moving to the backpack is always allowed.
-	if((!srcArtifact || !isDstSlotBackpack) && !srcArtifact->canBePutAt(dstArtSet, dstSlot, true))
+	if((!srcArtifact || !isDstSlotBackpack) && !srcArtifact->canBePutAt(dstArtSet, dstSlot, true) && !requiresBulkMove)
 		COMPLAIN_RET("Cannot move artifact!");
 
-	const auto * srcSlotInfo = srcArtSet->getSlot(src.slot);
-	const auto * dstSlotInfo = dstArtSet->getSlot(dstSlot);
-
-	if((srcSlotInfo && srcSlotInfo->locked) || (dstSlotInfo && dstSlotInfo->locked))
+	if((srcSlotInfo && srcSlotInfo->locked) || (dstSlotInfo && dstSlotInfo->locked && !requiresBulkMove))
 		COMPLAIN_RET("Cannot move artifact locks.");
 
 	if(isDstSlotBackpack && srcArtifact->getType()->isBig())
@@ -2922,6 +2926,19 @@ bool CGameHandler::moveArtifact(const PlayerColor & player, const ArtifactLocati
 	BulkMoveArtifacts ma(player, src.artHolder, dst.artHolder, false);
 	ma.srcCreature = src.creature;
 	ma.dstCreature = dst.creature;
+	if(requiresBulkMove)
+	{
+		const auto * hero = gameInfo().getHero(dst.artHolder);
+		if(ArtifactUtils::checkSpellbookIsNeeded(hero, srcArtifact->getTypeId(), dstSlot))
+			giveHeroNewArtifact(hero, ArtifactID::SPELLBOOK, ArtifactPosition::SPELLBOOK);
+
+		for(const auto & displacedSlot : equipPlan->displacedArtifactSlots)
+			ma.artsPack0.emplace_back(displacedSlot, ArtifactPosition::BACKPACK_START);
+
+		ma.artsPack0.emplace_back(src.slot, dstSlot);
+		sendAndApply(ma);
+		return true;
+	}
 
 	// Check if dst slot is occupied
 	if(!isDstSlotBackpack && isDstSlotOccupied)

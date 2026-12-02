@@ -261,6 +261,9 @@ class SelectableSlot : public LRClickableAreaWTextComp
 {
 	std::shared_ptr<TransparentFilledRectangle> selection;
 	bool selected;
+	int selectionWidth;
+	ColorRGBA selectionColor;
+	void updateSelection();
 
 public:
 	SelectableSlot(Rect area, Point oversize, const int width);
@@ -269,5 +272,6 @@ public:
 	void selectSlot(bool on);
 	bool isSelected() const;
 	void setSelectionWidth(int width);
+	void setSelectionColor(const ColorRGBA & color);
 	void moveSelectionForeground();
 };

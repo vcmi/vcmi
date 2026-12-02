@@ -13,6 +13,7 @@
 #include "../GameEngine.h"
 #include "../GameInstance.h"
 #include "../gui/Shortcut.h"
+#include "../render/Colors.h"
 
 #include "Buttons.h"
 
@@ -112,7 +113,11 @@ void CArtifactsOfHeroBase::clickPressedArtPlace(CComponentHolder & artPlace, con
 	if(auto ownedPlace = getArtPlace(artPlace))
 	{
 		if(ownedPlace->isLocked())
-			return;
+		{
+			const auto * pickedArtifact = getPickedArtifact();
+			if(!pickedArtifact || !ArtifactUtils::getArtifactEquipPlan(*curHero, *pickedArtifact, ownedPlace->slot))
+				return;
+		}
 
 		if(clickPressedCallback)
 			clickPressedCallback(*ownedPlace, cursorPosition);
@@ -166,16 +171,43 @@ void CArtifactsOfHeroBase::scrollBackpack(bool left)
 	GAME->interface()->cb->scrollBackpackArtifacts(curHero->id, left);
 }
 
-void CArtifactsOfHeroBase::markPossibleSlots(const CArtifact * art, bool assumeDestRemoved)
+void CArtifactsOfHeroBase::markPossibleSlots(const CArtifactInstance * art, bool assumeDestRemoved)
 {
+	if(assumeDestRemoved)
+	{
+		std::set<ArtifactPosition> primarySlots;
+		std::set<ArtifactPosition> occupiedSlots;
+		for(const auto & artPlace : artWorn)
+			if(const auto plan = ArtifactUtils::getArtifactEquipPlan(*curHero, *art, artPlace.first))
+			{
+				primarySlots.insert(artPlace.first);
+				if(art->isCombined())
+					occupiedSlots.insert(plan->occupiedSlots.begin(), plan->occupiedSlots.end());
+			}
+
+		for(const auto & artPlace : artWorn)
+		{
+			const bool isPrimary = vstd::contains(primarySlots, artPlace.first);
+			artPlace.second->setSelectionColor(isPrimary ? Colors::YELLOW : Colors::RED);
+			artPlace.second->selectSlot(isPrimary || vstd::contains(occupiedSlots, artPlace.first));
+		}
+		return;
+	}
+
 	for(const auto & artPlace : artWorn)
+	{
+		artPlace.second->setSelectionColor(Colors::YELLOW);
 		artPlace.second->selectSlot(art->canBePutAt(curHero, artPlace.second->slot, assumeDestRemoved));
+	}
 }
 
 void CArtifactsOfHeroBase::unmarkSlots()
 {
 	for(auto & artPlace : artWorn)
+	{
+		artPlace.second->setSelectionColor(Colors::YELLOW);
 		artPlace.second->selectSlot(false);
+	}
 
 	for(auto & artPlace : backpack)
 		artPlace->selectSlot(false);

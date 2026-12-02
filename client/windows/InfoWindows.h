@@ -44,6 +44,7 @@ public:
 	std::shared_ptr<CTextBox> text;
 	std::shared_ptr<CComponentBox> components;
 	std::vector<std::shared_ptr<CButton>> buttons;
+	bool compactTextLayout = false;
 
 	uint32_t closeTimeLeft = 0; // ms, 0 keeps the window open until a button is pressed
 
@@ -57,6 +58,7 @@ public:
 	void sliderMoved(int to);
 
 	CInfoWindow(const std::string & Text, PlayerColor player, const TCompsInfo & comps = TCompsInfo(), const TButtonsInfo & Buttons = TButtonsInfo());
+	CInfoWindow(const std::string & Text, PlayerColor player, const TCompsInfo & comps, const TButtonsInfo & Buttons, const std::shared_ptr<CComponentBox> & componentBox);
 	CInfoWindow();
 	~CInfoWindow();
 
@@ -64,6 +66,7 @@ public:
 	static void showInfoDialog(const std::string & text, const TCompsInfo & components, PlayerColor player = PlayerColor(1));
 	/// questionID must be set when this dialog is an answer to a question asked by server, so that this window does not get closed without answering
 	static void showYesNoDialog(const std::string & text, const TCompsInfo & components, const CFunctionList<void()> & onYes, const CFunctionList<void()> & onNo, PlayerColor player = PlayerColor(1), uint32_t timeoutMs = 0, QuestionID questionID = QuestionID::NONE);
+	static void showYesNoDialogWithComponentBox(const std::string & text, const std::shared_ptr<CComponentBox> & components, const CFunctionList<void()> & onYes, const CFunctionList<void()> & onNo, PlayerColor player = PlayerColor(1));
 	static std::shared_ptr<CInfoWindow> create(const std::string & text, PlayerColor playerID = PlayerColor(1), const TCompsInfo & components = TCompsInfo());
 
 	/// create text from title and description: {title}\n\n description

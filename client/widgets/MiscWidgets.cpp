@@ -730,10 +730,12 @@ void CCreaturePic::setAmount(int newAmount)
 SelectableSlot::SelectableSlot(Rect area, Point oversize, const int width)
 	: LRClickableAreaWTextComp(area)
 	, selected(false)
+	, selectionWidth(width)
+	, selectionColor(Colors::YELLOW)
 {
 	OBJECT_CONSTRUCTION;
 
-	selection = std::make_shared<TransparentFilledRectangle>( Rect(-oversize, area.dimensions() + oversize * 2), Colors::TRANSPARENCY, Colors::YELLOW, width);
+	selection = std::make_shared<TransparentFilledRectangle>(Rect(-oversize, area.dimensions() + oversize * 2), Colors::TRANSPARENCY, selectionColor, selectionWidth);
 	selectSlot(false);
 }
 
@@ -760,8 +762,23 @@ bool SelectableSlot::isSelected() const
 
 void SelectableSlot::setSelectionWidth(int width)
 {
+	selectionWidth = width;
+	updateSelection();
+}
+
+void SelectableSlot::setSelectionColor(const ColorRGBA & color)
+{
+	if(selectionColor == color)
+		return;
+
+	selectionColor = color;
+	updateSelection();
+}
+
+void SelectableSlot::updateSelection()
+{
 	OBJECT_CONSTRUCTION;
-	selection = std::make_shared<TransparentFilledRectangle>( selection->pos - pos.topLeft(), Colors::TRANSPARENCY, Colors::YELLOW, width);
+	selection = std::make_shared<TransparentFilledRectangle>(selection->pos - pos.topLeft(), Colors::TRANSPARENCY, selectionColor, selectionWidth);
 	selectSlot(selected);
 }
 

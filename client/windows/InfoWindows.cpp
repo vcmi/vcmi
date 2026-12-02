@@ -96,6 +96,11 @@ void CSelWindow::madeChoiceAndClose()
 }
 
 CInfoWindow::CInfoWindow(const std::string & Text, PlayerColor player, const TCompsInfo & comps, const TButtonsInfo & Buttons)
+	: CInfoWindow(Text, player, comps, Buttons, nullptr)
+{
+}
+
+CInfoWindow::CInfoWindow(const std::string & Text, PlayerColor player, const TCompsInfo & comps, const TButtonsInfo & Buttons, const std::shared_ptr<CComponentBox> & componentBox)
 {
 	OBJECT_CONSTRUCTION;
 
@@ -127,7 +132,13 @@ CInfoWindow::CInfoWindow(const std::string & Text, PlayerColor player, const TCo
 		buttons.back()->assignedKey = EShortcut::GLOBAL_CANCEL;
 	}
 
-	if(!comps.empty())
+	if(componentBox)
+	{
+		components = componentBox;
+		compactTextLayout = true;
+		addChild(components.get());
+	}
+	else if(!comps.empty())
 		components = std::make_shared<CComponentBox>(comps, Rect(0,0,0,0));
 
 	CMessage::drawIWindow(this, Text, player);
@@ -190,6 +201,19 @@ void CInfoWindow::showYesNoDialog(const std::string & text, const TCompsInfo & c
 		temp->closeAfter(timeoutMs);
 
 	ENGINE->windows().pushWindow(temp);
+}
+
+void CInfoWindow::showYesNoDialogWithComponentBox(const std::string & text, const std::shared_ptr<CComponentBox> & components, const CFunctionList<void()> & onYes, const CFunctionList<void()> & onNo, PlayerColor player)
+{
+	assert(!GAME->interface() || GAME->interface()->showingDialog->isBusy());
+	TButtonsInfo buttons;
+	buttons.emplace_back(AnimationPath::builtin("IOKAY.DEF"), nullptr);
+	buttons.emplace_back(AnimationPath::builtin("ICANCEL.DEF"), nullptr);
+	auto window = std::make_shared<CInfoWindow>(text, player, TCompsInfo(), buttons, components);
+
+	window->buttons[0]->addCallback(onYes);
+	window->buttons[1]->addCallback(onNo);
+	ENGINE->windows().pushWindow(window);
 }
 
 std::shared_ptr<CInfoWindow> CInfoWindow::create(const std::string & text, PlayerColor playerID, const TCompsInfo & components)

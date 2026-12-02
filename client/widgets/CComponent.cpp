@@ -623,3 +623,53 @@ CComponentBox::CComponentBox(std::vector<std::shared_ptr<CSelectableComponent>> 
 	}
 	selectionChanged(_components.front());
 }
+
+CComponentGroupBox::CComponentGroupBox(const std::vector<Group> & groups)
+	: CComponentBox(std::vector<std::shared_ptr<CComponent>>(), Rect())
+{
+	OBJECT_CONSTRUCTION;
+
+	constexpr int componentsPerRow = 5;
+	constexpr int groupSpacing = 24;
+	constexpr int minimumGroupWidth = 270;
+	constexpr int initialLabelHeight = 100;
+	int currentY = 0;
+
+	for(const auto & group : groups)
+	{
+		if(!group.label.empty())
+		{
+			auto label = std::make_shared<CTextBox>(group.label, Rect(0, currentY, minimumGroupWidth, initialLabelHeight), 0, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE);
+			label->trimToFit();
+			vstd::amax(pos.w, label->pos.w);
+			groupLabels.push_back(label);
+			currentY += label->pos.h + groupSpacing;
+		}
+
+		auto box = std::make_shared<CComponentBox>(group.components, Rect(0, currentY, 0, 0), defaultBetweenImagesMin, defaultBetweenSubtitlesMin, defaultBetweenRows, componentsPerRow);
+		vstd::amax(pos.w, box->pos.w);
+		currentY += box->pos.h + groupSpacing;
+		groupBoxes.push_back(box);
+	}
+
+	vstd::amax(pos.w, minimumGroupWidth);
+	currentY = 0;
+	size_t labelIndex = 0;
+	size_t boxIndex = 0;
+
+	for(const auto & group : groups)
+	{
+		if(!group.label.empty())
+		{
+			auto & label = groupLabels.at(labelIndex++);
+			label->resize(Point(pos.w, CMessage::guessHeight(group.label, pos.w, FONT_MEDIUM)));
+			label->moveTo(Point(0, currentY));
+			currentY += label->pos.h + groupSpacing;
+		}
+
+		auto & box = groupBoxes.at(boxIndex++);
+		box->moveTo(Point((pos.w - box->pos.w) / 2, currentY));
+		currentY += box->pos.h + groupSpacing;
+	}
+	pos.h = groups.empty() ? 0 : currentY - groupSpacing;
+}

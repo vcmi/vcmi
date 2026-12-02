@@ -1087,6 +1087,14 @@ void CPlayerInterface::showYesNoDialog(const std::string &text, CFunctionList<vo
 	CInfoWindow::showYesNoDialog(text, components, onYes, onNo, playerID, timeoutMs, questionID);
 }
 
+void CPlayerInterface::showYesNoDialogWithComponentBox(const std::string &text, CFunctionList<void()> onYes, CFunctionList<void()> onNo, const std::shared_ptr<CComponentBox> & components)
+{
+	waitWhileDialog();
+	movementController->requestMovementAbort();
+	showingDialog->setBusy();
+	CInfoWindow::showYesNoDialogWithComponentBox(text, components, onYes, onNo, playerID);
+}
+
 void CPlayerInterface::showBlockingDialog(const std::string &text, const std::vector<Component> &components, QuestionID questionID, const int soundID, bool selection, bool cancel, bool safeToAutoaccept)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;

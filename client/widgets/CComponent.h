@@ -18,6 +18,7 @@ struct Component;
 
 class CAnimImage;
 class CLabel;
+class CTextBox;
 
 /// common popup window component
 class CComponent : public virtual CIntObject
@@ -89,11 +90,13 @@ class CComponentBox : public CIntObject
 	std::shared_ptr<CSelectableComponent> selected;
 	std::function<void(int newID)> onSelect;
 
+protected:
 	static constexpr int defaultBetweenImagesMin = 42;
 	static constexpr int defaultBetweenSubtitlesMin = 10;
 	static constexpr int defaultBetweenRows = 22;
 	static constexpr int defaultComponentsInRow = 4;
 
+private:
 	int betweenImagesMin;
 	int betweenSubtitlesMin;
 	int betweenRows;
@@ -122,4 +125,21 @@ public:
 	/// onSelect - optional function that will be called every time on selection change
 	CComponentBox(std::vector<std::shared_ptr<CSelectableComponent>> components, Rect position, std::function<void(int newID)> onSelect = nullptr);
 	CComponentBox(std::vector<std::shared_ptr<CSelectableComponent>> components, Rect position, std::function<void(int newID)> onSelect, int betweenImagesMin, int betweenSubtitlesMin, int betweenRows, int componentsInRow);
+};
+
+/// Box with labeled, vertically stacked component groups.
+class CComponentGroupBox : public CComponentBox
+{
+public:
+	struct Group
+	{
+		std::string label;
+		std::vector<std::shared_ptr<CComponent>> components;
+	};
+
+	explicit CComponentGroupBox(const std::vector<Group> & groups);
+
+private:
+	std::vector<std::shared_ptr<CComponentBox>> groupBoxes;
+	std::vector<std::shared_ptr<CTextBox>> groupLabels;
 };
