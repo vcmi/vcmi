@@ -16,6 +16,8 @@
 #include "../filesystem/Filesystem.h"
 #include "../network/HttpClient.h"
 
+#include <regex>
+
 namespace AiRouter
 {
 namespace
@@ -23,6 +25,8 @@ namespace
 constexpr double PER_MILLION = 1e-6;
 /// Smallest context window a chat model needs for a turn plan (as for LiteLLM models)
 constexpr int64_t MIN_CONTEXT_WINDOW = 64000;
+/// Without a price the game's cap could not count the model's calls
+const std::string UNKNOWN_PRICE = "price unknown (not in config/ai/prices.json), so the game's AI budget could not apply";
 
 const JsonNode & priceTable()
 {
@@ -77,9 +81,14 @@ TokenPrices bundledPrices(const std::string & provider, const std::string & mode
 {
 	TokenPrices result;
 	size_t bestLength = 0;
+	// the key itself, or a dated snapshot of it: "gpt-4o-2024-08-06" is gpt-4o, but "gpt-5.4-mini" is not gpt-5
+	static const std::regex snapshot(R"(^-(\d{4}-?\d{2}-?\d{2}|\d{8}|latest)$)");
 	for(const auto & [key, entry] : priceTable()[provider].Struct())
 	{
 		if(!boost::algorithm::starts_with(model, key) || key.size() <= bestLength)
+			continue;
+		const std::string rest = model.substr(key.size());
+		if(!rest.empty() && !std::regex_match(rest, snapshot))
 			continue;
 		bestLength = key.size();
 		result.input = perToken(entry, "input");
@@ -347,7 +356,12 @@ bool AnthropicChatClient::listModelInfo(std::vector<ModelInfo> & models, std::st
 			const TokenPrices prices = bundledPrices("anthropic", model.model);
 			model.inputCostPerToken = prices.input;
 			model.outputCostPerToken = prices.output;
-			if(model.contextWindow > 0 && model.contextWindow < MIN_CONTEXT_WINDOW)
+			if(!prices.known())
+			{
+				model.available = false;
+				model.unavailableReason = UNKNOWN_PRICE;
+			}
+			else if(model.contextWindow > 0 && model.contextWindow < MIN_CONTEXT_WINDOW)
 			{
 				model.available = false;
 				model.unavailableReason = "context window too small (" + std::to_string(model.contextWindow) + " tokens)";
@@ -483,6 +497,11 @@ bool OpenAiChatClient::listModelInfo(std::vector<ModelInfo> & models, std::strin
 			const TokenPrices prices = bundledPrices("openai", model.model);
 			model.inputCostPerToken = prices.input;
 			model.outputCostPerToken = prices.output;
+			if(!prices.known())
+			{
+				model.available = false;
+				model.unavailableReason = UNKNOWN_PRICE;
+			}
 		}
 		else
 		{
@@ -501,7 +520,9 @@ bool OpenAiChatClient::listModelInfo(std::vector<ModelInfo> & models, std::strin
 				known.output = model.outputCostPerToken;
 			}
 		}
-		if(!model.supportsTools)
+		if(!model.available)
+			; // the price check above already said why
+		else if(!model.supportsTools)
 		{
 			model.available = false;
 			model.unavailableReason = "no tool calling";

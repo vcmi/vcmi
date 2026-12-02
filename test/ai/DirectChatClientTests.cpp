@@ -105,6 +105,9 @@ TEST(DirectChatClientTest, bundledPricesMatchTheLongestPrefix)
 	EXPECT_NEAR(bundledPrices("openai", "gpt-4o-mini-2024-07-18").input, 0.15e-6, 1e-15);
 	EXPECT_NEAR(bundledPrices("openai", "gpt-4o-2024-08-06").input, 2.5e-6, 1e-15);
 	EXPECT_FALSE(bundledPrices("openai", "unknown-model").known());
+	EXPECT_FALSE(bundledPrices("openai", "gpt-5.4-mini").known()) << "not a snapshot of gpt-5";
+	EXPECT_FALSE(bundledPrices("openai", "gpt-5-pro").known());
+	EXPECT_NEAR(bundledPrices("openai", "gpt-5-2025-08-07").input, 1.25e-6, 1e-15);
 	EXPECT_TRUE(OpenAiChatClient::isOpenAiChatModel("gpt-4o-mini"));
 	EXPECT_FALSE(OpenAiChatClient::isOpenAiChatModel("gpt-4o-mini-tts"));
 	EXPECT_FALSE(OpenAiChatClient::isOpenAiChatModel("text-embedding-3-small"));
