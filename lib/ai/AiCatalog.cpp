@@ -15,6 +15,7 @@
 
 #ifdef ENABLE_LIBCURL
 #include "DecisionClients.h"
+#include "DirectChatClients.h"
 #include "LiteLlmClient.h"
 #include "../network/HttpClient.h"
 #endif
@@ -24,7 +25,7 @@ namespace AiRouter
 namespace
 {
 const std::vector<std::string> knownRouters = {
-	"builtin", "external", "litellm", "litellm-decisions", "openai-decisions", "openrouter-decisions", "composite", "cli-claude", "cli-codex"
+	"builtin", "external", "litellm", "litellm-decisions", "openai-decisions", "openrouter-decisions", "composite", "cli-claude", "cli-codex", "anthropic", "openai", "openrouter"
 };
 
 /// Decision models offered directly (no LiteLLM) when their provider key is set
@@ -162,6 +163,23 @@ Catalog Catalog::build(const AiConfig & config, const HttpClient & http)
 		catalog.routerLatency = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started);
 	}
 
+	// Chat models straight from the providers whose keys are set (W13): one model-list call each
+	auto addProvider = [&](const IChatClient & client, const std::string & name)
+	{
+		std::vector<ModelInfo> listed;
+		std::string error;
+		if(client.listModelInfo(listed, error, std::min(config.callTimeout(), std::chrono::milliseconds(20000))))
+			catalog.models.insert(catalog.models.end(), listed.begin(), listed.end());
+		else
+			catalog.providerErrors[name] = error;
+	};
+	if(!config.anthropicKey().empty())
+		addProvider(AnthropicChatClient(http, config.get("VCMI_AI_ANTHROPIC_BASE_URL"), config.anthropicKey()), "anthropic");
+	if(!config.openAiKey().empty())
+		addProvider(OpenAiChatClient(http, "openai", config.get("VCMI_AI_OPENAI_BASE_URL"), config.openAiKey()), "openai");
+	if(!config.openRouterKey().empty())
+		addProvider(OpenAiChatClient(http, "openrouter", config.get("VCMI_AI_OPENROUTER_BASE_URL"), config.openRouterKey()), "openrouter");
+
 	auto addDirect = [&](const std::string & router, const std::string & model, const std::string & provider)
 	{
 		ModelInfo info;
@@ -230,6 +248,20 @@ bool ModelClients::create(const OpponentId & id, const AiConfig & config, const 
 			result.chat = std::make_unique<LiteLlmClient>(http, config.routerUrl(), config.routerKey());
 		else
 			result.decision = std::make_unique<OpenAiDecisionsClient>(http, config.routerUrl(), config.routerKey());
+		return true;
+	}
+	if(id.router == "anthropic" || id.router == "openai" || id.router == "openrouter")
+	{
+		const std::string key = id.router == "anthropic" ? config.anthropicKey() : id.router == "openai" ? config.openAiKey() : config.openRouterKey();
+		if(key.empty())
+		{
+			error = (id.router == "anthropic" ? "ANTHROPIC_API_KEY" : id.router == "openai" ? "OPENAI_API_KEY" : "OPENROUTER_API_KEY") + std::string(" is missing");
+			return false;
+		}
+		if(id.router == "anthropic")
+			result.chat = std::make_unique<AnthropicChatClient>(http, config.get("VCMI_AI_ANTHROPIC_BASE_URL"), key);
+		else
+			result.chat = std::make_unique<OpenAiChatClient>(http, id.router, config.get(id.router == "openai" ? "VCMI_AI_OPENAI_BASE_URL" : "VCMI_AI_OPENROUTER_BASE_URL"), key);
 		return true;
 	}
 	if(id.isSubscription())
@@ -318,6 +350,8 @@ int runAiCheck(std::ostream & out)
 			out << status.path << ", version " << status.version << ", " << (status.usable() ? "signed in, locked down" : status.unavailableReason) << "\n";
 	}
 #endif
+	for(const auto & [provider, providerError] : catalog.providerErrors)
+		out << "Provider " << provider << ": FAILED: " << providerError << "\n";
 	out << "Catalog: " << catalog.models.size() << " model" << (catalog.models.size() == 1 ? "" : "s") << "\n";
 	for(const auto & model : catalog.models)
 	{

@@ -22,6 +22,7 @@ class IChatClient;
 /// A parsed opponent id, "<router>:<model>":
 ///   builtin:Nullkiller2, external:7777, litellm:anthropic/claude-opus-5-5,
 ///   litellm-decisions:openai/gpt-6-luna, openai-decisions:gpt-6-luna, openrouter-decisions:typesafe/jev-1.14,
+///   anthropic:claude-haiku-5-5, openai:gpt-4o-mini, openrouter:anthropic/claude-haiku-5-5 (W13: no proxy),
 ///   cli-claude:haiku, cli-codex:<model> (W12: through the player's own signed-in CLI),
 ///   composite:<chat model id>+<decision model id> (D6: the chat model plays the turns and dialogs,
 ///   the decision model the battles), e.g. composite:litellm:claude-haiku-5-5+litellm-decisions:openrouter/jev
@@ -67,8 +68,10 @@ struct DLL_LINKAGE Catalog
 	std::string routerError;
 	std::chrono::milliseconds routerLatency{0};
 	std::vector<ModelInfo> models;
+	std::map<std::string, std::string> providerErrors; ///< direct providers (W13) whose model list failed, and why
 
-	/// Lists the LiteLLM router's models (one models call and one model-info call), adds the
+	/// Lists the LiteLLM router's models (one models call and one model-info call), the chat models
+	/// of Anthropic, OpenAI and OpenRouter when their keys are set (one models call each), the
 	/// decision models reachable directly with OPENAI_API_KEY / OPENROUTER_API_KEY (no call made)
 	/// and the models of the player's own Claude Code and Codex CLIs (no model call; greyed when
 	/// a CLI is missing, signed out or can't be locked down)

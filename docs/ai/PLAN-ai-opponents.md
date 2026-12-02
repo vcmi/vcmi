@@ -1,6 +1,6 @@
 # Plan: pick any AI model as a VCMI opponent
 
-Status (2026-12-02): milestones H (W11, cost indicator, PR #13), I (W12, subscriptions through Claude Code, PR #14) and the evaluation half of F (W9, PR #15) in review. Milestones A to E in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9, W5 #10, W7 #11, plan update #12; the Nullkiller2 crash fix is #7 (on `develop`). Milestones C, D and E were checked against the user's real LiteLLM proxy on 2026-12-01 (gpt-6-luna as a decision model was not: no OpenAI key). Next: W13, W8. Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
+Status (2026-12-02): milestones H (W11, cost indicator, PR #13), I (W12, subscriptions through Claude Code, PR #14) and the evaluation half of F (W9, PR #15) and J (W13, direct chat clients, PR #16) in review. Milestones A to E in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9, W5 #10, W7 #11, plan update #12; the Nullkiller2 crash fix is #7 (on `develop`). Milestones C, D and E were checked against the user's real LiteLLM proxy on 2026-12-01 (gpt-6-luna as a decision model was not: no OpenAI key). Next: W8. Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
 Owner: the user. Audience: the agent that will build it.
 
 ## 1. Goal
@@ -132,6 +132,13 @@ Code today:
 
     Mock replies are not strategy; these games check that batches run (40 games, none failed) and show the shape of the losses: the model players keep up in army for a week but have a third of Nullkiller2's income. The mirror shows the colour bias of s2p_seed1 (red won 5 of 8), which is why batches play both colours.
   - **Real models (one small batch, seed 1, model red, 60-day cap):** Claude Haiku 5.5 lost on day 19 (army 1.06 / 1.81, income 0.40 / 0.20 of Nullkiller2's on days 7 / 14; 33 calls, $0.014); Jev lost on day 20 (army 1.50 / 0.42, income 0.50 / 0.00; 183 calls, $0.011). 0 failed calls. Income is where they fall behind: neither captures mines or builds the economy as Nullkiller2 does.
+- **W13, chat models without a proxy** ([PR #16](https://github.com/ericmarcos/vcmi-ai/pull/16), branch `w13-direct-chat`, stacked on #15):
+  - `lib/ai/DirectChatClients`: `AnthropicChatClient` (Messages API, `anthropic-version: 2026-10-21`; OpenAI-format requests converted, tool_use blocks back as tool calls; forced tool choice sent as `auto`, because current Claude models refuse forced tool use; room for thinking added to `max_tokens`) and `OpenAiChatClient` for OpenAI and OpenRouter (Chat Completions; OpenRouter asked for `usage.cost`). All behind `IChatClient`, so ModelAI and composites use them unchanged.
+  - Ids `anthropic:<model>`, `openai:<model>`, `openrouter:<model>`; the catalog lists each provider's models with one models call when its key is set (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`; `--anthropic-key-env`), grouped in the lobby as "Anthropic (your key)" and so on. OpenAI's list is filtered to chat models.
+  - Prices: OpenRouter reports them (model list and per call); Anthropic and OpenAI costs come from the bundled `config/ai/prices.json` (checked 2026-12-02) and are marked as estimates by W11.
+  - Anthropic prompt caching: the system prompt is marked for caching only when the same tools and system prompt were sent before. Turn plans generate their tools from the state (enums of heroes, towns, tiles), so their prefix changes every call and caching would only add the 25 % write premium; dialogs and retries repeat. To cache turn plans, the tools would have to stop carrying per-turn enums (left for later).
+  - A 429 from a provider pauses that player's calls for a minute (the fallback plays) with one chat line.
+  - Mock router: `/anthropic/v1/...`, `/openai/v1/...` and OpenRouter's `/api/v1/...`, with simulated cache reads; 6 new C++ tests.
 - **Fixed: the rare Nullkiller2 crash** ([PR #7](https://github.com/ericmarcos/vcmi-ai/pull/7), on `develop`, an upstream candidate). `AIGateway::endTurn` repeated `EndTurn` while `haveTurn()`; when the other player finished quickly, the next turn had already started by the time of the check, so it was ended too. That turn's thread kept acting without a turn and the following turn started a second making-turn thread: two threads in Nullkiller at once (heap-use-after-free under ASan). Turns are now counted. Reproduced deterministically by holding the old thread 1.5 s outside the lock: 6 of 8 games crashed or hung without the fix, 0 of 8 with it. W6 carries the fix as a cherry-pick until #7 merges.
 - **Fixed while testing W4**: `recruit_hero` didn't check the server's rules (tavern, visiting hero, gold, hero caps), so the server sometimes rejected the hire although the bot saw `ok: true`. The executor now checks them, and the greedy bot only hires when the town has a tavern and no visiting hero.
 - **Fixed: the server refused many battle attacks** ("Attack cannot be performed!", 51 to 267 per 80-day Python-bot game, never in all-Nullkiller2 games). Cause: the option enumerator checked melee options with the older `battleCanAttackFromHex`, while the server validates with the battle-action rules (`BattleActionType::validate`, `isMeleeAttackPossible`), which are stricter in some positions; each refused action cost the unit its turn, and the refusal arrived too late for `failed_battle_actions` to see it. Every battle option is now checked with the server's own `validate`, the chosen action again before it is sent, and refusals that still happen are counted (`battle_end.server_rejected_actions`, `run_match.py`'s `server_rejected_battle_actions`). Same batch: 0 refusals. Branch `aicore-battle-fixes`, with the AICore end-turn race below.
@@ -457,6 +464,8 @@ Acceptance: with only a signed-in `claude` (and separately `codex`) and no API k
 
 ### W13. Chat models without a proxy (API keys, no LiteLLM)
 
+Status: done in PR #16 (see §2); checked against the mock router.
+
 Today chat models need a LiteLLM proxy; only decision models can be reached directly. W13 adds direct chat clients, so a player needs only one key:
 - **Anthropic Messages API** (tool use), **OpenAI Responses or Chat Completions API** (tools) and **OpenRouter** (one key, many models), next to the existing LiteLLM client, behind the same `ChatRequest`/`ChatResponse` types. Opponent ids such as `anthropic:claude-haiku-5-5`, `openai:gpt-4o-mini`, `openrouter:<model>`.
 - Model lists from each provider's models endpoint, prices from a small bundled price table (updated with releases) when the provider doesn't report them; costs then are estimates (W11 marks them).
@@ -477,7 +486,7 @@ Today chat models need a LiteLLM proxy; only decision models can be reached dire
 | G | W10 | Settings window, keychain | |
 | H | W11 | The player sees the game's AI spend against its cap while playing; lobby cost estimates | In review: W11 (PR #13). Checked with screenshots at 800×600 and headless save/load against the mock router |
 | I | W12 | A chat model plans through the player's own signed-in `claude` or `codex` CLI, picked explicitly in the lobby | In review: W12 (PR #14). Claude Code 2.1.309 checked in a spike and an acceptance game; Codex not installed, so greyed |
-| J | W13 | A chat model plays with only an Anthropic, OpenAI or OpenRouter key, no proxy | Added 2026-12-02 |
+| J | W13 | A chat model plays with only an Anthropic, OpenAI or OpenRouter key, no proxy | In review: W13 (PR #16), checked against the mock router |
 
 ## 7. Upstream strategy
 
@@ -510,8 +519,9 @@ Precedence: flag, then process env var, then env file, then settings, then defau
 |---|---|---|---|
 | `VCMI_AI_ROUTER_URL` | `--ai-router-url` | none | LiteLLM proxy base URL, for example `http://localhost:4000` |
 | `VCMI_AI_ROUTER_KEY` | `--ai-router-key-env NAME` (preferred) or `--ai-router-key` | none | Router API key |
-| `OPENAI_API_KEY` | `--openai-key-env NAME` | none | Direct Decisions API access, if not routed through LiteLLM |
-| `OPENROUTER_API_KEY` | `--openrouter-key-env NAME` | none | Direct Jev access, if not routed through LiteLLM |
+| `ANTHROPIC_API_KEY` | `--anthropic-key-env NAME` | none | Claude chat models without a proxy (W13) |
+| `OPENAI_API_KEY` | `--openai-key-env NAME` | none | OpenAI chat models and the Decisions API without a proxy |
+| `OPENROUTER_API_KEY` | `--openrouter-key-env NAME` | none | OpenRouter chat models and Jev without a proxy |
 | `VCMI_AI_BATTLES` | `--ai-battles` | per kind (chat `auto`, decision `model`) | `auto` = VCMI BattleAI, `model` = the opponent's model |
 | `VCMI_AI_DIALOGS` | `--ai-dialogs` | `model` | `model`, or `default` for rule-based answers |
 | `VCMI_AI_MAX_COST_USD` | `--ai-max-cost-usd` | `20` | Spend cap per game, all model players together |
@@ -522,6 +532,7 @@ Precedence: flag, then process env var, then env file, then settings, then defau
 | `VCMI_AI_TRANSCRIPTS_DIR` | `--ai-transcripts-dir` | the log or run folder | Where transcripts go |
 | `VCMI_AI_CLAUDE_CLI` | (none) | PATH and the usual install folders | Claude Code executable (W12); tests point it at `AI/python/tests/fake_claude.py` |
 | `VCMI_AI_CODEX_CLI` | (none) | PATH and the usual install folders | Codex executable (W12) |
+| `VCMI_AI_ANTHROPIC_BASE_URL` | (none) | `https://api.anthropic.com` | Anthropic API root for direct chat calls; tests point it at the mock |
 | `VCMI_AI_OPENAI_BASE_URL` | (none) | `https://api.openai.com` | OpenAI API root for direct decision calls; tests point it at the mock |
 | `VCMI_AI_OPENROUTER_BASE_URL` | (none) | `https://openrouter.ai/api` | OpenRouter API root for direct Jev calls |
 | `VCMI_AI_ENV_FILE` | `--ai-env-file` | `ai.env` in the user config folder | Env file to read |

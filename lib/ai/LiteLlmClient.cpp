@@ -13,6 +13,7 @@
 #ifdef ENABLE_LIBCURL
 
 #include "AiHttp.h"
+#include "DirectChatClients.h"
 #include "../network/HttpClient.h"
 
 namespace AiRouter
@@ -230,37 +231,10 @@ ChatResponse LiteLlmClient::chat(const ChatRequest & chatRequest) const
 			result.usage.costUsd = result.usage.inputTokens * it->second.first + result.usage.outputTokens * it->second.second;
 	}
 
-	if(!reply["choices"].isVector() || reply["choices"].Vector().empty())
+	if(!parseChatCompletion(reply, result))
 	{
-		result.error = "POST /v1/chat/completions: no choices in the response";
+		result.error = "POST /v1/chat/completions: " + result.error;
 		return result;
-	}
-	const JsonNode & choice = reply["choices"].Vector().front();
-	result.message = choice["message"];
-	result.finishReason = choice["finish_reason"].isString() ? choice["finish_reason"].String() : "";
-	if(std::as_const(result.message)["content"].isString())
-		result.content = std::as_const(result.message)["content"].String();
-
-	const JsonNode & message = result.message;
-	for(const auto & call : message["tool_calls"].Vector())
-	{
-		ToolCall toolCall;
-		toolCall.id = call["id"].String();
-		toolCall.name = call["function"]["name"].String();
-		const JsonNode & arguments = call["function"]["arguments"];
-		if(arguments.isString())
-		{
-			toolCall.rawArguments = arguments.String();
-			std::string ignored;
-			if(!parseJson(toolCall.rawArguments, toolCall.arguments, ignored))
-				toolCall.arguments = JsonNode();
-		}
-		else if(arguments.isStruct())
-		{
-			toolCall.arguments = arguments;
-			toolCall.rawArguments = arguments.toCompactString();
-		}
-		result.toolCalls.push_back(toolCall);
 	}
 
 	result.ok = true;

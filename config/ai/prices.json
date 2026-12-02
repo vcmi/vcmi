@@ -1,0 +1,28 @@
+// Prices of chat models reached directly with a provider key (W13 in docs/ai/PLAN-ai-opponents.md),
+// for providers whose API reports no cost: USD per million tokens. OpenRouter reports its own prices.
+// Costs computed from this table are estimates and are marked with "~" in the game.
+// A model matches the longest key that its id starts with; models without a match get no estimate.
+{
+	"checked" : "2026-12-02",
+	"anthropic" : {
+		// cacheWrite: 5-minute cache entries; cacheRead: tokens served from the prompt cache
+		"claude-haiku-5-5" :  { "input" : 0.10, "output" : 0.50,  "cacheWrite" : 0.125, "cacheRead" : 0.01 },
+		"claude-sonnet-5-5" : { "input" : 2.00, "output" : 10.00, "cacheWrite" : 2.50,  "cacheRead" : 0.10 },
+		"claude-sonnet-5" :   { "input" : 2.00, "output" : 10.00, "cacheWrite" : 2.50,  "cacheRead" : 0.20 },
+		"claude-opus-5-5" :   { "input" : 4.00, "output" : 20.00, "cacheWrite" : 5.00,  "cacheRead" : 0.20 },
+		"claude-opus-5" :     { "input" : 5.00, "output" : 25.00, "cacheWrite" : 6.25,  "cacheRead" : 0.50 },
+		"claude-fable-5-2" :  { "input" : 8.00, "output" : 40.00, "cacheWrite" : 10.00, "cacheRead" : 0.20 },
+		"claude-haiku-4-5" :  { "input" : 1.00, "output" : 5.00,  "cacheWrite" : 1.25,  "cacheRead" : 0.10 }
+	},
+	"openai" : {
+		// cacheRead: cached input tokens, which OpenAI caches without being asked
+		"gpt-4o-mini" :  { "input" : 0.15, "output" : 0.60,  "cacheRead" : 0.075 },
+		"gpt-4o" :       { "input" : 2.50, "output" : 10.00, "cacheRead" : 1.25 },
+		"gpt-4.1-nano" : { "input" : 0.10, "output" : 0.40,  "cacheRead" : 0.025 },
+		"gpt-4.1-mini" : { "input" : 0.40, "output" : 1.60,  "cacheRead" : 0.10 },
+		"gpt-4.1" :      { "input" : 2.00, "output" : 8.00,  "cacheRead" : 0.50 },
+		"gpt-5-nano" :   { "input" : 0.05, "output" : 0.40,  "cacheRead" : 0.005 },
+		"gpt-5-mini" :   { "input" : 0.25, "output" : 2.00,  "cacheRead" : 0.025 },
+		"gpt-5" :        { "input" : 1.25, "output" : 10.00, "cacheRead" : 0.125 }
+	}
+}
