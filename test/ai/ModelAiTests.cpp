@@ -154,7 +154,9 @@ TEST(ModelAiTest, toolsComeFromActionDefinitionsWithStateEnums)
 	{
 		const std::string name = entry["function"]["name"].String();
 		if(name != "note")
+		{
 			EXPECT_TRUE(AICore::ActionExecutor::definition(name)) << name;
+		}
 	}
 }
 

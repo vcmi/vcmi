@@ -10,7 +10,7 @@ Paths: `run_match.py` starts `vcmiclient` from `build/bin` of this checkout (ove
 
 From `AI/python`:
 
-```bash
+```sh
 python3 run_match.py --map Maps/bench/s2p_seed1 --external red --max-days 60
 ```
 
@@ -27,6 +27,7 @@ The same game without `run_match.py`: start `python3 serve_bot.py --port 7777`, 
 The older env vars still work for a release: `VCMI_EXTERNAL_AI_PLAYERS=red` with `VCMI_EXTERNAL_AI_PORT`, `VCMI_MAX_DAYS` and `VCMI_RESULTS_FILE`.
 
 `results.json` holds:
+
 - `end_reason`: `victory`, `day_cap` or `all_lost`.
 - `day`: the last day played.
 - Per player: `color`, `controller` (`ExternalAI`, `ModelAI`, `Nullkiller2`, ...), `opponent` (the id, when one was chosen), `outcome` (`won`, `lost`, `draw`), `ended_day`, and for model players `ai`: calls, tokens, cost, actions the model picked, fallback actions and why calls were skipped.
@@ -41,7 +42,7 @@ Flags `--auto-battles` and `--auto-dialogs` hand battles or dialogs back to VCMI
 
 `eval_batch.py` plays headless games of one opponent against another and reports how it did:
 
-```
+```text
 python3 eval_batch.py --model litellm:global.anthropic.claude-haiku-5-5 --versus builtin:Nullkiller2 \
     --maps Maps/bench/s2p_seed1 --seeds 1,2,3,4 --both-colours --max-days 60 --parallel 4
 ```
@@ -58,7 +59,7 @@ python3 eval_batch.py --model litellm:global.anthropic.claude-haiku-5-5 --versus
 Subclass `vcmi_bridge.controller.BaseBot` and override what you want to control:
 
 | method | called for | return |
-|---|---|---|
+| --- | --- | --- |
 | `config()` | `hello` | `{"type": "config", "battles": "external" or "auto", "dialogs": "external" or "auto"}` |
 | `act(state)` | `state` | an adventure-map action |
 | `answer(question)` | `question` (only with `dialogs: external`) | `{"value": ...}`, one of `question["choices"]` |
@@ -72,7 +73,7 @@ Subclass `vcmi_bridge.controller.BaseBot` and override what you want to control:
 Every VCMI message that needs a reply gets exactly one, in order. Only what the player can see is sent (VCMI's fog-of-war callbacks).
 
 | VCMI sends | reply | contents |
-|---|---|---|
+| --- | --- | --- |
 | `hello` | `config` | `player`, `protocol`, `map_size` |
 | `state` | adventure action | `day`, `resources`, `heroes`, `towns`, `objects`, `options`, `last_result` |
 | `question` | `{"value": ...}` | `kind`, `choices: [{value, label}]`, `default`, plus kind-specific fields |
@@ -90,7 +91,7 @@ Every VCMI message that needs a reply gets exactly one, in order. Only what the 
 Actions are checked against `ActionExecutor::definitions()` (types and parameters) before anything else; chat models get their tools from the same list.
 
 | action | fields |
-|---|---|
+| --- | --- |
 | `move` | `hero`, `to: [x, y, z]`. Walks today's part of the path, including boarding and leaving boats and going through monoliths and subterranean gates (the exit the path planned is taken). The result says `steps` and `arrived` |
 | `build` | `town`, `building` (id from `can_build`) |
 | `recruit` | `town`, `creature` (`creature_id`), `amount` (clamped to what is available and affordable) |
@@ -105,7 +106,7 @@ Actions are checked against `ActionExecutor::definitions()` (types and parameter
 ### Questions (`dialogs: external`)
 
 | kind | when | choices |
-|---|---|---|
+| --- | --- | --- |
 | `level_up` | a hero levels up | one per offered secondary skill (`label` is the skill) |
 | `commander_level_up` | a commander levels up | one per option |
 | `yes_no` | e.g. "fight the guards?" | `1` yes, `0` no |
@@ -119,6 +120,7 @@ An answer that isn't one of the choices falls back to `default`. Market, univers
 ### Battles (`battles: external`)
 
 One `battle` message per turn of each of your units:
+
 - `my_side` and `active` (the unit to act).
 - `units`: id, creature, side, `mine`, count, health, `pos` (hex), attack, defense, damage, speed, `shooter`, `waited`, `turret`.
 - `moves`: reachable hexes.
@@ -131,7 +133,7 @@ One `battle` message per turn of each of your units:
 Every listed option passes the check the server itself makes (`BattleActionType::validate`), and a reply is checked again before it is sent, so the server never refuses one (a refused action would cost the unit its turn). An invalid reply is reported in the next `last_result` and the battle AI plays that unit turn.
 
 | action | fields |
-|---|---|
+| --- | --- |
 | `move` | `hex` (from `moves`) |
 | `melee` | `target`, `from` (a pair from `melee`) |
 | `shoot` | `target` (from `ranged`) |
@@ -145,7 +147,7 @@ Every reply is checked against the listed options before it reaches the server. 
 
 Each test starts a headless game and prints a summary; all should report 0 failed actions.
 
-```bash
+```sh
 python3 tests/probe_teleports_boats.py Maps/bench/l4p_seed2 7790 40 probe-l4p
 python3 tests/probe_teleports_boats.py Maps/bench/w2p_islands 7791 90 probe-islands
 python3 tests/random_options_bot.py Maps/bench/s2p_seed1 7792 30 random-options
@@ -157,7 +159,7 @@ python3 tests/random_options_bot.py Maps/bench/s2p_seed1 7792 30 random-options
 
 `tests/mock_router.py` imitates the AI router endpoints that model opponents call (LiteLLM model list, model info and chat completions; OpenAI's `/v1/decisions`; Jev's `/api/alpha/decisions`), so tests cost nothing:
 
-```bash
+```sh
 python3 tests/mock_router.py --port 4000          # then VCMI_AI_ROUTER_URL=http://127.0.0.1:4000
 tests/run_cpp_tests.sh                            # C++ HttpClient and router tests (needs -DENABLE_TEST=ON)
 ```
@@ -165,12 +167,13 @@ tests/run_cpp_tests.sh                            # C++ HttpClient and router te
 Model names steer it: `error/...` fails with HTTP 500, `slow/...` waits, `refuse/...` refuses decisions, `nocost/...` omits the cost header (`error/chat` and `slow/chat` are listed, so a model opponent starts with them). See the docstring.
 
 For model opponents (ModelAI) it answers like a model would, so whole games run for free:
+
 - a turn plan is a `note`, one call of every offered action tool with values taken in turn from the tool's enums, and `end_turn`; dialog and battle calls pick an allowed value;
 - `--replay <transcript.jsonl>` plays back the replies recorded in a ModelAI transcript, in order, separately for plans, dialogs and battles (a re-run of the same map usually diverges, because the map seed differs; ModelAI then re-plans around actions that no longer fit);
 - `--fail-plans` fails only turn plans, so the scripted fallback walks around while dialog and battle calls still reach the model;
 - `--decision-mode play` varies decision models' picks (ending the turn now and then, and answering with low confidence every seventh call), so decision-model and composite games run too, e.g. `--opponent red=litellm-decisions:openrouter/typesafe/jev-1.14` or `--opponent "red=composite:litellm:mock/chat-large+litellm-decisions:openrouter/typesafe/jev-1.14"`.
 
-```bash
+```sh
 python3 tests/mock_router.py --port 4310 &
 python3 run_match.py --external "" --max-days 30 --opponent red=litellm:mock/chat-large --opponent blue=builtin:Nullkiller2 \
   --vcmi-arg=--ai-env-file=/dev/null --vcmi-arg=--ai-router-url=http://127.0.0.1:4310
