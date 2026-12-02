@@ -14,6 +14,8 @@
 #include "ServerStatus.h"
 
 #include "../../lib/CCreatureHandler.h"
+#include "../../lib/IGameSettings.h"
+#include "../../lib/constants/NumericConstants.h"
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
@@ -159,6 +161,16 @@ JsonNode ActionExecutor::execute(const JsonNode & action, bool & endTurn)
 		const auto * town = cc.getTown(ObjectInstanceID(static_cast<int32_t>(action["town"].Integer())));
 		if(!town || town->getOwner() != playerID)
 			return errorResult("no such town");
+		// The checks HeroPoolProcessor::hireHero makes on the server
+		if(!town->hasBuilt(BuildingID::TAVERN))
+			return errorResult("town has no tavern");
+		if(town->getVisitingHero())
+			return errorResult("a hero is visiting the town; the tavern's hero would have no place");
+		if(cc.getResourceAmount()[EGameResID::GOLD] < GameConstants::HERO_GOLD_COST)
+			return errorResult("cannot afford a hero");
+		if(cc.getHeroCount(playerID, false) >= cc.getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP)
+			|| cc.getHeroCount(playerID, true) >= cc.getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_TOTAL_CAP))
+			return errorResult("hero limit reached");
 		auto available = cc.getAvailableHeroes(town);
 		if(available.empty())
 			return errorResult("no heroes in tavern");

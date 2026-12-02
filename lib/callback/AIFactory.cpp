@@ -26,10 +26,28 @@
 #endif
 #include "../../AI/EmptyAI/CEmptyAI.h"
 #include "../../AI/ExternalAI/ExternalAI.h"
+#include "../../AI/ModelAI/ModelAI.h"
+#include "../ai/AiCatalog.h"
 
 std::shared_ptr<CGlobalAI> AIFactory::createAdventureAI(const std::string & name)
 {
 	logGlobal->info("Creating adventure AI %s", name);
+
+	// Opponent ids (PlayerSettings::opponent, --opponent): builtin:<AI>, external:<port>, or an AI model
+	if(auto id = AiRouter::OpponentId::parse(name))
+	{
+		if(id->isBuiltin())
+			return createAdventureAI(id->model);
+		if(id->isExternal())
+		{
+			auto ret = std::make_shared<ExternalAI>(std::stoi(id->model));
+			ret->dllName = "ExternalAI";
+			return ret;
+		}
+		auto ret = std::make_shared<ModelAI>(name);
+		ret->dllName = "ModelAI";
+		return ret;
+	}
 
 	if(name == "Nullkiller2")
 	{
@@ -84,6 +102,8 @@ std::shared_ptr<CBattleGameInterface> AIFactory::createBattleAI(const std::strin
 
 bool AIFactory::isAvailableAdventureAI(const std::string & name)
 {
+	if(auto id = AiRouter::OpponentId::parse(name))
+		return id->isBuiltin() ? isAvailableAdventureAI(id->model) : true;
 	if(name == "EmptyAI" || name == "ExternalAI")
 		return true;
 #ifdef ENABLE_NULLKILLER2_AI

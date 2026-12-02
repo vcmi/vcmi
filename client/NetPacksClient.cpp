@@ -49,6 +49,8 @@
 #include "../lib/CPlayerState.h"
 #include "../lib/gameState/GameStatistics.h"
 #include "../lib/json/JsonNode.h"
+#include "../lib/ai/AiBudget.h"
+#include "../lib/ai/AiConfig.h"
 
 // TODO: as Tow suggested these template should all be part of CClient
 // This will require rework spectator interface properly though
@@ -497,6 +499,12 @@ void writeResultsFile(CClient & cl, const CGameState & gs)
 		entry["ended_day"].Integer() = ended != endedPlayers.end() ? ended->second.day : gs.day;
 		auto interface = cl.playerint.find(color);
 		entry["controller"].String() = interface != cl.playerint.end() && interface->second ? interface->second->dllName : "";
+		const auto & playerInfos = gs.getStartInfo()->playerInfos;
+		if(auto playerSettings = playerInfos.find(color); playerSettings != playerInfos.end() && !playerSettings->second.opponent.empty())
+			entry["opponent"].String() = playerSettings->second.opponent;
+		if(interface != cl.playerint.end())
+			if(auto reporter = std::dynamic_pointer_cast<AiRouter::IAiResultsReporter>(interface->second))
+				entry["ai"] = reporter->aiResults();
 
 		// Last statistics row recorded for this player
 		const StatisticDataSetEntry * last = nullptr;
@@ -530,6 +538,13 @@ void writeResultsFile(CClient & cl, const CGameState & gs)
 			entry["stats"] = stats;
 		}
 		results["players"].Vector().push_back(entry);
+	}
+
+	// Spend of the model players, and the settings they ran with (keys only as "set" or "missing")
+	if(auto budget = AiRouter::GameBudget::current())
+	{
+		results["ai_budget"] = budget->toJson();
+		results["ai_config"] = AiRouter::AiConfig::load().toJson();
 	}
 
 	std::ofstream out(path, std::ios::trunc);

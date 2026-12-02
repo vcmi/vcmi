@@ -19,6 +19,7 @@ endif()
 add_subdirectory(EmptyAI)
 add_subdirectory(AICore)
 add_subdirectory(ExternalAI)
+add_subdirectory(ModelAI)
 
 if(ENABLE_NULLKILLER2_AI)
 	add_subdirectory(Nullkiller2)

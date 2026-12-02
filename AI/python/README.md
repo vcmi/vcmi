@@ -18,15 +18,19 @@ Use `--external ""` for an all-Nullkiller2 game.
 
 `run_match.py` opens a TCP server on 127.0.0.1, then starts `vcmiclient --headless --testmap ...` with:
 
-- `VCMI_EXTERNAL_AI_PLAYERS=red` (comma separated colours driven by Python; the others stay on Nullkiller2)
-- `VCMI_EXTERNAL_AI_PORT=7777`
-- `VCMI_MAX_DAYS=60` (server side: after that many days, the game ends with no winner for everyone still playing)
-- `VCMI_RESULTS_FILE=<run dir>/results.json` (client side: written once every player's game has ended)
+- `--opponent red=external:7777`: the colour the Python bot plays (the others stay on Nullkiller2). More `--opponent` values pass through, e.g. `--opponent blue=litellm:mock/chat-large`; `--vcmi-arg` passes any other client flag.
+- `--max-days 60`: after that many days the game ends with no winner for everyone still playing.
+- `--results <run dir>/results.json`: written once every player's game has ended.
+
+The same game without `run_match.py`: start `python3 serve_bot.py --port 7777`, then
+`vcmiclient --headless --testmap Maps/bench/s2p_seed1 --opponent red=external:7777 --opponent blue=builtin:Nullkiller2 --max-days 60 --results out.json`.
+The older env vars still work for a release: `VCMI_EXTERNAL_AI_PLAYERS=red` with `VCMI_EXTERNAL_AI_PORT`, `VCMI_MAX_DAYS` and `VCMI_RESULTS_FILE`.
 
 `results.json` holds:
 - `end_reason`: `victory`, `day_cap` or `all_lost`.
 - `day`: the last day played.
-- Per player: `color`, `controller` (`ExternalAI`, `Nullkiller2`, ...), `outcome` (`won`, `lost`, `draw`), `ended_day`.
+- Per player: `color`, `controller` (`ExternalAI`, `ModelAI`, `Nullkiller2`, ...), `opponent` (the id, when one was chosen), `outcome` (`won`, `lost`, `draw`), `ended_day`, and for model players `ai`: calls, tokens, cost, actions the model picked, fallback actions and why calls were skipped.
+- `ai_budget` (when a model played): the game's cap, spend, calls and refusals; `ai_config`: the AI settings with their sources (keys only as set or missing).
 - Per player `stats`, taken from VCMI's own statistics: towns, heroes, army strength, income, mines, battles, map explored, score, resources.
 
 `summary.json` in the same folder adds the bot's side: action counts, dialog and battle counts, and failed actions.

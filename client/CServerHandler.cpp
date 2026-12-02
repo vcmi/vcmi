@@ -528,6 +528,42 @@ void CServerHandler::setPlayerName(PlayerColor color, const std::string & name) 
 	sendLobbyPack(lspn);
 }
 
+void CServerHandler::setPlayerOpponent(PlayerColor color, const std::string & opponent) const
+{
+	LobbySetPlayerOpponent lspo;
+	lspo.color = color;
+	lspo.opponent = opponent;
+	sendLobbyPack(lspo);
+}
+
+bool CServerHandler::applyCommandLineOpponents()
+{
+	const JsonNode & opponents = settings["session"]["opponents"];
+	if(!isHost() || !si || !opponents.isStruct())
+		return false;
+
+	bool sent = false;
+	for(const auto & [colorName, opponent] : opponents.Struct())
+	{
+		PlayerColor color(PlayerColor::decode(colorName));
+		auto player = si->playerInfos.find(color);
+		if(player == si->playerInfos.end())
+			continue;
+		if(!appliedCommandLineOpponents.emplace(si->mapname, color).second)
+			continue;
+		if(player->second.opponent == opponent.String())
+			continue;
+		if(!player->second.isControlledByAI())
+		{
+			logGlobal->warn("--opponent %s=%s ignored: a human plays %s", colorName, opponent.String(), colorName);
+			continue;
+		}
+		setPlayerOpponent(color, opponent.String());
+		sent = true;
+	}
+	return sent;
+}
+
 void CServerHandler::setPlayerHandicap(PlayerColor color, Handicap handicap) const
 {
 	LobbySetPlayerHandicap lsph;

@@ -1,6 +1,6 @@
 # Plan: pick any AI model as a VCMI opponent
 
-Status: milestone A in review (W1 and the bridge move as stacked PRs #2 and #3); milestone B under way (W2 in PR #4, W3 in PR #5). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service. Updated the same day with the fork, PR #1 and the known Nullkiller2 crash.
+Status: milestones A and B in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6. Checked against the user's real LiteLLM proxy on 2026-12-01 (see W2). Next: milestone C (W6). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service. Updated the same day with the fork, PR #1 and the known Nullkiller2 crash.
 Owner: the user. Audience: the agent that will build it.
 
 ## 1. Goal
@@ -55,7 +55,7 @@ Code today:
   - The old `~/Documents/vcmi-work/vcmi-bridge` repo is frozen; it still holds the user's `.env`.
 - **W2, HTTP and router clients** ([PR #4](https://github.com/ericmarcos/vcmi-ai/pull/4), branch `w2-http-router`, stacked on PR #3):
   - `lib/network/HttpClient`: blocking GET/POST, in-memory responses, headers, timeouts, cancellation. Proxy, TLS and CA handling are shared with `HttpDownloader` through `HttpCurlSetup`. libcurl is now on for client builds.
-  - `lib/ai`: `LiteLlmClient` (`/v1/models`, `/model_group/info` with `/model/info` fallback, `/v1/chat/completions` with tools), `OpenAiDecisionsClient` (`/v1/decisions`, also LiteLLM's native route), `OpenRouterDecisionsClient` (Jev, `/api/alpha/decisions`). Field names follow the providers' docs as of 2026-12-01; **not yet checked against the user's real LiteLLM proxy**, because the env file had no router URL or key.
+  - `lib/ai`: `LiteLlmClient` (`/v1/models`, `/model_group/info` with `/model/info` fallback, `/v1/chat/completions` with tools), `OpenAiDecisionsClient` (`/v1/decisions`, also LiteLLM's native route), `OpenRouterDecisionsClient` (Jev, `/api/alpha/decisions`). Field names follow the providers' docs as of 2026-12-01. **Checked against the user's LiteLLM proxy** (env file `~/Library/Application Support/vcmi/config/ai.env`): `--ai-check` lists 50 models with prices; a chat call with a tool works and its cost comes from `x-litellm-response-cost`; a 3-day game with ModelAI on `global.anthropic.claude-haiku-5-5` made 3 calls for $0.0007. That check found that `/model_group/info` reports `supports_function_calling: false` for models LiteLLM has no data on; tool support now comes from `supported_openai_params`. Jev was then added to the proxy as `openrouter/jev` (LiteLLM `mode: evaluation`, upstream `openrouter/~typesafe/jev-latest`); VCMI lists it as `litellm-decisions:openrouter/jev`, and a real decision call through LiteLLM's `/v1/decisions` works ($0.000015, 0.5 s, cost in the header). That check found that LiteLLM's `/v1/decisions` accepts only user messages with `input_text`/`input_image` parts, so requests are now sent that way. Still untested for real: the direct OpenAI and OpenRouter clients (no keys), and `gpt-6-luna` as a decision model (on this proxy it's an Azure chat model). `test/ai/AiRouterLiveTests.cpp` repeats the check (opt-in, `VCMI_AI_LIVE_TEST=1`).
   - Cost: LiteLLM's `x-litellm-response-cost` header; else Jev's `usage.cost`; else tokens × price (model info, or $0.10 per million uncached input tokens for `gpt-6-luna`).
   - `AI/python/tests/mock_router.py` speaks all of these endpoints; `AI/python/tests/run_cpp_tests.sh` runs the C++ tests (`test/ai`) against it.
   - LiteLLM (v1.104.2+) serves decision models natively on `/v1/decisions` and `/v1/systemone`, so decision models can go through the user's LiteLLM; they show up as `litellm-decisions:<model>` when their model info says `mode: decisions` (or `evaluation`).
@@ -65,6 +65,17 @@ Code today:
   - Bad values (e.g. `VCMI_AI_BATTLES=sometimes`) are reported and replaced by the default, never fatal.
   - `lib/ai/AiCatalog`: opponent ids (`OpponentId`), the catalog (LiteLLM models plus `openai-decisions:gpt-6-luna` / `openrouter-decisions:typesafe/jev-1.14` when their keys are set), and the clients for an id.
   - `vcmiclient --ai-check` prints the settings with their sources, checks the router, lists the catalog and exits (1 if a configured router fails). Added test-only `VCMI_AI_OPENAI_BASE_URL` and `VCMI_AI_OPENROUTER_BASE_URL`.
+- **W4, opponents per player** ([PR #6](https://github.com/ericmarcos/vcmi-ai/pull/6), branch `w4-opponents`, stacked on PR #5):
+  - `PlayerSettings::opponent` (`lib/StartInfo.h`), saved from `ESerializationVersion::AI_OPPONENT_ID`; older saves have none, so the default AI from settings (Nullkiller2) plays.
+  - `AIFactory` routes ids: `builtin:<AI>`, `external:<port>` (ExternalAI on that port), anything else with a router prefix to `ModelAI`.
+  - `CClient::initPlayerInterfaces` uses the field; `VCMI_EXTERNAL_AI_PLAYERS` still works when no opponent is set.
+  - Lobby pack `LobbySetPlayerOpponent` (host only, like other lobby packs; the server checks the color and the id).
+  - Flags: `--opponent <color>=<id>` (repeatable; preselects lobby slots in the GUI, applied before start with `--testmap`), `--max-days`, `--results`. `run_match.py` now uses them.
+  - Results file: per player `opponent` and, for model players, `ai` (calls, tokens, cost, picks, fallbacks, skips); top-level `ai_budget` and `ai_config` (keys only as set or missing).
+  - **`AI/ModelAI` skeleton**: loads its config, checks that the router lists its model (and learns prices), and asks the model once per turn to pick one of the adventure-map `options` (chat models through a `choose_option` tool, decision models directly); the pick is played first and the scripted fallback (`ScriptedPolicy`, `greedy.py` in C++) plays the rest. Battles: BattleAI. Dialogs: default answers. Every call counts against `lib/ai/AiBudget` (game cap shared by all model players, optional per-turn cap); calls that would not fit are skipped. Timeouts, errors, refusals and missing routers fall back to scripted play. A call can overshoot the cap by its own cost at most (the check before a call uses an estimate).
+  - Not done: the lobby picker UI (W5), transcripts (W9), budget kept in the save (W6).
+- **Fixed while testing W4**: `recruit_hero` didn't check the server's rules (tavern, visiting hero, gold, hero caps), so the server sometimes rejected the hire although the bot saw `ok: true`. The executor now checks them, and the greedy bot only hires when the town has a tavern and no visiting hero.
+- **Known: the server rejects many battle attacks in games with the external bot.** The client log shows "Attack cannot be performed!" about 290 to 320 times per game with the Python bot (which had 170 to 220 battle turns), and never in all-Nullkiller2 games. It was there on `external-ai` before this stack too. The bot's `melee` options pass our own validation (`battleCanAttackFromHex`), yet more rejections than bot battle turns suggests some come from another path (e.g. the battle AI acting for a bot unit). Games don't stall, but `failed_battle_actions` doesn't count these. Investigate before decision-model battles (W7).
 - **Known: some Nullkiller2 unit tests hang** in `vcmitest` (`Nullkiller2_AIGateway.stopsRouteWhenMoveConsumesLastMovementPoint`, `Nullkiller2_Behaviors_GatherArmyBehavior.upgradesPikemenCarriedByGarrisonHero`). All other tests pass. Both hang on plain `external-ai` (PR #1) too, so they predate this work; not checked on `develop`.
 
 Verified: dozens of headless games with 0 rejected actions, including battles, dialogs, teleports and boats. Not yet tried in the GUI with a human player. The socket now uses `boost::asio`, but no Windows build has been tried yet (needs CI).
@@ -195,7 +206,7 @@ Status: done in PR #2. The adventure-map options are each a valid action plus `i
 
 ### W2. HTTP client and router clients
 
-Status: done in PR #4, except the manual check against the user's real router (no router URL or key in the env file yet).
+Status: done in PR #4, including the check against the user's real router (chat models, and Jev through LiteLLM).
 
 - **`HttpClient`**, generalised from `HttpDownloader`:
   - POST and GET with headers and a JSON body;
@@ -227,6 +238,9 @@ Status: done in PR #5.
 - `vcmiclient --ai-check` prints each setting and where it came from (keys shown only as set or missing), checks the router, prints the catalog and exits.
 
 ### W4. Opponents per player, end to end
+
+Status: done in PR #6, with a `ModelAI` skeleton (see §2). The lobby picker UI is W5.
+
 
 - **Save field.** Add `std::string opponent` to `PlayerSettings` (`lib/StartInfo.h`). Serialize it behind a new `ESerializationVersion` value (`lib/serializer/ESerializationVersion.h`). Old saves load with Nullkiller2.
 - **Factory.** `AIFactory::createAdventureAI` routes ids:
@@ -324,7 +338,7 @@ Each needs a probe test, like the teleport and boat probes.
 | Milestone | Contains | Demo | Status |
 |---|---|---|---|
 | A | W0, W1 | The fork builds in CI, installs next to official VCMI, and today's Python bots still play through the shared core | In review: W1 (PR #2) and the bridge move (PR #3). Not done: CI (Actions not enabled on the fork) and the side-by-side rename (app name undecided) |
-| B | W2, W3, W4 | `--opponent blue=litellm:...` creates a `ModelAI` that lists models and makes calls; `--ai-check` works | In progress: W2 (PR #4) and W3 (PR #5) in review |
+| B | W2, W3, W4 | `--opponent blue=litellm:...` creates a `ModelAI` that lists models and makes calls; `--ai-check` works | In review: W2 (PR #4), W3 (PR #5), W4 (PR #6). Shown against the mock router, and against the user's real LiteLLM proxy for a chat model and Jev |
 | C | W6 | A chat model plays a full game headless within budget; cost report | |
 | D | W5 | Human vs "Opus 5.5" picked in the lobby; save and load keep it | |
 | E | W7 | Jev and `gpt-6-luna` battles; composite profile | |

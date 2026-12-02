@@ -62,6 +62,7 @@ set(test_SRCS
 		json/JsonTests.cpp
 
 		serializer/BattleActionSerializationTest.cpp
+		serializer/PlayerSettingsSerializationTest.cpp
 		serializer/SaveFileTest.cpp
 
 		map/CMapEditManagerTest.cpp
