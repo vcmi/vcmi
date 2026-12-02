@@ -83,6 +83,10 @@ public:
 	bool operator ==(const CTreasureInfo & other) const;
 
 	void serializeJson(JsonSerializeFormat & handler);
+
+private:
+	/// swaps min and max when min is greater, so the range is always valid
+	void sortRange();
 };
 
 namespace rmg

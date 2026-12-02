@@ -12,6 +12,7 @@
 #include "../../lib/mapObjectConstructors/RandomMapInfo.h"
 #include "../../lib/rmg/ObjectInfo.h"
 #include "../../lib/rmg/modificators/TreasurePlacer.h"
+#include "../../lib/constants/EntityIdentifiers.h"
 
 namespace test
 {
@@ -95,6 +96,42 @@ TEST(TreasurePlacerTest, ApplyCommonObjectDefaultsRejectsMissingDefault)
 	defaults.rarity = 40;
 
 	EXPECT_FALSE(TreasurePlacer::applyCommonObjectDefaults(object, defaults));
+}
+
+namespace
+{
+struct TreasurePlacerPoolAccess : public TreasurePlacer
+{
+	using TreasurePlacer::ObjectPool;
+};
+}
+
+TEST(TreasurePlacerTest, ObjectPoolRefusesZeroRarity)
+{
+	/*
+	 * Asserts: the treasure pool refuses objects with rarity 0 and keeps the others.
+	 * A zero-rarity candidate can be the only one in getRandomObject's value window, which then
+	 * draws from 1 to a total of 0 and aborts generation with "Invalid range provided: 1 ... 0".
+	 * Pass: only the rarity-1 object is in the pool.
+	 * Fail: the rarity-0 object is in the pool, or the rarity-1 object is missing.
+	 */
+
+	TreasurePlacerPoolAccess::ObjectPool pool;
+
+	ObjectInfo zeroRarity(Obj::RESOURCE, 0);
+	zeroRarity.value = 1500;
+	zeroRarity.probability = 0;
+	pool.addObject(zeroRarity);
+
+	ObjectInfo lowestRarity(Obj::RESOURCE, 1);
+	lowestRarity.value = 1500;
+	lowestRarity.probability = 1;
+	pool.addObject(lowestRarity);
+
+	const auto & objects = pool.getPossibleObjects();
+	ASSERT_EQ(objects.size(), 1u);
+	EXPECT_EQ(objects.front().getCompoundID().secondaryID, 1);
+	EXPECT_EQ(objects.front().probability, 1);
 }
 
 }
