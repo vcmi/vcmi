@@ -208,6 +208,8 @@ int main(int argc, char * argv[])
 		("opponent", po::value<std::vector<std::string>>(), "who plays a computer player, <color>=<id>; repeatable. Ids: builtin:Nullkiller2, external:<port>, or a model id from --ai-check, e.g. litellm:anthropic/claude-opus-5-5")
 		("max-days", po::value<si64>(), "end the game with no winner after this many days (VCMI_MAX_DAYS)")
 		("results", po::value<std::string>(), "write the game results as JSON to this file when the game ends (VCMI_RESULTS_FILE)")
+		("save-at-day", po::value<si64>(), "save the game when this day starts (VCMI_SAVE_AT_DAY), to Saves/ai-test or --save-name; load it with --testsave")
+		("save-name", po::value<std::string>(), "save name for --save-at-day, e.g. Saves/my-test (VCMI_SAVE_NAME)")
 		("ai-check", "print the AI settings and where each comes from, check the router, list its models and exit")
 		("ai-env-file", po::value<std::string>(), "env file with KEY=VALUE lines (env VCMI_AI_ENV_FILE; default ai.env in the user config folder)")
 		("ai-router-url", po::value<std::string>(), "LiteLLM proxy base URL (VCMI_AI_ROUTER_URL)")
@@ -265,6 +267,7 @@ int main(int argc, char * argv[])
 	boost::filesystem::path logPath = VCMIDirs::get().userLogsPath() / "VCMI_Client_log.txt";
 	if(vm.count("logLocation"))
 		logPath = vm["logLocation"].as<std::string>() + "/VCMI_Client_log.txt";
+	AiRouter::AiConfig::setLogFolder(logPath.parent_path()); // model opponents' transcripts go next to the log
 
 #ifndef VCMI_IOS
 
@@ -370,6 +373,10 @@ int main(int argc, char * argv[])
 			setEnvVar("VCMI_MAX_DAYS", std::to_string(vm["max-days"].as<si64>()));
 		if(vm.count("results"))
 			setEnvVar("VCMI_RESULTS_FILE", vm["results"].as<std::string>());
+		if(vm.count("save-at-day"))
+			setEnvVar("VCMI_SAVE_AT_DAY", std::to_string(vm["save-at-day"].as<si64>()));
+		if(vm.count("save-name"))
+			setEnvVar("VCMI_SAVE_NAME", vm["save-name"].as<std::string>());
 
 		if(vm.count("opponent"))
 		{

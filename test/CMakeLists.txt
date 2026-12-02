@@ -58,6 +58,7 @@ set(test_SRCS
 		ai/AiRouterLiveTests.cpp
 		ai/AiRouterTests.cpp
 		ai/HttpClientTests.cpp
+		ai/ModelAiTests.cpp
 
 		json/JsonTests.cpp
 
@@ -332,6 +333,11 @@ add_executable(vcmitest ${test_SRCS} ${test_HEADERS} ${mock_HEADERS})
 if(ENABLE_NULLKILLER2_AI)
 	# Nullkiller tests use internal AI symbols, so embed its objects directly.
 	target_sources(vcmitest PRIVATE $<TARGET_OBJECTS:Nullkiller2>)
+endif()
+
+# Model opponent tests use ModelAI and AI core internals the same way
+if(TARGET ModelAI AND TARGET AICore)
+	target_sources(vcmitest PRIVATE $<TARGET_OBJECTS:ModelAI> $<TARGET_OBJECTS:AICore>)
 endif()
 
 set(vcmitest_LIBS gtest gmock vcmiMain vcmiservercommon ${SYSTEM_LIBS})

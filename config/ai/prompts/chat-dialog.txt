@@ -1,0 +1,8 @@
+Day {{day}}. Your intent this turn: {{intent}}
+Your notes: {{notes}}
+
+The game asks: {{question}}
+Choices:
+{{choices}}
+
+Answer with the answer tool.

@@ -585,9 +585,9 @@ void ApplyClientNetPackVisitor::visitPlayerEndsGame(PlayerEndsGame & pack)
 		}
 	}
 
-	if(!settings["session"]["testmap"].isNull())
+	if(!settings["session"]["testmap"].isNull() || !settings["session"]["testsave"].isNull())
 	{
-		// In auto testing mode close client once game is over for all players
+		// In auto testing mode (--testmap, --testsave) close client once game is over for all players
 		bool allPlayersEndedGame = std::none_of(gs.players.begin(), gs.players.end(), [](const auto & player)
 		{
 			return player.second.status == EPlayerStatus::INGAME;

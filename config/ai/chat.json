@@ -1,0 +1,54 @@
+// Settings, prompts and observation templates of AI model opponents (AI/ModelAI).
+// Edit and restart the game to tune them; no rebuild needed. See docs/ai/PLAN-ai-opponents.md (W6, D10).
+// "version" goes into every transcript line, so change it whenever a prompt or template changes.
+{
+	"version" : "chat-v2",
+
+	"prompts" : {
+		"system" : "config/ai/prompts/chat-system.txt",
+		"turn" : "config/ai/prompts/chat-turn.txt",
+		"replan" : "config/ai/prompts/chat-replan.txt",
+		"dialog" : "config/ai/prompts/chat-dialog.txt",
+		"battle" : "config/ai/prompts/chat-battle.txt",
+		"decisionContext" : "config/ai/prompts/decision-context.txt"
+	},
+
+	"limits" : {
+		"maxObjects" : 40,          // places listed in a turn summary, nearest first
+		"maxReachDays" : 3,         // places further than this from every hero are left out
+		"maxFrontierPerHero" : 3,   // exploration tiles listed per hero
+		"maxPlanSteps" : 30,        // actions taken from one plan
+		"maxReplansPerTurn" : 2,    // extra calls per turn when something unexpected happens
+		"planMaxTokens" : 2000,
+		"replanMaxTokens" : 1200,
+		"dialogMaxTokens" : 300,
+		"battleMaxTokens" : 300,
+		"notesMaxChars" : 800,      // memory kept between turns (and in the save)
+		"intentMaxChars" : 240,     // the intent shown in the in-game chat
+		"battleOptions" : 32,       // battle options offered per unit turn, after pruning
+		"battleRatioToEngage" : 1.0 // a move onto an army stronger than this times the hero's needs accept_battle
+	},
+
+	// Show each turn's intent in the in-game chat (also written to the transcript)
+	"chatMessages" : true,
+
+	// One line per item of a turn summary; {field} is replaced by the item's value
+	"lines" : {
+		"hero" : "#{id} {name}: at {pos}, level {level}, movement {movement}, mana {mana}, army {army} (strength {strength}){in_town}",
+		"town" : "#{id} {name} ({faction}) at {pos}: garrison {garrison}{visiting}{built_today}",
+		"townBuild" : "  can build: {buildings}",
+		"townRecruit" : "  can recruit: {creatures}",
+		"object" : "{place} at {pos}{strength}: {reach}",
+		"explore" : "explore around {pos}: {reach}",
+		"threat" : "{what} at {pos}, strength {strength}: {distance}",
+		"lastTurn" : "- {text}"
+	},
+
+	// Descriptions of the tools chat models call; the parameters come from the game's action definitions
+	"tools" : {
+		"note" : "Call first, once per plan: the intent of this turn in one plain sentence (shown to the other players) and your notes for later turns (what you are working towards, what you learned). Notes replace the previous ones; keep them short.",
+		"move_accept_battle" : "true to attack an army stronger than this hero's (a monster, an enemy hero or town); without it such a move is skipped",
+		"answer" : "Answer the question with one of the listed values.",
+		"battle_action" : "Choose what the active unit does now."
+	}
+}

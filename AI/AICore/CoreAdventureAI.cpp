@@ -20,6 +20,9 @@
 #include "../../lib/CCreatureHandler.h"
 #include "../../lib/CStack.h"
 #include "../../lib/CThreadHelper.h"
+#include "../../lib/GameLibrary.h"
+#include "../../lib/gameState/InfoAboutArmy.h"
+#include "../../lib/texts/MetaString.h"
 #include "../../lib/UnlockGuard.h"
 #include "../../lib/battle/CPlayerBattleCallback.h"
 #include "../../lib/callback/CBattleCallback.h"
@@ -102,15 +105,27 @@ void CoreAdventureAI::battleStart(const BattleID & battleID, const CCreatureSet 
 
 void CoreAdventureAI::battleEnd(const BattleID & battleID, const BattleResult * br, QuestionID questionID)
 {
+	auto battle = cbc->getBattle(battleID);
+	const bool won = battle && br->winner == battle->battleGetMySide();
 	if(controlsBattles())
 	{
 		JsonNode message;
 		message["type"].String() = "battle_end";
 		message["battle_id"].Integer() = battleID.getNum();
-		auto battle = cbc->getBattle(battleID);
-		message["won"].Bool() = battle && br->winner == battle->battleGetMySide();
+		message["won"].Bool() = won;
 		message["server_rejected_actions"].Integer() = status.battleActionsRejected(); // whole game so far
 		notify(message);
+	}
+	{
+		JsonNode summary;
+		summary["battle_id"].Integer() = battleID.getNum();
+		summary["won"].Bool() = won;
+		summary["day"].Integer() = cc->getCalendar().getCurrentDay();
+		std::string enemy = "neutral";
+		if(battle && battle->battleHasHero(CBattleInfoEssentials::otherSide(battle->battleGetMySide())))
+			enemy = battle->battleGetEnemyHero().name.toString(LIBRARY->staticTexts());
+		summary["enemy"].String() = enemy;
+		onBattleResult(summary);
 	}
 	lastBattleResult = JsonNode();
 	CAdventureAI::battleEnd(battleID, br, questionID);
@@ -247,6 +262,8 @@ void CoreAdventureAI::finishTurn()
 	if(cc->getPlayerStatus(playerID) != EPlayerStatus::INGAME)
 		return;
 
+	onTurnEnding();
+
 	// Repeated until this turn is over, but only this one: the next turn may already have started
 	const int turn = status.currentTurn();
 	for(int attempt = 0; attempt < 10; ++attempt)
@@ -264,12 +281,34 @@ void CoreAdventureAI::activeStack(const BattleID & battleID, const CStack * stac
 {
 	auto battle = cbc->getBattle(battleID);
 	const bool siegeHelper = stack->isCatapult() || (stack->hasBonusOfType(BonusType::SIEGE_WEAPON) && stack->hasBonusOfType(BonusType::HEALER));
-	if(!controlsBattles() || !battle || battle->battleGetTacticDist() > 0 || siegeHelper)
+	if(!controlsBattles() || !battle || battle->battleGetTacticDist() > 0 || siegeHelper || !asyncTasks)
 	{
 		CAdventureAI::activeStack(battleID, stack);
 		return;
 	}
-	playBattleTurn(battleID, stack);
+
+	// This is the network thread: the front end may take seconds (an HTTP call), so the decision is
+	// made on a worker, which then sends the action
+	const uint32_t unitID = stack->unitId();
+	asyncTasks->run([this, battleID, unitID]()
+	{
+		ScopedThreadName guard(aiName() + "::battle");
+		std::shared_lock gsLock(CGameState::mutex);
+		try
+		{
+			auto battleNow = cbc->getBattle(battleID);
+			if(!battleNow || status.gameEnded())
+				return;
+			const CStack * unit = battleNow->battleGetStackByID(unitID, false);
+			if(!unit)
+				return;
+			playBattleTurn(battleID, unit);
+		}
+		catch(const std::exception & e)
+		{
+			logAi->debug("%s: battle turn not played: %s", aiName(), e.what());
+		}
+	});
 }
 
 void CoreAdventureAI::playBattleTurn(const BattleID & battleID, const CStack * stack)
@@ -280,7 +319,12 @@ void CoreAdventureAI::playBattleTurn(const BattleID & battleID, const CStack * s
 		options.message["last_result"] = lastBattleResult;
 	lastBattleResult = JsonNode();
 
-	JsonNode reply = chooseBattleAction(options.message);
+	JsonNode reply;
+	{
+		// Nothing in the battle moves until this unit acts, but the rest of the game may
+		auto unlock = vstd::makeUnlockSharedGuard(CGameState::mutex);
+		reply = chooseBattleAction(options.message);
+	}
 	auto battleNow = cbc->getBattle(battleID);
 	if(!battleNow)
 		return;

@@ -11,6 +11,7 @@
 #include "PlayerView.h"
 
 #include "AICoreJson.h"
+#include "ActionExecutor.h"
 
 #include "../../lib/CCreatureHandler.h"
 #include "../../lib/GameLibrary.h"
@@ -45,6 +46,7 @@ JsonNode PlayerView::describeHero(const CGHeroInstance * hero) const
 	result["level"].Integer() = hero->level;
 	result["experience"].Integer() = hero->exp;
 	result["army"] = armyToJson(*hero);
+	result["strength"].Integer() = static_cast<int64_t>(hero->getArmyStrength());
 	result["in_town"].Integer() = hero->getVisitedTown() ? hero->getVisitedTown()->id.getNum() : -1;
 	result["in_boat"].Bool() = hero->inBoat();
 	return result;
@@ -61,6 +63,7 @@ JsonNode PlayerView::describeTown(const CGTownInstance * town) const
 	result["visiting_hero"].Integer() = town->getVisitingHero() ? town->getVisitingHero()->id.getNum() : -1;
 	result["has_shipyard"].Bool() = town->hasBuilt(BuildingID::SHIPYARD);
 	result["garrison"] = armyToJson(*town);
+	result["garrison_strength"].Integer() = static_cast<int64_t>(town->getArmyStrength());
 
 	result["built"].Vector();
 	for(const auto & buildingID : town->getBuildings())
@@ -75,7 +78,7 @@ JsonNode PlayerView::describeTown(const CGTownInstance * town) const
 	{
 		if(town->hasBuilt(buildingID))
 			continue;
-		if(cc.canBuildStructure(town, buildingID) != EBuildingState::ALLOWED)
+		if(!ActionExecutor::canBuildNow(cc, town, buildingID))
 			continue;
 		JsonNode entry;
 		entry["id"].Integer() = buildingID.getNum();
@@ -195,6 +198,9 @@ JsonNode PlayerView::describeState(const JsonNode & lastResult) const
 			entry["subtype"].String() = obj->getSubtypeName();
 			entry["pos"] = tileToJson(tile);
 			entry["owner"].String() = obj->getOwner().isValidPlayer() ? obj->getOwner().toString() : "neutral";
+			// Army strength (sum of the creatures' AI values) of monsters, heroes, towns and guarded objects
+			if(const auto * armed = dynamic_cast<const CArmedInstance *>(obj); armed && armed->stacksCount() > 0)
+				entry["strength"].Integer() = static_cast<int64_t>(armed->getArmyStrength());
 
 			JsonNode reach;
 			reach.Struct();

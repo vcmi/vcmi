@@ -97,6 +97,10 @@ public:
 	std::chrono::milliseconds callTimeout() const;
 	std::chrono::milliseconds turnTimeout() const;
 	std::string transcriptsDir() const { return get("VCMI_AI_TRANSCRIPTS_DIR"); }
+	/// VCMI_AI_TRANSCRIPTS_DIR, else the folder of this process's log file
+	boost::filesystem::path transcriptsFolder() const;
+	/// Folder of the log file (vcmiclient --logLocation), set once by the client's entry point
+	static void setLogFolder(const boost::filesystem::path & folder);
 
 	const boost::filesystem::path & envFile() const { return envFilePath; }
 	bool envFileLoaded() const { return envFileFound; }

@@ -66,10 +66,12 @@ Every VCMI message that needs a reply gets exactly one, in order. Only what the 
 
 ### Adventure map
 
-- **Heroes:** `id`, `name`, `pos`, `movement`, `mana`, `level`, `army`, `in_town`, `in_boat`, and `frontier` (up to 5 cheapest reachable tiles next to unexplored fog).
-- **Towns:** `built`, `can_build` (with cost), `recruit` (with availability and cost), `garrison`, `built_today`, `has_shipyard`.
-- **Objects:** every visible visitable object, with `reach` keyed by hero id: `{turns, cost}`.
+- **Heroes:** `id`, `name`, `pos`, `movement`, `mana`, `level`, `army`, `strength` (sum of the creatures' AI values), `in_town`, `in_boat`, and `frontier` (up to 5 cheapest reachable tiles next to unexplored fog).
+- **Towns:** `built`, `can_build` (with cost), `recruit` (with availability and cost), `garrison`, `garrison_strength`, `built_today`, `has_shipyard`.
+- **Objects:** every visible visitable object, with `reach` keyed by hero id: `{turns, cost}`, and `strength` for monsters, heroes, towns and other objects with an army.
 - **Options:** the actions the server would accept right now, built from the same state. Each option is itself a valid action (send it back as is) plus `id` (stable within the state, e.g. `move:h12:o345`, `build:t3:b11`), `desc` (one line) and hints for moves (`target`, `target_type`, `turns`, `cost`). Covered: builds and recruits you can afford, hero hiring, boats, garrison transfers, moves to objects and exploration tiles reachable today (the 25 cheapest objects per hero), and `end_turn`. Decision models choose from this list; `tests/random_options_bot.py` checks that none is rejected.
+
+Actions are checked against `ActionExecutor::definitions()` (types and parameters) before anything else; chat models get their tools from the same list.
 
 | action | fields |
 |---|---|
@@ -141,7 +143,20 @@ python3 tests/mock_router.py --port 4000          # then VCMI_AI_ROUTER_URL=http
 tests/run_cpp_tests.sh                            # C++ HttpClient and router tests (needs -DENABLE_TEST=ON)
 ```
 
-Model names steer it: `error/...` fails with HTTP 500, `slow/...` waits, `refuse/...` refuses decisions, `nocost/...` omits the cost header. See the docstring.
+Model names steer it: `error/...` fails with HTTP 500, `slow/...` waits, `refuse/...` refuses decisions, `nocost/...` omits the cost header (`error/chat` and `slow/chat` are listed, so a model opponent starts with them). See the docstring.
+
+For model opponents (ModelAI) it answers like a model would, so whole games run for free:
+- a turn plan is a `note`, one call of every offered action tool with values taken in turn from the tool's enums, and `end_turn`; dialog and battle calls pick an allowed value;
+- `--replay <transcript.jsonl>` plays back the replies recorded in a ModelAI transcript, in order, separately for plans, dialogs and battles (a re-run of the same map usually diverges, because the map seed differs; ModelAI then re-plans around actions that no longer fit);
+- `--fail-plans` fails only turn plans, so the scripted fallback walks around while dialog and battle calls still reach the model.
+
+```bash
+python3 tests/mock_router.py --port 4310 &
+python3 run_match.py --external "" --max-days 30 --opponent red=litellm:mock/chat-large --opponent blue=builtin:Nullkiller2 \
+  --vcmi-arg=--ai-env-file=/dev/null --vcmi-arg=--ai-router-url=http://127.0.0.1:4310
+```
+
+To test save and load headless, `vcmiclient --save-at-day 6 --save-name Saves/my-test` saves when that day's first turn starts, and `vcmiclient --headless --testsave Saves/my-test` loads it (and closes at the end, like `--testmap`).
 
 ## Not yet
 

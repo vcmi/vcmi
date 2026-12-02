@@ -20,6 +20,13 @@ Model names steer the behaviour, so one server covers success and failure paths:
   badjson/...  a 200 response that is not JSON
 Decisions pick the first option, or the option whose value contains "end_turn" if --prefer-end-turn.
 
+Chat calls whose tools look like ModelAI's (a "note" tool for turn plans, "answer" for dialogs,
+"battle_action" for battles) get plausible replies, so full games run at no cost: a plan is a note,
+one call of every other offered tool with values taken in turn from the enums, and end_turn.
+--replay FILE.jsonl plays back the replies recorded in a ModelAI transcript instead (call lines with
+"ok": true, in order, separately for plans, dialogs and battles); when a queue runs out, the replies
+are generated again. --chat-mode first restores the old behaviour (one call of the first tool).
+
 Usage:
   python3 tests/mock_router.py --port 0 [--key test-key] [--port-file path]
 It prints "MOCK_ROUTER_URL=http://127.0.0.1:<port>" once it listens.
@@ -39,6 +46,9 @@ MODELS = [
     ("mock/chat-small", "chat", True, 8000, 1e-07, 4e-07, "openai"),
     ("mock/no-tools", "chat", False, 128000, 1e-07, 4e-07, "openai"),
     ("nocost/chat", "chat", True, 128000, 1e-06, 2e-06, "openai"),
+    # Listed, so a model opponent starts, but every call fails (HTTP 500) or is slow (timeouts)
+    ("error/chat", "chat", True, 128000, 1e-06, 2e-06, "openai"),
+    ("slow/chat", "chat", True, 128000, 1e-06, 2e-06, "openai"),
     ("mock/embedding", "embedding", False, 8000, 1e-08, 0.0, "openai"),
     ("openai/gpt-6-luna", "decisions", False, 262144, 1e-07, 0.0, "openai"),
     ("openrouter/typesafe/jev-1.14", "decisions", False, 262144, 2e-07, 1e-06, "openrouter"),
@@ -191,6 +201,66 @@ class Handler(BaseHTTPRequestHandler):
     def _cost_headers(self, model: str, cost: float) -> dict:
         return {} if model.startswith("nocost/") else {"x-litellm-response-cost": repr(cost)}
 
+    def _rotate(self, values: list):
+        """The next value of a list, taking turns across calls (deterministic)."""
+        with self.server.lock:
+            self.server.counter += 1
+            return values[self.server.counter % len(values)]
+
+    def _value_for(self, name: str, schema: dict):
+        if isinstance(schema, dict) and schema.get("enum"):
+            return self._rotate(schema["enum"])
+        if name == "amount":
+            return 1000
+        if name == "accept_battle":
+            return self._rotate([True, False])
+        return sample_for(schema)
+
+    def _play_calls(self, tools: list) -> list:
+        """ModelAI-shaped replies: a whole plan, or one dialog answer or battle action."""
+        by_name = {t["function"]["name"]: t["function"] for t in tools}
+        calls = []
+
+        def call(name: str, args: dict):
+            calls.append({"id": f"call_mock_{len(calls) + 1}", "type": "function",
+                          "function": {"name": name, "arguments": json.dumps(args)}})
+
+        def args_for(fn: dict) -> dict:
+            params = fn.get("parameters", {})
+            props = params.get("properties", {})
+            names = list(dict.fromkeys(params.get("required", []) + [n for n in props if n == "accept_battle"]))
+            return {n: self._value_for(n, props.get(n, {})) for n in names}
+
+        if "note" not in by_name:
+            fn = tools[0]["function"]
+            if fn["name"] in ("answer", "battle_action"):
+                call(fn["name"], args_for(fn))
+            else:  # any other tool: as before, the first one with sample values
+                call(fn["name"], sample_for(fn.get("parameters", {"type": "object", "properties": {}})))
+            return calls
+        call("note", {"intent": "Mock plan: build, recruit and move every hero.", "notes": "mock notes"})
+        for name, fn in by_name.items():
+            if name in ("note", "end_turn"):
+                continue
+            if name == "move":
+                heroes = fn["parameters"]["properties"]["hero"].get("enum") or []
+                for hero in heroes:
+                    args = args_for(fn)
+                    args["hero"] = hero
+                    call("move", args)
+            else:
+                call(name, args_for(fn))
+        if "end_turn" in by_name:
+            call("end_turn", {})
+        return calls
+
+    def _replayed(self, tools: list):
+        names = {t["function"]["name"] for t in tools}
+        kind = "plan" if "note" in names else "dialog" if "answer" in names else "battle" if "battle_action" in names else None
+        with self.server.lock:
+            queue = self.server.replay.get(kind) or []
+            return queue.pop(0) if queue else None
+
     def _chat(self, body: dict, model: str):
         messages = body.get("messages") or []
         if not isinstance(messages, list) or not messages:
@@ -199,11 +269,19 @@ class Handler(BaseHTTPRequestHandler):
         message = {"role": "assistant", "content": None}
         tools = body.get("tools") or []
         finish = "stop"
+        if self.server.args.fail_plans and any(t["function"]["name"] == "note" for t in tools):
+            return self._error(500, "mock: plan calls fail (--fail-plans)", "internal_server_error")
         if tools and body.get("tool_choice") != "none":
-            fn = tools[0]["function"]
-            args = sample_for(fn.get("parameters", {"type": "object", "properties": {}}))
-            message["tool_calls"] = [{"id": "call_mock_1", "type": "function",
-                                      "function": {"name": fn["name"], "arguments": json.dumps(args)}}]
+            replayed = self._replayed(tools) if self.server.replay else None
+            if replayed and replayed.get("tool_calls"):
+                message = {"role": "assistant", "content": replayed.get("content"), "tool_calls": replayed["tool_calls"]}
+            elif self.server.args.chat_mode == "play":
+                message["tool_calls"] = self._play_calls(tools)
+            else:
+                fn = tools[0]["function"]
+                args = sample_for(fn.get("parameters", {"type": "object", "properties": {}}))
+                message["tool_calls"] = [{"id": "call_mock_1", "type": "function",
+                                          "function": {"name": fn["name"], "arguments": json.dumps(args)}}]
             finish = "tool_calls"
         else:
             message["content"] = "mock reply"
@@ -287,6 +365,21 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, reply)
 
 
+def load_replay(path: str) -> dict:
+    """Recorded assistant replies of a ModelAI transcript, by kind (plan, dialog, battle), in order."""
+    kinds = {"plan": "plan", "replan": "plan", "dialog": "dialog", "battle": "battle"}
+    queues: dict = {"plan": [], "dialog": [], "battle": []}
+    with open(path) as f:
+        for line in f:
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if entry.get("type") == "call" and entry.get("ok") and entry.get("purpose") in kinds:
+                queues[kinds[entry["purpose"]]].append(entry.get("reply") or {})
+    return queues
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--host", default="127.0.0.1")
@@ -298,6 +391,11 @@ def main() -> int:
     p.add_argument("--no-model-group-info", action="store_true", help="404 on /model_group/info, like old proxies")
     p.add_argument("--decision-cost-header", action="store_true",
                    help="add x-litellm-response-cost to /v1/decisions replies (LiteLLM routing)")
+    p.add_argument("--chat-mode", choices=["play", "first"], default="play",
+                   help="play: ModelAI-shaped plans and answers (default); first: one call of the first tool")
+    p.add_argument("--fail-plans", action="store_true",
+                   help="ModelAI turn plans fail with HTTP 500 (dialog and battle calls still work)")
+    p.add_argument("--replay", help="ModelAI transcript (.jsonl) whose recorded replies are played back")
     p.add_argument("--verbose", action="store_true")
     args = p.parse_args()
 
@@ -309,6 +407,8 @@ def main() -> int:
     server.args = args
     server.lock = threading.Lock()
     server.requests = []
+    server.counter = 0
+    server.replay = load_replay(args.replay) if args.replay else {}
     url = f"http://{args.host}:{server.server_address[1]}"
     if args.port_file:
         with open(args.port_file, "w") as f:

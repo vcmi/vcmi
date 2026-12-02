@@ -9,7 +9,10 @@
  */
 #pragma once
 
+#include "ChatObservation.h"
+#include "PromptLibrary.h"
 #include "ScriptedPolicy.h"
+#include "Transcript.h"
 
 #include "../AICore/CoreAdventureAI.h"
 #include "../../lib/ai/AiBudget.h"
@@ -22,21 +25,30 @@ class HttpCancellation;
 /// Adventure AI played by an AI model through a router (opponent ids such as "litellm:<model>",
 /// "openai-decisions:gpt-6-luna", "openrouter-decisions:typesafe/jev-1.14").
 ///
-/// Milestone B skeleton (docs/ai/PLAN-ai-opponents.md): it loads its configuration, lists the
-/// router's models and asks the model once per turn to pick one of the adventure-map options
-/// (a chat model through a choose_option tool, a decision model directly). That pick is played
-/// first; the scripted fallback (ScriptedPolicy) plays the rest of the turn. Battles go to
-/// VCMI's battle AI and dialogs get default answers. The full chat policy is W6.
+/// Chat models (W6, docs/ai/PLAN-ai-opponents.md): one planning call per turn returns an ordered
+/// list of actions (tool calls generated from AICore's action definitions) plus an intent and
+/// notes. The actions run through ActionExecutor; a shorter re-plan call is made only when an
+/// action fails, a battle is lost, a hero is lost or an enemy hero shows up. Dialogs get a small
+/// call with the current intent (VCMI_AI_DIALOGS=default keeps the rule-based answers); battles
+/// follow VCMI_AI_BATTLES (chat default: VCMI's battle AI; "model": one call per unit turn).
+/// Prompts, observation templates and limits are data in config/ai/ (D10).
 ///
-/// Spend is tracked from the first call: every call counts against the game's budget
-/// (VCMI_AI_MAX_COST_USD, $20 by default, shared by all model players) and the optional per-turn
-/// cap. Calls that would not fit are not made. Errors, timeouts and invalid replies never stall
-/// the game: the scripted fallback plays instead, and every fallback is counted.
+/// Decision models still use milestone B's single pick per turn (W7 replaces it).
+///
+/// Every call counts against the game's budget (VCMI_AI_MAX_COST_USD, shared by all model
+/// players and kept in the save with the notes) and the optional per-turn cap; each call has a
+/// timeout and one retry, each turn a wall-clock limit. When the budget can't pay for another
+/// call, every model player switches to the scripted fallback for the rest of the game and says
+/// so in the in-game chat and the results file. Calls run on AI worker threads with the game-state
+/// lock released, never on the network thread (D11). Each turn's intent goes to the in-game chat,
+/// and every call and turn to a JSON lines transcript.
 class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiResultsReporter
 {
 	std::string opponentId;
 	std::optional<AiRouter::OpponentId> id;
+	std::string displayName; ///< short model name for the in-game chat
 	AiRouter::AiConfig config;
+	PromptLibrary prompts;
 	std::shared_ptr<AiRouter::GameBudget> budget;
 	std::shared_ptr<HttpCancellation> cancellation;
 #ifdef ENABLE_LIBCURL
@@ -45,11 +57,41 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 #endif
 	double inputCostPerToken = 0; ///< from the router's model info, for estimates before a call
 	ScriptedPolicy fallback;
+	Transcript transcript;
 
-	// Per turn, touched only by the turn's worker thread
-	bool consultedThisTurn = false;
-	double turnSpentUsd = 0;
-	std::chrono::steady_clock::time_point turnStarted;
+	/// The turn in progress; touched only by the turn's worker thread
+	struct TurnState
+	{
+		bool planned = false;
+		bool fallback = false; ///< the scripted fallback plays the rest of this turn
+		std::string fallbackReason;
+		int replans = 0;
+		int stepsTaken = 0;
+		std::deque<PlanStep> steps;
+		std::optional<PlanStep> pending; ///< sent to the executor; its result comes with the next state
+		int lostBattlesAtStep = 0;
+		std::set<int64_t> enemyHeroesAtPlan;
+		std::set<int64_t> builtTowns; ///< towns that got a building this turn (one per day)
+		bool endTurnPlanned = false; ///< the plan ended with end_turn
+		bool continued = false; ///< asked to go on once because heroes could still move
+		bool refusedByTurnCap = false; ///< the last planning call was refused by VCMI_AI_MAX_TURN_COST_USD
+		std::vector<JsonNode> log; ///< steps with results, for the transcript
+		bool consultedDecision = false; ///< decision models: the turn's one pick was asked
+		std::chrono::steady_clock::time_point started;
+	};
+	TurnState turn;
+	double turnSpentUsd = 0; ///< guarded by statsMutex (dialog and battle threads add to it)
+	std::atomic<int> failedPlanStreak = 0; ///< turns in a row whose planning call failed; 3+ pauses dialog and battle calls too
+
+	/// Memory shared by the turn, dialog and battle threads
+	mutable std::mutex memoryMutex;
+	std::string intent;
+	std::string notes;
+	std::vector<std::string> lastTurnEvents; ///< what happened in the previous turn, for its prompt
+	std::vector<std::string> turnEvents; ///< what happened in this turn so far
+	int lostBattles = 0;
+	bool modelsStopped = false; ///< the game's budget is used up: fallback for the rest of the game
+	std::string stopReason;
 
 	// Statistics for the results file
 	mutable std::mutex statsMutex;
@@ -59,28 +101,76 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	int64_t calls = 0;
 	int64_t failedCalls = 0;
 	int64_t retries = 0;
+	std::map<std::string, int64_t> callsByPurpose;
 	int64_t modelActions = 0;
+	int64_t failedModelActions = 0;
+	int64_t skippedBattles = 0; ///< moves onto stronger armies the model didn't accept a battle for
 	int64_t fallbackActions = 0;
 	int64_t fallbackTurns = 0;
 	int64_t turns = 0;
 	int64_t skippedForBudget = 0;
 	int64_t skippedForTurnTime = 0;
+	int64_t dialogAnswers = 0;
+	int64_t battleDecisions = 0;
+	int64_t battleFallbacks = 0;
+	int64_t firstDay = 0;
+	int64_t lastDay = 0;
+	std::map<std::string, int64_t> fallbackReasons;
 	std::chrono::milliseconds totalLatency{0};
 	AiRouter::Usage usage;
 
-	/// Asks the model to pick one of the state's options; empty node if it didn't (error, budget, ...)
-	JsonNode consultModel(const JsonNode & state);
-	JsonNode compactState(const JsonNode & state) const;
-	void recordCall(const AiRouter::Usage & callUsage, bool ok, std::chrono::milliseconds latency, const std::string & error);
+	/// "auto" or "model"
+	std::string battlesMode() const;
+	bool chatReady() const;
+	bool stopped() const;
+
+	// Chat calls
+	struct CallResult
+	{
+		bool ok = false;
+		bool refusedByBudget = false;
+		std::string error;
+		AiRouter::ChatResponse response;
+	};
+	/// One chat call with one retry, budget checks, statistics and a transcript line per attempt.
+	/// validate: returns an error for a reply that should be retried, empty if usable.
+	CallResult callChat(const std::string & purpose, const JsonNode & messages, const JsonNode & tools, int maxTokens,
+		const std::function<std::string(const AiRouter::ChatResponse &)> & validate);
 	bool budgetAllows(size_t requestChars);
+	void recordCall(const AiRouter::Usage & callUsage, bool ok, std::chrono::milliseconds latency, const std::string & error, const std::string & purpose);
+	/// Every model player stops calling models for the rest of the game (budget used up)
+	void stopModels(const std::string & reason);
+
+	// Chat turns
+	JsonNode chooseChatAction(const JsonNode & state);
+	/// Asks for a plan (reason empty) or a re-plan; false if no usable plan came back
+	bool plan(const JsonNode & state, const std::string & reason);
+	JsonNode fallbackAction(const JsonNode & state, const std::string & reason);
+	/// Why the result of the pending step calls for a re-plan, empty if it doesn't
+	std::string checkPendingResult(const JsonNode & state);
+
+	// Decision models (milestone B; W7 replaces this)
+	JsonNode consultDecisionModel(const JsonNode & state);
+
+	JsonNode systemMessage(const std::string & text) const;
+	JsonNode userMessage(const std::string & text) const;
+	void say(const std::string & text);
+	void addEvent(const std::string & text);
+	void saveMemory();
+	void loadMemory();
 
 protected:
 	std::string aiName() const override;
 	void onGameStart() override;
 	JsonNode chooseAction(const JsonNode & state) override;
 	void onTurnStarted() override;
+	void onTurnFinished() override;
+	void onTurnEnding() override;
 	bool controlsDialogs() const override;
+	JsonNode answerQuestion(const JsonNode & question) override;
 	bool controlsBattles() const override;
+	JsonNode chooseBattleAction(const JsonNode & battle) override;
+	void onBattleResult(const JsonNode & summary) override;
 	void interrupt() override;
 
 public:

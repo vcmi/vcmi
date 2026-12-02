@@ -362,6 +362,21 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 		gameHandler->sendAndApply(pst);
 	}
 
+	// For tests of save and load in headless games (vcmiclient --save-at-day, --save-name): saved
+	// when the first player's turn of that day has started, like a turn-start autosave, so loading
+	// resumes that turn
+	if(const char * saveDay = std::getenv("VCMI_SAVE_AT_DAY"); !wasAlreadyActing && saveDay && std::atoi(saveDay) > 0
+		&& gameHandler->gameState().day == std::atoi(saveDay) && gameHandler->gameInfo().getPlayerStatus(which) == EPlayerStatus::INGAME)
+	{
+		static int savedOnDay = 0;
+		if(savedOnDay != gameHandler->gameState().day)
+		{
+			savedOnDay = gameHandler->gameState().day;
+			const char * saveName = std::getenv("VCMI_SAVE_NAME");
+			gameHandler->save(saveName && *saveName ? saveName : "Saves/ai-test", PlayerColor::CANNOT_DETERMINE, 0);
+		}
+	}
+
 	assert(!actingPlayers.empty());
 }
 

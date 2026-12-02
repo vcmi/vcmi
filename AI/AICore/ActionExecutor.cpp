@@ -14,6 +14,8 @@
 #include "ServerStatus.h"
 
 #include "../../lib/CCreatureHandler.h"
+#include "../../lib/entities/building/CBuilding.h"
+#include "../../lib/entities/faction/CTown.h"
 #include "../../lib/IGameSettings.h"
 #include "../../lib/constants/NumericConstants.h"
 #include "../../lib/callback/CCallback.h"
@@ -32,10 +34,89 @@ ActionExecutor::ActionExecutor(CCallback & cc, PathfinderCache & paths, ServerSt
 {
 }
 
+const std::vector<ActionDefinition> & ActionExecutor::definitions()
+{
+	static const std::vector<ActionDefinition> result = {
+		{"move", "Walk a hero towards a tile; it stops when out of movement points and continues on later turns only if asked again. "
+			"Stepping onto an object visits it (monsters and enemy heroes or towns mean a battle).",
+			{{"hero", "hero", true, "id of one of our heroes"}, {"to", "tile", true, "destination tile [x, y, z]"}}},
+		{"build", "Build a structure in one of our towns (one per town per day).",
+			{{"town", "town", true, "id of our town"}, {"building", "building", true, "building id"}}},
+		{"recruit", "Recruit creatures in one of our towns into its garrison (use transfer_army afterwards to give them to the visiting hero).",
+			{{"town", "town", true, "id of our town"}, {"creature", "creature", true, "creature id"},
+			 {"amount", "count", true, "how many; capped by what is available and affordable"}}},
+		{"recruit_hero", "Hire a hero in the tavern of one of our towns (2500 gold).",
+			{{"town", "town", true, "id of our town with a tavern"}, {"hero_index", "index", false, "which of the tavern's heroes, 0 or 1"}}},
+		{"transfer_army", "Move a town's garrison into the army of the hero visiting it.",
+			{{"town", "town", true, "id of our town"}, {"hero", "hero", true, "id of the hero in that town"}}},
+		{"build_boat", "Build a boat at a shipyard we own (a town with a shipyard, or a shipyard object).",
+			{{"object", "object", true, "id of the town or shipyard"}}},
+		{"end_turn", "End the turn.", {}},
+	};
+	return result;
+}
+
+const ActionDefinition * ActionExecutor::definition(const std::string & type)
+{
+	for(const auto & entry : definitions())
+		if(entry.type == type)
+			return &entry;
+	return nullptr;
+}
+
+std::string ActionExecutor::checkShape(const JsonNode & action)
+{
+	const std::string & type = action["type"].String();
+	const auto * def = definition(type);
+	if(!def)
+		return "unknown action type '" + type + "'";
+	for(const auto & parameter : def->parameters)
+	{
+		const JsonNode & value = action[parameter.name];
+		if(value.isNull())
+		{
+			if(parameter.required)
+				return "'" + type + "' needs '" + parameter.name + "'";
+			continue;
+		}
+		if(parameter.kind == "tile")
+		{
+			int3 tile;
+			if(!tileFromJson(value, tile))
+				return "'" + parameter.name + "' must be [x, y, z]";
+		}
+		else if(!value.isNumber())
+			return "'" + parameter.name + "' must be an integer";
+	}
+	return {};
+}
+
+bool ActionExecutor::canBuildNow(const CCallback & cc, const CGTownInstance * town, const BuildingID & building)
+{
+	if(cc.canBuildStructure(town, building) != EBuildingState::ALLOWED)
+		return false;
+	// The checks CGameHandler::buildStructure makes beyond canBuildStructure
+	auto it = town->getTown()->buildings.find(building);
+	if(it == town->getTown()->buildings.end())
+		return false;
+	switch(it->second->mode)
+	{
+		case CBuilding::BUILD_NORMAL:
+			return true;
+		case CBuilding::BUILD_GRAIL:
+			return town->getVisitingHero() && town->getVisitingHero()->hasArt(ArtifactID::GRAIL);
+		default:
+			return false;
+	}
+}
+
 JsonNode ActionExecutor::execute(const JsonNode & action, bool & endTurn)
 {
 	const PlayerColor playerID = *cc.getPlayerID();
 	const std::string & type = action["type"].String();
+
+	if(auto problem = checkShape(action); !problem.empty())
+		return errorResult(problem);
 
 	if(type == "end_turn")
 	{
@@ -60,7 +141,7 @@ JsonNode ActionExecutor::execute(const JsonNode & action, bool & endTurn)
 		if(!town || town->getOwner() != playerID)
 			return errorResult("no such town");
 		BuildingID building(static_cast<int32_t>(action["building"].Integer()));
-		if(cc.canBuildStructure(town, building) != EBuildingState::ALLOWED)
+		if(!canBuildNow(cc, town, building))
 			return errorResult("cannot build that now");
 		if(!cc.buildBuilding(town, building))
 			return errorResult("build request failed");
