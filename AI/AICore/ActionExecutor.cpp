@@ -1,0 +1,249 @@
+/*
+ * ActionExecutor.cpp, part of VCMI engine
+ *
+ * Authors: listed in file AUTHORS in main folder
+ *
+ * License: GNU General Public License v2.0 or later
+ * Full text of license available in license.txt file, in main folder
+ *
+ */
+#include "StdInc.h"
+#include "ActionExecutor.h"
+
+#include "AICoreJson.h"
+#include "ServerStatus.h"
+
+#include "../../lib/CCreatureHandler.h"
+#include "../../lib/callback/CCallback.h"
+#include "../../lib/mapObjects/CGHeroInstance.h"
+#include "../../lib/mapObjects/CGTownInstance.h"
+#include "../../lib/mapObjects/IObjectInterface.h"
+#include "../../lib/pathfinder/CGPathNode.h"
+#include "../../lib/pathfinder/PathfinderCache.h"
+
+namespace AICore
+{
+ActionExecutor::ActionExecutor(CCallback & cc, PathfinderCache & paths, ServerStatus & status)
+	: cc(cc)
+	, paths(paths)
+	, status(status)
+{
+}
+
+JsonNode ActionExecutor::execute(const JsonNode & action, bool & endTurn)
+{
+	const PlayerColor playerID = *cc.getPlayerID();
+	const std::string & type = action["type"].String();
+
+	if(type == "end_turn")
+	{
+		endTurn = true;
+		return okResult();
+	}
+
+	if(type == "move")
+	{
+		const auto * hero = cc.getHero(ObjectInstanceID(static_cast<int32_t>(action["hero"].Integer())));
+		if(!hero || hero->getOwner() != playerID)
+			return errorResult("no such hero");
+		int3 destination;
+		if(!tileFromJson(action["to"], destination))
+			return errorResult("'to' must be [x, y, z]");
+		return moveHero(hero, destination);
+	}
+
+	if(type == "build")
+	{
+		const auto * town = cc.getTown(ObjectInstanceID(static_cast<int32_t>(action["town"].Integer())));
+		if(!town || town->getOwner() != playerID)
+			return errorResult("no such town");
+		BuildingID building(static_cast<int32_t>(action["building"].Integer()));
+		if(cc.canBuildStructure(town, building) != EBuildingState::ALLOWED)
+			return errorResult("cannot build that now");
+		if(!cc.buildBuilding(town, building))
+			return errorResult("build request failed");
+		return okResult();
+	}
+
+	if(type == "recruit")
+	{
+		const auto * town = cc.getTown(ObjectInstanceID(static_cast<int32_t>(action["town"].Integer())));
+		if(!town || town->getOwner() != playerID)
+			return errorResult("no such town");
+		CreatureID creature(static_cast<int32_t>(action["creature"].Integer()));
+		int amount = static_cast<int>(action["amount"].Integer());
+
+		int level = -1;
+		int available = 0;
+		for(size_t i = 0; i < town->creatures.size(); ++i)
+		{
+			if(vstd::contains(town->creatures[i].second, creature))
+			{
+				level = static_cast<int>(i);
+				available = town->creatures[i].first;
+			}
+		}
+		if(level < 0)
+			return errorResult("creature not recruitable in this town");
+
+		vstd::amin(amount, available);
+		vstd::amin(amount, cc.getResourceAmount().affordableCount(creature.toCreature()->getFullRecruitCost()));
+		if(amount <= 0)
+			return errorResult("nothing affordable to recruit");
+
+		const CArmedInstance * recruiter = town->getUpperArmy();
+		if(!recruiter->getSlotFor(creature).validSlot())
+			return errorResult("no free army slot");
+
+		cc.recruitCreatures(town, recruiter, creature, amount, level);
+		auto result = okResult();
+		result["amount"].Integer() = amount;
+		return result;
+	}
+
+	if(type == "transfer_army")
+	{
+		// Move every garrison stack of a town into the hero standing in it
+		const auto * town = cc.getTown(ObjectInstanceID(static_cast<int32_t>(action["town"].Integer())));
+		const auto * hero = cc.getHero(ObjectInstanceID(static_cast<int32_t>(action["hero"].Integer())));
+		if(!town || town->getOwner() != playerID || !hero || hero->getOwner() != playerID)
+			return errorResult("no such town or hero");
+		if(town->getVisitingHero() != hero && town->getGarrisonHero() != hero)
+			return errorResult("hero is not in that town");
+		if(town->getGarrisonHero() == hero)
+			return errorResult("hero is garrisoned; its army is already the town's");
+
+		std::vector<std::pair<SlotID, const CCreature *>> stacks;
+		for(const auto & [slot, stack] : town->Slots())
+			if(stack->getType())
+				stacks.emplace_back(slot, stack->getCreature());
+
+		int moved = 0;
+		for(const auto & [slot, creature] : stacks)
+		{
+			SlotID destination = hero->getSlotFor(creature);
+			if(!destination.validSlot())
+				continue;
+			cc.mergeOrSwapStacks(town, hero, slot, destination);
+			++moved;
+		}
+		auto result = okResult();
+		result["stacks_moved"].Integer() = moved;
+		return result;
+	}
+
+	if(type == "build_boat")
+	{
+		// object: one of our towns with a shipyard, or a shipyard we own
+		const auto * object = cc.tryGetObj(ObjectInstanceID(static_cast<int32_t>(action["object"].Integer())));
+		if(!object || object->getOwner() != playerID)
+			return errorResult("no such object of ours");
+		const auto * shipyard = dynamic_cast<const IShipyard *>(object);
+		if(!shipyard)
+			return errorResult("object cannot build boats");
+		if(const auto * town = dynamic_cast<const CGTownInstance *>(object))
+			if(!town->hasBuilt(BuildingID::SHIPYARD))
+				return errorResult("town has no shipyard");
+		if(shipyard->shipyardStatus() != IBoatGenerator::GOOD)
+			return errorResult("boat cannot be built here now (already built, blocked or no water)");
+		ResourceSet cost;
+		shipyard->getBoatCost(cost);
+		if(!cc.getResourceAmount().canAfford(cost))
+			return errorResult("cannot afford a boat");
+		cc.buildBoat(shipyard);
+		return okResult();
+	}
+
+	if(type == "recruit_hero")
+	{
+		const auto * town = cc.getTown(ObjectInstanceID(static_cast<int32_t>(action["town"].Integer())));
+		if(!town || town->getOwner() != playerID)
+			return errorResult("no such town");
+		auto available = cc.getAvailableHeroes(town);
+		if(available.empty())
+			return errorResult("no heroes in tavern");
+		const CGHeroInstance * chosen = available.front();
+		if(action["hero_index"].isNumber())
+		{
+			auto index = static_cast<size_t>(action["hero_index"].Integer());
+			if(index >= available.size())
+				return errorResult("hero_index out of range");
+			chosen = available[index];
+		}
+		cc.recruitHero(town, chosen);
+		return okResult();
+	}
+
+	return errorResult("unknown action type '" + type + "'");
+}
+
+JsonNode ActionExecutor::moveHero(const CGHeroInstance * hero, const int3 & destination)
+{
+	status.waitTillFree();
+	const PlayerColor playerID = *cc.getPlayerID();
+	const ObjectInstanceID heroID = hero->id;
+	const int3 start = hero->visitablePos();
+
+	auto heroStillOurs = [&]() -> const CGHeroInstance *
+	{
+		const auto * h = cc.getHero(heroID);
+		return h && h->getOwner() == playerID ? h : nullptr;
+	};
+
+	if(start == destination)
+	{
+		cc.moveHero(hero, hero->convertFromVisitablePos(destination), false);
+		status.waitTillFree();
+		return okResult();
+	}
+
+	CGPath path;
+	paths.invalidatePaths();
+	if(!paths.getPathsInfo(hero)->getPath(path, destination) || path.nodes.empty())
+		return errorResult("no path");
+
+	// path.nodes runs from the destination (index 0) back to the hero (last index)
+	int steps = 0;
+	for(int i = static_cast<int>(path.nodes.size()) - 1; i > 0; --i)
+	{
+		const CGPathNode & current = path.nodes[i];
+		const CGPathNode & next = path.nodes[i - 1];
+
+		hero = heroStillOurs();
+		if(!hero)
+			break;
+		if(hero->visitablePos() != current.coord)
+			break; // something on the way stopped us
+		if(next.turns > 0)
+			break; // out of movement points for today
+		if(next.isTeleportAction())
+		{
+			// The hero stands on the entrance; entering it opens the exit dialog, which picks this exit
+			status.setPlannedTeleportExit(next.coord);
+			cc.moveHero(hero, hero->pos, false);
+			status.waitTillFree();
+			status.setPlannedTeleportExit(int3(-1));
+			++steps;
+			continue;
+		}
+
+		// Air needs transit; so does stepping onto a teleport we are about to enter on the next step,
+		// so the hero waits on it instead of visiting it (and picking an exit) right away
+		bool transit = next.layer == EPathfindingLayer::AIR || (i >= 2 && path.nodes[i - 2].isTeleportAction());
+		cc.moveHero(hero, hero->convertFromVisitablePos(next.coord), transit, next.layer);
+		status.waitTillFree();
+		++steps;
+	}
+
+	auto result = okResult();
+	result["steps"].Integer() = steps;
+	hero = heroStillOurs();
+	result["hero_alive"].Bool() = hero != nullptr;
+	if(hero)
+	{
+		result["pos"] = tileToJson(hero->visitablePos());
+		result["arrived"].Bool() = hero->visitablePos() == destination;
+	}
+	return result;
+}
+}
