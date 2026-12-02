@@ -43,14 +43,20 @@ public:
 	using CGMarket::CGMarket;
 
 	std::vector<ArtifactID> artifacts; //available artifacts
+	std::map<PlayerColor, std::vector<ArtifactID>> knownArtifacts; //current offer known by each player
 
+	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const override; //reset artifacts for black market every month
 	std::vector<TradeItemBuy> availableItemsIds(EMarketMode mode) const override;
+	MetaString getPopupText(PlayerColor player) const override;
+	std::vector<Component> getPopupComponents(PlayerColor player) const override;
 
 	template <typename Handler> void serialize(Handler &h)
 	{
 		h & static_cast<CGMarket&>(*this);
 		h & artifacts;
+		if(h.hasFeature(Handler::Version::BLACK_MARKET_PLAYER_KNOWLEDGE))
+			h & knownArtifacts;
 	}
 };
 

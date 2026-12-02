@@ -1210,6 +1210,10 @@ void GameStatePackVisitor::visitSetAvailableArtifacts(SetAvailableArtifacts & pa
 		if(auto * bm = dynamic_cast<CGBlackMarket *>(gs.getObjInstance(pack.id)))
 		{
 			bm->artifacts = pack.arts;
+			if(pack.player.isValidPlayer())
+				bm->knownArtifacts[pack.player] = pack.arts;
+			else
+				bm->knownArtifacts.clear();
 		}
 		else
 		{
