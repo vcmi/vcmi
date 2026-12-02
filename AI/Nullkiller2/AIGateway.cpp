@@ -1525,11 +1525,16 @@ void AIGateway::endTurn()
 		return;
 	}
 
+	// The request may fail, so it is repeated until the end of this turn is confirmed. Only this
+	// turn: when the other players are quick, the next turn can already have started (on the
+	// network thread) by the time this check runs, and ending that one too would leave its
+	// making-turn thread acting without a turn while the turn after it starts a second one.
+	const int turn = status.currentTurn();
 	do
 	{
 		cc->endTurn();
 	}
-	while(status.haveTurn()); //for some reasons, our request may fail -> stop requesting end of turn only after we've received a confirmation that it's over
+	while(status.haveTurn(turn));
 
 	logGlobal->info("Player %d (%s) ended turn", playerID, playerID.toString());
 }
@@ -1691,6 +1696,7 @@ void AIStatus::startedTurn()
 {
 	std::unique_lock<std::mutex> lock(mx);
 	havingTurn = true;
+	++turnNumber;
 	cv.notify_all();
 }
 
@@ -1715,6 +1721,18 @@ bool AIStatus::haveTurn()
 {
 	std::unique_lock<std::mutex> lock(mx);
 	return havingTurn;
+}
+
+int AIStatus::currentTurn()
+{
+	std::unique_lock<std::mutex> lock(mx);
+	return turnNumber;
+}
+
+bool AIStatus::haveTurn(int turn)
+{
+	std::unique_lock<std::mutex> lock(mx);
+	return havingTurn && turnNumber == turn;
 }
 
 void AIStatus::attemptedAnsweringQuestion(QuestionID questionID, int answerRequestID)
