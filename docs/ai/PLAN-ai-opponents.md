@@ -1,6 +1,6 @@
 # Plan: pick any AI model as a VCMI opponent
 
-Status (2026-12-02): milestones H (W11, cost indicator, PR #13) and I (W12, subscriptions through Claude Code, PR #14) in review. Milestones A to E in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9, W5 #10, W7 #11, plan update #12; the Nullkiller2 crash fix is #7 (on `develop`). Milestones C, D and E were checked against the user's real LiteLLM proxy on 2026-12-01 (gpt-6-luna as a decision model was not: no OpenAI key). Next: W9, W13, W8. Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
+Status (2026-12-02): milestones H (W11, cost indicator, PR #13), I (W12, subscriptions through Claude Code, PR #14) and the evaluation half of F (W9, PR #15) in review. Milestones A to E in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9, W5 #10, W7 #11, plan update #12; the Nullkiller2 crash fix is #7 (on `develop`). Milestones C, D and E were checked against the user's real LiteLLM proxy on 2026-12-01 (gpt-6-luna as a decision model was not: no OpenAI key). Next: W13, W8. Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
 Owner: the user. Audience: the agent that will build it.
 
 ## 1. Goal
@@ -116,6 +116,22 @@ Code today:
   - Lobby: group "Your subscription (Claude Code / Codex)"; a notice to confirm the first time one is picked; never preselected or remembered for new games. W11's indicator shows calls against `VCMI_AI_MAX_SUBSCRIPTION_CALLS`.
   - **Acceptance on the user's subscription (Claude Code 2.1.309, `cli-claude:haiku` vs Nullkiller2, s2p_seed1, 60-day cap, no API key or proxy):** a full game, Nullkiller2 conquered it on day 46; 49 CLI calls (46 plans, 1 re-plan, 1 dialog; the last was cancelled when the game ended), 0 failed, 0 fallback turns; 5.0 s per call on average (median 4.3 s, max 11.9 s); 90 actions, 1 failed; 179k input tokens (37k of them from the CLI's cache) and 50k output tokens; no credentials or account details in the logs and transcripts.
   - Tests: `AI/python/tests/fake_claude.py` stands in for the CLI (forwards to the mock router, logs the arguments, folder and environment of each call); 6 new C++ tests cover detection, the lock-down flags, the environment, usage limits, timeouts killing the process tree and cancellation.
+- **W9, evaluation batches** ([PR #15](https://github.com/ericmarcos/vcmi-ai/pull/15), branch `w9-eval-batches`, stacked on #14):
+  - `vcmiclient --game-seed N` (`VCMI_GAME_SEED`) sets one game's random seed without changing the settings, so every opponent starts from the same towns, heroes, monsters and treasure (checked: same seed, same resources and armies through day 2).
+  - The results file gives each player's army strength, income, towns, heroes, score and map explored on days 7, 14, 21, 28, 42, 56 and 84 (`strength_by_day`), so losers can be compared too.
+  - `AI/python/eval_batch.py`: games over maps, seeds and both colours, with a report of wins, days survived, strength against the strongest other player on days 7, 14 and 28, and cost, calls and fallbacks per game.
+  - **Mock router, s2p_seed1, seeds 1 to 4, both colours, 60-day cap (8 games each), against Nullkiller2:**
+
+    | Opponent | Wins | Days survived | Army d7 / d14 | Income d7 / d14 | Calls per game |
+    |---|---|---|---|---|---|
+    | Mock chat model | 0 / 8 | 22.5 | 0.90 / 0.39 | 0.31 / 0.16 | 27.5 |
+    | Mock decision model (Jev's API) | 0 / 8 | 23.4 | 1.57 / 0.66 | 0.43 / 0.19 | 149 |
+    | Mock composite | 0 / 8 | 21.6 | 0.88 / 0.80 | 0.29 / 0.16 | 82 |
+    | Nullkiller2 (mirror, a control) | 5 / 8 | 33.3 | | | |
+    | Mock chat model vs another mock chat model | 8 draws | 60 | 1.22 / 1.55 | 1.06 / 1.06 | 77 |
+
+    Mock replies are not strategy; these games check that batches run (40 games, none failed) and show the shape of the losses: the model players keep up in army for a week but have a third of Nullkiller2's income. The mirror shows the colour bias of s2p_seed1 (red won 5 of 8), which is why batches play both colours.
+  - **Real models (one small batch, seed 1, model red, 60-day cap):** Claude Haiku 5.5 lost on day 19 (army 1.06 / 1.81, income 0.40 / 0.20 of Nullkiller2's on days 7 / 14; 33 calls, $0.014); Jev lost on day 20 (army 1.50 / 0.42, income 0.50 / 0.00; 183 calls, $0.011). 0 failed calls. Income is where they fall behind: neither captures mines or builds the economy as Nullkiller2 does.
 - **Fixed: the rare Nullkiller2 crash** ([PR #7](https://github.com/ericmarcos/vcmi-ai/pull/7), on `develop`, an upstream candidate). `AIGateway::endTurn` repeated `EndTurn` while `haveTurn()`; when the other player finished quickly, the next turn had already started by the time of the check, so it was ended too. That turn's thread kept acting without a turn and the following turn started a second making-turn thread: two threads in Nullkiller at once (heap-use-after-free under ASan). Turns are now counted. Reproduced deterministically by holding the old thread 1.5 s outside the lock: 6 of 8 games crashed or hung without the fix, 0 of 8 with it. W6 carries the fix as a cherry-pick until #7 merges.
 - **Fixed while testing W4**: `recruit_hero` didn't check the server's rules (tavern, visiting hero, gold, hero caps), so the server sometimes rejected the hire although the bot saw `ok: true`. The executor now checks them, and the greedy bot only hires when the town has a tavern and no visiting hero.
 - **Fixed: the server refused many battle attacks** ("Attack cannot be performed!", 51 to 267 per 80-day Python-bot game, never in all-Nullkiller2 games). Cause: the option enumerator checked melee options with the older `battleCanAttackFromHex`, while the server validates with the battle-action rules (`BattleActionType::validate`, `isMeleeAttackPossible`), which are stricter in some positions; each refused action cost the unit its turn, and the refusal arrived too late for `failed_battle_actions` to see it. Every battle option is now checked with the server's own `validate`, the chosen action again before it is sent, and refusals that still happen are counted (`battle_end.server_rejected_actions`, `run_match.py`'s `server_rejected_battle_actions`). Same batch: 0 refusals. Branch `aicore-battle-fixes`, with the AICore end-turn race below.
@@ -369,6 +385,8 @@ Each needs a probe test, like the teleport and boat probes.
 - **Eval batches**: headless model vs Nullkiller2 and model vs model, reporting win rate, days to win and cost per game. Reuse heroes-bench's tournament and OpenSkill ideas.
 - **Stability check**: batches of headless games must all exit 0, as in today's checks.
 
+Status: evaluation batches done in PR #15 (see §2). Transcripts, results file and mock router came with W4 to W7; the regression batch is `AI/python/tests/regression_batch.py` (W11). Not done: a rating across many opponents (heroes-bench's OpenSkill tournament).
+
 ### W10. Settings window (later)
 
 - An in-game "AI opponents" settings page, holding:
@@ -455,7 +473,7 @@ Today chat models need a LiteLLM proxy; only decision models can be reached dire
 | C | W6 | A chat model plays a full game headless within budget; cost report | In review: W6 (PR #9), on the AICore fixes (PR #8). Haiku 5.5 played a 60-day-cap game against Nullkiller2 on the real proxy: no stall, 1.54 calls per day, $0.029 |
 | D | W5 | Human vs "Opus 5.5" picked in the lobby; save and load keep it | In review: W5 (PR #10). Two router models on l4p_seed2 kept their slots through save and load on the real proxy; the GUI picker checked with screenshots, hand checks listed in the PR |
 | E | W7 | Jev and `gpt-6-luna` battles; composite profile | In review: W7 (PR #11). Jev played a full game on the real proxy (battle decisions 0.38 s on average, 0 refused actions, $0.028); composite profile done. `gpt-6-luna` untested (no OpenAI key; the proxy serves it as a chat model) |
-| F | W8, W9 | Model opponents use markets, exchanges and spells; eval batches with win rates | |
+| F | W8, W9 | Model opponents use markets, exchanges and spells; eval batches with win rates | In review: W9 (PR #15): eval batches with the same seeds per opponent, mock and one small real batch. W8 next |
 | G | W10 | Settings window, keychain | |
 | H | W11 | The player sees the game's AI spend against its cap while playing; lobby cost estimates | In review: W11 (PR #13). Checked with screenshots at 800×600 and headless save/load against the mock router |
 | I | W12 | A chat model plans through the player's own signed-in `claude` or `codex` CLI, picked explicitly in the lobby | In review: W12 (PR #14). Claude Code 2.1.309 checked in a spike and an acceptance game; Codex not installed, so greyed |
@@ -509,6 +527,7 @@ Precedence: flag, then process env var, then env file, then settings, then defau
 | `VCMI_AI_ENV_FILE` | `--ai-env-file` | `ai.env` in the user config folder | Env file to read |
 | (none) | `--opponent <color>=<id>` | none | Opponent per player; repeatable |
 | `VCMI_MAX_DAYS` | `--max-days` | none | Day cap (exists) |
+| `VCMI_GAME_SEED` | `--game-seed` | none (random) | Random seed of a new game, for the same start across opponents |
 | `VCMI_RESULTS_FILE` | `--results` | none | Results JSON path (exists) |
 | `VCMI_AI_TEST_CHAT_MODEL` | (tests) | none | Opponent id the tests use for a chat model |
 | `VCMI_AI_TEST_DECISION_MODELS` | (tests) | none | Comma-separated decision-model opponent ids for tests |

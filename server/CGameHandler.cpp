@@ -517,6 +517,9 @@ void CGameHandler::init(StartInfo *si, Load::ProgressAccumulator & progressTrack
 	CMapService mapService;
 	gs = std::make_shared<CGameState>();
 	int requestedSeed = settings["server"]["seed"].Integer();
+	// vcmiclient --game-seed: one game's seed, without changing the settings
+	if(const char * seed = std::getenv("VCMI_GAME_SEED"))
+		requestedSeed = std::atoi(seed);
 	randomizer = std::make_unique<GameRandomizer>(*gs);
 	if (requestedSeed != 0)
 		randomizer->setSeed(requestedSeed);
