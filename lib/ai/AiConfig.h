@@ -94,6 +94,8 @@ public:
 	double maxCostUsd() const { return getNumber("VCMI_AI_MAX_COST_USD"); }
 	/// 0 = no cap per turn
 	double maxTurnCostUsd() const { return getNumber("VCMI_AI_MAX_TURN_COST_USD"); }
+	/// Calls per game for players on a subscription CLI (W12), all together; 0 = no cap
+	int64_t maxSubscriptionCalls() const { return static_cast<int64_t>(getNumber("VCMI_AI_MAX_SUBSCRIPTION_CALLS")); }
 	std::chrono::milliseconds callTimeout() const;
 	std::chrono::milliseconds turnTimeout() const;
 	std::string transcriptsDir() const { return get("VCMI_AI_TRANSCRIPTS_DIR"); }

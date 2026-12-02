@@ -189,8 +189,7 @@ void ModelAI::onGameStart()
 		logAi->error("ModelAI: %s", problem);
 
 	const StartInfo * startInfo = cc->getStartInfo();
-	const std::string gameKey = startInfo ? std::to_string(startInfo->startTime) + "|" + startInfo->fileURI : "game";
-	budget = AiRouter::GameBudget::forGame(gameKey, config.maxCostUsd());
+	budget = AiRouter::GameBudget::forGame(AiRouter::GameBudget::keyOf(startInfo), config.maxCostUsd(), config.maxSubscriptionCalls());
 	loadMemory();
 
 	const std::string player = playerID.toString();
@@ -295,7 +294,7 @@ void ModelAI::loadMemory()
 	for(const auto & event : saved["last_turn"].Vector())
 		lastTurnEvents.push_back(event.String());
 	const double spent = saved["budget"]["spent_usd"].Float();
-	budget->restore(spent, saved["budget"]["calls"].Integer());
+	budget->restore(spent, saved["budget"]["calls"].Integer(), saved["budget"]["subscription_calls"].Integer());
 	logAi->info("ModelAI: player %s restored its notes (%d characters) and the game's spend so far ($%.4f) from the save",
 		playerID.toString(), notes.size(), budget->spent());
 }
@@ -318,6 +317,8 @@ void ModelAI::saveMemory()
 	JsonNode spent = budget->toJson();
 	memory["budget"]["spent_usd"] = spent["spent_usd"];
 	memory["budget"]["calls"] = spent["calls"];
+	if(!spent["subscription_calls"].isNull())
+		memory["budget"]["subscription_calls"] = spent["subscription_calls"];
 	local["modelAI"] = memory;
 	cc->saveLocalState(local);
 }
@@ -749,7 +750,8 @@ bool ModelAI::budgetAllows(size_t requestChars)
 	const double estimate = static_cast<double>(requestChars) * TOKENS_PER_CHAR * inputCostPerToken;
 	if(!budget->allows(estimate))
 	{
-		stopModels(boost::str(boost::format("The AI budget for this game ($%.2f) is used up") % budget->cap()));
+		// no amounts: the chat reaches guests too, and only the host sees the spend (W11)
+		stopModels("The AI budget for this game is used up");
 		return false;
 	}
 	const double turnCap = config.maxTurnCostUsd();
@@ -759,7 +761,7 @@ bool ModelAI::budgetAllows(size_t requestChars)
 
 void ModelAI::recordCall(const AiRouter::Usage & callUsage, bool ok, std::chrono::milliseconds latency, const std::string & error, const std::string & purpose)
 {
-	budget->record(playerID.toString(), callUsage);
+	budget->record(playerID.toString(), callUsage, latency, ok);
 	std::lock_guard lock(statsMutex);
 	turnSpentUsd += callUsage.costUsd;
 	++calls;

@@ -278,6 +278,85 @@ TEST(ModelAiTest, budgetIsRestoredAndStopsModelsOnce)
 	EXPECT_EQ(budget.toJson()["models_stopped"].String(), "used up");
 }
 
+TEST(ModelAiTest, budgetWarnsOnceAtEachThreshold)
+{
+	AiRouter::GameBudget budget("test-game", 1.0, 10);
+	AiRouter::Usage call;
+	call.costUsd = 0.3;
+	call.costReported = true;
+	budget.record("red", call);
+	EXPECT_TRUE(budget.takeWarnings().empty());
+	budget.record("red", call); // 60 %
+	auto warnings = budget.takeWarnings();
+	ASSERT_EQ(warnings.size(), 1);
+	EXPECT_FALSE(warnings[0].calls);
+	EXPECT_EQ(warnings[0].percent, 50);
+	EXPECT_TRUE(budget.takeWarnings().empty()) << "taken once";
+	call.costUsd = 0.5;
+	call.costReported = false;
+	budget.record("blue", call); // 110 %: 80 and 100 at once
+	warnings = budget.takeWarnings();
+	ASSERT_EQ(warnings.size(), 2);
+	EXPECT_EQ(warnings[0].percent, 80);
+	EXPECT_EQ(warnings[1].percent, 100);
+	EXPECT_EQ(budget.toJson()["warnings"].Vector().size(), 3);
+
+	const auto players = budget.players();
+	EXPECT_DOUBLE_EQ(players.at("red").reportedUsd, 0.6);
+	EXPECT_DOUBLE_EQ(players.at("blue").estimatedUsd, 0.5);
+	EXPECT_TRUE(budget.hasEstimates());
+
+	// after loading a save, thresholds already passed stay quiet
+	AiRouter::GameBudget loaded("test-game", 1.0);
+	loaded.restore(0.85, 20);
+	call.costUsd = 0.01;
+	loaded.record("red", call);
+	EXPECT_TRUE(loaded.takeWarnings().empty());
+}
+
+TEST(ModelAiTest, subscriptionCallsCountAgainstTheCallCapNotDollars)
+{
+	AiRouter::GameBudget budget("test-game", 1.0, 4);
+	AiRouter::Usage call;
+	call.inputTokens = 1000;
+	call.costUsd = 0.2; // what the CLI says the call would cost on an API
+	for(int i = 0; i < 2; ++i)
+	{
+		EXPECT_TRUE(budget.allowsSubscriptionCall());
+		budget.record("red", call, std::chrono::milliseconds(4000), true, true);
+	}
+	EXPECT_DOUBLE_EQ(budget.spent(), 0);
+	EXPECT_EQ(budget.subscriptionCallsMade(), 2);
+	auto warnings = budget.takeWarnings();
+	ASSERT_EQ(warnings.size(), 1);
+	EXPECT_TRUE(warnings[0].calls);
+	EXPECT_EQ(warnings[0].percent, 50);
+	budget.record("red", call, std::chrono::milliseconds(4000), true, true);
+	budget.record("red", call, std::chrono::milliseconds(4000), false, true);
+	EXPECT_FALSE(budget.allowsSubscriptionCall());
+	const auto spend = budget.players().at("red");
+	EXPECT_TRUE(spend.subscription);
+	EXPECT_EQ(spend.calls, 4);
+	EXPECT_EQ(spend.failedCalls, 1);
+	EXPECT_EQ(spend.usage.inputTokens, 4000);
+	EXPECT_EQ(budget.toJson()["players"]["red"]["avg_latency_ms"].Integer(), 4000);
+	EXPECT_EQ(budget.toJson()["subscription_calls"].Integer(), 4);
+}
+
+TEST(ModelAiTest, lobbyCostEstimates)
+{
+	AiRouter::ModelInfo chat;
+	chat.inputCostPerToken = 1e-6;
+	chat.outputCostPerToken = 5e-6;
+	// 60 days of 4,000 input and 500 output tokens
+	EXPECT_NEAR(*AiRouter::estimateGameCostUsd(chat, 60), 60 * (0.004 + 0.0025), 1e-9);
+	AiRouter::ModelInfo decision;
+	decision.kind = AiRouter::ModelKind::DECISION;
+	decision.inputCostPerToken = 1e-7;
+	EXPECT_NEAR(*AiRouter::estimateGameCostUsd(decision, 60), 60 * 13 * 700 * 1e-7, 1e-9);
+	EXPECT_FALSE(AiRouter::estimateGameCostUsd(AiRouter::ModelInfo(), 60).has_value()) << "no prices, no estimate";
+}
+
 TEST(ModelAiTest, opponentDisplayNames)
 {
 	EXPECT_EQ(AiRouter::displayName("litellm:global.anthropic.claude-haiku-5-5"), "Claude Haiku 5.5");

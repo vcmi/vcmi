@@ -17,6 +17,7 @@
 #include "../windows/InfoWindows.h"
 
 #include "../../lib/CConfigHandler.h"
+#include "../../lib/ai/AiBudget.h"
 #include "../../lib/ai/AiCatalog.h"
 #include "../../lib/ai/AiConfig.h"
 #include "../../lib/texts/MetaString.h"
@@ -46,6 +47,32 @@ std::string battlesFor(const AiRouter::AiConfig & config, AiRouter::ModelKind ki
 	if(mode.empty())
 		mode = kind == AiRouter::ModelKind::DECISION ? "model" : "auto";
 	return mode == "model" ? "the model, one decision per unit turn" : "VCMI's battle AI";
+}
+
+/// Days the lobby's cost estimate covers
+constexpr int ESTIMATE_DAYS = 60;
+
+/// "~$0.03 per 60 days" (short: "~$0.03/60d") for one model, or the sum of a composite's chat and
+/// decision model; empty if a price is unknown
+std::string estimateText(const std::vector<const AiRouter::ModelInfo *> & models, bool shortForm = false)
+{
+	double total = 0;
+	for(const auto * model : models)
+	{
+		auto cost = model ? AiRouter::estimateGameCostUsd(*model, ESTIMATE_DAYS) : std::nullopt;
+		if(!cost)
+			return "";
+		total += *cost;
+	}
+	const std::string amount = boost::str(boost::format(total < 0.1 ? "~$%.3f" : "~$%.2f") % total);
+	return amount + (shortForm ? "/" + std::to_string(ESTIMATE_DAYS) + "d" : " per " + std::to_string(ESTIMATE_DAYS) + " days");
+}
+
+/// Estimate and cap for the details popup
+std::string costLines(const std::string & estimate, double capUsd)
+{
+	std::string text = "\nEstimated cost: " + (estimate.empty() ? std::string("unknown (the router lists no prices)") : estimate + ", from the listed prices and the tokens a game used in our tests; an estimate, not a promise");
+	return text + "\nThe game's AI spend is capped at " + boost::str(boost::format("$%.2f") % capUsd) + " for all model players together";
 }
 
 std::string price(double perToken)
@@ -216,7 +243,8 @@ std::vector<OpponentChoice> OpponentCatalog::choices(const std::string & current
 		choice.id = model.opponentId;
 		const std::string name = AiRouter::displayName(model.opponentId);
 		choice.selectable = model.available;
-		choice.label = model.available ? name : grey(name + " - " + model.unavailableReason);
+		const std::string estimate = estimateText({&model}, true);
+		choice.label = model.available ? (estimate.empty() ? name : name + "  " + grey(estimate)) : grey(name + " - " + model.unavailableReason);
 		choice.reason = model.available ? "" : name + " can't be picked: " + model.unavailableReason + ".";
 		result.push_back(choice);
 	};
@@ -275,6 +303,13 @@ std::vector<OpponentChoice> OpponentCatalog::choices(const std::string & current
 				OpponentChoice choice;
 				choice.id = "composite:" + currentChat->toString() + "+" + decider->opponentId;
 				choice.label = AiRouter::displayName(choice.id);
+				const AiRouter::ModelInfo * chatInfo = nullptr;
+				for(const auto & model : state->models)
+					if(model.opponentId == currentChat->toString())
+						chatInfo = &model;
+				const std::string estimate = estimateText({chatInfo, decider}, true);
+				if(!estimate.empty())
+					choice.label += "  " + grey(estimate);
 				choice.selectable = true;
 				result.push_back(choice);
 			}
@@ -321,9 +356,20 @@ std::string OpponentCatalog::describe(const std::string & opponentId) const
 
 	if(auto parts = id->compositeParts())
 	{
-		return name + "\n\nId: " + opponentId + "\nKind: chat model for the turns and dialogs, decision model for the battles"
+		std::string text = name + "\n\nId: " + opponentId + "\nKind: chat model for the turns and dialogs, decision model for the battles"
 			+ "\nTurns: " + AiRouter::displayName(parts->first.toString()) + " (" + parts->first.toString() + ")"
 			+ "\nBattles: " + AiRouter::displayName(parts->second.toString()) + " (" + parts->second.toString() + "), one decision per unit turn; when it is unsure, the chat model decides";
+		std::lock_guard lock(state->mx);
+		const AiRouter::ModelInfo * chatInfo = nullptr;
+		const AiRouter::ModelInfo * decisionInfo = nullptr;
+		for(const auto & model : state->models)
+		{
+			if(model.opponentId == parts->first.toString())
+				chatInfo = &model;
+			if(model.opponentId == parts->second.toString())
+				decisionInfo = &model;
+		}
+		return text + costLines(estimateText({chatInfo, decisionInfo}), state->config.maxCostUsd());
 	}
 
 	std::lock_guard lock(state->mx);
@@ -341,7 +387,7 @@ std::string OpponentCatalog::describe(const std::string & opponentId) const
 			text += "\nPrice per million tokens: " + price(model.inputCostPerToken) + " in, " + price(model.outputCostPerToken) + " out";
 		if(!model.available)
 			text += "\nUnavailable: " + model.unavailableReason;
-		return text + "\n\nGame state is sent to the AI router and the model's provider. The game's AI spend is capped at " + boost::str(boost::format("$%.2f") % state->config.maxCostUsd()) + ".";
+		return text + costLines(estimateText({&model}), state->config.maxCostUsd()) + "\n\nGame state is sent to the AI router and the model's provider.";
 	}
 	if(state->loadedOnce)
 		text += "\n\nThe AI router does not list this model now; the scripted fallback would play.";

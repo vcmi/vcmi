@@ -12,6 +12,7 @@ set(vcmiclientcommon_SRCS
 	adventureMap/CResDataBar.cpp
 	adventureMap/MapAudioPlayer.cpp
 	adventureMap/TurnTimerWidget.cpp
+	adventureMap/AiCostWidget.cpp
 
 	battle/BattleActionsController.cpp
 	battle/BattleAnimationClasses.cpp
@@ -221,6 +222,7 @@ set(vcmiclientcommon_HEADERS
 	adventureMap/CResDataBar.h
 	adventureMap/MapAudioPlayer.h
 	adventureMap/TurnTimerWidget.h
+	adventureMap/AiCostWidget.h
 
 	battle/BattleActionEntry.h
 	battle/BattleActionsController.h
