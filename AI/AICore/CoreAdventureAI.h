@@ -25,7 +25,7 @@ class PlayerView;
 
 /// Adventure AI that sees the game through PlayerView, acts through ActionExecutor and waits for
 /// the server with ServerStatus. Front ends only decide: ExternalAI asks a process over a socket,
-/// ModelAI asks AI models. All decisions use the protocol v2 JSON messages (see ai/python/README.md):
+/// ModelAI asks AI models. All decisions use the protocol v2 JSON messages (see AI/python/README.md):
 ///   state -> action, question -> answer, battle -> battle action; notifications: battle_end, game_over.
 /// Every "state" carries "options", the adventure-map actions the server would accept now.
 class DLL_EXPORT CoreAdventureAI : public CAdventureAI
