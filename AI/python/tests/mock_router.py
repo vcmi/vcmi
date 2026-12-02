@@ -18,7 +18,8 @@ Model names steer the behaviour, so one server covers success and failure paths:
   refuse/...   decision APIs answer with a refusal
   nocost/...   no x-litellm-response-cost header (cost must be estimated)
   badjson/...  a 200 response that is not JSON
-Decisions pick the first option, or the option whose value contains "end_turn" if --prefer-end-turn.
+Decisions pick the first option, or the option whose value contains "end_turn" if --prefer-end-turn;
+--decision-mode play varies the picks (and answers with low confidence now and then) so whole games run.
 
 Chat calls whose tools look like ModelAI's (a "note" tool for turn plans, "answer" for dialogs,
 "battle_action" for battles) get plausible replies, so full games run at no cost: a plan is a note,
@@ -302,7 +303,23 @@ class Handler(BaseHTTPRequestHandler):
             for value in values:
                 if "end_turn" in str(value):
                     return value
+        if self.server.args.decision_mode == "play":
+            # varied picks so whole games run: end_turn every sixth call, else one of the first four
+            with self.server.lock:
+                self.server.counter += 1
+                n = self.server.counter
+            ends = [v for v in values if "end_turn" in str(v)]
+            if ends and n % 6 == 0:
+                return ends[0]
+            others = [v for v in values if "end_turn" not in str(v)] or values
+            return others[n % min(4, len(others))]
         return values[0]
+
+    def _confidence(self) -> float:
+        """0.9, or 0.1 every seventh decision in play mode (to exercise low-confidence fallbacks)."""
+        if self.server.args.decision_mode == "play" and self.server.counter % 7 == 0:
+            return 0.1
+        return 0.9
 
     def _openai_decision(self, body: dict, model: str):
         # As strict as LiteLLM's /v1/decisions: a string, or user messages with input_text / input_image parts
@@ -331,8 +348,9 @@ class Handler(BaseHTTPRequestHandler):
             if len(set(map(json.dumps, values))) != len(values):
                 return self._error(400, "choice values must be unique")
             pick = self._pick(values)
-            answers.append({"type": "choice", "name": q.get("name"), "choice": pick, "confidence": 0.9,
-                            "probabilities": [{"value": v, "probability": 0.9 if v == pick else 0.1 / (len(values) - 1)}
+            confidence = self._confidence()
+            answers.append({"type": "choice", "name": q.get("name"), "choice": pick, "confidence": confidence,
+                            "probabilities": [{"value": v, "probability": confidence if v == pick else (1 - confidence) / (len(values) - 1)}
                                               for v in values]})
         input_tokens = tokens_of(body.get("input")) + tokens_of(questions)
         reply = {"model": model, "answers": answers,
@@ -393,6 +411,8 @@ def main() -> int:
                    help="add x-litellm-response-cost to /v1/decisions replies (LiteLLM routing)")
     p.add_argument("--chat-mode", choices=["play", "first"], default="play",
                    help="play: ModelAI-shaped plans and answers (default); first: one call of the first tool")
+    p.add_argument("--decision-mode", choices=["first", "play"], default="first",
+                   help="first: decisions pick the first option (default); play: varied picks and some low confidence")
     p.add_argument("--fail-plans", action="store_true",
                    help="ModelAI turn plans fail with HTTP 500 (dialog and battle calls still work)")
     p.add_argument("--replay", help="ModelAI transcript (.jsonl) whose recorded replies are played back")

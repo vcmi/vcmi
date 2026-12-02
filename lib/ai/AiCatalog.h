@@ -20,7 +20,9 @@ class LiteLlmClient;
 
 /// A parsed opponent id, "<router>:<model>":
 ///   builtin:Nullkiller2, external:7777, litellm:anthropic/claude-opus-5-5,
-///   litellm-decisions:openai/gpt-6-luna, openai-decisions:gpt-6-luna, openrouter-decisions:typesafe/jev-1.14
+///   litellm-decisions:openai/gpt-6-luna, openai-decisions:gpt-6-luna, openrouter-decisions:typesafe/jev-1.14,
+///   composite:<chat model id>+<decision model id> (D6: the chat model plays the turns and dialogs,
+///   the decision model the battles), e.g. composite:litellm:claude-haiku-5-5+litellm-decisions:openrouter/jev
 struct DLL_LINKAGE OpponentId
 {
 	std::string router;
@@ -34,7 +36,10 @@ struct DLL_LINKAGE OpponentId
 	bool isExternal() const { return router == "external"; }
 	/// Served by a router (ModelAI)
 	bool isModel() const { return !isBuiltin() && !isExternal(); }
+	bool isComposite() const { return router == "composite"; }
 	ModelKind kind() const;
+	/// For a composite id: the chat model (strategy) and the decision model (battles)
+	std::optional<std::pair<OpponentId, OpponentId>> compositeParts() const;
 };
 
 /// A short name for people: "litellm:global.anthropic.claude-opus-5-5" -> "Claude Opus 5.5",

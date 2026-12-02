@@ -575,9 +575,13 @@ void CServerHandler::applyRememberedOpponents()
 		return;
 
 	// The picker never sets an empty opponent (it offers Nullkiller2 by name), so an empty computer
-	// slot has not been chosen yet: also after the map is selected again, which resets the slots
+	// slot has not been chosen yet: also after the map is selected again, which resets the slots.
+	// Colours given with --opponent are left to applyCommandLineOpponents.
+	const JsonNode & commandLine = settings["session"]["opponents"];
 	for(const auto & [color, player] : si->playerInfos)
 	{
+		if(commandLine.isStruct() && commandLine.Struct().count(color.toString()))
+			continue;
 		const std::string opponent = remembered[color.toString()].String();
 		if(opponent.empty() || !player.opponent.empty() || !player.isControlledByAI())
 			continue;

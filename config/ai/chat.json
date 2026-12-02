@@ -2,7 +2,7 @@
 // Edit and restart the game to tune them; no rebuild needed. See docs/ai/PLAN-ai-opponents.md (W6, D10).
 // "version" goes into every transcript line, so change it whenever a prompt or template changes.
 {
-	"version" : "chat-v2",
+	"version" : "chat-v3",
 
 	"prompts" : {
 		"system" : "config/ai/prompts/chat-system.txt",
@@ -10,7 +10,8 @@
 		"replan" : "config/ai/prompts/chat-replan.txt",
 		"dialog" : "config/ai/prompts/chat-dialog.txt",
 		"battle" : "config/ai/prompts/chat-battle.txt",
-		"decisionContext" : "config/ai/prompts/decision-context.txt"
+		"decisionContext" : "config/ai/prompts/decision-context.txt",
+		"decisionBattleContext" : "config/ai/prompts/decision-battle-context.txt"
 	},
 
 	"limits" : {
@@ -26,7 +27,14 @@
 		"notesMaxChars" : 800,      // memory kept between turns (and in the save)
 		"intentMaxChars" : 240,     // the intent shown in the in-game chat
 		"battleOptions" : 32,       // battle options offered per unit turn, after pruning
-		"battleRatioToEngage" : 1.0 // a move onto an army stronger than this times the hero's needs accept_battle
+		"battleRatioToEngage" : 1.0, // a move onto an army stronger than this times the hero's needs accept_battle (decision models: is not offered)
+
+		// Decision models (W7)
+		"decisionsPerTurn" : 30,       // single decisions per turn on the adventure map, then the turn ends
+		"decisionOptions" : 40,        // adventure options offered per decision
+		"decisionBattleOptions" : 32,  // battle options offered per unit turn, after pruning
+		"decisionMinConfidence" : 1.5, // times a uniform pick (1 / options): below it the fallback plays the step (BattleAI, or the chat model in composites)
+		"battleCallTimeoutS" : 10      // timeout of one battle call (decision, or chat model in battle mode)
 	},
 
 	// Show each turn's intent in the in-game chat (also written to the transcript)

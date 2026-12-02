@@ -23,7 +23,7 @@ namespace AiRouter
 namespace
 {
 const std::vector<std::string> knownRouters = {
-	"builtin", "external", "litellm", "litellm-decisions", "openai-decisions", "openrouter-decisions"
+	"builtin", "external", "litellm", "litellm-decisions", "openai-decisions", "openrouter-decisions", "composite"
 };
 
 /// Decision models offered directly (no LiteLLM) when their provider key is set
@@ -50,7 +50,25 @@ std::optional<OpponentId> OpponentId::parse(const std::string & id)
 		if(port <= 0 || port > 65535)
 			return std::nullopt;
 	}
+	if(result.isComposite() && !result.compositeParts())
+		return std::nullopt;
 	return result;
+}
+
+std::optional<std::pair<OpponentId, OpponentId>> OpponentId::compositeParts() const
+{
+	if(!isComposite())
+		return std::nullopt;
+	// "<chat id>+<decision id>": the split where the left is a chat model and the right a decision model
+	for(size_t plus = model.find('+'); plus != std::string::npos; plus = model.find('+', plus + 1))
+	{
+		auto strategy = parse(model.substr(0, plus));
+		auto battles = parse(model.substr(plus + 1));
+		if(strategy && battles && strategy->isModel() && !strategy->isComposite() && strategy->kind() == ModelKind::CHAT
+			&& battles->isModel() && battles->kind() == ModelKind::DECISION)
+			return std::make_pair(*strategy, *battles);
+	}
+	return std::nullopt;
 }
 
 std::string OpponentId::toString() const
@@ -74,6 +92,8 @@ std::string displayName(const std::string & opponentId)
 		return id->model;
 	if(id->isExternal())
 		return "External bot (port " + id->model + ")";
+	if(auto parts = id->compositeParts())
+		return displayName(parts->first.toString()) + " + " + displayName(parts->second.toString());
 
 	std::string name = id->model;
 	auto slash = name.rfind('/');

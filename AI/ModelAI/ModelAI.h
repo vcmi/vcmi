@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include "BattleOptions.h"
 #include "ChatObservation.h"
 #include "PromptLibrary.h"
 #include "ScriptedPolicy.h"
@@ -51,9 +52,13 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	PromptLibrary prompts;
 	std::shared_ptr<AiRouter::GameBudget> budget;
 	std::shared_ptr<HttpCancellation> cancellation;
+	/// The decision model that plays battles: the opponent itself for decision models, the second
+	/// half of a composite id (D6: chat model for the turns, decision model for battles)
+	std::optional<AiRouter::OpponentId> battleId;
 #ifdef ENABLE_LIBCURL
 	std::unique_ptr<HttpClient> http;
 	AiRouter::ModelClients clients;
+	AiRouter::ModelClients battleClients; ///< composites only
 #endif
 	double inputCostPerToken = 0; ///< from the router's model info, for estimates before a call
 	ScriptedPolicy fallback;
@@ -76,12 +81,18 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 		bool continued = false; ///< asked to go on once because heroes could still move
 		bool refusedByTurnCap = false; ///< the last planning call was refused by VCMI_AI_MAX_TURN_COST_USD
 		std::vector<JsonNode> log; ///< steps with results, for the transcript
-		bool consultedDecision = false; ///< decision models: the turn's one pick was asked
+		int decisionsTaken = 0; ///< decision models: picks made this turn
+		std::string pendingOption; ///< decision models: the option sent to the executor
+		std::set<std::string> failedOptions; ///< decision models: options that failed this turn, and moves already made
 		std::chrono::steady_clock::time_point started;
 	};
 	TurnState turn;
 	double turnSpentUsd = 0; ///< guarded by statsMutex (dialog and battle threads add to it)
 	std::atomic<int> failedPlanStreak = 0; ///< turns in a row whose planning call failed; 3+ pauses dialog and battle calls too
+	std::atomic<int> failedDecisionStreak = 0; ///< decision calls in a row that failed; 3+ lets only every 8th through
+	std::atomic<int> decisionsHeldBack = 0;
+	/// Whether to skip a decision call because the last ones all failed (router down)
+	bool holdBackDecision();
 
 	/// Memory shared by the turn, dialog and battle threads
 	mutable std::mutex memoryMutex;
@@ -113,6 +124,15 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	int64_t dialogAnswers = 0;
 	int64_t battleDecisions = 0;
 	int64_t battleFallbacks = 0;
+	int64_t decisions = 0; ///< decision-model picks on the adventure map
+	int64_t lowConfidence = 0; ///< adventure picks below decisionMinConfidence (the fallback played the step)
+	int64_t battleLowConfidence = 0; ///< battle picks below it (BattleAI, or the chat model in composites, played)
+	int64_t chatBattleRescues = 0; ///< composites: low-confidence battle picks the chat model made instead
+	std::chrono::milliseconds battleDecisionLatency{0}; ///< wall time of battle decisions, retries included
+	int64_t battleDecisionCalls = 0;
+	std::chrono::milliseconds adventureDecisionLatency{0};
+	double confidenceSum = 0;
+	int64_t confidenceCount = 0;
 	int64_t firstDay = 0;
 	int64_t lastDay = 0;
 	std::map<std::string, int64_t> fallbackReasons;
@@ -135,7 +155,7 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	/// One chat call with one retry, budget checks, statistics and a transcript line per attempt.
 	/// validate: returns an error for a reply that should be retried, empty if usable.
 	CallResult callChat(const std::string & purpose, const JsonNode & messages, const JsonNode & tools, int maxTokens,
-		const std::function<std::string(const AiRouter::ChatResponse &)> & validate);
+		const std::function<std::string(const AiRouter::ChatResponse &)> & validate, std::chrono::milliseconds timeout = std::chrono::milliseconds(0));
 	bool budgetAllows(size_t requestChars);
 	void recordCall(const AiRouter::Usage & callUsage, bool ok, std::chrono::milliseconds latency, const std::string & error, const std::string & purpose);
 	/// Every model player stops calling models for the rest of the game (budget used up)
@@ -149,8 +169,19 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	/// Why the result of the pending step calls for a re-plan, empty if it doesn't
 	std::string checkPendingResult(const JsonNode & state);
 
-	// Decision models (milestone B; W7 replaces this)
-	JsonNode consultDecisionModel(const JsonNode & state);
+	// Decision models (W7)
+	const AiRouter::IDecisionClient * battleDecider() const;
+	struct DecisionResult
+	{
+		bool ok = false;
+		bool refusedByBudget = false;
+		AiRouter::DecisionResponse response;
+	};
+	/// One decision call with one retry, budget checks, statistics and a transcript line
+	DecisionResult callDecision(const std::string & purpose, const AiRouter::IDecisionClient & client, const AiRouter::DecisionRequest & request);
+	JsonNode chooseDecisionAction(const JsonNode & state);
+	JsonNode decisionBattleAction(const JsonNode & battle, const std::vector<BattleChoice> & choices);
+	JsonNode chatBattleAction(const JsonNode & battle, const std::vector<BattleChoice> & choices);
 
 	JsonNode systemMessage(const std::string & text) const;
 	JsonNode userMessage(const std::string & text) const;

@@ -42,9 +42,10 @@ public:
 	/// One line about the router: "Router: 50 models", "Router unreachable: ...", "No AI router configured"
 	std::string routerStatus() const;
 
-	/// Every line of the picker, in groups: VCMI, chat models by provider, decision models, external bot
-	/// (only when enabled in settings), then the refresh line
-	std::vector<OpponentChoice> choices() const;
+	/// Every line of the picker, in groups: VCMI, chat models by provider, decision models, the slot's
+	/// chat model paired with each decision model for battles (composites, D6), external bot (only
+	/// when enabled in settings), then the refresh line. current: the slot's opponent now
+	std::vector<OpponentChoice> choices(const std::string & current = {}) const;
 	/// Right-click text for an opponent id: name, id, kind, who plays its battles, availability
 	std::string describe(const std::string & opponentId) const;
 
