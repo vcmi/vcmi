@@ -239,6 +239,14 @@ void CClient::initPlayerInterfaces()
 						alliedToHuman = true;
 
 				auto AiToGive = aiNameForPlayer(playerInfo.second, false, alliedToHuman);
+				// Comma-separated colours to hand to an external controller, e.g. VCMI_EXTERNAL_AI_PLAYERS=red
+				if(const char * externalPlayers = std::getenv("VCMI_EXTERNAL_AI_PLAYERS"))
+				{
+					std::vector<std::string> colours;
+					boost::split(colours, std::string(externalPlayers), boost::is_any_of(","));
+					if(vstd::contains(colours, color.toString()))
+						AiToGive = "ExternalAI";
+				}
 				logNetwork->info("Player %s will be lead by %s", color.toString(), AiToGive);
 				installNewPlayerInterface(AIFactory::createAdventureAI(AiToGive), color);
 			}

@@ -621,7 +621,16 @@ void AIGateway::yourTurn(QuestionID questionID)
 	asyncTasks->run([this]()
 	{
 		ScopedThreadName guard("NK2AI::AIGateway::makingTurn");
-		status.waitTillFree();
+		try
+		{
+			status.waitTillFree();
+		}
+		catch(const InterruptionRequestedException &)
+		{
+			// the game ended while a battle or dialog was still in progress
+			logAi->debug("Making turn thread has been interrupted before the turn started.");
+			return;
+		}
 		makeTurn();
 	});
 }

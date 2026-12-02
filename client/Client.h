@@ -62,7 +62,9 @@ public:
 
 	void pushBack(const T & item)
 	{
-		assert(!isTerminating);
+		// a request sent while the game shuts down is never answered; don't wait for it
+		if(isTerminating)
+			return;
 
 		TLock lock(mx);
 		items.push_back(item);
@@ -72,7 +74,7 @@ public:
 	void waitWhileContains(const T & item)
 	{
 		TLock lock(mx);
-		cond.wait(lock, [this, &item](){ return !vstd::contains(items, item);});
+		cond.wait(lock, [this, &item](){ return isTerminating || !vstd::contains(items, item);});
 
 		if (isTerminating)
 			throw TerminationRequestedException();

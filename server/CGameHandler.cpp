@@ -3894,6 +3894,36 @@ void CGameHandler::checkVictoryLossConditionsForAll()
 	checkVictoryLossConditions(playerColors);
 }
 
+bool CGameHandler::endGameIfDayCapReached()
+{
+	const char * maxDaysEnv = std::getenv("VCMI_MAX_DAYS");
+	if(!maxDaysEnv)
+		return false;
+	const int maxDays = std::atoi(maxDaysEnv);
+	// gameState().day is the day just finished; day 1 is the first day played
+	if(maxDays <= 0 || gameState().day < maxDays)
+		return false;
+
+	logGlobal->info("Day limit of %d reached, ending the game with no winner", maxDays);
+	addStatistics(*statistics); // the last day played
+
+	std::vector<PlayerColor> stillPlaying;
+	for(const auto & playerIt : gameState().players)
+		if(playerIt.first.isValidPlayer() && playerIt.second.status == EPlayerStatus::INGAME)
+			stillPlaying.push_back(playerIt.first);
+
+	for(const auto & player : stillPlaying)
+	{
+		PlayerEndsGame peg;
+		peg.player = player;
+		// default result is neither victory nor defeat
+		peg.statistic = *statistics;
+		sendAndApply(peg);
+		turnOrder->removePlayer(player);
+	}
+	return true;
+}
+
 void CGameHandler::checkVictoryLossConditionsForPlayer(PlayerColor player)
 {
 	const PlayerState * p = gameInfo().tryGetPlayerState(player);
