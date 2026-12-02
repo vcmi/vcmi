@@ -461,6 +461,9 @@ struct PlayerOutcome
 std::map<PlayerColor, PlayerOutcome> endedPlayers;
 StatisticDataSet lastStatistic;
 
+/// Days the results file reports each player's strength for
+const std::vector<int> STRENGTH_CHECKPOINT_DAYS = {7, 14, 21, 28, 42, 56, 84};
+
 JsonNode resourcesToJson(const TResources & resources)
 {
 	JsonNode result;
@@ -536,6 +539,19 @@ void writeResultsFile(CClient & cl, const CGameState & gs)
 			stats["battles_won_player"].Integer() = last->numWinBattlesPlayer;
 			stats["resources"] = resourcesToJson(last->resources);
 			entry["stats"] = stats;
+		}
+		// Strength at fixed days, for comparing players who did not survive to the end (eval batches)
+		for(const auto & row : lastStatistic.data)
+		{
+			if(row.player != color || !vstd::contains(STRENGTH_CHECKPOINT_DAYS, row.day))
+				continue;
+			JsonNode & point = entry["strength_by_day"][std::to_string(row.day)];
+			point["army_strength"].Integer() = row.armyStrength;
+			point["income"].Integer() = row.income;
+			point["towns"].Integer() = row.numberTowns;
+			point["heroes"].Integer() = row.numberHeroes;
+			point["score"].Integer() = row.score;
+			point["map_explored"].Float() = row.mapExploredRatio;
 		}
 		results["players"].Vector().push_back(entry);
 	}

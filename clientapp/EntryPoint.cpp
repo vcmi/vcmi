@@ -210,6 +210,7 @@ int main(int argc, char * argv[])
 		("max-days", po::value<si64>(), "end the game with no winner after this many days (VCMI_MAX_DAYS)")
 		("results", po::value<std::string>(), "write the game results as JSON to this file when the game ends (VCMI_RESULTS_FILE)")
 		("save-at-day", po::value<si64>(), "save the game when this day starts (VCMI_SAVE_AT_DAY), to Saves/ai-test or --save-name; load it with --testsave")
+		("game-seed", po::value<si64>(), "random seed of a new game (VCMI_GAME_SEED), e.g. for the same start in evaluation batches; 0 = random")
 		("save-name", po::value<std::string>(), "save name for --save-at-day, e.g. Saves/my-test (VCMI_SAVE_NAME)")
 		("lobby-map", po::value<std::string>(), "open the new-game lobby with this map selected and the options tab shown, e.g. Maps/bench/l4p_seed2 (for checking the lobby)")
 		("ai-check", "print the AI settings and where each comes from, check the router, list its models and exit")
@@ -380,6 +381,8 @@ int main(int argc, char * argv[])
 			setEnvVar("VCMI_SAVE_AT_DAY", std::to_string(vm["save-at-day"].as<si64>()));
 		if(vm.count("save-name"))
 			setEnvVar("VCMI_SAVE_NAME", vm["save-name"].as<std::string>());
+		if(vm.count("game-seed"))
+			setEnvVar("VCMI_GAME_SEED", std::to_string(vm["game-seed"].as<si64>()));
 
 		if(vm.count("opponent"))
 		{

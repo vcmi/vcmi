@@ -31,11 +31,25 @@ The older env vars still work for a release: `VCMI_EXTERNAL_AI_PLAYERS=red` with
 - `day`: the last day played.
 - Per player: `color`, `controller` (`ExternalAI`, `ModelAI`, `Nullkiller2`, ...), `opponent` (the id, when one was chosen), `outcome` (`won`, `lost`, `draw`), `ended_day`, and for model players `ai`: calls, tokens, cost, actions the model picked, fallback actions and why calls were skipped.
 - `ai_budget` (when a model played): the game's cap, spend, calls and refusals; the subscription call cap and calls; the 50/80/100 % `warnings` given; per player tokens, cost (split into `reported_usd` and `estimated_usd`), calls, failed calls and average latency. `ai_config`: the AI settings with their sources (keys only as set or missing).
-- Per player `stats`, taken from VCMI's own statistics: towns, heroes, army strength, income, mines, battles, map explored, score, resources.
+- Per player `stats`, taken from VCMI's own statistics: towns, heroes, army strength, income, mines, battles, map explored, score, resources; and `strength_by_day`: army strength, income, towns, heroes, score and map explored on days 7, 14, 21, 28, 42, 56 and 84, while the player was alive.
 
 `summary.json` in the same folder adds the bot's side: action counts, dialog and battle counts, and failed actions.
 
 Flags `--auto-battles` and `--auto-dialogs` hand battles or dialogs back to VCMI.
+
+## Evaluation batches
+
+`eval_batch.py` plays headless games of one opponent against another and reports how it did:
+
+```
+python3 eval_batch.py --model litellm:global.anthropic.claude-haiku-5-5 --versus builtin:Nullkiller2 \
+    --maps Maps/bench/s2p_seed1 --seeds 1,2,3,4 --both-colours --max-days 60 --parallel 4
+```
+
+- Each (map, seed, colour) game gets `vcmiclient --game-seed <seed>`, so every opponent starts from the same towns, heroes, monsters and treasure; later turns differ with the players' choices.
+- On 2-player maps the model plays red, the other opponent blue, and the reverse with `--both-colours` (the bench maps are not symmetric). On larger maps every other colour gets `--versus`.
+- The report (`<runs>/<name>/eval.md` and `eval.json`): wins, losses, draws, days survived, army strength, income and map explored against the strongest other player on days 7, 14 and 28 (from the results file's `strength_by_day`), and cost, calls and fallback turns per game.
+- Against the mock router: add `--vcmi-arg=--ai-env-file=<an empty file> --vcmi-arg=--ai-router-url=http://127.0.0.1:<port>`.
 
 `tests/regression_batch.py` runs the regression batch the AI pull requests are checked with: 8 bot games, 4 all-Nullkiller2 games, the teleport and boat probes and the random-options bot.
 
