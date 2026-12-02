@@ -38,6 +38,8 @@ public:
 	std::vector<ObjectInfo> builtInBoxes(const std::vector<const CCreature *> & natives) const;
 	/// Boxes from customObjects.pandoraBoxes, in entry order
 	std::vector<ObjectInfo> customBoxes(const std::vector<const CCreature *> & natives) const;
+	/// Boxes from entries in the customObjects.pandoraBoxes format, in entry order
+	std::vector<ObjectInfo> customBoxes(const std::vector<JsonNode> & entries, const std::vector<const CCreature *> & natives) const;
 
 private:
 	ObjectInfo box(std::function<std::shared_ptr<CGObjectInstance>()> generate, ui32 value, ui16 rarity) const;
