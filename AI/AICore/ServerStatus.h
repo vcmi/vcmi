@@ -22,6 +22,19 @@ namespace AICore
 /// front ends need. Thread safe; fed from the game's event callbacks.
 class ServerStatus
 {
+public:
+	/// What an "exchange" action moves once the two heroes' exchange window opens
+	struct PlannedExchange
+	{
+		ObjectInstanceID hero; ///< the hero that walks
+		ObjectInstanceID other;
+		std::string army; ///< "give" (hero to other), "take" or "none"
+		std::string artifacts;
+		int stacksMoved = -1; ///< set when the exchange ran; -1 = not yet
+		bool artifactsMoved = false;
+	};
+
+private:
 	mutable std::mutex mx;
 	std::condition_variable cv;
 	bool battleOngoing = false;
@@ -36,6 +49,7 @@ class ServerStatus
 
 	/// Exit chosen by the path a hero is walking, for the teleport dialog that follows
 	int3 teleportExit = int3(-1);
+	std::optional<PlannedExchange> exchange_; ///< set by an "exchange" action, for the exchange window that follows
 
 public:
 	/// Registers a question the server waits for us to answer (ignores QuestionID(-1))
@@ -64,6 +78,9 @@ public:
 
 	void setPlannedTeleportExit(const int3 & tile);
 	int3 plannedTeleportExit() const;
+
+	void setPlannedExchange(const std::optional<PlannedExchange> & exchange);
+	std::optional<PlannedExchange> plannedExchange() const;
 
 	/// Blocks until no battle, movement, visit or question is in progress (or the game ended).
 	/// Releases the caller's shared lock on the game state while waiting.

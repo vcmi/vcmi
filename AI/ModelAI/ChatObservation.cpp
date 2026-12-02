@@ -389,6 +389,18 @@ JsonNode buildPlanTools(const JsonNode & state, const ChatObservation & observat
 		}
 		else if(type == "build_boat")
 			allowed["build_boat.object"].insert(option["object"].Integer());
+		else if(type == "exchange")
+		{
+			allowed["exchange.hero"].insert(option["hero"].Integer());
+			allowed["exchange.other"].insert(option["other"].Integer());
+		}
+		else if(type == "swap_garrison")
+			allowed["swap_garrison.town"].insert(option["town"].Integer());
+		else if(type == "leave_army")
+		{
+			allowed["leave_army.town"].insert(option["town"].Integer());
+			allowed["leave_army.hero"].insert(option["hero"].Integer());
+		}
 	}
 	if(!allowed["move.hero"].empty() && !observation.destinations.empty())
 		offered.insert("move");
@@ -433,6 +445,12 @@ JsonNode buildPlanTools(const JsonNode & state, const ChatObservation & observat
 				property["type"].String() = "integer";
 				property["minimum"].Integer() = 0;
 				property["maximum"].Integer() = 1;
+			}
+			else if(parameter.kind == "direction")
+			{
+				property["type"].String() = "string";
+				for(const std::string value : {"give", "take", "none"})
+					property["enum"].Vector().emplace_back(value);
 			}
 			else
 			{
@@ -523,6 +541,15 @@ PlanStep toPlanStep(const AiRouter::ToolCall & call, const ChatObservation & obs
 				return step;
 			}
 			action[parameter.name] = tile;
+		}
+		else if(parameter.kind == "direction")
+		{
+			if(!value.isString() || (value.String() != "give" && value.String() != "take" && value.String() != "none"))
+			{
+				step.error = "'" + parameter.name + "' must be give, take or none";
+				return step;
+			}
+			action[parameter.name].String() = value.String();
 		}
 		else
 		{

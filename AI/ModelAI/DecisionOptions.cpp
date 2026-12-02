@@ -106,6 +106,21 @@ DecisionMenu buildAdventureMenu(const JsonNode & state, size_t maxOptions, doubl
 			entry.description = "give the garrison of town #" + std::to_string(option["town"].Integer()) + " to hero #" + std::to_string(option["hero"].Integer());
 			economy.emplace_back(entry, action);
 		}
+		else if(type == "exchange")
+		{
+			entry.description = "hero #" + std::to_string(option["hero"].Integer()) + " gives its troops and artifacts to hero #" + std::to_string(option["other"].Integer());
+			economy.emplace_back(entry, action);
+		}
+		else if(type == "swap_garrison")
+		{
+			entry.description = "swap the visiting and garrison heroes of town #" + std::to_string(option["town"].Integer());
+			economy.emplace_back(entry, action);
+		}
+		else if(type == "leave_army")
+		{
+			entry.description = "leave hero #" + std::to_string(option["hero"].Integer()) + "'s weaker troops in town #" + std::to_string(option["town"].Integer());
+			economy.emplace_back(entry, action);
+		}
 		else if(type == "build_boat")
 		{
 			entry.description = "build a boat at #" + std::to_string(option["object"].Integer());

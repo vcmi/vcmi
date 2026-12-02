@@ -7,7 +7,8 @@ Runs, from AI/python:
     0 failed battle actions and 0 server-rejected battle actions expected;
   - 4 all-Nullkiller2 games (--external "");
   - the teleport and boat probe on l4p_seed2 (40 days) and w2p_islands (90 days);
-  - the random-options bot on s2p_seed1 (0 rejected options expected).
+  - the random-options bot on s2p_seed1 (0 rejected options expected);
+  - the exchange and garrison probe on l4p_seed2 (30 days, 0 failed actions expected).
 Prints one line per game and writes everything to <runs>/<name>/batch.json.
 """
 from __future__ import annotations
@@ -87,11 +88,12 @@ def main() -> int:
 
     with ThreadPoolExecutor(8) as pool:
         rows += list(pool.map(lambda i: match(f"{args.name}/bot{i}", base + i, "red", 80, 300), range(8)))
-    with ThreadPoolExecutor(7) as pool:
+    with ThreadPoolExecutor(8) as pool:
         jobs = [pool.submit(match, f"{args.name}/nk2_{i}", base + 10 + i, "", 80, 300) for i in range(4)]
         jobs.append(pool.submit(script, f"{args.name}/probe_l4p", "tests/probe_teleports_boats.py", "Maps/bench/l4p_seed2", base + 20, 40))
         jobs.append(pool.submit(script, f"{args.name}/probe_islands", "tests/probe_teleports_boats.py", "Maps/bench/w2p_islands", base + 21, 90))
         jobs.append(pool.submit(script, f"{args.name}/random_options", "tests/random_options_bot.py", "Maps/bench/s2p_seed1", base + 22, 60))
+        jobs.append(pool.submit(script, f"{args.name}/probe_exchange", "tests/probe_exchange_garrison.py", "Maps/bench/l4p_seed2", base + 23, 30))
         rows += [job.result() for job in jobs]
 
     for row in rows:

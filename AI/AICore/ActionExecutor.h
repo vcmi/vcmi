@@ -14,6 +14,7 @@
 class CCallback;
 class PathfinderCache;
 
+class CArmedInstance;
 class CGHeroInstance;
 class CGTownInstance;
 class BuildingID;
@@ -25,7 +26,7 @@ class ServerStatus;
 
 /// One parameter of an adventure-map action. `kind` says what the value refers to, so front ends
 /// can offer the right values: "hero", "town", "object" (map object ids), "building", "creature"
-/// (ids), "count" and "index" (plain integers), "tile" ([x, y, z]).
+/// (ids), "count" and "index" (plain integers), "tile" ([x, y, z]), "direction" ("give", "take" or "none").
 struct ActionParameter
 {
 	std::string name;
@@ -48,7 +49,8 @@ struct ActionDefinition
 ///
 /// Actions: end_turn, move {hero, to: [x,y,z]} (walks the whole path today, through teleports and
 /// boats), build {town, building}, recruit {town, creature, amount}, transfer_army {town, hero},
-/// build_boat {object}, recruit_hero {town, hero_index?}.
+/// build_boat {object}, recruit_hero {town, hero_index?}, exchange {hero, other, army?, artifacts?}
+/// (army and artifacts: give, take or none), swap_garrison {town}, leave_army {town, hero}.
 ///
 /// Call from an AI worker thread with a shared lock on the game state held.
 class ActionExecutor
@@ -70,6 +72,19 @@ public:
 	/// Whether the server would build it now: canBuildStructure allows it and it is built the normal
 	/// way (not an automatic or special building, and a grail building only with the grail in town)
 	static bool canBuildNow(const CCallback & cc, const CGTownInstance * town, const BuildingID & building);
+
+	/// Which troops moveStacks leaves behind
+	enum class KeepBack
+	{
+		NOTHING,
+		STRONGEST, ///< the strongest stack
+		ONE_CREATURE ///< one creature, if everything would go (heroes can't be left without troops)
+	};
+	/// Moves stacks from one army into another the server lets us arrange (same town, or an open
+	/// exchange window): same creatures merge, others go to free slots. Returns the stacks moved.
+	static int moveStacks(CCallback & cc, const CArmedInstance * from, const CArmedInstance * to, KeepBack keep);
+	/// The transfers of an exchange: army and artifacts are "give" (hero to other), "take" or "none"
+	static int transferBetween(CCallback & cc, const CGHeroInstance * hero, const CGHeroInstance * other, const std::string & army, const std::string & artifacts);
 
 	/// endTurn is set when the action ends the turn
 	JsonNode execute(const JsonNode & action, bool & endTurn);
