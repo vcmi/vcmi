@@ -139,6 +139,8 @@ Code today:
   - Anthropic prompt caching: the system prompt is marked for caching only when the same tools and system prompt were sent before. Turn plans generate their tools from the state (enums of heroes, towns, tiles), so their prefix changes every call and caching would only add the 25 % write premium; dialogs and retries repeat. To cache turn plans, the tools would have to stop carrying per-turn enums (left for later).
   - A 429 from a provider pauses that player's calls for a minute (the fallback plays) with one chat line.
   - Mock router: `/anthropic/v1/...`, `/openai/v1/...` and OpenRouter's `/api/v1/...`, with simulated cache reads; 6 new C++ tests.
+  - Prices match a model id exactly or as a dated snapshot (`gpt-4o-2024-08-06` is gpt-4o; `gpt-5.4-mini` is not gpt-5). Anthropic and OpenAI models without a known price are greyed, because their calls would count as $0 and the game's cap could not stop them. Found with the first real model list: OpenAI listed 111 models, 15 of them priced chat models.
+  - **Acceptance with only an OpenAI key (no proxy; `openai:gpt-4o-mini` vs Nullkiller2, s2p_seed1, seed 1, model red, 60-day cap):** a full game, Nullkiller2 won on day 32; 50 calls (32 plans, 18 re-plans), 0 failed, 0 fallback turns; 2.3 s per call on average (max 4.7 s); 71k input and 5k output tokens, about $0.013 (estimated from the bundled prices); army 0.69 / 0.32 and income 0.25 / 0.25 of Nullkiller2's on days 7 / 14. No key in the logs, transcripts or results. Anthropic and OpenRouter direct are checked only against the mock (no keys).
 - **Fixed: the rare Nullkiller2 crash** ([PR #7](https://github.com/ericmarcos/vcmi-ai/pull/7), on `develop`, an upstream candidate). `AIGateway::endTurn` repeated `EndTurn` while `haveTurn()`; when the other player finished quickly, the next turn had already started by the time of the check, so it was ended too. That turn's thread kept acting without a turn and the following turn started a second making-turn thread: two threads in Nullkiller at once (heap-use-after-free under ASan). Turns are now counted. Reproduced deterministically by holding the old thread 1.5 s outside the lock: 6 of 8 games crashed or hung without the fix, 0 of 8 with it. W6 carries the fix as a cherry-pick until #7 merges.
 - **Fixed while testing W4**: `recruit_hero` didn't check the server's rules (tavern, visiting hero, gold, hero caps), so the server sometimes rejected the hire although the bot saw `ok: true`. The executor now checks them, and the greedy bot only hires when the town has a tavern and no visiting hero.
 - **Fixed: the server refused many battle attacks** ("Attack cannot be performed!", 51 to 267 per 80-day Python-bot game, never in all-Nullkiller2 games). Cause: the option enumerator checked melee options with the older `battleCanAttackFromHex`, while the server validates with the battle-action rules (`BattleActionType::validate`, `isMeleeAttackPossible`), which are stricter in some positions; each refused action cost the unit its turn, and the refusal arrived too late for `failed_battle_actions` to see it. Every battle option is now checked with the server's own `validate`, the chosen action again before it is sent, and refusals that still happen are counted (`battle_end.server_rejected_actions`, `run_match.py`'s `server_rejected_battle_actions`). Same batch: 0 refusals. Branch `aicore-battle-fixes`, with the AICore end-turn race below.
@@ -464,7 +466,7 @@ Acceptance: with only a signed-in `claude` (and separately `codex`) and no API k
 
 ### W13. Chat models without a proxy (API keys, no LiteLLM)
 
-Status: done in PR #16 (see §2); checked against the mock router.
+Status: done in PR #16 (see §2). OpenAI checked for real (a full game with only an OpenAI key); Anthropic and OpenRouter only against the mock router.
 
 Today chat models need a LiteLLM proxy; only decision models can be reached directly. W13 adds direct chat clients, so a player needs only one key:
 - **Anthropic Messages API** (tool use), **OpenAI Responses or Chat Completions API** (tools) and **OpenRouter** (one key, many models), next to the existing LiteLLM client, behind the same `ChatRequest`/`ChatResponse` types. Opponent ids such as `anthropic:claude-haiku-5-5`, `openai:gpt-4o-mini`, `openrouter:<model>`.
@@ -486,7 +488,7 @@ Today chat models need a LiteLLM proxy; only decision models can be reached dire
 | G | W10 | Settings window, keychain | |
 | H | W11 | The player sees the game's AI spend against its cap while playing; lobby cost estimates | In review: W11 (PR #13). Checked with screenshots at 800×600 and headless save/load against the mock router |
 | I | W12 | A chat model plans through the player's own signed-in `claude` or `codex` CLI, picked explicitly in the lobby | In review: W12 (PR #14). Claude Code 2.1.309 checked in a spike and an acceptance game; Codex not installed, so greyed |
-| J | W13 | A chat model plays with only an Anthropic, OpenAI or OpenRouter key, no proxy | In review: W13 (PR #16), checked against the mock router |
+| J | W13 | A chat model plays with only an Anthropic, OpenAI or OpenRouter key, no proxy | In review: W13 (PR #16). GPT-4o mini played a full game with only an OpenAI key ($0.013); Anthropic and OpenRouter checked against the mock router only |
 
 ## 7. Upstream strategy
 
