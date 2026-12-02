@@ -1270,19 +1270,19 @@ AnimationPath CGShipyard::getKingdomOverviewImage() const
 	return ourHandler ? ourHandler->getKingdomOverviewImage() : AnimationPath{};
 }
 
-std::string CGShipyard::getDialogTitleTextID() const
+std::string CGShipyard::getShipyardDialogTitleTextID() const
 {
-	return dynamic_cast<const ShipyardInstanceConstructor &>(getObjectHandler()).getDialogTitleTextID();
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardDialogTitleTextID();
 }
 
-std::string CGShipyard::getBuildButtonTooltipTextID() const
+std::string CGShipyard::getShipyardBuildButtonTooltipTextID() const
 {
-	return dynamic_cast<const ShipyardInstanceConstructor &>(getObjectHandler()).getBuildButtonTooltipTextID();
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardBuildButtonTooltipTextID();
 }
 
-std::string CGShipyard::getCancelButtonTooltipTextID() const
+std::string CGShipyard::getShipyardCancelButtonTooltipTextID() const
 {
-	return dynamic_cast<const ShipyardInstanceConstructor &>(getObjectHandler()).getCancelButtonTooltipTextID();
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardCancelButtonTooltipTextID();
 }
 
 EPathfindingLayer CGShipyard::getBoatLayer() const

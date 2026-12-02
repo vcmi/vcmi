@@ -157,7 +157,7 @@ public:
 	size_t getBoatAnimationGroup() const;
 	const ResourceSet & getBoatCost() const;
 	EPathfindingLayer getLayer() const;
-	std::string getDialogTitleTextID() const;
-	std::string getBuildButtonTooltipTextID() const;
-	std::string getCancelButtonTooltipTextID() const;
+	std::string getShipyardDialogTitleTextID() const;
+	std::string getShipyardBuildButtonTooltipTextID() const;
+	std::string getShipyardCancelButtonTooltipTextID() const;
 };

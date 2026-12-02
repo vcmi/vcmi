@@ -19,9 +19,6 @@ class ShipyardInstanceConstructor final : public CDefaultObjectTypeHandler<CGShi
 {
 	JsonNode parameters;
 	AnimationPath kingdomOverviewImage;
-	std::string dialogTitleTextID;
-	std::string buildButtonTooltipTextID;
-	std::string cancelButtonTooltipTextID;
 
 protected:
 	void initTypeData(LibraryLoadContext & context, const JsonNode & config) override;
@@ -29,7 +26,4 @@ protected:
 
 public:
 	AnimationPath getKingdomOverviewImage() const;
-	std::string getDialogTitleTextID() const;
-	std::string getBuildButtonTooltipTextID() const;
-	std::string getCancelButtonTooltipTextID() const;
 };

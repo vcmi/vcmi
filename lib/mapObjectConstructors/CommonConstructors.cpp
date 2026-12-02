@@ -416,17 +416,17 @@ EPathfindingLayer BoatInstanceConstructor::getLayer() const
 	return layer;
 }
 
-std::string BoatInstanceConstructor::getDialogTitleTextID() const
+std::string BoatInstanceConstructor::getShipyardDialogTitleTextID() const
 {
 	return dialogTitleTextID;
 }
 
-std::string BoatInstanceConstructor::getBuildButtonTooltipTextID() const
+std::string BoatInstanceConstructor::getShipyardBuildButtonTooltipTextID() const
 {
 	return buildButtonTooltipTextID;
 }
 
-std::string BoatInstanceConstructor::getCancelButtonTooltipTextID() const
+std::string BoatInstanceConstructor::getShipyardCancelButtonTooltipTextID() const
 {
 	return cancelButtonTooltipTextID;
 }

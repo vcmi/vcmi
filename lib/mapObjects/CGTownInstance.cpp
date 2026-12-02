@@ -656,19 +656,19 @@ BoatId CGTownInstance::getBoatType() const
 	return getTown()->getFaction()->boatType;
 }
 
-std::string CGTownInstance::getDialogTitleTextID() const
+std::string CGTownInstance::getShipyardDialogTitleTextID() const
 {
-	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getDialogTitleTextID();
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardDialogTitleTextID();
 }
 
-std::string CGTownInstance::getBuildButtonTooltipTextID() const
+std::string CGTownInstance::getShipyardBuildButtonTooltipTextID() const
 {
-	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getBuildButtonTooltipTextID();
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardBuildButtonTooltipTextID();
 }
 
-std::string CGTownInstance::getCancelButtonTooltipTextID() const
+std::string CGTownInstance::getShipyardCancelButtonTooltipTextID() const
 {
-	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getCancelButtonTooltipTextID();
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardCancelButtonTooltipTextID();
 }
 
 int CGTownInstance::getMarketEfficiency() const

@@ -9,6 +9,8 @@
 */
 #pragma once
 
+#include "../filesystem/ResourcePath.h"
+
 class ResourceSet;
 class CreatureID;
 
@@ -22,6 +24,8 @@ public:
 	/// List of creatures that are provided by this building
 	/// For use in town dwellings growth bonus and for portal of summoning
 	virtual std::vector<CreatureID> providedCreatures() const = 0;
+
+	virtual AnimationPath getKingdomOverviewImage() const { return {}; }
 
 	virtual ~IOwnableObject() = default;
 };
