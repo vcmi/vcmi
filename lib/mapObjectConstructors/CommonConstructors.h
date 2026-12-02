@@ -144,6 +144,7 @@ protected:
 	AnimationPath actualAnimation; //for OH3 boats those have actual animations
 	AnimationPath overlayAnimation; //waves animations
 	std::array<AnimationPath, PlayerColor::PLAYER_LIMIT_I> flagAnimations;
+	BoatMovementAnimation movementAnimation;
 	
 public:
 	void initializeObject(CGBoat * object) const override;
@@ -152,4 +153,5 @@ public:
 	AnimationPath getBoatAnimationName() const;
 	const ResourceSet & getBoatCost() const;
 	EPathfindingLayer getLayer() const;
+	const BoatMovementAnimation & getMovementAnimation() const;
 };

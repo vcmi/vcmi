@@ -1179,6 +1179,11 @@ const CGHeroInstance * CGBoat::getBoardedHero() const
 		return nullptr;
 }
 
+const BoatMovementAnimation & CGBoat::getMovementAnimation() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(getObjectHandler()).getMovementAnimation();
+}
+
 void CGSirens::initObj(IGameRandomizer & gameRandomizer)
 {
 	blockVisit = true;

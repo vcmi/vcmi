@@ -146,6 +146,11 @@ bool MapRendererBaseContext::isActiveHero(const CGObjectInstance * obj) const
 	return false;
 }
 
+bool MapRendererBaseContext::isObjectOnTop(const CGObjectInstance * obj) const
+{
+	return isActiveHero(obj);
+}
+
 int MapRendererBaseContext::attackedMonsterDirection(const CGObjectInstance * wanderingMonster) const
 {
 	if(wanderingMonster->ID != Obj::MONSTER)
@@ -202,6 +207,11 @@ Point MapRendererBaseContext::objectImageOffset(ObjectInstanceID objectID, const
 	const CGObjectInstance * object = getObject(objectID);
 	int3 offsetTiles(object->anchorPos() - coordinates);
 	return Point(offsetTiles) * Point(32, 32);
+}
+
+Point MapRendererBaseContext::objectFlagOffset(ObjectInstanceID objectID) const
+{
+	return Point();
 }
 
 double MapRendererBaseContext::objectTransparency(ObjectInstanceID objectID, const int3 & coordinates) const
@@ -461,7 +471,17 @@ double MapRendererAdventureFadingContext::objectTransparency(ObjectInstanceID ob
 
 MapRendererAdventureMovingContext::MapRendererAdventureMovingContext(const MapRendererContextState & viewState)
 	: MapRendererAdventureContext(viewState)
+	, layerFrom(EPathfindingLayer::AUTO)
+	, layerDest(EPathfindingLayer::AUTO)
 {
+}
+
+bool MapRendererAdventureMovingContext::isObjectOnTop(const CGObjectInstance * obj) const
+{
+	if(obj->id == target && dynamic_cast<const CGBoat *>(obj) && (layerFrom == EPathfindingLayer::AIR || layerDest == EPathfindingLayer::AIR))
+		return true;
+
+	return MapRendererAdventureContext::isObjectOnTop(obj);
 }
 
 size_t MapRendererAdventureMovingContext::objectGroupIndex(ObjectInstanceID objectID) const
@@ -504,12 +524,70 @@ Point MapRendererAdventureMovingContext::objectImageOffset(ObjectInstanceID obje
 	return MapRendererAdventureContext::objectImageOffset(objectID, coordinates);
 }
 
+Point MapRendererAdventureMovingContext::objectFlagOffset(ObjectInstanceID objectID) const
+{
+	if(target != objectID)
+		return MapRendererAdventureContext::objectFlagOffset(objectID);
+
+	const auto * boat = dynamic_cast<const CGBoat *>(getObject(objectID));
+	if(!boat || boat->layer != EPathfindingLayer::AVIATE)
+		return Point();
+
+	const auto & movement = boat->getMovementAnimation();
+	if(!movement.valid() || movement.verticalOffset <= 0)
+		return Point();
+
+	const bool startsHigh = layerFrom == EPathfindingLayer::AIR;
+	const bool endsHigh = layerDest == EPathfindingLayer::AIR;
+	double heightProgress = 0.0;
+
+	if(startsHigh && endsHigh)
+		heightProgress = 1.0;
+	else if(!startsHigh && endsHigh)
+		heightProgress = progress;
+	else if(startsHigh && !endsHigh)
+		heightProgress = 1.0 - progress;
+
+	return Point(0, -static_cast<int>(std::round(movement.verticalOffset * heightProgress)));
+}
+
 size_t MapRendererAdventureMovingContext::objectImageIndex(ObjectInstanceID objectID, size_t groupSize) const
 {
 	if(target != objectID)
 		return MapRendererAdventureContext::objectImageIndex(objectID, groupSize);
 
-	int32_t baseFrameTime = 50;
+	const int32_t baseFrameTime = 50;
+
+	const auto * boat = dynamic_cast<const CGBoat *>(getObject(objectID));
+	if(boat && boat->layer == EPathfindingLayer::AVIATE)
+	{
+		const auto & movement = boat->getMovementAnimation();
+		if(movement.valid())
+		{
+			const BoatAnimationRange * range = nullptr;
+			const bool startsHigh = layerFrom == EPathfindingLayer::AIR;
+			const bool endsHigh = layerDest == EPathfindingLayer::AIR;
+
+			if(!startsHigh && endsHigh)
+				range = &movement.ascending;
+			else if(startsHigh && endsHigh)
+				range = &movement.high;
+			else if(startsHigh && !endsHigh)
+				range = &movement.descending;
+			else
+				range = &movement.low;
+
+			if(range->last <= groupSize)
+			{
+				const size_t frameCount = range->last - range->first;
+				if(startsHigh == endsHigh)
+					return range->first + (animationTime / baseFrameTime) % frameCount;
+
+				return range->first + std::min(frameCount - 1, static_cast<size_t>(progress * frameCount));
+			}
+		}
+	}
+
 	size_t frameCounter = animationTime / baseFrameTime;
 	size_t frameIndex = frameCounter % groupSize;
 	return frameIndex;
