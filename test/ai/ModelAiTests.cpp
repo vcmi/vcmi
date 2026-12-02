@@ -158,6 +158,50 @@ TEST(ModelAiTest, toolsComeFromActionDefinitionsWithStateEnums)
 	}
 }
 
+TEST(ModelAiTest, exchangeAndGarrisonActionsBecomeTools)
+{
+	PromptLibrary prompts = shippedPrompts();
+	JsonNode state = sampleState();
+	JsonNode exchange;
+	exchange["id"].String() = "exchange:h7:h8";
+	exchange["type"].String() = "exchange";
+	exchange["hero"].Integer() = 7;
+	exchange["other"].Integer() = 8;
+	JsonNode swap;
+	swap["id"].String() = "swap_garrison:t3";
+	swap["type"].String() = "swap_garrison";
+	swap["town"].Integer() = 3;
+	state["options"].Vector().push_back(exchange);
+	state["options"].Vector().push_back(swap);
+	ChatObservation observation = ChatObservation::build(state, prompts);
+	JsonNode tools = buildPlanTools(state, observation, prompts);
+
+	const JsonNode * exchangeTool = tool(tools, "exchange");
+	ASSERT_TRUE(exchangeTool);
+	const JsonNode & properties = (*exchangeTool)["function"]["parameters"]["properties"];
+	EXPECT_EQ(properties["other"]["enum"].Vector().at(0).Integer(), 8);
+	EXPECT_EQ(properties["army"]["type"].String(), "string");
+	EXPECT_EQ(properties["army"]["enum"].Vector().size(), 3);
+	EXPECT_TRUE(tool(tools, "swap_garrison"));
+	EXPECT_FALSE(tool(tools, "leave_army")) << "not offered";
+
+	AiRouter::ToolCall call;
+	call.name = "exchange";
+	call.arguments["hero"].Integer() = 7;
+	call.arguments["other"].Integer() = 8;
+	call.arguments["army"].String() = "take";
+	PlanStep step = toPlanStep(call, observation);
+	ASSERT_TRUE(step.error.empty()) << step.error;
+	EXPECT_EQ(step.action["army"].String(), "take");
+	EXPECT_TRUE(AICore::ActionExecutor::checkShape(step.action).empty());
+
+	call.arguments["army"].String() = "everything";
+	EXPECT_FALSE(toPlanStep(call, observation).error.empty());
+	JsonNode bad = step.action;
+	bad["artifacts"].Integer() = 1;
+	EXPECT_FALSE(AICore::ActionExecutor::checkShape(bad).empty());
+}
+
 TEST(ModelAiTest, toolCallsBecomePlanSteps)
 {
 	PromptLibrary prompts = shippedPrompts();

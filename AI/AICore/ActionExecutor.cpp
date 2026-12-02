@@ -21,12 +21,96 @@
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
+#include "../../lib/mapObjects/army/CStackInstance.h"
 #include "../../lib/mapObjects/IObjectInterface.h"
 #include "../../lib/pathfinder/CGPathNode.h"
 #include "../../lib/pathfinder/PathfinderCache.h"
 
 namespace AICore
 {
+int ActionExecutor::moveStacks(CCallback & cc, const CArmedInstance * from, const CArmedInstance * to, KeepBack keep)
+{
+	std::vector<std::pair<SlotID, const CStackInstance *>> stacks;
+	for(const auto & [slot, stack] : from->Slots())
+		if(stack->getType())
+			stacks.emplace_back(slot, stack.get());
+	if(stacks.empty())
+		return 0;
+	// strongest last, so STRONGEST keeps it and ONE_CREATURE keeps a creature of the weakest stack moved last
+	std::sort(stacks.begin(), stacks.end(), [](const auto & a, const auto & b){ return a.second->getPower() < b.second->getPower(); });
+	if(keep == KeepBack::STRONGEST)
+		stacks.pop_back();
+	else if(keep == KeepBack::ONE_CREATURE)
+		std::rotate(stacks.begin(), stacks.begin() + 1, stacks.end()); // the weakest stack goes last
+
+	// slots `to` will have: occupied ones, and the ones this loop fills
+	// requests are applied later, so counts come from this plan instead of the army
+	std::map<SlotID, CreatureID> planned;
+	std::map<SlotID, int> plannedCount;
+	for(const auto & [slot, stack] : to->Slots())
+	{
+		if(!stack->getType())
+			continue;
+		planned[slot] = stack->getCreature()->getId();
+		plannedCount[slot] = stack->getCount();
+	}
+	auto slotFor = [&](CreatureID creature) -> SlotID
+	{
+		for(const auto & [slot, existing] : planned)
+			if(existing == creature)
+				return slot;
+		for(int i = 0; i < GameConstants::ARMY_SIZE; ++i)
+			if(!planned.count(SlotID(i)))
+				return SlotID(i);
+		return SlotID();
+	};
+
+	int moved = 0;
+	int left = static_cast<int>(stacks.size());
+	for(const auto & [slot, stack] : stacks)
+	{
+		--left;
+		const CreatureID creature = stack->getCreature()->getId();
+		const SlotID destination = slotFor(creature);
+		if(!destination.validSlot())
+			continue;
+		const bool lastOfArmy = keep == KeepBack::ONE_CREATURE && left == 0 && moved == static_cast<int>(stacks.size()) - 1;
+		if(lastOfArmy)
+		{
+			// a hero can't be left without troops: one creature stays
+			if(stack->getCount() < 2)
+				continue;
+			cc.splitStack(from, to, slot, destination, plannedCount[destination] + stack->getCount() - 1);
+			plannedCount[destination] += stack->getCount() - 1;
+		}
+		else
+		{
+			if(planned.count(destination))
+				cc.mergeStacks(from, to, slot, destination);
+			else
+				cc.swapCreatures(from, to, slot, destination);
+			plannedCount[destination] += stack->getCount();
+		}
+		planned[destination] = creature;
+		++moved;
+	}
+	return moved;
+}
+
+int ActionExecutor::transferBetween(CCallback & cc, const CGHeroInstance * hero, const CGHeroInstance * other, const std::string & army, const std::string & artifacts)
+{
+	int moved = 0;
+	if(army == "give")
+		moved = moveStacks(cc, hero, other, KeepBack::ONE_CREATURE);
+	else if(army == "take")
+		moved = moveStacks(cc, other, hero, KeepBack::ONE_CREATURE);
+	if(artifacts == "give")
+		cc.bulkMoveArtifacts(hero->id, other->id, false, true, true);
+	else if(artifacts == "take")
+		cc.bulkMoveArtifacts(other->id, hero->id, false, true, true);
+	return moved;
+}
+
 ActionExecutor::ActionExecutor(CCallback & cc, PathfinderCache & paths, ServerStatus & status)
 	: cc(cc)
 	, paths(paths)
@@ -51,6 +135,14 @@ const std::vector<ActionDefinition> & ActionExecutor::definitions()
 			{{"town", "town", true, "id of our town"}, {"hero", "hero", true, "id of the hero in that town"}}},
 		{"build_boat", "Build a boat at a shipyard we own (a town with a shipyard, or a shipyard object).",
 			{{"object", "object", true, "id of the town or shipyard"}}},
+		{"exchange", "Walk a hero onto another of our heroes (or meet it in a town) and move troops and artifacts between them. "
+			"army and artifacts: give (from hero to other), take (from other to hero) or none. A hero that gives away its whole army keeps one creature.",
+			{{"hero", "hero", true, "id of the hero that walks"}, {"other", "hero", true, "id of the other hero"},
+			 {"army", "direction", false, "give, take or none (default give)"}, {"artifacts", "direction", false, "give, take or none (default give)"}}},
+		{"swap_garrison", "Swap a town's visiting hero and garrison hero; with only one of them, it moves into or out of the garrison.",
+			{{"town", "town", true, "id of our town"}}},
+		{"leave_army", "Leave a visiting hero's troops in its town's garrison; the hero keeps its strongest stack.",
+			{{"town", "town", true, "id of our town"}, {"hero", "hero", true, "id of the hero visiting it"}}},
 		{"end_turn", "End the turn.", {}},
 	};
 	return result;
@@ -84,6 +176,11 @@ std::string ActionExecutor::checkShape(const JsonNode & action)
 			int3 tile;
 			if(!tileFromJson(value, tile))
 				return "'" + parameter.name + "' must be [x, y, z]";
+		}
+		else if(parameter.kind == "direction")
+		{
+			if(!value.isString() || !vstd::contains(std::vector<std::string>{"give", "take", "none"}, value.String()))
+				return "'" + parameter.name + "' must be give, take or none";
 		}
 		else if(!value.isNumber())
 			return "'" + parameter.name + "' must be an integer";
@@ -210,6 +307,80 @@ JsonNode ActionExecutor::execute(const JsonNode & action, bool & endTurn)
 			cc.mergeOrSwapStacks(town, hero, slot, destination);
 			++moved;
 		}
+		auto result = okResult();
+		result["stacks_moved"].Integer() = moved;
+		return result;
+	}
+
+	if(type == "exchange")
+	{
+		const auto * hero = cc.getHero(ObjectInstanceID(static_cast<int32_t>(action["hero"].Integer())));
+		const auto * other = cc.getHero(ObjectInstanceID(static_cast<int32_t>(action["other"].Integer())));
+		if(!hero || hero->getOwner() != playerID || !other || other->getOwner() != playerID || hero == other)
+			return errorResult("no such pair of our heroes");
+		ServerStatus::PlannedExchange plan;
+		plan.hero = hero->id;
+		plan.other = other->id;
+		plan.army = action["army"].isNull() ? "give" : action["army"].String();
+		plan.artifacts = action["artifacts"].isNull() ? "give" : action["artifacts"].String();
+
+		// Two heroes in one town (visiting and garrisoned) trade without meeting
+		if(hero->getVisitedTown() && hero->getVisitedTown() == other->getVisitedTown())
+		{
+			plan.stacksMoved = transferBetween(cc, hero, other, plan.army, plan.artifacts);
+			auto result = okResult();
+			result["stacks_moved"].Integer() = plan.stacksMoved;
+			return result;
+		}
+
+		if(hero->getVisitedTown() && hero->getVisitedTown()->getGarrisonHero() == hero)
+			return errorResult("the hero is in a town's garrison and can't walk; swap_garrison first");
+		if(other->getVisitedTown() || other->inBoat())
+			return errorResult("the other hero is in a town or a boat; meet it elsewhere");
+		status.setPlannedExchange(plan);
+		JsonNode moved = moveHero(hero, other->visitablePos());
+		auto done = status.plannedExchange();
+		status.setPlannedExchange(std::nullopt);
+		if(!moved["ok"].Bool())
+			return moved;
+		if(!done || done->stacksMoved < 0)
+			return errorResult("the heroes did not meet (no exchange window)");
+		auto result = okResult();
+		result["stacks_moved"].Integer() = done->stacksMoved;
+		result["artifacts_moved"].Bool() = done->artifactsMoved;
+		return result;
+	}
+
+	if(type == "swap_garrison")
+	{
+		const auto * town = cc.getTown(ObjectInstanceID(static_cast<int32_t>(action["town"].Integer())));
+		if(!town || town->getOwner() != playerID)
+			return errorResult("no such town");
+		const auto * visiting = town->getVisitingHero();
+		const auto * garrison = town->getGarrisonHero();
+		if(!visiting && !garrison)
+			return errorResult("no hero in or at the town");
+		// The checks CGameHandler::garrisonSwap makes on the server
+		if(visiting && !garrison && !visiting->canBeMergedWith(*town))
+			return errorResult("the garrison's troops don't fit into the hero's army");
+		if(garrison && !visiting && cc.getHeroCount(playerID, false) >= cc.getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP))
+			return errorResult("hero limit on the map reached");
+		cc.swapGarrisonHero(town);
+		status.waitTillFree();
+		return okResult();
+	}
+
+	if(type == "leave_army")
+	{
+		const auto * town = cc.getTown(ObjectInstanceID(static_cast<int32_t>(action["town"].Integer())));
+		const auto * hero = cc.getHero(ObjectInstanceID(static_cast<int32_t>(action["hero"].Integer())));
+		if(!town || town->getOwner() != playerID || !hero || hero->getOwner() != playerID)
+			return errorResult("no such town or hero");
+		if(town->getVisitingHero() != hero)
+			return errorResult("hero is not visiting that town");
+		if(town->getGarrisonHero())
+			return errorResult("the garrison has a hero; swap_garrison instead");
+		const int moved = moveStacks(cc, hero, town, KeepBack::STRONGEST);
 		auto result = okResult();
 		result["stacks_moved"].Integer() = moved;
 		return result;

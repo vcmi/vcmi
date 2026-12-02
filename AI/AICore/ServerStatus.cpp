@@ -151,6 +151,18 @@ int3 ServerStatus::plannedTeleportExit() const
 	return teleportExit;
 }
 
+void ServerStatus::setPlannedExchange(const std::optional<PlannedExchange> & exchange)
+{
+	std::lock_guard lock(mx);
+	exchange_ = exchange;
+}
+
+std::optional<ServerStatus::PlannedExchange> ServerStatus::plannedExchange() const
+{
+	std::lock_guard lock(mx);
+	return exchange_;
+}
+
 void ServerStatus::waitTillFree()
 {
 	auto unlock = vstd::makeUnlockSharedGuard(CGameState::mutex);

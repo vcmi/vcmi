@@ -143,6 +143,29 @@ JsonNode enumerateAdventureOptions(CCallback & cc, const JsonNode & state)
 			}
 		}
 
+		// Garrison: a visiting hero moves into an empty garrison (taking the troops), or swaps with the garrison hero
+		const auto * visiting = townObject->getVisitingHero();
+		const auto * garrisonHero = townObject->getGarrisonHero();
+		if(visiting && (garrisonHero || visiting->canBeMergedWith(*townObject)))
+		{
+			JsonNode option;
+			option["id"].String() = "swap_garrison:t" + std::to_string(townID);
+			option["type"].String() = "swap_garrison";
+			option["town"].Integer() = townID;
+			option["desc"].String() = garrisonHero ? "Swap the visiting and garrison heroes of " + townName : "Move the visiting hero into the garrison of " + townName;
+			add(option);
+		}
+		if(visiting && !garrisonHero && visiting->stacksCount() >= 2)
+		{
+			JsonNode option;
+			option["id"].String() = "leave_army:t" + std::to_string(townID) + ":h" + std::to_string(visiting->id.getNum());
+			option["type"].String() = "leave_army";
+			option["town"].Integer() = townID;
+			option["hero"].Integer() = visiting->id.getNum();
+			option["desc"].String() = "Leave the visiting hero's troops (all but the strongest stack) in " + townName;
+			add(option);
+		}
+
 		if(town["has_shipyard"].Bool() && townObject->shipyardStatus() == IBoatGenerator::GOOD)
 		{
 			ResourceSet cost;
@@ -183,6 +206,31 @@ JsonNode enumerateAdventureOptions(CCallback & cc, const JsonNode & state)
 
 		if(hero["movement"].Integer() <= 0)
 			continue;
+
+		// Exchange: a weaker hero walks to a stronger one of ours today and gives it troops and artifacts
+		const bool garrisoned = town != townsByID.end() && town->second->operator[]("garrison_hero").Integer() == heroID;
+		for(const auto & other : state["heroes"].Vector())
+		{
+			const int64_t otherID = other["id"].Integer();
+			if(garrisoned || otherID == heroID || other["strength"].Integer() <= hero["strength"].Integer() || other["in_town"].Integer() >= 0 || other["in_boat"].Bool())
+				continue;
+			const auto * otherObject = cc.getHero(ObjectInstanceID(static_cast<int32_t>(otherID)));
+			bool reachable = false;
+			for(const auto & object : state["objects"].Vector())
+				if(object["id"].Integer() == otherID && !object["reach"][std::to_string(heroID)].isNull())
+					reachable = object["reach"][std::to_string(heroID)]["turns"].Integer() == 0;
+			if(!otherObject || !reachable)
+				continue;
+			JsonNode option;
+			option["id"].String() = "exchange:h" + std::to_string(heroID) + ":h" + std::to_string(otherID);
+			option["type"].String() = "exchange";
+			option["hero"].Integer() = heroID;
+			option["other"].Integer() = otherID;
+			option["army"].String() = "give";
+			option["artifacts"].String() = "give";
+			option["desc"].String() = heroName + " gives troops and artifacts to " + other["name"].String();
+			add(option);
+		}
 
 		// Objects this hero can reach today, cheapest first
 		std::vector<std::pair<double, const JsonNode *>> targets;

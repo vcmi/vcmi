@@ -51,7 +51,7 @@ python3 eval_batch.py --model litellm:global.anthropic.claude-haiku-5-5 --versus
 - The report (`<runs>/<name>/eval.md` and `eval.json`): wins, losses, draws, days survived, army strength, income and map explored against the strongest other player on days 7, 14 and 28 (from the results file's `strength_by_day`), and cost, calls and fallback turns per game.
 - Against the mock router: add `--vcmi-arg=--ai-env-file=<an empty file> --vcmi-arg=--ai-router-url=http://127.0.0.1:<port>`.
 
-`tests/regression_batch.py` runs the regression batch the AI pull requests are checked with: 8 bot games, 4 all-Nullkiller2 games, the teleport and boat probes and the random-options bot.
+`tests/regression_batch.py` runs the regression batch the AI pull requests are checked with: 8 bot games, 4 all-Nullkiller2 games, the teleport and boat probes, the exchange and garrison probe (`tests/probe_exchange_garrison.py`) and the random-options bot.
 
 ## Writing a bot
 
@@ -97,6 +97,9 @@ Actions are checked against `ActionExecutor::definitions()` (types and parameter
 | `transfer_army` | `town`, `hero`. Moves the town garrison into a hero visiting the town |
 | `recruit_hero` | `town`, optional `hero_index` |
 | `build_boat` | `object`: a town with a shipyard, or a shipyard you own |
+| `exchange` | `hero`, `other`, optional `army` and `artifacts` (`give`, `take` or `none`; default `give`). `hero` walks onto `other` (or both are in one town) and troops and artifacts move in the exchange window; a hero that gives everything keeps one creature. Result: `stacks_moved`, `artifacts_moved` |
+| `swap_garrison` | `town`. Swaps the visiting and garrison heroes; with one of them, it moves into or out of the garrison |
+| `leave_army` | `town`, `hero`. The visiting hero leaves all but its strongest stack in the garrison |
 | `end_turn` | |
 
 ### Questions (`dialogs: external`)

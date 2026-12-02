@@ -61,6 +61,7 @@ JsonNode PlayerView::describeTown(const CGTownInstance * town) const
 	result["pos"] = tileToJson(town->visitablePos());
 	result["built_today"].Bool() = town->built >= cc.getSettings().getInteger(EGameSettings::TOWNS_BUILDINGS_PER_TURN_CAP);
 	result["visiting_hero"].Integer() = town->getVisitingHero() ? town->getVisitingHero()->id.getNum() : -1;
+	result["garrison_hero"].Integer() = town->getGarrisonHero() ? town->getGarrisonHero()->id.getNum() : -1;
 	result["has_shipyard"].Bool() = town->hasBuilt(BuildingID::SHIPYARD);
 	result["garrison"] = armyToJson(*town);
 	result["garrison_strength"].Integer() = static_cast<int64_t>(town->getArmyStrength());

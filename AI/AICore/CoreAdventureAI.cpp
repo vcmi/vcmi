@@ -614,7 +614,36 @@ void CoreAdventureAI::showTavernWindow(const CGObjectInstance * object, const CG
 void CoreAdventureAI::heroExchangeStarted(ObjectInstanceID hero1, ObjectInstanceID hero2, QuestionID questionID)
 {
 	status.addQuestion(questionID);
-	answerAsync(questionID, 0);
+	auto plan = status.plannedExchange();
+	const bool planned = plan && ((plan->hero == hero1 && plan->other == hero2) || (plan->hero == hero2 && plan->other == hero1));
+	if(!planned || !asyncTasks)
+	{
+		answerAsync(questionID, 0);
+		return;
+	}
+	// An "exchange" action walked one hero onto the other: trade while the window is open, then close it
+	asyncTasks->run([this, plan, questionID]()
+	{
+		ScopedThreadName guard(aiName() + "::exchange");
+		std::shared_lock gsLock(CGameState::mutex);
+		auto done = *plan;
+		try
+		{
+			const auto * hero = cc->getHero(plan->hero);
+			const auto * other = cc->getHero(plan->other);
+			if(hero && other)
+			{
+				done.stacksMoved = ActionExecutor::transferBetween(*cc, hero, other, plan->army, plan->artifacts);
+				done.artifactsMoved = plan->artifacts != "none";
+			}
+			status.setPlannedExchange(done);
+			cc->selectionMade(0, questionID);
+		}
+		catch(const std::exception & e)
+		{
+			logAi->debug("%s: exchange not finished: %s", aiName(), e.what());
+		}
+	});
 }
 
 std::optional<BattleAction> CoreAdventureAI::makeSurrenderRetreatDecision(const BattleID & battleID, const BattleStateInfoForRetreat & battleState)
