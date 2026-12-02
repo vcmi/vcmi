@@ -551,9 +551,9 @@ TEST(CTreasureInfoTest, LoadSortsInvertedRange)
 	 * Fail: an inverted range survives loading, or a valid range is altered.
 	 */
 
-	const auto load = [](const char * text)
+	const auto load = [](std::string_view text)
 	{
-		JsonNode config(text, std::strlen(text), "CTreasureInfoTest");
+		JsonNode config(text.data(), text.size(), "CTreasureInfoTest");
 		CTreasureInfo treasure;
 		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
 		JsonDeserializer handler(nullptr, resolver, config);
