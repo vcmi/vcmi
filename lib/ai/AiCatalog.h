@@ -17,10 +17,12 @@ namespace AiRouter
 {
 class AiConfig;
 class LiteLlmClient;
+class IChatClient;
 
 /// A parsed opponent id, "<router>:<model>":
 ///   builtin:Nullkiller2, external:7777, litellm:anthropic/claude-opus-5-5,
 ///   litellm-decisions:openai/gpt-6-luna, openai-decisions:gpt-6-luna, openrouter-decisions:typesafe/jev-1.14,
+///   cli-claude:haiku, cli-codex:<model> (W12: through the player's own signed-in CLI),
 ///   composite:<chat model id>+<decision model id> (D6: the chat model plays the turns and dialogs,
 ///   the decision model the battles), e.g. composite:litellm:claude-haiku-5-5+litellm-decisions:openrouter/jev
 struct DLL_LINKAGE OpponentId
@@ -37,10 +39,18 @@ struct DLL_LINKAGE OpponentId
 	/// Served by a router (ModelAI)
 	bool isModel() const { return !isBuiltin() && !isExternal(); }
 	bool isComposite() const { return router == "composite"; }
+	/// Plays through the player's own signed-in CLI and subscription (W12): cli-claude:<model>, cli-codex:<model>
+	bool isSubscription() const { return router == "cli-claude" || router == "cli-codex"; }
+	/// "claude" or "codex" for subscription ids, else empty
+	std::string cli() const { return isSubscription() ? router.substr(4) : ""; }
 	ModelKind kind() const;
 	/// For a composite id: the chat model (strategy) and the decision model (battles)
 	std::optional<std::pair<OpponentId, OpponentId>> compositeParts() const;
 };
+
+/// Whether an opponent plays through the player's own CLI subscription: a cli-* id, or a composite
+/// whose chat model is one. Such opponents are never preselected or remembered for new games (W12).
+DLL_LINKAGE bool usesSubscription(const std::string & opponentId);
 
 /// A short name for people: "litellm:global.anthropic.claude-opus-5-5" -> "Claude Opus 5.5",
 /// "openai-decisions:gpt-6-luna" -> "GPT 6 Luna", "builtin:Nullkiller2" -> "Nullkiller2",
@@ -58,8 +68,10 @@ struct DLL_LINKAGE Catalog
 	std::chrono::milliseconds routerLatency{0};
 	std::vector<ModelInfo> models;
 
-	/// Lists the LiteLLM router's models (one models call and one model-info call) and adds the
+	/// Lists the LiteLLM router's models (one models call and one model-info call), adds the
 	/// decision models reachable directly with OPENAI_API_KEY / OPENROUTER_API_KEY (no call made)
+	/// and the models of the player's own Claude Code and Codex CLIs (no model call; greyed when
+	/// a CLI is missing, signed out or can't be locked down)
 	static Catalog build(const AiConfig & config, const HttpClient & http);
 
 	const ModelInfo * find(const std::string & opponentId) const;
@@ -68,8 +80,9 @@ struct DLL_LINKAGE Catalog
 /// The clients a model opponent calls; exactly one of chat / decision is set
 struct DLL_LINKAGE ModelClients
 {
-	std::unique_ptr<LiteLlmClient> chat;
+	std::unique_ptr<IChatClient> chat;
 	std::unique_ptr<IDecisionClient> decision;
+	bool subscription = false; ///< the chat client is the player's own CLI (W12)
 	std::string model; ///< model name as the router expects it
 
 	ModelClients();

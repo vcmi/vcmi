@@ -22,7 +22,7 @@ namespace AiRouter
 ///   GET  /model_group/info       capabilities and prices (falls back to /model/info)
 ///   POST /v1/chat/completions    chat with tools; cost from the x-litellm-response-cost header
 /// Decision models behind LiteLLM are called through its /v1/decisions route with OpenAiDecisionsClient.
-class DLL_LINKAGE LiteLlmClient
+class DLL_LINKAGE LiteLlmClient : public IChatClient
 {
 	const HttpClient & http;
 	std::string baseUrl;
@@ -43,9 +43,9 @@ public:
 	/// Every model with capabilities and prices: /v1/models joined with /model_group/info.
 	/// Chat models get ids "litellm:<model>"; models whose mode is "decisions" or "evaluation"
 	/// become "litellm-decisions:<model>". Also remembers prices for cost estimates.
-	bool listModelInfo(std::vector<ModelInfo> & models, std::string & error, std::chrono::milliseconds timeout = std::chrono::seconds(20)) const;
+	bool listModelInfo(std::vector<ModelInfo> & models, std::string & error, std::chrono::milliseconds timeout = std::chrono::seconds(20)) const override;
 
-	ChatResponse chat(const ChatRequest & request) const;
+	ChatResponse chat(const ChatRequest & request) const override;
 
 	/// Sets the prices used when the router does not report a call's cost
 	void setPrices(const std::string & model, double inputPerToken, double outputPerToken);

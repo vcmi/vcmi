@@ -642,7 +642,7 @@
 					"additionalProperties" : false,
 					"default" : {},
 					"description" : "AI model opponents. Never put API keys here: use env vars, an env file or flags (see docs/ai/PLAN-ai-opponents.md section 9). Env vars and flags override these values",
-					"required" : [ "routerUrl", "battles", "dialogs", "maxCostUsd", "maxTurnCostUsd", "maxSubscriptionCalls", "callTimeoutS", "turnTimeoutS", "transcriptsDir", "envFile", "showExternalBots", "externalBotPort", "showCostIndicator", "lastOpponents" ],
+					"required" : [ "routerUrl", "battles", "dialogs", "maxCostUsd", "maxTurnCostUsd", "maxSubscriptionCalls", "callTimeoutS", "turnTimeoutS", "transcriptsDir", "envFile", "showExternalBots", "externalBotPort", "showCostIndicator", "subscriptionNoticeAccepted", "lastOpponents" ],
 					"properties" : {
 						"routerUrl" : { "type" : "string", "default" : "" },
 						"battles" : { "type" : "string", "enum" : [ "", "auto", "model" ], "default" : "" },
@@ -656,6 +656,7 @@
 						"envFile" : { "type" : "string", "default" : "" },
 						"showExternalBots" : { "type" : "boolean", "default" : false, "description" : "Offer 'External bot' (a program on a local socket, see AI/python) in the lobby's opponent picker" },
 						"externalBotPort" : { "type" : "number", "default" : 7777 },
+						"subscriptionNoticeAccepted" : { "type" : "boolean", "default" : false, "description" : "The host accepted the notice shown the first time a model playing through their own Claude Code or Codex sign-in was picked" },
 						"showCostIndicator" : { "type" : "boolean", "default" : true, "description" : "Show the game's AI spend against its cap on the adventure map (host only)" },
 						"lastOpponents" : {
 							"type" : "object",
