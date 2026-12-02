@@ -363,6 +363,7 @@ void BoatInstanceConstructor::initTypeData(LibraryLoadContext & context, const J
 	onboardVisitAllowed = input["onboardVisitAllowed"].Bool();
 	actualAnimation = AnimationPath::fromJson(input["actualAnimation"]);
 	previewAnimation = AnimationPath::fromJson(input["previewAnimation"]);
+	previewBackground = ImagePath::fromJson(input["previewBackground"]);
 	overlayAnimation = AnimationPath::fromJson(input["overlayAnimation"]);
 	for(int i = 0; i < flagAnimations.size() && i < input["flagAnimations"].Vector().size(); ++i)
 		flagAnimations[i] = AnimationPath::fromJson(input["flagAnimations"].Vector()[i]);
@@ -404,6 +405,11 @@ AnimationPath BoatInstanceConstructor::getBoatAnimationName() const
 size_t BoatInstanceConstructor::getBoatAnimationGroup() const
 {
 	return previewAnimation.empty() ? 7 : 0;
+}
+
+ImagePath BoatInstanceConstructor::getShipyardPreviewBackground() const
+{
+	return previewBackground;
 }
 
 const ResourceSet & BoatInstanceConstructor::getBoatCost() const

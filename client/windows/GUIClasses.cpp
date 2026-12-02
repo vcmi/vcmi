@@ -986,27 +986,31 @@ void CTavernWindow::HeroPortrait::hover(bool on)
 		ENGINE->statusbar()->clear();
 }
 
-CShipyardWindow::CShipyardWindow(const TResources & cost, int state, BoatId boatType, const TerrainTile * previewTerrain, const std::string & titleText, const std::string & buildButtonTooltip, const std::string & cancelButtonTooltip, const std::function<void()> & onBuy)
+CShipyardWindow::CShipyardWindow(const TResources & cost, int state, BoatId boatType, const ImagePath & previewBackground, const TerrainTile * previewTerrain, const std::string & titleText, const std::string & buildButtonTooltip, const std::string & cancelButtonTooltip, const std::function<void()> & onBuy)
 	: CWindowObject(PLAYER_COLORED, ImagePath::builtin("TPSHIP"))
 {
 	OBJECT_CONSTRUCTION;
+	const Point previewPosition(100, 69);
+	const Point previewDimensions(128, 96);
 
-	bgWater = std::make_shared<CPicture>(ImagePath::builtin("TPSHIPBK"), 100, 69);
-	if(previewTerrain)
+	if(!previewBackground.empty())
+		bgWater = std::make_shared<CPicture>(previewBackground, previewPosition);
+	else
 	{
+		assert(previewTerrain);
 		const auto * terrain = previewTerrain->getTerrain();
 		auto terrainAnimation = ENGINE->renderHandler().loadAnimation(AnimationPath::builtin(terrain->tilesFilename.getName() + (terrain->paletteAnimation.empty() ? "" : "_Shifted")), EImageBlitMode::OPAQUE);
 		const auto patterns = LIBRARY->terviewh->getTerrainViewPatternsById(terrain->getId(), "n1");
 		const auto & pattern = patterns.value().get().front();
 		auto terrainTile = terrainAnimation->getImage(pattern.mapping.front().first);
-		auto terrainBackground = ENGINE->renderHandler().createImage(bgWater->pos.dimensions(), CanvasScalingPolicy::IGNORE);
+		auto terrainBackground = ENGINE->renderHandler().createImage(previewDimensions, CanvasScalingPolicy::IGNORE);
 		auto canvas = terrainBackground->getCanvas();
 
-		for(int y = 0; y < bgWater->pos.h; y += terrainTile->height())
-			for(int x = 0; x < bgWater->pos.w; x += terrainTile->width())
+		for(int y = 0; y < previewDimensions.y; y += terrainTile->height())
+			for(int x = 0; x < previewDimensions.x; x += terrainTile->width())
 				canvas.draw(terrainTile, Point(x, y));
 
-		bgWater = std::make_shared<CPicture>(terrainBackground, Point(100, 69));
+		bgWater = std::make_shared<CPicture>(terrainBackground, previewPosition);
 	}
 
 	const auto * boatConstructor = dynamic_cast<const BoatInstanceConstructor *>(&LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, boatType));

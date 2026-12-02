@@ -29,6 +29,10 @@
 	// If omitted, group 7 of actualAnimation is used instead.
 	"previewAnimation" : "",
 
+	// Optional background image displayed in Shipyards.
+	// If empty, background is generated from terrain below the Shipyard.
+	"previewBackground" : "TPSHIPBK",
+
 	// Localizable title of the Shipyard dialog for this boat
 	"dialogTitle" : "Build a Boat",
 

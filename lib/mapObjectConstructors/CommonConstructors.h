@@ -143,6 +143,7 @@ protected:
 	
 	AnimationPath actualAnimation; //for OH3 boats those have actual animations
 	AnimationPath previewAnimation; //optional animation used in Shipyards
+	ImagePath previewBackground; //optional background used in Shipyards
 	AnimationPath overlayAnimation; //waves animations
 	std::array<AnimationPath, PlayerColor::PLAYER_LIMIT_I> flagAnimations;
 	std::string dialogTitleTextID;
@@ -155,6 +156,7 @@ public:
 	/// Returns boat preview animation, for use in Shipyards
 	AnimationPath getBoatAnimationName() const;
 	size_t getBoatAnimationGroup() const;
+	ImagePath getShipyardPreviewBackground() const;
 	const ResourceSet & getBoatCost() const;
 	EPathfindingLayer getLayer() const;
 	std::string getShipyardDialogTitleTextID() const;
