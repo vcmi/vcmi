@@ -458,6 +458,31 @@
 				}
 			]
 		},
+		// AI model opponents: the game's spend on the adventure map (host only)
+		{
+			"type": "verticalLayout",
+			"customType": "labelDescription",
+			"position": {"x": 225, "y": 355},
+			"items":
+			[
+				{
+					"text": "vcmi.adventureOptions.showAiCost.hover"
+				}
+			]
+		},
+		{
+			"type": "verticalLayout",
+			"customType": "checkbox",
+			"position": {"x": 190, "y": 353},
+			"items":
+			[
+				{
+					"name": "showAiCostCheckbox",
+					"help": "vcmi.adventureOptions.showAiCost",
+					"callback": "showAiCostChanged"
+				}
+			]
+		},
 		{
 			"type": "verticalLayout",
 			"customType": "checkbox",

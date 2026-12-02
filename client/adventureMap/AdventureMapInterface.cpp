@@ -18,6 +18,7 @@
 #include "CInfoBar.h"
 #include "MapAudioPlayer.h"
 #include "TurnTimerWidget.h"
+#include "AiCostWidget.h"
 #include "AdventureMapWidget.h"
 #include "AdventureMapShortcuts.h"
 
@@ -78,7 +79,11 @@ AdventureMapInterface::AdventureMapInterface():
 
 	if(GAME->interface()->cb->getStartInfo()->turnTimerInfo.turnTimer != 0)
 		watches = std::make_shared<TurnTimerWidget>(Point(24, 24));
-	
+
+	// top-right corner of the map view (which ends 199 pixels from the screen's right edge)
+	if(AiCostWidget::gameHasModelPlayers())
+		costIndicator = std::make_shared<AiCostWidget>(Point(pos.w - 199 - 8 - AiCostWidget::WIDTH, 15));
+
 	addUsedEvents(KEYBOARD | TIME);
 }
 

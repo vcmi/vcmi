@@ -1,6 +1,6 @@
 # Plan: pick any AI model as a VCMI opponent
 
-Status (2026-12-02): roadmap extended with W11 (cost indicator), W12 (subscriptions through the player's own Claude Code or Codex CLI, opt-in) and W13 (chat models with API keys, no proxy). Milestones A to E in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9, W5 #10, W7 #11; the Nullkiller2 crash fix is #7 (on `develop`). Milestones C, D and E were checked against the user's real LiteLLM proxy on 2026-12-01 (gpt-6-luna as a decision model was not: no OpenAI key). Next: milestone F (W8, W9). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
+Status (2026-12-02): milestone H (W11, cost indicator) in review as PR #13. Milestones A to E in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9, W5 #10, W7 #11, plan update #12; the Nullkiller2 crash fix is #7 (on `develop`). Milestones C, D and E were checked against the user's real LiteLLM proxy on 2026-12-01 (gpt-6-luna as a decision model was not: no OpenAI key). Next: W12 (subscriptions, spike first), W9, W13, W8. Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
 Owner: the user. Audience: the agent that will build it.
 
 ## 1. Goal
@@ -102,6 +102,13 @@ Code today:
   - After three failed decision calls in a row only every eighth call is tried (router down).
   - **Composite on the real proxy (Haiku 5.5 + Jev vs Nullkiller2, 25-day cap):** Nullkiller2 won on day 18; Jev made 101 battle decisions (344 ms on average), Haiku decided the 65 battle turns where Jev was unsure; 0 refused actions; $0.031. Three Haiku calls hit the 60 s timeout (each succeeded on retry), so chat battle calls now use the 10 s battle timeout too.
   - **Measured on the real proxy (Jev through LiteLLM vs Nullkiller2, s2p_seed1, 80-day cap):** a full game, Nullkiller2 conquered Jev on day 33; 432 calls (150 adventure, 282 battle) = 13 per day; 0 failed calls; 95 actions, 0 failed; 0 battle actions refused by the server; battle decisions 379 ms on average (median 354 ms, max 1.6 s), adventure decisions 375 ms; $0.028. Jev's confidence averaged 0.21: 54 adventure steps went to the scripted fallback and 123 of 282 battle unit turns to BattleAI.
+- **W11, cost indicator** ([PR #13](https://github.com/ericmarcos/vcmi-ai/pull/13), branch `w11-cost-indicator`, stacked on #12):
+  - `GameBudget` keeps per player tokens, calls, failed calls, latency and the split between reported and estimated cost; it gives 50/80/100 % warnings once each (not again after loading a save) and counts subscription calls (W12) against `VCMI_AI_MAX_SUBSCRIPTION_CALLS` (200 per game by default) instead of dollars. The results file's `ai_budget` has all of it.
+  - Adventure map (`client/adventureMap/AiCostWidget`): "AI $0.12 / $20.00" in the top-right corner of the map view, with a bar that turns yellow at 50 % and red at 80 %; "~" when some cost was estimated; a second line "AI 12 / 200 calls" once a subscription player plays. Right-click: per model player its spend, calls, tokens, calls per day and seconds per call, the caps, and which amounts are estimates. The warnings go to the local chat only.
+  - Only the host has a budget (model players run there), so guests see nothing. The chat line that model players broadcast when the cap is used up no longer carries the amount.
+  - Lobby: the picker shows "~$0.03/60d" next to each model with known prices (composites: both models together); the slot's right-click details give the estimate and the cap.
+  - Adventure options: "Show AI Spend" (`ai/modelOpponents/showCostIndicator`); hidden, the warnings still reach the chat.
+  - Checked with screenshots at 800×600 (spectator game against the mock router, `VCMI_AI_COST_SCREENSHOTS=1`) and headless saves: a save made after 50 % does not warn again after loading. Hand checks for a human game are listed in PR #13.
 - **Fixed: the rare Nullkiller2 crash** ([PR #7](https://github.com/ericmarcos/vcmi-ai/pull/7), on `develop`, an upstream candidate). `AIGateway::endTurn` repeated `EndTurn` while `haveTurn()`; when the other player finished quickly, the next turn had already started by the time of the check, so it was ended too. That turn's thread kept acting without a turn and the following turn started a second making-turn thread: two threads in Nullkiller at once (heap-use-after-free under ASan). Turns are now counted. Reproduced deterministically by holding the old thread 1.5 s outside the lock: 6 of 8 games crashed or hung without the fix, 0 of 8 with it. W6 carries the fix as a cherry-pick until #7 merges.
 - **Fixed while testing W4**: `recruit_hero` didn't check the server's rules (tavern, visiting hero, gold, hero caps), so the server sometimes rejected the hire although the bot saw `ok: true`. The executor now checks them, and the greedy bot only hires when the town has a tavern and no visiting hero.
 - **Fixed: the server refused many battle attacks** ("Attack cannot be performed!", 51 to 267 per 80-day Python-bot game, never in all-Nullkiller2 games). Cause: the option enumerator checked melee options with the older `battleCanAttackFromHex`, while the server validates with the battle-action rules (`BattleActionType::validate`, `isMeleeAttackPossible`), which are stricter in some positions; each refused action cost the unit its turn, and the refusal arrived too late for `failed_battle_actions` to see it. Every battle option is now checked with the server's own `validate`, the chosen action again before it is sent, and refusals that still happen are counted (`battle_end.server_rejected_actions`, `run_match.py`'s `server_rejected_battle_actions`). Same batch: 0 refusals. Branch `aicore-battle-fixes`, with the AICore end-turn race below.
@@ -364,6 +371,8 @@ Each needs a probe test, like the teleport and boat probes.
 
 ### W11. Cost indicator in the game
 
+Status: done in PR #13 (see §2). Hand checks with a human player are listed in the PR.
+
 Added 2026-12-02 (user request). The spend is already tracked (`GameBudget`, shared by the game's model players and kept in the save); W11 shows it.
 
 - **Adventure map**: a small indicator on the host's screen, e.g. "AI $0.12 / $20.00", next to the resource bar or in the info box, with a progress colour (normal, then yellow at 50 %, red at 80 %). Hidden when no slot is a model.
@@ -430,7 +439,7 @@ Today chat models need a LiteLLM proxy; only decision models can be reached dire
 | E | W7 | Jev and `gpt-6-luna` battles; composite profile | In review: W7 (PR #11). Jev played a full game on the real proxy (battle decisions 0.38 s on average, 0 refused actions, $0.028); composite profile done. `gpt-6-luna` untested (no OpenAI key; the proxy serves it as a chat model) |
 | F | W8, W9 | Model opponents use markets, exchanges and spells; eval batches with win rates | |
 | G | W10 | Settings window, keychain | |
-| H | W11 | The player sees the game's AI spend against its cap while playing; lobby cost estimates | Added 2026-12-02. Small; can come before F |
+| H | W11 | The player sees the game's AI spend against its cap while playing; lobby cost estimates | In review: W11 (PR #13). Checked with screenshots at 800×600 and headless save/load against the mock router |
 | I | W12 | A chat model plans through the player's own signed-in `claude` or `codex` CLI, picked explicitly in the lobby | Added 2026-12-02. Opt-in provider; spike first |
 | J | W13 | A chat model plays with only an Anthropic, OpenAI or OpenRouter key, no proxy | Added 2026-12-02 |
 
@@ -471,6 +480,7 @@ Precedence: flag, then process env var, then env file, then settings, then defau
 | `VCMI_AI_DIALOGS` | `--ai-dialogs` | `model` | `model`, or `default` for rule-based answers |
 | `VCMI_AI_MAX_COST_USD` | `--ai-max-cost-usd` | `20` | Spend cap per game, all model players together |
 | `VCMI_AI_MAX_TURN_COST_USD` | `--ai-max-turn-cost-usd` | none | Optional cap per model turn |
+| `VCMI_AI_MAX_SUBSCRIPTION_CALLS` | `--ai-max-subscription-calls` | `200` | Calls per game for players on a subscription CLI (W12), all together; 0 = none |
 | `VCMI_AI_CALL_TIMEOUT_S` | `--ai-call-timeout` | `60` | Timeout per model call (one retry) |
 | `VCMI_AI_TURN_TIMEOUT_S` | `--ai-turn-timeout` | `300` | Wall-clock limit per model turn |
 | `VCMI_AI_TRANSCRIPTS_DIR` | `--ai-transcripts-dir` | the log or run folder | Where transcripts go |

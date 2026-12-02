@@ -30,12 +30,14 @@ The older env vars still work for a release: `VCMI_EXTERNAL_AI_PLAYERS=red` with
 - `end_reason`: `victory`, `day_cap` or `all_lost`.
 - `day`: the last day played.
 - Per player: `color`, `controller` (`ExternalAI`, `ModelAI`, `Nullkiller2`, ...), `opponent` (the id, when one was chosen), `outcome` (`won`, `lost`, `draw`), `ended_day`, and for model players `ai`: calls, tokens, cost, actions the model picked, fallback actions and why calls were skipped.
-- `ai_budget` (when a model played): the game's cap, spend, calls and refusals; `ai_config`: the AI settings with their sources (keys only as set or missing).
+- `ai_budget` (when a model played): the game's cap, spend, calls and refusals; the subscription call cap and calls; the 50/80/100 % `warnings` given; per player tokens, cost (split into `reported_usd` and `estimated_usd`), calls, failed calls and average latency. `ai_config`: the AI settings with their sources (keys only as set or missing).
 - Per player `stats`, taken from VCMI's own statistics: towns, heroes, army strength, income, mines, battles, map explored, score, resources.
 
 `summary.json` in the same folder adds the bot's side: action counts, dialog and battle counts, and failed actions.
 
 Flags `--auto-battles` and `--auto-dialogs` hand battles or dialogs back to VCMI.
+
+`tests/regression_batch.py` runs the regression batch the AI pull requests are checked with: 8 bot games, 4 all-Nullkiller2 games, the teleport and boat probes and the random-options bot.
 
 ## Writing a bot
 

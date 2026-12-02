@@ -223,6 +223,7 @@ int main(int argc, char * argv[])
 		("ai-dialogs", po::value<std::string>(), "model, or default for rule-based answers (VCMI_AI_DIALOGS)")
 		("ai-max-cost-usd", po::value<std::string>(), "spend cap per game in USD, all model players together; default 20 (VCMI_AI_MAX_COST_USD)")
 		("ai-max-turn-cost-usd", po::value<std::string>(), "optional spend cap per model turn in USD (VCMI_AI_MAX_TURN_COST_USD)")
+		("ai-max-subscription-calls", po::value<std::string>(), "calls per game for players on a subscription CLI, all together; default 200, 0 = none (VCMI_AI_MAX_SUBSCRIPTION_CALLS)")
 		("ai-call-timeout", po::value<std::string>(), "seconds per model call; default 60 (VCMI_AI_CALL_TIMEOUT_S)")
 		("ai-turn-timeout", po::value<std::string>(), "seconds per model turn; default 300 (VCMI_AI_TURN_TIMEOUT_S)")
 		("ai-transcripts-dir", po::value<std::string>(), "where decision transcripts go (VCMI_AI_TRANSCRIPTS_DIR)");

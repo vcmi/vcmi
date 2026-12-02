@@ -81,6 +81,7 @@ const std::vector<SettingDefinition> & AiConfig::definitions()
 		{"VCMI_AI_DIALOGS", "ai-dialogs", "", "dialogs", "model", false, "model, or default (rule-based answers)"},
 		{"VCMI_AI_MAX_COST_USD", "ai-max-cost-usd", "", "maxCostUsd", "20", false, "spend cap per game, all model players"},
 		{"VCMI_AI_MAX_TURN_COST_USD", "ai-max-turn-cost-usd", "", "maxTurnCostUsd", "0", false, "spend cap per model turn, 0 = none"},
+		{"VCMI_AI_MAX_SUBSCRIPTION_CALLS", "ai-max-subscription-calls", "", "maxSubscriptionCalls", "200", false, "calls per game for players on a subscription CLI, all together; 0 = none"},
 		{"VCMI_AI_CALL_TIMEOUT_S", "ai-call-timeout", "", "callTimeoutS", "60", false, "seconds per model call (one retry)"},
 		{"VCMI_AI_TURN_TIMEOUT_S", "ai-turn-timeout", "", "turnTimeoutS", "300", false, "seconds per model turn"},
 		{"VCMI_AI_TRANSCRIPTS_DIR", "ai-transcripts-dir", "", "transcriptsDir", "", false, "where transcripts go; empty = log folder"},

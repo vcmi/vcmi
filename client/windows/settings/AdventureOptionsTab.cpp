@@ -144,6 +144,11 @@ AdventureOptionsTab::AdventureOptionsTab()
 	{
 		return setBoolSetting("adventure", "smoothDragging", value);
 	});
+	addCallback("showAiCostChanged", [](bool value)
+	{
+		Settings entry = settings.write["ai"]["modelOpponents"]["showCostIndicator"];
+		entry->Bool() = value;
+	});
 	addCallback("skipAdventureMapAnimationsChanged", [](bool value)
 	{
 		return setBoolSetting("gameTweaks", "skipAdventureMapAnimations", value);
@@ -215,6 +220,10 @@ AdventureOptionsTab::AdventureOptionsTab()
 	std::shared_ptr<CToggleButton> rightButtonDragCheckbox = widget<CToggleButton>("rightButtonDragCheckbox");
 	if (rightButtonDragCheckbox)
 		rightButtonDragCheckbox->setSelected(settings["adventure"]["rightButtonDrag"].Bool());
+
+	std::shared_ptr<CToggleButton> showAiCostCheckbox = widget<CToggleButton>("showAiCostCheckbox");
+	if (showAiCostCheckbox)
+		showAiCostCheckbox->setSelected(settings["ai"]["modelOpponents"]["showCostIndicator"].Bool());
 
 	std::shared_ptr<CToggleButton> smoothDraggingCheckbox = widget<CToggleButton>("smoothDraggingCheckbox");
 	if (smoothDraggingCheckbox)
