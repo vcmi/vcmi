@@ -54,6 +54,10 @@ set(test_SRCS
 		game/SaveGameTest.cpp
 		game/VictoryLossTest.cpp
 
+		ai/AiRouterLiveTests.cpp
+		ai/AiRouterTests.cpp
+		ai/HttpClientTests.cpp
+
 		json/JsonTests.cpp
 
 		serializer/BattleActionSerializationTest.cpp

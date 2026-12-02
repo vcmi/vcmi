@@ -12,6 +12,7 @@
 #ifdef ENABLE_LIBCURL
 
 struct HttpDownloaderTransfer;
+class HttpCurlSetup;
 
 using HttpDownloadID = uint32_t;
 
@@ -52,14 +53,11 @@ private:
 	void finish(HttpDownloadID download, const std::string & errorMessage, bool certificateError);
 
 	IHttpDownloaderListener & listener;
+	std::unique_ptr<HttpCurlSetup> curlSetup; ///< proxy, TLS and CA certificates, shared with HttpClient
 	std::map<HttpDownloadID, std::unique_ptr<HttpDownloaderTransfer>> transfers;
 	std::vector<HttpDownloadID> failedToStart; ///< downloads that failed before reaching libcurl, reported on next poll()
 	HttpDownloadID nextDownloadID = 0;
 	void * multiHandle; ///< CURLM
-	std::string proxy;
-	std::string caCertificates; ///< PEM certificates provided by the system, on platforms where libcurl cannot find them
-	std::string caCertificatesPath; ///< CA bundle file of the system, on platforms where libcurl cannot find it
-	bool ignoreSslErrors;
 };
 
 #endif

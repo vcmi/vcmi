@@ -395,8 +395,12 @@ if(ENABLE_LAUNCHER)
 	add_definitions(-DENABLE_LAUNCHER)
 endif()
 
-# libcurl is used only for downloads in launcher
-set(ENABLE_LIBCURL ${ENABLE_LAUNCHER})
+# libcurl: downloads in the launcher, and the AI router clients (lib/ai) that model opponents use in the client
+if(ENABLE_LAUNCHER OR ENABLE_CLIENT)
+	set(ENABLE_LIBCURL ON)
+else()
+	set(ENABLE_LIBCURL OFF)
+endif()
 if(ENABLE_LIBCURL)
 	add_definitions(-DENABLE_LIBCURL)
 endif()

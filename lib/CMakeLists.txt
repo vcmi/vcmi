@@ -29,6 +29,12 @@ set(lib_SRCS
 	logging/CLogger.cpp
 	logging/VisualLogger.cpp
 
+	ai/AiTypes.cpp
+	ai/DecisionClients.cpp
+	ai/LiteLlmClient.cpp
+
+	network/HttpClient.cpp
+	network/HttpCommon.cpp
 	network/HttpDownloader.cpp
 	network/NetworkConnection.cpp
 	network/NetworkDiscovery.cpp
@@ -419,6 +425,13 @@ set(lib_HEADERS
 	logging/CLogger.h
 	logging/VisualLogger.h
 
+	ai/AiHttp.h
+	ai/AiTypes.h
+	ai/DecisionClients.h
+	ai/LiteLlmClient.h
+
+	network/HttpClient.h
+	network/HttpCommon.h
 	network/HttpDownloader.h
 	network/NetworkConnection.h
 	network/NetworkDefines.h

@@ -12,12 +12,8 @@
 
 #ifdef ENABLE_LIBCURL
 
-#include "../../Version.h"
+#include "HttpCommon.h"
 #include "../texts/TextOperations.h"
-
-#ifdef VCMI_ANDROID
-#include "../CAndroidVMHelper.h"
-#endif
 
 #include <curl/curl.h>
 
@@ -93,54 +89,18 @@ static void setOption(CURL * handle, CURLoption option, T value)
 
 HttpDownloader::HttpDownloader(IHttpDownloaderListener & listener, const std::string & proxy, bool ignoreSslErrors)
 	: listener(listener)
+	, curlSetup(std::make_unique<HttpCurlSetup>(proxy, ignoreSslErrors))
 	, multiHandle(nullptr)
-	, proxy(proxy)
-	, ignoreSslErrors(ignoreSslErrors)
 {
-	CURLcode initResult = curl_global_init(CURL_GLOBAL_DEFAULT);
-	if(initResult != CURLE_OK)
-		throw std::runtime_error(std::string("Failed to initialize libcurl: ") + curl_easy_strerror(initResult));
-
 	multiHandle = curl_multi_init();
 	if(!multiHandle)
-	{
-		curl_global_cleanup();
 		throw std::runtime_error("Failed to initialize libcurl multi handle");
-	}
-
-#if defined(VCMI_ANDROID)
-	// OpenSSL can't read Android certificate store, so it is provided by Java code
-	CAndroidVMHelper envHelper;
-	caCertificates = envHelper.callStaticStringMethod(CAndroidVMHelper::NATIVE_METHODS_DEFAULT_CLASS, "getSystemCACertificates");
-#elif defined(VCMI_XDG)
-	// CA bundle path built into libcurl belongs to the build machine, which may differ from the system we run on (e.g. in AppImage)
-	static const std::array<const char *, 5> caBundleLocations = {
-		"/etc/ssl/certs/ca-certificates.crt", // Debian, Ubuntu, Arch, Gentoo
-		"/etc/pki/tls/certs/ca-bundle.crt", // Fedora, RHEL
-		"/etc/ssl/ca-bundle.pem", // openSUSE
-		"/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", // CentOS
-		"/etc/ssl/cert.pem", // Alpine, BSD
-	};
-
-	for(const auto * location : caBundleLocations)
-	{
-		if(boost::filesystem::exists(location))
-		{
-			caCertificatesPath = location;
-			break;
-		}
-	}
-
-	if(caCertificatesPath.empty())
-		logNetwork->warn("CA certificates bundle not found, using libcurl defaults");
-#endif
 }
 
 HttpDownloader::~HttpDownloader()
 {
 	cancel();
 	curl_multi_cleanup(multiHandle);
-	curl_global_cleanup();
 }
 
 HttpDownloadID HttpDownloader::start(const std::string & url, const boost::filesystem::path & target)
@@ -155,55 +115,21 @@ HttpDownloadID HttpDownloader::start(const std::string & url, const boost::files
 		throw std::runtime_error("Failed to initialize libcurl handle");
 
 	CURL * handle = newTransfer->handle;
-	const std::string userAgent = std::string("VCMI/") + GameConstants::VCMI_VERSION;
+	curlSetup->apply(handle);
 
 	setOption(handle, CURLOPT_URL, url.c_str());
 	setOption(handle, CURLOPT_PRIVATE, newTransfer.get());
-	setOption(handle, CURLOPT_USERAGENT, userAgent.c_str());
 	setOption(handle, CURLOPT_ERRORBUFFER, newTransfer->errorBuffer.data());
 	setOption(handle, CURLOPT_FAILONERROR, 1L);
-	setOption(handle, CURLOPT_NOSIGNAL, 1L);
-	setOption(handle, CURLOPT_FOLLOWLOCATION, 1L);
-	setOption(handle, CURLOPT_MAXREDIRS, 10L);
 	// without timeouts a stalled connection never finishes and is never reported as failed
 	setOption(handle, CURLOPT_CONNECTTIMEOUT, 30L);
 	setOption(handle, CURLOPT_LOW_SPEED_LIMIT, 1L);
 	setOption(handle, CURLOPT_LOW_SPEED_TIME, 60L);
-	// redirects may only lead to encrypted connections
-#if LIBCURL_VERSION_NUM >= 0x075500
-	setOption(handle, CURLOPT_PROTOCOLS_STR, "http,https");
-	setOption(handle, CURLOPT_REDIR_PROTOCOLS_STR, "https");
-#else
-	setOption(handle, CURLOPT_PROTOCOLS, static_cast<long>(CURLPROTO_HTTP | CURLPROTO_HTTPS));
-	setOption(handle, CURLOPT_REDIR_PROTOCOLS, static_cast<long>(CURLPROTO_HTTPS));
-#endif
-	// TLS 1.2 is disabled by default on Windows 7 and must be requested explicitly
-	setOption(handle, CURLOPT_SSLVERSION, static_cast<long>(CURL_SSLVERSION_TLSv1_2));
-	// revocation servers are often unreachable behind firewalls, which would make Schannel reject the connection
-	setOption(handle, CURLOPT_SSL_OPTIONS, static_cast<long>(CURLSSLOPT_REVOKE_BEST_EFFORT));
 	setOption(handle, CURLOPT_WRITEFUNCTION, &HttpDownloaderTransfer::writeCallback);
 	setOption(handle, CURLOPT_WRITEDATA, newTransfer.get());
 	setOption(handle, CURLOPT_XFERINFOFUNCTION, &HttpDownloaderTransfer::progressCallback);
 	setOption(handle, CURLOPT_XFERINFODATA, newTransfer.get());
 	setOption(handle, CURLOPT_NOPROGRESS, 0L);
-
-	if(!proxy.empty())
-		setOption(handle, CURLOPT_PROXY, proxy.c_str());
-
-	if(ignoreSslErrors)
-	{
-		setOption(handle, CURLOPT_SSL_VERIFYPEER, 0L);
-		setOption(handle, CURLOPT_SSL_VERIFYHOST, 0L);
-	}
-
-	if(!caCertificates.empty())
-	{
-		curl_blob blob = {caCertificates.data(), caCertificates.size(), CURL_BLOB_COPY};
-		setOption(handle, CURLOPT_CAINFO_BLOB, &blob);
-	}
-
-	if(!caCertificatesPath.empty())
-		setOption(handle, CURLOPT_CAINFO, caCertificatesPath.c_str());
 
 	newTransfer->file.open(target.c_str(), std::ios::out | std::ios::binary | std::ios::trunc);
 	if(!newTransfer->file)

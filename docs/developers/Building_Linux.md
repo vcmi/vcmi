@@ -19,7 +19,7 @@ To compile, the following packages (and their development counterparts) are need
 - `LuaJIT`, or Lua (if LuaJit is not available)
 - Boost C++ libraries: `date-time`, `iostreams`, `filesystem`, `program-options`
 - Recommended, if you want to build launcher or map editor: Qt (widgets module)
-- Required for launcher: libcurl
+- Required for the client and launcher: libcurl (launcher downloads, and the AI router clients used by model opponents)
 - Recommended, FFmpeg libraries, if you want to watch in-game videos: `libavformat` and `libswscale`. Their name could be `libavformat-devel` and `libswscale-devel`, or `ffmpeg-libs-devel` or similar names.
 - Optional:
   - if you want to enable MMAI: `onnxruntime`
