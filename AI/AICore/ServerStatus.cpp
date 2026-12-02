@@ -41,6 +41,13 @@ void ServerStatus::requestRealized(const PackageApplied * pa)
 	if(pa->packType == CTypeList::getInstance().getTypeID<EndTurn>(nullptr) && pa->result)
 		turnActive = false;
 
+	if(pa->packType == CTypeList::getInstance().getTypeID<MakeAction>(nullptr) && !pa->result)
+	{
+		// the server skips the unit's turn instead; the battle options are built to avoid this
+		++rejectedBattleActions;
+		logAi->warn("AI: the server refused a battle action (%d so far)", rejectedBattleActions);
+	}
+
 	if(pa->packType == CTypeList::getInstance().getTypeID<QuestionAnswer>(nullptr))
 	{
 		auto it = answerRequests.find(pa->requestID);
@@ -90,7 +97,27 @@ void ServerStatus::battleEnded()
 void ServerStatus::setHavingTurn(bool value)
 {
 	std::lock_guard lock(mx);
+	if(value)
+		++turnNumber;
 	turnActive = value;
+}
+
+int ServerStatus::battleActionsRejected() const
+{
+	std::lock_guard lock(mx);
+	return rejectedBattleActions;
+}
+
+int ServerStatus::currentTurn() const
+{
+	std::lock_guard lock(mx);
+	return turnNumber;
+}
+
+bool ServerStatus::havingTurn(int turn) const
+{
+	std::lock_guard lock(mx);
+	return turnActive && turnNumber == turn;
 }
 
 bool ServerStatus::havingTurn() const

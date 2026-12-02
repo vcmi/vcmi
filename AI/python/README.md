@@ -61,7 +61,7 @@ Every VCMI message that needs a reply gets exactly one, in order. Only what the 
 | `state` | adventure action | `day`, `resources`, `heroes`, `towns`, `objects`, `options`, `last_result` |
 | `question` | `{"value": ...}` | `kind`, `choices: [{value, label}]`, `default`, plus kind-specific fields |
 | `battle` | battle action | the battlefield and the active unit's legal options |
-| `battle_end` | none | `battle_id`, `won` |
+| `battle_end` | none | `battle_id`, `won`, `server_rejected_actions` (battle actions the server refused this game so far; should stay 0) |
 | `game_over` | none | `player`, `victory`, `me`, `day` |
 
 ### Adventure map
@@ -106,6 +106,8 @@ One `battle` message per turn of each of your units:
 - `spells`: hero spells castable now, each with `id`, `name`, `cost` and `targets: [{hex, unit}]`.
 - `can_wait`, `can_retreat`, `hero_mana`.
 - `last_result`: the outcome of your previous battle action.
+
+Every listed option passes the check the server itself makes (`BattleActionType::validate`), and a reply is checked again before it is sent, so the server never refuses one (a refused action would cost the unit its turn). An invalid reply is reported in the next `last_result` and the battle AI plays that unit turn.
 
 | action | fields |
 |---|---|

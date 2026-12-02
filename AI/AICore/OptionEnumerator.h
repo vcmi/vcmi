@@ -15,6 +15,7 @@
 class CCallback;
 
 class CPlayerBattleCallback;
+class IGameInfoCallback;
 class CStack;
 
 namespace AICore
@@ -28,7 +29,8 @@ namespace AICore
 JsonNode enumerateAdventureOptions(CCallback & cc, const JsonNode & state);
 
 /// What the active unit can do in a battle, as the protocol v2 "battle" message, plus the sets
-/// that a reply is validated against before anything is sent to the server.
+/// that a reply is validated against before anything is sent to the server. Every option passes
+/// the check the server makes (BattleActionType::validate), so none is rejected.
 struct BattleTurnOptions
 {
 	JsonNode message;
@@ -59,8 +61,15 @@ struct BattleTurnOptions
 
 	/// Checks a reply such as {"type": "melee", "target": 5, "from": 40} against the options.
 	/// battleNow: the battle as it is now (units may have changed while the reply was computed)
-	Decision decide(const JsonNode & reply, const CPlayerBattleCallback & battleNow, const CStack * stack) const;
+	/// The reply checked against the listed options only
+	Decision decideListed(const JsonNode & reply, const CPlayerBattleCallback & battleNow, const CStack * stack) const;
+	/// The action is checked again with the server's rules before it is returned
+	Decision decide(const JsonNode & reply, const IGameInfoCallback & game, const CPlayerBattleCallback & battleNow, const CStack * stack) const;
 };
 
-BattleTurnOptions enumerateBattleTurn(const BattleID & battleID, const CPlayerBattleCallback & battle, const CStack * stack);
+BattleTurnOptions enumerateBattleTurn(const IGameInfoCallback & game, const BattleID & battleID, const CPlayerBattleCallback & battle, const CStack * stack);
+
+/// Whether the server would accept the action now (the same BattleActionType::validate it runs);
+/// if not and why is given, why it would refuse it
+bool battleActionAccepted(const IGameInfoCallback & game, const CPlayerBattleCallback & battle, const BattleAction & action, std::string * why = nullptr);
 }

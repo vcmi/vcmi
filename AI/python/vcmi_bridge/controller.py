@@ -45,6 +45,7 @@ class MatchLog:
     battle_turns: int = 0
     battle_actions: dict[str, int] = field(default_factory=dict)
     failed_battle_actions: int = 0
+    server_rejected_battle_actions: int = 0  # refused by the server after our checks passed (should stay 0)
     battles_won: int = 0
     battles_lost: int = 0
     last_day: int = 0
@@ -115,6 +116,8 @@ class Controller:
             _count(log.battle_actions, action.get("type", "?"))
             return action
         if kind == "battle_end":
+            log.server_rejected_battle_actions = max(log.server_rejected_battle_actions,
+                                                     msg.get("server_rejected_actions", 0))
             if msg.get("won"):
                 log.battles_won += 1
             else:
