@@ -1609,11 +1609,14 @@ void AIGateway::answerQuestion(const QuestionID questionID, const int selection)
 
 void AIGateway::requestSent(const CPackForServer * pack, int requestID)
 {
-	//BNLOG("I have sent request of type %s", typeid(*pack).name());
 	if(auto reply = dynamic_cast<const QuestionAnswer *>(pack))
 	{
 		status.attemptedAnsweringQuestion(reply->questionID, requestID);
+		return;
 	}
+
+	// the server names a rejected request by this id
+	logAi->debug("Sent request %s with id %d", typeid(*pack).name(), requestID);
 }
 
 std::string AIGateway::getBattleAIName() const
