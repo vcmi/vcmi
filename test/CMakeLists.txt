@@ -73,7 +73,10 @@ set(test_SRCS
 		rmg/RmgObjectTest.cpp
 		rmg/StandaloneObjectRulesTest.cpp
 
+		modding/LibraryReloadTest.cpp
 		modding/ModDescriptionTest.cpp
+		modding/ModManagerTest.cpp
+		modding/ModSnapshotTest.cpp
 
 		quest/QuestTest.cpp
 		quest/QuestAssertions.cpp
