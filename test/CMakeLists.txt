@@ -26,7 +26,7 @@ set(test_SRCS
 		bonus/BonusMigrationTest.cpp
 		bonus/BonusSystemTest.cpp
 
-		combatScripts/CombatScriptDescriptionTest.cpp
+		battleScripts/BattleEventDescriptionTest.cpp
 
 		entity/CArtifactTest.cpp
 		entity/CCreatureTest.cpp
@@ -138,7 +138,7 @@ set(test_SRCS
 		server/battles/BallistaDamageTest.cpp
 		server/battles/BattleDrawTest.cpp
 		server/battles/BattleTestFixture.cpp
-		server/battles/CombatEventTriggerTest.cpp
+		server/battles/BattleEventTriggerTest.cpp
 		server/battles/DamageCalculatorTest.cpp
 		server/battles/BindTest.cpp
 		server/battles/DeathStareTest.cpp

@@ -70,7 +70,7 @@ void BattleFlowProcessor::onBattleStarted(const CBattleInfoCallback & battle)
 	// before anything acts and before tactics, so that a unit whose stats depend on the battle it
 	// finds itself in - an arrow tower reading its town - is right from the first frame the player sees
 	for(const CStack * stack : battle.battleGetAllStacks(true))
-		owner->processBattleEventTriggers(battle, CombatEventType::BATTLE_SETUP, stack, nullptr);
+		owner->processBattleEventTriggers(battle, BattleEventType::BATTLE_SETUP, stack, nullptr);
 
 	tryPlaceMoats(battle);
 
@@ -117,7 +117,7 @@ void BattleFlowProcessor::onTacticsEnded(const CBattleInfoCallback & battle)
 
 	for (const CStack * stack : initialStacks)
 	{
-		owner->processBattleEventTriggers(battle, CombatEventType::BATTLE_START, stack, nullptr);
+		owner->processBattleEventTriggers(battle, BattleEventType::BATTLE_START, stack, nullptr);
 	}
 
 	castOpeningSpells(battle);
@@ -152,7 +152,7 @@ void BattleFlowProcessor::startNextRound(const CBattleInfoCallback & battle, boo
 	{
 		for(const auto * stack : battle.battleGetAllStacks(true))
 			if(stack->alive())
-				owner->processBattleEventTriggers(battle, CombatEventType::ROUND_START, stack, nullptr);
+				owner->processBattleEventTriggers(battle, BattleEventType::ROUND_START, stack, nullptr);
 	}
 }
 
@@ -214,7 +214,7 @@ void BattleFlowProcessor::activateNextStack(const CBattleInfoCallback & battle)
 		{
 			startNextRound(battle, false);
 
-			// round start triggers (e.g. damage-over-time combat scripts) may have killed the last
+			// round start triggers (e.g. damage-over-time battle event scripts) may have killed the last
 			// units of a side - end the battle now instead of giving a turn to a surviving stack
 			if (owner->checkBattleStateChanges(battle))
 				return;

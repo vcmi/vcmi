@@ -292,6 +292,13 @@
 					"type" : "string",
 				}
 			},
+			// MOD COMPATIBILITY: remove after 1.8 release
+			"if" : {
+				"properties" : { "type" : { "enum" : [ "attachCombatScript", "core:attachCombatScript" ] } }
+			},
+			"then" : {
+				"properties" : { "type" : { "deprecated" : "attachCombatScript was renamed to attachBattleEvent" } }
+			},
 			"additionalProperties" : true // validated separately as part of spell effect loading
 		},
 		"flags" : {

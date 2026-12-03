@@ -39,7 +39,7 @@ public:
 	static constexpr std::string_view luaDescription =
 		"The authoritative battle mutation interface. Available only to scripts running on the "
 		"server: spawn or remove battle units, move them, deal damage, alter bonuses, drop "
-		"obstacles, append to the combat log, draw from the seeded RNG. Every call emits a "
+		"obstacles, append to the battle log, draw from the seeded RNG. Every call emits a "
 		"network pack so clients receive the resulting state change.";
 
 	static void registerMethods(MethodRegistrar & R);
@@ -55,6 +55,8 @@ public:
 	static void addBattleBonus(ServerCallback & object, const IBattleInfoCallback & battle, const BonusDescriptor & data);
 	static void addObstacle(ServerCallback & object, const IBattleInfoCallback & battle, const SpellObstacleDescriptor & descriptor);
 	static void catapultAttack(ServerCallback & object, const IBattleInfoCallback & battle, const battle::Unit * attacker, EWallPart attackedPart, int32_t damageDealt);
+	static bool rollAbility(ServerCallback & object, const IBattleInfoCallback & battle, const battle::Unit & actor, int percentageChance);
+	/// MOD COMPATIBILITY: remove after 1.8 release - name used before the release
 	static bool rollCombatAbility(ServerCallback & object, const IBattleInfoCallback & battle, const battle::Unit & actor, int percentageChance);
 	static void applySpellEffects(ServerCallback & object, const IBattleInfoCallback & battle, const battle::Unit & caster, const spells::Spell & spell, const std::vector<const battle::Unit *> & target, int spellLevel, int effectDuration, bool ignoreImmunity);
 	static void refreshBattleUnits(ServerCallback & object, const IBattleInfoCallback & battle);
