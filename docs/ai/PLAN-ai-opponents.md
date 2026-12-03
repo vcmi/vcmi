@@ -126,7 +126,7 @@ Code today:
   - **Mock router, s2p_seed1, seeds 1 to 4, both colours, 60-day cap (8 games each), against Nullkiller2:**
 
     | Opponent | Wins | Days survived | Army d7 / d14 | Income d7 / d14 | Calls per game |
-    |---|---|---|---|---|---|
+    | --- | --- | --- | --- | --- | --- |
     | Mock chat model | 0 / 8 | 22.5 | 0.90 / 0.39 | 0.31 / 0.16 | 27.5 |
     | Mock decision model (Jev's API) | 0 / 8 | 23.4 | 1.57 / 0.66 | 0.43 / 0.19 | 149 |
     | Mock composite | 0 / 8 | 21.6 | 0.88 / 0.80 | 0.29 / 0.16 | 82 |
@@ -157,7 +157,7 @@ Code today:
   - **Day loop and facts the models lacked** (template `chat-v7`): chat models play the day as a tool loop (W6); the summaries and options show what each trip costs in movement, and each building's cost, income change and dwelling growth; the decision state adds income and the town's buildings. Same map, seeds 1 to 3, model red, 60-day cap, against Nullkiller2:
 
     | | Days survived (mean) | Map explored d7 (ratio to NK2) | Income d7 / d14 | Calls, cost per game |
-    |---|---|---|---|---|
+    | --- | --- | --- | --- | --- |
     | Haiku 5.5, rules-only prompts (seed 1) | 17 | 0.26 | 0.40 / 0.00 | 20, $0.011 |
     | Haiku 5.5, day loop | 17.3 | 0.77 | 0.22 / 0.11 | 52, $0.029 |
     | Haiku 5.5, day loop + building effects | 22.3 | 0.77 | 0.43 / 0.23 | 68, $0.037 |
@@ -175,7 +175,7 @@ Code today:
     - **Opus 5.5 at three efforts** (`chat-v9`, seed 1, 60-day cap, 180 s per call; `VCMI_AI_REASONING_EFFORT=default` added so no effort is sent):
 
       | Effort | Result | Calls (plans / follow-ups) | Lookups | Day 14 army vs NK2 | Day 56 army, income vs NK2 |
-      |---|---|---|---|---|---|
+      | --- | --- | --- | --- | --- | --- |
       | before these changes (Opus default) | draw, day 60 | 126 (60 / 60) | - | 2.1k / 7.2k | 71k / 55k, 6000 / 6000 |
       | `default` (none sent) | lost, day 15 | 26 (15 / 11) | 0 | 0 / 7.7k | - |
       | `low` | lost, day 23 | 26 (23 / 3) | 0 | 4.8k / 5.6k | - |
@@ -191,7 +191,7 @@ Code today:
       - `chat-v11`: `limits.decisionTwoStep` = 1 (the shipped default; 0 restores the flat menu) makes each pick two calls: the kind of action (one hero, or one town's building, recruiting, hiring or garrison; `DecisionMenu::groups`), then one action of that kind (skipped when it holds one).
 
       | | Flat menu (`chat-v9`) | + day facts (`chat-v10`) | + two steps (`chat-v11`) |
-      |---|---|---|---|
+      | --- | --- | --- | --- |
       | Days survived, mean (range) | 15.0 (10-23) | 27.6 (20-37) | 19.5 (11-27) |
       | Army vs NK2, day 7 / 14 | 0.77 / 0.68 | 1.56 / 1.36 | 1.40 / 3.17 |
       | Income vs NK2, day 7 / 14 | 0.45 / 0.25 | 0.47 / 0.25 | 0.51 / 0.18 |
