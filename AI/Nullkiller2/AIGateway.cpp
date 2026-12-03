@@ -790,8 +790,11 @@ void AIGateway::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelI
 		{
 			// TODO: Implement checking if visiting that teleport will uncovert any FoW
 			// So far this is the best option to handle decision about probing
+			// exploration targets exits with hidden tile, which a partially visible exit object may still have;
+			// whirlpools are excluded since every probe through them costs units
 			auto obj = cc->tryGetObj(exit.first);
-			if(obj == nullptr && !vstd::contains(teleportChannelProbingList, exit.first))
+			const bool exitTileHidden = obj && obj->ID != Obj::WHIRLPOOL && !cc->isVisible(obj->visitablePos());
+			if((obj == nullptr || exitTileHidden) && !vstd::contains(teleportChannelProbingList, exit.first))
 			{
 				if(exit.first != destinationTeleport)
 					teleportChannelProbingList.push_back(exit.first);
@@ -1623,6 +1626,7 @@ void AIGateway::requestSent(const CPackForServer * pack, int requestID)
 
 	// the server names a rejected request by this id
 	logAi->debug("Sent request %s with id %d", typeid(*pack).name(), requestID);
+	++sentRequestsCount;
 }
 
 std::string AIGateway::getBattleAIName() const
