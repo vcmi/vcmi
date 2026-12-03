@@ -87,8 +87,8 @@ public:
 
 	/// Processing of incoming battle action netpack
 	bool makePlayerBattleAction(const BattleID & battleID, PlayerColor player, const BattleAction & ba);
-	/// Dispatches one combat event to the given unit
-	void processBattleEventTriggers(const CBattleInfoCallback & battle, CombatEventType event, const battle::Unit * target, const battle::Unit * secondary);
+	/// Dispatches one battle event to the given unit
+	void processBattleEventTriggers(const CBattleInfoCallback & battle, BattleEventType event, const battle::Unit * target, const battle::Unit * secondary);
 	/// Dispatches SPELL_HIT to all affected units after a deliberate cast
 	void spellHasHit(const CBattleInfoCallback & battle, const spells::Spell & spell, const battle::Unit * casterUnit, const std::vector<std::shared_ptr<const battle::CUnitState>> & unitsBefore);
 	/// Queues UNIT_DEATH events from the given casualties

@@ -12,6 +12,7 @@
 
 #include <vcmi/scripting/Service.h>
 #include "../../../lib/battle/IBattleInfoCallback.h"
+#include "../../../lib/battle/Destination.h"
 
 #include "../../LuaWrapper.h"
 #include "../MethodRegistrar.h"
@@ -21,8 +22,20 @@ class CBattleInfoCallback;
 class CGTownInstance;
 class Creature;
 
+namespace spells
+{
+class Problem;
+class Spell;
+enum class Mode;
+}
+
 namespace scripting::api
 {
+
+struct ActionApproachPayload;
+struct AttackEstimationPayload;
+struct DamageEstimationPayload;
+struct SpellAreaPayload;
 
 class IBattleInfoCallbackProxy : public RawPointerWrapper<const IBattleInfoCallback, IBattleInfoCallbackProxy>
 {
@@ -41,12 +54,20 @@ public:
 	static bool isAccessibleForNewUnit(const IBattleInfoCallback & object, BattleHex hex, const Creature & creature, BattleSide side);
 	static int getFieldWidth(const IBattleInfoCallback & object);
 	static bool hasPenaltyOnLine(const IBattleInfoCallback & object, BattleHex from, BattleHex dest, bool checkWall, bool checkMoat);
-	static bool isMeleeAttackPossible(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender);
+	static bool isMeleeAttackPossible(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender, std::optional<BattleHex> attackerHex);
+	static bool isLongWeaponAttack(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender, BattleHex attackerHex);
+	static std::vector<ActionApproachPayload> getMeleeApproaches(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex hex);
+	static std::vector<ActionApproachPayload> getLongWeaponApproaches(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex hex);
+	static std::vector<const battle::Unit *> getAttackedUnits(const IBattleInfoCallback & object, const battle::Unit & attacker, BattleHex targetHex, BattleHex attackerHex);
+	static bool canAttackUnit(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender);
+	static bool isReachable(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex hex);
+	static BattleHexArray getPath(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex to);
 	static bool hasDistancePenalty(const IBattleInfoCallback & object, const battle::Unit & shooter, const battle::Unit & target, std::optional<BattleHex> shooterHex, std::optional<BattleHex> targetHex);
 	static bool hasWallPenalty(const IBattleInfoCallback & object, const battle::Unit & shooter, const battle::Unit & target, std::optional<BattleHex> shooterHex, std::optional<BattleHex> targetHex);
 	static const CGTownInstance * getDefendedTown(const IBattleInfoCallback & object);
 	static bool isToReverse(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender, std::optional<BattleHex> attackerHex, std::optional<BattleHex> defenderHex);
 	static const battle::Unit * getUnitByPos(const IBattleInfoCallback & object, BattleHex hex, bool onlyAlive);
+	static const battle::Unit * getUnitByID(const IBattleInfoCallback & object, uint32_t id);
 	static PlayerColor getUnitController(const IBattleInfoCallback & object, const battle::Unit & unit);
 	static bool isHostile(const IBattleInfoCallback & object, const battle::Unit & actor, const battle::Unit & target);
 	static std::vector<std::shared_ptr<const CObstacleInstance>> getAllObstacles(const IBattleInfoCallback & object);
@@ -60,6 +81,18 @@ public:
 	static BattleHex wallPartToBattleHex(const IBattleInfoCallback & object, EWallPart part);
 	static EWallPart hexToWallPart(const IBattleInfoCallback & object, BattleHex hex);
 	static BattleHex getTowerShooterHex(const IBattleInfoCallback & object, EWallPart part);
+	static BattleHexArray getAttackableWallParts(const IBattleInfoCallback & object);
+	static bool hasHero(const IBattleInfoCallback & object, BattleSide side);
+	static BattleHex toWhichHexMove(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex hex);
+	static bool canShoot(const IBattleInfoCallback & object, const battle::Unit & shooter, std::optional<BattleHex> hex);
+	static bool canTargetEmptyHex(const IBattleInfoCallback & object, const battle::Unit & shooter);
+	static bool hasShootingPenalty(const IBattleInfoCallback & object, const battle::Unit & shooter, BattleHex hex);
+	static AttackEstimationPayload estimateAttack(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender, std::optional<BattleHex> attackerHex, bool ranged, bool withRetaliation);
+	static DamageEstimationPayload estimateSpellLikeAttack(const IBattleInfoCallback & object, const battle::Unit & shooter, const spells::Spell & spell, BattleHex hex);
+	static SpellAreaPayload getSpellArea(const IBattleInfoCallback & object, const battle::Unit & caster, const spells::Spell & spell, spells::Mode mode, int level, BattleHex hex);
+	static int64_t getFirstAidHealValue(const IBattleInfoCallback & object, const battle::Unit & healer, const battle::Unit & target);
+	static bool canCastAt(const IBattleInfoCallback & object, const battle::Unit & caster, const spells::Spell & spell, spells::Mode mode, const std::vector<battle::Destination> & target, spells::Problem * problem);
+	static bool isReceptive(const IBattleInfoCallback & object, const battle::Unit & caster, const spells::Spell & spell, spells::Mode mode, const battle::Unit & unit);
 };
 
 }

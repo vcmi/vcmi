@@ -1026,7 +1026,7 @@ public:
 		BAD_MORALE = 12,
 		HEAL = 13,
 		ADJACENT_SPELL = 14,
-		MELEE_ATTACK_NO_RETURN = 15, ///< MELEE_ATTACK of a unit that stays at the target instead of returning
+		MELEE_ATTACK_AND_RETURN = 15, ///< MELEE_ATTACK of a RETURN_AFTER_STRIKE unit, which moves back after the strike
 		LONG_WEAPON_ATTACK = 16,
 		RANDOM_SPELL = 17, ///< spell of a RANDOM_SPELLCASTER unit, rolled by the server
 	};
@@ -1130,7 +1130,7 @@ public:
 	const spells::SpellSchoolType * toEntity(const Services * services) const;
 };
 
-/// Identifies a script of any kind - spell effect, combat event handler
+/// Identifies a script of any kind - spell effect, battle event handler
 class ScriptID : public EntityIdentifier<ScriptID>
 {
 public:

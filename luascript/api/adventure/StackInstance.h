@@ -25,7 +25,7 @@ class StackInstanceProxy : public RawPointerWrapper<const CStackInstance, StackI
 public:
 	static constexpr std::string_view luaName = "StackInstance";
 	static constexpr std::string_view luaDescription =
-		"A creature stack as it exists in an army outside of combat (hero slot, town garrison, "
+		"A creature stack as it exists in an army outside of battle (hero slot, town garrison, "
 		"or any other map object). Carries the creature type, current count, and any bonuses it "
 		"contributes. For the battle-side view of the same stack, see Unit.";
 

@@ -26,6 +26,7 @@
 #include "../replay/GameplayReplayer.h"
 #include "../windows/InfoWindows.h"
 #include "../widgets/RadialMenu.h"
+#include "../widgets/CArtifactsOfHeroMain.h"
 #include "../gui/CursorHandler.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
@@ -356,6 +357,20 @@ void AdventureMapInterface::keyPressed(EShortcut key)
 			break;
 		default:
 			break;
+	}
+
+	// switch costume sets (artifact configurations) of the currently selected hero
+	// only on the local player's turn, outside world view where the same keys set zoom level
+	if (getState() == EAdventureState::MAKING_TURN && GAME->interface()->makingTurn)
+	{
+		if (const CGHeroInstance * hero = GAME->interface()->localState->getCurrentHero())
+		{
+			const int saveIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeSaveShortcuts, key);
+			const int loadIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeLoadShortcuts, key);
+
+			if (saveIdx != -1 || loadIdx != -1)
+				GAME->interface()->cb->manageHeroCostume(hero->id, saveIdx != -1 ? saveIdx : loadIdx, saveIdx != -1);
+		}
 	}
 
 	if (key == EShortcut::GLOBAL_CANCEL && spellBeingCasted)

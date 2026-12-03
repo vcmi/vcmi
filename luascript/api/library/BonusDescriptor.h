@@ -81,7 +81,7 @@ struct BonusDescriptor final : ApiSerializable<BonusDescriptor>
 		s("propagator",         propagator,         "Rule for propagating the bonus upwards for area effect (army-wide, player-wide, …).");
 		s("updater",            updater,            "Rules for recalculation of bonus parameters (e.g. scales with stack count).");
 		s("propagationUpdater", propagationUpdater, "Updater applied to bonuses produced by this one's propagator.");
-		s("sourceSecondaryID",  sourceSecondaryID,  "source secondary id of a bonus (for example mastery level of the spell)");
+		s("sourceSecondaryID",  sourceSecondaryID,  "Secondary ID of the bonus source, such as the mastery level of a spell.");
 	}
 };
 

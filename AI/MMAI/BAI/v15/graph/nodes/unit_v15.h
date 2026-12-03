@@ -88,9 +88,9 @@ public:
 	int attr(Attribute a) const;
 	void setattr(Attribute a, int value);
 
-	static ScriptID CombatScriptID(const std::string & name);
-	static bool RunsCombatScript(const Bonus & bonus, const std::string & script);
-	static bool HasCombatScript(const CStack * cstack, const std::string & script);
+	static ScriptID BattleEventScriptID(const std::string & name);
+	static bool RunsBattleEventScript(const Bonus & bonus, const std::string & script);
+	static bool HasBattleEventScript(const CStack * cstack, const std::string & script);
 	static int GetValue(const CCreature * creature, bool isClone = false, bool isSummon = false);
 
 	const CStack & cstack;

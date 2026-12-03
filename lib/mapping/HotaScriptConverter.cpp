@@ -909,7 +909,7 @@ std::string HotaScriptConverter::loadActions(int indent)
 						slots += ", ";
 					slots += "{" + count + ", " + entityKey(creature) + "}";
 				}
-				result += heroStatement(pad, "server:startCombat(hero, {" + slots + "})");
+				result += heroStatement(pad, "server:startBattle(hero, {" + slots + "})");
 				break;
 			}
 			case HotaScriptActions::SECONDARY_SKILL:

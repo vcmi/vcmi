@@ -204,7 +204,7 @@ Marks the unit as transitioning to the ghost state.
 
 ### setSummoned
 
-Marks the unit as summoned during combat.
+Marks the unit as summoned during battle.
 
 - param `value`: `boolean` — New summoned flag.
 

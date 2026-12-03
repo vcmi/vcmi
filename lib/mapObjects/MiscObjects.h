@@ -384,6 +384,10 @@ protected:
 public:
 	using CGObjectInstance::CGObjectInstance;
 	EPathfindingLayer getBoatLayer() const override;
+	std::string getShipyardDialogTitleTextID() const override;
+	std::string getShipyardBuildButtonTooltipTextID() const override;
+	std::string getShipyardCancelButtonTooltipTextID() const override;
+	AnimationPath getKingdomOverviewImage() const override;
 	template<typename Handler> void serialize(Handler & h)
 	{
 		h & static_cast<CGObjectInstance&>(*this);

@@ -27,7 +27,6 @@
 #include "../../lib/pathfinder/CPathfinder.h"
 #include "../../lib/pathfinder/PathfinderOptions.h"
 #include "../../lib/CConfigHandler.h"
-#include "../../lib/IGameSettings.h"
 #include "../../lib/gameState/CGameState.h"
 #include "../../lib/gameState/UpgradeInfo.h"
 #include "../../lib/serializer/CTypeList.h"
@@ -1140,12 +1139,6 @@ std::vector<const CGObjectInstance *> AIGateway::getFlaggedObjects() const
 	return ret;
 }
 
-bool AIGateway::canSwapGarrisonHero(const CGTownInstance * town) const
-{
-	// without a visiting hero to take its place, the garrison hero becomes one more wandering hero
-	return town->getVisitingHero() || cc->getHeroCount(playerID, false) < cc->getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP);
-}
-
 HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & heroPtr)
 {
 	// a reply sent earlier, e.g. to a level-up, may open another question on the server,
@@ -1157,7 +1150,7 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 
 	if(heroPtr->isGarrisoned() && heroPtr->getVisitedTown())
 	{
-		if(!canSwapGarrisonHero(heroPtr->getVisitedTown()))
+		if(!nullkiller->canSwapGarrisonHero(heroPtr->getVisitedTown()))
 			throw cannotFulfillGoalException("Hero can not leave garrison, wandering heroes limit is reached!");
 
 		cc->swapGarrisonHero(heroPtr->getVisitedTown());

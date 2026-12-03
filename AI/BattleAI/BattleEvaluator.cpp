@@ -26,6 +26,7 @@
 #include "../../lib/battle/BattleStateInfoForRetreat.h"
 #include "../../lib/battle/CObstacleInstance.h"
 #include "../../lib/battle/BattleAction.h"
+#include "../../lib/battle/actions/BattleActionType.h"
 #include "../../lib/CRandomGenerator.h"
 #include "../../lib/GameLibrary.h"
 
@@ -332,7 +333,7 @@ BattleAction BattleEvaluator::selectStackAction(const CStack * stack)
 					}
 					
 					activeActionMade = true;
-					return BattleAction::makeMeleeAttack(stack, bestAttack.attack.defenderPos, bestAttack.from);
+					return BattleActionType::makeAutomaticAttack(*cb->getBattle(battleID), *stack, bestAttack.attack.defenderPos, bestAttack.from);
 				}
 			}
 		}
@@ -431,7 +432,7 @@ BattleAction BattleEvaluator::moveOrAttack(
 	if(attackOnTheWay)
 	{
 		activeActionMade = true;
-		return BattleAction::makeMeleeAttack(stack, attackOnTheWay->attack.defender->getPosition(), attackOnTheWay->from);
+		return BattleActionType::makeAutomaticAttack(*cb->getBattle(battleID), *stack, attackOnTheWay->attack.defender->getPosition(), attackOnTheWay->from);
 	}
 	else
 	{

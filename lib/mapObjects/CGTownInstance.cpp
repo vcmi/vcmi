@@ -13,6 +13,7 @@
 
 #include "TownBuildingInstance.h"
 
+#include "../GameLibrary.h"
 #include "../IGameSettings.h"
 #include "../bonuses/Bonus.h"
 #include "../battle/IBattleInfoCallback.h"
@@ -24,6 +25,7 @@
 #include "../gameState/UpgradeInfo.h"
 #include "../mapping/CCastleEvent.h"
 #include "../mapping/CMap.h"
+#include "../mapObjectConstructors/CommonConstructors.h"
 #include "../CPlayerState.h"
 #include "../StartInfo.h"
 #include "../TerrainHandler.h"
@@ -652,6 +654,21 @@ void CGTownInstance::clearArmy(IGameEventCallback & gameEvents) const
 BoatId CGTownInstance::getBoatType() const
 {
 	return getTown()->getFaction()->boatType;
+}
+
+std::string CGTownInstance::getShipyardDialogTitleTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardDialogTitleTextID();
+}
+
+std::string CGTownInstance::getShipyardBuildButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardBuildButtonTooltipTextID();
+}
+
+std::string CGTownInstance::getShipyardCancelButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardCancelButtonTooltipTextID();
 }
 
 int CGTownInstance::getMarketEfficiency() const

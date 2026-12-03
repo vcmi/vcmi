@@ -67,7 +67,7 @@ void AdventureSpellCast::accept(AIGateway * aiGw)
 
 	if (hero->isGarrisoned())
 	{
-		if(!aiGw->canSwapGarrisonHero(hero->getVisitedTown()))
+		if(!aiGw->nullkiller->canSwapGarrisonHero(hero->getVisitedTown()))
 			throw cannotFulfillGoalException("Hero can not leave garrison, wandering heroes limit is reached!");
 		aiGw->cc->swapGarrisonHero(hero->getVisitedTown());
 	}

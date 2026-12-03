@@ -898,6 +898,10 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		//hole is neither visitable nor blocking, so check for it explicitly
 		if(pathfinderHelper->isTileBlockedByHole(hmpos))
 			return complainRet("Cannot disembark hero, tile contains a hole!");
+
+		// without LAND layer this is not a disembark, and the boat would end up on land with hero aboard
+		if(movementMode == EMovementMode::STANDARD && !disembarking)
+			return complainRet("Cannot move boat onto land, disembarking requires land movement layer!");
 	}
 
 	if(!h->pos.areNeighbours(dst) && movementMode == EMovementMode::STANDARD)
