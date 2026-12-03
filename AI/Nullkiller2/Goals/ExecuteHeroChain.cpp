@@ -11,6 +11,7 @@
 #include "ExecuteHeroChain.h"
 #include "../AIGateway.h"
 #include "../Engine/Nullkiller.h"
+#include "../Pathfinding/Actions/BoatActions.h"
 #include "../Pathfinding/Actions/DimensionDoorAction.h"
 #include "../Pathfinding/Actions/QuestAction.h"
 
@@ -147,6 +148,14 @@ bool ExecuteHeroChain::isObjectAffected(ObjectInstanceID id) const
 void ExecuteHeroChain::accept(AIGateway * aiGw)
 {
 	logAi->debug("Executing hero chain towards %s. Path %s", targetName, chainPath.toString());
+
+	// paths of a pass are calculated once, so a boat built by an earlier task leaves this chain with a stale virtual boat;
+	// checked before the hero becomes active, so the destination is replanned instead of being rejected for the turn
+	for(const auto & node : chainPath.nodes)
+	{
+		if(dynamic_cast<const AIPathfinding::BuildBoatAction *>(node.specialAction.get()) && !node.specialAction->canAct(aiGw->nullkiller.get(), node))
+			throw cannotFulfillGoalException("Shipyard on the path can no longer build a boat.");
+	}
 
 	aiGw->nullkiller->setActive(chainPath.targetHero, tile);
 	aiGw->nullkiller->setTargetObject(objid);

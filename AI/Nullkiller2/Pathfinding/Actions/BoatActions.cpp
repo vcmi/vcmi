@@ -54,6 +54,14 @@ namespace AIPathfinding
 			return false;
 		}
 
+		if(shipyard->shipyardStatus() != IShipyard::GOOD)
+		{
+#if NK2AI_TRACE_LEVEL > 1
+			logAi->trace("Can not build a boat. Shipyard status is %d.", static_cast<int>(shipyard->shipyardStatus()));
+#endif
+			return false;
+		}
+
 		TResources boatCost;
 
 		shipyard->getBoatCost(boatCost);
