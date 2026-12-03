@@ -816,7 +816,13 @@ void AIGateway::showGarrisonDialog(const CArmedInstance * up, const CGHeroInstan
 	//you can't request action from action-response thread
 	executeActionAsync("showGarrisonDialog", [this, up, down, questionID]()
 	{
-		if(!up->isLocked() && up->tempOwner == down->tempOwner && nullkiller->settings->isGarrisonTroopsUsageAllowed() && !cc->getStartInfo()->restrictedGarrisonsForAI())
+		// units of a reward or of a joining monster that do not fit into the army are offered by an army without owner
+		const bool unitsWithoutOwner = up->tempOwner == PlayerColor::UNFLAGGABLE;
+		const bool ownGarrison = up->tempOwner == down->tempOwner
+			&& nullkiller->settings->isGarrisonTroopsUsageAllowed()
+			&& !cc->getStartInfo()->restrictedGarrisonsForAI();
+
+		if(!up->isLocked() && (unitsWithoutOwner || ownGarrison))
 		{
 			pickBestCreatures(down, up);
 		}
