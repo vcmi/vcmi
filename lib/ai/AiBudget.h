@@ -110,6 +110,24 @@ public:
 /// day (measured in milestone C), decision models about 13 calls of 700 input tokens per day
 /// (milestone E). Empty if the model's prices are unknown.
 DLL_LINKAGE std::optional<double> estimateGameCostUsd(const ModelInfo & model, int days);
+/// Rough cost of one battle for the battle lab: one call per unit turn (~20 calls per battle by default),
+/// ~1,500 input / 150 output tokens per chat battle call, ~700 input tokens per decision call.
+DLL_LINKAGE std::optional<double> estimateBattleCostUsd(const ModelInfo & model, int unitTurns = 20);
+
+/// One battle turn's reasoning recorded by an in-process ModelAI (W14).
+/// Held pending until the action has been applied (actionFinished) so intent never leaks early.
+struct DLL_LINKAGE BattleReasoningEntry
+{
+	std::string player; ///< colour name, e.g. "blue"
+	std::string modelName; ///< display name of the model
+	int round = 0;
+	std::string unitCreatureKey; ///< creature json key (resolved & translated by the UI)
+	int64_t unitCount = 0;
+	std::string chosenAction;
+	std::string reasoning; ///< chat model text, or empty for decision models
+	std::optional<double> confidence; ///< decision model confidence, if any
+	std::vector<std::pair<std::string, double>> scores; ///< top option scores from decision model
+};
 
 /// Implemented by AIs that report their own statistics in the results file (VCMI_RESULTS_FILE)
 class DLL_LINKAGE IAiResultsReporter
@@ -117,5 +135,16 @@ class DLL_LINKAGE IAiResultsReporter
 public:
 	virtual ~IAiResultsReporter() = default;
 	virtual JsonNode aiResults() const = 0;
+};
+
+/// Implemented by AIs that expose per-unit-turn battle reasoning in-process (host only, never serialized)
+class DLL_LINKAGE IBattleReasoningProvider
+{
+public:
+	virtual ~IBattleReasoningProvider() = default;
+	/// Reveals the most recently staged battle turn entry once the action has been applied
+	virtual void commitPendingBattleReasoning() = 0;
+	/// All revealed entries so far, oldest first
+	virtual std::vector<BattleReasoningEntry> battleReasoningEntries() const = 0;
 };
 }

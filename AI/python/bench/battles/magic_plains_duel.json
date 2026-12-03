@@ -1,0 +1,70 @@
+{
+	"selectedTerrain": "core:snow",
+	"selectedBattlefield": "core:magic_plains",
+	"obstacleMode": "random",
+	"battleSeed": 1,
+	"slots": [
+		{
+			"selectedHero": "core:thane",
+			"heroLevel": 12,
+			"primSkillLevel": [5, 5, 10, 10],
+			"secSkillLevel": [
+				{ "skill": "core:wisdom", "masteryLevel": "expert" },
+				{ "skill": "core:airMagic", "masteryLevel": "expert" },
+				{ "skill": "core:waterMagic", "masteryLevel": "advanced" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" }
+			],
+			"selectedArmy": [
+				{ "amount": 40, "type": "core:masterGremlin" },
+				{ "amount": 20, "type": "core:obsidianGargoyle" },
+				{ "amount": 10, "type": "core:archMage" },
+				{ "amount": 6, "type": "core:masterGenie" },
+				{ "amount": 4, "type": "core:nagaQueen" },
+				{ "amount": 0 },
+				{ "amount": 0 }
+			],
+			"spells": ["core:magicArrow", "core:iceBolt", "core:lightningBolt", "core:bless", "core:shield"],
+			"spellBook": true,
+			"ballista": false,
+			"ammoCart": true,
+			"firstAidTent": false,
+			"moraleModifier": 0,
+			"luckModifier": 1
+		},
+		{
+			"selectedHero": "core:dace",
+			"heroLevel": 12,
+			"primSkillLevel": [8, 7, 7, 8],
+			"secSkillLevel": [
+				{ "skill": "core:wisdom", "masteryLevel": "expert" },
+				{ "skill": "core:fireMagic", "masteryLevel": "expert" },
+				{ "skill": "core:offence", "masteryLevel": "advanced" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" }
+			],
+			"selectedArmy": [
+				{ "amount": 35, "type": "core:infernalTroglodyte" },
+				{ "amount": 20, "type": "core:harpyHag" },
+				{ "amount": 16, "type": "core:evilEye" },
+				{ "amount": 9, "type": "core:medusaQueen" },
+				{ "amount": 6, "type": "core:minotaurKing" },
+				{ "amount": 0 },
+				{ "amount": 0 }
+			],
+			"spells": ["core:magicArrow", "core:fireball", "core:bloodlust", "core:curse", "core:shield"],
+			"spellBook": true,
+			"ballista": false,
+			"ammoCart": true,
+			"firstAidTent": false,
+			"moraleModifier": 0,
+			"luckModifier": 0
+		}
+	]
+}

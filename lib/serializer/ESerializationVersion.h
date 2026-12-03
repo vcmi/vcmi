@@ -85,13 +85,14 @@ enum class ESerializationVersion : int32_t
 	VISITABLE_FROM_TOP_IN_OBJECT_TYPE, // object templates no longer store visitable directions, object type defines whether it is visitable from top
 	BATTLE_ACTION_ID, // battle actions name their type by identifier
 	AI_OPPONENT_ID, // player settings name the opponent of a computer player: built-in AI, external bot or AI model
+	BATTLE_LAB_SETUP, // extended battle-only setup fields (battlefield, fort, obstacles, morale, luck, war machines, level, controllers)
 
 	RELEASE_170 = HOTA_MAP_STACK_COUNT,
 	RELEASE_174 = CUSTOM_GARRISON_TITLE,
 
 	MINIMAL = RELEASE_170,
 	MINIMAL_LOBBY = CAMPAIGN_STATIC_DATA, // client and server of lobby reject each other below this version
-	CURRENT = AI_OPPONENT_ID,
+	CURRENT = BATTLE_LAB_SETUP,
 };
 
 static_assert(ESerializationVersion::MINIMAL <= ESerializationVersion::CURRENT, "Invalid serialization version definition!");

@@ -20,7 +20,11 @@
 #include "campaign/CampaignState.h"
 #include "mapping/CMapHeader.h"
 #include "mapping/CMapService.h"
+#include "json/JsonParser.h"
+#include "modding/IdentifierResolver.h"
 #include "modding/ModIncompatibility.h"
+#include "modding/ModScope.h"
+#include "serializer/JsonDeserializer.h"
 #include "serializer/JsonSerializeFormat.h"
 
 PlayerSettings::PlayerSettings()
@@ -248,6 +252,19 @@ TeamID LobbyInfo::getPlayerTeamId(const PlayerColor & color)
 BattleOnlyModeStartInfo::BattleOnlyModeStartInfo()
 	: selectedTerrain(TerrainId::DIRT)
 	, selectedTown(FactionID::ANY)
+	, selectedBattlefield(BattleField::NONE)
+	, fortLevel(EFortLevel::CASTLE)
+	, obstacleMode(EObstacleMode::RANDOM)
+	, obstacleSeed(0)
+	, battleSeed(0)
+	, setupSeed(0)
+	, heroLevel{1, 1}
+	, moraleModifier{0, 0}
+	, luckModifier{0, 0}
+	, ballista{false, false}
+	, ammoCart{false, false}
+	, firstAidTent{false, false}
+	, controller{"", ""}
 {
 	for(auto & element : primSkillLevel)
 		for(size_t i=0; i<GameConstants::PRIMARY_SKILLS; i++)
@@ -258,23 +275,74 @@ BattleOnlyModeStartInfo::BattleOnlyModeStartInfo()
 		element = true;
 }
 
+std::string BattleOnlyModeStartInfo::validate() const
+{
+	if(selectedTerrain == TerrainId::NONE && selectedTown == FactionID::ANY)
+		return "neither terrain nor siege town is set";
+	if(selectedHero[0] == HeroTypeID::NONE)
+		return "attacker hero is missing";
+	const bool defenderArmyEmpty = std::all_of(selectedArmy[1].begin(), selectedArmy[1].end(), [](const CStackBasicDescriptor & s)
+	{
+		return s.getId() == CreatureID::NONE || s.getCount() <= 0;
+	});
+	if(selectedHero[1] == HeroTypeID::NONE && (selectedTown == FactionID::ANY || defenderArmyEmpty))
+		return "defender hero (or siege garrison) is missing";
+	return {};
+}
+
+BattleOnlyModeStartInfo BattleOnlyModeStartInfo::loadFromJsonFile(const std::string & path)
+{
+	std::ifstream in(path);
+	if(!in)
+		throw std::runtime_error("Cannot open battle setup file '" + path + "'");
+	std::stringstream buffer;
+	buffer << in.rdbuf();
+	const std::string content = buffer.str();
+
+	JsonParser parser(content.data(), content.size(), JsonParsingSettings{});
+	JsonNode node = parser.parse(path);
+	if(!parser.isValid() || !node.isStruct())
+		throw std::runtime_error("Invalid JSON in battle setup file '" + path + "'");
+
+	node.setModScope(ModScope::scopeGame());
+	BattleOnlyModeStartInfo loaded;
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	JsonDeserializer handler(nullptr, resolver, node);
+	loaded.serializeJson(handler);
+
+	const std::string problem = loaded.validate();
+	if(!problem.empty())
+		throw std::runtime_error("Invalid battle setup file '" + path + "': " + problem);
+	return loaded;
+}
+
 void BattleOnlyModeStartInfo::serializeJson(JsonSerializeFormat & handler)
 {
-	handler.serializeId("selectedTerrain", selectedTerrain);
-	handler.serializeId("selectedTown", selectedTown);
+	handler.serializeId("selectedTerrain", selectedTerrain, TerrainId::NONE);
+	handler.serializeId("selectedTown", selectedTown, FactionID::ANY);
 	if(!handler.saving && selectedTown == FactionID::NONE)
 		selectedTown = FactionID::ANY;
+	handler.serializeId("selectedBattlefield", selectedBattlefield, BattleField::NONE);
+	handler.serializeEnum("fortLevel", fortLevel, EFortLevel::CASTLE, {"none", "fort", "citadel", "castle"});
+	handler.serializeEnum("obstacleMode", obstacleMode, EObstacleMode::RANDOM, {"none", "random", "seed"});
+	handler.serializeInt("obstacleSeed", obstacleSeed, 0);
+	handler.serializeInt("battleSeed", battleSeed, 0);
+	handler.serializeInt("setupSeed", setupSeed, 0);
 
 	auto slots = handler.enterArray("slots");
-	slots.resize(2);
-	for(int i = 0; i < 2; i++)
+	if(handler.saving)
+		slots.resize(2);
+	const size_t slotCount = handler.saving ? 2 : std::min<size_t>(2, slots.size());
+	for(size_t i = 0; i < slotCount; i++)
 	{
 		auto s = slots.enterStruct(i);
 		s->serializeId("selectedHero", selectedHero[i]);
 		{
 			auto selectedArmyArray = s->enterArray("selectedArmy");
-			selectedArmyArray.resize(GameConstants::ARMY_SIZE, JsonNode::JsonType::DATA_VECTOR);
-			for(int j = 0; j < GameConstants::ARMY_SIZE; j++)
+			if(handler.saving)
+				selectedArmyArray.resize(GameConstants::ARMY_SIZE, JsonNode::JsonType::DATA_VECTOR);
+			const size_t armyCount = handler.saving ? GameConstants::ARMY_SIZE : std::min<size_t>(GameConstants::ARMY_SIZE, selectedArmyArray.size());
+			for(size_t j = 0; j < armyCount; j++)
 			{
 				JsonArraySerializer inner = selectedArmyArray.enterArray(j);
 				selectedArmy[i][j].serializeJson(handler);
@@ -282,14 +350,18 @@ void BattleOnlyModeStartInfo::serializeJson(JsonSerializeFormat & handler)
 		}
 		{
 			auto primSkillLevelArray = s->enterArray("primSkillLevel");
-			primSkillLevelArray.resize(4, JsonNode::JsonType::DATA_VECTOR);
-			for(int j = 0; j < 4; j++)
+			if(handler.saving)
+				primSkillLevelArray.resize(4, JsonNode::JsonType::DATA_VECTOR);
+			const size_t primCount = handler.saving ? 4 : std::min<size_t>(4, primSkillLevelArray.size());
+			for(size_t j = 0; j < primCount; j++)
 				primSkillLevelArray.serializeInt(j, primSkillLevel[i][j]);
 		}
 		{
 			auto secSkillLevelArray = s->enterArray("secSkillLevel");
-			secSkillLevelArray.resize(8, JsonNode::JsonType::DATA_VECTOR);
-			for(int j = 0; j < 8; j++)
+			if(handler.saving)
+				secSkillLevelArray.resize(8, JsonNode::JsonType::DATA_VECTOR);
+			const size_t secCount = handler.saving ? 8 : std::min<size_t>(8, secSkillLevelArray.size());
+			for(size_t j = 0; j < secCount; j++)
 			{
 				JsonArraySerializer inner = secSkillLevelArray.enterArray(j);
 				inner->serializeId("skill", secSkillLevel[i][j].first);
@@ -320,7 +392,42 @@ void BattleOnlyModeStartInfo::serializeJson(JsonSerializeFormat & handler)
 		s->serializeIdArray("spells", spells[i]);
 		if(!handler.saving)
 			spells[i].erase(std::remove(spells[i].begin(), spells[i].end(), SpellID::NONE), spells[i].end());
-		s->serializeBool("warMachines", warMachines[i]);
-		s->serializeBool("spellBook", spellBook[i]);
+		if(handler.saving)
+			warMachines[i] = ballista[i] && ammoCart[i] && firstAidTent[i];
+		s->serializeBool("warMachines", warMachines[i], false);
+		if(!handler.saving)
+		{
+			const JsonNode & slotNode = s->getCurrent();
+			const bool hasPerMachine = !slotNode["ballista"].isNull() || !slotNode["ammoCart"].isNull() || !slotNode["firstAidTent"].isNull();
+			if(hasPerMachine)
+			{
+				s->serializeBool("ballista", ballista[i], false);
+				s->serializeBool("ammoCart", ammoCart[i], false);
+				s->serializeBool("firstAidTent", firstAidTent[i], false);
+			}
+			else
+			{
+				ballista[i] = warMachines[i];
+				ammoCart[i] = warMachines[i];
+				firstAidTent[i] = warMachines[i];
+			}
+		}
+		else
+		{
+			s->serializeBool("ballista", ballista[i], false);
+			s->serializeBool("ammoCart", ammoCart[i], false);
+			s->serializeBool("firstAidTent", firstAidTent[i], false);
+		}
+		s->serializeBool("spellBook", spellBook[i], true);
+		s->serializeInt("heroLevel", heroLevel[i], 1);
+		s->serializeInt("moraleModifier", moraleModifier[i], 0);
+		s->serializeInt("luckModifier", luckModifier[i], 0);
+		s->serializeString("controller", controller[i]);
+		if(!handler.saving)
+		{
+			heroLevel[i] = std::max(1, heroLevel[i]);
+			moraleModifier[i] = std::clamp(moraleModifier[i], -3, 3);
+			luckModifier[i] = std::clamp(luckModifier[i], -3, 3);
+		}
 	}
 }

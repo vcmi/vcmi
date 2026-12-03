@@ -132,6 +132,7 @@ struct DLL_LINKAGE DecisionResponse
 	bool outOfCredits = false; ///< the account's credits are used up
 	std::string choice; ///< one of the request's option values
 	double confidence = 0;
+	std::map<std::string, double> scores; ///< optional per-option scores returned by the decision model
 	Usage usage;
 	std::chrono::milliseconds latency{0};
 };

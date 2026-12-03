@@ -14,6 +14,7 @@
 #include "BattleConsole.h"
 #include "BattleFieldController.h"
 #include "BattleInterface.h"
+#include "BattleReasoningPanel.h"
 #include "BattleStacksController.h"
 #include "HeroInfoWindow.h"
 #include "QuickSpellPanel.h"
@@ -22,8 +23,10 @@
 #include "UnitActionPanel.h"
 
 #include "../CPlayerInterface.h"
+#include "../CServerHandler.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
+#include "../adventureMap/AiCostWidget.h"
 #include "../adventureMap/CInGameConsole.h"
 #include "../adventureMap/TurnTimerWidget.h"
 #include "../gui/CursorHandler.h"
@@ -32,6 +35,7 @@
 #include "render/CAnimation.h"
 #include "render/Canvas.h"
 #include "render/IRenderHandler.h"
+#include "render/IScreenHandler.h"
 #include "../widgets/Buttons.h"
 #include "../widgets/Images.h"
 #include "../windows/CCreatureWindow.h"
@@ -132,6 +136,7 @@ BattleWindow::BattleWindow(BattleInterface & Owner)
 	createQuickSpellWindow();
 	createStickyHeroInfoWindows();
 	createTimerInfoWindows();
+	createBattleLabWidgets();
 
 	if ( owner.isInTacticsMode() )
 		tacticPhaseStarted();
@@ -286,6 +291,62 @@ void BattleWindow::createTimerInfoWindows()
 	}
 }
 
+void BattleWindow::createBattleLabWidgets()
+{
+	if(!GAME->server().isHost() || !AiCostWidget::gameHasModelPlayers())
+		return;
+
+	OBJECT_CONSTRUCTION;
+	// StackQueue sits at y = pos.y..pos.y+85 when non-embedded (BattleWindow grew upwards by 85),
+	// or embedded near y = 10..59 inside the 800x600 battlefield. Place our HUD right below it.
+	const bool queueVisible = queue && settings["battle"]["showQueue"].Bool();
+	const int topY = queueVisible ? (queue->embedded ? 64 : (queue->pos.h + 4)) : 4;
+	aiCostWidget = std::make_shared<AiCostWidget>(Point(pos.w - AiCostWidget::WIDTH - 6, topY));
+
+	// Reasoning panel is battle-only: in normal games, decision models also fight other battles,
+	// so exposing a shared per-AI reasoning log would leak earlier battles' unit counts and actions.
+	if(!owner.curInt->cb->getMapHeader()->battleOnly)
+		return;
+
+	// Compact toggle button for the AI reasoning panel (hidden by default)
+	reasoningToggleButton = std::make_shared<CButton>(
+		Point(pos.w - 86, topY + 22),
+		AnimationPath::builtin("settingsWindow/button80"),
+		CButton::tooltip("", LIBRARY->generaltexth->translate("vcmi.lobby.battleLab.reasoning.button.help")),
+		[this]() { toggleReasoningPanel(); });
+	reasoningToggleButton->setTextOverlay(LIBRARY->generaltexth->translate("vcmi.lobby.battleLab.reasoning.button"), FONT_TINY, Colors::WHITE);
+
+	reasoningPanel = std::make_shared<BattleReasoningPanel>(
+		Point(pos.w - BattleReasoningPanel::WIDTH - 6, topY + 50),
+		[]() {});
+}
+
+void BattleWindow::positionBattleLabWidgets()
+{
+	if(!aiCostWidget)
+		return;
+	const bool queueVisible = queue && settings["battle"]["showQueue"].Bool();
+	const int topY = queueVisible ? (queue->embedded ? 64 : (queue->pos.h + 4)) : 4;
+	aiCostWidget->moveTo(Point(pos.x + pos.w - AiCostWidget::WIDTH - 6, pos.y + topY));
+	if(reasoningToggleButton)
+		reasoningToggleButton->moveTo(Point(pos.x + pos.w - 86, pos.y + topY + 22));
+	if(reasoningPanel)
+		reasoningPanel->moveTo(Point(pos.x + pos.w - BattleReasoningPanel::WIDTH - 6, pos.y + topY + 50));
+}
+
+void BattleWindow::toggleReasoningPanel()
+{
+	if(!reasoningPanel)
+		return;
+	reasoningPanel->setOpen(!reasoningPanel->isOpen());
+}
+
+void BattleWindow::onActionApplied()
+{
+	if(reasoningPanel)
+		reasoningPanel->refresh();
+}
+
 std::shared_ptr<BattleConsole> BattleWindow::buildBattleConsole(const JsonNode & config) const
 {
 	auto rect = readRect(config["rect"]);
@@ -356,6 +417,7 @@ void BattleWindow::hideQueue()
 	}
 	pos = center();
 	setPositionInfoWindow();
+	positionBattleLabWidgets();
 	ENGINE->windows().totalRedraw();
 }
 
@@ -370,6 +432,7 @@ void BattleWindow::showQueue()
 	createQueue();
 	updateQueue();
 	setPositionInfoWindow();
+	positionBattleLabWidgets();
 	ENGINE->windows().totalRedraw();
 }
 
@@ -1013,6 +1076,8 @@ void BattleWindow::showAll(Canvas & to)
 void BattleWindow::show(Canvas & to)
 {
 	CIntObject::show(to);
+	if(reasoningToggleButton)
+		reasoningToggleButton->showAll(to);
 	GAME->interface()->cingconsole->show(to);
 }
 

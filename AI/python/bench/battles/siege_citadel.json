@@ -1,0 +1,70 @@
+{
+	"selectedTown": "core:castle",
+	"fortLevel": "citadel",
+	"obstacleMode": "none",
+	"battleSeed": 1,
+	"slots": [
+		{
+			"selectedHero": "core:lorelei",
+			"heroLevel": 10,
+			"primSkillLevel": [8, 6, 6, 5],
+			"secSkillLevel": [
+				{ "skill": "core:offence", "masteryLevel": "expert" },
+				{ "skill": "core:ballistics", "masteryLevel": "advanced" },
+				{ "skill": "core:airMagic", "masteryLevel": "advanced" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" }
+			],
+			"selectedArmy": [
+				{ "amount": 50, "type": "core:infernalTroglodyte" },
+				{ "amount": 25, "type": "core:harpyHag" },
+				{ "amount": 18, "type": "core:evilEye" },
+				{ "amount": 10, "type": "core:medusaQueen" },
+				{ "amount": 7, "type": "core:minotaurKing" },
+				{ "amount": 0 },
+				{ "amount": 0 }
+			],
+			"spells": ["core:magicArrow", "core:lightningBolt", "core:shield"],
+			"spellBook": true,
+			"ballista": true,
+			"ammoCart": true,
+			"firstAidTent": true,
+			"moraleModifier": 0,
+			"luckModifier": 0
+		},
+		{
+			"selectedHero": "core:valeska",
+			"heroLevel": 8,
+			"primSkillLevel": [6, 7, 4, 4],
+			"secSkillLevel": [
+				{ "skill": "core:archery", "masteryLevel": "expert" },
+				{ "skill": "core:armorer", "masteryLevel": "advanced" },
+				{ "skill": "core:leadership", "masteryLevel": "basic" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" }
+			],
+			"selectedArmy": [
+				{ "amount": 40, "type": "core:halberdier" },
+				{ "amount": 28, "type": "core:marksman" },
+				{ "amount": 14, "type": "core:royalGriffin" },
+				{ "amount": 8, "type": "core:crusader" },
+				{ "amount": 6, "type": "core:zealot" },
+				{ "amount": 0 },
+				{ "amount": 0 }
+			],
+			"spells": ["core:magicArrow", "core:bless", "core:shield"],
+			"spellBook": true,
+			"ballista": false,
+			"ammoCart": true,
+			"firstAidTent": true,
+			"moraleModifier": 1,
+			"luckModifier": 0
+		}
+	]
+}

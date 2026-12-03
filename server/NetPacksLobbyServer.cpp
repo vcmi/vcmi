@@ -17,6 +17,7 @@
 #include "lobby/ScenarioListBuilder.h"
 
 #include "../lib/StartInfo.h"
+#include "../lib/ai/AiCatalog.h"
 #include "../lib/VCMIDirs.h"
 #include "../lib/GameLibrary.h"
 #include "../lib/modding/CModHandler.h"
@@ -332,9 +333,14 @@ static std::shared_ptr<CMapInfo> createMapInfo(const LobbySetMap & pack, const B
 			mapInfo->randomMapInit(*pack.mapGenOpts);
 			break;
 		case ScenarioSelection::EType::BATTLE_ONLY:
-			BattleOnlyMap::write(*battleOnlyModeStartInfo);
-			mapInfo->mapInit(BattleOnlyMap::fileURI);
+		{
+			const std::string problem = battleOnlyModeStartInfo ? battleOnlyModeStartInfo->validate() : "missing battle setup";
+			if(!problem.empty())
+				throw std::runtime_error("Invalid battle setup: " + problem);
+			const std::string uri = BattleOnlyMap::write(*battleOnlyModeStartInfo);
+			mapInfo->mapInit(uri);
 			break;
+		}
 	}
 	return mapInfo;
 }
@@ -745,11 +751,65 @@ void ClientPermissionsCheckerNetPackVisitor::visitLobbyRequestScenarioList(Lobby
 
 void ClientPermissionsCheckerNetPackVisitor::visitLobbySetBattleOnlyModeStartInfo(LobbySetBattleOnlyModeStartInfo & pack)
 {
+	// Both host and guest can edit battle setup in multiplayer (guest edits side 2),
+	// but only the host may change per-side controllers (which can run models on host keys).
+	if(!pack.startInfo)
+	{
+		result = false;
+		return;
+	}
+	if(!srv.isClientHost(connection->connectionID))
+	{
+		// Preserve server's existing controllers and side-0 fields so a guest cannot touch them
+		if(srv.battleOnlyModeStartInfo)
+		{
+			pack.startInfo->controller = srv.battleOnlyModeStartInfo->controller;
+			pack.startInfo->selectedTerrain = srv.battleOnlyModeStartInfo->selectedTerrain;
+			pack.startInfo->selectedTown = srv.battleOnlyModeStartInfo->selectedTown;
+			pack.startInfo->selectedBattlefield = srv.battleOnlyModeStartInfo->selectedBattlefield;
+			pack.startInfo->fortLevel = srv.battleOnlyModeStartInfo->fortLevel;
+			pack.startInfo->obstacleMode = srv.battleOnlyModeStartInfo->obstacleMode;
+			pack.startInfo->obstacleSeed = srv.battleOnlyModeStartInfo->obstacleSeed;
+			pack.startInfo->battleSeed = srv.battleOnlyModeStartInfo->battleSeed;
+			pack.startInfo->setupSeed = srv.battleOnlyModeStartInfo->setupSeed;
+			pack.startInfo->selectedHero[0] = srv.battleOnlyModeStartInfo->selectedHero[0];
+			pack.startInfo->selectedArmy[0] = srv.battleOnlyModeStartInfo->selectedArmy[0];
+			pack.startInfo->primSkillLevel[0] = srv.battleOnlyModeStartInfo->primSkillLevel[0];
+			pack.startInfo->secSkillLevel[0] = srv.battleOnlyModeStartInfo->secSkillLevel[0];
+			pack.startInfo->heroLevel[0] = srv.battleOnlyModeStartInfo->heroLevel[0];
+			pack.startInfo->moraleModifier[0] = srv.battleOnlyModeStartInfo->moraleModifier[0];
+			pack.startInfo->luckModifier[0] = srv.battleOnlyModeStartInfo->luckModifier[0];
+			pack.startInfo->artifacts[0] = srv.battleOnlyModeStartInfo->artifacts[0];
+			pack.startInfo->spells[0] = srv.battleOnlyModeStartInfo->spells[0];
+			pack.startInfo->warMachines[0] = srv.battleOnlyModeStartInfo->warMachines[0];
+			pack.startInfo->ballista[0] = srv.battleOnlyModeStartInfo->ballista[0];
+			pack.startInfo->ammoCart[0] = srv.battleOnlyModeStartInfo->ammoCart[0];
+			pack.startInfo->firstAidTent[0] = srv.battleOnlyModeStartInfo->firstAidTent[0];
+			pack.startInfo->spellBook[0] = srv.battleOnlyModeStartInfo->spellBook[0];
+		}
+		else
+		{
+			pack.startInfo->controller = {"", ""};
+		}
+	}
 	result = true;
 }
 
 void ApplyOnServerNetPackVisitor::visitLobbySetBattleOnlyModeStartInfo(LobbySetBattleOnlyModeStartInfo & pack)
 {
+	// Sanitize controllers: only "human", "", or a valid non-subscription OpponentId are accepted.
+	for(int side = 0; side < 2; ++side)
+	{
+		std::string & ctrl = pack.startInfo->controller[side];
+		if(ctrl.empty() || ctrl == "human")
+			continue;
+		auto parsed = AiRouter::OpponentId::parse(ctrl);
+		if(!parsed || AiRouter::usesSubscription(ctrl))
+		{
+			logNetwork->warn("Rejecting invalid battle controller '%s' for side %d; falling back to builtin:BattleAI", ctrl, side);
+			ctrl = "builtin:BattleAI";
+		}
+	}
 	srv.battleOnlyModeStartInfo = pack.startInfo;
 	result = true;
 }

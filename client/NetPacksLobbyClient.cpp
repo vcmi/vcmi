@@ -95,6 +95,11 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyClientConnected(LobbyClientCon
 
 		if(handler.scenarioToStart)
 		{
+			if(handler.battleToStart)
+			{
+				handler.setBattleOnlyModeStartInfo(handler.battleToStart);
+				handler.battleToStart.reset();
+			}
 			handler.selectScenario(*handler.scenarioToStart);
 		}
 		else if(!settings["session"]["headless"].Bool())
@@ -333,7 +338,7 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyUpdateState(LobbyUpdateState &
 			return;
 
 		handler.scenarioToStart.reset();
-		handler.sendStartGame();
+		handler.sendStartGame(settings["session"]["onlyai"].Bool());
 	}
 }
 
@@ -346,14 +351,21 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyUpdateMapInfo(LobbyUpdateMapIn
 
 void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyShowMessage(LobbyShowMessage & pack)
 {
-	// game started from command line has no lobby screen, so the error that blocks the start can not be resolved
-	if(settings["session"]["testmap"].isNull() && settings["session"]["testsave"].isNull())
+	// Report server rejections when no lobby screen is open (headless CLI runs, or Repeat/Swap from BattleLabResultWindow)
+	const bool cliRun = !settings["session"]["testmap"].isNull()
+		|| !settings["session"]["testsave"].isNull()
+		|| !settings["session"]["battle"].isNull();
+	const bool noLobbyGui = ENGINE && ENGINE->windows().findWindows<CLobbyScreen>().empty() && handler.battleMode;
+	if(!cliRun && !noLobbyGui)
 		return;
 
 	const std::string message = pack.message.toString(&GAME->translator());
 	if(ENGINE)
 	{
-		ENGINE->dispatchMainThread([message](){ handleFatalError(message, false); });
+		if(cliRun)
+			ENGINE->dispatchMainThread([message](){ handleFatalError(message, false); });
+		else
+			ENGINE->dispatchMainThread([message](){ CInfoWindow::showInfoDialog(message, {}); });
 	}
 	else
 	{

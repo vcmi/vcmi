@@ -45,7 +45,11 @@
 #include "../lib/texts/MetaString.h"
 #include "../lib/GameLibrary.h"
 #include "../lib/ScopeGuard.h"
+#include "../lib/StartInfo.h"
 #include "../lib/VCMIDirs.h"
+#include "../lib/modding/IdentifierResolver.h"
+#include "../lib/modding/ModScope.h"
+#include "../lib/serializer/JsonDeserializer.h"
 
 #include <boost/program_options.hpp>
 #include <vstd/StringUtils.h>
@@ -186,6 +190,8 @@ int main(int argc, char * argv[])
 		("version,v", "display version information and exit")
 		("testmap", po::value<std::string>(), "")
 		("testsave", po::value<std::string>(), "")
+		("battle", po::value<std::string>(), "run one battle from a battle-only setup JSON file and exit when headless")
+		("battle-seed", po::value<si64>(), "random seed for a --battle run (0 = random)")
 		("logLocation", po::value<std::string>(), "new location for log files")
 		("spectate,s", "enable spectator interface for AI-only games")
 		("spectate-ignore-hero", "wont follow heroes on adventure map")
@@ -386,6 +392,8 @@ int main(int argc, char * argv[])
 			setEnvVar("VCMI_SAVE_NAME", vm["save-name"].as<std::string>());
 		if(vm.count("game-seed"))
 			setEnvVar("VCMI_GAME_SEED", std::to_string(vm["game-seed"].as<si64>()));
+		if(vm.count("battle-seed"))
+			setEnvVar("VCMI_GAME_SEED", std::to_string(vm["battle-seed"].as<si64>()));
 
 		if(vm.count("opponent"))
 		{
@@ -496,7 +504,39 @@ int main(int argc, char * argv[])
 		session["oneGoodAI"].Bool() = vm.count("oneGoodAI");
 		session["aiSolo"].Bool() = false;
 	
-		if(vm.count("testmap"))
+		if(vm.count("battle"))
+		{
+			const std::string setupPath = vm["battle"].as<std::string>();
+			std::shared_ptr<BattleOnlyModeStartInfo> setup;
+			try
+			{
+				setup = std::make_shared<BattleOnlyModeStartInfo>(BattleOnlyModeStartInfo::loadFromJsonFile(setupPath));
+			}
+			catch(const std::exception & e)
+			{
+				handleFatalError(e.what(), false);
+				return 1;
+			}
+			if(vm.count("battle-seed"))
+				setup->battleSeed = vm["battle-seed"].as<si64>();
+			// In headless/onlyai mode, ensure both sides are AI-controlled and honour --opponent overrides
+			if(settings["session"]["headless"].Bool() || settings["session"]["onlyai"].Bool())
+			{
+				session["onlyai"].Bool() = true;
+				const JsonNode & cliOpponents = settings["session"]["opponents"];
+				for(int side = 0; side < 2; ++side)
+				{
+					const std::string colorName = PlayerColor(side).toString();
+					if(cliOpponents.isStruct() && !cliOpponents[colorName].String().empty())
+						setup->controller[side] = cliOpponents[colorName].String();
+					else if(setup->controller[side].empty() || setup->controller[side] == "human")
+						setup->controller[side] = "builtin:BattleAI";
+				}
+			}
+			session["battle"].String() = setupPath;
+			GAME->server().debugStartBattle(setup);
+		}
+		else if(vm.count("testmap"))
 		{
 			session["testmap"].String() = vm["testmap"].as<std::string>();
 			session["onlyai"].Bool() = true;

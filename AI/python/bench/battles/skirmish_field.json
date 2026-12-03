@@ -1,0 +1,71 @@
+{
+	"selectedTerrain": "core:grass",
+	"selectedBattlefield": "core:grass_pines",
+	"obstacleMode": "seed",
+	"obstacleSeed": 101,
+	"battleSeed": 1,
+	"slots": [
+		{
+			"selectedHero": "core:orrin",
+			"heroLevel": 5,
+			"primSkillLevel": [4, 4, 2, 2],
+			"secSkillLevel": [
+				{ "skill": "core:archery", "masteryLevel": "advanced" },
+				{ "skill": "core:leadership", "masteryLevel": "basic" },
+				{ "skill": "core:offence", "masteryLevel": "basic" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" }
+			],
+			"selectedArmy": [
+				{ "amount": 30, "type": "core:halberdier" },
+				{ "amount": 20, "type": "core:marksman" },
+				{ "amount": 12, "type": "core:royalGriffin" },
+				{ "amount": 6, "type": "core:crusader" },
+				{ "amount": 0 },
+				{ "amount": 0 },
+				{ "amount": 0 }
+			],
+			"spells": ["core:magicArrow", "core:bless", "core:shield"],
+			"spellBook": true,
+			"ballista": true,
+			"ammoCart": true,
+			"firstAidTent": false,
+			"moraleModifier": 0,
+			"luckModifier": 0
+		},
+		{
+			"selectedHero": "core:straker",
+			"heroLevel": 5,
+			"primSkillLevel": [4, 4, 2, 2],
+			"secSkillLevel": [
+				{ "skill": "core:armorer", "masteryLevel": "advanced" },
+				{ "skill": "core:tactics", "masteryLevel": "basic" },
+				{ "skill": "core:offence", "masteryLevel": "basic" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" },
+				{ "masteryLevel": "none" }
+			],
+			"selectedArmy": [
+				{ "amount": 45, "type": "core:skeletonWarrior" },
+				{ "amount": 14, "type": "core:wight" },
+				{ "amount": 8, "type": "core:vampireLord" },
+				{ "amount": 5, "type": "core:powerLich" },
+				{ "amount": 0 },
+				{ "amount": 0 },
+				{ "amount": 0 }
+			],
+			"spells": ["core:magicArrow", "core:curse", "core:shield"],
+			"spellBook": true,
+			"ballista": true,
+			"ammoCart": false,
+			"firstAidTent": false,
+			"moraleModifier": 0,
+			"luckModifier": 0
+		}
+	]
+}

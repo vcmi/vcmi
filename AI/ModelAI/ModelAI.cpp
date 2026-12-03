@@ -141,6 +141,8 @@ std::string ModelAI::battlesMode() const
 		return "model"; // a composite: its decision model plays the battles
 	if(id && id->isSubscription())
 		return "auto"; // a CLI call takes seconds: far too slow for one call per unit turn
+	if(cc && cc->getMapHeader() && cc->getMapHeader()->battleOnly)
+		return "model"; // battle lab: every model opponent fights its own battle
 	if(!config.battles().empty())
 		return config.battles();
 	return id && id->kind() == AiRouter::ModelKind::DECISION ? "model" : "auto";
@@ -1294,9 +1296,52 @@ JsonNode ModelAI::chatBattleAction(const JsonNode & battle, const std::vector<Ba
 		std::chrono::milliseconds(static_cast<int64_t>(prompts.limit("battleCallTimeoutS", 10) * 1000)));
 	if(!result.ok)
 		return useBattleAI();
+	const BattleChoice * picked = findChoice(result.response);
+	stageBattleReasoning(battle, picked->description, result.response.content);
 	std::lock_guard lock(statsMutex);
 	++battleDecisions;
-	return findChoice(result.response)->reply;
+	return picked->reply;
+}
+
+void ModelAI::stageBattleReasoning(const JsonNode & battle, const std::string & actionDesc, const std::string & reasoningText,
+	std::optional<double> confidence, std::vector<std::pair<std::string, double>> scores)
+{
+	AiRouter::BattleReasoningEntry entry;
+	entry.player = playerID.toString();
+	entry.modelName = displayName;
+	entry.round = static_cast<int>(battle["round"].Integer());
+	const int64_t activeId = battle["active"].Integer();
+	for(const auto & unit : battle["units"].Vector())
+	{
+		if(unit["id"].Integer() == activeId)
+		{
+			entry.unitCreatureKey = unit["creature"].String();
+			entry.unitCount = unit["count"].Integer();
+			break;
+		}
+	}
+	entry.chosenAction = actionDesc;
+	entry.reasoning = reasoningText;
+	entry.confidence = confidence;
+	entry.scores = std::move(scores);
+	std::lock_guard lock(reasoningMutex);
+	pendingBattleReasoning = std::move(entry);
+}
+
+void ModelAI::commitPendingBattleReasoning()
+{
+	std::lock_guard lock(reasoningMutex);
+	if(pendingBattleReasoning)
+	{
+		revealedBattleReasoning.push_back(std::move(*pendingBattleReasoning));
+		pendingBattleReasoning.reset();
+	}
+}
+
+std::vector<AiRouter::BattleReasoningEntry> ModelAI::battleReasoningEntries() const
+{
+	std::lock_guard lock(reasoningMutex);
+	return revealedBattleReasoning;
 }
 
 void ModelAI::onBattleResult(const JsonNode & summary)
@@ -1603,6 +1648,11 @@ JsonNode ModelAI::decisionBattleAction(const JsonNode & battle, const std::vecto
 	{
 		if(choice.id == result.response.choice)
 		{
+			std::vector<std::pair<std::string, double>> ranked(result.response.scores.begin(), result.response.scores.end());
+			std::sort(ranked.begin(), ranked.end(), [](const auto & a, const auto & b){ return a.second > b.second; });
+			if(ranked.size() > 4)
+				ranked.resize(4);
+			stageBattleReasoning(battle, choice.description, "", result.response.confidence, std::move(ranked));
 			std::lock_guard lock(statsMutex);
 			++battleDecisions;
 			return choice.reply;

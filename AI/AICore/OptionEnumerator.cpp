@@ -19,6 +19,7 @@
 #include "../../lib/GameLibrary.h"
 #include "../../lib/IGameSettings.h"
 #include "../../lib/battle/CPlayerBattleCallback.h"
+#include "../../lib/battle/IBattleState.h"
 #include "../../lib/battle/Destination.h"
 #include "../../lib/battle/actions/BattleActionType.h"
 #include "../../lib/callback/CCallback.h"
@@ -360,6 +361,7 @@ BattleTurnOptions enumerateBattleTurn(const IGameInfoCallback & game, const Batt
 
 	message["type"].String() = "battle";
 	message["battle_id"].Integer() = battleID.getNum();
+	message["round"].Integer() = std::max(0, battle.getBattle()->getRound());
 	message["my_side"].String() = sideName(mySide);
 	message["active"].Integer() = stack->unitId();
 
