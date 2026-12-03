@@ -726,9 +726,9 @@ float RewardEvaluator::getSkillReward(const CGObjectInstance * target, const CGH
 	return 0;
 }
 
-const HitMapInfo & RewardEvaluator::getEnemyHeroDanger(const int3 & tile, uint8_t turn) const
+const HitMapInfo & RewardEvaluator::getEnemyHeroDanger(const int3 & tile, uint8_t turn, bool approachingOnly) const
 {
-	auto & threatNode = aiNk->dangerHitMap->getTileThreat(tile);
+	auto & threatNode = approachingOnly ? aiNk->dangerHitMap->getApproachingThreat(tile) : aiNk->dangerHitMap->getTileThreat(tile);
 
 	if(threatNode.maximumDanger.danger == 0)
 		return HitMapInfo::NoThreat;
@@ -1000,9 +1000,10 @@ public:
 	}
 };
 
-void addTileDanger(EvaluationContext & evaluationContext, const int3 & tile, uint8_t turn, uint64_t ourStrength)
+/// Heroes standing on the destination of a path are fought for it, so their strength is already part of the army loss
+void addTileDanger(EvaluationContext & evaluationContext, const int3 & tile, uint8_t turn, uint64_t ourStrength, bool excludeHeroesOnTile = false)
 {
-	HitMapInfo enemyDanger = evaluationContext.evaluator.getEnemyHeroDanger(tile, turn);
+	HitMapInfo enemyDanger = evaluationContext.evaluator.getEnemyHeroDanger(tile, turn, excludeHeroesOnTile);
 
 	if(enemyDanger.danger)
 	{
@@ -1157,7 +1158,7 @@ public:
 		evaluationContext.armyInvolvement += army->getArmyCost();
 
 		vstd::amax(evaluationContext.armyLossRatio, (float)path.getTotalArmyLoss() / (float)army->estimateCombatValue());
-		addTileDanger(evaluationContext, path.targetTile(), path.turn(), path.getHeroStrength());
+		addTileDanger(evaluationContext, path.targetTile(), path.turn(), path.getHeroStrength(), true);
 		vstd::amax(evaluationContext.turn, path.turn());
 	}
 };
@@ -1613,10 +1614,9 @@ float PriorityEvaluator::evaluate(
 				if (arriveNextWeek && evaluationContext.isEnemy)
 					return 0;
 				score = evaluateConquestValue(score, evaluationContext.conquestValue, evaluationContext.armyInvolvement);
-				// TODO: Mircea: Last part of the if looks strange, to revisit
+				// a target taken this turn still has to be held against enemy heroes that reach it during their turn
 				if(vstd::isAlmostZero(score)
-				   || (evaluationContext.enemyHeroDangerRatio > maxEnemyDangerRatio && (evaluationContext.turn > 0 || evaluationContext.isExchange)
-					   && !amIWithoutCastle))
+				   || (evaluationContext.enemyHeroDangerRatio > maxEnemyDangerRatio && !amIWithoutCastle))
 					return 0;
 				if (maxWillingToLoseForTask - evaluationContext.armyLossRatio < 0)
 					return 0;
