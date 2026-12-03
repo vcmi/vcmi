@@ -4511,8 +4511,10 @@ bool CGameHandler::isBlockedByActivities(const CPackForServer *pack, PlayerColor
 	if (activity && activity->blocksPack(pack))
 	{
 		complain(boost::str(boost::format(
-			"\r\n| Player \"%s\" has to answer activities before attempting any further actions.\r\n| Top Activity: \"%s\"\r\n")
+			"\r\n| Player \"%s\" has to answer activities before attempting any further actions.\r\n| Request: %s with id %d\r\n| Top Activity: \"%s\"\r\n")
 			% boost::to_upper_copy<std::string>(player.toString())
+			% typeid(*pack).name()
+			% pack->requestID
 			% activity->toString()
 		));
 		return true;
