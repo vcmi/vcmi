@@ -93,6 +93,13 @@ bool usesSubscription(const std::string & opponentId)
 	return id->isSubscription();
 }
 
+std::chrono::milliseconds callTimeoutFor(const AiConfig & config, const OpponentId & id)
+{
+	if(id.cli() == "codex" && config.setting("VCMI_AI_CALL_TIMEOUT_S").source == SettingSource::DEFAULT)
+		return std::chrono::seconds(120);
+	return config.callTimeout();
+}
+
 std::string displayName(const std::string & opponentId)
 {
 	if(opponentId.empty())
@@ -109,8 +116,12 @@ std::string displayName(const std::string & opponentId)
 	if(id->isSubscription())
 	{
 		std::string model = id->model;
-		if(!model.empty())
-			model[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(model[0])));
+		// "haiku" -> "Haiku", "gpt-6.2-astra" -> "GPT-6.2-Astra"
+		if(boost::algorithm::starts_with(model, "gpt-"))
+			model.replace(0, 3, "GPT");
+		for(size_t i = 0; i < model.size(); ++i)
+			if(i == 0 || model[i - 1] == '-')
+				model[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(model[i])));
 		return (id->cli() == "claude" ? "Claude Code " : "Codex ") + model;
 	}
 
@@ -273,12 +284,10 @@ bool ModelClients::create(const OpponentId & id, const AiConfig & config, const 
 			error = status.unavailableReason;
 			return false;
 		}
-		if(id.cli() != "claude")
-		{
-			error = "the " + id.cli() + " CLI is not supported yet";
-			return false;
-		}
-		result.chat = std::make_unique<ClaudeCliClient>(status.path);
+		if(id.cli() == "claude")
+			result.chat = std::make_unique<ClaudeCliClient>(status.path);
+		else
+			result.chat = std::make_unique<CodexCliClient>(status.path);
 		result.subscription = true;
 		return true;
 #else

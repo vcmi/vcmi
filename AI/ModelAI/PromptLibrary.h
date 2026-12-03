@@ -41,4 +41,8 @@ public:
 	static std::string render(const std::string & text, const std::map<std::string, std::string> & values);
 	/// Replaces {name} with values[name]
 	static std::string fill(const std::string & format, const std::map<std::string, std::string> & values);
+
+	/// Values of the rules prompt from a protocol v2 "game" object (PlayerView::describeGame): player,
+	/// opponents, map_size, victory, defeat, days_without_town_rule, day_limit, hero_cap, hero_cost, buildings_per_day
+	static std::map<std::string, std::string> gameValues(const JsonNode & game, const std::string & player);
 };

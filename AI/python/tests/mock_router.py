@@ -14,7 +14,7 @@ Direct providers (W13), under a path prefix so one server stands in for each of 
                                            (a call whose tools and system match the previous one reads the cache)
   GET  /openai/v1/models, POST /openai/v1/chat/completions, /openai/v1/decisions   OpenAI
   GET  /api/v1/models, POST /api/v1/chat/completions      OpenRouter (prices, supported_parameters, usage.cost)
-  Model names steer these too (error/, slow/); "ratelimit/" answers HTTP 429.
+  Model names steer these too (error/, slow/); "ratelimit/" answers HTTP 429, "nocredits/" HTTP 402.
 Test helpers:
   GET  /_mock/requests                     every request received so far (Authorization removed)
   POST /_mock/reset                        forget them
@@ -29,8 +29,9 @@ Decisions pick the first option, or the option whose value contains "end_turn" i
 --decision-mode play varies the picks (and answers with low confidence now and then) so whole games run.
 
 Chat calls whose tools look like ModelAI's (a "note" tool for turn plans, "answer" for dialogs,
-"battle_action" for battles) get plausible replies, so full games run at no cost: a plan is a note,
-one call of every other offered tool with values taken in turn from the enums, and end_turn.
+"battle_action" for battles) get plausible replies, so full games run at no cost: a day's first reply
+is a note and a lookup; then a note and one call of every other offered tool with values taken in
+turn from the enums, twice, with end_turn the second time.
 --replay FILE.jsonl plays back the replies recorded in a ModelAI transcript instead (call lines with
 "ok": true, in order, separately for plans, dialogs and battles); when a queue runs out, the replies
 are generated again. --chat-mode first restores the old behaviour (one call of the first tool).
@@ -219,6 +220,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, None, raw=b"<html>not json</html>")
         if model.startswith("ratelimit/"):
             return self._error(429, "mock: rate limit", "rate_limit_error")
+        if model.startswith("nocredits/"):
+            return self._error(402, "mock: insufficient credits", "insufficient_credits")
         if path in ("/v1/chat/completions", "/openai/v1/chat/completions"):
             return self._chat(body, model)
         if path == "/api/v1/chat/completions":
@@ -253,7 +256,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._rotate([True, False])
         return sample_for(schema)
 
-    def _play_calls(self, tools: list) -> list:
+    def _play_calls(self, tools: list, messages: list) -> list:
         """ModelAI-shaped replies: a whole plan, or one dialog answer or battle action."""
         by_name = {t["function"]["name"]: t["function"] for t in tools}
         calls = []
@@ -276,8 +279,14 @@ class Handler(BaseHTTPRequestHandler):
                 call(fn["name"], sample_for(fn.get("parameters", {"type": "object", "properties": {}})))
             return calls
         call("note", {"intent": "Mock plan: build, recruit and move every hero.", "notes": "mock notes"})
+        # A day's first reply only looks something up, so ModelAI answers it and asks again without a new summary
+        has_results = any(m.get("role") == "tool" for m in messages)
+        lookups = "lookup" in by_name
+        if lookups and not has_results:
+            call("lookup", {"kind": "creature", "name": "pikeman"})
+            return calls
         for name, fn in by_name.items():
-            if name in ("note", "end_turn"):
+            if name in ("note", "end_turn", "lookup"):
                 continue
             if name == "move":
                 heroes = fn["parameters"]["properties"]["hero"].get("enum") or []
@@ -287,7 +296,10 @@ class Handler(BaseHTTPRequestHandler):
                     call("move", args)
             else:
                 call(name, args_for(fn))
-        if "end_turn" in by_name:
+        # A day's first acting reply leaves end_turn out, so ModelAI sends the results back and asks again
+        # (after a lookup-only reply the conversation holds one reply; direct-provider requests carry no replies)
+        replies = sum(1 for m in messages if m.get("role") == "assistant")
+        if "end_turn" in by_name and has_results and not (lookups and replies == 1):
             call("end_turn", {})
         return calls
 
@@ -302,6 +314,16 @@ class Handler(BaseHTTPRequestHandler):
         messages = body.get("messages") or []
         if not isinstance(messages, list) or not messages:
             return self._error(400, "messages must be a non-empty list")
+        # As strict as OpenAI: every tool call of an assistant message is answered by a tool message right after it
+        for i, m in enumerate(messages):
+            ids = [c.get("id") for c in m.get("tool_calls") or []] if m.get("role") == "assistant" else []
+            answered = []
+            for following in messages[i + 1:]:
+                if following.get("role") != "tool":
+                    break
+                answered.append(following.get("tool_call_id"))
+            if ids and i + 1 < len(messages) and sorted(answered) != sorted(ids):
+                return self._error(400, f"tool calls {ids} must each be answered by a tool message (got {answered})")
         prompt_tokens = tokens_of(messages) + tokens_of(body.get("tools") or [])
         message = {"role": "assistant", "content": None}
         tools = body.get("tools") or []
@@ -313,7 +335,7 @@ class Handler(BaseHTTPRequestHandler):
             if replayed and replayed.get("tool_calls"):
                 message = {"role": "assistant", "content": replayed.get("content"), "tool_calls": replayed["tool_calls"]}
             elif self.server.args.chat_mode == "play":
-                message["tool_calls"] = self._play_calls(tools)
+                message["tool_calls"] = self._play_calls(tools, messages)
             else:
                 fn = tools[0]["function"]
                 args = sample_for(fn.get("parameters", {"type": "object", "properties": {}}))
@@ -358,7 +380,10 @@ class Handler(BaseHTTPRequestHandler):
         content = []
         if tools:
             replayed = self._replayed(tools) if self.server.replay else None
-            calls = replayed["tool_calls"] if replayed and replayed.get("tool_calls") else self._play_calls(tools)
+            # Anthropic tool results are user messages with tool_result blocks
+            has_results = any(isinstance(m.get("content"), list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in m["content"])
+                              for m in body.get("messages") or [])
+            calls = replayed["tool_calls"] if replayed and replayed.get("tool_calls") else self._play_calls(tools, [{"role": "tool"}] if has_results else [])
             for call in calls:
                 content.append({"type": "tool_use", "id": call["id"].replace("call_mock", "toolu_mock"),
                                 "name": call["function"]["name"], "input": json.loads(call["function"]["arguments"] or "{}")})
@@ -459,7 +484,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def load_replay(path: str) -> dict:
     """Recorded assistant replies of a ModelAI transcript, by kind (plan, dialog, battle), in order."""
-    kinds = {"plan": "plan", "replan": "plan", "dialog": "dialog", "battle": "battle"}
+    kinds = {"plan": "plan", "continue": "plan", "replan": "plan", "dialog": "dialog", "battle": "battle"}
     queues: dict = {"plan": [], "dialog": [], "battle": []}
     with open(path) as f:
         for line in f:

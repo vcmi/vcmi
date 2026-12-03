@@ -169,6 +169,11 @@ void CoreAdventureAI::initGameInterface(std::shared_ptr<Environment> ENV, std::s
 	onGameStart();
 }
 
+JsonNode CoreAdventureAI::describeGame() const
+{
+	return view->describeGame();
+}
+
 void CoreAdventureAI::finish()
 {
 	status.setGameEnded();

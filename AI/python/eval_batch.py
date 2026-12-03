@@ -82,6 +82,7 @@ def play(job: dict, args) -> dict:
             "input_tokens": spend.get("input_tokens", 0), "output_tokens": spend.get("output_tokens", 0),
             "fallback_turns": ai.get("fallback_turns", 0), "failed_calls": ai.get("failed_calls", 0),
             "failed_model_actions": ai.get("failed_model_actions", 0),
+            "model_share": ai.get("model_share"), "battle_model_share": ai.get("battle_model_share"),
         }
     return game
 
@@ -116,7 +117,8 @@ def summarise(games: list[dict], model: str, versus: str) -> dict:
         strongest = max(others, key=lambda p: (p["stats"].get("score") or 0), default={"stats": {}})
         row = {"key": g["key"], "outcome": me.get("outcome"), "day": g["day"],
                "days_survived": me.get("ended_day") or g["day"], "cost_usd": me.get("cost_usd", 0.0),
-               "calls": me.get("calls", 0), "fallback_turns": me.get("fallback_turns", 0)}
+               "calls": me.get("calls", 0), "fallback_turns": me.get("fallback_turns", 0),
+               "model_share": me.get("model_share"), "battle_model_share": me.get("battle_model_share")}
         # strength against the strongest other player at fixed days, while both were alive
         for day in CHECKPOINTS:
             mine = me.get("strength_by_day", {}).get(day)
@@ -136,6 +138,8 @@ def summarise(games: list[dict], model: str, versus: str) -> dict:
         "mean_cost_usd": mean([r["cost_usd"] for r in rows]),
         "mean_calls": mean([r["calls"] for r in rows]),
         "mean_fallback_turns": mean([r["fallback_turns"] for r in rows]),
+        "mean_model_share": mean([r["model_share"] for r in rows]),
+        "mean_battle_model_share": mean([r["battle_model_share"] for r in rows]),
         **{f"mean_{k}_d{day}": mean([r[f"{k}_d{day}"] for r in rows]) for k in RATIOS for day in CHECKPOINTS},
         "per_game": rows,
     }
@@ -151,7 +155,9 @@ def markdown(summary: dict) -> str:
                f"{s[f'mean_army_strength_d{d}']}, {s[f'mean_income_d{d}']}, {s[f'mean_map_explored_d{d}']} |" for d in CHECKPOINTS],
              f"| Cost per game (mean, USD) | {s['mean_cost_usd']} |",
              f"| Calls per game (mean) | {s['mean_calls']} |",
-             f"| Fallback turns per game (mean) | {s['mean_fallback_turns']} |", "",
+             f"| Fallback turns per game (mean) | {s['mean_fallback_turns']} |",
+             f"| Share of adventure steps / battle unit turns the model chose (mean; the rest VCMI played) | "
+             f"{s['mean_model_share']} / {s['mean_battle_model_share']} |", "",
              "| Game | Outcome | Days | Army ratio d7 / d14 | Income ratio d7 / d14 | Cost | Calls |", "|---|---|---|---|---|---|---|"]
     for r in s["per_game"]:
         lines.append(f"| {r['key']} | {r['outcome']} | {r['days_survived']} | {r['army_strength_d7']} / {r['army_strength_d14']} | "

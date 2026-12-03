@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../json/JsonNode.h"
+#include "AiTypes.h"
 
 namespace AiRouter
 {
@@ -99,6 +100,14 @@ public:
 	int64_t maxSubscriptionCalls() const { return static_cast<int64_t>(getNumber("VCMI_AI_MAX_SUBSCRIPTION_CALLS")); }
 	std::chrono::milliseconds callTimeout() const;
 	std::chrono::milliseconds turnTimeout() const;
+	/// One of REASONING_EFFORTS, low by default; empty for "default", so each model thinks at its own default
+	std::string reasoningEffort() const
+	{
+		const std::string effort = get("VCMI_AI_REASONING_EFFORT");
+		return effort == "default" ? "" : effort;
+	}
+	/// How long a player that ran out of credits waits before it calls again
+	std::chrono::milliseconds creditRetry() const;
 	std::string transcriptsDir() const { return get("VCMI_AI_TRANSCRIPTS_DIR"); }
 	/// VCMI_AI_TRANSCRIPTS_DIR, else the folder of this process's log file
 	boost::filesystem::path transcriptsFolder() const;

@@ -14,6 +14,7 @@
 class int3;
 class ResourceSet;
 class CCreatureSet;
+struct ArmyDescriptor;
 struct Component;
 
 /// JSON helpers shared by the AI front ends (ExternalAI, ModelAI)
@@ -27,6 +28,9 @@ JsonNode tileToJson(const int3 & tile);
 bool tileFromJson(const JsonNode & node, int3 & tile);
 JsonNode resourcesToJson(const ResourceSet & resources);
 JsonNode armyToJson(const CCreatureSet & army);
+/// Another player's or a neutral army as a player sees it: exact "count" if the descriptor is detailed,
+/// otherwise "count_range" such as "10-19" ("unknown" when the game hides it)
+JsonNode armyDescriptorToJson(const ArmyDescriptor & army);
 
 JsonNode okResult();
 JsonNode errorResult(const std::string & message);

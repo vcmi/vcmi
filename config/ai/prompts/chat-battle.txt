@@ -2,6 +2,8 @@ Battle. You are the {{side}} side. Your intent this turn: {{intent}}
 
 Units (id, creature x count, health, position hex, attack/defense, damage, speed):
 {{units}}
+Creature abilities:
+{{abilities}}
 
 Active unit: {{active}}
 

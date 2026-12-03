@@ -53,6 +53,10 @@ struct DLL_LINKAGE OpponentId
 /// whose chat model is one. Such opponents are never preselected or remembered for new games (W12).
 DLL_LINKAGE bool usesSubscription(const std::string & opponentId);
 
+/// Timeout per model call: VCMI_AI_CALL_TIMEOUT_S, or 120 s when that is left at its default and the model
+/// plans through Codex, whose calls now and then take longer than 60 s
+DLL_LINKAGE std::chrono::milliseconds callTimeoutFor(const AiConfig & config, const OpponentId & id);
+
 /// A short name for people: "litellm:global.anthropic.claude-opus-5-5" -> "Claude Opus 5.5",
 /// "openai-decisions:gpt-6-luna" -> "GPT 6 Luna", "builtin:Nullkiller2" -> "Nullkiller2",
 /// "external:7777" -> "External bot (port 7777)"; empty -> "Default AI"

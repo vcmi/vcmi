@@ -16,17 +16,21 @@
 /// as hostile, so no free text goes in: no hero, town or player names, no map texts, no chat.
 struct DecisionMenu
 {
-	std::vector<AiRouter::DecisionOption> options; ///< value = the option's id
-	std::map<std::string, JsonNode> actions; ///< option id -> the action to run
+	std::vector<AiRouter::DecisionOption> options; ///< the flat menu, end_turn last; value = the option's id
+	std::map<std::string, JsonNode> actions; ///< option id -> the action to run, for every option of every group
+	/// Kinds of action for a two-step pick, end_turn last: one hero's moves, or one town's building, recruiting,
+	/// hiring or garrison actions; value = the group's key, description = what it holds
+	std::vector<AiRouter::DecisionOption> groups;
+	std::map<std::string, std::vector<AiRouter::DecisionOption>> groupOptions; ///< group key -> its options, at most maxOptions
 };
 
-/// Builds the menu from a protocol v2 "state": builds, recruits, hires, transfers and boats first,
-/// then each hero's moves (cheapest first) and exploration, then end_turn, at most maxOptions in
-/// all. Moves onto an army stronger than engageRatio times the hero's are left out (decision
-/// models can't weigh a fight they can't win; the strategy rule decides for them), and so are moves
-/// to objects we already own other than towns. Options in exclude (failed this turn, or moves
-/// already made) are left out too.
-DecisionMenu buildAdventureMenu(const JsonNode & state, size_t maxOptions, double engageRatio, const std::set<std::string> & exclude);
+/// Builds the menu from a protocol v2 "state": builds, recruits, hires, transfers and boats, each
+/// hero's moves and exploration, at most maxOptions in all with end_turn last. When the options do
+/// not fit, economy, moves and exploration take turns filling the flat menu. Also groups the options
+/// by hero and by town for a two-step pick. Moves to objects we own other than towns
+/// are left out (a second visit does nothing), and so are options in exclude (failed this turn, or
+/// moves already made).
+DecisionMenu buildAdventureMenu(const JsonNode & state, size_t maxOptions, const std::set<std::string> & exclude);
 
 /// The state a decision model sees on the adventure map, as compact JSON without free text
 JsonNode adventureDecisionState(const JsonNode & state);

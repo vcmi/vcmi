@@ -35,12 +35,16 @@ struct DLL_LINKAGE CliStatus
 	bool usable() const { return unavailableReason.empty(); }
 };
 
-/// Models a CLI accepts as aliases; what a player may use depends on their subscription
+/// Models a CLI offers: Claude Code's aliases, or the models the player's Codex lists in its model cache
 DLL_LINKAGE std::vector<std::string> cliModels(const std::string & cli);
 
 /// The CLI's arguments for one locked-down planning call (without the executable).
 /// schema: the JSON schema the reply must follow; system: the system prompt.
-DLL_LINKAGE std::vector<std::string> claudeArguments(const std::string & model, const std::string & schema, const std::string & system);
+DLL_LINKAGE std::vector<std::string> claudeArguments(const std::string & model, const std::string & effort, const std::string & schema, const std::string & system);
+
+/// Codex's arguments for one locked-down planning call: "codex exec" with every tool feature, skill, rule
+/// and user setting turned off. schemaFile and systemFile: paths of the reply's JSON schema and the system prompt.
+DLL_LINKAGE std::vector<std::string> codexArguments(const std::string & model, const std::string & effort, const std::string & schemaFile, const std::string & systemFile);
 
 #ifdef VCMI_AI_CLI
 
@@ -66,6 +70,24 @@ public:
 	/// The prompt sent on stdin: the conversation without the system message
 	static std::string promptFor(const JsonNode & messages);
 	/// Parses the CLI's JSON output (--output-format json) into a response
+	static ChatResponse parseOutput(const std::string & output, int exitCode);
+};
+
+/// Chat client that answers through the Codex CLI ("codex exec"), with the same {"calls": [...]} reply
+/// as ClaudeCliClient. Codex enforces the schema in OpenAI's strict mode, so optional arguments become
+/// nullable and nulls are dropped from the reply.
+class DLL_LINKAGE CodexCliClient : public IChatClient
+{
+	std::string executable;
+
+public:
+	explicit CodexCliClient(const std::string & executable);
+
+	ChatResponse chat(const ChatRequest & request) const override;
+
+	/// The schema for a request's tools in strict mode: every object closed, every property required
+	static JsonNode strictSchemaForTools(const JsonNode & tools);
+	/// Parses the CLI's JSONL events (--json) into a response
 	static ChatResponse parseOutput(const std::string & output, int exitCode);
 };
 

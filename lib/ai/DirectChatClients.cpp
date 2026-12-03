@@ -48,11 +48,12 @@ double perToken(const JsonNode & entry, const std::string & field)
 	return numberOf(entry[field]) * PER_MILLION;
 }
 
-/// "Anthropic: 429 rate_limit_error ..." style errors; 429 and quota answers mark the response
+/// "Anthropic: 429 rate_limit_error ..." style errors; rate limits and used-up credits mark the response
 void fail(ChatResponse & result, const std::string & what, const HttpResponse & response)
 {
 	result.error = what + ": " + describeFailure(response);
-	result.rateLimited = response.status == 429;
+	result.outOfCredits = isOutOfCredits(response);
+	result.rateLimited = response.status == 429 && !result.outOfCredits;
 }
 
 /// OpenAI-format content as plain text (a string, or an array of {"type": "text", "text"} parts)
@@ -150,6 +151,8 @@ JsonNode AnthropicChatClient::buildBody(const ChatRequest & request, bool cache)
 	JsonNode body;
 	body["model"].String() = request.model;
 	body["max_tokens"].Integer() = (request.maxTokens > 0 ? request.maxTokens : 4000) + THINKING_HEADROOM_TOKENS;
+	if(!request.effort.empty())
+		body["output_config"]["effort"].String() = request.effort;
 
 	std::string system;
 	body["messages"].Vector();
@@ -411,6 +414,10 @@ ChatResponse OpenAiChatClient::chat(const ChatRequest & chatRequest) const
 	}
 	if(chatRequest.maxTokens > 0)
 		body[provider == "openai" ? "max_completion_tokens" : "max_tokens"].Integer() = chatRequest.maxTokens;
+	if(!chatRequest.effort.empty() && provider == "openrouter")
+		body["reasoning"]["effort"].String() = chatRequest.effort;
+	else if(!chatRequest.effort.empty())
+		body["reasoning_effort"].String() = chatRequest.effort;
 	if(provider == "openrouter")
 		body["usage"]["include"].Bool() = true; // OpenRouter then reports the call's cost
 

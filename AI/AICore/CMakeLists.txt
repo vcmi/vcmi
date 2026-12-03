@@ -2,6 +2,7 @@ set(aiCore_SRCS
 		AICoreJson.cpp
 		ActionExecutor.cpp
 		CoreAdventureAI.cpp
+		GameReference.cpp
 		OptionEnumerator.cpp
 		PlayerView.cpp
 		ServerStatus.cpp
@@ -13,6 +14,7 @@ set(aiCore_HEADERS
 		AICoreJson.h
 		ActionExecutor.h
 		CoreAdventureAI.h
+		GameReference.h
 		OptionEnumerator.h
 		PlayerView.h
 		ServerStatus.h

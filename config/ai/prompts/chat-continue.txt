@@ -1,0 +1,28 @@
+{{interruption}}Since your last reply:
+{{events}}
+
+Day {{day}} (week {{week}}, day {{day_of_week}} of the week{{days_left}}), now:
+
+Resources: {{resources}}
+Income per day: {{income}}
+Mines: {{mines}}
+
+Your heroes:
+{{heroes}}
+
+Your towns:
+{{towns}}
+
+Known towns of other players and neutral towns (days of travel per hero; 0 = today):
+{{known_towns}}
+
+Enemy heroes in sight:
+{{threats}}
+
+Known places, by kind (days of travel per hero; 0 = today):
+{{objects}}
+
+Unexplored edges of the known map:
+{{frontier}}
+
+Go on with more actions, or call end_turn to end the day.

@@ -47,7 +47,10 @@ class ExchangeProbe(GreedyBot):
                 detail["giver_creatures"] = (before["giver"], creatures(giver["army"]))
                 detail["taker_creatures"] = (before["taker"], creatures(taker["army"]))
                 moved = creatures(taker["army"]) > before["taker"] and creatures(giver["army"]) < before["giver"]
-                counts["exchange:troops_moved" if moved else "exchange:troops_not_moved"] += 1
+                if before["giver"] <= 1:
+                    counts["exchange:one_creature_kept"] += 1  # a hero keeps one creature; only artifacts can move
+                else:
+                    counts["exchange:troops_moved" if moved else "exchange:troops_not_moved"] += 1
         if kind == "leave_army" and lr.get("ok"):
             town = towns.get(option["town"])
             if town:

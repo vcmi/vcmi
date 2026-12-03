@@ -11,6 +11,8 @@
 #include "OptionEnumerator.h"
 
 #include "AICoreJson.h"
+#include "ActionExecutor.h"
+#include "GameReference.h"
 
 #include "../../lib/CCreatureHandler.h"
 #include "../../lib/CStack.h"
@@ -33,8 +35,10 @@ namespace AICore
 {
 namespace
 {
-/// Objects further than this many per hero are left out, to keep the list short
-constexpr size_t MAX_MOVE_TARGETS_PER_HERO = 25;
+/// Move targets listed per hero, taken in turn from each kind of object (nearest of each kind first)
+constexpr size_t MAX_MOVE_TARGETS_PER_HERO = 30;
+/// Objects further than this many days of travel are not listed as move targets
+constexpr int64_t MAX_MOVE_TARGET_DAYS = 3;
 
 bool affordable(const JsonNode & cost, const JsonNode & resources)
 {
@@ -125,10 +129,7 @@ JsonNode enumerateAdventureOptions(CCallback & cc, const JsonNode & state)
 			add(option);
 		}
 
-		if(townObject->hasBuilt(BuildingID::TAVERN) && !townObject->getVisitingHero()
-			&& resources["gold"].Integer() >= GameConstants::HERO_GOLD_COST
-			&& cc.getHeroCount(playerID, false) < cc.getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP)
-			&& cc.getHeroCount(playerID, true) < cc.getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_TOTAL_CAP))
+		if(ActionExecutor::hireHeroProblem(cc, townObject).empty())
 		{
 			auto available = cc.getAvailableHeroes(townObject);
 			for(size_t i = 0; i < available.size(); ++i)
@@ -143,16 +144,18 @@ JsonNode enumerateAdventureOptions(CCallback & cc, const JsonNode & state)
 			}
 		}
 
-		// Garrison: a visiting hero moves into an empty garrison (taking the troops), or swaps with the garrison hero
+		// Garrison: a visiting hero moves into an empty garrison (taking the troops), swaps with the garrison hero,
+		// or a lone garrison hero moves out so it can walk
 		const auto * visiting = townObject->getVisitingHero();
 		const auto * garrisonHero = townObject->getGarrisonHero();
-		if(visiting && (garrisonHero || visiting->canBeMergedWith(*townObject)))
+		if(ActionExecutor::swapGarrisonProblem(cc, townObject).empty())
 		{
 			JsonNode option;
 			option["id"].String() = "swap_garrison:t" + std::to_string(townID);
 			option["type"].String() = "swap_garrison";
 			option["town"].Integer() = townID;
-			option["desc"].String() = garrisonHero ? "Swap the visiting and garrison heroes of " + townName : "Move the visiting hero into the garrison of " + townName;
+			option["desc"].String() = visiting && garrisonHero ? "Swap the visiting and garrison heroes of " + townName
+				: visiting ? "Move the visiting hero into the garrison of " + townName : "Move the garrison hero of " + townName + " out of the garrison";
 			add(option);
 		}
 		if(visiting && !garrisonHero && visiting->stacksCount() >= 2)
@@ -208,11 +211,13 @@ JsonNode enumerateAdventureOptions(CCallback & cc, const JsonNode & state)
 			continue;
 
 		// Exchange: a weaker hero walks to a stronger one of ours today and gives it troops and artifacts
-		const bool garrisoned = town != townsByID.end() && town->second->operator[]("garrison_hero").Integer() == heroID;
+		// A garrison hero can't walk; swap_garrison takes it out first
+		if(hero["in_garrison"].Bool())
+			continue;
 		for(const auto & other : state["heroes"].Vector())
 		{
 			const int64_t otherID = other["id"].Integer();
-			if(garrisoned || otherID == heroID || other["strength"].Integer() <= hero["strength"].Integer() || other["in_town"].Integer() >= 0 || other["in_boat"].Bool())
+			if(otherID == heroID || other["strength"].Integer() <= hero["strength"].Integer() || other["in_town"].Integer() >= 0 || other["in_boat"].Bool())
 				continue;
 			const auto * otherObject = cc.getHero(ObjectInstanceID(static_cast<int32_t>(otherID)));
 			bool reachable = false;
@@ -232,25 +237,41 @@ JsonNode enumerateAdventureOptions(CCallback & cc, const JsonNode & state)
 			add(option);
 		}
 
-		// Objects this hero can reach today, cheapest first
-		std::vector<std::pair<double, const JsonNode *>> targets;
+		// Objects this hero can reach within MAX_MOVE_TARGET_DAYS: the nearest of each kind in turn, so
+		// that many objects of one kind nearby do not hide the other kinds
+		std::map<std::string, std::vector<std::pair<double, const JsonNode *>>> byKind;
 		const std::string heroKey = std::to_string(heroID);
 		for(const auto & object : state["objects"].Vector())
 		{
 			const JsonNode & reach = object["reach"][heroKey];
-			if(reach.isNull() || reach["turns"].Integer() != 0)
+			if(reach.isNull() || reach["turns"].Integer() > MAX_MOVE_TARGET_DAYS)
 				continue;
 			if(object["type"].String() == "hero" && object["owner"].String() == playerID.toString())
 				continue;
-			targets.emplace_back(reach["cost"].Float(), &object);
+			byKind[object["type"].String()].emplace_back(reach["turns"].Integer() * 1e6 + reach["cost"].Float(), &object);
 		}
-		std::sort(targets.begin(), targets.end(), [](const auto & a, const auto & b){ return a.first < b.first; });
-		if(targets.size() > MAX_MOVE_TARGETS_PER_HERO)
-			targets.resize(MAX_MOVE_TARGETS_PER_HERO);
+		for(auto & [kind, list] : byKind)
+			std::sort(list.begin(), list.end(), [](const auto & a, const auto & b){ return a.first < b.first; });
+		std::vector<const JsonNode *> targets;
+		for(size_t round = 0; targets.size() < MAX_MOVE_TARGETS_PER_HERO; ++round)
+		{
+			bool any = false;
+			for(const auto & [kind, list] : byKind)
+			{
+				if(round >= list.size() || targets.size() >= MAX_MOVE_TARGETS_PER_HERO)
+					continue;
+				targets.push_back(list[round].second);
+				any = true;
+			}
+			if(!any)
+				break;
+		}
 
-		for(const auto & [cost, object] : targets)
+		for(const auto * object : targets)
 		{
 			const JsonNode & obj = *object;
+			const JsonNode & reach = obj["reach"][heroKey];
+			const int64_t turns = reach["turns"].Integer();
 			const std::string owner = obj["owner"].String();
 			std::string what = obj["type"].String();
 			if(owner == playerID.toString())
@@ -265,25 +286,26 @@ JsonNode enumerateAdventureOptions(CCallback & cc, const JsonNode & state)
 			option["to"] = obj["pos"];
 			option["target"].Integer() = obj["id"].Integer();
 			option["target_type"].String() = obj["type"].String();
-			option["turns"].Integer() = 0;
-			option["cost"].Float() = cost;
-			option["desc"].String() = heroName + " goes to " + what + " at " + tileText(obj["pos"]);
+			option["turns"].Integer() = turns;
+			option["cost"].Float() = reach["cost"].Float();
+			option["desc"].String() = heroName + (turns == 0 ? " goes to " : " heads for ") + what + " at " + tileText(obj["pos"])
+				+ (turns == 0 ? "" : " (" + std::to_string(turns) + (turns == 1 ? " more day)" : " more days)"));
 			add(option);
 		}
 
 		for(const auto & spot : hero["frontier"].Vector())
 		{
-			if(spot["turns"].Integer() != 0)
-				continue;
+			const int64_t turns = spot["turns"].Integer();
 			JsonNode option;
 			option["id"].String() = "move:h" + heroKey + ":t" + tileId(spot["pos"]);
 			option["type"].String() = "move";
 			option["hero"].Integer() = heroID;
 			option["to"] = spot["pos"];
 			option["target_type"].String() = "explore";
-			option["turns"].Integer() = 0;
+			option["turns"].Integer() = turns;
 			option["cost"].Float() = spot["cost"].Float();
-			option["desc"].String() = heroName + " explores towards " + tileText(spot["pos"]);
+			option["desc"].String() = heroName + " explores " + spot["direction"].String() + " towards " + tileText(spot["pos"])
+				+ (turns == 0 ? "" : " (" + std::to_string(turns) + (turns == 1 ? " more day)" : " more days)"));
 			add(option);
 		}
 	}
@@ -341,9 +363,10 @@ BattleTurnOptions enumerateBattleTurn(const IGameInfoCallback & game, const Batt
 	message["my_side"].String() = sideName(mySide);
 	message["active"].Integer() = stack->unitId();
 
-	// Units on the battlefield
+	// Units on the battlefield, and the abilities of each creature among them
 	std::vector<const CStack *> enemies;
 	message["units"].Vector();
+	message["abilities"].Struct();
 	for(const auto * unit : battle.battleGetAllStacks())
 	{
 		if(!unit->alive() || unit->isGhost())
@@ -367,6 +390,10 @@ BattleTurnOptions enumerateBattleTurn(const IGameInfoCallback & game, const Batt
 		entry["waited"].Bool() = unit->waited();
 		entry["turret"].Bool() = unit->isTurret();
 		message["units"].Vector().push_back(entry);
+		JsonNode & abilities = message["abilities"][unit->unitType()->getJsonKey()];
+		if(abilities.isNull())
+			for(const auto & ability : GameReference::creatureAbilities(*unit->unitType()))
+				abilities.Vector().emplace_back(ability);
 		if(unit->unitSide() != mySide && unit->isValidTarget())
 			enemies.push_back(unit);
 	}
