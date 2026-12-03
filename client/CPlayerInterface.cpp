@@ -650,8 +650,8 @@ void CPlayerInterface::battleStart(const BattleID & battleID, const CCreatureSet
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
 
-	bool useQuickCombat = settings["adventure"]["quickCombat"].Bool() || GAME->map().getMap()->battleOnly;
-	bool forceQuickCombat = settings["adventure"]["forceQuickCombat"].Bool();
+	bool useQuickCombat = settings["adventure"]["quickCombat"].Bool() && !GAME->map().getMap()->battleOnly;
+	bool forceQuickCombat = settings["adventure"]["forceQuickCombat"].Bool() && !GAME->map().getMap()->battleOnly;
 
 	// a replayed battle is shown as recorded, so there is nothing for quick combat to fight
 	if (!GAME->server().isReplayActive() && ((replayAllowed && useQuickCombat) || forceQuickCombat))

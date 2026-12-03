@@ -19,6 +19,7 @@
 #include "../../lib/entities/faction/CTown.h"
 #include "../../lib/entities/hero/CHero.h"
 #include "../../lib/entities/hero/CHeroClass.h"
+#include "../../lib/entities/hero/CHeroHandler.h"
 #include "../../lib/filesystem/Filesystem.h"
 #include "../../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../lib/mapObjectConstructors/CObjectClassesHandler.h"
@@ -30,9 +31,33 @@
 #include "../../lib/mapping/MapFormat.h"
 #include "../../lib/CSkillHandler.h"
 
-const std::string BattleOnlyMap::fileURI = "Maps/BattleOnlyMode";
+#include <atomic>
+#ifdef VCMI_WINDOWS
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
 
-void BattleOnlyMap::write(const BattleOnlyModeStartInfo & startInfo)
+namespace
+{
+std::atomic<uint64_t> battleMapCounter{0};
+
+std::string uniqueMapStem()
+{
+#ifdef VCMI_WINDOWS
+	const auto pid = _getpid();
+#else
+	const auto pid = getpid();
+#endif
+	const auto seq = ++battleMapCounter;
+	return "BattleOnlyMode_" + std::to_string(pid) + "_" + std::to_string(seq);
+}
+
+std::mutex writtenFilesMutex;
+std::vector<boost::filesystem::path> writtenFiles;
+}
+
+std::string BattleOnlyMap::write(const BattleOnlyModeStartInfo & startInfo)
 {
 	auto map = std::make_unique<CMap>(nullptr);
 	map->version = EMapFormat::VCMI;
@@ -67,6 +92,11 @@ void BattleOnlyMap::write(const BattleOnlyModeStartInfo & startInfo)
 
 		obj->setOwner(color);
 		obj->pos = position;
+		if(startInfo.heroLevel[sel] > 1)
+		{
+			obj->level = static_cast<ui32>(startInfo.heroLevel[sel]);
+			obj->exp = LIBRARY->heroh->reqExp(std::min<ui32>(obj->level, LIBRARY->heroh->maxSupportedLevel()));
+		}
 		for(size_t i=0; i<GameConstants::PRIMARY_SKILLS; i++)
 			obj->pushPrimSkill(PrimarySkill(i), startInfo.primSkillLevel[sel][i]);
 		obj->clearSlots();
@@ -79,14 +109,14 @@ void BattleOnlyMap::write(const BattleOnlyModeStartInfo & startInfo)
 			obj->putArtifact(ArtifactPosition::SPELLBOOK, map->createArtifact(ArtifactID::SPELLBOOK));
 		else if(obj->getArt(ArtifactPosition::SPELLBOOK) && !startInfo.spellBook[sel])
 			obj->removeArtifact(ArtifactPosition::SPELLBOOK);
-		
-		if(startInfo.warMachines[sel])
-		{
+
+		if(startInfo.ballista[sel] || startInfo.warMachines[sel])
 			obj->putArtifact(ArtifactPosition::MACH1, map->createArtifact(ArtifactID::BALLISTA));
+		if(startInfo.ammoCart[sel] || startInfo.warMachines[sel])
 			obj->putArtifact(ArtifactPosition::MACH2, map->createArtifact(ArtifactID::AMMO_CART));
+		if(startInfo.firstAidTent[sel] || startInfo.warMachines[sel])
 			obj->putArtifact(ArtifactPosition::MACH3, map->createArtifact(ArtifactID::FIRST_AID_TENT));
-		}
-		
+
 		for(const auto & spell : startInfo.spells[sel])
 			obj->addSpellToSpellbook(spell);
 
@@ -113,8 +143,13 @@ void BattleOnlyMap::write(const BattleOnlyModeStartInfo & startInfo)
 		auto townObj = std::dynamic_pointer_cast<CGTownInstance>(obj);
 		obj->setOwner(PlayerColor(1));
 		obj->pos = int3(5, 5, 0);
-		for (const auto & building : townObj->getTown()->getAllBuildings())
-			townObj->addBuilding(building);
+		townObj->addBuilding(BuildingID::VILLAGE_HALL);
+		if(startInfo.fortLevel >= BattleOnlyModeStartInfo::EFortLevel::FORT)
+			townObj->addBuilding(BuildingID::FORT);
+		if(startInfo.fortLevel >= BattleOnlyModeStartInfo::EFortLevel::CITADEL)
+			townObj->addBuilding(BuildingID::CITADEL);
+		if(startInfo.fortLevel >= BattleOnlyModeStartInfo::EFortLevel::CASTLE)
+			townObj->addBuilding(BuildingID::CASTLE);
 		if(startInfo.selectedHero[1] == HeroTypeID::NONE)
 		{
 			for(int slot = 0; slot < GameConstants::ARMY_SIZE; slot++)
@@ -129,7 +164,25 @@ void BattleOnlyMap::write(const BattleOnlyModeStartInfo & startInfo)
 
 	auto path = VCMIDirs::get().userDataPath() / "Maps";
 	boost::filesystem::create_directories(path);
+	const std::string stem = uniqueMapStem();
+	const auto fullPath = path / (stem + ".vmap");
 	CMapService mapService;
-	mapService.saveMap(map, path / "BattleOnlyMode.vmap");
+	mapService.saveMap(map, fullPath);
+	{
+		std::lock_guard lock(writtenFilesMutex);
+		writtenFiles.push_back(fullPath);
+	}
 	CResourceHandler::get()->updateFilteredFiles([](const std::string & mount) { return boost::algorithm::starts_with(mount, "MAPS/"); });
+	return "Maps/" + stem;
+}
+
+void BattleOnlyMap::cleanup()
+{
+	std::lock_guard lock(writtenFilesMutex);
+	for(const auto & file : writtenFiles)
+	{
+		boost::system::error_code ec;
+		boost::filesystem::remove(file, ec);
+	}
+	writtenFiles.clear();
 }

@@ -44,6 +44,7 @@
 #include "../lib/mapObjects/CGTownInstance.h"
 #include "../lib/gameState/CGameState.h"
 #include "../lib/CStack.h"
+#include "../lib/CCreatureHandler.h"
 #include "../lib/battle/BattleInfo.h"
 #include "../lib/GameConstants.h"
 #include "../lib/CPlayerState.h"
@@ -461,6 +462,113 @@ struct PlayerOutcome
 std::map<PlayerColor, PlayerOutcome> endedPlayers;
 StatisticDataSet lastStatistic;
 
+struct BattleSideSummary
+{
+	PlayerColor color = PlayerColor::CANNOT_DETERMINE;
+	std::vector<std::pair<std::string, int>> surviving;
+	std::vector<std::pair<std::string, int>> casualties;
+	int64_t initialAiValue = 0;
+	int64_t aiValueLost = 0;
+};
+
+struct LastBattleSummary
+{
+	bool valid = false;
+	std::string winner; // "attacker", "defender", "draw"
+	std::string winnerColor;
+	std::string resultType; // "normal", "retreat", "surrender"
+	int rounds = 0;
+	std::array<BattleSideSummary, 2> sides;
+};
+LastBattleSummary lastBattleSummary;
+
+void recordBattleSummary(const BattleInfo * battle, const BattleResult & pack)
+{
+	lastBattleSummary = LastBattleSummary{};
+	if(!battle)
+		return;
+
+	lastBattleSummary.valid = true;
+	lastBattleSummary.rounds = std::max(0, battle->getRound());
+	switch(pack.result)
+	{
+	case EBattleResult::NORMAL:
+		lastBattleSummary.resultType = "normal";
+		break;
+	case EBattleResult::ESCAPE:
+		lastBattleSummary.resultType = "retreat";
+		break;
+	case EBattleResult::SURRENDER:
+		lastBattleSummary.resultType = "surrender";
+		break;
+	default:
+		lastBattleSummary.resultType = "normal";
+		break;
+	}
+	if(pack.winner == BattleSide::ATTACKER)
+	{
+		lastBattleSummary.winner = "attacker";
+		lastBattleSummary.winnerColor = battle->getSide(BattleSide::ATTACKER).color.toString();
+	}
+	else if(pack.winner == BattleSide::DEFENDER)
+	{
+		lastBattleSummary.winner = "defender";
+		lastBattleSummary.winnerColor = battle->getSide(BattleSide::DEFENDER).color.toString();
+	}
+	else
+	{
+		lastBattleSummary.winner = "draw";
+		lastBattleSummary.winnerColor = "draw";
+	}
+
+	for(int sideIdx = 0; sideIdx < 2; ++sideIdx)
+	{
+		const BattleSide side = sideIdx == 0 ? BattleSide::ATTACKER : BattleSide::DEFENDER;
+		BattleSideSummary & summary = lastBattleSummary.sides[sideIdx];
+		summary.color = battle->getSide(side).color;
+
+		std::map<CreatureID, int> survivedCounts;
+		for(const auto & stackPtr : battle->stacks)
+		{
+			const CStack * stack = stackPtr.get();
+			if(!stack || stack->unitSide() != side)
+				continue;
+			if(stack->unitSlot() == SlotID::WAR_MACHINES_SLOT || stack->unitSlot() == SlotID::ARROW_TOWERS_SLOT || stack->isClone())
+				continue;
+			if(stack->alive() && stack->getCount() > 0)
+				survivedCounts[stack->creatureId()] += stack->getCount();
+		}
+
+		for(const auto & [cid, count] : survivedCounts)
+		{
+			if(count <= 0)
+				continue;
+			const auto * creature = cid.toCreature();
+			const std::string key = creature ? creature->getJsonKey() : CreatureID::encode(cid.getNum());
+			summary.surviving.emplace_back(key, count);
+			if(creature)
+				summary.initialAiValue += static_cast<int64_t>(creature->getAIValue()) * count;
+		}
+
+		for(const auto & [cid, count] : pack.casualties[side])
+		{
+			if(count <= 0 || cid == CreatureID::ARROW_TOWERS)
+				continue;
+			const auto * creature = cid.toCreature();
+			if(creature && creature->hasBonusOfType(BonusType::SIEGE_WEAPON))
+				continue;
+			const std::string key = creature ? creature->getJsonKey() : CreatureID::encode(cid.getNum());
+			summary.casualties.emplace_back(key, count);
+			if(creature)
+			{
+				const int64_t lostVal = static_cast<int64_t>(creature->getAIValue()) * count;
+				summary.aiValueLost += lostVal;
+				summary.initialAiValue += lostVal;
+			}
+		}
+	}
+}
+
 /// Days the results file reports each player's strength for
 const std::vector<int> STRENGTH_CHECKPOINT_DAYS = {7, 14, 21, 28, 42, 56, 84};
 
@@ -481,14 +589,21 @@ void writeResultsFile(CClient & cl, const CGameState & gs)
 
 	JsonNode results;
 	results["day"].Integer() = gs.day;
-	bool anyWinner = false;
-	bool anyDraw = false;
-	for(const auto & [color, outcome] : endedPlayers)
+	if(lastBattleSummary.valid && gs.getMap().battleOnly)
 	{
-		anyWinner |= outcome.outcome == "won";
-		anyDraw |= outcome.outcome == "draw";
+		results["end_reason"].String() = lastBattleSummary.winner == "draw" ? "draw" : "victory";
 	}
-	results["end_reason"].String() = anyWinner ? "victory" : (anyDraw ? "day_cap" : "all_lost");
+	else
+	{
+		bool anyWinner = false;
+		bool anyDraw = false;
+		for(const auto & [color, outcome] : endedPlayers)
+		{
+			anyWinner |= outcome.outcome == "won";
+			anyDraw |= outcome.outcome == "draw";
+		}
+		results["end_reason"].String() = anyWinner ? "victory" : (anyDraw ? "day_cap" : "all_lost");
+	}
 
 	results["players"].Vector();
 	for(const auto & [color, playerState] : gs.players)
@@ -498,7 +613,15 @@ void writeResultsFile(CClient & cl, const CGameState & gs)
 		JsonNode entry;
 		entry["color"].String() = color.toString();
 		auto ended = endedPlayers.find(color);
-		entry["outcome"].String() = ended != endedPlayers.end() ? ended->second.outcome : "unknown";
+		if(lastBattleSummary.valid && gs.getMap().battleOnly)
+		{
+			if(lastBattleSummary.winner == "draw")
+				entry["outcome"].String() = "draw";
+			else
+				entry["outcome"].String() = (lastBattleSummary.winnerColor == color.toString()) ? "won" : "lost";
+		}
+		else
+			entry["outcome"].String() = ended != endedPlayers.end() ? ended->second.outcome : "unknown";
 		entry["ended_day"].Integer() = ended != endedPlayers.end() ? ended->second.day : gs.day;
 		auto interface = cl.playerint.find(color);
 		entry["controller"].String() = interface != cl.playerint.end() && interface->second ? interface->second->dllName : "";
@@ -556,6 +679,44 @@ void writeResultsFile(CClient & cl, const CGameState & gs)
 		results["players"].Vector().push_back(entry);
 	}
 
+	// Battle-only mode summary (W14)
+	if(lastBattleSummary.valid)
+	{
+		JsonNode battleNode;
+		battleNode["winner"].String() = lastBattleSummary.winner;
+		battleNode["winner_color"].String() = lastBattleSummary.winnerColor;
+		battleNode["result"].String() = lastBattleSummary.resultType;
+		battleNode["rounds"].Integer() = lastBattleSummary.rounds;
+
+		static const std::array<std::string, 2> sideKeys = {"attacker", "defender"};
+		for(int sideIdx = 0; sideIdx < 2; ++sideIdx)
+		{
+			const BattleSideSummary & s = lastBattleSummary.sides[sideIdx];
+			JsonNode & sideNode = battleNode[sideKeys[sideIdx]];
+			sideNode["color"].String() = s.color.toString();
+			sideNode["initial_ai_value"].Integer() = s.initialAiValue;
+			sideNode["ai_value_lost"].Integer() = s.aiValueLost;
+			sideNode["loss_ratio"].Float() = s.initialAiValue > 0 ? static_cast<double>(s.aiValueLost) / static_cast<double>(s.initialAiValue) : 0.0;
+			sideNode["surviving"].Vector();
+			for(const auto & [creatureKey, count] : s.surviving)
+			{
+				JsonNode st;
+				st["creature"].String() = creatureKey;
+				st["count"].Integer() = count;
+				sideNode["surviving"].Vector().push_back(st);
+			}
+			sideNode["casualties"].Vector();
+			for(const auto & [creatureKey, count] : s.casualties)
+			{
+				JsonNode st;
+				st["creature"].String() = creatureKey;
+				st["count"].Integer() = count;
+				sideNode["casualties"].Vector().push_back(st);
+			}
+		}
+		results["battle"] = battleNode;
+	}
+
 	// Spend of the model players, and the settings they ran with (keys only as "set" or "missing")
 	if(auto budget = AiRouter::GameBudget::current())
 	{
@@ -580,12 +741,34 @@ void ApplyClientNetPackVisitor::visitPlayerEndsGame(PlayerEndsGame & pack)
 
 	callAllInterfaces(cl, &IGameEventsReceiver::gameOver, pack.player, pack.victoryLossCheckResult);
 
+	const bool autoTestMode = !settings["session"]["testmap"].isNull()
+		|| !settings["session"]["testsave"].isNull()
+		|| !settings["session"]["battle"].isNull();
+
+	if(autoTestMode)
+	{
+		// In auto testing mode (--testmap, --testsave, --battle) write results and close once every player has ended
+		bool allPlayersEndedGame = std::none_of(gs.players.begin(), gs.players.end(), [](const auto & player)
+		{
+			return player.second.status == EPlayerStatus::INGAME;
+		});
+		if(allPlayersEndedGame)
+		{
+			logAi->info("All players have ended the game. Ending game.");
+			writeResultsFile(cl, gs);
+
+			GAME->onShutdownRequested(settings["session"]["spectate"].Bool()); // if spectator is active ask to close client or not
+			return;
+		}
+		if(pack.silentEnd)
+			return;
+	}
+
 	bool localHumanWinsGame = vstd::contains(cl.playerint, pack.player) && cl.gameInfo().getPlayerState(pack.player)->human && pack.victoryLossCheckResult.victory();
 	bool lastHumanEndsGame = GAME->server().howManyPlayerInterfaces() == 1 && vstd::contains(cl.playerint, pack.player) && cl.gameInfo().getPlayerState(pack.player)->human && !settings["session"]["spectate"].Bool();
 
 	if(lastHumanEndsGame || localHumanWinsGame || pack.silentEnd)
 	{
-		assert(adventureInt);
 		if(adventureInt)
 		{
 			ENGINE->windows().popWindows(ENGINE->windows().count());
@@ -597,23 +780,8 @@ void ApplyClientNetPackVisitor::visitPlayerEndsGame(PlayerEndsGame & pack)
 		else
 		{
 			GAME->server().endGameplay();
-			GAME->mainmenu()->menu->switchToTab("main");
-		}
-	}
-
-	if(!settings["session"]["testmap"].isNull() || !settings["session"]["testsave"].isNull())
-	{
-		// In auto testing mode (--testmap, --testsave) close client once game is over for all players
-		bool allPlayersEndedGame = std::none_of(gs.players.begin(), gs.players.end(), [](const auto & player)
-		{
-			return player.second.status == EPlayerStatus::INGAME;
-		});
-		if (allPlayersEndedGame)
-		{
-		logAi->info("All players have ended the game. Ending game.");
-		writeResultsFile(cl, gs);
-
-		GAME->onShutdownRequested(settings["session"]["spectate"].Bool()); // if spectator is active ask to close client or not
+			if(GAME->mainmenu())
+				GAME->mainmenu()->menu->switchToTab("main");
 		}
 	}
 }
@@ -997,6 +1165,7 @@ void ApplyFirstClientNetPackVisitor::visitBattleUpdateGateState(BattleUpdateGate
 
 void ApplyFirstClientNetPackVisitor::visitBattleResult(BattleResult & pack)
 {
+	recordBattleSummary(gs.getBattle(pack.battleID), pack);
 	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattleEventsReceiver::battleEnd, pack.battleID, &pack, pack.questionID);
 	cl.battleFinished(pack.battleID);
 }

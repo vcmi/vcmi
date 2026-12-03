@@ -514,7 +514,14 @@ si32 BattleField::decode(const std::string & identifier)
 
 std::string BattleField::encode(const si32 index)
 {
+	if (index == -1)
+		return "";
 	return LIBRARY->battlefields()->getByIndex(index)->getJsonKey();
+}
+
+std::string BattleField::entityType()
+{
+	return "battlefield";
 }
 
 std::string SpellID::entityType()

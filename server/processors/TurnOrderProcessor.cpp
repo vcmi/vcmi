@@ -19,6 +19,8 @@
 #include "../TurnTimerHandler.h"
 
 #include "../../lib/CPlayerState.h"
+#include "../../lib/StartInfo.h"
+#include "../../lib/battle/BattleLayout.h"
 #include "../../lib/mapping/CMap.h"
 #include "../../lib/mapObjects/CGObjectInstance.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
@@ -452,15 +454,93 @@ void TurnOrderProcessor::onGameStarted()
 {
 	if(gameHandler->gameInfo().getMapHeader()->battleOnly)
 	{
+		const auto * battleSetup = gameHandler->gameState().getStartInfo()->battleOnlyModeStartInfo.get();
 		auto towns = gameHandler->gameState().getMap().getObjects<CGTownInstance>();
 		auto heroes = gameHandler->gameState().getMap().getObjects<CGHeroInstance>();
 		for (auto hero : heroes)
 			if (auto cmd = hero->getCommander())
 				const_cast<CCommanderInstance*>(cmd)->setAlive(false); // TODO: support commanders in battle mode setup
-		if(!towns.size() && heroes.size() == 2)
-			gameHandler->startBattle(heroes.at(0), heroes.at(1));
+
+		if (battleSetup)
+		{
+			auto applyHeroModifiers = [&](const CGHeroInstance * hero, int side)
+			{
+				if (!hero)
+					return;
+				const int morale = std::clamp(battleSetup->moraleModifier[side], -3, 3);
+				if (morale != 0)
+				{
+					GiveBonus gb;
+					gb.id = hero->id;
+					gb.bonus = Bonus(BonusDuration::ONE_BATTLE, BonusType::MORALE, BonusSource::OTHER, morale, BonusSourceID());
+					gameHandler->sendAndApply(gb);
+				}
+				const int luck = std::clamp(battleSetup->luckModifier[side], -3, 3);
+				if (luck != 0)
+				{
+					GiveBonus gb;
+					gb.id = hero->id;
+					gb.bonus = Bonus(BonusDuration::ONE_BATTLE, BonusType::LUCK, BonusSource::OTHER, luck, BonusSourceID());
+					gameHandler->sendAndApply(gb);
+				}
+			};
+			for (const auto * hero : heroes)
+			{
+				if (hero->getOwner() == PlayerColor(0))
+					applyHeroModifiers(hero, 0);
+				else if (hero->getOwner() == PlayerColor(1))
+					applyHeroModifiers(hero, 1);
+			}
+		}
+
+		auto makeBattleLayout = [&](const CArmedInstance * attacker, const CArmedInstance * defender)
+		{
+			BattleLayout layout = BattleLayout::createDefaultLayout(gameHandler->gameInfo(), attacker, defender);
+			if (battleSetup)
+			{
+				switch (battleSetup->obstacleMode)
+				{
+				case BattleOnlyModeStartInfo::EObstacleMode::NONE:
+					layout.obstaclesAllowed = false;
+					break;
+				case BattleOnlyModeStartInfo::EObstacleMode::RANDOM:
+					layout.obstaclesAllowed = true;
+					layout.obstacleSeed = static_cast<uint32_t>(gameHandler->getRandomGenerator().nextInt());
+					break;
+				case BattleOnlyModeStartInfo::EObstacleMode::SEED:
+					layout.obstaclesAllowed = true;
+					layout.obstacleSeed = static_cast<uint32_t>(battleSetup->obstacleSeed);
+					break;
+				}
+			}
+			return layout;
+		};
+
+		const CGHeroInstance * attackerHero = nullptr;
+		const CGHeroInstance * defenderHero = nullptr;
+		for (const auto * hero : heroes)
+		{
+			if (hero->getOwner() == PlayerColor(0))
+				attackerHero = hero;
+			else if (hero->getOwner() == PlayerColor(1))
+				defenderHero = hero;
+		}
+		assert(attackerHero);
+
+		if (towns.empty())
+		{
+			assert(defenderHero);
+			BattleLayout layout = makeBattleLayout(attackerHero, defenderHero);
+			gameHandler->startBattle(attackerHero, defenderHero, defenderHero->visitablePos(), attackerHero, defenderHero, layout, nullptr);
+		}
 		else
-			towns.at(0)->onHeroVisit(*gameHandler, heroes.at(0));
+		{
+			const CGTownInstance * town = towns.at(0);
+			const CGHeroInstance * townDefender = town->getVisitingHero() ? town->getVisitingHero() : (town->getGarrisonHero() ? town->getGarrisonHero() : defenderHero);
+			const CArmedInstance * defendingArmy = townDefender ? static_cast<const CArmedInstance *>(townDefender) : static_cast<const CArmedInstance *>(town);
+			BattleLayout layout = makeBattleLayout(attackerHero, defendingArmy);
+			gameHandler->startBattle(attackerHero, defendingArmy, town->getSightCenter(), attackerHero, townDefender, layout, town);
+		}
 
 		return;
 	}

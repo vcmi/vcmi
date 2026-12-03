@@ -1054,6 +1054,7 @@ public:
 
 	static si32 decode(const std::string & identifier);
 	static std::string encode(const si32 index);
+	static std::string entityType();
 };
 
 class BoatId : public EntityIdentifier<BoatId>

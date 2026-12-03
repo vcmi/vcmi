@@ -248,6 +248,19 @@ TeamID LobbyInfo::getPlayerTeamId(const PlayerColor & color)
 BattleOnlyModeStartInfo::BattleOnlyModeStartInfo()
 	: selectedTerrain(TerrainId::DIRT)
 	, selectedTown(FactionID::ANY)
+	, selectedBattlefield(BattleField::NONE)
+	, fortLevel(EFortLevel::CASTLE)
+	, obstacleMode(EObstacleMode::RANDOM)
+	, obstacleSeed(0)
+	, battleSeed(0)
+	, setupSeed(0)
+	, heroLevel{1, 1}
+	, moraleModifier{0, 0}
+	, luckModifier{0, 0}
+	, ballista{false, false}
+	, ammoCart{false, false}
+	, firstAidTent{false, false}
+	, controller{"", ""}
 {
 	for(auto & element : primSkillLevel)
 		for(size_t i=0; i<GameConstants::PRIMARY_SKILLS; i++)
@@ -260,10 +273,16 @@ BattleOnlyModeStartInfo::BattleOnlyModeStartInfo()
 
 void BattleOnlyModeStartInfo::serializeJson(JsonSerializeFormat & handler)
 {
-	handler.serializeId("selectedTerrain", selectedTerrain);
-	handler.serializeId("selectedTown", selectedTown);
+	handler.serializeId("selectedTerrain", selectedTerrain, TerrainId::NONE);
+	handler.serializeId("selectedTown", selectedTown, FactionID::ANY);
 	if(!handler.saving && selectedTown == FactionID::NONE)
 		selectedTown = FactionID::ANY;
+	handler.serializeId("selectedBattlefield", selectedBattlefield, BattleField::NONE);
+	handler.serializeEnum("fortLevel", fortLevel, EFortLevel::CASTLE, {"none", "fort", "citadel", "castle"});
+	handler.serializeEnum("obstacleMode", obstacleMode, EObstacleMode::RANDOM, {"none", "random", "seed"});
+	handler.serializeInt("obstacleSeed", obstacleSeed, 0);
+	handler.serializeInt("battleSeed", battleSeed, 0);
+	handler.serializeInt("setupSeed", setupSeed, 0);
 
 	auto slots = handler.enterArray("slots");
 	slots.resize(2);
@@ -320,7 +339,42 @@ void BattleOnlyModeStartInfo::serializeJson(JsonSerializeFormat & handler)
 		s->serializeIdArray("spells", spells[i]);
 		if(!handler.saving)
 			spells[i].erase(std::remove(spells[i].begin(), spells[i].end(), SpellID::NONE), spells[i].end());
-		s->serializeBool("warMachines", warMachines[i]);
-		s->serializeBool("spellBook", spellBook[i]);
+		if(handler.saving)
+			warMachines[i] = ballista[i] && ammoCart[i] && firstAidTent[i];
+		s->serializeBool("warMachines", warMachines[i], false);
+		if(!handler.saving)
+		{
+			const JsonNode & slotNode = s->getCurrent();
+			const bool hasPerMachine = !slotNode["ballista"].isNull() || !slotNode["ammoCart"].isNull() || !slotNode["firstAidTent"].isNull();
+			if(hasPerMachine)
+			{
+				s->serializeBool("ballista", ballista[i], false);
+				s->serializeBool("ammoCart", ammoCart[i], false);
+				s->serializeBool("firstAidTent", firstAidTent[i], false);
+			}
+			else
+			{
+				ballista[i] = warMachines[i];
+				ammoCart[i] = warMachines[i];
+				firstAidTent[i] = warMachines[i];
+			}
+		}
+		else
+		{
+			s->serializeBool("ballista", ballista[i], false);
+			s->serializeBool("ammoCart", ammoCart[i], false);
+			s->serializeBool("firstAidTent", firstAidTent[i], false);
+		}
+		s->serializeBool("spellBook", spellBook[i], true);
+		s->serializeInt("heroLevel", heroLevel[i], 1);
+		s->serializeInt("moraleModifier", moraleModifier[i], 0);
+		s->serializeInt("luckModifier", luckModifier[i], 0);
+		s->serializeString("controller", controller[i]);
+		if(!handler.saving)
+		{
+			heroLevel[i] = std::max(1, heroLevel[i]);
+			moraleModifier[i] = std::clamp(moraleModifier[i], -3, 3);
+			luckModifier[i] = std::clamp(luckModifier[i], -3, 3);
+		}
 	}
 }

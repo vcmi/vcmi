@@ -141,6 +141,8 @@ std::string ModelAI::battlesMode() const
 		return "model"; // a composite: its decision model plays the battles
 	if(id && id->isSubscription())
 		return "auto"; // a CLI call takes seconds: far too slow for one call per unit turn
+	if(cc && cc->getMapHeader() && cc->getMapHeader()->battleOnly)
+		return "model"; // battle lab: every model opponent fights its own battle
 	if(!config.battles().empty())
 		return config.battles();
 	return id && id->kind() == AiRouter::ModelKind::DECISION ? "model" : "auto";

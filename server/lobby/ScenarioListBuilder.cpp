@@ -67,7 +67,10 @@ ScenarioListBuilder::ScenarioListBuilder(ScenarioListEntry::EType type, ELoadMod
 	if(type == ScenarioListEntry::EType::MAP)
 	{
 		std::erase(files, ResourcePath("Maps/Tutorial.tut", EResType::MAP));
-		std::erase(files, ResourcePath("Maps/BattleOnlyMode.vmap", EResType::MAP));
+		std::erase_if(files, [](const ResourcePath & res)
+		{
+			return boost::algorithm::istarts_with(res.getOriginalName(), "Maps/BattleOnlyMode");
+		});
 	}
 }
 

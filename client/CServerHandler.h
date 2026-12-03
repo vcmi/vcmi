@@ -111,6 +111,7 @@ class CServerHandler final : public IServerAPI, public LobbyInfo, public INetwor
 	std::unique_ptr<GameplayReplayer> gameplayReplayer;
 	/// Selected once connected, and started once the server has loaded it
 	std::optional<ScenarioSelection> scenarioToStart;
+	std::shared_ptr<BattleOnlyModeStartInfo> battleToStart;
 	/// --opponent values already sent, as (map, colour), so a lobby slot the user changes afterwards keeps the change
 	std::set<std::pair<std::string, PlayerColor>> appliedCommandLineOpponents;
 	std::vector<std::string> localPlayerNames;
@@ -255,6 +256,7 @@ public:
 	void startScenarioAfterConnection(const ScenarioSelection & selection);
 	bool validateGameStart(bool allowOnlyAI = false) const;
 	void debugStartTest(std::string filename, bool save = false);
+	void debugStartBattle(std::shared_ptr<BattleOnlyModeStartInfo> setup);
 
 	void startGameplay(std::shared_ptr<CGameState> gameState);
 	void quickLoadGame() const;

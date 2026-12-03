@@ -1,6 +1,6 @@
 # Plan: pick any AI model as a VCMI opponent
 
-Status (2026-12-02): milestones H (W11, cost indicator, PR #13), I (W12, subscriptions through Claude Code, PR #14) and the evaluation half of F (W9, PR #15) J (W13, direct chat clients, PR #16) and the first W8 actions (exchange and garrison, PR #17) in review. Milestones A to E in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9, W5 #10, W7 #11, plan update #12; the Nullkiller2 crash fix is #7 (on `develop`). Milestones C, D and E were checked against the user's real LiteLLM proxy on 2026-12-01 (gpt-6-luna as a decision model was not: no OpenAI key). Next: the rest of W8 (markets first). Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
+Status (2026-12-02): milestones H (W11, cost indicator, PR #13), I (W12, subscriptions through Claude Code, PR #14) and the evaluation half of F (W9, PR #15) J (W13, direct chat clients, PR #16) and the first W8 actions (exchange and garrison, PR #17) in review. Milestones A to E in review as stacked PRs: W1 #2, bridge move #3, W2 #4, W3 #5, W4 #6, AICore fixes #8, W6 #9, W5 #10, W7 #11, plan update #12; the Nullkiller2 crash fix is #7 (on `develop`). Milestones C, D and E were checked against the user's real LiteLLM proxy on 2026-12-01 (gpt-6-luna as a decision model was not: no OpenAI key). Next: the rest of W8 (markets first); W14, the battle lab, planned 2026-12-03. Version 2, 2026-12-01: rewritten around an in-process C++ AI inside a VCMI fork; it replaces version 1, which had a separate Python service.
 Owner: the user. Audience: the agent that will build it.
 
 ## 1. Goal
@@ -16,6 +16,7 @@ User stories:
 5. **Two kinds of models.** Chat LLMs (tool calling) and decision models that pick from a fixed option set: TypeSafe's Jev and OpenAI's Decisions API.
 6. **See what a game costs** (added 2026-12-02). While playing, the player sees how much the game's AI players have spent against the game's cap (W11).
 7. **Use an AI subscription instead of an API** (added 2026-12-02). Players who already have the Claude Code or Codex CLI installed and signed in with their Claude or ChatGPT subscription pick it as the provider in the lobby, explicitly; ModelAI sends its queries through that CLI (W12). No API key or proxy needed.
+8. **Test single battles against a model** (added 2026-12-03). The player sets up one battle (heroes, armies, battlefield, siege, who controls each side), fights it against a model at once, sees the spend and, if they want, the model's reasoning, then repeats or edits it. The same setups run headless in batches (W14).
 
 ### Decisions from the user (2026-12-01)
 
@@ -203,6 +204,10 @@ Code today:
 
       In the flat baseline recruiting was on the menu in 61 % of decisions (usually in the top third, with 14k gold on average) and picked 2 % of the time, and Jev ended days with buildings (89 %), moves (87 %) and recruits (70 %) still possible: the options were there, the menu didn't make them stand out. The day facts made it spend its gold but play passively (1.2 actions a day, a hero able to move at 98 % of its end_turns). Two steps made it act all day and explore more, with the strongest day-14 army, but it fights twice as often and loses sooner. Still 0 wins in all three.
   - **Opus 5.5 through the player's own Claude Code subscription** (`cli-claude:opus`, same map, seed 1, 60-day cap, 180 s per call, 900 s per day): the first model opponent that did not lose. A draw at the day cap: it took blue's town Tirith around day 15 (2 towns from day 21; a third, blue's rampart, on day 48, lost again by the end), and its army passed Nullkiller2's by day 28 (7.5 times; 71k against 55k on day 56); income equal to Nullkiller2's on days 7, 28, 42 and 56. Weak spots: few neutral battles (3 against 16), 3 mines against 12, often only one or two heroes. 126 calls (60 day starts, 60 follow-ups, 6 dialogs), 6.2 s per call on average, 0 failed calls, 6 refused actions of 323, all its own picks; $0 on the API, 126 of the game's 200 subscription calls.
+- **W14, battle lab — steps 1 and 2** (branch `w14-battle-lab`):
+  - Step 1 findings: upstream's `BattleOnlyModeTab::startBattle()` queues `LobbySetMap` and `LobbyStartGame` back-to-back, so `CVCMIServer::updateStartInfoOnMapChange()` cleared lobby-picked opponents; `CPlayerInterface::battleStart` forced quick combat (`BattleAI`) on the human side until Replay; `ModelAI::battlesMode()` defaulted chat models to `auto` (`BattleAI`); built-in battle AIs (`BattleAI`, `StupidAI`, `MMAI`) were not routable as adventure opponents; and `BattleInfo::setupBattle` seeded obstacles only from the map tile (`5, 5, 0`).
+  - Step 2: extended `BattleOnlyModeStartInfo` (`ESerializationVersion::BATTLE_LAB_SETUP` + JSON defaults) with `selectedBattlefield`, `fortLevel`, `obstacleMode`, `obstacleSeed`, `battleSeed`, `setupSeed`, `heroLevel`, `moraleModifier`, `luckModifier`, individual war machines (`ballista`, `ammoCart`, `firstAidTent`), and per-side `controller`; applied them in `BattleOnlyMap`, `CVCMIServer`, `CGameHandler`, `TurnOrderProcessor`, `BattleProcessor` and `BattleInfo`; disabled forced quick combat in battle-only mode; forced `ModelAI` battle mode to `model` in battle-only mode (subscriptions remain `auto`); wrapped built-in battle AIs in `AIFactory`; gave each process a unique `BattleOnlyMode_<pid>_<seq>.vmap` cleaned up on server shutdown so parallel headless runs do not collide; added `vcmiclient --battle <setup.json> --battle-seed N` and the results file's `battle` block; added 3 bench setups in `AI/python/bench/battles/` and `AI/python/battle_batch.py` (hooked into `tests/regression_batch.py`).
+  - Checked against the mock router: `battle_batch.py` ran 3 setups × 4 seeds × both sides = 24 battles for `litellm:mock/chat-large` vs `builtin:BattleAI` (24/24 exit 0, 11.3 calls/battle, 0 fallbacks) and 12 battles for `litellm-decisions:mock/decision-model` vs `builtin:BattleAI` (12/12 exit 0, 28.2 calls/battle, 0 fallbacks). C++ tests: 3/3 `PlayerSettingsSerializationTest` + 70/70 AI tests pass.
 - **Fixed: the rare Nullkiller2 crash** ([PR #7](https://github.com/ericmarcos/vcmi-ai/pull/7), on `develop`, an upstream candidate). `AIGateway::endTurn` repeated `EndTurn` while `haveTurn()`; when the other player finished quickly, the next turn had already started by the time of the check, so it was ended too. That turn's thread kept acting without a turn and the following turn started a second making-turn thread: two threads in Nullkiller at once (heap-use-after-free under ASan). Turns are now counted. Reproduced deterministically by holding the old thread 1.5 s outside the lock: 6 of 8 games crashed or hung without the fix, 0 of 8 with it. W6 carries the fix as a cherry-pick until #7 merges.
 - **Fixed while testing W4**: `recruit_hero` didn't check the server's rules (tavern, visiting hero, gold, hero caps), so the server sometimes rejected the hire although the bot saw `ok: true`. The executor now checks them, and the greedy bot only hires when the town has a tavern and no visiting hero.
 - **Fixed: the server refused many battle attacks** ("Attack cannot be performed!", 51 to 267 per 80-day Python-bot game, never in all-Nullkiller2 games). Cause: the option enumerator checked melee options with the older `battleCanAttackFromHex`, while the server validates with the battle-action rules (`BattleActionType::validate`, `isMeleeAttackPossible`), which are stricter in some positions; each refused action cost the unit its turn, and the refusal arrived too late for `failed_battle_actions` to see it. Every battle option is now checked with the server's own `validate`, the chosen action again before it is sent, and refusals that still happen are counted (`battle_end.server_rejected_actions`, `run_match.py`'s `server_rejected_battle_actions`). Same batch: 0 refusals. Branch `aicore-battle-fixes`, with the AICore end-turn race below.
@@ -545,6 +550,64 @@ Today chat models need a LiteLLM proxy; only decision models can be reached dire
 - Keys from env vars, the env file or W10's keychain; never in settings.json.
 - Acceptance: with only `ANTHROPIC_API_KEY` set (or only `OPENAI_API_KEY`, or only `OPENROUTER_API_KEY`), the lobby lists that provider's chat models and one plays a full game.
 
+### W14. Battle lab: single battles against model opponents
+
+Status: in progress on `w14-battle-lab` (steps 1–2 done; steps 3–5 next).
+
+Added 2026-12-03 (user request): set up one battle, fight it against a model opponent at once, then repeat it, edit it or leave; the same setups run headless in batches.
+
+Decisions from the user (2026-12-03):
+- **Human vs AI first.** AI vs AI that a human only watches comes later (it needs the spectator client).
+- **AI reasoning is hidden by default**; the player opens it.
+- **Setup files and headless batches are in scope now**, not later.
+
+What exists upstream (build on it, don't replace it):
+- `client/lobby/BattleOnlyModeTab` (lobby button "Battle only mode"): per side a hero, primary skills, 8 secondary skills with mastery, artifacts per slot, spells and spellbook, one toggle for all war machines and 7 army slots; the battlefield is a terrain, or a town faction for a siege.
+- `BattleOnlyModeStartInfo` (`lib/StartInfo.h`) holds that setup and already has `serializeJson`. The server turns it into a small 2-player map (`server/lobby/BattleOnlyMap.cpp`; red attacks, blue defends) and `TurnOrderProcessor::onGameStarted` starts the battle, or the town visit for a siege.
+- At the end of the battle every player ends silently and the server shuts down (`CGameHandler::checkVictoryLossConditionsForPlayer`). There is no result screen and no way back to the setup.
+- Battle-only mode turns quick combat on (`CPlayerInterface::battleStart`), and commanders are disabled.
+
+Setup screen (extend `BattleOnlyModeTab`):
+- **Per side**: a faction filter on the hero list; **level**, which rolls primary and secondary skills from the hero class with the setup's seed, then stays editable; **morale and luck modifiers** from −3 to +3, added as hero bonuses, with the resulting value shown; each war machine on its own (ballista, ammo cart, first aid tent; the catapult comes with a siege). Fields that don't fit at 800×600 go to a details window per side.
+- **Battlefield**: the battlefield type, special ones included (Magic Plains, Cursed Ground, Holy Ground and so on), and obstacles: none, random, or a fixed seed.
+- **Siege**: town faction, fort level (none, fort, citadel, castle) and the defender: a hero with the garrison, or the garrison alone. `BattleOnlyMap` builds only the chosen fort level instead of every building.
+- **Who controls each side**: human, or any opponent id the lobby offers (built-in battle AIs and models). A model side fights its battle with its model (`--ai-battles model` for that side); a chat model on `auto` would just be BattleAI. At least one side is human until AI vs AI is done. Subscription CLIs (W12) are too slow for one call per unit turn (2.5 to 8 s), so they are greyed out with the reason.
+- **Quick setup**: Random fills every field the player has not set or has locked; Reset; presets Weak, Medium, Strong and Super strong, separately for the hero (level, skills, artifact value) and the army (total AI value of the stacks); Mirror (copy one side to the other), Swap (swap the sides) and Fair match (fill both armies to the same AI value). Random and the presets run in the client and write plain values, so the setup that reaches the server is fully explicit.
+- **Setup files**: Save and Load to JSON in the user data folder (`battles/`), the same format the headless runs read. A few bench setups ship in `AI/python/bench/battles/`.
+- **Cost estimate** next to each model side, from the model's prices and the calls per unit turn measured in milestone E, and the cap for the battle.
+
+During the battle:
+- **Spend**: W11's indicator (`AiCostWidget`) in the battle window, with the same right-click detail.
+- **Reasoning panel**, hidden until the player opens it: for each unit turn of a model side, the chosen action and, for chat models, the model's text; for decision models, the action and the scores the model returned, if any. An entry appears only after its action is applied, never while the human still has to answer it. It reads from the in-process ModelAI on the host, not from the game state, so nothing new is serialised.
+
+After the battle (replaces the silent end):
+- A result window: winner, rounds, losses per side (stacks and AI value), spend, calls and average latency per model side.
+- Buttons: **Repeat** (same setup, same battle seed), **Repeat, new seed**, **Swap sides**, **Edit setup** (back to the setup screen with this setup), **Main menu** and **Exit**. Repeating starts a new battle-only game from the kept setup, since the server shuts down after each battle.
+
+Headless runs:
+- `vcmiclient --headless --battle <setup.json> --battle-seed N --opponent red=<id> --opponent blue=<id> --results <file>`; red is the attacker, blue the defender. `--battle` implies battle-only mode and skips the lobby.
+- The results file gets a `battle` block: winner, rounds, surviving stacks and AI value lost per side, and per side calls, tokens, cost and fallbacks (the existing `ai_budget` fields).
+- `AI/python/battle_batch.py` (sharing `eval_batch.py`'s runner): setups × seeds × both side assignments, reporting per opponent the win rate, the ratio of AI value lost, rounds, cost and calls per battle, and a table per setup. Mock-router runs join the regression batch.
+
+Red flags:
+- **Quick combat**: upstream turns it on in battle-only mode. Check that the human side gets manual control and that a model side is not replaced by the auto-fight AI.
+- **Repeatability**: the battle seed, obstacles and level rolls all come from the setup's seeds, so Repeat gives the same start; model replies still vary (§8 Determinism).
+- **Compatibility**: new `BattleOnlyModeStartInfo` fields change a lobby pack; version-gate them like other serialized changes (`ESerializationVersion`), and give `serializeJson` defaults so older setup files load.
+- **Cost**: a chat model makes one call per unit turn, so a large battle can take 100 or more calls. The game cap (W11) applies to each battle; the estimate is shown before Start.
+- **Reasoning leaks intent**: hidden by default and shown only after the action is applied (decided above).
+- **i18n**: every new label and button needs a key in `english.json`.
+
+Steps:
+1. **Done.** Check today's battle-only mode with a model side picked in the lobby: who controls each side, quick combat, ModelAI's battle mode. Found: `startBattle()` cleared lobby-picked opponents; `CPlayerInterface::battleStart` forced quick combat (`BattleAI`) on the human side until Replay; chat models defaulted to `auto` (`BattleAI`); built-in battle AIs were not routable as adventure opponents; obstacles seeded solely from the tile `(5, 5, 0)`.
+2. **Done.** The new setup fields with JSON and version gates (`ESerializationVersion::BATTLE_LAB_SETUP`), `--battle` / `--battle-seed` headless runs, the results `battle` block, 3 bench setups in `AI/python/bench/battles/`, and `battle_batch.py` against the mock router (24/24 chat + 12/12 decision battles exit 0, 0 fallbacks; joined `regression_batch.py`).
+3. Setup screen: the new fields, controllers, quick setup, Save and Load, cost estimate.
+4. Result window and Repeat, Swap and Edit.
+5. Spend indicator and reasoning panel in the battle window.
+
+Upstream candidates (§7): the new setup fields, quick setup, the result window with Repeat and Edit, and `--battle`. The controller picker, cost and reasoning stay in the fork.
+
+Acceptance: a human picks two heroes, a siege at citadel level and a model defender, starts, sees the spend rise and opens the reasoning panel, wins or loses, presses Repeat and gets the same start, then Edit setup and Swap sides. Headless, `battle_batch.py` runs 3 bench setups × 4 seeds × both sides against BattleAI with the mock router; every run exits 0 and the report matches the results files.
+
 ## 6. Milestones
 
 | Milestone | Contains | Demo | Status |
@@ -559,6 +622,7 @@ Today chat models need a LiteLLM proxy; only decision models can be reached dire
 | H | W11 | The player sees the game's AI spend against its cap while playing; lobby cost estimates | In review: W11 (PR #13). Checked with screenshots at 800×600 and headless save/load against the mock router |
 | I | W12 | A chat model plans through the player's own signed-in `claude` or `codex` CLI, picked explicitly in the lobby | In review: W12 (PR #14). Claude Code 2.1.309 checked in a spike and an acceptance game; Codex not installed, so greyed |
 | J | W13 | A chat model plays with only an Anthropic, OpenAI or OpenRouter key, no proxy | In review: W13 (PR #16). GPT-4o mini played a full game with only an OpenAI key ($0.013); Anthropic and OpenRouter checked against the mock router only |
+| K | W14 | A human fights a model in a battle set up in the battle lab, sees spend and reasoning, and repeats it; `battle_batch.py` runs setups headless | In progress (`w14-battle-lab`): steps 1–2 done (extended setup fields, `--battle` headless runs, `battle` results block, 3 bench setups, `battle_batch.py` 24/24 chat + 12/12 decision vs mock router) |
 
 ## 7. Upstream strategy
 

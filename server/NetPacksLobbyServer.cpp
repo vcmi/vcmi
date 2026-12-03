@@ -332,9 +332,11 @@ static std::shared_ptr<CMapInfo> createMapInfo(const LobbySetMap & pack, const B
 			mapInfo->randomMapInit(*pack.mapGenOpts);
 			break;
 		case ScenarioSelection::EType::BATTLE_ONLY:
-			BattleOnlyMap::write(*battleOnlyModeStartInfo);
-			mapInfo->mapInit(BattleOnlyMap::fileURI);
+		{
+			const std::string uri = BattleOnlyMap::write(*battleOnlyModeStartInfo);
+			mapInfo->mapInit(uri);
 			break;
+		}
 	}
 	return mapInfo;
 }

@@ -95,6 +95,11 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyClientConnected(LobbyClientCon
 
 		if(handler.scenarioToStart)
 		{
+			if(handler.battleToStart)
+			{
+				handler.setBattleOnlyModeStartInfo(handler.battleToStart);
+				handler.battleToStart.reset();
+			}
 			handler.selectScenario(*handler.scenarioToStart);
 		}
 		else if(!settings["session"]["headless"].Bool())
@@ -347,7 +352,7 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyUpdateMapInfo(LobbyUpdateMapIn
 void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyShowMessage(LobbyShowMessage & pack)
 {
 	// game started from command line has no lobby screen, so the error that blocks the start can not be resolved
-	if(settings["session"]["testmap"].isNull() && settings["session"]["testsave"].isNull())
+	if(settings["session"]["testmap"].isNull() && settings["session"]["testsave"].isNull() && settings["session"]["battle"].isNull())
 		return;
 
 	const std::string message = pack.message.toString(&GAME->translator());

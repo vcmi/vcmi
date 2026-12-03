@@ -14,6 +14,7 @@
 #include "GlobalLobbyProcessor.h"
 #include "LobbyNetPackVisitors.h"
 #include "lobby/LastScenarios.h"
+#include "lobby/BattleOnlyMap.h"
 #include "processors/PlayerMessageProcessor.h"
 
 #include "../lib/CThreadHelper.h"
@@ -97,6 +98,7 @@ CVCMIServer::CVCMIServer(uint16_t port, bool runByClient)
 CVCMIServer::~CVCMIServer()
 {
 	stopDiscoveryListener();
+	BattleOnlyMap::cleanup();
 }
 
 uint16_t CVCMIServer::prepare(bool connectToLobby, bool listenForConnections) {
@@ -659,6 +661,37 @@ void CVCMIServer::updateStartInfoOnMapChange(std::shared_ptr<CMapInfo> mapInfo, 
 			si->mapGenOptions = std::shared_ptr<CMapGenOptions>(mapGenOpts);
 		else
 			si->mapGenOptions.reset();
+
+		if(mi->mapHeader->battleOnly && battleOnlyModeStartInfo)
+		{
+			si->battleOnlyModeStartInfo = battleOnlyModeStartInfo;
+			const bool hasExplicitController = !battleOnlyModeStartInfo->controller[0].empty() || !battleOnlyModeStartInfo->controller[1].empty();
+			if(hasExplicitController)
+			{
+				auto humanIt = playerNames.cbegin();
+				for(int side = 0; side < 2; ++side)
+				{
+					auto it = si->playerInfos.find(PlayerColor(side));
+					if(it == si->playerInfos.end())
+						continue;
+					const std::string & ctrl = battleOnlyModeStartInfo->controller[side];
+					if(ctrl == "human" && humanIt != playerNames.cend())
+					{
+						setPlayerConnectedId(it->second, humanIt++->first);
+						it->second.opponent.clear();
+					}
+					else
+					{
+						setPlayerConnectedId(it->second, PlayerConnectionID::PLAYER_AI);
+						it->second.opponent = (ctrl == "human" || ctrl == "ai") ? "" : ctrl;
+					}
+				}
+			}
+		}
+		else
+		{
+			si->battleOnlyModeStartInfo.reset();
+		}
 	}
 
 	if (lobbyProcessor)

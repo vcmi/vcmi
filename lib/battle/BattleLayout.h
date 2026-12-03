@@ -29,6 +29,8 @@ struct DLL_EXPORT BattleLayout
 
 	bool tacticsAllowed = false;
 	bool obstaclesAllowed = false;
+	/// Explicit seed for battlefield obstacle generation; empty uses the map tile
+	std::optional<uint32_t> obstacleSeed;
 
 	static BattleLayout createDefaultLayout(const IGameInfoCallback & gameInfo, const CArmedInstance * attacker, const CArmedInstance * defender);
 	static BattleLayout createLayout(const IGameInfoCallback & gameInfo, const std::string & layoutName, const CArmedInstance * attacker, const CArmedInstance * defender);
