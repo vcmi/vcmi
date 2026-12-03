@@ -126,3 +126,41 @@ std::string PromptLibrary::fill(const std::string & format, const std::map<std::
 {
 	return replaceMarkers(format, "{", "}", values);
 }
+
+std::map<std::string, std::string> PromptLibrary::gameValues(const JsonNode & game, const std::string & player)
+{
+	auto joined = [](const JsonNode & list)
+	{
+		std::string text;
+		for(const auto & entry : list.Vector())
+			text += (text.empty() ? "" : ", ") + entry.String();
+		return text;
+	};
+	auto sentence = [](std::string text)
+	{
+		while(!text.empty() && (text.back() == '.' || text.back() == ' '))
+			text.pop_back();
+		return text.empty() ? std::string("not stated") : text;
+	};
+
+	std::map<std::string, std::string> values;
+	values["player"] = player;
+	std::string opponents = "Enemies: " + (game["enemies"].Vector().empty() ? std::string("none") : joined(game["enemies"])) + ".";
+	if(!game["allies"].Vector().empty())
+		opponents += " Allies: " + joined(game["allies"]) + ".";
+	values["opponents"] = opponents;
+	values["map_size"] = game["map_size"].String().empty() ? "of unknown size" : game["map_size"].String() + " tiles";
+	values["victory"] = sentence(game["victory"].String());
+	values["defeat"] = sentence(game["defeat"].String());
+	const int64_t daysWithoutTown = game["days_without_town_limit"].Integer();
+	values["days_without_town_rule"] = game["days_without_town_limit"].isNull() ? ""
+		: " A player who has no town for " + std::to_string(daysWithoutTown) + " days in a row also loses.";
+	const int64_t dayLimit = game["day_limit"].Integer();
+	values["day_limit"] = dayLimit > 0 ? "If nobody has won by the end of day " + std::to_string(dayLimit) + ", the game ends with no winner."
+		: "There is no day limit.";
+	values["hero_cap"] = std::to_string(game["hero_cap"].Integer());
+	values["hero_cost"] = std::to_string(game["hero_cost"].Integer());
+	const int64_t buildings = game["buildings_per_day"].Integer();
+	values["buildings_per_day"] = std::to_string(buildings) + (buildings == 1 ? " structure" : " structures");
+	return values;
+}

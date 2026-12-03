@@ -162,6 +162,7 @@ void CServerHandler::resetStateForLobby(EStartMode mode, ESelectionScreen screen
 	serverMode = newServerMode;
 	loadMode = ELoadMode::NONE;
 	scenarioToStart.reset();
+	battleToStart.reset();
 	campaignToStart.reset();
 	// si is replaced below - texts of the previous lobby must not shadow those of the next one
 	lobbyTextOverlays.clear();
@@ -452,6 +453,7 @@ void CServerHandler::sendClientDisconnecting()
 
 	setState(EClientState::DISCONNECTING);
 	scenarioToStart.reset();
+	battleToStart.reset();
 	LobbyClientDisconnected lcd;
 	lcd.clientId = logicConnection->connectionID;
 	logNetwork->info("Connection has been requested to be closed.");
@@ -1054,6 +1056,24 @@ void CServerHandler::debugStartTest(std::string filename, bool save)
 		selection.type = ScenarioSelection::EType::MAP;
 	}
 	startScenarioAfterConnection(selection);
+
+	if(settings["session"]["donotstartserver"].Bool())
+		connectToServer(getLocalHostname(), getLocalPort());
+	else
+		startLocalServerAndConnect(false);
+}
+
+void CServerHandler::debugStartBattle(std::shared_ptr<BattleOnlyModeStartInfo> setup)
+{
+	logGlobal->info("Starting battle-only run");
+	resetStateForLobby(EStartMode::NEW_GAME, ESelectionScreen::newGame, EServerMode::LOCAL, {});
+	battleToStart = std::move(setup);
+	ScenarioSelection selection;
+	selection.type = ScenarioSelection::EType::BATTLE_ONLY;
+	startScenarioAfterConnection(selection);
+
+	if(settings["session"]["battle"].isNull())
+		battleMode = true;
 
 	if(settings["session"]["donotstartserver"].Bool())
 		connectToServer(getLocalHostname(), getLocalPort());

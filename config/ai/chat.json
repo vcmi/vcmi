@@ -2,12 +2,14 @@
 // Edit and restart the game to tune them; no rebuild needed. See docs/ai/PLAN-ai-opponents.md (W6, D10).
 // "version" goes into every transcript line, so change it whenever a prompt or template changes.
 {
-	"version" : "chat-v4",
+	"version" : "chat-v11",
 
 	"prompts" : {
+		"rules" : "config/ai/prompts/rules.txt",
+		"battleRules" : "config/ai/prompts/battle-rules.txt",
 		"system" : "config/ai/prompts/chat-system.txt",
 		"turn" : "config/ai/prompts/chat-turn.txt",
-		"replan" : "config/ai/prompts/chat-replan.txt",
+		"continue" : "config/ai/prompts/chat-continue.txt",
 		"dialog" : "config/ai/prompts/chat-dialog.txt",
 		"battle" : "config/ai/prompts/chat-battle.txt",
 		"decisionContext" : "config/ai/prompts/decision-context.txt",
@@ -15,25 +17,30 @@
 	},
 
 	"limits" : {
-		"maxObjects" : 40,          // places listed in a turn summary, nearest first
-		"maxReachDays" : 3,         // places further than this from every hero are left out
-		"maxFrontierPerHero" : 3,   // exploration tiles listed per hero
-		"maxPlanSteps" : 30,        // actions taken from one plan
-		"maxReplansPerTurn" : 2,    // extra calls per turn when something unexpected happens
+		"maxObjects" : 60,          // known places listed in a turn summary (towns and enemy heroes not counted)
+		"maxPlacesPerKind" : 8,     // places listed per kind of object, nearest first
+		"maxFrontierPerHero" : 8,   // exploration tiles listed per hero, one per direction
+		"maxPlanSteps" : 30,        // actions per day
+		"maxRepliesPerDay" : 8,     // chat calls per day: after each reply the results go back and the model goes on
 		"planMaxTokens" : 2000,
-		"replanMaxTokens" : 1200,
+		"replanMaxTokens" : 1200,   // each later reply of a day
 		"dialogMaxTokens" : 300,
 		"battleMaxTokens" : 300,
 		"notesMaxChars" : 800,      // memory kept between turns (and in the save)
+		"maxLookupsPerDay" : 12,    // lookup calls a day; replies that only look things up don't count against maxRepliesPerDay
+		"lookupMaxChars" : 1500,    // a longer lookup result is cut
 		"intentMaxChars" : 240,     // the intent shown in the in-game chat
 		"battleOptions" : 32,       // battle options offered per unit turn, after pruning
-		"battleRatioToEngage" : 1.0, // a move onto an army stronger than this times the hero's needs accept_battle (decision models: is not offered)
+		"battleRatioToEngage" : 1.0, // chat models: a move onto an army stronger than this times the hero's needs accept_battle
 
 		// Decision models (W7)
 		"decisionsPerTurn" : 30,       // single decisions per turn on the adventure map, then the turn ends
 		"decisionOptions" : 40,        // adventure options offered per decision
+		"decisionTwoStep" : 1,         // 1 = pick the kind of action first (a hero, a town's building, recruiting...), then one action of it
 		"decisionBattleOptions" : 32,  // battle options offered per unit turn, after pruning
-		"decisionMinConfidence" : 1.5, // times a uniform pick (1 / options): below it the fallback plays the step (BattleAI, or the chat model in composites)
+		// Times a uniform pick (1 / options): below it VCMI plays the step (the scripted policy, BattleAI, or the chat model
+		// in composites). 0 = the model's pick always plays, so results measure the model alone
+		"decisionMinConfidence" : 0,
 		"battleCallTimeoutS" : 10      // timeout of one battle call (decision, or chat model in battle mode)
 	},
 
@@ -43,19 +50,22 @@
 	// One line per item of a turn summary; {field} is replaced by the item's value
 	"lines" : {
 		"hero" : "#{id} {name}: at {pos}, level {level}, movement {movement}, mana {mana}, army {army} (strength {strength}){in_town}",
+		"heroDetails" : "  {primary}; skills: {skills}; spells: {spells}; artifacts: {artifacts}",
 		"town" : "#{id} {name} ({faction}) at {pos}: garrison {garrison}{visiting}{built_today}",
+		"townBuilt" : "  built: {buildings}; hiring a hero: {hire}",
 		"townBuild" : "  can build: {buildings}",
 		"townRecruit" : "  can recruit: {creatures}",
 		"object" : "{place} at {pos}{strength}: {reach}",
-		"explore" : "explore around {pos}: {reach}",
-		"threat" : "{what} at {pos}, strength {strength}: {distance}",
+		"explore" : "{direction}: towards {pos}, {unexplored} unexplored tiles around it: {reach}",
+		"threat" : "{what} at {pos}: {army}, strength {strength}: {distance}",
 		"lastTurn" : "- {text}"
 	},
 
 	// Descriptions of the tools chat models call; the parameters come from the game's action definitions
 	"tools" : {
-		"note" : "Call first, once per plan: the intent of this turn in one plain sentence (shown to the other players) and your notes for later turns (what you are working towards, what you learned). Notes replace the previous ones; keep them short.",
-		"move_accept_battle" : "true to attack an army stronger than this hero's (a monster, an enemy hero or town); without it such a move is skipped",
+		"note" : "The intent of this day in one plain sentence (shown to the other players) and your notes for later days. Notes replace the previous ones; only they carry over to the next day.",
+		"move_accept_battle" : "true to let this move start a battle against an army stronger than the hero's (a monster, an enemy hero or a town); without it such a move is skipped. A guard against mistakes, not a rule of the game",
+		"lookup" : "The game's data on a creature, spell, skill, artifact or building: a creature's stats, abilities, cost and upgrades; a spell's mana cost and effect at each school level; a skill's or artifact's effects; a building's cost, effects, whether it is built, its unbuilt requirements and their costs, and what requires it. Use it when you need more information about something the summary names, such as the creatures of an army you might fight, a spell you might cast or a building you might build. Takes no action.",
 		"answer" : "Answer the question with one of the listed values.",
 		"battle_action" : "Choose what the active unit does now."
 	}

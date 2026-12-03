@@ -14,8 +14,8 @@ class BattleOnlyModeStartInfo;
 /// Map on which battle-only mode is played, not shown in the scenario list
 namespace BattleOnlyMap
 {
-extern const std::string fileURI;
-
-/// Builds map with heroes, armies and battlefield of the start info and writes it to the user data directory as fileURI
-void write(const BattleOnlyModeStartInfo & startInfo);
+/// Builds map with heroes, armies and battlefield of the start info, writes it to a per-process file in the user data directory, and returns its resource URI
+std::string write(const BattleOnlyModeStartInfo & startInfo);
+/// Removes the per-process map file written by write(), if it exists
+void cleanup();
 }

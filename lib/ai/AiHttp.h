@@ -33,6 +33,10 @@ DLL_LINKAGE double numberOf(const JsonNode & node, double fallback = 0);
 /// {"error": {"message": ...}} message when there is one
 DLL_LINKAGE std::string describeFailure(const HttpResponse & response);
 
+/// Whether a failed call says the account's credits or quota are used up (HTTP 402, OpenAI's insufficient_quota,
+/// Anthropic's low credit balance, a LiteLLM budget), as opposed to a rate limit that lifts within minutes
+DLL_LINKAGE bool isOutOfCredits(const HttpResponse & response);
+
 /// Adds "Authorization: Bearer <key>" when the key is not empty
 DLL_LINKAGE void addBearer(HttpRequest & request, const std::string & key);
 }

@@ -16,6 +16,9 @@ class HttpCancellation;
 /// Types shared by the AI router clients (lib/ai): models, chat calls and decision calls.
 namespace AiRouter
 {
+/// Thinking effort levels that Claude Code, Codex and the providers' APIs all accept
+inline const std::vector<std::string> REASONING_EFFORTS = {"low", "medium", "high", "xhigh", "max"};
+
 /// Tokens and money spent by one call
 struct DLL_LINKAGE Usage
 {
@@ -70,6 +73,7 @@ struct DLL_LINKAGE ChatRequest
 	JsonNode tools; ///< OpenAI format: [{"type": "function", "function": {name, description, parameters}}], or null
 	std::string toolChoice; ///< "auto", "required", "none", or empty for the router's default
 	int maxTokens = 0; ///< 0 = router default
+	std::string effort; ///< one of REASONING_EFFORTS, or empty for the model's default
 	std::chrono::milliseconds timeout{60000};
 	std::shared_ptr<HttpCancellation> cancellation;
 };
@@ -83,7 +87,8 @@ struct DLL_LINKAGE ChatResponse
 	std::string content;
 	std::vector<ToolCall> toolCalls;
 	std::string finishReason;
-	bool rateLimited = false; ///< the provider refused because of a rate limit or a used-up quota
+	bool rateLimited = false; ///< the provider refused because of a rate limit that lifts within minutes
+	bool outOfCredits = false; ///< the account's credits or the subscription's usage window are used up
 	Usage usage;
 	std::chrono::milliseconds latency{0};
 };
@@ -124,8 +129,10 @@ struct DLL_LINKAGE DecisionResponse
 	std::string error;
 	long httpStatus = 0;
 	bool refusal = false; ///< the model declined to answer
+	bool outOfCredits = false; ///< the account's credits are used up
 	std::string choice; ///< one of the request's option values
 	double confidence = 0;
+	std::map<std::string, double> scores; ///< optional per-option scores returned by the decision model
 	Usage usage;
 	std::chrono::milliseconds latency{0};
 };

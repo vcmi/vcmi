@@ -18,6 +18,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -76,6 +77,51 @@ def script(name: str, path: str, mapname: str, port: int, days: int) -> dict:
     return row
 
 
+def battle_batch_check(name: str, model: str) -> dict:
+    with tempfile.NamedTemporaryFile(delete=False) as pf, tempfile.NamedTemporaryFile(delete=False) as ef:
+        port_file, empty_env = Path(pf.name), Path(ef.name)
+    mock = subprocess.Popen(
+        [sys.executable, str(HERE / "mock_router.py"), "--port", "0", "--port-file", str(port_file), "--key", "test-key"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    try:
+        router_url = ""
+        for _ in range(50):
+            if port_file.exists() and port_file.stat().st_size > 0:
+                router_url = port_file.read_text().strip()
+                break
+            time.sleep(0.1)
+        if not router_url:
+            return {"name": name, "ok": False, "error": "mock router did not start"}
+        code, out = run([
+            sys.executable, "battle_batch.py",
+            "--model", model, "--versus", "builtin:BattleAI",
+            "--seeds", "1,2", "--both-sides", "--parallel", "4",
+            "--name", name,
+            f"--vcmi-arg=--ai-env-file={empty_env}",
+            f"--vcmi-arg=--ai-router-url={router_url}",
+            "--vcmi-arg=--ai-router-key=test-key",
+        ], 300)
+        summary_file = RUNS / name / "battle_eval.json"
+        if not summary_file.exists():
+            return {"name": name, "ok": False, "error": f"no battle_eval.json (exit {code})"}
+        summary = json.loads(summary_file.read_text()).get("summary", {})
+        return {
+            "name": name,
+            "model": model,
+            "battles": summary.get("battles", 0),
+            "failed_battles": summary.get("failed_battles", -1),
+            "mean_calls": summary.get("mean_calls"),
+            "mean_fallbacks": summary.get("mean_fallbacks"),
+            "ok": code == 0 and summary.get("failed_battles") == 0 and summary.get("battles", 0) > 0,
+        }
+    finally:
+        mock.terminate()
+        mock.wait(timeout=5)
+        port_file.unlink(missing_ok=True)
+        empty_env.unlink(missing_ok=True)
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--name", default=time.strftime("regression-%Y%m%d-%H%M%S"))
@@ -94,6 +140,8 @@ def main() -> int:
         jobs.append(pool.submit(script, f"{args.name}/probe_islands", "tests/probe_teleports_boats.py", "Maps/bench/w2p_islands", base + 21, 90))
         jobs.append(pool.submit(script, f"{args.name}/random_options", "tests/random_options_bot.py", "Maps/bench/s2p_seed1", base + 22, 60))
         jobs.append(pool.submit(script, f"{args.name}/probe_exchange", "tests/probe_exchange_garrison.py", "Maps/bench/l4p_seed2", base + 23, 30))
+        jobs.append(pool.submit(battle_batch_check, f"{args.name}/battle_chat", "litellm:mock/chat-large"))
+        jobs.append(pool.submit(battle_batch_check, f"{args.name}/battle_decision", "litellm-decisions:mock/decision-model"))
         rows += [job.result() for job in jobs]
 
     for row in rows:

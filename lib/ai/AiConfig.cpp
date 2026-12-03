@@ -85,6 +85,8 @@ const std::vector<SettingDefinition> & AiConfig::definitions()
 		{"VCMI_AI_MAX_SUBSCRIPTION_CALLS", "ai-max-subscription-calls", "", "maxSubscriptionCalls", "200", false, "calls per game for players on a subscription CLI, all together; 0 = none"},
 		{"VCMI_AI_CALL_TIMEOUT_S", "ai-call-timeout", "", "callTimeoutS", "60", false, "seconds per model call (one retry)"},
 		{"VCMI_AI_TURN_TIMEOUT_S", "ai-turn-timeout", "", "turnTimeoutS", "300", false, "seconds per model turn"},
+		{"VCMI_AI_REASONING_EFFORT", "ai-reasoning-effort", "", "reasoningEffort", "low", false, "thinking effort for every model player: low, medium, high, xhigh, max, or default (each model's own)"},
+		{"VCMI_AI_CREDIT_RETRY_S", "ai-credit-retry", "", "creditRetryS", "900", false, "seconds between calls while a player waits for credits or its usage window"},
 		{"VCMI_AI_TRANSCRIPTS_DIR", "ai-transcripts-dir", "", "transcriptsDir", "", false, "where transcripts go; empty = log folder"},
 		{"VCMI_AI_CLAUDE_CLI", "", "", "", "", false, "Claude Code executable, if not on PATH or in its usual install folders"},
 		{"VCMI_AI_CODEX_CLI", "", "", "", "", false, "Codex executable, if not on PATH or in its usual install folders"},
@@ -260,6 +262,8 @@ AiConfig AiConfig::resolve(const CommandLine & commandLine, const EnvLookup & en
 			reject("'" + setting.value + "' is not auto or model");
 		if(definition.env == "VCMI_AI_DIALOGS" && setting.value != "model" && setting.value != "default")
 			reject("'" + setting.value + "' is not model or default");
+		if(definition.env == "VCMI_AI_REASONING_EFFORT" && setting.value != "default" && !vstd::contains(REASONING_EFFORTS, setting.value))
+			reject("'" + setting.value + "' is not low, medium, high, xhigh, max or default");
 		if(definition.settingsKey.size() && !definition.defaultValue.empty() && std::isdigit(static_cast<unsigned char>(definition.defaultValue[0])))
 		{
 			double number = 0;
@@ -308,6 +312,11 @@ std::chrono::milliseconds AiConfig::callTimeout() const
 std::chrono::milliseconds AiConfig::turnTimeout() const
 {
 	return std::chrono::milliseconds(static_cast<int64_t>(getNumber("VCMI_AI_TURN_TIMEOUT_S") * 1000));
+}
+
+std::chrono::milliseconds AiConfig::creditRetry() const
+{
+	return std::chrono::milliseconds(static_cast<int64_t>(getNumber("VCMI_AI_CREDIT_RETRY_S") * 1000));
 }
 
 namespace

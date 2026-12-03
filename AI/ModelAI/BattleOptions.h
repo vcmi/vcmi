@@ -20,14 +20,17 @@ struct BattleChoice
 	JsonNode reply;
 };
 
-/// Turns a protocol v2 "battle" message (AICore::enumerateBattleTurn) into the few choices worth
-/// showing a model: every shot; each melee target from the unit's own hex or its best one or two
-/// other hexes; moves towards the nearest enemies; up to three targets per spell; wait and defend;
-/// retreat only when the fight is clearly lost. Every choice is one of the message's options, so the
+/// Turns a protocol v2 "battle" message (AICore::enumerateBattleTurn) into at most maxChoices
+/// choices, without preferring any kind: every shot; each melee target from the unit's own hex and
+/// the two nearest other hexes; up to four targets per spell, alternating enemy and own units; wait,
+/// defend and retreat when allowed; six moves spread from the nearest to the furthest from the enemy.
+/// When they do not fit, the kinds take turns. Every choice is one of the message's options, so the
 /// server accepts it. Pure function of the message, so it is easy to test.
 std::vector<BattleChoice> pruneBattleOptions(const JsonNode & battle, size_t maxChoices);
 
 /// One line per unit, for prompts
 std::string describeBattleUnits(const JsonNode & battle);
+/// The abilities of each creature in the battle, one per line under the creature's name
+std::string describeBattleAbilities(const JsonNode & battle);
 /// The active unit, for prompts
 std::string describeActiveUnit(const JsonNode & battle);

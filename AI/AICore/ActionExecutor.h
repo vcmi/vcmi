@@ -72,6 +72,14 @@ public:
 	/// Whether the server would build it now: canBuildStructure allows it and it is built the normal
 	/// way (not an automatic or special building, and a grail building only with the grail in town)
 	static bool canBuildNow(const CCallback & cc, const CGTownInstance * town, const BuildingID & building);
+	/// Why the server would refuse to hire a hero in our town now (the checks of HeroPoolProcessor::hireHero),
+	/// or an empty string if it would hire one
+	static std::string hireHeroProblem(const CCallback & cc, const CGTownInstance * town);
+	/// Why the server would refuse swap_garrison in our town now (the checks of CGameHandler::garrisonSwap),
+	/// or an empty string if it would swap
+	static std::string swapGarrisonProblem(const CCallback & cc, const CGTownInstance * town);
+	/// Whether the hero stands in a town's garrison, where it can't walk until swap_garrison takes it out
+	static bool inGarrison(const CGHeroInstance * hero);
 
 	/// Which troops moveStacks leaves behind
 	enum class KeepBack

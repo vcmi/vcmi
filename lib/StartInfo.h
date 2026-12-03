@@ -22,6 +22,7 @@
 #include "mapObjects/army/CStackBasicDescriptor.h"
 #include "ResourceSet.h"
 
+class BattleOnlyModeStartInfo;
 class CMapGenOptions;
 class ITranslator;
 class CampaignState;
@@ -156,6 +157,7 @@ struct DLL_LINKAGE StartInfo : public Serializeable
 	std::string mapname; // empty for random map, otherwise name of the map or savegame
 	bool createRandomMap() const { return mapGenOptions != nullptr; }
 	std::shared_ptr<CMapGenOptions> mapGenOptions;
+	std::shared_ptr<BattleOnlyModeStartInfo> battleOnlyModeStartInfo;
 
 	std::shared_ptr<CampaignState> campState;
 
@@ -189,6 +191,10 @@ struct DLL_LINKAGE StartInfo : public Serializeable
 			h & saveDirectory;
 		else if(!h.saving)
 			saveDirectory.clear();
+		if(h.hasFeature(Handler::Version::BATTLE_LAB_SETUP))
+			h & battleOnlyModeStartInfo;
+		else if(!h.saving)
+			battleOnlyModeStartInfo.reset();
 	}
 
 	StartInfo()
@@ -260,23 +266,59 @@ struct DLL_LINKAGE LobbyInfo : public LobbyState
 class DLL_LINKAGE BattleOnlyModeStartInfo : public Serializeable
 {
 public:
+	enum class EFortLevel : uint8_t
+	{
+		NONE = 0,
+		FORT = 1,
+		CITADEL = 2,
+		CASTLE = 3,
+	};
+
+	enum class EObstacleMode : uint8_t
+	{
+		NONE = 0,
+		RANDOM = 1,
+		SEED = 2,
+	};
+
 	TerrainId selectedTerrain;
 	FactionID selectedTown;
+	BattleField selectedBattlefield;
+	EFortLevel fortLevel;
+	EObstacleMode obstacleMode;
+	int64_t obstacleSeed;
+	int64_t battleSeed;
+	int64_t setupSeed;
 
 	std::array<HeroTypeID, 2> selectedHero;
 	std::array<std::array<CStackBasicDescriptor, GameConstants::ARMY_SIZE>, 2> selectedArmy;
 
 	std::array<std::array<int, GameConstants::PRIMARY_SKILLS>, 2> primSkillLevel;
 	std::array<std::array<std::pair<SecondarySkill, MasteryLevel::Type>, 8>, 2> secSkillLevel;
+	std::array<int, 2> heroLevel;
+	std::array<int, 2> moraleModifier;
+	std::array<int, 2> luckModifier;
 
 	std::array<std::map<ArtifactPosition, ArtifactID>, 2> artifacts;
 	std::array<std::vector<SpellID>, 2> spells;
 
 	std::array<bool, 2> warMachines;
+	std::array<bool, 2> ballista;
+	std::array<bool, 2> ammoCart;
+	std::array<bool, 2> firstAidTent;
 
 	std::array<bool, 2> spellBook;
+	/// Controller per side: "human", empty (default: red human, blue AI), or an opponent id (see AiCatalog.h)
+	std::array<std::string, 2> controller;
 
 	BattleOnlyModeStartInfo();
+
+	/// Validates that this setup has a terrain or town, an attacker hero, and a defender (hero or siege garrison).
+	/// Returns empty string if valid, or a short reason describing what is missing.
+	std::string validate() const;
+	/// Parses a JSON battle setup file strictly (with JsonParser) and validates required fields.
+	/// Throws std::runtime_error identifying the file on any syntax or validation error.
+	static BattleOnlyModeStartInfo loadFromJsonFile(const std::string & path);
 
 	void serializeJson(JsonSerializeFormat & handler);
 
@@ -292,5 +334,37 @@ public:
 		h & warMachines;
 		h & spellBook;
 		h & spells;
+		if(h.hasFeature(Handler::Version::BATTLE_LAB_SETUP))
+		{
+			h & selectedBattlefield;
+			h & fortLevel;
+			h & obstacleMode;
+			h & obstacleSeed;
+			h & battleSeed;
+			h & setupSeed;
+			h & heroLevel;
+			h & moraleModifier;
+			h & luckModifier;
+			h & ballista;
+			h & ammoCart;
+			h & firstAidTent;
+			h & controller;
+		}
+		else if(!h.saving)
+		{
+			selectedBattlefield = BattleField::NONE;
+			fortLevel = EFortLevel::CASTLE;
+			obstacleMode = EObstacleMode::RANDOM;
+			obstacleSeed = 0;
+			battleSeed = 0;
+			setupSeed = 0;
+			heroLevel = {1, 1};
+			moraleModifier = {0, 0};
+			luckModifier = {0, 0};
+			ballista = warMachines;
+			ammoCart = warMachines;
+			firstAidTent = warMachines;
+			controller = {"", ""};
+		}
 	}
 };

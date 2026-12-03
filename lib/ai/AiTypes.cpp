@@ -142,6 +142,19 @@ std::string describeFailure(const HttpResponse & response)
 	return response.describeError();
 }
 
+bool isOutOfCredits(const HttpResponse & response)
+{
+	if(response.status == 402)
+		return true;
+	if(response.status < 400)
+		return false;
+	const std::string body = boost::algorithm::to_lower_copy(response.body);
+	for(const char * phrase : {"insufficient_quota", "exceeded your current quota", "credit balance", "out of credits", "insufficient credits", "budget has been exceeded"})
+		if(body.find(phrase) != std::string::npos)
+			return true;
+	return false;
+}
+
 void addBearer(HttpRequest & request, const std::string & key)
 {
 	if(!key.empty())

@@ -45,18 +45,62 @@ namespace bp = boost::process;
 
 namespace AiRouter
 {
+namespace
+{
+/// Codex features that give the model tools, skills or other context; all are turned off for a call.
+/// Checked with Codex 0.173.0 (docs/ai/PLAN-ai-opponents.md, W12)
+const std::vector<std::string> CODEX_DISABLED_FEATURES = {
+	"apps", "plugins", "remote_plugin", "plugin_sharing", "shell_tool", "unified_exec", "code_mode_host", "image_generation", "view_image",
+	"browser_use", "browser_use_external", "in_app_browser", "computer_use", "multi_agent", "multi_agent_v2", "runtime_agent_instances",
+	"goals", "skill_search", "skill_mcp_dependency_install", "sleep_tool", "hooks", "tool_suggest", "incremental_tools", "mentions_v2",
+	"send_message_to_user_async", "memories", "request_permissions_tool"
+};
+
+/// A TOML basic string, for "-c key=value" overrides
+std::string tomlString(const std::string & text)
+{
+	std::string result = "\"";
+	for(char c : text)
+	{
+		if(c == '\\' || c == '"')
+			result += '\\';
+		result += c;
+	}
+	return result + "\"";
+}
+}
+
 std::vector<std::string> cliModels(const std::string & cli)
 {
 	if(cli == "claude")
 		return {"haiku", "sonnet", "opus"};
+#ifdef VCMI_AI_CLI
+	// the models the player's account offers, as Codex last fetched them; empty when it never did
+	boost::filesystem::path home;
+	if(const char * codexHome = std::getenv("CODEX_HOME"))
+		home = codexHome;
+	else if(const char * userHome = std::getenv("HOME"))
+		home = boost::filesystem::path(userHome) / ".codex";
+	std::ifstream file((home / "models_cache.json").string(), std::ios::binary);
+	const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+	JsonNode cache;
+	std::string parseError;
+	std::vector<std::string> models;
+	if(!text.empty() && parseJson(text, cache, parseError))
+		for(const auto & model : cache["models"].Vector())
+			if(model["visibility"].String() == "list" && !model["slug"].String().empty())
+				models.push_back(model["slug"].String());
+	return models;
+#else
 	return {};
+#endif
 }
 
-std::vector<std::string> claudeArguments(const std::string & model, const std::string & schema, const std::string & system)
+std::vector<std::string> claudeArguments(const std::string & model, const std::string & effort, const std::string & schema, const std::string & system)
 {
 	// Checked with Claude Code 2.1.309 (docs/ai/PLAN-ai-opponents.md, W12): the model sees only the
 	// structured-output tool, no MCP server, no setting file, no CLAUDE.md, skills or hooks
-	return {
+	std::vector<std::string> args = {
 		"-p",
 		"--output-format", "json",
 		"--json-schema", schema,
@@ -73,12 +117,71 @@ std::vector<std::string> claudeArguments(const std::string & model, const std::s
 		"--no-chrome",
 		"--system-prompt", system,
 	};
+	if(!effort.empty())
+	{
+		args.emplace_back("--effort");
+		args.push_back(effort);
+	}
+	return args;
+}
+
+std::vector<std::string> codexArguments(const std::string & model, const std::string & effort, const std::string & schemaFile, const std::string & systemFile)
+{
+	// Checked with Codex 0.173.0 (docs/ai/PLAN-ai-opponents.md, W12): no user config, rules, AGENTS.md, skills or
+	// session files; every tool feature off, code mode fails closed and sub-agents cannot start; read-only sandbox
+	std::vector<std::string> args = {
+		"exec",
+		"--json",
+		"--color", "never",
+		"--output-schema", schemaFile,
+		"--ignore-user-config",
+		"--ignore-rules",
+		"--ephemeral",
+		"--skip-git-repo-check",
+		"--sandbox", "read-only",
+	};
+	for(const auto & feature : CODEX_DISABLED_FEATURES)
+	{
+		args.emplace_back("--disable");
+		args.push_back(feature);
+	}
+	for(const std::string setting : {
+		"web_search=\"disabled\"", "project_doc_max_bytes=0", "skills.include_instructions=false",
+		"tools.experimental_request_user_input.enabled=false", "tools.update_plan.enabled=false",
+		"agents.max_concurrent_threads_per_session=1", "include_permissions_instructions=false", "include_apps_instructions=false",
+		"include_collaboration_mode_instructions=false", "include_environment_context=false", "check_for_update_on_startup=false"})
+	{
+		args.emplace_back("-c");
+		args.push_back(setting);
+	}
+	args.emplace_back("-c");
+	args.push_back("model_instructions_file=" + tomlString(systemFile));
+	if(!effort.empty())
+	{
+		args.emplace_back("-c");
+		args.push_back("model_reasoning_effort=" + tomlString(effort));
+	}
+	if(model != "default")
+	{
+		args.emplace_back("--model");
+		args.push_back(model);
+	}
+	args.emplace_back("-");
+	return args;
 }
 
 #ifdef VCMI_AI_CLI
 
 namespace
 {
+/// A CLI's error says the subscription's usage window or the workspace's credits are used up
+bool isUsageLimit(const std::string & text)
+{
+	const std::string lower = boost::algorithm::to_lower_copy(text);
+	return lower.find("limit") != std::string::npos || lower.find("rate") != std::string::npos || lower.find("quota") != std::string::npos
+		|| lower.find("credit") != std::string::npos || lower.find("429") != std::string::npos || lower.find("too many requests") != std::string::npos;
+}
+
 /// The oldest Claude Code checked; newer 2.x versions are accepted when --help still lists every flag
 constexpr std::array<int, 3> MIN_CLAUDE_VERSION = {2, 1, 309};
 constexpr int MAX_CLAUDE_MAJOR = 2;
@@ -87,6 +190,14 @@ const std::vector<std::string> REQUIRED_CLAUDE_FLAGS = {
 	"--print", "--output-format", "--json-schema", "--model", "--tools", "--strict-mcp-config", "--mcp-config", "--safe-mode",
 	"--restricted", "--setting-sources", "--no-session-persistence", "--permission-mode", "dontAsk", "--permission-prompts",
 	"--disable-slash-commands", "--no-chrome", "--system-prompt"
+};
+/// The oldest Codex checked; newer 0.x versions are accepted when they still offer every flag and feature
+constexpr std::array<int, 3> MIN_CODEX_VERSION = {0, 173, 0};
+constexpr int MAX_CODEX_MAJOR = 0;
+/// What "codex exec --help" must list for the lock-down to work
+const std::vector<std::string> REQUIRED_CODEX_FLAGS = {
+	"--json", "--color", "--output-schema", "--ignore-user-config", "--ignore-rules", "--ephemeral", "--skip-git-repo-check",
+	"--sandbox", "read-only", "--disable", "--config", "--model"
 };
 constexpr auto STATUS_TTL = std::chrono::seconds(60);
 constexpr size_t MAX_ERROR_CHARS = 300;
@@ -140,9 +251,11 @@ bp::environment cliEnvironment(const boost::filesystem::path & executable)
 }
 
 /// Runs the executable without a shell, in an empty temporary folder, with stdin from a file;
-/// on timeout or cancellation the whole process group (job object on Windows) is killed
-ProcessResult runProcess(const boost::filesystem::path & executable, const std::vector<std::string> & args, const std::string & input,
-	std::chrono::milliseconds timeout, const std::shared_ptr<HttpCancellation> & cancellation)
+/// on timeout or cancellation the whole process group (job object on Windows) is killed.
+/// files are written next to the stdin file, outside the working folder; makeArgs gets that folder.
+ProcessResult runProcess(const boost::filesystem::path & executable, const std::function<std::vector<std::string>(const boost::filesystem::path &)> & makeArgs,
+	const std::string & input, const std::map<std::string, std::string> & files, std::chrono::milliseconds timeout,
+	const std::shared_ptr<HttpCancellation> & cancellation)
 {
 	ProcessResult result;
 	boost::system::error_code fsError;
@@ -160,6 +273,12 @@ ProcessResult runProcess(const boost::filesystem::path & executable, const std::
 		std::ofstream file((io / "in.txt").string(), std::ios::binary);
 		file << input;
 	}
+	for(const auto & [name, content] : files)
+	{
+		std::ofstream file((io / name).string(), std::ios::binary);
+		file << content;
+	}
+	const std::vector<std::string> args = makeArgs(io);
 
 	try
 	{
@@ -202,6 +321,12 @@ ProcessResult runProcess(const boost::filesystem::path & executable, const std::
 	result.err = readFile(io / "err.txt");
 	boost::filesystem::remove_all(base, fsError);
 	return result;
+}
+
+ProcessResult runProcess(const boost::filesystem::path & executable, const std::vector<std::string> & args, const std::string & input,
+	std::chrono::milliseconds timeout, const std::shared_ptr<HttpCancellation> & cancellation)
+{
+	return runProcess(executable, [&args](const boost::filesystem::path &){ return args; }, input, {}, timeout, cancellation);
 }
 
 bool forbiddenLauncher(const boost::filesystem::path & path)
@@ -308,6 +433,70 @@ CliStatus detectClaude(const boost::filesystem::path & executable)
 	return status;
 }
 
+CliStatus detectCodex(const boost::filesystem::path & executable)
+{
+	CliStatus status;
+	status.cli = "codex";
+	status.installed = true;
+	status.path = executable.string();
+	const auto timeout = std::chrono::seconds(15);
+
+	ProcessResult version = runProcess(executable, {"--version"}, "", timeout, nullptr);
+	auto parsed = parseVersion(version.out);
+	if(!version.started || version.exitCode != 0 || !parsed)
+	{
+		status.unavailableReason = "the Codex CLI did not report its version";
+		return status;
+	}
+	status.version = std::to_string((*parsed)[0]) + "." + std::to_string((*parsed)[1]) + "." + std::to_string((*parsed)[2]);
+	if(*parsed < MIN_CODEX_VERSION || (*parsed)[0] > MAX_CODEX_MAJOR)
+	{
+		status.unavailableReason = "Codex " + status.version + " is not a checked version (0.173.0 or a later 0.x is needed)";
+		return status;
+	}
+
+	ProcessResult help = runProcess(executable, {"exec", "--help"}, "", timeout, nullptr);
+	for(const auto & flag : REQUIRED_CODEX_FLAGS)
+	{
+		if(help.out.find(flag) == std::string::npos)
+		{
+			status.unavailableReason = "Codex " + status.version + " cannot be locked down (no " + flag + ")";
+			return status;
+		}
+	}
+	// "--disable" accepts unknown names, so a renamed feature would stay on unnoticed
+	ProcessResult features = runProcess(executable, {"features", "list"}, "", timeout, nullptr);
+	std::set<std::string> known;
+	std::istringstream lines(features.out);
+	for(std::string line; std::getline(lines, line);)
+	{
+		std::istringstream words(line);
+		std::string name;
+		if(words >> name)
+			known.insert(name);
+	}
+	for(const auto & feature : CODEX_DISABLED_FEATURES)
+	{
+		if(!known.count(feature))
+		{
+			status.unavailableReason = "Codex " + status.version + " cannot be locked down (no feature " + feature + ")";
+			return status;
+		}
+	}
+	status.lockedDown = true;
+
+	// Only the sign-in method is read; an API key would bill the player's API account instead of the subscription
+	ProcessResult login = runProcess(executable, {"login", "status"}, "", timeout, nullptr);
+	const std::string text = login.out + login.err;
+	if(!login.started || login.exitCode != 0 || text.find("Logged in") == std::string::npos)
+		status.unavailableReason = "not signed in to Codex (run \"codex login\" once)";
+	else if(text.find("ChatGPT") == std::string::npos)
+		status.unavailableReason = "Codex is signed in with an API key, not a ChatGPT subscription";
+	else
+		status.signedIn = true;
+	return status;
+}
+
 CliStatus detectUncached(const std::string & cli)
 {
 	CliStatus status;
@@ -320,14 +509,7 @@ CliStatus detectUncached(const std::string & cli)
 	}
 	if(cli == "claude")
 		return detectClaude(executable);
-
-	status.installed = true;
-	status.path = executable.string();
-	ProcessResult version = runProcess(executable, {"--version"}, "", std::chrono::seconds(15), nullptr);
-	if(auto parsed = parseVersion(version.out))
-		status.version = std::to_string((*parsed)[0]) + "." + std::to_string((*parsed)[1]) + "." + std::to_string((*parsed)[2]);
-	status.unavailableReason = "version " + status.version + " not checked yet";
-	return status;
+	return detectCodex(executable);
 }
 }
 
@@ -434,8 +616,7 @@ ChatResponse ClaudeCliClient::parseOutput(const std::string & output, int exitCo
 		if(text.size() > MAX_ERROR_CHARS)
 			text = text.substr(0, MAX_ERROR_CHARS) + "...";
 		const std::string lower = boost::algorithm::to_lower_copy(text);
-		response.rateLimited = numberOf(json["api_error_status"]) == 429 || lower.find("limit") != std::string::npos
-			|| lower.find("rate") != std::string::npos || lower.find("quota") != std::string::npos;
+		response.outOfCredits = numberOf(json["api_error_status"]) == 429 || isUsageLimit(text);
 		response.error = "Claude Code: " + (text.empty() ? "error, exit code " + std::to_string(exitCode) : text);
 		return response;
 	}
@@ -464,36 +645,204 @@ ChatResponse ClaudeCliClient::parseOutput(const std::string & output, int exitCo
 	return response;
 }
 
-ChatResponse ClaudeCliClient::chat(const ChatRequest & request) const
+namespace
 {
-	const auto started = std::chrono::steady_clock::now();
+std::string systemPromptOf(const ChatRequest & request)
+{
 	std::string system;
 	for(const auto & message : request.messages.Vector())
 		if(message["role"].String() == "system")
 			system += (system.empty() ? "" : "\n\n") + message["content"].String();
+	return system;
+}
 
-	std::string prompt = promptFor(request.messages);
+/// The prompt on stdin; the game's prompts are written for tool calling, so it says how tool calls are written here
+std::string promptWithTools(const ChatRequest & request)
+{
+	std::string prompt = ClaudeCliClient::promptFor(request.messages);
 	if(!request.tools.Vector().empty())
 	{
-		// the prompts are written for tool calling; say how tool calls are written here
 		prompt += "\n\nAnswer with the JSON object only. Write each tool call as an entry of \"calls\", in the order to run them: "
 			"{\"tool\": <tool name>, \"arguments\": {...}}. The tools:";
 		for(const auto & tool : request.tools.Vector())
 			prompt += "\n- " + tool["function"]["name"].String() + ": " + tool["function"]["description"].String();
 	}
+	return prompt;
+}
 
-	const std::string schema = schemaForTools(request.tools).toCompactString();
-	ProcessResult process = runProcess(executable, claudeArguments(request.model, schema, system), prompt, request.timeout, request.cancellation);
-
+ChatResponse responseOf(const ProcessResult & process, const ChatRequest & request, const std::string & cliName,
+	const std::function<ChatResponse(const std::string &, int)> & parse)
+{
 	ChatResponse response;
 	if(!process.started)
 		response.error = process.error;
 	else if(process.cancelled)
 		response.error = "cancelled";
 	else if(process.timedOut)
-		response.error = "the Claude Code CLI did not answer within " + std::to_string(request.timeout.count() / 1000) + " s";
+		response.error = "the " + cliName + " CLI did not answer within " + std::to_string(request.timeout.count() / 1000) + " s";
 	else
-		response = parseOutput(process.out, process.exitCode);
+		response = parse(process.out, process.exitCode);
+	return response;
+}
+
+std::string shortened(std::string text)
+{
+	if(text.size() > MAX_ERROR_CHARS)
+		text = text.substr(0, MAX_ERROR_CHARS) + "...";
+	return text;
+}
+
+/// Closes every object and makes every property required; optional ones also accept null
+void makeStrict(JsonNode & schema)
+{
+	if(!schema.isStruct())
+		return;
+	auto & fields = schema.Struct();
+	if(fields.count("anyOf"))
+		for(auto & variant : fields.at("anyOf").Vector())
+			makeStrict(variant);
+	if(fields.count("items"))
+		makeStrict(fields.at("items"));
+	if(!fields.count("type") || !fields.at("type").isString() || fields.at("type").String() != "object")
+		return;
+
+	std::set<std::string> required;
+	if(fields.count("required"))
+		for(const auto & name : fields.at("required").Vector())
+			required.insert(name.String());
+	JsonNode & properties = schema["properties"];
+	properties.Struct();
+	JsonNode & allRequired = schema["required"];
+	allRequired.Vector().clear();
+	for(auto & [name, property] : properties.Struct())
+	{
+		makeStrict(property);
+		if(!required.count(name) && property.isStruct() && property.Struct().count("type") && property["type"].isString())
+		{
+			JsonNode types;
+			types.Vector().push_back(property["type"]);
+			types.Vector().emplace_back("null");
+			property["type"] = types;
+			if(property.Struct().count("enum"))
+				property["enum"].Vector().emplace_back();
+		}
+		allRequired.Vector().emplace_back(name);
+	}
+	schema["additionalProperties"].Bool() = false;
+}
+}
+
+ChatResponse ClaudeCliClient::chat(const ChatRequest & request) const
+{
+	const auto started = std::chrono::steady_clock::now();
+	const std::string schema = schemaForTools(request.tools).toCompactString();
+	ProcessResult process = runProcess(executable, claudeArguments(request.model, request.effort, schema, systemPromptOf(request)), promptWithTools(request),
+		request.timeout, request.cancellation);
+	ChatResponse response = responseOf(process, request, "Claude Code", &ClaudeCliClient::parseOutput);
+	response.latency = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started);
+	return response;
+}
+
+CodexCliClient::CodexCliClient(const std::string & executable)
+	: executable(executable)
+{
+}
+
+JsonNode CodexCliClient::strictSchemaForTools(const JsonNode & tools)
+{
+	JsonNode schema = ClaudeCliClient::schemaForTools(tools);
+	makeStrict(schema);
+	return schema;
+}
+
+ChatResponse CodexCliClient::parseOutput(const std::string & output, int exitCode)
+{
+	ChatResponse response;
+	std::string reply;
+	std::string failure;
+	bool completed = false;
+	std::istringstream lines(output);
+	for(std::string line; std::getline(lines, line);)
+	{
+		JsonNode event;
+		std::string parseError;
+		if(line.empty() || !parseJson(line, event, parseError) || !event.isStruct())
+			continue;
+		const std::string & type = event["type"].String();
+		const JsonNode & item = event["item"];
+		if(type == "item.completed" && item["type"].String() == "agent_message")
+			reply = item["text"].String();
+		else if(type == "item.completed" && item["type"].String() == "error")
+		{
+			// Codex reports settings it does not know as a warning and goes on without them
+			if(item["message"].String().find("unrecognized configuration") != std::string::npos)
+				failure = "Codex cannot be locked down: " + item["message"].String();
+		}
+		else if(type == "turn.completed")
+		{
+			completed = true;
+			const JsonNode & usage = event["usage"];
+			response.usage.inputTokens = static_cast<int64_t>(numberOf(usage["input_tokens"]));
+			response.usage.cachedInputTokens = static_cast<int64_t>(numberOf(usage["cached_input_tokens"]));
+			response.usage.outputTokens = static_cast<int64_t>(numberOf(usage["output_tokens"]));
+		}
+		else if(type == "turn.failed" && failure.empty())
+			failure = event["error"]["message"].String();
+		else if(type == "error" && failure.empty())
+			failure = event["message"].String();
+	}
+
+	if(!failure.empty() || !completed || exitCode != 0)
+	{
+		if(failure.empty())
+			failure = "error, exit code " + std::to_string(exitCode);
+		response.outOfCredits = isUsageLimit(failure);
+		response.error = "Codex: " + shortened(failure);
+		return response;
+	}
+
+	JsonNode structured;
+	std::string parseError;
+	if(!parseJson(reply, structured, parseError) || !structured.isStruct())
+	{
+		response.error = "the Codex CLI returned no JSON reply";
+		return response;
+	}
+	response.ok = true;
+	response.message["role"].String() = "assistant";
+	response.message["content"].String() = structured.toCompactString();
+	if(structured["text"].isString())
+		response.content = structured["text"].String();
+	int index = 0;
+	for(const auto & call : structured["calls"].Vector())
+	{
+		ToolCall toolCall;
+		toolCall.id = "cli_call_" + std::to_string(++index);
+		toolCall.name = call["tool"].String();
+		// optional arguments the model left out come back as null
+		toolCall.arguments.Struct();
+		for(const auto & [name, value] : call["arguments"].Struct())
+			if(!value.isNull())
+				toolCall.arguments[name] = value;
+		toolCall.rawArguments = toolCall.arguments.toCompactString();
+		response.toolCalls.push_back(toolCall);
+	}
+	return response;
+}
+
+ChatResponse CodexCliClient::chat(const ChatRequest & request) const
+{
+	const auto started = std::chrono::steady_clock::now();
+	const std::map<std::string, std::string> files = {
+		{"schema.json", strictSchemaForTools(request.tools).toCompactString()},
+		{"system.txt", systemPromptOf(request)}
+	};
+	auto makeArgs = [&request](const boost::filesystem::path & io)
+	{
+		return codexArguments(request.model, request.effort, (io / "schema.json").string(), (io / "system.txt").string());
+	};
+	ProcessResult process = runProcess(executable, makeArgs, promptWithTools(request), files, request.timeout, request.cancellation);
+	ChatResponse response = responseOf(process, request, "Codex", &CodexCliClient::parseOutput);
 	response.latency = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started);
 	return response;
 }

@@ -21,6 +21,7 @@
 
 #include "../../lib/CStack.h"
 #include "../../lib/CPlayerState.h"
+#include "../../lib/StartInfo.h"
 #include "../../lib/TerrainHandler.h"
 #include "../../lib/battle/CBattleInfoCallback.h"
 #include "../../lib/battle/CObstacleInstance.h"
@@ -244,6 +245,12 @@ BattleID BattleProcessor::setupBattle(int3 tile, BattleSideArray<const CArmedIns
 		terrain = ETerrainId::SAND;
 	else if (heroes[BattleSide::ATTACKER] && heroes[BattleSide::ATTACKER]->inBoat() && heroes[BattleSide::DEFENDER] && heroes[BattleSide::DEFENDER]->inBoat())
 		battlefieldType = BattleField(*LIBRARY->identifiers()->getIdentifier("core", "battlefield.ship_to_ship"));
+
+	if (const auto * battleSetup = gameHandler->gameState().getStartInfo()->battleOnlyModeStartInfo.get())
+	{
+		if (battleSetup->selectedBattlefield != BattleField::NONE)
+			battlefieldType = battleSetup->selectedBattlefield;
+	}
 
 	//send info about battles
 	BattleStart bs;

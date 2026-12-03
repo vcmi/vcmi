@@ -13,6 +13,7 @@
 #include "PromptLibrary.h"
 
 #include "../AICore/ActionExecutor.h"
+#include "../AICore/GameReference.h"
 #include "../../lib/ai/AiTypes.h"
 
 namespace
@@ -51,6 +52,34 @@ std::string armyText(const JsonNode & army)
 	return text.empty() ? "no troops" : text;
 }
 
+/// Another player's or a neutral army as far as it is seen: "10-19 blackDragon, 7 goldGolem"
+std::string otherArmyText(const JsonNode & army)
+{
+	std::string text;
+	for(const auto & stack : army.Vector())
+	{
+		const std::string count = stack["count"].isNull() ? stack["count_range"].String() : std::to_string(stack["count"].Integer());
+		text += (text.empty() ? "" : ", ") + count + " " + shortKey(stack["creature"].String());
+	}
+	return text;
+}
+
+std::string primaryText(const JsonNode & primary)
+{
+	std::string text;
+	for(const std::string name : {"attack", "defence", "spellpower", "knowledge"})
+		if(!primary[name].isNull())
+			text += (text.empty() ? "" : ", ") + name + " " + std::to_string(primary[name].Integer());
+	return text;
+}
+
+/// ", guarded by 10-19 blackDragon (strength 61000)" for an army we can see, ", guarded (strength 61000)" otherwise
+std::string defendersText(const JsonNode & object, const std::string & word, int64_t strength)
+{
+	const std::string army = otherArmyText(object["army"]);
+	return ", " + word + (army.empty() ? "" : " by " + army) + " (strength " + std::to_string(strength) + ")";
+}
+
 std::string costText(const JsonNode & cost)
 {
 	std::string text;
@@ -78,6 +107,15 @@ std::string daysText(int64_t turns)
 {
 	return std::to_string(turns) + "d";
 }
+
+/// "0d (uses 420 of 1560 movement)" for today, "2d" otherwise
+std::string reachText(const JsonNode & reach, int64_t heroMovement)
+{
+	const int64_t turns = reach["turns"].Integer();
+	if(turns != 0 || reach["movement_left"].isNull())
+		return daysText(turns);
+	return daysText(turns) + " (uses " + std::to_string(heroMovement - reach["movement_left"].Integer()) + " of " + std::to_string(heroMovement) + " movement)";
+}
 }
 
 ChatObservation ChatObservation::build(const JsonNode & state, const PromptLibrary & prompts)
@@ -95,11 +133,20 @@ ChatObservation ChatObservation::build(const JsonNode & state, const PromptLibra
 	for(const auto & resource : RESOURCE_ORDER)
 		resources += (resources.empty() ? "" : ", ") + resource + " " + std::to_string(state["resources"][resource].Integer());
 	values["resources"] = resources;
+	std::string income;
+	for(const auto & resource : RESOURCE_ORDER)
+		if(resource == "gold" || state["income"][resource].Integer() != 0)
+			income += (income.empty() ? "" : ", ") + resource + " " + std::to_string(state["income"][resource].Integer());
+	values["income"] = income;
+	const int64_t dayLimit = state["game"]["day_limit"].Integer();
+	values["days_left"] = dayLimit > 0 ? "; the game ends after day " + std::to_string(dayLimit) : "";
 
+	std::map<int64_t, int64_t> heroMovement;
 	for(const auto & hero : state["heroes"].Vector())
 	{
 		result.heroStrength[hero["id"].Integer()] = hero["strength"].Integer();
 		result.heroNames[hero["id"].Integer()] = hero["name"].String();
+		heroMovement[hero["id"].Integer()] = hero["movement"].Integer();
 	}
 	std::map<int64_t, std::string> townNames;
 	for(const auto & town : state["towns"].Vector())
@@ -119,10 +166,29 @@ ChatObservation ChatObservation::build(const JsonNode & state, const PromptLibra
 		v["army"] = armyText(hero["army"]);
 		v["strength"] = std::to_string(hero["strength"].Integer());
 		auto town = townNames.find(hero["in_town"].Integer());
-		v["in_town"] = town != townNames.end() ? ", in " + town->second : "";
+		v["in_town"] = town == townNames.end() ? "" : hero["in_garrison"].Bool() ? ", in the garrison of " + town->second
+			+ " (can't walk until swap_garrison takes it out)" : ", in " + town->second;
 		if(hero["in_boat"].Bool())
 			v["in_town"] += ", in a boat";
 		heroLines.push_back(PromptLibrary::fill(prompts.line("hero"), v));
+
+		if(hero["primary"].isNull())
+			continue;
+		std::vector<std::string> skills;
+		for(const auto & skill : hero["skills"].Vector())
+			skills.push_back(skill["level"].String() + " " + shortKey(skill["skill"].String()));
+		std::vector<std::string> spells;
+		for(const auto & spell : hero["spells"].Vector())
+			spells.push_back(shortKey(spell.String()));
+		std::vector<std::string> artifacts;
+		for(const auto & artifact : hero["artifacts"].Vector())
+			artifacts.push_back(shortKey(artifact.String()));
+		std::map<std::string, std::string> details;
+		details["primary"] = primaryText(hero["primary"]);
+		details["skills"] = skills.empty() ? "none" : boost::algorithm::join(skills, ", ");
+		details["spells"] = spells.empty() ? "none" : boost::algorithm::join(spells, ", ");
+		details["artifacts"] = artifacts.empty() ? "none" : boost::algorithm::join(artifacts, ", ");
+		heroLines.push_back(PromptLibrary::fill(prompts.line("heroDetails"), details));
 	}
 	values["heroes"] = joinLines(heroLines, "none (hire one in a town with a tavern)");
 
@@ -151,6 +217,16 @@ ChatObservation ChatObservation::build(const JsonNode & state, const PromptLibra
 		v["visiting"] = result.heroNames.count(visiting) ? ", visited by " + result.heroNames[visiting] + " (#" + std::to_string(visiting) + ")" : "";
 		v["built_today"] = town["built_today"].Bool() ? ", already built today" : "";
 		townLines.push_back(PromptLibrary::fill(prompts.line("town"), v));
+		if(!town["hire_hero"].isNull())
+		{
+			std::vector<std::string> built;
+			for(const auto & building : town["built"].Vector())
+				built.push_back(shortKey(building.String()));
+			std::map<std::string, std::string> builtValues;
+			builtValues["buildings"] = built.empty() ? "nothing" : boost::algorithm::join(built, ", ");
+			builtValues["hire"] = town["hire_hero"].String();
+			townLines.push_back(PromptLibrary::fill(prompts.line("townBuilt"), builtValues));
+		}
 
 		const auto & affordable = buildable[townID];
 		std::vector<std::string> buildings;
@@ -158,7 +234,14 @@ ChatObservation ChatObservation::build(const JsonNode & state, const PromptLibra
 		for(const auto & building : town["can_build"].Vector())
 		{
 			const std::string id = "#" + std::to_string(building["id"].Integer());
-			const std::string text = id + " " + shortKey(building["name"].String()) + " (" + costText(building["cost"]) + ")";
+			std::string text = id + " " + shortKey(building["name"].String()) + " (" + costText(building["cost"]);
+			if(!building["income_change"].isNull())
+				text += "; daily income +" + costText(building["income_change"]);
+			const JsonNode & dwelling = building["dwelling"];
+			if(!dwelling.isNull())
+				text += dwelling["upgrade"].Bool() ? "; lets the town recruit " + shortKey(dwelling["creature"].String())
+					: "; " + std::to_string(dwelling["growth"].Integer()) + " " + shortKey(dwelling["creature"].String()) + " to recruit each week";
+			text += ")";
 			if(vstd::contains(affordable, id))
 				buildings.push_back(text);
 			else if(later.size() < 6)
@@ -189,86 +272,48 @@ ChatObservation ChatObservation::build(const JsonNode & state, const PromptLibra
 		home.owner = "ours";
 		result.destinations[home.tile] = home;
 	}
-	values["towns"] = joinLines(townLines, "none: you have no town; take one quickly or you lose in a week");
+	values["towns"] = joinLines(townLines, "none (days in a row without a town: " + std::to_string(state["days_without_town"].Integer()) + ")");
 
-	// Places within reach, nearest first
-	const auto maxReach = static_cast<int64_t>(prompts.limit("maxReachDays", 3));
-	const auto maxObjects = static_cast<size_t>(prompts.limit("maxObjects", 40));
+	// Every known object, grouped by kind, nearest first within a kind
+	const auto maxObjects = static_cast<size_t>(prompts.limit("maxObjects", 60));
+	const auto maxPerKind = static_cast<size_t>(prompts.limit("maxPlacesPerKind", 8));
 	struct Place
 	{
 		const JsonNode * object;
-		int64_t turns;
+		int64_t turns; ///< fewest days of travel for any of our heroes; max() if none can reach it
 		double cost;
-	};
-	std::vector<Place> places;
-	std::map<std::string, int64_t> mines;
-	std::vector<std::string> threatLines;
-	for(const auto & object : state["objects"].Vector())
-	{
-		const std::string owner = object["owner"].String();
-		const std::string type = object["type"].String();
-		if(owner == me && type == "mine")
-			++mines[shortKey(object["subtype"].String())];
-		if(type == "hero" && owner == me)
-			continue;
-
-		int64_t bestTurns = std::numeric_limits<int64_t>::max();
-		double bestCost = 0;
 		std::vector<std::string> reach;
+	};
+	auto placeOf = [&](const JsonNode & object)
+	{
+		Place place{&object, std::numeric_limits<int64_t>::max(), 0, {}};
 		for(const auto & [heroID, heroReach] : object["reach"].Struct())
 		{
 			const int64_t turns = heroReach["turns"].Integer();
-			if(turns < bestTurns || (turns == bestTurns && heroReach["cost"].Float() < bestCost))
+			if(turns < place.turns || (turns == place.turns && heroReach["cost"].Float() < place.cost))
 			{
-				bestTurns = turns;
-				bestCost = heroReach["cost"].Float();
+				place.turns = turns;
+				place.cost = heroReach["cost"].Float();
 			}
 			const int64_t id = std::stoll(heroID);
-			reach.push_back((result.heroNames.count(id) ? result.heroNames[id] : "#" + heroID) + " " + daysText(turns));
+			place.reach.push_back((result.heroNames.count(id) ? result.heroNames[id] : "#" + heroID) + " " + reachText(heroReach, heroMovement[id]));
 		}
-
-		const bool enemy = owner != me && owner != "neutral" && !owner.empty();
-		if(enemy && (type == "hero" || type == "town"))
-		{
-			if(type == "hero")
-				result.visibleEnemyHeroes.insert(object["id"].Integer());
-			std::map<std::string, std::string> v;
-			v["what"] = "enemy " + type + " #" + std::to_string(object["id"].Integer()) + " [" + owner + "]";
-			v["pos"] = tileText(object["pos"]);
-			v["strength"] = std::to_string(object["strength"].Integer());
-			v["distance"] = reach.empty() ? "no hero of yours can reach it" : boost::algorithm::join(reach, ", ");
-			threatLines.push_back(PromptLibrary::fill(prompts.line("threat"), v));
-		}
-		if(reach.empty() || bestTurns > maxReach)
-			continue;
-		places.push_back({&object, bestTurns, bestCost});
-	}
-	std::stable_sort(places.begin(), places.end(), [](const Place & a, const Place & b)
+		return place;
+	};
+	auto nearer = [](const Place & a, const Place & b)
 	{
 		return a.turns < b.turns || (a.turns == b.turns && a.cost < b.cost);
-	});
-	if(places.size() > maxObjects)
-		places.resize(maxObjects);
-
-	std::vector<std::string> placeLines;
-	for(const auto & place : places)
+	};
+	auto placeReach = [](const Place & place)
 	{
+		return place.reach.empty() ? std::string("no hero of yours can reach it now") : boost::algorithm::join(place.reach, ", ");
+	};
+	auto addDestination = [&](const Place & place, int64_t strength)
+	{
+		if(place.reach.empty())
+			return;
 		const JsonNode & object = *place.object;
 		const std::string owner = object["owner"].String();
-		std::vector<std::string> reach;
-		for(const auto & [heroID, heroReach] : object["reach"].Struct())
-		{
-			const int64_t id = std::stoll(heroID);
-			reach.push_back((result.heroNames.count(id) ? result.heroNames[id] : "#" + heroID) + " " + daysText(heroReach["turns"].Integer()));
-		}
-		std::map<std::string, std::string> v;
-		v["place"] = "#" + std::to_string(object["id"].Integer()) + " " + objectWhat(object, me);
-		v["pos"] = tileText(object["pos"]);
-		const int64_t strength = owner == me ? 0 : object["strength"].Integer();
-		v["strength"] = strength > 0 ? ", guarded (strength " + std::to_string(strength) + ")" : "";
-		v["reach"] = boost::algorithm::join(reach, ", ");
-		placeLines.push_back(PromptLibrary::fill(prompts.line("object"), v));
-
 		ChatDestination destination;
 		destination.tile = tileText(object["pos"]);
 		destination.object = object["id"].Integer();
@@ -276,10 +321,90 @@ ChatObservation ChatObservation::build(const JsonNode & state, const PromptLibra
 		destination.owner = owner == me ? "ours" : owner;
 		destination.strength = strength;
 		result.destinations[destination.tile] = destination;
+	};
+
+	std::map<std::string, int64_t> mines;
+	std::vector<std::string> threatLines;
+	std::vector<Place> knownTowns;
+	std::map<std::string, std::vector<Place>> byKind;
+	for(const auto & object : state["objects"].Vector())
+	{
+		const std::string owner = object["owner"].String();
+		const std::string type = object["type"].String();
+		const bool enemy = owner != me && owner != "neutral" && !owner.empty();
+		if(type == "hero" && owner == me)
+			continue;
+		if(type == "mine" && owner == me)
+		{
+			++mines[shortKey(object["subtype"].String())]; // a second visit does nothing; counted in Mines
+			continue;
+		}
+		Place place = placeOf(object);
+		if(type == "hero" && enemy)
+		{
+			result.visibleEnemyHeroes.insert(object["id"].Integer());
+			std::map<std::string, std::string> v;
+			v["what"] = "#" + std::to_string(object["id"].Integer()) + " hero [" + owner + "]"
+				+ (object["hero_class"].isNull() ? "" : " (" + shortKey(object["hero_class"].String()) + ")");
+			v["pos"] = tileText(object["pos"]);
+			v["strength"] = std::to_string(object["strength"].Integer());
+			const std::string army = otherArmyText(object["army"]);
+			v["army"] = (army.empty() ? "army not seen" : army) + (object["primary"].isNull() ? "" : "; " + primaryText(object["primary"]));
+			v["distance"] = placeReach(place);
+			threatLines.push_back(PromptLibrary::fill(prompts.line("threat"), v));
+			addDestination(place, object["strength"].Integer());
+			continue;
+		}
+		if(type == "town")
+		{
+			if(owner != me)
+				knownTowns.push_back(place);
+			continue;
+		}
+		byKind[type].push_back(std::move(place));
 	}
 
-	// Exploration tiles
-	const auto maxFrontier = static_cast<size_t>(prompts.limit("maxFrontierPerHero", 3));
+	std::vector<std::string> townListLines;
+	std::stable_sort(knownTowns.begin(), knownTowns.end(), nearer);
+	for(const auto & place : knownTowns)
+	{
+		const JsonNode & object = *place.object;
+		const int64_t strength = object["strength"].Integer();
+		std::map<std::string, std::string> v;
+		v["place"] = "#" + std::to_string(object["id"].Integer()) + " " + objectWhat(object, me);
+		v["pos"] = tileText(object["pos"]);
+		v["strength"] = strength > 0 ? defendersText(object, "defended", strength) : ", no defenders";
+		v["reach"] = placeReach(place);
+		townListLines.push_back(PromptLibrary::fill(prompts.line("object"), v));
+		addDestination(place, strength);
+	}
+
+	std::vector<std::string> placeLines;
+	size_t listed = 0;
+	for(auto & [kind, list] : byKind)
+	{
+		std::stable_sort(list.begin(), list.end(), nearer);
+		for(size_t i = 0; i < list.size() && i < maxPerKind && listed < maxObjects; ++i, ++listed)
+		{
+			const Place & place = list[i];
+			const JsonNode & object = *place.object;
+			const std::string owner = object["owner"].String();
+			const int64_t strength = owner == me ? 0 : object["strength"].Integer();
+			std::map<std::string, std::string> v;
+			v["place"] = "#" + std::to_string(object["id"].Integer()) + " " + objectWhat(object, me) + (object["visited"].Bool() ? " (visited)" : "");
+			v["pos"] = tileText(object["pos"]);
+			v["strength"] = strength > 0 ? defendersText(object, "guarded", strength) : "";
+			v["reach"] = placeReach(place);
+			placeLines.push_back(PromptLibrary::fill(prompts.line("object"), v));
+			addDestination(place, strength);
+		}
+		if(list.size() > maxPerKind)
+			placeLines.push_back("  (" + std::to_string(list.size() - maxPerKind) + " more " + kind + " further away)");
+	}
+
+	// Edges of the explored map, per hero and direction
+	std::vector<std::string> frontierLines;
+	const auto maxFrontier = static_cast<size_t>(prompts.limit("maxFrontierPerHero", 8));
 	for(const auto & hero : state["heroes"].Vector())
 	{
 		size_t count = 0;
@@ -291,9 +416,11 @@ ChatObservation ChatObservation::build(const JsonNode & state, const PromptLibra
 			if(result.destinations.count(tile))
 				continue;
 			std::map<std::string, std::string> v;
+			v["direction"] = spot["direction"].String();
 			v["pos"] = tile;
-			v["reach"] = hero["name"].String() + " " + daysText(spot["turns"].Integer());
-			placeLines.push_back(PromptLibrary::fill(prompts.line("explore"), v));
+			v["unexplored"] = std::to_string(spot["unexplored"].Integer());
+			v["reach"] = hero["name"].String() + " " + reachText(spot, hero["movement"].Integer());
+			frontierLines.push_back(PromptLibrary::fill(prompts.line("explore"), v));
 			ChatDestination destination;
 			destination.tile = tile;
 			destination.type = "explore";
@@ -301,8 +428,10 @@ ChatObservation ChatObservation::build(const JsonNode & state, const PromptLibra
 			result.destinations[tile] = destination;
 		}
 	}
+	values["known_towns"] = joinLines(townListLines);
 	values["objects"] = joinLines(placeLines);
-	values["threats"] = joinLines(threatLines, "no enemy hero or town in sight");
+	values["frontier"] = joinLines(frontierLines, "none in reach");
+	values["threats"] = joinLines(threatLines, "none in sight");
 
 	std::string mineText;
 	for(const auto & [kind, count] : mines)
@@ -358,13 +487,13 @@ int64_t parseInt(const JsonNode & value, bool & ok)
 }
 }
 
-JsonNode buildPlanTools(const JsonNode & state, const ChatObservation & observation, const PromptLibrary & prompts)
+JsonNode buildPlanTools(const JsonNode & state, const ChatObservation & observation, const PromptLibrary & prompts, bool offerLookup)
 {
 	// The values each parameter kind may take now
 	std::map<std::string, std::set<int64_t>> allowed;
 	std::set<std::string> offered; // action types the state's options include
 	for(const auto & hero : state["heroes"].Vector())
-		if(hero["movement"].Integer() > 0)
+		if(hero["movement"].Integer() > 0 && !hero["in_garrison"].Bool())
 			allowed["move.hero"].insert(hero["id"].Integer());
 	for(const auto & option : state["options"].Vector())
 	{
@@ -414,6 +543,25 @@ JsonNode buildPlanTools(const JsonNode & state, const ChatObservation & observat
 		properties["notes"]["type"].String() = "string";
 		properties["notes"]["description"].String() = "memory for later turns (replaces the previous notes)";
 		tools.Vector().push_back(functionTool("note", prompts.toolDescription("note"), properties, {"intent", "notes"}));
+	}
+	if(offerLookup)
+	{
+		JsonNode properties;
+		properties["kind"]["type"].String() = "string";
+		for(const auto & kind : AICore::GameReference::lookupKinds())
+			properties["kind"]["enum"].Vector().emplace_back(kind);
+		properties["name"]["type"].String() = "string";
+		properties["name"]["description"].String() = "its name, or its key as the summary writes it";
+		std::set<int64_t> towns;
+		for(const auto & town : state["towns"].Vector())
+			towns.insert(town["id"].Integer());
+		if(!towns.empty())
+		{
+			properties["town"]["type"].String() = "integer";
+			properties["town"]["description"].String() = "for a building: the town whose building it is";
+			properties["town"]["enum"] = integerEnum(towns);
+		}
+		tools.Vector().push_back(functionTool("lookup", prompts.toolDescription("lookup"), properties, {"kind", "name"}));
 	}
 
 	for(const auto & definition : AICore::ActionExecutor::definitions())
@@ -483,6 +631,7 @@ PlanStep toPlanStep(const AiRouter::ToolCall & call, const ChatObservation & obs
 {
 	PlanStep step;
 	step.tool = call.name;
+	step.callId = call.id;
 	const JsonNode & args = call.arguments;
 	if(args.getType() != JsonNode::JsonType::DATA_STRUCT && !args.isNull())
 	{
@@ -494,6 +643,35 @@ PlanStep toPlanStep(const AiRouter::ToolCall & call, const ChatObservation & obs
 		step.intent = args["intent"].String();
 		step.notes = args["notes"].String();
 		step.label = "note";
+		return step;
+	}
+	if(call.name == "lookup")
+	{
+		const auto & kinds = AICore::GameReference::lookupKinds();
+		if(!args["kind"].isString() || !vstd::contains(kinds, args["kind"].String()))
+		{
+			step.error = "'kind' must be one of " + boost::algorithm::join(kinds, ", ");
+			return step;
+		}
+		if(!args["name"].isString() || args["name"].String().empty())
+		{
+			step.error = "'lookup' without 'name'";
+			return step;
+		}
+		step.query["kind"] = args["kind"];
+		step.query["name"] = args["name"];
+		if(args["kind"].String() == "building")
+		{
+			bool ok = !args["town"].isNull();
+			const int64_t town = parseInt(args["town"], ok);
+			if(!ok)
+			{
+				step.error = "a building lookup needs 'town', one of your towns";
+				return step;
+			}
+			step.query["town"].Integer() = town;
+		}
+		step.label = "lookup " + args["kind"].String() + " " + args["name"].String();
 		return step;
 	}
 	const auto * definition = AICore::ActionExecutor::definition(call.name);
@@ -584,4 +762,23 @@ PlanStep toPlanStep(const AiRouter::ToolCall & call, const ChatObservation & obs
 				step.label += " " + parameter.name + "=" + action[parameter.name].toCompactString();
 	}
 	return step;
+}
+
+JsonNode compactConversation(const JsonNode & conversation)
+{
+	size_t lastUser = 0;
+	const auto & messages = conversation.Vector();
+	for(size_t i = 0; i < messages.size(); ++i)
+		if(messages[i]["role"].String() == "user")
+			lastUser = i;
+	JsonNode result;
+	result.Vector();
+	for(size_t i = 0; i < messages.size(); ++i)
+	{
+		JsonNode message = messages[i];
+		if(message["role"].String() == "user" && i != lastUser)
+			message["content"].String() = "(a summary of the game at that point; the newest one is below)";
+		result.Vector().push_back(message);
+	}
+	return result;
 }

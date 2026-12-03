@@ -23,6 +23,8 @@ constexpr double CHAT_INPUT_TOKENS_PER_DAY = 4000;
 constexpr double CHAT_OUTPUT_TOKENS_PER_DAY = 500;
 constexpr double DECISION_CALLS_PER_DAY = 13;
 constexpr double DECISION_INPUT_TOKENS_PER_CALL = 700;
+constexpr double CHAT_BATTLE_INPUT_TOKENS_PER_CALL = 1500;
+constexpr double CHAT_BATTLE_OUTPUT_TOKENS_PER_CALL = 150;
 }
 
 JsonNode PlayerSpend::toJson() const
@@ -262,5 +264,14 @@ std::optional<double> estimateGameCostUsd(const ModelInfo & model, int days)
 	if(model.kind == ModelKind::DECISION)
 		return days * DECISION_CALLS_PER_DAY * DECISION_INPUT_TOKENS_PER_CALL * model.inputCostPerToken;
 	return days * (CHAT_INPUT_TOKENS_PER_DAY * model.inputCostPerToken + CHAT_OUTPUT_TOKENS_PER_DAY * model.outputCostPerToken);
+}
+
+std::optional<double> estimateBattleCostUsd(const ModelInfo & model, int unitTurns)
+{
+	if(model.inputCostPerToken <= 0 && model.outputCostPerToken <= 0)
+		return std::nullopt;
+	if(model.kind == ModelKind::DECISION)
+		return unitTurns * DECISION_INPUT_TOKENS_PER_CALL * model.inputCostPerToken;
+	return unitTurns * (CHAT_BATTLE_INPUT_TOKENS_PER_CALL * model.inputCostPerToken + CHAT_BATTLE_OUTPUT_TOKENS_PER_CALL * model.outputCostPerToken);
 }
 }

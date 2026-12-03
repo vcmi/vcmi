@@ -24,6 +24,7 @@
 
 #include "../lib/CConfigHandler.h"
 #include "../lib/GameLibrary.h"
+#include "../lib/ai/AiCatalog.h"
 #include "../lib/battle/BattleInfo.h"
 #include "../lib/battle/CPlayerBattleCallback.h"
 #include "../lib/callback/CCallback.h"
@@ -293,8 +294,18 @@ std::optional<PlayerColor> CClient::findPlayerColorForSpectatorInterface() const
 std::string CClient::aiNameForPlayer(const PlayerSettings & ps, bool battleAI, bool alliedToHuman) const
 {
 	// Opponent chosen in the lobby or with --opponent: an id AIFactory understands
-	if(!battleAI && !ps.opponent.empty() && AIFactory::isAvailableAdventureAI(ps.opponent))
-		return ps.opponent;
+	if(!battleAI && !ps.opponent.empty())
+	{
+		if(AIFactory::isAvailableAdventureAI(ps.opponent))
+			return ps.opponent;
+		// Built-in battle AIs (builtin:BattleAI, builtin:StupidAI, builtin:MMAI) are allowed only in battle-only mode
+		if(gameState().getMapHeader()->battleOnly)
+		{
+			auto parsed = AiRouter::OpponentId::parse(ps.opponent);
+			if(parsed && parsed->isBuiltin() && AIFactory::isAvailableBattleAI(parsed->model))
+				return ps.opponent;
+		}
+	}
 
 	if(ps.name.size() && AIFactory::isAvailableAdventureAI(ps.name))
 		return ps.name;

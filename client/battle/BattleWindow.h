@@ -19,8 +19,10 @@ class CStack;
 class CGTownInstance;
 
 class CButton;
+class AiCostWidget;
 class BattleInterface;
 class BattleConsole;
+class BattleReasoningPanel;
 class BattleRenderer;
 class StackQueue;
 class TurnTimerWidget;
@@ -46,6 +48,10 @@ class BattleWindow : public InterfaceObjectConfigurable
 
 	std::shared_ptr<TurnTimerWidget> attackerTimerWidget;
 	std::shared_ptr<TurnTimerWidget> defenderTimerWidget;
+
+	std::shared_ptr<AiCostWidget> aiCostWidget;
+	std::shared_ptr<CButton> reasoningToggleButton;
+	std::shared_ptr<BattleReasoningPanel> reasoningPanel;
 
 	/// button press handling functions
 	void bOptionsf();
@@ -89,6 +95,8 @@ class BattleWindow : public InterfaceObjectConfigurable
 	void createStickyHeroInfoWindows();
 	void createQuickSpellWindow();
 	void createTimerInfoWindows();
+	void createBattleLabWidgets();
+	void toggleReasoningPanel();
 
 	std::shared_ptr<BattleConsole> buildBattleConsole(const JsonNode &) const;
 
@@ -130,6 +138,7 @@ public:
 
 	// Set positions for hero & stack info window
 	void setPositionInfoWindow();
+	void positionBattleLabWidgets();
 
 	/// Refresh sticky variant of hero info window after spellcast, side same as in BattleSpellCast::side
 	void updateHeroInfoWindow(uint8_t side, const InfoAboutHero & hero);
@@ -157,6 +166,9 @@ public:
 
 	/// Set possible alternative options to fill unit actions panel
 	void setPossibleActions(const BattleActionEntries & allActions);
+
+	/// Refreshes the reasoning panel after a battle action has been applied (W14)
+	void onActionApplied();
 
 	/// ends battle with autocombat
 	void endWithAutocombat();

@@ -43,13 +43,17 @@ class HttpCancellation;
 /// so in the in-game chat and the results file. Calls run on AI worker threads with the game-state
 /// lock released, never on the network thread (D11). Each turn's intent goes to the in-game chat,
 /// and every call and turn to a JSON lines transcript.
-class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiResultsReporter
+class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiResultsReporter, public AiRouter::IBattleReasoningProvider
 {
 	std::string opponentId;
 	std::optional<AiRouter::OpponentId> id;
 	std::string displayName; ///< short model name for the in-game chat
 	AiRouter::AiConfig config;
 	PromptLibrary prompts;
+	/// Prompts with this game's rules filled in, rendered once in onGameStart
+	std::string systemText;
+	std::string decisionContextText;
+	std::string decisionBattleContextText;
 	std::shared_ptr<AiRouter::GameBudget> budget;
 	std::shared_ptr<HttpCancellation> cancellation;
 	/// The decision model that plays battles: the opponent itself for decision models, the second
@@ -63,10 +67,16 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	double inputCostPerToken = 0; ///< from the router's model info, for estimates before a call
 	bool subscription = false; ///< plans through the player's own CLI (W12): calls count against the call cap
 	bool introduced = false; ///< subscription players say once which CLI and model plan their turns
-	std::atomic<int64_t> rateLimitedUntilMs{0}; ///< steady-clock time until which the CLI's usage limit pauses calls
+	std::atomic<int64_t> rateLimitedUntilMs{0}; ///< steady-clock time until which a provider's rate limit pauses calls
 	std::atomic<bool> rateLimitAnnounced{false};
-	/// Whether the CLI reported a usage limit recently; calls wait until it should have lifted
+	/// Whether the provider reported a rate limit recently; calls wait until it should have lifted
 	bool rateLimited() const;
+	std::atomic<int64_t> waitedThisTurnMs{0}; ///< time this turn spent waiting for credits; not counted against the turn limit
+	/// Saves the game and holds the player until its credits or usage window are back, calling `call` again every
+	/// VCMI_AI_CREDIT_RETRY_S seconds while it returns true (still out of credits). False if the game ended meanwhile.
+	bool waitForCredits(const std::string & error, const std::function<bool()> & call);
+	/// Whether this turn has used up VCMI_AI_TURN_TIMEOUT_S, not counting waits for credits
+	bool turnTimeUp() const;
 	ScriptedPolicy fallback;
 	Transcript transcript;
 
@@ -76,21 +86,28 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 		bool planned = false;
 		bool fallback = false; ///< the scripted fallback plays the rest of this turn
 		std::string fallbackReason;
-		int replans = 0;
+		int replans = 0; ///< replies after the first one this day (results sent back, the model goes on)
 		int stepsTaken = 0;
 		std::deque<PlanStep> steps;
 		std::optional<PlanStep> pending; ///< sent to the executor; its result comes with the next state
 		int lostBattlesAtStep = 0;
 		std::set<int64_t> enemyHeroesAtPlan;
 		std::set<int64_t> builtTowns; ///< towns that got a building this turn (one per day)
-		bool endTurnPlanned = false; ///< the plan ended with end_turn
-		bool continued = false; ///< asked to go on once because heroes could still move
 		bool refusedByTurnCap = false; ///< the last planning call was refused by VCMI_AI_MAX_TURN_COST_USD
 		std::vector<JsonNode> log; ///< steps with results, for the transcript
 		int decisionsTaken = 0; ///< decision models: picks made this turn
 		std::string pendingOption; ///< decision models: the option sent to the executor
+		std::string pendingDescription; ///< decision models: its description
+		std::vector<std::string> doneToday; ///< decision models: this turn's picks with their outcome, for the state
 		std::set<std::string> failedOptions; ///< decision models: options that failed this turn, and moves already made
 		std::chrono::steady_clock::time_point started;
+		JsonNode conversation; ///< chat models: this day's messages (system, summaries, replies, tool results)
+		std::vector<std::string> openCalls; ///< chat models: ids of the last reply's tool calls, in order
+		std::map<std::string, std::string> callResults; ///< chat models: tool call id -> what came of it
+		size_t eventsSent = 0; ///< chat models: turnEvents already shown to the model this day
+		bool ended = false; ///< chat models: the model called end_turn
+		int lookups = 0; ///< chat models: lookup calls answered this day
+		bool lookupsOnly = false; ///< chat models: the last reply only looked things up, so the summary it saw is still current
 	};
 	TurnState turn;
 	double turnSpentUsd = 0; ///< guarded by statsMutex (dialog and battle threads add to it)
@@ -122,6 +139,7 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	int64_t modelActions = 0;
 	int64_t failedModelActions = 0;
 	int64_t skippedBattles = 0; ///< moves onto stronger armies the model didn't accept a battle for
+	int64_t lookups = 0; ///< lookup calls answered
 	int64_t fallbackActions = 0;
 	int64_t fallbackTurns = 0;
 	int64_t turns = 0;
@@ -139,6 +157,13 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	std::chrono::milliseconds adventureDecisionLatency{0};
 	double confidenceSum = 0;
 	int64_t confidenceCount = 0;
+
+	/// Battle reasoning entries staged per unit turn and revealed only after the action is applied (W14)
+	mutable std::mutex reasoningMutex;
+	std::optional<AiRouter::BattleReasoningEntry> pendingBattleReasoning;
+	std::vector<AiRouter::BattleReasoningEntry> revealedBattleReasoning;
+	void stageBattleReasoning(const JsonNode & battle, const std::string & actionDesc, const std::string & reasoningText,
+		std::optional<double> confidence = std::nullopt, std::vector<std::pair<std::string, double>> scores = {});
 	int64_t firstDay = 0;
 	int64_t lastDay = 0;
 	std::map<std::string, int64_t> fallbackReasons;
@@ -170,7 +195,15 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	// Chat turns
 	JsonNode chooseChatAction(const JsonNode & state);
 	/// Asks for a plan (reason empty) or a re-plan; false if no usable plan came back
-	bool plan(const JsonNode & state, const std::string & reason);
+	/// Chat models play a day as a tool loop: the first call gets the day's summary; each later call
+	/// gets the results of the previous reply's tool calls and a new summary. False if the call failed.
+	bool startDay(const JsonNode & state);
+	/// interruption: why the rest of the last reply's calls were not run, or empty when they all ran
+	bool continueDay(const JsonNode & state, const std::string & interruption);
+	bool askForActions(const JsonNode & state, const ChatObservation & observation, const std::string & purpose);
+	bool lookupsLeft() const;
+	/// The result of a lookup call: the game data asked for, or why it was refused
+	std::string answerLookup(const PlanStep & step);
 	JsonNode fallbackAction(const JsonNode & state, const std::string & reason);
 	/// Why the result of the pending step calls for a re-plan, empty if it doesn't
 	std::string checkPendingResult(const JsonNode & state);
@@ -215,4 +248,6 @@ public:
 	~ModelAI() override;
 
 	JsonNode aiResults() const override;
+	void commitPendingBattleReasoning() override;
+	std::vector<AiRouter::BattleReasoningEntry> battleReasoningEntries() const override;
 };

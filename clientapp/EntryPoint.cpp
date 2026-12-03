@@ -45,7 +45,11 @@
 #include "../lib/texts/MetaString.h"
 #include "../lib/GameLibrary.h"
 #include "../lib/ScopeGuard.h"
+#include "../lib/StartInfo.h"
 #include "../lib/VCMIDirs.h"
+#include "../lib/modding/IdentifierResolver.h"
+#include "../lib/modding/ModScope.h"
+#include "../lib/serializer/JsonDeserializer.h"
 
 #include <boost/program_options.hpp>
 #include <vstd/StringUtils.h>
@@ -186,6 +190,8 @@ int main(int argc, char * argv[])
 		("version,v", "display version information and exit")
 		("testmap", po::value<std::string>(), "")
 		("testsave", po::value<std::string>(), "")
+		("battle", po::value<std::string>(), "run one battle from a battle-only setup JSON file and exit when headless")
+		("battle-seed", po::value<si64>(), "random seed for a --battle run (0 = random)")
 		("logLocation", po::value<std::string>(), "new location for log files")
 		("spectate,s", "enable spectator interface for AI-only games")
 		("spectate-ignore-hero", "wont follow heroes on adventure map")
@@ -226,8 +232,10 @@ int main(int argc, char * argv[])
 		("ai-max-cost-usd", po::value<std::string>(), "spend cap per game in USD, all model players together; default 20 (VCMI_AI_MAX_COST_USD)")
 		("ai-max-turn-cost-usd", po::value<std::string>(), "optional spend cap per model turn in USD (VCMI_AI_MAX_TURN_COST_USD)")
 		("ai-max-subscription-calls", po::value<std::string>(), "calls per game for players on a subscription CLI, all together; default 200, 0 = none (VCMI_AI_MAX_SUBSCRIPTION_CALLS)")
-		("ai-call-timeout", po::value<std::string>(), "seconds per model call; default 60 (VCMI_AI_CALL_TIMEOUT_S)")
+		("ai-call-timeout", po::value<std::string>(), "seconds per model call; default 60, 120 for Codex players (VCMI_AI_CALL_TIMEOUT_S)")
 		("ai-turn-timeout", po::value<std::string>(), "seconds per model turn; default 300 (VCMI_AI_TURN_TIMEOUT_S)")
+		("ai-reasoning-effort", po::value<std::string>(), "thinking effort for every model player: low, medium, high, xhigh or max; default low (VCMI_AI_REASONING_EFFORT)")
+		("ai-credit-retry", po::value<std::string>(), "seconds between calls while a player waits for credits; default 900 (VCMI_AI_CREDIT_RETRY_S)")
 		("ai-transcripts-dir", po::value<std::string>(), "where decision transcripts go (VCMI_AI_TRANSCRIPTS_DIR)");
 	opts.add(aiOpts);
 
@@ -384,6 +392,8 @@ int main(int argc, char * argv[])
 			setEnvVar("VCMI_SAVE_NAME", vm["save-name"].as<std::string>());
 		if(vm.count("game-seed"))
 			setEnvVar("VCMI_GAME_SEED", std::to_string(vm["game-seed"].as<si64>()));
+		if(vm.count("battle-seed"))
+			setEnvVar("VCMI_GAME_SEED", std::to_string(vm["battle-seed"].as<si64>()));
 
 		if(vm.count("opponent"))
 		{
@@ -494,7 +504,39 @@ int main(int argc, char * argv[])
 		session["oneGoodAI"].Bool() = vm.count("oneGoodAI");
 		session["aiSolo"].Bool() = false;
 	
-		if(vm.count("testmap"))
+		if(vm.count("battle"))
+		{
+			const std::string setupPath = vm["battle"].as<std::string>();
+			std::shared_ptr<BattleOnlyModeStartInfo> setup;
+			try
+			{
+				setup = std::make_shared<BattleOnlyModeStartInfo>(BattleOnlyModeStartInfo::loadFromJsonFile(setupPath));
+			}
+			catch(const std::exception & e)
+			{
+				handleFatalError(e.what(), false);
+				return 1;
+			}
+			if(vm.count("battle-seed"))
+				setup->battleSeed = vm["battle-seed"].as<si64>();
+			// In headless/onlyai mode, ensure both sides are AI-controlled and honour --opponent overrides
+			if(settings["session"]["headless"].Bool() || settings["session"]["onlyai"].Bool())
+			{
+				session["onlyai"].Bool() = true;
+				const JsonNode & cliOpponents = settings["session"]["opponents"];
+				for(int side = 0; side < 2; ++side)
+				{
+					const std::string colorName = PlayerColor(side).toString();
+					if(cliOpponents.isStruct() && !cliOpponents[colorName].String().empty())
+						setup->controller[side] = cliOpponents[colorName].String();
+					else if(setup->controller[side].empty() || setup->controller[side] == "human")
+						setup->controller[side] = "builtin:BattleAI";
+				}
+			}
+			session["battle"].String() = setupPath;
+			GAME->server().debugStartBattle(setup);
+		}
+		else if(vm.count("testmap"))
 		{
 			session["testmap"].String() = vm["testmap"].as<std::string>();
 			session["onlyai"].Bool() = true;

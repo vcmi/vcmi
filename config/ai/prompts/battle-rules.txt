@@ -1,0 +1,6 @@
+- The battlefield is a grid of hexes. Each round, every unit acts once, faster units first.
+- A unit can move, attack in melee, shoot (shooters only), wait (act later this round) or defend (more defense until its next action).
+- A unit attacked in melee strikes back once per round.
+- A shooter next to an enemy unit can only attack in melee, at reduced damage.
+- The hero can cast one spell per round, paying its mana cost.
+- The battle ends when one side has no units left, or its hero retreats or surrenders.

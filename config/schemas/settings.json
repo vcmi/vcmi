@@ -652,6 +652,8 @@
 						"maxSubscriptionCalls" : { "type" : "number", "default" : 200, "description" : "Calls per game for players on a subscription CLI (Claude Code, Codex), all together; 0 = no cap" },
 						"callTimeoutS" : { "type" : "number", "default" : 60 },
 						"turnTimeoutS" : { "type" : "number", "default" : 300 },
+						"creditRetryS" : { "type" : "number", "default" : 900, "description" : "Seconds between calls while a player waits for credits or its usage window" },
+						"reasoningEffort" : { "type" : "string", "enum" : [ "low", "medium", "high", "xhigh", "max", "default" ], "default" : "low", "description" : "Thinking effort for every model player; default leaves each model at its own" },
 						"transcriptsDir" : { "type" : "string", "default" : "" },
 						"envFile" : { "type" : "string", "default" : "" },
 						"showExternalBots" : { "type" : "boolean", "default" : false, "description" : "Offer 'External bot' (a program on a local socket, see AI/python) in the lobby's opponent picker" },

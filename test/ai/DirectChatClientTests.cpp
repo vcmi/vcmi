@@ -62,6 +62,25 @@ bool called(const ChatResponse & response, const std::string & tool)
 {
 	return std::any_of(response.toolCalls.begin(), response.toolCalls.end(), [&](const ToolCall & call){ return call.name == tool; });
 }
+
+/// The request after `reply`: the reply, a result for each of its calls and a new user message
+ChatRequest followUp(ChatRequest request, const ChatResponse & reply)
+{
+	request.messages.Vector().push_back(reply.message);
+	for(const auto & call : reply.toolCalls)
+	{
+		JsonNode result;
+		result["role"].String() = "tool";
+		result["tool_call_id"].String() = call.id;
+		result["content"].String() = "done";
+		request.messages.Vector().push_back(result);
+	}
+	JsonNode user;
+	user["role"].String() = "user";
+	user["content"].String() = "Results above. Go on.";
+	request.messages.Vector().push_back(user);
+	return request;
+}
 }
 
 TEST(DirectChatClientTest, anthropicBodyUsesItsOwnFormat)
@@ -77,6 +96,11 @@ TEST(DirectChatClientTest, anthropicBodyUsesItsOwnFormat)
 	EXPECT_EQ(body["tool_choice"]["type"].String(), "auto") << "forced tool use is refused by current models";
 	EXPECT_GT(body["max_tokens"].Integer(), 1500) << "room for thinking";
 	EXPECT_TRUE(AnthropicChatClient::buildBody(planRequest("claude-haiku-5-5"), false)["system"].Vector().at(0)["cache_control"].isNull());
+	EXPECT_TRUE(body["output_config"].isNull()) << "no effort set: the model's default";
+
+	ChatRequest withEffort = planRequest("claude-opus-5-5");
+	withEffort.effort = "xhigh";
+	EXPECT_EQ(AnthropicChatClient::buildBody(withEffort, true)["output_config"]["effort"].String(), "xhigh");
 }
 
 TEST(DirectChatClientTest, anthropicReplyBecomesToolCallsWithCacheCosts)
@@ -128,8 +152,11 @@ TEST(DirectChatClientTest, anthropicThroughTheMock)
 	ChatResponse first = client.chat(planRequest("claude-haiku-5-5"));
 	ASSERT_TRUE(first.ok) << first.error;
 	EXPECT_TRUE(called(first, "note"));
-	EXPECT_TRUE(called(first, "end_turn"));
+	EXPECT_FALSE(called(first, "end_turn")) << "the mock ends the day only after it got results";
 	EXPECT_EQ(first.usage.cachedInputTokens, 0);
+	ChatResponse second = client.chat(followUp(planRequest("claude-haiku-5-5"), first));
+	ASSERT_TRUE(second.ok) << second.error;
+	EXPECT_TRUE(called(second, "end_turn")) << "tool results reach the mock as tool_result blocks";
 	// the same prefix again is marked for caching, and a third call reads it
 	client.chat(planRequest("claude-haiku-5-5"));
 	ChatResponse third = client.chat(planRequest("claude-haiku-5-5"));
@@ -139,7 +166,11 @@ TEST(DirectChatClientTest, anthropicThroughTheMock)
 	ChatResponse limited = client.chat(planRequest("ratelimit/claude"));
 	EXPECT_FALSE(limited.ok);
 	EXPECT_TRUE(limited.rateLimited);
+	EXPECT_FALSE(limited.outOfCredits);
 	EXPECT_EQ(limited.httpStatus, 429);
+	ChatResponse noCredits = client.chat(planRequest("nocredits/claude"));
+	EXPECT_TRUE(noCredits.outOfCredits) << noCredits.error;
+	EXPECT_FALSE(noCredits.rateLimited);
 
 	AnthropicChatClient badKey(http, MockRouter::url() + "/anthropic", "wrong-key");
 	EXPECT_FALSE(badKey.chat(planRequest("claude-haiku-5-5")).ok);
@@ -157,7 +188,9 @@ TEST(DirectChatClientTest, openAiAndOpenRouterThroughTheMock)
 		EXPECT_TRUE(OpenAiChatClient::isOpenAiChatModel(model.model)) << model.model;
 	ChatResponse reply = openAi.chat(planRequest("gpt-4o-mini"));
 	ASSERT_TRUE(reply.ok) << reply.error;
-	EXPECT_TRUE(called(reply, "end_turn"));
+	ChatResponse next = openAi.chat(followUp(planRequest("gpt-4o-mini"), reply));
+	ASSERT_TRUE(next.ok) << next.error;
+	EXPECT_TRUE(called(next, "end_turn"));
 	EXPECT_FALSE(reply.usage.costReported);
 	EXPECT_GT(reply.usage.costUsd, 0);
 

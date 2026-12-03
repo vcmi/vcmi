@@ -221,7 +221,10 @@ std::unique_ptr<BattleInfo> BattleInfo::setupBattle(IGameInfoCallback *cb, const
  	{
 		RandGen r{};
 		auto ourRand = [&](){ return r.rand(); };
-		r.srand(tile);
+		if (layout.obstacleSeed.has_value())
+			r.srand(*layout.obstacleSeed);
+		else
+			r.srand(tile);
 		r.rand(1,8); //battle sound ID to play... can't do anything with it here
 		int tilesToBlock = r.rand(5,12);
 

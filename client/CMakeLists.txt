@@ -21,9 +21,11 @@ set(vcmiclientcommon_SRCS
 	battle/BattleFieldController.cpp
 	battle/BattleHero.cpp
 	battle/BattleInterface.cpp
+	battle/BattleLabResultWindow.cpp
 	battle/BattleObstacleController.cpp
 	battle/BattleOverlayLogVisualizer.cpp
 	battle/BattleProjectileController.cpp
+	battle/BattleReasoningPanel.cpp
 	battle/BattleRenderer.cpp
 	battle/BattleResultWindow.cpp
 	battle/BattleSiegeController.cpp
@@ -47,6 +49,7 @@ set(vcmiclientcommon_SRCS
 	gui/ShortcutHandler.cpp
 	gui/WindowHandler.cpp
 
+	lobby/BattleLabHelpers.cpp
 	lobby/BattleOnlyModeTab.cpp
 	lobby/CBonusSelection.cpp
 	lobby/CCampaignInfoScreen.cpp
@@ -232,9 +235,11 @@ set(vcmiclientcommon_HEADERS
 	battle/BattleFieldController.h
 	battle/BattleHero.h
 	battle/BattleInterface.h
+	battle/BattleLabResultWindow.h
 	battle/BattleObstacleController.h
 	battle/BattleOverlayLogVisualizer.h
 	battle/BattleProjectileController.h
+	battle/BattleReasoningPanel.h
 	battle/BattleRenderer.h
 	battle/BattleResultWindow.h
 	battle/BattleSidePanel.h
@@ -263,6 +268,7 @@ set(vcmiclientcommon_HEADERS
 	gui/TextAlignment.h
 	gui/WindowHandler.h
 
+	lobby/BattleLabHelpers.h
 	lobby/BattleOnlyModeTab.h
 	lobby/CBonusSelection.h
 	lobby/CCampaignInfoScreen.h
