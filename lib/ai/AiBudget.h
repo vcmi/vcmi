@@ -110,6 +110,9 @@ public:
 /// day (measured in milestone C), decision models about 13 calls of 700 input tokens per day
 /// (milestone E). Empty if the model's prices are unknown.
 DLL_LINKAGE std::optional<double> estimateGameCostUsd(const ModelInfo & model, int days);
+/// Rough cost of one battle for the battle lab: one call per unit turn (~20 calls per battle by default),
+/// ~1,500 input / 150 output tokens per chat battle call, ~700 input tokens per decision call.
+DLL_LINKAGE std::optional<double> estimateBattleCostUsd(const ModelInfo & model, int unitTurns = 20);
 
 /// Implemented by AIs that report their own statistics in the results file (VCMI_RESULTS_FILE)
 class DLL_LINKAGE IAiResultsReporter

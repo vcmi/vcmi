@@ -325,6 +325,36 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyUpdateState(LobbyUpdateState &
 			}
 		}
 	}
+	// VCMI_BATTLE_LAB_SCREENSHOT=1: open battle-only tab and save a screenshot for layout checks
+	if(const char * shot = std::getenv("VCMI_BATTLE_LAB_SCREENSHOT"); shot && std::string(shot) == "1" && handler.isHost() && handler.getState() == EClientState::LOBBY)
+	{
+		static bool battleLabShotStarted = false;
+		if(!battleLabShotStarted && ENGINE)
+		{
+			if(auto lobby = ENGINE->windows().topWindow<CLobbyScreen>())
+			{
+				battleLabShotStarted = true;
+				std::thread([]()
+				{
+					auto onMain = [](std::function<void()> f){ if(ENGINE) ENGINE->dispatchMainThread(f); };
+					std::this_thread::sleep_for(std::chrono::seconds(2));
+					onMain([]()
+					{
+						if(auto lobby = ENGINE->windows().topWindow<CLobbyScreen>())
+						{
+							lobby->updateAfterStateChange();
+							if(lobby->tabBattleOnlyMode)
+								lobby->toggleTab(lobby->tabBattleOnlyMode);
+						}
+					});
+					std::this_thread::sleep_for(std::chrono::seconds(2));
+					onMain([](){ ENGINE->screenHandler().screenShot(); });
+					std::this_thread::sleep_for(std::chrono::seconds(1));
+					onMain([](){ GAME->onShutdownRequested(false); });
+				}).detach();
+			}
+		}
+	}
 	if(handler.scenarioToStart && handler.mi)
 	{
 		// debug test games are played by AI only, so the player of this client leaves its color first

@@ -46,8 +46,14 @@ public:
 	/// chat model paired with each decision model for battles (composites, D6), external bot (only
 	/// when enabled in settings), then the refresh line. current: the slot's opponent now
 	std::vector<OpponentChoice> choices(const std::string & current = {}) const;
+	/// Picker lines for a battle-only side: Human (when allowHuman), built-in battle AIs, chat & decision
+	/// models (subscriptions greyed as too slow per unit turn), external bot, refresh.
+	std::vector<OpponentChoice> battleChoices(const std::string & current = {}, bool allowHuman = true) const;
 	/// Right-click text for an opponent id: name, id, kind, who plays its battles, availability
 	std::string describe(const std::string & opponentId) const;
+	/// Short single-battle cost estimate (e.g. "~$0.01/battle") and cap text for the battle lab
+	std::string battleCostEstimate(const std::string & opponentId) const;
+	double maxCostUsd() const;
 
 	/// Called on the main thread whenever a load finishes
 	void setListener(std::function<void()> listener);
