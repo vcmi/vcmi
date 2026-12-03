@@ -86,7 +86,7 @@ std::string controllerDisplayName(const std::string & ctrl)
 	if(ctrl == "human")
 		return tr("vcmi.lobby.battleLab.controller.human");
 	if(ctrl.empty() || ctrl == "ai")
-		return "BattleAI";
+		return tr("vcmi.lobby.battleLab.controller.defaultAi");
 	return AiRouter::displayName(ctrl);
 }
 
@@ -627,9 +627,11 @@ void BattleOnlyModeTab::ensureControllerDefaults()
 	if(startInfo->controller[0].empty())
 		startInfo->controller[0] = "human";
 	if(startInfo->controller[1].empty())
-		startInfo->controller[1] = "builtin:BattleAI";
+		startInfo->controller[1] = GAME->server().playerNames.size() >= 2 ? "human" : "builtin:BattleAI";
 	if(!hasHumanController())
 		startInfo->controller[0] = "human";
+	if(startInfo->controller[0] == "human" && startInfo->controller[1] == "human" && GAME->server().playerNames.size() < 2)
+		startInfo->controller[1] = "builtin:BattleAI";
 }
 
 bool BattleOnlyModeTab::hasHumanController() const
@@ -773,7 +775,10 @@ void BattleOnlyModeTab::promptSaveSetup()
 		}
 		catch(const std::exception & e)
 		{
-			CInfoWindow::showInfoDialog(e.what(), {});
+			MetaString msg;
+			msg.appendTextID("vcmi.lobby.battleLab.fileSaveError");
+			msg.replaceRawString(e.what());
+			CInfoWindow::showInfoDialog(msg.toString(&GAME->translator()), {});
 		}
 	});
 }
@@ -805,7 +810,10 @@ void BattleOnlyModeTab::openLoadSetup()
 		}
 		catch(const std::exception & e)
 		{
-			CInfoWindow::showInfoDialog(e.what(), {});
+			MetaString msg;
+			msg.appendTextID("vcmi.lobby.battleLab.fileLoadError");
+			msg.replaceRawString(e.what());
+			CInfoWindow::showInfoDialog(msg.toString(&GAME->translator()), {});
 		}
 	}, 0, std::vector<std::shared_ptr<IImage>>(), true, true);
 }
@@ -876,7 +884,12 @@ void BattleOnlyModeTab::update()
 			hasModelSide = true;
 	}
 	if(hasModelSide)
-		capLabel->setText(boost::str(boost::format(tr("vcmi.lobby.battleLab.cap")) % OpponentCatalog::get().maxCostUsd()));
+	{
+		MetaString capStr;
+		capStr.appendTextID("vcmi.lobby.battleLab.cap");
+		capStr.replaceRawString(boost::str(boost::format("$%.2f") % OpponentCatalog::get().maxCostUsd()));
+		capLabel->setText(capStr.toString(&GAME->translator()));
+	}
 	else
 		capLabel->setText("");
 
@@ -906,7 +919,11 @@ void BattleOnlyModeTab::update()
 
 void BattleOnlyModeTab::applyStartInfo(std::shared_ptr<BattleOnlyModeStartInfo> si)
 {
-	startInfo = si;
+	if(!si)
+		return;
+	// Mutate in place so open sub-windows (BattleSideDetailsWindow, BattleFieldOptionsWindow)
+	// holding startInfo keep editing the live object instead of a stale copy.
+	*startInfo = *si;
 	ensureControllerDefaults();
 	update();
 }
@@ -918,8 +935,10 @@ void BattleOnlyModeTab::setTerrainButtonText()
 		label = startInfo->selectedTown.toEntity(LIBRARY)->getNameTranslated() + " (" + fortLevelName(startInfo->fortLevel) + ")";
 	else if(startInfo->selectedBattlefield != BattleField::NONE)
 		label = battlefieldDisplayName(startInfo->selectedBattlefield);
-	else
+	else if(startInfo->selectedTerrain != TerrainId::NONE)
 		label = startInfo->selectedTerrain.toEntity(LIBRARY)->getNameTranslated();
+	else
+		label = tr("core.genrltxt.507");
 	battlefieldSelector->setTextOverlay(tr("vcmi.lobby.battleOnlyModeBattlefield") + ": " + label, EFonts::FONT_SMALL, disabledColor);
 }
 
@@ -1102,7 +1121,7 @@ void BattleOnlyModeHeroSelector::setControllerLabel()
 	const std::string & ctrl = owner.startInfo->controller[id];
 	std::string text = controllerDisplayName(ctrl);
 	if(owner.lockedSides[id])
-		text += " [L]";
+		text += tr("vcmi.lobby.battleLab.lockedTag");
 	controllerLabel->setText(text);
 	costEstimateLabel->setText(OpponentCatalog::get().battleCostEstimate(ctrl));
 }
@@ -1114,7 +1133,7 @@ void BattleOnlyModeHeroSelector::openControllerPicker()
 	const int otherSide = 1 - id;
 	const bool allowHuman = true;
 	const std::string current = owner.startInfo->controller[id];
-	auto choices = catalog.battleChoices(current, allowHuman);
+	auto choices = catalog.battleChoices(allowHuman);
 
 	std::vector<std::string> labels;
 	labels.reserve(choices.size());
@@ -1155,6 +1174,12 @@ void BattleOnlyModeHeroSelector::openControllerPicker()
 			{
 				CInfoWindow::showInfoDialog(tr("vcmi.lobby.battleLab.controller.needHuman"), {});
 				return;
+			}
+			// In a single-human lobby, picking Human for both sides isn't supported; inform and keep the other side AI.
+			if(choice.id == "human" && owner.startInfo->controller[otherSide] == "human" && GAME->server().playerNames.size() < 2)
+			{
+				owner.startInfo->controller[otherSide] = "builtin:BattleAI";
+				CInfoWindow::showInfoDialog(tr("vcmi.lobby.battleLab.controller.onlyOneHuman"), {});
 			}
 			owner.startInfo->controller[id] = choice.id;
 			owner.onChange();
@@ -1747,16 +1772,20 @@ void BattleOnlyModeHeroSelector::setArtifactIcons()
 
 void BattleOnlyModeTab::startBattle()
 {
-	// Keep an explicit battle seed so Repeat reproduces the same start
-	if(startInfo->battleSeed == 0)
-		startInfo->battleSeed = nextSetupSeed();
 	ensureControllerDefaults();
+	// Persist the user's setup (keeping battleSeed == 0 as "random on next Start")
 	JsonNode node;
 	JsonSerializer handler(nullptr, node);
 	startInfo->serializeJson(handler);
 	Settings storage = persistentStorage.write["battleModeSettings"];
 	storage->Struct() = node.Struct();
-	GAME->server().setBattleOnlyModeStartInfo(startInfo);
+
+	// Generate a concrete battle seed on a per-run copy so Repeat reproduces this battle
+	// without overwriting the user's 0 ("random") setting.
+	auto runSetup = std::make_shared<BattleOnlyModeStartInfo>(*startInfo);
+	if(runSetup->battleSeed == 0)
+		runSetup->battleSeed = nextSetupSeed();
+	GAME->server().setBattleOnlyModeStartInfo(runSetup);
 	GAME->server().selectScenario(ScenarioSelection{ScenarioSelection::EType::BATTLE_ONLY, ""});
 	ExtraOptionsInfo extraOptions;
 	extraOptions.unlimitedReplay = true;

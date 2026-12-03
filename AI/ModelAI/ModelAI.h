@@ -162,7 +162,8 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	mutable std::mutex reasoningMutex;
 	std::optional<AiRouter::BattleReasoningEntry> pendingBattleReasoning;
 	std::vector<AiRouter::BattleReasoningEntry> revealedBattleReasoning;
-	void stageBattleReasoning(const JsonNode & battle, const std::string & actionDesc, const std::string & reasoningText);
+	void stageBattleReasoning(const JsonNode & battle, const std::string & actionDesc, const std::string & reasoningText,
+		std::optional<double> confidence = std::nullopt, std::vector<std::pair<std::string, double>> scores = {});
 	int64_t firstDay = 0;
 	int64_t lastDay = 0;
 	std::map<std::string, int64_t> fallbackReasons;

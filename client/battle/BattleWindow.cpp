@@ -303,6 +303,11 @@ void BattleWindow::createBattleLabWidgets()
 	const int topY = queueVisible ? (queue->embedded ? 64 : (queue->pos.h + 4)) : 4;
 	aiCostWidget = std::make_shared<AiCostWidget>(Point(pos.w - AiCostWidget::WIDTH - 6, topY));
 
+	// Reasoning panel is battle-only: in normal games, decision models also fight other battles,
+	// so exposing a shared per-AI reasoning log would leak earlier battles' unit counts and actions.
+	if(!owner.curInt->cb->getMapHeader()->battleOnly)
+		return;
+
 	// Compact toggle button for the AI reasoning panel (hidden by default)
 	reasoningToggleButton = std::make_shared<CButton>(
 		Point(pos.w - 86, topY + 22),
@@ -314,31 +319,19 @@ void BattleWindow::createBattleLabWidgets()
 	reasoningPanel = std::make_shared<BattleReasoningPanel>(
 		Point(pos.w - BattleReasoningPanel::WIDTH - 6, topY + 50),
 		[]() {});
-
-	if(const char * shot = std::getenv("VCMI_BATTLE_HUD_SCREENSHOT"); shot && std::string(shot) == "1")
-	{
-		std::thread([ownerPtr = &owner]()
-		{
-			std::this_thread::sleep_for(std::chrono::milliseconds(500));
-			if(ENGINE)
-				ENGINE->dispatchMainThread([ownerPtr]()
-				{
-					if(ownerPtr && ownerPtr->openingPlaying())
-						ownerPtr->openingEnd();
-				});
-		}).detach();
-	}
 }
 
 void BattleWindow::positionBattleLabWidgets()
 {
-	if(!aiCostWidget || !reasoningToggleButton || !reasoningPanel)
+	if(!aiCostWidget)
 		return;
 	const bool queueVisible = queue && settings["battle"]["showQueue"].Bool();
 	const int topY = queueVisible ? (queue->embedded ? 64 : (queue->pos.h + 4)) : 4;
 	aiCostWidget->moveTo(Point(pos.x + pos.w - AiCostWidget::WIDTH - 6, pos.y + topY));
-	reasoningToggleButton->moveTo(Point(pos.x + pos.w - 86, pos.y + topY + 22));
-	reasoningPanel->moveTo(Point(pos.x + pos.w - BattleReasoningPanel::WIDTH - 6, pos.y + topY + 50));
+	if(reasoningToggleButton)
+		reasoningToggleButton->moveTo(Point(pos.x + pos.w - 86, pos.y + topY + 22));
+	if(reasoningPanel)
+		reasoningPanel->moveTo(Point(pos.x + pos.w - BattleReasoningPanel::WIDTH - 6, pos.y + topY + 50));
 }
 
 void BattleWindow::toggleReasoningPanel()
@@ -351,34 +344,7 @@ void BattleWindow::toggleReasoningPanel()
 void BattleWindow::onActionApplied()
 {
 	if(reasoningPanel)
-	{
 		reasoningPanel->refresh();
-		static bool hudShotTaken = false;
-		if(!hudShotTaken && reasoningPanel->entryCount() >= 2)
-		{
-			if(const char * shot = std::getenv("VCMI_BATTLE_HUD_SCREENSHOT"); shot && std::string(shot) == "1")
-			{
-				hudShotTaken = true;
-				std::thread([panel = std::weak_ptr<BattleReasoningPanel>(reasoningPanel)]()
-				{
-					if(ENGINE)
-						ENGINE->dispatchMainThread([panel]()
-						{
-							if(auto p = panel.lock())
-								p->setOpen(true);
-							ENGINE->windows().totalRedraw();
-						});
-					std::this_thread::sleep_for(std::chrono::milliseconds(300));
-					if(ENGINE)
-						ENGINE->dispatchMainThread([]()
-						{
-							ENGINE->screenHandler().screenShot();
-							GAME->onShutdownRequested(false);
-						});
-				}).detach();
-			}
-		}
-	}
 }
 
 std::shared_ptr<BattleConsole> BattleWindow::buildBattleConsole(const JsonNode & config) const

@@ -325,36 +325,6 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyUpdateState(LobbyUpdateState &
 			}
 		}
 	}
-	// VCMI_BATTLE_LAB_SCREENSHOT=1: open battle-only tab and save a screenshot for layout checks
-	if(const char * shot = std::getenv("VCMI_BATTLE_LAB_SCREENSHOT"); shot && std::string(shot) == "1" && handler.isHost() && handler.getState() == EClientState::LOBBY)
-	{
-		static bool battleLabShotStarted = false;
-		if(!battleLabShotStarted && ENGINE)
-		{
-			if(auto lobby = ENGINE->windows().topWindow<CLobbyScreen>())
-			{
-				battleLabShotStarted = true;
-				std::thread([]()
-				{
-					auto onMain = [](std::function<void()> f){ if(ENGINE) ENGINE->dispatchMainThread(f); };
-					std::this_thread::sleep_for(std::chrono::seconds(2));
-					onMain([]()
-					{
-						if(auto lobby = ENGINE->windows().topWindow<CLobbyScreen>())
-						{
-							lobby->updateAfterStateChange();
-							if(lobby->tabBattleOnlyMode)
-								lobby->toggleTab(lobby->tabBattleOnlyMode);
-						}
-					});
-					std::this_thread::sleep_for(std::chrono::seconds(2));
-					onMain([](){ ENGINE->screenHandler().screenShot(); });
-					std::this_thread::sleep_for(std::chrono::seconds(1));
-					onMain([](){ GAME->onShutdownRequested(false); });
-				}).detach();
-			}
-		}
-	}
 	if(handler.scenarioToStart && handler.mi)
 	{
 		// debug test games are played by AI only, so the player of this client leaves its color first
@@ -381,14 +351,21 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyUpdateMapInfo(LobbyUpdateMapIn
 
 void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyShowMessage(LobbyShowMessage & pack)
 {
-	// game started from command line has no lobby screen, so the error that blocks the start can not be resolved
-	if(settings["session"]["testmap"].isNull() && settings["session"]["testsave"].isNull() && settings["session"]["battle"].isNull())
+	// Report server rejections when no lobby screen is open (headless CLI runs, or Repeat/Swap from BattleLabResultWindow)
+	const bool cliRun = !settings["session"]["testmap"].isNull()
+		|| !settings["session"]["testsave"].isNull()
+		|| !settings["session"]["battle"].isNull();
+	const bool noLobbyGui = ENGINE && ENGINE->windows().findWindows<CLobbyScreen>().empty() && handler.battleMode;
+	if(!cliRun && !noLobbyGui)
 		return;
 
 	const std::string message = pack.message.toString(&GAME->translator());
 	if(ENGINE)
 	{
-		ENGINE->dispatchMainThread([message](){ handleFatalError(message, false); });
+		if(cliRun)
+			ENGINE->dispatchMainThread([message](){ handleFatalError(message, false); });
+		else
+			ENGINE->dispatchMainThread([message](){ CInfoWindow::showInfoDialog(message, {}); });
 	}
 	else
 	{

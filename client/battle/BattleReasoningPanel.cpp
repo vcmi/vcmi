@@ -19,9 +19,11 @@
 #include "../widgets/Slider.h"
 #include "../widgets/TextControls.h"
 
+#include "../../lib/CCreatureHandler.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/callback/CGameInterface.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
+#include "../../lib/texts/MetaString.h"
 
 namespace
 {
@@ -72,17 +74,47 @@ std::string BattleReasoningPanel::formatEntries(const std::vector<AiRouter::Batt
 		return LIBRARY->generaltexth->translate("vcmi.lobby.battleLab.reasoning.empty");
 
 	std::string out;
-	const std::string roundFmt = LIBRARY->generaltexth->translate("vcmi.lobby.battleLab.reasoning.round");
 	// Show newest entries first so the latest completed model turn is visible immediately
 	for(auto it = entries.rbegin(); it != entries.rend(); ++it)
 	{
 		if(!out.empty())
 			out += "\n\n";
-		const std::string rTag = boost::str(boost::format(roundFmt) % it->round);
-		out += "{" + rTag + " " + it->modelName;
-		if(!it->unitName.empty())
-			out += " - " + it->unitName;
+		MetaString rTag;
+		rTag.appendTextID("vcmi.lobby.battleLab.reasoning.round");
+		rTag.replaceNumber(it->round);
+		out += "{" + rTag.toString(&GAME->translator()) + " " + it->modelName;
+		if(!it->unitCreatureKey.empty())
+		{
+			std::string unitLabel = it->unitCreatureKey;
+			const si32 rawId = CreatureID::decode(it->unitCreatureKey);
+			if(rawId >= 0)
+			{
+				const auto * cr = CreatureID(rawId).toCreature();
+				if(cr)
+					unitLabel = it->unitCount == 1 ? cr->getNameSingularTranslated() : cr->getNamePluralTranslated();
+			}
+			out += " - " + (it->unitCount > 0 ? (std::to_string(it->unitCount) + " " + unitLabel) : unitLabel);
+		}
 		out += "}\n" + it->chosenAction;
+		if(it->confidence.has_value())
+		{
+			MetaString confLine;
+			confLine.appendTextID("vcmi.lobby.battleLab.reasoning.confidence");
+			std::string confVal = boost::str(boost::format("%.2f") % *it->confidence);
+			if(!it->scores.empty())
+			{
+				confVal += " (";
+				for(size_t i = 0; i < it->scores.size(); ++i)
+				{
+					if(i > 0)
+						confVal += ", ";
+					confVal += it->scores[i].first + "=" + boost::str(boost::format("%.2f") % it->scores[i].second);
+				}
+				confVal += ")";
+			}
+			confLine.replaceRawString(confVal);
+			out += "\n" + confLine.toString(&GAME->translator());
+		}
 		if(!it->reasoning.empty())
 			out += "\n" + it->reasoning;
 	}

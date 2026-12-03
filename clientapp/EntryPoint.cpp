@@ -507,22 +507,16 @@ int main(int argc, char * argv[])
 		if(vm.count("battle"))
 		{
 			const std::string setupPath = vm["battle"].as<std::string>();
-			std::ifstream in(setupPath);
-			if(!in)
+			std::shared_ptr<BattleOnlyModeStartInfo> setup;
+			try
 			{
-				handleFatalError("Cannot open battle setup file: " + setupPath, false);
+				setup = std::make_shared<BattleOnlyModeStartInfo>(BattleOnlyModeStartInfo::loadFromJsonFile(setupPath));
+			}
+			catch(const std::exception & e)
+			{
+				handleFatalError(e.what(), false);
 				return 1;
 			}
-			std::stringstream buffer;
-			buffer << in.rdbuf();
-			const std::string content = buffer.str();
-			JsonNode node(content.data(), content.size(), setupPath);
-			node.setModScope(ModScope::scopeGame());
-
-			auto setup = std::make_shared<BattleOnlyModeStartInfo>();
-			InstantIdentifierResolver resolver(*LIBRARY->identifiers());
-			JsonDeserializer handler(nullptr, resolver, node);
-			setup->serializeJson(handler);
 			if(vm.count("battle-seed"))
 				setup->battleSeed = vm["battle-seed"].as<si64>();
 			// In headless/onlyai mode, ensure both sides are AI-controlled and honour --opponent overrides

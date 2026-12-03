@@ -121,9 +121,12 @@ struct DLL_LINKAGE BattleReasoningEntry
 	std::string player; ///< colour name, e.g. "blue"
 	std::string modelName; ///< display name of the model
 	int round = 0;
-	std::string unitName;
+	std::string unitCreatureKey; ///< creature json key (resolved & translated by the UI)
+	int64_t unitCount = 0;
 	std::string chosenAction;
-	std::string reasoning; ///< chat model text, or decision model confidence/scores
+	std::string reasoning; ///< chat model text, or empty for decision models
+	std::optional<double> confidence; ///< decision model confidence, if any
+	std::vector<std::pair<std::string, double>> scores; ///< top option scores from decision model
 };
 
 /// Implemented by AIs that report their own statistics in the results file (VCMI_RESULTS_FILE)

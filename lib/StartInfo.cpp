@@ -20,7 +20,11 @@
 #include "campaign/CampaignState.h"
 #include "mapping/CMapHeader.h"
 #include "mapping/CMapService.h"
+#include "json/JsonParser.h"
+#include "modding/IdentifierResolver.h"
 #include "modding/ModIncompatibility.h"
+#include "modding/ModScope.h"
+#include "serializer/JsonDeserializer.h"
 #include "serializer/JsonSerializeFormat.h"
 
 PlayerSettings::PlayerSettings()
@@ -271,6 +275,47 @@ BattleOnlyModeStartInfo::BattleOnlyModeStartInfo()
 		element = true;
 }
 
+std::string BattleOnlyModeStartInfo::validate() const
+{
+	if(selectedTerrain == TerrainId::NONE && selectedTown == FactionID::ANY)
+		return "neither terrain nor siege town is set";
+	if(selectedHero[0] == HeroTypeID::NONE)
+		return "attacker hero is missing";
+	const bool defenderArmyEmpty = std::all_of(selectedArmy[1].begin(), selectedArmy[1].end(), [](const CStackBasicDescriptor & s)
+	{
+		return s.getId() == CreatureID::NONE || s.getCount() <= 0;
+	});
+	if(selectedHero[1] == HeroTypeID::NONE && (selectedTown == FactionID::ANY || defenderArmyEmpty))
+		return "defender hero (or siege garrison) is missing";
+	return {};
+}
+
+BattleOnlyModeStartInfo BattleOnlyModeStartInfo::loadFromJsonFile(const std::string & path)
+{
+	std::ifstream in(path);
+	if(!in)
+		throw std::runtime_error("Cannot open battle setup file '" + path + "'");
+	std::stringstream buffer;
+	buffer << in.rdbuf();
+	const std::string content = buffer.str();
+
+	JsonParser parser(content.data(), content.size(), JsonParsingSettings{});
+	JsonNode node = parser.parse(path);
+	if(!parser.isValid() || !node.isStruct())
+		throw std::runtime_error("Invalid JSON in battle setup file '" + path + "'");
+
+	node.setModScope(ModScope::scopeGame());
+	BattleOnlyModeStartInfo loaded;
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	JsonDeserializer handler(nullptr, resolver, node);
+	loaded.serializeJson(handler);
+
+	const std::string problem = loaded.validate();
+	if(!problem.empty())
+		throw std::runtime_error("Invalid battle setup file '" + path + "': " + problem);
+	return loaded;
+}
+
 void BattleOnlyModeStartInfo::serializeJson(JsonSerializeFormat & handler)
 {
 	handler.serializeId("selectedTerrain", selectedTerrain, TerrainId::NONE);
@@ -285,15 +330,19 @@ void BattleOnlyModeStartInfo::serializeJson(JsonSerializeFormat & handler)
 	handler.serializeInt("setupSeed", setupSeed, 0);
 
 	auto slots = handler.enterArray("slots");
-	slots.resize(2);
-	for(int i = 0; i < 2; i++)
+	if(handler.saving)
+		slots.resize(2);
+	const size_t slotCount = handler.saving ? 2 : std::min<size_t>(2, slots.size());
+	for(size_t i = 0; i < slotCount; i++)
 	{
 		auto s = slots.enterStruct(i);
 		s->serializeId("selectedHero", selectedHero[i]);
 		{
 			auto selectedArmyArray = s->enterArray("selectedArmy");
-			selectedArmyArray.resize(GameConstants::ARMY_SIZE, JsonNode::JsonType::DATA_VECTOR);
-			for(int j = 0; j < GameConstants::ARMY_SIZE; j++)
+			if(handler.saving)
+				selectedArmyArray.resize(GameConstants::ARMY_SIZE, JsonNode::JsonType::DATA_VECTOR);
+			const size_t armyCount = handler.saving ? GameConstants::ARMY_SIZE : std::min<size_t>(GameConstants::ARMY_SIZE, selectedArmyArray.size());
+			for(size_t j = 0; j < armyCount; j++)
 			{
 				JsonArraySerializer inner = selectedArmyArray.enterArray(j);
 				selectedArmy[i][j].serializeJson(handler);
@@ -301,14 +350,18 @@ void BattleOnlyModeStartInfo::serializeJson(JsonSerializeFormat & handler)
 		}
 		{
 			auto primSkillLevelArray = s->enterArray("primSkillLevel");
-			primSkillLevelArray.resize(4, JsonNode::JsonType::DATA_VECTOR);
-			for(int j = 0; j < 4; j++)
+			if(handler.saving)
+				primSkillLevelArray.resize(4, JsonNode::JsonType::DATA_VECTOR);
+			const size_t primCount = handler.saving ? 4 : std::min<size_t>(4, primSkillLevelArray.size());
+			for(size_t j = 0; j < primCount; j++)
 				primSkillLevelArray.serializeInt(j, primSkillLevel[i][j]);
 		}
 		{
 			auto secSkillLevelArray = s->enterArray("secSkillLevel");
-			secSkillLevelArray.resize(8, JsonNode::JsonType::DATA_VECTOR);
-			for(int j = 0; j < 8; j++)
+			if(handler.saving)
+				secSkillLevelArray.resize(8, JsonNode::JsonType::DATA_VECTOR);
+			const size_t secCount = handler.saving ? 8 : std::min<size_t>(8, secSkillLevelArray.size());
+			for(size_t j = 0; j < secCount; j++)
 			{
 				JsonArraySerializer inner = secSkillLevelArray.enterArray(j);
 				inner->serializeId("skill", secSkillLevel[i][j].first);

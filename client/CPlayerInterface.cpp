@@ -816,6 +816,14 @@ void CPlayerInterface::battleEnd(const BattleID & battleID, const BattleResult *
 		waitForAllDialogs();		//eagle eye skill can pop up multiple dialogs before the battle
 		if(!battleInt)
 		{
+			if(GAME->map().getMap()->battleOnly)
+			{
+				isAutoFightEndBattle = false;
+				if(questionID != QuestionID::NONE)
+					cb->selectionMade(0, questionID);
+				return;
+			}
+
 			bool allowManualReplay = questionID != QuestionID::NONE && !isAutoFightEndBattle;
 
 			auto wnd = std::make_shared<BattleResultWindow>(*br, *this, allowManualReplay);

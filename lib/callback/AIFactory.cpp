@@ -199,12 +199,12 @@ bool AIFactory::isAvailableBattleAI(const std::string & name)
 bool AIFactory::isAvailableAdventureAI(const std::string & name)
 {
 	if(auto id = AiRouter::OpponentId::parse(name))
-		return id->isBuiltin() ? (isAvailableAdventureAI(id->model) || isAvailableBattleAI(id->model)) : true;
+		return id->isBuiltin() ? isAvailableAdventureAI(id->model) : true;
 	if(name == "EmptyAI" || name == "ExternalAI")
 		return true;
 #ifdef ENABLE_NULLKILLER2_AI
 	if(name == "Nullkiller2")
 		return true;
 #endif
-	return isAvailableBattleAI(name);
+	return false;
 }

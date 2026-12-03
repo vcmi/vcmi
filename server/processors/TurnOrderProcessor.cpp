@@ -525,11 +525,19 @@ void TurnOrderProcessor::onGameStarted()
 			else if (hero->getOwner() == PlayerColor(1))
 				defenderHero = hero;
 		}
-		assert(attackerHero);
+		if(!attackerHero)
+		{
+			logGlobal->error("Battle-only map has no attacker hero; aborting battle start");
+			return;
+		}
 
 		if (towns.empty())
 		{
-			assert(defenderHero);
+			if(!defenderHero)
+			{
+				logGlobal->error("Battle-only field map has no defender hero; aborting battle start");
+				return;
+			}
 			BattleLayout layout = makeBattleLayout(attackerHero, defenderHero);
 			gameHandler->startBattle(attackerHero, defenderHero, defenderHero->visitablePos(), attackerHero, defenderHero, layout, nullptr);
 		}

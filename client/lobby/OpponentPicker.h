@@ -48,7 +48,7 @@ public:
 	std::vector<OpponentChoice> choices(const std::string & current = {}) const;
 	/// Picker lines for a battle-only side: Human (when allowHuman), built-in battle AIs, chat & decision
 	/// models (subscriptions greyed as too slow per unit turn), external bot, refresh.
-	std::vector<OpponentChoice> battleChoices(const std::string & current = {}, bool allowHuman = true) const;
+	std::vector<OpponentChoice> battleChoices(bool allowHuman = true) const;
 	/// Right-click text for an opponent id: name, id, kind, who plays its battles, availability
 	std::string describe(const std::string & opponentId) const;
 	/// Short single-battle cost estimate (e.g. "~$0.01/battle") and cap text for the battle lab

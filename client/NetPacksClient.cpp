@@ -24,7 +24,6 @@
 #include "GameEngine.h"
 #include "GameInstance.h"
 #include "gui/WindowHandler.h"
-#include "render/IScreenHandler.h"
 #include "widgets/MiscWidgets.h"
 #include "CMT.h"
 #include "GameChatHandler.h"
@@ -537,7 +536,10 @@ void recordBattleSummary(const BattleInfo * battle, const BattleResult & pack)
 			const CStack * stack = stackPtr.get();
 			if(!stack || stack->unitSide() != side)
 				continue;
-			if(stack->unitSlot() == SlotID::WAR_MACHINES_SLOT || stack->unitSlot() == SlotID::ARROW_TOWERS_SLOT || stack->isClone())
+			if(stack->unitSlot() == SlotID::WAR_MACHINES_SLOT
+				|| stack->unitSlot() == SlotID::ARROW_TOWERS_SLOT
+				|| stack->isClone()
+				|| stack->summoned)
 				continue;
 			if(stack->alive() && stack->getCount() > 0)
 				survivedCounts[stack->creatureId()] += stack->getCount();
@@ -686,7 +688,7 @@ void writeResultsFile(CClient & cl, const CGameState & gs)
 	}
 
 	// Battle-only mode summary (W14)
-	if(lastBattleSummary.valid)
+	if(lastBattleSummary.valid && gs.getMap().battleOnly)
 	{
 		JsonNode battleNode;
 		battleNode["winner"].String() = lastBattleSummary.winner;
@@ -763,58 +765,6 @@ void ApplyClientNetPackVisitor::visitPlayerEndsGame(PlayerEndsGame & pack)
 			logAi->info("All players have ended the game. Ending game.");
 			writeResultsFile(cl, gs);
 
-			if(const char * shot = std::getenv("VCMI_BATTLE_RESULT_SCREENSHOT"); shot && std::string(shot) == "1" && ENGINE && lastBattleSummary.valid && gs.getMap().battleOnly)
-			{
-				BattleLabOutcome out;
-				out.rounds = lastBattleSummary.rounds;
-				out.winnerText = LIBRARY->generaltexth->translate(
-					lastBattleSummary.winner == "attacker" ? "vcmi.lobby.battleLab.result.attacker"
-					: (lastBattleSummary.winner == "defender" ? "vcmi.lobby.battleLab.result.defender" : "vcmi.lobby.battleLab.result.draw"));
-				if(gs.getStartInfo() && gs.getStartInfo()->battleOnlyModeStartInfo)
-					out.setup = std::make_shared<BattleOnlyModeStartInfo>(*gs.getStartInfo()->battleOnlyModeStartInfo);
-				auto budget = AiRouter::GameBudget::current();
-				const auto budgetPlayers = budget ? budget->players() : std::map<std::string, AiRouter::PlayerSpend>{};
-				for(int s = 0; s < 2; ++s)
-				{
-					const auto & src = lastBattleSummary.sides[s];
-					auto & dst = out.sides[s];
-					dst.label = LIBRARY->generaltexth->translate(s == 0 ? "vcmi.lobby.battleLab.result.attacker" : "vcmi.lobby.battleLab.result.defender");
-					dst.casualties = src.casualtiesTranslated;
-					dst.aiValueLost = src.aiValueLost;
-					auto psIt = gs.getStartInfo()->playerInfos.find(src.color);
-					dst.controllerName = (psIt != gs.getStartInfo()->playerInfos.end() && !psIt->second.opponent.empty())
-						? AiRouter::displayName(psIt->second.opponent) : "BattleAI";
-					auto spendIt = budgetPlayers.find(src.color.toString());
-					if(spendIt != budgetPlayers.end())
-					{
-						dst.isModel = true;
-						dst.calls = spendIt->second.calls;
-						dst.costUsd = spendIt->second.usage.costUsd;
-						dst.avgLatencyMs = spendIt->second.calls > 0 ? spendIt->second.latency.count() / spendIt->second.calls : 0;
-					}
-				}
-				lastBattleSummary.valid = false;
-				if(adventureInt)
-				{
-					ENGINE->windows().popWindows(ENGINE->windows().count());
-					adventureInt.reset();
-				}
-				GAME->server().endGameplay();
-				if(GAME->mainmenu())
-					GAME->mainmenu()->menu->switchToTab("main");
-				ENGINE->windows().createAndPushWindow<BattleLabResultWindow>(std::move(out));
-				std::thread([]()
-				{
-					std::this_thread::sleep_for(std::chrono::seconds(2));
-					if(ENGINE)
-						ENGINE->dispatchMainThread([](){ ENGINE->screenHandler().screenShot(); });
-					std::this_thread::sleep_for(std::chrono::seconds(1));
-					if(ENGINE)
-						ENGINE->dispatchMainThread([](){ GAME->onShutdownRequested(false); });
-				}).detach();
-				return;
-			}
-
 			GAME->onShutdownRequested(settings["session"]["spectate"].Bool()); // if spectator is active ask to close client or not
 			return;
 		}
@@ -866,7 +816,7 @@ void ApplyClientNetPackVisitor::visitPlayerEndsGame(PlayerEndsGame & pack)
 							dst.isModel = true;
 					}
 					else
-						dst.controllerName = "BattleAI";
+						dst.controllerName = LIBRARY->generaltexth->translate("vcmi.lobby.battleLab.controller.defaultAi");
 				}
 				auto spendIt = budgetPlayers.find(src.color.toString());
 				if(spendIt != budgetPlayers.end())
@@ -1384,7 +1334,7 @@ void ApplyClientNetPackVisitor::visitCatapultAttack(CatapultAttack & pack)
 
 void ApplyClientNetPackVisitor::visitEndAction(EndAction & pack)
 {
-	if(cl.currentBattleAction)
+	if(cl.currentBattleAction && gs.getMap().battleOnly)
 	{
 		if(const auto * battle = gs.getBattle(pack.battleID))
 		{

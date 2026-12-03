@@ -88,6 +88,16 @@ bool routerCost(const HttpResponse & response, double & cost)
 		return false;
 	}
 }
+
+void parseScores(const JsonNode & answer, std::map<std::string, double> & out)
+{
+	const JsonNode & src = answer["scores"].isStruct() ? answer["scores"] : answer["probabilities"];
+	if(!src.isStruct())
+		return;
+	for(const auto & [opt, val] : src.Struct())
+		if(val.isNumber())
+			out[opt] = val.Float();
+}
 }
 
 // ---------------------------------------------------------------------------
@@ -187,18 +197,7 @@ DecisionResponse OpenAiDecisionsClient::decide(const DecisionRequest & request) 
 	}
 	result.choice = value;
 	result.confidence = numberOf(answer["confidence"]);
-	if(answer["scores"].isStruct())
-	{
-		for(const auto & [opt, val] : answer["scores"].Struct())
-			if(val.isNumber())
-				result.scores[opt] = val.Float();
-	}
-	else if(answer["probabilities"].isStruct())
-	{
-		for(const auto & [opt, val] : answer["probabilities"].Struct())
-			if(val.isNumber())
-				result.scores[opt] = val.Float();
-	}
+	parseScores(answer, result.scores);
 	result.ok = true;
 	return result;
 }
@@ -284,18 +283,7 @@ DecisionResponse OpenRouterDecisionsClient::decide(const DecisionRequest & reque
 	}
 	result.choice = answer["choice"].String();
 	result.confidence = numberOf(answer["confidence"]);
-	if(answer["scores"].isStruct())
-	{
-		for(const auto & [opt, val] : answer["scores"].Struct())
-			if(val.isNumber())
-				result.scores[opt] = val.Float();
-	}
-	else if(answer["probabilities"].isStruct())
-	{
-		for(const auto & [opt, val] : answer["probabilities"].Struct())
-			if(val.isNumber())
-				result.scores[opt] = val.Float();
-	}
+	parseScores(answer, result.scores);
 	result.ok = true;
 	return result;
 }

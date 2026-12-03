@@ -27,6 +27,7 @@
 #include "../../lib/GameLibrary.h"
 #include "../../lib/serializer/JsonSerializer.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
+#include "../../lib/texts/MetaString.h"
 
 #include <random>
 
@@ -75,11 +76,15 @@ BattleLabResultWindow::BattleLabResultWindow(BattleLabOutcome outcome_)
 
 	titleLabel = std::make_shared<CLabel>(pos.w / 2, 22, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, tr("vcmi.lobby.battleLab.result.title"));
 
-	const std::string winnerLine = boost::str(boost::format(tr("vcmi.lobby.battleLab.result.winner")) % outcome.winnerText);
-	winnerLabel = std::make_shared<CLabel>(24, 52, FONT_MEDIUM, ETextAlignment::CENTERLEFT, Colors::WHITE, winnerLine);
+	MetaString winnerLine;
+	winnerLine.appendTextID("vcmi.lobby.battleLab.result.winner");
+	winnerLine.replaceRawString(outcome.winnerText);
+	winnerLabel = std::make_shared<CLabel>(24, 52, FONT_MEDIUM, ETextAlignment::CENTERLEFT, Colors::WHITE, winnerLine.toString(&GAME->translator()));
 
-	const std::string roundsLine = boost::str(boost::format(tr("vcmi.lobby.battleLab.result.rounds")) % outcome.rounds);
-	roundsLabel = std::make_shared<CLabel>(pos.w - 24, 52, FONT_MEDIUM, ETextAlignment::CENTERRIGHT, Colors::YELLOW, roundsLine);
+	MetaString roundsLine;
+	roundsLine.appendTextID("vcmi.lobby.battleLab.result.rounds");
+	roundsLine.replaceNumber(outcome.rounds);
+	roundsLabel = std::make_shared<CLabel>(pos.w - 24, 52, FONT_MEDIUM, ETextAlignment::CENTERRIGHT, Colors::YELLOW, roundsLine.toString(&GAME->translator()));
 
 	std::string body;
 	for(int s = 0; s < 2; ++s)
@@ -88,11 +93,20 @@ BattleLabResultWindow::BattleLabResultWindow(BattleLabOutcome outcome_)
 		if(s > 0)
 			body += "\n\n";
 		body += "{" + side.label + "} (" + side.controllerName + ")\n";
-		body += boost::str(boost::format(tr("vcmi.lobby.battleLab.result.losses")) % formatCasualties(side.casualties) % side.aiValueLost);
+		MetaString lossesLine;
+		lossesLine.appendTextID("vcmi.lobby.battleLab.result.losses");
+		lossesLine.replaceRawString(formatCasualties(side.casualties));
+		lossesLine.replaceNumber(side.aiValueLost);
+		body += lossesLine.toString(&GAME->translator());
 		if(side.isModel)
 		{
-			body += "\n" + boost::str(boost::format(tr("vcmi.lobby.battleLab.result.spend"))
-				% side.controllerName % side.costUsd % side.calls % side.avgLatencyMs);
+			MetaString spendLine;
+			spendLine.appendTextID("vcmi.lobby.battleLab.result.spend");
+			spendLine.replaceRawString(side.controllerName);
+			spendLine.replaceRawString(boost::str(boost::format("$%.4f") % side.costUsd));
+			spendLine.replaceNumber(side.calls);
+			spendLine.replaceNumber(side.avgLatencyMs);
+			body += "\n" + spendLine.toString(&GAME->translator());
 		}
 	}
 

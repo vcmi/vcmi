@@ -95,6 +95,19 @@ std::string battleEstimateText(const AiRouter::ModelInfo * model)
 	return boost::str(boost::format(*cost < 0.01 ? "~$%.4f/battle" : (*cost < 0.1 ? "~$%.3f/battle" : "~$%.2f/battle")) % *cost);
 }
 
+std::string trPicker(const std::string & key)
+{
+	return LIBRARY->generaltexth->translate(key);
+}
+
+std::string trPickerFmt(const std::string & key, const std::vector<std::string> & args)
+{
+	MetaString str = MetaString::createFromTextID(key);
+	for(const auto & a : args)
+		str.replaceRawString(a);
+	return str.toString(&GAME->translator());
+}
+
 std::string price(double perToken)
 {
 	return boost::str(boost::format("$%.2f") % (perToken * 1e6));
@@ -113,7 +126,180 @@ struct OpponentCatalog::State
 	std::string routerError;
 	std::vector<AiRouter::ModelInfo> models;
 	std::function<void()> listener;
+
+	void appendRouterChoices(std::vector<OpponentChoice> & result, bool forBattle, const std::string & current) const;
 };
+
+void OpponentCatalog::State::appendRouterChoices(std::vector<OpponentChoice> & result, bool forBattle, const std::string & current) const
+{
+	auto addHeader = [&](const std::string & text)
+	{
+		OpponentChoice choice;
+		choice.label = header(text);
+		result.push_back(choice);
+	};
+	auto addStatus = [&](const std::string & text, const std::string & tooltip)
+	{
+		OpponentChoice choice;
+		choice.label = grey(text);
+		choice.tooltip = tooltip;
+		choice.reason = tooltip;
+		result.push_back(choice);
+	};
+
+	std::map<std::string, std::vector<const AiRouter::ModelInfo *>> chatByProvider;
+	std::vector<const AiRouter::ModelInfo *> decisionModels;
+	std::vector<const AiRouter::ModelInfo *> subscriptionModels;
+	for(const auto & model : models)
+	{
+		if(model.kind == AiRouter::ModelKind::DECISION)
+			decisionModels.push_back(&model);
+		else if(AiRouter::usesSubscription(model.opponentId))
+			subscriptionModels.push_back(&model);
+		else
+			chatByProvider[model.provider.empty() ? "other" : model.provider].push_back(&model);
+	}
+
+	auto addModel = [&](const AiRouter::ModelInfo & model)
+	{
+		OpponentChoice choice;
+		choice.id = model.opponentId;
+		const std::string name = AiRouter::displayName(model.opponentId);
+		choice.selectable = model.available;
+		const std::string estimate = forBattle
+			? battleEstimateText(&model)
+			: (AiRouter::usesSubscription(model.opponentId) ? "subscription" : estimateText({&model}, true));
+		choice.label = model.available ? (estimate.empty() ? name : name + "  " + grey(estimate)) : grey(name + " - " + model.unavailableReason);
+		choice.reason = model.available ? "" : trPickerFmt("vcmi.lobby.battleLab.picker.cantPick", {name, model.unavailableReason});
+		result.push_back(choice);
+	};
+
+	if(inProgress && !loadedOnce)
+	{
+		addHeader(trPicker("vcmi.lobby.battleLab.picker.aiModels"));
+		addStatus(trPicker("vcmi.lobby.battleLab.picker.loading"), trPicker("vcmi.lobby.battleLab.picker.loadingHelp"));
+	}
+	else if(!routerConfigured && (!forBattle || (chatByProvider.empty() && decisionModels.empty())))
+	{
+		addHeader(trPicker("vcmi.lobby.battleLab.picker.aiModels"));
+		addStatus(trPicker("vcmi.lobby.battleLab.picker.noRouter"), trPicker("vcmi.lobby.battleLab.picker.noRouterHelp"));
+	}
+	else if(routerConfigured && !routerOk)
+	{
+		addHeader(trPicker("vcmi.lobby.battleLab.picker.aiModels"));
+		addStatus(trPicker("vcmi.lobby.battleLab.picker.routerDown"), trPickerFmt("vcmi.lobby.battleLab.picker.routerDownHelp", {routerError}));
+	}
+
+	for(const auto & [provider, providerModels] : chatByProvider)
+	{
+		addHeader(trPickerFmt("vcmi.lobby.battleLab.picker.chatGroup", {provider}));
+		for(const auto * model : providerModels)
+			addModel(*model);
+	}
+
+	if(!subscriptionModels.empty())
+	{
+		addHeader(trPicker("vcmi.lobby.battleLab.picker.subscriptionGroup"));
+		if(forBattle)
+		{
+			// Subscriptions (Claude Code / Codex) are too slow per unit turn, so they are always greyed in battles (W14)
+			const std::string tooSlow = trPicker("vcmi.lobby.battleLab.subscriptionTooSlow");
+			std::set<std::string> seenClis;
+			for(const auto * model : subscriptionModels)
+			{
+				if(!seenClis.insert(model->router).second)
+					continue;
+				const std::string cliName = model->router == "cli-claude" ? "Claude Code" : "Codex";
+				addStatus(cliName + " - " + tooSlow, cliName + ": " + tooSlow);
+			}
+		}
+		else
+		{
+			std::set<std::string> unavailableClis;
+			for(const auto * model : subscriptionModels)
+			{
+				if(!model->available)
+				{
+					if(unavailableClis.insert(model->router).second)
+					{
+						const std::string cliName = model->router == "cli-claude" ? "Claude Code" : "Codex";
+						addStatus(cliName + " - " + model->unavailableReason, model->provider + " can't be used: " + model->unavailableReason + ".");
+					}
+					continue;
+				}
+				addModel(*model);
+			}
+		}
+	}
+
+	addHeader(trPicker("vcmi.lobby.battleLab.picker.decisionModels"));
+	for(const auto * model : decisionModels)
+		addModel(*model);
+	if(loadedOnce && config.openAiKey().empty())
+		addStatus(AiRouter::displayName("openai-decisions:gpt-6-luna") + " - no OPENAI_API_KEY", "GPT 6 Luna through OpenAI's Decisions API needs OPENAI_API_KEY (or a LiteLLM route).");
+	if(loadedOnce && config.openRouterKey().empty())
+		addStatus(AiRouter::displayName("openrouter-decisions:typesafe/jev-1.14") + " - no OPENROUTER_API_KEY", "Jev through OpenRouter needs OPENROUTER_API_KEY (or a LiteLLM route).");
+
+	if(!forBattle)
+	{
+		// Composites: the slot's chat model plays the turns, a decision model the battles
+		std::optional<AiRouter::OpponentId> currentChat;
+		if(auto currentId = AiRouter::OpponentId::parse(current))
+		{
+			if(auto parts = currentId->compositeParts())
+				currentChat = parts->first;
+			else if(currentId->isModel() && currentId->kind() == AiRouter::ModelKind::CHAT)
+				currentChat = currentId;
+		}
+		std::vector<const AiRouter::ModelInfo *> usableDeciders;
+		for(const auto * model : decisionModels)
+			if(model->available)
+				usableDeciders.push_back(model);
+		if(!usableDeciders.empty())
+		{
+			addHeader("Chat model + decision-model battles");
+			if(currentChat)
+			{
+				for(const auto * decider : usableDeciders)
+				{
+					OpponentChoice choice;
+					choice.id = "composite:" + currentChat->toString() + "+" + decider->opponentId;
+					choice.label = AiRouter::displayName(choice.id);
+					const AiRouter::ModelInfo * chatInfo = nullptr;
+					for(const auto & model : models)
+						if(model.opponentId == currentChat->toString())
+							chatInfo = &model;
+					const std::string estimate = estimateText({chatInfo, decider}, true);
+					if(!estimate.empty())
+						choice.label += "  " + grey(estimate);
+					choice.selectable = true;
+					result.push_back(choice);
+				}
+			}
+			else
+				addStatus("Pick a chat model first", "Choose a chat model for this slot, then open the picker again to let a decision model play its battles.");
+		}
+	}
+
+	if(settings["ai"]["modelOpponents"]["showExternalBots"].Bool())
+	{
+		addHeader(trPicker("vcmi.lobby.battleLab.picker.externalBot"));
+		OpponentChoice choice;
+		const int port = static_cast<int>(settings["ai"]["modelOpponents"]["externalBotPort"].Integer());
+		choice.id = "external:" + std::to_string(port > 0 ? port : 7777);
+		choice.label = AiRouter::displayName(choice.id);
+		choice.selectable = true;
+		result.push_back(choice);
+	}
+
+	{
+		OpponentChoice choice;
+		choice.refresh = true;
+		choice.label = trPicker("vcmi.lobby.battleLab.picker.refresh");
+		choice.tooltip = trPicker("vcmi.lobby.battleLab.picker.refreshHelp");
+		result.push_back(choice);
+	}
+}
 
 OpponentCatalog::OpponentCatalog()
 	: state(std::make_shared<State>())
@@ -220,22 +406,11 @@ std::string OpponentCatalog::routerStatus() const
 std::vector<OpponentChoice> OpponentCatalog::choices(const std::string & current) const
 {
 	std::vector<OpponentChoice> result;
-	auto addHeader = [&](const std::string & text)
 	{
-		OpponentChoice choice;
-		choice.label = header(text);
-		result.push_back(choice);
-	};
-	auto addStatus = [&](const std::string & text, const std::string & tooltip)
-	{
-		OpponentChoice choice;
-		choice.label = grey(text);
-		choice.tooltip = tooltip;
-		choice.reason = tooltip;
-		result.push_back(choice);
-	};
-
-	addHeader("VCMI");
+		OpponentChoice hdr;
+		hdr.label = header(trPicker("vcmi.lobby.battleLab.picker.vcmiGroup"));
+		result.push_back(hdr);
+	}
 	{
 		OpponentChoice choice;
 		choice.id = "builtin:Nullkiller2";
@@ -246,175 +421,32 @@ std::vector<OpponentChoice> OpponentCatalog::choices(const std::string & current
 	}
 
 	std::lock_guard lock(state->mx);
-
-	// Chat models, by provider
-	std::map<std::string, std::vector<const AiRouter::ModelInfo *>> chatByProvider;
-	std::vector<const AiRouter::ModelInfo *> decisionModels;
-	std::vector<const AiRouter::ModelInfo *> subscriptionModels;
-	for(const auto & model : state->models)
-	{
-		if(model.kind == AiRouter::ModelKind::DECISION)
-			decisionModels.push_back(&model);
-		else if(AiRouter::usesSubscription(model.opponentId))
-			subscriptionModels.push_back(&model);
-		else
-			chatByProvider[model.provider.empty() ? "other" : model.provider].push_back(&model);
-	}
-	auto addModel = [&](const AiRouter::ModelInfo & model)
-	{
-		OpponentChoice choice;
-		choice.id = model.opponentId;
-		const std::string name = AiRouter::displayName(model.opponentId);
-		choice.selectable = model.available;
-		const std::string estimate = AiRouter::usesSubscription(model.opponentId) ? "subscription" : estimateText({&model}, true);
-		choice.label = model.available ? (estimate.empty() ? name : name + "  " + grey(estimate)) : grey(name + " - " + model.unavailableReason);
-		choice.reason = model.available ? "" : name + " can't be picked: " + model.unavailableReason + ".";
-		result.push_back(choice);
-	};
-
-	if(state->inProgress && !state->loadedOnce)
-	{
-		addHeader("AI models");
-		addStatus("Loading the model list...", "The list of models is being asked from the AI router.");
-	}
-	else if(!state->routerConfigured)
-	{
-		addHeader("AI models");
-		addStatus("No AI router configured", "Set VCMI_AI_ROUTER_URL and VCMI_AI_ROUTER_KEY in ai.env in the VCMI config folder (see AI/.env.example), then refresh.");
-	}
-	else if(!state->routerOk)
-	{
-		addHeader("AI models");
-		addStatus("AI router unreachable", "The AI router did not answer: " + state->routerError + ". Check its URL and key, then refresh.");
-	}
-	for(const auto & [provider, models] : chatByProvider)
-	{
-		addHeader("Chat models: " + provider);
-		for(const auto * model : models)
-			addModel(*model);
-	}
-
-	// Never preselected: the host picks it here, and confirms a notice the first time (W12)
-	if(!subscriptionModels.empty())
-	{
-		addHeader("Your subscription");
-		std::set<std::string> unavailableClis;
-		for(const auto * model : subscriptionModels)
-		{
-			// a CLI that can't be used gets one line with the reason, not one per model
-			if(!model->available)
-			{
-				if(unavailableClis.insert(model->router).second)
-				{
-					const std::string cliName = model->router == "cli-claude" ? "Claude Code" : "Codex";
-					addStatus(cliName + " - " + model->unavailableReason, model->provider + " can't be used: " + model->unavailableReason + ".");
-				}
-				continue;
-			}
-			addModel(*model);
-		}
-	}
-
-	addHeader("Decision models");
-	for(const auto * model : decisionModels)
-		addModel(*model);
-	// The direct decision models need their own keys; say so when they are missing
-	if(state->loadedOnce && state->config.openAiKey().empty())
-		addStatus(AiRouter::displayName("openai-decisions:gpt-6-luna") + " - no OPENAI_API_KEY", "GPT 6 Luna through OpenAI's Decisions API needs OPENAI_API_KEY (or a LiteLLM route).");
-	if(state->loadedOnce && state->config.openRouterKey().empty())
-		addStatus(AiRouter::displayName("openrouter-decisions:typesafe/jev-1.14") + " - no OPENROUTER_API_KEY", "Jev through OpenRouter needs OPENROUTER_API_KEY (or a LiteLLM route).");
-
-	// Composites: the slot's chat model plays the turns, a decision model the battles
-	std::optional<AiRouter::OpponentId> currentChat;
-	if(auto currentId = AiRouter::OpponentId::parse(current))
-	{
-		if(auto parts = currentId->compositeParts())
-			currentChat = parts->first;
-		else if(currentId->isModel() && currentId->kind() == AiRouter::ModelKind::CHAT)
-			currentChat = currentId;
-	}
-	std::vector<const AiRouter::ModelInfo *> usableDeciders;
-	for(const auto * model : decisionModels)
-		if(model->available)
-			usableDeciders.push_back(model);
-	if(!usableDeciders.empty())
-	{
-		addHeader("Chat model + decision-model battles");
-		if(currentChat)
-		{
-			for(const auto * decider : usableDeciders)
-			{
-				OpponentChoice choice;
-				choice.id = "composite:" + currentChat->toString() + "+" + decider->opponentId;
-				choice.label = AiRouter::displayName(choice.id);
-				const AiRouter::ModelInfo * chatInfo = nullptr;
-				for(const auto & model : state->models)
-					if(model.opponentId == currentChat->toString())
-						chatInfo = &model;
-				const std::string estimate = estimateText({chatInfo, decider}, true);
-				if(!estimate.empty())
-					choice.label += "  " + grey(estimate);
-				choice.selectable = true;
-				result.push_back(choice);
-			}
-		}
-		else
-			addStatus("Pick a chat model first", "Choose a chat model for this slot, then open the picker again to let a decision model play its battles.");
-	}
-
-	if(settings["ai"]["modelOpponents"]["showExternalBots"].Bool())
-	{
-		addHeader("External bot");
-		OpponentChoice choice;
-		const int port = static_cast<int>(settings["ai"]["modelOpponents"]["externalBotPort"].Integer());
-		choice.id = "external:" + std::to_string(port > 0 ? port : 7777);
-		choice.label = AiRouter::displayName(choice.id);
-		choice.selectable = true;
-		result.push_back(choice);
-	}
-
-	{
-		OpponentChoice choice;
-		choice.refresh = true;
-		choice.label = "{Refresh the model list}";
-		choice.tooltip = "Ask the AI router for its models again.";
-		result.push_back(choice);
-	}
-
-	// Tooltips need the lock released (describe takes it), so fill them in afterwards
+	state->appendRouterChoices(result, false, current);
 	return result;
 }
 
-std::vector<OpponentChoice> OpponentCatalog::battleChoices(const std::string & current, bool allowHuman) const
+std::vector<OpponentChoice> OpponentCatalog::battleChoices(bool allowHuman) const
 {
 	std::vector<OpponentChoice> result;
-	auto addHeader = [&](const std::string & text)
-	{
-		OpponentChoice choice;
-		choice.label = header(text);
-		result.push_back(choice);
-	};
-	auto addStatus = [&](const std::string & text, const std::string & tooltip)
-	{
-		OpponentChoice choice;
-		choice.label = grey(text);
-		choice.tooltip = tooltip;
-		choice.reason = tooltip;
-		result.push_back(choice);
-	};
-
 	if(allowHuman)
 	{
-		addHeader(LIBRARY->generaltexth->translate("vcmi.lobby.battleLab.controller.human"));
+		OpponentChoice hdr;
+		hdr.label = header(trPicker("vcmi.lobby.battleLab.controller.human"));
+		result.push_back(hdr);
+
 		OpponentChoice choice;
 		choice.id = "human";
-		choice.label = LIBRARY->generaltexth->translate("vcmi.lobby.battleLab.controller.human");
-		choice.tooltip = LIBRARY->generaltexth->translate("vcmi.lobby.battleLab.controller.human.help");
+		choice.label = trPicker("vcmi.lobby.battleLab.controller.human");
+		choice.tooltip = trPicker("vcmi.lobby.battleLab.controller.human.help");
 		choice.selectable = true;
 		result.push_back(choice);
 	}
 
-	addHeader("VCMI");
+	{
+		OpponentChoice hdr;
+		hdr.label = header(trPicker("vcmi.lobby.battleLab.picker.vcmiGroup"));
+		result.push_back(hdr);
+	}
 	for(const std::string & aiName : {"BattleAI", "StupidAI", "MMAI"})
 	{
 		if(!AIFactory::isAvailableBattleAI(aiName))
@@ -427,97 +459,7 @@ std::vector<OpponentChoice> OpponentCatalog::battleChoices(const std::string & c
 	}
 
 	std::lock_guard lock(state->mx);
-
-	std::map<std::string, std::vector<const AiRouter::ModelInfo *>> chatByProvider;
-	std::vector<const AiRouter::ModelInfo *> decisionModels;
-	std::vector<const AiRouter::ModelInfo *> subscriptionModels;
-	for(const auto & model : state->models)
-	{
-		if(model.kind == AiRouter::ModelKind::DECISION)
-			decisionModels.push_back(&model);
-		else if(AiRouter::usesSubscription(model.opponentId))
-			subscriptionModels.push_back(&model);
-		else
-			chatByProvider[model.provider.empty() ? "other" : model.provider].push_back(&model);
-	}
-
-	auto addBattleModel = [&](const AiRouter::ModelInfo & model)
-	{
-		OpponentChoice choice;
-		choice.id = model.opponentId;
-		const std::string name = AiRouter::displayName(model.opponentId);
-		choice.selectable = model.available;
-		const std::string estimate = battleEstimateText(&model);
-		choice.label = model.available ? (estimate.empty() ? name : name + "  " + grey(estimate)) : grey(name + " - " + model.unavailableReason);
-		choice.reason = model.available ? "" : name + " can't be picked: " + model.unavailableReason + ".";
-		result.push_back(choice);
-	};
-
-	if(state->inProgress && !state->loadedOnce)
-	{
-		addHeader("AI models");
-		addStatus("Loading the model list...", "The list of models is being asked from the AI router.");
-	}
-	else if(!state->routerConfigured && chatByProvider.empty() && decisionModels.empty())
-	{
-		addHeader("AI models");
-		addStatus("No AI router configured", "Set VCMI_AI_ROUTER_URL and VCMI_AI_ROUTER_KEY in ai.env in the VCMI config folder (see AI/.env.example), then refresh.");
-	}
-	else if(state->routerConfigured && !state->routerOk)
-	{
-		addHeader("AI models");
-		addStatus("AI router unreachable", "The AI router did not answer: " + state->routerError + ". Check its URL and key, then refresh.");
-	}
-
-	for(const auto & [provider, models] : chatByProvider)
-	{
-		addHeader("Chat models: " + provider);
-		for(const auto * model : models)
-			addBattleModel(*model);
-	}
-
-	// Subscriptions (Claude Code / Codex) are too slow per unit turn, so they are always greyed in battles (W14)
-	if(!subscriptionModels.empty())
-	{
-		addHeader("Your subscription");
-		const std::string tooSlow = LIBRARY->generaltexth->translate("vcmi.lobby.battleLab.subscriptionTooSlow");
-		std::set<std::string> seenClis;
-		for(const auto * model : subscriptionModels)
-		{
-			if(!seenClis.insert(model->router).second)
-				continue;
-			const std::string cliName = model->router == "cli-claude" ? "Claude Code" : "Codex";
-			addStatus(cliName + " - " + tooSlow, cliName + ": " + tooSlow);
-		}
-	}
-
-	addHeader("Decision models");
-	for(const auto * model : decisionModels)
-		addBattleModel(*model);
-	if(state->loadedOnce && state->config.openAiKey().empty())
-		addStatus(AiRouter::displayName("openai-decisions:gpt-6-luna") + " - no OPENAI_API_KEY", "GPT 6 Luna through OpenAI's Decisions API needs OPENAI_API_KEY (or a LiteLLM route).");
-	if(state->loadedOnce && state->config.openRouterKey().empty())
-		addStatus(AiRouter::displayName("openrouter-decisions:typesafe/jev-1.14") + " - no OPENROUTER_API_KEY", "Jev through OpenRouter needs OPENROUTER_API_KEY (or a LiteLLM route).");
-
-	if(settings["ai"]["modelOpponents"]["showExternalBots"].Bool())
-	{
-		addHeader("External bot");
-		OpponentChoice choice;
-		const int port = static_cast<int>(settings["ai"]["modelOpponents"]["externalBotPort"].Integer());
-		choice.id = "external:" + std::to_string(port > 0 ? port : 7777);
-		choice.label = AiRouter::displayName(choice.id);
-		choice.selectable = true;
-		result.push_back(choice);
-	}
-
-	{
-		OpponentChoice choice;
-		choice.refresh = true;
-		choice.label = "{Refresh the model list}";
-		choice.tooltip = "Ask the AI router for its models again.";
-		result.push_back(choice);
-	}
-
+	state->appendRouterChoices(result, true, {});
 	return result;
 }
 

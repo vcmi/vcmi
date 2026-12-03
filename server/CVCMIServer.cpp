@@ -669,13 +669,17 @@ void CVCMIServer::updateStartInfoOnMapChange(std::shared_ptr<CMapInfo> mapInfo, 
 			if(hasExplicitController)
 			{
 				auto humanIt = playerNames.cbegin();
+				// Multiplayer guest lobby: when 2+ human clients are connected and side 2 wasn't explicitly set to a model,
+				// keep side 2 for the second human instead of giving it to the default AI.
+				const bool twoHumansConnected = playerNames.size() >= 2;
 				for(int side = 0; side < 2; ++side)
 				{
 					auto it = si->playerInfos.find(PlayerColor(side));
 					if(it == si->playerInfos.end())
 						continue;
 					const std::string & ctrl = battleOnlyModeStartInfo->controller[side];
-					if(ctrl == "human" && humanIt != playerNames.cend())
+					const bool assignSecondHuman = (side == 1 && twoHumansConnected && (ctrl.empty() || ctrl == "builtin:BattleAI" || ctrl == "human"));
+					if((ctrl == "human" || assignSecondHuman) && humanIt != playerNames.cend())
 					{
 						setPlayerConnectedId(it->second, humanIt++->first);
 						it->second.opponent.clear();
@@ -683,7 +687,15 @@ void CVCMIServer::updateStartInfoOnMapChange(std::shared_ptr<CMapInfo> mapInfo, 
 					else
 					{
 						setPlayerConnectedId(it->second, PlayerConnectionID::PLAYER_AI);
-						it->second.opponent = (ctrl == "human" || ctrl == "ai") ? "" : ctrl;
+						if(ctrl == "human" || ctrl == "ai" || ctrl.empty())
+							it->second.opponent = "builtin:BattleAI";
+						else if(AiRouter::OpponentId::parse(ctrl) && !AiRouter::usesSubscription(ctrl))
+							it->second.opponent = ctrl;
+						else
+						{
+							logNetwork->warn("Ignoring invalid battle controller '%s' for side %d; using builtin:BattleAI", ctrl, side);
+							it->second.opponent = "builtin:BattleAI";
+						}
 					}
 				}
 			}

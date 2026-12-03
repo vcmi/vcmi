@@ -313,6 +313,13 @@ public:
 
 	BattleOnlyModeStartInfo();
 
+	/// Validates that this setup has a terrain or town, an attacker hero, and a defender (hero or siege garrison).
+	/// Returns empty string if valid, or a short reason describing what is missing.
+	std::string validate() const;
+	/// Parses a JSON battle setup file strictly (with JsonParser) and validates required fields.
+	/// Throws std::runtime_error identifying the file on any syntax or validation error.
+	static BattleOnlyModeStartInfo loadFromJsonFile(const std::string & path);
+
 	void serializeJson(JsonSerializeFormat & handler);
 
 	template <typename Handler> void serialize(Handler &h)

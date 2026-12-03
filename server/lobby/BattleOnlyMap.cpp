@@ -16,6 +16,7 @@
 #include "../../lib/VCMIDirs.h"
 #include "../../lib/callback/EditorCallback.h"
 #include "../../lib/entities/artifact/CArtifact.h"
+#include "../../lib/entities/building/CBuilding.h"
 #include "../../lib/entities/faction/CTown.h"
 #include "../../lib/entities/hero/CHero.h"
 #include "../../lib/entities/hero/CHeroClass.h"
@@ -143,13 +144,34 @@ std::string BattleOnlyMap::write(const BattleOnlyModeStartInfo & startInfo)
 		auto townObj = std::dynamic_pointer_cast<CGTownInstance>(obj);
 		obj->setOwner(PlayerColor(1));
 		obj->pos = int3(5, 5, 0);
-		townObj->addBuilding(BuildingID::VILLAGE_HALL);
-		if(startInfo.fortLevel >= BattleOnlyModeStartInfo::EFortLevel::FORT)
-			townObj->addBuilding(BuildingID::FORT);
-		if(startInfo.fortLevel >= BattleOnlyModeStartInfo::EFortLevel::CITADEL)
-			townObj->addBuilding(BuildingID::CITADEL);
-		if(startInfo.fortLevel >= BattleOnlyModeStartInfo::EFortLevel::CASTLE)
-			townObj->addBuilding(BuildingID::CASTLE);
+		// Build all town buildings (for full town level / arrow tower damage and defensive specials),
+		// omitting fortifications above the chosen fortLevel and any building that depends on them.
+		std::set<BuildingID> excludedForts;
+		if(startInfo.fortLevel < BattleOnlyModeStartInfo::EFortLevel::FORT)
+			excludedForts.insert(BuildingID::FORT);
+		if(startInfo.fortLevel < BattleOnlyModeStartInfo::EFortLevel::CITADEL)
+			excludedForts.insert(BuildingID::CITADEL);
+		if(startInfo.fortLevel < BattleOnlyModeStartInfo::EFortLevel::CASTLE)
+			excludedForts.insert(BuildingID::CASTLE);
+
+		const auto & townBuildings = townObj->getTown()->buildings;
+		auto dependsOnExcluded = [&](BuildingID bid) -> bool
+		{
+			if(excludedForts.count(bid))
+				return true;
+			auto it = townBuildings.find(bid);
+			if(it == townBuildings.end() || !it->second)
+				return false;
+			return !it->second->requirements.test([&](const BuildingID & req)
+			{
+				return !excludedForts.count(req);
+			});
+		};
+		for(const auto & building : townObj->getTown()->getAllBuildings())
+		{
+			if(!dependsOnExcluded(building))
+				townObj->addBuilding(building);
+		}
 		if(startInfo.selectedHero[1] == HeroTypeID::NONE)
 		{
 			for(int slot = 0; slot < GameConstants::ARMY_SIZE; slot++)

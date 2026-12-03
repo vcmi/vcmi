@@ -430,7 +430,8 @@ void randomizeSetup(BattleOnlyModeStartInfo & setup, const std::array<bool, 2> &
 	std::mt19937 rng(seed);
 	setup.setupSeed = static_cast<int64_t>(seed);
 
-	if(!lockBattlefield)
+	// Only fill fields the player has not set (or has not locked).
+	if(!lockBattlefield && setup.selectedTerrain == TerrainId::NONE && setup.selectedTown == FactionID::ANY)
 	{
 		std::vector<const TerrainType *> terrains;
 		for(const auto * t : LIBRARY->terrainTypeHandler->getObjects())
@@ -465,15 +466,19 @@ void randomizeSetup(BattleOnlyModeStartInfo & setup, const std::array<bool, 2> &
 	{
 		if(lockedSides[side])
 			continue;
-		if(!heroes.empty())
+
+		const bool heroWasUnset = setup.selectedHero[side] == HeroTypeID::NONE;
+		if(heroWasUnset && !heroes.empty())
 		{
 			HeroTypeID picked = heroes[std::uniform_int_distribution<size_t>(0, heroes.size() - 1)(rng)];
 			if(side == 1 && picked == setup.selectedHero[0] && heroes.size() > 1)
 				picked = heroes[(std::find(heroes.begin(), heroes.end(), picked) - heroes.begin() + 1) % heroes.size()];
 			setup.selectedHero[side] = picked;
+			applyHeroPreset(setup, side, tier, seed + static_cast<uint32_t>(side * 97));
 		}
-		applyHeroPreset(setup, side, tier, seed + static_cast<uint32_t>(side * 97));
-		applyArmyPreset(setup, side, tier, seed + static_cast<uint32_t>(side * 193));
+
+		if(armyAiValue(setup, side) == 0)
+			applyArmyPreset(setup, side, tier, seed + static_cast<uint32_t>(side * 193));
 	}
 }
 
@@ -552,20 +557,7 @@ boost::filesystem::path saveSetupFile(const BattleOnlyModeStartInfo & setup, con
 
 void loadSetupFile(const boost::filesystem::path & file, BattleOnlyModeStartInfo & out)
 {
-	std::ifstream in(file.string());
-	if(!in)
-		throw std::runtime_error("Cannot open battle setup file: " + file.string());
-	std::stringstream buffer;
-	buffer << in.rdbuf();
-	const std::string content = buffer.str();
-	JsonNode node(content.data(), content.size(), file.string());
-	node.setModScope(ModScope::scopeGame());
-
-	BattleOnlyModeStartInfo loaded;
-	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
-	JsonDeserializer handler(nullptr, resolver, node);
-	loaded.serializeJson(handler);
-	out = std::move(loaded);
+	out = BattleOnlyModeStartInfo::loadFromJsonFile(file.string());
 }
 
 std::vector<boost::filesystem::path> listSetupFiles()
