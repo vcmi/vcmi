@@ -1015,6 +1015,7 @@ bool Nullkiller::executeTask(const Goals::TTask & task)
 
 	makingTurnInterruption.interruptionPoint();
 	logAi->debug("Trying to realize %s (value %2.3f)", taskDescr, task->priority);
+	const int sentRequestsBefore = aiGw->sentRequestsCount;
 
 	try
 	{
@@ -1031,6 +1032,14 @@ bool Nullkiller::executeTask(const Goals::TTask & task)
 		invalidatePathfinderData();
 		logAi->error("Failed to realize subgoal of type %s.", taskDescr);
 		logAi->error("The error message was: %s", e.what());
+		return false;
+	}
+
+	// game state is unchanged, so the same task would be selected again on every following pass
+	if(activePathHeroID.hasValue() && aiGw->sentRequestsCount == sentRequestsBefore)
+	{
+		logAi->warn("Task %s sent no requests to the server. Treating it as failed.", taskDescr);
+		lastTaskFailureHadPath = rememberActivePathFailure();
 		return false;
 	}
 

@@ -99,6 +99,7 @@ EvaluationContext::EvaluationContext(const Nullkiller* aiNk)
 	isHero(false),
 	isEnemy(false),
 	isOneWayPortalProbe(false),
+	knownToFail(false),
 	explorePriority(0),
 	powerRatio(0)
 {
@@ -1077,6 +1078,9 @@ public:
 		Goals::ExecuteHeroChain & chain = dynamic_cast<Goals::ExecuteHeroChain &>(*task);
 		const AIPath & path = chain.getPath();
 
+		if(path.targetHero && aiNk->isDestinationKnownToFail(path.targetHero->id, path.targetTile()))
+			evaluationContext.knownToFail = true;
+
 		if (vstd::isAlmostZero(path.movementCost()))
 			return;
 
@@ -1481,6 +1485,9 @@ float PriorityEvaluator::evaluate(
 {
 	if(task->goalType == Goals::ATTACK_ONE_WAY_PORTAL_GUARD)
 		return priorityTier == PriorityTier::ESCAPE ? 1.0f : 0.0f;
+
+	if(evaluationContext.knownToFail)
+		return 0;
 
 	const bool amIWithoutCastle = aiNk->cc->getPlayerState(aiNk->playerID)->daysWithoutCastle.has_value();
 	double result = 0;

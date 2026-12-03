@@ -94,6 +94,8 @@ public:
 	ObjectInstanceID selectedObject;
 	/// result of the last adventure spell cast request, set before a waiting caller is released
 	std::atomic<bool> lastAdventureCastSucceeded = true;
+	/// number of requests sent to the server, excluding answers to questions
+	std::atomic<int> sentRequestsCount = 0;
 
 	std::unique_ptr<Nullkiller> nullkiller;
 
