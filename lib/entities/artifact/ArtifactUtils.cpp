@@ -206,6 +206,72 @@ DLL_LINKAGE bool ArtifactUtils::isBackpackFreeSlots(const CArtifactSet * target,
 		return false;
 }
 
+DLL_LINKAGE std::optional<ArtifactUtils::ArtifactEquipPlan> ArtifactUtils::getArtifactEquipPlan(const CArtifactSet & target, const CArtifactInstance & artifact, const ArtifactPosition & slot)
+{
+	if(target.bearerType() != ArtBearer::HERO || !ArtifactUtils::isSlotEquipment(slot))
+		return std::nullopt;
+
+	CArtifactFittingSet fittingSet(target);
+	std::vector<ArtifactPosition> removableSlots;
+
+	for(const auto & wornArtifact : target.artifactsWorn)
+		if(ArtifactUtils::isArtRemovable(wornArtifact))
+			removableSlots.push_back(wornArtifact.first);
+
+	for(const auto & removableSlot : removableSlots)
+		fittingSet.removeArtifact(removableSlot);
+
+	if(!artifact.canBePutAt(&fittingSet, slot))
+		return std::nullopt;
+
+	ArtifactEquipPlan result;
+	result.occupiedSlots.push_back(slot);
+	const auto placement = fittingSet.putArtifact(slot, &artifact);
+
+	for(const auto & placedPart : placement)
+		if(ArtifactUtils::isSlotEquipment(placedPart.second))
+			result.occupiedSlots.push_back(placedPart.second);
+
+	vstd::removeDuplicates(result.occupiedSlots);
+	for(const auto & occupiedSlot : result.occupiedSlots)
+	{
+		const auto * slotInfo = target.getSlot(occupiedSlot);
+		if(!slotInfo || !slotInfo->getArt())
+			continue;
+
+		ArtifactPosition displacedSlot = occupiedSlot;
+		if(slotInfo->locked)
+		{
+			displacedSlot = ArtifactPosition::PRE_FIRST;
+			for(const auto & wornArtifact : target.artifactsWorn)
+				if(!wornArtifact.second.locked && wornArtifact.second.getArt()->isPart(slotInfo->getArt()))
+				{
+					displacedSlot = wornArtifact.first;
+					break;
+				}
+		}
+
+		if(displacedSlot == ArtifactPosition::PRE_FIRST)
+			return std::nullopt;
+
+		const auto displacedArtifact = target.artifactsWorn.find(displacedSlot);
+		if(displacedArtifact == target.artifactsWorn.end() || !ArtifactUtils::isArtRemovable(*displacedArtifact) || displacedArtifact->second.getArt()->getType()->isBig())
+			return std::nullopt;
+
+		result.displacedArtifactSlots.push_back(displacedSlot);
+	}
+
+	vstd::removeDuplicates(result.displacedArtifactSlots);
+	if(!result.displacedArtifactSlots.empty() && !ArtifactUtils::isBackpackFreeSlots(&target, result.displacedArtifactSlots.size()))
+		return std::nullopt;
+
+	result.requiresBulkMove = !result.displacedArtifactSlots.empty() && artifact.getType()->hasParts();
+	for(const auto & displacedSlot : result.displacedArtifactSlots)
+		result.requiresBulkMove |= target.getArt(displacedSlot)->getType()->hasParts();
+
+	return result;
+}
+
 DLL_LINKAGE bool ArtifactUtils::isCombinationDisabled(const IGameSettings & settings, const ArtifactID & combinedArtifact)
 {
 	for(const auto & entry : settings.getValue(EGameSettings::ARTIFACTS_DISABLED_COMBINATIONS).Vector())

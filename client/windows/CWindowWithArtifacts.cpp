@@ -205,7 +205,7 @@ void CWindowWithArtifacts::markPossibleSlots() const
 				continue;
 
 			if(getHeroPickedArtifact() == hero || !std::dynamic_pointer_cast<CArtifactsOfHeroKingdom>(artSet))
-				artSet->markPossibleSlots(pickedArtInst->getType(), hero->tempOwner == GAME->interface()->playerID);
+				artSet->markPossibleSlots(pickedArtInst, hero->tempOwner == GAME->interface()->playerID);
 		}
 	}
 }
@@ -257,6 +257,8 @@ void CWindowWithArtifacts::putPickedArtifact(const CGHeroInstance & curHero, con
 	const auto pickedArt = getPickedArtifact();
 	auto srcLoc = ArtifactLocation(heroArtOwner->id, ArtifactPosition::TRANSITION_POS);
 	auto dstLoc = ArtifactLocation(curHero.id, targetSlot);
+	const bool isSpecialEquipAttempt = curHero.id == heroArtOwner->id && ArtifactUtils::isSlotEquipment(targetSlot)	&& srcLoc.slot == ArtifactPosition::TRANSITION_POS;
+	const auto equipPlan = isSpecialEquipAttempt ? ArtifactUtils::getArtifactEquipPlan(curHero, *pickedArt, targetSlot) : std::nullopt;
 
 	if(ArtifactUtils::isSlotBackpack(dstLoc.slot))
 	{
@@ -276,8 +278,30 @@ void CWindowWithArtifacts::putPickedArtifact(const CGHeroInstance & curHero, con
 				GAME->interface()->showInfoDialog(LIBRARY->generaltexth->translate("core.genrltxt.152"));
 		}
 	}
+	else if(equipPlan && equipPlan->requiresBulkMove && curHero.tempOwner == GAME->interface()->playerID)
+	{
+		std::vector<std::shared_ptr<CComponent>> equippedComponents;
+		auto equippedArtifact = std::make_shared<CComponent>(ComponentType::ARTIFACT, pickedArt->getTypeId());
+		equippedComponents.push_back(equippedArtifact);
+		std::vector<std::shared_ptr<CComponent>> displacedComponents;
+
+		for(const auto & displacedSlot : equipPlan->displacedArtifactSlots)
+		{
+			const auto * displacedArtifact = curHero.getArt(displacedSlot);
+			displacedComponents.push_back(std::make_shared<CComponent>(ComponentType::ARTIFACT, displacedArtifact->getTypeId()));
+		}
+
+		auto components = std::make_shared<CComponentGroupBox>(std::vector<CComponentGroupBox::Group>
+		{
+			{ "", equippedComponents },
+			{ LIBRARY->generaltexth->translate("vcmi.heroWindow.equipArtifact.displacedArtifacts"), displacedComponents }
+		});
+
+		MetaString message = MetaString::createFromTextID("vcmi.heroWindow.equipArtifact.confirm");
+		GAME->interface()->showYesNoDialogWithComponentBox(message.toString(&GAME->translator()), [srcLoc, dstLoc]() { GAME->interface()->cb->swapArtifacts(srcLoc, dstLoc); }, nullptr, components);
+	}
 	// Check if artifact transfer is possible
-	else if(pickedArt->canBePutAt(&curHero, dstLoc.slot, true) && (!curHero.getArt(targetSlot) || curHero.tempOwner == GAME->interface()->playerID))
+	else if((!isSpecialEquipAttempt || equipPlan) && pickedArt->canBePutAt(&curHero, dstLoc.slot, true) && (!curHero.getArt(targetSlot) || curHero.tempOwner == GAME->interface()->playerID))
 	{
 		GAME->interface()->cb->swapArtifacts(srcLoc, dstLoc);
 	}

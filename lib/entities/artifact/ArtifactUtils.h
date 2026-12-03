@@ -12,12 +12,20 @@
 #include "../../constants/EntityIdentifiers.h"
 
 class CGHeroInstance;
+class CArtifactInstance;
 class CArtifactSet;
 class IGameSettings;
 struct ArtSlotInfo;
 
 namespace ArtifactUtils
 {
+	struct DLL_LINKAGE ArtifactEquipPlan
+	{
+		std::vector<ArtifactPosition> occupiedSlots;
+		std::vector<ArtifactPosition> displacedArtifactSlots;
+		bool requiresBulkMove = false;
+	};
+
 	DLL_LINKAGE bool checkIfSlotValid(const CArtifactSet & artSet, const ArtifactPosition & slot);
 	DLL_LINKAGE ArtifactPosition getArtAnyPosition(const CArtifactSet * target, const ArtifactID & aid);
 	DLL_LINKAGE ArtifactPosition getArtEquippedPosition(const CArtifactSet * target, const ArtifactID & aid);
@@ -32,6 +40,7 @@ namespace ArtifactUtils
 	DLL_LINKAGE bool isSlotBackpack(const ArtifactPosition & slot);
 	DLL_LINKAGE bool isSlotEquipment(const ArtifactPosition & slot);
 	DLL_LINKAGE bool isBackpackFreeSlots(const CArtifactSet * target, const size_t reqSlots = 1);
+	DLL_LINKAGE std::optional<ArtifactEquipPlan> getArtifactEquipPlan(const CArtifactSet & target, const CArtifactInstance & artifact, const ArtifactPosition & slot);
 	DLL_LINKAGE std::vector<const CArtifact*> assemblyPossibilities(const IGameSettings & settings, const CArtifactSet * artSet, const ArtifactID & aid, const bool onlyEquiped = false);
 	DLL_LINKAGE bool isCombinationDisabled(const IGameSettings & settings, const ArtifactID & combinedArtifact);
 	DLL_LINKAGE void insertScrrollSpellName(std::string & description, const SpellID & sid);

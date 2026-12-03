@@ -528,6 +528,8 @@
 	"vcmi.heroOverview.spells": "Spells",
 	"vcmi.heroOverview.startingArmy": "Starting Units",
 	"vcmi.heroOverview.warMachine": "War Machines",
+	"vcmi.heroWindow.equipArtifact.confirm": "Do you want to equip this artifact?",
+	"vcmi.heroWindow.equipArtifact.displacedArtifacts": "The following artifacts will be moved to the backpack.",
 	"vcmi.heroWindow.fusingArtifact.fusing": "You possess all of the components needed for the fusion of the %s. Do you wish to perform the fusion? {All components will be consumed upon fusion.}",
 	"vcmi.heroWindow.lockedartifact.hover": "Occupied by %s",
 	"vcmi.heroWindow.openBackpack.help": "Opens window that allows easier artifact backpack management.",
