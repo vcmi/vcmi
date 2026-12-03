@@ -700,6 +700,13 @@ void Nullkiller::makeTurn()
 				continue;
 			}
 
+			// an earlier task of this pass may have used up the last free wandering hero slot
+			if(const auto * hero = selectedTask->getHero(); hero && hero->isGarrisoned() && hero->getVisitedTown() && !canSwapGarrisonHero(hero->getVisitedTown()))
+			{
+				logAi->debug("Hero %s can no longer leave garrison. Canceling task.", hero->getNameTextID());
+				continue;
+			}
+
 			std::string taskDescription = selectedTask->toString();
 			HeroRole heroRole = getTaskRole(selectedTask);
 
