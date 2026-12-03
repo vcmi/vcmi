@@ -118,6 +118,7 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	pathfinderOptions.useTeleportTwoWay = true;
 	pathfinderOptions.useTeleportOneWay = false;
 	pathfinderOptions.useTeleportOneWayRandom = false;
+	pathfinderOptions.useCastleGate = true;
 
 	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions);
 

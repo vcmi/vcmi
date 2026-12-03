@@ -1361,6 +1361,16 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 			auto currentObject = getObj(currentCoord, true);
 			auto nextObjectTop = getObj(nextCoord, false);
 			auto nextObject = getObj(nextCoord, true);
+			const auto * castleGateTown = dynamic_cast<const CGTownInstance *>(nextObjectTop);
+			if(isTeleportAction(nextNode.action) && castleGateTown && dynamic_cast<const CGTownInstance *>(currentObject))
+			{
+				status.clearLastMovementResult(heroPtr->id);
+				cc->teleportHero(heroPtr.get(), castleGateTown);
+				afterMovementCheck();
+				throwOnFailedMovement();
+				continue;
+			}
+
 			auto destTeleportObj = getDestTeleportObj(currentObject, nextObjectTop, nextObject);
 			if(isTeleportAction(nextNode.action) && destTeleportObj != nullptr)
 			{

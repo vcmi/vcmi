@@ -16,6 +16,7 @@
 #include "PathfinderOptions.h"
 
 #include "../mapObjects/CGHeroInstance.h"
+#include "../mapObjects/CGTownInstance.h"
 #include "../mapObjects/MiscObjects.h"
 #include "../mapObjects/Quest.h"
 #include "../mapping/TerrainTile.h"
@@ -250,6 +251,14 @@ PathfinderBlockingRule::BlockingReason MovementAfterDestinationRule::getBlocking
 			|| destination.nodeObject->ID == Obj::GARRISON2)
 		{
 			/// Transit via unguarded garrisons is always possible
+			return BlockingReason::NONE;
+		}
+		else if(const auto * town = dynamic_cast<const CGTownInstance *>(destination.nodeObject);
+			town && pathfinderHelper->options.useCastleGate
+			&& destination.objectRelations != PlayerRelations::ENEMIES
+			&& town->hasBuilt(BuildingSubID::CASTLE_GATE))
+		{
+			/// Hero that entered a town can continue through its castle gate
 			return BlockingReason::NONE;
 		}
 		else if(const auto * source = destination.nodeObject->asQuestSource();
