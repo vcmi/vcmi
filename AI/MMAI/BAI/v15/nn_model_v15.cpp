@@ -151,6 +151,7 @@ namespace
 	std::pair<Sample, Sample> categorical(
 		const std::vector<float> & probs,
 		float temperature,
+		double shootActionWeight,
 		std::mt19937 & rng,
 		const std::vector<int64_t> & activeActionIds,
 		const S15::Graph::IGraph * graph
@@ -163,12 +164,25 @@ namespace
 			throwf("sample: negative temperature");
 
 		bool isGreedy = temperature < 1e-5;
+		using AA = S15::Graph::NodeAttributes::Action;
+
+		if(shootActionWeight < 0.0)
+			throwf("sample: negative shootactionWeight");
+
+		const auto actionWeight = [&graph, &activeActionIds, shootActionWeight](size_t i)
+		{
+			const auto * action = graph->getNode(ET::NODE_ACTION, activeActionIds.at(i));
+			bool isShoot = action->rawAttributes().at(EU(AA::ACTION_TYPE)) == EU(S15::ActionType::SHOOT);
+			return isShoot ? shootActionWeight : 1.0;
+		};
 
 		// Greedy sample: argmax, first tie.
 		{
 			int best = 0;
+			double bestScore = -std::numeric_limits<double>::infinity();
 			for(int i = 0; i < probs.size(); ++i)
 			{
+				const double score = probs[i] * actionWeight(i);
 				// Only print probs here if greedy is enabled
 				// Otherwise, tempered probs are printed later instead
 				if(isMMAIVerbose() && isGreedy)
@@ -179,8 +193,11 @@ namespace
 							  << "\n";
 				}
 
-				if(probs[i] > probs[best])
-					best = i; // '>' keeps the first tie
+				if(score > bestScore)
+				{
+					best = i;
+					bestScore = score;
+				}
 			}
 
 			greedy.index = best;
@@ -192,7 +209,7 @@ namespace
 			return {greedy, greedy};
 
 		// Stochastic sample (only if temperature > 0)
-		// Sample with weights w_i = exp(log(p_i)/T), and return original probs[idx].
+		// Sample with weights w_i = exp(log(p_i * actionWeight(i))/T).
 		std::vector logw(probs.size(), -std::numeric_limits<double>::infinity());
 		double max_logw = -std::numeric_limits<double>::infinity();
 		bool valid = false;
@@ -206,7 +223,7 @@ namespace
 			if(p > 0.0f)
 			{
 				valid = true;
-				double lw = std::log(p) / temperature;
+				const double lw = std::log(p * actionWeight(i)) / temperature;
 				logw[i] = lw;
 				max_logw = std::max(lw, max_logw);
 			}
@@ -482,10 +499,13 @@ std::vector<const char *> NNModel::readOutputNames()
 	return res;
 }
 
-NNModel::NNModel(const std::shared_ptr<NNContainer> & container, float temperature, uint64_t seed) : container(container), temperature(temperature)
+NNModel::NNModel(const std::shared_ptr<NNContainer> & container, float temperature, uint64_t seed, double shootActionWeight)
+	: container(container)
+	, temperature(temperature)
+	, shootActionWeight(shootActionWeight)
 {
 	NestedLogTag _("NN");
-	logAi->info("Params: seed=%1%, temperature=%2%, path=%3%", seed, temperature, container->path);
+	logAi->info("Params: seed=%1%, temperature=%2%, shootActionWeight=%3%, path=%4%", seed, temperature, shootActionWeight, container->path);
 
 	if(container->version != version)
 		throwf("Bad version: want: %d, have: %d", version, container->version);
@@ -573,7 +593,11 @@ NNModel::ModelResponse NNModel::runModel(const MMAI::Schema::IState * s)
 	if(activeActionIdsOut != activeActionIds)
 		throwf("runModel: active action ids output mismatch");
 
-	const auto [sample, greedy] = categorical(activeProbs, temperature, rng, activeActionIds, graph);
+	const auto rawGreedyAction = activeActionIds.at(std::max_element(activeProbs.begin(), activeProbs.end()) - activeProbs.begin());
+	if(modelGreedyAction != rawGreedyAction)
+		throwf("runModel: model greedy action mismatch: output: %d, probabilities: %d", modelGreedyAction, rawGreedyAction);
+
+	const auto [sample, greedy] = categorical(activeProbs, temperature, shootActionWeight, rng, activeActionIds, graph);
 
 	if(sample.prob == 0)
 		throwf("runModel: sample has 0 probability");
@@ -581,8 +605,6 @@ NNModel::ModelResponse NNModel::runModel(const MMAI::Schema::IState * s)
 	const auto saction = activeActionIds.at(sample.index);
 	const auto gaction = activeActionIds.at(greedy.index);
 
-	if(modelGreedyAction != gaction)
-		throwf("runModel: model greedy action mismatch: output: %d, probabilities: %d", modelGreedyAction, gaction);
 
 	const auto sname = graph->getNode(ET::NODE_ACTION, saction)->name();
 	const auto gname = graph->getNode(ET::NODE_ACTION, gaction)->name();

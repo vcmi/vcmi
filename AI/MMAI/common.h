@@ -167,23 +167,30 @@ inline int MMAIFallbackNumActionsTrigger()
 	return value;
 }
 
+inline std::optional<double> MMAIReadDoubleEnv(const char * name)
+{
+	const char * envvar = std::getenv(name);
+	if(envvar == nullptr)
+		return std::nullopt;
+
+	std::istringstream input(envvar);
+	input.imbue(std::locale::classic());
+	double result;
+	if(input >> std::noskipws >> result && input.eof() && std::isfinite(result))
+		return result;
+
+	return std::nullopt;
+}
+
 inline std::optional<double> MMAIFallbackValueTrigger()
 {
-	static const auto value = []() -> std::optional<double>
-	{
-		const char * envvar = std::getenv("MMAI_FALLBACK_VALUE_TRIGGER");
+	static const auto value = MMAIReadDoubleEnv("MMAI_FALLBACK_VALUE_TRIGGER");
+	return value;
+}
 
-		if(envvar == nullptr)
-			return std::nullopt;
-
-		std::istringstream input(envvar);
-		input.imbue(std::locale::classic());
-		double result;
-		if(input >> std::noskipws >> result && input.eof() && std::isfinite(result))
-			return result;
-
-		return std::nullopt;
-	}();
+inline std::optional<double> MMAIShootActionWeight()
+{
+	static const auto value = MMAIReadDoubleEnv("MMAI_SHOOT_ACTION_WEIGHT");
 	return value;
 }
 
