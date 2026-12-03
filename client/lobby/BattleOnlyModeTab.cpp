@@ -1751,6 +1751,11 @@ void BattleOnlyModeTab::startBattle()
 	if(startInfo->battleSeed == 0)
 		startInfo->battleSeed = nextSetupSeed();
 	ensureControllerDefaults();
+	JsonNode node;
+	JsonSerializer handler(nullptr, node);
+	startInfo->serializeJson(handler);
+	Settings storage = persistentStorage.write["battleModeSettings"];
+	storage->Struct() = node.Struct();
 	GAME->server().setBattleOnlyModeStartInfo(startInfo);
 	GAME->server().selectScenario(ScenarioSelection{ScenarioSelection::EType::BATTLE_ONLY, ""});
 	ExtraOptionsInfo extraOptions;

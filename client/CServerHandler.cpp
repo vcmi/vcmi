@@ -1072,6 +1072,9 @@ void CServerHandler::debugStartBattle(std::shared_ptr<BattleOnlyModeStartInfo> s
 	selection.type = ScenarioSelection::EType::BATTLE_ONLY;
 	startScenarioAfterConnection(selection);
 
+	if(settings["session"]["battle"].isNull())
+		battleMode = true;
+
 	if(settings["session"]["donotstartserver"].Bool())
 		connectToServer(getLocalHostname(), getLocalPort());
 	else

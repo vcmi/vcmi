@@ -368,7 +368,7 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyUpdateState(LobbyUpdateState &
 			return;
 
 		handler.scenarioToStart.reset();
-		handler.sendStartGame();
+		handler.sendStartGame(settings["session"]["onlyai"].Bool());
 	}
 }
 

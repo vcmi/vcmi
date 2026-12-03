@@ -361,6 +361,16 @@ void BattleInterface::battleFinished(const BattleResult& br, QuestionID question
 		return;
 	}
 
+	// Battle-only mode skips the standard BattleResultWindow; BattleLabResultWindow opens once the battle finishes.
+	if(curInt->cb->getMapHeader()->battleOnly)
+	{
+		if(ownsQuestion && questionID != QuestionID::NONE)
+			curInt->cb->selectionMade(0, questionID);
+		windowObject->close();
+		CPlayerInterface::battleInt.reset();
+		return;
+	}
+
 	auto wnd = std::make_shared<BattleResultWindow>(br, *(this->curInt));
 	if(ownsQuestion)
 	{
