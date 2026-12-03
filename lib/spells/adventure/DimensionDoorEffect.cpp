@@ -179,6 +179,11 @@ void DimensionDoorEffect::endCast(SpellCastEnvironment * env, const AdventureSpe
 	const TerrainTile * dest = env->getCb()->getTile(parameters.pos);
 	const TerrainTile * curr = env->getCb()->getTile(casterPosition);
 
-	if(dest->isClear(curr))
-		env->moveHero(ObjectInstanceID(parameters.caster->getCasterUnitId()), parameters.caster->getHeroCaster()->convertFromVisitablePos(parameters.pos), EMovementMode::DIMENSION_DOOR);
+	if(!dest->isClear(curr))
+		return;
+
+	// the cast is already paid for; target validation does not cover every movement rule, e.g. of simultaneous turns
+	const auto * hero = parameters.caster->getHeroCaster();
+	if(!env->moveHero(hero->id, hero->convertFromVisitablePos(parameters.pos), EMovementMode::DIMENSION_DOOR))
+		logGlobal->error("Dimension Door of %s from %s to %s was cast, but the hero could not be moved", hero->getNameTextID(), casterPosition.toString(), parameters.pos.toString());
 }
