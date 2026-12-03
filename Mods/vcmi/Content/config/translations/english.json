@@ -503,6 +503,7 @@
 	"vcmi.capitalColors.7": "Pink",
 	"vcmi.client.errors.invalidMap": "{Invalid map or campaign}\n\nFailed to start game! Selected map or campaign might be invalid or corrupted. Reason:\n%s",
 	"vcmi.client.errors.modLoadingFailure": "{Mod loading failure}\n\nCritical issues found when loading mods! Game may not work correctly or crash! Please update or disable following mods:\n\n",
+	"vcmi.client.errors.noAvailableScenario": "Campaign has no scenario that can be played.",
 	"vcmi.client.screenShot": "Screenshot saved to %s",
 	"vcmi.commander.insufficientResources": "You do not have enough resources to resurrect your commander.",
 	"vcmi.commander.resurrectionOffer": "Your commander has fallen in battle. Do you wish to resurrect your commander?",

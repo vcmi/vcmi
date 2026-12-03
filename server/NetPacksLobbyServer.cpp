@@ -39,6 +39,15 @@ static bool isCampaignResource(const std::string & fileURI)
 	return CResourceHandler::get()->existsResource(ResourcePath(fileURI, EResType::CAMPAIGN));
 }
 
+/// Shows on the client that selected map or campaign can not be started
+static void sendInvalidMapMessage(GameConnection & connection, const std::string & reason)
+{
+	LobbyShowMessage message;
+	message.message.appendTextID("vcmi.client.errors.invalidMap");
+	message.message.replaceRawString(reason);
+	connection.sendPack(message);
+}
+
 /// Returns true if canonical path points to an entry inside directory, and not to directory itself
 static bool isInsideDirectory(const boost::filesystem::path & canonicalPath, const boost::filesystem::path & directory)
 {
@@ -357,10 +366,7 @@ void ApplyOnServerNetPackVisitor::visitLobbySetMap(LobbySetMap & pack)
 		// list entry is built from metadata, so the rest of the file may still be invalid
 		logGlobal->error("Failed to load %s: %s", pack.selection.fileURI, e.what());
 
-		LobbyShowMessage message;
-		message.message.appendTextID("vcmi.client.errors.invalidMap");
-		message.message.replaceRawString(e.what());
-		connection->sendPack(message);
+		sendInvalidMapMessage(*connection, e.what());
 	}
 
 	// tutorial and debug start select maps without listing them
@@ -403,9 +409,19 @@ void ApplyOnServerNetPackVisitor::visitLobbySetCampaign(LobbySetCampaign & pack)
 		// campaign header is listed without its maps, which may be in an unsupported format, for example HotA maps without HotA mod
 		logGlobal->error("Failed to load campaign %s: %s", pack.fileURI, e.what());
 
+		sendInvalidMapMessage(*connection, e.what());
+		result = false;
+		return;
+	}
+
+	// without a scenario to play, setCampaign would leave map info unset
+	if(campaign->isCampaignFinished())
+	{
+		logGlobal->error("Rejecting campaign %s: it has no available scenario", pack.fileURI);
+
 		LobbyShowMessage message;
 		message.message.appendTextID("vcmi.client.errors.invalidMap");
-		message.message.replaceRawString(e.what());
+		message.message.replaceTextID("vcmi.client.errors.noAvailableScenario");
 		connection->sendPack(message);
 		result = false;
 		return;

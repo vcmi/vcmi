@@ -296,19 +296,19 @@ void CServerHandler::onTimer()
 
 void CServerHandler::onConnectionEstablished(const NetworkConnectionPtr & netConnection)
 {
-	assert(getState() == EClientState::CONNECTING);
-
 	std::unique_lock<std::mutex> interfaceLock;
 	if(ENGINE)
 		interfaceLock = std::unique_lock<std::mutex>(ENGINE->interfaceMutex);
 
-	if(getState() == EClientState::CONNECTION_CANCELLED && !isServerLocal())
+	if(getState() == EClientState::CONNECTION_CANCELLED)
 	{
 		logNetwork->info("Connection aborted by player!");
 		netConnection->close();
+		waitForServerShutdown();
 		return;
 	}
 
+	assert(getState() == EClientState::CONNECTING);
 	networkConnection = netConnection;
 
 	logNetwork->info("Connection established");
@@ -1098,9 +1098,12 @@ void CServerHandler::cancelConnection()
 	setState(EClientState::CONNECTION_CANCELLED);
 	lobbyPreviewMode = false;
 
-	// connection to local server is shut down in onTimer, together with the server
-	if(!isServerLocal())
-		closeConnection();
+	const bool established = networkConnection != nullptr;
+	closeConnection();
+
+	// server of a pending local connection is shut down in onTimer or onConnectionEstablished instead
+	if(established)
+		waitForServerShutdown();
 }
 
 void CServerHandler::waitForServerShutdown()
