@@ -31,6 +31,19 @@
 #include "../callback/EditorCallback.h"
 
 
+namespace
+{
+/// A map shipped by a mod is updated together with it, so the version of that mod the map was saved with is not a requirement
+void ignoreVersionOfOriginMod(CMapHeader & header, const std::string & originMod)
+{
+	for(auto & [modID, info] : header.mods)
+	{
+		if(originMod == modID || boost::starts_with(originMod, modID + '.'))
+			info.version = CModVersion();
+	}
+}
+}
+
 std::unique_ptr<CMap> CMapService::loadMap(const ResourcePath & name, IGameInfoCallback * cb) const
 {
 	std::string modName = LIBRARY->modh->findResourceOrigin(name);
@@ -42,7 +55,11 @@ std::unique_ptr<CMap> CMapService::loadMap(const ResourcePath & name, IGameInfoC
 	if(auto jsonLoader = dynamic_cast<CMapLoaderJson*>(loader.get()))
 		jsonLoader->setRunningInMapEditor(dynamic_cast<EditorCallback*>(cb) != nullptr);
 
-	return loader->loadMap(cb);
+	auto map = loader->loadMap(cb);
+	// the editor saves the requirements back, so it keeps them as the map lists them
+	if(!dynamic_cast<EditorCallback*>(cb))
+		ignoreVersionOfOriginMod(*map, modName);
+	return map;
 }
 
 std::unique_ptr<CMapHeader> CMapService::loadMapHeader(const ResourcePath & name, bool isEditor) const
@@ -55,7 +72,11 @@ std::unique_ptr<CMapHeader> CMapService::loadMapHeader(const ResourcePath & name
 	// default: not editor; callers may pass explicit overload if needed
 	if(auto jsonLoader = dynamic_cast<CMapLoaderJson*>(loader.get()))
 		jsonLoader->setRunningInMapEditor(false);
-	return loader->loadMapHeader();
+
+	auto header = loader->loadMapHeader();
+	if(!isEditor)
+		ignoreVersionOfOriginMod(*header, modName);
+	return header;
 }
 
 std::optional<ModCompatibilityInfo> CMapService::loadMapMods(const ResourcePath & name) const
@@ -83,6 +104,8 @@ std::unique_ptr<CMap> CMapService::loadMap(const uint8_t * buffer, int size, con
 	getMapPatcher(name)->patchMapHeader(header);
 	header.release();
 
+	if(!dynamic_cast<EditorCallback*>(cb))
+		ignoreVersionOfOriginMod(*map, modName);
 	return map;
 }
 
@@ -96,6 +119,7 @@ std::unique_ptr<CMapHeader> CMapService::loadMapHeader(const uint8_t * buffer, i
 
 	//might be original campaign and require patch
 	getMapPatcher(name)->patchMapHeader(header);
+	ignoreVersionOfOriginMod(*header, modName);
 	return header;
 }
 
