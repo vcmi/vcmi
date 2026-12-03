@@ -152,4 +152,5 @@ public:
 	AnimationPath getBoatAnimationName() const;
 	const ResourceSet & getBoatCost() const;
 	EPathfindingLayer getLayer() const;
+	AudioPath getMovementSound() const;
 };

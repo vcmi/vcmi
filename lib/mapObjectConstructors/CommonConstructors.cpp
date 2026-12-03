@@ -394,3 +394,9 @@ EPathfindingLayer BoatInstanceConstructor::getLayer() const
 {
 	return layer;
 }
+
+AudioPath BoatInstanceConstructor::getMovementSound() const
+{
+	const auto movementSounds = getSounds().move;
+	return movementSounds.empty() ? AudioPath() : movementSounds.front();
+}
