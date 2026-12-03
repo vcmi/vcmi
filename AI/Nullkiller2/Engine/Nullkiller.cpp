@@ -990,14 +990,16 @@ bool Nullkiller::canSwapGarrisonHero(const CGTownInstance * town) const
 
 bool Nullkiller::isPathKnownToFail(const AIPathNodeInfo & node) const
 {
-	if(!node.targetHero)
-		return false;
+	return node.targetHero && isDestinationKnownToFail(node.targetHero->id, node.coord);
+}
 
+bool Nullkiller::isDestinationKnownToFail(const ObjectInstanceID & hero, const int3 & tile) const
+{
 	return vstd::contains_if(
 		failedHeroPaths,
-		[&node](const FailedHeroPath & failedPath)
+		[&hero, &tile](const FailedHeroPath & failedPath)
 		{
-			return failedPath.hero == node.targetHero->id && failedPath.destination == node.coord;
+			return failedPath.hero == hero && failedPath.destination == tile;
 		});
 }
 
