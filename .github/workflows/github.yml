@@ -350,6 +350,13 @@ jobs:
         distribution: 'temurin'
         java-version: '17'
 
+    - name: Setup Gradle cache
+      if: ${{ startsWith(matrix.platform, 'android') }}
+      uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: ${{ github.event_name == 'pull_request' }}
+        cache-provider: basic
+
     # Frees 10+GB on linux runners by removing unused tools (.NET, Haskell compiler)
     - name: Free up disk space
       if: contains(matrix.os, 'ubuntu')
@@ -404,7 +411,21 @@ jobs:
     - name: Build Android packages
       if: ${{ startsWith(matrix.platform, 'android') }}
       run: |
-        cmake --build "$BUILD_DIR" --target build_aab
+        set -o pipefail
+
+        for attempt in 1 2 3; do
+          if cmake --build "$BUILD_DIR" --target build_aab 2>&1 | tee "$RUNNER_TEMP/android-build.log"; then
+            break
+          fi
+
+          if [[ "$attempt" == 3 ]] || ! grep -qiE 'status code 429|429 Too Many Requests' "$RUNNER_TEMP/android-build.log"; then
+            exit 1
+          fi
+
+          delay=$((60 * attempt + RANDOM % 30))
+          echo "::warning::Maven rate limit reached. Retrying in ${delay}s."
+          sleep "$delay"
+        done
 
         OUTPUT_DIRECTORY="$BUILD_DIR/android-build/vcmi-app/build/outputs"
         mv "$OUTPUT_DIRECTORY/apk/release/vcmi-release.apk" "$BUILD_DIR/${{ env.VCMI_PACKAGE_FILE_NAME }}.apk"
