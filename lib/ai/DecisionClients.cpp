@@ -187,6 +187,18 @@ DecisionResponse OpenAiDecisionsClient::decide(const DecisionRequest & request) 
 	}
 	result.choice = value;
 	result.confidence = numberOf(answer["confidence"]);
+	if(answer["scores"].isStruct())
+	{
+		for(const auto & [opt, val] : answer["scores"].Struct())
+			if(val.isNumber())
+				result.scores[opt] = val.Float();
+	}
+	else if(answer["probabilities"].isStruct())
+	{
+		for(const auto & [opt, val] : answer["probabilities"].Struct())
+			if(val.isNumber())
+				result.scores[opt] = val.Float();
+	}
 	result.ok = true;
 	return result;
 }
@@ -272,6 +284,18 @@ DecisionResponse OpenRouterDecisionsClient::decide(const DecisionRequest & reque
 	}
 	result.choice = answer["choice"].String();
 	result.confidence = numberOf(answer["confidence"]);
+	if(answer["scores"].isStruct())
+	{
+		for(const auto & [opt, val] : answer["scores"].Struct())
+			if(val.isNumber())
+				result.scores[opt] = val.Float();
+	}
+	else if(answer["probabilities"].isStruct())
+	{
+		for(const auto & [opt, val] : answer["probabilities"].Struct())
+			if(val.isNumber())
+				result.scores[opt] = val.Float();
+	}
 	result.ok = true;
 	return result;
 }

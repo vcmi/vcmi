@@ -43,7 +43,7 @@ class HttpCancellation;
 /// so in the in-game chat and the results file. Calls run on AI worker threads with the game-state
 /// lock released, never on the network thread (D11). Each turn's intent goes to the in-game chat,
 /// and every call and turn to a JSON lines transcript.
-class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiResultsReporter
+class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiResultsReporter, public AiRouter::IBattleReasoningProvider
 {
 	std::string opponentId;
 	std::optional<AiRouter::OpponentId> id;
@@ -157,6 +157,12 @@ class DLL_EXPORT ModelAI : public AICore::CoreAdventureAI, public AiRouter::IAiR
 	std::chrono::milliseconds adventureDecisionLatency{0};
 	double confidenceSum = 0;
 	int64_t confidenceCount = 0;
+
+	/// Battle reasoning entries staged per unit turn and revealed only after the action is applied (W14)
+	mutable std::mutex reasoningMutex;
+	std::optional<AiRouter::BattleReasoningEntry> pendingBattleReasoning;
+	std::vector<AiRouter::BattleReasoningEntry> revealedBattleReasoning;
+	void stageBattleReasoning(const JsonNode & battle, const std::string & actionDesc, const std::string & reasoningText);
 	int64_t firstDay = 0;
 	int64_t lastDay = 0;
 	std::map<std::string, int64_t> fallbackReasons;
@@ -241,4 +247,6 @@ public:
 	~ModelAI() override;
 
 	JsonNode aiResults() const override;
+	void commitPendingBattleReasoning() override;
+	std::vector<AiRouter::BattleReasoningEntry> battleReasoningEntries() const override;
 };

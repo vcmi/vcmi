@@ -697,6 +697,7 @@ void BattleInterface::endAction(const BattleAction &action)
 
 	stacksController->endAction(action);
 	windowObject->updateQueue();
+	windowObject->onActionApplied();
 
 	//stack ended movement in tactics phase -> select the next one
 	if (isInTacticsMode())

@@ -1384,6 +1384,16 @@ void ApplyClientNetPackVisitor::visitCatapultAttack(CatapultAttack & pack)
 
 void ApplyClientNetPackVisitor::visitEndAction(EndAction & pack)
 {
+	if(cl.currentBattleAction)
+	{
+		if(const auto * battle = gs.getBattle(pack.battleID))
+		{
+			const PlayerColor actingPlayer = battle->getSide(cl.currentBattleAction->side).color;
+			if(auto it = cl.playerint.find(actingPlayer); it != cl.playerint.end())
+				if(auto provider = std::dynamic_pointer_cast<AiRouter::IBattleReasoningProvider>(it->second))
+					provider->commitPendingBattleReasoning();
+		}
+	}
 	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattleEventsReceiver::actionFinished, pack.battleID, *cl.currentBattleAction);
 	cl.currentBattleAction.reset();
 }

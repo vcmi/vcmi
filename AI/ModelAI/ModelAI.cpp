@@ -1296,9 +1296,53 @@ JsonNode ModelAI::chatBattleAction(const JsonNode & battle, const std::vector<Ba
 		std::chrono::milliseconds(static_cast<int64_t>(prompts.limit("battleCallTimeoutS", 10) * 1000)));
 	if(!result.ok)
 		return useBattleAI();
+	const BattleChoice * picked = findChoice(result.response);
+	stageBattleReasoning(battle, picked->description, result.response.content);
 	std::lock_guard lock(statsMutex);
 	++battleDecisions;
-	return findChoice(result.response)->reply;
+	return picked->reply;
+}
+
+void ModelAI::stageBattleReasoning(const JsonNode & battle, const std::string & actionDesc, const std::string & reasoningText)
+{
+	AiRouter::BattleReasoningEntry entry;
+	entry.player = playerID.toString();
+	entry.modelName = displayName;
+	entry.round = static_cast<int>(battle["round"].Integer());
+	const int64_t activeId = battle["active"].Integer();
+	for(const auto & unit : battle["units"].Vector())
+	{
+		if(unit["id"].Integer() == activeId)
+		{
+			std::string creature = unit["creature"].String();
+			auto colon = creature.find(':');
+			if(colon != std::string::npos)
+				creature = creature.substr(colon + 1);
+			const int64_t count = unit["count"].Integer();
+			entry.unitName = count > 0 ? (std::to_string(count) + " " + creature) : creature;
+			break;
+		}
+	}
+	entry.chosenAction = actionDesc;
+	entry.reasoning = reasoningText;
+	std::lock_guard lock(reasoningMutex);
+	pendingBattleReasoning = std::move(entry);
+}
+
+void ModelAI::commitPendingBattleReasoning()
+{
+	std::lock_guard lock(reasoningMutex);
+	if(pendingBattleReasoning)
+	{
+		revealedBattleReasoning.push_back(std::move(*pendingBattleReasoning));
+		pendingBattleReasoning.reset();
+	}
+}
+
+std::vector<AiRouter::BattleReasoningEntry> ModelAI::battleReasoningEntries() const
+{
+	std::lock_guard lock(reasoningMutex);
+	return revealedBattleReasoning;
 }
 
 void ModelAI::onBattleResult(const JsonNode & summary)
@@ -1605,6 +1649,21 @@ JsonNode ModelAI::decisionBattleAction(const JsonNode & battle, const std::vecto
 	{
 		if(choice.id == result.response.choice)
 		{
+			std::string detail = boost::str(boost::format("confidence %.2f") % result.response.confidence);
+			if(!result.response.scores.empty())
+			{
+				std::vector<std::pair<std::string, double>> ranked(result.response.scores.begin(), result.response.scores.end());
+				std::sort(ranked.begin(), ranked.end(), [](const auto & a, const auto & b){ return a.second > b.second; });
+				detail += " (";
+				for(size_t i = 0; i < ranked.size() && i < 4; ++i)
+				{
+					if(i > 0)
+						detail += ", ";
+					detail += ranked[i].first + "=" + boost::str(boost::format("%.2f") % ranked[i].second);
+				}
+				detail += ")";
+			}
+			stageBattleReasoning(battle, choice.description, detail);
 			std::lock_guard lock(statsMutex);
 			++battleDecisions;
 			return choice.reply;

@@ -25,6 +25,7 @@ set(vcmiclientcommon_SRCS
 	battle/BattleObstacleController.cpp
 	battle/BattleOverlayLogVisualizer.cpp
 	battle/BattleProjectileController.cpp
+	battle/BattleReasoningPanel.cpp
 	battle/BattleRenderer.cpp
 	battle/BattleResultWindow.cpp
 	battle/BattleSiegeController.cpp
@@ -238,6 +239,7 @@ set(vcmiclientcommon_HEADERS
 	battle/BattleObstacleController.h
 	battle/BattleOverlayLogVisualizer.h
 	battle/BattleProjectileController.h
+	battle/BattleReasoningPanel.h
 	battle/BattleRenderer.h
 	battle/BattleResultWindow.h
 	battle/BattleSidePanel.h

@@ -114,11 +114,34 @@ DLL_LINKAGE std::optional<double> estimateGameCostUsd(const ModelInfo & model, i
 /// ~1,500 input / 150 output tokens per chat battle call, ~700 input tokens per decision call.
 DLL_LINKAGE std::optional<double> estimateBattleCostUsd(const ModelInfo & model, int unitTurns = 20);
 
+/// One battle turn's reasoning recorded by an in-process ModelAI (W14).
+/// Held pending until the action has been applied (actionFinished) so intent never leaks early.
+struct DLL_LINKAGE BattleReasoningEntry
+{
+	std::string player; ///< colour name, e.g. "blue"
+	std::string modelName; ///< display name of the model
+	int round = 0;
+	std::string unitName;
+	std::string chosenAction;
+	std::string reasoning; ///< chat model text, or decision model confidence/scores
+};
+
 /// Implemented by AIs that report their own statistics in the results file (VCMI_RESULTS_FILE)
 class DLL_LINKAGE IAiResultsReporter
 {
 public:
 	virtual ~IAiResultsReporter() = default;
 	virtual JsonNode aiResults() const = 0;
+};
+
+/// Implemented by AIs that expose per-unit-turn battle reasoning in-process (host only, never serialized)
+class DLL_LINKAGE IBattleReasoningProvider
+{
+public:
+	virtual ~IBattleReasoningProvider() = default;
+	/// Reveals the most recently staged battle turn entry once the action has been applied
+	virtual void commitPendingBattleReasoning() = 0;
+	/// All revealed entries so far, oldest first
+	virtual std::vector<BattleReasoningEntry> battleReasoningEntries() const = 0;
 };
 }
