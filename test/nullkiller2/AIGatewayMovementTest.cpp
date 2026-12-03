@@ -13,6 +13,7 @@
 #include "nullkiller2/ScriptedMovementClient.h"
 
 #include "lib/callback/CCallback.h"
+#include "lib/mapObjects/CGTownInstance.h"
 
 namespace
 {
@@ -135,4 +136,38 @@ TEST_F(Nullkiller2_AIGateway, reportsUnreachableTileAsBlocked)
 
 	EXPECT_EQ(moveHeroTo(UNREACHABLE_TILE), NK2AI::HeroMovementResult::BLOCKED);
 	EXPECT_EQ(client->movementRequests, 0);
+}
+
+TEST_F(Nullkiller2_AIGateway, travelsBetweenTownsThroughCastleGate)
+{
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(PLAYER)
+		.town({10, 10, 0}, FactionID::INFERNO, PLAYER)
+		.town({30, 30, 0}, FactionID::INFERNO, PLAYER)
+		.hero({6, 12, 0}, HeroTypeID(0), PLAYER)
+		.heroGarrison({{CreatureID::ARCHER, 1}});
+
+	startWithMap(std::move(builder));
+	revealMap(PLAYER);
+
+	hero = findHeroByOwner(PLAYER);
+	ASSERT_NE(hero, nullptr);
+	hero->setMovementPoints(1000);
+
+	const auto towns = findAll<CGTownInstance>();
+	ASSERT_EQ(towns.size(), 2);
+	for(auto * town : towns)
+		town->addBuilding(BuildingID::SPECIAL_3);
+	ASSERT_TRUE(towns[0]->hasBuilt(BuildingSubID::CASTLE_GATE));
+	const auto * farTown = towns[0]->visitablePos().dist2d(hero->visitablePos()) > towns[1]->visitablePos().dist2d(hero->visitablePos()) ? towns[0] : towns[1];
+
+	client = std::make_unique<ScriptedMovementClient>(gameState());
+	callback = makeCallback(PLAYER, client.get());
+	gateway = makeGateway(callback);
+	client->notify(*gateway);
+
+	EXPECT_EQ(moveHeroTo(farTown->visitablePos()), NK2AI::HeroMovementResult::COMPLETE);
+	EXPECT_EQ(client->castleTeleportRequests, 1) << "the far town is out of reach on foot, but reachable through castle gate of the near town";
+	EXPECT_EQ(hero->visitablePos(), farTown->visitablePos());
 }
