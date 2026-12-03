@@ -500,9 +500,7 @@ std::vector<const char *> NNModel::readOutputNames()
 }
 
 NNModel::NNModel(const std::shared_ptr<NNContainer> & container, float temperature, uint64_t seed, double shootActionWeight)
-	: container(container)
-	, temperature(temperature)
-	, shootActionWeight(shootActionWeight)
+	: container(container), temperature(temperature), shootActionWeight(shootActionWeight)
 {
 	NestedLogTag _("NN");
 	logAi->info("Params: seed=%1%, temperature=%2%, shootActionWeight=%3%, path=%4%", seed, temperature, shootActionWeight, container->path);
@@ -604,7 +602,6 @@ NNModel::ModelResponse NNModel::runModel(const MMAI::Schema::IState * s)
 
 	const auto saction = activeActionIds.at(sample.index);
 	const auto gaction = activeActionIds.at(greedy.index);
-
 
 	const auto sname = graph->getNode(ET::NODE_ACTION, saction)->name();
 	const auto gname = graph->getNode(ET::NODE_ACTION, gaction)->name();

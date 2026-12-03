@@ -18,6 +18,8 @@
 #include <cstring>
 #include <locale>
 #include <optional>
+#include <string>
+#include <string_view>
 
 namespace MMAI
 {
@@ -167,9 +169,9 @@ inline int MMAIFallbackNumActionsTrigger()
 	return value;
 }
 
-inline std::optional<double> MMAIReadDoubleEnv(const char * name)
+inline std::optional<double> MMAIReadDoubleEnv(const std::string & name)
 {
-	const char * envvar = std::getenv(name);
+	const char * envvar = std::getenv(name.c_str());
 	if(envvar == nullptr)
 		return std::nullopt;
 

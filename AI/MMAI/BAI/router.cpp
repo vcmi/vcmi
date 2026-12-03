@@ -27,7 +27,6 @@
 
 #include "AI/MMAI/common.h"
 
-
 namespace MMAI::BAI
 {
 // key => {model, path}
