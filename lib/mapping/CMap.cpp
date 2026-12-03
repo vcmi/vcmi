@@ -1181,6 +1181,21 @@ void CMap::parseUidCounter()
 	uidCounter = max_index + 1;  // Automatically 0 when max_index = -1
 }
 
+void CMap::removeDecorativeTeleportsFromChannels()
+{
+	const auto isDecorative = [this](const ObjectInstanceID & id)
+	{
+		const auto & object = objects.at(id.getNum());
+		return object && !object->isVisitable();
+	};
+
+	for(auto & channel : teleportChannels)
+	{
+		vstd::erase_if(channel.second->entrances, isDecorative);
+		vstd::erase_if(channel.second->exits, isDecorative);
+	}
+}
+
 void CMap::deserializeHeroPool(const std::vector<std::shared_ptr<CGHeroInstance> > & poolFromSave)
 {
 	heroesPool.resize(LIBRARY->heroh->size());
