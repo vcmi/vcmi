@@ -104,6 +104,11 @@ bool canJoinTreasurePile(const ObjectInfo & candidate, const std::vector<ObjectI
 /// Whether every tile of footprint is at least minDistance (squared tile distance, as in the RMG distance map) away from placed
 bool footprintKeepsDistance(const rmg::Area & footprint, const rmg::Area & placed, float minDistance);
 
+/// Minimal distance (squared tile distance, as in the RMG distance map) between treasure piles of a tier with
+/// given `tierMin` value. `cumulativeDensity` sums the densities of this tier and all more valuable ones;
+/// objects placed in the zone before treasures add as much density as the same number of treasure piles.
+float treasureMinDistance(ui32 tierMin, int cumulativeDensity, size_t preplacedObjects, size_t zoneArea);
+
 /// Spell scroll map object holding `spell`.
 std::shared_ptr<CGObjectInstance> createSpellScroll(RmgMap & map, SpellID spell);
 

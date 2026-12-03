@@ -683,6 +683,8 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 	objects.sortPossibleObjects();
 
 	const size_t size = zone.area()->getTilesVector().size();
+	// Objects placed so far, before any treasure of this zone: mines, towns, monoliths, connection guards
+	const size_t preplacedObjects = manager.getPlacedObjectsCount();
 
 	int totalDensity = 0;
 
@@ -700,7 +702,7 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 		const int DENSITY_CONSTANT = 400;
 		size_t count = (size * t->density) / DENSITY_CONSTANT;
 
-		const float minDistance = std::max<float>(std::sqrt(std::min<ui32>(t->min, 30000) / 10.0f / totalDensity), 1.0f);
+		const float minDistance = treasureMinDistance(t->min, totalDensity, preplacedObjects, size);
 
 		size_t emergencyLoopFinish = 0;
 		while(treasures.size() < count && emergencyLoopFinish < count)
@@ -747,6 +749,7 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 			}
 		}
 
+		size_t placedPiles = 0;
 		for (auto& treasure : treasures)
 		{
 			auto & rmgObject = treasure.first;
@@ -817,6 +820,7 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 
 			if (path.valid())
 			{
+				placedPiles++;
 				zone.connectPath(path);
 				manager.placeObject(rmgObject, guarded, true);
 				// Record dump tiles from the placed map objects; querying rmg::Object areas here changes the generated map
@@ -836,6 +840,9 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 				restoreZoneLimits(treasure.second);
 			}
 		}
+
+		logRmg->debug("Zone %d treasure tier %d-%d: requested %d, constructed %d, placed %d, minDistance %.2f, preplaced %d, area %d",
+			zone.getId(), t->min, t->max, count, treasures.size(), placedPiles, minDistance, preplacedObjects, size);
 	}
 }
 

@@ -72,6 +72,8 @@ public:
 	std::shared_ptr<CGCreature> chooseGuard(si32 strength, bool zoneGuard = false);
 	bool addGuard(rmg::Object & object, si32 strength, bool zoneGuard = false);
 	void placeObject(rmg::Object & object, bool guarded, bool updateDistance, bool createRoad = false);
+	/// Number of placeObject calls on this manager that updated distances (a guarded object counts once)
+	size_t getPlacedObjectsCount() const;
 
 	void updateDistances(const rmg::Object & obj);
 	/// Remembers footprint (occupied and entrance tiles) of a placed object for the multi-entrance distance rule
@@ -101,6 +103,8 @@ protected:
 	rmg::Area objectsFootprint;
 	rmg::Area multiEntranceFootprint;
 	mutable std::mutex footprintMutex;
+	/// Written from other zones' threads too (gates, shipyards)
+	std::atomic<size_t> placedObjectsCount = 0;
 	
 	rmg::TileDistanceIndex tilesByDistance;
 	
