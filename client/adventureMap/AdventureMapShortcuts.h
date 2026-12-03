@@ -11,6 +11,7 @@
 #pragma once
 
 #include "../../lib/constants/EntityIdentifiers.h"
+#include "../../lib/int3.h"
 
 class Point;
 class Rect;
@@ -34,7 +35,9 @@ class AdventureMapShortcuts
 	int mapLevel;
 
 	std::string searchLast;
-	int searchPos;
+	std::set<ObjectInstanceID> searchVisitedObjects;
+	ObjectInstanceID searchHeroID = ObjectInstanceID::NONE;
+	std::optional<int3> searchHeroPosition;
 	
 	void showOverview();
 	void worldViewBack();
