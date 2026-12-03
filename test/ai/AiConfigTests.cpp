@@ -74,12 +74,28 @@ TEST(AiConfigTest, defaultsFollowTheUsersDecisions)
 	EXPECT_DOUBLE_EQ(config.maxCostUsd(), 20);
 	EXPECT_EQ(config.callTimeout(), std::chrono::seconds(60));
 	EXPECT_EQ(config.turnTimeout(), std::chrono::seconds(300));
+	EXPECT_EQ(config.creditRetry(), std::chrono::minutes(15));
 	EXPECT_EQ(config.battles(), "");
 	EXPECT_EQ(config.dialogs(), "model");
+	EXPECT_EQ(config.reasoningEffort(), "low");
+	EXPECT_EQ(AiConfig::resolve({}, envFrom({{"VCMI_AI_REASONING_EFFORT", "default"}}), JsonNode(), noDefaultFile).reasoningEffort(), "")
+		<< "no effort is sent; each model thinks at its own default";
 	EXPECT_EQ(config.setting("VCMI_AI_MAX_COST_USD").source, SettingSource::DEFAULT);
 	EXPECT_EQ(config.setting("VCMI_AI_ROUTER_KEY").source, SettingSource::UNSET);
 	EXPECT_FALSE(config.envFileLoaded());
 	EXPECT_TRUE(config.warnings().empty()); // a missing default env file is not a problem
+}
+
+TEST(AiConfigTest, codexCallsWaitLongerUnlessTheTimeoutIsSet)
+{
+	const auto codex = *OpponentId::parse("cli-codex:gpt-6.2-astra");
+	const auto claude = *OpponentId::parse("cli-claude:haiku");
+	AiConfig defaults = AiConfig::resolve({}, envFrom({}), JsonNode(), noDefaultFile);
+	EXPECT_EQ(callTimeoutFor(defaults, codex), std::chrono::seconds(120));
+	EXPECT_EQ(callTimeoutFor(defaults, claude), std::chrono::seconds(60));
+
+	AiConfig explicitTimeout = AiConfig::resolve({}, envFrom({{"VCMI_AI_CALL_TIMEOUT_S", "60"}}), JsonNode(), noDefaultFile);
+	EXPECT_EQ(callTimeoutFor(explicitTimeout, codex), std::chrono::seconds(60));
 }
 
 TEST(AiConfigTest, precedenceIsFlagEnvEnvFileSettingsDefault)
@@ -158,11 +174,12 @@ TEST(AiConfigTest, keyCanComeFromANamedEnvVar)
 
 TEST(AiConfigTest, invalidValuesFallBackToDefaults)
 {
-	AiConfig config = AiConfig::resolve({}, envFrom({{"VCMI_AI_BATTLES", "sometimes"}, {"VCMI_AI_MAX_COST_USD", "-3"}, {"VCMI_AI_CALL_TIMEOUT_S", "soon"}}), JsonNode(), noDefaultFile);
+	AiConfig config = AiConfig::resolve({}, envFrom({{"VCMI_AI_BATTLES", "sometimes"}, {"VCMI_AI_MAX_COST_USD", "-3"}, {"VCMI_AI_CALL_TIMEOUT_S", "soon"}, {"VCMI_AI_REASONING_EFFORT", "ultra"}}), JsonNode(), noDefaultFile);
 	EXPECT_EQ(config.battles(), "");
 	EXPECT_DOUBLE_EQ(config.maxCostUsd(), 20);
 	EXPECT_EQ(config.callTimeout(), std::chrono::seconds(60));
-	EXPECT_EQ(config.warnings().size(), 3);
+	EXPECT_EQ(config.reasoningEffort(), "low");
+	EXPECT_EQ(config.warnings().size(), 4);
 }
 
 TEST(AiConfigTest, secretsAreNeverDescribed)

@@ -186,6 +186,8 @@ ChatResponse LiteLlmClient::chat(const ChatRequest & chatRequest) const
 	}
 	if(chatRequest.maxTokens > 0)
 		body["max_tokens"].Integer() = chatRequest.maxTokens;
+	if(!chatRequest.effort.empty())
+		body["reasoning_effort"].String() = chatRequest.effort;
 
 	HttpRequest request = HttpRequest::postJson(baseUrl + "/v1/chat/completions", body.toCompactString());
 	addBearer(request, key);
@@ -199,6 +201,8 @@ ChatResponse LiteLlmClient::chat(const ChatRequest & chatRequest) const
 	if(!response.ok())
 	{
 		result.error = "POST /v1/chat/completions: " + describeFailure(response);
+		result.outOfCredits = isOutOfCredits(response);
+		result.rateLimited = response.status == 429 && !result.outOfCredits;
 		return result;
 	}
 

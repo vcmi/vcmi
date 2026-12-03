@@ -11,6 +11,7 @@
 #include "AICoreJson.h"
 
 #include "../../lib/CCreatureHandler.h"
+#include "../../lib/gameState/InfoAboutArmy.h"
 #include "../../lib/mapObjects/army/CCreatureSet.h"
 #include "../../lib/ResourceSet.h"
 #include "../../lib/int3.h"
@@ -58,6 +59,29 @@ JsonNode armyToJson(const CCreatureSet & army)
 		entry["creature"].String() = stack->getCreature()->getJsonKey();
 		entry["creature_id"].Integer() = stack->getCreature()->getId().getNum();
 		entry["count"].Integer() = stack->getCount();
+		result.Vector().push_back(entry);
+	}
+	return result;
+}
+
+JsonNode armyDescriptorToJson(const ArmyDescriptor & army)
+{
+	JsonNode result;
+	result.Vector();
+	for(const auto & [slot, stack] : army)
+	{
+		if(!stack.getCreature())
+			continue;
+		JsonNode entry;
+		entry["creature"].String() = stack.getCreature()->getJsonKey();
+		entry["creature_id"].Integer() = stack.getId().getNum();
+		if(army.isDetailed)
+			entry["count"].Integer() = stack.getCount();
+		else
+		{
+			const auto quantity = static_cast<CCreature::CreatureQuantityId>(stack.getCount());
+			entry["count_range"].String() = stack.getCount() > 0 ? CCreature::getQuantityRangeStringForId(quantity) : "unknown";
+		}
 		result.Vector().push_back(entry);
 	}
 	return result;

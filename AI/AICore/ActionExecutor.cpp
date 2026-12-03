@@ -207,6 +207,41 @@ bool ActionExecutor::canBuildNow(const CCallback & cc, const CGTownInstance * to
 	}
 }
 
+std::string ActionExecutor::hireHeroProblem(const CCallback & cc, const CGTownInstance * town)
+{
+	const PlayerColor player = *cc.getPlayerID();
+	if(!town->hasBuilt(BuildingID::TAVERN))
+		return "the town has no tavern";
+	if(town->getVisitingHero())
+		return "a hero is visiting the town, so a hired hero would have no place";
+	if(cc.getResourceAmount()[EGameResID::GOLD] < GameConstants::HERO_GOLD_COST)
+		return "needs " + std::to_string(GameConstants::HERO_GOLD_COST) + " gold";
+	if(cc.getHeroCount(player, false) >= cc.getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP)
+		|| cc.getHeroCount(player, true) >= cc.getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_TOTAL_CAP))
+		return "the hero limit is reached";
+	if(cc.getAvailableHeroes(town).empty())
+		return "no hero in the tavern";
+	return {};
+}
+
+std::string ActionExecutor::swapGarrisonProblem(const CCallback & cc, const CGTownInstance * town)
+{
+	const auto * visiting = town->getVisitingHero();
+	const auto * garrison = town->getGarrisonHero();
+	if(!visiting && !garrison)
+		return "no hero in or at the town";
+	if(visiting && !garrison && !visiting->canBeMergedWith(*town))
+		return "the garrison's troops don't fit into the hero's army";
+	if(garrison && !visiting && cc.getHeroCount(*cc.getPlayerID(), false) >= cc.getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP))
+		return "hero limit on the map reached";
+	return {};
+}
+
+bool ActionExecutor::inGarrison(const CGHeroInstance * hero)
+{
+	return hero->getVisitedTown() && hero->getVisitedTown()->getGarrisonHero() == hero;
+}
+
 JsonNode ActionExecutor::execute(const JsonNode & action, bool & endTurn)
 {
 	const PlayerColor playerID = *cc.getPlayerID();
@@ -229,6 +264,8 @@ JsonNode ActionExecutor::execute(const JsonNode & action, bool & endTurn)
 		int3 destination;
 		if(!tileFromJson(action["to"], destination))
 			return errorResult("'to' must be [x, y, z]");
+		if(inGarrison(hero))
+			return errorResult("the hero is in a town's garrison and can't walk; swap_garrison first");
 		return moveHero(hero, destination);
 	}
 
@@ -333,7 +370,7 @@ JsonNode ActionExecutor::execute(const JsonNode & action, bool & endTurn)
 			return result;
 		}
 
-		if(hero->getVisitedTown() && hero->getVisitedTown()->getGarrisonHero() == hero)
+		if(inGarrison(hero))
 			return errorResult("the hero is in a town's garrison and can't walk; swap_garrison first");
 		if(other->getVisitedTown() || other->inBoat())
 			return errorResult("the other hero is in a town or a boat; meet it elsewhere");
@@ -356,15 +393,8 @@ JsonNode ActionExecutor::execute(const JsonNode & action, bool & endTurn)
 		const auto * town = cc.getTown(ObjectInstanceID(static_cast<int32_t>(action["town"].Integer())));
 		if(!town || town->getOwner() != playerID)
 			return errorResult("no such town");
-		const auto * visiting = town->getVisitingHero();
-		const auto * garrison = town->getGarrisonHero();
-		if(!visiting && !garrison)
-			return errorResult("no hero in or at the town");
-		// The checks CGameHandler::garrisonSwap makes on the server
-		if(visiting && !garrison && !visiting->canBeMergedWith(*town))
-			return errorResult("the garrison's troops don't fit into the hero's army");
-		if(garrison && !visiting && cc.getHeroCount(playerID, false) >= cc.getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP))
-			return errorResult("hero limit on the map reached");
+		if(const std::string problem = swapGarrisonProblem(cc, town); !problem.empty())
+			return errorResult(problem);
 		cc.swapGarrisonHero(town);
 		status.waitTillFree();
 		return okResult();
@@ -413,19 +443,9 @@ JsonNode ActionExecutor::execute(const JsonNode & action, bool & endTurn)
 		const auto * town = cc.getTown(ObjectInstanceID(static_cast<int32_t>(action["town"].Integer())));
 		if(!town || town->getOwner() != playerID)
 			return errorResult("no such town");
-		// The checks HeroPoolProcessor::hireHero makes on the server
-		if(!town->hasBuilt(BuildingID::TAVERN))
-			return errorResult("town has no tavern");
-		if(town->getVisitingHero())
-			return errorResult("a hero is visiting the town; the tavern's hero would have no place");
-		if(cc.getResourceAmount()[EGameResID::GOLD] < GameConstants::HERO_GOLD_COST)
-			return errorResult("cannot afford a hero");
-		if(cc.getHeroCount(playerID, false) >= cc.getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP)
-			|| cc.getHeroCount(playerID, true) >= cc.getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_TOTAL_CAP))
-			return errorResult("hero limit reached");
+		if(const std::string problem = hireHeroProblem(cc, town); !problem.empty())
+			return errorResult(problem);
 		auto available = cc.getAvailableHeroes(town);
-		if(available.empty())
-			return errorResult("no heroes in tavern");
 		const CGHeroInstance * chosen = available.front();
 		if(action["hero_index"].isNumber())
 		{

@@ -50,6 +50,9 @@ protected:
 	std::shared_ptr<CCallback> cc;
 	ServerStatus status;
 
+	/// The game's fixed facts (PlayerView::describeGame); call from onGameStart or with the game-state lock held
+	JsonNode describeGame() const;
+
 	/// Name used in logs and thread names, e.g. "ExternalAI"
 	virtual std::string aiName() const = 0;
 

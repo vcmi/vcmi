@@ -74,7 +74,7 @@ Every VCMI message that needs a reply gets exactly one, in order. Only what the 
 | VCMI sends | reply | contents |
 |---|---|---|
 | `hello` | `config` | `player`, `protocol`, `map_size` |
-| `state` | adventure action | `day`, `resources`, `heroes`, `towns`, `objects`, `options`, `last_result` |
+| `state` | adventure action | `day`, `resources`, `income`, `days_without_town`, `game`, `heroes`, `towns`, `objects`, `options`, `last_result` |
 | `question` | `{"value": ...}` | `kind`, `choices: [{value, label}]`, `default`, plus kind-specific fields |
 | `battle` | battle action | the battlefield and the active unit's legal options |
 | `battle_end` | none | `battle_id`, `won`, `server_rejected_actions` (battle actions the server refused this game so far; should stay 0) |
@@ -82,10 +82,12 @@ Every VCMI message that needs a reply gets exactly one, in order. Only what the 
 
 ### Adventure map
 
-- **Heroes:** `id`, `name`, `pos`, `movement`, `mana`, `level`, `army`, `strength` (sum of the creatures' AI values), `in_town`, `in_boat`, and `frontier` (up to 5 cheapest reachable tiles next to unexplored fog).
-- **Towns:** `built`, `can_build` (with cost), `recruit` (with availability and cost), `garrison`, `garrison_strength`, `built_today`, `has_shipyard`.
-- **Objects:** every visible visitable object, with `reach` keyed by hero id: `{turns, cost}`, and `strength` for monsters, heroes, towns and other objects with an army.
-- **Options:** the actions the server would accept right now, built from the same state. Each option is itself a valid action (send it back as is) plus `id` (stable within the state, e.g. `move:h12:o345`, `build:t3:b11`), `desc` (one line) and hints for moves (`target`, `target_type`, `turns`, `cost`). Covered: builds and recruits you can afford, hero hiring, boats, garrison transfers, moves to objects and exploration tiles reachable today (the 25 cheapest objects per hero), and `end_turn`. Decision models choose from this list; `tests/random_options_bot.py` checks that none is rejected.
+- **Game:** facts that hold for the whole game: `map_size`, `victory` and `defeat` (the map's text), `days_without_town_limit` (when the map's defeat condition has one), `enemies` and `allies` (colours still playing), `day_limit` (when `--max-days` is set), `hero_cap`, `hero_cost`, `buildings_per_day`.
+- **Income and days without a town:** `income` is what the player's towns, mines and other owned objects produce per day; `days_without_town` counts days in a row without a town.
+- **Heroes:** `id`, `name`, `pos`, `movement`, `mana`, `level`, `army`, `strength` (sum of the creatures' AI values), `in_town`, `in_boat`, and `frontier`: per compass direction (and level), the cheapest tile within 3 days that borders unexplored fog, with `turns`, `cost`, `movement_left`, `direction` and `unexplored` (fog tiles within 3 tiles of it).
+- **Towns:** `built`, `can_build` (with `cost`, `income_change` per day when it changes the town's income, and `dwelling: {creature, growth, upgrade}` for creature dwellings), `recruit` (with availability and cost), `garrison`, `garrison_strength`, `built_today`, `has_shipyard`.
+- **Objects:** every visible visitable object, with `reach` keyed by hero id: `{turns, cost, movement_left}` (`movement_left`: points the hero has on arrival), `strength` for monsters, heroes, towns and other objects with an army, and `visited: true` for objects the player has visited.
+- **Options:** the actions the server would accept right now, built from the same state. Each option is itself a valid action (send it back as is) plus `id` (stable within the state, e.g. `move:h12:o345`, `build:t3:b11`), `desc` (one line) and hints for moves (`target`, `target_type`, `turns`, `cost`). Covered: builds and recruits you can afford, hero hiring, boats, garrison transfers, moves to objects within 3 days of travel (30 per hero, the nearest of each kind of object in turn) and to the `frontier` tiles, and `end_turn`. A move further than today walks today's part of the path. Decision models choose from this list; `tests/random_options_bot.py` checks that none is rejected.
 
 Actions are checked against `ActionExecutor::definitions()` (types and parameters) before anything else; chat models get their tools from the same list.
 

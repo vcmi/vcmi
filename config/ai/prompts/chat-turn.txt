@@ -1,6 +1,7 @@
-Day {{day}} (week {{week}}, day {{day_of_week}} of the week). You play {{player}}.
+Day {{day}} (week {{week}}, day {{day_of_week}} of the week{{days_left}}). You play {{player}}.
 
 Resources: {{resources}}
+Income per day: {{income}}
 Mines: {{mines}}
 
 Your heroes:
@@ -9,16 +10,22 @@ Your heroes:
 Your towns:
 {{towns}}
 
-Threats:
+Known towns of other players and neutral towns (days of travel per hero; 0 = today):
+{{known_towns}}
+
+Enemy heroes in sight:
 {{threats}}
 
-Places your heroes can reach (days of travel per hero; 0 = today):
+Known places, by kind (days of travel per hero; 0 = today):
 {{objects}}
 
-Last turn:
+Unexplored edges of the known map:
+{{frontier}}
+
+Yesterday:
 {{last_turn}}
 
 Your notes:
 {{notes}}
 
-Plan this turn: note first, then the actions in order, then end_turn.
+Act for this day: call tools, and end_turn when the day is done.

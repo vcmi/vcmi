@@ -36,21 +36,13 @@ std::vector<BattleChoice> pruneBattleOptions(const JsonNode & battle, size_t max
 	std::map<int64_t, const JsonNode *> units;
 	const JsonNode * active = nullptr;
 	std::vector<const JsonNode *> enemies;
-	int64_t myHealth = 0;
-	int64_t enemyHealth = 0;
 	for(const auto & unit : battle["units"].Vector())
 	{
 		units[unit["id"].Integer()] = &unit;
 		if(unit["id"].Integer() == battle["active"].Integer())
 			active = &unit;
-		if(unit["mine"].Bool())
-			myHealth += unit["total_health"].Integer();
-		else
-		{
-			enemyHealth += unit["total_health"].Integer();
-			if(!unit["turret"].Bool())
-				enemies.push_back(&unit);
-		}
+		if(!unit["mine"].Bool() && !unit["turret"].Bool())
+			enemies.push_back(&unit);
 	}
 	const int myPos = active ? static_cast<int>((*active)["pos"].Integer()) : -1;
 	auto label = [&](int64_t unitID)
@@ -66,9 +58,7 @@ std::vector<BattleChoice> pruneBattleOptions(const JsonNode & battle, size_t max
 		return best;
 	};
 
-	std::vector<BattleChoice> attacks;
-	std::vector<BattleChoice> others;
-
+	std::vector<BattleChoice> shots;
 	for(const auto & target : battle["ranged"].Vector())
 	{
 		BattleChoice choice;
@@ -76,10 +66,11 @@ std::vector<BattleChoice> pruneBattleOptions(const JsonNode & battle, size_t max
 		choice.description = "shoot " + label(target.Integer());
 		choice.reply["type"].String() = "shoot";
 		choice.reply["target"].Integer() = target.Integer();
-		attacks.push_back(choice);
+		shots.push_back(choice);
 	}
 
-	// Melee: per target, the unit's own hex if it can attack from there, else the closest hexes
+	// Melee: per target, the unit's own hex if it can attack from there, and the two nearest other hexes
+	std::vector<BattleChoice> melee;
 	std::map<int64_t, std::vector<int>> meleeFrom;
 	for(const auto & entry : battle["melee"].Vector())
 		meleeFrom[entry["target"].Integer()].push_back(static_cast<int>(entry["from"].Integer()));
@@ -89,9 +80,9 @@ std::vector<BattleChoice> pruneBattleOptions(const JsonNode & battle, size_t max
 		{
 			if((a == myPos) != (b == myPos))
 				return a == myPos;
-			return distance(myPos, a) < distance(myPos, b);
+			return distance(myPos, a) < distance(myPos, b) || (distance(myPos, a) == distance(myPos, b) && a < b);
 		});
-		const size_t keep = hexes.front() == myPos ? 1 : 2;
+		const size_t keep = hexes.front() == myPos ? 3 : 2;
 		for(size_t i = 0; i < hexes.size() && i < keep; ++i)
 		{
 			BattleChoice choice;
@@ -100,34 +91,43 @@ std::vector<BattleChoice> pruneBattleOptions(const JsonNode & battle, size_t max
 			choice.reply["type"].String() = "melee";
 			choice.reply["target"].Integer() = target;
 			choice.reply["from"].Integer() = hexes[i];
-			attacks.push_back(choice);
+			melee.push_back(choice);
 		}
 	}
 
-	// Spells: up to three targets each, enemies first
+	// Spells: up to four targets each, alternating enemy and own units
+	std::vector<BattleChoice> spells;
 	for(const auto & spell : battle["spells"].Vector())
 	{
-		std::vector<const JsonNode *> targets;
+		std::vector<const JsonNode *> enemyTargets;
+		std::vector<const JsonNode *> ownTargets;
 		for(const auto & target : spell["targets"].Vector())
-			targets.push_back(&target);
-		std::stable_sort(targets.begin(), targets.end(), [&](const JsonNode * a, const JsonNode * b)
 		{
-			auto mine = [&](const JsonNode * t){ auto it = units.find((*t)["unit"].Integer()); return it != units.end() && (*it->second)["mine"].Bool(); };
-			return !mine(a) && mine(b);
-		});
-		for(size_t i = 0; i < targets.size() && i < 3; ++i)
+			auto it = units.find(target["unit"].Integer());
+			(it != units.end() && (*it->second)["mine"].Bool() ? ownTargets : enemyTargets).push_back(&target);
+		}
+		std::vector<const JsonNode *> targets;
+		for(size_t i = 0; targets.size() < 4 && (i < enemyTargets.size() || i < ownTargets.size()); ++i)
+		{
+			if(i < enemyTargets.size())
+				targets.push_back(enemyTargets[i]);
+			if(i < ownTargets.size() && targets.size() < 4)
+				targets.push_back(ownTargets[i]);
+		}
+		for(const auto * target : targets)
 		{
 			BattleChoice choice;
-			const int64_t hex = (*targets[i])["hex"].Integer();
+			const int64_t hex = (*target)["hex"].Integer();
 			choice.id = "cast:" + std::to_string(spell["id"].Integer()) + ":" + std::to_string(hex);
-			choice.description = "hero casts " + shortKey(spell["name"].String()) + " (" + std::to_string(spell["cost"].Integer()) + " mana) on " + label((*targets[i])["unit"].Integer());
+			choice.description = "hero casts " + shortKey(spell["name"].String()) + " (" + std::to_string(spell["cost"].Integer()) + " mana) on " + label((*target)["unit"].Integer());
 			choice.reply["type"].String() = "cast";
 			choice.reply["spell"].Integer() = spell["id"].Integer();
 			choice.reply["target_hex"].Integer() = hex;
-			others.push_back(choice);
+			spells.push_back(choice);
 		}
 	}
 
+	std::vector<BattleChoice> others;
 	if(battle["can_wait"].Bool())
 	{
 		BattleChoice choice;
@@ -143,7 +143,7 @@ std::vector<BattleChoice> pruneBattleOptions(const JsonNode & battle, size_t max
 		choice.reply["type"].String() = "defend";
 		others.push_back(choice);
 	}
-	if(battle["can_retreat"].Bool() && myHealth * 4 < enemyHealth)
+	if(battle["can_retreat"].Bool())
 	{
 		BattleChoice choice;
 		choice.id = "retreat";
@@ -152,18 +152,18 @@ std::vector<BattleChoice> pruneBattleOptions(const JsonNode & battle, size_t max
 		others.push_back(choice);
 	}
 
-	// Moves: the hexes closest to the enemy, plus a few that keep the most distance (for shooters)
+	// Moves: six hexes spread evenly from the nearest to the furthest from the enemy
 	std::vector<int> moves;
 	for(const auto & hex : battle["moves"].Vector())
 		moves.push_back(static_cast<int>(hex.Integer()));
 	std::sort(moves.begin(), moves.end(), [&](int a, int b){ return nearestEnemy(a) < nearestEnemy(b) || (nearestEnemy(a) == nearestEnemy(b) && a < b); });
-	std::vector<int> movesKept;
 	const size_t movesWanted = 6;
-	for(size_t i = 0; i < moves.size() && movesKept.size() < movesWanted - 2; ++i)
-		movesKept.push_back(moves[i]);
-	for(auto it = moves.rbegin(); it != moves.rend() && movesKept.size() < movesWanted; ++it)
-		if(!vstd::contains(movesKept, *it))
-			movesKept.push_back(*it);
+	std::vector<int> movesKept;
+	if(moves.size() <= movesWanted)
+		movesKept = moves;
+	else
+		for(size_t i = 0; i < movesWanted; ++i)
+			movesKept.push_back(moves[i * (moves.size() - 1) / (movesWanted - 1)]);
 	std::vector<BattleChoice> moveChoices;
 	for(int hex : movesKept)
 	{
@@ -175,18 +175,28 @@ std::vector<BattleChoice> pruneBattleOptions(const JsonNode & battle, size_t max
 		moveChoices.push_back(choice);
 	}
 
-	// Attacks first; then the rest while there is room, keeping at least defend
+	// When they do not fit, the kinds take turns; the result is listed kind by kind
+	const std::array<std::vector<BattleChoice> *, 5> kinds = {&shots, &melee, &spells, &others, &moveChoices};
+	std::array<size_t, 5> taken = {0, 0, 0, 0, 0};
+	const size_t room = std::max<size_t>(maxChoices, 1);
+	size_t total = 0;
+	for(bool any = true; any && total < room;)
+	{
+		any = false;
+		for(size_t k = 0; k < kinds.size() && total < room; ++k)
+		{
+			if(taken[k] < kinds[k]->size())
+			{
+				++taken[k];
+				++total;
+				any = true;
+			}
+		}
+	}
 	std::vector<BattleChoice> result;
-	const size_t room = std::max<size_t>(maxChoices, 2);
-	for(auto & choice : attacks)
-		if(result.size() + 1 < room)
-			result.push_back(std::move(choice));
-	for(auto & choice : others)
-		if(result.size() < room)
-			result.push_back(std::move(choice));
-	for(auto & choice : moveChoices)
-		if(result.size() < room)
-			result.push_back(std::move(choice));
+	for(size_t k = 0; k < kinds.size(); ++k)
+		for(size_t i = 0; i < taken[k]; ++i)
+			result.push_back(std::move((*kinds[k])[i]));
 	return result;
 }
 
@@ -204,6 +214,20 @@ std::string describeBattleUnits(const JsonNode & battle)
 			+ (unit["shooter"].Bool() ? ", shooter" : "") + (unit["waited"].Bool() ? ", waited" : "") + "\n";
 	}
 	return text;
+}
+
+std::string describeBattleAbilities(const JsonNode & battle)
+{
+	std::string text;
+	for(const auto & [creature, abilities] : battle["abilities"].Struct())
+	{
+		if(abilities.Vector().empty())
+			continue;
+		text += shortKey(creature) + ":\n";
+		for(const auto & ability : abilities.Vector())
+			text += "- " + ability.String() + "\n";
+	}
+	return text.empty() ? "none\n" : text;
 }
 
 std::string describeActiveUnit(const JsonNode & battle)

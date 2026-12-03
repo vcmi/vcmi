@@ -15,6 +15,7 @@ class CCallback;
 class PathfinderCache;
 
 class CGHeroInstance;
+class CGObjectInstance;
 class CGTownInstance;
 
 namespace AICore
@@ -33,7 +34,11 @@ public:
 
 	/// lastResult: outcome of the previous action, added as "last_result" when not null
 	JsonNode describeState(const JsonNode & lastResult) const;
+	/// Facts of the game that hold for the whole game: map, victory and defeat conditions, players, day limit and rule numbers
+	JsonNode describeGame() const;
 	JsonNode describeHero(const CGHeroInstance * hero) const;
 	JsonNode describeTown(const CGTownInstance * town) const;
+	/// Adds "army" (and "strength" from it) of a hero, town, garrison or monster we don't own, as far as we can see it
+	void describeOtherArmy(const CGObjectInstance * obj, JsonNode & entry) const;
 };
 }

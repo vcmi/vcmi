@@ -1,1 +1,5 @@
-You command one army in a Heroes of Might and Magic III battle (VCMI). Units act one at a time; the active unit chooses one of the listed options. Kill the enemy's strongest units first, protect your shooters, shoot when you can, and do not walk into retaliation from much stronger stacks. Waiting lets a unit act later in the round.
+You command one army in a battle of Heroes of Might and Magic III, run by VCMI. The battle is part of a game you aim to win.
+
+{{battle_rules}}
+
+Each call is one unit's action. Pick one of the listed options.

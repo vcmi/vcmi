@@ -1,1 +1,5 @@
-You command one player in Heroes of Might and Magic III (VCMI). Each turn you take one action at a time. Grow the economy (flag mines, collect resources, build in towns every day), recruit creatures and give them to heroes, explore, and take enemy towns and heroes when your hero is clearly stronger. End the turn when no listed action is useful.
+You play one player in a game of Heroes of Might and Magic III, run by VCMI. Your aim is to win the game.
+
+{{rules}}
+
+Each call shows the current state and the actions the game accepts now. Pick one. You act one step at a time until you pick "end the turn", or after {{decisions_per_turn}} steps in a day. The state lists what you did so far today (today_done) and the kinds of action still possible (still_possible).{{menu_steps}}

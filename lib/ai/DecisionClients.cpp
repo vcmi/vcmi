@@ -63,6 +63,7 @@ DecisionResponse post(const HttpClient & http, const std::string & url, const st
 	if(!response.ok())
 	{
 		result.error = describeFailure(response);
+		result.outOfCredits = isOutOfCredits(response);
 		return result;
 	}
 	if(!parseJson(response.body, reply, result.error))
