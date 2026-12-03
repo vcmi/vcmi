@@ -22,6 +22,7 @@
 #include "Engine/Nullkiller.h"
 
 class AsyncRunner;
+class Quest;
 
 namespace NK2AI
 {
@@ -81,6 +82,8 @@ public:
 	ObjectInstanceID destinationTeleport;
 	int3 destinationTeleportPos;
 	std::vector<ObjectInstanceID> teleportChannelProbingList; //list of teleport channel exits that not visible and need to be (re-)explored
+	/// Quests offered to this player during the current visit; a seer may offer its next quest within the same visit
+	std::set<const Quest *> questsOfferedThisVisit;
 
 	AIStatus status;
 	std::string battlename;

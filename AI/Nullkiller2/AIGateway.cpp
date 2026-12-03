@@ -19,6 +19,7 @@
 #include "../../lib/entities/artifact/CArtifact.h"
 #include "../../lib/entities/building/CBuilding.h"
 #include "../../lib/mapObjects/MapObjects.h"
+#include "../../lib/mapObjects/Quest.h"
 #include "../../lib/mapObjects/ObjectTemplate.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
@@ -237,6 +238,9 @@ void AIGateway::artifactDisassembled(const ArtifactLocation & al)
 void AIGateway::heroVisit(const CGHeroInstance * visitor, const CGObjectInstance * visitedObj, bool start)
 {
 	LOG_TRACE_PARAMS(logAi, "start '%i'; obj '%s'", start % (visitedObj ? visitedObj->getObjectNameTextID() : std::string("n/a")));
+
+	if(start)
+		questsOfferedThisVisit.clear();
 
 	if(start && visitedObj) //we can end visit with null object, anyway
 	{
@@ -666,8 +670,25 @@ void AIGateway::showBlockingDialog(const std::string & text, const std::vector<C
 	{
 		// Capture the visit that opened this dialog before handing it to the async task.
 		auto visitedObjectID = status.getCurrentVisitedObject();
-		executeActionAsync("showBlockingDialog", [this, heroPtr, target, questionID, visitedObjectID]()
+
+		// two repeatable quests of one seer, one taking what the other gives, would be offered in turns forever
+		std::string questOfferedAgainBy;
+		if(const auto * visitedObject = cc->tryGetObj(visitedObjectID); visitedObject && visitedObject->asQuestSource())
 		{
+			const Quest * quest = visitedObject->asQuestSource()->getActiveQuest();
+			if(quest && !questsOfferedThisVisit.insert(quest).second)
+				questOfferedAgainBy = visitedObject->getObjectNameTextID();
+		}
+
+		executeActionAsync("showBlockingDialog", [this, heroPtr, target, questionID, visitedObjectID, questOfferedAgainBy]()
+		{
+			if(!questOfferedAgainBy.empty())
+			{
+				logAi->debug("Declining quest offered again during the same visit to %s", questOfferedAgainBy);
+				answerQuestion(questionID, 0);
+				return;
+			}
+
 			//yes&no -> always answer yes, we are a brave AI :)
 			bool answer = true;
 			// dialogs that are not caused by visit, e.g. commander resurrection, have no target tile
