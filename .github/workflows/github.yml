@@ -238,7 +238,7 @@ jobs:
 
     # Save only on cache miss, GitHub caches are immutable per key
     - name: APT cache save
-      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true'
+      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/apt-cache
@@ -290,6 +290,7 @@ jobs:
         create-symlink: ${{ !startsWith(matrix.platform, 'msvc') }}
         max-size: '5G'
         save: ${{ github.event_name != 'pull_request' }}
+        update-package-index: ${{ contains(matrix.os, 'ubuntu') }}
         verbose: 2
         job-summary: ""           # <-- disable built-in summary to avoid duplicate block
 
@@ -341,6 +342,7 @@ jobs:
       with:
         cache-read-only: ${{ github.event_name == 'pull_request' }}
         cache-provider: basic
+        add-job-summary: 'never'
 
     # Frees 10+GB on linux runners by removing unused tools (.NET, Haskell compiler)
     - name: Free up disk space
@@ -661,7 +663,7 @@ jobs:
       run: source '${{ github.workspace }}/CI/before_install/${{ matrix.before_install }}'
 
     - name: APT cache save
-      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true'
+      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/apt-cache
@@ -676,6 +678,7 @@ jobs:
           ${{ matrix.platform }}-
         max-size: '5G'
         save: ${{ github.event_name != 'pull_request' }}
+        update-package-index: ${{ contains(matrix.os, 'ubuntu') }}
         verbose: 2
         job-summary: ""
 
