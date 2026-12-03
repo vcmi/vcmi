@@ -19,6 +19,7 @@ class CGObjectInstance;
 class CGDwelling;
 class IMarket;
 class MetaString;
+struct TerrainTile;
 
 class CPlayerInterface;
 class CButton;
@@ -328,7 +329,7 @@ class CShipyardWindow : public CStatusbarWindow
 	std::shared_ptr<CButton> quit;
 
 public:
-	CShipyardWindow(const TResources & cost, int state, BoatId boatType, const std::function<void()> & onBuy);
+	CShipyardWindow(const TResources & cost, int state, BoatId boatType, const ImagePath & previewBackground, const TerrainTile * previewTerrain, const std::string & titleText, const std::string & buildButtonTooltip, const std::string & cancelButtonTooltip, const std::function<void()> & onBuy);
 };
 
 /// Creature transformer window

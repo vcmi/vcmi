@@ -142,14 +142,24 @@ protected:
 	bool onboardVisitAllowed; //if true, hero can visit objects from transport
 	
 	AnimationPath actualAnimation; //for OH3 boats those have actual animations
+	AnimationPath previewAnimation; //optional animation used in Shipyards
+	ImagePath previewBackground; //optional background used in Shipyards
 	AnimationPath overlayAnimation; //waves animations
 	std::array<AnimationPath, PlayerColor::PLAYER_LIMIT_I> flagAnimations;
+	std::string dialogTitleTextID;
+	std::string buildButtonTooltipTextID;
+	std::string cancelButtonTooltipTextID;
 	
 public:
 	void initializeObject(CGBoat * object) const override;
 
 	/// Returns boat preview animation, for use in Shipyards
 	AnimationPath getBoatAnimationName() const;
+	size_t getBoatAnimationGroup() const;
+	ImagePath getShipyardPreviewBackground() const;
 	const ResourceSet & getBoatCost() const;
 	EPathfindingLayer getLayer() const;
+	std::string getShipyardDialogTitleTextID() const;
+	std::string getShipyardBuildButtonTooltipTextID() const;
+	std::string getShipyardCancelButtonTooltipTextID() const;
 };

@@ -30,6 +30,7 @@
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../mapObjectConstructors/CommonConstructors.h"
+#include "../mapObjectConstructors/ShipyardInstanceConstructor.h"
 #include "CGHeroInstance.h"
 #include "../networkPacks/PacksForClient.h"
 #include "../networkPacks/PacksForClientBattle.h"
@@ -1290,6 +1291,27 @@ void CGShipyard::serializeJsonOptions(JsonSerializeFormat& handler)
 BoatId CGShipyard::getBoatType() const
 {
 	return createdBoat;
+}
+
+AnimationPath CGShipyard::getKingdomOverviewImage() const
+{
+	const auto * ourHandler = dynamic_cast<const ShipyardInstanceConstructor *>(&getObjectHandler());
+	return ourHandler ? ourHandler->getKingdomOverviewImage() : AnimationPath{};
+}
+
+std::string CGShipyard::getShipyardDialogTitleTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardDialogTitleTextID();
+}
+
+std::string CGShipyard::getShipyardBuildButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardBuildButtonTooltipTextID();
+}
+
+std::string CGShipyard::getShipyardCancelButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardCancelButtonTooltipTextID();
 }
 
 EPathfindingLayer CGShipyard::getBoatLayer() const
