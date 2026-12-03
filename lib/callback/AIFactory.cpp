@@ -30,7 +30,7 @@
 #include "../../AI/ModelAI/ModelAI.h"
 #include "../ai/AiCatalog.h"
 #include "../battle/BattleAction.h"
-#include "../callback/CCallback.h"
+#include "CCallback.h"
 
 namespace
 {

@@ -447,7 +447,7 @@ std::vector<OpponentChoice> OpponentCatalog::battleChoices(bool allowHuman) cons
 		hdr.label = header(trPicker("vcmi.lobby.battleLab.picker.vcmiGroup"));
 		result.push_back(hdr);
 	}
-	for(const std::string & aiName : {"BattleAI", "StupidAI", "MMAI"})
+	for(const std::string aiName : {"BattleAI", "StupidAI", "MMAI"})
 	{
 		if(!AIFactory::isAvailableBattleAI(aiName))
 			continue;
