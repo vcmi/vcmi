@@ -1532,6 +1532,10 @@ void AINodeStorage::calculateTownPortal(
 					|| targetTown->getUpperArmy()->stacksCount()))
 				continue;
 
+			// a path rejected by this check before execution is replanned without being remembered, so it must not be planned again
+			if(!AIPathfinding::TownPortalAction::canTarget(targetTown, actor->hero))
+				continue;
+
 			auto nodeOptional = townPortalFinder.createTownPortalNode(targetTown);
 
 			if(nodeOptional.has_value())

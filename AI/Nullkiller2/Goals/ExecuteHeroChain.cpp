@@ -14,6 +14,7 @@
 #include "../Pathfinding/Actions/BoatActions.h"
 #include "../Pathfinding/Actions/DimensionDoorAction.h"
 #include "../Pathfinding/Actions/QuestAction.h"
+#include "../Pathfinding/Actions/TownPortalAction.h"
 
 namespace NK2AI
 {
@@ -149,12 +150,18 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 {
 	logAi->debug("Executing hero chain towards %s. Path %s", targetName, chainPath.toString());
 
-	// paths of a pass are calculated once, so a boat built by an earlier task leaves this chain with a stale virtual boat;
-	// checked before the hero becomes active, so the destination is replanned instead of being rejected for the turn
+	// paths of a pass are calculated once, so an earlier task of the pass may build the boat of this chain
+	// or leave its hero in the town this chain casts Town Portal to
 	for(const auto & node : chainPath.nodes)
 	{
-		if(dynamic_cast<const AIPathfinding::BuildBoatAction *>(node.specialAction.get()) && !node.specialAction->canAct(aiGw->nullkiller.get(), node))
-			throw cannotFulfillGoalException("Shipyard on the path can no longer build a boat.");
+		if(!node.specialAction || node.specialAction->canAct(aiGw->nullkiller.get(), node))
+			continue;
+
+		if(dynamic_cast<const AIPathfinding::BuildBoatAction *>(node.specialAction.get()))
+			throw stalePlanException("Shipyard on the path can no longer build a boat.");
+
+		if(dynamic_cast<const AIPathfinding::TownPortalAction *>(node.specialAction.get()))
+			throw stalePlanException("Town Portal target on the path is occupied by another hero.");
 	}
 
 	aiGw->nullkiller->setActive(chainPath.targetHero, tile);

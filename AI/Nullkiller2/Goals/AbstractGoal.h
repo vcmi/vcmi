@@ -209,6 +209,13 @@ public:
 	}
 };
 
+/// Thrown before execution of a task whose path, calculated at the start of the pass, was invalidated by an earlier task of the same pass
+class stalePlanException : public cannotFulfillGoalException
+{
+public:
+	using cannotFulfillGoalException::cannotFulfillGoalException;
+};
+
 class goalFulfilledException : public std::exception
 {
 	std::string msg;

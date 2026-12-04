@@ -109,6 +109,7 @@ private:
 	bool useObjectGraph;
 	bool pathfinderInvalidated;
 	bool lastTaskFailureHadPath;
+	bool lastTaskFailureStalePlan; ///< last task failed because its path was calculated before an earlier task of the pass
 
 public:
 	static std::unique_ptr<ObjectGraph> baseGraph;
