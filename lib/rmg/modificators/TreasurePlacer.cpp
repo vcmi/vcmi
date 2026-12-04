@@ -51,14 +51,7 @@ void TreasurePlacer::process()
 		return;
 	}
 
-	// Add all native creatures
-	for(auto const & cre : LIBRARY->creh->getObjects())
-	{
-		if(!cre->special && cre->getFactionID() == zone.getTownType())
-		{
-			creatures.push_back(cre);
-		}
-	}
+	creatures = TreasureRewards::nativeCreatures(zone.getTownType());
 
 	// Get default objects
 	addAllPossibleObjects();

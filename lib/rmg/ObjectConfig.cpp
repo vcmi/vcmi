@@ -202,6 +202,20 @@ const std::map<SpellID, std::pair<ui16, std::optional<ui32>>> & ObjectConfig::ge
 	return requiredScrolls;
 }
 
+void ObjectConfig::addRequiredPandoraBox(const std::string & name, const RequiredPandoraBox & box)
+{
+	requiredPandoraBoxes[name] = box;
+
+	logRmg->debug("Added required Pandora box '%s', count: %d, guard level: %s",
+		name, box.count,
+		box.guard.has_value() ? std::to_string(box.guard.value()) : "none");
+}
+
+const std::map<std::string, ObjectConfig::RequiredPandoraBox> & ObjectConfig::getRequiredPandoraBoxes() const
+{
+	return requiredPandoraBoxes;
+}
+
 ui32 ObjectConfig::getDefaultScrollValue(SpellID spell, const std::vector<int> & scrollValues)
 {
 	const int32_t level = spell.toSpell()->getLevel();
@@ -486,7 +500,7 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 
 	if(handler.saving)
 	{
-		if(!requiredObjects.empty() || !requiredScrolls.empty())
+		if(!requiredObjects.empty() || !requiredScrolls.empty() || !requiredPandoraBoxes.empty())
 		{
 			auto requiredObjectsStruct = handler.enterStruct("requiredObjects");
 			for(const auto & [objId, info] : requiredObjects)
@@ -521,6 +535,15 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 					}
 				}
 			}
+			for(const auto & [name, box] : requiredPandoraBoxes)
+			{
+				JsonNode entry;
+				entry["count"].Integer() = box.count;
+				if(box.guard.has_value())
+					entry["guard"].Integer() = box.guard.value();
+				entry["config"] = box.config;
+				requiredObjectsStruct->serializeRaw(name, entry, std::nullopt);
+			}
 		}
 	}
 	else
@@ -540,6 +563,24 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 
 		for(const auto & node : configRequiredObjects.Struct())
 		{
+			// A value with "config" is a Pandora box under a free name, not an object identifier
+			if(node.second.isStruct() && !node.second["config"].isNull())
+			{
+				if(!node.second["count"].isNumber())
+				{
+					logMod->error("Mod '%s': RMG requiredObjects Pandora box '%s' without \"count\" is ignored", node.second.getModScope(), node.first);
+					continue;
+				}
+
+				RequiredPandoraBox box;
+				box.count = static_cast<ui16>(node.second["count"].Integer());
+				if(!node.second["guard"].isNull())
+					box.guard = static_cast<ui32>(node.second["guard"].Integer());
+				box.config = node.second["config"];
+				addRequiredPandoraBox(node.first, box);
+				continue;
+			}
+
 			resolver.requestIdentifierIfFound(node.second.getModScope(), "object", node.first, [this, node, getInfo, &resolver, &objects](int primaryID)
 			{
 				if (node.second.isNumber())
@@ -691,6 +732,9 @@ ObjectConfig ObjectConfig::merge(const ObjectConfig & base, const ObjectConfig &
 
 	for(const auto & [spell, info] : overlay.requiredScrolls)
 		result.requiredScrolls[spell] = info;
+
+	for(const auto & [name, box] : overlay.requiredPandoraBoxes)
+		result.requiredPandoraBoxes[name] = box;
 
 	return result;
 }

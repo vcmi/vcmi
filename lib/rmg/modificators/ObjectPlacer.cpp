@@ -13,6 +13,7 @@
 #include "RoadPlacer.h"
 #include "../Functions.h"
 #include "../CMapGenerator.h"
+#include "../PandoraBoxTreasures.h"
 
 #include <vstd/RNG.h>
 
@@ -91,6 +92,23 @@ bool ObjectPlacer::placeRequiredObjects(ObjectManager & manager)
 			: ObjectConfig::getDefaultScrollValue(spell, generator.getConfig().scrollValues);
 		for(int i = 0; i < info.first; ++i)
 			requiredObjects.emplace_back(createSpellScroll(map, spell), guardStrength);
+	}
+
+	// Built like customObjects.pandoraBoxes entries; like pool boxes, never in water zones
+	if(zone.getType() != ETemplateZoneType::WATER)
+	{
+		const PandoraBoxTreasures pandoraBoxes(zone, map, generator.getConfig());
+		const auto natives = TreasureRewards::nativeCreatures(zone.getTownType());
+		for(const auto & [name, box] : customObjects.getRequiredPandoraBoxes())
+		{
+			if(!box.count)
+				continue;
+			for(const auto & oi : pandoraBoxes.customBoxes({box.config}, natives))
+			{
+				for(int i = 0; i < box.count; ++i)
+					requiredObjects.emplace_back(oi.generateObject(), box.guard.value_or(oi.value));
+			}
+		}
 	}
 
 	//Shuffle objects to avoid patterns, but don't shuffle key objects like towns

@@ -185,10 +185,15 @@ void PandoraBoxTreasures::addSpellBoxes(std::vector<ObjectInfo> & boxes) const
 
 std::vector<ObjectInfo> PandoraBoxTreasures::customBoxes(const std::vector<const CCreature *> & natives) const
 {
-	std::vector<ObjectInfo> boxes;
-	// getCustomObjects() returns a copy: keep it alive for the loop
+	// getCustomObjects() returns a copy: keep it alive for the call
 	const auto customObjects = zone.getCustomObjects();
-	TreasureRewards::forEachCustomReward(customObjects.getPandoraBoxes(), rewardDefaults(config), zone.getTownType(), natives,
+	return customBoxes(customObjects.getPandoraBoxes(), natives);
+}
+
+std::vector<ObjectInfo> PandoraBoxTreasures::customBoxes(const std::vector<JsonNode> & entries, const std::vector<const CCreature *> & natives) const
+{
+	std::vector<ObjectInfo> boxes;
+	TreasureRewards::forEachCustomReward(entries, rewardDefaults(config), zone.getTownType(), natives,
 		[this, &boxes](const TreasureRewards::CustomReward & reward, const CCreature * creature)
 		{
 			auto oi = creatureBox(creature);

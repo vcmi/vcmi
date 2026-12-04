@@ -408,7 +408,11 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 		// Spell scrolls: keys are spells; without "guard" the guard follows the scroll's default value
 		"spellScroll" : { "dimensionDoor" : 2, "townPortal" : { "count" : 1, "guard" : 20000 } },
 		// Mod objects can be specified
-		"hota.mapobjects:townGate" : { "count" : 1, "guard" : 100000 }
+		"hota.mapobjects:townGate" : { "count" : 1, "guard" : 100000 },
+		// Pandora boxes: the key is a free name, "config" is a pandoraBoxes entry (see below)
+		// Without "guard", the guard follows the box value
+		"townPortalBox" : { "count" : 1, "guard" : 20000, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } },
+		"nativeLvl7" : { "count" : 1, "config" : { "rmg" : { "nativeCreatures" : { "level" : 7, "kind" : "upgrade" } } } }
 	},
 
 	// Pandora boxes added to the zone treasure pool, on top of the default ones (see below)
@@ -472,6 +476,8 @@ The `rmg` block:
 A box is gold-only when its only content is `resources` with only `gold`, and experience-only when its only content is `experience`. Gold-only, experience-only and `nativeCreatures` boxes have default values. An entry without a default `value` or `rarity` that does not set it is ignored with an error in the log.
 
 Bans never remove custom boxes, including a `pandorasBox` category ban, which only removes the default boxes. Custom boxes are never placed in water zones, and a box worth more than any treasure range of the zone is never placed. The generator adds a guard to the box according to its value, as for any other treasure.
+
+A `requiredObjects` value with `config` is a required Pandora box: `config` is a `pandoraBoxes` entry, `count` (required) is the number of boxes, and `guard` overrides the guard, which defaults to the box value. Content, value and `zoneFactions` follow the same rules as `pandoraBoxes`; `rarity` and `zoneLimit` are read but ignored. A `nativeCreatures` entry places `count` boxes for each selected creature. Required boxes are never placed in water zones, and bans never remove them. A zone entry with the same name replaces the template entry; count 0 with any `config`, for example `{}`, removes it.
 
 ### Seer huts
 
