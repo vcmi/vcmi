@@ -130,11 +130,11 @@ std::vector<TradeItemBuy> CGBlackMarket::availableItemsIds(EMarketMode mode) con
 
 void CGBlackMarket::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
 {
-	SetAvailableArtifacts saa;
-	saa.id = id;
-	saa.arts = artifacts;
-	saa.player = h->tempOwner;
-	gameEvents.sendAndApply(saa);
+	ChangeObjectVisitors clearVisitors(ChangeObjectVisitors::VISITOR_CLEAR, id);
+	gameEvents.sendAndApply(clearVisitors);
+
+	ChangeObjectVisitors scoutMarket(ChangeObjectVisitors::VISITOR_SCOUTED, id, h->id);
+	gameEvents.sendAndApply(scoutMarket);
 
 	CGMarket::onHeroVisit(gameEvents, h);
 }
@@ -154,6 +154,9 @@ void CGBlackMarket::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & g
 	saa.id = id;
 	saa.arts = gameRandomizer.rollMarketArtifactSet();
 	gameEvents.sendAndApply(saa);
+
+	ChangeObjectVisitors clearVisitors(ChangeObjectVisitors::VISITOR_CLEAR, id);
+	gameEvents.sendAndApply(clearVisitors);
 }
 
 MetaString CGBlackMarket::getPopupText(PlayerColor player) const
@@ -162,18 +165,18 @@ MetaString CGBlackMarket::getPopupText(PlayerColor player) const
 	if(components.empty())
 		return CGMarket::getPopupText(player);
 
-	return MetaString::createFromTextID("vcmi.adventureMap.blackMarketOffer");
+	MetaString result = MetaString::createFromTextID("vcmi.adventureMap.blackMarketOffer");
+	result.replaceTextID(getObjectNameTextID());
+	return result;
 }
 
 std::vector<Component> CGBlackMarket::getPopupComponents(PlayerColor player) const
 {
 	std::vector<Component> result;
-	const auto knownOffer = knownArtifacts.find(player);
-
-	if(knownOffer == knownArtifacts.end())
+	if(!vstd::contains(cb->getPlayerTeam(player)->scoutedObjects, ObjectInstanceID(id)))
 		return result;
 
-	for(const auto & artifact : knownOffer->second)
+	for(const auto & artifact : artifacts)
 	{
 		if(artifact != ArtifactID::NONE)
 			result.emplace_back(ComponentType::ARTIFACT, artifact);

@@ -1208,13 +1208,7 @@ void GameStatePackVisitor::visitSetAvailableArtifacts(SetAvailableArtifacts & pa
 	if(pack.id != ObjectInstanceID::NONE)
 	{
 		if(auto * bm = dynamic_cast<CGBlackMarket *>(gs.getObjInstance(pack.id)))
-		{
 			bm->artifacts = pack.arts;
-			if(pack.player.isValidPlayer())
-				bm->knownArtifacts[pack.player] = pack.arts;
-			else
-				bm->knownArtifacts.clear();
-		}
 		else
 		{
 			logNetwork->error("Wrong black market id!");

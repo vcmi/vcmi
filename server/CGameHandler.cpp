@@ -3394,7 +3394,6 @@ bool CGameHandler::buyArtifact(const IMarket *m, const CGHeroInstance *h, GameRe
 	{
 		saa.id = bm->id;
 		saa.arts = bm->artifacts;
-		saa.player = h->tempOwner;
 	}
 	else
 		COMPLAIN_RET("Wrong marktet...");
