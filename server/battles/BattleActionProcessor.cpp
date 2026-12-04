@@ -864,7 +864,19 @@ void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const
 			totalKills += bsa.killedAmount;
 		}
 
-		addGenericDamageLog(blm, attackerState, totalDamage);
+		if(!multipleTargets && defender)
+		{
+			const std::string textID = attackerState->getCount() == 1 ? "vcmi.battleWindow.log.damageToTarget" : "vcmi.battleWindow.log.damageToTarget.plural";
+			MetaString damageToTarget = MetaString::createFromTextID(textID);
+			damageToTarget.replaceName(attackerState->creatureId(), attackerState->getCount());
+			damageToTarget.replaceNumber(totalDamage);
+			damageToTarget.replaceName(defender->unitType()->getId(), defender->getCount());
+			blm.lines.push_back(std::move(damageToTarget));
+		}
+		else
+		{
+			addGenericDamageLog(blm, attackerState, totalDamage);
+		}
 
 		if(defender)
 			addGenericKilledLog(blm, defender, totalKills, multipleTargets);
