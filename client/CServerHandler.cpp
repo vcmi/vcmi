@@ -339,6 +339,15 @@ void CServerHandler::onConnectionFailed(const std::string & errorMessage)
 	{
 		// remote server refused connection - show error message
 		setState(EClientState::NONE);
+
+		if(settings["session"]["headless"].Bool())
+		{
+			// headless client has no windows and only waits for the network thread, so ending the thread exits the client
+			logNetwork->error("Cannot connect to server: %s", errorMessage);
+			stopNetwork();
+			return;
+		}
+
 		CInfoWindow::showInfoDialog(LIBRARY->generaltexth->translate("vcmi.mainMenu.serverConnectionFailed"), {});
 	}
 }
