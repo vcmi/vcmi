@@ -37,6 +37,17 @@ std::string CBonusType::getDescriptionTextID() const
 
 ///CBonusTypeHandler
 
+namespace
+{
+using RenamedBonusType = std::pair<std::string_view, BonusType>;
+
+/// Former names of built-in bonus types, accepted both in bonuses and in patches of these bonus types
+// MOD COMPATIBILITY: remove after 1.8 release - name used before the release, also reported by bonus schema
+constexpr std::array<RenamedBonusType, 1> renamedBonusTypes = {{
+	{ "COMBAT_EVENT_TRIGGER", BonusType::BATTLE_EVENT_TRIGGER },
+}};
+}
+
 CBonusTypeHandler::CBonusTypeHandler(LibraryLoadContext & context)
 {
 	//register predefined bonus types
@@ -57,8 +68,8 @@ CBonusTypeHandler::CBonusTypeHandler(LibraryLoadContext & context)
 	for (int i = 0; i < builtinBonusNames.size(); ++i)
 		registerObject(context, ModScope::scopeBuiltin(), "bonus", builtinBonusNames[i], JsonNode(), i);
 
-	// MOD COMPATIBILITY: remove after 1.8 release - name used before the release, also reported by bonus schema
-	registerObject(context, ModScope::scopeBuiltin(), "bonus", "COMBAT_EVENT_TRIGGER", JsonNode(), static_cast<int>(BonusType::BATTLE_EVENT_TRIGGER));
+	for(const auto & [formerName, bonus] : renamedBonusTypes)
+		registerObject(context, ModScope::scopeBuiltin(), "bonus", std::string(formerName), JsonNode(), vstd::to_underlying(bonus));
 }
 
 CBonusTypeHandler::~CBonusTypeHandler() = default;
@@ -190,6 +201,15 @@ std::vector<JsonNode> CBonusTypeHandler::loadLegacyData(LibraryLoadContext & con
 
 void CBonusTypeHandler::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data)
 {
+	const auto renamed = std::ranges::find(renamedBonusTypes, name, &RenamedBonusType::first);
+	if (renamed != renamedBonusTypes.end())
+	{
+		const std::string & currentName = builtinBonusNames.at(vstd::to_underlying(renamed->second));
+		logMod->warn("Mod '%s': bonus type %s was renamed to %s, which is now patched instead", scope, name, currentName);
+		loadObject(context, scope, currentName, data);
+		return;
+	}
+
 	if (vstd::contains(builtinBonusNames, name))
 	{
 		//h3 bonus
