@@ -25,11 +25,18 @@ namespace AIPathfinding
 		SpellID usedSpell;
 
 	public:
+		using SpecialAction::canAct;
+
 		TownPortalAction(const CGTownInstance * target, SpellID usedSpell)
 			:target(target)
 			,usedSpell(usedSpell)
 		{
 		}
+
+		/// False when another hero visits the town and the caster can not move it into the garrison
+		static bool canTarget(const CGTownInstance * town, const CGHeroInstance * caster);
+
+		bool canAct(const Nullkiller * aiNk, const AIPathNodeInfo & source) const override;
 
 		void execute(AIGateway * aiGw, const CGHeroInstance * hero) const override;
 

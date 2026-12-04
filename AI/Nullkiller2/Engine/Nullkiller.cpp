@@ -71,6 +71,7 @@ Nullkiller::Nullkiller()
 	, scanDepth(ScanDepth::MAIN_FULL)
 	, useHeroChain(true)
 	, lastTaskFailureHadPath(false)
+	, lastTaskFailureStalePlan(false)
 	, memory(std::make_unique<AIMemory>())
 {
 
@@ -758,7 +759,7 @@ void Nullkiller::makeTurn()
 			{
 				if(!executeTask(selectedTask))
 				{
-					if(!lastTaskFailureHadPath)
+					if(!lastTaskFailureHadPath && !lastTaskFailureStalePlan)
 						lockTaskHeroes(selectedTask, HeroLockedReason::HERO_CHAIN);
 
 					const bool hasRemainingTasks = selectedTaskIndex + 1 < selectedTasks.size();
@@ -927,6 +928,7 @@ void Nullkiller::resetTaskExecutionContext()
 	setActive(nullptr, int3(-1));
 	setTargetObject(-1);
 	lastTaskFailureHadPath = false;
+	lastTaskFailureStalePlan = false;
 }
 
 bool Nullkiller::rememberActivePathFailure()
@@ -1026,6 +1028,14 @@ bool Nullkiller::executeTask(const Goals::TTask & task)
 	catch(goalFulfilledException &)
 	{
 		logAi->trace("Task %s completed in %lld", taskDescr, timeElapsed(start));
+	}
+	catch(stalePlanException & e)
+	{
+		// the task is planned again with fresh paths, so neither its destination nor its heroes are excluded for the turn
+		lastTaskFailureStalePlan = true;
+		invalidatePathfinderData();
+		logAi->warn("Task %s was planned before an earlier task changed the map: %s", taskDescr, e.what());
+		return false;
 	}
 	catch(cannotFulfillGoalException & e)
 	{
