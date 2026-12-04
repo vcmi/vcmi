@@ -173,7 +173,11 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 	const auto * pathEntrance = findObjectOfType(
 		aiGw->cc->getVisitableObjs(chainPath.targetTile()),
 		Obj::MONOLITH_ONE_WAY_ENTRANCE);
-	if(pathEntrance && (!targetObject || targetObject->id != pathEntrance->id))
+	// a battle or exchange with a hero standing on the entrance does not move the chain hero onto its tile
+	const bool targetHeroOnEntrance = pathEntrance && targetObject && targetObject->ID == Obj::HERO
+		&& targetObject->visitablePos() == pathEntrance->visitablePos();
+	if(pathEntrance
+		&& (!targetObject || (targetObject->id != pathEntrance->id && !targetHeroOnEntrance)))
 	{
 		throw cannotFulfillGoalException(
 			"Hero chain would accidentally enter a one-way portal.");

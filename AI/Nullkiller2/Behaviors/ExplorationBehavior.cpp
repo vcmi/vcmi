@@ -615,6 +615,18 @@ void addOneWayPortalTasks(Goals::TGoalVec & tasks, const Nullkiller * aiNk)
 			continue;
 		}
 
+		// a visit already revealed that the channel has no exit; the callback can not tell it from an exit hidden in fog
+		const auto * entranceTeleport = dynamic_cast<const CGTeleport *>(entrance);
+		const auto knownChannel = entranceTeleport
+			? aiNk->memory->knownTeleportChannels.find(entranceTeleport->channel)
+			: aiNk->memory->knownTeleportChannels.end();
+		if(knownChannel != aiNk->memory->knownTeleportChannels.end()
+			&& knownChannel->second
+			&& knownChannel->second->passability == TeleportChannel::IMPASSABLE)
+		{
+			continue;
+		}
+
 		// a hero that can walk into the entrance again has found the way back
 		for(const ObjectInstanceID heroId : aiNk->memory->getUnreturnedOneWayPortalHeroes(entrance->id))
 		{
