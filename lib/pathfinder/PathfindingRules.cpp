@@ -29,9 +29,11 @@ void MovementCostRule::process(
 	const float currentCost = destination.cost;
 	const int currentTurnsUsed = destination.turn;
 	const int currentMovePointsLeft = destination.movementLeft;
-	const int sourceLayerMaxMovePoints = pathfinderHelper->getMaxMovePoints(source.node->layer);
+	const int sourceLayerMaxMovePoints = pathfinderConfig->getMaxMovePoints(source, source.node->layer, pathfinderHelper);
 
-	int moveCostPoints = pathfinderHelper->getMovementCost(source, destination, currentMovePointsLeft);
+	const bool airshipMovement = pathfinderConfig->isAirshipMovement(source, pathfinderHelper)
+		|| (destination.action == EPathNodeAction::EMBARK && destination.node->layer == EPathfindingLayer::AVIATE);
+	int moveCostPoints = pathfinderHelper->getMovementCost(source, destination, currentMovePointsLeft, true, airshipMovement);
 	float destinationCost = currentCost;
 	int destTurnsUsed = currentTurnsUsed;
 	int destMovePointsLeft = currentMovePointsLeft;
@@ -47,7 +49,7 @@ void MovementCostRule::process(
 		destMovePointsLeft = sourceLayerMaxMovePoints;
 
 		// update move cost - it might have changed since hero now makes next turn and replenished his pool
-		moveCostPoints = pathfinderHelper->getMovementCost(source, destination, destMovePointsLeft);
+		moveCostPoints = pathfinderHelper->getMovementCost(source, destination, destMovePointsLeft, true, airshipMovement);
 
 		pathfinderHelper->updateTurnInfo(destTurnsUsed);
 	}
@@ -59,7 +61,7 @@ void MovementCostRule::process(
 
 		const int movementPointsAfterEmbark = pathfinderHelper->movementPointsAfterEmbark(destMovePointsLeft, moveCostPoints, (destination.action == EPathNodeAction::DISEMBARK));
 
-		const int destinationLayerMaxMovePoints = pathfinderHelper->getMaxMovePoints(destination.node->layer);
+		const int destinationLayerMaxMovePoints = pathfinderConfig->getMaxMovePoints(source, destination.node->layer, pathfinderHelper);
 		const float costBeforeConversion = static_cast<float>(destMovePointsLeft) / sourceLayerMaxMovePoints;
 		const float costAfterConversion = static_cast<float>(movementPointsAfterEmbark) / destinationLayerMaxMovePoints;
 		const float costDelta = costBeforeConversion - costAfterConversion;
@@ -200,7 +202,8 @@ void DestinationActionRule::process(
 		break;
 
 	case EPathfindingLayer::AVIATE:
-		//for simplicity, do not consider airship embarking as part of path planning
+		if(source.node->layer == EPathfindingLayer::LAND && destination.isNodeObjectVisitable())
+			action = EPathNodeAction::EMBARK;
 		break;
 	}
 
@@ -385,8 +388,6 @@ void LayerTransitionRule::process(
 	if(source.node->layer == destination.node->layer)
 		return;
 
-	const auto * hero = pathfinderHelper->hero;
-
 	switch(source.node->layer.toEnum())
 	{
 	case EPathfindingLayer::LAND:
@@ -439,11 +440,11 @@ void LayerTransitionRule::process(
 				destination.blocked = true;
 
 			// cannot aviate if not in an airship (e.g. when flying with spell or artifact)
-			if (!hero->inBoat() || hero->getBoat()->layer != EPathfindingLayer::AVIATE)
+			if(!pathfinderConfig->isAirshipMovement(source, pathfinderHelper))
 				destination.blocked = true;
 			break;
 		}
-		if(destination.node->layer == EPathfindingLayer::LAND && hero->inBoat())
+		if(destination.node->layer == EPathfindingLayer::LAND && pathfinderConfig->isAirshipMovement(source, pathfinderHelper))
 		{
 			// while flying in airship (not hovering) can only switch to AVIATE, not immediately LAND
 			destination.blocked = true;

@@ -142,7 +142,7 @@ void CPathfinder::calculatePaths()
 		if(movement == 0)
 		{
 			hlp->updateTurnInfo(++turn);
-			movement = hlp->getMaxMovePoints(source.node->layer);
+			movement = config->getMaxMovePoints(source, source.node->layer, hlp);
 			if(!hlp->passOneTurnLimitCheck(source))
 				continue;
 			if(turn > hlp->options.turnLimit)
@@ -155,7 +155,7 @@ void CPathfinder::calculatePaths()
 		//add accessible neighbouring nodes to the queue
 		for(EPathfindingLayer layer = EPathfindingLayer::LAND; layer < EPathfindingLayer::NUM_LAYERS; layer.advance(1))
 		{
-			if(!hlp->isLayerAvailable(layer))
+			if(!config->isLayerAvailable(source, layer, hlp))
 				continue;
 
 			config->nodeStorage->calculateNeighbours(neighbourNodes, source, layer, config.get(), hlp);
@@ -339,8 +339,7 @@ bool CPathfinder::isLayerTransitionPossible() const
 		}
 		else if(destLayer == ELayer::AVIATE)
 		{
-			// do not consider paths which include embarking on an airship
-			return false;
+			return config->options.useAirship;
 		}
 		else
 			return true;
@@ -627,7 +626,8 @@ int CPathfinderHelper::getMovementCost(
 	const PathNodeInfo & src,
 	const PathNodeInfo & dst,
 	const int remainingMovePoints,
-	const bool checkLast) const
+	const bool checkLast,
+	const bool airshipMovement) const
 {
 	return getMovementCost(
 		src.coord,
@@ -636,7 +636,8 @@ int CPathfinderHelper::getMovementCost(
 		remainingMovePoints,
 		checkLast,
 		src.tile,
-		dst.tile
+		dst.tile,
+		airshipMovement
 	);
 }
 
@@ -647,7 +648,8 @@ int CPathfinderHelper::getMovementCost(
 	const int remainingMovePoints,
 	const bool checkLast,
 	const TerrainTile * srcTile,
-	const TerrainTile * dstTile) const
+	const TerrainTile * dstTile,
+	const bool airshipMovement) const
 {
 	if(src == dst) //same tile
 		return 0;
@@ -662,12 +664,15 @@ int CPathfinderHelper::getMovementCost(
 		dstTile = hero->cb->getTile(dst);
 	}
 
-	bool isSailLayer = dstLayer == EPathfindingLayer::SAIL;
-	bool isWaterLayer = dstLayer == EPathfindingLayer::WATER;
+	const bool isSailLayer = dstLayer == EPathfindingLayer::SAIL;
+	const bool isWaterLayer = dstLayer == EPathfindingLayer::WATER;
 
-	bool isAirLayer = (hero->inBoat() && hero->getBoat()->layer == EPathfindingLayer::AIR) || ti->hasFlyingMovement();
+	const auto * boat = hero->getBoat();
+	const bool usesFlyingBoat = boat && boat->layer == EPathfindingLayer::AIR;
+	const bool isAirLayer = !airshipMovement && (usesFlyingBoat || ti->hasFlyingMovement());
 
-	bool isAviateLayer = hero->inBoat() && hero->getBoat()->layer == EPathfindingLayer::AVIATE;
+	const bool usesAirship = boat && boat->layer == EPathfindingLayer::AVIATE;
+	const bool isAviateLayer = airshipMovement || usesAirship;
 
 	int movementCost = getTileMovementCost(*dstTile, *srcTile, ti);
 	if(isSailLayer)

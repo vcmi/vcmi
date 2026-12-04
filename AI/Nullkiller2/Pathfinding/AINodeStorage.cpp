@@ -203,6 +203,10 @@ EPathAccessibility AINodeStorage::getAccessibility(
 				info.value = PathfinderUtil::evaluateAccessibility<ELayer::AIR>(
 					pos, *tile, playerTeam->fogOfWarMap, playerID, *gameInfo);
 				break;
+			case ELayer::AVIATE:
+				info.value = PathfinderUtil::evaluateAccessibility<ELayer::AVIATE>(
+					pos, *tile, playerTeam->fogOfWarMap, playerID, *gameInfo);
+				break;
 			default:
 				break;
 			}
@@ -307,6 +311,8 @@ std::vector<CGPathNode *> AINodeStorage::getInitialNodes()
 		initialNode->danger = 0;
 		initialNode->setCost(actor->initialTurn);
 		initialNode->action = EPathNodeAction::NORMAL;
+		const auto * hero = actor->hero;
+		initialNode->airshipMovement = hero && hero->inBoat() && hero->getBoat()->layer == EPathfindingLayer::AVIATE;
 
 		if(actor->isMovable)
 		{
@@ -408,6 +414,11 @@ void AINodeStorage::commit(
 	destination->danger = source->danger;
 	destination->theNodeBefore = source->theNodeBefore;
 	destination->chainOther = nullptr;
+	destination->airshipMovement = source->airshipMovement;
+	if(action == EPathNodeAction::EMBARK)
+		destination->airshipMovement = destination->layer == EPathfindingLayer::AVIATE;
+	else if(action == EPathNodeAction::DISEMBARK)
+		destination->airshipMovement = false;
 
 #if NK2AI_PATHFINDER_TRACE_LEVEL >= 2
 	logAi->trace(

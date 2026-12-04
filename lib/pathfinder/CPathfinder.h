@@ -125,13 +125,15 @@ public:
 		const int remainingMovePoints = -1,
 		const bool checkLast = true,
 		const TerrainTile * srcTile = nullptr,
-		const TerrainTile * dstTile = nullptr) const;
+		const TerrainTile * dstTile = nullptr,
+		const bool airshipMovement = false) const;
 
 	int getMovementCost(
 		const PathNodeInfo & src,
 		const PathNodeInfo & dst,
 		const int remainingMovePoints = -1,
-		const bool checkLast = true) const;
+		const bool checkLast = true,
+		const bool airshipMovement = false) const;
 
 	int movementPointsAfterEmbark(int movement, int basicCost, bool disembark) const;
 	bool passOneTurnLimitCheck(const PathNodeInfo & source) const;

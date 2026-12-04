@@ -31,6 +31,9 @@ namespace AIPathfinding
 		~AIPathfinderConfig();
 
 		CPathfinderHelper * getOrCreatePathfinderHelper(const PathNodeInfo & source, const IGameInfoCallback & gameInfo) override;
+		bool isLayerAvailable(const PathNodeInfo & source, EPathfindingLayer layer, CPathfinderHelper * pathfinderHelper) const override;
+		int getMaxMovePoints(const PathNodeInfo & source, EPathfindingLayer layer, CPathfinderHelper * pathfinderHelper) const override;
+		bool isAirshipMovement(const PathNodeInfo & source, CPathfinderHelper * pathfinderHelper) const override;
 	};
 }
 
