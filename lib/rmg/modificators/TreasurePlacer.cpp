@@ -134,6 +134,12 @@ void TreasurePlacer::addCommonObjects()
 			if(!handler.isStaticObject() && handler.getRMGInfo().value)
 			{
 				const auto & rmgInfo = handler.getRMGInfo();
+				if(!rmgInfo.rarity && LIBRARY->objtypeh->getObjectHandlerName(primaryID) == "mine")
+				{
+					//Mines have an rmg value for their guards but no rarity: MinePlacer places them, they are not random treasure
+					logRmg->debug("Mine %s has no rmg rarity, not added as treasure", handler.getJsonKey());
+					continue;
+				}
 				if (rmgInfo.mapLimit || rmgInfo.value > zone.getMaxTreasureValue())
 				{
 					//Skip objects with per-map limit here
@@ -865,6 +871,12 @@ std::string TreasurePlacer::dumpLegend() const
 
 void TreasurePlacer::ObjectPool::addObject(const ObjectInfo & info)
 {
+	if(info.probability == 0)
+	{
+		//getRandomObject cannot draw from candidates whose rarities sum to 0
+		logRmg->warn("RMG object %s (value %d) has rarity 0 and is not added to the treasure pool", LIBRARY->objtypeh->getHandlerFor(info.getCompoundID()).getJsonKey(), info.value);
+		return;
+	}
 	possibleObjects.push_back(info);
 }
 
