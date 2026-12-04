@@ -66,7 +66,7 @@ protected:
 	/// templates may belong to another object type than their ObjectInfo, e.g. seer huts with random appearance
 	static bool isVisitableFromTop(const std::vector<std::shared_ptr<const ObjectTemplate>> & templates);
 	std::vector<ObjectInfo*> prepareTreasurePile(const CTreasureInfo & treasureInfo);
-	rmg::Object constructTreasurePile(const std::vector<ObjectInfo*> & treasureInfos, bool densePlacement = false);
+	rmg::Object constructTreasurePile(const std::vector<ObjectInfo*> & treasureInfos);
 
 protected:
 	class ObjectPool
