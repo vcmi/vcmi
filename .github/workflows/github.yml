@@ -22,12 +22,15 @@ defaults:
     shell: bash
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     name: Build (${{ matrix.platform }})
+    permissions:
+      actions: write
+      contents: read
     strategy:
       matrix:
         include:
@@ -290,6 +293,7 @@ jobs:
         create-symlink: ${{ !startsWith(matrix.platform, 'msvc') }}
         max-size: '5G'
         save: ${{ github.event_name != 'pull_request' }}
+        append-timestamp: false
         update-package-index: ${{ contains(matrix.os, 'ubuntu') }}
         verbose: 2
         job-summary: ""           # <-- disable built-in summary to avoid duplicate block
@@ -376,6 +380,12 @@ jobs:
         echo VCMI_PACKAGE_UPDATE_CHANNEL="$VCMI_PACKAGE_UPDATE_CHANNEL" >> $GITHUB_ENV
       env:
         PULL_REQUEST: ${{ github.event.pull_request.number }}
+
+    - name: Package built-in mod content
+      if: ${{ matrix.extension != '' }}
+      run: |
+        python3 CI/package_builtin_mod.py Mods/vcmi
+        python3 CI/package_builtin_mod.py Mods/roe-demo
 
     - name: Configure (non-MSVC)
       if: ${{ !startsWith(matrix.platform, 'msvc') }}
@@ -473,6 +483,7 @@ jobs:
 
     - name: Upload Artifact
       id: upload_artifact
+      if: ${{ matrix.extension != '' }}
       uses: actions/upload-artifact@v7
       with:
         archive: false
@@ -555,6 +566,15 @@ jobs:
         name: partial-json-${{ matrix.platform }}
         path: .summary/${{ matrix.platform }}.json
 
+    - name: Replace compiler cache
+      if: ${{ success() && github.event_name != 'pull_request' }}
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        variant="${{ startsWith(matrix.platform, 'msvc') && 'sccache' || 'ccache' }}"
+        cache_key="${variant}-${{ matrix.platform }}-branch-${{ github.ref_name }}"
+        gh cache delete "$cache_key" --ref "$GITHUB_REF" || true
+
   upload-source-package:
     name: Upload Source Code Package
     if: always() && github.event.number == ''
@@ -600,6 +620,9 @@ jobs:
 
   test:
     name: Build+Test (${{ matrix.platform }})
+    permissions:
+      actions: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -678,6 +701,7 @@ jobs:
           ${{ matrix.platform }}-
         max-size: '5G'
         save: ${{ github.event_name != 'pull_request' }}
+        append-timestamp: false
         update-package-index: ${{ contains(matrix.os, 'ubuntu') }}
         verbose: 2
         job-summary: ""
@@ -727,6 +751,14 @@ jobs:
       with:
         name: partial-json-test-${{ matrix.platform }}
         path: .summary/test-${{ matrix.platform }}.json
+
+    - name: Replace compiler cache
+      if: ${{ success() && github.event_name != 'pull_request' }}
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        cache_key="ccache-${{ matrix.platform }}-branch-${{ github.ref_name }}"
+        gh cache delete "$cache_key" --ref "$GITHUB_REF" || true
 
   lobby:
     name: Build VCMI Lobby
