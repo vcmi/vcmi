@@ -823,6 +823,8 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 					manager.addGuard(rmgObject, value);
 
 				placed = placePile(rmgObject, minDistance);
+				if (!placed)
+					rmgObject.clear(); // A dropped pile returns its prison heroes and quest artifacts to their pools
 				break;
 			}
 
