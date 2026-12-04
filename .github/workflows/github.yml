@@ -383,12 +383,6 @@ jobs:
       env:
         PULL_REQUEST: ${{ github.event.pull_request.number }}
 
-    - name: Package built-in mod content
-      if: ${{ matrix.extension != '' }}
-      run: |
-        python3 CI/package_builtin_mod.py Mods/vcmi
-        python3 CI/package_builtin_mod.py Mods/roe-demo
-
     - name: Configure (non-MSVC)
       if: ${{ !startsWith(matrix.platform, 'msvc') }}
       run: |
