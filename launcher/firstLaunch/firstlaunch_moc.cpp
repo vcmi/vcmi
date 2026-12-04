@@ -26,6 +26,10 @@
 #include "../demo.h"
 #include "progressoverlay.h"
 
+#ifndef VCMI_MOBILE
+#include <QProcess>
+#endif
+
 // Create and show overlay immediately
 static ProgressOverlay* createOverlayWidget(QWidget *parent, const QString &title, bool indeterminate = true)
 {
@@ -52,6 +56,29 @@ FirstLaunchView::FirstLaunchView(QWidget * parent)
 	, ui(std::make_unique<Ui::FirstLaunchView>())
 {
 	ui->setupUi(this);
+
+	auto * tabButtons = new QButtonGroup(this);
+	for(auto * button : {ui->buttonTabLanguage, ui->buttonTabDataMigration, ui->buttonTabHeroesData, ui->buttonTabModPreset})
+		tabButtons->addButton(button);
+
+	auto legacyPath = VCMIDirs::get().legacyUserDataPath();
+	if(legacyPath && !settings["launcher"]["setupCompleted"].Bool())
+	{
+		dataMigration.emplace(*legacyPath, VCMIDirs::get().userDataPath());
+		try
+		{
+			if(!dataMigration->legacyDataPresent())
+				dataMigration.reset();
+		}
+		catch(const std::exception & e)
+		{
+			// keep migration tab, so player can see the problem there
+			logGlobal->error("Failed to check legacy data location: %s", e.what());
+		}
+		ui->lineEditMigrationLegacy->setText(pathToQString(*legacyPath));
+		ui->lineEditMigrationTarget->setText(pathToQString(VCMIDirs::get().userDataPath()));
+	}
+	ui->buttonTabDataMigration->setVisible(dataMigration.has_value());
 
 	loadModPresets();
 	createModPresetWidgets();
@@ -84,6 +111,11 @@ void FirstLaunchView::on_buttonTabLanguage_clicked()
 	activateTabLanguage();
 }
 
+void FirstLaunchView::on_buttonTabDataMigration_clicked()
+{
+	activateTabDataMigration();
+}
+
 void FirstLaunchView::on_buttonTabHeroesData_clicked()
 {
 	activateTabHeroesData();
@@ -106,13 +138,18 @@ void FirstLaunchView::changeEvent(QEvent * event)
 		ui->retranslateUi(this);
 		Languages::fillLanguages(ui->listWidgetLanguage, false);
 		updateModPresetTexts();
+		if(dataMigration)
+			dataMigrationUpdate();
 	}
 	QWidget::changeEvent(event);
 }
 
 void FirstLaunchView::on_pushButtonLanguageNext_clicked()
 {
-	activateTabHeroesData();
+	if(dataMigration)
+		activateTabDataMigration();
+	else
+		activateTabHeroesData();
 }
 
 void FirstLaunchView::on_pushButtonDataNext_clicked()
@@ -122,7 +159,10 @@ void FirstLaunchView::on_pushButtonDataNext_clicked()
 
 void FirstLaunchView::on_pushButtonDataBack_clicked()
 {
-	activateTabLanguage();
+	if(dataMigration)
+		activateTabDataMigration();
+	else
+		activateTabLanguage();
 }
 
 void FirstLaunchView::on_pushButtonDataSearch_clicked()
@@ -187,26 +227,32 @@ void FirstLaunchView::enterSetup()
 void FirstLaunchView::setSetupProgress(int progress)
 {
 	ui->buttonTabLanguage->setDisabled(progress < 1);
-	ui->buttonTabHeroesData->setDisabled(progress < 2);
-	ui->buttonTabModPreset->setDisabled(progress < 3);
+	ui->buttonTabDataMigration->setDisabled(progress < 2);
+	ui->buttonTabHeroesData->setDisabled(progress < 3);
+	ui->buttonTabModPreset->setDisabled(progress < 4);
 }
 
 void FirstLaunchView::activateTabLanguage()
 {
 	setSetupProgress(1);
-	ui->installerTabs->setCurrentIndex(0);
+	ui->installerTabs->setCurrentWidget(ui->pageLanguageSelect);
 	ui->buttonTabLanguage->setChecked(true);
-	ui->buttonTabHeroesData->setChecked(false);
-	ui->buttonTabModPreset->setChecked(false);
+}
+
+void FirstLaunchView::activateTabDataMigration()
+{
+	setSetupProgress(2);
+	ui->installerTabs->setCurrentWidget(ui->pageDataMigration);
+	ui->buttonTabDataMigration->setChecked(true);
+
+	dataMigrationUpdate();
 }
 
 void FirstLaunchView::activateTabHeroesData()
 {
-	setSetupProgress(2);
-	ui->installerTabs->setCurrentIndex(1);
-	ui->buttonTabLanguage->setChecked(false);
+	setSetupProgress(3);
+	ui->installerTabs->setCurrentWidget(ui->pageDataFiles);
 	ui->buttonTabHeroesData->setChecked(true);
-	ui->buttonTabModPreset->setChecked(false);
 
 	if(heroesDataUpdate(false))
 	{
@@ -225,10 +271,8 @@ void FirstLaunchView::activateTabHeroesData()
 
 void FirstLaunchView::activateTabModPreset()
 {
-	setSetupProgress(3);
-	ui->installerTabs->setCurrentIndex(2);
-	ui->buttonTabLanguage->setChecked(false);
-	ui->buttonTabHeroesData->setChecked(false);
+	setSetupProgress(4);
+	ui->installerTabs->setCurrentWidget(ui->pageModPreset);
 	ui->buttonTabModPreset->setChecked(true);
 
 	modPresetUpdate();
@@ -238,6 +282,115 @@ void FirstLaunchView::exitSetup(bool goToMods)
 {
 	if(auto * mainWindow = dynamic_cast<MainWindow *>(QApplication::activeWindow()))
 		mainWindow->exitSetup(goToMods);
+}
+
+// Tab Data Migration
+void FirstLaunchView::dataMigrationUpdate()
+{
+	auto showBlocker = [](QPushButton * button, QLabel * description, const QString & available, const QString & blocker)
+	{
+		button->setEnabled(blocker.isEmpty());
+		description->setText(blocker.isEmpty() ? available : blocker);
+	};
+
+	// descriptions are set only here, since they are replaced with blocker reasons that retranslateUi would not restore
+	try
+	{
+		QString copyBlocker = dataMigrationBlockerText(dataMigration->copyBlocker());
+		if(copyBlocker.isEmpty())
+		{
+			const auto required = dataMigration->bytesToCopy();
+			if(required > dataMigration->availableSpace())
+				copyBlocker = tr("Not available: not enough free space, %1 required.").arg(QLocale().formattedDataSize(required));
+		}
+
+		showBlocker(ui->pushButtonMigrationMove, ui->labelMigrationMoveDescr, tr("Recommended. Moves all data to the new location instantly."), dataMigrationBlockerText(dataMigration->moveBlocker()));
+		showBlocker(ui->pushButtonMigrationCopy, ui->labelMigrationCopyDescr, tr("Copies all data to the new location. Old data remains in the Documents folder and can be removed manually."), copyBlocker);
+	}
+	catch(const std::exception & e)
+	{
+		logGlobal->error("Failed to check legacy data location: %s", e.what());
+		const QString error = tr("Not available: failed to access old location (%1).").arg(QString::fromStdString(e.what()));
+		ui->pushButtonMigrationMove->setEnabled(false);
+		ui->pushButtonMigrationCopy->setEnabled(false);
+		ui->labelMigrationMoveDescr->setText(error);
+		ui->labelMigrationCopyDescr->setText(error);
+	}
+}
+
+QString FirstLaunchView::dataMigrationBlockerText(DataMigration::Blocker blocker) const
+{
+	switch(blocker)
+	{
+		case DataMigration::Blocker::LEGACY_UNAVAILABLE:
+			return tr("Not available: old location is a link to a folder that can not be accessed. Connect the drive with this folder and restart the launcher.");
+		case DataMigration::Blocker::DIFFERENT_VOLUME:
+			return tr("Not available: old and new locations are on different drives.");
+		case DataMigration::Blocker::TARGET_NOT_EMPTY:
+			return tr("Not available: new location already contains data.");
+		case DataMigration::Blocker::NONE:
+			break;
+	}
+	return {};
+}
+
+void FirstLaunchView::restartAfterDataMigration()
+{
+	// settings in memory are from the new location, saving them on exit would overwrite transferred ones
+	Helper::loadSettings();
+#ifndef VCMI_MOBILE // QProcess is not available on mobile, but migration is never offered there
+	QProcess::startDetached(QCoreApplication::applicationFilePath(), QCoreApplication::arguments().mid(1));
+#endif
+	qApp->quit();
+}
+
+void FirstLaunchView::on_pushButtonMigrationMove_clicked()
+{
+	try
+	{
+		dataMigration->move();
+	}
+	catch(const std::exception & e)
+	{
+		logGlobal->error("Failed to move user data: %s", e.what());
+		MessageBoxCustom::critical(this, tr("Failed to move data"), tr("Please close all other VCMI windows and try again. Data that was already moved is in the new location, the rest remains in the old one.\n\n%1").arg(QString::fromStdString(e.what())));
+		dataMigrationUpdate();
+		return;
+	}
+	restartAfterDataMigration();
+}
+
+void FirstLaunchView::on_pushButtonMigrationCopy_clicked()
+{
+	QScopedPointer<ProgressOverlay> overlay(createOverlayWidget(this, tr("Copying data..."), false));
+	overlay->setRange(100);
+	try
+	{
+		dataMigration->copy([&overlay](float progress)
+		{
+			overlay->setValue(static_cast<int>(progress * 100));
+			qApp->processEvents();
+		});
+	}
+	catch(const std::exception & e)
+	{
+		overlay.reset();
+		logGlobal->error("Failed to copy user data: %s", e.what());
+		MessageBoxCustom::critical(this, tr("Failed to copy data"), tr("Please make sure that all files in the old location are available and try again. Files that were already copied will not be copied again.\n\n%1").arg(QString::fromStdString(e.what())));
+		dataMigrationUpdate();
+		return;
+	}
+	restartAfterDataMigration();
+}
+
+void FirstLaunchView::on_pushButtonMigrationFresh_clicked()
+{
+	activateTabHeroesData();
+}
+
+void FirstLaunchView::on_pushButtonMigrationBack_clicked()
+{
+	activateTabLanguage();
 }
 
 // Tab Language

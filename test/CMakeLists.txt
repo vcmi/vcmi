@@ -56,6 +56,9 @@ set(test_SRCS
 
 		json/JsonTests.cpp
 
+		launcher/DataMigrationTest.cpp
+		../launcher/firstLaunch/datamigration.cpp
+
 		serializer/BattleActionSerializationTest.cpp
 		serializer/SaveFileTest.cpp
 

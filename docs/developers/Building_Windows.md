@@ -277,7 +277,7 @@ Reopen `build\VCMI.sln` and continue building in Visual Studio. If dependencies 
 VCMI requires data files from an installed copy of Heroes of Might and Magic III. Copy the `Data`, `Maps`, and `Mp3` directories to:
 
 ```text
-%USERPROFILE%\Documents\My Games\vcmi\
+%LOCALAPPDATA%\vcmi\
 ```
 
 Then run `build\bin\Debug\VCMI_launcher.exe`, or the launcher from the matching build configuration.
@@ -298,7 +298,7 @@ Confirm that `ccache --version` works in the same Command Prompt used to configu
 
 ### Build succeeds, but starting a game fails
 
-Confirm that the original Heroes III `Data`, `Maps`, and `Mp3` directories exist in `%USERPROFILE%\Documents\My Games\vcmi\`.
+Confirm that the original Heroes III `Data`, `Maps`, and `Mp3` directories exist in `%LOCALAPPDATA%\vcmi\`.
 
 For additional Conan options and platform details, see [Conan dependencies](Conan.md). For general CMake options, see [CMake options](CMake.md).
 
