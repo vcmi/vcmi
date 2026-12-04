@@ -6,9 +6,9 @@ import pathlib
 from dataclasses import dataclass
 
 from .altstore import build_source, load_template
-from .channels import load_channels
 from .errors import DataError
 from .manifests import load_manifest, manifest_path
+from .platforms import BRANCH_CHANNELS
 from .records import load_releases
 
 RELEASE_BRANCH = "master"
@@ -29,8 +29,7 @@ class BranchIndex:
 @dataclass(frozen=True)
 class Snapshot:
     releases: list  # [OfferedRelease], highest version first
-    channels: dict  # name -> Channel
-    branches: dict  # branch -> BranchIndex
+    branches: dict  # branch of each channel in BRANCH_CHANNELS -> BranchIndex
     download_url: str
     changelog_url: str
     altstore: dict | None  # AltStore source, None without a template
@@ -119,7 +118,7 @@ def _branch_index(branch, config, report, full_check):
 
 
 def load_snapshot(config, report, full_check=False):
-    """Loads all data. Raises DataError if records or channel configurations are invalid.
+    """Loads all data. Raises DataError if records are invalid.
 
     Problems with build manifests and build files are passed to report(); the affected builds are not offered.
     The service checks only file sizes; full_check also checks drafts and file hashes.
@@ -138,22 +137,18 @@ def load_snapshot(config, report, full_check=False):
         if release.status == "published":
             published.append(release)
 
-    channels = load_channels(config.channels_dir)
-    branches = {}
-    for channel in channels.values():
-        if channel.source == "branch" and channel.branch not in branches:
-            branches[channel.branch] = _branch_index(channel.branch, config, report, full_check)
+    branches = {branch: _branch_index(branch, config, report, full_check) for branch in BRANCH_CHANNELS}
 
     altstore = None
     if config.altstore_template.exists():
         altstore = build_source(load_template(config.altstore_template), releases,
                                 f"{config.download_url}/branch/{RELEASE_BRANCH}", config.altstore_min_os_version, report)
-    return Snapshot(releases, channels, branches, config.download_url, config.changelog_url, altstore)
+    return Snapshot(releases, branches, config.download_url, config.changelog_url, altstore)
 
 
 def data_signature(config):
     """Changes whenever any file that load_snapshot() reads from the data directory or metadata directories changes."""
-    paths = [config.altstore_template, *config.releases_dir.glob("*"), *config.channels_dir.glob("*"),
+    paths = [config.altstore_template, *config.releases_dir.glob("*"),
              *config.download_root.glob("branch/*/metadata/*.json")]
     signature = []
     for path in sorted(paths):

@@ -966,9 +966,10 @@ jobs:
 
   build-manifest:
     name: Upload Build Manifest
-    # Runs after all uploads of this run, so that every build listed in the manifest is already on the server
+    # Runs after all uploads of this run, so that every build listed in the manifest is already on the server.
+    # Runs with a failed platform get no manifest, so the update service offers only builds of complete runs
     needs: [build, windows-installer]
-    if: ${{ !cancelled() && github.event.number == '' }}
+    if: ${{ github.event.number == '' }}
     runs-on: ubuntu-latest
     # Without the uploader key nothing was uploaded, so there is no update information and no manifest is created
     steps:
