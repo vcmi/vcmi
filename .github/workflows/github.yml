@@ -16,6 +16,8 @@ on:
 
 env:
   VCMI_ENABLE_LTO: ${{ (github.ref == 'refs/heads/master' || inputs.enable_lto) && 'ON' || 'OFF' }}
+  CCACHE_COMPRESSLEVEL: '5'
+  SCCACHE_CACHE_ZSTD_LEVEL: '10'
 
 defaults:
   run:
