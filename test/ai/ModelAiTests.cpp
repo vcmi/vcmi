@@ -201,7 +201,9 @@ TEST(ModelAiTest, toolsComeFromActionDefinitionsWithStateEnums)
 	{
 		const std::string name = entry["function"]["name"].String();
 		if(name != "note" && name != "lookup")
+		{
 			EXPECT_TRUE(AICore::ActionExecutor::definition(name)) << name;
+		}
 	}
 
 	const JsonNode * lookup = tool(tools, "lookup");
@@ -590,18 +592,28 @@ TEST(ModelAiTest, decisionMenuUsesNoFreeTextAndSharesRoom)
 	for(const auto & option : menu.options)
 	{
 		if(option.value == "build:t3:b11")
+		{
 			EXPECT_EQ(option.description, "build tavern in town #3 (costs 500 gold 5 wood; daily income 500 gold more; 14 pikeman to recruit each week)");
+		}
 		if(option.value == "recruit:t3:c0")
+		{
 			EXPECT_EQ(option.description, "recruit 8 pikeman in town #3 (60 gold each; adds strength 640; they join the town's garrison)");
+		}
 		if(option.value == "move:h12:o40")
+		{
 			EXPECT_NE(option.description.find("reached today using 400 of 1500 movement"), std::string::npos) << option.description;
+		}
 	}
 	for(const auto & option : menu.options)
 	{
 		if(option.value == "move:h12:o41")
+		{
 			EXPECT_NE(option.description.find("defended by 1-4 blackDragon (strength 5000, a battle)"), std::string::npos) << option.description;
+		}
 		if(option.value == "move:h12:t9_9_0")
+		{
 			EXPECT_NE(option.description.find("(southeast, 20 unexplored tiles around it), reached in 1 more day"), std::string::npos) << option.description;
+		}
 	}
 	EXPECT_EQ(menu.options.back().value, "end_turn");
 	EXPECT_EQ(menu.actions.at("move:h12:o40")["type"].String(), "move");
