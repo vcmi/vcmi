@@ -40,7 +40,6 @@
 #include "../../lib/BattleFieldHandler.h"
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/CStack.h"
-#include "../../lib/CThreadHelper.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/TerrainHandler.h"
 #include "../../lib/UnlockGuard.h"
@@ -789,47 +788,42 @@ InfoAboutHero BattleInterface::enemyHero() const
 	return ret;
 }
 
-void BattleInterface::requestAutofightingAIToTakeAction()
+void BattleInterface::startAutofighting()
 {
-	assert(curInt->isAutoFightOn);
+	stacksController->setActiveStack(nullptr);
+	curInt->isAutoFightOn = true;
 
-	if(getBattle()->battleIsFinished())
+	// Runs on network thread so that the AI never runs concurrently with packs of this battle
+	auto task = [curInt = curInt, battleID = battleID, army1 = army1, army2 = army2, hero1 = attackingHeroInstance, hero2 = defendingHeroInstance, side = getBattle()->battleGetMySide()]()
 	{
-		return; // battle finished with spellcast
-	}
+		std::unique_lock interfaceLock(ENGINE->interfaceMutex);
 
-	auto tacticsDist = curInt->cb->getBattle(battleID)->battleGetTacticDist();
+		// battle may have ended before this task ran
+		if(curInt->autofightingAI || !curInt->cb->getActiveBattles().count(battleID))
+			return;
 
-	if (tacticsDist > 0)
-	{
-		stacksController->setActiveStack(nullptr);
-		std::thread aiThread([localBattleID = battleID, localCurInt = curInt, tacticsDist]()
-		{
-			setThreadName("autofightingAI");
-			localCurInt->autofightingAI->yourTacticPhase(localBattleID, tacticsDist);
-		});
-		aiThread.detach();
-	}
-	else
-	{
-		const CStack* activeStack = stacksController->getActiveStack();
+		auto battle = curInt->cb->getBattle(battleID);
+		if(battle->battleIsFinished())
+			return; // battle finished with spellcast
 
-		// If enemy is moving, activeStack can be null
-		if (activeStack)
-		{
-			stacksController->setActiveStack(nullptr);
+		// autocombat turned off before this task ran: UI already gave up the stack,
+		// so AI still makes this one action and is removed once it finishes
+		bool keepAutoFight = curInt->isAutoFightOn;
+		curInt->prepareAutoFightingAI(battleID, army1, army2, int3(0,0,0), hero1, hero2, side);
+		curInt->isAutoFightOn = keepAutoFight;
+		auto ai = curInt->autofightingAI;
 
-			// FIXME: unsafe
-			// Run task in separate thread to avoid UI lock while AI is making turn (which might take some time)
-			// HOWEVER this thread won't atttempt to lock game state, potentially leading to races
-			std::thread aiThread([localBattleID = battleID, localCurInt = curInt, activeStack]()
-			{
-				setThreadName("autofightingAI");
-				localCurInt->autofightingAI->activeStack(localBattleID, activeStack);
-			});
-			aiThread.detach();
-		}
-	}
+		// keep UI responsive while AI is thinking, same as in CPlayerInterface::activeStack
+		interfaceLock.unlock();
+
+		if(auto tacticsDist = battle->battleGetTacticDist())
+			ai->yourTacticPhase(battleID, tacticsDist);
+		else if(const auto * unit = battle->battleActiveUnit(); unit && unit->unitOwner() == curInt->playerID)
+			ai->activeStack(battleID, battle->battleGetStackByID(unit->unitId()));
+		// otherwise enemy is acting, AI will be activated via CPlayerInterface::activeStack
+	};
+
+	boost::asio::post(GAME->server().getNetworkHandler().getContext(), task);
 }
 
 void BattleInterface::castThisSpell(SpellID spellID)
