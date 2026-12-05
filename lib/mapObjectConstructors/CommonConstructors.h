@@ -146,6 +146,7 @@ protected:
 	ImagePath previewBackground; //optional background used in Shipyards
 	AnimationPath overlayAnimation; //waves animations
 	std::array<AnimationPath, PlayerColor::PLAYER_LIMIT_I> flagAnimations;
+	AudioPath movementSound;
 	std::string dialogTitleTextID;
 	std::string buildButtonTooltipTextID;
 	std::string cancelButtonTooltipTextID;

@@ -16,5 +16,4 @@ struct SObjectSounds
 	std::vector<AudioPath> ambient;
 	std::vector<AudioPath> visit;
 	std::vector<AudioPath> removal;
-	std::vector<AudioPath> move;
 };

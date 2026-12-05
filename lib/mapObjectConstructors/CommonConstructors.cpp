@@ -365,6 +365,9 @@ void BoatInstanceConstructor::initTypeData(LibraryLoadContext & context, const J
 	previewAnimation = AnimationPath::fromJson(input["previewAnimation"]);
 	previewBackground = ImagePath::fromJson(input["previewBackground"]);
 	overlayAnimation = AnimationPath::fromJson(input["overlayAnimation"]);
+	const auto & movementSounds = input["sounds"]["move"].Vector();
+	if(!movementSounds.empty())
+		movementSound = AudioPath::fromJson(movementSounds.front());
 	for(int i = 0; i < flagAnimations.size() && i < input["flagAnimations"].Vector().size(); ++i)
 		flagAnimations[i] = AnimationPath::fromJson(input["flagAnimations"].Vector()[i]);
 	bonuses = JsonRandom::loadBonuses(input["bonuses"], context);
@@ -424,8 +427,9 @@ EPathfindingLayer BoatInstanceConstructor::getLayer() const
 
 AudioPath BoatInstanceConstructor::getMovementSound() const
 {
-	const auto movementSounds = getSounds().move;
-	return movementSounds.empty() ? AudioPath() : movementSounds.front();
+	return movementSound;
+}
+
 std::string BoatInstanceConstructor::getShipyardDialogTitleTextID() const
 {
 	return dialogTitleTextID;

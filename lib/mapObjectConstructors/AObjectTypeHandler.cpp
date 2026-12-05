@@ -108,9 +108,6 @@ void AObjectTypeHandler::init(LibraryLoadContext & context, const JsonNode & inp
 	for(const JsonNode & node : input["sounds"]["removal"].Vector())
 		sounds.removal.push_back(AudioPath::fromJson(node));
 
-	for(const JsonNode & node : input["sounds"]["move"].Vector())
-		sounds.move.push_back(AudioPath::fromJson(node));
-
 	if(input["aiValue"].isNull())
 		aiValue = std::nullopt;
 	else
