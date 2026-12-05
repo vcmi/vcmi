@@ -9,24 +9,6 @@
  */
 #pragma once
 
-#include <boost/asio.hpp>
-
-// Windows headers included by boost/asio.hpp may define these macros which conflict with engine code
-#ifdef _WIN32
-#ifdef AUTO
-#undef AUTO
-#endif
-#ifdef IGNORE
-#undef IGNORE
-#endif
-#endif
-
-#if BOOST_VERSION >= 106600
-using NetworkContext = boost::asio::io_context;
-#else
-using NetworkContext = boost::asio::io_service;
-#endif
-
 struct DLL_LINKAGE DiscoveredServer
 {
 	std::string address;
@@ -185,6 +167,4 @@ public:
 	/// Starts network processing on this thread. Does not returns until networking processing has been terminated
 	virtual void run() = 0;
 	virtual void stop() = 0;
-
-	virtual NetworkContext & getContext() = 0;
 };

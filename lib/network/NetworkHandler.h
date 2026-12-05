@@ -30,5 +30,5 @@ public:
 	void run() override;
 	void stop() override;
 
-	NetworkContext & getContext() override;
+	NetworkContext & getContext();
 };
