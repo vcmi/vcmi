@@ -33,6 +33,11 @@ NetworkContext & NetworkHandler::getContext()
 	return *context;
 }
 
+void NetworkHandler::post(std::function<void()> task)
+{
+	boost::asio::post(*context, std::move(task));
+}
+
 std::shared_ptr<INetworkConnection> NetworkHandler::createAsyncConnection(INetworkConnectionListener & listener)
 {
 	auto loopbackConnection = std::make_shared<InternalConnection>(listener, *context);

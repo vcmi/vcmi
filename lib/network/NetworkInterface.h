@@ -173,6 +173,9 @@ public:
 	/// On failure: no-op
 	virtual void createTimer(INetworkTimerListener & listener, std::chrono::milliseconds duration) = 0;
 
+	/// Runs task on network thread, after work that is already queued
+	virtual void post(std::function<void()> task) = 0;
+
 	/// Creates a server discovery component that broadcasts discovery messages and reports results
 	virtual std::shared_ptr<IServerDiscovery> createServerDiscovery(IServerDiscoveryObserver & listener) = 0;
 
