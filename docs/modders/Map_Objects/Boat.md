@@ -25,7 +25,7 @@
 	// Path to file that contains animated boat movement
 	"actualAnimation" : "",
 
-	// Optional frame ranges [first, last] used for Airship movement between AVIATE and AIR layers
+	// Optional frame ranges [first, last) used for Airship movement between AVIATE and AIR layers
 	"movementAnimation" : {
 		"low" : [ 0, 0 ],
 		"ascending" : [ 0, 0 ],

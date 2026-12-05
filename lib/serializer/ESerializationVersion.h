@@ -86,13 +86,14 @@ enum class ESerializationVersion : int32_t
 	BATTLE_ACTION_ID, // battle actions name their type by identifier
 	BATTLE_ACTION_SUBTYPE, // battle actions carry the subtype of the trigger bonuses that grant them
 	SCENARIO_LIST_STATUS, // scenario list includes entries incompatible with active mods, with the reason
+	HERO_MOVEMENT_LAYER, // hero movement packets store the pathfinding layer used by the movement step
 
 	RELEASE_170 = HOTA_MAP_STACK_COUNT,
 	RELEASE_174 = CUSTOM_GARRISON_TITLE,
 
 	MINIMAL = RELEASE_170,
 	MINIMAL_LOBBY = SCENARIO_LIST_STATUS, // client and server of lobby reject each other below this version
-	CURRENT = SCENARIO_LIST_STATUS,
+	CURRENT = HERO_MOVEMENT_LAYER,
 };
 
 static_assert(ESerializationVersion::MINIMAL <= ESerializationVersion::CURRENT, "Invalid serialization version definition!");

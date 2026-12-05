@@ -12,12 +12,10 @@
 #include "IMapRendererObserver.h"
 #include "../../lib/ConditionalWait.h"
 #include "../../lib/Point.h"
-#include "../../lib/constants/EntityIdentifiers.h"
-
-#include <map>
 
 struct ObjectPosInfo;
 class PlayerColor;
+class ObjectInstanceID;
 
 struct MapRendererContextState;
 
