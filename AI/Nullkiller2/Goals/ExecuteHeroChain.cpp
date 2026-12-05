@@ -479,14 +479,18 @@ std::string ExecuteHeroChain::toString() const
 
 HeroMovementResult ExecuteHeroChain::moveHeroToTile(AIGateway * aiGw, const CGHeroInstance * hero, const int3 & tile)
 {
-	if(tile == hero->visitablePos() && aiGw->cc->getVisitableObjs(hero->visitablePos()).size() < 2)
+	if(tile == hero->visitablePos())
 	{
-		logAi->warn("Why do I want to move hero %s to tile %s? Already standing on that tile! ", hero->getNameTextID(), tile.toString());
-
+		// a repeated visit of the object under the hero during the same turn gives nothing new,
+		// e.g. one-way monolith with occupied exits, shipyard or seer hut with unfulfilled quest
 		if(aiGw->nullkiller->repeatsIdleInteraction(hero, tile))
 			throw cannotFulfillGoalException("Hero keeps targeting the tile it stands on.");
 
-		return HeroMovementResult::COMPLETE;
+		if(aiGw->cc->getVisitableObjs(hero->visitablePos()).size() < 2)
+		{
+			logAi->warn("Why do I want to move hero %s to tile %s? Already standing on that tile! ", hero->getNameTextID(), tile.toString());
+			return HeroMovementResult::COMPLETE;
+		}
 	}
 
 	return aiGw->moveHeroToTile(tile, HeroPtr(hero, aiGw->cc.get()));
