@@ -1082,9 +1082,6 @@ bool CGameHandler::teleportHero(ObjectInstanceID hid, ObjectInstanceID dstid, ui
 	|| ((!from || !from->hasBuilt(BuildingSubID::CASTLE_GATE))
 		&& complain("Hero must be in town with Castle gate for teleporting"))
 
-	|| (from->getFactionID() != t->getFactionID()
-		&& complain("Source town and destination town should belong to the same faction"))
-
 	|| (!t->hasBuilt(BuildingSubID::CASTLE_GATE)
 		&& complain("Cannot teleport hero to town without Castle gate in it")))
 			return false;
@@ -4508,8 +4505,10 @@ bool CGameHandler::isBlockedByActivities(const CPackForServer *pack, PlayerColor
 	if (activity && activity->blocksPack(pack))
 	{
 		complain(boost::str(boost::format(
-			"\r\n| Player \"%s\" has to answer activities before attempting any further actions.\r\n| Top Activity: \"%s\"\r\n")
+			"\r\n| Player \"%s\" has to answer activities before attempting any further actions.\r\n| Request: %s with id %d\r\n| Top Activity: \"%s\"\r\n")
 			% boost::to_upper_copy<std::string>(player.toString())
+			% typeid(*pack).name()
+			% pack->requestID
 			% activity->toString()
 		));
 		return true;

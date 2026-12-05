@@ -229,6 +229,7 @@ public:
 	static bool isTeleport(const CGObjectInstance * dst);
 	static bool isConnected(const CGTeleport * src, const CGTeleport * dst);
 	static bool isConnected(const CGObjectInstance * src, const CGObjectInstance * dst);
+	/// Creates the channel of this teleport if missing and registers it as entrance / exit, unless it has no visitable tile
 	static void addToChannel(std::map<TeleportChannelID, std::shared_ptr<TeleportChannel> > &channelsList, const CGTeleport * obj);
 	/// Warns if the map places this teleport with a template that has no visitable tile, which heroes can neither enter nor leave
 	void warnIfNotVisitable() const;

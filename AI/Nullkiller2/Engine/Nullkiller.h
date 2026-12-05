@@ -109,6 +109,7 @@ private:
 	bool useObjectGraph;
 	bool pathfinderInvalidated;
 	bool lastTaskFailureHadPath;
+	bool lastTaskFailureStalePlan; ///< last task failed because its path was calculated before an earlier task of the pass
 
 public:
 	static std::unique_ptr<ObjectGraph> baseGraph;
@@ -145,6 +146,8 @@ public:
 	HeroPtr getActiveHero() { return HeroPtr(activeHero, cc.get()); }
 	HeroLockedReason getHeroLockedReason(const CGHeroInstance * hero) const;
 	int3 getTargetTile() const { return targetTile; }
+	/// Whether the hero already failed to get to this tile during the current turn
+	bool isDestinationKnownToFail(const ObjectInstanceID & hero, const int3 & tile) const;
 	ObjectInstanceID getTargetObject() const { return targetObject; }
 	void setTargetObject(int objid) { targetObject = ObjectInstanceID(objid); }
 	void setActive(const CGHeroInstance * hero, int3 tile)

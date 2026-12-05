@@ -321,6 +321,28 @@ bool isPortalLandingSafe(
 	return hasFreeExit;
 }
 
+/// Whether the entrance stays reserved until the next turn for a hero that can not continue its probe during this turn
+bool isOneWayPortalReservationKept(const CGObjectInstance * entrance, const Nullkiller * aiNk)
+{
+	const auto reservation = aiNk->memory->getOneWayPortalReservation(entrance->id);
+	if(!reservation)
+		return false;
+
+	const auto * reservedHero = aiNk->cc->getHero(*reservation);
+	if(!reservedHero
+		|| (aiNk->getHeroLockedReason(reservedHero) != HeroLockedReason::HERO_CHAIN
+			&& reservedHero->movementPointsRemaining()))
+	{
+		return false;
+	}
+
+	logAi->trace(
+		"Keeping one-way portal %d reserved for exhausted hero %s until the next turn",
+		entrance->id.getNum(),
+		reservedHero->getNameTextID());
+	return true;
+}
+
 std::optional<AIPath> findPortalProbePath(
 	const CGObjectInstance * entrance,
 	const Nullkiller * aiNk,
@@ -343,18 +365,6 @@ std::optional<AIPath> findPortalProbePath(
 	const auto reservation = aiNk->memory->getOneWayPortalReservation(entrance->id);
 	if(reservation)
 	{
-		const auto * reservedHero = aiNk->cc->getHero(*reservation);
-		if(reservedHero
-			&& (aiNk->getHeroLockedReason(reservedHero) == HeroLockedReason::HERO_CHAIN
-				|| !reservedHero->movementPointsRemaining()))
-		{
-			logAi->trace(
-				"Keeping one-way portal %d reserved for exhausted hero %s until the next turn",
-				entrance->id.getNum(),
-				reservedHero->getNameTextID());
-			return std::nullopt;
-		}
-
 		if(auto reservedPath = findBestPortalPath(
 			paths,
 			aiNk,
@@ -605,6 +615,18 @@ void addOneWayPortalTasks(Goals::TGoalVec & tasks, const Nullkiller * aiNk)
 			continue;
 		}
 
+		// a visit already revealed that the channel has no exit; the callback can not tell it from an exit hidden in fog
+		const auto * entranceTeleport = dynamic_cast<const CGTeleport *>(entrance);
+		const auto knownChannel = entranceTeleport
+			? aiNk->memory->knownTeleportChannels.find(entranceTeleport->channel)
+			: aiNk->memory->knownTeleportChannels.end();
+		if(knownChannel != aiNk->memory->knownTeleportChannels.end()
+			&& knownChannel->second
+			&& knownChannel->second->passability == TeleportChannel::IMPASSABLE)
+		{
+			continue;
+		}
+
 		// a hero that can walk into the entrance again has found the way back
 		for(const ObjectInstanceID heroId : aiNk->memory->getUnreturnedOneWayPortalHeroes(entrance->id))
 		{
@@ -687,6 +709,10 @@ void addOneWayPortalTasks(Goals::TGoalVec & tasks, const Nullkiller * aiNk)
 				probeAllowed = false;
 			}
 		}
+
+		// any other hero sent into this entrance would be rejected by the reservation
+		if(isOneWayPortalReservationKept(entrance, aiNk))
+			continue;
 
 		auto path = probeAllowed
 			? findPortalProbePath(entrance, aiNk, reinforcementStrength, expeditionLost, isIdle, isFreeToLeave)

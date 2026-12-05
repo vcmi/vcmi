@@ -71,6 +71,7 @@ Nullkiller::Nullkiller()
 	, scanDepth(ScanDepth::MAIN_FULL)
 	, useHeroChain(true)
 	, lastTaskFailureHadPath(false)
+	, lastTaskFailureStalePlan(false)
 	, memory(std::make_unique<AIMemory>())
 {
 
@@ -118,6 +119,7 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	pathfinderOptions.useTeleportTwoWay = true;
 	pathfinderOptions.useTeleportOneWay = false;
 	pathfinderOptions.useTeleportOneWayRandom = false;
+	pathfinderOptions.useCastleGate = true;
 
 	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions);
 
@@ -757,7 +759,7 @@ void Nullkiller::makeTurn()
 			{
 				if(!executeTask(selectedTask))
 				{
-					if(!lastTaskFailureHadPath)
+					if(!lastTaskFailureHadPath && !lastTaskFailureStalePlan)
 						lockTaskHeroes(selectedTask, HeroLockedReason::HERO_CHAIN);
 
 					const bool hasRemainingTasks = selectedTaskIndex + 1 < selectedTasks.size();
@@ -926,6 +928,7 @@ void Nullkiller::resetTaskExecutionContext()
 	setActive(nullptr, int3(-1));
 	setTargetObject(-1);
 	lastTaskFailureHadPath = false;
+	lastTaskFailureStalePlan = false;
 }
 
 bool Nullkiller::rememberActivePathFailure()
@@ -990,14 +993,16 @@ bool Nullkiller::canSwapGarrisonHero(const CGTownInstance * town) const
 
 bool Nullkiller::isPathKnownToFail(const AIPathNodeInfo & node) const
 {
-	if(!node.targetHero)
-		return false;
+	return node.targetHero && isDestinationKnownToFail(node.targetHero->id, node.coord);
+}
 
+bool Nullkiller::isDestinationKnownToFail(const ObjectInstanceID & hero, const int3 & tile) const
+{
 	return vstd::contains_if(
 		failedHeroPaths,
-		[&node](const FailedHeroPath & failedPath)
+		[&hero, &tile](const FailedHeroPath & failedPath)
 		{
-			return failedPath.hero == node.targetHero->id && failedPath.destination == node.coord;
+			return failedPath.hero == hero && failedPath.destination == tile;
 		});
 }
 
@@ -1013,6 +1018,7 @@ bool Nullkiller::executeTask(const Goals::TTask & task)
 
 	makingTurnInterruption.interruptionPoint();
 	logAi->debug("Trying to realize %s (value %2.3f)", taskDescr, task->priority);
+	const int sentRequestsBefore = aiGw->sentRequestsCount;
 
 	try
 	{
@@ -1023,12 +1029,28 @@ bool Nullkiller::executeTask(const Goals::TTask & task)
 	{
 		logAi->trace("Task %s completed in %lld", taskDescr, timeElapsed(start));
 	}
+	catch(stalePlanException & e)
+	{
+		// the task is planned again with fresh paths, so neither its destination nor its heroes are excluded for the turn
+		lastTaskFailureStalePlan = true;
+		invalidatePathfinderData();
+		logAi->warn("Task %s was planned before an earlier task changed the map: %s", taskDescr, e.what());
+		return false;
+	}
 	catch(cannotFulfillGoalException & e)
 	{
 		lastTaskFailureHadPath = rememberActivePathFailure();
 		invalidatePathfinderData();
 		logAi->error("Failed to realize subgoal of type %s.", taskDescr);
 		logAi->error("The error message was: %s", e.what());
+		return false;
+	}
+
+	// game state is unchanged, so the same task would be selected again on every following pass
+	if(activePathHeroID.hasValue() && aiGw->sentRequestsCount == sentRequestsBefore)
+	{
+		logAi->warn("Task %s sent no requests to the server. Treating it as failed.", taskDescr);
+		lastTaskFailureHadPath = rememberActivePathFailure();
 		return false;
 	}
 
