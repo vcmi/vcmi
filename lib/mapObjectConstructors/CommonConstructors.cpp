@@ -380,9 +380,21 @@ void BoatInstanceConstructor::initTypeData(LibraryLoadContext & context, const J
 		return textID;
 	};
 
+	if(!input["name"].isNull())
+		nameTextID = loadTextID("name");
 	dialogTitleTextID = loadTextID("dialogTitle");
 	buildButtonTooltipTextID = loadTextID("buildButtonTooltip");
 	cancelButtonTooltipTextID = loadTextID("cancelButtonTooltip");
+}
+
+bool BoatInstanceConstructor::hasNameTextID() const
+{
+	return !nameTextID.empty();
+}
+
+std::string BoatInstanceConstructor::getNameTextID() const
+{
+	return nameTextID;
 }
 
 void BoatInstanceConstructor::initializeObject(CGBoat * boat) const
