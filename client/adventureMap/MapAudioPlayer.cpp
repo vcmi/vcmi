@@ -28,7 +28,7 @@ bool MapAudioPlayer::hasOngoingAnimations()
 	return false;
 }
 
-void MapAudioPlayer::onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest)
+void MapAudioPlayer::onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest, const EPathfindingLayer & layer)
 {
 	if(obj == currentSelection)
 		update();

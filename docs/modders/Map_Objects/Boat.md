@@ -25,6 +25,16 @@
 	// Path to file that contains animated boat movement
 	"actualAnimation" : "",
 
+	// Optional frame ranges [first, last) used for Airship movement between AVIATE and AIR layers
+	"movementAnimation" : {
+		"low" : [ 0, 0 ],
+		"ascending" : [ 0, 0 ],
+		"high" : [ 0, 0 ],
+		"descending" : [ 0, 0 ],
+		// Maximum upward offset of the movement and separate flag animations, in pixels
+		"verticalOffset" : 0
+	},
+
 	// Optional path to animation displayed in Shipyards. Group 0 is played in a loop.
 	// If omitted, group 7 of actualAnimation is used instead.
 	"previewAnimation" : "",

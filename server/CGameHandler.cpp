@@ -829,6 +829,7 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 	tmh.id = hid;
 	tmh.start = h->pos;
 	tmh.end = dst;
+	tmh.layer = layer;
 	tmh.result = TryMoveHero::FAILED;
 	tmh.movePoints = h->movementPointsRemaining();
 
