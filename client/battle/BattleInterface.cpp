@@ -823,7 +823,7 @@ void BattleInterface::startAutofighting()
 		// otherwise enemy is acting, AI will be activated via CPlayerInterface::activeStack
 	};
 
-	boost::asio::post(GAME->server().getNetworkHandler().getContext(), task);
+	GAME->server().getNetworkHandler().post(task);
 }
 
 void BattleInterface::castThisSpell(SpellID spellID)
