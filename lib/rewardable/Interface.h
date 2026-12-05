@@ -42,6 +42,7 @@ protected:
 	/// Returns true if the visit is suspended until an activity the reward started finishes.
 	bool grantRewardWithMessage(IGameEventCallback & gameEvents, const CGHeroInstance * contextHero, int rewardIndex, bool markAsVisit) const;
 	virtual void showRewardMessage(IGameEventCallback & gameEvents, const CGHeroInstance * contextHero, int rewardIndex) const;
+	virtual void showSpellRewardMessage(IGameEventCallback & gameEvents, const Rewardable::VisitInfo & reward, const CGHeroInstance * contextHero) const;
 	virtual void configureInfoWindow(InfoWindow & infoWindow, const CGHeroInstance * contextHero, int rewardIndex) const;
 	void selectRewardWithMessage(IGameEventCallback & gameEvents, const CGHeroInstance * contextHero, const std::vector<ui32> & rewardIndices, const MetaString & dialog) const;
 	/// Grants rewards in order. Returns true if one suspended the visit, which then keeps the rest for later.
