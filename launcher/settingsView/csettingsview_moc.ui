@@ -314,6 +314,23 @@
          </property>
         </widget>
        </item>
+       <item row="44" column="0">
+        <widget class="QLabel" name="labelPhysicalKeyboardSettings">
+         <property name="text">
+          <string>On-screen keyboard</string>
+         </property>
+        </widget>
+       </item>
+       <item row="44" column="1" colspan="5">
+        <widget class="QPushButton" name="buttonPhysicalKeyboardSettings">
+         <property name="toolTip">
+          <string>Open Android settings to allow the on-screen keyboard while a physical keyboard is connected.</string>
+         </property>
+         <property name="text">
+          <string>Open keyboard settings</string>
+         </property>
+        </widget>
+       </item>
        <item row="18" column="0">
         <widget class="QLabel" name="labelFramerateLimit">
          <property name="text">
