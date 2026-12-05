@@ -285,6 +285,27 @@ const CGObjectInstance * getVisibleEntranceGuard(
 	return guard != guards.end() ? *guard : nullptr;
 }
 
+bool isExitOccupiedByOwnHero(const CGObjectInstance * exit, const Nullkiller * aiNk)
+{
+	const auto * occupant = findObjectOfType(aiNk->cc->getVisitableObjs(exit->visitablePos()), Obj::HERO);
+	return occupant && occupant->getOwner() == aiNk->playerID;
+}
+
+/// Whether every visible exit has an own hero standing on it, so that the server leaves a hero entering the portal on the entrance
+bool areAllPortalExitsOccupied(const CGObjectInstance * entrance, const Nullkiller * aiNk)
+{
+	const auto * teleport = dynamic_cast<const CGTeleport *>(entrance);
+	if(!teleport)
+		return false;
+
+	const auto exits = aiNk->cc->getTeleportChannelExits(teleport->channel);
+	return !exits.empty() && std::ranges::all_of(exits, [aiNk](const ObjectInstanceID exitId)
+	{
+		const auto * exit = aiNk->cc->tryGetObj(exitId);
+		return exit && isExitOccupiedByOwnHero(exit, aiNk);
+	});
+}
+
 /// True if every known exit is in sight, a free one exists and none of them lands the hero next to a threat it can not beat
 bool isPortalLandingSafe(
 	const CGObjectInstance * entrance,
@@ -303,8 +324,7 @@ bool isPortalLandingSafe(
 			return false;
 
 		// an own hero standing on the exit makes it impassable
-		const auto * occupant = findObjectOfType(aiNk->cc->getVisitableObjs(exit->visitablePos()), Obj::HERO);
-		if(occupant && occupant->getOwner() == aiNk->playerID)
+		if(isExitOccupiedByOwnHero(exit, aiNk))
 			continue;
 
 		if(!isSafeToVisit(
@@ -678,6 +698,14 @@ void addOneWayPortalTasks(Goals::TGoalVec & tasks, const Nullkiller * aiNk)
 		}
 
 		const bool probed = aiNk->memory->wasOneWayPortalProbed(entrance->id);
+		if(probed && areAllPortalExitsOccupied(entrance, aiNk))
+		{
+			logAi->debug(
+				"Suppressing traffic through one-way portal %d: own heroes stand on all its exits",
+				entrance->id.getNum());
+			continue;
+		}
+
 		const auto objectsBehind = probed
 			? getObjectsBehindPortal(entrance, aiNk)
 			: std::vector<const CGObjectInstance *>();
