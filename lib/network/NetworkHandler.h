@@ -19,6 +19,7 @@ public:
 	NetworkHandler();
 
 	std::unique_ptr<INetworkServer> createServerTCP(INetworkServerListener & listener) override;
+	std::unique_ptr<IHttpServer> createServerHTTP(IHttpRequestListener & listener) override;
 	void connectToRemote(INetworkClientListener & listener, const std::string & host, uint16_t port) override;
 	void createInternalConnection(INetworkClientListener & listener, INetworkServer & server) override;
 	std::shared_ptr<INetworkConnection> createAsyncConnection(INetworkConnectionListener & listener) override;

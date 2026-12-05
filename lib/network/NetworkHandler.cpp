@@ -11,6 +11,7 @@
 #include "NetworkHandler.h"
 
 #include "NetworkServer.h"
+#include "HttpServer.h"
 #include "NetworkConnection.h"
 #include "NetworkDiscovery.h"
 
@@ -26,6 +27,11 @@ NetworkHandler::NetworkHandler()
 std::unique_ptr<INetworkServer> NetworkHandler::createServerTCP(INetworkServerListener & listener)
 {
 	return std::make_unique<NetworkServer>(listener, *context);
+}
+
+std::unique_ptr<IHttpServer> NetworkHandler::createServerHTTP(IHttpRequestListener & listener)
+{
+	return std::make_unique<HttpServer>(listener, *context);
 }
 
 NetworkContext & NetworkHandler::getContext()

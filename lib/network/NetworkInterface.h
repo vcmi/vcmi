@@ -126,6 +126,38 @@ public:
 	virtual void stop() = 0;
 };
 
+struct DLL_LINKAGE HttpRequest
+{
+	std::string method;
+	std::string path; ///< without query string
+	std::map<std::string, std::string> query;
+	std::string clientAddress;
+	std::string userAgent;
+};
+
+struct DLL_LINKAGE HttpResponse
+{
+	int status = 200;
+	std::string body;
+	std::string contentType = "application/json";
+};
+
+/// Interface that must be implemented by user of networking API to handle HTTP requests on network thread
+class DLL_LINKAGE IHttpRequestListener
+{
+public:
+	virtual ~IHttpRequestListener() = default;
+	virtual HttpResponse onHttpRequest(const HttpRequest & request) = 0;
+};
+
+/// Base class for HTTP server support. Stops accepting connections on destruction
+class DLL_LINKAGE IHttpServer : boost::noncopyable
+{
+public:
+	virtual ~IHttpServer() = default;
+	virtual void start(uint16_t port, bool localhostOnly) = 0;
+};
+
 /// Main class for handling of all network activity
 class DLL_LINKAGE INetworkHandler : boost::noncopyable
 {
@@ -137,6 +169,9 @@ public:
 
 	/// Creates an instance of TCP server that allows to receiving connections on a local port
 	virtual std::unique_ptr<INetworkServer> createServerTCP(INetworkServerListener & listener) = 0;
+
+	/// Creates an instance of HTTP server that answers each request via listener and closes connection afterwards
+	virtual std::unique_ptr<IHttpServer> createServerHTTP(IHttpRequestListener & listener) = 0;
 
 	/// Creates an instance of TCP client that allows to establish single outgoing connection to a remote port
 	/// On success: INetworkClientListener::onConnectionEstablished() will be called, established connection provided as parameter

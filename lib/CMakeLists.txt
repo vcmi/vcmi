@@ -30,6 +30,7 @@ set(lib_SRCS
 	logging/VisualLogger.cpp
 
 	network/HttpDownloader.cpp
+	network/HttpServer.cpp
 	network/NetworkConnection.cpp
 	network/NetworkDiscovery.cpp
 	network/NetworkHandler.cpp
@@ -417,6 +418,7 @@ set(lib_HEADERS
 	logging/VisualLogger.h
 
 	network/HttpDownloader.h
+	network/HttpServer.h
 	network/NetworkConnection.h
 	network/NetworkDefines.h
 	network/NetworkDiscovery.h
