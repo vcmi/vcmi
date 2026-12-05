@@ -133,7 +133,7 @@ public:
 		const int remainingMovePoints = -1,
 		const bool checkLast = true) const;
 
-	int movementPointsAfterEmbark(int movement, int basicCost, bool disembark) const;
+	int movementPointsAfterEmbark(int movement, int basicCost, EPathfindingLayer sourceLayer, EPathfindingLayer destinationLayer) const;
 	bool passOneTurnLimitCheck(const PathNodeInfo & source) const;
 
 	int getGuardiansCount(int3 tile) const;

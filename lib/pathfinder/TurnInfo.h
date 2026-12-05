@@ -64,12 +64,13 @@ private:
 	bool waterWalkingTest;
 	bool flyingMovementTest;
 	bool freeShipBoardingTest;
+	bool freeAirshipBoardingTest;
 
 public:
 	int hasWaterWalking() const;
 	int hasFlyingMovement() const;
 	int hasNoTerrainPenalty(const TerrainId & terrain) const;
-	int hasFreeShipBoarding() const;
+	int hasFreeShipBoarding(const EPathfindingLayer & layer) const;
 
 	int getFlyingMovementValue() const;
 	int getWaterWalkingValue() const;

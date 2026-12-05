@@ -556,7 +556,9 @@ In battle, army affected by this bonus will cast spell at the very start of the 
 
 ### FREE_SHIP_BOARDING
 
-Heroes affected by this bonus will not lose all movement points when embarking or disembarking ship. Movement points are converted depending on max land and water movement range.
+Heroes affected by this bonus will not lose all movement points when embarking or disembarking a ship. Movement points are converted depending on maximum land and ship movement range.
+
+- subtype: ship movement layer, `shipBoardingSail` or `shipBoardingAviate`. If omitted, `shipBoardingSail` is used for compatibility.
 
 ### WHIRLPOOL_PROTECTION
 
