@@ -411,7 +411,7 @@
 * Added `LEARN_BATTLE_SPELL_LEVEL_LIMIT_PRE_BATTLE` bonus that defines the maximum level of spell that can be learned before combat
 * Added `SURRENDER_MARKETPLACE_ACCESS` to allow opening the marketplace when the player doesn't have enough gold to pay to leave battle
 * Added `DIPLOMACY_ARMY_STRENGTH_MULTIPLIER` that provides an army strength modifier for the join-or-flee decision of neutral creatures
-* Added `COMBAT_EVENT_TRIGGER` bonus that allows attaching combat scripts to units
+* Added `BATTLE_EVENT_TRIGGER` bonus that allows attaching battle event scripts to units
 * Added `GRANTS_SPELLBOOK` bonus that grants spellbook if artifact with such bonus is equipped by the hero
 * Added hero specialty shortcut `spellScalingPercentage` (with optional `spellScalingVal`) — a damage/heal spell specialty that scales with hero level per target creature level (for `SPECIAL_SPELL_LEV` -> `SPECIAL_SPELL_SCALING` specialties)
 * Added hero specialty shortcut `spellFixedAdditive` (with optional `spellFixedValues`) — a buff/debuff spell specialty with a fixed per-tier amount (for `SPECIAL_PECULIAR_ENCHANT`-like specialties)
@@ -439,7 +439,7 @@
 * All spell effects are now defined in Lua
 * It is now possible to create custom implementations of existing spell effect types, such as `core:damage`, either from scratch or by extending the built-in effects
 * It is now possible to 'patch' existing spell effect types, such as `core:damage`
-* Implemented support for scriptable combat events, to replace the `ON_COMBAT_EVENT` bonus that was limited in its actions
+* Implemented support for scriptable battle events, to replace the `ON_COMBAT_EVENT` bonus that was limited in its actions
 * Fire Shield, Life Drain, Death Stare, and Enchanted are now implemented in Lua and can be customized by mods
 * Soul Steal, Transmutation, Summon Guardians, and Destruction are now implemented in Lua, and their bonuses are deprecated - mods are expected to provide their own scripts for this logic
 * Damage calculation logic is now fully scriptable and editable by mods

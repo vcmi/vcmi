@@ -120,7 +120,8 @@ std::string jsonKeyOf(const Entity * entity)
 
 /// Bonus types that still work, but have a replacement new content should use instead.
 constexpr std::array<NameMapping, 5> softDeprecated = {{
-	{ "ON_COMBAT_EVENT",           "COMBAT_EVENT_TRIGGER with a combat script" },
+	{ "ON_COMBAT_EVENT",           "BATTLE_EVENT_TRIGGER with a battle event script" },
+	{ "COMBAT_EVENT_TRIGGER",      "BATTLE_EVENT_TRIGGER" }, // MOD COMPATIBILITY: remove after 1.8 release
 	{ "SPECIAL_SPELL_LEV",         "SPECIAL_SPELL_SCALING, or the spellScalingPercentage hero specialty" },
 	{ "SPECIAL_ADD_VALUE_ENCHANT", "SPECIAL_PECULIAR_ENCHANT with per-tier values, or the spellFixedAdditive hero specialty" }
 }};
@@ -185,7 +186,7 @@ bool BonusMigration::migrateBonus(const JsonNode & ability, JsonNode & migrated)
 	if(script.empty())
 		return false;
 
-	warnOnce(ability, "Bonus " + ability["type"].String() + " is deprecated and was converted to COMBAT_EVENT_TRIGGER with combat script '" + std::string(script) + "'. See Bonus_Types.md for the new form");
+	warnOnce(ability, "Bonus " + ability["type"].String() + " is deprecated and was converted to BATTLE_EVENT_TRIGGER with battle event script '" + std::string(script) + "'. See Bonus_Types.md for the new form");
 
 	int value = ability["val"].Integer();
 
@@ -237,7 +238,7 @@ bool BonusMigration::migrateBonus(const JsonNode & ability, JsonNode & migrated)
 
 	// everything else the config says - duration, limiters, icon, description - still applies
 	migrated = ability;
-	migrated["type"].String() = "COMBAT_EVENT_TRIGGER";
+	migrated["type"].String() = "BATTLE_EVENT_TRIGGER";
 	migrated["subtype"].String() = std::string(script);
 
 	// mastery level stays in val, so stack experience can still raise it rank by rank
@@ -358,7 +359,7 @@ bool BonusMigration::migrateCombatAbility(Bonus & bonus)
 		return false;
 	}
 
-	bonus.type = BonusType::COMBAT_EVENT_TRIGGER;
+	bonus.type = BonusType::BATTLE_EVENT_TRIGGER;
 	bonus.subtype = BonusSubtypeID(script);
 	bonus.parameters = std::make_shared<BonusParameters>(parameters);
 

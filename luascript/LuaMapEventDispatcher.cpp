@@ -59,7 +59,7 @@ std::optional<int> LuaMapEventDispatcher::onObjectVisit(IGameEventCallback & ser
 	if(!context->hasFunction(handler))
 		return std::nullopt;
 
-	// The visited object doubles as the combat host if the handler calls startCombat, and holds the
+	// The visited object doubles as the battle host if the handler calls startBattle, and holds the
 	// creatures that the hero has no room for if the handler calls grantCreatures.
 	return asHandle(context->callFunction<int>("run", handler, hero->getOwner(), object, static_cast<const CGTownInstance *>(nullptr), env->game(), &server, object, hero));
 }
@@ -69,7 +69,7 @@ std::optional<int> LuaMapEventDispatcher::onPlayerTurnStart(IGameEventCallback &
 	if(!context->hasFunction(handler))
 		return std::nullopt;
 
-	// Player turn events carry no object, so there is no combat host.
+	// Player turn events carry no object, so there is no battle host.
 	return asHandle(context->callFunction<int>("run", handler, player, static_cast<const CGObjectInstance *>(nullptr), static_cast<const CGTownInstance *>(nullptr), env->game(), &server, player));
 }
 
@@ -78,7 +78,7 @@ std::optional<int> LuaMapEventDispatcher::onTownTurnStart(IGameEventCallback & s
 	if(!context->hasFunction(handler))
 		return std::nullopt;
 
-	// Town turn events do not host combat. The town garrison holds the creatures that the hero has no room for.
+	// Town turn events do not host battles. The town garrison holds the creatures that the hero has no room for.
 	return asHandle(context->callFunction<int>("run", handler, town->getOwner(), static_cast<const CGObjectInstance *>(nullptr), town, env->game(), &server, town));
 }
 

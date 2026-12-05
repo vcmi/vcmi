@@ -97,6 +97,16 @@ void UnitProxy::registerMethods(MethodRegistrar & R)
 		"Returns the health left of the first creature in the unit stack.");
 	R.method<&Unit::isShooter>("isShooter", {},
 		"True if the stack can shoot in general, even if out of ammo. See canShoot to check if unit can shoot right now.");
+	R.method<&Unit::canShoot>("canShoot", {},
+		"True if the stack can shoot now: it is a shooter and has shots left.");
+	R.method<&Unit::canCast>("canCast", {},
+		"True if the stack can cast its active spell this turn.");
+	R.method<&Unit::getAbilitySpellLevel>("getAbilitySpellLevel",
+		{
+			{"abilityLevel", "Level that the ability of the unit gives the spell."},
+			{"spell",        "Spell cast by the ability."}
+		}, {},
+		"Returns the mastery level at which the unit casts the spell of its ability.");
 	R.method<&Unit::ableToRetaliate>("ableToRetaliate", {},
 		"True when the unit is alive and has an unused retaliation this round. Attacker-side "
 		"retaliation blocking is not considered.");
@@ -114,8 +124,17 @@ void UnitProxy::registerMethods(MethodRegistrar & R)
 		"Returns the Creature type of the units in this stack.");
 	R.method<&Unit::unitBaseAmount, Unit>("getBaseAmount", {},
 		"Returns the initial number of creatures this stack had at battle start.");
-	R.function<&UnitProxy::getHexes>("getHexes", {},
-		"Returns the list of hexes currently occupied by the unit.");
+	R.function<&UnitProxy::getHexes>("getHexes",
+		{{"position", "Position the unit would stand at, or nil for its current one."}}, {},
+		"Returns the list of hexes the unit occupies at the position.");
+	R.function<&UnitProxy::canMove>("canMove", {},
+		"True if the unit may move this turn, which war machines and bound units can not.");
+	R.function<&UnitProxy::getMovementRange>("getMovementRange", {},
+		"Returns how many hexes the unit can move this turn.");
+	R.method<&Unit::isMeleeAttacker>("isMeleeAttacker", {},
+		"True if the unit attacks in melee, which war machines and units that only shoot do not.");
+	R.function<&UnitProxy::getShotsLeft>("getShotsLeft", {},
+		"Returns how many shots the unit has left.");
 	R.function<&UnitProxy::getSurroundingHexes>("getSurroundingHexes", {},
 		"Returns the hexes adjacent to the unit - six for a single-hex unit, eight for a double-wide one.");
 	R.function<&UnitProxy::copy>("copy", {},
@@ -146,9 +165,24 @@ std::optional<std::string> UnitProxy::getTurretPart(const Unit & unit)
 	}
 }
 
-BattleHexArray UnitProxy::getHexes(const Unit & unit)
+BattleHexArray UnitProxy::getHexes(const Unit & unit, std::optional<BattleHex> position)
 {
-	return unit.getHexes();
+	return position ? unit.getHexes(*position) : unit.getHexes();
+}
+
+bool UnitProxy::canMove(const Unit & unit)
+{
+	return unit.canMove();
+}
+
+int UnitProxy::getMovementRange(const Unit & unit)
+{
+	return unit.getMovementRange(0);
+}
+
+int UnitProxy::getShotsLeft(const Unit & unit)
+{
+	return unit.acquireState()->shots.available();
 }
 
 BattleHexArray UnitProxy::getSurroundingHexes(const Unit & unit)

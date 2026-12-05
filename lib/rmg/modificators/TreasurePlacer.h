@@ -66,7 +66,15 @@ protected:
 	/// templates may belong to another object type than their ObjectInfo, e.g. seer huts with random appearance
 	static bool isVisitableFromTop(const std::vector<std::shared_ptr<const ObjectTemplate>> & templates);
 	std::vector<ObjectInfo*> prepareTreasurePile(const CTreasureInfo & treasureInfo);
-	rmg::Object constructTreasurePile(const std::vector<ObjectInfo*> & treasureInfos, bool densePlacement = false);
+	rmg::Object constructTreasurePile(const std::vector<ObjectInfo*> & treasureInfos);
+	/// Creates the object with a random appearance for the zone terrain; nullptr if the object cannot be created
+	std::shared_ptr<CGObjectInstance> generateTreasureObject(const ObjectInfo & oi);
+	/// Moves an instance just added to the pile to a random tile of accessibleArea where it fits; false if no tile fits
+	bool positionPileInstance(rmg::Object & pile, rmg::Object::Instance & instance, rmg::Area accessibleArea, const rmg::Area & blockedArea);
+	/// Places a constructed pile, connected to the zone and at least minDistance away from other objects; false if it does not fit
+	bool placePile(ObjectManager & manager, rmg::Object & pile, float minDistance, const rmg::Area & roads, const rmg::Area & nextToRoad, ui32 blockingGuardMaxValue);
+	/// Weight of the current position of a guarded pile for placement; negative if the position is not allowed
+	float guardedPileWeight(const ObjectManager & manager, const rmg::Object & pile, float minDistance, const rmg::Area & roads, const rmg::Area & nextToRoad, ui32 blockingGuardMaxValue);
 
 protected:
 	class ObjectPool

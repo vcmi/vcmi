@@ -30,6 +30,7 @@
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../mapObjectConstructors/CommonConstructors.h"
+#include "../mapObjectConstructors/ShipyardInstanceConstructor.h"
 #include "CGHeroInstance.h"
 #include "../networkPacks/PacksForClient.h"
 #include "../networkPacks/PacksForClientBattle.h"
@@ -552,6 +553,57 @@ void CGSubterraneanGate::initObj(IGameRandomizer & gameRandomizer)
 	type = BOTH;
 }
 
+std::vector<int> CGSubterraneanGate::pairByPosition(const std::vector<int3> & sortedPositions)
+{
+	std::vector<int> partners(sortedPositions.size(), -1);
+	std::vector<bool> assigned(sortedPositions.size(), false);
+
+	for(size_t i = 0; i < sortedPositions.size(); i++)
+	{
+		if(assigned[i])
+			continue;
+
+		const int3 & current = sortedPositions[i];
+
+		// find nearest gate on any other layer
+		std::pair<int, si32> best(-1, std::numeric_limits<si32>::max()); //pair<pos_in_vector, distance^2>
+		for(size_t j = 0; j < sortedPositions.size(); j++)
+		{
+			if(i == j)
+				continue;
+
+			if(assigned[j])
+				continue;
+
+			const int3 & checked = sortedPositions[j];
+
+			// Prefer pairing surface → underground
+			if(current.z > checked.z)
+				continue;
+
+			if(checked.z == current.z)
+				continue;
+
+			si32 hlp = checked.dist2dSQ(current);
+			if(hlp < best.second)
+			{
+				best.first = static_cast<int>(j);
+				best.second = hlp;
+			}
+		}
+
+		assigned[i] = true;
+		if(best.first >= 0) //found pair
+		{
+			partners[i] = best.first;
+			partners[best.first] = static_cast<int>(i);
+			assigned[best.first] = true;
+		}
+	}
+
+	return partners;
+}
+
 void CGSubterraneanGate::postInit(IGameInfoCallback * cb) //matches subterranean gates into pairs
 {
 	// for > 2 layers it's still choosing the nearest in x/y axis independent from level
@@ -579,6 +631,11 @@ void CGSubterraneanGate::postInit(IGameInfoCallback * cb) //matches subterranean
 		}
 	};
 
+	std::vector<int3> positions;
+	for(const auto * gate : allGates)
+		positions.push_back(gate->visitablePos());
+	const auto partners = pairByPosition(positions);
+
 	for(size_t i = 0; i < allGates.size(); i++)
 	{
 		CGSubterraneanGate * objCurrent = allGates[i];
@@ -586,38 +643,11 @@ void CGSubterraneanGate::postInit(IGameInfoCallback * cb) //matches subterranean
 		if(objCurrent->channel != TeleportChannelID())
 			continue;
 
-		// find nearest gate on any other layer
-		std::pair<int, si32> best(-1, std::numeric_limits<si32>::max()); //pair<pos_in_vector, distance^2>
-		for(size_t j = 0; j < allGates.size(); j++)
-		{
-			if(i == j)
-				continue;
-
-			CGSubterraneanGate * checked = allGates[j];
-
-			if(checked->channel != TeleportChannelID())
-				continue;
-
-			// Prefer pairing surface → underground
-			if(objCurrent->visitablePos().z > checked->visitablePos().z)
-				continue;
-
-			if(checked->visitablePos().z == objCurrent->visitablePos().z)
-				continue;
-
-			si32 hlp = checked->visitablePos().dist2dSQ(objCurrent->visitablePos());
-			if(hlp < best.second)
-			{
-				best.first = static_cast<int>(j);
-				best.second = hlp;
-			}
-		}
-
 		assignToChannel(objCurrent);
-		if(best.first >= 0) //found pair
+		if(partners[i] >= 0) //found pair
 		{
-			allGates[best.first]->channel = objCurrent->channel;
-			addToChannel(cb->gameState().getMap().teleportChannels, allGates[best.first]);
+			allGates[partners[i]]->channel = objCurrent->channel;
+			addToChannel(cb->gameState().getMap().teleportChannels, allGates[partners[i]]);
 		}
 	}
 
@@ -1266,6 +1296,27 @@ void CGShipyard::serializeJsonOptions(JsonSerializeFormat& handler)
 BoatId CGShipyard::getBoatType() const
 {
 	return createdBoat;
+}
+
+AnimationPath CGShipyard::getKingdomOverviewImage() const
+{
+	const auto * ourHandler = dynamic_cast<const ShipyardInstanceConstructor *>(&getObjectHandler());
+	return ourHandler ? ourHandler->getKingdomOverviewImage() : AnimationPath{};
+}
+
+std::string CGShipyard::getShipyardDialogTitleTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardDialogTitleTextID();
+}
+
+std::string CGShipyard::getShipyardBuildButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardBuildButtonTooltipTextID();
+}
+
+std::string CGShipyard::getShipyardCancelButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardCancelButtonTooltipTextID();
 }
 
 EPathfindingLayer CGShipyard::getBoatLayer() const

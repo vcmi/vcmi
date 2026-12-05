@@ -29,6 +29,22 @@
 	"sounds" : {
 		"move" : [ "" ]
 	},
+	// Optional path to animation displayed in Shipyards. Group 0 is played in a loop.
+	// If omitted, group 7 of actualAnimation is used instead.
+	"previewAnimation" : "",
+
+	// Optional background image displayed in Shipyards.
+	// If empty, background is generated from terrain below the Shipyard.
+	"previewBackground" : "TPSHIPBK",
+
+	// Localizable title of the Shipyard dialog for this boat
+	"dialogTitle" : "Build a Boat",
+
+	// Localizable tooltip of the button that builds this boat
+	"buildButtonTooltip" : "Build Boat",
+
+	// Localizable tooltip of the button that closes the Shipyard dialog
+	"cancelButtonTooltip" : "Cancel",
 	
 	// Path to file that contains animated overlay animation, such as waves around boat
 	"overlayAnimation" : "",

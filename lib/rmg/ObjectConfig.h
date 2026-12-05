@@ -73,6 +73,19 @@ public:
 	void addRequiredScroll(SpellID spell, ui16 count, std::optional<ui32> guardLevel = std::nullopt);
 	const std::map<SpellID, std::pair<ui16, std::optional<ui32>>> & getRequiredScrolls() const;
 
+	/// requiredObjects entry { "count", "guard", "config" }: a Pandora box placed `count` times, built by PandoraBoxTreasures like a pandoraBoxes entry
+	struct RequiredPandoraBox
+	{
+		ui16 count = 0;
+		std::optional<ui32> guard; // nullopt = the box value
+		JsonNode config; // a customObjects.pandoraBoxes entry, kept raw
+
+		bool operator==(const RequiredPandoraBox & other) const = default;
+	};
+
+	void addRequiredPandoraBox(const std::string & name, const RequiredPandoraBox & box);
+	const std::map<std::string, RequiredPandoraBox> & getRequiredPandoraBoxes() const;
+
 	/// Built-in value of a scroll with this spell: scrollValues[level - 1], or 0 when the level has no entry
 	static ui32 getDefaultScrollValue(SpellID spell, const std::vector<int> & scrollValues);
 
@@ -99,5 +112,6 @@ private:
 	std::vector<JsonNode> seerHuts;
 	std::vector<SpellScrollInfo> spellScrolls;
 	std::map<SpellID, std::pair<ui16, std::optional<ui32>>> requiredScrolls;
+	std::map<std::string, RequiredPandoraBox> requiredPandoraBoxes; // by requiredObjects key, kept apart from requiredObjects like requiredScrolls
 
 };

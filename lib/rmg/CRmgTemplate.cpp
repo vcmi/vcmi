@@ -66,7 +66,17 @@ CTreasureInfo::CTreasureInfo()
 CTreasureInfo::CTreasureInfo(ui32 imin, ui32 imax, ui16 idensity)
 	: min(imin), max(imax), density(idensity)
 {
-	
+	sortRange();
+}
+
+void CTreasureInfo::sortRange()
+{
+	// TreasurePlacer draws a pile value from min to max, which fails for an inverted range
+	if(min <= max)
+		return;
+
+	logRmg->warn("Treasure min %d is greater than max %d, swapping them", min, max);
+	std::swap(min, max);
 }
 
 bool CTreasureInfo::operator==(const CTreasureInfo & other) const
@@ -79,6 +89,9 @@ void CTreasureInfo::serializeJson(JsonSerializeFormat & handler)
 	handler.serializeInt("min", min, 0);
 	handler.serializeInt("max", max, 0);
 	handler.serializeInt("density", density, 0);
+
+	if(!handler.saving)
+		sortRange();
 }
 
 namespace rmg

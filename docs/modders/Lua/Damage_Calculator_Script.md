@@ -94,7 +94,7 @@ return {
 }
 ```
 
-`damageBeforeDefense` is the attack damage with target defences ignored. Reflected-damage abilities such as fire shield use it; see `damageBeforeDefense` in [combat event scripts](Combat_Event_Scripts.md).
+`damageBeforeDefense` is the attack damage with target defences ignored. Reflected-damage abilities such as fire shield use it; see `damageBeforeDefense` in [battle event scripts](Battle_Event_Scripts.md).
 
 ## Declaring bonus dependencies
 

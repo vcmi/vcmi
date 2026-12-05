@@ -4,8 +4,8 @@ Every script is declared in the `scripts` section of a mod. `implements` selects
 
 ```json
 "lifeDrain" : {
-    "implements" : "combatEvent",
-    "script" : "combat/lifeDrain",
+    "implements" : "battleEvent",
+    "script" : "battleEvent/lifeDrain",
     "patches" : [ ],
     "priority" : 0,
     "schema" : { "properties" : {}, "additionalProperties" : false },
@@ -16,8 +16,9 @@ Every script is declared in the `scripts` section of a mod. `implements` selects
 ## Script types
 
 - [Spell Effect Scripts](Spell_Effect_Scripts.md) - `"implements" : "spellEffect"`, an effect of a spell, such as the built-in `core:damage` or `core:summon`
-- [Combat Event Scripts](Combat_Event_Scripts.md) - `"implements" : "combatEvent"`, a reaction to events happening to a unit in combat, such as Fire Shield or Death Stare
+- [Battle Event Scripts](Battle_Event_Scripts.md) - `"implements" : "battleEvent"`, a reaction to events happening to a unit in battle, such as Fire Shield or Death Stare
 - [Damage Calculator Script](Damage_Calculator_Script.md) - `"implements" : "damageCalculator"`, attack damage calculation. One instance handles the game, and mods change its rules with patches
+- [Battle Action Scripts](Battle_Action_Scripts.md) - `"implements" : "battleAction"`, the rules of a battle action of a unit, such as the built-in `core:heal`
 
 ## Script globals
 
@@ -38,13 +39,13 @@ VCMI also supports a subset of the Lua standard library; see [Lua Standard Libra
 Fields every script declares, whatever its type:
 
 - `implements` - script interface, as listed above
-- `script` - path to the source, relative to the `SCRIPTS/` directory of the mod, without the extension. Sources are kept in a directory per type, so `spells/damage` or `combat/lifeDrain`
+- `script` - path to the source, relative to the `SCRIPTS/` directory of the mod, without the extension. Sources are kept in a directory per type, so `spells/damage` or `battleEvent/lifeDrain`
 - `patches` - sources applied over the base script in list order. Declare an empty list to allow other mods to append patches
 - `schema` - json schema for script parameters. Validation errors identify the entity with invalid parameters. Use an empty, closed schema when the script takes no parameters
 
-A `damageCalculator` script has no additional fields and is not shown to the player.
+A `damageCalculator` or `battleAction` script has no additional fields and is not shown to the player.
 
-Fields a `combatEvent` script declares on top of those:
+Fields a `battleEvent` script declares on top of those:
 
 - `description` - text shown for the ability. `${val}` is replaced with the bonus value and `${parameterName}` with a script parameter. This field distinguishes scripted abilities in the creature window. Use an empty string for a hidden script
 - `priority` - handler execution order, from lowest to highest. The field is required because ordering affects behavior. `0` is the usual value
@@ -57,12 +58,12 @@ All script types share one namespace. Use the local name within the same scope o
 
 ## Parameters
 
-Parameters configure one script instance and are available as fields of `self`. Spell parameters are declared by the spell; combat event parameters are declared by the bonus. `schema` and `stringRegistrations` apply to both:
+Parameters configure one script instance and are available as fields of `self`. Spell parameters are declared by the spell; battle event parameters are declared by the bonus. `schema` and `stringRegistrations` apply to both:
 
 ```json
 "deathStare" : {
-    "implements" : "combatEvent",
-    "script" : "combat/deathStare",
+    "implements" : "battleEvent",
+    "script" : "battleEvent/deathStare",
     "patches" : [ ],
     "priority" : 100,
     "schema" : {
@@ -106,8 +107,8 @@ A parameter holding text shown to the player is listed in `stringRegistrations`,
 
 ```json
 "shout" : {
-    "implements" : "combatEvent",
-    "script" : "combat/shout",
+    "implements" : "battleEvent",
+    "script" : "battleEvent/shout",
     "patches" : [ ],
     "priority" : 0,
     "stringRegistrations" : [ "message" ],
@@ -124,7 +125,7 @@ The entity using the script gives the text. A value starting with `@` reuses a s
 ```json
 "abilities" : {
     "battleCry" : {
-        "type" : "COMBAT_EVENT_TRIGGER",
+        "type" : "BATTLE_EVENT_TRIGGER",
         "subtype" : "shout",
         "val" : 1,
         "addInfo" : { "message" : "{%s} shout a battle cry!" }
@@ -145,4 +146,4 @@ end
 
 The identifier is formed from the entity and the parameter name, such as `creatures.<mod>.<creature>.bonus.battleCry.message` for a creature ability or `spell.<mod>.<spell>.<effect>.<parameter>` for a spell effect. Translators find these strings in the mod's exported translation.
 
-Only creature and artifact abilities given as a named object, and spell effects, can register strings. Other sources, such as secondary skills, map objects or `eventParameters` of `attachCombatScript`, log a warning and pass the text through untranslated; use an `@` reference there. A spell effect has one identifier for all spell levels, so its text must be the same on every level.
+Only creature and artifact abilities given as a named object, and spell effects, can register strings. Other sources, such as secondary skills, map objects or `eventParameters` of `attachBattleEvent`, log a warning and pass the text through untranslated; use an `@` reference there. A spell effect has one identifier for all spell levels, so its text must be the same on every level.

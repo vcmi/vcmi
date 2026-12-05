@@ -898,6 +898,10 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		//hole is neither visitable nor blocking, so check for it explicitly
 		if(pathfinderHelper->isTileBlockedByHole(hmpos))
 			return complainRet("Cannot disembark hero, tile contains a hole!");
+
+		// without LAND layer this is not a disembark, and the boat would end up on land with hero aboard
+		if(movementMode == EMovementMode::STANDARD && !disembarking)
+			return complainRet("Cannot move boat onto land, disembarking requires land movement layer!");
 	}
 
 	if(!h->pos.areNeighbours(dst) && movementMode == EMovementMode::STANDARD)
@@ -999,14 +1003,17 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 
 	if (!transit && embarking)
 	{
-		tmh.movePoints = h->movementPointsAfterEmbark(h->movementPointsRemaining(), cost, false, ti);
+		const auto * boat = dynamic_cast<const CGBoat *>(objectToVisit);
+		if(!boat)
+			return false;
+		tmh.movePoints = h->movementPointsAfterEmbark(h->movementPointsRemaining(), cost, EPathfindingLayer::LAND, boat->layer, ti);
 		return doMove(TryMoveHero::EMBARK, IGNORE_GUARDS, DONT_VISIT_DEST, LEAVING_TILE);
 		// In H3 embark ignore guards
 	}
 
 	if (disembarking)
 	{
-		tmh.movePoints = h->movementPointsAfterEmbark(h->movementPointsRemaining(), cost, true, ti);
+		tmh.movePoints = h->movementPointsAfterEmbark(h->movementPointsRemaining(), cost, h->getBoat()->layer, EPathfindingLayer::LAND, ti);
 		return doMove(TryMoveHero::DISEMBARK, CHECK_FOR_GUARDS, VISIT_DEST, LEAVING_TILE);
 	}
 

@@ -757,6 +757,158 @@ TEST_F(ObjectConfigTest, RequiredScrollReplacedAndCountZeroTakesEffect)
 	EXPECT_EQ(merged.getRequiredScrolls().at(dimensionDoor).first, 3);
 }
 
+TEST_F(ObjectConfigTest, RequiredPandoraBoxesStayOutOfRequiredObjects)
+{
+	/*
+	 * Asserts: a requiredObjects value with "config" is a Pandora box stored under its free name in
+	 * getRequiredPandoraBoxes, with count, optional guard and config as written, while a normal
+	 * required object stays in getRequiredObjects; clearRequiredObjects keeps the boxes.
+	 * Pass: townPortalBox count 1 guard 20000 and goldBox count 2 without guard, each with its input
+	 * config; refugeeCamp is the only required object; after clearRequiredObjects both boxes remain.
+	 * Fail: a box is dropped, lands in getRequiredObjects, loses a field, or is cleared with the objects.
+	 */
+
+	const std::string text = R"({
+		"requiredObjects" : {
+			"refugeeCamp" : 5,
+			"townPortalBox" : { "count" : 1, "guard" : 20000, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } },
+			"goldBox" : { "count" : 2, "config" : { "resources" : { "gold" : 10000 } } }
+		}
+	})";
+	const auto input = pandoraBox(text);
+	auto loaded = loadConfig(text);
+
+	const CompoundMapObjectID refugeeCampType(Obj::REFUGEE_CAMP, -1);
+	EXPECT_EQ(loaded.getRequiredObjects().size(), 1u);
+	ASSERT_TRUE(loaded.getRequiredObjects().count(refugeeCampType));
+	EXPECT_EQ(loaded.getRequiredObjects().at(refugeeCampType).first, 5);
+
+	const auto & boxes = loaded.getRequiredPandoraBoxes();
+	ASSERT_EQ(boxes.size(), 2u);
+	ASSERT_TRUE(boxes.count("townPortalBox"));
+	EXPECT_EQ(boxes.at("townPortalBox").count, 1);
+	ASSERT_TRUE(boxes.at("townPortalBox").guard.has_value());
+	EXPECT_EQ(*boxes.at("townPortalBox").guard, 20000u);
+	EXPECT_EQ(boxes.at("townPortalBox").config, input["requiredObjects"]["townPortalBox"]["config"]);
+	ASSERT_TRUE(boxes.count("goldBox"));
+	EXPECT_EQ(boxes.at("goldBox").count, 2);
+	EXPECT_FALSE(boxes.at("goldBox").guard.has_value());
+	EXPECT_EQ(boxes.at("goldBox").config, input["requiredObjects"]["goldBox"]["config"]);
+
+	loaded.clearRequiredObjects();
+	EXPECT_TRUE(loaded.getRequiredObjects().empty());
+	EXPECT_EQ(loaded.getRequiredPandoraBoxes().size(), 2u);
+}
+
+TEST_F(ObjectConfigTest, RequiredPandoraBoxWithoutCountIsDropped)
+{
+	/*
+	 * Asserts: a requiredObjects box entry with "config" but no "count" is dropped, while a valid
+	 * box next to it is kept; neither is resolved as an object.
+	 * Pass: only goldBox is loaded, and getRequiredObjects stays empty.
+	 * Fail: the entry without count is stored (e.g. with count 0), or the valid box is dropped with it.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"requiredObjects" : {
+			"noCountBox" : { "guard" : 1000, "config" : { "experience" : 5000 } },
+			"goldBox" : { "count" : 1, "config" : { "resources" : { "gold" : 10000 } } }
+		}
+	})");
+
+	EXPECT_EQ(loaded.getRequiredPandoraBoxes().size(), 1u);
+	EXPECT_TRUE(loaded.getRequiredPandoraBoxes().count("goldBox"));
+	EXPECT_TRUE(loaded.getRequiredObjects().empty());
+}
+
+TEST_F(ObjectConfigTest, RequiredPandoraBoxesRoundTrip)
+{
+	/*
+	 * Asserts: save then load keeps each required box's name, count, guard and config, also when
+	 * boxes are the only requiredObjects entries; an empty config writes no requiredObjects.
+	 * Pass: the reloaded boxes equal the loaded ones, and the empty config's saved JSON has no
+	 * "requiredObjects" key.
+	 * Fail: a box or one of its fields is lost or changed by saving, a guard appears that was not
+	 * set, or an empty requiredObjects object is written.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"requiredObjects" : {
+			"townPortalBox" : { "count" : 3, "guard" : 20000, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } },
+			"nativeLvl7" : { "count" : 1, "config" : { "rmg" : { "nativeCreatures" : { "level" : 7, "kind" : "upgrade" } } } }
+		}
+	})");
+	ASSERT_EQ(loaded.getRequiredPandoraBoxes().size(), 2u);
+
+	JsonNode saved = saveConfig(loaded);
+	saved.setModScope(ModScope::scopeBuiltin());
+	ObjectConfig reloaded;
+	{
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, saved);
+		reloaded.serializeJson(handler, *LIBRARY->objtypeh);
+	}
+
+	EXPECT_EQ(reloaded.getRequiredPandoraBoxes(), loaded.getRequiredPandoraBoxes());
+
+	ObjectConfig empty;
+	EXPECT_FALSE(saveConfig(empty).Struct().count("requiredObjects"));
+}
+
+TEST_F(ObjectConfigTest, RequiredPandoraBoxReplacedByNameAndCountZeroTakesEffect)
+{
+	/*
+	 * Asserts: required boxes merge by name: a zone entry replaces the template entry with the same
+	 * name (a count of 0 is a real override), and template entries with other names are kept.
+	 * Pass: tpBox has the zone's count 3, goldBox has count 0 with the zone's empty config,
+	 * expBox is kept from the template, and zoneBox is added from the zone.
+	 * Fail: a template entry survives its zone replacement, the count-0 entry is dropped, or an
+	 * unrelated template entry is lost.
+	 */
+
+	ObjectConfig::RequiredPandoraBox templateTownPortal;
+	templateTownPortal.count = 1;
+	templateTownPortal.config = pandoraBox(R"({ "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } })");
+	ObjectConfig::RequiredPandoraBox templateGold;
+	templateGold.count = 1;
+	templateGold.config = pandoraBox(R"({ "resources" : { "gold" : 3333 } })");
+	ObjectConfig::RequiredPandoraBox templateExperience;
+	templateExperience.count = 2;
+	templateExperience.guard = 5000;
+	templateExperience.config = pandoraBox(R"({ "experience" : 7777 })");
+
+	ObjectConfig::RequiredPandoraBox zoneTownPortal = templateTownPortal;
+	zoneTownPortal.count = 3;
+	ObjectConfig::RequiredPandoraBox zoneGold;
+	zoneGold.count = 0;
+	zoneGold.config = pandoraBox("{}");
+	ObjectConfig::RequiredPandoraBox zoneOwn;
+	zoneOwn.count = 1;
+	zoneOwn.config = pandoraBox(R"({ "experience" : 5000 })");
+
+	ObjectConfig base;
+	base.addRequiredPandoraBox("tpBox", templateTownPortal);
+	base.addRequiredPandoraBox("goldBox", templateGold);
+	base.addRequiredPandoraBox("expBox", templateExperience);
+
+	ObjectConfig zone;
+	zone.addRequiredPandoraBox("tpBox", zoneTownPortal);
+	zone.addRequiredPandoraBox("goldBox", zoneGold);
+	zone.addRequiredPandoraBox("zoneBox", zoneOwn);
+
+	const auto merged = ObjectConfig::merge(base, zone);
+	const auto & boxes = merged.getRequiredPandoraBoxes();
+	ASSERT_EQ(boxes.size(), 4u);
+	ASSERT_TRUE(boxes.count("tpBox"));
+	EXPECT_EQ(boxes.at("tpBox"), zoneTownPortal);
+	ASSERT_TRUE(boxes.count("goldBox"));
+	EXPECT_EQ(boxes.at("goldBox"), zoneGold);
+	ASSERT_TRUE(boxes.count("expBox"));
+	EXPECT_EQ(boxes.at("expBox"), templateExperience);
+	ASSERT_TRUE(boxes.count("zoneBox"));
+	EXPECT_EQ(boxes.at("zoneBox"), zoneOwn);
+}
+
 TEST_F(ObjectConfigTest, DefaultScrollValueBySpellLevel)
 {
 	/*

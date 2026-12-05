@@ -241,7 +241,7 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const std::string & 
 			// spell can be cast without spellbook
 			var = BonusParameters(value.Bool());
 			break;
-		case BonusType::COMBAT_EVENT_TRIGGER:
+		case BonusType::BATTLE_EVENT_TRIGGER:
 		{
 			// the whole addInfo is the script payload - which script runs is the bonus subtype
 			var = BonusParameters(value);
@@ -254,11 +254,11 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const std::string & 
 	return result;
 }
 
-/// A combat script validates the parameters the bonus hands it and registers any translatable text
+/// A battle event script validates the parameters the bonus hands it and registers any translatable text
 /// among them. Both need the script itself, which only resolves once every mod has been loaded -
 /// scripts are a content type of their own and may well load after whoever refers to them.
 /// `context` is null when the bonus is not part of library content
-static void prepareCombatScriptParameters(Bonus * b, const JsonNode & scriptNode, IIdentifierResolver & resolver, LibraryLoadContext * context, const TextIdentifier & descriptionID)
+static void prepareBattleEventParameters(Bonus * b, const JsonNode & scriptNode, IIdentifierResolver & resolver, LibraryLoadContext * context, const TextIdentifier & descriptionID)
 {
 	resolver.requestIdentifier("script", scriptNode, [b, descriptionID, &resolver, context](int32_t identifier)
 	{
@@ -267,10 +267,10 @@ static void prepareCombatScriptParameters(Bonus * b, const JsonNode & scriptNode
 		const ScriptService & scripts = context ? *context->lib.scriptTypes() : *LIBRARY->scriptTypes();
 		const ScriptTypeDescription & script = scripts.getById(scriptID);
 
-		if (script.kind != ScriptKind::COMBAT_EVENT)
+		if (script.kind != ScriptKind::BATTLE_EVENT)
 		{
-			// the bonus stays, but no combat event script will ever be found for it, so it does nothing
-			logMod->error("Bonus '%s' runs script '%s', which is not a combat event script!", descriptionID.get(), script.scriptId);
+			// the bonus stays, but no battle event script will ever be found for it, so it does nothing
+			logMod->error("Bonus '%s' runs script '%s', which is not a battle event script!", descriptionID.get(), script.scriptId);
 			return;
 		}
 
@@ -842,8 +842,8 @@ static bool parseBonusImpl(const JsonNode & ability, Bonus * b, IIdentifierResol
 		loadBonusSubtype(b->subtype, b->type, typeName, subtypeNode, resolver);
 		b->parameters = loadBonusAddInfo(b->type, typeName, addinfoNode, resolver, context);
 
-		if (b->type == BonusType::COMBAT_EVENT_TRIGGER)
-			prepareCombatScriptParameters(b, subtypeNode, resolver, context, descriptionID);
+		if (b->type == BonusType::BATTLE_EVENT_TRIGGER)
+			prepareBattleEventParameters(b, subtypeNode, resolver, context, descriptionID);
 	});
 
 	b->val = static_cast<si32>(ability["val"].Float());

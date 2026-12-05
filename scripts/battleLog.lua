@@ -1,6 +1,6 @@
 local BattleLog = {}
 
---- Battle log messages that several combat and spell scripts share.
+--- Battle log messages that several battle event and spell scripts share.
 
 --- Returns the creature name matching `count`, or the generic name when `victim` is nil.
 local function creatureName(victim, count)

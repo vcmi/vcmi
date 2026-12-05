@@ -42,25 +42,69 @@ std::shared_ptr<INetworkConnection> NetworkHandler::createAsyncConnection(INetwo
 
 void NetworkHandler::connectToRemote(INetworkClientListener & listener, const std::string & host, uint16_t port)
 {
+	static constexpr std::chrono::seconds connectionTimeout(15);
+
 	auto socket = std::make_shared<NetworkSocket>(*context);
 	auto resolver = std::make_shared<boost::asio::ip::tcp::resolver>(*context);
+	auto timer = std::make_shared<NetworkTimer>(*context, connectionTimeout);
+	auto completed = std::make_shared<bool>(false);
+	auto timedOut = std::make_shared<bool>(false);
+
+	// without a timeout, connection to an unresponsive host stays pending until the OS TCP timeout, which takes minutes
+	timer->async_wait([resolver, socket, completed, timedOut](const boost::system::error_code & error)
+	{
+		// handler of an expired timer may already be queued when the attempt completes
+		if(error || *completed)
+			return;
+
+		*timedOut = true;
+		boost::system::error_code ignored;
+		resolver->cancel();
+		socket->close(ignored);
+	});
+
+	auto finish = [timer, completed]()
+	{
+		*completed = true;
+		timer->cancel();
+	};
+
+	auto onFailure = [&listener, finish](boost::system::error_code error)
+	{
+		finish();
+
+		// operations are aborted only by the timeout above
+		if(error == boost::asio::error::operation_aborted)
+			error = boost::asio::error::timed_out;
+
+		listener.onConnectionFailed(error.message());
+	};
 
 	resolver->async_resolve(host, std::to_string(port),
-	[this, &listener, resolver, socket](const boost::system::error_code& error, const boost::asio::ip::tcp::resolver::results_type & endpoints)
+	[this, &listener, resolver, socket, finish, onFailure, timedOut](boost::system::error_code error, const boost::asio::ip::tcp::resolver::results_type & endpoints)
 	{
+		// timeout may expire after an operation succeeded, but before its handler ran
+		if (!error && *timedOut)
+			error = boost::asio::error::timed_out;
+
 		if (error)
 		{
-			listener.onConnectionFailed(error.message());
+			onFailure(error);
 			return;
 		}
 
-		boost::asio::async_connect(*socket, endpoints, [this, socket, &listener](const boost::system::error_code& error, const boost::asio::ip::tcp::endpoint& endpoint)
+		boost::asio::async_connect(*socket, endpoints, [this, socket, &listener, finish, onFailure, timedOut](boost::system::error_code error, const boost::asio::ip::tcp::endpoint& endpoint)
 		{
+			if (!error && *timedOut)
+				error = boost::asio::error::timed_out;
+
 			if (error)
 			{
-				listener.onConnectionFailed(error.message());
+				onFailure(error);
 				return;
 			}
+			finish();
+
 			auto connection = std::make_shared<NetworkConnection>(listener, socket, *context);
 			connection->start();
 

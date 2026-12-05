@@ -11,6 +11,7 @@
 #include "Nullkiller.h"
 
 #include "../../../lib/CPlayerState.h"
+#include "../../../lib/IGameSettings.h"
 #include "../../../lib/StartInfo.h"
 #include "../../../lib/pathfinder/PathfinderCache.h"
 #include "../../../lib/pathfinder/PathfinderOptions.h"
@@ -699,6 +700,13 @@ void Nullkiller::makeTurn()
 				continue;
 			}
 
+			// an earlier task of this pass may have used up the last free wandering hero slot
+			if(const auto * hero = selectedTask->getHero(); hero && hero->isGarrisoned() && hero->getVisitedTown() && !canSwapGarrisonHero(hero->getVisitedTown()))
+			{
+				logAi->debug("Hero %s can no longer leave garrison. Canceling task.", hero->getNameTextID());
+				continue;
+			}
+
 			std::string taskDescription = selectedTask->toString();
 			HeroRole heroRole = getTaskRole(selectedTask);
 
@@ -972,6 +980,12 @@ bool Nullkiller::repeatsIdleInteraction(const CGHeroInstance * hero, const int3 
 
 	idleInteractions.push_back(interaction);
 	return false;
+}
+
+bool Nullkiller::canSwapGarrisonHero(const CGTownInstance * town) const
+{
+	// without a visiting hero to take its place, the garrison hero becomes one more wandering hero
+	return town->getVisitingHero() || cc->getHeroCount(playerID, false) < cc->getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP);
 }
 
 bool Nullkiller::isPathKnownToFail(const AIPathNodeInfo & node) const

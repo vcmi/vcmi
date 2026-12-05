@@ -31,28 +31,6 @@ public:
 	void apply(IBattleActionEnvironment & env, const CBattleInfoCallback & battle, const BattleAction & action) const override;
 };
 
-class WaitAction : public BattleActionType
-{
-public:
-	using BattleActionType::BattleActionType;
-
-	bool isUnitAction() const override;
-	bool validate(const IGameInfoCallback & game, const CBattleInfoCallback & battle, const BattleAction & action, spells::Problem & problem) const override;
-	std::optional<battle::UnitTurnStatus> getStartTurnStatus(const BattleAction & action) const override;
-	void apply(IBattleActionEnvironment & env, const CBattleInfoCallback & battle, const BattleAction & action) const override;
-};
-
-class DefendAction : public BattleActionType
-{
-public:
-	using BattleActionType::BattleActionType;
-
-	bool isUnitAction() const override;
-	bool validate(const IGameInfoCallback & game, const CBattleInfoCallback & battle, const BattleAction & action, spells::Problem & problem) const override;
-	std::optional<battle::UnitTurnStatus> getStartTurnStatus(const BattleAction & action) const override;
-	void apply(IBattleActionEnvironment & env, const CBattleInfoCallback & battle, const BattleAction & action) const override;
-};
-
 class EndTacticsPhaseAction : public BattleActionType
 {
 public:

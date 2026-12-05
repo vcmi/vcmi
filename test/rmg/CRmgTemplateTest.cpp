@@ -525,4 +525,51 @@ TEST_F(CRmgTemplateTest, AfterLoadDefaultTownsIgnoreGuardsIsFalse)
 	EXPECT_TRUE(subject->getZones().at(2)->getTownsIgnoreGuards());
 }
 
+TEST(CTreasureInfoTest, ConstructorSortsInvertedRange)
+{
+	/*
+	 * Asserts: a treasure tier built with min above max gets the two values swapped.
+	 * TreasurePlacer draws each pile value from min to max, and an inverted range aborts
+	 * generation with "Invalid range provided".
+	 * Pass: min 100, max 5000, density unchanged.
+	 * Fail: the values stay inverted or density changes.
+	 */
+
+	const CTreasureInfo treasure(5000, 100, 7);
+
+	EXPECT_EQ(treasure.min, 100u);
+	EXPECT_EQ(treasure.max, 5000u);
+	EXPECT_EQ(treasure.density, 7);
+}
+
+TEST(CTreasureInfoTest, LoadSortsInvertedRange)
+{
+	/*
+	 * Asserts: a template treasure entry with min above max loads with the two values swapped,
+	 * and a valid entry loads unchanged.
+	 * Pass: {12000, 5000} loads as 5000..12000; {100, 5000} stays 100..5000.
+	 * Fail: an inverted range survives loading, or a valid range is altered.
+	 */
+
+	const auto load = [](std::string_view text)
+	{
+		JsonNode config(text.data(), text.size(), "CTreasureInfoTest");
+		CTreasureInfo treasure;
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, config);
+		treasure.serializeJson(handler);
+		return treasure;
+	};
+
+	const auto inverted = load(R"({ "min" : 12000, "max" : 5000, "density" : 12 })");
+	EXPECT_EQ(inverted.min, 5000u);
+	EXPECT_EQ(inverted.max, 12000u);
+	EXPECT_EQ(inverted.density, 12);
+
+	const auto valid = load(R"({ "min" : 100, "max" : 5000, "density" : 5 })");
+	EXPECT_EQ(valid.min, 100u);
+	EXPECT_EQ(valid.max, 5000u);
+	EXPECT_EQ(valid.density, 5);
+}
+
 }

@@ -367,7 +367,7 @@ void State::_onActionStarted(const BattleAction & ba)
 		}
 		break;
 		case BattleActionID::MELEE_ATTACK:
-		case BattleActionID::MELEE_ATTACK_NO_RETURN:
+		case BattleActionID::MELEE_ATTACK_AND_RETURN:
 		{
 			auto bhMove = ba.target.at(0).hexValue;
 			auto bhTarget = ba.target.at(1).hexValue;
