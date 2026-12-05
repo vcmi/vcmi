@@ -488,33 +488,9 @@ rmg::Object TreasurePlacer::constructTreasurePile(const std::vector<ObjectInfo*>
 			accessibleArea.add(int3());
 		}
 		
-		std::shared_ptr<CGObjectInstance> object = nullptr;
-		if (oi->generateObject)
-		{
-			object = oi->generateObject();
-			object->rmgValue = oi->value;
-			if(oi->templates.empty())
-			{
-				logRmg->warn("Deleting randomized object with no templates: %s", object->getObjectNameTextID());
-				if (oi->destroyObject)
-					oi->destroyObject(*object);
-				continue;
-			}
-		}
-		else
-		{
-			logRmg->error("ObjectInfo has no generateObject function! Templates: %d", oi->templates.size());
+		auto object = generateTreasureObject(*oi);
+		if(!object)
 			continue;
-		}
-		
-		auto templates = object->getObjectHandler().getMostSpecificTemplates(zone.getTerrainType());
-
-		if (templates.empty())
-		{
-			throw rmgException(boost::str(boost::format("Did not find template for object (%d,%d) at %s") % object->ID.getNum() % object->subID.getNum() % zone.getTerrainType().encode(zone.getTerrainType().getNum())));
-		}
-
-		object->appearance = *RandomGeneratorUtil::nextItem(templates, zone.getRand());
 
 		//Put object in accessible area next to entrable area (excluding blockvis tiles)
 		if (!entrableArea.empty())
@@ -530,37 +506,67 @@ rmg::Object TreasurePlacer::constructTreasurePile(const std::vector<ObjectInfo*>
 		rmgObject.setValue(rmgObject.getValue() + oi->value);
 		instance.onCleared = oi->destroyObject;
 
-		do
+		if(!positionPileInstance(rmgObject, instance, std::move(accessibleArea), blockedArea))
 		{
-			if(accessibleArea.empty())
-			{
-				//fail - fallback
-				rmgObject.clear();
-				return rmgObject;
-			}
-			
-			int3 nextPos = *RandomGeneratorUtil::nextItem(accessibleArea.getTilesVector(), zone.getRand());
-			instance.setPosition(nextPos - rmgObject.getPosition());
-			
-			auto instanceAccessibleArea = instance.getAccessibleArea();
-			if(instance.getBlockedArea().getTilesVector().size() == 1)
-			{
-				if(instance.object().isVisitableFromTop() && !instance.object().isBlockedVisitable())
-					instanceAccessibleArea.add(instance.getVisitablePosition());
-			}
-			
-			//Do not clean up after first object
-			if(rmgObject.instances().size() == 1)
-				break;
-
-			if(!blockedArea.overlap(instance.getBlockedArea()) && accessibleArea.overlap(instanceAccessibleArea))
-				break;
-
-			//fail - new position
-			accessibleArea.erase(nextPos);
-		} while(true);
+			//fail - fallback
+			rmgObject.clear();
+			return rmgObject;
+		}
 	}
 	return rmgObject;
+}
+
+std::shared_ptr<CGObjectInstance> TreasurePlacer::generateTreasureObject(const ObjectInfo & oi)
+{
+	if (!oi.generateObject)
+	{
+		logRmg->error("ObjectInfo has no generateObject function! Templates: %d", oi.templates.size());
+		return nullptr;
+	}
+
+	auto object = oi.generateObject();
+	object->rmgValue = oi.value;
+	if(oi.templates.empty())
+	{
+		logRmg->warn("Deleting randomized object with no templates: %s", object->getObjectNameTextID());
+		if (oi.destroyObject)
+			oi.destroyObject(*object);
+		return nullptr;
+	}
+
+	auto templates = object->getObjectHandler().getMostSpecificTemplates(zone.getTerrainType());
+
+	if (templates.empty())
+	{
+		throw rmgException(boost::str(boost::format("Did not find template for object (%d,%d) at %s") % object->ID.getNum() % object->subID.getNum() % zone.getTerrainType().encode(zone.getTerrainType().getNum())));
+	}
+
+	object->appearance = *RandomGeneratorUtil::nextItem(templates, zone.getRand());
+	return object;
+}
+
+bool TreasurePlacer::positionPileInstance(rmg::Object & pile, rmg::Object::Instance & instance, rmg::Area accessibleArea, const rmg::Area & blockedArea)
+{
+	while(!accessibleArea.empty())
+	{
+		int3 nextPos = *RandomGeneratorUtil::nextItem(accessibleArea.getTilesVector(), zone.getRand());
+		instance.setPosition(nextPos - pile.getPosition());
+		
+		auto instanceAccessibleArea = instance.getAccessibleArea();
+		if(instance.getBlockedArea().getTilesVector().size() == 1 && instance.object().isVisitableFromTop() && !instance.object().isBlockedVisitable())
+			instanceAccessibleArea.add(instance.getVisitablePosition());
+		
+		//Do not clean up after first object
+		if(pile.instances().size() == 1)
+			return true;
+
+		if(!blockedArea.overlap(instance.getBlockedArea()) && accessibleArea.overlap(instanceAccessibleArea))
+			return true;
+
+		//fail - new position
+		accessibleArea.erase(nextPos);
+	}
+	return false;
 }
 
 bool TreasurePlacer::isVisitableFromTop(const std::vector<std::shared_ptr<const ObjectTemplate>> & templates)
@@ -613,6 +619,97 @@ ObjectInfo * TreasurePlacer::getRandomObject(ui32 desiredValue, ui32 currentValu
 	}
 }
 
+float TreasurePlacer::guardedPileWeight(const ObjectManager & manager, const rmg::Object & pile, float minDistance, const rmg::Area & roads, const rmg::Area & nextToRoad, ui32 blockingGuardMaxValue)
+{
+	// Guard cannot be adjacent to road, but blocked side of an object could be
+	if (pile.getValue() > blockingGuardMaxValue && nextToRoad.contains(pile.getGuardPos()))
+	{
+		return -1.f;
+	}
+
+	float bestDistance = 10e9;
+	for (const auto& t : pile.getArea().getTilesVector())
+	{
+		float distance = map.getTileInfo(t).getNearestObjectDistance();
+		if (distance < minDistance)
+			return -1.f;
+		else
+			vstd::amin(bestDistance, distance);
+	}
+
+	if (!manager.keepsFootprintDistance(pile, minDistance))
+		return -1.f;
+
+	// Tiles the guard will block must not be free paths, roads or object entrances
+	const auto & guardedArea = pile.instances().back()->getAccessibleArea();
+	const auto & visitableArea = manager.getVisitableArea();
+	const auto freePaths = zone.freePaths();
+	for (const auto & t : pile.getAccessibleArea(true).getTilesVector())
+	{
+		if (guardedArea.contains(t))
+			continue;
+		if (roads.contains(t) || visitableArea.contains(t) || freePaths->contains(t))
+			return -1.f;
+	}
+
+	// Add huge penalty for objects hiding roads
+	if (pile.getBorderAbove().overlap(roads))
+		bestDistance /= 10.0f;
+
+	return bestDistance;
+}
+
+bool TreasurePlacer::placePile(ObjectManager & manager, rmg::Object & pile, float minDistance, const rmg::Area & roads, const rmg::Area & nextToRoad, ui32 blockingGuardMaxValue)
+{
+	const bool guarded = pile.isGuarded();
+
+	auto path = rmg::Path::invalid();
+
+	{
+		Zone::Lock lock(zone.areaMutex); //We are going to subtract this area
+
+		// Guarded piles, and piles that cannot be removed, are not placed on roads
+		const bool avoidRoads = guarded || !pile.getRemovableArea().contains(pile.getArea());
+		const auto & searchArea = zone.areaPossible().get(); // live area, under our lock
+		auto searchFilter = [this, minDistance, &roads, avoidRoads](const int3 & tile) -> bool
+		{
+			if (map.getNearestObjectDistance(tile) < minDistance)
+				return false;
+			return !(avoidRoads && roads.contains(tile));
+		};
+
+		if (guarded)
+		{
+			auto weight = [this, &manager, &pile, minDistance, &roads, &nextToRoad, blockingGuardMaxValue](const int3 &)
+			{
+				return guardedPileWeight(manager, pile, minDistance, roads, nextToRoad, blockingGuardMaxValue);
+			};
+			path = manager.placeAndConnectObject(searchArea, searchFilter, pile, weight, guarded, false, ObjectManager::OptimizeType::BOTH, minDistance);
+		}
+		else
+		{
+			path = manager.placeAndConnectObject(searchArea, searchFilter, pile, minDistance, guarded, false, ObjectManager::OptimizeType::DISTANCE, minDistance);
+		}
+	}
+
+	if (!path.valid())
+		return false;
+
+	zone.connectPath(path);
+	manager.placeObject(pile, guarded, true);
+	// Record dump tiles from the placed map objects; querying rmg::Object areas here changes the generated map
+	const auto * guard = guarded ? pile.instances().back() : nullptr;
+	for(const auto * instance : pile.instances())
+	{
+		auto & target = instance == guard ? guards : treasureArea;
+		for(const auto & tile : instance->object().getBlockedPos())
+			target.add(tile);
+		if(instance->object().isVisitable())
+			target.add(instance->object().visitablePos());
+	}
+	return true;
+}
+
 void TreasurePlacer::createTreasures(ObjectManager& manager)
 {
 	int mapMonsterStrength = map.getMapGenOptions().getMonsterStrength();
@@ -654,92 +751,6 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 	const size_t preplacedObjects = manager.getPlacedObjectsCount();
 
 	int totalDensity = 0;
-
-	// Places a constructed pile, connected to the zone and at least minDistance away from other objects; false if it does not fit
-	auto placePile = [this, &manager, &roads, &nextToRoad, blockingGuardMaxValue](rmg::Object & rmgObject, const float & minDistance) -> bool
-	{
-		const bool guarded = rmgObject.isGuarded();
-
-		auto path = rmg::Path::invalid();
-
-		{
-			Zone::Lock lock(zone.areaMutex); //We are going to subtract this area
-
-			// Guarded piles, and piles that cannot be removed, are not placed on roads
-			const bool avoidRoads = guarded || !rmgObject.getRemovableArea().contains(rmgObject.getArea());
-			const auto & searchArea = zone.areaPossible().get(); // live area, under our lock
-			auto searchFilter = [this, &minDistance, &roads, avoidRoads](const int3 & tile) -> bool
-			{
-				if (map.getNearestObjectDistance(tile) < minDistance)
-					return false;
-				return !(avoidRoads && roads.contains(tile));
-			};
-
-			if (guarded)
-			{
-				path = manager.placeAndConnectObject(searchArea, searchFilter, rmgObject, [this, &rmgObject, &minDistance, &manager, blockingGuardMaxValue, &roads, &nextToRoad](const int3& tile)
-					{
-						// Guard cannot be adjacent to road, but blocked side of an object could be
-						if (rmgObject.getValue() > blockingGuardMaxValue && nextToRoad.contains(rmgObject.getGuardPos()))
-						{
-							return -1.f;
-						}
-
-						float bestDistance = 10e9;
-						for (const auto& t : rmgObject.getArea().getTilesVector())
-						{
-							float distance = map.getTileInfo(t).getNearestObjectDistance();
-							if (distance < minDistance)
-								return -1.f;
-							else
-								vstd::amin(bestDistance, distance);
-						}
-
-						if (!manager.keepsFootprintDistance(rmgObject, minDistance))
-							return -1.f;
-
-						// Tiles the guard will block must not be free paths, roads or object entrances
-						const auto & guardedArea = rmgObject.instances().back()->getAccessibleArea();
-						const auto & visitableArea = manager.getVisitableArea();
-						const auto freePaths = zone.freePaths();
-						for (const auto & t : rmgObject.getAccessibleArea(true).getTilesVector())
-						{
-							if (guardedArea.contains(t))
-								continue;
-							if (roads.contains(t) || visitableArea.contains(t) || freePaths->contains(t))
-								return -1.f;
-						}
-
-						// Add huge penalty for objects hiding roads
-						if (rmgObject.getBorderAbove().overlap(roads))
-							bestDistance /= 10.0f;
-
-						return bestDistance;
-					}, guarded, false, ObjectManager::OptimizeType::BOTH, minDistance);
-			}
-			else
-			{
-				path = manager.placeAndConnectObject(searchArea, searchFilter, rmgObject, minDistance, guarded, false, ObjectManager::OptimizeType::DISTANCE, minDistance);
-			}
-		}
-
-		if (!path.valid())
-			return false;
-
-		zone.connectPath(path);
-		manager.placeObject(rmgObject, guarded, true);
-		// Record dump tiles from the placed map objects; querying rmg::Object areas here changes the generated map
-		const auto * guard = guarded ? rmgObject.instances().back() : nullptr;
-		for(const auto * instance : rmgObject.instances())
-		{
-			auto & target = instance == guard ? guards : treasureArea;
-			for(const auto & tile : instance->object().getBlockedPos())
-				target.add(tile);
-			if(instance->object().isVisitable())
-				target.add(instance->object().visitablePos());
-		}
-		return true;
-	};
 
 	// Object of a pile with the most blocked tiles in any of its templates; the more valuable one of equal size
 	auto largestObject = [](const std::vector<ObjectInfo *> & pile) -> ObjectInfo *
@@ -822,7 +833,7 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 				if (guarded)
 					manager.addGuard(rmgObject, value);
 
-				placed = placePile(rmgObject, minDistance);
+				placed = placePile(manager, rmgObject, minDistance, roads, nextToRoad, blockingGuardMaxValue);
 				if (!placed)
 					rmgObject.clear(); // A dropped pile returns its prison heroes and quest artifacts to their pools
 				break;
@@ -846,7 +857,7 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 		}
 
 		// Excluded objects return for lower tiers, where piles keep a smaller distance
-		for (auto & [oi, zoneLimit] : excludedFromTier)
+		for (const auto & [oi, zoneLimit] : excludedFromTier)
 			oi->maxPerZone = zoneLimit;
 
 		logRmg->debug("Zone %d treasure tier %d-%d: requested %d piles, placed %d of %d piles with %d objects, minDistance %.2f, preplaced %d, area %d",
