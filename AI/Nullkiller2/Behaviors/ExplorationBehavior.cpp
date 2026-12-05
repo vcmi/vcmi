@@ -363,6 +363,29 @@ bool isOneWayPortalReservationKept(const CGObjectInstance * entrance, const Null
 	return true;
 }
 
+using PortalPathSearch = std::function<std::optional<AIPath>(std::optional<ObjectInstanceID>)>;
+
+/// Path of the hero that holds the entrance reservation; the reservation is cleared when that hero has no eligible path
+std::optional<AIPath> findReservedPortalPath(
+	const CGObjectInstance * entrance,
+	const Nullkiller * aiNk,
+	const PortalPathSearch & search)
+{
+	const auto reservation = aiNk->memory->getOneWayPortalReservation(entrance->id);
+	if(!reservation)
+		return std::nullopt;
+
+	if(auto reservedPath = search(reservation))
+		return reservedPath;
+
+	logAi->debug(
+		"Clearing stale one-way portal %d reservation for hero %d",
+		entrance->id.getNum(),
+		reservation->getNum());
+	aiNk->memory->clearOneWayPortalReservation(entrance->id);
+	return std::nullopt;
+}
+
 std::optional<AIPath> findPortalProbePath(
 	const CGObjectInstance * entrance,
 	const Nullkiller * aiNk,
@@ -382,25 +405,12 @@ std::optional<AIPath> findPortalProbePath(
 		});
 	}
 
-	const auto reservation = aiNk->memory->getOneWayPortalReservation(entrance->id);
-	if(reservation)
+	if(auto reservedPath = findReservedPortalPath(entrance, aiNk, [&](std::optional<ObjectInstanceID> requiredHero)
 	{
-		if(auto reservedPath = findBestPortalPath(
-			paths,
-			aiNk,
-			isIdle,
-			std::nullopt,
-			reservation,
-			minimumStrength))
-		{
-			return reservedPath;
-		}
-
-		logAi->debug(
-			"Clearing stale one-way portal %d reservation for hero %d",
-			entrance->id.getNum(),
-			reservation->getNum());
-		aiNk->memory->clearOneWayPortalReservation(entrance->id);
+		return findBestPortalPath(paths, aiNk, isIdle, std::nullopt, requiredHero, minimumStrength);
+	}))
+	{
+		return reservedPath;
 	}
 
 	// a blind probe is a job for scouts; a main hero only goes when it has nothing left to do on this side
@@ -477,14 +487,23 @@ std::optional<AIPath> findPortalCrossingPath(
 	const auto paths = aiNk->pathfinder->getPathInfo(
 		entrance->visitablePos(),
 		aiNk->isObjectGraphAllowed());
-	// a hero no stronger than those already across can take nothing they can not
-	const auto path = townToTake
-		? findBestPortalPath(paths, aiNk, isIdle, HeroRole::MAIN, std::nullopt, getStrongestUnreturnedPortalHeroStrength(entrance, aiNk))
-		: findBestPortalPath(paths, aiNk, isIdle, HeroRole::MAIN, std::nullopt, std::nullopt, true);
-	if(!path || !isPortalLandingSafe(entrance, *path, aiNk))
-		return std::nullopt;
+	const auto search = [&](std::optional<ObjectInstanceID> requiredHero) -> std::optional<AIPath>
+	{
+		// a hero no stronger than those already across can take nothing they can not
+		const auto path = townToTake
+			? findBestPortalPath(paths, aiNk, isIdle, HeroRole::MAIN, requiredHero, getStrongestUnreturnedPortalHeroStrength(entrance, aiNk))
+			: findBestPortalPath(paths, aiNk, isIdle, HeroRole::MAIN, requiredHero, std::nullopt, true);
+		if(!path || !isPortalLandingSafe(entrance, *path, aiNk))
+			return std::nullopt;
 
-	return path;
+		return path;
+	};
+
+	// any other hero sent into the entrance would be rejected by the reservation
+	if(auto reservedPath = findReservedPortalPath(entrance, aiNk, search))
+		return reservedPath;
+
+	return search(std::nullopt);
 }
 
 /// Shortest step off the exit onto a plain unguarded tile, so that other heroes can arrive through the portal
