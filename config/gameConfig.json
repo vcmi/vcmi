@@ -106,7 +106,8 @@
 	"scripts" :
 	[
 		"config/scriptsSpells.json",
-		"config/scriptsCombat.json"
+		"config/scriptsBattleEvents.json",
+		"config/scriptsBattleActions.json"
 	],
 	"skills" :
 	[
@@ -147,6 +148,10 @@
 	"rumors":
 	[
 		"config/rumors.json"
+	],
+	"battleActions":
+	[
+		"config/battleActions.json"
 	],
 
 	"settings":
@@ -540,6 +545,8 @@
 			/// minimal movement cost from one tile to another while offroad. Also see BASE_TILE_MOVEMENT_COST bonus type
 			/// Also affects cost of Town Portal spell and movement cost when using Fly spell
 			"movementCostBase" : 100,
+			/// movement points hero can get on start of the turn when travelling by airship, depending on speed of slowest creature (0-based list)
+			"movementPointsAir" : [ 2000 ],
 			/// movement points hero can get on start of the turn when on land, depending on speed of slowest creature (0-based list)
 			"movementPointsLand" : [ 1300, 1360, 1430, 1500, 1560, 1630, 1700, 1760, 1830, 1900, 1960, 2000 ],
 			/// movement points hero can get on start of the turn when on sea, depending on speed of slowest creature (0-based list)

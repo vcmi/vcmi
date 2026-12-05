@@ -78,6 +78,16 @@
 							},
 							{
 								"type": "object",
+								"properties": {
+									"count": { "type": "number", "minimum": 0 },
+									"guard": { "type": "number", "minimum": 0 },
+									"config": { "$ref": "#/definitions/customRewardEntry" }
+								},
+								"required": ["count", "config"],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
 								"additionalProperties": {
 									"type": "object",
 									"properties": {

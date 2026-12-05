@@ -173,6 +173,17 @@ std::optional<Rewardable::VisitInfo> readSingleReward(const JsonNode & entry, IG
 	return box->configuration.info.front();
 }
 
+std::vector<const CCreature *> nativeCreatures(FactionID faction)
+{
+	std::vector<const CCreature *> natives;
+	for(const auto * creature : LIBRARY->creh->getObjects())
+	{
+		if(creature && !creature->special && creature->getFactionID() == faction)
+			natives.push_back(creature);
+	}
+	return natives;
+}
+
 int nativeCreatureCount(const CCreature * creature, const std::vector<int> & tierValues)
 {
 	if(!creature->getAIValue() || tierValues.empty()) //bug #2681

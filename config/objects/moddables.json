@@ -160,6 +160,10 @@
 			},
 			"onboardAssaultAllowed" : true,
 			"onboardVisitAllowed" : true,
+			"previewBackground" : "TPSHIPBK",
+			"dialogTitle" : "@core.jktext.13",
+			"buildButtonTooltip" : "@core.genrltxt.598",
+			"cancelButtonTooltip" : "@core.genrltxt.599",
 			"base" : {
 				"visitableFrom" : [ "+++", "+-+", "+++" ],
 				"mask" : [ "VVV", "VAV" ]

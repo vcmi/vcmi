@@ -74,6 +74,8 @@
 #include "../lib/callback/AIFactory.h"
 #include "../lib/CConfigHandler.h"
 #include "../lib/GameLibrary.h"
+#include "../lib/mapObjectConstructors/CommonConstructors.h"
+#include "../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../lib/texts/CGeneralTextHandler.h"
 #include "../lib/texts/TextOperations.h"
 #include "../lib/CPlayerState.h"
@@ -1497,7 +1499,13 @@ void CPlayerInterface::showShipyardDialog(const IShipyard *obj)
 	auto state = obj->shipyardStatus();
 	TResources cost;
 	obj->getBoatCost(cost);
-	ENGINE->windows().createAndPushWindow<CShipyardWindow>(cost, state, obj->getBoatType(), [this, obj](){ cb->buildBoat(obj); });
+	const auto & boatConstructor = dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, obj->getBoatType()));
+	const auto previewBackground = boatConstructor.getShipyardPreviewBackground();
+	const auto * previewTerrain = previewBackground.empty() ? cb->getTile(obj->getObject()->visitablePos()) : nullptr;
+	const auto titleText = LIBRARY->generaltexth->translate(obj->getShipyardDialogTitleTextID());
+	const auto buildButtonTooltip = LIBRARY->generaltexth->translate(obj->getShipyardBuildButtonTooltipTextID());
+	const auto cancelButtonTooltip = LIBRARY->generaltexth->translate(obj->getShipyardCancelButtonTooltipTextID());
+	ENGINE->windows().createAndPushWindow<CShipyardWindow>(cost, state, obj->getBoatType(), previewBackground, previewTerrain, titleText, buildButtonTooltip, cancelButtonTooltip, [this, obj](){ cb->buildBoat(obj); });
 }
 
 void CPlayerInterface::newObject( const CGObjectInstance * obj )

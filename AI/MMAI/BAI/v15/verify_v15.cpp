@@ -393,8 +393,8 @@ namespace
 						break;
 					case A::HAS_LIFE_DRAIN:
 					{
-						auto scriptID = N::Unit::CombatScriptID("lifeDrain");
-						auto bonusVal = cstack.valOfBonuses(Selector::typeSubtype(BonusType::COMBAT_EVENT_TRIGGER, BonusSubtypeID(scriptID)));
+						auto scriptID = N::Unit::BattleEventScriptID("lifeDrain");
+						auto bonusVal = cstack.valOfBonuses(Selector::typeSubtype(BonusType::BATTLE_EVENT_TRIGGER, BonusSubtypeID(scriptID)));
 						vassert(v, 10 * bonusVal, "UNIT.HAS_LIFE_DRAIN", cstack.getDescription());
 						break;
 					}

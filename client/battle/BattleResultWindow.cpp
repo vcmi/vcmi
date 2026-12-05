@@ -10,8 +10,6 @@
 #include "StdInc.h"
 #include "BattleResultWindow.h"
 
-#include "BattleWindow.h"
-
 #include "../GameInstance.h"
 #include "../Client.h"
 #include "../CServerHandler.h"
@@ -265,11 +263,7 @@ void BattleResultWindow::buttonPressed(int button)
 
 	close();
 
-	if(ENGINE->windows().topWindow<BattleWindow>())
-		ENGINE->windows().popWindows(1); //pop battle interface if present
-
-	//Result window and battle interface are gone. We requested all dialogs to be closed before opening the battle,
-	//so we can be sure that there is no dialogs left on GUI stack.
+	// battle window, if any, is closed by battle interface once it stops waiting for this dialog
 	intTmp.showingDialog->setFree();
 }
 

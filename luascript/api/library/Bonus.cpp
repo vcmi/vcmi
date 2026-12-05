@@ -38,8 +38,8 @@ void BonusProxy::registerMethods(MethodRegistrar & R)
 	R.function<&BonusProxy::getSource>("getSource", {},
 		"Returns the source category (artifact, creature ability, spell, ...) of the bonus.");
 	R.function<&BonusProxy::getEffectRange>("getEffectRange", {},
-		"Returns the kind of combat the bonus is limited to. A bonus that applies to melee only is "
-		"silently absent while shooting, and the other way round.");
+		"Returns the kind of attack the bonus is limited to. A bonus that applies to melee only "
+		"has no effect on ranged attacks, and the other way round.");
 	R.function<&BonusProxy::getDuration>("getDuration", {},
 		"Returns the list of duration flags currently set on the bonus.");
 	R.function<&BonusProxy::getValType>("getValType", {},
@@ -120,6 +120,10 @@ void BonusListProxy::registerMethods(MethodRegistrar & R)
 		{{"index", "1-based position of the bonus to fetch."}},
 		{"Bonus stored at the given position."},
 		"Returns the bonus at the given 1-based index. Aborts the script if the index is out of range.");
+	R.function<&BonusListProxy::withBonuses>("withBonuses",
+		{{"bonuses", "Bonuses to add to the copy."}},
+		{"Copy of this list with the bonuses added."},
+		"Returns a copy of this list with the bonuses added, for example to compute with `totalValue` what bonuses would change.");
 }
 
 int32_t BonusListProxy::size(const BonusList & list)
@@ -167,6 +171,14 @@ Bonus BonusListProxy::getBonus(const BonusList & list, int32_t index)
 	if (index < 1 || index > static_cast<int32_t>(list.size()))
 		throw std::out_of_range("BonusList index out of range");
 	return *list[index - 1];
+}
+
+BonusList BonusListProxy::withBonuses(const BonusList & list, const std::vector<BonusDescriptor> & bonuses)
+{
+	BonusList result = list;
+	for(const auto & bonus : bonuses)
+		result.push_back(std::make_shared<Bonus>(bonus.toBonus()));
+	return result;
 }
 
 }

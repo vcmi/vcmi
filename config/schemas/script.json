@@ -10,19 +10,33 @@
 			"if" : {
 				"required" : [ "implements" ],
 				"properties" : {
-					"implements" : { "const" : "combatEvent" }
+					"implements" : { "enum" : [ "battleEvent", "combatEvent" ] } // MOD COMPATIBILITY: remove combatEvent after 1.8 release
 				}
 			},
 			"then" : {
 				"required" : [ "description", "priority" ]
+			}
+		},
+		{
+			// MOD COMPATIBILITY: remove after 1.8 release
+			"if" : {
+				"required" : [ "implements" ],
+				"properties" : {
+					"implements" : { "const" : "combatEvent" }
+				}
+			},
+			"then" : {
+				"properties" : {
+					"implements" : { "deprecated" : "'combatEvent' was renamed to 'battleEvent'" }
+				}
 			}
 		}
 	],
 	"properties" : {
 		"implements" : {
 			"type" : "string",
-			"enum" : [ "spellEffect", "combatEvent", "damageCalculator" ],
-			"description" : "Which part of the game this script implements. 'spellEffect' is an effect of a spell, 'combatEvent' reacts to events that happen to a unit in combat, 'damageCalculator' decides how much damage an attack deals"
+			"enum" : [ "spellEffect", "battleEvent", "damageCalculator", "battleAction", "combatEvent" ], // MOD COMPATIBILITY: remove combatEvent after 1.8 release
+			"description" : "Which part of the game this script implements. 'spellEffect' is an effect of a spell, 'battleEvent' reacts to events that happen to a unit in battle, 'damageCalculator' decides how much damage an attack deals, 'battleAction' holds the rules of a battle action"
 		},
 		"compatibilityIdentifiers" : {
 			"type" : "array",
@@ -55,11 +69,11 @@
 		},
 		"description" : {
 			"type" : "string",
-			"description" : "description of the ability shown to the player, may refer to script parameters as ${parameterName}. Required of a combat event script, which shares one bonus type with every other and so has nothing else to describe it by"
+			"description" : "description of the ability shown to the player, may refer to script parameters as ${parameterName}. Required of a battle event script, which shares one bonus type with every other and so has nothing else to describe it by"
 		},
 		"priority" : {
 			"type" : "number",
-			"description" : "order in which scripts reacting to the same combat event run, from lowest to highest. Required of a combat event script, since which of two abilities acts first is part of what each of them does"
+			"description" : "order in which scripts reacting to the same battle event run, from lowest to highest. Required of a battle event script, since which of two abilities acts first is part of what each of them does"
 		}
 	}
 }

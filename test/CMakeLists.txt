@@ -26,7 +26,7 @@ set(test_SRCS
 		bonus/BonusMigrationTest.cpp
 		bonus/BonusSystemTest.cpp
 
-		combatScripts/CombatScriptDescriptionTest.cpp
+		battleScripts/BattleEventDescriptionTest.cpp
 
 		entity/CArtifactTest.cpp
 		entity/CCreatureTest.cpp
@@ -73,7 +73,10 @@ set(test_SRCS
 		rmg/RmgObjectTest.cpp
 		rmg/StandaloneObjectRulesTest.cpp
 
+		modding/LibraryReloadTest.cpp
 		modding/ModDescriptionTest.cpp
+		modding/ModManagerTest.cpp
+		modding/ModSnapshotTest.cpp
 
 		quest/QuestTest.cpp
 		quest/QuestAssertions.cpp
@@ -138,7 +141,7 @@ set(test_SRCS
 		server/battles/BallistaDamageTest.cpp
 		server/battles/BattleDrawTest.cpp
 		server/battles/BattleTestFixture.cpp
-		server/battles/CombatEventTriggerTest.cpp
+		server/battles/BattleEventTriggerTest.cpp
 		server/battles/DamageCalculatorTest.cpp
 		server/battles/BindTest.cpp
 		server/battles/DeathStareTest.cpp
@@ -184,6 +187,7 @@ set(test_SRCS
 		rmg/CRoadRandomizerTest.cpp
 		rmg/PenroseTilingTest.cpp
 		rmg/CRmgTemplatePenroseScaleTest.cpp
+		rmg/GatePairingTest.cpp
 
 		mock/BattleFake.cpp
 		mock/GameHandlerTestClient.cpp

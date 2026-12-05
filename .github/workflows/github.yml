@@ -16,18 +16,23 @@ on:
 
 env:
   VCMI_ENABLE_LTO: ${{ (github.ref == 'refs/heads/master' || inputs.enable_lto) && 'ON' || 'OFF' }}
+  CCACHE_COMPRESSLEVEL: '5'
+  SCCACHE_CACHE_ZSTD_LEVEL: '10'
 
 defaults:
   run:
     shell: bash
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     name: Build (${{ matrix.platform }})
+    permissions:
+      actions: write
+      contents: read
     strategy:
       matrix:
         include:
@@ -238,7 +243,7 @@ jobs:
 
     # Save only on cache miss, GitHub caches are immutable per key
     - name: APT cache save
-      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true'
+      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/apt-cache
@@ -276,35 +281,22 @@ jobs:
         arch: ${{ matrix.arch }}
         toolset: ${{ matrix.toolset }}
 
-    # ensure the cache for each PR is separate so they don't interfere with each other
-    # fall back to cache of the vcmi/vcmi repo if no PR-specific cache is found
+    # Reuse target branch compiler caches without creating PR-specific snapshots.
+    # This reduces cache storage pressure and helps prevent cache thrashing.
 
-    - name: Setup compiler cache for PRs
+    - name: Setup compiler cache
       uses: step-security/ccache-action@v1
-      if: ${{ github.event.number != '' }}
       with:
         variant: ${{ startsWith(matrix.platform, 'msvc') && 'sccache' || 'ccache' }}
-        key: ${{ matrix.platform }}-PR-${{ github.event.number }}
+        key: ${{ matrix.platform }}-branch-${{ github.base_ref || github.ref_name }}
         restore-keys: |
-          ${{ matrix.platform }}-PR-${{ github.event.number }}
-          ${{ matrix.platform }}-branch-${{ github.base_ref }}
+          ${{ matrix.platform }}-branch-${{ github.base_ref || github.ref_name }}
           ${{ matrix.platform }}-
         create-symlink: ${{ !startsWith(matrix.platform, 'msvc') }}
         max-size: '5G'
-        verbose: 2
-        job-summary: ""           # <-- disable built-in summary to avoid duplicate block
-
-    - name: Setup compiler cache for branch builds
-      uses: step-security/ccache-action@v1
-      if: ${{ github.event.number == '' }}
-      with:
-        variant: ${{ startsWith(matrix.platform, 'msvc') && 'sccache' || 'ccache' }}
-        key: ${{ matrix.platform }}-branch-${{ github.ref_name }}
-        restore-keys: |
-          ${{ matrix.platform }}-branch-${{ github.ref_name }}
-          ${{ matrix.platform }}-
-        create-symlink: ${{ !startsWith(matrix.platform, 'msvc') }}
-        max-size: '5G'
+        save: ${{ github.event_name != 'pull_request' }}
+        append-timestamp: false
+        update-package-index: ${{ contains(matrix.os, 'ubuntu') }}
         verbose: 2
         job-summary: ""           # <-- disable built-in summary to avoid duplicate block
 
@@ -349,6 +341,14 @@ jobs:
       with:
         distribution: 'temurin'
         java-version: '17'
+
+    - name: Setup Gradle cache
+      if: ${{ startsWith(matrix.platform, 'android') }}
+      uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: ${{ github.event_name == 'pull_request' }}
+        cache-provider: basic
+        add-job-summary: 'never'
 
     # Frees 10+GB on linux runners by removing unused tools (.NET, Haskell compiler)
     - name: Free up disk space
@@ -404,7 +404,21 @@ jobs:
     - name: Build Android packages
       if: ${{ startsWith(matrix.platform, 'android') }}
       run: |
-        cmake --build "$BUILD_DIR" --target build_aab
+        set -o pipefail
+
+        for attempt in 1 2 3; do
+          if cmake --build "$BUILD_DIR" --target build_aab 2>&1 | tee "$RUNNER_TEMP/android-build.log"; then
+            break
+          fi
+
+          if [[ "$attempt" == 3 ]] || ! grep -qiE 'status code 429|429 Too Many Requests' "$RUNNER_TEMP/android-build.log"; then
+            exit 1
+          fi
+
+          delay=$((60 * attempt + RANDOM % 30))
+          echo "::warning::Maven rate limit reached. Retrying in ${delay}s."
+          sleep "$delay"
+        done
 
         OUTPUT_DIRECTORY="$BUILD_DIR/android-build/vcmi-app/build/outputs"
         mv "$OUTPUT_DIRECTORY/apk/release/vcmi-release.apk" "$BUILD_DIR/${{ env.VCMI_PACKAGE_FILE_NAME }}.apk"
@@ -465,6 +479,7 @@ jobs:
 
     - name: Upload Artifact
       id: upload_artifact
+      if: ${{ matrix.extension != '' }}
       uses: actions/upload-artifact@v7
       with:
         archive: false
@@ -547,6 +562,15 @@ jobs:
         name: partial-json-${{ matrix.platform }}
         path: .summary/${{ matrix.platform }}.json
 
+    - name: Replace compiler cache
+      if: ${{ success() && github.event_name != 'pull_request' }}
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        variant="${{ startsWith(matrix.platform, 'msvc') && 'sccache' || 'ccache' }}"
+        cache_key="${variant}-${{ matrix.platform }}-branch-${{ github.ref_name }}"
+        gh cache delete "$cache_key" --ref "$GITHUB_REF" || true
+
   upload-source-package:
     name: Upload Source Code Package
     if: always() && github.event.number == ''
@@ -592,6 +616,9 @@ jobs:
 
   test:
     name: Build+Test (${{ matrix.platform }})
+    permissions:
+      actions: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -655,34 +682,23 @@ jobs:
       run: source '${{ github.workspace }}/CI/before_install/${{ matrix.before_install }}'
 
     - name: APT cache save
-      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true'
+      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/apt-cache
         key: ${{ steps.aptcache.outputs.cache-primary-key }}
 
-    - name: Setup compiler cache for PRs
+    - name: Setup compiler cache
       uses: step-security/ccache-action@v1
-      if: ${{ github.event.number != '' }}
       with:
-        key: ${{ matrix.platform }}-PR-${{ github.event.number }}
+        key: ${{ matrix.platform }}-branch-${{ github.base_ref || github.ref_name }}
         restore-keys: |
-          ${{ matrix.platform }}-PR-${{ github.event.number }}
-          ${{ matrix.platform }}-branch-${{ github.base_ref }}
+          ${{ matrix.platform }}-branch-${{ github.base_ref || github.ref_name }}
           ${{ matrix.platform }}-
         max-size: '5G'
-        verbose: 2
-        job-summary: ""
-
-    - name: Setup compiler cache for branch builds
-      uses: step-security/ccache-action@v1
-      if: ${{ github.event.number == '' }}
-      with:
-        key: ${{ matrix.platform }}-branch-${{ github.ref_name }}
-        restore-keys: |
-          ${{ matrix.platform }}-branch-${{ github.ref_name }}
-          ${{ matrix.platform }}-
-        max-size: '5G'
+        save: ${{ github.event_name != 'pull_request' }}
+        append-timestamp: false
+        update-package-index: ${{ contains(matrix.os, 'ubuntu') }}
         verbose: 2
         job-summary: ""
 
@@ -731,6 +747,14 @@ jobs:
       with:
         name: partial-json-test-${{ matrix.platform }}
         path: .summary/test-${{ matrix.platform }}.json
+
+    - name: Replace compiler cache
+      if: ${{ success() && github.event_name != 'pull_request' }}
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        cache_key="ccache-${{ matrix.platform }}-branch-${{ github.ref_name }}"
+        gh cache delete "$cache_key" --ref "$GITHUB_REF" || true
 
   lobby:
     name: Build VCMI Lobby

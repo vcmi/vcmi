@@ -11,7 +11,8 @@
 
 #include "LuaScriptFactory.h"
 
-#include "LuaCombatEventScript.h"
+#include "LuaBattleActionType.h"
+#include "LuaBattleEventScript.h"
 #include "LuaDamageCalculatorScript.h"
 #include "LuaScriptInstance.h"
 #include "LuaScriptPool.h"
@@ -54,9 +55,9 @@ void LuaScriptFactory::initialize(const ScriptTypeDescription & description, con
 	store.load(description, filesystem);
 }
 
-std::shared_ptr<ICombatEventScript> LuaScriptFactory::createCombatEventScript(const std::string & scriptId) const
+std::shared_ptr<IBattleEventScript> LuaScriptFactory::createBattleEventScript(const std::string & scriptId) const
 {
-	return std::make_shared<LuaCombatEventScript>(store.get(scriptId));
+	return std::make_shared<LuaBattleEventScript>(store.get(scriptId));
 }
 
 std::shared_ptr<IDamageCalculatorScript> LuaScriptFactory::createDamageCalculatorScript(const std::string & scriptId) const
@@ -67,6 +68,11 @@ std::shared_ptr<IDamageCalculatorScript> LuaScriptFactory::createDamageCalculato
 std::shared_ptr<spells::effects::Effect> LuaScriptFactory::createSpellEffect(const std::string & scriptId) const
 {
 	return std::make_shared<spells::effects::LuaSpellEffect>(store.get(scriptId));
+}
+
+std::shared_ptr<const BattleActionType> LuaScriptFactory::createBattleActionType(const std::string & scriptId, BattleActionID id, const ScriptedBattleActionConfig & config) const
+{
+	return std::make_shared<LuaBattleActionType>(store.get(scriptId), id, config);
 }
 
 }

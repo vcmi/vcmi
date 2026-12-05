@@ -62,6 +62,7 @@
 				"maximalPrimarySkills" :          { "type" : "array" },
 				"minimalPrimarySkills" :          { "type" : "array" },
 				"movementCostBase"  :             { "type" : "number" },
+				"movementPointsAir" :             { "type" : "array" },
 				"movementPointsLand" :            { "type" : "array" },
 				"movementPointsSea" :             { "type" : "array" },
 				"skillPerHero" :                  { "type" : "number" },

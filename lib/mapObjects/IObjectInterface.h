@@ -116,4 +116,7 @@ class DLL_LINKAGE IShipyard : public IBoatGenerator
 {
 public:
 	virtual void getBoatCost(ResourceSet & cost) const;
+	virtual std::string getShipyardDialogTitleTextID() const = 0;
+	virtual std::string getShipyardBuildButtonTooltipTextID() const = 0;
+	virtual std::string getShipyardCancelButtonTooltipTextID() const = 0;
 };

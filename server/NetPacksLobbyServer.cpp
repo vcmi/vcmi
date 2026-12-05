@@ -21,6 +21,7 @@
 #include "../lib/GameLibrary.h"
 #include "../lib/modding/CModHandler.h"
 #include "../lib/modding/ModDescription.h"
+#include "../lib/modding/ModIncompatibility.h"
 
 #include "../lib/CRandomGenerator.h"
 #include "../lib/campaign/CampaignHandler.h"
@@ -28,6 +29,8 @@
 #include "../lib/filesystem/Filesystem.h"
 #include "../lib/filesystem/SavegamePath.h"
 #include "../lib/gameState/CGameState.h"
+#include "../lib/gameState/SaveMetadata.h"
+#include "../lib/json/JsonValidator.h"
 #include "../lib/mapping/CMap.h"
 #include "../lib/mapping/CMapInfo.h"
 #include "../lib/mapping/CMapHeader.h"
@@ -37,6 +40,15 @@
 static bool isCampaignResource(const std::string & fileURI)
 {
 	return CResourceHandler::get()->existsResource(ResourcePath(fileURI, EResType::CAMPAIGN));
+}
+
+/// Shows on the client that selected map or campaign can not be started
+static void sendInvalidMapMessage(GameConnection & connection, const std::string & reason)
+{
+	LobbyShowMessage message;
+	message.message.appendTextID("vcmi.client.errors.invalidMap");
+	message.message.replaceRawString(reason);
+	connection.sendPack(message);
 }
 
 /// Returns true if canonical path points to an entry inside directory, and not to directory itself
@@ -322,8 +334,14 @@ static std::shared_ptr<CMapInfo> createMapInfo(const LobbySetMap & pack, const B
 			mapInfo->mapInit(pack.selection.fileURI);
 			break;
 		case ScenarioSelection::EType::SAVE:
-			mapInfo->saveInit(ResourcePath(pack.selection.fileURI, EResType::SAVEGAME));
+		{
+			// header of a save made with other mods may be read without error but refer to wrong entities
+			const ResourcePath file(pack.selection.fileURI, EResType::SAVEGAME);
+			JsonValidator validator;
+			SaveMetadata::verifyMods(ScenarioListEntry::fromSave(file, validator).metadata);
+			mapInfo->saveInit(file);
 			break;
+		}
 		case ScenarioSelection::EType::CAMPAIGN:
 			mapInfo->fileURI = pack.selection.fileURI;
 			mapInfo->campaignInit();
@@ -339,6 +357,22 @@ static std::shared_ptr<CMapInfo> createMapInfo(const LobbySetMap & pack, const B
 	return mapInfo;
 }
 
+/// Returns entry of the selected file with its status against active mods, nullopt for selections without a listed file
+static std::optional<ScenarioListEntry> readSelectedEntry(const ScenarioSelection & selection)
+{
+	switch(selection.type)
+	{
+		case ScenarioSelection::EType::MAP:
+			return ScenarioListBuilder(ScenarioListEntry::EType::MAP, ELoadMode::NONE).readEntry(ResourcePath(selection.fileURI, EResType::MAP));
+		case ScenarioSelection::EType::CAMPAIGN:
+			return ScenarioListBuilder(ScenarioListEntry::EType::CAMPAIGN, ELoadMode::NONE).readEntry(ResourcePath(selection.fileURI, EResType::CAMPAIGN));
+		case ScenarioSelection::EType::SAVE:
+			return ScenarioListBuilder(ScenarioListEntry::EType::SAVE, ELoadMode::NONE).readEntry(ResourcePath(selection.fileURI, EResType::SAVEGAME));
+		default:
+			return std::nullopt;
+	}
+}
+
 void ApplyOnServerNetPackVisitor::visitLobbySetMap(LobbySetMap & pack)
 {
 	if(srv.getState() != EServerState::LOBBY)
@@ -347,20 +381,47 @@ void ApplyOnServerNetPackVisitor::visitLobbySetMap(LobbySetMap & pack)
 		return;
 	}
 
+	if(pack.reloadMods)
+	{
+		std::optional<ScenarioListEntry> entry;
+		try
+		{
+			entry = readSelectedEntry(pack.selection);
+		}
+		catch(const std::runtime_error & e)
+		{
+			// loading below reports the error to the host
+			logGlobal->error("Failed to read %s: %s", pack.selection.fileURI, e.what());
+		}
+
+		// selection that needs no reload is selected as usual, an incompatible one fails to load below
+		const bool needsReload = entry && entry->getStatus() == ScenarioListEntry::EStatus::MODS_INACTIVE;
+		if(needsReload && !srv.reloadLibrary(entry->metadata["mods"], entry->isExactModList(), pack.selection.fileURI, connection))
+		{
+			result = false;
+			return;
+		}
+	}
+
 	std::shared_ptr<CMapInfo> mapInfo;
 	try
 	{
 		mapInfo = createMapInfo(pack, srv.battleOnlyModeStartInfo.get());
+	}
+	catch(const ModIncompatibility & e)
+	{
+		logGlobal->error("Failed to load %s: %s", pack.selection.fileURI, e.what());
+
+		LobbyShowMessage message;
+		message.message.appendRawString(e.getFullErrorMsg());
+		connection->sendPack(message);
 	}
 	catch(const std::exception & e)
 	{
 		// list entry is built from metadata, so the rest of the file may still be invalid
 		logGlobal->error("Failed to load %s: %s", pack.selection.fileURI, e.what());
 
-		LobbyShowMessage message;
-		message.message.appendTextID("vcmi.client.errors.invalidMap");
-		message.message.replaceRawString(e.what());
-		connection->sendPack(message);
+		sendInvalidMapMessage(*connection, e.what());
 	}
 
 	// tutorial and debug start select maps without listing them
@@ -403,9 +464,19 @@ void ApplyOnServerNetPackVisitor::visitLobbySetCampaign(LobbySetCampaign & pack)
 		// campaign header is listed without its maps, which may be in an unsupported format, for example HotA maps without HotA mod
 		logGlobal->error("Failed to load campaign %s: %s", pack.fileURI, e.what());
 
+		sendInvalidMapMessage(*connection, e.what());
+		result = false;
+		return;
+	}
+
+	// without a scenario to play, setCampaign would leave map info unset
+	if(campaign->isCampaignFinished())
+	{
+		logGlobal->error("Rejecting campaign %s: it has no available scenario", pack.fileURI);
+
 		LobbyShowMessage message;
 		message.message.appendTextID("vcmi.client.errors.invalidMap");
-		message.message.replaceRawString(e.what());
+		message.message.replaceTextID("vcmi.client.errors.noAvailableScenario");
 		connection->sendPack(message);
 		result = false;
 		return;
@@ -752,7 +823,11 @@ void ApplyOnServerNetPackVisitor::visitLobbyRequestScenarioList(LobbyRequestScen
 {
 	const ScenarioListBuilder builder(pack.type, pack.loadMode);
 	LobbyScenarioList reply;
-	if(pack.selectLast && pack.type == ScenarioListEntry::EType::MAP)
+	if(!pack.selectFile.empty() && pack.type == ScenarioListEntry::EType::SAVE)
+		reply.list = builder.buildForSave(pack.selectFile, reply.selectedFile);
+	else if(!pack.selectFile.empty())
+		reply.list = builder.buildForFile(pack.selectFile, reply.selectedFile);
+	else if(pack.selectLast && pack.type == ScenarioListEntry::EType::MAP)
 		reply.list = builder.buildForFile(LastScenarios::getMap(), reply.selectedFile);
 	else if(pack.selectLast && pack.type == ScenarioListEntry::EType::CAMPAIGN)
 		reply.list = builder.buildForFile(LastScenarios::getCampaign(), reply.selectedFile);
@@ -765,6 +840,7 @@ void ApplyOnServerNetPackVisitor::visitLobbyRequestScenarioList(LobbyRequestScen
 	srv.lastScenarioListRequest = pack;
 	srv.lastScenarioListRequest->folder = reply.list.folder;
 	srv.lastScenarioListRequest->selectLast = false;
+	srv.lastScenarioListRequest->selectFile.clear();
 	result = false;
 }
 

@@ -467,6 +467,16 @@ bool footprintKeepsDistance(const rmg::Area & footprint, const rmg::Area & place
 	});
 }
 
+float treasureMinDistance(ui32 tierMin, int cumulativeDensity, size_t preplacedObjects, size_t zoneArea)
+{
+	// Same scale as treasure density: one pile per 400 / density tiles
+	const float DENSITY_CONSTANT = 400.0f;
+	const float preplacedDensity = zoneArea ? DENSITY_CONSTANT * preplacedObjects / zoneArea : 0.0f;
+	const float density = cumulativeDensity + preplacedDensity;
+
+	return std::max<float>(std::sqrt(std::min<ui32>(tierMin, 30000) / 10.0f / density), 1.0f);
+}
+
 bool canJoinTreasurePile(const ObjectInfo & candidate, const std::vector<ObjectInfo *> & pile)
 {
 	if(candidate.isStandalone() && !pile.empty())
@@ -496,4 +506,28 @@ int3 predictBoatTile(const std::vector<int3> & offsets, const int3 & origin, con
 			return tile;
 	}
 	return int3(-1, -1, -1);
+}
+
+bool gatePairConflicts(const std::vector<ReservedGate> & reserved, const int3 & posA, const int3 & posB)
+{
+	// Squared 2D distance between the two ends of this pair (z is ignored - gates pair across levels).
+	const int pairSqr = static_cast<int>(posA.dist2dSQ(posB));
+
+	// Admissible only if both new gates stay strictly farther from every reserved opposite-level gate than
+	// from their own partner, and than that gate is from its partner - that keeps every gate's nearest
+	// opposite-level gate equal to its intended one. Ties are rejected, postInit breaks them by order.
+	auto conflicts = [&](const int3 & pos)
+	{
+		for(const auto & g : reserved)
+		{
+			if(g.pos.z == pos.z)
+				continue; // same level never pairs
+			const int d = static_cast<int>(g.pos.dist2dSQ(pos));
+			if(d <= pairSqr || d <= g.pairingDistanceSqr)
+				return true;
+		}
+		return false;
+	};
+
+	return conflicts(posA) || conflicts(posB);
 }

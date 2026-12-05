@@ -394,7 +394,7 @@ bool handleGarrisonHeroFromPreviousTurn(const CGTownInstance * town, Goals::TGoa
 
 	if(!town->getVisitingHero())
 	{
-		if(aiNk->cc->getHeroCount(aiNk->playerID, false) < GameConstants::MAX_HEROES_PER_PLAYER)
+		if(aiNk->canSwapGarrisonHero(town))
 		{
 			logAi->trace("Extracting hero %s from garrison of town %s", garrisonHero->getNameTextID(), town->getNameTextID());
 			tasks.push_back(Goals::sptr(Goals::ExchangeSwapTownHeroes(town, nullptr).setpriority(5)));

@@ -356,7 +356,17 @@
 				"properties" : { "type" : { "enum" : [ "LIFE_DRAIN", "REBIRTH", "SOUL_STEAL", "TRANSMUTATION", "SUMMON_GUARDIANS", "ENCHANTED", "FIRE_SHIELD", "DESTRUCTION", "DEATH_STARE" ] } }
 			},
 			"then" : {
-				"properties" : { "type" : { "deprecated" : "This ability is now a combat script. Use COMBAT_EVENT_TRIGGER bonus with script name as subtype, see Bonus_Types.md for conversion of subtype and addInfo" } }
+				"properties" : { "type" : { "deprecated" : "This ability is now a battle event script. Use BATTLE_EVENT_TRIGGER bonus with script name as subtype, see Bonus_Types.md for conversion of subtype and addInfo" } }
+			}
+		},
+		{
+			// MOD COMPATIBILITY: remove after 1.8 release
+			"if" : {
+				"required" : [ "type" ],
+				"properties" : { "type" : { "const" : "COMBAT_EVENT_TRIGGER" } }
+			},
+			"then" : {
+				"properties" : { "type" : { "deprecated" : "COMBAT_EVENT_TRIGGER was renamed to BATTLE_EVENT_TRIGGER" } }
 			}
 		},
 		{
@@ -541,12 +551,12 @@
 				// property satisfies "properties" - so match only nodes that actually declare one
 				"required" : [ "type" ],
 				"properties" : {
-					"type" : { "enum" : [ "COMBAT_EVENT_TRIGGER" ] }
+					"type" : { "enum" : [ "BATTLE_EVENT_TRIGGER", "COMBAT_EVENT_TRIGGER" ] } // MOD COMPATIBILITY: remove COMBAT_EVENT_TRIGGER after 1.8 release
 				}
 			},
 			"then" : {
 				"properties" : {
-					// parameters of the combat script, whose shape only that script knows
+					// parameters of the battle event script, whose shape only that script knows
 					"addInfo" : { "type" : "object" }
 				}
 			}

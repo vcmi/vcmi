@@ -1,6 +1,6 @@
 # Unit
 
-Represents a creature stack participating in the current battle. Provides access to the live combat state — position, owner, current health, applied bonuses, ability checks. To stage modifications, copy into a UnitState, edit it, then commit via server.
+Represents a creature stack participating in the current battle. Provides access to the live battle state — position, owner, current health, applied bonuses, ability checks. To stage modifications, copy into a UnitState, edit it, then commit via server.
 
 ### getBonuses
 
@@ -212,6 +212,27 @@ True if the stack can shoot in general, even if out of ammo. See canShoot to che
 
 - returns `boolean`
 
+### canShoot
+
+True if the stack can shoot now: it is a shooter and has shots left.
+
+- returns `boolean`
+
+### canCast
+
+True if the stack can cast its active spell this turn.
+
+- returns `boolean`
+
+### getAbilitySpellLevel
+
+Returns the mastery level at which the unit casts the spell of its ability.
+
+- param `abilityLevel`: `integer` — Level that the ability of the unit gives the spell.
+- param `spell`: [`Spell`](Spell.md) — Spell cast by the ability.
+
+- returns `integer`
+
 ### ableToRetaliate
 
 True when the unit is alive and has an unused retaliation this round. Attacker-side retaliation blocking is not considered.
@@ -258,9 +279,35 @@ Returns the initial number of creatures this stack had at battle start.
 
 ### getHexes
 
-Returns the list of hexes currently occupied by the unit.
+Returns the list of hexes the unit occupies at the position.
+
+- param `position`: [`BattleHex?`](BattleHex.md) — Position the unit would stand at, or nil for its current one.
 
 - returns [`BattleHexArray`](BattleHexArray.md)
+
+### canMove
+
+True if the unit may move this turn, which war machines and bound units can not.
+
+- returns `boolean`
+
+### getMovementRange
+
+Returns how many hexes the unit can move this turn.
+
+- returns `integer`
+
+### isMeleeAttacker
+
+True if the unit attacks in melee, which war machines and units that only shoot do not.
+
+- returns `boolean`
+
+### getShotsLeft
+
+Returns how many shots the unit has left.
+
+- returns `integer`
 
 ### getSurroundingHexes
 

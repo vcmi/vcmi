@@ -325,7 +325,7 @@ public:
 	/// Returns true if selected scenario has been already completed by player
 	bool isConquered(CampaignScenarioID whichScenario) const;
 
-	/// Returns true if all available scenarios have been completed and campaign is finished
+	/// Returns true if campaign has no scenario left to play
 	bool isCampaignFinished() const;
 
 	/// Loads the map of the current scenario; its texts stay resolvable for the rest of the campaign

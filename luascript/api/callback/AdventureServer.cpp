@@ -129,7 +129,7 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 			{"spell", "Spell to teach, as returned by Services:getSpellByName."}
 		}, {},
 		"Teaches a spell to a hero, writing it into the hero's spellbook. The hero needs a spellbook for the spell to be "
-		"usable in combat. Teaching a spell the hero already knows does nothing.");
+		"usable in battle. Teaching a spell the hero already knows does nothing.");
 	R.function<&AdventureServerProxy::takeSpell>("takeSpell",
 		{
 			{"hero",  "Hero that forgets the spell."},
@@ -205,7 +205,7 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		{
 			{"hero", "Hero that receives the spellbook."}
 		}, {},
-		"Gives a spellbook to a hero, without which learned spells cannot be cast in combat. Does nothing if the hero "
+		"Gives a spellbook to a hero, without which learned spells cannot be cast in battle. Does nothing if the hero "
 		"already has a spellbook.");
 	R.function<&AdventureServerProxy::takeSpellbook>("takeSpellbook",
 		{
@@ -273,14 +273,14 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		}, {},
 		"Internal plumbing for the blocking showQuestion / showRewardsMessage helpers: shows a modal dialog and "
 		"registers the question whose answer resumes the paused script. Scripts should call showQuestion / showRewardsMessage instead.");
-	R.function<&AdventureServerProxy::spawnCombat>("spawnCombat",
+	R.function<&AdventureServerProxy::spawnBattle>("spawnBattle",
 		{
 			{"host", "The visited event/pandora whose garrison is replaced with the opposing army."},
 			{"hero", "Hero that fights the army."},
 			{"army", "List of {count, creatureKey} pairs describing the opposing army."}
 		}, {},
-		"Internal plumbing for the startCombat helper: replaces the host object's garrison with the given "
-		"creatures and starts a battle against the visiting hero. Scripts should call startCombat instead.");
+		"Internal plumbing for the startBattle helper: replaces the host object's garrison with the given "
+		"creatures and starts a battle against the visiting hero. Scripts should call startBattle instead.");
 	R.function<&AdventureServerProxy::spawnCreatureGrant>("spawnCreatureGrant",
 		{
 			{"host",     "The visited object that holds the creatures the hero has no room for."},
@@ -621,14 +621,14 @@ void AdventureServerProxy::spawnDialog(IGameEventCallback & object, PlayerColor 
 	object.showScriptDialog(&bd);
 }
 
-void AdventureServerProxy::spawnCombat(IGameEventCallback & object, const CGObjectInstance & host, const CGHeroInstance & hero, const JsonNode & army)
+void AdventureServerProxy::spawnBattle(IGameEventCallback & object, const CGObjectInstance & host, const CGHeroInstance & hero, const JsonNode & army)
 {
 	// The visited event/pandora is reused as the opposing army: its own garrison is discarded and the
 	// event's creatures are placed into it, then the hero fights it in place.
 	const auto * armedHost = dynamic_cast<const CArmedInstance *>(&host);
 	if(!armedHost)
 	{
-		logScript->error("startCombat: host object '%s' can not hold an army", host.getObjectNameTextID());
+		logScript->error("startBattle: host object '%s' can not hold an army", host.getObjectNameTextID());
 		return;
 	}
 
