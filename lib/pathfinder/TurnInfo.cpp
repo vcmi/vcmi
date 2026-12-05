@@ -47,9 +47,9 @@ int TurnInfo::hasNoTerrainPenalty(const TerrainId &terrain) const
 	return noterrainPenalty[terrain.num];
 }
 
-int TurnInfo::hasFreeShipBoarding() const
+int TurnInfo::hasFreeShipBoarding(const EPathfindingLayer & layer) const
 {
-	return freeShipBoardingTest;
+	return layer == EPathfindingLayer::AVIATE ? freeAirshipBoardingTest : freeShipBoardingTest;
 }
 
 int TurnInfo::getFlyingMovementValue() const
@@ -122,7 +122,9 @@ TurnInfo::TurnInfo(TurnInfoCache * sharedCache, const CGHeroInstance * target, i
 	{
 		static const CSelector selector = Selector::type()(BonusType::FREE_SHIP_BOARDING);
 		const auto & bonuses = sharedCache->freeShipBoarding.getBonusList(target, selector);
-		freeShipBoardingTest = bonuses->getFirst(daySelector) != nullptr;
+		const auto sailSelector = Selector::subtype()(BonusSubtypeID()).Or(Selector::subtype()(BonusCustomSubtype::shipBoardingSail));
+		freeShipBoardingTest = bonuses->getFirst(daySelector.And(sailSelector)) != nullptr;
+		freeAirshipBoardingTest = bonuses->getFirst(daySelector.And(Selector::subtype()(BonusCustomSubtype::shipBoardingAviate))) != nullptr;
 	}
 
 	{

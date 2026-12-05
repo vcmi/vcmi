@@ -44,6 +44,8 @@ CIdentifierStorage::CIdentifierStorage(const CModHandler & modHandler_):
 	registerObject(ModScope::scopeBuiltin(), "bonusSubtype", "damageTypeRanged", 1);
 	registerObject(ModScope::scopeBuiltin(), "bonusSubtype", "heroMovementLand", 1);
 	registerObject(ModScope::scopeBuiltin(), "bonusSubtype", "heroMovementSea", 0);
+	registerObject(ModScope::scopeBuiltin(), "bonusSubtype", "shipBoardingSail", EPathfindingLayer::SAIL);
+	registerObject(ModScope::scopeBuiltin(), "bonusSubtype", "shipBoardingAviate", EPathfindingLayer::AVIATE);
 	registerObject(ModScope::scopeBuiltin(), "bonusSubtype", "visionsMonsters", 0);
 	registerObject(ModScope::scopeBuiltin(), "bonusSubtype", "visionsHeroes", 1);
 	registerObject(ModScope::scopeBuiltin(), "bonusSubtype", "visionsTowns", 2);

@@ -2155,6 +2155,7 @@
 		"bonuses" : {
 			"boarding" : {
 				"type" : "FREE_SHIP_BOARDING",
+				"subtype" : "shipBoardingSail",
 				"val" : 0,
 				"valueType" : "BASE_NUMBER"
 			}

@@ -1571,19 +1571,16 @@ CBonusSystemNode & CGHeroInstance::whereShouldBeAttached(CGameState & gs)
 		return CArmedInstance::whereShouldBeAttached(gs);
 }
 
-int CGHeroInstance::movementPointsAfterEmbark(int MPsBefore, int basicCost, bool disembark, const TurnInfo * ti) const
+int CGHeroInstance::movementPointsAfterEmbark(int MPsBefore, int basicCost, EPathfindingLayer sourceLayer, EPathfindingLayer destinationLayer, const TurnInfo * ti) const
 {
-	if(!ti->hasFreeShipBoarding())
-		return 0; // take all MPs by default
-	
-	auto boatLayer = inBoat() ? getBoat()->layer : EPathfindingLayer::SAIL;
+	const bool usesAirship = sourceLayer == EPathfindingLayer::AVIATE || destinationLayer == EPathfindingLayer::AVIATE;
+	const bool hasFreeBoarding = ti->hasFreeShipBoarding(usesAirship ? EPathfindingLayer::AVIATE : EPathfindingLayer::SAIL);
+	if(!hasFreeBoarding)
+		return 0;
 
-	if(boatLayer == EPathfindingLayer::AVIATE)
-		return 0; // boarding an airship takes all MPs, can be extended to support airship boarding bonuses (similar to hasFreeShipBoarding)
-
-	int mp1 = ti->getMaxMovePoints(disembark ? EPathfindingLayer::LAND : boatLayer);
-	int mp2 = ti->getMaxMovePoints(disembark ? boatLayer : EPathfindingLayer::LAND);
-	int ret = static_cast<int>((MPsBefore - basicCost) * static_cast<double>(mp1) / mp2);
+	const int sourceMaxMovePoints = ti->getMaxMovePoints(sourceLayer);
+	const int destinationMaxMovePoints = ti->getMaxMovePoints(destinationLayer);
+	const int ret = static_cast<int>((MPsBefore - basicCost) * static_cast<double>(destinationMaxMovePoints) / sourceMaxMovePoints);
 	return ret;
 }
 

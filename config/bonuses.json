@@ -173,7 +173,11 @@
 
 	"FREE_SHIP_BOARDING":
 	{
-		"blockDescriptionPropagation": true
+		"blockDescriptionPropagation": true,
+		"subtypeDescriptions" : {
+			"bonusSubtype.shipBoardingSail" : null,
+			"bonusSubtype.shipBoardingAviate" : null
+		}
 	},
 
 	"FREE_SHOOTING":
