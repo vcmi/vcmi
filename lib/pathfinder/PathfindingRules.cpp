@@ -54,10 +54,10 @@ void MovementCostRule::process(
 
 	if(destination.action == EPathNodeAction::EMBARK || destination.action == EPathNodeAction::DISEMBARK)
 	{
-		// FREE_SHIP_BOARDING bonus only remove additional penalty
-		// land <-> sail transition still cost movement points as normal movement
+		// Free boarding bonuses only remove additional penalty.
+		// Layer transition still costs movement points as normal movement.
 
-		const int movementPointsAfterEmbark = pathfinderHelper->movementPointsAfterEmbark(destMovePointsLeft, moveCostPoints, (destination.action == EPathNodeAction::DISEMBARK));
+		const int movementPointsAfterEmbark = pathfinderHelper->movementPointsAfterEmbark(destMovePointsLeft, moveCostPoints, source.node->layer, destination.node->layer);
 
 		const int destinationLayerMaxMovePoints = pathfinderHelper->getMaxMovePoints(destination.node->layer);
 		const float costBeforeConversion = static_cast<float>(destMovePointsLeft) / sourceLayerMaxMovePoints;

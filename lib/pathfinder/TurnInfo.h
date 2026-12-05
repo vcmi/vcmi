@@ -30,6 +30,7 @@ struct TurnInfoCache
 	TurnInfoBonusList flyingMovement;
 	TurnInfoBonusList noTerrainPenalty;
 	TurnInfoBonusList freeShipBoarding;
+	TurnInfoBonusList freeAirshipBoarding;
 	TurnInfoBonusList roughTerrainDiscount;
 	TurnInfoBonusList baseTileMovementCost;
 	TurnInfoBonusList movementPointsLimitLand;
@@ -64,12 +65,14 @@ private:
 	bool waterWalkingTest;
 	bool flyingMovementTest;
 	bool freeShipBoardingTest;
+	bool freeAirshipBoardingTest;
 
 public:
 	int hasWaterWalking() const;
 	int hasFlyingMovement() const;
 	int hasNoTerrainPenalty(const TerrainId & terrain) const;
 	int hasFreeShipBoarding() const;
+	int hasFreeAirshipBoarding() const;
 
 	int getFlyingMovementValue() const;
 	int getWaterWalkingValue() const;
