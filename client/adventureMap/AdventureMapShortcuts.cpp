@@ -688,7 +688,7 @@ bool AdventureMapShortcuts::optionHeroAwake()
 
 bool AdventureMapShortcuts::optionCanVisitObject()
 {
-	if (!optionHeroSelected())
+	if (!optionHeroSelected() || GAME->interface()->isHeroMoving())
 		return false;
 
 	auto * hero = GAME->interface()->localState->getCurrentHero();
@@ -786,7 +786,7 @@ bool AdventureMapShortcuts::optionHeroBoat(const EPathfindingLayer & layer)
 bool AdventureMapShortcuts::optionHeroDig()
 {
 	auto hero = GAME->interface()->localState->getCurrentHero();
-	return optionInMapView() && hero && hero->diggingStatus() == EDiggingStatus::CAN_DIG;
+	return optionInMapView() && hero && !GAME->interface()->isHeroMoving() && hero->diggingStatus() == EDiggingStatus::CAN_DIG;
 }
 
 bool AdventureMapShortcuts::optionViewStatistic()

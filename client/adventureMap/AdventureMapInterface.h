@@ -173,7 +173,7 @@ public:
 	void onHeroMovementStarted(const CGHeroInstance * hero);
 
 	/// Called by PlayerInterface when hero state changed and hero list must be updated
-	void onHeroChanged(const CGHeroInstance * hero);
+	void onHeroChanged(const CGHeroInstance * hero, bool updateActiveState = true);
 
 	/// Called by PlayerInterface when town state changed and town list must be updated
 	void onTownChanged(const CGTownInstance * town);
