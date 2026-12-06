@@ -348,10 +348,6 @@ bool CGTeleport::isConnected(const CGObjectInstance * src, const CGObjectInstanc
 
 bool CGTeleport::isExitPassable(const IGameInfoCallback & gameInfo, const CGHeroInstance * h, const CGObjectInstance * obj)
 {
-	// a template with no visitable tile, used by maps as decoration, has no tile to leave it from
-	if(!obj->isVisitable())
-		return false;
-
 	ObjectInstanceID topObjectID = gameInfo.getTile(obj->visitablePos())->topVisitableObj();
 	const CGObjectInstance * topObject = gameInfo.getObjInstance(topObjectID);
 
@@ -411,6 +407,10 @@ void CGTeleport::addToChannel(std::map<TeleportChannelID, std::shared_ptr<Telepo
 	}
 	else
 		tc = channelsList[obj->channel];
+
+	// a template with no visitable tile, used by maps as decoration, can be neither entered nor left
+	if(!obj->isVisitable())
+		return;
 
 	if(obj->isEntrance() && !vstd::contains(tc->entrances, obj->id))
 		tc->entrances.push_back(obj->id);
@@ -1183,6 +1183,11 @@ const CGHeroInstance * CGBoat::getBoardedHero() const
 const BoatMovementAnimation & CGBoat::getMovementAnimation() const
 {
 	return dynamic_cast<const BoatInstanceConstructor &>(getObjectHandler()).getMovementAnimation();
+}
+
+AudioPath CGBoat::getMovementSound() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(getObjectHandler()).getMovementSound();
 }
 
 void CGSirens::initObj(IGameRandomizer & gameRandomizer)

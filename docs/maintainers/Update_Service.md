@@ -23,9 +23,8 @@ The service reloads its data within 10 seconds of any change. If changed data is
 
 - `/var/lib/vcmi-updates/releases/<version>.json` - release record, created by `vcmi-updates-release add`
 - `/var/lib/vcmi-updates/releases/<version>.md` - changelog section shown for that release
-- `/var/lib/vcmi-updates/channels/<channel>.json` - source of updates for the `stable`, `beta` and `develop` channels
 - `/var/lib/vcmi-updates/altstore.json` - template of the AltStore source
-- `/home/downloader/www/branch/<branch>/metadata/*.json` - build manifests uploaded by CI, one per CI run, listing all builds of that run
+- `/home/downloader/www/branch/<branch>/metadata/*.json` - build manifests uploaded by CI, one per CI run in which all platforms succeeded, listing all builds of that run
 
 ### Release record
 
@@ -61,10 +60,7 @@ Sections are applied in the order common, OS, platform. `notes` of all three are
 
 ### Channels
 
-- `{ "source": "releases" }` - offer the latest published release
-- `{ "source": "branch", "branch": "beta" }` - offer the latest build of this branch
-
-`stable` always uses `releases`. When a beta phase is over, copy `stable.json` over `beta.json`: beta builds are then offered the stable release. When a new beta phase starts, restore `{ "source": "branch", "branch": "beta" }`.
+`stable` builds are offered the latest published release; `beta` and `develop` builds the latest build of the branch of the same name. Beta builds stay on the beta channel after a release: `master` and `beta` have the same code at that point, so beta players already have the released version.
 
 ### AltStore source
 
@@ -108,7 +104,7 @@ All operational scripts live in [`scripts/updates/`](scripts/updates/). Copy the
    ./setup.sh /root/vcmi-updates.deb
    ```
 
-`setup.sh` creates channel configurations and the AltStore template if they do not exist yet.
+`setup.sh` creates the AltStore template if it does not exist yet.
 
 ## Upgrade
 

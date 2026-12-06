@@ -28,6 +28,7 @@
 #include "../lib/callback/CCallback.h"
 #include "../lib/pathfinder/CGPathNode.h"
 #include "../lib/mapObjects/CGHeroInstance.h"
+#include "../lib/mapObjects/MiscObjects.h"
 #include "../lib/mapping/TerrainTile.h"
 #include "../lib/networkPacks/PacksForClient.h"
 #include "../lib/RoadHandler.h"
@@ -195,7 +196,7 @@ void HeroMovementController::onTryMoveHero(const CGHeroInstance * hero, const Tr
 	GAME->map().waitForOngoingAnimations();
 
 	//move finished
-	adventureInt->onHeroChanged(hero);
+	adventureInt->onHeroChanged(hero, false);
 
 	// Hero attacked creature, set direction to face it.
 	if(directlyAttackingCreature)
@@ -294,6 +295,13 @@ AudioPath HeroMovementController::getMovementSoundFor(const CGHeroInstance * her
 	if(moveType == EPathNodeAction::BLOCKING_VISIT)
 		return {};
 
+	if(hero->inBoat())
+	{
+		const auto movementSound = hero->getBoat()->getMovementSound();
+		if(!movementSound.empty())
+			return movementSound;
+	}
+
 	// flying movement sound, unless hero is actually on a boat
 	if(hero->hasBonusOfType(BonusType::FLYING_MOVEMENT) && !hero->inBoat())
 		return AudioPath::builtin("HORSE10.wav");
@@ -353,6 +361,7 @@ void HeroMovementController::requestMovementStart(const CGHeroInstance * h, cons
 
 	duringMovement = true;
 	currentlyMovingHero = h;
+	adventureInt->onHeroChanged(h);
 
 	ENGINE->cursor().hide();
 	sendMovementRequest(h, path);

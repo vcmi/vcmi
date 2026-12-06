@@ -9,24 +9,6 @@
  */
 #pragma once
 
-#include <boost/asio.hpp>
-
-// Windows headers included by boost/asio.hpp may define these macros which conflict with engine code
-#ifdef _WIN32
-#ifdef AUTO
-#undef AUTO
-#endif
-#ifdef IGNORE
-#undef IGNORE
-#endif
-#endif
-
-#if BOOST_VERSION >= 106600
-using NetworkContext = boost::asio::io_context;
-#else
-using NetworkContext = boost::asio::io_service;
-#endif
-
 struct DLL_LINKAGE DiscoveredServer
 {
 	std::string address;
@@ -144,6 +126,38 @@ public:
 	virtual void stop() = 0;
 };
 
+struct DLL_LINKAGE HttpRequest
+{
+	std::string method;
+	std::string path; ///< without query string
+	std::map<std::string, std::string> query;
+	std::string clientAddress;
+	std::string userAgent;
+};
+
+struct DLL_LINKAGE HttpResponse
+{
+	int status = 200;
+	std::string body;
+	std::string contentType = "application/json";
+};
+
+/// Interface that must be implemented by user of networking API to handle HTTP requests on network thread
+class DLL_LINKAGE IHttpRequestListener
+{
+public:
+	virtual ~IHttpRequestListener() = default;
+	virtual HttpResponse onHttpRequest(const HttpRequest & request) = 0;
+};
+
+/// Base class for HTTP server support. Stops accepting connections on destruction
+class DLL_LINKAGE IHttpServer : boost::noncopyable
+{
+public:
+	virtual ~IHttpServer() = default;
+	virtual void start(uint16_t port, bool localhostOnly) = 0;
+};
+
 /// Main class for handling of all network activity
 class DLL_LINKAGE INetworkHandler : boost::noncopyable
 {
@@ -155,6 +169,9 @@ public:
 
 	/// Creates an instance of TCP server that allows to receiving connections on a local port
 	virtual std::unique_ptr<INetworkServer> createServerTCP(INetworkServerListener & listener) = 0;
+
+	/// Creates an instance of HTTP server that answers each request via listener and closes connection afterwards
+	virtual std::unique_ptr<IHttpServer> createServerHTTP(IHttpRequestListener & listener) = 0;
 
 	/// Creates an instance of TCP client that allows to establish single outgoing connection to a remote port
 	/// On success: INetworkClientListener::onConnectionEstablished() will be called, established connection provided as parameter
@@ -173,6 +190,9 @@ public:
 	/// On failure: no-op
 	virtual void createTimer(INetworkTimerListener & listener, std::chrono::milliseconds duration) = 0;
 
+	/// Runs task on network thread, after work that is already queued
+	virtual void post(std::function<void()> task) = 0;
+
 	/// Creates a server discovery component that broadcasts discovery messages and reports results
 	virtual std::shared_ptr<IServerDiscovery> createServerDiscovery(IServerDiscoveryObserver & listener) = 0;
 
@@ -182,6 +202,4 @@ public:
 	/// Starts network processing on this thread. Does not returns until networking processing has been terminated
 	virtual void run() = 0;
 	virtual void stop() = 0;
-
-	virtual NetworkContext & getContext() = 0;
 };

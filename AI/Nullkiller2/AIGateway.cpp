@@ -19,6 +19,7 @@
 #include "../../lib/entities/artifact/CArtifact.h"
 #include "../../lib/entities/building/CBuilding.h"
 #include "../../lib/mapObjects/MapObjects.h"
+#include "../../lib/mapObjects/Quest.h"
 #include "../../lib/mapObjects/ObjectTemplate.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
@@ -237,6 +238,9 @@ void AIGateway::artifactDisassembled(const ArtifactLocation & al)
 void AIGateway::heroVisit(const CGHeroInstance * visitor, const CGObjectInstance * visitedObj, bool start)
 {
 	LOG_TRACE_PARAMS(logAi, "start '%i'; obj '%s'", start % (visitedObj ? visitedObj->getObjectNameTextID() : std::string("n/a")));
+
+	if(start)
+		questsOfferedThisVisit.clear();
 
 	if(start && visitedObj) //we can end visit with null object, anyway
 	{
@@ -666,8 +670,25 @@ void AIGateway::showBlockingDialog(const std::string & text, const std::vector<C
 	{
 		// Capture the visit that opened this dialog before handing it to the async task.
 		auto visitedObjectID = status.getCurrentVisitedObject();
-		executeActionAsync("showBlockingDialog", [this, heroPtr, target, questionID, visitedObjectID]()
+
+		// two repeatable quests of one seer, one taking what the other gives, would be offered in turns forever
+		std::string questOfferedAgainBy;
+		if(const auto * visitedObject = cc->tryGetObj(visitedObjectID); visitedObject && visitedObject->asQuestSource())
 		{
+			const Quest * quest = visitedObject->asQuestSource()->getActiveQuest();
+			if(quest && !questsOfferedThisVisit.insert(quest).second)
+				questOfferedAgainBy = visitedObject->getObjectNameTextID();
+		}
+
+		executeActionAsync("showBlockingDialog", [this, heroPtr, target, questionID, visitedObjectID, questOfferedAgainBy]()
+		{
+			if(!questOfferedAgainBy.empty())
+			{
+				logAi->debug("Declining quest offered again during the same visit to %s", questOfferedAgainBy);
+				answerQuestion(questionID, 0);
+				return;
+			}
+
 			//yes&no -> always answer yes, we are a brave AI :)
 			bool answer = true;
 			// dialogs that are not caused by visit, e.g. commander resurrection, have no target tile
@@ -769,8 +790,11 @@ void AIGateway::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelI
 		{
 			// TODO: Implement checking if visiting that teleport will uncovert any FoW
 			// So far this is the best option to handle decision about probing
+			// exploration targets exits with hidden tile, which a partially visible exit object may still have;
+			// whirlpools are excluded since every probe through them costs units
 			auto obj = cc->tryGetObj(exit.first);
-			if(obj == nullptr && !vstd::contains(teleportChannelProbingList, exit.first))
+			const bool exitTileHidden = obj && obj->ID != Obj::WHIRLPOOL && !cc->isVisible(obj->visitablePos());
+			if((obj == nullptr || exitTileHidden) && !vstd::contains(teleportChannelProbingList, exit.first))
 			{
 				if(exit.first != destinationTeleport)
 					teleportChannelProbingList.push_back(exit.first);
@@ -795,7 +819,13 @@ void AIGateway::showGarrisonDialog(const CArmedInstance * up, const CGHeroInstan
 	//you can't request action from action-response thread
 	executeActionAsync("showGarrisonDialog", [this, up, down, questionID]()
 	{
-		if(!up->isLocked() && up->tempOwner == down->tempOwner && nullkiller->settings->isGarrisonTroopsUsageAllowed() && !cc->getStartInfo()->restrictedGarrisonsForAI())
+		// units of a reward or of a joining monster that do not fit into the army are offered by an army without owner
+		const bool unitsWithoutOwner = up->tempOwner == PlayerColor::UNFLAGGABLE;
+		const bool ownGarrison = up->tempOwner == down->tempOwner
+			&& nullkiller->settings->isGarrisonTroopsUsageAllowed()
+			&& !cc->getStartInfo()->restrictedGarrisonsForAI();
+
+		if(!up->isLocked() && (unitsWithoutOwner || ownGarrison))
 		{
 			pickBestCreatures(down, up);
 		}
@@ -1331,6 +1361,16 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 			auto currentObject = getObj(currentCoord, true);
 			auto nextObjectTop = getObj(nextCoord, false);
 			auto nextObject = getObj(nextCoord, true);
+			const auto * castleGateTown = dynamic_cast<const CGTownInstance *>(nextObjectTop);
+			if(isTeleportAction(nextNode.action) && castleGateTown && dynamic_cast<const CGTownInstance *>(currentObject))
+			{
+				status.clearLastMovementResult(heroPtr->id);
+				cc->teleportHero(heroPtr.get(), castleGateTown);
+				afterMovementCheck();
+				throwOnFailedMovement();
+				continue;
+			}
+
 			auto destTeleportObj = getDestTeleportObj(currentObject, nextObjectTop, nextObject);
 			if(isTeleportAction(nextNode.action) && destTeleportObj != nullptr)
 			{
@@ -1588,11 +1628,15 @@ void AIGateway::answerQuestion(const QuestionID questionID, const int selection)
 
 void AIGateway::requestSent(const CPackForServer * pack, int requestID)
 {
-	//BNLOG("I have sent request of type %s", typeid(*pack).name());
 	if(auto reply = dynamic_cast<const QuestionAnswer *>(pack))
 	{
 		status.attemptedAnsweringQuestion(reply->questionID, requestID);
+		return;
 	}
+
+	// the server names a rejected request by this id
+	logAi->debug("Sent request %s with id %d", typeid(*pack).name(), requestID);
+	++sentRequestsCount;
 }
 
 std::string AIGateway::getBattleAIName() const

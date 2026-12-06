@@ -2,6 +2,10 @@
 
 ```json
 {
+	// Optional localizable name displayed for this boat type.
+	// If omitted, generic object group name "Boat" is used.
+	"name" : "Boat",
+
 	// Layer on which this boat moves. Possible values:
 	// "land" - same rules as movement of hero on land
 	// "sail" - object can move on water and interact with objects on water
@@ -33,6 +37,11 @@
 		"descending" : [ 0, 0 ],
 		// Maximum upward offset of the movement and separate flag animations, in pixels
 		"verticalOffset" : 0
+	},
+
+	// Optional movement sounds. If omitted, movement uses the sound of the terrain below the boat
+	"sounds" : {
+		"move" : [ "" ]
 	},
 
 	// Optional path to animation displayed in Shipyards. Group 0 is played in a loop.

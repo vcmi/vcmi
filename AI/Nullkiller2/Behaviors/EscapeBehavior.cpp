@@ -115,6 +115,11 @@ void considerEscapePath(
 		return;
 
 	const auto destination = path.targetTile();
+
+	// entering a one-way monolith leaves the hero at an exit that the danger map does not cover
+	if(findObjectOfType(aiNk->cc->getVisitableObjs(destination), Obj::MONOLITH_ONE_WAY_ENTRANCE))
+		return;
+
 	const auto & currentThreat = threatenedHero->second;
 	const auto & destinationThreat = aiNk->dangerHitMap->getTileThreat(destination).fastestDanger;
 	const uint64_t immediateDestinationDanger = destinationThreat.turn < 1 ? destinationThreat.danger : 0;

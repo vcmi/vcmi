@@ -789,6 +789,10 @@ void CPlayerInterface::activeStack(const BattleID & battleID, const CStack * sta
 		return ;
 	}
 
+	// autocombat was started, but its AI is not created yet; task from BattleInterface::startAutofighting takes this stack
+	if (isAutoFightOn && !autofightingAI)
+		return;
+
 	if (autofightingAI)
 	{
 		//FIXME: we want client rendering to proceed while AI is making actions

@@ -11,6 +11,7 @@
 #include "../StdInc.h"
 
 #include "../demo.h"
+#include "datamigration.h"
 
 namespace Ui
 {
@@ -38,12 +39,21 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 
 	void setSetupProgress(int progress);
 	void activateTabLanguage();
+	void activateTabDataMigration();
 	void activateTabHeroesData();
 	void activateTabModPreset();
 	void exitSetup(bool goToMods);
 	
 	// Tab Language
 	void languageSelected(const QString & languageCode);
+
+	// Tab Data Migration
+	/// Set only if setup should offer transfer of data from legacy location
+	std::optional<DataMigration> dataMigration;
+
+	void dataMigrationUpdate();
+	QString dataMigrationBlockerText(DataMigration::Blocker blocker) const;
+	void restartAfterDataMigration();
 
 	// Tab Heroes III Data
 	bool heroesDataDetect(bool checkDemo);
@@ -100,10 +110,15 @@ public slots:
 private slots:
 
 	void on_buttonTabLanguage_clicked();
+	void on_buttonTabDataMigration_clicked();
 	void on_buttonTabHeroesData_clicked();
 	void on_buttonTabModPreset_clicked();
 	void on_listWidgetLanguage_currentRowChanged(int currentRow);
 	void on_pushButtonLanguageNext_clicked();
+	void on_pushButtonMigrationMove_clicked();
+	void on_pushButtonMigrationCopy_clicked();
+	void on_pushButtonMigrationFresh_clicked();
+	void on_pushButtonMigrationBack_clicked();
 	void on_pushButtonDataNext_clicked();
 	void on_pushButtonDataBack_clicked();
 

@@ -21,6 +21,7 @@ set(launcher_SRCS
 		settingsView/csettingsview_moc.cpp
 		settingsView/configeditordialog_moc.cpp
 		startGame/StartGameTab.cpp
+		firstLaunch/datamigration.cpp
 		firstLaunch/firstlaunch_moc.cpp
 		firstLaunch/progressoverlay.cpp
 		demo.cpp
@@ -30,6 +31,7 @@ set(launcher_SRCS
 		mainwindow_moc.cpp
 		languages.cpp
 		updates/UpdateChecker.cpp
+		updates/UpdateInstaller.cpp
 		updates/UpdateView.cpp
 		prepare.cpp
 )
@@ -64,11 +66,13 @@ set(launcher_HEADERS
 		settingsView/configeditordialog_moc.h
 		settingsView/csettingsview_moc.h
 		startGame/StartGameTab.h
+		firstLaunch/datamigration.h
 		firstLaunch/firstlaunch_moc.h
 		firstLaunch/progressoverlay.h
 		mainwindow_moc.h
 		languages.h
 		updates/UpdateChecker.h
+		updates/UpdateInstaller.h
 		updates/UpdateView.h
 		demo.h
 		main.h

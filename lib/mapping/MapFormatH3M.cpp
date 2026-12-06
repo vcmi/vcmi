@@ -248,7 +248,10 @@ void CMapLoaderH3M::readPlayerInfo()
 
 		reader->readBitmaskFactions(allowedFactions, false);
 
-		playerInfo.isFactionRandom = reader->readBool();
+		uint8_t isFactionRandom = reader->readUInt8();
+		if (playerInfo.canAnyonePlay() && isFactionRandom > 1)
+			logGlobal->warn("Map '%s': Player %d has invalid 'is faction random' flag set to %d, treating as random.", mapName, i, static_cast<int>(isFactionRandom));
+		playerInfo.isFactionRandom = isFactionRandom > 0;
 
 		if (allowedFactions.size() * 2 >= features.factionsCount)
 		{

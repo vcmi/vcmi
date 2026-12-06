@@ -365,6 +365,9 @@ void BoatInstanceConstructor::initTypeData(LibraryLoadContext & context, const J
 	previewAnimation = AnimationPath::fromJson(input["previewAnimation"]);
 	previewBackground = ImagePath::fromJson(input["previewBackground"]);
 	overlayAnimation = AnimationPath::fromJson(input["overlayAnimation"]);
+	const auto & movementSounds = input["sounds"]["move"].Vector();
+	if(!movementSounds.empty())
+		movementSound = AudioPath::fromJson(movementSounds.front());
 	for(int i = 0; i < flagAnimations.size() && i < input["flagAnimations"].Vector().size(); ++i)
 		flagAnimations[i] = AnimationPath::fromJson(input["flagAnimations"].Vector()[i]);
 
@@ -398,9 +401,21 @@ void BoatInstanceConstructor::initTypeData(LibraryLoadContext & context, const J
 		return textID;
 	};
 
+	if(!input["name"].isNull())
+		nameTextID = loadTextID("name");
 	dialogTitleTextID = loadTextID("dialogTitle");
 	buildButtonTooltipTextID = loadTextID("buildButtonTooltip");
 	cancelButtonTooltipTextID = loadTextID("cancelButtonTooltip");
+}
+
+bool BoatInstanceConstructor::hasNameTextID() const
+{
+	return !nameTextID.empty();
+}
+
+std::string BoatInstanceConstructor::getNameTextID() const
+{
+	return nameTextID;
 }
 
 void BoatInstanceConstructor::initializeObject(CGBoat * boat) const
@@ -443,6 +458,11 @@ EPathfindingLayer BoatInstanceConstructor::getLayer() const
 const BoatMovementAnimation & BoatInstanceConstructor::getMovementAnimation() const
 {
 	return movementAnimation;
+}
+
+AudioPath BoatInstanceConstructor::getMovementSound() const
+{
+	return movementSound;
 }
 
 std::string BoatInstanceConstructor::getShipyardDialogTitleTextID() const

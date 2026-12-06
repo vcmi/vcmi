@@ -147,12 +147,16 @@ protected:
 	AnimationPath overlayAnimation; //waves animations
 	std::array<AnimationPath, PlayerColor::PLAYER_LIMIT_I> flagAnimations;
 	BoatMovementAnimation movementAnimation;
+	AudioPath movementSound;
+	std::string nameTextID;
 	std::string dialogTitleTextID;
 	std::string buildButtonTooltipTextID;
 	std::string cancelButtonTooltipTextID;
 	
 public:
 	void initializeObject(CGBoat * object) const override;
+	bool hasNameTextID() const override;
+	std::string getNameTextID() const override;
 
 	/// Returns boat preview animation, for use in Shipyards
 	AnimationPath getBoatAnimationName() const;
@@ -161,6 +165,7 @@ public:
 	const ResourceSet & getBoatCost() const;
 	EPathfindingLayer getLayer() const;
 	const BoatMovementAnimation & getMovementAnimation() const;
+	AudioPath getMovementSound() const;
 	std::string getShipyardDialogTitleTextID() const;
 	std::string getShipyardBuildButtonTooltipTextID() const;
 	std::string getShipyardCancelButtonTooltipTextID() const;
