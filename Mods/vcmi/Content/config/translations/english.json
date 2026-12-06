@@ -1100,6 +1100,8 @@
 	"vcmi.quickExchange.moveUnit": "Move Unit",
 	"vcmi.quickExchange.swapAllArtifacts": "Swap Artifacts",
 	"vcmi.quickExchange.swapAllUnits": "Swap Armies",
+	"vcmi.quickRecruitment.minimum": "Minimum",
+	"vcmi.quickRecruitment.switchCreature.hover": "Switch to %s",
 	"vcmi.radialWheel.fillSingleUnit": "Fill with single creatures",
 	"vcmi.radialWheel.heroDismiss": "Dismiss hero",
 	"vcmi.radialWheel.heroExchange": "Open hero exchange",
