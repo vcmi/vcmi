@@ -89,7 +89,8 @@ CHeroWindow::CHeroWindow(const CGHeroInstance * hero)
 	{
 		questlogButton = std::make_shared<CButton>(Point(314, 429), AnimationPath::builtin("hsbtns4.def"), CButton::tooltip(LIBRARY->generaltexth->translate("core.heroscrn.0")), [](){ GAME->interface()->showJournal(); }, EShortcut::ADVENTURE_QUEST_LOG);
 		backpackButton = std::make_shared<CButton>(Point(424, 429), AnimationPath::builtin("heroBackpack"), CButton::tooltipLocalized("vcmi.heroWindow.openBackpack"), [this](){ createBackpackWindow(); }, EShortcut::HERO_BACKPACK);
-		backpackButton->setOverlay(std::make_shared<CPicture>(ImagePath::builtin("heroWindow/backpackButtonIcon")));
+		backpackButtonIcon = std::make_shared<CPicture>(ImagePath::builtin("heroWindow/backpackButtonIcon"));
+		backpackButton->setOverlay(backpackButtonIcon);
 		dismissButton = std::make_shared<CButton>(Point(534, 429), AnimationPath::builtin("hsbtns2.def"), CButton::tooltip(LIBRARY->generaltexth->translate("core.heroscrn.28")), [this](){ dismissCurrent(); }, EShortcut::HERO_DISMISS);
 	}
 	else
@@ -211,6 +212,13 @@ void CHeroWindow::updateArtifacts()
 
 	CWindowWithArtifacts::updateArtifacts();
 	assert(curHero);
+
+	if(backpackButton)
+	{
+		const bool backpackWindowNeeded = curHero->artifactsInBackpack.size() > 5;
+		backpackButton->block(!backpackWindowNeeded);
+		backpackButtonIcon->setAlpha(backpackWindowNeeded ? 255 : 80);
+	}
 
 	name->setText(GAME->translator().translate(curHero->getNameTextID()));
 	MetaString titleText;
