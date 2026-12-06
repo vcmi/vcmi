@@ -41,6 +41,13 @@ QuestGuardWidget::QuestGuardWidget(MapController & controller, QuestSource & que
 
 	ui->nextVisitText->clear();
 	ui->nextVisitText->append(QString::fromStdString(quest.nextVisitText.toString(&Translator::instance())));
+
+	ui->completedText->clear();
+	ui->completedText->append(QString::fromStdString(quest.completedText.toString(&Translator::instance())));
+
+	// a gate just lets the hero through once the quest is met, without any message
+	if(dynamic_cast<QuestGate *>(&questGuard))
+		ui->tabWidget->removeTab(ui->tabWidget->indexOf(ui->tabCompleted));
 }
 
 QuestGuardWidget::~QuestGuardWidget()
@@ -59,6 +66,8 @@ bool QuestGuardWidget::commitChanges()
 
 	setTranslation(quest.firstVisitText, TextIdentifier("quest", questGuard.instanceName, "firstVisit"), ui->firstVisitText->toPlainText().toStdString());
 	setTranslation(quest.nextVisitText, TextIdentifier("quest", questGuard.instanceName, "nextVisit"), ui->nextVisitText->toPlainText().toStdString());
+	if(ui->tabWidget->indexOf(ui->tabCompleted) != -1)
+		setTranslation(quest.completedText, TextIdentifier("quest", questGuard.instanceName, "completed"), ui->completedText->toPlainText().toStdString());
 	return true;
 }
 

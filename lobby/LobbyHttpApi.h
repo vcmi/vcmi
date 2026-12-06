@@ -9,25 +9,29 @@
  */
 #pragma once
 
-#include "HttpServer.h"
 #include "LobbyDefines.h"
+
+#include "../lib/network/NetworkInterface.h"
 
 class LobbyDatabase;
 
 /// Concrete implementation of the VCMI lobby REST API.
 /// Fetches data from LobbyDatabase, applies caching, and serializes to JSON.
-class LobbyHttpApi : public ILobbyHttpHandler
+class LobbyHttpApi final : public IHttpRequestListener
 {
 public:
 	static constexpr int CACHE_TTL_SECONDS = 30;
 
 	explicit LobbyHttpApi(LobbyDatabase & database);
 
-	std::string getApiStats() override;
-	std::string getApiChats(const std::string & channelName) override;
-	std::string getApiRooms(int hours, int limit) override;
+	HttpResponse onHttpRequest(const HttpRequest & request) override;
 
 private:
+	std::string getApiStats();
+	std::string getApiChats(const std::string & channelName);
+	std::string getApiRooms(int hours, int limit);
+	HttpResponse handleRoomsV1(const HttpRequest & request);
+
 	struct CacheEntry
 	{
 		std::string json;

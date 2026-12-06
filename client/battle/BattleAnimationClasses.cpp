@@ -1156,7 +1156,10 @@ bool HeroCastAnimation::init()
 {
 	hero->setPhase(EHeroAnimType::CAST_SPELL);
 
-	hero->onPhaseFinished([&](){
+	hero->onPhaseFinished([this](){
+		// cast animation may end before reaching its middle (frame skip, short mod sprite);
+		// unreleased projectile would block every later hero cast in this battle
+		emitProjectile();
 		delete this;
 	});
 

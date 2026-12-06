@@ -157,7 +157,8 @@ public:
 
 	void trySetActivePlayer( PlayerColor player ); // if in hotseat, will activate interface of chosen player
 	void activateStack(); //sets activeStack to stackToActivate etc. //FIXME: No, it's not clear at all
-	void requestAutofightingAIToTakeAction();
+	/// Creates autocombat AI and lets it act for the player
+	void startAutofighting();
 
 
 	void sendCommand(BattleAction command, const CStack * actor = nullptr);
