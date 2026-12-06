@@ -287,6 +287,10 @@ const CGObjectInstance * getVisibleEntranceGuard(
 
 bool isExitOccupiedByOwnHero(const CGObjectInstance * exit, const Nullkiller * aiNk)
 {
+	// object is visible when any of its tiles is, its visitable tile may still be hidden
+	if(!aiNk->cc->isVisible(exit->visitablePos()))
+		return false;
+
 	const auto * occupant = findObjectOfType(aiNk->cc->getVisitableObjs(exit->visitablePos()), Obj::HERO);
 	return occupant && occupant->getOwner() == aiNk->playerID;
 }
