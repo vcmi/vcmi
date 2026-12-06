@@ -196,7 +196,7 @@ void HeroMovementController::onTryMoveHero(const CGHeroInstance * hero, const Tr
 	GAME->map().waitForOngoingAnimations();
 
 	//move finished
-	adventureInt->onHeroChanged(hero);
+	adventureInt->onHeroChanged(hero, false);
 
 	// Hero attacked creature, set direction to face it.
 	if(directlyAttackingCreature)
@@ -361,6 +361,7 @@ void HeroMovementController::requestMovementStart(const CGHeroInstance * h, cons
 
 	duringMovement = true;
 	currentlyMovingHero = h;
+	adventureInt->onHeroChanged(h);
 
 	ENGINE->cursor().hide();
 	sendMovementRequest(h, path);

@@ -45,6 +45,7 @@ public:
 	}
 protected:
 	void showRewardMessage(IGameEventCallback & gameEvents, const CGHeroInstance * contextHero, int rewardIndex) const override;
+	void showSpellRewardMessage(IGameEventCallback & gameEvents, const Rewardable::VisitInfo & reward, const CGHeroInstance * contextHero) const override;
 	
 	virtual void init();
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;

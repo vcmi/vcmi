@@ -207,6 +207,8 @@ bool Rewardable::Interface::grantRewardAfterLevelup(IGameEventCallback & gameEve
 	for(const SpellID & spell : info.reward.grantedScrolls)
 		gameEvents.giveHeroNewScroll(hero, spell, ArtifactPosition::FIRST_AVAILABLE);
 
+	showSpellRewardMessage(gameEvents, info, hero);
+
 	if(!info.reward.spells.empty())
 	{
 		std::set<SpellID> spellsToGive;
@@ -362,6 +364,10 @@ void Rewardable::Interface::showRewardMessage(IGameEventCallback & gameEvents, c
 	iw.type = configuration.infoWindowType;
 	configureInfoWindow(iw, contextHero, index);
 	gameEvents.showInfoDialog(&iw);
+}
+
+void Rewardable::Interface::showSpellRewardMessage(IGameEventCallback &, const Rewardable::VisitInfo &, const CGHeroInstance *) const
+{
 }
 
 void Rewardable::Interface::configureInfoWindow(InfoWindow &, const CGHeroInstance *, int) const

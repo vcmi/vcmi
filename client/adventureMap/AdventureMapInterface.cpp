@@ -111,14 +111,15 @@ void AdventureMapInterface::onHeroMovementStarted(const CGHeroInstance * hero)
 	}
 }
 
-void AdventureMapInterface::onHeroChanged(const CGHeroInstance *h)
+void AdventureMapInterface::onHeroChanged(const CGHeroInstance *h, bool updateActiveState)
 {
 	widget->getHeroList()->updateElement(h);
 
 	if (h && h == GAME->interface()->localState->getCurrentHero() && !widget->getInfoBar()->showingComponents())
 		widget->getInfoBar()->showSelection();
 
-	widget->updateActiveState();
+	if(updateActiveState)
+		widget->updateActiveState();
 }
 
 void AdventureMapInterface::onTownChanged(const CGTownInstance * town)

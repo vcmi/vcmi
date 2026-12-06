@@ -12,10 +12,10 @@
 
 #include "BAI/v15/graph/nodes/action_v15.h"
 #include "battle/BattleAction.h"
-#include "battle/actions/BattleActionType.h"
 #include "battle/BattleHex.h"
 #include "battle/BattleStateInfoForRetreat.h"
 #include "battle/CBattleInfoEssentials.h"
+#include "battle/actions/BattleActionType.h"
 #include "callback/CBattleCallback.h"
 
 #include "AI/BattleAI/BattleAI.h"

@@ -25,7 +25,7 @@ namespace MMAI::BAI::V15
 class NNModel : public MMAI::Schema::IModel
 {
 public:
-	explicit NNModel(const std::shared_ptr<NNContainer> & container, float temperature, uint64_t seed);
+	explicit NNModel(const std::shared_ptr<NNContainer> & container, float temperature, uint64_t seed, double shootActionWeight);
 
 	Schema::ModelType getType() override;
 	std::string getName() override;
@@ -64,6 +64,7 @@ private:
 
 	std::shared_ptr<NNContainer> container;
 	float temperature;
+	double shootActionWeight;
 	Schema::Side side;
 	std::mt19937 rng;
 

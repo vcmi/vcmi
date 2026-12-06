@@ -2,6 +2,10 @@
 
 ```json
 {
+	// Optional localizable name displayed for this boat type.
+	// If omitted, generic object group name "Boat" is used.
+	"name" : "Boat",
+
 	// Layer on which this boat moves. Possible values:
 	// "land" - same rules as movement of hero on land
 	// "sail" - object can move on water and interact with objects on water

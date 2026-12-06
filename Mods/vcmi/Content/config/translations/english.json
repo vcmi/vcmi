@@ -317,6 +317,8 @@
 	"vcmi.adventureMap.moveCostDetailsNoTurns": "Moving here will cost {%POINTS} points. {%REMAINING} points will remain after moving.",
 	"vcmi.adventureMap.movementPointsHeroInfo": "(Movement points: %REMAINING / %POINTS)",
 	"vcmi.adventureMap.noTownWithMarket": "There are no available marketplaces!",
+	"vcmi.adventureMap.pandoraBox.insufficientWisdom": "Unfortunately, you do not have the wisdom to understand these spells, and you are unable to learn them.",
+	"vcmi.adventureMap.pandoraBox.noSpellbook": "Unfortunately, you have no Spell Book to record these spells with.",
 	"vcmi.adventureMap.journal.quests": "Quests",
 	"vcmi.adventureMap.journal.events": "Events",
 	"vcmi.adventureMap.journal.noEvents": "No events are currently available.",
