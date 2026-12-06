@@ -11,8 +11,10 @@
 #include "ExecuteHeroChain.h"
 #include "../AIGateway.h"
 #include "../Engine/Nullkiller.h"
+#include "../Pathfinding/Actions/BoatActions.h"
 #include "../Pathfinding/Actions/DimensionDoorAction.h"
 #include "../Pathfinding/Actions/QuestAction.h"
+#include "../Pathfinding/Actions/TownPortalAction.h"
 
 namespace NK2AI
 {
@@ -148,6 +150,20 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 {
 	logAi->debug("Executing hero chain towards %s. Path %s", targetName, chainPath.toString());
 
+	// paths of a pass are calculated once, so an earlier task of the pass may build the boat of this chain
+	// or leave its hero in the town this chain casts Town Portal to
+	for(const auto & node : chainPath.nodes)
+	{
+		if(!node.specialAction || node.specialAction->canAct(aiGw->nullkiller.get(), node))
+			continue;
+
+		if(dynamic_cast<const AIPathfinding::BuildBoatAction *>(node.specialAction.get()))
+			throw stalePlanException("Shipyard on the path can no longer build a boat.");
+
+		if(dynamic_cast<const AIPathfinding::TownPortalAction *>(node.specialAction.get()))
+			throw stalePlanException("Town Portal target on the path is occupied by another hero.");
+	}
+
 	aiGw->nullkiller->setActive(chainPath.targetHero, tile);
 	aiGw->nullkiller->setTargetObject(objid);
 	aiGw->nullkiller->objectClusterizer->reset();
@@ -157,7 +173,11 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 	const auto * pathEntrance = findObjectOfType(
 		aiGw->cc->getVisitableObjs(chainPath.targetTile()),
 		Obj::MONOLITH_ONE_WAY_ENTRANCE);
-	if(pathEntrance && (!targetObject || targetObject->id != pathEntrance->id))
+	// a battle or exchange with a hero standing on the entrance does not move the chain hero onto its tile
+	const bool targetHeroOnEntrance = pathEntrance && targetObject && targetObject->ID == Obj::HERO
+		&& targetObject->visitablePos() == pathEntrance->visitablePos();
+	if(pathEntrance
+		&& (!targetObject || (targetObject->id != pathEntrance->id && !targetHeroOnEntrance)))
 	{
 		throw cannotFulfillGoalException(
 			"Hero chain would accidentally enter a one-way portal.");
@@ -351,13 +371,20 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 							if(hero->visitablePos() != node->coord)
 							{
 								logAi->debug(
-									"Hero %s completed an interaction towards %s without occupying the tile. Replanning the remaining route.",
+									"Hero %s completed an interaction towards %s without occupying the tile.",
 									hero->getNameTextID(),
 									node->coord.toString());
 
 								// e.g. quest guard that is still closed or own hero standing on a teleport exit
 								if(aiGw->nullkiller->repeatsIdleInteraction(hero, node->coord))
 									throw cannotFulfillGoalException("Repeated interaction did not move the hero.");
+
+								// picked up resource or defeated monster no longer blocks an intermediate node, retry it
+								if(i > 0 && aiGw->cc->getVisitableObjs(node->coord).empty())
+								{
+									i++;
+									continue;
+								}
 
 								return;
 							}
@@ -459,14 +486,18 @@ std::string ExecuteHeroChain::toString() const
 
 HeroMovementResult ExecuteHeroChain::moveHeroToTile(AIGateway * aiGw, const CGHeroInstance * hero, const int3 & tile)
 {
-	if(tile == hero->visitablePos() && aiGw->cc->getVisitableObjs(hero->visitablePos()).size() < 2)
+	if(tile == hero->visitablePos())
 	{
-		logAi->warn("Why do I want to move hero %s to tile %s? Already standing on that tile! ", hero->getNameTextID(), tile.toString());
-
+		// a repeated visit of the object under the hero during the same turn gives nothing new,
+		// e.g. one-way monolith with occupied exits, shipyard or seer hut with unfulfilled quest
 		if(aiGw->nullkiller->repeatsIdleInteraction(hero, tile))
 			throw cannotFulfillGoalException("Hero keeps targeting the tile it stands on.");
 
-		return HeroMovementResult::COMPLETE;
+		if(aiGw->cc->getVisitableObjs(hero->visitablePos()).size() < 2)
+		{
+			logAi->warn("Why do I want to move hero %s to tile %s? Already standing on that tile! ", hero->getNameTextID(), tile.toString());
+			return HeroMovementResult::COMPLETE;
+		}
 	}
 
 	return aiGw->moveHeroToTile(tile, HeroPtr(hero, aiGw->cc.get()));

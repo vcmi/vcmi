@@ -1128,7 +1128,6 @@ void CCastleBuildings::enterCastleGate(BuildingID building)
 	{
 		const CGTownInstance *t = Town;
 		if (t->id != this->town->id && t->getVisitingHero() == nullptr && //another town, empty and this is
-			t->getFactionID() == town->getFactionID() && //the town of the same faction
 			t->hasBuilt(BuildingSubID::CASTLE_GATE)) //and the town has a castle gate
 		{
 			availableTowns.push_back(t->id.getNum());//add to the list

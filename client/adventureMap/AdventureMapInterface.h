@@ -51,6 +51,9 @@ private:
 	/// currently acting player
 	PlayerColor currentPlayerID;
 
+	/// player whose turn the info bar shows, if another player is acting
+	PlayerColor enemyTurnPlayerID;
+
 	/// if true, cursor was changed to scrolling and must be reset back once scroll is over
 	bool scrollingWasActive;
 

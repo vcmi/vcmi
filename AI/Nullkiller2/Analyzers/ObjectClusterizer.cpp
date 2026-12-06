@@ -215,6 +215,10 @@ const CGObjectInstance * ObjectClusterizer::getBlocker(const AIPath & path) cons
 {
 	for(auto node = path.nodes.rbegin(); node != path.nodes.rend(); node++)
 	{
+		// objects under the hero and guards of its tile do not block it from leaving the tile
+		if(node->targetHero && node->coord == node->targetHero->visitablePos())
+			continue;
+
 		auto blocker = getBlocker(*node);
 
 		if(blocker)

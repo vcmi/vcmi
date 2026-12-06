@@ -465,6 +465,7 @@ void AdventureMapInterface::onEnemyTurnStarted(PlayerColor playerID, bool isHuma
 		return;
 
 	mapAudio->onEnemyTurnStarted();
+	enemyTurnPlayerID = playerID;
 	widget->getMinimap()->setAIRadar(!isHuman);
 	widget->getInfoBar()->startEnemyTurn(playerID);
 	setState(isHuman ? EAdventureState::MAKING_TURN : EAdventureState::AI_PLAYER_TURN);
@@ -519,6 +520,7 @@ void AdventureMapInterface::onPlayerTurnStarted(PlayerColor playerID)
 	setState(EAdventureState::MAKING_TURN);
 	if(playerID == GAME->interface()->playerID || settings["session"]["spectate"].Bool())
 	{
+		enemyTurnPlayerID = PlayerColor();
 		widget->getMinimap()->setAIRadar(false);
 		widget->getInfoBar()->showSelection();
 
@@ -1120,8 +1122,12 @@ void AdventureMapInterface::onScreenResize()
 	widget->getMapView()->onViewMapActivated();
 	widget->setPlayerColor(currentPlayerID);
 	widget->updateActiveState();
-	widget->getMinimap()->update();
-	widget->getInfoBar()->showSelection();
+	widget->getMinimap()->setAIRadar(getState() == EAdventureState::AI_PLAYER_TURN || getState() == EAdventureState::HOTSEAT_WAIT);
+
+	if(enemyTurnPlayerID.isValidPlayer())
+		widget->getInfoBar()->startEnemyTurn(enemyTurnPlayerID);
+	else
+		widget->getInfoBar()->showSelection();
 
 	if (GAME->interface() && GAME->interface()->localState->getCurrentArmy())
 		widget->getMapView()->onCenteredObject(GAME->interface()->localState->getCurrentArmy());

@@ -12,6 +12,7 @@
 #include "../AIGateway.h"
 #include "../../../lib/spells/ISpellMechanics.h"
 #include "../../../lib/spells/Problem.h"
+#include "../../../lib/spells/adventure/DimensionDoorEffect.h"
 #include "../../../lib/spells/adventure/TownPortalEffect.h"
 #include "../../../lib/spells/CSpell.h"
 
@@ -35,7 +36,7 @@ void AdventureSpellCast::accept(AIGateway * aiGw)
 
 	auto spell = getSpell();
 
-	logAi->trace("Decomposing adventure spell cast of %s for hero %s", spell->getNameTextID(), hero->getNameTextID());
+	logAi->debug("Casting %s by %s at %s targeting %s", spell->getNameTextID(), hero->getNameTextID(), hero->visitablePos().toString(), tile.toString());
 
 	if(!spell->isAdventure())
 		throw cannotFulfillGoalException(spell->getNameTranslated() + " is not an adventure spell.");
@@ -47,6 +48,7 @@ void AdventureSpellCast::accept(AIGateway * aiGw)
 		throw cannotFulfillGoalException("Hero has not enough mana to cast " + spell->getNameTranslated());
 
 	auto townPortalEffect = spell->getAdventureMechanics().getEffectAs<TownPortalEffect>(hero);
+	const bool dimensionDoor = spell->getAdventureMechanics().getEffectAs<DimensionDoorEffect>(hero) != nullptr;
 
 	if(town && townPortalEffect)
 	{
@@ -93,6 +95,13 @@ void AdventureSpellCast::accept(AIGateway * aiGw)
 	// the planner pick the same cast again and again
 	if(!aiGw->lastAdventureCastSucceeded)
 		throw cannotFulfillGoalException("Server refused to cast " + spell->getNameTranslated() + " at " + tile.toString());
+
+	// the server accepts a cast even when it can not move the hero afterwards; a hero lost in a battle at a guarded landing is not checked
+	if(dimensionDoor && HeroPtr(hero, aiGw->cc.get()).isVerified() && hero->visitablePos() != tile)
+	{
+		aiGw->nullkiller->setActive(hero, tile);
+		throw cannotFulfillGoalException(spell->getNameTranslated() + " did not move the hero to " + tile.toString());
+	}
 
 	if(town && townPortalEffect)
 	{

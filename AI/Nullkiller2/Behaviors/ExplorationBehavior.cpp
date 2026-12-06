@@ -285,6 +285,31 @@ const CGObjectInstance * getVisibleEntranceGuard(
 	return guard != guards.end() ? *guard : nullptr;
 }
 
+bool isExitOccupiedByOwnHero(const CGObjectInstance * exit, const Nullkiller * aiNk)
+{
+	// object is visible when any of its tiles is, its visitable tile may still be hidden
+	if(!aiNk->cc->isVisible(exit->visitablePos()))
+		return false;
+
+	const auto * occupant = findObjectOfType(aiNk->cc->getVisitableObjs(exit->visitablePos()), Obj::HERO);
+	return occupant && occupant->getOwner() == aiNk->playerID;
+}
+
+/// Whether every visible exit has an own hero standing on it, so that the server leaves a hero entering the portal on the entrance
+bool areAllPortalExitsOccupied(const CGObjectInstance * entrance, const Nullkiller * aiNk)
+{
+	const auto * teleport = dynamic_cast<const CGTeleport *>(entrance);
+	if(!teleport)
+		return false;
+
+	const auto exits = aiNk->cc->getTeleportChannelExits(teleport->channel);
+	return !exits.empty() && std::ranges::all_of(exits, [aiNk](const ObjectInstanceID exitId)
+	{
+		const auto * exit = aiNk->cc->tryGetObj(exitId);
+		return exit && isExitOccupiedByOwnHero(exit, aiNk);
+	});
+}
+
 /// True if every known exit is in sight, a free one exists and none of them lands the hero next to a threat it can not beat
 bool isPortalLandingSafe(
 	const CGObjectInstance * entrance,
@@ -303,8 +328,7 @@ bool isPortalLandingSafe(
 			return false;
 
 		// an own hero standing on the exit makes it impassable
-		const auto * occupant = findObjectOfType(aiNk->cc->getVisitableObjs(exit->visitablePos()), Obj::HERO);
-		if(occupant && occupant->getOwner() == aiNk->playerID)
+		if(isExitOccupiedByOwnHero(exit, aiNk))
 			continue;
 
 		if(!isSafeToVisit(
@@ -319,6 +343,51 @@ bool isPortalLandingSafe(
 		hasFreeExit = true;
 	}
 	return hasFreeExit;
+}
+
+/// Whether the entrance stays reserved until the next turn for a hero that can not continue its probe during this turn
+bool isOneWayPortalReservationKept(const CGObjectInstance * entrance, const Nullkiller * aiNk)
+{
+	const auto reservation = aiNk->memory->getOneWayPortalReservation(entrance->id);
+	if(!reservation)
+		return false;
+
+	const auto * reservedHero = aiNk->cc->getHero(*reservation);
+	if(!reservedHero
+		|| (aiNk->getHeroLockedReason(reservedHero) != HeroLockedReason::HERO_CHAIN
+			&& reservedHero->movementPointsRemaining()))
+	{
+		return false;
+	}
+
+	logAi->trace(
+		"Keeping one-way portal %d reserved for exhausted hero %s until the next turn",
+		entrance->id.getNum(),
+		reservedHero->getNameTextID());
+	return true;
+}
+
+using PortalPathSearch = std::function<std::optional<AIPath>(std::optional<ObjectInstanceID>)>;
+
+/// Path of the hero that holds the entrance reservation; the reservation is cleared when that hero has no eligible path
+std::optional<AIPath> findReservedPortalPath(
+	const CGObjectInstance * entrance,
+	const Nullkiller * aiNk,
+	const PortalPathSearch & search)
+{
+	const auto reservation = aiNk->memory->getOneWayPortalReservation(entrance->id);
+	if(!reservation)
+		return std::nullopt;
+
+	if(auto reservedPath = search(reservation))
+		return reservedPath;
+
+	logAi->debug(
+		"Clearing stale one-way portal %d reservation for hero %d",
+		entrance->id.getNum(),
+		reservation->getNum());
+	aiNk->memory->clearOneWayPortalReservation(entrance->id);
+	return std::nullopt;
 }
 
 std::optional<AIPath> findPortalProbePath(
@@ -340,37 +409,12 @@ std::optional<AIPath> findPortalProbePath(
 		});
 	}
 
-	const auto reservation = aiNk->memory->getOneWayPortalReservation(entrance->id);
-	if(reservation)
+	if(auto reservedPath = findReservedPortalPath(entrance, aiNk, [&](std::optional<ObjectInstanceID> requiredHero)
 	{
-		const auto * reservedHero = aiNk->cc->getHero(*reservation);
-		if(reservedHero
-			&& (aiNk->getHeroLockedReason(reservedHero) == HeroLockedReason::HERO_CHAIN
-				|| !reservedHero->movementPointsRemaining()))
-		{
-			logAi->trace(
-				"Keeping one-way portal %d reserved for exhausted hero %s until the next turn",
-				entrance->id.getNum(),
-				reservedHero->getNameTextID());
-			return std::nullopt;
-		}
-
-		if(auto reservedPath = findBestPortalPath(
-			paths,
-			aiNk,
-			isIdle,
-			std::nullopt,
-			reservation,
-			minimumStrength))
-		{
-			return reservedPath;
-		}
-
-		logAi->debug(
-			"Clearing stale one-way portal %d reservation for hero %d",
-			entrance->id.getNum(),
-			reservation->getNum());
-		aiNk->memory->clearOneWayPortalReservation(entrance->id);
+		return findBestPortalPath(paths, aiNk, isIdle, std::nullopt, requiredHero, minimumStrength);
+	}))
+	{
+		return reservedPath;
 	}
 
 	// a blind probe is a job for scouts; a main hero only goes when it has nothing left to do on this side
@@ -447,14 +491,23 @@ std::optional<AIPath> findPortalCrossingPath(
 	const auto paths = aiNk->pathfinder->getPathInfo(
 		entrance->visitablePos(),
 		aiNk->isObjectGraphAllowed());
-	// a hero no stronger than those already across can take nothing they can not
-	const auto path = townToTake
-		? findBestPortalPath(paths, aiNk, isIdle, HeroRole::MAIN, std::nullopt, getStrongestUnreturnedPortalHeroStrength(entrance, aiNk))
-		: findBestPortalPath(paths, aiNk, isIdle, HeroRole::MAIN, std::nullopt, std::nullopt, true);
-	if(!path || !isPortalLandingSafe(entrance, *path, aiNk))
-		return std::nullopt;
+	const auto search = [&](std::optional<ObjectInstanceID> requiredHero) -> std::optional<AIPath>
+	{
+		// a hero no stronger than those already across can take nothing they can not
+		const auto path = townToTake
+			? findBestPortalPath(paths, aiNk, isIdle, HeroRole::MAIN, requiredHero, getStrongestUnreturnedPortalHeroStrength(entrance, aiNk))
+			: findBestPortalPath(paths, aiNk, isIdle, HeroRole::MAIN, requiredHero, std::nullopt, true);
+		if(!path || !isPortalLandingSafe(entrance, *path, aiNk))
+			return std::nullopt;
 
-	return path;
+		return path;
+	};
+
+	// any other hero sent into the entrance would be rejected by the reservation
+	if(auto reservedPath = findReservedPortalPath(entrance, aiNk, search))
+		return reservedPath;
+
+	return search(std::nullopt);
 }
 
 /// Shortest step off the exit onto a plain unguarded tile, so that other heroes can arrive through the portal
@@ -605,6 +658,18 @@ void addOneWayPortalTasks(Goals::TGoalVec & tasks, const Nullkiller * aiNk)
 			continue;
 		}
 
+		// a visit already revealed that the channel has no exit; the callback can not tell it from an exit hidden in fog
+		const auto * entranceTeleport = dynamic_cast<const CGTeleport *>(entrance);
+		const auto knownChannel = entranceTeleport
+			? aiNk->memory->knownTeleportChannels.find(entranceTeleport->channel)
+			: aiNk->memory->knownTeleportChannels.end();
+		if(knownChannel != aiNk->memory->knownTeleportChannels.end()
+			&& knownChannel->second
+			&& knownChannel->second->passability == TeleportChannel::IMPASSABLE)
+		{
+			continue;
+		}
+
 		// a hero that can walk into the entrance again has found the way back
 		for(const ObjectInstanceID heroId : aiNk->memory->getUnreturnedOneWayPortalHeroes(entrance->id))
 		{
@@ -656,6 +721,14 @@ void addOneWayPortalTasks(Goals::TGoalVec & tasks, const Nullkiller * aiNk)
 		}
 
 		const bool probed = aiNk->memory->wasOneWayPortalProbed(entrance->id);
+		if(probed && areAllPortalExitsOccupied(entrance, aiNk))
+		{
+			logAi->debug(
+				"Suppressing traffic through one-way portal %d: own heroes stand on all its exits",
+				entrance->id.getNum());
+			continue;
+		}
+
 		const auto objectsBehind = probed
 			? getObjectsBehindPortal(entrance, aiNk)
 			: std::vector<const CGObjectInstance *>();
@@ -687,6 +760,10 @@ void addOneWayPortalTasks(Goals::TGoalVec & tasks, const Nullkiller * aiNk)
 				probeAllowed = false;
 			}
 		}
+
+		// any other hero sent into this entrance would be rejected by the reservation
+		if(isOneWayPortalReservationKept(entrance, aiNk))
+			continue;
 
 		auto path = probeAllowed
 			? findPortalProbePath(entrance, aiNk, reinforcementStrength, expeditionLost, isIdle, isFreeToLeave)
