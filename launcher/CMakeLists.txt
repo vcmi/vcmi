@@ -30,6 +30,7 @@ set(launcher_SRCS
 		mainwindow_moc.cpp
 		languages.cpp
 		updates/UpdateChecker.cpp
+		updates/UpdateInstaller.cpp
 		updates/UpdateView.cpp
 		prepare.cpp
 )
@@ -69,6 +70,7 @@ set(launcher_HEADERS
 		mainwindow_moc.h
 		languages.h
 		updates/UpdateChecker.h
+		updates/UpdateInstaller.h
 		updates/UpdateView.h
 		demo.h
 		main.h

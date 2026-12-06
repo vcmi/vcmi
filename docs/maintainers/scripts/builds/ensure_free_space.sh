@@ -19,16 +19,15 @@ while true; do
         break
     fi
 
-    # Pick the single oldest non-excluded file and delete it. NUL-delimited so
-    # paths with spaces / newlines are safe.
-    OLDEST=$(find "$TARGET_DIR" -type f ! -path "$EXCLUDE_DIR" -printf '%T@\t%p\0' \
-             | sort -zn | head -zn 1 | cut -z -f2-)
+    # Whole days are deleted, so that builds of a CI run are removed together with its build manifest
+    DAY=$(find "$TARGET_DIR" -type f ! -path "$EXCLUDE_DIR" -printf '%TF\n' | sort | head -n 1)
 
-    if [[ -z "$OLDEST" ]]; then
+    if [[ -z "$DAY" ]]; then
         echo "No deletable files remain; usage still $USAGE%"
         break
     fi
 
-    echo "Deleting: $OLDEST"
-    rm -f -- "$OLDEST" || break
+    echo "Deleting builds uploaded on $DAY"
+    # No file is older than DAY, so everything before the next midnight is from DAY
+    find "$TARGET_DIR" -type f ! -path "$EXCLUDE_DIR" ! -newermt "$(date -d "$DAY + 1 day" +%F)" -print -delete || break
 done
