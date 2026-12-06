@@ -172,8 +172,9 @@ namespace
 		const auto actionWeight = [&graph, &activeActionIds, shootActionWeight](size_t i)
 		{
 			const auto * action = graph->getNode(ET::NODE_ACTION, activeActionIds.at(i));
-			bool isShoot = action->rawAttributes().at(EU(AA::ACTION_TYPE)) == EU(S15::ActionType::SHOOT);
-			return isShoot ? shootActionWeight : 1.0;
+			const auto actionType = static_cast<S15::ActionType>(action->rawAttributes().at(EU(AA::ACTION_TYPE)));
+			bool isShootOrWait = actionType == S15::ActionType::SHOOT || actionType == S15::ActionType::WAIT;
+			return isShootOrWait ? shootActionWeight : 1.0;
 		};
 
 		// Greedy sample: argmax, first tie.
