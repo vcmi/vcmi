@@ -371,13 +371,20 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 							if(hero->visitablePos() != node->coord)
 							{
 								logAi->debug(
-									"Hero %s completed an interaction towards %s without occupying the tile. Replanning the remaining route.",
+									"Hero %s completed an interaction towards %s without occupying the tile.",
 									hero->getNameTextID(),
 									node->coord.toString());
 
 								// e.g. quest guard that is still closed or own hero standing on a teleport exit
 								if(aiGw->nullkiller->repeatsIdleInteraction(hero, node->coord))
 									throw cannotFulfillGoalException("Repeated interaction did not move the hero.");
+
+								// picked up resource or defeated monster no longer blocks an intermediate node, retry it
+								if(i > 0 && aiGw->cc->getVisitableObjs(node->coord).empty())
+								{
+									i++;
+									continue;
+								}
 
 								return;
 							}
