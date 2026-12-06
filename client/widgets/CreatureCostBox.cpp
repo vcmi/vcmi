@@ -21,7 +21,8 @@ CreatureCostBox::CreatureCostBox(Rect position, std::string titleText)
 	setRedrawParent(true);
 	pos = position + pos.topLeft();
 
-	title = std::make_shared<CLabel>(pos.w/2, 10, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, titleText);
+	if(!titleText.empty())
+		title = std::make_shared<CLabel>(pos.w/2, 10, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, titleText);
 }
 
 void CreatureCostBox::set(TResources res)
@@ -46,6 +47,7 @@ void CreatureCostBox::createItems(TResources res)
 
 	if(!resources.empty())
 	{
+		const int contentOffsetY = title ? 22 : 3;
 		int curx = pos.w / 2;
 		int spacing = 48;
 		int resourcesCount = static_cast<int>(resources.size());
@@ -61,8 +63,8 @@ void CreatureCostBox::createItems(TResources res)
 		//reverse to display gold as first resource
 		for(auto & currentRes : std::views::reverse(resources))
 		{
-			currentRes.second.first->moveBy(Point(curx + 2, 22));
-			currentRes.second.second->moveBy(Point(curx, 22));
+			currentRes.second.first->moveBy(Point(curx + 2, contentOffsetY));
+			currentRes.second.second->moveBy(Point(curx, contentOffsetY));
 			curx += spacing;
 		}
 	}
