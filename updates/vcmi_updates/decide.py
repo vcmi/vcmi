@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 
-from .platforms import (ARCHITECTURES, CHANNELS, COMMIT_PATTERN, DISTRIBUTIONS, OPERATING_SYSTEMS, lower_action,
-                        parse_version, platform_key)
+from .platforms import (ARCHITECTURES, BRANCH_CHANNELS, CHANNELS, COMMIT_PATTERN, DISTRIBUTIONS, OPERATING_SYSTEMS,
+                        lower_action, parse_version, platform_key)
 
 COMPARE_URL = "https://github.com/vcmi/vcmi/compare/{old}...{new}"
 
@@ -62,12 +62,11 @@ def _select_file(builds, dist, limit):
     return action, build_file
 
 
-def _decide_release(request, snapshot, allow_same_version):
+def _decide_release(request, snapshot):
     newer = [offered for offered in snapshot.releases
              if offered.release.status == "published"
              and offered.release.applies_to(request.os, request.key)
-             and (offered.release.version > request.version
-                  or (allow_same_version and offered.release.version == request.version))]
+             and offered.release.version > request.version]
     if not newer:
         return {"status": "none"}
 
@@ -91,9 +90,7 @@ def _decide_release(request, snapshot, allow_same_version):
 def _decide_branch(request, snapshot, branch):
     if request.dist not in DISTRIBUTION_ACTIONS:
         return {"status": "none"}
-    index = snapshot.branches.get(branch)
-    if index is None:
-        return {"status": "none"}
+    index = snapshot.branches[branch]
     found = index.latest.get((request.key, request.dist))
     if found is None:
         return {"status": "none"}
@@ -105,6 +102,7 @@ def _decide_branch(request, snapshot, branch):
     response = {
         "status": "update",
         "version": manifest.version,
+        "commit": manifest.commit,
         "date": manifest.date[:10],
         "action": DISTRIBUTION_ACTIONS[request.dist],
     }
@@ -117,9 +115,6 @@ def _decide_branch(request, snapshot, branch):
 
 def decide(request, snapshot):
     """Returns the response for a Request from parse_request(), as a JSON-serializable dict."""
-    channel = snapshot.channels.get(request.channel)
-    if channel is None:
-        return {"status": "none"}
-    if channel.source == "branch":
-        return _decide_branch(request, snapshot, channel.branch)
-    return _decide_release(request, snapshot, allow_same_version=request.channel != "stable")
+    if request.channel in BRANCH_CHANNELS:
+        return _decide_branch(request, snapshot, request.channel)
+    return _decide_release(request, snapshot)

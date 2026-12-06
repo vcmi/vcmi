@@ -703,8 +703,8 @@ end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
-  // Skip the custom page on upgrade
-  if IsUpgrade and Assigned(InstallModePage) and (CurPageID = InstallModePage.ID) then
+  // Skip the custom page on upgrade, and on silent runs that keep the directory given with /DIR
+  if (IsUpgrade or WizardSilent) and Assigned(InstallModePage) and (CurPageID = InstallModePage.ID) then
   begin
     Result := True;
     Exit;

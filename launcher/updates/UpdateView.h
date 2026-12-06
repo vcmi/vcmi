@@ -18,6 +18,7 @@ class UpdateView;
 }
 
 class UpdateChecker;
+class UpdateInstaller;
 
 /// Tab with the update found by UpdateChecker: notes, changelog and the way to update
 class UpdateView : public QWidget
@@ -26,6 +27,7 @@ class UpdateView : public QWidget
 
 	std::unique_ptr<Ui::UpdateView> ui;
 	UpdateChecker * checker;
+	UpdateInstaller * installer;
 
 	QUrl actionUrl;
 	QUrl actionFallbackUrl; ///< opened if no application can open actionUrl
