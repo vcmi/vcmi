@@ -146,12 +146,15 @@ protected:
 	ImagePath previewBackground; //optional background used in Shipyards
 	AnimationPath overlayAnimation; //waves animations
 	std::array<AnimationPath, PlayerColor::PLAYER_LIMIT_I> flagAnimations;
+	std::string nameTextID;
 	std::string dialogTitleTextID;
 	std::string buildButtonTooltipTextID;
 	std::string cancelButtonTooltipTextID;
 	
 public:
 	void initializeObject(CGBoat * object) const override;
+	bool hasNameTextID() const override;
+	std::string getNameTextID() const override;
 
 	/// Returns boat preview animation, for use in Shipyards
 	AnimationPath getBoatAnimationName() const;
