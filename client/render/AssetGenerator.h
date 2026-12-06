@@ -90,7 +90,7 @@ private:
 	CanvasPtr createMuPopUpCustom() const;
 	CanvasPtr createStackExperienceIcon(const std::string & iconId) const;
 	CanvasPtr createStackExperienceInactiveOverlay() const;
-	CanvasPtr createAdventureOptionsBackground(PlayerColor color) const;
+	CanvasPtr createAdventureOptionsBackground() const;
 	CanvasPtr createDeadCommanderOverlay() const;
 
 	void createPaletteShiftedSprites();
