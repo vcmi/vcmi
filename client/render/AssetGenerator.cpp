@@ -761,44 +761,75 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createSliderBar(bool brown, b
 
 	AnimationPath anim = brown ? AnimationPath::builtin("IGPCRDIV.DEF") : AnimationPath::builtin("SCNRBSL.DEF");
 
-	auto genSlider = [horizontal, length](std::shared_ptr<IImage> src, Canvas & canvas){
-		const int border = 6;
-		const int inner  = 4;
-		int pos = 0;
+	auto genSlider = [brown, horizontal, length](std::shared_ptr<IImage> src, Canvas & canvas){
+		// Slider source frames consist of two 2 px end caps and a 12 px center.
+		// Keeping the caps separate prevents their shadows from being tiled across a stretched slider.
+		const int border = 2;
+		const int inner = 12;
+		const int leadingLength = std::min(border, length);
+		const int trailingLength = std::min(border, length - leadingLength);
+		const int trailingPosition = length - trailingLength;
 
-		while (pos < length)
+		if(leadingLength > 0)
 		{
-			int remain = length - pos;
-			Rect c;
+			Rect source = horizontal ? Rect(0, 0, leadingLength, 16)	: Rect(0, 0, 16, leadingLength);
+			canvas.draw(src, Point(), source);
+		}
 
-			// FIRST segment → leading border + inner
-			if(pos == 0)
-			{
-				int w = std::min(remain, border + inner);
-				c = horizontal ? Rect(0, 0, w, 16)
-							: Rect(0, 0, 16, w);
-			}
-			// LAST segment → inner + trailing border
-			else if(remain <= border + inner)
-			{
-				int w = std::min(remain, border + inner);
-				c = horizontal ? Rect(16 - w, 0, w, 16)
-							: Rect(0, 16 - w, 16, w);
-			}
-			// MIDDLE → pure inner (no borders)
-			else
-			{
-				c = horizontal ? Rect(border, 0, inner, 16)
-							: Rect(0, border, 16, inner);
-			}
+		const int fillLength = trailingPosition - leadingLength;
+		if(fillLength > 0)
+		{
+			auto sourceImage = ENGINE->renderHandler().createImage(Point(16, 16), CanvasScalingPolicy::IGNORE);
+			auto sourceCanvas = sourceImage->getCanvas();
+			sourceCanvas.draw(src, Point());
 
-			canvas.draw(src,
-						horizontal ? Point(pos,0) : Point(0,pos),
-						c);
+			std::array<std::array<ColorRGBA, 16>, inner> fillPixels;
+			for(int sourcePosition = 0; sourcePosition < inner; ++sourcePosition)
+				for(int crossPosition = 0; crossPosition < 16; ++crossPosition)
+				{
+					Point sourcePoint = horizontal ? Point(border + sourcePosition, crossPosition) : Point(crossPosition, border + sourcePosition);
+					fillPixels[sourcePosition][crossPosition] = sourceCanvas.getPixel(sourcePoint);
+				}
 
-			// **Important**: advance by INNER for all but the last slice
-			if(remain > border + inner) pos += inner;
-			else break;
+			// A 16 px slider uses the original center unchanged. Longer sliders need a manually
+			// retouched fill because directly tiling or stretching the source exposes seams.
+			constexpr std::array<int, 8> texturePattern = { 6, 7, 8, 7, 6, 8, 6, 7 };
+			for(int position = 0; position < fillLength; ++position)
+			{
+				const int sourcePosition = position % inner;
+
+				for(int crossPosition = 0; crossPosition < 16; ++crossPosition)
+				{
+					Point destination = horizontal ? Point(leadingLength + position, crossPosition) : Point(crossPosition, leadingLength + position);
+					auto color = fillPixels[sourcePosition][crossPosition];
+					if(fillLength != inner && (crossPosition < border || crossPosition >= 16 - border))
+					{
+						// Repeat a clean center sample to keep stretched side edges continuous.
+						color = fillPixels[6][crossPosition];
+					}
+					else if(fillLength != inner && crossPosition >= border && crossPosition < 16 - border)
+					{
+						if(brown)
+						{
+							// Brown tolerates subtle pixel variation; the 2D pattern avoids visible rows and columns.
+							const auto textureIndex = (position * 5 + crossPosition * 3 + position / 7) % texturePattern.size();
+							color = fillPixels[texturePattern[textureIndex]][8];
+						}
+						else
+						{
+							// The same variation is high-contrast in blue and creates diagonal streaks, so use one clean pixel.
+							color = fillPixels[7][8];
+						}
+					}
+					canvas.drawPoint(destination, color);
+				}
+			}
+		}
+
+		if(trailingLength > 0)
+		{
+			Rect source = horizontal ? Rect(16 - trailingLength, 0, trailingLength, 16) : Rect(0, 16 - trailingLength, 16, trailingLength);
+			canvas.draw(src, horizontal ? Point(trailingPosition, 0) : Point(0, trailingPosition), source);
 		}
 	};
 
