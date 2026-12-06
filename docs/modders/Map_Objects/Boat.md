@@ -29,6 +29,10 @@
 	// Path to file that contains animated boat movement
 	"actualAnimation" : "",
 
+	// Optional movement sounds. If omitted, movement uses the sound of the terrain below the boat
+	"sounds" : {
+		"move" : [ "" ]
+	},
 	// Optional path to animation displayed in Shipyards. Group 0 is played in a loop.
 	// If omitted, group 7 of actualAnimation is used instead.
 	"previewAnimation" : "",

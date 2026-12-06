@@ -146,6 +146,7 @@ protected:
 	ImagePath previewBackground; //optional background used in Shipyards
 	AnimationPath overlayAnimation; //waves animations
 	std::array<AnimationPath, PlayerColor::PLAYER_LIMIT_I> flagAnimations;
+	AudioPath movementSound;
 	std::string nameTextID;
 	std::string dialogTitleTextID;
 	std::string buildButtonTooltipTextID;
@@ -162,6 +163,7 @@ public:
 	ImagePath getShipyardPreviewBackground() const;
 	const ResourceSet & getBoatCost() const;
 	EPathfindingLayer getLayer() const;
+	AudioPath getMovementSound() const;
 	std::string getShipyardDialogTitleTextID() const;
 	std::string getShipyardBuildButtonTooltipTextID() const;
 	std::string getShipyardCancelButtonTooltipTextID() const;

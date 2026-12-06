@@ -107,6 +107,14 @@
 						"type" : "string",
 						"format" : "soundFile"
 					}
+				},
+				"move" : {
+					"type" : "array",
+					"description" : "Movement sound used by transport objects",
+					"items" : {
+						"type" : "string",
+						"format" : "soundFile"
+					}
 				}
 			}
 		}
