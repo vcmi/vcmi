@@ -157,11 +157,11 @@ void CMapHandler::onBeforeHeroTeleported(const CGHeroInstance * obj, const int3 
 		observer->onBeforeHeroTeleported(obj, from, dest);
 }
 
-void CMapHandler::onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest)
+void CMapHandler::onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest, const EPathfindingLayer & layer)
 {
 	assert(obj->pos == dest);
 	for(auto * observer : observers)
-		observer->onHeroMoved(obj, from, dest);
+		observer->onHeroMoved(obj, from, dest, layer);
 }
 
 void CMapHandler::addMapObserver(IMapObjectObserver * object)

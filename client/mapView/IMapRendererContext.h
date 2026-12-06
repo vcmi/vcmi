@@ -59,11 +59,15 @@ public:
 	/// returns true if specified object is the currently active hero
 	virtual bool isActiveHero(const CGObjectInstance* obj) const = 0;
 
+	/// returns true if specified object should be redrawn above objects covering it
+	virtual bool isObjectOnTop(const CGObjectInstance * obj) const = 0;
+
 	/// Returns moveDir of hero that attacked this wandering monster, or -1 on failure
 	virtual int attackedMonsterDirection(const CGObjectInstance * wanderingMonster) const = 0;
 
 	virtual size_t objectGroupIndex(ObjectInstanceID objectID) const = 0;
 	virtual Point objectImageOffset(ObjectInstanceID objectID, const int3 & coordinates) const = 0;
+	virtual Point objectFlagOffset(ObjectInstanceID objectID) const = 0;
 
 	/// returns object animation transparency. IF set to 0, object will not be visible
 	virtual double objectTransparency(ObjectInstanceID objectID, const int3 & coordinates) const = 0;
