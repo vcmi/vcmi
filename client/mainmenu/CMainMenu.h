@@ -166,6 +166,10 @@ class CMainMenu final : public CIntObject, public std::enable_shared_from_this<C
 
 	std::vector<VideoPath> videoPlayList;
 
+	/// Connecting to a server thread needs no user input and cannot fail, so it does not need CSimpleJoinScreen
+	static bool connectsToOwnLocalServer(bool host, const std::string & server);
+	static void connectToLobby(bool host, const std::string & server, ui16 port);
+
 public:
 	CMainMenu();
 

@@ -430,21 +430,42 @@ void CMainMenu::makeActiveInterface()
 	menu->switchToTab(menu->getActiveTab());
 }
 
+bool CMainMenu::connectsToOwnLocalServer(bool host, const std::string & server)
+{
+	// a server process may fail to start, then only the cancel button of the window ends the connection attempts
+	return host && server.empty() && !settings["session"]["donotstartserver"].Bool() && !settings["server"]["useProcess"].Bool();
+}
+
+void CMainMenu::connectToLobby(bool host, const std::string & server, ui16 port)
+{
+	if(connectsToOwnLocalServer(host, server))
+		GAME->server().startLocalServerAndConnect(false);
+	else
+		ENGINE->windows().createAndPushWindow<CSimpleJoinScreen>(host, server, port);
+}
+
 void CMainMenu::openLobby(ESelectionScreen screenType, bool host, const std::vector<std::string> & names, ELoadMode loadMode, bool battleMode, bool hotseatMode, std::string server, ui16 port)
 {
+	// without the window a repeated click would start another server
+	if(connectsToOwnLocalServer(host, server) && GAME->server().getState() == EClientState::CONNECTING)
+		return;
+
 	GAME->server().resetStateForLobby(screenType == ESelectionScreen::newGame ? EStartMode::NEW_GAME : EStartMode::LOAD_GAME, screenType, EServerMode::LOCAL, names);
 	GAME->server().loadMode = loadMode;
 	GAME->server().hotseatMode = hotseatMode;
 	GAME->server().battleMode = battleMode;
 
-	ENGINE->windows().createAndPushWindow<CSimpleJoinScreen>(host, server, port);
+	connectToLobby(host, server, port);
 }
 
 void CMainMenu::openCampaignLobby(const std::string & campaignFileName, const std::string & campaignSet)
 {
+	if(connectsToOwnLocalServer(true, {}) && GAME->server().getState() == EClientState::CONNECTING)
+		return;
+
 	GAME->server().resetStateForLobby(EStartMode::CAMPAIGN, ESelectionScreen::campaignList, EServerMode::LOCAL, {});
 	GAME->server().campaignToStart = CServerHandler::CampaignToStart{campaignFileName, campaignSet};
-	ENGINE->windows().createAndPushWindow<CSimpleJoinScreen>();
+	connectToLobby(true, {}, 0);
 }
 
 void CMainMenu::openCampaignScreen(std::string name)
