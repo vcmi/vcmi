@@ -640,6 +640,8 @@
 			"noSpellHitAndRunRounds" : 0,
 			// Cost of surrendering is recruit cost of hero army divided by this value, before any discounts are applied
 			"surrenderCostDivisor" : 2.0,
+			// Battle is ended as a draw after this many rounds to prevent endless battles. 0 or negative value disables the limit
+			"maxRounds" : 1000,
 
 			// Positions of units on start of the combat
 			// If battle does not defines specific configuration, 'default' configuration will be used

@@ -47,7 +47,7 @@ class BattleFlowProcessor : boost::noncopyable
 	void tryPlaceMoats(const CBattleInfoCallback & battle);
 	void castOpeningSpells(const CBattleInfoCallback & battle);
 	void activateNextStack(const CBattleInfoCallback & battle);
-	void startNextRound(const CBattleInfoCallback & battle, bool isFirstRound);
+	bool startNextRound(const CBattleInfoCallback & battle, bool isFirstRound);
 
 	void removeObstacle(const CBattleInfoCallback & battle, const CObstacleInstance & obstacle);
 	void stackTurnTrigger(const CBattleInfoCallback & battle, const CStack * stack);
