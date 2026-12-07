@@ -364,7 +364,8 @@ public:
 			removeDecorativeTeleportsFromChannels();
 
 		h & towns;
-		h & artInstances;
+		if(!h.hasFeature(Handler::Version::COMPACT_SAVES))
+			h & artInstances;
 
 		// static members
 		h & obeliskCount;
