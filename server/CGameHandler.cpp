@@ -61,6 +61,8 @@
 #include "../lib/gameState/SaveMetadata.h"
 #include "../lib/json/JsonValidator.h"
 #include "../lib/gameState/UpgradeInfo.h"
+#include "../lib/ScopeGuard.h"
+#include "../lib/CThreadHelper.h"
 
 #include "../lib/mapping/CCastleEvent.h"
 #include "../lib/mapping/CMap.h"
@@ -999,8 +1001,15 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 	{
 		const auto savePath = SavegamePath::getPath(
 			*gameInfo().getStartInfo(), *gameInfo().getMapHeader(), "BeforeVisitSave");
-		save(savePath, PlayerColor::CANNOT_DETERMINE);
+		startBackgroundSave(savePath);
 	}
+
+	// save is written while the visit is processed and sent to the player, but no request
+	// that follows this movement can run before the save is complete
+	auto saveCompletion = vstd::makeScopeGuard([this]()
+	{
+		waitForBackgroundSave();
+	});
 
 	if (!transit && embarking)
 	{
@@ -1816,12 +1825,103 @@ void pruneAutosaves(const ResourcePath & currentAutosave, int countLimit)
 
 }
 
-void CGameHandler::save(const std::string & filename, PlayerColor playerToNotifyOnSuccess, int autosaveCountLimit)
+/// Chunks of a saved game, serialized but not compressed yet
+struct SerializedSave
+{
+	ResourcePath savePath;
+	boost::filesystem::path saveFile;
+	ScenarioListEntry entry;
+	std::vector<std::byte> header;
+	std::vector<std::byte> game;
+	std::vector<std::byte> replay;
+
+	/// Compresses and writes the save; safe to run on any thread
+	void write() const
+	{
+		CSaveFile save;
+		save.addChunk(SaveFileFormat::CHUNK_METADATA, entry.metadata.toBytes());
+		save.addChunk(SaveFileFormat::CHUNK_HEADER, header);
+		save.addChunk(SaveFileFormat::CHUNK_GAMESTATE, game);
+		save.addChunk(SaveFileFormat::CHUNK_REPLAY, replay);
+		save.write(saveFile);
+	}
+};
+
+std::unique_ptr<SerializedSave> CGameHandler::serializeSave(const std::string & filename)
 {
 	logGlobal->info("Saving to %s", filename);
-	ResourcePath savePath(filename, EResType::SAVEGAME);
-	const auto savefname = savePath.getOriginalName() + ".vsgm1";
+	auto result = std::make_unique<SerializedSave>();
+	result->savePath = ResourcePath(filename, EResType::SAVEGAME);
+	const auto savefname = result->savePath.getOriginalName() + ".vsgm1";
 
+	if(!CResourceHandler::get("local")->createResource(savefname))
+		throw std::runtime_error("Failed to create save file " + savefname);
+	result->saveFile = *CResourceHandler::get("local")->getResourceName(result->savePath);
+
+	CMemorySerializer header;
+	gameState().saveHeader(header.oser);
+	result->header = header.extractBuffer();
+
+	CMemorySerializer game;
+	CMemorySerializer replay;
+	gs->saveGame(game.oser, replay.oser);
+	logGlobal->info("Saving server state");
+	game.oser & *this;
+	result->game = game.extractBuffer();
+	result->replay = replay.extractBuffer();
+
+	result->entry.type = ScenarioListEntry::EType::SAVE;
+	result->entry.fileURI = result->savePath.getName();
+	result->entry.originalFileURI = result->savePath.getOriginalName();
+	result->entry.metadata = SaveMetadata::create(gameState());
+	return result;
+}
+
+void CGameHandler::finishSave(const SerializedSave & data, int autosaveCountLimit) const
+{
+	pruneAutosaves(data.savePath, autosaveCountLimit);
+	LastScenarios::rememberSave(data.entry);
+	logGlobal->info("Game has been successfully saved!");
+}
+
+void CGameHandler::startBackgroundSave(const std::string & filename)
+{
+	// a second writer would write the same file concurrently
+	assert(!backgroundSave.valid());
+
+	try
+	{
+		auto data = serializeSave(filename);
+		backgroundSave = std::async(std::launch::async, [data = std::move(data)]() mutable
+		{
+			setThreadName("backgroundSave");
+			data->write();
+			return std::move(data);
+		});
+	}
+	catch(const std::exception & e)
+	{
+		logGlobal->error("Failed to save game: %s", e.what());
+	}
+}
+
+void CGameHandler::waitForBackgroundSave()
+{
+	if(!backgroundSave.valid())
+		return;
+
+	try
+	{
+		finishSave(*backgroundSave.get(), 0);
+	}
+	catch(const std::exception & e)
+	{
+		logGlobal->error("Failed to save game: %s", e.what());
+	}
+}
+
+void CGameHandler::save(const std::string & filename, PlayerColor playerToNotifyOnSuccess, int autosaveCountLimit)
+{
 	std::string filenameWithoutPath;
 	auto pos = filename.find_last_of("/\\");
 	if (pos != std::string::npos)
@@ -1833,34 +1933,9 @@ void CGameHandler::save(const std::string & filename, PlayerColor playerToNotify
 
 	try
 	{
-		if(!CResourceHandler::get("local")->createResource(savefname))
-			throw std::runtime_error("Failed to create save file " + savefname);
-
-		CMemorySerializer header;
-		gameState().saveHeader(header.oser);
-
-		CMemorySerializer game;
-		CMemorySerializer replay;
-		gs->saveGame(game.oser, replay.oser);
-		logGlobal->info("Saving server state");
-		game.oser & *this;
-
-		ScenarioListEntry entry;
-		entry.type = ScenarioListEntry::EType::SAVE;
-		entry.fileURI = savePath.getName();
-		entry.originalFileURI = savePath.getOriginalName();
-		entry.metadata = SaveMetadata::create(gameState());
-
-		CSaveFile save;
-		save.addChunk(SaveFileFormat::CHUNK_METADATA, entry.metadata.toBytes());
-		save.addChunk(SaveFileFormat::CHUNK_HEADER, header.extractBuffer());
-		save.addChunk(SaveFileFormat::CHUNK_GAMESTATE, game.extractBuffer());
-		save.addChunk(SaveFileFormat::CHUNK_REPLAY, replay.extractBuffer());
-		const auto saveFile = *CResourceHandler::get("local")->getResourceName(savePath);
-		save.write(saveFile);
-
-		pruneAutosaves(savePath, autosaveCountLimit);
-		LastScenarios::rememberSave(entry);
+		auto data = serializeSave(filename);
+		data->write();
+		finishSave(*data, autosaveCountLimit);
 
 		if(playerToNotifyOnSuccess.isValidPlayer())
 		{
@@ -1868,7 +1943,6 @@ void CGameHandler::save(const std::string & filename, PlayerColor playerToNotify
 			iw.text.replaceRawString(filenameWithoutPath);
 			sendAndApply(iw);
 		}
-		logGlobal->info("Game has been successfully saved!");
 	}
 	catch(std::exception &e)
 	{
