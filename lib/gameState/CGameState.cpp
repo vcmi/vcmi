@@ -1858,7 +1858,8 @@ CArtifactInstance * CGameState::createArtifact(const ArtifactID & artID, const S
 
 void CGameState::saveHeader(BinarySerializer & h) const
 {
-	h & *getMapHeader();
+	// header is needed only to show saved game in lobby, texts of the entire map are part of the gamestate
+	h & getMapHeader()->copyWithOwnTextsOnly();
 	h & *getStartInfo();
 }
 

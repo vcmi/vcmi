@@ -111,6 +111,16 @@ bool TextLocalizationContainer::identifierExists(const TextIdentifier & UID) con
 	return stringsLocalizations.count(UID.get());
 }
 
+void TextLocalizationContainer::copyStrings(const TextLocalizationContainer & source, const std::set<std::string> & identifiers)
+{
+	for(const auto & identifier : identifiers)
+	{
+		auto it = source.stringsLocalizations.find(identifier);
+		if(it != source.stringsLocalizations.end())
+			stringsLocalizations[identifier] = it->second;
+	}
+}
+
 void TextLocalizationContainer::exportAllTexts(std::map<std::string, ExportedStrings> & storage, bool onlyMissing) const
 {
 	for (auto const & entry : stringsLocalizations)

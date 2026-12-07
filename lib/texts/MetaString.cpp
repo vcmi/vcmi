@@ -167,6 +167,11 @@ void MetaString::clear()
 	numbers.clear();
 }
 
+const std::vector<std::string> & MetaString::getTextIDs() const
+{
+	return stringsTextID;
+}
+
 bool MetaString::empty() const
 {
 	// resolving here would need a translator the callers do not have, and for map text the static

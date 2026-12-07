@@ -45,6 +45,13 @@ TEST_F(SaveGameTest, savedGameIsRestored)
 	startTestGame();
 	const auto saveFile = directory / "test.vsgm1";
 
+	// header chunk keeps only texts of the header, not of the entire map
+	map->texts->registerString("map", TextIdentifier("map.test.header.name"), "Map name");
+	map->texts->registerString("map", TextIdentifier("map.test.rumor"), "Rumor");
+	map->name = MetaString::createFromTextID("map.test.header.name");
+	map->translations["english"]["map.test.header.name"].String() = "Map name";
+	map->translations["english"]["map.test.rumor"].String() = "Rumor";
+
 	{
 		CMemorySerializer header;
 		gameState->saveHeader(header.oser);
@@ -76,6 +83,10 @@ TEST_F(SaveGameTest, savedGameIsRestored)
 	EXPECT_TRUE(headerChunk->isFullyRead());
 	EXPECT_EQ(loadedHeader.width, map->width);
 	EXPECT_EQ(loadedStartInfo.mapname, gameState->getStartInfo()->mapname);
+	EXPECT_EQ(loadedHeader.name.toString(loadedHeader.texts.get()), "Map name");
+	EXPECT_FALSE(loadedHeader.texts->identifierExists(TextIdentifier("map.test.rumor")));
+	EXPECT_TRUE(loadedHeader.translations["english"].Struct().count("map.test.header.name"));
+	EXPECT_FALSE(loadedHeader.translations["english"].Struct().count("map.test.rumor"));
 
 	auto loadedState = std::make_shared<CGameState>();
 	loadedState->preInit(&services);
