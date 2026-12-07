@@ -590,12 +590,16 @@ SDL_Window * ScreenHandler::createWindowImpl(Point dimensions, uint64_t flags, b
 			dimensions = heroes3Resolution;
 	}
 
-	// SDL3 no longer takes the position on creation, it has to be applied afterwards
-	SDL_Window * result = SDL_CreateWindow(GameConstants::VCMI_PROJECT_NAME_VERSIONED, dimensions.x, dimensions.y, flags);
+	SDL_PropertiesID properties = SDL_CreateProperties();
+	SDL_SetStringProperty(properties, SDL_PROP_WINDOW_CREATE_TITLE_STRING, GameConstants::VCMI_PROJECT_NAME_VERSIONED);
+	SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, dimensions.x);
+	SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, dimensions.y);
+	SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_X_NUMBER, positionFlags);
+	SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_Y_NUMBER, positionFlags);
+	SDL_SetNumberProperty(properties, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, flags);
 
-	if (result != nullptr)
-		SDL_SetWindowPosition(result, positionFlags, positionFlags);
-
+	SDL_Window * result = SDL_CreateWindowWithProperties(properties);
+	SDL_DestroyProperties(properties);
 	return result;
 }
 
