@@ -346,6 +346,10 @@ void CClient::handlePack(CPackForClient & pack)
 	logNetwork->trace("\tApplied on gs: %s", typeid(pack).name());
 	pack.visit(afterVisitor);
 	logNetwork->trace("\tMade second apply on cl: %s", typeid(pack).name());
+
+	// A resize deferred while the map renderer is busy is safe only after both phases of this pack are complete.
+	if(adventureInt)
+		adventureInt->applyPendingScreenResize();
 }
 
 void CClient::applyPackSilently(CPackForClient & pack)

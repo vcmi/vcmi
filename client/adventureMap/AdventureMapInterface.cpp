@@ -40,9 +40,11 @@
 #include "../CPlayerInterface.h"
 
 #include "../../lib/mapping/CMap.h"
+#include "../../lib/ConditionalWait.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/IGameSettings.h"
 #include "../../lib/StartInfo.h"
+#include "../../lib/UnlockGuard.h"
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/mapObjects/MapObjectDrawOrder.h"
@@ -1103,7 +1105,17 @@ void AdventureMapInterface::hotkeyScreenshotWholeMap()
 
 void AdventureMapInterface::onScreenResize()
 {
+	// The network thread may be waiting for an animation or transition snapshot in the middle of a netpack.
+	// Rebuilding now would terminate that work and initialize the new renderer from a half-applied pack.
+	if(GAME->map().hasOngoingAnimations())
+	{
+		screenResizePending = true;
+		return;
+	}
+
+	screenResizePending = false;
 	OBJECT_CONSTRUCTION;
+	const int3 previousMapViewCenter = mapViewCenter;
 
 	// remember our activation state and reactive after reconstruction
 	// since othervice activate() calls for created elements will bypass virtual dispatch
@@ -1129,13 +1141,44 @@ void AdventureMapInterface::onScreenResize()
 	else
 		widget->getInfoBar()->showSelection();
 
-	if (GAME->interface() && GAME->interface()->localState->getCurrentArmy())
-		widget->getMapView()->onCenteredObject(GAME->interface()->localState->getCurrentArmy());
+	widget->getMapView()->onCenteredTile(previousMapViewCenter);
 
 	adjustActiveness();
 
 	if (widgetActive)
 		activate();
+}
+
+void AdventureMapInterface::applyPendingScreenResize()
+{
+	if(!screenResizePending)
+		return;
+
+	assert(!GAME->map().hasOngoingAnimations());
+
+	if(ENGINE->amIGuiThread())
+	{
+		onScreenResize();
+		ENGINE->windows().totalRedraw();
+		return;
+	}
+
+	// Widget construction and GPU resources belong to the GUI thread. Keep this netpack at its
+	// completed boundary until that thread rebuilds the view, so the next pack cannot race the resize.
+	auto resizeWait = std::make_shared<ConditionalWait>();
+	resizeWait->setBusy();
+	ENGINE->dispatchMainThread([weakAdventure = std::weak_ptr<AdventureMapInterface>(adventureInt), resizeWait]()
+	{
+		if(auto strongAdventure = weakAdventure.lock())
+		{
+			strongAdventure->onScreenResize();
+			ENGINE->windows().totalRedraw();
+		}
+		resizeWait->setFree();
+	});
+
+	auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
+	resizeWait->waitWhileBusy();
 }
 
 bool AdventureMapInterface::isValidAdventureSpellTarget(int3 targetPosition) const
