@@ -21,6 +21,7 @@ protected:
 	const std::vector<std::byte> metadata = makeData(100, 1);
 	const std::vector<std::byte> header = makeData(5000, 2);
 	const std::vector<std::byte> gameState = makeData(200000, 3);
+	const std::vector<std::byte> replay = makeData(3000, 4);
 
 	static std::vector<std::byte> makeData(size_t size, int seed)
 	{
@@ -40,6 +41,7 @@ protected:
 		save.addChunk(SaveFileFormat::CHUNK_METADATA, metadata);
 		save.addChunk(SaveFileFormat::CHUNK_HEADER, header);
 		save.addChunk(SaveFileFormat::CHUNK_GAMESTATE, gameState);
+		save.addChunk(SaveFileFormat::CHUNK_REPLAY, replay);
 		save.write(saveFile);
 	}
 
@@ -70,6 +72,7 @@ TEST_F(SaveFileTest, chunksAreRestored)
 	EXPECT_EQ(loader.readChunk(SaveFileFormat::CHUNK_GAMESTATE), gameState);
 	EXPECT_EQ(loader.readChunk(SaveFileFormat::CHUNK_METADATA), metadata);
 	EXPECT_EQ(loader.readChunk(SaveFileFormat::CHUNK_HEADER), header);
+	EXPECT_EQ(loader.readChunk(SaveFileFormat::CHUNK_REPLAY), replay);
 }
 
 TEST_F(SaveFileTest, truncatedFileIsRejected)
@@ -98,7 +101,7 @@ TEST_F(SaveFileTest, corruptedChunkIsRejected)
 
 	CLoadFile loader(saveFile);
 	EXPECT_EQ(loader.readChunk(SaveFileFormat::CHUNK_METADATA), metadata);
-	EXPECT_THROW(loader.readChunk(SaveFileFormat::CHUNK_GAMESTATE), std::runtime_error);
+	EXPECT_THROW(loader.readChunk(SaveFileFormat::CHUNK_REPLAY), std::runtime_error);
 }
 
 TEST_F(SaveFileTest, unsupportedVersionsAreReported)

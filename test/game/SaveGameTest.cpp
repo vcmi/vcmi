@@ -49,12 +49,14 @@ TEST_F(SaveGameTest, savedGameIsRestored)
 		CMemorySerializer header;
 		gameState->saveHeader(header.oser);
 		CMemorySerializer game;
-		gameState->saveGame(game.oser);
+		CMemorySerializer replay;
+		gameState->saveGame(game.oser, replay.oser);
 
 		CSaveFile save;
 		save.addChunk(SaveFileFormat::CHUNK_METADATA, SaveMetadata::create(*gameState).toBytes());
 		save.addChunk(SaveFileFormat::CHUNK_HEADER, header.extractBuffer());
 		save.addChunk(SaveFileFormat::CHUNK_GAMESTATE, game.extractBuffer());
+		save.addChunk(SaveFileFormat::CHUNK_REPLAY, replay.extractBuffer());
 		save.write(saveFile);
 	}
 
@@ -80,6 +82,9 @@ TEST_F(SaveGameTest, savedGameIsRestored)
 	auto gameChunk = loader.openChunk(SaveFileFormat::CHUNK_GAMESTATE, loadedState.get());
 	loadedState->loadGame(gameChunk->iser);
 	EXPECT_TRUE(gameChunk->isFullyRead());
+	auto replayChunk = loader.openChunk(SaveFileFormat::CHUNK_REPLAY, nullptr);
+	loadedState->loadReplaySnapshots(replayChunk->iser);
+	EXPECT_TRUE(replayChunk->isFullyRead());
 	EXPECT_EQ(loadedState->day, gameState->day);
 	EXPECT_EQ(loadedState->getMap().width, map->width);
 	EXPECT_EQ(loadedState->players.size(), gameState->players.size());

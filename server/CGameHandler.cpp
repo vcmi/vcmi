@@ -1840,7 +1840,8 @@ void CGameHandler::save(const std::string & filename, PlayerColor playerToNotify
 		gameState().saveHeader(header.oser);
 
 		CMemorySerializer game;
-		gameState().saveGame(game.oser);
+		CMemorySerializer replay;
+		gs->saveGame(game.oser, replay.oser);
 		logGlobal->info("Saving server state");
 		game.oser & *this;
 
@@ -1854,6 +1855,7 @@ void CGameHandler::save(const std::string & filename, PlayerColor playerToNotify
 		save.addChunk(SaveFileFormat::CHUNK_METADATA, entry.metadata.toBytes());
 		save.addChunk(SaveFileFormat::CHUNK_HEADER, header.extractBuffer());
 		save.addChunk(SaveFileFormat::CHUNK_GAMESTATE, game.extractBuffer());
+		save.addChunk(SaveFileFormat::CHUNK_REPLAY, replay.extractBuffer());
 		const auto saveFile = *CResourceHandler::get("local")->getResourceName(savePath);
 		save.write(saveFile);
 
@@ -1912,6 +1914,12 @@ void CGameHandler::load(const StartInfo &info)
 		game->iser & *this;
 		if(!game->isFullyRead())
 			throw std::runtime_error("Error: saved game '" + info.mapname + "' contains unexpected data after game state!");
+
+		if(game->iser.hasFeature(ESerializationVersion::COMPACT_SAVES))
+		{
+			auto replay = lf.openChunk(SaveFileFormat::CHUNK_REPLAY, nullptr);
+			gs->loadReplaySnapshots(replay->iser);
+		}
 	}
 	logGlobal->info("Game has been successfully loaded!");
 

@@ -66,6 +66,7 @@
 #include "../rmg/CMapGenerator.h"
 #include "../serializer/CMemorySerializer.h"
 #include "../spells/CSpell.h"
+#include "../ScopeGuard.h"
 #include "UpgradeInfo.h"
 #include "mapObjects/CGPandoraBox.h"
 
@@ -1861,10 +1862,25 @@ void CGameState::saveHeader(BinarySerializer & h) const
 	h & *getStartInfo();
 }
 
-void CGameState::saveGame(BinarySerializer & h) const
+void CGameState::saveGame(BinarySerializer & h, BinarySerializer & replay)
 {
 	logGlobal->info("Saving game state");
+
+	std::vector<std::vector<std::byte>> snapshots = replayLog.extractSnapshots();
+	auto restoreSnapshots = vstd::makeScopeGuard([this, &snapshots]()
+	{
+		replayLog.restoreSnapshots(std::move(snapshots));
+	});
+
 	h & *this;
+	replay & snapshots;
+}
+
+void CGameState::loadReplaySnapshots(BinaryDeserializer & replay)
+{
+	std::vector<std::vector<std::byte>> snapshots;
+	replay & snapshots;
+	replayLog.restoreSnapshots(std::move(snapshots));
 }
 
 std::vector<std::byte> CGameState::saveToMemory()
