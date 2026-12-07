@@ -145,11 +145,7 @@ void AssetGenerator::initialize()
 
 	imageFiles[ImagePath::builtin("heroSlotsBlue.png")] = [this](){ return createHeroSlotsColored(PlayerColor(1));};
 
-	for (PlayerColor color(-1); color < PlayerColor::PLAYER_LIMIT; ++color)
-	{
-		std::string name = "AdventureOptionsBackground" + (color == -1 ? "" : "-" + color.toString());
-		imageFiles[ImagePath::builtin(name)] = [this, color](){ return createAdventureOptionsBackground(std::max(PlayerColor(0), color));};
-	}
+	imageFiles[ImagePath::builtin("AdventureOptionsBackground")] = [this](){ return createAdventureOptionsBackground(); };
 
 	createPaletteShiftedSprites();
 }
@@ -1419,23 +1415,24 @@ AssetGenerator::CanvasPtr AssetGenerator::createHeroSlotsColored(PlayerColor bac
 	return image;
 }
 
-AssetGenerator::CanvasPtr AssetGenerator::createAdventureOptionsBackground(PlayerColor color) const
+AssetGenerator::CanvasPtr AssetGenerator::createAdventureOptionsBackground() const
 {
-	auto locator = ImageLocator(ImagePath::builtin("ADVOPTS"), EImageBlitMode::COLORKEY);
-	std::shared_ptr<IImage> img = ENGINE->renderHandler().loadImage(locator);
-	img->playerColored(color);
+	auto source = ENGINE->renderHandler().loadImage(ImageLocator(ImagePath::builtin("ADVOPTS"), EImageBlitMode::COLORKEY));
+	constexpr int enhancedExtraWidth = 20;
+	auto image = createDialogBackground(source->dimensions() + Point(enhancedExtraWidth, 0), true);
+	Canvas canvas = image->getCanvas();
 
 	std::shared_ptr<IImage> backgroundImg = ENGINE->renderHandler().loadImage(ImageLocator(ImagePath::builtin("DiBoxBck"), EImageBlitMode::OPAQUE));
 	backgroundImg->adjustPalette(ColorFilter::genRangeShifter(0.f, 0.f, 0.f, 0.75f, 0.75f, 0.75f), 0); //darken
 
-	auto image = ENGINE->renderHandler().createImage(img->dimensions(), CanvasScalingPolicy::IGNORE);
-	Canvas canvas = image->getCanvas();
-	canvas.draw(img, Point(0, 0));
-
 	Point backgroundSize(189, 48);
 	for(int i = 0; i<5; i++)
+	{
 		for(int x = 0; x < backgroundSize.x; x += backgroundImg->width())
 			canvas.draw(backgroundImg, Point(78 + x, 25 + i * 58), Rect(0, 0, std::min(backgroundImg->width(), backgroundSize.x - x), std::min(backgroundImg->height(), backgroundSize.y)));
+
+		canvas.drawBorder(Rect(77, 24 + i * 58, backgroundSize.x + 2, backgroundSize.y + 2), ColorRGBA(128, 100, 75));
+	}
 
 	return image;
 }
