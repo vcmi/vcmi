@@ -53,6 +53,8 @@ struct AIPathNode : public CGPathNode
 	uint64_t armyLoss = 0;
 	uint32_t version = 0;
 	uint64_t storageOrder = std::numeric_limits<uint64_t>::max();
+	/// True when this path uses an airship, including one not built yet.
+	bool airshipMovement = false;
 
 	int16_t manaCost = 0;
 	DayFlags dayFlags = DayFlags::NONE;
@@ -70,6 +72,7 @@ struct AIPathNode : public CGPathNode
 		specialAction.reset();
 		armyLoss = 0;
 		chainOther = nullptr;
+		airshipMovement = false;
 		dayFlags = DayFlags::NONE;
 		dimensionDoorCasts = 0;
 		this->layer = layer;
@@ -312,7 +315,7 @@ public:
 	std::optional<AIPathNode *> getOrCreateNode(const int3 & coord, const EPathfindingLayer layer, const ChainActor * actor);
 	bool hasCurrentNodes(const int3 & pos) const;
 	void calculateChainInfo(std::vector<AIPath> & paths, const int3 & pos, bool isOnLand) const;
-	void calculatePathSummaries(std::vector<AIPathSummary> & summaries, const int3 & pos, bool isOnLand) const;
+	void appendPathSummaries(std::vector<AIPathSummary> & summaries, const int3 & pos, EPathfindingLayer layer) const;
 	bool calculatePathInfo(AIPath & path, const AIPathSummary & summary) const;
 	bool isTileAccessible(const HeroPtr & heroPtr, const int3 & pos, const EPathfindingLayer layer) const;
 	void setHeroes(HeroMap<HeroRole> heroes);

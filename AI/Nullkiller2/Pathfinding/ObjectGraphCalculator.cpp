@@ -297,7 +297,13 @@ void ObjectGraphCalculator::addObjectActor(const CGObjectInstance * obj)
 	objectActor->pos = objectActor->convertFromVisitablePos(visitablePos);
 	objectActor->initObj(randomizer);
 
-	if(aiNk->cc->getTile(visitablePos)->isWater())
+	if(const auto * boat = dynamic_cast<const CGBoat *>(obj))
+	{
+		auto * actorBoat = temporaryBoats.emplace_back(std::make_unique<CGBoat>(objectActor->cb)).get();
+		actorBoat->layer = boat->layer;
+		objectActor->setBoat(actorBoat);
+	}
+	else if(aiNk->cc->getTile(visitablePos)->isWater())
 	{
 		objectActor->setBoat(temporaryBoats.emplace_back(std::make_unique<CGBoat>(objectActor->cb)).get());
 	}
@@ -315,12 +321,12 @@ void ObjectGraphCalculator::addObjectActor(const CGObjectInstance * obj)
 	{
 		int3 virtualBoat = shipyard->bestLocation();
 			
-		addJunctionActor(virtualBoat, true);
+		addJunctionActor(virtualBoat, true, shipyard->getBoatLayer());
 		target->addVirtualBoat(virtualBoat, obj);
 	}
 }
 
-void ObjectGraphCalculator::addJunctionActor(const int3 & visitablePos, bool isVirtualBoat)
+void ObjectGraphCalculator::addJunctionActor(const int3 & visitablePos,	bool isVirtualBoat, EPathfindingLayer boatLayer)
 {
 	std::lock_guard lock(syncLock);
 
@@ -336,7 +342,9 @@ void ObjectGraphCalculator::addJunctionActor(const int3 & visitablePos, bool isV
 
 	if(isVirtualBoat || aiNk->cc->getTile(visitablePos)->isWater())
 	{
-		objectActor->setBoat(temporaryBoats.emplace_back(std::make_unique<CGBoat>(objectActor->cb)).get());
+		auto * actorBoat = temporaryBoats.emplace_back(std::make_unique<CGBoat>(objectActor->cb)).get();
+		actorBoat->layer = boatLayer;
+		objectActor->setBoat(actorBoat);
 	}
 
 	assert(objectActor->visitablePos() == visitablePos);

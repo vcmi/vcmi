@@ -116,6 +116,7 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	settings = std::make_unique<Settings>(cc->getStartInfo()->difficulty);
 
 	PathfinderOptions pathfinderOptions(*cc);
+	pathfinderOptions.useAirship = true;
 	pathfinderOptions.useTeleportTwoWay = true;
 	pathfinderOptions.useTeleportOneWay = false;
 	pathfinderOptions.useTeleportOneWayRandom = false;

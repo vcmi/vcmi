@@ -189,7 +189,7 @@ public:
 	void performObjectInteraction(const CGObjectInstance * obj, HeroPtr heroPtr);
 	bool makePossibleUpgrades(const CArmedInstance * obj);
 
-	HeroMovementResult moveHeroToTile(int3 dst, const HeroPtr & heroPtr);
+	HeroMovementResult moveHeroToTile(int3 dst, const HeroPtr & heroPtr, EPathfindingLayer layer = EPathfindingLayer::AUTO);
 	void buildStructure(const CGTownInstance * t, BuildingID building);
 
 	void lostHero(const HeroPtr & heroPtr) const; //should remove all references to hero (assigned tasks and so on)

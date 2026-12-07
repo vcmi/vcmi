@@ -40,7 +40,7 @@ namespace Goals
 		bool isObjectAffected(ObjectInstanceID id) const override;
 
 	private:
-		HeroMovementResult moveHeroToTile(AIGateway * aiGw, const CGHeroInstance * hero, const int3 & tile);
+		HeroMovementResult moveHeroToTile(AIGateway * aiGw, const CGHeroInstance * hero, const int3 & tile, EPathfindingLayer layer);
 	};
 }
 

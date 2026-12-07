@@ -120,9 +120,9 @@ void AIGateway::heroMoved(const TryMoveHero & details, bool verbose)
 		//make sure AI not attempt to visit used boat
 		validateObject(hero->getBoat());
 	}
-	else if(details.result == TryMoveHero::DISEMBARK && o1)
+	else if(details.result == TryMoveHero::DISEMBARK)
 	{
-		auto boat = dynamic_cast<const CGBoat *>(o1);
+		const auto * boat = dynamic_cast<const CGBoat *>(findObjectOfType(fromObjects, Obj::BOAT));
 		if(boat)
 			memorizeVisitableObj(boat, nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
 	}
@@ -1169,7 +1169,7 @@ std::vector<const CGObjectInstance *> AIGateway::getFlaggedObjects() const
 	return ret;
 }
 
-HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & heroPtr)
+HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & heroPtr, const EPathfindingLayer layer)
 {
 	// a reply sent earlier, e.g. to a level-up, may open another question on the server,
 	// which would reject the movement
@@ -1235,7 +1235,7 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 	else
 	{
 		CGPath path;
-		nullkiller->getPathsInfo(heroPtr.get())->getPath(path, dst);
+		nullkiller->getPathsInfo(heroPtr.get())->getPath(path, dst, layer);
 		if(path.nodes.empty())
 		{
 			logAi->debug("Hero %s has no current path to %s.", heroPtr->getNameTextID(), dst.toString());

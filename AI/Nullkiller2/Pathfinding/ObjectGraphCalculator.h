@@ -49,7 +49,7 @@ private:
 	bool isExtraConnection(float direct, float side1, float side2) const;
 	void removeExtraConnections();
 	void addObjectActor(const CGObjectInstance * obj);
-	void addJunctionActor(const int3 & visitablePos, bool isVirtualBoat = false);
+	void addJunctionActor(const int3 & visitablePos, bool isVirtualBoat = false, EPathfindingLayer boatLayer = EPathfindingLayer::SAIL);
 	ConnectionCostInfo getConnectionsCost(std::vector<AIPath> & paths) const;
 };
 
