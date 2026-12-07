@@ -45,6 +45,7 @@
 				"ignoreMuteSwitch",
 				"highscoreEntriesCap",
 				"highscoreStatisticEntriesCap",
+				"chatInputHistoryLimit",
 				"enableDiscordRichPresence"
 			],
 			"properties" : {
@@ -157,6 +158,10 @@
 				"highscoreStatisticEntriesCap" : {
 					"type" : "number",
 					"default" : 15
+				},
+				"chatInputHistoryLimit" : {
+					"type" : "number",
+					"default" : 10
 				},
 				"enableDiscordRichPresence" : {
 					"type" : "boolean",
