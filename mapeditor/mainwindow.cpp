@@ -826,6 +826,15 @@ static TModID templateModScope(const TModID & typeScope, const AnimationPath & a
 	return LIBRARY->modh->findResourceOrigin(sprite);
 }
 
+void EditorMainWindow::addHandlerIntoCatalog(const QString & groupName, const std::string & handler)
+{
+	for(auto ID : LIBRARY->objtypeh->knownObjects())
+	{
+		if(!catalog.count(ID) && LIBRARY->objtypeh->getObjectHandlerName(ID) == handler)
+			addGroupIntoCatalog(groupName, true, false, ID);
+	}
+}
+
 void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool useCustomName, bool staticOnly, int ID)
 {
 	if (LIBRARY->objtypeh->knownObjects().count(ID) == 0)
@@ -1086,6 +1095,12 @@ void EditorMainWindow::loadObjectsTree()
 	addGroupIntoCatalog(groups[QUESTS], true, false, Obj::BORDERGUARD);
 	addGroupIntoCatalog(groups[QUESTS], true, false, Obj::KEYMASTER);
 	addGroupIntoCatalog(groups[WOG_OBJECTS], true, false, Obj::WOG_OBJECT);
+	addHandlerIntoCatalog(groups[TOWNS], "shipyard");
+	addHandlerIntoCatalog(groups[OBJECTS], "market");
+	addHandlerIntoCatalog(groups[OBJECTS], "hillFort");
+	addHandlerIntoCatalog(groups[OBJECTS], "configurable");
+	addHandlerIntoCatalog(groups[GROUNDS], "terrain");
+	addHandlerIntoCatalog(groups[QUESTS], "questGate");
 	addGroupIntoCatalog(groups[OBSTACLES], true);
 	addGroupIntoCatalog(groups[OTHER], false);
 	}
