@@ -27,6 +27,7 @@ class HeroMovementController
 {
 	/// there is an ongoing movement loop, in one or another stage
 	bool duringMovement = false;
+	bool movementInfoInitialized = false;
 	/// movement was requested to be terminated, e.g. by player or due to inability to move
 	bool stoppingMovement = false;
 

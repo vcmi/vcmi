@@ -295,9 +295,15 @@ class CHallInterface : public CStatusbarWindow
 	std::shared_ptr<CLabel> title;
 	std::shared_ptr<CMinorResDataBar> resdatabar;
 	std::shared_ptr<CButton> exit;
+#ifdef VCMI_IOS
+	bool firstDrawCompleted = false;
+#endif
 
 public:
 	CHallInterface(const CGTownInstance * Town);
+#ifdef VCMI_IOS
+	void showAll(Canvas & canvas) override;
+#endif
 };
 
 ///  Window where you can decide to buy a building or not

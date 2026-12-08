@@ -30,12 +30,29 @@
 
 #include "lib/AsyncRunner.h"
 #include "lib/CConfigHandler.h"
+#include "lib/memory/MemoryBudget.h"
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_power.h>
+#include <cstdio>
+
+#ifdef VCMI_IOS
+template<typename... Args>
+static void logTouchTrace(const char * format, Args... args) noexcept
+{
+	try
+	{
+		logGlobal->info(format, args...);
+	}
+	catch(const std::bad_alloc &)
+	{
+		std::fputs("[touch-trace] logging skipped: bad_alloc\n", stderr);
+	}
+}
+#endif
 
 InputHandler::InputHandler()
 	: enableMouse(settings["input"]["enableMouse"].Bool())
@@ -305,6 +322,17 @@ bool InputHandler::ignoreEventsUntilInput()
 
 void InputHandler::preprocessEvent(const SDL_Event & ev)
 {
+#ifdef VCMI_IOS
+	if(ev.type == SDL_EVENT_WILL_ENTER_BACKGROUND)
+		logTouchTrace("[touch-trace] app=background");
+	else if(ev.type == SDL_EVENT_DID_ENTER_FOREGROUND)
+		logTouchTrace("[touch-trace] app=foreground");
+#endif
+	if(ev.type == SDL_EVENT_LOW_MEMORY)
+	{
+		MemoryBudget::instance().notifyPressureWarning(true);
+		return;
+	}
 	if(ev.type == SDL_EVENT_QUIT)
 	{
 		std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
@@ -456,6 +484,12 @@ void InputHandler::preprocessEvent(const SDL_Event & ev)
 		}
 		eventsQueue.push_back(ev);
 	}
+#ifdef VCMI_IOS
+	if(ev.type == SDL_EVENT_FINGER_DOWN)
+		logTouchTrace("[touch-trace] input=queued-down finger=%lld", static_cast<long long>(ev.tfinger.fingerID));
+	else if(ev.type == SDL_EVENT_FINGER_UP)
+		logTouchTrace("[touch-trace] input=queued-up finger=%lld", static_cast<long long>(ev.tfinger.fingerID));
+#endif
 }
 
 void InputHandler::fetchEvents()

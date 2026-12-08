@@ -38,6 +38,8 @@
 #include "../../lib/battle/BattleStateInfoForRetreat.h"
 #include "../../lib/battle/BattleInfo.h"
 #include "../../lib/CPlayerState.h"
+#include "../../lib/LoadMemoryTrace.h"
+#include "../../lib/memory/MemoryBudget.h"
 
 #include "AIGateway.h"
 #include "Goals/Goals.h"
@@ -901,6 +903,24 @@ void AIGateway::makeTurn()
 	{
 		auto day = cc->getCalendar().getCurrentDay();
 		logAi->info("Player %d (%s) starting turn, day %d", playerID, playerID.toString(), day);
+#ifdef VCMI_IOS
+		try
+		{
+			const auto memory = MemoryBudget::instance().observe();
+			logAi->info("[ai-memory] stage=turn.begin player=%d day=%d state=%d footprint_bytes=%llu headroom_bytes=%llu headroom_source=%d limit_bytes=%llu reserve_bytes=%llu pending_bytes=%llu pressure_warning=%d",
+				playerID.getNum(), day, static_cast<int>(memory.state),
+				static_cast<unsigned long long>(memory.sample.footprint.bytes.value_or(0)),
+				static_cast<unsigned long long>(memory.sample.headroom.bytes.value_or(0)), static_cast<int>(memory.sample.headroom.source),
+				static_cast<unsigned long long>(memory.calibratedLimitBytes),
+				static_cast<unsigned long long>(memory.reserveBytes),
+				static_cast<unsigned long long>(memory.pendingBytes), memory.pressureWarning);
+		}
+		catch(const std::bad_alloc &)
+		{
+			std::fputs("[ai-memory] turn sample unavailable\n", stderr);
+		}
+#endif
+		loadMemoryTrace::interactionCheckpoint(logAi, "ai.turn.begin");
 
 		std::shared_lock gsLock(CGameState::mutex);
 		cheatMapReveal(nullkiller);
@@ -911,6 +931,9 @@ void AIGateway::makeTurn()
 		nullkiller->makeTurn();
 		saveOneWayPortalState();
 		const auto timeElapsedMs = timeElapsed(start);
+#ifdef VCMI_IOS
+		nullkiller->releaseTurnWorkspace();
+#endif
 		if(timeElapsedMs > 5000)
 			logAi->warn("PERFORMANCE: NK2 makeTurn took %ld ms", timeElapsedMs);
 		else
@@ -922,6 +945,7 @@ void AIGateway::makeTurn()
 				logAi->warn("Hero %s has %d MP left", h->getNameTextID(), h->movementPointsRemaining());
 		}
 
+		loadMemoryTrace::interactionCheckpoint(logAi, "ai.turn.end-request");
 		endTurn();
 	}
 	catch (const InterruptionRequestedException &)

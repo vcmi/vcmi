@@ -190,6 +190,7 @@ set(vcmiclientcommon_SRCS
 	ArtifactsUIController.cpp
 	ClientLibraries.cpp
 	GameEngine.cpp
+	MemoryBudgetSetup.cpp
 	GameInstance.cpp
 	Translator.cpp
 	CPlayerInterface.cpp
@@ -284,6 +285,8 @@ set(vcmiclientcommon_HEADERS
 
 	mapView/IMapRendererContext.h
 	mapView/IMapRendererObserver.h
+	mapView/MapAmbientAnimationClock.h
+	mapView/MapAnimationCompletion.h
 	mapView/MapRenderer.h
 	mapView/MapRendererContext.h
 	mapView/MapRendererContextState.h
@@ -423,6 +426,8 @@ set(vcmiclientcommon_HEADERS
 	CMT.h
 	CPlayerInterface.h
 	GameEngine.h
+	MemoryBudgetSetup.h
+	LowMemoryRecoveryPolicy.h
 	GameEngineUser.h
 	ClientLibraries.h
 	GameInstance.h

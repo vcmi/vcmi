@@ -9,6 +9,7 @@
  */
 #include "StdInc.h"
 #include "CLogger.h"
+#include "SessionLogArchive.h"
 #include "../CThreadHelper.h"
 #include "../CConsoleHandler.h"
 
@@ -374,16 +375,21 @@ void CLogConsoleTarget::write(const LogRecord & record)
 		return;
 	}
 
-	os_log_t currentLog;
-	static std::unordered_map<std::string, decltype(currentLog)> logs;
-	const auto& domainName = record.domain.getName();
-	auto logIt = logs.find(domainName);
-	if (logIt != logs.end())
-		currentLog = logIt->second;
-	else
+	struct ConsoleLogs
 	{
-		currentLog = os_log_create(iOS_utils::bundleIdentifier(), domainName.c_str());
-		logs.insert({domainName, currentLog});
+		std::mutex mutex;
+		std::unordered_map<std::string, os_log_t> byDomain;
+	};
+	// UIKit can call exit while the local server is still logging its disconnect.
+	static auto & logs = *new ConsoleLogs;
+	os_log_t currentLog;
+	{
+		std::lock_guard lock(logs.mutex);
+		const auto & domainName = record.domain.getName();
+		auto [entry, inserted] = logs.byDomain.try_emplace(domainName);
+		if(inserted)
+			entry->second = os_log_create(iOS_utils::bundleIdentifier(), domainName.c_str());
+		currentLog = entry->second;
 	}
 	os_log_with_type(currentLog, type, "%{public}s", message.c_str());
 #else
@@ -420,24 +426,59 @@ const CColorMapping & CLogConsoleTarget::getColorMapping() const { return colorM
 void CLogConsoleTarget::setColorMapping(const CColorMapping & colorMapping) { this->colorMapping = colorMapping; }
 
 CLogFileTarget::CLogFileTarget(const boost::filesystem::path & filePath, bool append):
-	file(filePath.c_str(), append ? std::ios_base::app : std::ios_base::out)
+	filePath(filePath),
+	fileDescriptor(-1)
 {
+	bool appendSelected = append;
+	boost::filesystem::path trustedAppDirectory;
+#ifdef VCMI_IOS
+	if(const auto * documents = iOS_utils::documentsPath())
+		trustedAppDirectory = documents;
+#endif
+	SessionLogArchive::Descriptor descriptor(SessionLogArchive::openLogTarget(filePath, append, appendSelected, this->filePath, trustedAppDirectory));
 	formatter.setPattern("[%c] %l %n [%t] - %m");
+	if(descriptor && !append && appendSelected)
+		logGlobal->warn("File logging uses append mode; session rotation is unavailable or could not complete safely.");
+	fileDescriptor = descriptor.release();
 }
 
 void CLogFileTarget::write(const LogRecord & record)
 {
 	std::string message = formatter.format(record); //formatting is slow, do it outside the lock
 	std::lock_guard _(mx);
-	file << message << std::endl;
+	if(fileDescriptor == -1)
+		return;
+	message.push_back('\n');
+	std::size_t written = 0;
+	while(written < message.size())
+	{
+#if defined(_WIN32)
+		const auto count = ::_write(fileDescriptor, message.data() + written, static_cast<unsigned int>(std::min<std::size_t>(message.size() - written, std::numeric_limits<unsigned int>::max())));
+#else
+		const auto count = ::write(fileDescriptor, message.data() + written, message.size() - written);
+#endif
+		if(count < 0 && errno == EINTR)
+			continue;
+		if(count <= 0)
+			break;
+		written += static_cast<std::size_t>(count);
+	}
 }
 
 const CLogFormatter & CLogFileTarget::getFormatter() const { return formatter; }
 void CLogFileTarget::setFormatter(const CLogFormatter & formatter) { this->formatter = formatter; }
+const boost::filesystem::path & CLogFileTarget::getFilePath() const { return filePath; }
+bool CLogFileTarget::isOpen() const { return fileDescriptor != -1; }
 
 CLogFileTarget::~CLogFileTarget()
 {
-	file.close();
+#if defined(_WIN32)
+	if(fileDescriptor != -1)
+		::_close(fileDescriptor);
+#else
+	if(fileDescriptor != -1)
+		::close(fileDescriptor);
+#endif
 }
 
 LogRecord::LogRecord(const CLoggerDomain & domain, ELogLevel::ELogLevel level, const std::string & message)

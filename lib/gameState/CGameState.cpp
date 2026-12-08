@@ -1912,14 +1912,19 @@ void CGameState::loadFromMemory(std::vector<std::byte> data, std::shared_ptr<con
 void CGameState::loadGame(BinaryDeserializer & h)
 {
 	logGlobal->info("Loading game state...");
+	loadMemoryTrace::checkpoint(logGlobal, "state.deserialize.begin");
 	h & *this;
+	loadMemoryTrace::checkpoint(logGlobal, "state.deserialize.end");
+	replayLog.traceMemoryUsage("state.deserialize.end");
 
 	// older saves hold a separate copy of the campaign in each start info
 	if(!h.hasFeature(ESerializationVersion::CAMPAIGN_STATIC_DATA) && initialOpts->campState)
 		initialOpts->campState->setCampaign(scenarioOps->campState->getCampaignPtr());
 
 	// Runtime-only object, not serialized; rebuild from the loaded script source.
+	loadMemoryTrace::checkpoint(logGlobal, "state.script-dispatcher.begin");
 	mapEventDispatcher = LIBRARY->scripts()->createMapScriptDispatcher(*this, false);
+	loadMemoryTrace::checkpoint(logGlobal, "state.script-dispatcher.end");
 }
 
 const scripting::Pool & CGameState::getScriptContextPool() const

@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include <cstdint>
 #include "../../lib/int3.h"
 #include "../gui/CIntObject.h"
 
@@ -24,7 +25,12 @@ class MapViewActions : public CIntObject
 
 	Point dragDistance;
 	double pinchZoomFactor;
-
+#ifdef VCMI_IOS
+	uint32_t touchTraceLastPanLogTicks = 0;
+	uint32_t touchTracePanCount = 0;
+	int64_t touchTracePanDeltaX = 0;
+	int64_t touchTracePanDeltaY = 0;
+#endif
 	void handleHover(const Point & cursorPosition);
 
 public:

@@ -12,12 +12,15 @@
 
 #include "SDL_Extensions.h"
 
-#include "GameEngine.h"
+#include "lib/memory/MemoryBudget.h"
+#include "lib/ScopeGuard.h"
 #include "filters/xBRZ/xbrz.h"
 #include "filters/FSR/fsr_rcas.h"
 
 #include <tbb/parallel_for.h>
+#include <SDL3/SDL_init.h>
 #include <SDL3/SDL_surface.h>
+#include <mutex>
 
 SDLImageOptimizer::SDLImageOptimizer(SDL_Surface * surf, const Rect & virtualDimensions)
 	: surf(surf)
@@ -240,13 +243,75 @@ void SDLImageScaler::sharpenResult(float sharpness)
 	}
 }
 
+struct SDLImageScaler::DeferredSurfaces
+{
+	SDL_Surface * surface = nullptr;
+	SDL_Surface * result = nullptr;
+	DeferredSurfaces * next = nullptr;
+	static std::mutex mutex;
+	static DeferredSurfaces * pending;
+};
+
+std::mutex SDLImageScaler::DeferredSurfaces::mutex;
+SDLImageScaler::DeferredSurfaces * SDLImageScaler::DeferredSurfaces::pending = nullptr;
+
+void SDLImageScaler::disposeSurfaces(std::unique_ptr<DeferredSurfaces> node, SDL_Surface * surface, SDL_Surface * result) noexcept
+{
+	if(SDL_IsMainThread())
+	{
+		SDL_DestroySurface(surface);
+		SDL_DestroySurface(result);
+		return;
+	}
+	if(!surface && !result)
+		return;
+
+	// The node was allocated before scratch construction. Linking it cannot allocate,
+	// including when a worker is unwinding an allocation failure.
+	assert(node);
+	node->surface = surface;
+	node->result = result;
+	std::lock_guard lock(DeferredSurfaces::mutex);
+	node->next = DeferredSurfaces::pending;
+	DeferredSurfaces::pending = node.release();
+}
+
+void SDLImageScaler::drainDeferredSurfaces() noexcept
+{
+	assert(SDL_IsMainThread());
+	if(!SDL_IsMainThread())
+		return;
+
+	DeferredSurfaces * pending;
+	{
+		std::lock_guard lock(DeferredSurfaces::mutex);
+		pending = DeferredSurfaces::pending;
+		DeferredSurfaces::pending = nullptr;
+	}
+	while(pending)
+	{
+		std::unique_ptr<DeferredSurfaces> node(pending);
+		pending = node->next;
+		SDL_DestroySurface(node->surface);
+		SDL_DestroySurface(node->result);
+	}
+}
+
 SDLImageScaler::SDLImageScaler(SDL_Surface * surf)
 	:SDLImageScaler(surf, Rect(0,0,surf->w, surf->h), false)
 {
 }
 
 SDLImageScaler::SDLImageScaler(SDL_Surface * surf, const Rect & virtualDimensions, bool optimizeImage)
+	: deferredSurfaces(std::make_unique<DeferredSurfaces>())
 {
+	bool complete = false;
+	auto cleanup = vstd::makeScopeGuard([this, &complete]
+	{
+		if(!complete)
+			disposeSurfaces(std::move(deferredSurfaces), intermediate, ret);
+	});
+
 	if (optimizeImage)
 	{
 		SDLImageOptimizer optimizer(surf, virtualDimensions);
@@ -263,21 +328,20 @@ SDLImageScaler::SDLImageScaler(SDL_Surface * surf, const Rect & virtualDimension
 
 	if (intermediate == surf)
 	{
-		SDL_DestroySurface(intermediate);
+		SDL_DestroySurface(std::exchange(intermediate, nullptr));
 		intermediate = SDL_ConvertSurface(surf, SDL_PIXELFORMAT_ARGB8888);
+		if(!intermediate)
+			throw MemoryAllocationDeferred(static_cast<uint64_t>(surf->w) * surf->h * 4);
 	}
 
 	if (intermediate == surf)
 		throw std::runtime_error("Scaler uses same surface as input!");
+	complete = true;
 }
 
 SDLImageScaler::~SDLImageScaler()
 {
-	ENGINE->dispatchMainThread([surface = intermediate]()
-	{
-		// SDL_DestroySurface must be executed in main thread to avoid thread races to its internal state
-		SDL_DestroySurface(surface);
-	});
+	disposeSurfaces(std::move(deferredSurfaces), intermediate, ret);
 }
 
 SDL_Surface * SDLImageScaler::acquireResultSurface()

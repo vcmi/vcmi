@@ -15,6 +15,7 @@
 
 struct SDL_Surface;
 struct SDL_Texture;
+class ScreenDamage;
 class IImage;
 class IVideoInstance;
 enum EFonts : int8_t;
@@ -37,6 +38,9 @@ class Canvas
 	/// Target surface. Null when this canvas draws onto a GPU render target instead.
 	SDL_Surface * surface;
 
+	/// Damage tracker for the persistent software screen surface; absent for offscreen canvases.
+	std::shared_ptr<ScreenDamage> screenDamage;
+
 	/// GPU render target this canvas draws onto, or null for the software path.
 	/// The caller owns it; the canvas only references it.
 	SDL_Texture * renderTarget = nullptr;
@@ -53,13 +57,17 @@ class Canvas
 	Rect renderArea;
 
 	/// constructs canvas using existing surface. Caller maintains ownership on the surface
-	explicit Canvas(SDL_Surface * surface, CanvasScalingPolicy scalingPolicy);
+	explicit Canvas(SDL_Surface * surface, CanvasScalingPolicy scalingPolicy, std::shared_ptr<ScreenDamage> screenDamage = {});
 
 	/// constructs canvas drawing onto a GPU render target. Caller maintains ownership
 	Canvas(SDL_Texture * renderTarget, const Point & size, CanvasScalingPolicy scalingPolicy, bool ownsRenderTarget = false);
 
 	/// Makes the renderer draw onto this canvas' target, if it is not already doing so
 	void bindRenderTarget() const;
+
+	/// Record a software-surface write when this canvas targets the persistent screen.
+	void markScreenDamage(const Rect & area) const;
+	void markScreenDamageFull() const;
 
 	/// GPU counterpart of the canvas-to-canvas blits. blendMode is an SDL_BlendMode,
 	/// kept untyped so that this header does not have to pull in SDL
@@ -90,7 +98,7 @@ public:
 
 	/// constructs canvas using existing surface. Caller maintains ownership on the surface
 	/// Compatibility method. AVOID USAGE. To be removed once SDL abstraction layer is finished.
-	static Canvas createFromSurface(SDL_Surface * surface, CanvasScalingPolicy scalingPolicy);
+	static Canvas createFromSurface(SDL_Surface * surface, CanvasScalingPolicy scalingPolicy, std::shared_ptr<ScreenDamage> screenDamage = {});
 
 	/// constructs canvas drawing onto a GPU render target of the given size in logical units
 	static Canvas createFromRenderTarget(SDL_Texture * renderTarget, const Point & size, CanvasScalingPolicy scalingPolicy);

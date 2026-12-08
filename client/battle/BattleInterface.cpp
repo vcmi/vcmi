@@ -10,6 +10,8 @@
 #include "StdInc.h"
 #include "BattleInterface.h"
 
+#include <mutex>
+
 #include "BattleActionsController.h"
 #include "BattleAnimationClasses.h"
 #include "BattleConsole.h"
@@ -41,15 +43,42 @@
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/CStack.h"
 #include "../../lib/GameLibrary.h"
+#include "../../lib/LoadMemoryTrace.h"
 #include "../../lib/TerrainHandler.h"
 #include "../../lib/UnlockGuard.h"
 #include "../../lib/battle/CPlayerBattleCallback.h"
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/gameState/InfoAboutArmy.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
+#include "../../lib/memory/MemoryBudget.h"
 #include "../../lib/networkPacks/PacksForClientBattle.h"
 #include "../../lib/spells/CSpell.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
+
+namespace
+{
+void traceBattleMemory(const char * stage, const BattleID & battle, int64_t stack = -1, int action = -1) noexcept
+{
+	if constexpr(battleTrace::enabled)
+	{
+		try
+		{
+			const auto info = MemoryBudget::instance().observe();
+			battleTrace::write(logGlobal, "[battle-memory] stage=%s battle=%d stack=%lld action=%d footprint_known=%d footprint_bytes=%llu headroom_known=%d headroom_bytes=%llu pending_bytes=%llu",
+				stage, battle.getNum(), static_cast<long long>(stack), action, static_cast<int>(info.sample.footprint.bytes.has_value()),
+				static_cast<unsigned long long>(info.sample.footprint.bytes.value_or(0)),
+				static_cast<int>(info.sample.headroom.bytes.has_value()), static_cast<unsigned long long>(info.sample.headroom.bytes.value_or(0)),
+				static_cast<unsigned long long>(info.pendingBytes));
+			if(action == -1)
+				loadMemoryTrace::checkpoint(logGlobal, stage);
+		}
+		catch(const std::bad_alloc &)
+		{
+			std::fputs("[battle-memory] sample unavailable\n", stderr);
+		}
+	}
+}
+}
 
 BattleInterface::BattleInterface(const BattleID & battleID, const CCreatureSet *army1, const CCreatureSet *army2,
 		const CGHeroInstance *hero1, const CGHeroInstance *hero2,
@@ -65,6 +94,7 @@ BattleInterface::BattleInterface(const BattleID & battleID, const CCreatureSet *
 	, battleOpeningDelayActive(true)
 	, round(0)
 {
+	traceBattleMemory("open.begin", battleID);
 	if(spectatorInt)
 	{
 		curInt = spectatorInt;
@@ -90,11 +120,14 @@ BattleInterface::BattleInterface(const BattleID & battleID, const CCreatureSet *
 		siegeController.reset(new BattleSiegeController(*this, town));
 
 	windowObject = std::make_shared<BattleWindow>(*this);
+	traceBattleMemory("open.window", battleID);
 	projectilesController.reset(new BattleProjectileController(*this));
 	stacksController.reset( new BattleStacksController(*this));
+	traceBattleMemory("open.stacks", battleID);
 	actionsController.reset( new BattleActionsController(*this));
 	effectsController.reset(new BattleEffectsController(*this));
 	obstacleController.reset(new BattleObstacleController(*this));
+	traceBattleMemory("open.effects", battleID);
 
 	adventureInt->onAudioPaused();
 	ongoingAnimationsState.setBusy();
@@ -104,6 +137,7 @@ BattleInterface::BattleInterface(const BattleID & battleID, const CCreatureSet *
 	windowObject->updateQueue();
 
 	playIntroSoundAndUnlockInterface();
+	traceBattleMemory("open.ready", battleID);
 }
 
 bool BattleInterface::isInTacticsMode()
@@ -196,6 +230,7 @@ void BattleInterface::openingEnd()
 
 BattleInterface::~BattleInterface()
 {
+	traceBattleMemory("close.begin", battleID);
 	CPlayerInterface::battleInt = nullptr;
 
 	if (adventureInt)
@@ -235,10 +270,16 @@ void BattleInterface::stackActivated(const CStack *stack)
 
 void BattleInterface::stackMoved(const CStack *stack, const BattleHexArray & destHex, int distance, bool teleport)
 {
+	const auto started = battleTrace::now();
+	const auto stackID = stack->unitId();
+	battleTrace::write(logGlobal, "[battle-trace] stage=client.move.begin battle=%d stack=%u hexes=%zu teleport=%d",
+		battleID.getNum(), stackID, destHex.size(), teleport);
 	if (teleport)
 		stacksController->stackTeleported(stack, destHex, distance);
 	else
 		stacksController->stackMoved(stack, destHex, distance);
+	battleTrace::write(logGlobal, "[battle-trace] stage=client.move.end battle=%d stack=%u duration_us=%llu",
+		battleID.getNum(), stackID, battleTrace::elapsedUs(started, battleTrace::now()));
 }
 
 void BattleInterface::stacksAreAttacked(std::vector<StackAttackedInfo> attackedInfos)
@@ -334,6 +375,9 @@ void BattleInterface::gateStateChanged(const EGateState state)
 
 void BattleInterface::battleFinished(const BattleResult& br, QuestionID questionID)
 {
+	traceBattleMemory("result.begin", battleID);
+	battleTrace::write(logGlobal, "[battle-trace] stage=client.result.begin battle=%d winner=%d result=%d",
+		battleID.getNum(), static_cast<int>(br.winner), static_cast<int>(br.result));
 	checkForAnimations();
 	stacksController->setActiveStack(nullptr);
 
@@ -359,6 +403,8 @@ void BattleInterface::battleFinished(const BattleResult& br, QuestionID question
 			};
 		}
 		ENGINE->windows().pushWindow(wnd);
+		traceBattleMemory("result.pushed", battleID);
+		battleTrace::write(logGlobal, "[battle-trace] stage=client.result.pushed battle=%d", battleID.getNum());
 
 		curInt->waitWhileDialog(); // Avoid freeze when AI end turn after battle. Check bug #1897
 	}
@@ -642,6 +688,7 @@ void BattleInterface::trySetActivePlayer( PlayerColor player )
 
 void BattleInterface::activateStack()
 {
+	const auto started = battleTrace::now();
 	stacksController->activateStack();
 
 	const CStack * s = stacksController->getActiveStack();
@@ -653,6 +700,8 @@ void BattleInterface::activateStack()
 	fieldController->redrawBackgroundWithHexes();
 	actionsController->activateStack();
 	ENGINE->fakeMouseMove();
+	battleTrace::write(logGlobal, "[battle-trace] stage=client.control_ready battle=%d stack=%u ui_us=%llu",
+		battleID.getNum(), s->unitId(), battleTrace::elapsedUs(started, battleTrace::now()));
 }
 
 bool BattleInterface::makingTurn() const
@@ -672,12 +721,14 @@ std::shared_ptr<CPlayerBattleCallback> BattleInterface::getBattle() const
 
 void BattleInterface::endAction(const BattleAction &action)
 {
+	const auto started = battleTrace::now();
 	// deferred spell hit reactions (e.g. chain lightning) are left undriven; start them so the wait below completes them
 	if(!awaitingEvents.empty() && !hasAnimations())
 		executeStagedAnimations();
 
 	// it is possible that tactics mode ended while opening music is still playing
 	waitForAnimations();
+	const auto animationsFinished = battleTrace::now();
 
 	const CStack *stack = getBattle()->battleGetStackByID(action.stackNumber);
 
@@ -694,6 +745,12 @@ void BattleInterface::endAction(const BattleAction &action)
 	//we have activated next stack after sending request that has been just realized -> blockmap due to movement has changed
 	if(action.actionType == BattleActionID::HERO_SPELL)
 		fieldController->redrawBackgroundWithHexes();
+	battleTrace::write(logGlobal, "[battle-trace] stage=client.action.end battle=%d stack=%d action=%d animation_drain_us=%llu ui_us=%llu",
+		battleID.getNum(), action.stackNumber, static_cast<int>(action.actionType),
+		battleTrace::elapsedUs(started, animationsFinished), battleTrace::elapsedUs(animationsFinished, battleTrace::now()));
+	if constexpr(battleTrace::enabled)
+		if(actionMemoryCadence.end())
+			traceBattleMemory("action.end", battleID, action.stackNumber, static_cast<int>(action.actionType));
 }
 
 void BattleInterface::appendBattleLog(const std::string & newEntry)
@@ -703,6 +760,11 @@ void BattleInterface::appendBattleLog(const std::string & newEntry)
 
 void BattleInterface::startAction(const BattleAction & action)
 {
+	if constexpr(battleTrace::enabled)
+		if(actionMemoryCadence.begin(battleTrace::now()))
+			traceBattleMemory("action.begin", battleID, action.stackNumber, static_cast<int>(action.actionType));
+	battleTrace::write(logGlobal, "[battle-trace] stage=client.action.begin battle=%d stack=%d action=%d",
+		battleID.getNum(), action.stackNumber, static_cast<int>(action.actionType));
 	stacksController->startAction(action);
 
 	if (!action.isUnitAction())
@@ -794,10 +856,8 @@ void BattleInterface::startAutofighting()
 	curInt->isAutoFightOn = true;
 
 	// Runs on network thread so that the AI never runs concurrently with packs of this battle
-	auto task = [curInt = curInt, battleID = battleID, army1 = army1, army2 = army2, hero1 = attackingHeroInstance, hero2 = defendingHeroInstance, side = getBattle()->battleGetMySide()]()
+	auto task = [curInt = curInt, battleID = battleID, army1 = army1, army2 = army2, hero1 = attackingHeroInstance, hero2 = defendingHeroInstance, side = getBattle()->battleGetMySide()](std::unique_lock<std::mutex> & interfaceLock)
 	{
-		std::unique_lock interfaceLock(ENGINE->interfaceMutex);
-
 		// battle may have ended before this task ran
 		if(curInt->autofightingAI || !curInt->cb->getActiveBattles().count(battleID))
 			return;
@@ -823,7 +883,7 @@ void BattleInterface::startAutofighting()
 		// otherwise enemy is acting, AI will be activated via CPlayerInterface::activeStack
 	};
 
-	GAME->server().getNetworkHandler().post(task);
+	GAME->server().postGameplayTask(std::move(task));
 }
 
 void BattleInterface::castThisSpell(SpellID spellID)

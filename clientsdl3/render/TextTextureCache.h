@@ -33,18 +33,36 @@ class TextTextureCache
 	{
 		Key key;
 		std::shared_ptr<SDLImageShared> image;
+		size_t retainedBytes;
 	};
 
 	/// Most recently used first, so the tail is what gets dropped
 	std::list<Entry> order;
 	std::map<Key, std::list<Entry>::iterator> entries;
+	size_t retainedBytes = 0;
+	size_t byteLimit = std::numeric_limits<size_t>::max();
+
+	void erase(std::list<Entry>::iterator entry);
 
 public:
+	void setByteLimit(size_t bytes);
+	/// Removes unused strings on the render thread. Zero requests a full trim.
+	uint64_t reclaimMemory(uint64_t requestedBytes);
+
+	/// Reports image bytes under the rendering thread's interface lock.
+	void traceMemoryUsage() const;
+
 	/// Image holding the rendered string in white, or null if it could not be produced. Its top
 	/// left corner is the string's top left, so callers apply alignment themselves and tint it
 	/// to the desired color while drawing.
 	std::shared_ptr<SDLImageShared> getImage(EFonts font, const std::string & text);
 
+	static Point getRasterSize(const Point & pixels, int fontScale, int targetScale)
+	{
+		const Point size = pixels * targetScale / fontScale;
+		return Point(std::max(1, size.x), std::max(1, size.y));
+	}
+
 	/// Offset from the requested position to the string's top left, in scaled pixels
-	static Point getAlignmentOffset(EFonts font, ETextAlignment alignment, const std::string & text);
+	static Point getAlignmentOffset(const Point & size, ETextAlignment alignment);
 };

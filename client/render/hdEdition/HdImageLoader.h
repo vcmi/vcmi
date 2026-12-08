@@ -40,4 +40,6 @@ public:
 	std::shared_ptr<SDLImageShared> getImage(const ImagePath & path, const Point & fullSize, const Point & margins, bool shadow, bool overlay);
 	std::optional<std::tuple<ResourcePath, PakLoader::ArchiveEntry, PakLoader::ImageEntry>> find(const ImagePath & path);
 	bool exists(const ImagePath & path);
+	uint64_t reclaimMemory(uint64_t requestedBytes = 0);
+	void traceMemoryUsage() const;
 };

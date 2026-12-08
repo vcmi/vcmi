@@ -13,6 +13,7 @@
 #include "../mock/TinyMapGameTest.h"
 
 #include "../../lib/GameLibrary.h"
+#include "../../lib/callback/CCallback.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapping/TerrainTile.h"
@@ -22,6 +23,7 @@
 #include "../../lib/spells/adventure/AdventureSpellMechanics.h"
 #include "../../lib/bonuses/Bonus.h"
 #include "../../lib/pathfinder/CPathfinder.h"
+#include "../../lib/pathfinder/PathfinderCache.h"
 #include "../../lib/pathfinder/PathfinderOptions.h"
 #include "../../server/CGameHandler.h"
 
@@ -30,6 +32,51 @@ class HeroMovementTest : public TinyMapGameTest
 protected:
 	const Services * gameServices() override { return LIBRARY; }
 };
+
+TEST_F(HeroMovementTest, unusedPathGridsCanBeReleasedWithoutInvalidatingAnActiveReader)
+{
+	const PlayerColor player(0);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(player)
+		.hero(int3(10, 10, 0), HeroTypeID(0), player)
+		.hero(int3(15, 15, 0), HeroTypeID(1), player);
+	startWithMap(std::move(builder));
+	revealMap(player);
+	const auto callback = makeCallback(player);
+	PathfinderCache cache(callback.get(), PathfinderOptions(*callback));
+	const auto heroes = findAll<CGHeroInstance>();
+	ASSERT_EQ(heroes.size(), 2);
+
+	auto active = cache.getPathsInfo(heroes[0]);
+	const size_t gridBytes = active->nodes.num_elements() * sizeof(CGPathNode);
+	ASSERT_GT(gridBytes, 0);
+	const auto target = heroes[0]->visitablePos() + int3(0, 1, 0);
+	CGPath original;
+	ASSERT_TRUE(active->getPath(original, target));
+	const std::weak_ptr<const CPathsInfo> unused = cache.getPathsInfo(heroes[1]);
+	EXPECT_FALSE(unused.expired());
+	EXPECT_EQ(cache.releaseUnusedPaths(), gridBytes);
+	EXPECT_TRUE(unused.expired());
+	EXPECT_EQ(cache.getPathsInfo(heroes[0]), active);
+	CGPath preserved;
+	ASSERT_TRUE(active->getPath(preserved, target));
+	EXPECT_EQ(preserved.nodes.size(), original.nodes.size());
+	EXPECT_EQ(preserved.endPos(), original.endPos());
+
+	const std::weak_ptr<const CPathsInfo> formerlyActive = active;
+	active.reset();
+	cache.invalidatePaths();
+	EXPECT_FALSE(formerlyActive.expired());
+	EXPECT_EQ(cache.releaseUnusedPaths(), gridBytes);
+	EXPECT_TRUE(formerlyActive.expired());
+	EXPECT_EQ(cache.releaseUnusedPaths(), 0);
+
+	CGPath rebuilt;
+	ASSERT_TRUE(cache.getPathsInfo(heroes[0])->getPath(rebuilt, target));
+	EXPECT_EQ(rebuilt.nodes.size(), original.nodes.size());
+	EXPECT_EQ(rebuilt.endPos(), original.endPos());
+}
 
 /// Two towns that share an entrance tile, as found on some SoD maps. The pathfinder only considers the top town.
 TEST_F(HeroMovementTest, sharedEntranceInteractsOnlyWithTopTown)

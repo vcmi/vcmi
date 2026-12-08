@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <SDL3/SDL_touch.h>
 #include "lib/Point.h"
 
@@ -122,6 +123,11 @@ class InputSourceTouch
 
 	/// set if current touch is the second tap of a double tap, which allows one finger zoom instead of panning
 	bool doubleTapZoomCandidate;
+
+#ifdef VCMI_IOS
+	uint32_t touchTraceLastMotionLogTicks = 0;
+	uint32_t touchTraceMotionCount = 0;
+#endif
 
 	std::map<SDL_FingerID, float> motionAccumulatedX;
 	std::map<SDL_FingerID, float> motionAccumulatedY;

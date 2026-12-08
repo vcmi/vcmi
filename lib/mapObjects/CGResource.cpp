@@ -10,6 +10,7 @@
 
 #include "StdInc.h"
 #include "CGResource.h"
+#include "../LoadMemoryTrace.h"
 
 #include "../callback/IGameInfoCallback.h"
 #include "../callback/IGameEventCallback.h"
@@ -107,6 +108,7 @@ void CGResource::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 
 void CGResource::collectRes(IGameEventCallback & gameEvents, const PlayerColor & player) const
 {
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "visit.resource.begin");
 	gameEvents.giveResource(player, resourceID(), amount);
 	InfoWindow sii;
 	sii.player = player;
@@ -124,7 +126,9 @@ void CGResource::collectRes(IGameEventCallback & gameEvents, const PlayerColor &
 	sii.components.emplace_back(ComponentType::RESOURCE, resourceID(), amount);
 	sii.soundID = soundBase::pickup01 + gameEvents.getRandomGenerator().nextInt(6);
 	gameEvents.showInfoDialog(&sii);
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "visit.resource.info-sent");
 	gameEvents.removeObject(this, player);
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "visit.resource.removed");
 }
 
 void CGResource::battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const BattleResult &result) const

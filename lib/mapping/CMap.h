@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include "../LoadMemoryTrace.h"
+
 #include "CMapEvent.h"
 #include "CMapHeader.h"
 #include "TerrainTile.h"
@@ -322,6 +324,12 @@ public:
 	template <typename Handler>
 	void serialize(Handler &h)
 	{
+		const auto traceLoad = [&](const char * stage)
+		{
+			if(!h.saving && h.loadingGamestate)
+				loadMemoryTrace::checkpoint(logGlobal, stage);
+		};
+		traceLoad("map.header.begin");
 		h & static_cast<CMapHeader&>(*this);
 		h & triggeredEvents; //from CMapHeader
 		h & rumors;
@@ -331,6 +339,7 @@ public:
 		h & events;
 		h & grailPos;
 		h & artInstances;
+		traceLoad("map.artifacts.end");
 
 		if (h.saving)
 			h & heroesPool;
@@ -342,10 +351,14 @@ public:
 		}
 
 		//TODO: viccondetails
+		traceLoad("map.terrain.begin");
 		h & terrain;
+		traceLoad("map.terrain.end");
 		h & guardingCreaturePositions;
+		traceLoad("map.guarding.end");
 
 		h & objects;
+		traceLoad("map.objects.end");
 		h & heroesOnMap;
 
 		if(!h.saving)

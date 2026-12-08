@@ -29,18 +29,16 @@ void GpuResources::destroyRenderer()
 	if(!mainRenderer)
 		return;
 
+	{
+		std::lock_guard lock(pendingTextureMutex);
+		liveTextures.clear();
+		pendingTextureDestruction.clear();
+		++rendererGeneration;
+	}
+
 	SDL_DestroyRenderer(mainRenderer);
 	mainRenderer = nullptr;
-
-	// every texture created from the old renderer is now dangling - the upload texture went with
-	// it, and the generation tells every other owner to drop its pointer instead of freeing it
 	uploadTexture = nullptr;
-	++rendererGeneration;
-
-	// anything still queued here was also created from the old renderer and is dangling too;
-	// destroying it now would touch a texture that no longer exists, so just drop the queue
-	std::lock_guard lock(pendingTextureMutex);
-	pendingTextureDestruction.clear();
 }
 
 SDL_Texture * GpuResources::acquireUploadTexture(const Point & size)
@@ -69,25 +67,71 @@ SDL_Texture * GpuResources::acquireUploadTexture(const Point & size)
 	return uploadTexture;
 }
 
-void GpuResources::destroyTextureDeferred(SDL_Texture * texture)
+SDL_Texture * GpuResources::registerTexture(SDL_Texture * texture)
+{
+	if(!texture)
+		return nullptr;
+
+	assert(SDL_IsMainThread());
+	try
+	{
+		std::lock_guard lock(pendingTextureMutex);
+		liveTextures.insert(texture);
+	}
+	catch(const std::bad_alloc &)
+	{
+		SDL_DestroyTexture(texture);
+		SDL_OutOfMemory();
+		return nullptr;
+	}
+	return texture;
+}
+
+GpuResources::TextureUsage GpuResources::textureUsage()
+{
+	assert(SDL_IsMainThread());
+	const auto pixelBytes = [](const SDL_Texture * texture) -> uint64_t
+	{
+		if(!texture)
+			return 0;
+		return static_cast<uint64_t>(texture->w) * texture->h * SDL_BYTESPERPIXEL(texture->format);
+	};
+	std::lock_guard lock(pendingTextureMutex);
+	TextureUsage result;
+	result.liveCount = liveTextures.size();
+	result.pendingCount = pendingTextureDestruction.size();
+	result.uploadBytes = pixelBytes(uploadTexture);
+	for(const auto * texture : liveTextures)
+		result.liveBytes += pixelBytes(texture);
+	for(const auto * texture : pendingTextureDestruction)
+		result.pendingBytes += pixelBytes(texture);
+	return result;
+}
+
+void GpuResources::destroyTextureDeferred(SDL_Texture * texture, uint32_t textureGeneration) noexcept
 {
 	if(!texture)
 		return;
 
 	std::lock_guard lock(pendingTextureMutex);
-	pendingTextureDestruction.push_back(texture);
+	if(textureGeneration != rendererGeneration)
+		return;
+
+	// Both sets use the same allocator. Moving the node preserves its storage under memory pressure.
+	auto node = liveTextures.extract(texture);
+	if(node)
+		pendingTextureDestruction.insert(std::move(node));
 }
 
 size_t GpuResources::processPendingTextureDestruction()
 {
+	if(!SDL_IsMainThread())
+		return 0;
+
 	std::lock_guard lock(pendingTextureMutex);
-
 	const size_t destroyed = pendingTextureDestruction.size();
-
 	for(SDL_Texture * texture : pendingTextureDestruction)
 		SDL_DestroyTexture(texture);
-
 	pendingTextureDestruction.clear();
-
 	return destroyed;
 }

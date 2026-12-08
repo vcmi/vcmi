@@ -10,6 +10,7 @@
 #include "StdInc.h"
 #include "Canvas.h"
 #include "GpuResources.h"
+#include "ScreenDamage.h"
 
 #include "GameEngine.h"
 #include "../media/IVideoPlayer.h"
@@ -40,9 +41,10 @@ static void logGpuIssueOnce(const std::string & message)
 		logGlobal->error("GPU render path: %s", message);
 }
 
-Canvas::Canvas(SDL_Surface * surface, CanvasScalingPolicy scalingPolicy):
+Canvas::Canvas(SDL_Surface * surface, CanvasScalingPolicy scalingPolicy, std::shared_ptr<ScreenDamage> screenDamage):
 	scalingPolicy(scalingPolicy),
 	surface(surface),
+	screenDamage(std::move(screenDamage)),
 	renderArea(0,0, surface->w, surface->h)
 {
 	surface->refcount++;
@@ -51,6 +53,7 @@ Canvas::Canvas(SDL_Surface * surface, CanvasScalingPolicy scalingPolicy):
 Canvas::Canvas(const Canvas & other):
 	scalingPolicy(other.scalingPolicy),
 	surface(other.surface),
+	screenDamage(other.screenDamage),
 	renderTarget(other.renderTarget),
 	renderArea(other.renderArea)
 {
@@ -61,6 +64,7 @@ Canvas::Canvas(const Canvas & other):
 Canvas::Canvas(Canvas && other):
 	scalingPolicy(other.scalingPolicy),
 	surface(other.surface),
+	screenDamage(std::move(other.screenDamage)),
 	renderTarget(other.renderTarget),
 	ownsRenderTarget(other.ownsRenderTarget),
 	renderTargetGeneration(other.renderTargetGeneration),
@@ -116,9 +120,21 @@ Canvas::Canvas(SDL_Texture * renderTarget, const Point & size, CanvasScalingPoli
 {
 }
 
-Canvas Canvas::createFromSurface(SDL_Surface * surface, CanvasScalingPolicy scalingPolicy)
+Canvas Canvas::createFromSurface(SDL_Surface * surface, CanvasScalingPolicy scalingPolicy, std::shared_ptr<ScreenDamage> screenDamage)
 {
-	return Canvas(surface, scalingPolicy);
+	return Canvas(surface, scalingPolicy, std::move(screenDamage));
+}
+
+void Canvas::markScreenDamage(const Rect & area) const
+{
+	if(screenDamage)
+		screenDamage->mark(area);
+}
+
+void Canvas::markScreenDamageFull() const
+{
+	if(screenDamage)
+		screenDamage->markFull();
 }
 
 Canvas Canvas::createFromRenderTarget(SDL_Texture * renderTarget, const Point & size, CanvasScalingPolicy scalingPolicy)
@@ -228,6 +244,7 @@ void Canvas::applyGrayscale()
 	if(renderTarget)
 		return; // no GPU equivalent; only the puzzle map needs this and it stays software
 
+	markScreenDamage(renderArea);
 	CSDL_Ext::convertToGrayscale(surface, renderArea);
 }
 
@@ -238,8 +255,8 @@ Canvas::~Canvas()
 
 	// owners are released on whichever thread drops them, and a texture may only be
 	// destroyed on the rendering thread
-	if(ownsRenderTarget && renderTarget && renderTargetGeneration == GpuResources::get().generation())
-		GpuResources::get().destroyTextureDeferred(renderTarget);
+	if(ownsRenderTarget)
+		GpuResources::get().destroyTextureDeferred(renderTarget, renderTargetGeneration);
 }
 
 void Canvas::drawViaScratchSurface(const Point & pos, const Point & size, const std::function<void(SDL_Surface *)> & render)
@@ -266,6 +283,7 @@ void Canvas::draw(IVideoInstance & video, const Point & pos)
 		return;
 	}
 
+	markScreenDamageFull();
 	video.show(pos, surface);
 }
 
@@ -275,12 +293,15 @@ void Canvas::draw(const IImage& image, const Point & pos)
 	{
 		bindRenderTarget();
 
-		// an image that is still upscaling, or that the driver refused, has no texture yet
-		if(!image.drawTexture(GpuResources::get().renderer(), transformPos(pos), nullptr, getScalingFactor()))
+		// Memory-deferred draws retain their retry state without allocating a scratch copy.
+		const auto deferredBefore = ENGINE->renderHandler().getPlaceholderDrawCount().memoryDeferred;
+		if(!image.drawTexture(GpuResources::get().renderer(), transformPos(pos), nullptr, getScalingFactor())
+			&& ENGINE->renderHandler().getPlaceholderDrawCount().memoryDeferred == deferredBefore)
 			drawViaScratchSurface(pos, image.dimensions(), [&](SDL_Surface * target){ image.draw(target, Point(0, 0), nullptr, getScalingFactor()); });
 		return;
 	}
 
+	markScreenDamage(Rect(transformPos(pos), transformSize(image.dimensions())));
 	image.draw(surface, transformPos(pos), nullptr, getScalingFactor());
 }
 
@@ -293,11 +314,14 @@ void Canvas::draw(const std::shared_ptr<IImage>& image, const Point & pos)
 	if(renderTarget)
 	{
 		bindRenderTarget();
-		if(!image->drawTexture(GpuResources::get().renderer(), transformPos(pos), nullptr, getScalingFactor()))
+		const auto deferredBefore = ENGINE->renderHandler().getPlaceholderDrawCount().memoryDeferred;
+		if(!image->drawTexture(GpuResources::get().renderer(), transformPos(pos), nullptr, getScalingFactor())
+			&& ENGINE->renderHandler().getPlaceholderDrawCount().memoryDeferred == deferredBefore)
 			drawViaScratchSurface(pos, image->dimensions(), [&](SDL_Surface * target){ image->draw(target, Point(0, 0), nullptr, getScalingFactor()); });
 		return;
 	}
 
+	markScreenDamage(Rect(transformPos(pos), transformSize(image->dimensions())));
 	image->draw(surface, transformPos(pos), nullptr, getScalingFactor());
 }
 
@@ -311,11 +335,14 @@ void Canvas::draw(const std::shared_ptr<IImage>& image, const Point & pos, const
 	if(renderTarget)
 	{
 		bindRenderTarget();
-		if(!image->drawTexture(GpuResources::get().renderer(), transformPos(pos), &realSourceRect, getScalingFactor()))
+		const auto deferredBefore = ENGINE->renderHandler().getPlaceholderDrawCount().memoryDeferred;
+		if(!image->drawTexture(GpuResources::get().renderer(), transformPos(pos), &realSourceRect, getScalingFactor())
+			&& ENGINE->renderHandler().getPlaceholderDrawCount().memoryDeferred == deferredBefore)
 			drawViaScratchSurface(pos, sourceRect.dimensions(), [&](SDL_Surface * target){ image->draw(target, Point(0, 0), &realSourceRect, getScalingFactor()); });
 		return;
 	}
 
+	markScreenDamage(Rect(transformPos(pos), realSourceRect.dimensions()));
 	image->draw(surface, transformPos(pos), &realSourceRect, getScalingFactor());
 }
 
@@ -327,6 +354,7 @@ void Canvas::draw(const Canvas & image, const Point & pos)
 		return;
 	}
 
+	markScreenDamage(Rect(transformPos(pos), image.renderArea.dimensions()));
 	CSDL_Ext::blitSurface(image.surface, image.renderArea, surface, transformPos(pos));
 }
 
@@ -343,6 +371,7 @@ void Canvas::drawTransparent(const Canvas & image, const Point & pos, double tra
 	SDL_GetSurfaceBlendMode(image.surface, &oldMode);
 	SDL_SetSurfaceBlendMode(image.surface, SDL_BLENDMODE_BLEND);
 	SDL_SetSurfaceAlphaMod(image.surface, 255 * transparency);
+	markScreenDamage(Rect(transformPos(pos), image.renderArea.dimensions()));
 	CSDL_Ext::blitSurface(image.surface, image.renderArea, surface, transformPos(pos));
 	SDL_SetSurfaceAlphaMod(image.surface, 255);
 	SDL_SetSurfaceBlendMode(image.surface, oldMode);
@@ -359,6 +388,7 @@ void Canvas::drawScaled(const Canvas & image, const Point & pos, const Point & t
 		return;
 	}
 
+	markScreenDamage(targetArea);
 	SDL_Rect targetRect = CSDL_Ext::toSDL(targetArea);
 	SDL_BlitSurfaceScaled(image.surface, nullptr, surface, &targetRect, SDL_SCALEMODE_NEAREST);
 }
@@ -377,6 +407,7 @@ void Canvas::drawPoint(const Point & dest, const ColorRGBA & color)
 		SDL_RenderPoint(renderer, point.x, point.y);
 		return;
 	}
+	markScreenDamage(Rect(point.x, point.y, 1, 1));
 	CSDL_Ext::putPixelWithoutRefreshIfInSurf(surface, point.x, point.y, color.r, color.g, color.b, color.a);
 }
 
@@ -425,7 +456,14 @@ void Canvas::drawLine(const Point & from, const Point & dest, const ColorRGBA & 
 		return;
 	}
 
-	CSDL_Ext::drawLine(surface, transformPos(from), transformPos(dest), CSDL_Ext::toSDL(colorFrom), CSDL_Ext::toSDL(colorDest), getScalingFactor());
+	const Point physicalFrom = transformPos(from);
+	const Point physicalDest = transformPos(dest);
+	const int padding = getScalingFactor();
+	markScreenDamage(Rect(std::min(physicalFrom.x, physicalDest.x) - padding,
+		std::min(physicalFrom.y, physicalDest.y) - padding,
+		std::abs(physicalFrom.x - physicalDest.x) + 2 * padding + 1,
+		std::abs(physicalFrom.y - physicalDest.y) + 2 * padding + 1));
+	CSDL_Ext::drawLine(surface, physicalFrom, physicalDest, CSDL_Ext::toSDL(colorFrom), CSDL_Ext::toSDL(colorDest), getScalingFactor());
 }
 
 void Canvas::drawBorder(const Rect & target, const ColorRGBA & color, int width)
@@ -448,6 +486,7 @@ void Canvas::drawBorder(const Rect & target, const ColorRGBA & color, int width)
 		return;
 	}
 
+	markScreenDamage(realTarget.resize(std::max(1, width * getScalingFactor())));
 	CSDL_Ext::drawBorder(surface, realTarget.x, realTarget.y, realTarget.w, realTarget.h, CSDL_Ext::toSDL(color), width * getScalingFactor());
 }
 
@@ -484,6 +523,7 @@ void Canvas::drawBorderDashed(const Rect & target, const ColorRGBA & color)
 		return;
 	}
 
+	markScreenDamage(realTarget.resize(1));
 	CSDL_Ext::drawLineDashed(surface, realTarget.topLeft(),    realTarget.topRight(),    CSDL_Ext::toSDL(color));
 	CSDL_Ext::drawLineDashed(surface, realTarget.bottomLeft(), realTarget.bottomRight(), CSDL_Ext::toSDL(color));
 	CSDL_Ext::drawLineDashed(surface, realTarget.topLeft(),    realTarget.bottomLeft(),  CSDL_Ext::toSDL(color));
@@ -501,14 +541,17 @@ void Canvas::drawText(const Point & position, const EFonts & font, const ColorRG
 		if(image)
 		{
 			bindRenderTarget();
-			Point topLeft = transformPos(position) + TextTextureCache::getAlignmentOffset(font, alignment, text);
-			if(!image->drawTexture(GpuResources::get().renderer(), nullptr, topLeft, nullptr, colorDest, SDL_ALPHA_OPAQUE, EImageBlitMode::SIMPLE, ImageFlip{}))
+			const int fontScale = ENGINE->screenHandler().getScalingFactor();
+			const Point size = TextTextureCache::getRasterSize(image->dimensions(), fontScale, getScalingFactor());
+			const Point topLeft = transformPos(position) + TextTextureCache::getAlignmentOffset(size, alignment);
+			if(!image->scaledDrawTexture(GpuResources::get().renderer(), nullptr, size, topLeft, nullptr, colorDest, SDL_ALPHA_OPAQUE, EImageBlitMode::SIMPLE, ImageFlip{}))
 				logGpuIssueOnce("rendered text has no texture representation");
 		}
 		return;
 	}
 
 	const auto & fontPtr = ENGINE->renderHandler().loadFont(font);
+	markScreenDamageFull();
 
 	switch (alignment)
 	{
@@ -536,6 +579,7 @@ void Canvas::drawText(const Point & position, const EFonts & font, const ColorRG
 	}
 
 	const auto & fontPtr = ENGINE->renderHandler().loadFont(font);
+	markScreenDamageFull();
 
 	switch (alignment)
 	{
@@ -562,6 +606,7 @@ void Canvas::drawColor(const Rect & target, const ColorRGBA & color)
 		return;
 	}
 
+	markScreenDamage(realTarget);
 	CSDL_Ext::fillRect(surface, realTarget, CSDL_Ext::toSDL(color));
 }
 
@@ -581,6 +626,7 @@ void Canvas::drawColorBlended(const Rect & target, const ColorRGBA & color)
 		return;
 	}
 
+	markScreenDamage(realTarget);
 	CSDL_Ext::fillRectBlended(surface, realTarget, CSDL_Ext::toSDL(color));
 }
 
@@ -592,6 +638,7 @@ void Canvas::fillTexture(const std::shared_ptr<IImage>& image)
 		
 	Rect imageArea(Point(0, 0), image->dimensions());
 	const Point area = renderArea.dimensions();
+	markScreenDamageFull();
 
 	for (int y=0; y < area.y; y+= imageArea.h)
 	{

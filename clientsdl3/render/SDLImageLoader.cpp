@@ -14,6 +14,7 @@
 #include "SDLImage.h"
 
 #include "lib/Point.h"
+#include "lib/memory/MemoryBudget.h"
 
 #include <SDL3/SDL_surface.h>
 
@@ -26,19 +27,23 @@ SDLImageLoader::SDLImageLoader(SDLImageShared * Img):
 
 void SDLImageLoader::init(Point SpriteSize, Point Margins, Point FullSize, SDL_Color *pal)
 {
-	//Init image
-	image->surf = SDL_CreateSurface(SpriteSize.x, SpriteSize.y, SDL_PIXELFORMAT_INDEX8);
-	image->margins  = Margins;
+	const uint64_t bytes = static_cast<uint64_t>(std::max(0, SpriteSize.x)) * std::max(0, SpriteSize.y);
+	std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> surface(
+		SDL_CreateSurface(SpriteSize.x, SpriteSize.y, SDL_PIXELFORMAT_INDEX8), SDL_DestroySurface);
+	if(!surface)
+		throw MemoryAllocationDeferred(bytes);
+	std::unique_ptr<SDL_Palette, decltype(&SDL_DestroyPalette)> palette(
+		SDL_CreatePalette(DEFAULT_PALETTE_COLORS), SDL_DestroyPalette);
+	if(!palette)
+		throw MemoryAllocationDeferred(DEFAULT_PALETTE_COLORS * sizeof(SDL_Color));
+	SDL_SetPaletteColors(palette.get(), pal, 0, DEFAULT_PALETTE_COLORS);
+	if(!SDL_SetSurfacePalette(surface.get(), palette.get()) || !SDL_LockSurface(surface.get()))
+		throw MemoryAllocationDeferred(bytes);
+	// Publish only after allocation, palette attachment and locking have succeeded.
+	image->surf = surface.release();
+	image->margins = Margins;
 	image->fullSize = FullSize;
-
-	//Prepare surface
-	SDL_Palette * p = SDL_CreatePalette(DEFAULT_PALETTE_COLORS);
-	SDL_SetPaletteColors(p, pal, 0, DEFAULT_PALETTE_COLORS);
-	SDL_SetSurfacePalette(image->surf, p);
-	SDL_DestroyPalette(p);
-
-	SDL_LockSurface(image->surf);
-	lineStart = position = (ui8*)image->surf->pixels;
+	lineStart = position = static_cast<ui8 *>(image->surf->pixels);
 }
 
 inline void SDLImageLoader::load(size_t size, const ui8 * data)
@@ -67,8 +72,11 @@ inline void SDLImageLoader::endLine()
 
 SDLImageLoader::~SDLImageLoader()
 {
-	SDL_UnlockSurface(image->surf);
-	SDL_SetSurfaceColorKey(image->surf, true, 0);
+	if(image->surf)
+	{
+		SDL_UnlockSurface(image->surf);
+		SDL_SetSurfaceColorKey(image->surf, true, 0);
+	}
 	//TODO: RLE if compressed and bpp>1
 }
 

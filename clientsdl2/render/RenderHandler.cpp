@@ -56,9 +56,9 @@ void RenderHandler::notifyPlaceholderDrawn()
 	++placeholderDraws;
 }
 
-uint32_t RenderHandler::getPlaceholderDrawCount() const
+PlaceholderDrawCounts RenderHandler::getPlaceholderDrawCount() const
 {
-	return placeholderDraws;
+	return {placeholderDraws.load(), 0};
 }
 
 RenderHandler::RenderHandler()

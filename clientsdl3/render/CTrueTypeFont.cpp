@@ -22,10 +22,33 @@
 
 #include <SDL3/SDL_iostream.h>
 
-std::pair<std::unique_ptr<ui8[]>, ui64> CTrueTypeFont::loadData(const JsonNode & config)
+std::shared_ptr<const CTrueTypeFont::FontData> CTrueTypeFont::loadData(const JsonNode & config)
 {
-	std::string filename = "Data/" + config["file"].String();
-	return CResourceHandler::get()->load(ResourcePath(filename, EResType::TTF_FONT))->readAll();
+	const ResourcePath path("Data/" + config["file"].String(), EResType::TTF_FONT);
+	auto * resources = CResourceHandler::get();
+	const auto key = std::make_pair(resources->getFullFileURI(path), resources->getLastWriteTime(path));
+	static std::mutex mutex;
+	static std::map<std::pair<std::string, std::time_t>, std::weak_ptr<const FontData>> buffers;
+	std::lock_guard lock(mutex);
+
+	for(auto it = buffers.begin(); it != buffers.end();)
+		if(it->second.expired())
+			it = buffers.erase(it);
+		else
+			++it;
+
+	if(auto existing = buffers[key].lock())
+	{
+		logGlobal->info("[font-data] resource=%s bytes=%llu reused=1", key.first,
+			static_cast<unsigned long long>(existing->second));
+		return existing;
+	}
+
+	auto result = std::make_shared<const FontData>(resources->load(path)->readAll());
+	buffers[key] = result;
+	logGlobal->info("[font-data] resource=%s bytes=%llu reused=0", key.first,
+		static_cast<unsigned long long>(result->second));
+	return result;
 }
 
 int CTrueTypeFont::getPointSize(const JsonNode & config) const
@@ -44,7 +67,7 @@ TTF_Font * CTrueTypeFont::loadFont(const JsonNode &config)
 	if(!TTF_WasInit() && !TTF_Init())
 		throw std::runtime_error(std::string("Failed to initialize true type support: ") + SDL_GetError() + "\n");
 
-	return TTF_OpenFontIO(SDL_IOFromConstMem(data.first.get(), data.second), true, getPointSize(config["size"]));
+	return TTF_OpenFontIO(SDL_IOFromConstMem(data->first.get(), data->second), true, getPointSize(config["size"]));
 }
 
 int CTrueTypeFont::getFontStyle(const JsonNode &config) const

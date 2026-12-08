@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include "../lib/LoadMemoryTrace.h"
 #include "CServerHandler.h"
 
 #include "CPlayerInterface.h"
@@ -76,10 +77,47 @@
 
 #include <vcmi/events/EventBus.h>
 
+namespace
+{
+	class GameplayPackCallbackGuard
+	{
+		std::atomic<unsigned int> & activeCallbacks;
+		std::condition_variable & callbacksCondition;
+
+	public:
+		GameplayPackCallbackGuard(std::atomic<unsigned int> & activeCallbacks_, std::condition_variable & callbacksCondition_)
+			: activeCallbacks(activeCallbacks_), callbacksCondition(callbacksCondition_)
+		{
+			activeCallbacks.fetch_add(1, std::memory_order_acq_rel);
+		}
+
+		~GameplayPackCallbackGuard()
+		{
+			if (activeCallbacks.fetch_sub(1, std::memory_order_acq_rel) == 1)
+				callbacksCondition.notify_all();
+		}
+	};
+}
+
 
 CServerHandler::~CServerHandler()
 {
 	libraryReloadWait.requestTermination();
+	std::unique_lock<std::mutex> interfaceLock;
+	if (ENGINE)
+		interfaceLock = std::unique_lock<std::mutex>(ENGINE->interfaceMutex);
+
+	if (client && getState() == EClientState::GAMEPLAY)
+		gameplayRetiring = true;
+	setState(EClientState::DISCONNECTING);
+	if (gameplayReplayer)
+		gameplayReplayer->requestStop();
+	if (client)
+		client->finishGameplay();
+	closeConnection();
+	if (interfaceLock.owns_lock())
+		interfaceLock.unlock();
+
 	if (serverRunner)
 		serverRunner->shutdown();
 	stopNetwork();
@@ -87,7 +125,13 @@ CServerHandler::~CServerHandler()
 	if (serverRunner)
 		serverRunner->wait();
 	serverRunner.reset();
-	waitForNetworkThread();
+	waitForNetworkThread(false);
+
+	if (gameplayReplayer)
+	{
+		gameplayReplayer->waitForFinish();
+		gameplayReplayer.reset();
+	}
 }
 
 void CServerHandler::stopNetwork()
@@ -95,7 +139,7 @@ void CServerHandler::stopNetwork()
 	networkHandler->stop();
 }
 
-void CServerHandler::waitForNetworkThread()
+void CServerHandler::waitForNetworkThread(bool interfaceMutexHeld)
 {
 	if (threadNetwork.joinable())
 	{
@@ -103,7 +147,7 @@ void CServerHandler::waitForNetworkThread()
 			return;
 
 		//ENGINE->interfaceMutex must have been locked by the current thread, otherwise an unlock will cause undefined behavior
-		if(ENGINE)
+		if(ENGINE && interfaceMutexHeld)
 		{
 			auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
 			threadNetwork.join();
@@ -225,6 +269,7 @@ void CServerHandler::threadRunNetwork()
 
 void CServerHandler::resetStateForLobby(EStartMode mode, ESelectionScreen screen, EServerMode newServerMode, const std::vector<std::string> & playerNames)
 {
+	gameplayRetiring = false;
 	hostClientId = GameConnectionID::INVALID;
 	setState(EClientState::NONE);
 	serverMode = newServerMode;
@@ -266,6 +311,41 @@ GameChatHandler & CServerHandler::getGameChat()
 GlobalLobbyClient & CServerHandler::getGlobalLobby()
 {
 	return *lobbyClient;
+}
+
+void CServerHandler::postGameplayTask(std::function<void(std::unique_lock<std::mutex> &)> task)
+{
+	if (!client || gameplayRetiring)
+		return;
+
+	std::weak_ptr<CGameState> session = client->gameStatePtr();
+	networkHandler->post([this, session, task = std::move(task)]()
+	{
+		std::unique_lock interfaceLock(ENGINE->interfaceMutex);
+		const auto current = session.lock();
+		if (gameplayRetiring || !client || !current || current != client->gameStatePtr())
+			return;
+
+		// The AI releases the interface mutex while it thinks. Keep this session alive until it returns.
+		GameplayPackCallbackGuard callbackGuard(activeGameplayPackCallbacks, gameplayPackCallbacksCondition);
+		// Cancelling one game's AI must not stop the persistent network loop.
+		try
+		{
+			task(interfaceLock);
+		}
+		catch (const TerminationRequestedException &)
+		{
+			logGlobal->debug("Gameplay task stopped with gameplay");
+		}
+		catch (const std::exception & e)
+		{
+			logGlobal->error("Gameplay task failed: %s", e.what());
+		}
+		catch (...)
+		{
+			logGlobal->error("Gameplay task failed with an unknown exception");
+		}
+	});
 }
 
 INetworkHandler & CServerHandler::getNetworkHandler()
@@ -324,10 +404,11 @@ void CServerHandler::connectToServer(const std::string & addr, const ui16 port)
 
 void CServerHandler::onConnectionFailed(const std::string & errorMessage)
 {
-	assert(getState() == EClientState::CONNECTING);
 	std::unique_lock<std::mutex> interfaceLock;
 	if(ENGINE)
 		interfaceLock = std::unique_lock<std::mutex>(ENGINE->interfaceMutex);
+	if (getState() != EClientState::CONNECTING)
+		return;
 
 	if (isServerLocal())
 	{
@@ -367,6 +448,8 @@ void CServerHandler::onTimer()
 			ENGINE->windows().popWindows(1);
 		return;
 	}
+	if (getState() != EClientState::CONNECTING)
+		return;
 
 	assert(isServerLocal());
 	serverRunner->connect(*networkHandler, *this);
@@ -377,6 +460,11 @@ void CServerHandler::onConnectionEstablished(const NetworkConnectionPtr & netCon
 	std::unique_lock<std::mutex> interfaceLock;
 	if(ENGINE)
 		interfaceLock = std::unique_lock<std::mutex>(ENGINE->interfaceMutex);
+	if (getState() != EClientState::CONNECTING)
+	{
+		netConnection->close();
+		return;
+	}
 
 	if(getState() == EClientState::CONNECTION_CANCELLED)
 	{
@@ -520,8 +608,7 @@ void CServerHandler::sendClientConnecting() const
 
 void CServerHandler::sendClientDisconnecting()
 {
-	// FIXME: This is workaround needed to make sure client not trying to sent anything to non existed server
-	if(getState() == EClientState::DISCONNECTING)
+	if (getState() == EClientState::DISCONNECTING && !lowMemoryRecoveryActive)
 	{
 		assert(0);
 		return;
@@ -542,9 +629,11 @@ void CServerHandler::sendClientDisconnecting()
 		logNetwork->info("Sent leaving signal to the server");
 	}
 	sendLobbyPack(lcd);
-	networkConnection->close();
+	auto connection = std::move(networkConnection);
 	networkConnection.reset();
 	logicConnection.reset();
+	if (connection)
+		connection->close();
 	waitForServerShutdown();
 	GAME->libraries().requestReturnToHomeLibrary();
 }
@@ -732,6 +821,7 @@ bool CServerHandler::validateGameStart(bool allowOnlyAI) const
 
 void CServerHandler::sendStartGame(bool allowOnlyAI, bool verify) const
 {
+	loadMemoryTrace::checkpoint(logGlobal, "client.start-game.begin");
 	if(verify)
 		verifyStateBeforeStart(allowOnlyAI ? true : settings["session"]["onlyai"].Bool());
 
@@ -744,10 +834,12 @@ void CServerHandler::sendStartGame(bool allowOnlyAI, bool verify) const
 
 	if(!settings["session"]["headless"].Bool())
 	{
+		loadMemoryTrace::checkpoint(logGlobal, "client.loading-screen.begin");
 		if(si->campState && !si->campState->getCampaign().getLoadingBackground().empty())
 			ENGINE->windows().createAndPushWindow<CLoadingScreen>(si->campState->getCampaign().getLoadingBackground());
 		else
 			ENGINE->windows().createAndPushWindow<CLoadingScreen>();
+		loadMemoryTrace::checkpoint(logGlobal, "client.loading-screen.end");
 	}
 }
 
@@ -776,6 +868,7 @@ void CServerHandler::installLobbyTexts()
 
 void CServerHandler::startGameplay(std::shared_ptr<CGameState> gameState)
 {
+	gameplayRetiring = false;
 	if(GAME->mainmenu())
 		GAME->mainmenu()->disable();
 
@@ -846,6 +939,13 @@ void CServerHandler::showHighScoresAndEndGameplay(PlayerColor player, bool victo
 
 void CServerHandler::stopGameplay()
 {
+	gameplayRetiring = true;
+	if (client)
+	{
+		client->endNetwork();
+		client->finishGameplay();
+	}
+
 	// a running replay holds the live session hostage - it has to be gone before anything is torn down.
 	// Every caller of this method owns the interface mutex, which the replay thread needs to finish.
 	if(gameplayReplayer)
@@ -865,11 +965,113 @@ void CServerHandler::stopGameplay()
 		gameplayReplayer.reset();
 	}
 
+	waitForGameplayPackCallbacks();
+
 	// nothing renders this map's texts any more, and the next game must not see them
 	gameplayTextOverlays.clear();
+}
 
+void CServerHandler::waitForGameplayPackCallbacks()
+{
+	if (threadNetwork.joinable() && threadNetwork.get_id() == std::this_thread::get_id())
+		return;
+
+	auto wait = [this]()
+	{
+		std::unique_lock lock(gameplayPackCallbacksMutex);
+		while (activeGameplayPackCallbacks.load(std::memory_order_acquire) != 0)
+			gameplayPackCallbacksCondition.wait_for(lock, std::chrono::milliseconds(10));
+	};
+
+	if (ENGINE)
+	{
+		auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
+		wait();
+	}
+	else
+	{
+		wait();
+	}
+}
+
+bool CServerHandler::canRecoverFromLowMemory()
+{
+	if (lowMemoryRecoveryActive.load(std::memory_order_acquire) || !client || !client->gameStatePtr())
+		return false;
+
+	if (getState() != EClientState::GAMEPLAY || serverMode != EServerMode::LOCAL || !isServerLocal() || !logicConnection || !networkConnection)
+		return false;
+
+	const auto mode = getLoadMode();
+	return mode == ELoadMode::SINGLE || mode == ELoadMode::CAMPAIGN || mode == ELoadMode::TUTORIAL;
+}
+
+bool CServerHandler::requestLowMemoryRecovery()
+{
+	if (!canRecoverFromLowMemory())
+		return false;
+
+	recoveryLoadMode = getLoadMode();
+	lowMemoryRecoveryActive = true;
+	gameplayRetiring = true;
+	setState(EClientState::DISCONNECTING);
 	client->endNetwork();
 	client->finishGameplay();
+	if (gameplayReplayer)
+		gameplayReplayer->requestStop();
+
+	logGlobal->warn("Low memory: retiring the current game to the load selection; no save will be changed or loaded automatically");
+	return true;
+}
+
+bool CServerHandler::isLowMemoryRecoveryActive() const
+{
+	return lowMemoryRecoveryActive.load(std::memory_order_acquire);
+}
+
+bool CServerHandler::pollLowMemoryRecovery(bool openLoadScreen)
+{
+	if (!isLowMemoryRecoveryActive())
+		return false;
+
+	if (activeGameplayPackCallbacks.load(std::memory_order_acquire) != 0)
+		return true;
+	if (gameplayReplayer && gameplayReplayer->isActive())
+		return true;
+
+	completeLowMemoryRecovery(openLoadScreen);
+	return false;
+}
+
+void CServerHandler::completeLowMemoryRecovery(bool openLoadScreen)
+{
+	stopGameplay();
+	sendClientDisconnecting();
+	destroyGameplay();
+
+	lowMemoryRecoveryActive = false;
+	if (openLoadScreen)
+	{
+		showMainMenu();
+		CMainMenu::openLobby(ESelectionScreen::loadGame, true, {}, recoveryLoadMode, false);
+	}
+	logGlobal->info("Low-memory recovery retired gameplay; waiting for the player to choose a save");
+}
+
+void CServerHandler::drainLowMemoryRecoveryForShutdown()
+{
+	while (pollLowMemoryRecovery(false))
+	{
+		if (ENGINE)
+		{
+			auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		}
+		else
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		}
+	}
 }
 
 void CServerHandler::destroyGameplay()
@@ -910,6 +1112,8 @@ void CServerHandler::endCampaignScenario()
 	setState(EClientState::CAMPAIGN_SCENARIO_WON);
 	stopGameplay();
 	destroyGameplay();
+	// Accept the next scenario lobby reply on the existing connection.
+	gameplayRetiring = false;
 	showMainMenu();
 }
 
@@ -939,6 +1143,7 @@ void CServerHandler::restartGameplay()
 	destroyGameplay();
 
 	logicConnection->enterLobbyConnectionMode();
+	gameplayRetiring = false;
 }
 
 void CServerHandler::sendNextCampaignScenario() const
@@ -949,6 +1154,7 @@ void CServerHandler::sendNextCampaignScenario() const
 
 void CServerHandler::openNextCampaignScenarioLobby()
 {
+	gameplayRetiring = false;
 	logicConnection->enterLobbyConnectionMode();
 
 	// the lobby of the next scenario is set up as for a client that has just connected
@@ -1108,14 +1314,15 @@ public:
 	}
 };
 
-void CServerHandler::onPacketReceived(const std::shared_ptr<INetworkConnection> &, const std::vector<std::byte> & message)
+void CServerHandler::onPacketReceived(const std::shared_ptr<INetworkConnection> & connection, const std::vector<std::byte> & message)
 {
 	std::unique_lock<std::mutex> interfaceLock;
 	if(ENGINE)
 		interfaceLock = std::unique_lock<std::mutex>(ENGINE->interfaceMutex);
 
-	if(getState() == EClientState::DISCONNECTING)
+	if (connection != networkConnection || getState() == EClientState::DISCONNECTING || gameplayRetiring)
 		return;
+	GameplayPackCallbackGuard callbackGuard(activeGameplayPackCallbacks, gameplayPackCallbacksCondition);
 
 	auto pack = logicConnection->retrievePack(message);
 	ServerHandlerCPackVisitor visitor(*this);
@@ -1172,12 +1379,11 @@ void CServerHandler::onDisconnected(const std::shared_ptr<INetworkConnection> & 
 
 void CServerHandler::closeConnection()
 {
-	if(networkConnection)
-	{
-		networkConnection->close();
-		networkConnection.reset();
-	}
+	auto connection = std::move(networkConnection);
+	networkConnection.reset();
 	logicConnection.reset();
+	if(connection)
+		connection->close();
 }
 
 void CServerHandler::cancelConnection()
@@ -1258,6 +1464,8 @@ void CServerHandler::visitForClient(CPackForClient & clientPack)
 		auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
 		gameplayReplayer->waitForFinish();
 	}
+	if (gameplayRetiring || getState() == EClientState::DISCONNECTING)
+		return;
 
 	// not done in CGameState::apply() - lag compensation applies predictions and rollbacks there
 	if(client)
@@ -1298,6 +1506,9 @@ bool CServerHandler::inGame() const
 
 void CServerHandler::sendGamePack(const CPackForServer & pack) const
 {
+	if (gameplayRetiring || getState() == EClientState::DISCONNECTING)
+		return;
+
 	if (networkLagCompensator)
 		networkLagCompensator->tryPredictReply(pack);
 

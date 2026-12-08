@@ -17,6 +17,35 @@
 
 #include <SDL3_mixer/SDL_mixer.h>
 
+#include <chrono>
+#include <limits>
+
+namespace
+{
+uint64_t estimatedPcmBytes(MIX_Audio * audio)
+{
+	if(!audio)
+		return 0;
+	SDL_AudioSpec spec{};
+	const Sint64 frames = MIX_GetAudioDuration(audio);
+	if(frames <= 0 || !MIX_GetAudioFormat(audio, &spec) || spec.channels <= 0)
+		return 0;
+	const int sampleBytes = SDL_AUDIO_BYTESIZE(spec.format);
+	if(sampleBytes <= 0)
+		return 0;
+	const uint64_t bytesPerFrame = static_cast<uint64_t>(sampleBytes) * static_cast<uint64_t>(spec.channels);
+	const uint64_t frameCount = static_cast<uint64_t>(frames);
+	return frameCount > std::numeric_limits<uint64_t>::max() / bytesPerFrame
+		? std::numeric_limits<uint64_t>::max() : frameCount * bytesPerFrame;
+}
+
+void addSaturated(uint64_t & total, uint64_t value)
+{
+	total = value > std::numeric_limits<uint64_t>::max() - total
+		? std::numeric_limits<uint64_t>::max() : total + value;
+}
+}
+
 #define VCMI_SOUND_NAME(x)
 #define VCMI_SOUND_FILE(y) #y,
 
@@ -124,6 +153,126 @@ MIX_Audio * CSoundHandler::getSoundChunkCached(const AudioPath & sound)
 	return soundChunks[sound].first.get();
 }
 
+uint64_t CSoundHandler::reclaimIdleAudioMemory(uint64_t requestedBytes)
+{
+	// The cache and channel assignments are owned by the GUI thread. Mixer
+	// queries and detachment are thread-safe, but this keeps cache mutation
+	// serialized with playback setup and decoding.
+	if (std::this_thread::get_id() != ownerThread || !isInitialized())
+		return 0;
+
+	uint64_t reclaimedBytes = 0;
+	while (!requestedBytes || reclaimedBytes < requestedBytes)
+	{
+		auto victim = soundChunks.end();
+		for (auto it = soundChunks.begin(); it != soundChunks.end(); ++it)
+		{
+			auto * audio = it->second.first.get();
+			if (!audio)
+			{
+				victim = it;
+				break;
+			}
+
+			bool active = false;
+			for (auto * track : channels)
+			{
+				if (MIX_GetTrackAudio(track) == audio
+					&& (MIX_TrackPlaying(track) || MIX_TrackPaused(track)))
+				{
+					active = true;
+					break;
+				}
+			}
+			if (active)
+				continue;
+
+			// SDL3 tracks retain a reference to their assigned audio even after
+			// stopping; detach every idle reference before evicting the cache owner.
+			bool detached = true;
+			for (auto * track : channels)
+			{
+				if (MIX_GetTrackAudio(track) == audio && !MIX_SetTrackAudio(track, nullptr))
+				{
+					detached = false;
+					break;
+				}
+			}
+			if (detached)
+			{
+				victim = it;
+				break;
+			}
+		}
+
+		if (victim == soundChunks.end())
+			break;
+
+		MixChunkPtr releasedAudio = std::move(victim->second.first);
+		soundChunks.erase(victim);
+		if (releasedAudio)
+		{
+			const uint64_t estimate = estimatedPcmBytes(releasedAudio.get());
+			addSaturated(reclaimedBytes, estimate);
+			addSaturated(reclaimedPcmBytes, estimate);
+			releasedAudio.reset();
+		}
+	}
+	return reclaimedBytes;
+}
+
+CSoundHandler::MemoryStatistics CSoundHandler::memoryStatistics() const
+{
+	MemoryStatistics result;
+	if(std::this_thread::get_id() != ownerThread || !isInitialized())
+		return result;
+
+	enum { Cached = 1, Active = 2 };
+	// Every pointer here is owned by the cache or by a track. The mixer callback
+	// may concurrently drop the extra uncached owner, but it does not detach tracks.
+	std::map<MIX_Audio *, unsigned int> ownership;
+	for(const auto & entry : soundChunks)
+		if(auto * audio = entry.second.first.get())
+			ownership[audio] |= Cached;
+	for(auto * track : channels)
+	{
+		auto * audio = MIX_GetTrackAudio(track);
+		if(!audio)
+			continue;
+		auto & flags = ownership[audio];
+		if(MIX_TrackPlaying(track) || MIX_TrackPaused(track))
+		{
+			flags |= Active;
+			++result.activeChannels;
+		}
+	}
+
+	for(const auto & [audio, flags] : ownership)
+	{
+		const uint64_t bytes = estimatedPcmBytes(audio);
+		addSaturated(result.uniquePcmBytes, bytes);
+		if(flags & Cached)
+		{
+			addSaturated(result.cachedPcmBytes, bytes);
+			++result.cachedChunks;
+		}
+		if(flags & Active)
+		{
+			addSaturated(result.activePcmBytes, bytes);
+			++result.activeUniqueChunks;
+			if(!(flags & Cached))
+				addSaturated(result.activeOnlyPcmBytes, bytes);
+		}
+		if(!flags)
+			addSaturated(result.retainedOnlyPcmBytes, bytes);
+	}
+	result.decodeCalls = decodeCalls;
+	result.decodedPcmBytes = decodedPcmBytes;
+	result.decodeMicros = decodeMicros;
+	result.reclaimedPcmBytes = reclaimedPcmBytes;
+	return result;
+}
+
 // Allocate an SDL chunk and cache it.
 CSoundHandler::MixChunkPtr CSoundHandler::getSoundChunk(const AudioPath & sound)
 {
@@ -132,7 +281,11 @@ CSoundHandler::MixChunkPtr CSoundHandler::getSoundChunk(const AudioPath & sound)
 		auto data = CResourceHandler::get()->load(sound.addPrefix("SOUNDS/"))->readAll();
 		SDL_IOStream * ops = SDL_IOFromMem(data.first.get(), data.second);
 		// predecode, since the backing memory is released as soon as this method returns
+		const auto started = std::chrono::steady_clock::now();
 		MIX_Audio * chunk = MIX_LoadAudio_IO(getMixer(), ops, true, true); // will free ops
+		++decodeCalls;
+		decodeMicros += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - started).count();
+		addSaturated(decodedPcmBytes, estimatedPcmBytes(chunk));
 		return MixChunkPtr(chunk);
 	}
 	catch(std::exception & e)
@@ -149,7 +302,11 @@ CSoundHandler::MixChunkPtr CSoundHandler::getSoundChunk(std::pair<std::unique_pt
 		std::vector<ui8> startBytes = std::vector<ui8>(data.first.get(), data.first.get() + std::min(static_cast<si64>(100), data.second));
 
 		SDL_IOStream * ops = SDL_IOFromMem(data.first.get(), data.second);
+		const auto started = std::chrono::steady_clock::now();
 		MIX_Audio * chunk = MIX_LoadAudio_IO(getMixer(), ops, true, true); // will free ops
+		++decodeCalls;
+		decodeMicros += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - started).count();
+		addSaturated(decodedPcmBytes, estimatedPcmBytes(chunk));
 		return MixChunkPtr(chunk);
 	}
 	catch(std::exception & e)

@@ -10,8 +10,13 @@
 #pragma once
 
 #include "GameEngineUser.h"
+#ifdef VCMI_IOS
+#include "LowMemoryRecoveryPolicy.h"
+#endif
 
 #include "../lib/texts/CompositeTranslator.h"
+
+#include <optional>
 
 class CServerHandler;
 class GlobalLobbyClient;
@@ -45,6 +50,11 @@ class GameInstance final : boost::noncopyable, public IGameEngineUser
 	std::shared_ptr<CMainMenu> mainMenuInstance;
 	std::unique_ptr<CMainMenuConfig> mainMenuConfigInstance;
 	CPlayerInterface * interfaceInstance;
+	std::optional<bool> deferredShutdown;
+#ifdef VCMI_IOS
+	LowMemoryRecoveryPolicy lowMemoryRecovery;
+	LowMemoryRecoveryPolicy::Clock::time_point nextMemoryRecoverySample{};
+#endif
 
 	void pauseAutoSave();
 	/// Reloads library of the active preset if current library has other mods, keeping the active tab of the main menu
@@ -82,6 +92,7 @@ public:
 	void onUpdate() final;
 	bool capturedAllEvents() final;
 	bool wantsFrameRendered() final;
+	bool frameRenderingSuspended() const final;
 	void onShutdownRequested(bool askForConfirmation) final;
 	void onAppPaused() final;
 };

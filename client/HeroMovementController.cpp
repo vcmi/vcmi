@@ -33,6 +33,7 @@
 #include "../lib/networkPacks/PacksForClient.h"
 #include "../lib/RoadHandler.h"
 #include "../lib/TerrainHandler.h"
+#include "../lib/battle/BattleTrace.h"
 
 bool HeroMovementController::isHeroMovingThroughGarrison(const CGHeroInstance * hero, const CArmedInstance * garrison) const
 {
@@ -59,6 +60,7 @@ void HeroMovementController::onPlayerTurnStarted()
 	assert(stoppingMovement == false);
 	duringMovement = false;
 	currentlyMovingHero = nullptr;
+	movementInfoInitialized = false;
 }
 
 void HeroMovementController::onBattleStarted()
@@ -179,10 +181,28 @@ void HeroMovementController::onTryMoveHero(const CGHeroInstance * hero, const Tr
 		hero->convertToVisitablePos(details.start),
 		hero->convertToVisitablePos(details.end)
 	};
+	const auto stepBegin = battleTrace::now();
 	adventureInt->onMapTilesChanged(changedTiles);
-	adventureInt->onHeroMovementStarted(hero);
+	const auto mapTilesUpdated = battleTrace::now();
+	bool deferStepUi = false;
+#ifdef VCMI_IOS
+	// Match the known 1.7.5 fast path for a selected hero's ordinary route steps.
+	if(duringMovement && currentlyMovingHero == hero && GAME->interface()->localState->getCurrentHero() == hero
+		&& details.result == TryMoveHero::SUCCESS && !details.attackedFrom.isValid()
+		&& details.start != details.end && details.start.areNeighbours(details.end))
+	{
+		const auto destination = hero->convertToVisitablePos(details.end);
+		// Keep full updates for any guarded destination, including a guard at the map origin.
+		const auto callback = GAME->interface()->cb;
+		deferStepUi = callback->isVisible(destination) && !callback->guardingCreaturePosition(destination).isValid();
+	}
+#endif
+	adventureInt->onHeroMovementStarted(!deferStepUi || !movementInfoInitialized);
+	const auto movementStarted = battleTrace::now();
+	movementInfoInitialized = deferStepUi;
 
 	updatePath(hero, details);
+	const auto pathUpdated = battleTrace::now();
 
 	if(details.stopMovement())
 	{
@@ -194,9 +214,20 @@ void HeroMovementController::onTryMoveHero(const CGHeroInstance * hero, const Tr
 	// We are in network thread
 	// Block netpack processing until movement animation is over
 	GAME->map().waitForOngoingAnimations();
+	const auto animationFinished = battleTrace::now();
 
 	//move finished
-	adventureInt->onHeroChanged(hero, false);
+	if(deferStepUi && duringMovement && currentlyMovingHero == hero && GAME->interface()->localState->getCurrentHero() == hero)
+		adventureInt->onHeroMovementStep(hero);
+	else
+		adventureInt->onHeroChanged(hero, false);
+	const auto uiPublished = battleTrace::now();
+	if(deferStepUi)
+		battleTrace::write(logGlobal, "[map-trace] stage=hero.step.pipeline result=%d tile_ui_us=%llu movement_start_us=%llu path_update_us=%llu animation_wait_us=%llu ui_publish_us=%llu total_us=%llu",
+			static_cast<int>(details.result), battleTrace::elapsedUs(stepBegin, mapTilesUpdated),
+			battleTrace::elapsedUs(mapTilesUpdated, movementStarted), battleTrace::elapsedUs(movementStarted, pathUpdated),
+			battleTrace::elapsedUs(pathUpdated, animationFinished), battleTrace::elapsedUs(animationFinished, uiPublished),
+			battleTrace::elapsedUs(stepBegin, uiPublished));
 
 	// Hero attacked creature, set direction to face it.
 	if(directlyAttackingCreature)
@@ -279,6 +310,7 @@ void HeroMovementController::endMove(const CGHeroInstance * hero)
 	duringMovement = false;
 	stoppingMovement = false;
 	currentlyMovingHero = nullptr;
+	movementInfoInitialized = false;
 	stopMovementSound();
 	adventureInt->onHeroChanged(hero);
 	ENGINE->cursor().show();
@@ -362,6 +394,7 @@ void HeroMovementController::requestMovementStart(const CGHeroInstance * h, cons
 	duringMovement = true;
 	currentlyMovingHero = h;
 	adventureInt->onHeroChanged(h);
+	movementInfoInitialized = false;
 
 	ENGINE->cursor().hide();
 	sendMovementRequest(h, path);

@@ -111,6 +111,7 @@ public:
 	bool canReplayEntireGame() const;
 
 	const std::vector<ReplayChapter> & getChapters() const;
+	void traceMemoryUsage(const char * stage) const;
 
 	template <typename Handler> void serialize(Handler & h)
 	{

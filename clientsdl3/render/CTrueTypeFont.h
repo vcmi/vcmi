@@ -19,7 +19,8 @@ class CBitmapFont;
 
 class CTrueTypeFont final : public IFont
 {
-	const std::pair<std::unique_ptr<ui8[]>, ui64> data;
+	using FontData = std::pair<std::unique_ptr<ui8[]>, ui64>;
+	const std::shared_ptr<const FontData> data;
 
 	const std::unique_ptr<TTF_Font, void (*)(TTF_Font*)> font;
 	const bool blended;
@@ -29,7 +30,7 @@ class CTrueTypeFont final : public IFont
 	/// decided from the first glyph rendered
 	mutable std::optional<bool> colorGlyphs;
 
-	std::pair<std::unique_ptr<ui8[]>, ui64> loadData(const JsonNode & config);
+	std::shared_ptr<const FontData> loadData(const JsonNode & config);
 	TTF_Font * loadFont(const JsonNode & config);
 	int getPointSize(const JsonNode & config) const;
 	int getFontStyle(const JsonNode & config) const;

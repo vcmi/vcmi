@@ -109,13 +109,32 @@ vcmi_set_output_dir(vcmiclient "")
 enable_pch(vcmiclient)
 
 if(IOS)
-	add_custom_command(TARGET vcmiclient POST_BUILD
-		COMMAND ios/set_build_version.sh "$<TARGET_BUNDLE_CONTENT_DIR:vcmiclient>"
-		COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --component "${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}" --config "$<CONFIG>" --prefix "$<TARGET_BUNDLE_CONTENT_DIR:vcmiclient>"
-		COMMAND ios/rpath_remove_symlinks.sh
-		COMMAND ios/codesign.sh
-		WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-	)
+	if(CMAKE_GENERATOR STREQUAL "Xcode")
+		add_custom_command(TARGET vcmiclient POST_BUILD
+			COMMAND ios/set_build_version.sh "$<TARGET_BUNDLE_CONTENT_DIR:vcmiclient>"
+			COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --component "${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}" --config "$<CONFIG>" --prefix "$<TARGET_BUNDLE_CONTENT_DIR:vcmiclient>"
+			COMMAND ios/rpath_remove_symlinks.sh
+			COMMAND ios/codesign.sh
+			WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+		)
+	else()
+		# Ninja stages an unsigned app without Xcode's signing-directory environment.
+		set(vcmiIosStageApp "${CMAKE_BINARY_DIR}/stage/vcmiclient.app")
+		if(IS_SYMLINK "${CMAKE_BINARY_DIR}/stage" OR IS_SYMLINK "${vcmiIosStageApp}")
+			message(FATAL_ERROR "iOS staging directories must not be symlinks")
+		endif()
+		# Prefer iOS 12.2+'s system Swift runtime over the bundled fallback.
+		set_target_properties(vcmiclient PROPERTIES
+			MACOSX_BUNDLE TRUE
+			BUILD_WITH_INSTALL_RPATH TRUE
+			INSTALL_RPATH "/usr/lib/swift;@executable_path/Frameworks"
+		)
+		add_custom_command(TARGET vcmiclient POST_BUILD
+			COMMAND ${CMAKE_COMMAND} -E copy_directory "$<TARGET_BUNDLE_DIR:vcmiclient>" "${vcmiIosStageApp}"
+			COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --component "${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}" --config "$<CONFIG>" --prefix "${vcmiIosStageApp}"
+			VERBATIM
+		)
+	endif()
 	install(TARGETS vcmiclient DESTINATION Payload COMPONENT app) # for ipa generation with cpack
 elseif(ANDROID)
 	add_custom_target(android_deploy ALL

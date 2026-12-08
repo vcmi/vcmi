@@ -18,6 +18,8 @@
 #include "render/Canvas.h"
 #include "render/IScreenHandler.h"
 #include "render/Colors.h"
+#include "../../lib/ScopeGuard.h"
+#include "../../lib/battle/BattleTrace.h"
 
 void WindowHandler::popWindow(std::shared_ptr<IShowActivatable> top)
 {
@@ -143,6 +145,8 @@ void WindowHandler::totalRedrawImpl()
 {
 	logGlobal->debug("totalRedraw requested!");
 
+	drawingFullFrame = true;
+	auto resetDrawing = vstd::makeScopeGuard([this]() { drawingFullFrame = false; });
 	Canvas target = ENGINE->screenHandler().getScreenCanvas();
 
 	for(auto & elem : windowsStack)
@@ -154,14 +158,25 @@ void WindowHandler::totalRedrawImpl()
 
 void WindowHandler::simpleRedraw()
 {
+	const auto redrawStarted = battleTrace::now();
 	processPendingRedraws();
 
-	if (totalRedrawRequested)
+	const bool fullRedraw = totalRedrawRequested;
+	if (fullRedraw)
 		totalRedrawImpl();
 	else
 		simpleRedrawImpl();
 
 	totalRedrawRequested = false;
+	const auto redrawFinished = battleTrace::now();
+	static thread_local auto nextSlowWindowRedrawReport = battleTrace::Clock::time_point{};
+	if(redrawFinished >= nextSlowWindowRedrawReport && battleTrace::elapsedUs(redrawStarted, redrawFinished) >= 20000)
+	{
+		nextSlowWindowRedrawReport = redrawFinished + std::chrono::seconds(1);
+		battleTrace::write(logGlobal, "[ui-trace] stage=window.redraw mode=%s windows=%llu duration_us=%llu",
+			fullRedraw ? "full" : "simple", static_cast<unsigned long long>(windowsStack.size()),
+			battleTrace::elapsedUs(redrawStarted, redrawFinished));
+	}
 }
 
 void WindowHandler::simpleRedrawImpl()

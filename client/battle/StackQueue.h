@@ -9,12 +9,33 @@
  */
 #pragma once
 
+#include <string>
+
 #include "../../lib/battle/BattleHex.h"
 #include "../gui/CIntObject.h"
 
 namespace battle
 {
 class Unit;
+
+struct QueueVisualState
+{
+	std::optional<uint32_t> unitID;
+	PlayerColor owner = PlayerColor::NEUTRAL;
+	int creatureIcon = -1;
+	int turretIcon = -1;
+	std::string amount;
+	std::optional<ui32> currentTurn;
+	bool defended = false;
+	bool waited = false;
+
+	bool requiresRedraw(const std::optional<QueueVisualState> & previous) const
+	{
+		return !previous || *previous != *this;
+	}
+
+	bool operator==(const QueueVisualState &) const = default;
+};
 }
 
 class CLabel;
@@ -30,6 +51,7 @@ class StackQueue : public CIntObject
 	{
 		StackQueue * owner;
 		std::optional<uint32_t> boundUnitID;
+		std::optional<battle::QueueVisualState> visualState;
 
 		std::shared_ptr<CPicture> background;
 		std::shared_ptr<CAnimImage> icon;
@@ -50,7 +72,7 @@ class StackQueue : public CIntObject
 
 	public:
 		StackBox(StackQueue * owner);
-		void setUnit(const battle::Unit * unit, size_t turn = 0, std::optional<ui32> currentTurn = std::nullopt);
+		bool setUnit(const battle::Unit * unit, size_t turn = 0, std::optional<ui32> currentTurn = std::nullopt);
 		std::optional<uint32_t> getBoundUnitID() const;
 	};
 

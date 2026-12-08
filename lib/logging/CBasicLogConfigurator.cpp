@@ -10,17 +10,31 @@
 #include "StdInc.h"
 #include "CBasicLogConfigurator.h"
 #include "CLogger.h"
+#include "SessionLogArchive.h"
 
 #include "../CConfigHandler.h"
 #include "../CConsoleHandler.h"
 
 CBasicLogConfigurator::CBasicLogConfigurator(boost::filesystem::path filePath, CConsoleHandler * const console) :
-	filePath(std::move(filePath)), console(console), appendToLogFile(false) {}
+	filePath(std::move(filePath)), console(console), appendToLogFile(false), fileTargetEnabled(true) {}
 
 void CBasicLogConfigurator::configureDefault()
 {
 	CLogger::getGlobalLogger()->addTarget(std::make_unique<CLogConsoleTarget>(console));
-	CLogger::getGlobalLogger()->addTarget(std::make_unique<CLogFileTarget>(filePath, appendToLogFile));
+	if(fileTargetEnabled)
+	{
+		auto fileTarget = std::make_unique<CLogFileTarget>(filePath, appendToLogFile);
+		if(fileTarget->isOpen())
+		{
+			filePath = fileTarget->getFilePath();
+			CLogger::getGlobalLogger()->addTarget(std::move(fileTarget));
+		}
+		else
+		{
+			fileTargetEnabled = false;
+			logGlobal->warn("Could not safely open the log file; file logging is disabled for this process.");
+		}
+	}
 	appendToLogFile = true;
 }
 
@@ -79,14 +93,26 @@ void CBasicLogConfigurator::configure()
 		CLogger::getGlobalLogger()->addTarget(std::move(consoleTarget));
 
 		// Add file target
-		auto fileTarget = std::make_unique<CLogFileTarget>(filePath, appendToLogFile);
-		const JsonNode & fileNode = loggingNode["file"];
-		if(!fileNode.isNull())
+		if(fileTargetEnabled)
 		{
-			const JsonNode & fileFormatNode = fileNode["format"];
-			if(!fileFormatNode.isNull()) fileTarget->setFormatter(CLogFormatter(fileFormatNode.String()));
+			auto fileTarget = std::make_unique<CLogFileTarget>(filePath, appendToLogFile);
+			const JsonNode & fileNode = loggingNode["file"];
+			if(!fileNode.isNull())
+			{
+				const JsonNode & fileFormatNode = fileNode["format"];
+				if(!fileFormatNode.isNull()) fileTarget->setFormatter(CLogFormatter(fileFormatNode.String()));
+			}
+			if(fileTarget->isOpen())
+			{
+				filePath = fileTarget->getFilePath();
+				CLogger::getGlobalLogger()->addTarget(std::move(fileTarget));
+			}
+			else
+			{
+				fileTargetEnabled = false;
+				logGlobal->warn("Could not safely open the log file; file logging is disabled for this process.");
+			}
 		}
-		CLogger::getGlobalLogger()->addTarget(std::move(fileTarget));
 		appendToLogFile = true;
 	}
 	catch(const std::exception & e)

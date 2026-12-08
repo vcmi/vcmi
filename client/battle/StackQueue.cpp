@@ -82,6 +82,7 @@ void StackQueue::update()
 	std::vector<battle::Units> queueData;
 
 	owner.getBattle()->battleGetTurnOrder(queueData, stackBoxes.size(), 0);
+	bool changed = false;
 
 	size_t boxIndex = 0;
 	ui32 tmpTurn = -1;
@@ -91,15 +92,16 @@ void StackQueue::update()
 		for(size_t unitIndex = 0; unitIndex < queueData[turn].size() && boxIndex < stackBoxes.size(); boxIndex++, unitIndex++)
 		{
 			ui32 currentTurn = owner.round + turn;
-			stackBoxes[boxIndex]->setUnit(queueData[turn][unitIndex], turn, tmpTurn != currentTurn && owner.round != 0 && (!embedded || tmpTurn != -1) ? (std::optional<ui32>)currentTurn : std::nullopt);
+			changed |= stackBoxes[boxIndex]->setUnit(queueData[turn][unitIndex], turn, tmpTurn != currentTurn && owner.round != 0 && (!embedded || tmpTurn != -1) ? (std::optional<ui32>)currentTurn : std::nullopt);
 			tmpTurn = currentTurn;
 		}
 	}
 
 	for(; boxIndex < stackBoxes.size(); boxIndex++)
-		stackBoxes[boxIndex]->setUnit(nullptr);
+		changed |= stackBoxes[boxIndex]->setUnit(nullptr);
 
-	redraw();
+	if(changed)
+		redraw();
 }
 
 int32_t StackQueue::getSiegeShooterIconID() const
@@ -151,15 +153,40 @@ StackQueue::StackBox::StackBox(StackQueue * owner)
 		defendIcon->setEnabled(false);
 		waitIcon->setEnabled(false);
 	}
+	// setUnit is called for every queue slot on each refresh. The queue redraw
+	// below paints all children together, so per-label redraws only repeat work.
+	amount->setAutoRedraw(false);
+	if(round)
+		round->setAutoRedraw(false);
 	roundRect->disable();
 }
 
-void StackQueue::StackBox::setUnit(const battle::Unit * unit, size_t turn, std::optional<ui32> currentTurn)
+bool StackQueue::StackBox::setUnit(const battle::Unit * unit, size_t turn, std::optional<ui32> currentTurn)
 {
+	battle::QueueVisualState nextState;
+	if(unit)
+	{
+		nextState.unitID = unit->unitId();
+		nextState.owner = unit->unitOwner();
+		nextState.creatureIcon = unit->creatureIconIndex();
+		if(unit->isTurret())
+			nextState.turretIcon = owner->getSiegeShooterIconID();
+		nextState.amount = TextOperations::formatMetric(unit->getCount(), 4);
+		nextState.currentTurn = currentTurn;
+		if(!owner->embedded)
+		{
+			nextState.defended = unit->defended(turn) || (turn > 0 && unit->defended(turn - 1));
+			nextState.waited = unit->waited(turn) && !nextState.defended;
+		}
+	}
+	if(!nextState.requiresRedraw(visualState))
+		return false;
+
 	if(unit)
 	{
 		boundUnitID = unit->unitId();
-		background->setPlayerColor(unit->unitOwner());
+		if(!visualState || visualState->owner != unit->unitOwner())
+			background->setPlayerColor(unit->unitOwner());
 		icon->visible = true;
 
 		// temporary code for mod compatibility:
@@ -175,7 +202,8 @@ void StackQueue::StackBox::setUnit(const battle::Unit * unit, size_t turn, std::
 		if(!owner->embedded)
 			round->setEnabled(currentTurn.has_value());
 
-		amount->setText(TextOperations::formatMetric(unit->getCount(), 4));
+		if(amount->getText() != nextState.amount)
+			amount->setText(nextState.amount);
 		if(currentTurn && !owner->embedded)
 		{
 			std::string tmp = std::to_string(*currentTurn);
@@ -183,31 +211,33 @@ void StackQueue::StackBox::setUnit(const battle::Unit * unit, size_t turn, std::
 			int len = font->getStringWidth(tmp);
 			roundRect->pos.w = len + 6;
 			round->pos = Rect(roundRect->pos.center().x, roundRect->pos.center().y, 0, 0);
-			round->setText(tmp);
+			if(round->getText() != tmp)
+				round->setText(tmp);
 		}
 
 		if(!owner->embedded)
 		{
-			bool defended = unit->defended(turn) || (turn > 0 && unit->defended(turn - 1));
-			bool waited = unit->waited(turn) && !defended;
-
-			defendIcon->setEnabled(defended);
-			waitIcon->setEnabled(waited);
+			defendIcon->setEnabled(nextState.defended);
+			waitIcon->setEnabled(nextState.waited);
 		}
 	}
 	else
 	{
 		boundUnitID = std::nullopt;
-		background->setPlayerColor(PlayerColor::NEUTRAL);
+		if(!visualState || visualState->owner != PlayerColor::NEUTRAL)
+			background->setPlayerColor(PlayerColor::NEUTRAL);
 		icon->visible = false;
 		icon->setFrame(0);
-		amount->setText("");
+		if(!amount->getText().empty())
+			amount->setText("");
 		if(!owner->embedded)
 		{
 			defendIcon->setEnabled(false);
 			waitIcon->setEnabled(false);
 		}
 	}
+	visualState = std::move(nextState);
+	return true;
 }
 
 std::optional<uint32_t> StackQueue::StackBox::getBoundUnitID() const

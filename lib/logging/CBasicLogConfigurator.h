@@ -15,8 +15,8 @@ class JsonNode;
 enum class EConsoleTextColor : int8_t;
 
 /// The class CBasicLogConfigurator reads log properties from settings.json and
-/// sets up the logging system. Make sure that you use the same configurator object to
-/// initialize the whole logging system. If you don't do so, the log file will be overwritten/truncated.
+/// sets up the logging system. Reuse the configurator when replacing default logging
+/// with loaded settings so the active session path is preserved.
 class DLL_LINKAGE CBasicLogConfigurator
 {
 public:
@@ -46,4 +46,5 @@ private:
 	boost::filesystem::path filePath;
 	CConsoleHandler * console;
 	bool appendToLogFile;
+	bool fileTargetEnabled;
 };

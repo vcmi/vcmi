@@ -237,9 +237,26 @@ CHeroList::CHeroItem::CHeroItem(CHeroList *owner, const CGHeroInstance * Hero)
 
 void CHeroList::CHeroItem::update()
 {
-	movement->setFrame(std::min<size_t>(movement->size()-1, hero->movementPointsRemaining() / 100));
+	if(const auto frameCount = movement->size())
+	{
+		movementFrame = std::min<size_t>(frameCount - 1, hero->movementPointsRemaining() / 100);
+		movement->setFrame(movementFrame);
+	}
 	mana->setFrame(std::min<size_t>(mana->size()-1, hero->mana / 5));
 	redraw();
+}
+
+void CHeroList::CHeroItem::updateMovement()
+{
+	const auto frameCount = movement->size();
+	if(!frameCount)
+		return;
+	const auto frame = std::min<size_t>(frameCount - 1, hero->movementPointsRemaining() / 100);
+	if(frame == movementFrame)
+		return;
+	movementFrame = frame;
+	movement->setFrame(frame);
+	movement->redraw();
 }
 
 std::shared_ptr<CIntObject> CHeroList::CHeroItem::genSelection()
@@ -376,6 +393,19 @@ void CHeroList::select(const CGHeroInstance * hero)
 void CHeroList::updateElement(const CGHeroInstance * hero)
 {
 	updateWidget();
+}
+
+void CHeroList::updateVisibleMovement(const CGHeroInstance * hero)
+{
+	for(const auto & visibleItem : listBox->getItems())
+	{
+		const auto item = std::dynamic_pointer_cast<CHeroItem>(visibleItem);
+		if(item && item->hero == hero)
+		{
+			item->updateMovement();
+			return;
+		}
+	}
 }
 
 void CHeroList::updateWidget()

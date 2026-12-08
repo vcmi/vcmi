@@ -346,7 +346,7 @@ size_t MapRendererAdventureContext::objectImageIndex(ObjectInstanceID objectID, 
 	// Offsetting the clock as well as the frame staggers *when* each object advances - with only
 	// the frame offset the whole visible map goes dirty at once every 180 ms.
 	size_t timeOffset = objectID.getNum() * 97 % baseFrameTime;
-	size_t frameCounter = (animationTime + timeOffset) / baseFrameTime + objectID.getNum();
+	size_t frameCounter = (viewState.ambientAnimationClock.sample(animationTime) + timeOffset) / baseFrameTime + objectID.getNum();
 	size_t frameIndex = frameCounter % groupSize;
 	return frameIndex;
 }
@@ -357,7 +357,7 @@ size_t MapRendererAdventureContext::terrainImageIndex(size_t groupSize) const
 		return 0;
 
 	size_t baseFrameTime = 180;
-	size_t frameCounter = animationTime / baseFrameTime;
+	size_t frameCounter = viewState.ambientAnimationClock.sample(animationTime) / baseFrameTime;
 	size_t frameIndex = frameCounter % groupSize;
 	return frameIndex;
 }

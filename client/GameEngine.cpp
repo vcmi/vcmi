@@ -34,6 +34,7 @@
 #include "render/RenderHandler.h"
 #include "GameEngineUser.h"
 #include "battle/BattleInterface.h"
+#include "../lib/battle/BattleTrace.h"
 
 #include "../lib/AsyncRunner.h"
 #include "../lib/CConfigHandler.h"
@@ -115,6 +116,9 @@ void GameEngine::fakeMouseMove()
 
 [[noreturn]] void GameEngine::mainLoop()
 {
+#ifdef VCMI_IOS
+	battleTrace::Clock::time_point nextSlowFrameReport{};
+#endif
 	for (;;)
 	{
 		input().fetchEvents();
@@ -133,15 +137,29 @@ void GameEngine::fakeMouseMove()
 		}
 
 		lastFrameRendered = now;
-		updateFrame();
-		screenHandlerInstance->presentScreenTexture();
+		const bool assembledFrame = updateFrame();
+		[[maybe_unused]] const auto updated = battleTrace::now();
+		if(assembledFrame)
+			screenHandlerInstance->presentScreenTexture();
+#ifdef VCMI_IOS
+		const auto presented = battleTrace::now();
+		if(presented >= nextSlowFrameReport && presented - now >= std::chrono::milliseconds(50))
+		{
+			nextSlowFrameReport = presented + std::chrono::seconds(1);
+			battleTrace::write(logGlobal, "[battle-trace] stage=client.slow_frame update_us=%llu present_us=%llu",
+				battleTrace::elapsedUs(now, updated), battleTrace::elapsedUs(updated, presented));
+		}
+#endif
 		framerate().framerateDelay(); // holds a constant FPS
 	}
 }
 
-void GameEngine::updateFrame()
+bool GameEngine::updateFrame()
 {
+	const auto frameStarted = battleTrace::now();
+	const auto lockStarted = battleTrace::now();
 	std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
+	const auto lockAcquired = battleTrace::now();
 
 	// under the lock: netpacks load and re-cache the same assets from the network thread
 	renderHandler().reclaimEvictedAssets();
@@ -149,19 +167,54 @@ void GameEngine::updateFrame()
 	engineUser->onUpdate();
 
 	handleEvents();
+	const auto eventsHandled = battleTrace::now();
+	if(engineUser->frameRenderingSuspended())
+	{
+		static thread_local auto nextPhaseReport = battleTrace::Clock::time_point{};
+		const auto completed = battleTrace::now();
+		if(completed >= nextPhaseReport && battleTrace::elapsedUs(frameStarted, completed) >= 50000)
+		{
+			nextPhaseReport = completed + std::chrono::seconds(1);
+			battleTrace::write(logGlobal, "[battle-trace] stage=client.frame_phases suspended=1 lock_wait_us=%llu update_events_us=%llu total_us=%llu",
+				battleTrace::elapsedUs(lockStarted, lockAcquired), battleTrace::elapsedUs(lockAcquired, eventsHandled),
+				battleTrace::elapsedUs(frameStarted, completed));
+		}
+		return false;
+	}
+	if(deferredScreenResize)
+	{
+		const auto [resolutionChanged, windowResized] = *deferredScreenResize;
+		deferredScreenResize.reset();
+		onScreenResize(resolutionChanged, windowResized);
+	}
 
 	// before the redraw, so that a window that was only covered can reclaim its layer
 	screenHandlerInstance->clearReleasedLayers();
 
+	const auto redrawStarted = battleTrace::now();
 	windows().simpleRedraw();
+	const auto redrawFinished = battleTrace::now();
 
 	if (settings["video"]["performanceOverlay"]["show"].Bool())
 		drawPerformanceOverlay();
 
+	const auto uploadStarted = battleTrace::now();
 	screenHandlerInstance->updateScreenTexture();
+	const auto uploadFinished = battleTrace::now();
 
 	windows().onFrameRendered();
 	ENGINE->cursor().update();
+	const auto frameFinished = battleTrace::now();
+	static thread_local auto nextPhaseReport = battleTrace::Clock::time_point{};
+	if(frameFinished >= nextPhaseReport && battleTrace::elapsedUs(frameStarted, frameFinished) >= 50000)
+	{
+		nextPhaseReport = frameFinished + std::chrono::seconds(1);
+		battleTrace::write(logGlobal, "[battle-trace] stage=client.frame_phases suspended=0 lock_wait_us=%llu update_events_us=%llu redraw_us=%llu upload_us=%llu finish_us=%llu total_us=%llu",
+			battleTrace::elapsedUs(lockStarted, lockAcquired), battleTrace::elapsedUs(lockAcquired, eventsHandled),
+			battleTrace::elapsedUs(redrawStarted, redrawFinished), battleTrace::elapsedUs(uploadStarted, uploadFinished),
+			battleTrace::elapsedUs(uploadFinished, frameFinished), battleTrace::elapsedUs(frameStarted, frameFinished));
+	}
+	return true;
 }
 
 GameEngine::~GameEngine()
@@ -320,6 +373,14 @@ void GameEngine::setStatusbar(const std::shared_ptr<IStatusBar> & newStatusBar)
 
 void GameEngine::onScreenResize(bool resolutionChanged, bool windowResized)
 {
+	if(engineUser && engineUser->frameRenderingSuspended())
+	{
+		auto & deferred = deferredScreenResize ? *deferredScreenResize : deferredScreenResize.emplace(false, false);
+		deferred.first |= resolutionChanged;
+		deferred.second |= windowResized;
+		return;
+	}
+
 	if(resolutionChanged)
 		if(!screenHandler().onScreenResize(windowResized))
 			return;

@@ -559,6 +559,11 @@ void ScreenHandler::initializeScreenBuffers()
 	}
 	//No blending for screen itself. Required for proper cursor rendering.
 	SDL_SetSurfaceBlendMode(screen, SDL_BLENDMODE_NONE);
+	if(!screenDamage)
+		screenDamage = std::make_shared<ScreenDamage>();
+	screenDamage->setBounds(Rect(0, 0, screen->w, screen->h));
+	hasStagedScreenUpload = false;
+	forceFullScreenUpload = true;
 
 	screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, logicalSize.x, logicalSize.y);
 
@@ -571,6 +576,17 @@ void ScreenHandler::initializeScreenBuffers()
 
 	initializeLayerTextures(logicalSize);
 	buffersRenderResolution = getRenderResolution();
+
+#if defined(VCMI_IOS) || defined(VCMI_MAC)
+	const auto pixelBytes = [](const SDL_Texture * texture) -> unsigned long long
+	{
+		return texture ? static_cast<unsigned long long>(texture->w) * texture->h * SDL_BYTESPERPIXEL(texture->format) : 0;
+	};
+	logGlobal->info("[load-memory-screen] width=%d height=%d surface_pixel_bytes=%llu screen_upload_pixel_bytes=%llu screen_target_pixel_bytes=%llu map_layer_pixel_bytes=%llu battle_layer_pixel_bytes=%llu",
+		logicalSize.x, logicalSize.y, static_cast<unsigned long long>(screen->pitch) * screen->h,
+		pixelBytes(screenTexture), pixelBytes(screenTarget), pixelBytes(layerTextures.at(static_cast<size_t>(GpuRenderLayer::MAP))),
+		pixelBytes(layerTextures.at(static_cast<size_t>(GpuRenderLayer::BATTLE))));
+#endif
 
 	clearScreen();
 }
@@ -783,6 +799,14 @@ std::string ScreenHandler::getPreferredRenderingDriver() const
 
 void ScreenHandler::destroyScreenBuffers()
 {
+	hasStagedScreenUpload = false;
+	if(screenDamage)
+		screenDamage->setBounds(Rect(0, 0, 0, 0));
+	// Canvases may keep the old SDL surface and tracker alive briefly. The next surface
+	// receives a fresh tracker in initializeScreenBuffers without allocating during teardown.
+	screenDamage.reset();
+	forceFullScreenUpload = true;
+
 	if(nullptr != screen)
 	{
 		SDL_DestroySurface(screen);
@@ -912,6 +936,11 @@ ScreenHandler::~ScreenHandler()
 
 void ScreenHandler::clearScreen()
 {
+	if(screenDamage)
+		screenDamage->markFull();
+	forceFullScreenUpload = true;
+	hasStagedScreenUpload = false;
+
 	SDL_Renderer * renderer = GpuResources::get().renderer();
 
 	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -924,7 +953,7 @@ Canvas ScreenHandler::getScreenCanvas() const
 	if(isGpuRenderingEnabled())
 		return Canvas::createFromRenderTarget(screenTarget, getLogicalResolution(), CanvasScalingPolicy::AUTO);
 
-	return Canvas::createFromSurface(screen, CanvasScalingPolicy::AUTO);
+	return Canvas::createFromSurface(screen, CanvasScalingPolicy::AUTO, screenDamage);
 }
 
 bool ScreenHandler::isGpuRenderingEnabled() const
@@ -974,20 +1003,32 @@ void ScreenHandler::clearReleasedLayers()
 
 Canvas ScreenHandler::createOffscreenCanvas(const Point & size) const
 {
+	return createOffscreenCanvasImpl(size, false);
+}
+
+Canvas ScreenHandler::createNativeOffscreenCanvas(const Point & logicalSize) const
+{
+	return createOffscreenCanvasImpl(logicalSize, true);
+}
+
+Canvas ScreenHandler::createOffscreenCanvasImpl(const Point & size, bool ignoreScaling) const
+{
+	const CanvasScalingPolicy scalingPolicy = ignoreScaling ? CanvasScalingPolicy::IGNORE : CanvasScalingPolicy::AUTO;
 	SDL_Renderer * renderer = GpuResources::get().renderer();
 
 	// the software driver rasterizes a render target on the CPU, which is slower than the
 	// surface blitting it would replace - the same reason the layers stay on surfaces there
 	if(!isGpuRenderingEnabled())
-		return Canvas(size, CanvasScalingPolicy::AUTO);
+		return Canvas(size, scalingPolicy);
 
-	const Point pixels = size * getScalingFactor();
-	SDL_Texture * target = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, pixels.x, pixels.y);
+	const Point pixels = size * (scalingPolicy == CanvasScalingPolicy::AUTO ? getScalingFactor() : 1);
+	SDL_Texture * target = GpuResources::get().registerTexture(
+		SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, pixels.x, pixels.y));
 
 	if(!target)
 	{
 		logGlobal->error("Failed to create %dx%d render target: %s - falling back to software", pixels.x, pixels.y, SDL_GetError());
-		return Canvas(size, CanvasScalingPolicy::AUTO);
+		return Canvas(size, scalingPolicy);
 	}
 
 	SDL_SetTextureBlendMode(target, SDL_BLENDMODE_BLEND);
@@ -1001,7 +1042,7 @@ Canvas ScreenHandler::createOffscreenCanvas(const Point & size) const
 	SDL_RenderClear(renderer);
 	SDL_SetRenderTarget(renderer, previousTarget);
 
-	return Canvas::createOwningRenderTarget(target, size, CanvasScalingPolicy::AUTO);
+	return Canvas::createOwningRenderTarget(target, size, scalingPolicy);
 }
 
 int ScreenHandler::maxOffscreenCanvasSize() const
@@ -1015,6 +1056,8 @@ int ScreenHandler::maxOffscreenCanvasSize() const
 
 void ScreenHandler::updateScreenTexture()
 {
+	hasStagedScreenUpload = false;
+
 	// A window change SDL applied late leaves the buffers sized for the previous window,
 	// which the renderer then letterboxes into the current one. Events alone do not catch
 	// every such case, so the size is reconciled once per frame instead.
@@ -1028,19 +1071,51 @@ void ScreenHandler::updateScreenTexture()
 	if(isGpuRenderingEnabled())
 		return;
 
+	if(forceFullScreenUpload)
+		screenDamage->markFull();
+
 	if(colorScheme == ColorScheme::NONE)
 	{
-		SDL_UpdateTexture(screenTexture, nullptr, screen->pixels, screen->pitch);
-		return;
+		if(screen->format != SDL_PIXELFORMAT_ARGB8888
+			|| !stageScreenUpload(*screenDamage, static_cast<const uint8_t *>(screen->pixels), screen->pitch, 4,
+				stagedScreenUpload, hasStagedScreenUpload))
+		{
+			logGlobal->error("Unable to stage software screen damage: invalid source surface or region");
+			forceFullScreenUpload = true;
+			return;
+		}
+	}
+	else
+	{
+		// Color conversion is full-frame. Stage once into the reusable owned buffer, then wrap
+		// those bytes as a non-owning surface for in-place conversion; avoid a second full copy.
+		screenDamage->markFull();
+		if(screen->format != SDL_PIXELFORMAT_ARGB8888
+			|| !stageScreenUpload(*screenDamage, static_cast<const uint8_t *>(screen->pixels), screen->pitch, 4,
+				stagedScreenUpload, hasStagedScreenUpload))
+		{
+			logGlobal->error("Unable to stage screen pixels for color scheme");
+			forceFullScreenUpload = true;
+			return;
+		}
+		SDL_Surface * screenScheme = SDL_CreateSurfaceFrom(screen->w, screen->h, SDL_PIXELFORMAT_ARGB8888,
+			stagedScreenUpload.pixels.data(), stagedScreenUpload.pitch);
+		if(!screenScheme)
+		{
+			logGlobal->error("Unable to wrap staged screen pixels for color conversion: %s", SDL_GetError());
+			hasStagedScreenUpload = false;
+			forceFullScreenUpload = true;
+			return;
+		}
+		if(colorScheme == ColorScheme::GRAYSCALE)
+			CSDL_Ext::convertToGrayscale(screenScheme, Rect(0, 0, screen->w, screen->h));
+		else if(colorScheme == ColorScheme::H2_SCHEME)
+			CSDL_Ext::convertToH2Scheme(screenScheme, Rect(0, 0, screen->w, screen->h));
+		SDL_DestroySurface(screenScheme);
 	}
 
-	SDL_Surface * screenScheme = SDL_DuplicateSurface(screen);
-	if(colorScheme == ColorScheme::GRAYSCALE)
-		CSDL_Ext::convertToGrayscale(screenScheme, Rect(0, 0, screen->w, screen->h));
-	else if(colorScheme == ColorScheme::H2_SCHEME)
-		CSDL_Ext::convertToH2Scheme(screenScheme, Rect(0, 0, screen->w, screen->h));
-	SDL_UpdateTexture(screenTexture, nullptr, screenScheme->pixels, screenScheme->pitch);
-	SDL_DestroySurface(screenScheme);
+	screenDamage->clear();
+	forceFullScreenUpload = false;
 }
 
 void ScreenHandler::flushRenderCommands()
@@ -1072,6 +1147,19 @@ void ScreenHandler::clearPresentedCanvas(GpuRenderLayer layer)
 void ScreenHandler::presentScreenTexture()
 {
 	SDL_Renderer * renderer = GpuResources::get().renderer();
+
+	// This function runs after GameEngine releases interfaceMutex. `updateScreenTexture`
+	// owns each snapshot, so no worker or next-frame redraw can change bytes while SDL reads them.
+	if(hasStagedScreenUpload)
+	{
+		SDL_Rect destination = CSDL_Ext::toSDL(stagedScreenUpload.destination);
+		if(!SDL_UpdateTexture(screenTexture, &destination, stagedScreenUpload.pixels.data(), stagedScreenUpload.pitch))
+		{
+			logGlobal->error("Unable to update software screen texture: %s", SDL_GetError());
+			forceFullScreenUpload = true;
+		}
+	}
+	hasStagedScreenUpload = false;
 
 	// a layer may still be bound from rendering into it
 	SDL_SetRenderTarget(renderer, nullptr);
@@ -1185,6 +1273,8 @@ void ScreenHandler::setColorScheme(ColorScheme scheme)
 		return;
 
 	colorScheme = scheme;
+	screenDamage->markFull();
+	forceFullScreenUpload = true;
 
 	// this switches the whole client between the GPU and the surface path, so anything
 	// already drawn into a layer has to be dropped and repainted from scratch

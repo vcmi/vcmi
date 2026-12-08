@@ -24,7 +24,9 @@
 
 #include "../lib/CConfigHandler.h"
 #include "../lib/GameLibrary.h"
+#include "../lib/LoadMemoryTrace.h"
 #include "../lib/battle/BattleInfo.h"
+#include "../lib/battle/BattleTrace.h"
 #include "../lib/battle/CPlayerBattleCallback.h"
 #include "../lib/callback/CCallback.h"
 #include "../lib/callback/AIFactory.h"
@@ -38,6 +40,8 @@
 #include "../lib/UnlockGuard.h"
 #include "../lib/mapObjects/army/CArmedInstance.h"
 #include "../lib/mapping/CMapService.h"
+#include "../lib/memory/MemoryBudget.h"
+#include "../lib/networkPacks/PacksForServer.h"
 #include "../lib/pathfinder/CGPathNode.h"
 #include "../lib/serializer/GameConnection.h"
 
@@ -101,6 +105,7 @@ const CClient::GameCb * CClient::game() const
 
 void CClient::newGame(std::shared_ptr<CGameState> initializedGameState)
 {
+	gameplayFinishing = false;
 	GAME->server().th->update();
 	assert(initializedGameState);
 	gamestate = initializedGameState;
@@ -114,17 +119,22 @@ void CClient::newGame(std::shared_ptr<CGameState> initializedGameState)
 
 void CClient::loadGame(std::shared_ptr<CGameState> initializedGameState)
 {
+	gameplayFinishing = false;
 	logNetwork->info("Loading procedure started!");
 
 	logNetwork->info("Game state was transferred over network, loading.");
 	gamestate = initializedGameState;
 	gamestate->preInit(LIBRARY);
 	gamestate->updateOnLoad(*GAME->server().si);
+	gamestate->replayLog.traceMemoryUsage("client.state.received");
 	logNetwork->info("Game loaded, initialize interfaces.");
 
+	loadMemoryTrace::checkpoint(logGlobal, "client.map-handler.begin");
 	initMapHandler();
+	loadMemoryTrace::checkpoint(logGlobal, "client.map-handler.ready");
 	initPlayerEnvironments();
 	initPlayerInterfaces();
+	loadMemoryTrace::checkpoint(logGlobal, "client.player-interfaces.ready");
 }
 
 void CClient::endNetwork()
@@ -144,6 +154,7 @@ void CClient::endNetwork()
 
 void CClient::finishGameplay()
 {
+	gameplayFinishing = true;
 	waitingRequest.requestTermination();
 
 	//suggest interfaces to finish their stuff (AI should interrupt any bg working threads)
@@ -502,6 +513,9 @@ std::optional<BattleAction> CClient::makeSurrenderRetreatDecision(PlayerColor pl
 
 int CClient::sendRequest(const CPackForServer & request, PlayerColor player, bool waitTillRealize)
 {
+	if (gameplayFinishing)
+		return 0;
+
 	if(observerMode)
 	{
 		logNetwork->trace("Dropped request \"%s\" - a replay is in progress", typeid(request).name());
@@ -511,18 +525,38 @@ int CClient::sendRequest(const CPackForServer & request, PlayerColor player, boo
 	ui32 requestID = requestCounter++;
 	logNetwork->trace("Sending a request \"%s\". It'll have an ID=%d.", typeid(request).name(), requestID);
 
-	waitingRequest.pushBack(requestID);
+	if (!waitingRequest.pushBack(requestID))
+		return 0;
 	request.requestID = requestID;
 	request.player = player;
-	GAME->server().sendGamePack(request);
-	if(vstd::contains(playerint, player))
+	if constexpr(battleTrace::enabled)
+	{
+		if(const auto * battle = dynamic_cast<const MakeAction *>(&request))
+		{
+			const auto & touch = battleTrace::currentTouch;
+			battleTrace::write(logGlobal, "[battle-trace] stage=client.send battle=%d stack=%d action=%d wait=%d request=%u input_ns=%llu event_age_us=%llu",
+				battle->battleID.getNum(), battle->ba.stackNumber, static_cast<int>(battle->ba.actionType),
+				battle->ba.actionType == BattleActionID::WAIT, requestID,
+				static_cast<unsigned long long>(touch.eventNs), static_cast<unsigned long long>(touch.ageUs));
+		}
+	}
+	if (!gameplayFinishing)
+		GAME->server().sendGamePack(request);
+	if (!gameplayFinishing && vstd::contains(playerint, player))
 		playerint[player]->requestSent(&request, requestID);
 
 	if(waitTillRealize)
 	{
 		logGlobal->trace("We'll wait till request %d is answered.\n", requestID);
 		auto gsUnlocker = vstd::makeUnlockSharedGuard(CGameState::mutex);
-		waitingRequest.waitWhileContains(requestID);
+		try
+		{
+			waitingRequest.waitWhileContains(requestID);
+		}
+		catch (const TerminationRequestedException &)
+		{
+			return 0;
+		}
 	}
 
 	return requestID;
@@ -611,6 +645,27 @@ void CClient::battleStarted(const BattleID & battleID)
 			}
 		}
 	}
+
+#ifdef VCMI_IOS
+	const auto & activeBattle = CPlayerInterface::battleInt;
+	if(activeBattle && activeBattle->getBattleID() == battleID && adventureInt)
+	{
+		const auto memory = MemoryBudget::instance().observe();
+		if(memory.calibratedLimitBytes || memory.pressureWarning)
+		{
+			ENGINE->dispatchMainThread([map = std::weak_ptr(adventureInt), battle = std::weak_ptr(activeBattle)]()
+			{
+				const auto activeMap = map.lock();
+				const auto queuedBattle = battle.lock();
+				if(!activeMap || activeMap != adventureInt || !queuedBattle || queuedBattle != CPlayerInterface::battleInt)
+					return;
+				loadMemoryTrace::interactionCheckpoint(logGlobal, "open.map-suspend.before");
+				activeMap->suspendMapGraphicsForBattle();
+				loadMemoryTrace::interactionCheckpoint(logGlobal, "open.map-suspend.after");
+			});
+		}
+	}
+#endif
 
 	if(info->tacticDistance)
 	{

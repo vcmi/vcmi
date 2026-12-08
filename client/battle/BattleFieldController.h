@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../../lib/battle/BattleHexArray.h"
+#include "../../lib/battle/BattleTrace.h"
 #include "../../lib/battle/actions/ActionOption.h"
 #include "../../lib/Point.h"
 #include "../gui/CIntObject.h"
@@ -28,6 +29,10 @@ class BattleInterface;
 class BattleFieldController : public CIntObject
 {
 	BattleInterface & owner;
+	const bool motionRasterEnabled;
+#ifdef VCMI_IOS
+	battleTrace::BattlefieldStatistics renderStatistics;
+#endif
 
 	ControllerPrompt::Renderer promptRenderer;
 	void showControllerPrompts(Canvas & canvas);
@@ -70,6 +75,9 @@ class BattleFieldController : public CIntObject
 
 	/// Canvas that contains background, hex grid (if enabled), absolute obstacles and movement range of active stack
 	std::unique_ptr<Canvas> backgroundWithHexes;
+	std::unique_ptr<Canvas> motionCanvas;
+	bool motionCanvasOnGpu = false;
+	bool motionRasterAvailable = true;
 
 	/// Whether backgroundWithHexes was built as a GPU render target; compared against usesGpuLayer()
 	/// on each rebuild since a colour-scheme change can flip GPU rendering mid-battle

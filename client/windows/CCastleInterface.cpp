@@ -10,6 +10,8 @@
 #include "StdInc.h"
 #include "CCastleInterface.h"
 
+#include "../../lib/LoadMemoryTrace.h"
+
 #include "CHeroWindow.h"
 #include "CMarketWindow.h"
 #include "InfoWindows.h"
@@ -52,6 +54,8 @@
 #include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/IGameSettings.h"
 #include "../../lib/GameConstants.h"
+#include "../../lib/battle/BattleTrace.h"
+#include "../../lib/memory/MemoryBudget.h"
 #include "../../lib/gameState/UpgradeInfo.h"
 #include "../../lib/StartInfo.h"
 #include "../../lib/callback/CCallback.h"
@@ -65,6 +69,15 @@
 #include "../../lib/modding/IdentifierResolver.h"
 #include "../../lib/spells/CSpell.h"
 #include "wiki/WikiWindow.h"
+
+template<typename OpenWindow>
+static void traceTownWindowOpen(const char * kind, OpenWindow && openWindow)
+{
+	const auto started = battleTrace::now();
+	openWindow();
+	battleTrace::write(logGlobal, "[ui-trace] stage=town_window.open kind=%s setup_push_us=%llu", kind,
+		battleTrace::elapsedUs(started, battleTrace::now()));
+}
 
 static bool useCompactCreatureBox()
 {
@@ -950,14 +963,14 @@ bool CCastleBuildings::buildingTryActivateCustomUI(BuildingID buildingToTest, Bu
 				// can't use allied marketplace
 				if (town->getOwner() == GAME->interface()->playerID)
 				{
-					ENGINE->windows().createAndPushWindow<CMarketWindow>(town, getHero(), nullptr, *b->marketModes.begin());
+					traceTownWindowOpen("market", [&]() { ENGINE->windows().createAndPushWindow<CMarketWindow>(town, getHero(), nullptr, *b->marketModes.begin()); });
 					return true;
 				}
 				else
 					return false;
 			default:
 				if(getHero())
-					ENGINE->windows().createAndPushWindow<CMarketWindow>(town, getHero(), nullptr, *b->marketModes.begin());
+					traceTownWindowOpen("market", [&]() { ENGINE->windows().createAndPushWindow<CMarketWindow>(town, getHero(), nullptr, *b->marketModes.begin()); });
 				else
 				{
 					MetaString message = MetaString::createFromTextID("core.genrltxt.273"); //Only visiting heroes may use the %s.
@@ -1161,7 +1174,7 @@ void CCastleBuildings::enterDwelling(int level)
 	{
 		GAME->interface()->cb->recruitCreatures(town, town->getUpperArmy(), id, count, level);
 	};
-	ENGINE->windows().createAndPushWindow<CRecruitmentWindow>(town, level, town->getUpperArmy(), recruitCb, nullptr, -87);
+	traceTownWindowOpen("recruitment", [&]() { ENGINE->windows().createAndPushWindow<CRecruitmentWindow>(town, level, town->getUpperArmy(), recruitCb, nullptr, -87); });
 }
 
 void CCastleBuildings::enterToTheQuickRecruitmentWindow()
@@ -1173,7 +1186,7 @@ void CCastleBuildings::enterToTheQuickRecruitmentWindow()
 	const auto hasSomeoneToRecruit = std::any_of(beginIt, afterLastIt,
 		[](const auto & creatureInfo) { return creatureInfo.first > 0; });
 	if(hasSomeoneToRecruit)
-		ENGINE->windows().createAndPushWindow<QuickRecruitmentWindow>(town);
+		traceTownWindowOpen("quick_recruitment", [&]() { ENGINE->windows().createAndPushWindow<QuickRecruitmentWindow>(town); });
 	else
 		CInfoWindow::showInfoDialog(LIBRARY->generaltexth->translate("vcmi.townHall.noCreaturesToRecruit"), {});
 }
@@ -1277,7 +1290,60 @@ void CCastleBuildings::openMagesGuild()
 
 void CCastleBuildings::openTownHall()
 {
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "town.hall.open.begin");
+#ifdef VCMI_IOS
+	// The hall is layered over the castle, but pushing it causes a full redraw of the
+	// entire window stack, including the otherwise dormant adventure map. On devices
+	// with calibrated headroom, release the map renderer's rebuildable working set
+	// before that redraw while retaining its published backdrop for the windows below.
+	// Limit this to the normal castle -> hall path; other UI stacks keep their current
+	// rendering lifecycle.
+	if(adventureInt && GAME->interface()->castleInt
+		&& ENGINE->windows().isTopWindow(GAME->interface()->castleInt))
+	{
+		auto & memoryBudget = MemoryBudget::instance();
+		const auto before = memoryBudget.observe();
+		if(before.state == MemorySampleState::Valid && before.calibratedLimitBytes != 0
+			&& before.sample.headroom.bytes && *before.sample.headroom.bytes < before.reserveBytes)
+		{
+			loadMemoryTrace::interactionCheckpoint(logGlobal, "town.hall.preflight.before");
+			adventureInt->suspendMapGraphicsForBattle();
+
+			// The map scene release may be enough on its own. Only evict additional
+			// rebuildable assets when measured headroom still falls below the reserve.
+			const auto afterSceneRelease = memoryBudget.observe();
+			uint64_t requestedBytes = 0;
+			uint64_t releasedBytes = 0;
+			if(afterSceneRelease.state == MemorySampleState::Valid && afterSceneRelease.sample.headroom.bytes
+				&& *afterSceneRelease.sample.headroom.bytes < afterSceneRelease.reserveBytes)
+			{
+				requestedBytes = afterSceneRelease.reserveBytes - *afterSceneRelease.sample.headroom.bytes;
+				try
+				{
+					releasedBytes = ENGINE->renderHandler().reclaimProcessMemory(requestedBytes);
+				}
+				catch(const std::bad_alloc &)
+				{
+					std::fputs("[town-memory] preflight cache reclaim failed\n", stderr);
+				}
+			}
+			const auto after = memoryBudget.observe();
+			const auto headroom = [](const ProcessMemoryObservation & observation) -> int64_t
+			{
+				if(observation.state != MemorySampleState::Valid || !observation.sample.headroom.bytes)
+					return -1;
+				return static_cast<int64_t>(*observation.sample.headroom.bytes);
+			};
+			logGlobal->info("[town-memory] stage=preflight before_headroom=%lld after_scene_headroom=%lld after_reclaim_headroom=%lld reserve=%llu requested=%llu released=%llu",
+				static_cast<long long>(headroom(before)), static_cast<long long>(headroom(afterSceneRelease)),
+				static_cast<long long>(headroom(after)), static_cast<unsigned long long>(before.reserveBytes),
+				static_cast<unsigned long long>(requestedBytes), static_cast<unsigned long long>(releasedBytes));
+			loadMemoryTrace::interactionCheckpoint(logGlobal, "town.hall.preflight.after");
+		}
+	}
+#endif
 	ENGINE->windows().createAndPushWindow<CHallInterface>(town);
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "town.hall.open.pushed");
 }
 
 void CCastleBuildings::enterAnyThievesGuild()
@@ -1313,7 +1379,7 @@ void CCastleBuildings::enterAnyMarket()
 {
 	if(town->hasBuilt(BuildingID::MARKETPLACE))
 	{
-		ENGINE->windows().createAndPushWindow<CMarketWindow>(town, nullptr, nullptr, EMarketMode::RESOURCE_RESOURCE);
+		traceTownWindowOpen("market", [&]() { ENGINE->windows().createAndPushWindow<CMarketWindow>(town, nullptr, nullptr, EMarketMode::RESOURCE_RESOURCE); });
 		return;
 	}
 
@@ -1322,7 +1388,7 @@ void CCastleBuildings::enterAnyMarket()
 	{
 		if(town->hasBuilt(BuildingID::MARKETPLACE))
 		{
-			ENGINE->windows().createAndPushWindow<CMarketWindow>(town, nullptr, nullptr, EMarketMode::RESOURCE_RESOURCE);
+			traceTownWindowOpen("market", [&]() { ENGINE->windows().createAndPushWindow<CMarketWindow>(town, nullptr, nullptr, EMarketMode::RESOURCE_RESOURCE); });
 			return;
 		}
 	}
@@ -1436,7 +1502,7 @@ void CCreaInfo::clickPressed(const Point & cursorPosition)
 	{
 		GAME->interface()->cb->recruitCreatures(town, town->getUpperArmy(), id, count, level);
 	};
-	ENGINE->windows().createAndPushWindow<CRecruitmentWindow>(town, level, town->getUpperArmy(), recruitCb, nullptr, offset);
+	traceTownWindowOpen("recruitment", [&]() { ENGINE->windows().createAndPushWindow<CRecruitmentWindow>(town, level, town->getUpperArmy(), recruitCb, nullptr, offset); });
 }
 
 std::string CCreaInfo::genGrowthText()
@@ -1521,6 +1587,7 @@ CCastleInterface::CCastleInterface(const CGTownInstance * Town, const CGTownInst
 	CWindowObject(PLAYER_COLORED | BORDERED),
 	town(Town)
 {
+	const auto townWindowStarted = battleTrace::now();
 	OBJECT_CONSTRUCTION;
 
 	GAME->interface()->castleInt = this;
@@ -1572,6 +1639,8 @@ CCastleInterface::CCastleInterface(const CGTownInstance * Town, const CGTownInst
 	townlist->onSelect = std::bind(&CCastleInterface::townChange, this);
 
 	recreateIcons();
+	battleTrace::write(logGlobal, "[ui-trace] stage=town_window.construct kind=castle_garrison layout_us=%llu",
+		battleTrace::elapsedUs(townWindowStarted, battleTrace::now()));
 	if (!from)
 		adventureInt->onAudioPaused();
 	ENGINE->music().playMusicFromSet("faction", town->getFaction()->getJsonKey(), true, false);
@@ -1932,6 +2001,9 @@ CHallInterface::CHallInterface(const CGTownInstance * Town):
 	town(Town)
 {
 	OBJECT_CONSTRUCTION;
+#ifdef VCMI_IOS
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "town.hall.background.ready");
+#endif
 
 	resdatabar = std::make_shared<CMinorResDataBar>();
 	resdatabar->moveBy(pos.topLeft(), true);
@@ -1944,6 +2016,9 @@ CHallInterface::CHallInterface(const CGTownInstance * Town):
 	exit = std::make_shared<CButton>(Point(748, 556), AnimationPath::builtin("TPMAGE1.DEF"), CButton::tooltip(LIBRARY->generaltexth->translate("core.hallinfo.8")), [&](){close();}, EShortcut::GLOBAL_RETURN);
 
 	auto & boxList = town->getTown()->clientInfo.hallSlots;
+#ifdef VCMI_IOS
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "town.hall.slots.begin");
+#endif
 	boxes.resize(boxList.size());
 	for(size_t row=0; row<boxList.size(); row++) //for each row
 	{
@@ -1979,7 +2054,25 @@ CHallInterface::CHallInterface(const CGTownInstance * Town):
 				boxes[row].push_back(std::make_shared<CBuildingBox>(posX, posY, town, building));
 		}
 	}
+#ifdef VCMI_IOS
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "town.hall.slots.end");
+#endif
 }
+
+#ifdef VCMI_IOS
+void CHallInterface::showAll(Canvas & canvas)
+{
+	if(firstDrawCompleted)
+	{
+		CStatusbarWindow::showAll(canvas);
+		return;
+	}
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "town.hall.first-draw.begin");
+	CStatusbarWindow::showAll(canvas);
+	firstDrawCompleted = true;
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "town.hall.first-draw.end");
+}
+#endif
 
 CBuildWindow::CBuildWindow(const CGTownInstance *Town, const CBuilding * Building, EBuildingState state, bool rightClick):
 	CWindowObject(PLAYER_COLORED | (rightClick ? RCLICK_POPUP : 0), ImagePath::builtin("TPUBUILD")),

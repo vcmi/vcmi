@@ -35,8 +35,11 @@ CSavingScreen::CSavingScreen()
 {
 	OBJECT_CONSTRUCTION;
 	center(pos);
-	localMi = std::make_shared<CMapInfo>();
-	localMi->mapHeader = std::unique_ptr<CMapHeader>(new CMapHeader(*GAME->interface()->cb->getMapHeader()));
+	if(!reducedVisuals)
+	{
+		localMi = std::make_shared<CMapInfo>();
+		localMi->mapHeader = std::make_unique<CMapHeader>(*GAME->interface()->cb->getMapHeader());
+	}
 
 	tabSel = std::make_shared<SelectionTab>(screenType);
 	tabSel->curFolder = SavegamePath::getGameDirectoryName(
@@ -72,6 +75,8 @@ void CSavingScreen::changeSelection(const std::shared_ptr<ElementInfo> & element
 	selectedElement = element;
 	localMi.reset();
 	localTextOverlay.reset();
+	if(reducedVisuals)
+		return;
 
 	if(element)
 	{
@@ -86,6 +91,9 @@ void CSavingScreen::changeSelection(const std::shared_ptr<ElementInfo> & element
 
 void CSavingScreen::onScenarioInfoReceived(const LobbyScenarioInfo & pack)
 {
+	if(reducedVisuals)
+		return;
+
 	if(!selectedElement || pack.selection.fileURI != selectedElement->fileURI)
 		return;
 

@@ -31,4 +31,7 @@ public:
 
 	/// Returns false if the next frame could only reproduce the current one, so it may be skipped
 	virtual bool wantsFrameRendered() = 0;
+
+	/// Keeps the last presented frame while gameplay resources are being retired.
+	virtual bool frameRenderingSuspended() const { return false; }
 };

@@ -45,6 +45,9 @@
 #include "../lib/gameState/CGameState.h"
 #include "../lib/CStack.h"
 #include "../lib/battle/BattleInfo.h"
+#include "../lib/battle/BattleTrace.h"
+#include "../lib/networkPacks/PacksForServer.h"
+#include "../lib/serializer/CTypeList.h"
 #include "../lib/GameConstants.h"
 #include "../lib/CPlayerState.h"
 
@@ -835,6 +838,8 @@ void ApplyClientNetPackVisitor::visitBattleTacticsEnded(BattleTacticsEnded & pac
 
 void ApplyClientNetPackVisitor::visitBattleSetActiveStack(BattleSetActiveStack & pack)
 {
+	battleTrace::write(logGlobal, "[battle-trace] stage=client.next_stack.received battle=%d stack=%u reason=%d",
+		pack.battleID.getNum(), pack.stack, static_cast<int>(pack.reason));
 	if(pack.reason == BattleUnitTurnReason::AUTOMATIC_ACTION)
 		return;
 
@@ -974,6 +979,19 @@ void ApplyClientNetPackVisitor::visitEndAction(EndAction & pack)
 
 void ApplyClientNetPackVisitor::visitPackageApplied(PackageApplied & pack)
 {
+	if constexpr(battleTrace::enabled)
+	{
+		try
+		{
+			static const auto battleRequestType = CTypeList::getInstance().getTypeID<MakeAction>(nullptr);
+			if(battleRequestType && pack.packType == battleRequestType)
+				battleTrace::write(logGlobal, "[battle-trace] stage=client.response request=%u applied=%d", pack.requestID, pack.result);
+		}
+		catch(const std::bad_alloc &)
+		{
+			std::fputs("[battle-trace] response type unavailable: bad_alloc\n", stderr);
+		}
+	}
 	callInterfaceIfPresent(cl, pack.player, &IGameEventsReceiver::requestRealized, &pack);
 	if(!cl.waitingRequest.tryRemovingElement(pack.requestID))
 		logNetwork->warn("Surprising server message! PackageApplied for unknown requestID!");

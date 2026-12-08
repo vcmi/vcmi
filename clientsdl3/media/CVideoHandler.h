@@ -76,6 +76,7 @@ class CVideoInstance final : public IVideoInstance, public FFMpegStream
 
 	struct SwsContext * sws = nullptr;
 	SDL_Texture * textureRGB = nullptr;
+	uint32_t textureGeneration = 0;
 	SDL_Surface * surface = nullptr;
 	/// Size the video is drawn at, in physical pixels
 	Point dimensions;

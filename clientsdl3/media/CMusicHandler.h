@@ -17,12 +17,17 @@
 #include <SDL3_mixer/SDL_mixer.h>
 
 class CMusicHandler;
+struct SDL_IOStream;
 
 //Class for handling one music file
 class MusicEntry : boost::noncopyable
 {
 	CMusicHandler * owner;
 	MIX_Audio * music;
+	SDL_IOStream * musicStream;
+	bool trackInputAttached;
+	Sint64 sourceBytes = -1;
+	std::string sourceMode = "unloaded";
 
 	//if not null - set from which music will be randomly selected
 	std::string setName;
@@ -35,6 +40,8 @@ class MusicEntry : boost::noncopyable
 	bool playing;
 
 	void load(const AudioPath & musicURI);
+	void detachTrackInput();
+	bool hasSource() const;
 	bool playTrack(int fadeInMs, int startPositionMs);
 
 public:

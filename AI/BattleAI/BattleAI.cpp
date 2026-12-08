@@ -22,6 +22,7 @@
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/spells/ISpellMechanics.h"
 #include "../../lib/battle/BattleAction.h"
+#include "../../lib/battle/BattleTrace.h"
 #include "../../lib/battle/BattleStateInfoForRetreat.h"
 #include "../../lib/battle/CObstacleInstance.h"
 #include "../../lib/StartInfo.h"
@@ -73,11 +74,19 @@ void CBattleAI::actionFinished(const BattleID & battleID, const BattleAction & a
 	battles.at(battleID).tacticsHandler->onActionFinished(action);
 }
 
+static float getStrengthRatioWithTrace(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side, const BattleID * battle, uint32_t activeUnit);
+
 float CBattleAI::getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side)
+{
+	return getStrengthRatioWithTrace(cb, side, nullptr, 0);
+}
+
+static float getStrengthRatioWithTrace(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side, const BattleID * battle, uint32_t activeUnit)
 {
 	auto stacks = cb->battleGetAllStacks();
 	uint64_t our = 0;
 	uint64_t enemy = 0;
+	battleTrace::ArmyComposition composition;
 
 	// evaluate each side against its actual opponent, to account for bonuses useful only against that opponent
 	const auto ourEnemy = CombatValueContext::against(*cb, side);
@@ -85,12 +94,18 @@ float CBattleAI::getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, Battl
 
 	for(auto stack : stacks)
 	{
+		if constexpr(battleTrace::enabled)
+			composition.add(stack->unitId(), static_cast<int>(stack->unitSide()), stack->creatureId().getNum(), stack->getCount());
 		if(stack->unitSide() == side)
 			our += stack->estimateCombatValue(ourEnemy);
 		else
 			enemy += stack->estimateCombatValue(theirEnemy);
 	}
 
+	if(battle)
+		battleTrace::write(logAi, "[battle-trace] stage=ai.armies battle=%d active=%u stacks=%u creatures=%llu roster_truncated=%d roster=%s",
+			battle->getNum(), activeUnit, composition.stackCount(), static_cast<unsigned long long>(composition.creatureCount()),
+			static_cast<int>(composition.truncated()), composition.entries());
 	return enemy == 0 ? 1.0f : static_cast<float>(our) / enemy;
 }
 
@@ -102,6 +117,7 @@ int getSimulationTurnsCount(const StartInfo * startInfo)
 void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 {
 	LOG_TRACE_PARAMS(logAi, "stack: %s", stack->nodeName());
+	const auto unitID = stack->unitId();
 
 	auto timeElapsed = [](std::chrono::time_point<std::chrono::high_resolution_clock> start) -> uint64_t
 	{
@@ -132,15 +148,23 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 
 	BattleEvaluator evaluator(
 		env, cb, stack, playerID, battleID, state.side,
-		getStrengthRatio(cb->getBattle(battleID), state.side),
+		getStrengthRatioWithTrace(cb->getBattle(battleID), state.side, &battleID, unitID),
 		getSimulationTurnsCount(env->game()->getStartInfo()));
 
+	const auto unitDecisionStarted = battleTrace::now();
 	result = evaluator.selectStackAction(stack);
+	battleTrace::write(logAi, "[battle-trace] stage=ai.unit_decision battle=%d unit=%u creatures=%lld action=%d elapsed_us=%llu",
+		battleID.getNum(), unitID, static_cast<long long>(stack->getCount()),
+		static_cast<int>(result.actionType), battleTrace::elapsedUs(unitDecisionStarted, battleTrace::now()));
 
 	// re-evaluating spells after each cast is slow when hero has many casts per turn (e.g. from cheats)
 	if(autobattlePreferences.enableSpellsUsage && state.heroCastBeforeUnit != stack->unitId() && evaluator.canCastSpell())
 	{
+		const auto spellStarted = battleTrace::now();
 		auto spelCasted = evaluator.attemptCastingSpell(stack);
+		battleTrace::write(logAi, "[battle-trace] stage=ai.hero_spell_decision battle=%d unit=%u cast=%d elapsed_us=%llu",
+			battleID.getNum(), unitID, static_cast<int>(spelCasted),
+			battleTrace::elapsedUs(spellStarted, battleTrace::now()));
 
 		// only known while hero can cast, so kept until the next chance to cast
 		state.heroCanBreachWalls = evaluator.canBreachWalls();
@@ -155,9 +179,15 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 
 	logAi->trace("Spellcast attempt completed in %lld", timeElapsed(start));
 
-	if(auto action = considerFleeingOrSurrendering(battleID))
+	const auto retreatStarted = battleTrace::now();
+	const auto retreat = considerFleeingOrSurrendering(battleID);
+	const auto retreatFinished = battleTrace::now();
+	if(retreat)
 	{
-		cb->battleMakeUnitAction(battleID, *action);
+		cb->battleMakeUnitAction(battleID, *retreat);
+		battleTrace::write(logAi, "[battle-trace] stage=ai.decision.sent battle=%d unit=%u action=%d retreat_us=%llu request_us=%llu",
+			battleID.getNum(), unitID, static_cast<int>(retreat->actionType), battleTrace::elapsedUs(retreatStarted, retreatFinished),
+			battleTrace::elapsedUs(retreatFinished, battleTrace::now()));
 		return;
 	}
 
@@ -172,7 +202,11 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 
 	logAi->trace("BattleAI decision made in %lld", timeElapsed(start));
 
+	const auto requestStarted = battleTrace::now();
 	cb->battleMakeUnitAction(battleID, result);
+	battleTrace::write(logAi, "[battle-trace] stage=ai.decision.sent battle=%d unit=%u action=%d retreat_us=%llu request_us=%llu",
+		battleID.getNum(), unitID, static_cast<int>(result.actionType), battleTrace::elapsedUs(retreatStarted, retreatFinished),
+		battleTrace::elapsedUs(requestStarted, battleTrace::now()));
 }
 
 BattleAction CBattleAI::useCatapult(const BattleID & battleID, const CStack * stack)

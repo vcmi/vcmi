@@ -56,6 +56,9 @@ public:
 /// The actual map selection screen which consists of the options and selection tab
 class CSelectionBase : public CWindowObject, public ISelectionScreenInfo
 {
+	std::shared_ptr<TransparentFilledRectangle> reducedBackground;
+protected:
+	bool reducedVisuals = false;
 public:
 	std::shared_ptr<InfoCard> card;
 
@@ -85,6 +88,7 @@ public:
 
 class InfoCard : public CIntObject
 {
+	bool reducedVisuals = false;
 	std::shared_ptr<CPicture> playerListBg;
 	std::shared_ptr<CPicture> background;
 
@@ -123,7 +127,7 @@ public:
 
 	std::shared_ptr<CToggleGroup> iconDifficulty;
 
-	InfoCard();
+	explicit InfoCard(bool reduced = false);
 	void disableLabelRedraws();
 	void changeSelection();
 	void clearSelection();

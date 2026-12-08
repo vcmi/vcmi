@@ -24,6 +24,7 @@
 #include "../adventureMap/AdventureMapInterface.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
+#include "../gui/WindowHandler.h"
 #include "render/CAnimation.h"
 #include "render/Canvas.h"
 #include "render/Colors.h"
@@ -43,6 +44,27 @@
 #include <vstd/DateUtils.h>
 
 BasicMapView::~BasicMapView() = default;
+
+void BasicMapView::activate()
+{
+	CIntObject::activate();
+	if(!tilesCache->isSuspendedForBattle())
+		return;
+
+	const auto context = controller->getContext();
+	const bool transitionActive = context && !vstd::isAlmostZero(context->viewTransitionProgress());
+	tilesCache->resumeFromBattle(transitionActive);
+	needFullUpdate = true;
+	ENGINE->windows().totalRedraw();
+}
+
+void BasicMapView::suspendGraphicsForBattle()
+{
+	assert(ENGINE->amIGuiThread());
+	const auto context = controller->getContext();
+	const bool preserveTransition = context && !vstd::isAlmostZero(context->viewTransitionProgress());
+	tilesCache->suspendForBattle(preserveTransition);
+}
 
 std::shared_ptr<MapViewModel> BasicMapView::createModel(const Point & dimensions) const
 {
@@ -96,13 +118,13 @@ void BasicMapView::render(Canvas & target, bool fullUpdate)
 void BasicMapView::renderGpu(bool fullUpdate)
 {
 	// tick() normally filled the cache; a scroll, zoom or level change since then invalidates it
-	if(!tilesCache->isUpdatedThisFrame())
+	if(!tilesCache->isSuspendedForBattle() && !tilesCache->isUpdatedThisFrame())
 		tilesCache->update(controller->getContext());
 
 	// Nothing is drawn over the terrain in the usual case, so the cache is composed straight onto
 	// the screen. Copying it into a layer here would mean reading a render target in the middle of
 	// the frame, which is what stalls the GLES driver on some devices.
-	if(!tilesCache->needsOwnLayer(controller->getContext()))
+	if(!tilesCache->isSuspendedForBattle() && !tilesCache->needsOwnLayer(controller->getContext()))
 	{
 		tilesCache->present(pos * ENGINE->screenHandler().getScalingFactor());
 		return;
@@ -116,6 +138,9 @@ void BasicMapView::renderGpu(bool fullUpdate)
 
 void BasicMapView::tick(uint32_t msPassed)
 {
+	if(tilesCache->isSuspendedForBattle())
+		return;
+
 	controller->tick(msPassed);
 
 	// tick() only ever runs from the timer dispatch, which is part of the frame
@@ -150,16 +175,63 @@ void BasicMapView::showAll(Canvas & to)
 
 void MapView::tick(uint32_t msPassed)
 {
+	if(tilesCache->isSuspendedForBattle())
+		return;
+
 	if(settings["adventure"]["smoothDragging"].Bool())
 		postSwipe(msPassed);
 
+	// SDL3 can fill the tile cache in the timer callback before the map is drawn.
+	if(ENGINE->screenHandler().isGpuRenderingEnabled())
+		updateViewMotion(true);
 	BasicMapView::tick(msPassed);
+}
+
+void MapView::updateViewMotion(bool drawingMap)
+{
+	if(tilesCache->isSuspendedForBattle())
+		return;
+
+	const bool visible = drawingMap && ENGINE->amIGuiThread() && isActive() && adventureInt
+		&& ENGINE->windows().isTopWindow(adventureInt);
+	const bool manualCamera = actions->dragActive
+		|| (settings["adventure"]["smoothDragging"].Bool() && postSwipeSpeed > postSwipeMinimalSpeed);
+	const bool eligible = visible && !manualCamera;
+	const bool moving = eligible && (controller->hasMovementAnimation() || GAME->interface()->isHeroMoving());
+	const bool enemyTurn = eligible && adventureInt->isEnemyTurn();
+	tilesCache->setViewMotion(eligible, moving, enemyTurn);
+}
+
+void MapView::resumeMapGraphicsOnReturn()
+{
+	if(!tilesCache->isSuspendedForBattle() || !isActive() || !adventureInt
+		|| !ENGINE->windows().isTopWindow(adventureInt))
+		return;
+
+	const auto context = controller->getContext();
+	const bool transitionActive = context && !vstd::isAlmostZero(context->viewTransitionProgress());
+	tilesCache->resumeFromBattle(transitionActive);
+	needFullUpdate = true;
 }
 
 void MapView::show(Canvas & to)
 {
+	resumeMapGraphicsOnReturn();
 	actions->setContext(controller->getContext());
+	updateViewMotion(true);
 	BasicMapView::show(to);
+}
+
+void MapView::showAll(Canvas & to)
+{
+	resumeMapGraphicsOnReturn();
+	updateViewMotion(ENGINE->windows().isDrawingFullFrame());
+	BasicMapView::showAll(to);
+	if(isActive() && adventureInt && ENGINE->windows().isDrawingFullFrame() && ENGINE->windows().isTopWindow(adventureInt))
+	{
+		CanvasClipRectGuard guard(to, pos);
+		controller->afterRender();
+	}
 }
 
 MapView::MapView(const Point & offset, const Point & dimensions)

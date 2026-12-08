@@ -25,9 +25,13 @@
 
 #include "lib/AsyncRunner.h"
 #include "lib/CConfigHandler.h"
+#include "lib/LoadMemoryTrace.h"
+#include "lib/memory/MemoryBudget.h"
+#include "lib/ScopeGuard.h"
 #include "lib/texts/TextOperations.h"
 
 #include <tbb/parallel_for.h>
+#include <cstdio>
 
 #include <SDL3_image/SDL_image.h>
 #include <SDL3/SDL_render.h>
@@ -35,6 +39,23 @@
 #include <SDL3/SDL_version.h>
 
 class SDLImageLoader;
+
+static void traceLargeSurface(const void * owner, SDL_Surface * surface, const char * stage)
+{
+#if defined(VCMI_IOS) || defined(VCMI_MAC)
+	if(surface && static_cast<size_t>(surface->h) * surface->pitch >= 1024 * 1024)
+	{
+		logGlobal->info("[load-memory-image] stage=%s owner=%p width=%d height=%d surface_bytes=%llu",
+			stage, owner, surface->w, surface->h,
+			static_cast<unsigned long long>(surface->h) * surface->pitch);
+		loadMemoryTrace::checkpoint(logGlobal, stage);
+	}
+#else
+	(void)owner;
+	(void)surface;
+	(void)stage;
+#endif
+}
 
 int IImage::width() const
 {
@@ -51,6 +72,12 @@ SDLImageShared::SDLImageShared(const CDefFile * data, const AnimationPath & file
 	fullSize(0, 0),
 	sourceName(filename.getOriginalName() + ", group " + std::to_string(group) + ", frame " + std::to_string(frame) + " (" + data->getName(frame, group) + ")")
 {
+	const int exceptions = std::uncaught_exceptions();
+	vstd::ScopeGuard constructionGuard([this, exceptions]
+	{
+		if(std::uncaught_exceptions() > exceptions)
+			releaseOwnedSurfaces();
+	});
 	SDLImageLoader loader(this);
 	data->loadFrame(frame, group, loader);
 
@@ -62,13 +89,18 @@ SDLImageShared::SDLImageShared(SDL_Surface * from, bool premultipliedAlpha)
 	fullSize(0, 0),
 	premultipliedAlpha(premultipliedAlpha)
 {
+	const int exceptions = std::uncaught_exceptions();
+	vstd::ScopeGuard constructionGuard([this, exceptions]
+	{
+		if(std::uncaught_exceptions() > exceptions)
+			releaseOwnedSurfaces();
+	});
 	surf = from;
 	if (surf == nullptr)
 		return;
 
-	savePalette();
-
 	surf->refcount++;
+	savePalette();
 	fullSize.x = surf->w;
 	fullSize.y = surf->h;
 }
@@ -78,10 +110,17 @@ SDLImageShared::SDLImageShared(const ImagePath & filename, bool optimizeImage)
 	fullSize(0, 0),
 	sourceName(filename.getOriginalName())
 {
+	const int exceptions = std::uncaught_exceptions();
+	vstd::ScopeGuard constructionGuard([this, exceptions]
+	{
+		if(std::uncaught_exceptions() > exceptions)
+			releaseOwnedSurfaces();
+	});
 	surf = BitmapHandler::loadBitmap(filename);
 
 	if(surf == nullptr)
 	{
+		scalingFailed = true;
 		logGlobal->error("Error: failed to load image %s", filename.getOriginalName());
 		return;
 	}
@@ -93,6 +132,7 @@ SDLImageShared::SDLImageShared(const ImagePath & filename, bool optimizeImage)
 
 		if(optimizeImage)
 			optimizeSurface();
+		traceLargeSurface(this, surf, ("image.file." + filename.getOriginalName()).c_str());
 	}
 }
 
@@ -161,12 +201,22 @@ void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, cons
 
 void SDLImageShared::dropTexture() const
 {
-	// destroying the renderer already destroyed everything it owned, so a stale
-	// generation means the pointer must be dropped rather than freed
-	if(texture && textureGeneration == GpuResources::get().generation())
-		GpuResources::get().destroyTextureDeferred(texture);
+	GpuResources::get().destroyTextureDeferred(texture, textureGeneration);
 
 	texture = nullptr;
+}
+
+uint64_t SDLImageShared::textureBytesRequired(SDL_Palette * palette) const
+{
+	if(!surf || upscalingInProgress)
+		return 0;
+	SDL_Palette * effective = CSDL_Ext::getPalette(surf) ? palette : nullptr;
+	if(texture && textureGeneration == GpuResources::get().generation() && texturePalette == effective
+		&& texturePaletteVersion == (effective ? effective->version : 0))
+		return 0;
+	const uint64_t pixels = static_cast<uint64_t>(surf->w) * surf->h;
+	return pixels > std::numeric_limits<uint64_t>::max() / 8
+		? std::numeric_limits<uint64_t>::max() : pixels * 8;
 }
 
 SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
@@ -190,20 +240,38 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 
 	dropTexture();
 
-	if(effectivePalette)
-		SDL_SetSurfacePalette(surf, palette);
+	{
+		vstd::ScopeGuard restorePalette([this]
+		{
+			if(CSDL_Ext::getPalette(surf))
+				SDL_SetSurfacePalette(surf, originalPalette);
+		});
+		if(effectivePalette)
+			SDL_SetSurfacePalette(surf, palette);
 
-	texture = SDL_CreateTextureFromSurface(renderer, surf);
+		const uint64_t bytes = static_cast<uint64_t>(surf->w) * surf->h * 4;
+		static_cast<RenderHandler &>(ENGINE->renderHandler()).prepareImageAllocation(bytes);
+		auto * created = SDL_CreateTextureFromSurface(renderer, surf);
+		texture = GpuResources::get().registerTexture(created);
+		if(created && !texture)
+			throw MemoryAllocationDeferred(bytes);
 
-	if(CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
+		texturePalette = effectivePalette;
+		texturePaletteVersion = effectivePaletteVersion;
+		textureGeneration = GpuResources::get().generation();
+	}
 
-	if(texture == nullptr)
-		logGlobal->error("Failed to create texture from image '%s' (%dx%d)! %s", sourceName, surf->w, surf->h, SDL_GetError());
-
-	texturePalette = effectivePalette;
-	texturePaletteVersion = effectivePaletteVersion;
-	textureGeneration = GpuResources::get().generation();
+	try
+	{
+		if(texture)
+			traceLargeSurface(this, surf, "image.texture-created");
+		else
+			logGlobal->error("Failed to create texture from image '%s' (%dx%d)! %s", sourceName, surf->w, surf->h, SDL_GetError());
+	}
+	catch(const std::bad_alloc &)
+	{
+		std::fputs("Image texture diagnostic allocation unavailable\n", stderr);
+	}
 
 	return texture;
 }
@@ -373,6 +441,11 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 
 	if (palette && CSDL_Ext::getPalette(surf))
 		SDL_SetSurfacePalette(surf, palette);
+	vstd::ScopeGuard restorePalette([this]
+	{
+		if(CSDL_Ext::getPalette(surf))
+			SDL_SetSurfacePalette(surf, originalPalette);
+	});
 
 	// simple heuristics to differentiate tileable UI elements from map object / combat assets
 	EScalingAlgorithm algorithm;
@@ -383,39 +456,103 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 
 	auto result = SDLImageShared::createScaled(this, factor, algorithm);
 
-	if (CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
 
 	return result;
 }
 
 std::shared_ptr<SDLImageShared> SDLImageShared::createScaled(const SDLImageShared * from, int integerScaleFactor, EScalingAlgorithm algorithm)
 {
-	auto self = std::make_shared<SDLImageShared>(nullptr);
-	self->sourceName = from->sourceName;
-	self->upscalingInProgress = true;
+	if(integerScaleFactor <= 0 || integerScaleFactor > 4)
+		throw std::runtime_error("Invalid image scaling factor");
+	const uint64_t pixels = static_cast<uint64_t>(std::max(0, from->fullSize.x)) * std::max(0, from->fullSize.y);
+	const uint64_t peak = pixels > std::numeric_limits<uint64_t>::max() / 160
+		? std::numeric_limits<uint64_t>::max() : pixels * 160;
+	auto admission = static_cast<RenderHandler &>(ENGINE->renderHandler()).reserveImageMemory(peak);
+	if(admission.admission() == MemoryAdmission::Denied)
+		return nullptr;
 
-	auto scaler = std::make_shared<SDLImageScaler>(from->surf, Rect(from->margins, from->fullSize), true);
-
-	const auto & scalingTask = [self, algorithm, scaler]()
+	try
 	{
-		scaler->scaleSurfaceIntegerFactor(ENGINE->screenHandler().getScalingFactor(), algorithm);
+		traceLargeSurface(from, from->surf, "image.scale-source");
+		auto self = std::make_shared<SDLImageShared>(nullptr);
+		self->sourceName = from->sourceName;
+		struct Work
+		{
+			MemoryBudget::Reservation reservation;
+			std::unique_ptr<SDLImageScaler> scaler;
+		};
+		auto work = std::make_shared<Work>();
+		work->reservation = std::move(admission);
+		try
+		{
+			work->scaler = std::make_unique<SDLImageScaler>(from->surf, Rect(from->margins, from->fullSize), true);
+		}
+		catch(const std::exception & error)
+		{
+			try
+			{
+				logGlobal->error("Image scaling preparation failed: %s", error.what());
+			}
+			catch(const std::bad_alloc &)
+			{
+				std::fputs("Image scaling preparation failed; diagnostic allocation unavailable\n", stderr);
+			}
+			return nullptr;
+		}
+		const bool sharpen = ENGINE->screenHandler().isSharpeningEnabled();
+		const float sharpness = ENGINE->screenHandler().getSharpeningStrength();
+		self->upscalingInProgress = true;
 
-		if (ENGINE->screenHandler().isSharpeningEnabled())
-			scaler->sharpenResult(ENGINE->screenHandler().getSharpeningStrength());
+		const auto scalingTask = [self, algorithm, integerScaleFactor, sharpen, sharpness, work]()
+		{
+			vstd::ScopeGuard completed([&]
+			{
+				work->scaler.reset();
+				self->upscalingInProgress = false;
+				work->reservation = {}; // The scheduler may retain the completed callable.
+			});
+			try
+			{
+				work->scaler->scaleSurfaceIntegerFactor(integerScaleFactor, algorithm);
+				if(sharpen)
+					work->scaler->sharpenResult(sharpness);
+				self->surf = work->scaler->acquireResultSurface();
+				self->fullSize = work->scaler->getResultDimensions().dimensions();
+				self->margins = work->scaler->getResultDimensions().topLeft();
+				traceLargeSurface(self.get(), self->surf, "image.scale-result");
+			}
+			catch(const std::exception & error)
+			{
+				self->scalingFailed = true;
+				try
+				{
+					logGlobal->error("Image scaling failed: %s", error.what());
+				}
+				catch(const std::bad_alloc &)
+				{
+					std::fputs("Image scaling failed; diagnostic allocation unavailable\n", stderr);
+				}
+			}
+		};
 
-		self->surf = scaler->acquireResultSurface();
-		self->fullSize = scaler->getResultDimensions().dimensions();
-		self->margins = scaler->getResultDimensions().topLeft();
-		self->upscalingInProgress = false;
-	};
-
-	if(settings["video"]["asyncUpscaling"].Bool() && from->getAsyncUpscale())
-		ENGINE->async().run(scalingTask);
-	else
-		scalingTask();
-
-	return self;
+		if(settings["video"]["asyncUpscaling"].Bool() && from->getAsyncUpscale())
+			ENGINE->async().run(scalingTask);
+		else
+			scalingTask();
+		return self;
+	}
+	catch(const std::exception & error)
+	{
+		try
+		{
+			logGlobal->error("Image scaling allocation failed: %s", error.what());
+		}
+		catch(const std::bad_alloc &)
+		{
+			std::fputs("Image scaling allocation failed; diagnostic allocation unavailable\n", stderr);
+		}
+		return nullptr;
+	}
 }
 
 size_t SDLImageShared::bytesUsed() const
@@ -458,37 +595,55 @@ bool SDLImageShared::getAsyncUpscale() const
 
 std::shared_ptr<const ISharedImage> SDLImageShared::scaleTo(const Point & size, SDL_Palette * palette) const
 {
+	const uint64_t inputPixels = static_cast<uint64_t>(std::max(0, fullSize.x)) * std::max(0, fullSize.y);
+	const uint64_t outputPixels = static_cast<uint64_t>(std::max(0, size.x)) * std::max(0, size.y);
+	const uint64_t maxPixels = std::numeric_limits<uint64_t>::max() / 16;
+	const uint64_t peak = inputPixels > maxPixels || outputPixels > maxPixels - inputPixels
+		? std::numeric_limits<uint64_t>::max() : (inputPixels + outputPixels) * 16;
+	auto reservation = static_cast<RenderHandler &>(ENGINE->renderHandler()).reserveImageMemory(peak);
+	if(reservation.admission() == MemoryAdmission::Denied)
+		return nullptr;
 	if(upscalingInProgress)
 		throw std::runtime_error("Attempt to access images that is still being loaded!");
 
+	if(!surf)
+		return shared_from_this();
 	if (palette && CSDL_Ext::getPalette(surf))
 		SDL_SetSurfacePalette(surf, palette);
+	vstd::ScopeGuard restorePalette([this]
+	{
+		if(CSDL_Ext::getPalette(surf))
+			SDL_SetSurfacePalette(surf, originalPalette);
+	});
+	try
+	{
+		SDLImageScaler scaler(surf, Rect(margins, fullSize), true);
 
-	SDLImageScaler scaler(surf, Rect(margins, fullSize), true);
+		scaler.scaleSurface(size, EScalingAlgorithm::XBRZ_ALPHA);
 
-	scaler.scaleSurface(size, EScalingAlgorithm::XBRZ_ALPHA);
+		auto scaled = scaler.acquireResultSurface();
+		if(!scaled)
+			return std::make_shared<SDLImageShared>(nullptr); // A genuinely transparent frame.
+		vstd::ScopeGuard freeScaled([scaled] { SDL_DestroySurface(scaled); });
 
-	auto scaled = scaler.acquireResultSurface();
+		if (scaled->format && CSDL_Ext::getPalette(scaled)) // fix color keying, because SDL loses it at this point
+			CSDL_Ext::setColorKey(scaled, CSDL_Ext::getPalette(scaled)->colors[0]);
+		else if(scaled->format && CSDL_Ext::getFormat(scaled)->Amask)
+			SDL_SetSurfaceBlendMode(scaled, SDL_BLENDMODE_BLEND);//just in case
+		else
+			CSDL_Ext::setDefaultColorKey(scaled);//just in case
 
-	if (scaled->format && CSDL_Ext::getPalette(scaled)) // fix color keying, because SDL loses it at this point
-		CSDL_Ext::setColorKey(scaled, CSDL_Ext::getPalette(scaled)->colors[0]);
-	else if(scaled->format && CSDL_Ext::getFormat(scaled)->Amask)
-		SDL_SetSurfaceBlendMode(scaled, SDL_BLENDMODE_BLEND);//just in case
-	else
-		CSDL_Ext::setDefaultColorKey(scaled);//just in case
-
-	auto ret = std::make_shared<SDLImageShared>(scaled);
-	ret->sourceName = sourceName;
-	ret->fullSize = scaler.getResultDimensions().dimensions();
-	ret->margins = scaler.getResultDimensions().topLeft();
-
-	// erase our own reference
-	SDL_DestroySurface(scaled);
-
-	if (CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
-
-	return ret;
+		auto ret = std::make_shared<SDLImageShared>(scaled);
+		ret->sourceName = sourceName;
+		ret->fullSize = scaler.getResultDimensions().dimensions();
+		ret->margins = scaler.getResultDimensions().topLeft();
+		return ret;
+	}
+	catch(const std::exception & error)
+	{
+		logGlobal->error("Image resize failed: %s", error.what());
+		return nullptr;
+	}
 }
 
 void SDLImageShared::exportBitmap(const boost::filesystem::path& path, SDL_Palette * palette) const
@@ -568,17 +723,14 @@ std::shared_ptr<const ISharedImage> SDLImageShared::horizontalFlip() const
 	if (!surf)
 		return shared_from_this();
 
-	SDL_Surface * flipped = CSDL_Ext::horizontalFlip(surf);
-	auto ret = std::make_shared<SDLImageShared>(flipped);
+	static_cast<RenderHandler &>(ENGINE->renderHandler()).prepareImageAllocation(
+		static_cast<uint64_t>(surf->w) * surf->h * 8);
+	std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> flipped(CSDL_Ext::horizontalFlip(surf), SDL_DestroySurface);
+	auto ret = std::make_shared<SDLImageShared>(flipped.get());
 	ret->sourceName = sourceName;
 	ret->fullSize = fullSize;
 	ret->margins.x = margins.x;
 	ret->margins.y = fullSize.y - surf->h - margins.y;
-	ret->fullSize = fullSize;
-
-	// erase our own reference
-	SDL_DestroySurface(flipped);
-
 	return ret;
 }
 
@@ -590,17 +742,14 @@ std::shared_ptr<const ISharedImage> SDLImageShared::verticalFlip() const
 	if (!surf)
 		return shared_from_this();
 
-	SDL_Surface * flipped = CSDL_Ext::verticalFlip(surf);
-	auto ret = std::make_shared<SDLImageShared>(flipped);
+	static_cast<RenderHandler &>(ENGINE->renderHandler()).prepareImageAllocation(
+		static_cast<uint64_t>(surf->w) * surf->h * 8);
+	std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> flipped(CSDL_Ext::verticalFlip(surf), SDL_DestroySurface);
+	auto ret = std::make_shared<SDLImageShared>(flipped.get());
 	ret->sourceName = sourceName;
 	ret->fullSize = fullSize;
 	ret->margins.x = fullSize.x - surf->w - margins.x;
 	ret->margins.y = margins.y;
-	ret->fullSize = fullSize;
-
-	// erase our own reference
-	SDL_DestroySurface(flipped);
-
 	return ret;
 }
 
@@ -613,18 +762,14 @@ std::shared_ptr<SDLImageShared> SDLImageShared::generateCropped(const std::funct
 
 	SDLImageOptimizer optimizer(surf, Rect(margins, fullSize));
 	optimizer.optimizeSurface(surf, keep, 4);
-	SDL_Surface * cut = optimizer.acquireResultSurface();
-	SDL_Surface * generated = cut ? generate(cut) : nullptr;
-	SDL_DestroySurface(cut);
-
-	auto ret = std::make_shared<SDLImageShared>(generated);
+	std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> cut(optimizer.acquireResultSurface(), SDL_DestroySurface);
+	std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> generated(cut ? generate(cut.get()) : nullptr, SDL_DestroySurface);
+	cut.reset();
+	auto ret = std::make_shared<SDLImageShared>(generated.get());
 	ret->sourceName = sourceName;
 	ret->fullSize = fullSize;
 	ret->margins = optimizer.getResultDimensions().topLeft();
 	ret->optimizeSurface();
-
-	// erase our own reference
-	SDL_DestroySurface(generated);
 
 	return ret;
 }
@@ -635,7 +780,11 @@ std::shared_ptr<SDLImageShared> SDLImageShared::drawShadow(bool doSheer) const
 		throw std::runtime_error("Attempt to access images that is still being loaded!");
 
 	if (!surf)
+	{
+		if(scalingFailed)
+			throw MemoryAllocationDeferred();
 		return nullptr;
+	}
 
 	// border: the blur reaches 1 pixel
 	return generateCropped([doSheer](SDL_Surface * source) { return CSDL_Ext::drawShadow(source, doSheer); }, 4, doSheer ? CSDL_Ext::shadowShearX : 0.0);
@@ -647,7 +796,11 @@ std::shared_ptr<SDLImageShared> SDLImageShared::drawOutline(const ColorRGBA & co
 		throw std::runtime_error("Attempt to access images that is still being loaded!");
 
 	if (!surf)
+	{
+		if(scalingFailed)
+			throw MemoryAllocationDeferred();
 		return nullptr;
+	}
 
 	SDL_Color sdlColor = { color.r, color.g, color.b, color.a };
 	return generateCropped([sdlColor, thickness](SDL_Surface * source) { return CSDL_Ext::drawOutline(source, sdlColor, thickness); }, thickness + 3, 0.0);
@@ -674,15 +827,24 @@ void SDLImageShared::savePalette()
 		return;
 
 	if(originalPalette == nullptr)
+	{
 		originalPalette = SDL_CreatePalette(CSDL_Ext::getPalette(surf)->ncolors);
+		if(!originalPalette)
+			throw MemoryAllocationDeferred(static_cast<uint64_t>(CSDL_Ext::getPalette(surf)->ncolors) * sizeof(SDL_Color));
+	}
 
 	SDL_SetPaletteColors(originalPalette, CSDL_Ext::getPalette(surf)->colors, 0, CSDL_Ext::getPalette(surf)->ncolors);
+}
+
+void SDLImageShared::releaseOwnedSurfaces() noexcept
+{
+	SDL_DestroySurface(std::exchange(surf, nullptr));
+	if(originalPalette)
+		SDL_DestroyPalette(std::exchange(originalPalette, nullptr));
 }
 
 SDLImageShared::~SDLImageShared()
 {
 	dropTexture();
-	SDL_DestroySurface(surf);
-	if (originalPalette)
-		SDL_DestroyPalette(originalPalette);
+	releaseOwnedSurfaces();
 }

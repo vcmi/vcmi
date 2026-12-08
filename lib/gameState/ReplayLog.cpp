@@ -10,6 +10,8 @@
 #include "StdInc.h"
 #include "ReplayLog.h"
 
+#include <cstdio>
+
 #include "CGameState.h"
 
 #include "../networkPacks/NetPacksBase.h"
@@ -60,6 +62,7 @@ void ReplayLog::beginDay(uint32_t day, std::vector<std::byte> gamestateSnapshot)
 	chapters.back().gamestateSnapshot = std::move(gamestateSnapshot);
 
 	dropExpiredData();
+	traceMemoryUsage("day.ready");
 }
 
 void ReplayLog::dropExpiredData()
@@ -172,4 +175,33 @@ bool ReplayLog::canReplayEntireGame() const
 const std::vector<ReplayChapter> & ReplayLog::getChapters() const
 {
 	return chapters;
+}
+
+void ReplayLog::traceMemoryUsage(const char * stage) const
+{
+#if defined(VCMI_IOS) || defined(VCMI_MAC)
+	std::uint64_t snapshots = 0;
+	std::uint64_t packs = 0;
+	std::uint64_t metadata = chapters.capacity() * sizeof(ReplayChapter);
+	for(const auto & chapter : chapters)
+	{
+		snapshots += chapter.gamestateSnapshot.capacity();
+		metadata += chapter.turns.capacity() * sizeof(ReplayTurnMark);
+		metadata += chapter.packs.capacity() * sizeof(std::vector<std::byte>);
+		for(const auto & pack : chapter.packs)
+			packs += pack.capacity();
+	}
+	try
+	{
+		logGlobal->info("[load-memory-replay] stage=%s chapters=%llu snapshot_capacity_bytes=%llu pack_capacity_bytes=%llu metadata_capacity_bytes=%llu record_entire_game=%d",
+			stage, static_cast<unsigned long long>(chapters.size()), static_cast<unsigned long long>(snapshots),
+			static_cast<unsigned long long>(packs), static_cast<unsigned long long>(metadata), static_cast<int>(recordEntireGame));
+	}
+	catch(const std::bad_alloc &)
+	{
+		std::fputs("[load-memory-replay] sample unavailable\n", stderr);
+	}
+#else
+	(void)stage;
+#endif
 }

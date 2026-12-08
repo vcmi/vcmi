@@ -11,10 +11,17 @@
 #include "RenderHandler.h"
 
 #include <SDL3/SDL_cpuinfo.h>
+#include <cstdio>
+
+#ifdef VCMI_APPLE
+#include <malloc/malloc.h>
+#endif
 
 #include "SDLImage.h"
+#include "SDLImageScaler.h"
 #include "ScalableImage.h"
 #include "FontChain.h"
+#include "GpuResources.h"
 
 #include "GameEngine.h"
 
@@ -25,10 +32,14 @@
 #include "render/Colors.h"
 #include "render/ColorFilter.h"
 #include "IScreenHandler.h"
+#include "../media/CSoundHandler.h"
+#include "media/ISoundPlayer.h"
 #include "render/hdEdition/HdImageLoader.h"
 
 #include "lib/AsyncRunner.h"
 #include "lib/CConfigHandler.h"
+#include "lib/LoadMemoryTrace.h"
+#include "lib/ScopeGuard.h"
 #include "lib/CThreadHelper.h"
 #include "lib/ExceptionsCommon.h"
 #include "lib/VCMIDirs.h"
@@ -52,6 +63,7 @@
 #include <tbb/parallel_for.h>
 
 std::atomic<uint32_t> RenderHandler::placeholderDraws{0};
+std::atomic<uint32_t> RenderHandler::memoryDeferredDraws{0};
 
 
 /// Cache budget in bytes: the configured size in MiB, or a sixteenth of system RAM
@@ -64,33 +76,358 @@ static size_t assetCacheBudget()
 	return std::clamp<size_t>(systemBytes / 16, 64u * 1024 * 1024, 512u * 1024 * 1024);
 }
 
+static uint64_t generatedImageAllocationPeak(const Point & size)
+{
+	if(size.x <= 0 || size.y <= 0)
+		return 0;
+	// Cropping may align the height to four rows. Include cut/output/blur/optimizer storage.
+	const uint64_t pixels = static_cast<uint64_t>(size.x) * (static_cast<uint64_t>(size.y) + 3);
+	return pixels > std::numeric_limits<uint64_t>::max() / 16
+		? std::numeric_limits<uint64_t>::max() : pixels * 16;
+}
+
 void RenderHandler::notifyPlaceholderDrawn()
 {
 	++placeholderDraws;
 }
 
-uint32_t RenderHandler::getPlaceholderDrawCount() const
+void RenderHandler::notifyMemoryDeferredDrawn()
 {
-	return placeholderDraws;
+	++placeholderDraws;
+	++memoryDeferredDraws;
+}
+
+PlaceholderDrawCounts RenderHandler::getPlaceholderDrawCount() const
+{
+	return {placeholderDraws.load(), memoryDeferredDraws.load()};
 }
 
 void RenderHandler::reclaimEvictedAssets()
 {
-	for(const auto & asset : retainedAssets.takeEvicted())
+	SDLImageScaler::drainDeferredSurfaces();
+	if(preloadingPaletteFrames.load())
+		return;
+	retainedAssets.beginFrame();
+	const auto now = std::chrono::steady_clock::now();
+	if(now - lastProcessMemoryPoll >= std::chrono::milliseconds(250))
+	{
+		lastProcessMemoryPoll = now;
+		processReclaimer->notifyReclaimableChange();
+		prepareImageAllocation(0);
+	}
+	try
+	{
+		traceMemoryUsage();
+	}
+	catch(const std::bad_alloc &)
+	{
+		std::fputs("[process-memory] image census unavailable: allocation failed\n", stderr);
+	}
+	retainedAssets.reclaimEvicted([](const auto & asset)
+	{
+		if(auto image = std::dynamic_pointer_cast<ScalableImageShared>(asset);
+			image && (image->preparingImages.load() || image->hasLoadingVariants()))
+			return false;
 		asset->releaseMemory();
+		return true;
+	});
+}
+
+uint64_t RenderHandler::reclaimProcessMemory(uint64_t requestedBytes)
+{
+	return reclaimProcessMemory(requestedBytes, true);
+}
+
+uint64_t RenderHandler::reclaimProcessMemory(uint64_t requestedBytes, bool includeRecentImages)
+{
+	assert(std::this_thread::get_id() == ownerThread);
+	const auto started = std::chrono::steady_clock::now();
+	const auto eligible = [](const std::shared_ptr<ICacheableAsset> & asset)
+	{
+		auto image = std::dynamic_pointer_cast<ScalableImageShared>(asset);
+		return image && !image->permanent && !image->preparingImages.load() && !image->hasLoadingVariants();
+	};
+	const auto trim = [&eligible](const std::shared_ptr<ICacheableAsset> & asset) -> uint64_t
+	{
+		if(!eligible(asset))
+			return 0;
+		auto image = std::static_pointer_cast<ScalableImageShared>(asset);
+		const auto before = image->bytesUsed();
+		image->releaseMemory();
+		const auto after = image->bytesUsed();
+		return before > after ? before - after : 0;
+	};
+	const auto textBytes = GpuResources::get().textCache().reclaimMemory(requestedBytes);
+	uint64_t released = textBytes;
+	uint64_t ddsBytes = 0;
+	if(hdImageLoader && (!requestedBytes || released < requestedBytes))
+		ddsBytes = hdImageLoader->reclaimMemory(requestedBytes ? requestedBytes - released : 0);
+	released += ddsBytes;
+	uint64_t defBytes = 0;
+	if(!requestedBytes || released < requestedBytes)
+	{
+		// Decoded frames own their pixels. Releasing a cache-only DEF does not evict them.
+		defBytes = retainedAssets.reclaimForPressure(requestedBytes ? requestedBytes - released : 0,
+			[](const auto & asset) { return dynamic_cast<const CDefFile *>(asset.get()) != nullptr; },
+			[](const auto &) {});
+		released += defBytes;
+	}
+	const auto beforeImages = released;
+	if(!requestedBytes || released < requestedBytes)
+		released += retainedAssets.reclaimForPressure(requestedBytes ? requestedBytes - released : 0, eligible, trim, includeRecentImages);
+	if(includeRecentImages && (!requestedBytes || released < requestedBytes))
+	{
+		std::lock_guard lock(imageCacheMutex);
+		for(const auto & entry : imageFiles)
+		{
+			if(auto image = entry.second.lock())
+				released += trim(image);
+			if(requestedBytes && released >= requestedBytes)
+				break;
+		}
+	}
+	const auto imageBytes = released - beforeImages;
+	uint64_t audioBytes = 0;
+	if(auto * sound = ENGINE ? ENGINE->soundIfInitialized() : nullptr; sound && (!requestedBytes || released < requestedBytes))
+		audioBytes = sound->reclaimIdleAudioMemory(requestedBytes ? requestedBytes - released : 0);
+	released += audioBytes;
+	if(includeRecentImages)
+		retainedAssets.reclaimEvicted([](const auto & asset)
+		{
+			if(auto image = std::dynamic_pointer_cast<ScalableImageShared>(asset);
+				image && (image->preparingImages.load() || image->hasLoadingVariants()))
+				return false;
+			asset->releaseMemory();
+			return true;
+		});
+	const auto textures = GpuResources::get().processPendingTextureDestruction();
+	SDLImageScaler::drainDeferredSurfaces();
+	size_t allocatorBytes = 0;
+#ifdef VCMI_APPLE
+	allocatorBytes = malloc_zone_pressure_relief(nullptr, 0);
+#endif
+	try
+	{
+		const auto duration = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - started).count();
+		logGlobal->info("[process-memory] reclaim requested=%llu logical_released=%llu textures=%llu allocator_released=%llu duration_us=%llu audio_estimated_bytes=%llu text_estimated_bytes=%llu dds_bytes=%llu image_variant_estimated_bytes=%llu def_estimated_bytes=%llu recent_images_eligible=%d",
+			static_cast<unsigned long long>(requestedBytes), static_cast<unsigned long long>(released),
+			static_cast<unsigned long long>(textures), static_cast<unsigned long long>(allocatorBytes),
+			static_cast<unsigned long long>(duration), static_cast<unsigned long long>(audioBytes),
+			static_cast<unsigned long long>(textBytes), static_cast<unsigned long long>(ddsBytes),
+			static_cast<unsigned long long>(imageBytes), static_cast<unsigned long long>(defBytes), includeRecentImages);
+	}
+	catch(const std::bad_alloc &)
+	{
+		std::fputs("[process-memory] reclamation completed; diagnostic formatting unavailable\n", stderr);
+	}
+	return released;
+}
+
+void RenderHandler::prepareImageAllocation(uint64_t bytes, bool requiredAllocation)
+{
+	if(std::this_thread::get_id() != ownerThread || preloadingPaletteFrames.load())
+		return;
+	auto & budget = MemoryBudget::instance();
+	const auto before = budget.observe();
+#ifdef VCMI_IOS
+	const auto previous = requiredImageAllocationBytes;
+	const auto restore = vstd::makeScopeGuard([&] { requiredImageAllocationBytes = previous; });
+	requiredImageAllocationBytes = requiredAllocation ? bytes : 0;
+#endif
+	const auto released = budget.reclaim(*processReclaimer, bytes, requiredAllocation);
+	if(before.pressureWarning && released)
+		budget.acknowledgePressureWarning(before.warningEpoch);
+	if(released)
+	{
+		const auto after = budget.observe();
+		try
+		{
+			logGlobal->info("[process-memory] after_reclaim footprint=%llu headroom=%llu limit=%llu reserve=%llu pending=%llu source=%d",
+				static_cast<unsigned long long>(after.sample.footprint.bytes.value_or(0)),
+				static_cast<unsigned long long>(after.sample.headroom.bytes.value_or(0)),
+				static_cast<unsigned long long>(after.calibratedLimitBytes), static_cast<unsigned long long>(after.reserveBytes),
+				static_cast<unsigned long long>(after.pendingBytes), static_cast<int>(after.sample.headroom.source));
+		}
+		catch(const std::bad_alloc &)
+		{
+			std::fputs("[process-memory] post-reclaim sample formatting unavailable\n", stderr);
+		}
+	}
+}
+
+MemoryBudget::Reservation RenderHandler::reserveImageMemory(uint64_t bytes)
+{
+	auto & budget = MemoryBudget::instance();
+	auto reservation = budget.tryReserve(bytes);
+	if(reservation.admission() == MemoryAdmission::Denied)
+	{
+		if(std::this_thread::get_id() != ownerThread)
+			budget.notifyPressureWarning();
+		prepareImageAllocation(bytes, false);
+		reservation = budget.tryReserve(bytes);
+	}
+#ifdef VCMI_IOS
+	if(reservation.admission() != MemoryAdmission::Granted)
+		return {};
+#endif
+	return reservation;
+}
+
+void RenderHandler::traceMemoryUsage()
+{
+#if defined(VCMI_IOS) || defined(VCMI_MAC)
+	const auto now = std::chrono::steady_clock::now();
+	static auto lastSample = std::chrono::steady_clock::time_point{};
+	if(now - lastSample < std::chrono::seconds(2))
+		return;
+	lastSample = now;
+	loadMemoryTrace::checkpoint(logGlobal, "images.census");
+	auto & gpu = GpuResources::get();
+	const auto textures = gpu.textureUsage();
+	logGlobal->info("[load-memory-textures] registry_live_pixel_bytes=%llu registry_live_count=%llu registry_pending_pixel_bytes=%llu registry_pending_count=%llu upload_scratch_pixel_bytes=%llu",
+		static_cast<unsigned long long>(textures.liveBytes), static_cast<unsigned long long>(textures.liveCount),
+		static_cast<unsigned long long>(textures.pendingBytes), static_cast<unsigned long long>(textures.pendingCount), static_cast<unsigned long long>(textures.uploadBytes));
+	gpu.textCache().traceMemoryUsage();
+	if(hdImageLoader)
+		hdImageLoader->traceMemoryUsage();
+	size_t defCount = 0;
+	size_t defBytes = 0;
+	{
+		std::lock_guard lock(animationCacheMutex);
+		for(const auto & entry : animationFiles)
+			if(const auto def = entry.second.lock())
+			{
+				++defCount;
+				defBytes += def->bytesUsed();
+			}
+	}
+	logGlobal->info("[load-memory-def] live_files=%zu live_estimated_bytes=%zu", defCount, defBytes);
+	if(auto * sound = ENGINE ? dynamic_cast<CSoundHandler *>(ENGINE->soundIfInitialized()) : nullptr)
+	{
+		const auto audio = sound->memoryStatistics();
+		logGlobal->info("[load-memory-audio] cached_pcm_estimated_bytes=%llu cached_chunks=%llu active_pcm_estimated_bytes=%llu active_unique_chunks=%llu active_channels=%llu active_only_pcm_estimated_bytes=%llu retained_only_pcm_estimated_bytes=%llu unique_pcm_estimated_bytes=%llu decode_calls=%llu decoded_pcm_estimated_bytes=%llu decode_us=%llu reclaimed_pcm_estimated_bytes=%llu",
+			static_cast<unsigned long long>(audio.cachedPcmBytes), static_cast<unsigned long long>(audio.cachedChunks),
+			static_cast<unsigned long long>(audio.activePcmBytes), static_cast<unsigned long long>(audio.activeUniqueChunks),
+			static_cast<unsigned long long>(audio.activeChannels), static_cast<unsigned long long>(audio.activeOnlyPcmBytes),
+			static_cast<unsigned long long>(audio.retainedOnlyPcmBytes), static_cast<unsigned long long>(audio.uniquePcmBytes),
+			static_cast<unsigned long long>(audio.decodeCalls), static_cast<unsigned long long>(audio.decodedPcmBytes),
+			static_cast<unsigned long long>(audio.decodeMicros), static_cast<unsigned long long>(audio.reclaimedPcmBytes));
+	}
+	// Variant storage is stable under the frame's interface lock only when workers do not upscale it.
+	if(settings["video"]["asyncUpscaling"].Bool())
+	{
+		logGlobal->info("[load-memory-images] sample=skipped_async_upscaling");
+		return;
+	}
+
+	std::vector<std::shared_ptr<ScalableImageShared>> images;
+	{
+		std::lock_guard lock(imageCacheMutex);
+		images.reserve(imageFiles.size());
+		for(const auto & entry : imageFiles)
+			if(auto image = entry.second.lock())
+				images.push_back(std::move(image));
+	}
+	std::sort(images.begin(), images.end());
+	images.erase(std::unique(images.begin(), images.end()), images.end());
+	size_t imageBytes = 0;
+	size_t imageFloorBytes = 0;
+	size_t permanentBytes = 0;
+	for(const auto & image : images)
+	{
+		const size_t bytes = image->bytesUsed();
+		imageBytes += bytes;
+		if(image->permanent)
+		{
+			permanentBytes += bytes;
+			imageFloorBytes += bytes;
+		}
+		else
+		{
+			imageFloorBytes += sizeof(ScalableImageShared);
+			const auto & native = image->scaled[1];
+			std::array<const ISharedImage *, 4 + std::tuple_size_v<decltype(native.playerColored)>> counted;
+			auto next = counted.begin();
+			const auto account = [&](const auto & source)
+			{
+				if(!source || source->isLoading() || std::find(counted.begin(), next, source.get()) != next)
+					return;
+				*next++ = source.get();
+				imageFloorBytes += source->bytesUsed();
+			};
+			for(const auto * group : {&native.body, &native.shadow, &native.overlay, &native.bodyGrayscale})
+				account((*group)[0]);
+			for(const auto & source : native.playerColored)
+				account(source);
+		}
+	}
+
+	const auto cache = retainedAssets.memoryUsage();
+	logGlobal->info("[load-memory-images] live_images=%llu live_image_bytes=%llu cache_entries=%llu cache_recorded_bytes=%llu cache_measured_bytes=%llu pending_entries=%llu pending_bytes=%llu cache_working_set_bytes=%llu cache_working_set_floor_bytes=%llu live_image_floor_bytes=%llu permanent_image_bytes=%llu",
+		static_cast<unsigned long long>(images.size()), static_cast<unsigned long long>(imageBytes),
+		static_cast<unsigned long long>(cache.entries), static_cast<unsigned long long>(cache.recordedBytes),
+		static_cast<unsigned long long>(cache.measuredBytes), static_cast<unsigned long long>(cache.pendingEntries),
+		static_cast<unsigned long long>(cache.pendingBytes), static_cast<unsigned long long>(cache.workingSetBytes),
+		static_cast<unsigned long long>(cache.workingSetFloorBytes),
+		static_cast<unsigned long long>(imageFloorBytes), static_cast<unsigned long long>(permanentBytes));
+#endif
 }
 
 RenderHandler::RenderHandler()
 	:assetGenerator(std::make_unique<AssetGenerator>())
 {
+	// On older iPads, optional images may request many scans during a single input event.
+#ifdef VCMI_IOS
+	constexpr std::chrono::milliseconds reclaimInterval(100);
+	constexpr std::chrono::milliseconds lowYieldInterval(500);
+#else
+	constexpr std::chrono::milliseconds reclaimInterval(0);
+	constexpr std::chrono::milliseconds lowYieldInterval(0);
+#endif
+	processReclaimer = std::make_unique<MemoryReclaimer>([this](uint64_t bytes)
+	{
+#ifdef VCMI_IOS
+		// Sample inside the callback so a system warning delivered during admission can take priority.
+		const auto pressure = MemoryBudget::instance().observe();
+		const bool systemWarning = pressure.pressureWarning && pressure.systemWarningEpoch > lastScannedSystemWarning;
+		bool includeRecentImages = true;
+		if(pressure.state == MemorySampleState::Valid && pressure.sample.headroom.bytes)
+		{
+			const auto headroom = *pressure.sample.headroom.bytes;
+			const auto remaining = headroom - std::min(pressure.pendingBytes, headroom);
+			const auto available = remaining - std::min(pressure.reserveBytes, remaining);
+			includeRecentImages = systemWarning || remaining <= pressure.reserveBytes / 2
+				|| requiredImageAllocationBytes > available;
+		}
+		const auto released = reclaimProcessMemory(bytes, includeRecentImages);
+		if(systemWarning)
+			lastScannedSystemWarning = pressure.systemWarningEpoch;
+		return released;
+#else
+		return reclaimProcessMemory(bytes);
+#endif
+	}, reclaimInterval, lowYieldInterval);
 	const size_t budget = assetCacheBudget();
 
 	retainedAssets.setBudget(budget);
 
+#ifdef VCMI_IOS
+	if(const auto limit = MemoryBudget::instance().observe().calibratedLimitBytes)
+	{
+		// The labels in an active window use a small fraction of process RAM.
+		// Leave room for battle/map art on devices with a measured process limit.
+		const auto textBudget = std::min<uint64_t>(limit / 100, 6u * 1024 * 1024);
+		GpuResources::get().textCache().setByteLimit(static_cast<size_t>(textBudget));
+	}
+#endif
+
 	logGlobal->info("Asset cache budget: %d MiB", static_cast<int>(budget / 1024 / 1024));
 }
 
-RenderHandler::~RenderHandler() = default;
+RenderHandler::~RenderHandler()
+{
+	SDLImageScaler::drainDeferredSurfaces();
+}
 
 std::shared_ptr<CDefFile> RenderHandler::getAnimationFile(const AnimationPath & path)
 {
@@ -314,6 +651,7 @@ std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLoc
 		}
 	}
 
+	prepareImageAllocation(0);
 	auto sdlImage = loadImageFromFileUncached(locator);
 	auto scaledImage = std::make_shared<ScalableImageShared>(locator, sdlImage);
 
@@ -375,6 +713,8 @@ std::shared_ptr<ISharedImage> RenderHandler::loadImageFromFileUncached(const Ima
 
 void RenderHandler::preloadPaletteShiftedFrames()
 {
+	preloadingPaletteFrames = true;
+	auto preloadGuard = vstd::makeScopeGuard([this] { preloadingPaletteFrames = false; });
 	const auto & tiles = assetGenerator->getPaletteShiftedFrames();
 	std::vector<std::vector<std::shared_ptr<ScalableImageShared>>> loaded(tiles.size());
 
@@ -396,7 +736,12 @@ void RenderHandler::preloadPaletteShiftedFrames()
 		paletteShiftedFrames.insert(paletteShiftedFrames.end(), tile.begin(), tile.end());
 }
 
-void RenderHandler::storeCachedImage(const ImageLocator & locator, std::shared_ptr<ScalableImageShared> image)
+void RenderHandler::imageDrawn(const SharedImageLocator & locator, const std::shared_ptr<ScalableImageShared> & image)
+{
+	retainedAssets.markDrawn(locator, image);
+}
+
+void RenderHandler::storeCachedImage(const SharedImageLocator & locator, std::shared_ptr<ScalableImageShared> image)
 {
 	{
 		std::lock_guard lock(imageCacheMutex);
@@ -499,12 +844,35 @@ std::shared_ptr<SDLImageShared> RenderHandler::loadScaledImage(const ImageLocato
 
 	if(img)
 	{
-		if(isShadow && generateShadow)
-			img = img->drawShadow((*locator.generateShadow) == SharedImageLocator::ShadowMode::SHADOW_SHEAR);
-		if(isOverlay && generateOverlay && (*locator.generateOverlay) == SharedImageLocator::OverlayMode::OVERLAY_OUTLINE)
-			img = img->drawOutline(Colors::WHITE, 1);
+		MemoryBudget::Reservation generationReservation;
+		uint64_t generationBytes = 0;
+		if((isShadow && generateShadow) || (isOverlay && generateOverlay))
+		{
+			generationBytes = generatedImageAllocationPeak(img->contentRect().dimensions());
+			if(locator.scalingFactor > 1)
+			{
+				generationReservation = reserveImageMemory(generationBytes);
+				if(generationReservation.admission() == MemoryAdmission::Denied)
+					throw MemoryAllocationDeferred(generationBytes);
+			}
+			else
+				prepareImageAllocation(generationBytes);
+		}
+		try
+		{
+			if(isShadow && generateShadow)
+				img = img->drawShadow((*locator.generateShadow) == SharedImageLocator::ShadowMode::SHADOW_SHEAR);
+			if(img && isOverlay && generateOverlay && (*locator.generateOverlay) == SharedImageLocator::OverlayMode::OVERLAY_OUTLINE)
+				img = img->drawOutline(Colors::WHITE, 1);
+		}
+		catch(const std::runtime_error & error)
+		{
+			logGlobal->error("Image generation allocation deferred: %s", error.what());
+			MemoryBudget::instance().notifyPressureWarning();
+			throw MemoryAllocationDeferred(generationBytes);
+		}
 
-		if(locator.scalingFactor == 1)
+		if(img && locator.scalingFactor == 1)
 			img->setAsyncUpscale(false); // no base image, needs to be done in sync
 	}
 

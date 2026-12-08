@@ -13,6 +13,8 @@
 #include "../../lib/Point.h"
 #include "../../lib/filesystem/ResourcePath.h"
 
+#include <chrono>
+
 class ObjectInstanceID;
 class CGObjectInstance;
 
@@ -41,6 +43,14 @@ public:
 	void load(size_t index, const AnimationPath & filename, EImageBlitMode blitMode);
 	std::shared_ptr<IImage> find(size_t fileIndex, size_t rotationIndex, size_t imageIndex, size_t groupIndex = 0);
 	int groupCount(size_t fileIndex, size_t rotationIndex, size_t imageIndex);
+	size_t cachedAnimationHandleCount() const
+	{
+		size_t count = 0;
+		for(const auto & rotations : animations)
+			for(const auto & animation : rotations)
+				count += static_cast<size_t>(static_cast<bool>(animation));
+		return count;
+	}
 };
 
 class MapRendererTerrain
@@ -49,6 +59,7 @@ class MapRendererTerrain
 
 public:
 	MapRendererTerrain();
+	size_t cachedAssetHandleCount() const { return storage.cachedAnimationHandleCount(); }
 
 	uint8_t checksum(IMapRendererContext & context, const int3 & coordinates);
 	void renderTile(IMapRendererContext & context, Canvas & target, const int3 & coordinates);
@@ -60,6 +71,7 @@ class MapRendererRiver
 
 public:
 	MapRendererRiver();
+	size_t cachedAssetHandleCount() const { return storage.cachedAnimationHandleCount(); }
 
 	uint8_t checksum(IMapRendererContext & context, const int3 & coordinates);
 	void renderTile(IMapRendererContext & context, Canvas & target, const int3 & coordinates);
@@ -71,6 +83,7 @@ class MapRendererRoad
 
 public:
 	MapRendererRoad();
+	size_t cachedAssetHandleCount() const { return storage.cachedAnimationHandleCount(); }
 
 	uint8_t checksum(IMapRendererContext & context, const int3 & coordinates);
 	void renderTile(IMapRendererContext & context, Canvas & target, const int3 & coordinates);
@@ -78,8 +91,19 @@ public:
 
 class MapRendererObjects
 {
-	std::map<std::pair<AnimationPath, EImageBlitMode>, std::shared_ptr<CAnimation>> animations;
-	mutable std::map<ImagePath, std::shared_ptr<IImage>> images;
+	using Clock = std::chrono::steady_clock;
+
+	template<typename Asset>
+	struct CachedAsset
+	{
+		std::shared_ptr<Asset> asset;
+		Clock::time_point lastUsed;
+	};
+
+	std::map<std::pair<AnimationPath, EImageBlitMode>, CachedAsset<CAnimation>> animations;
+	mutable std::map<ImagePath, CachedAsset<IImage>> images;
+	Clock::time_point frameTime{};
+	Clock::time_point nextAssetTrim{};
 
 	/// Everything the checksum needs to know about one object in one animation group:
 	/// whether it animates at all, and how large its sprite is.
@@ -116,7 +140,6 @@ class MapRendererObjects
 	const ObjectImages & getObjectImages(IMapRendererContext & context, const CGObjectInstance * object);
 
 	const ObjectChecksumInfo & getChecksumInfo(IMapRendererContext & context, const CGObjectInstance * object, size_t groupIndex);
-
 	std::shared_ptr<CAnimation> getBodyAnimation(const CGObjectInstance * obj);
 	std::shared_ptr<CAnimation> getShadowAnimation(const CGObjectInstance * obj);
 	std::shared_ptr<CAnimation> getColorOverlayAnimation(const CGObjectInstance * obj);
@@ -137,6 +160,7 @@ class MapRendererObjects
 public:
 	/// Special ground objects, which are drawn before the rivers and roads
 	void renderGround(IMapRendererContext & context, Canvas & target, const int3 & coordinates);
+	size_t cachedAssetHandleCount() const;
 
 	/// Must be called once per update pass before any checksum() call
 	void prepareFrame();
@@ -153,6 +177,7 @@ class MapRendererBorder
 
 public:
 	MapRendererBorder();
+	size_t cachedAssetHandleCount() const { return static_cast<size_t>(static_cast<bool>(animation)); }
 
 	uint8_t checksum(IMapRendererContext & context, const int3 & coordinates);
 	void renderTile(IMapRendererContext & context, Canvas & target, const int3 & coordinates);
@@ -165,6 +190,10 @@ class MapRendererFow
 
 public:
 	MapRendererFow();
+	size_t cachedAssetHandleCount() const
+	{
+		return static_cast<size_t>(static_cast<bool>(fogOfWarFullHide)) + static_cast<size_t>(static_cast<bool>(fogOfWarPartialHide));
+	}
 
 	/// Both take the neighbour visibility that the caller has already computed - it costs
 	/// eight visibility queries and the caller needs it anyway to reach this point.
@@ -190,6 +219,7 @@ class MapRendererPath
 
 public:
 	MapRendererPath();
+	size_t cachedAssetHandleCount() const { return static_cast<size_t>(static_cast<bool>(pathNodes)); }
 
 	/// Must be called once per frame before any checksum() or renderTile() call
 	void prepareFrame(IMapRendererContext & context);
@@ -210,6 +240,12 @@ class MapRendererOverlay
 	int3 grailPos;
 public:
 	MapRendererOverlay();
+	size_t cachedAssetHandleCount() const
+	{
+		return static_cast<size_t>(static_cast<bool>(imageGrid)) + static_cast<size_t>(static_cast<bool>(imageVisitable))
+			+ static_cast<size_t>(static_cast<bool>(imageBlocked)) + static_cast<size_t>(static_cast<bool>(imageSpellRange))
+			+ static_cast<size_t>(static_cast<bool>(imageEvent)) + static_cast<size_t>(static_cast<bool>(imageGrail));
+	}
 
 	uint8_t checksum(IMapRendererContext & context, const int3 & coordinates);
 	void renderTile(IMapRendererContext & context, Canvas & target, const int3 & coordinates);
@@ -232,6 +268,7 @@ public:
 	/// Refreshes state that is constant for the whole frame. Must be called before the
 	/// per-tile getTileChecksum() / renderTile() calls of that frame.
 	void prepareFrame(IMapRendererContext & context);
+	size_t cachedAssetHandleCount() const;
 
 	TileChecksum getTileChecksum(IMapRendererContext & context, const int3 & coordinates);
 

@@ -33,6 +33,9 @@ public:
 	/// Invalidates and erases all existing paths from the cache
 	void invalidatePaths();
 
+	/// Releases grids that are owned only by the cache and returns their node storage bytes.
+	size_t releaseUnusedPaths();
+
 	/// Returns compute path information for requested hero
 	std::shared_ptr<const CPathsInfo> getPathsInfo(const CGHeroInstance * h);
 };

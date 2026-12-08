@@ -9,6 +9,9 @@
  */
 #pragma once
 
+#include <optional>
+#include <utility>
+
 class Point;
 class AsyncRunner;
 class Rect;
@@ -63,8 +66,9 @@ private:
 	/// Longest the display may go unredrawn while the game reports nothing new to show
 	static constexpr auto maxFrameSkipDuration = std::chrono::milliseconds(100);
 	std::chrono::steady_clock::time_point lastFrameRendered = std::chrono::steady_clock::now();
+	std::optional<std::pair<bool, bool>> deferredScreenResize;
 
-	void updateFrame();
+	bool updateFrame();
 	void handleEvents(); //takes events from queue and calls interested objects
 	void drawPerformanceOverlay(); // draws box with additional infos (e.g. fps)
 
@@ -82,6 +86,7 @@ public:
 	AsyncRunner & async() { return *asyncTasks; }
 	IGameEngineUser & user() { return *engineUser; }
 	ISoundPlayer & sound() { return *soundPlayerInstance; }
+	ISoundPlayer * soundIfInitialized() { return soundPlayerInstance.get(); }
 	IMusicPlayer & music() { return *musicPlayerInstance; }
 	CursorHandler & cursor() { return *cursorHandlerInstance; }
 	IVideoPlayer & video() { return *videoPlayerInstance; }

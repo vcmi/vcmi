@@ -15,6 +15,7 @@
 #include "render/Colors.h"
 
 #include "lib/Color.h"
+#include "lib/Point.h"
 
 struct SDL_Palette;
 
@@ -48,6 +49,7 @@ struct ScalableImageParameters : boost::noncopyable
 
 class ScalableImageShared final : public ICacheableAsset, public std::enable_shared_from_this<ScalableImageShared>, boost::noncopyable
 {
+	friend class RenderHandler;
 	static constexpr int scalingSize = 5; // 0-4 range. TODO: switch to 1-4 since there is no '0' scaling
 	static constexpr int maxFlips = 4;
 
@@ -82,6 +84,13 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	/// Set when releaseMemory() dropped the generated variants. The next draw builds them again,
 	/// standing in with the stretched 1x image until that finishes.
 	bool variantsReleased = false;
+	std::atomic<uint32_t> preparingImages{0};
+	mutable std::atomic_bool memoryLoadDeferred{false};
+	mutable std::atomic_bool memoryDrawDeferred{false};
+	std::chrono::steady_clock::time_point nextMemoryRetry{};
+	std::array<std::array<bool, PlayerColor::PLAYER_LIMIT_I + 2>, scalingSize> layersPrepared{};
+	std::array<bool, scalingSize> effectsPrepared{};
+	static size_t preparationIndex(PlayerColor color) { return color == PlayerColor::CANNOT_DETERMINE ? 0 : 2 + color.getNum(); }
 
 	/// If set, releaseMemory() keeps everything
 	bool permanent = false;
@@ -94,13 +103,15 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	/// Walks the composed layers back to front: drawScaled while an upscale is pending, drawNative
 	/// otherwise. Both take (const ImageType &, const ColorRGBA &, uint8_t, const ImageFlip &) -> bool, conjoined.
 	template<typename DrawScaled, typename DrawNative>
-	bool forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, bool mirrorWhileDrawing, const DrawScaled & drawScaled, const DrawNative & drawNative);
+	bool forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, bool mirrorWhileDrawing, bool gpuDraw, const DrawScaled & drawScaled, const DrawNative & drawNative);
 
-	/// True while any variant needed for this draw is still being upscaled, in which case
-	/// only the 1x image may be used
-	bool anyVariantLoading(int scalingFactor, const ScalableImageParameters & parameters) const;
+	enum class VariantReadiness { Ready, Loading, Failed };
+	/// A completed publication is ready only after its stable failure state is checked.
+	VariantReadiness variantReadiness(int scalingFactor, const ScalableImageParameters & parameters) const;
+	bool hasLoadingVariants() const;
+	mutable std::atomic<size_t> measuredBytes{sizeof(ScalableImageShared)};
 
-	void loadScaledImages(int8_t scalingFactor, PlayerColor color);
+	void loadScaledImages(int8_t scalingFactor, PlayerColor color, bool prepareBodyAfterPlayerColor = false);
 
 public:
 	ScalableImageShared(const SharedImageLocator & locator, const std::shared_ptr<const ISharedImage> & baseImage);
@@ -123,7 +134,7 @@ public:
 
 	std::shared_ptr<ScalableImageInstance> createImageReference();
 
-	void prepareEffectImage();
+	void prepareEffectImage(int scalingFactor);
 	void preparePlayerColoredImage(PlayerColor color);
 };
 
@@ -132,7 +143,17 @@ class ScalableImageInstance final : public IImage
 	friend class ScalableImageShared;
 
 	std::shared_ptr<ScalableImageShared> image;
-	std::shared_ptr<CanvasImage> scaledImage;
+	mutable std::shared_ptr<CanvasImage> scaledImage;
+	struct PendingRescale
+	{
+		Point size;
+		EScalingAlgorithm algorithm;
+		std::chrono::steady_clock::time_point retryAt;
+	};
+	mutable std::optional<PendingRescale> pendingRescale;
+	mutable bool rebuildingScaledImage = false;
+	void rebuildScaledImage(const Point & size, EScalingAlgorithm algorithm) const;
+	void retryScaledImage() const;
 
 	ScalableImageParameters parameters;
 	EImageBlitMode blitMode;

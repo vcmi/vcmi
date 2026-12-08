@@ -32,6 +32,7 @@
 #include "../lib/CSkillHandler.h"
 #include "../lib/CSoundBase.h"
 #include "../lib/GameConstants.h"
+#include "../lib/LoadMemoryTrace.h"
 #include "../lib/IGameSettings.h"
 #include "../lib/StartInfo.h"
 #include "../lib/TerrainHandler.h"
@@ -94,6 +95,9 @@
 #include "../lib/serializer/CLoadFile.h"
 #include "../lib/serializer/CMemorySerializer.h"
 #include "../lib/serializer/CSaveFile.h"
+#ifdef VCMI_IOS
+#include "../lib/memory/MemoryBudget.h"
+#endif
 
 #include "../lib/spells/CSpell.h"
 
@@ -999,7 +1003,9 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 	{
 		const auto savePath = SavegamePath::getPath(
 			*gameInfo().getStartInfo(), *gameInfo().getMapHeader(), "BeforeVisitSave");
+		loadMemoryTrace::interactionCheckpoint(logGlobal, "visit.before-save");
 		save(savePath, PlayerColor::CANNOT_DETERMINE);
+		loadMemoryTrace::interactionCheckpoint(logGlobal, "visit.after-save");
 	}
 
 	if (!transit && embarking)
@@ -1833,16 +1839,62 @@ void CGameHandler::save(const std::string & filename, PlayerColor playerToNotify
 
 	try
 	{
+#ifdef VCMI_IOS
+		using Clock = std::chrono::steady_clock;
+		const auto saveStarted = Clock::now();
+#endif
+		const bool beforeVisit = filenameWithoutPath == "BeforeVisitSave";
+		const bool turnAutosave = SavegamePath::isAutosaveName(savePath.getOriginalName());
+		loadMemoryTrace::interactionCheckpoint(logGlobal, beforeVisit ? "visit.save.begin" : (turnAutosave ? "turn.save.begin" : "manual.save.begin"));
 		if(!CResourceHandler::get("local")->createResource(savefname))
 			throw std::runtime_error("Failed to create save file " + savefname);
 
 		CMemorySerializer header;
 		gameState().saveHeader(header.oser);
 
-		CMemorySerializer game;
+		std::vector<std::byte> gameBuffer;
+		bool calibratedIOS = false;
+#ifdef VCMI_IOS
+		if(beforeVisit || turnAutosave)
+			calibratedIOS = MemoryBudget::instance().observe().calibratedLimitBytes != 0;
+		MemoryBudget::Reservation bufferReservation;
+		if(beforeVisit && lastBeforeVisitGameBytes)
+		{
+			// This charges the optional initial capacity. A larger save still uses the serializer's normal growth.
+			constexpr size_t maximumHint = 8 * 1024 * 1024;
+			constexpr size_t quantum = 64 * 1024;
+			const auto bytes = std::min(lastBeforeVisitGameBytes, maximumHint);
+			const auto hint = (bytes + quantum - 1) / quantum * quantum;
+			bufferReservation = MemoryBudget::instance().tryReserve(hint);
+			if(bufferReservation.admission() == MemoryAdmission::Granted)
+			{
+				try
+				{
+					gameBuffer.reserve(hint);
+				}
+				catch(const std::bad_alloc &)
+				{
+					bufferReservation = {};
+				}
+			}
+			else
+				bufferReservation = {};
+		}
+		const auto initialCapacity = gameBuffer.capacity();
+		const auto serializeStarted = Clock::now();
+#endif
+		const auto compression = CSaveFile::compressionForSave(calibratedIOS, beforeVisit, turnAutosave);
+		CMemorySerializer game(std::move(gameBuffer));
 		gameState().saveGame(game.oser);
+#ifdef VCMI_IOS
+		const auto gameStateFinished = Clock::now();
+#endif
 		logGlobal->info("Saving server state");
 		game.oser & *this;
+#ifdef VCMI_IOS
+		const auto serializationFinished = Clock::now();
+		loadMemoryTrace::interactionCheckpoint(logGlobal, beforeVisit ? "visit.save.serialized" : (turnAutosave ? "turn.save.serialized" : "manual.save.serialized"));
+#endif
 
 		ScenarioListEntry entry;
 		entry.type = ScenarioListEntry::EType::SAVE;
@@ -1851,14 +1903,64 @@ void CGameHandler::save(const std::string & filename, PlayerColor playerToNotify
 		entry.metadata = SaveMetadata::create(gameState());
 
 		CSaveFile save;
+#ifdef VCMI_IOS
+		const auto encodeStarted = Clock::now();
+#endif
 		save.addChunk(SaveFileFormat::CHUNK_METADATA, entry.metadata.toBytes());
-		save.addChunk(SaveFileFormat::CHUNK_HEADER, header.extractBuffer());
-		save.addChunk(SaveFileFormat::CHUNK_GAMESTATE, game.extractBuffer());
+		save.addChunk(SaveFileFormat::CHUNK_HEADER, header.extractBuffer(), compression.header);
+#ifdef VCMI_IOS
+		size_t rawBytes, finalCapacity;
+#endif
+		{
+			const auto gameBytes = game.extractBuffer();
+#ifdef VCMI_IOS
+			rawBytes = gameBytes.size();
+			finalCapacity = gameBytes.capacity();
+#endif
+			save.addChunk(SaveFileFormat::CHUNK_GAMESTATE, gameBytes, compression.game);
+		}
+#ifdef VCMI_IOS
+		const auto encodeFinished = Clock::now();
+		bufferReservation = {};
+		loadMemoryTrace::interactionCheckpoint(logGlobal, beforeVisit ? "visit.save.compressed" : (turnAutosave ? "turn.save.compressed" : "manual.save.compressed"));
+#endif
 		const auto saveFile = *CResourceHandler::get("local")->getResourceName(savePath);
+#ifdef VCMI_IOS
+		const auto diskStarted = Clock::now();
+#endif
 		save.write(saveFile);
+#ifdef VCMI_IOS
+		const auto diskFinished = Clock::now();
+		if(beforeVisit)
+			lastBeforeVisitGameBytes = rawBytes;
+#endif
 
 		pruneAutosaves(savePath, autosaveCountLimit);
 		LastScenarios::rememberSave(entry);
+		loadMemoryTrace::interactionCheckpoint(logGlobal, beforeVisit ? "visit.save.written" : (turnAutosave ? "turn.save.written" : "manual.save.written"));
+
+#ifdef VCMI_IOS
+		try
+		{
+			const auto elapsedUs = [](Clock::time_point from, Clock::time_point to)
+			{
+				return static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(to - from).count());
+			};
+			if(beforeVisit)
+				logGlobal->info("[visit-save] serialized_us=%lld raw_bytes=%zu initial_capacity=%zu final_capacity=%zu",
+					elapsedUs(serializeStarted, serializationFinished), rawBytes, initialCapacity, finalCapacity);
+			logGlobal->info("[save-timing] kind=%s prepare_us=%lld game_state_us=%lld server_state_us=%lld metadata_trace_us=%lld encode_us=%lld disk_write_us=%lld postwrite_us=%lld total_us=%lld raw_game_bytes=%zu initial_capacity=%zu final_capacity=%zu",
+				beforeVisit ? "visit" : (turnAutosave ? "turn" : "manual"), elapsedUs(saveStarted, serializeStarted),
+				elapsedUs(serializeStarted, gameStateFinished), elapsedUs(gameStateFinished, serializationFinished),
+				elapsedUs(serializationFinished, encodeStarted), elapsedUs(encodeStarted, encodeFinished),
+				elapsedUs(diskStarted, diskFinished), elapsedUs(diskFinished, Clock::now()), elapsedUs(saveStarted, Clock::now()),
+				rawBytes, initialCapacity, finalCapacity);
+		}
+		catch(const std::bad_alloc &)
+		{
+			std::fputs("[save-timing] metrics unavailable\n", stderr);
+		}
+#endif
 
 		if(playerToNotifyOnSuccess.isValidPlayer())
 		{
@@ -1883,6 +1985,7 @@ void CGameHandler::save(const std::string & filename, PlayerColor playerToNotify
 void CGameHandler::load(const StartInfo &info)
 {
 	logGlobal->info("Loading from %s", info.mapname);
+	loadMemoryTrace::checkpoint(logGlobal, "load.begin");
 
 	const auto saveFileName = CResourceHandler::get()->getResourceName(ResourcePath(info.mapname, EResType::SAVEGAME));
 	if(!saveFileName)
@@ -1891,6 +1994,7 @@ void CGameHandler::load(const StartInfo &info)
 	const auto & saveFile = *saveFileName;
 	gs = std::make_shared<CGameState>();
 	randomizer = std::make_unique<GameRandomizer>(*gs);
+	loadMemoryTrace::checkpoint(logGlobal, "load.new-state.end");
 
 	if(CLoadFile::readVersion(saveFile) < ESerializationVersion::SAVE_CHUNKS)
 	{
@@ -1910,10 +2014,12 @@ void CGameHandler::load(const StartInfo &info)
 		gs->loadGame(game->iser);
 		logGlobal->info("Loading server state");
 		game->iser & *this;
+		loadMemoryTrace::checkpoint(logGlobal, "load.server-state.end");
 		if(!game->isFullyRead())
 			throw std::runtime_error("Error: saved game '" + info.mapname + "' contains unexpected data after game state!");
 	}
 	logGlobal->info("Game has been successfully loaded!");
+	loadMemoryTrace::checkpoint(logGlobal, "load.game-state.end");
 
 	gs->preInit(LIBRARY);
 	gs->updateOnLoad(info);

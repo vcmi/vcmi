@@ -15,7 +15,10 @@
 #include "Actions/SpecialAction.h"
 #include "Actors.h"
 #include "../Helpers/HeroMap.h"
+#include "../../../lib/memory/MemoryBudget.h"
 
+#include <atomic>
+#include <mutex>
 #include <tbb/concurrent_vector.h>
 
 #define NK2AI_PATHFINDER_TRACE_LEVEL 0
@@ -175,14 +178,26 @@ class AIPathNodePool
 	uint32_t generation = 0;
 	std::vector<TileNodes> tiles;
 	tbb::concurrent_vector<AIPathNode> nodes;
+	MemoryBudget * memoryBudget = nullptr;
+	std::atomic<size_t> nextNode = 0;
+	std::atomic<size_t> admittedNodes = 0;
+	std::atomic<size_t> publishedNodes = 0;
+	std::atomic<bool> growthDenied = false;
+	size_t retainedNodeLimit = 0;
+	std::mutex growthMutex;
+	std::vector<MemoryBudget::Reservation> growthReservations;
+	static constexpr size_t GrowthBatchSize = 64;
 
 	size_t tileIndex(const int3 & tile) const;
 	TileNodes & getCurrentTile(const int3 & tile);
 
 public:
-	AIPathNodePool(int3 sizes, size_t capacity);
+	AIPathNodePool(int3 sizes, size_t capacity, MemoryBudget * memoryBudget = nullptr);
 
 	bool beginGeneration();
+	/// Invalidate node handles and release backing storage after workers have finished.
+	bool releaseTurnNodes();
+	size_t retainedNodeBytes() const { return nodes.capacity() * sizeof(AIPathNode); }
 	AIPathNode * allocate(const int3 & tile);
 	const NodeList & get(const int3 & tile) const;
 	uint64_t nextStorageOrder(const int3 & tile, size_t offset = 0) const;
@@ -216,6 +231,7 @@ private:
 	int heroChainMaxTurns;
 	PlayerColor playerID;
 	uint8_t turnDistanceLimit[2];
+	void resetAccessibilityGenerations();
 
 public:
 	/// more than 1 chain layer for each hero allows us to have more than 1 path to each tile so we can chose more optimal one.
@@ -223,6 +239,8 @@ public:
 	~AINodeStorage() override;
 
 	void initialize(const PathfinderOptions & options, const IGameInfoCallback & gameInfo) override;
+	size_t retainedNodeBytes() const { return nodes.retainedNodeBytes(); }
+	void releaseTurnNodes();
 
 	bool increaseHeroChainTurnLimit();
 	bool selectFirstActor();

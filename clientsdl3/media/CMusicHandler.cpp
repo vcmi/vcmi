@@ -10,6 +10,9 @@
 #include "StdInc.h"
 #include "CMusicHandler.h"
 
+#include <cinttypes>
+#include <cstdio>
+
 #include "../events/InputHandler.h"
 #include "GameEngine.h"
 #include "../render/SDLRWwrapper.h"
@@ -21,6 +24,25 @@
 #include "lib/TerrainHandler.h"
 #include "lib/filesystem/Filesystem.h"
 #include "lib/GameLibrary.h"
+
+static void logMusicMemory(const char * stage, const std::string & mode, const std::string & resource,
+	Sint64 sourceBytes, const char * memoryField, Sint64 memoryBytes, bool trackAttached)
+{
+	try
+	{
+#ifdef VCMI_IOS
+		logGlobal->info("[music-memory] stage=%s mode=%s resource=%s source_bytes=%" PRId64 " %s=%" PRId64 " track_input_attached=%d",
+			stage, mode, resource, sourceBytes, memoryField, memoryBytes, static_cast<int>(trackAttached));
+#else
+		logGlobal->trace("[music-memory] stage=%s mode=%s resource=%s source_bytes=%" PRId64 " %s=%" PRId64 " track_input_attached=%d",
+			stage, mode, resource, sourceBytes, memoryField, memoryBytes, static_cast<int>(trackAttached));
+#endif
+	}
+	catch(const std::bad_alloc &)
+	{
+		std::fputs("[music-memory] event unavailable: allocation failed\n", stderr);
+	}
+}
 
 void CMusicHandler::onVolumeChange(const JsonNode & volumeNode)
 {
@@ -228,6 +250,8 @@ void CMusicHandler::musicFinishedCallback()
 MusicEntry::MusicEntry(CMusicHandler * owner, std::string setName, const AudioPath & musicURI, bool looped, bool fromStart)
 	: owner(owner)
 	, music(nullptr)
+	, musicStream(nullptr)
+	, trackInputAttached(false)
 	, setName(std::move(setName))
 	, currentName()
 	, startTime(static_cast<uint32_t>(-1))
@@ -255,13 +279,37 @@ MusicEntry::~MusicEntry()
 		MIX_StopTrack(owner->getMusicTrack(), 0);
 	}
 
+	detachTrackInput();
+
+	if(musicStream)
+	{
+		SDL_CloseIO(musicStream);
+		musicStream = nullptr;
+	}
+
+	const Sint64 releasedCompressedBytes = music ? sourceBytes : 0;
 	logGlobal->trace("Del-ing music file %s", currentName.getOriginalName());
 	if(music)
+	{
 		MIX_DestroyAudio(music);
+		music = nullptr;
+	}
+
+	logMusicMemory("source-release", sourceMode, currentName.getOriginalName(), sourceBytes,
+		"cached_compressed_bytes_released", releasedCompressedBytes, false);
 }
 
 void MusicEntry::load(const AudioPath & musicURI)
 {
+	sourceBytes = -1;
+	sourceMode = "unloaded";
+
+	if(musicStream)
+	{
+		SDL_CloseIO(musicStream);
+		musicStream = nullptr;
+	}
+
 	if(music)
 	{
 		logGlobal->trace("Del-ing music file %s", currentName.getOriginalName());
@@ -280,14 +328,25 @@ void MusicEntry::load(const AudioPath & musicURI)
 
 	try
 	{
-		std::unique_ptr<CInputStream> stream = CResourceHandler::get()->load(currentName);
+		const auto * resources = CResourceHandler::get();
+		const bool looseFile = resources->getResourceName(currentName).has_value();
+		std::unique_ptr<CInputStream> stream = resources->load(currentName);
 
 		if(musicURI.getName() == "BLADEFWCAMPAIGN") // handle defect MP3 file - ffprobe says: Skipping 52 bytes of junk at 0.
 			stream->seek(52);
 
-		auto * musicFile = MakeSDLIOStream(std::move(stream));
-		// music is streamed from the file rather than predecoded, same as SDL2_mixer did
-		music = MIX_LoadAudio_IO(owner->getMixer(), musicFile, false, true);
+		if(looseFile)
+		{
+			sourceBytes = stream->getSize();
+			musicStream = MakeSDLIOStream(std::move(stream));
+			sourceMode = "ondemand-file";
+		}
+		else
+		{
+			SDL_IOStream * musicFile = MakeSDLIOStream(std::move(stream));
+			music = MIX_LoadAudio_IO(owner->getMixer(), musicFile, false, true);
+			sourceMode = "buffered-resource";
+		}
 	}
 	catch(const std::exception & e)
 	{
@@ -295,11 +354,31 @@ void MusicEntry::load(const AudioPath & musicURI)
 		logGlobal->error("Exception: %s", e.what());
 	}
 
-	if(!music)
+	if(!music && !musicStream)
 	{
 		logGlobal->warn("Warning: Cannot open %s: %s", currentName.getOriginalName(), SDL_GetError());
 		return;
 	}
+
+	const Sint64 cachedBytes = music ? sourceBytes : 0;
+	logMusicMemory("source-ready", sourceMode, currentName.getOriginalName(), sourceBytes, "cached_compressed_bytes", cachedBytes, trackInputAttached);
+}
+
+void MusicEntry::detachTrackInput()
+{
+	if(!trackInputAttached)
+		return;
+
+	MIX_Track * track = owner->getMusicTrack();
+	if(track && !MIX_SetTrackAudio(track, nullptr))
+		logGlobal->error("Unable to release music track input for %s: %s", currentName.getOriginalName(), SDL_GetError());
+
+	trackInputAttached = false;
+}
+
+bool MusicEntry::hasSource() const
+{
+	return music != nullptr || musicStream != nullptr || trackInputAttached;
 }
 
 /// Starts the loaded track on the shared music track, optionally fading in and seeking
@@ -307,11 +386,28 @@ bool MusicEntry::playTrack(int fadeInMs, int startPositionMs)
 {
 	MIX_Track * track = owner->getMusicTrack();
 
-	if(track == nullptr || music == nullptr)
+	if(track == nullptr || !hasSource())
 		return false;
 
-	if(!MIX_SetTrackAudio(track, music))
+	bool inputAttached = false;
+	if(musicStream)
+	{
+		SDL_IOStream * stream = musicStream;
+		musicStream = nullptr;
+		trackInputAttached = false;
+		inputAttached = MIX_SetTrackIOStream(track, stream, true);
+	}
+	else if(music)
+	{
+		trackInputAttached = false;
+		inputAttached = MIX_SetTrackAudio(track, music);
+	}
+
+	if(!inputAttached)
 		return false;
+
+	trackInputAttached = true;
+	logMusicMemory("track-attached", sourceMode, currentName.getOriginalName(), sourceBytes, "cached_compressed_bytes", music ? sourceBytes : 0, true);
 
 	SDL_PropertiesID options = SDL_CreateProperties();
 	SDL_SetNumberProperty(options, MIX_PROP_PLAY_LOOPS_NUMBER, 0);
@@ -330,7 +426,7 @@ bool MusicEntry::playTrack(int fadeInMs, int startPositionMs)
 
 bool MusicEntry::play()
 {
-	if(!(loop--) && music) //already played once - return
+	if(!(loop--) && hasSource()) //already played once - return
 		return false;
 
 	if(!setName.empty())
@@ -338,6 +434,10 @@ bool MusicEntry::play()
 		const auto & set = owner->musicsSet[setName];
 		const auto & iter = RandomGeneratorUtil::nextItem(set, CRandomGenerator::getDefault());
 		load(*iter);
+	}
+	else if(!music && !musicStream)
+	{
+		load(currentName);
 	}
 
 	logGlobal->trace("Playing music file %s", currentName.getOriginalName());

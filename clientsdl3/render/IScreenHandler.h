@@ -60,10 +60,11 @@ public:
 	/// Returns canvas that can be used to display objects on screen
 	virtual Canvas getScreenCanvas() const = 0;
 
-	/// Synchronizes internal screen texture. Screen canvas may not be modified during this call
+	/// Snapshots pending software-screen damage into owned memory. Called under interfaceMutex;
+	/// SDL texture transfer is deferred until presentScreenTexture after the mutex is released.
 	virtual void updateScreenTexture() = 0;
 
-	/// Presents screen texture on the screen
+	/// Uploads the owned screen snapshot and presents it. Called after interfaceMutex is released.
 	virtual void presentScreenTexture() = 0;
 
 	/// Returns list of resolutions supported by current screen
@@ -116,6 +117,10 @@ public:
 	/// Offscreen canvas of the given logical size. Drawn by the GPU where this backend
 	/// supports it, into a plain surface otherwise. The canvas owns whatever backs it.
 	virtual Canvas createOffscreenCanvas(const Point & size) const = 0;
+
+	/// Offscreen canvas whose backing uses exactly the supplied pixel dimensions and ignores
+	/// interface scaling. The software fallback is an unscaled surface canvas.
+	virtual Canvas createNativeOffscreenCanvas(const Point & logicalSize) const = 0;
 
 	/// Largest render target the GPU driver will create, in pixels along one dimension.
 	/// A caller sizing an offscreen canvas from map or window state should stay under this,

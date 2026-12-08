@@ -228,6 +228,10 @@ void MapViewController::updateState()
 {
 	if(adventureContext)
 	{
+#ifdef VCMI_IOS
+		state->ambientAnimationClock.update(adventureContext->animationTime, true,
+			movementContext != nullptr || GAME->interface()->isHeroMoving());
+#endif
 		// gosolo borrows the spectator interface without granting vision the player did not have
 		adventureContext->settingsSessionSpectate = settings["session"]["spectate"].Bool() && !settings["session"]["spectate-own-vision"].Bool();
 		adventureContext->settingsAdventureObjectAnimation = settings["adventure"]["objectAnimation"].Bool();
@@ -242,6 +246,11 @@ void MapViewController::updateState()
 }
 
 void MapViewController::afterRender()
+{
+	animationCompletion.run([this]() { finishRenderedAnimations(); });
+}
+
+void MapViewController::finishRenderedAnimations()
 {
 	if(movementContext)
 	{
@@ -275,7 +284,7 @@ void MapViewController::afterRender()
 	if(fadingOutContext && fadingOutContext->progress <= 0.001)
 	{
 		logGlobal->debug("Ending fade out animation");
-		removeObject(context->getObject(fadingOutContext->target));
+		removeObject(context->getObject(fadingOutContext->target), "fade-out");
 
 		activateAdventureContext(fadingOutContext->animationTime);
 	}
@@ -414,14 +423,31 @@ void MapViewController::fadeInObject(const CGObjectInstance * obj)
 	fadingInContext->progress = 0.0;
 }
 
-void MapViewController::removeObject(const CGObjectInstance * obj)
+void MapViewController::invalidateObject(const CGObjectInstance * obj, const char * transition)
+{
+	const auto tiles = state->usedTiles.find(obj->id);
+	if(tiles == state->usedTiles.end())
+		return;
+
+	const auto started = std::chrono::steady_clock::now();
+	const size_t invalidated = view->invalidateTiles(tiles->second.data(), tiles->second.size());
+	if(transition)
+	{
+		const auto elapsedUs = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - started).count();
+		logGlobal->info("[map-object-transition] stage=invalidate kind=%s object_id=%d footprint_tiles=%llu cached_tiles_invalidated=%llu elapsed_us=%lld",
+			transition, obj->id.getNum(), static_cast<unsigned long long>(tiles->second.size()),
+			static_cast<unsigned long long>(invalidated), static_cast<long long>(elapsedUs));
+	}
+}
+
+void MapViewController::removeObject(const CGObjectInstance * obj, const char * transition)
 {
 	if (obj->ID == Obj::BOAT)
 	{
 		auto * boat = dynamic_cast<const CGBoat*>(obj);
 		if (boat->getBoardedHero())
 		{
-			view->invalidate(context, boat->getBoardedHero()->id);
+			invalidateObject(boat->getBoardedHero(), transition);
 			state->removeObject(boat->getBoardedHero());
 		}
 	}
@@ -431,19 +457,19 @@ void MapViewController::removeObject(const CGObjectInstance * obj)
 		auto * hero = dynamic_cast<const CGHeroInstance*>(obj);
 		if (hero->inBoat())
 		{
-			view->invalidate(context, hero->getBoat()->id);
+			invalidateObject(hero->getBoat(), transition);
 			state->removeObject(hero->getBoat());
 		}
 	}
 
-	view->invalidate(context, obj->id);
+	invalidateObject(obj, transition);
 	state->removeObject(obj);
 }
 
-void MapViewController::addObject(const CGObjectInstance * obj)
+void MapViewController::addObject(const CGObjectInstance * obj, const char * transition)
 {
 	state->addObject(obj);
-	view->invalidate(context, obj->id);
+	invalidateObject(obj, transition);
 }
 
 void MapViewController::onBeforeHeroEmbark(const CGHeroInstance * obj, const int3 & from, const int3 & dest)
@@ -478,7 +504,7 @@ void MapViewController::onAfterHeroDisembark(const CGHeroInstance * obj, const i
 			fadeInObject(obj);
 		setViewCenter(obj->getSightCenter());
 	}
-	addObject(obj);
+	addObject(obj, "disembark");
 }
 
 void MapViewController::onObjectFadeIn(const CGObjectInstance * obj, const PlayerColor & initiator)
@@ -488,7 +514,7 @@ void MapViewController::onObjectFadeIn(const CGObjectInstance * obj, const Playe
 	if(isEventVisible(obj, initiator) && !isEventInstant(obj, initiator) )
 		fadeInObject(obj);
 
-	addObject(obj);
+	addObject(obj, "fade-in");
 }
 
 void MapViewController::onObjectFadeOut(const CGObjectInstance * obj, const PlayerColor & initiator)
@@ -498,7 +524,7 @@ void MapViewController::onObjectFadeOut(const CGObjectInstance * obj, const Play
 	if(isEventVisible(obj, initiator) && !isEventInstant(obj, initiator) )
 		fadeOutObject(obj);
 	else
-		removeObject(obj);
+		removeObject(obj, "fade-out");
 }
 
 void MapViewController::onObjectInstantAdd(const CGObjectInstance * obj, const PlayerColor & initiator)

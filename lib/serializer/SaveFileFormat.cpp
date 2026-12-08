@@ -20,8 +20,15 @@ std::string SaveFileFormat::toString(const ChunkID & id)
 
 void SaveFileFormat::writeUInt32(std::vector<std::byte> & target, uint32_t value)
 {
-	for(int shift = 0; shift < 32; shift += 8)
-		target.push_back(static_cast<std::byte>((value >> shift) & 0xff));
+	const auto offset = target.size();
+	target.resize(offset + sizeof(value));
+	writeUInt32(target.data() + offset, value);
+}
+
+void SaveFileFormat::writeUInt32(std::byte * target, uint32_t value)
+{
+	for(int index = 0; index < 4; ++index)
+		target[index] = static_cast<std::byte>((value >> (index * 8)) & 0xff);
 }
 
 uint32_t SaveFileFormat::readUInt32(const std::byte * source)

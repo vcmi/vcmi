@@ -52,6 +52,7 @@ class BattleStacksController
 	std::shared_ptr<IImage> amountNegative;
 	std::shared_ptr<IImage> amountPositive;
 	std::shared_ptr<IImage> amountEffNeutral;
+	std::unique_ptr<Canvas> motionAmountScratch;
 
 	/// currently displayed animations <anim, initialized>
 	std::vector<BattleAnimation *> currentAnimations;
@@ -117,6 +118,7 @@ class BattleStacksController
 
 public:
 	BattleStacksController(BattleInterface & owner);
+	~BattleStacksController();
 
 	bool shouldRotate(const CStack * stack, const BattleHex & oldPos, const BattleHex & nextHex) const;
 	bool facingRight(const CStack * stack) const;

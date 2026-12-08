@@ -19,6 +19,7 @@
 #include "CMT.h"
 #include "../../../lib/texts/CGeneralTextHandler.h"
 #include "../../../lib/GameLibrary.h"
+#include "../../../lib/LoadMemoryTrace.h"
 #include "CPlayerInterface.h"
 #include "CServerHandler.h"
 #include "../../../lib/filesystem/ResourcePath.h"
@@ -45,6 +46,8 @@ SettingsMainWindow::SettingsMainWindow(BattleInterface * parentBattleUi) : Inter
 	addCallback("returnToMainMenu", [this](int) { mainMenuButtonCallback(); });
 	addCallback("closeWindow", [this](int) { backButtonCallback(); });
 	build(config);
+	if(parentBattleUi)
+		loadMemoryTrace::interactionCheckpoint(logGlobal, "battle.settings.shell.built");
 
 	addUsedEvents(INPUT_MODE_CHANGE);
 
@@ -74,6 +77,8 @@ SettingsMainWindow::SettingsMainWindow(BattleInterface * parentBattleUi) : Inter
 
 	parentBattleInterface = parentBattleUi;
 	tabContentArea = std::make_shared<CTabbedInt>(std::bind(&SettingsMainWindow::createTab, this, _1), Point(0, 0), defaultTabIndex);
+	if(parentBattleUi)
+		loadMemoryTrace::interactionCheckpoint(logGlobal, "battle.settings.tab.built");
 	tabContentArea->setRedrawParent(true);
 
 	std::shared_ptr<CToggleGroup> mainTabs = widget<CToggleGroup>("settingsTabs");

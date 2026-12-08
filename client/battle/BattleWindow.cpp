@@ -43,6 +43,8 @@
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/CStack.h"
 #include "../../lib/GameLibrary.h"
+#include "../../lib/LoadMemoryTrace.h"
+#include "../../lib/battle/BattleTrace.h"
 #include "../../lib/StartInfo.h"
 #include "../../lib/battle/BattleAction.h"
 #include "../../lib/battle/BattleInfo.h"
@@ -619,9 +621,10 @@ void BattleWindow::bOptionsf()
 	if (owner.actionsController->heroSpellcastingModeActive())
 		return;
 
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "battle.settings.open.begin");
 	ENGINE->cursor().set(Cursor::Map::POINTER);
-
 	ENGINE->windows().createAndPushWindow<SettingsMainWindow>(&owner);
+	loadMemoryTrace::interactionCheckpoint(logGlobal, "battle.settings.open.pushed");
 }
 
 void BattleWindow::bSurrenderf()
@@ -870,10 +873,16 @@ void BattleWindow::bSpellf()
 
 void BattleWindow::bWaitf()
 {
-	if (owner.actionsController->heroSpellcastingModeActive())
+	const bool spellMode = owner.actionsController->heroSpellcastingModeActive();
+	const CStack * stack = owner.stacksController->getActiveStack();
+	if constexpr(battleTrace::enabled)
+		battleTrace::write(logGlobal, "[battle-trace] stage=client.wait.input battle=%d stack=%d input_ns=%llu outcome=%s",
+			owner.getBattleID().getNum(), stack ? static_cast<int>(stack->unitId()) : -1,
+			static_cast<unsigned long long>(battleTrace::currentTouch.eventNs),
+			spellMode ? "spell-mode" : (stack ? "dispatch" : "no-active-stack"));
+	if (spellMode)
 		return;
 
-	const CStack * stack = owner.stacksController->getActiveStack();
 	if (stack != nullptr)
 		owner.sendCommand(BattleAction::makeWait(stack), stack);
 }

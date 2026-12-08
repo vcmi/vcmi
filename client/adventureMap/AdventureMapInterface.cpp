@@ -102,13 +102,19 @@ void AdventureMapInterface::onAudioPaused()
 	mapAudio->onAudioPaused();
 }
 
-void AdventureMapInterface::onHeroMovementStarted(const CGHeroInstance * hero)
+void AdventureMapInterface::onHeroMovementStarted(bool refreshSelection)
 {
 	if (shortcuts->optionMapViewActive())
 	{
 		widget->getInfoBar()->popAll();
-		widget->getInfoBar()->showSelection();
+		if(refreshSelection || widget->getInfoBar()->showingComponents())
+			widget->getInfoBar()->showSelection();
 	}
+}
+
+void AdventureMapInterface::onHeroMovementStep(const CGHeroInstance * hero)
+{
+	widget->getHeroList()->updateVisibleMovement(hero);
 }
 
 void AdventureMapInterface::onHeroChanged(const CGHeroInstance *h, bool updateActiveState)
@@ -484,6 +490,11 @@ void AdventureMapInterface::onEnemyTurnStarted(PlayerColor playerID, bool isHuma
 EAdventureState AdventureMapInterface::getState() const
 {
 	return shortcuts->getState();
+}
+
+bool AdventureMapInterface::isEnemyTurn() const
+{
+	return getState() == EAdventureState::AI_PLAYER_TURN;
 }
 
 void AdventureMapInterface::setState(EAdventureState state)
@@ -1013,6 +1024,12 @@ void AdventureMapInterface::performSpellcasting(const int3 & dest)
 Rect AdventureMapInterface::terrainAreaPixels() const
 {
 	return widget->getMapView()->pos;
+}
+
+void AdventureMapInterface::suspendMapGraphicsForBattle()
+{
+	assert(ENGINE->amIGuiThread());
+	widget->getMapView()->suspendGraphicsForBattle();
 }
 
 void AdventureMapInterface::hotkeyExitWorldView()

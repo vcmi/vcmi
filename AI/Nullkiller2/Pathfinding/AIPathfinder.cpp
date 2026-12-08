@@ -20,6 +20,18 @@ namespace NK2AI
 
 AIPathfinder::AIPathfinder(Nullkiller * aiNk) : aiNk(aiNk) {}
 
+size_t AIPathfinder::retainedNodeBytes() const
+{
+	return storage ? storage->retainedNodeBytes() : 0;
+}
+
+void AIPathfinder::releaseTurnNodes()
+{
+	heroGraphs.clear();
+	if(storage)
+		storage->releaseTurnNodes();
+}
+
 bool AIPathfinder::isTileAccessible(const HeroPtr & hero, const int3 & tile) const
 {
 	return storage->isTileAccessible(hero, tile, EPathfindingLayer::LAND)

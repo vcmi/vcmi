@@ -11,8 +11,10 @@
 
 #include "../../lib/Point.h"
 #include "../../lib/Rect.h"
+#include "../../lib/int3.h"
 
-class ObjectInstanceID;
+#include <cstddef>
+#include "MapMotionRaster.h"
 
 class IImage;
 class CAnimation;
@@ -30,6 +32,12 @@ class MapViewCache
 		int tileX = std::numeric_limits<int>::min();
 		int tileY = std::numeric_limits<int>::min();
 		std::array<uint8_t, 8> checksum{};
+		std::chrono::steady_clock::time_point placeholderRetryAt{};
+
+		bool placeholderRetryDue(std::chrono::steady_clock::time_point now) const
+		{
+			return placeholderRetryAt != std::chrono::steady_clock::time_point{} && now >= placeholderRetryAt;
+		}
 
 		bool operator==(const TileChecksum & other) const
 		{
@@ -68,6 +76,8 @@ class MapViewCache
 
 	/// Size the cache canvas was created for - at native tile size it follows the zoom level
 	Point cachedCanvasDimensions;
+	Point cachedTransitionDimensions;
+	int cachedCanvasScaling = 0;
 
 	/// Set by update(), cleared by render(). Lets a caller that already filled the cache
 	/// this frame skip doing it again, which would re-checksum every visible tile.
@@ -79,7 +89,13 @@ class MapViewCache
 	std::unique_ptr<Canvas> terrain;
 	std::unique_ptr<Canvas> terrainTransition;
 	std::unique_ptr<Canvas> intermediate;
+	std::unique_ptr<Canvas> motionIntermediate;
 	std::unique_ptr<MapRenderer> mapRenderer;
+	MapMotionRaster motionRaster;
+	const bool motionRasterEnabled;
+	bool motionRasterAvailable = false;
+	bool suspendedForBattle = false;
+	bool hasPublishedMapFrame = false;
 
 	/// Canvas of the given logical size, drawing onto a GPU render target when this view
 	/// uses the GPU layer and onto a plain surface otherwise
@@ -88,6 +104,9 @@ class MapViewCache
 	/// Allocates the canvases on first use. Deferred out of the constructor because that
 	/// runs on the network thread, where creating a texture would steal the GL context
 	void ensureCanvases();
+	void ensureTransitionCanvas();
+	bool isBackdropInvalidated() const;
+	void invalidateRasterQuality();
 
 	std::shared_ptr<CAnimation> iconsStorage;
 
@@ -110,8 +129,8 @@ public:
 	MapViewCache(const std::shared_ptr<MapViewModel> & model, bool useGpuLayer);
 	~MapViewCache();
 
-	/// invalidates cache of specified object
-	void invalidate(const std::shared_ptr<IMapRendererContext> & context, const ObjectInstanceID & object);
+	/// invalidates cached tiles affected by an object
+	size_t invalidateTiles(const int3 * tiles, size_t count);
 
 	/// updates internal terrain cache according to provided time delta
 	/// True when update() already ran this frame and the view still shows the same tiles. A scroll
@@ -119,6 +138,14 @@ public:
 	bool isUpdatedThisFrame() const;
 
 	void update(const std::shared_ptr<IMapRendererContext> & context);
+
+	/// Drops rebuildable map-view resources while the battle view covers the map.
+	void suspendForBattle(bool preserveTransitionSnapshot);
+	void resumeFromBattle(bool transitionActive, const char * reason = "battle-return");
+	bool isSuspendedForBattle() const { return suspendedForBattle; }
+
+	/// Enables temporary native-resolution tile raster while the visible adventure hero moves.
+	void setViewMotion(bool activeFrame, bool animationMoving, bool holdBetweenSteps);
 
 	/// renders updated terrain cache onto provided canvas
 	void render(const std::shared_ptr<IMapRendererContext> & context, Canvas & target, bool fullRedraw);

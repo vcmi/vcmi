@@ -114,6 +114,7 @@ class CHeroList	: public CList
 		std::shared_ptr<CAnimImage> movement;
 		std::shared_ptr<CAnimImage> mana;
 		std::shared_ptr<CAnimImage> portrait;
+		size_t movementFrame = 0;
 	public:
 		const CGHeroInstance * const hero;
 
@@ -121,6 +122,7 @@ class CHeroList	: public CList
 
 		std::shared_ptr<CIntObject> genSelection() override;
 		void update();
+		void updateMovement();
 		void select(bool on) override;
 		void open() override;
 		void showTooltip() override;
@@ -138,6 +140,7 @@ public:
 
 	/// Update hero. Will add or remove it from the list if needed
 	void updateElement(const CGHeroInstance * hero);
+	void updateVisibleMovement(const CGHeroInstance * hero);
 
 	/// Update all heroes
 	void updateWidget();

@@ -50,5 +50,5 @@ public:
 	BattleRenderer(BattleInterface & owner);
 
 	void insert(EBattleFieldLayer layer, const BattleHex & tile, RenderFunctor functor);
-	void execute(RendererRef targetCanvas);
+	void execute(RendererRef targetCanvas, bool drawOverlay = true);
 };

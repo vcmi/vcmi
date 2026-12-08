@@ -15,6 +15,7 @@
 #include "BattleEffectsController.h"
 #include "BattleFieldController.h"
 #include "BattleInterface.h"
+#include "BattleMotionRaster.h"
 #include "BattleProjectileController.h"
 #include "BattleRenderer.h"
 #include "BattleSiegeController.h"
@@ -30,6 +31,7 @@
 #include "render/Graphics.h"
 #include "render/IFont.h"
 #include "render/IRenderHandler.h"
+#include "render/IScreenHandler.h"
 
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/CRandomGenerator.h"
@@ -93,6 +95,8 @@ BattleStacksController::BattleStacksController(BattleInterface & owner):
 		stackAdded(s, true);
 	}
 }
+
+BattleStacksController::~BattleStacksController() = default;
 
 BattleHex BattleStacksController::getStackCurrentPosition(const CStack * stack) const
 {
@@ -330,23 +334,41 @@ void BattleStacksController::showStackAmountBox(Canvas & canvas, const CStack * 
 			boxPosition = owner.fieldController->hexPositionLocal(frontPos).center() + Point(-8, -14);
 	}
 
-	Point textPosition = Point(amountBG->dimensions().x/2 + boxPosition.x, boxPosition.y + amountBG->dimensions().y/2);
-
 	int32_t displayedCount = getDisplayedStackAmount(stack);
-
-	if(settings["battle"]["showHealthBar"].Bool())
+	const bool healthBar = settings["battle"]["showHealthBar"].Bool();
+	const auto count = TextOperations::formatMetric(displayedCount, 4);
+	const auto paintAmount = [&](Canvas & target, const Point & box)
 	{
-		double healthMaxType = stack->unitType()->getMaxHealth();
-		double healthMaxStack = stack->getMaxHealth();
-		double healthMaxRatio = std::min(healthMaxStack / healthMaxType, 1.0);
-		double healthRemaining = std::max(getDisplayedStackHealth(stack) - (displayedCount - 1) * healthMaxStack, .0) * healthMaxRatio;
-		Rect r(boxPosition.x, boxPosition.y - 3, amountBG->width(), 4);
-		canvas.drawColor(r, Colors::RED);
-		canvas.drawColor(Rect(r.x, r.y, (r.w / healthMaxStack) * healthRemaining, r.h), Colors::GREEN);
-		canvas.drawBorder(r, Colors::YELLOW);
+		if (healthBar)
+		{
+			double healthMaxType = stack->unitType()->getMaxHealth();
+			double healthMaxStack = stack->getMaxHealth();
+			double healthMaxRatio = std::min(healthMaxStack / healthMaxType, 1.0);
+			double healthRemaining = std::max(getDisplayedStackHealth(stack) - (displayedCount - 1) * healthMaxStack, .0) * healthMaxRatio;
+			Rect r(box.x, box.y - 3, amountBG->width(), 4);
+			target.drawColor(r, Colors::RED);
+			target.drawColor(Rect(r.x, r.y, (r.w / healthMaxStack) * healthRemaining, r.h), Colors::GREEN);
+			target.drawBorder(r, Colors::YELLOW);
+		}
+		target.draw(amountBG, box);
+		target.drawText(box + amountBG->dimensions() / 2, EFonts::FONT_TINY, Colors::WHITE, ETextAlignment::CENTER, count);
+	};
+
+	const int screenScale = ENGINE->screenHandler().getScalingFactor();
+	if (canvas.getScalingFactor() == screenScale || canvas.isRenderTarget())
+	{
+		paintAmount(canvas, boxPosition);
+		return;
 	}
-	canvas.draw(amountBG, boxPosition);
-	canvas.drawText(textPosition, EFonts::FONT_TINY, Colors::WHITE, ETextAlignment::CENTER, TextOperations::formatMetric(displayedCount, 4));
+
+	const auto & font = ENGINE->renderHandler().loadFont(EFonts::FONT_TINY);
+	const int padX = std::max(1, (static_cast<int>(font->getStringWidth(count)) - amountBG->width() + 1) / 2 + 1);
+	const int padY = std::max(1, (static_cast<int>(font->getLineHeight()) - amountBG->height() + 1) / 2 + 1);
+	const Point inset(padX, std::max(healthBar ? 3 : 0, padY));
+	const Point size(amountBG->width() + 2 * padX, amountBG->height() + inset.y + padY);
+	BattleMotionRaster::paintNativeLabel(canvas, motionAmountScratch, boxPosition - inset, size, screenScale,
+		[](const Point & labelSize) { return ENGINE->screenHandler().createOffscreenCanvas(labelSize); },
+		[&](Canvas & marker) { paintAmount(marker, inset); });
 }
 
 void BattleStacksController::showStack(Canvas & canvas, const CStack * stack)

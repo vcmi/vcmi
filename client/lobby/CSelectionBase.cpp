@@ -42,6 +42,8 @@
 #include "render/IFont.h"
 #include "render/IRenderHandler.h"
 
+#include "../../lib/memory/MemoryBudget.h"
+
 #include "../../lib/CRandomGenerator.h"
 #include "../../lib/CThreadHelper.h"
 #include "../../lib/filesystem/Filesystem.h"
@@ -53,6 +55,24 @@
 #include "../../lib/entities/faction/CTown.h"
 #include "../../lib/entities/faction/CTownHandler.h"
 #include "../../lib/GameLibrary.h"
+
+namespace
+{
+bool shouldReduceSaveScreenVisuals()
+{
+#ifdef VCMI_IOS
+	const auto observation = MemoryBudget::instance().observe();
+	if(observation.pressureWarning)
+		return true;
+
+	return observation.state == MemorySampleState::Valid
+		&& observation.sample.headroom.bytes
+		&& *observation.sample.headroom.bytes <= observation.reserveBytes;
+#else
+	return false;
+#endif
+}
+}
 
 ISelectionScreenInfo::ISelectionScreenInfo(ESelectionScreen ScreenType)
 	: screenType(ScreenType)
@@ -89,6 +109,7 @@ CSelectionBase::CSelectionBase(ESelectionScreen type)
 {
 	OBJECT_CONSTRUCTION;
 	addUsedEvents(KEYBOARD);
+	reducedVisuals = screenType == ESelectionScreen::saveGame && shouldReduceSaveScreenVisuals();
 	pos.w = 762;
 	pos.h = 584;
 	if(screenType == ESelectionScreen::campaignList)
@@ -96,7 +117,7 @@ CSelectionBase::CSelectionBase(ESelectionScreen type)
 		setBackground(ImagePath::builtin("CamCust.bmp"));
 		pos = background->center();
 	}
-	else
+	else if(!reducedVisuals)
 	{
 
 		const JsonNode& gameSelectConfig = CMainMenuConfig::get().getConfig()["scenario-selection"];
@@ -117,8 +138,13 @@ CSelectionBase::CSelectionBase(ESelectionScreen type)
 			images.push_back(image);
 		}
 	}
-	
-	card = std::make_shared<InfoCard>();
+	else
+	{
+		reducedBackground = std::make_shared<TransparentFilledRectangle>(Rect(0, 0, pos.w, pos.h), ColorRGBA(24, 22, 18, 255));
+		logGlobal->warn("Using reduced-visual save screen because process memory is under pressure");
+	}
+
+	card = std::make_shared<InfoCard>(reducedVisuals);
 	buttonBack = std::make_shared<CButton>(Point(581, 535), AnimationPath::builtin("SCNRBACK.DEF"), LIBRARY->generaltexth->zelp[105], [this](){ close();}, EShortcut::GLOBAL_CANCEL);
 }
 
@@ -154,10 +180,13 @@ void CSelectionBase::toggleTab(std::shared_ptr<CIntObject> tab)
 	ENGINE->windows().totalRedraw();
 }
 
-InfoCard::InfoCard()
-	: showChat(true)
+InfoCard::InfoCard(bool reduced)
+	: reducedVisuals(reduced)
+	, showChat(!reduced)
 {
 	OBJECT_CONSTRUCTION;
+	if(reducedVisuals)
+		return;
 	setRedrawParent(true);
 	pos.x += 393;
 	pos.y += 6;
@@ -247,6 +276,9 @@ void InfoCard::disableLabelRedraws()
 
 void InfoCard::changeSelection()
 {
+	if(reducedVisuals)
+		return;
+
 	auto mapInfo = SEL->getMapInfo();
 	if(!mapInfo)
 		return;
@@ -312,6 +344,9 @@ void InfoCard::changeSelection()
 
 void InfoCard::clearSelection()
 {
+	if(reducedVisuals)
+		return;
+
 	labelSaveDate->setText("");
 	mapName->setText("");
 	mapDescription->setText("");
@@ -335,6 +370,9 @@ void InfoCard::toggleChat()
 
 void InfoCard::setChat(bool activateChat)
 {
+	if(reducedVisuals)
+		return;
+
 	if(showChat == activateChat)
 		return;
 

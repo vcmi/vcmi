@@ -62,6 +62,27 @@ void PathfinderCache::invalidatePaths()
 	pathCache.clear();
 }
 
+size_t PathfinderCache::releaseUnusedPaths()
+{
+	std::lock_guard lock(pathCacheMutex);
+	size_t releasedBytes = 0;
+	for(const auto & paths : reusablePaths)
+		releasedBytes += paths->nodes.num_elements() * sizeof(CGPathNode);
+	reusablePaths.clear();
+
+	for(auto iter = pathCache.begin(); iter != pathCache.end();)
+	{
+		if(iter->second.use_count() > 1)
+		{
+			++iter;
+			continue;
+		}
+		releasedBytes += iter->second->nodes.num_elements() * sizeof(CGPathNode);
+		iter = pathCache.erase(iter);
+	}
+	return releasedBytes;
+}
+
 std::shared_ptr<const CPathsInfo> PathfinderCache::getPathsInfo(const CGHeroInstance * h)
 {
 	std::lock_guard lock(pathCacheMutex);

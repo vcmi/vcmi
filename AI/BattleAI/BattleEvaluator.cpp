@@ -27,6 +27,7 @@
 #include "../../lib/battle/CObstacleInstance.h"
 #include "../../lib/battle/BattleAction.h"
 #include "../../lib/battle/actions/BattleActionType.h"
+#include "../../lib/battle/BattleTrace.h"
 #include "../../lib/CRandomGenerator.h"
 #include "../../lib/GameLibrary.h"
 
@@ -67,10 +68,16 @@ BattleEvaluator::BattleEvaluator(
 	cachedAttack(), playerID(playerID), side(side), env(env),
 	cb(cb), strengthRatio(strengthRatio), battleID(battleID), simulationTurnsCount(simulationTurnsCount)
 {
+	const auto started = battleTrace::now();
 	hb = std::make_shared<HypotheticBattle>(env.get(), cb->getBattle(battleID));
+	const auto snapshotBuilt = battleTrace::now();
 	damageCache.buildDamageCache(hb, side);
-
+	const auto cacheBuilt = battleTrace::now();
 	targets = std::make_unique<PotentialTargets>(activeStack, damageCache, hb);
+	battleTrace::write(logAi, "[battle-trace] stage=ai.evaluator battle=%d unit=%u snapshot_us=%llu damage_cache_us=%llu targets_us=%llu attacks=%zu",
+		battleID.getNum(), activeStack->unitId(), battleTrace::elapsedUs(started, snapshotBuilt),
+		battleTrace::elapsedUs(snapshotBuilt, cacheBuilt), battleTrace::elapsedUs(cacheBuilt, battleTrace::now()),
+		targets->possibleAttacks.size());
 }
 
 BattleEvaluator::BattleEvaluator(
@@ -712,6 +719,8 @@ bool BattleEvaluator::attemptCastingSpell(const CStack * activeStack)
 		}
 	}
 	LOGFL("Found %d spell-target combinations.", possibleCasts.size());
+	battleTrace::write(logAi, "[battle-trace] stage=ai.hero_spell_targets battle=%d unit=%u candidates=%zu",
+		battleID.getNum(), activeStack->unitId(), possibleCasts.size());
 	if(possibleCasts.empty())
 		return false;
 

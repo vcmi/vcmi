@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include "../LoadMemoryTrace.h"
 #include "CMapInfo.h"
 
 #include "../filesystem/ResourcePath.h"
@@ -54,6 +55,7 @@ void CMapInfo::mapInit(const std::string & fname)
 
 void CMapInfo::saveInit(const ResourcePath & file)
 {
+	loadMemoryTrace::checkpoint(logGlobal, "lobby.save-header.begin");
 	const auto saveFileName = CResourceHandler::get()->getResourceName(file);
 	if(!saveFileName)
 		throw std::runtime_error("Error: saved game '" + file.getOriginalName() + "' not found!");
@@ -78,6 +80,7 @@ void CMapInfo::saveInit(const ResourcePath & file)
 			throw std::runtime_error("Error: saved game '" + file.getOriginalName() + "' contains unexpected data after map header!");
 	}
 	mapHeader->registerMapStrings();
+	loadMemoryTrace::checkpoint(logGlobal, "lobby.save-header.end");
 
 	fileURI = file.getName(); // Name without file extension
 	originalFileURI = file.getOriginalName(); // Same as file.getName() but keep letter case

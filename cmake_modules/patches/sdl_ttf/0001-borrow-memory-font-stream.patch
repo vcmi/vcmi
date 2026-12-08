@@ -1,0 +1,153 @@
+From 19505ac5a09b1fc81944b93c607b294005e88d65 Mon Sep 17 00:00:00 2001
+From: Aleksei <alexal1988@gmail.com>
+Date: Wed, 25 Nov 2026 00:17:56 +0300
+Subject: [PATCH] Use borrowed SDL memory streams for font table access
+
+---
+ src/SDL_ttf.c         |  17 +++++++
+ test/MemoryStream.cpp | 101 ++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 118 insertions(+)
+ create mode 100644 test/MemoryStream.cpp
+
+diff --git a/src/SDL_ttf.c b/src/SDL_ttf.c
+index be517a1..c213cc8 100644
+--- a/src/SDL_ttf.c
++++ b/src/SDL_ttf.c
+@@ -20,6 +20,7 @@
+ */
+
+ #include <SDL3/SDL.h>
++#include <limits.h>
+ #include <SDL3_ttf/SDL_ttf.h>
+ #include <SDL3_ttf/SDL_textengine.h>
+
+@@ -2080,6 +2081,22 @@ TTF_Font *TTF_OpenFontWithProperties(SDL_PropertiesID props)
+     stream->pos = 0;
+     stream->size = (unsigned long)(SDL_GetIOSize(src) - src_offset);
+
++    /* Local VCMI patch: borrow stable SDL memory so FreeType can reference
++       font tables instead of copying them into every face. */
++    {
++        SDL_PropertiesID src_props = SDL_GetIOProperties(src);
++        const void *memory = SDL_GetPointerProperty(src_props, SDL_PROP_IOSTREAM_MEMORY_POINTER, NULL);
++        Sint64 memory_size = SDL_GetNumberProperty(src_props, SDL_PROP_IOSTREAM_MEMORY_SIZE_NUMBER, -1);
++        if (memory && memory_size >= 0 && memory_size == SDL_GetIOSize(src) &&
++            src_offset >= 0 && src_offset <= memory_size &&
++            (Uint64)memory_size <= (Uint64)SIZE_MAX &&
++            (Uint64)(memory_size - src_offset) <= (Uint64)ULONG_MAX) {
++            stream->base = (unsigned char *)memory + (size_t)src_offset;
++            stream->size = (unsigned long)(memory_size - src_offset);
++            stream->read = NULL;
++        }
++    }
++
+     font->args.flags = FT_OPEN_STREAM;
+     font->args.stream = stream;
+
+diff --git a/test/MemoryStream.cpp b/test/MemoryStream.cpp
+new file mode 100644
+index 0000000..769e679
+--- /dev/null
++++ b/test/MemoryStream.cpp
+@@ -0,0 +1,101 @@
++// Local regression probe for borrowed SDL memory streams; no game assets are bundled.
++#include <SDL3/SDL.h>
++#include <SDL3_ttf/SDL_ttf.h>
++#include <algorithm>
++#include <cassert>
++#include <climits>
++#include <cstring>
++#include <fstream>
++#include <vector>
++
++struct Input {
++    const std::vector<unsigned char> &bytes;
++    Sint64 pos = 0;
++    int reads = 0;
++    int closes = 0;
++};
++static Sint64 SDLCALL inputSize(void *p) { return static_cast<Input *>(p)->bytes.size(); }
++static Sint64 SDLCALL inputSeek(void *p, Sint64 off, SDL_IOWhence whence) {
++    auto &in = *static_cast<Input *>(p);
++    Sint64 origin = whence == SDL_IO_SEEK_SET ? 0 : whence == SDL_IO_SEEK_CUR ? in.pos : in.bytes.size();
++    if(off < -origin || off > static_cast<Sint64>(in.bytes.size()) - origin) return -1;
++    return in.pos = origin + off;
++}
++static size_t SDLCALL inputRead(void *p, void *out, size_t wanted, SDL_IOStatus *status) {
++    auto &in = *static_cast<Input *>(p); ++in.reads;
++    size_t n = std::min(wanted, in.bytes.size() - static_cast<size_t>(in.pos));
++    std::memcpy(out, in.bytes.data() + in.pos, n); in.pos += n;
++    if(n < wanted) *status = SDL_IO_STATUS_EOF;
++    return n;
++}
++static bool SDLCALL inputClose(void *p) { ++static_cast<Input *>(p)->closes; return true; }
++static SDL_IOStream *customIO(Input &in) {
++    SDL_IOStreamInterface api; SDL_INIT_INTERFACE(&api);
++    api.size = inputSize; api.seek = inputSeek; api.read = inputRead; api.close = inputClose;
++    auto *io = SDL_OpenIO(&api, &in); assert(io); return io;
++}
++static std::vector<unsigned char> raster(TTF_Font *font) {
++    assert(font); const char *text = "\xf0\x9f\x9a\xa2";
++    auto *surface = TTF_RenderText_Blended(font, text, 4, SDL_Color{255,255,255,255}); assert(surface);
++    auto *rgba = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32); SDL_DestroySurface(surface); assert(rgba);
++    std::vector<unsigned char> result(sizeof(int)*2 + rgba->w*rgba->h*4);
++    std::memcpy(result.data(), &rgba->w, sizeof(int)); std::memcpy(result.data()+sizeof(int), &rgba->h, sizeof(int));
++    for(int y=0; y<rgba->h; ++y) std::memcpy(result.data()+sizeof(int)*2+y*rgba->w*4, static_cast<const unsigned char *>(rgba->pixels)+y*rgba->pitch, rgba->w*4);
++    SDL_DestroySurface(rgba); return result;
++}
++static void SDLCALL closed(void *, void *value) { ++*static_cast<int *>(value); }
++static void watchClose(SDL_IOStream *io, int &count) {
++    assert(SDL_SetPointerPropertyWithCleanup(SDL_GetIOProperties(io), "test.close", &count, closed, nullptr));
++}
++int main(int argc, char **argv) {
++    assert(argc == 2 && TTF_Init()); std::ifstream f(argv[1], std::ios::binary|std::ios::ate); assert(f);
++    std::vector<unsigned char> bytes(static_cast<size_t>(f.tellg())); f.seekg(0); f.read(reinterpret_cast<char *>(bytes.data()),bytes.size()); assert(f.good());
++    const auto originalBytes = bytes;
++    auto *font = TTF_OpenFontIO(SDL_IOFromConstMem(bytes.data(),bytes.size()), true, 24); assert(font);
++    auto expected = raster(font); TTF_CloseFont(font);
++    // Custom readers remain active when no memory view is advertised.
++    { Input in{bytes}; font = TTF_OpenFontIO(customIO(in),true,24); assert(raster(font)==expected && in.reads>0); TTF_CloseFont(font); assert(in.closes==1); }
++    // Inconsistent memory properties must fall back to the actual stream.
++    for(Sint64 wrong : {Sint64(-1), Sint64(1), Sint64(LLONG_MAX)}) {
++        Input in{bytes}; auto *io=customIO(in); auto props=SDL_GetIOProperties(io);
++        SDL_SetPointerProperty(props,SDL_PROP_IOSTREAM_MEMORY_POINTER,const_cast<unsigned char *>(bytes.data()));
++        SDL_SetNumberProperty(props,SDL_PROP_IOSTREAM_MEMORY_SIZE_NUMBER,wrong);
++        font=TTF_OpenFontIO(io,true,24); assert(font); assert(in.reads>0); assert(raster(font)==expected); TTF_CloseFont(font); assert(in.closes==1);
++    }
++    // Explicit offsets select a font inside a larger immutable memory range.
++    std::vector<unsigned char> wrapped(64+bytes.size()+32,0x42); std::copy(bytes.begin(),bytes.end(),wrapped.begin()+64);
++    auto *io=SDL_IOFromConstMem(wrapped.data(),wrapped.size()); auto props=SDL_CreateProperties();
++    SDL_SetPointerProperty(props,TTF_PROP_FONT_CREATE_IOSTREAM_POINTER,io);
++    SDL_SetBooleanProperty(props,TTF_PROP_FONT_CREATE_IOSTREAM_AUTOCLOSE_BOOLEAN,true);
++    SDL_SetNumberProperty(props,TTF_PROP_FONT_CREATE_IOSTREAM_OFFSET_NUMBER,64);
++    SDL_SetFloatProperty(props,TTF_PROP_FONT_CREATE_SIZE_FLOAT,24);
++    font=TTF_OpenFontWithProperties(props); SDL_DestroyProperties(props); assert(raster(font)==expected); TTF_CloseFont(font);
++    for(Sint64 offset : {Sint64(-1), static_cast<Sint64>(bytes.size())+1}) {
++        int count=0; auto *bad=SDL_IOFromConstMem(bytes.data(),bytes.size()); watchClose(bad,count); auto properties=SDL_CreateProperties();
++        SDL_SetPointerProperty(properties,TTF_PROP_FONT_CREATE_IOSTREAM_POINTER,bad);
++        SDL_SetBooleanProperty(properties,TTF_PROP_FONT_CREATE_IOSTREAM_AUTOCLOSE_BOOLEAN,true);
++        SDL_SetNumberProperty(properties,TTF_PROP_FONT_CREATE_IOSTREAM_OFFSET_NUMBER,offset);
++        SDL_SetFloatProperty(properties,TTF_PROP_FONT_CREATE_SIZE_FLOAT,24);
++        auto *opened=TTF_OpenFontWithProperties(properties); SDL_DestroyProperties(properties);
++        if(opened) TTF_CloseFont(opened);
++        assert(count==1);
++    }
++    // Failed opens and caller-owned streams retain their existing close semantics.
++    for(int i=0;i<10;++i) {
++        int count=0; auto *bad=SDL_IOFromConstMem(bytes.data(),128); watchClose(bad,count);
++        assert(!TTF_OpenFontIO(bad,true,24)); assert(count==1);
++    }
++    { int count=0; auto *owned=SDL_IOFromConstMem(bytes.data(),bytes.size()); watchClose(owned,count);
++      font=TTF_OpenFontIO(owned,false,24); assert(raster(font)==expected); TTF_CloseFont(font); assert(count==0); SDL_CloseIO(owned); assert(count==1); }
++    // Closing either copied face first must leave the other face usable.
++    for(bool originalFirst : {false,true}) {
++        int count=0; auto *shared=SDL_IOFromConstMem(bytes.data(),bytes.size()); watchClose(shared,count);
++        auto *a=TTF_OpenFontIO(shared,true,24); auto *b=TTF_CopyFont(a); assert(a && b);
++        TTF_CloseFont(originalFirst?a:b); assert(count==0); assert(raster(originalFirst?b:a)==expected);
++        TTF_CloseFont(originalFirst?b:a); assert(count==1);
++    }
++    font=TTF_OpenFont(argv[1],24); assert(raster(font)==expected); TTF_CloseFont(font);
++    assert(bytes==originalBytes);
++    assert(std::equal(bytes.begin(),bytes.end(),wrapped.begin()+64));
++    TTF_Quit(); return 0;
++}

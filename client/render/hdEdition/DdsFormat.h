@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../../../lib/Rect.h"
+#include "../../../lib/memory/MemoryBudget.h"
 
 struct SDL_Surface;
 
@@ -25,6 +26,7 @@ constexpr std::uint32_t FOURCC(char a, char b, char c, char d) noexcept
 
 class DdsFormat
 {
+	friend class HdImageLoader;
 #pragma pack(push,1)
 	struct DDSPixelFormat
 	{
@@ -78,11 +80,15 @@ class DdsFormat
 	};
 
 	std::unordered_map<std::string, CacheEntry> ddsCache;
+	MemoryBudget & budget;
 
-	void touchLRU(CacheEntry & e, const std::string & key);
+	void touchLRU(CacheEntry & entry);
 	void evictIfNeeded();
 	void insertIntoCache(const std::string & key, const CachedDDS & cd);
+	MemoryBudget::Reservation reserveMemory(uint64_t bytes);
 
 public:
+	explicit DdsFormat(MemoryBudget & budget = MemoryBudget::instance());
 	SDL_Surface * load(CInputStream * stream, const std::string & cacheName, const Rect * rect = nullptr);
+	uint64_t reclaimMemory(uint64_t requestedBytes = 0);
 };

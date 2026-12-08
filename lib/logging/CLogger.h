@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include <boost/filesystem/path.hpp>
 
 class CLogger;
 class CConsoleHandler;
@@ -208,11 +209,14 @@ public:
 
 	const CLogFormatter & getFormatter() const;
 	void setFormatter(const CLogFormatter & formatter);
+	const boost::filesystem::path & getFilePath() const;
+	bool isOpen() const;
 
 	void write(const LogRecord & record) override;
 
 private:
-	std::fstream file;
+	boost::filesystem::path filePath;
+	int fileDescriptor;
 	CLogFormatter formatter;
 	mutable std::mutex mx;
 };

@@ -60,13 +60,14 @@ public:
 		cond.notify_all();
 	}
 
-	void pushBack(const T & item)
+	bool pushBack(const T & item)
 	{
-		assert(!isTerminating);
-
 		TLock lock(mx);
+		if (isTerminating)
+			return false;
 		items.push_back(item);
 		cond.notify_all();
+		return true;
 	}
 
 	void waitWhileContains(const T & item)
@@ -80,9 +81,9 @@ public:
 
 	bool tryRemovingElement(const T & item) //returns false if element was not present
 	{
-		assert(!isTerminating);
-
 		TLock lock(mx);
+		if (isTerminating)
+			return false;
 		auto itr = vstd::find(items, item);
 		if(itr == items.end()) //not in container
 		{
@@ -125,6 +126,7 @@ struct ClientSession
 class CClient : public Environment, public IClient, public ClientSession
 {
 	int requestCounter = 1;
+	std::atomic<bool> gameplayFinishing = false;
 
 public:
 	std::unique_ptr<BattleAction> currentBattleAction;

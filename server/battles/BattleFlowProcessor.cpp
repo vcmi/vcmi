@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include "../../lib/battle/BattleTrace.h"
 #include "BattleFlowProcessor.h"
 
 #include "BattleProcessor.h"
@@ -555,6 +556,8 @@ void BattleFlowProcessor::setActiveStack(const CBattleInfoCallback & battle, con
 	sas.battleID = battle.getBattle()->getBattleID();
 	sas.stack = stack->unitId();
 	sas.reason = reason;
+	battleTrace::write(logGlobal, "[battle-trace] stage=server.next_stack battle=%d stack=%u reason=%d",
+		sas.battleID.getNum(), stack->unitId(), static_cast<int>(reason));
 	gameHandler->sendAndApply(sas);
 }
 

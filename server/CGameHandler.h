@@ -82,6 +82,9 @@ public:
 	//activities stuff
 	QuestionID questionCounter; ///< id of the last question asked
 	uint32_t activityTraceCounter = 0; ///< numbers activities in logs, not serialized
+#ifdef VCMI_IOS
+	size_t lastBeforeVisitGameBytes = 0; ///< capacity hint from the last successfully written visit save
+#endif
 
 
 	const Services * services() const override;

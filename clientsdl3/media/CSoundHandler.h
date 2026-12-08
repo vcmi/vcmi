@@ -14,6 +14,8 @@
 
 #include "lib/CConfigHandler.h"
 
+#include <thread>
+
 struct MIX_Audio;
 struct MIX_Track;
 
@@ -26,13 +28,13 @@ private:
 	};
 	using MixChunkPtr = std::unique_ptr<MIX_Audio, MixChunkDeleter>;
 
-	//update volume on configuration change
+	// update volume on configuration change
 	SettingsListener listener;
 	void onVolumeChange(const JsonNode & volumeNode);
 
 	using CachedChunk = std::pair<MixChunkPtr, std::unique_ptr<ui8[]>>;
 
-	/// List of all permanently cached sound chunks
+	/// Rebuildable cached sound chunks; active tracks retain their own SDL references.
 	std::map<AudioPath, CachedChunk> soundChunks;
 
 	/// List of all currently playing chunks that are currently playing
@@ -60,6 +62,7 @@ private:
 	/// Protects access to callbacks member to avoid data races:
 	/// SDL calls sound finished callbacks from audio thread
 	std::mutex mutexCallbacks;
+	const std::thread::id ownerThread = std::this_thread::get_id();
 
 	int ambientDistToVolume(int distance) const;
 	void ambientStopSound(const AudioPath & soundId);
@@ -71,6 +74,10 @@ private:
 	std::map<AudioPath, int> ambientChannels;
 	std::map<int, int> channelVolumes;
 	int volume = 0;
+	uint64_t decodeCalls = 0;
+	uint64_t decodedPcmBytes = 0;
+	uint64_t decodeMicros = 0;
+	uint64_t reclaimedPcmBytes = 0;
 
 	void initCallback(int channel, const std::function<void()> & function);
 	void initCallback(int channel);
@@ -78,6 +85,23 @@ private:
 	int playSoundImpl(const AudioPath & sound, int repeats, bool useCache);
 
 public:
+	struct MemoryStatistics
+	{
+		uint64_t cachedPcmBytes = 0;
+		uint64_t activePcmBytes = 0;
+		uint64_t activeOnlyPcmBytes = 0;
+		uint64_t retainedOnlyPcmBytes = 0;
+		uint64_t uniquePcmBytes = 0;
+		uint64_t cachedChunks = 0;
+		uint64_t activeUniqueChunks = 0;
+		uint64_t activeChannels = 0;
+		uint64_t decodeCalls = 0;
+		uint64_t decodedPcmBytes = 0;
+		uint64_t decodeMicros = 0;
+		uint64_t reclaimedPcmBytes = 0;
+	};
+	MemoryStatistics memoryStatistics() const;
+
 	CSoundHandler();
 	~CSoundHandler();
 
@@ -101,6 +125,7 @@ public:
 	void soundFinishedCallback(int channel) final;
 
 	int ambientGetRange() const final;
+	uint64_t reclaimIdleAudioMemory(uint64_t requestedBytes) final;
 	void ambientUpdateChannels(std::map<AudioPath, int> currentSounds) final;
 	void ambientStopAllChannels() final;
 };

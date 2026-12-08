@@ -25,6 +25,7 @@ class WindowHandler
 	std::shared_ptr<IShowActivatable> overlay;
 
 	bool totalRedrawRequested = false;
+	bool drawingFullFrame = false;
 
 	/// Objects whose redraw() arrived from a thread that may not draw, repainted at the start of
 	/// the next frame. No extra drawing - the software path would have redrawn them right away.
@@ -44,6 +45,7 @@ class WindowHandler
 public:
 	/// forces total redraw (using showAll), sets a flag, method gets called at the end of the rendering
 	void totalRedraw();
+	bool isDrawingFullFrame() const { return drawingFullFrame; }
 
 	/// Defers one object's repaint to the next frame. Safe to call from any thread;
 	/// nothing is drawn here.

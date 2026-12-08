@@ -55,5 +55,6 @@ constexpr uint32_t MAX_CHUNK_SIZE = 1024 * 1024 * 1024;
 DLL_LINKAGE std::string toString(const ChunkID & id);
 
 DLL_LINKAGE void writeUInt32(std::vector<std::byte> & target, uint32_t value);
+void writeUInt32(std::byte * target, uint32_t value);
 DLL_LINKAGE uint32_t readUInt32(const std::byte * source);
 }

@@ -9,6 +9,7 @@
  */
 #include "StdInc.h"
 #include "CLoadFile.h"
+#include "../LoadMemoryTrace.h"
 
 #include "CMemorySerializer.h"
 
@@ -125,6 +126,12 @@ void CLoadFile::readBytes(std::byte * target, size_t size)
 std::vector<std::byte> CLoadFile::readChunk(const SaveFileFormat::ChunkID & id)
 {
 	const std::string chunkName = SaveFileFormat::toString(id);
+	const auto traceChunk = [&](const char * stage)
+	{
+		if(id == SaveFileFormat::CHUNK_GAMESTATE)
+			loadMemoryTrace::checkpoint(logGlobal, stage);
+	};
+	traceChunk("chunk.GAME.read.begin");
 	const auto chunkIt = std::ranges::find(SaveFileFormat::CHUNK_ORDER, id);
 	if(chunkIt == SaveFileFormat::CHUNK_ORDER.end())
 		throw std::logic_error("Save chunk " + chunkName + " does not exist!");
@@ -134,6 +141,7 @@ std::vector<std::byte> CLoadFile::readChunk(const SaveFileFormat::ChunkID & id)
 	std::vector<std::byte> compressed(chunk.compressedSize);
 	file.seekg(chunk.dataOffset);
 	readBytes(compressed.data(), compressed.size());
+	traceChunk("chunk.GAME.compressed.end");
 
 	std::vector<std::byte> result(chunk.uncompressedSize);
 	uLongf resultSize = result.size();
@@ -146,6 +154,7 @@ std::vector<std::byte> CLoadFile::readChunk(const SaveFileFormat::ChunkID & id)
 	if(resultSize != result.size())
 		throwInvalidFile("chunk " + chunkName + " has unexpected size");
 
+	traceChunk("chunk.GAME.uncompressed.end");
 	return result;
 }
 

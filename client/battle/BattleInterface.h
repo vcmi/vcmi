@@ -14,6 +14,7 @@
 #include "../gui/CIntObject.h"
 
 #include "../../lib/battle/BattleHex.h"
+#include "../../lib/battle/BattleTrace.h"
 #include "../../lib/spells/SpellAnimationItem.h"
 #include "../../lib/ConditionalWait.h"
 
@@ -114,6 +115,7 @@ class BattleInterface
 
 	/// ID of ongoing battle
 	BattleID battleID;
+	battleTrace::ActionMemoryCadence actionMemoryCadence;
 
 	void playIntroSoundAndUnlockInterface();
 	void onIntroSoundPlayed();

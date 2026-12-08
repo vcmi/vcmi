@@ -9,6 +9,7 @@
  */
 #include "StdInc.h"
 #include "CVideoHandler.h"
+#include "lib/battle/BattleTrace.h"
 #include "../render/GpuResources.h"
 
 #ifdef ENABLE_VIDEO
@@ -247,7 +248,9 @@ void CVideoInstance::prepareOutput(float scaleFactor, bool useTextureOutput)
 		// dimensions while drawing. Scaling here instead would make swscale filter every pixel
 		// of the enlarged frame on the CPU, once per frame - at an upscaling factor of two that
 		// is four times the work for a result the GPU produces for free.
-		textureRGB = SDL_CreateTexture(GpuResources::get().renderer(), SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, nativeSize.x, nativeSize.y);
+		auto & gpu = GpuResources::get();
+		textureRGB = gpu.registerTexture(SDL_CreateTexture(gpu.renderer(), SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, nativeSize.x, nativeSize.y));
+		textureGeneration = gpu.generation();
 
 		if (textureRGB == nullptr)
 			logGlobal->warn("Failed to create video texture, falling back to software: %s", SDL_GetError());
@@ -351,7 +354,7 @@ bool CVideoInstance::loadNextFrame()
 
 	sws_scale(sws, frame->data, frame->linesize, 0, getCodecContext()->height, data, linesize);
 
-	if(textureRGB)
+	if(textureRGB && textureGeneration == GpuResources::get().generation())
 		SDL_UpdateTexture(textureRGB, nullptr, data[0], linesize[0]);
 	if(surface)
 		memcpy(surface->pixels, data[0], pic_bytes);
@@ -379,7 +382,7 @@ CVideoInstance::CVideoInstance()
 CVideoInstance::~CVideoInstance()
 {
 	sws_freeContext(sws);
-	GpuResources::get().destroyTextureDeferred(textureRGB);
+	GpuResources::get().destroyTextureDeferred(textureRGB, textureGeneration);
 	SDL_DestroySurface(surface);
 }
 
@@ -412,7 +415,7 @@ bool CVideoInstance::renderFrame(const Point & position)
 {
 	SDL_Texture * frame = textureRGB;
 
-	if(!frame)
+	if(!frame || textureGeneration != GpuResources::get().generation())
 		return false;
 
 	SDL_FRect destination{ static_cast<float>(position.x), static_cast<float>(position.y),
@@ -426,7 +429,8 @@ void CVideoInstance::show(const Point & position, SDL_Surface * to)
 	if(sws == nullptr)
 		throw std::runtime_error("No video to show!");
 
-	CSDL_Ext::blitSurface(surface, to, position * ENGINE->screenHandler().getScalingFactor());
+	if(surface)
+		CSDL_Ext::blitSurface(surface, to, position * ENGINE->screenHandler().getScalingFactor());
 }
 
 double FFMpegStream::getCurrentFrameEndTime() const
@@ -732,22 +736,36 @@ std::pair<std::unique_ptr<ui8 []>, si64> CAudioInstance::extractAudio(const Vide
 
 std::unique_ptr<IVideoInstance> CVideoPlayer::open(const VideoPath & name, float scaleFactor)
 {
-	logGlobal->trace("Opening video: %s", name.getOriginalName());
+	const auto resource = name.getOriginalName();
+	logGlobal->trace("Opening video: %s", resource);
+	const auto started = battleTrace::now();
+	const auto report = [&](const char * outcome)
+	{
+		battleTrace::write(logGlobal, "[battle-trace] stage=video.open resource=%s outcome=%s duration_us=%llu",
+			resource.c_str(), outcome, battleTrace::elapsedUs(started, battleTrace::now()));
+	};
 
 	auto result = std::make_unique<CVideoInstance>();
 
 	if (!result->openInput(name))
+	{
+		report("input-failed");
 		return nullptr;
+	}
 
 	if (!result->openVideo())
+	{
+		report("decoder-failed");
 		return nullptr;
+	}
 
 	// Decode straight into a texture when the frame will be drawn by the GPU. Videos opened
 	// while handling a netpack keep the surface path - textures belong to the renderer's thread.
 	const bool useTextureOutput = ENGINE->screenHandler().isGpuRenderingEnabled() && ENGINE->amIGuiThread();
 
 	result->prepareOutput(scaleFactor, useTextureOutput);
-	result->loadNextFrame(); // prepare 1st frame
+	const bool firstFrame = result->loadNextFrame();
+	report(firstFrame ? "first-frame-ready" : "first-frame-unavailable");
 
 	return result;
 }

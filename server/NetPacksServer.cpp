@@ -24,6 +24,7 @@
 #include "../lib/mapObjects/CGHeroInstance.h"
 #include "../lib/gameState/CGameState.h"
 #include "../lib/battle/IBattleState.h"
+#include "../lib/battle/BattleTrace.h"
 #include "../lib/battle/Unit.h"
 #include "../lib/bonuses/BonusEnum.h"
 #include "../lib/spells/ISpellMechanics.h"
@@ -465,10 +466,16 @@ void ApplyGhNetPackVisitor::visitSaveLocalState(SaveLocalState & pack)
 
 void ApplyGhNetPackVisitor::visitMakeAction(MakeAction & pack)
 {
+	const auto started = battleTrace::now();
+	battleTrace::write(logGlobal, "[battle-trace] stage=server.action.begin battle=%d stack=%d action=%d request=%u",
+		pack.battleID.getNum(), pack.ba.stackNumber, static_cast<int>(pack.ba.actionType), pack.requestID);
 	gh.throwIfWrongPlayer(connection, &pack);
 	// allowed even if it is not our turn - will be filtered by battle sides
 
 	result = gh.battles->makePlayerBattleAction(pack.battleID, pack.player, pack.ba);
+	battleTrace::write(logGlobal, "[battle-trace] stage=server.action.end battle=%d stack=%d action=%d request=%u accepted=%d duration_us=%llu",
+		pack.battleID.getNum(), pack.ba.stackNumber, static_cast<int>(pack.ba.actionType), pack.requestID,
+		result, battleTrace::elapsedUs(started, battleTrace::now()));
 }
 
 void ApplyGhNetPackVisitor::visitDigWithHero(DigWithHero & pack)

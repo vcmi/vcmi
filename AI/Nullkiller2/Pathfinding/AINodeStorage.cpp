@@ -41,10 +41,11 @@ const uint64_t CHAIN_MAX_DEPTH = 4;
 
 const bool DO_NOT_SAVE_TO_COMMITTED_TILES = false;
 
-AIPathNodePool::AIPathNodePool(const int3 sizes, const size_t capacity)
+AIPathNodePool::AIPathNodePool(const int3 sizes, const size_t capacity, MemoryBudget * memoryBudget)
 	: sizes(sizes)
 	, capacity(capacity)
 	, tiles(static_cast<size_t>(sizes.x) * sizes.y * sizes.z)
+	, memoryBudget(memoryBudget)
 {
 }
 
@@ -67,6 +68,14 @@ AIPathNodePool::TileNodes & AIPathNodePool::getCurrentTile(const int3 & tile)
 bool AIPathNodePool::beginGeneration()
 {
 	nodes.clear();
+	if(memoryBudget)
+	{
+		nextNode.store(0, std::memory_order_relaxed);
+		admittedNodes.store(retainedNodeLimit, std::memory_order_release);
+		publishedNodes.store(0, std::memory_order_release);
+		growthDenied.store(false, std::memory_order_release);
+		growthReservations.clear();
+	}
 
 	++generation;
 	if(generation != 0)
@@ -78,17 +87,132 @@ bool AIPathNodePool::beginGeneration()
 	return true;
 }
 
+bool AIPathNodePool::releaseTurnNodes()
+{
+	const bool wrapped = beginGeneration();
+	decltype(nodes) empty;
+	nodes.swap(empty);
+	if(memoryBudget)
+	{
+		retainedNodeLimit = 0;
+		admittedNodes.store(0, std::memory_order_release);
+	}
+	for(auto & tile : tiles)
+		NodeList().swap(tile.nodes);
+	return wrapped;
+}
+
 AIPathNode * AIPathNodePool::allocate(const int3 & tile)
 {
 	auto & tileNodes = getCurrentTile(tile).nodes;
 	if(tileNodes.size() >= capacity)
 		return nullptr;
+	if(!memoryBudget)
+	{
+		auto allocated = nodes.grow_by(1);
+		auto * node = std::addressof(*allocated);
+		node->coord = tile;
+		node->storageOrder = tileIndex(tile) * capacity + tileNodes.size();
+		tileNodes.push_back(node);
+		return node;
+	}
 
-	auto allocated = nodes.grow_by(1);
-	auto * node = std::addressof(*allocated);
+	const size_t maximumNodes = capacity && tiles.size() > std::numeric_limits<size_t>::max() / capacity
+		? std::numeric_limits<size_t>::max()
+		: tiles.size() * capacity;
+	const size_t slot = nextNode.fetch_add(1, std::memory_order_relaxed);
+	if(slot >= maximumNodes)
+		return nullptr;
+
+	if(slot >= publishedNodes.load(std::memory_order_acquire))
+	{
+		if(growthDenied.load(std::memory_order_acquire))
+			return nullptr;
+
+		std::lock_guard lock(growthMutex);
+		size_t published = publishedNodes.load(std::memory_order_relaxed);
+		if(slot >= published)
+		{
+			if(growthDenied.load(std::memory_order_relaxed))
+				return nullptr;
+
+			size_t admitted = admittedNodes.load(std::memory_order_relaxed);
+			if(slot >= admitted)
+			{
+				const size_t requested = std::max(GrowthBatchSize, slot - admitted + 1);
+				const size_t grown = std::min(maximumNodes - admitted, requested);
+				const size_t newLimit = admitted + grown;
+				const size_t newNodes = newLimit - retainedNodeLimit;
+				if(newNodes > std::numeric_limits<size_t>::max() / sizeof(AIPathNode))
+					return nullptr;
+				const size_t bytes = newNodes * sizeof(AIPathNode);
+				auto reservation = memoryBudget->tryReserve(bytes);
+				if(reservation.admission() == MemoryAdmission::Denied)
+				{
+					growthDenied.store(true, std::memory_order_release);
+					return nullptr;
+				}
+
+				try
+				{
+					growthReservations.emplace_back(std::move(reservation));
+				}
+				catch(const std::bad_alloc &)
+				{
+					growthDenied.store(true, std::memory_order_release);
+					return nullptr;
+				}
+
+				try
+				{
+					const size_t currentSize = nodes.size();
+					const size_t newSize = std::min(newLimit,
+						std::max(slot + 1, currentSize + GrowthBatchSize));
+					nodes.grow_by(newSize - currentSize);
+					published = newSize;
+				}
+				catch(const std::bad_alloc &)
+				{
+					growthReservations.pop_back();
+					growthDenied.store(true, std::memory_order_release);
+					return nullptr;
+				}
+
+				retainedNodeLimit = newLimit;
+				admittedNodes.store(newLimit, std::memory_order_release);
+			}
+			else
+			{
+				try
+				{
+					const size_t currentSize = nodes.size();
+					const size_t newSize = std::min(admitted,
+						std::max(slot + 1, currentSize + GrowthBatchSize));
+					nodes.grow_by(newSize - currentSize);
+					published = newSize;
+				}
+				catch(const std::bad_alloc &)
+				{
+					growthDenied.store(true, std::memory_order_release);
+					return nullptr;
+				}
+			}
+			publishedNodes.store(published, std::memory_order_release);
+		}
+	}
+
+	auto * node = std::addressof(nodes[slot]);
 	node->coord = tile;
 	node->storageOrder = tileIndex(tile) * capacity + tileNodes.size();
-	tileNodes.push_back(node);
+	try
+	{
+		tileNodes.push_back(node);
+	}
+	catch(const std::bad_alloc &)
+	{
+		growthDenied.store(true, std::memory_order_release);
+		return nullptr;
+	}
 
 	return node;
 }
@@ -139,13 +263,33 @@ int AINodeStorage::getBucketSize() const
 AINodeStorage::AINodeStorage(Nullkiller * aiNk, const int3 & sizes)
 	: sizes(sizes)
 	, aiNk(aiNk)
-	, nodes(sizes, aiNk->settings->getPathfinderBucketSize() * aiNk->settings->getPathfinderBucketsCount())
+	, nodes(sizes, aiNk->settings->getPathfinderBucketSize() * aiNk->settings->getPathfinderBucketsCount(),
+#ifdef VCMI_IOS
+		&MemoryBudget::instance())
+#else
+		nullptr)
+#endif
 {
 	accessibility = std::make_unique<boost::multi_array<AccessibilityInfo, 4>>(
 		boost::extents[sizes.z][sizes.x][sizes.y][EPathfindingLayer::NUM_LAYERS]);
 }
 
 AINodeStorage::~AINodeStorage() = default;
+
+void AINodeStorage::resetAccessibilityGenerations()
+{
+	for(auto * info = accessibility->data(); info != accessibility->data() + accessibility->num_elements(); ++info)
+		info->generation = 0;
+}
+
+void AINodeStorage::releaseTurnNodes()
+{
+	heroChain.clear();
+	if(nodes.releaseTurnNodes())
+		resetAccessibilityGenerations();
+	clear();
+	committedTilesInitial.clear();
+}
 
 void AINodeStorage::initialize(const PathfinderOptions & options, const IGameInfoCallback & gameInfo)
 {
@@ -154,10 +298,7 @@ void AINodeStorage::initialize(const PathfinderOptions & options, const IGameInf
 
 	heroChain.clear();
 	if(nodes.beginGeneration())
-	{
-		for(auto * info = accessibility->data(); info != accessibility->data() + accessibility->num_elements(); ++info)
-			info->generation = 0;
-	}
+		resetAccessibilityGenerations();
 
 	this->gameInfo = &gameInfo;
 	playerTeam = gameInfo.getPlayerTeam(aiNk->playerID);

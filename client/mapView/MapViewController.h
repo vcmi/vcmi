@@ -10,6 +10,7 @@
 #pragma once
 
 #include "IMapRendererObserver.h"
+#include "MapAnimationCompletion.h"
 #include "../../lib/ConditionalWait.h"
 #include "../../lib/Point.h"
 
@@ -69,8 +70,9 @@ private:
 	void fadeOutObject(const CGObjectInstance * obj);
 	void fadeInObject(const CGObjectInstance * obj);
 
-	void removeObject(const CGObjectInstance * obj);
-	void addObject(const CGObjectInstance * obj);
+	void invalidateObject(const CGObjectInstance * obj, const char * transition = nullptr);
+	void removeObject(const CGObjectInstance * obj, const char * transition = nullptr);
+	void addObject(const CGObjectInstance * obj, const char * transition = nullptr);
 
 	/// Draws the view for a transition. Runs on the GUI thread, which owns the GL context
 	void createTransitionSnapshot();
@@ -94,11 +96,14 @@ private:
 
 	void resetContext();
 	void updateState();
+	void finishRenderedAnimations();
+	MapAnimationCompletion animationCompletion;
 
 public:
 	MapViewController(std::shared_ptr<MapViewModel> model, std::shared_ptr<MapViewCache> view);
 
 	std::shared_ptr<IMapRendererContext> getContext() const;
+	bool hasMovementAnimation() const { return movementContext != nullptr; }
 
 	void setViewCenter(const int3 & position);
 	void setViewCenter(const Point & position, int level);

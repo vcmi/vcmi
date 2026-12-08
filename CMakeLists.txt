@@ -4,6 +4,14 @@
 cmake_minimum_required(VERSION 3.16.0)
 
 project(VCMI)
+
+# Xcode infers Objective-C languages; Ninja needs them explicitly for .m/.mm PCHs.
+if(IOS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
+	enable_language(OBJC OBJCXX)
+	set(CMAKE_OBJCXX_STANDARD 20)
+	set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+	add_compile_options($<$<COMPILE_LANGUAGE:OBJC,OBJCXX>:-fobjc-arc>)
+endif()
 # TODO
 # - Cleanup remove_directory copy_directory if performance will be a problem.
 # We can use some macro over copy_if_different since it's only work for single file.

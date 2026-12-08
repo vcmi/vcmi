@@ -14,6 +14,7 @@
 #include "../callback/GameCallbackHolder.h"
 #include "../entities/artifact/EArtifactClass.h"
 #include "../LoadProgress.h"
+#include "../LoadMemoryTrace.h"
 
 #include "GameStatistics.h"
 #include "ReplayLog.h"
@@ -231,19 +232,31 @@ public:
 
 	template <typename Handler> void serialize(Handler &h)
 	{
+		const auto traceLoad = [&](const char * stage)
+		{
+			if(!h.saving && h.loadingGamestate)
+				loadMemoryTrace::checkpoint(logGlobal, stage);
+		};
+		traceLoad("state.start-info.begin");
 		h & scenarioOps;
 		h & initialOpts;
+		traceLoad("state.start-info.end");
 		h & actingPlayers;
 		if (h.hasFeature(Handler::Version::SIMTURNS_CONTACT_STATUS))
 			h & blockedContacts;
 		h & day;
+		traceLoad("state.map.begin");
 		h & map;
+		traceLoad("state.map.end");
 		h & players;
 		h & teams;
+		traceLoad("state.players-teams.end");
 		h & *heroesPool;
+		traceLoad("state.heroes-pool.end");
 		h & globalEffects;
 		h & currentRumor;
 		h & campaign;
+		traceLoad("state.campaign.end");
 
 		if(h.hasFeature(Handler::Version::GAME_REPLAY_RECORDING))
 		{
@@ -252,9 +265,14 @@ public:
 			h & nextBattleID;
 			h & replayLog;
 		}
+		traceLoad("state.replay.end");
 
 		if(!h.saving && h.loadingGamestate)
+		{
+			traceLoad("state.bonus-tree.begin");
 			restoreBonusSystemTree();
+			traceLoad("state.bonus-tree.end");
+		}
 	}
 
 private:

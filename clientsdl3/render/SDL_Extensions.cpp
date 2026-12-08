@@ -21,6 +21,8 @@
 #include "filters/xBRZ/xbrz.h"
 
 #include "lib/GameConstants.h"
+#include "lib/memory/MemoryBudget.h"
+#include "lib/ScopeGuard.h"
 
 #include <tbb/parallel_for.h>
 #include <tbb/parallel_reduce.h>
@@ -119,6 +121,8 @@ SDL_Surface * CSDL_Ext::newSurface(const Point & dimensions, SDL_Surface * mod) 
 
 	if(ret == nullptr)
 	{
+		if(dimensions.x > 0 && dimensions.y > 0)
+			throw MemoryAllocationDeferred(static_cast<uint64_t>(dimensions.x) * dimensions.y * 4);
 		const char * error = SDL_GetError();
 
 		std::string messagePattern = "Failed to create SDL Surface of size %d x %d. Reason: %s";
@@ -127,16 +131,18 @@ SDL_Surface * CSDL_Ext::newSurface(const Point & dimensions, SDL_Surface * mod) 
 		throw std::runtime_error(message);
 	}
 
+	std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> owner(ret, SDL_DestroySurface);
 	// SDL3 does not attach a palette to indexed surfaces on its own
 	const SDL_Palette * modPalette = mod ? getPalette(mod) : nullptr;
 	if (modPalette)
 	{
 		SDL_Palette * retPalette = SDL_CreateSurfacePalette(ret);
-		assert(retPalette);
+		if(!retPalette)
+			throw MemoryAllocationDeferred(sizeof(SDL_Color) * modPalette->ncolors);
 		assert(retPalette->ncolors >= modPalette->ncolors);
 		SDL_SetPaletteColors(retPalette, modPalette->colors, 0, modPalette->ncolors);
 	}
-	return ret;
+	return owner.release();
 }
 
 void CSDL_Ext::blitAt(SDL_Surface * src, int x, int y, SDL_Surface * dst)
@@ -153,10 +159,20 @@ void CSDL_Ext::blitAt(SDL_Surface * src, const Rect & pos, SDL_Surface * dst)
 // Vertical flip
 SDL_Surface * CSDL_Ext::verticalFlip(SDL_Surface * toRot)
 {
+	if(!toRot)
+		return nullptr;
 	SDL_Surface * ret = SDL_DuplicateSurface(toRot);
+	const uint64_t bytes = static_cast<uint64_t>(toRot->w) * toRot->h * 4;
+	if(!ret)
+		throw MemoryAllocationDeferred(bytes);
+	std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> owner(ret, SDL_DestroySurface);
 
-	SDL_LockSurface(ret);
-	SDL_LockSurface(toRot);
+	if(!SDL_LockSurface(ret))
+		throw MemoryAllocationDeferred(bytes);
+	vstd::ScopeGuard unlockRet([ret] { SDL_UnlockSurface(ret); });
+	if(!SDL_LockSurface(toRot))
+		throw MemoryAllocationDeferred(bytes);
+	vstd::ScopeGuard unlockSource([toRot] { SDL_UnlockSurface(toRot); });
 
 	const int bpp = getBytesPerPixel(ret);
 
@@ -186,17 +202,25 @@ SDL_Surface * CSDL_Ext::verticalFlip(SDL_Surface * toRot)
 		src += toRot->pitch;
 		dst += ret->pitch;
 	}
-	SDL_UnlockSurface(ret);
-	SDL_UnlockSurface(toRot);
-	return ret;
+	return owner.release();
 }
 
 // Horizontal flip
 SDL_Surface * CSDL_Ext::horizontalFlip(SDL_Surface * toRot)
 {
+	if(!toRot)
+		return nullptr;
 	SDL_Surface * ret = SDL_DuplicateSurface(toRot);
-	SDL_LockSurface(ret);
-	SDL_LockSurface(toRot);
+	const uint64_t bytes = static_cast<uint64_t>(toRot->w) * toRot->h * 4;
+	if(!ret)
+		throw MemoryAllocationDeferred(bytes);
+	std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> owner(ret, SDL_DestroySurface);
+	if(!SDL_LockSurface(ret))
+		throw MemoryAllocationDeferred(bytes);
+	vstd::ScopeGuard unlockRet([ret] { SDL_UnlockSurface(ret); });
+	if(!SDL_LockSurface(toRot))
+		throw MemoryAllocationDeferred(bytes);
+	vstd::ScopeGuard unlockSource([toRot] { SDL_UnlockSurface(toRot); });
 	char * src = reinterpret_cast<char *>(toRot->pixels);
 	char * dst = reinterpret_cast<char *>(ret->pixels) + ret->h * ret->pitch;
 
@@ -206,9 +230,7 @@ SDL_Surface * CSDL_Ext::horizontalFlip(SDL_Surface * toRot)
 		std::copy(src, src + toRot->pitch, dst);
 		src += toRot->pitch;
 	}
-	SDL_UnlockSurface(ret);
-	SDL_UnlockSurface(toRot);
-	return ret;
+	return owner.release();
 }
 
 SDL_Surface * CSDL_Ext::Rotate90(SDL_Surface * src)
@@ -799,6 +821,7 @@ SDL_Surface* CSDL_Ext::drawOutline(SDL_Surface* sourceSurface, const SDL_Color& 
 		return nullptr;
 
 	SDL_Surface* destSurface = newSurface(Point(sourceSurface->w, sourceSurface->h));
+	std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> owner(destSurface, SDL_DestroySurface);
 
 	if(SDL_MUSTLOCK(sourceSurface)) SDL_LockSurface(sourceSurface);
 	if(SDL_MUSTLOCK(destSurface)) SDL_LockSurface(destSurface);
@@ -865,7 +888,7 @@ SDL_Surface* CSDL_Ext::drawOutline(SDL_Surface* sourceSurface, const SDL_Color& 
 	if(SDL_MUSTLOCK(sourceSurface)) SDL_UnlockSurface(sourceSurface);
 	if(SDL_MUSTLOCK(destSurface)) SDL_UnlockSurface(destSurface);
 
-	return destSurface;
+	return owner.release();
 }
 
 void applyAffineTransform(SDL_Surface* src, SDL_Surface* dst, double a, double b, double c, double d, double tx, double ty)
@@ -887,7 +910,7 @@ void applyAffineTransform(SDL_Surface* src, SDL_Surface* dst, double a, double b
 		{
 			SDL_Surface* converted = SDL_ConvertSurface(src, dst->format);
 			if (!converted)
-				throw std::runtime_error("SDL_ConvertSurface failed!");
+				throw MemoryAllocationDeferred(static_cast<uint64_t>(src->w) * src->h * 4);
 
 			SDL_BlitSurfaceScaled(converted, &srcRect, dst, &dstRect, SDL_SCALEMODE_NEAREST);
 			SDL_DestroySurface(converted);
@@ -1016,14 +1039,16 @@ void fillAlphaPixelWithRGBA(SDL_Surface* surface, Uint8 r, Uint8 g, Uint8 b, Uin
 
 void boxBlur(SDL_Surface* surface)
 {
-	if (SDL_MUSTLOCK(surface)) SDL_LockSurface(surface);
-
 	int width = surface->w;
 	int height = surface->h;
 	int pixelCount = width * height;
 
-	Uint32* pixels = static_cast<Uint32*>(surface->pixels);
 	std::vector<Uint32> temp(pixelCount);
+	const bool lock = SDL_MUSTLOCK(surface);
+	if(lock && !SDL_LockSurface(surface))
+		throw MemoryAllocationDeferred(static_cast<uint64_t>(pixelCount) * sizeof(Uint32));
+	vstd::ScopeGuard unlock([surface, lock] { if(lock) SDL_UnlockSurface(surface); });
+	Uint32* pixels = static_cast<Uint32*>(surface->pixels);
 
 	tbb::parallel_for(0, height, [&](int y)
 	{
@@ -1060,13 +1085,12 @@ void boxBlur(SDL_Surface* surface)
 	});
 
 	std::copy(temp.begin(), temp.end(), pixels);
-
-	if (SDL_MUSTLOCK(surface)) SDL_UnlockSurface(surface);
 }
 
 SDL_Surface * CSDL_Ext::drawShadow(SDL_Surface * sourceSurface, bool doSheer)
 {
 	SDL_Surface *destSurface = newSurface(Point(sourceSurface->w, sourceSurface->h));
+	std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> owner(destSurface, SDL_DestroySurface);
 
 	double shearX = doSheer ? shadowShearX : 0.0;
 	double scaleY = doSheer ? 0.5 : 0.25;
@@ -1086,7 +1110,7 @@ SDL_Surface * CSDL_Ext::drawShadow(SDL_Surface * sourceSurface, bool doSheer)
 	fillAlphaPixelWithRGBA(destSurface, 0, 0, 0, 128);
 	boxBlur(destSurface);
 
-	return destSurface;
+	return owner.release();
 }
 
 void CSDL_Ext::adjustBrightness(SDL_Surface* surface, float factor)

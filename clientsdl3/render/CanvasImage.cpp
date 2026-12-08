@@ -32,8 +32,7 @@ CanvasImage::CanvasImage(const Point & size, CanvasScalingPolicy scalingPolicy)
 
 void CanvasImage::invalidateTexture() const
 {
-	if(texture && textureGeneration == GpuResources::get().generation())
-		GpuResources::get().destroyTextureDeferred(texture);
+	GpuResources::get().destroyTextureDeferred(texture, textureGeneration);
 
 	texture = nullptr;
 }
@@ -46,7 +45,7 @@ bool CanvasImage::drawTexture(SDL_Renderer * renderer, const Point & pos, const 
 	if(!texture || textureGeneration != GpuResources::get().generation())
 	{
 		invalidateTexture();
-		texture = SDL_CreateTextureFromSurface(renderer, surface);
+		texture = GpuResources::get().registerTexture(SDL_CreateTextureFromSurface(renderer, surface));
 
 		if(!texture)
 		{

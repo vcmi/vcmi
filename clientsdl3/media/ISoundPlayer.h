@@ -35,4 +35,6 @@ public:
 	virtual void ambientUpdateChannels(std::map<AudioPath, int> currentSounds) = 0;
 	virtual void ambientStopAllChannels() = 0;
 	virtual int ambientGetRange() const = 0;
+	/// Releases idle, rebuildable sound cache entries during a safe memory-pressure callback.
+	virtual uint64_t reclaimIdleAudioMemory(uint64_t) { return 0; }
 };

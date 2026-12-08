@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include "MapAmbientAnimationClock.h"
 #include "../../lib/GameConstants.h"
 #include "../../lib/mapping/MapTilesStorage.h"
 #include "../../lib/int3.h"
@@ -51,6 +52,8 @@ struct MapRendererContextState
 {
 public:
 	MapRendererContextState();
+
+	MapAmbientAnimationClock ambientAnimationClock;
 
 	using MapObject = ObjectInstanceID;
 	using MapObjectsList = std::vector<MapObject>;

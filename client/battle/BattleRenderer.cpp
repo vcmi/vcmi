@@ -69,12 +69,15 @@ void BattleRenderer::insert(EBattleFieldLayer layer, const BattleHex & tile, Bat
 	objects.push_back({functor, layer, tile});
 }
 
-void BattleRenderer::execute(BattleRenderer::RendererRef targetCanvas)
+void BattleRenderer::execute(BattleRenderer::RendererRef targetCanvas, bool drawOverlay)
 {
 	collectObjects();
 	sortObjects();
 	renderObjects(targetCanvas);
 
-	BattleOverlayLogVisualizer r(targetCanvas, owner);
-	logVisual->visualize(r);
+	if (drawOverlay)
+	{
+		BattleOverlayLogVisualizer r(targetCanvas, owner);
+		logVisual->visualize(r);
+	}
 }

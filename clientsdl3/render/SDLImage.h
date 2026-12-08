@@ -28,6 +28,8 @@ struct SDL_Renderer;
  */
 class SDLImageShared final : public ISharedImage, public std::enable_shared_from_this<SDLImageShared>, boost::noncopyable
 {
+	friend class ScalableImageShared;
+	std::atomic_bool scalingFailed{false};
 	//Surface without empty borders
 	SDL_Surface * surf = nullptr;
 
@@ -56,9 +58,11 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 
 	/// Frees the cached texture unless the renderer that owned it is already gone
 	void dropTexture() const;
+	uint64_t textureBytesRequired(SDL_Palette * palette) const;
 
 	// Keep the original palette, in order to do color switching operation
 	void savePalette();
+	void releaseOwnedSurfaces() noexcept;
 
 	void optimizeSurface();
 

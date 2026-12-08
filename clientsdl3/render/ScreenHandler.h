@@ -13,6 +13,7 @@
 #include "lib/CConfigHandler.h"
 #include "lib/Point.h"
 #include "IScreenHandler.h"
+#include "ScreenDamage.h"
 
 struct SDL_Texture;
 struct SDL_Window;
@@ -64,6 +65,11 @@ class ScreenHandler final : public IScreenHandler
 	/// of the next frame, which is where the layer may actually be cleared.
 	std::atomic<uint32_t> layerReleasedMask{0};
 	SDL_Surface * screen = nullptr;
+	std::shared_ptr<ScreenDamage> screenDamage = std::make_shared<ScreenDamage>();
+	StagedScreenUpload stagedScreenUpload;
+	bool hasStagedScreenUpload = false;
+	/// Set when an upload fails so the next frame repairs the entire persistent texture.
+	bool forceFullScreenUpload = true;
 
 	/// Window size the buffers above were built for. SDL applies window changes
 	/// asynchronously, so it can differ from the window we are actually drawing into.
@@ -106,6 +112,8 @@ class ScreenHandler final : public IScreenHandler
 
 	/// Creates the layer render targets
 	void initializeLayerTextures(const Point & logicalSize);
+
+	Canvas createOffscreenCanvasImpl(const Point & size, bool ignoreScaling) const;
 
 	/// Clears one layer to its initial state; the bottom layer is opaque, the rest transparent
 	void clearLayer(size_t index);
@@ -162,6 +170,7 @@ public:
 	void releaseLayer(GpuRenderLayer layer) final;
 	void clearReleasedLayers() final;
 	Canvas createOffscreenCanvas(const Point & size) const final;
+	Canvas createNativeOffscreenCanvas(const Point & logicalSize) const final;
 	int maxOffscreenCanvasSize() const final;
 	void flushRenderCommands() final;
 	void presentFromCanvas(GpuRenderLayer layer, const Canvas & source, const std::vector<PresentedRegion> & regions) final;

@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include "../lib/LoadMemoryTrace.h"
 #include "CVCMIServer.h"
 
 #include "CGameHandler.h"
@@ -675,7 +676,9 @@ void CVCMIServer::updateStartInfoOnMapChange(std::shared_ptr<CMapInfo> mapInfo, 
 	si->playerInfos.clear();
 	if(mi->scenarioOptionsOfSave)
 	{
+		loadMemoryTrace::checkpoint(logGlobal, "lobby.start-info-copy.begin");
 		si = CMemorySerializer::deepCopy(*mi->scenarioOptionsOfSave);
+		loadMemoryTrace::checkpoint(logGlobal, "lobby.start-info-copy.end");
 		si->mode = EStartMode::LOAD_GAME;
 		if(si->campState)
 			campaignMap = si->campState->currentScenario().value();

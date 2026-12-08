@@ -13,6 +13,8 @@
 #include "../../../lib/CPlayerState.h"
 #include "../../../lib/IGameSettings.h"
 #include "../../../lib/StartInfo.h"
+#include "../../../lib/LoadMemoryTrace.h"
+#include "../../../lib/memory/MemoryBudget.h"
 #include "../../../lib/pathfinder/PathfinderCache.h"
 #include "../../../lib/pathfinder/PathfinderOptions.h"
 #include "../AIGateway.h"
@@ -56,6 +58,7 @@ const char * heroLockReasonName(HeroLockedReason reason)
 }
 
 constexpr size_t MAX_FAILED_PATHS_PER_HERO = 2;
+
 }
 
 // while we play vcmieagles graph can be shared
@@ -609,6 +612,47 @@ HeroLockedReason Nullkiller::getHeroLockedReason(const CGHeroInstance * hero) co
 	const auto found = lockedHeroes.find(hero);
 	return found != lockedHeroes.end() ? found->second : HeroLockedReason::NOT_LOCKED;
 }
+
+#ifdef VCMI_IOS
+void Nullkiller::releaseTurnWorkspace()
+{
+	std::lock_guard lock(aiStateMutex);
+	const auto before = MemoryBudget::instance().observe();
+	// Each AI owns its own dense grids. Keep their reuse within a turn, so earlier
+	// players cannot fill the budget while the current player has nothing to trim.
+	const size_t denseBytesReleased = pathfinderCache->releaseUnusedPaths();
+	const auto afterDense = denseBytesReleased ? MemoryBudget::instance().observe() : before;
+	const size_t nodeBytes = pathfinder->retainedNodeBytes();
+	const bool lowHeadroom = afterDense.state == MemorySampleState::Valid && afterDense.sample.headroom.bytes
+		&& *afterDense.sample.headroom.bytes < afterDense.reserveBytes;
+	const bool release = nodeBytes && (lowHeadroom || afterDense.pressureWarning);
+	const char * trigger = !nodeBytes ? "no-retained-nodes" : lowHeadroom ? "low-headroom" : afterDense.pressureWarning ? "pressure-warning" : "headroom-okay";
+	if(release)
+	{
+		decomposer->reset();
+		pathfinder->releaseTurnNodes();
+		pathfinderInvalidated = true;
+	}
+	const auto after = release ? MemoryBudget::instance().observe() : afterDense;
+	try
+	{
+		logAi->info("[ai-memory] stage=turn.workspace player=%d released=%d node_bytes_before=%zu node_bytes_after=%zu dense_path_bytes_released=%zu footprint_before=%llu footprint_after_dense=%llu footprint_after=%llu headroom_before=%llu headroom_after=%llu trigger=%s state=%d headroom_source=%d pressure_warning=%d reserve_bytes=%llu pending_bytes=%llu",
+			playerID.getNum(), release, nodeBytes, pathfinder->retainedNodeBytes(),
+			denseBytesReleased,
+			static_cast<unsigned long long>(before.sample.footprint.bytes.value_or(0)),
+			static_cast<unsigned long long>(afterDense.sample.footprint.bytes.value_or(0)),
+			static_cast<unsigned long long>(after.sample.footprint.bytes.value_or(0)),
+			static_cast<unsigned long long>(before.sample.headroom.bytes.value_or(0)),
+			static_cast<unsigned long long>(after.sample.headroom.bytes.value_or(0)),
+			trigger, static_cast<int>(afterDense.state), static_cast<int>(afterDense.sample.headroom.source), afterDense.pressureWarning,
+			static_cast<unsigned long long>(afterDense.reserveBytes), static_cast<unsigned long long>(afterDense.pendingBytes));
+	}
+	catch(const std::bad_alloc &)
+	{
+		std::fputs("[ai-memory] workspace sample unavailable: bad_alloc\n", stderr);
+	}
+}
+#endif
 
 void Nullkiller::makeTurn()
 {

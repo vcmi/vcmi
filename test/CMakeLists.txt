@@ -17,6 +17,9 @@ set(test_SRCS
  		JsonComparer.cpp
 
  		battle/BattleHexTest.cpp
+		battle/BattleTraceTest.cpp
+		battle/StackQueueVisualStateTest.cpp
+		battle/BattleMotionRasterTest.cpp
  		battle/CBattleInfoCallbackTest.cpp
  		battle/CHealthTest.cpp
 		battle/CUnitStateTest.cpp
@@ -59,6 +62,8 @@ set(test_SRCS
 		launcher/DataMigrationTest.cpp
 		../launcher/firstLaunch/datamigration.cpp
 
+		logging/SessionLogArchiveTest.cpp
+
 		serializer/BattleActionSerializationTest.cpp
 		serializer/SaveFileTest.cpp
 
@@ -66,6 +71,8 @@ set(test_SRCS
 		map/CMapFormatTest.cpp
 		map/CGArtifactRegressionTest.cpp
 		map/HeroMissionCriticalTest.cpp
+		map/MapAnimationTest.cpp
+		map/MapMotionRasterTest.cpp
 		map/MapScriptTest.cpp
 		map/MapObjectDrawOrderTest.cpp
 		map/VisitableFromTopTest.cpp
@@ -80,6 +87,10 @@ set(test_SRCS
 		modding/ModDescriptionTest.cpp
 		modding/ModManagerTest.cpp
 		modding/ModSnapshotTest.cpp
+
+		memory/MemoryBudgetTest.cpp
+		memory/MemoryCalibrationTest.cpp
+		../client/MemoryBudgetSetup.cpp
 
 		quest/QuestTest.cpp
 		quest/QuestAssertions.cpp

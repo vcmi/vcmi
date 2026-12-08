@@ -24,6 +24,22 @@
 #include "../adventureMap/CInGameConsole.h"
 
 #include "../../lib/CConfigHandler.h"
+#include <chrono>
+#include <cstdio>
+#ifdef VCMI_IOS
+template<typename... Args>
+static void logMapTouchTrace(const char * format, Args... args) noexcept
+{
+	try
+	{
+		logGlobal->info(format, args...);
+	}
+	catch(const std::bad_alloc &)
+	{
+		std::fputs("[touch-trace] logging skipped: bad_alloc\n", stderr);
+	}
+}
+#endif
 
 MapViewActions::MapViewActions(MapView & owner, const std::shared_ptr<MapViewModel> & model)
 	: model(model)
@@ -119,6 +135,21 @@ void MapViewActions::mouseDraggedPopup(const Point & cursorPosition, const Point
 void MapViewActions::gesturePanning(const Point & initialPosition, const Point & currentPosition, const Point & lastUpdateDistance)
 {
 	owner.onMapSwiped(lastUpdateDistance);
+#ifdef VCMI_IOS
+	++touchTracePanCount;
+	touchTracePanDeltaX += lastUpdateDistance.x;
+	touchTracePanDeltaY += lastUpdateDistance.y;
+	const auto traceNow = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+	if(traceNow - touchTraceLastPanLogTicks >= 1000)
+	{
+		logMapTouchTrace("[touch-trace] map-pan count=%u dx-sum=%lld dy-sum=%lld", touchTracePanCount,
+			static_cast<long long>(touchTracePanDeltaX), static_cast<long long>(touchTracePanDeltaY));
+		touchTracePanCount = 0;
+		touchTracePanDeltaX = 0;
+		touchTracePanDeltaY = 0;
+		touchTraceLastPanLogTicks = traceNow;
+	}
+#endif
 }
 
 void MapViewActions::gesturePinch(const Point & centerPosition, double lastUpdateFactor)
@@ -138,6 +169,9 @@ void MapViewActions::gestureCanceled()
 {
 	dragActive = false;
 	pinchZoomFactor = 1.0;
+#ifdef VCMI_IOS
+	logMapTouchTrace("[touch-trace] map-gesture-cancel");
+#endif
 }
 
 void MapViewActions::gesture(bool on, const Point & initialPosition, const Point & finalPosition)
@@ -145,6 +179,9 @@ void MapViewActions::gesture(bool on, const Point & initialPosition, const Point
 	dragActive = on;
 
 	pinchZoomFactor = 1.0;
+#ifdef VCMI_IOS
+	logMapTouchTrace(on ? "[touch-trace] map-gesture-start" : "[touch-trace] map-gesture-end");
+#endif
 }
 
 void MapViewActions::handleHover(const Point & cursorPosition)

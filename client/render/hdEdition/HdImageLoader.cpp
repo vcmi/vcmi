@@ -29,6 +29,7 @@
 #include "../../../lib/filesystem/Filesystem.h"
 #include "../../../lib/filesystem/CCompressedStream.h"
 #include "../../../lib/filesystem/CMemoryStream.h"
+#include "../../../lib/ScopeGuard.h"
 
 namespace
 {
@@ -135,7 +136,40 @@ std::shared_ptr<SDLImageShared> HdImageLoader::getImage(const ImagePath & path, 
 		return nullptr;
 	else if(overlay)
 	{
-		auto surf = CSDL_Ext::newSurface(fullSize * scalingFactor);
+		if(scalingFactor <= 0 || fullSize.x <= 0 || fullSize.y <= 0
+			|| fullSize.x > INT_MAX / scalingFactor || fullSize.y > INT_MAX / scalingFactor)
+			return nullptr;
+		const auto dimensions = fullSize * scalingFactor;
+		const uint64_t pixels = uint64_t(dimensions.x) * dimensions.y;
+		if(pixels > SIZE_MAX / 4)
+			return nullptr;
+		const uint64_t requiredBytes = pixels * 4;
+		auto reservation = ddsFormat->reserveMemory(requiredBytes);
+		SDL_Surface * surf = nullptr;
+		try
+		{
+			surf = CSDL_Ext::newSurface(dimensions);
+		}
+		catch(const std::runtime_error & error)
+		{
+#ifdef VCMI_SDL3
+			logGlobal->error("HD overlay allocation deferred: %s", error.what());
+			MemoryBudget::instance().notifyPressureWarning();
+			throw MemoryAllocationDeferred(requiredBytes);
+#else
+			throw;
+#endif
+		}
+		if(!surf)
+		{
+#ifdef VCMI_SDL3
+			MemoryBudget::instance().notifyPressureWarning();
+			throw MemoryAllocationDeferred(requiredBytes);
+#else
+			return nullptr;
+#endif
+		}
+		auto cleanup = vstd::makeScopeGuard([&] { destroySurface(surf); });
 
 		for(int i = 0; i < flagData[imageName][0]; ++i)
 		{
@@ -144,8 +178,6 @@ std::shared_ptr<SDLImageShared> HdImageLoader::getImage(const ImagePath & path, 
 		}
 
 		auto img = std::make_shared<SDLImageShared>(surf);
-
-		destroySurface(surf);
 
 		return img;
 	}
@@ -158,6 +190,9 @@ std::shared_ptr<SDLImageShared> HdImageLoader::getImage(const ImagePath & path, 
 	auto rotation = shadow ? image.shadowRotation : image.rotation;
 	auto width = shadow ? image.shadowWidth : image.width;
 	auto height = shadow ? image.shadowHeight : image.height;
+	if(sheetIndex >= entry.sheets.size() || sheetOffsetX > INT_MAX || sheetOffsetY > INT_MAX
+		|| !width || !height || width > INT_MAX || height > INT_MAX)
+		return nullptr;
 
 	std::unique_ptr<CInputStream> file = CResourceHandler::get()->load(res);
 	file->seek(entry.metadataOffset);
@@ -168,17 +203,50 @@ std::shared_ptr<SDLImageShared> HdImageLoader::getImage(const ImagePath & path, 
 	CCompressedStream compressedReader(std::move(file), false, entry.sheets[sheetIndex].fullSize);
 	Rect sheetRect(sheetOffsetX, sheetOffsetY, width, height);
 	auto surfCropped = ddsFormat->load(&compressedReader, entry.name + std::to_string(sheetIndex), &sheetRect);
-	SDL_Surface * surfRotated = rotation ? CSDL_Ext::Rotate90(surfCropped) : nullptr;
+	if(!surfCropped)
+		return nullptr;
+	SDL_Surface * surfRotated = nullptr;
+	auto cleanup = vstd::makeScopeGuard([&]
+	{
+		destroySurface(surfCropped);
+		if(surfRotated)
+			destroySurface(surfRotated);
+	});
+	MemoryBudget::Reservation rotationReservation;
+	if(rotation)
+	{
+		const auto rotationBytes = uint64_t(surfCropped->w) * surfCropped->h * 4;
+		rotationReservation = ddsFormat->reserveMemory(rotationBytes);
+		try
+		{
+			surfRotated = CSDL_Ext::Rotate90(surfCropped);
+		}
+		catch(const std::runtime_error & error)
+		{
+#ifdef VCMI_SDL3
+			logGlobal->error("HD rotation allocation deferred: %s", error.what());
+			MemoryBudget::instance().notifyPressureWarning();
+			throw MemoryAllocationDeferred(rotationBytes);
+#else
+			throw;
+#endif
+		}
+		if(!surfRotated)
+		{
+#ifdef VCMI_SDL3
+			MemoryBudget::instance().notifyPressureWarning();
+			throw MemoryAllocationDeferred(rotationBytes);
+#else
+			return nullptr;
+#endif
+		}
+	}
 
 	auto img = std::make_shared<SDLImageShared>(surfRotated ? surfRotated : surfCropped);
 	if(fullSize.x > 0 && fullSize.y > 0)
 		img->setFullSize(fullSize * scalingFactor);
 	img->setMargins((margins - Point(image.spriteOffsetX, image.spriteOffsetY)) * scalingFactor);
 
-	destroySurface(surfCropped);
-	if(surfRotated)
-		destroySurface(surfRotated);
-	
 	return img;
 }
 
@@ -205,4 +273,22 @@ std::optional<std::tuple<ResourcePath, PakLoader::ArchiveEntry, PakLoader::Image
 bool HdImageLoader::exists(const ImagePath & path)
 {
 	return find(path).has_value();
+}
+
+uint64_t HdImageLoader::reclaimMemory(uint64_t requestedBytes)
+{
+	return ddsFormat->reclaimMemory(requestedBytes);
+}
+
+void HdImageLoader::traceMemoryUsage() const
+{
+	size_t bytes;
+	size_t entries;
+	{
+		std::lock_guard lock(ddsFormat->cacheMutex);
+		bytes = ddsFormat->currentDDSMemory;
+		entries = ddsFormat->ddsCache.size();
+	}
+	logGlobal->info("[load-memory-dds] cache_bytes=%llu entries=%llu",
+		static_cast<unsigned long long>(bytes), static_cast<unsigned long long>(entries));
 }

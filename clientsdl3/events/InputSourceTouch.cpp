@@ -14,6 +14,7 @@
 #include "InputHandler.h"
 
 #include "lib/CConfigHandler.h"
+#include "lib/battle/BattleTrace.h"
 #include "gui/CursorHandler.h"
 #include "GameEngine.h"
 #include "GameEngineUser.h"
@@ -32,6 +33,7 @@
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_touch.h>
+#include <cstdio>
 
 /// SDL3 replaced the indexed finger accessors with a single array query
 static int countTouchFingers(SDL_TouchID touchID)
@@ -46,6 +48,38 @@ static uint32_t touchEventTimeMs(const SDL_TouchFingerEvent & tfinger)
 {
 	return static_cast<uint32_t>(SDL_NS_TO_MS(tfinger.timestamp));
 }
+
+#ifdef VCMI_IOS
+static const char * touchStateName(TouchState value)
+{
+	switch(value)
+	{
+		case TouchState::RELATIVE_MODE: return "relative";
+		case TouchState::IDLE: return "idle";
+		case TouchState::TAP_DOWN_SHORT: return "short";
+		case TouchState::TAP_DOWN_PANNING: return "pan";
+		case TouchState::TAP_DOWN_PANNING_POPUP: return "pan-popup";
+		case TouchState::TAP_DOWN_DOUBLE: return "double";
+		case TouchState::TAP_DOWN_ZOOM: return "zoom";
+		case TouchState::TAP_DOWN_LONG: return "long";
+		case TouchState::TAP_DOWN_LONG_AWAIT: return "long-await";
+	}
+	return "unknown";
+}
+
+template<typename... Args>
+static void logTouchTrace(const char * format, Args... args) noexcept
+{
+	try
+	{
+		logGlobal->info(format, args...);
+	}
+	catch(const std::bad_alloc &)
+	{
+		std::fputs("[touch-trace] logging skipped: bad_alloc\n", stderr);
+	}
+}
+#endif
 
 InputSourceTouch::InputSourceTouch()
 	: lastTapTimeTicks(0), lastLeftClickTimeTicks(0), numTouchFingers(0), doubleTapZoomCandidate(false)
@@ -75,6 +109,21 @@ InputSourceTouch::InputSourceTouch()
 
 void InputSourceTouch::handleEventFingerMotion(const SDL_TouchFingerEvent & tfinger)
 {
+#ifdef VCMI_IOS
+	++touchTraceMotionCount;
+	auto flushMotionTrace = [this]()
+	{
+		const uint32_t traceNow = SDL_GetTicks();
+		if(traceNow - touchTraceLastMotionLogTicks < 1000)
+			return;
+
+		const char * kind = state == TouchState::TAP_DOWN_PANNING || state == TouchState::TAP_DOWN_PANNING_POPUP ? "pan" :
+			(state == TouchState::TAP_DOWN_DOUBLE || state == TouchState::TAP_DOWN_ZOOM ? "pinch" : "none");
+			logTouchTrace("[touch-trace] motion count=%u state=%s gesture=%s", touchTraceMotionCount, touchStateName(state), kind);
+		touchTraceMotionCount = 0;
+		touchTraceLastMotionLogTicks = traceNow;
+	};
+#endif
 	Point screenSize = ENGINE->screenDimensions();
 
 	motionAccumulatedX[tfinger.fingerID] += tfinger.dx;
@@ -82,7 +131,12 @@ void InputSourceTouch::handleEventFingerMotion(const SDL_TouchFingerEvent & tfin
 
 	float motionThreshold = 1.0 / std::min(screenSize.x, screenSize.y);
 	if(std::abs(motionAccumulatedX[tfinger.fingerID]) < motionThreshold && std::abs(motionAccumulatedY[tfinger.fingerID]) < motionThreshold)
+	{
+#ifdef VCMI_IOS
+		flushMotionTrace();
+#endif
 		return;
+	}
 
 	int scalingFactor = ENGINE->screenHandler().getScalingFactor();
 
@@ -153,10 +207,17 @@ void InputSourceTouch::handleEventFingerMotion(const SDL_TouchFingerEvent & tfin
 		motionAccumulatedX[tfinger.fingerID] = 0;
 	if(std::abs(motionAccumulatedY[tfinger.fingerID]) >= motionThreshold)
 		motionAccumulatedY[tfinger.fingerID] = 0;
+
+#ifdef VCMI_IOS
+	flushMotionTrace();
+#endif
 }
 
 void InputSourceTouch::handleEventFingerDown(const SDL_TouchFingerEvent & tfinger)
 {
+#ifdef VCMI_IOS
+	const TouchState traceBefore = state;
+#endif
 	numTouchFingers = countTouchFingers(tfinger.touchID);
 
 	// FIXME: better place to update potentially changed settings?
@@ -224,10 +285,19 @@ void InputSourceTouch::handleEventFingerDown(const SDL_TouchFingerEvent & tfinge
 			break;
 		}
 	}
+
+#ifdef VCMI_IOS
+	logTouchTrace("[touch-trace] down finger=%lld state=%s->%s", static_cast<long long>(tfinger.fingerID), touchStateName(traceBefore), touchStateName(state));
+#endif
 }
 
 void InputSourceTouch::handleEventFingerUp(const SDL_TouchFingerEvent & tfinger)
 {
+#ifdef VCMI_IOS
+	const TouchState traceBefore = state;
+	const auto dispatchStarted = SDL_GetTicksNS();
+	const battleTrace::TouchDispatch traceTouch(tfinger.timestamp, dispatchStarted);
+#endif
 	numTouchFingers = countTouchFingers(tfinger.touchID);
 
 	switch(state)
@@ -318,6 +388,14 @@ void InputSourceTouch::handleEventFingerUp(const SDL_TouchFingerEvent & tfinger)
 			break;
 		}
 	}
+
+#ifdef VCMI_IOS
+	logTouchTrace("[touch-trace] up finger=%lld state=%s->%s input_ns=%llu event_age_us=%llu dispatch_us=%llu",
+		static_cast<long long>(tfinger.fingerID), touchStateName(traceBefore), touchStateName(state),
+		static_cast<unsigned long long>(battleTrace::currentTouch.eventNs),
+		static_cast<unsigned long long>(battleTrace::currentTouch.ageUs),
+		static_cast<unsigned long long>((SDL_GetTicksNS() - dispatchStarted) / 1000));
+#endif
 }
 
 void InputSourceTouch::handleUpdate()

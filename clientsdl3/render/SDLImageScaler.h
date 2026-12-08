@@ -13,6 +13,8 @@
 #include "IImage.h"
 #include "lib/Rect.h"
 
+#include <memory>
+
 /// Pixels kept around the content when a surface is cut
 struct SDLImageMargins
 {
@@ -46,6 +48,11 @@ public:
 /// but task execution can be performed asynchronously if needed
 class SDLImageScaler : boost::noncopyable
 {
+	struct DeferredSurfaces;
+	// Allocate before constructing scratch, so worker cleanup never needs an allocation.
+	std::unique_ptr<DeferredSurfaces> deferredSurfaces;
+	static void disposeSurfaces(std::unique_ptr<DeferredSurfaces> node, SDL_Surface * surface, SDL_Surface * result) noexcept;
+
 	SDL_Surface * intermediate = nullptr;
 	SDL_Surface * ret = nullptr;
 	Rect virtualDimensionsInput = Rect(0,0,0,0);
@@ -55,6 +62,9 @@ public:
 	SDLImageScaler(SDL_Surface * surf);
 	SDLImageScaler(SDL_Surface * surf, const Rect & virtualDimensions, bool optimizeImage);
 	~SDLImageScaler();
+
+	/// Releases worker-owned scratch on the SDL main thread. Call after workers stop at teardown.
+	static void drainDeferredSurfaces() noexcept;
 
 	/// Performs upscaling or downscaling to a requested dimensions
 	/// Aspect ratio is NOT maintained.

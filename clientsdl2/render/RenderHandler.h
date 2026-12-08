@@ -72,7 +72,7 @@ public:
 	/// Records that a draw used a stand-in for an image that is still being upscaled
 	static void notifyPlaceholderDrawn();
 
-	uint32_t getPlaceholderDrawCount() const override;
+	PlaceholderDrawCounts getPlaceholderDrawCount() const override;
 
 	RenderHandler();
 	~RenderHandler();
