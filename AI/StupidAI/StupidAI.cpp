@@ -112,6 +112,16 @@ void CStupidAI::yourTacticPhase(const BattleID & battleID, int distance)
 void CStupidAI::activeStack(const BattleID & battleID, const CStack * stack)
 {
 	print("activeStack called for " + stack->nodeName());
+
+	// Prevent endless battles between sides that can not kill each other
+	const auto battle = cb->getBattle(battleID);
+	const auto player = cb->getPlayerID();
+	if(player && player->isValidPlayer() && battle->battleRoundLimitReached() && battle->battleCanFlee())
+	{
+		cb->battleMakeUnitAction(battleID, BattleAction::makeRetreat(battle->battleGetMySide()));
+		return;
+	}
+
 	ReachabilityInfo dists = cb->getBattle(battleID)->getReachability(stack);
 	std::vector<EnemyInfo> enemiesShootable;
 	std::vector<EnemyInfo> enemiesReachable;
