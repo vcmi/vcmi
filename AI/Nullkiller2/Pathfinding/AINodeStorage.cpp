@@ -488,7 +488,13 @@ void AINodeStorage::calculateNeighbours(
 	}
 }
 
-constexpr std::array phisycalLayers = {EPathfindingLayer::LAND, EPathfindingLayer::SAIL};
+// Layers backed by a physical carrier can participate in multi-hero chains.
+// AIR and WATER are spell-based movement, while AVIATE is the Airship equivalent of SAIL.
+constexpr std::array physicalLayers = {
+	EPathfindingLayer::LAND,
+	EPathfindingLayer::SAIL,
+	EPathfindingLayer::AVIATE
+};
 
 bool AINodeStorage::increaseHeroChainTurnLimit()
 {
@@ -498,7 +504,7 @@ bool AINodeStorage::increaseHeroChainTurnLimit()
 	heroChainTurn++;
 	committedTiles.clear();
 
-	for(auto layer : phisycalLayers)
+	for(auto layer : physicalLayers)
 	{
 		foreach_visible_tile_pos(*aiNk->cc, [&](const int3 & pos)
 		{
@@ -523,7 +529,7 @@ bool AINodeStorage::calculateHeroChainFinal()
 	heroChainPass = EHeroChainPass::FINAL;
 	heroChain.resize(0);
 
-	for(auto layer : phisycalLayers)
+	for(auto layer : physicalLayers)
 	{
 		foreach_visible_tile_pos(*aiNk->cc, [&](const int3 & pos)
 		{
@@ -571,7 +577,7 @@ public:
 		{
 			auto & pos = tiles[i];
 
-			for(auto layer : phisycalLayers)
+			for(auto layer : physicalLayers)
 			{
 				existingChains.clear();
 				storage.iterateValidNodes(
@@ -1748,9 +1754,11 @@ bool AINodeStorage::hasCurrentNodes(const int3 & pos) const
 	return !nodes.get(pos).empty();
 }
 
-void AINodeStorage::calculateChainInfo(std::vector<AIPath> & paths, const int3 & pos, const bool isOnLand) const
+void AINodeStorage::appendChainInfo(
+	std::vector<AIPath> & paths,
+	const int3 & pos,
+	const EPathfindingLayer layer) const
 {
-	const auto layer = isOnLand ? EPathfindingLayer::LAND : EPathfindingLayer::SAIL;
 	for(const AIPathNode * node : nodes.get(pos))
 	{
 		if(node->version != nodes.getGeneration() || node->layer != layer)

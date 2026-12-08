@@ -86,6 +86,12 @@ public:
 		return vstd::contains(virtualBoats, tile);
 	}
 
+	std::optional<ObjectInstanceID> getVirtualBoatShipyard(const int3 & tile) const
+	{
+		const auto found = virtualBoats.find(tile);
+		return found == virtualBoats.end() ? std::nullopt : std::optional(found->second);
+	}
+
 	void copyFrom(const ObjectGraph & other)
 	{
 		nodes = other.nodes;

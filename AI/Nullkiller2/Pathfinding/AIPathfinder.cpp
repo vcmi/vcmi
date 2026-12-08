@@ -50,7 +50,8 @@ void AIPathfinder::calculatePathInfo(std::vector<AIPath> & paths, const int3 & t
 	if(!tileInfo)
 		return;
 
-	storage->calculateChainInfo(paths, tile, !tileInfo->isWater());
+	const auto surfaceLayer = tileInfo->isWater() ? EPathfindingLayer::SAIL : EPathfindingLayer::LAND;
+	storage->appendChainInfo(paths, tile, surfaceLayer);
 
 	if(includeGraph)
 	{
@@ -62,6 +63,16 @@ void AIPathfinder::calculatePathInfo(std::vector<AIPath> & paths, const int3 & t
 				graph->second->addChainInfo(paths, tile, hero, aiNk);
 		}
 	}
+}
+
+void AIPathfinder::calculatePathInfo(
+	std::vector<AIPath> & paths,
+	const int3 & tile,
+	const EPathfindingLayer layer) const
+{
+	paths.clear();
+	if(storage->hasCurrentNodes(tile))
+		storage->appendChainInfo(paths, tile, layer);
 }
 
 void AIPathfinder::calculatePathSummaries(

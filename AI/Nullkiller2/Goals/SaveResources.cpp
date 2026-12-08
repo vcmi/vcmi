@@ -19,12 +19,16 @@ using namespace Goals;
 
 bool SaveResources::operator==(const SaveResources & other) const
 {
-	return true;
+	return reserveForBoat == other.reserveForBoat;
 }
 
 void SaveResources::accept(AIGateway * aiGw)
 {
-	aiGw->nullkiller->lockResources(resources);
+	if(reserveForBoat)
+		aiGw->nullkiller->reserveBoatResources(resources);
+	else
+		aiGw->nullkiller->lockResources(resources);
+
 	logAi->debug("Locked resources %s", resources.toString());
 	throw goalFulfilledException(sptr(*this));
 }

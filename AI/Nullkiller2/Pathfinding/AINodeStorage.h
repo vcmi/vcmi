@@ -314,7 +314,7 @@ public:
 
 	std::optional<AIPathNode *> getOrCreateNode(const int3 & coord, const EPathfindingLayer layer, const ChainActor * actor);
 	bool hasCurrentNodes(const int3 & pos) const;
-	void calculateChainInfo(std::vector<AIPath> & paths, const int3 & pos, bool isOnLand) const;
+	void appendChainInfo(std::vector<AIPath> & paths, const int3 & pos, EPathfindingLayer layer) const;
 	void appendPathSummaries(std::vector<AIPathSummary> & summaries, const int3 & pos, EPathfindingLayer layer) const;
 	bool calculatePathInfo(AIPath & path, const AIPathSummary & summary) const;
 	bool isTileAccessible(const HeroPtr & heroPtr, const int3 & pos, const EPathfindingLayer layer) const;

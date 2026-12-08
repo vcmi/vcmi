@@ -82,6 +82,11 @@ void GraphPaths::calculatePaths(const CGHeroInstance * targetHero, const Nullkil
 				if(!source->getActiveQuest() || source->getActiveQuest()->mission == Rewardable::Limiter{})
 					continue;
 
+				// A missing key cannot be acquired as part of traversing the gate. Keeping
+				// this edge would let an unusable shortcut hide a valid route around it.
+				if(!source->getActiveQuest()->mission.requiredKeys.empty() && !source->getActiveQuest()->checkQuest(targetHero))
+					continue;
+
 				// TODO: the AI cannot weigh a toll gate's per-pass resource cost yet; treat toll
 				//       gates as impassable for now rather than paying the toll on every transit.
 				if(!node.obj->isBlockedVisitable() && source->getActiveQuest()->isToll())

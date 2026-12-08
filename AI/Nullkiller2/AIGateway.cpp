@@ -119,12 +119,16 @@ void AIGateway::heroMoved(const TryMoveHero & details, bool verbose)
 	{
 		//make sure AI not attempt to visit used boat
 		validateObject(hero->getBoat());
+		nullkiller->invalidateObjectGraph();
 	}
 	else if(details.result == TryMoveHero::DISEMBARK)
 	{
 		const auto * boat = dynamic_cast<const CGBoat *>(findObjectOfType(fromObjects, Obj::BOAT));
 		if(boat)
+		{
 			memorizeVisitableObj(boat, nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
+			nullkiller->invalidateObjectGraph();
+		}
 	}
 
 	if(hero && hero->getOwner() == playerID)
@@ -362,6 +366,8 @@ void AIGateway::newObject(const CGObjectInstance * obj)
 	nullkiller->invalidatePathfinderData();
 	if(obj->isVisitable())
 		memorizeVisitableObj(obj, nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
+	if(obj->ID == Obj::BOAT)
+		nullkiller->invalidateObjectGraph();
 }
 
 //to prevent AI from accessing objects that got deleted while they became invisible (Cover of Darkness, enemy hero moved etc.) below code allows AI to know deletion of objects out of sight

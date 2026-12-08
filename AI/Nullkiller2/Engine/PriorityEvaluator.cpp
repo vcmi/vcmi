@@ -1644,7 +1644,9 @@ float PriorityEvaluator::evaluate(
 				if(maxWillingToLoseForTask - evaluationContext.armyLossRatio < 0)
 					return 0;
 
-				if(priorityTier == EXPLORE_AND_GATHER && evaluationContext.enemyHeroDangerRatio > maxEnemyDangerRatio)
+				// ExplorationHelper already rejects paths that are unsafe to visit. Do not discard
+				// its route-safe frontier goals because of unrelated danger elsewhere on the map.
+				if(priorityTier == EXPLORE_AND_GATHER && evaluationContext.explorePriority == 0 && evaluationContext.enemyHeroDangerRatio > maxEnemyDangerRatio)
 					return 0;
 				// tasks without a destination tile, such as staying in a town, do not move the hero away from the threat
 				if(priorityTier == ESCAPE && task->hero && task->tile.isValid())

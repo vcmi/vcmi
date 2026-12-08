@@ -75,8 +75,8 @@ void forEachHiddenTileInSightRange(
 }
 }
 
-ExplorationHelper::ExplorationHelper(const CGHeroInstance * hero, const Nullkiller * aiNk, bool useCPathfinderAccessibility)
-	:aiNk(aiNk), cc(aiNk->cc.get()), hero(hero), useCPathfinderAccessibility(useCPathfinderAccessibility)
+ExplorationHelper::ExplorationHelper(const CGHeroInstance * hero, const Nullkiller * aiNk, bool useCPathfinderAccessibility, bool waterOnly)
+	:aiNk(aiNk), cc(aiNk->cc.get()), hero(hero), useCPathfinderAccessibility(useCPathfinderAccessibility), waterOnly(waterOnly)
 {
 	ts = cc->getPlayerTeam(aiNk->playerID);
 	sightRadius = hero->getSightRadius();
@@ -301,6 +301,8 @@ void ExplorationHelper::scanTile(const int3 & tile)
 	const auto * terrainTile = aiNk->cc->tryGetTile(tile);
 	if(tile == ourPos || !terrainTile)
 		return;
+	if(waterOnly && !terrainTile->isWater())
+		return;
 
 	WaterScanStats ignoredStats;
 	WaterScanStats & stats = terrainTile->isWater() ? waterScan : ignoredStats;
@@ -395,6 +397,22 @@ void ExplorationHelper::scanTile(const int3 & tile)
 		const AIPath * path = reconstruct(index);
 		if(!path)
 			continue;
+
+		if(const auto blockedAction = path->getFirstBlockedAction())
+		{
+			const auto prerequisite = blockedAction->decompose(aiNk, path->targetHero);
+			if(prerequisite->goalType == Goals::COMPLETE_QUEST)
+			{
+				const auto [cached, inserted] = actionableQuests.try_emplace(prerequisite->getHash());
+				if(inserted)
+					cached->second = !prerequisite->decompose(aiNk).empty();
+
+				// An unavailable quest solution can not make this exploration route executable.
+				// Keep looking so that the blocked frontier does not hide a reachable one.
+				if(!cached->second)
+					continue;
+			}
+		}
 
 		auto waysToVisit = CaptureObjectsBehavior::getVisitGoals({ *path }, aiNk, object);
 		auto goal = waysToVisit.front();

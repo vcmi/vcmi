@@ -27,13 +27,25 @@ ObjectGraphCalculator::ObjectGraphCalculator(ObjectGraph * target, const Nullkil
 
 void ObjectGraphCalculator::setGraphObjects()
 {
+	std::set<ObjectInstanceID> addedObjects;
+
 	for(const ObjectInstanceID objId : aiNk->memory->visitableObjs)
 	{
 		const CGObjectInstance * obj = aiNk->cc->getObjInstance(objId);
 		if(obj && obj->isVisitable() && obj->ID != Obj::HERO && obj->ID != Obj::EVENT)
 		{
 			addObjectActor(obj);
+			addedObjects.insert(obj->id);
 		}
+	}
+
+	// An occupied boat is removed from AI memory. If the game is saved before the
+	// disembark callback restores it, a subsequently parked boat may be missing
+	// from serialized memory. Visible boats are authoritative and safe to restore.
+	for(const CGObjectInstance * obj : aiNk->cc->getAllVisitableObjs())
+	{
+		if(obj->ID == Obj::BOAT && !vstd::contains(addedObjects, obj->id))
+			addObjectActor(obj);
 	}
 
 	for(auto town : aiNk->cc->getTownsInfo())
@@ -154,11 +166,28 @@ void ObjectGraphCalculator::calculateConnections(const int3 & pos, std::vector<A
 				}
 			});
 
-		auto obj = aiNk->cc->getTopObj(pos);
+		const auto * boat = dynamic_cast<const CGBoat *>(findObjectOfType(aiNk->cc->getVisitableObjs(pos), Obj::BOAT));
 
-		if((obj && obj->ID == Obj::BOAT) || target->isVirtualBoat(pos))
+		if(boat || target->isVirtualBoat(pos))
 		{
+			EPathfindingLayer boatLayer = EPathfindingLayer::SAIL;
+			if(boat)
+				boatLayer = boat->layer;
+			else if(const auto shipyardId = target->getVirtualBoatShipyard(pos))
+			{
+				const auto * shipyard = dynamic_cast<const IShipyard *>(aiNk->cc->getObjInstance(*shipyardId));
+				if(shipyard)
+					boatLayer = shipyard->getBoatLayer();
+			}
+			// Keep the surface paths used to reach a parked vessel. Airships also need
+			// their AVIATE paths so the graph can continue from the vessel after boarding.
 			aiNk->pathfinder->calculatePathInfo(pathCache, pos);
+			if(boatLayer == EPathfindingLayer::AVIATE)
+			{
+				std::vector<AIPath> airshipPaths;
+				aiNk->pathfinder->calculatePathInfo(airshipPaths, pos, boatLayer);
+				pathCache.insert(pathCache.end(), airshipPaths.begin(), airshipPaths.end());
+			}
 
 			for(AIPath & path : pathCache)
 			{

@@ -38,8 +38,9 @@ namespace AIPathfinding
 
 		TResources boatCost;
 		shipyard->getBoatCost(boatCost);
-		if(!aiNk->getLockedResources().canAfford(boatCost) && !aiNk->getFreeResources().canAfford(boatCost))
-			return Goals::sptr(Goals::SaveResources(boatCost));
+		// Keep unaffordable boat costs reserved into the next turn so building goals cannot spend them first.
+		if(!cpsic->getResourceAmount().canAfford(boatCost) && !aiNk->areBoatResourcesReservedForNextTurn(boatCost))
+			return Goals::sptr(Goals::SaveResources(boatCost, true));
 
 		return Goals::sptr(Goals::Invalid());
 	}

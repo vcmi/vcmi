@@ -65,6 +65,8 @@ private:
 	int3 ourPos;
 	bool allowDeadEndCancellation;
 	bool useCPathfinderAccessibility;
+	bool waterOnly;
+	std::map<uint64_t, bool> actionableQuests;
 
 	/// Outcomes of the water tiles considered as exploration targets, kept for diagnostics
 	struct WaterScanStats
@@ -78,7 +80,8 @@ private:
 	WaterScanStats waterScan;
 
 public:
-	ExplorationHelper(const CGHeroInstance * hero, const Nullkiller * aiNk, bool useCPathfinderAccessibility = false);
+	/// `waterOnly` restricts target tiles without changing route layers used to reach them.
+	ExplorationHelper(const CGHeroInstance * hero, const Nullkiller * aiNk, bool useCPathfinderAccessibility = false, bool waterOnly = false);
 	~ExplorationHelper();
 	Goals::TSubgoal makeComposition() const;
 	bool canUseDimensionDoor() const;
@@ -86,6 +89,7 @@ public:
 	bool scanMap();
 	bool considerDimensionDoorExplorationTargets();
 	int howManyTilesWillBeDiscovered(const int3 & pos) const;
+	const int3 & getBestTile() const { return bestTile; }
 
 private:
 	void scanTile(const int3 & tile);
