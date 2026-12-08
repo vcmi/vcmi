@@ -203,7 +203,8 @@ void FirstLaunchView::onInstallFinished()
 {
 	demoOverlay->deleteLater();
 	demoOverlay = nullptr;
-	heroesDataUpdate(true);
+	if(heroesDataUpdate(true))
+		on_pushButtonDataNext_clicked();
 }
 
 void FirstLaunchView::onInstallError()
@@ -951,6 +952,12 @@ void FirstLaunchView::loadModPresets()
 {
 	modPresets = {
 		{
+			"demo-support",
+			QT_TRANSLATE_NOOP("FirstLaunchView", "Heroes III Merged Demo"),
+			QT_TRANSLATE_NOOP("FirstLaunchView", "Adds support for the Heroes III demo that combines data from the Windows and macOS demos."),
+			true
+		},
+		{
 			"vcmi-extras",
 			QT_TRANSLATE_NOOP("FirstLaunchView", "VCMI Extras"),
 			QT_TRANSLATE_NOOP("FirstLaunchView", "Adds interface and gameplay improvements such as a better interface for random maps, revisit and search buttons for the adventure map, quick exchange for heroes, bonus and immunity icons, and actions in battle"),
@@ -1004,6 +1011,12 @@ void FirstLaunchView::createModPresetWidgets()
 		button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
 		button->setAutoRaise(false);
 
+		if(preset.modID == "demo-support")
+		{
+			auto * group = new QButtonGroup(button.get());
+			group->addButton(button.get());
+		}
+
 		auto description = std::make_unique<QLabel>(ui->scrollAreaPresetModsContents);
 		description->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 		description->setWordWrap(true);
@@ -1044,7 +1057,7 @@ void FirstLaunchView::modPresetUpdate()
 
 	for(const auto & preset : modPresets)
 	{
-		const bool canInstall = checkCanInstallMod(preset.modID);
+		const bool canInstall = checkCanInstallPreset(preset.modID);
 		preset.button->setVisible(canInstall);
 		preset.descriptionLabel->setVisible(canInstall);
 		canInstallPreset |= canInstall;
@@ -1053,6 +1066,11 @@ void FirstLaunchView::modPresetUpdate()
 	// we can't install anything - either repository checkout is off or all recommended mods are already installed
 	if(demoDataActive || (!canTrans && !canInstallPreset))
 		exitSetup(false);
+}
+
+bool FirstLaunchView::checkCanInstallPreset(const QString & modID)
+{
+	return modID == "demo-support" ? checkCanInstallMergedDemo() : checkCanInstallMod(modID);
 }
 
 QString FirstLaunchView::findTranslationModName()
@@ -1075,6 +1093,11 @@ bool FirstLaunchView::checkCanInstallTranslation()
 		return false;
 
 	return checkCanInstallMod(modName);
+}
+
+bool FirstLaunchView::checkCanInstallMergedDemo()
+{
+	return CModListView::isMergedDemoDataPresent() && checkCanInstallMod("demo-support");
 }
 
 CModListView * FirstLaunchView::getModView()
@@ -1106,7 +1129,7 @@ void FirstLaunchView::on_pushButtonPresetNext_clicked()
 		modsToInstall.push_back(findTranslationModName());
 
 	for(const auto & preset : modPresets)
-		if(preset.button->isChecked() && checkCanInstallMod(preset.modID))
+		if(preset.button->isChecked() && checkCanInstallPreset(preset.modID))
 			modsToInstall.push_back(preset.modID);
 
 	bool goToMods = !modsToInstall.empty();

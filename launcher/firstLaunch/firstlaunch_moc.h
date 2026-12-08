@@ -82,6 +82,7 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	QVector<ModPreset> modPresets;
 
 	void modPresetUpdate();
+	bool checkCanInstallPreset(const QString & modID);
 	void loadModPresets();
 	void createModPresetWidgets();
 	void updateModPresetTexts();
@@ -89,6 +90,7 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	QString findTranslationModName();
 
 	bool checkCanInstallTranslation();
+	bool checkCanInstallMergedDemo();
 	bool checkCanInstallMod(const QString & modID);
 
 public:

@@ -132,6 +132,7 @@ public:
 	bool isModInstalled(const QString & modName);
 
 	static bool isDemoDataPresent();
+	static bool isMergedDemoDataPresent();
 
 	/// offers player to enable "ignoreSslErrors" setting, returns true if it was enabled
 	bool askToIgnoreSslErrors();

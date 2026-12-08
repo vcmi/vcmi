@@ -134,8 +134,9 @@ void StartGameTab::refreshPresets()
 void StartGameTab::refreshGameData()
 {
 	bool demoDataPresent = CModListView::isDemoDataPresent();
+	bool mergedDemoDataPresent = CModListView::isMergedDemoDataPresent();
 
-	ui->buttonInstallGame->setVisible(demoDataPresent);
+	ui->buttonInstallGame->setVisible(demoDataPresent || mergedDemoDataPresent);
 #ifdef ENABLE_EDITOR
 	ui->buttonGameEditor->setEnabled(!demoDataPresent);
 #endif
@@ -327,7 +328,8 @@ void StartGameTab::on_buttonInstallGame_clicked()
 	int result = QMessageBox::question(
 		this,
 		tr("Install Heroes III"),
-		tr("This will remove all demo game data (Data, Maps, Mp3, Video folders) and restart the setup wizard. Are you sure?"),
+		tr("To install the full game, VCMI will remove the demo data (Data, Maps, Mp3, and Video folders) and restart the setup wizard.\n\n"
+			"Do you want to continue?"),
 		QMessageBox::Yes | QMessageBox::No,
 		QMessageBox::No
 	);
@@ -540,10 +542,11 @@ void StartGameTab::on_buttonMissingVideoHelp_clicked()
 void StartGameTab::on_buttonMissingFilesHelp_clicked()
 {
 	QString message = tr(
-		"VCMI has detected that some of Heroes III data files are missing from your installation. "
-		"You may attempt to run VCMI, but game may not work as expected or crash.\n\n"
-		"To resolve this problem, please reinstall game and reimport data files using supported version of Heroes III. "
-		"VCMI requires Heroes III: Shadow of Death or Complete Edition to run, which you can get (for example) from gog.com."
+		"Some Heroes III data files are missing from your installation. "
+		"You can still start VCMI, but it may not work as expected.\n\n"
+		"To fix this, import the game data again from Heroes III: Shadow of Death or Heroes III Complete.\n\n"
+		"If you don't own the game or only have it on CD or DVD, the easiest option is to use Heroes III Complete from gog.com. "
+		"VCMI can import the GOG offline installer directly, including on mobile devices."
 	);
 	MessageBoxCustom::information(this, ui->labelMissingFiles->text(), message);
 }
