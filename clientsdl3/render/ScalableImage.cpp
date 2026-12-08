@@ -320,7 +320,9 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 	// on its own. The upscale runs on a worker, so the check below stands in until it lands.
 	if(releasedVariants.any())
 	{
-		const size_t playerSlot = parameters.player.isValidPlayer() ? 1 + parameters.player.getNum() : 0;
+		const size_t playerSlot = parameters.player == PlayerColor::NEUTRAL
+			? PlayerColor::PLAYER_LIMIT_I + 1
+			: (parameters.player.isValidPlayer() ? 1 + parameters.player.getNum() : 0);
 
 		if(releasedVariants.test(playerSlot))
 		{
