@@ -128,11 +128,16 @@ const Rect & SDLImageOptimizer::getResultDimensions() const
 
 void SDLImageScaler::scaleSurface(Point targetDimensions, EScalingAlgorithm algorithm)
 {
-	if (!intermediate)
-		return; // may happen on scaling of empty images
-
 	if(!targetDimensions.x || !targetDimensions.y)
 		throw std::runtime_error("invalid scaling dimensions!");
+
+	if (!intermediate)
+	{
+		// may happen on scaling of empty images, the virtual size is still scaled
+		if (virtualDimensionsInput.w > 0 && virtualDimensionsInput.h > 0)
+			virtualDimensionsOutput = Rect(targetDimensions * virtualDimensionsInput.topLeft() / virtualDimensionsInput.dimensions(), targetDimensions);
+		return;
+	}
 
 	Point inputSurfaceSize(intermediate->w, intermediate->h);
 	Point outputSurfaceSize = targetDimensions * inputSurfaceSize / virtualDimensionsInput.dimensions();
@@ -155,16 +160,16 @@ void SDLImageScaler::scaleSurface(Point targetDimensions, EScalingAlgorithm algo
 
 void SDLImageScaler::scaleSurfaceIntegerFactor(int factor, EScalingAlgorithm algorithm)
 {
-	if (!intermediate)
-		return; // may happen on scaling of empty images
-
 	if(factor == 0)
 		throw std::runtime_error("invalid scaling factor!");
 
+	virtualDimensionsOutput = virtualDimensionsInput * factor;
+
+	if (!intermediate)
+		return; // may happen on scaling of empty images
+
 	int newWidth = intermediate->w * factor;
 	int newHight = intermediate->h * factor;
-
-	virtualDimensionsOutput = virtualDimensionsInput * factor;
 
 	ret = CSDL_Ext::newSurface(Point(newWidth, newHight), intermediate);
 
@@ -261,14 +266,15 @@ SDLImageScaler::SDLImageScaler(SDL_Surface * surf, const Rect & virtualDimension
 		virtualDimensionsInput = virtualDimensions;
 	}
 
-	if (intermediate == surf)
+	// intermediate is null if the input is empty
+	if (intermediate && intermediate == surf)
 	{
 		SDL_DestroySurface(intermediate);
 		intermediate = SDL_ConvertSurface(surf, SDL_PIXELFORMAT_ARGB8888);
-	}
 
-	if (intermediate == surf)
-		throw std::runtime_error("Scaler uses same surface as input!");
+		if (!intermediate)
+			logGlobal->error("Failed to convert surface for scaling: %s", SDL_GetError());
+	}
 }
 
 SDLImageScaler::~SDLImageScaler()
