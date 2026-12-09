@@ -100,22 +100,16 @@ int3 IBoatGenerator::bestLocationFrom(const int3 & origin) const
 		if(getBoatLayer() == EPathfindingLayer::SAIL && !tile->isWater())
 			continue;
 
-		if (tile->blocked())
-			continue;
-
 		if (tile->visitable())
 		{
-			bool hasBoat = false;
-			for (auto const & objectID : tile->visitableObjects)
-			{
-				const auto * object = getObject()->cb->getObj(objectID);
-				if (object->ID == Obj::BOAT || object->ID == Obj::HERO)
-					hasBoat = true;
-			}
-
-			if (!hasBoat)
-				continue; // tile is blocked, but not by boat -> check next potential position
+			// boat and hero are blocking objects, so a tile with either one is still the boat location
+			const auto * topObject = getObject()->cb->getObj(tile->topVisitableObj());
+			if (topObject->ID != Obj::BOAT && topObject->ID != Obj::HERO)
+				continue;
 		}
+		else if (tile->blocked())
+			continue;
+
 		return targetTile;
 	}
 	return int3 (-1,-1,-1);
