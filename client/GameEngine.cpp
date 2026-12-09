@@ -129,6 +129,8 @@ void GameEngine::fakeMouseMove()
 			// Not framerateDelay(): it pads to a full frame every call, delaying the netpack
 			// this skip exists to keep fast.
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+			// otherwise the whole wait is applied to the animation that starts next, making it jump
+			framerate().skipFrame();
 			continue;
 		}
 
