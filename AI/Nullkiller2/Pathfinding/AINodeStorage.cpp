@@ -41,6 +41,11 @@ const uint64_t CHAIN_MAX_DEPTH = 4;
 
 const bool DO_NOT_SAVE_TO_COMMITTED_TILES = false;
 
+static bool isWhirlpoolProtected(const ChainActor & actor)
+{
+	return actor.hero && CGWhirlpool::isProtected(actor.hero, *actor.creatureSet);
+}
+
 AIPathNodePool::AIPathNodePool(const int3 sizes, const size_t capacity)
 	: sizes(sizes)
 	, capacity(capacity)
@@ -341,27 +346,22 @@ void AINodeStorage::commit(CDestinationNodeInfo & destination, const PathNodeInf
 
 		commit(dstNode, srcNode, destination.action, destination.turn, destination.movementLeft, destination.cost);
 
-		// regular pathfinder can not go directly through whirlpool
-		bool isWhirlpoolTeleport = destination.nodeObject
-			&& destination.nodeObject->ID == Obj::WHIRLPOOL;
+		// units are taken once, by stepping onto the whirlpool or by visiting the one the hero stands on;
+		// unprotected hero is sent to a random exit, so the route is executed up to the whirlpool and continued from where he lands
+		const bool entersUnprotectedWhirlpool = destination.nodeObject
+			&& destination.nodeObject->ID == Obj::WHIRLPOOL
+			&& (!isTeleport || source.isInitialPosition)
+			&& !isWhirlpoolProtected(*dstNode->actor);
 
 		if(srcNode->specialAction
 			|| srcNode->chainOther
-			|| isWhirlpoolTeleport)
+			|| entersUnprotectedWhirlpool)
 		{
 			// there is some action on source tile which should be performed before we can bypass it
 			dstNode->theNodeBefore = source.node;
 
-			if(isWhirlpoolTeleport)
+			if(entersUnprotectedWhirlpool)
 			{
-				// a hero without stacks is led by its commander, whirlpool takes nothing from it
-				if(dstNode->actor->creatureSet->Slots().empty()
-					|| (dstNode->actor->creatureSet->Slots().size() == 1
-						&& dstNode->actor->creatureSet->Slots().begin()->second->getCount() == 1))
-				{
-					return;
-				}
-
 				const auto & weakest = vstd::minElementByFun(dstNode->actor->creatureSet->Slots(), [](const auto & pair) -> int
 					{
 						return pair.second->getCount() * LIBRARY->creh->getCombatValue().getAIValue(pair.second->getCreatureID().toCreature());
@@ -1131,6 +1131,13 @@ void AINodeStorage::calculateObjectTeleportations(
 {
 	if(!source.isNodeObjectVisitable())
 		return;
+
+	// unprotected hero is sent to a random exit, so a route through a whirlpool is only known with a single exit whirlpool
+	if(const auto * whirlpool = dynamic_cast<const CGWhirlpool *>(source.nodeObject);
+		whirlpool && !isWhirlpoolProtected(*srcNode->actor) && whirlpool->getAllExits(true).size() > 1)
+	{
+		return;
+	}
 
 	auto accessibleExits = pathfinderHelper->getTeleportExits(source);
 

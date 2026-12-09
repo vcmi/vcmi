@@ -122,6 +122,8 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	pathfinderOptions.useTeleportOneWay = false;
 	pathfinderOptions.useTeleportOneWayRandom = false;
 	pathfinderOptions.useCastleGate = true;
+	// only a protected hero chooses the whirlpool exit, an unprotected one is routed onto the whirlpool and continues from where he lands
+	pathfinderOptions.useTeleportWhirlpool = true;
 
 	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions);
 

@@ -749,9 +749,14 @@ TTeleportExitsList CGWhirlpool::getPassableExitTiles(const IGameInfoCallback & g
 
 bool CGWhirlpool::isProtected(const CGHeroInstance * h)
 {
+	return isProtected(h, *h);
+}
+
+bool CGWhirlpool::isProtected(const CGHeroInstance * h, const CCreatureSet & army)
+{
 	return h->hasBonusOfType(BonusType::WHIRLPOOL_PROTECTION)
-		|| (h->stacksCount() == 1 && h->Slots().begin()->second->getCount() == 1)
-		|| (h->stacksCount() == 0 && h->getCommander() && h->getCommander()->alive);
+		|| (army.stacksCount() == 1 && army.Slots().begin()->second->getCount() == 1)
+		|| (army.stacksCount() == 0 && h->getCommander() && h->getCommander()->alive);
 }
 
 const CArtifactInstance * CGArtifact::getArtifactInstance() const

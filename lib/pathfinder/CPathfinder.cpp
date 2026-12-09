@@ -527,7 +527,7 @@ CPathfinderHelper::CPathfinderHelper(const IGameInfoCallback & gameInfo, const C
 	updateTurnInfo();
 	initializePatrol();
 
-	whirlpoolProtection = Hero->hasBonusOfType(BonusType::WHIRLPOOL_PROTECTION);
+	whirlpoolProtection = CGWhirlpool::isProtected(Hero);
 
 	if (options.canUseCast)
 	{

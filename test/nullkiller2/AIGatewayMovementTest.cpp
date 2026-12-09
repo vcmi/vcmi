@@ -12,6 +12,11 @@
 #include "nullkiller2/NullkillerTest.h"
 #include "nullkiller2/ScriptedMovementClient.h"
 
+#include "AI/Nullkiller2/Goals/ExecuteHeroChain.h"
+#include "AI/Nullkiller2/Pathfinding/AIPathfinder.h"
+#include "AI/Nullkiller2/Pathfinding/Actions/WhirlpoolAction.h"
+
+#include "lib/bonuses/Bonus.h"
 #include "lib/callback/CCallback.h"
 #include "lib/mapObjects/CGTownInstance.h"
 
@@ -54,7 +59,88 @@ protected:
 		return hero->visitablePos() + int3(4, 0, 0);
 	}
 
+	/// Hero in front of a wall of rock, behind which is only reachable through whirlpools
+	void startWhirlpoolGame(uint16_t archers, bool secondExit = false)
+	{
+		TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+		builder.size(36, false)
+			.playerActive(PLAYER)
+			.hero({5, 5, 0}, HeroTypeID(0), PLAYER)
+			.heroGarrison({{CreatureID::ARCHER, archers}})
+			.whirlpool(ENTRY_WHIRLPOOL)
+			.whirlpool(EXIT_WHIRLPOOL);
+		if(secondExit)
+			builder.whirlpool({26, 30, 0});
+		for(int y = 0; y < 36; ++y)
+			builder.terrain({18, y, 0}, TerrainId::ROCK);
+
+		startWithMap(std::move(builder));
+		revealMap(PLAYER);
+
+		hero = findHeroByOwner(PLAYER);
+		ASSERT_NE(hero, nullptr);
+		hero->setMovementPoints(2000);
+
+		client = std::make_unique<ScriptedMovementClient>(gameState());
+		callback = makeCallback(PLAYER, client.get());
+		gateway = makeGateway(callback);
+		client->notify(*gateway);
+	}
+
+	std::vector<NK2AI::AIPath> plannedPaths(const int3 & tile)
+	{
+		NK2AI::HeroMap<NK2AI::HeroRole> heroes;
+		heroes[hero] = NK2AI::HeroRole::MAIN;
+		gateway->nullkiller->pathfinder->updatePaths(heroes, NK2AI::PathfinderSettings());
+		return gateway->nullkiller->pathfinder->getPathInfo(tile);
+	}
+
+	const CGWhirlpool * whirlpoolAt(const int3 & tile) const
+	{
+		for(const auto * whirlpool : findAll<CGWhirlpool>())
+			if(whirlpool->visitableAt(tile))
+				return whirlpool;
+		return nullptr;
+	}
+
+	/// Emulates the server: hero who steps onto the entry whirlpool, or visits it again, lands on the given tile
+	void landOnWhirlpoolVisitAt(const int3 & landing)
+	{
+		client->afterMovement = [this, landing]()
+		{
+			// like the real client, which invalidates paths on applied packs
+			gateway->invalidatePaths();
+
+			if(whirlpoolAt(hero->visitablePos()) != whirlpoolAt(ENTRY_WHIRLPOOL))
+				return;
+
+			TryMoveHero teleport;
+			teleport.id = hero->id;
+			teleport.start = hero->pos;
+			teleport.end = hero->convertFromVisitablePos(landing);
+			teleport.result = TryMoveHero::TELEPORTATION;
+			teleport.movePoints = hero->movementPointsRemaining();
+			gameState()->apply(teleport);
+		};
+	}
+
+	void giveWhirlpoolProtection()
+	{
+		hero->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::WHIRLPOOL_PROTECTION, BonusSource::OTHER, 0, BonusSourceID()));
+	}
+
+	static int whirlpoolActions(const NK2AI::AIPath & path)
+	{
+		return std::count_if(path.nodes.begin(), path.nodes.end(), [](const auto & node)
+		{
+			return std::dynamic_pointer_cast<const NK2AI::AIPathfinding::WhirlpoolAction>(node.specialAction) != nullptr;
+		});
+	}
+
 	const int3 UNREACHABLE_TILE{20, 20, 0};
+	const int3 ENTRY_WHIRLPOOL{10, 5, 0}; ///< visitable at 8..10 x 4..5
+	const int3 EXIT_WHIRLPOOL{26, 5, 0}; ///< visitable at 24..26 x 4..5
+	const int3 BEHIND_WALL{28, 7, 0};
 
 	std::unique_ptr<ScriptedMovementClient> client;
 	std::shared_ptr<CCallback> callback;
@@ -170,4 +256,108 @@ TEST_F(Nullkiller2_AIGateway, travelsBetweenTownsThroughCastleGate)
 	EXPECT_EQ(moveHeroTo(farTown->visitablePos()), NK2AI::HeroMovementResult::COMPLETE);
 	EXPECT_EQ(client->castleTeleportRequests, 1) << "the far town is out of reach on foot, but reachable through castle gate of the near town";
 	EXPECT_EQ(hero->visitablePos(), farTown->visitablePos());
+}
+
+TEST_F(Nullkiller2_AIGateway, plannerChargesUnprotectedHeroForWhirlpoolOnce)
+{
+	startWhirlpoolGame(10);
+
+	const auto paths = plannedPaths(BEHIND_WALL);
+	ASSERT_FALSE(paths.empty());
+	for(const auto & path : paths)
+		EXPECT_EQ(whirlpoolActions(path), 1) << "units are taken once, on entering the whirlpool: " << path.toString();
+}
+
+TEST_F(Nullkiller2_AIGateway, plannerDoesNotChargeProtectedHeroForWhirlpool)
+{
+	startWhirlpoolGame(10);
+	giveWhirlpoolProtection();
+
+	const auto paths = plannedPaths(BEHIND_WALL);
+	ASSERT_FALSE(paths.empty());
+	for(const auto & path : paths)
+	{
+		EXPECT_EQ(whirlpoolActions(path), 0) << path.toString();
+		EXPECT_EQ(path.armyLoss, 0) << path.toString();
+	}
+}
+
+TEST_F(Nullkiller2_AIGateway, plannerRoutesUnprotectedHeroOnlyThroughWhirlpoolWithSingleExit)
+{
+	startWhirlpoolGame(10, true);
+	EXPECT_TRUE(plannedPaths(BEHIND_WALL).empty()) << "unprotected hero would land at a random one of the exits";
+
+	giveWhirlpoolProtection();
+	EXPECT_FALSE(plannedPaths(BEHIND_WALL).empty()) << "protected hero chooses the exit";
+}
+
+TEST_F(Nullkiller2_AIGateway, movementDoesNotRouteUnprotectedHeroThroughWhirlpool)
+{
+	startWhirlpoolGame(10);
+	EXPECT_FALSE(gateway->nullkiller->getPathsInfo(hero)->getPathInfo(BEHIND_WALL)->reachable()) << "unprotected hero can not choose the exit";
+}
+
+TEST_F(Nullkiller2_AIGateway, movementRoutesProtectedHeroThroughWhirlpool)
+{
+	startWhirlpoolGame(1);
+	EXPECT_TRUE(gateway->nullkiller->getPathsInfo(hero)->getPathInfo(BEHIND_WALL)->reachable()) << "single creature is not affected by whirlpool";
+}
+
+TEST_F(Nullkiller2_AIGateway, unprotectedHeroContinuesChainFromRandomWhirlpoolExit)
+{
+	startWhirlpoolGame(10);
+	const auto paths = plannedPaths(BEHIND_WALL);
+	ASSERT_FALSE(paths.empty());
+
+	const int3 landing(24, 4, 0);
+	ASSERT_EQ(whirlpoolAt(landing), whirlpoolAt(EXIT_WHIRLPOOL));
+	landOnWhirlpoolVisitAt(landing);
+
+	EXPECT_NO_THROW(NK2AI::Goals::ExecuteHeroChain(paths.front()).accept(gateway.get()));
+	EXPECT_EQ(hero->visitablePos(), BEHIND_WALL);
+}
+
+TEST_F(Nullkiller2_AIGateway, unprotectedHeroLeavesWhirlpoolHeStandsOnByVisitingIt)
+{
+	startWhirlpoolGame(10);
+
+	TryMoveHero onWhirlpool;
+	onWhirlpool.id = hero->id;
+	onWhirlpool.start = hero->pos;
+	onWhirlpool.end = hero->convertFromVisitablePos(ENTRY_WHIRLPOOL);
+	onWhirlpool.result = TryMoveHero::TELEPORTATION;
+	onWhirlpool.movePoints = hero->movementPointsRemaining();
+	gameState()->apply(onWhirlpool);
+	gateway->invalidatePaths();
+
+	const auto paths = plannedPaths(BEHIND_WALL);
+	ASSERT_FALSE(paths.empty());
+
+	landOnWhirlpoolVisitAt(int3(25, 5, 0));
+
+	EXPECT_NO_THROW(NK2AI::Goals::ExecuteHeroChain(paths.front()).accept(gateway.get()));
+	EXPECT_EQ(hero->visitablePos(), BEHIND_WALL);
+	EXPECT_TRUE(client->requested(ENTRY_WHIRLPOOL)) << "hero visits the whirlpool under him";
+}
+
+TEST_F(Nullkiller2_AIGateway, unprotectedHeroReplansAfterLandingOnUnplannedWhirlpool)
+{
+	startWhirlpoolGame(10);
+	const auto paths = plannedPaths(BEHIND_WALL);
+	ASSERT_FALSE(paths.empty());
+
+	// entry whirlpool stands in for another whirlpool of the channel, e.g. one hidden at the time of planning
+	landOnWhirlpoolVisitAt(int3(8, 4, 0));
+	EXPECT_THROW(NK2AI::Goals::ExecuteHeroChain(paths.front()).accept(gateway.get()), NK2AI::stalePlanException);
+}
+
+TEST_F(Nullkiller2_AIGateway, replansWhenWhirlpoolSendsHeroToUnplannedExit)
+{
+	startWhirlpoolGame(1);
+
+	// e.g. planned exit tile got occupied; entry whirlpool stands in for another whirlpool of the channel
+	landOnWhirlpoolVisitAt(int3(8, 4, 0));
+
+	EXPECT_THROW(moveHeroTo(BEHIND_WALL), NK2AI::stalePlanException);
+	EXPECT_EQ(hero->visitablePos(), int3(8, 4, 0));
 }

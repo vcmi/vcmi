@@ -775,8 +775,15 @@ void AIGateway::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelI
 	else if(destinationTeleport != ObjectInstanceID() && destinationTeleportPos.isValid())
 	{
 		auto neededExit = std::make_pair(destinationTeleport, destinationTeleportPos);
-		if(destinationTeleport != ObjectInstanceID() && vstd::contains(exits, neededExit))
+		if(vstd::contains(exits, neededExit))
 			chosenExit = vstd::find_pos(exits, neededExit);
+		else
+		{
+			// planned tile of a multi-tile exit may be occupied by now, any other tile of it is still better than a random exit
+			auto sameExit = std::find_if(exits.begin(), exits.end(), [this](const auto & exit){ return exit.first == destinationTeleport; });
+			if(sameExit != exits.end())
+				chosenExit = std::distance(exits.begin(), sameExit);
+		}
 	}
 
 	for(auto exit : exits)
@@ -1294,6 +1301,13 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 			cc->moveHero(*heroPtr, heroPtr->convertFromVisitablePos(dst), transit, layer);
 		};
 
+		// hero may land on another exit than requested, e.g. when the requested tile got occupied
+		auto markLandingTeleportVisited = [&]()
+		{
+			if(const auto * landing = getObj(heroPtr->visitablePos(), true); CGTeleport::isTeleport(landing))
+				nullkiller->memory->markObjectVisited(landing);
+		};
+
 		// uses the teleport under the hero, or the one he steps onto
 		auto doTeleportMovement = [&](ObjectInstanceID exitId, int3 exitPos, const CGPathNode * entryNode = nullptr)
 		{
@@ -1356,6 +1370,10 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 
 			if(currentCoord != heroPtr->visitablePos())
 			{
+				// hero without whirlpool protection leaves through a random exit
+				if(findObjectOfType(cc->getVisitableObjs(heroPtr->visitablePos()), Obj::WHIRLPOOL))
+					throw stalePlanException("Whirlpool sent hero to another exit.");
+
 				logAi->warn(
 					"Stopping stale movement path for hero %s: expected current tile %s, actual tile is %s.",
 					heroPtr->getNameTextID(),
@@ -1384,7 +1402,7 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 				doTeleportMovement(destTeleportObj->id, nextCoord);
 				if(teleportChannelProbingList.size())
 					doChannelProbing();
-				nullkiller->memory->markObjectVisited(destTeleportObj); //FIXME: Monoliths are not correctly visited
+				markLandingTeleportVisited();
 
 				continue;
 			}
@@ -1426,7 +1444,7 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 				if(exitObject)
 				{
 					doTeleportMovement(exitObject->id, exitNode.coord, &nextNode);
-					nullkiller->memory->markObjectVisited(exitObject);
+					markLandingTeleportVisited();
 
 					i--; // hero is already at the whirlpool exit
 					continue;
