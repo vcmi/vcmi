@@ -303,6 +303,22 @@ void nativeFolderPicker(QWidget *parent, std::function<void(QString)>&& cb)
 #endif
 }
 
+void openPhysicalKeyboardSettings()
+{
+#ifdef VCMI_ANDROID
+	QtAndroid::androidActivity().callMethod<void>("openPhysicalKeyboardSettings");
+#endif
+}
+
+bool hasPhysicalKeyboardSettings()
+{
+#ifdef VCMI_ANDROID
+	return QtAndroid::androidActivity().callMethod<jboolean>("hasPhysicalKeyboardSettings") == JNI_TRUE;
+#else
+	return false;
+#endif
+}
+
 static inline QString classifyTargetByExt(const QString &baseName)
 {
 	// Case-insensitive suffix checks without making a lowercase copy
