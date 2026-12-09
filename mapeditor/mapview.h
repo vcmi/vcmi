@@ -132,6 +132,8 @@ private:
 	int3 tileStart;
 	int3 tilePrev;
 	bool pressedOnSelected;
+	QPoint panPos;
+	bool panning = false;
 	
 	std::set<int3> temporaryTiles;
 };

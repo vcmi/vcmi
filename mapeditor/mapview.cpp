@@ -100,6 +100,15 @@ void MapView::mouseMoveEvent(QMouseEvent *mouseEvent)
 {
 	this->update();
 
+	if(panning)
+	{
+		QPoint delta = mouseEvent->pos() - panPos;
+		panPos = mouseEvent->pos();
+		horizontalScrollBar()->setValue(horizontalScrollBar()->value() - delta.x());
+		verticalScrollBar()->setValue(verticalScrollBar()->value() - delta.y());
+		return;
+	}
+
 	auto * sc = static_cast<MapScene*>(scene());
 	if(!sc || !controller->map())
 		return;
@@ -299,6 +308,14 @@ void MapView::mousePressEvent(QMouseEvent *event)
 {
 	this->update();
 
+	if(event->button() == Qt::MiddleButton)
+	{
+		panning = true;
+		panPos = event->pos();
+		viewport()->setCursor(Qt::ClosedHandCursor);
+		return;
+	}
+
 	auto * sc = static_cast<MapScene*>(scene());
 	if(!sc || !controller->map())
 		return;
@@ -485,6 +502,13 @@ void MapView::mousePressEvent(QMouseEvent *event)
 void MapView::mouseReleaseEvent(QMouseEvent *event)
 {
 	this->update();
+
+	if(event->button() == Qt::MiddleButton)
+	{
+		panning = false;
+		viewport()->unsetCursor();
+		return;
+	}
 
 	auto * sc = static_cast<MapScene*>(scene());
 	if(!sc || !controller->map())
