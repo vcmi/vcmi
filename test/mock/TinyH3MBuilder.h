@@ -229,6 +229,9 @@ public:
 	/// One-way monolith exit. Matching entrance/exit subids form a channel.
 	TinyH3MBuilder & oneWayPortalExit(const int3 & pos, int channel);
 
+	/// Whirlpool; all whirlpools of a map share one channel
+	TinyH3MBuilder & whirlpool(const int3 & pos);
+
 	// ---- quest objects -------------------------------------------------
 
 	/// Keymaster Tent. Subid encodes the keymaster colour (0..7).

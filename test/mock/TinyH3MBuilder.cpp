@@ -513,6 +513,17 @@ TinyH3MBuilder & TinyH3MBuilder::oneWayPortalExit(const int3 & pos, int channel)
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::whirlpool(const int3 & pos)
+{
+	ObjectSpec spec;
+	spec.id            = Obj::WHIRLPOOL;
+	spec.subid         = MapObjectSubID(0);
+	spec.position      = pos;
+	spec.templateIndex = registerTemplate(spec.id, spec.subid);
+	registerObject(std::move(spec));
+	return *this;
+}
+
 TinyH3MBuilder & TinyH3MBuilder::keymaster(const int3 & pos, int color)
 {
 	ObjectSpec spec;
@@ -1260,6 +1271,7 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 			case Obj::BORDERGUARD:
 			case Obj::MONOLITH_ONE_WAY_ENTRANCE:
 			case Obj::MONOLITH_ONE_WAY_EXIT:
+			case Obj::WHIRLPOOL:
 				// readGeneric — no body bytes. Object-specific data lives in the template.
 				break;
 

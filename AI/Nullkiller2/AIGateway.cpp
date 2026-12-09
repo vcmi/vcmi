@@ -1294,7 +1294,8 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 			cc->moveHero(*heroPtr, heroPtr->convertFromVisitablePos(dst), transit, layer);
 		};
 
-		auto doTeleportMovement = [&](ObjectInstanceID exitId, int3 exitPos)
+		// uses the teleport under the hero, or the one he steps onto
+		auto doTeleportMovement = [&](ObjectInstanceID exitId, int3 exitPos, const CGPathNode * entryNode = nullptr)
 		{
 			if(cc->tryGetObj(exitId) && cc->tryGetObj(exitId)->ID == Obj::WHIRLPOOL)
 			{
@@ -1304,8 +1305,13 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 			destinationTeleport = exitId;
 			if(exitPos.isValid())
 				destinationTeleportPos = exitPos;
-			status.clearLastMovementResult(heroPtr->id);
-			cc->moveHero(*heroPtr, heroPtr->pos, false);
+			if(entryNode)
+				doMovement(entryNode->coord, false, entryNode->layer);
+			else
+			{
+				status.clearLastMovementResult(heroPtr->id);
+				cc->moveHero(*heroPtr, heroPtr->pos, false);
+			}
 			destinationTeleport = ObjectInstanceID();
 			destinationTeleportPos = int3(-1);
 			afterMovementCheck();
@@ -1411,13 +1417,29 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 					: HeroMovementResult::PROGRESSED;
 			}
 
+			// entering a whirlpool teleports the hero at once, so its exit is chosen before the step
+			if(dynamic_cast<const CGWhirlpool *>(nextObjectTop) && i >= 2 && isTeleportAction(path.nodes[i - 2].action))
+			{
+				const auto & exitNode = path.nodes[i - 2];
+				const auto * exitObject = getDestTeleportObj(nextObjectTop, getObj(exitNode.coord, false), getObj(exitNode.coord, true));
+
+				if(exitObject)
+				{
+					doTeleportMovement(exitObject->id, exitNode.coord, &nextNode);
+					nullkiller->memory->markObjectVisited(exitObject);
+
+					i--; // hero is already at the whirlpool exit
+					continue;
+				}
+			}
+
 			bool isConnected = false;
 			bool isNextObjectTeleport = false;
 			// Check there is node after next one; otherwise transit is pointless
 			if(i - 2 >= 0)
 			{
 				isConnected = CGTeleport::isConnected(nextObjectTop, getObj(path.nodes[i - 2].coord, false));
-				isNextObjectTeleport = CGTeleport::isTeleport(nextObjectTop);
+				isNextObjectTeleport = CGTeleport::isTeleport(nextObjectTop) && !dynamic_cast<const CGWhirlpool *>(nextObjectTop);
 			}
 			if(isConnected || isNextObjectTeleport || nextNode.layer == EPathfindingLayer::AIR)
 				// Hero should be able to go through object if it's allow transit

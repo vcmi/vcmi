@@ -917,7 +917,10 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 	if(h->movementPointsRemaining() < cost && dst != h->pos && movementMode == EMovementMode::STANDARD)
 		return complainRet(boost::str(boost::format("Hero doesn't have enough movement points to move from %s to %s: has %d, needs %d!") % h->pos.toString() % dst.toString() % h->movementPointsRemaining() % cost));
 
-	if (transit && !canFly && !(canWalkOnSea && t.isWater()) && !CGTeleport::isTeleport(objectToVisit))
+	// transit may pass over a teleporter without using it, but entering a whirlpool always uses it
+	const bool canTransitOverObject = CGTeleport::isTeleport(objectToVisit) && !dynamic_cast<const CGWhirlpool *>(objectToVisit);
+
+	if (transit && !canFly && !(canWalkOnSea && t.isWater()) && !canTransitOverObject)
 		return complainRet("Hero cannot transit over this tile!");
 
 	//several generic blocks of code
@@ -1052,7 +1055,7 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		EVisitDest visitDest = VISIT_DEST;
 		if (transit)
 		{
-			if (CGTeleport::isTeleport(objectToVisit))
+			if (canTransitOverObject)
 				visitDest = DONT_VISIT_DEST;
 
 			if (canFly || (canWalkOnSea && t.isWater()))

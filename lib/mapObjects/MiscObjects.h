@@ -288,7 +288,7 @@ public:
 	}
 };
 
-class CGWhirlpool : public CGMonolith
+class DLL_LINKAGE CGWhirlpool : public CGMonolith
 {
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void teleportDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, ui32 answer, TTeleportExitsList exits) const override;

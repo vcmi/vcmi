@@ -152,10 +152,15 @@ void CPathfinder::calculatePaths()
 		source.isInitialPosition = source.nodeHero == hlp->hero;
 		source.updateInfo(hlp, gameInfo);
 
+		// sailing onto a whirlpool always uses it, so the ship can leave it only through its exits
+		const bool caughtByWhirlpool = !source.isInitialPosition
+			&& source.node->layer == EPathfindingLayer::SAIL
+			&& dynamic_cast<const CGWhirlpool *>(source.nodeObject);
+
 		//add accessible neighbouring nodes to the queue
 		for(EPathfindingLayer layer = EPathfindingLayer::LAND; layer < EPathfindingLayer::NUM_LAYERS; layer.advance(1))
 		{
-			if(!hlp->isLayerAvailable(layer))
+			if(caughtByWhirlpool || !hlp->isLayerAvailable(layer))
 				continue;
 
 			config->nodeStorage->calculateNeighbours(neighbourNodes, source, layer, config.get(), hlp);
@@ -235,12 +240,15 @@ void CPathfinder::calculatePaths()
 	logAi->trace("CPathfinder finished with %s iterations", std::to_string(counter));
 }
 
-TeleporterTilesVector CPathfinderHelper::getAllowedTeleportChannelExits(const TeleportChannelID & channelID) const
+TeleporterTilesVector CPathfinderHelper::getAllowedTeleportChannelExits(const CGTeleport * entrance) const
 {
 	TeleporterTilesVector allowedExits;
 
-	for(const auto & objId : gameInfo.getTeleportChannelExits(channelID, hero->tempOwner))
+	for(const auto & objId : gameInfo.getTeleportChannelExits(entrance->channel, hero->tempOwner))
 	{
+		if(objId == entrance->id)
+			continue;
+
 		const auto * obj = gameInfo.tryGetObj(objId);
 		if(dynamic_cast<const CGWhirlpool *>(obj))
 		{
@@ -277,7 +285,7 @@ TeleporterTilesVector CPathfinderHelper::getTeleportExits(const PathNodeInfo & s
 	const auto * objTeleport = dynamic_cast<const CGTeleport *>(source.nodeObject);
 	if(isAllowedTeleportEntrance(objTeleport))
 	{
-		for(const auto & exit : getAllowedTeleportChannelExits(objTeleport->channel))
+		for(const auto & exit : getAllowedTeleportChannelExits(objTeleport))
 		{
 			teleportationExits.push_back(exit);
 		}

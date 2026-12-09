@@ -251,8 +251,7 @@ PathfinderBlockingRule::BlockingReason MovementAfterDestinationRule::getBlocking
 		const auto * objTeleport = dynamic_cast<const CGTeleport *>(destination.nodeObject);
 		if(pathfinderHelper->isAllowedTeleportEntrance(objTeleport))
 		{
-			/// For now we'll always allow transit over teleporters
-			/// Transit over whirlpools only allowed when hero is protected
+			/// Teleporter tile has to be expanded so that its exits are reached
 			return BlockingReason::NONE;
 		}
 		else if(destination.nodeObject->ID == Obj::GARRISON

@@ -42,6 +42,9 @@ public:
 	/// Question ids that the server reported as resolved, in order.
 	std::vector<QuestionID> resolvedQuestionIDs;
 
+	/// Teleport dialogs that the server sent, in order.
+	std::vector<TeleportDialog> teleportDialogs;
+
 	/// Number of battles whose result the server actually applied.
 	int battlesConfirmed = 0;
 

@@ -197,3 +197,211 @@ TEST_F(HeroMovementTest, cursedGroundBlocksHighLevelAdventureSpells)
 	moveHero(cursedTile);
 	EXPECT_FALSE(canCast(dimensionDoor));
 }
+
+
+namespace
+{
+const PlayerColor whirlpoolPlayer(0);
+const int3 firstWhirlpool(16, 10, 0); ///< covers tiles 14..16 x 9..10
+const int3 secondWhirlpool(28, 10, 0); ///< covers tiles 26..28 x 9..10
+const int3 firstWhirlpoolEntrance(14, 10, 0);
+const int3 boatPosition(11, 10, 0);
+}
+
+/// Hero with a stack of 10 creatures sails next to the first whirlpool; the sea covers everything east of the hero
+class WhirlpoolTest : public HeroMovementTest
+{
+protected:
+	CGHeroInstance * hero = nullptr;
+	std::unique_ptr<GameHandlerTestServer> server;
+	std::unique_ptr<CGameHandler> gameHandler;
+
+	void startWithWhirlpools(const std::vector<int3> & whirlpools, bool protectedHero)
+	{
+		TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+		builder
+			.size(36, false)
+			.playerActive(whirlpoolPlayer)
+			.hero(boatPosition, HeroTypeID(0), whirlpoolPlayer)
+			.heroGarrison({{CreatureID(0), 10}});
+		for(const auto & whirlpool : whirlpools)
+			builder.whirlpool(whirlpool);
+		startWithMap(std::move(builder));
+		revealMap(whirlpoolPlayer);
+
+		for(int x = boatPosition.x; x < 36; ++x)
+			for(int y = 0; y < 36; ++y)
+				map()->getTile(int3(x, y, 0)).terrainType = ETerrainId::WATER;
+
+		hero = findHeroByOwner(whirlpoolPlayer);
+		ASSERT_NE(hero, nullptr);
+		ASSERT_EQ(hero->visitablePos(), boatPosition - int3(1, 0, 0));
+
+		if(protectedHero)
+			hero->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::WHIRLPOOL_PROTECTION, BonusSource::OTHER, 0, BonusSourceID()));
+
+		server = std::make_unique<GameHandlerTestServer>(gameState(), whirlpoolPlayer);
+		gameHandler = std::make_unique<CGameHandler>(*server, gameState());
+
+		gameHandler->createBoat(boatPosition, BoatId::CASTLE, whirlpoolPlayer);
+		ASSERT_TRUE(gameHandler->moveHero(hero->id, hero->convertFromVisitablePos(boatPosition), EMovementMode::STANDARD, false, whirlpoolPlayer, EPathfindingLayer::SAIL));
+		ASSERT_TRUE(hero->inBoat());
+		for(int x = boatPosition.x + 1; x < firstWhirlpoolEntrance.x; ++x)
+			ASSERT_TRUE(sail(int3(x, boatPosition.y, 0), false));
+	}
+
+	bool sail(const int3 & destination, bool transit)
+	{
+		gameHandler->setMovePoints(hero->id, 5000);
+		return gameHandler->moveHero(hero->id, hero->convertFromVisitablePos(destination), EMovementMode::STANDARD, transit, whirlpoolPlayer, EPathfindingLayer::SAIL);
+	}
+
+	/// Enters the first whirlpool and answers its dialog
+	void enterFirstWhirlpool(int32_t answer)
+	{
+		ASSERT_TRUE(sail(firstWhirlpoolEntrance, false));
+		ASSERT_EQ(server->teleportDialogs.size(), 1);
+		gameHandler->answerQuestion(server->teleportDialogs.back().questionID, answer, whirlpoolPlayer);
+	}
+
+	const CGObjectInstance * whirlpoolAt(const int3 & tile) const
+	{
+		for(const auto & id : map()->getTile(tile).visitableObjects)
+			if(gameState()->getObjInstance(id)->ID == Obj::WHIRLPOOL)
+				return gameState()->getObjInstance(id);
+		return nullptr;
+	}
+
+	CPathsInfo calculatePaths() const
+	{
+		CPathsInfo paths(gameState()->getMapSize(), hero);
+		auto config = std::make_shared<SingleHeroPathfinderConfig>(paths, *gameState(), hero);
+		CPathfinder pathfinder(*gameState(), config);
+		pathfinder.calculatePaths();
+		return paths;
+	}
+};
+
+TEST_F(WhirlpoolTest, heroWithoutOtherWhirlpoolStaysAndLosesCreatures)
+{
+	startWithWhirlpools({firstWhirlpool}, false);
+	enterFirstWhirlpool(-1);
+
+	EXPECT_EQ(hero->visitablePos(), firstWhirlpoolEntrance);
+	EXPECT_EQ(hero->getStackCount(SlotID(0)), 5);
+}
+
+TEST_F(WhirlpoolTest, heroWithBlockedExitsStaysAndLosesCreatures)
+{
+	startWithWhirlpools({firstWhirlpool, secondWhirlpool}, false);
+	for(int x = secondWhirlpool.x - 2; x <= secondWhirlpool.x; ++x)
+		for(int y = secondWhirlpool.y - 1; y <= secondWhirlpool.y; ++y)
+			gameHandler->createBoat(int3(x, y, 0), BoatId::CASTLE, whirlpoolPlayer);
+
+	enterFirstWhirlpool(-1);
+
+	EXPECT_EQ(hero->visitablePos(), firstWhirlpoolEntrance);
+	EXPECT_EQ(hero->getStackCount(SlotID(0)), 5);
+}
+
+TEST_F(WhirlpoolTest, unprotectedHeroLeavesThroughAnotherWhirlpoolAndLosesCreatures)
+{
+	startWithWhirlpools({firstWhirlpool, secondWhirlpool}, false);
+	const auto * entered = whirlpoolAt(firstWhirlpoolEntrance);
+	enterFirstWhirlpool(-1);
+
+	const auto * left = whirlpoolAt(hero->visitablePos());
+	ASSERT_NE(left, nullptr);
+	EXPECT_NE(left, entered);
+	EXPECT_EQ(hero->getStackCount(SlotID(0)), 5);
+}
+
+TEST_F(WhirlpoolTest, protectedHeroIsOfferedOnlyOtherWhirlpools)
+{
+	startWithWhirlpools({firstWhirlpool, secondWhirlpool}, true);
+	const auto * entered = whirlpoolAt(firstWhirlpoolEntrance);
+	ASSERT_TRUE(sail(firstWhirlpoolEntrance, false));
+
+	ASSERT_EQ(server->teleportDialogs.size(), 1);
+	const auto & exits = server->teleportDialogs.back().exits;
+	EXPECT_FALSE(exits.empty());
+	for(const auto & exit : exits)
+		EXPECT_NE(exit.first, entered->id);
+
+	gameHandler->answerQuestion(server->teleportDialogs.back().questionID, 0, whirlpoolPlayer);
+	EXPECT_EQ(hero->visitablePos(), exits.front().second);
+	EXPECT_EQ(hero->getStackCount(SlotID(0)), 10);
+}
+
+TEST_F(WhirlpoolTest, protectedHeroWithoutOtherWhirlpoolStays)
+{
+	startWithWhirlpools({firstWhirlpool}, true);
+	enterFirstWhirlpool(-1);
+
+	EXPECT_EQ(hero->visitablePos(), firstWhirlpoolEntrance);
+	EXPECT_EQ(hero->getStackCount(SlotID(0)), 10);
+}
+
+/// Transit lets a hero pass over a monolith, but a ship that sails into a whirlpool is always caught by it
+TEST_F(WhirlpoolTest, shipCanNotTransitOverWhirlpool)
+{
+	startWithWhirlpools({firstWhirlpool, secondWhirlpool}, false);
+	const int3 start = hero->visitablePos();
+
+	EXPECT_FALSE(sail(firstWhirlpoolEntrance, true));
+	EXPECT_EQ(hero->visitablePos(), start);
+	EXPECT_EQ(hero->getStackCount(SlotID(0)), 10);
+}
+
+TEST_F(WhirlpoolTest, pathfinderDoesNotTeleportWithoutOtherWhirlpool)
+{
+	startWithWhirlpools({firstWhirlpool}, true);
+	const auto paths = calculatePaths();
+
+	for(int x = firstWhirlpool.x - 2; x <= firstWhirlpool.x; ++x)
+		for(int y = firstWhirlpool.y - 1; y <= firstWhirlpool.y; ++y)
+			EXPECT_FALSE(paths.getNode(int3(x, y, 0), EPathfindingLayer::SAIL)->isTeleportAction()) << int3(x, y, 0).toString();
+}
+
+TEST_F(WhirlpoolTest, pathfinderDoesNotSailOverWhirlpool)
+{
+	startWithWhirlpools({firstWhirlpool, secondWhirlpool}, true);
+	const auto paths = calculatePaths();
+
+	for(int x = 0; x < 36; ++x)
+	{
+		for(int y = 0; y < 36; ++y)
+		{
+			const auto * node = paths.getNode(int3(x, y, 0), EPathfindingLayer::SAIL);
+			if(node->reachable() && node->theNodeBefore && whirlpoolAt(node->theNodeBefore->coord))
+			{
+				EXPECT_TRUE(node->isTeleportAction()) << node->coord.toString();
+			}
+		}
+	}
+}
+
+TEST_F(WhirlpoolTest, pathfinderTeleportsOnlyIntoAnotherWhirlpool)
+{
+	startWithWhirlpools({firstWhirlpool, secondWhirlpool}, true);
+	const auto paths = calculatePaths();
+	bool teleportFound = false;
+
+	for(const auto & whirlpool : {firstWhirlpool, secondWhirlpool})
+	{
+		for(int x = whirlpool.x - 2; x <= whirlpool.x; ++x)
+		{
+			for(int y = whirlpool.y - 1; y <= whirlpool.y; ++y)
+			{
+				const auto * node = paths.getNode(int3(x, y, 0), EPathfindingLayer::SAIL);
+				if(!node->isTeleportAction())
+					continue;
+
+				teleportFound = true;
+				ASSERT_NE(node->theNodeBefore, nullptr);
+				EXPECT_NE(whirlpoolAt(node->theNodeBefore->coord), whirlpoolAt(node->coord)) << node->coord.toString();
+			}
+		}
+	}
+	EXPECT_TRUE(teleportFound);
+}

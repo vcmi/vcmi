@@ -69,6 +69,9 @@ void GameHandlerTestServer::applyPack(CPackForClient & pack)
 	if(const auto * resolved = dynamic_cast<const QuestionResolved *>(&pack))
 		resolvedQuestionIDs.push_back(resolved->questionID);
 
+	if(const auto * teleport = dynamic_cast<const TeleportDialog *>(&pack))
+		teleportDialogs.push_back(*teleport);
+
 	if(dynamic_cast<const BattleResultAccepted *>(&pack))
 		battlesConfirmed++;
 
