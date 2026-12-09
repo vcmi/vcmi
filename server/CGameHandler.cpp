@@ -995,6 +995,7 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 	};
 
 	if (settings["general"]["saveBeforeVisit"].Bool() &&
+		gameServer().canSaveGame() &&
 		gameInfo().getPlayerState(h->getOwner())->human &&
 	   (guardian || objectToVisit) &&
 	   movementMode == EMovementMode::STANDARD)

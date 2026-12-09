@@ -34,4 +34,6 @@ public:
 	virtual bool hasBothPlayersAtSameConnection(PlayerColor left, PlayerColor right) const = 0;
 	virtual void applyPack(CPackForClient & pack) = 0;
 	virtual void sendPack(CPackForClient & pack, GameConnectionID connectionID) = 0;
+	/// Whether game handler may write saved games to disk
+	virtual bool canSaveGame() const = 0;
 };

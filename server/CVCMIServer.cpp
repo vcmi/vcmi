@@ -1364,6 +1364,11 @@ void CVCMIServer::applyPack(CPackForClient & pack)
 	logNetwork->trace("\tApplied on gameState(): %s", typeid(pack).name());
 }
 
+bool CVCMIServer::canSaveGame() const
+{
+	return true;
+}
+
 void CVCMIServer::sendPack(CPackForClient & pack, GameConnectionID connectionID)
 {
 	for (const auto & c : activeConnections)

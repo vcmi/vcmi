@@ -32,6 +32,7 @@ public:
 	bool hasBothPlayersAtSameConnection(PlayerColor left, PlayerColor right) const override;
 	void applyPack(CPackForClient & pack) override;
 	void sendPack(CPackForClient & pack, GameConnectionID connectionID) override;
+	bool canSaveGame() const override { return false; }
 
 	/// Question ids of the level-up dialogs that the server sent, in order.
 	std::vector<QuestionID> levelUpPromptIDs;

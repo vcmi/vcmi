@@ -162,6 +162,11 @@ EServerState NetworkLagCompensator::getState() const
 	return EServerState::GAMEPLAY;
 }
 
+bool NetworkLagCompensator::canSaveGame() const
+{
+	return false; // predictions must not write saves, the real server makes them
+}
+
 bool NetworkLagCompensator::isPlayerHost(const PlayerColor & color) const
 {
 	return false; // TODO?
