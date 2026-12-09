@@ -136,7 +136,7 @@ private:
 	mutable std::optional<int3> visibleTopOffset;
 	mutable std::list<Object::Instance*> cachedInstanceList;
 	mutable std::list<const Object::Instance*> cachedInstanceConstList;
-	bool guarded;
-	uint32_t value;
+	bool guarded = false;
+	uint32_t value = 0;
 };
 }
