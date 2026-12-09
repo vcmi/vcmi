@@ -930,6 +930,14 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		gameInfo().getTilesInRange(tmh.fowRevealed, h->getSightCenter()+(tmh.end-tmh.start), h->getSightRadius(), ETileVisibility::HIDDEN, h->tempOwner);
 	};
 
+	std::optional<std::string> visitSavePath;
+	auto saveBeforeVisit = [&]()
+	{
+		if (visitSavePath)
+			startBackgroundSave(*visitSavePath);
+		visitSavePath.reset();
+	};
+
 	auto doMove = [&](TryMoveHero::EResult result, EGuardLook lookForGuards,
 								EVisitDest visitDest, ELEaveTile leavingTile) -> bool
 	{
@@ -938,6 +946,10 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		auto moveActivity = std::make_shared<HeroMovementActivity>(this, tmh, h);
 		activities->addActivity(moveActivity);
 
+		// leaving a town changes its state, so the save must be made before the hero leaves the tile
+		if (leavingTile == LEAVING_TILE && h->getVisitedTown())
+			saveBeforeVisit();
+
 		if (leavingTile == LEAVING_TILE)
 			leaveTile();
 
@@ -945,7 +957,8 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 			tmh.attackedFrom = guardPos;
 
 		tmh.result = result;
-		sendAndApply(tmh);
+		// clients animate the movement while the save of the state before it is made
+		gameServer().applyPackAfter(tmh, saveBeforeVisit);
 
 		if (visitDest == VISIT_DEST && tmh.start == tmh.end)
 		{ // Hero should be always able to visit any object he is staying on even if there are guards around
@@ -1000,9 +1013,8 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 	   (guardian || objectToVisit) &&
 	   movementMode == EMovementMode::STANDARD)
 	{
-		const auto savePath = SavegamePath::getPath(
+		visitSavePath = SavegamePath::getPath(
 			*gameInfo().getStartInfo(), *gameInfo().getMapHeader(), "BeforeVisitSave");
-		startBackgroundSave(savePath);
 	}
 
 	// save is written while the visit is processed and sent to the player, but no request
@@ -1074,8 +1086,9 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		if(h->getBoat() && !h->getBoat()->onboardAssaultAllowed)
 			lookForGuards = IGNORE_GUARDS;
 
-		turnTimerHandler->setEndTurnAllowed(h->getOwner(), !movingOntoWater && !movingOntoObstacle);
 		doMove(TryMoveHero::SUCCESS, lookForGuards, visitDest, LEAVING_TILE);
+		// the save before visit must not include whether ending the turn is allowed on the destination tile
+		turnTimerHandler->setEndTurnAllowed(h->getOwner(), !movingOntoWater && !movingOntoObstacle);
 		statistics->getPlayerAccumulator(asker).movementPointsUsed += tmh.movePoints;
 		return true;
 	}
