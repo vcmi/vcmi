@@ -27,6 +27,8 @@
 #include "../Behaviors/GatherArmyBehavior.h"
 #include "../Behaviors/RecruitHeroBehavior.h"
 #include "../Behaviors/StayAtTownBehavior.h"
+#include "../Goals/Composition.h"
+#include "../Goals/ExchangeSwapTownHeroes.h"
 #include "../Goals/Invalid.h"
 #include "Goals/RecruitHero.h"
 #include "ResourceTrader.h"
@@ -703,7 +705,7 @@ void Nullkiller::makeTurn()
 			}
 
 			// an earlier task of this pass may have used up the last free wandering hero slot
-			if(const auto * hero = selectedTask->getHero(); hero && hero->isGarrisoned() && hero->getVisitedTown() && !canSwapGarrisonHero(hero->getVisitedTown()))
+			if(const auto * hero = findHeroUnableToLeaveGarrison(selectedTask))
 			{
 				logAi->debug("Hero %s can no longer leave garrison. Canceling task.", hero->getNameTextID());
 				continue;
@@ -989,6 +991,37 @@ bool Nullkiller::canSwapGarrisonHero(const CGTownInstance * town) const
 {
 	// without a visiting hero to take its place, the garrison hero becomes one more wandering hero
 	return town->getVisitingHero() || cc->getHeroCount(playerID, false) < cc->getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP);
+}
+
+const CGHeroInstance * Nullkiller::findHeroUnableToLeaveGarrison(const Goals::TTask & task) const
+{
+	const auto cannotLeave = [this](const CGHeroInstance * hero)
+	{
+		return hero && hero->isGarrisoned() && hero->getVisitedTown() && !canSwapGarrisonHero(hero->getVisitedTown());
+	};
+
+	if(cannotLeave(task->getHero()))
+		return task->getHero();
+
+	const auto * composition = dynamic_cast<const Composition *>(task.get());
+
+	if(!composition)
+		return nullptr;
+
+	for(const auto & goal : composition->decompose(this))
+	{
+		if(!goal->isElementar())
+			continue;
+
+		if(const auto * hero = taskptr(*goal)->getHero(); cannotLeave(hero))
+			return hero;
+
+		// a swap with no hero to put into the garrison moves the current garrison hero out
+		if(const auto * swap = dynamic_cast<const ExchangeSwapTownHeroes *>(goal.get()); swap && !swap->getGarrisonHero() && cannotLeave(swap->getTargetTown()->getGarrisonHero()))
+			return swap->getTargetTown()->getGarrisonHero();
+	}
+
+	return nullptr;
 }
 
 bool Nullkiller::isPathKnownToFail(const AIPathNodeInfo & node) const
