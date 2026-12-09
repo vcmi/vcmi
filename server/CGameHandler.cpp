@@ -882,9 +882,12 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 			return complainRet("You cannot move your hero there. This object belongs to another player who is choosing skills for a hero!");
 	}
 
+	// a hero placed by the map on impassable terrain may still revisit the object under him
+	const bool revisitingCurrentTile = dst == h->pos;
+
 	//it's a rock or blocked and not visitable tile
 	//OR hero is on land and dest is water and (there is not present only one object - boat)
-	if (!t.getTerrain()->isPassable() || (movingOntoObstacle && !canFly))
+	if (!revisitingCurrentTile && (!t.getTerrain()->isPassable() || (movingOntoObstacle && !canFly)))
 		return complainRet("Cannot move hero, destination tile is blocked!");
 
 	//hero is not on boat/water walking and dst water tile doesn't contain boat/hero (objs visitable from land) -> we test back cause boat may be on top of another object (#276)

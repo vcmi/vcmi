@@ -22,6 +22,8 @@
 #include "../modding/ModDescription.h"
 #include "../modding/ModScope.h"
 #include "../GameLibrary.h"
+#include "../TerrainHandler.h"
+#include "../mapObjects/CGObjectInstance.h"
 
 #include "CMap.h"
 #include "MapFormat.h"
@@ -42,6 +44,19 @@ void ignoreVersionOfOriginMod(CMapHeader & header, const std::string & originMod
 			info.version = CModVersion();
 	}
 }
+
+/// Logs visitable objects with entrance on impassable terrain, which a hero can reach only by being placed there, e.g. a starting hero in a town
+void warnAboutObjectsOnImpassableTerrain(const CMap & map, const std::string & mapName)
+{
+	for(const auto & object : map.objects)
+	{
+		if(!object || !object->isVisitable() || !map.isInTheMap(object->visitablePos()))
+			continue;
+
+		if(!map.getTile(object->visitablePos()).getTerrain()->isPassable())
+			logGlobal->warn("Map '%s': %s at %s has its entrance on impassable terrain!", mapName, object->instanceName, object->visitablePos().toString());
+	}
+}
 }
 
 std::unique_ptr<CMap> CMapService::loadMap(const ResourcePath & name, IGameInfoCallback * cb) const
@@ -56,6 +71,7 @@ std::unique_ptr<CMap> CMapService::loadMap(const ResourcePath & name, IGameInfoC
 		jsonLoader->setRunningInMapEditor(dynamic_cast<EditorCallback*>(cb) != nullptr);
 
 	auto map = loader->loadMap(cb);
+	warnAboutObjectsOnImpassableTerrain(*map, name.getName());
 	// the editor saves the requirements back, so it keeps them as the map lists them
 	if(!dynamic_cast<EditorCallback*>(cb))
 		ignoreVersionOfOriginMod(*map, modName);
@@ -98,6 +114,7 @@ std::unique_ptr<CMap> CMapService::loadMap(const uint8_t * buffer, int size, con
 	if(auto jsonLoader = dynamic_cast<CMapLoaderJson*>(loader.get()))
 		jsonLoader->setRunningInMapEditor(dynamic_cast<EditorCallback*>(cb) != nullptr);
 	std::unique_ptr<CMap> map(loader->loadMap(cb));
+	warnAboutObjectsOnImpassableTerrain(*map, name);
 	std::unique_ptr<CMapHeader> header(map.get());
 
 	//might be original campaign and require patch
