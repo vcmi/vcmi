@@ -95,6 +95,7 @@ void MapView::resetInteractionState()
 
 void MapView::resizeEvent(QResizeEvent * event)
 {
+	QGraphicsView::resizeEvent(event);
 	setViewports();
 }
 
