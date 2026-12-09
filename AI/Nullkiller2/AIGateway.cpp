@@ -1463,6 +1463,17 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 	}
 	if(heroPtr.isVerified()) //we could have lost hero after last move
 	{
+		// a hero sent onto a one-way entrance who is still on it could not use it, because all its exits are blocked
+		const auto * entrance = dst == heroPtr->visitablePos()
+			? findObjectOfType(cc->getVisitableObjs(dst), Obj::MONOLITH_ONE_WAY_ENTRANCE)
+			: nullptr;
+
+		if(entrance)
+		{
+			logAi->debug("All exits of one-way portal %d are blocked, it will not be used until the end of turn", entrance->id.getNum());
+			nullkiller->memory->markOneWayPortalBlocked(entrance->id, cc->getCalendar().getCurrentDay());
+		}
+
 		ret = ret || (dst == heroPtr->visitablePos());
 
 		logAi->debug("Hero %s moved from %s to %s. Returning %d.", heroPtr->getNameTextID(), startHpos.toString(), heroPtr->visitablePos().toString(), ret);

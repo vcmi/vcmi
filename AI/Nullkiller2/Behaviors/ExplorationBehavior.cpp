@@ -711,6 +711,16 @@ void addOneWayPortalTasks(Goals::TGoalVec & tasks, const Nullkiller * aiNk)
 			continue;
 		}
 
+		if(aiNk->memory->isOneWayPortalBlocked(
+			entrance->id,
+			aiNk->cc->getCalendar().getCurrentDay()))
+		{
+			logAi->debug(
+				"Suppressing traffic through one-way portal %d: all its exits were blocked this turn",
+				entrance->id.getNum());
+			continue;
+		}
+
 		if(aiNk->memory->hasActiveOneWayPortalJourney(entrance->id)
 			&& !desperation)
 		{
