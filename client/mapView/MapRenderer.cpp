@@ -423,8 +423,9 @@ std::shared_ptr<CAnimation> MapRendererObjects::getBodyAnimation(const CGObjectI
 	bool generateMovementGroups = (info->id == Obj::BOAT) || (info->id == Obj::HERO);
 
 	EImageBlitMode mode = EImageBlitMode::WITH_SHADOW;
+	// objects that can not be owned, e.g. decorations that reuse a dwelling image, do not show the flag at all
 	if(objectIsSplitIntoLayers(obj))
-		mode = objectIsFlaggable(obj) ? EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR : EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY;
+		mode = EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR;
 
 	// Boat appearance files only contain single, unanimated image
 	// proper boat animations are actually in different file
@@ -442,7 +443,7 @@ std::shared_ptr<CAnimation> MapRendererObjects::getShadowAnimation(const CGObjec
 	if(!objectIsSplitIntoLayers(obj) || info->animationFile.empty())
 		return nullptr;
 
-	return getAnimation(info->animationFile, false, objectIsFlaggable(obj) ? EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR : EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION);
+	return getAnimation(info->animationFile, false, EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR);
 }
 
 std::shared_ptr<CAnimation> MapRendererObjects::getColorOverlayAnimation(const CGObjectInstance * obj)
