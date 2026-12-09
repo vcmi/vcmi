@@ -1003,7 +1003,7 @@ CShipyardWindow::CShipyardWindow(const TResources & cost, int state, BoatId boat
 		const auto patterns = LIBRARY->terviewh->getTerrainViewPatternsById(terrain->getId(), "n1");
 		const auto & pattern = patterns.value().get().front();
 		auto terrainTile = terrainAnimation->getImage(pattern.mapping.front().first);
-		auto terrainBackground = ENGINE->renderHandler().createImage(previewDimensions, CanvasScalingPolicy::IGNORE);
+		auto terrainBackground = ENGINE->renderHandler().createImage(previewDimensions, CanvasScalingPolicy::AUTO);
 		auto canvas = terrainBackground->getCanvas();
 
 		for(int y = 0; y < previewDimensions.y; y += terrainTile->height())
