@@ -16,7 +16,7 @@
 class ProgressOverlay final : public QWidget
 {
 public:
-    explicit ProgressOverlay(QWidget *parent, int topOffsetPx = 50);
+    explicit ProgressOverlay(QWidget *parent);
     ~ProgressOverlay() override;
 
     void setTitle(const QString &t);

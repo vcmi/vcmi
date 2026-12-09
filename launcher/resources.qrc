@@ -1,5 +1,10 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="icons/vcmi-logo.png">../clientapp/icons/vcmiclient.512x512.png</file>
+        <file>icons/community-book.png</file>
+        <file>icons/community-bug.png</file>
+        <file>icons/community-discord.png</file>
+        <file>icons/community-github.png</file>
         <file>icons/about-project.png</file>
         <file>icons/menu-editor.png</file>
         <file>icons/menu-game.png</file>

@@ -40,6 +40,20 @@ void CDownloadManager::downloadFile(const QUrl & url, const QString & file, qint
 	startNextDownloads();
 }
 
+void CDownloadManager::checkUrl(const QUrl & url)
+{
+	FileEntry entry;
+	entry.url = url;
+	entry.filename = url.fileName();
+	entry.downloadID = 0;
+	entry.bytesReceived = 0;
+	entry.totalSize = 0;
+	entry.status = FileEntry::QUEUED;
+
+	currentDownloads.push_back(entry);
+	startNextDownloads();
+}
+
 CDownloadManager::FileEntry & CDownloadManager::getEntry(HttpDownloadID download)
 {
 	for(auto & entry : currentDownloads)
@@ -86,10 +100,10 @@ void CDownloadManager::finishEntry(FileEntry & file, const std::string & errorMe
 
 	for(auto & entry : currentDownloads)
 	{
-		if(entry.status == FileEntry::FINISHED)
+		if(entry.status == FileEntry::FINISHED && !entry.filePath.isEmpty())
 			successful += entry.filePath;
-		else
-			failed += entry.filePath;
+		else if(entry.status == FileEntry::FAILED)
+			failed += entry.filePath.isEmpty() ? entry.url.toString() : entry.filePath;
 	}
 
 	if(downloadComplete)
@@ -154,7 +168,10 @@ void CDownloadManager::startNextDownloads()
 		}
 		else
 		{
-			entry.downloadID = downloader.start(entry.url.toEncoded().toStdString(), qstringToPath(entry.filePath));
+			if(entry.filePath.isEmpty())
+				entry.downloadID = downloader.check(entry.url.toEncoded().toStdString());
+			else
+				entry.downloadID = downloader.start(entry.url.toEncoded().toStdString(), qstringToPath(entry.filePath));
 			pollTimer.start();
 		}
 	}

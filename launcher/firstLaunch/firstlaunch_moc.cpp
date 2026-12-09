@@ -33,7 +33,7 @@
 // Create and show overlay immediately
 static ProgressOverlay* createOverlayWidget(QWidget *parent, const QString &title, bool indeterminate = true)
 {
-	auto *overlay = new ProgressOverlay(parent, 50);
+	auto *overlay = new ProgressOverlay(parent);
 	overlay->setTitle(title);
 	overlay->setIndeterminate(indeterminate);
 	overlay->show();
@@ -57,10 +57,6 @@ FirstLaunchView::FirstLaunchView(QWidget * parent)
 {
 	ui->setupUi(this);
 
-	auto * tabButtons = new QButtonGroup(this);
-	for(auto * button : {ui->buttonTabLanguage, ui->buttonTabDataMigration, ui->buttonTabHeroesData, ui->buttonTabModPreset})
-		tabButtons->addButton(button);
-
 	auto legacyPath = VCMIDirs::get().legacyUserDataPath();
 	if(legacyPath && !settings["launcher"]["setupCompleted"].Bool())
 	{
@@ -78,18 +74,19 @@ FirstLaunchView::FirstLaunchView(QWidget * parent)
 		ui->lineEditMigrationLegacy->setText(pathToQString(*legacyPath));
 		ui->lineEditMigrationTarget->setText(pathToQString(VCMIDirs::get().userDataPath()));
 	}
-	ui->buttonTabDataMigration->setVisible(dataMigration.has_value());
-
 	loadModPresets();
 	createModPresetWidgets();
 
-	enterSetup();
-	activateTabLanguage();
-
 	ui->lineEditDataSystem->setText(pathToQString(boost::filesystem::absolute(VCMIDirs::get().dataPaths().front())));
 	ui->lineEditDataUser->setText(pathToQString(boost::filesystem::absolute(VCMIDirs::get().userDataPath())));
+	connect(ui->toolButtonDataAdvanced, &QToolButton::toggled, this, [this](bool expanded)
+	{
+		ui->frameDataAdvanced->setVisible(expanded);
+		ui->toolButtonDataAdvanced->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+	});
 
 	Helper::enableScrollBySwiping(ui->listWidgetLanguage);
+	Helper::enableScrollBySwiping(ui->scrollAreaData);
 	Helper::enableScrollBySwiping(ui->scrollAreaPresetMods);
 
 #ifdef VCMI_MOBILE
@@ -98,33 +95,11 @@ FirstLaunchView::FirstLaunchView(QWidget * parent)
 #endif
 
 #ifndef ENABLE_INNOEXTRACT
-	ui->pushButtonGogInstall->hide();
-	ui->labelDataGogTitle->hide();
-	ui->labelDataGogDescr->hide();
+	ui->groupBoxDataGog->hide();
 #endif
 }
 
 FirstLaunchView::~FirstLaunchView() = default;
-
-void FirstLaunchView::on_buttonTabLanguage_clicked()
-{
-	activateTabLanguage();
-}
-
-void FirstLaunchView::on_buttonTabDataMigration_clicked()
-{
-	activateTabDataMigration();
-}
-
-void FirstLaunchView::on_buttonTabHeroesData_clicked()
-{
-	activateTabHeroesData();
-}
-
-void FirstLaunchView::on_buttonTabModPreset_clicked()
-{
-	activateTabModPreset();
-}
 
 void FirstLaunchView::on_listWidgetLanguage_currentRowChanged(int currentRow)
 {
@@ -146,6 +121,16 @@ void FirstLaunchView::changeEvent(QEvent * event)
 
 void FirstLaunchView::on_pushButtonLanguageNext_clicked()
 {
+	activateTabWelcome();
+}
+
+void FirstLaunchView::on_pushButtonWelcomeBack_clicked()
+{
+	activateTabLanguage();
+}
+
+void FirstLaunchView::on_pushButtonWelcomeNext_clicked()
+{
 	if(dataMigration)
 		activateTabDataMigration();
 	else
@@ -162,12 +147,17 @@ void FirstLaunchView::on_pushButtonDataBack_clicked()
 	if(dataMigration)
 		activateTabDataMigration();
 	else
-		activateTabLanguage();
+		activateTabWelcome();
 }
 
 void FirstLaunchView::on_pushButtonDataSearch_clicked()
 {
 	heroesDataUpdate(false);
+}
+
+void FirstLaunchView::on_pushButtonDataDetected_clicked()
+{
+	copyHeroesData(detectedHeroesInstallPath, false);
 }
 
 void FirstLaunchView::on_pushButtonDataCopy_clicked()
@@ -191,11 +181,12 @@ void FirstLaunchView::on_pushButtonGogInstall_clicked()
 
 void FirstLaunchView::on_pushButtonDemo_clicked()
 {
-	demoOverlay = createOverlay(tr("Downloading Heroes III Demo..."), false);
+	demoOverlay = createOverlay(tr("Downloading Heroes III demo..."), false);
 	demoOverlay->setRange(100);
 	demoOverlay->setValue(0);
 
-	demo = std::make_unique<DemoInstaller>(this);
+	if(!demo)
+		demo = std::make_unique<DemoInstaller>(this);
 	demo->download();
 }
 
@@ -210,6 +201,7 @@ void FirstLaunchView::onInstallError()
 {
 	demoOverlay->deleteLater();
 	demoOverlay = nullptr;
+	MessageBoxCustom::critical(this, tr("Failed to install demo"), tr("The demo could not be downloaded or installed. Check your internet connection and available storage, then try again."));
 }
 
 void FirstLaunchView::onInstallProgress(float percent)
@@ -218,64 +210,78 @@ void FirstLaunchView::onInstallProgress(float percent)
 	qApp->processEvents();
 }
 
+void FirstLaunchView::onDemoAvailabilityChecked(bool available)
+{
+	setDemoDownloadAvailable(available);
+}
+
+void FirstLaunchView::checkDemoDownloadAvailability()
+{
+	setDemoDownloadAvailable(false);
+	demo = std::make_unique<DemoInstaller>(this);
+	demo->checkAvailability();
+}
+
+void FirstLaunchView::setDemoDownloadAvailable(bool available)
+{
+	demoDownloadAvailable = available;
+	if(ui->installerTabs->currentWidget() == ui->pageDataFiles && !ui->pushButtonDataNext->isEnabled())
+		ui->groupBoxDataDemo->setVisible(available);
+}
+
 void FirstLaunchView::enterSetup()
 {
 	Languages::fillLanguages(ui->listWidgetLanguage, false);
+	if(!demoAvailabilityCheckStarted)
+	{
+		demoAvailabilityCheckStarted = true;
+		checkDemoDownloadAvailability();
+	}
 	activateTabLanguage();
-}
-
-void FirstLaunchView::setSetupProgress(int progress)
-{
-	ui->buttonTabLanguage->setDisabled(progress < 1);
-	ui->buttonTabDataMigration->setDisabled(progress < 2);
-	ui->buttonTabHeroesData->setDisabled(progress < 3);
-	ui->buttonTabModPreset->setDisabled(progress < 4);
 }
 
 void FirstLaunchView::activateTabLanguage()
 {
-	setSetupProgress(1);
 	ui->installerTabs->setCurrentWidget(ui->pageLanguageSelect);
-	ui->buttonTabLanguage->setChecked(true);
+}
+
+void FirstLaunchView::activateTabWelcome()
+{
+	ui->installerTabs->setCurrentWidget(ui->pageWelcome);
 }
 
 void FirstLaunchView::activateTabDataMigration()
 {
-	setSetupProgress(2);
 	ui->installerTabs->setCurrentWidget(ui->pageDataMigration);
-	ui->buttonTabDataMigration->setChecked(true);
 
 	dataMigrationUpdate();
 }
 
-void FirstLaunchView::activateTabHeroesData()
+void FirstLaunchView::activateTabHeroesData(bool autoAdvance)
 {
-	setSetupProgress(3);
 	ui->installerTabs->setCurrentWidget(ui->pageDataFiles);
-	ui->buttonTabHeroesData->setChecked(true);
 
 	if(heroesDataUpdate(false))
 	{
-		activateTabModPreset();
+		if(autoAdvance)
+			activateTabModPreset();
 		return;
 	}
 
-	QString installPath = getHeroesInstallDir();
-	if(!installPath.isEmpty())
-	{
-		auto reply = QMessageBox::question(this, tr("Heroes III installation found!"), tr("Copy data to VCMI folder?"), QMessageBox::Yes | QMessageBox::No);
-		if(reply == QMessageBox::Yes)
-			copyHeroesData(installPath, false);
-	}
+	detectedHeroesInstallPath = getHeroesInstallDir();
+	ui->groupBoxDataDetected->setVisible(!detectedHeroesInstallPath.isEmpty());
 }
 
 void FirstLaunchView::activateTabModPreset()
 {
-	setSetupProgress(4);
 	ui->installerTabs->setCurrentWidget(ui->pageModPreset);
-	ui->buttonTabModPreset->setChecked(true);
 
 	modPresetUpdate();
+}
+
+void FirstLaunchView::activateTabFinish()
+{
+	ui->installerTabs->setCurrentWidget(ui->pageFinish);
 }
 
 void FirstLaunchView::exitSetup(bool goToMods)
@@ -301,7 +307,7 @@ void FirstLaunchView::dataMigrationUpdate()
 		{
 			const auto required = dataMigration->bytesToCopy();
 			if(required > dataMigration->availableSpace())
-				copyBlocker = tr("Not available: not enough free space, %1 required.").arg(QLocale().formattedDataSize(required));
+				copyBlocker = tr("Not available: %1 of free space is required.").arg(QLocale().formattedDataSize(required));
 		}
 
 		showBlocker(ui->pushButtonMigrationMove, ui->labelMigrationMoveDescr, tr("Recommended. Moves all data to the new location instantly."), dataMigrationBlockerText(dataMigration->moveBlocker()));
@@ -323,7 +329,7 @@ QString FirstLaunchView::dataMigrationBlockerText(DataMigration::Blocker blocker
 	switch(blocker)
 	{
 		case DataMigration::Blocker::LEGACY_UNAVAILABLE:
-			return tr("Not available: old location is a link to a folder that can not be accessed. Connect the drive with this folder and restart the launcher.");
+			return tr("Not available: the old location links to a folder that cannot be accessed. Connect the drive containing this folder and restart the launcher.");
 		case DataMigration::Blocker::DIFFERENT_VOLUME:
 			return tr("Not available: old and new locations are on different drives.");
 		case DataMigration::Blocker::TARGET_NOT_EMPTY:
@@ -390,7 +396,7 @@ void FirstLaunchView::on_pushButtonMigrationFresh_clicked()
 
 void FirstLaunchView::on_pushButtonMigrationBack_clicked()
 {
-	activateTabLanguage();
+	activateTabWelcome();
 }
 
 // Tab Language
@@ -415,58 +421,36 @@ bool FirstLaunchView::heroesDataUpdate(bool checkDemo)
 
 void FirstLaunchView::heroesDataMissing()
 {
-	QPalette newPalette = palette();
-	newPalette.setColor(QPalette::Base, QColor(200, 50, 50));
-	ui->lineEditDataSystem->setPalette(newPalette);
-	ui->lineEditDataUser->setPalette(newPalette);
-
-	ui->labelDataManualTitle->setVisible(true);
-	ui->labelDataManualDescr->setVisible(true);
-	ui->pushButtonDataSearch->setVisible(true);
+	ui->toolButtonDataAdvanced->setVisible(true);
+	ui->frameDataAdvanced->setVisible(ui->toolButtonDataAdvanced->isChecked());
 
 	const bool canUseDataCopy = Helper::canUseFolderPicker();
 
-	ui->labelDataCopyTitle->setVisible(canUseDataCopy);
-	ui->labelDataCopyDescr->setVisible(canUseDataCopy);
-	ui->pushButtonDataCopy->setVisible(canUseDataCopy);
+	ui->groupBoxDataCopy->setVisible(canUseDataCopy);
 
 #ifdef ENABLE_INNOEXTRACT
-	ui->pushButtonGogInstall->setVisible(true);
-	ui->labelDataGogTitle->setVisible(true);
-	ui->labelDataGogDescr->setVisible(true);
+	ui->groupBoxDataGog->setVisible(true);
 #endif
 
 	ui->labelDataFound->setVisible(false);
 	ui->pushButtonDataNext->setEnabled(false);
-	ui->labelDataDemoDescr->setVisible(true);
-	ui->pushButtonDemo->setVisible(true);
+	ui->groupBoxDataDemo->setVisible(demoDownloadAvailable);
 }
 
 void FirstLaunchView::heroesDataDetected()
 {
-	QPalette newPalette = palette();
-	newPalette.setColor(QPalette::Base, QColor(50, 200, 50));
-	ui->lineEditDataSystem->setPalette(newPalette);
-	ui->lineEditDataUser->setPalette(newPalette);
-
-	ui->pushButtonDataSearch->setVisible(false);
-	ui->pushButtonDataCopy->setVisible(false);
-
-	ui->labelDataManualTitle->setVisible(false);
-	ui->labelDataManualDescr->setVisible(false);
-	ui->labelDataCopyTitle->setVisible(false);
-	ui->labelDataCopyDescr->setVisible(false);
+	ui->toolButtonDataAdvanced->setVisible(false);
+	ui->frameDataAdvanced->setVisible(false);
+	ui->groupBoxDataCopy->setVisible(false);
+	ui->groupBoxDataDetected->setVisible(false);
 
 #ifdef ENABLE_INNOEXTRACT
-	ui->pushButtonGogInstall->setVisible(false);
-	ui->labelDataGogTitle->setVisible(false);
-	ui->labelDataGogDescr->setVisible(false);
+	ui->groupBoxDataGog->setVisible(false);
 #endif
 
 	ui->labelDataFound->setVisible(true);
 	ui->pushButtonDataNext->setEnabled(true);
-	ui->labelDataDemoDescr->setVisible(false);
-	ui->pushButtonDemo->setVisible(false);
+	ui->groupBoxDataDemo->setVisible(false);
 	demoDataActive = CModListView::isDemoDataPresent();
 
 	CGeneralTextHandler::detectInstallParameters();
@@ -574,7 +558,7 @@ QString FirstLaunchView::checkFileMagic(const QString &filename, const QString &
 
 #if defined(VCMI_MOBILE)
 	if(!realFilename.endsWith(ext, Qt::CaseInsensitive))
-		return tr("You need to select a %1 file!", "param is file extension").arg(ext);
+		return tr("Select a %1 file.", "param is file extension").arg(ext);
 #endif
 
 	if(realFilename.endsWith(".exe", Qt::CaseInsensitive))
@@ -582,7 +566,7 @@ QString FirstLaunchView::checkFileMagic(const QString &filename, const QString &
 		if(fileSize > 1500000) // 1.5MB
 		{
 			logGlobal->info("Unknown installer selected: %s", filename.toStdString());
-			return tr("Unknown installer selected.\nYou need to select the offline GOG installer.");
+			return tr("The selected file is not a supported installer.\nSelect the offline GOG installer.");
 		}
 
 		const QByteArray data = file.peek(fileSize);
@@ -594,13 +578,13 @@ QString FirstLaunchView::checkFileMagic(const QString &filename, const QString &
 		if(data.contains(magicId))
 		{
 			logGlobal->info("GOG Galaxy detected! Aborting...");
-			return tr("You selected a GOG Galaxy installer. This file does not contain the game. Please download the offline backup game installer instead.");
+			return tr("The selected file is a GOG Galaxy installer and does not contain the game. Download the offline backup installer instead.");
 		}
 	}
 
 	const QByteArray magicFile = file.peek(magic.length());
 	if(!magicFile.startsWith(magic))
-		return tr("You need to select a %1 file!", "param is file extension").arg(filter);
+		return tr("Select a %1 file.", "param is file extension").arg(filter);
 
 	return {};
 }
@@ -679,7 +663,7 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 	const QStringList items = Helper::findFilesForCopy(path);
 	if(items.isEmpty())
 	{
-		QMessageBox::critical(this, tr("Heroes III data not found!"), tr("Failed to detect valid Heroes III data in chosen directory.\nPlease select the directory with installed Heroes III data."));
+		QMessageBox::critical(this, tr("Heroes III data not found"), tr("No valid Heroes III data was found in the selected folder.\nSelect the folder containing your Heroes III installation."));
 		return false;
 	}
 
@@ -712,18 +696,18 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 		if(anySOD) return {};
 
 		if(!anyLOD)
-			return tr("Failed to detect valid Heroes III data in chosen directory.\nPlease select the directory with installed Heroes III data.");
+			return tr("No valid Heroes III data was found in the selected folder.\nSelect the folder containing your Heroes III installation.");
 
 		if(anyHD)
-			return tr("Heroes III: HD Edition files are not supported by VCMI.\nPlease select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.");
+			return tr("Heroes III HD Edition files are not supported by VCMI.\nSelect the folder containing Heroes III Complete or Shadow of Death.");
 
-		return tr("Unknown or unsupported Heroes III version found.\nPlease select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.");
+		return tr("An unknown or unsupported version of Heroes III was found.\nSelect the folder containing Heroes III Complete or Shadow of Death.");
 	};
 
 	const QString err = validate(items);
 	if(!err.isEmpty())
 	{
-		QMessageBox::critical(this, tr("Heroes III data not found!"), err);
+		QMessageBox::critical(this, tr("Heroes III data not found"), err);
 		return false;
 	}
 
@@ -745,7 +729,11 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 
 		if(!created.contains(target))
 		{
-			QDir{}.mkpath(targetRoot.filePath(target));
+			if(!QDir{}.mkpath(targetRoot.filePath(target)))
+			{
+				MessageBoxCustom::critical(this, tr("Failed to import game data"), tr("VCMI could not create the destination folder. Check that the data directory is writable and try again."));
+				return false;
+			}
 			created.insert(target);
 		}
 
@@ -767,7 +755,12 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 		if(QFile::exists(plan[i].destination))
 			QFile::remove(plan[i].destination);
 
-		Helper::performNativeCopy(plan[i].source, plan[i].destination);
+		if(!Helper::performNativeCopy(plan[i].source, plan[i].destination))
+		{
+			logGlobal->error("Failed to copy '%s' -> '%s'", plan[i].source.toStdString(), plan[i].destination.toStdString());
+			MessageBoxCustom::critical(this, tr("Failed to import game data"), tr("VCMI could not copy %1. Check that the source files are accessible, that the data directory is writable and that enough storage space is available.").arg(QFileInfo(plan[i].source).fileName()));
+			return false;
+		}
 
 		logGlobal->info("Copying '%s' -> '%s'", plan[i].source.toStdString(), plan[i].destination.toStdString());
 	}
@@ -827,7 +820,12 @@ void FirstLaunchView::extractGogDataAsync(QString filePathBin, QString filePathE
 
 		// 2) Copy selected files into tmp
 		logGlobal->info("Performing native copy...");
-		Helper::performNativeCopy(filePathExe, tmpFileExe);
+		if(!Helper::performNativeCopy(filePathExe, tmpFileExe))
+		{
+			MessageBoxCustom::critical(this, tr("Failed to prepare installer"), tr("VCMI could not copy the selected installer to its temporary directory. Check that the file is accessible and that enough storage space is available."));
+			tempDir.removeRecursively();
+			return;
+		}
 
 		if(needPostCopyCheckExe)
 		{
@@ -840,7 +838,12 @@ void FirstLaunchView::extractGogDataAsync(QString filePathBin, QString filePathE
 			}
 		}
 
-		Helper::performNativeCopy(filePathBin, tmpFileBin);
+		if(!Helper::performNativeCopy(filePathBin, tmpFileBin))
+		{
+			MessageBoxCustom::critical(this, tr("Failed to prepare installer"), tr("VCMI could not copy the selected installer data to its temporary directory. Check that the file is accessible and that enough storage space is available."));
+			tempDir.removeRecursively();
+			return;
+		}
 
 		if(needPostCopyCheckBin)
 		{
@@ -893,15 +896,15 @@ void FirstLaunchView::extractGogDataAsync(QString filePathBin, QString filePathE
 			if(!errorText.isEmpty())
 			{
 				logGlobal->error("GOG installer extraction failure! Reason: %s", errorText.toStdString());
-				MessageBoxCustom::critical(this, tr("Extracting error!"), errorText, QMessageBox::Ok, QMessageBox::Ok);
+				MessageBoxCustom::critical(this, tr("Failed to extract installer"), errorText, QMessageBox::Ok, QMessageBox::Ok);
 				if(!hashError.isEmpty())
 				{
 					logGlobal->error("Hash error: %s", hashError.toStdString());
-					MessageBoxCustom::critical(this, tr("Hash error!"), hashError, QMessageBox::Ok, QMessageBox::Ok);
+					MessageBoxCustom::critical(this, tr("Failed to verify files"), hashError, QMessageBox::Ok, QMessageBox::Ok);
 				}
 			}
 			else
-				MessageBoxCustom::critical(this, tr("No Heroes III data!"), tr("Selected files do not contain Heroes III data!"), QMessageBox::Ok, QMessageBox::Ok);
+				MessageBoxCustom::critical(this, tr("Heroes III data not found"), tr("The selected files do not contain Heroes III data."), QMessageBox::Ok, QMessageBox::Ok);
 			tempDir.removeRecursively();
 			return;
 		}
@@ -953,7 +956,7 @@ void FirstLaunchView::loadModPresets()
 		{
 			"vcmi-extras",
 			QT_TRANSLATE_NOOP("FirstLaunchView", "VCMI Extras"),
-			QT_TRANSLATE_NOOP("FirstLaunchView", "Adds interface and gameplay improvements such as a better interface for random maps, revisit and search buttons for the adventure map, quick exchange for heroes, bonus and immunity icons, and actions in battle"),
+			QT_TRANSLATE_NOOP("FirstLaunchView", "Adds interface and gameplay improvements. These include a better random map interface, revisit and search buttons on the adventure map, quick hero exchange, bonus and immunity icons and additional battle actions"),
 			true
 		},
 		{
@@ -969,12 +972,12 @@ void FirstLaunchView::loadModPresets()
 		{
 			"tides-of-war",
 			QT_TRANSLATE_NOOP("FirstLaunchView", "Tides of War"),
-			QT_TRANSLATE_NOOP("FirstLaunchView", "A feature-rich expansion that expands gameplay with one alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells")
+			QT_TRANSLATE_NOOP("FirstLaunchView", "Adds an alternative unit to each of the nine standard towns along with new neutral creatures, creature banks, skills and spells")
 		},
 		{
 			"fallen-of-the-depth",
 			QT_TRANSLATE_NOOP("FirstLaunchView", "Fallen of the Depth"),
-			QT_TRANSLATE_NOOP("FirstLaunchView", "Descend into the underground realm and uncover Casemate — a new faction where mushrooms, stone and rune magic thrive in the dark, created for VCMI")
+			QT_TRANSLATE_NOOP("FirstLaunchView", "Descend into the underground realm and discover Casemate, a faction that uses mushrooms, stone and rune magic to thrive in the dark")
 		},
 		{
 			"tears-of-ashan",
@@ -1007,6 +1010,8 @@ void FirstLaunchView::createModPresetWidgets()
 		auto description = std::make_unique<QLabel>(ui->scrollAreaPresetModsContents);
 		description->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 		description->setWordWrap(true);
+		description->setProperty("wizardPanel", true);
+		description->setMargin(8);
 
 		ui->gridLayoutModsPreset->addWidget(button.get(), row, 0);
 		ui->gridLayoutModsPreset->addWidget(description.get(), row, 1);
@@ -1050,9 +1055,11 @@ void FirstLaunchView::modPresetUpdate()
 		canInstallPreset |= canInstall;
 	}
 
-	// we can't install anything - either repository checkout is off or all recommended mods are already installed
-	if(demoDataActive || (!canTrans && !canInstallPreset))
-		exitSetup(false);
+	modPresetAvailable = !demoDataActive && (canTrans || canInstallPreset);
+
+	// Skip an empty selection page, but keep the final setup summary available.
+	if(!modPresetAvailable)
+		activateTabFinish();
 }
 
 QString FirstLaunchView::findTranslationModName()
@@ -1095,10 +1102,23 @@ bool FirstLaunchView::checkCanInstallMod(const QString & modID)
 
 void FirstLaunchView::on_pushButtonPresetBack_clicked()
 {
-	activateTabHeroesData();
+	activateTabHeroesData(false);
 }
 
 void FirstLaunchView::on_pushButtonPresetNext_clicked()
+{
+	activateTabFinish();
+}
+
+void FirstLaunchView::on_pushButtonFinishBack_clicked()
+{
+	if(modPresetAvailable)
+		activateTabModPreset();
+	else
+		activateTabHeroesData(false);
+}
+
+void FirstLaunchView::on_pushButtonFinish_clicked()
 {
 	QStringList modsToInstall;
 
@@ -1124,4 +1144,14 @@ void FirstLaunchView::on_pushButtonDiscord_clicked()
 void FirstLaunchView::on_pushButtonGithub_clicked()
 {
 	QDesktopServices::openUrl(QUrl("https://github.com/vcmi/vcmi"));
+}
+
+void FirstLaunchView::on_pushButtonDocumentation_clicked()
+{
+	QDesktopServices::openUrl(QUrl("https://vcmi.eu/faq/"));
+}
+
+void FirstLaunchView::on_pushButtonBugreport_clicked()
+{
+	QDesktopServices::openUrl(QUrl("https://github.com/vcmi/vcmi/issues"));
 }
