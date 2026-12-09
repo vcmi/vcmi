@@ -99,7 +99,7 @@ TEST_F(DataMigrationTest, CopyFailureIsReported)
 {
 	write(legacy / "Mods" / "unreadable.zip", "mod");
 	bfs::permissions(legacy / "Mods" / "unreadable.zip", bfs::perms::no_perms);
-	if(std::ifstream(legacy / "Mods" / "unreadable.zip").is_open())
+	if(std::ifstream((legacy / "Mods" / "unreadable.zip").string()).is_open())
 		GTEST_SKIP() << "file permissions are not enforced for this user";
 
 	EXPECT_THROW(DataMigration(legacy, target).copy([](float){}), bfs::filesystem_error);
