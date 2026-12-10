@@ -36,6 +36,7 @@
 #include "../../lib/spells/ISpellMechanics.h"
 #include "../../lib/spells/Problem.h"
 #include "../../lib/spells/CSpell.h"
+#include "../../lib/texts/Languages.h"
 
 #include <vstd/RNG.h>
 
@@ -866,7 +867,7 @@ void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const
 
 		if(!multipleTargets && defender)
 		{
-			const std::string textID = attackerState->getCount() == 1 ? "vcmi.battleWindow.log.damageToTarget" : "vcmi.battleWindow.log.damageToTarget.plural";
+			const std::string textID = Languages::getPluralFormTextID(Languages::getPreferredLanguage(), attackerState->getCount(), "vcmi.battleWindow.log.damageToTarget");
 			MetaString damageToTarget = MetaString::createFromTextID(textID);
 			damageToTarget.replaceName(attackerState->creatureId(), attackerState->getCount());
 			damageToTarget.replaceNumber(totalDamage);
