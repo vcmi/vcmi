@@ -353,6 +353,10 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 		return drawn;
 	}
 
+	// the 1x image is on the GPU only to replace upscales while they are pending, and none is pending any more
+	if (scalingFactor > 1)
+		scaled[1].body->releaseTexture();
+
 	auto & variant = scaled.at(scalingFactor);
 	bool drawn = true;
 
