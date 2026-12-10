@@ -83,7 +83,7 @@ public:
 	void computeSidePanelSizes();
 
 	void detectPreferredLanguage();
-	void enterSetup();
+	void enterSetup(bool showGameData = false);
 	void exitSetup(bool goToMods);
 	void switchToModsTab();
 	void switchToStartTab();

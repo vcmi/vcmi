@@ -331,11 +331,11 @@ void MainWindow::detectPreferredLanguage()
 	}
 }
 
-void MainWindow::enterSetup()
+void MainWindow::enterSetup(bool showGameData)
 {
 	ui->sidePanel->setVisible(false);
 	ui->tabListWidget->setCurrentIndex(TabRows::SETUP);
-	ui->setupView->enterSetup();
+	ui->setupView->enterSetup(showGameData);
 }
 
 void MainWindow::exitSetup(bool goToMods)

@@ -20,6 +20,10 @@ QFrame[wizardPanel="true"] {
  border: 1px solid palette(midlight);
  border-radius: 3px;
 }
+QFrame[wizardWarning="true"] {
+ color: #b85c00;
+ font-weight: bold;
+}
 QGroupBox {
  font-weight: bold;
  margin-top: 1.2em;
@@ -671,8 +675,14 @@ QPushButton {
            </layout>
           </widget>
          </item>
-         <item row="11" column="0" colspan="3">
+         <item row="0" column="0" colspan="3">
           <widget class="QLabel" name="labelDataFound">
+           <property name="wizardPanel" stdset="0">
+            <bool>true</bool>
+           </property>
+           <property name="wizardWarning" stdset="0">
+            <bool>true</bool>
+           </property>
            <property name="sizePolicy">
             <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
              <horstretch>100</horstretch>
@@ -680,10 +690,13 @@ QPushButton {
             </sizepolicy>
            </property>
            <property name="text">
-            <string>Heroes III game data is ready.</string>
+             <string/>
            </property>
            <property name="wordWrap">
             <bool>true</bool>
+           </property>
+           <property name="margin">
+            <number>8</number>
            </property>
           </widget>
          </item>

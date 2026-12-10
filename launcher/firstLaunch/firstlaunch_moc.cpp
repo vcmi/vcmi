@@ -194,7 +194,8 @@ void FirstLaunchView::onInstallFinished()
 {
 	demoOverlay->deleteLater();
 	demoOverlay = nullptr;
-	heroesDataUpdate(true);
+	if(heroesDataUpdate(true))
+		on_pushButtonDataNext_clicked();
 }
 
 void FirstLaunchView::onInstallError()
@@ -229,7 +230,7 @@ void FirstLaunchView::setDemoDownloadAvailable(bool available)
 		ui->groupBoxDataDemo->setVisible(available);
 }
 
-void FirstLaunchView::enterSetup()
+void FirstLaunchView::enterSetup(bool showGameData)
 {
 	Languages::fillLanguages(ui->listWidgetLanguage, false);
 	if(!demoAvailabilityCheckStarted)
@@ -237,7 +238,10 @@ void FirstLaunchView::enterSetup()
 		demoAvailabilityCheckStarted = true;
 		checkDemoDownloadAvailability();
 	}
-	activateTabLanguage();
+	if(showGameData)
+		activateTabHeroesData(false);
+	else
+		activateTabLanguage();
 }
 
 void FirstLaunchView::activateTabLanguage()
@@ -261,7 +265,7 @@ void FirstLaunchView::activateTabHeroesData(bool autoAdvance)
 {
 	ui->installerTabs->setCurrentWidget(ui->pageDataFiles);
 
-	if(heroesDataUpdate(false))
+	if(heroesDataUpdate(false) && !demoDataActive)
 	{
 		if(autoAdvance)
 			activateTabModPreset();
@@ -412,6 +416,10 @@ void FirstLaunchView::languageSelected(const QString & selectedLanguage)
 bool FirstLaunchView::heroesDataUpdate(bool checkDemo)
 {
 	bool detected = heroesDataDetect(checkDemo);
+	mergedDemoDataActive = CModListView::isMergedDemoDataPresent();
+	demoDataActive = CModListView::isDemoDataPresent() || mergedDemoDataActive;
+	detected = detected || demoDataActive;
+
 	if(detected)
 		heroesDataDetected();
 	else
@@ -421,6 +429,8 @@ bool FirstLaunchView::heroesDataUpdate(bool checkDemo)
 
 void FirstLaunchView::heroesDataMissing()
 {
+	demoDataActive = false;
+	mergedDemoDataActive = false;
 	ui->toolButtonDataAdvanced->setVisible(true);
 	ui->frameDataAdvanced->setVisible(ui->toolButtonDataAdvanced->isChecked());
 
@@ -439,6 +449,12 @@ void FirstLaunchView::heroesDataMissing()
 
 void FirstLaunchView::heroesDataDetected()
 {
+	if(demoDataActive)
+	{
+		heroesDemoDataDetected();
+		return;
+	}
+
 	ui->toolButtonDataAdvanced->setVisible(false);
 	ui->frameDataAdvanced->setVisible(false);
 	ui->groupBoxDataCopy->setVisible(false);
@@ -448,10 +464,25 @@ void FirstLaunchView::heroesDataDetected()
 	ui->groupBoxDataGog->setVisible(false);
 #endif
 
-	ui->labelDataFound->setVisible(true);
+	ui->labelDataFound->setVisible(false);
 	ui->pushButtonDataNext->setEnabled(true);
 	ui->groupBoxDataDemo->setVisible(false);
-	demoDataActive = CModListView::isDemoDataPresent();
+
+	CGeneralTextHandler::detectInstallParameters();
+}
+
+void FirstLaunchView::heroesDemoDataDetected()
+{
+	ui->toolButtonDataAdvanced->setVisible(true);
+	ui->frameDataAdvanced->setVisible(ui->toolButtonDataAdvanced->isChecked());
+	ui->groupBoxDataCopy->setVisible(Helper::canUseFolderPicker());
+#ifdef ENABLE_INNOEXTRACT
+	ui->groupBoxDataGog->setVisible(true);
+#endif
+	ui->labelDataFound->setVisible(true);
+	ui->labelDataFound->setText(tr("You are currently using demo game data. Import Heroes III Complete or Shadow of Death to access the full game."));
+	ui->pushButtonDataNext->setEnabled(true);
+	ui->groupBoxDataDemo->setVisible(false);
 
 	CGeneralTextHandler::detectInstallParameters();
 }
@@ -711,8 +742,22 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 		return false;
 	}
 
-	// 3) Plan destination, create target dirs on demand
 	QDir targetRoot = pathToQString(VCMIDirs::get().userDataPath());
+	if(demoDataActive)
+	{
+		for(const QString & folder : {"Data", "Maps", "Mp3", "Video"})
+		{
+			QDir demoDir(targetRoot.filePath(folder));
+			if(demoDir.exists() && !demoDir.removeRecursively())
+			{
+				MessageBoxCustom::critical(this, tr("Failed to replace demo data"), tr("VCMI could not remove the existing demo data. Check that the data directory is writable and try again."));
+				return false;
+			}
+		}
+		heroesDataMissing();
+	}
+
+	// 3) Plan destination, create target dirs on demand
 	QSet<QString> created;
 
 	struct CopyItem { QString source, destination; };
@@ -768,6 +813,8 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 	// 5) Optional cleanup
 	if(removeSource)
 		QDir(path).removeRecursively();
+	if(!CModListView::isMergedDemoDataPresent())
+		getModView()->doUninstallMod("demo-support", true);
 
 	return true;
 }
@@ -954,6 +1001,12 @@ void FirstLaunchView::loadModPresets()
 {
 	modPresets = {
 		{
+			"demo-support",
+			QT_TRANSLATE_NOOP("FirstLaunchView", "Heroes III Merged Demo"),
+			QT_TRANSLATE_NOOP("FirstLaunchView", "Adds support for the Heroes III demo that combines data from the Windows and macOS demos."),
+			true
+		},
+		{
 			"vcmi-extras",
 			QT_TRANSLATE_NOOP("FirstLaunchView", "VCMI Extras"),
 			QT_TRANSLATE_NOOP("FirstLaunchView", "Adds interface and gameplay improvements. These include a better random map interface, revisit and search buttons on the adventure map, quick hero exchange, bonus and immunity icons and additional battle actions"),
@@ -989,6 +1042,7 @@ void FirstLaunchView::loadModPresets()
 
 void FirstLaunchView::createModPresetWidgets()
 {
+	requiredPresetGroup = std::make_unique<QButtonGroup>();
 	int row = 2;
 	for(auto & preset : modPresets)
 	{
@@ -1006,6 +1060,8 @@ void FirstLaunchView::createModPresetWidgets()
 		button->setChecked(preset.checkedByDefault);
 		button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
 		button->setAutoRaise(false);
+		if(preset.modID == "demo-support")
+			requiredPresetGroup->addButton(button.get());
 
 		auto description = std::make_unique<QLabel>(ui->scrollAreaPresetModsContents);
 		description->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
@@ -1049,13 +1105,13 @@ void FirstLaunchView::modPresetUpdate()
 
 	for(const auto & preset : modPresets)
 	{
-		const bool canInstall = checkCanInstallMod(preset.modID);
+		const bool canInstall = checkCanInstallPreset(preset.modID);
 		preset.button->setVisible(canInstall);
 		preset.descriptionLabel->setVisible(canInstall);
 		canInstallPreset |= canInstall;
 	}
 
-	modPresetAvailable = !demoDataActive && (canTrans || canInstallPreset);
+	modPresetAvailable = canTrans || canInstallPreset;
 
 	// Skip an empty selection page, but keep the final setup summary available.
 	if(!modPresetAvailable)
@@ -1084,6 +1140,21 @@ bool FirstLaunchView::checkCanInstallTranslation()
 	return checkCanInstallMod(modName);
 }
 
+bool FirstLaunchView::checkCanInstallPreset(const QString & modID)
+{
+	if(modID == "demo-support")
+		return checkCanInstallMergedDemo();
+	if(demoDataActive && !mergedDemoDataActive)
+		return false;
+
+	return checkCanInstallMod(modID);
+}
+
+bool FirstLaunchView::checkCanInstallMergedDemo()
+{
+	return mergedDemoDataActive && checkCanInstallMod("demo-support");
+}
+
 CModListView * FirstLaunchView::getModView()
 {
 	auto * mainWindow = dynamic_cast<MainWindow *>(QApplication::activeWindow());
@@ -1102,7 +1173,10 @@ bool FirstLaunchView::checkCanInstallMod(const QString & modID)
 
 void FirstLaunchView::on_pushButtonPresetBack_clicked()
 {
-	activateTabHeroesData(false);
+	if(demoDataActive)
+		activateTabHeroesData(false);
+	else
+		on_pushButtonDataBack_clicked();
 }
 
 void FirstLaunchView::on_pushButtonPresetNext_clicked()
@@ -1114,8 +1188,10 @@ void FirstLaunchView::on_pushButtonFinishBack_clicked()
 {
 	if(modPresetAvailable)
 		activateTabModPreset();
-	else
+	else if(demoDataActive)
 		activateTabHeroesData(false);
+	else
+		on_pushButtonDataBack_clicked();
 }
 
 void FirstLaunchView::on_pushButtonFinish_clicked()
@@ -1126,7 +1202,7 @@ void FirstLaunchView::on_pushButtonFinish_clicked()
 		modsToInstall.push_back(findTranslationModName());
 
 	for(const auto & preset : modPresets)
-		if(preset.button->isChecked() && checkCanInstallMod(preset.modID))
+		if(preset.button->isChecked() && checkCanInstallPreset(preset.modID))
 			modsToInstall.push_back(preset.modID);
 
 	bool goToMods = !modsToInstall.empty();

@@ -20,6 +20,7 @@ class FirstLaunchView;
 
 class CModListView;
 class ProgressOverlay;
+class QButtonGroup;
 
 class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 {
@@ -28,6 +29,7 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	std::unique_ptr<DemoInstaller> demo;
 	ProgressOverlay * demoOverlay = nullptr;
 	bool demoDataActive = false;
+	bool mergedDemoDataActive = false;
 	bool demoDownloadAvailable = false;
 	bool demoAvailabilityCheckStarted = false;
 	bool modPresetAvailable = false;
@@ -66,6 +68,7 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 
 	void heroesDataMissing();
 	void heroesDataDetected();
+	void heroesDemoDataDetected();
 
 	QString getHeroesInstallDir();
 	void extractGogData();
@@ -88,8 +91,10 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	};
 
 	QVector<ModPreset> modPresets;
+	std::unique_ptr<QButtonGroup> requiredPresetGroup;
 
 	void modPresetUpdate();
+	bool checkCanInstallPreset(const QString & modID);
 	void loadModPresets();
 	void createModPresetWidgets();
 	void updateModPresetTexts();
@@ -97,13 +102,14 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	QString findTranslationModName();
 
 	bool checkCanInstallTranslation();
+	bool checkCanInstallMergedDemo();
 	bool checkCanInstallMod(const QString & modID);
 
 public:
 	explicit FirstLaunchView(QWidget * parent = nullptr);
 	~FirstLaunchView() override;
 
-	void enterSetup();
+	void enterSetup(bool showGameData = false);
 
 	// Tab Heroes III Data
 	bool heroesDataUpdate(bool checkDemo);
