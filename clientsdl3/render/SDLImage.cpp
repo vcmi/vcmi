@@ -223,15 +223,23 @@ bool SDLImageShared::scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * pa
 	Point destScale = Point(surf->w, surf->h) * scaleTo / dimensions();
 	Point marginsScaled = margins * scaleTo / dimensions();
 
+	// src selects an area of the mirrored image, which is the mirrored area of this image
+	const Rect window = src ? *src : Rect(Point(0, 0), scaleTo);
+	Rect unflippedWindow = window;
+	if(flip.x)
+		unflippedWindow.x = scaleTo.x - window.x - window.w;
+	if(flip.y)
+		unflippedWindow.y = scaleTo.y - window.y - window.h;
+
 	if(src)
 	{
-		Rect srcUnscaled(Point(src->topLeft() * dimensions() / scaleTo), Point(src->dimensions() * dimensions() / scaleTo));
+		Rect srcUnscaled(Point(unflippedWindow.topLeft() * dimensions() / scaleTo), Point(unflippedWindow.dimensions() * dimensions() / scaleTo));
 
 		if(srcUnscaled.x < margins.x)
-			destShift.x += marginsScaled.x - src->x;
+			destShift.x += marginsScaled.x - unflippedWindow.x;
 
 		if(srcUnscaled.y < margins.y)
-			destShift.y += marginsScaled.y - src->y;
+			destShift.y += marginsScaled.y - unflippedWindow.y;
 
 		sourceRect = Rect(srcUnscaled).intersect(Rect(margins.x, margins.y, surf->w, surf->h));
 
@@ -243,13 +251,12 @@ bool SDLImageShared::scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * pa
 	else
 		destShift = marginsScaled;
 
-	// mirroring moves the cropped-away margin to the opposite side. Only reached without a source
-	// rectangle, which is what ScalableImageShared asks to mirror.
+	// mirroring moves the drawn part to the opposite side of the window
 	if(flip.x)
-		destShift.x = scaleTo.x - destScale.x - destShift.x;
+		destShift.x = window.w - destScale.x - destShift.x;
 
 	if(flip.y)
-		destShift.y = scaleTo.y - destScale.y - destShift.y;
+		destShift.y = window.h - destScale.y - destShift.y;
 
 	destShift += dest;
 
