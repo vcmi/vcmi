@@ -207,6 +207,11 @@ bool BAI::maybeCastSpell(const CStack * astack, const BattleID & bid)
 	if(battle->battleCanCastSpell(hero, spells::Mode::HERO) != ESpellCastProblem::OK)
 		return false;
 
+	// getBattleAIAction() here is called to here only to force a
+	// side-effect: evaluator.selectStackAction() sets `cachedAttack`
+	// which is used by attemptCastingSpell().
+	getBattleAIAction(astack, bid);
+
 	logger.debug("Attempting a BattleAI spellcast");
 	return getBattleAIEvaluator(astack, bid)->attemptCastingSpell(astack);
 }
