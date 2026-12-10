@@ -122,7 +122,7 @@ public:
 	bool getAsyncUpscale() const override;
 	void allowPixelRelease() const override;
 	bool isLost() const override;
-	void releaseTexture() const override;
+	void releaseTexture(SDL_Palette * palette) const override;
 
 	const SDL_Palette * getPalette() const override;
 
