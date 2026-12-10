@@ -125,14 +125,11 @@ void DangerHitMapAnalyzer::updateHitMap()
 	auto mapSize = aiNk->cc->getMapSize();
 	auto & hitMap = sharedHitMap().nodes;
 
-	// threats of another player may be on any tile, while our own are only renewed on visible ones below
-	if(sharedHitMap().owner != this)
-	{
-		resizeTileArray(hitMap, mapSize);
-		for(auto * node = hitMap.data(); node != hitMap.data() + hitMap.num_elements(); ++node)
-			node->reset();
-		sharedHitMap().owner = this;
-	}
+	// threats are computed from enemy heroes the player sees now, so those left on fogged tiles would be stale
+	resizeTileArray(hitMap, mapSize);
+	for(auto * node = hitMap.data(); node != hitMap.data() + hitMap.num_elements(); ++node)
+		node->reset();
+	sharedHitMap().owner = this;
 
 	enemyHeroAccessibleObjects.clear();
 	townThreats.clear();
@@ -177,10 +174,6 @@ void DangerHitMapAnalyzer::updateHitMap()
 				approachingThreats[hero.first->visitablePos()];
 		}
 	}
-
-	foreach_visible_tile_pos(*aiNk->cc, [&](const int3 & pos){
-		hitMap[pos.x][pos.y][pos.z].reset();
-	});
 
 	for(auto pair : heroes)
 	{
