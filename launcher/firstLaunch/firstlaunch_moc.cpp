@@ -86,8 +86,11 @@ FirstLaunchView::FirstLaunchView(QWidget * parent)
 	});
 
 	Helper::enableScrollBySwiping(ui->listWidgetLanguage);
+	Helper::enableScrollBySwiping(ui->scrollAreaWelcome);
 	Helper::enableScrollBySwiping(ui->scrollAreaData);
 	Helper::enableScrollBySwiping(ui->scrollAreaPresetMods);
+	Helper::enableScrollBySwiping(ui->scrollAreaFinish);
+	Helper::enableScrollBySwiping(ui->scrollAreaMigration);
 
 #ifdef VCMI_MOBILE
 	// This directory is not accessible to players without rooting of their device
