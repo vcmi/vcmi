@@ -58,6 +58,9 @@ struct DLL_LINKAGE CGPathNode
 {
 	using ELayer = EPathfindingLayer;
 
+	/// Generations of CPathsInfo wrap around before they reach this value
+	static constexpr uint32_t GENERATION_LIMIT = 1u << 30;
+
 	CGPathNode * theNodeBefore;
 
 	int3 coord; //coordinates
@@ -65,12 +68,12 @@ struct DLL_LINKAGE CGPathNode
 
 	float cost; //total cost of the path to this tile measured in turns with fractions
 	int moveRemains; //remaining movement points after hero reaches the tile
+	uint32_t generation : 30 = 0;
+	uint32_t locked : 1; ///< node was taken from the pathfinder queue, its cost is final
+	uint32_t queued : 1; ///< node has an entry with its current cost in the pathfinder queue
 	ui8 turns; //how many turns we have to wait before reaching the tile - 0 means current turn
 	EPathAccessibility accessible;
 	EPathNodeAction action;
-	bool locked; ///< node was taken from the pathfinder queue, its cost is final
-	bool queued; ///< node waits in the pathfinder queue
-	uint32_t generation = 0;
 
 	CGPathNode()
 		: coord(-1),
