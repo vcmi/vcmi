@@ -37,7 +37,9 @@ QGroupBox * {
  font-weight: normal;
 }
 QLineEdit#lineEditDataUser,
-QLineEdit#lineEditDataSystem {
+QLineEdit#lineEditDataSystem,
+QLineEdit#lineEditMigrationLegacy,
+QLineEdit#lineEditMigrationTarget {
  background-color: palette(window);
 }
 QPushButton {
@@ -1277,6 +1279,9 @@ QPushButton {
          <property name="text">
           <string>VCMI no longer stores data in the Documents folder. Cloud services such as OneDrive can cause errors when synchronizing files used by VCMI. Existing VCMI data was found in the old location.</string>
          </property>
+         <property name="alignment">
+          <set>Qt::AlignmentFlag::AlignCenter</set>
+         </property>
          <property name="wordWrap">
           <bool>true</bool>
          </property>
@@ -1325,6 +1330,12 @@ QPushButton {
        </item>
        <item row="4" column="1" colspan="1">
         <widget class="QLabel" name="labelMigrationMoveDescr">
+         <property name="wizardPanel" stdset="0">
+          <bool>true</bool>
+         </property>
+         <property name="margin">
+          <number>8</number>
+         </property>
          <property name="text">
           <string notr="true"/>
          </property>
@@ -1342,6 +1353,12 @@ QPushButton {
        </item>
        <item row="5" column="1" colspan="1">
         <widget class="QLabel" name="labelMigrationCopyDescr">
+         <property name="wizardPanel" stdset="0">
+          <bool>true</bool>
+         </property>
+         <property name="margin">
+          <number>8</number>
+         </property>
          <property name="text">
           <string notr="true"/>
          </property>
@@ -1359,6 +1376,12 @@ QPushButton {
        </item>
        <item row="6" column="1" colspan="1">
         <widget class="QLabel" name="labelMigrationFreshDescr">
+         <property name="wizardPanel" stdset="0">
+          <bool>true</bool>
+         </property>
+         <property name="margin">
+          <number>8</number>
+         </property>
          <property name="text">
           <string>Sets up VCMI from scratch without using the old data. Your existing data and saved games remain in the Documents folder.</string>
          </property>
