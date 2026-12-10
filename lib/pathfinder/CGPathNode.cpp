@@ -96,7 +96,7 @@ void CPathsInfo::prepareForReuse(const CGHeroInstance * hero_)
 void CPathsInfo::beginSearch()
 {
 	++currentGeneration;
-	if(currentGeneration != 0)
+	if(currentGeneration != CGPathNode::GENERATION_LIMIT)
 		return;
 
 	// fresh memory instead of clearing every node, which would make all pages resident
