@@ -123,7 +123,8 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	pathfinderOptions.useTeleportOneWayRandom = false;
 	pathfinderOptions.useCastleGate = true;
 
-	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions, sharedState->pathsInfoPool);
+	// heroes are processed one after another, so paths of earlier ones are rarely requested again before the next invalidation
+	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions, sharedState->pathsInfoPool, 2);
 
 	if(canUseOpenMap(cc, playerID))
 	{
