@@ -75,6 +75,9 @@ public:
 	std::shared_ptr<CGCreature> chooseGuard(si32 strength, bool zoneGuard = false);
 	bool addGuard(rmg::Object & object, si32 strength, bool zoneGuard = false);
 	void placeObject(rmg::Object & object, bool guarded, bool updateDistance, bool createRoad = false);
+	/// Lowers nearest-object distances around `object` in this zone and adjacent zones, without counting it as a placed object.
+	/// Objects placed next to another one (mine resources) use it directly: they belong to that object's pile.
+	void updateDistancesAround(const rmg::Object & object);
 	/// Number of placeObject calls on this manager that updated distances (a guarded object counts once)
 	size_t getPlacedObjectsCount() const;
 

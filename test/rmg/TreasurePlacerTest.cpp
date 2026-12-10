@@ -170,15 +170,15 @@ TEST(TreasurePlacerTest, TreasureMinDistanceClampsTierMin)
 	EXPECT_FLOAT_EQ(treasureMinDistance(50000, 3, 0, 3600), std::sqrt(1000.0f));
 }
 
-TEST(TreasurePlacerTest, TreasureMinDistanceNeverBelowOne)
+TEST(TreasurePlacerTest, TreasureMinDistanceNeverBelowThree)
 {
 	/*
-	 * Asserts: the threshold never drops below 1, however dense the zone.
-	 * Pass: 1 for min 100, density 21 plus 18 objects in 3600 tiles.
-	 * Fail: a value below 1, which would let piles touch.
+	 * Asserts: the squared threshold never drops below 3, however dense the zone.
+	 * Pass: 3 for min 100, density 21 plus 18 objects in 3600 tiles.
+	 * Fail: a value of 2 or less, which lets a pile touch another object diagonally (squared distance 2).
 	 */
 
-	EXPECT_FLOAT_EQ(treasureMinDistance(100, 21, 18, 3600), 1.0f);
+	EXPECT_FLOAT_EQ(treasureMinDistance(100, 21, 18, 3600), 3.0f);
 }
 
 TEST(TreasurePlacerTest, TreasureMinDistanceIgnoresPreplacedObjectsInEmptyArea)

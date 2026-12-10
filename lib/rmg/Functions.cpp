@@ -474,7 +474,8 @@ float treasureMinDistance(ui32 tierMin, int cumulativeDensity, size_t preplacedO
 	const float preplacedDensity = zoneArea ? DENSITY_CONSTANT * preplacedObjects / zoneArea : 0.0f;
 	const float density = cumulativeDensity + preplacedDensity;
 
-	return std::max<float>(std::sqrt(std::min<ui32>(tierMin, 30000) / 10.0f / density), 1.0f);
+	// Squared distance: 3 is the smallest value that keeps an empty tile between objects, diagonals included
+	return std::max<float>(std::sqrt(std::min<ui32>(tierMin, 30000) / 10.0f / density), 3.0f);
 }
 
 bool canJoinTreasurePile(const ObjectInfo & candidate, const std::vector<ObjectInfo *> & pile)

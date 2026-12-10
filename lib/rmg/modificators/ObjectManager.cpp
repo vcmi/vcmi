@@ -438,7 +438,7 @@ rmg::Path ObjectManager::placeAndConnectObject(const rmg::Area & searchArea, con
 		{
 			const auto & guardedArea = obj.instances().back()->getAccessibleArea();
 			accessibleArea.intersect(guardedArea);
-			accessibleArea.add(obj.instances().back()->getPosition(true));
+			accessibleArea.add(obj.instances().back()->getVisitablePosition());
 		}
 
 		rmg::Path path = rmg::Path::invalid();
@@ -446,7 +446,7 @@ rmg::Path ObjectManager::placeAndConnectObject(const rmg::Area & searchArea, con
 		{
 			const auto & guardedArea = obj.instances().back()->getAccessibleArea();
 			const auto & unguardedArea = obj.getAccessibleArea(isGuarded);
-			const int3 guardPosition = obj.instances().back()->getPosition(true);
+			const int3 guardPosition = obj.instances().back()->getVisitablePosition();
 			path = zone.searchPath(accessibleArea, onlyStraight, [&guardedArea, &unguardedArea, &obj, guardPosition](const int3 & t)
 			{
 				if(unguardedArea.contains(t) && !guardedArea.contains(t))
@@ -539,25 +539,6 @@ bool ObjectManager::placeRequiredObject(const RequiredObjectInfo & info, const P
 	}
 
 	zone.connectPath(path);
-
-	for(const auto & nearby : nearbyObjects)
-	{
-		if(nearby.nearbyTarget != nearby.obj.get())
-			continue;
-
-		rmg::Object rmgNearObject(nearby.obj);
-		rmg::Area possibleArea(rmgObject.instances().front()->getBlockedArea().getBorderOutside());
-		possibleArea.intersect(zone.areaPossible().get());
-		if(possibleArea.empty())
-		{
-			rmgNearObject.clear();
-			continue;
-		}
-
-		rmgNearObject.setPosition(*RandomGeneratorUtil::nextItem(possibleArea.getTiles(), zone.getRand()));
-		placeObject(rmgNearObject, false, false, nearby.createRoad);
-	}
-
 	return true;
 }
 
@@ -591,12 +572,14 @@ bool ObjectManager::createRequiredObjects()
 			return false;
 	}
 
-	const PlacementPreference nearCentre = [this](const rmg::Object & obj, const int3 & tile)
+	// Within 12 tiles of the zone centre (the main town) if possible: any valid tile inside is equally likely,
+	// otherwise the nearest valid tile outside
+	const PlacementPreference nearCentre = [this](const rmg::Object & obj, const int3 &)
 	{
-		float dist = obj.getArea().distanceSqr(zone.getPos());
-		dist *= (dist > 12.f * 12.f) ? 10.f : 1.f; //tiles closer 12 are preferable
-		dist = 1000000.f - dist; //some big number
-		return dist + map.getNearestObjectDistance(tile);
+		const float dist = obj.getArea().distanceSqr(zone.getPos());
+		if(dist <= 12.f * 12.f)
+			return 100000.f + static_cast<float>(zone.getRand().nextDouble(0, 1000));
+		return 100000.f - dist;
 	};
 	for(const auto & objInfo : closeObjects)
 	{
@@ -604,6 +587,8 @@ bool ObjectManager::createRequiredObjects()
 			return false;
 	}
 
+	// Tiles of each target and of the nearby objects already placed next to it: one pile, which may touch itself
+	std::map<const CGObjectInstance *, rmg::Area> pileAreas;
 	for(const auto & nearby : nearbyObjects)
 	{
 		auto * targetObject = nearby.nearbyTarget;
@@ -614,8 +599,27 @@ bool ObjectManager::createRequiredObjects()
 
 		rmg::Object rmgNearObject(nearby.obj);
 		std::set<int3> blockedArea = targetObject->getBlockedPos();
+		auto & pileArea = pileAreas.try_emplace(targetObject, rmg::Tileset(blockedArea.begin(), blockedArea.end())).first->second;
 		rmg::Area areaForObject(rmg::Area(rmg::Tileset(blockedArea.begin(), blockedArea.end())).getBorderOutside());
 		areaForObject.intersect(zone.areaPossible().get());
+		{
+			// Like treasure piles, the pile must not touch any other object, not even diagonally.
+			// The zone's used area keeps visitable tiles that a connecting path has reset to free on the map.
+			const auto used = zone.areaUsed();
+			areaForObject = areaForObject.getSubarea([this, &pileArea, &used](const int3 & tile)
+			{
+				for(int dx = -1; dx <= 1; dx++)
+				{
+					for(int dy = -1; dy <= 1; dy++)
+					{
+						const int3 neighbour = tile + int3(dx, dy, 0);
+						if(map.isOnMap(neighbour) && (map.isUsed(neighbour) || used->contains(neighbour)) && !pileArea.contains(neighbour))
+							return false;
+					}
+				}
+				return true;
+			});
+		}
 		if(areaForObject.empty())
 		{
 			rmgNearObject.clear();
@@ -624,6 +628,8 @@ bool ObjectManager::createRequiredObjects()
 
 		rmgNearObject.setPosition(*RandomGeneratorUtil::nextItem(areaForObject.getTiles(), zone.getRand()));
 		placeObject(rmgNearObject, false, false);
+		updateDistancesAround(rmgNearObject);
+		pileArea.unite(rmgNearObject.getArea());
 		auto path = zone.searchPath(rmgNearObject.getVisitablePosition(), false);
 		if (path.valid())
 		{
@@ -646,7 +652,7 @@ bool ObjectManager::createRequiredObjects()
 	{
 		rmg::Object rmgObject(objInfo.obj);
 		rmgObject.setPosition(objInfo.pos);
-		placeObject(rmgObject, false, false);
+		placeObject(rmgObject, false, true);
 	}
 	
 	requiredObjects.clear();
@@ -660,6 +666,39 @@ bool ObjectManager::createRequiredObjects()
 size_t ObjectManager::getPlacedObjectsCount() const
 {
 	return placedObjectsCount.load();
+}
+
+void ObjectManager::updateDistancesAround(const rmg::Object & object)
+{
+	//Update distances in every adjacent zone (including this one) in case of wide connection
+
+	std::set<TRmgTemplateZoneId> adjacentZones;
+	auto objectArea = object.getArea();
+	objectArea.unite(objectArea.getBorderOutside());
+
+	for (auto tile : objectArea.getTilesVector())
+	{
+		if (map.isOnMap(tile))
+		{
+			adjacentZones.insert(map.getZoneID(tile));
+		}
+	}
+
+	for (auto id : adjacentZones)
+	{
+		auto otherZone = map.getZones().at(id);
+		if ((otherZone->getType() == ETemplateZoneType::WATER) == (zone.getType() == ETemplateZoneType::WATER))
+		{
+			// Do not update other zone if only one is water
+			auto manager = otherZone->getModificator<ObjectManager>();
+			if (manager)
+			{
+				manager->updateDistances(object);
+				if (manager != this)
+					manager->addFootprint(object);
+			}
+		}
+	}
 }
 
 void ObjectManager::placeObject(rmg::Object & object, bool guarded, bool updateDistance, bool createRoad/* = false*/)
@@ -720,36 +759,7 @@ void ObjectManager::placeObject(rmg::Object & object, bool guarded, bool updateD
 	if (updateDistance)
 	{
 		placedObjectsCount++;
-
-		//Update distances in every adjacent zone (including this one) in case of wide connection
-
-		std::set<TRmgTemplateZoneId> adjacentZones;
-		auto objectArea = object.getArea();
-		objectArea.unite(objectArea.getBorderOutside());
-		
-		for (auto tile : objectArea.getTilesVector())
-		{
-			if (map.isOnMap(tile))
-			{
-				adjacentZones.insert(map.getZoneID(tile));
-			}
-		}
-
-		for (auto id : adjacentZones)
-		{
-			auto otherZone = map.getZones().at(id);
-			if ((otherZone->getType() == ETemplateZoneType::WATER) == (zone.getType() == ETemplateZoneType::WATER))
-			{
-				// Do not update other zone if only one is water
-				auto manager = otherZone->getModificator<ObjectManager>();
-				if (manager)
-				{
-					manager->updateDistances(object);
-					if (manager != this)
-						manager->addFootprint(object);
-				}
-			}
-		}
+		updateDistancesAround(object);
 	}
 	
 	// TODO: Add multiple tiles in one operation to avoid multiple invalidation
