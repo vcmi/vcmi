@@ -23,6 +23,7 @@
 #include "IScreenHandler.h"
 #include "CanvasImage.h"
 
+#include "lib/CConfigHandler.h"
 #include "lib/constants/EntityIdentifiers.h"
 
 #include <tbb/parallel_invoke.h>
@@ -247,6 +248,7 @@ void ScalableImageParameters::adjustPalette(const SDL_Palette * originalPalette,
 
 ScalableImageShared::ScalableImageShared(const SharedImageLocator & locator, const std::shared_ptr<const ISharedImage> & baseImage)
 	:locator(locator)
+	,unscaledShadows(settings["video"]["lowMemoryMode"].Bool())
 {
 	scaled[1].body = baseImage;
 	assert(scaled[1].body != nullptr);
@@ -355,7 +357,12 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 	bool drawn = true;
 
 	if (variant.shadow)
-		drawn = drawNative(variant.shadow, Colors::WHITE_TRUE, parameters.alphaValue, flip) && drawn;
+	{
+		if (unscaledShadows)
+			drawn = drawScaled(variant.shadow, Colors::WHITE_TRUE, parameters.alphaValue, flip) && drawn;
+		else
+			drawn = drawNative(variant.shadow, Colors::WHITE_TRUE, parameters.alphaValue, flip) && drawn;
+	}
 
 	if (parameters.player != PlayerColor::CANNOT_DETERMINE && variant.playerColored.at(1 + parameters.player.getNum()))
 	{
@@ -689,6 +696,22 @@ std::shared_ptr<const ISharedImage> ScalableImageShared::generateImage(EImageBli
 	return source->scaleInteger(scalingFactor, parameters.palette, mode, !keepPixelsInMemory);
 }
 
+ScalableImageShared::ImageType ScalableImageShared::loadUnscaledShadow(EImageBlitMode mode) const
+{
+	// a shadow provided as separate image, e.g. by a mod with 32-bit images
+	if (auto loaded = loadOrGenerateImage(mode, 1, PlayerColor::CANNOT_DETERMINE, nullptr))
+		return loaded;
+
+	ScalableImageParameters parameters(getPalette(), mode);
+	if (!parameters.palette)
+		return nullptr;
+
+	ImageType result = scaled[1].body->withPalette(parameters.palette);
+	if (!keepPixelsInMemory)
+		result->allowPixelRelease();
+	return result;
+}
+
 void ScalableImageShared::loadScaledImages(int8_t scalingFactor, PlayerColor color)
 {
 	if (scaled[scalingFactor].body == nullptr && scalingFactor != 1)
@@ -747,20 +770,27 @@ void ScalableImageShared::loadScaledImages(int8_t scalingFactor, PlayerColor col
 	{
 		if (scaled[scalingFactor].shadow == nullptr)
 		{
+			std::optional<EImageBlitMode> shadowMode;
 			switch(locator.layer)
 			{
 				case EImageBlitMode::WITH_SHADOW:
 				case EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION:
 				case EImageBlitMode::WITH_SHADOW_AND_SELECTION:
-					scaled[scalingFactor].shadow = loadOrGenerateImage(EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].shadow);
+					shadowMode = EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION;
 					break;
 				case EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR:
 				case EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR:
-					scaled[scalingFactor].shadow = loadOrGenerateImage(EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].shadow);
+					shadowMode = EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR;
 					break;
 				default:
 					break;
 			}
+
+			// at 1x the body is drawn with a palette that already shows the shadow
+			if (shadowMode && unscaledShadows && scalingFactor > 1)
+				scaled[scalingFactor].shadow = loadUnscaledShadow(*shadowMode);
+			else if (shadowMode)
+				scaled[scalingFactor].shadow = loadOrGenerateImage(*shadowMode, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].shadow);
 		}
 	};
 

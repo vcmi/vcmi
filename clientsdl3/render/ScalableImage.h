@@ -85,6 +85,9 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	/// If set, releaseMemory() keeps everything
 	bool permanent = false;
 
+	/// Shadows are kept at 1x and stretched when drawn, see "lowMemoryMode" setting
+	const bool unscaledShadows;
+
 	/// Set once the image was drawn upscaled onto a surface - software rendering, or a texture the driver refused -
 	/// which needs the pixels of upscaled variants. Until then upscaled variants free their pixels once uploaded to a texture.
 	bool keepPixelsInMemory = false;
@@ -97,6 +100,8 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 
 	std::shared_ptr<const ISharedImage> loadOrGenerateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
 	std::shared_ptr<const ISharedImage> generateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
+	/// Shadow of the given layer at 1x
+	ImageType loadUnscaledShadow(EImageBlitMode mode) const;
 
 	/// Returns a temporary mirrored copy of the image, for drawing onto a surface
 	static ImageType flippedCopy(const ImageType & image, const ImageFlip & flip);
