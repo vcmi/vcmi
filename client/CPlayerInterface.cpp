@@ -168,7 +168,7 @@ void CPlayerInterface::initGameInterface(std::shared_ptr<Environment> ENV, std::
 	cb = CB;
 	env = ENV;
 
-	pathfinderCache = std::make_unique<PathfinderCache>(cb.get(), PathfinderOptions(*cb));
+	pathfinderCache = std::make_unique<PathfinderCache>(cb.get(), PathfinderOptions(*cb), std::make_shared<PathsInfoPool>());
 	ENGINE->music().loadTerrainMusicThemes();
 	// in hotseat, adventure map of previous player still exists and must not receive selection of this player
 	adventureInt.reset();
