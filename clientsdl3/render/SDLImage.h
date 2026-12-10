@@ -44,14 +44,23 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	/// onto a transparent surface leaves it - such a texture must not be multiplied a second time
 	bool premultipliedAlpha = false;
 
-	/// GPU copy of surf, built on first use by getTexture()
-	mutable SDL_Texture * texture = nullptr;
-	/// Palette the texture was built with, and the renderer generation it belongs to. The
-	/// palette is mutated in place (recoloring, overlay pulses, ...), so its own pointer never
-	/// changes - SDL_Palette::version is what actually tells a stale build from a current one.
-	mutable SDL_Palette * texturePalette = nullptr;
-	mutable uint32_t texturePaletteVersion = 0;
-	mutable uint32_t textureGeneration = 0;
+	/// GPU copy of surf drawn with one palette. The palette is changed in place (recoloring, overlay pulses, ...),
+	/// so its pointer stays the same - a stale build is detected by SDL_Palette::version instead
+	struct PaletteTexture
+	{
+		SDL_Texture * texture;
+		SDL_Palette * palette; ///< null for an image without palette
+		uint32_t paletteVersion;
+		uint32_t generation; ///< generation of the renderer the texture belongs to
+	};
+
+	/// Images shared by several layers are drawn with a palette for each of them
+	static constexpr size_t MAX_TEXTURES = 4;
+
+	/// Built on first use by getTexture(), least recently used first. Rendering thread only
+	mutable std::vector<PaletteTexture> textures;
+	/// Number of textures, for bytesUsed() which runs on other threads
+	mutable std::atomic<size_t> textureCount = 0;
 
 	mutable std::atomic_bool pixelReleaseAllowed = false;
 	/// Set once the pixels were freed, after which the texture is the only copy of the image
@@ -70,7 +79,9 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	/// The image is used through it instead of changing its own surface, which other threads may read at the same time
 	SurfaceView createView(SDL_Palette * palette) const;
 
-	/// Frees the cached texture unless the renderer that owned it is already gone
+	/// Frees the texture unless the renderer that owned it is already gone
+	static void destroyTexture(const PaletteTexture & entry);
+	/// Frees all textures
 	void dropTexture() const;
 
 
