@@ -80,12 +80,15 @@ void CanvasImage::draw(SDL_Surface * where, const Point & pos, const Rect * src,
 
 void CanvasImage::scaleTo(const Point & size, EScalingAlgorithm algorithm)
 {
+	resizePixels(size * ENGINE->screenHandler().getScalingFactor(), algorithm);
+}
+
+void CanvasImage::resizePixels(const Point & pixelSize, EScalingAlgorithm algorithm)
+{
 	invalidateTexture();
 
-	Point scaledSize = size * ENGINE->screenHandler().getScalingFactor();
-
 	SDLImageScaler scaler(surface);
-	scaler.scaleSurface(scaledSize, algorithm);
+	scaler.scaleSurface(pixelSize, algorithm);
 	SDL_DestroySurface(surface);
 	surface = scaler.acquireResultSurface();
 }
