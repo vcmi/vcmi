@@ -49,25 +49,24 @@ struct ScalableImageParameters : boost::noncopyable
 class ScalableImageShared final : public ICacheableAsset, public std::enable_shared_from_this<ScalableImageShared>, boost::noncopyable
 {
 	static constexpr int scalingSize = 5; // 0-4 range. TODO: switch to 1-4 since there is no '0' scaling
-	static constexpr int maxFlips = 4;
 
 	using ImageType = std::shared_ptr<const ISharedImage>;
-	using FlippedImages = std::array<ImageType, maxFlips>;
 	using PlayerColoredImages = std::array<ImageType, PlayerColor::PLAYER_LIMIT_I + 1>; // all valid colors+neutral
 
+	/// Mirrored images are drawn from these by mirroring during the draw
 	struct ScaledImage
 	{
 		/// Upscaled shadow of our image, may be null
-		FlippedImages shadow;
+		ImageType shadow;
 
 		/// Upscaled main part of our image, may be null
-		FlippedImages body;
+		ImageType body;
 
 		/// Upscaled overlay (player color, selection highlight) of our image, may be null
-		FlippedImages overlay;
+		ImageType overlay;
 
 		/// Upscaled grayscale version of body, for special effects in combat (e.g clone / petrify / berserk)
-		FlippedImages bodyGrayscale;
+		ImageType bodyGrayscale;
 
 		/// player-colored images of this particular scale, mostly for UI. These are never flipped in h3
 		PlayerColoredImages playerColored;
@@ -88,13 +87,13 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 
 	std::shared_ptr<const ISharedImage> loadOrGenerateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
 
-	/// Picks the variant matching the requested flips, generating it on first use
-	static const ImageType & selectFlipped(FlippedImages & images, const ScalableImageParameters & parameters);
+	/// Returns a temporary mirrored copy of the image, for drawing onto a surface
+	static ImageType flippedCopy(const ImageType & image, const ImageFlip & flip);
 
 	/// Walks the composed layers back to front: drawScaled while an upscale is pending, drawNative
 	/// otherwise. Both take (const ImageType &, const ColorRGBA &, uint8_t, const ImageFlip &) -> bool, conjoined.
 	template<typename DrawScaled, typename DrawNative>
-	bool forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, bool mirrorWhileDrawing, const DrawScaled & drawScaled, const DrawNative & drawNative);
+	bool forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, const DrawScaled & drawScaled, const DrawNative & drawNative);
 
 	/// True while any variant needed for this draw is still being upscaled, in which case
 	/// only the 1x image may be used

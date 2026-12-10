@@ -248,53 +248,43 @@ void ScalableImageParameters::adjustPalette(const SDL_Palette * originalPalette,
 ScalableImageShared::ScalableImageShared(const SharedImageLocator & locator, const std::shared_ptr<const ISharedImage> & baseImage)
 	:locator(locator)
 {
-	scaled[1].body[0] = baseImage;
-	assert(scaled[1].body[0] != nullptr);
+	scaled[1].body = baseImage;
+	assert(scaled[1].body != nullptr);
 
 	loadScaledImages(ENGINE->screenHandler().getScalingFactor(), PlayerColor::CANNOT_DETERMINE);
 }
 
 Point ScalableImageShared::dimensions() const
 {
-	return scaled[1].body[0]->dimensions();
+	return scaled[1].body->dimensions();
 }
 
 void ScalableImageShared::exportBitmap(const boost::filesystem::path & path, const ScalableImageParameters & parameters) const
 {
-	scaled[1].body[0]->exportBitmap(path, parameters.palette);
+	scaled[1].body->exportBitmap(path, parameters.palette);
 }
 
 bool ScalableImageShared::isTransparent(const Point & coords) const
 {
-	return scaled[1].body[0]->isTransparent(coords);
+	return scaled[1].body->isTransparent(coords);
 }
 
 Rect ScalableImageShared::contentRect() const
 {
-	return scaled[1].body[0]->contentRect();
+	return scaled[1].body->contentRect();
 }
 
-const ScalableImageShared::ImageType & ScalableImageShared::selectFlipped(FlippedImages & images, const ScalableImageParameters & parameters)
+ScalableImageShared::ImageType ScalableImageShared::flippedCopy(const ImageType & image, const ImageFlip & flip)
 {
-	int index = 0;
+	ImageType result = image;
 
-	if (parameters.flipVertical)
-	{
-		if (!images[index|1])
-			images[index|1] = images[index]->verticalFlip();
+	if (flip.x)
+		result = result->verticalFlip();
 
-		index |= 1;
-	}
+	if (flip.y)
+		result = result->horizontalFlip();
 
-	if (parameters.flipHorizontal)
-	{
-		if (!images[index|2])
-			images[index|2] = images[index]->horizontalFlip();
-
-		index |= 2;
-	}
-
-	return images[index];
+	return result;
 }
 
 bool ScalableImageShared::anyVariantLoading(int scalingFactor, const ScalableImageParameters & parameters) const
@@ -306,14 +296,13 @@ bool ScalableImageShared::anyVariantLoading(int scalingFactor, const ScalableIma
 	if (parameters.player != PlayerColor::CANNOT_DETERMINE && isLoading(variant.playerColored.at(1 + parameters.player.getNum())))
 		return true;
 
-	return isLoading(variant.shadow.at(0)) || isLoading(variant.body.at(0)) || isLoading(variant.overlay.at(0)) || isLoading(variant.bodyGrayscale.at(0));
+	return isLoading(variant.shadow) || isLoading(variant.body) || isLoading(variant.overlay) || isLoading(variant.bodyGrayscale);
 }
 
 template<typename DrawScaled, typename DrawNative>
-bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, bool mirrorWhileDrawing, const DrawScaled & drawScaled, const DrawNative & drawNative)
+bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, const DrawScaled & drawScaled, const DrawNative & drawNative)
 {
-	// either the caller mirrors as it draws and gets the plain image, or it gets a mirrored copy
-	const ImageFlip flip = mirrorWhileDrawing ? ImageFlip{parameters.flipVertical, parameters.flipHorizontal} : ImageFlip{};
+	const ImageFlip flip{parameters.flipVertical, parameters.flipHorizontal};
 
 	// something is being drawn from us again after the memory cache gave us up - build back what
 	// it takes. The upscale runs on a worker, so the check below stands in until it lands.
@@ -325,11 +314,6 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 
 	const bool extraLayersOnly = drawsOnlyExtraLayers(locator.layer, parameters.palette);
 
-	const auto & pick = [&](FlippedImages & images) -> const ImageType &
-	{
-		return mirrorWhileDrawing ? images[0] : selectFlipped(images, parameters);
-	};
-
 	if (anyVariantLoading(scalingFactor, parameters))
 	{
 		// upscaling is still running - the 1x image is stretched to stand in for it
@@ -338,10 +322,10 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 		if (extraLayersOnly)
 			return true;
 
-		bool drawn = drawScaled(pick(scaled[1].body), parameters.colorMultiplier, parameters.alphaValue, flip);
+		bool drawn = drawScaled(scaled[1].body, parameters.colorMultiplier, parameters.alphaValue, flip);
 
 		if (parameters.effectColorMultiplier.a != ColorRGBA::ALPHA_TRANSPARENT)
-			drawn = drawScaled(pick(scaled[1].body), parameters.effectColorMultiplier, parameters.alphaValue, flip) && drawn;
+			drawn = drawScaled(scaled[1].body, parameters.effectColorMultiplier, parameters.alphaValue, flip) && drawn;
 
 		return drawn;
 	}
@@ -349,8 +333,8 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 	auto & variant = scaled.at(scalingFactor);
 	bool drawn = true;
 
-	if (variant.shadow.at(0))
-		drawn = drawNative(pick(variant.shadow), Colors::WHITE_TRUE, parameters.alphaValue, flip) && drawn;
+	if (variant.shadow)
+		drawn = drawNative(variant.shadow, Colors::WHITE_TRUE, parameters.alphaValue, flip) && drawn;
 
 	if (parameters.player != PlayerColor::CANNOT_DETERMINE && variant.playerColored.at(1 + parameters.player.getNum()))
 	{
@@ -359,41 +343,37 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 	}
 	else
 	{
-		if (variant.body.at(0) && !extraLayersOnly)
-			drawn = drawNative(pick(variant.body), parameters.colorMultiplier, parameters.alphaValue, flip) && drawn;
+		if (variant.body && !extraLayersOnly)
+			drawn = drawNative(variant.body, parameters.colorMultiplier, parameters.alphaValue, flip) && drawn;
 
-		if (variant.bodyGrayscale.at(0) && parameters.effectColorMultiplier.a != ColorRGBA::ALPHA_TRANSPARENT)
-			drawn = drawNative(pick(variant.bodyGrayscale), parameters.effectColorMultiplier, parameters.alphaValue, flip) && drawn;
+		if (variant.bodyGrayscale && parameters.effectColorMultiplier.a != ColorRGBA::ALPHA_TRANSPARENT)
+			drawn = drawNative(variant.bodyGrayscale, parameters.effectColorMultiplier, parameters.alphaValue, flip) && drawn;
 	}
 
-	if (variant.overlay.at(0))
-		drawn = drawNative(pick(variant.overlay), parameters.ovelayColorMultiplier, static_cast<int>(parameters.alphaValue) * parameters.ovelayColorMultiplier.a / 255, flip) && drawn;
+	if (variant.overlay)
+		drawn = drawNative(variant.overlay, parameters.ovelayColorMultiplier, static_cast<int>(parameters.alphaValue) * parameters.ovelayColorMultiplier.a / 255, flip) && drawn;
 
 	return drawn;
 }
 
 void ScalableImageShared::draw(SDL_Surface * where, const Point & dest, const Rect * src, const ScalableImageParameters & parameters, int scalingFactor)
 {
-	forEachLayer(scalingFactor, parameters, false,
-		[&](const ImageType & image, const ColorRGBA & color, uint8_t alpha, const ImageFlip &)
+	forEachLayer(scalingFactor, parameters,
+		[&](const ImageType & image, const ColorRGBA & color, uint8_t alpha, const ImageFlip & flip)
 		{
-			image->scaledDraw(where, parameters.palette, dimensions() * scalingFactor, dest, src, color, alpha, locator.layer);
+			flippedCopy(image, flip)->scaledDraw(where, parameters.palette, dimensions() * scalingFactor, dest, src, color, alpha, locator.layer);
 			return true;
 		},
-		[&](const ImageType & image, const ColorRGBA & color, uint8_t alpha, const ImageFlip &)
+		[&](const ImageType & image, const ColorRGBA & color, uint8_t alpha, const ImageFlip & flip)
 		{
-			image->draw(where, parameters.palette, dest, src, color, alpha, locator.layer);
+			flippedCopy(image, flip)->draw(where, parameters.palette, dest, src, color, alpha, locator.layer);
 			return true;
 		});
 }
 
 bool ScalableImageShared::drawTexture(SDL_Renderer * renderer, const Point & dest, const Rect * src, const ScalableImageParameters & parameters, int scalingFactor)
 {
-	// mirroring during the draw needs the whole image: a source rectangle would have to be
-	// mirrored along with it, so those keep taking the mirrored copy
-	const bool mirrorWhileDrawing = src == nullptr;
-
-	return forEachLayer(scalingFactor, parameters, mirrorWhileDrawing,
+	return forEachLayer(scalingFactor, parameters,
 		[&](const ImageType & image, const ColorRGBA & color, uint8_t alpha, const ImageFlip & flip)
 		{
 			return image->scaledDrawTexture(renderer, parameters.palette, dimensions() * scalingFactor, dest, src, color, alpha, locator.layer, flip);
@@ -415,35 +395,31 @@ void ScalableImageShared::releaseMemory()
 		return;
 
 	// The source at scale 1 stays: everything else is generated from it, and dropping it would
-	// turn a rebuild into a file decode. The rest - upscales, mirrored copies, player colours,
-	// grayscale - is what actually weighs, and it can all be made again.
-	std::shared_ptr<const ISharedImage> source = scaled[1].body[0];
+	// turn a rebuild into a file decode. The rest - upscales, player colours, grayscale - is
+	// what actually weighs, and it can all be made again.
+	std::shared_ptr<const ISharedImage> source = scaled[1].body;
 
 	for(ScaledImage & variant : scaled)
 		variant = ScaledImage{};
 
-	scaled[1].body[0] = source;
+	scaled[1].body = source;
 	variantsReleased = true;
 }
 
 size_t ScalableImageShared::bytesUsed() const
 {
-	// an image that cannot be flipped hands out itself for every flip, so the same instance
-	// can sit in several slots - count it once
-	std::set<const ISharedImage *> counted;
 	size_t result = sizeof(ScalableImageShared);
 
-	const auto & account = [&counted, &result](const ImageType & image)
+	const auto & account = [&result](const ImageType & image)
 	{
-		if(image && counted.insert(image.get()).second)
+		if(image)
 			result += image->bytesUsed();
 	};
 
 	for(const auto & variant : scaled)
 	{
-		for(const auto & group : {variant.shadow, variant.body, variant.overlay, variant.bodyGrayscale})
-			for(const auto & image : group)
-				account(image);
+		for(const auto & image : {variant.shadow, variant.body, variant.overlay, variant.bodyGrayscale})
+			account(image);
 
 		for(const auto & image : variant.playerColored)
 			account(image);
@@ -454,7 +430,7 @@ size_t ScalableImageShared::bytesUsed() const
 
 const SDL_Palette * ScalableImageShared::getPalette() const
 {
-	return scaled[1].body[0]->getPalette();
+	return scaled[1].body->getPalette();
 }
 
 std::shared_ptr<ScalableImageInstance> ScalableImageShared::createImageReference()
@@ -638,7 +614,7 @@ std::shared_ptr<const ISharedImage> ScalableImageShared::loadOrGenerateImage(EIm
 			}
 			else
 			{
-				Point targetSize = scaled[1].body[0]->dimensions() * scalingFactor;
+				Point targetSize = scaled[1].body->dimensions() * scalingFactor;
 				return loadedImage->scaleTo(targetSize, nullptr);
 			}
 		}
@@ -655,33 +631,33 @@ std::shared_ptr<const ISharedImage> ScalableImageShared::loadOrGenerateImage(EIm
 	if (upscalingSource)
 		return upscalingSource->scaleInteger(scalingFactor, parameters.palette, mode);
 	else
-		return scaled[1].body[0]->scaleInteger(scalingFactor, parameters.palette, mode);
+		return scaled[1].body->scaleInteger(scalingFactor, parameters.palette, mode);
 }
 
 void ScalableImageShared::loadScaledImages(int8_t scalingFactor, PlayerColor color)
 {
-	if (scaled[scalingFactor].body[0] == nullptr && scalingFactor != 1)
+	if (scaled[scalingFactor].body == nullptr && scalingFactor != 1)
 	{
 		switch(locator.layer)
 		{
 			case EImageBlitMode::OPAQUE:
 			case EImageBlitMode::COLORKEY:
 			case EImageBlitMode::SIMPLE:
-				scaled[scalingFactor].body[0] = loadOrGenerateImage(locator.layer, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body[0]);
+				scaled[scalingFactor].body = loadOrGenerateImage(locator.layer, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body);
 				break;
 
 			case EImageBlitMode::WITH_SHADOW_AND_SELECTION:
 			case EImageBlitMode::ONLY_BODY_HIDE_SELECTION:
-				scaled[scalingFactor].body[0] = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_HIDE_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body[0]);
+				scaled[scalingFactor].body = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_HIDE_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body);
 				break;
 			case EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR:
 			case EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR:
-				scaled[scalingFactor].body[0] = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body[0]);
+				scaled[scalingFactor].body = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body);
 				break;
 
 			case EImageBlitMode::WITH_SHADOW:
 			case EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY:
-				scaled[scalingFactor].body[0] = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body[0]);
+				scaled[scalingFactor].body = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body);
 				break;
 		}
 	}
@@ -714,18 +690,18 @@ void ScalableImageShared::loadScaledImages(int8_t scalingFactor, PlayerColor col
 
 	const auto loadShadow = [&]()
 	{
-		if (scaled[scalingFactor].shadow[0] == nullptr)
+		if (scaled[scalingFactor].shadow == nullptr)
 		{
 			switch(locator.layer)
 			{
 				case EImageBlitMode::WITH_SHADOW:
 				case EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION:
 				case EImageBlitMode::WITH_SHADOW_AND_SELECTION:
-					scaled[scalingFactor].shadow[0] = loadOrGenerateImage(EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].shadow[0]);
+					scaled[scalingFactor].shadow = loadOrGenerateImage(EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].shadow);
 					break;
 				case EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR:
 				case EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR:
-					scaled[scalingFactor].shadow[0] = loadOrGenerateImage(EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].shadow[0]);
+					scaled[scalingFactor].shadow = loadOrGenerateImage(EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].shadow);
 					break;
 				default:
 					break;
@@ -735,17 +711,17 @@ void ScalableImageShared::loadScaledImages(int8_t scalingFactor, PlayerColor col
 
 	const auto loadOverlay = [&]()
 	{
-		if (scaled[scalingFactor].overlay[0] == nullptr)
+		if (scaled[scalingFactor].overlay == nullptr)
 		{
 			switch(locator.layer)
 			{
 				case EImageBlitMode::ONLY_FLAG_COLOR:
 				case EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR:
-					scaled[scalingFactor].overlay[0] = loadOrGenerateImage(EImageBlitMode::ONLY_FLAG_COLOR, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].overlay[0]);
+					scaled[scalingFactor].overlay = loadOrGenerateImage(EImageBlitMode::ONLY_FLAG_COLOR, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].overlay);
 					break;
 				case EImageBlitMode::ONLY_SELECTION:
 				case EImageBlitMode::WITH_SHADOW_AND_SELECTION:
-					scaled[scalingFactor].overlay[0] = loadOrGenerateImage(EImageBlitMode::ONLY_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].overlay[0]);
+					scaled[scalingFactor].overlay = loadOrGenerateImage(EImageBlitMode::ONLY_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].overlay);
 					break;
 				default:
 					break;
@@ -772,12 +748,12 @@ void ScalableImageShared::prepareEffectImage()
 {
 	int scalingFactor = ENGINE->screenHandler().getScalingFactor();
 
-	if (scaled[scalingFactor].bodyGrayscale[0] == nullptr)
+	if (scaled[scalingFactor].bodyGrayscale == nullptr)
 	{
 		switch(locator.layer)
 		{
 			case EImageBlitMode::WITH_SHADOW_AND_SELECTION:
-				scaled[scalingFactor].bodyGrayscale[0] = loadOrGenerateImage(EImageBlitMode::GRAYSCALE_BODY_HIDE_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].bodyGrayscale[0]);
+				scaled[scalingFactor].bodyGrayscale = loadOrGenerateImage(EImageBlitMode::GRAYSCALE_BODY_HIDE_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].bodyGrayscale);
 				break;
 			default:
 				break;
