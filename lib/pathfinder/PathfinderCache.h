@@ -33,14 +33,22 @@ class DLL_LINKAGE PathfinderCache
 {
 	const IGameInfoCallback * cb;
 	std::mutex pathCacheMutex;
-	std::map<const CGHeroInstance *, std::shared_ptr<CPathsInfo>> pathCache;
+	/// Least recently used first
+	std::vector<std::pair<const CGHeroInstance *, std::shared_ptr<CPathsInfo>>> pathCache;
 	std::shared_ptr<PathsInfoPool> pool;
 	PathfinderOptions options;
+	size_t maxCachedHeroes;
+
+	/// Returns paths to the pool unless they are referenced outside the cache
+	void release(std::shared_ptr<CPathsInfo> paths);
 
 	std::shared_ptr<PathfinderConfig> createConfig(const CGHeroInstance *h, CPathsInfo &out);
 	std::shared_ptr<CPathsInfo> buildPaths(const CGHeroInstance *h);
 public:
-	PathfinderCache(const IGameInfoCallback * cb, const PathfinderOptions & options, std::shared_ptr<PathsInfoPool> pool);
+	static constexpr size_t UNLIMITED = std::numeric_limits<size_t>::max();
+
+	/// Keeps paths of at most maxCachedHeroes heroes, dropping the least recently used ones
+	PathfinderCache(const IGameInfoCallback * cb, const PathfinderOptions & options, std::shared_ptr<PathsInfoPool> pool = std::make_shared<PathsInfoPool>(), size_t maxCachedHeroes = UNLIMITED);
 
 	/// Invalidates and erases all existing paths from the cache, returning buffers not referenced outside the cache to the pool
 	void invalidatePaths();
