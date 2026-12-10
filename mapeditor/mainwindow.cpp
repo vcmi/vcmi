@@ -120,6 +120,27 @@ static QPixmap makePreview(const std::string & animationFile, size_t frame = 0)
 	return preview;
 }
 
+static QPixmap makeTerrainPreview(const TerrainType & terrain)
+{
+	//n1 pattern holds plain ground
+	auto plainTile = LIBRARY->terviewh->getTerrainViewPatternById(terrain.terrainViewPatterns, "n1");
+	return makePreview(terrain.tilesFilename.getOriginalName(), plainTile->get().mapping.front().first);
+}
+
+//road and river frames are transparent outside the line, so they are drawn over plain grass
+static QPixmap makeLinePreview(const AnimationPath & animationFile, size_t frame)
+{
+	QPixmap preview = makeTerrainPreview(*TerrainId(ETerrainId::GRASS).toEntity(LIBRARY));
+	QPainter painter(&preview);
+	Animation animation(animationFile.getOriginalName());
+	animation.preload();
+	auto picture = animation.getImage(frame);
+	if(picture && !picture->isNull())
+		painter.drawImage(preview.rect(), *picture);
+	painter.end();
+	return preview;
+}
+
 void EditorMainWindow::loadUserSettings()
 {
 	//load window settings
@@ -826,6 +847,15 @@ static TModID templateModScope(const TModID & typeScope, const AnimationPath & a
 	return LIBRARY->modh->findResourceOrigin(sprite);
 }
 
+void EditorMainWindow::addHandlerIntoCatalog(const QString & groupName, const std::string & handler)
+{
+	for(auto ID : LIBRARY->objtypeh->knownObjects())
+	{
+		if(!catalog.count(ID) && LIBRARY->objtypeh->getObjectHandlerName(ID) == handler)
+			addGroupIntoCatalog(groupName, true, false, ID);
+	}
+}
+
 void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool useCustomName, bool staticOnly, int ID)
 {
 	if (LIBRARY->objtypeh->knownObjects().count(ID) == 0)
@@ -892,10 +922,15 @@ void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool useCu
 
 void EditorMainWindow::loadObjectsTree()
 {
+	const QSize paintingIconSize(24, 24);
+	//"Straight Horizontal" frames from the patterns in CDrawRoadsOperation.cpp
+	constexpr size_t straightRoadFrame = 12;
+	constexpr size_t straightRiverFrame = 11;
 	//adding terrains
 	for(const auto * terrain : LIBRARY->terrainTypeHandler->getObjects())
 	{
-		auto *b = new QPushButton(QString::fromStdString(terrain->getNameTranslated()));
+		auto *b = new QPushButton(QIcon(makeTerrainPreview(*terrain)), QString::fromStdString(terrain->getNameTranslated()));
+		b->setIconSize(paintingIconSize);
 		ui->terrainLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, terrainID=terrain->getId()]{ terrainButtonClicked(terrainID); });
 	}
@@ -905,6 +940,11 @@ void EditorMainWindow::loadObjectsTree()
 	for(const auto * road : LIBRARY->roadTypeHandler->getObjects())
 	{
 		auto *b = new QPushButton(QString::fromStdString(road->getNameTranslated()));
+		if(!road->tilesFilename.empty())
+		{
+			b->setIcon(QIcon(makeLinePreview(road->tilesFilename, straightRoadFrame)));
+			b->setIconSize(paintingIconSize);
+		}
 		ui->roadLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, roadID=road->getIndex()]{ roadOrRiverButtonClicked(roadID, true); });
 	}
@@ -914,6 +954,11 @@ void EditorMainWindow::loadObjectsTree()
 	for(const auto * river : LIBRARY->riverTypeHandler->getObjects())
 	{
 		auto *b = new QPushButton(QString::fromStdString(river->getNameTranslated()));
+		if(!river->tilesFilename.empty())
+		{
+			b->setIcon(QIcon(makeLinePreview(river->tilesFilename, straightRiverFrame)));
+			b->setIconSize(paintingIconSize);
+		}
 		ui->riverLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, riverID=river->getIndex()]{ roadOrRiverButtonClicked(riverID, false); });
 	}
@@ -1086,6 +1131,12 @@ void EditorMainWindow::loadObjectsTree()
 	addGroupIntoCatalog(groups[QUESTS], true, false, Obj::BORDERGUARD);
 	addGroupIntoCatalog(groups[QUESTS], true, false, Obj::KEYMASTER);
 	addGroupIntoCatalog(groups[WOG_OBJECTS], true, false, Obj::WOG_OBJECT);
+	addHandlerIntoCatalog(groups[TOWNS], "shipyard");
+	addHandlerIntoCatalog(groups[OBJECTS], "market");
+	addHandlerIntoCatalog(groups[OBJECTS], "hillFort");
+	addHandlerIntoCatalog(groups[OBJECTS], "configurable");
+	addHandlerIntoCatalog(groups[GROUNDS], "terrain");
+	addHandlerIntoCatalog(groups[QUESTS], "questGate");
 	addGroupIntoCatalog(groups[OBSTACLES], true);
 	addGroupIntoCatalog(groups[OTHER], false);
 	}
@@ -1105,9 +1156,7 @@ void EditorMainWindow::loadObjectsTree()
 		if(terrainFilter.rowCount() == 0)
 			continue;
 
-		//n1 pattern holds plain ground
-		auto plainTile = LIBRARY->terviewh->getTerrainViewPatternById(terrain->terrainViewPatterns, "n1");
-		auto * item = new QListWidgetItem(QIcon(makePreview(terrain->tilesFilename.getOriginalName(), plainTile->get().mapping.front().first)), QString());
+		auto * item = new QListWidgetItem(QIcon(makeTerrainPreview(*terrain)), QString());
 		item->setToolTip(QString::fromStdString(terrain->getNameTranslated()));
 		item->setData(ObjectGroupRole, groups[OBSTACLES]);
 		item->setData(TerrainIDRole, terrain->getId().getNum());

@@ -179,6 +179,7 @@ private:
 	void preparePreview(const QModelIndex & index);
 	void addGroupIntoCatalog(const QString & groupName, bool staticOnly);
 	void addGroupIntoCatalog(const QString & groupName, bool useCustomName, bool staticOnly, int ID);
+	void addHandlerIntoCatalog(const QString & groupName, const std::string & handler);
 
 	void changeBrushState(int idx);
 	void setTitle();
