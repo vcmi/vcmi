@@ -234,6 +234,10 @@ bool SDLImageShared::scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * pa
 	if(upscalingInProgress)
 		return false;
 
+	// an image without any visible pixel, e.g. a layer the palette hides entirely
+	if(surf == nullptr && !pixelsReleased)
+		return true;
+
 	SDL_Texture * source = getTexture(palette);
 	if(!source)
 		return false;
@@ -424,7 +428,8 @@ std::shared_ptr<SDLImageShared> SDLImageShared::createScaled(const SDLImageShare
 	self->sourceName = from->sourceName;
 	self->upscalingInProgress = true;
 
-	auto scaler = std::make_shared<SDLImageScaler>(from->surf, Rect(from->margins, from->fullSize), true);
+	// the result is plain RGBA, so the palette the source has now is the one that decides what is visible
+	auto scaler = std::make_shared<SDLImageScaler>(from->surf, Rect(from->margins, from->fullSize), EImageCropping::TRANSPARENT_IN_CURRENT_PALETTE);
 
 	const auto & scalingTask = [self, algorithm, scaler]()
 	{
@@ -510,7 +515,7 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleTo(const Point & size, 
 	if (palette && CSDL_Ext::getPalette(surf))
 		SDL_SetSurfacePalette(surf, palette);
 
-	SDLImageScaler scaler(surf, Rect(margins, fullSize), true);
+	SDLImageScaler scaler(surf, Rect(margins, fullSize), EImageCropping::TRANSPARENT);
 
 	scaler.scaleSurface(size, EScalingAlgorithm::XBRZ_ALPHA);
 
