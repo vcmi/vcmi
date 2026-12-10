@@ -53,8 +53,6 @@ SDLImageShared::SDLImageShared(const CDefFile * data, const AnimationPath & file
 {
 	SDLImageLoader loader(this);
 	data->loadFrame(frame, group, loader);
-
-	savePalette();
 }
 
 SDLImageShared::SDLImageShared(SDL_Surface * from, bool premultipliedAlpha)
@@ -65,8 +63,6 @@ SDLImageShared::SDLImageShared(SDL_Surface * from, bool premultipliedAlpha)
 	surf = from;
 	if (surf == nullptr)
 		return;
-
-	savePalette();
 
 	surf->refcount++;
 	fullSize.x = surf->w;
@@ -87,7 +83,6 @@ SDLImageShared::SDLImageShared(const ImagePath & filename, bool optimizeImage)
 	}
 	else
 	{
-		savePalette();
 		fullSize.x = surf->w;
 		fullSize.y = surf->h;
 
@@ -131,16 +126,15 @@ void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, cons
 
 	destShift += dest;
 
-	SDL_SetSurfaceColorMod(surf, colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
-	SDL_SetSurfaceAlphaMod(surf, alpha);
+	auto view = createView(palette);
+
+	SDL_SetSurfaceColorMod(view.get(), colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
+	SDL_SetSurfaceAlphaMod(view.get(), alpha);
 
 	if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_BLEND);
+		SDL_SetSurfaceBlendMode(view.get(), SDL_BLENDMODE_BLEND);
 	else
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_NONE);
-
-	if (palette && CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, palette);
+		SDL_SetSurfaceBlendMode(view.get(), SDL_BLENDMODE_NONE);
 
 	SDL_Rect srcRect = CSDL_Ext::toSDL(sourceRect);
 	SDL_Rect dstRect = CSDL_Ext::toSDL(Rect(destShift, destScale));
@@ -148,15 +142,12 @@ void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, cons
 	if (sourceRect.dimensions() * scaleTo / dimensions() != destScale)
 		logGlobal->info("???");
 
-	SDL_Surface * tempSurface = SDL_ConvertSurface(surf, where->format);
+	SDL_Surface * tempSurface = SDL_ConvertSurface(view.get(), where->format);
 	bool result = SDL_BlitSurfaceScaled(tempSurface, &srcRect, where, &dstRect, SDL_SCALEMODE_NEAREST);
 
 	SDL_DestroySurface(tempSurface);
 	if (!result)
 		logGlobal->error("SDL_BlitSurfaceScaled failed! %s", SDL_GetError());
-
-	if (CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
 }
 
 void SDLImageShared::dropTexture() const
@@ -174,6 +165,25 @@ Point SDLImageShared::pixelSize() const
 	if(surf)
 		return Point(surf->w, surf->h);
 	return releasedPixelSize;
+}
+
+SDLImageShared::SurfaceView SDLImageShared::createView(SDL_Palette * palette) const
+{
+	SDL_Surface * view = SDL_CreateSurfaceFrom(surf->w, surf->h, surf->format, surf->pixels, surf->pitch);
+	if(!view)
+		throw std::runtime_error("Failed to create view of image '" + sourceName + "': " + SDL_GetError());
+
+	if(SDL_Palette * own = CSDL_Ext::getPalette(surf))
+		SDL_SetSurfacePalette(view, palette ? palette : own);
+
+	if(SDL_SurfaceHasColorKey(surf))
+	{
+		uint32_t colorKey;
+		SDL_GetSurfaceColorKey(surf, &colorKey);
+		SDL_SetSurfaceColorKey(view, true, colorKey);
+	}
+
+	return SurfaceView(view, &SDL_DestroySurface);
 }
 
 SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
@@ -201,13 +211,7 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 
 	dropTexture();
 
-	if(effectivePalette)
-		SDL_SetSurfacePalette(surf, palette);
-
-	texture = SDL_CreateTextureFromSurface(renderer, surf);
-
-	if(CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
+	texture = SDL_CreateTextureFromSurface(renderer, createView(effectivePalette).get());
 
 	if(texture == nullptr)
 		logGlobal->error("Failed to create texture from image '%s' (%dx%d)! %s", sourceName, surf->w, surf->h, SDL_GetError());
@@ -353,28 +357,24 @@ void SDLImageShared::draw(SDL_Surface * where, SDL_Palette * palette, const Poin
 
 	destShift += dest;
 
-	SDL_SetSurfaceColorMod(surf, colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
-	SDL_SetSurfaceAlphaMod(surf, alpha);
+	auto view = createView(palette);
+
+	SDL_SetSurfaceColorMod(view.get(), colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
+	SDL_SetSurfaceAlphaMod(view.get(), alpha);
 
 	if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_BLEND);
+		SDL_SetSurfaceBlendMode(view.get(), SDL_BLENDMODE_BLEND);
 	else
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_NONE);
-
-	if (palette && CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, palette);
+		SDL_SetSurfaceBlendMode(view.get(), SDL_BLENDMODE_NONE);
 
 	if(CSDL_Ext::getPalette(surf) && mode != EImageBlitMode::OPAQUE && mode != EImageBlitMode::COLORKEY)
 	{
-		CSDL_Ext::blit8bppAlphaTo24bpp(surf, sourceRect, where, destShift, alpha);
+		CSDL_Ext::blit8bppAlphaTo24bpp(view.get(), sourceRect, where, destShift, alpha);
 	}
 	else
 	{
-		CSDL_Ext::blitSurface(surf, sourceRect, where, destShift);
+		CSDL_Ext::blitSurface(view.get(), sourceRect, where, destShift);
 	}
-
-	if (CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
 }
 
 void SDLImageShared::optimizeSurface()
@@ -404,9 +404,6 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 	if (!surf)
 		return shared_from_this();
 
-	if (palette && CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, palette);
-
 	// simple heuristics to differentiate tileable UI elements from map object / combat assets
 	EScalingAlgorithm algorithm;
 	if (mode == EImageBlitMode::OPAQUE || mode == EImageBlitMode::COLORKEY || mode == EImageBlitMode::SIMPLE)
@@ -414,22 +411,19 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 	else
 		algorithm = EScalingAlgorithm::XBRZ_ALPHA;
 
-	auto result = SDLImageShared::createScaled(this, factor, algorithm, async);
-
-	if (CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
-
-	return result;
+	auto view = createView(palette);
+	return SDLImageShared::createScaled(this, view.get(), factor, algorithm, async);
 }
 
-std::shared_ptr<SDLImageShared> SDLImageShared::createScaled(const SDLImageShared * from, int integerScaleFactor, EScalingAlgorithm algorithm, bool async)
+std::shared_ptr<SDLImageShared> SDLImageShared::createScaled(const SDLImageShared * from, SDL_Surface * source, int integerScaleFactor, EScalingAlgorithm algorithm, bool async)
 {
 	auto self = std::make_shared<SDLImageShared>(nullptr);
 	self->sourceName = from->sourceName;
 	self->upscalingInProgress = true;
 
-	// the result is plain RGBA, so the palette the source has now is the one that decides what is visible
-	auto scaler = std::make_shared<SDLImageScaler>(from->surf, Rect(from->margins, from->fullSize), EImageCropping::TRANSPARENT_IN_CURRENT_PALETTE);
+	// the result is plain RGBA, so visibility of its pixels comes from the palette of the source.
+	// The scaler copies the pixels it uses, the source is not used afterwards
+	auto scaler = std::make_shared<SDLImageScaler>(source, Rect(from->margins, from->fullSize), EImageCropping::TRANSPARENT_IN_CURRENT_PALETTE);
 
 	const auto & scalingTask = [self, algorithm, scaler]()
 	{
@@ -519,10 +513,8 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleTo(const Point & size, 
 	if(upscalingInProgress)
 		throw std::runtime_error("Attempt to access images that is still being loaded!");
 
-	if (palette && CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, palette);
-
-	SDLImageScaler scaler(surf, Rect(margins, fullSize), EImageCropping::TRANSPARENT);
+	auto view = createView(palette);
+	SDLImageScaler scaler(view.get(), Rect(margins, fullSize), EImageCropping::TRANSPARENT);
 
 	scaler.scaleSurface(size, EScalingAlgorithm::XBRZ_ALPHA);
 
@@ -547,9 +539,6 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleTo(const Point & size, 
 	// erase our own reference
 	SDL_DestroySurface(scaled);
 
-	if (CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
-
 	return ret;
 }
 
@@ -561,14 +550,8 @@ std::shared_ptr<const ISharedImage> SDLImageShared::withPalette(SDL_Palette * pa
 	if (!surf)
 		return shared_from_this();
 
-	if (palette && CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, palette);
-
 	// conversion applies alpha of the palette, then the transparent border is cut from the RGBA copy
-	SDL_Surface * converted = SDL_ConvertSurface(surf, SDL_PIXELFORMAT_ARGB8888);
-
-	if (CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
+	SDL_Surface * converted = SDL_ConvertSurface(createView(palette).get(), SDL_PIXELFORMAT_ARGB8888);
 
 	if (!converted)
 		throw std::runtime_error("Failed to convert image '" + sourceName + "': " + SDL_GetError());
@@ -601,11 +584,7 @@ void SDLImageShared::exportBitmap(const boost::filesystem::path& path, SDL_Palet
 	if (!surf)
 		return;
 
-	if (palette && CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, palette);
-	IMG_SavePNG(surf, TextOperations::filesystemPathToUtf8(path).c_str());
-	if (palette && CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
+	IMG_SavePNG(createView(palette).get(), TextOperations::filesystemPathToUtf8(path).c_str());
 }
 
 bool SDLImageShared::isTransparent(const Point & coords) const
@@ -647,6 +626,8 @@ const SDL_Palette * SDLImageShared::getPalette() const
 
 	if (!surf)
 		return nullptr;
+
+	// draws with other palettes go through views, so the surface keeps its own for as long as the image lives
 	return CSDL_Ext::getPalette(surf);
 }
 
@@ -761,26 +742,8 @@ void SDLImageShared::setFullSize(const Point & newSize)
 	fullSize = newSize;
 }
 
-// Keep the original palette, in order to do color switching operation
-void SDLImageShared::savePalette()
-{
-	if(upscalingInProgress)
-		throw std::runtime_error("Attempt to access images that is still being loaded!");
-
-	// For some images that don't have palette, skip this
-	if(CSDL_Ext::getPalette(surf) == nullptr)
-		return;
-
-	if(originalPalette == nullptr)
-		originalPalette = SDL_CreatePalette(CSDL_Ext::getPalette(surf)->ncolors);
-
-	SDL_SetPaletteColors(originalPalette, CSDL_Ext::getPalette(surf)->colors, 0, CSDL_Ext::getPalette(surf)->ncolors);
-}
-
 SDLImageShared::~SDLImageShared()
 {
 	dropTexture();
 	SDL_DestroySurface(surf);
-	if (originalPalette)
-		SDL_DestroyPalette(originalPalette);
 }

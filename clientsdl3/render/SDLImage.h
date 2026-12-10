@@ -31,7 +31,6 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	//Surface without empty borders. Freed by getTexture() once uploaded, if allowPixelRelease() was called
 	mutable SDL_Surface * surf = nullptr;
 
-	SDL_Palette * originalPalette = nullptr;
 	//size of left and top borders
 	Point margins;
 	//total size including borders
@@ -65,11 +64,15 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	/// Size of the image without empty borders, also known after its pixels were freed
 	Point pixelSize() const;
 
+	using SurfaceView = std::unique_ptr<SDL_Surface, void(*)(SDL_Surface *)>;
+
+	/// Surface over the pixels of this image, with the given palette or the original one if null. Nothing is copied.
+	/// The image is used through it instead of changing its own surface, which other threads may read at the same time
+	SurfaceView createView(SDL_Palette * palette) const;
+
 	/// Frees the cached texture unless the renderer that owned it is already gone
 	void dropTexture() const;
 
-	// Keep the original palette, in order to do color switching operation
-	void savePalette();
 
 	void optimizeSurface();
 
@@ -86,7 +89,7 @@ public:
 	~SDLImageShared();
 
 	/// Creates image at specified scaling factor from source image
-	static std::shared_ptr<SDLImageShared> createScaled(const SDLImageShared * from, int integerScaleFactor, EScalingAlgorithm algorithm, bool async);
+	static std::shared_ptr<SDLImageShared> createScaled(const SDLImageShared * from, SDL_Surface * source, int integerScaleFactor, EScalingAlgorithm algorithm, bool async);
 
 	void scaledDraw(SDL_Surface * where, SDL_Palette * palette, const Point & scaling, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const override;
 	void draw(SDL_Surface * where, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const override;
