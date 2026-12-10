@@ -50,6 +50,7 @@ set(Nullkiller2_SRCS
 		Markers/ExplorationPoint.cpp
 		Markers/OneWayPortalProbe.cpp
 		Engine/Nullkiller.cpp
+		Engine/NullkillerSharedState.cpp
 		Engine/DeepDecomposer.cpp
 		Engine/PriorityEvaluator.cpp
 		Engine/ResourceTrader.cpp
@@ -100,6 +101,7 @@ set(Nullkiller2_HEADERS
 		Analyzers/ArmyManager.h
 		Analyzers/HeroManager.h
 		Engine/Settings.h
+		Engine/NullkillerSharedState.h
 		Engine/FuzzyHelper.h
 		Engine/AIMemory.h
 		Goals/AbstractGoal.h
