@@ -306,10 +306,30 @@ bool ScalableImageShared::anyVariantLoading(int scalingFactor, const ScalableIma
 	return isLoading(variant.shadow) || isLoading(variant.body) || isLoading(variant.overlay) || isLoading(variant.bodyGrayscale);
 }
 
+bool ScalableImageShared::anyVariantLost(int scalingFactor) const
+{
+	const auto & variant = scaled.at(scalingFactor);
+
+	const auto isLost = [](const ImageType & image){ return image && image->isLost(); };
+
+	for(const auto & image : variant.playerColored)
+		if(isLost(image))
+			return true;
+
+	return isLost(variant.shadow) || isLost(variant.body) || isLost(variant.overlay) || isLost(variant.bodyGrayscale);
+}
+
 template<typename DrawScaled, typename DrawNative>
 bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, const DrawScaled & drawScaled, const DrawNative & drawNative)
 {
 	const ImageFlip flip{parameters.flipVertical, parameters.flipHorizontal};
+
+	// a variant can lose its texture with its pixels already freed, e.g. when the renderer is recreated
+	if(anyVariantLost(scalingFactor))
+	{
+		dropVariants();
+		releasedVariants.set();
+	}
 
 	// something is being drawn from us again after the memory cache gave us up - build back what
 	// it takes. Instances of different players share this image, so each player slot is rebuilt
@@ -379,6 +399,14 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 
 void ScalableImageShared::draw(SDL_Surface * where, const Point & dest, const Rect * src, const ScalableImageParameters & parameters, int scalingFactor)
 {
+	// variants made so far may have freed their pixels - make them again, in sync so that this draw already gets them
+	if(scalingFactor > 1 && !keepPixelsInMemory)
+	{
+		keepPixelsInMemory = true;
+		dropVariants();
+		releasedVariants.set();
+	}
+
 	forEachLayer(scalingFactor, parameters,
 		[&](const ImageType & image, const ColorRGBA & color, uint8_t alpha, const ImageFlip & flip)
 		{
@@ -410,11 +438,8 @@ void ScalableImageShared::setPermanent()
 	permanent = true;
 }
 
-void ScalableImageShared::releaseMemory()
+void ScalableImageShared::dropVariants()
 {
-	if(permanent)
-		return;
-
 	// The source at scale 1 stays: everything else is generated from it, and dropping it would
 	// turn a rebuild into a file decode. The rest - upscales, player colours, grayscale - is
 	// what actually weighs, and it can all be made again.
@@ -424,6 +449,14 @@ void ScalableImageShared::releaseMemory()
 		variant = ScaledImage{};
 
 	scaled[1].body = source;
+}
+
+void ScalableImageShared::releaseMemory()
+{
+	if(permanent)
+		return;
+
+	dropVariants();
 	releasedVariants.set();
 }
 
@@ -587,6 +620,17 @@ void ScalableImageInstance::verticalFlip()
 
 std::shared_ptr<const ISharedImage> ScalableImageShared::loadOrGenerateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const
 {
+	ImageType result = generateImage(mode, scalingFactor, color, upscalingSource);
+
+	// upscaled variants can be made again from the 1x images, which always stay in memory
+	if(result && scalingFactor > 1 && !keepPixelsInMemory)
+		result->allowPixelRelease();
+
+	return result;
+}
+
+std::shared_ptr<const ISharedImage> ScalableImageShared::generateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const
+{
 	ImageLocator loadingLocator;
 
 	loadingLocator.image = locator.image;
@@ -631,7 +675,7 @@ std::shared_ptr<const ISharedImage> ScalableImageShared::loadOrGenerateImage(EIm
 			if (scaling == 1)
 			{
 				ScalableImageParameters parameters(getPalette(), mode);
-				return loadedImage->scaleInteger(scalingFactor, parameters.palette, mode);
+				return loadedImage->scaleInteger(scalingFactor, parameters.palette, mode, !keepPixelsInMemory);
 			}
 			else
 			{
@@ -649,10 +693,10 @@ std::shared_ptr<const ISharedImage> ScalableImageShared::loadOrGenerateImage(EIm
 	if (drawsOnlyExtraLayers(mode, parameters.palette))
 		return nullptr;
 
-	if (upscalingSource)
-		return upscalingSource->scaleInteger(scalingFactor, parameters.palette, mode);
-	else
-		return scaled[1].body->scaleInteger(scalingFactor, parameters.palette, mode);
+	const ImageType & source = upscalingSource ? upscalingSource : scaled[1].body;
+
+	// a draw onto a surface uses the upscaled pixels right away
+	return source->scaleInteger(scalingFactor, parameters.palette, mode, !keepPixelsInMemory);
 }
 
 void ScalableImageShared::loadScaledImages(int8_t scalingFactor, PlayerColor color)

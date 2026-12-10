@@ -146,13 +146,19 @@ public:
 	virtual void setAsyncUpscale(bool on) = 0;
 	virtual bool getAsyncUpscale() const = 0;
 
+	/// Allows freeing the pixels once they are uploaded to a texture. Only for images that can be generated again
+	virtual void allowPixelRelease() const = 0;
+	/// True if the pixels were freed and the texture holding them is gone as well
+	virtual bool isLost() const = 0;
+
 	virtual ~ISharedImage() = default;
 
 	virtual const SDL_Palette * getPalette() const = 0;
 
 	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> horizontalFlip() const = 0;
 	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> verticalFlip() const = 0;
-	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode blitMode) const = 0;
+	/// With async set, upscaling runs on a worker thread unless disabled by setAsyncUpscale() or settings
+	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode blitMode, bool async) const = 0;
 	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> scaleTo(const Point & size, SDL_Palette * palette) const = 0;
 
 	/// Same as draw(), but onto the renderer's current target. False if no texture is available.
