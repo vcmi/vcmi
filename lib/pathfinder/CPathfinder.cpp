@@ -82,21 +82,30 @@ CPathfinder::CPathfinder(const IGameInfoCallback & gameInfo, std::shared_ptr<Pat
 
 void CPathfinder::push(CGPathNode * node)
 {
-	if(node && !node->inPQ())
-	{
-		node->pq = &this->pq;
-		auto handle = pq.push(node);
-		node->pqHandle = handle;
-	}
+	if(!node)
+		return;
+
+	// an entry with the current cost may already be there, e.g. if the cost did not change
+	pq.push(QueueEntry{node->getCost(), node});
+	node->queued = true;
 }
 
 CGPathNode * CPathfinder::topAndPop()
 {
-	auto * node = pq.top();
+	while(!pq.empty())
+	{
+		const QueueEntry entry = pq.top();
+		pq.pop();
 
-	pq.pop();
-	node->pq = nullptr;
-	return node;
+		// stale entry: the node was queued again with another cost, or was already taken from the queue
+		if(!entry.node->queued || entry.cost != entry.node->getCost())
+			continue;
+
+		entry.node->queued = false;
+		return entry.node;
+	}
+
+	return nullptr;
 }
 
 void CPathfinder::calculatePaths()
@@ -120,15 +129,14 @@ void CPathfinder::calculatePaths()
 		if(hlp->isHeroPatrolLocked())
 			continue;
 
-		pq.push(initialNode);
+		push(initialNode);
 	}
 
 	std::vector<CGPathNode *> neighbourNodes;
 
-	while(!pq.empty())
+	while(auto * node = topAndPop())
 	{
 		counter++;
-		auto * node = topAndPop();
 
 		source.setNode(gameInfo, node);
 		source.node->locked = true;
@@ -189,8 +197,13 @@ void CPathfinder::calculatePaths()
 						break;
 				}
 
-				if(!destination.blocked)
+				// a rule may commit a lower cost before another one blocks the node - a queued node is pushed again so that its entry matches the new cost
+				if(!destination.blocked || destination.node->queued)
 					push(destination.node);
+
+				// a rule may commit the neighbour and then continue with another node, e.g. one for fighting the guards
+				if(neighbour != destination.node && neighbour->queued)
+					push(neighbour);
 
 			} //neighbours loop
 		}
@@ -226,7 +239,8 @@ void CPathfinder::calculatePaths()
 				destination.action = getTeleportDestAction();
 				config->nodeStorage->commit(destination, source);
 
-				if(destination.node->action == EPathNodeAction::TELEPORT_NORMAL)
+				// a queued node is pushed again so that its entry matches the new cost
+				if(destination.node->action == EPathNodeAction::TELEPORT_NORMAL || destination.node->queued)
 					push(destination.node);
 			}
 		}
