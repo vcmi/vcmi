@@ -546,6 +546,42 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleTo(const Point & size, 
 	return ret;
 }
 
+std::shared_ptr<const ISharedImage> SDLImageShared::withPalette(SDL_Palette * palette) const
+{
+	if(upscalingInProgress)
+		throw std::runtime_error("Attempt to access images that is still being loaded!");
+
+	if (!surf)
+		return shared_from_this();
+
+	if (palette && CSDL_Ext::getPalette(surf))
+		SDL_SetSurfacePalette(surf, palette);
+
+	// conversion applies alpha of the palette, then the transparent border is cut from the RGBA copy
+	SDL_Surface * converted = SDL_ConvertSurface(surf, SDL_PIXELFORMAT_ARGB8888);
+
+	if (CSDL_Ext::getPalette(surf))
+		SDL_SetSurfacePalette(surf, originalPalette);
+
+	if (!converted)
+		throw std::runtime_error("Failed to convert image '" + sourceName + "': " + SDL_GetError());
+
+	SDLImageOptimizer optimizer(converted, Rect(margins, fullSize));
+	optimizer.optimizeSurface(converted);
+	SDL_Surface * result = optimizer.acquireResultSurface();
+	SDL_DestroySurface(converted);
+
+	auto ret = std::make_shared<SDLImageShared>(result);
+	ret->sourceName = sourceName;
+	ret->fullSize = fullSize;
+	ret->margins = optimizer.getResultDimensions().topLeft();
+
+	// the image keeps its own reference to the surface
+	SDL_DestroySurface(result);
+
+	return ret;
+}
+
 void SDLImageShared::exportBitmap(const boost::filesystem::path& path, SDL_Palette * palette) const
 {
 	auto directory = path;

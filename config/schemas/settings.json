@@ -214,7 +214,8 @@
 				"allowPortrait",
 				"asyncUpscaling",
 				"useHdTextures",
-				"assetCacheSize"
+				"assetCacheSize",
+				"lowMemoryMode"
 			],
 			"properties" : {
 				"resolution" : {
@@ -333,6 +334,11 @@
 					"type" : "number",
 					"description" : "Memory budget in MiB for cached images and def files; 0 derives it from system RAM",
 					"default" : 0
+				},
+				"lowMemoryMode" : {
+					"type" : "boolean",
+					"description" : "Shadows are not upscaled, but drawn stretched from their original size. Applies to images loaded after the change, restart to apply it to all images",
+					"default" : false
 				}
 			}
 		},
