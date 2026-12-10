@@ -537,6 +537,17 @@ std::shared_ptr<CanvasImage> RenderHandler::createImage(const Point & size, Canv
 	return std::make_shared<CanvasImage>(size, scalingPolicy);
 }
 
+std::shared_ptr<IImage> RenderHandler::createUpscalableImage(const std::shared_ptr<CanvasImage> & source, EImageBlitMode mode)
+{
+	auto baseImage = source->toSharedImage();
+	baseImage->setAsyncUpscale(false); // composed images are usually shown right away, a stand-in would flicker
+
+	SharedImageLocator locator;
+	locator.layer = mode;
+
+	return std::make_shared<ScalableImageShared>(locator, baseImage)->createImageReference();
+}
+
 std::shared_ptr<CAnimation> RenderHandler::loadAnimation(const AnimationPath & path, EImageBlitMode mode)
 {
 	std::lock_guard lock(animationLayoutMutex);
