@@ -13,8 +13,6 @@
 #include "../constants/EntityIdentifiers.h"
 #include "../int3.h"
 
-#include <boost/heap/fibonacci_heap.hpp>
-
 class CGHeroInstance;
 class CGObjectInstance;
 class CGameState;
@@ -58,11 +56,8 @@ enum class EPathNodeAction : ui8
 
 struct DLL_LINKAGE CGPathNode
 {
-	using TFibHeap = boost::heap::fibonacci_heap<CGPathNode *, boost::heap::compare<NodeComparer<CGPathNode>>>;
 	using ELayer = EPathfindingLayer;
 
-	TFibHeap::handle_type pqHandle;
-	TFibHeap * pq;
 	CGPathNode * theNodeBefore;
 
 	int3 coord; //coordinates
@@ -73,13 +68,13 @@ struct DLL_LINKAGE CGPathNode
 	ui8 turns; //how many turns we have to wait before reaching the tile - 0 means current turn
 	EPathAccessibility accessible;
 	EPathNodeAction action;
-	bool locked;
+	bool locked; ///< node was taken from the pathfinder queue, its cost is final
+	bool queued; ///< node waits in the pathfinder queue
 	uint32_t generation = 0;
 
 	CGPathNode()
 		: coord(-1),
-		layer(ELayer::WRONG),
-		pqHandle(nullptr)
+		layer(ELayer::WRONG)
 	{
 		reset();
 	}
@@ -88,19 +83,13 @@ struct DLL_LINKAGE CGPathNode
 	void reset()
 	{
 		locked = false;
+		queued = false;
 		accessible = EPathAccessibility::NOT_SET;
 		moveRemains = 0;
 		cost = std::numeric_limits<float>::max();
 		turns = 255;
 		theNodeBefore = nullptr;
-		pq = nullptr;
 		action = EPathNodeAction::UNKNOWN;
-	}
-
-	inline
-	bool inPQ() const
-	{
-		return pq != nullptr;
 	}
 
 	inline
@@ -109,26 +98,14 @@ struct DLL_LINKAGE CGPathNode
 		return cost;
 	}
 
+	/// A queued node has to be pushed again for the new cost to take effect, see CPathfinder::push
 	inline
 	void setCost(float value)
 	{
 		if(vstd::isAlmostEqual(value, cost))
 			return;
 
-		bool getUpNode = value < cost;
 		cost = value;
-		// If the node is in the heap, update the heap.
-		if(inPQ())
-		{
-			if(getUpNode)
-			{
-				pq->increase(this->pqHandle);
-			}
-			else
-			{
-				pq->decrease(this->pqHandle);
-			}
-		}
 	}
 
 	inline
