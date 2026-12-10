@@ -53,6 +53,14 @@ static constexpr std::array<ColorRGBA, 8> targetPalette = {{
 	{0, 0, 0, 64 }  // 7 - shadow border below selection ( used in battle def's )
 }};
 
+/// SDL_SetPaletteColors, skipped if the colors are already there - every call marks the palette as changed,
+/// which makes textures drawn with it upload their pixels again
+static void setPaletteColors(SDL_Palette * palette, const SDL_Color * colors, int firstColor, int count)
+{
+	if (std::memcmp(palette->colors + firstColor, colors, count * sizeof(SDL_Color)) != 0)
+		SDL_SetPaletteColors(palette, colors, firstColor, count);
+}
+
 static ui8 mixChannels(ui8 c1, ui8 c2, ui8 a1, ui8 a2)
 {
 	return c1*a1 / 256 + c2*a2*(255 - a1) / 256 / 256;
@@ -174,14 +182,14 @@ void ScalableImageParameters::setOverlayColor(const SDL_Palette * originalPalett
 	// SDL_SetPaletteColors, not a direct write to colors[] - it bumps SDL_Palette::version,
 	// which is how a cached GPU texture notices this palette changed under it
 	SDL_Color overlayColor = CSDL_Ext::toSDL(addColors(targetPalette[5], color));
-	SDL_SetPaletteColors(palette, &overlayColor, 5, 1);
+	setPaletteColors(palette, &overlayColor, 5, 1);
 
 	if (includeShadow)
 	{
 		for (int i : {6,7})
 		{
 			SDL_Color shadowColor = CSDL_Ext::toSDL(addColors(targetPalette[i], color));
-			SDL_SetPaletteColors(palette, &shadowColor, i, 1);
+			setPaletteColors(palette, &shadowColor, i, 1);
 		}
 	}
 }
@@ -193,7 +201,7 @@ void ScalableImageParameters::shiftPalette(const SDL_Palette * originalPalette, 
 	for(uint32_t i=0; i<colorsToMove; ++i)
 		shifterColors[(i+distanceToMove)%colorsToMove] = originalPalette->colors[firstColorID + i];
 
-	SDL_SetPaletteColors(palette, shifterColors.data(), firstColorID, colorsToMove);
+	setPaletteColors(palette, shifterColors.data(), firstColorID, colorsToMove);
 }
 
 void ScalableImageParameters::setShadowTransparency(const SDL_Palette * originalPalette, float factor)
@@ -221,7 +229,7 @@ void ScalableImageParameters::setShadowTransparency(const SDL_Palette * original
 	if (colorsSimilar(originalPalette->colors[3], sourcePalette[3]))
 		colorsSDL[3] = CSDL_Ext::toSDL(shadow50);
 
-	SDL_SetPaletteColors(palette, colorsSDL.data(), 0, colorsSDL.size());
+	setPaletteColors(palette, colorsSDL.data(), 0, colorsSDL.size());
 }
 
 void ScalableImageParameters::adjustPalette(const SDL_Palette * originalPalette, EImageBlitMode blitMode, const ColorFilter & shifter, uint32_t colorsToSkipMask)
@@ -242,7 +250,7 @@ void ScalableImageParameters::adjustPalette(const SDL_Palette * originalPalette,
 		// SDL_SetPaletteColors, not a direct write to colors[] - it bumps SDL_Palette::version,
 		// which is how a cached GPU texture notices this palette changed under it
 		SDL_Color shiftedColor = CSDL_Ext::toSDL(shifter.shiftColor(CSDL_Ext::fromSDL(originalPalette->colors[i])));
-		SDL_SetPaletteColors(palette, &shiftedColor, i, 1);
+		setPaletteColors(palette, &shiftedColor, i, 1);
 	}
 }
 
