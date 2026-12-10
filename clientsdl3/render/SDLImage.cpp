@@ -154,10 +154,17 @@ void SDLImageShared::dropTexture() const
 {
 	// destroying the renderer already destroyed everything it owned, so a stale
 	// generation means the pointer must be dropped rather than freed
-	if(texture && textureGeneration == GpuResources::get().generation())
-		GpuResources::get().destroyTextureDeferred(texture);
+	for(const auto & entry : textures)
+		destroyTexture(entry);
 
-	texture = nullptr;
+	textures.clear();
+	textureCount = 0;
+}
+
+void SDLImageShared::destroyTexture(const PaletteTexture & entry)
+{
+	if(entry.generation == GpuResources::get().generation())
+		GpuResources::get().destroyTextureDeferred(entry.texture);
 }
 
 Point SDLImageShared::pixelSize() const
@@ -202,26 +209,54 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 	// version does, since every actual color change goes through SDL_SetPaletteColors()
 	const uint32_t effectivePaletteVersion = effectivePalette ? effectivePalette->version : 0;
 
-	if(texture && textureGeneration == GpuResources::get().generation() && texturePalette == effectivePalette && texturePaletteVersion == effectivePaletteVersion)
-		return texture;
+	const uint32_t generation = GpuResources::get().generation();
+
+	// textures of a renderer that is gone were destroyed with it
+	std::erase_if(textures, [generation](const PaletteTexture & entry){ return entry.generation != generation; });
+
+	auto existing = std::find_if(textures.begin(), textures.end(), [effectivePalette](const PaletteTexture & entry){ return entry.palette == effectivePalette; });
+	if(existing != textures.end())
+	{
+		PaletteTexture entry = *existing;
+		textures.erase(existing);
+
+		if(entry.paletteVersion == effectivePaletteVersion)
+		{
+			textures.push_back(entry);
+			textureCount = textures.size();
+			return entry.texture;
+		}
+
+		destroyTexture(entry);
+	}
 
 	// the texture was the only copy left - the image has to be generated again
 	if(surf == nullptr)
+	{
+		textureCount = textures.size();
 		return nullptr;
+	}
 
-	dropTexture();
+	if(textures.size() >= MAX_TEXTURES)
+	{
+		destroyTexture(textures.front());
+		textures.erase(textures.begin());
+	}
 
-	texture = SDL_CreateTextureFromSurface(renderer, createView(effectivePalette).get());
+	SDL_Texture * texture = SDL_CreateTextureFromSurface(renderer, createView(effectivePalette).get());
 
 	if(texture == nullptr)
+	{
 		logGlobal->error("Failed to create texture from image '%s' (%dx%d)! %s", sourceName, surf->w, surf->h, SDL_GetError());
+		textureCount = textures.size();
+		return nullptr;
+	}
 
-	texturePalette = effectivePalette;
-	texturePaletteVersion = effectivePaletteVersion;
-	textureGeneration = GpuResources::get().generation();
+	textures.push_back(PaletteTexture{texture, effectivePalette, effectivePaletteVersion, generation});
+	textureCount = textures.size();
 
 	// a palette image needs its pixels for every palette change, so only RGBA images are freed
-	if(texture && pixelReleaseAllowed && CSDL_Ext::getPalette(surf) == nullptr)
+	if(pixelReleaseAllowed && CSDL_Ext::getPalette(surf) == nullptr)
 	{
 		std::lock_guard lock(pixelMutex);
 		releasedPixelSize = Point(surf->w, surf->h);
@@ -452,8 +487,8 @@ size_t SDLImageShared::bytesUsed() const
 
 	if(surf == nullptr)
 	{
-		if(pixelsReleased && texture != nullptr)
-			return static_cast<size_t>(releasedPixelSize.x) * releasedPixelSize.y * 4 + sizeof(SDLImageShared);
+		if(pixelsReleased)
+			return textureCount * static_cast<size_t>(releasedPixelSize.x) * releasedPixelSize.y * 4 + sizeof(SDLImageShared);
 
 		return sizeof(SDLImageShared);
 	}
@@ -469,9 +504,7 @@ size_t SDLImageShared::bytesUsed() const
 	// alone. It comes out of the same RAM as everything else on a mobile GPU, so leaving it out
 	// would let the budget govern half of what an image really costs - and for a palette image,
 	// where the surface is a quarter of the texture, closer to a fifth.
-	size_t textureBytes = 0;
-	if(texture != nullptr)
-		textureBytes = static_cast<size_t>(surf->w) * surf->h * 4;
+	const size_t textureBytes = textureCount * static_cast<size_t>(surf->w) * surf->h * 4;
 
 	return pixelBytes + paletteBytes + textureBytes + sizeof(SDLImageShared);
 }
@@ -499,13 +532,14 @@ void SDLImageShared::allowPixelRelease() const
 void SDLImageShared::releaseTexture() const
 {
 	// the texture is the only copy of a released image
-	if(texture && !pixelsReleased)
+	if(!pixelsReleased)
 		dropTexture();
 }
 
 bool SDLImageShared::isLost() const
 {
-	return pixelsReleased && (texture == nullptr || textureGeneration != GpuResources::get().generation());
+	const uint32_t generation = GpuResources::get().generation();
+	return pixelsReleased && std::none_of(textures.begin(), textures.end(), [generation](const PaletteTexture & entry){ return entry.generation == generation; });
 }
 
 std::shared_ptr<const ISharedImage> SDLImageShared::scaleTo(const Point & size, SDL_Palette * palette) const
