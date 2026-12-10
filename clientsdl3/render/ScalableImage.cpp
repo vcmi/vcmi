@@ -484,11 +484,19 @@ void ScalableImageInstance::scaleTo(const Point & size, EScalingAlgorithm algori
 {
 	scaledImage = nullptr;
 
-	auto newScaledImage = ENGINE->renderHandler().createImage(dimensions(), CanvasScalingPolicy::AUTO);
+	// resized at 1x and upscaled afterwards, the same way as the image it is made from
+	auto nativeImage = ENGINE->renderHandler().createImage(dimensions(), CanvasScalingPolicy::IGNORE);
 
-	newScaledImage->getCanvas().draw(*this, Point(0, 0));
-	newScaledImage->scaleTo(size, algorithm);
-	scaledImage = newScaledImage;
+	// drawn opaque, alpha is applied by the replacement
+	const uint8_t alpha = parameters.alphaValue;
+	parameters.alphaValue = SDL_ALPHA_OPAQUE;
+	nativeImage->getCanvas().draw(*this, Point(0, 0));
+	parameters.alphaValue = alpha;
+
+	nativeImage->resizePixels(size, algorithm);
+
+	scaledImage = ENGINE->renderHandler().createUpscalableImage(nativeImage, blitMode);
+	scaledImage->setAlpha(parameters.alphaValue);
 }
 
 void ScalableImageInstance::exportBitmap(const boost::filesystem::path & path) const
@@ -516,6 +524,9 @@ Point ScalableImageInstance::dimensions() const
 void ScalableImageInstance::setAlpha(uint8_t value)
 {
 	parameters.alphaValue = value;
+
+	if (scaledImage)
+		scaledImage->setAlpha(value);
 }
 
 void ScalableImageInstance::draw(SDL_Surface * where, const Point & pos, const Rect * src, int scalingFactor) const
@@ -528,9 +539,8 @@ void ScalableImageInstance::draw(SDL_Surface * where, const Point & pos, const R
 
 bool ScalableImageInstance::drawTexture(SDL_Renderer * renderer, const Point & pos, const Rect * src, int scalingFactor) const
 {
-	// a rescaled instance only exists as a surface, so it has no GPU path
 	if (scaledImage)
-		return false;
+		return scaledImage->drawTexture(renderer, pos, src, scalingFactor);
 
 	return image->drawTexture(renderer, pos, src, parameters, scalingFactor);
 }

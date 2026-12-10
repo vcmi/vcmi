@@ -100,7 +100,7 @@ std::shared_ptr<CPicture> CWindowObject::createBg(const ImagePath & imageName, i
 
 std::shared_ptr<CPicture> CWindowObject::createPlayerColoredBorderedStatusbar(const std::shared_ptr<CPicture> & image, PlayerColor playerColor)
 {
-	auto composited = ENGINE->renderHandler().createImage(image->getSurface()->dimensions(), CanvasScalingPolicy::AUTO);
+	auto composited = ENGINE->renderHandler().createImage(image->getSurface()->dimensions(), CanvasScalingPolicy::IGNORE);
 	Canvas canvas = composited->getCanvas();
 	canvas.draw(image->getSurface(), Point(0, 0));
 
@@ -147,7 +147,7 @@ std::shared_ptr<CPicture> CWindowObject::createPlayerColoredBorderedStatusbar(co
 	canvas.draw(bottomLeft, Point(0, height - bottomLeft->height()));
 	canvas.draw(bottomRight, Point(width - bottomRight->width(), height - bottomRight->height()));
 
-	return std::make_shared<CPicture>(composited, Point(0,0));
+	return std::make_shared<CPicture>(ENGINE->renderHandler().createUpscalableImage(composited, EImageBlitMode::OPAQUE), Point(0,0));
 }
 
 void CWindowObject::setBackground(const ImagePath & filename)

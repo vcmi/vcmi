@@ -85,8 +85,8 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	/// If set, releaseMemory() keeps everything
 	bool permanent = false;
 
-	/// Set once the image was drawn onto a surface, which needs the pixels of upscaled variants.
-	/// Until then upscaled variants free their pixels once uploaded to a texture.
+	/// Set once the image was drawn upscaled onto a surface - software rendering, or a texture the driver refused -
+	/// which needs the pixels of upscaled variants. Until then upscaled variants free their pixels once uploaded to a texture.
 	bool keepPixelsInMemory = false;
 
 	/// Drops everything except the 1x body
@@ -142,7 +142,8 @@ class ScalableImageInstance final : public IImage
 	friend class ScalableImageShared;
 
 	std::shared_ptr<ScalableImageShared> image;
-	std::shared_ptr<CanvasImage> scaledImage;
+	/// Replacement made by scaleTo()
+	std::shared_ptr<IImage> scaledImage;
 
 	ScalableImageParameters parameters;
 	EImageBlitMode blitMode;
