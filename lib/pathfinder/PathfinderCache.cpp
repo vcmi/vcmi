@@ -61,45 +61,56 @@ std::shared_ptr<CPathsInfo> PathfinderCache::buildPaths(const CGHeroInstance * h
 	return result;
 }
 
-PathfinderCache::PathfinderCache(const IGameInfoCallback * cb, const PathfinderOptions & options, std::shared_ptr<PathsInfoPool> pool)
+PathfinderCache::PathfinderCache(const IGameInfoCallback * cb, const PathfinderOptions & options, std::shared_ptr<PathsInfoPool> pool, size_t maxCachedHeroes)
 	: cb(cb)
 	, pool(std::move(pool))
 	, options(options)
+	, maxCachedHeroes(maxCachedHeroes)
 {
+}
+
+void PathfinderCache::release(std::shared_ptr<CPathsInfo> paths)
+{
+	if(paths.use_count() == 1)
+		pool->release(std::move(paths));
 }
 
 void PathfinderCache::invalidatePaths()
 {
 	std::lock_guard lock(pathCacheMutex);
 
-	auto entries = std::move(pathCache);
+	for(auto & entry : pathCache)
+		release(std::move(entry.second));
 	pathCache.clear();
-
-	// a buffer that someone still reads from stays with its reader
-	for(auto & entry : entries)
-		if(entry.second.use_count() == 1)
-			pool->release(std::move(entry.second));
 }
 
 std::shared_ptr<const CPathsInfo> PathfinderCache::getPathsInfo(const CGHeroInstance * h)
 {
 	std::lock_guard lock(pathCacheMutex);
 
-	auto iter = pathCache.find(h);
-	if(iter == std::end(pathCache) || iter->second->heroBonusTreeVersion != h->getTreeVersion())
+	auto iter = std::find_if(pathCache.begin(), pathCache.end(), [h](const auto & entry){ return entry.first == h; });
+	if(iter != pathCache.end())
 	{
-		if(iter != std::end(pathCache) && iter->second.use_count() == 1)
+		auto paths = std::move(iter->second);
+		pathCache.erase(iter);
+
+		if(paths->heroBonusTreeVersion == h->getTreeVersion())
 		{
-			auto stale = std::move(iter->second);
-			pathCache.erase(iter);
-			pool->release(std::move(stale));
+			pathCache.emplace_back(h, paths);
+			return paths;
 		}
 
-		auto result = buildPaths(h);
-		pathCache[h] = result;
-
-		return result;
+		release(std::move(paths));
 	}
-	else
-		return iter->second;
+
+	if(pathCache.size() >= maxCachedHeroes)
+	{
+		release(std::move(pathCache.front().second));
+		pathCache.erase(pathCache.begin());
+	}
+
+	auto result = buildPaths(h);
+	pathCache.emplace_back(h, result);
+
+	return result;
 }
