@@ -36,6 +36,7 @@
 #include "../../lib/spells/ISpellMechanics.h"
 #include "../../lib/spells/Problem.h"
 #include "../../lib/spells/CSpell.h"
+#include "../../lib/texts/Languages.h"
 
 #include <vstd/RNG.h>
 
@@ -864,7 +865,19 @@ void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const
 			totalKills += bsa.killedAmount;
 		}
 
-		addGenericDamageLog(blm, attackerState, totalDamage);
+		if(!multipleTargets && defender)
+		{
+			const std::string textID = Languages::getPluralFormTextID(Languages::getPreferredLanguage(), attackerState->getCount(), "vcmi.battleWindow.log.damageToTarget");
+			MetaString damageToTarget = MetaString::createFromTextID(textID);
+			damageToTarget.replaceName(attackerState->creatureId(), attackerState->getCount());
+			damageToTarget.replaceNumber(totalDamage);
+			damageToTarget.replaceName(defender->unitType()->getId(), defender->getCount());
+			blm.lines.push_back(std::move(damageToTarget));
+		}
+		else
+		{
+			addGenericDamageLog(blm, attackerState, totalDamage);
+		}
 
 		if(defender)
 			addGenericKilledLog(blm, defender, totalKills, multipleTargets);
