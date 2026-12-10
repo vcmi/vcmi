@@ -430,42 +430,21 @@ void CMainMenu::makeActiveInterface()
 	menu->switchToTab(menu->getActiveTab());
 }
 
-bool CMainMenu::connectsToOwnLocalServer(bool host, const std::string & server)
-{
-	// a server process may fail to start, then only the cancel button of the window ends the connection attempts
-	return host && server.empty() && !settings["session"]["donotstartserver"].Bool() && !settings["server"]["useProcess"].Bool();
-}
-
-void CMainMenu::connectToLobby(bool host, const std::string & server, ui16 port)
-{
-	if(connectsToOwnLocalServer(host, server))
-		GAME->server().startLocalServerAndConnect(false);
-	else
-		ENGINE->windows().createAndPushWindow<CSimpleJoinScreen>(host, server, port);
-}
-
 void CMainMenu::openLobby(ESelectionScreen screenType, bool host, const std::vector<std::string> & names, ELoadMode loadMode, bool battleMode, bool hotseatMode, std::string server, ui16 port)
 {
-	// without the window a repeated click would start another server
-	if(connectsToOwnLocalServer(host, server) && GAME->server().getState() == EClientState::CONNECTING)
-		return;
-
 	GAME->server().resetStateForLobby(screenType == ESelectionScreen::newGame ? EStartMode::NEW_GAME : EStartMode::LOAD_GAME, screenType, EServerMode::LOCAL, names);
 	GAME->server().loadMode = loadMode;
 	GAME->server().hotseatMode = hotseatMode;
 	GAME->server().battleMode = battleMode;
 
-	connectToLobby(host, server, port);
+	ENGINE->windows().createAndPushWindow<CSimpleJoinScreen>(host, server, port);
 }
 
 void CMainMenu::openCampaignLobby(const std::string & campaignFileName, const std::string & campaignSet)
 {
-	if(connectsToOwnLocalServer(true, {}) && GAME->server().getState() == EClientState::CONNECTING)
-		return;
-
 	GAME->server().resetStateForLobby(EStartMode::CAMPAIGN, ESelectionScreen::campaignList, EServerMode::LOCAL, {});
 	GAME->server().campaignToStart = CServerHandler::CampaignToStart{campaignFileName, campaignSet};
-	connectToLobby(true, {}, 0);
+	ENGINE->windows().createAndPushWindow<CSimpleJoinScreen>();
 }
 
 void CMainMenu::openCampaignScreen(std::string name)
@@ -752,7 +731,10 @@ void CMultiPlayers::enterSelectionScreen()
 CSimpleJoinScreen::CSimpleJoinScreen(bool host, const std::string & server, ui16 port)
 {
 	OBJECT_CONSTRUCTION;
-	if(!ENGINE->isRoeData())
+	// a server process may fail to start, then only the cancel button of the window ends the connection attempts
+	const bool connectsToServerThread = host && !settings["session"]["donotstartserver"].Bool() && !settings["server"]["useProcess"].Bool();
+	const bool invisible = ENGINE->isRoeData() || connectsToServerThread;
+	if(!invisible)
 	{
 		background = std::make_shared<CPicture>(ImagePath::builtin("MUDIALOG.bmp")); // address background
 		pos = background->center(); //center, window has size of bg graphic (x,y = 396,278 w=232 h=212)
@@ -784,7 +766,7 @@ CSimpleJoinScreen::CSimpleJoinScreen(bool host, const std::string & server, ui16
 		if(inputAddress)
 			inputAddress->giveFocus();
 	}
-	if(!ENGINE->isRoeData())
+	if(!invisible)
 	{
 		inputAddress->setText(host ? GAME->server().getLocalHostname() : GAME->server().getRemoteHostname());
 		inputPort->setText(std::to_string(host ? GAME->server().getLocalPort() : GAME->server().getRemotePort()));
