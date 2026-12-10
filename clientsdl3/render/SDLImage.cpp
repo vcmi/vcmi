@@ -502,6 +502,13 @@ void SDLImageShared::allowPixelRelease() const
 	pixelReleaseAllowed = true;
 }
 
+void SDLImageShared::releaseTexture() const
+{
+	// the texture is the only copy of a released image
+	if(texture && !pixelsReleased)
+		dropTexture();
+}
+
 bool SDLImageShared::isLost() const
 {
 	return pixelsReleased && (texture == nullptr || textureGeneration != GpuResources::get().generation());
