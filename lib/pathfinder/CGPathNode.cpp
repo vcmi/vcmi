@@ -65,11 +65,24 @@ CGPath::ELayer CGPath::endLayer() const
 	return nodes[0].layer;
 }
 
+// calloc implicitly creates the nodes, which is only valid for such types. All-zero node has
+// generation 0, which is never current, so it is treated as not yet reached
+static_assert(std::is_trivially_copyable_v<CGPathNode> && std::is_trivially_destructible_v<CGPathNode>);
+
 CPathsInfo::CPathsInfo(const int3 & Sizes, const CGHeroInstance * hero_)
-	: sizes(Sizes), hero(hero_)
+	: hero(hero_), sizes(Sizes)
 {
-	nodes.resize(boost::extents[ELayer::NUM_LAYERS][sizes.z][sizes.x][sizes.y]);
+	allocateNodes();
 	heroBonusTreeVersion = hero->getTreeVersion();
+}
+
+void CPathsInfo::allocateNodes()
+{
+	const size_t count = static_cast<size_t>(ELayer::NUM_LAYERS) * sizes.z * sizes.x * sizes.y;
+
+	nodes.reset(static_cast<CGPathNode *>(std::calloc(count, sizeof(CGPathNode))));
+	if(!nodes)
+		throw std::bad_alloc();
 }
 
 CPathsInfo::~CPathsInfo() = default;
@@ -86,8 +99,8 @@ void CPathsInfo::beginSearch()
 	if(currentGeneration != 0)
 		return;
 
-	for(auto * node = nodes.data(); node != nodes.data() + nodes.num_elements(); ++node)
-		node->generation = 0;
+	// fresh memory instead of clearing every node, which would make all pages resident
+	allocateNodes();
 	currentGeneration = 1;
 }
 

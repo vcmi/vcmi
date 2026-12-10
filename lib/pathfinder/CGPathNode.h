@@ -134,18 +134,9 @@ struct DLL_LINKAGE CGPathNode
 	inline
 	void update(const int3 & Coord, const ELayer Layer, const EPathAccessibility Accessible)
 	{
-		if(layer == ELayer::WRONG)
-		{
-			coord = Coord;
-			layer = Layer;
-		}
-		else
-		{
-			assert(coord == Coord);
-			assert(layer == Layer);
-			reset();
-		}
-
+		coord = Coord;
+		layer = Layer;
+		reset();
 		accessible = Accessible;
 	}
 
@@ -201,15 +192,31 @@ struct DLL_LINKAGE CPathsInfo
 private:
 	friend class NodeStorage;
 
+	struct FreeDeleter
+	{
+		void operator()(CGPathNode * memory) const { std::free(memory); }
+	};
+
 	uint32_t currentGeneration = 1;
 	CGPathNode unreachableNode;
 
+	/// [layer][level][w][h]. Zero-filled memory from calloc, whose pages the OS provides only once
+	/// written - most layers stay untouched, since a hero without flying or water walking never enters them
+	std::unique_ptr<CGPathNode[], FreeDeleter> nodes;
+
+	void allocateNodes();
 	void beginSearch();
+
+	inline
+	size_t nodeIndex(const int3 & coord, const ELayer layer) const
+	{
+		return ((static_cast<size_t>(layer.getNum()) * sizes.z + coord.z) * sizes.x + coord.x) * sizes.y + coord.y;
+	}
 
 	inline
 	CGPathNode * getNodeForWrite(const int3 & coord, const ELayer layer)
 	{
-		return &nodes[layer.getNum()][coord.z][coord.x][coord.y];
+		return &nodes[nodeIndex(coord, layer)];
 	}
 
 	inline
@@ -224,7 +231,6 @@ public:
 	int3 sizes;
 	/// Bonus tree version for which this information can be considered to be valid
 	int heroBonusTreeVersion = 0;
-	boost::multi_array<CGPathNode, 4> nodes; //[layer][level][w][h]
 
 	CPathsInfo(const int3 & Sizes, const CGHeroInstance * hero_);
 	~CPathsInfo();
@@ -236,7 +242,7 @@ public:
 	inline
 	const CGPathNode * getNode(const int3 & coord, const ELayer layer) const
 	{
-		const auto * node = &nodes[layer.getNum()][coord.z][coord.x][coord.y];
+		const auto * node = &nodes[nodeIndex(coord, layer)];
 		return isCurrent(*node) ? node : &unreachableNode;
 	}
 };
