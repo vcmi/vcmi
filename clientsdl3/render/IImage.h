@@ -150,8 +150,8 @@ public:
 	virtual void allowPixelRelease() const = 0;
 	/// True if the pixels were freed and the texture holding them is gone as well
 	virtual bool isLost() const = 0;
-	/// Frees the texture of an image that still has its pixels, the next draw uploads them again. Rendering thread only
-	virtual void releaseTexture() const = 0;
+	/// Frees the texture made for the palette of an image that still has its pixels, the next draw uploads them again. Rendering thread only
+	virtual void releaseTexture(SDL_Palette * palette) const = 0;
 
 	virtual ~ISharedImage() = default;
 

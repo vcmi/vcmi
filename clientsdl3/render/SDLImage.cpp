@@ -485,26 +485,29 @@ size_t SDLImageShared::bytesUsed() const
 {
 	std::lock_guard lock(pixelMutex);
 
+	// an image can be shared between several layers of a sprite, so split the cost of its pixels and textures between the holders
+	const size_t imageOwners = std::max<long>(1, weak_from_this().use_count());
+
 	if(surf == nullptr)
 	{
 		if(pixelsReleased)
-			return textureCount * static_cast<size_t>(releasedPixelSize.x) * releasedPixelSize.y * 4 + sizeof(SDLImageShared);
+			return textureCount * static_cast<size_t>(releasedPixelSize.x) * releasedPixelSize.y * 4 / imageOwners + sizeof(SDLImageShared);
 
 		return sizeof(SDLImageShared);
 	}
 
-	// a surface can be shared between several images, so split its cost between the holders
-	size_t pixelBytes = static_cast<size_t>(surf->h) * surf->pitch / surf->refcount;
+	// a surface can be shared between several images as well
+	size_t pixelBytes = static_cast<size_t>(surf->h) * surf->pitch / surf->refcount / imageOwners;
 
 	size_t paletteBytes = 0;
 	if(SDL_Palette * palette = CSDL_Ext::getPalette(surf))
 		paletteBytes = static_cast<size_t>(palette->ncolors) * sizeof(SDL_Color);
 
-	// The texture holds the same pixels a second time, always 32 bit and belonging to this image
-	// alone. It comes out of the same RAM as everything else on a mobile GPU, so leaving it out
-	// would let the budget govern half of what an image really costs - and for a palette image,
-	// where the surface is a quarter of the texture, closer to a fifth.
-	const size_t textureBytes = textureCount * static_cast<size_t>(surf->w) * surf->h * 4;
+	// A texture holds the same pixels a second time, always 32 bit. It comes out of the same RAM
+	// as everything else on a mobile GPU, so leaving it out would let the budget govern half of what
+	// an image really costs - and for a palette image, where the surface is a quarter of the texture,
+	// closer to a fifth.
+	const size_t textureBytes = textureCount * static_cast<size_t>(surf->w) * surf->h * 4 / imageOwners;
 
 	return pixelBytes + paletteBytes + textureBytes + sizeof(SDLImageShared);
 }
@@ -529,11 +532,20 @@ void SDLImageShared::allowPixelRelease() const
 	pixelReleaseAllowed = true;
 }
 
-void SDLImageShared::releaseTexture() const
+void SDLImageShared::releaseTexture(SDL_Palette * palette) const
 {
 	// the texture is the only copy of a released image
-	if(!pixelsReleased)
-		dropTexture();
+	if(pixelsReleased || !surf)
+		return;
+
+	const SDL_Palette * effectivePalette = CSDL_Ext::getPalette(surf) ? palette : nullptr;
+	auto entry = std::find_if(textures.begin(), textures.end(), [effectivePalette](const PaletteTexture & e){ return e.palette == effectivePalette; });
+	if(entry == textures.end())
+		return;
+
+	destroyTexture(*entry);
+	textures.erase(entry);
+	textureCount = textures.size();
 }
 
 bool SDLImageShared::isLost() const
