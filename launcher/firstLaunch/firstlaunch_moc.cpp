@@ -745,7 +745,7 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 	QDir targetRoot = pathToQString(VCMIDirs::get().userDataPath());
 	if(demoDataActive)
 	{
-		for(const QString & folder : {"Data", "Maps", "Mp3", "Video"})
+		for(const QString folder : {"Data", "Maps", "Mp3", "Video"})
 		{
 			QDir demoDir(targetRoot.filePath(folder));
 			if(demoDir.exists() && !demoDir.removeRecursively())
