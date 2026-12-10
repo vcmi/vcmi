@@ -29,7 +29,17 @@ void ObjectPlacer::process()
 		return;
 	}
 
-	placeRequiredObjects(*manager);
+	const auto customObjects = zone.getCustomObjects();
+
+	auto required = createObjects(customObjects.getRequiredSet());
+	RandomGeneratorUtil::randomShuffle(required, zone.getRand());
+	for(const auto & obj : required)
+		manager->addRequiredObject(RequiredObjectInfo(obj.first, obj.second));
+
+	auto close = createObjects(customObjects.getCloseSet());
+	RandomGeneratorUtil::randomShuffle(close, zone.getRand());
+	for(const auto & obj : close)
+		manager->addCloseObject(RequiredObjectInfo(obj.first, obj.second));
 }
 
 void ObjectPlacer::init()
@@ -40,11 +50,11 @@ void ObjectPlacer::init()
 	POSTFUNCTION(RoadPlacer);
 }
 
-bool ObjectPlacer::placeRequiredObjects(ObjectManager & manager)
+ObjectPlacer::ObjectList ObjectPlacer::createObjects(const ObjectConfig::RequiredObjectSet & set)
 {
-	std::vector<std::pair<std::shared_ptr<CGObjectInstance>, ui32>> requiredObjects;
+	ObjectList objects;
 
-	for(const auto & [objid, info] : zone.getCustomObjects().getRequiredObjects())
+	for(const auto & [objid, info] : set.objects)
 	{
 		for(int i = 0; i < info.first; ++i)
 		{
@@ -75,23 +85,22 @@ bool ObjectPlacer::placeRequiredObjects(ObjectManager & manager)
 				if(nativeValue)
 					guardStrength = nativeValue;
 			}
-			
+
 			auto object = handler.create(map.mapInstance->cb, nullptr);
 			if (object->asOwnable() && object->tempOwner == PlayerColor::UNFLAGGABLE)
-				object->setOwner(PlayerColor::NEUTRAL);		
+				object->setOwner(PlayerColor::NEUTRAL);
 
-			requiredObjects.emplace_back(object, guardStrength);
+			objects.emplace_back(object, guardStrength);
 		}
 	}
 
-	const auto customObjects = zone.getCustomObjects();
-	for(const auto & [spell, info] : customObjects.getRequiredScrolls())
+	for(const auto & [spell, info] : set.scrolls)
 	{
 		ui32 guardStrength = info.second.has_value()
 			? info.second.value()
 			: ObjectConfig::getDefaultScrollValue(spell, generator.getConfig().scrollValues);
 		for(int i = 0; i < info.first; ++i)
-			requiredObjects.emplace_back(createSpellScroll(map, spell), guardStrength);
+			objects.emplace_back(createSpellScroll(map, spell), guardStrength);
 	}
 
 	// Built like customObjects.pandoraBoxes entries; like pool boxes, never in water zones
@@ -99,24 +108,17 @@ bool ObjectPlacer::placeRequiredObjects(ObjectManager & manager)
 	{
 		const PandoraBoxTreasures pandoraBoxes(zone, map, generator.getConfig());
 		const auto natives = TreasureRewards::nativeCreatures(zone.getTownType());
-		for(const auto & [name, box] : customObjects.getRequiredPandoraBoxes())
+		for(const auto & [name, box] : set.pandoraBoxes)
 		{
 			if(!box.count)
 				continue;
 			for(const auto & oi : pandoraBoxes.customBoxes({box.config}, natives))
 			{
 				for(int i = 0; i < box.count; ++i)
-					requiredObjects.emplace_back(oi.generateObject(), box.guard.value_or(oi.value));
+					objects.emplace_back(oi.generateObject(), box.guard.value_or(oi.value));
 			}
 		}
 	}
 
-	//Shuffle objects to avoid patterns, but don't shuffle key objects like towns
-	RandomGeneratorUtil::randomShuffle(requiredObjects, zone.getRand());
-	for (const auto& obj : requiredObjects)
-	{
-		manager.addRequiredObject(RequiredObjectInfo(obj.first, obj.second));
-	}
-
-	return true;
+	return objects;
 }

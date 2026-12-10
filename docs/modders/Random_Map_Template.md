@@ -297,7 +297,7 @@ HotA-parity at template level:
 The `customObjects` block can be set at the template root and in a zone. The template block is merged into every zone first:
 
 - `bannedCategories` are combined.
-- `bannedObjects`, `commonObjects` and `requiredObjects` entries replace the template entry with the same id. A zone `bannedObjects` value of `false` lifts a template ban, including a category ban, for that object. A `requiredObjects` count of 0 removes an inherited entry.
+- `bannedObjects`, `commonObjects`, `requiredObjects` and `closeObjects` entries replace the template entry with the same id. A zone `bannedObjects` value of `false` lifts a template ban, including a category ban, for that object. A `requiredObjects` or `closeObjects` count of 0 removes an inherited entry. `requiredObjects` and `closeObjects` are independent.
 - `pandoraBoxes` are concatenated: template entries first, then zone entries.
 - `seerHuts` are concatenated: template entries first, then zone entries.
 - `spellScrolls` replace the template entry with the same spell; bans never remove `spellScrolls`, `seerHuts` or required scrolls.
@@ -413,6 +413,13 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 		// Without "guard", the guard follows the box value
 		"townPortalBox" : { "count" : 1, "guard" : 20000, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } },
 		"nativeLvl7" : { "count" : 1, "config" : { "rmg" : { "nativeCreatures" : { "level" : 7, "kind" : "upgrade" } } } }
+	},
+
+	// Close objects: same format and rules as requiredObjects
+	// Placed near the zone centre (the main town), like the first wood and ore mine
+	// Placed after the required objects, so a crowded zone can push them farther out
+	"closeObjects" : {
+		"warMachineFactory" : 1
 	},
 
 	// Pandora boxes added to the zone treasure pool, on top of the default ones (see below)

@@ -15,6 +15,7 @@
 #include "ObjectInfo.h"
 
 class CObjectClassesHandler;
+class IIdentifierResolver;
 class JsonSerializeFormat;
 
 #ifdef ENABLE_TEMPLATE_EDITOR
@@ -86,6 +87,22 @@ public:
 	void addRequiredPandoraBox(const std::string & name, const RequiredPandoraBox & box);
 	const std::map<std::string, RequiredPandoraBox> & getRequiredPandoraBoxes() const;
 
+	/// Objects a zone must contain, as written under requiredObjects or closeObjects
+	struct RequiredObjectSet
+	{
+		std::map<CompoundMapObjectID, std::pair<ui16, std::optional<ui32>>> objects;
+		std::map<SpellID, std::pair<ui16, std::optional<ui32>>> scrolls;
+		std::map<std::string, RequiredPandoraBox> pandoraBoxes;
+
+		bool empty() const;
+		/// Entries of `overlay` replace entries with the same key, separately per map
+		void overrideWith(const RequiredObjectSet & overlay);
+		bool operator==(const RequiredObjectSet & other) const = default;
+	};
+
+	const RequiredObjectSet & getRequiredSet() const;
+	const RequiredObjectSet & getCloseSet() const;
+
 	/// Built-in value of a scroll with this spell: scrollValues[level - 1], or 0 when the level has no entry
 	static ui32 getDefaultScrollValue(SpellID spell, const std::vector<int> & scrollValues);
 
@@ -107,11 +124,13 @@ private:
 	std::vector<EObjectCategory> bannedObjectCategories;
 
 	std::vector<ObjectInfo> customObjects;
-	std::map<CompoundMapObjectID, std::pair<ui16, std::optional<ui32>>> requiredObjects; // obligatory, potentially guarded objects to spawn in this zone
+	RequiredObjectSet requiredObjects;
+	RequiredObjectSet closeObjects;
 	std::vector<JsonNode> pandoraBoxes; // raw JSON, because rewards cannot be loaded while templates are (LIBRARY is not set yet)
 	std::vector<JsonNode> seerHuts;
 	std::vector<SpellScrollInfo> spellScrolls;
-	std::map<SpellID, std::pair<ui16, std::optional<ui32>>> requiredScrolls;
-	std::map<std::string, RequiredPandoraBox> requiredPandoraBoxes; // by requiredObjects key, kept apart from requiredObjects like requiredScrolls
+
+	void loadObjectSet(const JsonNode & node, RequiredObjectSet & target, IIdentifierResolver & resolver, const CObjectClassesHandler & objects, const std::string & key);
+	void saveObjectSet(JsonSerializeFormat & handler, const std::string & key, const RequiredObjectSet & set, const CObjectClassesHandler & objects) const;
 
 };

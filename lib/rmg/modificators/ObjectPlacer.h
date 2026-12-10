@@ -10,8 +10,6 @@
 #pragma once
 #include "../Zone.h"
 
-class ObjectManager;
-
 class ObjectPlacer: public Modificator
 {
 public:
@@ -21,5 +19,7 @@ public:
 	void init() override;
 
 protected:
-	bool placeRequiredObjects(ObjectManager & manager);
+	using ObjectList = std::vector<std::pair<std::shared_ptr<CGObjectInstance>, ui32>>;
+	/// Instances of every entry of `set`, paired with their guard strength, unshuffled
+	ObjectList createObjects(const ObjectConfig::RequiredObjectSet & set);
 };
