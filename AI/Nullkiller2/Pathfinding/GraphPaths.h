@@ -12,8 +12,6 @@
 
 #include "ObjectGraph.h"
 
-#include <boost/heap/fibonacci_heap.hpp>
-
 namespace NK2AI
 {
 
@@ -49,19 +47,6 @@ struct GraphPathNodePointer
 
 using GraphNodeStorage = std::unordered_map<int3, GraphPathNode[GrapthPathNodeType::LAST]>;
 
-class GraphNodeComparer
-{
-	const GraphNodeStorage & pathNodes;
-
-public:
-	GraphNodeComparer(const GraphNodeStorage & pathNodes)
-		:pathNodes(pathNodes)
-	{
-	}
-
-	bool operator()(const GraphPathNodePointer & lhs, const GraphPathNodePointer & rhs) const;
-};
-
 struct GraphPathNode
 {
 	const float BAD_COST = 100000;
@@ -73,9 +58,6 @@ struct GraphPathNode
 	const CGObjectInstance * obj = nullptr;
 	std::shared_ptr<SpecialAction> specialAction;
 
-	using TFibHeap = boost::heap::fibonacci_heap<GraphPathNodePointer, boost::heap::compare<GraphNodeComparer>>;
-
-	TFibHeap::handle_type handle;
 	bool isInQueue = false;
 
 	bool reachable() const
