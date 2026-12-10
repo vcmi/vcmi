@@ -85,7 +85,18 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	/// If set, releaseMemory() keeps everything
 	bool permanent = false;
 
+	/// Set once the image was drawn onto a surface, which needs the pixels of upscaled variants.
+	/// Until then upscaled variants free their pixels once uploaded to a texture.
+	bool keepPixelsInMemory = false;
+
+	/// Drops everything except the 1x body
+	void dropVariants();
+
+	/// True if a variant of this scale freed its pixels and lost its texture, e.g. because the renderer was recreated
+	bool anyVariantLost(int scalingFactor) const;
+
 	std::shared_ptr<const ISharedImage> loadOrGenerateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
+	std::shared_ptr<const ISharedImage> generateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
 
 	/// Returns a temporary mirrored copy of the image, for drawing onto a surface
 	static ImageType flippedCopy(const ImageType & image, const ImageFlip & flip);

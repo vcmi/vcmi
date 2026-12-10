@@ -169,16 +169,23 @@ void SDLImageShared::dropTexture() const
 	texture = nullptr;
 }
 
+Point SDLImageShared::pixelSize() const
+{
+	if(surf)
+		return Point(surf->w, surf->h);
+	return releasedPixelSize;
+}
+
 SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 {
 	SDL_Renderer * renderer = GpuResources::get().renderer();
 
-	if(upscalingInProgress || surf == nullptr || renderer == nullptr)
+	if(upscalingInProgress || (surf == nullptr && !pixelsReleased) || renderer == nullptr)
 		return nullptr;
 
 	// an upscaled image is plain RGBA - the palette never reaches its texture, so keying the
 	// cache on it would rebuild the texture for every instance that shares the image
-	SDL_Palette * effectivePalette = CSDL_Ext::getPalette(surf) ? palette : nullptr;
+	SDL_Palette * effectivePalette = (surf && CSDL_Ext::getPalette(surf)) ? palette : nullptr;
 
 	// effectivePalette is mutated in place by its owner (overlay/effect colors, recoloring, ...),
 	// so the pointer alone does not tell a stale build from a current one - its SDL-maintained
@@ -187,6 +194,10 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 
 	if(texture && textureGeneration == GpuResources::get().generation() && texturePalette == effectivePalette && texturePaletteVersion == effectivePaletteVersion)
 		return texture;
+
+	// the texture was the only copy left - the image has to be generated again
+	if(surf == nullptr)
+		return nullptr;
 
 	dropTexture();
 
@@ -205,12 +216,22 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 	texturePaletteVersion = effectivePaletteVersion;
 	textureGeneration = GpuResources::get().generation();
 
+	// a palette image needs its pixels for every palette change, so only RGBA images are freed
+	if(texture && pixelReleaseAllowed && CSDL_Ext::getPalette(surf) == nullptr)
+	{
+		std::lock_guard lock(pixelMutex);
+		releasedPixelSize = Point(surf->w, surf->h);
+		SDL_DestroySurface(surf);
+		surf = nullptr;
+		pixelsReleased = true;
+	}
+
 	return texture;
 }
 
 bool SDLImageShared::scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & scaleTo, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const
 {
-	if(upscalingInProgress || !surf)
+	if(upscalingInProgress)
 		return false;
 
 	SDL_Texture * source = getTexture(palette);
@@ -218,9 +239,10 @@ bool SDLImageShared::scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * pa
 		return false;
 
 	// same geometry as scaledDraw(), the GPU just does the stretching for us
-	Rect sourceRect(0, 0, surf->w, surf->h);
+	const Point size = pixelSize();
+	Rect sourceRect(Point(0, 0), size);
 	Point destShift(0, 0);
-	Point destScale = Point(surf->w, surf->h) * scaleTo / dimensions();
+	Point destScale = size * scaleTo / dimensions();
 	Point marginsScaled = margins * scaleTo / dimensions();
 
 	// src selects an area of the mirrored image, which is the mirrored area of this image
@@ -241,7 +263,7 @@ bool SDLImageShared::scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * pa
 		if(srcUnscaled.y < margins.y)
 			destShift.y += marginsScaled.y - unflippedWindow.y;
 
-		sourceRect = Rect(srcUnscaled).intersect(Rect(margins.x, margins.y, surf->w, surf->h));
+		sourceRect = Rect(srcUnscaled).intersect(Rect(margins, size));
 
 		destScale.x = std::min(destScale.x, sourceRect.w * scaleTo.x / dimensions().x);
 		destScale.y = std::min(destScale.y, sourceRect.h * scaleTo.y / dimensions().y);
@@ -367,7 +389,7 @@ void SDLImageShared::optimizeSurface()
 	fullSize = optimizer.getResultDimensions().dimensions();
 }
 
-std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode mode) const
+std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode mode, bool async) const
 {
 	if(upscalingInProgress)
 		throw std::runtime_error("Attempt to access images that is still being loaded!");
@@ -388,7 +410,7 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 	else
 		algorithm = EScalingAlgorithm::XBRZ_ALPHA;
 
-	auto result = SDLImageShared::createScaled(this, factor, algorithm);
+	auto result = SDLImageShared::createScaled(this, factor, algorithm, async);
 
 	if (CSDL_Ext::getPalette(surf))
 		SDL_SetSurfacePalette(surf, originalPalette);
@@ -396,7 +418,7 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 	return result;
 }
 
-std::shared_ptr<SDLImageShared> SDLImageShared::createScaled(const SDLImageShared * from, int integerScaleFactor, EScalingAlgorithm algorithm)
+std::shared_ptr<SDLImageShared> SDLImageShared::createScaled(const SDLImageShared * from, int integerScaleFactor, EScalingAlgorithm algorithm, bool async)
 {
 	auto self = std::make_shared<SDLImageShared>(nullptr);
 	self->sourceName = from->sourceName;
@@ -417,7 +439,7 @@ std::shared_ptr<SDLImageShared> SDLImageShared::createScaled(const SDLImageShare
 		self->upscalingInProgress = false;
 	};
 
-	if(settings["video"]["asyncUpscaling"].Bool() && from->getAsyncUpscale())
+	if(settings["video"]["asyncUpscaling"].Bool() && async && from->getAsyncUpscale())
 		ENGINE->async().run(scalingTask);
 	else
 		scalingTask();
@@ -427,8 +449,15 @@ std::shared_ptr<SDLImageShared> SDLImageShared::createScaled(const SDLImageShare
 
 size_t SDLImageShared::bytesUsed() const
 {
+	std::lock_guard lock(pixelMutex);
+
 	if(surf == nullptr)
+	{
+		if(pixelsReleased && texture != nullptr)
+			return static_cast<size_t>(releasedPixelSize.x) * releasedPixelSize.y * 4 + sizeof(SDLImageShared);
+
 		return sizeof(SDLImageShared);
+	}
 
 	// a surface can be shared between several images, so split its cost between the holders
 	size_t pixelBytes = static_cast<size_t>(surf->h) * surf->pitch / surf->refcount;
@@ -461,6 +490,16 @@ void SDLImageShared::setAsyncUpscale(bool on)
 bool SDLImageShared::getAsyncUpscale() const
 {
 	return asyncUpscale;
+}
+
+void SDLImageShared::allowPixelRelease() const
+{
+	pixelReleaseAllowed = true;
+}
+
+bool SDLImageShared::isLost() const
+{
+	return pixelsReleased && (texture == nullptr || textureGeneration != GpuResources::get().generation());
 }
 
 std::shared_ptr<const ISharedImage> SDLImageShared::scaleTo(const Point & size, SDL_Palette * palette) const
