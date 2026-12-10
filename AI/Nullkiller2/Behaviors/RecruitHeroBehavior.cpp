@@ -52,16 +52,16 @@ Goals::TGoalVec RecruitHeroBehavior::decompose(const Nullkiller * aiNk) const
 
 		const auto & townThreats = aiNk->dangerHitMap->getTownThreats(town);
 
-		float visitabilityRatio = 0;
-		for(const auto * const hero : ourHeroes)
-		{
-			if(aiNk->dangerHitMap->getClosestTown(hero->visitablePos()) == town)
-				visitabilityRatio += 1.0f / ourHeroes.size();
-		}
-
 		// TODO: Mircea: Should check even if hero cap is reached because it should replace heroes if a stronger one appears
 		if(aiNk->heroManager->canRecruitHero(town))
 		{
+			float visitabilityRatio = 0;
+			for(const auto * const hero : ourHeroes)
+			{
+				if(aiNk->dangerHitMap->getClosestTown(hero->visitablePos()) == town)
+					visitabilityRatio += 1.0f / ourHeroes.size();
+			}
+
 			calculateTreasureSources(aiNk->objectClusterizer->getNearbyObjects(), aiNk->playerID, *aiNk->dangerHitMap, treasureSourcesCount, *town);
 			calculateBestHero(
 				aiNk->cc->getAvailableHeroes(town),

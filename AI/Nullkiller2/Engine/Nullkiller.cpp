@@ -14,6 +14,7 @@
 #include "../../../lib/IGameSettings.h"
 #include "../../../lib/StartInfo.h"
 #include "../../../lib/pathfinder/PathfinderCache.h"
+#include "NullkillerSharedState.h"
 #include "../../../lib/pathfinder/PathfinderOptions.h"
 #include "../AIGateway.h"
 #include "../Behaviors/BuildingBehavior.h"
@@ -109,23 +110,6 @@ std::vector<HitMapInfo> getTownThreatsForDefenderReservation(const CGTownInstanc
 	return threats;
 }
 
-/// Only one AI player makes its turn at a time and each returns its buffers when done,
-/// so all of them need no more buffers than the one with most heroes
-static std::shared_ptr<PathsInfoPool> sharedPathsInfoPool()
-{
-	static std::mutex mutex;
-	static std::weak_ptr<PathsInfoPool> pool;
-
-	std::lock_guard lock(mutex);
-	auto result = pool.lock();
-	if(!result)
-	{
-		result = std::make_shared<PathsInfoPool>();
-		pool = result;
-	}
-	return result;
-}
-
 void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * aiGwInput)
 {
 	cc = cbInput;
@@ -133,6 +117,7 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	playerID = aiGwInput->playerID;
 
 	settings = std::make_unique<Settings>(cc->getStartInfo()->difficulty);
+	sharedState = NullkillerSharedState::get();
 
 	PathfinderOptions pathfinderOptions(*cc);
 	pathfinderOptions.useTeleportTwoWay = true;
@@ -142,7 +127,7 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	// only a protected hero chooses the whirlpool exit, an unprotected one is routed onto the whirlpool and continues from where he lands
 	pathfinderOptions.useTeleportWhirlpool = true;
 
-	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions, sharedPathsInfoPool());
+	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions, sharedState->pathsInfoPool);
 
 	if(canUseOpenMap(cc, playerID))
 	{
