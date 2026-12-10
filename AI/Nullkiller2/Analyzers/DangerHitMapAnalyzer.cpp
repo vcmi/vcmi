@@ -11,6 +11,7 @@
 #include "DangerHitMapAnalyzer.h"
 
 #include "../Engine/Nullkiller.h"
+#include "../Engine/NullkillerSharedState.h"
 #include "../pforeach.h"
 #include "../../../lib/callback/GameRandomizer.h"
 #include "../../../lib/logging/VisualLogger.h"
@@ -79,9 +80,40 @@ static void updateThreat(HitMapNode & node, const HitMapInfo & newThreat)
 	}
 }
 
+DangerHitMapAnalyzer::~DangerHitMapAnalyzer()
+{
+	// an analyzer allocated later at the same address would match the owner and read stale threats
+	if(aiNk->sharedState && sharedHitMap().owner == this)
+		sharedHitMap().owner = nullptr;
+}
+
+HitMap & DangerHitMapAnalyzer::sharedHitMap() const
+{
+	return aiNk->sharedState->hitMap;
+}
+
+bool DangerHitMapAnalyzer::isHitMapUpToDate() const
+{
+	return hitMapUpToDate && sharedHitMap().owner == this;
+}
+
+static void resizeTileArray(auto & array, const int3 & mapSize)
+{
+	if(array.shape()[0] != mapSize.x || array.shape()[1] != mapSize.y || array.shape()[2] != mapSize.z)
+		array.resize(boost::extents[mapSize.x][mapSize.y][mapSize.z]);
+}
+
+static bool containsTile(const auto & array, const int3 & tile)
+{
+	return tile.x >= 0 && tile.y >= 0 && tile.z >= 0
+		&& tile.x < static_cast<int>(array.shape()[0])
+		&& tile.y < static_cast<int>(array.shape()[1])
+		&& tile.z < static_cast<int>(array.shape()[2]);
+}
+
 void DangerHitMapAnalyzer::updateHitMap()
 {
-	if(hitMapUpToDate)
+	if(isHitMapUpToDate())
 		return;
 
 	logAi->trace("Update danger hitmap");
@@ -91,9 +123,16 @@ void DangerHitMapAnalyzer::updateHitMap()
 
 	auto cc = aiNk->cc.get();
 	auto mapSize = aiNk->cc->getMapSize();
-	
-	if(hitMap.shape()[0] != mapSize.x || hitMap.shape()[1] != mapSize.y || hitMap.shape()[2] != mapSize.z)
-		hitMap.resize(boost::extents[mapSize.x][mapSize.y][mapSize.z]);
+	auto & hitMap = sharedHitMap().nodes;
+
+	// threats of another player may be on any tile, while our own are only renewed on visible ones below
+	if(sharedHitMap().owner != this)
+	{
+		resizeTileArray(hitMap, mapSize);
+		for(auto * node = hitMap.data(); node != hitMap.data() + hitMap.num_elements(); ++node)
+			node->reset();
+		sharedHitMap().owner = this;
+	}
 
 	enemyHeroAccessibleObjects.clear();
 	townThreats.clear();
@@ -238,8 +277,7 @@ void DangerHitMapAnalyzer::calculateTileOwners()
 	auto * cc = aiNk->cc.get();
 	auto mapSize = aiNk->cc->getMapSize();
 
-	if(hitMap.shape()[0] != mapSize.x || hitMap.shape()[1] != mapSize.y || hitMap.shape()[2] != mapSize.z)
-		hitMap.resize(boost::extents[mapSize.x][mapSize.y][mapSize.z]);
+	resizeTileArray(closestTowns, mapSize);
 
 	std::vector<std::unique_ptr<CGHeroInstance>> temporaryHeroes;
 	HeroMap<const CGTownInstance *> heroTownMap;
@@ -312,15 +350,15 @@ void DangerHitMapAnalyzer::calculateTileOwners()
 
 			if(vstd::isAlmostEqual(ourDistance, enemyDistance))
 			{
-				hitMap[pos.x][pos.y][pos.z].closestTown = nullptr;
+				closestTowns[pos.x][pos.y][pos.z] = nullptr;
 			}
 			else if(!enemyTown || ourDistance < enemyDistance)
 			{
-				hitMap[pos.x][pos.y][pos.z].closestTown = ourTown;
+				closestTowns[pos.x][pos.y][pos.z] = ourTown;
 			}
 			else
 			{
-				hitMap[pos.x][pos.y][pos.z].closestTown = enemyTown;
+				closestTowns[pos.x][pos.y][pos.z] = enemyTown;
 			}
 		});
 }
@@ -343,7 +381,10 @@ PlayerColor DangerHitMapAnalyzer::getTileOwner(const int3 & tile) const
 
 const CGTownInstance * DangerHitMapAnalyzer::getClosestTown(const int3 & tile) const
 {
-	return getTileThreat(tile).closestTown;
+	if(!containsTile(closestTowns, tile))
+		throw std::out_of_range("Tile owners have no tile " + tile.toString());
+
+	return closestTowns[tile.x][tile.y][tile.z];
 }
 
 uint64_t DangerHitMapAnalyzer::enemyCanKillOurHeroesAlongThePath(const AIPath & path) const
@@ -371,10 +412,12 @@ const HitMapNode & DangerHitMapAnalyzer::getApproachingThreat(const int3 & tile)
 
 const HitMapNode & DangerHitMapAnalyzer::getTileThreat(const int3 & tile) const
 {
-	if(tile.x < 0 || tile.y < 0 || tile.z < 0
-		|| tile.x >= static_cast<int>(hitMap.shape()[0])
-		|| tile.y >= static_cast<int>(hitMap.shape()[1])
-		|| tile.z >= static_cast<int>(hitMap.shape()[2]))
+	const auto & hitMap = sharedHitMap().nodes;
+
+	if(sharedHitMap().owner != this)
+		throw std::logic_error("Danger hit map of player " + aiNk->playerID.toString() + " is read after it was recomputed for another player");
+
+	if(!containsTile(hitMap, tile))
 		throw std::out_of_range("Danger hit map has no tile " + tile.toString());
 
 	return hitMap[tile.x][tile.y][tile.z];

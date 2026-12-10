@@ -164,6 +164,15 @@ class AIPathNodePool
 {
 	using NodeList = std::vector<AIPathNode *>;
 
+public:
+	struct AccessibilityInfo
+	{
+		EPathAccessibility value = EPathAccessibility::NOT_SET;
+		uint32_t generation = 0;
+	};
+
+private:
+
 	struct TileNodes
 	{
 		NodeList nodes;
@@ -175,6 +184,8 @@ class AIPathNodePool
 	uint32_t generation = 0;
 	std::vector<TileNodes> tiles;
 	tbb::concurrent_vector<AIPathNode> nodes;
+	/// [level][w][h][layer], valid if generation matches the one of the pool
+	std::vector<AccessibilityInfo> accessibility;
 
 	size_t tileIndex(const int3 & tile) const;
 	TileNodes & getCurrentTile(const int3 & tile);
@@ -182,30 +193,26 @@ class AIPathNodePool
 public:
 	AIPathNodePool(int3 sizes, size_t capacity);
 
-	bool beginGeneration();
+	void beginGeneration();
 	AIPathNode * allocate(const int3 & tile);
 	const NodeList & get(const int3 & tile) const;
 	uint64_t nextStorageOrder(const int3 & tile, size_t offset = 0) const;
 	uint32_t getGeneration() const { return generation; }
+	AccessibilityInfo & getAccessibility(const int3 & tile, EPathfindingLayer layer);
+	bool fits(const int3 & mapSize, size_t nodesPerTile) const;
 };
 
 class AINodeStorage : public INodeStorage
 {
 private:
-	struct AccessibilityInfo
-	{
-		EPathAccessibility value = EPathAccessibility::NOT_SET;
-		uint32_t generation = 0;
-	};
-
 	int3 sizes;
-	mutable std::unique_ptr<boost::multi_array<AccessibilityInfo, 4>> accessibility;
 	const IGameInfoCallback * gameInfo = nullptr;
 	const TeamState * playerTeam = nullptr;
 	bool useFlying = false;
 	bool useWaterWalking = false;
 	Nullkiller * aiNk; // TODO: Mircea: Replace with &
-	AIPathNodePool nodes;
+	/// Shared with other AI players, see NullkillerSharedState
+	std::shared_ptr<AIPathNodePool> nodes;
 	std::vector<std::shared_ptr<ChainActor>> actors;
 	std::vector<CGPathNode *> heroChain;
 	std::set<int3> committedTiles;
@@ -230,10 +237,10 @@ public:
 
 	int getBucketCount() const;
 	int getBucketSize() const;
-	bool isCurrentNode(const AIPathNode * node) const { return node->version == nodes.getGeneration(); }
+	bool isCurrentNode(const AIPathNode * node) const { return node->version == nodes->getGeneration(); }
 	uint64_t nextStorageOrder(const int3 & tile, size_t offset = 0) const
 	{
-		return nodes.nextStorageOrder(tile, offset);
+		return nodes->nextStorageOrder(tile, offset);
 	}
 
 	std::vector<CGPathNode *> getInitialNodes() override;
@@ -352,10 +359,10 @@ public:
 		if(blocked(pos, layer))
 			return;
 
-		const auto & chains = nodes.get(pos);
+		const auto & chains = nodes->get(pos);
 		for(AIPathNode * node : chains)
 		{
-			if(node->version != nodes.getGeneration() || node->layer != layer)
+			if(node->version != nodes->getGeneration() || node->layer != layer)
 				continue;
 
 			fn(*node);
@@ -368,10 +375,10 @@ public:
 		if(blocked(pos, layer))
 			return false;
 
-		const auto & chains = nodes.get(pos);
+		const auto & chains = nodes->get(pos);
 		for(AIPathNode * node : chains)
 		{
-			if(node->version != nodes.getGeneration() || node->layer != layer)
+			if(node->version != nodes->getGeneration() || node->layer != layer)
 				continue;
 
 			if(predicate(*node))
