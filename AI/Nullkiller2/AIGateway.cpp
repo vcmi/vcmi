@@ -917,6 +917,8 @@ void AIGateway::makeTurn()
 		const auto start = std::chrono::high_resolution_clock::now();
 		nullkiller->makeTurn();
 		saveOneWayPortalState();
+		// paths are computed again next turn - meanwhile other AI players can use the buffers
+		nullkiller->invalidatePaths();
 		const auto timeElapsedMs = timeElapsed(start);
 		if(timeElapsedMs > 5000)
 			logAi->warn("PERFORMANCE: NK2 makeTurn took %ld ms", timeElapsedMs);
