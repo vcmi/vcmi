@@ -27,7 +27,7 @@ std::vector<JsonNode> CSpellHandler::loadLegacyData(LibraryLoadContext & context
 {
 	std::vector<JsonNode> legacyData;
 
-	CLegacyConfigParser parser(TextPath::builtin("DATA/SPTRAITS.TXT"), *context.lib.modh);
+	CLegacyConfigParser parser(TextPath::builtin("DATA/SPTRAITS.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
 
 	auto readSchool = [&](JsonMap & schools, const std::string & name)
 	{

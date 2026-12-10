@@ -26,93 +26,108 @@ protected:
 	}
 };
 
-CLegacyConfigParser::CLegacyConfigParser(const TextPath & resource, const CModHandler & modHandler)
+CLegacyConfigParser::CLegacyConfigParser(const TextPath & resource, const CModHandler & modHandler, EFormat format)
 {
 	auto input = modHandler.getRootFilesystem().load(resource);
 	fileEncoding = modHandler.findResourceEncoding(resource);
 
-	data.reset(new char[input->getSize()]);
-	input->read(reinterpret_cast<uint8_t*>(data.get()), input->getSize());
+	auto [buffer, size] = input->readAll();
+	std::string data(buffer.get(), buffer.get() + size);
 
-	curr = data.get();
-	end = curr + input->getSize();
-}
-
-std::string CLegacyConfigParser::extractQuotedPart()
-{
-	assert(*curr == '\"');
-
-	curr++; // skip quote
-	const char * begin = curr;
-
-	// some localizations have quoted strings without closing quote - end those on field or line separator
-	while (curr != end && *curr != '\"' && *curr != '\t' && *curr != '\r')
-		curr++;
-
-	std::string ret(begin, curr);
-
-	if (curr != end && *curr == '\"')
-		curr++; // skip closing quote
-
-	return ret;
-}
-
-std::string CLegacyConfigParser::extractQuotedString()
-{
-	assert(*curr == '\"');
-
-	std::string ret;
-	while (true)
+	// line ends at CR, and byte after it (normally LF) is skipped. Bare LF is part of text
+	std::vector<std::string> lines;
+	size_t begin = 0;
+	while (begin < data.size())
 	{
-		ret += extractQuotedPart();
+		size_t end = std::min(data.find('\r', begin), data.size());
+		lines.push_back(data.substr(begin, end - begin));
+		begin = end + 2;
+	}
 
-		// double quote - add it to string and continue quoted part
-		if (curr < end && *curr == '\"')
+	if (format == EFormat::SPREADSHEET)
+	{
+		for (const auto & line : lines)
 		{
-			ret += '\"';
+			std::vector<std::string> cells;
+			boost::split(cells, line, boost::is_any_of("\t"));
+			for (auto & cell : cells)
+				cell = unquote(cell);
+			rows.push_back(cells);
 		}
-		//extract normal part
-		else if(curr < end && *curr != '\t' && *curr != '\r')
-		{
-			const char * begin = curr;
+		return;
+	}
 
-			while (curr < end && *curr != '\t' && *curr != '\r' && *curr != '\"')//find end of string or next quoted part start
-				curr++;
-
-			ret += std::string(begin, curr);
-
-			if(curr>=end || *curr != '\"')
-				return ret;
-		}
-		else // end of string
-			return ret;
+	size_t i = 0;
+	while (i < lines.size())
+	{
+		size_t last = findStringEnd(lines, i);
+		std::string text = lines[i];
+		trimTrailingTabs(text);
+		while (i < last)
+			text += '\n' + lines[++i];
+		trimTrailingTabs(text);
+		rows.push_back({unquote(text)});
+		++i;
 	}
 }
 
-std::string CLegacyConfigParser::extractNormalString()
+size_t CLegacyConfigParser::findStringEnd(const std::vector<std::string> & lines, size_t first)
 {
-	const char * begin = curr;
+	std::string text = lines[first];
+	trimTrailingTabs(text);
+	if (!text.starts_with('"') || hasClosingQuote(text))
+		return first;
 
-	while (curr < end && *curr != '\t' && *curr != '\r')//find end of string
-		curr++;
+	// some localizations (Simplified Chinese, Polish) have quoted strings with CRLF line breaks, closed on next line with a quote
+	// others (Traditional Chinese, Ukrainian) have strings without closing quote, so next quote may open another string instead
+	size_t next = first + 1;
+	while (next < lines.size() && lines[next].find('"') == std::string::npos)
+		next++;
 
-	return std::string(begin, curr);
+	if (next == lines.size())
+		return first;
+
+	std::string closing = lines[next];
+	trimTrailingTabs(closing);
+	if (closing.ends_with('"') && std::ranges::count(closing, '"') % 2 != 0)
+		return next;
+	return first;
+}
+
+std::string CLegacyConfigParser::unquote(std::string text)
+{
+	if (text.starts_with('"'))
+	{
+		text.erase(0, 1);
+		if (hasClosingQuote(text))
+			text.resize(text.find_last_not_of(' '));
+	}
+
+	// quote is escaped as "", but game reduces any sequence of quotes to a single one
+	text.erase(std::unique(text.begin(), text.end(), [](char a, char b){ return a == '"' && b == '"'; }), text.end());
+	return text;
+}
+
+bool CLegacyConfigParser::hasClosingQuote(const std::string & text)
+{
+	// some localizations (Ukrainian) have spaces after closing quote
+	size_t last = text.find_last_not_of(' ');
+	return last != std::string::npos && text[last] == '"';
+}
+
+void CLegacyConfigParser::trimTrailingTabs(std::string & text)
+{
+	// some files also have spaces in empty columns, e.g. "Spells\t\t  " in genrltxt.txt
+	size_t tab = text.find('\t', text.find_last_not_of("\t ") + 1);
+	if (tab != std::string::npos)
+		text.resize(tab);
 }
 
 std::string CLegacyConfigParser::readRawString()
 {
-	if (isEndOfLine(curr))
-		return "";
-
-	std::string ret;
-
-	if (*curr == '\"')
-		ret = extractQuotedString();// quoted text - find closing quote
-	else
-		ret = extractNormalString();//string without quotes - copy till \t or \r
-
-	curr++;
-	return ret;
+	if (row >= rows.size() || column >= rows[row].size())
+		return {};
+	return rows[row][column++];
 }
 
 std::string CLegacyConfigParser::readString()
@@ -144,25 +159,11 @@ float CLegacyConfigParser::readNumber()
 
 bool CLegacyConfigParser::isNextEntryEmpty() const
 {
-	const char * nextSymbol = curr;
-	while (nextSymbol < end && *nextSymbol == ' ')
-		nextSymbol++; //find next meaningful symbol
-
-	return isEndOfLine(nextSymbol) || *nextSymbol == '\r' || *nextSymbol == '\t';
-}
-
-bool CLegacyConfigParser::isEndOfLine(const char * position) const
-{
-	// some localizations have unquoted multi-line strings, so only LF that is preceded by CR ends the line
-	return position >= end || (*position == '\n' && position != data.get() && position[-1] == '\r');
+	return row >= rows.size() || column >= rows[row].size() || rows[row][column].find_first_not_of(' ') == std::string::npos;
 }
 
 bool CLegacyConfigParser::endLine()
 {
-	while (!isEndOfLine(curr))
-		readString();
-
-	curr++;
-
-	return curr < end;
+	column = 0;
+	return ++row < rows.size();
 }

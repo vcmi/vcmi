@@ -45,7 +45,7 @@ void ObjectTemplate::readTxt(CLegacyConfigParser & parser, const ISimpleResource
 {
 	std::string data = parser.readString();
 	std::vector<std::string> strings;
-	boost::split(strings, data, boost::is_any_of(" "));
+	boost::split(strings, boost::trim_copy(data), boost::is_space(), boost::token_compress_on); // game reads this line as whitespace-separated tokens
 	assert(strings.size() == 9);
 
 	animationFile = AnimationPath::builtin(strings[0]);
