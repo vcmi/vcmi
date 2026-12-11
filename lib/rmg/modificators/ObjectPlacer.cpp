@@ -98,7 +98,7 @@ bool ObjectPlacer::placeRequiredObjects(ObjectManager & manager)
 		for(int i = 0; i < dwelling.count; ++i)
 		{
 			const auto & candidate = *RandomGeneratorUtil::nextItem(candidates, zone.getRand());
-			auto & handler = LIBRARY->objtypeh->getHandlerFor(candidate.id);
+			const auto & handler = LIBRARY->objtypeh->getHandlerFor(candidate.id);
 			auto object = handler.create(map.mapInstance->cb, nullptr);
 			if(object->asOwnable() && object->tempOwner == PlayerColor::UNFLAGGABLE)
 				object->setOwner(PlayerColor::NEUTRAL);

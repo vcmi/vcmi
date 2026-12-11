@@ -131,7 +131,7 @@ std::optional<ui16> parseRandomDwellingLevel(const std::string & subtype)
 	{
 		level = std::stoul(std::string(rest));
 	}
-	catch(const std::exception &)
+	catch(const std::out_of_range &)
 	{
 		return std::nullopt;
 	}
@@ -287,6 +287,40 @@ ui32 ObjectConfig::getDefaultScrollValue(SpellID spell, const std::vector<int> &
 	if(level < 1 || static_cast<size_t>(level) > scrollValues.size())
 		return 0;
 	return static_cast<ui32>(scrollValues[level - 1]);
+}
+
+void ObjectConfig::loadRandomDwelling(const JsonNode & objectConfig, IIdentifierResolver & resolver)
+{
+	const auto level = parseRandomDwellingLevel(objectConfig["subtype"].String());
+	if(!level)
+	{
+		logMod->error("Mod '%s': RMG commonObjects randomDwellingLvl subtype '%s' is ignored: %s",
+			objectConfig.getModScope(), objectConfig["subtype"].String(), objectConfig.toCompactString());
+		return;
+	}
+
+	RandomDwellingInfo info;
+	info.level = *level;
+	const JsonNode & rmg = objectConfig["rmg"];
+	if(!rmg["value"].isNull())
+		info.value = static_cast<ui32>(rmg["value"].Integer());
+	if(!rmg["rarity"].isNull())
+		info.rarity = static_cast<ui16>(rmg["rarity"].Integer());
+	info.zoneLimit = static_cast<ui32>(rmg["zoneLimit"].Integer());
+
+	const JsonNode & factionNode = objectConfig["faction"];
+	if(!factionNode.isString() || factionNode.String().empty())
+	{
+		addRandomDwelling(info);
+		return;
+	}
+
+	resolver.requestIdentifierIfFound("faction", factionNode, [this, info](int factionIndex)
+	{
+		auto dwelling = info;
+		dwelling.faction = FactionID(factionIndex);
+		addRandomDwelling(dwelling);
+	});
 }
 
 void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectClassesHandler & objects)
@@ -503,57 +537,25 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 			{
 				if(primaryID == Obj::RANDOM_DWELLING_LVL)
 				{
-					const auto level = parseRandomDwellingLevel(objectConfig["subtype"].String());
-					if(!level)
-					{
-						logMod->error("Mod '%s': RMG commonObjects randomDwellingLvl subtype '%s' is ignored: %s",
-							objectConfig.getModScope(), objectConfig["subtype"].String(), objectConfig.toCompactString());
-						return;
-					}
-
-					RandomDwellingInfo info;
-					info.level = *level;
-					const JsonNode & rmg = objectConfig["rmg"];
-					if(!rmg["value"].isNull())
-						info.value = static_cast<ui32>(rmg["value"].Integer());
-					if(!rmg["rarity"].isNull())
-						info.rarity = static_cast<ui16>(rmg["rarity"].Integer());
-					info.zoneLimit = static_cast<ui32>(rmg["zoneLimit"].Integer());
-
-					const JsonNode & factionNode = objectConfig["faction"];
-					if(factionNode.isString() && !factionNode.String().empty())
-					{
-						resolver.requestIdentifierIfFound("faction", factionNode, [this, info](int factionIndex)
-						{
-							auto dwelling = info;
-							dwelling.faction = FactionID(factionIndex);
-							addRandomDwelling(dwelling);
-						});
-					}
-					else
-						addRandomDwelling(info);
+					loadRandomDwelling(objectConfig, resolver);
 					return;
 				}
 
+				auto objectWithType = object;
+				objectWithType.primaryID = primaryID;
 				if (objectConfig["subtype"].isNull())
 				{
-					auto objectWithID = object;
-					objectWithID.primaryID = primaryID;
-					objectWithID.secondaryID = 0;
-					addObject(objectWithID);
+					objectWithType.secondaryID = 0;
+					addObject(objectWithType);
+					return;
 				}
-				else
-				{
-					const std::string jsonKey = objects.getJsonKey(primaryID);
 
-					resolver.requestIdentifierIfFound(jsonKey, objectConfig["subtype"], [addObject, primaryID, object](int secondaryID)
-					{
-						auto objectWithID = object;
-						objectWithID.primaryID = primaryID;
-						objectWithID.secondaryID = secondaryID;
-						addObject(objectWithID);
-					});
-				}
+				resolver.requestIdentifierIfFound(objects.getJsonKey(primaryID), objectConfig["subtype"], [addObject, objectWithType](int secondaryID)
+				{
+					auto objectWithID = objectWithType;
+					objectWithID.secondaryID = secondaryID;
+					addObject(objectWithID);
+				});
 			});
 		}
 	}
@@ -874,6 +876,31 @@ bool ObjectConfig::isObjectBanned(const CompoundMapObjectID & objid) const
 	return false;
 }
 
+void ObjectConfig::mergeRandomDwellings(ObjectConfig & result, const ObjectConfig & overlay)
+{
+	std::set<RequiredRandomDwellingKey> overrideDwellings;
+	for(const auto & dwelling : overlay.randomDwellings)
+		overrideDwellings.insert({dwelling.level, dwelling.faction});
+
+	std::vector<RandomDwellingInfo> mergedDwellings;
+	for(const auto & dwelling : result.randomDwellings)
+	{
+		if(!overrideDwellings.count({dwelling.level, dwelling.faction}))
+			mergedDwellings.push_back(dwelling);
+	}
+	for(const auto & dwelling : overlay.randomDwellings)
+		mergedDwellings.push_back(dwelling);
+	result.randomDwellings = std::move(mergedDwellings);
+
+	for(const auto & [key, dwelling] : overlay.requiredRandomDwellings)
+	{
+		if(dwelling.count == 0)
+			result.requiredRandomDwellings.erase(key);
+		else
+			result.requiredRandomDwellings[key] = dwelling;
+	}
+}
+
 ObjectConfig ObjectConfig::merge(const ObjectConfig & base, const ObjectConfig & overlay)
 {
 	ObjectConfig result = base;
@@ -930,27 +957,7 @@ ObjectConfig ObjectConfig::merge(const ObjectConfig & base, const ObjectConfig &
 	for(const auto & [name, box] : overlay.requiredPandoraBoxes)
 		result.requiredPandoraBoxes[name] = box;
 
-	std::set<RequiredRandomDwellingKey> overrideDwellings;
-	for(const auto & dwelling : overlay.randomDwellings)
-		overrideDwellings.insert({dwelling.level, dwelling.faction});
-
-	std::vector<RandomDwellingInfo> mergedDwellings;
-	for(const auto & dwelling : base.randomDwellings)
-	{
-		if(!overrideDwellings.count({dwelling.level, dwelling.faction}))
-			mergedDwellings.push_back(dwelling);
-	}
-	for(const auto & dwelling : overlay.randomDwellings)
-		mergedDwellings.push_back(dwelling);
-	result.randomDwellings = std::move(mergedDwellings);
-
-	for(const auto & [key, dwelling] : overlay.requiredRandomDwellings)
-	{
-		if(dwelling.count == 0)
-			result.requiredRandomDwellings.erase(key);
-		else
-			result.requiredRandomDwellings[key] = dwelling;
-	}
+	mergeRandomDwellings(result, overlay);
 
 	return result;
 }

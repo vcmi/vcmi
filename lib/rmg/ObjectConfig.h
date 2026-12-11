@@ -16,6 +16,7 @@
 
 class CObjectClassesHandler;
 class JsonSerializeFormat;
+class IIdentifierResolver;
 
 #ifdef ENABLE_TEMPLATE_EDITOR
 class ObjectSelector;
@@ -131,6 +132,9 @@ public:
 
 	void serializeJson(JsonSerializeFormat & handler, const CObjectClassesHandler & objects);
 private:
+	void loadRandomDwelling(const JsonNode & objectConfig, IIdentifierResolver & resolver);
+	static void mergeRandomDwellings(ObjectConfig & result, const ObjectConfig & overlay);
+
 	std::map<CompoundMapObjectID, bool> bannedObjects;
 	std::vector<EObjectCategory> bannedObjectCategories;
 

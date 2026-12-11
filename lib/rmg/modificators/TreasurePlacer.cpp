@@ -298,9 +298,9 @@ void TreasurePlacer::addRandomDwellings()
 			return eraseIds.count(oi.getCompoundID());
 		});
 
-		vstd::erase_if(candidates, [&](const DwellingCandidate & candidate)
+		const auto & bans = config.getObjectBans();
+		vstd::erase_if(candidates, [this, &bans, &entry](const DwellingCandidate & candidate)
 		{
-			const auto & bans = config.getObjectBans();
 			auto exact = bans.find(candidate.id);
 			if(exact != bans.end())
 				return exact->second;

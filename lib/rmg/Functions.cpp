@@ -289,7 +289,7 @@ std::vector<DwellingCandidate> factionDwellings(FactionID faction, TerrainId ter
 
 		if(dwellingType == Obj::CREATURE_GENERATOR1)
 		{
-			static const MapObjectSubID elementalConfluxROE[] = {7, 13, 16, 47};
+			static const std::array<MapObjectSubID, 4> elementalConfluxROE = {7, 13, 16, 47};
 			for(auto const & i : elementalConfluxROE)
 				vstd::erase_if_present(subObjects, i);
 		}
