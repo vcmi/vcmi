@@ -74,7 +74,7 @@ protected:
 	/// Places a constructed pile, connected to the zone and at least minDistance away from other objects; false if it does not fit
 	bool placePile(ObjectManager & manager, rmg::Object & pile, float minDistance, const rmg::Area & roads, const rmg::Area & nextToRoad, ui32 blockingGuardMaxValue);
 	/// Weight of the current position of a guarded pile for placement; negative if the position is not allowed
-	float guardedPileWeight(const ObjectManager & manager, const rmg::Object & pile, float minDistance, const rmg::Area & roads, const rmg::Area & nextToRoad, ui32 blockingGuardMaxValue);
+	static float guardedPileWeight(const ObjectManager & manager, const rmg::Object & pile, float minDistance, const rmg::Area & roads, const rmg::Area & nextToRoad, ui32 blockingGuardMaxValue);
 
 protected:
 	class ObjectPool

@@ -31,6 +31,49 @@
 				}
 			}
 		},
+		"requiredObjectSet": {
+			"type": "object",
+			"additionalProperties": {
+				"anyOf" : [
+					{ "type": "number", "minimum" : 0 },
+					{
+						"type": "object",
+						"additionalProperties": { "type": "number", "minimum" : 0 }
+					},
+					{
+						"type": "object",
+						"properties": {
+							"count": { "type": "number", "minimum": 0 },
+							"guard": { "type": "number", "minimum": 0 }
+						},
+						"required": ["count"],
+						"additionalProperties": false
+					},
+					{
+						"type": "object",
+						"properties": {
+							"count": { "type": "number", "minimum": 0 },
+							"guard": { "type": "number", "minimum": 0 },
+							"config": { "$ref": "#/definitions/customRewardEntry" }
+						},
+						"required": ["count", "config"],
+						"additionalProperties": false
+					},
+					{
+						"type": "object",
+						"additionalProperties": {
+							"type": "object",
+							"properties": {
+								"count": { "type": "number", "minimum": 0 },
+								"guard": { "type": "number", "minimum": 0 }
+							},
+							"required": ["count"],
+							"additionalProperties": false
+						}
+					}
+				]
+			}
+		},
 		"customObjects" : {
 			"type" : "object",
 			"properties": {
@@ -58,49 +101,8 @@
 						
 					}
 				},
-				"requiredObjects": {
-					"type": "object",
-					"additionalProperties": {
-						"anyOf" : [
-							{ "type": "number", "minimum" : 0 },
-							{
-								"type": "object",
-								"additionalProperties": { "type": "number", "minimum" : 0 }
-							},
-							{
-								"type": "object",
-								"properties": {
-									"count": { "type": "number", "minimum": 0 },
-									"guard": { "type": "number", "minimum": 0 }
-								},
-								"required": ["count"],
-								"additionalProperties": false
-							},
-							{
-								"type": "object",
-								"properties": {
-									"count": { "type": "number", "minimum": 0 },
-									"guard": { "type": "number", "minimum": 0 },
-									"config": { "$ref": "#/definitions/customRewardEntry" }
-								},
-								"required": ["count", "config"],
-								"additionalProperties": false
-							},
-							{
-								"type": "object",
-								"additionalProperties": {
-									"type": "object",
-									"properties": {
-										"count": { "type": "number", "minimum": 0 },
-										"guard": { "type": "number", "minimum": 0 }
-									},
-									"required": ["count"],
-									"additionalProperties": false
-								}
-							}
-						]
-					}
-				},
+				"requiredObjects": { "$ref": "#/definitions/requiredObjectSet" },
+				"closeObjects": { "$ref": "#/definitions/requiredObjectSet" },
 				"commonObjects": {
 					"type": "array",
 					"items": {

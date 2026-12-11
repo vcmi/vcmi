@@ -11,6 +11,7 @@
 
 #include "../../lib/GameLibrary.h"
 #include "../../lib/constants/EntityIdentifiers.h"
+#include "../../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../lib/modding/IdentifierStorage.h"
 #include "../../lib/modding/ModScope.h"
@@ -43,9 +44,30 @@ protected:
 		return CompoundMapObjectID(Obj::SCHOLAR, 0);
 	}
 
+	static CompoundMapObjectID scholarType()
+	{
+		return CompoundMapObjectID(Obj::SCHOLAR, -1);
+	}
+
 	static CompoundMapObjectID refugeeCamp()
 	{
 		return CompoundMapObjectID(Obj::REFUGEE_CAMP, 0);
+	}
+
+	static CompoundMapObjectID refugeeCampType()
+	{
+		return CompoundMapObjectID(Obj::REFUGEE_CAMP, -1);
+	}
+
+	static CompoundMapObjectID warMachineFactory()
+	{
+		return CompoundMapObjectID(Obj::WAR_MACHINE_FACTORY, -1);
+	}
+
+	static CompoundMapObjectID unicornGlade()
+	{
+		const auto & handler = LIBRARY->objtypeh->getHandlerFor(*LIBRARY->identifiers(), "core", "creatureGeneratorCommon", "unicornGlade");
+		return CompoundMapObjectID(handler.getIndex(), handler.getSubIndex());
 	}
 
 	static ObjectInfo makeCustomObject(CompoundMapObjectID id, ui32 value)
@@ -1072,6 +1094,52 @@ TEST_F(ObjectConfigTest, RequiredRandomDwellingLvlParsesIntoOwnList)
 	EXPECT_EQ(*dwelling->guard, 30000u);
 }
 
+TEST_F(ObjectConfigTest, CloseObjectsRandomDwellingLvlRoundTrips)
+{
+	/*
+	 * Asserts: closeObjects.randomDwellingLvl entries go to getCloseSet().randomDwellings, not to the
+	 * required set, and survive save then load.
+	 * Pass: close set holds objectLvl8 faction tower count 1 guard 30000 and objectLvl2 count 3;
+	 * the required set stays empty; the reloaded close set equals the loaded one.
+	 * Fail: the entry lands in the required set or as a CompoundMapObjectID, or a field is lost on save.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"closeObjects" : {
+			"randomDwellingLvl" : {
+				"objectLvl8" : { "count" : 1, "guard" : 30000, "faction" : "tower" },
+				"objectLvl2" : 3
+			}
+		}
+	})");
+
+	EXPECT_TRUE(loaded.getRequiredSet().empty());
+	const auto & close = loaded.getCloseSet();
+	EXPECT_THAT(close.objects, IsEmpty());
+	ASSERT_EQ(close.randomDwellings.size(), 2u);
+
+	const auto level8 = close.randomDwellings.find({8, FactionID::TOWER});
+	ASSERT_NE(level8, close.randomDwellings.end());
+	EXPECT_EQ(level8->second.count, 1);
+	ASSERT_TRUE(level8->second.guard.has_value());
+	EXPECT_EQ(*level8->second.guard, 30000u);
+
+	const auto level2 = close.randomDwellings.find({2, std::nullopt});
+	ASSERT_NE(level2, close.randomDwellings.end());
+	EXPECT_EQ(level2->second.count, 3);
+	EXPECT_FALSE(level2->second.guard.has_value());
+
+	JsonNode saved = saveConfig(loaded);
+	saved.setModScope(ModScope::scopeBuiltin());
+	ObjectConfig reloaded;
+	{
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, saved);
+		reloaded.serializeJson(handler, *LIBRARY->objtypeh);
+	}
+	EXPECT_EQ(reloaded.getCloseSet(), close);
+}
+
 TEST_F(ObjectConfigTest, RandomDwellingsMergeByLevelAndFaction)
 {
 	/*
@@ -1180,6 +1248,177 @@ TEST_F(ObjectConfigTest, RandomDwellingsRoundTrip)
 	EXPECT_EQ(required->count, 2);
 	ASSERT_TRUE(required->guard.has_value());
 	EXPECT_EQ(*required->guard, 20000u);
+}
+
+TEST_F(ObjectConfigTest, CloseObjectsLoadAllValueForms)
+{
+	/*
+	 * Asserts: closeObjects accepts every requiredObjects value form: a count, a subtype map,
+	 * { count, guard }, spellScroll keyed by spell, and a Pandora box with config.
+	 * Pass: getCloseSet holds warMachineFactory count 1, unicornGlade count 1 guard 10000,
+	 * refugeeCamp count 2 guard 5000, townPortal scroll count 1, and tpBox with its config;
+	 * getRequiredSet stays empty.
+	 * Fail: a form is dropped, lands in the required set, or loses count or guard.
+	 */
+
+	const std::string text = R"({
+		"closeObjects" : {
+			"warMachineFactory" : 1,
+			"creatureGeneratorCommon" : { "unicornGlade" : { "count" : 1, "guard" : 10000 } },
+			"refugeeCamp" : { "count" : 2, "guard" : 5000 },
+			"spellScroll" : { "townPortal" : 1 },
+			"tpBox" : { "count" : 1, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } }
+		}
+	})";
+	const auto input = pandoraBox(text);
+	auto loaded = loadConfig(text);
+
+	EXPECT_TRUE(loaded.getRequiredSet().empty());
+
+	const auto & close = loaded.getCloseSet();
+	ASSERT_TRUE(close.objects.count(warMachineFactory()));
+	EXPECT_EQ(close.objects.at(warMachineFactory()).first, 1);
+	EXPECT_FALSE(close.objects.at(warMachineFactory()).second.has_value());
+
+	ASSERT_TRUE(close.objects.count(unicornGlade()));
+	EXPECT_EQ(close.objects.at(unicornGlade()).first, 1);
+	ASSERT_TRUE(close.objects.at(unicornGlade()).second.has_value());
+	EXPECT_EQ(*close.objects.at(unicornGlade()).second, 10000u);
+
+	ASSERT_TRUE(close.objects.count(refugeeCampType()));
+	EXPECT_EQ(close.objects.at(refugeeCampType()).first, 2);
+	ASSERT_TRUE(close.objects.at(refugeeCampType()).second.has_value());
+	EXPECT_EQ(*close.objects.at(refugeeCampType()).second, 5000u);
+
+	const auto townPortal = spellId("townPortal");
+	ASSERT_TRUE(close.scrolls.count(townPortal));
+	EXPECT_EQ(close.scrolls.at(townPortal).first, 1);
+	EXPECT_FALSE(close.scrolls.at(townPortal).second.has_value());
+
+	ASSERT_TRUE(close.pandoraBoxes.count("tpBox"));
+	EXPECT_EQ(close.pandoraBoxes.at("tpBox").count, 1);
+	EXPECT_FALSE(close.pandoraBoxes.at("tpBox").guard.has_value());
+	EXPECT_EQ(close.pandoraBoxes.at("tpBox").config, input["closeObjects"]["tpBox"]["config"]);
+}
+
+TEST_F(ObjectConfigTest, CloseObjectsIndependentOfRequiredObjects)
+{
+	/*
+	 * Asserts: the same object id under requiredObjects and closeObjects keeps both counts, and
+	 * clearRequiredObjects leaves getCloseSet unchanged.
+	 * Pass: required refugeeCamp count 5, close refugeeCamp count 2; after clearRequiredObjects the
+	 * required set has no objects and the close count is still 2.
+	 * Fail: one count overwrites the other, or clearRequiredObjects clears close objects.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"requiredObjects" : { "refugeeCamp" : 5 },
+		"closeObjects" : { "refugeeCamp" : 2 }
+	})");
+
+	ASSERT_TRUE(loaded.getRequiredSet().objects.count(refugeeCampType()));
+	EXPECT_EQ(loaded.getRequiredSet().objects.at(refugeeCampType()).first, 5);
+	ASSERT_TRUE(loaded.getCloseSet().objects.count(refugeeCampType()));
+	EXPECT_EQ(loaded.getCloseSet().objects.at(refugeeCampType()).first, 2);
+
+	loaded.clearRequiredObjects();
+	EXPECT_TRUE(loaded.getRequiredSet().objects.empty());
+	ASSERT_TRUE(loaded.getCloseSet().objects.count(refugeeCampType()));
+	EXPECT_EQ(loaded.getCloseSet().objects.at(refugeeCampType()).first, 2);
+}
+
+TEST_F(ObjectConfigTest, CloseObjectsRoundTrip)
+{
+	/*
+	 * Asserts: save then load keeps getCloseSet equal, and a config without close entries writes
+	 * no closeObjects key.
+	 * Pass: the reloaded close set equals the loaded one; an empty config's saved JSON has no
+	 * "closeObjects" key.
+	 * Fail: an entry or field is lost, or an empty closeObjects object is written.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"closeObjects" : {
+			"creatureGeneratorCommon" : { "unicornGlade" : { "count" : 1, "guard" : 10000 } },
+			"spellScroll" : { "townPortal" : 1 },
+			"tpBox" : { "count" : 1, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } }
+		}
+	})");
+
+	JsonNode saved = saveConfig(loaded);
+	saved.setModScope(ModScope::scopeBuiltin());
+	ObjectConfig reloaded;
+	{
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, saved);
+		reloaded.serializeJson(handler, *LIBRARY->objtypeh);
+	}
+
+	EXPECT_EQ(reloaded.getCloseSet(), loaded.getCloseSet());
+	EXPECT_TRUE(saveConfig(loaded).Struct().count("closeObjects"));
+
+	ObjectConfig empty;
+	EXPECT_FALSE(saveConfig(empty).Struct().count("closeObjects"));
+}
+
+TEST_F(ObjectConfigTest, CloseObjectsMergeReplacesSameKey)
+{
+	/*
+	 * Asserts: a zone closeObjects entry replaces the template closeObjects entry with the same key
+	 * in each of the three maps; count 0 stays 0; other template close keys are kept; a zone
+	 * requiredObjects entry does not touch a template closeObjects entry with the same id.
+	 * Pass: close refugeeCamp count 0, scholar 3, townPortal 0, dimensionDoor 1, goldBox count 0,
+	 * expBox kept, zoneBox added; required refugeeCamp is 9 and close refugeeCamp stays 0.
+	 * Fail: a template close entry survives its zone replacement, the count-0 entry is dropped, an
+	 * unrelated close entry is lost, or the zone requiredObjects count overwrites closeObjects.
+	 */
+
+	auto base = loadConfig(R"({
+		"closeObjects" : {
+			"refugeeCamp" : 5,
+			"scholar" : 1,
+			"spellScroll" : { "townPortal" : 2, "dimensionDoor" : 1 },
+			"goldBox" : { "count" : 1, "config" : { "resources" : { "gold" : 3333 } } },
+			"expBox" : { "count" : 2, "guard" : 5000, "config" : { "experience" : 7777 } }
+		}
+	})");
+
+	auto zone = loadConfig(R"({
+		"requiredObjects" : { "refugeeCamp" : 9 },
+		"closeObjects" : {
+			"refugeeCamp" : 0,
+			"scholar" : 3,
+			"spellScroll" : { "townPortal" : 0 },
+			"goldBox" : { "count" : 0, "config" : {} },
+			"zoneBox" : { "count" : 1, "config" : { "experience" : 5000 } }
+		}
+	})");
+
+	const auto merged = ObjectConfig::merge(base, zone);
+	const auto & close = merged.getCloseSet();
+
+	ASSERT_TRUE(close.objects.count(refugeeCampType()));
+	EXPECT_EQ(close.objects.at(refugeeCampType()).first, 0);
+	ASSERT_TRUE(close.objects.count(scholarType()));
+	EXPECT_EQ(close.objects.at(scholarType()).first, 3);
+
+	const auto townPortal = spellId("townPortal");
+	const auto dimensionDoor = spellId("dimensionDoor");
+	ASSERT_TRUE(close.scrolls.count(townPortal));
+	EXPECT_EQ(close.scrolls.at(townPortal).first, 0);
+	ASSERT_TRUE(close.scrolls.count(dimensionDoor));
+	EXPECT_EQ(close.scrolls.at(dimensionDoor).first, 1);
+
+	ASSERT_TRUE(close.pandoraBoxes.count("goldBox"));
+	EXPECT_EQ(close.pandoraBoxes.at("goldBox").count, 0);
+	ASSERT_TRUE(close.pandoraBoxes.count("expBox"));
+	EXPECT_EQ(close.pandoraBoxes.at("expBox").count, 2);
+	ASSERT_TRUE(close.pandoraBoxes.count("zoneBox"));
+	EXPECT_EQ(close.pandoraBoxes.at("zoneBox").count, 1);
+
+	ASSERT_TRUE(merged.getRequiredSet().objects.count(refugeeCampType()));
+	EXPECT_EQ(merged.getRequiredSet().objects.at(refugeeCampType()).first, 9);
+	EXPECT_EQ(close.objects.at(refugeeCampType()).first, 0);
 }
 
 }
