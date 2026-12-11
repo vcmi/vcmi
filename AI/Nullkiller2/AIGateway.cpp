@@ -418,20 +418,20 @@ void AIGateway::showInfoDialog(EInfoWindowMode type, const std::string & text, c
 	LOG_TRACE_PARAMS(logAi, "soundID '%i'", soundID);
 }
 
+void AIGateway::playerEndsTurn(PlayerColor player)
+{
+	if(player == playerID)
+		status.madeTurn();
+}
+
 void AIGateway::requestRealized(PackageApplied * pa)
 {
 	LOG_TRACE(logAi);
-	if(status.haveTurn())
-	{
-		if(pa->packType == CTypeList::getInstance().getTypeID<EndTurn>(nullptr))
-		{
-			if(pa->result)
-				status.madeTurn();
-		}
-	}
-
 	if(pa->packType == CTypeList::getInstance().getTypeID<CastAdvSpell>(nullptr))
 		lastAdventureCastSucceeded = pa->result;
+
+	if(pa->packType == CTypeList::getInstance().getTypeID<EndTurn>(nullptr))
+		lastEndTurnRejected = !pa->result;
 
 	if(pa->packType == CTypeList::getInstance().getTypeID<QuestionAnswer>(nullptr))
 	{
@@ -1609,11 +1609,14 @@ void AIGateway::endTurn()
 		return;
 	}
 
+	// retry only a rejected request, e.g. while a dialog is still open. The turn can not tell whether the request
+	// was rejected: our next turn may start before the server answers
 	do
 	{
+		lastEndTurnRejected = false;
 		cc->endTurn();
 	}
-	while(status.haveTurn()); //for some reasons, our request may fail -> stop requesting end of turn only after we've received a confirmation that it's over
+	while(lastEndTurnRejected);
 
 	logGlobal->info("Player %d (%s) ended turn", playerID, playerID.toString());
 }
