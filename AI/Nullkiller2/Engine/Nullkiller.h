@@ -171,6 +171,8 @@ public:
 	bool repeatsIdleInteraction(const CGHeroInstance * hero, const int3 & tile);
 	/// Returns true if the server allows swapping garrison and visiting heroes of the town
 	bool canSwapGarrisonHero(const CGTownInstance * town) const;
+	/// Hero that would have to leave a town garrison while the wandering heroes limit is reached, if any
+	const CGHeroInstance * findHeroUnableToLeaveGarrison(const Goals::TTask & task) const;
 	TResources getFreeResources() const;
 	int32_t getFreeGold() const { return getFreeResources()[EGameResID::GOLD]; }
 	void lockResources(const TResources & res);

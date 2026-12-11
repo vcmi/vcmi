@@ -23,6 +23,11 @@ using namespace Goals;
 
 namespace
 {
+const CGWhirlpool * whirlpoolAt(const AIGateway * aiGw, const int3 & pos)
+{
+	return dynamic_cast<const CGWhirlpool *>(findObjectOfType(aiGw->cc->getVisitableObjs(pos), Obj::WHIRLPOOL));
+}
+
 bool isDimensionDoorAction(const SpecialAction & action)
 {
 	return dynamic_cast<const AIPathfinding::DimensionDoorAction *>(&action) != nullptr;
@@ -303,6 +308,36 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 					}
 				}
 
+				const auto * heroWhirlpool = whirlpoolAt(aiGw, hero->visitablePos());
+				const auto * nodeWhirlpool = whirlpoolAt(aiGw, node->coord);
+				const bool heroOnPreviousNode = i == chainPath.nodes.size() - 1 || hero->visitablePos() == chainPath.nodes[i + 1].coord;
+				const bool heroAlreadyOnNode = i > 0 && hero->visitablePos() == node->coord;
+				// unprotected hero lands on a random tile of the exit whirlpool
+				const bool landedOnNodeWhirlpool = !heroOnPreviousNode && heroWhirlpool && heroWhirlpool == nodeWhirlpool;
+
+				if(heroAlreadyOnNode || landedOnNodeWhirlpool)
+				{
+					if(hero->visitablePos() != node->coord)
+						logAi->trace("AI exited whirlpool at %s but expected at %s", hero->visitablePos().toString(), node->coord.toString());
+					continue;
+				}
+
+				if(heroWhirlpool && nodeWhirlpool && heroWhirlpool != nodeWhirlpool && heroWhirlpool->channel == nodeWhirlpool->channel)
+				{
+					if(!heroOnPreviousNode)
+						throw stalePlanException("Whirlpool sent hero to an exit other than planned.");
+
+					// unprotected hero can not choose the exit, so his pathfinder does not route through whirlpools:
+					// he leaves the one he stands on by visiting it again and the chain continues from where he lands
+					if(!CGWhirlpool::isProtected(hero))
+					{
+						moveHeroToTile(aiGw, hero, hero->visitablePos());
+						if(!heroPtr.isVerified())
+							throw cannotFulfillGoalException("Hero was lost!");
+						continue;
+					}
+				}
+
 				if(node->turns == 0 && node->coord != hero->visitablePos())
 				{
 					auto targetNode = aiGw->nullkiller->getPathsInfo(hero)->getPathInfo(node->coord);
@@ -316,7 +351,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 							hero->getNameTextID(),
 							node->coord.toString());
 
-						throw cannotFulfillGoalException("Hero chain target is no longer reachable.");
+						throw unreachableTargetException("Hero chain target is no longer reachable.");
 					}
 
 					if(targetNode->turns != 0)
@@ -328,34 +363,8 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 							static_cast<int>(targetNode->turns),
 							hero->movementPointsRemaining());
 
-						throw cannotFulfillGoalException("Hero chain target is no longer reachable this turn.");
+						throw unreachableTargetException("Hero chain target is no longer reachable this turn.");
 					}
-				}
-
-				auto findWhirlpool = [&aiGw](const int3 & pos) -> ObjectInstanceID
-				{
-					auto objs = aiGw->cc->getVisitableObjs(pos);
-					auto whirlpool = std::find_if(objs.begin(), objs.end(), [](const CGObjectInstance * o)->bool
-						{
-							return o->ID == Obj::WHIRLPOOL;
-						});
-
-					return whirlpool != objs.end() ? dynamic_cast<const CGWhirlpool *>(*whirlpool)->id : ObjectInstanceID(-1);
-				};
-
-				auto sourceWhirlpool = findWhirlpool(hero->visitablePos());
-				auto targetWhirlpool = findWhirlpool(node->coord);
-				const bool heroAlreadyOnNode = i > 0 && hero->visitablePos() == node->coord;
-				const bool stalledOnWhirlpool = i != chainPath.nodes.size() - 1
-					&& hero->visitablePos() != chainPath.nodes[i + 1].coord
-					&& sourceWhirlpool.hasValue()
-					&& sourceWhirlpool == targetWhirlpool;
-
-				if(heroAlreadyOnNode || stalledOnWhirlpool)
-				{
-					if(hero->visitablePos() != node->coord)
-						logAi->trace("AI exited whirlpool at %s but expected at %s", hero->visitablePos().toString(), node->coord.toString());
-					continue;
 				}
 
 				if(hero->movementPointsRemaining())
@@ -367,6 +376,14 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 						{
 							if(!heroPtr.isVerified())
 								throw cannotFulfillGoalException("Hero was lost!");
+
+							// hero stepped onto a whirlpool and was sent to one of its exits, following nodes continue from there
+							if(hero->visitablePos() != node->coord && nodeWhirlpool && whirlpoolAt(aiGw, hero->visitablePos()))
+							{
+								if(i > 0 && !aiGw->nullkiller->getPathsInfo(hero)->getPathInfo(chainPath.nodes[i - 1].coord)->reachable())
+									throw stalePlanException("Whirlpool sent hero to an exit from which the route can not be continued.");
+								continue;
+							}
 
 							if(hero->visitablePos() != node->coord)
 							{

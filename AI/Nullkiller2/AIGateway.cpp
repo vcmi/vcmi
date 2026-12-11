@@ -418,20 +418,20 @@ void AIGateway::showInfoDialog(EInfoWindowMode type, const std::string & text, c
 	LOG_TRACE_PARAMS(logAi, "soundID '%i'", soundID);
 }
 
+void AIGateway::playerEndsTurn(PlayerColor player)
+{
+	if(player == playerID)
+		status.madeTurn();
+}
+
 void AIGateway::requestRealized(PackageApplied * pa)
 {
 	LOG_TRACE(logAi);
-	if(status.haveTurn())
-	{
-		if(pa->packType == CTypeList::getInstance().getTypeID<EndTurn>(nullptr))
-		{
-			if(pa->result)
-				status.madeTurn();
-		}
-	}
-
 	if(pa->packType == CTypeList::getInstance().getTypeID<CastAdvSpell>(nullptr))
 		lastAdventureCastSucceeded = pa->result;
+
+	if(pa->packType == CTypeList::getInstance().getTypeID<EndTurn>(nullptr))
+		lastEndTurnRejected = !pa->result;
 
 	if(pa->packType == CTypeList::getInstance().getTypeID<QuestionAnswer>(nullptr))
 	{
@@ -775,8 +775,15 @@ void AIGateway::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelI
 	else if(destinationTeleport != ObjectInstanceID() && destinationTeleportPos.isValid())
 	{
 		auto neededExit = std::make_pair(destinationTeleport, destinationTeleportPos);
-		if(destinationTeleport != ObjectInstanceID() && vstd::contains(exits, neededExit))
+		if(vstd::contains(exits, neededExit))
 			chosenExit = vstd::find_pos(exits, neededExit);
+		else
+		{
+			// planned tile of a multi-tile exit may be occupied by now, any other tile of it is still better than a random exit
+			auto sameExit = std::find_if(exits.begin(), exits.end(), [this](const auto & exit){ return exit.first == destinationTeleport; });
+			if(sameExit != exits.end())
+				chosenExit = std::distance(exits.begin(), sameExit);
+		}
 	}
 
 	for(auto exit : exits)
@@ -1294,7 +1301,15 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 			cc->moveHero(*heroPtr, heroPtr->convertFromVisitablePos(dst), transit, layer);
 		};
 
-		auto doTeleportMovement = [&](ObjectInstanceID exitId, int3 exitPos)
+		// hero may land on another exit than requested, e.g. when the requested tile got occupied
+		auto markLandingTeleportVisited = [&]()
+		{
+			if(const auto * landing = getObj(heroPtr->visitablePos(), true); CGTeleport::isTeleport(landing))
+				nullkiller->memory->markObjectVisited(landing);
+		};
+
+		// uses the teleport under the hero, or the one he steps onto
+		auto doTeleportMovement = [&](ObjectInstanceID exitId, int3 exitPos, const CGPathNode * entryNode = nullptr)
 		{
 			if(cc->tryGetObj(exitId) && cc->tryGetObj(exitId)->ID == Obj::WHIRLPOOL)
 			{
@@ -1304,8 +1319,13 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 			destinationTeleport = exitId;
 			if(exitPos.isValid())
 				destinationTeleportPos = exitPos;
-			status.clearLastMovementResult(heroPtr->id);
-			cc->moveHero(*heroPtr, heroPtr->pos, false);
+			if(entryNode)
+				doMovement(entryNode->coord, false, entryNode->layer);
+			else
+			{
+				status.clearLastMovementResult(heroPtr->id);
+				cc->moveHero(*heroPtr, heroPtr->pos, false);
+			}
 			destinationTeleport = ObjectInstanceID();
 			destinationTeleportPos = int3(-1);
 			afterMovementCheck();
@@ -1350,6 +1370,10 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 
 			if(currentCoord != heroPtr->visitablePos())
 			{
+				// hero without whirlpool protection leaves through a random exit
+				if(findObjectOfType(cc->getVisitableObjs(heroPtr->visitablePos()), Obj::WHIRLPOOL))
+					throw stalePlanException("Whirlpool sent hero to another exit.");
+
 				logAi->warn(
 					"Stopping stale movement path for hero %s: expected current tile %s, actual tile is %s.",
 					heroPtr->getNameTextID(),
@@ -1378,7 +1402,7 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 				doTeleportMovement(destTeleportObj->id, nextCoord);
 				if(teleportChannelProbingList.size())
 					doChannelProbing();
-				nullkiller->memory->markObjectVisited(destTeleportObj); //FIXME: Monoliths are not correctly visited
+				markLandingTeleportVisited();
 
 				continue;
 			}
@@ -1411,13 +1435,29 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 					: HeroMovementResult::PROGRESSED;
 			}
 
+			// entering a whirlpool teleports the hero at once, so its exit is chosen before the step
+			if(dynamic_cast<const CGWhirlpool *>(nextObjectTop) && i >= 2 && isTeleportAction(path.nodes[i - 2].action))
+			{
+				const auto & exitNode = path.nodes[i - 2];
+				const auto * exitObject = getDestTeleportObj(nextObjectTop, getObj(exitNode.coord, false), getObj(exitNode.coord, true));
+
+				if(exitObject)
+				{
+					doTeleportMovement(exitObject->id, exitNode.coord, &nextNode);
+					markLandingTeleportVisited();
+
+					i--; // hero is already at the whirlpool exit
+					continue;
+				}
+			}
+
 			bool isConnected = false;
 			bool isNextObjectTeleport = false;
 			// Check there is node after next one; otherwise transit is pointless
 			if(i - 2 >= 0)
 			{
 				isConnected = CGTeleport::isConnected(nextObjectTop, getObj(path.nodes[i - 2].coord, false));
-				isNextObjectTeleport = CGTeleport::isTeleport(nextObjectTop);
+				isNextObjectTeleport = CGTeleport::isTeleport(nextObjectTop) && !dynamic_cast<const CGWhirlpool *>(nextObjectTop);
 			}
 			if(isConnected || isNextObjectTeleport || nextNode.layer == EPathfindingLayer::AIR)
 				// Hero should be able to go through object if it's allow transit
@@ -1463,6 +1503,17 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 	}
 	if(heroPtr.isVerified()) //we could have lost hero after last move
 	{
+		// a hero sent onto a one-way entrance who is still on it could not use it, because all its exits are blocked
+		const auto * entrance = dst == heroPtr->visitablePos()
+			? findObjectOfType(cc->getVisitableObjs(dst), Obj::MONOLITH_ONE_WAY_ENTRANCE)
+			: nullptr;
+
+		if(entrance)
+		{
+			logAi->debug("All exits of one-way portal %d are blocked, it will not be used until the end of turn", entrance->id.getNum());
+			nullkiller->memory->markOneWayPortalBlocked(entrance->id, cc->getCalendar().getCurrentDay());
+		}
+
 		ret = ret || (dst == heroPtr->visitablePos());
 
 		logAi->debug("Hero %s moved from %s to %s. Returning %d.", heroPtr->getNameTextID(), startHpos.toString(), heroPtr->visitablePos().toString(), ret);
@@ -1558,11 +1609,14 @@ void AIGateway::endTurn()
 		return;
 	}
 
+	// retry only a rejected request, e.g. while a dialog is still open. The turn can not tell whether the request
+	// was rejected: our next turn may start before the server answers
 	do
 	{
+		lastEndTurnRejected = false;
 		cc->endTurn();
 	}
-	while(status.haveTurn()); //for some reasons, our request may fail -> stop requesting end of turn only after we've received a confirmation that it's over
+	while(lastEndTurnRejected);
 
 	logGlobal->info("Player %d (%s) ended turn", playerID, playerID.toString());
 }

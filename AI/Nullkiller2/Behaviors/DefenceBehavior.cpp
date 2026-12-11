@@ -563,7 +563,10 @@ void DefenceBehavior::evaluateDefence(Goals::TGoalVec & tasks, const CGTownInsta
 				continue;
 			}
 
-			if(path.targetHero == visitingHero && path.exchangeCount == 1)
+			// an exchange with the town garrison does not move the visiting hero, sending him to the town tile would only revisit the town
+			const bool staysInTown = std::ranges::all_of(path.nodes, [town](const AIPathNodeInfo & node) { return node.coord == town->visitablePos(); });
+
+			if(path.targetHero == visitingHero && (path.exchangeCount == 1 || staysInTown))
 			{
 #if NK2AI_TRACE_LEVEL >= 1
 				logAi->trace("Put %s to garrison of town %s", path.targetHero->getNameTextID(), town->getNameTextID());

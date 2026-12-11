@@ -33,6 +33,7 @@ namespace Goals
 		std::string toString() const override;
 		bool operator==(const ExchangeSwapTownHeroes & other) const override;
 
+		const CGTownInstance * getTargetTown() const { return targetTown; }
 		const CGHeroInstance * getGarrisonHero() const { return garrisonHero; }
 		HeroLockedReason getLockingReason() const { return lockingReason; }
 

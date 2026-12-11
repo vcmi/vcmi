@@ -884,9 +884,12 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 			return complainRet("You cannot move your hero there. This object belongs to another player who is choosing skills for a hero!");
 	}
 
+	// a hero placed by the map on impassable terrain may still revisit the object under him
+	const bool revisitingCurrentTile = dst == h->pos;
+
 	//it's a rock or blocked and not visitable tile
 	//OR hero is on land and dest is water and (there is not present only one object - boat)
-	if (!t.getTerrain()->isPassable() || (movingOntoObstacle && !canFly))
+	if (!revisitingCurrentTile && (!t.getTerrain()->isPassable() || (movingOntoObstacle && !canFly)))
 		return complainRet("Cannot move hero, destination tile is blocked!");
 
 	//hero is not on boat/water walking and dst water tile doesn't contain boat/hero (objs visitable from land) -> we test back cause boat may be on top of another object (#276)
@@ -916,7 +919,10 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 	if(h->movementPointsRemaining() < cost && dst != h->pos && movementMode == EMovementMode::STANDARD)
 		return complainRet(boost::str(boost::format("Hero doesn't have enough movement points to move from %s to %s: has %d, needs %d!") % h->pos.toString() % dst.toString() % h->movementPointsRemaining() % cost));
 
-	if (transit && !canFly && !(canWalkOnSea && t.isWater()) && !CGTeleport::isTeleport(objectToVisit))
+	// transit may pass over a teleporter without using it, but entering a whirlpool always uses it
+	const bool canTransitOverObject = CGTeleport::isTeleport(objectToVisit) && !dynamic_cast<const CGWhirlpool *>(objectToVisit);
+
+	if (transit && !canFly && !(canWalkOnSea && t.isWater()) && !canTransitOverObject)
 		return complainRet("Hero cannot transit over this tile!");
 
 	//several generic blocks of code
@@ -1071,7 +1077,7 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		EVisitDest visitDest = VISIT_DEST;
 		if (transit)
 		{
-			if (CGTeleport::isTeleport(objectToVisit))
+			if (canTransitOverObject)
 				visitDest = DONT_VISIT_DEST;
 
 			if (canFly || (canWalkOnSea && t.isWater()))
@@ -4102,21 +4108,28 @@ void CGameHandler::checkVictoryLossConditionsForPlayer(PlayerColor player)
 			}
 			checkVictoryLossConditions(playerColors);
 
-			bool hasAlivePlayers = false;
-			for (auto pc : playerColors)
-				if (gameInfo().getPlayerState(pc)->status == EPlayerStatus::INGAME)
-					hasAlivePlayers = true;
-
-			// everyone lost (e.g. time runs out)
-			if (!hasAlivePlayers)
-				gameServer().setState(EServerState::SHUTDOWN);
-
 			// give turn to next player(s)
 			// FIXME: this may cause multiple calls to resumeTurnOrder if multiple players lose in chain reaction
-			if(gameServer().getState() != EServerState::SHUTDOWN)
+			if(!checkNoPlayersLeftInGame() && gameServer().getState() != EServerState::SHUTDOWN)
 				turnOrder->resumeTurnOrder();
 		}
 	}
+}
+
+bool CGameHandler::checkNoPlayersLeftInGame()
+{
+	bool humanWon = false;
+	for(const auto & [color, state] : gameState().players)
+	{
+		if(state.status == EPlayerStatus::INGAME)
+			return false;
+		humanWon |= state.status == EPlayerStatus::WINNER && state.isHuman();
+	}
+
+	// everyone lost (e.g. time runs out); victory of a human player has already decided whether the server shuts down
+	if(!humanWon)
+		gameServer().setState(EServerState::SHUTDOWN);
+	return true;
 }
 
 void CGameHandler::getVictoryLossMessage(PlayerColor player, const EVictoryLossCheckResult & victoryLossCheckResult, InfoWindow & out) const

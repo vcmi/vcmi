@@ -167,6 +167,17 @@ bool AIMemory::wasOneWayPortalProbedToday(ObjectInstanceID entrance, int day) co
 	return traversal != oneWayPortalLastTraversalDay.end() && traversal->second == day;
 }
 
+void AIMemory::markOneWayPortalBlocked(ObjectInstanceID entrance, int day)
+{
+	oneWayPortalBlockedDay[entrance] = day;
+}
+
+bool AIMemory::isOneWayPortalBlocked(ObjectInstanceID entrance, int day) const
+{
+	const auto blocked = oneWayPortalBlockedDay.find(entrance);
+	return blocked != oneWayPortalBlockedDay.end() && blocked->second == day;
+}
+
 bool AIMemory::hasKnownOneWayPortalReturn(ObjectInstanceID entrance) const
 {
 	return vstd::contains(oneWayPortalsWithKnownReturn, entrance);
@@ -251,6 +262,7 @@ void AIMemory::resetOneWayPortalState()
 {
 	oneWayPortalReservations.clear();
 	oneWayPortalLastTraversalDay.clear();
+	oneWayPortalBlockedDay.clear();
 	oneWayPortalJourneys.clear();
 	oneWayPortalUnreturnedEntrances.clear();
 	oneWayPortalsWithKnownReturn.clear();
@@ -344,6 +356,7 @@ void AIMemory::removeOneWayPortalObject(ObjectInstanceID object)
 {
 	oneWayPortalReservations.erase(object);
 	oneWayPortalLastTraversalDay.erase(object);
+	oneWayPortalBlockedDay.erase(object);
 	oneWayPortalsWithKnownReturn.erase(object);
 
 	vstd::erase_if(oneWayPortalJourneys, [&](const auto & journey)

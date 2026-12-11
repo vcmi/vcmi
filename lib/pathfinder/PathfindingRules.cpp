@@ -227,7 +227,13 @@ void MovementAfterDestinationRule::process(
 
 	if(blocker == BlockingReason::DESTINATION_GUARDED && destination.action == EPathNodeAction::BATTLE)
 	{
-		return; // allow bypass guarded tile but only in direction of guard, a bit UI related thing
+		// guards are fought on entering this tile, but a path to them can not lead through an object the hero would stop at, e.g. a windmill or a foreign garrison
+		const bool heroStopsAtObject = destination.nodeObject
+			&& destination.isNodeObjectVisitable()
+			&& !destination.nodeObject->passableFor(pathfinderHelper->hero);
+
+		if(!heroStopsAtObject)
+			return; // allow bypass guarded tile but only in direction of guard, a bit UI related thing
 	}
 
 	destination.blocked = blocker != BlockingReason::NONE;
@@ -251,8 +257,7 @@ PathfinderBlockingRule::BlockingReason MovementAfterDestinationRule::getBlocking
 		const auto * objTeleport = dynamic_cast<const CGTeleport *>(destination.nodeObject);
 		if(pathfinderHelper->isAllowedTeleportEntrance(objTeleport))
 		{
-			/// For now we'll always allow transit over teleporters
-			/// Transit over whirlpools only allowed when hero is protected
+			/// Teleporter tile has to be expanded so that its exits are reached
 			return BlockingReason::NONE;
 		}
 		else if(destination.nodeObject->ID == Obj::GARRISON

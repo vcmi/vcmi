@@ -94,6 +94,8 @@ public:
 	ObjectInstanceID selectedObject;
 	/// result of the last adventure spell cast request, set before a waiting caller is released
 	std::atomic<bool> lastAdventureCastSucceeded = true;
+	/// true if the server rejected the last end turn request, set before a waiting caller is released
+	std::atomic<bool> lastEndTurnRejected = false;
 	/// number of requests sent to the server, excluding answers to questions
 	std::atomic<int> sentRequestsCount = 0;
 
@@ -129,6 +131,7 @@ public:
 	void showTavernWindow(const CGObjectInstance * object, const CGHeroInstance * visitor, QuestionID questionID) override;
 	void showThievesGuildWindow(const CGObjectInstance * obj) override;
 	void playerBlocked(int reason, bool start) override;
+	void playerEndsTurn(PlayerColor player) override;
 	void showPuzzleMap() override;
 	void showShipyardDialog(const IShipyard * obj) override;
 	void gameOver(PlayerColor player, const EVictoryLossCheckResult & victoryLossCheckResult) override;

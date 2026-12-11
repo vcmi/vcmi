@@ -288,14 +288,18 @@ public:
 	}
 };
 
-class CGWhirlpool : public CGMonolith
+class DLL_LINKAGE CGWhirlpool : public CGMonolith
 {
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void teleportDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, ui32 answer, TTeleportExitsList exits) const override;
-	static bool isProtected( const CGHeroInstance * h );
 
 public:
 	using CGMonolith::CGMonolith;
+
+	/// Whether whirlpool takes no units from the hero, so the hero also chooses the exit
+	static bool isProtected(const CGHeroInstance * h);
+	/// Whether whirlpool would take no units from the hero leading the given army
+	static bool isProtected(const CGHeroInstance * h, const CCreatureSet & army);
 
 	/// Tiles of the given whirlpools that a hero can arrive at: tiles where the whirlpool is visitable and no hero stands
 	static TTeleportExitsList getPassableExitTiles(const IGameInfoCallback & gameInfo, const std::vector<ObjectInstanceID> & exits);

@@ -102,7 +102,8 @@ public:
 
 	TeleporterTilesVector getCastleGates(const PathNodeInfo & source) const;
 	bool isAllowedTeleportEntrance(const CGTeleport * obj) const;
-	TeleporterTilesVector getAllowedTeleportChannelExits(const TeleportChannelID & channelID) const;
+	/// Exit tiles of the entrance channel, except tiles of the entrance itself - teleport never leads back into the entered object
+	TeleporterTilesVector getAllowedTeleportChannelExits(const CGTeleport * entrance) const;
 	bool addTeleportTwoWay(const CGTeleport * obj) const;
 	bool addTeleportOneWay(const CGTeleport * obj) const;
 	bool addTeleportOneWayRandom(const CGTeleport * obj) const;

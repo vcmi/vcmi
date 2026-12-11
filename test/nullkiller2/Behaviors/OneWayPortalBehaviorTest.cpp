@@ -745,3 +745,19 @@ TEST_F(Nullkiller2_Behaviors_OneWayPortal, busyMainLeavesNeutralRewardsToExpedit
 	EXPECT_TRUE(portalTasks(decomposePortalBehavior()).empty())
 		<< "heroes that hold a town behind the portal grow into its neutral rewards without help from home";
 }
+
+TEST_F(Nullkiller2_Behaviors_OneWayPortal, portalWithBlockedExitsIsNotProbedUntilNextTurn)
+{
+	start(makeOneWayPortalMap({1, 1, 100}));
+
+	auto & memory = *gateway->nullkiller->memory;
+	memory.markOneWayPortalBlocked(entrance->id, gateway->cc->getCalendar().getCurrentDay());
+
+	EXPECT_TRUE(portalTasks(decomposePortalBehavior()).empty())
+		<< "a hero that stayed on the entrance shows that no exit can be used this turn";
+
+	advanceDay();
+
+	EXPECT_EQ(portalTasks(decomposePortalBehavior()).size(), 1)
+		<< "exits may be free again on the next turn";
+}
