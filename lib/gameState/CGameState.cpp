@@ -66,6 +66,7 @@
 #include "../rmg/CMapGenerator.h"
 #include "../serializer/CMemorySerializer.h"
 #include "../spells/CSpell.h"
+#include "../ScopeGuard.h"
 #include "UpgradeInfo.h"
 #include "mapObjects/CGPandoraBox.h"
 
@@ -1857,14 +1858,30 @@ CArtifactInstance * CGameState::createArtifact(const ArtifactID & artID, const S
 
 void CGameState::saveHeader(BinarySerializer & h) const
 {
-	h & *getMapHeader();
+	// header is needed only to show saved game in lobby, texts of the entire map are part of the gamestate
+	h & getMapHeader()->copyWithOwnTextsOnly();
 	h & *getStartInfo();
 }
 
-void CGameState::saveGame(BinarySerializer & h) const
+void CGameState::saveGame(BinarySerializer & h, BinarySerializer & replay)
 {
 	logGlobal->info("Saving game state");
+
+	std::vector<std::vector<std::byte>> snapshots = replayLog.extractSnapshots();
+	auto restoreSnapshots = vstd::makeScopeGuard([this, &snapshots]()
+	{
+		replayLog.restoreSnapshots(std::move(snapshots));
+	});
+
 	h & *this;
+	replay & snapshots;
+}
+
+void CGameState::loadReplaySnapshots(BinaryDeserializer & replay)
+{
+	std::vector<std::vector<std::byte>> snapshots;
+	replay & snapshots;
+	replayLog.restoreSnapshots(std::move(snapshots));
 }
 
 std::vector<std::byte> CGameState::saveToMemory()

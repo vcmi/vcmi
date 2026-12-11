@@ -14,8 +14,6 @@
 
 #include "../texts/TextOperations.h"
 
-#include <zlib.h>
-
 ESerializationVersion CLoadFile::readVersion(const boost::filesystem::path & fname)
 {
 	return readVersion(fname, false);
@@ -75,7 +73,11 @@ CLoadFile::CLoadFile(const boost::filesystem::path & fname, bool metadataOnly)
 	uint64_t position = SaveFileFormat::FILE_HEADER_SIZE;
 
 	// only metadata chunk is guaranteed to have the same location in saves of newer versions
-	const size_t chunksToLocate = metadataOnly ? 1 : chunks.size();
+	// replay chunk is missing in saves made before COMPACT_SAVES
+	constexpr size_t chunkCountWithoutReplay = 3;
+	size_t chunksToLocate = version < ESerializationVersion::COMPACT_SAVES ? chunkCountWithoutReplay : SaveFileFormat::CHUNK_ORDER.size();
+	if(metadataOnly)
+		chunksToLocate = 1;
 
 	for(size_t i = 0; i < chunksToLocate; ++i)
 	{
@@ -130,23 +132,21 @@ std::vector<std::byte> CLoadFile::readChunk(const SaveFileFormat::ChunkID & id)
 		throw std::logic_error("Save chunk " + chunkName + " does not exist!");
 
 	const ChunkLocation & chunk = chunks[chunkIt - SaveFileFormat::CHUNK_ORDER.begin()];
+	if(chunk.uncompressedSize == 0)
+		throwInvalidFile("chunk " + chunkName + " is not present");
 
 	std::vector<std::byte> compressed(chunk.compressedSize);
 	file.seekg(chunk.dataOffset);
 	readBytes(compressed.data(), compressed.size());
 
-	std::vector<std::byte> result(chunk.uncompressedSize);
-	uLongf resultSize = result.size();
-
-	// not uncompress2 - it is missing in zlib shipped with older Android NDK
-	int status = uncompress(reinterpret_cast<Bytef *>(result.data()), &resultSize, reinterpret_cast<const Bytef *>(compressed.data()), compressed.size());
-	if(status != Z_OK)
-		throwInvalidFile("chunk " + chunkName + " is corrupted, zlib error " + std::to_string(status));
-
-	if(resultSize != result.size())
-		throwInvalidFile("chunk " + chunkName + " has unexpected size");
-
-	return result;
+	try
+	{
+		return SaveFileFormat::decompress(compressed, chunk.uncompressedSize);
+	}
+	catch(const std::runtime_error & e)
+	{
+		throwInvalidFile("chunk " + chunkName + ": " + e.what());
+	}
 }
 
 std::unique_ptr<CMemorySerializer> CLoadFile::openChunk(const SaveFileFormat::ChunkID & id, IGameInfoCallback * cb)

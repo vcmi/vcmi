@@ -53,14 +53,26 @@ struct DLL_LINKAGE ReplayTurnMark
 struct DLL_LINKAGE ReplayChapter
 {
 	uint32_t day = 0;
+	/// zlib-compressed on the server, since a snapshot is rarely used but is kept for days and is part of every save
 	std::vector<std::byte> gamestateSnapshot;
+	/// uncompressed size of the snapshot
+	uint32_t snapshotSize = 0;
+	bool isCompressed = false;
 	std::vector<std::vector<std::byte>> packs;
 	std::vector<ReplayTurnMark> turns;
+
+	/// Returns uncompressed snapshot
+	std::vector<std::byte> decompressSnapshot() const;
 
 	template <typename Handler> void serialize(Handler & h)
 	{
 		h & day;
 		h & gamestateSnapshot;
+		if(h.hasFeature(Handler::Version::COMPACT_SAVES))
+		{
+			h & snapshotSize;
+			h & isCompressed;
+		}
 		h & packs;
 		h & turns;
 	}
@@ -111,6 +123,11 @@ public:
 	bool canReplayEntireGame() const;
 
 	const std::vector<ReplayChapter> & getChapters() const;
+
+	/// Moves snapshots out of the log, so that they can be saved apart from the rest of the gamestate
+	std::vector<std::vector<std::byte>> extractSnapshots();
+	/// Puts back snapshots that were taken out for saving, or loaded from a saved game
+	void restoreSnapshots(std::vector<std::vector<std::byte>> snapshots);
 
 	template <typename Handler> void serialize(Handler & h)
 	{

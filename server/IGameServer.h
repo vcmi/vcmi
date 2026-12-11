@@ -34,4 +34,13 @@ public:
 	virtual bool hasBothPlayersAtSameConnection(PlayerColor left, PlayerColor right) const = 0;
 	virtual void applyPack(CPackForClient & pack) = 0;
 	virtual void sendPack(CPackForClient & pack, GameConnectionID connectionID) = 0;
+	/// Whether game handler may write saved games to disk
+	virtual bool canSaveGame() const = 0;
+
+	/// Sends pack to clients and runs task before applying the pack, so clients can react to it while server is busy
+	virtual void applyPackAfter(CPackForClient & pack, const std::function<void()> & taskBeforeApply)
+	{
+		taskBeforeApply();
+		applyPack(pack);
+	}
 };

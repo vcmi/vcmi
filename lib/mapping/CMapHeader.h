@@ -279,11 +279,15 @@ public:
 
 	void registerMapStrings();
 
+	/// Returns copy of this header for saved games, without triggered events and with only texts
+	/// and translations that the header itself refers to, leaving out texts of objects and events
+	CMapHeader copyWithOwnTextsOnly() const;
+
 	template <typename Handler>
 	void serialize(Handler & h)
 	{
 		// NOTE: this is the entire text container of the map, including texts of events and map objects.
-		// Header of a saved game is stored with all of them, and lobby sends them to every client
+		// Header of a saved game keeps only its own texts
 		h & *texts;
 		h & version;
 		h & mods;

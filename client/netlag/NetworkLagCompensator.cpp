@@ -111,11 +111,10 @@ bool NetworkLagCompensator::verifyReply(CPackForClient & pack)
 		return false;
 	}
 
-	NetworkLagPredictedPack packWriter;
-	BinarySerializer serializer(&packWriter);
+	BinarySerializer serializer;
 	serializer & &pack;
 
-	if(packWriter.predictedPackData == predictedReplies.front().writtenPacks.front().predictedPackData)
+	if(serializer.getBuffer() == predictedReplies.front().writtenPacks.front().predictedPackData)
 	{
 		// Our prediction was sucessful - drop rollback information for this pack
 		predictedReplies.front().writtenPacks.erase(predictedReplies.front().writtenPacks.begin());
@@ -163,6 +162,11 @@ EServerState NetworkLagCompensator::getState() const
 	return EServerState::GAMEPLAY;
 }
 
+bool NetworkLagCompensator::canSaveGame() const
+{
+	return false; // predictions must not write saves, the real server makes them
+}
+
 bool NetworkLagCompensator::isPlayerHost(const PlayerColor & color) const
 {
 	return false; // TODO?
@@ -190,11 +194,12 @@ void NetworkLagCompensator::applyPack(CPackForClient & pack)
 
 	logGlobal->trace("Prediction: pack '%s'", typeid(pack).name());
 
-	NetworkLagPredictedPack packWriter;
-	BinarySerializer serializer(&packWriter);
+	NetworkLagPredictedPack predictedPack;
+	BinarySerializer serializer;
 	serializer & &pack;
-	packWriter.rollbackPacks = visitor.acquireRollbackPacks();
-	predictedReplies.back().writtenPacks.push_back(std::move(packWriter));
+	predictedPack.predictedPackData = serializer.extractBuffer();
+	predictedPack.rollbackPacks = visitor.acquireRollbackPacks();
+	predictedReplies.back().writtenPacks.push_back(std::move(predictedPack));
 
 	// Client reacts to PackageApplied by sending follow-up requests, such as next step of hero movement.
 	// Such requests can not be rolled back, so the client only receives PackageApplied once server confirms it

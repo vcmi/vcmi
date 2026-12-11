@@ -14,9 +14,9 @@
 #include "ESerializationVersion.h"
 #include "SerializerReflection.h"
 
-/// Main class for serialization of classes into binary form
+/// Main class for serialization of classes into binary form, written into a memory buffer
 /// Behaviour for various classes is following:
-/// Primitives:    copy memory into underlying stream (defined in CSaverBase)
+/// Primitives:    copy memory into the buffer
 /// Containers:    custom overloaded method that decouples class into primitives
 /// VCMI Classes:  recursively serialize them via ClassName::serialize( BinarySerializer &, int version) call
 class BinarySerializer
@@ -28,8 +28,11 @@ public:
 	Version version = Version::CURRENT;
 	bool loadingGamestate = false;
 
-	BinarySerializer(IBinaryWriter * w)
-		: writer(w)
+	BinarySerializer() = default;
+
+	/// Starts serialization after existing data
+	explicit BinarySerializer(std::vector<std::byte> initialData)
+		: buffer(std::move(initialData))
 	{
 	}
 
@@ -40,9 +43,11 @@ public:
 		return *this;
 	}
 
+	/// Forgets pointers that were already written, and data written so far
 	void clear()
 	{
 		savedPointers.clear();
+		buffer.clear();
 	}
 
 	bool hasFeature(Version v) const
@@ -50,12 +55,25 @@ public:
 		return version >= v;
 	}
 
+	const std::vector<std::byte> & getBuffer() const
+	{
+		return buffer;
+	}
+
+	/// Hands out everything written so far and leaves the buffer empty
+	std::vector<std::byte> extractBuffer()
+	{
+		std::vector<std::byte> result = std::move(buffer);
+		buffer.clear();
+		return result;
+	}
+
 private:
 	// unordered_map: only ever looked up / inserted by key, never iterated,
 	// so hash-map lookup (O(1) avg) is a safe drop-in win over the O(log n) tree lookup.
 	std::unordered_map<std::string, uint32_t> savedStrings;
 	std::unordered_map<const Serializeable*, uint32_t> savedPointers;
-	IBinaryWriter * writer;
+	std::vector<std::byte> buffer;
 
 	static constexpr bool trackSerializedPointers = true;
 
@@ -75,27 +93,31 @@ private:
 		}
 	};
 
-	void write(const void * data, unsigned size)
+	void write(const void * data, size_t size)
 	{
-		writer->write(reinterpret_cast<const std::byte *>(data), size);
-	};
+		const auto * bytes = static_cast<const std::byte *>(data);
+		buffer.insert(buffer.end(), bytes, bytes + size);
+	}
 
 	void saveEncodedInteger(int64_t value)
 	{
 		uint64_t valueUnsigned = std::abs(value);
+		// 7 bits per byte, 6 in the last one
+		std::array<uint8_t, 10> encoded;
+		size_t length = 0;
 
 		while(valueUnsigned > 0x3f)
 		{
-			uint8_t byteValue = (valueUnsigned & 0x7f) | 0x80;
+			encoded[length++] = (valueUnsigned & 0x7f) | 0x80;
 			valueUnsigned = valueUnsigned >> 7;
-			save(byteValue);
 		}
 
 		uint8_t lastByteValue = valueUnsigned & 0x3f;
 		if(value < 0)
 			lastByteValue |= 0x40;
+		encoded[length++] = lastByteValue;
 
-		save(lastByteValue);
+		write(encoded.data(), length);
 	}
 
 	template<typename T, typename std::enable_if_t<std::is_same_v<T, bool>, int> = 0>
@@ -222,7 +244,7 @@ private:
 		uint32_t length = data.size();
 		*this & length;
 		if(length != 0)
-			writer->write(data.data(), length);
+			write(data.data(), length);
 	}
 
 	template<typename T, typename std::enable_if_t<!std::is_same_v<T, bool>, int> = 0>

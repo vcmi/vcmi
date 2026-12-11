@@ -1204,3 +1204,11 @@ void CMap::deserializeHeroPool(const std::vector<std::shared_ptr<CGHeroInstance>
 			heroesPool.at(hero->getHeroTypeID().getNum()) = hero;
 }
 
+void CMap::rebuildInstanceNames()
+{
+	instanceNames.clear();
+	for(const auto & object : objects)
+		if(object)
+			instanceNames[object->instanceName] = object;
+}
+
