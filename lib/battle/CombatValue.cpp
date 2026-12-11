@@ -723,7 +723,15 @@ double CombatValue::situationalSurvival(const ACreature & creature, const Combat
 		magic *= 1.04;
 
 	magic *= 1.0 + unit->valOfBonuses(BonusType::MAGIC_RESISTANCE) / 100.0 * 0.5;
-	magic *= 1.0 + unit->valOfBonuses(BonusType::SPELL_DAMAGE_REDUCTION) / 100.0 * 0.2;
+
+	static const std::array schools = {SpellSchool::AIR, SpellSchool::FIRE, SpellSchool::WATER, SpellSchool::EARTH};
+	double schoolReduction = 0.0;
+	for(const auto & school : schools)
+		schoolReduction += std::min(100, unit->valOfBonuses(BonusType::SPELL_DAMAGE_REDUCTION, BonusSubtypeID(school)));
+	schoolReduction /= 100.0 * schools.size();
+	const double allSchoolReduction = std::min(100, unit->valOfBonuses(BonusType::SPELL_DAMAGE_REDUCTION, BonusSubtypeID(SpellSchool::ANY))) / 100.0;
+	const double spellReduction = 1.0 - (1.0 - allSchoolReduction) * (1.0 - schoolReduction);
+	magic *= 1.0 + spellReduction * 0.2;
 
 	if(unit->hasBonusOfType(BonusType::MAGIC_MIRROR))
 		magic *= 1.06;
