@@ -1,4 +1,44 @@
-# VCMI - Open Heroes 3
+# VCMI AI: play Heroes 3 against AI models
+
+This repository is a fork of [VCMI](https://github.com/vcmi/vcmi), the open-source engine for Heroes of Might and Magic III. It adds computer opponents driven by AI models: in the new-game lobby, any computer player can be set to a model such as Claude, GPT or Jev instead of VCMI's built-in AI. It is not an official VCMI project; everything below "About VCMI" is the upstream readme.
+
+## What the fork adds
+
+- **Model opponents in the lobby.** Each computer slot has an opponent picker with VCMI's built-in AIs and every model the configured provider offers. Different slots can use different models.
+- **Two kinds of models.** Chat models plan each turn with tool calls (move heroes, build, recruit, exchange armies, answer dialogs) and post their intent in the in-game chat. Decision models (OpenAI Decisions API, TypeSafe's Jev) pick from a fixed list of options, including battle moves.
+- **Providers.** A LiteLLM proxy, Anthropic, OpenAI or OpenRouter API keys used directly, or the player's own signed-in Claude Code CLI, which runs with every tool turned off.
+- **Cost control.** A spend cap per game ($20 by default, shared by all model players) and an in-game indicator of what the AI players have spent. When the cap is reached, model players fall back to scripted play.
+- **Battle lab.** Set up a single battle (heroes, armies, battlefield, siege, who controls each side), fight it against a model, look at its reasoning and cost, then repeat or edit it. The same setups run headless in batches.
+- **Command line and evaluation.** Every setting is also a `vcmiclient` flag. Games run headless with a day cap, a fixed seed and a results JSON file, and every model call is written to a transcript.
+
+## Getting started
+
+There are no prebuilt releases yet. Build the fork the same way as VCMI (see the build guides below) and install the Heroes III data files as for VCMI.
+
+Give the game access to a model with one of the following, as environment variables or in `ai.env` in the VCMI user config folder (template: [`AI/.env.example`](../AI/.env.example)):
+
+- `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `OPENROUTER_API_KEY`
+- `VCMI_AI_ROUTER_URL` and `VCMI_AI_ROUTER_KEY` for a LiteLLM proxy
+- no key: a `claude` CLI on `PATH`, signed in with the player's own subscription
+
+Check the settings and list the available models:
+
+```sh
+vcmiclient --ai-check
+```
+
+Then start a new game and pick a model for a computer slot, or preselect one from the command line:
+
+```sh
+vcmiclient --opponent blue=anthropic:claude-haiku-5-5
+```
+
+More:
+
+- [AI opponents plan](ai/PLAN-ai-opponents.md): design, status of each workstream and the full configuration reference (section 9)
+- [Python bridge](../AI/python/README.md): drive a player from an outside process over a local socket
+
+## About VCMI
 
 [![VCMI](https://github.com/vcmi/vcmi/actions/workflows/github.yml/badge.svg?branch=develop&event=push)](https://github.com/vcmi/vcmi/actions/workflows/github.yml?query=branch%3Adevelop+event%3Apush)
 [![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/1.7.3/total)](https://github.com/vcmi/vcmi/releases/tag/1.7.3)
