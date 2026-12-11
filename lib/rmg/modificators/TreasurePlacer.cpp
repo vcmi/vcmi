@@ -620,7 +620,7 @@ float TreasurePlacer::guardedPileWeight(const ObjectManager & manager, const rmg
 		return -1.f;
 	}
 
-	float bestDistance = manager.placementDistance(pile, minDistance, true, roads);
+	float bestDistance = manager.placementDistance(pile, minDistance, roads);
 	if (bestDistance < 0)
 		return -1.f;
 
@@ -652,15 +652,15 @@ bool TreasurePlacer::placePile(ObjectManager & manager, rmg::Object & pile, floa
 
 		if (guarded)
 		{
-			auto weight = [this, &manager, &pile, minDistance, &roads, &nextToRoad, blockingGuardMaxValue](const int3 &)
+			auto weight = [&manager, &pile, minDistance, &roads, &nextToRoad, blockingGuardMaxValue](const int3 &)
 			{
 				return guardedPileWeight(manager, pile, minDistance, roads, nextToRoad, blockingGuardMaxValue);
 			};
-			path = manager.placeAndConnectObject(searchArea, searchFilter, pile, weight, guarded, false, ObjectManager::OptimizeType::BOTH, minDistance);
+			path = manager.placeAndConnectObject(searchArea, pile, weight, {.optimizer = ObjectManager::OptimizeType::BOTH, .stopDistance = minDistance, .filter = searchFilter});
 		}
 		else
 		{
-			path = manager.placeAndConnectObject(searchArea, searchFilter, pile, minDistance, guarded, false, ObjectManager::OptimizeType::DISTANCE, minDistance);
+			path = manager.placeAndConnectObject(searchArea, pile, minDistance, {.optimizer = ObjectManager::OptimizeType::DISTANCE, .stopDistance = minDistance, .filter = searchFilter});
 		}
 	}
 

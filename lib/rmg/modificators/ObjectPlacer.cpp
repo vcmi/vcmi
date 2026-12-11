@@ -50,6 +50,62 @@ void ObjectPlacer::init()
 	POSTFUNCTION(RoadPlacer);
 }
 
+std::optional<ObjectPlacer::ObjectList::value_type> ObjectPlacer::createObject(CompoundMapObjectID id, std::optional<ui32> guard)
+{
+	// Unspecified subtype - pick random subobject
+	if(id.secondaryID == -1)
+	{
+		auto subObjects = LIBRARY->objtypeh->knownSubObjects(id.primaryID);
+		vstd::erase_if(subObjects, [this, &id](MapObjectSubID subID)
+		{
+			return LIBRARY->objtypeh->getHandlerFor(id.primaryID, subID).getTemplates(zone.getTerrainType()).empty();
+		});
+		if(subObjects.empty())
+		{
+			logRmg->error("No subobjects of object type %d have graphics for terrain of zone %d", id.primaryID, zone.getId());
+			return std::nullopt;
+		}
+		id.secondaryID = *RandomGeneratorUtil::nextItem(subObjects, zone.getRand());
+	}
+	const auto & handler = LIBRARY->objtypeh->getHandlerFor(id.primaryID, id.secondaryID);
+
+	ui32 guardStrength = guard.value_or(handler.getRMGInfo().value);
+	// Random dwelling of given level becomes a dwelling of the zone's faction (see ObjectManager::placeObject).
+	// Without a guard from the template, guard it according to the value of that native dwelling
+	if(!guard.has_value() && id.primaryID == Obj::RANDOM_DWELLING_LVL)
+	{
+		ui32 nativeValue = getRandomDwellingValue(map, zone.getTownType(), id.secondaryID); // objectLvl1 has index 0
+		if(nativeValue)
+			guardStrength = nativeValue;
+	}
+
+	auto object = handler.create(map.mapInstance->cb, nullptr);
+	if (object->asOwnable() && object->tempOwner == PlayerColor::UNFLAGGABLE)
+		object->setOwner(PlayerColor::NEUTRAL);
+
+	return std::make_pair(object, guardStrength);
+}
+
+void ObjectPlacer::addPandoraBoxes(ObjectList & objects, const std::map<std::string, ObjectConfig::RequiredPandoraBox> & boxes)
+{
+	// Built like customObjects.pandoraBoxes entries; like pool boxes, never in water zones
+	if(zone.getType() == ETemplateZoneType::WATER)
+		return;
+
+	const PandoraBoxTreasures pandoraBoxes(zone, map, generator.getConfig());
+	const auto natives = TreasureRewards::nativeCreatures(zone.getTownType());
+	for(const auto & [name, box] : boxes)
+	{
+		if(!box.count)
+			continue;
+		for(const auto & oi : pandoraBoxes.customBoxes({box.config}, natives))
+		{
+			for(int i = 0; i < box.count; ++i)
+				objects.emplace_back(oi.generateObject(), box.guard.value_or(oi.value));
+		}
+	}
+}
+
 ObjectPlacer::ObjectList ObjectPlacer::createObjects(const ObjectConfig::RequiredObjectSet & set)
 {
 	ObjectList objects;
@@ -58,39 +114,8 @@ ObjectPlacer::ObjectList ObjectPlacer::createObjects(const ObjectConfig::Require
 	{
 		for(int i = 0; i < info.first; ++i)
 		{
-			auto secondaryID = objid.secondaryID;
-			// Unspecified subtype - pick random subobject
-			if(secondaryID == -1)
-			{
-				auto subObjects = LIBRARY->objtypeh->knownSubObjects(objid.primaryID);
-				vstd::erase_if(subObjects, [&](MapObjectSubID subID)
-				{
-					return LIBRARY->objtypeh->getHandlerFor(objid.primaryID, subID).getTemplates(zone.getTerrainType()).empty();
-				});
-				if(subObjects.empty())
-				{
-					logRmg->error("No subobjects of object type %d have graphics for terrain of zone %d", objid.primaryID, zone.getId());
-					continue;
-				}
-				secondaryID = *RandomGeneratorUtil::nextItem(subObjects, zone.getRand());
-			}
-			auto & handler = LIBRARY->objtypeh->getHandlerFor(objid.primaryID, secondaryID);
-
-			ui32 guardStrength = info.second.has_value() ? info.second.value() : handler.getRMGInfo().value;
-			// Random dwelling of given level becomes a dwelling of the zone's faction (see ObjectManager::placeObject).
-			// Without a guard from the template, guard it according to the value of that native dwelling
-			if(!info.second.has_value() && objid.primaryID == Obj::RANDOM_DWELLING_LVL)
-			{
-				ui32 nativeValue = getRandomDwellingValue(map, zone.getTownType(), secondaryID); // objectLvl1 has index 0
-				if(nativeValue)
-					guardStrength = nativeValue;
-			}
-
-			auto object = handler.create(map.mapInstance->cb, nullptr);
-			if (object->asOwnable() && object->tempOwner == PlayerColor::UNFLAGGABLE)
-				object->setOwner(PlayerColor::NEUTRAL);
-
-			objects.emplace_back(object, guardStrength);
+			if(auto object = createObject(objid, info.second))
+				objects.push_back(*object);
 		}
 	}
 
@@ -103,22 +128,6 @@ ObjectPlacer::ObjectList ObjectPlacer::createObjects(const ObjectConfig::Require
 			objects.emplace_back(createSpellScroll(map, spell), guardStrength);
 	}
 
-	// Built like customObjects.pandoraBoxes entries; like pool boxes, never in water zones
-	if(zone.getType() != ETemplateZoneType::WATER)
-	{
-		const PandoraBoxTreasures pandoraBoxes(zone, map, generator.getConfig());
-		const auto natives = TreasureRewards::nativeCreatures(zone.getTownType());
-		for(const auto & [name, box] : set.pandoraBoxes)
-		{
-			if(!box.count)
-				continue;
-			for(const auto & oi : pandoraBoxes.customBoxes({box.config}, natives))
-			{
-				for(int i = 0; i < box.count; ++i)
-					objects.emplace_back(oi.generateObject(), box.guard.value_or(oi.value));
-			}
-		}
-	}
-
+	addPandoraBoxes(objects, set.pandoraBoxes);
 	return objects;
 }

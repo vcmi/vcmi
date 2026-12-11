@@ -64,7 +64,7 @@ protected:
 
 	static CompoundMapObjectID unicornGlade()
 	{
-		auto & handler = LIBRARY->objtypeh->getHandlerFor(*LIBRARY->identifiers(), "core", "creatureGeneratorCommon", "unicornGlade");
+		const auto & handler = LIBRARY->objtypeh->getHandlerFor(*LIBRARY->identifiers(), "core", "creatureGeneratorCommon", "unicornGlade");
 		return CompoundMapObjectID(handler.getIndex(), handler.getSubIndex());
 	}
 

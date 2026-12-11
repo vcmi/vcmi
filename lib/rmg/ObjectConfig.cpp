@@ -249,6 +249,93 @@ ui32 ObjectConfig::getDefaultScrollValue(SpellID spell, const std::vector<int> &
 	return static_cast<ui32>(scrollValues[level - 1]);
 }
 
+namespace
+{
+using CountAndGuard = std::pair<ui16, std::optional<ui32>>;
+
+/// `value` is a count, or a struct with "count" and an optional "guard"
+CountAndGuard readCountAndGuard(const JsonNode & value)
+{
+	if(value.isNumber())
+		return {static_cast<ui16>(value.Integer()), std::nullopt};
+
+	const auto & child = value.Struct();
+	std::optional<ui32> guard;
+	if(child.contains("guard"))
+		guard = static_cast<ui32>(child.at("guard").Integer());
+	return {static_cast<ui16>(child.at("count").Integer()), guard};
+}
+
+void loadPandoraBox(const std::string & name, const JsonNode & value, std::map<std::string, ObjectConfig::RequiredPandoraBox> & target, const std::string & key)
+{
+	if(!value["count"].isNumber())
+	{
+		logMod->error("Mod '%s': RMG %s Pandora box '%s' without \"count\" is ignored", value.getModScope(), key, name);
+		return;
+	}
+
+	ObjectConfig::RequiredPandoraBox box;
+	box.count = static_cast<ui16>(value["count"].Integer());
+	if(!value["guard"].isNull())
+		box.guard = static_cast<ui32>(value["guard"].Integer());
+	box.config = value["config"];
+	target[name] = box;
+}
+
+/// `spells` maps spell names to counts, as written under the spell scroll object
+void requestScrolls(const JsonNode & spells, std::map<SpellID, CountAndGuard> & target, IIdentifierResolver & resolver)
+{
+	for(const auto & entry : spells.Struct())
+	{
+		resolver.requestIdentifierIfFound(spells.getModScope(), "spell", entry.first, [&target, value = entry.second](int spellIndex)
+		{
+			target[SpellID(spellIndex)] = readCountAndGuard(value);
+		});
+	}
+}
+
+/// `subObjects` maps subtype names of object type `typeName` to counts
+void requestSubObjects(const std::string & typeName, int primaryID, const JsonNode & subObjects, std::map<CompoundMapObjectID, CountAndGuard> & target, IIdentifierResolver & resolver, const CObjectClassesHandler & objects)
+{
+	std::string jsonKey = objects.getJsonKey(primaryID);
+	if(typeName == "artifact" || typeName == "core:artifact")
+		jsonKey = "artifact";
+
+	for(const auto & entry : subObjects.Struct())
+	{
+		resolver.requestIdentifierIfFound(subObjects.getModScope(), jsonKey, entry.first, [&target, primaryID, value = entry.second](int secondaryID)
+		{
+			target[CompoundMapObjectID(primaryID, secondaryID)] = readCountAndGuard(value);
+		});
+	}
+}
+
+/// `value` is a count of any subtype of `typeName`, or counts per subtype (per spell for scrolls)
+void requestObject(const std::string & typeName, const JsonNode & value, ObjectConfig::RequiredObjectSet & target, IIdentifierResolver & resolver, const CObjectClassesHandler & objects)
+{
+	resolver.requestIdentifierIfFound(value.getModScope(), "object", typeName, [&target, typeName, value, &resolver, &objects](int primaryID)
+	{
+		if(value.isNumber() || value.Struct().contains("count"))
+			target.objects[CompoundMapObjectID(primaryID, -1)] = readCountAndGuard(value);
+		else if(primaryID == Obj::SPELL_SCROLL)
+			requestScrolls(value, target.scrolls, resolver);
+		else
+			requestSubObjects(typeName, primaryID, value, target.objects, resolver, objects);
+	});
+}
+
+void loadObjectSet(const JsonNode & node, ObjectConfig::RequiredObjectSet & target, IIdentifierResolver & resolver, const CObjectClassesHandler & objects, const std::string & key)
+{
+	for(const auto & [name, value] : node.Struct())
+	{
+		if(value.isStruct() && !value["config"].isNull())
+			loadPandoraBox(name, value, target.pandoraBoxes, key);
+		else
+			requestObject(name, value, target, resolver, objects);
+	}
+}
+}
+
 void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectClassesHandler & objects)
 {
 	static const std::map<std::string, EObjectCategory> OBJECT_CATEGORY_STRINGS = {
@@ -583,83 +670,6 @@ void ObjectConfig::saveObjectSet(JsonSerializeFormat & handler, const std::strin
 			entry["guard"].Integer() = box.guard.value();
 		entry["config"] = box.config;
 		setStruct->serializeRaw(name, entry, std::nullopt);
-	}
-}
-
-void ObjectConfig::loadObjectSet(const JsonNode & node, RequiredObjectSet & target, IIdentifierResolver & resolver, const CObjectClassesHandler & objects, const std::string & key)
-{
-	const auto getInfo = [](const JsonNode & value) {
-		auto & child = value.Struct();
-		ui16 countVal = static_cast<ui16>(child.at("count").Integer());
-		std::optional<ui32> guardVal = std::nullopt;
-		if (child.contains("guard"))
-			guardVal = static_cast<ui32>(child.at("guard").Integer());
-		return std::pair{countVal, guardVal};
-	};
-
-	for(const auto & entry : node.Struct())
-	{
-		if(entry.second.isStruct() && !entry.second["config"].isNull())
-		{
-			if(!entry.second["count"].isNumber())
-			{
-				logMod->error("Mod '%s': RMG %s Pandora box '%s' without \"count\" is ignored", entry.second.getModScope(), key, entry.first);
-				continue;
-			}
-
-			RequiredPandoraBox box;
-			box.count = static_cast<ui16>(entry.second["count"].Integer());
-			if(!entry.second["guard"].isNull())
-				box.guard = static_cast<ui32>(entry.second["guard"].Integer());
-			box.config = entry.second["config"];
-			target.pandoraBoxes[entry.first] = box;
-			continue;
-		}
-
-		resolver.requestIdentifierIfFound(entry.second.getModScope(), "object", entry.first, [&target, entry, getInfo, &resolver, &objects](int primaryID)
-		{
-			if (entry.second.isNumber())
-			{
-				target.objects[CompoundMapObjectID(primaryID, -1)] = {static_cast<ui16>(entry.second.Integer()), std::nullopt};
-			}
-			else
-			{
-				if (entry.second.Struct().contains("count"))
-				{
-					target.objects[CompoundMapObjectID(primaryID, -1)] = getInfo(entry.second);
-				}
-				else if(primaryID == Obj::SPELL_SCROLL)
-				{
-					for(const auto & subNode : entry.second.Struct())
-					{
-						resolver.requestIdentifierIfFound(entry.second.getModScope(), "spell", subNode.first, [&target, subNode, getInfo](int spellIndex)
-						{
-							if(subNode.second.isNumber())
-								target.scrolls[SpellID(spellIndex)] = {static_cast<ui16>(subNode.second.Integer()), std::nullopt};
-							else
-								target.scrolls[SpellID(spellIndex)] = getInfo(subNode.second);
-						});
-					}
-				}
-				else
-				{
-					for (const auto & subNode : entry.second.Struct())
-					{
-						std::string jsonKey = objects.getJsonKey(primaryID);
-						if(entry.first == "artifact" || entry.first == "core:artifact")
-							jsonKey = "artifact";
-
-						resolver.requestIdentifierIfFound(entry.second.getModScope(), jsonKey, subNode.first, [&target, primaryID, subNode, getInfo](int secondaryID)
-						{
-							if(subNode.second.isNumber())
-								target.objects[CompoundMapObjectID(primaryID, secondaryID)] = {static_cast<ui16>(subNode.second.Integer()), std::nullopt};
-							else
-								target.objects[CompoundMapObjectID(primaryID, secondaryID)] = getInfo(subNode.second);
-						});
-					}
-				}
-			}
-		});
 	}
 }
 

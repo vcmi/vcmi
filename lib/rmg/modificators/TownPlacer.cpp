@@ -130,7 +130,7 @@ int3 TownPlacer::placeMainTown(ObjectManager & manager, std::shared_ptr<CGTownIn
 
 				float distance = zone.getPos().dist2dSQ(t);
 				return 100000.f - distance; //some big number
-			}, ObjectManager::OptimizeType::WEIGHT);
+			}, {.optimizer = ObjectManager::OptimizeType::WEIGHT});
 	};
 
 	int3 position = findTownPosition(true);

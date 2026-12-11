@@ -438,10 +438,10 @@ bool ConnectionsPlacer::placeGatePairInColumn(const rmg::ZoneConnection & connec
 		toPlace.translate(-gates.zShift);
 		toPlace.intersect(otherPossible);
 
-		path2 = gates.managerOther.placeAndConnectObject(toPlace, gates.gate2, GATE_MIN_DIST, gates.guarded2, true, ObjectManager::OptimizeType::NONE);
+		path2 = gates.managerOther.placeAndConnectObject(toPlace, gates.gate2, GATE_MIN_DIST, {.onlyStraight = true});
 
 		return path2.valid() && gatePairingOk(gates) ? (dist * otherDist) : -1.f;
-	}, gates.guarded1, true, ObjectManager::OptimizeType::DISTANCE);
+	}, {.optimizer = ObjectManager::OptimizeType::DISTANCE, .onlyStraight = true});
 
 	return path1.valid() && path2.valid() && commitGatePair(connection, gates, path1, path2);
 }
@@ -481,13 +481,13 @@ bool ConnectionsPlacer::placeGatePairOffColumn(const rmg::ZoneConnection & conne
 		if(gate2Search.empty())
 			return -1.f;
 
-		path2 = gates.managerOther.placeAndConnectObject(gate2Search, gates.gate2, GATE_MIN_DIST, gates.guarded2, true, ObjectManager::OptimizeType::NONE);
+		path2 = gates.managerOther.placeAndConnectObject(gate2Search, gates.gate2, GATE_MIN_DIST, {.onlyStraight = true});
 		if(!path2.valid() || !gatePairingOk(gates))
 			return -1.f;
 
 		float otherDist = map.getTileInfo(gates.gate2.getVisitablePosition()).getNearestObjectDistance();
 		return dist * otherDist;
-	}, gates.guarded1, true, ObjectManager::OptimizeType::DISTANCE);
+	}, {.optimizer = ObjectManager::OptimizeType::DISTANCE, .onlyStraight = true});
 
 	return path1.valid() && path2.valid() && commitGatePair(connection, gates, path1, path2);
 }

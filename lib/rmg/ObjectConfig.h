@@ -15,7 +15,6 @@
 #include "ObjectInfo.h"
 
 class CObjectClassesHandler;
-class IIdentifierResolver;
 class JsonSerializeFormat;
 
 #ifdef ENABLE_TEMPLATE_EDITOR
@@ -130,7 +129,6 @@ private:
 	std::vector<JsonNode> seerHuts;
 	std::vector<SpellScrollInfo> spellScrolls;
 
-	void loadObjectSet(const JsonNode & node, RequiredObjectSet & target, IIdentifierResolver & resolver, const CObjectClassesHandler & objects, const std::string & key);
 	void saveObjectSet(JsonSerializeFormat & handler, const std::string & key, const RequiredObjectSet & set, const CObjectClassesHandler & objects) const;
 
 };
