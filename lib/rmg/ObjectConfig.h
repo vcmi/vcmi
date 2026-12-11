@@ -78,8 +78,8 @@ public:
 		ui16 level = 0; // N of objectLvl<N>, any N >= 1
 		std::optional<FactionID> faction; // nullopt = the zone's faction
 		std::optional<ui32> value; // nullopt = each candidate's dwellingValue
-		std::optional<ui16> rarity; // nullopt = NATIVE_DWELLING_RARITY; shared by all candidates
-		ui32 zoneLimit = 0; // 0 = unlimited; shared by all candidates
+		std::optional<ui16> rarity; // nullopt = NATIVE_DWELLING_RARITY; applies to each alternative creature's dwelling
+		ui32 zoneLimit = 0; // 0 = unlimited; applies to each alternative creature's dwelling
 
 		bool operator==(const RandomDwellingInfo & other) const = default;
 	};

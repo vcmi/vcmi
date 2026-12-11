@@ -38,8 +38,6 @@
 
 #include <vstd/RNG.h>
 
-#include <algorithm>
-#include <cmath>
 #include <limits>
 #include <set>
 
@@ -300,7 +298,6 @@ void TreasurePlacer::addRandomDwellings()
 			return eraseIds.count(oi.getCompoundID());
 		});
 
-		RandomGeneratorUtil::randomShuffle(candidates, zone.getRand());
 		vstd::erase_if(candidates, [&](const DwellingCandidate & candidate)
 		{
 			const auto & bans = config.getObjectBans();
@@ -317,31 +314,15 @@ void TreasurePlacer::addRandomDwellings()
 			const ui32 value = entry.value.value_or(dwellingValue(map, candidate));
 			return value > zone.getMaxTreasureValue();
 		});
-		if(candidates.empty())
-			continue;
 
-		const size_t count = candidates.size();
-		const ui16 rarity = entry.rarity.value_or(ObjectConfig::NATIVE_DWELLING_RARITY);
-		const ui16 rarityShare = std::max<ui16>(1, static_cast<ui16>(rarity / count));
-		ui32 limitLeft = entry.zoneLimit;
-
-		for(size_t i = 0; i < count; ++i)
+		// Each alternative creature of the level gets the entry's full rarity and zone limit
+		for(const auto & candidate : candidates)
 		{
-			ui32 share = std::numeric_limits<ui32>::max();
-			if(entry.zoneLimit)
-			{
-				share = static_cast<ui32>(std::ceil(static_cast<float>(limitLeft) / static_cast<float>(count - i)));
-				limitLeft -= share;
-			}
-			if(!share)
-				continue;
-
-			const auto & candidate = candidates[i];
 			ObjectInfo oi(candidate.id.primaryID, candidate.id.secondaryID);
 			setBasicProperties(oi, candidate.id);
 			oi.value = entry.value.value_or(dwellingValue(map, candidate));
-			oi.probability = rarityShare;
-			oi.maxPerZone = share;
+			oi.probability = entry.rarity.value_or(ObjectConfig::NATIVE_DWELLING_RARITY);
+			oi.maxPerZone = entry.zoneLimit ? entry.zoneLimit : std::numeric_limits<ui32>::max();
 			addObjectToRandomPool(oi);
 		}
 	}

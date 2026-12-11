@@ -335,9 +335,10 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 	// To remove an object, use bannedObjects.
 	// A randomDwellingLvl entry is resolved during generation to a concrete dwelling of that creature level
 	// (any objectLvl<N>, including mod creatures such as WoG level 8). It replaces every native dwelling of
-	// that level and faction, so rarity and zoneLimit are shared by all of them (for example both HotA
-	// Factory level-7 dwellings). Dwellings marked bannedForRandomDwelling are never picked, and dwellings
-	// producing the same creature count as one (a random variant is used).
+	// that level and faction. When the level has several creatures (for example both HotA Factory level-7
+	// creatures), the dwelling of each creature gets the entry's rarity and zoneLimit.
+	// Dwellings marked bannedForRandomDwelling are never picked, and dwellings producing the same creature
+	// count as one (a random variant is used).
 	// Optional "faction" overrides the zone's faction, including "neutral".
 	// Without rmg.value each candidate is valued like that dwelling (creature AI value x growth, increased
 	// by the number of zones of that faction). Without rmg.rarity it is as common as native dwellings (40).
