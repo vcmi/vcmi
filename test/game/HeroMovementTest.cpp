@@ -15,6 +15,7 @@
 #include "../../lib/GameLibrary.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
+#include "../../lib/mapObjects/MiscObjects.h"
 #include "../../lib/mapping/TerrainTile.h"
 #include "../../lib/networkPacks/PacksForClient.h"
 #include "../../lib/spells/CSpellHandler.h"
@@ -23,6 +24,7 @@
 #include "../../lib/bonuses/Bonus.h"
 #include "../../lib/pathfinder/CPathfinder.h"
 #include "../../lib/pathfinder/PathfinderOptions.h"
+#include "../../lib/battle/BattleInfo.h"
 #include "../../server/CGameHandler.h"
 
 class HeroMovementTest : public TinyMapGameTest
@@ -404,4 +406,144 @@ TEST_F(WhirlpoolTest, pathfinderTeleportsOnlyIntoAnotherWhirlpool)
 		}
 	}
 	EXPECT_TRUE(teleportFound);
+}
+
+namespace
+{
+const PlayerColor garrisonPlayer(0);
+const int3 garrisonPos(10, 10, 0); ///< covers tiles 8..10 x 10
+const int3 garrisonEntrance(9, 10, 0);
+const int3 monsterBehindGarrison(9, 9, 0); ///< its zone of control covers the garrison entrance
+}
+
+/// Neutral garrison in a wall of rock, with a monster right behind it and the hero in front of it
+class GarrisonBehindMonsterTest : public HeroMovementTest
+{
+protected:
+	CGHeroInstance * hero = nullptr;
+
+	/// Without a garrison, the wall has a one-tile gap at its entrance with a hidden map event
+	void start(bool hasGarrison, bool garrisonHasTroops = false)
+	{
+		std::vector<std::pair<CreatureID, uint16_t>> troops;
+		if(garrisonHasTroops)
+			troops.emplace_back(CreatureID(0), 10);
+
+		TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+		builder
+			.size(36, false)
+			.playerActive(garrisonPlayer);
+		if(hasGarrison)
+			builder.garrison(garrisonPos, PlayerColor::NEUTRAL, troops, false);
+		else
+			builder.event(garrisonEntrance);
+		builder
+			.monster(monsterBehindGarrison, CreatureID::AZURE_DRAGON, 50, 4) // savage and much stronger than the hero, so it always fights
+			.hero(int3(10, 13, 0), HeroTypeID(0), garrisonPlayer);
+		startWithMap(std::move(builder));
+		revealMap(garrisonPlayer);
+
+		for(int x = 0; x < 36; ++x)
+			if(hasGarrison ? (x < garrisonPos.x - 2 || x > garrisonPos.x) : x != garrisonEntrance.x)
+				map()->getTile(int3(x, garrisonPos.y, 0)).terrainType = ETerrainId::ROCK;
+
+		hero = findHeroByOwner(garrisonPlayer);
+		ASSERT_NE(hero, nullptr);
+	}
+
+	CPathsInfo calculatePaths() const
+	{
+		CPathsInfo paths(gameState()->getMapSize(), hero);
+		CPathfinder(*gameState(), std::make_shared<SingleHeroPathfinderConfig>(paths, *gameState(), hero)).calculatePaths();
+		return paths;
+	}
+
+	/// Army that the hero fights first after stepping onto the garrison entrance
+	const CArmedInstance * firstEnemyAtEntrance()
+	{
+		GameHandlerTestServer server(gameState(), garrisonPlayer);
+		CGameHandler gameHandler(server, gameState());
+		for(const auto & tile : {int3(9, 12, 0), int3(9, 11, 0), garrisonEntrance})
+			EXPECT_TRUE(gameHandler.moveHero(hero->id, hero->convertFromVisitablePos(tile), EMovementMode::STANDARD, false, garrisonPlayer, EPathfindingLayer::LAND)) << tile.toString();
+		const auto * battle = gameState()->getBattle(garrisonPlayer);
+		return battle ? battle->getSideArmy(BattleSide::DEFENDER) : nullptr;
+	}
+};
+
+TEST_F(GarrisonBehindMonsterTest, monsterIsNotReachableThroughGarrisonWithTroops)
+{
+	start(true, true);
+	const auto paths = calculatePaths();
+
+	EXPECT_EQ(paths.getNode(garrisonEntrance, EPathfindingLayer::LAND)->action, EPathNodeAction::BATTLE);
+	EXPECT_FALSE(paths.getNode(monsterBehindGarrison, EPathfindingLayer::LAND)->reachable());
+}
+
+TEST_F(GarrisonBehindMonsterTest, monsterIsReachableThroughEmptyGarrison)
+{
+	start(true, false);
+	const auto paths = calculatePaths();
+
+	EXPECT_EQ(paths.getNode(garrisonEntrance, EPathfindingLayer::LAND)->action, EPathNodeAction::BATTLE);
+	EXPECT_TRUE(paths.getNode(monsterBehindGarrison, EPathfindingLayer::LAND)->reachable());
+	EXPECT_FALSE(paths.getNode(monsterBehindGarrison + int3(0, -2, 0), EPathfindingLayer::LAND)->reachable()) << "only the guard can be reached from the guarded garrison";
+}
+
+TEST_F(GarrisonBehindMonsterTest, monsterAttacksBeforeGarrisonWithTroops)
+{
+	start(true, true);
+	const auto * enemy = firstEnemyAtEntrance();
+	ASSERT_NE(enemy, nullptr);
+	EXPECT_EQ(enemy->pos, monsterBehindGarrison);
+}
+
+TEST_F(GarrisonBehindMonsterTest, monsterAttacksBeforeEmptyGarrison)
+{
+	start(true, false);
+	const auto * enemy = firstEnemyAtEntrance();
+	ASSERT_NE(enemy, nullptr);
+	EXPECT_EQ(enemy->pos, monsterBehindGarrison);
+}
+
+TEST_F(GarrisonBehindMonsterTest, monsterIsReachableThroughHiddenEvent)
+{
+	start(false);
+	const auto paths = calculatePaths();
+
+	EXPECT_EQ(paths.getNode(garrisonEntrance, EPathfindingLayer::LAND)->action, EPathNodeAction::BATTLE);
+	EXPECT_TRUE(paths.getNode(monsterBehindGarrison, EPathfindingLayer::LAND)->reachable()) << "pathfinder does not reveal hidden events";
+}
+
+/// Monster whose only free neighbour is the entrance of a mine, which the hero would stop at
+TEST_F(HeroMovementTest, monsterIsNotReachableThroughGuardedMineEntrance)
+{
+	const PlayerColor player(0);
+	const int3 mineEntrance(9, 10, 0);
+	const int3 monsterPos(10, 11, 0);
+
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder
+		.size(36, false)
+		.playerActive(player)
+		.abandonedMine(int3(10, 10, 0))
+		.monster(monsterPos, CreatureID::AZURE_DRAGON, 50, 4)
+		.hero(int3(5, 20, 0), HeroTypeID(0), player);
+	startWithMap(std::move(builder));
+	revealMap(player);
+
+	ASSERT_EQ(findFirst<CGMine>()->visitablePos(), mineEntrance);
+	for(int dx = -1; dx <= 1; ++dx)
+		for(int dy = -1; dy <= 1; ++dy)
+			if(!map()->getTile(monsterPos + int3(dx, dy, 0)).blocked() && monsterPos + int3(dx, dy, 0) != mineEntrance)
+				map()->getTile(monsterPos + int3(dx, dy, 0)).terrainType = ETerrainId::ROCK;
+
+	auto * hero = findHeroByOwner(player);
+	ASSERT_NE(hero, nullptr);
+	CPathsInfo paths(gameState()->getMapSize(), hero);
+	CPathfinder(*gameState(), std::make_shared<SingleHeroPathfinderConfig>(paths, *gameState(), hero)).calculatePaths();
+
+	const auto * entranceNode = paths.getNode(mineEntrance, EPathfindingLayer::LAND);
+	EXPECT_TRUE(entranceNode->reachable()) << "hero may step onto the mine and fight its guard";
+	EXPECT_EQ(entranceNode->action, EPathNodeAction::BATTLE);
+	EXPECT_FALSE(paths.getNode(monsterPos, EPathfindingLayer::LAND)->reachable()) << "path to the guard can not lead through the mine";
 }

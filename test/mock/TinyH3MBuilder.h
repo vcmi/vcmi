@@ -209,6 +209,9 @@ public:
 	/// Empty Pandora's Box - no message, guards or rewards.
 	TinyH3MBuilder & pandora(const int3 & pos, std::vector<std::pair<CreatureID, uint16_t>> creatures = {});
 
+	/// Empty map event, available to all players including AI.
+	TinyH3MBuilder & event(const int3 & pos);
+
 	/// Place a terrain overlay without object data, such as Cursed Ground or Magic Plains
 	TinyH3MBuilder & terrainOverlay(const int3 & pos, MapObjectID id);
 
