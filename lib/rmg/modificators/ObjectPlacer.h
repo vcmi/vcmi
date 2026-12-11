@@ -10,8 +10,6 @@
 #pragma once
 #include "../Zone.h"
 
-class ObjectManager;
-
 class ObjectPlacer: public Modificator
 {
 public:
@@ -21,5 +19,10 @@ public:
 	void init() override;
 
 protected:
-	bool placeRequiredObjects(ObjectManager & manager);
+	using ObjectList = std::vector<std::pair<std::shared_ptr<CGObjectInstance>, ui32>>;
+	/// Instances of every entry of `set`, paired with their guard strength, unshuffled
+	ObjectList createObjects(const ObjectConfig::RequiredObjectSet & set);
+	/// Instance of `id` (a random subtype with graphics for the zone terrain when unspecified) with its guard strength; nullopt when no subtype has such graphics
+	std::optional<ObjectList::value_type> createObject(CompoundMapObjectID id, std::optional<ui32> guard);
+	void addPandoraBoxes(ObjectList & objects, const std::map<std::string, ObjectConfig::RequiredPandoraBox> & boxes);
 };

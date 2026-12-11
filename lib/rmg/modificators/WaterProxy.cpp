@@ -293,7 +293,7 @@ bool WaterProxy::placeBoat(Zone & land, const Lake & lake, bool createRoad, Rout
 		}
 
 		//try to place boat at water, create paths on water and land
-		auto path = manager->placeAndConnectObject(shipPositions, rmgObject, 4, false, true, ObjectManager::OptimizeType::NONE);
+		auto path = manager->placeAndConnectObject(shipPositions, rmgObject, 4, {.onlyStraight = true});
 		auto landPath = land.searchPath(boardingPosition, false);
 		if(!path.valid() || !landPath.valid())
 		{
@@ -376,7 +376,7 @@ bool WaterProxy::placeShipyard(Zone & land, const Lake & lake, si32 guard, bool 
 				return -1.f;
 			
 			return 1.0f;
-		}, guarded, true, ObjectManager::OptimizeType::NONE);
+		}, {.onlyStraight = true});
 		
 		//search path to boarding position
 		auto searchArea = land.areaPossible().get() - rmgObject.getArea();

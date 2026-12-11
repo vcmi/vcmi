@@ -64,6 +64,9 @@ void Area::invalidate()
 
 bool Area::connected(bool noDiagonals) const
 {
+	if(dTiles.empty())
+		return true; // *begin() is undefined; an empty set does not join two blocked areas
+
 	std::list<int3> queue({*dTiles.begin()});
 	Tileset connected = dTiles; //use invalidated cache - ok
 
