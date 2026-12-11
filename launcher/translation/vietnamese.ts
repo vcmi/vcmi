@@ -686,7 +686,7 @@ Lý do: %2</translation>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="451"/>
         <source>This mod failed automatic validation and may not work correctly.</source>
-        <translation>Mod này không qua được bước kiểm tra tự động và có thể gặp lỗi khi sử dụng.</translation>
+        <translation>Mod này xác thực tự động không đạt và có thể hoạt động không đúng.</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="931"/>
@@ -2421,7 +2421,7 @@ Có thể do lỗi: %2</translation>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="372"/>
         <source>Import files</source>
-        <translation>Nhập tập tin</translation>
+        <translation>Nhập dữ liệu</translation>
     </message>
     <message>
         <source>Check For Updates</source>
