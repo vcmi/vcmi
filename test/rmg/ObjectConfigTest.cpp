@@ -19,6 +19,8 @@
 #include "../../lib/serializer/JsonDeserializer.h"
 #include "../../lib/serializer/JsonSerializer.h"
 
+#include <optional>
+
 namespace test
 {
 using namespace ::testing;
@@ -44,11 +46,6 @@ protected:
 	static CompoundMapObjectID refugeeCamp()
 	{
 		return CompoundMapObjectID(Obj::REFUGEE_CAMP, 0);
-	}
-
-	static CompoundMapObjectID randomDwelling(si32 level)
-	{
-		return CompoundMapObjectID(Obj::RANDOM_DWELLING_LVL, level);
 	}
 
 	static ObjectInfo makeCustomObject(CompoundMapObjectID id, ui32 value)
@@ -110,6 +107,27 @@ protected:
 				return &scroll;
 		}
 		return nullptr;
+	}
+
+	static const ObjectConfig::RandomDwellingInfo * findRandomDwelling(
+		const ObjectConfig & config, ui16 level, std::optional<FactionID> faction)
+	{
+		for(const auto & dwelling : config.getRandomDwellings())
+		{
+			if(dwelling.level == level && dwelling.faction == faction)
+				return &dwelling;
+		}
+		return nullptr;
+	}
+
+	static const ObjectConfig::RequiredRandomDwelling * findRequiredRandomDwelling(
+		const ObjectConfig & config, ui16 level, std::optional<FactionID> faction)
+	{
+		const auto & dwellings = config.getRequiredRandomDwellings();
+		auto it = dwellings.find({level, faction});
+		if(it == dwellings.end())
+			return nullptr;
+		return &it->second;
 	}
 };
 
@@ -243,29 +261,29 @@ TEST_F(ObjectConfigTest, ZoneCommonObjectReplacesSameIdAndKeepsOthers)
 	/*
 	 * Asserts: commonObjects merge per object id: a zone entry replaces the template entry with the
 	 * same id, and template entries the zone does not mention are kept.
-	 * Pass: scholar has the zone value 1200, dwelling level 6 has the zone value 15000, dwelling
-	 * level 0 keeps the template value 1000, and there are exactly 3 entries (no duplicates).
+	 * Pass: scholar has the zone value 1200, cartographer:1 has the zone value 15000, cartographer:0
+	 * keeps the template value 1000, and there are exactly 3 entries (no duplicates).
 	 * Fail: the template value wins for an overridden id, an untouched template entry is lost, or
 	 * the same id appears twice.
 	 */
 
 	ObjectConfig base;
 	base.addCustomObject(makeCustomObject(scholar(), 900), *LIBRARY->objtypeh);
-	base.addCustomObject(makeCustomObject(randomDwelling(0), 1000), *LIBRARY->objtypeh);
-	base.addCustomObject(makeCustomObject(randomDwelling(6), 7000), *LIBRARY->objtypeh);
+	base.addCustomObject(makeCustomObject(cartographer(0), 1000), *LIBRARY->objtypeh);
+	base.addCustomObject(makeCustomObject(cartographer(1), 7000), *LIBRARY->objtypeh);
 
 	ObjectConfig zone;
 	zone.addCustomObject(makeCustomObject(scholar(), 1200), *LIBRARY->objtypeh);
-	zone.addCustomObject(makeCustomObject(randomDwelling(6), 15000), *LIBRARY->objtypeh);
+	zone.addCustomObject(makeCustomObject(cartographer(1), 15000), *LIBRARY->objtypeh);
 
 	auto merged = ObjectConfig::merge(base, zone);
 
 	ASSERT_NE(findConfigured(merged, scholar()), nullptr);
 	EXPECT_EQ(findConfigured(merged, scholar())->value, 1200u);
-	ASSERT_NE(findConfigured(merged, randomDwelling(0)), nullptr);
-	EXPECT_EQ(findConfigured(merged, randomDwelling(0))->value, 1000u);
-	ASSERT_NE(findConfigured(merged, randomDwelling(6)), nullptr);
-	EXPECT_EQ(findConfigured(merged, randomDwelling(6))->value, 15000u);
+	ASSERT_NE(findConfigured(merged, cartographer(0)), nullptr);
+	EXPECT_EQ(findConfigured(merged, cartographer(0))->value, 1000u);
+	ASSERT_NE(findConfigured(merged, cartographer(1)), nullptr);
+	EXPECT_EQ(findConfigured(merged, cartographer(1))->value, 15000u);
 	EXPECT_EQ(merged.getConfiguredObjects().size(), 3u);
 }
 
@@ -274,13 +292,13 @@ TEST_F(ObjectConfigTest, ZoneTrueBanDropsInheritedCommonObject)
 	/*
 	 * Asserts: when the zone bans an object (true), the matching commonObjects entry inherited from
 	 * the template is removed, while other inherited entries stay.
-	 * Pass: scholar is absent from the configured objects and dwelling level 0 is still present.
-	 * Fail: the banned scholar is still configured, or the unrelated dwelling entry is dropped too.
+	 * Pass: scholar is absent from the configured objects and cartographer:0 is still present.
+	 * Fail: the banned scholar is still configured, or the unrelated cartographer entry is dropped too.
 	 */
 
 	ObjectConfig base;
 	base.addCustomObject(makeCustomObject(scholar(), 900), *LIBRARY->objtypeh);
-	base.addCustomObject(makeCustomObject(randomDwelling(0), 1000), *LIBRARY->objtypeh);
+	base.addCustomObject(makeCustomObject(cartographer(0), 1000), *LIBRARY->objtypeh);
 
 	ObjectConfig zone;
 	zone.setObjectBanned(scholar(), true);
@@ -288,7 +306,7 @@ TEST_F(ObjectConfigTest, ZoneTrueBanDropsInheritedCommonObject)
 	auto merged = ObjectConfig::merge(base, zone);
 
 	EXPECT_EQ(findConfigured(merged, scholar()), nullptr);
-	ASSERT_NE(findConfigured(merged, randomDwelling(0)), nullptr);
+	ASSERT_NE(findConfigured(merged, cartographer(0)), nullptr);
 }
 
 TEST_F(ObjectConfigTest, RequiredObjectReplacedAndCountZeroTakesEffect)
@@ -970,24 +988,198 @@ TEST_F(ObjectConfigTest, CommonObjectLoadsWithoutRmg)
 	EXPECT_EQ(object->maxPerZone, static_cast<ui32>(std::numeric_limits<int>::max()));
 }
 
-TEST_F(ObjectConfigTest, RandomDwellingLvlLoadsWithoutRarityDefault)
+TEST_F(ObjectConfigTest, RandomDwellingLvlParsesIntoOwnList)
 {
 	/*
-	 * Asserts: a randomDwellingLvl entry without rarity keeps probability 0 at load; NATIVE_DWELLING_RARITY
-	 * is applied during generation, not here.
-	 * Pass: probability is 0 and value is the written 1000.
-	 * Fail: probability is filled with NATIVE_DWELLING_RARITY at load.
+	 * Asserts: commonObjects randomDwellingLvl entries of any objectLvl<N> with a faction
+	 * go to getRandomDwellings and stay out of getConfiguredObjects.
+	 * Pass: objectLvl8 and objectLvl10 with faction neutral are stored with those levels
+	 * and FactionID::NEUTRAL, and configured objects stay empty.
+	 * Fail: the entries land in customObjects, or levels above 7 are dropped.
 	 */
 
 	auto loaded = loadConfig(R"({
 		"commonObjects" : [
-			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl1", "rmg" : { "value" : 1000 } }
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl8", "faction" : "neutral", "rmg" : { "value" : 1000, "rarity" : 40 } },
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl10", "faction" : "neutral", "rmg" : { "zoneLimit" : 2 } }
 		]
 	})");
-	const auto * object = findConfigured(loaded, randomDwelling(0));
-	ASSERT_NE(object, nullptr);
-	EXPECT_EQ(object->value, 1000u);
-	EXPECT_EQ(object->probability, 0);
+
+	EXPECT_THAT(loaded.getConfiguredObjects(), IsEmpty());
+	ASSERT_EQ(loaded.getRandomDwellings().size(), 2u);
+	const auto * level8 = findRandomDwelling(loaded, 8, FactionID::NEUTRAL);
+	ASSERT_NE(level8, nullptr);
+	ASSERT_TRUE(level8->value.has_value());
+	EXPECT_EQ(*level8->value, 1000u);
+	ASSERT_TRUE(level8->rarity.has_value());
+	EXPECT_EQ(*level8->rarity, 40);
+	EXPECT_EQ(level8->zoneLimit, 0u);
+	const auto * level10 = findRandomDwelling(loaded, 10, FactionID::NEUTRAL);
+	ASSERT_NE(level10, nullptr);
+	EXPECT_FALSE(level10->value.has_value());
+	EXPECT_FALSE(level10->rarity.has_value());
+	EXPECT_EQ(level10->zoneLimit, 2u);
+}
+
+TEST_F(ObjectConfigTest, RandomDwellingLvlAcceptsAnyLevelAndDropsInvalidSubtypes)
+{
+	/*
+	 * Asserts: objectLvl<N> is parsed from the subtype string for any N >= 1, and invalid
+	 * subtypes are dropped.
+	 * Pass: objectLvl9 and objectLvl11 are stored; objectLvl0, objectLvl and objectLvlX are not.
+	 * Fail: a valid high level is dropped, or an invalid subtype is kept.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"commonObjects" : [
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl9" },
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl11" },
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl0" },
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl" },
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvlX" }
+		]
+	})");
+
+	EXPECT_THAT(loaded.getConfiguredObjects(), IsEmpty());
+	ASSERT_EQ(loaded.getRandomDwellings().size(), 2u);
+	EXPECT_NE(findRandomDwelling(loaded, 9, std::nullopt), nullptr);
+	EXPECT_NE(findRandomDwelling(loaded, 11, std::nullopt), nullptr);
+	EXPECT_EQ(findRandomDwelling(loaded, 0, std::nullopt), nullptr);
+}
+
+TEST_F(ObjectConfigTest, RequiredRandomDwellingLvlParsesIntoOwnList)
+{
+	/*
+	 * Asserts: requiredObjects.randomDwellingLvl entries with count, guard and faction go to
+	 * getRequiredRandomDwellings and stay out of getRequiredObjects.
+	 * Pass: objectLvl8 faction tower has count 1 and guard 30000; required objects stay empty.
+	 * Fail: the entry is stored as a CompoundMapObjectID, or faction/guard is dropped.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"requiredObjects" : {
+			"randomDwellingLvl" : {
+				"objectLvl8" : { "count" : 1, "guard" : 30000, "faction" : "tower" }
+			}
+		}
+	})");
+
+	EXPECT_THAT(loaded.getRequiredObjects(), IsEmpty());
+	const auto * dwelling = findRequiredRandomDwelling(loaded, 8, FactionID::TOWER);
+	ASSERT_NE(dwelling, nullptr);
+	EXPECT_EQ(dwelling->count, 1);
+	ASSERT_TRUE(dwelling->guard.has_value());
+	EXPECT_EQ(*dwelling->guard, 30000u);
+}
+
+TEST_F(ObjectConfigTest, RandomDwellingsMergeByLevelAndFaction)
+{
+	/*
+	 * Asserts: the merge key is (level, faction): a zone entry replaces the template entry
+	 * with the same key, a different faction at the same level coexists, and a required
+	 * count of 0 removes the entry.
+	 * Pass: common objectLvl7 without faction is the zone rarity; objectLvl7 faction
+	 * neutral from the template remains; required objectLvl6 is gone; objectLvl5 is the
+	 * zone count 2.
+	 * Fail: the template common entry survives, the extra faction is dropped, or count 0
+	 * is kept as an entry.
+	 */
+
+	ObjectConfig::RandomDwellingInfo templateLevel7;
+	templateLevel7.level = 7;
+	templateLevel7.rarity = 40;
+	ObjectConfig::RandomDwellingInfo templateNeutral7;
+	templateNeutral7.level = 7;
+	templateNeutral7.faction = FactionID::NEUTRAL;
+	templateNeutral7.rarity = 10;
+	ObjectConfig::RandomDwellingInfo zoneLevel7;
+	zoneLevel7.level = 7;
+	zoneLevel7.rarity = 1000;
+
+	ObjectConfig::RequiredRandomDwelling templateLevel6;
+	templateLevel6.level = 6;
+	templateLevel6.count = 3;
+	ObjectConfig::RequiredRandomDwelling templateLevel5;
+	templateLevel5.level = 5;
+	templateLevel5.count = 1;
+	ObjectConfig::RequiredRandomDwelling zoneRemove6;
+	zoneRemove6.level = 6;
+	zoneRemove6.count = 0;
+	ObjectConfig::RequiredRandomDwelling zoneLevel5;
+	zoneLevel5.level = 5;
+	zoneLevel5.count = 2;
+
+	ObjectConfig base;
+	base.addRandomDwelling(templateLevel7);
+	base.addRandomDwelling(templateNeutral7);
+	base.addRequiredRandomDwelling(templateLevel6);
+	base.addRequiredRandomDwelling(templateLevel5);
+
+	ObjectConfig zone;
+	zone.addRandomDwelling(zoneLevel7);
+	zone.addRequiredRandomDwelling(zoneRemove6);
+	zone.addRequiredRandomDwelling(zoneLevel5);
+
+	auto merged = ObjectConfig::merge(base, zone);
+	ASSERT_EQ(merged.getRandomDwellings().size(), 2u);
+	const auto * level7 = findRandomDwelling(merged, 7, std::nullopt);
+	ASSERT_NE(level7, nullptr);
+	ASSERT_TRUE(level7->rarity.has_value());
+	EXPECT_EQ(*level7->rarity, 1000);
+	const auto * neutral7 = findRandomDwelling(merged, 7, FactionID::NEUTRAL);
+	ASSERT_NE(neutral7, nullptr);
+	ASSERT_TRUE(neutral7->rarity.has_value());
+	EXPECT_EQ(*neutral7->rarity, 10);
+
+	EXPECT_EQ(findRequiredRandomDwelling(merged, 6, std::nullopt), nullptr);
+	const auto * level5 = findRequiredRandomDwelling(merged, 5, std::nullopt);
+	ASSERT_NE(level5, nullptr);
+	EXPECT_EQ(level5->count, 2);
+}
+
+TEST_F(ObjectConfigTest, RandomDwellingsRoundTrip)
+{
+	/*
+	 * Asserts: save then load keeps every randomDwellingLvl field, and empty lists are
+	 * not written as requiredObjects when nothing else is required.
+	 * Pass: common objectLvl8 faction neutral keeps value and rarity; required objectLvl10
+	 * keeps count and guard; a config with only these entries reloads unchanged.
+	 * Fail: a field is dropped or filled in, or the entries return as customObjects.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"commonObjects" : [
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl8", "faction" : "neutral", "rmg" : { "value" : 6000, "rarity" : 40 } }
+		],
+		"requiredObjects" : {
+			"randomDwellingLvl" : {
+				"objectLvl10" : { "count" : 2, "guard" : 20000 }
+			}
+		}
+	})");
+
+	JsonNode saved = saveConfig(loaded);
+	saved.setModScope(ModScope::scopeBuiltin());
+	ObjectConfig reloaded;
+	{
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, saved);
+		reloaded.serializeJson(handler, *LIBRARY->objtypeh);
+	}
+
+	EXPECT_THAT(reloaded.getConfiguredObjects(), IsEmpty());
+	EXPECT_THAT(reloaded.getRequiredObjects(), IsEmpty());
+	const auto * common = findRandomDwelling(reloaded, 8, FactionID::NEUTRAL);
+	ASSERT_NE(common, nullptr);
+	ASSERT_TRUE(common->value.has_value());
+	EXPECT_EQ(*common->value, 6000u);
+	ASSERT_TRUE(common->rarity.has_value());
+	EXPECT_EQ(*common->rarity, 40);
+	const auto * required = findRequiredRandomDwelling(reloaded, 10, std::nullopt);
+	ASSERT_NE(required, nullptr);
+	EXPECT_EQ(required->count, 2);
+	ASSERT_TRUE(required->guard.has_value());
+	EXPECT_EQ(*required->guard, 20000u);
 }
 
 }

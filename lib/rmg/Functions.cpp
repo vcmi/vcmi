@@ -20,6 +20,7 @@
 #include "../mapping/CMap.h"
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
+#include "../mapObjectConstructors/DwellingInstanceConstructor.h"
 #include "../GameLibrary.h"
 #include "../CCreatureHandler.h"
 #include "../entities/faction/CFaction.h"
@@ -29,6 +30,7 @@
 
 #include <vstd/RNG.h>
 
+#include <map>
 #include <set>
 #include <string>
 
@@ -276,29 +278,79 @@ ui32 getNativeDwellingValue(RmgMap & map, const CCreature * creature)
 	return static_cast<ui32>(creature->getAIValue() * creature->getGrowth() * getNativeDwellingValueModifier(map, creature->getFactionID()));
 }
 
-const CCreature * getRandomDwellingCreature(FactionID faction, int level)
+std::vector<DwellingCandidate> factionDwellings(FactionID faction, TerrainId terrain)
 {
-	if(faction == FactionID::NEUTRAL || level < 0)
-		return nullptr;
+	std::vector<DwellingCandidate> result;
+	const auto dwellingTypes = {Obj::CREATURE_GENERATOR1, Obj::CREATURE_GENERATOR4};
 
-	const auto * factionPtr = faction.toFaction();
-	if(!factionPtr || !factionPtr->getTown())
-		return nullptr;
+	for(auto dwellingType : dwellingTypes)
+	{
+		auto subObjects = LIBRARY->objtypeh->knownSubObjects(dwellingType);
 
-	const auto & tiers = factionPtr->getTown()->creatures;
-	if(static_cast<size_t>(level) >= tiers.size() || tiers[level].empty())
-		return nullptr;
+		if(dwellingType == Obj::CREATURE_GENERATOR1)
+		{
+			static const MapObjectSubID elementalConfluxROE[] = {7, 13, 16, 47};
+			for(auto const & i : elementalConfluxROE)
+				vstd::erase_if_present(subObjects, i);
+		}
 
-	return tiers[level].front().toCreature();
+		for(auto secondaryID : subObjects)
+		{
+			const auto * dwellingHandler = dynamic_cast<const DwellingInstanceConstructor *>(
+				&LIBRARY->objtypeh->getHandlerFor(dwellingType, secondaryID));
+			if(!dwellingHandler)
+				continue;
+
+			const auto creatures = dwellingHandler->getProducedCreatures();
+			if(creatures.empty())
+				continue;
+
+			const auto * cre = creatures.front();
+			if(cre->getFactionID() != faction)
+				continue;
+			if(dwellingHandler->getTemplates(terrain).empty())
+				continue;
+
+			result.push_back(DwellingCandidate{CompoundMapObjectID(dwellingType, secondaryID), cre});
+		}
+	}
+
+	return result;
 }
 
-ui32 getRandomDwellingValue(RmgMap & map, FactionID faction, int level)
+std::vector<DwellingCandidate> dwellingCandidates(FactionID faction, int level, TerrainId terrain, vstd::RNG & rand)
 {
-	const auto * creature = getRandomDwellingCreature(faction, level);
-	if(!creature)
-		return 0;
+	std::map<CreatureID, std::vector<DwellingCandidate>> byCreature;
+	for(const auto & dwelling : factionDwellings(faction, terrain))
+	{
+		if(dwelling.creature->getLevel() != level)
+			continue;
 
-	return getNativeDwellingValue(map, creature);
+		const auto * handler = dynamic_cast<const DwellingInstanceConstructor *>(
+			&LIBRARY->objtypeh->getHandlerFor(dwelling.id));
+		if(!handler || handler->isBannedForRandomDwelling())
+			continue;
+
+		byCreature[dwelling.creature->getId()].push_back(dwelling);
+	}
+
+	std::vector<DwellingCandidate> result;
+	for(auto & [id, variants] : byCreature)
+	{
+		if(variants.size() == 1)
+			result.push_back(variants.front());
+		else
+			result.push_back(*RandomGeneratorUtil::nextItem(variants, rand));
+	}
+	return result;
+}
+
+ui32 dwellingValue(RmgMap & map, const DwellingCandidate & dwelling)
+{
+	const auto rmgInfo = LIBRARY->objtypeh->getHandlerFor(dwelling.id).getRMGInfo();
+	if(rmgInfo.value)
+		return static_cast<ui32>(rmgInfo.value * getNativeDwellingValueModifier(map, dwelling.creature->getFactionID()));
+	return getNativeDwellingValue(map, dwelling.creature);
 }
 
 std::vector<int> waterZoneLevels(EWaterContent::EWaterContent water,

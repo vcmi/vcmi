@@ -9,6 +9,9 @@
 #include "TownPlacer.h"
 #include "ConnectionsPlacer.h"
 #include "../../mapObjectConstructors/AObjectTypeHandler.h"
+#include "../../mapObjectConstructors/CObjectClassesHandler.h"
+#include "../../mapping/CMap.h"
+#include "../../GameLibrary.h"
 #include "ObjectManager.h"
 #include "RoadPlacer.h"
 #include "../Functions.h"
@@ -67,14 +70,6 @@ bool ObjectPlacer::placeRequiredObjects(ObjectManager & manager)
 			auto & handler = LIBRARY->objtypeh->getHandlerFor(objid.primaryID, secondaryID);
 
 			ui32 guardStrength = info.second.has_value() ? info.second.value() : handler.getRMGInfo().value;
-			// Random dwelling of given level becomes a dwelling of the zone's faction (see ObjectManager::placeObject).
-			// Without a guard from the template, guard it according to the value of that native dwelling
-			if(!info.second.has_value() && objid.primaryID == Obj::RANDOM_DWELLING_LVL)
-			{
-				ui32 nativeValue = getRandomDwellingValue(map, zone.getTownType(), secondaryID); // objectLvl1 has index 0
-				if(nativeValue)
-					guardStrength = nativeValue;
-			}
 			
 			auto object = handler.create(map.mapInstance->cb, nullptr);
 			if (object->asOwnable() && object->tempOwner == PlayerColor::UNFLAGGABLE)
@@ -85,6 +80,34 @@ bool ObjectPlacer::placeRequiredObjects(ObjectManager & manager)
 	}
 
 	const auto customObjects = zone.getCustomObjects();
+	for(const auto & entry : customObjects.getRequiredRandomDwellings())
+	{
+		const auto & dwelling = entry.second;
+		if(!dwelling.count)
+			continue;
+
+		const FactionID faction = dwelling.faction.value_or(zone.getTownType());
+		const auto candidates = dwellingCandidates(faction, dwelling.level, zone.getTerrainType(), zone.getRand());
+		if(candidates.empty())
+		{
+			logRmg->error("RMG required randomDwellingLvl objectLvl%d faction '%s' in zone %d has no matching dwelling; skipped",
+				dwelling.level, FactionID::encode(faction.getNum()), zone.getId());
+			continue;
+		}
+
+		for(int i = 0; i < dwelling.count; ++i)
+		{
+			const auto & candidate = *RandomGeneratorUtil::nextItem(candidates, zone.getRand());
+			auto & handler = LIBRARY->objtypeh->getHandlerFor(candidate.id);
+			auto object = handler.create(map.mapInstance->cb, nullptr);
+			if(object->asOwnable() && object->tempOwner == PlayerColor::UNFLAGGABLE)
+				object->setOwner(PlayerColor::NEUTRAL);
+
+			const ui32 guardStrength = dwelling.guard.value_or(dwellingValue(map, candidate));
+			requiredObjects.emplace_back(object, guardStrength);
+		}
+	}
+
 	for(const auto & [spell, info] : customObjects.getRequiredScrolls())
 	{
 		ui32 guardStrength = info.second.has_value()

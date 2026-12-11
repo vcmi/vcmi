@@ -73,6 +73,34 @@ public:
 	void addRequiredScroll(SpellID spell, ui16 count, std::optional<ui32> guardLevel = std::nullopt);
 	const std::map<SpellID, std::pair<ui16, std::optional<ui32>>> & getRequiredScrolls() const;
 
+	struct RandomDwellingInfo
+	{
+		ui16 level = 0; // N of objectLvl<N>, any N >= 1
+		std::optional<FactionID> faction; // nullopt = the zone's faction
+		std::optional<ui32> value; // nullopt = each candidate's dwellingValue
+		std::optional<ui16> rarity; // nullopt = NATIVE_DWELLING_RARITY; shared by all candidates
+		ui32 zoneLimit = 0; // 0 = unlimited; shared by all candidates
+
+		bool operator==(const RandomDwellingInfo & other) const = default;
+	};
+
+	struct RequiredRandomDwelling
+	{
+		ui16 level = 0;
+		std::optional<FactionID> faction;
+		ui16 count = 0;
+		std::optional<ui32> guard; // nullopt = the picked candidate's dwellingValue
+
+		bool operator==(const RequiredRandomDwelling & other) const = default;
+	};
+
+	using RequiredRandomDwellingKey = std::pair<ui16, std::optional<FactionID>>;
+
+	void addRandomDwelling(const RandomDwellingInfo & dwelling);
+	const std::vector<RandomDwellingInfo> & getRandomDwellings() const;
+	void addRequiredRandomDwelling(const RequiredRandomDwelling & dwelling);
+	const std::map<RequiredRandomDwellingKey, RequiredRandomDwelling> & getRequiredRandomDwellings() const;
+
 	/// requiredObjects entry { "count", "guard", "config" }: a Pandora box placed `count` times, built by PandoraBoxTreasures like a pandoraBoxes entry
 	struct RequiredPandoraBox
 	{
@@ -113,5 +141,7 @@ private:
 	std::vector<SpellScrollInfo> spellScrolls;
 	std::map<SpellID, std::pair<ui16, std::optional<ui32>>> requiredScrolls;
 	std::map<std::string, RequiredPandoraBox> requiredPandoraBoxes; // by requiredObjects key, kept apart from requiredObjects like requiredScrolls
+	std::vector<RandomDwellingInfo> randomDwellings;
+	std::map<RequiredRandomDwellingKey, RequiredRandomDwelling> requiredRandomDwellings;
 
 };

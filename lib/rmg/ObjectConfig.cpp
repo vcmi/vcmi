@@ -20,6 +20,10 @@
 #include "../serializer/JsonSerializeFormat.h"
 #include "../spells/CSpell.h"
 
+#include <cctype>
+#include <limits>
+#include <string_view>
+
 namespace
 {
 ObjectConfig::EObjectCategory getConfigurableCategory(const AObjectTypeHandler & handler)
@@ -99,6 +103,43 @@ bool bannedObjectsResolve(const std::map<CompoundMapObjectID, bool> & bans, cons
 	}
 
 	return false;
+}
+
+std::optional<ui16> parseRandomDwellingLevel(const std::string & subtype)
+{
+	std::string_view name = subtype;
+	const auto colon = name.rfind(':');
+	if(colon != std::string_view::npos)
+		name = name.substr(colon + 1);
+
+	static constexpr std::string_view prefix = "objectLvl";
+	if(!name.starts_with(prefix))
+		return std::nullopt;
+
+	const auto rest = name.substr(prefix.size());
+	if(rest.empty())
+		return std::nullopt;
+
+	for(unsigned char c : rest)
+	{
+		if(!std::isdigit(c))
+			return std::nullopt;
+	}
+
+	unsigned long level = 0;
+	try
+	{
+		level = std::stoul(std::string(rest));
+	}
+	catch(const std::exception &)
+	{
+		return std::nullopt;
+	}
+
+	if(level < 1 || level > std::numeric_limits<ui16>::max())
+		return std::nullopt;
+
+	return static_cast<ui16>(level);
 }
 
 template<typename AddOnLoad>
@@ -200,6 +241,30 @@ void ObjectConfig::addRequiredScroll(SpellID spell, ui16 count, std::optional<ui
 const std::map<SpellID, std::pair<ui16, std::optional<ui32>>> & ObjectConfig::getRequiredScrolls() const
 {
 	return requiredScrolls;
+}
+
+void ObjectConfig::addRandomDwelling(const RandomDwellingInfo & dwelling)
+{
+	randomDwellings.push_back(dwelling);
+}
+
+const std::vector<ObjectConfig::RandomDwellingInfo> & ObjectConfig::getRandomDwellings() const
+{
+	return randomDwellings;
+}
+
+void ObjectConfig::addRequiredRandomDwelling(const RequiredRandomDwelling & dwelling)
+{
+	requiredRandomDwellings[{dwelling.level, dwelling.faction}] = dwelling;
+
+	logRmg->debug("Added required random dwelling level %d, count: %d, guard level: %s",
+		dwelling.level, dwelling.count,
+		dwelling.guard.has_value() ? std::to_string(dwelling.guard.value()) : "none");
+}
+
+const std::map<ObjectConfig::RequiredRandomDwellingKey, ObjectConfig::RequiredRandomDwelling> & ObjectConfig::getRequiredRandomDwellings() const
+{
+	return requiredRandomDwellings;
 }
 
 void ObjectConfig::addRequiredPandoraBox(const std::string & name, const RequiredPandoraBox & box)
@@ -341,7 +406,7 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 	if (handler.saving)
 	{
 		auto commonObjectsArray = handler.enterArray("commonObjects");
-		commonObjectsArray.syncSize(customObjects, JsonNode::JsonType::DATA_STRUCT);
+		commonObjectsArray.resize(customObjects.size() + randomDwellings.size(), JsonNode::JsonType::DATA_STRUCT);
 		
 		for(size_t i = 0; i < customObjects.size(); ++i)
 		{
@@ -367,6 +432,41 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 					rmgStruct->serializeInt("rarity", rarity);
 				if(zoneLimit)
 					rmgStruct->serializeInt("zoneLimit", zoneLimit);
+			}
+		}
+
+		for(size_t i = 0; i < randomDwellings.size(); ++i)
+		{
+			auto objectStruct = commonObjectsArray.enterStruct(customObjects.size() + i);
+			const auto & dwelling = randomDwellings[i];
+
+			std::string objectType = objects.getJsonKey(Obj::RANDOM_DWELLING_LVL);
+			objectStruct->serializeString("type", objectType);
+			std::string subtypeName = "objectLvl" + std::to_string(dwelling.level);
+			objectStruct->serializeString("subtype", subtypeName);
+			if(dwelling.faction.has_value())
+			{
+				std::string factionName = FactionID::encode(dwelling.faction->getNum());
+				objectStruct->serializeString("faction", factionName);
+			}
+			if(dwelling.value.has_value() || dwelling.rarity.has_value() || dwelling.zoneLimit)
+			{
+				auto rmgStruct = objectStruct->enterStruct("rmg");
+				if(dwelling.value.has_value())
+				{
+					ui32 value = *dwelling.value;
+					rmgStruct->serializeInt("value", value);
+				}
+				if(dwelling.rarity.has_value())
+				{
+					ui16 rarity = *dwelling.rarity;
+					rmgStruct->serializeInt("rarity", rarity);
+				}
+				if(dwelling.zoneLimit)
+				{
+					ui32 zoneLimit = dwelling.zoneLimit;
+					rmgStruct->serializeInt("zoneLimit", zoneLimit);
+				}
 			}
 		}
 	}
@@ -399,8 +499,42 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 				addCustomObject(objectWithID, objects);
 			};
 
-			resolver.requestIdentifierIfFound("object", objectConfig["type"], [addObject, object, objectConfig, &resolver, &objects](int primaryID)
+			resolver.requestIdentifierIfFound("object", objectConfig["type"], [this, addObject, object, objectConfig, &resolver, &objects](int primaryID)
 			{
+				if(primaryID == Obj::RANDOM_DWELLING_LVL)
+				{
+					const auto level = parseRandomDwellingLevel(objectConfig["subtype"].String());
+					if(!level)
+					{
+						logMod->error("Mod '%s': RMG commonObjects randomDwellingLvl subtype '%s' is ignored: %s",
+							objectConfig.getModScope(), objectConfig["subtype"].String(), objectConfig.toCompactString());
+						return;
+					}
+
+					RandomDwellingInfo info;
+					info.level = *level;
+					const JsonNode & rmg = objectConfig["rmg"];
+					if(!rmg["value"].isNull())
+						info.value = static_cast<ui32>(rmg["value"].Integer());
+					if(!rmg["rarity"].isNull())
+						info.rarity = static_cast<ui16>(rmg["rarity"].Integer());
+					info.zoneLimit = static_cast<ui32>(rmg["zoneLimit"].Integer());
+
+					const JsonNode & factionNode = objectConfig["faction"];
+					if(factionNode.isString() && !factionNode.String().empty())
+					{
+						resolver.requestIdentifierIfFound("faction", factionNode, [this, info](int factionIndex)
+						{
+							auto dwelling = info;
+							dwelling.faction = FactionID(factionIndex);
+							addRandomDwelling(dwelling);
+						});
+					}
+					else
+						addRandomDwelling(info);
+					return;
+				}
+
 				if (objectConfig["subtype"].isNull())
 				{
 					auto objectWithID = object;
@@ -500,7 +634,7 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 
 	if(handler.saving)
 	{
-		if(!requiredObjects.empty() || !requiredScrolls.empty() || !requiredPandoraBoxes.empty())
+		if(!requiredObjects.empty() || !requiredScrolls.empty() || !requiredPandoraBoxes.empty() || !requiredRandomDwellings.empty())
 		{
 			auto requiredObjectsStruct = handler.enterStruct("requiredObjects");
 			for(const auto & [objId, info] : requiredObjects)
@@ -532,6 +666,27 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 					{
 						ui32 guardVal = info.second.value();
 						spellStruct->serializeInt("guard", guardVal);
+					}
+				}
+			}
+			if(!requiredRandomDwellings.empty())
+			{
+				auto dwellingStruct = requiredObjectsStruct->enterStruct(objects.getJsonKey(Obj::RANDOM_DWELLING_LVL));
+				for(const auto & [key, dwelling] : requiredRandomDwellings)
+				{
+					std::string subtypeName = "objectLvl" + std::to_string(dwelling.level);
+					auto subStruct = dwellingStruct->enterStruct(subtypeName);
+					ui16 countVal = dwelling.count;
+					subStruct->serializeInt("count", countVal);
+					if(dwelling.guard.has_value())
+					{
+						ui32 guardVal = dwelling.guard.value();
+						subStruct->serializeInt("guard", guardVal);
+					}
+					if(dwelling.faction.has_value())
+					{
+						std::string factionName = FactionID::encode(dwelling.faction->getNum());
+						subStruct->serializeString("faction", factionName);
 					}
 				}
 			}
@@ -607,6 +762,45 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 									addRequiredScroll(SpellID(spellIndex), info.first, info.second);
 								}
 							});
+						}
+					}
+					else if(primaryID == Obj::RANDOM_DWELLING_LVL)
+					{
+						for(const auto & subNode : node.second.Struct())
+						{
+							const auto level = parseRandomDwellingLevel(subNode.first);
+							if(!level)
+							{
+								logMod->error("Mod '%s': RMG requiredObjects randomDwellingLvl subtype '%s' is ignored",
+									node.second.getModScope(), subNode.first);
+								continue;
+							}
+
+							RequiredRandomDwelling dwelling;
+							dwelling.level = *level;
+							if(subNode.second.isNumber())
+							{
+								dwelling.count = static_cast<ui16>(subNode.second.Integer());
+								addRequiredRandomDwelling(dwelling);
+								continue;
+							}
+
+							auto info = getInfo(subNode.second);
+							dwelling.count = info.first;
+							dwelling.guard = info.second;
+							const JsonNode & factionNode = subNode.second["faction"];
+							if(factionNode.isString() && !factionNode.String().empty())
+							{
+								resolver.requestIdentifierIfFound(node.second.getModScope(), "faction", factionNode.String(),
+									[this, dwelling](int factionIndex)
+								{
+									auto withFaction = dwelling;
+									withFaction.faction = FactionID(factionIndex);
+									addRequiredRandomDwelling(withFaction);
+								});
+							}
+							else
+								addRequiredRandomDwelling(dwelling);
 						}
 					}
 					else
@@ -735,6 +929,28 @@ ObjectConfig ObjectConfig::merge(const ObjectConfig & base, const ObjectConfig &
 
 	for(const auto & [name, box] : overlay.requiredPandoraBoxes)
 		result.requiredPandoraBoxes[name] = box;
+
+	std::set<RequiredRandomDwellingKey> overrideDwellings;
+	for(const auto & dwelling : overlay.randomDwellings)
+		overrideDwellings.insert({dwelling.level, dwelling.faction});
+
+	std::vector<RandomDwellingInfo> mergedDwellings;
+	for(const auto & dwelling : base.randomDwellings)
+	{
+		if(!overrideDwellings.count({dwelling.level, dwelling.faction}))
+			mergedDwellings.push_back(dwelling);
+	}
+	for(const auto & dwelling : overlay.randomDwellings)
+		mergedDwellings.push_back(dwelling);
+	result.randomDwellings = std::move(mergedDwellings);
+
+	for(const auto & [key, dwelling] : overlay.requiredRandomDwellings)
+	{
+		if(dwelling.count == 0)
+			result.requiredRandomDwellings.erase(key);
+		else
+			result.requiredRandomDwellings[key] = dwelling;
+	}
 
 	return result;
 }

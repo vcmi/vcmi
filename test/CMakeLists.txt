@@ -96,6 +96,7 @@ set(test_SRCS
 		rmg/CRmgTemplateTest.cpp
 		rmg/MonsterJoiningOptionsTest.cpp
 		rmg/ObjectConfigTest.cpp
+		rmg/DwellingCandidatesTest.cpp
 		rmg/SeerHutTreasuresTest.cpp
 		rmg/ModificatorSchedulerTest.cpp
 		rmg/TreasurePlacerTest.cpp
