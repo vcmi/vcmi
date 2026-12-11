@@ -351,7 +351,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 							hero->getNameTextID(),
 							node->coord.toString());
 
-						throw cannotFulfillGoalException("Hero chain target is no longer reachable.");
+						throw unreachableTargetException("Hero chain target is no longer reachable.");
 					}
 
 					if(targetNode->turns != 0)
@@ -363,7 +363,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 							static_cast<int>(targetNode->turns),
 							hero->movementPointsRemaining());
 
-						throw cannotFulfillGoalException("Hero chain target is no longer reachable this turn.");
+						throw unreachableTargetException("Hero chain target is no longer reachable this turn.");
 					}
 				}
 

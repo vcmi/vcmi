@@ -1072,6 +1072,13 @@ bool Nullkiller::executeTask(const Goals::TTask & task)
 		logAi->warn("Task %s was planned before an earlier task changed the map: %s", taskDescr, e.what());
 		return false;
 	}
+	catch(unreachableTargetException & e)
+	{
+		lastTaskFailureHadPath = rememberActivePathFailure();
+		invalidatePathfinderData();
+		logAi->warn("Task %s can not reach its target: %s", taskDescr, e.what());
+		return false;
+	}
 	catch(cannotFulfillGoalException & e)
 	{
 		lastTaskFailureHadPath = rememberActivePathFailure();
