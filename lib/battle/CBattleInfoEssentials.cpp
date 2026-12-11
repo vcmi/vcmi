@@ -342,6 +342,13 @@ bool CBattleInfoEssentials::battleCanFlee(const PlayerColor & player) const
 	return battleGetRetreatPermission(side, BonusType::BATTLE_CAN_FLEE) >= 0;
 }
 
+bool CBattleInfoEssentials::battleRoundLimitReached() const
+{
+	THROW_IF_NOT_BATTLE();
+	const int32_t limit = LIBRARY->engineSettings()->getInteger(EGameSettings::COMBAT_AI_RETREAT_ROUND_LIMIT);
+	return limit > 0 && battleGetRound() >= limit;
+}
+
 BattleSide CBattleInfoEssentials::playerToSide(const PlayerColor & player) const
 {
 	THROW_IF_NOT_BATTLE();

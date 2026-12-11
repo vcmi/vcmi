@@ -367,6 +367,15 @@ namespace
 
 void BAI::activeStack(const BattleID & bid, const CStack * astack)
 {
+	// Prevent endless battles between sides that can not kill each other
+	const auto player = cb->getPlayerID();
+	const auto currentBattle = cb->getBattle(bid);
+	if(player && player->isValidPlayer() && currentBattle->battleRoundLimitReached() && currentBattle->battleCanFlee())
+	{
+		cb->battleMakeUnitAction(bid, BattleAction::makeRetreat(currentBattle->battleGetMySide()));
+		return;
+	}
+
 	try
 	{
 		_activeStack(bid, astack);
