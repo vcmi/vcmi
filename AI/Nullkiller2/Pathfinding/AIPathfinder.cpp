@@ -23,7 +23,8 @@ AIPathfinder::AIPathfinder(Nullkiller * aiNk) : aiNk(aiNk) {}
 bool AIPathfinder::isTileAccessible(const HeroPtr & hero, const int3 & tile) const
 {
 	return storage->isTileAccessible(hero, tile, EPathfindingLayer::LAND)
-		|| storage->isTileAccessible(hero, tile, EPathfindingLayer::SAIL);
+		|| storage->isTileAccessible(hero, tile, EPathfindingLayer::SAIL)
+		|| storage->isTileAccessible(hero, tile, EPathfindingLayer::AVIATE);
 }
 
 void AIPathfinder::calculateQuickPathsWithBlocker(std::vector<AIPath> & result, const std::vector<const CGHeroInstance *> & heroes, const int3 & tile)
@@ -49,7 +50,8 @@ void AIPathfinder::calculatePathInfo(std::vector<AIPath> & paths, const int3 & t
 	if(!tileInfo)
 		return;
 
-	storage->calculateChainInfo(paths, tile, !tileInfo->isWater());
+	const auto surfaceLayer = tileInfo->isWater() ? EPathfindingLayer::SAIL : EPathfindingLayer::LAND;
+	storage->appendChainInfo(paths, tile, surfaceLayer);
 
 	if(includeGraph)
 	{
@@ -63,6 +65,16 @@ void AIPathfinder::calculatePathInfo(std::vector<AIPath> & paths, const int3 & t
 	}
 }
 
+void AIPathfinder::calculatePathInfo(
+	std::vector<AIPath> & paths,
+	const int3 & tile,
+	const EPathfindingLayer layer) const
+{
+	paths.clear();
+	if(storage->hasCurrentNodes(tile))
+		storage->appendChainInfo(paths, tile, layer);
+}
+
 void AIPathfinder::calculatePathSummaries(
 	std::vector<AIPathSummary> & summaries,
 	const int3 & tile) const
@@ -73,7 +85,11 @@ void AIPathfinder::calculatePathSummaries(
 
 	const TerrainTile * tileInfo = aiNk->cc->tryGetTile(tile);
 	if(tileInfo)
-		storage->calculatePathSummaries(summaries, tile, !tileInfo->isWater());
+	{
+		const auto surfaceLayer = tileInfo->isWater() ? EPathfindingLayer::SAIL : EPathfindingLayer::LAND;
+		storage->appendPathSummaries(summaries, tile, surfaceLayer);
+		storage->appendPathSummaries(summaries, tile, EPathfindingLayer::AVIATE);
+	}
 }
 
 bool AIPathfinder::calculatePathInfo(AIPath & path, const AIPathSummary & summary) const

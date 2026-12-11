@@ -65,6 +65,7 @@ void BuildBoat::accept(AIGateway * aiGw)
 		shipyard->getObject()->visitablePos().toString(),
 		shipyard->bestLocation().toString());
 
+	aiGw->nullkiller->clearBoatResourceReservation();
 	aiGw->cc->buildBoat(shipyard);
 
 	throw goalFulfilledException(sptr(*this));

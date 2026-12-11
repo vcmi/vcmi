@@ -9,6 +9,8 @@
  */
 #pragma once
 
+#include "../constants/EntityIdentifiers.h"
+
 class INodeStorage;
 class IPathfindingRule;
 class CPathfinderHelper;
@@ -22,8 +24,10 @@ struct DLL_LINKAGE PathfinderOptions
 {
 	bool useFlying;
 	bool useWaterWalking;
-	bool ignoreGuards;
 	bool useEmbarkAndDisembark;
+	/// Allows paths that include embarking on an airship.
+	bool useAirship;
+	bool ignoreGuards;
 	bool useTeleportTwoWay; // Two-way monoliths and Subterranean Gate
 	bool useTeleportOneWay; // One-way monoliths with one known exit only
 	bool useTeleportOneWayRandom; // One-way monoliths with more than one known exit
@@ -89,7 +93,7 @@ struct DLL_LINKAGE PathfinderOptions
 	PathfinderOptions(const IGameInfoCallback & callback);
 };
 
-class PathfinderConfig
+class DLL_LINKAGE PathfinderConfig
 {
 public:
 	std::shared_ptr<INodeStorage> nodeStorage;
@@ -103,6 +107,9 @@ public:
 	virtual ~PathfinderConfig() = default;
 
 	virtual CPathfinderHelper * getOrCreatePathfinderHelper(const PathNodeInfo & source, const IGameInfoCallback & gameInfo) = 0;
+	virtual bool isLayerAvailable(const PathNodeInfo & source, EPathfindingLayer layer, CPathfinderHelper * pathfinderHelper) const;
+	virtual int getMaxMovePoints(const PathNodeInfo & source, EPathfindingLayer layer, CPathfinderHelper * pathfinderHelper) const;
+	virtual bool isAirshipMovement(const PathNodeInfo & source, CPathfinderHelper * pathfinderHelper) const;
 };
 
 class DLL_LINKAGE SingleHeroPathfinderConfig : public PathfinderConfig

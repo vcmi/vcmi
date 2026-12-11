@@ -119,12 +119,16 @@ void AIGateway::heroMoved(const TryMoveHero & details, bool verbose)
 	{
 		//make sure AI not attempt to visit used boat
 		validateObject(hero->getBoat());
+		nullkiller->invalidateObjectGraph();
 	}
-	else if(details.result == TryMoveHero::DISEMBARK && o1)
+	else if(details.result == TryMoveHero::DISEMBARK)
 	{
-		auto boat = dynamic_cast<const CGBoat *>(o1);
+		const auto * boat = dynamic_cast<const CGBoat *>(findObjectOfType(fromObjects, Obj::BOAT));
 		if(boat)
+		{
 			memorizeVisitableObj(boat, nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
+			nullkiller->invalidateObjectGraph();
+		}
 	}
 
 	if(hero && hero->getOwner() == playerID)
@@ -362,6 +366,8 @@ void AIGateway::newObject(const CGObjectInstance * obj)
 	nullkiller->invalidatePathfinderData();
 	if(obj->isVisitable())
 		memorizeVisitableObj(obj, nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
+	if(obj->ID == Obj::BOAT)
+		nullkiller->invalidateObjectGraph();
 }
 
 //to prevent AI from accessing objects that got deleted while they became invisible (Cover of Darkness, enemy hero moved etc.) below code allows AI to know deletion of objects out of sight
@@ -1169,7 +1175,7 @@ std::vector<const CGObjectInstance *> AIGateway::getFlaggedObjects() const
 	return ret;
 }
 
-HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & heroPtr)
+HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & heroPtr, const EPathfindingLayer layer)
 {
 	// a reply sent earlier, e.g. to a level-up, may open another question on the server,
 	// which would reject the movement
@@ -1235,7 +1241,7 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 	else
 	{
 		CGPath path;
-		nullkiller->getPathsInfo(heroPtr.get())->getPath(path, dst);
+		nullkiller->getPathsInfo(heroPtr.get())->getPath(path, dst, layer);
 		if(path.nodes.empty())
 		{
 			logAi->debug("Hero %s has no current path to %s.", heroPtr->getNameTextID(), dst.toString());

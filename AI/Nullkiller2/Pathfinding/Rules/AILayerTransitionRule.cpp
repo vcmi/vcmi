@@ -61,11 +61,11 @@ namespace AIPathfinding
 			}
 		}
 
-		if(source.node->layer == EPathfindingLayer::LAND && destination.node->layer == EPathfindingLayer::SAIL)
+		if(source.node->layer == EPathfindingLayer::LAND && (destination.node->layer == EPathfindingLayer::SAIL || destination.node->layer == EPathfindingLayer::AVIATE))
 		{
 			std::shared_ptr<const VirtualBoatAction> virtualBoat = findVirtualBoat(destination, source);
 
-			if(virtualBoat && tryUseSpecialAction(destination, source, virtualBoat, EPathNodeAction::EMBARK))
+			if(virtualBoat && virtualBoat->getLayer() == destination.node->layer && tryUseSpecialAction(destination, source, virtualBoat, EPathNodeAction::EMBARK))
 			{
 #if NK2AI_PATHFINDER_TRACE_LEVEL >= 1
 				logAi->trace("Embarking to virtual boat while moving %s -> %s!", source.coord.toString(), destination.coord.toString());

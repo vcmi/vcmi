@@ -203,6 +203,10 @@ EPathAccessibility AINodeStorage::getAccessibility(
 				info.value = PathfinderUtil::evaluateAccessibility<ELayer::AIR>(
 					pos, *tile, playerTeam->fogOfWarMap, playerID, *gameInfo);
 				break;
+			case ELayer::AVIATE:
+				info.value = PathfinderUtil::evaluateAccessibility<ELayer::AVIATE>(
+					pos, *tile, playerTeam->fogOfWarMap, playerID, *gameInfo);
+				break;
 			default:
 				break;
 			}
@@ -307,6 +311,8 @@ std::vector<CGPathNode *> AINodeStorage::getInitialNodes()
 		initialNode->danger = 0;
 		initialNode->setCost(actor->initialTurn);
 		initialNode->action = EPathNodeAction::NORMAL;
+		const auto * hero = actor->hero;
+		initialNode->airshipMovement = hero && hero->inBoat() && hero->getBoat()->layer == EPathfindingLayer::AVIATE;
 
 		if(actor->isMovable)
 		{
@@ -402,6 +408,11 @@ void AINodeStorage::commit(
 	destination->danger = source->danger;
 	destination->theNodeBefore = source->theNodeBefore;
 	destination->chainOther = nullptr;
+	destination->airshipMovement = source->airshipMovement;
+	if(action == EPathNodeAction::EMBARK)
+		destination->airshipMovement = destination->layer == EPathfindingLayer::AVIATE;
+	else if(action == EPathNodeAction::DISEMBARK)
+		destination->airshipMovement = false;
 
 #if NK2AI_PATHFINDER_TRACE_LEVEL >= 2
 	logAi->trace(
@@ -477,7 +488,13 @@ void AINodeStorage::calculateNeighbours(
 	}
 }
 
-constexpr std::array phisycalLayers = {EPathfindingLayer::LAND, EPathfindingLayer::SAIL};
+// Layers backed by a physical carrier can participate in multi-hero chains.
+// AIR and WATER are spell-based movement, while AVIATE is the Airship equivalent of SAIL.
+constexpr std::array physicalLayers = {
+	EPathfindingLayer::LAND,
+	EPathfindingLayer::SAIL,
+	EPathfindingLayer::AVIATE
+};
 
 bool AINodeStorage::increaseHeroChainTurnLimit()
 {
@@ -487,7 +504,7 @@ bool AINodeStorage::increaseHeroChainTurnLimit()
 	heroChainTurn++;
 	committedTiles.clear();
 
-	for(auto layer : phisycalLayers)
+	for(auto layer : physicalLayers)
 	{
 		foreach_visible_tile_pos(*aiNk->cc, [&](const int3 & pos)
 		{
@@ -512,7 +529,7 @@ bool AINodeStorage::calculateHeroChainFinal()
 	heroChainPass = EHeroChainPass::FINAL;
 	heroChain.resize(0);
 
-	for(auto layer : phisycalLayers)
+	for(auto layer : physicalLayers)
 	{
 		foreach_visible_tile_pos(*aiNk->cc, [&](const int3 & pos)
 		{
@@ -560,7 +577,7 @@ public:
 		{
 			auto & pos = tiles[i];
 
-			for(auto layer : phisycalLayers)
+			for(auto layer : physicalLayers)
 			{
 				existingChains.clear();
 				storage.iterateValidNodes(
@@ -1737,9 +1754,11 @@ bool AINodeStorage::hasCurrentNodes(const int3 & pos) const
 	return !nodes.get(pos).empty();
 }
 
-void AINodeStorage::calculateChainInfo(std::vector<AIPath> & paths, const int3 & pos, const bool isOnLand) const
+void AINodeStorage::appendChainInfo(
+	std::vector<AIPath> & paths,
+	const int3 & pos,
+	const EPathfindingLayer layer) const
 {
-	const auto layer = isOnLand ? EPathfindingLayer::LAND : EPathfindingLayer::SAIL;
 	for(const AIPathNode * node : nodes.get(pos))
 	{
 		if(node->version != nodes.getGeneration() || node->layer != layer)
@@ -1751,13 +1770,11 @@ void AINodeStorage::calculateChainInfo(std::vector<AIPath> & paths, const int3 &
 	}
 }
 
-void AINodeStorage::calculatePathSummaries(
+void AINodeStorage::appendPathSummaries(
 	std::vector<AIPathSummary> & summaries,
 	const int3 & pos,
-	const bool isOnLand) const
+	const EPathfindingLayer layer) const
 {
-	summaries.clear();
-	const auto layer = isOnLand ? EPathfindingLayer::LAND : EPathfindingLayer::SAIL;
 	const auto & chains = nodes.get(pos);
 
 	for(const AIPathNode * node : chains)
@@ -1774,14 +1791,14 @@ void AINodeStorage::calculatePathSummaries(
 		if(HeroPtr heroPtr(node->actor->hero, aiNk->cc.get()); !heroPtr.isVerified(false))
 		{
 #if NK2AI_TRACE_LEVEL >= 1
-			logAi->warn("AINodeStorage::calculateChainInfo Skipping path due to unverified hero: %s", heroPtr.nameOrDefault());
+			logAi->warn("AINodeStorage::appendPathSummaries skipping path due to unverified hero: %s", heroPtr.nameOrDefault());
 #endif
 			continue;
 		}
 
 #if NK2AI_PATHFINDER_TRACE_LEVEL >= 2
 		logAi->trace(
-			"AINodeStorage::calculatePathSummaries found %s for %s",
+			"AINodeStorage::appendPathSummaries found %s for %s",
 			node->coord.toString(),
 			node->actor->hero->getNameTranslated());
 #endif

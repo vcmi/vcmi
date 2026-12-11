@@ -116,6 +116,7 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	settings = std::make_unique<Settings>(cc->getStartInfo()->difficulty);
 
 	PathfinderOptions pathfinderOptions(*cc);
+	pathfinderOptions.useAirship = true;
 	pathfinderOptions.useTeleportTwoWay = true;
 	pathfinderOptions.useTeleportOneWay = false;
 	pathfinderOptions.useTeleportOneWayRandom = false;
@@ -315,7 +316,9 @@ void Nullkiller::resetState()
 {
 	std::unique_lock lockGuard(aiStateMutex);
 
-	lockedResources = TResources();
+	lockedResources = nextTurnBoatResources;
+	reservedBoatResources = nextTurnBoatResources;
+	nextTurnBoatResources = TResources();
 	scanDepth = ScanDepth::MAIN_FULL;
 	lockedHeroes.clear();
 	failedHeroPaths.clear();
@@ -335,6 +338,12 @@ void Nullkiller::resetState()
 void Nullkiller::invalidatePathfinderData()
 {
 	pathfinderInvalidated = true;
+}
+
+void Nullkiller::invalidateObjectGraph()
+{
+	baseGraph.reset();
+	invalidatePathfinderData();
 }
 
 void Nullkiller::updateState()
@@ -371,6 +380,15 @@ void Nullkiller::updateState()
 		makingTurnInterruption.interruptionPoint();
 		heroManager->update();
 		methodToElapsedMs.emplace("heroManager->update()", timeElapsed(startMethod));
+
+		// Boats are removed from AI memory while embarked and restored after disembarking.
+		// Rebuild the shared graph after such a lifecycle change so a parked boat can be
+		// reached and used again.
+		if(!baseGraph && isObjectGraphAllowed())
+		{
+			baseGraph = std::make_unique<ObjectGraph>();
+			baseGraph->updateGraph(this);
+		}
 
 		logAi->trace("Updating paths");
 		PathfinderSettings cfg;
@@ -1067,6 +1085,26 @@ TResources Nullkiller::getFreeResources() const
 void Nullkiller::lockResources(const TResources & res)
 {
 	lockedResources += res;
+}
+
+void Nullkiller::reserveBoatResources(const TResources & res)
+{
+	// Several routes may request the same boat; reserve the largest cost only once.
+	for(const auto & [resource, amount] : res)
+	{
+		const int additionalAmount = std::max(0, amount - reservedBoatResources[resource]);
+		lockedResources[resource] += additionalAmount;
+		reservedBoatResources[resource] += additionalAmount;
+		nextTurnBoatResources[resource] = std::max(nextTurnBoatResources[resource], amount);
+	}
+}
+
+void Nullkiller::clearBoatResourceReservation()
+{
+	lockedResources -= reservedBoatResources;
+	lockedResources.removeNegative();
+	reservedBoatResources = TResources();
+	nextTurnBoatResources = TResources();
 }
 
 std::shared_ptr<const CPathsInfo> Nullkiller::getPathsInfo(const CGHeroInstance * h) const

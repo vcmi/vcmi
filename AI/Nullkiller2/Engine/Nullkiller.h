@@ -104,6 +104,9 @@ private:
 	std::unique_ptr<PathfinderCache> pathfinderCache;
 	ScanDepth scanDepth;
 	TResources lockedResources;
+	// Boat construction may require saving across turns, unlike ordinary one-turn reservations.
+	TResources reservedBoatResources;
+	TResources nextTurnBoatResources;
 	bool useHeroChain;
 	bool openMap;
 	bool useObjectGraph;
@@ -174,11 +177,15 @@ public:
 	TResources getFreeResources() const;
 	int32_t getFreeGold() const { return getFreeResources()[EGameResID::GOLD]; }
 	void lockResources(const TResources & res);
+	void reserveBoatResources(const TResources & res);
+	void clearBoatResourceReservation();
+	bool areBoatResourcesReservedForNextTurn(const TResources & res) const { return nextTurnBoatResources.canAfford(res); }
 	const TResources & getLockedResources() const { return lockedResources; }
 	ScanDepth getScanDepth() const { return scanDepth; }
 	bool isOpenMap() const { return openMap; }
 	bool isObjectGraphAllowed() const { return useObjectGraph; }
 	void invalidatePathfinderData();
+	void invalidateObjectGraph();
 	std::shared_ptr<const CPathsInfo> getPathsInfo(const CGHeroInstance * h) const;
 	void invalidatePaths();
 	HeroMap<HeroRole> getHeroesForPathfinding() const;

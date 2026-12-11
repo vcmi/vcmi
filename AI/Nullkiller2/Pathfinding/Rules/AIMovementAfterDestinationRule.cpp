@@ -198,6 +198,13 @@ namespace AIPathfinding
 			return false;
 		}
 
+		// Keymaster gates are passable only with a key already owned by this hero's
+		// player. The pathfinder must keep looking for a real route in the meantime.
+		if(questSource && !questSource->getActiveQuest()->mission.requiredKeys.empty() && !questSource->getActiveQuest()->checkQuest(nodeStorage->getHero(destination.node)))
+		{
+			return false;
+		}
+
 		// TODO: the AI cannot weigh a toll gate's per-pass resource cost yet; treat toll gates
 		//       as impassable for now rather than paying the toll on every transit.
 		if(questSource && !destination.nodeObject->isBlockedVisitable() && questSource->getActiveQuest()->isToll())

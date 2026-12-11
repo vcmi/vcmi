@@ -20,10 +20,11 @@ namespace Goals
 	{
 	private:
 		TResources resources;
+		bool reserveForBoat;
 
 	public:
-		SaveResources(TResources resources)
-			: ElementarGoal(Goals::SAVE_RESOURCES), resources(resources)
+		SaveResources(TResources resources, bool reserveForBoat = false)
+			: ElementarGoal(Goals::SAVE_RESOURCES), resources(resources), reserveForBoat(reserveForBoat)
 		{
 		}
 

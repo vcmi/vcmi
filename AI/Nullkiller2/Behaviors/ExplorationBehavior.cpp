@@ -905,6 +905,13 @@ Goals::TGoalVec ExplorationBehavior::decompose(const Nullkiller * aiNk) const
 			continue;
 
 		ExplorationHelper scanResult(hero, aiNk);
+		// A nearby land frontier ends the regular scan early. Keep a separate water
+		// candidate so that sailing and Airship exploration can still compete for the hero.
+		ExplorationHelper waterScanResult(hero, aiNk, false, true);
+		const bool foundWaterTarget = aiNk->getScanDepth() == ScanDepth::ALL_FULL ? waterScanResult.scanMap() : waterScanResult.scanSector(30);
+		if(foundWaterTarget)
+			tasks.push_back(waterScanResult.makeComposition());
+
 		const bool canUseDimensionDoor = scanResult.canUseDimensionDoor();
 		auto improveWithDimensionDoor = [canUseDimensionDoor, &scanResult]()
 		{
@@ -919,7 +926,8 @@ Goals::TGoalVec ExplorationBehavior::decompose(const Nullkiller * aiNk) const
 			// tile would hide a much stronger spell landing from the task selector.
 			improveWithDimensionDoor();
 
-			tasks.push_back(scanResult.makeComposition());
+			if(!foundWaterTarget || scanResult.getBestTile() != waterScanResult.getBestTile())
+				tasks.push_back(scanResult.makeComposition());
 			continue;
 		}
 
@@ -928,7 +936,8 @@ Goals::TGoalVec ExplorationBehavior::decompose(const Nullkiller * aiNk) const
 
 		if(foundSectorTarget || foundDimensionDoorTarget)
 		{
-			tasks.push_back(scanResult.makeComposition());
+			if(!foundWaterTarget || scanResult.getBestTile() != waterScanResult.getBestTile())
+				tasks.push_back(scanResult.makeComposition());
 			continue;
 		}
 
@@ -936,7 +945,8 @@ Goals::TGoalVec ExplorationBehavior::decompose(const Nullkiller * aiNk) const
 		{
 			if(scanResult.scanMap())
 			{
-				tasks.push_back(scanResult.makeComposition());
+				if(!foundWaterTarget || scanResult.getBestTile() != waterScanResult.getBestTile())
+					tasks.push_back(scanResult.makeComposition());
 			}
 			// Last-resort scout movement: if no full-map exploration target survived,
 			// spend remaining MP on safe adjacent fog instead of ending the turn idle.

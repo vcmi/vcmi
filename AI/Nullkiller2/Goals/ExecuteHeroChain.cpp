@@ -28,6 +28,11 @@ bool isDimensionDoorAction(const SpecialAction & action)
 	return dynamic_cast<const AIPathfinding::DimensionDoorAction *>(&action) != nullptr;
 }
 
+bool isHeroInAirship(const CGHeroInstance * hero)
+{
+	return hero && hero->inBoat() && hero->getBoat()->layer == EPathfindingLayer::AVIATE;
+}
+
 bool recoverStaleDimensionDoorAction(
 	AIGateway * aiGw,
 	const CGHeroInstance * hero,
@@ -70,6 +75,14 @@ bool executeSpecialAction(
 	try
 	{
 		action->execute(aiGw, hero);
+	}
+	catch(const goalFulfilledException &)
+	{
+		// Creating a boat reports its standalone goal as fulfilled, but this chain still needs to embark and continue.
+		if(dynamic_cast<const AIPathfinding::VirtualBoatAction *>(action.get()))
+			return true;
+
+		throw;
 	}
 	catch(const cannotFulfillGoalException &)
 	{
@@ -149,6 +162,21 @@ bool ExecuteHeroChain::isObjectAffected(ObjectInstanceID id) const
 void ExecuteHeroChain::accept(AIGateway * aiGw)
 {
 	logAi->debug("Executing hero chain towards %s. Path %s", targetName, chainPath.toString());
+
+	const auto airshipNodes = std::count_if(chainPath.nodes.begin(), chainPath.nodes.end(), [](const AIPathNodeInfo & node)
+	{
+		return node.layer == EPathfindingLayer::AVIATE;
+	});
+	if(airshipNodes > 0)
+	{
+		logAi->info(
+			"AIRSHIP_AUDIT planned hero=%s target=%s nodes=%d aviateNodes=%d turns=%d",
+			chainPath.targetHero->getNameTextID(),
+			chainPath.targetTile().toString(),
+			static_cast<int>(chainPath.nodes.size()),
+			static_cast<int>(airshipNodes),
+			static_cast<int>(chainPath.turn()));
+	}
 
 	// paths of a pass are calculated once, so an earlier task of the pass may build the boat of this chain
 	// or leave its hero in the town this chain casts Town Portal to
@@ -289,7 +317,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 						if(nextNode.specialAction || nextNode.chainMask != chainMask)
 							break;
 
-						auto targetNode = aiGw->nullkiller->getPathsInfo(hero)->getPathInfo(nextNode.coord);
+						auto targetNode = aiGw->nullkiller->getPathsInfo(hero)->getPathInfo(nextNode.coord, nextNode.layer);
 
 						if(!targetNode->reachable()
 							|| targetNode->getCost() > nextNode.cost)
@@ -305,7 +333,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 
 				if(node->turns == 0 && node->coord != hero->visitablePos())
 				{
-					auto targetNode = aiGw->nullkiller->getPathsInfo(hero)->getPathInfo(node->coord);
+					auto targetNode = aiGw->nullkiller->getPathsInfo(hero)->getPathInfo(node->coord, node->layer);
 
 					if(targetNode->accessible == EPathAccessibility::NOT_SET
 						|| targetNode->accessible == EPathAccessibility::BLOCKED
@@ -362,7 +390,34 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 				{
 					try
 					{
-						const auto movementResult = moveHeroToTile(aiGw, hero, node->coord);
+						const auto movementStart = hero->visitablePos();
+						const auto heroName = hero->getNameTextID();
+						const bool wasInAirship = isHeroInAirship(hero);
+						const auto movementResult = moveHeroToTile(aiGw, hero, node->coord, node->layer);
+						const bool heroStillExists = heroPtr.isVerified();
+						const bool isInAirship = heroStillExists && isHeroInAirship(heroPtr.get());
+						if(!wasInAirship && isInAirship)
+						{
+							logAi->info(
+								"AIRSHIP_AUDIT embarked hero=%s from=%s at=%s",
+								heroName, movementStart.toString(), heroPtr->visitablePos().toString());
+						}
+						else if(heroStillExists && wasInAirship && !isInAirship)
+						{
+							logAi->info(
+								"AIRSHIP_AUDIT disembarked hero=%s from=%s at=%s",
+								heroName, movementStart.toString(), heroPtr->visitablePos().toString());
+						}
+						else if(isInAirship && movementStart != heroPtr->visitablePos())
+						{
+							logAi->debug(
+								"AIRSHIP_AUDIT flew hero=%s from=%s to=%s result=%d mp=%d",
+								heroName,
+								movementStart.toString(),
+								heroPtr->visitablePos().toString(),
+								static_cast<int>(movementResult),
+								heroPtr->movementPointsRemaining());
+						}
 						if(movementResult == HeroMovementResult::COMPLETE)
 						{
 							if(!heroPtr.isVerified())
@@ -395,7 +450,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 						// a multi-turn node is expected to stop short: lock the hero below and keep its dependants waiting
 						const bool stoppedAsPlanned = node->turns > 0
 							&& (movementResult == HeroMovementResult::PROGRESSED
-								|| aiGw->nullkiller->getPathsInfo(hero)->getPathInfo(node->coord)->reachable());
+								|| aiGw->nullkiller->getPathsInfo(hero)->getPathInfo(node->coord, node->layer)->reachable());
 
 						if(!stoppedAsPlanned)
 						{
@@ -484,7 +539,7 @@ std::string ExecuteHeroChain::toString() const
 #endif
 }
 
-HeroMovementResult ExecuteHeroChain::moveHeroToTile(AIGateway * aiGw, const CGHeroInstance * hero, const int3 & tile)
+HeroMovementResult ExecuteHeroChain::moveHeroToTile(AIGateway * aiGw, const CGHeroInstance * hero, const int3 & tile, const EPathfindingLayer layer)
 {
 	if(tile == hero->visitablePos())
 	{
@@ -500,7 +555,7 @@ HeroMovementResult ExecuteHeroChain::moveHeroToTile(AIGateway * aiGw, const CGHe
 		}
 	}
 
-	return aiGw->moveHeroToTile(tile, HeroPtr(hero, aiGw->cc.get()));
+	return aiGw->moveHeroToTile(tile, HeroPtr(hero, aiGw->cc.get()), layer);
 }
 
 }
