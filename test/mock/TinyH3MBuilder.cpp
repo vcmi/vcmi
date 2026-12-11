@@ -58,7 +58,7 @@ const std::map<LegacyKey, LegacyTemplate> & legacyTemplates()
 		std::map<LegacyKey, LegacyTemplate> out;
 		auto loadFile = [&](const std::string & resourcePath)
 		{
-			CLegacyConfigParser parser(TextPath::builtin(resourcePath), *LIBRARY->modh);
+			CLegacyConfigParser parser(TextPath::builtin(resourcePath), *LIBRARY->modh, CLegacyConfigParser::EFormat::TEXT);
 			const auto total = static_cast<size_t>(parser.readNumber());
 			parser.endLine();
 
@@ -66,7 +66,7 @@ const std::map<LegacyKey, LegacyTemplate> & legacyTemplates()
 			{
 				const std::string data = parser.readString();
 				std::vector<std::string> fields;
-				boost::split(fields, data, boost::is_any_of(" "));
+				boost::split(fields, boost::trim_copy(data), boost::is_space(), boost::token_compress_on);
 				assert(fields.size() == 9);
 
 				LegacyTemplate t;

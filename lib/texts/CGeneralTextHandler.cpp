@@ -28,10 +28,11 @@ void CGeneralTextHandler::detectInstallParameters()
 {
 	using LanguageFootprint = std::array<double, 16>;
 
-	static const std::array<LanguageFootprint, 8> knownFootprints =
+	static const std::array<LanguageFootprint, 9> knownFootprints =
 	{ {
 		{ { 0.1602, 0.0000, 0.0357, 0.0054, 0.0038, 0.0017, 0.0077, 0.0214, 0.0000, 0.0000, 0.1264, 0.1947, 0.2012, 0.1406, 0.0480, 0.0532 } },
 		{ { 0.0785, 0.0000, 0.0615, 0.0050, 0.0963, 0.0311, 0.0617, 0.0550, 0.0000, 0.0000, 0.2909, 0.1708, 0.0620, 0.0366, 0.0275, 0.0224 } },
+		{ { 0.0605, 0.0000, 0.1850, 0.0057, 0.0172, 0.0130, 0.3915, 0.2254, 0.0002, 0.0166, 0.0000, 0.0000, 0.0004, 0.0003, 0.0645, 0.0198 } },
 		{ { 0.0559, 0.0000, 0.1983, 0.0051, 0.0222, 0.0183, 0.4596, 0.2405, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000 } },
 		{ { 0.0493, 0.0000, 0.1926, 0.0047, 0.0230, 0.0121, 0.4133, 0.2780, 0.0002, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0259, 0.0008 } },
 		{ { 0.0534, 0.0000, 0.1705, 0.0047, 0.0418, 0.0208, 0.4775, 0.2191, 0.0001, 0.0000, 0.0000, 0.0000, 0.0000, 0.0005, 0.0036, 0.0080 } },
@@ -40,10 +41,11 @@ void CGeneralTextHandler::detectInstallParameters()
 		{ { 0.0559, 0.0000, 0.1807, 0.0059, 0.0036, 0.0013, 0.0046, 0.0134, 0.0000, 0.0004, 0.0000, 0.0487, 0.0209, 0.0060, 0.4615, 0.1972 } },
 	} };
 
-	static const std::array<std::string, 8> knownLanguages =
+	static const std::array<std::string, 9> knownLanguages =
 	{ {
 		"chinese",
 		"tchinese",
+		"czech",
 		"english",
 		"french",
 		"german",
@@ -121,7 +123,7 @@ void CGeneralTextHandler::readToVector(const CModHandler & modHandler, const std
 	if(!resExists && roeMapping["newLines"][sourceName].isVector())
 		return;
 
-	CLegacyConfigParser parser(TextPath::builtin(sourceName), modHandler);
+	CLegacyConfigParser parser(TextPath::builtin(sourceName), modHandler, CLegacyConfigParser::EFormat::TEXT);
 	size_t index = 0;
 	do
 	{
@@ -165,7 +167,7 @@ CGeneralTextHandler::CGeneralTextHandler(const CModHandler & modHandler):
 	readToVector(modHandler, "core.xtrainfo", "DATA/XTRAINFO.TXT" );
 
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/RANDTVRN.TXT"), modHandler);
+		CLegacyConfigParser parser(TextPath::builtin("DATA/RANDTVRN.TXT"), modHandler, CLegacyConfigParser::EFormat::TEXT);
 		// first rumor was skipped as a header in older versions; it goes last so that translated rumor IDs stay valid
 		std::string firstLine = parser.readString();
 		parser.endLine();
@@ -184,7 +186,7 @@ CGeneralTextHandler::CGeneralTextHandler(const CModHandler & modHandler):
 			registerString("core", {"core.randtvrn", index}, firstLine);
 	}
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/GENRLTXT.TXT"), modHandler);
+		CLegacyConfigParser parser(TextPath::builtin("DATA/GENRLTXT.TXT"), modHandler, CLegacyConfigParser::EFormat::TEXT);
 		parser.endLine();
 		size_t index = 0;
 		do
@@ -200,7 +202,7 @@ CGeneralTextHandler::CGeneralTextHandler(const CModHandler & modHandler):
 		while (parser.endLine());
 	}
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/HELP.TXT"), modHandler);
+		CLegacyConfigParser parser(TextPath::builtin("DATA/HELP.TXT"), modHandler, CLegacyConfigParser::EFormat::SPREADSHEET);
 		size_t index = 0;
 		do
 		{
@@ -218,7 +220,7 @@ CGeneralTextHandler::CGeneralTextHandler(const CModHandler & modHandler):
 		while (parser.endLine());
 	}
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/SEERHUT.TXT"), modHandler);
+		CLegacyConfigParser parser(TextPath::builtin("DATA/SEERHUT.TXT"), modHandler, CLegacyConfigParser::EFormat::SPREADSHEET);
 
 		//skip header
 		parser.endLine();
@@ -264,7 +266,7 @@ CGeneralTextHandler::CGeneralTextHandler(const CModHandler & modHandler):
 		}
 	}
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/CAMPTEXT.TXT"), modHandler);
+		CLegacyConfigParser parser(TextPath::builtin("DATA/CAMPTEXT.TXT"), modHandler, CLegacyConfigParser::EFormat::TEXT);
 
 		//skip header
 		parser.endLine();
