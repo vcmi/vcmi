@@ -68,6 +68,24 @@ TEST_F(HypnotizeTest, ControllerCanComputeReachabilityOfHypnotizedUnit)
 	EXPECT_TRUE(reachability.isReachable(BattleHex(rightHex + 2)));
 }
 
+TEST_F(HypnotizeTest, HypnotizedUnitIgnoresQuicksandHiddenFromItsController)
+{
+	startGame();
+	startBattle();
+	CStack * hypnotized = addStack(BattleSide::DEFENDER, creatureByName("vcmi-test:testSoulStealer"), BattleHex(rightHex), 10);
+	const CStack * formerAlly = addStack(BattleSide::DEFENDER, creatureByName("vcmi-test:testSoulStealer"), BattleHex(rightHex + 3), 10);
+	// every way out passes the defender's quicksand, which the attacking player that controls the unit can not see
+	const BattleHexArray neighbours = BattleHex(rightHex).getNeighbouringTiles();
+	for(const auto & hex : neighbours)
+		addQuicksand(hex);
+	hypnotize(hypnotized);
+	beginCombat();
+
+	EXPECT_TRUE(attackFrom(hypnotized, formerAlly->getPosition(), BattleHex(rightHex + 2)));
+	EXPECT_NE(hypnotized->getPosition(), BattleHex(rightHex)) << "the unit moves and is stopped by the quicksand";
+	EXPECT_NE(hypnotized->getPosition(), BattleHex(rightHex + 2));
+}
+
 TEST_F(HypnotizeTest, HypnotizedRandomCasterBuffsUnitsOfItsController)
 {
 	startGame();

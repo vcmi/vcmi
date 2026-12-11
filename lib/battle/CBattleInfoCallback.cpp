@@ -735,8 +735,8 @@ bool CBattleInfoCallback::battleCanAttackFromHex(const BattleHexArray & availabl
 	{
 		if (!attacker->hasBonusOfType(BonusType::FLYING))
 		{
-			// a unit whose side is hidden from us, such as one lost to Hypnotize, is judged by our own knowledge
-			const BattleSide perspective = battleDoWeKnowAbout(attacker->unitSide()) ? attacker->unitSide() : battleGetMySide();
+			// a unit controlled by another player, including a hypnotized one, is judged by our own knowledge
+			const BattleSide perspective = battleDoWeKnowAbout(attacker->controllingSide()) ? attacker->controllingSide() : battleGetMySide();
 			const auto stoppers = getStoppers(perspective);
 			const bool oneHexMove = LIBRARY->engineSettings()->getBoolean(EGameSettings::COMBAT_ONE_HEX_TRIGGERS_OBSTACLES)
 				&& (fromHex == attacker->occupiedHex() || attacker->getPosition() == attacker->occupiedHex(fromHex));
@@ -1553,8 +1553,7 @@ ReachabilityInfo CBattleInfoCallback::getReachability(const ReachabilityInfo::Pa
 {
 	if(params.perspective != BattleSide::ALL_KNOWING && !battleDoWeKnowAbout(params.perspective))
 	{
-		// we can't see what the unit's side knows, e.g. hidden obstacles, when it is an enemy unit
-		// or a unit that its side lost to Hypnotize, so our own knowledge is used instead
+		// we can't see what the controller of an enemy unit knows, e.g. hidden obstacles, so our own knowledge is used instead
 		ReachabilityInfo::Parameters ownParams = params;
 		ownParams.perspective = battleGetMySide();
 		return getReachability(ownParams);
