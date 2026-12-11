@@ -16,10 +16,12 @@
 #include "../TurnTimerHandler.h"
 
 #include "../../lib/CStack.h"
+#include "../../lib/IGameSettings.h"
 #include "../../lib/battle/CBattleInfoCallback.h"
 #include "../../lib/battle/IBattleState.h"
 #include "../../lib/battle/actions/AutomaticActions.h"
 #include "../../lib/bonuses/BonusParameters.h"
+#include "../../lib/callback/IGameInfoCallback.h"
 #include "../../lib/callback/GameRandomizer.h"
 #include "../../lib/entities/building/TownFortifications.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
@@ -127,12 +129,23 @@ void BattleFlowProcessor::onTacticsEnded(const CBattleInfoCallback & battle)
 	if (owner->checkBattleStateChanges(battle))
 		return;
 
-	startNextRound(battle, true);
+	if (!startNextRound(battle, true))
+		return;
+
 	activateNextStack(battle);
 }
 
-void BattleFlowProcessor::startNextRound(const CBattleInfoCallback & battle, bool isFirstRound)
+bool BattleFlowProcessor::startNextRound(const CBattleInfoCallback & battle, bool isFirstRound)
 {
+	// Prevent endless battles (e.g. two sides that can not damage each other) from blocking the game forever
+	const int maxRounds = gameHandler->gameInfo().getSettings().getInteger(EGameSettings::COMBAT_MAX_ROUNDS);
+	if(!isFirstRound && maxRounds > 0 && battle.battleGetRound() >= maxRounds)
+	{
+		logGlobal->warn("Battle reached round limit of %d rounds, ending it as a defender victory", maxRounds);
+		owner->setBattleResult(battle, EBattleResult::NORMAL, BattleSide::DEFENDER);
+		return false;
+	}
+
 	BattleNextRound bnr;
 	bnr.battleID = battle.getBattle()->getBattleID();
 	logGlobal->debug("Next round starts");
@@ -154,6 +167,8 @@ void BattleFlowProcessor::startNextRound(const CBattleInfoCallback & battle, boo
 			if(stack->alive())
 				owner->processBattleEventTriggers(battle, BattleEventType::ROUND_START, stack, nullptr);
 	}
+
+	return true;
 }
 
 const CStack * BattleFlowProcessor::getNextStack(const CBattleInfoCallback & battle)
@@ -212,7 +227,8 @@ void BattleFlowProcessor::activateNextStack(const CBattleInfoCallback & battle)
 		// or frozen - keep starting new rounds, as H3 does, until an effect expires and some unit can act
 		while (!next)
 		{
-			startNextRound(battle, false);
+			if (!startNextRound(battle, false))
+				return;
 
 			// round start triggers (e.g. damage-over-time battle event scripts) may have killed the last
 			// units of a side - end the battle now instead of giving a turn to a surviving stack
