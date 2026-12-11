@@ -186,7 +186,7 @@
     <message>
         <location filename="../modManager/cdownloadmanager_moc.cpp" line="171"/>
         <source>Failed to copy file %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося скопіювати файл %1</translation>
     </message>
 </context>
 <context>
@@ -419,10 +419,10 @@
     <message numerus="yes">
         <location filename="../modManager/cmodlistview_moc.cpp" line="885"/>
         <source>Downloading %n mods. %p% (%v MB out of %m MB) finished</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Завантаження %n модифікації. Завершено %p% (%v МБ з %m МБ)</numerusform>
+            <numerusform>Завантаження %n модифікацій. Завершено %p% (%v МБ з %m МБ)</numerusform>
+            <numerusform>Завантаження %n модифікацій. Завершено %p% (%v МБ з %m МБ)</numerusform>
         </translation>
     </message>
     <message>
@@ -483,7 +483,7 @@ Please report this issue to developers</source>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1317"/>
         <source>Invalid file selected</source>
-        <translation>Обрано невірний файл</translation>
+        <translation>Обрано неправильний файл</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1317"/>
@@ -544,14 +544,16 @@ Reason: %2</source>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1570"/>
         <source>Mods disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Модифікації вимкнено</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1571"/>
         <source>Following mods were disabled due to changes in installed mods:
 
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Такі модифікації вимкнено через зміни у встановлених модифікаціях:
+
+%1</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1632"/>
@@ -609,87 +611,87 @@ Reason: %2</source>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="363"/>
         <source>Last updated</source>
-        <translation type="unfinished"></translation>
+        <translation>Останнє оновлення</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="366"/>
         <source>Installed size</source>
-        <translation type="unfinished"></translation>
+        <translation>Розмір після встановлення</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="381"/>
         <source>GitHub repository</source>
-        <translation type="unfinished"></translation>
+        <translation>Репозиторій GitHub</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="384"/>
         <source>GitHub stars</source>
-        <translation type="unfinished"></translation>
+        <translation>Зірки на GitHub</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="391"/>
         <source>Not compatible with this VCMI version</source>
-        <translation type="unfinished"></translation>
+        <translation>Несумісна з цією версією VCMI</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="395"/>
         <source>%1 or newer</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 або новіша</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="397"/>
         <source>up to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>до %1</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="399"/>
         <source>%1 - %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 - %2</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="411"/>
         <source>%1, complete</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: перекладено повністю</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="413"/>
         <source>%1, %2% translated</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: перекладено %2%</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="415"/>
         <source>%1, available</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: доступно</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="417"/>
         <source>Translation</source>
-        <translation type="unfinished">Переклад</translation>
+        <translation>Переклад</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="432"/>
         <source>This translation cannot be enabled because it is for a different language than the one selected in settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Цей переклад не можна увімкнути, бо він призначений для іншої мови, ніж вибрана в налаштуваннях.</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="433"/>
         <source>This mod cannot be enabled because these required mods are missing</source>
-        <translation type="unfinished"></translation>
+        <translation>Цю модифікацію не можна увімкнути, бо бракує таких потрібних модифікацій</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="434"/>
         <source>This mod cannot be installed because these required mods are missing</source>
-        <translation type="unfinished"></translation>
+        <translation>Цю модифікацію не можна встановити, бо бракує таких потрібних модифікацій</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="435"/>
         <source>This is a submod. It cannot be installed or uninstalled separately from its parent mod.</source>
-        <translation type="unfinished"></translation>
+        <translation>Це підмодифікація. Її не можна встановити чи видалити окремо від батьківської модифікації.</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="451"/>
         <source>This mod failed automatic validation and may not work correctly.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ця модифікація не пройшла автоматичної перевірки й може працювати некоректно.</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="931"/>
@@ -709,12 +711,18 @@ This usually happens on older systems, such as Windows 7, that are missing recen
 However, it may also mean that someone is tampering with your internet connection, for example on a public Wi-Fi network. In that case, downloaded files could be replaced with harmful ones.
 
 Do you want to turn off this check and try again? You can turn it back on at any time in launcher settings, using the &quot;Ignore SSL errors&quot; option.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI не вдалося підтвердити, що з&apos;єднання встановлено зі справжнім сервером завантажень.
+
+Зазвичай таке трапляється на старіших системах, як-от Windows 7, яким бракує останніх оновлень безпеки.
+
+Однак це може також означати, що хтось втручається у ваше інтернет-з&apos;єднання, наприклад у публічній мережі Wi-Fi. У такому разі завантажені файли можуть бути підмінені шкідливими.
+
+Вимкнути цю перевірку й спробувати знову? Її можна будь-коли знову ввімкнути в налаштуваннях лаунчера параметром &quot;Ігнорувати помилки SSL&quot;.</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1016"/>
         <source>Unable to verify download server</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося перевірити сервер завантажень</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1682"/>
@@ -955,22 +963,22 @@ Fullscreen Exclusive Mode - the game will cover the entirety of your screen and 
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="497"/>
         <source>Sharpening strength for the xBRZ + Sharpen upscaling filters</source>
-        <translation type="unfinished"></translation>
+        <translation>Сила різкості для фільтрів масштабування xBRZ + Sharpen</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="535"/>
         <source>xBRZ x2 + Sharpen</source>
-        <translation type="unfinished"></translation>
+        <translation>xBRZ x2 + Sharpen</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="545"/>
         <source>xBRZ x3 + Sharpen</source>
-        <translation type="unfinished"></translation>
+        <translation>xBRZ x3 + Sharpen</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="555"/>
         <source>xBRZ x4 + Sharpen</source>
-        <translation type="unfinished"></translation>
+        <translation>xBRZ x4 + Sharpen</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="630"/>
@@ -985,22 +993,22 @@ Fullscreen Exclusive Mode - the game will cover the entirety of your screen and 
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="819"/>
         <source>HTTP proxy</source>
-        <translation type="unfinished"></translation>
+        <translation>HTTP-проксі</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="826"/>
         <source>Open help</source>
-        <translation type="unfinished"></translation>
+        <translation>Відкрити довідку</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="833"/>
         <source>Proxy server used for downloads, for example http://host:port or socks5h://host:port. If empty, proxy from environment variables is used</source>
-        <translation type="unfinished"></translation>
+        <translation>Проксі-сервер для завантажень, наприклад http://host:port або socks5h://host:port. Якщо поле порожнє, використовується проксі зі змінних середовища</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1198"/>
         <source>Check for VCMI updates on startup</source>
-        <translation type="unfinished"></translation>
+        <translation>Перевіряти оновлення VCMI під час запуску</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1278"/>
@@ -1380,7 +1388,7 @@ Fullscreen Exclusive Mode - the game will cover the entirety of your screen and 
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="318"/>
         <source>You can manually copy Maps, Data, and Mp3 folders from the original game directory to the VCMI data directory shown below</source>
-        <translation>Ви можете самостійно скопіювати папки Maps, Data та Mp3 з оригінального каталогу гри до каталогу даних VCMI, показаного нижче</translation>
+        <translation>Ви можете самостійно скопіювати теки Maps, Data та Mp3 з оригінальної теки гри до теки даних VCMI, показаного нижче</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="337"/>
@@ -1448,7 +1456,7 @@ Fullscreen Exclusive Mode - the game will cover the entirety of your screen and 
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="819"/>
         <source>A feature-rich expansion that expands gameplay with one alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells</source>
-        <translation>Насичене розширенням, яке доповнює ігровий процес альтернативною істотою для кожного з 9 стандартних міст, а також новими нейтральними істотами, банками істот, навичками та закляттями</translation>
+        <translation>Насичене розширення, яке доповнює ігровий процес альтернативною істотою для кожного з 9 стандартних міст, а також новими нейтральними істотами, банками істот, навичками та закляттями</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="824"/>
@@ -1670,7 +1678,7 @@ You need to select the offline GOG installer.</source>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="482"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="684"/>
         <source>Invalid file selected</source>
-        <translation>Обрано невірний файл</translation>
+        <translation>Обрано неправильний файл</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="489"/>
@@ -1682,7 +1690,7 @@ You need to select the offline GOG installer.</source>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="509"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="697"/>
         <source>Invalid data file</source>
-        <translation>Невірний файл даних</translation>
+        <translation>Недійсний файл даних</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
@@ -1719,17 +1727,17 @@ You need to select the offline GOG installer.</source>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="803"/>
         <source>Adds interface and gameplay improvements such as a better interface for random maps, revisit and search buttons for the adventure map, quick exchange for heroes, bonus and immunity icons, and actions in battle</source>
-        <translation>Додає покращення інтерфейсу та ігрового процесу, такі як зручніший інтерфейс для випадкових карт, кнопки повернення та пошуку на карті пригод, швидкий обмін між героями, іконки бонусів та імунітетів, а також дії в бою</translation>
+        <translation>Додає покращення інтерфейсу та ігрового процесу, такі як зручніший інтерфейс для випадкових мап, кнопки повторного відвідування та пошуку на мапі пригод, швидкий обмін між героями, значки бонусів та імунітетів, а також дії в бою</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="809"/>
         <source>A polished fan-made expansion that adds Cove, Factory and Bulwark towns, new campaigns, heroes, artifacts, map objects, Interference and Runes skills, balance fixes and new terrains while staying faithful to Heroes III</source>
-        <translation>Допрацьоване фанатське розширення, що додає міста Причал, Фабрика та Бастіон, нові кампанії, героїв, артефакти, об&apos;єкти карти, навички Втручання та Рун, виправлення балансу та нові типи місцевості, зберігаючи при цьому дух Heroes III</translation>
+        <translation>Допрацьоване фанатське розширення, що додає міста Причал, Фабрика та Кронверк, нові кампанії, героїв, артефакти, об&apos;єкти мапи, навички Завади та Руни, виправлення балансу та нові типи місцевості, зберігаючи при цьому дух Heroes III</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="814"/>
         <source>Deepens Heroes III with Commanders, stack experience, stack artifacts, many new hero and commander artifacts, extra progression systems and interactive adventure map objects</source>
-        <translation>Поглиблює Heroes III, додаючи Командирів, досвід для загонів, артефакти для загонів, багато нових артефактів для героїв та командирів, додаткові системи прогресії та інтерактивні об&apos;єкти на карті пригод</translation>
+        <translation>Поглиблює Heroes III, додаючи Командирів, досвід для загонів, артефакти для загонів, багато нових артефактів для героїв та командирів, додаткові системи прогресії та інтерактивні об&apos;єкти на мапі пригод</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="828"/>
@@ -1739,7 +1747,7 @@ You need to select the offline GOG installer.</source>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="829"/>
         <source>A fan-made expansion inspired by Heroes V that adds alternate creature upgrades, Light and Dark Magic, Gating, a higher secondary skill cap and redesigned Conflux gameplay to Heroes III</source>
-        <translation>Фанатське розширення, натхненне Heroes V, яке додає до Heroes III альтернативні покращення істот, Світлу та Темну магію, Портали, збільшений ліміт другорядних навичок та перероблений ігровий процес Слияния</translation>
+        <translation>Фанатське розширення, натхненне Heroes V, яке додає до Heroes III альтернативні покращення істот, Світлу та Темну магію, Портали, збільшений ліміт вторинних навичок та перероблений ігровий процес Злиття Стихій</translation>
     </message>
 </context>
 <context>
@@ -1747,27 +1755,27 @@ You need to select the offline GOG installer.</source>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="42"/>
         <source>HD Edition installation found!</source>
-        <translation type="unfinished"></translation>
+        <translation>Знайдено інсталяцію HD Edition!</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="42"/>
         <source>Heroes III HD Edition installation was found. Install HD graphics mod using this installation?</source>
-        <translation type="unfinished"></translation>
+        <translation>Знайдено інсталяцію Heroes III HD Edition. Встановити з неї модифікацію HD-графіки?</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="49"/>
         <source>Select Directory with HD Edition (Steam folder)</source>
-        <translation>Виберіть каталог з HD Edition (у папці Steam)</translation>
+        <translation>Виберіть теку з HD Edition (у теці Steam)</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="58"/>
         <source>Invalid folder</source>
-        <translation>Невірна папка</translation>
+        <translation>Неправильна тека</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="58"/>
         <source>The selected folder does not contain HOMM3 2.0.exe! Please select the HD Edition installation folder.</source>
-        <translation>Вибрана папка не містить файл HOMM3 2.0.exe! Будь ласка, оберіть папку з інсталяцією HD Edition.</translation>
+        <translation>Вибрана тека не містить файл HOMM3 2.0.exe! Будь ласка, оберіть теку з інсталяцією HD Edition.</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="110"/>
@@ -2082,7 +2090,7 @@ Bin (%n байтів):
     <message>
         <location filename="../mainwindow_moc.cpp" line="470"/>
         <source>mod archive</source>
-        <translation type="unfinished"></translation>
+        <translation>архів модифікації</translation>
     </message>
     <message>
         <location filename="../mainwindow_moc.cpp" line="481"/>
@@ -2131,12 +2139,12 @@ Bin (%n байтів):
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="238"/>
         <source>Mod is not located in user data directory and can not be managed by launcher</source>
-        <translation type="unfinished"></translation>
+        <translation>Модифікація розташована поза текою даних користувача, тому лаунчер не може нею керувати</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="242"/>
         <source>Mod directory is a git repository and can not be managed by launcher</source>
-        <translation type="unfinished"></translation>
+        <translation>Тека модифікації є git-репозиторієм, тому лаунчер не може нею керувати</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="260"/>
@@ -2157,7 +2165,7 @@ Bin (%n байтів):
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="270"/>
         <source>Can not enable translation mod for a different language!</source>
-        <translation>Не можливо увімкнути мод перекладу для іншої мови!</translation>
+        <translation>Неможливо увімкнути модифікацію перекладу для іншої мови!</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="275"/>
@@ -2182,12 +2190,12 @@ Bin (%n байтів):
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="332"/>
         <source>Failed to remove directory %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося видалити теку %1</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="335"/>
         <source>Failed to create directory %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося створити теку %1</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="367"/>
@@ -2197,7 +2205,7 @@ Bin (%n байтів):
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="374"/>
         <source>Failed to replace directory %1. Close all applications that may be using it, such as file explorer, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося замінити теку %1. Закрийте всі програми, які можуть її використовувати (наприклад, файловий менеджер), і спробуйте знову.</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="401"/>
@@ -2483,7 +2491,7 @@ Reason: %2</source>
         <location filename="../startGame/StartGameTab.cpp" line="257"/>
         <location filename="../startGame/StartGameTab.cpp" line="262"/>
         <source>Check for Updates</source>
-        <translation type="unfinished"></translation>
+        <translation>Перевірити оновлення</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="815"/>
@@ -2529,7 +2537,7 @@ Reason: %2</source>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="320"/>
         <source>Select files (configs, mods, saves, maps, campaigns, gog files) to install...</source>
-        <translation>Виберіть файли (конфігурації, моди, збереження, карти, кампанії, файли gog) для встановлення...</translation>
+        <translation>Виберіть файли (конфігурації, модифікації, збереження, мапи, кампанії, файли gog) для встановлення...</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="329"/>
@@ -2549,22 +2557,22 @@ Reason: %2</source>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="249"/>
         <source>Checking for Updates...</source>
-        <translation type="unfinished"></translation>
+        <translation>Перевірка оновлень...</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="253"/>
         <source>Could not check for updates</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося перевірити оновлення</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="263"/>
         <source>Update to %1 Available</source>
-        <translation type="unfinished"></translation>
+        <translation>Доступне оновлення до %1</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="289"/>
         <source>VCMI could not contact the update server. Make sure that you are connected to the internet and try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI не вдалося зв&apos;язатися із сервером оновлень. Переконайтеся, що ви підключені до інтернету, і спробуйте пізніше.</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="308"/>
@@ -2658,7 +2666,7 @@ Reason: %2</source>
 </source>
         <translation>Ця опція дозволяє імпортувати додаткові файли даних у вашу інсталяцію VCMI. Наразі підтримуються такі варіанти:
 
- - Карти Heroes III (.h3m або .vmap).
+ - Мапи Heroes III (.h3m або .vmap).
  - Кампанії Heroes III (.h3c або .vcmp).
  - Хроніки Героїв за допомогою офлайн-інсталяторів з GOG.com (.exe).
  - Модифікації VCMI в форматі zip (.zip).
@@ -2684,7 +2692,7 @@ Reason: %2</source>
 WARNING: In some cases, updated versions of mods may not be compatible with your existing saves. You may want to postpone mod update until you finish any of your ongoing games.</source>
         <translation>Нові версії деяких модифікацій, які ви встановили, тепер доступні у репозиторії модифікацій. Скористайтеся цією опцією, щоб автоматично оновити всі ваші модифікації до останньої версії.
 
-УВАГА: У деяких випадках оновлені версії модифікацій можуть бути несумісними з вашими існуючими збереженнями. Можливо, ви схочете відкласти оновлення модів, поки не завершите поточні ігри.</translation>
+УВАГА: У деяких випадках оновлені версії модифікацій можуть бути несумісними з вашими існуючими збереженнями. Можливо, ви схочете відкласти оновлення модифікацій, поки не завершите поточні ігри.</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="507"/>
@@ -2700,7 +2708,7 @@ To import Heroes Chronicles, download offline backup installer of each chronicle
 To resolve this problem, please copy missing mp3 files from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
         <translation>Виявлено, що у вашій інсталяції VCMI відсутні музичні файли Heroes III. VCMI буде працювати, але музика в грі не буде доступна.
 
-Щоб вирішити цю проблему, скопіюйте відсутні mp3-файли з Heroes III до каталогу даних VCMI вручну або переінсталюйте VCMI та повторно імпортуйте файли даних Heroes III.</translation>
+Щоб вирішити цю проблему, скопіюйте відсутні mp3-файли з Heroes III до теки даних VCMI вручну або переінсталюйте VCMI та повторно імпортуйте файли даних Heroes III.</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="531"/>
@@ -2709,7 +2717,7 @@ To resolve this problem, please copy missing mp3 files from Heroes III to VCMI d
 To resolve this problem, please copy VIDEO.VID file from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
         <translation>Виявлено, що у вашій інсталяції VCMI відсутні відеофайли Heroes III. VCMI буде працювати, але ігрові відеоролики будуть недоступні.
 
-Щоб вирішити цю проблему, скопіюйте файл VIDEO.VID з папки Heroes III до каталогу даних VCMI вручну або переінсталюйте VCMI та повторно імпортуйте файли даних Heroes III.</translation>
+Щоб вирішити цю проблему, скопіюйте файл VIDEO.VID з теки Heroes III до теки даних VCMI вручну або переінсталюйте VCMI та повторно імпортуйте файли даних Heroes III.</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="542"/>
@@ -2727,14 +2735,14 @@ To resolve this problem, please reinstall game and reimport data files using sup
 To resolve this problem, please copy missing data files from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
         <translation>Виявлено, що у вашій інсталяції VCMI відсутні деякі файли даних з гри Heroes III: Armageddon&apos;s Blade. VCMI буде працювати, але кампанії Armageddon&apos;s Blade будуть недоступні.
 
-Щоб вирішити цю проблему, скопіюйте відсутні файли даних з Heroes III до каталогу даних VCMI вручну або переінсталюйте VCMI та повторно імпортуйте файли даних Heroes III.</translation>
+Щоб вирішити цю проблему, скопіюйте відсутні файли даних з Heroes III до теки даних VCMI вручну або переінсталюйте VCMI та повторно імпортуйте файли даних Heroes III.</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="564"/>
         <source>To improve graphics quality in VCMI, you can install files from the official Heroes III HD version on Steam.Select the Heroes HD folder from Steam.
 
 After installation, you need to set the upscaling filter to x2 or higher in order to actually see the HD graphics.</source>
-        <translation>Щоб поліпшити якість графіки в VCMI, ви можете імпортувати файли з офіційної версії Heroes III HD Edition у Steam. Виберіть папку Heroes HD у Steam.
+        <translation>Щоб поліпшити якість графіки в VCMI, ви можете імпортувати файли з офіційної версії Heroes III HD Edition у Steam. Виберіть теку Heroes HD у Steam.
 
 Після встановлення вам потрібно встановити фільтр масштабування на x2 або вище, щоб побачити HD-графіку.</translation>
     </message>
@@ -2748,7 +2756,7 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
         <location filename="../startGame/StartGameTab.cpp" line="603"/>
         <location filename="../startGame/StartGameTab.cpp" line="612"/>
         <source>Failed to import preset - data in clipboard does not looks like mod preset!</source>
-        <translation>Не вдалося імпортувати профіль — дані в буфері обміну не схожі на профіль модів!</translation>
+        <translation>Не вдалося імпортувати профіль — дані в буфері обміну не схожі на профіль модифікацій!</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="628"/>
@@ -2789,98 +2797,98 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateView.ui" line="50"/>
         <source>Changelog</source>
-        <translation type="unfinished">Зміни</translation>
+        <translation>Зміни</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.ui" line="85"/>
         <source>Back</source>
-        <translation type="unfinished">Назад</translation>
+        <translation>Назад</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.ui" line="105"/>
         <source>Full Changelog</source>
-        <translation type="unfinished"></translation>
+        <translation>Повний список змін</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="51"/>
         <source>VCMI %1 is available. You have %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Доступна версія VCMI %1. У вас встановлено %2.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="61"/>
         <source>Your browser will download the installer. Run it once the download finishes: it will close VCMI and update it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваш браузер завантажить інсталятор. Запустіть його після завантаження: він закриє й оновить VCMI.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="62"/>
         <location filename="../updates/UpdateView.cpp" line="74"/>
         <source>Download Update</source>
-        <translation type="unfinished"></translation>
+        <translation>Завантажити оновлення</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="66"/>
         <source>Your browser will download the update as a ZIP archive. Close VCMI, then extract the archive into your VCMI folder, replacing existing files.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваш браузер завантажить оновлення як ZIP-архів. Закрийте VCMI, а тоді розпакуйте архів у теку VCMI із заміною наявних файлів.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="68"/>
         <source>Your browser will download the update as an APK file. Open it to install the update over the current version. Android may ask you to allow your browser to install apps.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваш браузер завантажить оновлення як APK-файл. Відкрийте його, щоб установити оновлення поверх поточної версії. Android може попросити дозволити браузеру встановлювати застосунки.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="70"/>
         <source>Your browser will download a disk image. Close VCMI, open it and replace your current VCMI app with the one inside.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваш браузер завантажить образ диска. Закрийте VCMI, відкрийте образ і замініть поточний застосунок VCMI тим, що всередині.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="72"/>
         <source>Your browser will download the update as an AppImage. Allow it to run as a program, for example with &apos;chmod +x&apos;, and start it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваш браузер завантажить оновлення як AppImage. Дозвольте запускати його як програму, наприклад командою &apos;chmod +x&apos;, і запустіть.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="78"/>
         <source>Open Store</source>
-        <translation type="unfinished"></translation>
+        <translation>Відкрити магазин</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="82"/>
         <source>Update VCMI in Google Play. Google Play releases updates gradually, so the new version may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Оновіть VCMI в Google Play. Google Play випускає оновлення поступово, тож нова версія може з&apos;явитися там лише за кілька днів.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="87"/>
         <source>Update VCMI in your F-Droid app. F-Droid builds new versions itself, so the update may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Оновіть VCMI у застосунку F-Droid. F-Droid збирає нові версії самостійно, тож оновлення може з&apos;явитися там лише за кілька днів.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="91"/>
         <source>Update VCMI in the TestFlight app. New versions may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Оновіть VCMI у застосунку TestFlight. Нові версії можуть з&apos;явитися там лише за кілька днів.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="96"/>
         <source>Update VCMI in your software center or with &apos;flatpak update eu.vcmi.VCMI&apos;. New versions may take a few days to appear on Flathub.</source>
-        <translation type="unfinished"></translation>
+        <translation>Оновіть VCMI у центрі програм або командою &apos;flatpak update eu.vcmi.VCMI&apos;. Нові версії можуть з&apos;явитися на Flathub лише за кілька днів.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="101"/>
         <source>Update VCMI with the package manager of your distribution. Some distributions take a long time to ship new versions.</source>
-        <translation type="unfinished"></translation>
+        <translation>Оновіть VCMI менеджером пакунків вашого дистрибутива. Деякі дистрибутиви постачають нові версії зі значною затримкою.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="103"/>
         <source>Update VCMI the same way you installed it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Оновіть VCMI так само, як установлювали.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="105"/>
         <source>Open Download Page</source>
-        <translation type="unfinished"></translation>
+        <translation>Відкрити сторінку завантаження</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="113"/>
         <source>Your saves, settings and mods are kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваші збереження, налаштування та модифікації залишаться.</translation>
     </message>
 </context>
 </TS>
