@@ -323,6 +323,8 @@ public:
 	void checkVictoryLossConditionsForPlayer(PlayerColor player);
 	void checkVictoryLossConditions(const std::set<PlayerColor> & playerColors);
 	void checkVictoryLossConditionsForAll();
+	/// Returns true if no player is still in game, and shuts the server down unless a human won
+	bool checkNoPlayersLeftInGame();
 
 	vstd::RNG & getRandomGenerator() override;
 

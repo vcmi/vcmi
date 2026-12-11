@@ -4012,21 +4012,28 @@ void CGameHandler::checkVictoryLossConditionsForPlayer(PlayerColor player)
 			}
 			checkVictoryLossConditions(playerColors);
 
-			bool hasAlivePlayers = false;
-			for (auto pc : playerColors)
-				if (gameInfo().getPlayerState(pc)->status == EPlayerStatus::INGAME)
-					hasAlivePlayers = true;
-
-			// everyone lost (e.g. time runs out)
-			if (!hasAlivePlayers)
-				gameServer().setState(EServerState::SHUTDOWN);
-
 			// give turn to next player(s)
 			// FIXME: this may cause multiple calls to resumeTurnOrder if multiple players lose in chain reaction
-			if(gameServer().getState() != EServerState::SHUTDOWN)
+			if(!checkNoPlayersLeftInGame() && gameServer().getState() != EServerState::SHUTDOWN)
 				turnOrder->resumeTurnOrder();
 		}
 	}
+}
+
+bool CGameHandler::checkNoPlayersLeftInGame()
+{
+	bool humanWon = false;
+	for(const auto & [color, state] : gameState().players)
+	{
+		if(state.status == EPlayerStatus::INGAME)
+			return false;
+		humanWon |= state.status == EPlayerStatus::WINNER && state.isHuman();
+	}
+
+	// everyone lost (e.g. time runs out); victory of a human player has already decided whether the server shuts down
+	if(!humanWon)
+		gameServer().setState(EServerState::SHUTDOWN);
+	return true;
 }
 
 void CGameHandler::getVictoryLossMessage(PlayerColor player, const EVictoryLossCheckResult & victoryLossCheckResult, InfoWindow & out) const
