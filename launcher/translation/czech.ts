@@ -767,32 +767,32 @@ Chcete tuto kontrolu vypnout a zkusit to znovu? Kdykoli ji můžete znovu zapnou
         <translation>Vypnuto</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="420"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="437"/>
         <source>Artificial Intelligence</source>
         <translation>Umělá inteligence</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="589"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="606"/>
         <source>Interface Scaling</source>
         <translation>Škálování rozhraní</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1391"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1408"/>
         <source>Neutral AI in battles</source>
         <translation>Neutrální AI v bitvách</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="938"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="955"/>
         <source>Enemy AI in battles</source>
         <translation>Nepřátelská AI v bitvách</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="975"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="992"/>
         <source>Additional repository</source>
         <translation>Další repozitáře</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="476"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="493"/>
         <source>Adventure Map Allies</source>
         <translation>Spojenci na mapě světa</translation>
     </message>
@@ -802,69 +802,69 @@ Chcete tuto kontrolu vypnout a zkusit to znovu? Kdykoli ji můžete znovu zapnou
         <translation>Port online lobby</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1256"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1273"/>
         <source>Autocombat AI in battles</source>
         <translation>AI automatického boje v bitvách</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="348"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="365"/>
         <source>Sticks Sensitivity</source>
         <translation>Citlivost páček</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1303"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1320"/>
         <source>Automatic (Linear)</source>
         <translation>Automaticky (Lineárně)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="754"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="771"/>
         <source>Haptic Feedback</source>
         <translation>Zpětná odezva</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="909"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="926"/>
         <source>Software Cursor</source>
         <translation>Softwarový kurzor</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="520"/>
-        <location filename="../settingsView/csettingsview_moc.ui" line="675"/>
-        <location filename="../settingsView/csettingsview_moc.ui" line="922"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="537"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="692"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="939"/>
         <source>Automatic</source>
         <translation>Automaticky</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="334"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="351"/>
         <source>Mods Validation</source>
         <translation>Validace modifikací</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1441"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1458"/>
         <source>Config editor</source>
         <translation>Editor konfigurací</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="466"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="483"/>
         <source>Open editor</source>
         <translation>Otevřít editor</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="525"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="542"/>
         <source>None</source>
         <translation>Nic</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="530"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="547"/>
         <source>xBRZ x2</source>
         <translation>xBRZ x2</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="540"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="557"/>
         <source>xBRZ x3</source>
         <translation>xBRZ x3</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="550"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="567"/>
         <source>xBRZ x4</source>
         <translation>xBRZ x4</translation>
     </message>
@@ -874,22 +874,22 @@ Chcete tuto kontrolu vypnout a zkusit to znovu? Kdykoli ji můžete znovu zapnou
         <translation>Plné</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="945"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="962"/>
         <source>Allow portrait mode</source>
         <translation>Povolit zobrazení na výšku</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1066"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1083"/>
         <source>Use scalable fonts</source>
         <translation>Použít škálovatelná písma</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1398"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1415"/>
         <source>Online Lobby address</source>
         <translation>Adresa online lobby</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="699"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="716"/>
         <source>Handle back as right mouse button</source>
         <translation>Funkci tlačítka zpět namapovat na pravé tlačítko myši</translation>
     </message>
@@ -899,17 +899,16 @@ Chcete tuto kontrolu vypnout a zkusit to znovu? Kdykoli ji můžete znovu zapnou
         <translation>Škálování kurzoru</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="988"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1005"/>
         <source>Scalable</source>
         <translation>Škálovatelné</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="620"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="637"/>
         <source>Miscellaneous</source>
         <translation>Ostatní</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1499"/>
         <source>Select a display mode for the game
 
 Windowed - the game will run inside a window that covers part of your screen.
@@ -917,7 +916,7 @@ Windowed - the game will run inside a window that covers part of your screen.
 Borderless Windowed Mode - the game will run in a full-screen window, matching your screen&apos;s resolution.
 
 Fullscreen Exclusive Mode - the game will cover the entirety of your screen and will use selected resolution.</source>
-        <translation>Vyberte režim zobrazení hry
+        <translation type="vanished">Vyberte režim zobrazení hry
 
 Okno - hra poběží v okně, které pokryje část vaší obrazovky.
 
@@ -926,17 +925,17 @@ Celá obrazovka bez okrajů - hra poběží v okně na celou obrazovku, přizpů
 Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané rozlišení.</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="344"/>
         <source>Font Scaling (experimental)</source>
         <translation>Škálování písma (experimentální)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1047"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1064"/>
         <source>Original</source>
         <translation>Původní</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="744"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="761"/>
         <source>Upscaling Filter</source>
         <translation>Filtr škálování</translation>
     </message>
@@ -946,102 +945,133 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation>Základní</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="385"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
+        <source>On-screen keyboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
+        <source>Open Android settings to allow the on-screen keyboard while a physical keyboard is connected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="330"/>
+        <source>Open keyboard settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="402"/>
         <source>Ignore mute switch</source>
         <translation>Ignorovat přepínač ztlumení</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="437"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="454"/>
         <source>Full mod extraction</source>
         <translation>Úplné rozbalení modifikací</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="497"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="514"/>
         <source>Sharpening strength for the xBRZ + Sharpen upscaling filters</source>
         <translation>Síla doostření pro filtry škálování xBRZ + doostření</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="535"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="552"/>
         <source>xBRZ x2 + Sharpen</source>
         <translation>xBRZ x2 + doostření</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="545"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="562"/>
         <source>xBRZ x3 + Sharpen</source>
         <translation>xBRZ x3 + doostření</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="555"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="572"/>
         <source>xBRZ x4 + Sharpen</source>
         <translation>xBRZ x4 + doostření</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="630"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="647"/>
         <source>Show Status in Discord</source>
         <translation>Zobrazovat stav na Discordu</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="706"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="723"/>
         <source>Use Relative Pointer Mode</source>
         <translation>Použít režim relativního ukazatele</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="819"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="836"/>
         <source>HTTP proxy</source>
         <translation>HTTP proxy</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="826"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="843"/>
         <source>Open help</source>
         <translation>Otevřít nápovědu</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="833"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="850"/>
         <source>Proxy server used for downloads, for example http://host:port or socks5h://host:port. If empty, proxy from environment variables is used</source>
         <translation>Proxy server používaný pro stahování, například http://host:port nebo socks5h://host:port. Pokud je pole prázdné, použije se proxy z proměnných prostředí</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1198"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1215"/>
         <source>Check for VCMI updates on startup</source>
         <translation>Kontrolovat aktualizace VCMI při spuštění</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1278"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1266"/>
+        <source>Display mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1295"/>
         <source>Autosaves per game (0 = unlimited)</source>
         <translation>Počet automatických uložení na hru (0 = neomezeně)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1293"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1310"/>
         <source>Nearest</source>
         <translation>Nejbližší</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1298"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1315"/>
         <source>Linear</source>
         <translation>Lineární</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1338"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1355"/>
         <source>Input - Touchscreen</source>
         <translation>Vstup - dotyková obrazovka</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1606"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1516"/>
+        <source>Select a display mode for the game
+
+Windowed - the game will run inside a window that covers part of your screen.
+
+Fullscreen - the game will fill your screen using the desktop resolution.
+
+Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1623"/>
         <source>Save Before Visit</source>
         <translation>Uložit před návštěvou objektu</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="856"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="873"/>
         <source>Adventure Map Enemies</source>
         <translation>Nepřátelé na mapě světa</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="362"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="379"/>
         <source>Show Tutorial again</source>
         <translation>Znovu zobrazit Tutoriál</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="355"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="372"/>
         <source>Reset</source>
         <translation>Restart</translation>
     </message>
@@ -1051,27 +1081,27 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation>Síť</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1016"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1033"/>
         <source>Audio</source>
         <translation>Zvuk</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1492"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1509"/>
         <source>Relative Pointer Speed</source>
         <translation>Relativní rychlost myši</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="968"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="985"/>
         <source>Music Volume</source>
         <translation>Hlasitost hudby</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1371"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1388"/>
         <source>Ignore SSL errors</source>
         <translation>Ignorovat chyby SSL</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1323"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1340"/>
         <source>Input - Mouse</source>
         <translation>Vstup - Myš</translation>
     </message>
@@ -1081,37 +1111,36 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation>Doba dlouhého podržení</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1434"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1451"/>
         <source>Controller Click Tolerance</source>
         <translation>Odchylka klepnutí ovladače</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="685"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="702"/>
         <source>Touch Tap Tolerance</source>
         <translation>Odchylka klepnutí dotykem</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1268"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1285"/>
         <source>Input - Controller</source>
         <translation>Vstup - ovladač</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1364"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1381"/>
         <source>Sound Volume</source>
         <translation>Hlasitost zvuků</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1512"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1529"/>
         <source>Windowed</source>
         <translation>V okně</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1517"/>
         <source>Borderless fullscreen</source>
-        <translation>Celá obrazovka bez okrajů</translation>
+        <translation type="vanished">Celá obrazovka bez okrajů</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1522"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1539"/>
         <source>Exclusive fullscreen</source>
         <translation>Exkluzivní celá obrazovka</translation>
     </message>
@@ -1120,12 +1149,12 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation type="vanished">Limit aut. uložení (0=vypnuto)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="692"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="709"/>
         <source>Downscaling Filter</source>
         <translation>Filtr pro zmenšování</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="337"/>
         <source>Framerate Limit</source>
         <translation>Omezení snímků za sekundu</translation>
     </message>
@@ -1134,12 +1163,12 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation type="vanished">Předpona aut. uložení</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="761"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="778"/>
         <source>Mouse Click Tolerance</source>
         <translation>Odchylka klepnutí myší</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1163"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1180"/>
         <source>Sticks Acceleration</source>
         <translation>Zrychlení páček</translation>
     </message>
@@ -1148,17 +1177,17 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation type="vanished">prázná = předpona - název mapy</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="490"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="507"/>
         <source>Refresh now</source>
         <translation>Obnovit nyní</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="483"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="500"/>
         <source>Default repository</source>
         <translation>Výchozí repozitář</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1285"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1302"/>
         <source>Renderer</source>
         <translation>Vykreslovač</translation>
     </message>
@@ -1168,12 +1197,12 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation>Zapnuto</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1311"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1328"/>
         <source>Reserved screen area</source>
         <translation>Vyhrazená část obrazovky</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="392"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="409"/>
         <source>Heroes III Translation</source>
         <translation>Překlad Heroes III</translation>
     </message>
@@ -1183,7 +1212,7 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation>Zkontrolovat při zapnutí</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1249"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1534"/>
         <source>Fullscreen</source>
         <translation>Celá obrazovka</translation>
     </message>
@@ -1198,12 +1227,12 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation>Jazyk VCMI</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="879"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="896"/>
         <source>Resolution</source>
         <translation>Rozlišení</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="430"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="447"/>
         <source>Autosave</source>
         <translation>Automatické uložení</translation>
     </message>
@@ -1213,7 +1242,7 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation>VSync</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="886"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="903"/>
         <source>Display index</source>
         <translation>Monitor</translation>
     </message>
@@ -1223,12 +1252,12 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation>Síťový port</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1031"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1048"/>
         <source>Video</source>
         <translation>Zobrazení</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1004"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1021"/>
         <source>Show intro</source>
         <translation>Zobrazit intro</translation>
     </message>
@@ -1262,27 +1291,27 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation>EmptyAI – Nebyly nalezeny žádné platné AI knihovny!</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="776"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="782"/>
         <source>Active</source>
         <translation>Aktivní</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="781"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="787"/>
         <source>Disabled</source>
         <translation>Zakázáno</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="782"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="788"/>
         <source>Enable</source>
         <translation>Povolit</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="787"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="793"/>
         <source>Not Installed</source>
         <translation>Nenainstalováno</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="788"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="794"/>
         <source>Install</source>
         <translation>Instalovat</translation>
     </message>
@@ -1357,86 +1386,131 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="53"/>
+        <source>Data Migration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="78"/>
         <source>Heroes III Data</source>
         <translation>Data Heroes III</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="78"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="103"/>
         <source>Mods Preset</source>
         <translation>Předvybrané modifikace</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="127"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="152"/>
         <source>Select your language</source>
         <translation>Vyberte váš jazyk</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="173"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="198"/>
         <source>Have a question? Found a bug? Want to help? Join us!</source>
         <translation>Máte otázku? Našli jste chybu? Chcete pomoct? Připojte se k nám!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="253"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="278"/>
         <source>Locate Heroes III data files</source>
         <translation>Najít soubory dat Heroes III</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="305"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="330"/>
         <source>Use offline installer from gog.com</source>
         <translation>Použít offline instalátor z gog.com</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="318"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="343"/>
         <source>You can manually copy Maps, Data, and Mp3 folders from the original game directory to the VCMI data directory shown below</source>
         <translation>Složky Maps, Data a Mp3 můžete ručně zkopírovat z původní složky hry do níže uvedené datové složky VCMI</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="337"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="362"/>
         <source>Install gog.com files</source>
         <translation>Nainstalovat soubory gog.com</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="482"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="507"/>
         <source>No Heroes III data? Download the free demo to try VCMI</source>
         <translation>Nemáte data Heroes III? Stáhněte si bezplatné demo a vyzkoušejte VCMI</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="498"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="523"/>
         <source>Download Demo</source>
         <translation>Stáhnout demo</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="527"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="552"/>
         <source>Your Heroes III data files have been successfully found.</source>
         <translation>Vaše soubory dat Heroes III byly úspěšně nalezeny.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="739"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="764"/>
         <source>Install a translation of Heroes III in your preferred language</source>
         <translation>Nainstalujte si překlad Heroes III dle preferovaného jazyka</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="396"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="831"/>
+        <source>Transfer existing VCMI data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="844"/>
+        <source>VCMI no longer stores its data in the Documents folder, since cloud synchronization services such as OneDrive cause errors when VCMI modifies its files. Existing VCMI data was found in the old location.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="854"/>
+        <source>Old location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="871"/>
+        <source>New location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="888"/>
+        <source>Move data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="905"/>
+        <source>Copy data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="922"/>
+        <source>Start fresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="929"/>
+        <source>Ignores old data and sets up VCMI from scratch. Old data, including saved games, remains in the Documents folder but will not be used.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="421"/>
         <source>Installing... %p%</source>
         <translation>Instalování... %p%</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="425"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="450"/>
         <source>If you already have Heroes III files on your device, you can select this directory and VCMI will copy the existing data automatically.</source>
         <translation>Pokud již máte soubory Heroes III na vašem zařízení, můžete vybrat jejich složku a VCMI existující data zkopíruje automaticky.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="469"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="494"/>
         <source>Copy existing files</source>
         <translation>Kopírovat existující data</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="634"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="659"/>
         <source>Install recommended VCMI Mods</source>
         <translation>Nainstalovat doporučené modifikace pro VCMI</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="681"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="706"/>
         <source>Optionally, you can install additional mods either now, or at any point later, using the VCMI Launcher</source>
         <translation>Můžete si nyní, nebo kdykoliv později, nainstalovat další mody pomocí VCMI Launcheru, podle svých preferencí</translation>
     </message>
@@ -1445,7 +1519,7 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation type="vanished">Fanouškovské rozšíření přidávající nová města Zátoku, Továrnu a Bulwark spolu s novými terény, objekty, schopnostmi a herními mechanikami</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="802"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="955"/>
         <source>VCMI Extras</source>
         <translation>VCMI Extras</translation>
     </message>
@@ -1454,12 +1528,12 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation type="vanished">Modifikace rozšiřující hru o velitele armády, nové artefakty, objekty, dekorace a další herní prvky</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="819"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="972"/>
         <source>A feature-rich expansion that expands gameplay with one alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells</source>
         <translation>Rozsáhlé rozšíření, které obohacuje hratelnost o alternativní jednotku pro každé z 9 základních měst, a navíc přidává nové neutrální jednotky, obydlí, dovednosti a kouzla</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="824"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="977"/>
         <source>Descend into the underground realm and uncover Casemate — a new faction where mushrooms, stone and rune magic thrive in the dark, created for VCMI</source>
         <translation>Sestupte do podzemní říše a objevte Casemate — novou frakci vytvořenou pro VCMI, kde ve tmě vzkvétají houby, kámen a runová magie</translation>
     </message>
@@ -1472,12 +1546,12 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation type="vanished">Nainstalujte modifikaci, která přináší různá vylepšení, jako je lepší rozhraní pro náhodné mapy a možnost výběru akcí v bitvách</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="818"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="971"/>
         <source>Tides of War</source>
         <translation>Tides of War</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="823"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="976"/>
         <source>Fallen of the Depth</source>
         <translation>Fallen of the Depth</translation>
     </message>
@@ -1486,22 +1560,22 @@ Režim celé obrazovky - hra pokryje celou vaši obrazovku a použije vybrané r
         <translation type="vanished">Podpora demoverze</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="788"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="813"/>
         <source>Finish</source>
         <translation>Dokončit</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="159"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="184"/>
         <source>VCMI on Github</source>
         <translation>VCMI na GitHubu</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="166"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="191"/>
         <source>VCMI on Discord</source>
         <translation>VCMI na Discordu</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="182"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="207"/>
         <source>Thank you for installing VCMI!
 
 Before you can start playing, there are a few more steps to complete.
@@ -1518,234 +1592,299 @@ Pro použití VCMI je nutné vlastnit originální herní soubory pro Heroes® o
 Heroes® of Might and Magic® III HD není podporována!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="216"/>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="603"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="241"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="628"/>
         <source>Next</source>
         <translation>Další</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="355"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="380"/>
         <source>Manual Installation</source>
         <translation>Ruční instalace</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="368"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="393"/>
         <source>Search again</source>
         <translation>Hledat znovu</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="450"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="475"/>
         <source>Heroes III data files</source>
         <translation>Soubory dat Heroes III</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="287"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="312"/>
         <source>Copy existing data</source>
         <translation>Kopírovat existující data</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="543"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="568"/>
         <source>If you own Heroes III on gog.com, you can download a backup offline installer from gog.com. VCMI will then import Heroes III data using the offline installer. 
 Offline installer consists of two files: &quot;.exe&quot; and &quot;.bin&quot; - you must download both.</source>
         <translation>Pokud vlastníte Heroes III na gog.com, můžete si stáhnout záložní offline instalační program z gog.com. VCMI poté importuje data Heroes III pomocí tohoto offline instalačního programu. 
 Offline instalační program se skládá ze dvou souborů: &quot;.exe&quot; a &quot;.bin&quot; – musíte stáhnout oba.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="596"/>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="781"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="621"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="806"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="946"/>
         <source>Back</source>
         <translation>Zpět</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="808"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="961"/>
         <source>Horn of the Abyss</source>
         <translation>Horn of the Abyss</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="709"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="734"/>
         <source>Heroes III Translation</source>
         <translation>Překlady Heroes III</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="813"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="966"/>
         <source>In The Wake of Gods</source>
         <translation>In The Wake of Gods</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="220"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="266"/>
         <source>Heroes III installation found!</source>
         <translation>Instalace Heroes III nalezena!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="220"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="266"/>
         <source>Copy data to VCMI folder?</source>
         <translation>Zkopírovat data do složky VCMI?</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="460"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="613"/>
         <source>GOG file (*.*)</source>
         <translation>GOG soubor (*.*)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="461"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="614"/>
         <source>File selection</source>
         <translation>Výběr souboru</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="472"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="681"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="625"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="834"/>
         <source>GOG installer</source>
         <translation>Instalátor GOG</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="565"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="718"/>
         <source>Heroes III: HD Edition files are not supported by VCMI.
 Please select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.</source>
         <translation>Soubory z Heroes III: HD Edition nejsou ve VCMI podporovány.
 Vyberte prosím složku s Heroes III: Complete Edition nebo Heroes III: Shadow of Death.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="567"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="720"/>
         <source>Unknown or unsupported Heroes III version found.
 Please select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.</source>
         <translation>Byla nalezena neznámá nebo nepodporovaná verze Heroes III.
 Vyberte prosím složku s Heroes III: Complete Edition nebo Heroes III: Shadow of Death.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="488"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="694"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="641"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="847"/>
         <source>GOG data</source>
         <translation>Data GOG</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="154"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="194"/>
         <source>Downloading Heroes III Demo...</source>
         <translation>Stahuje se demo Heroes III...</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="404"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="304"/>
+        <source>Not available: not enough free space, %1 required.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="307"/>
+        <source>Recommended. Moves all data to the new location instantly.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="308"/>
+        <source>Copies all data to the new location. Old data remains in the Documents folder and can be removed manually.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="313"/>
+        <source>Not available: failed to access old location (%1).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="326"/>
+        <source>Not available: old location is a link to a folder that can not be accessed. Connect the drive with this folder and restart the launcher.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="328"/>
+        <source>Not available: old and new locations are on different drives.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="330"/>
+        <source>Not available: new location already contains data.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
+        <source>Failed to move data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
+        <source>Please close all other VCMI windows and try again. Data that was already moved is in the new location, the rest remains in the old one.
+
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="365"/>
+        <source>Copying data...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
+        <source>Failed to copy data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
+        <source>Please make sure that all files in the old location are available and try again. Files that were already copied will not be copied again.
+
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="557"/>
         <source>Failed to open file: %1</source>
         <translation>Nepodařilo se otevřít soubor: %1</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="424"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="450"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="577"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="603"/>
         <source>You need to select a %1 file!</source>
         <comment>param is file extension</comment>
         <translation>Musíte vybrat soubor %1!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="432"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="585"/>
         <source>Unknown installer selected.
 You need to select the offline GOG installer.</source>
         <translation>Byl vybrán neznámý instalátor.
 Je nutné vybrat offline instalátor z GOGu.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="444"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="597"/>
         <source>You selected a GOG Galaxy installer. This file does not contain the game. Please download the offline backup game installer instead.</source>
         <translation>Vybrali jste instalátor GOG Galaxy. Tento soubor neobsahuje hru. Stáhněte si prosím místo něj offline instalátor hry.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="473"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="626"/>
         <source>Select the offline GOG installer (.exe)</source>
         <translation>Vyberte offline instalátor z GOGu (.exe)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="482"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="684"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="635"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="837"/>
         <source>Invalid file selected</source>
         <translation>Vybrán neplatný soubor</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="489"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="642"/>
         <source>Select the offline GOG installer data file: %1</source>
         <comment>param is file name</comment>
         <translation>Vyberte datový soubor offline instalátoru z GOGu: %1</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="509"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="697"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="662"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="850"/>
         <source>Invalid data file</source>
         <translation>Neplatný datový soubor</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="604"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="759"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="757"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="912"/>
         <source>Importing Heroes III data...</source>
         <translation>Importují se Heroes III data...</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="643"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="796"/>
         <source>Preparing installer...</source>
         <translation>Připravování instalátoru...</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="706"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="859"/>
         <source>Extracting installer...</source>
         <translation>Rozbalování instalátoru...</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="743"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="896"/>
         <source>Extracting error!</source>
         <translation>Chyba při rozbalování!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="747"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="900"/>
         <source>Hash error!</source>
         <translation>Nesouhlasí kontrolní součet!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="751"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="904"/>
         <source>No Heroes III data!</source>
         <translation>Chybí data Heroes III!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="751"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="904"/>
         <source>Selected files do not contain Heroes III data!</source>
         <translation>Vybrané soubory neobsahují data Heroes III!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="776"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="929"/>
         <source>Scanning selected folder...</source>
         <translation>Prohledávání vybrané složky...</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="803"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="956"/>
         <source>Adds interface and gameplay improvements such as a better interface for random maps, revisit and search buttons for the adventure map, quick exchange for heroes, bonus and immunity icons, and actions in battle</source>
         <translation>Přidává vylepšení rozhraní a hratelnosti, například lepší rozhraní pro náhodné mapy, tlačítka pro opětovnou návštěvu a vyhledávání na mapě dobrodružství, rychlou výměnu mezi hrdiny, ikony bonusů a imunit a akce v bitvě</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="809"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="962"/>
         <source>A polished fan-made expansion that adds Cove, Factory and Bulwark towns, new campaigns, heroes, artifacts, map objects, Interference and Runes skills, balance fixes and new terrains while staying faithful to Heroes III</source>
         <translation>Vyladěné fanouškovské rozšíření, které přidává města Zátoku, Továrnu a Bulwark, nové kampaně, hrdiny, artefakty, objekty na mapě, dovednosti Interference a Runes, úpravy vyvážení a nové terény, přičemž zůstává věrné Heroes III</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="814"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="967"/>
         <source>Deepens Heroes III with Commanders, stack experience, stack artifacts, many new hero and commander artifacts, extra progression systems and interactive adventure map objects</source>
         <translation>Rozšiřuje Heroes III o velitele, zkušenosti oddílů a artefakty jednotek, mnoho nových artefaktů pro hrdiny a velitele, další systémy rozvoje a interaktivní objekty na mapě dobrodružství</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="828"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="981"/>
         <source>Tears of Ashan</source>
         <translation>Tears of Ashan</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="829"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="982"/>
         <source>A fan-made expansion inspired by Heroes V that adds alternate creature upgrades, Light and Dark Magic, Gating, a higher secondary skill cap and redesigned Conflux gameplay to Heroes III</source>
         <translation>Fanouškovské rozšíření inspirované Heroes V, které do Heroes III přidává alternativní vylepšení jednotek, magii světla a temnoty, dovednost Gating, vyšší limit sekundárních dovedností a přepracovanou hratelnost frakce Conflux</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="562"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="682"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="715"/>
         <source>Failed to detect valid Heroes III data in chosen directory.
 Please select the directory with installed Heroes III data.</source>
         <translation>Nepodařilo se detekovat platná data Heroes III ve vybrané složce.
 Vyberte prosím složku s nainstalovanými daty Heroes III.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="573"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="682"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="726"/>
         <source>Heroes III data not found!</source>
         <translation>Data Heroes III nenalezena!</translation>
     </message>
@@ -1941,116 +2080,121 @@ Bin (%n bajtů):
     </message>
     <message>
         <location filename="../languages.cpp" line="30"/>
+        <source>Faroese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../languages.cpp" line="31"/>
         <source>Filipino</source>
         <translation>Filipínština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="31"/>
+        <location filename="../languages.cpp" line="32"/>
         <source>Finnish</source>
         <translation>Finština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="32"/>
+        <location filename="../languages.cpp" line="33"/>
         <source>French</source>
         <translation>Francouzština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="33"/>
+        <location filename="../languages.cpp" line="34"/>
         <source>German</source>
         <translation>Němčina</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="34"/>
+        <location filename="../languages.cpp" line="35"/>
         <source>Greek</source>
         <translation>Řečtina</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="35"/>
+        <location filename="../languages.cpp" line="36"/>
         <source>Hungarian</source>
         <translation>Maďarština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="36"/>
+        <location filename="../languages.cpp" line="37"/>
         <source>Italian</source>
         <translation>Italština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="37"/>
+        <location filename="../languages.cpp" line="38"/>
         <source>Japanese</source>
         <translation>Japonština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="38"/>
+        <location filename="../languages.cpp" line="39"/>
         <source>Korean</source>
         <translation>Korejština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="39"/>
+        <location filename="../languages.cpp" line="40"/>
         <source>Latvian</source>
         <translation>Lotyština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="40"/>
+        <location filename="../languages.cpp" line="41"/>
         <source>Lithuanian</source>
         <translation>Litevština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="41"/>
+        <location filename="../languages.cpp" line="42"/>
         <source>Norwegian</source>
         <translation>Norština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="42"/>
+        <location filename="../languages.cpp" line="43"/>
         <source>Polish</source>
         <translation>Polština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="43"/>
+        <location filename="../languages.cpp" line="44"/>
         <source>Portuguese</source>
         <translation>Portugalština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="44"/>
+        <location filename="../languages.cpp" line="45"/>
         <source>Romanian</source>
         <translation>Rumunština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="45"/>
+        <location filename="../languages.cpp" line="46"/>
         <source>Russian</source>
         <translation>Ruština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="46"/>
+        <location filename="../languages.cpp" line="47"/>
         <source>Serbian</source>
         <translation>Srbština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="47"/>
+        <location filename="../languages.cpp" line="48"/>
         <source>Spanish</source>
         <translation>Španělština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="48"/>
+        <location filename="../languages.cpp" line="49"/>
         <source>Swedish</source>
         <translation>Švédština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="49"/>
+        <location filename="../languages.cpp" line="50"/>
         <source>Turkish</source>
         <translation>Turečtina</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="50"/>
+        <location filename="../languages.cpp" line="51"/>
         <source>Ukrainian</source>
         <translation>Ukrajinština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="51"/>
+        <location filename="../languages.cpp" line="52"/>
         <source>Vietnamese</source>
         <translation>Vietnamština</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="73"/>
+        <location filename="../languages.cpp" line="74"/>
         <source>Auto (%1)</source>
         <translation>Automaticky (%1)</translation>
     </message>
@@ -2342,12 +2486,12 @@ Bin (%n bajtů):
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../main.cpp" line="156"/>
+        <location filename="../main.cpp" line="158"/>
         <source>Error starting executable</source>
         <translation>Chyba při spouštění souboru</translation>
     </message>
     <message>
-        <location filename="../main.cpp" line="157"/>
+        <location filename="../main.cpp" line="159"/>
         <source>Failed to start %1
 Reason: %2</source>
         <translation>Selhal start %1
@@ -2793,6 +2937,30 @@ Po instalaci je nutné nastavit filtr zvětšení alespoň na x2, aby se HD graf
     </message>
 </context>
 <context>
+    <name>UpdateInstaller</name>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="100"/>
+        <source>Downloaded file has size %1 instead of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="107"/>
+        <source>Downloaded file is damaged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="118"/>
+        <location filename="../updates/UpdateInstaller.cpp" line="144"/>
+        <source>VCMI installation was not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="138"/>
+        <source>Failed to start the installer</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>UpdateView</name>
     <message>
         <location filename="../updates/UpdateView.ui" line="50"/>
@@ -2800,95 +2968,113 @@ Po instalaci je nutné nastavit filtr zvětšení alespoň na x2, aby se HD graf
         <translation>Seznam změn</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.ui" line="85"/>
+        <location filename="../updates/UpdateView.ui" line="92"/>
         <source>Back</source>
         <translation>Zpět</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.ui" line="105"/>
+        <location filename="../updates/UpdateView.ui" line="112"/>
         <source>Full Changelog</source>
         <translation>Úplný seznam změn</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="51"/>
+        <location filename="../updates/UpdateView.cpp" line="60"/>
         <source>VCMI %1 is available. You have %2.</source>
         <translation>Je dostupná verze VCMI %1. Máte verzi %2.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="61"/>
         <source>Your browser will download the installer. Run it once the download finishes: it will close VCMI and update it.</source>
-        <translation>Váš prohlížeč stáhne instalační program. Po dokončení stahování jej spusťte: zavře VCMI a aktualizuje jej.</translation>
+        <translation type="vanished">Váš prohlížeč stáhne instalační program. Po dokončení stahování jej spusťte: zavře VCMI a aktualizuje jej.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="62"/>
-        <location filename="../updates/UpdateView.cpp" line="74"/>
+        <location filename="../updates/UpdateView.cpp" line="83"/>
         <source>Download Update</source>
         <translation>Stáhnout aktualizaci</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="66"/>
+        <location filename="../updates/UpdateView.cpp" line="75"/>
         <source>Your browser will download the update as a ZIP archive. Close VCMI, then extract the archive into your VCMI folder, replacing existing files.</source>
         <translation>Váš prohlížeč stáhne aktualizaci jako archiv ZIP. Zavřete VCMI a poté archiv rozbalte do složky VCMI a nahraďte stávající soubory.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="68"/>
+        <location filename="../updates/UpdateView.cpp" line="70"/>
+        <source>VCMI will download the update, close and install it. Windows may ask for permission to make changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="71"/>
+        <source>Cancel</source>
+        <translation type="unfinished">Zrušit</translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="71"/>
+        <source>Install Update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="77"/>
         <source>Your browser will download the update as an APK file. Open it to install the update over the current version. Android may ask you to allow your browser to install apps.</source>
         <translation>Váš prohlížeč stáhne aktualizaci jako soubor APK. Otevřete jej a nainstalujte aktualizaci přes stávající verzi. Android vás může požádat, abyste prohlížeči povolili instalovat aplikace.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="70"/>
+        <location filename="../updates/UpdateView.cpp" line="79"/>
         <source>Your browser will download a disk image. Close VCMI, open it and replace your current VCMI app with the one inside.</source>
         <translation>Váš prohlížeč stáhne obraz disku. Zavřete VCMI, otevřete tento obraz a nahraďte stávající aplikaci VCMI tou, která je v něm.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="72"/>
+        <location filename="../updates/UpdateView.cpp" line="81"/>
         <source>Your browser will download the update as an AppImage. Allow it to run as a program, for example with &apos;chmod +x&apos;, and start it.</source>
         <translation>Váš prohlížeč stáhne aktualizaci jako soubor AppImage. Povolte jeho spouštění jako programu, například pomocí &apos;chmod +x&apos;, a spusťte jej.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="78"/>
+        <location filename="../updates/UpdateView.cpp" line="87"/>
         <source>Open Store</source>
         <translation>Otevřít obchod</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="82"/>
+        <location filename="../updates/UpdateView.cpp" line="91"/>
         <source>Update VCMI in Google Play. Google Play releases updates gradually, so the new version may take a few days to appear there.</source>
         <translation>Aktualizujte VCMI v Google Play. Google Play vydává aktualizace postupně, takže se tam nová verze může objevit až za několik dní.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="87"/>
+        <location filename="../updates/UpdateView.cpp" line="96"/>
         <source>Update VCMI in your F-Droid app. F-Droid builds new versions itself, so the update may take a few days to appear there.</source>
         <translation>Aktualizujte VCMI v aplikaci F-Droid. F-Droid sestavuje nové verze sám, takže se tam aktualizace může objevit až za několik dní.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="91"/>
+        <location filename="../updates/UpdateView.cpp" line="100"/>
         <source>Update VCMI in the TestFlight app. New versions may take a few days to appear there.</source>
         <translation>Aktualizujte VCMI v aplikaci TestFlight. Nové verze se tam mohou objevit až za několik dní.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="96"/>
+        <location filename="../updates/UpdateView.cpp" line="105"/>
         <source>Update VCMI in your software center or with &apos;flatpak update eu.vcmi.VCMI&apos;. New versions may take a few days to appear on Flathub.</source>
         <translation>Aktualizujte VCMI v centru softwaru nebo pomocí &apos;flatpak update eu.vcmi.VCMI&apos;. Nové verze se mohou na Flathubu objevit až za několik dní.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="101"/>
+        <location filename="../updates/UpdateView.cpp" line="110"/>
         <source>Update VCMI with the package manager of your distribution. Some distributions take a long time to ship new versions.</source>
         <translation>Aktualizujte VCMI pomocí správce balíčků vaší distribuce. Některým distribucím trvá vydání nových verzí dlouho.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="103"/>
+        <location filename="../updates/UpdateView.cpp" line="112"/>
         <source>Update VCMI the same way you installed it.</source>
         <translation>Aktualizujte VCMI stejným způsobem, jakým jste jej nainstalovali.</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="105"/>
+        <location filename="../updates/UpdateView.cpp" line="114"/>
         <source>Open Download Page</source>
         <translation>Otevřít stránku pro stažení</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="113"/>
+        <location filename="../updates/UpdateView.cpp" line="122"/>
         <source>Your saves, settings and mods are kept.</source>
         <translation>Vaše uložené hry, nastavení a modifikace zůstanou zachovány.</translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="124"/>
+        <source>Failed to install the update: %1</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>
