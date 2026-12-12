@@ -85,7 +85,7 @@ Qt list:
 	/Users/kambala/.conan2/p/qt46b5cdcdb5d90/p
 ```
 
-*Note 1*: if you installed Conan with `pipx`, then you need to use `$PIPX_HOME/venvs/conan/bin/python` instead of plain `python` to run the script.
+*Note 1*: if you installed Conan with `pipx`, then you need to use `$PIPX_HOME/venvs/conan/bin/python` (`$PIPX_HOME/venvs/conan/Scripts/python` on Windows) instead of plain `python` to run the script.
 
 *Note 2*: advanced users that use non-default storage path - the `core.cache:storage_path` Conan conf - can pass its value as the script parameter.
 
