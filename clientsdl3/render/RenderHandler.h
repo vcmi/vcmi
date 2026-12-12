@@ -10,6 +10,7 @@
 #pragma once
 
 #include "MemoryBudgetedCache.h"
+#include "WeakCache.h"
 #include "render/IRenderHandler.h"
 #include "render/CDefFile.h"
 
@@ -29,7 +30,7 @@ class RenderHandler final : public IRenderHandler
 	using AnimationLayoutMap = std::map<size_t, std::vector<ImageLocator>>;
 
 	std::map<AnimationPath, std::map<int, std::map<int, std::pair<std::string, CDefFile::SSpriteDef>>>> animationSpriteDefs;
-	std::map<AnimationPath, std::weak_ptr<CDefFile>> animationFiles;
+	WeakCache<AnimationPath, CDefFile> animationFiles{256};
 
 	/// The weak maps only find an asset while somebody else still holds it. This keeps the
 	/// most recently used ones alive so they are not decoded again on the next frame.
@@ -39,7 +40,9 @@ class RenderHandler final : public IRenderHandler
 	std::map<AnimationPath, EImageBlitMode> animationLayoutModes;
 	/// Copies of animationLayouts with locators of the original mode switched to the requested one
 	std::map<AnimationPath, std::map<EImageBlitMode, AnimationLayoutMap>> animationLayoutVariants;
-	std::map<SharedImageLocator, std::weak_ptr<ScalableImageShared>> imageFiles;
+	WeakCache<SharedImageLocator, ScalableImageShared> imageFiles{1024};
+	/// Decoded images by source, shared by all layers of a sprite - layers differ only in the palette they are drawn with
+	WeakCache<SharedImageLocator, ISharedImage> decodedImages{1024};
 	std::map<EFonts, std::shared_ptr<const IFont>> fonts;
 	std::shared_ptr<AssetGenerator> assetGenerator;
 	std::shared_ptr<HdImageLoader> hdImageLoader;
@@ -48,7 +51,6 @@ class RenderHandler final : public IRenderHandler
 
 	/// Recursive, since layout is returned by reference and has to stay locked while the caller reads it
 	std::recursive_mutex animationLayoutMutex;
-	std::mutex imageCacheMutex;
 
 	std::pair<std::string, CDefFile::SSpriteDef> getAnimationSpriteDef(const AnimationPath & path, int frame, int group);
 	ImagePath getAnimationFrameName(const AnimationPath & path, int frame, int group);
@@ -58,7 +60,6 @@ class RenderHandler final : public IRenderHandler
 
 	void addImageListEntry(size_t index, size_t group, const std::string & listName, const std::string & imageName);
 	void addImageListEntries(const EntityService * service);
-	void storeCachedImage(const ImageLocator & locator, std::shared_ptr<ScalableImageShared> image);
 
 	std::shared_ptr<ScalableImageShared> loadImageImpl(const ImageLocator & config);
 
@@ -68,6 +69,8 @@ class RenderHandler final : public IRenderHandler
 	std::vector<std::shared_ptr<ScalableImageShared>> paletteShiftedFrames;
 
 	std::shared_ptr<ISharedImage> loadImageFromFileUncached(const ImageLocator & locator);
+	/// Returns image decoded from the source of the locator, shared with other layers of the same source
+	std::shared_ptr<ISharedImage> loadDecodedImage(const ImageLocator & locator);
 
 	ImageLocator getLocatorForAnimationFrame(const AnimationPath & path, int frame, int group, int scaling, EImageBlitMode mode);
 
@@ -96,6 +99,7 @@ public:
 	std::shared_ptr<CAnimation> loadAnimation(const AnimationPath & path, EImageBlitMode mode) override;
 
 	std::shared_ptr<CanvasImage> createImage(const Point & size, CanvasScalingPolicy scalingPolicy) override;
+	std::shared_ptr<IImage> createUpscalableImage(const std::shared_ptr<CanvasImage> & source, EImageBlitMode mode) override;
 
 	/// Returns font with specified identifer
 	std::shared_ptr<const IFont> loadFont(EFonts font) override;

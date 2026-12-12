@@ -10,27 +10,47 @@
 #pragma once
 
 #include "PathfinderOptions.h"
+#include "../int3.h"
 
 class IGameInfoCallback;
 class CGHeroInstance;
 class PathfinderConfig;
 struct CPathsInfo;
 
+/// Path buffers no longer in use, reused for the next requested hero instead of allocating new ones.
+/// Can be shared between caches, so that only the buffers in use by any of them take memory.
+class DLL_LINKAGE PathsInfoPool : boost::noncopyable
+{
+	std::mutex mutex;
+	std::vector<std::shared_ptr<CPathsInfo>> buffers;
+
+public:
+	std::shared_ptr<CPathsInfo> acquire(const int3 & mapSize, const CGHeroInstance * hero);
+	void release(std::shared_ptr<CPathsInfo> paths);
+};
+
 class DLL_LINKAGE PathfinderCache
 {
 	const IGameInfoCallback * cb;
 	std::mutex pathCacheMutex;
-	std::map<const CGHeroInstance *, std::shared_ptr<CPathsInfo>> pathCache;
-	std::vector<std::shared_ptr<CPathsInfo>> reusablePaths;
+	/// Least recently used first
+	std::vector<std::pair<const CGHeroInstance *, std::shared_ptr<CPathsInfo>>> pathCache;
+	std::shared_ptr<PathsInfoPool> pool;
 	PathfinderOptions options;
+	size_t maxCachedHeroes;
+
+	/// Returns paths to the pool unless they are referenced outside the cache
+	void release(std::shared_ptr<CPathsInfo> paths);
 
 	std::shared_ptr<PathfinderConfig> createConfig(const CGHeroInstance *h, CPathsInfo &out);
-	std::shared_ptr<CPathsInfo> acquirePaths(const CGHeroInstance * h);
 	std::shared_ptr<CPathsInfo> buildPaths(const CGHeroInstance *h);
 public:
-	PathfinderCache(const IGameInfoCallback * cb, const PathfinderOptions & options);
+	static constexpr size_t UNLIMITED = std::numeric_limits<size_t>::max();
 
-	/// Invalidates and erases all existing paths from the cache
+	/// Keeps paths of at most maxCachedHeroes heroes, dropping the least recently used ones
+	PathfinderCache(const IGameInfoCallback * cb, const PathfinderOptions & options, std::shared_ptr<PathsInfoPool> pool = std::make_shared<PathsInfoPool>(), size_t maxCachedHeroes = UNLIMITED);
+
+	/// Invalidates and erases all existing paths from the cache, returning buffers not referenced outside the cache to the pool
 	void invalidatePaths();
 
 	/// Returns compute path information for requested hero

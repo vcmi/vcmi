@@ -21,10 +21,14 @@
 namespace NK2AI
 {
 
-bool GraphNodeComparer::operator()(const GraphPathNodePointer & lhs, const GraphPathNodePointer & rhs) const
+/// Entry of the search queue. A node gets a new entry whenever its cost drops, entries with outdated cost are skipped
+struct GraphQueueEntry
 {
-	return pathNodes.at(lhs.coord)[lhs.nodeType].cost > pathNodes.at(rhs.coord)[rhs.nodeType].cost;
-}
+	float cost; ///< cost of the node when it was queued
+	GraphPathNodePointer pointer;
+
+	bool operator<(const GraphQueueEntry & other) const { return cost > other.cost; } // cheapest on top
+};
 
 GraphPaths::GraphPaths()
 	: visualKey(""), graph(), pathNodes()
@@ -60,18 +64,25 @@ void GraphPaths::calculatePaths(const CGHeroInstance * targetHero, const Nullkil
 	visualKey = std::to_string(aiNk->playerID.getNum()) + ":" + targetHero->getNameTextID();
 	pathNodes.clear();
 
-	GraphNodeComparer cmp(pathNodes);
-	GraphPathNode::TFibHeap pq(cmp);
+	std::priority_queue<GraphQueueEntry> pq;
 
-	pathNodes[targetHero->visitablePos()][GrapthPathNodeType::NORMAL].cost = 0;
-	pq.emplace(GraphPathNodePointer(targetHero->visitablePos(), GrapthPathNodeType::NORMAL));
+	auto & startNode = pathNodes[targetHero->visitablePos()][GrapthPathNodeType::NORMAL];
+	startNode.cost = 0;
+	startNode.isInQueue = true;
+	pq.push(GraphQueueEntry{0, GraphPathNodePointer(targetHero->visitablePos(), GrapthPathNodeType::NORMAL)});
 
 	while(!pq.empty())
 	{
-		GraphPathNodePointer pos = pq.top();
+		const GraphQueueEntry entry = pq.top();
 		pq.pop();
 
+		const GraphPathNodePointer pos = entry.pointer;
 		auto & node = getOrCreateNode(pos);
+
+		// stale entry: the node was queued again with a lower cost, or was already taken from the queue
+		if(!node.isInQueue || entry.cost != node.cost)
+			continue;
+
 		std::shared_ptr<SpecialAction> transitionAction;
 
 		if(node.obj)
@@ -124,15 +135,8 @@ void GraphPaths::calculatePaths(const CGHeroInstance * targetHero, const Nullkil
 							return;
 					}
 
-					if(targetNode.isInQueue)
-					{
-						pq.increase(targetNode.handle);
-					}
-					else
-					{
-						targetNode.handle = pq.emplace(targetPointer);
-						targetNode.isInQueue = true;
-					}
+					pq.push(GraphQueueEntry{targetNode.cost, targetPointer});
+					targetNode.isInQueue = true;
 				}
 			});
 	}

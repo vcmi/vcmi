@@ -49,25 +49,24 @@ struct ScalableImageParameters : boost::noncopyable
 class ScalableImageShared final : public ICacheableAsset, public std::enable_shared_from_this<ScalableImageShared>, boost::noncopyable
 {
 	static constexpr int scalingSize = 5; // 0-4 range. TODO: switch to 1-4 since there is no '0' scaling
-	static constexpr int maxFlips = 4;
 
 	using ImageType = std::shared_ptr<const ISharedImage>;
-	using FlippedImages = std::array<ImageType, maxFlips>;
 	using PlayerColoredImages = std::array<ImageType, PlayerColor::PLAYER_LIMIT_I + 1>; // all valid colors+neutral
 
+	/// Mirrored images are drawn from these by mirroring during the draw
 	struct ScaledImage
 	{
 		/// Upscaled shadow of our image, may be null
-		FlippedImages shadow;
+		ImageType shadow;
 
 		/// Upscaled main part of our image, may be null
-		FlippedImages body;
+		ImageType body;
 
 		/// Upscaled overlay (player color, selection highlight) of our image, may be null
-		FlippedImages overlay;
+		ImageType overlay;
 
 		/// Upscaled grayscale version of body, for special effects in combat (e.g clone / petrify / berserk)
-		FlippedImages bodyGrayscale;
+		ImageType bodyGrayscale;
 
 		/// player-colored images of this particular scale, mostly for UI. These are never flipped in h3
 		PlayerColoredImages playerColored;
@@ -86,15 +85,31 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	/// If set, releaseMemory() keeps everything
 	bool permanent = false;
 
-	std::shared_ptr<const ISharedImage> loadOrGenerateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
+	/// Shadows are kept at 1x and stretched when drawn, see "lowMemoryMode" setting
+	const bool unscaledShadows;
 
-	/// Picks the variant matching the requested flips, generating it on first use
-	static const ImageType & selectFlipped(FlippedImages & images, const ScalableImageParameters & parameters);
+	/// Set once the image was drawn upscaled onto a surface - software rendering, or a texture the driver refused -
+	/// which needs the pixels of upscaled variants. Until then upscaled variants free their pixels once uploaded to a texture.
+	bool keepPixelsInMemory = false;
+
+	/// Drops everything except the 1x body
+	void dropVariants();
+
+	/// True if a variant of this scale freed its pixels and lost its texture, e.g. because the renderer was recreated
+	bool anyVariantLost(int scalingFactor) const;
+
+	std::shared_ptr<const ISharedImage> loadOrGenerateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
+	std::shared_ptr<const ISharedImage> generateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
+	/// Shadow of the given layer at 1x
+	ImageType loadUnscaledShadow(EImageBlitMode mode) const;
+
+	/// Returns a temporary mirrored copy of the image, for drawing onto a surface
+	static ImageType flippedCopy(const ImageType & image, const ImageFlip & flip);
 
 	/// Walks the composed layers back to front: drawScaled while an upscale is pending, drawNative
 	/// otherwise. Both take (const ImageType &, const ColorRGBA &, uint8_t, const ImageFlip &) -> bool, conjoined.
 	template<typename DrawScaled, typename DrawNative>
-	bool forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, bool mirrorWhileDrawing, const DrawScaled & drawScaled, const DrawNative & drawNative);
+	bool forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, const DrawScaled & drawScaled, const DrawNative & drawNative);
 
 	/// True while any variant needed for this draw is still being upscaled, in which case
 	/// only the 1x image may be used
@@ -132,7 +147,8 @@ class ScalableImageInstance final : public IImage
 	friend class ScalableImageShared;
 
 	std::shared_ptr<ScalableImageShared> image;
-	std::shared_ptr<CanvasImage> scaledImage;
+	/// Replacement made by scaleTo()
+	std::shared_ptr<IImage> scaledImage;
 
 	ScalableImageParameters parameters;
 	EImageBlitMode blitMode;
