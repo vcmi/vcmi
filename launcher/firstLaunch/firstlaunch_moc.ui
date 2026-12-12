@@ -14,7 +14,7 @@
    <string/>
   </property>
   <property name="styleSheet">
-    <string notr="true">QGroupBox,
+   <string notr="true">QGroupBox,
 QFrame[wizardPanel="true"] {
  background-color: palette(base);
  border: 1px solid palette(midlight);
@@ -43,8 +43,29 @@ QLineEdit#lineEditMigrationTarget {
  background-color: palette(window);
 }
 QPushButton {
- min-height: 32px;
- max-height: 32px;
+ min-height: 28px;
+ max-height: 28px;
+}
+QPushButton#pushButtonGogHelp,
+QPushButton#pushButtonDataDetectedHelp,
+QPushButton#pushButtonDataCopyHelp,
+QPushButton#pushButtonDataSearchHelp,
+QPushButton#pushButtonDemoHelp {
+ min-width: 28px;
+ max-width: 28px;
+ border: 1px solid palette(mid);
+ border-radius: 14px;
+ background-color: palette(button);
+ font-weight: bold;
+ padding: 0;
+}
+QPushButton#pushButtonGogHelp:hover,
+QPushButton#pushButtonDataDetectedHelp:hover,
+QPushButton#pushButtonDataCopyHelp:hover,
+QPushButton#pushButtonDataSearchHelp:hover,
+QPushButton#pushButtonDemoHelp:hover {
+ border-color: palette(highlight);
+ background-color: palette(midlight);
 }</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
@@ -141,10 +162,16 @@ QPushButton {
          <item>
           <widget class="QPushButton" name="pushButtonLanguageNext">
            <property name="minimumSize">
-            <size><width>120</width><height>0</height></size>
+            <size>
+             <width>120</width>
+             <height>0</height>
+            </size>
            </property>
            <property name="maximumSize">
-            <size><width>120</width><height>16777215</height></size>
+            <size>
+             <width>120</width>
+             <height>16777215</height>
+            </size>
            </property>
            <property name="text">
             <string>Next</string>
@@ -184,9 +211,9 @@ QPushButton {
          <property name="alignment">
           <set>Qt::AlignmentFlag::AlignCenter</set>
          </property>
-       </widget>
-      </item>
-      <item>
+        </widget>
+       </item>
+       <item>
         <widget class="QScrollArea" name="scrollAreaWelcome">
          <property name="frameShape">
           <enum>QFrame::NoFrame</enum>
@@ -213,91 +240,91 @@ QPushButton {
            </property>
            <item>
             <layout class="QHBoxLayout" name="horizontalLayoutWelcomeContent" stretch="1,8,1">
-         <item>
-          <spacer name="horizontalSpacerWelcomeLeft">
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-          </spacer>
-         </item>
-         <item>
-          <widget class="QWidget" name="welcomeContent">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>960</width>
-             <height>16777215</height>
-            </size>
-           </property>
-           <layout class="QVBoxLayout" name="verticalLayoutWelcomeContent">
-            <property name="leftMargin">
-             <number>0</number>
-            </property>
-            <property name="topMargin">
-             <number>0</number>
-            </property>
-            <property name="rightMargin">
-             <number>0</number>
-            </property>
-            <property name="bottomMargin">
-             <number>0</number>
-            </property>
-            <item>
-             <widget class="QGroupBox" name="groupBoxWelcomeProject">
-              <property name="title">
-               <string>What is VCMI?</string>
-              </property>
-              <layout class="QVBoxLayout" name="verticalLayoutWelcomeProject">
-               <item>
-                <widget class="QLabel" name="labelWelcomeProject">
-                 <property name="textFormat">
-                  <enum>Qt::RichText</enum>
-                 </property>
-                 <property name="text">
-                  <string>VCMI - Open Heroes 3 is a free and open-source engine for Heroes of Might and Magic III. The name VCMI stands for &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, meaning New Heroes of Might and Magic. It preserves the classic gameplay while bringing the game to modern devices. Enjoy campaigns, scenarios and custom maps on Windows, macOS, Linux, Android and iOS with modern resolution support, interface improvements, AI opponents and extensive modding. Create your own scenarios with the included map editor. Play solo or share a device in hot-seat mode. Online multiplayer works across supported platforms.</string>
-                 </property>
-                 <property name="wordWrap">
-                  <bool>true</bool>
-                 </property>
-                </widget>
-               </item>
-              </layout>
-             </widget>
-            </item>
-            <item>
-             <widget class="QGroupBox" name="groupBoxWelcomeRequirements">
-              <property name="title">
-               <string>What do I need?</string>
-              </property>
-              <layout class="QVBoxLayout" name="verticalLayoutWelcomeRequirements">
-               <item>
-                <widget class="QLabel" name="labelWelcomeRequirements">
-                 <property name="text">
-                  <string>VCMI does not include the original game. You need data files from Heroes III Complete or Shadow of Death. You can import them from a GOG offline installer or an existing game installation. Heroes III HD Edition cannot be used as the required game data. If you do not have the full game available, you can install the free demo with limited content.</string>
-                 </property>
-                 <property name="wordWrap">
-                  <bool>true</bool>
-                 </property>
-                </widget>
-               </item>
-              </layout>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item>
-          <spacer name="horizontalSpacerWelcomeRight">
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-          </spacer>
-         </item>
+             <item>
+              <spacer name="horizontalSpacerWelcomeLeft">
+               <property name="orientation">
+                <enum>Qt::Horizontal</enum>
+               </property>
+              </spacer>
+             </item>
+             <item>
+              <widget class="QWidget" name="welcomeContent">
+               <property name="sizePolicy">
+                <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+                 <horstretch>0</horstretch>
+                 <verstretch>0</verstretch>
+                </sizepolicy>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>960</width>
+                 <height>16777215</height>
+                </size>
+               </property>
+               <layout class="QVBoxLayout" name="verticalLayoutWelcomeContent">
+                <property name="leftMargin">
+                 <number>0</number>
+                </property>
+                <property name="topMargin">
+                 <number>0</number>
+                </property>
+                <property name="rightMargin">
+                 <number>0</number>
+                </property>
+                <property name="bottomMargin">
+                 <number>0</number>
+                </property>
+                <item>
+                 <widget class="QGroupBox" name="groupBoxWelcomeProject">
+                  <property name="title">
+                   <string>What is VCMI?</string>
+                  </property>
+                  <layout class="QVBoxLayout" name="verticalLayoutWelcomeProject">
+                   <item>
+                    <widget class="QLabel" name="labelWelcomeProject">
+                     <property name="textFormat">
+                      <enum>Qt::RichText</enum>
+                     </property>
+                     <property name="text">
+                      <string>VCMI - Open Heroes 3 is a free and open-source engine for Heroes of Might and Magic III. The name VCMI stands for &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, meaning New Heroes of Might and Magic. It preserves the classic gameplay while bringing the game to modern devices. Enjoy campaigns, scenarios and custom maps on Windows, macOS, Linux, Android and iOS with modern resolution support, interface improvements, AI opponents and extensive modding. Create your own scenarios with the included map editor. Play solo or share a device in hot-seat mode. Online multiplayer works across supported platforms.</string>
+                     </property>
+                     <property name="wordWrap">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QGroupBox" name="groupBoxWelcomeRequirements">
+                  <property name="title">
+                   <string>What do I need?</string>
+                  </property>
+                  <layout class="QVBoxLayout" name="verticalLayoutWelcomeRequirements">
+                   <item>
+                    <widget class="QLabel" name="labelWelcomeRequirements">
+                     <property name="text">
+                      <string>VCMI does not include the original game. You need data files from Heroes III Complete or Shadow of Death. You can import them from a GOG offline installer or an existing game installation. Heroes III HD Edition cannot be used as the required game data. If you do not have the full game available, you can install the free demo with limited content.</string>
+                     </property>
+                     <property name="wordWrap">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </widget>
+                </item>
+               </layout>
+              </widget>
+             </item>
+             <item>
+              <spacer name="horizontalSpacerWelcomeRight">
+               <property name="orientation">
+                <enum>Qt::Horizontal</enum>
+               </property>
+              </spacer>
+             </item>
             </layout>
            </item>
            <item>
@@ -316,10 +343,16 @@ QPushButton {
          <item>
           <widget class="QPushButton" name="pushButtonWelcomeBack">
            <property name="minimumSize">
-            <size><width>120</width><height>0</height></size>
+            <size>
+             <width>120</width>
+             <height>0</height>
+            </size>
            </property>
            <property name="maximumSize">
-            <size><width>120</width><height>16777215</height></size>
+            <size>
+             <width>120</width>
+             <height>16777215</height>
+            </size>
            </property>
            <property name="text">
             <string>Back</string>
@@ -336,10 +369,16 @@ QPushButton {
          <item>
           <widget class="QPushButton" name="pushButtonWelcomeNext">
            <property name="minimumSize">
-            <size><width>120</width><height>0</height></size>
+            <size>
+             <width>120</width>
+             <height>0</height>
+            </size>
            </property>
            <property name="maximumSize">
-            <size><width>120</width><height>16777215</height></size>
+            <size>
+             <width>120</width>
+             <height>16777215</height>
+            </size>
            </property>
            <property name="text">
             <string>Next</string>
@@ -395,7 +434,7 @@ QPushButton {
         </widget>
        </item>
        <item>
-       <spacer name="verticalSpacer_8">
+        <spacer name="verticalSpacer_8">
          <property name="orientation">
           <enum>Qt::Vertical</enum>
          </property>
@@ -434,303 +473,368 @@ QPushButton {
            </property>
            <item>
             <layout class="QGridLayout" name="gridLayout" columnstretch="1,0,0">
-         <property name="spacing">
-          <number>6</number>
-         </property>
-         <item row="1" column="0" colspan="3">
-          <widget class="QGroupBox" name="groupBoxDataDetected">
-           <property name="visible">
-            <bool>false</bool>
-           </property>
-           <property name="title">
-            <string>Detected Heroes III installation</string>
-           </property>
-           <layout class="QGridLayout" name="gridLayoutDataDetected" columnstretch="1,0">
-            <item row="0" column="0">
-             <widget class="QLabel" name="labelDataDetectedDescr">
-              <property name="text">
-               <string>An installed copy of Heroes III was found on this computer. You can import its game data directly or choose another option below.</string>
-              </property>
-              <property name="wordWrap">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1" alignment="Qt::AlignmentFlag::AlignRight">
-             <widget class="QPushButton" name="pushButtonDataDetected">
-              <property name="sizePolicy">
-               <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
-                <horstretch>0</horstretch>
-                <verstretch>0</verstretch>
-               </sizepolicy>
-              </property>
-              <property name="minimumSize">
-               <size>
-                <width>220</width>
-                <height>0</height>
-               </size>
-              </property>
-              <property name="text">
-               <string>Use detected installation</string>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item row="3" column="0" colspan="3">
-          <widget class="QGroupBox" name="groupBoxDataCopy">
-           <property name="title">
-            <string>Existing game installation</string>
-           </property>
-           <layout class="QGridLayout" name="gridLayoutDataCopy" columnstretch="1,0">
-            <item row="0" column="0">
-             <widget class="QLabel" name="labelDataCopyDescr">
-              <property name="text">
-               <string>Copy the required files from Heroes III Complete or Shadow of Death.</string>
-              </property>
-              <property name="wordWrap">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1" alignment="Qt::AlignmentFlag::AlignRight">
-             <widget class="QPushButton" name="pushButtonDataCopy">
-              <property name="sizePolicy">
-               <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
-                <horstretch>0</horstretch>
-                <verstretch>0</verstretch>
-               </sizepolicy>
-              </property>
-              <property name="minimumSize">
-               <size>
-                <width>220</width>
-                <height>0</height>
-               </size>
-              </property>
-              <property name="text">
-               <string>Select game folder</string>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item row="2" column="0" colspan="3">
-          <widget class="QGroupBox" name="groupBoxDataGog">
-           <property name="title">
-            <string>GOG offline installer</string>
-           </property>
-           <layout class="QGridLayout" name="gridLayoutDataGog" columnstretch="1,0">
-            <item row="0" column="0">
-             <widget class="QLabel" name="labelDataGogDescr">
-              <property name="text">
-               <string>Use the offline backup installer for Heroes III Complete. Select both the .exe file and its matching .bin file.</string>
-              </property>
-              <property name="wordWrap">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1" alignment="Qt::AlignmentFlag::AlignRight">
-             <widget class="QPushButton" name="pushButtonGogInstall">
-              <property name="sizePolicy">
-               <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
-                <horstretch>0</horstretch>
-                <verstretch>0</verstretch>
-               </sizepolicy>
-              </property>
-              <property name="minimumSize">
-               <size>
-                <width>220</width>
-                <height>0</height>
-               </size>
-              </property>
-              <property name="text">
-               <string>Select installer files</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="0" colspan="2">
-             <widget class="QProgressBar" name="progressBarGog">
-              <property name="visible">
-               <bool>false</bool>
-              </property>
-              <property name="maximum">
-               <number>100</number>
-              </property>
-              <property name="value">
-               <number>0</number>
-              </property>
-              <property name="format">
-               <string>Installing... %p%</string>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item row="5" column="0" colspan="3">
-          <widget class="QToolButton" name="toolButtonDataAdvanced">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string>Advanced options</string>
-           </property>
-           <property name="checkable">
-            <bool>true</bool>
-           </property>
-           <property name="toolButtonStyle">
-            <enum>Qt::ToolButtonTextBesideIcon</enum>
-           </property>
-           <property name="arrowType">
-            <enum>Qt::RightArrow</enum>
-           </property>
-          </widget>
-         </item>
-         <item row="6" column="0" colspan="3">
-          <widget class="QGroupBox" name="frameDataAdvanced">
-           <property name="visible">
-            <bool>false</bool>
-           </property>
-           <property name="title">
-            <string>Manual import</string>
-           </property>
-           <layout class="QVBoxLayout" name="verticalLayoutDataAdvanced">
-            <item>
-             <widget class="QLabel" name="labelDataManualDescr">
-              <property name="text">
-               <string>Copy the Data, Maps and MP3 folders to a VCMI data folder shown below.</string>
-              </property>
-              <property name="wordWrap">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLabel" name="labelDataFiles">
-              <property name="text">
-               <string>VCMI data folders</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLineEdit" name="lineEditDataUser">
-              <property name="readOnly">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLineEdit" name="lineEditDataSystem">
-              <property name="readOnly">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <layout class="QHBoxLayout" name="horizontalLayoutDataAdvancedAction">
-              <item>
-               <spacer name="horizontalSpacerDataAdvancedAction">
-                <property name="orientation">
-                 <enum>Qt::Horizontal</enum>
-                </property>
-               </spacer>
-              </item>
-              <item>
-               <widget class="QPushButton" name="pushButtonDataSearch">
-                <property name="sizePolicy">
-                 <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
-                  <horstretch>0</horstretch>
-                  <verstretch>0</verstretch>
-                 </sizepolicy>
-                </property>
-                <property name="minimumSize">
-                 <size>
-                  <width>220</width>
-                  <height>0</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>Check for game data</string>
-                </property>
-               </widget>
-              </item>
-             </layout>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item row="4" column="0" colspan="3">
-          <widget class="QGroupBox" name="groupBoxDataDemo">
-           <property name="visible">
-            <bool>false</bool>
-           </property>
-           <property name="title">
-            <string>Free demo</string>
-           </property>
-           <layout class="QGridLayout" name="gridLayoutDataDemo" columnstretch="1,0">
-            <item row="0" column="0">
-             <widget class="QLabel" name="labelDataDemoDescr">
-              <property name="text">
-               <string>Try VCMI with limited content if you do not have the full game.</string>
-              </property>
-              <property name="wordWrap">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1" alignment="Qt::AlignmentFlag::AlignRight">
-             <widget class="QPushButton" name="pushButtonDemo">
-              <property name="sizePolicy">
-               <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
-                <horstretch>0</horstretch>
-                <verstretch>0</verstretch>
-               </sizepolicy>
-              </property>
-              <property name="minimumSize">
-               <size>
-                <width>220</width>
-                <height>0</height>
-               </size>
-              </property>
-              <property name="text">
-               <string>Download the demo</string>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item row="0" column="0" colspan="3">
-          <widget class="QLabel" name="labelDataFound">
-           <property name="wizardPanel" stdset="0">
-            <bool>true</bool>
-           </property>
-           <property name="wizardWarning" stdset="0">
-            <bool>true</bool>
-           </property>
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-             <horstretch>100</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-             <string/>
-           </property>
-           <property name="wordWrap">
-            <bool>true</bool>
-           </property>
-           <property name="margin">
-            <number>8</number>
-           </property>
-          </widget>
-         </item>
+             <property name="spacing">
+              <number>6</number>
+             </property>
+             <item row="1" column="0" colspan="3">
+              <widget class="QGroupBox" name="groupBoxDataDetected">
+               <property name="visible">
+                <bool>false</bool>
+               </property>
+               <property name="title">
+                <string>Detected Heroes III installation</string>
+               </property>
+               <layout class="QGridLayout" name="gridLayoutDataDetected" columnstretch="1,0,0">
+                <item row="0" column="0">
+                 <widget class="QLabel" name="labelDataDetectedDescr">
+                  <property name="text">
+                   <string>An installed copy of Heroes III was found on this computer. You can import its game data directly or choose another option below.</string>
+                  </property>
+                  <property name="wordWrap">
+                   <bool>true</bool>
+                  </property>
+                 </widget>
+                </item>
+                <item row="0" column="1" alignment="Qt::AlignmentFlag::AlignRight">
+                 <widget class="QPushButton" name="pushButtonDataDetectedHelp">
+                  <property name="toolTip">
+                   <string>Show detected installation details</string>
+                  </property>
+                  <property name="text">
+                   <string>?</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="0" column="2" alignment="Qt::AlignmentFlag::AlignRight">
+                 <widget class="QPushButton" name="pushButtonDataDetected">
+                  <property name="sizePolicy">
+                   <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
+                    <horstretch>0</horstretch>
+                    <verstretch>0</verstretch>
+                   </sizepolicy>
+                  </property>
+                  <property name="minimumSize">
+                   <size>
+                    <width>220</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="text">
+                   <string>Use detected installation</string>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </widget>
+             </item>
+             <item row="3" column="0" colspan="3">
+              <widget class="QGroupBox" name="groupBoxDataCopy">
+               <property name="title">
+                <string>Existing game installation</string>
+               </property>
+               <layout class="QGridLayout" name="gridLayoutDataCopy" columnstretch="1,0,0">
+                <item row="0" column="0">
+                 <widget class="QLabel" name="labelDataCopyDescr">
+                  <property name="text">
+                   <string>Copy the required files from Heroes III Complete or Shadow of Death.</string>
+                  </property>
+                  <property name="wordWrap">
+                   <bool>true</bool>
+                  </property>
+                 </widget>
+                </item>
+                <item row="0" column="1" alignment="Qt::AlignmentFlag::AlignRight">
+                 <widget class="QPushButton" name="pushButtonDataCopyHelp">
+                  <property name="toolTip">
+                   <string>Which folder should I select?</string>
+                  </property>
+                  <property name="text">
+                   <string>?</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="0" column="2" alignment="Qt::AlignmentFlag::AlignRight">
+                 <widget class="QPushButton" name="pushButtonDataCopy">
+                  <property name="sizePolicy">
+                   <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
+                    <horstretch>0</horstretch>
+                    <verstretch>0</verstretch>
+                   </sizepolicy>
+                  </property>
+                  <property name="minimumSize">
+                   <size>
+                    <width>220</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="text">
+                   <string>Select game folder</string>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </widget>
+             </item>
+             <item row="2" column="0" colspan="3">
+              <widget class="QGroupBox" name="groupBoxDataGog">
+               <property name="title">
+                <string>GOG offline installer</string>
+               </property>
+               <layout class="QGridLayout" name="gridLayoutDataGog" columnstretch="1,0,0">
+                <item row="0" column="0">
+                 <widget class="QLabel" name="labelDataGogDescr">
+                  <property name="text">
+                   <string>Use the offline backup installer for Heroes III Complete. Select both the .EXE file and its matching .BIN file.</string>
+                  </property>
+                  <property name="wordWrap">
+                   <bool>true</bool>
+                  </property>
+                 </widget>
+                </item>
+                <item row="0" column="1" alignment="Qt::AlignmentFlag::AlignRight">
+                 <widget class="QPushButton" name="pushButtonGogHelp">
+                  <property name="toolTip">
+                   <string>Where to get the GOG offline installer</string>
+                  </property>
+                  <property name="text">
+                   <string>?</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="0" column="2" alignment="Qt::AlignmentFlag::AlignRight">
+                 <widget class="QPushButton" name="pushButtonGogInstall">
+                  <property name="sizePolicy">
+                   <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
+                    <horstretch>0</horstretch>
+                    <verstretch>0</verstretch>
+                   </sizepolicy>
+                  </property>
+                  <property name="minimumSize">
+                   <size>
+                    <width>220</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="text">
+                   <string>Select installer files</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="1" column="0" colspan="3">
+                 <widget class="QProgressBar" name="progressBarGog">
+                  <property name="visible">
+                   <bool>false</bool>
+                  </property>
+                  <property name="maximum">
+                   <number>100</number>
+                  </property>
+                  <property name="value">
+                   <number>0</number>
+                  </property>
+                  <property name="format">
+                   <string>Installing... %p%</string>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </widget>
+             </item>
+             <item row="5" column="0" colspan="3">
+              <widget class="QToolButton" name="toolButtonDataAdvanced">
+               <property name="sizePolicy">
+                <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                 <horstretch>0</horstretch>
+                 <verstretch>0</verstretch>
+                </sizepolicy>
+               </property>
+               <property name="text">
+                <string>Advanced options</string>
+               </property>
+               <property name="checkable">
+                <bool>true</bool>
+               </property>
+               <property name="toolButtonStyle">
+                <enum>Qt::ToolButtonTextBesideIcon</enum>
+               </property>
+               <property name="arrowType">
+                <enum>Qt::RightArrow</enum>
+               </property>
+              </widget>
+             </item>
+             <item row="6" column="0" colspan="3">
+              <widget class="QGroupBox" name="frameDataAdvanced">
+               <property name="visible">
+                <bool>false</bool>
+               </property>
+               <property name="title">
+                <string>Manual import</string>
+               </property>
+               <layout class="QVBoxLayout" name="verticalLayoutDataAdvanced">
+                <item>
+                 <layout class="QHBoxLayout" name="horizontalLayoutDataAdvancedAction">
+                  <item>
+                   <widget class="QLabel" name="labelDataManualDescr">
+                    <property name="text">
+                     <string>Copy the Data, Maps and MP3 folders to a VCMI data folder shown below.</string>
+                    </property>
+                    <property name="wordWrap">
+                     <bool>true</bool>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="pushButtonDataSearchHelp">
+                    <property name="toolTip">
+                     <string>How does manual import work?</string>
+                    </property>
+                    <property name="text">
+                     <string>?</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="pushButtonDataSearch">
+                    <property name="sizePolicy">
+                     <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
+                      <horstretch>0</horstretch>
+                      <verstretch>0</verstretch>
+                     </sizepolicy>
+                    </property>
+                    <property name="minimumSize">
+                     <size>
+                      <width>220</width>
+                      <height>0</height>
+                     </size>
+                    </property>
+                    <property name="text">
+                     <string>Check for game data</string>
+                    </property>
+                   </widget>
+                  </item>
+                 </layout>
+                </item>
+                <item>
+                 <widget class="QLabel" name="labelDataFiles">
+                  <property name="text">
+                   <string>VCMI data folders</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <layout class="QHBoxLayout" name="horizontalLayoutDataUser">
+                  <item>
+                   <widget class="QLineEdit" name="lineEditDataUser">
+                    <property name="readOnly">
+                     <bool>true</bool>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="pushButtonDataUserOpen">
+                    <property name="text">
+                     <string>Open</string>
+                    </property>
+                   </widget>
+                  </item>
+                 </layout>
+                </item>
+                <item>
+                 <layout class="QHBoxLayout" name="horizontalLayoutDataSystem">
+                  <item>
+                   <widget class="QLineEdit" name="lineEditDataSystem">
+                    <property name="readOnly">
+                     <bool>true</bool>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="pushButtonDataSystemOpen">
+                    <property name="text">
+                     <string>Open</string>
+                    </property>
+                   </widget>
+                  </item>
+                 </layout>
+                </item>
+               </layout>
+              </widget>
+             </item>
+             <item row="4" column="0" colspan="3">
+              <widget class="QGroupBox" name="groupBoxDataDemo">
+               <property name="visible">
+                <bool>false</bool>
+               </property>
+               <property name="title">
+                <string>Free demo</string>
+               </property>
+               <layout class="QGridLayout" name="gridLayoutDataDemo" columnstretch="1,0,0">
+                <item row="0" column="0">
+                 <widget class="QLabel" name="labelDataDemoDescr">
+                  <property name="text">
+                   <string>Try VCMI with limited content if you do not have the full game.</string>
+                  </property>
+                  <property name="wordWrap">
+                   <bool>true</bool>
+                  </property>
+                 </widget>
+                </item>
+                <item row="0" column="1" alignment="Qt::AlignmentFlag::AlignRight">
+                 <widget class="QPushButton" name="pushButtonDemoHelp">
+                  <property name="toolTip">
+                   <string>What is included in the demo?</string>
+                  </property>
+                  <property name="text">
+                   <string>?</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="0" column="2" alignment="Qt::AlignmentFlag::AlignRight">
+                 <widget class="QPushButton" name="pushButtonDemo">
+                  <property name="sizePolicy">
+                   <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
+                    <horstretch>0</horstretch>
+                    <verstretch>0</verstretch>
+                   </sizepolicy>
+                  </property>
+                  <property name="minimumSize">
+                   <size>
+                    <width>220</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="text">
+                   <string>Download the demo</string>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </widget>
+             </item>
+             <item row="0" column="0" colspan="3">
+              <widget class="QLabel" name="labelDataFound">
+               <property name="wizardPanel" stdset="0">
+                <bool>true</bool>
+               </property>
+               <property name="wizardWarning" stdset="0">
+                <bool>true</bool>
+               </property>
+               <property name="sizePolicy">
+                <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+                 <horstretch>100</horstretch>
+                 <verstretch>0</verstretch>
+                </sizepolicy>
+               </property>
+               <property name="text">
+                <string/>
+               </property>
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+               <property name="margin">
+                <number>8</number>
+               </property>
+              </widget>
+             </item>
             </layout>
            </item>
            <item>
@@ -768,10 +872,16 @@ QPushButton {
          <item>
           <widget class="QPushButton" name="pushButtonDataBack">
            <property name="minimumSize">
-            <size><width>120</width><height>0</height></size>
+            <size>
+             <width>120</width>
+             <height>0</height>
+            </size>
            </property>
            <property name="maximumSize">
-            <size><width>120</width><height>16777215</height></size>
+            <size>
+             <width>120</width>
+             <height>16777215</height>
+            </size>
            </property>
            <property name="text">
             <string>Back</string>
@@ -797,10 +907,16 @@ QPushButton {
          <item>
           <widget class="QPushButton" name="pushButtonDataNext">
            <property name="minimumSize">
-            <size><width>120</width><height>0</height></size>
+            <size>
+             <width>120</width>
+             <height>0</height>
+            </size>
            </property>
            <property name="maximumSize">
-            <size><width>120</width><height>16777215</height></size>
+            <size>
+             <width>120</width>
+             <height>16777215</height>
+            </size>
            </property>
            <property name="text">
             <string>Next</string>
@@ -916,7 +1032,7 @@ QPushButton {
               </font>
              </property>
              <property name="text">
-             <string>Heroes III translation</string>
+              <string>Heroes III translation</string>
              </property>
              <property name="icon">
               <iconset>
@@ -981,10 +1097,16 @@ QPushButton {
          <item>
           <widget class="QPushButton" name="pushButtonPresetBack">
            <property name="minimumSize">
-            <size><width>120</width><height>0</height></size>
+            <size>
+             <width>120</width>
+             <height>0</height>
+            </size>
            </property>
            <property name="maximumSize">
-            <size><width>120</width><height>16777215</height></size>
+            <size>
+             <width>120</width>
+             <height>16777215</height>
+            </size>
            </property>
            <property name="text">
             <string>Back</string>
@@ -1007,10 +1129,16 @@ QPushButton {
          <item>
           <widget class="QPushButton" name="pushButtonPresetNext">
            <property name="minimumSize">
-            <size><width>120</width><height>0</height></size>
+            <size>
+             <width>120</width>
+             <height>0</height>
+            </size>
            </property>
            <property name="maximumSize">
-            <size><width>120</width><height>16777215</height></size>
+            <size>
+             <width>120</width>
+             <height>16777215</height>
+            </size>
            </property>
            <property name="text">
             <string>Next</string>
@@ -1050,9 +1178,9 @@ QPushButton {
          <property name="alignment">
           <set>Qt::AlignCenter</set>
          </property>
-       </widget>
-      </item>
-      <item>
+        </widget>
+       </item>
+       <item>
         <widget class="QScrollArea" name="scrollAreaFinish">
          <property name="frameShape">
           <enum>QFrame::NoFrame</enum>
@@ -1079,185 +1207,185 @@ QPushButton {
            </property>
            <item>
             <layout class="QHBoxLayout" name="horizontalLayoutFinishContent" stretch="1,8,1">
-         <item>
-          <spacer name="horizontalSpacerFinishLeft">
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-          </spacer>
-         </item>
-         <item>
-          <widget class="QWidget" name="finishContent">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>960</width>
-             <height>16777215</height>
-            </size>
-           </property>
-           <layout class="QVBoxLayout" name="verticalLayoutFinishContent">
-            <property name="leftMargin">
-             <number>0</number>
-            </property>
-            <property name="topMargin">
-             <number>0</number>
-            </property>
-            <property name="rightMargin">
-             <number>0</number>
-            </property>
-            <property name="bottomMargin">
-             <number>0</number>
-            </property>
-            <item>
-             <widget class="QGroupBox" name="groupBoxFinishComplete">
-              <property name="title">
-               <string>Your setup is complete</string>
-              </property>
-              <layout class="QVBoxLayout" name="verticalLayoutFinishComplete">
-               <item>
-                <widget class="QLabel" name="labelFinishDescription">
-                 <property name="text">
-                  <string>Select Finish to save your choices and open VCMI Launcher. If you selected any recommended mods, the launcher will download them next.</string>
-                 </property>
-                 <property name="wordWrap">
-                  <bool>true</bool>
-                 </property>
-                </widget>
-               </item>
-              </layout>
-             </widget>
-            </item>
-            <item>
-             <widget class="QGroupBox" name="groupBoxFinishLauncher">
-              <property name="title">
-               <string>What can I do in the launcher?</string>
-              </property>
-              <layout class="QVBoxLayout" name="verticalLayoutFinishLauncher">
-               <item>
-                <widget class="QLabel" name="labelFinishLauncher">
-                 <property name="text">
-                  <string>Use VCMI Launcher to start the game, manage mods and adjust graphics and other settings. You can also import maps, campaigns, mods, saved games, configuration files and Heroes Chronicles.</string>
-                 </property>
-                 <property name="wordWrap">
-                  <bool>true</bool>
-                 </property>
-                </widget>
-               </item>
-              </layout>
-             </widget>
-            </item>
-            <item>
-             <widget class="QGroupBox" name="groupBoxFinishCommunity">
-              <property name="title">
-               <string>Need help or want to get involved?</string>
-              </property>
-              <property name="styleSheet">
-               <string notr="true">QPushButton {
+             <item>
+              <spacer name="horizontalSpacerFinishLeft">
+               <property name="orientation">
+                <enum>Qt::Horizontal</enum>
+               </property>
+              </spacer>
+             </item>
+             <item>
+              <widget class="QWidget" name="finishContent">
+               <property name="sizePolicy">
+                <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+                 <horstretch>0</horstretch>
+                 <verstretch>0</verstretch>
+                </sizepolicy>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>960</width>
+                 <height>16777215</height>
+                </size>
+               </property>
+               <layout class="QVBoxLayout" name="verticalLayoutFinishContent">
+                <property name="leftMargin">
+                 <number>0</number>
+                </property>
+                <property name="topMargin">
+                 <number>0</number>
+                </property>
+                <property name="rightMargin">
+                 <number>0</number>
+                </property>
+                <property name="bottomMargin">
+                 <number>0</number>
+                </property>
+                <item>
+                 <widget class="QGroupBox" name="groupBoxFinishComplete">
+                  <property name="title">
+                   <string>Your setup is complete</string>
+                  </property>
+                  <layout class="QVBoxLayout" name="verticalLayoutFinishComplete">
+                   <item>
+                    <widget class="QLabel" name="labelFinishDescription">
+                     <property name="text">
+                      <string>Select Finish to save your choices and open VCMI Launcher. If you selected any recommended mods, the launcher will download them next.</string>
+                     </property>
+                     <property name="wordWrap">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QGroupBox" name="groupBoxFinishLauncher">
+                  <property name="title">
+                   <string>What can I do in the launcher?</string>
+                  </property>
+                  <layout class="QVBoxLayout" name="verticalLayoutFinishLauncher">
+                   <item>
+                    <widget class="QLabel" name="labelFinishLauncher">
+                     <property name="text">
+                      <string>Use VCMI Launcher to start the game, manage mods and adjust graphics and other settings. You can also import maps, campaigns, mods, saved games, configuration files and Heroes Chronicles.</string>
+                     </property>
+                     <property name="wordWrap">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QGroupBox" name="groupBoxFinishCommunity">
+                  <property name="title">
+                   <string>Need help or want to get involved?</string>
+                  </property>
+                  <property name="styleSheet">
+                   <string notr="true">QPushButton {
  text-align: left;
  padding-left: 8px;
 }</string>
-              </property>
-              <layout class="QVBoxLayout" name="verticalLayoutFinishCommunity">
-               <item>
-                <widget class="QLabel" name="labelFinishCommunity">
-                 <property name="text">
-                  <string>VCMI - Open Heroes 3 is built by an open-source community. Read the documentation or talk to other players if you need help. You can also help improve the project or tell us when something does not work.</string>
-                 </property>
-                 <property name="wordWrap">
-                  <bool>true</bool>
-                 </property>
-                </widget>
-               </item>
-               <item>
-                <layout class="QGridLayout" name="gridLayoutFinishLinks" columnstretch="1,1">
-                 <item row="0" column="0">
-                  <widget class="QPushButton" name="pushButtonDocumentation">
-                   <property name="text">
-                    <string>Help and documentation</string>
-                   </property>
-                   <property name="icon">
-                    <iconset>
-                     <normaloff>:icons/community-book.png</normaloff>:icons/community-book.png</iconset>
-                   </property>
-                   <property name="iconSize">
-                    <size>
-                     <width>24</width>
-                     <height>24</height>
-                    </size>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="0" column="1">
-                  <widget class="QPushButton" name="pushButtonDiscord">
-                   <property name="text">
-                    <string>Join us on Discord</string>
-                   </property>
-                   <property name="icon">
-                    <iconset>
-                     <normaloff>:icons/community-discord.png</normaloff>:icons/community-discord.png</iconset>
-                   </property>
-                   <property name="iconSize">
-                    <size>
-                     <width>24</width>
-                     <height>24</height>
-                    </size>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="1" column="0">
-                  <widget class="QPushButton" name="pushButtonGithub">
-                   <property name="text">
-                    <string>VCMI on GitHub</string>
-                   </property>
-                   <property name="icon">
-                    <iconset>
-                     <normaloff>:icons/community-github.png</normaloff>:icons/community-github.png</iconset>
-                   </property>
-                   <property name="iconSize">
-                    <size>
-                     <width>24</width>
-                     <height>24</height>
-                    </size>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="1" column="1">
-                  <widget class="QPushButton" name="pushButtonBugreport">
-                   <property name="text">
-                    <string>Report a bug</string>
-                   </property>
-                   <property name="icon">
-                    <iconset>
-                     <normaloff>:icons/community-bug.png</normaloff>:icons/community-bug.png</iconset>
-                   </property>
-                   <property name="iconSize">
-                    <size>
-                     <width>24</width>
-                     <height>24</height>
-                    </size>
-                   </property>
-                  </widget>
-                 </item>
-                </layout>
-               </item>
-              </layout>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item>
-          <spacer name="horizontalSpacerFinishRight">
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-          </spacer>
-         </item>
+                  </property>
+                  <layout class="QVBoxLayout" name="verticalLayoutFinishCommunity">
+                   <item>
+                    <widget class="QLabel" name="labelFinishCommunity">
+                     <property name="text">
+                      <string>VCMI - Open Heroes 3 is built by an open-source community. Read the documentation or talk to other players if you need help. You can also help improve the project or tell us when something does not work.</string>
+                     </property>
+                     <property name="wordWrap">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <layout class="QGridLayout" name="gridLayoutFinishLinks" columnstretch="1,1">
+                     <item row="0" column="0">
+                      <widget class="QPushButton" name="pushButtonDocumentation">
+                       <property name="text">
+                        <string>Help and documentation</string>
+                       </property>
+                       <property name="icon">
+                        <iconset>
+                         <normaloff>:icons/community-book.png</normaloff>:icons/community-book.png</iconset>
+                       </property>
+                       <property name="iconSize">
+                        <size>
+                         <width>24</width>
+                         <height>24</height>
+                        </size>
+                       </property>
+                      </widget>
+                     </item>
+                     <item row="0" column="1">
+                      <widget class="QPushButton" name="pushButtonDiscord">
+                       <property name="text">
+                        <string>Join us on Discord</string>
+                       </property>
+                       <property name="icon">
+                        <iconset>
+                         <normaloff>:icons/community-discord.png</normaloff>:icons/community-discord.png</iconset>
+                       </property>
+                       <property name="iconSize">
+                        <size>
+                         <width>24</width>
+                         <height>24</height>
+                        </size>
+                       </property>
+                      </widget>
+                     </item>
+                     <item row="1" column="0">
+                      <widget class="QPushButton" name="pushButtonGithub">
+                       <property name="text">
+                        <string>VCMI on GitHub</string>
+                       </property>
+                       <property name="icon">
+                        <iconset>
+                         <normaloff>:icons/community-github.png</normaloff>:icons/community-github.png</iconset>
+                       </property>
+                       <property name="iconSize">
+                        <size>
+                         <width>24</width>
+                         <height>24</height>
+                        </size>
+                       </property>
+                      </widget>
+                     </item>
+                     <item row="1" column="1">
+                      <widget class="QPushButton" name="pushButtonBugreport">
+                       <property name="text">
+                        <string>Report a bug</string>
+                       </property>
+                       <property name="icon">
+                        <iconset>
+                         <normaloff>:icons/community-bug.png</normaloff>:icons/community-bug.png</iconset>
+                       </property>
+                       <property name="iconSize">
+                        <size>
+                         <width>24</width>
+                         <height>24</height>
+                        </size>
+                       </property>
+                      </widget>
+                     </item>
+                    </layout>
+                   </item>
+                  </layout>
+                 </widget>
+                </item>
+               </layout>
+              </widget>
+             </item>
+             <item>
+              <spacer name="horizontalSpacerFinishRight">
+               <property name="orientation">
+                <enum>Qt::Horizontal</enum>
+               </property>
+              </spacer>
+             </item>
             </layout>
            </item>
            <item>
@@ -1276,10 +1404,16 @@ QPushButton {
          <item>
           <widget class="QPushButton" name="pushButtonFinishBack">
            <property name="minimumSize">
-            <size><width>120</width><height>0</height></size>
+            <size>
+             <width>120</width>
+             <height>0</height>
+            </size>
            </property>
            <property name="maximumSize">
-            <size><width>120</width><height>16777215</height></size>
+            <size>
+             <width>120</width>
+             <height>16777215</height>
+            </size>
            </property>
            <property name="text">
             <string>Back</string>
@@ -1296,10 +1430,16 @@ QPushButton {
          <item>
           <widget class="QPushButton" name="pushButtonFinish">
            <property name="minimumSize">
-            <size><width>120</width><height>0</height></size>
+            <size>
+             <width>120</width>
+             <height>0</height>
+            </size>
            </property>
            <property name="maximumSize">
-            <size><width>120</width><height>16777215</height></size>
+            <size>
+             <width>120</width>
+             <height>16777215</height>
+            </size>
            </property>
            <property name="text">
             <string>Finish</string>
@@ -1308,7 +1448,7 @@ QPushButton {
          </item>
         </layout>
        </item>
-     </layout>
+      </layout>
      </widget>
      <widget class="QWidget" name="pageDataMigration">
       <layout class="QVBoxLayout" name="verticalLayoutMigration">
@@ -1342,8 +1482,8 @@ QPushButton {
          <property name="wordWrap">
           <bool>true</bool>
          </property>
-       </widget>
-      </item>
+        </widget>
+       </item>
        <item>
         <widget class="QLabel" name="labelMigrationDescr">
          <property name="text">
@@ -1370,116 +1510,116 @@ QPushButton {
          </property>
          <widget class="QWidget" name="scrollAreaMigrationContents">
           <layout class="QGridLayout" name="gridLayoutMigration" columnstretch="0,1">
-       <item row="2" column="0" colspan="1">
-        <widget class="QLabel" name="labelMigrationLegacy">
-         <property name="text">
-          <string>Old location</string>
-         </property>
-         <property name="wordWrap">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="2" column="1">
-        <widget class="QLineEdit" name="lineEditMigrationLegacy">
-         <property name="readOnly">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="3" column="0" colspan="1">
-        <widget class="QLabel" name="labelMigrationTarget">
-         <property name="text">
-          <string>New location</string>
-         </property>
-         <property name="wordWrap">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="3" column="1">
-        <widget class="QLineEdit" name="lineEditMigrationTarget">
-         <property name="readOnly">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="4" column="0">
-        <widget class="QPushButton" name="pushButtonMigrationMove">
-         <property name="text">
-          <string>Move data</string>
-         </property>
-        </widget>
-       </item>
-       <item row="4" column="1" colspan="1">
-        <widget class="QLabel" name="labelMigrationMoveDescr">
-         <property name="wizardPanel" stdset="0">
-          <bool>true</bool>
-         </property>
-         <property name="margin">
-          <number>8</number>
-         </property>
-         <property name="text">
-          <string notr="true"/>
-         </property>
-         <property name="wordWrap">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="5" column="0">
-        <widget class="QPushButton" name="pushButtonMigrationCopy">
-         <property name="text">
-          <string>Copy data</string>
-         </property>
-        </widget>
-       </item>
-       <item row="5" column="1" colspan="1">
-        <widget class="QLabel" name="labelMigrationCopyDescr">
-         <property name="wizardPanel" stdset="0">
-          <bool>true</bool>
-         </property>
-         <property name="margin">
-          <number>8</number>
-         </property>
-         <property name="text">
-          <string notr="true"/>
-         </property>
-         <property name="wordWrap">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="6" column="0">
-        <widget class="QPushButton" name="pushButtonMigrationFresh">
-         <property name="text">
-          <string>Start fresh</string>
-         </property>
-        </widget>
-       </item>
-       <item row="6" column="1" colspan="1">
-        <widget class="QLabel" name="labelMigrationFreshDescr">
-         <property name="wizardPanel" stdset="0">
-          <bool>true</bool>
-         </property>
-         <property name="margin">
-          <number>8</number>
-         </property>
-         <property name="text">
-          <string>Sets up VCMI from scratch without using the old data. Your existing data and saved games remain in the Documents folder.</string>
-         </property>
-         <property name="wordWrap">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="7" column="0" colspan="2">
-        <spacer name="verticalSpacerMigration">
-         <property name="orientation">
-          <enum>Qt::Vertical</enum>
-         </property>
-        </spacer>
-       </item>
+           <item row="2" column="0" colspan="1">
+            <widget class="QLabel" name="labelMigrationLegacy">
+             <property name="text">
+              <string>Old location</string>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item row="2" column="1">
+            <widget class="QLineEdit" name="lineEditMigrationLegacy">
+             <property name="readOnly">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item row="3" column="0" colspan="1">
+            <widget class="QLabel" name="labelMigrationTarget">
+             <property name="text">
+              <string>New location</string>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item row="3" column="1">
+            <widget class="QLineEdit" name="lineEditMigrationTarget">
+             <property name="readOnly">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item row="4" column="0">
+            <widget class="QPushButton" name="pushButtonMigrationMove">
+             <property name="text">
+              <string>Move data</string>
+             </property>
+            </widget>
+           </item>
+           <item row="4" column="1" colspan="1">
+            <widget class="QLabel" name="labelMigrationMoveDescr">
+             <property name="wizardPanel" stdset="0">
+              <bool>true</bool>
+             </property>
+             <property name="margin">
+              <number>8</number>
+             </property>
+             <property name="text">
+              <string notr="true"/>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item row="5" column="0">
+            <widget class="QPushButton" name="pushButtonMigrationCopy">
+             <property name="text">
+              <string>Copy data</string>
+             </property>
+            </widget>
+           </item>
+           <item row="5" column="1" colspan="1">
+            <widget class="QLabel" name="labelMigrationCopyDescr">
+             <property name="wizardPanel" stdset="0">
+              <bool>true</bool>
+             </property>
+             <property name="margin">
+              <number>8</number>
+             </property>
+             <property name="text">
+              <string notr="true"/>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item row="6" column="0">
+            <widget class="QPushButton" name="pushButtonMigrationFresh">
+             <property name="text">
+              <string>Start fresh</string>
+             </property>
+            </widget>
+           </item>
+           <item row="6" column="1" colspan="1">
+            <widget class="QLabel" name="labelMigrationFreshDescr">
+             <property name="wizardPanel" stdset="0">
+              <bool>true</bool>
+             </property>
+             <property name="margin">
+              <number>8</number>
+             </property>
+             <property name="text">
+              <string>Sets up VCMI from scratch without using the old data. Your existing data and saved games remain in the Documents folder.</string>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item row="7" column="0" colspan="2">
+            <spacer name="verticalSpacerMigration">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+            </spacer>
+           </item>
           </layout>
          </widget>
         </widget>
@@ -1487,10 +1627,16 @@ QPushButton {
        <item>
         <widget class="QPushButton" name="pushButtonMigrationBack">
          <property name="minimumSize">
-          <size><width>120</width><height>0</height></size>
+          <size>
+           <width>120</width>
+           <height>0</height>
+          </size>
          </property>
          <property name="maximumSize">
-          <size><width>120</width><height>16777215</height></size>
+          <size>
+           <width>120</width>
+           <height>16777215</height>
+          </size>
          </property>
          <property name="text">
           <string>Back</string>

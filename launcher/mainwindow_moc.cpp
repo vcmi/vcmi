@@ -24,6 +24,7 @@
 #include "updates/UpdateChecker.h"
 #include "main.h"
 #include "helper.h"
+#include "languages.h"
 #include "modManager/modstatecontroller.h"
 #ifndef VCMI_MOBILE
 #include "gamepadHandler.h"
@@ -496,12 +497,11 @@ void MainWindow::manualInstallFile(QString filePath)
 ETranslationStatus MainWindow::getTranslationStatus()
 {
 	QString preferredlanguage = QString::fromStdString(settings["general"]["language"].String());
-	QString installedlanguage = QString::fromStdString(settings["session"]["language"].String());
-
-	if (preferredlanguage == installedlanguage)
-		return ETranslationStatus::ACTIVE;
-
+	QString installedlanguage = Languages::getHeroesDataLanguage();
 	QString modName = getModView()->getTranslationModName(preferredlanguage);
+
+	if (preferredlanguage == installedlanguage && (modName.isEmpty() || !getModView()->isModInstalled(modName)))
+		return ETranslationStatus::NATIVE_LANGUAGE;
 
 	if (modName.isEmpty())
 		return ETranslationStatus::NOT_AVAILABLE;

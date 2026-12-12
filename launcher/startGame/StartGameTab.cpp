@@ -202,8 +202,8 @@ void StartGameTab::refreshTranslation(ETranslationStatus status)
 	ui->buttonInstallTranslation->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
 	ui->buttonInstallTranslationHelp->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
 
-	ui->buttonActivateTranslation->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
-	ui->buttonActivateTranslationHelp->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
+	ui->buttonActivateTranslation->setVisible(status == ETranslationStatus::DISABLED);
+	ui->buttonActivateTranslationHelp->setVisible(status == ETranslationStatus::DISABLED);
 }
 
 void StartGameTab::refreshMods()
@@ -650,6 +650,9 @@ void StartGameTab::on_buttonPresetDelete_clicked()
 
 void StartGameTab::on_comboBoxModPresets_currentTextChanged(const QString &presetName)
 {
+	if(presetName.isEmpty())
+		return;
+
 	Helper::getMainWindow()->getModView()->activatePreset(presetName);
 }
 

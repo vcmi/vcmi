@@ -34,6 +34,8 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	bool demoAvailabilityCheckStarted = false;
 	bool modPresetAvailable = false;
 	QString detectedHeroesInstallPath;
+	QString detectedHeroesInstallSource;
+	QString detectedHeroesInstallEdition;
 
 	// IDemoInstallerCallback
 	void onInstallFinished() override;
@@ -92,6 +94,7 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 
 	QVector<ModPreset> modPresets;
 	std::unique_ptr<QButtonGroup> requiredPresetGroup;
+	std::unique_ptr<QButtonGroup> requiredTranslationGroup;
 
 	void modPresetUpdate();
 	bool checkCanInstallPreset(const QString & modID);
@@ -135,13 +138,20 @@ private slots:
 	void on_pushButtonDataBack_clicked();
 
 	void on_pushButtonDataSearch_clicked();
+	void on_pushButtonDataSearchHelp_clicked();
+	void on_pushButtonDataUserOpen_clicked();
+	void on_pushButtonDataSystemOpen_clicked();
 	void on_pushButtonDataDetected_clicked();
+	void on_pushButtonDataDetectedHelp_clicked();
 
 	void on_pushButtonDemo_clicked();
+	void on_pushButtonDemoHelp_clicked();
 
 	void on_pushButtonDataCopy_clicked();
+	void on_pushButtonDataCopyHelp_clicked();
 
 	void on_pushButtonGogInstall_clicked();
+	void on_pushButtonGogHelp_clicked();
 
 	void on_pushButtonPresetBack_clicked();
 

@@ -131,22 +131,29 @@ static QByteArray readStreamFully(CCompressedStream & stream)
 
 void DemoInstaller::install(QString filename)
 {
-    QString realFilename = Helper::getRealPath(filename);
+	QString realFilename = Helper::getRealPath(filename);
 
-    QFile file(realFilename);
-    if(!file.open(QIODevice::ReadOnly))
-        return;
+	QFile file(realFilename);
+	if(!file.open(QIODevice::ReadOnly))
+	{
+		logGlobal->error("Failed to open downloaded Heroes III demo");
+		if(callback)
+			callback->onInstallError();
+		return;
+	}
     QByteArray data = file.readAll();
 
     QCryptographicHash hash(QCryptographicHash::Algorithm::Sha1);
     hash.addData(data);
     auto hashStr = hash.result().toHex().toLower();
 
-    if(hashStr != "74c28240794d0aa2fb52cadcd088ab6dd47478c1")
-    {
-        logGlobal->error("Invalid hash of demo");
-        return;
-    }
+	if(hashStr != "74c28240794d0aa2fb52cadcd088ab6dd47478c1")
+	{
+		logGlobal->error("Downloaded Heroes III demo has an invalid SHA-1 checksum");
+		if(callback)
+			callback->onInstallError();
+		return;
+	}
 
     struct FileEntry
     {
