@@ -13,6 +13,8 @@
 #include "imageviewer_moc.h"
 #include "../mainwindow_moc.h"
 
+#include <QDir>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QCryptographicHash>
 #include <QRegularExpression>
@@ -168,6 +170,40 @@ bool CModListView::isDemoDataPresent()
 		return false;
 
 	return CResourceHandler::get()->existsResource(ResourcePath("MAPS/H3DEMO.H3M"));
+}
+
+bool CModListView::isMergedDemoDataPresent()
+{
+	const QDir userRoot(pathToQString(VCMIDirs::get().userDataPath()));
+	const QDir mapsDir(userRoot.filePath(QStringLiteral("Maps")));
+	const QDir dataDir(userRoot.filePath(QStringLiteral("Data")));
+
+	const bool hasDemoMap = std::ranges::any_of(mapsDir.entryList(QDir::Files | QDir::Readable), [](const QString & name)
+		{
+			return name.compare(QStringLiteral("h3demo.h3m"), Qt::CaseInsensitive) == 0;
+		});
+
+	if(!hasDemoMap)
+		return false;
+
+	for(const QString & name : dataDir.entryList(QDir::Files | QDir::Readable))
+	{
+		if(name.compare(QStringLiteral("H3ab_spr.lod"), Qt::CaseInsensitive) != 0)
+			continue;
+
+		const auto fileSize = QFileInfo(dataDir.filePath(name)).size();
+		// The merged Windows/macOS demo uses a much smaller sprite archive than
+		// the retail game. The map check above keeps unrelated partial installs out.
+		const bool mergedDemoDetected = fileSize < 8'000'000;
+		if(mergedDemoDetected)
+		{
+			logGlobal->trace("H3ab_spr.lod size: %lld", static_cast<long long>(fileSize));
+			logGlobal->info("Merged Heroes III demo detected");
+		}
+		return mergedDemoDetected;
+	}
+
+	return false;
 }
 
 void CModListView::showEvent(QShowEvent * event)
@@ -936,8 +972,14 @@ void CModListView::downloadFinished(QStringList savedFiles, QStringList failedFi
 
 	bool retryRepositories = false;
 	QStringList modsToRetry;
+	const bool firstLaunch = !settings["launcher"]["setupCompleted"].Bool();
 
-	if(dlManager->hasCertificateErrors() && !settings["launcher"]["ignoreSslErrors"].Bool() && askToIgnoreSslErrors())
+	if(firstLaunch && !failedFiles.empty())
+	{
+		logGlobal->warn("Failed to update mod repositories during first launch: %s", errors.join("; ").toStdString());
+		doInstallFiles = !savedFiles.empty();
+	}
+	else if(dlManager->hasCertificateErrors() && !settings["launcher"]["ignoreSslErrors"].Bool() && askToIgnoreSslErrors())
 	{
 		for(const auto & file : failedFiles)
 		{

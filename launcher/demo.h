@@ -19,6 +19,7 @@ public:
 	virtual void onInstallFinished() = 0;
 	virtual void onInstallError() = 0;
 	virtual void onInstallProgress(float percent) = 0;
+	virtual void onDemoAvailabilityChecked(bool available) = 0;
 	virtual ~IDemoInstallerCallback() = default;
 };
 
@@ -29,9 +30,11 @@ class DemoInstaller : public QObject
 	IDemoInstallerCallback * callback;
     CDownloadManager * dlManager;
     bool usedAlternative = false;
+	bool checkingAvailability = false;
 
 private:
 	void startDownload(const QUrl & url);
+	void startAvailabilityCheck(const QUrl & url);
 private slots:
 	void downloadProgress(qint64 current, qint64 max);
 	void downloadFinished(QStringList savedFiles, QStringList failedFiles, QStringList errors);
@@ -39,5 +42,6 @@ private slots:
 public:
     DemoInstaller(IDemoInstallerCallback * callback = nullptr);
 	void download();
+	void checkAvailability();
 	void install(QString filename);
 };
