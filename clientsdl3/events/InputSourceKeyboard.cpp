@@ -82,7 +82,7 @@ void InputSourceKeyboard::handleEventKeyDown(const SDL_KeyboardEvent & key)
 			return;
 	 	}
 
-		if (key.key >= ' ' && key.key < 0x80)
+		if(key.key >= ' ' && key.key < 0x80)
 			return; // printable character - will be handled as text input
 	} else {
 		if(key.repeat)
@@ -148,7 +148,7 @@ void InputSourceKeyboard::handleEventKeyUp(const SDL_KeyboardEvent & key)
 
 	if (isTextInputActive())
 	{
-		if (key.key >= ' ' && key.key < 0x80)
+		if(key.key >= ' ' && key.key < 0x80)
 			return; // printable character - will be handled as text input
 	}
 
