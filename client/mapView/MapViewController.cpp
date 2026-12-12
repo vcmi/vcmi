@@ -634,13 +634,14 @@ bool MapViewController::hasOngoingAnimations()
 {
 	// We need to be consistent with waitForOngoingAnimations, to check against the same thing here as there,
 	// otherwise we can have tricky race conditions, as we used to before this change
-	return animationWait.isBusy();
+	return animationWait.isBusy() || snapshotWait->isBusy();
 }
 
 void MapViewController::waitForOngoingAnimations()
 {
 	auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
 	animationWait.waitWhileBusy();
+	snapshotWait->waitWhileBusy();
 }
 
 void MapViewController::endNetwork()

@@ -82,6 +82,9 @@ private:
 	/// used to show how close we are to our own turn coming back around
 	int enemyTurnsCompletedThisRound = 0;
 
+	/// Rebuilding the map view destroys active rendering state, so resize must wait for the current netpack to finish.
+	bool screenResizePending = false;
+
 	std::shared_ptr<MapAudioPlayer> mapAudio;
 	std::shared_ptr<AdventureMapWidget> widget;
 	std::shared_ptr<AdventureMapShortcuts> shortcuts;
@@ -236,6 +239,9 @@ public:
 
 	/// update state of buttons
 	void updateActiveState();
+
+	/// Applies a resize deferred while the map renderer was busy. Must be called after the owning netpack is complete.
+	void applyPendingScreenResize();
 
 	/// called by shortcut handler to enter disembark mode
 	void enterDisembarkMode();
