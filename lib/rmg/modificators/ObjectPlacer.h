@@ -24,5 +24,7 @@ protected:
 	ObjectList createObjects(const ObjectConfig::RequiredObjectSet & set);
 	/// Instance of `id` (a random subtype with graphics for the zone terrain when unspecified) with its guard strength; nullopt when no subtype has such graphics
 	std::optional<ObjectList::value_type> createObject(CompoundMapObjectID id, std::optional<ui32> guard);
+	/// Concrete dwellings for required randomDwellingLvl entries, one candidate picked per instance
+	void addRandomDwellings(ObjectList & objects, const std::map<ObjectConfig::RequiredRandomDwellingKey, ObjectConfig::RequiredRandomDwelling> & dwellings);
 	void addPandoraBoxes(ObjectList & objects, const std::map<std::string, ObjectConfig::RequiredPandoraBox> & boxes);
 };

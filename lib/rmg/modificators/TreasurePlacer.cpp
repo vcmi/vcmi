@@ -39,6 +39,7 @@
 #include <vstd/RNG.h>
 
 #include <limits>
+#include <set>
 
 void TreasurePlacer::process()
 {
@@ -60,6 +61,7 @@ void TreasurePlacer::process()
 	addCustomPandoraBoxes();
 	addCustomSpellScrolls();
 	addCustomSeerHuts();
+	addRandomDwellings();
 
 	auto * m = zone.getModificator<ObjectManager>();
 	if(m)
@@ -233,65 +235,28 @@ void TreasurePlacer::addDwellings()
 	if(zone.getType() == ETemplateZoneType::WATER)
 		return;
 
-	// randomDwellingLvl common objects replace native dwellings of the same level
-	const auto customObjects = zone.getCustomObjects();
-	std::set<const CCreature *> replacedCreatures;
-	for(const auto & object : customObjects.getConfiguredObjects())
+	for(const auto & dwelling : factionDwellings(zone.getTownType(), zone.getTerrainType()))
 	{
-		if(object.primaryID == Obj::RANDOM_DWELLING_LVL)
-			replacedCreatures.insert(getRandomDwellingCreature(zone.getTownType(), object.secondaryID));
-	}
+		ObjectInfo oi(dwelling.id.primaryID, dwelling.id.secondaryID);
+		setBasicProperties(oi, dwelling.id);
 
-	//dwellings
-	auto dwellingTypes = {Obj::CREATURE_GENERATOR1, Obj::CREATURE_GENERATOR4};
-	
-	for(auto dwellingType : dwellingTypes)
-	{
-		auto subObjects = LIBRARY->objtypeh->knownSubObjects(dwellingType);
-		
-		if(dwellingType == Obj::CREATURE_GENERATOR1)
+		auto rmgInfo = LIBRARY->objtypeh->getHandlerFor(dwelling.id).getRMGInfo();
+		if(rmgInfo.value)
 		{
-			//don't spawn original "neutral" dwellings that got replaced by Conflux dwellings in AB
-			static const MapObjectSubID elementalConfluxROE[] = {7, 13, 16, 47};
-			for(auto const & i : elementalConfluxROE)
-				vstd::erase_if_present(subObjects, i);
-		}
-		
-		for(auto secondaryID : subObjects)
-		{
-			const auto * dwellingHandler = dynamic_cast<const DwellingInstanceConstructor *>(&LIBRARY->objtypeh->getHandlerFor(dwellingType, secondaryID));
-			auto creatures = dwellingHandler->getProducedCreatures();
-			if(creatures.empty())
+			if(rmgInfo.value > zone.getMaxTreasureValue())
 				continue;
-
-			const auto * cre = creatures.front();
-			if(cre->getFactionID() == zone.getTownType() && !replacedCreatures.count(cre))
-			{
-				float valueModifier = getNativeDwellingValueModifier(map, cre->getFactionID());
-				ObjectInfo oi(dwellingType, secondaryID);
-				setBasicProperties(oi, CompoundMapObjectID(dwellingType, secondaryID));
-
-				auto rmgInfo = LIBRARY->objtypeh->getHandlerFor(dwellingType, secondaryID).getRMGInfo();
-				// rmg info set for dwelling
-				if(rmgInfo.value)
-				{
-					if (rmgInfo.value > zone.getMaxTreasureValue())
-						continue;
-					oi.value = rmgInfo.value * valueModifier;
-					oi.probability = rmgInfo.rarity;
-					if (rmgInfo.zoneLimit != std::numeric_limits<ui32>::max())
-						oi.maxPerZone = rmgInfo.zoneLimit;
-					// FIXME: rmgInfo.mapLimit is not allowed for dwellings
-				}
-				else
-				{
-					oi.value = getNativeDwellingValue(map, cre);
-					oi.probability = ObjectConfig::NATIVE_DWELLING_RARITY;
-				}
-				if(!oi.templates.empty())
-					addObjectToRandomPool(oi);
-			}
+			oi.value = dwellingValue(map, dwelling);
+			oi.probability = rmgInfo.rarity;
+			if(rmgInfo.zoneLimit != std::numeric_limits<ui32>::max())
+				oi.maxPerZone = rmgInfo.zoneLimit;
 		}
+		else
+		{
+			oi.value = dwellingValue(map, dwelling);
+			oi.probability = ObjectConfig::NATIVE_DWELLING_RARITY;
+		}
+		if(!oi.templates.empty())
+			addObjectToRandomPool(oi);
 	}
 }
 
@@ -304,17 +269,63 @@ bool TreasurePlacer::applyCommonObjectDefaults(ObjectInfo & object, const Random
 	return object.value != 0 && object.probability != 0;
 }
 
-void TreasurePlacer::setRandomDwellingDefaults(ObjectInfo & oi) const
+void TreasurePlacer::addRandomDwellings()
 {
-	// The dwelling becomes one of the zone's faction when placed (see ObjectManager::placeObject).
-	// Without a value or rarity from the template, use the native dwelling of that level
-	if(oi.primaryID != Obj::RANDOM_DWELLING_LVL)
+	if(zone.getType() == ETemplateZoneType::WATER)
 		return;
 
-	if(oi.value == 0)
-		oi.value = getRandomDwellingValue(map, zone.getTownType(), oi.secondaryID); // objectLvl1 has index 0
-	if(oi.probability == 0)
-		oi.probability = ObjectConfig::NATIVE_DWELLING_RARITY;
+	const auto config = zone.getCustomObjects();
+	const auto terrain = zone.getTerrainType();
+	for(const auto & entry : config.getRandomDwellings())
+	{
+		const FactionID faction = entry.faction.value_or(zone.getTownType());
+		auto candidates = dwellingCandidates(faction, entry.level, terrain, zone.getRand());
+		if(candidates.empty())
+		{
+			logRmg->warn("RMG randomDwellingLvl objectLvl%d faction '%s' in zone %d has no matching dwelling; skipped",
+				entry.level, FactionID::encode(faction.getNum()), zone.getId());
+			continue;
+		}
+
+		std::set<CompoundMapObjectID> eraseIds;
+		for(const auto & dwelling : factionDwellings(faction, terrain))
+		{
+			if(dwelling.creature->getLevel() == static_cast<int>(entry.level))
+				eraseIds.insert(dwelling.id);
+		}
+		vstd::erase_if(objects.getPossibleObjects(), [&eraseIds](const ObjectInfo & oi)
+		{
+			return eraseIds.count(oi.getCompoundID());
+		});
+
+		const auto & bans = config.getObjectBans();
+		vstd::erase_if(candidates, [this, &bans, &entry](const DwellingCandidate & candidate)
+		{
+			auto exact = bans.find(candidate.id);
+			if(exact != bans.end())
+				return exact->second;
+			if(candidate.id.secondaryID != -1)
+			{
+				auto type = bans.find(CompoundMapObjectID(candidate.id.primaryID, -1));
+				if(type != bans.end())
+					return type->second;
+			}
+
+			const ui32 value = entry.value.value_or(dwellingValue(map, candidate));
+			return value > zone.getMaxTreasureValue();
+		});
+
+		// Each alternative creature of the level gets the entry's full rarity and zone limit
+		for(const auto & candidate : candidates)
+		{
+			ObjectInfo oi(candidate.id.primaryID, candidate.id.secondaryID);
+			setBasicProperties(oi, candidate.id);
+			oi.value = entry.value.value_or(dwellingValue(map, candidate));
+			oi.probability = entry.rarity.value_or(ObjectConfig::NATIVE_DWELLING_RARITY);
+			oi.maxPerZone = entry.zoneLimit ? entry.zoneLimit : std::numeric_limits<ui32>::max();
+			addObjectToRandomPool(oi);
+		}
+	}
 }
 
 void TreasurePlacer::addScrolls()
@@ -919,7 +930,6 @@ void TreasurePlacer::ObjectPool::patchWithZoneConfig(const Zone & zone, Treasure
 	for (auto & object : configuredObjects)
 	{
 		tp->setBasicProperties(object, object.getCompoundID());
-		tp->setRandomDwellingDefaults(object);
 		if(!TreasurePlacer::applyCommonObjectDefaults(object, LIBRARY->objtypeh->getHandlerFor(object.getCompoundID()).getRMGInfo()))
 		{
 			logRmg->error("RMG commonObjects entry for %d.%d has no value or rarity and the object has no rmg default; skipped", object.primaryID, object.secondaryID);

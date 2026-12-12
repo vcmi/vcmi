@@ -35,12 +35,12 @@ public:
 	void setBasicProperties(ObjectInfo & oi, CompoundMapObjectID objid) const;
 	/// fills value and probability left at 0 from the object type's rmg defaults; false when either has no default (0)
 	static bool applyCommonObjectDefaults(ObjectInfo & object, const RandomMapInfo & defaults);
-	/// for randomDwellingLvl, a 0 value becomes the native dwelling value and a 0 probability becomes NATIVE_DWELLING_RARITY
-	void setRandomDwellingDefaults(ObjectInfo & oi) const;
 
 	// TODO: Can be defaulted to addAllPossibleObjects, but then each object will need to be configured
 	void addCommonObjects();
 	void addDwellings();
+	/// Erases native dwellings of each randomDwellingLvl level and expands that entry into concrete dwellings
+	void addRandomDwellings();
 	void addPandoraBoxes();
 	/// Boxes from customObjects.pandoraBoxes; added after zone bans are applied, so bans never remove them
 	void addCustomPandoraBoxes();

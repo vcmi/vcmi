@@ -16,6 +16,7 @@
 
 class CObjectClassesHandler;
 class JsonSerializeFormat;
+class IIdentifierResolver;
 
 #ifdef ENABLE_TEMPLATE_EDITOR
 class ObjectSelector;
@@ -73,6 +74,34 @@ public:
 	void addRequiredScroll(SpellID spell, ui16 count, std::optional<ui32> guardLevel = std::nullopt);
 	const std::map<SpellID, std::pair<ui16, std::optional<ui32>>> & getRequiredScrolls() const;
 
+	struct RandomDwellingInfo
+	{
+		ui16 level = 0; // N of objectLvl<N>, any N >= 1
+		std::optional<FactionID> faction; // nullopt = the zone's faction
+		std::optional<ui32> value; // nullopt = each candidate's dwellingValue
+		std::optional<ui16> rarity; // nullopt = NATIVE_DWELLING_RARITY; applies to each alternative creature's dwelling
+		ui32 zoneLimit = 0; // 0 = unlimited; applies to each alternative creature's dwelling
+
+		bool operator==(const RandomDwellingInfo & other) const = default;
+	};
+
+	struct RequiredRandomDwelling
+	{
+		ui16 level = 0;
+		std::optional<FactionID> faction;
+		ui16 count = 0;
+		std::optional<ui32> guard; // nullopt = the picked candidate's dwellingValue
+
+		bool operator==(const RequiredRandomDwelling & other) const = default;
+	};
+
+	using RequiredRandomDwellingKey = std::pair<ui16, std::optional<FactionID>>;
+
+	void addRandomDwelling(const RandomDwellingInfo & dwelling);
+	const std::vector<RandomDwellingInfo> & getRandomDwellings() const;
+	void addRequiredRandomDwelling(const RequiredRandomDwelling & dwelling);
+	const std::map<RequiredRandomDwellingKey, RequiredRandomDwelling> & getRequiredRandomDwellings() const;
+
 	/// requiredObjects entry { "count", "guard", "config" }: a Pandora box placed `count` times, built by PandoraBoxTreasures like a pandoraBoxes entry
 	struct RequiredPandoraBox
 	{
@@ -92,9 +121,10 @@ public:
 		std::map<CompoundMapObjectID, std::pair<ui16, std::optional<ui32>>> objects;
 		std::map<SpellID, std::pair<ui16, std::optional<ui32>>> scrolls;
 		std::map<std::string, RequiredPandoraBox> pandoraBoxes;
+		std::map<RequiredRandomDwellingKey, RequiredRandomDwelling> randomDwellings;
 
 		bool empty() const;
-		/// Entries of `overlay` replace entries with the same key, separately per map
+		/// Entries of `overlay` replace entries with the same key, separately per map; a random dwelling with count 0 removes the entry
 		void overrideWith(const RequiredObjectSet & overlay);
 		bool operator==(const RequiredObjectSet & other) const = default;
 	};
@@ -119,6 +149,9 @@ public:
 
 	void serializeJson(JsonSerializeFormat & handler, const CObjectClassesHandler & objects);
 private:
+	void loadRandomDwelling(const JsonNode & objectConfig, IIdentifierResolver & resolver);
+	static void mergeRandomDwellings(ObjectConfig & result, const ObjectConfig & overlay);
+
 	std::map<CompoundMapObjectID, bool> bannedObjects;
 	std::vector<EObjectCategory> bannedObjectCategories;
 
@@ -128,6 +161,7 @@ private:
 	std::vector<JsonNode> pandoraBoxes; // raw JSON, because rewards cannot be loaded while templates are (LIBRARY is not set yet)
 	std::vector<JsonNode> seerHuts;
 	std::vector<SpellScrollInfo> spellScrolls;
+	std::vector<RandomDwellingInfo> randomDwellings;
 
 	void saveObjectSet(JsonSerializeFormat & handler, const std::string & key, const RequiredObjectSet & set, const CObjectClassesHandler & objects) const;
 

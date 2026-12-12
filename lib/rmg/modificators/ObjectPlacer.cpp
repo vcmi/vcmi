@@ -9,6 +9,9 @@
 #include "TownPlacer.h"
 #include "ConnectionsPlacer.h"
 #include "../../mapObjectConstructors/AObjectTypeHandler.h"
+#include "../../mapObjectConstructors/CObjectClassesHandler.h"
+#include "../../mapping/CMap.h"
+#include "../../GameLibrary.h"
 #include "ObjectManager.h"
 #include "RoadPlacer.h"
 #include "../Functions.h"
@@ -69,15 +72,7 @@ std::optional<ObjectPlacer::ObjectList::value_type> ObjectPlacer::createObject(C
 	}
 	const auto & handler = LIBRARY->objtypeh->getHandlerFor(id.primaryID, id.secondaryID);
 
-	ui32 guardStrength = guard.value_or(handler.getRMGInfo().value);
-	// Random dwelling of given level becomes a dwelling of the zone's faction (see ObjectManager::placeObject).
-	// Without a guard from the template, guard it according to the value of that native dwelling
-	if(!guard.has_value() && id.primaryID == Obj::RANDOM_DWELLING_LVL)
-	{
-		ui32 nativeValue = getRandomDwellingValue(map, zone.getTownType(), id.secondaryID); // objectLvl1 has index 0
-		if(nativeValue)
-			guardStrength = nativeValue;
-	}
+	const ui32 guardStrength = guard.value_or(handler.getRMGInfo().value);
 
 	auto object = handler.create(map.mapInstance->cb, nullptr);
 	if (object->asOwnable() && object->tempOwner == PlayerColor::UNFLAGGABLE)
@@ -106,6 +101,31 @@ void ObjectPlacer::addPandoraBoxes(ObjectList & objects, const std::map<std::str
 	}
 }
 
+void ObjectPlacer::addRandomDwellings(ObjectList & objects, const std::map<ObjectConfig::RequiredRandomDwellingKey, ObjectConfig::RequiredRandomDwelling> & dwellings)
+{
+	for(const auto & dwelling : dwellings | std::views::values)
+	{
+		if(!dwelling.count)
+			continue;
+
+		const FactionID faction = dwelling.faction.value_or(zone.getTownType());
+		const auto candidates = dwellingCandidates(faction, dwelling.level, zone.getTerrainType(), zone.getRand());
+		if(candidates.empty())
+		{
+			logRmg->error("RMG required randomDwellingLvl objectLvl%d faction '%s' in zone %d has no matching dwelling; skipped",
+				dwelling.level, FactionID::encode(faction.getNum()), zone.getId());
+			continue;
+		}
+
+		for(int i = 0; i < dwelling.count; ++i)
+		{
+			const auto & candidate = *RandomGeneratorUtil::nextItem(candidates, zone.getRand());
+			if(auto object = createObject(candidate.id, dwelling.guard.value_or(dwellingValue(map, candidate))))
+				objects.push_back(*object);
+		}
+	}
+}
+
 ObjectPlacer::ObjectList ObjectPlacer::createObjects(const ObjectConfig::RequiredObjectSet & set)
 {
 	ObjectList objects;
@@ -128,6 +148,7 @@ ObjectPlacer::ObjectList ObjectPlacer::createObjects(const ObjectConfig::Require
 			objects.emplace_back(createSpellScroll(map, spell), guardStrength);
 	}
 
+	addRandomDwellings(objects, set.randomDwellings);
 	addPandoraBoxes(objects, set.pandoraBoxes);
 	return objects;
 }

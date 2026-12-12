@@ -333,10 +333,16 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 	// An entry for an object without one is ignored with an error. A missing or 0 zoneLimit
 	// means no limit per zone, and the object's map-wide limit (mapLimit) no longer applies.
 	// To remove an object, use bannedObjects.
-	// A randomDwellingLvl entry becomes a dwelling of the zone's faction and replaces the native dwelling of that level,
-	// other native dwellings keep spawning as usual. Without rmg.value it is valued like that native dwelling
-	// (creature AI value x growth, increased by the number of zones of that faction), as in SoD.
-	// Without rmg.rarity it is as common as native dwellings (40)
+	// A randomDwellingLvl entry is resolved during generation to a concrete dwelling of that creature level
+	// (any objectLvl<N>, including mod creatures such as WoG level 8). It replaces every native dwelling of
+	// that level and faction. When the level has several creatures (for example both HotA Factory level-7
+	// creatures), the dwelling of each creature gets the entry's rarity and zoneLimit.
+	// Dwellings marked bannedForRandomDwelling are never picked, and dwellings producing the same creature
+	// count as one (a random variant is used).
+	// Optional "faction" overrides the zone's faction, including "neutral".
+	// Without rmg.value each candidate is valued like that dwelling (creature AI value x growth, increased
+	// by the number of zones of that faction). Without rmg.rarity it is as common as native dwellings (40).
+	// An entry with no matching dwelling is ignored.
 	"commonObjects":
 	[
 		{
@@ -380,6 +386,16 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 				"value"		: 15000,
 				"zoneLimit" : 2
 			}
+		},
+		{
+			// level 10 dwelling of a named faction, here the three core dragon dwellings
+			"type" : "randomDwellingLvl",
+			"subtype" : "objectLvl10",
+			"faction" : "neutral",
+			"rmg" : {
+				"rarity"	: 40,
+				"zoneLimit" : 2
+			}
 		}
 	],
 
@@ -400,9 +416,14 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 		"warMachineFactory" : 5,
 		// Versions can be specified with optional guard information
 		"creatureGeneratorCommon" : { "unicornGlade" : { "count" : 3, "guard" : 10000 } },
-		// Random dwellings become a dwelling of the zone's faction (randomDwellingLvl: of the given level)
-		// Without "guard", a randomDwellingLvl entry is guarded according to the value of that native dwelling (see commonObjects)
-		"randomDwellingLvl" : { "objectLvl7" : { "count" : 1, "guard" : 30000 } },
+		// randomDwellingLvl is resolved during generation to a concrete dwelling of that creature level
+		// (any objectLvl<N>). Optional "faction" overrides the zone's faction, including "neutral".
+		// Without "guard", the picked dwelling is guarded according to its value (see commonObjects).
+		// An entry with no matching dwelling is ignored.
+		"randomDwellingLvl" : {
+			"objectLvl7" : { "count" : 1, "guard" : 30000 },
+			"objectLvl5" : { "count" : 2, "faction" : "neutral" }
+		},
 		// Artifacts can be specified
 		"artifact" : { "headOfLegion" : 1, "armsOfLegion" : 1, "torsoOfLegion" : 1, "loinsOfLegion" : 1, "legsOfLegion" : 1 },
 		// Spell scrolls: keys are spells; without "guard" the guard follows the scroll's default value

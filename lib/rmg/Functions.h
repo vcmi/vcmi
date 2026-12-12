@@ -59,11 +59,19 @@ float getNativeDwellingValueModifier(RmgMap & map, FactionID faction);
 /// Value of a dwelling producing given creature, placed in a zone of its own faction, as in SoD
 ui32 getNativeDwellingValue(RmgMap & map, const CCreature * creature);
 
-/// Creature of a random dwelling of given level (0-based) that becomes a dwelling of given faction, nullptr if there is none
-const CCreature * getRandomDwellingCreature(FactionID faction, int level);
+struct DwellingCandidate
+{
+	CompoundMapObjectID id;
+	const CCreature * creature; // first produced creature: decides faction and level
+};
 
-/// Value of a random dwelling of given level (0-based) that becomes a dwelling of given faction, 0 if it can't be determined
-ui32 getRandomDwellingValue(RmgMap & map, FactionID faction, int level);
+/// Every dwelling whose first produced creature has `faction` and which has a template for `terrain`; the native dwelling pool of a zone
+std::vector<DwellingCandidate> factionDwellings(FactionID faction, TerrainId terrain);
+/// Dwellings a level entry may become: factionDwellings() limited to creatures of `level`,
+/// without bannedForRandomDwelling dwellings, one dwelling per creature
+std::vector<DwellingCandidate> dwellingCandidates(FactionID faction, int level, TerrainId terrain, vstd::RNG & rand);
+/// RMG value of a dwelling: its rmg value or AI value x growth, times the native-zone modifier of its faction
+ui32 dwellingValue(RmgMap & map, const DwellingCandidate & dwelling);
 
 /// Levels that get their own water zone, ascending
 std::vector<int> waterZoneLevels(EWaterContent::EWaterContent water,

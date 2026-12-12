@@ -20,6 +20,10 @@
 #include "../serializer/JsonSerializeFormat.h"
 #include "../spells/CSpell.h"
 
+#include <cctype>
+#include <limits>
+#include <string_view>
+
 namespace
 {
 ObjectConfig::EObjectCategory getConfigurableCategory(const AObjectTypeHandler & handler)
@@ -99,6 +103,43 @@ bool bannedObjectsResolve(const std::map<CompoundMapObjectID, bool> & bans, cons
 	}
 
 	return false;
+}
+
+std::optional<ui16> parseRandomDwellingLevel(const std::string & subtype)
+{
+	std::string_view name = subtype;
+	const auto colon = name.rfind(':');
+	if(colon != std::string_view::npos)
+		name = name.substr(colon + 1);
+
+	static constexpr std::string_view prefix = "objectLvl";
+	if(!name.starts_with(prefix))
+		return std::nullopt;
+
+	const auto rest = name.substr(prefix.size());
+	if(rest.empty())
+		return std::nullopt;
+
+	for(unsigned char c : rest)
+	{
+		if(!std::isdigit(c))
+			return std::nullopt;
+	}
+
+	unsigned long level = 0;
+	try
+	{
+		level = std::stoul(std::string(rest));
+	}
+	catch(const std::out_of_range &)
+	{
+		return std::nullopt;
+	}
+
+	if(level < 1 || level > std::numeric_limits<ui16>::max())
+		return std::nullopt;
+
+	return static_cast<ui16>(level);
 }
 
 template<typename AddOnLoad>
@@ -202,6 +243,30 @@ const std::map<SpellID, std::pair<ui16, std::optional<ui32>>> & ObjectConfig::ge
 	return requiredObjects.scrolls;
 }
 
+void ObjectConfig::addRandomDwelling(const RandomDwellingInfo & dwelling)
+{
+	randomDwellings.push_back(dwelling);
+}
+
+const std::vector<ObjectConfig::RandomDwellingInfo> & ObjectConfig::getRandomDwellings() const
+{
+	return randomDwellings;
+}
+
+void ObjectConfig::addRequiredRandomDwelling(const RequiredRandomDwelling & dwelling)
+{
+	requiredObjects.randomDwellings[{dwelling.level, dwelling.faction}] = dwelling;
+
+	logRmg->debug("Added required random dwelling level %d, count: %d, guard level: %s",
+		dwelling.level, dwelling.count,
+		dwelling.guard.has_value() ? std::to_string(dwelling.guard.value()) : "none");
+}
+
+const std::map<ObjectConfig::RequiredRandomDwellingKey, ObjectConfig::RequiredRandomDwelling> & ObjectConfig::getRequiredRandomDwellings() const
+{
+	return requiredObjects.randomDwellings;
+}
+
 void ObjectConfig::addRequiredPandoraBox(const std::string & name, const RequiredPandoraBox & box)
 {
 	requiredObjects.pandoraBoxes[name] = box;
@@ -218,7 +283,7 @@ const std::map<std::string, ObjectConfig::RequiredPandoraBox> & ObjectConfig::ge
 
 bool ObjectConfig::RequiredObjectSet::empty() const
 {
-	return objects.empty() && scrolls.empty() && pandoraBoxes.empty();
+	return objects.empty() && scrolls.empty() && pandoraBoxes.empty() && randomDwellings.empty();
 }
 
 void ObjectConfig::RequiredObjectSet::overrideWith(const RequiredObjectSet & overlay)
@@ -229,6 +294,13 @@ void ObjectConfig::RequiredObjectSet::overrideWith(const RequiredObjectSet & ove
 		scrolls[spell] = info;
 	for(const auto & [name, box] : overlay.pandoraBoxes)
 		pandoraBoxes[name] = box;
+	for(const auto & [key, dwelling] : overlay.randomDwellings)
+	{
+		if(dwelling.count == 0)
+			randomDwellings.erase(key);
+		else
+			randomDwellings[key] = dwelling;
+	}
 }
 
 const ObjectConfig::RequiredObjectSet & ObjectConfig::getRequiredSet() const
@@ -247,6 +319,40 @@ ui32 ObjectConfig::getDefaultScrollValue(SpellID spell, const std::vector<int> &
 	if(level < 1 || static_cast<size_t>(level) > scrollValues.size())
 		return 0;
 	return static_cast<ui32>(scrollValues[level - 1]);
+}
+
+void ObjectConfig::loadRandomDwelling(const JsonNode & objectConfig, IIdentifierResolver & resolver)
+{
+	const auto level = parseRandomDwellingLevel(objectConfig["subtype"].String());
+	if(!level)
+	{
+		logMod->error("Mod '%s': RMG commonObjects randomDwellingLvl subtype '%s' is ignored: %s",
+			objectConfig.getModScope(), objectConfig["subtype"].String(), objectConfig.toCompactString());
+		return;
+	}
+
+	RandomDwellingInfo info;
+	info.level = *level;
+	const JsonNode & rmg = objectConfig["rmg"];
+	if(!rmg["value"].isNull())
+		info.value = static_cast<ui32>(rmg["value"].Integer());
+	if(!rmg["rarity"].isNull())
+		info.rarity = static_cast<ui16>(rmg["rarity"].Integer());
+	info.zoneLimit = static_cast<ui32>(rmg["zoneLimit"].Integer());
+
+	const JsonNode & factionNode = objectConfig["faction"];
+	if(!factionNode.isString() || factionNode.String().empty())
+	{
+		addRandomDwelling(info);
+		return;
+	}
+
+	resolver.requestIdentifierIfFound("faction", factionNode, [this, info](int factionIndex)
+	{
+		auto dwelling = info;
+		dwelling.faction = FactionID(factionIndex);
+		addRandomDwelling(dwelling);
+	});
 }
 
 namespace
@@ -294,6 +400,38 @@ void requestScrolls(const JsonNode & spells, std::map<SpellID, CountAndGuard> & 
 	}
 }
 
+/// `levels` maps objectLvl<N> subtypes to counts; a struct value may also name a "faction"
+void requestRandomDwellings(const JsonNode & levels, std::map<ObjectConfig::RequiredRandomDwellingKey, ObjectConfig::RequiredRandomDwelling> & target, IIdentifierResolver & resolver)
+{
+	for(const auto & [subtype, value] : levels.Struct())
+	{
+		const auto level = parseRandomDwellingLevel(subtype);
+		if(!level)
+		{
+			logMod->error("Mod '%s': RMG randomDwellingLvl subtype '%s' is ignored", levels.getModScope(), subtype);
+			continue;
+		}
+
+		ObjectConfig::RequiredRandomDwelling dwelling;
+		dwelling.level = *level;
+		std::tie(dwelling.count, dwelling.guard) = readCountAndGuard(value);
+
+		const JsonNode & factionNode = value.isStruct() ? value["faction"] : JsonNode();
+		if(!factionNode.isString() || factionNode.String().empty())
+		{
+			target[{dwelling.level, dwelling.faction}] = dwelling;
+			continue;
+		}
+
+		resolver.requestIdentifierIfFound(levels.getModScope(), "faction", factionNode.String(), [&target, dwelling](int factionIndex)
+		{
+			auto withFaction = dwelling;
+			withFaction.faction = FactionID(factionIndex);
+			target[{withFaction.level, withFaction.faction}] = withFaction;
+		});
+	}
+}
+
 /// `subObjects` maps subtype names of object type `typeName` to counts
 void requestSubObjects(const std::string & typeName, int primaryID, const JsonNode & subObjects, std::map<CompoundMapObjectID, CountAndGuard> & target, IIdentifierResolver & resolver, const CObjectClassesHandler & objects)
 {
@@ -319,6 +457,8 @@ void requestObject(const std::string & typeName, const JsonNode & value, ObjectC
 			target.objects[CompoundMapObjectID(primaryID, -1)] = readCountAndGuard(value);
 		else if(primaryID == Obj::SPELL_SCROLL)
 			requestScrolls(value, target.scrolls, resolver);
+		else if(primaryID == Obj::RANDOM_DWELLING_LVL)
+			requestRandomDwellings(value, target.randomDwellings, resolver);
 		else
 			requestSubObjects(typeName, primaryID, value, target.objects, resolver, objects);
 	});
@@ -453,7 +593,7 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 	if (handler.saving)
 	{
 		auto commonObjectsArray = handler.enterArray("commonObjects");
-		commonObjectsArray.syncSize(customObjects, JsonNode::JsonType::DATA_STRUCT);
+		commonObjectsArray.resize(customObjects.size() + randomDwellings.size(), JsonNode::JsonType::DATA_STRUCT);
 		
 		for(size_t i = 0; i < customObjects.size(); ++i)
 		{
@@ -479,6 +619,41 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 					rmgStruct->serializeInt("rarity", rarity);
 				if(zoneLimit)
 					rmgStruct->serializeInt("zoneLimit", zoneLimit);
+			}
+		}
+
+		for(size_t i = 0; i < randomDwellings.size(); ++i)
+		{
+			auto objectStruct = commonObjectsArray.enterStruct(customObjects.size() + i);
+			const auto & dwelling = randomDwellings[i];
+
+			std::string objectType = objects.getJsonKey(Obj::RANDOM_DWELLING_LVL);
+			objectStruct->serializeString("type", objectType);
+			std::string subtypeName = "objectLvl" + std::to_string(dwelling.level);
+			objectStruct->serializeString("subtype", subtypeName);
+			if(dwelling.faction.has_value())
+			{
+				std::string factionName = FactionID::encode(dwelling.faction->getNum());
+				objectStruct->serializeString("faction", factionName);
+			}
+			if(dwelling.value.has_value() || dwelling.rarity.has_value() || dwelling.zoneLimit)
+			{
+				auto rmgStruct = objectStruct->enterStruct("rmg");
+				if(dwelling.value.has_value())
+				{
+					ui32 value = *dwelling.value;
+					rmgStruct->serializeInt("value", value);
+				}
+				if(dwelling.rarity.has_value())
+				{
+					ui16 rarity = *dwelling.rarity;
+					rmgStruct->serializeInt("rarity", rarity);
+				}
+				if(dwelling.zoneLimit)
+				{
+					ui32 zoneLimit = dwelling.zoneLimit;
+					rmgStruct->serializeInt("zoneLimit", zoneLimit);
+				}
 			}
 		}
 	}
@@ -511,27 +686,29 @@ void ObjectConfig::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 				addCustomObject(objectWithID, objects);
 			};
 
-			resolver.requestIdentifierIfFound("object", objectConfig["type"], [addObject, object, objectConfig, &resolver, &objects](int primaryID)
+			resolver.requestIdentifierIfFound("object", objectConfig["type"], [this, addObject, object, objectConfig, &resolver, &objects](int primaryID)
 			{
+				if(primaryID == Obj::RANDOM_DWELLING_LVL)
+				{
+					loadRandomDwelling(objectConfig, resolver);
+					return;
+				}
+
+				auto objectWithType = object;
+				objectWithType.primaryID = primaryID;
 				if (objectConfig["subtype"].isNull())
 				{
-					auto objectWithID = object;
-					objectWithID.primaryID = primaryID;
-					objectWithID.secondaryID = 0;
-					addObject(objectWithID);
+					objectWithType.secondaryID = 0;
+					addObject(objectWithType);
+					return;
 				}
-				else
-				{
-					const std::string jsonKey = objects.getJsonKey(primaryID);
 
-					resolver.requestIdentifierIfFound(jsonKey, objectConfig["subtype"], [addObject, primaryID, object](int secondaryID)
-					{
-						auto objectWithID = object;
-						objectWithID.primaryID = primaryID;
-						objectWithID.secondaryID = secondaryID;
-						addObject(objectWithID);
-					});
-				}
+				resolver.requestIdentifierIfFound(objects.getJsonKey(primaryID), objectConfig["subtype"], [addObject, objectWithType](int secondaryID)
+				{
+					auto objectWithID = objectWithType;
+					objectWithID.secondaryID = secondaryID;
+					addObject(objectWithID);
+				});
 			});
 		}
 	}
@@ -662,6 +839,26 @@ void ObjectConfig::saveObjectSet(JsonSerializeFormat & handler, const std::strin
 			}
 		}
 	}
+	if(!set.randomDwellings.empty())
+	{
+		auto dwellingStruct = setStruct->enterStruct(objects.getJsonKey(Obj::RANDOM_DWELLING_LVL));
+		for(const auto & dwelling : set.randomDwellings | std::views::values)
+		{
+			auto subStruct = dwellingStruct->enterStruct("objectLvl" + std::to_string(dwelling.level));
+			ui16 countVal = dwelling.count;
+			subStruct->serializeInt("count", countVal);
+			if(dwelling.guard.has_value())
+			{
+				ui32 guardVal = dwelling.guard.value();
+				subStruct->serializeInt("guard", guardVal);
+			}
+			if(dwelling.faction.has_value())
+			{
+				std::string factionName = FactionID::encode(dwelling.faction->getNum());
+				subStruct->serializeString("faction", factionName);
+			}
+		}
+	}
 	for(const auto & [name, box] : set.pandoraBoxes)
 	{
 		JsonNode entry;
@@ -721,6 +918,23 @@ bool ObjectConfig::isObjectBanned(const CompoundMapObjectID & objid) const
 	return false;
 }
 
+void ObjectConfig::mergeRandomDwellings(ObjectConfig & result, const ObjectConfig & overlay)
+{
+	std::set<RequiredRandomDwellingKey> overrideDwellings;
+	for(const auto & dwelling : overlay.randomDwellings)
+		overrideDwellings.insert({dwelling.level, dwelling.faction});
+
+	std::vector<RandomDwellingInfo> mergedDwellings;
+	for(const auto & dwelling : result.randomDwellings)
+	{
+		if(!overrideDwellings.count({dwelling.level, dwelling.faction}))
+			mergedDwellings.push_back(dwelling);
+	}
+	for(const auto & dwelling : overlay.randomDwellings)
+		mergedDwellings.push_back(dwelling);
+	result.randomDwellings = std::move(mergedDwellings);
+}
+
 ObjectConfig ObjectConfig::merge(const ObjectConfig & base, const ObjectConfig & overlay)
 {
 	ObjectConfig result = base;
@@ -770,6 +984,8 @@ ObjectConfig ObjectConfig::merge(const ObjectConfig & base, const ObjectConfig &
 	for(const auto & scroll : overlay.spellScrolls)
 		mergedScrolls.push_back(scroll);
 	result.spellScrolls = std::move(mergedScrolls);
+
+	mergeRandomDwellings(result, overlay);
 
 	return result;
 }
