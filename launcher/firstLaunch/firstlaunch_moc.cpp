@@ -417,8 +417,7 @@ void FirstLaunchView::activateTabFinish()
 
 void FirstLaunchView::exitSetup(bool goToMods)
 {
-	if(auto * mainWindow = dynamic_cast<MainWindow *>(QApplication::activeWindow()))
-		mainWindow->exitSetup(goToMods);
+	mainWindow->exitSetup(goToMods);
 }
 
 // Tab Data Migration
@@ -536,8 +535,7 @@ void FirstLaunchView::languageSelected(const QString & selectedLanguage)
 	Settings node = settings.write["general"]["language"];
 	node->String() = selectedLanguage.toStdString();
 
-	if(auto * mainWindow = dynamic_cast<MainWindow *>(QApplication::activeWindow()))
-		mainWindow->updateTranslation();
+	mainWindow->updateTranslation();
 }
 
 bool FirstLaunchView::heroesDataUpdate(bool checkDemo)
@@ -1309,7 +1307,6 @@ void FirstLaunchView::modPresetUpdate()
 
 QString FirstLaunchView::findTranslationModName()
 {
-	auto * mainWindow = dynamic_cast<MainWindow *>(QApplication::activeWindow());
 	auto status = mainWindow->getTranslationStatus();
 
 	if(status == ETranslationStatus::ACTIVE || status == ETranslationStatus::NOT_AVAILABLE)
@@ -1346,18 +1343,12 @@ bool FirstLaunchView::checkCanInstallMergedDemo()
 
 CModListView * FirstLaunchView::getModView()
 {
-	auto * mainWindow = dynamic_cast<MainWindow *>(QApplication::activeWindow());
-
-	assert(mainWindow);
-	if(!mainWindow)
-		return nullptr;
-
 	return mainWindow->getModView();
 }
 
 bool FirstLaunchView::checkCanInstallMod(const QString & modID)
 {
-	return getModView() && getModView()->isModAvailable(modID);
+	return getModView()->isModAvailable(modID);
 }
 
 void FirstLaunchView::on_pushButtonPresetBack_clicked()
