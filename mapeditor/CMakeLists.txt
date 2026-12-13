@@ -60,13 +60,16 @@ set(editor_SRCS
 		campaigneditor/scenarioproperties.cpp
 		campaigneditor/startingbonus.cpp
 		campaigneditor/campaignview.cpp
-		androidfilepicker.cpp
 		editorfiledialog.cpp
 		maplayerselectiondialog.cpp
 )
+if(ANDROID)
+	list(APPEND editor_SRCS
+		androidfilepicker.cpp
+	)
+endif()
 if(ENABLE_TEMPLATE_EDITOR)
-	set(editor_SRCS
-		${editor_SRCS}
+	list(APPEND editor_SRCS
 		templateeditor/templateeditor.cpp
 		templateeditor/templateview.cpp
 		templateeditor/graphicelements/CardItem.cpp
@@ -146,12 +149,15 @@ set(editor_HEADERS
 		campaigneditor/scenarioproperties.h
 		campaigneditor/startingbonus.h
 		campaigneditor/campaignview.h
-		androidfilepicker.h
 		editorfiledialog.h
 )
+if(ANDROID)
+	list(APPEND editor_HEADERS
+		androidfilepicker.h
+	)
+endif()
 if(ENABLE_TEMPLATE_EDITOR)
-	set(editor_HEADERS
-		${editor_HEADERS}
+	list(APPEND editor_HEADERS
 		templateeditor/templateeditor.h
 		templateeditor/templateview.h
 		templateeditor/graphicelements/CardItem.h
@@ -210,8 +216,7 @@ set(editor_FORMS
 		campaigneditor/startingbonus.ui
 )
 if(ENABLE_TEMPLATE_EDITOR)
-	set(editor_FORMS
-		${editor_FORMS}
+	list(APPEND editor_FORMS
 		templateeditor/templateeditor.ui
 		templateeditor/entitiesselector.ui
 		templateeditor/factionselector.ui

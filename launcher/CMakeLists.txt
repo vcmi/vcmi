@@ -39,9 +39,7 @@ set(launcher_SRCS
 if(IOS)
 	list(APPEND launcher_SRCS
 		ios/launchGame.m
-		ios/revealdirectoryinfiles.h
 		ios/revealdirectoryinfiles.mm
-		ios/selectdirectory.h
 		ios/selectdirectory.mm
 		prepare_ios.mm
 	)
@@ -83,6 +81,12 @@ set(launcher_HEADERS
 		prepare.h
 		prepare_p.h
 )
+if(IOS)
+	list(APPEND launcher_HEADERS
+		ios/revealdirectoryinfiles.h
+		ios/selectdirectory.h
+	)
+endif()
 
 # gamepad support relies on SDL, which is not linked into launcher on mobile platforms
 if(NOT ANDROID AND NOT IOS)

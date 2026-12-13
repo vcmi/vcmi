@@ -10,8 +10,6 @@
 #include "StdInc.h"
 #include "androidfilepicker.h"
 
-#ifdef VCMI_ANDROID
-
 #include <QFileDialog>
 #include <QDir>
 #include <QMessageBox>
@@ -185,5 +183,3 @@ QString AndroidFilePicker::nativeSaveFile(const QString & mimeType, const QStrin
 	QString uri = result.toString();
 	return uri.isEmpty() ? QString() : uri;
 }
-
-#endif // VCMI_ANDROID
