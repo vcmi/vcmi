@@ -199,7 +199,7 @@ set_target_properties(vcmilauncher PROPERTIES AUTOMOC ON)
 set_target_properties(vcmilauncher PROPERTIES AUTORCC ON)
 
 if(ENABLE_TRANSLATIONS)
-	if(TARGET Qt6::Core)
+	if(QT_VERSION_MAJOR GREATER_EQUAL 6)
 		qt_add_translations(vcmilauncher
 			TS_FILES ${launcher_TS}
 			RESOURCE_PREFIX "/${translationsDir}"

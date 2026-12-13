@@ -320,7 +320,7 @@ set_target_properties(vcmieditor PROPERTIES AUTOMOC ON)
 set_target_properties(vcmieditor PROPERTIES AUTORCC ON)
 
 if(ENABLE_TRANSLATIONS)
-	if(TARGET Qt6::Core)
+	if(QT_VERSION_MAJOR GREATER_EQUAL 6)
 		set(_editor_res_prefix "/editor/${translationsDir}")
 		qt_add_translations(vcmieditor
 			TS_FILES ${editor_TS}
@@ -380,8 +380,8 @@ if(ANDROID)
 endif()
 if(ENABLE_TEMPLATE_EDITOR)
 	target_link_libraries(vcmieditor vcmi vcmiqt Qt${QT_VERSION_MAJOR}::Svg Qt${QT_VERSION_MAJOR}::Xml)
-	if(QT_VERSION_MAJOR EQUAL 6)
-		target_link_libraries(vcmieditor vcmi vcmiqt Qt6::SvgWidgets)
+	if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+		target_link_libraries(vcmieditor Qt${QT_VERSION_MAJOR}::SvgWidgets)
 	endif()
 endif()
 target_include_directories(vcmieditor
