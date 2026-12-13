@@ -688,7 +688,7 @@ endif()
 if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
 	if(ANDROID)
 		# required by Qt, see Qt5AndroidSupport.cmake
-		set(QT_ANDROID_APPLICATION_BINARY vcmiclient)
+		set(QT_ANDROID_APPLICATION_BINARY vcmilauncher)
 
 		# proper way is to set ANDROID_SDK_PLATFORM, but Qt's CMake code has a bug:
 		# it sets 2 command line parameters in a single string, which we fix here
@@ -850,10 +850,6 @@ if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
 	add_subdirectory(vcmiqt)
 endif()
 
-if(ENABLE_LAUNCHER)
-	add_subdirectory(launcher)
-endif()
-
 if(ENABLE_EDITOR)
 	add_subdirectory(mapeditor)
 endif()
@@ -870,6 +866,10 @@ if (ENABLE_CLIENT)
 		add_subdirectory(clientsdl2)
 	endif()
 	add_subdirectory(clientapp)
+endif()
+
+if(ENABLE_LAUNCHER)
+	add_subdirectory(launcher)
 endif()
 
 if(ENABLE_SERVER)
