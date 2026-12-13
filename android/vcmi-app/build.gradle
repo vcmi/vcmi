@@ -92,6 +92,11 @@ android {
 		options.compilerArgs += ["-Xlint:deprecation"]
 	}
 
+	lint {
+		enable += ['NewApi']
+		error += ['NewApi']
+	}
+
 	compileOptions {
 		sourceCompatibility = JavaVersion.VERSION_17
 		targetCompatibility = JavaVersion.VERSION_17
