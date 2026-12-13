@@ -72,7 +72,7 @@ static QString normalizeStoredPath(const QString & path)
 static QStringList loadRecentlyOpenedFiles()
 {
 	QStringList result;
-	const JsonNode & recentFiles = persistentStorage["mapEditor"]["recentFiles"];
+	const JsonNode & recentFiles = mapEditorStorage["recentFiles"];
 	if(recentFiles.isVector())
 	{
 		for(const auto & entry : recentFiles.Vector())
@@ -84,7 +84,7 @@ static QStringList loadRecentlyOpenedFiles()
 
 static void saveRecentlyOpenedFiles(const QStringList & files)
 {
-	Settings recentFiles = persistentStorage.write["mapEditor"]["recentFiles"];
+	Settings recentFiles = mapEditorStorage.write["recentFiles"];
 	recentFiles->Vector().clear();
 	for(const auto & file : files)
 		recentFiles->Vector().emplace_back(normalizeStoredPath(file).toStdString());
@@ -202,7 +202,7 @@ static QPixmap makePreview(const std::string & animationFile, size_t frame = 0)
 
 void EditorMainWindow::loadUserSettings()
 {
-	const JsonNode & window = persistentStorage["mapEditor"]["mainWindow"];
+	const JsonNode & window = mapEditorStorage["mainWindow"];
 	const int width = static_cast<int>(window["width"].Integer());
 	const int height = static_cast<int>(window["height"].Integer());
 	if(width > 0 && height > 0)
@@ -219,7 +219,7 @@ void EditorMainWindow::loadUserSettings()
 
 void EditorMainWindow::saveUserSettings()
 {
-	Settings window = persistentStorage.write["mapEditor"]["mainWindow"];
+	Settings window = mapEditorStorage.write["mainWindow"];
 	window["width"].Integer() = width();
 	window["height"].Integer() = height();
 	window["x"].Integer() = x();

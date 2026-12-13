@@ -13,6 +13,10 @@
 
 class QObject;
 class MainWindow;
+class SettingsStorage;
+
+/// Launcher-specific UI state. Kept separate from game settings and persistent game data.
+extern SettingsStorage launcherStorage;
 
 namespace Helper
 {

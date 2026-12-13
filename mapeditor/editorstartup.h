@@ -15,6 +15,10 @@
 class CConsoleHandler;
 class CBasicLogConfigurator;
 class GameLibrary;
+class SettingsStorage;
+
+/// Map Editor-specific UI state. Kept separate from game settings and persistent game data.
+extern SettingsStorage mapEditorStorage;
 
 struct EditorStartup
 {

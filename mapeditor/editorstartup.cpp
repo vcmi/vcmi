@@ -20,6 +20,8 @@
 #include "../lib/logging/CBasicLogConfigurator.h"
 #include "../lib/texts/TextOperations.h"
 
+SettingsStorage mapEditorStorage;
+
 EditorStartup::EditorStartup() = default;
 EditorStartup::~EditorStartup() = default;
 
@@ -39,6 +41,7 @@ bool EditorStartup::initFilesystem(bool extractArchives)
 	initializeBaseFilesystem(extractArchives);
 	library = std::make_unique<GameLibrary>();
 	library->initializeFilesystem();
+	mapEditorStorage.init("config/mapEditorSettings.json", "");
 
 	logConfig->configure();
 	logGlobal->debug("settings = %s", settings.toJsonNode().toString());

@@ -100,7 +100,7 @@ bool WindowNewMap::loadUserSettings()
 	bool ret = false;
 	const CRmgTemplate * templ = nullptr;
 
-	const JsonNode & stored = persistentStorage["mapEditor"]["newMapWindow"];
+	const JsonNode & stored = mapEditorStorage["newMapWindow"];
 	if(stored["generateRandom"].isBool())
 		ui->randomMapCheck->setChecked(stored["generateRandom"].Bool());
 
@@ -190,7 +190,7 @@ void WindowNewMap::saveUserSettings()
 
 	ser.serializeStruct("lastSettings", mapGenOptions);
 
-	Settings stored = persistentStorage.write["mapEditor"]["newMapWindow"];
+	Settings stored = mapEditorStorage.write["newMapWindow"];
 	stored["settings"] = std::move(data);
 	stored["generateRandom"].Bool() = ui->randomMapCheck->isChecked();
 }

@@ -20,6 +20,8 @@
 #include <QScroller>
 #include <QFileDialog>
 
+SettingsStorage launcherStorage;
+
 #ifdef VCMI_ANDROID
 #include <QAndroidJniObject>
 #include <QtAndroid>
@@ -65,6 +67,7 @@ void loadSettings()
 {
 	settings.init("config/settings.json", "vcmi:settings");
 	persistentStorage.init("config/persistentStorage.json", "");
+	launcherStorage.init("config/launcherSettings.json", "");
 }
 
 void reLoadSettings()
