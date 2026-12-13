@@ -102,6 +102,8 @@ void CSettingsView::setDisplayList()
 
 	ui->comboBoxDisplayIndex->clear();
 	ui->comboBoxDisplayIndex->addItems(list);
+	ui->labelDisplayIndex->setVisible(list.count() > 1);
+	ui->comboBoxDisplayIndex->setVisible(list.count() > 1);
 
 	if(list.isEmpty())
 		return;
@@ -196,6 +198,7 @@ void CSettingsView::loadSettings()
 	ui->groupBoxUpdates->setVisible(UpdateChecker::isEnabled());
 
 #ifdef VCMI_MOBILE
+	ui->labelCursorType->setText(tr("Show cursor"));
 	ui->comboBoxDisplayMode->hide();
 	ui->labelDisplayMode->hide();
 
@@ -353,7 +356,7 @@ void CSettingsView::loadToggleButtonSettings()
 
 void CSettingsView::fillValidResolutions()
 {
-	fillValidResolutionsForScreen(ui->comboBoxDisplayIndex->isVisible() ? ui->comboBoxDisplayIndex->currentIndex() : 0);
+	fillValidResolutionsForScreen(std::max(0, ui->comboBoxDisplayIndex->currentIndex()));
 }
 
 QSize CSettingsView::getPreferredRenderingResolution()
@@ -924,6 +927,9 @@ void CSettingsView::changeEvent(QEvent *event)
 	if(event->type() == QEvent::LanguageChange)
 	{
 		ui->retranslateUi(this);
+#ifdef VCMI_MOBILE
+		ui->labelCursorType->setText(tr("Show cursor"));
+#endif
 		Languages::fillLanguages(ui->comboBoxLanguage, false);
 		loadToggleButtonSettings();
 		updateSliderLabels();

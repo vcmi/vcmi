@@ -36,6 +36,9 @@ QPushButton { min-height: 28px; max-height: 28px; }
 QPushButton#updatesButton { text-align: left; padding-left: 8px; }</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="leftMargin">
+    <number>8</number>
+   </property>
    <item>
     <widget class="QLabel" name="labelHelpTitle">
      <property name="font">
