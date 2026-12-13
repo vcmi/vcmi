@@ -27,10 +27,15 @@ ScriptKind parseKind(const std::string & name)
 {
 	if(name == "spellEffect")
 		return ScriptKind::SPELL_EFFECT;
+	if(name == "battleEvent")
+		return ScriptKind::BATTLE_EVENT;
+	// MOD COMPATIBILITY: remove after 1.8 release - name used before the release
 	if(name == "combatEvent")
-		return ScriptKind::COMBAT_EVENT;
+		return ScriptKind::BATTLE_EVENT;
 	if(name == "damageCalculator")
 		return ScriptKind::DAMAGE_CALCULATOR;
+	if(name == "battleAction")
+		return ScriptKind::BATTLE_ACTION;
 
 	return ScriptKind::INVALID;
 }
@@ -51,6 +56,17 @@ std::shared_ptr<spells::effects::Effect> ScriptHandler::createSpellEffect(Script
 		logMod->error("Scripting host can not provide spell effects, required by '%s'!", description.scriptId);
 
 	return effect;
+}
+
+std::shared_ptr<const BattleActionType> ScriptHandler::createBattleActionType(ScriptID scriptID, BattleActionID id, const ScriptedBattleActionConfig & config) const
+{
+	const ScriptTypeDescription & description = getById(scriptID);
+	auto type = factory->createBattleActionType(description.scriptId, id, config);
+
+	if(!type)
+		throw std::runtime_error("Scripting host can not provide battle action types, required by '" + description.scriptId + "'!");
+
+	return type;
 }
 
 const IDamageCalculatorScript * ScriptHandler::getDamageCalculator() const
@@ -76,6 +92,9 @@ void ScriptHandler::loadObject(LibraryLoadContext & context, const std::string &
 	description.scriptId = scope + ':' + name;
 	description.sourcePath = data["script"].String();
 	description.kind = parseKind(data["implements"].String());
+	// MOD COMPATIBILITY: remove after 1.8 release
+	if(data["implements"].String() == "combatEvent")
+		logMod->warn("Script '%s' implements 'combatEvent', which was renamed to 'battleEvent'", description.scriptId);
 	description.parametersSchema = data["schema"];
 	description.priority = data["priority"].Integer();
 
@@ -100,14 +119,14 @@ void ScriptHandler::loadObject(LibraryLoadContext & context, const std::string &
 	factory->initialize(description, context.lib.modh->getFilesystem());
 
 	// a stateless script is shared, so it is created once here rather than on every event
-	if(description.kind == ScriptKind::COMBAT_EVENT)
+	if(description.kind == ScriptKind::BATTLE_EVENT)
 	{
-		description.combatEventScript = factory->createCombatEventScript(description.scriptId);
+		description.battleEventScript = factory->createBattleEventScript(description.scriptId);
 
 		// every unit carrying this ability would deref that null the moment it acts, so there is
 		// nothing to gain by carrying on with the load
-		if(!description.combatEventScript)
-			throw std::runtime_error("Scripting host can not provide combat event scripts, required by '" + description.scriptId + "'!");
+		if(!description.battleEventScript)
+			throw std::runtime_error("Scripting host can not provide battle event scripts, required by '" + description.scriptId + "'!");
 	}
 
 	if(description.kind == ScriptKind::DAMAGE_CALCULATOR)

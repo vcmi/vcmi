@@ -531,29 +531,32 @@ void CKingdomInterface::generateObjectsList(const std::vector<const CGObjectInst
 		if(!object)
 			continue;
 
-		//Dwellings
-		if(auto * dwelling = dynamic_cast<const CGDwelling *>(object))
+		const auto * dwelling = dynamic_cast<const CGDwelling *>(object);
+		const auto * ownable = object->asOwnable();
+		const auto kingdomOverviewImage = ownable ? ownable->getKingdomOverviewImage() : AnimationPath{};
+		if(!kingdomOverviewImage.empty())
 		{
-			auto kingdomOverviewImage = dwelling->getKingdomOverviewImage();
-
-			if(!kingdomOverviewImage.empty())
+			const auto key = dwelling
+				? dwellingKey(dwelling)
+				: ObjectSortKey{true, false, FactionID::NONE, 0, CreatureID::NONE, -1 - object->ID.getNum()};
+			OwnedObjectInfo & info = visibleObjects[key];
+			if(info.count++ == 0)
 			{
-				OwnedObjectInfo & info = visibleObjects[dwellingKey(dwelling)];
-				if(info.count++ == 0)
-				{
-					info.hoverText = object->getObjectName().toString(&GAME->translator());
-					info.imagePath = kingdomOverviewImage;
-					info.imageID = 0;
-				}
+				info.hoverText = object->getObjectName().toString(&GAME->translator());
+				info.imagePath = kingdomOverviewImage;
+				info.imageID = 0;
 			}
-			else if(object->ID == Obj::CREATURE_GENERATOR1)
+			continue;
+		}
+
+		//Dwellings
+		if(dwelling && object->ID == Obj::CREATURE_GENERATOR1)
+		{
+			OwnedObjectInfo & info = visibleObjects[dwellingKey(dwelling)];
+			if(info.count++ == 0)
 			{
-				OwnedObjectInfo & info = visibleObjects[dwellingKey(dwelling)];
-				if(info.count++ == 0)
-				{
-					info.hoverText = object->getObjectName().toString(&GAME->translator());
-					info.imageID = object->subID;
-				}
+				info.hoverText = object->getObjectName().toString(&GAME->translator());
+				info.imageID = object->subID;
 			}
 		}
 

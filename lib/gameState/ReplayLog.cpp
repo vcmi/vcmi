@@ -15,6 +15,9 @@
 #include "../networkPacks/NetPacksBase.h"
 #include "../networkPacks/PacksForClient.h"
 #include "../serializer/CMemorySerializer.h"
+#include "../serializer/SaveFileFormat.h"
+
+#include <zlib.h>
 
 std::vector<std::byte> ReplayPackSerializer::write(const CPackForClient & pack)
 {
@@ -57,7 +60,16 @@ void ReplayLog::beginDay(uint32_t day, std::vector<std::byte> gamestateSnapshot)
 
 	chapters.emplace_back();
 	chapters.back().day = day;
-	chapters.back().gamestateSnapshot = std::move(gamestateSnapshot);
+	chapters.back().snapshotSize = gamestateSnapshot.size();
+	// only the server saves its log, while on client compression would freeze the game on every new day
+	if(recordingPacks)
+	{
+		chapters.back().isCompressed = true;
+		// fastest level: this runs on every new day, and remaining gain of slower levels is small
+		chapters.back().gamestateSnapshot = SaveFileFormat::compress(gamestateSnapshot, Z_BEST_SPEED);
+	}
+	else
+		chapters.back().gamestateSnapshot = std::move(gamestateSnapshot);
 
 	dropExpiredData();
 }
@@ -172,4 +184,32 @@ bool ReplayLog::canReplayEntireGame() const
 const std::vector<ReplayChapter> & ReplayLog::getChapters() const
 {
 	return chapters;
+}
+
+std::vector<std::byte> ReplayChapter::decompressSnapshot() const
+{
+	if(!isCompressed)
+		return gamestateSnapshot;
+	return SaveFileFormat::decompress(gamestateSnapshot, snapshotSize);
+}
+
+std::vector<std::vector<std::byte>> ReplayLog::extractSnapshots()
+{
+	std::vector<std::vector<std::byte>> result;
+	for(auto & chapter : chapters)
+		result.push_back(std::move(chapter.gamestateSnapshot));
+	return result;
+}
+
+void ReplayLog::restoreSnapshots(std::vector<std::vector<std::byte>> snapshots)
+{
+	// chapters of a save from another version are dropped on load, along with their snapshots
+	if(chapters.empty())
+		return;
+
+	if(snapshots.size() != chapters.size())
+		throw std::runtime_error("Replay log has " + std::to_string(chapters.size()) + " chapters, but " + std::to_string(snapshots.size()) + " snapshots!");
+
+	for(size_t i = 0; i < chapters.size(); ++i)
+		chapters[i].gamestateSnapshot = std::move(snapshots[i]);
 }

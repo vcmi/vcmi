@@ -573,7 +573,7 @@ void CClient::battleStarted(const BattleID & battleID)
 
 				if(interface->playerID == info->getSide(info->tacticsSide).color)
 				{
-					auto action = BattleAction::makeEndOFTacticPhase(side);
+					auto action = BattleAction::makeEndTacticsPhase(side);
 					interface->cb->battleMakeTacticAction(info->battleID, action);
 				}
 			}
@@ -681,12 +681,12 @@ void CClient::removeGUI() const
 	GAME->setInterfaceInstance(nullptr);
 }
 
-void CClient::registerBattleInterface(std::shared_ptr<IBattleEventsReceiver> battleEvents, PlayerColor color)
+void CClient::registerBattleInterface(std::shared_ptr<IBattlePacksReceiver> battleEvents, PlayerColor color)
 {
 	additionalBattleInts[color].push_back(battleEvents);
 }
 
-void CClient::unregisterBattleInterface(std::shared_ptr<IBattleEventsReceiver> battleEvents, PlayerColor color)
+void CClient::unregisterBattleInterface(std::shared_ptr<IBattlePacksReceiver> battleEvents, PlayerColor color)
 {
 	additionalBattleInts[color] -= battleEvents;
 }

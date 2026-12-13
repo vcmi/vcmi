@@ -225,6 +225,7 @@ Goals::TGoalVec StartupBehavior::decompose(const Nullkiller * aiNk) const
 			if(town->getGarrisonHero()
 				&& town->getGarrisonHero()->movementPointsRemaining()
 				&& !town->getVisitingHero()
+				&& aiNk->canSwapGarrisonHero(town)
 				&& aiNk->getHeroLockedReason(town->getGarrisonHero()) != HeroLockedReason::DEFENCE)
 			{
 				tasks.push_back(Goals::sptr(ExchangeSwapTownHeroes(town, nullptr).setpriority(MIN_PRIORITY)));

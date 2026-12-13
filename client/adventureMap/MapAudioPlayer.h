@@ -42,7 +42,7 @@ protected:
 	void onObjectInstantAdd(const CGObjectInstance * obj, const PlayerColor & initiator) override;
 	void onObjectInstantRemove(const CGObjectInstance * obj, const PlayerColor & initiator) override;
 
-	void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
+	void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest, const EPathfindingLayer & layer) override;
 	void onAfterHeroTeleported(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
 	void onAfterHeroEmbark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
 	void onAfterHeroDisembark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;

@@ -93,65 +93,9 @@ static void saveRecentlyOpenedFiles(const QStringList & files)
 #ifdef VCMI_ANDROID
 #include <QAndroidJniObject>
 #include <QtAndroid>
-#include <QWindow>
 #endif
 
 #ifdef VCMI_ANDROID
-// Qt 5 bug on Android: androidjniinput.cpp computes the local position of mouse
-// and tablet events as globalPos(native px) - tlw->position()(logical px), mixing
-// coordinate spaces. After QHighDpiScaling the local position is off by
-// windowPos*(1-1/factor) - zero for the fullscreen main window at (0,0), wrong for
-// every other top level window. Touch events are global based and unaffected.
-// Fix: recompute the local position from the (correct) global one. Modified in place
-// via the protected members to keep the spontaneous flag and Qt's mouse grab state.
-class AndroidInputOffsetFix : public QObject
-{
-public:
-	AndroidInputOffsetFix(QObject * parent) : QObject(parent) {}
-
-	bool eventFilter(QObject * obj, QEvent * event) override
-	{
-		auto * window = qobject_cast<QWindow *>(obj);
-		if(!window)
-			return false;
-
-		switch(event->type())
-		{
-			case QEvent::MouseButtonPress:
-			case QEvent::MouseButtonRelease:
-			case QEvent::MouseMove:
-			case QEvent::MouseButtonDblClick:
-			{
-				auto * me = static_cast<QMouseEvent *>(event);
-				// screenPos() is the global position in logical coordinates
-				QPointF correct = me->screenPos() - QPointF(window->position());
-				struct Accessor : QMouseEvent
-				{
-					void set(const QPointF & p) { l = p; w = p; }
-				};
-				static_cast<Accessor *>(me)->set(correct);
-				return false;
-			}
-			case QEvent::TabletPress:
-			case QEvent::TabletRelease:
-			case QEvent::TabletMove:
-			{
-				auto * te = static_cast<QTabletEvent *>(event);
-				// only mPos is damaged, globalPosF() went through fromNativePixels
-				QPointF correctedLocal = te->globalPosF() - QPointF(window->position());
-				struct Accessor : QTabletEvent
-				{
-					void set(const QPointF & lp) { mPos = lp; }
-				};
-				static_cast<Accessor *>(te)->set(correctedLocal);
-				return false;
-			}
-			default:
-				return false;
-		}
-	}
-};
-
 static void androidFinishActivity()
 {
 	QAndroidJniObject activity = QtAndroid::androidActivity();
@@ -196,6 +140,27 @@ static QPixmap makePreview(const std::string & animationFile, size_t frame = 0)
 		// the divisor needs to be multiplied by scale because scale is taken into consideration when positioning the first pixel of the image
 		painter.drawImage(QPoint((128 - picture->width() * scale) / (2 * scale), (128 - picture->height() * scale) / (2 * scale)), *picture);
 	}
+	painter.end();
+	return preview;
+}
+
+static QPixmap makeTerrainPreview(const TerrainType & terrain)
+{
+	//n1 pattern holds plain ground
+	auto plainTile = LIBRARY->terviewh->getTerrainViewPatternById(terrain.terrainViewPatterns, "n1");
+	return makePreview(terrain.tilesFilename.getOriginalName(), plainTile->get().mapping.front().first);
+}
+
+//road and river frames are transparent outside the line, so they are drawn over plain grass
+static QPixmap makeLinePreview(const AnimationPath & animationFile, size_t frame)
+{
+	QPixmap preview = makeTerrainPreview(*TerrainId(ETerrainId::GRASS).toEntity(LIBRARY));
+	QPainter painter(&preview);
+	Animation animation(animationFile.getOriginalName());
+	animation.preload();
+	auto picture = animation.getImage(frame);
+	if(picture && !picture->isNull())
+		painter.drawImage(preview.rect(), *picture);
 	painter.end();
 	return preview;
 }
@@ -351,11 +316,7 @@ EditorMainWindow::EditorMainWindow(QWidget* parent) :
 	menuBar()->setNativeMenuBar(false);
 #endif
 
-#ifdef VCMI_ANDROID
-	qApp->installEventFilter(new AndroidInputOffsetFix(this));
-#endif
-
-	setWindowIcon(QIcon{":/icons/menu-game.png"});
+	setWindowIcon(QIcon{":/icons/mapeditor.64x64.png"});
 	ui->toolBrush->setIcon(QIcon{":/icons/brush-1.png"});
 	ui->toolBrush2->setIcon(QIcon{":/icons/brush-2.png"});
 	ui->toolBrush4->setIcon(QIcon{":/icons/brush-4.png"});
@@ -905,6 +866,15 @@ static TModID templateModScope(const TModID & typeScope, const AnimationPath & a
 	return LIBRARY->modh->findResourceOrigin(sprite);
 }
 
+void EditorMainWindow::addHandlerIntoCatalog(const QString & groupName, const std::string & handler)
+{
+	for(auto ID : LIBRARY->objtypeh->knownObjects())
+	{
+		if(!catalog.count(ID) && LIBRARY->objtypeh->getObjectHandlerName(ID) == handler)
+			addGroupIntoCatalog(groupName, true, false, ID);
+	}
+}
+
 void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool useCustomName, bool staticOnly, int ID)
 {
 	if (LIBRARY->objtypeh->knownObjects().count(ID) == 0)
@@ -971,10 +941,15 @@ void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool useCu
 
 void EditorMainWindow::loadObjectsTree()
 {
+	const QSize paintingIconSize(24, 24);
+	//"Straight Horizontal" frames from the patterns in CDrawRoadsOperation.cpp
+	constexpr size_t straightRoadFrame = 12;
+	constexpr size_t straightRiverFrame = 11;
 	//adding terrains
 	for(const auto * terrain : LIBRARY->terrainTypeHandler->getObjects())
 	{
-		auto *b = new QPushButton(QString::fromStdString(terrain->getNameTranslated()));
+		auto *b = new QPushButton(QIcon(makeTerrainPreview(*terrain)), QString::fromStdString(terrain->getNameTranslated()));
+		b->setIconSize(paintingIconSize);
 		ui->terrainLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, terrainID=terrain->getId()]{ terrainButtonClicked(terrainID); });
 	}
@@ -984,6 +959,11 @@ void EditorMainWindow::loadObjectsTree()
 	for(const auto * road : LIBRARY->roadTypeHandler->getObjects())
 	{
 		auto *b = new QPushButton(QString::fromStdString(road->getNameTranslated()));
+		if(!road->tilesFilename.empty())
+		{
+			b->setIcon(QIcon(makeLinePreview(road->tilesFilename, straightRoadFrame)));
+			b->setIconSize(paintingIconSize);
+		}
 		ui->roadLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, roadID=road->getIndex()]{ roadOrRiverButtonClicked(roadID, true); });
 	}
@@ -993,6 +973,11 @@ void EditorMainWindow::loadObjectsTree()
 	for(const auto * river : LIBRARY->riverTypeHandler->getObjects())
 	{
 		auto *b = new QPushButton(QString::fromStdString(river->getNameTranslated()));
+		if(!river->tilesFilename.empty())
+		{
+			b->setIcon(QIcon(makeLinePreview(river->tilesFilename, straightRiverFrame)));
+			b->setIconSize(paintingIconSize);
+		}
 		ui->riverLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, riverID=river->getIndex()]{ roadOrRiverButtonClicked(riverID, false); });
 	}
@@ -1165,6 +1150,12 @@ void EditorMainWindow::loadObjectsTree()
 	addGroupIntoCatalog(groups[QUESTS], true, false, Obj::BORDERGUARD);
 	addGroupIntoCatalog(groups[QUESTS], true, false, Obj::KEYMASTER);
 	addGroupIntoCatalog(groups[WOG_OBJECTS], true, false, Obj::WOG_OBJECT);
+	addHandlerIntoCatalog(groups[TOWNS], "shipyard");
+	addHandlerIntoCatalog(groups[OBJECTS], "market");
+	addHandlerIntoCatalog(groups[OBJECTS], "hillFort");
+	addHandlerIntoCatalog(groups[OBJECTS], "configurable");
+	addHandlerIntoCatalog(groups[GROUNDS], "terrain");
+	addHandlerIntoCatalog(groups[QUESTS], "questGate");
 	addGroupIntoCatalog(groups[OBSTACLES], true);
 	addGroupIntoCatalog(groups[OTHER], false);
 	}
@@ -1184,9 +1175,7 @@ void EditorMainWindow::loadObjectsTree()
 		if(terrainFilter.rowCount() == 0)
 			continue;
 
-		//n1 pattern holds plain ground
-		auto plainTile = LIBRARY->terviewh->getTerrainViewPatternById(terrain->terrainViewPatterns, "n1");
-		auto * item = new QListWidgetItem(QIcon(makePreview(terrain->tilesFilename.getOriginalName(), plainTile->get().mapping.front().first)), QString());
+		auto * item = new QListWidgetItem(QIcon(makeTerrainPreview(*terrain)), QString());
 		item->setToolTip(QString::fromStdString(terrain->getNameTranslated()));
 		item->setData(ObjectGroupRole, groups[OBSTACLES]);
 		item->setData(TerrainIDRole, terrain->getId().getNum());

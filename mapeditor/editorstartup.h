@@ -20,10 +20,13 @@ class SettingsStorage;
 /// Map Editor-specific UI state. Kept separate from game settings and persistent game data.
 extern SettingsStorage mapEditorStorage;
 
+class ModManager;
+
 struct EditorStartup
 {
 	std::unique_ptr<CConsoleHandler> console;
 	std::unique_ptr<CBasicLogConfigurator> logConfig;
+	std::unique_ptr<ModManager> mods;
 	std::unique_ptr<GameLibrary> library;
 
 	EditorStartup();

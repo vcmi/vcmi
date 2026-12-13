@@ -482,8 +482,9 @@ void CGCreature::joinDecision(IGameEventCallback & gameEvents, const CGHeroInsta
 
 		giveReward(gameEvents, h);
 
-		for(auto & stack : this->stacks)
-			stack.second->setCount(getJoiningAmount());
+		const TQuantity joiningAmount = getJoiningAmount();
+		if(joiningAmount != getStackCount(SlotID(0)))
+			gameEvents.changeStackCount(StackLocation(id, SlotID(0)), joiningAmount, ChangeValueMode::ABSOLUTE);
 
 		gameEvents.tryJoiningArmy(this, h, true, true);
 	}

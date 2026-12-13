@@ -11,6 +11,7 @@
 #include "../StdInc.h"
 
 #include "../demo.h"
+#include "datamigration.h"
 
 namespace Ui
 {
@@ -19,6 +20,7 @@ class FirstLaunchView;
 
 class CModListView;
 class ProgressOverlay;
+class QButtonGroup;
 
 class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 {
@@ -27,29 +29,48 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	std::unique_ptr<DemoInstaller> demo;
 	ProgressOverlay * demoOverlay = nullptr;
 	bool demoDataActive = false;
+	bool mergedDemoDataActive = false;
+	bool demoDownloadAvailable = false;
+	bool demoAvailabilityCheckStarted = false;
+	bool modPresetAvailable = false;
+	QString detectedHeroesInstallPath;
+	QString detectedHeroesInstallSource;
+	QString detectedHeroesInstallEdition;
 
 	// IDemoInstallerCallback
 	void onInstallFinished() override;
 	void onInstallError() override;
 	void onInstallProgress(float percent) override;
+	void onDemoAvailabilityChecked(bool available) override;
 
 	void changeEvent(QEvent *event) override;
 	CModListView * getModView();
 
-	void setSetupProgress(int progress);
 	void activateTabLanguage();
-	void activateTabHeroesData();
+	void activateTabWelcome();
+	void activateTabDataMigration();
+	void activateTabHeroesData(bool autoAdvance = true);
 	void activateTabModPreset();
+	void activateTabFinish();
 	void exitSetup(bool goToMods);
 	
 	// Tab Language
 	void languageSelected(const QString & languageCode);
+
+	// Tab Data Migration
+	/// Set only if setup should offer transfer of data from legacy location
+	std::optional<DataMigration> dataMigration;
+
+	void dataMigrationUpdate();
+	QString dataMigrationBlockerText(DataMigration::Blocker blocker) const;
+	void restartAfterDataMigration();
 
 	// Tab Heroes III Data
 	bool heroesDataDetect(bool checkDemo);
 
 	void heroesDataMissing();
 	void heroesDataDetected();
+	void heroesDemoDataDetected();
 
 	QString getHeroesInstallDir();
 	void extractGogData();
@@ -57,6 +78,8 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	ProgressOverlay * createOverlay(const QString & title, bool indeterminate = true);
 	bool performCopyFlow(const QString& path, ProgressOverlay* overlay, bool removeSource);
 	void copyHeroesData(const QString & path = {}, bool removeSource = false);
+	void checkDemoDownloadAvailability();
+	void setDemoDownloadAvailable(bool available);
 
 	// Tab Mod Preset
 	struct ModPreset
@@ -70,8 +93,11 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	};
 
 	QVector<ModPreset> modPresets;
+	std::unique_ptr<QButtonGroup> requiredPresetGroup;
+	std::unique_ptr<QButtonGroup> requiredTranslationGroup;
 
 	void modPresetUpdate();
+	bool checkCanInstallPreset(const QString & modID);
 	void loadModPresets();
 	void createModPresetWidgets();
 	void updateModPresetTexts();
@@ -79,13 +105,14 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	QString findTranslationModName();
 
 	bool checkCanInstallTranslation();
+	bool checkCanInstallMergedDemo();
 	bool checkCanInstallMod(const QString & modID);
 
 public:
 	explicit FirstLaunchView(QWidget * parent = nullptr);
 	~FirstLaunchView() override;
 
-	void enterSetup();
+	void enterSetup(bool showGameData = false);
 
 	// Tab Heroes III Data
 	bool heroesDataUpdate(bool checkDemo);
@@ -99,29 +126,44 @@ public slots:
 
 private slots:
 
-	void on_buttonTabLanguage_clicked();
-	void on_buttonTabHeroesData_clicked();
-	void on_buttonTabModPreset_clicked();
 	void on_listWidgetLanguage_currentRowChanged(int currentRow);
 	void on_pushButtonLanguageNext_clicked();
+	void on_pushButtonWelcomeBack_clicked();
+	void on_pushButtonWelcomeNext_clicked();
+	void on_pushButtonMigrationMove_clicked();
+	void on_pushButtonMigrationCopy_clicked();
+	void on_pushButtonMigrationFresh_clicked();
+	void on_pushButtonMigrationBack_clicked();
 	void on_pushButtonDataNext_clicked();
 	void on_pushButtonDataBack_clicked();
 
 	void on_pushButtonDataSearch_clicked();
+	void on_pushButtonDataSearchHelp_clicked();
+	void on_pushButtonDataUserOpen_clicked();
+	void on_pushButtonDataSystemOpen_clicked();
+	void on_pushButtonDataDetected_clicked();
+	void on_pushButtonDataDetectedHelp_clicked();
 
 	void on_pushButtonDemo_clicked();
+	void on_pushButtonDemoHelp_clicked();
 
 	void on_pushButtonDataCopy_clicked();
+	void on_pushButtonDataCopyHelp_clicked();
 
 	void on_pushButtonGogInstall_clicked();
+	void on_pushButtonGogHelp_clicked();
 
 	void on_pushButtonPresetBack_clicked();
 
 	void on_pushButtonPresetNext_clicked();
+	void on_pushButtonFinishBack_clicked();
+	void on_pushButtonFinish_clicked();
 
 	void on_pushButtonDiscord_clicked();
 
 	void on_pushButtonGithub_clicked();
+	void on_pushButtonDocumentation_clicked();
+	void on_pushButtonBugreport_clicked();
 
 private:
 	std::unique_ptr<Ui::FirstLaunchView> ui;

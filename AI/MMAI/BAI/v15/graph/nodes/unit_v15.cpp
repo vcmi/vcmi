@@ -112,12 +112,12 @@ namespace
 				case BonusType::BLOCKS_RETALIATION:
 					d += 0.3;
 					break;
-				case BonusType::COMBAT_EVENT_TRIGGER:
-					if(Unit::RunsCombatScript(*bonus, "deathStare"))
+				case BonusType::BATTLE_EVENT_TRIGGER:
+					if(Unit::RunsBattleEventScript(*bonus, "deathStare"))
 						d += (bonus->val * 0.02); // 10% = 0.2
-					else if(Unit::RunsCombatScript(*bonus, "fireShield"))
+					else if(Unit::RunsBattleEventScript(*bonus, "fireShield"))
 						d += (bonus->val * 0.003); // 20% = 0.1
-					else if(Unit::RunsCombatScript(*bonus, "lifeDrain"))
+					else if(Unit::RunsBattleEventScript(*bonus, "lifeDrain"))
 						d += (bonus->val * 0.003); // 100% = 0.3
 					break;
 				case BonusType::DOUBLE_DAMAGE_CHANCE:
@@ -270,32 +270,32 @@ namespace
 }
 
 // static
-ScriptID Unit::CombatScriptID(const std::string & name)
+ScriptID Unit::BattleEventScriptID(const std::string & name)
 {
 	auto index = LIBRARY->identifiers()->getIdentifier(ModScope::scopeGame(), "script", name, false);
 	return index.has_value() ? ScriptID(*index) : ScriptID::NONE;
 }
 
 // static
-bool Unit::RunsCombatScript(const Bonus & bonus, const std::string & script)
+bool Unit::RunsBattleEventScript(const Bonus & bonus, const std::string & script)
 {
-	if(bonus.type != BonusType::COMBAT_EVENT_TRIGGER)
+	if(bonus.type != BonusType::BATTLE_EVENT_TRIGGER)
 		return false;
 
-	auto scriptID = CombatScriptID(script);
+	auto scriptID = BattleEventScriptID(script);
 
 	return scriptID != ScriptID::NONE && bonus.subtype.as<ScriptID>() == scriptID;
 }
 
 // static
-bool Unit::HasCombatScript(const CStack * cstack, const std::string & script)
+bool Unit::HasBattleEventScript(const CStack * cstack, const std::string & script)
 {
-	auto scriptID = CombatScriptID(script);
+	auto scriptID = BattleEventScriptID(script);
 
 	if(scriptID == ScriptID::NONE)
 		return false;
 
-	return cstack->hasBonusOfType(BonusType::COMBAT_EVENT_TRIGGER, BonusSubtypeID(scriptID));
+	return cstack->hasBonusOfType(BonusType::BATTLE_EVENT_TRIGGER, BonusSubtypeID(scriptID));
 }
 
 // static
@@ -444,8 +444,8 @@ Unit::Unit(const Args & args)
 			case BonusType::RETURN_AFTER_STRIKE:
 				setattr(UA::HAS_RETURN_AFTER_STRIKE, 1);
 				break;
-			case BonusType::COMBAT_EVENT_TRIGGER:
-				if(Unit::RunsCombatScript(*bonus, "lifeDrain"))
+			case BonusType::BATTLE_EVENT_TRIGGER:
+				if(Unit::RunsBattleEventScript(*bonus, "lifeDrain"))
 					setattr(UA::HAS_LIFE_DRAIN, permille(bonus->val, 100));
 				break;
 			case BonusType::DOUBLE_DAMAGE_CHANCE:

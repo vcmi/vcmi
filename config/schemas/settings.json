@@ -45,6 +45,7 @@
 				"ignoreMuteSwitch",
 				"highscoreEntriesCap",
 				"highscoreStatisticEntriesCap",
+				"chatInputHistoryLimit",
 				"enableDiscordRichPresence"
 			],
 			"properties" : {
@@ -158,6 +159,10 @@
 					"type" : "number",
 					"default" : 15
 				},
+				"chatInputHistoryLimit" : {
+					"type" : "number",
+					"default" : 10
+				},
 				"enableDiscordRichPresence" : {
 					"type" : "boolean",
 					"default" : true
@@ -189,7 +194,8 @@
 				"resolution",
 				"reservedWidth",
 				"fullscreen",
-				"realFullscreen",
+				"fullscreenExclusive",
+				"windowMaximized",
 				"cursor",
 				"showIntro",
 				"spellbookAnimation",
@@ -229,7 +235,11 @@
 					"type" : "boolean",
 					"default" : true
 				},
-				"realFullscreen" : {
+				"fullscreenExclusive" : {
+					"type" : "boolean",
+					"default" : false
+				},
+				"windowMaximized" : {
 					"type" : "boolean",
 					"default" : false
 				},

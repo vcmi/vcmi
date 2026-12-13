@@ -335,9 +335,6 @@ std::shared_ptr<ISharedImage> RenderHandler::loadImageFromFileUncached(const Ima
 		if(CResourceHandler::get()->existsResource(imagePathData))
 			return std::make_shared<SDLImageShared>(imagePathData);
 
-		if(CResourceHandler::get()->existsResource(imagePath))
-			return std::make_shared<SDLImageShared>(imagePath);
-
 		auto generated = assetGenerator->generateImage(imagePath);
 		if (generated)
 		{
@@ -492,8 +489,6 @@ std::shared_ptr<SDLImageShared> RenderHandler::loadScaledImage(const ImageLocato
 		if((!isOverlay || !isShadow) || overlay || shadow)
 			img = hdImageLoader->getImage(imagePathOriginal, defFullSize, defMargins, shadow, overlay);
 	}
-	if(!img && CResourceHandler::get()->existsResource(imagePath))
-		img = std::make_shared<SDLImageShared>(imagePath, optimizeImage);
 	if(!img && locator.scalingFactor == 1)
 		img = std::dynamic_pointer_cast<SDLImageShared>(assetGenerator->generateImage(imagePath));
 
@@ -692,6 +687,21 @@ void RenderHandler::onLibraryLoadingFinished(const Services * services)
 			detectOverlappingBuildings(this, factionBase);
 		});
 	}
+}
+
+void RenderHandler::onLibraryUnloading()
+{
+	animationSpriteDefs.clear();
+	animationFiles.clear();
+	animationLayouts.clear();
+	animationLayoutModes.clear();
+	animationLayoutVariants.clear();
+	imageFiles.clear();
+	retainedAssets.clear();
+	fonts.clear();
+	paletteShiftedFrames.clear();
+	hdImageLoader.reset();
+	assetGenerator = std::make_shared<AssetGenerator>();
 }
 
 std::shared_ptr<const IFont> RenderHandler::loadFont(EFonts font)

@@ -58,14 +58,6 @@ void IVCMIDirs::init()
 
 #ifdef VCMI_WINDOWS
 
-#ifdef __MINGW32__
-	#define _WIN32_IE 0x0500
-
-	#ifndef CSIDL_MYDOCUMENTS
-	#define CSIDL_MYDOCUMENTS CSIDL_PERSONAL
-	#endif
-#endif // __MINGW32__
-
 #include <windows.h>
 #include <shlobj.h>
 
@@ -78,6 +70,7 @@ class VCMIDirsWIN32 final : public IVCMIDirs
 		bfs::path userConfigPath() const override;
 		bfs::path userLogsPath() const override;
 		bfs::path userSavePath() const override;
+		std::optional<bfs::path> legacyUserDataPath() const override;
 
 		std::vector<bfs::path> dataPaths() const override;
 
@@ -88,6 +81,8 @@ class VCMIDirsWIN32 final : public IVCMIDirs
 		bfs::path binaryPath() const override;
 
 	protected:
+		static std::optional<bfs::path> knownFolderPath(const KNOWNFOLDERID & folder);
+
 		std::unique_ptr<JsonNode> dirsConfig;
 
 		bfs::path getPathFromConfigOrDefault(const std::string& key, const std::function<bfs::path()>& fallbackFunc) const;
@@ -153,12 +148,34 @@ bfs::path VCMIDirsWIN32::getPathFromConfigOrDefault(const std::string& key, cons
 		return bfs::path(raw);
 }
 
+std::optional<bfs::path> VCMIDirsWIN32::knownFolderPath(const KNOWNFOLDERID & folder)
+{
+	PWSTR rawPath = nullptr;
+	std::optional<bfs::path> result;
+	if (SUCCEEDED(SHGetKnownFolderPath(folder, 0, nullptr, &rawPath)))
+		result = bfs::path(rawPath);
+	CoTaskMemFree(rawPath); // must be freed even on failure
+	return result;
+}
+
 bfs::path VCMIDirsWIN32::getDefaultUserDataPath() const
 {
-	wchar_t profileDir[MAX_PATH];
-	if (SHGetSpecialFolderPathW(nullptr, profileDir, CSIDL_MYDOCUMENTS, FALSE) != FALSE)
-		return bfs::path(profileDir) / "My Games" / "vcmi";
+	auto localAppData = knownFolderPath(FOLDERID_LocalAppData);
+	if (localAppData)
+		return *localAppData / "vcmi";
 	return bfs::path(".");
+}
+
+std::optional<bfs::path> VCMIDirsWIN32::legacyUserDataPath() const
+{
+	// user picked the location explicitly - nothing to migrate
+	if (dirsConfig && dirsConfig->isStruct() && (*dirsConfig)["userDataPath"].isString())
+		return std::nullopt;
+
+	auto documents = knownFolderPath(FOLDERID_Documents);
+	if (documents)
+		return *documents / "My Games" / "vcmi";
+	return std::nullopt;
 }
 
 bfs::path VCMIDirsWIN32::userDataPath() const

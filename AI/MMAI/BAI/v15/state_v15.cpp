@@ -429,8 +429,8 @@ namespace
 		if(B_isLiving)
 		{
 
-			auto lifeDrainScriptID = N::Unit::CombatScriptID("lifeDrain");
-			auto lifeDrainBonuses = states.a.cstack->getBonusesOfType(BonusType::COMBAT_EVENT_TRIGGER, BonusSubtypeID(lifeDrainScriptID));
+			auto lifeDrainScriptID = N::Unit::BattleEventScriptID("lifeDrain");
+			auto lifeDrainBonuses = states.a.cstack->getBonusesOfType(BonusType::BATTLE_EVENT_TRIGGER, BonusSubtypeID(lifeDrainScriptID));
 
 			if(!lifeDrainBonuses->empty() && states.a.cstack->getTotalHealth() != states.a.calcAvailableHealth())
 			{
@@ -438,8 +438,8 @@ namespace
 				A_state->heal(toHeal, EHealLevel::RESURRECT, EHealPower::PERMANENT);
 			}
 
-			auto soulStealScriptID = N::Unit::CombatScriptID("soulSteal");
-			auto soulStealBonuses = states.a.cstack->getBonusesOfType(BonusType::COMBAT_EVENT_TRIGGER, BonusSubtypeID(soulStealScriptID));
+			auto soulStealScriptID = N::Unit::BattleEventScriptID("soulSteal");
+			auto soulStealBonuses = states.a.cstack->getBonusesOfType(BonusType::BATTLE_EVENT_TRIGGER, BonusSubtypeID(soulStealScriptID));
 
 			if(int ss = soulStealBonuses->totalValue())
 			{
@@ -450,8 +450,8 @@ namespace
 
 		// 2. Handle FIRE_SHIELD (triggers even if B is not alive)
 		// Stolen from BattleActionProcessor::applyBattleEffects
-		auto fireShieldScriptID = N::Unit::CombatScriptID("fireShield");
-		auto fireShieldBonuses = states.b.cstack->getBonusesOfType(BonusType::COMBAT_EVENT_TRIGGER, BonusSubtypeID(fireShieldScriptID));
+		auto fireShieldScriptID = N::Unit::BattleEventScriptID("fireShield");
+		auto fireShieldBonuses = states.b.cstack->getBonusesOfType(BonusType::BATTLE_EVENT_TRIGGER, BonusSubtypeID(fireShieldScriptID));
 		if(!ranged && !B_state->isClone() && !fireShieldBonuses->empty()
 		   && !A_state->hasBonusOfType(BonusType::SPELL_SCHOOL_IMMUNITY, BonusSubtypeID(SpellSchool::FIRE))
 		   && !A_state->hasBonusOfType(BonusType::NEGATIVE_EFFECTS_IMMUNITY, BonusSubtypeID(SpellSchool::FIRE))
@@ -462,8 +462,8 @@ namespace
 		}
 
 		// 3. Handle DEATH_STARE (must come last; uses attacker qty left after fire shield)
-		auto deathStareScriptID = N::Unit::CombatScriptID("deathStare");
-		auto deathStareBonuses = states.a.cstack->getBonusesOfType(BonusType::COMBAT_EVENT_TRIGGER, BonusSubtypeID(deathStareScriptID));
+		auto deathStareScriptID = N::Unit::BattleEventScriptID("deathStare");
+		auto deathStareBonuses = states.a.cstack->getBonusesOfType(BonusType::BATTLE_EVENT_TRIGGER, BonusSubtypeID(deathStareScriptID));
 		if(B_state->alive() && B_isLiving && !deathStareBonuses->empty())
 		{
 			auto staredeaths = static_cast<int>(std::round(CalcDeathStare(battle, A_state.get(), B_state.get(), *deathStareBonuses, ranged)));

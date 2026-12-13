@@ -9,7 +9,7 @@
  */
 #pragma once
 
-#include "IBattleEventsReceiver.h"
+#include "IBattlePacksReceiver.h"
 
 #include "../battle/AutocombatPreferences.h"
 
@@ -18,7 +18,7 @@ static constexpr int AI_INTERFACE_VER = 1;
 class CBattleCallback;
 class Environment;
 
-class DLL_LINKAGE CBattleGameInterface : public IBattleEventsReceiver
+class DLL_LINKAGE CBattleGameInterface : public IBattlePacksReceiver
 {
 public:
 	bool human = false;

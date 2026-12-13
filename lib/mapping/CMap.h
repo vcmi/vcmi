@@ -78,6 +78,9 @@ class DLL_LINKAGE CMap : public CMapHeader, public GameCallbackHolder, public IS
 	std::vector<ObjectInstanceID> heroesOnMap;
 
 	void deserializeHeroPool(const std::vector<std::shared_ptr<CGHeroInstance> > &);
+	void rebuildInstanceNames();
+	/// Drops teleports without a visitable tile from channels loaded from saves made before CGTeleport::addToChannel skipped them
+	void removeDecorativeTeleportsFromChannels();
 
 public:
 	/// Central lists of items in game. Position of item in the vectors below is their (instance) id.
@@ -357,14 +360,22 @@ public:
 		}
 
 		h & teleportChannels;
+
+		if(!h.saving)
+			removeDecorativeTeleportsFromChannels();
+
 		h & towns;
-		h & artInstances;
+		if(!h.hasFeature(Handler::Version::COMPACT_SAVES))
+			h & artInstances;
 
 		// static members
 		h & obeliskCount;
 		h & obelisksVisited;
 		h & townMerchantArtifacts;
-		h & instanceNames;
+		if(!h.hasFeature(Handler::Version::COMPACT_SAVES))
+			h & instanceNames;
+		else if(!h.saving)
+			rebuildInstanceNames();
 		h & *gameSettings;
 		h & uidCounter;
 

@@ -211,14 +211,14 @@ void BattleTestFixture::beginCombat()
 {
 	// Test-added units bypass layout processing and require explicit BATTLE_SETUP dispatch.
 	for(const auto & unit : battle()->stacks)
-		gameHandler->battles->processBattleEventTriggers(*battle(), CombatEventType::BATTLE_SETUP, unit.get(), nullptr);
+		gameHandler->battles->processBattleEventTriggers(*battle(), BattleEventType::BATTLE_SETUP, unit.get(), nullptr);
 
 	// ending the tactics phase is what fires the battle-start triggers, so the battle is put back
 	// into one for as long as it takes to end it
 	battle()->tacticDistance = 1;
 	battle()->tacticsSide = BattleSide::ATTACKER;
 
-	ASSERT_TRUE(act(BattleAction::makeEndOFTacticPhase(BattleSide::ATTACKER)));
+	ASSERT_TRUE(act(BattleAction::makeEndTacticsPhase(BattleSide::ATTACKER)));
 	ASSERT_EQ(battle()->tacticDistance, 0);
 }
 
@@ -294,7 +294,7 @@ bool BattleTestFixture::castAsHero(const CGHeroInstance * hero, const SpellID & 
 		}
 	}
 
-	return act(BattleAction::makeHeroSpellcast(side, target, spellID));
+	return act(BattleAction::makeHeroSpell(side, target, spellID));
 }
 
 bool BattleTestFixture::castAsHero(const CGHeroInstance * hero, const SpellID & spellID, const CStack * target)
@@ -309,7 +309,8 @@ bool BattleTestFixture::attack(const CStack * attacker, const BattleHex & target
 
 bool BattleTestFixture::attackFrom(const CStack * attacker, const BattleHex & targetHex, const BattleHex & fromHex)
 {
-	return act(BattleAction::makeMeleeAttack(attacker, targetHex, fromHex));
+	const auto attack = BattleActionType::buildAutomaticAttack(*battle(), *attacker, targetHex, fromHex);
+	return act(attack.value_or(BattleAction::makeMeleeAttack(attacker, targetHex, fromHex)));
 }
 
 bool BattleTestFixture::act(const BattleAction & action)
@@ -333,7 +334,7 @@ std::vector<ActionOption> BattleTestFixture::optionsOf(const CStack * unit) cons
 	return options;
 }
 
-ActionOption BattleTestFixture::optionOf(const CStack * unit, EActionType actionType) const
+ActionOption BattleTestFixture::optionOf(const CStack * unit, BattleActionID actionType) const
 {
 	for(const auto & option : optionsOf(unit))
 		if(option.type == BattleActionType::find(actionType))
@@ -353,7 +354,7 @@ ActionPreview BattleTestFixture::preview(const ActionOption & option, const Acti
 	return option.type->preview(*gameState(), *battle(), option, context);
 }
 
-ActionPreview BattleTestFixture::previewOf(const CStack * unit, EActionType actionType, const BattleHex & hex) const
+ActionPreview BattleTestFixture::previewOf(const CStack * unit, BattleActionID actionType, const BattleHex & hex) const
 {
 	return preview(optionOf(unit, actionType), {unit, hex});
 }
@@ -505,7 +506,7 @@ bool BattleTestFixture::castAsUnit(const CStack * caster, const SpellID & spellI
 	if(targetHex.isValid())
 		target.emplace_back(targetHex);
 
-	return act(BattleAction::makeCreatureSpellcast(caster, target, spellID));
+	return act(BattleAction::makeUnitSpell(caster, target, spellID));
 }
 
 void BattleTestFixture::endRound()

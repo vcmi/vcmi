@@ -49,12 +49,6 @@ struct DLL_LINKAGE AttackableTiles
 	BattleHexArray overrideAnimationPositions;
 };
 
-struct ForcedAction {
-	EActionType type = EActionType::NO_ACTION;
-	BattleHex position;
-	const battle::Unit * target;
-};
-
 using SpellEffectValUptr = std::unique_ptr<spells::effects::SpellEffectValue>;
 
 class DLL_LINKAGE CBattleInfoCallback : public virtual CBattleInfoEssentials
@@ -63,6 +57,8 @@ public:
 
 	const scripting::Pool & getScriptContextPool() const override;
 	std::optional<BattleSide> battleIsFinished() const override; //return none if battle is ongoing; otherwise the victorious side (0/1) or 2 if it is a draw
+	/// True if the side has alive units that stay in its army once the battle is over
+	bool battleHasPermanentUnits(BattleSide side) const;
 
 	std::vector<std::shared_ptr<const CObstacleInstance>> battleGetAllObstaclesOnPos(const BattleHex & tile, bool onlyBlocking = true, std::optional<BattleSide> perspective = std::nullopt) const override;
 	std::vector<std::shared_ptr<const CObstacleInstance>> getAllAffectedObstaclesByStack(const battle::Unit * unit, const BattleHexArray & passed) const override;
@@ -157,8 +153,6 @@ public:
 	int32_t battleGetSpellCost(const spells::Spell * sp, const CGHeroInstance * caster) const; //returns cost of given spell
 	ESpellCastProblem battleCanCastSpell(const spells::Caster * caster, spells::Mode mode) const; //returns true if there are no general issues preventing from casting a spell
 
-	/// Spells that a RANDOM_SPELLCASTER unit may roll for the target: castable on it, not already on it and of use in this battle
-	std::vector<SpellID> getBeneficialSpells(const battle::Unit * caster, const battle::Unit * target) const;
 	SpellID getRandomCastedSpell(vstd::RNG & rand, const CStack * caster) const; //called at the beginning of turn for Faerie Dragon
 
 
@@ -199,7 +193,6 @@ public:
 	AccessibilityInfo getAccessibility() const;
 	AccessibilityInfo getAccessibility(const battle::Unit * stack) const; //Hexes occupied by stack will be marked as accessible.
 	AccessibilityInfo getAccessibility(const BattleHexArray & accessibleHexes) const; //given hexes will be marked as accessible
-	ForcedAction getBerserkForcedAction(const battle::Unit * berserker) const;
 	BattleHex getClosestHexToTargetInRange(const ReachabilityInfo& cache, const battle::Unit& unit, const BattleHex& targetHex) const;
 
 	/// find free hex suitable to place new unit. If no initial position was provided, hex located on left size (attacker) or right side (defender) will be selected
@@ -209,4 +202,6 @@ protected:
 	ReachabilityInfo makeBFS(const AccessibilityInfo & accessibility, const ReachabilityInfo::Parameters & params) const;
 	bool isInObstacle(const BattleHex & hex, const BattleHexArray & obstacles, const ReachabilityInfo::Parameters & params) const;
 	BattleHexArray getStoppers(BattleSide whichSidePerspective) const; //get hexes with stopping obstacles (quicksands)
+	/// True if the unit stays in the army of its side once the battle is over
+	static bool isPermanentUnit(const battle::Unit & unit);
 };

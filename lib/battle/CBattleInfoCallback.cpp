@@ -21,7 +21,7 @@
 #include "../callback/CallbackDefines.h"
 #include "../entities/building/TownFortifications.h"
 #include "../GameLibrary.h"
-#include "../combatScripts/IDamageCalculatorScript.h"
+#include "../battleScripts/IDamageCalculatorScript.h"
 #include "../scripting/ScriptService.h"
 #include "../spells/ObstacleCasterProxy.h"
 #include "../spells/ISpellMechanics.h"
@@ -735,8 +735,8 @@ bool CBattleInfoCallback::battleCanAttackFromHex(const BattleHexArray & availabl
 	{
 		if (!attacker->hasBonusOfType(BonusType::FLYING))
 		{
-			// a unit whose side is hidden from us, such as one lost to Hypnotize, is judged by our own knowledge
-			const BattleSide perspective = battleDoWeKnowAbout(attacker->unitSide()) ? attacker->unitSide() : battleGetMySide();
+			// a unit controlled by another player, including a hypnotized one, is judged by our own knowledge
+			const BattleSide perspective = battleDoWeKnowAbout(attacker->controllingSide()) ? attacker->controllingSide() : battleGetMySide();
 			const auto stoppers = getStoppers(perspective);
 			const bool oneHexMove = LIBRARY->engineSettings()->getBoolean(EGameSettings::COMBAT_ONE_HEX_TRIGGERS_OBSTACLES)
 				&& (fromHex == attacker->occupiedHex() || attacker->getPosition() == attacker->occupiedHex(fromHex));
@@ -1456,6 +1456,9 @@ BattleHex CBattleInfoCallback::getClosestHexToTargetInRange(const ReachabilityIn
 	if (unit.hasBonusOfType(BonusType::FLYING))
 	{
 		BattleHexArray reachableHexes = battleGetAvailableHexes(cache, &unit, false);
+		if(reachableHexes.empty())
+			return BattleHex::INVALID;
+
 		return std::ranges::min_element(reachableHexes, [&targetHex](const BattleHex & lhs, const BattleHex & rhs)
 		{
 			return BattleHex::getDistance(lhs, targetHex) < BattleHex::getDistance(rhs, targetHex);
@@ -1483,101 +1486,6 @@ BattleHex CBattleInfoCallback::getClosestHexToTargetInRange(const ReachabilityIn
 	{
 		return BattleHex::getDistance(h, targetHex);
 	});
-}
-
-ForcedAction CBattleInfoCallback::getBerserkForcedAction(const battle::Unit * berserker) const
-{
-	logGlobal->trace("Handle Berserk effect");
-	auto targets = battleGetUnitsIf([&berserker](const battle::Unit * u)
-	{
-		return u->isValidTarget(false) && !u->isInvincible() && u->unitId() != berserker->unitId();
-	});
-
-	if (targets.empty())
-	{
-		logGlobal->trace("No attackable target found for berserk unit");
-		ForcedAction result = {
-			EActionType::NO_ACTION,
-			berserker->getPosition(),
-			nullptr
-		};
-		return result;
-	}
-
-	auto cache = getReachability(berserker);
-
-	if (battleCanShoot(berserker))
-	{
-		const auto target = std::ranges::min_element(targets, [&berserker](const battle::Unit * lhs, const battle::Unit * rhs)
-		{
-			return BattleHex::getDistance(berserker->getPosition(), lhs->getPosition()) < BattleHex::getDistance(berserker->getPosition(), rhs->getPosition());
-		})[0];
-		ForcedAction result = {
-			EActionType::SHOOT,
-			berserker->getPosition(),
-			target
-		};
-		return result;
-	}
-	else
-	{
-		struct TargetData
-		{
-			const battle::Unit * target;
-			BattleHex closestAttackableHex;
-			uint32_t distance;
-		};
-
-		std::vector<TargetData> targetData;
-		targetData.reserve(targets.size());
-		for (const battle::Unit * uTarget : targets)
-		{
-			BattleHexArray attackableHexes = uTarget->getAttackableHexes(berserker);
-			auto closestAttackableHex = std::ranges::min_element(attackableHexes, [&cache](const BattleHex & lhs, const BattleHex & rhs)
-			{
-				return cache.distances[lhs.toInt()] < cache.distances[rhs.toInt()];
-			})[0];
-			uint32_t distance = cache.distances[closestAttackableHex.toInt()];
-			TargetData temp = {uTarget, closestAttackableHex, distance};
-			targetData.push_back(temp);
-		}
-
-		auto closestUnit = std::ranges::min_element(targetData, [](const TargetData & lhs, const TargetData & rhs)
-		{
-			return lhs.distance < rhs.distance;
-		})[0];
-
-		if (closestUnit.distance <= berserker->getMovementRange())
-		{
-			ForcedAction result = {
-				EActionType::WALK_AND_ATTACK,
-				closestUnit.closestAttackableHex,
-				closestUnit.target
-			};
-			return result;
-		}
-		else if (closestUnit.distance != ReachabilityInfo::INFINITE_DIST && berserker->getMovementRange() > 0)
-		{
-			BattleHex intermediaryHex = getClosestHexToTargetInRange(cache, *berserker, closestUnit.closestAttackableHex);
-
-			ForcedAction result = {
-				EActionType::WALK,
-				intermediaryHex,
-				closestUnit.target
-			};
-			return result;
-		}
-		else
-		{
-			logGlobal->trace("No target found or unit cannot move");
-			ForcedAction result = {
-				EActionType::NO_ACTION,
-				berserker->getPosition(),
-				nullptr
-			};
-			return result;
-		}
-	}
 }
 
 BattleHex CBattleInfoCallback::getAvailableHex(const Creature * creature, BattleSide side, BattleHex initialPos) const
@@ -1645,8 +1553,7 @@ ReachabilityInfo CBattleInfoCallback::getReachability(const ReachabilityInfo::Pa
 {
 	if(params.perspective != BattleSide::ALL_KNOWING && !battleDoWeKnowAbout(params.perspective))
 	{
-		// we can't see what the unit's side knows, e.g. hidden obstacles, when it is an enemy unit
-		// or a unit that its side lost to Hypnotize, so our own knowledge is used instead
+		// we can't see what the controller of an enemy unit knows, e.g. hidden obstacles, so our own knowledge is used instead
 		ReachabilityInfo::Parameters ownParams = params;
 		ownParams.perspective = battleGetMySide();
 		return getReachability(ownParams);
@@ -2132,141 +2039,6 @@ battle::Units CBattleInfoCallback::battleAdjacentUnits(const battle::Unit * unit
 	return units;
 }
 
-std::vector<SpellID> CBattleInfoCallback::getBeneficialSpells(const battle::Unit * caster, const battle::Unit * subject) const
-{
-	THROW_IF_NOT_BATTLE();
-	//This is complete list. No spells from mods.
-	//todo: this should be Spellbook of caster Stack
-	static const std::set<SpellID> allPossibleSpells =
-	{
-		SpellID::AIR_SHIELD,
-		SpellID::ANTI_MAGIC,
-		SpellID::BLESS,
-		SpellID::BLOODLUST,
-		SpellID::COUNTERSTRIKE,
-		SpellID::CURE,
-		SpellID::FIRE_SHIELD,
-		SpellID::FORTUNE,
-		SpellID::HASTE,
-		SpellID::MAGIC_MIRROR,
-		SpellID::MIRTH,
-		SpellID::PRAYER,
-		SpellID::PRECISION,
-		SpellID::PROTECTION_FROM_AIR,
-		SpellID::PROTECTION_FROM_EARTH,
-		SpellID::PROTECTION_FROM_FIRE,
-		SpellID::PROTECTION_FROM_WATER,
-		SpellID::SHIELD,
-		SpellID::SLAYER,
-		SpellID::STONE_SKIN
-	};
-	std::vector<SpellID> beneficialSpells;
-
-	auto getAliveEnemy = [&](const std::function<bool(const CStack *)> & pred) -> const CStack *
-	{
-		auto stacks = battleGetStacksIf([&](const CStack * stack)
-		{
-			return pred(stack) && battleMatchOwner(subject, stack) && stack->isValidTarget(false);
-		});
-
-		if(stacks.empty())
-			return nullptr;
-		else
-			return stacks.front();
-	};
-
-	for(const SpellID& spellID : allPossibleSpells)
-	{
-		std::stringstream cachingStr;
-		cachingStr << "source_" << vstd::to_underlying(BonusSource::SPELL_EFFECT) << "id_" << spellID.num;
-
-		if(subject->hasBonus(Selector::source(BonusSource::SPELL_EFFECT, BonusSourceID(spellID)), cachingStr.str()))
-			continue;
-
-		auto spellPtr = spellID.toSpell();
-		spells::Target target;
-		target.emplace_back(subject);
-
-		spells::BattleCast cast(this, caster, spells::Mode::CREATURE_ACTIVE, spellPtr);
-
-		auto m = spellPtr->battleMechanics(&cast);
-		if (!m->canBeCastAt(target))
-			continue;
-
-		switch (spellID.toEnum())
-		{
-		case SpellID::SHIELD:
-		case SpellID::FIRE_SHIELD: // not if all enemy units are shooters
-		{
-			const auto * walker = getAliveEnemy([&](const CStack * stack) //look for enemy, non-shooting stack
-			{
-				return !stack->canShoot();
-			});
-
-			if(!walker)
-				continue;
-		}
-			break;
-		case SpellID::AIR_SHIELD: //only against active shooters
-		{
-			const auto * shooter = getAliveEnemy([&](const CStack * stack) //look for enemy, non-shooting stack
-			{
-				return stack->canShoot();
-			});
-			if(!shooter)
-				continue;
-		}
-			break;
-		case SpellID::ANTI_MAGIC:
-		case SpellID::MAGIC_MIRROR:
-		case SpellID::PROTECTION_FROM_AIR:
-		case SpellID::PROTECTION_FROM_EARTH:
-		case SpellID::PROTECTION_FROM_FIRE:
-		case SpellID::PROTECTION_FROM_WATER:
-		{
-			const BattleSide enemySide = otherSide(subject->unitSide());
-			//todo: only if enemy has spellbook
-			if (!battleHasHero(enemySide)) //only if there is enemy hero
-				continue;
-		}
-			break;
-		case SpellID::CURE: //only damaged units
-		{
-			//do not cast on affected by debuffs
-			if(subject->getFirstHPleft() == subject->getMaxHealth())
-				continue;
-		}
-			break;
-		case SpellID::BLOODLUST:
-		{
-			if(subject->canShoot()) //TODO: if can shoot - only if enemy units are adjacent
-				continue;
-		}
-			break;
-		case SpellID::PRECISION:
-		{
-			if(!subject->canShoot())
-				continue;
-		}
-			break;
-		case SpellID::SLAYER://only if monsters are present
-		{
-			const auto * kingMonster = getAliveEnemy([&](const CStack * stack) -> bool //look for enemy, non-shooting stack
-			{
-				return stack->hasBonusOfType(BonusType::KING);
-			});
-
-			if (!kingMonster)
-				continue;
-		}
-			break;
-		}
-		beneficialSpells.push_back(spellID);
-	}
-
-	return beneficialSpells;
-}
-
 SpellID CBattleInfoCallback::getRandomCastedSpell(vstd::RNG & rand, const CStack * caster) const
 {
 	THROW_IF_NOT_BATTLE();
@@ -2387,10 +2159,8 @@ std::optional<BattleSide> CBattleInfoCallback::battleIsFinished() const
 
 	for(auto & unit : units)
 	{
-		if(!unit->isClone() && !unit->acquireState()->summoned && !dynamic_cast <const CCommanderInstance *>(unit))
-		{
+		if(isPermanentUnit(*unit))
 			hasUnit.at(unit->unitSide()) = true;
-		}
 	}
 
 	if(!hasUnit[BattleSide::ATTACKER] && !hasUnit[BattleSide::DEFENDER])
@@ -2399,6 +2169,22 @@ std::optional<BattleSide> CBattleInfoCallback::battleIsFinished() const
 		return BattleSide::ATTACKER;
 	else
 		return BattleSide::DEFENDER;
+}
+
+bool CBattleInfoCallback::battleHasPermanentUnits(BattleSide side) const
+{
+	THROW_IF_NOT_BATTLE();
+
+	return !battleGetUnitsIf([side](const battle::Unit * unit)
+	{
+		return unit->unitSide() == side && unit->alive() && !unit->isTurret() && !unit->hasBonusOfType(BonusType::SIEGE_WEAPON) && isPermanentUnit(*unit);
+	}).empty();
+}
+
+bool CBattleInfoCallback::isPermanentUnit(const battle::Unit & unit)
+{
+	// summoned units and clones disappear with the battle
+	return !unit.isClone() && !unit.acquireState()->summoned;
 }
 
 const scripting::Pool & CBattleInfoCallback::getScriptContextPool() const

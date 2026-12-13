@@ -14,6 +14,7 @@
 #include "../modManager/cdownloadmanager_moc.h"
 
 #include "../../lib/CConfigHandler.h"
+#include "../../lib/GameConstants.h"
 #include "../../lib/json/JsonNode.h"
 
 #ifdef VCMI_IOS
@@ -72,33 +73,6 @@ static QString distributionName(EUpdateDistribution distribution)
 	throw std::runtime_error("Unknown update distribution");
 }
 
-#ifdef VCMI_WINDOWS
-static bool isInstalledByInstaller()
-{
-	const QString launcherDirectory = QDir(QCoreApplication::applicationDirPath()).canonicalPath();
-
-	// the installer runs in 32-bit mode, so machine-wide installs are registered in the 32-bit registry view
-	for(const auto root : {QLatin1String("HKEY_CURRENT_USER"), QLatin1String("HKEY_LOCAL_MACHINE")})
-	{
-		QSettings uninstallKeys(root + QLatin1String(R"(\Software\Microsoft\Windows\CurrentVersion\Uninstall)"), QSettings::Registry32Format);
-		for(const QString & application : uninstallKeys.childGroups())
-		{
-			// suffix of all applications installed by Inno Setup
-			if(!application.endsWith("_is1"))
-				continue;
-
-			const QString installLocation = uninstallKeys.value(application + "/InstallLocation").toString();
-			if(installLocation.isEmpty())
-				continue;
-
-			if(QDir(installLocation).canonicalPath().compare(launcherDirectory, Qt::CaseInsensitive) == 0)
-				return true;
-		}
-	}
-	return false;
-}
-#endif
-
 #ifdef VCMI_ANDROID
 static EUpdateDistribution distributionFromInstaller(const QString & installer)
 {
@@ -124,6 +98,17 @@ static EUpdateDistribution distributionFromInstaller(const QString & installer)
 }
 #endif
 
+/// same length as the commit in names of CI builds and in update service responses
+static QString buildCommit()
+{
+	return QString(GameConstants::GIT_SHA1).left(7);
+}
+
+static bool isStableChannel()
+{
+	return QString(VCMI_UPDATE_CHANNEL) == "stable";
+}
+
 UpdateChecker::UpdateChecker(QObject * parent)
 	: QObject(parent)
 	, state(isEnabled() ? EUpdateCheckState::NOT_CHECKED : EUpdateCheckState::DISABLED)
@@ -132,15 +117,47 @@ UpdateChecker::UpdateChecker(QObject * parent)
 
 bool UpdateChecker::isEnabled()
 {
-	return QString(VCMI_UPDATE_CHANNEL) == "stable" && !operatingSystemName().isEmpty() && !architectureName().isEmpty();
+	// commit is "GITDIR-NOTFOUND" or similar for builds made without git
+	static const QRegularExpression commitPattern("^[0-9a-f]{7}$");
+	if(QString(VCMI_UPDATE_CHANNEL) == "none" || (!isStableChannel() && !commitPattern.match(buildCommit()).hasMatch()))
+		return false;
+	return !operatingSystemName().isEmpty() && !architectureName().isEmpty();
 }
 
 UpdateChecker::~UpdateChecker() = default;
 
+std::optional<InstallerRegistration> UpdateChecker::findInstallerRegistration()
+{
+#ifdef VCMI_WINDOWS
+	const QString launcherDirectory = QDir(QCoreApplication::applicationDirPath()).canonicalPath();
+
+	// the installer runs in 32-bit mode, so machine-wide installs are registered in the 32-bit registry view
+	for(const bool allUsers : {false, true})
+	{
+		const QString root = allUsers ? QLatin1String("HKEY_LOCAL_MACHINE") : QLatin1String("HKEY_CURRENT_USER");
+		QSettings uninstallKeys(root + QLatin1String(R"(\Software\Microsoft\Windows\CurrentVersion\Uninstall)"), QSettings::Registry32Format);
+		for(const QString & application : uninstallKeys.childGroups())
+		{
+			// suffix of all applications installed by Inno Setup
+			if(!application.endsWith("_is1"))
+				continue;
+
+			const QString installLocation = uninstallKeys.value(application + "/InstallLocation").toString();
+			if(installLocation.isEmpty())
+				continue;
+
+			if(QDir(installLocation).canonicalPath().compare(launcherDirectory, Qt::CaseInsensitive) == 0)
+				return InstallerRegistration{installLocation, allUsers};
+		}
+	}
+#endif
+	return std::nullopt;
+}
+
 EUpdateDistribution UpdateChecker::getDistribution()
 {
 #if defined(VCMI_WINDOWS)
-	return isInstalledByInstaller() ? EUpdateDistribution::INSTALLER : EUpdateDistribution::PACKAGE;
+	return findInstallerRegistration() ? EUpdateDistribution::INSTALLER : EUpdateDistribution::PACKAGE;
 #elif defined(VCMI_ANDROID)
 	return distributionFromInstaller(Helper::getInstallerPackageName());
 #elif defined(VCMI_IOS)
@@ -166,6 +183,11 @@ void UpdateChecker::check()
 	query.addQueryItem("arch", architectureName());
 	query.addQueryItem("dist", distributionName(getDistribution()));
 	query.addQueryItem("lang", QString::fromStdString(settings["general"]["language"].String()));
+	if(!isStableChannel())
+	{
+		query.addQueryItem("channel", VCMI_UPDATE_CHANNEL);
+		query.addQueryItem("commit", buildCommit());
+	}
 
 	QUrl url(QString::fromStdString(settings["launcher"]["updateConfigUrl"].String()));
 	url.setQuery(query);
@@ -232,6 +254,10 @@ void UpdateChecker::parseResponse(const QByteArray & data)
 
 	UpdateInfo result;
 	result.version = QString::fromStdString(response["version"].String());
+	// builds of beta and develop channels share their version, commit tells them apart
+	const QString commit = QString::fromStdString(response["commit"].String());
+	if(!commit.isEmpty())
+		result.version += "." + commit;
 	result.date = QString::fromStdString(response["date"].String());
 	result.changelog = QString::fromStdString(response["changelog"].String());
 	for(const auto & note : response["notes"].Vector())
@@ -253,8 +279,24 @@ void UpdateChecker::parseResponse(const QByteArray & data)
 	const std::string & action = response["action"].String();
 	if(urlAllowed && action != "external")
 	{
-		result.action = action == "install" ? EUpdateAction::INSTALL : EUpdateAction::DOWNLOAD;
+		result.action = EUpdateAction::DOWNLOAD;
 		result.url = url;
+	}
+
+	if(result.action == EUpdateAction::DOWNLOAD && action == "install")
+	{
+		static const QRegularExpression sha256Pattern("^[0-9a-f]{64}$");
+		const QString sha256 = QString::fromStdString(response["sha256"].String());
+		const qint64 size = response["size"].Integer();
+
+		if(sha256Pattern.match(sha256).hasMatch() && size > 0)
+		{
+			result.action = EUpdateAction::INSTALL;
+			result.sha256 = sha256;
+			result.size = size;
+		}
+		else
+			logGlobal->warn("Installer without valid hash and size, offering download instead");
 	}
 
 	update = result;

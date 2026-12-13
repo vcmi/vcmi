@@ -26,6 +26,7 @@
 #include "../replay/GameplayReplayer.h"
 #include "../windows/InfoWindows.h"
 #include "../widgets/RadialMenu.h"
+#include "../widgets/CArtifactsOfHeroMain.h"
 #include "../gui/CursorHandler.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
@@ -110,14 +111,15 @@ void AdventureMapInterface::onHeroMovementStarted(const CGHeroInstance * hero)
 	}
 }
 
-void AdventureMapInterface::onHeroChanged(const CGHeroInstance *h)
+void AdventureMapInterface::onHeroChanged(const CGHeroInstance *h, bool updateActiveState)
 {
 	widget->getHeroList()->updateElement(h);
 
 	if (h && h == GAME->interface()->localState->getCurrentHero() && !widget->getInfoBar()->showingComponents())
 		widget->getInfoBar()->showSelection();
 
-	widget->updateActiveState();
+	if(updateActiveState)
+		widget->updateActiveState();
 }
 
 void AdventureMapInterface::onTownChanged(const CGTownInstance * town)
@@ -358,6 +360,20 @@ void AdventureMapInterface::keyPressed(EShortcut key)
 			break;
 	}
 
+	// switch costume sets (artifact configurations) of the currently selected hero
+	// only on the local player's turn, outside world view where the same keys set zoom level
+	if (getState() == EAdventureState::MAKING_TURN && GAME->interface()->makingTurn)
+	{
+		if (const CGHeroInstance * hero = GAME->interface()->localState->getCurrentHero())
+		{
+			const int saveIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeSaveShortcuts, key);
+			const int loadIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeLoadShortcuts, key);
+
+			if (saveIdx != -1 || loadIdx != -1)
+				GAME->interface()->cb->manageHeroCostume(hero->id, saveIdx != -1 ? saveIdx : loadIdx, saveIdx != -1);
+		}
+	}
+
 	if (key == EShortcut::GLOBAL_CANCEL && spellBeingCasted)
 		hotkeyAbortCastingMode();
 	if (key == EShortcut::GLOBAL_CANCEL && getState() == EAdventureState::DISEMBARKING)
@@ -449,6 +465,7 @@ void AdventureMapInterface::onEnemyTurnStarted(PlayerColor playerID, bool isHuma
 		return;
 
 	mapAudio->onEnemyTurnStarted();
+	enemyTurnPlayerID = playerID;
 	widget->getMinimap()->setAIRadar(!isHuman);
 	widget->getInfoBar()->startEnemyTurn(playerID);
 	setState(isHuman ? EAdventureState::MAKING_TURN : EAdventureState::AI_PLAYER_TURN);
@@ -503,6 +520,7 @@ void AdventureMapInterface::onPlayerTurnStarted(PlayerColor playerID)
 	setState(EAdventureState::MAKING_TURN);
 	if(playerID == GAME->interface()->playerID || settings["session"]["spectate"].Bool())
 	{
+		enemyTurnPlayerID = PlayerColor();
 		widget->getMinimap()->setAIRadar(false);
 		widget->getInfoBar()->showSelection();
 
@@ -1104,8 +1122,12 @@ void AdventureMapInterface::onScreenResize()
 	widget->getMapView()->onViewMapActivated();
 	widget->setPlayerColor(currentPlayerID);
 	widget->updateActiveState();
-	widget->getMinimap()->update();
-	widget->getInfoBar()->showSelection();
+	widget->getMinimap()->setAIRadar(getState() == EAdventureState::AI_PLAYER_TURN || getState() == EAdventureState::HOTSEAT_WAIT);
+
+	if(enemyTurnPlayerID.isValidPlayer())
+		widget->getInfoBar()->startEnemyTurn(enemyTurnPlayerID);
+	else
+		widget->getInfoBar()->showSelection();
 
 	if (GAME->interface() && GAME->interface()->localState->getCurrentArmy())
 		widget->getMapView()->onCenteredObject(GAME->interface()->localState->getCurrentArmy());

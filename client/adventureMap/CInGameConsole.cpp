@@ -38,6 +38,35 @@ CInGameConsole::CInGameConsole()
 	, prevEntDisp(-1)
 {
 	setRedrawParent(true);
+	loadPreviouslyEntered();
+}
+
+void CInGameConsole::loadPreviouslyEntered()
+{
+	previouslyEntered.clear();
+
+	for(const auto & entry : persistentStorage["chatInputHistory"].Vector())
+		previouslyEntered.push_back(entry.String());
+
+	trimPreviouslyEntered();
+}
+
+void CInGameConsole::trimPreviouslyEntered()
+{
+	const size_t limit = settings["general"]["chatInputHistoryLimit"].Integer();
+	if(previouslyEntered.size() > limit)
+		previouslyEntered.erase(previouslyEntered.begin(), previouslyEntered.end() - limit);
+}
+
+void CInGameConsole::savePreviouslyEntered() const
+{
+	std::vector<JsonNode> entries;
+
+	for(const auto & text : previouslyEntered)
+		entries.emplace_back(text);
+
+	Settings storage = persistentStorage.write["chatInputHistory"];
+	storage->Vector() = std::move(entries);
 }
 
 void CInGameConsole::showAll(Canvas & to)
@@ -291,6 +320,9 @@ void CInGameConsole::endEnteringText(bool processEnteredText)
 	{
 		std::string txt = enteredText.substr(0, enteredText.size()-1);
 		previouslyEntered.push_back(txt);
+
+		trimPreviouslyEntered();
+		savePreviouslyEntered();
 
 		if(txt.at(0) == '/')
 		{

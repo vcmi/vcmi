@@ -134,8 +134,9 @@ void StartGameTab::refreshPresets()
 void StartGameTab::refreshGameData()
 {
 	bool demoDataPresent = CModListView::isDemoDataPresent();
+	bool mergedDemoDataPresent = CModListView::isMergedDemoDataPresent();
 
-	ui->buttonInstallGame->setVisible(demoDataPresent);
+	ui->buttonInstallGame->setVisible(demoDataPresent || mergedDemoDataPresent);
 #ifdef ENABLE_EDITOR
 	ui->buttonGameEditor->setEnabled(!demoDataPresent);
 #endif
@@ -201,8 +202,8 @@ void StartGameTab::refreshTranslation(ETranslationStatus status)
 	ui->buttonInstallTranslation->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
 	ui->buttonInstallTranslationHelp->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
 
-	ui->buttonActivateTranslation->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
-	ui->buttonActivateTranslationHelp->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
+	ui->buttonActivateTranslation->setVisible(status == ETranslationStatus::DISABLED);
+	ui->buttonActivateTranslationHelp->setVisible(status == ETranslationStatus::DISABLED);
 }
 
 void StartGameTab::refreshMods()
@@ -327,7 +328,7 @@ void StartGameTab::on_buttonInstallGame_clicked()
 	int result = QMessageBox::question(
 		this,
 		tr("Install Heroes III"),
-		tr("This will remove all demo game data (Data, Maps, Mp3, Video folders) and restart the setup wizard. Are you sure?"),
+		tr("VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.\n\nDo you want to continue?"),
 		QMessageBox::Yes | QMessageBox::No,
 		QMessageBox::No
 	);
@@ -335,14 +336,7 @@ void StartGameTab::on_buttonInstallGame_clicked()
 	if (result != QMessageBox::Yes)
 		return;
 
-	QString userDataPath = pathToQString(VCMIDirs::get().userDataPath());
-	for (const QString folder : {"Data", "Maps", "Mp3", "Video"})
-		QDir(userDataPath + "/" + folder).removeRecursively();
-
-	Settings writer = settings.write["launcher"]["setupCompleted"];
-	writer->Bool() = false;
-
-	Helper::getMainWindow()->enterSetup();
+	Helper::getMainWindow()->enterSetup(true);
 }
 
 QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
@@ -656,6 +650,9 @@ void StartGameTab::on_buttonPresetDelete_clicked()
 
 void StartGameTab::on_comboBoxModPresets_currentTextChanged(const QString &presetName)
 {
+	if(presetName.isEmpty())
+		return;
+
 	Helper::getMainWindow()->getModView()->activatePreset(presetName);
 }
 

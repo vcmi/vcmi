@@ -13,18 +13,16 @@
 #include "BinaryDeserializer.h"
 
 /// Serializer that stores objects in the dynamic buffer. Allows performing deep object copies.
+/// Data written by oser can be read back by iser
 class DLL_LINKAGE CMemorySerializer
-	: public IBinaryReader, public IBinaryWriter
+	: public IBinaryReader
 {
-	std::vector<std::byte> buffer;
-
 	size_t readPos; //index of the next byte to be read
 public:
 	BinaryDeserializer iser;
 	BinarySerializer oser;
 
 	int read(std::byte * data, unsigned size) override; //throws!
-	int write(const std::byte * data, unsigned size) override;
 
 	CMemorySerializer();
 

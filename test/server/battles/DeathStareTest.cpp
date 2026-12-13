@@ -125,7 +125,7 @@ INSTANTIATE_TEST_SUITE_P(Scenarios, DeathStareTest, ::testing::Values(
 	[](const ::testing::TestParamInfo<DeathStareCase> & info) { return info.param.name; });
 
 /// The "commander" situation is not part of the death stare script - it comes from the patch core
-/// stacks over it, so this covers both that ability and that patching a combat script works.
+/// stacks over it, so this covers both that ability and that patching a battle event script works.
 class DeathStareCommanderTest : public BattleTestFixture
 {
 public:
@@ -141,7 +141,7 @@ public:
 		JsonNode parameters;
 		parameters["situation"].String() = "commander";
 
-		auto bonus = std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::COMBAT_EVENT_TRIGGER, BonusSource::OTHER, value, BonusSourceID(), BonusSubtypeID(scriptByName("deathStare")));
+		auto bonus = std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::BATTLE_EVENT_TRIGGER, BonusSource::OTHER, value, BonusSourceID(), BonusSubtypeID(scriptByName("deathStare")));
 		bonus->parameters = std::make_shared<BonusParameters>(parameters);
 
 		unit->addNewBonus(bonus);

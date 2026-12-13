@@ -30,6 +30,9 @@ public:
 	// Path to "extracted" directory, used to temporarily hold extracted Original H3 files
 	virtual boost::filesystem::path userExtractedPath() const;
 
+	// Old location of user data that may need migration to userDataPath(), if any
+	virtual std::optional<boost::filesystem::path> legacyUserDataPath() const { return std::nullopt; }
+
 	// Paths to global system-wide data directories. First items have higher priority
 	virtual std::vector<boost::filesystem::path> dataPaths() const = 0;
 

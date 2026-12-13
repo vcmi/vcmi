@@ -22,6 +22,8 @@
 #include "../modding/ModDescription.h"
 #include "../modding/ModScope.h"
 #include "../GameLibrary.h"
+#include "../TerrainHandler.h"
+#include "../mapObjects/CGObjectInstance.h"
 
 #include "CMap.h"
 #include "MapFormat.h"
@@ -30,6 +32,32 @@
 #include "MapFormatJson.h"
 #include "../callback/EditorCallback.h"
 
+
+namespace
+{
+/// A map shipped by a mod is updated together with it, so the version of that mod the map was saved with is not a requirement
+void ignoreVersionOfOriginMod(CMapHeader & header, const std::string & originMod)
+{
+	for(auto & [modID, info] : header.mods)
+	{
+		if(originMod == modID || boost::starts_with(originMod, modID + '.'))
+			info.version = CModVersion();
+	}
+}
+
+/// Logs visitable objects with entrance on impassable terrain, which a hero can reach only by being placed there, e.g. a starting hero in a town
+void warnAboutObjectsOnImpassableTerrain(const CMap & map, const std::string & mapName)
+{
+	for(const auto & object : map.objects)
+	{
+		if(!object || !object->isVisitable() || !map.isInTheMap(object->visitablePos()))
+			continue;
+
+		if(!map.getTile(object->visitablePos()).getTerrain()->isPassable())
+			logGlobal->warn("Map '%s': %s at %s has its entrance on impassable terrain!", mapName, object->instanceName, object->visitablePos().toString());
+	}
+}
+}
 
 std::unique_ptr<CMap> CMapService::loadMap(const ResourcePath & name, IGameInfoCallback * cb) const
 {
@@ -42,7 +70,12 @@ std::unique_ptr<CMap> CMapService::loadMap(const ResourcePath & name, IGameInfoC
 	if(auto jsonLoader = dynamic_cast<CMapLoaderJson*>(loader.get()))
 		jsonLoader->setRunningInMapEditor(dynamic_cast<EditorCallback*>(cb) != nullptr);
 
-	return loader->loadMap(cb);
+	auto map = loader->loadMap(cb);
+	warnAboutObjectsOnImpassableTerrain(*map, name.getName());
+	// the editor saves the requirements back, so it keeps them as the map lists them
+	if(!dynamic_cast<EditorCallback*>(cb))
+		ignoreVersionOfOriginMod(*map, modName);
+	return map;
 }
 
 std::unique_ptr<CMapHeader> CMapService::loadMapHeader(const ResourcePath & name, bool isEditor) const
@@ -55,7 +88,23 @@ std::unique_ptr<CMapHeader> CMapService::loadMapHeader(const ResourcePath & name
 	// default: not editor; callers may pass explicit overload if needed
 	if(auto jsonLoader = dynamic_cast<CMapLoaderJson*>(loader.get()))
 		jsonLoader->setRunningInMapEditor(false);
-	return loader->loadMapHeader();
+
+	auto header = loader->loadMapHeader();
+	if(!isEditor)
+		ignoreVersionOfOriginMod(*header, modName);
+	return header;
+}
+
+std::optional<ModCompatibilityInfo> CMapService::loadMapMods(const ResourcePath & name) const
+{
+	std::string modName = LIBRARY->modh->findResourceOrigin(name);
+	std::string encoding = LIBRARY->modh->getResourceEncoding(name, modName);
+
+	auto stream = getStreamFromFS(name);
+	auto loader = getMapLoader(stream, name.getName(), modName, encoding);
+	if(auto jsonLoader = dynamic_cast<CMapLoaderJson*>(loader.get()))
+		return jsonLoader->readMods();
+	return std::nullopt;
 }
 
 std::unique_ptr<CMap> CMapService::loadMap(const uint8_t * buffer, int size, const std::string & name,  const std::string & modName, const std::string & encoding, IGameInfoCallback * cb) const
@@ -65,12 +114,15 @@ std::unique_ptr<CMap> CMapService::loadMap(const uint8_t * buffer, int size, con
 	if(auto jsonLoader = dynamic_cast<CMapLoaderJson*>(loader.get()))
 		jsonLoader->setRunningInMapEditor(dynamic_cast<EditorCallback*>(cb) != nullptr);
 	std::unique_ptr<CMap> map(loader->loadMap(cb));
+	warnAboutObjectsOnImpassableTerrain(*map, name);
 	std::unique_ptr<CMapHeader> header(map.get());
 
 	//might be original campaign and require patch
 	getMapPatcher(name)->patchMapHeader(header);
 	header.release();
 
+	if(!dynamic_cast<EditorCallback*>(cb))
+		ignoreVersionOfOriginMod(*map, modName);
 	return map;
 }
 
@@ -84,6 +136,7 @@ std::unique_ptr<CMapHeader> CMapService::loadMapHeader(const uint8_t * buffer, i
 
 	//might be original campaign and require patch
 	getMapPatcher(name)->patchMapHeader(header);
+	ignoreVersionOfOriginMod(*header, modName);
 	return header;
 }
 
@@ -102,34 +155,6 @@ void CMapService::saveMap(const std::unique_ptr<CMap> & map, boost::filesystem::
 		tmp.flush();
 		tmp.close();
 	}
-}
-
-ModCompatibilityInfo CMapService::verifyMapHeaderMods(const CMapHeader & map)
-{
-	const auto & activeMods = LIBRARY->modh->getActiveMods();
-	
-	ModCompatibilityInfo missingMods;
-	ModCompatibilityInfo missingModsFiltered;
-	for(const auto & mapMod : map.mods)
-	{
-		if(vstd::contains(activeMods, mapMod.first))
-		{
-			const auto & modInfo = LIBRARY->modh->getModInfo(mapMod.first);
-			if(mapMod.second.version.isNull() || modInfo.getVersion().compatible(mapMod.second.version))
-				continue;
-		}
-		missingMods[mapMod.first] = mapMod.second;
-	}
-	
-	//filter child mods
-	for(const auto & mapMod : missingMods)
-	{
-		if(!mapMod.second.parent.empty() && missingMods.count(mapMod.second.parent))
-			continue;
-		missingModsFiltered.insert(mapMod);
-	}
-	
-	return missingModsFiltered;
 }
 
 std::unique_ptr<CInputStream> CMapService::getStreamFromFS(const ResourcePath & name)

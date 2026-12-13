@@ -84,6 +84,9 @@ std::shared_ptr<CGPandoraBox> loadPandoraBoxOptions(const JsonNode & entry, IGam
 /// the single reward of an entry's content; nullopt (and an error log) unless it loads to exactly one
 std::optional<Rewardable::VisitInfo> readSingleReward(const JsonNode & entry, IGameInfoCallback * cb);
 
+/// Non-special creatures of the faction, in creature handler order (null entries skipped)
+std::vector<const CCreature *> nativeCreatures(FactionID faction);
+
 /// creatures a built-in creature object grants, from the tier values (randomMap.json pandoraCreatureValues); 0 = no object for this creature
 int nativeCreatureCount(const CCreature * creature, const std::vector<int> & tierValues);
 

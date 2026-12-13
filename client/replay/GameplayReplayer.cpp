@@ -441,7 +441,7 @@ ReplaySequence ReplayPlanner::prepareTurn(const ReplayLog & log, const ReplayTur
 	ReplaySequence result;
 	result.replayedPlayer = turn.player;
 	result.day = chapter.day;
-	result.snapshot = chapters[anchor].gamestateSnapshot;
+	result.snapshot = chapters[anchor].decompressSnapshot();
 
 	// everything between the anchor and the replayed turn is applied without any visuals
 	for(size_t i = anchor; i < option.chapter; ++i)
@@ -465,7 +465,7 @@ ReplaySequence ReplayPlanner::prepareEntireGame(const ReplayLog & log)
 	const auto & chapters = log.getChapters();
 
 	ReplaySequence result;
-	result.snapshot = chapters.front().gamestateSnapshot;
+	result.snapshot = chapters.front().decompressSnapshot();
 
 	// the first chapter holds the packs sent before any turn was announced, so it may carry no turn
 	for(const auto & chapter : chapters)

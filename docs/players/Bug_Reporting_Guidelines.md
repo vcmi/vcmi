@@ -23,7 +23,7 @@ First of all, if you encounter a crash, don't re-run VCMI immediately to see if 
 
 By default, log files are written to:
 
-- Windows: Documents\My Games\vcmi\\
+- Windows: %LOCALAPPDATA%\vcmi\logs\\ (older versions: Documents\My Games\vcmi\logs\\)
 - Linux: ~/.cache/vcmi/
 - Android: Android/data/is.xyz.vcmi/files/vcmi-data/cache/
 

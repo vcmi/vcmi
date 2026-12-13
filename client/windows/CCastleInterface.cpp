@@ -1128,7 +1128,6 @@ void CCastleBuildings::enterCastleGate(BuildingID building)
 	{
 		const CGTownInstance *t = Town;
 		if (t->id != this->town->id && t->getVisitingHero() == nullptr && //another town, empty and this is
-			t->getFactionID() == town->getFactionID() && //the town of the same faction
 			t->hasBuilt(BuildingSubID::CASTLE_GATE)) //and the town has a castle gate
 		{
 			availableTowns.push_back(t->id.getNum());//add to the list
@@ -1174,7 +1173,7 @@ void CCastleBuildings::enterToTheQuickRecruitmentWindow()
 	const auto hasSomeoneToRecruit = std::any_of(beginIt, afterLastIt,
 		[](const auto & creatureInfo) { return creatureInfo.first > 0; });
 	if(hasSomeoneToRecruit)
-		ENGINE->windows().createAndPushWindow<QuickRecruitmentWindow>(town, pos);
+		ENGINE->windows().createAndPushWindow<QuickRecruitmentWindow>(town);
 	else
 		CInfoWindow::showInfoDialog(LIBRARY->generaltexth->translate("vcmi.townHall.noCreaturesToRecruit"), {});
 }

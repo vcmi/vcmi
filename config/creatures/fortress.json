@@ -278,7 +278,7 @@
 		{
 			"deathStare" :
 			{
-				"type" : "COMBAT_EVENT_TRIGGER",
+				"type" : "BATTLE_EVENT_TRIGGER",
 				"subtype" : "deathStare",
 				"val" : 10,
 				"addInfo" : { "situation" : "melee" }

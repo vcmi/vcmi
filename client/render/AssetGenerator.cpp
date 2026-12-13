@@ -86,6 +86,11 @@ void AssetGenerator::initialize()
 	addRecruitmentBackground("TPRCRT4", Point(484, 394));
 	addRecruitmentBackground("TPRCRT5", Point(594, 394));
 	addRecruitmentBackground("TPRCRT6", Point(704, 394));
+	for(int creatureCount = 1; creatureCount <= 8; ++creatureCount)
+	{
+		const int dialogWidth = 364 + 108 * std::max(0, creatureCount - 3);
+		addQuickRecruitmentBackground("quickRecruitmentDialog" + std::to_string(creatureCount), Point(dialogWidth, 563), creatureCount);
+	}
 	addUniversityBackground("UNIVRS1", Point(466, 388), 1);
 	addUniversityBackground("UNIVRS2", Point(466, 388), 2);
 	addUniversityBackground("UNIVRS3", Point(466, 388), 3);
@@ -130,6 +135,7 @@ void AssetGenerator::initialize()
 	
 	animationFiles[AnimationPath::builtin("SPRITES/GSPButtonClear")] = createGSPButtonClear();
 	animationFiles[AnimationPath::builtin("SPRITES/GSPButton2Arrow")] = createGSPButton2Arrow();
+	animationFiles[AnimationPath::builtin("SPRITES/QuickRecruitmentMinButton")] = createQuickRecruitmentMinButton();
 
 	for (PlayerColor color(-1); color < PlayerColor::PLAYER_LIMIT; ++color)
 	{
@@ -139,11 +145,7 @@ void AssetGenerator::initialize()
 
 	imageFiles[ImagePath::builtin("heroSlotsBlue.png")] = [this](){ return createHeroSlotsColored(PlayerColor(1));};
 
-	for (PlayerColor color(-1); color < PlayerColor::PLAYER_LIMIT; ++color)
-	{
-		std::string name = "AdventureOptionsBackground" + (color == -1 ? "" : "-" + color.toString());
-		imageFiles[ImagePath::builtin(name)] = [this, color](){ return createAdventureOptionsBackground(std::max(PlayerColor(0), color));};
-	}
+	imageFiles[ImagePath::builtin("AdventureOptionsBackground")] = [this](){ return createAdventureOptionsBackground(); };
 
 	createPaletteShiftedSprites();
 }
@@ -209,6 +211,11 @@ void AssetGenerator::addSpellResearchBackground(const std::string & fileName, co
 void AssetGenerator::addRecruitmentBackground(const std::string & fileName, const Point & size)
 {
 	imageFiles[ImagePath::builtin(fileName)] = [this, size](){ return createRecruitmentDialogBackground(size);};
+}
+
+void AssetGenerator::addQuickRecruitmentBackground(const std::string & fileName, const Point & size, int creatureCount)
+{
+	imageFiles[ImagePath::builtin(fileName)] = [this, size, creatureCount](){ return createQuickRecruitmentDialogBackground(size, creatureCount);};
 }
 
 void AssetGenerator::addUniversityBackground(const std::string & fileName, const Point & size, int skillColumns)
@@ -750,44 +757,75 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createSliderBar(bool brown, b
 
 	AnimationPath anim = brown ? AnimationPath::builtin("IGPCRDIV.DEF") : AnimationPath::builtin("SCNRBSL.DEF");
 
-	auto genSlider = [horizontal, length](std::shared_ptr<IImage> src, Canvas & canvas){
-		const int border = 6;
-		const int inner  = 4;
-		int pos = 0;
+	auto genSlider = [brown, horizontal, length](std::shared_ptr<IImage> src, Canvas & canvas){
+		// Slider source frames consist of two 2 px end caps and a 12 px center.
+		// Keeping the caps separate prevents their shadows from being tiled across a stretched slider.
+		const int border = 2;
+		const int inner = 12;
+		const int leadingLength = std::min(border, length);
+		const int trailingLength = std::min(border, length - leadingLength);
+		const int trailingPosition = length - trailingLength;
 
-		while (pos < length)
+		if(leadingLength > 0)
 		{
-			int remain = length - pos;
-			Rect c;
+			Rect source = horizontal ? Rect(0, 0, leadingLength, 16)	: Rect(0, 0, 16, leadingLength);
+			canvas.draw(src, Point(), source);
+		}
 
-			// FIRST segment → leading border + inner
-			if(pos == 0)
-			{
-				int w = std::min(remain, border + inner);
-				c = horizontal ? Rect(0, 0, w, 16)
-							: Rect(0, 0, 16, w);
-			}
-			// LAST segment → inner + trailing border
-			else if(remain <= border + inner)
-			{
-				int w = std::min(remain, border + inner);
-				c = horizontal ? Rect(16 - w, 0, w, 16)
-							: Rect(0, 16 - w, 16, w);
-			}
-			// MIDDLE → pure inner (no borders)
-			else
-			{
-				c = horizontal ? Rect(border, 0, inner, 16)
-							: Rect(0, border, 16, inner);
-			}
+		const int fillLength = trailingPosition - leadingLength;
+		if(fillLength > 0)
+		{
+			auto sourceImage = ENGINE->renderHandler().createImage(Point(16, 16), CanvasScalingPolicy::IGNORE);
+			auto sourceCanvas = sourceImage->getCanvas();
+			sourceCanvas.draw(src, Point());
 
-			canvas.draw(src,
-						horizontal ? Point(pos,0) : Point(0,pos),
-						c);
+			std::array<std::array<ColorRGBA, 16>, inner> fillPixels;
+			for(int sourcePosition = 0; sourcePosition < inner; ++sourcePosition)
+				for(int crossPosition = 0; crossPosition < 16; ++crossPosition)
+				{
+					Point sourcePoint = horizontal ? Point(border + sourcePosition, crossPosition) : Point(crossPosition, border + sourcePosition);
+					fillPixels[sourcePosition][crossPosition] = sourceCanvas.getPixel(sourcePoint);
+				}
 
-			// **Important**: advance by INNER for all but the last slice
-			if(remain > border + inner) pos += inner;
-			else break;
+			// A 16 px slider uses the original center unchanged. Longer sliders need a manually
+			// retouched fill because directly tiling or stretching the source exposes seams.
+			constexpr std::array<int, 8> texturePattern = { 6, 7, 8, 7, 6, 8, 6, 7 };
+			for(int position = 0; position < fillLength; ++position)
+			{
+				const int sourcePosition = position % inner;
+
+				for(int crossPosition = 0; crossPosition < 16; ++crossPosition)
+				{
+					Point destination = horizontal ? Point(leadingLength + position, crossPosition) : Point(crossPosition, leadingLength + position);
+					auto color = fillPixels[sourcePosition][crossPosition];
+					if(fillLength != inner && (crossPosition < border || crossPosition >= 16 - border))
+					{
+						// Repeat a clean center sample to keep stretched side edges continuous.
+						color = fillPixels[6][crossPosition];
+					}
+					else if(fillLength != inner && crossPosition >= border && crossPosition < 16 - border)
+					{
+						if(brown)
+						{
+							// Brown tolerates subtle pixel variation; the 2D pattern avoids visible rows and columns.
+							const auto textureIndex = (position * 5 + crossPosition * 3 + position / 7) % texturePattern.size();
+							color = fillPixels[texturePattern[textureIndex]][8];
+						}
+						else
+						{
+							// The same variation is high-contrast in blue and creates diagonal streaks, so use one clean pixel.
+							color = fillPixels[7][8];
+						}
+					}
+					canvas.drawPoint(destination, color);
+				}
+			}
+		}
+
+		if(trailingLength > 0)
+		{
+			Rect source = horizontal ? Rect(16 - trailingLength, 0, trailingLength, 16) : Rect(0, 16 - trailingLength, 16, trailingLength);
+			canvas.draw(src, horizontal ? Point(trailingPosition, 0) : Point(0, trailingPosition), source);
 		}
 	};
 
@@ -1141,6 +1179,165 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createGSPButton2Arrow()
 	return layout;
 }
 
+AssetGenerator::AnimationLayoutMap AssetGenerator::createQuickRecruitmentMinButton()
+{
+	auto source = ENGINE->renderHandler().loadAnimation(AnimationPath::builtin("IVIEWCR"), EImageBlitMode::OPAQUE);
+	const Point dimensions = source->getImage(0)->dimensions();
+	constexpr int frameThickness = 4;
+	const Rect interior(frameThickness, frameThickness, dimensions.x - 2 * frameThickness, dimensions.y - 2 * frameThickness);
+
+	// Find the actual arrow shapes once in the normal IVIEWCR frame. Their
+	// original bounds already share the correct bottom baseline.
+	Canvas referenceCanvas(dimensions, CanvasScalingPolicy::IGNORE);
+	referenceCanvas.draw(source->getImage(0), Point(0, 0));
+	std::vector<uint8_t> bright(interior.w * interior.h, 0);
+	for(int y = 0; y < interior.h; ++y)
+		for(int x = 0; x < interior.w; ++x)
+		{
+			const auto pixel = referenceCanvas.getPixel(Point(interior.x + x, interior.y + y));
+			bright[y * interior.w + x] = pixel.r > 125 && pixel.g > 105 && pixel.r + pixel.g + pixel.b > 365;
+		}
+
+	struct ArrowComponent
+	{
+		Rect bounds;
+		int pixelCount;
+	};
+	std::vector<ArrowComponent> components;
+	std::vector<uint8_t> visited(bright.size(), 0);
+	for(int startY = 0; startY < interior.h; ++startY)
+		for(int startX = 0; startX < interior.w; ++startX)
+		{
+			const int startIndex = startY * interior.w + startX;
+			if(!bright[startIndex] || visited[startIndex])
+				continue;
+
+			std::vector<Point> pending = { Point(startX, startY) };
+			visited[startIndex] = 1;
+			int minX = startX;
+			int maxX = startX;
+			int minY = startY;
+			int maxY = startY;
+			int pixelCount = 0;
+			while(!pending.empty())
+			{
+				const Point current = pending.back();
+				pending.pop_back();
+				++pixelCount;
+				minX = std::min(minX, current.x);
+				maxX = std::max(maxX, current.x);
+				minY = std::min(minY, current.y);
+				maxY = std::max(maxY, current.y);
+
+				for(int dy = -1; dy <= 1; ++dy)
+					for(int dx = -1; dx <= 1; ++dx)
+					{
+						const int nextX = current.x + dx;
+						const int nextY = current.y + dy;
+						if(nextX < 0 || nextX >= interior.w || nextY < 0 || nextY >= interior.h)
+							continue;
+						const int nextIndex = nextY * interior.w + nextX;
+						if(bright[nextIndex] && !visited[nextIndex])
+						{
+							visited[nextIndex] = 1;
+							pending.emplace_back(nextX, nextY);
+						}
+					}
+			}
+			components.push_back({ Rect(minX, minY, maxX - minX + 1, maxY - minY + 1), pixelCount });
+		}
+
+	std::sort(components.begin(), components.end(), [](const auto & left, const auto & right)
+	{
+		return left.pixelCount > right.pixelCount;
+	});
+	assert(components.size() >= 3);
+	components.resize(3);
+
+	std::vector<Rect> arrowSelections;
+	for(const auto & component : components)
+	{
+		constexpr int padding = 1;
+		const int sourceLeft = std::max(0, component.bounds.x - padding);
+		const int sourceTop = std::max(0, component.bounds.y - padding);
+		const int sourceRight = std::min(interior.w, component.bounds.x + component.bounds.w + padding);
+		const int sourceBottom = std::min(interior.h, component.bounds.y + component.bounds.h + padding);
+		const int selectionWidth = sourceRight - sourceLeft;
+		arrowSelections.emplace_back(interior.w - sourceRight, sourceTop, selectionWidth, sourceBottom - sourceTop);
+	}
+	std::sort(arrowSelections.begin(), arrowSelections.end(), [](const auto & left, const auto & right)
+	{
+		return left.x < right.x;
+	});
+
+	AnimationLayoutMap layout;
+	for(int i = 0; i < 4; ++i)
+	{
+		ImagePath spriteName = ImagePath::builtin("QuickRecruitmentMinButton" + std::to_string(i) + ".png");
+
+		imageFiles[spriteName] = [source, arrowSelections, interior, i]()
+		{
+			auto sourceFrame = source->getImage(i);
+			const Point dimensions = sourceFrame->dimensions();
+			auto newImage = ENGINE->renderHandler().createImage(dimensions, CanvasScalingPolicy::IGNORE);
+			auto destination = newImage->getCanvas();
+			Canvas sourceCanvas(dimensions, CanvasScalingPolicy::IGNORE);
+			sourceCanvas.draw(sourceFrame, Point(0, 0));
+			destination.draw(sourceFrame, Point(0, 0));
+
+			// Keep the frame intact. Mirror the complete interior so the arrow size
+			// order is reversed while the arrows still point up.
+			Canvas normalCanvas(dimensions, CanvasScalingPolicy::IGNORE);
+			if(i == 1)
+				normalCanvas.draw(source->getImage(0), Point(0, 0));
+
+			for(int y = 0; y < interior.h; ++y)
+				for(int x = 0; x < interior.w; ++x)
+				{
+					const bool pressed = i == 1;
+					if(pressed && (x == 0 || y == 0))
+						continue;
+
+					const int contentX = pressed ? x - 1 : x;
+					const int contentY = pressed ? y - 1 : y;
+					const Canvas & content = pressed ? normalCanvas : sourceCanvas;
+					int transformedX = contentX;
+					int transformedY = contentY;
+					for(size_t arrowIndex = 0; arrowIndex < arrowSelections.size(); ++arrowIndex)
+					{
+						const auto & selection = arrowSelections[arrowIndex];
+						const bool outerArrow = arrowIndex == 0 || arrowIndex + 1 == arrowSelections.size();
+						const int destinationTop = selection.y - (outerArrow ? 1 : 0);
+						if(contentX >= selection.x && contentX < selection.x + selection.w && contentY >= destinationTop && contentY < destinationTop + selection.h)
+						{
+							// Rotate this arrow selection by 180 degrees. The additional
+							// horizontal flip restores the original direction of its shadow.
+							transformedX = selection.x + selection.w - 1 - (contentX - selection.x);
+							transformedY = selection.y + selection.h - 1 - (contentY - destinationTop);
+							break;
+						}
+						if(outerArrow && contentX >= selection.x && contentX < selection.x + selection.w && contentY == selection.y + selection.h - 1)
+						{
+							// Moving an outer arrow up leaves its original last row behind.
+							// Replace that vacated row with the untouched background below it.
+							transformedY = std::min(contentY + 1, interior.h - 1);
+							break;
+						}
+					}
+					destination.drawPoint(
+						Point(interior.x + x, interior.y + y),
+						content.getPixel(Point(interior.x + interior.w - 1 - transformedX, interior.y + transformedY)));
+				}
+
+			return newImage;
+		};
+
+		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+	}
+
+	return layout;
+}
+
 AssetGenerator::CanvasPtr AssetGenerator::createGateListColored(PlayerColor color, PlayerColor backColor) const
 {
 	auto locator = ImageLocator(ImagePath::builtin("TpGate"), EImageBlitMode::COLORKEY);
@@ -1218,23 +1415,24 @@ AssetGenerator::CanvasPtr AssetGenerator::createHeroSlotsColored(PlayerColor bac
 	return image;
 }
 
-AssetGenerator::CanvasPtr AssetGenerator::createAdventureOptionsBackground(PlayerColor color) const
+AssetGenerator::CanvasPtr AssetGenerator::createAdventureOptionsBackground() const
 {
-	auto locator = ImageLocator(ImagePath::builtin("ADVOPTS"), EImageBlitMode::COLORKEY);
-	std::shared_ptr<IImage> img = ENGINE->renderHandler().loadImage(locator);
-	img->playerColored(color);
+	auto source = ENGINE->renderHandler().loadImage(ImageLocator(ImagePath::builtin("ADVOPTS"), EImageBlitMode::COLORKEY));
+	constexpr int enhancedExtraWidth = 20;
+	auto image = createDialogBackground(source->dimensions() + Point(enhancedExtraWidth, 0), true);
+	Canvas canvas = image->getCanvas();
 
 	std::shared_ptr<IImage> backgroundImg = ENGINE->renderHandler().loadImage(ImageLocator(ImagePath::builtin("DiBoxBck"), EImageBlitMode::OPAQUE));
 	backgroundImg->adjustPalette(ColorFilter::genRangeShifter(0.f, 0.f, 0.f, 0.75f, 0.75f, 0.75f), 0); //darken
 
-	auto image = ENGINE->renderHandler().createImage(img->dimensions(), CanvasScalingPolicy::IGNORE);
-	Canvas canvas = image->getCanvas();
-	canvas.draw(img, Point(0, 0));
-
 	Point backgroundSize(189, 48);
 	for(int i = 0; i<5; i++)
+	{
 		for(int x = 0; x < backgroundSize.x; x += backgroundImg->width())
 			canvas.draw(backgroundImg, Point(78 + x, 25 + i * 58), Rect(0, 0, std::min(backgroundImg->width(), backgroundSize.x - x), std::min(backgroundImg->height(), backgroundSize.y)));
+
+		canvas.drawBorder(Rect(77, 24 + i * 58, backgroundSize.x + 2, backgroundSize.y + 2), ColorRGBA(128, 100, 75));
+	}
 
 	return image;
 }
@@ -1668,6 +1866,40 @@ AssetGenerator::CanvasPtr AssetGenerator::createRecruitmentDialogBackground(cons
 	// Central black input bar - 142x20
 	drawPlate(centered(Rect(171, 278, 142, 20)), true);
 
+	return image;
+}
+
+AssetGenerator::CanvasPtr AssetGenerator::createQuickRecruitmentDialogBackground(const Point & size, int creatureCount) const
+{
+	auto image = createDialogBackground(size, true);
+	Canvas canvas = image->getCanvas();
+
+	const ColorRGBA plateColor(0, 0, 0, 75);
+	const ColorRGBA slotColor(0, 0, 0, 110);
+	const ColorRGBA borderColor(128, 100, 75);
+	const int cardsWidth = 100 * creatureCount + 8 * (creatureCount - 1);
+	const int firstCardX = (size.x - cardsWidth) / 2;
+
+	auto drawPlate = [&canvas, &borderColor](const Rect & rect, const ColorRGBA & fill)
+	{
+		canvas.drawColorBlended(rect, fill);
+		canvas.drawBorder(rect, borderColor);
+	};
+
+	for(int index = 0; index < creatureCount; ++index)
+	{
+		const int x = firstCardX + index * 108;
+		drawPlate(Rect(x + 18, 55, 64, 32), plateColor); // creature variant switch
+		drawPlate(Rect(x, 92, 102, 132), plateColor); // creature portrait
+		drawPlate(Rect(x, 228, 51, 20), slotColor); // available amount
+		drawPlate(Rect(x + 51, 228, 51, 20), slotColor); // selected amount
+		drawPlate(Rect(x, 247, 102, 20), slotColor); // share one border line with the amount boxes above
+		drawPlate(Rect(x + 1, 361, 100, 19), plateColor); // creature cost values
+	}
+
+	// Total cost uses the same split title / value plates as the recruitment dialog.
+	drawPlate(Rect(size.x / 2 - 50, 392, 100, 19), plateColor);
+	drawPlate(Rect(size.x / 2 - 50, 447, 100, 19), plateColor);
 	return image;
 }
 

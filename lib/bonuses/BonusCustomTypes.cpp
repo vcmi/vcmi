@@ -23,6 +23,8 @@ const BonusCustomSubtype BonusCustomSubtype::damageTypeMelee(0);
 const BonusCustomSubtype BonusCustomSubtype::damageTypeRanged(1);
 const BonusCustomSubtype BonusCustomSubtype::heroMovementLand(1);
 const BonusCustomSubtype BonusCustomSubtype::heroMovementSea(0);
+const BonusCustomSubtype BonusCustomSubtype::shipBoardingSail(EPathfindingLayer::SAIL);
+const BonusCustomSubtype BonusCustomSubtype::shipBoardingAviate(EPathfindingLayer::AVIATE);
 const BonusCustomSubtype BonusCustomSubtype::visionsMonsters(0);
 const BonusCustomSubtype BonusCustomSubtype::visionsHeroes(1);
 const BonusCustomSubtype BonusCustomSubtype::visionsTowns(2);
@@ -103,7 +105,7 @@ EntityTypeEnum bonusSubtypeEntityType(BonusType type)
 		case BonusType::NO_TERRAIN_PENALTY:
 			return EntityTypeEnum::TERRAIN;
 
-		case BonusType::COMBAT_EVENT_TRIGGER:
+		case BonusType::BATTLE_EVENT_TRIGGER:
 			return EntityTypeEnum::SCRIPT;
 
 		case BonusType::PRIMARY_SKILL:
@@ -150,6 +152,7 @@ EntityTypeEnum bonusSubtypeEntityType(BonusType type)
 			return EntityTypeEnum::RESOURCE;
 
 		case BonusType::MOVEMENT:
+		case BonusType::FREE_SHIP_BOARDING:
 		case BonusType::WATER_WALKING:
 		case BonusType::FLYING_MOVEMENT:
 		case BonusType::NEGATE_ALL_NATURAL_IMMUNITIES:

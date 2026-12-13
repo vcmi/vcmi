@@ -350,6 +350,7 @@ Conditions can also be written as objects under an arbitrary name. This form sup
 - `"bonus"`: unit has a bonus that matches all specified fields, same as `HAS_ANOTHER_BONUS_LIMITER`. Fields: `bonusType` (required), `bonusSubtype`, `bonusSourceType`, `bonusSourceID`, `bonusSourceSecondaryID`, `bonusMinValue`, `bonusMaxValue`
 - `"creature"`: unit is of this creature type, same as `CREATURE_TYPE_LIMITER`. Fields: `creature` (required), `includeUpgrades`
 - `"faction"`: unit belongs to this faction, same as `FACTION_LIMITER`. Fields: `faction` (required)
+- `"level"`: unit creature level is at least `minLevel` and below `maxLevel`, same as `CREATURE_LEVEL_LIMITER`. Fields: `minLevel`, `maxLevel`
 - `"spell"`: unit is affected by this spell. Fields: `spell` (required)
 - `"healthValueSpecial"`: same as string form of this condition
 
@@ -359,7 +360,7 @@ For example, to make a spell that can not affect units with fire immunity or wit
 "targetCondition" : {
 	"noneOf" : {
 		"fireImmunity" : { "type" : "bonus", "mode" : "normal", "bonusType" : "SPELL_SCHOOL_IMMUNITY", "bonusSubtype" : "fire" },
-		"rebirth" : { "type" : "bonus", "mode" : "absolute", "bonusType" : "COMBAT_EVENT_TRIGGER", "bonusSubtype" : "rebirth" }
+		"rebirth" : { "type" : "bonus", "mode" : "absolute", "bonusType" : "BATTLE_EVENT_TRIGGER", "bonusSubtype" : "rebirth" }
 	}
 }
 ```
@@ -405,17 +406,17 @@ Note that bonuses granted by a spell, such as [HYPNOTIZED](../Bonus/Bonus_Types.
 }
 ```
 
-### Attach combat script
+### Attach battle event
 
-Gives every affected unit a [COMBAT_EVENT_TRIGGER](../Bonus/Bonus_Types.md#combat_event_trigger) bonus running the named [combat event script](../Lua/Combat_Event_Scripts.md) for the duration of the spell. Use it for a spell whose effect is not immediate but happens later, when something happens to the unit it was cast on.
+Gives every affected unit a [BATTLE_EVENT_TRIGGER](../Bonus/Bonus_Types.md#battle_event_trigger) bonus running the named [battle event script](../Lua/Battle_Event_Scripts.md) for the duration of the spell. Use it for a delayed effect that triggers on an event of the affected unit.
 
 `eventParameters` reaches the script exactly as written and is checked against the schema that script declares, so the spell has to pass whatever the script requires. Nothing about the caster is added - a script that needs to know the spell or its power has to be given it here.
 
 ```json
 "firstSpellEffect" : {
-	"type": "core:attachCombatScript",
+	"type": "core:attachBattleEvent",
 
-	// combat event script to attach
+	// battle event script to attach
 	"eventScript" : "mod:spikes",
 
 	// magnitude of the ability, read by the script as self.val

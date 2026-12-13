@@ -10,7 +10,7 @@
 #pragma once
 
 #include "../lib/json/JsonValidator.h"
-#include "../lib/network/NetworkDefines.h"
+#include "../lib/network/NetworkInterface.h"
 #include "LobbyDefines.h"
 
 class JsonNode;
@@ -108,5 +108,5 @@ public:
 	void run();
 
 	LobbyDatabase * getDatabase() const;
-	NetworkContext & getNetworkContext();
+	INetworkHandler & getNetworkHandler();
 };

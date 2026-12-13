@@ -64,7 +64,7 @@
 #include "windows/CMarketWindow.h"
 #include "windows/CPuzzleWindow.h"
 #include "windows/CQuestLog.h"
-#include "windows/CScenarioEventJournal.h"
+#include "windows/CScenarioEventLog.h"
 #include "windows/CSpellWindow.h"
 #include "windows/CTutorialWindow.h"
 #include "windows/GUIClasses.h"
@@ -74,6 +74,8 @@
 #include "../lib/callback/AIFactory.h"
 #include "../lib/CConfigHandler.h"
 #include "../lib/GameLibrary.h"
+#include "../lib/mapObjectConstructors/CommonConstructors.h"
+#include "../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../lib/texts/CGeneralTextHandler.h"
 #include "../lib/texts/TextOperations.h"
 #include "../lib/CPlayerState.h"
@@ -787,6 +789,10 @@ void CPlayerInterface::activeStack(const BattleID & battleID, const CStack * sta
 		return ;
 	}
 
+	// autocombat was started, but its AI is not created yet; task from BattleInterface::startAutofighting takes this stack
+	if (isAutoFightOn && !autofightingAI)
+		return;
+
 	if (autofightingAI)
 	{
 		//FIXME: we want client rendering to proceed while AI is making actions
@@ -1497,7 +1503,13 @@ void CPlayerInterface::showShipyardDialog(const IShipyard *obj)
 	auto state = obj->shipyardStatus();
 	TResources cost;
 	obj->getBoatCost(cost);
-	ENGINE->windows().createAndPushWindow<CShipyardWindow>(cost, state, obj->getBoatType(), [this, obj](){ cb->buildBoat(obj); });
+	const auto & boatConstructor = dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, obj->getBoatType()));
+	const auto previewBackground = boatConstructor.getShipyardPreviewBackground();
+	const auto * previewTerrain = previewBackground.empty() ? cb->getTile(obj->getObject()->visitablePos()) : nullptr;
+	const auto titleText = LIBRARY->generaltexth->translate(obj->getShipyardDialogTitleTextID());
+	const auto buildButtonTooltip = LIBRARY->generaltexth->translate(obj->getShipyardBuildButtonTooltipTextID());
+	const auto cancelButtonTooltip = LIBRARY->generaltexth->translate(obj->getShipyardCancelButtonTooltipTextID());
+	ENGINE->windows().createAndPushWindow<CShipyardWindow>(cost, state, obj->getBoatType(), previewBackground, previewTerrain, titleText, buildButtonTooltip, cancelButtonTooltip, [this, obj](){ cb->buildBoat(obj); });
 }
 
 void CPlayerInterface::newObject( const CGObjectInstance * obj )
@@ -1803,6 +1815,14 @@ void CPlayerInterface::showThievesGuildWindow (const CGObjectInstance * obj)
 	ENGINE->windows().createAndPushWindow<CThievesGuildWindow>(obj);
 }
 
+void CPlayerInterface::showJournal()
+{
+	if(hasDisplayableQuests())
+		showQuestLog();
+	else
+		showScenarioEventLog();
+}
+
 void CPlayerInterface::showQuestLog()
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
@@ -1811,20 +1831,14 @@ void CPlayerInterface::showQuestLog()
 	{
 		return !quest.isDisplayable(cb.get());
 	});
-	if(quests.empty())
-	{
-		const auto entries = cb->getMyScenarioEventJournal();
-		ENGINE->windows().createAndPushWindow<ScenarioEventJournal>(entries);
-		return;
-	}
 	ENGINE->windows().createAndPushWindow<CQuestLog>(quests);
 }
 
-void CPlayerInterface::showScenarioEventJournal()
+void CPlayerInterface::showScenarioEventLog()
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
 	const auto entries = cb->getMyScenarioEventJournal();
-	ENGINE->windows().createAndPushWindow<ScenarioEventJournal>(entries);
+	ENGINE->windows().createAndPushWindow<CScenarioEventLog>(entries);
 }
 
 bool CPlayerInterface::hasDisplayableQuests() const

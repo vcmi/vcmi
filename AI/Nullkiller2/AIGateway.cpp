@@ -19,6 +19,7 @@
 #include "../../lib/entities/artifact/CArtifact.h"
 #include "../../lib/entities/building/CBuilding.h"
 #include "../../lib/mapObjects/MapObjects.h"
+#include "../../lib/mapObjects/Quest.h"
 #include "../../lib/mapObjects/ObjectTemplate.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
@@ -27,7 +28,6 @@
 #include "../../lib/pathfinder/CPathfinder.h"
 #include "../../lib/pathfinder/PathfinderOptions.h"
 #include "../../lib/CConfigHandler.h"
-#include "../../lib/IGameSettings.h"
 #include "../../lib/gameState/CGameState.h"
 #include "../../lib/gameState/UpgradeInfo.h"
 #include "../../lib/serializer/CTypeList.h"
@@ -239,6 +239,9 @@ void AIGateway::heroVisit(const CGHeroInstance * visitor, const CGObjectInstance
 {
 	LOG_TRACE_PARAMS(logAi, "start '%i'; obj '%s'", start % (visitedObj ? visitedObj->getObjectNameTextID() : std::string("n/a")));
 
+	if(start)
+		questsOfferedThisVisit.clear();
+
 	if(start && visitedObj) //we can end visit with null object, anyway
 	{
 		nullkiller->memory->markObjectVisited(visitedObj);
@@ -415,20 +418,20 @@ void AIGateway::showInfoDialog(EInfoWindowMode type, const std::string & text, c
 	LOG_TRACE_PARAMS(logAi, "soundID '%i'", soundID);
 }
 
+void AIGateway::playerEndsTurn(PlayerColor player)
+{
+	if(player == playerID)
+		status.madeTurn();
+}
+
 void AIGateway::requestRealized(PackageApplied * pa)
 {
 	LOG_TRACE(logAi);
-	if(status.haveTurn())
-	{
-		if(pa->packType == CTypeList::getInstance().getTypeID<EndTurn>(nullptr))
-		{
-			if(pa->result)
-				status.madeTurn();
-		}
-	}
-
 	if(pa->packType == CTypeList::getInstance().getTypeID<CastAdvSpell>(nullptr))
 		lastAdventureCastSucceeded = pa->result;
+
+	if(pa->packType == CTypeList::getInstance().getTypeID<EndTurn>(nullptr))
+		lastEndTurnRejected = !pa->result;
 
 	if(pa->packType == CTypeList::getInstance().getTypeID<QuestionAnswer>(nullptr))
 	{
@@ -667,8 +670,25 @@ void AIGateway::showBlockingDialog(const std::string & text, const std::vector<C
 	{
 		// Capture the visit that opened this dialog before handing it to the async task.
 		auto visitedObjectID = status.getCurrentVisitedObject();
-		executeActionAsync("showBlockingDialog", [this, heroPtr, target, questionID, visitedObjectID]()
+
+		// two repeatable quests of one seer, one taking what the other gives, would be offered in turns forever
+		std::string questOfferedAgainBy;
+		if(const auto * visitedObject = cc->tryGetObj(visitedObjectID); visitedObject && visitedObject->asQuestSource())
 		{
+			const Quest * quest = visitedObject->asQuestSource()->getActiveQuest();
+			if(quest && !questsOfferedThisVisit.insert(quest).second)
+				questOfferedAgainBy = visitedObject->getObjectNameTextID();
+		}
+
+		executeActionAsync("showBlockingDialog", [this, heroPtr, target, questionID, visitedObjectID, questOfferedAgainBy]()
+		{
+			if(!questOfferedAgainBy.empty())
+			{
+				logAi->debug("Declining quest offered again during the same visit to %s", questOfferedAgainBy);
+				answerQuestion(questionID, 0);
+				return;
+			}
+
 			//yes&no -> always answer yes, we are a brave AI :)
 			bool answer = true;
 			// dialogs that are not caused by visit, e.g. commander resurrection, have no target tile
@@ -755,8 +775,15 @@ void AIGateway::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelI
 	else if(destinationTeleport != ObjectInstanceID() && destinationTeleportPos.isValid())
 	{
 		auto neededExit = std::make_pair(destinationTeleport, destinationTeleportPos);
-		if(destinationTeleport != ObjectInstanceID() && vstd::contains(exits, neededExit))
+		if(vstd::contains(exits, neededExit))
 			chosenExit = vstd::find_pos(exits, neededExit);
+		else
+		{
+			// planned tile of a multi-tile exit may be occupied by now, any other tile of it is still better than a random exit
+			auto sameExit = std::find_if(exits.begin(), exits.end(), [this](const auto & exit){ return exit.first == destinationTeleport; });
+			if(sameExit != exits.end())
+				chosenExit = std::distance(exits.begin(), sameExit);
+		}
 	}
 
 	for(auto exit : exits)
@@ -770,8 +797,11 @@ void AIGateway::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelI
 		{
 			// TODO: Implement checking if visiting that teleport will uncovert any FoW
 			// So far this is the best option to handle decision about probing
+			// exploration targets exits with hidden tile, which a partially visible exit object may still have;
+			// whirlpools are excluded since every probe through them costs units
 			auto obj = cc->tryGetObj(exit.first);
-			if(obj == nullptr && !vstd::contains(teleportChannelProbingList, exit.first))
+			const bool exitTileHidden = obj && obj->ID != Obj::WHIRLPOOL && !cc->isVisible(obj->visitablePos());
+			if((obj == nullptr || exitTileHidden) && !vstd::contains(teleportChannelProbingList, exit.first))
 			{
 				if(exit.first != destinationTeleport)
 					teleportChannelProbingList.push_back(exit.first);
@@ -796,7 +826,13 @@ void AIGateway::showGarrisonDialog(const CArmedInstance * up, const CGHeroInstan
 	//you can't request action from action-response thread
 	executeActionAsync("showGarrisonDialog", [this, up, down, questionID]()
 	{
-		if(!up->isLocked() && up->tempOwner == down->tempOwner && nullkiller->settings->isGarrisonTroopsUsageAllowed() && !cc->getStartInfo()->restrictedGarrisonsForAI())
+		// units of a reward or of a joining monster that do not fit into the army are offered by an army without owner
+		const bool unitsWithoutOwner = up->tempOwner == PlayerColor::UNFLAGGABLE;
+		const bool ownGarrison = up->tempOwner == down->tempOwner
+			&& nullkiller->settings->isGarrisonTroopsUsageAllowed()
+			&& !cc->getStartInfo()->restrictedGarrisonsForAI();
+
+		if(!up->isLocked() && (unitsWithoutOwner || ownGarrison))
 		{
 			pickBestCreatures(down, up);
 		}
@@ -1140,12 +1176,6 @@ std::vector<const CGObjectInstance *> AIGateway::getFlaggedObjects() const
 	return ret;
 }
 
-bool AIGateway::canSwapGarrisonHero(const CGTownInstance * town) const
-{
-	// without a visiting hero to take its place, the garrison hero becomes one more wandering hero
-	return town->getVisitingHero() || cc->getHeroCount(playerID, false) < cc->getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP);
-}
-
 HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & heroPtr)
 {
 	// a reply sent earlier, e.g. to a level-up, may open another question on the server,
@@ -1157,7 +1187,7 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 
 	if(heroPtr->isGarrisoned() && heroPtr->getVisitedTown())
 	{
-		if(!canSwapGarrisonHero(heroPtr->getVisitedTown()))
+		if(!nullkiller->canSwapGarrisonHero(heroPtr->getVisitedTown()))
 			throw cannotFulfillGoalException("Hero can not leave garrison, wandering heroes limit is reached!");
 
 		cc->swapGarrisonHero(heroPtr->getVisitedTown());
@@ -1271,7 +1301,15 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 			cc->moveHero(*heroPtr, heroPtr->convertFromVisitablePos(dst), transit, layer);
 		};
 
-		auto doTeleportMovement = [&](ObjectInstanceID exitId, int3 exitPos)
+		// hero may land on another exit than requested, e.g. when the requested tile got occupied
+		auto markLandingTeleportVisited = [&]()
+		{
+			if(const auto * landing = getObj(heroPtr->visitablePos(), true); CGTeleport::isTeleport(landing))
+				nullkiller->memory->markObjectVisited(landing);
+		};
+
+		// uses the teleport under the hero, or the one he steps onto
+		auto doTeleportMovement = [&](ObjectInstanceID exitId, int3 exitPos, const CGPathNode * entryNode = nullptr)
 		{
 			if(cc->tryGetObj(exitId) && cc->tryGetObj(exitId)->ID == Obj::WHIRLPOOL)
 			{
@@ -1281,8 +1319,13 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 			destinationTeleport = exitId;
 			if(exitPos.isValid())
 				destinationTeleportPos = exitPos;
-			status.clearLastMovementResult(heroPtr->id);
-			cc->moveHero(*heroPtr, heroPtr->pos, false);
+			if(entryNode)
+				doMovement(entryNode->coord, false, entryNode->layer);
+			else
+			{
+				status.clearLastMovementResult(heroPtr->id);
+				cc->moveHero(*heroPtr, heroPtr->pos, false);
+			}
 			destinationTeleport = ObjectInstanceID();
 			destinationTeleportPos = int3(-1);
 			afterMovementCheck();
@@ -1327,6 +1370,10 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 
 			if(currentCoord != heroPtr->visitablePos())
 			{
+				// hero without whirlpool protection leaves through a random exit
+				if(findObjectOfType(cc->getVisitableObjs(heroPtr->visitablePos()), Obj::WHIRLPOOL))
+					throw stalePlanException("Whirlpool sent hero to another exit.");
+
 				logAi->warn(
 					"Stopping stale movement path for hero %s: expected current tile %s, actual tile is %s.",
 					heroPtr->getNameTextID(),
@@ -1338,6 +1385,16 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 			auto currentObject = getObj(currentCoord, true);
 			auto nextObjectTop = getObj(nextCoord, false);
 			auto nextObject = getObj(nextCoord, true);
+			const auto * castleGateTown = dynamic_cast<const CGTownInstance *>(nextObjectTop);
+			if(isTeleportAction(nextNode.action) && castleGateTown && dynamic_cast<const CGTownInstance *>(currentObject))
+			{
+				status.clearLastMovementResult(heroPtr->id);
+				cc->teleportHero(heroPtr.get(), castleGateTown);
+				afterMovementCheck();
+				throwOnFailedMovement();
+				continue;
+			}
+
 			auto destTeleportObj = getDestTeleportObj(currentObject, nextObjectTop, nextObject);
 			if(isTeleportAction(nextNode.action) && destTeleportObj != nullptr)
 			{
@@ -1345,7 +1402,7 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 				doTeleportMovement(destTeleportObj->id, nextCoord);
 				if(teleportChannelProbingList.size())
 					doChannelProbing();
-				nullkiller->memory->markObjectVisited(destTeleportObj); //FIXME: Monoliths are not correctly visited
+				markLandingTeleportVisited();
 
 				continue;
 			}
@@ -1378,13 +1435,29 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 					: HeroMovementResult::PROGRESSED;
 			}
 
+			// entering a whirlpool teleports the hero at once, so its exit is chosen before the step
+			if(dynamic_cast<const CGWhirlpool *>(nextObjectTop) && i >= 2 && isTeleportAction(path.nodes[i - 2].action))
+			{
+				const auto & exitNode = path.nodes[i - 2];
+				const auto * exitObject = getDestTeleportObj(nextObjectTop, getObj(exitNode.coord, false), getObj(exitNode.coord, true));
+
+				if(exitObject)
+				{
+					doTeleportMovement(exitObject->id, exitNode.coord, &nextNode);
+					markLandingTeleportVisited();
+
+					i--; // hero is already at the whirlpool exit
+					continue;
+				}
+			}
+
 			bool isConnected = false;
 			bool isNextObjectTeleport = false;
 			// Check there is node after next one; otherwise transit is pointless
 			if(i - 2 >= 0)
 			{
 				isConnected = CGTeleport::isConnected(nextObjectTop, getObj(path.nodes[i - 2].coord, false));
-				isNextObjectTeleport = CGTeleport::isTeleport(nextObjectTop);
+				isNextObjectTeleport = CGTeleport::isTeleport(nextObjectTop) && !dynamic_cast<const CGWhirlpool *>(nextObjectTop);
 			}
 			if(isConnected || isNextObjectTeleport || nextNode.layer == EPathfindingLayer::AIR)
 				// Hero should be able to go through object if it's allow transit
@@ -1430,6 +1503,17 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 	}
 	if(heroPtr.isVerified()) //we could have lost hero after last move
 	{
+		// a hero sent onto a one-way entrance who is still on it could not use it, because all its exits are blocked
+		const auto * entrance = dst == heroPtr->visitablePos()
+			? findObjectOfType(cc->getVisitableObjs(dst), Obj::MONOLITH_ONE_WAY_ENTRANCE)
+			: nullptr;
+
+		if(entrance)
+		{
+			logAi->debug("All exits of one-way portal %d are blocked, it will not be used until the end of turn", entrance->id.getNum());
+			nullkiller->memory->markOneWayPortalBlocked(entrance->id, cc->getCalendar().getCurrentDay());
+		}
+
 		ret = ret || (dst == heroPtr->visitablePos());
 
 		logAi->debug("Hero %s moved from %s to %s. Returning %d.", heroPtr->getNameTextID(), startHpos.toString(), heroPtr->visitablePos().toString(), ret);
@@ -1525,11 +1609,14 @@ void AIGateway::endTurn()
 		return;
 	}
 
+	// retry only a rejected request, e.g. while a dialog is still open. The turn can not tell whether the request
+	// was rejected: our next turn may start before the server answers
 	do
 	{
+		lastEndTurnRejected = false;
 		cc->endTurn();
 	}
-	while(status.haveTurn()); //for some reasons, our request may fail -> stop requesting end of turn only after we've received a confirmation that it's over
+	while(lastEndTurnRejected);
 
 	logGlobal->info("Player %d (%s) ended turn", playerID, playerID.toString());
 }
@@ -1595,11 +1682,15 @@ void AIGateway::answerQuestion(const QuestionID questionID, const int selection)
 
 void AIGateway::requestSent(const CPackForServer * pack, int requestID)
 {
-	//BNLOG("I have sent request of type %s", typeid(*pack).name());
 	if(auto reply = dynamic_cast<const QuestionAnswer *>(pack))
 	{
 		status.attemptedAnsweringQuestion(reply->questionID, requestID);
+		return;
 	}
+
+	// the server names a rejected request by this id
+	logAi->debug("Sent request %s with id %d", typeid(*pack).name(), requestID);
+	++sentRequestsCount;
 }
 
 std::string AIGateway::getBattleAIName() const

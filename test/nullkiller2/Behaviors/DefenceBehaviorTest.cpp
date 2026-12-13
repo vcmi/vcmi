@@ -404,3 +404,26 @@ TEST_F(Nullkiller2_Behaviors_DefenceBehaviorMap, alliedVisitingHeroIsNotUsedForT
 		EXPECT_FALSE(usesAllyHero) << task->toString();
 	}
 }
+
+TEST_F(Nullkiller2_Behaviors_DefenceBehaviorMap, visitingHeroIsNotSentToTownTileHeStandsOn)
+{
+	startGame();
+	revealMap(PLAYER);
+
+	auto * town = findFirst<CGTownInstance>();
+	auto * hero = findHeroByOwner(PLAYER);
+	ASSERT_NE(town, nullptr);
+	ASSERT_NE(hero, nullptr);
+	putHeroInTown(*hero, *town);
+	ASSERT_EQ(town->getVisitingHero(), hero);
+	ASSERT_TRUE(town->setCreature(SlotID(0), CreatureID(4), 20));
+
+	auto gateway = makeGateway(PLAYER);
+	NK2AI::NullkillerTestAccess::prepareState(*gateway->nullkiller);
+
+	const auto tasks = NK2AI::Goals::DefenceBehavior().decompose(gateway->nullkiller.get());
+	const auto chainOfVisitingHero = "ExecuteHeroChain town" + town->visitablePos().toString() + " by " + hero->getNameTextID();
+
+	for(const auto & task : tasks)
+		EXPECT_EQ(task->toString().find(chainOfVisitingHero), std::string::npos) << task->toString();
+}

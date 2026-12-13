@@ -177,7 +177,7 @@ static int spellLevelOf(const spells::Service & spellService, const BonusSubtype
 	return level > 0 ? level : schoollessSpellLevel;
 }
 
-void CombatValue::weighCombatScripts(const GameLibrary & library)
+void CombatValue::weighBattleEvents(const GameLibrary & library)
 {
 	static constexpr std::array<std::pair<std::string_view, double>, 3> weights = {{
 		{ "deathStare", 0.02 },
@@ -190,12 +190,12 @@ void CombatValue::weighCombatScripts(const GameLibrary & library)
 		auto index = library.identifiers()->getIdentifier(ModScope::scopeGame(), "script", std::string(name), false);
 
 		if(index.has_value())
-			combatScriptWeights[*index] = weight;
+			battleEventWeights[*index] = weight;
 	}
 }
 
-/// Value added by one point of combat script magnitude, or zero if magnitude does not describe the effect
-static double combatScriptWeight(const std::map<si32, double> & weights, const BonusSubtypeID & subtype)
+/// Value added by one point of battle event script magnitude, or zero if magnitude does not describe the effect
+static double battleEventWeight(const std::map<si32, double> & weights, const BonusSubtypeID & subtype)
 {
 	auto entry = weights.find(subtype.getNum());
 
@@ -308,7 +308,7 @@ CombatValue::CombatValue(const GameLibrary & library)
 		if(!creature->special && creature->getModScope() == ModScope::scopeBuiltin())
 			builtinCreatures.push_back(creature);
 
-	weighCombatScripts(library);
+	weighBattleEvents(library);
 	buildCurves(library, builtinCreatures);
 	pinScale(builtinCreatures);
 	tabulateCreatures(library);
@@ -643,10 +643,10 @@ double CombatValue::offenseMultiplier(const ACreature & creature) const
 	if(unit->hasBonusOfType(BonusType::HEALER))
 		result *= 1.10;
 
-	for(const auto matchingBonuses = unit->getBonusesOfType(BonusType::COMBAT_EVENT_TRIGGER);
+	for(const auto matchingBonuses = unit->getBonusesOfType(BonusType::BATTLE_EVENT_TRIGGER);
 		const auto & bonus : *matchingBonuses)
 	{
-		const double weight = combatScriptWeight(combatScriptWeights, bonus->subtype);
+		const double weight = battleEventWeight(battleEventWeights, bonus->subtype);
 
 		if(weight > 0)
 			result *= 1.0 + weight * bonus->val;
@@ -694,7 +694,7 @@ double CombatValue::survivalMultiplier(const ACreature & creature) const
 	const auto * unit = creature.getBonusBearer();
 	double result = 1.0;
 
-	result *= 1.0 + unit->valOfBonuses(BonusType::COMBAT_EVENT_TRIGGER, rebirthScript) / 100.0;
+	result *= 1.0 + unit->valOfBonuses(BonusType::BATTLE_EVENT_TRIGGER, rebirthScript) / 100.0;
 
 	if(unit->hasBonusOfType(BonusType::RETURN_AFTER_STRIKE))
 		result *= 1.10;
@@ -723,7 +723,15 @@ double CombatValue::situationalSurvival(const ACreature & creature, const Combat
 		magic *= 1.04;
 
 	magic *= 1.0 + unit->valOfBonuses(BonusType::MAGIC_RESISTANCE) / 100.0 * 0.5;
-	magic *= 1.0 + unit->valOfBonuses(BonusType::SPELL_DAMAGE_REDUCTION) / 100.0 * 0.2;
+
+	static const std::array schools = {SpellSchool::AIR, SpellSchool::FIRE, SpellSchool::WATER, SpellSchool::EARTH};
+	double schoolReduction = 0.0;
+	for(const auto & school : schools)
+		schoolReduction += std::min(100, unit->valOfBonuses(BonusType::SPELL_DAMAGE_REDUCTION, BonusSubtypeID(school)));
+	schoolReduction /= 100.0 * schools.size();
+	const double allSchoolReduction = std::min(100, unit->valOfBonuses(BonusType::SPELL_DAMAGE_REDUCTION, BonusSubtypeID(SpellSchool::ANY))) / 100.0;
+	const double spellReduction = 1.0 - (1.0 - allSchoolReduction) * (1.0 - schoolReduction);
+	magic *= 1.0 + spellReduction * 0.2;
 
 	if(unit->hasBonusOfType(BonusType::MAGIC_MIRROR))
 		magic *= 1.06;

@@ -68,6 +68,7 @@ private:
 	bool tileOwnersUpToDate = false;
 	const Nullkiller * aiNk;
 	std::map<ObjectInstanceID, std::vector<HitMapInfo>> townThreats;
+	std::map<int3, HitMapNode> approachingThreats; ///< threats of other heroes to tiles that enemy heroes stand on
 
 public:
 	DangerHitMapAnalyzer(const Nullkiller * aiNk) :aiNk(aiNk) {}
@@ -77,6 +78,8 @@ public:
 	uint64_t enemyCanKillOurHeroesAlongThePath(const AIPath & path) const;
 	const HitMapNode & getObjectThreat(const CGObjectInstance * obj) const;
 	const HitMapNode & getTileThreat(const int3 & tile) const;
+	/// Threat of heroes that do not stand on the tile, e.g. not of the defenders of a town or of a hero on it
+	const HitMapNode & getApproachingThreat(const int3 & tile) const;
 	std::set<const CGObjectInstance *> getOneTurnAccessibleObjects(const CGHeroInstance * enemy) const;
 	void resetHitmap() {hitMapUpToDate = false;}
 	bool isHitMapUpToDate() const { return hitMapUpToDate; }

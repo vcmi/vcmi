@@ -78,7 +78,9 @@ Goals::TGoalVec ClusterBehavior::decomposeCluster(const Nullkiller * aiNk, const
 		for(auto node = path->nodes.rbegin(); node != path->nodes.rend(); ++node)
 		{
 			clonedPath.nodes.insert(clonedPath.nodes.begin(), *node);
-			if(node->coord == blockerPos || aiNk->cc->getGuardingCreaturePosition(node->coord) == blockerPos)
+			// the hero already stands on its first tile, so the unlock path has to go on to the blocker
+			const bool heroTile = node->targetHero && node->coord == node->targetHero->visitablePos();
+			if(!heroTile && (node->coord == blockerPos || aiNk->cc->getGuardingCreaturePosition(node->coord) == blockerPos))
 				break;
 		}
 

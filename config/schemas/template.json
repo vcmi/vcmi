@@ -31,6 +31,49 @@
 				}
 			}
 		},
+		"requiredObjectSet": {
+			"type": "object",
+			"additionalProperties": {
+				"anyOf" : [
+					{ "type": "number", "minimum" : 0 },
+					{
+						"type": "object",
+						"additionalProperties": { "type": "number", "minimum" : 0 }
+					},
+					{
+						"type": "object",
+						"properties": {
+							"count": { "type": "number", "minimum": 0 },
+							"guard": { "type": "number", "minimum": 0 }
+						},
+						"required": ["count"],
+						"additionalProperties": false
+					},
+					{
+						"type": "object",
+						"properties": {
+							"count": { "type": "number", "minimum": 0 },
+							"guard": { "type": "number", "minimum": 0 },
+							"config": { "$ref": "#/definitions/customRewardEntry" }
+						},
+						"required": ["count", "config"],
+						"additionalProperties": false
+					},
+					{
+						"type": "object",
+						"additionalProperties": {
+							"type": "object",
+							"properties": {
+								"count": { "type": "number", "minimum": 0 },
+								"guard": { "type": "number", "minimum": 0 }
+							},
+							"required": ["count"],
+							"additionalProperties": false
+						}
+					}
+				]
+			}
+		},
 		"customObjects" : {
 			"type" : "object",
 			"properties": {
@@ -58,39 +101,8 @@
 						
 					}
 				},
-				"requiredObjects": {
-					"type": "object",
-					"additionalProperties": {
-						"anyOf" : [
-							{ "type": "number", "minimum" : 0 },
-							{
-								"type": "object",
-								"additionalProperties": { "type": "number", "minimum" : 0 }
-							},
-							{
-								"type": "object",
-								"properties": {
-									"count": { "type": "number", "minimum": 0 },
-									"guard": { "type": "number", "minimum": 0 }
-								},
-								"required": ["count"],
-								"additionalProperties": false
-							},
-							{
-								"type": "object",
-								"additionalProperties": {
-									"type": "object",
-									"properties": {
-										"count": { "type": "number", "minimum": 0 },
-										"guard": { "type": "number", "minimum": 0 }
-									},
-									"required": ["count"],
-									"additionalProperties": false
-								}
-							}
-						]
-					}
-				},
+				"requiredObjects": { "$ref": "#/definitions/requiredObjectSet" },
+				"closeObjects": { "$ref": "#/definitions/requiredObjectSet" },
 				"commonObjects": {
 					"type": "array",
 					"items": {
@@ -230,6 +242,7 @@
 				"bannedTerrains": {"$ref" : "#/definitions/stringArray"},
 
 				"townsAreSameType" : { "type" : "boolean"},
+				"townsIgnoreGuards" : { "type" : "boolean"},
 				"allowedMonsters" : {"$ref" : "#/definitions/stringArray"},
 				"bannedMonsters" : {"$ref" : "#/definitions/stringArray"},
 				"allowedTowns" : {"$ref" : "#/definitions/stringArray"},
@@ -417,6 +430,10 @@
 			"type" : "number",
 			"minimum" : 0.25,
 			"maximum" : 2.0
+		},
+		"townsIgnoreGuards" : {
+			"description" : "When true, extra towns in every zone are placed far from other towns in that zone. Guards only keep the 3-tile clearance. A zone may override this. Default false.",
+			"type" : "boolean"
 		}
 	}
 }

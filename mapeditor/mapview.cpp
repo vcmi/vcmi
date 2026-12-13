@@ -68,6 +68,8 @@ MapView::MapView(QWidget * parent):
 {
 	connect(horizontalScrollBar(), &QScrollBar::valueChanged, this, &MapView::setViewports);
 	connect(verticalScrollBar(), &QScrollBar::valueChanged, this, &MapView::setViewports);
+	connect(horizontalScrollBar(), &QScrollBar::rangeChanged, this, &MapView::setViewports);
+	connect(verticalScrollBar(), &QScrollBar::rangeChanged, this, &MapView::setViewports);
 }
 
 void MapView::cameraChanged(const QPointF & pos)
@@ -93,12 +95,22 @@ void MapView::resetInteractionState()
 
 void MapView::resizeEvent(QResizeEvent * event)
 {
+	QGraphicsView::resizeEvent(event);
 	setViewports();
 }
 
 void MapView::mouseMoveEvent(QMouseEvent *mouseEvent)
 {
 	this->update();
+
+	if(panning)
+	{
+		QPoint delta = mouseEvent->pos() - panPos;
+		panPos = mouseEvent->pos();
+		horizontalScrollBar()->setValue(horizontalScrollBar()->value() - delta.x());
+		verticalScrollBar()->setValue(verticalScrollBar()->value() - delta.y());
+		return;
+	}
 
 	auto * sc = static_cast<MapScene*>(scene());
 	if(!sc || !controller->map())
@@ -299,6 +311,14 @@ void MapView::mousePressEvent(QMouseEvent *event)
 {
 	this->update();
 
+	if(event->button() == Qt::MiddleButton)
+	{
+		panning = true;
+		panPos = event->pos();
+		viewport()->setCursor(Qt::ClosedHandCursor);
+		return;
+	}
+
 	auto * sc = static_cast<MapScene*>(scene());
 	if(!sc || !controller->map())
 		return;
@@ -486,6 +506,13 @@ void MapView::mouseReleaseEvent(QMouseEvent *event)
 {
 	this->update();
 
+	if(event->button() == Qt::MiddleButton)
+	{
+		panning = false;
+		viewport()->unsetCursor();
+		return;
+	}
+
 	auto * sc = static_cast<MapScene*>(scene());
 	if(!sc || !controller->map())
 		return;
@@ -605,6 +632,24 @@ void MapView::mouseReleaseEvent(QMouseEvent *event)
 		}
 		break;
 	}
+}
+
+void MapView::wheelEvent(QWheelEvent * event)
+{
+	if(!(event->modifiers() & Qt::ControlModifier))
+	{
+		QGraphicsView::wheelEvent(event);
+		return;
+	}
+
+	QPoint cursor = event->position().toPoint();
+	QPointF anchor = mapToScene(cursor);
+	double factor = std::pow(1.1, event->angleDelta().y() / double(QWheelEvent::DefaultDeltasPerStep));
+	scale(factor, factor);
+	QPoint shift = mapFromScene(anchor) - cursor;
+	horizontalScrollBar()->setValue(horizontalScrollBar()->value() + shift.x());
+	verticalScrollBar()->setValue(verticalScrollBar()->value() + shift.y());
+	event->accept();
 }
 
 void MapView::dragEnterEvent(QDragEnterEvent * event)

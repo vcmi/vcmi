@@ -62,6 +62,16 @@
        </item>
       </layout>
      </widget>
+     <widget class="QWidget" name="tabCompleted">
+      <attribute name="title">
+       <string>Completed</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="verticalLayout_5">
+       <item>
+        <widget class="QTextEdit" name="completedText"/>
+       </item>
+      </layout>
+     </widget>
     </widget>
    </item>
   </layout>

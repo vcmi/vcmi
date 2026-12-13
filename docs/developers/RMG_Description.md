@@ -60,7 +60,7 @@ Treasures are separated in value ranges. The highest range is picked first. A la
 
 ### Treasure placement
 
-New treasure pile can't be closer to any previous object than some distance determined by total treasure density and value. Lower value piles and placed with lower minimal distance.
+New treasure pile can't be closer to any previous object than some distance determined by total treasure density and value. Lower value piles and placed with lower minimal distance. Objects already placed in the zone before treasures, such as towns, mines and connection guards, count as treasure piles towards that density, so they also lower the minimal distance.
 
 Any new treasure is placed so that it can't join two previously separated blocked islands, to prevent sealing a gap and ensuring entire zone is passable.
 

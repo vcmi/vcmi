@@ -29,7 +29,7 @@
 
 constexpr int RIGHT_CLICK_POPUP_MIN_SIZE = 100;
 constexpr int RIGHT_CLICK_POPUP_MAX_HEIGHT_TEXTONLY = 450;
-constexpr int SIDE_MARGIN = 11;
+constexpr int SIDE_MARGIN = 16;
 constexpr int TOP_MARGIN = 20;
 constexpr int BOTTOM_MARGIN = 16;
 constexpr int INTERVAL_BETWEEN_BUTTONS = 18;

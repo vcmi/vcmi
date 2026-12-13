@@ -39,6 +39,7 @@
 #include <vstd/RNG.h>
 
 #include <limits>
+#include <set>
 
 void TreasurePlacer::process()
 {
@@ -51,14 +52,7 @@ void TreasurePlacer::process()
 		return;
 	}
 
-	// Add all native creatures
-	for(auto const & cre : LIBRARY->creh->getObjects())
-	{
-		if(!cre->special && cre->getFactionID() == zone.getTownType())
-		{
-			creatures.push_back(cre);
-		}
-	}
+	creatures = TreasureRewards::nativeCreatures(zone.getTownType());
 
 	// Get default objects
 	addAllPossibleObjects();
@@ -67,6 +61,7 @@ void TreasurePlacer::process()
 	addCustomPandoraBoxes();
 	addCustomSpellScrolls();
 	addCustomSeerHuts();
+	addRandomDwellings();
 
 	auto * m = zone.getModificator<ObjectManager>();
 	if(m)
@@ -134,6 +129,12 @@ void TreasurePlacer::addCommonObjects()
 			if(!handler.isStaticObject() && handler.getRMGInfo().value)
 			{
 				const auto & rmgInfo = handler.getRMGInfo();
+				if(!rmgInfo.rarity && LIBRARY->objtypeh->getObjectHandlerName(primaryID) == "mine")
+				{
+					//Mines have an rmg value for their guards but no rarity: MinePlacer places them, they are not random treasure
+					logRmg->debug("Mine %s has no rmg rarity, not added as treasure", handler.getJsonKey());
+					continue;
+				}
 				if (rmgInfo.mapLimit || rmgInfo.value > zone.getMaxTreasureValue())
 				{
 					//Skip objects with per-map limit here
@@ -234,65 +235,28 @@ void TreasurePlacer::addDwellings()
 	if(zone.getType() == ETemplateZoneType::WATER)
 		return;
 
-	// randomDwellingLvl common objects replace native dwellings of the same level
-	const auto customObjects = zone.getCustomObjects();
-	std::set<const CCreature *> replacedCreatures;
-	for(const auto & object : customObjects.getConfiguredObjects())
+	for(const auto & dwelling : factionDwellings(zone.getTownType(), zone.getTerrainType()))
 	{
-		if(object.primaryID == Obj::RANDOM_DWELLING_LVL)
-			replacedCreatures.insert(getRandomDwellingCreature(zone.getTownType(), object.secondaryID));
-	}
+		ObjectInfo oi(dwelling.id.primaryID, dwelling.id.secondaryID);
+		setBasicProperties(oi, dwelling.id);
 
-	//dwellings
-	auto dwellingTypes = {Obj::CREATURE_GENERATOR1, Obj::CREATURE_GENERATOR4};
-	
-	for(auto dwellingType : dwellingTypes)
-	{
-		auto subObjects = LIBRARY->objtypeh->knownSubObjects(dwellingType);
-		
-		if(dwellingType == Obj::CREATURE_GENERATOR1)
+		auto rmgInfo = LIBRARY->objtypeh->getHandlerFor(dwelling.id).getRMGInfo();
+		if(rmgInfo.value)
 		{
-			//don't spawn original "neutral" dwellings that got replaced by Conflux dwellings in AB
-			static const MapObjectSubID elementalConfluxROE[] = {7, 13, 16, 47};
-			for(auto const & i : elementalConfluxROE)
-				vstd::erase_if_present(subObjects, i);
-		}
-		
-		for(auto secondaryID : subObjects)
-		{
-			const auto * dwellingHandler = dynamic_cast<const DwellingInstanceConstructor *>(&LIBRARY->objtypeh->getHandlerFor(dwellingType, secondaryID));
-			auto creatures = dwellingHandler->getProducedCreatures();
-			if(creatures.empty())
+			if(rmgInfo.value > zone.getMaxTreasureValue())
 				continue;
-
-			const auto * cre = creatures.front();
-			if(cre->getFactionID() == zone.getTownType() && !replacedCreatures.count(cre))
-			{
-				float valueModifier = getNativeDwellingValueModifier(map, cre->getFactionID());
-				ObjectInfo oi(dwellingType, secondaryID);
-				setBasicProperties(oi, CompoundMapObjectID(dwellingType, secondaryID));
-
-				auto rmgInfo = LIBRARY->objtypeh->getHandlerFor(dwellingType, secondaryID).getRMGInfo();
-				// rmg info set for dwelling
-				if(rmgInfo.value)
-				{
-					if (rmgInfo.value > zone.getMaxTreasureValue())
-						continue;
-					oi.value = rmgInfo.value * valueModifier;
-					oi.probability = rmgInfo.rarity;
-					if (rmgInfo.zoneLimit != std::numeric_limits<ui32>::max())
-						oi.maxPerZone = rmgInfo.zoneLimit;
-					// FIXME: rmgInfo.mapLimit is not allowed for dwellings
-				}
-				else
-				{
-					oi.value = getNativeDwellingValue(map, cre);
-					oi.probability = ObjectConfig::NATIVE_DWELLING_RARITY;
-				}
-				if(!oi.templates.empty())
-					addObjectToRandomPool(oi);
-			}
+			oi.value = dwellingValue(map, dwelling);
+			oi.probability = rmgInfo.rarity;
+			if(rmgInfo.zoneLimit != std::numeric_limits<ui32>::max())
+				oi.maxPerZone = rmgInfo.zoneLimit;
 		}
+		else
+		{
+			oi.value = dwellingValue(map, dwelling);
+			oi.probability = ObjectConfig::NATIVE_DWELLING_RARITY;
+		}
+		if(!oi.templates.empty())
+			addObjectToRandomPool(oi);
 	}
 }
 
@@ -305,17 +269,63 @@ bool TreasurePlacer::applyCommonObjectDefaults(ObjectInfo & object, const Random
 	return object.value != 0 && object.probability != 0;
 }
 
-void TreasurePlacer::setRandomDwellingDefaults(ObjectInfo & oi) const
+void TreasurePlacer::addRandomDwellings()
 {
-	// The dwelling becomes one of the zone's faction when placed (see ObjectManager::placeObject).
-	// Without a value or rarity from the template, use the native dwelling of that level
-	if(oi.primaryID != Obj::RANDOM_DWELLING_LVL)
+	if(zone.getType() == ETemplateZoneType::WATER)
 		return;
 
-	if(oi.value == 0)
-		oi.value = getRandomDwellingValue(map, zone.getTownType(), oi.secondaryID); // objectLvl1 has index 0
-	if(oi.probability == 0)
-		oi.probability = ObjectConfig::NATIVE_DWELLING_RARITY;
+	const auto config = zone.getCustomObjects();
+	const auto terrain = zone.getTerrainType();
+	for(const auto & entry : config.getRandomDwellings())
+	{
+		const FactionID faction = entry.faction.value_or(zone.getTownType());
+		auto candidates = dwellingCandidates(faction, entry.level, terrain, zone.getRand());
+		if(candidates.empty())
+		{
+			logRmg->warn("RMG randomDwellingLvl objectLvl%d faction '%s' in zone %d has no matching dwelling; skipped",
+				entry.level, FactionID::encode(faction.getNum()), zone.getId());
+			continue;
+		}
+
+		std::set<CompoundMapObjectID> eraseIds;
+		for(const auto & dwelling : factionDwellings(faction, terrain))
+		{
+			if(dwelling.creature->getLevel() == static_cast<int>(entry.level))
+				eraseIds.insert(dwelling.id);
+		}
+		vstd::erase_if(objects.getPossibleObjects(), [&eraseIds](const ObjectInfo & oi)
+		{
+			return eraseIds.count(oi.getCompoundID());
+		});
+
+		const auto & bans = config.getObjectBans();
+		vstd::erase_if(candidates, [this, &bans, &entry](const DwellingCandidate & candidate)
+		{
+			auto exact = bans.find(candidate.id);
+			if(exact != bans.end())
+				return exact->second;
+			if(candidate.id.secondaryID != -1)
+			{
+				auto type = bans.find(CompoundMapObjectID(candidate.id.primaryID, -1));
+				if(type != bans.end())
+					return type->second;
+			}
+
+			const ui32 value = entry.value.value_or(dwellingValue(map, candidate));
+			return value > zone.getMaxTreasureValue();
+		});
+
+		// Each alternative creature of the level gets the entry's full rarity and zone limit
+		for(const auto & candidate : candidates)
+		{
+			ObjectInfo oi(candidate.id.primaryID, candidate.id.secondaryID);
+			setBasicProperties(oi, candidate.id);
+			oi.value = entry.value.value_or(dwellingValue(map, candidate));
+			oi.probability = entry.rarity.value_or(ObjectConfig::NATIVE_DWELLING_RARITY);
+			oi.maxPerZone = entry.zoneLimit ? entry.zoneLimit : std::numeric_limits<ui32>::max();
+			addObjectToRandomPool(oi);
+		}
+	}
 }
 
 void TreasurePlacer::addScrolls()
@@ -467,7 +477,7 @@ std::vector<ObjectInfo*> TreasurePlacer::prepareTreasurePile(const CTreasureInfo
 	return objectInfos;
 }
 
-rmg::Object TreasurePlacer::constructTreasurePile(const std::vector<ObjectInfo*> & treasureInfos, bool densePlacement)
+rmg::Object TreasurePlacer::constructTreasurePile(const std::vector<ObjectInfo*> & treasureInfos)
 {
 	rmg::Object rmgObject;
 	for(const auto & oi : treasureInfos)
@@ -482,33 +492,9 @@ rmg::Object TreasurePlacer::constructTreasurePile(const std::vector<ObjectInfo*>
 			accessibleArea.add(int3());
 		}
 		
-		std::shared_ptr<CGObjectInstance> object = nullptr;
-		if (oi->generateObject)
-		{
-			object = oi->generateObject();
-			object->rmgValue = oi->value;
-			if(oi->templates.empty())
-			{
-				logRmg->warn("Deleting randomized object with no templates: %s", object->getObjectNameTextID());
-				if (oi->destroyObject)
-					oi->destroyObject(*object);
-				continue;
-			}
-		}
-		else
-		{
-			logRmg->error("ObjectInfo has no generateObject function! Templates: %d", oi->templates.size());
+		auto object = generateTreasureObject(*oi);
+		if(!object)
 			continue;
-		}
-		
-		auto templates = object->getObjectHandler().getMostSpecificTemplates(zone.getTerrainType());
-
-		if (templates.empty())
-		{
-			throw rmgException(boost::str(boost::format("Did not find template for object (%d,%d) at %s") % object->ID.getNum() % object->subID.getNum() % zone.getTerrainType().encode(zone.getTerrainType().getNum())));
-		}
-
-		object->appearance = *RandomGeneratorUtil::nextItem(templates, zone.getRand());
 
 		//Put object in accessible area next to entrable area (excluding blockvis tiles)
 		if (!entrableArea.empty())
@@ -524,74 +510,67 @@ rmg::Object TreasurePlacer::constructTreasurePile(const std::vector<ObjectInfo*>
 		rmgObject.setValue(rmgObject.getValue() + oi->value);
 		instance.onCleared = oi->destroyObject;
 
-		do
+		if(!positionPileInstance(rmgObject, instance, std::move(accessibleArea), blockedArea))
 		{
-			if(accessibleArea.empty())
-			{
-				//fail - fallback
-				rmgObject.clear();
-				return rmgObject;
-			}
-			
-			std::vector<int3> bestPositions;
-			if(densePlacement && !entrableArea.empty())
-			{
-				// Choose positon which has access to as many entrable tiles as possible
-				int bestPositionsWeight = std::numeric_limits<int>::max();
-				for(const auto & t : accessibleArea.getTilesVector())
-				{
-					instance.setPosition(t);
-
-					auto currentAccessibleArea = rmgObject.getAccessibleArea();
-					auto currentEntrableBorder = rmgObject.getEntrableArea().getBorderOutside();
-					currentAccessibleArea.erase_if([&](const int3 & tile)
-					{
-						return !currentEntrableBorder.count(tile);
-					});
-
-					size_t w = currentAccessibleArea.getTilesVector().size();
-
-					if(w > bestPositionsWeight)
-					{
-						// Minimum 1 position must be entrable
-						bestPositions.clear();
-						bestPositions.push_back(t);
-						bestPositionsWeight = w;
-					}
-					else if(w == bestPositionsWeight)
-					{
-						bestPositions.push_back(t);
-					}
-				}
-			}
-
-			if (bestPositions.empty())
-			{
-				bestPositions = accessibleArea.getTilesVector();
-			}
-			
-			int3 nextPos = *RandomGeneratorUtil::nextItem(bestPositions, zone.getRand());
-			instance.setPosition(nextPos - rmgObject.getPosition());
-			
-			auto instanceAccessibleArea = instance.getAccessibleArea();
-			if(instance.getBlockedArea().getTilesVector().size() == 1)
-			{
-				if(instance.object().isVisitableFromTop() && !instance.object().isBlockedVisitable())
-					instanceAccessibleArea.add(instance.getVisitablePosition());
-			}
-			
-			//Do not clean up after first object
-			if(rmgObject.instances().size() == 1)
-				break;
-
-			if(!blockedArea.overlap(instance.getBlockedArea()) && accessibleArea.overlap(instanceAccessibleArea))
-				break;
-
-			//fail - new position
-			accessibleArea.erase(nextPos);
-		} while(true);
+			//fail - fallback
+			rmgObject.clear();
+			return rmgObject;
+		}
 	}
 	return rmgObject;
+}
+
+std::shared_ptr<CGObjectInstance> TreasurePlacer::generateTreasureObject(const ObjectInfo & oi)
+{
+	if (!oi.generateObject)
+	{
+		logRmg->error("ObjectInfo has no generateObject function! Templates: %d", oi.templates.size());
+		return nullptr;
+	}
+
+	auto object = oi.generateObject();
+	object->rmgValue = oi.value;
+	if(oi.templates.empty())
+	{
+		logRmg->warn("Deleting randomized object with no templates: %s", object->getObjectNameTextID());
+		if (oi.destroyObject)
+			oi.destroyObject(*object);
+		return nullptr;
+	}
+
+	auto templates = object->getObjectHandler().getMostSpecificTemplates(zone.getTerrainType());
+
+	if (templates.empty())
+	{
+		throw rmgException(boost::str(boost::format("Did not find template for object (%d,%d) at %s") % object->ID.getNum() % object->subID.getNum() % zone.getTerrainType().encode(zone.getTerrainType().getNum())));
+	}
+
+	object->appearance = *RandomGeneratorUtil::nextItem(templates, zone.getRand());
+	return object;
+}
+
+bool TreasurePlacer::positionPileInstance(rmg::Object & pile, rmg::Object::Instance & instance, rmg::Area accessibleArea, const rmg::Area & blockedArea)
+{
+	while(!accessibleArea.empty())
+	{
+		int3 nextPos = *RandomGeneratorUtil::nextItem(accessibleArea.getTilesVector(), zone.getRand());
+		instance.setPosition(nextPos - pile.getPosition());
+		
+		auto instanceAccessibleArea = instance.getAccessibleArea();
+		if(instance.getBlockedArea().getTilesVector().size() == 1 && instance.object().isVisitableFromTop() && !instance.object().isBlockedVisitable())
+			instanceAccessibleArea.add(instance.getVisitablePosition());
+		
+		//Do not clean up after first object
+		if(pile.instances().size() == 1)
+			return true;
+
+		if(!blockedArea.overlap(instance.getBlockedArea()) && accessibleArea.overlap(instanceAccessibleArea))
+			return true;
+
+		//fail - new position
+		accessibleArea.erase(nextPos);
+	}
+	return false;
 }
 
 bool TreasurePlacer::isVisitableFromTop(const std::vector<std::shared_ptr<const ObjectTemplate>> & templates)
@@ -644,10 +623,78 @@ ObjectInfo * TreasurePlacer::getRandomObject(ui32 desiredValue, ui32 currentValu
 	}
 }
 
+float TreasurePlacer::guardedPileWeight(const ObjectManager & manager, const rmg::Object & pile, float minDistance, const rmg::Area & roads, const rmg::Area & nextToRoad, ui32 blockingGuardMaxValue)
+{
+	// Guard cannot be adjacent to road, but blocked side of an object could be
+	if (pile.getValue() > blockingGuardMaxValue && nextToRoad.contains(pile.getGuardPos()))
+	{
+		return -1.f;
+	}
+
+	float bestDistance = manager.placementDistance(pile, minDistance, roads);
+	if (bestDistance < 0)
+		return -1.f;
+
+	// Add huge penalty for objects hiding roads
+	if (pile.getBorderAbove().overlap(roads))
+		bestDistance /= 10.0f;
+
+	return bestDistance;
+}
+
+bool TreasurePlacer::placePile(ObjectManager & manager, rmg::Object & pile, float minDistance, const rmg::Area & roads, const rmg::Area & nextToRoad, ui32 blockingGuardMaxValue)
+{
+	const bool guarded = pile.isGuarded();
+
+	auto path = rmg::Path::invalid();
+
+	{
+		Zone::Lock lock(zone.areaMutex); //We are going to subtract this area
+
+		// Guarded piles, and piles that cannot be removed, are not placed on roads
+		const bool avoidRoads = guarded || !pile.getRemovableArea().contains(pile.getArea());
+		const auto & searchArea = zone.areaPossible().get(); // live area, under our lock
+		auto searchFilter = [this, minDistance, &roads, avoidRoads](const int3 & tile) -> bool
+		{
+			if (map.getNearestObjectDistance(tile) < minDistance)
+				return false;
+			return !(avoidRoads && roads.contains(tile));
+		};
+
+		if (guarded)
+		{
+			auto weight = [&manager, &pile, minDistance, &roads, &nextToRoad, blockingGuardMaxValue](const int3 &)
+			{
+				return guardedPileWeight(manager, pile, minDistance, roads, nextToRoad, blockingGuardMaxValue);
+			};
+			path = manager.placeAndConnectObject(searchArea, pile, weight, {.optimizer = ObjectManager::OptimizeType::BOTH, .stopDistance = minDistance, .filter = searchFilter});
+		}
+		else
+		{
+			path = manager.placeAndConnectObject(searchArea, pile, minDistance, {.optimizer = ObjectManager::OptimizeType::DISTANCE, .stopDistance = minDistance, .filter = searchFilter});
+		}
+	}
+
+	if (!path.valid())
+		return false;
+
+	zone.connectPath(path);
+	manager.placeObject(pile, guarded, true);
+	// Record dump tiles from the placed map objects; querying rmg::Object areas here changes the generated map
+	const auto * guard = guarded ? pile.instances().back() : nullptr;
+	for(const auto * instance : pile.instances())
+	{
+		auto & target = instance == guard ? guards : treasureArea;
+		for(const auto & tile : instance->object().getBlockedPos())
+			target.add(tile);
+		if(instance->object().isVisitable())
+			target.add(instance->object().visitablePos());
+	}
+	return true;
+}
+
 void TreasurePlacer::createTreasures(ObjectManager& manager)
 {
-	const int maxAttempts = 2;
-
 	int mapMonsterStrength = map.getMapGenOptions().getMonsterStrength();
 	int monsterStrength = (zone.monsterStrength == EMonsterStrength::ZONE_NONE ? 0 : zone.monsterStrength + mapMonsterStrength - 1); //array index from 0 to 4; pick any correct value for ZONE_NONE, minGuardedValue won't be used in this case anyway
 	static const int minGuardedValues[] = { 6500, 4167, 3000, 1833, 1333 };
@@ -683,33 +730,68 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 	objects.sortPossibleObjects();
 
 	const size_t size = zone.area()->getTilesVector().size();
+	// Objects placed so far, before any treasure of this zone: mines, towns, monoliths, connection guards
+	const size_t preplacedObjects = manager.getPlacedObjectsCount();
 
 	int totalDensity = 0;
 
-	// FIXME: No need to use iterator here
-	for (auto t  = treasureInfo.begin(); t != treasureInfo.end(); t++)
+	// Object of a pile with the most blocked tiles in any of its templates; the more valuable one of equal size
+	auto largestObject = [](const std::vector<ObjectInfo *> & pile) -> ObjectInfo *
 	{
-		std::vector<rmg::Object> treasures;
-
-		//discard objects with too high value to be ever placed
-		objects.discardObjectsAboveValue(t->max);
-
-		totalDensity += t->density;
-
-		const int DENSITY_CONSTANT = 400;
-		size_t count = (size * t->density) / DENSITY_CONSTANT;
-
-		const float minDistance = std::max<float>(std::sqrt(std::min<ui32>(t->min, 30000) / 10.0f / totalDensity), 1.0f);
-
-		size_t emergencyLoopFinish = 0;
-		while(treasures.size() < count && emergencyLoopFinish < count)
+		auto blockedTiles = [](const ObjectInfo * oi)
 		{
-			auto treasurePileInfos = prepareTreasurePile(*t);
+			size_t result = 0;
+			for (const auto & objectTemplate : oi->templates)
+				vstd::amax(result, objectTemplate->getBlockedOffsets().size());
+			return result;
+		};
+		return *std::ranges::max_element(pile, [&blockedTiles](const ObjectInfo * lhs, const ObjectInfo * rhs)
+		{
+			return std::make_pair(blockedTiles(lhs), lhs->value) < std::make_pair(blockedTiles(rhs), rhs->value);
+		});
+	};
+
+	for (const auto & tier : treasureInfo)
+	{
+		//discard objects with too high value to be ever placed
+		objects.discardObjectsAboveValue(tier.max);
+
+		totalDensity += tier.density;
+
+		// Density is the number of treasure piles the tier tries to place: one per 400 / density tiles
+		const int DENSITY_CONSTANT = 400;
+		const size_t count = (size * tier.density) / DENSITY_CONSTANT;
+
+		const float minDistance = treasureMinDistance(tier.min, totalDensity, preplacedObjects, size);
+
+		// Each pile is drawn and placed before the next one, so a pile that does not fit gives its objects back to the pool at once
+		size_t placedObjects = 0;
+		size_t placedPiles = 0;
+		size_t drawnPiles = 0;
+		size_t emptyPiles = 0;
+
+		// Objects that leave the pool until the tier ends, with their zone limits kept here
+		std::vector<std::pair<ObjectInfo *, ui32>> excludedFromTier;
+		auto excludeFromTier = [&excludedFromTier](ObjectInfo * oi)
+		{
+			if (oi->maxPerZone == 0)
+				return;
+			excludedFromTier.emplace_back(oi, oi->maxPerZone);
+			oi->maxPerZone = 0;
+		};
+		// How many failed piles of this tier each object was the largest object of
+		const int MAX_FAILURES_AS_LARGEST = 10;
+		std::map<ObjectInfo *, int> failuresAsLargest;
+
+		while(drawnPiles < count && emptyPiles < count)
+		{
+			auto treasurePileInfos = prepareTreasurePile(tier);
 			if (treasurePileInfos.empty())
 			{
-				emergencyLoopFinish++; //Exit potentially infinite loop for bad settings
+				emptyPiles++; //Exit potentially infinite loop for bad settings
 				continue;
 			}
+			drawnPiles++;
 
 			int value = std::accumulate(treasurePileInfos.begin(), treasurePileInfos.end(), 0,
 				[](int v, const ObjectInfo* oi)
@@ -717,20 +799,13 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 				return v + oi->value;
 			});
 
+			bool placed = false;
 			const ui32 maxPileGenerationAttempts = 2;
 			for (ui32 attempt = 0; attempt < maxPileGenerationAttempts; attempt++)
 			{
-				auto rmgObject = constructTreasurePile(treasurePileInfos, attempt == maxAttempts);
-
+				auto rmgObject = constructTreasurePile(treasurePileInfos);
 				if (rmgObject.instances().empty())
-				{
-					// Restore once if all attempts failed
-					if (attempt == (maxPileGenerationAttempts - 1))
-					{
-						restoreZoneLimits(treasurePileInfos);
-					}
 					continue;
-				}
 
 				//guard treasure pile
 				const bool standalonePile = std::ranges::any_of(treasurePileInfos, [](const ObjectInfo * oi)
@@ -739,96 +814,37 @@ void TreasurePlacer::createTreasures(ObjectManager& manager)
 				});
 				bool guarded = !standalonePile && isGuardNeededForTreasure(value);
 				if (guarded)
-					guarded = manager.addGuard(rmgObject, value);
+					manager.addGuard(rmgObject, value);
 
-				treasures.push_back(rmgObject);
+				placed = placePile(manager, rmgObject, minDistance, roads, nextToRoad, blockingGuardMaxValue);
+				if (!placed)
+					rmgObject.clear(); // A dropped pile returns its prison heroes and quest artifacts to their pools
 				break;
 			}
-		}
 
-		for (auto& rmgObject : treasures)
-		{
-			const bool guarded = rmgObject.isGuarded();
-
-			auto path = rmg::Path::invalid();
-
+			if (placed)
 			{
-				Zone::Lock lock(zone.areaMutex); //We are going to subtract this area
-
-				// Guarded piles, and piles that cannot be removed, are not placed on roads
-				const bool avoidRoads = guarded || !rmgObject.getRemovableArea().contains(rmgObject.getArea());
-				const auto & searchArea = zone.areaPossible().get(); // live area, under our lock
-				auto searchFilter = [this, &minDistance, &roads, avoidRoads](const int3 & tile) -> bool
-				{
-					if (map.getNearestObjectDistance(tile) < minDistance)
-						return false;
-					return !(avoidRoads && roads.contains(tile));
-				};
-
-				if (guarded)
-				{
-					path = manager.placeAndConnectObject(searchArea, searchFilter, rmgObject, [this, &rmgObject, &minDistance, &manager, blockingGuardMaxValue, &roads, &nextToRoad](const int3& tile)
-						{
-							// Guard cannot be adjacent to road, but blocked side of an object could be
-							if (rmgObject.getValue() > blockingGuardMaxValue && nextToRoad.contains(rmgObject.getGuardPos()))
-							{
-								return -1.f;
-							}
-
-							float bestDistance = 10e9;
-							for (const auto& t : rmgObject.getArea().getTilesVector())
-							{
-								float distance = map.getTileInfo(t).getNearestObjectDistance();
-								if (distance < minDistance)
-									return -1.f;
-								else
-									vstd::amin(bestDistance, distance);
-							}
-
-							if (!manager.keepsFootprintDistance(rmgObject, minDistance))
-								return -1.f;
-
-							// Tiles the guard will block must not be free paths, roads or object entrances
-							const auto & guardedArea = rmgObject.instances().back()->getAccessibleArea();
-							const auto & visitableArea = manager.getVisitableArea();
-							const auto freePaths = zone.freePaths();
-							for (const auto & t : rmgObject.getAccessibleArea(true).getTilesVector())
-							{
-								if (guardedArea.contains(t))
-									continue;
-								if (roads.contains(t) || visitableArea.contains(t) || freePaths->contains(t))
-									return -1.f;
-							}
-
-							// Add huge penalty for objects hiding roads
-							if (rmgObject.getBorderAbove().overlap(roads))
-								bestDistance /= 10.0f;
-
-							return bestDistance;
-						}, guarded, false, ObjectManager::OptimizeType::BOTH, minDistance);
-				}
-				else
-				{
-					path = manager.placeAndConnectObject(searchArea, searchFilter, rmgObject, minDistance, guarded, false, ObjectManager::OptimizeType::DISTANCE, minDistance);
-				}
+				placedPiles++;
+				placedObjects += treasurePileInfos.size();
 			}
-
-			if (path.valid())
+			else
 			{
-				zone.connectPath(path);
-				manager.placeObject(rmgObject, guarded, true);
-				// Record dump tiles from the placed map objects; querying rmg::Object areas here changes the generated map
-				const auto * guard = guarded ? rmgObject.instances().back() : nullptr;
-				for(const auto * instance : rmgObject.instances())
-				{
-					auto & target = instance == guard ? guards : treasureArea;
-					for(const auto & tile : instance->object().getBlockedPos())
-						target.add(tile);
-					if(instance->object().isVisitable())
-						target.add(instance->object().visitablePos());
-				}
+				restoreZoneLimits(treasurePileInfos);
+				// An object that does not fit on its own leaves the pool for this tier: no pile containing it would fit either
+				if (treasurePileInfos.size() == 1)
+					excludeFromTier(treasurePileInfos.front());
+				// The largest object of a failed pile is the likely cause: after too many such failures it leaves the pool for this tier
+				else if (++failuresAsLargest[largestObject(treasurePileInfos)] >= MAX_FAILURES_AS_LARGEST)
+					excludeFromTier(largestObject(treasurePileInfos));
 			}
 		}
+
+		// Excluded objects return for lower tiers, where piles keep a smaller distance
+		for (const auto & [oi, zoneLimit] : excludedFromTier)
+			oi->maxPerZone = zoneLimit;
+
+		logRmg->debug("Zone %d treasure tier %d-%d: requested %d piles, placed %d of %d piles with %d objects, minDistance %.2f, preplaced %d, area %d",
+			zone.getId(), tier.min, tier.max, count, placedPiles, drawnPiles, placedObjects, minDistance, preplacedObjects, size);
 	}
 }
 
@@ -851,6 +867,12 @@ std::string TreasurePlacer::dumpLegend() const
 
 void TreasurePlacer::ObjectPool::addObject(const ObjectInfo & info)
 {
+	if(info.probability == 0)
+	{
+		//getRandomObject cannot draw from candidates whose rarities sum to 0
+		logRmg->warn("RMG object %s (value %d) has rarity 0 and is not added to the treasure pool", LIBRARY->objtypeh->getHandlerFor(info.getCompoundID()).getJsonKey(), info.value);
+		return;
+	}
 	possibleObjects.push_back(info);
 }
 
@@ -908,7 +930,6 @@ void TreasurePlacer::ObjectPool::patchWithZoneConfig(const Zone & zone, Treasure
 	for (auto & object : configuredObjects)
 	{
 		tp->setBasicProperties(object, object.getCompoundID());
-		tp->setRandomDwellingDefaults(object);
 		if(!TreasurePlacer::applyCommonObjectDefaults(object, LIBRARY->objtypeh->getHandlerFor(object.getCompoundID()).getRMGInfo()))
 		{
 			logRmg->error("RMG commonObjects entry for %d.%d has no value or rarity and the object has no rmg default; skipped", object.primaryID, object.secondaryID);

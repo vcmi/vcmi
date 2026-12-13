@@ -102,9 +102,9 @@ void AbstractViewportLayer::setViewport(const QRectF & viewPort)
 
 	std::vector<QRectF> newAreas;
 
-	int left = toInt(viewPort.left());
+	int left = std::max(0, toInt(viewPort.left()));
 	int right = toInt(viewPort.right());
-	int top = toInt(viewPort.top());
+	int top = std::max(0, toInt(viewPort.top()));
 	int bottom = toInt(viewPort.bottom());
 	int startX = left - (left % sectorSize);
 	int limitX = std::min(right + (sectorSize - right % sectorSize), mapWidthPx());

@@ -12,6 +12,7 @@
 #include "ui_UpdateView.h"
 
 #include "UpdateChecker.h"
+#include "UpdateInstaller.h"
 #include "../helper.h"
 #include "../mainwindow_moc.h"
 
@@ -22,9 +23,17 @@ UpdateView::UpdateView(QWidget * parent)
 	: QWidget(parent)
 	, ui(std::make_unique<Ui::UpdateView>())
 	, checker(Helper::getMainWindow()->getUpdateChecker())
+	, installer(new UpdateInstaller(this))
 {
 	ui->setupUi(this);
 	connect(checker, &UpdateChecker::stateChanged, this, &UpdateView::refresh);
+	connect(installer, &UpdateInstaller::stateChanged, this, &UpdateView::refresh);
+	connect(installer, &UpdateInstaller::downloadProgress, this, [this](qint64 received, qint64 total)
+	{
+		// progress bar values are int; kilobytes fit
+		ui->progressBarDownload->setMaximum(static_cast<int>(total / 1024));
+		ui->progressBarDownload->setValue(static_cast<int>(received / 1024));
+	});
 	refresh();
 }
 
@@ -58,8 +67,8 @@ void UpdateView::refresh()
 	switch(update.action)
 	{
 		case EUpdateAction::INSTALL:
-			instructions = tr("Your browser will download the installer. Run it once the download finishes: it will close VCMI and update it.");
-			actionText = tr("Download Update");
+			instructions = tr("VCMI will download the update, close and install it. Windows may ask for permission to make changes.");
+			actionText = installer->getState() == EUpdateInstallState::DOWNLOADING ? tr("Cancel") : tr("Install Update");
 			break;
 		case EUpdateAction::DOWNLOAD:
 #if defined(VCMI_WINDOWS)
@@ -111,21 +120,35 @@ void UpdateView::refresh()
 	}
 
 	instructions += " " + tr("Your saves, settings and mods are kept.");
+	if(installer->getState() == EUpdateInstallState::FAILED)
+		instructions += "\n\n" + tr("Failed to install the update: %1").arg(installer->getErrorMessage());
 
 	ui->buttonAction->setText(actionText);
 
 	ui->labelInstructions->setText(instructions);
 	ui->buttonAction->setVisible(actionUrl.isValid());
+	ui->progressBarDownload->setVisible(installer->getState() == EUpdateInstallState::DOWNLOADING);
 	ui->labelNotes->setText("• " + update.notes.join("\n• "));
 	ui->labelNotes->setVisible(!update.notes.isEmpty());
 
 	ui->buttonChangelog->setVisible(update.changelogUrl.isValid());
 	ui->textBrowserChangelog->document()->setMarkdown(update.changelog, QTextDocument::MarkdownFeature::MarkdownNoHTML);
 	ui->textBrowserChangelog->setVisible(!update.changelog.isEmpty());
+	ui->labelChangelog->setVisible(!update.changelog.isEmpty());
 }
 
 void UpdateView::on_buttonAction_clicked()
 {
+	const UpdateInfo & update = checker->getUpdate();
+	if(update.action == EUpdateAction::INSTALL)
+	{
+		if(installer->getState() == EUpdateInstallState::DOWNLOADING)
+			installer->cancel();
+		else
+			installer->install(update);
+		return;
+	}
+
 	if(!QDesktopServices::openUrl(actionUrl) && actionFallbackUrl.isValid())
 		QDesktopServices::openUrl(actionFallbackUrl);
 }

@@ -751,32 +751,32 @@ Do you want to turn off this check and try again? You can turn it back on at any
         <translation type="unfinished">Pois</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="420"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="437"/>
         <source>Artificial Intelligence</source>
         <translation type="unfinished">Tekoäly</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="589"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="606"/>
         <source>Interface Scaling</source>
         <translation type="unfinished">Käyttöliittymän skaalaus</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1391"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1408"/>
         <source>Neutral AI in battles</source>
         <translation type="unfinished">Neutraali tekoäly taisteluissa</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="938"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="955"/>
         <source>Enemy AI in battles</source>
         <translation type="unfinished">Vihollisen tekoäly taisteluissa</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="975"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="992"/>
         <source>Additional repository</source>
         <translation type="unfinished">Lisävarasto</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="476"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="493"/>
         <source>Adventure Map Allies</source>
         <translation type="unfinished">Seikkailukartan liittolaiset</translation>
     </message>
@@ -786,69 +786,69 @@ Do you want to turn off this check and try again? You can turn it back on at any
         <translation type="unfinished">Online-aulan portti</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1256"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1273"/>
         <source>Autocombat AI in battles</source>
         <translation type="unfinished">Autotaistelun tekoäly</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="348"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="365"/>
         <source>Sticks Sensitivity</source>
         <translation type="unfinished">Tattien herkkyys</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1303"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1320"/>
         <source>Automatic (Linear)</source>
         <translation type="unfinished">Automaattinen (lineaarinen)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="754"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="771"/>
         <source>Haptic Feedback</source>
         <translation type="unfinished">Haptinen palaute</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="909"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="926"/>
         <source>Software Cursor</source>
         <translation type="unfinished">Ohjelmallinen osoitin</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="520"/>
-        <location filename="../settingsView/csettingsview_moc.ui" line="675"/>
-        <location filename="../settingsView/csettingsview_moc.ui" line="922"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="537"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="692"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="939"/>
         <source>Automatic</source>
         <translation type="unfinished">Automaattinen</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="334"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="351"/>
         <source>Mods Validation</source>
         <translation type="unfinished">Modien validointi</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1441"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1458"/>
         <source>Config editor</source>
         <translation type="unfinished">Asetusten muokkain</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="466"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="483"/>
         <source>Open editor</source>
         <translation type="unfinished">Avaa muokkain</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="525"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="542"/>
         <source>None</source>
         <translation type="unfinished">Ei mitään</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="530"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="547"/>
         <source>xBRZ x2</source>
         <translation type="unfinished">xBRZ x2</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="540"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="557"/>
         <source>xBRZ x3</source>
         <translation type="unfinished">xBRZ x3</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="550"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="567"/>
         <source>xBRZ x4</source>
         <translation type="unfinished">xBRZ x4</translation>
     </message>
@@ -858,22 +858,22 @@ Do you want to turn off this check and try again? You can turn it back on at any
         <translation type="unfinished">Täysi</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="945"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="962"/>
         <source>Allow portrait mode</source>
         <translation type="unfinished">Salli pystyasento</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1066"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1083"/>
         <source>Use scalable fonts</source>
         <translation type="unfinished">Käytä skaalautuvia fontteja</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1398"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1415"/>
         <source>Online Lobby address</source>
         <translation type="unfinished">Online-aulan osoite</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="699"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="716"/>
         <source>Handle back as right mouse button</source>
         <translation type="unfinished">Käsittele Takaisin kuin hiiren oikea</translation>
     </message>
@@ -883,17 +883,16 @@ Do you want to turn off this check and try again? You can turn it back on at any
         <translation type="unfinished">Osoittimen skaalaus</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="988"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1005"/>
         <source>Scalable</source>
         <translation type="unfinished">Skaalautuva</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="620"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="637"/>
         <source>Miscellaneous</source>
         <translation type="unfinished">Sekalaiset</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1499"/>
         <source>Select a display mode for the game
 
 Windowed - the game will run inside a window that covers part of your screen.
@@ -901,7 +900,7 @@ Windowed - the game will run inside a window that covers part of your screen.
 Borderless Windowed Mode - the game will run in a full-screen window, matching your screen&apos;s resolution.
 
 Fullscreen Exclusive Mode - the game will cover the entirety of your screen and will use selected resolution.</source>
-        <translation type="unfinished">Valitse pelin näyttötila
+        <translation type="obsolete">Valitse pelin näyttötila
 
 Ikkuna — peli pyörii ikkunassa, joka peittää osan näytöstä.
 
@@ -910,17 +909,17 @@ Reunukseton ikkuna — peli pyörii koko näytön ikkunassa näytön resoluutiol
 Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää valittua resoluutiota.</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="344"/>
         <source>Font Scaling (experimental)</source>
         <translation type="unfinished">Fonttien skaalaus (kokeellinen)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1047"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1064"/>
         <source>Original</source>
         <translation type="unfinished">Alkuperäinen</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="744"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="761"/>
         <source>Upscaling Filter</source>
         <translation type="unfinished">Suurennussuodatin</translation>
     </message>
@@ -930,102 +929,133 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="unfinished">Perus</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="385"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
+        <source>On-screen keyboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
+        <source>Open Android settings to allow the on-screen keyboard while a physical keyboard is connected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="330"/>
+        <source>Open keyboard settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="402"/>
         <source>Ignore mute switch</source>
         <translation type="unfinished">Ohita mykistyskytkin</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="437"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="454"/>
         <source>Full mod extraction</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="497"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="514"/>
         <source>Sharpening strength for the xBRZ + Sharpen upscaling filters</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="535"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="552"/>
         <source>xBRZ x2 + Sharpen</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="545"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="562"/>
         <source>xBRZ x3 + Sharpen</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="555"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="572"/>
         <source>xBRZ x4 + Sharpen</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="630"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="647"/>
         <source>Show Status in Discord</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="706"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="723"/>
         <source>Use Relative Pointer Mode</source>
         <translation type="unfinished">Käytä suhteellista osoitintilaa</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="819"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="836"/>
         <source>HTTP proxy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="826"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="843"/>
         <source>Open help</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="833"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="850"/>
         <source>Proxy server used for downloads, for example http://host:port or socks5h://host:port. If empty, proxy from environment variables is used</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1198"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1215"/>
         <source>Check for VCMI updates on startup</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1278"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1266"/>
+        <source>Display mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1295"/>
         <source>Autosaves per game (0 = unlimited)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1293"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1310"/>
         <source>Nearest</source>
         <translation type="unfinished">Lähin</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1298"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1315"/>
         <source>Linear</source>
         <translation type="unfinished">Lineaarinen</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1338"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1355"/>
         <source>Input - Touchscreen</source>
         <translation type="unfinished">Syöte – Kosketusnäyttö</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1606"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1516"/>
+        <source>Select a display mode for the game
+
+Windowed - the game will run inside a window that covers part of your screen.
+
+Fullscreen - the game will fill your screen using the desktop resolution.
+
+Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1623"/>
         <source>Save Before Visit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="856"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="873"/>
         <source>Adventure Map Enemies</source>
         <translation type="unfinished">Seikkailukartan viholliset</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="362"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="379"/>
         <source>Show Tutorial again</source>
         <translation type="unfinished">Näytä opastus uudelleen</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="355"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="372"/>
         <source>Reset</source>
         <translation type="unfinished">Nollaa</translation>
     </message>
@@ -1035,27 +1065,27 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="unfinished">Verkko</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1016"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1033"/>
         <source>Audio</source>
         <translation type="unfinished">Ääni</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1492"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1509"/>
         <source>Relative Pointer Speed</source>
         <translation type="unfinished">Suhteellisen osoittimen nopeus</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="968"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="985"/>
         <source>Music Volume</source>
         <translation type="unfinished">Musiikin voimakkuus</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1371"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1388"/>
         <source>Ignore SSL errors</source>
         <translation type="unfinished">Ohita SSL-virheet</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1323"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1340"/>
         <source>Input - Mouse</source>
         <translation type="unfinished">Syöte – Hiiri</translation>
     </message>
@@ -1065,37 +1095,36 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="unfinished">Pitkän kosketuksen kesto</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1434"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1451"/>
         <source>Controller Click Tolerance</source>
         <translation type="unfinished">Ohjaimen klikkitoleranssi</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="685"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="702"/>
         <source>Touch Tap Tolerance</source>
         <translation type="unfinished">Napautuksen toleranssi</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1268"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1285"/>
         <source>Input - Controller</source>
         <translation type="unfinished">Syöte – Ohjain</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1364"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1381"/>
         <source>Sound Volume</source>
         <translation type="unfinished">Äänenvoimakkuus</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1512"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1529"/>
         <source>Windowed</source>
         <translation type="unfinished">Ikkunointi</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1517"/>
         <source>Borderless fullscreen</source>
-        <translation type="unfinished">Reunukseton koko näyttö</translation>
+        <translation type="obsolete">Reunukseton koko näyttö</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1522"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1539"/>
         <source>Exclusive fullscreen</source>
         <translation type="unfinished">Eksklusiivinen koko näyttö</translation>
     </message>
@@ -1104,12 +1133,12 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="obsolete">Autotallennusten määrä (0 = pois)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="692"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="709"/>
         <source>Downscaling Filter</source>
         <translation type="unfinished">Pienennyssuodatin</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="337"/>
         <source>Framerate Limit</source>
         <translation type="unfinished">Kuvataajuusraja</translation>
     </message>
@@ -1118,12 +1147,12 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="obsolete">Autotallennuksen etuliite</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="761"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="778"/>
         <source>Mouse Click Tolerance</source>
         <translation type="unfinished">Hiiren klikkitoleranssi</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1163"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1180"/>
         <source>Sticks Acceleration</source>
         <translation type="unfinished">Tattien kiihdytys</translation>
     </message>
@@ -1132,17 +1161,17 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="obsolete">tyhjä = kartan nimen etuliite</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="490"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="507"/>
         <source>Refresh now</source>
         <translation type="unfinished">Päivitä nyt</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="483"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="500"/>
         <source>Default repository</source>
         <translation type="unfinished">Oletusvarasto</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1285"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1302"/>
         <source>Renderer</source>
         <translation type="unfinished">Renderöijä</translation>
     </message>
@@ -1152,12 +1181,12 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="unfinished">Päällä</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1311"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1328"/>
         <source>Reserved screen area</source>
         <translation type="unfinished">Varattu näyttöalue</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="392"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="409"/>
         <source>Heroes III Translation</source>
         <translation type="unfinished">Heroes III -käännös</translation>
     </message>
@@ -1167,7 +1196,7 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="unfinished">Tarkista käynnistyksessä</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1249"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1534"/>
         <source>Fullscreen</source>
         <translation type="unfinished">Koko näyttö</translation>
     </message>
@@ -1182,12 +1211,12 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="unfinished">VCMI:n kieli</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="879"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="896"/>
         <source>Resolution</source>
         <translation type="unfinished">Resoluutio</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="430"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="447"/>
         <source>Autosave</source>
         <translation type="unfinished">Autotallennus</translation>
     </message>
@@ -1197,7 +1226,7 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="unfinished">VSync</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="886"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="903"/>
         <source>Display index</source>
         <translation type="unfinished">Näyttöindeksi</translation>
     </message>
@@ -1207,12 +1236,12 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="unfinished">Verkkoportti</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1031"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1048"/>
         <source>Video</source>
         <translation type="unfinished">Video</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1004"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1021"/>
         <source>Show intro</source>
         <translation type="unfinished">Näytä intro</translation>
     </message>
@@ -1246,27 +1275,27 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="unfinished">EmptyAI – Kelvollisia AI-kirjastoja ei löytynyt!</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="776"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="782"/>
         <source>Active</source>
         <translation type="unfinished">Aktiivinen</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="781"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="787"/>
         <source>Disabled</source>
         <translation type="unfinished">Poistettu käytöstä</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="782"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="788"/>
         <source>Enable</source>
         <translation type="unfinished">Ota käyttöön</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="787"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="793"/>
         <source>Not Installed</source>
         <translation type="unfinished">Ei asennettu</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="788"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="794"/>
         <source>Install</source>
         <translation type="unfinished">Asenna</translation>
     </message>
@@ -1341,86 +1370,131 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="53"/>
+        <source>Data Migration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="78"/>
         <source>Heroes III Data</source>
         <translation type="unfinished">Heroes III -data</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="78"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="103"/>
         <source>Mods Preset</source>
         <translation type="unfinished">Modiesiasetus</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="127"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="152"/>
         <source>Select your language</source>
         <translation type="unfinished">Valitse kieli</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="173"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="198"/>
         <source>Have a question? Found a bug? Want to help? Join us!</source>
         <translation type="unfinished">Onko kysyttävää? Löysitkö bugin? Haluatko auttaa? Liity mukaan!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="253"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="278"/>
         <source>Locate Heroes III data files</source>
         <translation type="unfinished">Etsi Heroes III -datatiedostot</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="305"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="330"/>
         <source>Use offline installer from gog.com</source>
         <translation type="unfinished">Käytä gog.comin offline-asenninta</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="318"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="343"/>
         <source>You can manually copy Maps, Data, and Mp3 folders from the original game directory to the VCMI data directory shown below</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="337"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="362"/>
         <source>Install gog.com files</source>
         <translation type="unfinished">Asenna gog.com-tiedostot</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="482"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="507"/>
         <source>No Heroes III data? Download the free demo to try VCMI</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="498"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="523"/>
         <source>Download Demo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="527"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="552"/>
         <source>Your Heroes III data files have been successfully found.</source>
         <translation type="unfinished">Heroes III -datatiedostot löytyivät onnistuneesti.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="739"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="764"/>
         <source>Install a translation of Heroes III in your preferred language</source>
         <translation type="unfinished">Asenna Heroes III -käännös valitsemallasi kielellä</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="396"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="831"/>
+        <source>Transfer existing VCMI data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="844"/>
+        <source>VCMI no longer stores its data in the Documents folder, since cloud synchronization services such as OneDrive cause errors when VCMI modifies its files. Existing VCMI data was found in the old location.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="854"/>
+        <source>Old location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="871"/>
+        <source>New location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="888"/>
+        <source>Move data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="905"/>
+        <source>Copy data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="922"/>
+        <source>Start fresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="929"/>
+        <source>Ignores old data and sets up VCMI from scratch. Old data, including saved games, remains in the Documents folder but will not be used.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="421"/>
         <source>Installing... %p%</source>
         <translation type="unfinished">Asennetaan... %p%</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="425"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="450"/>
         <source>If you already have Heroes III files on your device, you can select this directory and VCMI will copy the existing data automatically.</source>
         <translation type="unfinished">Jos sinulla on jo Heroes III -tiedostot laitteella, voit valita tämän kansion ja VCMI kopioi olemassa olevan datan automaattisesti.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="469"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="494"/>
         <source>Copy existing files</source>
         <translation type="unfinished">Kopioi olemassa olevat tiedostot</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="634"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="659"/>
         <source>Install recommended VCMI Mods</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="681"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="706"/>
         <source>Optionally, you can install additional mods either now, or at any point later, using the VCMI Launcher</source>
         <translation type="unfinished">Halutessasi voit asentaa lisää modeja nyt tai myöhemmin VCMI-käynnistimen kautta</translation>
     </message>
@@ -1429,7 +1503,7 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="obsolete">Asenna yhteensopiva versio &quot;Horn of the Abyss&quot; -laajennuksesta, fanien tekemä Heroes III -lisäosa VCMI-tiimin porttaamana</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="802"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="955"/>
         <source>VCMI Extras</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1438,12 +1512,12 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="obsolete">Asenna yhteensopiva versio &quot;In The Wake of Gods&quot; -laajennuksesta, fanien tekemä Heroes III -lisäosa</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="819"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="972"/>
         <source>A feature-rich expansion that expands gameplay with one alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="824"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="977"/>
         <source>Descend into the underground realm and uncover Casemate — a new faction where mushrooms, stone and rune magic thrive in the dark, created for VCMI</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1452,32 +1526,32 @@ Eksklusiivinen koko näyttö — peli täyttää koko näytön ja käyttää val
         <translation type="obsolete">Asenna modi, joka tarjoaa erilaisia käyttöliittymäparannuksia, kuten paremman satunnaiskarttakäyttöliittymän ja valittavat toiminnot taisteluissa</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="818"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="971"/>
         <source>Tides of War</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="823"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="976"/>
         <source>Fallen of the Depth</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="788"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="813"/>
         <source>Finish</source>
         <translation type="unfinished">Valmis</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="159"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="184"/>
         <source>VCMI on Github</source>
         <translation type="unfinished">VCMI GitHubissa</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="166"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="191"/>
         <source>VCMI on Discord</source>
         <translation type="unfinished">VCMI Discordissa</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="182"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="207"/>
         <source>Thank you for installing VCMI!
 
 Before you can start playing, there are a few more steps to complete.
@@ -1494,233 +1568,298 @@ Muista, että VCMI:n käyttö edellyttää alkuperäisiä pelidatatiedostoja pel
 Heroes® of Might and Magic® III HD ei ole tällä hetkellä tuettu!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="216"/>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="603"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="241"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="628"/>
         <source>Next</source>
         <translation type="unfinished">Seuraava</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="355"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="380"/>
         <source>Manual Installation</source>
         <translation type="unfinished">Manuaalinen asennus</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="368"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="393"/>
         <source>Search again</source>
         <translation type="unfinished">Hae uudelleen</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="450"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="475"/>
         <source>Heroes III data files</source>
         <translation type="unfinished">Heroes III -datatiedostot</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="287"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="312"/>
         <source>Copy existing data</source>
         <translation type="unfinished">Kopioi olemassa olevat tiedot</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="543"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="568"/>
         <source>If you own Heroes III on gog.com, you can download a backup offline installer from gog.com. VCMI will then import Heroes III data using the offline installer. 
 Offline installer consists of two files: &quot;.exe&quot; and &quot;.bin&quot; - you must download both.</source>
         <translation type="unfinished">Jos omistat Heroes III:n gog.comissa, voit ladata varmuuskopiointiin tarkoitetun offline-asentajan gog.comista. VCMI tuo sen avulla Heroes III -datan.
 Offline-asennin koostuu kahdesta tiedostosta: &quot;.exe&quot; ja &quot;.bin&quot; — molemmat on ladattava.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="596"/>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="781"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="621"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="806"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="946"/>
         <source>Back</source>
         <translation type="unfinished">Takaisin</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="808"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="961"/>
         <source>Horn of the Abyss</source>
         <translation type="unfinished">Horn of the Abyss</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="709"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="734"/>
         <source>Heroes III Translation</source>
         <translation type="unfinished">Heroes III -käännös</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="813"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="966"/>
         <source>In The Wake of Gods</source>
         <translation type="unfinished">In The Wake of Gods</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="220"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="266"/>
         <source>Heroes III installation found!</source>
         <translation type="unfinished">Heroes III -asennus löytyi!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="220"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="266"/>
         <source>Copy data to VCMI folder?</source>
         <translation type="unfinished">Kopioidaanko data VCMI-kansioon?</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="460"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="613"/>
         <source>GOG file (*.*)</source>
         <translation type="unfinished">GOG-tiedosto (*.*)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="461"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="614"/>
         <source>File selection</source>
         <translation type="unfinished">Tiedoston valinta</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="472"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="681"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="625"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="834"/>
         <source>GOG installer</source>
         <translation type="unfinished">GOG-asennusohjelma</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="565"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="718"/>
         <source>Heroes III: HD Edition files are not supported by VCMI.
 Please select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.</source>
         <translation type="unfinished">Heroes III: HD Edition -tiedostoja ei tueta VCMI:ssä.
 Valitse kansio, jossa on Heroes III: Complete Edition tai Heroes III: Shadow of Death.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="567"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="720"/>
         <source>Unknown or unsupported Heroes III version found.
 Please select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.</source>
         <translation type="unfinished">Tuntematon tai ei-tuettu Heroes III -versio löytyi.
 Valitse kansio, jossa on Heroes III: Complete Edition tai Heroes III: Shadow of Death.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="488"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="694"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="641"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="847"/>
         <source>GOG data</source>
         <translation type="unfinished">GOG-data</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="154"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="194"/>
         <source>Downloading Heroes III Demo...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="404"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="304"/>
+        <source>Not available: not enough free space, %1 required.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="307"/>
+        <source>Recommended. Moves all data to the new location instantly.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="308"/>
+        <source>Copies all data to the new location. Old data remains in the Documents folder and can be removed manually.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="313"/>
+        <source>Not available: failed to access old location (%1).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="326"/>
+        <source>Not available: old location is a link to a folder that can not be accessed. Connect the drive with this folder and restart the launcher.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="328"/>
+        <source>Not available: old and new locations are on different drives.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="330"/>
+        <source>Not available: new location already contains data.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
+        <source>Failed to move data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
+        <source>Please close all other VCMI windows and try again. Data that was already moved is in the new location, the rest remains in the old one.
+
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="365"/>
+        <source>Copying data...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
+        <source>Failed to copy data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
+        <source>Please make sure that all files in the old location are available and try again. Files that were already copied will not be copied again.
+
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="557"/>
         <source>Failed to open file: %1</source>
         <translation type="unfinished">Tiedoston avaaminen epäonnistui: %1</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="424"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="450"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="577"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="603"/>
         <source>You need to select a %1 file!</source>
         <comment>param is file extension</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="432"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="585"/>
         <source>Unknown installer selected.
 You need to select the offline GOG installer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="444"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="597"/>
         <source>You selected a GOG Galaxy installer. This file does not contain the game. Please download the offline backup game installer instead.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="473"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="626"/>
         <source>Select the offline GOG installer (.exe)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="482"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="684"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="635"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="837"/>
         <source>Invalid file selected</source>
         <translation type="unfinished">Virheellinen tiedosto valittu</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="489"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="642"/>
         <source>Select the offline GOG installer data file: %1</source>
         <comment>param is file name</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="509"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="697"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="662"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="850"/>
         <source>Invalid data file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="604"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="759"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="757"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="912"/>
         <source>Importing Heroes III data...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="643"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="796"/>
         <source>Preparing installer...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="706"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="859"/>
         <source>Extracting installer...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="743"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="896"/>
         <source>Extracting error!</source>
         <translation type="unfinished">Purkuvirhe!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="747"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="900"/>
         <source>Hash error!</source>
         <translation type="unfinished">Tarkistussummavirhe!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="751"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="904"/>
         <source>No Heroes III data!</source>
         <translation type="unfinished">Ei Heroes III -dataa!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="751"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="904"/>
         <source>Selected files do not contain Heroes III data!</source>
         <translation type="unfinished">Valitut tiedostot eivät sisällä Heroes III -dataa!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="776"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="929"/>
         <source>Scanning selected folder...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="803"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="956"/>
         <source>Adds interface and gameplay improvements such as a better interface for random maps, revisit and search buttons for the adventure map, quick exchange for heroes, bonus and immunity icons, and actions in battle</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="809"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="962"/>
         <source>A polished fan-made expansion that adds Cove, Factory and Bulwark towns, new campaigns, heroes, artifacts, map objects, Interference and Runes skills, balance fixes and new terrains while staying faithful to Heroes III</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="814"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="967"/>
         <source>Deepens Heroes III with Commanders, stack experience, stack artifacts, many new hero and commander artifacts, extra progression systems and interactive adventure map objects</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="828"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="981"/>
         <source>Tears of Ashan</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="829"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="982"/>
         <source>A fan-made expansion inspired by Heroes V that adds alternate creature upgrades, Light and Dark Magic, Gating, a higher secondary skill cap and redesigned Conflux gameplay to Heroes III</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="562"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="682"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="715"/>
         <source>Failed to detect valid Heroes III data in chosen directory.
 Please select the directory with installed Heroes III data.</source>
         <translation type="unfinished">Kelvollista Heroes III -dataa ei löytynyt valitusta kansiosta.
 Valitse kansio, jossa Heroes III -data on asennettuna.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="573"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="682"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="726"/>
         <source>Heroes III data not found!</source>
         <translation type="unfinished">Heroes III -dataa ei löytynyt!</translation>
     </message>
@@ -1912,116 +2051,121 @@ Bin (%n tavua):
     </message>
     <message>
         <location filename="../languages.cpp" line="30"/>
-        <source>Filipino</source>
+        <source>Faroese</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="31"/>
+        <source>Filipino</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../languages.cpp" line="32"/>
         <source>Finnish</source>
         <translation type="unfinished">Suomi</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="32"/>
+        <location filename="../languages.cpp" line="33"/>
         <source>French</source>
         <translation type="unfinished">Ranska</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="33"/>
+        <location filename="../languages.cpp" line="34"/>
         <source>German</source>
         <translation type="unfinished">Saksa</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="34"/>
+        <location filename="../languages.cpp" line="35"/>
         <source>Greek</source>
         <translation type="unfinished">Kreikka</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="35"/>
+        <location filename="../languages.cpp" line="36"/>
         <source>Hungarian</source>
         <translation type="unfinished">Unkari</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="36"/>
+        <location filename="../languages.cpp" line="37"/>
         <source>Italian</source>
         <translation type="unfinished">Italia</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="37"/>
+        <location filename="../languages.cpp" line="38"/>
         <source>Japanese</source>
         <translation type="unfinished">Japani</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="38"/>
+        <location filename="../languages.cpp" line="39"/>
         <source>Korean</source>
         <translation type="unfinished">Korea</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="39"/>
+        <location filename="../languages.cpp" line="40"/>
         <source>Latvian</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="40"/>
+        <location filename="../languages.cpp" line="41"/>
         <source>Lithuanian</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="41"/>
+        <location filename="../languages.cpp" line="42"/>
         <source>Norwegian</source>
         <translation type="unfinished">Norja</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="42"/>
+        <location filename="../languages.cpp" line="43"/>
         <source>Polish</source>
         <translation type="unfinished">Puola</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="43"/>
+        <location filename="../languages.cpp" line="44"/>
         <source>Portuguese</source>
         <translation type="unfinished">Portugali</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="44"/>
+        <location filename="../languages.cpp" line="45"/>
         <source>Romanian</source>
         <translation type="unfinished">Romania</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="45"/>
+        <location filename="../languages.cpp" line="46"/>
         <source>Russian</source>
         <translation type="unfinished">Venäjä</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="46"/>
+        <location filename="../languages.cpp" line="47"/>
         <source>Serbian</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="47"/>
+        <location filename="../languages.cpp" line="48"/>
         <source>Spanish</source>
         <translation type="unfinished">Espanja</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="48"/>
+        <location filename="../languages.cpp" line="49"/>
         <source>Swedish</source>
         <translation type="unfinished">Ruotsi</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="49"/>
+        <location filename="../languages.cpp" line="50"/>
         <source>Turkish</source>
         <translation type="unfinished">Turkki</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="50"/>
+        <location filename="../languages.cpp" line="51"/>
         <source>Ukrainian</source>
         <translation type="unfinished">Ukraina</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="51"/>
+        <location filename="../languages.cpp" line="52"/>
         <source>Vietnamese</source>
         <translation type="unfinished">Vietnam</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="73"/>
+        <location filename="../languages.cpp" line="74"/>
         <source>Auto (%1)</source>
         <translation type="unfinished">Automaattinen (%1)</translation>
     </message>
@@ -2313,12 +2457,12 @@ Bin (%n tavua):
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../main.cpp" line="156"/>
+        <location filename="../main.cpp" line="158"/>
         <source>Error starting executable</source>
         <translation type="unfinished">Virhe ohjelmatiedoston käynnistyksessä</translation>
     </message>
     <message>
-        <location filename="../main.cpp" line="157"/>
+        <location filename="../main.cpp" line="159"/>
         <source>Failed to start %1
 Reason: %2</source>
         <translation type="unfinished">Kohteen %1 käynnistys epäonnistui
@@ -2741,6 +2885,30 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     </message>
 </context>
 <context>
+    <name>UpdateInstaller</name>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="100"/>
+        <source>Downloaded file has size %1 instead of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="107"/>
+        <source>Downloaded file is damaged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="118"/>
+        <location filename="../updates/UpdateInstaller.cpp" line="144"/>
+        <source>VCMI installation was not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="138"/>
+        <source>Failed to start the installer</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>UpdateView</name>
     <message>
         <location filename="../updates/UpdateView.ui" line="50"/>
@@ -2748,94 +2916,108 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
         <translation type="unfinished">Muutosloki</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.ui" line="85"/>
+        <location filename="../updates/UpdateView.ui" line="92"/>
         <source>Back</source>
         <translation type="unfinished">Takaisin</translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.ui" line="105"/>
+        <location filename="../updates/UpdateView.ui" line="112"/>
         <source>Full Changelog</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="51"/>
+        <location filename="../updates/UpdateView.cpp" line="60"/>
         <source>VCMI %1 is available. You have %2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="61"/>
-        <source>Your browser will download the installer. Run it once the download finishes: it will close VCMI and update it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../updates/UpdateView.cpp" line="62"/>
-        <location filename="../updates/UpdateView.cpp" line="74"/>
+        <location filename="../updates/UpdateView.cpp" line="83"/>
         <source>Download Update</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="66"/>
+        <location filename="../updates/UpdateView.cpp" line="75"/>
         <source>Your browser will download the update as a ZIP archive. Close VCMI, then extract the archive into your VCMI folder, replacing existing files.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="68"/>
+        <location filename="../updates/UpdateView.cpp" line="70"/>
+        <source>VCMI will download the update, close and install it. Windows may ask for permission to make changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="71"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="71"/>
+        <source>Install Update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="77"/>
         <source>Your browser will download the update as an APK file. Open it to install the update over the current version. Android may ask you to allow your browser to install apps.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="70"/>
+        <location filename="../updates/UpdateView.cpp" line="79"/>
         <source>Your browser will download a disk image. Close VCMI, open it and replace your current VCMI app with the one inside.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="72"/>
+        <location filename="../updates/UpdateView.cpp" line="81"/>
         <source>Your browser will download the update as an AppImage. Allow it to run as a program, for example with &apos;chmod +x&apos;, and start it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="78"/>
+        <location filename="../updates/UpdateView.cpp" line="87"/>
         <source>Open Store</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="82"/>
+        <location filename="../updates/UpdateView.cpp" line="91"/>
         <source>Update VCMI in Google Play. Google Play releases updates gradually, so the new version may take a few days to appear there.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="87"/>
+        <location filename="../updates/UpdateView.cpp" line="96"/>
         <source>Update VCMI in your F-Droid app. F-Droid builds new versions itself, so the update may take a few days to appear there.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="91"/>
+        <location filename="../updates/UpdateView.cpp" line="100"/>
         <source>Update VCMI in the TestFlight app. New versions may take a few days to appear there.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="96"/>
+        <location filename="../updates/UpdateView.cpp" line="105"/>
         <source>Update VCMI in your software center or with &apos;flatpak update eu.vcmi.VCMI&apos;. New versions may take a few days to appear on Flathub.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="101"/>
+        <location filename="../updates/UpdateView.cpp" line="110"/>
         <source>Update VCMI with the package manager of your distribution. Some distributions take a long time to ship new versions.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="103"/>
+        <location filename="../updates/UpdateView.cpp" line="112"/>
         <source>Update VCMI the same way you installed it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="105"/>
+        <location filename="../updates/UpdateView.cpp" line="114"/>
         <source>Open Download Page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../updates/UpdateView.cpp" line="113"/>
+        <location filename="../updates/UpdateView.cpp" line="122"/>
         <source>Your saves, settings and mods are kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="124"/>
+        <source>Failed to install the update: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

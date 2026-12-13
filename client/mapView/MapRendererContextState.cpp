@@ -140,11 +140,11 @@ void MapRendererContextState::stampObject(const CGObjectInstance * obj, bool ord
 	}
 }
 
-void MapRendererContextState::addMovingObject(const CGObjectInstance * object, const int3 & tileFrom, const int3 & tileDest)
+void MapRendererContextState::addMovingObject(const CGObjectInstance * object, const int3 & tileFrom, const int3 & tileDest, int verticalOffset)
 {
 	int xFrom = std::min(tileFrom.x, tileDest.x) - object->getWidth();
 	int xDest = std::max(tileFrom.x, tileDest.x);
-	int yFrom = std::min(tileFrom.y, tileDest.y) - object->getHeight();
+	int yFrom = std::min(tileFrom.y, tileDest.y) - object->getHeight() - (verticalOffset + 31) / 32;
 	int yDest = std::max(tileFrom.y, tileDest.y);
 
 	for(int x = xFrom; x <= xDest; ++x)

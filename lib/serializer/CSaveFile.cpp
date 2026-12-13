@@ -33,24 +33,21 @@ void CSaveFile::addChunk(const SaveFileFormat::ChunkID & id, const std::vector<s
 	if(data.empty() || data.size() > SaveFileFormat::MAX_CHUNK_SIZE)
 		throw std::runtime_error("Save chunk " + chunkName + " has invalid size " + std::to_string(data.size()) + "!");
 
-	uLongf compressedSize = compressBound(data.size());
-	std::vector<std::byte> compressed(compressedSize);
+	// replay snapshots are compressed already, zlib only wraps them to keep the chunk checksum
+	const int level = id == SaveFileFormat::CHUNK_REPLAY ? Z_NO_COMPRESSION : Z_DEFAULT_COMPRESSION;
+	const std::vector<std::byte> compressed = SaveFileFormat::compress(data, level);
 
-	int result = compress2(reinterpret_cast<Bytef *>(compressed.data()), &compressedSize, reinterpret_cast<const Bytef *>(data.data()), data.size(), Z_DEFAULT_COMPRESSION);
-	if(result != Z_OK)
-		throw std::runtime_error("Failed to compress save chunk " + chunkName + ", zlib error " + std::to_string(result));
-
-	if(compressedSize > std::numeric_limits<uint32_t>::max())
+	if(compressed.size() > std::numeric_limits<uint32_t>::max())
 		throw std::runtime_error("Save chunk " + chunkName + " is too large after compression!");
 
 	for(char symbol : id)
 		saveData.push_back(static_cast<std::byte>(symbol));
-	SaveFileFormat::writeUInt32(saveData, compressedSize);
+	SaveFileFormat::writeUInt32(saveData, compressed.size());
 	SaveFileFormat::writeUInt32(saveData, data.size());
-	saveData.insert(saveData.end(), compressed.begin(), compressed.begin() + compressedSize);
+	saveData.insert(saveData.end(), compressed.begin(), compressed.end());
 	++chunksWritten;
 
-	logGlobal->info("Save chunk %s compressed: %d -> %d bytes", chunkName, data.size(), compressedSize);
+	logGlobal->info("Save chunk %s compressed: %d -> %d bytes", chunkName, data.size(), compressed.size());
 }
 
 void CSaveFile::write(const boost::filesystem::path & fileName)

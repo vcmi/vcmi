@@ -322,7 +322,7 @@ std::string CComponent::getSubtitle() const
 		{
 			auto creature = LIBRARY->creh->getById(data.subType.as<CreatureID>());
 			if(data.value)
-				return std::to_string(*data.value) + " " + (*data.value > 1 ? creature->getNamePluralTranslated() : creature->getNameSingularTranslated());
+				return std::to_string(*data.value) + " " + (*data.value == 1 ? creature->getNameSingularTranslated() : creature->getNamePluralTranslated());
 			else
 				return creature->getNamePluralTranslated();
 		}

@@ -248,7 +248,10 @@ void CMapLoaderH3M::readPlayerInfo()
 
 		reader->readBitmaskFactions(allowedFactions, false);
 
-		playerInfo.isFactionRandom = reader->readBool();
+		uint8_t isFactionRandom = reader->readUInt8();
+		if (playerInfo.canAnyonePlay() && isFactionRandom > 1)
+			logGlobal->warn("Map '%s': Player %d has invalid 'is faction random' flag set to %d, treating as random.", mapName, i, static_cast<int>(isFactionRandom));
+		playerInfo.isFactionRandom = isFactionRandom > 0;
 
 		if (allowedFactions.size() * 2 >= features.factionsCount)
 		{
@@ -1100,7 +1103,8 @@ void CMapLoaderH3M::readObjectTemplates()
 		reader->remapTemplate(*remapped);
 		remappedTemplates.push_back(remapped);
 
-		if (!CResourceHandler::get()->existsResource(remapped->animationFile.addPrefix("SPRITES/")))
+		if (!CResourceHandler::get()->existsResource(remapped->animationFile.addPrefix("SPRITES/")) &&
+		   !CResourceHandler::get()->existsResource(remapped->animationFile.addPrefix("SPRITES/").toType<EResType::JSON>()))
 			logMod->warn("Map '%s': Template animation %s of type (%d %d) is missing!", mapName, remapped->animationFile.getOriginalName(), remapped->id, remapped->subid );
 	}
 }
@@ -1535,10 +1539,16 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readAbandonedMine(const int3 & 
 	return object;
 }
 
-std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readDwelling(const int3 & position)
+std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readDwelling(const int3 & position, std::shared_ptr<const ObjectTemplate> objectTemplate)
 {
-	auto object = std::make_shared<CGDwelling>(map->cb);
-	setOwnerAndValidate(position, object.get(), reader->readPlayer32());
+	auto object = readGeneric(position, objectTemplate);
+	auto dwelling = std::dynamic_pointer_cast<CGDwelling>(object);
+
+	PlayerColor owner = reader->readPlayer32();
+
+	if(dwelling)
+		setOwnerAndValidate(position, dwelling.get(), owner);
+
 	return object;
 }
 
@@ -2096,7 +2106,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readObject(MapObjectID id, MapO
 		case Obj::CREATURE_GENERATOR2:
 		case Obj::CREATURE_GENERATOR3:
 		case Obj::CREATURE_GENERATOR4:
-			return readDwelling(mapPosition);
+			return readDwelling(mapPosition, objectTemplate);
 
 		case Obj::SHRINE_OF_MAGIC_INCANTATION:
 		case Obj::SHRINE_OF_MAGIC_GESTURE:

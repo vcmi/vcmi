@@ -19,7 +19,7 @@ class CMultiLineLabel;
 class CSlider;
 
 /// Adventure options dialog where you can view the world, dig, play the replay of the last turn,...
-class AdventureOptions : public CWindowObject
+class AdventureOptions : public CStatusbarWindow
 {
 	struct ButtonEntry
 	{
@@ -28,6 +28,7 @@ class AdventureOptions : public CWindowObject
 		bool          isBlocked;
 		std::function<void()> callback;
 		std::string   labelKey; ///< empty when no label
+		std::string   hoverText;
 	};
 
 	std::shared_ptr<CButton> exit;

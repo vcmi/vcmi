@@ -11,6 +11,7 @@
 
 #include "../../lib/GameLibrary.h"
 #include "../../lib/constants/EntityIdentifiers.h"
+#include "../../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../lib/modding/IdentifierStorage.h"
 #include "../../lib/modding/ModScope.h"
@@ -18,6 +19,8 @@
 #include "../../lib/rmg/ObjectInfo.h"
 #include "../../lib/serializer/JsonDeserializer.h"
 #include "../../lib/serializer/JsonSerializer.h"
+
+#include <optional>
 
 namespace test
 {
@@ -41,14 +44,30 @@ protected:
 		return CompoundMapObjectID(Obj::SCHOLAR, 0);
 	}
 
+	static CompoundMapObjectID scholarType()
+	{
+		return CompoundMapObjectID(Obj::SCHOLAR, -1);
+	}
+
 	static CompoundMapObjectID refugeeCamp()
 	{
 		return CompoundMapObjectID(Obj::REFUGEE_CAMP, 0);
 	}
 
-	static CompoundMapObjectID randomDwelling(si32 level)
+	static CompoundMapObjectID refugeeCampType()
 	{
-		return CompoundMapObjectID(Obj::RANDOM_DWELLING_LVL, level);
+		return CompoundMapObjectID(Obj::REFUGEE_CAMP, -1);
+	}
+
+	static CompoundMapObjectID warMachineFactory()
+	{
+		return CompoundMapObjectID(Obj::WAR_MACHINE_FACTORY, -1);
+	}
+
+	static CompoundMapObjectID unicornGlade()
+	{
+		const auto & handler = LIBRARY->objtypeh->getHandlerFor(*LIBRARY->identifiers(), "core", "creatureGeneratorCommon", "unicornGlade");
+		return CompoundMapObjectID(handler.getIndex(), handler.getSubIndex());
 	}
 
 	static ObjectInfo makeCustomObject(CompoundMapObjectID id, ui32 value)
@@ -110,6 +129,27 @@ protected:
 				return &scroll;
 		}
 		return nullptr;
+	}
+
+	static const ObjectConfig::RandomDwellingInfo * findRandomDwelling(
+		const ObjectConfig & config, ui16 level, std::optional<FactionID> faction)
+	{
+		for(const auto & dwelling : config.getRandomDwellings())
+		{
+			if(dwelling.level == level && dwelling.faction == faction)
+				return &dwelling;
+		}
+		return nullptr;
+	}
+
+	static const ObjectConfig::RequiredRandomDwelling * findRequiredRandomDwelling(
+		const ObjectConfig & config, ui16 level, std::optional<FactionID> faction)
+	{
+		const auto & dwellings = config.getRequiredRandomDwellings();
+		auto it = dwellings.find({level, faction});
+		if(it == dwellings.end())
+			return nullptr;
+		return &it->second;
 	}
 };
 
@@ -243,29 +283,29 @@ TEST_F(ObjectConfigTest, ZoneCommonObjectReplacesSameIdAndKeepsOthers)
 	/*
 	 * Asserts: commonObjects merge per object id: a zone entry replaces the template entry with the
 	 * same id, and template entries the zone does not mention are kept.
-	 * Pass: scholar has the zone value 1200, dwelling level 6 has the zone value 15000, dwelling
-	 * level 0 keeps the template value 1000, and there are exactly 3 entries (no duplicates).
+	 * Pass: scholar has the zone value 1200, cartographer:1 has the zone value 15000, cartographer:0
+	 * keeps the template value 1000, and there are exactly 3 entries (no duplicates).
 	 * Fail: the template value wins for an overridden id, an untouched template entry is lost, or
 	 * the same id appears twice.
 	 */
 
 	ObjectConfig base;
 	base.addCustomObject(makeCustomObject(scholar(), 900), *LIBRARY->objtypeh);
-	base.addCustomObject(makeCustomObject(randomDwelling(0), 1000), *LIBRARY->objtypeh);
-	base.addCustomObject(makeCustomObject(randomDwelling(6), 7000), *LIBRARY->objtypeh);
+	base.addCustomObject(makeCustomObject(cartographer(0), 1000), *LIBRARY->objtypeh);
+	base.addCustomObject(makeCustomObject(cartographer(1), 7000), *LIBRARY->objtypeh);
 
 	ObjectConfig zone;
 	zone.addCustomObject(makeCustomObject(scholar(), 1200), *LIBRARY->objtypeh);
-	zone.addCustomObject(makeCustomObject(randomDwelling(6), 15000), *LIBRARY->objtypeh);
+	zone.addCustomObject(makeCustomObject(cartographer(1), 15000), *LIBRARY->objtypeh);
 
 	auto merged = ObjectConfig::merge(base, zone);
 
 	ASSERT_NE(findConfigured(merged, scholar()), nullptr);
 	EXPECT_EQ(findConfigured(merged, scholar())->value, 1200u);
-	ASSERT_NE(findConfigured(merged, randomDwelling(0)), nullptr);
-	EXPECT_EQ(findConfigured(merged, randomDwelling(0))->value, 1000u);
-	ASSERT_NE(findConfigured(merged, randomDwelling(6)), nullptr);
-	EXPECT_EQ(findConfigured(merged, randomDwelling(6))->value, 15000u);
+	ASSERT_NE(findConfigured(merged, cartographer(0)), nullptr);
+	EXPECT_EQ(findConfigured(merged, cartographer(0))->value, 1000u);
+	ASSERT_NE(findConfigured(merged, cartographer(1)), nullptr);
+	EXPECT_EQ(findConfigured(merged, cartographer(1))->value, 15000u);
 	EXPECT_EQ(merged.getConfiguredObjects().size(), 3u);
 }
 
@@ -274,13 +314,13 @@ TEST_F(ObjectConfigTest, ZoneTrueBanDropsInheritedCommonObject)
 	/*
 	 * Asserts: when the zone bans an object (true), the matching commonObjects entry inherited from
 	 * the template is removed, while other inherited entries stay.
-	 * Pass: scholar is absent from the configured objects and dwelling level 0 is still present.
-	 * Fail: the banned scholar is still configured, or the unrelated dwelling entry is dropped too.
+	 * Pass: scholar is absent from the configured objects and cartographer:0 is still present.
+	 * Fail: the banned scholar is still configured, or the unrelated cartographer entry is dropped too.
 	 */
 
 	ObjectConfig base;
 	base.addCustomObject(makeCustomObject(scholar(), 900), *LIBRARY->objtypeh);
-	base.addCustomObject(makeCustomObject(randomDwelling(0), 1000), *LIBRARY->objtypeh);
+	base.addCustomObject(makeCustomObject(cartographer(0), 1000), *LIBRARY->objtypeh);
 
 	ObjectConfig zone;
 	zone.setObjectBanned(scholar(), true);
@@ -288,7 +328,7 @@ TEST_F(ObjectConfigTest, ZoneTrueBanDropsInheritedCommonObject)
 	auto merged = ObjectConfig::merge(base, zone);
 
 	EXPECT_EQ(findConfigured(merged, scholar()), nullptr);
-	ASSERT_NE(findConfigured(merged, randomDwelling(0)), nullptr);
+	ASSERT_NE(findConfigured(merged, cartographer(0)), nullptr);
 }
 
 TEST_F(ObjectConfigTest, RequiredObjectReplacedAndCountZeroTakesEffect)
@@ -757,6 +797,158 @@ TEST_F(ObjectConfigTest, RequiredScrollReplacedAndCountZeroTakesEffect)
 	EXPECT_EQ(merged.getRequiredScrolls().at(dimensionDoor).first, 3);
 }
 
+TEST_F(ObjectConfigTest, RequiredPandoraBoxesStayOutOfRequiredObjects)
+{
+	/*
+	 * Asserts: a requiredObjects value with "config" is a Pandora box stored under its free name in
+	 * getRequiredPandoraBoxes, with count, optional guard and config as written, while a normal
+	 * required object stays in getRequiredObjects; clearRequiredObjects keeps the boxes.
+	 * Pass: townPortalBox count 1 guard 20000 and goldBox count 2 without guard, each with its input
+	 * config; refugeeCamp is the only required object; after clearRequiredObjects both boxes remain.
+	 * Fail: a box is dropped, lands in getRequiredObjects, loses a field, or is cleared with the objects.
+	 */
+
+	const std::string text = R"({
+		"requiredObjects" : {
+			"refugeeCamp" : 5,
+			"townPortalBox" : { "count" : 1, "guard" : 20000, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } },
+			"goldBox" : { "count" : 2, "config" : { "resources" : { "gold" : 10000 } } }
+		}
+	})";
+	const auto input = pandoraBox(text);
+	auto loaded = loadConfig(text);
+
+	const CompoundMapObjectID refugeeCampType(Obj::REFUGEE_CAMP, -1);
+	EXPECT_EQ(loaded.getRequiredObjects().size(), 1u);
+	ASSERT_TRUE(loaded.getRequiredObjects().count(refugeeCampType));
+	EXPECT_EQ(loaded.getRequiredObjects().at(refugeeCampType).first, 5);
+
+	const auto & boxes = loaded.getRequiredPandoraBoxes();
+	ASSERT_EQ(boxes.size(), 2u);
+	ASSERT_TRUE(boxes.count("townPortalBox"));
+	EXPECT_EQ(boxes.at("townPortalBox").count, 1);
+	ASSERT_TRUE(boxes.at("townPortalBox").guard.has_value());
+	EXPECT_EQ(*boxes.at("townPortalBox").guard, 20000u);
+	EXPECT_EQ(boxes.at("townPortalBox").config, input["requiredObjects"]["townPortalBox"]["config"]);
+	ASSERT_TRUE(boxes.count("goldBox"));
+	EXPECT_EQ(boxes.at("goldBox").count, 2);
+	EXPECT_FALSE(boxes.at("goldBox").guard.has_value());
+	EXPECT_EQ(boxes.at("goldBox").config, input["requiredObjects"]["goldBox"]["config"]);
+
+	loaded.clearRequiredObjects();
+	EXPECT_TRUE(loaded.getRequiredObjects().empty());
+	EXPECT_EQ(loaded.getRequiredPandoraBoxes().size(), 2u);
+}
+
+TEST_F(ObjectConfigTest, RequiredPandoraBoxWithoutCountIsDropped)
+{
+	/*
+	 * Asserts: a requiredObjects box entry with "config" but no "count" is dropped, while a valid
+	 * box next to it is kept; neither is resolved as an object.
+	 * Pass: only goldBox is loaded, and getRequiredObjects stays empty.
+	 * Fail: the entry without count is stored (e.g. with count 0), or the valid box is dropped with it.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"requiredObjects" : {
+			"noCountBox" : { "guard" : 1000, "config" : { "experience" : 5000 } },
+			"goldBox" : { "count" : 1, "config" : { "resources" : { "gold" : 10000 } } }
+		}
+	})");
+
+	EXPECT_EQ(loaded.getRequiredPandoraBoxes().size(), 1u);
+	EXPECT_TRUE(loaded.getRequiredPandoraBoxes().count("goldBox"));
+	EXPECT_TRUE(loaded.getRequiredObjects().empty());
+}
+
+TEST_F(ObjectConfigTest, RequiredPandoraBoxesRoundTrip)
+{
+	/*
+	 * Asserts: save then load keeps each required box's name, count, guard and config, also when
+	 * boxes are the only requiredObjects entries; an empty config writes no requiredObjects.
+	 * Pass: the reloaded boxes equal the loaded ones, and the empty config's saved JSON has no
+	 * "requiredObjects" key.
+	 * Fail: a box or one of its fields is lost or changed by saving, a guard appears that was not
+	 * set, or an empty requiredObjects object is written.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"requiredObjects" : {
+			"townPortalBox" : { "count" : 3, "guard" : 20000, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } },
+			"nativeLvl7" : { "count" : 1, "config" : { "rmg" : { "nativeCreatures" : { "level" : 7, "kind" : "upgrade" } } } }
+		}
+	})");
+	ASSERT_EQ(loaded.getRequiredPandoraBoxes().size(), 2u);
+
+	JsonNode saved = saveConfig(loaded);
+	saved.setModScope(ModScope::scopeBuiltin());
+	ObjectConfig reloaded;
+	{
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, saved);
+		reloaded.serializeJson(handler, *LIBRARY->objtypeh);
+	}
+
+	EXPECT_EQ(reloaded.getRequiredPandoraBoxes(), loaded.getRequiredPandoraBoxes());
+
+	ObjectConfig empty;
+	EXPECT_FALSE(saveConfig(empty).Struct().count("requiredObjects"));
+}
+
+TEST_F(ObjectConfigTest, RequiredPandoraBoxReplacedByNameAndCountZeroTakesEffect)
+{
+	/*
+	 * Asserts: required boxes merge by name: a zone entry replaces the template entry with the same
+	 * name (a count of 0 is a real override), and template entries with other names are kept.
+	 * Pass: tpBox has the zone's count 3, goldBox has count 0 with the zone's empty config,
+	 * expBox is kept from the template, and zoneBox is added from the zone.
+	 * Fail: a template entry survives its zone replacement, the count-0 entry is dropped, or an
+	 * unrelated template entry is lost.
+	 */
+
+	ObjectConfig::RequiredPandoraBox templateTownPortal;
+	templateTownPortal.count = 1;
+	templateTownPortal.config = pandoraBox(R"({ "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } })");
+	ObjectConfig::RequiredPandoraBox templateGold;
+	templateGold.count = 1;
+	templateGold.config = pandoraBox(R"({ "resources" : { "gold" : 3333 } })");
+	ObjectConfig::RequiredPandoraBox templateExperience;
+	templateExperience.count = 2;
+	templateExperience.guard = 5000;
+	templateExperience.config = pandoraBox(R"({ "experience" : 7777 })");
+
+	ObjectConfig::RequiredPandoraBox zoneTownPortal = templateTownPortal;
+	zoneTownPortal.count = 3;
+	ObjectConfig::RequiredPandoraBox zoneGold;
+	zoneGold.count = 0;
+	zoneGold.config = pandoraBox("{}");
+	ObjectConfig::RequiredPandoraBox zoneOwn;
+	zoneOwn.count = 1;
+	zoneOwn.config = pandoraBox(R"({ "experience" : 5000 })");
+
+	ObjectConfig base;
+	base.addRequiredPandoraBox("tpBox", templateTownPortal);
+	base.addRequiredPandoraBox("goldBox", templateGold);
+	base.addRequiredPandoraBox("expBox", templateExperience);
+
+	ObjectConfig zone;
+	zone.addRequiredPandoraBox("tpBox", zoneTownPortal);
+	zone.addRequiredPandoraBox("goldBox", zoneGold);
+	zone.addRequiredPandoraBox("zoneBox", zoneOwn);
+
+	const auto merged = ObjectConfig::merge(base, zone);
+	const auto & boxes = merged.getRequiredPandoraBoxes();
+	ASSERT_EQ(boxes.size(), 4u);
+	ASSERT_TRUE(boxes.count("tpBox"));
+	EXPECT_EQ(boxes.at("tpBox"), zoneTownPortal);
+	ASSERT_TRUE(boxes.count("goldBox"));
+	EXPECT_EQ(boxes.at("goldBox"), zoneGold);
+	ASSERT_TRUE(boxes.count("expBox"));
+	EXPECT_EQ(boxes.at("expBox"), templateExperience);
+	ASSERT_TRUE(boxes.count("zoneBox"));
+	EXPECT_EQ(boxes.at("zoneBox"), zoneOwn);
+}
+
 TEST_F(ObjectConfigTest, DefaultScrollValueBySpellLevel)
 {
 	/*
@@ -818,24 +1010,415 @@ TEST_F(ObjectConfigTest, CommonObjectLoadsWithoutRmg)
 	EXPECT_EQ(object->maxPerZone, static_cast<ui32>(std::numeric_limits<int>::max()));
 }
 
-TEST_F(ObjectConfigTest, RandomDwellingLvlLoadsWithoutRarityDefault)
+TEST_F(ObjectConfigTest, RandomDwellingLvlParsesIntoOwnList)
 {
 	/*
-	 * Asserts: a randomDwellingLvl entry without rarity keeps probability 0 at load; NATIVE_DWELLING_RARITY
-	 * is applied during generation, not here.
-	 * Pass: probability is 0 and value is the written 1000.
-	 * Fail: probability is filled with NATIVE_DWELLING_RARITY at load.
+	 * Asserts: commonObjects randomDwellingLvl entries of any objectLvl<N> with a faction
+	 * go to getRandomDwellings and stay out of getConfiguredObjects.
+	 * Pass: objectLvl8 and objectLvl10 with faction neutral are stored with those levels
+	 * and FactionID::NEUTRAL, and configured objects stay empty.
+	 * Fail: the entries land in customObjects, or levels above 7 are dropped.
 	 */
 
 	auto loaded = loadConfig(R"({
 		"commonObjects" : [
-			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl1", "rmg" : { "value" : 1000 } }
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl8", "faction" : "neutral", "rmg" : { "value" : 1000, "rarity" : 40 } },
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl10", "faction" : "neutral", "rmg" : { "zoneLimit" : 2 } }
 		]
 	})");
-	const auto * object = findConfigured(loaded, randomDwelling(0));
-	ASSERT_NE(object, nullptr);
-	EXPECT_EQ(object->value, 1000u);
-	EXPECT_EQ(object->probability, 0);
+
+	EXPECT_THAT(loaded.getConfiguredObjects(), IsEmpty());
+	ASSERT_EQ(loaded.getRandomDwellings().size(), 2u);
+	const auto * level8 = findRandomDwelling(loaded, 8, FactionID::NEUTRAL);
+	ASSERT_NE(level8, nullptr);
+	ASSERT_TRUE(level8->value.has_value());
+	EXPECT_EQ(*level8->value, 1000u);
+	ASSERT_TRUE(level8->rarity.has_value());
+	EXPECT_EQ(*level8->rarity, 40);
+	EXPECT_EQ(level8->zoneLimit, 0u);
+	const auto * level10 = findRandomDwelling(loaded, 10, FactionID::NEUTRAL);
+	ASSERT_NE(level10, nullptr);
+	EXPECT_FALSE(level10->value.has_value());
+	EXPECT_FALSE(level10->rarity.has_value());
+	EXPECT_EQ(level10->zoneLimit, 2u);
+}
+
+TEST_F(ObjectConfigTest, RandomDwellingLvlAcceptsAnyLevelAndDropsInvalidSubtypes)
+{
+	/*
+	 * Asserts: objectLvl<N> is parsed from the subtype string for any N >= 1, and invalid
+	 * subtypes are dropped.
+	 * Pass: objectLvl9 and objectLvl11 are stored; objectLvl0, objectLvl and objectLvlX are not.
+	 * Fail: a valid high level is dropped, or an invalid subtype is kept.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"commonObjects" : [
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl9" },
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl11" },
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl0" },
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl" },
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvlX" }
+		]
+	})");
+
+	EXPECT_THAT(loaded.getConfiguredObjects(), IsEmpty());
+	ASSERT_EQ(loaded.getRandomDwellings().size(), 2u);
+	EXPECT_NE(findRandomDwelling(loaded, 9, std::nullopt), nullptr);
+	EXPECT_NE(findRandomDwelling(loaded, 11, std::nullopt), nullptr);
+	EXPECT_EQ(findRandomDwelling(loaded, 0, std::nullopt), nullptr);
+}
+
+TEST_F(ObjectConfigTest, RequiredRandomDwellingLvlParsesIntoOwnList)
+{
+	/*
+	 * Asserts: requiredObjects.randomDwellingLvl entries with count, guard and faction go to
+	 * getRequiredRandomDwellings and stay out of getRequiredObjects.
+	 * Pass: objectLvl8 faction tower has count 1 and guard 30000; required objects stay empty.
+	 * Fail: the entry is stored as a CompoundMapObjectID, or faction/guard is dropped.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"requiredObjects" : {
+			"randomDwellingLvl" : {
+				"objectLvl8" : { "count" : 1, "guard" : 30000, "faction" : "tower" }
+			}
+		}
+	})");
+
+	EXPECT_THAT(loaded.getRequiredObjects(), IsEmpty());
+	const auto * dwelling = findRequiredRandomDwelling(loaded, 8, FactionID::TOWER);
+	ASSERT_NE(dwelling, nullptr);
+	EXPECT_EQ(dwelling->count, 1);
+	ASSERT_TRUE(dwelling->guard.has_value());
+	EXPECT_EQ(*dwelling->guard, 30000u);
+}
+
+TEST_F(ObjectConfigTest, CloseObjectsRandomDwellingLvlRoundTrips)
+{
+	/*
+	 * Asserts: closeObjects.randomDwellingLvl entries go to getCloseSet().randomDwellings, not to the
+	 * required set, and survive save then load.
+	 * Pass: close set holds objectLvl8 faction tower count 1 guard 30000 and objectLvl2 count 3;
+	 * the required set stays empty; the reloaded close set equals the loaded one.
+	 * Fail: the entry lands in the required set or as a CompoundMapObjectID, or a field is lost on save.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"closeObjects" : {
+			"randomDwellingLvl" : {
+				"objectLvl8" : { "count" : 1, "guard" : 30000, "faction" : "tower" },
+				"objectLvl2" : 3
+			}
+		}
+	})");
+
+	EXPECT_TRUE(loaded.getRequiredSet().empty());
+	const auto & close = loaded.getCloseSet();
+	EXPECT_THAT(close.objects, IsEmpty());
+	ASSERT_EQ(close.randomDwellings.size(), 2u);
+
+	const auto level8 = close.randomDwellings.find({8, FactionID::TOWER});
+	ASSERT_NE(level8, close.randomDwellings.end());
+	EXPECT_EQ(level8->second.count, 1);
+	ASSERT_TRUE(level8->second.guard.has_value());
+	EXPECT_EQ(*level8->second.guard, 30000u);
+
+	const auto level2 = close.randomDwellings.find({2, std::nullopt});
+	ASSERT_NE(level2, close.randomDwellings.end());
+	EXPECT_EQ(level2->second.count, 3);
+	EXPECT_FALSE(level2->second.guard.has_value());
+
+	JsonNode saved = saveConfig(loaded);
+	saved.setModScope(ModScope::scopeBuiltin());
+	ObjectConfig reloaded;
+	{
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, saved);
+		reloaded.serializeJson(handler, *LIBRARY->objtypeh);
+	}
+	EXPECT_EQ(reloaded.getCloseSet(), close);
+}
+
+TEST_F(ObjectConfigTest, RandomDwellingsMergeByLevelAndFaction)
+{
+	/*
+	 * Asserts: the merge key is (level, faction): a zone entry replaces the template entry
+	 * with the same key, a different faction at the same level coexists, and a required
+	 * count of 0 removes the entry.
+	 * Pass: common objectLvl7 without faction is the zone rarity; objectLvl7 faction
+	 * neutral from the template remains; required objectLvl6 is gone; objectLvl5 is the
+	 * zone count 2.
+	 * Fail: the template common entry survives, the extra faction is dropped, or count 0
+	 * is kept as an entry.
+	 */
+
+	ObjectConfig::RandomDwellingInfo templateLevel7;
+	templateLevel7.level = 7;
+	templateLevel7.rarity = 40;
+	ObjectConfig::RandomDwellingInfo templateNeutral7;
+	templateNeutral7.level = 7;
+	templateNeutral7.faction = FactionID::NEUTRAL;
+	templateNeutral7.rarity = 10;
+	ObjectConfig::RandomDwellingInfo zoneLevel7;
+	zoneLevel7.level = 7;
+	zoneLevel7.rarity = 1000;
+
+	ObjectConfig::RequiredRandomDwelling templateLevel6;
+	templateLevel6.level = 6;
+	templateLevel6.count = 3;
+	ObjectConfig::RequiredRandomDwelling templateLevel5;
+	templateLevel5.level = 5;
+	templateLevel5.count = 1;
+	ObjectConfig::RequiredRandomDwelling zoneRemove6;
+	zoneRemove6.level = 6;
+	zoneRemove6.count = 0;
+	ObjectConfig::RequiredRandomDwelling zoneLevel5;
+	zoneLevel5.level = 5;
+	zoneLevel5.count = 2;
+
+	ObjectConfig base;
+	base.addRandomDwelling(templateLevel7);
+	base.addRandomDwelling(templateNeutral7);
+	base.addRequiredRandomDwelling(templateLevel6);
+	base.addRequiredRandomDwelling(templateLevel5);
+
+	ObjectConfig zone;
+	zone.addRandomDwelling(zoneLevel7);
+	zone.addRequiredRandomDwelling(zoneRemove6);
+	zone.addRequiredRandomDwelling(zoneLevel5);
+
+	auto merged = ObjectConfig::merge(base, zone);
+	ASSERT_EQ(merged.getRandomDwellings().size(), 2u);
+	const auto * level7 = findRandomDwelling(merged, 7, std::nullopt);
+	ASSERT_NE(level7, nullptr);
+	ASSERT_TRUE(level7->rarity.has_value());
+	EXPECT_EQ(*level7->rarity, 1000);
+	const auto * neutral7 = findRandomDwelling(merged, 7, FactionID::NEUTRAL);
+	ASSERT_NE(neutral7, nullptr);
+	ASSERT_TRUE(neutral7->rarity.has_value());
+	EXPECT_EQ(*neutral7->rarity, 10);
+
+	EXPECT_EQ(findRequiredRandomDwelling(merged, 6, std::nullopt), nullptr);
+	const auto * level5 = findRequiredRandomDwelling(merged, 5, std::nullopt);
+	ASSERT_NE(level5, nullptr);
+	EXPECT_EQ(level5->count, 2);
+}
+
+TEST_F(ObjectConfigTest, RandomDwellingsRoundTrip)
+{
+	/*
+	 * Asserts: save then load keeps every randomDwellingLvl field, and empty lists are
+	 * not written as requiredObjects when nothing else is required.
+	 * Pass: common objectLvl8 faction neutral keeps value and rarity; required objectLvl10
+	 * keeps count and guard; a config with only these entries reloads unchanged.
+	 * Fail: a field is dropped or filled in, or the entries return as customObjects.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"commonObjects" : [
+			{ "type" : "randomDwellingLvl", "subtype" : "objectLvl8", "faction" : "neutral", "rmg" : { "value" : 6000, "rarity" : 40 } }
+		],
+		"requiredObjects" : {
+			"randomDwellingLvl" : {
+				"objectLvl10" : { "count" : 2, "guard" : 20000 }
+			}
+		}
+	})");
+
+	JsonNode saved = saveConfig(loaded);
+	saved.setModScope(ModScope::scopeBuiltin());
+	ObjectConfig reloaded;
+	{
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, saved);
+		reloaded.serializeJson(handler, *LIBRARY->objtypeh);
+	}
+
+	EXPECT_THAT(reloaded.getConfiguredObjects(), IsEmpty());
+	EXPECT_THAT(reloaded.getRequiredObjects(), IsEmpty());
+	const auto * common = findRandomDwelling(reloaded, 8, FactionID::NEUTRAL);
+	ASSERT_NE(common, nullptr);
+	ASSERT_TRUE(common->value.has_value());
+	EXPECT_EQ(*common->value, 6000u);
+	ASSERT_TRUE(common->rarity.has_value());
+	EXPECT_EQ(*common->rarity, 40);
+	const auto * required = findRequiredRandomDwelling(reloaded, 10, std::nullopt);
+	ASSERT_NE(required, nullptr);
+	EXPECT_EQ(required->count, 2);
+	ASSERT_TRUE(required->guard.has_value());
+	EXPECT_EQ(*required->guard, 20000u);
+}
+
+TEST_F(ObjectConfigTest, CloseObjectsLoadAllValueForms)
+{
+	/*
+	 * Asserts: closeObjects accepts every requiredObjects value form: a count, a subtype map,
+	 * { count, guard }, spellScroll keyed by spell, and a Pandora box with config.
+	 * Pass: getCloseSet holds warMachineFactory count 1, unicornGlade count 1 guard 10000,
+	 * refugeeCamp count 2 guard 5000, townPortal scroll count 1, and tpBox with its config;
+	 * getRequiredSet stays empty.
+	 * Fail: a form is dropped, lands in the required set, or loses count or guard.
+	 */
+
+	const std::string text = R"({
+		"closeObjects" : {
+			"warMachineFactory" : 1,
+			"creatureGeneratorCommon" : { "unicornGlade" : { "count" : 1, "guard" : 10000 } },
+			"refugeeCamp" : { "count" : 2, "guard" : 5000 },
+			"spellScroll" : { "townPortal" : 1 },
+			"tpBox" : { "count" : 1, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } }
+		}
+	})";
+	const auto input = pandoraBox(text);
+	auto loaded = loadConfig(text);
+
+	EXPECT_TRUE(loaded.getRequiredSet().empty());
+
+	const auto & close = loaded.getCloseSet();
+	ASSERT_TRUE(close.objects.count(warMachineFactory()));
+	EXPECT_EQ(close.objects.at(warMachineFactory()).first, 1);
+	EXPECT_FALSE(close.objects.at(warMachineFactory()).second.has_value());
+
+	ASSERT_TRUE(close.objects.count(unicornGlade()));
+	EXPECT_EQ(close.objects.at(unicornGlade()).first, 1);
+	ASSERT_TRUE(close.objects.at(unicornGlade()).second.has_value());
+	EXPECT_EQ(*close.objects.at(unicornGlade()).second, 10000u);
+
+	ASSERT_TRUE(close.objects.count(refugeeCampType()));
+	EXPECT_EQ(close.objects.at(refugeeCampType()).first, 2);
+	ASSERT_TRUE(close.objects.at(refugeeCampType()).second.has_value());
+	EXPECT_EQ(*close.objects.at(refugeeCampType()).second, 5000u);
+
+	const auto townPortal = spellId("townPortal");
+	ASSERT_TRUE(close.scrolls.count(townPortal));
+	EXPECT_EQ(close.scrolls.at(townPortal).first, 1);
+	EXPECT_FALSE(close.scrolls.at(townPortal).second.has_value());
+
+	ASSERT_TRUE(close.pandoraBoxes.count("tpBox"));
+	EXPECT_EQ(close.pandoraBoxes.at("tpBox").count, 1);
+	EXPECT_FALSE(close.pandoraBoxes.at("tpBox").guard.has_value());
+	EXPECT_EQ(close.pandoraBoxes.at("tpBox").config, input["closeObjects"]["tpBox"]["config"]);
+}
+
+TEST_F(ObjectConfigTest, CloseObjectsIndependentOfRequiredObjects)
+{
+	/*
+	 * Asserts: the same object id under requiredObjects and closeObjects keeps both counts, and
+	 * clearRequiredObjects leaves getCloseSet unchanged.
+	 * Pass: required refugeeCamp count 5, close refugeeCamp count 2; after clearRequiredObjects the
+	 * required set has no objects and the close count is still 2.
+	 * Fail: one count overwrites the other, or clearRequiredObjects clears close objects.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"requiredObjects" : { "refugeeCamp" : 5 },
+		"closeObjects" : { "refugeeCamp" : 2 }
+	})");
+
+	ASSERT_TRUE(loaded.getRequiredSet().objects.count(refugeeCampType()));
+	EXPECT_EQ(loaded.getRequiredSet().objects.at(refugeeCampType()).first, 5);
+	ASSERT_TRUE(loaded.getCloseSet().objects.count(refugeeCampType()));
+	EXPECT_EQ(loaded.getCloseSet().objects.at(refugeeCampType()).first, 2);
+
+	loaded.clearRequiredObjects();
+	EXPECT_TRUE(loaded.getRequiredSet().objects.empty());
+	ASSERT_TRUE(loaded.getCloseSet().objects.count(refugeeCampType()));
+	EXPECT_EQ(loaded.getCloseSet().objects.at(refugeeCampType()).first, 2);
+}
+
+TEST_F(ObjectConfigTest, CloseObjectsRoundTrip)
+{
+	/*
+	 * Asserts: save then load keeps getCloseSet equal, and a config without close entries writes
+	 * no closeObjects key.
+	 * Pass: the reloaded close set equals the loaded one; an empty config's saved JSON has no
+	 * "closeObjects" key.
+	 * Fail: an entry or field is lost, or an empty closeObjects object is written.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"closeObjects" : {
+			"creatureGeneratorCommon" : { "unicornGlade" : { "count" : 1, "guard" : 10000 } },
+			"spellScroll" : { "townPortal" : 1 },
+			"tpBox" : { "count" : 1, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } }
+		}
+	})");
+
+	JsonNode saved = saveConfig(loaded);
+	saved.setModScope(ModScope::scopeBuiltin());
+	ObjectConfig reloaded;
+	{
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, saved);
+		reloaded.serializeJson(handler, *LIBRARY->objtypeh);
+	}
+
+	EXPECT_EQ(reloaded.getCloseSet(), loaded.getCloseSet());
+	EXPECT_TRUE(saveConfig(loaded).Struct().count("closeObjects"));
+
+	ObjectConfig empty;
+	EXPECT_FALSE(saveConfig(empty).Struct().count("closeObjects"));
+}
+
+TEST_F(ObjectConfigTest, CloseObjectsMergeReplacesSameKey)
+{
+	/*
+	 * Asserts: a zone closeObjects entry replaces the template closeObjects entry with the same key
+	 * in each of the three maps; count 0 stays 0; other template close keys are kept; a zone
+	 * requiredObjects entry does not touch a template closeObjects entry with the same id.
+	 * Pass: close refugeeCamp count 0, scholar 3, townPortal 0, dimensionDoor 1, goldBox count 0,
+	 * expBox kept, zoneBox added; required refugeeCamp is 9 and close refugeeCamp stays 0.
+	 * Fail: a template close entry survives its zone replacement, the count-0 entry is dropped, an
+	 * unrelated close entry is lost, or the zone requiredObjects count overwrites closeObjects.
+	 */
+
+	auto base = loadConfig(R"({
+		"closeObjects" : {
+			"refugeeCamp" : 5,
+			"scholar" : 1,
+			"spellScroll" : { "townPortal" : 2, "dimensionDoor" : 1 },
+			"goldBox" : { "count" : 1, "config" : { "resources" : { "gold" : 3333 } } },
+			"expBox" : { "count" : 2, "guard" : 5000, "config" : { "experience" : 7777 } }
+		}
+	})");
+
+	auto zone = loadConfig(R"({
+		"requiredObjects" : { "refugeeCamp" : 9 },
+		"closeObjects" : {
+			"refugeeCamp" : 0,
+			"scholar" : 3,
+			"spellScroll" : { "townPortal" : 0 },
+			"goldBox" : { "count" : 0, "config" : {} },
+			"zoneBox" : { "count" : 1, "config" : { "experience" : 5000 } }
+		}
+	})");
+
+	const auto merged = ObjectConfig::merge(base, zone);
+	const auto & close = merged.getCloseSet();
+
+	ASSERT_TRUE(close.objects.count(refugeeCampType()));
+	EXPECT_EQ(close.objects.at(refugeeCampType()).first, 0);
+	ASSERT_TRUE(close.objects.count(scholarType()));
+	EXPECT_EQ(close.objects.at(scholarType()).first, 3);
+
+	const auto townPortal = spellId("townPortal");
+	const auto dimensionDoor = spellId("dimensionDoor");
+	ASSERT_TRUE(close.scrolls.count(townPortal));
+	EXPECT_EQ(close.scrolls.at(townPortal).first, 0);
+	ASSERT_TRUE(close.scrolls.count(dimensionDoor));
+	EXPECT_EQ(close.scrolls.at(dimensionDoor).first, 1);
+
+	ASSERT_TRUE(close.pandoraBoxes.count("goldBox"));
+	EXPECT_EQ(close.pandoraBoxes.at("goldBox").count, 0);
+	ASSERT_TRUE(close.pandoraBoxes.count("expBox"));
+	EXPECT_EQ(close.pandoraBoxes.at("expBox").count, 2);
+	ASSERT_TRUE(close.pandoraBoxes.count("zoneBox"));
+	EXPECT_EQ(close.pandoraBoxes.at("zoneBox").count, 1);
+
+	ASSERT_TRUE(merged.getRequiredSet().objects.count(refugeeCampType()));
+	EXPECT_EQ(merged.getRequiredSet().objects.at(refugeeCampType()).first, 9);
+	EXPECT_EQ(close.objects.at(refugeeCampType()).first, 0);
 }
 
 }

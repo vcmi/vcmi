@@ -277,18 +277,8 @@ void TurnOrderProcessor::doStartNewDay()
 
 	gameHandler->onNewTurn();
 
-	bool activePlayer = false;
-	for (auto player : actedPlayers)
-	{
-		if (gameHandler->gameInfo().getPlayerState(player)->status == EPlayerStatus::INGAME)
-			activePlayer = true;
-	}
-
-	if(!activePlayer)
-	{
-		gameHandler->gameServer().setState(EServerState::SHUTDOWN);
+	if(gameHandler->checkNoPlayersLeftInGame())
 		return;
-	}
 
 	std::swap(actedPlayers, awaitingPlayers);
 

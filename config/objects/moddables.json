@@ -154,8 +154,16 @@
 			"aiValue" : 0,
 			"removable": true,
 			"layer" : "sail",
+			"cost" : {
+				"wood" : 10,
+				"gold" : 1000
+			},
 			"onboardAssaultAllowed" : true,
 			"onboardVisitAllowed" : true,
+			"previewBackground" : "TPSHIPBK",
+			"dialogTitle" : "@core.jktext.13",
+			"buildButtonTooltip" : "@core.genrltxt.598",
+			"cancelButtonTooltip" : "@core.genrltxt.599",
 			"base" : {
 				"visitableFrom" : [ "+++", "+-+", "+++" ],
 				"mask" : [ "VVV", "VAV" ]

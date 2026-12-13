@@ -78,6 +78,13 @@
     </widget>
    </item>
    <item>
+    <widget class="QProgressBar" name="progressBarDownload">
+     <property name="value">
+      <number>0</number>
+     </property>
+    </widget>
+   </item>
+   <item>
     <layout class="QHBoxLayout" name="horizontalLayoutButtons">
      <item>
       <widget class="QPushButton" name="buttonBack">

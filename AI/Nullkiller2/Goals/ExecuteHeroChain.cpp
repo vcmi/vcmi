@@ -11,8 +11,10 @@
 #include "ExecuteHeroChain.h"
 #include "../AIGateway.h"
 #include "../Engine/Nullkiller.h"
+#include "../Pathfinding/Actions/BoatActions.h"
 #include "../Pathfinding/Actions/DimensionDoorAction.h"
 #include "../Pathfinding/Actions/QuestAction.h"
+#include "../Pathfinding/Actions/TownPortalAction.h"
 
 namespace NK2AI
 {
@@ -21,6 +23,11 @@ using namespace Goals;
 
 namespace
 {
+const CGWhirlpool * whirlpoolAt(const AIGateway * aiGw, const int3 & pos)
+{
+	return dynamic_cast<const CGWhirlpool *>(findObjectOfType(aiGw->cc->getVisitableObjs(pos), Obj::WHIRLPOOL));
+}
+
 bool isDimensionDoorAction(const SpecialAction & action)
 {
 	return dynamic_cast<const AIPathfinding::DimensionDoorAction *>(&action) != nullptr;
@@ -148,6 +155,20 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 {
 	logAi->debug("Executing hero chain towards %s. Path %s", targetName, chainPath.toString());
 
+	// paths of a pass are calculated once, so an earlier task of the pass may build the boat of this chain
+	// or leave its hero in the town this chain casts Town Portal to
+	for(const auto & node : chainPath.nodes)
+	{
+		if(!node.specialAction || node.specialAction->canAct(aiGw->nullkiller.get(), node))
+			continue;
+
+		if(dynamic_cast<const AIPathfinding::BuildBoatAction *>(node.specialAction.get()))
+			throw stalePlanException("Shipyard on the path can no longer build a boat.");
+
+		if(dynamic_cast<const AIPathfinding::TownPortalAction *>(node.specialAction.get()))
+			throw stalePlanException("Town Portal target on the path is occupied by another hero.");
+	}
+
 	aiGw->nullkiller->setActive(chainPath.targetHero, tile);
 	aiGw->nullkiller->setTargetObject(objid);
 	aiGw->nullkiller->objectClusterizer->reset();
@@ -157,7 +178,11 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 	const auto * pathEntrance = findObjectOfType(
 		aiGw->cc->getVisitableObjs(chainPath.targetTile()),
 		Obj::MONOLITH_ONE_WAY_ENTRANCE);
-	if(pathEntrance && (!targetObject || targetObject->id != pathEntrance->id))
+	// a battle or exchange with a hero standing on the entrance does not move the chain hero onto its tile
+	const bool targetHeroOnEntrance = pathEntrance && targetObject && targetObject->ID == Obj::HERO
+		&& targetObject->visitablePos() == pathEntrance->visitablePos();
+	if(pathEntrance
+		&& (!targetObject || (targetObject->id != pathEntrance->id && !targetHeroOnEntrance)))
 	{
 		throw cannotFulfillGoalException(
 			"Hero chain would accidentally enter a one-way portal.");
@@ -283,6 +308,36 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 					}
 				}
 
+				const auto * heroWhirlpool = whirlpoolAt(aiGw, hero->visitablePos());
+				const auto * nodeWhirlpool = whirlpoolAt(aiGw, node->coord);
+				const bool heroOnPreviousNode = i == chainPath.nodes.size() - 1 || hero->visitablePos() == chainPath.nodes[i + 1].coord;
+				const bool heroAlreadyOnNode = i > 0 && hero->visitablePos() == node->coord;
+				// unprotected hero lands on a random tile of the exit whirlpool
+				const bool landedOnNodeWhirlpool = !heroOnPreviousNode && heroWhirlpool && heroWhirlpool == nodeWhirlpool;
+
+				if(heroAlreadyOnNode || landedOnNodeWhirlpool)
+				{
+					if(hero->visitablePos() != node->coord)
+						logAi->trace("AI exited whirlpool at %s but expected at %s", hero->visitablePos().toString(), node->coord.toString());
+					continue;
+				}
+
+				if(heroWhirlpool && nodeWhirlpool && heroWhirlpool != nodeWhirlpool && heroWhirlpool->channel == nodeWhirlpool->channel)
+				{
+					if(!heroOnPreviousNode)
+						throw stalePlanException("Whirlpool sent hero to an exit other than planned.");
+
+					// unprotected hero can not choose the exit, so his pathfinder does not route through whirlpools:
+					// he leaves the one he stands on by visiting it again and the chain continues from where he lands
+					if(!CGWhirlpool::isProtected(hero))
+					{
+						moveHeroToTile(aiGw, hero, hero->visitablePos());
+						if(!heroPtr.isVerified())
+							throw cannotFulfillGoalException("Hero was lost!");
+						continue;
+					}
+				}
+
 				if(node->turns == 0 && node->coord != hero->visitablePos())
 				{
 					auto targetNode = aiGw->nullkiller->getPathsInfo(hero)->getPathInfo(node->coord);
@@ -296,7 +351,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 							hero->getNameTextID(),
 							node->coord.toString());
 
-						throw cannotFulfillGoalException("Hero chain target is no longer reachable.");
+						throw unreachableTargetException("Hero chain target is no longer reachable.");
 					}
 
 					if(targetNode->turns != 0)
@@ -308,34 +363,8 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 							static_cast<int>(targetNode->turns),
 							hero->movementPointsRemaining());
 
-						throw cannotFulfillGoalException("Hero chain target is no longer reachable this turn.");
+						throw unreachableTargetException("Hero chain target is no longer reachable this turn.");
 					}
-				}
-
-				auto findWhirlpool = [&aiGw](const int3 & pos) -> ObjectInstanceID
-				{
-					auto objs = aiGw->cc->getVisitableObjs(pos);
-					auto whirlpool = std::find_if(objs.begin(), objs.end(), [](const CGObjectInstance * o)->bool
-						{
-							return o->ID == Obj::WHIRLPOOL;
-						});
-
-					return whirlpool != objs.end() ? dynamic_cast<const CGWhirlpool *>(*whirlpool)->id : ObjectInstanceID(-1);
-				};
-
-				auto sourceWhirlpool = findWhirlpool(hero->visitablePos());
-				auto targetWhirlpool = findWhirlpool(node->coord);
-				const bool heroAlreadyOnNode = i > 0 && hero->visitablePos() == node->coord;
-				const bool stalledOnWhirlpool = i != chainPath.nodes.size() - 1
-					&& hero->visitablePos() != chainPath.nodes[i + 1].coord
-					&& sourceWhirlpool.hasValue()
-					&& sourceWhirlpool == targetWhirlpool;
-
-				if(heroAlreadyOnNode || stalledOnWhirlpool)
-				{
-					if(hero->visitablePos() != node->coord)
-						logAi->trace("AI exited whirlpool at %s but expected at %s", hero->visitablePos().toString(), node->coord.toString());
-					continue;
 				}
 
 				if(hero->movementPointsRemaining())
@@ -348,16 +377,31 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 							if(!heroPtr.isVerified())
 								throw cannotFulfillGoalException("Hero was lost!");
 
+							// hero stepped onto a whirlpool and was sent to one of its exits, following nodes continue from there
+							if(hero->visitablePos() != node->coord && nodeWhirlpool && whirlpoolAt(aiGw, hero->visitablePos()))
+							{
+								if(i > 0 && !aiGw->nullkiller->getPathsInfo(hero)->getPathInfo(chainPath.nodes[i - 1].coord)->reachable())
+									throw stalePlanException("Whirlpool sent hero to an exit from which the route can not be continued.");
+								continue;
+							}
+
 							if(hero->visitablePos() != node->coord)
 							{
 								logAi->debug(
-									"Hero %s completed an interaction towards %s without occupying the tile. Replanning the remaining route.",
+									"Hero %s completed an interaction towards %s without occupying the tile.",
 									hero->getNameTextID(),
 									node->coord.toString());
 
 								// e.g. quest guard that is still closed or own hero standing on a teleport exit
 								if(aiGw->nullkiller->repeatsIdleInteraction(hero, node->coord))
 									throw cannotFulfillGoalException("Repeated interaction did not move the hero.");
+
+								// picked up resource or defeated monster no longer blocks an intermediate node, retry it
+								if(i > 0 && aiGw->cc->getVisitableObjs(node->coord).empty())
+								{
+									i++;
+									continue;
+								}
 
 								return;
 							}
@@ -459,14 +503,18 @@ std::string ExecuteHeroChain::toString() const
 
 HeroMovementResult ExecuteHeroChain::moveHeroToTile(AIGateway * aiGw, const CGHeroInstance * hero, const int3 & tile)
 {
-	if(tile == hero->visitablePos() && aiGw->cc->getVisitableObjs(hero->visitablePos()).size() < 2)
+	if(tile == hero->visitablePos())
 	{
-		logAi->warn("Why do I want to move hero %s to tile %s? Already standing on that tile! ", hero->getNameTextID(), tile.toString());
-
+		// a repeated visit of the object under the hero during the same turn gives nothing new,
+		// e.g. one-way monolith with occupied exits, shipyard or seer hut with unfulfilled quest
 		if(aiGw->nullkiller->repeatsIdleInteraction(hero, tile))
 			throw cannotFulfillGoalException("Hero keeps targeting the tile it stands on.");
 
-		return HeroMovementResult::COMPLETE;
+		if(aiGw->cc->getVisitableObjs(hero->visitablePos()).size() < 2)
+		{
+			logAi->warn("Why do I want to move hero %s to tile %s? Already standing on that tile! ", hero->getNameTextID(), tile.toString());
+			return HeroMovementResult::COMPLETE;
+		}
 	}
 
 	return aiGw->moveHeroToTile(tile, HeroPtr(hero, aiGw->cc.get()));

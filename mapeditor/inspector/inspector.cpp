@@ -470,7 +470,8 @@ void Inspector::updateProperties(CGCreature * o)
 
 void Inspector::updateProperties(CRewardableObject * o)
 {
-	if(!o)
+	// quest sources get their reward edited as part of the quest (or have none at all)
+	if(!o || dynamic_cast<QuestSource *>(o))
 		return;
 
     BaseInspectorItemDelegate * delegate = nullptr;
@@ -492,11 +493,6 @@ void Inspector::updateProperties(CRewardableObject * o)
 		case MapObjectID::SHRINE_OF_MAGIC_THOUGHT:
 		{
 			delegate = new ShrineDelegate(controller, *o);
-			break;
-		}
-		case MapObjectID::SEER_HUT:
-		case MapObjectID::QUEST_GUARD:	//don't add a reward widget
-		{
 			break;
 		}
 		default:
@@ -526,26 +522,17 @@ void Inspector::updateProperties(CGEvent * o)
 
 void Inspector::updateProperties(QuestSource * o)
 {
-	if(!o)
+	// border guards and gates carry a fixed keymaster quest defined by their colour
+	if(!o || o->ID == MapObjectID::BORDERGUARD || o->ID == MapObjectID::BORDER_GATE)
 		return;
 
 	BaseInspectorItemDelegate * delegate = nullptr;
+	if(dynamic_cast<QuestGuard *>(o) || dynamic_cast<QuestGate *>(o))
+		delegate = new QuestGuardDelegate(controller, *o);
+	else
+		delegate = new QuestSourceDelegate(controller, *o);
 
-	switch(o->ID)
-	{
-		case MapObjectID::SEER_HUT:
-		{
-			delegate = new QuestSourceDelegate(controller, *o);
-			break;
-		}
-		case MapObjectID::QUEST_GUARD:
-		{
-			delegate = new QuestGuardDelegate(controller, *o);
-			break;
-		}
-	}
-	if (delegate)
-		addProperty(QObject::tr("Quest"), PropertyEditorPlaceholder(), delegate, false);
+	addProperty(QObject::tr("Quest"), PropertyEditorPlaceholder(), delegate, false);
 }
 
 void Inspector::updateProperties()

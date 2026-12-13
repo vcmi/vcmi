@@ -470,12 +470,16 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleTo(const Point & size, 
 
 	auto scaled = scaler.acquireResultSurface();
 
-	if (scaled->format && CSDL_Ext::getPalette(scaled)) // fix color keying, because SDL loses it at this point
-		CSDL_Ext::setColorKey(scaled, CSDL_Ext::getPalette(scaled)->colors[0]);
-	else if(scaled->format && CSDL_Ext::getFormat(scaled)->Amask)
-		SDL_SetSurfaceBlendMode(scaled, SDL_BLENDMODE_BLEND);//just in case
-	else
-		CSDL_Ext::setDefaultColorKey(scaled);//just in case
+	// scaled is null for an empty image, only its virtual size is scaled
+	if (scaled)
+	{
+		if (scaled->format && CSDL_Ext::getPalette(scaled)) // fix color keying, because SDL loses it at this point
+			CSDL_Ext::setColorKey(scaled, CSDL_Ext::getPalette(scaled)->colors[0]);
+		else if(scaled->format && CSDL_Ext::getFormat(scaled)->Amask)
+			SDL_SetSurfaceBlendMode(scaled, SDL_BLENDMODE_BLEND);//just in case
+		else
+			CSDL_Ext::setDefaultColorKey(scaled);//just in case
+	}
 
 	auto ret = std::make_shared<SDLImageShared>(scaled);
 	ret->sourceName = sourceName;

@@ -10,6 +10,7 @@
 
 #include "StdInc.h"
 
+#include "GameLibrary.h"
 #include "callback/CBattleCallback.h"
 #include "callback/IGameInfoCallback.h"
 #include "filesystem/Filesystem.h"
@@ -38,11 +39,13 @@ namespace
 		mutable std::mutex mutex;
 		mutable ModelStorage models;
 		float temperature = 1.0;
+		double shootActionWeight = 1.0;
 		uint64_t seed = 0;
 		bool useCreatureSpells = false;
 		std::map<std::string, std::string> paths;
 		std::shared_ptr<ScriptedModel> fallbackModel;
 		std::string fallbackName;
+		double fallbackValueThreshold = -1.3;
 	};
 
 	std::shared_ptr<ModelRepository> InitModelRepository()
@@ -54,13 +57,33 @@ namespace
 		if(json.isStruct())
 		{
 			JsonValidator validator;
-			validator.validate(json, "vcmi:mmaiSettings", "mmai");
+			const auto & schema = validator.getSchema("vcmi:mmaiSettings");
+			JsonUtils::maximize(json, schema);
+			validator.validate(json, schema, "mmai");
+
+			const auto shootWeightOverride = MMAIShootActionWeight();
+			repo->shootActionWeight = shootWeightOverride ? *shootWeightOverride : json["shootActionWeight"].Float();
+			if(repo->shootActionWeight < 1.0)
+			{
+				logAi->warn("MMAI: shootActionWeight is %g; clamping to 1.0", repo->shootActionWeight);
+				repo->shootActionWeight = 1.0;
+			}
+
 			repo->temperature = static_cast<float>(json["temperature"].Float());
 			repo->useCreatureSpells = json["useCreatureSpells"].Bool();
+
+			const auto thresholdOverride = MMAIFallbackValueTrigger();
+			repo->fallbackValueThreshold = thresholdOverride ? *thresholdOverride : json["fallbackValueThreshold"].Float();
 
 			repo->seed = json["seed"].Integer();
 			if(repo->seed == 0)
 				repo->seed = CRandomGenerator::getDefault().nextInt();
+
+			const auto & models = json["models"];
+			if(models.isStruct())
+				for(const auto & [key, node] : models.Struct())
+					if(node.isString())
+						repo->paths.try_emplace(key, node.String());
 
 			for(const auto & [key, node] : json["models"].Struct())
 				repo->paths.try_emplace(key, node.String());
@@ -80,9 +103,18 @@ namespace
 		return repo;
 	}
 
+	/// Settings and models come from MMAI mod, so the repository is rebuilt for every game library
 	const ModelRepository * GetModelRepository()
 	{
-		static const auto repo = InitModelRepository();
+		// no lock: battle start runs on network thread or in GUI events, both under interface mutex
+		static std::shared_ptr<ModelRepository> repo;
+		static uint64_t repoLibraryID = 0; // library IDs start from 1
+
+		if(repoLibraryID != LIBRARY->getInstanceID())
+		{
+			repo = InitModelRepository();
+			repoLibraryID = LIBRARY->getInstanceID();
+		}
 		return repo.get();
 	}
 
@@ -119,7 +151,7 @@ namespace
 				logAi->debug("MMAI: Loading %s model from: %s", currentKey, path);
 				try
 				{
-					model = CreateNNModel(path, repo->temperature, repo->seed);
+					model = CreateNNModel(path, repo->temperature, repo->seed, repo->shootActionWeight);
 					for(const auto & k : keysToAdd)
 					{
 						logAi->debug("MMAI: cache write: %s (%s)", k, path);
@@ -337,7 +369,13 @@ void Router::battleStart(
 		case Schema::ModelType::NN:
 			// XXX: must not call initBattleInterface here
 			bai = CreateBAI(
-				model, env, cb, GetModelRepository()->useCreatureSpells, autocombatPreferences.enableSpellsUsage, autocombatPreferences.enableTacticsUsage
+				model,
+				env,
+				cb,
+				GetModelRepository()->fallbackValueThreshold,
+				GetModelRepository()->useCreatureSpells,
+				autocombatPreferences.enableSpellsUsage,
+				autocombatPreferences.enableTacticsUsage
 			);
 			break;
 		default:

@@ -12,6 +12,7 @@
 
 #include "CGameHandler.h"
 #include "GlobalLobbyProcessor.h"
+#include "IServerLibraryReloader.h"
 #include "LobbyNetPackVisitors.h"
 #include "lobby/LastScenarios.h"
 #include "processors/PlayerMessageProcessor.h"
@@ -29,9 +30,12 @@
 #include "../lib/texts/CompositeTranslator.h"
 #include "../lib/mapping/CMapHeader.h"
 #include "../lib/mapping/ScenarioListEntry.h"
+#include "../lib/mapping/ScenarioMetadata.h"
 #include "../lib/modding/CModHandler.h"
 #include "../lib/modding/ModDescription.h"
 #include "../lib/modding/ModIncompatibility.h"
+#include "../lib/modding/ModManager.h"
+#include "../lib/modding/ModSnapshot.h"
 #include "../lib/rmg/CMapGenOptions.h"
 #include "../lib/serializer/CMemorySerializer.h"
 #include "../lib/serializer/GameConnection.h"
@@ -78,8 +82,9 @@ public:
 	}
 };
 
-CVCMIServer::CVCMIServer(uint16_t port, bool runByClient)
-	: currentClientId(GameConnectionID::FIRST_CONNECTION)
+CVCMIServer::CVCMIServer(uint16_t port, bool runByClient, std::unique_ptr<IServerLibraryReloader> libraryReloader)
+	: libraryReloader(std::move(libraryReloader))
+	, currentClientId(GameConnectionID::FIRST_CONNECTION)
 	, currentPlayerId(PlayerConnectionID::FIRST_HUMAN)
 	, port(port)
 	, runByClient(runByClient)
@@ -88,9 +93,6 @@ CVCMIServer::CVCMIServer(uint16_t port, bool runByClient)
 	logNetwork->trace("CVCMIServer created! UUID: %s", uuid);
 
 	networkHandler = INetworkHandler::createHandler();
-
-	if(state == EServerState::LOBBY)
-		startDiscoveryListener();
 }
 
 CVCMIServer::~CVCMIServer()
@@ -121,6 +123,8 @@ uint16_t CVCMIServer::startAcceptingIncomingConnections(bool listenForConnection
 	{
 		auto srvport = networkServer->start(port);
 		logNetwork->info("Listening for connections at port %d", srvport);
+		if(state == EServerState::LOBBY)
+			startDiscoveryListener();
 		return srvport;
 	}
 	else
@@ -180,11 +184,9 @@ void CVCMIServer::startDiscoveryListener()
 
 void CVCMIServer::stopDiscoveryListener()
 {
+	// the listener is kept, setState restarts it when the server returns to the lobby
 	if(discoveryListener)
-	{
 		discoveryListener->stop();
-		discoveryListener.reset();
-	}
 }
 
 EServerState CVCMIServer::getState() const
@@ -582,6 +584,82 @@ void CVCMIServer::setPlayerConnectedId(PlayerSettings & pset, PlayerConnectionID
 	pset.connectedPlayerIDs.clear();
 	if(player != PlayerConnectionID::PLAYER_AI)
 		pset.connectedPlayerIDs.insert(player);
+}
+
+void CVCMIServer::resetLobbyForReload()
+{
+	auto startInfo = std::make_shared<StartInfo>();
+	startInfo->mode = si->mode;
+	startInfo->difficulty = si->difficulty;
+	startInfo->simturnsInfo = si->simturnsInfo;
+	startInfo->turnTimerInfo = si->turnTimerInfo;
+	startInfo->extraOptionsInfo = si->extraOptionsInfo;
+	si = startInfo;
+
+	mi.reset();
+	announcedMapInfo.reset();
+	battleOnlyModeStartInfo.reset();
+	campaignMap = CampaignScenarioID::NONE;
+	campaignBonus = -1;
+}
+
+bool CVCMIServer::reloadLibrary(const JsonNode & mods, bool exact, const std::string & selectedFile, const std::shared_ptr<GameConnection> & host)
+{
+	assert(libraryReloader);
+
+	MetaString refusal;
+	if(lobbyProcessor)
+		refusal.appendTextID("vcmi.lobby.reloadMods.globalLobby");
+	else if(activeConnections.size() > 1)
+		refusal.appendTextID("vcmi.lobby.reloadMods.otherPlayers");
+
+	if(!refusal.empty())
+	{
+		LobbyShowMessage message;
+		message.message = refusal;
+		host->sendPack(message);
+		return false;
+	}
+
+	const ModSnapshot snapshot = libraryReloader->mods().createSnapshot(mods, exact);
+	try
+	{
+		ScenarioMetadata::throwIfModsIncompatible(mods, exact, snapshot);
+	}
+	catch(const ModIncompatibility & e)
+	{
+		LobbyShowMessage message;
+		message.message.appendRawString(e.getFullErrorMsg());
+		host->sendPack(message);
+		return false;
+	}
+
+	resetLobbyForReload();
+
+	LobbyReloadMods reloadPack;
+	reloadPack.mods = mods;
+	reloadPack.exact = exact;
+	reloadPack.selectedFile = selectedFile;
+	announcePack(reloadPack);
+
+	std::string error;
+	if(libraryReloader->reload(snapshot, error))
+		return true;
+
+	if(error.empty())
+	{
+		updateAndPropagateLobbyState();
+		return false;
+	}
+
+	// clients have reloaded their libraries, so they can not continue with the previous library of this server
+	LobbyShowMessage message;
+	message.message.appendTextID("vcmi.client.errors.modReloadFailure");
+	message.message.replaceRawString(error);
+	host->sendPack(message);
+	host->getConnection()->close();
+	clientDisconnected(host);
+	return false;
 }
 
 void CVCMIServer::updateStartInfoOnMapChange(std::shared_ptr<CMapInfo> mapInfo, std::shared_ptr<CMapGenOptions> mapGenOpts)
@@ -1276,11 +1354,22 @@ bool CVCMIServer::hasBothPlayersAtSameConnection(PlayerColor left, PlayerColor r
 
 void CVCMIServer::applyPack(CPackForClient & pack)
 {
+	applyPackAfter(pack, [](){});
+}
+
+void CVCMIServer::applyPackAfter(CPackForClient & pack, const std::function<void()> & taskBeforeApply)
+{
 	logNetwork->trace("\tSending to all clients: %s", typeid(pack).name());
 	for (const auto & c : activeConnections)
 		c->sendPack(pack);
+	taskBeforeApply();
 	gh->gs->apply(pack);
 	logNetwork->trace("\tApplied on gameState(): %s", typeid(pack).name());
+}
+
+bool CVCMIServer::canSaveGame() const
+{
+	return true;
 }
 
 void CVCMIServer::sendPack(CPackForClient & pack, GameConnectionID connectionID)

@@ -847,9 +847,9 @@ LobbyDatabase * LobbyServer::getDatabase() const
 	return database.get();
 }
 
-NetworkContext & LobbyServer::getNetworkContext()
+INetworkHandler & LobbyServer::getNetworkHandler()
 {
-	return networkHandler->getContext();
+	return *networkHandler;
 }
 
 void LobbyServer::start(uint16_t port)

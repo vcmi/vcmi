@@ -66,7 +66,17 @@ CTreasureInfo::CTreasureInfo()
 CTreasureInfo::CTreasureInfo(ui32 imin, ui32 imax, ui16 idensity)
 	: min(imin), max(imax), density(idensity)
 {
-	
+	sortRange();
+}
+
+void CTreasureInfo::sortRange()
+{
+	// TreasurePlacer draws a pile value from min to max, which fails for an inverted range
+	if(min <= max)
+		return;
+
+	logRmg->warn("Treasure min %d is greater than max %d, swapping them", min, max);
+	std::swap(min, max);
 }
 
 bool CTreasureInfo::operator==(const CTreasureInfo & other) const
@@ -79,6 +89,9 @@ void CTreasureInfo::serializeJson(JsonSerializeFormat & handler)
 	handler.serializeInt("min", min, 0);
 	handler.serializeInt("max", max, 0);
 	handler.serializeInt("density", density, 0);
+
+	if(!handler.saving)
+		sortRange();
 }
 
 namespace rmg
@@ -136,21 +149,23 @@ ZoneOptions::CTownHints::CTownHints()
 void ZoneOptions::CTownHints::serializeJson(JsonSerializeFormat & handler)
 {
 	handler.serializeInt("likeZone", likeZone, NO_ZONE);
-	auto node = handler.getCurrent();
-	if (node["notLikeZone"].isVector())
+	if(handler.saving)
 	{
-		// TODO: Utility to serialize vector of ints?
-		auto notLikeZoneData = handler.enterArray("notLikeZone");
-		notLikeZone.resize(notLikeZoneData.size());
-		for (size_t i = 0; i < notLikeZoneData.size(); ++i)
-		{
-			notLikeZoneData.serializeInt(i, notLikeZone[i]);
-		}
+		if(!notLikeZone.empty())
+			handler.enterArray("notLikeZone").serializeArray(notLikeZone);
+	}
+	else if(handler.getCurrent()["notLikeZone"].isVector())
+	{
+		handler.enterArray("notLikeZone").serializeArray(notLikeZone);
 	}
 	else
 	{
-		notLikeZone.resize(1);
-		handler.serializeInt("notLikeZone", notLikeZone[0], NO_ZONE);
+		// A single zone id may be given instead of a list; no id leaves the list empty
+		TRmgTemplateZoneId zoneId = NO_ZONE;
+		handler.serializeInt("notLikeZone", zoneId, NO_ZONE);
+		notLikeZone.clear();
+		if(zoneId != NO_ZONE)
+			notLikeZone.push_back(zoneId);
 	}
 	handler.serializeInt("relatedToZoneTerrain", relatedToZoneTerrain, NO_ZONE);
 }
@@ -454,6 +469,16 @@ void ZoneOptions::setMatchTerrainToTown(bool value)
 	matchTerrainToTown = value;
 }
 
+bool ZoneOptions::getTownsIgnoreGuards() const
+{
+	return townsIgnoreGuards.value_or(false);
+}
+
+void ZoneOptions::setTownsIgnoreGuards(bool value)
+{
+	townsIgnoreGuards = value;
+}
+
 const ZoneOptions::CTownInfo & ZoneOptions::getPlayerTowns() const
 {
 	return playerTowns;
@@ -530,6 +555,20 @@ void ZoneOptions::serializeJson(JsonSerializeFormat & handler, const CObjectClas
 	}
 
 	handler.serializeBool("townsAreSameType", townsAreSameType, false);
+	if(handler.saving)
+	{
+		if(townsIgnoreGuards)
+		{
+			JsonNode flag(*townsIgnoreGuards);
+			handler.serializeRaw("townsIgnoreGuards", flag, std::nullopt);
+		}
+	}
+	else
+	{
+		const JsonNode & flag = handler.getCurrent()["townsIgnoreGuards"];
+		if(flag.getType() == JsonNode::JsonType::DATA_BOOL)
+			townsIgnoreGuards = flag.Bool();
+	}
 	handler.serializeIdArray("allowedMonsters", monsterTypes);
 	handler.serializeIdArray("bannedMonsters", bannedMonsters);
 	handler.serializeIdArray("allowedTowns", townTypes);
@@ -993,6 +1032,7 @@ void CRmgTemplate::serializeJson(JsonSerializeFormat & handler, const CObjectCla
 	handler.serializeIdArray("enabledHeroes", enabled.heroes);
 
 	handler.serializeFloat("penroseTileScale", penroseTileScale, 1.0f);
+	handler.serializeBool("townsIgnoreGuards", townsIgnoreGuards, false);
 	if(!handler.saving && (penroseTileScale < PenroseTiling::MIN_TILE_SCALE || penroseTileScale > PenroseTiling::MAX_TILE_SCALE))
 	{
 		logRmg->warn("Template %s: penroseTileScale %g is outside [%g, %g], clamping",
@@ -1122,6 +1162,9 @@ void CRmgTemplate::afterLoad(const GameLibrary & library)
 			joining.character.reset();
 		}
 		zone->setMonsterJoining(joining);
+
+		if(!zone->townsIgnoreGuards)
+			zone->setTownsIgnoreGuards(townsIgnoreGuards);
 	}
 
 	for(auto & idAndZone : zones)
@@ -1203,6 +1246,7 @@ void CRmgTemplate::inheritTownProperties(const GameLibrary & library, std::share
 		zone->setPlayerTowns(otherZone->getPlayerTowns());
 		zone->setNeutralTowns(otherZone->getNeutralTowns());
 		zone->setMatchTerrainToTown(otherZone->isMatchTerrainToTown());
+		zone->setTownsIgnoreGuards(otherZone->getTownsIgnoreGuards());
 		zone->setTownHints(otherZone->getTownHints());
 		zone->setTownTypes(otherZone->getTownTypes(library));
 		zone->setBannedTownTypes(otherZone->getBannedTownTypes());

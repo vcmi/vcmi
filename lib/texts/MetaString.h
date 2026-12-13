@@ -148,6 +148,9 @@ public:
 	/// Returns true if current string is empty
 	bool empty() const;
 
+	/// Returns identifiers of all texts that this string refers to
+	const std::vector<std::string> & getTextIDs() const;
+
 	bool operator == (const MetaString & other) const;
 
 	void jsonSerialize(JsonNode & dest) const;

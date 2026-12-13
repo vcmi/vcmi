@@ -13,6 +13,7 @@
 
 #include "TownBuildingInstance.h"
 
+#include "../GameLibrary.h"
 #include "../IGameSettings.h"
 #include "../bonuses/Bonus.h"
 #include "../battle/IBattleInfoCallback.h"
@@ -24,6 +25,7 @@
 #include "../gameState/UpgradeInfo.h"
 #include "../mapping/CCastleEvent.h"
 #include "../mapping/CMap.h"
+#include "../mapObjectConstructors/CommonConstructors.h"
 #include "../CPlayerState.h"
 #include "../StartInfo.h"
 #include "../TerrainHandler.h"
@@ -654,6 +656,21 @@ BoatId CGTownInstance::getBoatType() const
 	return getTown()->getFaction()->boatType;
 }
 
+std::string CGTownInstance::getShipyardDialogTitleTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardDialogTitleTextID();
+}
+
+std::string CGTownInstance::getShipyardBuildButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardBuildButtonTooltipTextID();
+}
+
+std::string CGTownInstance::getShipyardCancelButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardCancelButtonTooltipTextID();
+}
+
 int CGTownInstance::getMarketEfficiency() const
 {
 	if(!hasBuiltResourceMarketplace())
@@ -827,6 +844,14 @@ const CGHeroInstance * CGTownInstance::getGarrisonHero() const
 		return nullptr;
 
 	return cb->getHero(garrisonHero);
+}
+
+bool CGTownInstance::canBeVisitedBy(PlayerColor player, BuildingID building) const
+{
+	if(getOwner() == player)
+		return true;
+
+	return getVisitingHero() && getVisitingHero()->getOwner() == player && rewardableBuildings.count(building);
 }
 
 bool CGTownInstance::armedGarrison() const
@@ -1072,37 +1097,29 @@ void CGTownInstance::serializeJsonOptions(JsonSerializeFormat & handler)
 
 		if(handler.saving)
 		{
-			bool customBuildings = false;
-
+			bool hasDefault = vstd::contains(builtBuildings, BuildingID::DEFAULT);
 			bool hasFort = false;
 
 			for(const BuildingID & id : forbiddenBuildings)
-			{
 				buildingsLIC.none.insert(id.getNum());
-				customBuildings = true;
-			}
 
 			for(const BuildingID & id : builtBuildings)
 			{
-				if(id == BuildingID::DEFAULT)
+				if(id == BuildingID::DEFAULT || getTown()->buildings.at(id)->mode == CBuilding::BUILD_AUTO)
 					continue;
 
-				const auto & building = getTown()->buildings.at(id);
-
-				if(building->mode == CBuilding::BUILD_AUTO)
-					continue;
-
-				if(id == BuildingID::FORT)
+				if(id == BuildingID::FORT && hasDefault)
 					hasFort = true;
-
-				buildingsLIC.all.insert(id.getNum());
-				customBuildings = true;
+				else
+					buildingsLIC.all.insert(id.getNum());
 			}
 
-			if(customBuildings)
+			// maps without "defaultBuildings" field use default buildings only if building list is empty
+			bool legacyDefault = buildingsLIC.all.empty() && buildingsLIC.none.empty();
+			if(!legacyDefault)
 				handler.serializeLIC("buildings", buildingsLIC);
-			else
-				handler.serializeBool("hasFort",hasFort);
+			handler.serializeBool("hasFort", hasFort, false);
+			handler.serializeBool("defaultBuildings", hasDefault, legacyDefault);
 		}
 		else
 		{
@@ -1110,22 +1127,24 @@ void CGTownInstance::serializeJsonOptions(JsonSerializeFormat & handler)
 
 			addBuilding(BuildingID::VILLAGE_HALL);
 
-			if(buildingsLIC.none.empty() && buildingsLIC.all.empty())
+			bool legacyDefault = buildingsLIC.all.empty() && buildingsLIC.none.empty();
+			bool hasDefault = legacyDefault;
+			handler.serializeBool("defaultBuildings", hasDefault, legacyDefault);
+
+			if(hasDefault)
 			{
 				addBuilding(BuildingID::DEFAULT);
 
 				bool hasFort = false;
-				handler.serializeBool("hasFort",hasFort);
+				handler.serializeBool("hasFort", hasFort);
 				if(hasFort)
 					addBuilding(BuildingID::FORT);
 			}
-			else
-			{
-				for(const si32 item : buildingsLIC.none)
-					forbiddenBuildings.insert(BuildingID(item));
-				for(const si32 item : buildingsLIC.all)
-					addBuilding(BuildingID(item));
-			}
+
+			for(const si32 item : buildingsLIC.none)
+				forbiddenBuildings.insert(BuildingID(item));
+			for(const si32 item : buildingsLIC.all)
+				addBuilding(BuildingID(item));
 		}
 	}
 

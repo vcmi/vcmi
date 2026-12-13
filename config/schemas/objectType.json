@@ -51,6 +51,28 @@
 		"name" : {
 			"type" : "string"
 		},
+		"movementAnimation" : {
+			"type" : "object",
+			"additionalProperties" : false,
+			"properties" : {
+				"low" : {
+					"$ref" : "#/definitions/animationRange"
+				},
+				"ascending" : {
+					"$ref" : "#/definitions/animationRange"
+				},
+				"high" : {
+					"$ref" : "#/definitions/animationRange"
+				},
+				"descending" : {
+					"$ref" : "#/definitions/animationRange"
+				},
+				"verticalOffset" : {
+					"type" : "integer",
+					"minimum" : 0
+				}
+			}
+		},
 		"templates" : {
 			"type" : "object",
 			"additionalProperties" : {
@@ -107,8 +129,27 @@
 						"type" : "string",
 						"format" : "soundFile"
 					}
+				},
+				"move" : {
+					"type" : "array",
+					"description" : "Movement sound used by transport objects",
+					"items" : {
+						"type" : "string",
+						"format" : "soundFile"
+					}
 				}
 			}
+		}
+	},
+	"definitions" : {
+		"animationRange" : {
+			"type" : "array",
+			"items" : {
+				"type" : "integer",
+				"minimum" : 0
+			},
+			"minItems" : 2,
+			"maxItems" : 2
 		}
 	}
 }

@@ -28,7 +28,7 @@ public:
 	{
 		std::vector<const CStack *> result;
 		for(const auto & stack : battle()->stacks)
-			if(stack->isSummoned() && stack->alive() && stack->creatureId() == creature)
+			if(stack->isAddedInBattle() && stack->alive() && stack->creatureId() == creature)
 				result.push_back(stack.get());
 		return result;
 	}
@@ -68,6 +68,24 @@ TEST_F(HypnotizeTest, ControllerCanComputeReachabilityOfHypnotizedUnit)
 	EXPECT_TRUE(reachability.isReachable(BattleHex(rightHex + 2)));
 }
 
+TEST_F(HypnotizeTest, HypnotizedUnitIgnoresQuicksandHiddenFromItsController)
+{
+	startGame();
+	startBattle();
+	CStack * hypnotized = addStack(BattleSide::DEFENDER, creatureByName("vcmi-test:testSoulStealer"), BattleHex(rightHex), 10);
+	const CStack * formerAlly = addStack(BattleSide::DEFENDER, creatureByName("vcmi-test:testSoulStealer"), BattleHex(rightHex + 3), 10);
+	// every way out passes the defender's quicksand, which the attacking player that controls the unit can not see
+	const BattleHexArray neighbours = BattleHex(rightHex).getNeighbouringTiles();
+	for(const auto & hex : neighbours)
+		addQuicksand(hex);
+	hypnotize(hypnotized);
+	beginCombat();
+
+	EXPECT_TRUE(attackFrom(hypnotized, formerAlly->getPosition(), BattleHex(rightHex + 2)));
+	EXPECT_NE(hypnotized->getPosition(), BattleHex(rightHex)) << "the unit moves and is stopped by the quicksand";
+	EXPECT_NE(hypnotized->getPosition(), BattleHex(rightHex + 2));
+}
+
 TEST_F(HypnotizeTest, HypnotizedRandomCasterBuffsUnitsOfItsController)
 {
 	startGame();
@@ -78,8 +96,8 @@ TEST_F(HypnotizeTest, HypnotizedRandomCasterBuffsUnitsOfItsController)
 	hypnotize(genie);
 	beginCombat();
 
-	EXPECT_FALSE(act(BattleAction::makeRandomSpellcast(genie, formerAlly->getPosition())));
-	EXPECT_TRUE(act(BattleAction::makeRandomSpellcast(genie, controllerUnit->getPosition())));
+	EXPECT_FALSE(act(BattleAction::makeRandomSpell(genie, formerAlly->getPosition())));
+	EXPECT_TRUE(act(BattleAction::makeRandomSpell(genie, controllerUnit->getPosition())));
 }
 
 TEST_F(HypnotizeTest, HypnotizedShooterIsBlockedByItsFormerAllies)
@@ -107,7 +125,7 @@ TEST_F(HypnotizeTest, HypnotizedShooterPrefersShootingItsFormerAllies)
 	hypnotize(shooter);
 	beginCombat();
 
-	const ActionOption shoot = optionOf(shooter, EActionType::SHOOT);
+	const ActionOption shoot = optionOf(shooter, BattleActionID::RANGED_ATTACK);
 	const int emptyHexPriority = shoot.type->getPriority(*battle(), shoot, *shooter, nullptr);
 
 	EXPECT_LT(shoot.type->getPriority(*battle(), shoot, *shooter, formerAlly), emptyHexPriority);

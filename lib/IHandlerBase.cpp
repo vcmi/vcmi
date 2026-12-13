@@ -33,8 +33,11 @@ void IHandlerBase::registerObject(LibraryLoadContext & context, const std::strin
 	context.lib.identifiersHandler->registerObject(scope, typeName, name, index);
 	for(const auto & compatID : data["compatibilityIdentifiers"].Vector())
 	{
+		// an identifier added by a patch of another mod's object belongs to the patching mod, which used that name before
+		const std::string & compatScope = compatID.getModScope().empty() ? scope : compatID.getModScope();
+
 		if (name != compatID.String())
-			context.lib.identifiersHandler->registerObject(scope, typeName, compatID.String(), index);
+			context.lib.identifiersHandler->registerObject(compatScope, typeName, compatID.String(), index);
 		else
 			logMod->warn("Mod '%s' %s '%s': compatibility identifier has same name as object itself!", scope, typeName, name);
 	}

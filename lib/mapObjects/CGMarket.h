@@ -44,8 +44,11 @@ public:
 
 	std::vector<ArtifactID> artifacts; //available artifacts
 
+	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const override; //reset artifacts for black market every month
 	std::vector<TradeItemBuy> availableItemsIds(EMarketMode mode) const override;
+	MetaString getPopupText(PlayerColor player) const override;
+	std::vector<Component> getPopupComponents(PlayerColor player) const override;
 
 	template <typename Handler> void serialize(Handler &h)
 	{

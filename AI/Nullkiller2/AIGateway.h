@@ -22,6 +22,7 @@
 #include "Engine/Nullkiller.h"
 
 class AsyncRunner;
+class Quest;
 
 namespace NK2AI
 {
@@ -81,6 +82,8 @@ public:
 	ObjectInstanceID destinationTeleport;
 	int3 destinationTeleportPos;
 	std::vector<ObjectInstanceID> teleportChannelProbingList; //list of teleport channel exits that not visible and need to be (re-)explored
+	/// Quests offered to this player during the current visit; a seer may offer its next quest within the same visit
+	std::set<const Quest *> questsOfferedThisVisit;
 
 	AIStatus status;
 	std::string battlename;
@@ -91,6 +94,10 @@ public:
 	ObjectInstanceID selectedObject;
 	/// result of the last adventure spell cast request, set before a waiting caller is released
 	std::atomic<bool> lastAdventureCastSucceeded = true;
+	/// true if the server rejected the last end turn request, set before a waiting caller is released
+	std::atomic<bool> lastEndTurnRejected = false;
+	/// number of requests sent to the server, excluding answers to questions
+	std::atomic<int> sentRequestsCount = 0;
 
 	std::unique_ptr<Nullkiller> nullkiller;
 
@@ -124,6 +131,7 @@ public:
 	void showTavernWindow(const CGObjectInstance * object, const CGHeroInstance * visitor, QuestionID questionID) override;
 	void showThievesGuildWindow(const CGObjectInstance * obj) override;
 	void playerBlocked(int reason, bool start) override;
+	void playerEndsTurn(PlayerColor player) override;
 	void showPuzzleMap() override;
 	void showShipyardDialog(const IShipyard * obj) override;
 	void gameOver(PlayerColor player, const EVictoryLossCheckResult & victoryLossCheckResult) override;
@@ -185,8 +193,6 @@ public:
 	bool makePossibleUpgrades(const CArmedInstance * obj);
 
 	HeroMovementResult moveHeroToTile(int3 dst, const HeroPtr & heroPtr);
-	/// whether the server allows swapping garrison and visiting heroes of the town
-	bool canSwapGarrisonHero(const CGTownInstance * town) const;
 	void buildStructure(const CGTownInstance * t, BuildingID building);
 
 	void lostHero(const HeroPtr & heroPtr) const; //should remove all references to hero (assigned tasks and so on)

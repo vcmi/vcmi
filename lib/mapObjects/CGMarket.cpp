@@ -128,6 +128,17 @@ std::vector<TradeItemBuy> CGBlackMarket::availableItemsIds(EMarketMode mode) con
 	}
 }
 
+void CGBlackMarket::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+{
+	ChangeObjectVisitors clearVisitors(ChangeObjectVisitors::VISITOR_CLEAR, id);
+	gameEvents.sendAndApply(clearVisitors);
+
+	ChangeObjectVisitors scoutMarket(ChangeObjectVisitors::VISITOR_SCOUTED, id, h->id);
+	gameEvents.sendAndApply(scoutMarket);
+
+	CGMarket::onHeroVisit(gameEvents, h);
+}
+
 void CGBlackMarket::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const
 {
 	int resetPeriod = cb->getSettings().getInteger(EGameSettings::MARKETS_BLACK_MARKET_RESTOCK_PERIOD);
@@ -143,6 +154,35 @@ void CGBlackMarket::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & g
 	saa.id = id;
 	saa.arts = gameRandomizer.rollMarketArtifactSet();
 	gameEvents.sendAndApply(saa);
+
+	ChangeObjectVisitors clearVisitors(ChangeObjectVisitors::VISITOR_CLEAR, id);
+	gameEvents.sendAndApply(clearVisitors);
+}
+
+MetaString CGBlackMarket::getPopupText(PlayerColor player) const
+{
+	const auto components = getPopupComponents(player);
+	if(components.empty())
+		return CGMarket::getPopupText(player);
+
+	MetaString result = MetaString::createFromTextID("vcmi.adventureMap.blackMarketOffer");
+	result.replaceTextID(getObjectNameTextID());
+	return result;
+}
+
+std::vector<Component> CGBlackMarket::getPopupComponents(PlayerColor player) const
+{
+	std::vector<Component> result;
+	if(!vstd::contains(cb->getPlayerTeam(player)->scoutedObjects, ObjectInstanceID(id)))
+		return result;
+
+	for(const auto & artifact : artifacts)
+	{
+		if(artifact != ArtifactID::NONE)
+			result.emplace_back(ComponentType::ARTIFACT, artifact);
+	}
+
+	return result;
 }
 
 std::vector<TradeItemBuy> CGUniversity::availableItemsIds(EMarketMode mode) const

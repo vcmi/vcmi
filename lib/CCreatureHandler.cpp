@@ -464,7 +464,7 @@ std::vector<JsonNode> CCreatureHandler::loadLegacyData(LibraryLoadContext & cont
 	std::vector<JsonNode> h3Data;
 	h3Data.reserve(dataSize);
 
-	CLegacyConfigParser parser(TextPath::builtin("DATA/CRTRAITS.TXT"), *context.lib.modh);
+	CLegacyConfigParser parser(TextPath::builtin("DATA/CRTRAITS.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
 
 	parser.endLine(); // header
 
@@ -654,7 +654,7 @@ const std::vector<std::string> & CCreatureHandler::getTypeNames() const
 
 void CCreatureHandler::loadAnimationInfo(LibraryLoadContext & context, std::vector<JsonNode> &h3Data) const
 {
-	CLegacyConfigParser parser(TextPath::builtin("DATA/CRANIM.TXT"), *context.lib.modh);
+	CLegacyConfigParser parser(TextPath::builtin("DATA/CRANIM.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
 
 	parser.endLine(); // header
 	parser.endLine();

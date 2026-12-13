@@ -12,13 +12,16 @@
 #include "../../../lib/battle/CombatValue.h"
 #include "../../../lib/CCreatureHandler.h"
 #include "../../../lib/mapObjects/CGTownInstance.h"
+#include "../../../lib/mapObjects/MiscObjects.h"
 
 namespace NK2AI
 {
 
 void ArmyFormation::rearrangeArmyForWhirlpool(const CGHeroInstance * hero)
 {
-	addSingleCreatureStacks(hero);
+	// protected hero loses no units, so his stacks are kept intact
+	if(!CGWhirlpool::isProtected(hero))
+		addSingleCreatureStacks(hero);
 }
 
 void ArmyFormation::addSingleCreatureStacks(const CGHeroInstance * hero)

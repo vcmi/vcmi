@@ -20,6 +20,7 @@
 #include "../callback/IGameRandomizer.h"
 #include "../callback/EditorCallback.h"
 #include "../texts/CGeneralTextHandler.h"
+#include "../BattleFieldHandler.h"
 #include "../TerrainHandler.h"
 #include "../RoadHandler.h"
 #include "../IGameSettings.h"
@@ -1057,6 +1058,28 @@ bool CGHeroInstance::canCastThisSpell(const spells::Spell * spell) const
 	return !getSourcesForSpell(spell->getId()).empty();
 }
 
+bool CGHeroInstance::isSpellLevelBlocked(const spells::Spell * spell) const
+{
+	const auto levelLimits = getBonusesOfType(BonusType::BLOCK_MAGIC_ABOVE);
+	return !levelLimits->empty() && spell->getLevel() > levelLimits->totalValue();
+}
+
+bool CGHeroInstance::isSpellLevelBlockedOn(const spells::Spell * spell, BattleField terrain) const
+{
+	// bonuses of the special terrain the hero stands on now are replaced by the bonuses of the given terrain
+	BonusList levelLimits;
+	for(const auto & bonus : *getBonusesOfType(BonusType::BLOCK_MAGIC_ABOVE))
+		if(bonus->source != BonusSource::TERRAIN_OVERLAY)
+			levelLimits.push_back(bonus);
+
+	if(terrain != BattleField::NONE)
+		for(const auto & bonus : terrain.getInfo()->bonuses)
+			if(bonus->type == BonusType::BLOCK_MAGIC_ABOVE)
+				levelLimits.push_back(bonus);
+
+	return !levelLimits.empty() && spell->getLevel() > levelLimits.totalValue();
+}
+
 bool CGHeroInstance::canLearnSpell(const spells::Spell * spell, bool allowBanned) const
 {
 	if(!hasSpellbook())
@@ -1548,19 +1571,16 @@ CBonusSystemNode & CGHeroInstance::whereShouldBeAttached(CGameState & gs)
 		return CArmedInstance::whereShouldBeAttached(gs);
 }
 
-int CGHeroInstance::movementPointsAfterEmbark(int MPsBefore, int basicCost, bool disembark, const TurnInfo * ti) const
+int CGHeroInstance::movementPointsAfterEmbark(int MPsBefore, int basicCost, EPathfindingLayer sourceLayer, EPathfindingLayer destinationLayer, const TurnInfo * ti) const
 {
-	if(!ti->hasFreeShipBoarding())
-		return 0; // take all MPs by default
-	
-	auto boatLayer = inBoat() ? getBoat()->layer : EPathfindingLayer::SAIL;
+	const bool usesAirship = sourceLayer == EPathfindingLayer::AVIATE || destinationLayer == EPathfindingLayer::AVIATE;
+	const bool hasFreeBoarding = ti->hasFreeShipBoarding(usesAirship ? EPathfindingLayer::AVIATE : EPathfindingLayer::SAIL);
+	if(!hasFreeBoarding)
+		return 0;
 
-	if(boatLayer == EPathfindingLayer::AVIATE)
-		return 0; // boarding an airship takes all MPs, can be extended to support airship boarding bonuses (similar to hasFreeShipBoarding)
-
-	int mp1 = ti->getMaxMovePoints(disembark ? EPathfindingLayer::LAND : boatLayer);
-	int mp2 = ti->getMaxMovePoints(disembark ? boatLayer : EPathfindingLayer::LAND);
-	int ret = static_cast<int>((MPsBefore - basicCost) * static_cast<double>(mp1) / mp2);
+	const int sourceMaxMovePoints = ti->getMaxMovePoints(sourceLayer);
+	const int destinationMaxMovePoints = ti->getMaxMovePoints(destinationLayer);
+	const int ret = static_cast<int>((MPsBefore - basicCost) * static_cast<double>(destinationMaxMovePoints) / sourceMaxMovePoints);
 	return ret;
 }
 

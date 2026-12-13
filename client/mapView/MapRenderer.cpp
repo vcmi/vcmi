@@ -423,8 +423,9 @@ std::shared_ptr<CAnimation> MapRendererObjects::getBodyAnimation(const CGObjectI
 	bool generateMovementGroups = (info->id == Obj::BOAT) || (info->id == Obj::HERO);
 
 	EImageBlitMode mode = EImageBlitMode::WITH_SHADOW;
+	// objects that can not be owned, e.g. decorations that reuse a dwelling image, do not show the flag at all
 	if(objectIsSplitIntoLayers(obj))
-		mode = objectIsFlaggable(obj) ? EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR : EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY;
+		mode = EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR;
 
 	// Boat appearance files only contain single, unanimated image
 	// proper boat animations are actually in different file
@@ -442,7 +443,7 @@ std::shared_ptr<CAnimation> MapRendererObjects::getShadowAnimation(const CGObjec
 	if(!objectIsSplitIntoLayers(obj) || info->animationFile.empty())
 		return nullptr;
 
-	return getAnimation(info->animationFile, false, objectIsFlaggable(obj) ? EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR : EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION);
+	return getAnimation(info->animationFile, false, EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR);
 }
 
 std::shared_ptr<CAnimation> MapRendererObjects::getColorOverlayAnimation(const CGObjectInstance * obj)
@@ -554,7 +555,7 @@ std::shared_ptr<IImage> MapRendererObjects::getImageToRender(const IMapRendererC
 	return animation->getImage(frameIndex, groupIndex);
 }
 
-void MapRendererObjects::renderImage(IMapRendererContext & context, Canvas & target, const int3 & coordinates, const CGObjectInstance * object, const std::shared_ptr<IImage>& image, double transparencyFactor, bool applyOwnerColor)
+void MapRendererObjects::renderImage(IMapRendererContext & context, Canvas & target, const int3 & coordinates, const CGObjectInstance * object, const std::shared_ptr<IImage>& image, double transparencyFactor, bool applyOwnerColor, const Point & imageOffset)
 {
 	if(!image)
 		return;
@@ -574,7 +575,7 @@ void MapRendererObjects::renderImage(IMapRendererContext & context, Canvas & tar
 			image->setOverlayColor(graphics->neutralColor);
 	}
 
-	Point offsetPixels = context.objectImageOffset(object->id, coordinates);
+	Point offsetPixels = context.objectImageOffset(object->id, coordinates) + imageOffset;
 
 	if ( offsetPixels.x < image->dimensions().x && offsetPixels.y < image->dimensions().y)
 	{
@@ -597,7 +598,7 @@ void MapRendererObjects::renderObject(IMapRendererContext & context, Canvas & ta
 	renderImage(context, target, coordinates, instance, images[LAYER_BODY], transparencyFactor, images[LAYER_COLOR_OVERLAY] == nullptr);
 
 	for(auto layer : {LAYER_COLOR_OVERLAY, LAYER_FLAG, LAYER_OVERLAY})
-		renderImage(context, target, coordinates, instance, images[layer], transparencyFactor);
+		renderImage(context, target, coordinates, instance, images[layer], transparencyFactor, true, layer == LAYER_FLAG ? context.objectFlagOffset(instance->id) : Point());
 }
 
 void MapRendererObjects::renderGround(IMapRendererContext & context, Canvas & target, const int3 & coordinates)
@@ -616,8 +617,8 @@ void MapRendererObjects::renderGround(IMapRendererContext & context, Canvas & ta
 
 void MapRendererObjects::renderTile(IMapRendererContext & context, Canvas & target, const int3 & coordinates)
 {
-	const CGObjectInstance * activeHero = nullptr;
-	bool activeHeroCovered = false;
+	const CGObjectInstance * topObject = nullptr;
+	bool topObjectCovered = false;
 
 	MapObjectDrawOrder::drawTile(context.getObjects(coordinates), coordinates,
 		[&](ObjectInstanceID objectID)
@@ -640,18 +641,18 @@ void MapRendererObjects::renderTile(IMapRendererContext & context, Canvas & targ
 		},
 		[&](const CGObjectInstance * object)
 		{
-			if(context.isActiveHero(object))
-				activeHero = object;
-			else if(activeHero)
-				activeHeroCovered = true;
+			if(context.isObjectOnTop(object))
+				topObject = object;
+			else if(topObject)
+				topObjectCovered = true;
 
 			renderObject(context, target, coordinates, object);
 		});
 
-	// Like H3, draw the active hero a second time on top of the objects that cover him,
-	// so he stays visible behind obstacles - e.g. a town, or anything he flies over
-	if(activeHeroCovered)
-		renderObject(context, target, coordinates, activeHero, activeHeroTransparency);
+	// Preserve H3 rendering by redrawing a covered active hero translucently above obstacles.
+	// Objects that fly above obstacles use the same second pass, but remain fully opaque.
+	if(topObjectCovered)
+		renderObject(context, target, coordinates, topObject, context.isActiveHero(topObject) ? activeHeroTransparency : 1.0);
 }
 
 void MapRendererObjects::prepareFrame()

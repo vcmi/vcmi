@@ -43,6 +43,8 @@ public:
 
 	static const BonusCustomSubtype heroMovementLand; // 1
 	static const BonusCustomSubtype heroMovementSea; // 0
+	static const BonusCustomSubtype shipBoardingSail; // 1
+	static const BonusCustomSubtype shipBoardingAviate; // 3
 
 	static const BonusCustomSubtype visionsMonsters; // 0
 	static const BonusCustomSubtype visionsHeroes; // 1

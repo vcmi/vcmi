@@ -13,7 +13,7 @@
 #include "CBattleCallback.h"
 #include "IGameActionCallback.h"
 
-class IBattleEventsReceiver;
+class IBattlePacksReceiver;
 
 class DLL_LINKAGE CCallback final : public CPlayerSpecificInfoCallback, public CBattleCallback, public IGameActionCallback
 {

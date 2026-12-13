@@ -14,19 +14,25 @@
 class CGTownInstance;
 
 class CButton;
+class CLabel;
 class CreatureCostBox;
 class CreaturePurchaseCard;
-class CFilledTexture;
 
-class QuickRecruitmentWindow : public CWindowObject
+class QuickRecruitmentWindow : public CStatusbarWindow
 {
 public:
-	int getAvailableCreatures();
 	void updateAllSliders();
-	QuickRecruitmentWindow(const CGTownInstance * townd, Rect startupPosition);
+	void showAll(Canvas & to) override;
+	QuickRecruitmentWindow(const CGTownInstance * town);
 
 private:
-	void initWindow(Rect startupPosition);
+	static constexpr int MAX_CREATURES = 8;
+	static constexpr int CARD_WIDTH = 100;
+	static constexpr int CARD_SPACING = 8;
+
+	static int getAvailableCreatureCount(const CGTownInstance * town);
+	static ImagePath getBackgroundName(const CGTownInstance * town);
+	int getAvailableCreatures() const;
 
 	void setButtons();
 	void setCancelButton();
@@ -35,16 +41,14 @@ private:
 
 	void setCreaturePurchaseCards();
 
-	void maxAllCards(std::vector<std::shared_ptr<CreaturePurchaseCard>> cards);
-	void maxAllSlidersAmount(std::vector<std::shared_ptr<CreaturePurchaseCard>> cards);
+	void maxAllCards();
 	void purchaseUnits();
 
 	const CGTownInstance * town;
 	std::shared_ptr<CButton> maxButton;
 	std::shared_ptr<CButton> buyButton;
 	std::shared_ptr<CButton> cancelButton;
+	std::shared_ptr<CLabel> title;
 	std::shared_ptr<CreatureCostBox> totalCost;
 	std::vector<std::shared_ptr<CreaturePurchaseCard>> cards;
-	std::shared_ptr<CFilledTexture> backgroundTexture;
-	std::shared_ptr<CPicture> costBackground;
 };

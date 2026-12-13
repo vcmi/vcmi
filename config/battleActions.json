@@ -1,0 +1,58 @@
+{
+	"wait" : {
+		"index" : 6,
+		"script" : "waitAction",
+		"turnStatus" : "waiting"
+	},
+	"defend" : {
+		"index" : 7,
+		"script" : "defendAction",
+		"turnStatus" : "defended"
+	},
+	"move" : {
+		"index" : 5,
+		"script" : "moveAction",
+		"priority" : 10,
+		"tacticsAction" : true
+	},
+	"rangedAttack" : {
+		"index" : 9,
+		"script" : "rangedAttackAction"
+	},
+	"meleeAttack" : {
+		"index" : 8,
+		"script" : "meleeAttackAction",
+		"priority" : 7
+	},
+	"meleeAttackAndReturn" : {
+		"index" : 15,
+		"script" : "meleeAttackAndReturnAction",
+		"trigger" : { "type" : "RETURN_AFTER_STRIKE" },
+		"priority" : 5
+	},
+	"longWeaponAttack" : {
+		"index" : 16,
+		"script" : "longWeaponAttackAction",
+		"trigger" : { "type" : "LONG_WEAPON" },
+		"priority" : 6
+	},
+	"catapult" : {
+		"index" : 10,
+		"script" : "catapultAction",
+		"trigger" : { "type" : "CATAPULT" },
+		"priority" : 11
+	},
+	"heal" : {
+		"index" : 13,
+		"script" : "healAction",
+		"trigger" : { "type" : "HEALER" },
+		"priority" : 12
+	},
+	"randomSpell" : {
+		"index" : 17,
+		"script" : "randomSpellAction",
+		"trigger" : { "type" : "RANDOM_SPELLCASTER" },
+		"priority" : 2,
+		"usesUnitSpellcast" : true
+	}
+}
