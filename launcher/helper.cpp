@@ -249,12 +249,9 @@ public:
 	void handleActivityResult(int req, int res, const QAndroidJniObject &data) override
 	{
 		auto cb = std::exchange(onDone, {}); // guarantee single-use
-		if(!cb)
-			return;
-
 		if(req != kFolderPickerReqCode || res != -1 /*RESULT_OK*/ || !data.isValid())
 		{
-			QMetaObject::invokeMethod(qApp, [cb]{ if (cb) cb({}); }, Qt::QueuedConnection);
+			QMetaObject::invokeMethod(qApp, [cb]{ cb({}); }, Qt::QueuedConnection);
 			return;
 		}
 
@@ -269,7 +266,7 @@ public:
 		cr.callMethod<void>("takePersistableUriPermission", "(Landroid/net/Uri;I)V", uri.object<jobject>(), jint(1 | 2));
 
 		// Bounce back to Qt thread
-		QMetaObject::invokeMethod(qApp, [cb, pickedTree]{ if (cb) cb(pickedTree); }, Qt::QueuedConnection);
+		QMetaObject::invokeMethod(qApp, [cb, pickedTree]{ cb(pickedTree); }, Qt::QueuedConnection);
 	}
 };
 
@@ -291,12 +288,10 @@ void nativeFolderPicker(QWidget *parent, std::function<void(QString)>&& cb)
 	intent.callObjectMethod("addFlags", "(I)Landroid/content/Intent;", intentFlags());
 
 	QtAndroid::startActivity(intent, kFolderPickerReqCode, &g_receiver);
-
 #elif defined(VCMI_IOS)
 	SelectDirectory iosDirectorySelector;
 	const QString dir = iosDirectorySelector.getExistingDirectory();
 	cb(dir);
-
 #else
 	const QString dir = QFileDialog::getExistingDirectory(parent, {}, {}, QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
 	cb(dir);
