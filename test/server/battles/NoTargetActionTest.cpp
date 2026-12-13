@@ -12,11 +12,14 @@
 #include "BattleTestFixture.h"
 
 #include "../../../lib/CPlayerState.h"
+#include "../../../lib/IGameSettings.h"
 #include "../../../lib/battle/BattleAction.h"
 #include "../../../lib/battle/actions/BattleActionType.h"
 #include "../../../lib/bonuses/Bonus.h"
 #include "../../../lib/gameState/CGameState.h"
+#include "../../../lib/json/JsonNode.h"
 #include "../../../lib/mapObjects/CGHeroInstance.h"
+#include "../../../lib/mapping/CMap.h"
 #include "../../../server/CGameHandler.h"
 #include "../../../server/activities/ActivityProcessor.h"
 #include "../../../server/activities/BattleActivities.h"
@@ -223,6 +226,40 @@ TEST_F(NoTargetActionTest, retreatIsRefusedWhenFleeingIsForbidden)
 	EXPECT_FALSE(act(BattleAction::makeRetreat(BattleSide::ATTACKER)));
 	EXPECT_EQ(gameState()->currentBattles.size(), 1u);
 }
+
+class BattleRoundLimitTest : public NoTargetActionTest, public ::testing::WithParamInterface<bool>
+{
+};
+
+TEST_P(BattleRoundLimitTest, endsAfterTheLastAllowedRound)
+{
+	const bool canRetreat = GetParam();
+	const int roundLimit = 2;
+	startGame();
+	gameState()->getMap().overrideGameSetting(EGameSettings::COMBAT_MAX_ROUNDS, JsonNode(roundLimit));
+	startBattle();
+	addBattleActivity();
+	if(!canRetreat)
+		attackerSideHero->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::BATTLE_CAN_FLEE, BonusSource::OTHER, -1, BonusSourceID()));
+
+	beginCombat();
+	ASSERT_EQ(battle()->getRound(), 1);
+
+	int lastPlayedRound = 0;
+	while(server.battleResults.empty() && battle()->getRound() <= roundLimit)
+	{
+		lastPlayedRound = battle()->getRound();
+		const auto * active = battle()->battleActiveUnit();
+		ASSERT_NE(active, nullptr);
+		ASSERT_TRUE(act(BattleAction::makeDefend(active)));
+	}
+	EXPECT_EQ(lastPlayedRound, roundLimit);
+	ASSERT_EQ(server.battleResults.size(), 1u);
+	EXPECT_EQ(server.battleResults.front().winner, BattleSide::DEFENDER);
+	EXPECT_EQ(server.battleResults.front().result, canRetreat ? EBattleResult::ESCAPE : EBattleResult::NORMAL);
+}
+
+INSTANTIATE_TEST_SUITE_P(RetreatPermission, BattleRoundLimitTest, ::testing::Bool());
 
 TEST_F(NoTargetActionTest, surrenderPaysGoldAndEndsBattleWithEnemyAsWinner)
 {

@@ -125,6 +125,8 @@ public:
 	/// Versions 0..5 are emittable; higher values throw at build() time.
 	TinyH3MBuilder & hotaVersion(uint32_t version);
 
+	TinyH3MBuilder & combatRoundLimit(int32_t limit);
+
 	/// Mark a player as both human- and computer-playable. Required for any
 	/// object that ownership-validates against canAnyonePlay (towns, heroes).
 	TinyH3MBuilder & playerActive(PlayerColor color);
@@ -423,6 +425,7 @@ private:
 	EMapDifficulty mapDifficulty = EMapDifficulty::NORMAL;
 	uint8_t        mapAllowedDifficulties = 31;
 	uint8_t        mapHeroLevelLimit = 0;
+	int32_t        mapCombatRoundLimit = -1;
 
 	std::array<bool, 8> playerEnabled{};
 	std::array<uint32_t, 8> playerFactionMask = {~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u};

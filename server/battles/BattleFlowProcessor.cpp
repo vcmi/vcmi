@@ -15,14 +15,18 @@
 #include "../CGameHandler.h"
 #include "../TurnTimerHandler.h"
 
+#include "../../lib/CPlayerState.h"
 #include "../../lib/CStack.h"
+#include "../../lib/IGameSettings.h"
 #include "../../lib/battle/CBattleInfoCallback.h"
 #include "../../lib/battle/IBattleState.h"
 #include "../../lib/battle/actions/AutomaticActions.h"
 #include "../../lib/bonuses/BonusParameters.h"
 #include "../../lib/callback/GameRandomizer.h"
+#include "../../lib/callback/IGameInfoCallback.h"
 #include "../../lib/entities/building/TownFortifications.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
+#include "../../lib/networkPacks/PacksForClient.h"
 #include "../../lib/networkPacks/PacksForClientBattle.h"
 #include "../../lib/spells/BonusCaster.h"
 #include "../../lib/spells/ISpellMechanics.h"
@@ -156,6 +160,34 @@ void BattleFlowProcessor::startNextRound(const CBattleInfoCallback & battle, boo
 	}
 }
 
+bool BattleFlowProcessor::endBattleIfRoundLimitReached(const CBattleInfoCallback & battle)
+{
+	const auto & gameInfo = gameHandler->gameInfo();
+	const auto maxRounds = gameInfo.getSettings().getInteger(EGameSettings::COMBAT_MAX_ROUNDS);
+	if(maxRounds <= 0 || battle.battleGetRound() < maxRounds)
+		return false;
+
+	logGlobal->warn("Battle reached its round limit of %d rounds", maxRounds);
+
+	const bool canRetreat = battle.battleCanFlee(battle.sideToPlayer(BattleSide::ATTACKER));
+	for(const auto side : {BattleSide::ATTACKER, BattleSide::DEFENDER})
+	{
+		const auto player = battle.sideToPlayer(side);
+		const auto * playerState = gameInfo.tryGetPlayerState(player);
+		if(!playerState || !playerState->isHuman())
+			continue;
+
+		InfoWindow notification;
+		notification.player = player;
+		notification.text.appendTextID(canRetreat ? "vcmi.battle.roundLimit.retreat" : "vcmi.battle.roundLimit.defeat");
+		notification.text.replaceNumber(maxRounds);
+		gameHandler->showInfoDialog(&notification);
+	}
+
+	owner->setBattleResult(battle, canRetreat ? EBattleResult::ESCAPE : EBattleResult::NORMAL, BattleSide::DEFENDER);
+	return true;
+}
+
 const CStack * BattleFlowProcessor::getNextStack(const CBattleInfoCallback & battle)
 {
 	std::vector<battle::Units> q;
@@ -212,6 +244,9 @@ void BattleFlowProcessor::activateNextStack(const CBattleInfoCallback & battle)
 		// or frozen - keep starting new rounds, as H3 does, until an effect expires and some unit can act
 		while (!next)
 		{
+			if(endBattleIfRoundLimitReached(battle))
+				return;
+
 			startNextRound(battle, false);
 
 			// round start triggers (e.g. damage-over-time battle event scripts) may have killed the last
