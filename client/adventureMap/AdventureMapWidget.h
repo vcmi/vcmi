@@ -68,7 +68,7 @@ class AdventureMapWidget : public InterfaceObjectConfigurable
 	void updateMapLayerButtonsHelp();
 	void updateMapLayerButtonIcon();
 public:
-	explicit AdventureMapWidget( std::shared_ptr<AdventureMapShortcuts> shortcuts );
+	explicit AdventureMapWidget(std::shared_ptr<AdventureMapShortcuts> shortcuts, std::shared_ptr<MapView> mapView = nullptr);
 
 	std::shared_ptr<CHeroList> getHeroList();
 	std::shared_ptr<CTownList> getTownList();

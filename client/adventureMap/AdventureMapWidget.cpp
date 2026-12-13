@@ -39,9 +39,10 @@
 #include "../../lib/entities/ResourceTypeHandler.h"
 #include "../../lib/MapLayerHandler.h"
 
-AdventureMapWidget::AdventureMapWidget( std::shared_ptr<AdventureMapShortcuts> shortcuts )
-	: shortcuts(shortcuts)
-	, mapLevel(0)
+AdventureMapWidget::AdventureMapWidget(std::shared_ptr<AdventureMapShortcuts> shortcuts, std::shared_ptr<MapView> mapView)
+	: mapLevel(mapView ? mapView->getMapLevel() : 0)
+	, mapView(std::move(mapView))
+	, shortcuts(std::move(shortcuts))
 {
 	pos.x = pos.y = 0;
 	pos.w = ENGINE->screenDimensions().x;
@@ -61,7 +62,7 @@ AdventureMapWidget::AdventureMapWidget( std::shared_ptr<AdventureMapShortcuts> s
 	REGISTER_BUILDER("adventurePlayerTexture",      &AdventureMapWidget::buildTexturePlayerColored);
 	REGISTER_BUILDER("adventureResourceAdditional", &AdventureMapWidget::buildResourceAdditional  );
 
-	for (const auto & entry : shortcuts->getShortcuts())
+	for(const auto & entry : this->shortcuts->getShortcuts())
 		addShortcut(entry.shortcut, entry.callback);
 
 	const JsonNode config(JsonPath::builtin(pos.w < pos.h && settings["video"]["allowPortrait"].Bool() ? "config/widgets/adventureMapPortrait.json" : "config/widgets/adventureMap.json"));
@@ -230,7 +231,10 @@ std::shared_ptr<CIntObject> AdventureMapWidget::buildMapContainer(const JsonNode
 std::shared_ptr<CIntObject> AdventureMapWidget::buildMapGameArea(const JsonNode & input)
 {
 	Rect area = readTargetArea(input["area"]);
-	mapView = std::make_shared<MapView>(area.topLeft(), area.dimensions());
+	if(mapView)
+		mapView = std::make_shared<MapView>(area.topLeft(), area.dimensions(), *mapView);
+	else
+		mapView = std::make_shared<MapView>(area.topLeft(), area.dimensions());
 	return mapView;
 }
 
