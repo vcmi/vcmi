@@ -184,7 +184,7 @@
 <context>
     <name>CDownloadManager</name>
     <message>
-        <location filename="../modManager/cdownloadmanager_moc.cpp" line="171"/>
+        <location filename="../modManager/cdownloadmanager_moc.cpp" line="188"/>
         <source>Failed to copy file %1</source>
         <translation>Misslyckades att kopiera filen %1</translation>
     </message>
@@ -243,31 +243,31 @@
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="428"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="573"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="609"/>
         <source>Uninstall</source>
         <translation>Avinstallera</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="459"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="563"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="599"/>
         <source>Enable</source>
         <translation>Aktivera</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="490"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="558"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="594"/>
         <source>Disable</source>
         <translation>Inaktivera</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="397"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="578"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="614"/>
         <source>Update</source>
         <translation>Uppdatera</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="521"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="568"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="604"/>
         <source>Install</source>
         <translation>Installera</translation>
     </message>
@@ -287,14 +287,14 @@
         <translation>Avbryt åtgärd</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="352"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="358"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="388"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="394"/>
         <source>Installed version</source>
         <translation>Installerad version</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="353"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="360"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="389"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="396"/>
         <source>Latest version</source>
         <translation>Senaste versionen</translation>
     </message>
@@ -303,33 +303,33 @@
         <translation type="vanished">Storlek</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="369"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="405"/>
         <source>Download size</source>
         <translation>Nedladdningsstorlek</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="371"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="407"/>
         <source>Authors</source>
         <translation>Författare</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="374"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="410"/>
         <source>License</source>
         <translation>Licens</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="377"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="413"/>
         <source>Contact</source>
         <translation>Kontakt</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="391"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="427"/>
         <source>Compatibility</source>
         <translation>Kompatibilitet</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="393"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="395"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="429"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="431"/>
         <source>Required VCMI version</source>
         <translation>VCMI-version som krävs</translation>
     </message>
@@ -342,9 +342,9 @@
         <translation type="vanished">vänligen uppdatera modd</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="216"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1200"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1205"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="252"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1242"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1247"/>
         <source>mods repository index</source>
         <translation>Index över moddförråd (repon)</translation>
     </message>
@@ -361,8 +361,8 @@
         <translation type="vanished">eller nyare</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="397"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="399"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="433"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="435"/>
         <source>Supported VCMI versions</source>
         <translation>VCMI-versioner som stöds</translation>
     </message>
@@ -371,12 +371,12 @@
         <translation type="vanished">Språk</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="429"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="465"/>
         <source>Required mods</source>
         <translation>Moddar som krävs</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="430"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="466"/>
         <source>Conflicting mods</source>
         <translation>Moddkonflikter</translation>
     </message>
@@ -397,27 +397,27 @@
         <translation type="vanished">Detta är en undermodd/submodd och den kan inte installeras eller avinstalleras separat från sin huvudmodd</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="457"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="493"/>
         <source>Notes</source>
         <translation>Anteckningar</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="540"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="576"/>
         <source>Context menu</source>
         <translation>Kontextmeny</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="583"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="619"/>
         <source>Open directory</source>
         <translation>Öppna mapp</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="588"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="624"/>
         <source>Open repository</source>
         <translation>Öppna förråd (repo)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../modManager/cmodlistview_moc.cpp" line="885"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="921"/>
         <source>Downloading %n mods. %p% (%v MB out of %m MB) finished</source>
         <translation>
             <numerusform>Hämtar %n modd. %p% (%v MB av %m MB) slutfört</numerusform>
@@ -425,22 +425,22 @@
         </translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="887"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="923"/>
         <source>Downloading %1. %p% (%v MB out of %m MB) finished</source>
         <translation>Laddar ner %1. %p% (%v MB utav %m MB) slutfört</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="922"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="958"/>
         <source>Extracting content.zip (%1/%2) for %3</source>
         <translation>Extraherar innehåll.zip (%1/%2) för %3</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="929"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="965"/>
         <source>Download failed</source>
         <translation>Nedladdning misslyckades</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="930"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="966"/>
         <source>Unable to download all files.
 
 Encountered errors:
@@ -461,7 +461,7 @@ Install successfully downloaded?</source>
 Installation framgångsrikt nedladdad?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1165"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1207"/>
         <source>Failed to install file %1.
 Reason: %2.
 Please report this issue to developers</source>
@@ -470,69 +470,69 @@ Orsak: %2.
 Vänligen rapportera detta problem till utvecklarna</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1283"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1325"/>
         <source>Installing Heroes Chronicles</source>
         <translation>Installerar Heroes Chronicles</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1315"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1357"/>
         <source>Extracting error!</source>
         <translation>Extraheringsfel!</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1317"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1359"/>
         <source>Invalid file selected</source>
         <translation>Ogiltig fil vald</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1317"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1359"/>
         <source>You have to select a Heroes Chronicles installer file!</source>
         <translation>Du måste välja en installationsfil för Heroes Chronicles!</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1449"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1491"/>
         <source>Save exists</source>
         <translation>Sparfilen finns redan</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1450"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1492"/>
         <source>Save &apos;%1&apos; already exists. Do you want to overwrite it?</source>
         <translation>Sparfilen &apos;%1&apos; finns redan. Vill du skriva över den?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1470"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1512"/>
         <source>Failed to import saves from %1.
 Reason: %2</source>
         <translation>Det gick inte att importera sparfiler från %1.
 Orsak: %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1483"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1525"/>
         <source>Success</source>
         <translation>Lyckades</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1483"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1525"/>
         <source>Imported %1 save files</source>
         <translation>%1 sparfiler har importerats</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1521"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1563"/>
         <source>Installing mod %1</source>
         <translation>Installerar modd %1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1552"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1594"/>
         <source>%1 requires: %2</source>
         <translation>%1 kräver: %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1555"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1597"/>
         <source>Failed to enable mod</source>
         <translation>Misslyckades med att aktivera modd</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1556"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1598"/>
         <source>One or more installed mods could not be enabled:
 
 %1</source>
@@ -541,12 +541,12 @@ Orsak: %2</translation>
 %1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1570"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1612"/>
         <source>Mods disabled</source>
         <translation>Moddar inaktiverade</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1571"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1613"/>
         <source>Following mods were disabled due to changes in installed mods:
 
 %1</source>
@@ -555,34 +555,34 @@ Orsak: %2</translation>
 %1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1632"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1660"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1674"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1702"/>
         <source>Map exists</source>
         <translation>Kartan existerar</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1632"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1660"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1674"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1702"/>
         <source>Map &apos;%1&apos; already exists. Do you want to overwrite it?</source>
         <translation>Kartan ’%1’ finns redan. Vill ni skriva över den?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1071"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1113"/>
         <source>Yes to All</source>
         <translation>Ja till alla</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1072"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1114"/>
         <source>No to All</source>
         <translation>Nej till alla</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1679"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1721"/>
         <source>Import complete</source>
         <translation>Importen är klar</translation>
     </message>
     <message numerus="yes">
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1679"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1721"/>
         <source>%n map(s) successfully imported.</source>
         <translation>
             <numerusform>%n karta importerades framgångsrikt.</numerusform>
@@ -590,109 +590,109 @@ Orsak: %2</translation>
         </translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1815"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1857"/>
         <source>Uninstall mod</source>
         <translation>Avinstallera modd</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1815"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1857"/>
         <source>Are you sure you want to uninstall %1?</source>
         <translation>Är ni säker på att ni vill avinstallera %1?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1165"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1470"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1682"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1207"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1512"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1724"/>
         <source>Import failed</source>
         <translation>Importen misslyckades</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="363"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="399"/>
         <source>Last updated</source>
         <translation>Senast uppdaterad</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="366"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="402"/>
         <source>Installed size</source>
         <translation>Installationsstorlek</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="381"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="417"/>
         <source>GitHub repository</source>
         <translation>GitHub-förråd (repo)</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="384"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="420"/>
         <source>GitHub stars</source>
         <translation>GitHub-stjärnor</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="391"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="427"/>
         <source>Not compatible with this VCMI version</source>
         <translation>Inte kompatibel med denna VCMI-version</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="395"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="431"/>
         <source>%1 or newer</source>
         <translation>%1 eller nyare</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="397"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="433"/>
         <source>up to %1</source>
         <translation>upp till %1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="399"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="435"/>
         <source>%1 - %2</source>
         <translation>%1 - %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="411"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="447"/>
         <source>%1, complete</source>
         <translation>%1, färdigt</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="413"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="449"/>
         <source>%1, %2% translated</source>
         <translation>%1, %2% översatt</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="415"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="451"/>
         <source>%1, available</source>
         <translation>%1, tillgängligt</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="417"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="453"/>
         <source>Translation</source>
         <translation>Översättning</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="432"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="468"/>
         <source>This translation cannot be enabled because it is for a different language than the one selected in settings.</source>
         <translation>Den här översättningen kan inte aktiveras eftersom den är för ett annat språk än det som valts i inställningarna.</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="433"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="469"/>
         <source>This mod cannot be enabled because these required mods are missing</source>
         <translation>Den här modden kan inte aktiveras eftersom de nödvändiga moddarna saknas</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="434"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="470"/>
         <source>This mod cannot be installed because these required mods are missing</source>
         <translation>Den här modden kan inte installeras eftersom de nödvändiga moddarna saknas</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="435"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="471"/>
         <source>This is a submod. It cannot be installed or uninstalled separately from its parent mod.</source>
         <translation>Detta är en undermodd/submodd. Den kan inte installeras eller avinstalleras separat från sin huvudmodd.</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="451"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="487"/>
         <source>This mod failed automatic validation and may not work correctly.</source>
         <translation>Denna modd klarade inte den automatiska valideringen och fungerar kanske inte som den ska.</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="931"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="967"/>
         <source>
 
 Process successfully downloaded files?</source>
@@ -701,7 +701,7 @@ Process successfully downloaded files?</source>
 Behandla filer som har laddats ner?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1009"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1051"/>
         <source>VCMI could not confirm that it is connected to the real download server.
 
 This usually happens on older systems, such as Windows 7, that are missing recent security updates.
@@ -718,36 +718,36 @@ Det kan dock också innebära att någon manipulerar din internetanslutning, til
 Vill du stänga av denna kontroll och försöka igen? Du kan när som helst aktivera den igen i startprogrammets inställningar med alternativet &quot;Ignorera SSL-fel&quot;.</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1016"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1058"/>
         <source>Unable to verify download server</source>
         <translation>Det går inte att verifiera nedladdningsservern</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1682"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1724"/>
         <source>Failed to import the following maps:
 %1</source>
         <translation>Det gick inte att importera följande kartor:
 %1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1712"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1754"/>
         <source>Operation failed</source>
         <translation>Åtgärden misslyckades</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1713"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1755"/>
         <source>Encountered errors:
 </source>
         <translation>Fel påträffades:
 </translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1765"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1807"/>
         <source>screenshots</source>
         <translation>skärmbilder</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1771"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1813"/>
         <source>Screenshot %1</source>
         <translation>Skärmbild %1</translation>
     </message>
@@ -1378,146 +1378,366 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
 <context>
     <name>FirstLaunchView</name>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="28"/>
         <source>Language</source>
-        <translation>Språk</translation>
+        <translation type="vanished">Språk</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="53"/>
-        <source>Data Migration</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="78"/>
         <source>Heroes III Data</source>
-        <translation>Heroes III-data</translation>
+        <translation type="vanished">Heroes III-data</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="103"/>
         <source>Mods Preset</source>
-        <translation>Modd-förinställningar</translation>
+        <translation type="vanished">Modd-förinställningar</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="152"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="101"/>
         <source>Select your language</source>
         <translation>Välj ditt språk</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="198"/>
         <source>Have a question? Found a bug? Want to help? Join us!</source>
-        <translation>Har ni en fråga? Hittat en bugg? Vill ni hjälpa till? Anslut er till oss!</translation>
+        <translation type="vanished">Har ni en fråga? Hittat en bugg? Vill ni hjälpa till? Anslut er till oss!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="278"/>
         <source>Locate Heroes III data files</source>
-        <translation>Lokalisera Heroes III-datafiler</translation>
+        <translation type="vanished">Lokalisera Heroes III-datafiler</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="330"/>
         <source>Use offline installer from gog.com</source>
-        <translation>Använd &quot;Offline Backup Game Installers&quot; från gog.com</translation>
+        <translation type="vanished">Använd &quot;Offline Backup Game Installers&quot; från gog.com</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="343"/>
         <source>You can manually copy Maps, Data, and Mp3 folders from the original game directory to the VCMI data directory shown below</source>
-        <translation>Ni kan manuellt kopiera mapparna Maps, Data och Mp3 från den ursprungliga spelmappen till VCMI:s datamapp som visas nedan</translation>
+        <translation type="vanished">Ni kan manuellt kopiera mapparna Maps, Data och Mp3 från den ursprungliga spelmappen till VCMI:s datamapp som visas nedan</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="362"/>
         <source>Install gog.com files</source>
-        <translation>Installera filer från gog.com</translation>
+        <translation type="vanished">Installera filer från gog.com</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="507"/>
         <source>No Heroes III data? Download the free demo to try VCMI</source>
-        <translation>Inga Heroes III-data? Ladda ner den kostnadsfria demoversionen för att testa VCMI</translation>
+        <translation type="vanished">Inga Heroes III-data? Ladda ner den kostnadsfria demoversionen för att testa VCMI</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="523"/>
         <source>Download Demo</source>
-        <translation>Ladda ner demoversion</translation>
+        <translation type="vanished">Ladda ner demoversion</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="552"/>
         <source>Your Heroes III data files have been successfully found.</source>
-        <translation>Dina Heroes III-datafiler har hittats framgångsrikt.</translation>
+        <translation type="vanished">Dina Heroes III-datafiler har hittats framgångsrikt.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="764"/>
         <source>Install a translation of Heroes III in your preferred language</source>
-        <translation>Installera en översättning av Heroes III på det språk ni föredrar</translation>
+        <translation type="vanished">Installera en översättning av Heroes III på det språk ni föredrar</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="831"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1477"/>
         <source>Transfer existing VCMI data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="844"/>
-        <source>VCMI no longer stores its data in the Documents folder, since cloud synchronization services such as OneDrive cause errors when VCMI modifies its files. Existing VCMI data was found in the old location.</source>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="209"/>
+        <source>Welcome to VCMI - Open Heroes 3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="854"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="280"/>
+        <source>What is VCMI?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="289"/>
+        <source>VCMI - Open Heroes 3 is a free and open-source engine for Heroes of Might and Magic III. The name VCMI stands for &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, meaning New Heroes of Might and Magic. It preserves the classic gameplay while bringing the game to modern devices. Enjoy campaigns, scenarios and custom maps on Windows, macOS, Linux, Android and iOS with modern resolution support, interface improvements, AI opponents and extensive modding. Create your own scenarios with the included map editor. Play solo or share a device in hot-seat mode. Online multiplayer works across supported platforms.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="302"/>
+        <source>What do I need?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="308"/>
+        <source>VCMI does not include the original game. You need data files from Heroes III Complete or Shadow of Death. You can import them from a GOG offline installer or an existing game installation. Heroes III HD Edition cannot be used as the required game data. If you do not have the full game available, you can install the free demo with limited content.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="419"/>
+        <source>Import Heroes III game data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="429"/>
+        <source>Choose where your game files come from.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="485"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="210"/>
+        <source>Detected Heroes III installation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="491"/>
+        <source>An installed copy of Heroes III was found on this computer. You can import its game data directly or choose another option below.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="501"/>
+        <source>Show detected installation details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="504"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="552"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="600"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="691"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="787"/>
+        <source>?</source>
+        <translation type="unfinished">?</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="523"/>
+        <source>Use detected installation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="533"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="248"/>
+        <source>Existing game installation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="539"/>
+        <source>Copy the required files from Heroes III Complete or Shadow of Death.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="549"/>
+        <source>Which folder should I select?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="571"/>
+        <source>Select game folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="581"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="283"/>
+        <source>GOG offline installer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="587"/>
+        <source>Use the offline backup installer for Heroes III Complete. Select both the .EXE file and its matching .BIN file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="597"/>
+        <source>Where to get the GOG offline installer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="619"/>
+        <source>Select installer files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="651"/>
+        <source>Advanced options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="670"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="181"/>
+        <source>Manual import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="678"/>
+        <source>Copy the Data, Maps and MP3 folders to a VCMI data folder shown below.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="688"/>
+        <source>How does manual import work?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="710"/>
+        <source>Check for game data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="719"/>
+        <source>VCMI data folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="735"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="753"/>
+        <source>Open</source>
+        <translation type="unfinished">Öppna</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="768"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="317"/>
+        <source>Free demo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="774"/>
+        <source>Try VCMI with limited content if you do not have the full game.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="784"/>
+        <source>What is included in the demo?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="806"/>
+        <source>Download the demo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="954"/>
+        <source>Choose recommended mods</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="964"/>
+        <source>Recommended mods provide translations and compatibility support as well as optional improvements. You can change your selections at any time in the Mods section of VCMI Launcher.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1035"/>
+        <source>Heroes III translation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1068"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1287"/>
+        <source>Play Heroes III in your preferred language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1176"/>
+        <source>VCMI - Open Heroes 3 is ready</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1247"/>
+        <source>Your setup is complete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1253"/>
+        <source>Select Finish to save your choices and open VCMI Launcher. If you selected any recommended mods, the launcher will download them next.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1266"/>
+        <source>What can I do in the launcher?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1272"/>
+        <source>Use VCMI Launcher to start the game, manage mods and adjust graphics and other settings. You can also import maps, campaigns, mods, saved games, configuration files and Heroes Chronicles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1285"/>
+        <source>Need help or want to get involved?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1297"/>
+        <source>VCMI - Open Heroes 3 is built by an open-source community. Read the documentation or talk to other players if you need help. You can also help improve the project or tell us when something does not work.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1309"/>
+        <source>Help and documentation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1326"/>
+        <source>Join us on Discord</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1343"/>
+        <source>VCMI on GitHub</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1360"/>
+        <source>Report a bug</source>
+        <translation type="unfinished">Rapportera ett fel</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1490"/>
+        <source>VCMI no longer stores data in the Documents folder. Cloud services such as OneDrive can cause errors when synchronizing files used by VCMI. Existing VCMI data was found in the old location.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1516"/>
         <source>Old location</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="871"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1533"/>
         <source>New location</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="888"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1550"/>
         <source>Move data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="905"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1573"/>
         <source>Copy data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="922"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1596"/>
         <source>Start fresh</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="929"/>
-        <source>Ignores old data and sets up VCMI from scratch. Old data, including saved games, remains in the Documents folder but will not be used.</source>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1609"/>
+        <source>Sets up VCMI from scratch without using the old data. Your existing data and saved games remain in the Documents folder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="421"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="635"/>
         <source>Installing... %p%</source>
         <translation>Installerar... %p%</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="450"/>
         <source>If you already have Heroes III files on your device, you can select this directory and VCMI will copy the existing data automatically.</source>
-        <translation>Ange destinationsmappen för en redan befintlig Heroes III-installation på din enhet så kopierar VCMI automatiskt över de nödvändiga filerna som behövs för att spela Heroes III inuti VCMI.</translation>
+        <translation type="vanished">Ange destinationsmappen för en redan befintlig Heroes III-installation på din enhet så kopierar VCMI automatiskt över de nödvändiga filerna som behövs för att spela Heroes III inuti VCMI.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="494"/>
         <source>Copy existing files</source>
-        <translation>Kopiera befintliga filer</translation>
+        <translation type="vanished">Kopiera befintliga filer</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="659"/>
         <source>Install recommended VCMI Mods</source>
-        <translation>Installera rekommenderade VCMI-moddar</translation>
+        <translation type="vanished">Installera rekommenderade VCMI-moddar</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="706"/>
         <source>Optionally, you can install additional mods either now, or at any point later, using the VCMI Launcher</source>
-        <translation>Ni kan välja att installera ytterligare moddar, antingen nu eller vid ett senare tillfälle med hjälp av VCMI-startprogrammet (VCMI Launcher)</translation>
+        <translation type="vanished">Ni kan välja att installera ytterligare moddar, antingen nu eller vid ett senare tillfälle med hjälp av VCMI-startprogrammet (VCMI Launcher)</translation>
     </message>
     <message>
         <source>Install compatible version of &quot;Horn of the Abyss&quot;, a fan-made Heroes III expansion ported by the VCMI team</source>
         <translation type="vanished">Installera en kompatibel version av &quot;Horn of the Abyss&quot; (en fantillverkad Heroes III-expansion som blivit portad av VCMI-teamet)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="955"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1188"/>
         <source>VCMI Extras</source>
         <translation>VCMI‑extramaterial</translation>
     </message>
@@ -1526,14 +1746,12 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
         <translation type="vanished">Installera en kompatibel version av &quot;In The Wake of Gods&quot; (en fantillverkad Heroes III-expansion)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="972"/>
         <source>A feature-rich expansion that expands gameplay with one alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells</source>
-        <translation>En funktionsrik expansion som utökar spelupplevelsen med en alternativ enhet för var och en av de 9 standardstäderna, plus nya neutrala varelser, varelsebanker, färdigheter och trollformler</translation>
+        <translation type="vanished">En funktionsrik expansion som utökar spelupplevelsen med en alternativ enhet för var och en av de 9 standardstäderna, plus nya neutrala varelser, varelsebanker, färdigheter och trollformler</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="977"/>
         <source>Descend into the underground realm and uncover Casemate — a new faction where mushrooms, stone and rune magic thrive in the dark, created for VCMI</source>
-        <translation>Stig ner i underjordens rike och upptäck Casemate – en ny faktion där svampar, sten och runmagi frodas i mörkret, skapad för VCMI</translation>
+        <translation type="vanished">Stig ner i underjordens rike och upptäck Casemate – en ny faktion där svampar, sten och runmagi frodas i mörkret, skapad för VCMI</translation>
     </message>
     <message>
         <source>Heroes III Demo files detected. This mod is required to use demo assets in VCMI, or the game will crash</source>
@@ -1544,12 +1762,12 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
         <translation type="vanished">Installera modd som ger olika gränssnittsförbättringar, till exempel ett bättre gränssnitt för slumpmässiga kartor och valbara åtgärder i strider</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="971"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1204"/>
         <source>Tides of War</source>
         <translation>Krigets Tidvatten (Tides of War)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="976"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1209"/>
         <source>Fallen of the Depth</source>
         <translation>Djupets Fallna (Fallen of the Depth)</translation>
     </message>
@@ -1558,22 +1776,19 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
         <translation type="vanished">Demo stöd</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="813"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1445"/>
         <source>Finish</source>
         <translation>Slutför</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="184"/>
         <source>VCMI on Github</source>
-        <translation>VCMI på GitHub</translation>
+        <translation type="vanished">VCMI på GitHub</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="191"/>
         <source>VCMI on Discord</source>
-        <translation>VCMI på Discord</translation>
+        <translation type="vanished">VCMI på Discord</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="207"/>
         <source>Thank you for installing VCMI!
 
 Before you can start playing, there are a few more steps to complete.
@@ -1581,7 +1796,7 @@ Before you can start playing, there are a few more steps to complete.
 Please remember that to use VCMI, you must own the original data files for Heroes® of Might and Magic® III: Complete or The Shadow of Death.
 
 Heroes® of Might and Magic® III HD is currently not supported!</source>
-        <translation>Tack för att ni installerade VCMI!
+        <translation type="vanished">Tack för att ni installerade VCMI!
 
 Innan ni kan börja spela finns det några steg till att slutföra.
 
@@ -1590,301 +1805,488 @@ Kom ihåg att för att kunna använda VCMI måste ni äga de ursprungliga datafi
 Heroes® of Might and Magic® III HD stöds för närvarande inte!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="241"/>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="628"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="177"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="384"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="922"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1144"/>
         <source>Next</source>
         <translation>Nästa</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="380"/>
         <source>Manual Installation</source>
-        <translation>Manuell installation</translation>
+        <translation type="vanished">Manuell installation</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="393"/>
         <source>Search again</source>
-        <translation>Sök igen</translation>
+        <translation type="vanished">Sök igen</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="475"/>
         <source>Heroes III data files</source>
-        <translation>Heroes III-datafiler</translation>
+        <translation type="vanished">Heroes III-datafiler</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="312"/>
         <source>Copy existing data</source>
-        <translation>Kopiera befintliga data</translation>
+        <translation type="vanished">Kopiera befintliga data</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="568"/>
         <source>If you own Heroes III on gog.com, you can download a backup offline installer from gog.com. VCMI will then import Heroes III data using the offline installer. 
 Offline installer consists of two files: &quot;.exe&quot; and &quot;.bin&quot; - you must download both.</source>
-        <translation>Om ni äger Heroes III på gog.com så kan ni ladda ner en säkerhetskopia (offline backup game installers) av spelet från gog.com som består av två filer (en .exe-och en .bin-fil). 
+        <translation type="vanished">Om ni äger Heroes III på gog.com så kan ni ladda ner en säkerhetskopia (offline backup game installers) av spelet från gog.com som består av två filer (en .exe-och en .bin-fil). 
 När dessa två filer finns på din enhet kan VCMI börja importera nödvändiga Heroes III-data ifrån dessa två filer.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="621"/>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="806"/>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="946"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="358"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="887"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1112"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1419"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1642"/>
         <source>Back</source>
         <translation>Tillbaka</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="961"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1194"/>
         <source>Horn of the Abyss</source>
         <translation>Avgrundens Horn (HotA)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="734"/>
         <source>Heroes III Translation</source>
-        <translation>Översättning av Heroes III</translation>
+        <translation type="vanished">Översättning av Heroes III</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="966"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1199"/>
         <source>In The Wake of Gods</source>
         <translation>I Gudars Kölvatten (In The Wake of Gods)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="266"/>
         <source>Heroes III installation found!</source>
-        <translation>Heroes III-installationen hittades!</translation>
+        <translation type="vanished">Heroes III-installationen hittades!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="266"/>
         <source>Copy data to VCMI folder?</source>
-        <translation>Kopiera data till VCMI-mappen?</translation>
+        <translation type="vanished">Kopiera data till VCMI-mappen?</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="613"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="799"/>
         <source>GOG file (*.*)</source>
         <translation>GOG-fil (*.*)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="614"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="800"/>
         <source>File selection</source>
         <translation>Filval</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="625"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="834"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="811"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1056"/>
         <source>GOG installer</source>
         <translation>Offline Backup Game Installer (gog.com)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="718"/>
         <source>Heroes III: HD Edition files are not supported by VCMI.
 Please select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.</source>
-        <translation>Heroes III: HD Edition-filer stöds inte av VCMI.
+        <translation type="vanished">Heroes III: HD Edition-filer stöds inte av VCMI.
 Vänligen välj mappen med Heroes III: Complete Edition eller Heroes III: Shadow of Death.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="720"/>
         <source>Unknown or unsupported Heroes III version found.
 Please select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.</source>
-        <translation>Okänd eller ej stödd Heroes III-version hittades.
+        <translation type="vanished">Okänd eller ej stödd Heroes III-version hittades.
 Vänligen välj mappen med Heroes III: Complete Edition eller Heroes III: Shadow of Death.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="641"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="847"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="827"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1074"/>
         <source>GOG data</source>
         <translation>GOG-data</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="194"/>
         <source>Downloading Heroes III Demo...</source>
-        <translation>Laddar ner Heroes III demoversion…</translation>
+        <translation type="vanished">Laddar ner Heroes III demoversion…</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="304"/>
-        <source>Not available: not enough free space, %1 required.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="307"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="444"/>
         <source>Recommended. Moves all data to the new location instantly.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="308"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="445"/>
         <source>Copies all data to the new location. Old data remains in the Documents folder and can be removed manually.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="313"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="450"/>
         <source>Not available: failed to access old location (%1).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="326"/>
-        <source>Not available: old location is a link to a folder that can not be accessed. Connect the drive with this folder and restart the launcher.</source>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="169"/>
+        <source>&lt;p&gt;Manual import is intended for game files that you copy into a VCMI data directory yourself.&lt;/p&gt;&lt;ol&gt;&lt;li&gt;Open one of the directories shown below.&lt;/li&gt;&lt;li&gt;Copy the original &lt;b&gt;Data&lt;/b&gt;, &lt;b&gt;Maps&lt;/b&gt; and &lt;b&gt;Mp3&lt;/b&gt; folders into it.&lt;/li&gt;&lt;li&gt;Return here and select &lt;b&gt;Check for game data&lt;/b&gt;.&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;&lt;b&gt;Check for game data&lt;/b&gt; scans the configured VCMI data directories again and verifies that supported Heroes III Complete or Shadow of Death data is available. It does not copy, move or delete any files.&lt;/p&gt;&lt;p&gt;When valid game data is found, the wizard enables &lt;b&gt;Next&lt;/b&gt;.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="328"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="201"/>
+        <source>&lt;p&gt;VCMI found an installed copy of Heroes III on this computer.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Location&lt;/b&gt;&lt;br&gt;&lt;code&gt;%1&lt;/code&gt;&lt;/p&gt;&lt;p&gt;&lt;b&gt;Source&lt;/b&gt;&lt;br&gt;%2&lt;/p&gt;&lt;p&gt;&lt;b&gt;Game data&lt;/b&gt;&lt;br&gt;%3&lt;/p&gt;&lt;p&gt;When you choose &lt;b&gt;Use detected installation&lt;/b&gt;, VCMI copies the required &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; and &lt;b&gt;SND&lt;/b&gt; archives, maps, campaigns and music into the VCMI user data directory. The detected installation and its files are not changed.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="227"/>
+        <source>&lt;p&gt;Select the main folder of an installed or prepared copy of &lt;b&gt;Heroes III Complete&lt;/b&gt; or &lt;b&gt;Heroes III: The Shadow of Death&lt;/b&gt;. Heroes III HD Edition is not supported.&lt;/p&gt;&lt;p&gt;&lt;b&gt;What the folder must contain&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Data&lt;/b&gt; with the original &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; and &lt;b&gt;SND&lt;/b&gt; game archives. A supported installation includes the &lt;code&gt;H3ab*.lod&lt;/code&gt; archives.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Maps&lt;/b&gt; for the original maps and campaigns.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Mp3&lt;/b&gt; for the original music.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;You can select either the main game folder or its &lt;b&gt;Data&lt;/b&gt; folder. If you select &lt;b&gt;Data&lt;/b&gt;, VCMI also imports the neighboring &lt;b&gt;Maps&lt;/b&gt; and &lt;b&gt;Mp3&lt;/b&gt; folders when they are present.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Two-CD editions&lt;/b&gt;&lt;/p&gt;&lt;p&gt;This option cannot import the two raw discs directly. First use the installer on CD 1 to create one game folder. Then open the &lt;code&gt;Heroes3/Data&lt;/code&gt; folder on CD 2 and copy these files into the &lt;b&gt;Data&lt;/b&gt; folder of that installation:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;code&gt;Heroes3.vid&lt;/code&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;Heroes3.snd&lt;/code&gt;, renamed to &lt;code&gt;Heroes3-cd2.snd&lt;/code&gt; so it does not overwrite the sound archive from CD 1&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;After both discs have been combined, select the prepared main game folder here.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="268"/>
+        <source>&lt;p&gt;Use the &lt;b&gt;offline backup installer&lt;/b&gt; for Heroes III Complete. Do not use the GOG Galaxy installer.&lt;/p&gt;&lt;p&gt;If the game is already installed through GOG Galaxy, return to this page and use &lt;b&gt;Existing game installation&lt;/b&gt; instead.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Download the installer&lt;/b&gt;&lt;/p&gt;&lt;p&gt;The links below use the %1 version. They work only when you are signed in to GOG.com in a browser with an account that owns the game.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&quot;%2installer0&quot;&gt;Download the EXE installer&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&quot;%2installer1&quot;&gt;Download the BIN data file&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Both files are required. Keep them in the same folder, then select both files using &lt;b&gt;Select installer files&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Do not own the game?&lt;/b&gt;&lt;/p&gt;&lt;p&gt;You can &lt;a href=&quot;https://www.gog.com/en/game/heroes_of_might_and_magic_3_complete_edition&quot;&gt;buy Heroes of Might and Magic III Complete on GOG.com&lt;/a&gt;.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="288"/>
+        <source>Downloading Heroes III demo...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="299"/>
+        <source>&lt;p&gt;The free demo lets you try VCMI without owning the full version of Heroes III. It uses the official Linux demo released by Loki Software on January 26, 2000 and is based on Heroes of Might and Magic III: The Restoration of Erathia.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Available content&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;One single-player scenario: &lt;b&gt;Dead and Buried&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Limitations&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;No other maps or campaigns are available&lt;/li&gt;&lt;li&gt;The map editor is not available&lt;/li&gt;&lt;li&gt;Multiplayer is not available&lt;/li&gt;&lt;li&gt;High scores are not recorded&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;You can replace the demo data later by importing Heroes III Complete or Shadow of Death. You do not need to reinstall VCMI.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="332"/>
+        <source>Failed to install demo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="332"/>
+        <source>The demo could not be downloaded, verified or installed. Check your internet connection and available storage, then try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="441"/>
+        <source>Not available: %1 of free space is required.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="463"/>
+        <source>Not available: the old location links to a folder that cannot be accessed. Connect the drive containing this folder and restart the launcher.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="465"/>
         <source>Not available: old and new locations are on different drives.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="330"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="467"/>
         <source>Not available: new location already contains data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="493"/>
         <source>Failed to move data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="493"/>
         <source>Please close all other VCMI windows and try again. Data that was already moved is in the new location, the rest remains in the old one.
 
 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="365"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="502"/>
         <source>Copying data...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="516"/>
         <source>Failed to copy data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="516"/>
         <source>Please make sure that all files in the old location are available and try again. Files that were already copied will not be copied again.
 
 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="557"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="610"/>
+        <source>You are currently using demo game data. Import Heroes III Complete or Shadow of Death to access the full game.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="664"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="696"/>
+        <source>Heroes III Complete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="664"/>
+        <source>Heroes III Complete or Shadow of Death</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="669"/>
+        <source>GOG.com</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="672"/>
+        <source>Original retail installation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="675"/>
+        <source>Ubisoft Connect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="695"/>
+        <source>Steam</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="743"/>
         <source>Failed to open file: %1</source>
         <translation>Kunde inte öppna filen: %1</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="577"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="603"/>
-        <source>You need to select a %1 file!</source>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="763"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="789"/>
+        <source>Select a %1 file.</source>
         <comment>param is file extension</comment>
-        <translation>Ni måste välja en %1-fil!</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="585"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="771"/>
+        <source>The selected file is not a supported installer.
+Select the offline GOG installer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="783"/>
+        <source>The selected file is a GOG Galaxy installer and does not contain the game. Download the offline backup installer instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1123"/>
+        <source>Failed to extract installer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1127"/>
+        <source>Failed to verify files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1131"/>
+        <source>The selected files do not contain Heroes III data.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1182"/>
+        <source>Heroes III Merged Demo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1183"/>
+        <source>Adds support for the Heroes III demo that combines data from the Windows and macOS demos.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1189"/>
+        <source>Adds interface and gameplay improvements. These include a better random map interface, revisit and search buttons on the adventure map, quick hero exchange, bonus and immunity icons and additional battle actions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1287"/>
+        <source>Installs an improved version of your existing Heroes III translation with text corrections, expanded translations and other language improvements.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You need to select a %1 file!</source>
+        <comment>param is file extension</comment>
+        <translation type="vanished">Ni måste välja en %1-fil!</translation>
+    </message>
+    <message>
         <source>Unknown installer selected.
 You need to select the offline GOG installer.</source>
-        <translation>Ett okänt installationsprogram har valts.
+        <translation type="vanished">Ett okänt installationsprogram har valts.
 Du måste välja det offlinebaserade GOG-installationsprogrammet.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="597"/>
         <source>You selected a GOG Galaxy installer. This file does not contain the game. Please download the offline backup game installer instead.</source>
-        <translation>Ni valde ett installationsprogram för GOG Galaxy. Denna fil innehåller inte spelet. Ladda istället ner installationsprogrammet för offline-backupen av spelet.</translation>
+        <translation type="vanished">Ni valde ett installationsprogram för GOG Galaxy. Denna fil innehåller inte spelet. Ladda istället ner installationsprogrammet för offline-backupen av spelet.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="626"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="812"/>
         <source>Select the offline GOG installer (.exe)</source>
         <translation>Välj installationsprogrammet för offline-backupen (.exe)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="635"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="837"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="821"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1059"/>
         <source>Invalid file selected</source>
         <translation>Ogiltig fil vald</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="642"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="828"/>
         <source>Select the offline GOG installer data file: %1</source>
         <comment>param is file name</comment>
         <translation>Välj följande offline backup-fil från GOG: %1</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="662"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="850"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="848"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1077"/>
         <source>Invalid data file</source>
         <translation>Ogiltig datafil</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="757"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="868"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="912"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1131"/>
+        <source>Heroes III data not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="868"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="901"/>
+        <source>No valid Heroes III data was found in the selected folder.
+Select the folder containing your Heroes III installation.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="904"/>
+        <source>Heroes III HD Edition files are not supported by VCMI.
+Select the folder containing Heroes III Complete or Shadow of Death.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="906"/>
+        <source>An unknown or unsupported version of Heroes III was found.
+Select the folder containing Heroes III Complete or Shadow of Death.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="924"/>
+        <source>Failed to replace demo data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="924"/>
+        <source>VCMI could not remove the existing demo data. Check that the data directory is writable and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="950"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="977"/>
+        <source>Failed to import game data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="950"/>
+        <source>VCMI could not create the destination folder. Check that the data directory is writable and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="961"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1139"/>
         <source>Importing Heroes III data...</source>
         <translation>Importerar Heroes III-data...</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="796"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="977"/>
+        <source>VCMI could not copy %1. Check that the source files are accessible, that the data directory is writable and that enough storage space is available.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1013"/>
         <source>Preparing installer...</source>
         <translation>Förbereder installationsprogram...</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="859"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1049"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1067"/>
+        <source>Failed to prepare installer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1049"/>
+        <source>VCMI could not copy the selected installer to its temporary directory. Check that the file is accessible and that enough storage space is available.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1067"/>
+        <source>VCMI could not copy the selected installer data to its temporary directory. Check that the file is accessible and that enough storage space is available.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1086"/>
         <source>Extracting installer...</source>
         <translation>Extraherar installationsprogrammet...</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="896"/>
         <source>Extracting error!</source>
-        <translation>Extraheringsfel!</translation>
+        <translation type="vanished">Extraheringsfel!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="900"/>
         <source>Hash error!</source>
-        <translation>Hashfel!</translation>
+        <translation type="vanished">Hashfel!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="904"/>
         <source>No Heroes III data!</source>
-        <translation>Inga Heroes III-data!</translation>
+        <translation type="vanished">Inga Heroes III-data!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="904"/>
         <source>Selected files do not contain Heroes III data!</source>
-        <translation>De valda filerna innehåller inte Heroes III-data!</translation>
+        <translation type="vanished">De valda filerna innehåller inte Heroes III-data!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="929"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1156"/>
         <source>Scanning selected folder...</source>
         <translation>Söker igenom vald mapp...</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="956"/>
         <source>Adds interface and gameplay improvements such as a better interface for random maps, revisit and search buttons for the adventure map, quick exchange for heroes, bonus and immunity icons, and actions in battle</source>
-        <translation>Lägger till gränssnitts‑ och spelmekaniska förbättringar, såsom ett bättre gränssnitt för slumpkartor, återbesöks‑ och sökknappar på äventyrskartan, snabbbyte mellan hjältar, bonus‑ och immunitetsikoner samt nya åtgärder i strid</translation>
+        <translation type="vanished">Lägger till gränssnitts‑ och spelmekaniska förbättringar, såsom ett bättre gränssnitt för slumpkartor, återbesöks‑ och sökknappar på äventyrskartan, snabbbyte mellan hjältar, bonus‑ och immunitetsikoner samt nya åtgärder i strid</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="962"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1195"/>
         <source>A polished fan-made expansion that adds Cove, Factory and Bulwark towns, new campaigns, heroes, artifacts, map objects, Interference and Runes skills, balance fixes and new terrains while staying faithful to Heroes III</source>
         <translation>En finslipad fan‑skapad expansion som lägger till städerna Viken, Fabriken och Bålverket, nya kampanjer, hjältar, artefakter, kartobjekt, färdigheterna Störning och Runor, balansfixar och nya terränger - samtidigt som den förblir trogen Heroes III</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="967"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1200"/>
         <source>Deepens Heroes III with Commanders, stack experience, stack artifacts, many new hero and commander artifacts, extra progression systems and interactive adventure map objects</source>
         <translation>Fördjupar Heroes III med adjutanter, trupp‑erfarenhet, trupp‑artefakter, många nya artefakter för hjältar och adjutanter, extra utvecklingssystem samt interaktiva objekt på äventyrskartan</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="981"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1205"/>
+        <source>A feature-rich expansion that broadens gameplay with an alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1210"/>
+        <source>Descend into the underground realm and discover Casemate, a faction that uses mushrooms, stone and rune magic to thrive in the dark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1214"/>
         <source>Tears of Ashan</source>
         <translation>Ashans Tårar</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="982"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1215"/>
         <source>A fan-made expansion inspired by Heroes V that adds alternate creature upgrades, Light and Dark Magic, Gating, a higher secondary skill cap and redesigned Conflux gameplay to Heroes III</source>
         <translation>En fan‑skapad expansion inspirerad av Heroes V som lägger till alternativa enhetsuppgraderingar, Ljus‑ och Mörkermagi, Portning, en högre gräns för färdigheter samt ett omarbetat Sammanflödes‑spelupplägg i Heroes III</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="682"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="715"/>
         <source>Failed to detect valid Heroes III data in chosen directory.
 Please select the directory with installed Heroes III data.</source>
-        <translation>Lyckades inte upptäcka giltiga Heroes III-data i vald mapp.
+        <translation type="vanished">Lyckades inte upptäcka giltiga Heroes III-data i vald mapp.
 Vänligen välj mappen där ni installerade Heroes III.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="682"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="726"/>
         <source>Heroes III data not found!</source>
-        <translation>Heroes III-data hittades inte!</translation>
+        <translation type="vanished">Heroes III-data hittades inte!</translation>
     </message>
 </context>
 <context>
@@ -2219,22 +2621,22 @@ Bin-filer (%n byte):
         <translation>Moddar</translation>
     </message>
     <message>
-        <location filename="../mainwindow_moc.cpp" line="54"/>
+        <location filename="../mainwindow_moc.cpp" line="55"/>
         <source>Error starting executable</source>
         <translation>Fel vid uppstart av körbar fil</translation>
     </message>
     <message>
-        <location filename="../mainwindow_moc.cpp" line="470"/>
+        <location filename="../mainwindow_moc.cpp" line="471"/>
         <source>mod archive</source>
         <translation>modd-arkiv</translation>
     </message>
     <message>
-        <location filename="../mainwindow_moc.cpp" line="481"/>
+        <location filename="../mainwindow_moc.cpp" line="482"/>
         <source>Replace config file?</source>
         <translation>Vill ni ersätta/skriva över konfigurationsfilen?</translation>
     </message>
     <message>
-        <location filename="../mainwindow_moc.cpp" line="481"/>
+        <location filename="../mainwindow_moc.cpp" line="482"/>
         <source>Do you want to replace %1?</source>
         <translation>Vill ni ersätta/skriva över %1?</translation>
     </message>
@@ -2490,18 +2892,18 @@ Reason: %2</source>
 Orsak: %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1402"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1421"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1444"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1463"/>
         <source>Import failed</source>
         <translation>Import misslyckades</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1402"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1444"/>
         <source>Failed to import save %1 from %2</source>
         <translation>Det gick inte att importera det sparade spelet %1 från %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1421"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1463"/>
         <source>Failed to import save file %1</source>
         <translation>Det gick inte att importera den sparade filen %1</translation>
     </message>
@@ -2559,6 +2961,11 @@ Orsak: %2</translation>
         <translation>Installera översättning</translation>
     </message>
     <message>
+        <location filename="../startGame/StartGameTab.ui" line="318"/>
+        <source>Install full game</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../startGame/StartGameTab.ui" line="448"/>
         <source>No soundtrack detected!</source>
         <translation>Inget ljudspår upptäcktes!</translation>
@@ -2596,7 +3003,7 @@ Orsak: %2</translation>
         <translation type="vanished">Gå till förändringsloggssidan</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="258"/>
+        <location filename="../startGame/StartGameTab.cpp" line="259"/>
         <source>You are using the latest version</source>
         <translation>Ni använder den senaste versionen</translation>
     </message>
@@ -2616,16 +3023,15 @@ Orsak: %2</translation>
         <translation>Installera HD Edition (Steam)</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="318"/>
         <source>Install game</source>
-        <translation>Installera spelet</translation>
+        <translation type="vanished">Installera spelet</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="714"/>
-        <location filename="../startGame/StartGameTab.cpp" line="246"/>
-        <location filename="../startGame/StartGameTab.cpp" line="252"/>
-        <location filename="../startGame/StartGameTab.cpp" line="257"/>
-        <location filename="../startGame/StartGameTab.cpp" line="262"/>
+        <location filename="../startGame/StartGameTab.cpp" line="247"/>
+        <location filename="../startGame/StartGameTab.cpp" line="253"/>
+        <location filename="../startGame/StartGameTab.cpp" line="258"/>
+        <location filename="../startGame/StartGameTab.cpp" line="263"/>
         <source>Check for Updates</source>
         <translation>Sök efter uppdateringar</translation>
     </message>
@@ -2645,7 +3051,7 @@ Orsak: %2</translation>
         <translation>Redigerare</translation>
     </message>
     <message numerus="yes">
-        <location filename="../startGame/StartGameTab.cpp" line="214"/>
+        <location filename="../startGame/StartGameTab.cpp" line="215"/>
         <source>Update %n mods</source>
         <translation>
             <numerusform>Uppdatera %n modd</numerusform>
@@ -2653,7 +3059,7 @@ Orsak: %2</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../startGame/StartGameTab.cpp" line="218"/>
+        <location filename="../startGame/StartGameTab.cpp" line="219"/>
         <source>Heroes Chronicles:
 %n/%1 installed</source>
         <translation>
@@ -2668,77 +3074,76 @@ Orsak: %2</translation>
         <translation type="vanished">Uppdatering tillgänglig (%1)</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="320"/>
+        <location filename="../startGame/StartGameTab.cpp" line="321"/>
         <source>Select files (configs, mods, saves, maps, campaigns, gog files) to install...</source>
         <translation>Välj filer (konfigurationsfiler, moddar, sparade spel, kartor, kampanjer, gog-filer) som ska installeras...</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="329"/>
+        <location filename="../startGame/StartGameTab.cpp" line="330"/>
         <source>Install Heroes III</source>
         <translation>Installera Heroes III</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="330"/>
         <source>This will remove all demo game data (Data, Maps, Mp3, Video folders) and restart the setup wizard. Are you sure?</source>
-        <translation>Detta kommer att radera all data från demoversionen (mapparna Data, Maps, Mp3 och Video) och starta om installationsguiden. Är du säker?</translation>
+        <translation type="vanished">Detta kommer att radera all data från demoversionen (mapparna Data, Maps, Mp3 och Video) och starta om installationsguiden. Är du säker?</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="307"/>
+        <location filename="../startGame/StartGameTab.cpp" line="308"/>
         <source>All supported files</source>
         <translation>Alla stödda filer</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="249"/>
+        <location filename="../startGame/StartGameTab.cpp" line="250"/>
         <source>Checking for Updates...</source>
         <translation>Söker efter uppdateringar...</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="253"/>
+        <location filename="../startGame/StartGameTab.cpp" line="254"/>
         <source>Could not check for updates</source>
         <translation>Det gick inte att söka efter uppdateringar</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="263"/>
+        <location filename="../startGame/StartGameTab.cpp" line="264"/>
         <source>Update to %1 Available</source>
         <translation>Uppdatering till %1 tillgänglig</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="289"/>
+        <location filename="../startGame/StartGameTab.cpp" line="290"/>
         <source>VCMI could not contact the update server. Make sure that you are connected to the internet and try again later.</source>
         <translation>VCMI kunde inte ansluta till uppdateringsservern. Se till att du är ansluten till internet och försök igen senare.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="308"/>
+        <location filename="../startGame/StartGameTab.cpp" line="309"/>
         <source>Maps</source>
         <translation>Kartor</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="309"/>
+        <location filename="../startGame/StartGameTab.cpp" line="310"/>
         <source>Campaigns</source>
         <translation>Kampanjer</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="310"/>
+        <location filename="../startGame/StartGameTab.cpp" line="311"/>
         <source>Saves</source>
         <translation>Sparfiler</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="311"/>
+        <location filename="../startGame/StartGameTab.cpp" line="312"/>
         <source>Configs</source>
         <translation>Konfigurationer</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="312"/>
+        <location filename="../startGame/StartGameTab.cpp" line="313"/>
         <source>Mods</source>
         <translation>Moddar</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="313"/>
+        <location filename="../startGame/StartGameTab.cpp" line="314"/>
         <source>Gog files</source>
         <translation>Gog-filer</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="316"/>
+        <location filename="../startGame/StartGameTab.cpp" line="317"/>
         <source>All files (*.*)</source>
         <translation>Alla filer (*.*)</translation>
     </message>
@@ -2765,28 +3170,35 @@ Orsak: %2</translation>
 </translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="364"/>
-        <location filename="../startGame/StartGameTab.cpp" line="399"/>
+        <location filename="../startGame/StartGameTab.cpp" line="331"/>
+        <source>VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.
+
+Do you want to continue?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.cpp" line="358"/>
+        <location filename="../startGame/StartGameTab.cpp" line="393"/>
         <source>Preparing selected files for import...</source>
         <translation>Förbereder de valda filerna för import...</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="369"/>
+        <location filename="../startGame/StartGameTab.cpp" line="363"/>
         <source>Preparing selected files for import... %1/%2</source>
         <translation>Förbereder de valda filerna för import... %1/%2</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="390"/>
+        <location filename="../startGame/StartGameTab.cpp" line="384"/>
         <source>Import failed</source>
         <translation>Import misslyckades</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="390"/>
+        <location filename="../startGame/StartGameTab.cpp" line="384"/>
         <source>Failed to prepare file for import: %1</source>
         <translation>Misslyckades med att förbereda filen för import: %1</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="458"/>
+        <location filename="../startGame/StartGameTab.cpp" line="452"/>
         <source>This option allows you to import additional data files into your VCMI installation. At the moment, following options are supported:
 
  - Heroes III Maps (.h3m or .vmap).
@@ -2809,17 +3221,17 @@ Orsak: %2</translation>
 </translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="475"/>
+        <location filename="../startGame/StartGameTab.cpp" line="469"/>
         <source>Your Heroes III version uses different language. VCMI provides translations of the game into various languages that you can use. Use this option to automatically install such translation to your language.</source>
         <translation>Din Heroes III-version är på ett annat språk än originalspråket (engelska). VCMI tillhandahåller översättningar av spelet till olika språk som ni kan använda. Välj det här alternativet för att automatiskt installera en översättning till ditt valda språk.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="485"/>
+        <location filename="../startGame/StartGameTab.cpp" line="479"/>
         <source>Translation of Heroes III into your language is installed, but has been turned off. Use this option to enable it.</source>
         <translation>Översättning av Heroes III till ditt språk är installerat men har stängts av. Välj det här alternativet för att aktivera översättningen.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="495"/>
+        <location filename="../startGame/StartGameTab.cpp" line="489"/>
         <source>A new version of some of the mods that you have installed is now available in mod repository. Use this option to automatically update all your mods to latest version.
 
 WARNING: In some cases, updated versions of mods may not be compatible with your existing saves. You may want to postpone mod update until you finish any of your ongoing games.</source>
@@ -2828,14 +3240,14 @@ WARNING: In some cases, updated versions of mods may not be compatible with your
 VARNING: I vissa fall kanske uppdaterade versioner av moddar inte är kompatibla med befintliga sparfiler i spelet. Ni kanske vill skjuta upp modd-uppdateringen tills ni har avslutat något av dina pågående spel.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="507"/>
+        <location filename="../startGame/StartGameTab.cpp" line="501"/>
         <source>If you own Heroes Chronicles on gog.com, you can use offline backup installers provided by gog to import Heroes Chronicles data into VCMI as custom campaigns.
 To import Heroes Chronicles, download offline backup installer of each chronicle that you wish to install, select &apos;Import files&apos; option and select downloaded file. This will generate and install mod for VCMI that contains imported chronicles.</source>
         <translation>Om du äger Heroes Chronicles på gog.com kan du använda de offline-installationsprogram som tillhandahålls av gog för att importera data från Heroes Chronicles till VCMI så som anpassade kampanjer.
 För att importera Heroes Chronicles laddar du ner offline-installationsprogrammet för varje krönika som du vill installera, väljer alternativet &apos;Importera filer&apos; och väljer den nedladdade filen. Detta genererar och installerar en modd för VCMI som innehåller de importerade krönikorna.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="520"/>
+        <location filename="../startGame/StartGameTab.cpp" line="514"/>
         <source>VCMI has detected that Heroes III music files are missing from your installation. VCMI will run, but in-game music will not be available.
 
 To resolve this problem, please copy missing mp3 files from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
@@ -2844,7 +3256,7 @@ To resolve this problem, please copy missing mp3 files from Heroes III to VCMI d
 För att lösa problemet, kopiera de saknade mp3‑filerna från Heroes III till VCMI:s datafilsmapp manuellt, eller installera om VCMI och importera Heroes III‑datafilerna på nytt.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="531"/>
+        <location filename="../startGame/StartGameTab.cpp" line="525"/>
         <source>VCMI has detected that Heroes III video files are missing from your installation. VCMI will run, but in-game cutscenes will not be available.
 
 To resolve this problem, please copy VIDEO.VID file from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
@@ -2853,7 +3265,7 @@ To resolve this problem, please copy VIDEO.VID file from Heroes III to VCMI data
 För att lösa problemet, kopiera filen VIDEO.VID från Heroes III till VCMI:s datafilsmapp manuellt, eller installera om VCMI och importera Heroes III‑datafilerna på nytt.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="542"/>
+        <location filename="../startGame/StartGameTab.cpp" line="536"/>
         <source>VCMI has detected that some of Heroes III data files are missing from your installation. You may attempt to run VCMI, but game may not work as expected or crash.
 
 To resolve this problem, please reinstall game and reimport data files using supported version of Heroes III. VCMI requires Heroes III: Shadow of Death or Complete Edition to run, which you can get (for example) from gog.com.</source>
@@ -2862,7 +3274,7 @@ To resolve this problem, please reinstall game and reimport data files using sup
 För att lösa detta problem bör du installera om spelet och importera datafilerna på nytt med hjälp av en kompatibel version av Heroes III. VCMI kräver Heroes III: Shadow of Death eller Complete Edition för att fungera, vilket du kan hämta (till exempel) från gog.com.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="553"/>
+        <location filename="../startGame/StartGameTab.cpp" line="547"/>
         <source>VCMI has detected that some of Heroes III: Armageddon&apos;s Blade data files are missing from your installation. VCMI will work, but Armageddon&apos;s Blade campaigns will not be available.
 
 To resolve this problem, please copy missing data files from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
@@ -2871,7 +3283,7 @@ To resolve this problem, please copy missing data files from Heroes III to VCMI 
 För att lösa problemet, kopiera de saknade datafilerna från Heroes III till VCMI:s datafilsmapp manuellt, eller installera om VCMI och importera Heroes III‑datafilerna på nytt.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="564"/>
+        <location filename="../startGame/StartGameTab.cpp" line="558"/>
         <source>To improve graphics quality in VCMI, you can install files from the official Heroes III HD version on Steam.Select the Heroes HD folder from Steam.
 
 After installation, you need to set the upscaling filter to x2 or higher in order to actually see the HD graphics.</source>
@@ -2880,24 +3292,24 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
 Efter installationen måste ni ställa in uppskalningsfiltret på x2 eller högre för att kunna se HD-grafiken.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="603"/>
-        <location filename="../startGame/StartGameTab.cpp" line="612"/>
+        <location filename="../startGame/StartGameTab.cpp" line="597"/>
+        <location filename="../startGame/StartGameTab.cpp" line="606"/>
         <source>Preset import failed</source>
         <translation>Import av förinställning misslyckades</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="603"/>
-        <location filename="../startGame/StartGameTab.cpp" line="612"/>
+        <location filename="../startGame/StartGameTab.cpp" line="597"/>
+        <location filename="../startGame/StartGameTab.cpp" line="606"/>
         <source>Failed to import preset - data in clipboard does not looks like mod preset!</source>
         <translation>Det går inte att importera förinställning - data i urklipp ser inte ut som en modd-förinställning!</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="628"/>
+        <location filename="../startGame/StartGameTab.cpp" line="622"/>
         <source>Enter preset name:</source>
         <translation>Ange namn på förinställning:</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="671"/>
+        <location filename="../startGame/StartGameTab.cpp" line="668"/>
         <source>Rename preset &apos;%1&apos; to:</source>
         <translation>Byt namn på förinställning &apos;%1&apos; till:</translation>
     </message>
