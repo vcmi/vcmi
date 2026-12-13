@@ -22,13 +22,26 @@ class QAbstractButton;
 
 class ScrollableMessageBox final : public QDialog
 {
+public:
+	enum class IconType
+	{
+		Help,
+		Update,
+		Delete,
+		Disabled,
+		Custom
+	};
+
+private:
 	std::unique_ptr<Ui::ScrollableMessageBox> ui;
 	static void releaseButton(QAbstractButton * button);
+	static QString iconResource(IconType icon, const QString & customIcon);
+	bool eventFilter(QObject * watched, QEvent * event) override;
 
 public:
-	ScrollableMessageBox(QWidget * parent, const QString & title, const QString & text);
+	ScrollableMessageBox(QWidget * parent, const QString & title, const QString & text, IconType icon, const QString & customIcon);
 	~ScrollableMessageBox() override;
 
-	static void information(QWidget * parent, const QString & title, const QString & text);
+	static void information(QWidget * parent, const QString & title, const QString & text, IconType icon = IconType::Help, const QString & customIcon = QString());
 };
 

@@ -78,7 +78,7 @@ FirstLaunchView::FirstLaunchView(QWidget * parent)
 	loadModPresets();
 	createModPresetWidgets();
 
-	ui->lineEditDataSystem->setText(pathToQString(boost::filesystem::absolute(VCMIDirs::get().dataPaths().front())));
+	ui->lineEditDataSystem->setText(pathToQString(boost::filesystem::absolute(VCMIDirs::get().dataPaths().front()).lexically_normal()));
 	ui->lineEditDataUser->setText(pathToQString(boost::filesystem::absolute(VCMIDirs::get().userDataPath())));
 	connect(ui->toolButtonDataAdvanced, &QToolButton::toggled, this, [this](bool expanded)
 	{
@@ -543,8 +543,7 @@ void FirstLaunchView::languageSelected(const QString & selectedLanguage)
 bool FirstLaunchView::heroesDataUpdate(bool checkDemo)
 {
 	bool detected = heroesDataDetect(checkDemo);
-	mergedDemoDataActive = CModListView::isMergedDemoDataPresent();
-	demoDataActive = CModListView::isDemoDataPresent() || mergedDemoDataActive;
+	demoDataActive = CModListView::isAnyDemoDataPresent();
 	detected = detected || demoDataActive;
 
 	if(detected)
@@ -557,7 +556,6 @@ bool FirstLaunchView::heroesDataUpdate(bool checkDemo)
 void FirstLaunchView::heroesDataMissing()
 {
 	demoDataActive = false;
-	mergedDemoDataActive = false;
 	ui->toolButtonDataAdvanced->setVisible(true);
 	ui->frameDataAdvanced->setVisible(ui->toolButtonDataAdvanced->isChecked());
 
@@ -985,7 +983,7 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 	if(removeSource)
 		QDir(path).removeRecursively();
 
-	if(!CModListView::isMergedDemoDataPresent() && !CModListView::isDemoDataPresent())
+	if(!CModListView::isAnyDemoDataPresent())
 	{
 		if(getModView()->isModEnabled("roe-demo"))
 			getModView()->disableModByName("roe-demo");
@@ -1015,7 +1013,8 @@ void FirstLaunchView::extractGogDataAsync(QString filePathBin, QString filePathE
 		overlay->raise();
 		qApp->processEvents();
 
-		// "Goole TV Tick" without this was never displayed "Preparing installer" on screen
+		// Some Android event dispatchers need one queued event-loop iteration before
+		// a newly shown overlay is painted.
 		QEventLoop ev;
 		QTimer::singleShot(0, &ev, &QEventLoop::quit);
 		ev.exec();
@@ -1180,7 +1179,7 @@ void FirstLaunchView::loadModPresets()
 		{
 			"demo-support",
 			QT_TRANSLATE_NOOP("FirstLaunchView", "Heroes III Merged Demo"),
-			QT_TRANSLATE_NOOP("FirstLaunchView", "Adds support for the Heroes III demo that combines data from the Windows and macOS demos."),
+			QT_TRANSLATE_NOOP("FirstLaunchView", "Adds support for the Heroes III demo that combines data from the Windows and macOS demos"),
 			true
 		},
 		{
@@ -1284,7 +1283,7 @@ void FirstLaunchView::modPresetUpdate()
 
 	ui->labelPresetLanguageDescr->setVisible(translationExists);
 	ui->buttonPresetLanguage->setVisible(translationExists);
-	ui->labelPresetLanguageDescr->setText(nativeLanguage ? tr("Installs an improved version of your existing Heroes III translation with text corrections, expanded translations and other language improvements.") : tr("Play Heroes III in your preferred language"));
+	ui->labelPresetLanguageDescr->setText(nativeLanguage ? tr("Installs an improved version of your existing Heroes III translation with text corrections, expanded translations and other language improvements") : tr("Play Heroes III in your preferred language"));
 
 	bool canTrans  = checkCanInstallTranslation();
 	bool canInstallPreset = false;
@@ -1333,7 +1332,7 @@ bool FirstLaunchView::checkCanInstallPreset(const QString & modID)
 {
 	if(modID == "demo-support")
 		return checkCanInstallMergedDemo();
-	if(demoDataActive && !mergedDemoDataActive)
+	if(demoDataActive && !CModListView::isMergedDemoDataPresent())
 		return false;
 
 	return checkCanInstallMod(modID);
@@ -1341,7 +1340,7 @@ bool FirstLaunchView::checkCanInstallPreset(const QString & modID)
 
 bool FirstLaunchView::checkCanInstallMergedDemo()
 {
-	return mergedDemoDataActive && checkCanInstallMod("demo-support");
+	return CModListView::isMergedDemoDataPresent() && checkCanInstallMod("demo-support");
 }
 
 CModListView * FirstLaunchView::getModView()
@@ -1393,6 +1392,9 @@ void FirstLaunchView::on_pushButtonFinish_clicked()
 	for(const auto & preset : modPresets)
 		if(preset.button->isChecked() && checkCanInstallPreset(preset.modID))
 			modsToInstall.push_back(preset.modID);
+
+	if(modsToInstall.contains("demo-support") && getModView()->isModEnabled("roe-demo"))
+		getModView()->disableModByName("roe-demo");
 
 	bool goToMods = !modsToInstall.empty();
 	exitSetup(goToMods);

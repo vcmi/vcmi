@@ -206,6 +206,11 @@ bool CModListView::isMergedDemoDataPresent()
 	return false;
 }
 
+bool CModListView::isAnyDemoDataPresent()
+{
+	return isDemoDataPresent() || isMergedDemoDataPresent();
+}
+
 void CModListView::showEvent(QShowEvent * event)
 {
 	QWidget::showEvent(event);
@@ -617,7 +622,7 @@ void CModListView::onCustomContextMenu(const QPoint &point)
 	addContextEntry(
 		state.directoryVisible, state.directoryEnabled, QIcon{":/icons/menu-mods.png"},
 		tr("Open directory"),
-		[this](ModState mod){ openModDictionary(mod.getID()); }
+		[this](ModState mod){ openModDirectory(mod.getID()); }
 	);
 	addContextEntry(
 		state.repositoryVisible, state.repositoryEnabled, QIcon{":/icons/about-project.png"},
@@ -838,7 +843,7 @@ void CModListView::doUpdateMod(const QString & modName)
 	}
 }
 
-void CModListView::openModDictionary(const QString & modName)
+void CModListView::openModDirectory(const QString & modName)
 {
 	QString tmp = modName;
 	tmp.replace(".", "/Mods/");
@@ -1322,23 +1327,26 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 	if(!exe.empty())
 	{
 		logGlobal->info("Installing chronicles: started");
-		ui->progressBar->setFormat(tr("Installing Heroes Chronicles"));
 		ui->progressWidget->setVisible(true);
 		ui->abortButton->setEnabled(false);
 
-		float prog = 0.0;
+		std::atomic<float> progress = 0.0f;
+		const int installerCount = static_cast<int>(exe.size());
 
 		Helper::keepScreenOn(true);
 
-		auto futureExtract = std::async(std::launch::async, [this, exe, &prog]()
+		auto futureExtract = std::async(std::launch::async, [exe, &progress]()
 		{
-			ChroniclesExtractor ce(this, [&prog](float progress) { prog = progress; });
+			ChroniclesExtractor ce([&progress](float value) { progress.store(value, std::memory_order_relaxed); });
 			return ce.installChronicles(exe);
 		});
 
 		while(futureExtract.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
 		{
-			extractionProgress(static_cast<int>(prog * 1000.f), 1000);
+			const float currentProgress = progress.load(std::memory_order_relaxed);
+			const int currentInstaller = std::min(installerCount, static_cast<int>(currentProgress * installerCount) + 1);
+			ui->progressBar->setFormat(tr("Installing Heroes Chronicles %1/%2 (%p%)").arg(currentInstaller).arg(installerCount));
+			extractionProgress(static_cast<int>(currentProgress * 1000.f), 1000);
 			qApp->processEvents();
 		}
 		const auto extractResult = futureExtract.get();
@@ -1953,6 +1961,32 @@ QString CModListView::getTranslationModName(const QString & language)
 	}
 
 	return QString();
+}
+
+bool CModListView::setTranslationMod(const QString & modName)
+{
+	QStringList disabledTranslations;
+
+	for(const auto & candidate : modStateModel->getAllMods())
+	{
+		auto mod = modStateModel->getMod(candidate);
+		if(!mod.isTranslation() || candidate == modName || !modStateModel->isModEnabled(candidate))
+			continue;
+
+		if(manager->disableMod(candidate))
+			disabledTranslations.push_back(candidate);
+	}
+
+	bool enabled = modName.isEmpty() || modStateModel->isModEnabled(modName) || manager->enableMods({modName});
+	if(!enabled)
+		manager->enableMods(disabledTranslations);
+
+	for(const auto & changedMod : disabledTranslations)
+		modModel->modChanged(changedMod);
+	if(!modName.isEmpty())
+		modModel->modChanged(modName);
+
+	return enabled;
 }
 
 void CModListView::on_allModsView_doubleClicked(const QModelIndex &index)

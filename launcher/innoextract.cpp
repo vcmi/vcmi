@@ -63,13 +63,22 @@ QString Innoextract::extract(QString installer, QString outDir, std::function<vo
 
 QString Innoextract::getHashError(QString exeFile, QString binFile, QString exeFileOriginal, QString binFileOriginal)
 {
-	enum filetype
-	{
-		H3_COMPLETE, CHR
-	};
+	return getHashError(exeFile, binFile, exeFileOriginal, binFileOriginal, InstallerType::Heroes3Complete);
+}
+
+QString Innoextract::getChroniclesHashError(QString exeFile, QString exeFileOriginal)
+{
+	return getHashError(exeFile, {}, exeFileOriginal, {}, InstallerType::HeroesChronicles);
+}
+
+QString Innoextract::getHashError(QString exeFile, QString binFile, QString exeFileOriginal, QString binFileOriginal, InstallerType installerType)
+{
+	constexpr auto H3_COMPLETE = InstallerType::Heroes3Complete;
+	constexpr auto CHR = InstallerType::HeroesChronicles;
+
 	struct data
 	{
-		filetype type;
+		InstallerType type;
 		std::string language;
 		int exeSize;
 		int binSize;
@@ -150,7 +159,10 @@ QString Innoextract::getHashError(QString exeFile, QString binFile, QString exeF
 	QString foundKnown;
 	QString exeLang;
 	QString binLang;
-	auto find = [exeInfo, binInfo](const data & d) { return (!d.exe.empty() && d.exe == exeInfo.hash) || (!d.bin.empty() && d.bin == binInfo.hash);};
+	auto find = [exeInfo, binInfo, installerType](const data & d)
+	{
+		return d.type == installerType && ((!d.exe.empty() && d.exe == exeInfo.hash) || (!d.bin.empty() && d.bin == binInfo.hash));
+	};
 	auto it = std::find_if(knownHashes.begin(), knownHashes.end(), find);
 	while(it != knownHashes.end()){
 		auto lang = QString::fromStdString((*it).language);

@@ -5,6 +5,7 @@
         <file>icons/community-bug.png</file>
         <file>icons/community-discord.png</file>
         <file>icons/community-github.png</file>
+        <file>icons/community-steam.png</file>
         <file>icons/about-project.png</file>
         <file>icons/menu-editor.png</file>
         <file>icons/menu-game.png</file>
@@ -14,9 +15,24 @@
         <file>icons/mod-disabled.png</file>
         <file>icons/submod-disabled.png</file>
         <file>icons/mod-download.png</file>
+        <file>icons/export-logs.png</file>
+        <file>icons/export-saves.png</file>
+        <file>icons/import-files.png</file>
+        <file>icons/preset-new.png</file>
+        <file>icons/preset-rename.png</file>
+        <file>icons/preset-import.png</file>
+        <file>icons/preset-export.png</file>
         <file>icons/mod-enabled.png</file>
         <file>icons/submod-enabled.png</file>
         <file>icons/mod-update.png</file>
+        <file>icons/update-check.png</file>
         <file>icons/star.png</file>
+        <file>icons/settings-general.png</file>
+        <file>icons/settings-display.png</file>
+        <file>icons/settings-audio.png</file>
+        <file>icons/settings-controls.png</file>
+        <file>icons/settings-ai.png</file>
+        <file>icons/settings-network.png</file>
+        <file>icons/settings-advanced.png</file>
     </qresource>
 </RCC>

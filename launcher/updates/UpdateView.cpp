@@ -26,6 +26,8 @@ UpdateView::UpdateView(QWidget * parent)
 	, installer(new UpdateInstaller(this))
 {
 	ui->setupUi(this);
+	Helper::enableScrollBySwiping(ui->scrollAreaUpdate);
+	Helper::enableScrollBySwiping(ui->textBrowserChangelog);
 	connect(checker, &UpdateChecker::stateChanged, this, &UpdateView::refresh);
 	connect(installer, &UpdateInstaller::stateChanged, this, &UpdateView::refresh);
 	connect(installer, &UpdateInstaller::downloadProgress, this, [this](qint64 received, qint64 total)
@@ -61,6 +63,7 @@ void UpdateView::refresh()
 
 	QString instructions;
 	QString actionText;
+	QIcon actionIcon;
 	actionUrl = update.url;
 	actionFallbackUrl = QUrl();
 
@@ -69,6 +72,7 @@ void UpdateView::refresh()
 		case EUpdateAction::INSTALL:
 			instructions = tr("VCMI will download the update, close and install it. Windows may ask for permission to make changes.");
 			actionText = installer->getState() == EUpdateInstallState::DOWNLOADING ? tr("Cancel") : tr("Install Update");
+			actionIcon = QIcon(installer->getState() == EUpdateInstallState::DOWNLOADING ? QStringLiteral(":/icons/mod-disabled.png") : QStringLiteral(":/icons/mod-download.png"));
 			break;
 		case EUpdateAction::DOWNLOAD:
 #if defined(VCMI_WINDOWS)
@@ -81,6 +85,7 @@ void UpdateView::refresh()
 			instructions = tr("Your browser will download the update as an AppImage. Allow it to run as a program, for example with 'chmod +x', and start it.");
 #endif
 			actionText = tr("Download Update");
+			actionIcon = QIcon(QStringLiteral(":/icons/mod-download.png"));
 			break;
 		case EUpdateAction::EXTERNAL:
 		{
@@ -113,8 +118,11 @@ void UpdateView::refresh()
 #endif
 					actionText = tr("Open Download Page");
 					actionUrl = QUrl("https://vcmi.eu/download/");
+					actionIcon = QIcon(QStringLiteral(":/icons/mod-download.png"));
 					break;
 			}
+			if(actionIcon.isNull())
+				actionIcon = QIcon(QStringLiteral(":/icons/update-check.png"));
 			break;
 		}
 	}
@@ -124,6 +132,7 @@ void UpdateView::refresh()
 		instructions += "\n\n" + tr("Failed to install the update: %1").arg(installer->getErrorMessage());
 
 	ui->buttonAction->setText(actionText);
+	ui->buttonAction->setIcon(actionIcon);
 
 	ui->labelInstructions->setText(instructions);
 	ui->buttonAction->setVisible(actionUrl.isValid());
@@ -133,8 +142,7 @@ void UpdateView::refresh()
 
 	ui->buttonChangelog->setVisible(update.changelogUrl.isValid());
 	ui->textBrowserChangelog->document()->setMarkdown(update.changelog, QTextDocument::MarkdownFeature::MarkdownNoHTML);
-	ui->textBrowserChangelog->setVisible(!update.changelog.isEmpty());
-	ui->labelChangelog->setVisible(!update.changelog.isEmpty());
+	ui->groupBoxChangelog->setVisible(!update.changelog.isEmpty());
 }
 
 void UpdateView::on_buttonAction_clicked()

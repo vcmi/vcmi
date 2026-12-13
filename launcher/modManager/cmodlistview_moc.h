@@ -96,14 +96,17 @@ public:
 	/// update mod by name
 	void doUpdateMod(const QString & modName);
 
-	/// open mod dictionary by name
-	void openModDictionary(const QString & modName);
+	/// open mod directory by name
+	void openModDirectory(const QString & modName);
 
 	/// returns true if mod is available in repository and can be installed
 	bool isModAvailable(const QString & modName);
 
 	/// finds translation mod for specified languages. Returns empty string on error
 	QString getTranslationModName(const QString & language);
+
+	/// disables other translation mods and enables the selected one; an empty ID disables all translations
+	bool setTranslationMod(const QString & modName);
 
 	/// finds all already imported Heroes Chronicles mods (if any)
 	QStringList getInstalledChronicles();
@@ -133,6 +136,7 @@ public:
 
 	static bool isDemoDataPresent();
 	static bool isMergedDemoDataPresent();
+	static bool isAnyDemoDataPresent();
 
 	/// offers player to enable "ignoreSslErrors" setting, returns true if it was enabled
 	bool askToIgnoreSslErrors();

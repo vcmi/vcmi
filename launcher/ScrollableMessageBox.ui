@@ -13,10 +13,26 @@
   <property name="windowTitle">
    <string notr="true"/>
   </property>
+  <property name="styleSheet">
+   <string notr="true">QDialog#ScrollableMessageBox { background: transparent; border: none; }
+QFrame#contentPanel { background: palette(window); border: 1px solid palette(mid); border-radius: 10px; }</string>
+  </property>
   <property name="modal">
    <bool>true</bool>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="leftMargin">
+    <number>0</number>
+   </property>
+   <property name="topMargin">
+    <number>0</number>
+   </property>
+   <property name="rightMargin">
+    <number>0</number>
+   </property>
+   <property name="bottomMargin">
+    <number>0</number>
+   </property>
    <item>
     <widget class="QFrame" name="contentPanel">
      <property name="frameShape">
@@ -24,27 +40,8 @@
      </property>
      <layout class="QVBoxLayout" name="panelLayout" stretch="0,1,0">
       <item>
-       <widget class="QLabel" name="titleLabel">
-        <property name="visible">
-         <bool>false</bool>
-        </property>
-        <property name="font">
-         <font>
-          <pointsize>12</pointsize>
-          <bold>true</bold>
-         </font>
-        </property>
-        <property name="text">
-         <string notr="true"/>
-        </property>
-        <property name="wordWrap">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <layout class="QHBoxLayout" name="contentLayout" stretch="0,1">
-        <item alignment="Qt::AlignTop">
+       <layout class="QHBoxLayout" name="headerLayout" stretch="0,1,0">
+        <item alignment="Qt::AlignVCenter">
          <widget class="QLabel" name="iconLabel">
           <property name="minimumSize">
            <size>
@@ -61,34 +58,66 @@
           <property name="text">
            <string notr="true"/>
           </property>
-          <property name="pixmap">
-           <pixmap resource="resources.qrc">:/icons/about-project.png</pixmap>
-          </property>
           <property name="scaledContents">
            <bool>true</bool>
           </property>
           <property name="alignment">
-           <set>Qt::AlignHCenter|Qt::AlignTop</set>
+           <set>Qt::AlignCenter</set>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QTextBrowser" name="textBrowser">
-          <property name="styleSheet">
-           <string notr="true">QTextBrowser { background: white; color: black; }</string>
+         <widget class="QLabel" name="titleLabel">
+          <property name="font">
+           <font>
+            <pointsize>12</pointsize>
+            <bold>true</bold>
+           </font>
           </property>
-          <property name="horizontalScrollBarPolicy">
-           <enum>Qt::ScrollBarAlwaysOff</enum>
+          <property name="text">
+           <string notr="true"/>
           </property>
-          <property name="readOnly">
-           <bool>true</bool>
+          <property name="alignment">
+           <set>Qt::AlignCenter</set>
           </property>
-          <property name="openExternalLinks">
+          <property name="wordWrap">
            <bool>true</bool>
           </property>
          </widget>
         </item>
+        <item>
+         <spacer name="headerRightSpacer">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeType">
+           <enum>QSizePolicy::Fixed</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>40</width>
+            <height>0</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
        </layout>
+      </item>
+      <item>
+       <widget class="QTextBrowser" name="textBrowser">
+        <property name="styleSheet">
+         <string notr="true">QTextBrowser { background: white; color: black; }</string>
+        </property>
+        <property name="horizontalScrollBarPolicy">
+         <enum>Qt::ScrollBarAlwaysOff</enum>
+        </property>
+        <property name="readOnly">
+         <bool>true</bool>
+        </property>
+        <property name="openExternalLinks">
+         <bool>true</bool>
+        </property>
+       </widget>
       </item>
       <item>
        <widget class="QDialogButtonBox" name="buttonBox">

@@ -13,7 +13,41 @@
   <property name="windowTitle">
    <string/>
   </property>
+  <property name="styleSheet">
+   <string notr="true">QGroupBox {
+ background-color: palette(base);
+ border: 1px solid palette(midlight);
+ border-radius: 3px;
+ font-weight: bold;
+ margin-top: 1.2em;
+}
+QGroupBox::title {
+ subcontrol-origin: margin;
+ subcontrol-position: top left;
+ padding: 0 3px;
+}
+QGroupBox * { font-weight: normal; }
+QStackedWidget#settingsStackedWidget QPushButton,
+QStackedWidget#settingsStackedWidget QToolButton {
+ min-height: 28px;
+ max-height: 28px;
+}
+QStackedWidget#settingsStackedWidget QComboBox,
+QStackedWidget#settingsStackedWidget QLineEdit,
+QStackedWidget#settingsStackedWidget QSpinBox,
+QStackedWidget#settingsStackedWidget QDoubleSpinBox {
+ min-height: 28px;
+ max-height: 28px;
+}
+QStackedWidget#settingsStackedWidget QComboBox {
+ combobox-popup: 0;
+}
+</string>
+  </property>
   <layout class="QHBoxLayout" name="horizontalLayout">
+   <property name="spacing">
+    <number>0</number>
+   </property>
    <property name="leftMargin">
     <number>0</number>
    </property>
@@ -27,916 +61,130 @@
     <number>0</number>
    </property>
    <item>
-    <widget class="QScrollArea" name="settingsScrollArea">
-     <property name="sizePolicy">
-      <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-       <horstretch>100</horstretch>
-       <verstretch>0</verstretch>
-      </sizepolicy>
+    <widget class="QScrollArea" name="scrollAreaSettingsCategories">
+     <property name="minimumSize">
+      <size>
+       <width>102</width>
+       <height>0</height>
+      </size>
      </property>
-     <property name="verticalScrollBarPolicy">
-      <enum>Qt::ScrollBarAlwaysOn</enum>
+     <property name="maximumSize">
+      <size>
+       <width>102</width>
+       <height>16777215</height>
+      </size>
+     </property>
+     <property name="frameShape">
+      <enum>QFrame::NoFrame</enum>
+     </property>
+     <property name="frameShadow">
+      <enum>QFrame::Plain</enum>
      </property>
      <property name="horizontalScrollBarPolicy">
+      <enum>Qt::ScrollBarAlwaysOff</enum>
+     </property>
+     <property name="verticalScrollBarPolicy">
       <enum>Qt::ScrollBarAlwaysOff</enum>
      </property>
      <property name="widgetResizable">
       <bool>true</bool>
      </property>
-     <widget class="QWidget" name="scrollAreaWidgetContents">
-      <property name="geometry">
-       <rect>
-        <x>0</x>
-        <y>0</y>
-        <width>729</width>
-        <height>1720</height>
-       </rect>
-      </property>
-      <layout class="QGridLayout" name="gridLayout" columnstretch="20,5,5,5,5,10">
-      <item row="67" column="5">
-        <widget class="QToolButton" name="buttonValidationFull">
-         <property name="enabled">
-          <bool>true</bool>
+     <widget class="QWidget" name="scrollAreaSettingsCategoriesContents">
+      <layout class="QVBoxLayout" name="verticalLayoutSettingsCategories">
+       <property name="spacing">
+        <number>0</number>
+       </property>
+       <property name="leftMargin">
+        <number>8</number>
+       </property>
+       <property name="topMargin">
+        <number>8</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>8</number>
+       </property>
+       <item alignment="Qt::AlignHCenter">
+        <widget class="QToolButton" name="buttonCategoryGeneral">
+         <property name="minimumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
          </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
+         <property name="maximumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
          </property>
-         <property name="text">
-          <string>Full</string>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="checked">
-          <bool>false</bool>
-         </property>
-         <attribute name="buttonGroup">
-          <string notr="true">buttonGroupValidation</string>
-         </attribute>
-        </widget>
-       </item>
-       <item row="57" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonIgnoreSslErrors">
-         <property name="enabled">
-          <bool>true</bool>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="checked">
-          <bool>false</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="18" column="1" colspan="3">
-        <widget class="QToolButton" name="buttonVSync">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string>VSync</string>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="60" column="2" colspan="4">
-        <widget class="QLineEdit" name="lineEditRepositoryDefault">
-         <property name="text">
-          <string notr="true"/>
-         </property>
-         <property name="readOnly">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-      <item row="67" column="3" colspan="2">
-        <widget class="QToolButton" name="buttonValidationBasic">
-         <property name="enabled">
-          <bool>true</bool>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string>Basic</string>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="checked">
-          <bool>false</bool>
-         </property>
-         <attribute name="buttonGroup">
-          <string notr="true">buttonGroupValidation</string>
-         </attribute>
-        </widget>
-       </item>
-      <item row="67" column="1" colspan="2">
-        <widget class="QToolButton" name="buttonValidationOff">
-         <property name="enabled">
-          <bool>true</bool>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string>Off</string>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="checked">
-          <bool>false</bool>
-         </property>
-         <attribute name="buttonGroup">
-          <string notr="true">buttonGroupValidation</string>
-         </attribute>
-        </widget>
-       </item>
-       <item row="56" column="0">
-        <widget class="QLabel" name="labelNetwork">
-         <property name="font">
-          <font>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="text">
-          <string>Network</string>
-         </property>
-         <property name="margin">
-          <number>5</number>
-         </property>
-        </widget>
-       </item>
-       <item row="58" column="0">
-        <widget class="QLabel" name="labelAutoCheck">
-         <property name="text">
-          <string>Check on startup</string>
-         </property>
-        </widget>
-       </item>
-       <item row="60" column="1">
-        <widget class="QToolButton" name="buttonRepositoryDefault">
-         <property name="enabled">
-          <bool>true</bool>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="checked">
-          <bool>false</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="1" column="0">
-        <widget class="QLabel" name="labelLanguage">
-         <property name="text">
-          <string>VCMI Language</string>
-         </property>
-        </widget>
-       </item>
-       <item row="41" column="1" colspan="5">
-        <widget class="QSlider" name="sliderRelativeCursorSpeed">
-         <property name="minimum">
-          <number>100</number>
-         </property>
-         <property name="maximum">
-          <number>300</number>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
-         </property>
-         <property name="tickInterval">
-          <number>25</number>
-         </property>
-        </widget>
-       </item>
-       <item row="64" column="0">
-        <widget class="QLabel" name="labelNetworkPortLobby">
-         <property name="text">
-          <string>Online Lobby port</string>
-         </property>
-        </widget>
-       </item>
-       <item row="25" column="0">
-        <widget class="QLabel" name="labelScalingCursor">
-         <property name="text">
-          <string>Cursor Scaling</string>
-         </property>
-        </widget>
-       </item>
-       <item row="43" column="1" colspan="5">
-        <widget class="QSlider" name="sliderLongTouchDuration">
-         <property name="minimum">
-          <number>500</number>
-         </property>
-         <property name="maximum">
-          <number>2000</number>
-         </property>
-         <property name="singleStep">
-          <number>250</number>
-         </property>
-         <property name="pageStep">
-          <number>250</number>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
-         </property>
-         <property name="tickInterval">
-          <number>250</number>
-         </property>
-        </widget>
-       </item>
-       <item row="0" column="0">
-        <widget class="QLabel" name="labelGeneral">
-         <property name="font">
-          <font>
-           <bold>true</bold>
-          </font>
+         <property name="pageIndex" stdset="0">
+          <number>0</number>
          </property>
          <property name="text">
           <string>General</string>
          </property>
-         <property name="margin">
-          <number>5</number>
+         <property name="icon">
+          <iconset>
+           <normaloff>:icons/settings-general.png</normaloff>:icons/settings-general.png</iconset>
          </property>
-        </widget>
-       </item>
-       <item row="5" column="0">
-        <widget class="QLabel" name="labelNetworkPort">
-         <property name="text">
-          <string>Network port</string>
-         </property>
-        </widget>
-       </item>
-       <item row="43" column="0">
-        <widget class="QLabel" name="labelLongTouchDuration">
-         <property name="text">
-          <string>Long Touch Duration</string>
-         </property>
-        </widget>
-       </item>
-       <item row="44" column="0">
-        <widget class="QLabel" name="labelPhysicalKeyboardSettings">
-         <property name="text">
-          <string>On-screen keyboard</string>
-         </property>
-        </widget>
-       </item>
-       <item row="44" column="1" colspan="5">
-        <widget class="QPushButton" name="buttonPhysicalKeyboardSettings">
-         <property name="toolTip">
-          <string>Open Android settings to allow the on-screen keyboard while a physical keyboard is connected.</string>
-         </property>
-         <property name="text">
-          <string>Open keyboard settings</string>
-         </property>
-        </widget>
-       </item>
-       <item row="18" column="0">
-        <widget class="QLabel" name="labelFramerateLimit">
-         <property name="text">
-          <string>Framerate Limit</string>
-         </property>
-        </widget>
-       </item>
-       <item row="29" column="0">
-        <widget class="QLabel" name="labelScalingFont">
-         <property name="text">
-          <string>Font Scaling (experimental)</string>
-         </property>
-        </widget>
-       </item>
-      <item row="67" column="0">
-        <widget class="QLabel" name="labelModsValidation">
-         <property name="text">
-          <string>Mods Validation</string>
-         </property>
-        </widget>
-       </item>
-       <item row="63" column="1" colspan="5">
-        <widget class="QLineEdit" name="lineEditGameLobbyHost">
-         <property name="text">
-          <string notr="true"/>
-         </property>
-        </widget>
-       </item>
-       <item row="47" column="0">
-        <widget class="QLabel" name="labelControllerSticksSensitivity">
-         <property name="text">
-          <string>Sticks Sensitivity</string>
-         </property>
-        </widget>
-       </item>
-       <item row="39" column="1" colspan="5">
-        <widget class="QPushButton" name="pushButtonResetTutorialTouchscreen">
-         <property name="text">
-          <string>Reset</string>
-         </property>
-        </widget>
-       </item>
-       <item row="39" column="0">
-        <widget class="QLabel" name="labelResetTutorialTouchscreen">
-         <property name="text">
-          <string>Show Tutorial again</string>
-         </property>
-        </widget>
-       </item>
-       <item row="20" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonShowIntro">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="34" column="0">
-        <widget class="QLabel" name="labelIgnoreMuteSwitch">
-         <property name="text">
-          <string>Ignore mute switch</string>
-         </property>
-        </widget>
-       </item>
-       <item row="4" column="0">
-        <widget class="QLabel" name="labelTranslation">
-         <property name="text">
-          <string>Heroes III Translation</string>
-         </property>
-        </widget>
-       </item>
-       <item row="40" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonRelativeCursorMode">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="50" column="0">
-        <widget class="QLabel" name="labelArtificialIntelligence">
-         <property name="font">
-          <font>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="text">
-          <string>Artificial Intelligence</string>
-         </property>
-         <property name="margin">
-          <number>5</number>
-         </property>
-        </widget>
-       </item>
-       <item row="6" column="0">
-        <widget class="QLabel" name="labelAutoSave">
-         <property name="text">
-          <string>Autosave</string>
-         </property>
-        </widget>
-       </item>
-       <item row="68" column="0">
-        <widget class="QLabel" name="labelFullModExtraction">
-         <property name="text">
-          <string>Full mod extraction</string>
-         </property>
-        </widget>
-       </item>
-       <item row="68" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonFullModExtraction">
-         <property name="enabled">
-          <bool>true</bool>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
+         <property name="iconSize">
+          <size>
+           <width>48</width>
+           <height>48</height>
+          </size>
          </property>
          <property name="checkable">
           <bool>true</bool>
          </property>
          <property name="checked">
-          <bool>false</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="69" column="1" colspan="5">
-        <widget class="QPushButton" name="buttonConfigEditor">
-         <property name="text">
-          <string>Open editor</string>
-         </property>
-        </widget>
-       </item>
-       <item row="23" column="1" colspan="5">
-        <widget class="QComboBox" name="comboBoxRendererType"/>
-       </item>
-       <item row="52" column="0">
-        <widget class="QLabel" name="labelAlliedPlayerAI">
-         <property name="text">
-          <string>Adventure Map Allies</string>
-         </property>
-        </widget>
-       </item>
-       <item row="60" column="0">
-        <widget class="QLabel" name="labelRepositoryDefault">
-         <property name="text">
-          <string>Default repository</string>
-         </property>
-        </widget>
-       </item>
-       <item row="58" column="2" colspan="4">
-        <widget class="QPushButton" name="refreshRepositoriesButton">
-         <property name="text">
-          <string>Refresh now</string>
-         </property>
-        </widget>
-       </item>
-       <item row="26" column="4" colspan="2">
-        <widget class="QDoubleSpinBox" name="spinBoxUpscalingFilterSharpness">
-         <property name="toolTip">
-          <string>Sharpening strength for the xBRZ + Sharpen upscaling filters</string>
-         </property>
-         <property name="decimals">
-          <number>2</number>
-         </property>
-         <property name="minimum">
-          <double>0.0</double>
-         </property>
-         <property name="maximum">
-          <double>2.0</double>
-         </property>
-         <property name="singleStep">
-          <double>0.05</double>
-         </property>
-         <property name="value">
-          <double>0.2</double>
-         </property>
-        </widget>
-       </item>
-       <item row="26" column="1" colspan="3">
-        <widget class="QComboBox" name="comboBoxUpscalingFilter">
-         <item>
-          <property name="text">
-           <string>Automatic</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>None</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>xBRZ x2</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>xBRZ x2 + Sharpen</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>xBRZ x3</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>xBRZ x3 + Sharpen</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>xBRZ x4</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>xBRZ x4 + Sharpen</string>
-          </property>
-         </item>
-        </widget>
-       </item>
-       <item row="18" column="4" colspan="2">
-        <widget class="QSpinBox" name="spinBoxFramerateLimit">
-         <property name="minimum">
-          <number>20</number>
-         </property>
-         <property name="maximum">
-          <number>1000</number>
-         </property>
-         <property name="singleStep">
-          <number>10</number>
-         </property>
-        </widget>
-       </item>
-       <item row="5" column="1" colspan="5">
-        <widget class="QSpinBox" name="spinBoxNetworkPort">
-         <property name="minimum">
-          <number>1024</number>
-         </property>
-         <property name="maximum">
-          <number>65535</number>
-         </property>
-         <property name="value">
-          <number>3030</number>
-         </property>
-        </widget>
-       </item>
-       <item row="15" column="0">
-        <widget class="QLabel" name="labelInterfaceScaling">
-         <property name="text">
-          <string>Interface Scaling</string>
-         </property>
-        </widget>
-       </item>
-       <item row="61" column="1">
-        <widget class="QToolButton" name="buttonRepositoryExtra">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
           <bool>true</bool>
          </property>
-         <property name="checked">
-          <bool>false</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="65" column="0">
-        <widget class="QLabel" name="labelMiscellaneous">
-         <property name="font">
-          <font>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="text">
-          <string>Miscellaneous</string>
-         </property>
-         <property name="margin">
-          <number>5</number>
-         </property>
-        </widget>
-       </item>
-       <item row="66" column="0">
-        <widget class="QLabel" name="labelDiscordRichPresence">
-         <property name="text">
-          <string>Show Status in Discord</string>
-         </property>
-        </widget>
-       </item>
-       <item row="66" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonEnableDiscordRichPresence">
-         <property name="enabled">
+         <property name="autoExclusive">
           <bool>true</bool>
          </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonTextUnderIcon</enum>
          </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
+         <property name="autoRaise">
           <bool>true</bool>
          </property>
-         <property name="checked">
-          <bool>false</bool>
-         </property>
+         <attribute name="buttonGroup">
+          <string notr="true">buttonGroupSettingsCategories</string>
+         </attribute>
         </widget>
        </item>
-       <item row="55" column="1" colspan="5">
-        <widget class="QComboBox" name="comboBoxEnemyAI">
-         <property name="editable">
-          <bool>false</bool>
+       <item alignment="Qt::AlignHCenter">
+        <widget class="QToolButton" name="buttonCategoryDisplay">
+         <property name="minimumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
          </property>
-         <property name="currentText">
-          <string notr="true"/>
+         <property name="maximumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
          </property>
-        </widget>
-       </item>
-       <item row="15" column="1" colspan="3">
-        <widget class="QToolButton" name="buttonScalingAuto">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string>Automatic</string>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="45" column="0">
-        <widget class="QLabel" name="labelToleranceDistanceTouch">
-         <property name="text">
-          <string>Touch Tap Tolerance</string>
-         </property>
-        </widget>
-       </item>
-       <item row="27" column="0">
-        <widget class="QLabel" name="labelDownscalingFilter">
-         <property name="text">
-          <string>Downscaling Filter</string>
-         </property>
-        </widget>
-       </item>
-       <item row="37" column="0">
-        <widget class="QLabel" name="labelHandleBackRightMouseButton">
-         <property name="text">
-          <string>Handle back as right mouse button</string>
-         </property>
-        </widget>
-       </item>
-       <item row="40" column="0">
-        <widget class="QLabel" name="labelRelativeCursorMode">
-         <property name="text">
-          <string>Use Relative Pointer Mode</string>
-         </property>
-        </widget>
-       </item>
-       <item row="25" column="2" colspan="4">
-        <widget class="QSlider" name="sliderScalingCursor">
-         <property name="minimum">
-          <number>10</number>
-         </property>
-         <property name="maximum">
-          <number>30</number>
-         </property>
-         <property name="singleStep">
+         <property name="pageIndex" stdset="0">
           <number>1</number>
          </property>
-         <property name="pageStep">
-          <number>2</number>
-         </property>
-         <property name="value">
-          <number>20</number>
-         </property>
-         <property name="sliderPosition">
-          <number>20</number>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
-         </property>
-         <property name="tickInterval">
-          <number>2</number>
-         </property>
-        </widget>
-       </item>
-       <item row="26" column="0">
-        <widget class="QLabel" name="labelUpscalingFilter">
          <property name="text">
-          <string>Upscaling Filter</string>
+          <string>Display</string>
          </property>
-        </widget>
-       </item>
-       <item row="22" column="1" colspan="5">
-        <widget class="QComboBox" name="comboBoxDisplayIndex"/>
-       </item>
-       <item row="42" column="0">
-        <widget class="QLabel" name="labelHapticFeedback">
-         <property name="text">
-          <string>Haptic Feedback</string>
+         <property name="icon">
+          <iconset>
+           <normaloff>:icons/settings-display.png</normaloff>:icons/settings-display.png</iconset>
          </property>
-        </widget>
-       </item>
-       <item row="36" column="0">
-        <widget class="QLabel" name="labelToleranceDistanceMouse">
-         <property name="text">
-          <string>Mouse Click Tolerance</string>
-         </property>
-        </widget>
-       </item>
-       <item row="45" column="1" colspan="5">
-        <widget class="QSlider" name="sliderToleranceDistanceTouch">
-         <property name="minimum">
-          <number>0</number>
-         </property>
-         <property name="maximum">
-          <number>50</number>
-         </property>
-         <property name="singleStep">
-          <number>1</number>
-         </property>
-         <property name="pageStep">
-          <number>10</number>
-         </property>
-         <property name="value">
-          <number>0</number>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
-         </property>
-         <property name="tickInterval">
-          <number>10</number>
-         </property>
-        </widget>
-       </item>
-       <item row="37" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonHandleBackRightMouseButton">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="61" column="2" colspan="4">
-        <widget class="QLineEdit" name="lineEditRepositoryExtra">
-         <property name="text">
-          <string notr="true"/>
-         </property>
-        </widget>
-       </item>
-       <item row="62" column="0">
-        <widget class="QLabel" name="labelHttpProxy">
-         <property name="text">
-          <string>HTTP proxy</string>
-         </property>
-        </widget>
-       </item>
-       <item row="62" column="1">
-        <widget class="QPushButton" name="buttonHttpProxyHelp">
-         <property name="text">
-          <string>Open help</string>
-         </property>
-        </widget>
-       </item>
-       <item row="62" column="2" colspan="4">
-        <widget class="QLineEdit" name="lineEditHttpProxy">
-         <property name="toolTip">
-          <string>Proxy server used for downloads, for example http://host:port or socks5h://host:port. If empty, proxy from environment variables is used</string>
-         </property>
-         <property name="text">
-          <string notr="true"/>
-         </property>
-         <property name="placeholderText">
-          <string notr="true">socks5h://host:port</string>
-         </property>
-        </widget>
-       </item>
-       <item row="25" column="1">
-        <widget class="QLabel" name="labelScalingCursorValue"/>
-       </item>
-       <item row="4" column="1" colspan="4">
-        <widget class="QLabel" name="labelTranslationStatus">
-         <property name="text">
-          <string/>
-         </property>
-        </widget>
-       </item>
-       <item row="51" column="0">
-        <widget class="QLabel" name="labelEnemyPlayerAI">
-         <property name="text">
-          <string>Adventure Map Enemies</string>
-         </property>
-        </widget>
-       </item>
-       <item row="15" column="4" colspan="2">
-        <widget class="QSpinBox" name="spinBoxInterfaceScaling">
-         <property name="suffix">
-          <string notr="true">%</string>
-         </property>
-         <property name="minimum">
-          <number>50</number>
-         </property>
-         <property name="maximum">
-          <number>400</number>
-         </property>
-         <property name="singleStep">
-          <number>10</number>
-         </property>
-        </widget>
-       </item>
-       <item row="13" column="0">
-        <widget class="QLabel" name="labelResolution">
-         <property name="text">
-          <string>Resolution</string>
-         </property>
-        </widget>
-       </item>
-       <item row="22" column="0">
-        <widget class="QLabel" name="labelDisplayIndex">
-         <property name="text">
-          <string>Display index</string>
-         </property>
-        </widget>
-       </item>
-       <item row="6" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonAutoSave">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="24" column="0">
-        <widget class="QLabel" name="labelCursorType">
-         <property name="text">
-          <string>Software Cursor</string>
-         </property>
-        </widget>
-       </item>
-       <item row="28" column="1" colspan="2">
-        <widget class="QToolButton" name="buttonFontAuto">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string>Automatic</string>
+         <property name="iconSize">
+          <size>
+           <width>48</width>
+           <height>48</height>
+          </size>
          </property>
          <property name="checkable">
           <bool>true</bool>
@@ -944,124 +192,46 @@
          <property name="autoExclusive">
           <bool>true</bool>
          </property>
-         <attribute name="buttonGroup">
-          <string notr="true">buttonGroupFonts</string>
-         </attribute>
-        </widget>
-       </item>
-       <item row="55" column="0">
-        <widget class="QLabel" name="labelEnemyAI">
-         <property name="text">
-          <string>Enemy AI in battles</string>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonTextUnderIcon</enum>
          </property>
-        </widget>
-       </item>
-       <item row="21" column="0">
-        <widget class="QLabel" name="labelAllowPortrait">
-         <property name="text">
-          <string>Allow portrait mode</string>
-         </property>
-        </widget>
-       </item>
-       <item row="32" column="1" colspan="5">
-        <widget class="QSlider" name="sliderMusicVolume">
-         <property name="maximum">
-          <number>100</number>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
-         </property>
-         <property name="tickInterval">
-          <number>10</number>
-         </property>
-        </widget>
-       </item>
-       <item row="32" column="0">
-        <widget class="QLabel" name="labelMusicVolume">
-         <property name="text">
-          <string>Music Volume</string>
-         </property>
-        </widget>
-       </item>
-       <item row="61" column="0">
-        <widget class="QLabel" name="labelRepositoryExtra">
-         <property name="text">
-          <string>Additional repository</string>
-         </property>
-        </widget>
-       </item>
-       <item row="28" column="3" colspan="2">
-        <widget class="QToolButton" name="buttonFontScalable">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string>Scalable</string>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="autoExclusive">
+         <property name="autoRaise">
           <bool>true</bool>
          </property>
          <attribute name="buttonGroup">
-          <string notr="true">buttonGroupFonts</string>
+          <string notr="true">buttonGroupSettingsCategories</string>
          </attribute>
         </widget>
        </item>
-       <item row="20" column="0">
-        <widget class="QLabel" name="labelShowIntro">
-         <property name="text">
-          <string>Show intro</string>
+       <item alignment="Qt::AlignHCenter">
+        <widget class="QToolButton" name="buttonCategoryAudio">
+         <property name="minimumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
          </property>
-        </widget>
-       </item>
-       <item row="31" column="0">
-        <widget class="QLabel" name="labelAudio">
-         <property name="font">
-          <font>
-           <bold>true</bold>
-          </font>
+         <property name="maximumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
+         </property>
+         <property name="pageIndex" stdset="0">
+          <number>2</number>
          </property>
          <property name="text">
           <string>Audio</string>
          </property>
-         <property name="margin">
-          <number>5</number>
+         <property name="icon">
+          <iconset>
+           <normaloff>:icons/settings-audio.png</normaloff>:icons/settings-audio.png</iconset>
          </property>
-        </widget>
-       </item>
-       <item row="10" column="0">
-        <widget class="QLabel" name="labelVideo">
-         <property name="font">
-          <font>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="text">
-          <string>Video</string>
-         </property>
-         <property name="margin">
-          <number>5</number>
-         </property>
-        </widget>
-       </item>
-       <item row="28" column="5">
-        <widget class="QToolButton" name="buttonFontOriginal">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string>Original</string>
+         <property name="iconSize">
+          <size>
+           <width>48</width>
+           <height>48</height>
+          </size>
          </property>
          <property name="checkable">
           <bool>true</bool>
@@ -1069,575 +239,3073 @@
          <property name="autoExclusive">
           <bool>true</bool>
          </property>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonTextUnderIcon</enum>
+         </property>
+         <property name="autoRaise">
+          <bool>true</bool>
+         </property>
          <attribute name="buttonGroup">
-          <string notr="true">buttonGroupFonts</string>
+          <string notr="true">buttonGroupSettingsCategories</string>
          </attribute>
         </widget>
        </item>
-       <item row="1" column="1" colspan="5">
-        <widget class="QComboBox" name="comboBoxLanguage"/>
-       </item>
-       <item row="28" column="0">
-        <widget class="QLabel" name="labelFonts">
-         <property name="text">
-          <string>Use scalable fonts</string>
+       <item alignment="Qt::AlignHCenter">
+        <widget class="QToolButton" name="buttonCategoryControls">
+         <property name="minimumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
          </property>
+         <property name="maximumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
+         </property>
+         <property name="pageIndex" stdset="0">
+          <number>3</number>
+         </property>
+         <property name="text">
+          <string>Controls</string>
+         </property>
+         <property name="icon">
+          <iconset>
+           <normaloff>:icons/settings-controls.png</normaloff>:icons/settings-controls.png</iconset>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>48</width>
+           <height>48</height>
+          </size>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+         <property name="autoExclusive">
+          <bool>true</bool>
+         </property>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonTextUnderIcon</enum>
+         </property>
+         <property name="autoRaise">
+          <bool>true</bool>
+         </property>
+         <attribute name="buttonGroup">
+          <string notr="true">buttonGroupSettingsCategories</string>
+         </attribute>
         </widget>
        </item>
-       <item row="14" column="1" colspan="5">
-        <widget class="QSlider" name="sliderReservedArea">
-         <property name="maximum">
-          <number>25</number>
+       <item alignment="Qt::AlignHCenter">
+        <widget class="QToolButton" name="buttonCategoryAI">
+         <property name="minimumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
          </property>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
+         <property name="maximumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
          </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
+         <property name="pageIndex" stdset="0">
+          <number>4</number>
          </property>
-         <property name="tickInterval">
+         <property name="text">
+          <string>AI</string>
+         </property>
+         <property name="icon">
+          <iconset>
+           <normaloff>:icons/settings-ai.png</normaloff>:icons/settings-ai.png</iconset>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>48</width>
+           <height>48</height>
+          </size>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+         <property name="autoExclusive">
+          <bool>true</bool>
+         </property>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonTextUnderIcon</enum>
+         </property>
+         <property name="autoRaise">
+          <bool>true</bool>
+         </property>
+         <attribute name="buttonGroup">
+          <string notr="true">buttonGroupSettingsCategories</string>
+         </attribute>
+        </widget>
+       </item>
+       <item alignment="Qt::AlignHCenter">
+        <widget class="QToolButton" name="buttonCategoryOnline">
+         <property name="minimumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
+         </property>
+         <property name="pageIndex" stdset="0">
           <number>5</number>
          </property>
-        </widget>
-       </item>
-       <item row="34" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonIgnoreMuteSwitch">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
+         <property name="text">
+          <string>Network</string>
+         </property>
+         <property name="icon">
+          <iconset>
+           <normaloff>:icons/settings-network.png</normaloff>:icons/settings-network.png</iconset>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>48</width>
+           <height>48</height>
+          </size>
          </property>
          <property name="checkable">
           <bool>true</bool>
          </property>
+         <property name="autoExclusive">
+          <bool>true</bool>
+         </property>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonTextUnderIcon</enum>
+         </property>
+         <property name="autoRaise">
+          <bool>true</bool>
+         </property>
+         <attribute name="buttonGroup">
+          <string notr="true">buttonGroupSettingsCategories</string>
+         </attribute>
         </widget>
        </item>
-       <item row="52" column="1" colspan="5">
-        <widget class="QComboBox" name="comboBoxAlliedPlayerAI">
-         <property name="currentText">
-          <string notr="true"/>
+       <item alignment="Qt::AlignHCenter">
+        <widget class="QToolButton" name="buttonCategoryAdvanced">
+         <property name="minimumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
          </property>
+         <property name="maximumSize">
+          <size>
+           <width>94</width>
+           <height>76</height>
+          </size>
+         </property>
+         <property name="pageIndex" stdset="0">
+          <number>6</number>
+         </property>
+         <property name="text">
+          <string>Advanced</string>
+         </property>
+         <property name="icon">
+          <iconset>
+           <normaloff>:icons/settings-advanced.png</normaloff>:icons/settings-advanced.png</iconset>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>48</width>
+           <height>48</height>
+          </size>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+         <property name="autoExclusive">
+          <bool>true</bool>
+         </property>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonTextUnderIcon</enum>
+         </property>
+         <property name="autoRaise">
+          <bool>true</bool>
+         </property>
+         <attribute name="buttonGroup">
+          <string notr="true">buttonGroupSettingsCategories</string>
+         </attribute>
         </widget>
        </item>
-       <item row="29" column="2" colspan="4">
-        <widget class="QSlider" name="sliderScalingFont">
-         <property name="minimum">
-          <number>10</number>
-         </property>
-         <property name="maximum">
-          <number>30</number>
-         </property>
-         <property name="singleStep">
-          <number>1</number>
-         </property>
-         <property name="pageStep">
-          <number>2</number>
-         </property>
-         <property name="value">
-          <number>20</number>
-         </property>
-         <property name="sliderPosition">
-          <number>20</number>
-         </property>
+       <item>
+        <spacer name="verticalSpacerSettingsCategories">
          <property name="orientation">
-          <enum>Qt::Horizontal</enum>
+          <enum>Qt::Vertical</enum>
          </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
-         </property>
-         <property name="tickInterval">
-          <number>2</number>
-         </property>
-        </widget>
+        </spacer>
        </item>
-       <item row="53" column="1" colspan="5">
-        <widget class="QComboBox" name="comboBoxNeutralAI">
-         <property name="currentText">
-          <string notr="true"/>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="QStackedWidget" name="settingsStackedWidget">
+     <property name="currentIndex">
+      <number>0</number>
+     </property>
+     <widget class="QWidget" name="pageGeneral">
+      <layout class="QVBoxLayout" name="verticalLayoutPageGeneral">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <widget class="QScrollArea" name="scrollAreaGeneral">
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
          </property>
-        </widget>
-       </item>
-       <item row="21" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonAllowPortrait">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
+         <property name="horizontalScrollBarPolicy">
+          <enum>Qt::ScrollBarAlwaysOff</enum>
          </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
+         <property name="widgetResizable">
           <bool>true</bool>
          </property>
-        </widget>
-       </item>
-       <item row="48" column="0">
-        <widget class="QLabel" name="labelControllerSticksAcceleration">
-         <property name="text">
-          <string>Sticks Acceleration</string>
-         </property>
-        </widget>
-       </item>
-       <item row="36" column="1" colspan="5">
-        <widget class="QSlider" name="slideToleranceDistanceMouse">
-         <property name="minimum">
-          <number>0</number>
-         </property>
-         <property name="maximum">
-          <number>50</number>
-         </property>
-         <property name="singleStep">
-          <number>1</number>
-         </property>
-         <property name="pageStep">
-          <number>10</number>
-         </property>
-         <property name="value">
-          <number>0</number>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
-         </property>
-         <property name="tickInterval">
-          <number>10</number>
-         </property>
-        </widget>
-       </item>
-       <item row="59" column="0">
-        <widget class="QLabel" name="labelUpdateOnStartup">
-         <property name="text">
-          <string>Check for VCMI updates on startup</string>
-         </property>
-        </widget>
-       </item>
-       <item row="59" column="1">
-        <widget class="QToolButton" name="buttonUpdateOnStartup">
-         <property name="enabled">
-          <bool>true</bool>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="checked">
-          <bool>false</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="58" column="1">
-        <widget class="QToolButton" name="buttonAutoCheck">
-         <property name="enabled">
-          <bool>true</bool>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="checked">
-          <bool>false</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="12" column="0">
-        <widget class="QLabel" name="labelDisplayMode">
-         <property name="text">
-          <string>Display mode</string>
-         </property>
-        </widget>
-       </item>
-       <item row="54" column="0">
-        <widget class="QLabel" name="labelFriendlyAI">
-         <property name="text">
-          <string>Autocombat AI in battles</string>
-         </property>
-        </widget>
-       </item>
-       <item row="46" column="0">
-        <widget class="QLabel" name="labelInputMouse_3">
-         <property name="font">
-          <font>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="text">
-          <string>Input - Controller</string>
-         </property>
-         <property name="margin">
-          <number>5</number>
-         </property>
-        </widget>
-       </item>
-       <item row="7" column="0">
-        <widget class="QLabel" name="labelAutoSaveLimit">
-         <property name="text">
-          <string>Autosaves per game (0 = unlimited)</string>
-         </property>
-        </widget>
-       </item>
-       <item row="23" column="0">
-        <widget class="QLabel" name="labelRendererType">
-         <property name="text">
-          <string>Renderer</string>
-         </property>
-        </widget>
-       </item>
-       <item row="27" column="1" colspan="5">
-        <widget class="QComboBox" name="comboBoxDownscalingFilter">
-         <item>
-          <property name="text">
-           <string>Nearest</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>Linear</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>Automatic (Linear)</string>
-          </property>
-         </item>
-        </widget>
-       </item>
-       <item row="14" column="0">
-        <widget class="QLabel" name="labelReservedArea">
-         <property name="text">
-          <string>Reserved screen area</string>
-         </property>
-        </widget>
-       </item>
-       <item row="35" column="0">
-        <widget class="QLabel" name="labelInputMouse">
-         <property name="font">
-          <font>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="text">
-          <string>Input - Mouse</string>
-         </property>
-         <property name="margin">
-          <number>5</number>
-         </property>
-        </widget>
-       </item>
-       <item row="38" column="0">
-        <widget class="QLabel" name="labelInputMouse_2">
-         <property name="font">
-          <font>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="text">
-          <string>Input - Touchscreen</string>
-         </property>
-         <property name="margin">
-          <number>5</number>
-         </property>
-        </widget>
-       </item>
-       <item row="33" column="1" colspan="5">
-        <widget class="QSlider" name="sliderSoundVolume">
-         <property name="maximum">
-          <number>100</number>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
-         </property>
-         <property name="tickInterval">
-          <number>10</number>
-         </property>
-        </widget>
-       </item>
-       <item row="33" column="0">
-        <widget class="QLabel" name="labelSoundVolume">
-         <property name="text">
-          <string>Sound Volume</string>
-         </property>
-        </widget>
-       </item>
-       <item row="57" column="0">
-        <widget class="QLabel" name="labelIgnoreSslErrors">
-         <property name="text">
-          <string>Ignore SSL errors</string>
-         </property>
-        </widget>
-       </item>
-       <item row="13" column="1" colspan="5">
-        <widget class="QComboBox" name="comboBoxResolution"/>
-       </item>
-       <item row="51" column="1" colspan="5">
-        <widget class="QComboBox" name="comboBoxEnemyPlayerAI">
-         <property name="currentText">
-          <string notr="true"/>
-         </property>
-        </widget>
-       </item>
-       <item row="7" column="1" colspan="5">
-        <widget class="QSpinBox" name="spinBoxAutoSaveLimit"/>
-       </item>
-       <item row="53" column="0">
-        <widget class="QLabel" name="labelNeutralAI">
-         <property name="text">
-          <string>Neutral AI in battles</string>
-         </property>
-        </widget>
-       </item>
-       <item row="63" column="0">
-        <widget class="QLabel" name="labelGameLobbyHost">
-         <property name="text">
-          <string>Online Lobby address</string>
-         </property>
-        </widget>
-       </item>
-       <item row="24" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonCursorType">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="64" column="1" colspan="5">
-        <widget class="QSpinBox" name="spinBoxNetworkPortLobby">
-         <property name="minimum">
-          <number>1024</number>
-         </property>
-         <property name="maximum">
-          <number>65535</number>
-         </property>
-         <property name="value">
-          <number>3030</number>
-         </property>
-        </widget>
-       </item>
-       <item row="49" column="0">
-        <widget class="QLabel" name="labelToleranceDistanceController">
-         <property name="text">
-          <string>Controller Click Tolerance</string>
-         </property>
-        </widget>
-       </item>
-       <item row="69" column="0">
-        <widget class="QLabel" name="labelConfigEditor">
-         <property name="text">
-          <string>Config editor</string>
-         </property>
-        </widget>
-       </item>
-       <item row="47" column="1" colspan="5">
-        <widget class="QSlider" name="sliderControllerSticksSensitivity">
-         <property name="minimum">
-          <number>500</number>
-         </property>
-         <property name="maximum">
-          <number>2500</number>
-         </property>
-         <property name="singleStep">
-          <number>25</number>
-         </property>
-         <property name="pageStep">
-          <number>250</number>
-         </property>
-         <property name="value">
-          <number>500</number>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
-         </property>
-         <property name="tickInterval">
-          <number>250</number>
-         </property>
-        </widget>
-       </item>
-       <item row="42" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonHapticFeedback">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-        </widget>
-       </item>
-       <item row="41" column="0">
-        <widget class="QLabel" name="labelRelativeCursorSpeed">
-         <property name="text">
-          <string>Relative Pointer Speed</string>
-         </property>
-        </widget>
-       </item>
-       <item row="12" column="1" colspan="5">
-        <widget class="QComboBox" name="comboBoxDisplayMode">
-         <property name="toolTip">
-          <string>Select a display mode for the game
+         <widget class="QWidget" name="scrollAreaGeneralContents">
+          <layout class="QVBoxLayout" name="verticalLayoutGeneralContents">
+           <property name="leftMargin">
+            <number>8</number>
+           </property>
+           <property name="topMargin">
+            <number>8</number>
+           </property>
+           <property name="rightMargin">
+            <number>8</number>
+           </property>
+           <property name="bottomMargin">
+            <number>8</number>
+           </property>
+           <item>
+            <widget class="QWidget" name="GeneralSections">
+             <layout class="QVBoxLayout" name="verticalLayoutGeneralSections">
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="QGroupBox" name="groupBoxLanguage">
+                <property name="title">
+                 <string>Language</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutgroupBoxLanguage" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelLanguage">
+                   <property name="text">
+                    <string>VCMI language</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1" colspan="5">
+                  <widget class="QComboBox" name="comboBoxLanguage"/>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="groupBoxStartup">
+                <property name="title">
+                 <string>Startup</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutgroupBoxStartup" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelShowIntro">
+                   <property name="text">
+                    <string>Show intro</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <widget class="QToolButton" name="buttonShowIntro">
+                   <property name="toolTip">
+                    <string>Show the iconic Heroes III intro video when the game starts.
 
-Windowed - the game will run inside a window that covers part of your screen.
+You can skip the video at any time by clicking or pressing a key.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelResetTutorialTouchscreen">
+                   <property name="text">
+                    <string>Show tutorial again</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1">
+                  <widget class="QPushButton" name="pushButtonResetTutorialTouchscreen">
+                   <property name="toolTip">
+                    <string>Reset the completed touchscreen tutorials so they are shown again when you start the game.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>Reset</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="groupBoxSavedGames">
+                <property name="title">
+                 <string>Saved games</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutgroupBoxSavedGames" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelAutoSave">
+                   <property name="text">
+                    <string>Autosave</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <widget class="QToolButton" name="buttonAutoSave">
+                   <property name="toolTip">
+                    <string>Create an automatic save at the start of each turn.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelAutoSaveLimit">
+                   <property name="text">
+                    <string>Autosaves to keep</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1" colspan="5">
+                  <widget class="QSpinBox" name="spinBoxAutoSaveLimit">
+                   <property name="toolTip">
+                    <string>Set how many automatic saves are retained.
 
-Fullscreen - the game will fill your screen using the desktop resolution.
-
-Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</string>
-         </property>
-         <property name="currentIndex">
-          <number>0</number>
-         </property>
-         <item>
-          <property name="text">
-           <string>Windowed</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>Fullscreen</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>Exclusive fullscreen</string>
-          </property>
-         </item>
+Older autosaves are removed when this limit is exceeded. Set the limit to 0 for unlimited autosaves.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="specialValueText">
+                    <string>Unlimited</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="labelSaveBeforeVisit">
+                   <property name="text">
+                    <string>Save before visit</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1">
+                  <widget class="QToolButton" name="buttonSaveBeforeVisit">
+                   <property name="toolTip">
+                    <string>Create a special save before a hero visits an adventure-map object or enters a guarded interaction.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="verticalSpacerGeneral">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>20</width>
+               <height>40</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
         </widget>
        </item>
-       <item row="48" column="1" colspan="5">
-        <widget class="QSlider" name="sliderControllerSticksAcceleration">
-         <property name="minimum">
-          <number>100</number>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="pageDisplay">
+      <layout class="QVBoxLayout" name="verticalLayoutPageDisplay">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <widget class="QScrollArea" name="scrollAreaDisplay">
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
          </property>
-         <property name="maximum">
-          <number>500</number>
+         <property name="horizontalScrollBarPolicy">
+          <enum>Qt::ScrollBarAlwaysOff</enum>
          </property>
-         <property name="singleStep">
-          <number>10</number>
-         </property>
-         <property name="pageStep">
-          <number>100</number>
-         </property>
-         <property name="value">
-          <number>100</number>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
-         </property>
-         <property name="tickInterval">
-          <number>50</number>
-         </property>
-        </widget>
-       </item>
-       <item row="49" column="1" colspan="5">
-        <widget class="QSlider" name="sliderToleranceDistanceController">
-         <property name="minimum">
-          <number>0</number>
-         </property>
-         <property name="maximum">
-          <number>50</number>
-         </property>
-         <property name="singleStep">
-          <number>1</number>
-         </property>
-         <property name="pageStep">
-          <number>10</number>
-         </property>
-         <property name="value">
-          <number>0</number>
-         </property>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="tickPosition">
-          <enum>QSlider::TicksAbove</enum>
-         </property>
-         <property name="tickInterval">
-          <number>10</number>
-         </property>
-        </widget>
-       </item>
-       <item row="4" column="5">
-        <widget class="QPushButton" name="pushButtonTranslation">
-         <property name="text">
-          <string/>
-         </property>
-        </widget>
-       </item>
-       <item row="54" column="1" colspan="5">
-        <widget class="QComboBox" name="comboBoxFriendlyAI">
-         <property name="editable">
-          <bool>false</bool>
-         </property>
-         <property name="currentText">
-          <string notr="true"/>
-         </property>
-        </widget>
-       </item>
-       <item row="29" column="1">
-        <widget class="QLabel" name="labelScalingFontValue"/>
-       </item>
-       <item row="9" column="0">
-        <widget class="QLabel" name="labelSaveBeforeVisit">
-         <property name="text">
-          <string>Save Before Visit</string>
-         </property>
-        </widget>
-       </item>
-       <item row="9" column="1" colspan="5">
-        <widget class="QToolButton" name="buttonSaveBeforeVisit">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-         <property name="checkable">
+         <property name="widgetResizable">
           <bool>true</bool>
          </property>
+         <widget class="QWidget" name="scrollAreaDisplayContents">
+          <layout class="QVBoxLayout" name="verticalLayoutDisplayContents">
+           <property name="leftMargin">
+            <number>8</number>
+           </property>
+           <property name="topMargin">
+            <number>8</number>
+           </property>
+           <property name="rightMargin">
+            <number>8</number>
+           </property>
+           <property name="bottomMargin">
+            <number>8</number>
+           </property>
+           <item>
+            <widget class="QWidget" name="DisplaySections">
+             <layout class="QVBoxLayout" name="verticalLayoutDisplaySections">
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="QGroupBox" name="groupBoxScreen">
+                <property name="title">
+                 <string>Screen</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutScreen" columnstretch="0,1" columnminimumwidth="240,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelDisplayMode">
+                   <property name="text">
+                    <string>Display mode</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <layout class="QHBoxLayout" name="horizontalLayoutDisplayMode">
+                   <property name="spacing">
+                    <number>0</number>
+                   </property>
+                   <item>
+                    <spacer name="horizontalSpacerDisplayMode">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeType">
+                      <enum>QSizePolicy::Fixed</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>1</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                   <item>
+                    <widget class="QComboBox" name="comboBoxDisplayMode">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="toolTip">
+                      <string>Select a display mode for the game
+
+                    Windowed - the game will run inside a window that covers part of your screen.
+
+                    Fullscreen - the game will fill your screen using the desktop resolution.
+
+                    Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</string>
+                     </property>
+                     <property name="currentIndex">
+                      <number>0</number>
+                     </property>
+                     <item>
+                      <property name="text">
+                       <string>Windowed</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Fullscreen</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Exclusive fullscreen</string>
+                      </property>
+                     </item>
+                    </widget>
+                   </item>
+                  </layout>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelResolution">
+                   <property name="text">
+                    <string>Resolution</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1">
+                  <layout class="QHBoxLayout" name="horizontalLayoutResolution">
+                   <property name="spacing">
+                    <number>0</number>
+                   </property>
+                   <item>
+                    <spacer name="horizontalSpacerResolution">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeType">
+                      <enum>QSizePolicy::Fixed</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>1</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                   <item>
+                    <widget class="QComboBox" name="comboBoxResolution">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="labelDisplayIndex">
+                   <property name="text">
+                    <string>Display index</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1">
+                  <layout class="QHBoxLayout" name="horizontalLayoutDisplayIndex">
+                   <property name="spacing">
+                    <number>0</number>
+                   </property>
+                   <item>
+                    <spacer name="horizontalSpacerDisplayIndex">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeType">
+                      <enum>QSizePolicy::Fixed</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>1</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                   <item>
+                    <widget class="QComboBox" name="comboBoxDisplayIndex">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </item>
+                 <item row="3" column="0">
+                  <widget class="QLabel" name="labelAllowPortrait">
+                   <property name="text">
+                    <string>Portrait mode</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="1">
+                  <widget class="QToolButton" name="buttonAllowPortrait">
+                   <property name="toolTip">
+                    <string>Allow the game window to use portrait orientation on supported mobile devices.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="groupBoxRendering">
+                <property name="title">
+                 <string>Rendering</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutgroupBoxRendering" columnstretch="0,1" columnminimumwidth="240,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelRendererType">
+                   <property name="text">
+                    <string>Renderer</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <layout class="QHBoxLayout" name="horizontalLayoutRendererType">
+                   <property name="spacing">
+                    <number>0</number>
+                   </property>
+                   <item>
+                    <spacer name="horizontalSpacerRendererType">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeType">
+                      <enum>QSizePolicy::Fixed</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>1</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                   <item>
+                    <widget class="QComboBox" name="comboBoxRendererType">
+                     <property name="toolTip">
+                      <string>Select the graphics rendering backend.
+
+Automatic is recommended. Change this only to troubleshoot graphics or performance problems.</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <spacer name="horizontalSpacerRendererSecondaryColumn">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeType">
+                      <enum>QSizePolicy::Fixed</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>126</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                  </layout>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelFramerateLimit">
+                   <property name="text">
+                    <string>Framerate limit</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1">
+                  <layout class="QHBoxLayout" name="horizontalLayoutFramerateLimit" stretch="1,0">
+                   <item>
+                    <widget class="QToolButton" name="buttonVSync">
+                     <property name="toolTip">
+                      <string>Synchronize rendering with the display refresh rate to reduce screen tearing.
+
+When enabled, the custom framerate limit is not used.</string>
+                     </property>
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="text">
+                      <string>VSync</string>
+                     </property>
+                     <property name="checkable">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QSpinBox" name="spinBoxFramerateLimit">
+                     <property name="toolTip">
+                      <string>Set the maximum frames per second when VSync is disabled.
+
+A lower limit can reduce power usage.</string>
+                     </property>
+                     <property name="minimumSize">
+                      <size>
+                       <width>120</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                     <property name="maximumSize">
+                      <size>
+                       <width>120</width>
+                       <height>16777215</height>
+                      </size>
+                     </property>
+                     <property name="minimum">
+                      <number>20</number>
+                     </property>
+                     <property name="maximum">
+                      <number>1000</number>
+                     </property>
+                     <property name="singleStep">
+                      <number>10</number>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="labelUpscalingFilter">
+                   <property name="text">
+                    <string>Upscaling filter</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1">
+                  <layout class="QHBoxLayout" name="horizontalLayoutUpscalingFilter" stretch="1,0">
+                   <property name="leftMargin">
+                    <number>1</number>
+                   </property>
+                   <item>
+                    <widget class="QComboBox" name="comboBoxUpscalingFilter">
+                     <property name="toolTip">
+                      <string>Upscaling enlarges the original low-resolution game graphics to match your window or screen.
+
+Use an xBRZ filter if you want smoother edges and improved-looking graphics at higher resolutions. Variants named + Sharpen add extra definition.
+
+Automatic is recommended when you do not need a specific visual style.</string>
+                     </property>
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <item>
+                      <property name="text">
+                       <string>Automatic</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>None</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>xBRZ x2</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>xBRZ x2 + Sharpen</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>xBRZ x3</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>xBRZ x3 + Sharpen</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>xBRZ x4</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>xBRZ x4 + Sharpen</string>
+                      </property>
+                     </item>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QDoubleSpinBox" name="spinBoxUpscalingFilterSharpness">
+                     <property name="minimumSize">
+                      <size>
+                       <width>120</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                     <property name="maximumSize">
+                      <size>
+                       <width>120</width>
+                       <height>16777215</height>
+                      </size>
+                     </property>
+                     <property name="toolTip">
+                      <string>Adjust sharpening for upscaling filters named + Sharpen.
+
+Lower values produce stronger sharpening. Higher values produce a softer image.</string>
+                     </property>
+                     <property name="decimals">
+                      <number>2</number>
+                     </property>
+                     <property name="minimum">
+                      <double>0.0</double>
+                     </property>
+                     <property name="maximum">
+                      <double>2.0</double>
+                     </property>
+                     <property name="singleStep">
+                      <double>0.05</double>
+                     </property>
+                     <property name="value">
+                      <double>0.2</double>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </item>
+                 <item row="3" column="0">
+                  <widget class="QLabel" name="labelDownscalingFilter">
+                   <property name="text">
+                    <string>Downscaling filter</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="1">
+                  <layout class="QHBoxLayout" name="horizontalLayoutDownscalingFilter">
+                   <property name="spacing">
+                    <number>0</number>
+                   </property>
+                   <item>
+                    <spacer name="horizontalSpacerDownscalingFilter">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeType">
+                      <enum>QSizePolicy::Fixed</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>1</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                   <item>
+                    <widget class="QComboBox" name="comboBoxDownscalingFilter">
+                     <property name="toolTip">
+                      <string>Select how the game image is reduced when it is larger than the output resolution.
+
+Smoother filters reduce jagged edges but may soften the image.</string>
+                     </property>
+                     <item>
+                      <property name="text">
+                       <string>Nearest</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Linear</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Automatic (linear)</string>
+                      </property>
+                     </item>
+                    </widget>
+                   </item>
+                   <item>
+                    <spacer name="horizontalSpacerDownscalingSecondaryColumn">
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="sizeType">
+                      <enum>QSizePolicy::Fixed</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>126</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                  </layout>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="groupBoxInterface">
+                <property name="title">
+                 <string>Interface</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutgroupBoxInterface" columnstretch="0,1" columnminimumwidth="240,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelInterfaceScaling">
+                   <property name="text">
+                    <string>Interface scaling</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <layout class="QHBoxLayout" name="horizontalLayoutInterfaceScaling" stretch="1,0">
+                   <item>
+                    <widget class="QToolButton" name="buttonScalingAuto">
+                     <property name="toolTip">
+                      <string>Interface scaling changes the logical resolution used to draw the game interface.
+
+A higher scale makes windows, buttons and map objects larger, but less of the map fits on screen.
+
+Automatic selects a suitable scale from the available resolution while preserving the minimum game area and space for extended interface elements.
+
+You can also change interface scaling while playing from Adventure Map settings.</string>
+                     </property>
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="text">
+                      <string>Automatic</string>
+                     </property>
+                     <property name="checkable">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QSpinBox" name="spinBoxInterfaceScaling">
+                     <property name="toolTip">
+                      <string>Set the logical scale used to draw the game interface.
+
+Values above 100% make windows, buttons and map objects larger. Values below 100% make them smaller and allow more of the map to fit on screen.
+
+This setting does not change the selected output resolution.
+
+You can also change interface scaling while playing from Adventure Map settings.</string>
+                     </property>
+                     <property name="minimumSize">
+                      <size>
+                       <width>120</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                     <property name="maximumSize">
+                      <size>
+                       <width>120</width>
+                       <height>16777215</height>
+                      </size>
+                     </property>
+                     <property name="suffix">
+                      <string notr="true">%</string>
+                     </property>
+                     <property name="minimum">
+                      <number>50</number>
+                     </property>
+                     <property name="maximum">
+                      <number>400</number>
+                     </property>
+                     <property name="singleStep">
+                      <number>10</number>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelReservedArea">
+                   <property name="text">
+                    <string>Reserved screen area</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1">
+                  <widget class="QSlider" name="sliderReservedArea">
+                   <property name="toolTip">
+                    <string>Reserve part of the screen width.
+
+Use this when game content overlaps a display cutout or system controls on a mobile device.</string>
+                   </property>
+                   <property name="maximum">
+                    <number>25</number>
+                   </property>
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="tickPosition">
+                    <enum>QSlider::TicksAbove</enum>
+                   </property>
+                   <property name="tickInterval">
+                    <number>5</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="labelCursorType">
+                   <property name="text">
+                    <string>Software cursor</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1">
+                  <widget class="QToolButton" name="buttonCursorType">
+                   <property name="toolTip">
+                    <string>Use a cursor drawn by the game instead of the operating-system cursor.
+
+Enable this if the hardware cursor is missing or displayed incorrectly.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="0">
+                  <widget class="QLabel" name="labelScalingCursor">
+                   <property name="text">
+                    <string>Cursor scaling</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="1">
+                  <layout class="QHBoxLayout" name="horizontalLayoutCursorScaling">
+                   <property name="leftMargin">
+                    <number>1</number>
+                   </property>
+                   <item>
+                    <widget class="QSlider" name="sliderScalingCursor">
+                     <property name="toolTip">
+                      <string>Change the size of the hardware cursor.
+
+Cursor scaling is not available when the software cursor is enabled.</string>
+                     </property>
+                     <property name="minimum">
+                      <number>10</number>
+                     </property>
+                     <property name="maximum">
+                      <number>30</number>
+                     </property>
+                     <property name="singleStep">
+                      <number>1</number>
+                     </property>
+                     <property name="pageStep">
+                      <number>2</number>
+                     </property>
+                     <property name="value">
+                      <number>20</number>
+                     </property>
+                     <property name="sliderPosition">
+                      <number>20</number>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="tickPosition">
+                      <enum>QSlider::TicksAbove</enum>
+                     </property>
+                     <property name="tickInterval">
+                      <number>2</number>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </item>
+                 <item row="4" column="0">
+                  <widget class="QLabel" name="labelFonts">
+                   <property name="text">
+                    <string>Font rendering</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="1">
+                  <layout class="QHBoxLayout" name="horizontalLayoutFontType" stretch="1,1,1">
+                   <property name="spacing">
+                    <number>0</number>
+                   </property>
+                   <item>
+                    <widget class="QToolButton" name="buttonFontAuto">
+                     <property name="toolTip">
+                      <string>Let VCMI choose between original bitmap fonts and scalable fonts.</string>
+                     </property>
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="text">
+                      <string>Automatic</string>
+                     </property>
+                     <property name="checkable">
+                      <bool>true</bool>
+                     </property>
+                     <property name="autoExclusive">
+                      <bool>true</bool>
+                     </property>
+                     <attribute name="buttonGroup">
+                      <string notr="true">buttonGroupFonts</string>
+                     </attribute>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QToolButton" name="buttonFontScalable">
+                     <property name="toolTip">
+                      <string>Use scalable fonts that remain smooth at larger interface scales.</string>
+                     </property>
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="text">
+                      <string>Scalable</string>
+                     </property>
+                     <property name="checkable">
+                      <bool>true</bool>
+                     </property>
+                     <property name="autoExclusive">
+                      <bool>true</bool>
+                     </property>
+                     <attribute name="buttonGroup">
+                      <string notr="true">buttonGroupFonts</string>
+                     </attribute>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QToolButton" name="buttonFontOriginal">
+                     <property name="toolTip">
+                      <string>Use the original Heroes III bitmap fonts for the most authentic appearance.</string>
+                     </property>
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="text">
+                      <string>Original</string>
+                     </property>
+                     <property name="checkable">
+                      <bool>true</bool>
+                     </property>
+                     <property name="autoExclusive">
+                      <bool>true</bool>
+                     </property>
+                     <attribute name="buttonGroup">
+                      <string notr="true">buttonGroupFonts</string>
+                     </attribute>
+                    </widget>
+                   </item>
+                  </layout>
+                 </item>
+                 <item row="5" column="0">
+                  <widget class="QLabel" name="labelScalingFont">
+                   <property name="text">
+                    <string>Font scaling</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="5" column="1">
+                  <layout class="QHBoxLayout" name="horizontalLayoutFontScaling">
+                   <property name="leftMargin">
+                    <number>1</number>
+                   </property>
+                   <item>
+                    <widget class="QSlider" name="sliderScalingFont">
+                     <property name="toolTip">
+                      <string>Change the size of text independently from the rest of the interface.</string>
+                     </property>
+                     <property name="minimum">
+                      <number>10</number>
+                     </property>
+                     <property name="maximum">
+                      <number>30</number>
+                     </property>
+                     <property name="singleStep">
+                      <number>1</number>
+                     </property>
+                     <property name="pageStep">
+                      <number>2</number>
+                     </property>
+                     <property name="value">
+                      <number>20</number>
+                     </property>
+                     <property name="sliderPosition">
+                      <number>20</number>
+                     </property>
+                     <property name="orientation">
+                      <enum>Qt::Horizontal</enum>
+                     </property>
+                     <property name="tickPosition">
+                      <enum>QSlider::TicksAbove</enum>
+                     </property>
+                     <property name="tickInterval">
+                      <number>2</number>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="verticalSpacerDisplay">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>20</width>
+               <height>40</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="pageAudio">
+      <layout class="QVBoxLayout" name="verticalLayoutPageAudio">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <widget class="QScrollArea" name="scrollAreaAudio">
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
+         </property>
+         <property name="horizontalScrollBarPolicy">
+          <enum>Qt::ScrollBarAlwaysOff</enum>
+         </property>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <widget class="QWidget" name="scrollAreaAudioContents">
+          <layout class="QVBoxLayout" name="verticalLayoutAudioContents">
+           <property name="leftMargin">
+            <number>8</number>
+           </property>
+           <property name="topMargin">
+            <number>8</number>
+           </property>
+           <property name="rightMargin">
+            <number>8</number>
+           </property>
+           <property name="bottomMargin">
+            <number>8</number>
+           </property>
+           <item>
+            <widget class="QWidget" name="AudioSections">
+             <layout class="QVBoxLayout" name="verticalLayoutAudioSections">
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="QGroupBox" name="groupBoxSound">
+                <property name="title">
+                 <string>Audio</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutgroupBoxSound" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelMusicVolume">
+                   <property name="text">
+                    <string>Music volume</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1" colspan="5">
+                  <widget class="QSlider" name="sliderMusicVolume">
+                   <property name="maximum">
+                    <number>100</number>
+                   </property>
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="tickPosition">
+                    <enum>QSlider::TicksAbove</enum>
+                   </property>
+                   <property name="tickInterval">
+                    <number>10</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelSoundVolume">
+                   <property name="text">
+                    <string>Sound volume</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1" colspan="5">
+                  <widget class="QSlider" name="sliderSoundVolume">
+                   <property name="maximum">
+                    <number>100</number>
+                   </property>
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="tickPosition">
+                    <enum>QSlider::TicksAbove</enum>
+                   </property>
+                   <property name="tickInterval">
+                    <number>10</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="labelIgnoreMuteSwitch">
+                   <property name="text">
+                    <string>Ignore mute switch</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1">
+                  <widget class="QToolButton" name="buttonIgnoreMuteSwitch">
+                   <property name="toolTip">
+                    <string>Play game audio even when the iOS device is in Silent mode.
+
+When disabled, VCMI respects Silent mode and mutes game audio.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="verticalSpacerAudio">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>20</width>
+               <height>40</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="pageControls">
+      <layout class="QVBoxLayout" name="verticalLayoutPageControls">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <widget class="QScrollArea" name="scrollAreaControls">
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
+         </property>
+         <property name="horizontalScrollBarPolicy">
+          <enum>Qt::ScrollBarAlwaysOff</enum>
+         </property>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <widget class="QWidget" name="scrollAreaControlsContents">
+          <layout class="QVBoxLayout" name="verticalLayoutControlsContents">
+           <property name="leftMargin">
+            <number>8</number>
+           </property>
+           <property name="topMargin">
+            <number>8</number>
+           </property>
+           <property name="rightMargin">
+            <number>8</number>
+           </property>
+           <property name="bottomMargin">
+            <number>8</number>
+           </property>
+           <item>
+            <widget class="QWidget" name="controlsSections">
+             <layout class="QVBoxLayout" name="verticalLayoutControlsSections">
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="QGroupBox" name="groupBoxInputMouse">
+                <property name="title">
+                 <string>Mouse</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutInputMouse" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelToleranceDistanceMouse">
+                   <property name="text">
+                    <string>Mouse click tolerance</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1" colspan="5">
+                  <widget class="QSlider" name="slideToleranceDistanceMouse">
+                   <property name="toolTip">
+                    <string>Set how far the mouse pointer may move between press and release.
+
+Movement within this distance is still treated as a click.</string>
+                   </property>
+                   <property name="minimum">
+                    <number>0</number>
+                   </property>
+                   <property name="maximum">
+                    <number>50</number>
+                   </property>
+                   <property name="singleStep">
+                    <number>1</number>
+                   </property>
+                   <property name="pageStep">
+                    <number>10</number>
+                   </property>
+                   <property name="value">
+                    <number>0</number>
+                   </property>
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="tickPosition">
+                    <enum>QSlider::TicksAbove</enum>
+                   </property>
+                   <property name="tickInterval">
+                    <number>10</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelHandleBackRightMouseButton">
+                   <property name="text">
+                    <string>Fix right mouse button</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1">
+                  <widget class="QToolButton" name="buttonHandleBackRightMouseButton">
+                   <property name="toolTip">
+                    <string>Enable this if the right mouse button closes the current screen instead of performing a right-click.
+
+Some Android devices report the right mouse button as the Back input. This option converts that input back into a right-click.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="groupBoxInputTouchscreen">
+                <property name="title">
+                 <string>Touchscreen</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutInputTouchscreen" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelRelativeCursorMode">
+                   <property name="text">
+                    <string>Use relative pointer mode</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1">
+                  <widget class="QToolButton" name="buttonRelativeCursorMode">
+                   <property name="toolTip">
+                    <string>Move the cursor relative to finger movement, like a touchpad.
+
+When disabled, the cursor is placed directly under the touch point.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="labelRelativeCursorSpeed">
+                   <property name="text">
+                    <string>Relative pointer speed</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1" colspan="5">
+                  <widget class="QSlider" name="sliderRelativeCursorSpeed">
+                   <property name="toolTip">
+                    <string>Adjust cursor movement speed when relative pointer mode is enabled.</string>
+                   </property>
+                   <property name="minimum">
+                    <number>100</number>
+                   </property>
+                   <property name="maximum">
+                    <number>300</number>
+                   </property>
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="tickPosition">
+                    <enum>QSlider::TicksAbove</enum>
+                   </property>
+                   <property name="tickInterval">
+                    <number>25</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="0">
+                  <widget class="QLabel" name="labelHapticFeedback">
+                   <property name="text">
+                    <string>Haptic feedback</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="1">
+                  <widget class="QToolButton" name="buttonHapticFeedback">
+                   <property name="toolTip">
+                    <string>Vibrate the device briefly when supported touch actions are recognized.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="0">
+                  <widget class="QLabel" name="labelLongTouchDuration">
+                   <property name="text">
+                    <string>Long touch duration</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="1" colspan="5">
+                  <widget class="QSlider" name="sliderLongTouchDuration">
+                   <property name="toolTip">
+                    <string>Set how long a touch must be held before it is treated as a long press.</string>
+                   </property>
+                   <property name="minimum">
+                    <number>500</number>
+                   </property>
+                   <property name="maximum">
+                    <number>2000</number>
+                   </property>
+                   <property name="singleStep">
+                    <number>250</number>
+                   </property>
+                   <property name="pageStep">
+                    <number>250</number>
+                   </property>
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="tickPosition">
+                    <enum>QSlider::TicksAbove</enum>
+                   </property>
+                   <property name="tickInterval">
+                    <number>250</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="5" column="0">
+                  <widget class="QLabel" name="labelToleranceDistanceTouch">
+                   <property name="text">
+                    <string>Touch tap tolerance</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="5" column="1" colspan="5">
+                  <widget class="QSlider" name="sliderToleranceDistanceTouch">
+                   <property name="toolTip">
+                    <string>Set how far a finger may move between touch and release.
+
+Movement within this distance is still treated as a tap.</string>
+                   </property>
+                   <property name="minimum">
+                    <number>0</number>
+                   </property>
+                   <property name="maximum">
+                    <number>50</number>
+                   </property>
+                   <property name="singleStep">
+                    <number>1</number>
+                   </property>
+                   <property name="pageStep">
+                    <number>10</number>
+                   </property>
+                   <property name="value">
+                    <number>0</number>
+                   </property>
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="tickPosition">
+                    <enum>QSlider::TicksAbove</enum>
+                   </property>
+                   <property name="tickInterval">
+                    <number>10</number>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="groupBoxInputKeyboard">
+                <property name="title">
+                 <string>Keyboard</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutInputKeyboard" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelPhysicalKeyboardSettings">
+                   <property name="text">
+                    <string>On-screen keyboard</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1" colspan="5">
+                  <widget class="QPushButton" name="buttonPhysicalKeyboardSettings">
+                   <property name="toolTip">
+                    <string>Open Android settings to keep the on-screen keyboard available while a physical keyboard is connected.
+
+Some USB or Bluetooth mice identify themselves as combined mouse and keyboard devices. Android may then hide the on-screen keyboard even when you are only using a mouse.
+
+Enable the on-screen keyboard in Android settings to keep it visible in this situation.</string>
+                   </property>
+                   <property name="text">
+                    <string>Open keyboard settings</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="groupBoxInputController">
+                <property name="title">
+                 <string>Controller</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutInputController" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelControllerSticksSensitivity">
+                   <property name="text">
+                    <string>Sticks sensitivity</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1" colspan="5">
+                  <widget class="QSlider" name="sliderControllerSticksSensitivity">
+                   <property name="toolTip">
+                    <string>Set the base cursor movement speed when using a controller stick.</string>
+                   </property>
+                   <property name="minimum">
+                    <number>500</number>
+                   </property>
+                   <property name="maximum">
+                    <number>2500</number>
+                   </property>
+                   <property name="singleStep">
+                    <number>25</number>
+                   </property>
+                   <property name="pageStep">
+                    <number>250</number>
+                   </property>
+                   <property name="value">
+                    <number>500</number>
+                   </property>
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="tickPosition">
+                    <enum>QSlider::TicksAbove</enum>
+                   </property>
+                   <property name="tickInterval">
+                    <number>250</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelControllerSticksAcceleration">
+                   <property name="text">
+                    <string>Sticks acceleration</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1" colspan="5">
+                  <widget class="QSlider" name="sliderControllerSticksAcceleration">
+                   <property name="toolTip">
+                    <string>Set how strongly cursor movement accelerates.
+
+Higher values make the cursor move faster as the controller stick is pushed farther from the center.</string>
+                   </property>
+                   <property name="minimum">
+                    <number>100</number>
+                   </property>
+                   <property name="maximum">
+                    <number>500</number>
+                   </property>
+                   <property name="singleStep">
+                    <number>10</number>
+                   </property>
+                   <property name="pageStep">
+                    <number>100</number>
+                   </property>
+                   <property name="value">
+                    <number>100</number>
+                   </property>
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="tickPosition">
+                    <enum>QSlider::TicksAbove</enum>
+                   </property>
+                   <property name="tickInterval">
+                    <number>50</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="labelToleranceDistanceController">
+                   <property name="text">
+                    <string>Controller click tolerance</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1" colspan="5">
+                  <widget class="QSlider" name="sliderToleranceDistanceController">
+                   <property name="toolTip">
+                    <string>Set how far the controller-driven cursor may move during a button action.
+
+Movement within this distance is still treated as a click.</string>
+                   </property>
+                   <property name="minimum">
+                    <number>0</number>
+                   </property>
+                   <property name="maximum">
+                    <number>50</number>
+                   </property>
+                   <property name="singleStep">
+                    <number>1</number>
+                   </property>
+                   <property name="pageStep">
+                    <number>10</number>
+                   </property>
+                   <property name="value">
+                    <number>0</number>
+                   </property>
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="tickPosition">
+                    <enum>QSlider::TicksAbove</enum>
+                   </property>
+                   <property name="tickInterval">
+                    <number>10</number>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="verticalSpacerControls">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>20</width>
+               <height>40</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="pageAI">
+      <layout class="QVBoxLayout" name="verticalLayoutPageAI">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <widget class="QScrollArea" name="scrollAreaAI">
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
+         </property>
+         <property name="horizontalScrollBarPolicy">
+          <enum>Qt::ScrollBarAlwaysOff</enum>
+         </property>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <widget class="QWidget" name="scrollAreaAIContents">
+          <layout class="QVBoxLayout" name="verticalLayoutAIContents">
+           <property name="leftMargin">
+            <number>8</number>
+           </property>
+           <property name="topMargin">
+            <number>8</number>
+           </property>
+           <property name="rightMargin">
+            <number>8</number>
+           </property>
+           <property name="bottomMargin">
+            <number>8</number>
+           </property>
+           <item>
+            <widget class="QWidget" name="AISections">
+             <layout class="QVBoxLayout" name="verticalLayoutAISections">
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="QGroupBox" name="groupBoxAdventureMapAI">
+                <property name="title">
+                 <string>Adventure map</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutgroupBoxAdventureMapAI" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelEnemyPlayerAI">
+                   <property name="text">
+                    <string>Enemies</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1" colspan="5">
+                  <widget class="QComboBox" name="comboBoxEnemyPlayerAI">
+                   <property name="toolTip">
+                    <string>Select the adventure-map AI used for computer-controlled enemy players.</string>
+                   </property>
+                   <property name="currentText">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelAlliedPlayerAI">
+                   <property name="text">
+                    <string>Allies</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1" colspan="5">
+                  <widget class="QComboBox" name="comboBoxAlliedPlayerAI">
+                   <property name="toolTip">
+                    <string>Select the adventure-map AI used for computer-controlled allied players.</string>
+                   </property>
+                   <property name="currentText">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="groupBoxBattleAI">
+                <property name="title">
+                 <string>Battles</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutgroupBoxBattleAI" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelNeutralAI">
+                   <property name="text">
+                    <string>Neutral Creatures</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1" colspan="5">
+                  <widget class="QComboBox" name="comboBoxNeutralAI">
+                   <property name="toolTip">
+                    <string>Select the battle AI used for neutral creatures.</string>
+                   </property>
+                   <property name="currentText">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelFriendlyAI">
+                   <property name="text">
+                    <string>Autocombat</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1" colspan="5">
+                  <widget class="QComboBox" name="comboBoxFriendlyAI">
+                   <property name="toolTip">
+                    <string>Select the battle AI used to control your side during automatic combat.</string>
+                   </property>
+                   <property name="editable">
+                    <bool>false</bool>
+                   </property>
+                   <property name="currentText">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="labelEnemyAI">
+                   <property name="text">
+                    <string>Enemy</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1" colspan="5">
+                  <widget class="QComboBox" name="comboBoxEnemyAI">
+                   <property name="toolTip">
+                    <string>Select the battle AI used for enemy heroes and armies.</string>
+                   </property>
+                   <property name="editable">
+                    <bool>false</bool>
+                   </property>
+                   <property name="currentText">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="verticalSpacerAI">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>20</width>
+               <height>40</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="pageNetwork">
+      <layout class="QVBoxLayout" name="verticalLayoutPageNetwork">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <widget class="QScrollArea" name="scrollAreaNetwork">
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
+         </property>
+         <property name="horizontalScrollBarPolicy">
+          <enum>Qt::ScrollBarAlwaysOff</enum>
+         </property>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <widget class="QWidget" name="scrollAreaNetworkContents">
+          <layout class="QVBoxLayout" name="verticalLayoutNetworkContents">
+           <property name="leftMargin">
+            <number>8</number>
+           </property>
+           <property name="topMargin">
+            <number>8</number>
+           </property>
+           <property name="rightMargin">
+            <number>8</number>
+           </property>
+           <property name="bottomMargin">
+            <number>8</number>
+           </property>
+           <item>
+            <widget class="QWidget" name="NetworkSections">
+             <layout class="QVBoxLayout" name="verticalLayoutNetworkSections">
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="QGroupBox" name="groupBoxConnection">
+                <property name="title">
+                 <string>Connection</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutgroupBoxConnection" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelNetworkPort">
+                   <property name="text">
+                    <string>Network port</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1" colspan="5">
+                  <widget class="QSpinBox" name="spinBoxNetworkPort">
+                   <property name="toolTip">
+                    <string>Set the local port used when hosting a multiplayer game.
+
+The port may need to be allowed through your firewall or router.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="minimum">
+                    <number>1024</number>
+                   </property>
+                   <property name="maximum">
+                    <number>65535</number>
+                   </property>
+                   <property name="value">
+                    <number>3030</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelGameLobbyHost">
+                   <property name="text">
+                    <string>Online lobby address</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1" colspan="5">
+                  <widget class="QLineEdit" name="lineEditGameLobbyHost">
+                   <property name="toolTip">
+                    <string>Set the server address used to connect to the VCMI online lobby.
+
+Keep the default unless you use another lobby server.</string>
+                   </property>
+                   <property name="text">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="labelNetworkPortLobby">
+                   <property name="text">
+                    <string>Online lobby port</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1" colspan="5">
+                  <widget class="QSpinBox" name="spinBoxNetworkPortLobby">
+                   <property name="toolTip">
+                    <string>Set the network port used to connect to the online lobby server.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="minimum">
+                    <number>1024</number>
+                   </property>
+                   <property name="maximum">
+                    <number>65535</number>
+                   </property>
+                   <property name="value">
+                    <number>3030</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="0">
+                  <widget class="QLabel" name="labelHttpProxy">
+                   <property name="text">
+                    <string>HTTP proxy</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="1" colspan="4">
+                  <widget class="QLineEdit" name="lineEditHttpProxy">
+                   <property name="toolTip">
+                    <string>Set the proxy server used for downloads, for example http://host:port or socks5h://host:port.
+
+When empty, VCMI uses proxy settings from environment variables.</string>
+                   </property>
+                   <property name="text">
+                    <string notr="true"/>
+                   </property>
+                   <property name="placeholderText">
+                    <string notr="true">socks5h://host:port</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="5">
+                  <widget class="QPushButton" name="buttonHttpProxyHelp">
+                   <property name="text">
+                    <string>Open help</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="0">
+                  <widget class="QLabel" name="labelIgnoreSslErrors">
+                   <property name="text">
+                    <string>Ignore SSL errors</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="1">
+                  <widget class="QToolButton" name="buttonIgnoreSslErrors">
+                   <property name="toolTip">
+                    <string>Continue downloads when a server certificate cannot be verified.
+
+This reduces connection security and should normally remain off.</string>
+                   </property>
+                   <property name="enabled">
+                    <bool>true</bool>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                   <property name="checked">
+                    <bool>false</bool>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="groupBoxModRepositories">
+                <property name="title">
+                 <string>Mod repositories</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutModRepositories" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelRepositoryDefault">
+                   <property name="text">
+                    <string>Default repository</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <widget class="QToolButton" name="buttonRepositoryDefault">
+                   <property name="toolTip">
+                    <string>Enable the primary mod repository used to find and download mods.</string>
+                   </property>
+                   <property name="enabled">
+                    <bool>true</bool>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                   <property name="checked">
+                    <bool>false</bool>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0" colspan="6">
+                  <widget class="QLineEdit" name="lineEditRepositoryDefault">
+                   <property name="toolTip">
+                    <string>Set the address of the primary mod repository index.
+
+Keep the default unless instructed to use another repository.</string>
+                   </property>
+                   <property name="text">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="labelRepositoryExtra">
+                   <property name="text">
+                    <string>Additional repository</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1">
+                  <widget class="QToolButton" name="buttonRepositoryExtra">
+                   <property name="toolTip">
+                    <string>Enable an additional mod repository alongside the primary repository.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                   <property name="checked">
+                    <bool>false</bool>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="0" colspan="6">
+                  <widget class="QLineEdit" name="lineEditRepositoryExtra">
+                   <property name="toolTip">
+                    <string>Address of an optional additional mod repository index.</string>
+                   </property>
+                   <property name="text">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="0">
+                  <widget class="QLabel" name="labelRefreshRepositories">
+                   <property name="text">
+                    <string>Repository data</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="1">
+                  <widget class="QPushButton" name="refreshRepositoriesButton">
+                   <property name="toolTip">
+                    <string>Download the latest mod lists and metadata from all enabled repositories now.</string>
+                   </property>
+                   <property name="text">
+                    <string>Refresh now</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="5" column="0">
+                  <widget class="QLabel" name="labelCheckRepositoriesOnStartup">
+                   <property name="text">
+                    <string>Check repositories on startup</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="5" column="1">
+                  <widget class="QToolButton" name="buttonCheckRepositoriesOnStartup">
+                   <property name="toolTip">
+                    <string>Refresh enabled mod repositories whenever VCMI Launcher starts.</string>
+                   </property>
+                   <property name="enabled">
+                    <bool>true</bool>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                   <property name="checked">
+                    <bool>false</bool>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="groupBoxUpdates">
+                <property name="title">
+                 <string>Updates</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutUpdates" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelUpdateOnStartup">
+                   <property name="text">
+                    <string>Check for updates on startup</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <widget class="QToolButton" name="buttonUpdateOnStartup">
+                   <property name="toolTip">
+                    <string>Check whether a newer VCMI version is available when the launcher starts.</string>
+                   </property>
+                   <property name="enabled">
+                    <bool>true</bool>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                   <property name="checked">
+                    <bool>false</bool>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="verticalSpacerNetwork">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>20</width>
+               <height>40</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="pageAdvanced">
+      <layout class="QVBoxLayout" name="verticalLayoutPageAdvanced">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <widget class="QScrollArea" name="scrollAreaAdvanced">
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
+         </property>
+         <property name="horizontalScrollBarPolicy">
+          <enum>Qt::ScrollBarAlwaysOff</enum>
+         </property>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <widget class="QWidget" name="scrollAreaAdvancedContents">
+          <layout class="QVBoxLayout" name="verticalLayoutAdvancedContents">
+           <property name="leftMargin">
+            <number>8</number>
+           </property>
+           <property name="topMargin">
+            <number>8</number>
+           </property>
+           <property name="rightMargin">
+            <number>8</number>
+           </property>
+           <property name="bottomMargin">
+            <number>8</number>
+           </property>
+           <item>
+            <widget class="QWidget" name="AdvancedSections">
+             <layout class="QVBoxLayout" name="verticalLayoutAdvancedSections">
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+              <item>
+               <widget class="QGroupBox" name="groupBoxModHandling">
+                <property name="title">
+                 <string>Mod handling</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutgroupBoxModHandling" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelModsValidation">
+                   <property name="text">
+                    <string>Mod validation</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1" colspan="5">
+                  <layout class="QHBoxLayout" name="horizontalLayoutModValidation" stretch="1,1,1">
+                   <property name="spacing">
+                    <number>0</number>
+                   </property>
+                   <item>
+                    <widget class="QToolButton" name="buttonValidationOff">
+                     <property name="toolTip">
+                      <string>Skip mod content validation.
+
+This starts faster but may allow broken mod data to cause errors or crashes.</string>
+                     </property>
+                     <property name="enabled">
+                      <bool>true</bool>
+                     </property>
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="text">
+                      <string>Off</string>
+                     </property>
+                     <property name="checkable">
+                      <bool>true</bool>
+                     </property>
+                     <property name="checked">
+                      <bool>false</bool>
+                     </property>
+                     <attribute name="buttonGroup">
+                      <string notr="true">buttonGroupValidation</string>
+                     </attribute>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QToolButton" name="buttonValidationBasic">
+                     <property name="toolTip">
+                      <string>Validate new and changed mods and reuse previous successful results.
+
+Recommended for normal use.</string>
+                     </property>
+                     <property name="enabled">
+                      <bool>true</bool>
+                     </property>
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="text">
+                      <string>Basic</string>
+                     </property>
+                     <property name="checkable">
+                      <bool>true</bool>
+                     </property>
+                     <property name="checked">
+                      <bool>false</bool>
+                     </property>
+                     <attribute name="buttonGroup">
+                      <string notr="true">buttonGroupValidation</string>
+                     </attribute>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QToolButton" name="buttonValidationFull">
+                     <property name="toolTip">
+                      <string>Perform the most thorough validation, including checks between mods.
+
+This can increase startup time.</string>
+                     </property>
+                     <property name="enabled">
+                      <bool>true</bool>
+                     </property>
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="text">
+                      <string>Full</string>
+                     </property>
+                     <property name="checkable">
+                      <bool>true</bool>
+                     </property>
+                     <property name="checked">
+                      <bool>false</bool>
+                     </property>
+                     <attribute name="buttonGroup">
+                      <string notr="true">buttonGroupValidation</string>
+                     </attribute>
+                    </widget>
+                   </item>
+                  </layout>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelFullModExtraction">
+                   <property name="text">
+                    <string>Full mod extraction</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1">
+                  <widget class="QToolButton" name="buttonFullModExtraction">
+                   <property name="toolTip">
+                    <string>Intended for mod developers.
+
+During installation, VCMI automatically extracts every Content.zip archive found in a mod package. The unpacked files can then be inspected and edited directly.
+
+For normal play, leave this option off. Keeping mod content packed allows the game to start faster.</string>
+                   </property>
+                   <property name="enabled">
+                    <bool>true</bool>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                   <property name="checked">
+                    <bool>false</bool>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="groupBoxToolsAndIntegrations">
+                <property name="title">
+                 <string>Tools and integrations</string>
+                </property>
+                <layout class="QGridLayout" name="gridLayoutgroupBoxToolsAndIntegrations" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="labelDiscordRichPresence">
+                   <property name="text">
+                    <string>Show status in Discord</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <widget class="QToolButton" name="buttonEnableDiscordRichPresence">
+                   <property name="toolTip">
+                    <string>Allow Discord to show your current VCMI activity in your profile status.</string>
+                   </property>
+                   <property name="enabled">
+                    <bool>true</bool>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                   <property name="checked">
+                    <bool>false</bool>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="labelConfigEditor">
+                   <property name="text">
+                    <string>Config editor</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1">
+                  <widget class="QPushButton" name="buttonConfigEditor">
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>Open</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="verticalSpacerAdvanced">
+             <property name="orientation">
+              <enum>Qt::Vertical</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>20</width>
+               <height>40</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
         </widget>
        </item>
       </layout>
@@ -1646,10 +3314,13 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
    </item>
   </layout>
  </widget>
- <resources/>
+ <resources>
+  <include location="../resources.qrc"/>
+ </resources>
  <connections/>
  <buttongroups>
   <buttongroup name="buttonGroupValidation"/>
   <buttongroup name="buttonGroupFonts"/>
+  <buttongroup name="buttonGroupSettingsCategories"/>
  </buttongroups>
 </ui>

@@ -28,6 +28,7 @@ set(launcher_SRCS
 		demo.cpp
 		main.cpp
 		helper.cpp
+		scrollindicatorcontroller.cpp
 		innoextract.cpp
 		mainwindow_moc.cpp
 		languages.cpp
@@ -79,6 +80,7 @@ set(launcher_HEADERS
 		demo.h
 		main.h
 		helper.h
+		scrollindicatorcontroller.h
 		innoextract.h
 		prepare.h
 		prepare_p.h

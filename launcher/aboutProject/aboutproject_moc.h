@@ -39,6 +39,8 @@ private slots:
 
 	void on_openTempDir_clicked();
 
+	void on_openSavesDir_clicked();
+
 	void on_pushButtonDiscord_clicked();
 
 	void on_pushButtonGithub_clicked();

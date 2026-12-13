@@ -39,12 +39,19 @@ AboutProjectView::AboutProjectView(QWidget * parent)
 	ui->setupUi(this);
 
 	ui->lineEditUserDataDir->setText(pathToQString(VCMIDirs::get().userDataPath()));
-	ui->lineEditGameDir->setText(pathToQString(VCMIDirs::get().binaryPath()));
+	ui->lineEditGameDir->setText(pathToQString(boost::filesystem::absolute(VCMIDirs::get().dataPaths().front()).lexically_normal()));
+	ui->lineEditSavesDir->setText(pathToQString(VCMIDirs::get().userSavePath()));
 	ui->lineEditTempDir->setText(pathToQString(VCMIDirs::get().userLogsPath()));
 	ui->lineEditConfigDir->setText(pathToQString(VCMIDirs::get().userConfigPath()));
 	ui->lineEditBuildVersion->setText(QString(GameConstants::VCMI_VERSION));
 	ui->lineEditOperatingSystem->setText(QSysInfo::prettyProductName());
 	ui->updatesButton->setVisible(UpdateChecker::isEnabled());
+	connect(ui->toolButtonAdvancedInformation, &QToolButton::toggled, this, [this](bool expanded)
+	{
+		ui->groupBoxDataDirectories->setVisible(expanded);
+		ui->toolButtonAdvancedInformation->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+	});
+	Helper::enableScrollBySwiping(ui->scrollAreaHelp);
 
 #ifdef VCMI_MOBILE
 	// On mobile platforms these directories are generally not accessible from phone itself, only via USB connection from PC
@@ -52,6 +59,7 @@ AboutProjectView::AboutProjectView(QWidget * parent)
 	hideAndStretchWidget(ui->gridLayout, ui->openGameDataDir, ui->lineEditGameDir);
 #ifdef VCMI_ANDROID
 	hideAndStretchWidget(ui->gridLayout, ui->openUserDataDir, ui->lineEditUserDataDir);
+	hideAndStretchWidget(ui->gridLayout, ui->openSavesDir, ui->lineEditSavesDir);
 	hideAndStretchWidget(ui->gridLayout, ui->openTempDir, ui->lineEditTempDir);
 	hideAndStretchWidget(ui->gridLayout, ui->openConfigDir, ui->lineEditConfigDir);
 #endif
@@ -90,6 +98,11 @@ void AboutProjectView::on_openTempDir_clicked()
 	Helper::revealDirectoryInFileBrowser(ui->lineEditTempDir->text());
 }
 
+void AboutProjectView::on_openSavesDir_clicked()
+{
+	Helper::revealDirectoryInFileBrowser(ui->lineEditSavesDir->text());
+}
+
 void AboutProjectView::on_openConfigDir_clicked()
 {
 	Helper::revealDirectoryInFileBrowser(ui->lineEditConfigDir->text());
@@ -107,7 +120,7 @@ void AboutProjectView::on_pushButtonGithub_clicked()
 
 void AboutProjectView::on_pushButtonHomepage_clicked()
 {
-	QDesktopServices::openUrl(QUrl("https://vcmi.eu/"));
+	QDesktopServices::openUrl(QUrl("https://vcmi.eu/faq/"));
 }
 
 void AboutProjectView::on_pushButtonBugreport_clicked()

@@ -64,7 +64,10 @@ void ProgressOverlay::setFileName(const QString &name)
 
 void ProgressOverlay::setIndeterminate(bool on)
 {
-	progressBar->setRange(0, on ? 0 : 100);
+	if(on)
+		progressBar->setRange(0, 0);
+	else
+		setRange(100);
 }
 
 void ProgressOverlay::setRange(int max)

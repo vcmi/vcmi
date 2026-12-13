@@ -14,6 +14,8 @@
 #include "../helper.h"
 #include "../mainwindow_moc.h"
 #include "../main.h"
+#include "../scrollindicatorcontroller.h"
+#include "../ScrollableMessageBox.h"
 #include "../updates/UpdateChecker.h"
 #ifdef VCMI_IOS
 #include "../../ios/iOS_utils.h"
@@ -45,9 +47,20 @@ StartGameTab::StartGameTab(QWidget * parent)
 {
 	ui->setupUi(this);
 
-	ui->buttonGameResume->setIcon(QIcon{":/icons/menu-game.png"}); //TODO: different icon?
-	ui->buttonGameStart->setIcon(QIcon{":/icons/menu-game.png"});
-	ui->buttonGameEditor->setIcon(QIcon{":/icons/menu-editor.png"});
+	Helper::enableScrollBySwiping(ui->scrollAreaGamePage);
+	ScrollIndicatorController::install(ui->scrollAreaGamePage);
+
+	connect(ui->buttonPresetManage, &QToolButton::toggled, this, [this](bool expanded)
+	{
+		ui->widgetPresetManagement->setVisible(expanded);
+		ui->buttonPresetManage->setArrowType(expanded ? Qt::UpArrow : Qt::DownArrow);
+	});
+
+#ifdef VCMI_MOBILE
+	for(auto * button : findChildren<QAbstractButton *>())
+		button->setMinimumHeight(36);
+	ui->comboBoxModPresets->setMinimumHeight(36);
+#endif
 
 	refreshState();
 
@@ -71,8 +84,6 @@ StartGameTab::StartGameTab(QWidget * parent)
 
 void StartGameTab::clipboardDataChanged()
 {
-	ui->buttonPresetExport->setIcon(QIcon{});// reset icon, if any
-
 	auto clipboard = QGuiApplication::clipboard();
 	QString clipboardText = clipboard->text().trimmed();
 
@@ -129,26 +140,36 @@ void StartGameTab::refreshPresets()
 	ui->comboBoxModPresets->addItems(allPresets);
 	ui->comboBoxModPresets->setCurrentText(Helper::getMainWindow()->getModView()->getActivePreset());
 	ui->buttonPresetDelete->setVisible(allPresets.size() > 1);
+	ui->labelLaunchSummary->setText(tr("Mod preset: %1").arg(ui->comboBoxModPresets->currentText()));
 }
 
 void StartGameTab::refreshGameData()
 {
 	bool demoDataPresent = CModListView::isDemoDataPresent();
 	bool mergedDemoDataPresent = CModListView::isMergedDemoDataPresent();
+	const bool anyDemoDataPresent = demoDataPresent || mergedDemoDataPresent;
 
-	ui->buttonInstallGame->setVisible(demoDataPresent || mergedDemoDataPresent);
+	ui->buttonInstallGame->setVisible(anyDemoDataPresent);
+	ui->buttonDemoDataHelp->setVisible(anyDemoDataPresent);
 #ifdef ENABLE_EDITOR
 	ui->buttonGameEditor->setEnabled(!demoDataPresent);
 #endif
 
 	if (demoDataPresent)
 	{
-		for (QWidget * child : ui->scrollAreaWidgetContents_2->findChildren<QWidget*>())
+		ui->labelGameDataStatus->setText(tr("Demo data"));
+		ui->labelGameDataStatus->setStyleSheet(QStringLiteral("color: #a45b00;"));
+		ui->labelGameDataStatus->show();
+		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/mod-update.png")));
+		ui->labelGameDataStatusIcon->show();
+		ui->labelGameDataDescription->setText(tr("Install the full game to access all content."));
+		for (QWidget * child : ui->widgetGameDataContents->findChildren<QWidget*>())
 			child->setVisible(child == ui->buttonInstallGame);
 		return;
 	}
 
-	ui->scrollArea_2->setVisible(true);
+	ui->buttonImportFiles->show();
+	ui->buttonHelpImportFiles->show();
 
 	// Some players are using pirated version of the game with some of the files missing
 	// leading to broken town hall menu (and possibly other dialogs)
@@ -175,23 +196,36 @@ void StartGameTab::refreshGameData()
 		"DATA/FOOL",
 	};
 
-	bool missingSoundtrack = !CResourceHandler::get()->existsResource(AudioPath::builtin("Music/MainMenu"));
-	bool missingVideoFiles = !CResourceHandler::get()->existsResource(VideoPath::builtin("Video/H3Intro")) && !CResourceHandler::get()->existsResource(ResourcePath("Video/H3Intro", EResType::VIDEO_LOW_QUALITY));
+	bool missingSoundtrack = !anyDemoDataPresent && !CResourceHandler::get()->existsResource(AudioPath::builtin("Music/MainMenu"));
+	bool missingVideoFiles = !anyDemoDataPresent && !CResourceHandler::get()->existsResource(VideoPath::builtin("Video/H3Intro")) && !CResourceHandler::get()->existsResource(ResourcePath("Video/H3Intro", EResType::VIDEO_LOW_QUALITY));
 	bool missingGameFiles = false;
-	bool missingCampaings = false;
+	bool missingCampaigns = false;
 
-	for (const auto & filename : potentiallyMissingFiles)
-		missingGameFiles &= !CResourceHandler::get()->existsResource(ImagePath::builtin(filename));
+	if(!anyDemoDataPresent)
+	{
+		for (const auto & filename : potentiallyMissingFiles)
+			missingGameFiles |= !CResourceHandler::get()->existsResource(ImagePath::builtin(filename));
 
-	for (const auto & filename : armaggedonBladeCampaigns)
-		missingCampaings &= !CResourceHandler::get()->existsResource(ResourcePath(filename, EResType::CAMPAIGN));
+		for (const auto & filename : armaggedonBladeCampaigns)
+			missingCampaigns |= !CResourceHandler::get()->existsResource(ResourcePath(filename, EResType::CAMPAIGN));
+	}
 
-	ui->labelMissingCampaigns->setVisible(missingCampaings);
+	const bool missingRequiredData = missingGameFiles || missingCampaigns || missingVideoFiles || missingSoundtrack;
+	const bool gameDataNeedsAttention = mergedDemoDataPresent || missingRequiredData;
+	ui->labelGameDataStatus->setVisible(gameDataNeedsAttention);
+	ui->labelGameDataStatusIcon->setVisible(gameDataNeedsAttention);
+	if (gameDataNeedsAttention)
+		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/mod-update.png")));
+	ui->labelGameDataStatus->setText(mergedDemoDataPresent ? tr("Merged demo data") : (missingRequiredData ? tr("Attention required") : tr("Complete")));
+	ui->labelGameDataStatus->setStyleSheet(gameDataNeedsAttention ? QStringLiteral("color: #a45b00;") : QStringLiteral("color: #16752b;"));
+	ui->labelGameDataDescription->setText(mergedDemoDataPresent ? tr("Install the full game to access all content.") : (missingRequiredData	? tr("Some game data is missing or unavailable.") : tr("All required game data is available. You can update your mods or import additional files if needed.")));
+
+	ui->labelMissingCampaigns->setVisible(missingCampaigns);
 	ui->labelMissingFiles->setVisible(missingGameFiles);
 	ui->labelMissingVideo->setVisible(missingVideoFiles);
 	ui->labelMissingSoundtrack->setVisible(missingSoundtrack);
 
-	ui->buttonMissingCampaignsHelp->setVisible(missingCampaings);
+	ui->buttonMissingCampaignsHelp->setVisible(missingCampaigns);
 	ui->buttonMissingFilesHelp->setVisible(missingGameFiles);
 	ui->buttonMissingVideoHelp->setVisible(missingVideoFiles);
 	ui->buttonMissingSoundtrackHelp->setVisible(missingSoundtrack);
@@ -199,8 +233,8 @@ void StartGameTab::refreshGameData()
 
 void StartGameTab::refreshTranslation(ETranslationStatus status)
 {
-	ui->buttonInstallTranslation->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
-	ui->buttonInstallTranslationHelp->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
+	ui->buttonInstallTranslation->setVisible(status == ETranslationStatus::NOT_INSTALLED);
+	ui->buttonInstallTranslationHelp->setVisible(status == ETranslationStatus::NOT_INSTALLED);
 
 	ui->buttonActivateTranslation->setVisible(status == ETranslationStatus::DISABLED);
 	ui->buttonActivateTranslationHelp->setVisible(status == ETranslationStatus::DISABLED);
@@ -209,6 +243,7 @@ void StartGameTab::refreshTranslation(ETranslationStatus status)
 void StartGameTab::refreshMods()
 {
 	constexpr int chroniclesCount = 8;
+	const bool demoDataPresent = CModListView::isAnyDemoDataPresent();
 	QStringList updateableMods = Helper::getMainWindow()->getModView()->getUpdateableMods();
 	QStringList chroniclesMods = Helper::getMainWindow()->getModView()->getInstalledChronicles();
 
@@ -216,17 +251,17 @@ void StartGameTab::refreshMods()
 	ui->buttonUpdateMods->setVisible(!updateableMods.empty());
 	ui->buttonUpdateModsHelp->setVisible(!updateableMods.empty());
 
-	ui->labelChronicles->setText(tr("Heroes Chronicles:\n%n/%1 installed", "", chroniclesMods.size()).arg(chroniclesCount));
-	ui->labelChronicles->setVisible(chroniclesMods.size() != chroniclesCount);
-	ui->buttonChroniclesHelp->setVisible(chroniclesMods.size() != chroniclesCount);
+	ui->labelChronicles->setText(tr("<b>Heroes Chronicles</b><br/>Installed chapters: %n/%1", "", chroniclesMods.size()).arg(chroniclesCount));
+	ui->labelChronicles->setVisible(!demoDataPresent && chroniclesMods.size() != chroniclesCount);
+	ui->buttonChroniclesHelp->setVisible(!demoDataPresent && chroniclesMods.size() != chroniclesCount);
 
 #ifdef VCMI_ANDROID
 	bool canInstallHD = false; // TODO: HD import on android
 #else
 	bool canInstallHD = !Helper::getMainWindow()->getModView()->isInstalledHd();
 #endif
-	ui->buttonInstallHdEdition->setVisible(canInstallHD);
-	ui->buttonInstallHdEditionHelp->setVisible(canInstallHD);
+	ui->buttonInstallHdEdition->setVisible(!demoDataPresent && canInstallHD);
+	ui->buttonInstallHdEditionHelp->setVisible(!demoDataPresent && canInstallHD);
 }
 
 void StartGameTab::refreshUpdateStatus()
@@ -234,7 +269,7 @@ void StartGameTab::refreshUpdateStatus()
 	const UpdateChecker * checker = Helper::getMainWindow()->getUpdateChecker();
 
 	ui->labelTitleEngine->setText(QString(GameConstants::VCMI_PROJECT_NAME_VERSIONED));
-	ui->buttonUpdateCheck->setVisible(checker->getState() != EUpdateCheckState::DISABLED);
+	ui->buttonUpdateCheck->setVisible(checker->getState() != EUpdateCheckState::DISABLED && checker->getState() != EUpdateCheckState::UPDATE_AVAILABLE);
 	ui->buttonUpdateCheck->setEnabled(checker->getState() != EUpdateCheckState::CHECKING);
 	ui->buttonUpdateAvailable->setVisible(checker->getState() == EUpdateCheckState::UPDATE_AVAILABLE);
 	ui->labelUpdateStatus->hide();
@@ -244,24 +279,23 @@ void StartGameTab::refreshUpdateStatus()
 	{
 		case EUpdateCheckState::DISABLED:
 		case EUpdateCheckState::NOT_CHECKED:
-			ui->buttonUpdateCheck->setText(tr("Check for Updates"));
 			break;
 		case EUpdateCheckState::CHECKING:
-			ui->buttonUpdateCheck->setText(tr("Checking for Updates..."));
+			ui->labelUpdateStatus->setText(tr("Searching for updates..."));
+			ui->labelUpdateStatus->show();
 			break;
 		case EUpdateCheckState::FAILED:
-			ui->buttonUpdateCheck->setText(tr("Check for Updates"));
 			ui->labelUpdateStatus->setText(tr("Could not check for updates"));
 			ui->labelUpdateStatus->show();
 			break;
 		case EUpdateCheckState::NO_UPDATE:
-			ui->buttonUpdateCheck->setText(tr("Check for Updates"));
 			ui->labelUpdateStatus->setText(tr("You are using the latest version"));
 			ui->labelUpdateStatus->show();
 			break;
 		case EUpdateCheckState::UPDATE_AVAILABLE:
-			ui->buttonUpdateCheck->setText(tr("Check for Updates"));
-			ui->buttonUpdateAvailable->setText(tr("Update to %1 Available").arg(checker->getUpdate().version));
+			ui->buttonUpdateAvailable->setText(tr("View update"));
+			ui->labelUpdateStatus->setText(tr("Update %1 is available").arg(checker->getUpdate().version));
+			ui->labelUpdateStatus->show();
 			break;
 	}
 }
@@ -287,7 +321,9 @@ void StartGameTab::on_buttonUpdateStatusHelp_clicked()
 	MessageBoxCustom::showDialog(this, [this]()
 	{
 		QMessageBox box(QMessageBox::Information, ui->labelUpdateStatus->text(),
-			tr("VCMI could not contact the update server. Make sure that you are connected to the internet and try again later."),
+			tr("<p>VCMI could not check for updates.</p>"
+			   "<p>Check your internet connection and try again. If the problem continues, the update server may be temporarily unavailable.</p>"
+			   "<p>Technical details are available below.</p>"),
 			QMessageBox::Ok, this);
 		box.setDetailedText(Helper::getMainWindow()->getUpdateChecker()->getErrorMessage());
 		box.exec();
@@ -311,14 +347,14 @@ QStringList StartGameTab::selectImportFiles()
 		tr("Saves") + " (*.vsgm1);;" +
 		tr("Configs") + " (*.json);;" +
 		tr("Mods") + " (*.zip);;" +
-		tr("Gog files") + " (*.exe)";
+		tr("Heroes Chronicles") + " (*.exe)";
 #else
-	//Workaround for sometimes incorrect mime for some extensions (e.g. for exe)
+	// Workaround for sometimes incorrect MIME types for some extensions (e.g. EXE)
 	QString filter = tr("All files (*.*)");
 #endif
 	return QFileDialog::getOpenFileNames(
 		this,
-		tr("Select files (configs, mods, saves, maps, campaigns, gog files) to install..."),
+		tr("Select files to import (Configs, Mods, Saves, Maps, Campaigns, Heroes Chronicles installers)..."),
 		QDir::homePath(),
 		filter);
 }
@@ -397,11 +433,19 @@ QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
 
 void StartGameTab::importPreparedFiles(const QStringList & files)
 {
+	QStringList chroniclesInstallers;
+
 	for(const auto & file : files)
 	{
 		logGlobal->info("Importing file %s", file.toStdString());
-		Helper::getMainWindow()->manualInstallFile(file);
+		if(file.endsWith(".exe", Qt::CaseInsensitive))
+			chroniclesInstallers.push_back(file);
+		else
+			Helper::getMainWindow()->manualInstallFile(file);
 	}
+
+	if(!chroniclesInstallers.empty())
+		Helper::getMainWindow()->getModView()->installFiles(chroniclesInstallers);
 }
 
 void StartGameTab::on_buttonImportFiles_clicked()
@@ -412,6 +456,7 @@ void StartGameTab::on_buttonImportFiles_clicked()
 		if(files.isEmpty())
 			return;
 
+		Helper::getMainWindow()->switchToModsTab();
 		importPreparedFiles(stageUnreadableFiles(files));
 	};
 
@@ -422,10 +467,11 @@ void StartGameTab::on_buttonImportFiles_clicked()
 
 void StartGameTab::on_buttonInstallTranslation_clicked()
 {
-	if (Helper::getMainWindow()->getTranslationStatus() == ETranslationStatus::NOT_INSTALLLED)
+	if (Helper::getMainWindow()->getTranslationStatus() == ETranslationStatus::NOT_INSTALLED)
 	{
 		QString preferredlanguage = QString::fromStdString(settings["general"]["language"].String());
 		QString modName = Helper::getMainWindow()->getModView()->getTranslationModName(preferredlanguage);
+		Helper::getMainWindow()->switchToModsTab();
 		Helper::getMainWindow()->getModView()->doInstallMod(modName);
 	}
 }
@@ -434,7 +480,18 @@ void StartGameTab::on_buttonActivateTranslation_clicked()
 {
 	QString preferredlanguage = QString::fromStdString(settings["general"]["language"].String());
 	QString modName = Helper::getMainWindow()->getModView()->getTranslationModName(preferredlanguage);
-	Helper::getMainWindow()->getModView()->enableModByName(modName);
+	auto * modView = Helper::getMainWindow()->getModView();
+	modView->enableModByName(modName);
+
+	if(modView->isModEnabled(modName))
+	{
+		refreshState();
+		ScrollableMessageBox::information(
+			this,
+			tr("Translation enabled"),
+			tr("<p>The language pack has been enabled successfully.</p>"
+			   "<p>You can now start the game with the selected language.</p>"));
+	}
 }
 
 void StartGameTab::on_buttonUpdateMods_clicked()
@@ -447,21 +504,68 @@ void StartGameTab::on_buttonUpdateMods_clicked()
 		Helper::getMainWindow()->getModView()->doUpdateMod(modName);
 }
 
+void StartGameTab::on_buttonDemoDataHelp_clicked()
+{
+	if(CModListView::isMergedDemoDataPresent())
+	{
+		const QString message = tr(
+			"<p>Merged demo data combines the official Windows demo released on March 10, 1999, based on Heroes of Might and Magic III: The Restoration of Erathia, "
+			"with the official Mac demo of Heroes of Might and Magic III Complete released on January 12, 2001 to provide broader VCMI compatibility.</p>"
+			"<p><b>Available content</b></p>"
+			"<ul>"
+			"<li>One single-player scenario: <b>Dead and Buried</b></li>"
+			"<li>The map editor is available</li>"
+			"<li>Mods can be installed and enabled</li>"
+			"<li>Multiplayer is available</li>"
+			"</ul>"
+			"<p><b>Limitations</b></p>"
+			"<p>This is still a limited demo data set rather than the complete Heroes III game. Other maps, campaigns and some mods may require files that are not included and may not work correctly.</p>"
+			"<p>The <b>Heroes III Demo Support</b> mod must remain enabled.</p>"
+			"<p>You can install the full version later by selecting <b>Install full game</b> and importing Heroes III Complete or Shadow of Death. You do not need to reinstall VCMI.</p>"
+		);
+
+		ScrollableMessageBox::information(this, tr("Merged demo data"), message);
+		return;
+	}
+
+	const QString message = tr(
+		"<p>The free demo lets you try VCMI without owning the full version of Heroes III. "
+		"It uses the official Linux demo released by Loki Software on January 26, 2000 and is based on Heroes of Might and Magic III: The Restoration of Erathia.</p>"
+		"<p><b>Available content</b></p>"
+		"<ul>"
+		"<li>One single-player scenario: <b>Dead and Buried</b></li>"
+		"</ul>"
+		"<p><b>Limitations</b></p>"
+		"<ul>"
+		"<li>No other maps or campaigns are available</li>"
+		"<li>The map editor is not available</li>"
+		"<li>Multiplayer is not available</li>"
+		"<li>High scores are not recorded</li>"
+		"</ul>"
+		"<p>You can replace the demo data later by importing Heroes III Complete or Shadow of Death. "
+		"You do not need to reinstall VCMI.</p>"
+	);
+
+	ScrollableMessageBox::information(this, tr("Free demo"), message);
+}
+
 void StartGameTab::on_buttonHelpImportFiles_clicked()
 {
 	QString message = tr(
-		"This option allows you to import additional data files into your VCMI installation. "
-		"At the moment, following options are supported:\n\n"
-		" - Heroes III Maps (.h3m or .vmap).\n"
-		" - Heroes III Campaigns (.h3c or .vcmp).\n"
-		" - Heroes III Chronicles using offline backup installer from GOG.com (.exe).\n"
-		" - VCMI mods in zip format (.zip)\n"
-		" - VCMI saves archive in zip format (.zip)\n"
-		" - VCMI save files (.vsgm1)\n"
-		" - VCMI configuration files (.json)\n"
+		"<p>Import additional content and configuration into VCMI.</p>"
+		"<p><b>Supported files</b></p>"
+		"<ul>"
+		"<li>Maps: <code>.h3m</code>, <code>.vmap</code></li>"
+		"<li>Campaigns: <code>.h3c</code>, <code>.vcmp</code></li>"
+		"<li>Heroes Chronicles GOG installers: <code>.exe</code></li>"
+		"<li>Mod packages and exported save archives: <code>.zip</code></li>"
+		"<li>Saved games: <code>.vsgm1</code></li>"
+		"<li>Configuration files: <code>.json</code></li>"
+		"</ul>"
+		"<p>You can select multiple files at once.</p>"
 	);
 
-	MessageBoxCustom::information(this, ui->buttonImportFiles->text(), message);
+	ScrollableMessageBox::information(this, ui->buttonImportFiles->text(), message, ScrollableMessageBox::IconType::Custom, QStringLiteral(":/icons/import-files.png"));
 }
 
 void StartGameTab::on_buttonInstallTranslationHelp_clicked()
@@ -471,96 +575,124 @@ void StartGameTab::on_buttonInstallTranslationHelp_clicked()
 		"VCMI provides translations of the game into various languages that you can use. "
 		"Use this option to automatically install such translation to your language."
 	);
-	MessageBoxCustom::information(this, ui->buttonInstallTranslation->text(), message);
+	ScrollableMessageBox::information(this, ui->buttonInstallTranslation->text(), message);
 }
 
 void StartGameTab::on_buttonActivateTranslationHelp_clicked()
 {
 	QString message = tr(
-		"Translation of Heroes III into your language is installed, but has been turned off. "
-		"Use this option to enable it."
+		"<p>The language pack for your selected language is installed, but currently disabled.</p>"
+		"<p>The game can still be started without it, but parts of the interface, campaigns or other content may remain untranslated or use a different language. This can significantly reduce your enjoyment of the game.</p>"
+		"<p>Select <b>Activate Translation</b> to enable the installed language pack.</p>"
 	);
 
-	MessageBoxCustom::information(this, ui->buttonActivateTranslation->text(), message);
+	ScrollableMessageBox::information(this, ui->buttonActivateTranslation->text(), message);
 }
 
 void StartGameTab::on_buttonUpdateModsHelp_clicked()
 {
 	QString message = tr(
-		"A new version of some of the mods that you have installed is now available in mod repository. "
-		"Use this option to automatically update all your mods to latest version.\n\n"
-		"WARNING: In some cases, updated versions of mods may not be compatible with your existing saves. "
-		"You may want to postpone mod update until you finish any of your ongoing games."
+		"<p>Updates are available for one or more installed mods.</p>"
+		"<p>Select <b>Update mods</b> to install all available mod updates.</p>"
+		"<p><b>Save compatibility</b></p>"
+		"<p>A mod update may not be compatible with saved games created with an older version. "
+		"Consider finishing ongoing games before updating their mods.</p>"
 		);
 
-	MessageBoxCustom::information(this, ui->buttonUpdateMods->text(), message);
+	ScrollableMessageBox::information(this, ui->buttonUpdateMods->text(), message, ScrollableMessageBox::IconType::Update);
 }
 
 void StartGameTab::on_buttonChroniclesHelp_clicked()
 {
+	constexpr int chroniclesCount = 8;
+	const int installedCount = Helper::getMainWindow()->getModView()->getInstalledChronicles().size();
 	QString message = tr(
-		"If you own Heroes Chronicles on gog.com, you can use offline backup installers provided by gog "
-		"to import Heroes Chronicles data into VCMI as custom campaigns.\n"
-		"To import Heroes Chronicles, download offline backup installer of each chronicle that you wish to install, "
-		"select 'Import files' option and select downloaded file. "
-		"This will generate and install mod for VCMI that contains imported chronicles."
-	);
+		"<p>Heroes Chronicles is optional content and is not required to play VCMI.</p>"
+		"<p><b>Installed chapters:</b> %1 of %2</p>"
+		"<p><b>Recommended for all eight chapters</b></p>"
+		"<p>If you own every chapter, download the "
+		"<a href=\"https://www.gog.com/downloads/heroes_chronicles_all_chapters/en1installer0\">Heroes Chronicles all-in-one installer</a>. "
+		"The link works when you are signed in to GOG.com in your web browser.</p>"
+		"<p><b>Installing individual chapters</b></p>"
+		"<ol>"
+		"<li>Download the GOG offline backup installer for each chapter you own.</li>"
+		"<li>Select <b>Import files</b>.</li>"
+		"<li>Select one or more downloaded <code>.exe</code> installers.</li>"
+		"</ol>"
+		"<p>VCMI will import each selected chapter and install it as a custom campaign. "
+		"You can return later and import any remaining chapters.</p>"
+	).arg(installedCount).arg(chroniclesCount);
 
-	MessageBoxCustom::information(this, ui->labelChronicles->text(), message);
+	ScrollableMessageBox::information(this, tr("Heroes Chronicles"), message);
 }
 
 void StartGameTab::on_buttonMissingSoundtrackHelp_clicked()
 {
 	QString message = tr(
-		"VCMI has detected that Heroes III music files are missing from your installation. "
-		"VCMI will run, but in-game music will not be available.\n\n"
-		"To resolve this problem, please copy missing mp3 files from Heroes III to VCMI data files directory manually "
-		"or reinstall VCMI and re-import Heroes III data files."
+		"<p>Heroes III music files were not found.</p>"
+		"<p>You can continue playing, but music will not be available.</p>"
+		"<p><b>How to restore music</b></p>"
+		"<p>Re-import data from a complete Heroes III installation or manually copy the missing <code>.mp3</code> files into the VCMI data directory.</p>"
 	);
-	MessageBoxCustom::information(this, ui->labelMissingSoundtrack->text(), message);
+	ScrollableMessageBox::information(this, ui->labelMissingSoundtrack->text(), message);
 }
 
 void StartGameTab::on_buttonMissingVideoHelp_clicked()
 {
 	QString message = tr(
-		"VCMI has detected that Heroes III video files are missing from your installation. "
-		"VCMI will run, but in-game cutscenes will not be available.\n\n"
-		"To resolve this problem, please copy VIDEO.VID file from Heroes III to VCMI data files directory manually "
-		"or reinstall VCMI and re-import Heroes III data files."
+		"<p>VCMI could not find or read the required Heroes III video content. "
+		"The <code>VIDEO.VID</code> file may be missing, incomplete or corrupted.</p>"
+		"<p>You can continue playing, but in-game cinematics will not be available.</p>"
+		"<p><b>How to restore videos</b></p>"
+		"<p>Re-import data from a complete Heroes III installation or manually copy a valid <code>VIDEO.VID</code> file into the VCMI data directory.</p>"
 		);
-	MessageBoxCustom::information(this, ui->labelMissingVideo->text(), message);
+	ScrollableMessageBox::information(this, ui->labelMissingVideo->text(), message);
 }
 
 void StartGameTab::on_buttonMissingFilesHelp_clicked()
 {
 	QString message = tr(
-		"VCMI has detected that some of Heroes III data files are missing from your installation. "
-		"You may attempt to run VCMI, but game may not work as expected or crash.\n\n"
-		"To resolve this problem, please reinstall game and reimport data files using supported version of Heroes III. "
-		"VCMI requires Heroes III: Shadow of Death or Complete Edition to run, which you can get (for example) from gog.com."
+		"<p>Some required Heroes III data files are missing, unsupported or corrupted.</p>"
+		"<p>VCMI may not start correctly and could crash during gameplay.</p>"
+		"<p><b>How to fix the problem</b></p>"
+		"<p>Import the game data again from one of these supported editions:</p>"
+		"<ul>"
+		"<li>Heroes of Might and Magic III: Complete</li>"
+		"<li>Heroes of Might and Magic III: The Shadow of Death</li>"
+		"</ul>"
+		"<p>The GOG version of Heroes III Complete is supported. "
+		"Heroes III HD Edition cannot provide the required base game data.</p>"
 	);
-	MessageBoxCustom::information(this, ui->labelMissingFiles->text(), message);
+	ScrollableMessageBox::information(this, ui->labelMissingFiles->text(), message);
 }
 
 void StartGameTab::on_buttonMissingCampaignsHelp_clicked()
 {
 	QString message = tr(
-		"VCMI has detected that some of Heroes III: Armageddon's Blade data files are missing from your installation. "
-		"VCMI will work, but Armageddon's Blade campaigns will not be available.\n\n"
-		"To resolve this problem, please copy missing data files from Heroes III to VCMI data files directory manually "
-		"or reinstall VCMI and re-import Heroes III data files."
+		"<p>The Armageddon's Blade campaign files were not found.</p>"
+		"<p>VCMI will continue to work normally, but the Armageddon's Blade campaigns will not be available.</p>"
+		"<p><b>How to restore the campaigns</b></p>"
+		"<p>Re-import data from Heroes III Complete or manually copy the missing campaign files from a complete Heroes III installation into the VCMI data directory.</p>"
 	);
-	MessageBoxCustom::information(this, ui->labelMissingCampaigns->text(), message);
+	ScrollableMessageBox::information(this, ui->labelMissingCampaigns->text(), message);
 }
 
 void StartGameTab::on_buttonInstallHdEditionHelp_clicked()
 {
 	QString message = tr(
-		"To improve graphics quality in VCMI, you can install files from the official Heroes III HD version on Steam."
-		"Select the Heroes HD folder from Steam.\n\n"
-		"After installation, you need to set the upscaling filter to x2 or higher in order to actually see the HD graphics."
+		"<p>VCMI can use graphical assets from Heroes III HD Edition on Steam to improve image quality.</p>"
+		"<p><b>Get Heroes III HD Edition</b></p>"
+		"<p>If you do not own it, you can <a href=\"https://store.steampowered.com/app/297000/Heroes_of_Might_Magic_III_HD_Edition/\">buy Heroes of Might &amp; Magic III - HD Edition on Steam</a>.</p>"
+		"<p><b>How to install HD assets</b></p>"
+		"<ol>"
+		"<li>Select <b>Install HD Edition</b>.</li>"
+		"<li>Choose the Heroes III HD Edition installation folder.</li>"
+		"<li>After importing the files, set the upscaling filter to <code>x2</code> or higher.</li>"
+		"</ol>"
+		"<p>Heroes III HD Edition provides only optional graphical assets. "
+		"It cannot replace the required Heroes III Complete or Shadow of Death game data.</p>"
 	);
-	MessageBoxCustom::information(this, ui->buttonInstallHdEdition->text(), message);
+	ScrollableMessageBox::information(this, ui->buttonInstallHdEdition->text(), message, ScrollableMessageBox::IconType::Custom, QStringLiteral(":/icons/community-steam.png"));
 }
 
 void StartGameTab::on_buttonInstallHdEdition_clicked()
@@ -585,7 +717,6 @@ void StartGameTab::on_buttonPresetExport_clicked()
 	QString presetString = QString::fromStdString(presetJson.toCompactString());
 	QGuiApplication::clipboard()->setText(presetString);
 
-	ui->buttonPresetExport->setIcon(QIcon{":/icons/mod-enabled.png"});
 }
 
 void StartGameTab::on_buttonPresetImport_clicked()
@@ -654,6 +785,7 @@ void StartGameTab::on_comboBoxModPresets_currentTextChanged(const QString &prese
 		return;
 
 	Helper::getMainWindow()->getModView()->activatePreset(presetName);
+	ui->labelLaunchSummary->setText(tr("Mod preset: %1").arg(presetName));
 }
 
 void StartGameTab::on_buttonPresetRename_clicked()

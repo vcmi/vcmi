@@ -29,7 +29,6 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	std::unique_ptr<DemoInstaller> demo;
 	ProgressOverlay * demoOverlay = nullptr;
 	bool demoDataActive = false;
-	bool mergedDemoDataActive = false;
 	bool demoDownloadAvailable = false;
 	bool demoAvailabilityCheckStarted = false;
 	bool modPresetAvailable = false;
