@@ -108,6 +108,16 @@ void Helper::decorateDialog(QDialog * dialog)
 #endif
 }
 
+bool Helper::getAnswerAboutUnsavedChanges(QWidget * widget, bool unsaved)
+{
+	if(!unsaved)
+		return true;
+
+	const auto sure = QMessageBox::question(widget,
+		QObject::tr("Confirmation"), QObject::tr("Unsaved changes will be lost, are you sure?"));
+	return sure != QMessageBox::No;
+}
+
 ResourcePath addFilesystemAndGetResource(const QString & filenameSelect, EResType type, const std::string & typeName)
 {
 	QFileInfo fi(filenameSelect);
