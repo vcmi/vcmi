@@ -1104,6 +1104,7 @@ void AdventureMapInterface::hotkeyScreenshotWholeMap()
 void AdventureMapInterface::onScreenResize()
 {
 	OBJECT_CONSTRUCTION;
+	auto mapView = widget->getMapView();
 
 	// remember our activation state and reactive after reconstruction
 	// since othervice activate() calls for created elements will bypass virtual dispatch
@@ -1118,8 +1119,7 @@ void AdventureMapInterface::onScreenResize()
 	pos.w = ENGINE->screenDimensions().x;
 	pos.h = ENGINE->screenDimensions().y;
 
-	widget = std::make_shared<AdventureMapWidget>(shortcuts);
-	widget->getMapView()->onViewMapActivated();
+	widget = std::make_shared<AdventureMapWidget>(shortcuts, mapView);
 	widget->setPlayerColor(currentPlayerID);
 	widget->updateActiveState();
 	widget->getMinimap()->setAIRadar(getState() == EAdventureState::AI_PLAYER_TURN || getState() == EAdventureState::HOTSEAT_WAIT);
@@ -1128,9 +1128,6 @@ void AdventureMapInterface::onScreenResize()
 		widget->getInfoBar()->startEnemyTurn(enemyTurnPlayerID);
 	else
 		widget->getInfoBar()->showSelection();
-
-	if (GAME->interface() && GAME->interface()->localState->getCurrentArmy())
-		widget->getMapView()->onCenteredObject(GAME->interface()->localState->getCurrentArmy());
 
 	adjustActiveness();
 
