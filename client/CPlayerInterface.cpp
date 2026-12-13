@@ -35,7 +35,6 @@
 #include "gui/CursorHandler.h"
 #include "gui/WindowHandler.h"
 
-#include "lobby/SelectionTab.h"
 
 #include "mainmenu/CMainMenu.h"
 #include "mainmenu/CHighScoreScreen.h"
@@ -65,7 +64,7 @@
 #include "windows/CMarketWindow.h"
 #include "windows/CPuzzleWindow.h"
 #include "windows/CQuestLog.h"
-#include "windows/CScenarioEventJournal.h"
+#include "windows/CScenarioEventLog.h"
 #include "windows/CSpellWindow.h"
 #include "windows/CTutorialWindow.h"
 #include "windows/GUIClasses.h"
@@ -75,6 +74,8 @@
 #include "../lib/callback/AIFactory.h"
 #include "../lib/CConfigHandler.h"
 #include "../lib/GameLibrary.h"
+#include "../lib/mapObjectConstructors/CommonConstructors.h"
+#include "../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../lib/texts/CGeneralTextHandler.h"
 #include "../lib/texts/TextOperations.h"
 #include "../lib/CPlayerState.h"
@@ -90,6 +91,7 @@
 #include "../lib/VCMIDirs.h"
 
 #include "../lib/battle/CPlayerBattleCallback.h"
+#include "../lib/battle/BattleStateInfoForRetreat.h"
 
 #include "../lib/bonuses/Limiters.h"
 #include "../lib/bonuses/Propagators.h"
@@ -150,7 +152,6 @@ CPlayerInterface::CPlayerInterface(PlayerColor Player):
 	isAutoFightOn = false;
 	isAutoFightEndBattle = false;
 	ignoreEvents = false;
-	hasQuickSave = false;
 }
 
 CPlayerInterface::~CPlayerInterface()
@@ -166,7 +167,6 @@ void CPlayerInterface::initGameInterface(std::shared_ptr<Environment> ENV, std::
 {
 	cb = CB;
 	env = ENV;
-	hasQuickSave = checkQuickLoadingGame();
 
 	pathfinderCache = std::make_unique<PathfinderCache>(cb.get(), PathfinderOptions(*cb));
 	ENGINE->music().loadTerrainMusicThemes();
@@ -268,7 +268,6 @@ void CPlayerInterface::performAutosave()
 		const auto calendar = cb->getCalendar();
 		const auto autosaveCountLimit = static_cast<int>(settings["general"]["autosaveCountLimit"].Integer());
 		const auto autosavePath = SavegamePath::getAutosavePath(*cb->getStartInfo(), *cb->getMapHeader(), calendar);
-		SelectionTab::rememberSave(autosavePath);
 		cb->saveAutosave(autosavePath, autosaveCountLimit);
 	}
 }
@@ -411,10 +410,7 @@ void CPlayerInterface::townRemoved(const CGTownInstance* town)
 
 	// close town screen if it shows the town being removed, otherwise objectRemovedAfter dereferences a dangling pointer
 	if(castleInt && castleInt->town == town)
-	{
 		castleInt->close();
-		castleInt = nullptr;
-	}
 
 	if(town->tempOwner == playerID)
 	{
@@ -447,7 +443,6 @@ void CPlayerInterface::openTownWindow(const CGTownInstance * town)
 {
 	if(castleInt)
 		castleInt->close();
-	castleInt = nullptr;
 
 	auto newCastleInt = std::make_shared<CCastleInterface>(town);
 
@@ -660,7 +655,8 @@ void CPlayerInterface::battleStart(const BattleID & battleID, const CCreatureSet
 	bool useQuickCombat = settings["adventure"]["quickCombat"].Bool() || GAME->map().getMap()->battleOnly;
 	bool forceQuickCombat = settings["adventure"]["forceQuickCombat"].Bool();
 
-	if ((replayAllowed && useQuickCombat) || forceQuickCombat)
+	// a replayed battle is shown as recorded, so there is nothing for quick combat to fight
+	if (!GAME->server().isReplayActive() && ((replayAllowed && useQuickCombat) || forceQuickCombat))
 	{
 		prepareAutoFightingAI(battleID, army1, army2, tile, hero1, hero2, side);
 	}
@@ -792,6 +788,10 @@ void CPlayerInterface::activeStack(const BattleID & battleID, const CStack * sta
 		cb->battleMakeUnitAction(battleID, BattleAction::makeDefend(stack));
 		return ;
 	}
+
+	// autocombat was started, but its AI is not created yet; task from BattleInterface::startAutofighting takes this stack
+	if (isAutoFightOn && !autofightingAI)
+		return;
 
 	if (autofightingAI)
 	{
@@ -1503,7 +1503,13 @@ void CPlayerInterface::showShipyardDialog(const IShipyard *obj)
 	auto state = obj->shipyardStatus();
 	TResources cost;
 	obj->getBoatCost(cost);
-	ENGINE->windows().createAndPushWindow<CShipyardWindow>(cost, state, obj->getBoatType(), [this, obj](){ cb->buildBoat(obj); });
+	const auto & boatConstructor = dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, obj->getBoatType()));
+	const auto previewBackground = boatConstructor.getShipyardPreviewBackground();
+	const auto * previewTerrain = previewBackground.empty() ? cb->getTile(obj->getObject()->visitablePos()) : nullptr;
+	const auto titleText = LIBRARY->generaltexth->translate(obj->getShipyardDialogTitleTextID());
+	const auto buildButtonTooltip = LIBRARY->generaltexth->translate(obj->getShipyardBuildButtonTooltipTextID());
+	const auto cancelButtonTooltip = LIBRARY->generaltexth->translate(obj->getShipyardCancelButtonTooltipTextID());
+	ENGINE->windows().createAndPushWindow<CShipyardWindow>(cost, state, obj->getBoatType(), previewBackground, previewTerrain, titleText, buildButtonTooltip, cancelButtonTooltip, [this, obj](){ cb->buildBoat(obj); });
 }
 
 void CPlayerInterface::newObject( const CGObjectInstance * obj )
@@ -1809,6 +1815,14 @@ void CPlayerInterface::showThievesGuildWindow (const CGObjectInstance * obj)
 	ENGINE->windows().createAndPushWindow<CThievesGuildWindow>(obj);
 }
 
+void CPlayerInterface::showJournal()
+{
+	if(hasDisplayableQuests())
+		showQuestLog();
+	else
+		showScenarioEventLog();
+}
+
 void CPlayerInterface::showQuestLog()
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
@@ -1817,20 +1831,14 @@ void CPlayerInterface::showQuestLog()
 	{
 		return !quest.isDisplayable(cb.get());
 	});
-	if(quests.empty())
-	{
-		const auto entries = cb->getMyScenarioEventJournal();
-		ENGINE->windows().createAndPushWindow<ScenarioEventJournal>(entries);
-		return;
-	}
 	ENGINE->windows().createAndPushWindow<CQuestLog>(quests);
 }
 
-void CPlayerInterface::showScenarioEventJournal()
+void CPlayerInterface::showScenarioEventLog()
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
 	const auto entries = cb->getMyScenarioEventJournal();
-	ENGINE->windows().createAndPushWindow<ScenarioEventJournal>(entries);
+	ENGINE->windows().createAndPushWindow<CScenarioEventLog>(entries);
 }
 
 bool CPlayerInterface::hasDisplayableQuests() const
@@ -2049,51 +2057,18 @@ void CPlayerInterface::quickSaveGame()
 	txt.appendTextID("vcmi.adventureMap.savingQuickSave");
 	txt.replaceRawString(quickSavePath);
 	GAME->server().getGameChat().sendMessageGameplay(txt.toString(&GAME->translator()));
-	SelectionTab::rememberSave(quickSavePath);
 	GAME->interface()->cb->save(quickSavePath, false);
-	hasQuickSave = true;
-	if(adventureInt)
-		adventureInt->updateActiveState();
-}
-
-bool CPlayerInterface::checkQuickLoadingGame(bool verbose)
-{
-	const std::string quickSavePath = getQuickSavePath();
-	if(!CResourceHandler::get("local")->existsResource(ResourcePath(quickSavePath, EResType::SAVEGAME)))
-	{
-		if(verbose)
-			logGlobal->error("No quicksave file found at %s", quickSavePath);
-		else
-			logGlobal->trace("No quicksave file found at %s", quickSavePath);
-		hasQuickSave = false;
-		if(cb && adventureInt)
-			adventureInt->updateActiveState();
-		return false;
-	}
-	auto error = GAME->server().canQuickLoadGame(quickSavePath);
-	if(error)
-	{
-		if(verbose)
-			logGlobal->error("Cannot quick load game at %s: %s", quickSavePath, *error);
-		else
-			logGlobal->trace("Cannot quick load game at %s: %s", quickSavePath, *error);
-		hasQuickSave = false;
-		if(cb && adventureInt)
-			adventureInt->updateActiveState();
-		return false;
-	}
-	return true;
+	GAME->server().onQuickSaveWritten();
 }
 
 void CPlayerInterface::proposeQuickLoadingGame()
 {
-	if(!checkQuickLoadingGame(true))
+	if(!GAME->server().hasQuickSave())
 		return;
 
-	const std::string quickSavePath = getQuickSavePath();
-	auto onYes = [quickSavePath]() -> void
+	auto onYes = []() -> void
 	{
-		GAME->server().quickLoadGame(quickSavePath);
+		GAME->server().quickLoadGame();
 	};
 
 	GAME->interface()->showYesNoDialog(LIBRARY->generaltexth->translate("vcmi.adventureMap.confirmQuickLoadGame"), onYes, nullptr);
@@ -2168,6 +2143,10 @@ void CPlayerInterface::setColorScheme(ColorScheme scheme)
 
 std::optional<BattleAction> CPlayerInterface::makeSurrenderRetreatDecision(const BattleID & battleID, const BattleStateInfoForRetreat & battleState)
 {
+	// player who watches the battle can retreat on their own, but quick combat has nobody to stop it
+	if(!battleInt && battleState.canFlee && battleState.isStalemate())
+		return BattleAction::makeRetreat(battleState.ourSide);
+
 	return std::nullopt;
 }
 

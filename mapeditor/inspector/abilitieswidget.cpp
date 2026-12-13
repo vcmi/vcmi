@@ -40,7 +40,7 @@ AbilitiesWidget::~AbilitiesWidget()
 
 void AbilitiesWidget::loadData()
 {
-	for(const auto & objectPtr : LIBRARY->skillh->objects)
+	for(const auto & objectPtr : LIBRARY->skillh->getObjects())
 	{
 		auto * item = new QListWidgetItem(QString::fromStdString(objectPtr->getNameTranslated()));
 		int skillId = objectPtr->getIndex();
@@ -129,7 +129,7 @@ std::set<SecondarySkill> AbilitiesWidget::getPresetAbilities()
 
 std::set<SecondarySkill> AbilitiesWidget::getDefaultAbilities()
 {
-	std::unique_ptr<IObjectInfo> objectInfo = LIBRARY->objtypeh->getHandlerFor(hut.ID, hut.subID)->getObjectInfo();
+	std::unique_ptr<IObjectInfo> objectInfo = LIBRARY->objtypeh->getHandlerFor(hut.ID, hut.subID).getObjectInfo();
 	JsonNode defaultParameters = static_cast<Rewardable::Info *>(objectInfo.get())->getParameters()["variables"][V_CATEGORY][V_NAME];
 	if(defaultParameters.isNull())
 		return controller.getMapUniquePtr()->allowedAbilities;

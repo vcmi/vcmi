@@ -20,7 +20,6 @@
 #include "../bonuses/Updaters.h"
 #include "../bonuses/BonusMigration.h"
 #include "../bonuses/BonusParameters.h"
-#include "../CBonusTypeHandler.h"
 #include "../constants/StringConstants.h"
 #include "../modding/IdentifierResolver.h"
 #include "../modding/IdentifierStorage.h"
@@ -58,7 +57,7 @@ const T parseByMapN(const std::map<std::string, T> & map, const JsonNode * val, 
 		return parseByMap<T>(map, val, err);
 }
 
-static void loadBonusSubtype(BonusSubtypeID & subtype, BonusType type, const JsonNode & node, IIdentifierResolver & resolver)
+static void loadBonusSubtype(BonusSubtypeID & subtype, BonusType type, const std::string & typeName, const JsonNode & node, IIdentifierResolver & resolver)
 {
 	if (node.isNull())
 	{
@@ -84,7 +83,7 @@ static void loadBonusSubtype(BonusSubtypeID & subtype, BonusType type, const Jso
 
 	if(entityType == EntityTypeEnum::NONE)
 	{
-		logMod->warn("Bonus type %s does not supports subtypes!", LIBRARY->bth->bonusToString(type));
+		logMod->warn("Bonus type %s does not support subtypes! (%s)", typeName, node.getModScope());
 		subtype = BonusSubtypeID();
 		return;
 	}
@@ -99,7 +98,7 @@ static void loadBonusSubtype(BonusSubtypeID & subtype, BonusType type, const Jso
 
 static std::shared_ptr<Bonus> parseBonusOrNone(const JsonNode & ability, IIdentifierResolver & resolver, LibraryLoadContext * context, const TextIdentifier & descriptionID);
 
-static TBonusParametersPtr loadBonusAddInfo(BonusType type, const JsonNode & value, IIdentifierResolver & resolver, LibraryLoadContext * context)
+static TBonusParametersPtr loadBonusAddInfo(BonusType type, const std::string & typeName, const JsonNode & value, IIdentifierResolver & resolver, LibraryLoadContext * context)
 {
 	const auto & getFirstValue = [](const JsonNode & jsonNode) -> const JsonNode &
 	{
@@ -242,24 +241,24 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const JsonNode & val
 			// spell can be cast without spellbook
 			var = BonusParameters(value.Bool());
 			break;
-		case BonusType::COMBAT_EVENT_TRIGGER:
+		case BonusType::BATTLE_EVENT_TRIGGER:
 		{
 			// the whole addInfo is the script payload - which script runs is the bonus subtype
 			var = BonusParameters(value);
 			break;
 		}
 		default:
-			logMod->warn("Bonus type %s does not supports addInfo!", LIBRARY->bth->bonusToString(type) );
+			logMod->warn("Bonus type %s does not support addInfo! (%s)", typeName, value.getModScope());
 	}
 
 	return result;
 }
 
-/// A combat script validates the parameters the bonus hands it and registers any translatable text
+/// A battle event script validates the parameters the bonus hands it and registers any translatable text
 /// among them. Both need the script itself, which only resolves once every mod has been loaded -
 /// scripts are a content type of their own and may well load after whoever refers to them.
 /// `context` is null when the bonus is not part of library content
-static void prepareCombatScriptParameters(Bonus * b, const JsonNode & scriptNode, IIdentifierResolver & resolver, LibraryLoadContext * context, const TextIdentifier & descriptionID)
+static void prepareBattleEventParameters(Bonus * b, const JsonNode & scriptNode, IIdentifierResolver & resolver, LibraryLoadContext * context, const TextIdentifier & descriptionID)
 {
 	resolver.requestIdentifier("script", scriptNode, [b, descriptionID, &resolver, context](int32_t identifier)
 	{
@@ -268,10 +267,10 @@ static void prepareCombatScriptParameters(Bonus * b, const JsonNode & scriptNode
 		const ScriptService & scripts = context ? *context->lib.scriptTypes() : *LIBRARY->scriptTypes();
 		const ScriptTypeDescription & script = scripts.getById(scriptID);
 
-		if (script.kind != ScriptKind::COMBAT_EVENT)
+		if (script.kind != ScriptKind::BATTLE_EVENT)
 		{
-			// the bonus stays, but no combat event script will ever be found for it, so it does nothing
-			logMod->error("Bonus '%s' runs script '%s', which is not a combat event script!", descriptionID.get(), script.scriptId);
+			// the bonus stays, but no battle event script will ever be found for it, so it does nothing
+			logMod->error("Bonus '%s' runs script '%s', which is not a battle event script!", descriptionID.get(), script.scriptId);
 			return;
 		}
 
@@ -508,10 +507,10 @@ std::shared_ptr<Bonus> JsonUtils::parseBonus(const JsonVector & ability_vec, Lib
 	const JsonNode & typeNode = ability_vec[0];
 	const JsonNode & subtypeNode = ability_vec[2];
 
-	context.resolver.requestIdentifier("bonus", typeNode, [b, subtypeNode, &context](si32 bonusID)
+	context.resolver.requestIdentifier("bonus", typeNode, [b, typeName = typeNode.String(), subtypeNode, &context](si32 bonusID)
 	{
 		b->type = static_cast<BonusType>(bonusID);
-		loadBonusSubtype(b->subtype, b->type, subtypeNode, context.resolver);
+		loadBonusSubtype(b->subtype, b->type, typeName, subtypeNode, context.resolver);
 	});
 	b->val = static_cast<si32>(ability_vec[1].Float());
 	b->parameters = std::make_shared<BonusParameters>(static_cast<si32>(ability_vec[3].Integer()));
@@ -605,12 +604,12 @@ static std::shared_ptr<const ILimiter> parseHasAnotherBonusLimiter(const JsonNod
 
 	if (!jsonType.isNull())
 	{
-		resolver.requestIdentifier("bonus", jsonType, [bonusLimiter, jsonSubtype, &resolver](si32 bonusID)
+		resolver.requestIdentifier("bonus", jsonType, [bonusLimiter, typeName = jsonType.String(), jsonSubtype, &resolver](si32 bonusID)
 		{
 			bonusLimiter->type = static_cast<BonusType>(bonusID);
 			if (!jsonSubtype.isNull())
 			{
-				loadBonusSubtype(bonusLimiter->subtype, bonusLimiter->type, jsonSubtype, resolver);
+				loadBonusSubtype(bonusLimiter->subtype, bonusLimiter->type, typeName, jsonSubtype, resolver);
 				bonusLimiter->isSubtypeRelevant = true;
 			}
 		});
@@ -667,7 +666,10 @@ static std::shared_ptr<const ILimiter> parseCreatureLevelLimiter(const JsonNode 
 {
 	const JsonNode & parameters = limiter["parameters"];
 	const JsonNode & minLevelNode = limiter.Struct().count("minLevel") ? limiter["minLevel"] : parameters[0];
-	const JsonNode & maxLevelNode = limiter.Struct().count("maxlevel") ? limiter["maxlevel"] : parameters[1];
+	// "maxlevel" is old spelling, kept for compatibility with existing mods
+	const JsonNode & maxLevelNode = limiter.Struct().count("maxLevel") ? limiter["maxLevel"]
+		: limiter.Struct().count("maxlevel") ? limiter["maxlevel"]
+		: parameters[1];
 
 	//If parameters is empty, level limiter works as CREATURES_ONLY limiter
 	auto levelLimiter = std::make_shared<CreatureLevelLimiter>();
@@ -832,22 +834,34 @@ static bool parseBonusImpl(const JsonNode & ability, Bonus * b, IIdentifierResol
 		return parseBonusImpl(migrated, b, resolver, context, descriptionID);
 
 	BonusMigration::warnIfRetired(ability, descriptionID);
+	BonusMigration::warnIfDeprecated(ability);
 
-	resolver.requestIdentifier("bonus", ability["type"], [b, subtypeNode, addinfoNode, descriptionID, &resolver, context](si32 bonusID)
+	resolver.requestIdentifier("bonus", ability["type"], [b, typeName = ability["type"].String(), subtypeNode, addinfoNode, descriptionID, &resolver, context](si32 bonusID)
 	{
 		b->type = static_cast<BonusType>(bonusID);
-		loadBonusSubtype(b->subtype, b->type, subtypeNode, resolver);
-		b->parameters = loadBonusAddInfo(b->type, addinfoNode, resolver, context);
+		loadBonusSubtype(b->subtype, b->type, typeName, subtypeNode, resolver);
+		b->parameters = loadBonusAddInfo(b->type, typeName, addinfoNode, resolver, context);
 
-		if (b->type == BonusType::COMBAT_EVENT_TRIGGER)
-			prepareCombatScriptParameters(b, subtypeNode, resolver, context, descriptionID);
+		if (b->type == BonusType::BATTLE_EVENT_TRIGGER)
+			prepareBattleEventParameters(b, subtypeNode, resolver, context, descriptionID);
 	});
 
 	b->val = static_cast<si32>(ability["val"].Float());
 
 	value = &ability["valueType"];
 	if (!value->isNull())
-		b->valType = static_cast<BonusValueType>(parseByMapN(bonusValueMap, value, "value type "));
+	{
+		// names that describe effect of INDEPENDENT_MAX / INDEPENDENT_MIN more clearly
+		static const std::map<std::string, BonusValueType> bonusValueMapWithAliases = []()
+		{
+			auto result = bonusValueMap;
+			result["AT_LEAST"] = BonusValueType::INDEPENDENT_MAX;
+			result["AT_MOST"] = BonusValueType::INDEPENDENT_MIN;
+			return result;
+		}();
+
+		b->valType = static_cast<BonusValueType>(parseByMapN(bonusValueMapWithAliases, value, "value type "));
+	}
 
 	b->stacking = ability["stacking"].String();
 	b->turnsRemain = static_cast<si32>(ability["turns"].Float());

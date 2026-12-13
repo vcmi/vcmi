@@ -20,7 +20,7 @@
 
 struct CPackForClient;
 struct CPackForServer;
-class IBattleEventsReceiver;
+class IBattlePacksReceiver;
 class CBattleGameInterface;
 class CGameInterface;
 class BattleAction;
@@ -115,7 +115,7 @@ struct ClientSession
 	std::shared_ptr<CGameState> gamestate;
 	std::map<PlayerColor, std::shared_ptr<CGameInterface>> playerint;
 	std::map<PlayerColor, std::shared_ptr<CBattleGameInterface>> battleints;
-	std::map<PlayerColor, std::vector<std::shared_ptr<IBattleEventsReceiver>>> additionalBattleInts;
+	std::map<PlayerColor, std::vector<std::shared_ptr<IBattlePacksReceiver>>> additionalBattleInts;
 	std::map<PlayerColor, std::shared_ptr<CBattleCallback>> battleCallbacks;
 	std::map<PlayerColor, std::shared_ptr<CPlayerEnvironment>> playerEnvironments;
 	std::set<PlayerColor> advInterfaceReadySent;
@@ -157,8 +157,8 @@ public:
 	void installNewBattleInterface(std::shared_ptr<CBattleGameInterface> battleInterface, PlayerColor color, bool needCallback = true);
 
 	//Set of metrhods that allows adding more interfaces for this player that'll receive game event call-ins.
-	void registerBattleInterface(std::shared_ptr<IBattleEventsReceiver> battleEvents, PlayerColor color);
-	void unregisterBattleInterface(std::shared_ptr<IBattleEventsReceiver> battleEvents, PlayerColor color);
+	void registerBattleInterface(std::shared_ptr<IBattlePacksReceiver> battleEvents, PlayerColor color);
+	void unregisterBattleInterface(std::shared_ptr<IBattlePacksReceiver> battleEvents, PlayerColor color);
 
 	ThreadSafeVector<int> waitingRequest;
 

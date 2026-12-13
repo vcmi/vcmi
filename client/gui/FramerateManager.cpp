@@ -46,6 +46,11 @@ void FramerateManager::framerateDelay()
 	elapsedSinceConsumed += timeElapsed;
 }
 
+void FramerateManager::skipFrame()
+{
+	lastTimePoint = Clock::now();
+}
+
 ui32 FramerateManager::getElapsedMilliseconds() const
 {
 	return lastFrameTimes[lastFrameIndex] / std::chrono::milliseconds(1);

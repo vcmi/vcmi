@@ -62,6 +62,7 @@ public:
 	bool downloadInProgress(const QUrl & url) const;
 
 	void downloadFile(const QUrl & url, const QString & file, qint64 bytesTotal = 0);
+	void checkUrl(const QUrl & url);
 
 	/// returns true if any download failed because certificate of the server could not be verified
 	bool hasCertificateErrors() const;

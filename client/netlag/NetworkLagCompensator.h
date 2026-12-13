@@ -29,6 +29,9 @@ class NetworkLagCompensator final : public IGameServer, public INetworkConnectio
 	static constexpr uint32_t invalidPackageID = std::numeric_limits<uint32_t>::max();
 	uint32_t currentPackageID = invalidPackageID;
 
+	/// Reverts all unconfirmed predictions, newest first, so packs received from server can be applied on top of confirmed state
+	void rollbackAllPredictions();
+
 	// IGameServer impl
 	void setState(EServerState value) override;
 	EServerState getState() const override;
@@ -37,6 +40,7 @@ class NetworkLagCompensator final : public IGameServer, public INetworkConnectio
 	bool hasBothPlayersAtSameConnection(PlayerColor left, PlayerColor right) const override;
 	void applyPack(CPackForClient & pack) override;
 	void sendPack(CPackForClient & pack, GameConnectionID connectionID) override;
+	bool canSaveGame() const override;
 
 	void onDisconnected(const std::shared_ptr<INetworkConnection> & connection, const std::string & errorMessage) override;
 	void onPacketReceived(const std::shared_ptr<INetworkConnection> & connection, const std::vector<std::byte> & message) override;
@@ -46,5 +50,5 @@ public:
 	~NetworkLagCompensator();
 
 	void tryPredictReply(const CPackForServer & request);
-	bool verifyReply(const CPackForClient & reply);
+	bool verifyReply(CPackForClient & reply);
 };

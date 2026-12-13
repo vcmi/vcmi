@@ -119,10 +119,10 @@ private:
 	void buildCurves(const GameLibrary & library, const std::vector<const CCreature *> & builtinCreatures);
 	void pinScale(const std::vector<const CCreature *> & builtinCreatures);
 	void tabulateCreatures(const GameLibrary & library);
-	void weighCombatScripts(const GameLibrary & library);
+	void weighBattleEvents(const GameLibrary & library);
 
-	/// Weight of combat scripts that are known to the AI, by script index
-	std::map<si32, double> combatScriptWeights;
+	/// Weight of battle event scripts that are known to the AI, by script index
+	std::map<si32, double> battleEventWeights;
 
 	const spells::Service & spellService;
 	ScriptID rebirthScript;

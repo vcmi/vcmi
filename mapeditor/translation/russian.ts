@@ -6,27 +6,27 @@
     <message>
         <location filename="../inspector/abilitieswidget.ui" line="29"/>
         <source>Abilities</source>
-        <translation type="unfinished">Способности</translation>
+        <translation>Способности</translation>
     </message>
     <message>
         <location filename="../inspector/abilitieswidget.ui" line="52"/>
         <source>Deselect All</source>
-        <translation type="unfinished"></translation>
+        <translation>Сбросить выбор</translation>
     </message>
     <message>
         <location filename="../inspector/abilitieswidget.ui" line="59"/>
         <source>Select All</source>
-        <translation type="unfinished"></translation>
+        <translation>Выбрать всё</translation>
     </message>
     <message>
         <location filename="../inspector/abilitieswidget.ui" line="66"/>
         <source>Customize</source>
-        <translation type="unfinished"></translation>
+        <translation>Настроить</translation>
     </message>
     <message>
         <location filename="../inspector/abilitieswidget.ui" line="97"/>
         <source>&lt;font color=&apos;red&apos;&gt;Displayed skills assume default witch hut implementation. Mods can overwrite it.&lt;/font&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;font color=&apos;red&apos;&gt;Отображаемые навыки предполагают стандартную реализацию хижины ведьмы. Моды могут её изменить.&lt;/font&gt;</translation>
     </message>
 </context>
 <context>
@@ -75,9 +75,9 @@
     <name>CampaignEditor</name>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="14"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="188"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="183"/>
         <source>VCMI Campaign Editor</source>
-        <translation type="unfinished">Редактор кампаний VCMI</translation>
+        <translation>Редактор кампаний VCMI</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="36"/>
@@ -107,7 +107,7 @@
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="115"/>
         <source>Open Campaignset</source>
-        <translation type="unfinished">Открыть набор кампаний</translation>
+        <translation>Открыть набор кампаний</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="123"/>
@@ -122,7 +122,7 @@
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="139"/>
         <source>Save as...</source>
-        <translation>Сохранить как</translation>
+        <translation>Сохранить как…</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="142"/>
@@ -133,58 +133,58 @@
         <location filename="../campaigneditor/campaigneditor.ui" line="147"/>
         <location filename="../campaigneditor/campaigneditor.ui" line="150"/>
         <source>Campaign Properties</source>
-        <translation type="unfinished">Свойства кампании</translation>
+        <translation>Свойства кампании</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="161"/>
         <location filename="../campaigneditor/campaigneditor.ui" line="164"/>
         <source>Scenario Properties</source>
-        <translation type="unfinished">Свойства сценария</translation>
+        <translation>Свойства сценария</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="175"/>
         <location filename="../campaigneditor/campaigneditor.ui" line="178"/>
         <source>Show full background</source>
-        <translation type="unfinished">Показать полный фон</translation>
+        <translation>Показать полный фон</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="186"/>
         <source>Exit</source>
-        <translation type="unfinished"></translation>
+        <translation>Выход</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="189"/>
         <source>Ctrl+Q</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+Q</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="153"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="148"/>
         <source>Scenario editor</source>
-        <translation type="unfinished">Редактор сценариев</translation>
+        <translation>Редактор сценариев</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="176"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="171"/>
         <source>Confirmation</source>
         <translation>Подтверждение</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="176"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="171"/>
         <source>Unsaved changes will be lost, are you sure?</source>
         <translation>Несохранённые изменения будут потеряны. Вы уверены?</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="82"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="462"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="77"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="451"/>
         <source>Failed to open campaign</source>
         <translation>Не удалось открыть кампанию</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="202"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="197"/>
         <source>Validation failed</source>
         <translation>Проверка провалилась</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="202"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="197"/>
         <source>Campaign has no maps defined.</source>
         <translation>Кампания не имеет определённых карт.</translation>
     </message>
@@ -193,53 +193,53 @@
         <translation type="vanished">Открыть карту</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="280"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="275"/>
         <source>Open campaign</source>
-        <translation type="unfinished"></translation>
+        <translation>Открыть кампанию</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="282"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="277"/>
         <source>All supported campaigns (*.vcmp *.h3c);;VCMI campaigns(*.vcmp);;HoMM3 campaigns(*.h3c)</source>
         <translation>Все поддерживаемые кампании (*.vcmp *.h3c);;Кампании VCMI (*.vcmp);;Кампании Героев III (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="311"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="306"/>
         <source>Open Campaign set</source>
-        <translation type="unfinished">Открыть набор кампаний</translation>
+        <translation>Открыть набор кампаний</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="311"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="306"/>
         <source>Select Campaign set</source>
-        <translation type="unfinished">Выбрать набор кампаний</translation>
+        <translation>Выбрать набор кампаний</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="325"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="320"/>
         <source>Open Campaign</source>
-        <translation type="unfinished">Открыть кампанию</translation>
+        <translation>Открыть кампанию</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="325"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="320"/>
         <source>Select Campaign</source>
-        <translation type="unfinished">Выбрать кампанию</translation>
+        <translation>Выбрать кампанию</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="341"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="336"/>
         <source>Save campaign</source>
-        <translation type="unfinished">Сохранить кампанию</translation>
+        <translation>Сохранить кампанию</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="343"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="338"/>
         <source>VCMI campaigns (*.vcmp)</source>
-        <translation type="unfinished">Кампании VCMI (*.vcmp)</translation>
+        <translation>Кампании VCMI (*.vcmp)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="480"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="469"/>
         <source>Mods are required</source>
         <translation>Требуются моды</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="488"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="493"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="477"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="482"/>
         <source>Failed to open map</source>
         <translation>Не удалось открыть карту</translation>
     </message>
@@ -250,7 +250,7 @@
         <location filename="../campaigneditor/campaignproperties.ui" line="14"/>
         <location filename="../campaigneditor/campaignproperties.cpp" line="30"/>
         <source>Campaign Properties</source>
-        <translation type="unfinished">Свойства кампании</translation>
+        <translation>Свойства кампании</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="30"/>
@@ -260,12 +260,12 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="36"/>
         <source>Campaign name</source>
-        <translation type="unfinished">Название кампании</translation>
+        <translation>Название кампании</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="46"/>
         <source>Campaign description</source>
-        <translation type="unfinished">Описание кампании</translation>
+        <translation>Описание кампании</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="56"/>
@@ -275,22 +275,22 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="66"/>
         <source>Author contact (e.g. e-mail)</source>
-        <translation type="unfinished">Контакт автора (например, e-mail)</translation>
+        <translation>Контакты автора</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="76"/>
         <source>Campaign creation date</source>
-        <translation type="unfinished">Дата создания кампании</translation>
+        <translation>Дата создания кампании</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="86"/>
         <source>Campaign version</source>
-        <translation type="unfinished">Версия кампании</translation>
+        <translation>Версия кампании</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="96"/>
         <source>Music</source>
-        <translation type="unfinished">Музыка</translation>
+        <translation>Музыка</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="106"/>
@@ -301,32 +301,32 @@
         <location filename="../campaigneditor/campaignproperties.ui" line="114"/>
         <location filename="../campaigneditor/campaignproperties.ui" line="197"/>
         <source>Regions</source>
-        <translation type="unfinished">Регионы</translation>
+        <translation>Регионы</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="120"/>
         <source>Regions Preset</source>
-        <translation type="unfinished">Шаблон регионов</translation>
+        <translation>Шаблон регионов</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="137"/>
         <source>Background</source>
-        <translation type="unfinished">Фон</translation>
+        <translation>Фон</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="147"/>
         <source>Suffix</source>
-        <translation type="unfinished">Суффикс</translation>
+        <translation>Суффикс</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="173"/>
         <source>Prefix</source>
-        <translation type="unfinished">Префикс</translation>
+        <translation>Префикс</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="183"/>
         <source>Color suffix length</source>
-        <translation type="unfinished">Длина цветного суффикса</translation>
+        <translation>Длина цветного суффикса</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="226"/>
@@ -341,42 +341,42 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="258"/>
         <source>Misc</source>
-        <translation type="unfinished">Разное</translation>
+        <translation>Разное</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="264"/>
         <source>Loading background image</source>
-        <translation type="unfinished">Загрузка фонового изображения</translation>
+        <translation>Фоновое изображение экрана загрузки</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="274"/>
         <source>Video rim image</source>
-        <translation type="unfinished">Изображение рамки видео</translation>
+        <translation>Изображение рамки видео</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="292"/>
         <source>Enable rim image</source>
-        <translation type="unfinished">Включить изображение рамки</translation>
+        <translation>Включить изображение рамки</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="304"/>
         <source>Intro video</source>
-        <translation type="unfinished">Вступительное видео</translation>
+        <translation>Вступительное видео</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="314"/>
         <source>Outro video</source>
-        <translation type="unfinished">Заключительное видео</translation>
+        <translation>Заключительное видео</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="59"/>
         <source>Custom</source>
-        <translation type="unfinished">Пользовательский</translation>
+        <translation>Пользовательский</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="151"/>
         <source>Infix</source>
-        <translation type="unfinished">Инфикс</translation>
+        <translation>Инфикс</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="151"/>
@@ -401,19 +401,19 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="203"/>
         <source>Fewer Scenarios</source>
-        <translation type="unfinished">Меньше сценариев</translation>
+        <translation>Меньше сценариев</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="203"/>
         <source>New Region setup supports fewer scenarios than before. Some will removed. Continue?</source>
-        <translation type="unfinished">Новая настройка региона поддерживает меньше сценариев, чем раньше. Некоторые будут удалены. Продолжить?</translation>
+        <translation>Новая настройка региона поддерживает меньше сценариев, чем раньше. Некоторые будут удалены. Продолжить?</translation>
     </message>
 </context>
 <context>
     <name>EditorMainWindow</name>
     <message>
         <location filename="../mainwindow.ui" line="14"/>
-        <location filename="../mainwindow.cpp" line="538"/>
+        <location filename="../mainwindow.cpp" line="491"/>
         <source>VCMI Map Editor</source>
         <translation>Редактор карт VCMI</translation>
     </message>
@@ -424,7 +424,7 @@
     </message>
     <message>
         <location filename="../mainwindow.ui" line="63"/>
-        <location filename="../mainwindow.ui" line="1044"/>
+        <location filename="../mainwindow.ui" line="1057"/>
         <source>Open Recent</source>
         <translation>Открыть последнее</translation>
     </message>
@@ -469,790 +469,823 @@
         <translation>Навигатор</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="398"/>
+        <location filename="../mainwindow.ui" line="349"/>
+        <source>Search</source>
+        <translation>Поиск</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="359"/>
+        <source>Smaller icons</source>
+        <translation>Иконки меньшего размера</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="366"/>
+        <source>Larger icons</source>
+        <translation>Иконки большего размера</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="373"/>
+        <source>Show as list</source>
+        <translation>Вид списка</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="411"/>
         <source>Inspector</source>
         <translation>Инспектор</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="440"/>
+        <location filename="../mainwindow.ui" line="453"/>
         <source>Property</source>
         <translation>Свойство</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="445"/>
+        <location filename="../mainwindow.ui" line="458"/>
         <source>Value</source>
         <translation>Значение</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="469"/>
+        <location filename="../mainwindow.ui" line="482"/>
         <source>Tools</source>
         <translation>Инструменты</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="833"/>
+        <location filename="../mainwindow.ui" line="846"/>
         <source>Painting</source>
         <translation>Рисование</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="885"/>
+        <location filename="../mainwindow.ui" line="898"/>
         <source>Terrains</source>
         <translation>Земли</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="928"/>
+        <location filename="../mainwindow.ui" line="941"/>
         <source>Roads</source>
         <translation>Дороги</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="968"/>
+        <location filename="../mainwindow.ui" line="981"/>
         <source>Rivers</source>
         <translation>Реки</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1002"/>
+        <location filename="../mainwindow.ui" line="1015"/>
         <source>Preview</source>
         <translation>Предпросмотр</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1036"/>
+        <location filename="../mainwindow.ui" line="1049"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1039"/>
+        <location filename="../mainwindow.ui" line="1052"/>
         <source>Ctrl+O</source>
-        <translation type="unfinished">Ctrl+O</translation>
+        <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1049"/>
+        <location filename="../mainwindow.ui" line="1062"/>
         <source>More...</source>
         <translation>Ещё...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1057"/>
+        <location filename="../mainwindow.ui" line="1070"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1060"/>
+        <location filename="../mainwindow.ui" line="1073"/>
         <source>Ctrl+S</source>
-        <translation type="unfinished">Ctrl+S</translation>
+        <translation>Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1065"/>
+        <location filename="../mainwindow.ui" line="1078"/>
         <source>New</source>
         <translation>Создать</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1068"/>
+        <location filename="../mainwindow.ui" line="1081"/>
         <source>Ctrl+N</source>
-        <translation type="unfinished">Ctrl+N</translation>
+        <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1073"/>
+        <location filename="../mainwindow.ui" line="1086"/>
         <source>Save as...</source>
-        <translation>Сохранить как</translation>
+        <translation>Сохранить как…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1076"/>
+        <location filename="../mainwindow.ui" line="1089"/>
         <source>Ctrl+Shift+S</source>
         <translation>Ctrl+Shift+S</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1081"/>
-        <location filename="../mainwindow.ui" line="1084"/>
+        <location filename="../mainwindow.ui" line="1094"/>
+        <location filename="../mainwindow.ui" line="1097"/>
         <source>Campaign editor</source>
-        <translation type="unfinished">Редактор кампаний</translation>
+        <translation>Редактор кампаний</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1089"/>
-        <location filename="../mainwindow.ui" line="1092"/>
+        <location filename="../mainwindow.ui" line="1102"/>
+        <location filename="../mainwindow.ui" line="1105"/>
         <source>Template editor</source>
-        <translation type="unfinished">Редактор шаблонов</translation>
+        <translation>Редактор шаблонов</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1100"/>
-        <location filename="../mainwindow.ui" line="1103"/>
+        <location filename="../mainwindow.ui" line="1113"/>
+        <location filename="../mainwindow.ui" line="1116"/>
         <source>View underground</source>
         <translation>Вид на подземелье</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1106"/>
+        <location filename="../mainwindow.ui" line="1119"/>
         <source>Ctrl+U</source>
-        <translation type="unfinished">Ctrl+U</translation>
+        <translation>Ctrl+U</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1114"/>
+        <location filename="../mainwindow.ui" line="1127"/>
         <source>Pass</source>
         <translation>Проходимость</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1117"/>
+        <location filename="../mainwindow.ui" line="1130"/>
         <source>Ctrl+Shift+P</source>
-        <translation type="unfinished">Ctrl+Shift+P</translation>
+        <translation>Ctrl+Shift+P</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1122"/>
+        <location filename="../mainwindow.ui" line="1135"/>
         <source>Cut</source>
         <translation>Вырезать</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1125"/>
+        <location filename="../mainwindow.ui" line="1138"/>
         <source>Ctrl+X</source>
-        <translation type="unfinished">Ctrl+X</translation>
+        <translation>Ctrl+X</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1130"/>
+        <location filename="../mainwindow.ui" line="1143"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1133"/>
+        <location filename="../mainwindow.ui" line="1146"/>
         <source>Ctrl+C</source>
-        <translation type="unfinished">Ctrl+C</translation>
+        <translation>Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1138"/>
+        <location filename="../mainwindow.ui" line="1151"/>
         <source>Paste</source>
         <translation>Вставить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1141"/>
+        <location filename="../mainwindow.ui" line="1154"/>
         <source>Ctrl+V</source>
-        <translation type="unfinished">Ctrl+V</translation>
+        <translation>Ctrl+V</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1146"/>
+        <location filename="../mainwindow.ui" line="1159"/>
         <source>Fill</source>
         <translation>Заливка</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1149"/>
+        <location filename="../mainwindow.ui" line="1162"/>
         <source>Fills the selection with obstacles</source>
         <translation>Заливает выбранное препятствиями</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1160"/>
+        <location filename="../mainwindow.ui" line="1173"/>
         <source>Grid</source>
         <translation>Сетка</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1163"/>
+        <location filename="../mainwindow.ui" line="1176"/>
         <source>Ctrl+G</source>
-        <translation type="unfinished">Ctrl+G</translation>
+        <translation>Ctrl+G</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1171"/>
+        <location filename="../mainwindow.ui" line="1184"/>
         <source>General</source>
         <translation>Общее</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1174"/>
+        <location filename="../mainwindow.ui" line="1187"/>
         <source>Map title and description</source>
         <translation>Название и описание карты</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1177"/>
+        <location filename="../mainwindow.ui" line="1190"/>
         <source>Ctrl+Enter</source>
-        <translation type="unfinished">Ctrl+Enter</translation>
+        <translation>Ctrl+Enter</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1185"/>
+        <location filename="../mainwindow.ui" line="1198"/>
         <source>Players settings</source>
         <translation>Настройки игроков</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1188"/>
+        <location filename="../mainwindow.ui" line="1201"/>
         <source>Ctrl+P</source>
-        <translation type="unfinished">Ctrl+P</translation>
+        <translation>Ctrl+P</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1196"/>
-        <location filename="../mainwindow.ui" line="1199"/>
+        <location filename="../mainwindow.ui" line="1209"/>
+        <location filename="../mainwindow.ui" line="1212"/>
         <source>Undo</source>
         <translation>Отменить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1202"/>
+        <location filename="../mainwindow.ui" line="1215"/>
         <source>Ctrl+Z</source>
-        <translation type="unfinished">Ctrl+Z</translation>
+        <translation>Ctrl+Z</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1213"/>
+        <location filename="../mainwindow.ui" line="1226"/>
         <source>Redo</source>
         <translation>Повторить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1216"/>
+        <location filename="../mainwindow.ui" line="1229"/>
         <source>Ctrl+Y</source>
-        <translation type="unfinished">Ctrl+Y</translation>
+        <translation>Ctrl+Y</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1227"/>
+        <location filename="../mainwindow.ui" line="1240"/>
         <source>Erase</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1230"/>
+        <location filename="../mainwindow.ui" line="1243"/>
         <source>Del</source>
-        <translation type="unfinished">Del</translation>
+        <translation>Del</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1238"/>
+        <location filename="../mainwindow.ui" line="1251"/>
         <source>Neutral</source>
         <translation>Нейтральный</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1241"/>
+        <location filename="../mainwindow.ui" line="1254"/>
         <source>Ctrl+0</source>
-        <translation type="unfinished">Ctrl+0</translation>
+        <translation>Ctrl+0</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1246"/>
+        <location filename="../mainwindow.ui" line="1259"/>
         <source>Validate</source>
         <translation>Проверить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1249"/>
+        <location filename="../mainwindow.ui" line="1262"/>
         <source>Ctrl+Shift+V</source>
-        <translation type="unfinished">Ctrl+Shift+V</translation>
+        <translation>Ctrl+Shift+V</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1257"/>
-        <location filename="../mainwindow.cpp" line="1601"/>
+        <location filename="../mainwindow.ui" line="1270"/>
+        <location filename="../mainwindow.cpp" line="1637"/>
         <source>Select map layer type</source>
-        <translation type="unfinished"></translation>
+        <translation>Выберите тип уровня карты</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1268"/>
-        <location filename="../mainwindow.cpp" line="1541"/>
-        <location filename="../mainwindow.cpp" line="1556"/>
+        <location filename="../mainwindow.ui" line="1281"/>
+        <location filename="../mainwindow.cpp" line="1577"/>
+        <location filename="../mainwindow.cpp" line="1592"/>
         <source>Add level</source>
-        <translation type="unfinished"></translation>
+        <translation>Добавить уровень</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1276"/>
-        <location filename="../mainwindow.cpp" line="1450"/>
-        <location filename="../mainwindow.cpp" line="1454"/>
-        <location filename="../mainwindow.cpp" line="1512"/>
+        <location filename="../mainwindow.ui" line="1289"/>
+        <location filename="../mainwindow.cpp" line="1486"/>
+        <location filename="../mainwindow.cpp" line="1490"/>
+        <location filename="../mainwindow.cpp" line="1548"/>
         <source>Update appearance</source>
         <translation>Обновить вид</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1287"/>
+        <location filename="../mainwindow.ui" line="1300"/>
         <source>Recreate obstacles</source>
         <translation>Обновить препятствия</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1298"/>
+        <location filename="../mainwindow.ui" line="1311"/>
         <source>Player 1</source>
         <translation>Игрок 1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1301"/>
+        <location filename="../mainwindow.ui" line="1314"/>
         <source>Ctrl+1</source>
-        <translation type="unfinished">Ctrl+1</translation>
+        <translation>Ctrl+1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1309"/>
+        <location filename="../mainwindow.ui" line="1322"/>
         <source>Player 2</source>
         <translation>Игрок 2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1312"/>
+        <location filename="../mainwindow.ui" line="1325"/>
         <source>Ctrl+2</source>
-        <translation type="unfinished">Ctrl+2</translation>
+        <translation>Ctrl+2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1320"/>
+        <location filename="../mainwindow.ui" line="1333"/>
         <source>Player 3</source>
         <translation>Игрок 3</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1323"/>
+        <location filename="../mainwindow.ui" line="1336"/>
         <source>Ctrl+3</source>
-        <translation type="unfinished">Ctrl+3</translation>
+        <translation>Ctrl+3</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1331"/>
+        <location filename="../mainwindow.ui" line="1344"/>
         <source>Player 4</source>
         <translation>Игрок 4</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1334"/>
+        <location filename="../mainwindow.ui" line="1347"/>
         <source>Ctrl+4</source>
-        <translation type="unfinished">Ctrl+4</translation>
+        <translation>Ctrl+4</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1342"/>
+        <location filename="../mainwindow.ui" line="1355"/>
         <source>Player 5</source>
         <translation>Игрок 5</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1345"/>
+        <location filename="../mainwindow.ui" line="1358"/>
         <source>Ctrl+5</source>
-        <translation type="unfinished">Ctrl+5</translation>
+        <translation>Ctrl+5</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1353"/>
+        <location filename="../mainwindow.ui" line="1366"/>
         <source>Player 6</source>
         <translation>Игрок 6</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1356"/>
+        <location filename="../mainwindow.ui" line="1369"/>
         <source>Ctrl+6</source>
-        <translation type="unfinished">Ctrl+6</translation>
+        <translation>Ctrl+6</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1364"/>
+        <location filename="../mainwindow.ui" line="1377"/>
         <source>Player 7</source>
         <translation>Игрок 7</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1367"/>
+        <location filename="../mainwindow.ui" line="1380"/>
         <source>Ctrl+7</source>
-        <translation type="unfinished">Ctrl+7</translation>
+        <translation>Ctrl+7</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1375"/>
+        <location filename="../mainwindow.ui" line="1388"/>
         <source>Player 8</source>
         <translation>Игрок 8</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1378"/>
+        <location filename="../mainwindow.ui" line="1391"/>
         <source>Ctrl+8</source>
-        <translation type="unfinished">Ctrl+8</translation>
+        <translation>Ctrl+8</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1383"/>
+        <location filename="../mainwindow.ui" line="1396"/>
         <source>Export as...</source>
         <translation>Экспортировать как...</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1386"/>
+        <location filename="../mainwindow.ui" line="1399"/>
         <source>Ctrl+E</source>
-        <translation type="unfinished">Ctrl+E</translation>
+        <translation>Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1394"/>
+        <location filename="../mainwindow.ui" line="1407"/>
         <source>Translations</source>
         <translation>Переводы</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1397"/>
+        <location filename="../mainwindow.ui" line="1410"/>
         <source>Ctrl+T</source>
         <translation>Ctrl+T</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1402"/>
-        <location filename="../mainwindow.ui" line="1405"/>
+        <location filename="../mainwindow.ui" line="1415"/>
+        <location filename="../mainwindow.ui" line="1418"/>
         <source>h3m converter</source>
         <translation>Конвертер h3m</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1408"/>
+        <location filename="../mainwindow.ui" line="1421"/>
         <source>Ctrl+Shift+M</source>
-        <translation type="unfinished">Ctrl+Shift+M</translation>
+        <translation>Ctrl+Shift+M</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1413"/>
-        <location filename="../mainwindow.ui" line="1416"/>
+        <location filename="../mainwindow.ui" line="1426"/>
+        <location filename="../mainwindow.ui" line="1429"/>
         <source>h3c converter</source>
-        <translation>Конвертер h3m {3c?}</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1419"/>
-        <source>Ctrl+Shift+C</source>
-        <translation type="unfinished">Ctrl+Shift+C</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1424"/>
-        <source>Exit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1427"/>
-        <source>Ctrl+Q</source>
-        <translation type="unfinished"></translation>
+        <translation>Конвертер h3c</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1432"/>
+        <source>Ctrl+Shift+C</source>
+        <translation>Ctrl+Shift+C</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1437"/>
+        <source>Exit</source>
+        <translation>Выход</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1440"/>
+        <source>Ctrl+Q</source>
+        <translation>Ctrl+Q</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1445"/>
         <source>Lock</source>
         <translation>Заблокировать</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1435"/>
+        <location filename="../mainwindow.ui" line="1448"/>
         <source>Lock objects on map to avoid unnecessary changes</source>
         <translation>Заблокировать объекты на карте, чтобы избежать ненужных изменений</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1438"/>
+        <location filename="../mainwindow.ui" line="1451"/>
         <source>Ctrl+L</source>
         <translation>Ctrl+L</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1443"/>
+        <location filename="../mainwindow.ui" line="1456"/>
         <source>Unlock</source>
         <translation>Разблокировать</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1446"/>
+        <location filename="../mainwindow.ui" line="1459"/>
         <source>Unlock all objects on the map</source>
         <translation>Разблокировать все объекты на карте</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1260"/>
-        <location filename="../mainwindow.ui" line="1449"/>
+        <location filename="../mainwindow.ui" line="1273"/>
+        <location filename="../mainwindow.ui" line="1462"/>
         <source>Ctrl+Shift+L</source>
         <translation>Ctrl+Shift+L</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1454"/>
+        <location filename="../mainwindow.ui" line="1467"/>
         <source>Zoom in</source>
         <translation>Приблизить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1457"/>
+        <location filename="../mainwindow.ui" line="1470"/>
         <source>Ctrl++</source>
-        <translation type="unfinished">Ctrl++</translation>
+        <translation>Ctrl++</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1462"/>
+        <location filename="../mainwindow.ui" line="1475"/>
         <source>Zoom out</source>
         <translation>Отдалить</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1465"/>
+        <location filename="../mainwindow.ui" line="1478"/>
         <source>Ctrl+-</source>
         <translation>Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1470"/>
+        <location filename="../mainwindow.ui" line="1483"/>
         <source>Zoom reset</source>
         <translation>Сбросить масштаб</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="1473"/>
+        <location filename="../mainwindow.ui" line="1486"/>
         <source>Ctrl+Shift+=</source>
         <translation>Ctrl+Shift+=</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="476"/>
+        <location filename="../mainwindow.cpp" line="429"/>
         <source>Mapeditor</source>
-        <translation type="unfinished"></translation>
+        <translation>Редактор карт</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="477"/>
+        <location filename="../mainwindow.cpp" line="430"/>
         <source>Mapeditor on Android is experimental.
 
 For the best experience, we recommend using the map editor on a tablet (or with a mouse/pen).</source>
-        <translation type="unfinished"></translation>
+        <translation>Редактор карт на Android находится на экспериментальной стадии.
+
+Для более удобной работы рекомендуем использовать редактор карт на планшете или с применением мыши/стилуса.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="504"/>
+        <location filename="../mainwindow.cpp" line="457"/>
         <source>Confirmation</source>
         <translation>Подтверждение</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="504"/>
+        <location filename="../mainwindow.cpp" line="457"/>
         <source>Unsaved changes will be lost, are you sure?</source>
         <translation>Несохранённые изменения будут потеряны. Вы уверены?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1529"/>
-        <location filename="../mainwindow.cpp" line="1618"/>
+        <location filename="../mainwindow.cpp" line="1565"/>
+        <location filename="../mainwindow.cpp" line="1654"/>
         <source>Level %1: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Уровень %1: %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="597"/>
+        <location filename="../mainwindow.cpp" line="550"/>
         <source>Mods are required</source>
-        <translation type="unfinished">Требуются моды</translation>
+        <translation>Требуются моды</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="605"/>
-        <location filename="../mainwindow.cpp" line="611"/>
+        <location filename="../mainwindow.cpp" line="558"/>
+        <location filename="../mainwindow.cpp" line="564"/>
         <source>Failed to open map</source>
-        <translation type="unfinished">Не удалось открыть карту</translation>
+        <translation>Не удалось открыть карту</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="642"/>
+        <location filename="../mainwindow.cpp" line="595"/>
         <source>Open map</source>
         <translation>Открыть карту</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="644"/>
+        <location filename="../mainwindow.cpp" line="597"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
-        <translation>Все поддерживаемые карты  (*.vmap *.h3m);;Карты VCMI (*.vmap);;Карты Героев III (*.h3m)</translation>
+        <translation>Все поддерживаемые карты (*.vmap *.h3m);;Карты VCMI (*.vmap);;Карты Героев III (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="699"/>
+        <location filename="../mainwindow.cpp" line="652"/>
         <source>Recently Opened Files</source>
         <translation>Недавно открытые файлы</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="752"/>
+        <location filename="../mainwindow.cpp" line="705"/>
         <source>Map validation</source>
-        <translation type="unfinished">Проверка карты</translation>
+        <translation>Проверка карты</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="754"/>
+        <location filename="../mainwindow.cpp" line="707"/>
         <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
-        <translation type="unfinished">Карта содержит критические ошибки и, скорее всего, будет непригодна для игры. Откройте Валидатор в меню Карта, чтобы просмотреть найденные проблемы</translation>
+        <translation>Карта содержит критические ошибки и, скорее всего, будет непригодна для игры. Откройте проверку карты в меню «Карта», чтобы просмотреть найденные проблемы</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="756"/>
+        <location filename="../mainwindow.cpp" line="709"/>
         <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
-        <translation type="unfinished">Карта содержит ошибки. Откройте Валидатор в меню Карта, чтобы просмотреть найденные проблемы</translation>
+        <translation>Карта содержит ошибки. Откройте проверку карты в меню «Карта», чтобы просмотреть найденные проблемы</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="783"/>
+        <location filename="../mainwindow.cpp" line="736"/>
         <source>Failed to save map</source>
-        <translation type="unfinished">Не удалось сохранить карту</translation>
+        <translation>Не удалось сохранить карту</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="796"/>
+        <location filename="../mainwindow.cpp" line="749"/>
         <source>Save map</source>
         <translation>Сохранить карту</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="797"/>
+        <location filename="../mainwindow.cpp" line="750"/>
         <source>VCMI maps (*.vmap)</source>
         <translation>Карты VCMI (*.vmap)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1013"/>
         <source>Type</source>
-        <translation>Тип</translation>
+        <translation type="vanished">Тип</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1026"/>
+        <location filename="../mainwindow.cpp" line="985"/>
         <source>Towns</source>
         <translation>Города</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1027"/>
+        <location filename="../mainwindow.cpp" line="986"/>
         <source>Objects</source>
         <translation>Объекты</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1028"/>
+        <location filename="../mainwindow.cpp" line="987"/>
         <source>Heroes</source>
         <translation>Герои</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1029"/>
+        <location filename="../mainwindow.cpp" line="988"/>
         <source>Artifacts</source>
         <translation>Артефакты</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1030"/>
+        <location filename="../mainwindow.cpp" line="989"/>
         <source>Resources</source>
         <translation>Ресурсы</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1031"/>
+        <location filename="../mainwindow.cpp" line="990"/>
         <source>Banks</source>
         <translation>Банки</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1032"/>
+        <location filename="../mainwindow.cpp" line="991"/>
         <source>Dwellings</source>
         <translation>Жилища</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1033"/>
+        <location filename="../mainwindow.cpp" line="992"/>
         <source>Grounds</source>
         <translation>Покрытия</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1034"/>
+        <location filename="../mainwindow.cpp" line="993"/>
         <source>Teleports</source>
         <translation>Телепорты</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1035"/>
+        <location filename="../mainwindow.cpp" line="994"/>
         <source>Mines</source>
         <translation>Шахты</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1036"/>
+        <location filename="../mainwindow.cpp" line="995"/>
         <source>Triggers</source>
         <translation>Триггеры</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1037"/>
+        <location filename="../mainwindow.cpp" line="996"/>
         <source>Monsters</source>
         <translation>Монстры</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1038"/>
+        <location filename="../mainwindow.cpp" line="997"/>
         <source>Quests</source>
         <translation>Квесты</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1039"/>
+        <location filename="../mainwindow.cpp" line="998"/>
         <source>Wog Objects</source>
         <translation>Объекты WoG</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1040"/>
+        <location filename="../mainwindow.cpp" line="999"/>
         <source>Obstacles</source>
         <translation>Препятствия</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1041"/>
+        <location filename="../mainwindow.cpp" line="1000"/>
         <source>Other</source>
         <translation>Прочее</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1178"/>
+        <location filename="../mainwindow.cpp" line="1145"/>
         <source>Mods loading problem</source>
-        <translation type="unfinished">Проблема загрузки модов</translation>
+        <translation>Возникли проблемы при загрузке модов</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1178"/>
+        <location filename="../mainwindow.cpp" line="1145"/>
         <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
-        <translation type="unfinished">Критическая ошибка при загрузке модов. Отключите неверные моды и перезапустите.</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1184"/>
-        <source>Undo clicked</source>
-        <translation type="unfinished">Нажато «Отменить»</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1195"/>
-        <source>Redo clicked</source>
-        <translation type="unfinished">Нажато «Повторить»</translation>
+        <translation>Критическая ошибка при загрузке модов. Отключите некорректные моды и перезапустите игру.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1206"/>
+        <source>All mods</source>
+        <translation>Все моды</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1207"/>
+        <source>Heroes III (core)</source>
+        <translation>Герои III (ядро)</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1221"/>
+        <source>Undo clicked</source>
+        <translation>Действие отменено</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1232"/>
+        <source>Redo clicked</source>
+        <translation>Действие повторено</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1243"/>
         <source>Passability clicked</source>
-        <translation type="unfinished">Нажата «Проходимость»</translation>
+        <translation>Проходимость переключена</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1219"/>
+        <location filename="../mainwindow.cpp" line="1256"/>
         <source>Grid clicked</source>
-        <translation type="unfinished">Нажата «Сетка»</translation>
+        <translation>Сетка переключена</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1300"/>
+        <location filename="../mainwindow.cpp" line="1336"/>
         <source>Fill clicked</source>
-        <translation type="unfinished">Нажата «Заливка»</translation>
+        <translation>Заполнение переключено</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1450"/>
+        <location filename="../mainwindow.cpp" line="1486"/>
         <source>No objects selected</source>
         <translation>Объекты не выбраны</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1454"/>
+        <location filename="../mainwindow.cpp" line="1490"/>
         <source>This operation is irreversible. Do you want to continue?</source>
         <translation>Эта операция необратима. Хотите продолжить?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1512"/>
+        <location filename="../mainwindow.cpp" line="1548"/>
         <source>Errors occurred. %1 objects were not updated</source>
         <translation>Произошли ошибки. %1 объектов не было обновлено</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1541"/>
+        <location filename="../mainwindow.cpp" line="1577"/>
         <source>This map already has the maximum number of levels supported by the editor.</source>
-        <translation type="unfinished"></translation>
+        <translation>На этой карте уже достигнуто максимальное количество уровней, поддерживаемое редактором.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1557"/>
+        <location filename="../mainwindow.cpp" line="1593"/>
         <source>Select the type of the new level.
 
 Warning: levels cannot be removed once added.</source>
-        <translation type="unfinished"></translation>
+        <translation>Выберите тип нового уровня.
+
+Предупреждение: добавленные уровни нельзя будет удалить.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1602"/>
+        <location filename="../mainwindow.cpp" line="1638"/>
         <source>Type:</source>
-        <translation type="unfinished"></translation>
+        <translation>Тип:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1663"/>
+        <location filename="../mainwindow.cpp" line="1699"/>
         <source>Image format</source>
-        <translation type="unfinished"></translation>
+        <translation>Формат изображения</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1664"/>
+        <location filename="../mainwindow.cpp" line="1700"/>
         <source>Select image format:</source>
-        <translation type="unfinished"></translation>
+        <translation>Выберите формат изображения:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1678"/>
-        <location filename="../mainwindow.cpp" line="1682"/>
+        <location filename="../mainwindow.cpp" line="1714"/>
+        <location filename="../mainwindow.cpp" line="1718"/>
         <source>Save to image</source>
         <translation>Сохранить как изображение</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1724"/>
+        <location filename="../mainwindow.cpp" line="1760"/>
         <source>Failed to save image</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось сохранить изображение</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1724"/>
+        <location filename="../mainwindow.cpp" line="1760"/>
         <source>Cannot save image to %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось сохранить изображение в %1.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1744"/>
+        <location filename="../mainwindow.cpp" line="1780"/>
         <source>Select maps to convert</source>
         <translation>Выберите карты для конвертации</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1746"/>
+        <location filename="../mainwindow.cpp" line="1782"/>
         <source>HoMM3 maps(*.h3m)</source>
         <translation>Карты HoMM3 (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1752"/>
-        <location filename="../mainwindow.cpp" line="1759"/>
+        <location filename="../mainwindow.cpp" line="1788"/>
+        <location filename="../mainwindow.cpp" line="1795"/>
         <source>Choose directory to save converted maps</source>
         <translation>Выберите каталог для сохранения конвертированных карт</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1754"/>
+        <location filename="../mainwindow.cpp" line="1790"/>
         <source>Directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Каталог</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1775"/>
+        <location filename="../mainwindow.cpp" line="1811"/>
         <source>Operation completed</source>
         <translation>Операция завершена</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1775"/>
+        <location filename="../mainwindow.cpp" line="1811"/>
         <source>Successfully converted %1 maps</source>
         <translation>Успешно конвертировано %1 карт</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1779"/>
+        <location filename="../mainwindow.cpp" line="1815"/>
         <source>Failed to convert the map. Abort operation</source>
         <translation>Не удалось конвертировать карту. Операция прервана</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1787"/>
+        <location filename="../mainwindow.cpp" line="1823"/>
         <source>Select campaign to convert</source>
-        <translation type="unfinished">Выберите кампанию для конвертации</translation>
+        <translation>Выберите кампанию для конвертации</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1788"/>
+        <location filename="../mainwindow.cpp" line="1824"/>
         <source>HoMM3 campaigns (*.h3c)</source>
-        <translation type="unfinished">Кампании HoMM3 (*.h3c)</translation>
+        <translation>Кампании HoMM3 (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1794"/>
+        <location filename="../mainwindow.cpp" line="1830"/>
         <source>Select destination file</source>
-        <translation type="unfinished">Выберите файл назначения</translation>
+        <translation>Выберите путь к файлу</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1795"/>
+        <location filename="../mainwindow.cpp" line="1831"/>
         <source>VCMI campaigns (*.vcmp)</source>
-        <translation type="unfinished">Кампании VCMI (*.vcmp)</translation>
+        <translation>Кампании VCMI (*.vcmp)</translation>
     </message>
 </context>
 <context>
@@ -1261,7 +1294,7 @@ Warning: levels cannot be removed once added.</source>
         <location filename="../templateeditor/entitiesselector.ui" line="14"/>
         <location filename="../templateeditor/entitiesselector.ui" line="20"/>
         <source>Select Entities</source>
-        <translation type="unfinished">Выбрать сущности</translation>
+        <translation>Выбрать сущности</translation>
     </message>
 </context>
 <context>
@@ -1287,7 +1320,7 @@ Warning: levels cannot be removed once added.</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../mapsettings/eventsettings.cpp" line="153"/>
+        <location filename="../mapsettings/eventsettings.cpp" line="155"/>
         <source>New event</source>
         <translation>Новое событие</translation>
     </message>
@@ -1298,12 +1331,12 @@ Warning: levels cannot be removed once added.</source>
         <location filename="../templateeditor/factionselector.ui" line="14"/>
         <location filename="../templateeditor/factionselector.ui" line="20"/>
         <source>Select Factions</source>
-        <translation type="unfinished">Выбрать фракции</translation>
+        <translation>Выбрать фракции</translation>
     </message>
     <message>
         <location filename="../templateeditor/factionselector.cpp" line="26"/>
         <source>Faction Selector</source>
-        <translation type="unfinished">Выбор фракции</translation>
+        <translation>Выбор фракции</translation>
     </message>
 </context>
 <context>
@@ -1484,22 +1517,22 @@ Warning: levels cannot be removed once added.</source>
     <message>
         <location filename="../mapsettings/heroessettings.ui" line="14"/>
         <source>Form</source>
-        <translation type="unfinished">Форма</translation>
+        <translation>Форма</translation>
     </message>
     <message>
         <location filename="../mapsettings/heroessettings.h" line="47"/>
         <source>All heroes</source>
-        <translation type="unfinished"></translation>
+        <translation>Все герои</translation>
     </message>
     <message>
         <location filename="../mapsettings/heroessettings.h" line="48"/>
         <source>Exclusive heroes</source>
-        <translation type="unfinished"></translation>
+        <translation>Эксклюзивные герои</translation>
     </message>
     <message>
         <location filename="../mapsettings/heroessettings.h" line="49"/>
         <source>Banned Heroes</source>
-        <translation type="unfinished">Запрещённые герои</translation>
+        <translation>Запрещённые герои</translation>
     </message>
 </context>
 <context>
@@ -1553,37 +1586,41 @@ Warning: levels cannot be removed once added.</source>
 <context>
     <name>MapController</name>
     <message>
-        <location filename="../mapcontroller.cpp" line="650"/>
+        <location filename="../mapcontroller.cpp" line="653"/>
         <source>Hero %1 cannot be created as NEUTRAL.</source>
         <translation>Герой %1 не может быть создан как НЕЙТРАЛЬНЫЙ.</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="664"/>
-        <source>Missing Required Mod</source>
-        <translation type="unfinished">Отсутствует обязательный мод</translation>
+        <location filename="../mapcontroller.cpp" line="668"/>
+        <source>Hero cannot be placed at the entrance of this town, because it is the main town of its owner and a hero is generated there on game start. Disable &quot;Generate hero at main&quot; in player settings first.</source>
+        <translation>Героя нельзя разместить у входа в этот город, поскольку это главный город его владельца и в начале игры здесь появляется герой. Сначала отключите опцию «Создавать героя в главном городе» в настройках игрока.</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="664"/>
+        <location filename="../mapcontroller.cpp" line="685"/>
+        <source>Missing Required Mod</source>
+        <translation>Отсутствует обязательный мод</translation>
+    </message>
+    <message>
+        <location filename="../mapcontroller.cpp" line="685"/>
         <source>
 
 Do you want to do that now ?</source>
-        <translation type="unfinished">
-
+        <translation>
 
 Хотите сделать это сейчас?</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="674"/>
+        <location filename="../mapcontroller.cpp" line="695"/>
         <source>This object&apos;s mod is mandatory for map to remain valid.</source>
-        <translation type="unfinished">Мод этого объекта обязателен, чтобы карта оставалась допустимой.</translation>
+        <translation>Модификация для этого объекта обязательна — без неё карта станет некорректной.</translation>
     </message>
 </context>
 <context>
     <name>MapEditor::MapView</name>
     <message>
-        <location filename="../mapview.cpp" line="671"/>
+        <location filename="../mapview.cpp" line="716"/>
         <source>Can&apos;t place object</source>
-        <translation type="unfinished">Невозможно разместить объект</translation>
+        <translation>Невозможно разместить объект</translation>
     </message>
 </context>
 <context>
@@ -1592,22 +1629,22 @@ Do you want to do that now ?</source>
         <location filename="../maplayerselectiondialog.ui" line="20"/>
         <location filename="../maplayerselectiondialog.cpp" line="29"/>
         <source>Map Layer Configuration</source>
-        <translation type="unfinished"></translation>
+        <translation>Настройка слоёв карты</translation>
     </message>
     <message>
         <location filename="../maplayerselectiondialog.cpp" line="35"/>
         <source>Level</source>
-        <translation type="unfinished">Уровень</translation>
+        <translation>Уровень</translation>
     </message>
     <message>
         <location filename="../maplayerselectiondialog.cpp" line="35"/>
         <source>Map Layer</source>
-        <translation type="unfinished"></translation>
+        <translation>Слой карты</translation>
     </message>
     <message>
         <location filename="../maplayerselectiondialog.cpp" line="47"/>
         <source>Level %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Уровень %1</translation>
     </message>
 </context>
 <context>
@@ -1675,7 +1712,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../mapsettings/mapsettings.ui" line="306"/>
         <source>Ok</source>
-        <translation>ОК</translation>
+        <translation>Ок</translation>
     </message>
 </context>
 <context>
@@ -1699,12 +1736,12 @@ Do you want to do that now ?</source>
         <location filename="../templateeditor/mineselector.ui" line="14"/>
         <location filename="../templateeditor/mineselector.ui" line="20"/>
         <source>Select Mines</source>
-        <translation type="unfinished">Выбрать шахты</translation>
+        <translation>Выбрать шахты</translation>
     </message>
     <message>
         <location filename="../templateeditor/mineselector.cpp" line="30"/>
         <source>Mine Selector</source>
-        <translation type="unfinished">Выбор шахт</translation>
+        <translation>Выбор шахт</translation>
     </message>
     <message>
         <location filename="../templateeditor/mineselector.cpp" line="36"/>
@@ -1770,7 +1807,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="14"/>
         <source>Select Objects</source>
-        <translation type="unfinished">Выбрать объекты</translation>
+        <translation>Выбрать объекты</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="20"/>
@@ -1780,149 +1817,151 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="30"/>
         <source>Required Objects</source>
-        <translation type="unfinished"></translation>
+        <translation>Необходимые объекты</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="40"/>
         <source>Banned Objects</source>
-        <translation type="unfinished">Запрещённые объекты</translation>
+        <translation>Запрещённые объекты</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="50"/>
         <source>Banned Object Categories</source>
-        <translation type="unfinished">Запрещённые категории объектов</translation>
+        <translation>Запрещённые категории объектов</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="35"/>
+        <location filename="../templateeditor/objectselector.cpp" line="37"/>
         <source>Object Selector</source>
-        <translation type="unfinished">Выбор объектов</translation>
+        <translation>Выбор объектов</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="99"/>
+        <location filename="../templateeditor/objectselector.cpp" line="137"/>
         <source>Category</source>
-        <translation type="unfinished">Категория</translation>
+        <translation>Категория</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="99"/>
-        <location filename="../templateeditor/objectselector.cpp" line="167"/>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="137"/>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Action</source>
-        <translation type="unfinished">Действие</translation>
+        <translation>Действие</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="103"/>
+        <location filename="../templateeditor/objectselector.cpp" line="141"/>
         <source>Other</source>
         <translation>Прочее</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="104"/>
+        <location filename="../templateeditor/objectselector.cpp" line="142"/>
         <source>All</source>
         <translation>Все</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="105"/>
-        <location filename="../templateeditor/objectselector.cpp" line="260"/>
+        <location filename="../templateeditor/objectselector.cpp" line="143"/>
+        <location filename="../templateeditor/objectselector.cpp" line="256"/>
         <source>None</source>
         <translation>Нет</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="106"/>
+        <location filename="../templateeditor/objectselector.cpp" line="144"/>
         <source>Creature bank</source>
-        <translation type="unfinished">Банк существ</translation>
+        <translation>Банк существ</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="107"/>
+        <location filename="../templateeditor/objectselector.cpp" line="145"/>
         <source>Bonus</source>
         <translation>Бонус</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="108"/>
+        <location filename="../templateeditor/objectselector.cpp" line="146"/>
         <source>Dwelling</source>
-        <translation type="unfinished">Жилище</translation>
+        <translation>Жилище</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="109"/>
+        <location filename="../templateeditor/objectselector.cpp" line="147"/>
         <source>Resource</source>
         <translation>Ресурс</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="110"/>
+        <location filename="../templateeditor/objectselector.cpp" line="148"/>
         <source>Resource generator</source>
-        <translation type="unfinished">Генератор ресурсов</translation>
+        <translation>Генератор ресурсов</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="111"/>
+        <location filename="../templateeditor/objectselector.cpp" line="149"/>
         <source>Spell scroll</source>
         <translation>Свиток заклинания</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="112"/>
+        <location filename="../templateeditor/objectselector.cpp" line="150"/>
         <source>Random artifact</source>
-        <translation type="unfinished">Случайный артефакт</translation>
+        <translation>Случайный артефакт</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="113"/>
+        <location filename="../templateeditor/objectselector.cpp" line="151"/>
         <source>Pandoras box</source>
-        <translation type="unfinished">Ящик Пандоры</translation>
+        <translation>Ящик Пандоры</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="114"/>
+        <location filename="../templateeditor/objectselector.cpp" line="152"/>
         <source>Quest artifact</source>
-        <translation type="unfinished">Квестовый артефакт</translation>
+        <translation>Квестовый артефакт</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="115"/>
+        <location filename="../templateeditor/objectselector.cpp" line="153"/>
         <source>Seer hut</source>
-        <translation type="unfinished">Хижина провидца</translation>
+        <translation>Хижина провидца</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="127"/>
-        <location filename="../templateeditor/objectselector.cpp" line="187"/>
-        <location filename="../templateeditor/objectselector.cpp" line="264"/>
-        <location filename="../templateeditor/objectselector.cpp" line="348"/>
+        <location filename="../templateeditor/objectselector.cpp" line="121"/>
         <source>Delete</source>
-        <translation type="unfinished">Удалить</translation>
+        <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="142"/>
-        <location filename="../templateeditor/objectselector.cpp" line="202"/>
-        <location filename="../templateeditor/objectselector.cpp" line="281"/>
-        <location filename="../templateeditor/objectselector.cpp" line="363"/>
+        <location filename="../templateeditor/objectselector.cpp" line="171"/>
+        <location filename="../templateeditor/objectselector.cpp" line="213"/>
+        <location filename="../templateeditor/objectselector.cpp" line="267"/>
+        <location filename="../templateeditor/objectselector.cpp" line="325"/>
         <source>Add</source>
-        <translation type="unfinished">Добавить</translation>
+        <translation>Добавить</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="167"/>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Object</source>
-        <translation type="unfinished">Объект</translation>
+        <translation>Объект</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
-        <source>Count</source>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <source>Banned</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="229"/>
-        <source>Guard</source>
-        <translation type="unfinished">Страж</translation>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <source>Count</source>
+        <translation>Количество</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <source>Guard</source>
+        <translation>Страж</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Value</source>
         <translation>Значение</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Probability</source>
-        <translation type="unfinished">Вероятность</translation>
+        <translation>Вероятность</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="313"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Max per zone</source>
-        <translation type="unfinished">Макс. на зону</translation>
+        <translation>Макс. на зону</translation>
     </message>
 </context>
 <context>
@@ -1965,7 +2004,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../playerparams.ui" line="179"/>
         <source>Generate hero at main</source>
-        <translation>Создать героя</translation>
+        <translation>Создавать героя в главном городе</translation>
     </message>
     <message>
         <location filename="../playerparams.ui" line="156"/>
@@ -1982,28 +2021,33 @@ Do you want to do that now ?</source>
         <source>Player ID: %1</source>
         <translation>Игрок: %1</translation>
     </message>
+    <message>
+        <location filename="../playerparams.cpp" line="173"/>
+        <source>Hero %1 is already placed at the entrance of this town</source>
+        <translation>Герой %1 уже находится у входа в этот город</translation>
+    </message>
 </context>
 <context>
     <name>PlayerSelectionDialog</name>
     <message>
         <location filename="../PlayerSelectionDialog.cpp" line="46"/>
         <source>Select Player</source>
-        <translation type="unfinished">Выберите игрока</translation>
+        <translation>Выберите игрока</translation>
     </message>
     <message>
         <location filename="../PlayerSelectionDialog.cpp" line="55"/>
         <source>Hero cannot be created as NEUTRAL</source>
-        <translation type="unfinished">Герой не может быть создан как НЕЙТРАЛЬНЫЙ</translation>
+        <translation>Герой не может быть создан как «Нейтральный»</translation>
     </message>
     <message>
         <location filename="../PlayerSelectionDialog.cpp" line="61"/>
         <source>Switch to one of the available players:</source>
-        <translation type="unfinished">Переключитесь на одного из доступных игроков:</translation>
+        <translation>Переключитесь на одного из доступных игроков:</translation>
     </message>
     <message>
         <location filename="../PlayerSelectionDialog.cpp" line="90"/>
         <source>Shortcut: %1</source>
-        <translation type="unfinished">Ярлык: %1</translation>
+        <translation>Ярлык: %1</translation>
     </message>
 </context>
 <context>
@@ -2011,7 +2055,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../inspector/playerselectionwidget.ui" line="14"/>
         <source>Select players</source>
-        <translation type="unfinished"></translation>
+        <translation>Выберите игроков</translation>
     </message>
 </context>
 <context>
@@ -2034,7 +2078,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../PlayerSettingsDialog.ui" line="117"/>
         <source>Ok</source>
-        <translation>ОК</translation>
+        <translation>Ок</translation>
     </message>
 </context>
 <context>
@@ -2076,392 +2120,401 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="173"/>
         <source>Default secondary skills:</source>
-        <translation type="unfinished">Навыки по умолчанию:</translation>
+        <translation>Вторичные навыки по умолчанию:</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="178"/>
         <source>Random hero secondary skills</source>
-        <translation type="unfinished">Случайные вторичные навыки героя</translation>
+        <translation>Случайные вторичные навыки героя</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="184"/>
         <source>Secondary skills:</source>
-        <translation type="unfinished">Вторичные навыки:</translation>
+        <translation>Вторичные навыки:</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="1027"/>
+        <location filename="../inspector/inspector.cpp" line="1039"/>
         <source>Compliant</source>
         <translation>Сговорчивый</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="1028"/>
+        <location filename="../inspector/inspector.cpp" line="1040"/>
         <source>Friendly</source>
         <translation>Дружелюбный</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="1029"/>
+        <location filename="../inspector/inspector.cpp" line="1041"/>
         <source>Aggressive</source>
         <translation>Агрессивный</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="1030"/>
+        <location filename="../inspector/inspector.cpp" line="1042"/>
         <source>Hostile</source>
         <translation>Враждебный</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="1031"/>
+        <location filename="../inspector/inspector.cpp" line="1043"/>
         <source>Savage</source>
         <translation>Дикий</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="362"/>
-        <location filename="../inspector/inspector.cpp" line="365"/>
+        <location filename="../inspector/inspector.cpp" line="363"/>
+        <location filename="../inspector/inspector.cpp" line="366"/>
         <source>No patrol</source>
         <translation>Без патруля</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="305"/>
+        <location filename="../inspector/inspector.cpp" line="306"/>
         <source>POWER RANK</source>
-        <translation type="unfinished">РАНГ СИЛЫ</translation>
+        <translation>РАНГ СИЛЫ</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="305"/>
+        <location filename="../inspector/inspector.cpp" line="306"/>
         <source>HERO TYPE</source>
-        <translation type="unfinished">ТИП ГЕРОЯ</translation>
+        <translation>ТИП ГЕРОЯ</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="328"/>
+        <location filename="../inspector/inspector.cpp" line="329"/>
         <source>Hero class</source>
-        <translation type="unfinished">Класс героя</translation>
+        <translation>Класс героя</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="337"/>
+        <location filename="../inspector/inspector.cpp" line="338"/>
         <source>Portrait</source>
         <translation>Портрет</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="340"/>
+        <location filename="../inspector/inspector.cpp" line="341"/>
         <source>Skills</source>
         <translation>Навыки</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="342"/>
+        <location filename="../inspector/inspector.cpp" line="343"/>
         <source>Artifacts</source>
         <translation>Артефакты</translation>
     </message>
     <message numerus="yes">
-        <location filename="../inspector/inspector.cpp" line="364"/>
         <location filename="../inspector/inspector.cpp" line="365"/>
+        <location filename="../inspector/inspector.cpp" line="366"/>
         <source>%n tile(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n клетка(и)</numerusform>
-            <numerusform>%n клетка(и)</numerusform>
-            <numerusform>%n клетка(и)</numerusform>
+        <translation>
+            <numerusform>%n клетка</numerusform>
+            <numerusform>%n клетки</numerusform>
+            <numerusform>%n клеток</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="377"/>
+        <location filename="../inspector/inspector.cpp" line="378"/>
+        <location filename="../inspector/inspector.cpp" line="687"/>
         <source>Buildings</source>
         <translation>Постройки</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="379"/>
+        <location filename="../inspector/inspector.cpp" line="380"/>
         <source>Events</source>
         <translation>События</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="419"/>
+        <location filename="../inspector/inspector.cpp" line="384"/>
+        <location filename="../inspector/inspector.cpp" line="693"/>
+        <source>Exclude player&apos;s faction</source>
+        <translation>Исключить фракцию игрока</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="423"/>
         <source>Resource</source>
-        <translation type="unfinished">Ресурс</translation>
+        <translation>Ресурс</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="452"/>
-        <location filename="../inspector/inspector.cpp" line="839"/>
+        <location filename="../inspector/inspector.cpp" line="456"/>
+        <location filename="../inspector/inspector.cpp" line="851"/>
         <source>Aggression</source>
-        <translation type="unfinished"></translation>
+        <translation>Агрессия</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="453"/>
-        <location filename="../inspector/inspector.cpp" line="841"/>
+        <location filename="../inspector/inspector.cpp" line="457"/>
+        <location filename="../inspector/inspector.cpp" line="853"/>
         <source>Join only for money</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="454"/>
-        <location filename="../inspector/inspector.cpp" line="843"/>
-        <source>Joining percentage</source>
-        <translation type="unfinished"></translation>
+        <translation>Присоединиться только за деньги</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="458"/>
-        <location filename="../inspector/inspector.cpp" line="845"/>
+        <location filename="../inspector/inspector.cpp" line="855"/>
+        <source>Joining percentage</source>
+        <translation>Процент подключений</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="462"/>
+        <location filename="../inspector/inspector.cpp" line="857"/>
         <source>Upgraded stack</source>
-        <translation type="unfinished"></translation>
+        <translation>Обновлённый набор</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="460"/>
-        <location filename="../inspector/inspector.cpp" line="847"/>
+        <location filename="../inspector/inspector.cpp" line="464"/>
+        <location filename="../inspector/inspector.cpp" line="859"/>
         <source>Stacks count</source>
-        <translation type="unfinished"></translation>
+        <translation>Кол-во наборов</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="461"/>
+        <location filename="../inspector/inspector.cpp" line="465"/>
         <source>Artifact reward</source>
-        <translation type="unfinished">Награда — артефакт</translation>
+        <translation>Награда в виде артефакта</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="522"/>
+        <location filename="../inspector/inspector.cpp" line="535"/>
         <source>Quest</source>
-        <translation type="unfinished">Задание</translation>
+        <translation>Задание</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="540"/>
+        <location filename="../inspector/inspector.cpp" line="544"/>
         <source>Identifier</source>
-        <translation type="unfinished">Идентификатор</translation>
+        <translation>Идентификатор</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="541"/>
+        <location filename="../inspector/inspector.cpp" line="545"/>
         <source>ID</source>
-        <translation type="unfinished">ID</translation>
+        <translation>ID</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="542"/>
+        <location filename="../inspector/inspector.cpp" line="546"/>
         <source>SubID</source>
-        <translation type="unfinished">SubID</translation>
+        <translation>Вторичный ID</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="543"/>
+        <location filename="../inspector/inspector.cpp" line="547"/>
         <source>InstanceName</source>
-        <translation type="unfinished">Имя экземпляра</translation>
+        <translation>Имя экземпляра</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="548"/>
+        <location filename="../inspector/inspector.cpp" line="552"/>
         <source>IsStatic</source>
-        <translation type="unfinished">Статичный</translation>
+        <translation>Статичный</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="935"/>
-        <location filename="../inspector/inspector.cpp" line="1089"/>
+        <location filename="../inspector/inspector.cpp" line="947"/>
+        <location filename="../inspector/inspector.cpp" line="1101"/>
         <source>neutral</source>
         <translation>нейтральный</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="1038"/>
+        <location filename="../inspector/inspector.cpp" line="1050"/>
         <source>Never</source>
-        <translation type="unfinished"></translation>
+        <translation>Никогда</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="1039"/>
+        <location filename="../inspector/inspector.cpp" line="1051"/>
         <source>Always</source>
-        <translation type="unfinished"></translation>
+        <translation>Всегда</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="253"/>
-        <location filename="../inspector/inspector.cpp" line="462"/>
+        <location filename="../inspector/inspector.cpp" line="254"/>
+        <location filename="../inspector/inspector.cpp" line="466"/>
         <source>Army</source>
-        <translation type="unfinished">Армия</translation>
+        <translation>Армия</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="260"/>
-        <location filename="../inspector/inspector.cpp" line="273"/>
-        <location filename="../inspector/inspector.cpp" line="280"/>
-        <location filename="../inspector/inspector.cpp" line="288"/>
-        <location filename="../inspector/inspector.cpp" line="295"/>
-        <location filename="../inspector/inspector.cpp" line="326"/>
-        <location filename="../inspector/inspector.cpp" line="417"/>
-        <location filename="../inspector/inspector.cpp" line="551"/>
-        <location filename="../inspector/inspector.cpp" line="598"/>
-        <source>Owner</source>
-        <translation type="unfinished">Владелец</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="265"/>
-        <location filename="../inspector/inspector.cpp" line="723"/>
-        <source>Same as town</source>
-        <translation type="unfinished">Как у города</translation>
-    </message>
-    <message>
+        <location filename="../inspector/inspector.cpp" line="261"/>
+        <location filename="../inspector/inspector.cpp" line="274"/>
         <location filename="../inspector/inspector.cpp" line="281"/>
-        <location filename="../inspector/inspector.cpp" line="738"/>
-        <source>Removable units</source>
-        <translation type="unfinished">Удаляемые отряды</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="306"/>
-        <location filename="../inspector/inspector.cpp" line="746"/>
-        <source>Placeholder type</source>
-        <translation type="unfinished">Тип заполнителя</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="309"/>
-        <location filename="../inspector/inspector.cpp" line="764"/>
-        <source>Power rank</source>
-        <translation type="unfinished">Ранг силы</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="317"/>
-        <location filename="../inspector/inspector.cpp" line="357"/>
-        <location filename="../inspector/inspector.cpp" line="767"/>
-        <location filename="../inspector/inspector.cpp" line="791"/>
-        <source>Hero type</source>
-        <translation type="unfinished">Тип героя</translation>
-    </message>
-    <message>
+        <location filename="../inspector/inspector.cpp" line="289"/>
+        <location filename="../inspector/inspector.cpp" line="296"/>
         <location filename="../inspector/inspector.cpp" line="327"/>
-        <location filename="../inspector/inspector.cpp" line="788"/>
+        <location filename="../inspector/inspector.cpp" line="421"/>
+        <location filename="../inspector/inspector.cpp" line="555"/>
+        <location filename="../inspector/inspector.cpp" line="601"/>
+        <source>Owner</source>
+        <translation>Владелец</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="266"/>
+        <location filename="../inspector/inspector.cpp" line="732"/>
+        <source>Same as town</source>
+        <translation>Как у города</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="282"/>
+        <location filename="../inspector/inspector.cpp" line="747"/>
+        <source>Removable units</source>
+        <translation>Удаляемые отряды</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="307"/>
+        <location filename="../inspector/inspector.cpp" line="755"/>
+        <source>Placeholder type</source>
+        <translation>Тип заполнителя</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="310"/>
+        <location filename="../inspector/inspector.cpp" line="773"/>
+        <source>Power rank</source>
+        <translation>Ранг силы</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="318"/>
+        <location filename="../inspector/inspector.cpp" line="358"/>
+        <location filename="../inspector/inspector.cpp" line="776"/>
+        <location filename="../inspector/inspector.cpp" line="800"/>
+        <location filename="../inspector/inspector.cpp" line="819"/>
+        <source>Hero type</source>
+        <translation>Тип героя</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="328"/>
+        <location filename="../inspector/inspector.cpp" line="797"/>
         <source>Experience</source>
-        <translation type="unfinished">Опыт</translation>
+        <translation>Опыт</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="332"/>
         <location filename="../inspector/inspector.cpp" line="333"/>
+        <location filename="../inspector/inspector.cpp" line="334"/>
         <source>MALE</source>
-        <translation type="unfinished">МУЖСКОЙ</translation>
+        <translation>МУЖСКОЙ</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="332"/>
         <location filename="../inspector/inspector.cpp" line="333"/>
+        <location filename="../inspector/inspector.cpp" line="334"/>
         <source>FEMALE</source>
-        <translation type="unfinished">ЖЕНСКИЙ</translation>
+        <translation>ЖЕНСКИЙ</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="333"/>
-        <location filename="../inspector/inspector.cpp" line="777"/>
+        <location filename="../inspector/inspector.cpp" line="334"/>
+        <location filename="../inspector/inspector.cpp" line="786"/>
+        <location filename="../inspector/inspector.cpp" line="819"/>
         <source>Gender</source>
-        <translation type="unfinished">Пол</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="335"/>
-        <location filename="../inspector/inspector.cpp" line="780"/>
-        <source>Name</source>
-        <translation type="unfinished">Имя</translation>
+        <translation>Пол</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="336"/>
-        <location filename="../inspector/inspector.cpp" line="784"/>
-        <source>Biography</source>
-        <translation type="unfinished">Биография</translation>
+        <location filename="../inspector/inspector.cpp" line="789"/>
+        <source>Name</source>
+        <translation>Имя</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="341"/>
-        <location filename="../inspector/inspector.cpp" line="378"/>
+        <location filename="../inspector/inspector.cpp" line="337"/>
+        <location filename="../inspector/inspector.cpp" line="793"/>
+        <source>Biography</source>
+        <translation>Биография</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="342"/>
+        <location filename="../inspector/inspector.cpp" line="379"/>
         <source>Spells</source>
         <translation>Заклинания</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="366"/>
-        <location filename="../inspector/inspector.cpp" line="803"/>
+        <location filename="../inspector/inspector.cpp" line="367"/>
+        <location filename="../inspector/inspector.cpp" line="812"/>
         <source>Patrol radius</source>
-        <translation type="unfinished">Радиус патруля</translation>
+        <translation>Радиус патруля</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="374"/>
-        <location filename="../inspector/inspector.cpp" line="680"/>
+        <location filename="../inspector/inspector.cpp" line="375"/>
+        <location filename="../inspector/inspector.cpp" line="683"/>
         <source>Town name</source>
-        <translation type="unfinished">Название города</translation>
+        <translation>Название города</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="381"/>
-        <location filename="../inspector/inspector.cpp" line="684"/>
+        <location filename="../inspector/inspector.cpp" line="383"/>
+        <location filename="../inspector/inspector.cpp" line="690"/>
         <source>Same as player</source>
-        <translation type="unfinished">Как у игрока</translation>
+        <translation>Как у игрока</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="388"/>
-        <location filename="../inspector/inspector.cpp" line="428"/>
-        <location filename="../inspector/inspector.cpp" line="435"/>
-        <location filename="../inspector/inspector.cpp" line="442"/>
-        <location filename="../inspector/inspector.cpp" line="503"/>
-        <location filename="../inspector/inspector.cpp" line="640"/>
-        <location filename="../inspector/inspector.cpp" line="692"/>
-        <location filename="../inspector/inspector.cpp" line="709"/>
-        <location filename="../inspector/inspector.cpp" line="828"/>
+        <location filename="../inspector/inspector.cpp" line="392"/>
+        <location filename="../inspector/inspector.cpp" line="432"/>
+        <location filename="../inspector/inspector.cpp" line="439"/>
+        <location filename="../inspector/inspector.cpp" line="446"/>
+        <location filename="../inspector/inspector.cpp" line="509"/>
+        <location filename="../inspector/inspector.cpp" line="643"/>
+        <location filename="../inspector/inspector.cpp" line="701"/>
+        <location filename="../inspector/inspector.cpp" line="718"/>
+        <location filename="../inspector/inspector.cpp" line="840"/>
         <source>Message</source>
         <translation>Сообщение</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="408"/>
-        <location filename="../inspector/inspector.cpp" line="713"/>
+        <location filename="../inspector/inspector.cpp" line="412"/>
+        <location filename="../inspector/inspector.cpp" line="722"/>
         <source>Spell</source>
         <translation>Заклинание</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="420"/>
-        <location filename="../inspector/inspector.cpp" line="701"/>
+        <location filename="../inspector/inspector.cpp" line="424"/>
+        <location filename="../inspector/inspector.cpp" line="710"/>
         <source>Productivity</source>
-        <translation type="unfinished">Производительность</translation>
+        <translation>Производительность</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="427"/>
-        <location filename="../inspector/inspector.cpp" line="463"/>
-        <location filename="../inspector/inspector.cpp" line="820"/>
-        <location filename="../inspector/inspector.cpp" line="837"/>
+        <location filename="../inspector/inspector.cpp" line="431"/>
+        <location filename="../inspector/inspector.cpp" line="467"/>
+        <location filename="../inspector/inspector.cpp" line="832"/>
+        <location filename="../inspector/inspector.cpp" line="849"/>
         <source>Amount</source>
-        <translation type="unfinished">Количество</translation>
+        <translation>Количество</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="446"/>
-        <location filename="../inspector/inspector.cpp" line="831"/>
+        <location filename="../inspector/inspector.cpp" line="450"/>
+        <location filename="../inspector/inspector.cpp" line="843"/>
         <source>Character</source>
-        <translation type="unfinished">Персонаж</translation>
+        <translation>Персонаж</translation>
     </message>
     <message>
         <source>Abilities</source>
         <translation type="obsolete">Способности</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="514"/>
-        <location filename="../inspector/inspector.cpp" line="658"/>
+        <location filename="../inspector/inspector.cpp" line="520"/>
+        <location filename="../inspector/inspector.cpp" line="661"/>
         <source>Available for</source>
-        <translation type="unfinished"></translation>
+        <translation>Доступно для</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="996"/>
+        <location filename="../inspector/inspector.cpp" line="1008"/>
         <source>Select town</source>
-        <translation type="unfinished">Выбрать город</translation>
+        <translation>Выбрать город</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="1007"/>
+        <location filename="../inspector/inspector.cpp" line="1019"/>
         <location filename="../inspector/playerselectionwidget.cpp" line="104"/>
         <source>Available for:
 </source>
-        <translation type="unfinished"></translation>
+        <translation>Доступно для:
+</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="448"/>
-        <location filename="../inspector/inspector.cpp" line="833"/>
+        <location filename="../inspector/inspector.cpp" line="452"/>
+        <location filename="../inspector/inspector.cpp" line="845"/>
         <source>Never flees</source>
-        <translation type="unfinished">Никогда не убегает</translation>
+        <translation>Никогда не убегает</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="449"/>
-        <location filename="../inspector/inspector.cpp" line="835"/>
+        <location filename="../inspector/inspector.cpp" line="453"/>
+        <location filename="../inspector/inspector.cpp" line="847"/>
         <source>Not growing</source>
-        <translation type="unfinished">Не растёт</translation>
+        <translation>Не растёт</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="496"/>
-        <location filename="../inspector/inspector.cpp" line="530"/>
+        <location filename="../inspector/inspector.cpp" line="502"/>
         <source>Reward</source>
         <translation>Награда</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="510"/>
-        <location filename="../inspector/inspector.cpp" line="649"/>
-        <source>Remove after</source>
-        <translation type="unfinished">Удалить после</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="511"/>
+        <location filename="../inspector/inspector.cpp" line="516"/>
         <location filename="../inspector/inspector.cpp" line="652"/>
-        <source>Human trigger</source>
-        <translation type="unfinished">Триггер игрока</translation>
+        <source>Remove after</source>
+        <translation>Удалить после</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="512"/>
+        <location filename="../inspector/inspector.cpp" line="517"/>
         <location filename="../inspector/inspector.cpp" line="655"/>
+        <source>Human trigger</source>
+        <translation>Активация игроком-человеком</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="518"/>
+        <location filename="../inspector/inspector.cpp" line="658"/>
         <source>Cpu trigger</source>
-        <translation type="unfinished">Триггер ИИ</translation>
+        <translation>Активация ИИ игроком</translation>
     </message>
     <message>
         <source>First visit text</source>
@@ -2476,16 +2529,15 @@ Do you want to do that now ?</source>
         <translation type="obsolete">Текст при завершении</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="531"/>
         <source>Repeat quest</source>
-        <translation type="unfinished">Повторное задание</translation>
+        <translation type="obsolete">Повторное задание</translation>
     </message>
     <message>
         <source>Time limit</source>
         <translation type="obsolete">Ограничение по времени</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="933"/>
+        <location filename="../inspector/inspector.cpp" line="945"/>
         <source>UNFLAGGABLE</source>
         <translation>НЕФЛАГУЕМЫЙ</translation>
     </message>
@@ -2495,34 +2547,34 @@ Do you want to do that now ?</source>
         <translation>Невозможно разместить объект</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="632"/>
+        <location filename="../mapcontroller.cpp" line="635"/>
         <source>There can only be one grail object on the map.</source>
         <translation>На карте может быть только один Грааль.</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="687"/>
+        <location filename="../mapcontroller.cpp" line="708"/>
         <source> (submod of %1)</source>
-        <translation type="unfinished"> (подмод %1)</translation>
+        <translation> (подмод %1)</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="689"/>
+        <location filename="../mapcontroller.cpp" line="710"/>
         <source>The mod &apos;%1&apos;%2, is required by an object on the map.
 Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <comment>should be consistent with Map-&gt;General menu entry translation</comment>
-        <translation type="unfinished">Мод &apos;%1&apos;%2 требуется объектом на карте.
+        <translation>Мод &apos;%1&apos;%2 требуется объектом на карте.
 Добавьте его в список требуемых модов в Карта -&gt; Общие настройки.</translation>
     </message>
     <message>
         <location filename="../inspector/herospellwidget.cpp" line="219"/>
         <location filename="../inspector/townspellswidget.cpp" line="180"/>
         <source>Custom Spells:</source>
-        <translation type="unfinished">Пользовательские заклинания:</translation>
+        <translation>Пользовательские заклинания:</translation>
     </message>
     <message>
         <location filename="../inspector/herospellwidget.cpp" line="228"/>
         <location filename="../inspector/townspellswidget.cpp" line="200"/>
         <source>Default Spells</source>
-        <translation type="unfinished">Заклинания по умолчанию</translation>
+        <translation>Заклинания по умолчанию</translation>
     </message>
     <message>
         <location filename="../inspector/abilitieswidget.cpp" line="216"/>
@@ -2533,375 +2585,773 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     </message>
     <message>
         <location filename="../inspector/abilitieswidget.cpp" line="218"/>
-        <location filename="../inspector/inspector.cpp" line="1033"/>
+        <location filename="../inspector/inspector.cpp" line="1045"/>
         <source>Custom</source>
-        <translation type="unfinished">Пользовательский</translation>
+        <translation>Пользовательский</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="675"/>
         <source>Quest:</source>
-        <translation type="unfinished">Задание:</translation>
+        <translation type="vanished">Задание:</translation>
     </message>
     <message>
+        <location filename="../inspector/questwidget.cpp" line="523"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="500"/>
         <source>Day of Week: %1</source>
-        <translation type="obsolete">День недели: %1</translation>
+        <translation>День недели: %1</translation>
     </message>
     <message>
+        <location filename="../inspector/questwidget.cpp" line="525"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="502"/>
         <source>Days Passed: %1</source>
-        <translation type="obsolete">Прошло дней: %1</translation>
+        <translation>Прошло дней: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="795"/>
+        <location filename="../inspector/questwidget.cpp" line="527"/>
+        <location filename="../inspector/rewardswidget.cpp" line="574"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="504"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="429"/>
         <source>Hero Level: %1</source>
-        <translation type="unfinished">Уровень героя: %1</translation>
+        <translation>Уровень героя: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="796"/>
+        <location filename="../inspector/questwidget.cpp" line="529"/>
+        <location filename="../inspector/rewardswidget.cpp" line="575"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="506"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="431"/>
         <source>Hero Experience: %1</source>
-        <translation type="unfinished">Опыт героя: %1</translation>
+        <translation>Опыт героя: %1</translation>
     </message>
     <message>
+        <location filename="../inspector/questwidget.cpp" line="531"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="508"/>
         <source>Mana Points: %1</source>
-        <translation type="obsolete">Очки маны: %1</translation>
+        <translation>Очки маны: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="798"/>
+        <location filename="../inspector/questwidget.cpp" line="533"/>
+        <location filename="../inspector/rewardswidget.cpp" line="577"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="510"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="435"/>
         <source>Mana Percentage: %1</source>
-        <translation type="unfinished">Процент маны: %1</translation>
+        <translation>Процент маны: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="801"/>
+        <location filename="../inspector/questwidget.cpp" line="535"/>
+        <location filename="../inspector/rewardswidget.cpp" line="580"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="512"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="441"/>
         <source>Primary Skills: %1/%2/%3/%4</source>
-        <translation type="unfinished">Основные навыки: %1/%2/%3/%4</translation>
+        <translation>Основные навыки: %1/%2/%3/%4</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="811"/>
+        <location filename="../inspector/questwidget.cpp" line="546"/>
+        <location filename="../inspector/rewardswidget.cpp" line="590"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="523"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="452"/>
         <source>Resources: %1</source>
-        <translation type="unfinished">Ресурсы: %1</translation>
+        <translation>Ресурсы: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="817"/>
+        <location filename="../inspector/questwidget.cpp" line="555"/>
+        <location filename="../inspector/rewardswidget.cpp" line="596"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="532"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="459"/>
         <source>Artifacts: %1</source>
-        <translation type="unfinished">Артефакты: %1</translation>
+        <translation>Артефакты: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="823"/>
+        <location filename="../inspector/questwidget.cpp" line="565"/>
+        <location filename="../inspector/rewardswidget.cpp" line="602"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="542"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="467"/>
         <source>Spells: %1</source>
-        <translation type="unfinished">Заклинания: %1</translation>
+        <translation>Заклинания: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="829"/>
+        <location filename="../inspector/questwidget.cpp" line="575"/>
+        <location filename="../inspector/rewardswidget.cpp" line="608"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="552"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="476"/>
         <source>Secondary Skills: %1</source>
-        <translation type="unfinished">Вторичные навыки: %1</translation>
+        <translation>Вторичные навыки: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="835"/>
+        <location filename="../inspector/questwidget.cpp" line="585"/>
+        <location filename="../inspector/rewardswidget.cpp" line="614"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="562"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="485"/>
         <source>Creatures: %1</source>
-        <translation type="unfinished">Существа: %1</translation>
+        <translation>Существа: %1</translation>
     </message>
     <message>
+        <location filename="../inspector/questwidget.cpp" line="595"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="572"/>
         <source>Heroes: %1</source>
-        <translation type="obsolete">Герои: %1</translation>
+        <translation>Герои: %1</translation>
     </message>
     <message>
+        <location filename="../inspector/questwidget.cpp" line="605"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="582"/>
         <source>Hero Classes: %1</source>
-        <translation type="obsolete">Классы героев: %1</translation>
+        <translation>Классы героев: %1</translation>
     </message>
     <message>
+        <location filename="../inspector/questwidget.cpp" line="617"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="594"/>
         <source>Players: %1</source>
-        <translation type="obsolete">Игроки: %1</translation>
+        <translation>Игроки: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="791"/>
+        <location filename="../inspector/rewardswidget.cpp" line="570"/>
         <source>Rewards:</source>
-        <translation type="unfinished">Награды:</translation>
+        <translation>Награды:</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="794"/>
+        <location filename="../inspector/rewardswidget.cpp" line="573"/>
         <source>Reward Message: %1</source>
-        <translation type="unfinished">Сообщение о награде: %1</translation>
+        <translation>Сообщение о награде: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="797"/>
+        <location filename="../inspector/rewardswidget.cpp" line="576"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="433"/>
         <source>Mana Diff: %1</source>
-        <translation type="unfinished">Разница маны: %1</translation>
+        <translation>Разница маны: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="799"/>
+        <location filename="../inspector/rewardswidget.cpp" line="578"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="437"/>
         <source>Move Points: %1</source>
-        <translation type="unfinished">Очки передвижения: %1</translation>
+        <translation>Очки передвижения: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="800"/>
+        <location filename="../inspector/rewardswidget.cpp" line="579"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="439"/>
         <source>Move Percentage: %1</source>
-        <translation type="unfinished">Процент передвижения: %1</translation>
+        <translation>Процент передвижения: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="838"/>
+        <location filename="../inspector/rewardswidget.cpp" line="617"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="489"/>
         <source>Spell Cast: %1 (%2)</source>
-        <translation type="unfinished">Заклинание применено: %1 (%2)</translation>
+        <translation>Заклинание применено: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="846"/>
+        <location filename="../inspector/rewardswidget.cpp" line="625"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="500"/>
         <source>Bonuses: %1</source>
-        <translation type="unfinished">Бонусы: %1</translation>
+        <translation>Бонусы: %1</translation>
     </message>
     <message>
         <location filename="../inspector/townbuildingswidget.cpp" line="365"/>
         <source>Built buildings:</source>
-        <translation type="unfinished">Построенные здания:</translation>
+        <translation>Построенные здания:</translation>
     </message>
     <message>
         <location filename="../inspector/townbuildingswidget.cpp" line="376"/>
         <source>Forbidden buildings:</source>
-        <translation type="unfinished">Запрещённые здания:</translation>
+        <translation>Запрещённые здания:</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventswidget.cpp" line="186"/>
+        <location filename="../inspector/towneventswidget.cpp" line="188"/>
         <source>Town Events:</source>
-        <translation type="unfinished">События в городе:</translation>
+        <translation>События в городе:</translation>
     </message>
     <message>
         <location filename="../inspector/townspellswidget.cpp" line="181"/>
         <source>Required:</source>
-        <translation type="unfinished">Обязательные:</translation>
+        <translation>Обязательные:</translation>
     </message>
     <message>
         <location filename="../inspector/townspellswidget.cpp" line="188"/>
         <source>Possible:</source>
-        <translation type="unfinished">Возможные:</translation>
+        <translation>Возможные:</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="249"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="244"/>
         <source>Failed to open campaign</source>
-        <translation type="unfinished">Не удалось открыть кампанию</translation>
+        <translation>Не удалось открыть кампанию</translation>
     </message>
     <message>
         <location filename="../androidfilepicker.cpp" line="36"/>
         <source>Where do you want to open the file from?</source>
-        <translation type="unfinished"></translation>
+        <translation>Откуда вы хотите открыть файл?</translation>
     </message>
     <message>
         <location filename="../androidfilepicker.cpp" line="37"/>
         <location filename="../androidfilepicker.cpp" line="98"/>
         <source>Internal</source>
-        <translation type="unfinished"></translation>
+        <translation>Внутренняя</translation>
     </message>
     <message>
         <location filename="../androidfilepicker.cpp" line="38"/>
         <location filename="../androidfilepicker.cpp" line="99"/>
         <source>External</source>
-        <translation type="unfinished"></translation>
+        <translation>Внешняя</translation>
     </message>
     <message>
         <location filename="../androidfilepicker.cpp" line="97"/>
         <source>Where do you want to save the file?</source>
-        <translation type="unfinished"></translation>
+        <translation>Куда вы хотите сохранить файл?</translation>
     </message>
     <message>
-        <location filename="../helper.cpp" line="96"/>
+        <location filename="../helper.cpp" line="97"/>
         <source>Close</source>
-        <translation type="unfinished"></translation>
+        <translation>Закрыть</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.cpp" line="216"/>
         <source>Invalid</source>
-        <translation type="unfinished"></translation>
+        <translation>Недействительный</translation>
     </message>
     <message>
         <location filename="../mapsettings/abstractsettings.cpp" line="77"/>
         <source>Hero placeholder (power rank %1)</source>
-        <translation type="unfinished"></translation>
+        <translation>Заполнитель героя (ранг силы %1)</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="1037"/>
+        <location filename="../inspector/inspector.cpp" line="1049"/>
         <location filename="../inspector/shrinewidget.cpp" line="188"/>
         <source>Random</source>
-        <translation type="unfinished">Случайно</translation>
+        <translation>Случайно</translation>
     </message>
     <message>
         <location filename="../mapsettings/loseconditions.cpp" line="293"/>
         <source>Day</source>
-        <translation type="unfinished"></translation>
+        <translation>День</translation>
     </message>
     <message>
         <location filename="../mapsettings/loseconditions.cpp" line="298"/>
         <source>Week</source>
-        <translation type="unfinished"></translation>
+        <translation>Неделя</translation>
     </message>
     <message>
         <location filename="../mapsettings/loseconditions.cpp" line="303"/>
         <source>Month</source>
+        <translation>Месяц</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questwidget.cpp" line="623"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="604"/>
+        <source>Empty Quest</source>
+        <translation>Пустое задание</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="506"/>
+        <source>Empty Reward</source>
+        <translation>Пустая награда</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/questwidget.cpp" line="599"/>
+        <source>Kill enemy: %1</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>QuestGuardWidget</name>
+    <message>
+        <location filename="../inspector/questguardwidget.ui" line="17"/>
+        <source>Mission goal</source>
+        <translation>Цель миссии</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questguardwidget.ui" line="47"/>
+        <source>First visit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questguardwidget.ui" line="57"/>
+        <source>Next visit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questguardwidget.ui" line="67"/>
+        <source>Completed</source>
+        <translation type="unfinished">Завершенный</translation>
+    </message>
+    <message>
+        <source>Day of week</source>
+        <translation type="vanished">День недели</translation>
+    </message>
+    <message>
+        <source>Days passed</source>
+        <translation type="vanished">Прошло дней</translation>
+    </message>
+    <message>
+        <source>Hero level</source>
+        <translation type="vanished">Уровень героя</translation>
+    </message>
+    <message>
+        <source>Hero experience</source>
+        <translation type="vanished">Опыт героя</translation>
+    </message>
+    <message>
+        <source>Spell points</source>
+        <translation type="vanished">Очки маны</translation>
+    </message>
+    <message>
+        <source>%</source>
+        <translation type="vanished">%</translation>
+    </message>
+    <message>
+        <source>Kill hero/monster</source>
+        <translation type="vanished">Убить героя/монстра</translation>
+    </message>
+    <message>
+        <source>...</source>
+        <translation type="vanished">...</translation>
+    </message>
+    <message>
+        <source>Primary skills</source>
+        <translation type="vanished">Основные навыки</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation type="vanished">Атака</translation>
+    </message>
+    <message>
+        <source>Defence</source>
+        <translation type="vanished">Защита</translation>
+    </message>
+    <message>
+        <source>Spell power</source>
+        <translation type="vanished">Сила магии</translation>
+    </message>
+    <message>
+        <source>Knowledge</source>
+        <translation type="vanished">Знания</translation>
+    </message>
+    <message>
+        <source>Resources</source>
+        <translation type="vanished">Ресурсы</translation>
+    </message>
+    <message>
+        <source>Artifacts</source>
+        <translation type="vanished">Артефакты</translation>
+    </message>
+    <message>
+        <source>Spells</source>
+        <translation type="vanished">Заклинания</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation type="vanished">Навыки</translation>
+    </message>
+    <message>
+        <source>Creatures</source>
+        <translation type="vanished">Существа</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation type="vanished">Добавить</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="vanished">Удалить</translation>
+    </message>
+    <message>
+        <source>Heroes</source>
+        <translation type="vanished">Герои</translation>
+    </message>
+    <message>
+        <source>Hero classes</source>
+        <translation type="vanished">Классы героев</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation type="vanished">Игроки</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation type="vanished">Нет</translation>
+    </message>
+    <message>
+        <source>Day %1</source>
+        <translation type="vanished">День %1</translation>
+    </message>
+</context>
+<context>
+    <name>QuestSourceWidget</name>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="128"/>
+        <source>%1 quest on position %2</source>
+        <translation type="unfinished">Задание %1 на позиции %2</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="212"/>
+        <source>Add reward</source>
+        <translation type="unfinished">Добавить награду</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="212"/>
+        <source>Remove reward</source>
+        <translation type="unfinished">Удалить награду</translation>
     </message>
 </context>
 <context>
     <name>QuestWidget</name>
     <message>
-        <location filename="../inspector/questwidget.ui" line="17"/>
         <source>Mission goal</source>
-        <translation>Цель миссии</translation>
+        <translation type="vanished">Цель миссии</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="37"/>
         <source>Delete</source>
-        <translation type="unfinished">Удалить</translation>
+        <translation type="obsolete">Удалить</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="66"/>
+        <location filename="../inspector/questsourcewidget.ui" line="17"/>
+        <source>Missions</source>
+        <translation>Миссии</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="35"/>
+        <source>Reward</source>
+        <translation>Награда</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="52"/>
+        <source>Add Reward</source>
+        <translation>Добавить награду</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="59"/>
+        <source>Add Quest</source>
+        <translation>Добавить задание</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="66"/>
+        <source>Delete Quest</source>
+        <translation>Удалить задание</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="93"/>
+        <source>Move up</source>
+        <translation>Переместиться вверх</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="100"/>
+        <source>Move down</source>
+        <translation>Спуститься вниз</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="113"/>
         <source>First Visit</source>
-        <translation type="unfinished"></translation>
+        <translation>Первый визит</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="94"/>
+        <location filename="../inspector/questsourcewidget.ui" line="141"/>
         <source>Next Visit</source>
-        <translation type="unfinished"></translation>
+        <translation>Следующий визит</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="116"/>
+        <location filename="../inspector/questsourcewidget.ui" line="163"/>
         <source>Completed</source>
-        <translation type="unfinished"></translation>
+        <translation>Завершенный</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="148"/>
+        <location filename="../inspector/questsourcewidget.ui" line="199"/>
+        <source>Quest</source>
+        <translation>Задание</translation>
+    </message>
+    <message>
         <source>Repeatable</source>
+        <translation type="vanished">Воспроизводимый</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/questwidget.ui" line="19"/>
+        <source>Repetable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="158"/>
+        <location filename="../inspector/segments/questwidget.ui" line="29"/>
         <source>Set Deadline</source>
-        <translation type="unfinished"></translation>
+        <translation>Установить крайний срок</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="179"/>
+        <location filename="../inspector/segments/questwidget.ui" line="43"/>
         <source>Day of week</source>
         <translation>День недели</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="196"/>
+        <location filename="../inspector/segments/questwidget.ui" line="60"/>
         <source>Days passed</source>
         <translation>Прошло дней</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="230"/>
+        <location filename="../inspector/segments/questwidget.ui" line="94"/>
         <source>Hero level</source>
         <translation>Уровень героя</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="247"/>
+        <location filename="../inspector/segments/questwidget.ui" line="111"/>
         <source>Hero experience</source>
         <translation>Опыт героя</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="287"/>
+        <location filename="../inspector/segments/questwidget.ui" line="151"/>
         <source>Spell points</source>
         <translation>Очки маны</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="307"/>
+        <location filename="../inspector/segments/questwidget.ui" line="171"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="334"/>
+        <location filename="../inspector/segments/questwidget.ui" line="199"/>
         <source>Kill hero/monster</source>
         <translation>Убить героя/монстра</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="348"/>
+        <location filename="../inspector/segments/questwidget.ui" line="213"/>
         <source>...</source>
         <translation>...</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="357"/>
+        <location filename="../inspector/segments/questwidget.ui" line="223"/>
         <source>Primary skills</source>
         <translation>Основные навыки</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="372"/>
+        <location filename="../inspector/segments/questwidget.ui" line="238"/>
         <source>Attack</source>
         <translation>Атака</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="382"/>
+        <location filename="../inspector/segments/questwidget.ui" line="248"/>
         <source>Defence</source>
         <translation>Защита</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="392"/>
+        <location filename="../inspector/segments/questwidget.ui" line="258"/>
         <source>Spell power</source>
         <translation>Сила магии</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="402"/>
+        <location filename="../inspector/segments/questwidget.ui" line="268"/>
         <source>Knowledge</source>
         <translation>Знания</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="440"/>
+        <location filename="../inspector/segments/questwidget.ui" line="306"/>
         <source>Resources</source>
         <translation>Ресурсы</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="489"/>
+        <location filename="../inspector/segments/questwidget.ui" line="355"/>
         <source>Artifacts</source>
         <translation>Артефакты</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="521"/>
+        <location filename="../inspector/segments/questwidget.ui" line="387"/>
         <source>Spells</source>
         <translation>Заклинания</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="553"/>
+        <location filename="../inspector/segments/questwidget.ui" line="419"/>
         <source>Skills</source>
         <translation>Навыки</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="593"/>
+        <location filename="../inspector/segments/questwidget.ui" line="459"/>
         <source>Creatures</source>
         <translation>Существа</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="30"/>
-        <location filename="../inspector/questwidget.ui" line="642"/>
+        <location filename="../inspector/segments/questwidget.ui" line="508"/>
         <source>Add</source>
         <translation>Добавить</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="649"/>
+        <location filename="../inspector/segments/questwidget.ui" line="515"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="689"/>
+        <location filename="../inspector/segments/questwidget.ui" line="555"/>
         <source>Heroes</source>
         <translation>Герои</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="721"/>
+        <location filename="../inspector/segments/questwidget.ui" line="587"/>
         <source>Hero classes</source>
         <translation>Классы героев</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="753"/>
+        <location filename="../inspector/segments/questwidget.ui" line="619"/>
         <source>Players</source>
         <translation>Игроки</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="43"/>
+        <location filename="../inspector/questwidget.cpp" line="45"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="48"/>
         <source>None</source>
         <translation>Нет</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="45"/>
+        <location filename="../inspector/questwidget.cpp" line="47"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="50"/>
         <source>Day %1</source>
         <translation>День %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="303"/>
+        <location filename="../inspector/questwidget.cpp" line="324"/>
         <source>%1 quest on position %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Задание %1 на позиции %2</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questwidget.cpp" line="516"/>
+        <source>Add reward</source>
+        <translation>Добавить награду</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questwidget.cpp" line="516"/>
+        <source>Remove reward</source>
+        <translation>Удалить награду</translation>
+    </message>
+</context>
+<context>
+    <name>RewardWidget</name>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="19"/>
+        <source>Hero level</source>
+        <translation>Уровень героя</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="36"/>
+        <source>Hero experience</source>
+        <translation>Опыт героя</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="76"/>
+        <source>Spell points</source>
+        <translation>Очки маны</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="99"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="119"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="153"/>
+        <source>%</source>
+        <translation>%</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="112"/>
+        <source>Overflow</source>
+        <translation>Переполнение</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="136"/>
+        <source>Movement</source>
+        <translation>Перемещение</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="179"/>
+        <source>Remove object</source>
+        <translation>Удалить объект</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="188"/>
+        <source>Primary skills</source>
+        <translation>Основные навыки</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="203"/>
+        <source>Attack</source>
+        <translation>Атака</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="217"/>
+        <source>Defence</source>
+        <translation>Защита</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="231"/>
+        <source>Spell power</source>
+        <translation>Сила магии</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="245"/>
+        <source>Knowledge</source>
+        <translation>Знания</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="275"/>
+        <source>Resources</source>
+        <translation>Ресурсы</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="324"/>
+        <source>Artifacts</source>
+        <translation>Артефакты</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="356"/>
+        <source>Spells</source>
+        <translation>Заклинания</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="388"/>
+        <source>Skills</source>
+        <translation>Навыки</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="428"/>
+        <source>Creatures</source>
+        <translation>Существа</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="477"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="606"/>
+        <source>Add</source>
+        <translation>Добавить</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="484"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="613"/>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="521"/>
+        <source>Bonuses</source>
+        <translation>Бонусы</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="538"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="644"/>
+        <source>Duration</source>
+        <translation>Длительность</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="555"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="649"/>
+        <source>Type</source>
+        <translation>Тип</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="572"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="654"/>
+        <source>Value</source>
+        <translation>Значение</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="663"/>
+        <source>Cast</source>
+        <translation>Применить</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="669"/>
+        <source>Cast an adventure map spell</source>
+        <translation>Применить заклинание на карте приключений</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="678"/>
+        <source>Spell</source>
+        <translation>Заклинание</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="699"/>
+        <source>Magic school level</source>
+        <translation>Уровень школы магии</translation>
     </message>
 </context>
 <context>
@@ -2913,17 +3363,13 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="33"/>
-        <location filename="../inspector/rewardswidget.ui" line="726"/>
-        <location filename="../inspector/rewardswidget.ui" line="841"/>
-        <location filename="../inspector/rewardswidget.ui" line="1430"/>
+        <location filename="../inspector/rewardswidget.ui" line="716"/>
         <source>Add</source>
         <translation>Добавить</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="43"/>
-        <location filename="../inspector/rewardswidget.ui" line="733"/>
-        <location filename="../inspector/rewardswidget.ui" line="848"/>
-        <location filename="../inspector/rewardswidget.ui" line="1437"/>
+        <location filename="../inspector/rewardswidget.ui" line="723"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
@@ -2960,17 +3406,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="148"/>
         <source> days</source>
-        <translation>дней</translation>
+        <translation> дней</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="158"/>
         <source> weeks</source>
-        <translation type="unfinished"></translation>
+        <translation> недель</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="168"/>
         <source> months</source>
-        <translation type="unfinished"></translation>
+        <translation> месяцев</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="180"/>
@@ -3003,192 +3449,162 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation>Награда</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="268"/>
-        <location filename="../inspector/rewardswidget.ui" line="1055"/>
+        <location filename="../inspector/rewardswidget.ui" line="341"/>
         <source>Hero level</source>
         <translation>Уровень героя</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="285"/>
-        <location filename="../inspector/rewardswidget.ui" line="1072"/>
+        <location filename="../inspector/rewardswidget.ui" line="358"/>
         <source>Hero experience</source>
         <translation>Опыт героя</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="325"/>
-        <location filename="../inspector/rewardswidget.ui" line="1112"/>
+        <location filename="../inspector/rewardswidget.ui" line="398"/>
         <source>Spell points</source>
         <translation>Очки маны</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="348"/>
-        <location filename="../inspector/rewardswidget.ui" line="368"/>
-        <location filename="../inspector/rewardswidget.ui" line="402"/>
-        <location filename="../inspector/rewardswidget.ui" line="1132"/>
+        <location filename="../inspector/rewardswidget.ui" line="418"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="361"/>
         <source>Overflow</source>
-        <translation>Переполнение</translation>
+        <translation type="vanished">Переполнение</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="385"/>
         <source>Movement</source>
-        <translation>Перемещение</translation>
+        <translation type="vanished">Перемещение</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="428"/>
         <source>Remove object</source>
-        <translation>Удалить объект</translation>
+        <translation type="vanished">Удалить объект</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="437"/>
-        <location filename="../inspector/rewardswidget.ui" line="1157"/>
+        <location filename="../inspector/rewardswidget.ui" line="443"/>
         <source>Primary skills</source>
         <translation>Основные навыки</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="452"/>
-        <location filename="../inspector/rewardswidget.ui" line="1172"/>
+        <location filename="../inspector/rewardswidget.ui" line="458"/>
         <source>Attack</source>
         <translation>Атака</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="466"/>
-        <location filename="../inspector/rewardswidget.ui" line="1182"/>
+        <location filename="../inspector/rewardswidget.ui" line="468"/>
         <source>Defence</source>
         <translation>Защита</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="480"/>
-        <location filename="../inspector/rewardswidget.ui" line="1192"/>
+        <location filename="../inspector/rewardswidget.ui" line="478"/>
         <source>Spell power</source>
         <translation>Сила магии</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="494"/>
-        <location filename="../inspector/rewardswidget.ui" line="1202"/>
+        <location filename="../inspector/rewardswidget.ui" line="488"/>
         <source>Knowledge</source>
         <translation>Знания</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="524"/>
-        <location filename="../inspector/rewardswidget.ui" line="1228"/>
+        <location filename="../inspector/rewardswidget.ui" line="514"/>
         <source>Resources</source>
         <translation>Ресурсы</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="573"/>
-        <location filename="../inspector/rewardswidget.ui" line="1277"/>
+        <location filename="../inspector/rewardswidget.ui" line="563"/>
         <source>Artifacts</source>
         <translation>Артефакты</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="605"/>
-        <location filename="../inspector/rewardswidget.ui" line="1309"/>
+        <location filename="../inspector/rewardswidget.ui" line="595"/>
         <source>Spells</source>
         <translation>Заклинания</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="637"/>
-        <location filename="../inspector/rewardswidget.ui" line="1341"/>
+        <location filename="../inspector/rewardswidget.ui" line="627"/>
         <source>Skills</source>
         <translation>Навыки</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="677"/>
-        <location filename="../inspector/rewardswidget.ui" line="1381"/>
+        <location filename="../inspector/rewardswidget.ui" line="667"/>
         <source>Creatures</source>
         <translation>Существа</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="770"/>
         <source>Bonuses</source>
-        <translation>Бонусы</translation>
+        <translation type="vanished">Бонусы</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="787"/>
-        <location filename="../inspector/rewardswidget.ui" line="879"/>
         <source>Duration</source>
-        <translation>Длительность</translation>
+        <translation type="vanished">Длительность</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="797"/>
-        <location filename="../inspector/rewardswidget.ui" line="884"/>
         <source>Type</source>
-        <translation>Тип</translation>
+        <translation type="vanished">Тип</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="807"/>
-        <location filename="../inspector/rewardswidget.ui" line="889"/>
         <source>Value</source>
-        <translation>Значение</translation>
+        <translation type="vanished">Значение</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="898"/>
         <source>Cast</source>
-        <translation>Применить</translation>
+        <translation type="vanished">Применить</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="904"/>
         <source>Cast an adventure map spell</source>
-        <translation>Применить заклинание на карте приключений</translation>
+        <translation type="vanished">Применить заклинание на карте приключений</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="913"/>
         <source>Spell</source>
-        <translation>Заклинание</translation>
+        <translation type="vanished">Заклинание</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="934"/>
         <source>Magic school level</source>
-        <translation>Уровень школы магии</translation>
+        <translation type="vanished">Уровень школы магии</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="984"/>
+        <location filename="../inspector/rewardswidget.ui" line="270"/>
         <source>Limiter</source>
         <translation>Ограничитель</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="1004"/>
+        <location filename="../inspector/rewardswidget.ui" line="290"/>
         <source>Day of week</source>
         <translation>День недели</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="1021"/>
+        <location filename="../inspector/rewardswidget.ui" line="307"/>
         <source>Days passed</source>
         <translation>Прошло дней</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="1477"/>
+        <location filename="../inspector/rewardswidget.ui" line="763"/>
         <source>Heroes</source>
         <translation>Герои</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="1509"/>
+        <location filename="../inspector/rewardswidget.ui" line="795"/>
         <source>Hero classes</source>
         <translation>Классы героев</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="1541"/>
+        <location filename="../inspector/rewardswidget.ui" line="827"/>
         <source>Players</source>
         <translation>Игроки</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="57"/>
+        <location filename="../inspector/rewardswidget.cpp" line="59"/>
         <source>None</source>
         <translation>Нет</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="59"/>
+        <location filename="../inspector/rewardswidget.cpp" line="61"/>
         <source>Day %1</source>
         <translation>День %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="252"/>
-        <location filename="../inspector/rewardswidget.cpp" line="625"/>
+        <location filename="../inspector/rewardswidget.cpp" line="219"/>
+        <location filename="../inspector/rewardswidget.cpp" line="450"/>
         <source>Reward %1</source>
         <translation>Награда %1</translation>
     </message>
@@ -3227,7 +3643,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/scenarioproperties.ui" line="14"/>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="40"/>
         <source>Scenario Properties</source>
-        <translation type="unfinished">Свойства сценария</translation>
+        <translation>Свойства сценария</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="36"/>
@@ -3237,32 +3653,32 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="42"/>
         <source>Region name</source>
-        <translation type="unfinished">Название региона</translation>
+        <translation>Название региона</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="56"/>
         <source>Region color</source>
-        <translation type="unfinished">Цвет региона</translation>
+        <translation>Цвет региона</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="66"/>
         <source>Scenario name</source>
-        <translation type="unfinished">Название сценария</translation>
+        <translation>Название сценария</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="80"/>
         <source>Map file</source>
-        <translation type="unfinished">Файл карты</translation>
+        <translation>Файл карты</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="96"/>
         <source>Import...</source>
-        <translation type="unfinished">Импорт...</translation>
+        <translation>Импорт...</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="103"/>
         <source>Export...</source>
-        <translation type="unfinished">Экспорт...</translation>
+        <translation>Экспорт...</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="110"/>
@@ -3273,27 +3689,27 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="119"/>
         <source>Default difficulty</source>
-        <translation type="unfinished">Сложность по умолчанию</translation>
+        <translation>Сложность по умолчанию</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="129"/>
         <source>Prerequisites</source>
-        <translation type="unfinished">Предпосылки</translation>
+        <translation>Предпосылки</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="139"/>
         <source>Region right-click text</source>
-        <translation type="unfinished">Текст при правом клике по региону</translation>
+        <translation>Текст при правом клике по региону</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="150"/>
         <source>Prologue/Epilogue</source>
-        <translation type="unfinished">Пролог/Эпилог</translation>
+        <translation>Пролог/Эпилог</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="168"/>
         <source>Prologue</source>
-        <translation type="unfinished">Пролог</translation>
+        <translation>Пролог</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="180"/>
@@ -3313,19 +3729,19 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/scenarioproperties.ui" line="192"/>
         <location filename="../campaigneditor/scenarioproperties.ui" line="288"/>
         <source>Videos</source>
-        <translation type="unfinished"></translation>
+        <translation>Видео</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="212"/>
         <location filename="../campaigneditor/scenarioproperties.ui" line="308"/>
         <source>Music</source>
-        <translation type="unfinished">Музыка</translation>
+        <translation>Музыка</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="232"/>
         <location filename="../campaigneditor/scenarioproperties.ui" line="325"/>
         <source>Voice</source>
-        <translation type="unfinished">Озвучка</translation>
+        <translation>Озвучка</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="249"/>
@@ -3336,22 +3752,22 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="264"/>
         <source>Epilogue</source>
-        <translation type="unfinished">Эпилог</translation>
+        <translation>Эпилог</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="358"/>
         <source>Crossover</source>
-        <translation type="unfinished">Переход</translation>
+        <translation>Переход</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="364"/>
         <source>Crossover heroes retain</source>
-        <translation type="unfinished">Герои перехода сохраняются</translation>
+        <translation>Герои перехода сохраняются</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="370"/>
         <source>Experience</source>
-        <translation type="unfinished">Опыт</translation>
+        <translation>Опыт</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="377"/>
@@ -3361,7 +3777,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="384"/>
         <source>Secondary skills</source>
-        <translation type="unfinished">Вторичные навыки</translation>
+        <translation>Вторичные навыки</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="391"/>
@@ -3376,7 +3792,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="431"/>
         <source>All</source>
-        <translation type="unfinished">Все</translation>
+        <translation>Все</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="438"/>
@@ -3386,74 +3802,74 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="465"/>
         <source>Crossover artifacts</source>
-        <translation type="unfinished">Артефакты перехода</translation>
+        <translation>Артефакты перехода</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="494"/>
         <source>Starting</source>
-        <translation type="unfinished">Начальные</translation>
+        <translation>Начальные</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="500"/>
         <source>Starting options are</source>
-        <translation type="unfinished">Начальные параметры:</translation>
+        <translation>Начальные параметры</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="507"/>
         <source>Starting bonus options</source>
-        <translation type="unfinished">Начальные бонусы</translation>
+        <translation>Начальные бонусы</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="514"/>
         <source>Hero crossover options</source>
-        <translation type="unfinished">Параметры перехода героев</translation>
+        <translation>Параметры перехода героев</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="521"/>
         <source>Starting hero options</source>
-        <translation type="unfinished">Начальные параметры героя</translation>
+        <translation>Начальные параметры героя</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="539"/>
         <source>Bonus</source>
-        <translation type="unfinished">Бонус</translation>
+        <translation>Бонус</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="545"/>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="486"/>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="496"/>
         <source>Player position</source>
-        <translation type="unfinished">Позиция игрока</translation>
+        <translation>Позиция игрока</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="555"/>
         <source>Starting bonus option</source>
-        <translation type="unfinished">Параметр начального бонуса</translation>
+        <translation>Параметр начального бонуса</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="566"/>
         <source>Crossover/ Starting hero</source>
-        <translation type="unfinished">Герой перехода/Начальный герой</translation>
+        <translation>Герой перехода/Начальный герой</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="584"/>
         <source>Add...</source>
-        <translation type="unfinished">Добавить...</translation>
+        <translation>Добавить...</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="591"/>
         <source>Edit...</source>
-        <translation type="unfinished">Изменить...</translation>
+        <translation>Изменить...</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="126"/>
         <source>Strongest</source>
-        <translation type="unfinished">Сильнейший</translation>
+        <translation>Сильнейший</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="127"/>
         <source>Generated</source>
-        <translation type="unfinished">Сгенерированный</translation>
+        <translation>Сгенерированный</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="128"/>
@@ -3463,7 +3879,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="154"/>
         <source>No map</source>
-        <translation type="unfinished">Нет карты</translation>
+        <translation>Нет карты</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="197"/>
@@ -3478,19 +3894,19 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="407"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
-        <translation>Все поддерживаемые карты  (*.vmap *.h3m);;Карты VCMI (*.vmap);;Карты Героев III (*.h3m)</translation>
+        <translation>Все поддерживаемые карты (*.vmap *.h3m);;Карты VCMI (*.vmap);;Карты Героев III (*.h3m)</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="416"/>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="455"/>
         <source>Error</source>
-        <translation type="unfinished">Ошибка</translation>
+        <translation>Ошибка</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="416"/>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="455"/>
         <source>Could not open the file.</source>
-        <translation type="unfinished">Не удалось открыть файл.</translation>
+        <translation>Не удалось открыть файл.</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="443"/>
@@ -3500,22 +3916,22 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="445"/>
         <source>VCMI maps (*.vmap);</source>
-        <translation type="unfinished">Карты VCMI (*.vmap);</translation>
+        <translation>Карты VCMI (*.vmap);</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="445"/>
         <source>HoMM3 maps (*.h3m);</source>
-        <translation type="unfinished">Карты HoMM3 (*.h3m);</translation>
+        <translation>Карты HoMM3 (*.h3m);</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="486"/>
         <source>Source scenario</source>
-        <translation type="unfinished">Исходный сценарий</translation>
+        <translation>Исходный сценарий</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="496"/>
         <source>Hero</source>
-        <translation type="unfinished">Герой</translation>
+        <translation>Герой</translation>
     </message>
 </context>
 <context>
@@ -3523,27 +3939,27 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/scholarwidget.ui" line="35"/>
         <source>Scholar</source>
-        <translation type="unfinished"></translation>
+        <translation>Учёный</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.ui" line="64"/>
         <source>Random</source>
-        <translation type="unfinished">Случайно</translation>
+        <translation>Случайно</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.ui" line="105"/>
         <source>Primary Skill</source>
-        <translation type="unfinished"></translation>
+        <translation>Основной навык</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.ui" line="138"/>
         <source>Secondary Skill</source>
-        <translation type="unfinished"></translation>
+        <translation>Вторичный навык</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.ui" line="174"/>
         <source>Spell</source>
-        <translation type="unfinished">Заклинание</translation>
+        <translation>Заклинание</translation>
     </message>
 </context>
 <context>
@@ -3551,7 +3967,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/shrinewidget.cpp" line="158"/>
         <source>Can&apos;t open editor!</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удаётся открыть редактор!</translation>
     </message>
 </context>
 <context>
@@ -3559,27 +3975,27 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/shrinewidget.ui" line="35"/>
         <source>Scholar</source>
-        <translation type="unfinished"></translation>
+        <translation>Учёный</translation>
     </message>
     <message>
         <location filename="../inspector/shrinewidget.ui" line="64"/>
         <source>Random</source>
-        <translation type="unfinished">Случайно</translation>
+        <translation>Случайно</translation>
     </message>
     <message>
         <location filename="../inspector/shrinewidget.ui" line="111"/>
         <source>Spell</source>
-        <translation type="unfinished">Заклинание</translation>
+        <translation>Заклинание</translation>
     </message>
     <message>
         <location filename="../inspector/shrinewidget.cpp" line="77"/>
         <source>MapEditor was unable to read intended spell level for this shrine type</source>
-        <translation type="unfinished"></translation>
+        <translation>Редактор карт не смог считать предусмотренный уровень заклинания для этого типа святилища</translation>
     </message>
     <message>
         <location filename="../inspector/shrinewidget.cpp" line="92"/>
         <source>Intended spell level %1 for this shrine type is invalid</source>
-        <translation type="unfinished"></translation>
+        <translation>Указанный уровень заклинания (%1) для данного типа святилища недопустим</translation>
     </message>
 </context>
 <context>
@@ -3587,12 +4003,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="14"/>
         <source>Scenario Properties</source>
-        <translation type="unfinished">Свойства сценария</translation>
+        <translation>Свойства сценария</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="20"/>
         <source>Select a bonus type</source>
-        <translation type="unfinished">Выберите тип бонуса</translation>
+        <translation>Выберите тип бонуса</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="27"/>
@@ -3606,7 +4022,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/startingbonus.ui" line="34"/>
         <location filename="../campaigneditor/startingbonus.ui" line="134"/>
         <source>Creature</source>
-        <translation type="unfinished">Существо</translation>
+        <translation>Существо</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="41"/>
@@ -3614,7 +4030,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/startingbonus.ui" line="190"/>
         <location filename="../campaigneditor/startingbonus.cpp" line="365"/>
         <source>Building</source>
-        <translation type="unfinished">Здание</translation>
+        <translation>Здание</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="48"/>
@@ -3627,13 +4043,13 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/startingbonus.ui" line="55"/>
         <location filename="../campaigneditor/startingbonus.ui" line="254"/>
         <source>Spell scroll</source>
-        <translation type="unfinished">Свиток заклинания</translation>
+        <translation>Свиток заклинания</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="62"/>
         <location filename="../campaigneditor/startingbonus.ui" line="294"/>
         <source>Primary skill</source>
-        <translation type="unfinished">Основной навык</translation>
+        <translation>Основной навык</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="69"/>
@@ -3641,14 +4057,14 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/startingbonus.ui" line="380"/>
         <location filename="../campaigneditor/startingbonus.cpp" line="389"/>
         <source>Secondary skill</source>
-        <translation type="unfinished">Вторичный навык</translation>
+        <translation>Вторичный навык</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="76"/>
         <location filename="../campaigneditor/startingbonus.ui" line="414"/>
         <location filename="../campaigneditor/startingbonus.cpp" line="393"/>
         <source>Resource</source>
-        <translation type="unfinished">Ресурс</translation>
+        <translation>Ресурс</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="100"/>
@@ -3658,28 +4074,28 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/startingbonus.ui" line="300"/>
         <location filename="../campaigneditor/startingbonus.ui" line="370"/>
         <source>Recipient</source>
-        <translation type="unfinished">Получатель</translation>
+        <translation>Получатель</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="150"/>
         <source>Creature type</source>
-        <translation type="unfinished">Тип существа</translation>
+        <translation>Тип существа</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="160"/>
         <location filename="../campaigneditor/startingbonus.ui" line="430"/>
         <source>Quantity</source>
-        <translation type="unfinished">Количество</translation>
+        <translation>Количество</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="310"/>
         <source>Attack skill</source>
-        <translation type="unfinished">Навык атаки</translation>
+        <translation>Навык атаки</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="320"/>
         <source>Defense skill</source>
-        <translation type="unfinished">Навык защиты</translation>
+        <translation>Навык защиты</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="330"/>
@@ -3694,27 +4110,27 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="390"/>
         <source>Mastery</source>
-        <translation type="unfinished">Мастерство</translation>
+        <translation>Мастерство</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="420"/>
         <source>Resource type</source>
-        <translation type="unfinished">Тип ресурса</translation>
+        <translation>Тип ресурса</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="36"/>
         <source>Edit Starting Bonus</source>
-        <translation type="unfinished">Изменить начальный бонус</translation>
+        <translation>Изменить начальный бонус</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="64"/>
         <source>Strongest</source>
-        <translation type="unfinished">Сильнейший</translation>
+        <translation>Сильнейший</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="65"/>
         <source>Generated</source>
-        <translation type="unfinished">Сгенерированный</translation>
+        <translation>Сгенерированный</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="66"/>
@@ -3724,71 +4140,71 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="97"/>
         <source>Main town is of random faction</source>
-        <translation type="unfinished">Главный город случайной фракции</translation>
+        <translation>Главный город случайной фракции</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="109"/>
         <source>Player does not have a main town!</source>
-        <translation type="unfinished">У игрока нет главного города!</translation>
+        <translation>У игрока нет главного города!</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="134"/>
         <source>Common (%1 and %2)</source>
-        <translation type="unfinished">Общий (%1 и %2)</translation>
+        <translation>Общий (%1 и %2)</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="139"/>
         <source>Rare (%1, %2, %3, %4)</source>
-        <translation type="unfinished">Редкий (%1, %2, %3, %4)</translation>
+        <translation>Редкий (%1, %2, %3, %4)</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="321"/>
         <source>strongest hero</source>
-        <translation type="unfinished">сильнейший герой</translation>
+        <translation>сильнейший герой</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="323"/>
         <source>generated hero</source>
-        <translation type="unfinished">сгенерированный герой</translation>
+        <translation>сгенерированный герой</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="325"/>
         <source>random hero</source>
-        <translation type="unfinished">случайный герой</translation>
+        <translation>случайный герой</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="356"/>
         <source>%1 spell for %2</source>
-        <translation type="unfinished">%1 заклинание для %2</translation>
+        <translation>%1 заклинание для %2</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="361"/>
         <source>%1 %2 for %3</source>
-        <translation type="unfinished">%1 %2 для %3</translation>
+        <translation>%1 %2 для %3</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="370"/>
         <source>%1 artifact for %2</source>
-        <translation type="unfinished">%1 артефакт для %2</translation>
+        <translation>%1 артефакт для %2</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="375"/>
         <source>%1 spell scroll for %2</source>
-        <translation type="unfinished">%1 свиток заклинания для %2</translation>
+        <translation>%1 свиток заклинания для %2</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="380"/>
         <source>Primary skill (Attack: %1, Defense: %2, Spell: %3, Knowledge: %4) for %5</source>
-        <translation type="unfinished">Основной навык (Атака: %1, Защита: %2, Магия: %3, Знания: %4) для %5</translation>
+        <translation>Основной навык (Атака: %1, Защита: %2, Магия: %3, Знания: %4) для %5</translation>
     </message>
 </context>
 <context>
     <name>TemplateEditor</name>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="14"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="663"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="662"/>
         <source>VCMI Template Editor</source>
-        <translation type="unfinished">Редактор шаблонов VCMI</translation>
+        <translation>Редактор шаблонов VCMI</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="36"/>
@@ -3813,12 +4229,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="116"/>
         <source>Selected Template:</source>
-        <translation type="unfinished">Выбранный шаблон:</translation>
+        <translation>Выбранный шаблон:</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="139"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1327"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="283"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1334"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="278"/>
         <source>Add</source>
         <translation>Добавить</translation>
     </message>
@@ -3830,7 +4246,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="153"/>
         <source>Rename</source>
-        <translation type="unfinished">Переименовать</translation>
+        <translation>Переименовать</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="217"/>
@@ -3845,38 +4261,38 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="235"/>
         <source>Description</source>
-        <translation type="unfinished">Описание</translation>
+        <translation>Описание</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="247"/>
         <source>Min Size</source>
-        <translation type="unfinished">Мин. размер</translation>
+        <translation>Мин. размер</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="266"/>
         <location filename="../templateeditor/templateeditor.ui" line="365"/>
-        <location filename="../templateeditor/templateeditor.ui" line="587"/>
+        <location filename="../templateeditor/templateeditor.ui" line="594"/>
         <source>X</source>
-        <translation type="unfinished">X</translation>
+        <translation>X</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="296"/>
         <location filename="../templateeditor/templateeditor.ui" line="395"/>
-        <location filename="../templateeditor/templateeditor.ui" line="617"/>
+        <location filename="../templateeditor/templateeditor.ui" line="624"/>
         <source>Y</source>
-        <translation type="unfinished">Y</translation>
+        <translation>Y</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="326"/>
         <location filename="../templateeditor/templateeditor.ui" line="425"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1380"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1387"/>
         <source>Z</source>
-        <translation type="unfinished">Z</translation>
+        <translation>Z</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="346"/>
         <source>Max Size</source>
-        <translation type="unfinished">Макс. размер</translation>
+        <translation>Макс. размер</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="445"/>
@@ -3887,23 +4303,23 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="461"/>
         <source>Human</source>
-        <translation type="unfinished">Человек</translation>
+        <translation>Человек</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="474"/>
         <source>Allowed water content</source>
-        <translation type="unfinished">Допустимое содержание воды</translation>
+        <translation>Допустимое содержание воды</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="480"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="421"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="434"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="416"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="429"/>
         <source>None</source>
         <translation>Нет</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="487"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="437"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="432"/>
         <source>Normal</source>
         <translation>Нормально</translation>
     </message>
@@ -3915,572 +4331,583 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="504"/>
         <source>Entities</source>
-        <translation type="unfinished">Сущности</translation>
+        <translation>Сущности</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="510"/>
         <source>Banned Spells</source>
-        <translation type="unfinished">Запрещённые заклинания</translation>
+        <translation>Запрещённые заклинания</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="517"/>
         <source>Banned Artifacts</source>
-        <translation type="unfinished">Запрещённые артефакты</translation>
+        <translation>Запрещённые артефакты</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="524"/>
         <source>Banned Skills</source>
-        <translation type="unfinished">Запрещённые навыки</translation>
+        <translation>Запрещённые навыки</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="531"/>
         <source>Banned Heroes</source>
-        <translation type="unfinished">Запрещённые герои</translation>
+        <translation>Запрещённые герои</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="563"/>
+        <location filename="../templateeditor/templateeditor.ui" line="570"/>
         <source>Zone</source>
-        <translation type="unfinished">Зона</translation>
+        <translation>Зона</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="569"/>
+        <location filename="../templateeditor/templateeditor.ui" line="576"/>
         <source>Visualisation</source>
-        <translation type="unfinished">Визуализация</translation>
+        <translation>Визуализация</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="575"/>
+        <location filename="../templateeditor/templateeditor.ui" line="582"/>
         <source>Position</source>
-        <translation type="unfinished">Положение</translation>
+        <translation>Положение</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="647"/>
-        <location filename="../templateeditor/templateeditor.ui" line="703"/>
+        <location filename="../templateeditor/templateeditor.ui" line="654"/>
+        <location filename="../templateeditor/templateeditor.ui" line="710"/>
         <source>Size</source>
-        <translation type="unfinished">Размер</translation>
+        <translation>Размер</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="675"/>
+        <location filename="../templateeditor/templateeditor.ui" line="682"/>
         <source>ID</source>
         <translation>ID</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="691"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="455"/>
+        <location filename="../templateeditor/templateeditor.ui" line="698"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="450"/>
         <source>Type</source>
         <translation>Тип</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="719"/>
+        <location filename="../templateeditor/templateeditor.ui" line="726"/>
         <source>Owner</source>
         <translation>Владелец</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="731"/>
+        <location filename="../templateeditor/templateeditor.ui" line="738"/>
         <source>Forced level</source>
-        <translation type="unfinished">Принудительный уровень</translation>
+        <translation>Принудительный уровень</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="743"/>
+        <location filename="../templateeditor/templateeditor.ui" line="750"/>
         <source>Zone link</source>
-        <translation type="unfinished">Связь зон</translation>
+        <translation>Связь зон</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="749"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1247"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1253"/>
+        <location filename="../templateeditor/templateeditor.ui" line="756"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1254"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1260"/>
         <source>Mines</source>
         <translation>Шахты</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="756"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1269"/>
+        <location filename="../templateeditor/templateeditor.ui" line="538"/>
+        <location filename="../templateeditor/templateeditor.ui" line="763"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1276"/>
         <source>Custom objects</source>
-        <translation type="unfinished">Пользовательские объекты</translation>
+        <translation>Пользовательские объекты</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="763"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1141"/>
+        <location filename="../templateeditor/templateeditor.ui" line="770"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1148"/>
         <source>Towns</source>
         <translation>Города</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="770"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1111"/>
+        <location filename="../templateeditor/templateeditor.ui" line="777"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1118"/>
         <source>Terrain</source>
-        <translation type="unfinished">Ландшафт</translation>
+        <translation>Ландшафт</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="787"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1231"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1237"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="396"/>
+        <location filename="../templateeditor/templateeditor.ui" line="794"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1238"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1244"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="391"/>
         <source>Treasure</source>
-        <translation type="unfinished">Сокровища</translation>
+        <translation>Сокровища</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="850"/>
+        <location filename="../templateeditor/templateeditor.ui" line="857"/>
         <source>Town info</source>
-        <translation type="unfinished">Информация о городе</translation>
+        <translation>Информация о городе</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="856"/>
+        <location filename="../templateeditor/templateeditor.ui" line="863"/>
         <source>Town count</source>
-        <translation type="unfinished">Количество городов</translation>
+        <translation>Количество городов</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="868"/>
-        <location filename="../templateeditor/templateeditor.ui" line="931"/>
-        <location filename="../templateeditor/templateeditor.ui" line="994"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1057"/>
+        <location filename="../templateeditor/templateeditor.ui" line="875"/>
+        <location filename="../templateeditor/templateeditor.ui" line="938"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1001"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1064"/>
         <source>Player</source>
         <translation>Игрок</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="894"/>
-        <location filename="../templateeditor/templateeditor.ui" line="957"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1020"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1083"/>
+        <location filename="../templateeditor/templateeditor.ui" line="901"/>
+        <location filename="../templateeditor/templateeditor.ui" line="964"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1027"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1090"/>
         <source>Neutral</source>
         <translation>Нейтральный</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="919"/>
+        <location filename="../templateeditor/templateeditor.ui" line="926"/>
         <source>Castle count</source>
-        <translation type="unfinished">Количество замков</translation>
+        <translation>Количество замков</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="982"/>
+        <location filename="../templateeditor/templateeditor.ui" line="989"/>
         <source>Town density</source>
-        <translation type="unfinished">Плотность городов</translation>
+        <translation>Плотность городов</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1045"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1052"/>
         <source>Castle density</source>
-        <translation type="unfinished">Плотность замков</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1117"/>
-        <source>Match terrain to town</source>
-        <translation type="unfinished">Соответствие ландшафта городу</translation>
+        <translation>Плотность замков</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1124"/>
-        <source>Terrain types</source>
-        <translation type="unfinished">Типы ландшафта</translation>
+        <source>Match terrain to town</source>
+        <translation>Соответствие ландшафта городу</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1131"/>
-        <source>Banned terrain types</source>
-        <translation type="unfinished">Запрещённые типы ландшафта</translation>
+        <source>Terrain types</source>
+        <translation>Типы ландшафта</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1147"/>
-        <source>Towns are same type</source>
-        <translation type="unfinished">Города одного типа</translation>
+        <location filename="../templateeditor/templateeditor.ui" line="1138"/>
+        <source>Banned terrain types</source>
+        <translation>Запрещённые типы ландшафта</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1154"/>
-        <source>Allowed towns</source>
-        <translation type="unfinished">Разрешённые города</translation>
+        <source>Towns are same type</source>
+        <translation>Города одного типа</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1161"/>
-        <source>Banned towns</source>
-        <translation type="unfinished">Запрещённые города</translation>
+        <source>Allowed towns</source>
+        <translation>Разрешённые города</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1168"/>
-        <source>Town hints</source>
-        <translation type="unfinished">Подсказки по городам</translation>
+        <source>Banned towns</source>
+        <translation>Запрещённые города</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1178"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1175"/>
+        <source>Town hints</source>
+        <translation>Подсказки по городам</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.ui" line="1185"/>
         <source>Monsters</source>
         <translation>Монстры</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1184"/>
-        <source>Allowed monsters</source>
-        <translation type="unfinished">Разрешённые монстры</translation>
-    </message>
-    <message>
         <location filename="../templateeditor/templateeditor.ui" line="1191"/>
+        <source>Allowed monsters</source>
+        <translation>Разрешённые монстры</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.ui" line="1198"/>
         <source>Banned monsters</source>
-        <translation type="unfinished">Запрещённые монстры</translation>
+        <translation>Запрещённые монстры</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1209"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1216"/>
         <source>Strength</source>
-        <translation type="unfinished">Сила</translation>
+        <translation>Сила</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1263"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1270"/>
         <source>Objects</source>
         <translation>Объекты</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1301"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1308"/>
         <source>Connections</source>
-        <translation type="unfinished">Связи</translation>
+        <translation>Связи</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1345"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1352"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1353"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1360"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1361"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1368"/>
         <source>New</source>
         <translation>Создать</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1369"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1376"/>
         <source>Save as...</source>
-        <translation>Сохранить как</translation>
+        <translation>Сохранить как…</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1372"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1379"/>
         <source>Ctrl+Shift+S</source>
         <translation>Ctrl+Shift+S</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1377"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1384"/>
         <source>Add zone</source>
-        <translation type="unfinished">Добавить зону</translation>
+        <translation>Добавить зону</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1388"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1395"/>
         <source>Remove zone</source>
-        <translation type="unfinished">Удалить зону</translation>
+        <translation>Удалить зону</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1391"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="486"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1398"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="482"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1396"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1403"/>
         <source>Auto position</source>
-        <translation type="unfinished">Автопозиция</translation>
+        <translation>Автопозиция</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1399"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1406"/>
         <source>Ctrl+P</source>
         <translation>Ctrl+P</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1404"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1411"/>
         <source>Zoom in</source>
         <translation>Приблизить</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1407"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1414"/>
         <source>Ctrl++</source>
         <translation>Ctrl++</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1412"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1419"/>
         <source>Zoom out</source>
         <translation>Отдалить</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1415"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1422"/>
         <source>Ctrl+-</source>
         <translation>Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1420"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1427"/>
         <source>Zoom auto</source>
-        <translation type="unfinished">Автомасштаб</translation>
+        <translation>Автомасштаб</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1423"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1430"/>
         <source>Ctrl+Shift+:</source>
-        <translation type="unfinished">Ctrl+Shift+:</translation>
+        <translation>Ctrl+Shift+:</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1428"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1435"/>
         <source>Zoom reset</source>
         <translation>Сбросить масштаб</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1431"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1438"/>
         <source>Ctrl+Shift+=</source>
         <translation>Ctrl+Shift+=</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1436"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1443"/>
         <source>Exit</source>
-        <translation type="unfinished"></translation>
+        <translation>Выход</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1439"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1446"/>
         <source>Ctrl+Q</source>
-        <translation type="unfinished"></translation>
+        <translation>Ctrl+Q</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="254"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="249"/>
         <source>Min</source>
-        <translation type="unfinished">Мин</translation>
+        <translation>Мин.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="254"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="249"/>
         <source>Max</source>
-        <translation type="unfinished">Макс</translation>
+        <translation>Макс.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="254"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="249"/>
         <source>Action</source>
-        <translation type="unfinished">Действие</translation>
+        <translation>Действие</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="272"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="487"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="267"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="483"/>
         <source>Delete</source>
-        <translation type="unfinished">Удалить</translation>
+        <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="311"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="306"/>
         <source>ID: %1</source>
-        <translation type="unfinished">ID: %1</translation>
+        <translation>ID: %1</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="313"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="308"/>
         <source>Max treasure: %1</source>
-        <translation type="unfinished">Макс. сокровищ: %1</translation>
+        <translation>Макс. сокровищ: %1</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="389"/>
+        <source>Player start</source>
+        <translation>Старт игрока</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="390"/>
+        <source>CPU start</source>
+        <translation>Старт ИИ</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="392"/>
+        <source>Junction</source>
+        <translation>Перекрёсток</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="393"/>
+        <source>Water</source>
+        <translation>Вода</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="394"/>
-        <source>Player start</source>
-        <translation type="unfinished">Старт игрока</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="395"/>
-        <source>CPU start</source>
-        <translation type="unfinished">Старт ИИ</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="397"/>
-        <source>Junction</source>
-        <translation type="unfinished">Перекрёсток</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="398"/>
-        <source>Water</source>
-        <translation type="unfinished">Вода</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="399"/>
         <source>Sealed</source>
-        <translation type="unfinished">Запечатано</translation>
+        <translation>Запечатано</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="426"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="421"/>
         <source>Automatic</source>
-        <translation type="unfinished">Автоматически</translation>
+        <translation>Автоматически</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="427"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="422"/>
         <source>Surface</source>
         <translation>Поверхность</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="428"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="423"/>
         <source>Underground</source>
         <translation>Подземелье</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="435"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="474"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="430"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="470"/>
         <source>Random</source>
         <translation>Случайно</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="436"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="431"/>
         <source>Weak</source>
         <translation>Слабо</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="438"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="433"/>
         <source>Strong</source>
         <translation>Сильно</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="455"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="450"/>
         <source>Zone A</source>
-        <translation type="unfinished">Зона A</translation>
+        <translation>Зона A</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="455"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="450"/>
         <source>Zone B</source>
-        <translation type="unfinished">Зона B</translation>
+        <translation>Зона B</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="455"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="450"/>
         <source>Guard</source>
-        <translation type="unfinished">Страж</translation>
+        <translation>Страж</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="455"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="450"/>
         <source>Road</source>
-        <translation type="unfinished">Дорога</translation>
+        <translation>Дорога</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="464"/>
+        <source>Guarded</source>
+        <translation>Охраняется</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="465"/>
+        <source>Fictive</source>
+        <translation>Фиктивная</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="466"/>
+        <source>Repulsive</source>
+        <translation>Отталкивающая</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="467"/>
+        <source>Wide</source>
+        <translation>Широкая</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="468"/>
+        <source>Force portal</source>
+        <translation>Принудительный портал</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="469"/>
-        <source>Guarded</source>
-        <translation type="unfinished">Охраняется</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="470"/>
-        <source>Fictive</source>
-        <translation type="unfinished">Фиктивная</translation>
+        <source>One-way portal</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="471"/>
-        <source>Repulsive</source>
-        <translation type="unfinished">Отталкивающая</translation>
+        <source>Yes</source>
+        <translation>Да</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="472"/>
-        <source>Wide</source>
-        <translation type="unfinished">Широкая</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="473"/>
-        <source>Force portal</source>
-        <translation type="unfinished">Принудительный портал</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="475"/>
-        <source>Yes</source>
-        <translation type="unfinished">Да</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="476"/>
         <source>No</source>
-        <translation type="unfinished">Нет</translation>
+        <translation>Нет</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="591"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="587"/>
         <source>Zone A: %1
 Zone B: %2
 Guard: %3</source>
-        <translation type="unfinished">Зона A: %1
+        <translation>Зона A: %1
 Зона B: %2
 Страж: %3</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="651"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="650"/>
         <source>Confirmation</source>
         <translation>Подтверждение</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="651"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="650"/>
         <source>Unsaved changes will be lost, are you sure?</source>
         <translation>Несохранённые изменения будут потеряны. Вы уверены?</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="675"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="674"/>
         <source>Validation failed!</source>
-        <translation type="unfinished"></translation>
+        <translation>Проверка не пройдена!</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="680"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="679"/>
         <source>No player range defined.</source>
-        <translation type="unfinished"></translation>
+        <translation>Диапазон количества игроков не задан.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="687"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="686"/>
         <source>Invalid range for players.</source>
-        <translation type="unfinished"></translation>
+        <translation>Недопустимый диапазон для игроков.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="695"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="694"/>
         <source>Invalid range for human players.</source>
-        <translation type="unfinished"></translation>
+        <translation>Недопустимый диапазон для игроков-людей.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="710"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="709"/>
         <source>Connection references non-existing zone(s): %1 - %2</source>
-        <translation type="unfinished"></translation>
+        <translation>В подключении указаны несуществующие зоны: %1 - %2</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="722"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="721"/>
         <source>Zone %1 has no connections.</source>
-        <translation type="unfinished"></translation>
+        <translation>Зона %1 не имеет подключений.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="746"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="745"/>
         <source>Player %1 must have exactly one player start zone (found %2).</source>
-        <translation type="unfinished"></translation>
+        <translation>У игрока %1 должна быть ровно одна стартовая зона (найдено: %2).</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="783"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="792"/>
         <source>Open template</source>
-        <translation type="unfinished">Открыть шаблон</translation>
+        <translation>Открыть шаблон</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="785"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="794"/>
         <source>VCMI templates(*.json)</source>
-        <translation type="unfinished">Шаблоны VCMI (*.json)</translation>
+        <translation>Шаблоны VCMI (*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="803"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="806"/>
+        <source>Failed to open template</source>
+        <translation>Не удалось открыть шаблон</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="820"/>
         <source>Save template</source>
-        <translation type="unfinished">Сохранить шаблон</translation>
+        <translation>Сохранить шаблон</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="804"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="821"/>
         <source>VCMI templates (*.json)</source>
-        <translation type="unfinished">Шаблоны VCMI (*.json)</translation>
+        <translation>Шаблоны VCMI (*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="943"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="984"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="954"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="995"/>
         <source>Enter Name</source>
-        <translation type="unfinished">Введите имя</translation>
+        <translation>Введите имя</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="943"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="984"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="954"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="995"/>
         <source>Name:</source>
-        <translation type="unfinished">Имя:</translation>
+        <translation>Имя:</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="950"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
         <source>Already existing!</source>
-        <translation type="unfinished">Уже существует!</translation>
+        <translation>Уже существует!</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="950"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
         <source>A template with this name is already existing.</source>
-        <translation type="unfinished">Шаблон с таким именем уже существует.</translation>
+        <translation>Шаблон с таким именем уже существует.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="967"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="978"/>
         <source>Too few templates!</source>
-        <translation type="unfinished"></translation>
+        <translation>Слишком мало шаблонов!</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="967"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="978"/>
         <source>At least one template should remain after removing.</source>
-        <translation type="unfinished">После удаления должен остаться хотя бы один шаблон.</translation>
+        <translation>После удаления должен остаться как минимум один шаблон.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1217"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1228"/>
         <source>Too few zones</source>
-        <translation type="unfinished"></translation>
+        <translation>Слишком мало зон</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1217"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1228"/>
         <source>Create at least two zones before adding a connection.</source>
-        <translation type="unfinished"></translation>
+        <translation>Создайте как минимум две зоны, прежде чем добавлять соединение.</translation>
     </message>
 </context>
 <context>
@@ -4533,12 +4960,12 @@ Guard: %3</source>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="194"/>
         <source>type</source>
-        <translation>Тип</translation>
+        <translation>тип</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="199"/>
         <source>qty</source>
-        <translation>Количество</translation>
+        <translation>кол-во</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="211"/>
@@ -4558,7 +4985,7 @@ Guard: %3</source>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="235"/>
         <source>Ok</source>
-        <translation>ОК</translation>
+        <translation>Ок</translation>
     </message>
 </context>
 <context>
@@ -4652,32 +5079,37 @@ Guard: %3</source>
         <translation>Влияет на ИИ</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.ui" line="166"/>
+        <location filename="../inspector/towneventdialog.ui" line="164"/>
+        <source>affects neutral town</source>
+        <translation>влияет на нейтральный город</translation>
+    </message>
+    <message>
+        <location filename="../inspector/towneventdialog.ui" line="173"/>
         <source>Resources</source>
         <translation>Ресурсы</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.ui" line="198"/>
+        <location filename="../inspector/towneventdialog.ui" line="205"/>
         <source>Buildings</source>
         <translation>Постройки</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.ui" line="219"/>
+        <location filename="../inspector/towneventdialog.ui" line="226"/>
         <source>Creatures</source>
         <translation>Существа</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.ui" line="258"/>
+        <location filename="../inspector/towneventdialog.ui" line="265"/>
         <source>OK</source>
-        <translation>ОК</translation>
+        <translation>Ок</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.cpp" line="175"/>
+        <location filename="../inspector/towneventdialog.cpp" line="176"/>
         <source>Creature level %1 / Creature level %1 Upgrade</source>
         <translation>Уровень существа %1 / Уровень существа %1 Улучшение</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.cpp" line="217"/>
+        <location filename="../inspector/towneventdialog.cpp" line="219"/>
         <source>Day %1 - %2</source>
         <translation>День %1 - %2</translation>
     </message>
@@ -4685,7 +5117,7 @@ Guard: %3</source>
 <context>
     <name>TownEventsDelegate</name>
     <message>
-        <location filename="../inspector/towneventswidget.cpp" line="190"/>
+        <location filename="../inspector/towneventswidget.cpp" line="192"/>
         <source>Day %1 - %2</source>
         <translation>День %1 - %2</translation>
     </message>
@@ -4713,12 +5145,12 @@ Guard: %3</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventswidget.cpp" line="110"/>
+        <location filename="../inspector/towneventswidget.cpp" line="112"/>
         <source>Day %1 - %2</source>
         <translation>День %1 - %2</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventswidget.cpp" line="131"/>
+        <location filename="../inspector/towneventswidget.cpp" line="133"/>
         <source>New event</source>
         <translation>Новое событие</translation>
     </message>
@@ -4728,17 +5160,17 @@ Guard: %3</source>
     <message>
         <location filename="../templateeditor/townhintselector.ui" line="14"/>
         <source>Select Town hints</source>
-        <translation type="unfinished">Выбрать подсказки по городам</translation>
+        <translation>Выбрать подсказки по городам</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.ui" line="20"/>
         <source>Town hints</source>
-        <translation type="unfinished">Подсказки по городам</translation>
+        <translation>Подсказки по городам</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="25"/>
         <source>Town hint Selector</source>
-        <translation type="unfinished">Выбор подсказок по городам</translation>
+        <translation>Выбор подсказок по городам</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="31"/>
@@ -4753,32 +5185,32 @@ Guard: %3</source>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="31"/>
         <source>Action</source>
-        <translation type="unfinished">Действие</translation>
+        <translation>Действие</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="34"/>
         <source>Like Zone</source>
-        <translation type="unfinished">Как зона</translation>
+        <translation>Как зона</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="35"/>
         <source>Not like zone (comma separated)</source>
-        <translation type="unfinished">Не как зона (через запятую)</translation>
+        <translation>Не как зона (через запятую)</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="36"/>
         <source>Related to zone terrain</source>
-        <translation type="unfinished">Связано с ландшафтом зоны</translation>
+        <translation>Связано с ландшафтом зоны</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="61"/>
         <source>Delete</source>
-        <translation type="unfinished">Удалить</translation>
+        <translation>Удалить</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="100"/>
         <source>Add</source>
-        <translation type="unfinished">Добавить</translation>
+        <translation>Добавить</translation>
     </message>
 </context>
 <context>
@@ -4865,18 +5297,18 @@ Guard: %3</source>
         <translation>Текст</translation>
     </message>
     <message>
-        <location filename="../mapsettings/translations.cpp" line="178"/>
-        <location filename="../mapsettings/translations.cpp" line="182"/>
+        <location filename="../mapsettings/translations.cpp" line="177"/>
+        <location filename="../mapsettings/translations.cpp" line="181"/>
         <source>Remove translation</source>
         <translation>Удалить перевод</translation>
     </message>
     <message>
-        <location filename="../mapsettings/translations.cpp" line="178"/>
+        <location filename="../mapsettings/translations.cpp" line="177"/>
         <source>Default language cannot be removed</source>
         <translation>Язык по умолчанию нельзя удалить</translation>
     </message>
     <message>
-        <location filename="../mapsettings/translations.cpp" line="182"/>
+        <location filename="../mapsettings/translations.cpp" line="181"/>
         <source>All existing text records for this language will be removed. Continue?</source>
         <translation>Все существующие текстовые записи для этого языка будут удалены. Продолжить?</translation>
     </message>
@@ -4887,42 +5319,42 @@ Guard: %3</source>
         <location filename="../templateeditor/treasureselector.ui" line="14"/>
         <location filename="../templateeditor/treasureselector.ui" line="20"/>
         <source>Select Treasures</source>
-        <translation type="unfinished">Выбрать сокровища</translation>
+        <translation>Выбрать сокровища</translation>
     </message>
     <message>
         <location filename="../templateeditor/treasureselector.cpp" line="27"/>
         <source>Treasure Selector</source>
-        <translation type="unfinished">Выбор сокровищ</translation>
+        <translation>Выбор сокровищ</translation>
     </message>
     <message>
         <location filename="../templateeditor/treasureselector.cpp" line="33"/>
         <source>Min</source>
-        <translation type="unfinished">Мин</translation>
+        <translation>Мин.</translation>
     </message>
     <message>
         <location filename="../templateeditor/treasureselector.cpp" line="33"/>
         <source>Max</source>
-        <translation type="unfinished">Макс</translation>
+        <translation>Макс.</translation>
     </message>
     <message>
         <location filename="../templateeditor/treasureselector.cpp" line="33"/>
         <source>Density</source>
-        <translation type="unfinished">Плотность</translation>
+        <translation>Плотность</translation>
     </message>
     <message>
         <location filename="../templateeditor/treasureselector.cpp" line="33"/>
         <source>Action</source>
-        <translation type="unfinished">Действие</translation>
+        <translation>Действие</translation>
     </message>
     <message>
         <location filename="../templateeditor/treasureselector.cpp" line="51"/>
         <source>Delete</source>
-        <translation type="unfinished">Удалить</translation>
+        <translation>Удалить</translation>
     </message>
     <message>
         <location filename="../templateeditor/treasureselector.cpp" line="66"/>
         <source>Add</source>
-        <translation type="unfinished">Добавить</translation>
+        <translation>Добавить</translation>
     </message>
 </context>
 <context>
@@ -4930,27 +5362,27 @@ Guard: %3</source>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="77"/>
         <source>Terrain Selector</source>
-        <translation type="unfinished">Выбор ландшафта</translation>
+        <translation>Выбор ландшафта</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="81"/>
         <source>Spell Selector</source>
-        <translation type="unfinished">Выбор заклинаний</translation>
+        <translation>Выбор заклинаний</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="85"/>
         <source>Artifact Selector</source>
-        <translation type="unfinished">Выбор артефактов</translation>
+        <translation>Выбор артефактов</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="89"/>
         <source>Skill Selector</source>
-        <translation type="unfinished">Выбор навыков</translation>
+        <translation>Выбор навыков</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="93"/>
         <source>Hero Type Selector</source>
-        <translation type="unfinished">Выбор типа героя</translation>
+        <translation>Выбор типа героя</translation>
     </message>
 </context>
 <context>
@@ -4988,7 +5420,7 @@ Guard: %3</source>
     <message>
         <location filename="../validator.cpp" line="91"/>
         <source>Object&apos;s %1 visitable position %2 is outside of the map bounds</source>
-        <translation type="unfinished"></translation>
+        <translation>Доступная для посещения позиция %2 объекта %1 находится за пределами границ карты</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="106"/>
@@ -4996,137 +5428,142 @@ Guard: %3</source>
         <translation>Объект %1 назначен неиграбельному игроку %2</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="151"/>
+        <location filename="../validator.cpp" line="159"/>
         <source>Spell scroll %1 doesn&apos;t have instance assigned and must be removed</source>
         <translation>Свиток заклинания %1 не имеет назначения и должен быть удалён</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="157"/>
+        <location filename="../validator.cpp" line="165"/>
         <source>Artifact %1 is prohibited by map settings</source>
         <translation>Артефакт %1 запрещён настройками карты</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="227"/>
+        <location filename="../validator.cpp" line="235"/>
         <source>Player %1 has no towns and heroes assigned</source>
         <translation>Игрок %1 не имеет городов и героев</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="119"/>
+        <location filename="../validator.cpp" line="127"/>
         <source>Prison %1 must be a NEUTRAL</source>
         <translation>Тюрьма %1 должна быть НЕЙТРАЛЬНОЙ</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="100"/>
         <source>Ownable object %1 is UNFLAGGABLE but must have NEUTRAL or player owner</source>
-        <translation type="unfinished">Объект %1 не может быть отмечен флагом, но должен принадлежать НЕЙТРАЛУ или игроку</translation>
+        <translation>Объект %1 не может быть отмечен флагом, но должен принадлежать НЕЙТРАЛУ или игроку</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="124"/>
+        <location filename="../validator.cpp" line="118"/>
+        <source>Hero %1 is placed in main town of player %2, which is set to generate hero at main town. Starting hero will not be generated</source>
+        <translation>Герой %1 размещается в главном городе игрока %2, для которого задана настройка появления героя в главном городе. Стартовый герой создан не будет</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="132"/>
         <source>Hero %1 must have an owner</source>
         <translation>Герой %1 должен иметь владельца</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="131"/>
+        <location filename="../validator.cpp" line="139"/>
         <source>Hero %1 is prohibited by map settings</source>
         <translation>Герой %1 запрещён настройками карты</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="134"/>
+        <location filename="../validator.cpp" line="142"/>
         <source>Hero %1 has duplicate on map</source>
         <translation>Герой %1 дублируется на карте</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="137"/>
+        <location filename="../validator.cpp" line="145"/>
         <source>Hero %1 has an empty type and must be removed</source>
         <translation>Герой %1 имеет пустой тип и должен быть удалён</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="148"/>
+        <location filename="../validator.cpp" line="156"/>
         <source>Spell scroll %1 is prohibited by map settings</source>
         <translation>Свиток заклинания %1 запрещён настройками карты</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="166"/>
+        <location filename="../validator.cpp" line="174"/>
         <source>A witch hut at x: %1 y: %2 on %3 layer holds an invalid reward.</source>
-        <translation type="unfinished"></translation>
+        <translation>Хижина ведьмы в точке x: %1, y: %2 на уровне %3 содержит недопустимую награду.</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="171"/>
+        <location filename="../validator.cpp" line="179"/>
         <source>A witch hut at x: %1 y: %2 on %3 cannot be validated by the editor.</source>
-        <translation type="unfinished"></translation>
+        <translation>Хижину ведьмы в точке x: %1, y: %2 в %3 не удается проверить в редакторе.</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="184"/>
+        <location filename="../validator.cpp" line="192"/>
         <source>A scholar at x: %1 y: %2 on layer %3 holds an invalid reward.</source>
-        <translation type="unfinished"></translation>
+        <translation>Учёный в точке x: %1, y: %2 на слое %3 содержит некорректную награду.</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="190"/>
+        <location filename="../validator.cpp" line="198"/>
         <source>A scholar at x: %1 y: %2 on layer %3 grants a reward prohibited by map setting. Is it intentional?</source>
-        <translation type="unfinished"></translation>
+        <translation>Учёный в точке x: %1, y: %2 на слое %3 предоставляет награду, запрещённую настройками карты. Так задумано?</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="196"/>
+        <location filename="../validator.cpp" line="204"/>
         <source>A scholar at x: %1 y: %2 on layer %3 cannot be validated by the editor.</source>
-        <translation type="unfinished"></translation>
+        <translation>Учёного в точке x: %1, y: %2 на слое %3 не удаётся проверить в редакторе.</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="207"/>
+        <location filename="../validator.cpp" line="215"/>
         <source>A shrine at x: %1 y: %2 on layer %3 holds an invalid spell.</source>
-        <translation type="unfinished"></translation>
+        <translation>Святилище в точке x: %1, y: %2 на слое %3 содержит недопустимое заклинание.</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="213"/>
+        <location filename="../validator.cpp" line="221"/>
         <source>A shrine at x: %1 y: %2 on layer %3 grants a spell prohibited by map setting. Is it intentional?</source>
-        <translation type="unfinished"></translation>
+        <translation>Святилище в точке x: %1, y: %2 на слое %3 дарует заклинание, запрещённое настройками карты. Так задумано?</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="229"/>
+        <location filename="../validator.cpp" line="237"/>
         <source>Player %1 doesn&apos;t have any starting town</source>
         <translation>Игрок %1 не имеет стартового города</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="235"/>
+        <location filename="../validator.cpp" line="243"/>
         <source>Map name is not specified</source>
         <translation>Имя карты не указано</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="237"/>
+        <location filename="../validator.cpp" line="245"/>
         <source>Map description is not specified</source>
         <translation>Описание карты не указано</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="254"/>
+        <location filename="../validator.cpp" line="262"/>
         <source>defeat a specific hero</source>
-        <translation type="unfinished"></translation>
+        <translation>победить определённого героя</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="255"/>
+        <location filename="../validator.cpp" line="263"/>
         <source>lose a specific hero</source>
-        <translation type="unfinished"></translation>
+        <translation>потерять конкретного героя</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="258"/>
+        <location filename="../validator.cpp" line="266"/>
         <source>hero placeholder</source>
-        <translation type="unfinished"></translation>
+        <translation>заполнитель героя</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="260"/>
+        <location filename="../validator.cpp" line="268"/>
         <source>Triggered event &apos;%1&apos; uses %2 condition targeting %3 at %4. This setup is unusual and should be avoided; map will stay playable, but the condition remains unresolved unless placeholder replacement is supported.</source>
-        <translation type="unfinished"></translation>
+        <translation>В событии «%1» используется условие «%2», направленное на «%3» в «%4». Такая конфигурация необычна, её следует избегать; карта останется работоспособной, однако условие останется неразрешённым, если только не предусмотрена замена заполнителей (плейсхолдеров).</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="328"/>
+        <location filename="../validator.cpp" line="336"/>
         <source>The map is valid and has no issues.</source>
-        <translation type="unfinished">Карта корректна и не содержит ошибок.</translation>
+        <translation>Карта корректна и не содержит ошибок.</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="273"/>
+        <location filename="../validator.cpp" line="281"/>
         <source>Exception occurs during validation: %1</source>
         <translation>Произошла ошибка при проверке: %1</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="277"/>
+        <location filename="../validator.cpp" line="285"/>
         <source>Unknown exception occurs during validation</source>
         <translation>Произошла неизвестная ошибка при проверке</translation>
     </message>
@@ -5206,12 +5643,12 @@ Guard: %3</source>
     <message>
         <location filename="../mapsettings/victoryconditions.cpp" line="51"/>
         <source>Capture all mines</source>
-        <translation type="unfinished"></translation>
+        <translation>Захватите все мины</translation>
     </message>
     <message>
         <location filename="../mapsettings/victoryconditions.cpp" line="454"/>
         <source>Any town</source>
-        <translation type="unfinished">Любой город</translation>
+        <translation>Любой город</translation>
     </message>
 </context>
 <context>
@@ -5284,7 +5721,7 @@ Guard: %3</source>
     <message>
         <location filename="../windownewmap.ui" line="300"/>
         <source>Levels</source>
-        <translation type="unfinished">Уровни</translation>
+        <translation>Уровни</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="398"/>
@@ -5307,27 +5744,27 @@ Guard: %3</source>
     <message>
         <location filename="../windownewmap.ui" line="253"/>
         <source>Standard size</source>
-        <translation type="unfinished">Стандартный размер</translation>
+        <translation>Стандартный размер</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="278"/>
         <source>Custom size</source>
-        <translation type="unfinished">Пользовательский размер</translation>
+        <translation>Пользовательский размер</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="326"/>
         <source>Layer</source>
-        <translation type="unfinished"></translation>
+        <translation>Слой</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="458"/>
         <source>Humans</source>
-        <translation type="unfinished">Люди</translation>
+        <translation>Люди</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="521"/>
         <source>Computers</source>
-        <translation type="unfinished">Компьютеры</translation>
+        <translation>Компьютеры</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="587"/>
@@ -5353,7 +5790,7 @@ Guard: %3</source>
     <message>
         <location filename="../windownewmap.ui" line="727"/>
         <source>Water content</source>
-        <translation>Вода</translation>
+        <translation>Состав воды</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="788"/>
@@ -5404,7 +5841,7 @@ Guard: %3</source>
     <message>
         <location filename="../windownewmap.ui" line="1077"/>
         <source>OK</source>
-        <translation>ОК</translation>
+        <translation>Ок</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="1096"/>
@@ -5412,62 +5849,132 @@ Guard: %3</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="310"/>
+        <location filename="../windownewmap.cpp" line="311"/>
         <source>No template</source>
         <translation>Без шаблона</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="310"/>
+        <location filename="../windownewmap.cpp" line="311"/>
         <source>No template for parameters specified. Random map cannot be generated.</source>
         <translation>Шаблон для указанных параметров отсутствует. Случайная карта не может быть создана.</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="332"/>
+        <location filename="../windownewmap.cpp" line="333"/>
         <source>RMG failure</source>
         <translation>Ошибка генерации случайной карты</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="360"/>
+        <location filename="../windownewmap.cpp" line="361"/>
         <source>Multilevel support</source>
-        <translation type="unfinished">Поддержка многоуровневости</translation>
+        <translation>Поддержка многоуровневости</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="360"/>
+        <location filename="../windownewmap.cpp" line="361"/>
         <source>Multilevel support is highly experimental yet. Expect issues.</source>
-        <translation type="unfinished">Поддержка многоуровневости пока крайне экспериментальна. Возможны проблемы.</translation>
+        <translation>Поддержка многоуровневости пока крайне экспериментальна. Возможны проблемы.</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="484"/>
+        <location filename="../windownewmap.cpp" line="485"/>
         <source>[default]</source>
-        <translation type="unfinished">[по умолчанию]</translation>
+        <translation>[по умолчанию]</translation>
     </message>
 </context>
 <context>
     <name>main</name>
     <message>
-        <location filename="../mainwindow.cpp" line="186"/>
+        <location filename="../mainwindow.cpp" line="180"/>
         <source>Filepath of the map to open.</source>
         <translation>Путь к файлу карты для открытия.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="189"/>
+        <location filename="../mainwindow.cpp" line="183"/>
         <source>Extract original H3 archives into a separate folder.</source>
-        <translation>Распаковать архивы оригинальных Героев III в отдельную папку.</translation>
+        <translation>Распаковать архивы оригинальной «Герои III» в отдельный каталог.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="190"/>
+        <location filename="../mainwindow.cpp" line="184"/>
         <source>From an extracted archive, it Splits TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 and Un44 into individual PNG&apos;s.</source>
         <translation>Разделение в распакованном архиве TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 и Un44 на отдельные PNG.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="191"/>
+        <location filename="../mainwindow.cpp" line="185"/>
         <source>From an extracted archive, Converts single Images (found in Images folder) from .pcx to png.</source>
         <translation>Преобразование в расспакованном архиве изображений .pcx в .png.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="192"/>
+        <location filename="../mainwindow.cpp" line="186"/>
         <source>Delete original files, for the ones split / converted.</source>
         <translation>Удалить оригиналы для преобразованных файлов.</translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="49"/>
+        <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="50"/>
+        <source>Random map template (id, name, or substring).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="51"/>
+        <source>Map width in tiles. Must be given together with --height.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="52"/>
+        <source>Map height in tiles. Must be given together with --width.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="53"/>
+        <source>Number of map levels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="54"/>
+        <source>Human-or-CPU player count.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="55"/>
+        <source>Computer-only player count.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="56"/>
+        <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="57"/>
+        <source>Monster strength: random, weak, normal, strong.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="58"/>
+        <source>RNG seed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="59"/>
+        <source>Run the random map generator on one thread.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="60"/>
+        <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="61"/>
+        <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="421"/>
+        <source>Generate a random map without opening the editor window.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

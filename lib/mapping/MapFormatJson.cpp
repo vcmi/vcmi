@@ -39,7 +39,6 @@
 #include "../spells/CSpellHandler.h"
 #include "../json/JsonUtils.h"
 #include "../texts/Languages.h"
-#include "../texts/CGeneralTextHandler.h"
 #include "../texts/TextOperations.h"
 
 class MapObjectResolver: public IInstanceResolver
@@ -266,7 +265,7 @@ CMapFormatJson::CMapFormatJson():
 
 TerrainId CMapFormatJson::getTerrainByCode(const std::string & code)
 {
-	for(const auto & object : LIBRARY->terrainTypeHandler->objects)
+	for(const auto & object : LIBRARY->terrainTypeHandler->getObjects())
 	{
 		if(object->shortIdentifier == code)
 			return object->getId();
@@ -276,7 +275,7 @@ TerrainId CMapFormatJson::getTerrainByCode(const std::string & code)
 
 RiverId CMapFormatJson::getRiverByCode(const std::string & code)
 {
-	for(const auto & object : LIBRARY->riverTypeHandler->objects)
+	for(const auto & object : LIBRARY->riverTypeHandler->getObjects())
 	{
 		if (object->shortIdentifier == code)
 			return object->getId();
@@ -286,7 +285,7 @@ RiverId CMapFormatJson::getRiverByCode(const std::string & code)
 
 RoadId CMapFormatJson::getRoadByCode(const std::string & code)
 {
-	for(const auto & object : LIBRARY->roadTypeHandler->objects)
+	for(const auto & object : LIBRARY->roadTypeHandler->getObjects())
 	{
 		if (object->shortIdentifier == code)
 			return object->getId();
@@ -407,6 +406,8 @@ void CMapFormatJson::serializeHeader(JsonSerializeFormat & handler)
 
 	//todo: support arbitrary percentage
 	handler.serializeEnum("difficulty", mapHeader->difficulty, HeaderDetail::difficultyMap);
+
+	mapHeader->allowedDifficulties.serializeJson(handler, "allowedDifficulties");
 
 	serializePlayerInfo(handler);
 
@@ -900,6 +901,23 @@ void CMapLoaderJson::readScript()
 	map->scriptSource = std::string(reinterpret_cast<char *>(data.first.get()), data.second);
 }
 
+static ModCompatibilityInfo parseMods(const JsonNode & header)
+{
+	if(!header["mods"].isStruct())
+		return ModVerificationInfo::jsonDeserializeList(header["mods"]);
+
+	// maps saved before 1.3 list only identifiers of required mods, without versions
+	ModCompatibilityInfo result;
+	for(const auto & modID : header["mods"]["allOf"].Vector())
+		result[modID.String()].name = modID.String();
+	return result;
+}
+
+ModCompatibilityInfo CMapLoaderJson::readMods()
+{
+	return parseMods(getFromArchive(HEADER_FILE_NAME));
+}
+
 void CMapLoaderJson::readHeader(const bool complete)
 {
 	//do not use map field here, use only mapHeader
@@ -935,8 +953,7 @@ void CMapLoaderJson::readHeader(const bool complete)
 
 	mapHeader->version = EMapFormat::VCMI;//todo: new version field
 
-	//loading mods
-	mapHeader->mods = ModVerificationInfo::jsonDeserializeList(header["mods"]);
+	mapHeader->mods = parseMods(header);
 
 	auto getLevel = [](const std::string& name) -> int {
 		if (name == "surface")
@@ -1177,17 +1194,17 @@ void CMapLoaderJson::MapObjectLoader::construct()
 
 	configuration.setModScope(ModScope::scopeGame());
 
-	auto handler = LIBRARY->objtypeh->getHandlerFor(*LIBRARY->identifiers(), ModScope::scopeMap(), typeName, subtypeName);
+	auto & handler = LIBRARY->objtypeh->getHandlerFor(*LIBRARY->identifiers(), ModScope::scopeMap(), typeName, subtypeName);
 
 	auto appearance = std::make_shared<ObjectTemplate>();
 
-	appearance->id = Obj(handler->getIndex());
-	appearance->subid = handler->getSubIndex();
+	appearance->id = Obj(handler.getIndex());
+	appearance->subid = handler.getSubIndex();
 	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
 	appearance->readJson(configuration["template"], resolver, false);
 
 	// Will be destroyed soon and replaced with shared template
-	instance = handler->create(owner->map->cb, appearance);
+	instance = handler.create(owner->map->cb, appearance);
 
 	instance->instanceName = instanceName;
 	instance->setAnchorPos(pos);
@@ -1304,46 +1321,18 @@ void CMapLoaderJson::readTranslations()
 	{
 		std::string actualMapName = TextOperations::convertMapName(mapName);
 
-		std::string preferredLanguage = CGeneralTextHandler::getPreferredLanguage();
-		std::string baseLanguage = Languages::getLanguageOptions(Languages::ELanguages::ENGLISH).identifier;
-
-		// Determine base language from translations with most strings
-		int maxStrings = 0;
 		for(auto & translation : translationsFromFile.Struct())
 		{
-			if(translation.second.isStruct() && translation.second.Struct().size() > maxStrings)
-			{
-				maxStrings = translation.second.Struct().size();
-				baseLanguage = translation.first;
-			}
-		}
-
-		// Load base language translations
-		if(translationsFromFile.Struct().count(baseLanguage))
-		{
-			for(auto & str : translationsFromFile[baseLanguage].Struct())
+			for(auto & str : translation.second.Struct())
 			{
 				// Keys in JSON don't have map name (e.g. "header.name"), add map name when registering: map.<mapName>.<identifier>
 				TextIdentifier fullIdentifier = runningInMapEditor
 					? TextIdentifier(str.first)
 					: TextIdentifier("map", actualMapName, str.first);
-				mapRegisterLocalizedString("map", *mapHeader, fullIdentifier, str.second.String(), baseLanguage);
+				mapHeader->translations.Struct()[translation.first].Struct()[fullIdentifier.get()].String() = str.second.String();
 			}
 		}
-
-		// Load preferred language (if different)
-		if(preferredLanguage != baseLanguage && translationsFromFile.Struct().count(preferredLanguage))
-		{
-			JsonNode translationOverrides;
-			for(auto & str : translationsFromFile[preferredLanguage].Struct())
-			{
-				TextIdentifier fullIdentifier = runningInMapEditor
-					? TextIdentifier(str.first)
-					: TextIdentifier("map", actualMapName, str.first);
-				translationOverrides.Struct()[fullIdentifier.get()].String() = str.second.String();
-			}
-			mapHeader->texts->loadTranslationOverrides("map", preferredLanguage, translationOverrides);
-		}
+		mapHeader->registerMapStrings();
 	}
 }
 

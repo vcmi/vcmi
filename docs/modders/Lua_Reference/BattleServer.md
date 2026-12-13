@@ -1,6 +1,6 @@
 # BattleServer
 
-The authoritative battle mutation interface. Available only to scripts running on the server: spawn or remove battle units, move them, deal damage, alter bonuses, drop obstacles, append to the combat log, draw from the seeded RNG. Every call emits a network pack so clients receive the resulting state change.
+The authoritative battle mutation interface. Available only to scripts running on the server: spawn or remove battle units, move them, deal damage, alter bonuses, drop obstacles, append to the battle log, draw from the seeded RNG. Every call emits a network pack so clients receive the resulting state change.
 
 ### addUnit
 
@@ -135,9 +135,19 @@ Rolls the same chance many times over and returns how many succeeded. Use this r
 
 - returns `integer` — How many of them succeeded.
 
+### rollAbility
+
+Rolls a chance-based ability of a unit. Use this instead of `rngInt` for abilities that trigger with a percentage chance - it draws from the per-army biased sequence.
+
+- param `battle`: [`Battle`](Battle.md) — Battle the acting unit fights in.
+- param `actor`: [`Unit`](Unit.md) — Unit whose ability is being rolled.
+- param `percentageChance`: `integer` — Chance to succeed, in percent.
+
+- returns `boolean` — True if the ability triggers.
+
 ### rollCombatAbility
 
-Rolls a chance-based combat ability. Use this rather than `rngInt` for abilities that trigger with a percentage chance - it draws from the per-army biased sequence
+Deprecated, renamed to `rollAbility`.
 
 - param `battle`: [`Battle`](Battle.md) — Battle the acting unit fights in.
 - param `actor`: [`Unit`](Unit.md) — Unit whose ability is being rolled.
@@ -147,7 +157,7 @@ Rolls a chance-based combat ability. Use this rather than `rngInt` for abilities
 
 ### castSpell
 
-Casts a spell as a passive ability of the caster: announces it so that clients play its animation and sound, filters the targets through the spell's own immunity rules, and applies its effects with the given magnitude. Casting this way never fires a combat event, so a script that casts cannot re-enter itself.
+Casts a spell as a passive ability of the caster: announces it so that clients play its animation and sound, filters the targets through the spell's own immunity rules, and applies its effects with the given magnitude. Casting this way never fires a battle event, so a script that casts cannot re-enter itself.
 
 - param `battle`: [`Battle`](Battle.md) — Battle the spell is cast in.
 - param `caster`: [`Unit`](Unit.md) — Unit whose ability casts the spell.

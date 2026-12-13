@@ -243,31 +243,31 @@
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="428"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="574"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="573"/>
         <source>Uninstall</source>
         <translation>Eltávolítás</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="459"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="564"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="563"/>
         <source>Enable</source>
         <translation>Engedélyezés</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="490"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="559"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="558"/>
         <source>Disable</source>
         <translation>Letiltás</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="397"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="579"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="578"/>
         <source>Update</source>
         <translation>Frissítés</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="521"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="569"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="568"/>
         <source>Install</source>
         <translation>Telepítés</translation>
     </message>
@@ -287,169 +287,159 @@
         <translation>Megszakítás</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="355"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="361"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="352"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="358"/>
         <source>Installed version</source>
         <translation>Telepített verzió</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="356"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="363"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="353"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="360"/>
         <source>Latest version</source>
         <translation>Legújabb verzió</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="367"/>
         <source>Size</source>
-        <translation>Méret</translation>
+        <translation type="vanished">Méret</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="370"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="369"/>
         <source>Download size</source>
         <translation>Letöltési méret</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="372"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="371"/>
         <source>Authors</source>
         <translation>Szerzők</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="375"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="374"/>
         <source>License</source>
         <translation>Licenc</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="378"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="377"/>
         <source>Contact</source>
         <translation>Kapcsolat</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="393"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="391"/>
         <source>Compatibility</source>
         <translation>Kompatibilitás</translation>
     </message>
     <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="393"/>
         <location filename="../modManager/cmodlistview_moc.cpp" line="395"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="403"/>
         <source>Required VCMI version</source>
         <translation>Szükséges VCMI-verzió</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="401"/>
         <source>Supported VCMI version</source>
-        <translation>Támogatott VCMI-verzió</translation>
+        <translation type="vanished">Támogatott VCMI-verzió</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="401"/>
         <source>please upgrade mod</source>
-        <translation>frissítse a modot</translation>
+        <translation type="vanished">frissítse a modot</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="217"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1183"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1188"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="216"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1200"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1205"/>
         <source>mods repository index</source>
         <translation>modtároló-index</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="381"/>
         <source>Git-Repository</source>
-        <translation>GitHub-tároló</translation>
+        <translation type="vanished">GitHub-tároló</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="384"/>
         <source>GitHub-Stars</source>
-        <translation>GitHub-csillagok</translation>
+        <translation type="vanished">GitHub-csillagok</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="403"/>
         <source>or newer</source>
-        <translation>vagy újabb</translation>
+        <translation type="vanished">vagy újabb</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="406"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="397"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="399"/>
         <source>Supported VCMI versions</source>
         <translation>Támogatott VCMI-verziók</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="422"/>
         <source>Languages</source>
-        <translation>Nyelvek</translation>
+        <translation type="vanished">Nyelvek</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="434"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="429"/>
         <source>Required mods</source>
         <translation>Szükséges modok</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="435"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="430"/>
         <source>Conflicting mods</source>
         <translation>Ütköző modok</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="437"/>
         <source>This mod cannot be enabled because it translates into a different language.</source>
-        <translation>Ez a mod nem engedélyezhető, mert egy másik nyelvre fordít a beállított helyett.</translation>
+        <translation type="vanished">Ez a mod nem engedélyezhető, mert egy másik nyelvre fordít a beállított helyett.</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="438"/>
         <source>This mod can not be enabled because the following dependencies are not present</source>
-        <translation>Ez a mod nem engedélyezhető, mert a következő függőségei hiányoznak</translation>
+        <translation type="vanished">Ez a mod nem engedélyezhető, mert a következő függőségei hiányoznak</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="439"/>
         <source>This mod can not be installed because the following dependencies are not present</source>
-        <translation>Ez a mod nem telepíthető, mert a következő függőségei hiányoznak</translation>
+        <translation type="vanished">Ez a mod nem telepíthető, mert a következő függőségei hiányoznak</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="440"/>
         <source>This is a submod and it cannot be installed or uninstalled separately from its parent mod</source>
-        <translation>Ez egy almod, amely nem telepíthető vagy távolítható el külön az alapmodtól</translation>
+        <translation type="vanished">Ez egy almod, amely nem telepíthető vagy távolítható el külön az alapmodtól</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="459"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="457"/>
         <source>Notes</source>
         <translation>Jegyzetek</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="541"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="540"/>
         <source>Context menu</source>
         <translation>Helyi menü</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="584"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="583"/>
         <source>Open directory</source>
         <translation>Könyvtár megnyitása</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="589"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="588"/>
         <source>Open repository</source>
         <translation>Tároló megnyitása</translation>
     </message>
     <message numerus="yes">
-        <location filename="../modManager/cmodlistview_moc.cpp" line="886"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="885"/>
         <source>Downloading %n mods. %p% (%v MB out of %m MB) finished</source>
         <translation>
             <numerusform>%n mod letöltése. %p% (%m MB / %v MB) kész</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="888"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="887"/>
         <source>Downloading %1. %p% (%v MB out of %m MB) finished</source>
         <translation>Letöltés: %1. %p% (%v MB / %m MB) kész</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="923"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="922"/>
         <source>Extracting content.zip (%1/%2) for %3</source>
         <translation>Tartalom kibontása .zip fájlból (%1/%2) a(z) %3 számára</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="930"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="929"/>
         <source>Download failed</source>
         <translation>Letöltési hiba</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="931"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="930"/>
         <source>Unable to download all files.
 
 Encountered errors:
@@ -470,7 +460,7 @@ Install successfully downloaded?</source>
 Sikeresen letöltött telepítés?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1156"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1165"/>
         <source>Failed to install file %1.
 Reason: %2.
 Please report this issue to developers</source>
@@ -479,69 +469,69 @@ Ok: %2.
 Jelezze ezt a problémát a fejlesztőknek</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1259"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1283"/>
         <source>Installing Heroes Chronicles</source>
         <translation>Heroes Chronicles telepítése</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1291"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1315"/>
         <source>Extracting error!</source>
         <translation>Kicsomagolási hiba!</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1293"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1317"/>
         <source>Invalid file selected</source>
         <translation>Érvénytelen fájl lett kiválasztva</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1293"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1317"/>
         <source>You have to select a Heroes Chronicles installer file!</source>
         <translation>Ki kell választania egy Heroes Chronicles telepítőfájlt!</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1425"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1449"/>
         <source>Save exists</source>
         <translation>A mentés már létezik</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1426"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1450"/>
         <source>Save &apos;%1&apos; already exists. Do you want to overwrite it?</source>
         <translation>A(z) „%1” mentés már létezik. Felülírja?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1446"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1470"/>
         <source>Failed to import saves from %1.
 Reason: %2</source>
         <translation>Nem sikerült importálni a mentéseket innen: %1
 Ok: %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1459"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1483"/>
         <source>Success</source>
         <translation>Kész</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1459"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1483"/>
         <source>Imported %1 save files</source>
         <translation>%1 mentési fájl importálva</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1499"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1521"/>
         <source>Installing mod %1</source>
         <translation>A(z) %1 nevű mod telepítése</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1530"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1552"/>
         <source>%1 requires: %2</source>
         <translation>A(z) %1 modnak szüksége van erre: %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1533"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1555"/>
         <source>Failed to enable mod</source>
         <translation>Nem sikerült engedélyezni a modot</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1534"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1556"/>
         <source>One or more installed mods could not be enabled:
 
 %1</source>
@@ -550,12 +540,12 @@ Ok: %2</translation>
 %1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1548"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1570"/>
         <source>Mods disabled</source>
         <translation>A modok le vannak tiltva</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1549"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1571"/>
         <source>Following mods were disabled due to changes in installed mods:
 
 %1</source>
@@ -564,58 +554,143 @@ Ok: %2</translation>
 %1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1616"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1644"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1632"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1660"/>
         <source>Map exists</source>
         <translation>A térkép már létezik</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1616"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1644"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1632"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1660"/>
         <source>Map &apos;%1&apos; already exists. Do you want to overwrite it?</source>
         <translation>A(z) „%1” nevű térkép már létezik. Felül szeretné írni?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1062"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1071"/>
         <source>Yes to All</source>
         <translation>Igen az összeset</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1063"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1072"/>
         <source>No to All</source>
         <translation>Nem mindre</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1663"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1679"/>
         <source>Import complete</source>
         <translation>Adatok importálása kész</translation>
     </message>
     <message numerus="yes">
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1663"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1679"/>
         <source>%n map(s) successfully imported.</source>
         <translation>
             <numerusform>%n térkép sikeresen importálva lett.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1799"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1815"/>
         <source>Uninstall mod</source>
         <translation>Mod eltávolítása</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1799"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1815"/>
         <source>Are you sure you want to uninstall %1?</source>
         <translation>Biztosan eltávolítja a(z) %1 nevű modot?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1156"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1446"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1666"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1165"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1470"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1682"/>
         <source>Import failed</source>
         <translation>Nem sikerült importálni az adatokat</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="932"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="363"/>
+        <source>Last updated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="366"/>
+        <source>Installed size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="381"/>
+        <source>GitHub repository</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="384"/>
+        <source>GitHub stars</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="391"/>
+        <source>Not compatible with this VCMI version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="395"/>
+        <source>%1 or newer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="397"/>
+        <source>up to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="399"/>
+        <source>%1 - %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="411"/>
+        <source>%1, complete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="413"/>
+        <source>%1, %2% translated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="415"/>
+        <source>%1, available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="417"/>
+        <source>Translation</source>
+        <translation type="unfinished">Fordítás</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="432"/>
+        <source>This translation cannot be enabled because it is for a different language than the one selected in settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="433"/>
+        <source>This mod cannot be enabled because these required mods are missing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="434"/>
+        <source>This mod cannot be installed because these required mods are missing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="435"/>
+        <source>This is a submod. It cannot be installed or uninstalled separately from its parent mod.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="451"/>
+        <source>This mod failed automatic validation and may not work correctly.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="931"/>
         <source>
 
 Process successfully downloaded files?</source>
@@ -624,7 +699,7 @@ Process successfully downloaded files?</source>
 Sikeresen letöltött fájlok feldolgozása?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1000"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1009"/>
         <source>VCMI could not confirm that it is connected to the real download server.
 
 This usually happens on older systems, such as Windows 7, that are missing recent security updates.
@@ -641,80 +716,79 @@ Ugyanakkor az is előfordulhat, hogy valaki manipulálja az internetkapcsolatát
 Szeretné kikapcsolni ezt az ellenőrzést, és újra megpróbálni? A funkciót bármikor visszakapcsolhatja az indítóprogram beállításaiban az „SSL-hibák figyelmen kívül hagyása” beállítás bekapcsolásával.</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1007"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1016"/>
         <source>Unable to verify download server</source>
         <translation>Nem sikerült ellenőrizni a letöltési kiszolgálót</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1666"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1682"/>
         <source>Failed to import the following maps:
 %1</source>
         <translation>Nem sikerült importálni a következő térképeket:
 %1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1696"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1712"/>
         <source>Operation failed</source>
         <translation>Művelet sikertelen</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1697"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1713"/>
         <source>Encountered errors:
 </source>
         <translation>Hibák::
 </translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1749"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1765"/>
         <source>screenshots</source>
         <translation>képernyőképek</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1755"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1771"/>
         <source>Screenshot %1</source>
         <translation>Képernyőkép %1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="338"/>
         <source>Mod is incompatible</source>
-        <translation>A mod inkompatibilis</translation>
+        <translation type="vanished">A mod inkompatibilis</translation>
     </message>
 </context>
 <context>
     <name>CSettingsView</name>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="166"/>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="129"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="130"/>
         <source>Off</source>
         <translation>Kikapcsolva</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="420"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="437"/>
         <source>Artificial Intelligence</source>
         <translation>Mesterséges Intelligencia</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="589"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="606"/>
         <source>Interface Scaling</source>
         <translation>Felület nagyítása</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1362"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1408"/>
         <source>Neutral AI in battles</source>
         <translation>Semleges MI a csatákban</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="938"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="955"/>
         <source>Enemy AI in battles</source>
         <translation>Ellenséges MI a csatákban</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="975"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="992"/>
         <source>Additional repository</source>
         <translation>További tároló</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="476"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="493"/>
         <source>Adventure Map Allies</source>
         <translation>Kalandtérkép-szövetségesek</translation>
     </message>
@@ -724,69 +798,69 @@ Szeretné kikapcsolni ezt az ellenőrzést, és újra megpróbálni? A funkciót
         <translation>Online előcsarnok portja</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1227"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1273"/>
         <source>Autocombat AI in battles</source>
         <translation>Automatikus csata MI a csatákban</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="348"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="365"/>
         <source>Sticks Sensitivity</source>
         <translation>Karok érzékenysége</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1274"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1320"/>
         <source>Automatic (Linear)</source>
         <translation>Automatikus (lineáris)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="754"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="771"/>
         <source>Haptic Feedback</source>
         <translation>Visszajelzés érintésre</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="909"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="926"/>
         <source>Software Cursor</source>
         <translation>Szoftveres kurzor</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="520"/>
-        <location filename="../settingsView/csettingsview_moc.ui" line="675"/>
-        <location filename="../settingsView/csettingsview_moc.ui" line="922"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="537"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="692"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="939"/>
         <source>Automatic</source>
         <translation>Automatikus</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="334"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="351"/>
         <source>Mods Validation</source>
         <translation>Modok ellenőrzése</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1412"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1458"/>
         <source>Config editor</source>
         <translation>Konfigurációszerkesztő</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="466"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="483"/>
         <source>Open editor</source>
         <translation>Szerkesztő megnyitása</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="525"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="542"/>
         <source>None</source>
         <translation>Nincs</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="530"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="547"/>
         <source>xBRZ x2</source>
         <translation>xBRZ x2</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="540"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="557"/>
         <source>xBRZ x3</source>
         <translation>xBRZ x3</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="550"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="567"/>
         <source>xBRZ x4</source>
         <translation>xBRZ x4</translation>
     </message>
@@ -796,22 +870,22 @@ Szeretné kikapcsolni ezt az ellenőrzést, és újra megpróbálni? A funkciót
         <translation>Teljes</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="945"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="962"/>
         <source>Allow portrait mode</source>
         <translation>Álló mód engedélyezése</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1066"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1083"/>
         <source>Use scalable fonts</source>
         <translation>Átméretezhető betűtípusok használata</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1369"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1415"/>
         <source>Online Lobby address</source>
         <translation>Online előcsarnok címe</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="699"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="716"/>
         <source>Handle back as right mouse button</source>
         <translation>Vissza gomb jobbgombként kezelése</translation>
     </message>
@@ -821,17 +895,16 @@ Szeretné kikapcsolni ezt az ellenőrzést, és újra megpróbálni? A funkciót
         <translation>Kurzorméretezés</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="988"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1005"/>
         <source>Scalable</source>
         <translation>Méretezhető</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="620"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="637"/>
         <source>Miscellaneous</source>
         <translation>Egyebek</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1470"/>
         <source>Select a display mode for the game
 
 Windowed - the game will run inside a window that covers part of your screen.
@@ -839,7 +912,7 @@ Windowed - the game will run inside a window that covers part of your screen.
 Borderless Windowed Mode - the game will run in a full-screen window, matching your screen&apos;s resolution.
 
 Fullscreen Exclusive Mode - the game will cover the entirety of your screen and will use selected resolution.</source>
-        <translation>Válasszon megjelenítési módot a játékhoz
+        <translation type="vanished">Válasszon megjelenítési módot a játékhoz
 
 Ablakos - a játék egy ablakban fut, amely csak a képernyő egy részét foglalja el.
 
@@ -848,17 +921,17 @@ Keret nélküli teljes képernyő - a játék teljes képernyős ablakban fut, a
 Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az Ön által kiválasztott felbontást használja.</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="344"/>
         <source>Font Scaling (experimental)</source>
         <translation>Betűméretezés (kísérleti)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1047"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1064"/>
         <source>Original</source>
         <translation>Eredeti</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="744"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="761"/>
         <source>Upscaling Filter</source>
         <translation>Felméretezési szűrő</translation>
     </message>
@@ -868,97 +941,133 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation>Alap</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="385"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
+        <source>On-screen keyboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
+        <source>Open Android settings to allow the on-screen keyboard while a physical keyboard is connected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="330"/>
+        <source>Open keyboard settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="402"/>
         <source>Ignore mute switch</source>
         <translation>Némításkapcsoló figyelmen kívül hagyása</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="437"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="454"/>
         <source>Full mod extraction</source>
         <translation>Mod teljes kibontása</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="497"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="514"/>
         <source>Sharpening strength for the xBRZ + Sharpen upscaling filters</source>
         <translation>xBRZ élesség-erősítés és élességnövelő szűrők</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="535"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="552"/>
         <source>xBRZ x2 + Sharpen</source>
         <translation>xBRZ x2 és Sharpen</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="545"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="562"/>
         <source>xBRZ x3 + Sharpen</source>
         <translation>xBRZ x2 és Sharpen</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="555"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="572"/>
         <source>xBRZ x4 + Sharpen</source>
         <translation>xBRZ x4 és Sharpen</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="630"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="647"/>
         <source>Show Status in Discord</source>
         <translation>Állapot megjelenítése a Discordon</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="706"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="723"/>
         <source>Use Relative Pointer Mode</source>
         <translation>Relatív kurzormód használata</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="819"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="836"/>
         <source>HTTP proxy</source>
         <translation>HTTP proxy</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="826"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="843"/>
         <source>Open help</source>
         <translation>Súgó megnyitása</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="833"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="850"/>
         <source>Proxy server used for downloads, for example http://host:port or socks5h://host:port. If empty, proxy from environment variables is used</source>
         <translation>Letöltésekhez használt proxykiszolgáló, például http://host:port vagy socks5h://host:port. Üresen hagyva, a rendszer a környezeti változókban megadott proxyt fogja használni</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1249"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1215"/>
+        <source>Check for VCMI updates on startup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1266"/>
+        <source>Display mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1295"/>
         <source>Autosaves per game (0 = unlimited)</source>
         <translation>Játékonkénti automatikus mentések maximális száma (0 = korlátlan)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1264"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1310"/>
         <source>Nearest</source>
         <translation>Legközelebbi</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1269"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1315"/>
         <source>Linear</source>
         <translation>Lineáris</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1309"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1355"/>
         <source>Input - Touchscreen</source>
         <translation>Bemenet - Érintőképernyő</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1577"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1516"/>
+        <source>Select a display mode for the game
+
+Windowed - the game will run inside a window that covers part of your screen.
+
+Fullscreen - the game will fill your screen using the desktop resolution.
+
+Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1623"/>
         <source>Save Before Visit</source>
         <translation>Mentés a látogatás előtt</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="856"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="873"/>
         <source>Adventure Map Enemies</source>
         <translation>Kalandtérkép-ellenségek</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="362"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="379"/>
         <source>Show Tutorial again</source>
         <translation>Oktatóanyag ismételt megjelenítése</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="355"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="372"/>
         <source>Reset</source>
         <translation>Visszaállítás</translation>
     </message>
@@ -968,27 +1077,27 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation>Hálózat</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1016"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1033"/>
         <source>Audio</source>
         <translation>Hang</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1463"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1509"/>
         <source>Relative Pointer Speed</source>
         <translation>Relatív kurzorsebesség</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="968"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="985"/>
         <source>Music Volume</source>
         <translation>Zene hangereje</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1342"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1388"/>
         <source>Ignore SSL errors</source>
         <translation>SSL-hibák figyelmen kívül hagyása</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1294"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1340"/>
         <source>Input - Mouse</source>
         <translation>Bemenet - Egér</translation>
     </message>
@@ -998,37 +1107,36 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation>Hosszú érintés időtartama</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1405"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1451"/>
         <source>Controller Click Tolerance</source>
         <translation>Vezérlő kattintási tűréshatára</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="685"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="702"/>
         <source>Touch Tap Tolerance</source>
         <translation>Érintés érintési tűréshatára</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1239"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1285"/>
         <source>Input - Controller</source>
         <translation>Bemenet - Vezérlő</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1335"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1381"/>
         <source>Sound Volume</source>
         <translation>Hang hangereje</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1483"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1529"/>
         <source>Windowed</source>
         <translation>Ablakos</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1488"/>
         <source>Borderless fullscreen</source>
-        <translation>Keret nélküli teljes képernyő</translation>
+        <translation type="vanished">Keret nélküli teljes képernyő</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1493"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1539"/>
         <source>Exclusive fullscreen</source>
         <translation>Exkluzív teljes képernyő</translation>
     </message>
@@ -1037,12 +1145,12 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation type="vanished">Automatikus mentési korlát (0 = kikapcsolva)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="692"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="709"/>
         <source>Downscaling Filter</source>
         <translation>Leméretezési szűrő</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="337"/>
         <source>Framerate Limit</source>
         <translation>Képkockasebesség-korlátozás</translation>
     </message>
@@ -1051,12 +1159,12 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation type="vanished">Automatikus mentés előtagja</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="761"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="778"/>
         <source>Mouse Click Tolerance</source>
         <translation>Egérkattintási tűréshatár</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1163"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1180"/>
         <source>Sticks Acceleration</source>
         <translation>Kargyorsítás</translation>
     </message>
@@ -1065,32 +1173,32 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation type="vanished">üres = térképnév-előtag</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="490"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="507"/>
         <source>Refresh now</source>
         <translation>Frissítés most</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="483"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="500"/>
         <source>Default repository</source>
         <translation>Alapértelmezett tároló</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1256"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1302"/>
         <source>Renderer</source>
         <translation>Megjelenítő</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="127"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="128"/>
         <source>On</source>
         <translation>Bekapcsolva</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1282"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1328"/>
         <source>Reserved screen area</source>
         <translation>Fenntartott képernyőterület</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="392"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="409"/>
         <source>Heroes III Translation</source>
         <translation>Heroes III fordítás</translation>
     </message>
@@ -1100,7 +1208,7 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation>Ellenőrzés indításkor</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1220"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1534"/>
         <source>Fullscreen</source>
         <translation>Teljes képernyő</translation>
     </message>
@@ -1115,12 +1223,12 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation>VCMI nyelve</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="879"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="896"/>
         <source>Resolution</source>
         <translation>Felbontás</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="430"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="447"/>
         <source>Autosave</source>
         <translation>Automatikus mentés</translation>
     </message>
@@ -1130,7 +1238,7 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation>VSync</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="886"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="903"/>
         <source>Display index</source>
         <translation>Kijelzőindex</translation>
     </message>
@@ -1140,27 +1248,27 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation>Hálózati port</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1031"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1048"/>
         <source>Video</source>
         <translation>Videó</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.ui" line="1004"/>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1021"/>
         <source>Show intro</source>
         <translation>Bevezető videó megjelenítése</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="138"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="139"/>
         <source>StupidAI (deprecated)</source>
         <translation>Buta MI (elavult)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="142"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="143"/>
         <source>BattleAI (default, recommended)</source>
         <translation>Csatázó MI (alapértelmezett, ajánlott)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="146"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="147"/>
         <source>MMAI (experimental)</source>
         <translation>Mengmian MI (kísérleti)</translation>
     </message>
@@ -1169,37 +1277,37 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation type="obsolete">Nullkiller (a Nullkiller2 váltotta fel)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="159"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="160"/>
         <source>Nullkiller2 (default, recommended)</source>
         <translation>Nullkiller2 (alapértelmezett, ajánlott)</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="169"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="170"/>
         <source>EmptyAI - No valid AI libraries found!</source>
         <translation>Üres MI – Nem található érvényes MI-könyvtár!</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="765"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="782"/>
         <source>Active</source>
         <translation>Aktív</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="770"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="787"/>
         <source>Disabled</source>
         <translation>Letiltva</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="771"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="788"/>
         <source>Enable</source>
         <translation>Engedélyezés</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="776"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="793"/>
         <source>Not Installed</source>
         <translation>Nincs telepítve</translation>
     </message>
     <message>
-        <location filename="../settingsView/csettingsview_moc.cpp" line="777"/>
+        <location filename="../settingsView/csettingsview_moc.cpp" line="794"/>
         <source>Install</source>
         <translation>Telepítés</translation>
     </message>
@@ -1259,7 +1367,7 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
 <context>
     <name>File size</name>
     <message>
-        <location filename="../modManager/modstate.cpp" line="159"/>
+        <location filename="../modManager/modstate.cpp" line="175"/>
         <location filename="../modManager/modstatemodel.cpp" line="106"/>
         <source>%1 MiB</source>
         <translation>%1 MiB</translation>
@@ -1274,86 +1382,131 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="53"/>
+        <source>Data Migration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="78"/>
         <source>Heroes III Data</source>
         <translation>Heroes III adatok</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="78"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="103"/>
         <source>Mods Preset</source>
         <translation>Mod előbeállítása</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="127"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="152"/>
         <source>Select your language</source>
         <translation>Válassza ki a nyelvet</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="173"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="198"/>
         <source>Have a question? Found a bug? Want to help? Join us!</source>
         <translation>Kérdése van? Hibát talált? Segíteni szeretne? Csatlakozzon hozzánk!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="253"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="278"/>
         <source>Locate Heroes III data files</source>
         <translation>Heroes III adatfájlok megkeresése</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="305"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="330"/>
         <source>Use offline installer from gog.com</source>
         <translation>A GOG offline telepítőjének használata</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="318"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="343"/>
         <source>You can manually copy Maps, Data, and Mp3 folders from the original game directory to the VCMI data directory shown below</source>
         <translation>Kézzel is átmásolhatja a Maps, Data és Mp3 mappákat az eredeti játék könyvtárából az alább látható VCMI-adatkönyvtárba</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="337"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="362"/>
         <source>Install gog.com files</source>
         <translation>GOG-fájlok telepítése</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="482"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="507"/>
         <source>No Heroes III data? Download the free demo to try VCMI</source>
         <translation>Nincsenek Heroes III adatok? Töltse le az ingyenes demót a VCMI kipróbálásához</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="498"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="523"/>
         <source>Download Demo</source>
         <translation>Demó letöltése</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="527"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="552"/>
         <source>Your Heroes III data files have been successfully found.</source>
         <translation>Heroes III adatfájlok sikeresen megtalálva.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="739"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="764"/>
         <source>Install a translation of Heroes III in your preferred language</source>
         <translation>Telepítse a Heroes III fordítását a választott nyelven</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="396"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="831"/>
+        <source>Transfer existing VCMI data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="844"/>
+        <source>VCMI no longer stores its data in the Documents folder, since cloud synchronization services such as OneDrive cause errors when VCMI modifies its files. Existing VCMI data was found in the old location.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="854"/>
+        <source>Old location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="871"/>
+        <source>New location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="888"/>
+        <source>Move data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="905"/>
+        <source>Copy data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="922"/>
+        <source>Start fresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="929"/>
+        <source>Ignores old data and sets up VCMI from scratch. Old data, including saved games, remains in the Documents folder but will not be used.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="421"/>
         <source>Installing... %p%</source>
         <translation>Telepítés… %p%</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="425"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="450"/>
         <source>If you already have Heroes III files on your device, you can select this directory and VCMI will copy the existing data automatically.</source>
         <translation>Ha már vannak Heroes III fájlok a készüléken, kiválaszthatja ezt a könyvtárat, és a VCMI automatikusan átmásolja a meglévő adatokat.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="469"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="494"/>
         <source>Copy existing files</source>
         <translation>Létező fájlok másolása</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="634"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="659"/>
         <source>Install recommended VCMI Mods</source>
         <translation>Telepítse az ajánlott VCMI-modokat</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="681"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="706"/>
         <source>Optionally, you can install additional mods either now, or at any point later, using the VCMI Launcher</source>
         <translation>Ha szeretné, a VCMI Launcher segítségével bármikor telepíthet további modokat</translation>
     </message>
@@ -1362,7 +1515,7 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation type="vanished">Telepítse a „Horn of the Abyss” kompatibilis változatát, ami egy rajongói Heroes III-kiegészítő és a VCMI-csapat portolt</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="802"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="955"/>
         <source>VCMI Extras</source>
         <translation>VCMI-extrák</translation>
     </message>
@@ -1371,12 +1524,12 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation type="vanished">Telepítse az „In The Wake of Gods” kompatibilis változatát, ami egy rajongói Heroes III-kiegészítő és lelkes rajongók készítették</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="819"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="972"/>
         <source>A feature-rich expansion that expands gameplay with one alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells</source>
         <translation>Egy funkciókban gazdag kiegészítő, amely a játékmenetet mind a 9 szabványos városhoz egy-egy alternatív egységgel, valamint új semleges lényekkel, lénybankokkal, jártasságokkal és varázslatokkal bővíti</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="824"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="977"/>
         <source>Descend into the underground realm and uncover Casemate — a new faction where mushrooms, stone and rune magic thrive in the dark, created for VCMI</source>
         <translation>Ereszkedjen le a föld alatti birodalomba, és fedezze fel a Casemate frakciót - egy új, VCMI-hez készült kiegészítést, ahol a gombák, a kő és a rúnamágia virágzik a sötétben</translation>
     </message>
@@ -1385,32 +1538,32 @@ Exkluzív teljes képernyő - a játék teljes képernyős módban fut, és az �
         <translation type="vanished">Telepítse azt a modot, amely számos felületi fejlesztést tartalmaz, például jobb kezelőfelületet a véletlenszerű térképekhez és a csatákban választható műveletekhez</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="818"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="971"/>
         <source>Tides of War</source>
         <translation>Tides of War</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="823"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="976"/>
         <source>Fallen of the Depth</source>
         <translation>Fallen of the Depth</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="788"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="813"/>
         <source>Finish</source>
         <translation>Befejezés</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="159"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="184"/>
         <source>VCMI on Github</source>
         <translation>VCMI a GitHubon</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="166"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="191"/>
         <source>VCMI on Discord</source>
         <translation>VCMI a Discordon</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="182"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="207"/>
         <source>Thank you for installing VCMI!
 
 Before you can start playing, there are a few more steps to complete.
@@ -1427,234 +1580,299 @@ Ne feledje, hogy a VCMI használatához rendelkeznie kell a Heroes® of Might an
 A Heroes® of Might and Magic® III HD jelenleg nem támogatott!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="216"/>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="603"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="241"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="628"/>
         <source>Next</source>
         <translation>Tovább</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="355"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="380"/>
         <source>Manual Installation</source>
         <translation>Kézi telepítés</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="368"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="393"/>
         <source>Search again</source>
         <translation>Keresés újra</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="450"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="475"/>
         <source>Heroes III data files</source>
         <translation>Heroes III adatfájlok</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="287"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="312"/>
         <source>Copy existing data</source>
         <translation>Létező adatok másolása</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="543"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="568"/>
         <source>If you own Heroes III on gog.com, you can download a backup offline installer from gog.com. VCMI will then import Heroes III data using the offline installer. 
 Offline installer consists of two files: &quot;.exe&quot; and &quot;.bin&quot; - you must download both.</source>
         <translation>Ha a GOG-oldalon megvásárolta a Heroes III játékot, letölthet egy biztonsági másolatot tartalmazó offline telepítőt a GOG oldalról. A VCMI ezután az offline telepítő segítségével importálja a Heroes III adatait.
 Az offline telepítő két fájlból áll: egy „.exe” és egy „.bin” fájlból – mindkettőt le kell tölteni.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="596"/>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="781"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="621"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="806"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="946"/>
         <source>Back</source>
         <translation>Vissza</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="808"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="961"/>
         <source>Horn of the Abyss</source>
         <translation>Horn of the Abyss</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="709"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="734"/>
         <source>Heroes III Translation</source>
         <translation>Heroes III fordítás</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="813"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="966"/>
         <source>In The Wake of Gods</source>
         <translation>In The Wake of Gods</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="220"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="266"/>
         <source>Heroes III installation found!</source>
         <translation>Heroes III telepítés megtalálva!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="220"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="266"/>
         <source>Copy data to VCMI folder?</source>
         <translation>Adatok másolása a VCMI mappába?</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="460"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="613"/>
         <source>GOG file (*.*)</source>
         <translation>GOG-fájl (*.*)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="461"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="614"/>
         <source>File selection</source>
         <translation>Fájl kiválasztása</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="472"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="681"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="625"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="834"/>
         <source>GOG installer</source>
         <translation>GOG-telepítő</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="565"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="718"/>
         <source>Heroes III: HD Edition files are not supported by VCMI.
 Please select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.</source>
         <translation>A VCMI nem támogatja a Heroes III: HD Edition fájljait.
 Válassza ki a Heroes III: Complete Edition vagy a Heroes III: Shadow of Death játékot tartalmazó mappát.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="567"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="720"/>
         <source>Unknown or unsupported Heroes III version found.
 Please select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.</source>
         <translation>Ismeretlen vagy nem támogatott Heroes III verzió található.
 Válassza ki a Heroes III: Complete Edition vagy Heroes III: Shadow of Death verzió könyvtárát.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="488"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="694"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="641"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="847"/>
         <source>GOG data</source>
         <translation>GOG-adatok</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="154"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="194"/>
         <source>Downloading Heroes III Demo...</source>
         <translation>Heroes III demó letöltése…</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="404"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="304"/>
+        <source>Not available: not enough free space, %1 required.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="307"/>
+        <source>Recommended. Moves all data to the new location instantly.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="308"/>
+        <source>Copies all data to the new location. Old data remains in the Documents folder and can be removed manually.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="313"/>
+        <source>Not available: failed to access old location (%1).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="326"/>
+        <source>Not available: old location is a link to a folder that can not be accessed. Connect the drive with this folder and restart the launcher.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="328"/>
+        <source>Not available: old and new locations are on different drives.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="330"/>
+        <source>Not available: new location already contains data.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
+        <source>Failed to move data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
+        <source>Please close all other VCMI windows and try again. Data that was already moved is in the new location, the rest remains in the old one.
+
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="365"/>
+        <source>Copying data...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
+        <source>Failed to copy data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
+        <source>Please make sure that all files in the old location are available and try again. Files that were already copied will not be copied again.
+
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="557"/>
         <source>Failed to open file: %1</source>
         <translation>Nem sikerült megnyitni a fájlt: %1</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="424"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="450"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="577"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="603"/>
         <source>You need to select a %1 file!</source>
         <comment>param is file extension</comment>
         <translation>Ki kell választania egy %1 fájlt!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="432"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="585"/>
         <source>Unknown installer selected.
 You need to select the offline GOG installer.</source>
         <translation>Ismeretlen telepítő lett kiválasztva.
 Az offline GOG-telepítőt kell kiválasztania.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="444"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="597"/>
         <source>You selected a GOG Galaxy installer. This file does not contain the game. Please download the offline backup game installer instead.</source>
         <translation>Ön egy GOG Galaxy-telepítőt választott ki. Ez a fájl nem tartalmazza a játékot. Ehelyett töltse le az offline biztonsági mentésű játéktelepítőt.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="473"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="626"/>
         <source>Select the offline GOG installer (.exe)</source>
         <translation>Válassza ki az offline GOG-telepítőt (.exe)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="482"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="684"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="635"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="837"/>
         <source>Invalid file selected</source>
         <translation>Érvénytelen fájl lett kiválasztva</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="489"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="642"/>
         <source>Select the offline GOG installer data file: %1</source>
         <comment>param is file name</comment>
         <translation>Válassza ki az offline GOG-telepítő adatfájlját: %1</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="509"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="697"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="662"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="850"/>
         <source>Invalid data file</source>
         <translation>Érvénytelen adatfájl</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="604"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="759"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="757"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="912"/>
         <source>Importing Heroes III data...</source>
         <translation>Heroes III adatok importálása…</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="643"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="796"/>
         <source>Preparing installer...</source>
         <translation>Telepítő előkészítése…</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="706"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="859"/>
         <source>Extracting installer...</source>
         <translation>Telepítő kibontása…</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="743"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="896"/>
         <source>Extracting error!</source>
         <translation>Kicsomagolási hiba!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="747"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="900"/>
         <source>Hash error!</source>
         <translation>Kivonathiba!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="751"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="904"/>
         <source>No Heroes III data!</source>
         <translation>Nincsenek Heroes III adatok!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="751"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="904"/>
         <source>Selected files do not contain Heroes III data!</source>
         <translation>A kiválasztott fájlok nem tartalmaznak Heroes III adatokat!</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="776"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="929"/>
         <source>Scanning selected folder...</source>
         <translation>Kiválasztott mappa vizsgálata…</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="803"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="956"/>
         <source>Adds interface and gameplay improvements such as a better interface for random maps, revisit and search buttons for the adventure map, quick exchange for heroes, bonus and immunity icons, and actions in battle</source>
         <translation>Kezelőfelületi és játékmenetbeli fejlesztéseket tartalmaz, például a véletlenszerű térképekhez tartozó továbbfejlesztett felületet, az kalandtérképhez tartozó „Újra megtekintés” és „Keresés” gombokat, a hősök gyors cseréjét, a bónusz- és immunitás-ikonokat, valamint a csatában végrehajtható műveleteket</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="809"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="962"/>
         <source>A polished fan-made expansion that adds Cove, Factory and Bulwark towns, new campaigns, heroes, artifacts, map objects, Interference and Runes skills, balance fixes and new terrains while staying faithful to Heroes III</source>
         <translation>Egy kifinomult, rajongók által készített kiegészítő, amely hozzáadja Cove, Factory és Bulwark városait, új hadjáratokat, hősöket, varázstárgyakat, térképi elemeket, a „Zavarás” és „Rúna” képességeket, egyensúlyi javításokat és új tereptípusokat, miközben hű marad a Heroes III szelleméhez</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="814"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="967"/>
         <source>Deepens Heroes III with Commanders, stack experience, stack artifacts, many new hero and commander artifacts, extra progression systems and interactive adventure map objects</source>
         <translation>Kibővíti a Heroes III játékélményét parancsnokokkal, halmozható tapasztalattal, halmozható tárgyakkal, számos új hős- és parancsnoki tárggyal, további fejlődési rendszerekkel és interaktív kalandtérkép-objektumokkal</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="828"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="981"/>
         <source>Tears of Ashan</source>
         <translation>Ashan könnyei</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="829"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="982"/>
         <source>A fan-made expansion inspired by Heroes V that adds alternate creature upgrades, Light and Dark Magic, Gating, a higher secondary skill cap and redesigned Conflux gameplay to Heroes III</source>
         <translation>A Heroes V ihlette, rajongók által készített kiegészítő, amely alternatív lényfejlesztéseket, fény- és sötét mágiát, áthívást, magasabb másodlagos képességkorlátot, valamint a Conflux átalakított játékmenetét adja hozzá a Heroes III játékhoz</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="562"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="682"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="715"/>
         <source>Failed to detect valid Heroes III data in chosen directory.
 Please select the directory with installed Heroes III data.</source>
         <translation>Nem sikerült érvényes Heroes III adatokat találni a kiválasztott könyvtárban.
 Válassza ki a telepített Heroes III adatokat tartalmazó könyvtárat.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="573"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="682"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="726"/>
         <source>Heroes III data not found!</source>
         <translation>Nem találhatók Heroes III adatok!</translation>
     </message>
@@ -1838,116 +2056,121 @@ Bin (%n bájt):
     </message>
     <message>
         <location filename="../languages.cpp" line="30"/>
+        <source>Faroese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../languages.cpp" line="31"/>
         <source>Filipino</source>
         <translation>Filippínó</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="31"/>
+        <location filename="../languages.cpp" line="32"/>
         <source>Finnish</source>
         <translation>Finn</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="32"/>
+        <location filename="../languages.cpp" line="33"/>
         <source>French</source>
         <translation>Francia</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="33"/>
+        <location filename="../languages.cpp" line="34"/>
         <source>German</source>
         <translation>Német</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="34"/>
+        <location filename="../languages.cpp" line="35"/>
         <source>Greek</source>
         <translation>Görög</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="35"/>
+        <location filename="../languages.cpp" line="36"/>
         <source>Hungarian</source>
         <translation>Magyar</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="36"/>
+        <location filename="../languages.cpp" line="37"/>
         <source>Italian</source>
         <translation>Olasz</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="37"/>
+        <location filename="../languages.cpp" line="38"/>
         <source>Japanese</source>
         <translation>Japán</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="38"/>
+        <location filename="../languages.cpp" line="39"/>
         <source>Korean</source>
         <translation>Koreai</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="39"/>
+        <location filename="../languages.cpp" line="40"/>
         <source>Latvian</source>
         <translation>Lett</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="40"/>
+        <location filename="../languages.cpp" line="41"/>
         <source>Lithuanian</source>
         <translation>Litván</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="41"/>
+        <location filename="../languages.cpp" line="42"/>
         <source>Norwegian</source>
         <translation>Norvég</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="42"/>
+        <location filename="../languages.cpp" line="43"/>
         <source>Polish</source>
         <translation>Lengyel</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="43"/>
+        <location filename="../languages.cpp" line="44"/>
         <source>Portuguese</source>
         <translation>Portugál</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="44"/>
+        <location filename="../languages.cpp" line="45"/>
         <source>Romanian</source>
         <translation>Román</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="45"/>
+        <location filename="../languages.cpp" line="46"/>
         <source>Russian</source>
         <translation>Orosz</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="46"/>
+        <location filename="../languages.cpp" line="47"/>
         <source>Serbian</source>
         <translation>Szerb</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="47"/>
+        <location filename="../languages.cpp" line="48"/>
         <source>Spanish</source>
         <translation>Spanyol</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="48"/>
+        <location filename="../languages.cpp" line="49"/>
         <source>Swedish</source>
         <translation>Svéd</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="49"/>
+        <location filename="../languages.cpp" line="50"/>
         <source>Turkish</source>
         <translation>Török</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="50"/>
+        <location filename="../languages.cpp" line="51"/>
         <source>Ukrainian</source>
         <translation>Ukrán</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="51"/>
+        <location filename="../languages.cpp" line="52"/>
         <source>Vietnamese</source>
         <translation>Vietnami</translation>
     </message>
     <message>
-        <location filename="../languages.cpp" line="73"/>
+        <location filename="../languages.cpp" line="74"/>
         <source>Auto (%1)</source>
         <translation>Automatikus (%1)</translation>
     </message>
@@ -1980,17 +2203,22 @@ Bin (%n bájt):
         <translation>Modok</translation>
     </message>
     <message>
-        <location filename="../mainwindow_moc.cpp" line="53"/>
+        <location filename="../mainwindow_moc.cpp" line="54"/>
         <source>Error starting executable</source>
         <translation>Hiba történt az indítható fájl indításakor</translation>
     </message>
     <message>
-        <location filename="../mainwindow_moc.cpp" line="465"/>
+        <location filename="../mainwindow_moc.cpp" line="470"/>
+        <source>mod archive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow_moc.cpp" line="481"/>
         <source>Replace config file?</source>
         <translation>Lecseréli a konfigurációs fájlt?</translation>
     </message>
     <message>
-        <location filename="../mainwindow_moc.cpp" line="465"/>
+        <location filename="../mainwindow_moc.cpp" line="481"/>
         <source>Do you want to replace %1?</source>
         <translation>Szeretné lecserélni a következőt: %1?</translation>
     </message>
@@ -2019,93 +2247,93 @@ Bin (%n bájt):
         <translation type="vanished">A mod már telepítve van</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="207"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="222"/>
         <source>Can not uninstall submod</source>
         <translation>Nem lehet az almodot eltávolítani</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="210"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="225"/>
         <source>Mod is not installed</source>
         <translation>A mod nincs telepítve</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="223"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="238"/>
         <source>Mod is not located in user data directory and can not be managed by launcher</source>
         <translation>A mod nem a felhasználói adatkönyvtárban található, így azt az indító nem tudja kezelni</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="227"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="242"/>
         <source>Mod directory is a git repository and can not be managed by launcher</source>
         <translation>A modkönyvtár egy git-tároló, ezért azt az indító nem tudja kezelni</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="245"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="260"/>
         <source>Mod is already enabled</source>
         <translation>A mod már engedélyezve van</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="248"/>
-        <location filename="../modManager/modstatecontroller.cpp" line="274"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="263"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="289"/>
         <source>Mod must be installed first</source>
         <translation>Először telepítse a modot</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="252"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="267"/>
         <source>Mod is not compatible, please update VCMI and check the latest mod revisions</source>
         <translation>A mod nem kompatibilis, frissítse a VCMI indítót, és ellenőrizze a legfrissebb modverziókat</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="255"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="270"/>
         <source>Can not enable translation mod for a different language!</source>
         <translation>Nem lehet engedélyezni a fordítási modot egy másik nyelvhez!</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="260"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="275"/>
         <source>Required mod %1 is missing</source>
         <translation>A szükséges %1 mod hiányzik</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="271"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="286"/>
         <source>Mod is already disabled</source>
         <translation>A mod már le van tiltva</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="304"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="319"/>
         <source>Mod archive is missing</source>
         <translation>Hiányzik a mod archívuma</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="309"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="324"/>
         <source>Mod archive is invalid or corrupted</source>
         <translation>A mod archívuma érvénytelen vagy sérült</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="317"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="332"/>
         <source>Failed to remove directory %1</source>
         <translation>Nem sikerült eltávolítani a(z) %1 könyvtárat</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="320"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="335"/>
         <source>Failed to create directory %1</source>
         <translation>Nem sikerült létrehozni a(z) %1 könyvtárat</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="352"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="367"/>
         <source>Failed to extract mod data</source>
         <translation>Nem sikerült kibontani a mod adatait</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="359"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="374"/>
         <source>Failed to replace directory %1. Close all applications that may be using it, such as file explorer, and try again.</source>
         <translation>Nem sikerült lecserélni a(z) %1 könyvtárat. Zárjon be minden olyan alkalmazást, amely használhatja azt, például a fájlkezelőt, majd próbálja újra.</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="386"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="401"/>
         <source>Mod data was not found</source>
         <translation>Nem találhatók a mod adatai</translation>
     </message>
     <message>
-        <location filename="../modManager/modstatecontroller.cpp" line="390"/>
+        <location filename="../modManager/modstatecontroller.cpp" line="405"/>
         <source>Mod is located in a protected directory, please remove it manually:
 </source>
         <translation>A mod védett könyvtárban található, távolítsa el kézzel:
@@ -2234,30 +2462,30 @@ Bin (%n bájt):
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../main.cpp" line="148"/>
+        <location filename="../main.cpp" line="158"/>
         <source>Error starting executable</source>
         <translation>Hiba történt a program elindításakor</translation>
     </message>
     <message>
-        <location filename="../main.cpp" line="149"/>
+        <location filename="../main.cpp" line="159"/>
         <source>Failed to start %1
 Reason: %2</source>
         <translation>Nem sikerült elindítani a(z) %1 programot
 A hiba oka: %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1378"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1397"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1402"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1421"/>
         <source>Import failed</source>
         <translation>Nem sikerült importálni az adatokat</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1378"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1402"/>
         <source>Failed to import save %1 from %2</source>
         <translation>Nem sikerült importálni a(z) %1 mentési fájlt innen: %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1397"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1421"/>
         <source>Failed to import save file %1</source>
         <translation>Nem sikerült importálni a(z) %1 mentési fájlt</translation>
     </message>
@@ -2265,27 +2493,27 @@ A hiba oka: %2</translation>
 <context>
     <name>StartGameTab</name>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="655"/>
+        <location filename="../startGame/StartGameTab.ui" line="654"/>
         <source>Import from Clipboard</source>
         <translation>Importálás a vágólapról</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="674"/>
+        <location filename="../startGame/StartGameTab.ui" line="673"/>
         <source>Rename Current Preset</source>
         <translation>Jelenlegi előbeállítás átnevezése</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="588"/>
+        <location filename="../startGame/StartGameTab.ui" line="587"/>
         <source>Create New Preset</source>
         <translation>Új előbeállítás létrehozása</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="569"/>
+        <location filename="../startGame/StartGameTab.ui" line="568"/>
         <source>Export to Clipboard</source>
         <translation>Exportálás a vágólapra</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="623"/>
+        <location filename="../startGame/StartGameTab.ui" line="622"/>
         <source>Delete Current Preset</source>
         <translation>Jelenlegi előbeállítás törlése</translation>
     </message>
@@ -2300,11 +2528,12 @@ A hiba oka: %2</translation>
         <location filename="../startGame/StartGameTab.ui" line="201"/>
         <location filename="../startGame/StartGameTab.ui" line="220"/>
         <location filename="../startGame/StartGameTab.ui" line="299"/>
-        <location filename="../startGame/StartGameTab.ui" line="411"/>
-        <location filename="../startGame/StartGameTab.ui" line="430"/>
-        <location filename="../startGame/StartGameTab.ui" line="471"/>
-        <location filename="../startGame/StartGameTab.ui" line="509"/>
-        <location filename="../startGame/StartGameTab.ui" line="528"/>
+        <location filename="../startGame/StartGameTab.ui" line="410"/>
+        <location filename="../startGame/StartGameTab.ui" line="429"/>
+        <location filename="../startGame/StartGameTab.ui" line="470"/>
+        <location filename="../startGame/StartGameTab.ui" line="508"/>
+        <location filename="../startGame/StartGameTab.ui" line="527"/>
+        <location filename="../startGame/StartGameTab.ui" line="779"/>
         <source>?</source>
         <translation>?</translation>
     </message>
@@ -2314,7 +2543,7 @@ A hiba oka: %2</translation>
         <translation>Fordítás telepítése</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="449"/>
+        <location filename="../startGame/StartGameTab.ui" line="448"/>
         <source>No soundtrack detected!</source>
         <translation>Nem található zenei anyag!</translation>
     </message>
@@ -2324,37 +2553,34 @@ A hiba oka: %2</translation>
         <translation>Az Armaggedon&apos;s Blade hadjáratai hiányoznak!</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="351"/>
+        <location filename="../startGame/StartGameTab.ui" line="350"/>
         <source>No video files detected!</source>
         <translation>Nincsenek észlelt videófájlok!</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="490"/>
+        <location filename="../startGame/StartGameTab.ui" line="489"/>
         <source>Activate Translation</source>
         <translation>Fordítás aktiválása</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="373"/>
+        <location filename="../startGame/StartGameTab.ui" line="372"/>
         <source>Import files</source>
         <translation>Fájlok importálása</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="759"/>
         <source>Check For Updates</source>
-        <translation>Frissítések keresése</translation>
+        <translation type="vanished">Frissítések keresése</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="778"/>
         <source>Go to Downloads Page</source>
-        <translation>Ugrás a letöltési oldalra</translation>
+        <translation type="vanished">Ugrás a letöltési oldalra</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="797"/>
         <source>Go to Changelog Page</source>
-        <translation>Ugrás a változáslista oldalára</translation>
+        <translation type="vanished">Ugrás a változáslista oldalára</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="715"/>
+        <location filename="../startGame/StartGameTab.cpp" line="258"/>
         <source>You are using the latest version</source>
         <translation>A legújabb verziót használja</translation>
     </message>
@@ -2379,29 +2605,38 @@ A hiba oka: %2</translation>
         <translation>Játék telepítése</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="831"/>
+        <location filename="../startGame/StartGameTab.ui" line="714"/>
+        <location filename="../startGame/StartGameTab.cpp" line="246"/>
+        <location filename="../startGame/StartGameTab.cpp" line="252"/>
+        <location filename="../startGame/StartGameTab.cpp" line="257"/>
+        <location filename="../startGame/StartGameTab.cpp" line="262"/>
+        <source>Check for Updates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.ui" line="815"/>
         <source>Resume</source>
         <translation>Folytatás</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="892"/>
+        <location filename="../startGame/StartGameTab.ui" line="876"/>
         <source>Play</source>
         <translation>Játék</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.ui" line="859"/>
+        <location filename="../startGame/StartGameTab.ui" line="843"/>
         <source>Editor</source>
         <translation>Szerkesztő</translation>
     </message>
     <message numerus="yes">
-        <location filename="../startGame/StartGameTab.cpp" line="212"/>
+        <location filename="../startGame/StartGameTab.cpp" line="214"/>
         <source>Update %n mods</source>
         <translation>
             <numerusform>%n mod frissítése</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../startGame/StartGameTab.cpp" line="216"/>
+        <location filename="../startGame/StartGameTab.cpp" line="218"/>
         <source>Heroes Chronicles:
 %n/%1 installed</source>
         <translation>
@@ -2410,62 +2645,81 @@ A hiba oka: %2</translation>
         </translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="241"/>
         <source>Update to %1 available</source>
-        <translation>A(z) %1 frissítés elérhető</translation>
+        <translation type="vanished">A(z) %1 frissítés elérhető</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="289"/>
+        <location filename="../startGame/StartGameTab.cpp" line="320"/>
         <source>Select files (configs, mods, saves, maps, campaigns, gog files) to install...</source>
         <translation>Válassza ki a fájlokat (konfigurációk, modok, mentések, térképek, hadjáratok, gog-fájlok) a telepítéshez…</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="298"/>
+        <location filename="../startGame/StartGameTab.cpp" line="329"/>
         <source>Install Heroes III</source>
         <translation>Heroes III telepítése</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="299"/>
+        <location filename="../startGame/StartGameTab.cpp" line="330"/>
         <source>This will remove all demo game data (Data, Maps, Mp3, Video folders) and restart the setup wizard. Are you sure?</source>
         <translation>Ez el fogja távolítani az összes demó-játékadatot (Data, Maps, Mp3 és Video mappákat), és újraindítja a telepítővarázslót. Biztos benne?</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="276"/>
+        <location filename="../startGame/StartGameTab.cpp" line="307"/>
         <source>All supported files</source>
         <translation>Minden támogatott fájl</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="277"/>
+        <location filename="../startGame/StartGameTab.cpp" line="249"/>
+        <source>Checking for Updates...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.cpp" line="253"/>
+        <source>Could not check for updates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.cpp" line="263"/>
+        <source>Update to %1 Available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.cpp" line="289"/>
+        <source>VCMI could not contact the update server. Make sure that you are connected to the internet and try again later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.cpp" line="308"/>
         <source>Maps</source>
         <translation>Térképek</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="278"/>
+        <location filename="../startGame/StartGameTab.cpp" line="309"/>
         <source>Campaigns</source>
         <translation>Hadjáratok</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="279"/>
+        <location filename="../startGame/StartGameTab.cpp" line="310"/>
         <source>Saves</source>
         <translation>Mentések</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="280"/>
+        <location filename="../startGame/StartGameTab.cpp" line="311"/>
         <source>Configs</source>
         <translation>Konfigurációk</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="281"/>
+        <location filename="../startGame/StartGameTab.cpp" line="312"/>
         <source>Mods</source>
         <translation>Modok</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="282"/>
+        <location filename="../startGame/StartGameTab.cpp" line="313"/>
         <source>Gog files</source>
         <translation>GOG-fájlok</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="285"/>
+        <location filename="../startGame/StartGameTab.cpp" line="316"/>
         <source>All files (*.*)</source>
         <translation>Minden fájl (*.*)</translation>
     </message>
@@ -2492,28 +2746,28 @@ A hiba oka: %2</translation>
 </translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="333"/>
-        <location filename="../startGame/StartGameTab.cpp" line="368"/>
+        <location filename="../startGame/StartGameTab.cpp" line="364"/>
+        <location filename="../startGame/StartGameTab.cpp" line="399"/>
         <source>Preparing selected files for import...</source>
         <translation>Kiválasztott fájlok előkészítése importálásra…</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="338"/>
+        <location filename="../startGame/StartGameTab.cpp" line="369"/>
         <source>Preparing selected files for import... %1/%2</source>
         <translation>Kiválasztott fájlok előkészítése importálásra… %1/%2</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="359"/>
+        <location filename="../startGame/StartGameTab.cpp" line="390"/>
         <source>Import failed</source>
         <translation>Nem sikerült importálni az adatokat</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="359"/>
+        <location filename="../startGame/StartGameTab.cpp" line="390"/>
         <source>Failed to prepare file for import: %1</source>
         <translation>Nem sikerült előkészíteni a fájlt az importálásra: %1</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="427"/>
+        <location filename="../startGame/StartGameTab.cpp" line="458"/>
         <source>This option allows you to import additional data files into your VCMI installation. At the moment, following options are supported:
 
  - Heroes III Maps (.h3m or .vmap).
@@ -2536,17 +2790,17 @@ A hiba oka: %2</translation>
 </translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="444"/>
+        <location filename="../startGame/StartGameTab.cpp" line="475"/>
         <source>Your Heroes III version uses different language. VCMI provides translations of the game into various languages that you can use. Use this option to automatically install such translation to your language.</source>
         <translation>A Heroes III játék más nyelven fut. A VCMI a játék különböző nyelvű fordításait kínálja, amelyeket felhasználhat. Ezzel a beállítással automatikusan telepítheti a saját nyelvére szóló fordítást.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="454"/>
+        <location filename="../startGame/StartGameTab.cpp" line="485"/>
         <source>Translation of Heroes III into your language is installed, but has been turned off. Use this option to enable it.</source>
         <translation>A Heroes III fordítása telepítve van az Ön nyelvére, de jelenleg ki van kapcsolva. Használja ezt a beállítást a bekapcsolásához.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="464"/>
+        <location filename="../startGame/StartGameTab.cpp" line="495"/>
         <source>A new version of some of the mods that you have installed is now available in mod repository. Use this option to automatically update all your mods to latest version.
 
 WARNING: In some cases, updated versions of mods may not be compatible with your existing saves. You may want to postpone mod update until you finish any of your ongoing games.</source>
@@ -2555,14 +2809,14 @@ WARNING: In some cases, updated versions of mods may not be compatible with your
 FIGYELEM: Előfordulhat, hogy a modok frissített verziói nem kompatibilisek a meglévő játékmentésekkel. Érdemes elhalasztani a modok frissítését, amíg be nem fejezte a folyamatban lévő játékait.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="476"/>
+        <location filename="../startGame/StartGameTab.cpp" line="507"/>
         <source>If you own Heroes Chronicles on gog.com, you can use offline backup installers provided by gog to import Heroes Chronicles data into VCMI as custom campaigns.
 To import Heroes Chronicles, download offline backup installer of each chronicle that you wish to install, select &apos;Import files&apos; option and select downloaded file. This will generate and install mod for VCMI that contains imported chronicles.</source>
         <translation>Amennyiben Ön birtokolja a Heroes Chronicles játékot a GOG-on, használhatja a GOG által biztosított offline biztonsági mentésű telepítőket, hogy a Heroes Chronicles adatait egyéni hadjáratokként importálja a VCMI-ba.
 A Heroes Chronicles importálásához töltse le minden egyes telepítendő krónika offline biztonsági mentésű telepítőjét, válassza ki a „Fájlok importálása” lehetőséget, majd jelölje ki a letöltött fájlt. Ez létrehoz és telepít egy olyan modot a VCMI-hoz, amely tartalmazza az importált krónikákat.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="489"/>
+        <location filename="../startGame/StartGameTab.cpp" line="520"/>
         <source>VCMI has detected that Heroes III music files are missing from your installation. VCMI will run, but in-game music will not be available.
 
 To resolve this problem, please copy missing mp3 files from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
@@ -2571,7 +2825,7 @@ To resolve this problem, please copy missing mp3 files from Heroes III to VCMI d
 A probléma megoldásához másolja át a hiányzó mp3-fájlokat a Heroes III játékból a VCMI adatfájlok könyvtárába kézzel, vagy telepítse újra a VCMI-klienst, és importálja újra a Heroes III adatfájljait.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="500"/>
+        <location filename="../startGame/StartGameTab.cpp" line="531"/>
         <source>VCMI has detected that Heroes III video files are missing from your installation. VCMI will run, but in-game cutscenes will not be available.
 
 To resolve this problem, please copy VIDEO.VID file from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
@@ -2580,7 +2834,7 @@ To resolve this problem, please copy VIDEO.VID file from Heroes III to VCMI data
 A probléma megoldásához másolja át a VIDEO.VID fájlt a Heroes III mappából a VCMI adatfájlok könyvtárába kézzel, vagy telepítse újra a VCMI-klienst, és importálja újra a Heroes III adatfájljait.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="511"/>
+        <location filename="../startGame/StartGameTab.cpp" line="542"/>
         <source>VCMI has detected that some of Heroes III data files are missing from your installation. You may attempt to run VCMI, but game may not work as expected or crash.
 
 To resolve this problem, please reinstall game and reimport data files using supported version of Heroes III. VCMI requires Heroes III: Shadow of Death or Complete Edition to run, which you can get (for example) from gog.com.</source>
@@ -2589,7 +2843,7 @@ To resolve this problem, please reinstall game and reimport data files using sup
 A probléma megoldásához telepítse újra a játékot, és importálja újra az adatfájlokat a Heroes III egy támogatott verzióját használva. A VCMI futtatásához a Heroes III: Shadow of Death vagy a Complete Edition szükséges, amelyet beszerezhet (például) a GOG-ról.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="522"/>
+        <location filename="../startGame/StartGameTab.cpp" line="553"/>
         <source>VCMI has detected that some of Heroes III: Armageddon&apos;s Blade data files are missing from your installation. VCMI will work, but Armageddon&apos;s Blade campaigns will not be available.
 
 To resolve this problem, please copy missing data files from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
@@ -2598,7 +2852,7 @@ To resolve this problem, please copy missing data files from Heroes III to VCMI 
 A probléma megoldásához másolja át a hiányzó adatfájlokat a Heroes III mappáyból a VCMI adatfájlok könyvtárába kézzel, vagy telepítse újra a VCMI-klienst, és importálja újra a Heroes III adatfájljait.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="533"/>
+        <location filename="../startGame/StartGameTab.cpp" line="564"/>
         <source>To improve graphics quality in VCMI, you can install files from the official Heroes III HD version on Steam.Select the Heroes HD folder from Steam.
 
 After installation, you need to set the upscaling filter to x2 or higher in order to actually see the HD graphics.</source>
@@ -2607,24 +2861,24 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
 A telepítés után a felméretezési szűrőt legalább x2-esre kell állítania ahhoz, hogy ténylegesen láthassa a HD grafikát.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="572"/>
-        <location filename="../startGame/StartGameTab.cpp" line="581"/>
+        <location filename="../startGame/StartGameTab.cpp" line="603"/>
+        <location filename="../startGame/StartGameTab.cpp" line="612"/>
         <source>Preset import failed</source>
         <translation>Nem sikerült az előbeállítást importálni</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="572"/>
-        <location filename="../startGame/StartGameTab.cpp" line="581"/>
+        <location filename="../startGame/StartGameTab.cpp" line="603"/>
+        <location filename="../startGame/StartGameTab.cpp" line="612"/>
         <source>Failed to import preset - data in clipboard does not looks like mod preset!</source>
         <translation>Nem sikerült az előbeállítást importálni - a vágólapon lévő adatok nem tűnnek egy mod előbeállításának!</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="597"/>
+        <location filename="../startGame/StartGameTab.cpp" line="628"/>
         <source>Enter preset name:</source>
         <translation>Adja meg az előbeállítás nevét:</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="640"/>
+        <location filename="../startGame/StartGameTab.cpp" line="671"/>
         <source>Rename preset &apos;%1&apos; to:</source>
         <translation>A(z) „%1” előbeállítás átnevezése erre:</translation>
     </message>
@@ -2632,29 +2886,161 @@ A telepítés után a felméretezési szűrőt legalább x2-esre kell állítani
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../updatedialog_moc.ui" line="71"/>
         <source>You have the latest version</source>
-        <translation>Ön a legújabb verziót használja</translation>
+        <translation type="vanished">Ön a legújabb verziót használja</translation>
     </message>
     <message>
-        <location filename="../updatedialog_moc.ui" line="94"/>
         <source>Close</source>
-        <translation>Bezárás</translation>
+        <translation type="vanished">Bezárás</translation>
     </message>
     <message>
-        <location filename="../updatedialog_moc.ui" line="101"/>
         <source>Check for updates on startup</source>
-        <translation>Frissítések keresése indításkor</translation>
+        <translation type="vanished">Frissítések keresése indításkor</translation>
     </message>
     <message>
-        <location filename="../updatedialog_moc.cpp" line="71"/>
         <source>Network error</source>
-        <translation>Hálózati hiba</translation>
+        <translation type="vanished">Hálózati hiba</translation>
     </message>
     <message>
-        <location filename="../updatedialog_moc.cpp" line="100"/>
         <source>Cannot read JSON from URL or incorrect JSON data</source>
-        <translation>Nem sikerült beolvasni a JSON-fájlt a webcímről, vagy a JSON-fájl adatai hibásak</translation>
+        <translation type="vanished">Nem sikerült beolvasni a JSON-fájlt a webcímről, vagy a JSON-fájl adatai hibásak</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateInstaller</name>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="100"/>
+        <source>Downloaded file has size %1 instead of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="107"/>
+        <source>Downloaded file is damaged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="118"/>
+        <location filename="../updates/UpdateInstaller.cpp" line="144"/>
+        <source>VCMI installation was not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateInstaller.cpp" line="138"/>
+        <source>Failed to start the installer</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>UpdateView</name>
+    <message>
+        <location filename="../updates/UpdateView.ui" line="50"/>
+        <source>Changelog</source>
+        <translation type="unfinished">Változáslista</translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.ui" line="92"/>
+        <source>Back</source>
+        <translation type="unfinished">Vissza</translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.ui" line="112"/>
+        <source>Full Changelog</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="60"/>
+        <source>VCMI %1 is available. You have %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="83"/>
+        <source>Download Update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="75"/>
+        <source>Your browser will download the update as a ZIP archive. Close VCMI, then extract the archive into your VCMI folder, replacing existing files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="70"/>
+        <source>VCMI will download the update, close and install it. Windows may ask for permission to make changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="71"/>
+        <source>Cancel</source>
+        <translation type="unfinished">Mégse</translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="71"/>
+        <source>Install Update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="77"/>
+        <source>Your browser will download the update as an APK file. Open it to install the update over the current version. Android may ask you to allow your browser to install apps.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="79"/>
+        <source>Your browser will download a disk image. Close VCMI, open it and replace your current VCMI app with the one inside.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="81"/>
+        <source>Your browser will download the update as an AppImage. Allow it to run as a program, for example with &apos;chmod +x&apos;, and start it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="87"/>
+        <source>Open Store</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="91"/>
+        <source>Update VCMI in Google Play. Google Play releases updates gradually, so the new version may take a few days to appear there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="96"/>
+        <source>Update VCMI in your F-Droid app. F-Droid builds new versions itself, so the update may take a few days to appear there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="100"/>
+        <source>Update VCMI in the TestFlight app. New versions may take a few days to appear there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="105"/>
+        <source>Update VCMI in your software center or with &apos;flatpak update eu.vcmi.VCMI&apos;. New versions may take a few days to appear on Flathub.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="110"/>
+        <source>Update VCMI with the package manager of your distribution. Some distributions take a long time to ship new versions.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="112"/>
+        <source>Update VCMI the same way you installed it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="114"/>
+        <source>Open Download Page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="122"/>
+        <source>Your saves, settings and mods are kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../updates/UpdateView.cpp" line="124"/>
+        <source>Failed to install the update: %1</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

@@ -15,6 +15,7 @@
 #include "configeditordialog_moc.h"
 
 #include "../modManager/cmodlistview_moc.h"
+#include "../updates/UpdateChecker.h"
 #include "../helper.h"
 #include "../../vcmiqt/jsonutils.h"
 #include "../languages.h"
@@ -189,9 +190,12 @@ void CSettingsView::fillValidAILibraries()
 
 void CSettingsView::loadSettings()
 {
+	ui->labelUpdateOnStartup->setVisible(UpdateChecker::isEnabled());
+	ui->buttonUpdateOnStartup->setVisible(UpdateChecker::isEnabled());
+
 #ifdef VCMI_MOBILE
-	ui->comboBoxFullScreen->hide();
-	ui->labelFullScreen->hide();
+	ui->comboBoxDisplayMode->hide();
+	ui->labelDisplayMode->hide();
 
 	if(!persistentStorage["gui"]["tutorialCompleted0"].Bool() && !persistentStorage["gui"]["tutorialCompleted1"].Bool())
 	{
@@ -209,15 +213,21 @@ void CSettingsView::loadSettings()
 	ui->labelHapticFeedback->hide();
 	ui->labelResetTutorialTouchscreen->hide();
 	ui->pushButtonResetTutorialTouchscreen->hide();
-	if (settings["video"]["realFullscreen"].Bool())
-		ui->comboBoxFullScreen->setCurrentIndex(2);
-	else
-		ui->comboBoxFullScreen->setCurrentIndex(settings["video"]["fullscreen"].Bool());
+	EDisplayMode displayMode = getDisplayMode();
+	int displayModeIndex = 0;
+	if(displayMode == EDisplayMode::FULLSCREEN)
+		displayModeIndex = 1;
+	else if(displayMode == EDisplayMode::FULLSCREEN_EXCLUSIVE)
+		displayModeIndex = 2;
+	ui->comboBoxDisplayMode->setCurrentIndex(displayModeIndex);
 #endif
 #ifndef VCMI_ANDROID
 	ui->buttonHandleBackRightMouseButton->hide();
 	ui->labelHandleBackRightMouseButton->hide();
 #endif
+	const bool hasPhysicalKeyboardSettings = Helper::hasPhysicalKeyboardSettings();
+	ui->buttonPhysicalKeyboardSettings->setVisible(hasPhysicalKeyboardSettings);
+	ui->labelPhysicalKeyboardSettings->setVisible(hasPhysicalKeyboardSettings);
 #ifndef VCMI_IOS
 	ui->labelIgnoreMuteSwitch->hide();
 	ui->buttonIgnoreMuteSwitch->hide();
@@ -302,6 +312,7 @@ void CSettingsView::loadToggleButtonSettings()
 	setCheckbuttonState(ui->buttonShowIntro, settings["video"]["showIntro"].Bool());
 	setCheckbuttonState(ui->buttonAllowPortrait, settings["video"]["allowPortrait"].Bool());
 	setCheckbuttonState(ui->buttonAutoCheck, settings["launcher"]["autoCheckRepositories"].Bool());
+	setCheckbuttonState(ui->buttonUpdateOnStartup, settings["launcher"]["updateOnStartup"].Bool());
 	setCheckbuttonState(ui->buttonFullModExtraction, settings["launcher"]["fullModExtraction"].Bool());
 
 	setCheckbuttonState(ui->buttonRepositoryDefault, settings["launcher"]["defaultRepositoryEnabled"].Bool());
@@ -345,10 +356,9 @@ void CSettingsView::fillValidResolutions()
 QSize CSettingsView::getPreferredRenderingResolution()
 {
 #ifndef VCMI_MOBILE
-	bool fullscreen = settings["video"]["fullscreen"].Bool();
-	bool realFullscreen = settings["video"]["realFullscreen"].Bool();
+	EDisplayMode displayMode = getDisplayMode();
 
-	if (!fullscreen || realFullscreen)
+	if (displayMode != EDisplayMode::FULLSCREEN)
 	{
 		int resX = settings["video"]["resolution"]["width"].Integer();
 		int resY = settings["video"]["resolution"]["height"].Integer();
@@ -503,14 +513,13 @@ void CSettingsView::fillValidResolutionsForScreen(int screenIndex)
 
 	ui->comboBoxResolution->clear();
 
-	bool fullscreen = settings["video"]["fullscreen"].Bool();
-	bool realFullscreen = settings["video"]["realFullscreen"].Bool();
+	EDisplayMode displayMode = getDisplayMode();
 
 	int resX = settings["video"]["resolution"]["width"].Integer();
 	int resY = settings["video"]["resolution"]["height"].Integer();
 	QSize currentRes(resX, resY);
 
-	if (!fullscreen || realFullscreen)
+	if (displayMode != EDisplayMode::FULLSCREEN)
 	{
 		QVector<QSize> resolutions = findAvailableResolutions(screenIndex);
 
@@ -520,9 +529,9 @@ void CSettingsView::fillValidResolutionsForScreen(int screenIndex)
 		const auto screens = QGuiApplication::screens();
 		QSize desktopResolution;
 		if(screenIndex >= 0 && screenIndex < screens.size())
-			desktopResolution = screens[screenIndex]->geometry().size() * screens[screenIndex]->devicePixelRatio();
+			desktopResolution = screens[screenIndex]->availableGeometry().size() * screens[screenIndex]->devicePixelRatio();
 
-		bool currentWindowedResolutionFits = !fullscreen && desktopResolution.isValid() && currentRes.width() <= desktopResolution.width() && currentRes.height() <= desktopResolution.height();
+		bool currentWindowedResolutionFits = displayMode == EDisplayMode::WINDOWED && desktopResolution.isValid() && currentRes.width() <= desktopResolution.width() && currentRes.height() <= desktopResolution.height();
 
 		if(currentWindowedResolutionFits && !resolutions.contains(currentRes))
 			resolutions.append(currentRes);
@@ -544,9 +553,9 @@ void CSettingsView::fillValidResolutionsForScreen(int screenIndex)
 	{
 		ui->comboBoxResolution->setCurrentIndex(ui->comboBoxResolution->count() - 1);
 
-		// Borderless fullscreen uses desktop resolution only for display purposes.
+		// Fullscreen uses desktop resolution only for display purposes.
 		// Persist fallback resolution only for modes where this setting is selectable.
-		if(!fullscreen || realFullscreen)
+		if(displayMode != EDisplayMode::FULLSCREEN)
 		{
 			QStringList selectedResolution = ui->comboBoxResolution->currentText().split("x");
 
@@ -591,12 +600,14 @@ void CSettingsView::on_comboBoxResolution_currentTextChanged(const QString & arg
 	fillValidScalingRange();
 }
 
-void CSettingsView::on_comboBoxFullScreen_currentIndexChanged(int index)
+void CSettingsView::on_comboBoxDisplayMode_currentIndexChanged(int index)
 {
-	Settings nodeFullscreen     = settings.write["video"]["fullscreen"];
-	Settings nodeRealFullscreen = settings.write["video"]["realFullscreen"];
-	nodeFullscreen->Bool() = (index != 0);
-	nodeRealFullscreen->Bool() = (index == 2);
+	EDisplayMode displayMode = EDisplayMode::WINDOWED;
+	if(index == 1)
+		displayMode = EDisplayMode::FULLSCREEN;
+	else if(index == 2)
+		displayMode = EDisplayMode::FULLSCREEN_EXCLUSIVE;
+	setDisplayMode(displayMode);
 
 	fillValidResolutions();
 	fillValidScalingRange();
@@ -607,6 +618,13 @@ void CSettingsView::on_buttonAutoCheck_toggled(bool value)
 	Settings node = settings.write["launcher"]["autoCheckRepositories"];
 	node->Bool() = value;
 	updateCheckbuttonText(ui->buttonAutoCheck);
+}
+
+void CSettingsView::on_buttonUpdateOnStartup_toggled(bool value)
+{
+	Settings node = settings.write["launcher"]["updateOnStartup"];
+	node->Bool() = value;
+	updateCheckbuttonText(ui->buttonUpdateOnStartup);
 }
 
 void CSettingsView::on_buttonFullModExtraction_toggled(bool value)
@@ -758,7 +776,6 @@ void CSettingsView::loadTranslation()
 	ui->labelTranslation->setVisible(showTranslation);
 	ui->labelTranslationStatus->setVisible(showTranslation);
 	ui->pushButtonTranslation->setVisible(showTranslation);
-	ui->pushButtonTranslation->setVisible(translationStatus != ETranslationStatus::ACTIVE);
 
 	if (translationStatus == ETranslationStatus::ACTIVE)
 	{
@@ -800,6 +817,11 @@ void CSettingsView::on_pushButtonResetTutorialTouchscreen_clicked()
 	node1->Bool() = false;
 
 	ui->pushButtonResetTutorialTouchscreen->hide();
+}
+
+void CSettingsView::on_buttonPhysicalKeyboardSettings_clicked()
+{
+	Helper::openPhysicalKeyboardSettings();
 }
 
 void CSettingsView::on_buttonRepositoryDefault_toggled(bool value)

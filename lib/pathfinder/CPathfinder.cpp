@@ -152,10 +152,15 @@ void CPathfinder::calculatePaths()
 		source.isInitialPosition = source.nodeHero == hlp->hero;
 		source.updateInfo(hlp, gameInfo);
 
+		// sailing onto a whirlpool always uses it, so the ship can leave it only through its exits
+		const bool caughtByWhirlpool = !source.isInitialPosition
+			&& source.node->layer == EPathfindingLayer::SAIL
+			&& dynamic_cast<const CGWhirlpool *>(source.nodeObject);
+
 		//add accessible neighbouring nodes to the queue
 		for(EPathfindingLayer layer = EPathfindingLayer::LAND; layer < EPathfindingLayer::NUM_LAYERS; layer.advance(1))
 		{
-			if(!hlp->isLayerAvailable(layer))
+			if(caughtByWhirlpool || !hlp->isLayerAvailable(layer))
 				continue;
 
 			config->nodeStorage->calculateNeighbours(neighbourNodes, source, layer, config.get(), hlp);
@@ -235,12 +240,15 @@ void CPathfinder::calculatePaths()
 	logAi->trace("CPathfinder finished with %s iterations", std::to_string(counter));
 }
 
-TeleporterTilesVector CPathfinderHelper::getAllowedTeleportChannelExits(const TeleportChannelID & channelID) const
+TeleporterTilesVector CPathfinderHelper::getAllowedTeleportChannelExits(const CGTeleport * entrance) const
 {
 	TeleporterTilesVector allowedExits;
 
-	for(const auto & objId : gameInfo.getTeleportChannelExits(channelID, hero->tempOwner))
+	for(const auto & objId : gameInfo.getTeleportChannelExits(entrance->channel, hero->tempOwner))
 	{
+		if(objId == entrance->id)
+			continue;
+
 		const auto * obj = gameInfo.tryGetObj(objId);
 		if(dynamic_cast<const CGWhirlpool *>(obj))
 		{
@@ -277,7 +285,7 @@ TeleporterTilesVector CPathfinderHelper::getTeleportExits(const PathNodeInfo & s
 	const auto * objTeleport = dynamic_cast<const CGTeleport *>(source.nodeObject);
 	if(isAllowedTeleportEntrance(objTeleport))
 	{
-		for(const auto & exit : getAllowedTeleportChannelExits(objTeleport->channel))
+		for(const auto & exit : getAllowedTeleportChannelExits(objTeleport))
 		{
 			teleportationExits.push_back(exit);
 		}
@@ -286,7 +294,7 @@ TeleporterTilesVector CPathfinderHelper::getTeleportExits(const PathNodeInfo & s
 	{
 		auto * town = dynamic_cast<const CGTownInstance *>(source.nodeObject);
 		assert(town);
-		if (town && town->getFactionID() == FactionID::INFERNO)
+		if (town && town->hasBuilt(BuildingSubID::CASTLE_GATE))
 		{
 			/// TODO: Find way to reuse CPlayerSpecificInfoCallback::getTownsInfo
 			/// This may be handy if we allow to use teleportation to friendly towns
@@ -472,9 +480,9 @@ bool CPathfinderHelper::addTeleportWhirlpool(const CGWhirlpool * obj) const
 	return options.useTeleportWhirlpool && (whirlpoolProtection || options.forceUseTeleportWhirlpool) && obj;
 }
 
-int CPathfinderHelper::movementPointsAfterEmbark(int movement, int basicCost, bool disembark) const
+int CPathfinderHelper::movementPointsAfterEmbark(int movement, int basicCost, EPathfindingLayer sourceLayer, EPathfindingLayer destinationLayer) const
 {
-	return hero->movementPointsAfterEmbark(movement, basicCost, disembark, getTurnInfo());
+	return hero->movementPointsAfterEmbark(movement, basicCost, sourceLayer, destinationLayer, getTurnInfo());
 }
 
 bool CPathfinderHelper::passOneTurnLimitCheck(const PathNodeInfo & source) const
@@ -519,19 +527,19 @@ CPathfinderHelper::CPathfinderHelper(const IGameInfoCallback & gameInfo, const C
 	updateTurnInfo();
 	initializePatrol();
 
-	whirlpoolProtection = Hero->hasBonusOfType(BonusType::WHIRLPOOL_PROTECTION);
+	whirlpoolProtection = CGWhirlpool::isProtected(Hero);
 
 	if (options.canUseCast)
 	{
-		for (const auto & spell : LIBRARY->spellh->objects)
+		for (const auto & spell : LIBRARY->spellh->getObjects())
 		{
 			if (!spell || !spell->isAdventure())
 				continue;
 
-			if(spell->getAdventureMechanics().givesBonus(hero, BonusType::WATER_WALKING) && hero->canCastThisSpell(spell.get()) && hero->mana >= hero->getSpellCost(spell.get()))
+			if(spell->getAdventureMechanics().givesBonus(hero, BonusType::WATER_WALKING) && hero->canCastThisSpell(spell) && hero->mana >= hero->getSpellCost(spell))
 				canCastWaterWalk = true;
 
-			if(spell->getAdventureMechanics().givesBonus(hero, BonusType::FLYING_MOVEMENT) && hero->canCastThisSpell(spell.get()) && hero->mana >= hero->getSpellCost(spell.get()))
+			if(spell->getAdventureMechanics().givesBonus(hero, BonusType::FLYING_MOVEMENT) && hero->canCastThisSpell(spell) && hero->mana >= hero->getSpellCost(spell))
 				canCastFly = true;
 		}
 	}

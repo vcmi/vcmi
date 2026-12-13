@@ -10,7 +10,6 @@
 #include "StdInc.h"
 
 #include "LobbyServer.h"
-#include "HttpServer.h"
 #include "LobbyHttpApi.h"
 
 #include "../lib/CConsoleHandler.h"
@@ -52,10 +51,10 @@ int main(int argc, const char * argv[])
 
 	// Start HTTP API Server
 	LobbyHttpApi lobbyApi(*server.getDatabase());
-	HttpServer httpServer(server.getNetworkContext(), lobbyApi, HTTP_API_PORT, HTTP_API_LOCALHOST_ONLY);
+	auto httpServer = server.getNetworkHandler().createServerHTTP(lobbyApi);
 	try
 	{
-		httpServer.start();
+		httpServer->start(HTTP_API_PORT, HTTP_API_LOCALHOST_ONLY);
 	}
 	catch (const std::exception & e)
 	{
@@ -64,8 +63,6 @@ int main(int argc, const char * argv[])
 	}
 
 	server.run();
-
-	httpServer.stop();
 
 	return 0;
 }

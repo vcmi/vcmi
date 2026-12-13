@@ -26,7 +26,7 @@
 #include "../../lib/battle/actions/IBattleActionEnvironment.h"
 #include "../../lib/bonuses/BonusParameters.h"
 #include "../../lib/scripting/ScriptService.h"
-#include "../../lib/combatScripts/ICombatEventScript.h"
+#include "../../lib/battleScripts/IBattleEventScript.h"
 #include "../../lib/callback/IGameInfoCallback.h"
 #include "../../lib/callback/GameRandomizer.h"
 #include "../../lib/entities/building/TownFortifications.h"
@@ -36,6 +36,7 @@
 #include "../../lib/spells/ISpellMechanics.h"
 #include "../../lib/spells/Problem.h"
 #include "../../lib/spells/CSpell.h"
+#include "../../lib/texts/Languages.h"
 
 #include <vstd/RNG.h>
 
@@ -55,16 +56,9 @@ BattleActionProcessor::BattleActionProcessor(BattleProcessor * owner, CGameHandl
 {
 }
 
-void BattleActionProcessor::performAttackSequence(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const BattleHex & targetHex, int distance, bool longWeaponAttack)
+void BattleActionProcessor::performAttackSequence(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const BattleHex & targetHex, int distance, bool retaliation)
 {
 	int totalAttacks = attacker->getTotalAttacks(false);
-
-	//TODO: move to CUnitState
-	const auto * attackingHero = battle.battleGetFightingHero(attacker->unitSide());
-	if(attackingHero)
-	{
-		totalAttacks += attackingHero->valOfBonuses(BonusType::HERO_GRANTS_ATTACKS, BonusSubtypeID(attacker->creatureId()));
-	}
 
 	static const auto firstStrikeSelector = Selector::typeSubtype(BonusType::FIRST_STRIKE, BonusCustomSubtype::damageTypeAll).Or(Selector::typeSubtype(BonusType::FIRST_STRIKE, BonusCustomSubtype::damageTypeMelee));
 	const bool firstStrike = defender->hasBonus(firstStrikeSelector) && !defender->hasBonusOfType(BonusType::NOT_ACTIVE);
@@ -78,7 +72,7 @@ void BattleActionProcessor::performAttackSequence(const CBattleInfoCallback & ba
 
 	for (int i = 0; i < totalAttacks; ++i)
 	{
-		if(i == 0 && firstStrike && defender->ableToRetaliate() && !attacker->hasBonusOfType(BonusType::BLOCKS_RETALIATION) && !attacker->isInvincible() && !longWeaponAttack)
+		if(i == 0 && firstStrike && defender->ableToRetaliate() && !attacker->hasBonusOfType(BonusType::BLOCKS_RETALIATION) && !attacker->isInvincible() && retaliation)
 		{
 			makeAttack(battle, defender, attacker, {.targetHex = attacker->getPosition(), .first = true, .counter = true});
 		}
@@ -105,7 +99,7 @@ void BattleActionProcessor::performAttackSequence(const CBattleInfoCallback & ba
 		if(attacker->alive()
 			&& !attacker->hasBonusOfType(BonusType::BLOCKS_RETALIATION)
 			&& !attacker->isInvincible()
-			&& !longWeaponAttack
+			&& retaliation
 			&& (i == 0 && !firstStrike)
 			&& defender->ableToRetaliate())
 		{
@@ -141,8 +135,14 @@ void BattleActionProcessor::removeBonuses(const CBattleInfoCallback & battle, co
 void BattleActionProcessor::makeRangedAttack(const CBattleInfoCallback & battle, const CStack * stack, const BattleHex & destination)
 {
 	const CStack * destinationStack = battle.battleGetStackByPos(destination);
-	// ShootAction::validate guarantees a target unit for shooters that can't target empty hexes
 	const bool emptyTileAreaAttack = battle.battleCanTargetEmptyHex(stack);
+
+	// the rules of the action type, which a mod may change, are what should refuse such a shot
+	if(!emptyTileAreaAttack && !destinationStack)
+	{
+		logMod->error("Ranged attack of %s at hex %d, which holds no unit, is not made", stack->getDescription(), destination.toInt());
+		return;
+	}
 
 	bool firstStrike = false;
 	if(!emptyTileAreaAttack)
@@ -171,13 +171,6 @@ void BattleActionProcessor::makeRangedAttack(const CBattleInfoCallback & battle,
 		makeAttack(battle, destinationStack, stack, {.targetHex = stack->getPosition(), .first = true, .ranged = true, .counter = true});
 	}
 	int totalRangedAttacks = stack->getTotalAttacks(true);
-
-	//TODO: move to CUnitState
-	const auto * attackingHero = battle.battleGetFightingHero(stack->unitSide());
-	if(attackingHero)
-	{
-		totalRangedAttacks += attackingHero->valOfBonuses(BonusType::HERO_GRANTS_ATTACKS, BonusSubtypeID(stack->creatureId()));
-	}
 
 	for(int i = firstStrike ? 0:1; i < totalRangedAttacks; ++i)
 	{
@@ -233,9 +226,9 @@ public:
 		processor.gameHandler->sendAndApply(message);
 	}
 
-	void fireCombatEvent(CombatEventType event, const battle::Unit * unit, const battle::Unit * other, const CSpell * spell) override
+	void fireBattleEvent(BattleEventType event, const battle::Unit * unit, const battle::Unit * other, const CSpell * spell) override
 	{
-		CombatEventPayload payload;
+		BattleEventPayload payload;
 		payload.spell = spell;
 		processor.processBattleEventTriggers(battle, event, unit, other, payload);
 	}
@@ -253,9 +246,17 @@ public:
 		return {result.distance, !result.obstacleHit && !result.invalidRequest};
 	}
 
-	void meleeAttack(const battle::Unit & attacker, const battle::Unit & defender, const BattleHex & targetHex, int distance, bool longWeapon) override
+	void meleeAttack(const battle::Unit & attacker, const battle::Unit & defender, const BattleHex & targetHex, int distance, bool retaliation) override
 	{
-		processor.performAttackSequence(battle, battle.battleGetStackByID(attacker.unitId()), battle.battleGetStackByID(defender.unitId()), targetHex, distance, longWeapon);
+		const CStack * attackerStack = battle.battleGetStackByID(attacker.unitId());
+		const CStack * defenderStack = battle.battleGetStackByID(defender.unitId());
+		// the rules of the action type, which a mod may change, are what should refuse such an attack
+		if(!attackerStack || !defenderStack || !attackerStack->alive() || !defenderStack->alive())
+		{
+			logMod->error("Melee attack of %s at %s, one of which is not a living unit, is not made", attacker.getDescription(), defender.getDescription());
+			return;
+		}
+		processor.performAttackSequence(battle, attackerStack, defenderStack, targetHex, distance, retaliation);
 	}
 
 	void rangedAttack(const battle::Unit & attacker, const BattleHex & destination) override
@@ -324,7 +325,7 @@ bool BattleActionProcessor::makeBattleActionImpl(const CBattleInfoCallback & bat
 	}
 
 	// an invalid unit action skips the turn of the unit, so that an AI that repeats the action can't stall the battle
-	const BattleAction ba = valid ? requested : BattleAction::makeNoAction(stack);
+	const BattleAction ba = valid ? requested : BattleAction::makeSkipTurn(stack);
 
 	// Events outside an action, such as round start or battle setup, add no action participants.
 	actionParticipants.clear();
@@ -347,7 +348,7 @@ bool BattleActionProcessor::makeBattleActionImpl(const CBattleInfoCallback & bat
 		return valid;
 
 	// Resolve deaths first so ACTION_FINISHED observes final alive states.
-	flushPendingDeaths(battle);
+	flushPendingEvents(battle);
 
 	// Obstacle triggers may kill a moving unit before ACTION_FINISHED.
 	processActionFinishedTriggers(battle, stack);
@@ -378,7 +379,7 @@ BattleActionProcessor::MovementResult BattleActionProcessor::moveStack(const CBa
 
 	// Dispatch here to cover every move call. Handlers run before path calculation and may change
 	// movement range.
-	processBattleEventTriggers(battle, CombatEventType::BEFORE_MOVE, currentUnit, nullptr);
+	processBattleEventTriggers(battle, BattleEventType::BEFORE_MOVE, currentUnit, nullptr);
 
 	// A handler may kill, replace or displace the unit, so reload all movement state.
 	currentUnit = battle.battleGetStackByID(stack);
@@ -390,7 +391,7 @@ BattleActionProcessor::MovementResult BattleActionProcessor::moveStack(const CBa
 	// Every exit after BEFORE_MOVE dispatches the matching AFTER_MOVE.
 	auto moveEnded = [&](const MovementResult & result)
 	{
-		processBattleEventTriggers(battle, CombatEventType::AFTER_MOVE, currentUnit, nullptr);
+		processBattleEventTriggers(battle, BattleEventType::AFTER_MOVE, currentUnit, nullptr);
 		return result;
 	};
 
@@ -699,7 +700,7 @@ void BattleActionProcessor::rollAttackFlags(const CBattleInfoCallback & battle, 
 	}
 }
 
-void BattleActionProcessor::describeUpcomingAttack(CombatEventPayload & payload, const CStack * defender, const battle::Units & secondaryTargets) const
+void BattleActionProcessor::describeUpcomingAttack(BattleEventPayload & payload, const CStack * defender, const battle::Units & secondaryTargets) const
 {
 	if(defender && defender->alive())
 		payload.targets.push_back(unitAboutToBeAttacked(defender));
@@ -774,7 +775,7 @@ void BattleActionProcessor::markSpellLikeAttack(const CStack * attacker, BattleA
 void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const AttackDescriptor & attack)
 {
 	// spell-casting abilities keep their own rule - once per attack action and never on a counter.
-	// Combat event reactions are notified before every attack instead, further below
+	// Battle event reactions are notified before every attack instead, further below
 	if(defender && attack.first && !attack.counter)
 		attackCasting(battle, attack.ranged, BonusType::SPELL_BEFORE_ATTACK, attacker, defender);
 
@@ -798,15 +799,15 @@ void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const
 	// the same units feed the notification below and the damage further down
 	const battle::Units secondaryTargets = collectSecondaryTargets(battle, attacker, defender, attack, bat);
 
-	CombatEventPayload payload;
+	BattleEventPayload payload;
 	payload.ranged = attack.ranged;
 	payload.isCounter = attack.counter;
 	payload.attackIndex = attack.attackIndex;
 
-	CombatEventPayload upcoming = payload;
+	BattleEventPayload upcoming = payload;
 	describeUpcomingAttack(upcoming, defender, secondaryTargets);
 
-	processAttackTriggers(battle, CombatEventType::BEFORE_ATTACK, CombatEventType::BEFORE_ATTACKED, attacker, defender, upcoming);
+	processAttackTriggers(battle, BattleEventType::BEFORE_ATTACK, BattleEventType::BEFORE_ATTACKED, attacker, defender, upcoming);
 
 	// a reaction to the upcoming attack may have killed either side of it - a unit that died before
 	// striking does not strike, and one that died before being hit is not hit again
@@ -844,10 +845,10 @@ void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const
 	// collected before the hit lands: a stack that dies to it loses its spell effects, and a shield
 	// that was up when the stack was struck answers the strike that killed it
 	std::vector<PendingTrigger> reactions;
-	collectEventTriggers(battle, reactions, CombatEventType::AFTER_ATTACK, attacker, defender);
+	collectEventTriggers(battle, reactions, BattleEventType::AFTER_ATTACK, attacker, defender);
 
 	for(const AttackedTarget & target : payload.targets)
-		collectEventTriggers(battle, reactions, CombatEventType::AFTER_ATTACKED, target.unit, attacker);
+		collectEventTriggers(battle, reactions, BattleEventType::AFTER_ATTACKED, target.unit, attacker);
 
 	noteDeaths(battle, bat.bsa);
 	gameHandler->sendAndApply(bat);
@@ -864,7 +865,19 @@ void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const
 			totalKills += bsa.killedAmount;
 		}
 
-		addGenericDamageLog(blm, attackerState, totalDamage);
+		if(!multipleTargets && defender)
+		{
+			const std::string textID = Languages::getPluralFormTextID(Languages::getPreferredLanguage(), attackerState->getCount(), "vcmi.battleWindow.log.damageToTarget");
+			MetaString damageToTarget = MetaString::createFromTextID(textID);
+			damageToTarget.replaceName(attackerState->creatureId(), attackerState->getCount());
+			damageToTarget.replaceNumber(totalDamage);
+			damageToTarget.replaceName(defender->unitType()->getId(), defender->getCount());
+			blm.lines.push_back(std::move(damageToTarget));
+		}
+		else
+		{
+			addGenericDamageLog(blm, attackerState, totalDamage);
+		}
 
 		if(defender)
 			addGenericKilledLog(blm, defender, totalKills, multipleTargets);
@@ -998,9 +1011,9 @@ std::set<SpellID> BattleActionProcessor::getSpellsForAttackCasting(const TConstB
 	return spellsToCast;
 }
 
-/// Legacy spell-casting abilities only - combat event reactions run from makeAttack instead, and
+/// Legacy spell-casting abilities only - battle event reactions run from makeAttack instead, and
 /// deliberately without these gates.
-void BattleActionProcessor::handleAfterAttackCasting(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const CombatEventPayload & payload)
+void BattleActionProcessor::handleAfterAttackCasting(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const BattleEventPayload & payload)
 {
 	if(!attacker->alive()) // can be already dead, e.g. from retaliation
 		return;
@@ -1009,7 +1022,7 @@ void BattleActionProcessor::handleAfterAttackCasting(const CBattleInfoCallback &
 		attackCasting(battle, payload.ranged, BonusType::SPELL_AFTER_ATTACK, attacker, defender);
 }
 
-void BattleActionProcessor::applyBattleEffects(const CBattleInfoCallback & battle, BattleAttack & bat, std::shared_ptr<battle::CUnitState> attackerState, CombatEventPayload & payload, const battle::Unit * def, int distance, bool secondary) const
+void BattleActionProcessor::applyBattleEffects(const CBattleInfoCallback & battle, BattleAttack & bat, std::shared_ptr<battle::CUnitState> attackerState, BattleEventPayload & payload, const battle::Unit * def, int distance, bool secondary) const
 {
 	BattleStackAttacked bsa;
 	if(secondary)
@@ -1090,6 +1103,13 @@ bool BattleActionProcessor::makePlayerBattleAction(const CBattleInfoCallback & b
 {
 	if (ba.side != BattleSide::ATTACKER && ba.side != BattleSide::DEFENDER && gameHandler->complain("Can not make action - invalid battle side!"))
 		return false;
+
+	// the server makes these for units that lose their turn; they pass validation because automatic actions are validated too
+	if (ba.actionType == BattleActionID::SKIP_TURN || ba.actionType == BattleActionID::BAD_MORALE)
+	{
+		gameHandler->complain("Can not make actions that only the server makes!");
+		return false;
+	}
 
 	if(battle.battleGetTacticDist() != 0)
 	{
@@ -1173,13 +1193,13 @@ void BattleActionProcessor::runPredefinedReaction(const CBattleInfoCallback & ba
 	}
 }
 
-void BattleActionProcessor::collectEventTriggers(const CBattleInfoCallback & battle, std::vector<PendingTrigger> & pending, CombatEventType event, const battle::Unit * self, const battle::Unit * other)
+void BattleActionProcessor::collectEventTriggers(const CBattleInfoCallback & battle, std::vector<PendingTrigger> & pending, BattleEventType event, const battle::Unit * self, const battle::Unit * other)
 {
 	// Record all event targets because a unit may implement only ACTION_FINISHED.
-	if(event != CombatEventType::ACTION_FINISHED && !vstd::contains(actionParticipants, self->unitId()))
+	if(event != BattleEventType::ACTION_FINISHED && !vstd::contains(actionParticipants, self->unitId()))
 		actionParticipants.push_back(self->unitId());
 
-	auto add = [&pending, event, self, other](const std::shared_ptr<const Bonus> & bonus, int priority, const ICombatEventScript * script)
+	auto add = [&pending, event, self, other](const std::shared_ptr<const Bonus> & bonus, int priority, const IBattleEventScript * script)
 	{
 		PendingTrigger trigger;
 		trigger.event = event;
@@ -1202,7 +1222,7 @@ void BattleActionProcessor::collectEventTriggers(const CBattleInfoCallback & bat
 
 	// a script instead reacts to every event it implements, so which script to run - the subtype -
 	// is not part of the selector here
-	for (const auto & bonus : *self->getBonusesOfType(BonusType::COMBAT_EVENT_TRIGGER))
+	for (const auto & bonus : *self->getBonusesOfType(BonusType::BATTLE_EVENT_TRIGGER))
 	{
 		ScriptID scriptID = bonus->subtype.as<ScriptID>();
 
@@ -1210,28 +1230,28 @@ void BattleActionProcessor::collectEventTriggers(const CBattleInfoCallback & bat
 		// and there is nothing to run for it here
 		if (!scriptID.hasValue())
 		{
-			logMod->warn("Unit '%s' carries a combat event trigger that names no script!", self->getDescription());
+			logMod->warn("Unit '%s' carries a battle event trigger that names no script!", self->getDescription());
 			continue;
 		}
 
 		const auto & script = LIBRARY->scriptTypes()->getById(scriptID);
 
-		if (!script.combatEventScript)
+		if (!script.battleEventScript)
 		{
-			logMod->warn("Unit '%s' carries a combat event trigger running script '%s', which is not a combat event script!", self->getDescription(), script.scriptId);
+			logMod->warn("Unit '%s' carries a battle event trigger running script '%s', which is not a battle event script!", self->getDescription(), script.scriptId);
 			continue;
 		}
 
-		if (script.combatEventScript->handlesEvent(battle, event))
-			add(bonus, script.priority, script.combatEventScript.get());
+		if (script.battleEventScript->handlesEvent(battle, event))
+			add(bonus, script.priority, script.battleEventScript.get());
 	}
 }
 
-void BattleActionProcessor::runEventTriggers(const CBattleInfoCallback & battle, std::vector<PendingTrigger> & pending, const CombatEventPayload & payload)
+void BattleActionProcessor::runEventTriggers(const CBattleInfoCallback & battle, std::vector<PendingTrigger> & pending, const BattleEventPayload & payload)
 {
 	std::ranges::stable_sort(pending, {}, &PendingTrigger::priority);
 
-	// Combat events are only fired from battle actions, and neither the script API nor the spell
+	// Battle events are only fired from battle actions, and neither the script API nor the spell
 	// casts below can start one - both only emit netpacks. Adding a binding that re-enters this
 	// class (making a unit attack or move) would make this recursive and need a depth guard.
 	for (const auto & trigger : pending)
@@ -1264,7 +1284,7 @@ void BattleActionProcessor::runEventTriggers(const CBattleInfoCallback & battle,
 	}
 }
 
-void BattleActionProcessor::processBattleEventTriggers(const CBattleInfoCallback & battle, CombatEventType event, const battle::Unit * target, const battle::Unit * secondary, const CombatEventPayload & payload)
+void BattleActionProcessor::processBattleEventTriggers(const CBattleInfoCallback & battle, BattleEventType event, const battle::Unit * target, const battle::Unit * secondary, const BattleEventPayload & payload)
 {
 	std::vector<PendingTrigger> pending;
 	collectEventTriggers(battle, pending, event, target, secondary);
@@ -1284,13 +1304,13 @@ void BattleActionProcessor::processActionFinishedTriggers(const CBattleInfoCallb
 
 		// Removed units cannot receive ACTION_FINISHED.
 		if(unit)
-			collectEventTriggers(battle, pending, CombatEventType::ACTION_FINISHED, unit, actor);
+			collectEventTriggers(battle, pending, BattleEventType::ACTION_FINISHED, unit, actor);
 	}
 
-	runEventTriggers(battle, pending, CombatEventPayload());
+	runEventTriggers(battle, pending, BattleEventPayload());
 
 	// Deaths caused by ACTION_FINISHED handlers still belong to this action.
-	flushPendingDeaths(battle);
+	flushPendingEvents(battle);
 }
 
 void BattleActionProcessor::noteDeaths(const CBattleInfoCallback & battle, const std::vector<BattleStackAttacked> & casualties)
@@ -1313,27 +1333,47 @@ void BattleActionProcessor::noteDeaths(const CBattleInfoCallback & battle, const
 			casualty.damageAmount,
 			{}
 		};
-		collectEventTriggers(battle, death.triggers, CombatEventType::UNIT_DEATH, unit, battle.battleGetUnitByID(death.killer));
+		collectEventTriggers(battle, death.triggers, BattleEventType::UNIT_DEATH, unit, battle.battleGetUnitByID(death.killer));
 		pendingDeaths.push_back(std::move(death));
 	}
 }
 
-void BattleActionProcessor::flushPendingDeaths(const CBattleInfoCallback & battle)
+void BattleActionProcessor::noteSpawns(const CBattleInfoCallback & battle, const BattleUnitsChanged & changes)
+{
+	for(const UnitChanges & change : changes.changedStacks)
+		if(change.operation == UnitChanges::EOperation::ADD)
+			pendingSpawns.push_back({battle.getBattle()->getBattleID(), change.id});
+}
+
+void BattleActionProcessor::flushPendingEvents(const CBattleInfoCallback & battle)
 {
 	const BattleID battleID = battle.getBattle()->getBattleID();
 
 	while(true)
 	{
-		// Process newly queued deaths in the next batch and retain deaths from other battles.
+		// Process newly queued events in the next batch and retain events from other battles.
+		std::vector<PendingSpawn> spawns;
+		std::ranges::copy_if(pendingSpawns, std::back_inserter(spawns), [battleID](const PendingSpawn & spawn){ return spawn.battle == battleID; });
+
 		std::vector<PendingDeath> batch;
 		std::ranges::copy_if(pendingDeaths, std::back_inserter(batch), [battleID](const PendingDeath & death){ return death.battle == battleID; });
 
-		if(batch.empty())
+		if(spawns.empty() && batch.empty())
 			return;
 
-		forgetPendingDeaths(battleID);
+		forgetPendingEvents(battleID);
 
-		CombatEventPayload payload;
+		// A summoned war machine needs its setup-time stats just like one present from the start.
+		std::vector<PendingTrigger> setup;
+		for(const PendingSpawn & spawn : spawns)
+		{
+			const battle::Unit * unit = battle.battleGetUnitByID(spawn.unit);
+			if(unit)
+				collectEventTriggers(battle, setup, BattleEventType::BATTLE_SETUP, unit, nullptr);
+		}
+		runEventTriggers(battle, setup, BattleEventPayload());
+
+		BattleEventPayload payload;
 		std::vector<PendingTrigger> pending;
 
 		for(const PendingDeath & death : batch)
@@ -1358,9 +1398,10 @@ void BattleActionProcessor::flushPendingDeaths(const CBattleInfoCallback & battl
 	}
 }
 
-void BattleActionProcessor::forgetPendingDeaths(const BattleID & battleID)
+void BattleActionProcessor::forgetPendingEvents(const BattleID & battleID)
 {
 	std::erase_if(pendingDeaths, [battleID](const PendingDeath & death){ return death.battle == battleID; });
+	std::erase_if(pendingSpawns, [battleID](const PendingSpawn & spawn){ return spawn.battle == battleID; });
 }
 
 void BattleActionProcessor::processSpellHitTriggers(const CBattleInfoCallback & battle, const spells::Spell & spell, const battle::Unit * casterUnit, const std::vector<std::shared_ptr<const battle::CUnitState>> & unitsBefore)
@@ -1372,7 +1413,7 @@ void BattleActionProcessor::processSpellHitTriggers(const CBattleInfoCallback & 
 			actionParticipants.push_back(casterUnit->unitId());
 	}
 
-	CombatEventPayload payload;
+	BattleEventPayload payload;
 	payload.spell = &spell;
 
 	for(const auto & before : unitsBefore)
@@ -1396,19 +1437,19 @@ void BattleActionProcessor::processSpellHitTriggers(const CBattleInfoCallback & 
 
 	for(const AttackedTarget & target : payload.targets)
 		if(target.unit)
-			collectEventTriggers(battle, pending, CombatEventType::SPELL_HIT, target.unit, casterUnit);
+			collectEventTriggers(battle, pending, BattleEventType::SPELL_HIT, target.unit, casterUnit);
 
 	runEventTriggers(battle, pending, payload);
 
 	// Enchanter casts run during stack activation, outside a battle action.
 	if(!actionInProgress)
 	{
-		flushPendingDeaths(battle);
+		flushPendingEvents(battle);
 		processActionFinishedTriggers(battle, casterUnit);
 	}
 }
 
-void BattleActionProcessor::processAttackTriggers(const CBattleInfoCallback & battle, CombatEventType attackerEvent, CombatEventType targetEvent, const CStack * attacker, const CStack * defender, const CombatEventPayload & payload)
+void BattleActionProcessor::processAttackTriggers(const CBattleInfoCallback & battle, BattleEventType attackerEvent, BattleEventType targetEvent, const CStack * attacker, const CStack * defender, const BattleEventPayload & payload)
 {
 	std::vector<PendingTrigger> pending;
 	collectEventTriggers(battle, pending, attackerEvent, attacker, defender);

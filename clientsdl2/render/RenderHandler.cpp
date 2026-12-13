@@ -303,9 +303,6 @@ std::shared_ptr<ISharedImage> RenderHandler::loadImageFromFileUncached(const Ima
 		if(CResourceHandler::get()->existsResource(imagePathData))
 			return std::make_shared<SDLImageShared>(imagePathData);
 
-		if(CResourceHandler::get()->existsResource(imagePath))
-			return std::make_shared<SDLImageShared>(imagePath);
-
 		auto generated = assetGenerator->generateImage(imagePath);
 		if (generated)
 		{
@@ -451,8 +448,6 @@ std::shared_ptr<SDLImageShared> RenderHandler::loadScaledImage(const ImageLocato
 		if((!isOverlay || !isShadow) || overlay || shadow)
 			img = hdImageLoader->getImage(imagePathOriginal, defFullSize, defMargins, shadow, overlay);
 	}
-	if(!img && CResourceHandler::get()->existsResource(imagePath))
-		img = std::make_shared<SDLImageShared>(imagePath, optimizeImage);
 	if(!img && locator.scalingFactor == 1)
 		img = std::dynamic_pointer_cast<SDLImageShared>(assetGenerator->generateImage(imagePath));
 
@@ -577,14 +572,14 @@ static void detectOverlappingBuildings(RenderHandler * renderHandler, const Fact
 
 	auto faction = dynamic_cast<const CFaction*>(factionBase);
 
-	for (const auto & left : faction->town->clientInfo.structures)
+	for (const auto & left : faction->getTown()->clientInfo.structures)
 	{
-		for (const auto & right : faction->town->clientInfo.structures)
+		for (const auto & right : faction->getTown()->clientInfo.structures)
 		{
 			if (left->identifier <= right->identifier)
 				continue; // only a<->b comparison is needed, not a<->a or b<->a
 
-			if (left->building && right->building && left->building->getBase() == right->building->getBase())
+			if (left->getBuilding() && right->getBuilding() && left->getBuilding()->getBase() == right->getBuilding()->getBase())
 			{
 				if (left->pos.z != right->pos.z)
 					logMod->warn("Town %s: Upgrades of same building have different z-index: '%s' and '%s'", faction->getJsonKey(), left->identifier, right->identifier);
@@ -651,6 +646,20 @@ void RenderHandler::onLibraryLoadingFinished(const Services * services)
 			detectOverlappingBuildings(this, factionBase);
 		});
 	}
+}
+
+void RenderHandler::onLibraryUnloading()
+{
+	animationSpriteDefs.clear();
+	animationFiles.clear();
+	animationLayouts.clear();
+	animationLayoutModes.clear();
+	animationLayoutVariants.clear();
+	imageFiles.clear();
+	fonts.clear();
+	paletteShiftedFrames.clear();
+	hdImageLoader.reset();
+	assetGenerator = std::make_shared<AssetGenerator>();
 }
 
 std::shared_ptr<const IFont> RenderHandler::loadFont(EFonts font)

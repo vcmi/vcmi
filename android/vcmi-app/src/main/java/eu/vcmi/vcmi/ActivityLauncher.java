@@ -119,6 +119,23 @@ public class ActivityLauncher extends org.qtproject.qt5.android.bindings.QtActiv
         }
     }
 
+    public void openPhysicalKeyboardSettings()
+    {
+        try
+        {
+            startActivity(new Intent(Settings.ACTION_HARD_KEYBOARD_SETTINGS));
+        }
+        catch (final ActivityNotFoundException e)
+        {
+            startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+        }
+    }
+
+    public boolean hasPhysicalKeyboardSettings()
+    {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && new Intent(Settings.ACTION_HARD_KEYBOARD_SETTINGS).resolveActivity(getPackageManager()) != null;
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus)
     {

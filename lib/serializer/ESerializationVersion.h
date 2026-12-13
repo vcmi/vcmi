@@ -73,14 +73,28 @@ enum class ESerializationVersion : int32_t
 	QUEST_HINT_COMPONENTS, // HotA scripted quests store components shown with their hint
 	TOWN_ALIGNMENT_EXCLUSION, // random town can be set to not match faction of a player
 	NEUTRAL_TOWN_EVENTS, // town events can affect neutral towns
-	LOBBY_MAP_INFO_PACK, // lobby sends map info in its own pack instead of lobby state; client and server reject each other below this version
+	LOBBY_MAP_INFO_PACK, // lobby sends map info in its own pack instead of lobby state
 	SPELL_ID_WITH_MASTERY, // spell id is combined with spell mastery level
+	LOBBY_SCENARIO_LIST, // lobby lists maps and saved games of the server and selects them by name
+	RUMOR_REWORK, // rumor state stores typed rumor and rumors told since their pool was exhausted
+	ARMAGEDDONS_BLADE_BEARER, // campaign scenario may allow only one hero to equip Armageddon's Blade
+	CAMPAIGN_ENEMY_HERO_CARRIED_OVER, // campaign scenario may carry over a hero that the player does not own
+	MAP_ALLOWED_DIFFICULTIES, // map header may restrict difficulties available to player
+	LOBBY_CAMPAIGN_ON_SERVER, // server loads campaigns by name and prepares their next scenario itself
+	CAMPAIGN_STATIC_DATA, // campaign state refers to its campaign by pointer, shared between start infos
+	VISITABLE_FROM_TOP_IN_OBJECT_TYPE, // object templates no longer store visitable directions, object type defines whether it is visitable from top
+	BATTLE_ACTION_ID, // battle actions name their type by identifier
+	BATTLE_ACTION_SUBTYPE, // battle actions carry the subtype of the trigger bonuses that grant them
+	SCENARIO_LIST_STATUS, // scenario list includes entries incompatible with active mods, with the reason
+	HERO_MOVEMENT_LAYER, // hero movement packets store the pathfinding layer used by the movement step
+	COMPACT_SAVES, // saves no longer duplicate map data, and keep compressed replay snapshots in a chunk of their own
 
 	RELEASE_170 = HOTA_MAP_STACK_COUNT,
 	RELEASE_174 = CUSTOM_GARRISON_TITLE,
 
 	MINIMAL = RELEASE_170,
-	CURRENT = SPELL_ID_WITH_MASTERY,
+	MINIMAL_LOBBY = SCENARIO_LIST_STATUS, // client and server of lobby reject each other below this version
+	CURRENT = COMPACT_SAVES,
 };
 
 static_assert(ESerializationVersion::MINIMAL <= ESerializationVersion::CURRENT, "Invalid serialization version definition!");

@@ -10,7 +10,6 @@
 #include "StdInc.h"
 #include "TextLocalizationContainer.h"
 
-#include "texts/CGeneralTextHandler.h"
 #include "Languages.h"
 #include "TextOperations.h"
 
@@ -36,7 +35,7 @@ void TextLocalizationContainer::registerStringOverride(const std::string & modCo
 		}
 		else
 		{
-			if (language == CGeneralTextHandler::getPreferredLanguage())
+			if (language == Languages::getPreferredLanguage())
 				entry.overriden = true;
 		}
 	}
@@ -103,12 +102,23 @@ void TextLocalizationContainer::registerString(const std::string & identifierMod
 void TextLocalizationContainer::loadTranslationOverrides(const std::string & modContext, const std::string & language, const JsonNode & config)
 {
 	for(const auto & node : config.Struct())
-		registerStringOverride(modContext, node.first, node.second.String(), language);
+		if(!node.second.String().empty()) // Weblate writes untranslated strings as empty
+			registerStringOverride(modContext, node.first, node.second.String(), language);
 }
 
 bool TextLocalizationContainer::identifierExists(const TextIdentifier & UID) const
 {
 	return stringsLocalizations.count(UID.get());
+}
+
+void TextLocalizationContainer::copyStrings(const TextLocalizationContainer & source, const std::set<std::string> & identifiers)
+{
+	for(const auto & identifier : identifiers)
+	{
+		auto it = source.stringsLocalizations.find(identifier);
+		if(it != source.stringsLocalizations.end())
+			stringsLocalizations[identifier] = it->second;
+	}
 }
 
 void TextLocalizationContainer::exportAllTexts(std::map<std::string, ExportedStrings> & storage, bool onlyMissing) const

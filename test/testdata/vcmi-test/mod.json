@@ -9,7 +9,7 @@
 	"heroes" : [ "config/heroes.json" ],
 	"creatures" : [ "config/creatures.json" ],
 	"scripts" : [ "config/hotaScripts.json" ],
-	"skills" : [ "config/hotaSkills.json" ],
+	"skills" : [ "config/hotaSkills.json", "config/skills.json" ],
 	"spells" : [ "config/hotaSpells.json", "config/spells.json" ],
 	"bonuses" : [ "config/hotaBonuses.json" ],
 	"objects" : {
@@ -17,7 +17,58 @@
 			"name" : "Quest Gate",
 			"handler" : "questGate",
 			"types" : {
-				"object" : { }
+				"object" : { "visitableFromTop" : true }
+			}
+		},
+		// visitable from top-right only according to template made for older versions
+		"legacyVisitableFromTop" : {
+			"handler" : "generic",
+			"types" : {
+				"object" : {
+					"templates" : {
+						"normal" : { "animation" : "AVXbuoy0", "visitableFrom" : [ "--+", "+-+", "+++" ], "mask" : [ "VA" ] }
+					}
+				}
+			}
+		},
+		"explicitlyNotVisitableFromTop" : {
+			"handler" : "generic",
+			"types" : {
+				"object" : {
+					"visitableFromTop" : false,
+					"templates" : {
+						"normal" : { "animation" : "AVXbuoy0", "visitableFrom" : [ "+++", "+-+", "+++" ], "mask" : [ "VA" ] }
+					}
+				}
+			}
+		},
+		"standaloneObject" : {
+			"handler" : "generic",
+			"types" : {
+				"object" : {
+					"rmg" : {
+						"value" : 100,
+						"rarity" : 50,
+						"standalone" : true
+					},
+					"templates" : {
+						"normal" : { "animation" : "AVXbuoy0", "mask" : [ "BB", "AA" ] }
+					}
+				}
+			}
+		},
+		"pileObject" : {
+			"handler" : "generic",
+			"types" : {
+				"object" : {
+					"rmg" : {
+						"value" : 100,
+						"rarity" : 50
+					},
+					"templates" : {
+						"normal" : { "animation" : "AVXbuoy0", "mask" : [ "A" ] }
+					}
+				}
 			}
 		}
 	},

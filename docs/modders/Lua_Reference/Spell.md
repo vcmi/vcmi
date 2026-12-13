@@ -22,7 +22,7 @@ True if the spell can only be cast on the adventure map.
 
 ### isCombat
 
-True if the spell can only be cast during combat.
+True if the spell can only be cast in battle.
 
 - returns `boolean`
 

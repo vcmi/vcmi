@@ -14,8 +14,6 @@
 #include "../../lib/LoadProgress.h"
 #include "../../lib/network/NetworkInterface.h"
 
-class CampaignState;
-
 class CTextInput;
 class CGStatusBar;
 class CTextBox;
@@ -31,10 +29,7 @@ enum class ESelectionScreen : ui8 {
 	unknown = 0, newGame, loadGame, saveGame, scenarioInfo, campaignList
 };
 
-enum class ELoadMode : ui8
-{
-	NONE = 0, SINGLE, MULTI, CAMPAIGN, TUTORIAL
-};
+enum class ELoadMode : ui8;
 
 /// The main menu screens listed in the EState enum
 class CMenuScreen : public CWindowObject
@@ -149,16 +144,17 @@ public:
 };
 
 /// Manages the configuration of pregame GUI elements like campaign screen, main menu, loading screen,...
+/// Main menu and campaign set configuration of current game library
 class CMainMenuConfig
 {
 public:
+	CMainMenuConfig();
+
 	static const CMainMenuConfig & get();
 	const JsonNode & getConfig() const;
 	const JsonNode & getCampaigns() const;
 
 private:
-	CMainMenuConfig();
-
 	const JsonNode campaignSets;
 	const JsonNode config;
 };
@@ -180,8 +176,7 @@ public:
 	void onScreenResize() override;
 	void makeActiveInterface();
 	static void openLobby(ESelectionScreen screenType, bool host, const std::vector<std::string> & names, ELoadMode loadMode, bool battleMode, bool hotseatMode = false, std::string server = {}, ui16 port = 0);
-	static void openCampaignLobby(const std::string & campaignFileName, std::string campaignSet = "");
-	static void openCampaignLobby(std::shared_ptr<CampaignState> campaign);
+	static void openCampaignLobby(const std::string & campaignFileName, const std::string & campaignSet);
 	static void startTutorial();
 	static void openHighScoreScreen();
 	void openCampaignScreen(std::string name);

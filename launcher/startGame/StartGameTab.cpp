@@ -14,7 +14,7 @@
 #include "../helper.h"
 #include "../mainwindow_moc.h"
 #include "../main.h"
-#include "../updatedialog_moc.h"
+#include "../updates/UpdateChecker.h"
 #ifdef VCMI_IOS
 #include "../../ios/iOS_utils.h"
 #endif
@@ -67,6 +67,8 @@ StartGameTab::StartGameTab(QWidget * parent)
 		auto clipboard = QGuiApplication::clipboard();
 		connect(clipboard, SIGNAL(dataChanged()), this, SLOT(clipboardDataChanged()));
 	}
+
+	connect(Helper::getMainWindow()->getUpdateChecker(), &UpdateChecker::stateChanged, this, &StartGameTab::refreshUpdateStatus);
 }
 
 void StartGameTab::clipboardDataChanged()
@@ -106,7 +108,7 @@ void StartGameTab::refreshState()
 	bool demoActive = CModListView::isDemoDataPresent();
 
 	refreshGameData();
-	refreshUpdateStatus(EGameUpdateStatus::NOT_CHECKED);//TODO - follow automatic check on startup setting
+	refreshUpdateStatus();
 
 	if (!demoActive)
 	{
@@ -134,10 +136,11 @@ void StartGameTab::refreshPresets()
 void StartGameTab::refreshGameData()
 {
 	bool demoDataPresent = CModListView::isDemoDataPresent();
+	bool mergedDemoDataPresent = CModListView::isMergedDemoDataPresent();
 	const bool importing = Helper::getMainWindow()->getModView()->isImportInProgress();
 
 	ui->buttonGameStart->setEnabled(!importing);
-	ui->buttonInstallGame->setVisible(demoDataPresent);
+	ui->buttonInstallGame->setVisible(demoDataPresent || mergedDemoDataPresent);
 #ifdef ENABLE_EDITOR
 	ui->buttonGameEditor->setEnabled(!demoDataPresent && !importing);
 #endif
@@ -203,8 +206,8 @@ void StartGameTab::refreshTranslation(ETranslationStatus status)
 	ui->buttonInstallTranslation->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
 	ui->buttonInstallTranslationHelp->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
 
-	ui->buttonActivateTranslation->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
-	ui->buttonActivateTranslationHelp->setVisible(status == ETranslationStatus::NOT_INSTALLLED);
+	ui->buttonActivateTranslation->setVisible(status == ETranslationStatus::DISABLED);
+	ui->buttonActivateTranslationHelp->setVisible(status == ETranslationStatus::DISABLED);
 }
 
 void StartGameTab::refreshMods()
@@ -230,19 +233,41 @@ void StartGameTab::refreshMods()
 	ui->buttonInstallHdEditionHelp->setVisible(canInstallHD);
 }
 
-void StartGameTab::refreshUpdateStatus(EGameUpdateStatus status)
+void StartGameTab::refreshUpdateStatus()
 {
-	QString availableVersion; // TODO
+	const UpdateChecker * checker = Helper::getMainWindow()->getUpdateChecker();
 
 	ui->labelTitleEngine->setText(QString(GameConstants::VCMI_PROJECT_NAME_VERSIONED));
-	ui->buttonUpdateCheck->setVisible(status == EGameUpdateStatus::NOT_CHECKED);
-	ui->labelUpdateNotFound->setVisible(status == EGameUpdateStatus::NO_UPDATE);
-	ui->labelUpdateAvailable->setVisible(status == EGameUpdateStatus::UPDATE_AVAILABLE);
-	ui->buttonOpenChangelog->setVisible(status == EGameUpdateStatus::UPDATE_AVAILABLE);
-	ui->buttonOpenDownloads->setVisible(status == EGameUpdateStatus::UPDATE_AVAILABLE);
+	ui->buttonUpdateCheck->setVisible(checker->getState() != EUpdateCheckState::DISABLED);
+	ui->buttonUpdateCheck->setEnabled(checker->getState() != EUpdateCheckState::CHECKING);
+	ui->buttonUpdateAvailable->setVisible(checker->getState() == EUpdateCheckState::UPDATE_AVAILABLE);
+	ui->labelUpdateStatus->hide();
+	ui->buttonUpdateStatusHelp->setVisible(checker->getState() == EUpdateCheckState::FAILED);
 
-	if (status == EGameUpdateStatus::UPDATE_AVAILABLE)
-		ui->labelUpdateAvailable->setText(tr("Update to %1 available").arg(availableVersion));
+	switch(checker->getState())
+	{
+		case EUpdateCheckState::DISABLED:
+		case EUpdateCheckState::NOT_CHECKED:
+			ui->buttonUpdateCheck->setText(tr("Check for Updates"));
+			break;
+		case EUpdateCheckState::CHECKING:
+			ui->buttonUpdateCheck->setText(tr("Checking for Updates..."));
+			break;
+		case EUpdateCheckState::FAILED:
+			ui->buttonUpdateCheck->setText(tr("Check for Updates"));
+			ui->labelUpdateStatus->setText(tr("Could not check for updates"));
+			ui->labelUpdateStatus->show();
+			break;
+		case EUpdateCheckState::NO_UPDATE:
+			ui->buttonUpdateCheck->setText(tr("Check for Updates"));
+			ui->labelUpdateStatus->setText(tr("You are using the latest version"));
+			ui->labelUpdateStatus->show();
+			break;
+		case EUpdateCheckState::UPDATE_AVAILABLE:
+			ui->buttonUpdateCheck->setText(tr("Check for Updates"));
+			ui->buttonUpdateAvailable->setText(tr("Update to %1 Available").arg(checker->getUpdate().version));
+			break;
+	}
 }
 
 void StartGameTab::on_buttonGameStart_clicked()
@@ -251,19 +276,26 @@ void StartGameTab::on_buttonGameStart_clicked()
 	startGame({});
 }
 
-void StartGameTab::on_buttonOpenChangelog_clicked()
-{
-	QDesktopServices::openUrl(QUrl("https://vcmi.eu/ChangeLog/"));
-}
-
-void StartGameTab::on_buttonOpenDownloads_clicked()
-{
-	QDesktopServices::openUrl(QUrl("https://vcmi.eu/download/"));
-}
-
 void StartGameTab::on_buttonUpdateCheck_clicked()
 {
-	UpdateDialog::showUpdateDialog(true);
+	Helper::getMainWindow()->getUpdateChecker()->check();
+}
+
+void StartGameTab::on_buttonUpdateAvailable_clicked()
+{
+	Helper::getMainWindow()->switchToUpdateTab();
+}
+
+void StartGameTab::on_buttonUpdateStatusHelp_clicked()
+{
+	MessageBoxCustom::showDialog(this, [this]()
+	{
+		QMessageBox box(QMessageBox::Information, ui->labelUpdateStatus->text(),
+			tr("VCMI could not contact the update server. Make sure that you are connected to the internet and try again later."),
+			QMessageBox::Ok, this);
+		box.setDetailedText(Helper::getMainWindow()->getUpdateChecker()->getErrorMessage());
+		box.exec();
+	});
 }
 
 void StartGameTab::on_buttonGameEditor_clicked()
@@ -300,7 +332,7 @@ void StartGameTab::on_buttonInstallGame_clicked()
 	int result = QMessageBox::question(
 		this,
 		tr("Install Heroes III"),
-		tr("This will remove all demo game data (Data, Maps, Mp3, Video folders) and restart the setup wizard. Are you sure?"),
+		tr("VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.\n\nDo you want to continue?"),
 		QMessageBox::Yes | QMessageBox::No,
 		QMessageBox::No
 	);
@@ -308,14 +340,7 @@ void StartGameTab::on_buttonInstallGame_clicked()
 	if (result != QMessageBox::Yes)
 		return;
 
-	QString userDataPath = pathToQString(VCMIDirs::get().userDataPath());
-	for (const QString folder : {"Data", "Maps", "Mp3", "Video"})
-		QDir(userDataPath + "/" + folder).removeRecursively();
-
-	Settings writer = settings.write["launcher"]["setupCompleted"];
-	writer->Bool() = false;
-
-	Helper::getMainWindow()->enterSetup();
+	Helper::getMainWindow()->enterSetup(true);
 }
 
 QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
@@ -635,6 +660,9 @@ void StartGameTab::on_buttonPresetDelete_clicked()
 
 void StartGameTab::on_comboBoxModPresets_currentTextChanged(const QString &presetName)
 {
+	if(presetName.isEmpty())
+		return;
+
 	Helper::getMainWindow()->getModView()->activatePreset(presetName);
 }
 

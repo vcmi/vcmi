@@ -65,7 +65,7 @@ public:
 	std::map<ObjectInstanceID, ObjectTilesList> usedTiles;
 
 	void addObject(const CGObjectInstance * object);
-	void addMovingObject(const CGObjectInstance * object, const int3 & tileFrom, const int3 & tileDest);
+	void addMovingObject(const CGObjectInstance * object, const int3 & tileFrom, const int3 & tileDest, int verticalOffset);
 	void removeObject(const CGObjectInstance * object);
 
 private:

@@ -66,6 +66,7 @@
 #include "../rmg/CMapGenerator.h"
 #include "../serializer/CMemorySerializer.h"
 #include "../spells/CSpell.h"
+#include "../ScopeGuard.h"
 #include "UpgradeInfo.h"
 #include "mapObjects/CGPandoraBox.h"
 
@@ -110,7 +111,7 @@ HeroTypeID CGameState::pickUnusedHeroTypeRandomly(vstd::RNG & randomGenerator, c
 	const PlayerSettings &ps = scenarioOps->getIthPlayersSettings(owner);
 	for(const HeroTypeID & hid : getUnusedAllowedHeroes())
 	{
-		if(hid.toHeroType()->heroClass->faction == ps.castle && isHeroAllowedForPlayer(hid, owner))
+		if(hid.toHeroType()->getHeroClass()->faction == ps.castle && isHeroAllowedForPlayer(hid, owner))
 			factionHeroes.push_back(hid);
 		else if (isHeroAllowedForPlayer(hid, owner))
 			otherHeroes.push_back(hid);
@@ -182,7 +183,7 @@ void CGameState::setSaveDirectory(const std::string & value)
 		initialOpts->campState->setSaveDirectory(value);
 }
 
-void CGameState::preInit(Services * newServices)
+void CGameState::preInit(const Services * newServices)
 {
 	services = newServices;
 }
@@ -190,8 +191,16 @@ void CGameState::preInit(Services * newServices)
 void CGameState::init(const IMapService * mapService, StartInfo * si, IGameRandomizer & gameRandomizer, Load::ProgressAccumulator & progressTracking, bool allowSavingRandomMap)
 {
 	assert(services);
-	scenarioOps = CMemorySerializer::deepCopy(*si);
-	initialOpts = CMemorySerializer::deepCopy(*si);
+	// campaign is shared instead of deep-copied, only scenarioOps records the conquest
+	StartInfo withoutCampaign = *si;
+	withoutCampaign.campState = nullptr;
+	scenarioOps = CMemorySerializer::deepCopy(withoutCampaign);
+	initialOpts = CMemorySerializer::deepCopy(withoutCampaign);
+	if(si->campState)
+	{
+		scenarioOps->campState = std::make_shared<CampaignState>(*si->campState);
+		initialOpts->campState = std::make_shared<CampaignState>(*si->campState);
+	}
 	si = nullptr;
 	auto & randomGenerator = gameRandomizer.getDefault();
 
@@ -661,8 +670,8 @@ void CGameState::placeStartingHero(const PlayerColor & playerColor, const HeroTy
 
 	if (!hero)
 	{
-		auto handler = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, heroTypeId.toHeroType()->heroClass->getIndex());
-		auto object = handler->create(this, handler->getTemplates().front());
+		auto & handler = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, heroTypeId.toHeroType()->getHeroClass()->getIndex());
+		auto object = handler.create(this, handler.getTemplates().front());
 		hero = std::dynamic_pointer_cast<CGHeroInstance>(object);
 		hero->ID = Obj::HERO;
 		hero->setHeroType(heroTypeId);
@@ -686,6 +695,23 @@ void CGameState::placeStartingHeroes(vstd::RNG & randomGenerator)
 		{
 			// Do not place a starting hero if the hero was already placed due to a campaign bonus
 			if (campaign && campaign->playerHasStartingHero(playerColor))
+				continue;
+
+			bool townHasHero = false;
+			for (const auto & townID : map->getAllTowns())
+			{
+				const auto * town = getTown(townID);
+				if (town->anchorPos() != playerInfo.posOfMainTown)
+					continue;
+
+				if (const auto * heroInTown = map->getHeroAtTownEntrance(*town))
+				{
+					logGlobal->warn("Main town of player %s already has hero '%s' at its entrance, starting hero will not be generated", playerColor.toString(), heroInTown->instanceName);
+					townHasHero = true;
+				}
+			}
+
+			if (townHasHero)
 				continue;
 
 			HeroTypeID heroTypeId = pickNextHeroType(randomGenerator, playerColor);
@@ -812,7 +838,7 @@ void CGameState::initStartingBonus(IGameRandomizer & gameRandomizer)
 			break;
 		case PlayerStartingBonus::RESOURCE:
 			{
-				auto res = (*LIBRARY->townh)[scenarioOps->playerInfos[elem.first].castle]->town->primaryRes;
+				auto res = (*LIBRARY->townh)[scenarioOps->playerInfos[elem.first].castle]->getTown()->primaryRes;
 				if(res == EGameResID::WOOD_AND_ORE)
 				{
 					int amount = gameRandomizer.getDefault().nextInt(5, 10);
@@ -849,9 +875,9 @@ void CGameState::initTownNames(vstd::RNG & randomGenerator)
 	for(const auto & faction : LIBRARY->townh->getDefaultAllowed())
 	{
 		std::vector<int> potentialNames;
-		if(faction.toFaction()->town->getRandomNamesCount() > 0)
+		if(faction.toFaction()->getTown()->getRandomNamesCount() > 0)
 		{
-			for(int i = 0; i < faction.toFaction()->town->getRandomNamesCount(); ++i)
+			for(int i = 0; i < faction.toFaction()->getTown()->getRandomNamesCount(); ++i)
 				potentialNames.push_back(i);
 
 			availableNames[faction] = potentialNames;
@@ -879,7 +905,7 @@ void CGameState::initTownNames(vstd::RNG & randomGenerator)
 			faction = RandomGeneratorUtil::nextItem(availableNames, randomGenerator)->first;
 
 		auto nameIt = RandomGeneratorUtil::nextItem(availableNames[faction], randomGenerator);
-		vti->setNameTextId(faction.toFaction()->town->getRandomNameTextID(*nameIt));
+		vti->setNameTextId(faction.toFaction()->getTown()->getRandomNameTextID(*nameIt));
 
 		availableNames[faction].erase(nameIt);
 		if(availableNames[faction].empty())
@@ -1068,12 +1094,12 @@ void CGameState::initHeroBoats(IGameRandomizer & gameRandomizer)
 
 		if (tile.isWater())
 		{
-			auto handler = LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, hero->getBoatType().getNum());
-			auto boat = std::dynamic_pointer_cast<CGBoat>(handler->create(this, nullptr));
-			handler->configureObject(boat.get(), gameRandomizer);
+			auto & handler = LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, hero->getBoatType().getNum());
+			auto boat = std::dynamic_pointer_cast<CGBoat>(handler.create(this, nullptr));
+			handler.configureObject(boat.get(), gameRandomizer);
 
 			boat->setAnchorPos(hero->anchorPos());
-			boat->appearance = handler->getTemplates().front();
+			boat->appearance = handler.getTemplates().front();
 			map->generateUniqueInstanceName(boat.get());
 			map->addNewObject(boat);
 			map->hideObject(boat.get());
@@ -1832,14 +1858,30 @@ CArtifactInstance * CGameState::createArtifact(const ArtifactID & artID, const S
 
 void CGameState::saveHeader(BinarySerializer & h) const
 {
-	h & *getMapHeader();
+	// header is needed only to show saved game in lobby, texts of the entire map are part of the gamestate
+	h & getMapHeader()->copyWithOwnTextsOnly();
 	h & *getStartInfo();
 }
 
-void CGameState::saveGame(BinarySerializer & h) const
+void CGameState::saveGame(BinarySerializer & h, BinarySerializer & replay)
 {
 	logGlobal->info("Saving game state");
+
+	std::vector<std::vector<std::byte>> snapshots = replayLog.extractSnapshots();
+	auto restoreSnapshots = vstd::makeScopeGuard([this, &snapshots]()
+	{
+		replayLog.restoreSnapshots(std::move(snapshots));
+	});
+
 	h & *this;
+	replay & snapshots;
+}
+
+void CGameState::loadReplaySnapshots(BinaryDeserializer & replay)
+{
+	std::vector<std::vector<std::byte>> snapshots;
+	replay & snapshots;
+	replayLog.restoreSnapshots(std::move(snapshots));
 }
 
 std::vector<std::byte> CGameState::saveToMemory()
@@ -1849,15 +1891,27 @@ std::vector<std::byte> CGameState::saveToMemory()
 	ReplayLog logBackup;
 	std::swap(logBackup, replayLog);
 
+	std::shared_ptr<const Campaign> campaignBackup = scenarioOps->campState ? scenarioOps->campState->getCampaignPtr() : nullptr;
+	setCampaign(nullptr);
+
 	CMemorySerializer serializer;
 	serializer.oser & *this;
 
+	setCampaign(campaignBackup);
 	std::swap(logBackup, replayLog);
 
 	return serializer.extractBuffer();
 }
 
-void CGameState::loadFromMemory(std::vector<std::byte> data)
+void CGameState::setCampaign(std::shared_ptr<const Campaign> campaign)
+{
+	if(scenarioOps->campState)
+		scenarioOps->campState->setCampaign(campaign);
+	if(initialOpts->campState)
+		initialOpts->campState->setCampaign(campaign);
+}
+
+void CGameState::loadFromMemory(std::vector<std::byte> data, std::shared_ptr<const Campaign> campaign)
 {
 	// battles are not part of serialize(), so leftovers of the discarded state have to go explicitly
 	currentBattles.clear();
@@ -1866,12 +1920,20 @@ void CGameState::loadFromMemory(std::vector<std::byte> data)
 	serializer.iser.loadingGamestate = true;
 	serializer.iser.cb = this;
 	serializer.iser & *this;
+
+	if(scenarioOps->campState && !campaign)
+		throw std::runtime_error("Snapshot of campaign " + scenarioOps->mapname + " is loaded without its campaign");
+	setCampaign(campaign);
 }
 
 void CGameState::loadGame(BinaryDeserializer & h)
 {
 	logGlobal->info("Loading game state...");
 	h & *this;
+
+	// older saves hold a separate copy of the campaign in each start info
+	if(!h.hasFeature(ESerializationVersion::CAMPAIGN_STATIC_DATA) && initialOpts->campState)
+		initialOpts->campState->setCampaign(scenarioOps->campState->getCampaignPtr());
 
 	// Runtime-only object, not serialized; rebuild from the loaded script source.
 	mapEventDispatcher = LIBRARY->scripts()->createMapScriptDispatcher(*this, false);

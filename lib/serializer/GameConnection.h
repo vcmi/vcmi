@@ -18,7 +18,6 @@ class BinarySerializer;
 struct CPack;
 class INetworkConnection;
 class GameConnectionPackReader;
-class GameConnectionPackWriter;
 class CGameState;
 class IGameInfoCallback;
 
@@ -30,7 +29,6 @@ class DLL_LINKAGE GameConnection final : boost::noncopyable
 	std::weak_ptr<INetworkConnection> networkConnection;
 
 	std::unique_ptr<GameConnectionPackReader> packReader;
-	std::unique_ptr<GameConnectionPackWriter> packWriter;
 	std::unique_ptr<BinaryDeserializer> deserializer;
 	std::unique_ptr<BinarySerializer> serializer;
 

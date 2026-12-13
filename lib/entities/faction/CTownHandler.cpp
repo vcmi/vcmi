@@ -35,11 +35,11 @@
 
 const int NAMES_PER_TOWN=16; // number of town names per faction in H3 files. Json can define any number
 
-CTownHandler::CTownHandler()
-	: buildingsLibrary(JsonPath::builtin("config/buildingsLibrary"))
+CTownHandler::CTownHandler(LibraryLoadContext & context)
+	: buildingsLibrary(JsonPath::builtin("config/buildingsLibrary"), context.filesystem)
 	, randomFaction(std::make_unique<CFaction>())
 {
-	randomFaction->town = std::make_unique<CTown>();
+	randomFaction->setTown(std::make_unique<CTown>());
 	randomFaction->town->faction = randomFaction.get();
 	randomFaction->identifier = "random";
 	randomFaction->modScope = "core";
@@ -78,7 +78,7 @@ std::vector<JsonNode> CTownHandler::loadLegacyData(LibraryLoadContext & context)
 		return dest[town]["town"]["buildings"][EBuildingType::names[building]];
 	};
 
-	CLegacyConfigParser parser(TextPath::builtin("DATA/BUILDING.TXT"), *context.lib.modh);
+	CLegacyConfigParser parser(TextPath::builtin("DATA/BUILDING.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
 
 	parser.endLine(); // header
 	parser.endLine();
@@ -130,7 +130,7 @@ std::vector<JsonNode> CTownHandler::loadLegacyData(LibraryLoadContext & context)
 		}
 	}
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/BLDGNEUT.TXT"), *context.lib.modh);
+		CLegacyConfigParser parser(TextPath::builtin("DATA/BLDGNEUT.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
 
 		for(int building=0; building<15; building++)
 		{
@@ -168,7 +168,7 @@ std::vector<JsonNode> CTownHandler::loadLegacyData(LibraryLoadContext & context)
 		}
 	}
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/BLDGSPEC.TXT"), *context.lib.modh);
+		CLegacyConfigParser parser(TextPath::builtin("DATA/BLDGSPEC.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
 
 		for(int town=0; town<dataSize; town++)
 		{
@@ -188,7 +188,7 @@ std::vector<JsonNode> CTownHandler::loadLegacyData(LibraryLoadContext & context)
 		}
 	}
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/DWELLING.TXT"), *context.lib.modh);
+		CLegacyConfigParser parser(TextPath::builtin("DATA/DWELLING.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
 
 		for(int town=0; town<dataSize; town++)
 		{
@@ -201,8 +201,8 @@ std::vector<JsonNode> CTownHandler::loadLegacyData(LibraryLoadContext & context)
 		}
 	}
 	{
-		CLegacyConfigParser typeParser(TextPath::builtin("DATA/TOWNTYPE.TXT"), *context.lib.modh);
-		CLegacyConfigParser nameParser(TextPath::builtin("DATA/TOWNNAME.TXT"), *context.lib.modh);
+		CLegacyConfigParser typeParser(TextPath::builtin("DATA/TOWNTYPE.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::TEXT);
+		CLegacyConfigParser nameParser(TextPath::builtin("DATA/TOWNNAME.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
 		size_t townID=0;
 		do
 		{
@@ -702,7 +702,7 @@ void CTownHandler::loadTown(LibraryLoadContext & context, CTown * town, const Js
 
 		context.resolver.requestIdentifierIfFound(node.second.getModScope(), "heroClass", node.first, [=, &context](si32 classID)
 		{
-			context.lib.heroclassesh->objects[classID]->selectionProbability[town->faction->getId()] = chance;
+			context.lib.heroclassesh->getObjectForLoading(HeroClassID(classID))->selectionProbability[town->faction->getId()] = chance;
 		});
 	}
 
@@ -712,7 +712,7 @@ void CTownHandler::loadTown(LibraryLoadContext & context, CTown * town, const Js
 
 		context.resolver.requestIdentifierIfFound(node.second.getModScope(), "spell", node.first, [=, &context](si32 spellID)
 		{
-			context.lib.spellh->objects.at(spellID)->probabilities[town->faction->getId()] = chance;
+			context.lib.spellh->getObjectForLoading(SpellID(spellID))->probabilities[town->faction->getId()] = chance;
 		});
 	}
 
@@ -822,12 +822,10 @@ std::shared_ptr<CFaction> CTownHandler::loadFromJson(LibraryLoadContext & contex
 
 	if (!source["town"].isNull())
 	{
-		faction->town = std::make_unique<CTown>();
+		faction->setTown(std::make_unique<CTown>());
 		faction->town->faction = faction.get();
 		loadTown(context, faction->town.get(), source["town"]);
 	}
-	else
-		faction->town = nullptr;
 
 	if (!source["puzzleMap"].isNull())
 		loadPuzzle(context, *faction, source["puzzleMap"]);
@@ -866,7 +864,7 @@ void CTownHandler::loadObject(LibraryLoadContext & context, const std::string & 
 				logMod->warn("Outdated town mod. Will try to generate valid templates out of fort");
 				JsonNode config;
 				config["animation"] = advMap["castle"];
-				context.lib.objtypeh->getHandlerFor(index, object->index)->addTemplate(context, config);
+				context.lib.objtypeh->getHandlerFor(index, object->index).addTemplate(context, config);
 			}
 		});
 	}
@@ -907,7 +905,7 @@ void CTownHandler::loadObject(LibraryLoadContext & context, const std::string & 
 
 void CTownHandler::loadRandomFaction(LibraryLoadContext & context)
 {
-	JsonNode randomFactionJson(JsonPath::builtin("config/factions/random.json"));
+	JsonNode randomFactionJson(JsonPath::builtin("config/factions/random.json"), context.filesystem);
 	randomFactionJson.setModScope(ModScope::scopeBuiltin(), true);
 	loadBuildings(context, randomFaction->town.get(), randomFactionJson["random"]["town"]["buildings"]);
 }
@@ -1004,6 +1002,11 @@ std::set<FactionID> CTownHandler::getDefaultAllowed() const
 			allowedFactions.insert(town->getId());
 
 	return allowedFactions;
+}
+
+const CFaction * CTownHandler::getRandomFaction() const
+{
+	return randomFaction.get();
 }
 
 std::set<FactionID> CTownHandler::getAllowedFactions(bool withTown) const

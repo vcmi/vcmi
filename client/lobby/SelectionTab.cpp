@@ -9,8 +9,6 @@
  */
 #include "StdInc.h"
 
-#include <tbb/parallel_for.h>
-
 #include "SelectionTab.h"
 #include "CSelectionBase.h"
 #include "CLobbyScreen.h"
@@ -40,17 +38,17 @@
 #include "../mainmenu/CCampaignScreen.h"
 
 #include "../../lib/CConfigHandler.h"
-#include "../../lib/IGameSettings.h"
 #include "../../lib/filesystem/Filesystem.h"
 #include "../../lib/filesystem/SavegamePath.h"
-#include "../../lib/gameState/SaveMetadata.h"
 #include "../../lib/campaign/CampaignState.h"
-#include "../../lib/mapping/CMapInfo.h"
 #include "../../lib/mapping/CMapHeader.h"
 #include "../../lib/mapping/MapFormat.h"
+#include "../../lib/mapping/ScenarioMetadata.h"
+#include "../../lib/modding/CModHandler.h"
+#include "../../lib/modding/ModDescription.h"
 #include "../../lib/networkPacks/PacksForLobby.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
-#include "../../lib/serializer/SaveFileFormat.h"
+#include "../../lib/texts/MetaString.h"
 #include "../../lib/texts/TextOperations.h"
 #include "../../lib/TerrainHandler.h"
 #include "../../lib/UnlockGuard.h"
@@ -112,7 +110,7 @@ bool mapSorter::operator()(const std::shared_ptr<ElementInfo> aaa, const std::sh
 		}
 	}
 
-	if(aaa->entry && bbb->entry) //if we are sorting scenarios
+	if(aaa->entry->type != ScenarioListEntry::EType::CAMPAIGN) //if we are sorting scenarios
 	{
 		const ScenarioListEntry & a = *aaa->entry;
 		const ScenarioListEntry & b = *bbb->entry;
@@ -146,13 +144,78 @@ bool mapSorter::operator()(const std::shared_ptr<ElementInfo> aaa, const std::sh
 		switch(sortBy)
 		{
 		case _numOfMaps: //by number of maps in campaign
-			return aaa->campaignInfo->campaign->scenariosCount() < bbb->campaignInfo->campaign->scenariosCount();
-		case _name: //by name
-			return TextOperations::compareLocalizedStrings(aaa->campaignInfo->campaign->getNameTranslated(&GAME->translator()), bbb->campaignInfo->campaign->getNameTranslated(&GAME->translator()));
+			return aaa->entry->getCampaignScenarios() < bbb->entry->getCampaignScenarios();
 		default:
-			return TextOperations::compareLocalizedStrings(aaa->campaignInfo->campaign->getNameTranslated(&GAME->translator()), bbb->campaignInfo->campaign->getNameTranslated(&GAME->translator()));
+			return TextOperations::compareLocalizedStrings(aaa->name, bbb->name);
 		}
 	}
+}
+
+/// Returns description of the reasons why the entry can not be loaded
+static std::string getIncompatibilityText(const ScenarioListEntry & entry)
+{
+	std::string result;
+	switch(entry.problem)
+	{
+		case ScenarioListEntry::EProblem::MAP_FORMAT:
+			result = LIBRARY->generaltexth->translate("vcmi.lobby.incompatible.mapFormat");
+			break;
+		case ScenarioListEntry::EProblem::SAVE_TOO_OLD:
+			result = LIBRARY->generaltexth->translate("vcmi.lobby.incompatible.saveTooOld");
+			break;
+		case ScenarioListEntry::EProblem::SAVE_TOO_NEW:
+		{
+			const std::string & version = entry.metadata["vcmiVersion"].String();
+			MetaString text = MetaString::createFromTextID("vcmi.lobby.incompatible.saveTooNew");
+			text.replaceRawString(version.empty() ? "?" : version);
+			result = text.toString(&GAME->translator());
+			break;
+		}
+		case ScenarioListEntry::EProblem::INVALID_FILE:
+			result = LIBRARY->generaltexth->translate("vcmi.lobby.incompatible.invalidFile") + "\n" + entry.error;
+			break;
+		default:
+			break;
+	}
+
+	const std::vector<std::pair<ModVerificationStatus, std::string>> groups = {
+		{ ModVerificationStatus::NOT_INSTALLED, "vcmi.lobby.incompatible.modsMissing" },
+		{ ModVerificationStatus::VERSION_MISMATCH, "vcmi.lobby.incompatible.modsVersion" },
+		{ ModVerificationStatus::DISABLED, "vcmi.server.errors.modsToEnable" },
+		{ ModVerificationStatus::EXCESSIVE, "vcmi.server.errors.modsToDisable" },
+	};
+
+	for(const auto & [groupStatus, textID] : groups)
+	{
+		std::string lines;
+		for(const auto & [modID, status] : entry.mods)
+		{
+			if(status != groupStatus)
+				continue;
+
+			const TModID rootID = modID.substr(0, modID.find('.'));
+			const std::string & requiredVersion = entry.metadata["mods"][rootID]["version"].String();
+			std::string line = ScenarioMetadata::getModName(entry.metadata["mods"], modID, LIBRARY->modh->getModList());
+			if(status == ModVerificationStatus::NOT_INSTALLED && !requiredVersion.empty() && modID == rootID)
+				line += " " + requiredVersion;
+			if(status == ModVerificationStatus::VERSION_MISMATCH)
+			{
+				MetaString versions = MetaString::createFromTextID("vcmi.lobby.incompatible.modVersion");
+				versions.replaceRawString(line);
+				versions.replaceRawString(requiredVersion);
+				versions.replaceRawString(LIBRARY->modh->getModInfo(modID).getVersion().toString());
+				line = versions.toString(&GAME->translator());
+			}
+			lines += "\n" + line;
+		}
+
+		if(lines.empty())
+			continue;
+		if(!result.empty())
+			result += "\n\n";
+		result += LIBRARY->generaltexth->translate(textID) + lines;
+	}
+	return result;
 }
 
 // pick sorting order based on selection
@@ -361,8 +424,7 @@ void SelectionTab::toggleMode()
 {
 	allItems.clear();
 	curItems.clear();
-	resourceFiles.clear();
-	folderCompatibility.clear();
+	listLoaded = false;
 	const bool restoreSelection = curFolder.empty();
 	if(GAME->server().isGuest())
 	{
@@ -374,23 +436,11 @@ void SelectionTab::toggleMode()
 		switch(tabType)
 		{
 		case ESelectionScreen::newGame:
-			{
-				inputName->disable();
-				resourceFiles = getFiles("Maps/", EResType::MAP);
-				resourceFiles.erase(ResourcePath("Maps/Tutorial.tut", EResType::MAP));
-				resourceFiles.erase(ResourcePath("Maps/BattleOnlyMode.vmap", EResType::MAP));
-				break;
-			}
-
 		case ESelectionScreen::loadGame:
-			{
-				inputName->disable();
-				resourceFiles = getFiles("Saves/", EResType::SAVEGAME);
-				break;
-			}
+			inputName->disable();
+			break;
 
 		case ESelectionScreen::saveGame:
-			resourceFiles = getFiles("Saves/", EResType::SAVEGAME);
 			inputName->enable();
 			inputName->activate();
 			if(!restoreSelection)
@@ -398,39 +448,122 @@ void SelectionTab::toggleMode()
 			break;
 
 		case ESelectionScreen::campaignList:
-			resourceFiles = getFiles("Maps/", EResType::CAMPAIGN);
 			break;
 
 		default:
 			assert(0);
 			break;
 		}
-		parseCurrentFolder();
-		if(slider)
-		{
-			slider->block(false);
-			filter(0);
-		}
 
-		if(GAME->server().campaignStateToSend)
-		{
-			GAME->server().setCampaignState(GAME->server().campaignStateToSend);
-			GAME->server().campaignStateToSend.reset();
-		}
-		else if(restoreSelection)
-		{
-			restoreLastSelection();
-		}
+		if(restoreSelection)
+			requestLastSelection();
+		else
+			openFolder(curFolder, [this, restoreSelection](){ finishToggleMode(restoreSelection); });
 	}
-	slider->setAmount((int)curItems.size());
+	slider->setAmount(static_cast<int>(curItems.size()));
 	updateListItems();
 	redraw();
 }
 
-void SelectionTab::setCurrentFolder(std::string folder)
+void SelectionTab::finishToggleMode(bool restoreSelection)
 {
-	curFolder = std::move(folder);
-	parseCurrentFolder();
+	if(slider)
+	{
+		slider->block(false);
+		filter(0);
+	}
+
+	if(restoreSelection)
+		restoreLastSelection();
+
+	slider->setAmount(static_cast<int>(curItems.size()));
+	updateListItems();
+	redraw();
+}
+
+void SelectionTab::openFolder(const std::string & folder, const std::function<void()> & onOpened)
+{
+	LobbyRequestScenarioList request;
+	request.folder = folder;
+	sendListRequest(request, [onOpened](const LobbyScenarioList &){ onOpened(); });
+}
+
+void SelectionTab::requestLastSelection()
+{
+	LobbyRequestScenarioList request;
+	request.selectFile = GAME->server().takeFileToSelectAfterReload();
+	request.selectLast = request.selectFile.empty();
+	sendListRequest(request, [this](const LobbyScenarioList & pack)
+	{
+		filter(0);
+		if(!pack.selectedFile.empty() && selectFileInCurrentFolder(pack.selectedFile))
+			return;
+
+		if(tabType == ESelectionScreen::newGame || tabType == ESelectionScreen::campaignList)
+		{
+			selectFirstFile();
+		}
+		else
+		{
+			selectionPos = curItems.size();
+			notifySelection(nullptr);
+		}
+	});
+}
+
+ScenarioListEntry::EType SelectionTab::getListType() const
+{
+	switch(tabType)
+	{
+		case ESelectionScreen::newGame:
+			return ScenarioListEntry::EType::MAP;
+		case ESelectionScreen::campaignList:
+			return ScenarioListEntry::EType::CAMPAIGN;
+		default:
+			return ScenarioListEntry::EType::SAVE;
+	}
+}
+
+void SelectionTab::sendAndAwaitList(const CPackForLobby & pack, std::function<void(const LobbyScenarioList &)> onReceived)
+{
+	assert(!onListReceived);
+	onListReceived = std::move(onReceived);
+	parent->setInputEnabled(false);
+	GAME->server().sendLobbyPack(pack);
+}
+
+void SelectionTab::sendListRequest(LobbyRequestScenarioList & request, std::function<void(const LobbyScenarioList &)> onReceived)
+{
+	request.type = getListType();
+	request.loadMode = GAME->server().getLoadMode();
+	sendAndAwaitList(request, std::move(onReceived));
+}
+
+void SelectionTab::sendDelete(const LobbyDelete & pack)
+{
+	const auto selected = getSelectedElement();
+	const std::string selectedFile = selected ? selected->fileURI : "";
+	sendAndAwaitList(pack, [this, selectedFile](const LobbyScenarioList &)
+	{
+		filter(-1);
+		if(selectedFile.empty() || !selectFileInCurrentFolder(selectedFile))
+			selectFirstFile();
+	});
+}
+
+void SelectionTab::onScenarioListReceived(const LobbyScenarioList & pack)
+{
+	// reply to a screen that was closed before the reply came
+	if(!onListReceived || pack.list.type != getListType())
+		return;
+
+	auto callback = std::move(onListReceived);
+	onListReceived = nullptr;
+	parent->setInputEnabled(true);
+
+	setScenarioList(pack.list);
+	listLoaded = true;
+	callback(pack);
 }
 
 void SelectionTab::clickReleased(const Point & cursorPosition)
@@ -453,20 +586,16 @@ void SelectionTab::clickReleased(const Point & cursorPosition)
 				return;
 			}
 
-			if(!curItems[py]->isFolder)
-				CInfoWindow::showYesNoDialog(LIBRARY->generaltexth->translate("vcmi.lobby.deleteFile") + "\n\n" + getFullFileURI(*curItems[py]), std::vector<std::shared_ptr<CComponent>>(), [this, py](){
-					LobbyDelete ld;
-					ld.type = tabType == ESelectionScreen::newGame ? LobbyDelete::EType::RANDOMMAP : LobbyDelete::EType::SAVEGAME;
-					ld.name = curItems[py]->fileURI;
-					GAME->server().sendLobbyPack(ld);
-				}, nullptr);
-			else
-				CInfoWindow::showYesNoDialog(LIBRARY->generaltexth->translate("vcmi.lobby.deleteFolder") + "\n\n" + curFolder + curItems[py]->folderName, std::vector<std::shared_ptr<CComponent>>(), [this, py](){
-					LobbyDelete ld;
-					ld.type = LobbyDelete::EType::SAVEGAME_FOLDER;
-					ld.name = curFolder + curItems[py]->folderName;
-					GAME->server().sendLobbyPack(ld);
-				}, nullptr);
+			const EResType fileType = tabType == ESelectionScreen::newGame ? EResType::MAP : EResType::SAVEGAME;
+			const auto resource = curItems[py]->isFolder
+				? ResourcePath("Saves/" + curFolder + curItems[py]->folderName, EResType::DIRECTORY)
+				: ResourcePath(curItems[py]->entry->originalFileURI, fileType);
+			const std::string message = curItems[py]->isFolder ? "vcmi.lobby.deleteFolder" : "vcmi.lobby.deleteFile";
+			CInfoWindow::showYesNoDialog(LIBRARY->generaltexth->translate(message) + "\n\n" + resource.getOriginalName(), std::vector<std::shared_ptr<CComponent>>(), [this, resource](){
+				LobbyDelete ld;
+				ld.files.push_back(resource);
+				sendDelete(ld);
+			}, nullptr);
 		}
 	}
 #ifdef VCMI_MOBILE
@@ -479,31 +608,59 @@ void SelectionTab::clickReleased(const Point & cursorPosition)
 
 void SelectionTab::keyPressed(EShortcut key)
 {
-	int moveBy = 0;
+	const int lastIndex = static_cast<int>(curItems.size()) - 1;
+	int target = 0;
+	int direction = 0;
 	switch(key)
 	{
 	case EShortcut::MOVE_UP:
-		moveBy = -1;
+		target = static_cast<int>(selectionPos) - 1;
+		direction = -1;
 		break;
 	case EShortcut::MOVE_DOWN:
-		moveBy = +1;
+		target = static_cast<int>(selectionPos) + 1;
+		direction = +1;
 		break;
 	case EShortcut::MOVE_PAGE_UP:
-		moveBy = -(int)listItems.size() + 1;
+		target = static_cast<int>(selectionPos) - static_cast<int>(listItems.size()) + 1;
+		direction = -1;
 		break;
 	case EShortcut::MOVE_PAGE_DOWN:
-		moveBy = +(int)listItems.size() - 1;
+		target = static_cast<int>(selectionPos) + static_cast<int>(listItems.size()) - 1;
+		direction = +1;
 		break;
 	case EShortcut::MOVE_FIRST:
-		select(-slider->getValue());
-		return;
+		target = 0;
+		direction = +1;
+		break;
 	case EShortcut::MOVE_LAST:
-		select((int)curItems.size() - slider->getValue());
-		return;
+		target = lastIndex;
+		direction = -1;
+		break;
 	default:
 		return;
 	}
-	select((int)selectionPos - slider->getValue() + moveBy);
+
+	if(curItems.empty())
+		return;
+
+	const int index = findSelectable(std::clamp(target, 0, lastIndex), direction);
+	if(index != -1)
+		select(index - slider->getValue());
+}
+
+bool SelectionTab::isSelectable(const ElementInfo & item) const
+{
+	// saves on the save screen are only overwritten, not loaded
+	return item.isFolder || tabType == ESelectionScreen::saveGame || item.status == ScenarioListEntry::EStatus::COMPATIBLE;
+}
+
+int SelectionTab::findSelectable(int index, int direction) const
+{
+	for(; index >= 0 && index < static_cast<int>(curItems.size()); index += direction)
+		if(isSelectable(*curItems[index]))
+			return index;
+	return -1;
 }
 
 void SelectionTab::clickDouble(const Point & cursorPosition)
@@ -546,29 +703,30 @@ void SelectionTab::showPopupWindow(const Point & cursorPosition)
 	if(py >= curItems.size())
 		return;
 
+	if(!curItems[py]->isFolder && curItems[py]->status != ScenarioListEntry::EStatus::COMPATIBLE)
+	{
+		CRClickPopup::createAndPush(getIncompatibilityText(*curItems[py]->entry));
+		return;
+	}
+
 	if(!curItems[py]->isFolder)
 	{
-		std::string creationDateTime;
-		std::string author;
-		std::string mapVersion;
+		const ScenarioListEntry & entry = *curItems[py]->entry;
 		const std::string fileDateTime = TextOperations::getFormattedDateTimeLocal(curItems[py]->lastWrite);
-		std::string authorContact;
-		if(tabType != ESelectionScreen::campaignList)
-		{
-			const ScenarioListEntry & entry = *curItems[py]->entry;
-			author = entry.getMapAuthor(&GAME->translator());
-			authorContact = entry.getMapAuthorContact(&GAME->translator());
-			mapVersion = entry.getMapVersion(&GAME->translator());
-			creationDateTime = tabType == ESelectionScreen::newGame && entry.getMapCreationTime() ? TextOperations::getFormattedDateTimeLocal(entry.getMapCreationTime()) : fileDateTime;
-		}
-		else
-		{
-			const auto & campaign = curItems[py]->campaignInfo->campaign;
-			author = campaign->getAuthor(&GAME->translator());
-			authorContact = campaign->getAuthorContact(&GAME->translator());
-			mapVersion = campaign->getCampaignVersion(&GAME->translator());
-			creationDateTime = campaign->getCreationDateTime() ? TextOperations::getFormattedDateTimeLocal(campaign->getCreationDateTime()) : fileDateTime;
-		}
+		std::string mapFile;
+		std::optional<CampaignScenarioID> campaignScenario;
+		if(entry.type == ScenarioListEntry::EType::MAP)
+			mapFile = entry.fileURI;
+		if(entry.type == ScenarioListEntry::EType::SAVE)
+			mapFile = entry.getMapFileInSave();
+		if(entry.isCampaignSave())
+			campaignScenario = CampaignScenarioID(entry.getCampaignScenarioInSave());
+		std::string author = entry.getAuthor(&GAME->translator());
+		const std::string authorContact = entry.getAuthorContact(&GAME->translator());
+		const std::string mapVersion = entry.getVersion(&GAME->translator());
+		// saves show the time they were written instead of the creation time of their map
+		const bool showCreationTime = entry.type != ScenarioListEntry::EType::SAVE && entry.getCreationTime();
+		const std::string creationDateTime = showCreationTime ? TextOperations::getFormattedDateTimeLocal(entry.getCreationTime()) : fileDateTime;
 		if(!authorContact.empty())
 			author += " <" + authorContact + ">";
 
@@ -578,57 +736,13 @@ void SelectionTab::showPopupWindow(const Point & cursorPosition)
 			creationDateTime,
 			author,
 			mapVersion,
-			ResourcePath(curItems[py]->fileURI),
+			mapFile,
+			campaignScenario,
 			tabType
 		);
 	}
 	else
 		CRClickPopup::createAndPush(curItems[py]->folderName);
-}
-
-auto SelectionTab::checkSubfolder(std::string path)
-{
-	struct Ret
-	{
-		std::string folderName;
-		std::string baseFolder;
-		bool parentExists;
-		bool fileInFolder;
-	} ret;
-
-	ret.parentExists = (curFolder != "");
-	ret.fileInFolder = false;
-
-	std::vector<std::string> filetree;
-	// delete first element (e.g. 'MAPS')
-	boost::split(filetree, path, boost::is_any_of("/"));
-	filetree.erase(filetree.begin());
-	std::string pathWithoutPrefix = boost::algorithm::join(filetree, "/");
-
-	if(!filetree.empty())
-	{
-		filetree.pop_back();
-		ret.baseFolder = boost::algorithm::join(filetree, "/");
-	}
-	else
-		ret.baseFolder = "";
-
-	if(boost::algorithm::starts_with(ret.baseFolder, curFolder))
-	{
-		std::string folder = ret.baseFolder.substr(curFolder.size());
-
-		if(folder != "")
-		{
-			boost::split(filetree, folder, boost::is_any_of("/"));
-			ret.folderName = filetree[0];
-		}
-	}
-
-	if(boost::algorithm::starts_with(pathWithoutPrefix, curFolder))
-		if(std::ranges::count(pathWithoutPrefix.substr(curFolder.size()), '/') == 0)
-			ret.fileInFolder = true;
-
-	return ret;
 }
 
 // A new size filter (Small, Medium, ...) has been selected. Populate
@@ -677,11 +791,11 @@ void SelectionTab::filter(int size, bool selectFirst)
 	if(curItems.size())
 	{
 		slider->block(false);
-		slider->setAmount((int)curItems.size());
+		slider->setAmount(static_cast<int>(curItems.size()));
 		sort();
 		if(selectFirst)
 		{
-			int firstPos = std::ranges::find_if(curItems, [](std::shared_ptr<ElementInfo> e) { return !e->isFolder; }) - curItems.begin();
+			int firstPos = std::ranges::find_if(curItems, [this](std::shared_ptr<ElementInfo> e) { return !e->isFolder && isSelectable(*e); }) - curItems.begin();
 			if(firstPos < curItems.size())
 			{
 				slider->scrollTo(firstPos);
@@ -748,6 +862,25 @@ void SelectionTab::select(int position)
 	vstd::amax(py, 0);
 	vstd::amin(py, curItems.size() - 1);
 
+	if(!isSelectable(*curItems[py]))
+	{
+		const ElementInfo & item = *curItems[py];
+		const std::string text = getIncompatibilityText(*item.entry);
+		if(item.status != ScenarioListEntry::EStatus::MODS_INACTIVE)
+		{
+			CInfoWindow::showInfoDialog(text, {});
+			return;
+		}
+
+		const ScenarioSelection selection = makeSelection(item);
+		const std::string question = LIBRARY->generaltexth->translate("vcmi.lobby.reloadMods.question");
+		CInfoWindow::showYesNoDialog(text + "\n\n" + question, {}, [selection]()
+		{
+			GAME->server().selectScenario(selection, {}, true);
+		}, nullptr);
+		return;
+	}
+
 	selectionPos = py;
 
 	if(position < 0)
@@ -757,33 +890,29 @@ void SelectionTab::select(int position)
 
 	if(curItems[py]->isFolder)
 	{
+		std::string folder;
 		if(boost::starts_with(curItems[py]->folderName, ".."))
 		{
 			std::vector<std::string> filetree;
 			boost::split(filetree, curFolder, boost::is_any_of("/"));
 			filetree.pop_back();
 			filetree.pop_back();
-			curFolder = filetree.size() > 0 ? boost::algorithm::join(filetree, "/") + "/" : "";
+			folder = !filetree.empty() ? boost::algorithm::join(filetree, "/") + "/" : "";
 		}
 		else
-			curFolder += curItems[py]->folderName + "/";
+			folder = curFolder + curItems[py]->folderName + "/";
 
-		parseCurrentFolder();
-		filter(-1);
-		slider->scrollTo(0);
-
-		selectNewestFile(tabType == ESelectionScreen::saveGame);
-
+		openFolder(folder, [this]()
+		{
+			filter(-1);
+			slider->scrollTo(0);
+			selectNewestFile(tabType == ESelectionScreen::saveGame);
+		});
 		return;
 	}
 
-	rememberCurrentSelection();
-
 	if(inputName && inputName->isActive())
-	{
-		auto filename = *CResourceHandler::get()->getResourceName(ResourcePath(curItems[py]->fileURI, EResType::SAVEGAME));
-		inputName->setText(TextOperations::filesystemPathToUtf8(filename.stem()));
-	}
+		inputName->setText(curItems[py]->name);
 
 	if (curItems.size() <= positionsToShow)
 		slider->scrollToMin();
@@ -796,7 +925,7 @@ void SelectionTab::select(int position)
 void SelectionTab::selectAbs(int position)
 {
 	if(position == -1)
-		position = std::ranges::find_if(curItems, [](std::shared_ptr<ElementInfo> e) { return !e->isFolder; }) - curItems.begin();
+		position = std::ranges::find_if(curItems, [this](std::shared_ptr<ElementInfo> e) { return !e->isFolder && isSelectable(*e); }) - curItems.begin();
 	select(position - slider->getValue());
 }
 
@@ -860,44 +989,28 @@ int SelectionTab::getLine(const Point & clickPos) const
 	return line;
 }
 
-bool SelectionTab::selectFileName(std::string fname)
+bool SelectionTab::selectFileInCurrentFolder(const std::string & fname)
 {
-	boost::to_upper(fname);
-
-	for(const auto & file : resourceFiles)
-	{
-		if(file.getName() == fname)
-		{
-			auto [folderName, baseFolder, parentExists, fileInFolder] = checkSubfolder(file.getOriginalName());
-			// Keep scenario selection on the root list: random maps are accessed via dedicated UI path.
-			const bool isRandomMap = tabType == ESelectionScreen::newGame && baseFolder == "RandomMaps";
-			const std::string selectedFolder = baseFolder.empty() || isRandomMap
-				? ""
-				: baseFolder + "/";
-			if(curFolder != selectedFolder)
-			{
-				curFolder = selectedFolder;
-				parseCurrentFolder();
-			}
-			break;
-		}
-	}
-
 	filter(-1);
 
 	for(int i = (int)curItems.size() - 1; i >= 0; i--)
 	{
-		if(!curItems[i]->isFolder && boost::to_upper_copy(curItems[i]->fileURI) == fname)
+		if(!curItems[i]->isFolder && boost::algorithm::iequals(curItems[i]->fileURI, fname))
 		{
 			slider->scrollTo(i);
 			selectAbs(i);
 			return true;
 		}
 	}
+	return false;
+}
 
+void SelectionTab::selectFirstFile()
+{
 	int firstPos = std::ranges::find_if(curItems, [this](const std::shared_ptr<ElementInfo> & element)
 	{
 		return !element->isFolder
+			&& isSelectable(*element)
 			&& (tabType != ESelectionScreen::saveGame || !SavegamePath::isAutosaveName(element->fileURI));
 	}) - curItems.begin();
 	if(firstPos < curItems.size())
@@ -907,13 +1020,12 @@ bool SelectionTab::selectFileName(std::string fname)
 	}
 	else
 	{
+		selectionPos = curItems.size();
 		notifySelection(nullptr);
 	}
 
 	if(tabType == ESelectionScreen::saveGame && inputName->getText().empty())
 		inputName->setText(LIBRARY->generaltexth->translate("core.genrltxt.11"));
-
-	return false;
 }
 
 void SelectionTab::selectNewestFile(bool skipAutosaves)
@@ -922,7 +1034,7 @@ void SelectionTab::selectNewestFile(bool skipAutosaves)
 	std::string newestFile = "";
 	for(const auto & item : curItems)
 	{
-		if(item->isFolder)
+		if(item->isFolder || !isSelectable(*item))
 			continue;
 		if(skipAutosaves && SavegamePath::isAutosaveName(item->fileURI))
 			continue;
@@ -934,113 +1046,11 @@ void SelectionTab::selectNewestFile(bool skipAutosaves)
 		}
 	}
 
-	if(newestFile.empty())
+	if(newestFile.empty() || !selectFileInCurrentFolder(newestFile))
 	{
 		selectionPos = curItems.size();
 		notifySelection(nullptr);
-		return;
 	}
-
-	selectFileName(newestFile);
-}
-
-std::string SelectionTab::getLastSaveSettingName()
-{
-	switch(GAME->server().getLoadMode())
-	{
-	case ELoadMode::SINGLE:
-		return "lastScenarioSave";
-	case ELoadMode::CAMPAIGN:
-		return "lastCampaignSave";
-	default:
-		return "";
-	}
-}
-
-void SelectionTab::rememberSave(const std::string & savePath)
-{
-	Settings lastSave = settings.write["general"]["lastSave"];
-	lastSave->String() = savePath;
-
-	const auto settingName = getLastSaveSettingName();
-	if(!settingName.empty())
-	{
-		Settings modeSave = settings.write["general"][settingName];
-		modeSave->String() = savePath;
-	}
-}
-
-bool SelectionTab::openSaveDirectory(std::string folder)
-{
-	if(folder.empty())
-		return false;
-
-	while(boost::starts_with(folder, "/"))
-		folder.erase(folder.begin());
-	if(!boost::ends_with(folder, "/"))
-		folder += "/";
-
-	const auto previousFolder = curFolder;
-	curFolder = std::move(folder);
-	parseCurrentFolder();
-	filter(-1);
-
-	const bool hasCompatibleSave = std::ranges::any_of(curItems, [](const auto & item)
-	{
-		return !item->isFolder;
-	});
-	if(!hasCompatibleSave)
-	{
-		curFolder = previousFolder;
-		parseCurrentFolder();
-		filter(-1);
-		return false;
-	}
-
-	selectNewestFile();
-	return true;
-}
-
-void SelectionTab::restoreLastSave()
-{
-	const auto settingName = getLastSaveSettingName();
-	if(!settingName.empty())
-	{
-		const auto savePath = settings["general"][settingName].String();
-		if(selectFileName(savePath))
-			return;
-	}
-
-	curFolder.clear();
-	parseCurrentFolder();
-	filter(-1);
-
-	auto candidates = curItems;
-	std::ranges::sort(candidates, [](const auto & lhs, const auto & rhs)
-	{
-		if(lhs->lastWrite != rhs->lastWrite)
-			return lhs->lastWrite > rhs->lastWrite;
-		const auto & lhsName = lhs->isFolder ? lhs->folderName : lhs->fileURI;
-		const auto & rhsName = rhs->isFolder ? rhs->folderName : rhs->fileURI;
-		return lhsName > rhsName;
-	});
-
-	for(const auto & candidate : candidates)
-	{
-		if(candidate->isFolder)
-		{
-			if(!boost::starts_with(candidate->folderName, "..") && openSaveDirectory(candidate->folderName))
-				return;
-		}
-		else
-		{
-			selectFileName(candidate->fileURI);
-			return;
-		}
-	}
-
-	selectionPos = curItems.size();
-	notifySelection(nullptr);
 }
 
 std::shared_ptr<ElementInfo> SelectionTab::getSelectedElement() const
@@ -1048,93 +1058,51 @@ std::shared_ptr<ElementInfo> SelectionTab::getSelectedElement() const
 	return selectionPos >= curItems.size() || curItems[selectionPos]->isFolder ? nullptr : curItems[selectionPos];
 }
 
-std::shared_ptr<CMapInfo> SelectionTab::getSelectedMapInfo()
+ScenarioSelection SelectionTab::getSelection() const
 {
-	return loadMapInfo(getSelectedElement());
+	const auto element = getSelectedElement();
+	if(!element)
+		return {};
+	return makeSelection(*element);
 }
 
-std::shared_ptr<CMapInfo> SelectionTab::loadMapInfo(const std::shared_ptr<ElementInfo> & element)
+ScenarioSelection SelectionTab::makeSelection(const ElementInfo & element)
 {
-	if(element == loadedElement)
-		return loadedMapInfo;
-
-	loadedElement = element;
-	loadedMapInfo.reset();
-	loadedTextOverlay.reset();
-
-	if(!element || element->isFolder)
-		return nullptr;
-
-	if(element->campaignInfo)
+	ScenarioSelection selection;
+	selection.fileURI = element.fileURI;
+	switch(element.entry->type)
 	{
-		loadedMapInfo = element->campaignInfo;
-		return loadedMapInfo;
+		case ScenarioListEntry::EType::MAP:
+			selection.type = ScenarioSelection::EType::MAP;
+			break;
+		case ScenarioListEntry::EType::SAVE:
+			selection.type = ScenarioSelection::EType::SAVE;
+			break;
+		case ScenarioListEntry::EType::CAMPAIGN:
+			selection.type = ScenarioSelection::EType::CAMPAIGN;
+			break;
 	}
-
-	try
-	{
-		auto mapInfo = std::make_shared<CMapInfo>();
-		if(element->entry->type == ScenarioListEntry::EType::MAP)
-			mapInfo->mapInit(element->entry->fileURI);
-		else
-			mapInfo->saveInit(ResourcePath(element->entry->fileURI, EResType::SAVEGAME));
-		loadedTextOverlay.emplace(mapInfo->mapHeader->texts);
-		loadedMapInfo = mapInfo;
-	}
-	catch(const std::exception & e)
-	{
-		// list entry is built from metadata, so the rest of the file may still be invalid
-		logGlobal->error("Failed to load %s: %s", element->entry->originalFileURI, e.what());
-
-		MetaString message;
-		message.appendTextID("vcmi.client.errors.invalidMap");
-		message.replaceRawString(e.what());
-		CInfoWindow::showInfoDialog(message.toString(&GAME->translator()), {});
-	}
-	return loadedMapInfo;
+	return selection;
 }
 
-void SelectionTab::notifySelection(const std::shared_ptr<ElementInfo> & element)
+void SelectionTab::notifySelection(const std::shared_ptr<ElementInfo> & element) const
 {
 	if(callOnSelect)
-		callOnSelect(loadMapInfo(element));
-}
-
-void SelectionTab::rememberCurrentSelection()
-{
-	const auto selectedMapInfo = getSelectedElement();
-	if(!selectedMapInfo)
-		return;
-		
-	// TODO: this can be more elegant
-	if(tabType == ESelectionScreen::newGame)
-	{
-		Settings lastMap = settings.write["general"]["lastMap"];
-		lastMap->String() = selectedMapInfo->fileURI;
-	}
-	else if(tabType == ESelectionScreen::loadGame)
-	{
-		rememberSave(selectedMapInfo->fileURI);
-	}
-	else if(tabType == ESelectionScreen::campaignList)
-	{
-		Settings lastCampaign = settings.write["general"]["lastCampaign"];
-		lastCampaign->String() = selectedMapInfo->fileURI;
-	}
+		callOnSelect(element);
 }
 
 void SelectionTab::restoreLastSelection()
 {
+	// lobby state can arrive before the list or while a list is requested
+	if(!listLoaded || onListReceived)
+		return;
+
 	switch(tabType)
 	{
-	case ESelectionScreen::newGame:
-		selectFileName(settings["general"]["lastMap"].String());
-		break;
 	case ESelectionScreen::campaignList:
-		selectFileName(settings["general"]["lastCampaign"].String());
-		break;
+	case ESelectionScreen::newGame:
 	case ESelectionScreen::loadGame:
-		restoreLastSave();
+		requestLastSelection();
 		break;
 	case ESelectionScreen::saveGame:
 		selectNewestFile(true);
@@ -1148,27 +1116,17 @@ bool SelectionTab::checkNameFilter(const std::string & fullstring) const
 					   [](char a, char b) -> bool {return std::tolower(a) == std::tolower(b);}) != fullstring.end();
 }
 
-static const JsonNode & getMapFormatSettings(EMapFormat format)
+static ColorRGBA getStatusColor(ScenarioListEntry::EStatus status)
 {
-	switch(format)
+	switch(status)
 	{
-		case EMapFormat::ROE:
-			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_RESTORATION_OF_ERATHIA);
-		case EMapFormat::AB:
-			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_ARMAGEDDONS_BLADE);
-		case EMapFormat::SOD:
-			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_SHADOW_OF_DEATH);
-		case EMapFormat::CHR:
-			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_CHRONICLES);
-		case EMapFormat::WOG:
-			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_IN_THE_WAKE_OF_GODS);
-		case EMapFormat::HOTA:
-			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_HORN_OF_THE_ABYSS);
-		case EMapFormat::VCMI:
-			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_JSON_VCMI);
+		case ScenarioListEntry::EStatus::MODS_INACTIVE:
+			return Colors::GRAY;
+		case ScenarioListEntry::EStatus::INCOMPATIBLE:
+			return Colors::RED;
+		default:
+			return Colors::WHITE;
 	}
-	static const JsonNode unknownFormat;
-	return unknownFormat;
 }
 
 static std::string getMapSizeName(int width)
@@ -1194,11 +1152,6 @@ static std::string getMapSizeName(int width)
 	}
 }
 
-bool SelectionTab::isMapSupported(const ScenarioListEntry & entry) const
-{
-	return getMapFormatSettings(entry.getMapFormat())["supported"].Bool();
-}
-
 bool SelectionTab::isMapCompatibleWithLobbyPlayerCount(const ElementInfo & info) const
 {
 	if(tabType != ESelectionScreen::newGame || GAME->server().loadMode != ELoadMode::MULTI || !info.entry)
@@ -1222,172 +1175,10 @@ size_t SelectionTab::getHiddenIncompatibleMapsCount() const
 	return hiddenIncompatibleMapsCount;
 }
 
-void SelectionTab::parseMaps(const std::unordered_set<ResourcePath> & files)
-{
-	logGlobal->debug("Parsing %d maps", files.size());
-	auto timeStart = std::chrono::steady_clock::now();
-	std::vector<ResourcePath> filesVector(files.begin(), files.end());
-
-	// every entry is written by a single thread only, entries of failed maps stay empty
-	const size_t offset = allItems.size();
-	allItems.resize(offset + filesVector.size());
-
-	tbb::parallel_for(tbb::blocked_range<size_t>(0, filesVector.size()), [this, &filesVector, offset](const tbb::blocked_range<size_t> & r)
-	{
-		for(auto i = r.begin(); i != r.end(); i++)
-		{
-			const auto & file = filesVector[i];
-			try
-			{
-				auto element = std::make_shared<ElementInfo>();
-				element->entry = ScenarioListEntry::fromMap(file);
-				element->fileURI = element->entry->fileURI;
-				element->lastWrite = element->entry->lastWrite;
-
-				if(isMapSupported(*element->entry))
-					allItems[offset + i] = element;
-			}
-			catch(std::exception & e)
-			{
-				logGlobal->error("Map %s is invalid. Message: %s", file.getName(), e.what());
-			}
-		}
-	});
-
-	allItems.erase(std::remove(allItems.begin() + offset, allItems.end(), nullptr), allItems.end());
-	installTexts(offset);
-
-	auto timeElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - timeStart);
-	logGlobal->debug("Parsing %d maps took %d ms", files.size(), timeElapsed.count());
-}
-
-std::vector<ResourcePath> SelectionTab::parseSaves(const std::unordered_set<ResourcePath> & files)
-{
-	auto timeStart = std::chrono::steady_clock::now();
-
-	std::vector<ResourcePath> filesVector(files.begin(), files.end());
-
-	// every entry is written by a single thread only, entries of failed saves stay empty
-	size_t offset = allItems.size();
-	allItems.resize(offset + filesVector.size());
-	std::vector<uint8_t> isUnsupported(filesVector.size(), 0);
-
-	ELoadMode loadMode = GAME->server().getLoadMode();
-
-	tbb::parallel_for(tbb::blocked_range<size_t>(0, filesVector.size()), [this, &filesVector, &isUnsupported, offset, loadMode](const tbb::blocked_range<size_t> & r)
-	{
-		for(auto i = r.begin(); i != r.end(); i++)
-		{
-			const auto & file = filesVector[i];
-			try
-			{
-				auto element = std::make_shared<ElementInfo>();
-				element->entry = ScenarioListEntry::fromSave(file);
-				element->fileURI = element->entry->fileURI;
-				element->lastWrite = element->entry->lastWrite;
-				SaveMetadata::verifyMods(element->entry->metadata);
-
-				if(isSaveCompatible(*element->entry, loadMode))
-					allItems[offset + i] = element;
-			}
-			catch(const SaveTooOldException & e)
-			{
-				isUnsupported[i] = 1;
-				logGlobal->error("Error: Failed to process %s: %s", file.getName(), e.what());
-			}
-			catch(const std::exception & e)
-			{
-				logGlobal->error("Error: Failed to process %s: %s", file.getName(), e.what());
-			}
-		}
-	});
-
-	allItems.erase(std::remove(allItems.begin() + offset, allItems.end(), nullptr), allItems.end());
-	installTexts(offset);
-
-	std::vector<ResourcePath> unsupported;
-	for(size_t i = 0; i < filesVector.size(); i++)
-		if(isUnsupported[i])
-			unsupported.push_back(filesVector[i]);
-
-	auto timeElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - timeStart);
-	logGlobal->debug("Parsing %d saves took %d ms", filesVector.size(), timeElapsed.count());
-
-	return unsupported;
-}
-
-bool SelectionTab::isSaveCompatible(const ScenarioListEntry & entry, ELoadMode loadMode) const
-{
-	const bool isCampaign = entry.isCampaignSave();
-	const bool isMultiplayer = entry.getHumanPlayersInSave() > 1;
-	const bool isTutorial = entry.isTutorialSave();
-
-	switch(loadMode)
-	{
-	case ELoadMode::SINGLE:
-		return !isCampaign && !isTutorial;
-	case ELoadMode::CAMPAIGN:
-		return isCampaign;
-	case ELoadMode::TUTORIAL:
-		return isTutorial;
-	case ELoadMode::MULTI:
-		return isMultiplayer;
-	default:
-		assert(0);
-		return false;
-	}
-}
-
-std::optional<bool> SelectionTab::isFolderCompatible(
-	const std::string & folderName,
-	const std::vector<ResourcePath> & files)
-{
-	const auto loadMode = GAME->server().getLoadMode();
-	const std::string cacheKey = std::to_string(static_cast<int>(loadMode))
-		+ ":" + curFolder + folderName;
-	if(const auto found = folderCompatibility.find(cacheKey); found != folderCompatibility.end())
-		return found->second;
-
-	// Autosaves always stay in their game's directory, unlike stray manual saves.
-	auto candidates = files;
-	std::ranges::sort(candidates, [](const ResourcePath & lhs, const ResourcePath & rhs)
-	{
-		const bool lhsAutosave = SavegamePath::isAutosaveName(lhs.getOriginalName());
-		const bool rhsAutosave = SavegamePath::isAutosaveName(rhs.getOriginalName());
-		if(lhsAutosave != rhsAutosave)
-			return lhsAutosave;
-
-		const auto lhsTime = CResourceHandler::get()->getLastWriteTime(lhs);
-		const auto rhsTime = CResourceHandler::get()->getLastWriteTime(rhs);
-		if(lhsTime != rhsTime)
-			return lhsTime > rhsTime;
-		return lhs.getName() > rhs.getName();
-	});
-
-	for(const auto & file : candidates)
-	{
-		try
-		{
-			const auto entry = ScenarioListEntry::fromSave(file);
-			SaveMetadata::verifyMods(entry.metadata);
-			return folderCompatibility[cacheKey] = isSaveCompatible(entry, loadMode);
-		}
-		catch(const std::exception & e) // NOSONAR: malformed saves can throw several exception types
-		{
-			logGlobal->debug("Failed to inspect representative save %s: %s", file.getOriginalName(), e.what());
-		}
-	}
-
-	// Keep unreadable folders visible so that their saves are never hidden from the player.
-	return folderCompatibility[cacheKey] = std::nullopt;
-}
-
-void SelectionTab::parseCurrentFolder()
+void SelectionTab::setScenarioList(const ScenarioList & list)
 {
 	allItems.clear();
-	std::unordered_set<ResourcePath> currentFiles;
-	std::map<std::string, std::vector<ResourcePath>> folders;
-	std::map<std::string, std::time_t> folderLastWrite;
+	curFolder = list.folder;
 
 	if(!curFolder.empty() && !showRandom)
 	{
@@ -1397,126 +1188,52 @@ void SelectionTab::parseCurrentFolder()
 		allItems.push_back(parentFolder);
 	}
 
-	for(const auto & file : resourceFiles)
+	const size_t offset = allItems.size();
+	for(const auto & entry : list.entries)
 	{
-		auto [folderName, baseFolder, parentExists, fileInFolder] = checkSubfolder(file.getOriginalName());
-		if(!folderName.empty())
-		{
-			folders[folderName].push_back(file);
-			folderLastWrite[folderName] = std::max(
-				folderLastWrite[folderName],
-				CResourceHandler::get()->getLastWriteTime(file));
-		}
-		if(fileInFolder)
-			currentFiles.insert(file);
-	}
-
-	switch(tabType)
-	{
-	case ESelectionScreen::newGame:
-		parseMaps(currentFiles);
-		break;
-	case ESelectionScreen::loadGame:
-		handleUnsupportedSavegames(parseSaves(currentFiles));
-		break;
-	case ESelectionScreen::saveGame:
-		parseSaves(currentFiles);
-		break;
-	case ESelectionScreen::campaignList:
-		parseCampaigns(currentFiles);
-		break;
-	default:
-		assert(0);
-		break;
-	}
-
-	for(const auto & [folderName, files] : folders)
-	{
-		if(tabType == ESelectionScreen::newGame && folderName == "RandomMaps")
+		if(entry.type == ScenarioListEntry::EType::CAMPAIGN && enableUiEnhancements && isInCampaignSet(entry))
 			continue;
-		if(tabType == ESelectionScreen::loadGame || tabType == ESelectionScreen::saveGame)
-		{
-			const auto compatible = isFolderCompatible(folderName, files);
-			if(compatible && !*compatible)
-				continue;
-		}
+
+		auto element = std::make_shared<ElementInfo>();
+		element->entry = entry;
+		element->fileURI = entry.fileURI;
+		element->lastWrite = entry.lastWrite;
+		element->status = entry.getStatus();
+		allItems.push_back(element);
+	}
+	updateNames(offset);
+
+	for(const auto & subfolder : list.subfolders)
+	{
+		if(tabType == ESelectionScreen::newGame && subfolder.name == "RandomMaps")
+			continue;
 
 		auto folder = std::make_shared<ElementInfo>();
 		folder->isFolder = true;
-		folder->folderName = folderName;
+		folder->folderName = subfolder.name;
 		folder->isAutoSaveFolder = boost::starts_with(curFolder, "Autosave/");
-		folder->lastWrite = folderLastWrite[folderName];
+		folder->lastWrite = subfolder.lastWrite;
+		folder->status = subfolder.status;
 		allItems.push_back(folder);
 	}
+
+	if(tabType == ESelectionScreen::loadGame)
+		handleUnsupportedSavegames(list.unsupportedSaves);
 }
 
-void SelectionTab::handleUnsupportedSavegames(const std::vector<ResourcePath> & files)
+void SelectionTab::handleUnsupportedSavegames(const std::vector<std::string> & files)
 {
 	if(GAME->server().isHost() && files.size())
 	{
 		MetaString text = MetaString::createFromTextID("vcmi.lobby.deleteUnsupportedSave");
 		text.replaceNumber(files.size());
-		CInfoWindow::showYesNoDialog(text.toString(&GAME->translator()), std::vector<std::shared_ptr<CComponent>>(), [files](){
-			for(auto & file : files)
-			{
-				LobbyDelete ld;
-				ld.type = LobbyDelete::EType::SAVEGAME;
-				ld.name = file.getName();
-				GAME->server().sendLobbyPack(ld);
-			}
+		CInfoWindow::showYesNoDialog(text.toString(&GAME->translator()), std::vector<std::shared_ptr<CComponent>>(), [this, files](){
+			LobbyDelete ld;
+			for(const auto & file : files)
+				ld.files.emplace_back(file, EResType::SAVEGAME);
+			sendDelete(ld);
 		}, nullptr);
 	}
-}
-
-void SelectionTab::parseCampaigns(const std::unordered_set<ResourcePath> & files)
-{
-	auto timeStart = std::chrono::steady_clock::now();
-
-	std::vector<ResourcePath> filesVector(files.begin(), files.end());
-
-	// every entry is written by a single thread only, entries of skipped campaigns stay empty
-	size_t offset = allItems.size();
-	allItems.resize(offset + filesVector.size());
-
-	tbb::parallel_for(tbb::blocked_range<size_t>(0, filesVector.size()), [this, &filesVector, offset](const tbb::blocked_range<size_t> & r)
-	{
-		for(auto i = r.begin(); i != r.end(); i++)
-		{
-			const auto & file = filesVector[i];
-			try
-			{
-				auto info = std::make_shared<ElementInfo>();
-				info->campaignInfo = std::make_shared<CMapInfo>();
-				info->campaignInfo->fileURI = file.getOriginalName();
-				info->campaignInfo->campaignInit();
-				info->fileURI = info->campaignInfo->fileURI;
-				info->lastWrite = info->campaignInfo->lastWrite;
-
-				if(info->campaignInfo->campaign)
-				{
-					// skip campaigns organized in sets
-					bool foundInSet = false;
-					for (auto const & set : campaignSets.Struct())
-						for (auto const & item : set.second["items"].Vector())
-							if(file.getName() == ResourcePath(item["file"].String()).getName())
-								foundInSet = true;
-
-					if(!foundInSet || !enableUiEnhancements)
-						allItems[offset + i] = info;
-				}
-			}
-			catch(const std::exception & e)
-			{
-				logGlobal->error("Error: Failed to process campaign %s: %s", file.getName(), e.what());
-			}
-		}
-	});
-
-	allItems.erase(std::remove(allItems.begin() + offset, allItems.end(), nullptr), allItems.end());
-	installTexts(offset);
-
-	auto timeElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - timeStart);
-	logGlobal->debug("Parsing %d campaigns took %d ms", filesVector.size(), timeElapsed.count());
 }
 
 std::string SelectionTab::getFullFileURI(const ElementInfo & item) const
@@ -1529,23 +1246,33 @@ std::string SelectionTab::getFullFileURI(const ElementInfo & item) const
 
 	const ResourcePath resource(item.fileURI, resType);
 
+	// the list comes from the server, which may have files that the client does not
+	if(!CResourceHandler::get()->existsResource(resource))
+		return item.entry ? item.entry->originalFileURI : item.fileURI;
+
 	return CResourceHandler::get()->getFullFileURI(resource);
 }
 
-void SelectionTab::installTexts(size_t offset)
+bool SelectionTab::isInCampaignSet(const ScenarioListEntry & entry) const
 {
-	// campaign texts are inert data, so every listed campaign has to be installed before its
-	// name or description can be rendered. Keys are namespaced per campaign, so the whole
-	// set can stay installed while the picker is open. Maps and saves use texts of their metadata
+	const std::string name = ResourcePath(entry.fileURI, EResType::CAMPAIGN).getName();
+	for(const auto & set : campaignSets.Struct())
+		for(const auto & item : set.second["items"].Vector())
+			if(ResourcePath(item["file"].String(), EResType::CAMPAIGN).getName() == name)
+				return true;
+	return false;
+}
+
+void SelectionTab::updateNames(size_t offset)
+{
 	for(size_t i = offset; i < allItems.size(); ++i)
 	{
 		const auto & item = allItems[i];
-		if(item->campaignInfo)
+		if(item->entry->type == ScenarioListEntry::EType::CAMPAIGN && item->entry->hasDescription())
 		{
-			item->textOverlays.emplace_back(item->campaignInfo->campaign->getTexts());
-			item->name = item->campaignInfo->getNameTranslated(&GAME->translator());
+			item->name = item->entry->getName(&GAME->translator());
 		}
-		else if(item->entry->type == ScenarioListEntry::EType::SAVE)
+		else if(item->entry->type != ScenarioListEntry::EType::MAP || !item->entry->hasDescription())
 		{
 			std::vector<std::string> path;
 			boost::split(path, item->entry->originalFileURI, boost::is_any_of("\\/"));
@@ -1553,27 +1280,11 @@ void SelectionTab::installTexts(size_t offset)
 		}
 		else
 		{
-			item->name = item->entry->getMapName(&GAME->translator());
+			item->name = item->entry->getName(&GAME->translator());
 			if(item->name.empty())
 				item->name = LIBRARY->generaltexth->allTexts[508];
 		}
 	}
-}
-
-std::unordered_set<ResourcePath> SelectionTab::getFiles(std::string dirURI, EResType resType)
-{
-	boost::to_upper(dirURI);
-	CResourceHandler::get()->updateFilteredFiles([&](const std::string & mount)
-	{
-		return boost::algorithm::starts_with(mount, dirURI);
-	});
-
-	std::unordered_set<ResourcePath> ret = CResourceHandler::get()->getFilteredFiles([&](const ResourcePath & ident)
-	{
-		return ident.getType() == resType && boost::algorithm::starts_with(ident.getName(), dirURI);
-	});
-
-	return ret;
 }
 
 SelectionTab::ListItem::ListItem(Point position)
@@ -1616,7 +1327,7 @@ void SelectionTab::ListItem::updateItem(std::shared_ptr<ElementInfo> info, bool 
 		return;
 	}
 
-	auto color = selected ? Colors::YELLOW : Colors::WHITE;
+	auto color = selected ? Colors::YELLOW : getStatusColor(info->status);
 	if(info->isFolder)
 	{
 		labelAmountOfPlayers->disable();
@@ -1647,7 +1358,7 @@ void SelectionTab::ListItem::updateItem(std::shared_ptr<ElementInfo> info, bool 
 	}
 
 	labelName->enable();
-	if(info->campaignInfo)
+	if(info->entry->type == ScenarioListEntry::EType::CAMPAIGN)
 	{
 		labelAmountOfPlayers->disable();
 		labelMapSizeLetter->disable();
@@ -1658,9 +1369,9 @@ void SelectionTab::ListItem::updateItem(std::shared_ptr<ElementInfo> info, bool 
 			iconFormat->disable();
 		iconVictoryCondition->disable();
 		iconLossCondition->disable();
-		labelNumberOfCampaignMaps->enable();
+		labelNumberOfCampaignMaps->setEnabled(info->entry->hasDescription());
 		std::ostringstream ostr(std::ostringstream::out);
-		ostr << info->campaignInfo->campaign->scenariosCount();
+		ostr << info->entry->getCampaignScenarios();
 		labelNumberOfCampaignMaps->setText(ostr.str());
 		labelNumberOfCampaignMaps->setColor(color);
 		labelName->setMaxWidth(316);
@@ -1684,12 +1395,21 @@ void SelectionTab::ListItem::updateItem(std::shared_ptr<ElementInfo> info, bool 
 		if(iconFormat)
 		{
 			iconFormat->enable();
-			iconFormat->setFrame(getMapFormatSettings(info->entry->getMapFormat())["iconIndex"].Integer());
+			iconFormat->setFrame(info->entry->getMapFormatSettings()["iconIndex"].Integer());
 		}
 		iconVictoryCondition->enable();
 		iconVictoryCondition->setFrame(info->entry->getVictoryIcon(), 0);
 		iconLossCondition->enable();
 		iconLossCondition->setFrame(info->entry->getDefeatIcon(), 0);
+		if(!info->entry->hasDescription())
+		{
+			labelAmountOfPlayers->disable();
+			labelMapSizeLetter->disable();
+			if(iconFormat)
+				iconFormat->disable();
+			iconVictoryCondition->disable();
+			iconLossCondition->disable();
+		}
 		labelName->setMaxWidth(185);
 		labelName->alignment = ETextAlignment::CENTER;
 		labelName->moveTo(Point(pos.x + LABEL_POS_X - (ENGINE->isRoeData() ? 36 : 0), labelName->pos.y));

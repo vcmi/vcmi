@@ -22,11 +22,8 @@
 #include <QTimer>
 
 #include "../lib/VCMIDirs.h"
-#include "../lib/texts/TextOperations.h"
 #include "../lib/GameLibrary.h"
-#include "../lib/logging/CBasicLogConfigurator.h"
 #include "../lib/CConfigHandler.h"
-#include "../lib/CConsoleHandler.h"
 #include "../lib/filesystem/Filesystem.h"
 #include "../lib/GameConstants.h"
 #include "../lib/campaign/CampaignHandler.h"
@@ -38,7 +35,10 @@
 #include "../lib/mapping/CMapEditManager.h"
 #include "../lib/mapping/MapFormat.h"
 #include "../lib/mapping/MapFormatJson.h"
+#include "../lib/modding/CModHandler.h"
+#include "../lib/modding/ModDescription.h"
 #include "../lib/modding/ModIncompatibility.h"
+#include "../lib/modding/ModScope.h"
 #include "../lib/RoadHandler.h"
 #include "../lib/RiverHandler.h"
 #include "../lib/TerrainHandler.h"
@@ -64,69 +64,14 @@
 #include "templateeditor/templateeditor.h"
 #endif
 #include "editorfiledialog.h"
+#include "randommapcli.h"
 
 #ifdef VCMI_ANDROID
 #include <QAndroidJniObject>
 #include <QtAndroid>
-#include <QWindow>
 #endif
 
 #ifdef VCMI_ANDROID
-// Qt 5 bug on Android: androidjniinput.cpp computes the local position of mouse
-// and tablet events as globalPos(native px) - tlw->position()(logical px), mixing
-// coordinate spaces. After QHighDpiScaling the local position is off by
-// windowPos*(1-1/factor) - zero for the fullscreen main window at (0,0), wrong for
-// every other top level window. Touch events are global based and unaffected.
-// Fix: recompute the local position from the (correct) global one. Modified in place
-// via the protected members to keep the spontaneous flag and Qt's mouse grab state.
-class AndroidInputOffsetFix : public QObject
-{
-public:
-	AndroidInputOffsetFix(QObject * parent) : QObject(parent) {}
-
-	bool eventFilter(QObject * obj, QEvent * event) override
-	{
-		auto * window = qobject_cast<QWindow *>(obj);
-		if(!window)
-			return false;
-
-		switch(event->type())
-		{
-			case QEvent::MouseButtonPress:
-			case QEvent::MouseButtonRelease:
-			case QEvent::MouseMove:
-			case QEvent::MouseButtonDblClick:
-			{
-				auto * me = static_cast<QMouseEvent *>(event);
-				// screenPos() is the global position in logical coordinates
-				QPointF correct = me->screenPos() - QPointF(window->position());
-				struct Accessor : QMouseEvent
-				{
-					void set(const QPointF & p) { l = p; w = p; }
-				};
-				static_cast<Accessor *>(me)->set(correct);
-				return false;
-			}
-			case QEvent::TabletPress:
-			case QEvent::TabletRelease:
-			case QEvent::TabletMove:
-			{
-				auto * te = static_cast<QTabletEvent *>(event);
-				// only mPos is damaged, globalPosF() went through fromNativePixels
-				QPointF correctedLocal = te->globalPosF() - QPointF(window->position());
-				struct Accessor : QTabletEvent
-				{
-					void set(const QPointF & lp) { mPos = lp; }
-				};
-				static_cast<Accessor *>(te)->set(correctedLocal);
-				return false;
-			}
-			default:
-				return false;
-		}
-	}
-};
-
 static void androidFinishActivity()
 {
 	QAndroidJniObject activity = QtAndroid::androidActivity();
@@ -175,6 +120,27 @@ static QPixmap makePreview(const std::string & animationFile, size_t frame = 0)
 	return preview;
 }
 
+static QPixmap makeTerrainPreview(const TerrainType & terrain)
+{
+	//n1 pattern holds plain ground
+	auto plainTile = LIBRARY->terviewh->getTerrainViewPatternById(terrain.terrainViewPatterns, "n1");
+	return makePreview(terrain.tilesFilename.getOriginalName(), plainTile->get().mapping.front().first);
+}
+
+//road and river frames are transparent outside the line, so they are drawn over plain grass
+static QPixmap makeLinePreview(const AnimationPath & animationFile, size_t frame)
+{
+	QPixmap preview = makeTerrainPreview(*TerrainId(ETerrainId::GRASS).toEntity(LIBRARY));
+	QPainter painter(&preview);
+	Animation animation(animationFile.getOriginalName());
+	animation.preload();
+	auto picture = animation.getImage(frame);
+	if(picture && !picture->isNull())
+		painter.drawImage(preview.rect(), *picture);
+	painter.end();
+	return preview;
+}
+
 void EditorMainWindow::loadUserSettings()
 {
 	//load window settings
@@ -193,6 +159,7 @@ void EditorMainWindow::loadUserSettings()
 	lastSavingDir = s.value(lastDirectorySetting).toString();
 	if(lastSavingDir.isEmpty())
 		lastSavingDir = pathToQString(VCMIDirs::get().userDataPath().make_preferred());
+	ui->objectView->setGridIconSize(s.value(objectBrowserIconSizeSetting, ui->objectView->gridIconSize()).toInt());
 	ui->viewModeButton->setChecked(s.value(objectBrowserListSetting).toBool());
 }
 
@@ -203,6 +170,7 @@ void EditorMainWindow::saveUserSettings()
 	s.setValue(mainWindowPositionSetting, pos());
 	s.setValue(lastDirectorySetting, lastSavingDir);
 	s.setValue(objectBrowserListSetting, ui->viewModeButton->isChecked());
+	s.setValue(objectBrowserIconSizeSetting, ui->objectView->gridIconSize());
 }
 
 void EditorMainWindow::parseCommandLine(ExtractionOptions & extractionOptions)
@@ -217,6 +185,7 @@ void EditorMainWindow::parseCommandLine(ExtractionOptions & extractionOptions)
 		{"c", QCoreApplication::translate("main", "From an extracted archive, Converts single Images (found in Images folder) from .pcx to png.")},
 		{"d", QCoreApplication::translate("main", "Delete original files, for the ones split / converted.")},
 		});
+	addRandomMapOptions(parser);
 
 	parser.process(qApp->arguments());
 
@@ -313,41 +282,8 @@ EditorMainWindow::EditorMainWindow(QWidget* parent) :
 	ExtractionOptions extractionOptions;
 	parseCommandLine(extractionOptions);
 
-	//configure logging
-	const boost::filesystem::path logPath = VCMIDirs::get().userLogsPath() / "VCMI_Editor_log.txt";
-#ifndef VCMI_MOBILE
-	console = std::make_unique<CConsoleHandler>();
-	logConfig = std::make_unique<CBasicLogConfigurator>(logPath, console.get());
-#else
-	logConfig = std::make_unique<CBasicLogConfigurator>(logPath, nullptr);
-#endif
-	logConfig->configureDefault();
-	logGlobal->info("Starting map editor of '%s'", GameConstants::VCMI_PROJECT_NAME_VERSIONED);
-	logGlobal->info("The log file will be saved to %s", TextOperations::filesystemPathToUtf8(logPath));
-
-	//init
-	LIBRARY = new GameLibrary();
-	LIBRARY->initializeFilesystem(extractionOptions.extractArchives);
-
-	// Initialize logging based on settings
-	logConfig->configure();
-	logGlobal->debug("settings = %s", settings.toJsonNode().toString());
-
-	// Some basic data validation to produce better error messages in cases of incorrect install
-	auto testFile = [](std::string filename, std::string message) -> bool
-	{
-		if (CResourceHandler::get()->existsResource(ResourcePath(filename)))
-			return true;
-
-		logGlobal->error("Error: %s was not found!", message);
-		return false;
-	};
-
-	if (!testFile("DATA/HELP.TXT", "Heroes III data") ||
-		!testFile("MODS/VCMI/MOD.JSON", "VCMI data"))
-	{
+	if(!startup.initFilesystem(extractionOptions.extractArchives))
 		QApplication::quit();
-	}
 
 	loadTranslation();
 
@@ -359,11 +295,7 @@ EditorMainWindow::EditorMainWindow(QWidget* parent) :
 	menuBar()->setNativeMenuBar(false);
 #endif
 
-#ifdef VCMI_ANDROID
-	qApp->installEventFilter(new AndroidInputOffsetFix(this));
-#endif
-
-	setWindowIcon(QIcon{":/icons/menu-game.png"});
+	setWindowIcon(QIcon{":/icons/mapeditor.64x64.png"});
 	ui->toolBrush->setIcon(QIcon{":/icons/brush-1.png"});
 	ui->toolBrush2->setIcon(QIcon{":/icons/brush-2.png"});
 	ui->toolBrush4->setIcon(QIcon{":/icons/brush-4.png"});
@@ -453,12 +385,7 @@ EditorMainWindow::EditorMainWindow(QWidget* parent) :
 	loadUserSettings(); //For example window size
 	setTitle();
 
-	LIBRARY->initializeLibrary();
-
-	Settings config = settings.write["session"]["editor"];
-	config->Bool() = true;
-
-	logGlobal->info("Initializing VCMI_Lib");
+	startup.initLibrary();
 
 	graphics = new Graphics(); // should be before curh->init()
 	graphics->load();//must be after Content loading but should be in main thread
@@ -905,6 +832,30 @@ void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool stati
 	}
 }
 
+//mods can add templates to H3 object types, these are listed under the mod that provides their graphics
+static TModID templateModScope(const TModID & typeScope, const AnimationPath & animationFile)
+{
+	if(typeScope != ModScope::scopeBuiltin())
+		return typeScope;
+
+	AnimationPath animation = animationFile.addPrefix("SPRITES/");
+	ResourcePath sprite = CResourceHandler::get()->existsResource(animation) ? ResourcePath(animation) : animation.toType<EResType::JSON>();
+	//mods that replace H3 graphics would otherwise take over H3 objects, findResourceOrigin throws for missing graphics
+	if(CResourceHandler::get(ModScope::scopeBuiltin())->existsResource(sprite) || !CResourceHandler::get()->existsResource(sprite))
+		return ModScope::scopeBuiltin();
+
+	return LIBRARY->modh->findResourceOrigin(sprite);
+}
+
+void EditorMainWindow::addHandlerIntoCatalog(const QString & groupName, const std::string & handler)
+{
+	for(auto ID : LIBRARY->objtypeh->knownObjects())
+	{
+		if(!catalog.count(ID) && LIBRARY->objtypeh->getObjectHandlerName(ID) == handler)
+			addGroupIntoCatalog(groupName, true, false, ID);
+	}
+}
+
 void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool useCustomName, bool staticOnly, int ID)
 {
 	if (LIBRARY->objtypeh->knownObjects().count(ID) == 0)
@@ -917,21 +868,21 @@ void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool useCu
 	{
 		std::ranges::stable_sort(knownSubObjects, std::less{}, [](MapObjectSubID secondaryID)
 		{
-			auto dwelling = std::dynamic_pointer_cast<const DwellingInstanceConstructor>(LIBRARY->objtypeh->getHandlerFor(Obj::CREATURE_GENERATOR1, secondaryID));
-			auto creatures = dwelling->getProducedCreatures();
+			const auto & dwelling = dynamic_cast<const DwellingInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::CREATURE_GENERATOR1, secondaryID));
+			auto creatures = dwelling.getProducedCreatures();
 			return creatures.empty() ? CreatureID::NONE : creatures.front()->getId();
 		});
 	}
 	for(auto secondaryID : knownSubObjects)
 	{
-		auto factory = LIBRARY->objtypeh->getHandlerFor(ID, secondaryID);
-		auto templates = factory->getTemplates();
+		auto & factory = LIBRARY->objtypeh->getHandlerFor(ID, secondaryID);
+		auto templates = factory.getTemplates();
 		bool singleTemplate = templates.size() == 1;
-		if(staticOnly && !factory->isStaticObject())
+		if(staticOnly && !factory.isStaticObject())
 			continue;
 
 		// object browser lists types, not placed objects, so the name is resolved without an instance
-		auto subGroupTextID = factory->hasNameTextID() ? factory->getNameTextID() : LIBRARY->objtypeh->getObjectGroupNameTextID(ID);
+		auto subGroupTextID = factory.hasNameTextID() ? factory.getNameTextID() : LIBRARY->objtypeh->getObjectGroupNameTextID(ID);
 		auto subGroupName = QString::fromStdString(Translator::instance().translate(subGroupTextID));
 
 		for(int templateId = 0; templateId < templates.size(); ++templateId)
@@ -943,7 +894,7 @@ void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool useCu
 			QPixmap preview = makePreview(afile.getOriginalName());
 
 			//create object to extract name
-			auto temporaryObj(factory->create(controller.getCallback(), templ));
+			auto temporaryObj(factory.create(controller.getCallback(), templ));
 			QString translated = useCustomName ? QString::fromStdString(temporaryObj->getObjectName().toString(&Translator::instance())) : subGroupName;
 			if(!singleTemplate)
 				translated += QString(" (%1)").arg(QString::fromStdString(templ->stringID));
@@ -955,12 +906,13 @@ void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool useCu
 							 {"animationEditor", QString::fromStdString(templ->editorAnimationFile.getOriginalName())},
 							 {"animation", QString::fromStdString(templ->animationFile.getOriginalName())},
 							 {"preview", jsonFromPixmap(preview)},
-							 {"typeName", QString::fromStdString(factory->getJsonKey())}
+							 {"typeName", QString::fromStdString(factory.getJsonKey())}
 			};
 
 			auto * item = new QStandardItem(QIcon(preview), translated);
 			item->setData(data);
 			item->setData(groupName, ObjectGroupRole);
+			item->setData(QString::fromStdString(templateModScope(factory.getModScope(), afile)).section('.', 0, 0), ModIDRole);
 			item->setToolTip(translated);
 			objectsModel.appendRow(item);
 		}
@@ -970,28 +922,43 @@ void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool useCu
 
 void EditorMainWindow::loadObjectsTree()
 {
+	const QSize paintingIconSize(24, 24);
+	//"Straight Horizontal" frames from the patterns in CDrawRoadsOperation.cpp
+	constexpr size_t straightRoadFrame = 12;
+	constexpr size_t straightRiverFrame = 11;
 	//adding terrains
-	for(auto & terrain : LIBRARY->terrainTypeHandler->objects)
+	for(const auto * terrain : LIBRARY->terrainTypeHandler->getObjects())
 	{
-		auto *b = new QPushButton(QString::fromStdString(terrain->getNameTranslated()));
+		auto *b = new QPushButton(QIcon(makeTerrainPreview(*terrain)), QString::fromStdString(terrain->getNameTranslated()));
+		b->setIconSize(paintingIconSize);
 		ui->terrainLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, terrainID=terrain->getId()]{ terrainButtonClicked(terrainID); });
 	}
 	//add spacer to keep terrain button on the top
 	ui->terrainLayout->addItem(new QSpacerItem(20, 20, QSizePolicy::Minimum, QSizePolicy::Expanding));
 	//adding roads
-	for(auto & road : LIBRARY->roadTypeHandler->objects)
+	for(const auto * road : LIBRARY->roadTypeHandler->getObjects())
 	{
 		auto *b = new QPushButton(QString::fromStdString(road->getNameTranslated()));
+		if(!road->tilesFilename.empty())
+		{
+			b->setIcon(QIcon(makeLinePreview(road->tilesFilename, straightRoadFrame)));
+			b->setIconSize(paintingIconSize);
+		}
 		ui->roadLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, roadID=road->getIndex()]{ roadOrRiverButtonClicked(roadID, true); });
 	}
 	//add spacer to keep terrain button on the top
 	ui->roadLayout->addItem(new QSpacerItem(20, 20, QSizePolicy::Minimum, QSizePolicy::Expanding));
 	//adding rivers
-	for(auto & river : LIBRARY->riverTypeHandler->objects)
+	for(const auto * river : LIBRARY->riverTypeHandler->getObjects())
 	{
 		auto *b = new QPushButton(QString::fromStdString(river->getNameTranslated()));
+		if(!river->tilesFilename.empty())
+		{
+			b->setIcon(QIcon(makeLinePreview(river->tilesFilename, straightRiverFrame)));
+			b->setIconSize(paintingIconSize);
+		}
 		ui->riverLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, riverID=river->getIndex()]{ roadOrRiverButtonClicked(riverID, false); });
 	}
@@ -1009,6 +976,8 @@ void EditorMainWindow::loadObjectsTree()
 	ui->objectView->setSelectionMode(QAbstractItemView::SingleSelection);
 	connect(ui->objectView->selectionModel(), &QItemSelectionModel::currentChanged, this, &EditorMainWindow::objectBrowserSelected);
 	ui->viewModeButton->setIcon(style()->standardIcon(QStyle::SP_FileDialogListView));
+	ui->zoomOutButton->setIcon(QIcon{":/icons/zoom_minus.png"});
+	ui->zoomInButton->setIcon(QIcon{":/icons/zoom_plus.png"});
 
 	//groups
 	enum GroupCat { TOWNS, OBJECTS, HEROES, ARTIFACTS, RESOURCES, BANKS, DWELLINGS, GROUNDS, TELEPORTS, MINES, TRIGGERS, MONSTERS, QUESTS, WOG_OBJECTS, OBSTACLES, OTHER };
@@ -1162,6 +1131,12 @@ void EditorMainWindow::loadObjectsTree()
 	addGroupIntoCatalog(groups[QUESTS], true, false, Obj::BORDERGUARD);
 	addGroupIntoCatalog(groups[QUESTS], true, false, Obj::KEYMASTER);
 	addGroupIntoCatalog(groups[WOG_OBJECTS], true, false, Obj::WOG_OBJECT);
+	addHandlerIntoCatalog(groups[TOWNS], "shipyard");
+	addHandlerIntoCatalog(groups[OBJECTS], "market");
+	addHandlerIntoCatalog(groups[OBJECTS], "hillFort");
+	addHandlerIntoCatalog(groups[OBJECTS], "configurable");
+	addHandlerIntoCatalog(groups[GROUNDS], "terrain");
+	addHandlerIntoCatalog(groups[QUESTS], "questGate");
 	addGroupIntoCatalog(groups[OBSTACLES], true);
 	addGroupIntoCatalog(groups[OTHER], false);
 	}
@@ -1174,16 +1149,14 @@ void EditorMainWindow::loadObjectsTree()
 	ObjectBrowserProxyModel terrainFilter;
 	terrainFilter.setSourceModel(&objectsModel);
 	terrainFilter.category = groups[OBSTACLES];
-	for(auto & terrain : LIBRARY->terrainTypeHandler->objects)
+	for(const auto * terrain : LIBRARY->terrainTypeHandler->getObjects())
 	{
 		terrainFilter.terrain = terrain->getId();
 		terrainFilter.invalidate();
 		if(terrainFilter.rowCount() == 0)
 			continue;
 
-		//n1 pattern holds plain ground
-		auto plainTile = LIBRARY->terviewh->getTerrainViewPatternById(terrain->terrainViewPatterns, "n1");
-		auto * item = new QListWidgetItem(QIcon(makePreview(terrain->tilesFilename.getOriginalName(), plainTile->get().mapping.front().first)), QString());
+		auto * item = new QListWidgetItem(QIcon(makeTerrainPreview(*terrain)), QString());
 		item->setToolTip(QString::fromStdString(terrain->getNameTranslated()));
 		item->setData(ObjectGroupRole, groups[OBSTACLES]);
 		item->setData(TerrainIDRole, terrain->getId().getNum());
@@ -1220,6 +1193,27 @@ void EditorMainWindow::loadObjectsTree()
 	});
 	ui->categoryList->setCurrentRow(0);
 	ui->categoryList->fitHeight();
+
+	//mod filter
+	const QString core = QString::fromStdString(ModScope::scopeBuiltin());
+	std::set<QString> mods;
+	for(int row = 0; row < objectsModel.rowCount(); ++row)
+		mods.insert(objectsModel.item(row)->data(ModIDRole).toString());
+	mods.erase(core);
+	for(const auto & mod : mods)
+		ui->modFilter->addItem(QString::fromStdString(LIBRARY->modh->getModInfo(mod.toStdString()).getName()), mod);
+	ui->modFilter->model()->sort(0);
+	ui->modFilter->insertItem(0, tr("All mods"));
+	ui->modFilter->insertItem(1, tr("Heroes III (core)"), core);
+	ui->modFilter->setCurrentIndex(0);
+	ui->modFilter->setVisible(!mods.empty());
+
+	connect(ui->modFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this]()
+	{
+		objectBrowser->mod = ui->modFilter->currentData().toString();
+		objectBrowser->invalidate();
+		objectBrowser->sort(0);
+	});
 }
 
 void EditorMainWindow::on_actionUndo_triggered()
@@ -1322,6 +1316,18 @@ void EditorMainWindow::on_filter_textChanged(const QString &arg1)
 void EditorMainWindow::on_viewModeButton_toggled(bool checked)
 {
 	ui->objectView->setGridMode(!checked);
+	ui->zoomOutButton->setEnabled(!checked);
+	ui->zoomInButton->setEnabled(!checked);
+}
+
+void EditorMainWindow::on_zoomOutButton_clicked()
+{
+	ui->objectView->setGridIconSize(ui->objectView->gridIconSize() - 16);
+}
+
+void EditorMainWindow::on_zoomInButton_clicked()
+{
+	ui->objectView->setGridIconSize(ui->objectView->gridIconSize() + 16);
 }
 
 
@@ -1490,7 +1496,7 @@ void EditorMainWindow::on_actionUpdate_appearance_triggered()
 	std::set<CGObjectInstance*> staticObjects;
 	for(auto * obj : controller.scene(mapLevel)->selectionObjectsView.getSelection())
 	{
-		auto handler = LIBRARY->objtypeh->getHandlerFor(obj->ID, obj->subID);
+		auto & handler = LIBRARY->objtypeh->getHandlerFor(obj->ID, obj->subID);
 		if(!controller.map()->isInTheMap(obj->visitablePos()))
 		{
 			++errors;
@@ -1499,7 +1505,7 @@ void EditorMainWindow::on_actionUpdate_appearance_triggered()
 
 		auto * terrain = controller.map()->getTile(obj->visitablePos()).getTerrain();
 
-		if(handler->isStaticObject())
+		if(handler.isStaticObject())
 		{
 			staticObjects.insert(obj);
 			if(obj->appearance->canBePlacedAt(terrain->getId()))
@@ -1514,13 +1520,13 @@ void EditorMainWindow::on_actionUpdate_appearance_triggered()
 		}
 		else
 		{
-			auto app = handler->getOverride(terrain->getId(), obj);
+			auto app = handler.getOverride(terrain->getId(), obj);
 			if(!app)
 			{
 				if(obj->appearance->canBePlacedAt(terrain->getId()))
 					continue;
 
-				auto templates = handler->getTemplates(terrain->getId());
+				auto templates = handler.getTemplates(terrain->getId());
 				if(templates.empty())
 				{
 					++errors;
@@ -1573,7 +1579,7 @@ void EditorMainWindow::on_actionAddLevel_triggered()
 	}
 
 	QList<QPair<QString, MapLayerId>> layers;
-	for(const auto & layer : LIBRARY->mapLayerHandler->objects)
+	for(const auto & layer : LIBRARY->mapLayerHandler->getObjects())
 		layers.append(qMakePair(QString::fromStdString(layer->getNameTranslated()), layer->getId()));
 
 	QStringList layerNames;
@@ -1615,7 +1621,7 @@ void EditorMainWindow::on_actionMapLayer_triggered()
 	int currentPos = 0;
 
 	QList<QPair<QString, MapLayerId>> layers;
-	for(const auto & layer : LIBRARY->mapLayerHandler->objects)
+	for(const auto & layer : LIBRARY->mapLayerHandler->getObjects())
 	{
 		if(currentType == layer->getId())
 			currentPos = layers.size();

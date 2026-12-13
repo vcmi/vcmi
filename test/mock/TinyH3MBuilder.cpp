@@ -58,7 +58,7 @@ const std::map<LegacyKey, LegacyTemplate> & legacyTemplates()
 		std::map<LegacyKey, LegacyTemplate> out;
 		auto loadFile = [&](const std::string & resourcePath)
 		{
-			CLegacyConfigParser parser(TextPath::builtin(resourcePath), *LIBRARY->modh);
+			CLegacyConfigParser parser(TextPath::builtin(resourcePath), *LIBRARY->modh, CLegacyConfigParser::EFormat::TEXT);
 			const auto total = static_cast<size_t>(parser.readNumber());
 			parser.endLine();
 
@@ -66,7 +66,7 @@ const std::map<LegacyKey, LegacyTemplate> & legacyTemplates()
 			{
 				const std::string data = parser.readString();
 				std::vector<std::string> fields;
-				boost::split(fields, data, boost::is_any_of(" "));
+				boost::split(fields, boost::trim_copy(data), boost::is_space(), boost::token_compress_on);
 				assert(fields.size() == 9);
 
 				LegacyTemplate t;
@@ -189,6 +189,12 @@ TinyH3MBuilder & TinyH3MBuilder::difficulty(EMapDifficulty d)
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::allowedDifficulties(uint8_t mask)
+{
+	mapAllowedDifficulties = mask;
+	return *this;
+}
+
 TinyH3MBuilder & TinyH3MBuilder::heroLevelLimit(uint8_t level)
 {
 	mapHeroLevelLimit = level;
@@ -216,6 +222,12 @@ TinyH3MBuilder & TinyH3MBuilder::playerActive(PlayerColor color)
 TinyH3MBuilder & TinyH3MBuilder::playerFactions(PlayerColor color, uint32_t mask)
 {
 	playerFactionMask.at(color.getNum()) = mask;
+	return *this;
+}
+
+TinyH3MBuilder & TinyH3MBuilder::playerMainTown(PlayerColor color, const int3 & townPos, bool generateHero)
+{
+	playerMainTowns.at(color.getNum()) = MainTown{townPos, generateHero};
 	return *this;
 }
 
@@ -279,7 +291,7 @@ TinyH3MBuilder & TinyH3MBuilder::hero(const int3 & pos, HeroTypeID type, PlayerC
 	// The HERO object template is keyed by hero *class* (Heroes.txt ships one row per
 	// class, subid 0..17). The hero's actual identity is written separately in the
 	// object body (writeHeroBody / CMapLoaderH3M::readHero) and is what the loader uses.
-	spec.subid         = MapObjectSubID(type.toHeroType()->heroClass->getIndex());
+	spec.subid         = MapObjectSubID(type.toHeroType()->getHeroClass()->getIndex());
 	spec.position      = pos;
 	spec.owner         = owner;
 	spec.heroType      = type;
@@ -419,6 +431,17 @@ TinyH3MBuilder & TinyH3MBuilder::pandora(const int3 & pos, std::vector<std::pair
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::event(const int3 & pos)
+{
+	ObjectSpec spec;
+	spec.id            = Obj::EVENT;
+	spec.subid         = MapObjectSubID(0);
+	spec.position      = pos;
+	spec.templateIndex = registerTemplate(spec.id, spec.subid);
+	registerObject(std::move(spec));
+	return *this;
+}
+
 TinyH3MBuilder & TinyH3MBuilder::terrainOverlay(const int3 & pos, MapObjectID id)
 {
 	ObjectSpec spec;
@@ -495,6 +518,17 @@ TinyH3MBuilder & TinyH3MBuilder::oneWayPortalExit(const int3 & pos, int channel)
 	ObjectSpec spec;
 	spec.id            = Obj::MONOLITH_ONE_WAY_EXIT;
 	spec.subid         = MapObjectSubID(channel);
+	spec.position      = pos;
+	spec.templateIndex = registerTemplate(spec.id, spec.subid);
+	registerObject(std::move(spec));
+	return *this;
+}
+
+TinyH3MBuilder & TinyH3MBuilder::whirlpool(const int3 & pos)
+{
+	ObjectSpec spec;
+	spec.id            = Obj::WHIRLPOOL;
+	spec.subid         = MapObjectSubID(0);
 	spec.position      = pos;
 	spec.templateIndex = registerTemplate(spec.id, spec.subid);
 	registerObject(std::move(spec));
@@ -829,7 +863,7 @@ void TinyH3MBuilder::writeHeader(TinyH3MWriter & w) const
 		if(features.levelHOTA5)
 		{
 			w.writeUInt32(static_cast<uint32_t>(features.factionsCount));
-			w.writeUInt8(31); // all difficulty levels allowed
+			w.writeUInt8(mapAllowedDifficulties);
 		}
 	}
 
@@ -866,7 +900,8 @@ void TinyH3MBuilder::writePlayerInfo(TinyH3MWriter & w) const
 	// canonical inactive values, otherwise the editor refuses to open the map.
 	//
 	// Wire layout for an active player at its minimum size (no main town,
-	// no custom hero), matching CMapLoaderH3M::readPlayerInfo:
+	// no custom hero), matching CMapLoaderH3M::readPlayerInfo. Main town set by
+	// playerMainTown() adds generateHero bool (AB+), town type (AB+) and position:
 	//   aiTactic              uint8        (0 = AI_RANDOM)
 	//   factionSelectable     uint8 (SOD)  (0)
 	//   allowedFactions       bitmask      (factionsBytes; 0 = none)
@@ -892,7 +927,17 @@ void TinyH3MBuilder::writePlayerInfo(TinyH3MWriter & w) const
 		for(int byte = 0; byte < features.factionsBytes; ++byte)
 			w.writeUInt8(active ? static_cast<uint8_t>(playerFactionMask[i] >> (byte * 8)) : 0);
 		w.writeBool(false);                             // isFactionRandom
-		w.writeBool(false);                             // hasMainTown
+		const auto & mainTown = playerMainTowns[i];
+		w.writeBool(mainTown.has_value());              // hasMainTown
+		if(mainTown)
+		{
+			if(features.levelAB)
+			{
+				w.writeBool(mainTown->generateHero);    // generateHeroAtMainTown
+				w.writeUInt8(0xff);                     // starting town type, unused
+			}
+			w.writeInt3(mainTown->pos);
+		}
 		w.writeBool(false);                             // hasRandomHero
 		w.writeUInt8(static_cast<uint8_t>(features.heroIdentifierInvalid)); // mainCustomHeroId = NONE
 		if(features.levelAB)
@@ -1168,8 +1213,9 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 				}
 				break;
 
+			case Obj::EVENT:
 			case Obj::PANDORAS_BOX:
-				// Mirror of readBoxContent, readPandora and readBoxHotaContent
+				// Mirror of readBoxContent, readEvent, readPandora and readBoxHotaContent
 				w.writeBool(false);                                    // hasMessage (=> no guards / no skip)
 				w.writeUInt32(0);                                      // heroExperience
 				w.writeInt32(0);                                       // manaDiff
@@ -1190,9 +1236,20 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 				}
 				w.skipZero(8);                                         // reserved
 
+				if(obj.id == Obj::EVENT)
+				{
+					w.writeUInt8(0xff);                                // available for all players
+					w.writeBool(true);                                 // computerActivate
+					w.writeBool(false);                                // removeAfterVisit
+					w.skipZero(4);
+					if(features.levelHOTA3)
+						w.writeBool(true);                             // humanActivate
+				}
+				else if(features.levelHOTA5)
+					w.skipZero(1);                                     // readPandora: unknown, always 0
+
 				if(features.levelHOTA5)
 				{
-					w.skipZero(1);                                     // readPandora: unknown, always 0
 					w.writeInt32(0);                                   // movement mode: 0 = give
 					w.writeInt32(0);                                   // movement amount
 				}
@@ -1237,6 +1294,7 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 			case Obj::BORDERGUARD:
 			case Obj::MONOLITH_ONE_WAY_ENTRANCE:
 			case Obj::MONOLITH_ONE_WAY_EXIT:
+			case Obj::WHIRLPOOL:
 				// readGeneric — no body bytes. Object-specific data lives in the template.
 				break;
 

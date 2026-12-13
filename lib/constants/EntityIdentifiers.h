@@ -34,6 +34,7 @@ class RoadType;
 class RiverType;
 class TerrainType;
 class MapLayerType;
+class RumorType;
 
 namespace spells
 {
@@ -700,6 +701,19 @@ public:
 	const MapLayerType * toEntity(const Services * service) const;
 };
 
+class DLL_LINKAGE RumorId : public EntityIdentifier<RumorId>
+{
+public:
+	using EntityIdentifier<RumorId>::EntityIdentifier;
+	static si32 decode(const std::string & identifier);
+	static std::string encode(const si32 index);
+	static std::string entityType();
+
+	static const RumorId NONE;
+
+	const RumorType * toEntity(const Services * service) const;
+};
+
 class DLL_LINKAGE RoadId : public EntityIdentifier<RoadId>
 {
 public:
@@ -847,6 +861,7 @@ public:
 		PSYCHIC_ELEMENTAL = 120, // for hardcoded ability
 		MAGIC_ELEMENTAL = 121, // for hardcoded ability
 		AZURE_DRAGON = 132,
+		PEASANT = 139,
 		CATAPULT = 145,
 		BALLISTA = 146,
 		FIRST_AID_TENT = 147,
@@ -989,6 +1004,45 @@ public:
 	static std::string entityType();
 };
 
+class DLL_LINKAGE BattleActionIDBase : public IdentifierBase
+{
+public:
+	/// Built-in battle action types. The values are sent to older clients and must not change
+	enum Type : int32_t
+	{
+		NONE = -1,
+		SKIP_TURN = 0,
+		END_TACTICS_PHASE = 1,
+		RETREAT = 2,
+		SURRENDER = 3,
+		HERO_SPELL = 4,
+		MOVE = 5,
+		WAIT = 6,
+		DEFEND = 7,
+		MELEE_ATTACK = 8,
+		RANGED_ATTACK = 9,
+		CATAPULT = 10,
+		UNIT_SPELL = 11,
+		BAD_MORALE = 12,
+		HEAL = 13,
+		ADJACENT_SPELL = 14,
+		MELEE_ATTACK_AND_RETURN = 15, ///< MELEE_ATTACK of a RETURN_AFTER_STRIKE unit, which moves back after the strike
+		LONG_WEAPON_ATTACK = 16,
+		RANDOM_SPELL = 17, ///< spell of a RANDOM_SPELLCASTER unit, rolled by the server
+	};
+};
+
+class DLL_LINKAGE BattleActionID : public EntityIdentifierWithEnum<BattleActionID, BattleActionIDBase>
+{
+public:
+	using EntityIdentifierWithEnum<BattleActionID, BattleActionIDBase>::EntityIdentifierWithEnum;
+
+	///json serialization helpers
+	static si32 decode(const std::string & identifier);
+	static std::string encode(const si32 index);
+	static std::string entityType();
+};
+
 class BattleFieldInfo;
 class DLL_LINKAGE BattleField : public EntityIdentifier<BattleField>
 {
@@ -1076,7 +1130,7 @@ public:
 	const spells::SpellSchoolType * toEntity(const Services * services) const;
 };
 
-/// Identifies a script of any kind - spell effect, combat event handler
+/// Identifies a script of any kind - spell effect, battle event handler
 class ScriptID : public EntityIdentifier<ScriptID>
 {
 public:

@@ -83,10 +83,8 @@ end
 --- Scales every buffered bonus value by a per-target-tier percentage (Solmyr-style
 --- SPECIAL_SPELL_SCALING, matching CGHeroInstance::getSpellBonus but for buff/debuff vals).
 function Script:applySpellScaling(mechanics, hero, buffer, tier, spellKey)
-	local scaling = hero:getBonuses({type = "SPECIAL_SPELL_SCALING", subtype = spellKey})
-	if scaling:size() == 0 then return end
-
-	local percent = scaling:getBonus(1):getVal() * math.floor(hero:getLevel() / tier)
+	local scaling = hero:getBonusesValue({type = "SPECIAL_SPELL_SCALING", subtype = spellKey})
+	local percent = scaling * math.floor(hero:getLevel() / tier)
 	if percent == 0 then return end
 	for _, nb in pairs(buffer) do
 		nb.val = math.floor((nb.val or 0) * (100 + percent) / 100)
@@ -106,7 +104,7 @@ function Script:applyHeroSpecialty(mechanics, buffer, unit)
 	self:applyFixedValueEnchant(mechanics, hero, buffer, tier, spellKey)
 end
 
-function Script:describeEffect(server, battle, unit, bonuses)
+function Script:describeEffect(mechanics, server, battle, unit, bonuses)
 	-- Age spell: STACK_HEALTH bonus with negative val gets a custom message
 	for _, nb in pairs(bonuses) do
 		if nb.type == "STACK_HEALTH" and (nb.val or 0) < 0 then
@@ -124,6 +122,9 @@ function Script:describeEffect(server, battle, unit, bonuses)
 	end
 
 	if not self.battleLogPlural or self.battleLogPlural == "" then return end
+
+	-- a hero cast is already described by its cast line, as in H3
+	if mechanics:getHeroCaster() then return end
 
 	local textID = (self.battleLogSingular and self.battleLogSingular ~= "" and unit:getCount() == 1) and self.battleLogSingular or self.battleLogPlural
 	local nameTextID = unit:getCreature():getNameTextID(unit:getCount())
@@ -150,7 +151,7 @@ function Script:apply(mechanics, server, target)
 		self:applyHeroSpecialty(mechanics, buffer, unit)
 
 		if describe then
-			self:describeEffect(server, battle, unit, buffer)
+			self:describeEffect(mechanics, server, battle, unit, buffer)
 		end
 
 		for _, nb in pairs(buffer) do

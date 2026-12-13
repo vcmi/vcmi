@@ -23,11 +23,6 @@
 #include "../helper.h"
 #include "../editorfiledialog.h"
 
-#ifdef VCMI_ANDROID
-#include <QAndroidJniObject>
-#include <QtAndroid>
-#endif
-
 #include "../../lib/VCMIDirs.h"
 #include "../../lib/rmg/CRmgTemplate.h"
 #include "../../lib/texts/MetaString.h"
@@ -43,7 +38,7 @@ TemplateEditor::TemplateEditor(QWidget * parent): QWidget{parent},
 	ui->menubar->setNativeMenuBar(false);
 #endif
 
-	setWindowIcon(QIcon{":/icons/menu-game.png"});
+	setWindowIcon(QIcon{":/icons/dice.png"});
 	ui->actionOpen->setIcon(QIcon{":/icons/document-open.png"});
 	ui->actionSave->setIcon(QIcon{":/icons/document-save.png"});
 	ui->actionNew->setIcon(QIcon{":/icons/document-new.png"});
@@ -471,6 +466,7 @@ void TemplateEditor::loadZoneConnectionMenuContent()
 		connectionType->addItem(tr("Repulsive"), QVariant(static_cast<int>(rmg::EConnectionType::REPULSIVE)));
 		connectionType->addItem(tr("Wide"), QVariant(static_cast<int>(rmg::EConnectionType::WIDE)));
 		connectionType->addItem(tr("Force portal"), QVariant(static_cast<int>(rmg::EConnectionType::FORCE_PORTAL)));
+		connectionType->addItem(tr("One-way portal"), QVariant(static_cast<int>(rmg::EConnectionType::ONE_WAY)));
 		hasRoad->addItem(tr("Random"), QVariant(static_cast<int>(rmg::ERoadOption::ROAD_RANDOM)));
 		hasRoad->addItem(tr("Yes"), QVariant(static_cast<int>(rmg::ERoadOption::ROAD_TRUE)));
 		hasRoad->addItem(tr("No"), QVariant(static_cast<int>(rmg::ERoadOption::ROAD_FALSE)));
@@ -615,12 +611,15 @@ void TemplateEditor::updateConnectionLines(bool recreate)
 		lines[i]->setLine(QLineF(posA.x(), posA.y(), posB.x(), posB.y()));
 		lines[i]->setText(QString::number(connection.getGuardStrength()));
 
+		QPen oneWayPen(Qt::black, 5, Qt::CustomDashLine, Qt::SquareCap, Qt::BevelJoin);
+		oneWayPen.setDashPattern(QVector<qreal>{8, 3, 2, 3, 2, 3});
 		std::map<rmg::EConnectionType, QPen> pens = {
 			{rmg::EConnectionType::GUARDED, QPen(Qt::black, 5, Qt::SolidLine, Qt::SquareCap, Qt::BevelJoin)},
 			{rmg::EConnectionType::FICTIVE, QPen(Qt::black, 5, Qt::DashLine, Qt::SquareCap, Qt::BevelJoin)},
 			{rmg::EConnectionType::REPULSIVE, QPen(Qt::black, 5, Qt::DashDotLine, Qt::SquareCap, Qt::BevelJoin)},
 			{rmg::EConnectionType::WIDE, QPen(Qt::black, 5, Qt::DotLine, Qt::SquareCap, Qt::BevelJoin)},
-			{rmg::EConnectionType::FORCE_PORTAL, QPen(Qt::black, 5, Qt::DashDotDotLine, Qt::SquareCap, Qt::BevelJoin)}
+			{rmg::EConnectionType::FORCE_PORTAL, QPen(Qt::black, 5, Qt::DashDotDotLine, Qt::SquareCap, Qt::BevelJoin)},
+			{rmg::EConnectionType::ONE_WAY, oneWayPen}
 		};
 		lines[i]->setPen(pens[connection.connectionType]);
 	}
@@ -750,6 +749,16 @@ bool TemplateEditor::validate()
 				}
 			}
 		}
+
+		try
+		{
+			tpl.second->validate();
+		}
+		catch(const std::exception & e)
+		{
+			QMessageBox::critical(this, vf, QString::fromStdString(e.what()));
+			return false;
+		}
 	}
 
 	return true;
@@ -788,7 +797,15 @@ void TemplateEditor::on_actionOpen_triggered()
 	if(filenameSelect.isEmpty())
 		return;
 
-	templates = Helper::openTemplateInternal(filenameSelect);
+	try
+	{
+		templates = Helper::openTemplateInternal(filenameSelect);
+	}
+	catch(const std::exception & e)
+	{
+		QMessageBox::critical(this, tr("Failed to open template"), QString::fromStdString(e.what()));
+		return;
+	}
 
 	initContent();
 	loadContent();
@@ -916,15 +933,9 @@ void TemplateEditor::closeEvent(QCloseEvent *event)
 {
 	if(getAnswerAboutUnsavedChanges())
 	{
+		if(parentWidget())
+			parentWidget()->show();
 		QWidget::closeEvent(event);
-#ifdef VCMI_ANDROID
-		QApplication::quit();
-		QAndroidJniObject activity = QtAndroid::androidActivity();
-		if(activity.isValid())
-			activity.callMethod<void>("finishAffinity");
-#else
-		parentWidget()->show();
-#endif
 	}
 	else
 		event->ignore();
@@ -1283,26 +1294,32 @@ void TemplateEditor::on_pushButtonCustomObjects_clicked()
 
 void TemplateEditor::on_pushButtonEntitiesBannedSpells_clicked()
 {
-	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->bannedSpells);
+	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.spells);
 	EntitiesSelector::showEntitiesSelector(entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonEntitiesBannedArtifacts_clicked()
 {
-	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->bannedArtifacts);
+	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.artifacts);
 	EntitiesSelector::showEntitiesSelector(entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonEntitiesBannedSkills_clicked()
 {
-	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->bannedSkills);
+	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.skills);
 	EntitiesSelector::showEntitiesSelector(entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonEntitiesBannedHeroes_clicked()
 {
-	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->bannedHeroes);
+	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.heroes);
 	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+}
+
+void TemplateEditor::on_pushButtonEntitiesCustomObjects_clicked()
+{
+	ObjectSelector::showObjectSelector(templates[selectedTemplate]->objectConfig);
+	changed();
 }
 
 void TemplateEditor::on_actionExit_triggered()

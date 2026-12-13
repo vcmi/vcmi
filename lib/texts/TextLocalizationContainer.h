@@ -59,6 +59,9 @@ public:
 	/// returns true if identifier with such name was registered, even if not translated to current language
 	bool identifierExists(const TextIdentifier & UID) const;
 
+	/// Copies strings with specified identifiers from another container. Identifiers that it does not have are skipped
+	void copyStrings(const TextLocalizationContainer & source, const std::set<std::string> & identifiers);
+
 	/// Loads translation from provided json
 	/// Any entries loaded by this will have priority over texts registered normally
 	void loadTranslationOverrides(const std::string & modContext, const std::string & language, JsonNode const & file);

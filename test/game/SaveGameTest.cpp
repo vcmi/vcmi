@@ -45,22 +45,32 @@ TEST_F(SaveGameTest, savedGameIsRestored)
 	startTestGame();
 	const auto saveFile = directory / "test.vsgm1";
 
+	// header chunk keeps only texts of the header, not of the entire map
+	map->texts->registerString("map", TextIdentifier("map.test.header.name"), "Map name");
+	map->texts->registerString("map", TextIdentifier("map.test.rumor"), "Rumor");
+	map->name = MetaString::createFromTextID("map.test.header.name");
+	map->translations["english"]["map.test.header.name"].String() = "Map name";
+	map->translations["english"]["map.test.rumor"].String() = "Rumor";
+
 	{
 		CMemorySerializer header;
 		gameState->saveHeader(header.oser);
 		CMemorySerializer game;
-		gameState->saveGame(game.oser);
+		CMemorySerializer replay;
+		gameState->saveGame(game.oser, replay.oser);
 
 		CSaveFile save;
 		save.addChunk(SaveFileFormat::CHUNK_METADATA, SaveMetadata::create(*gameState).toBytes());
 		save.addChunk(SaveFileFormat::CHUNK_HEADER, header.extractBuffer());
 		save.addChunk(SaveFileFormat::CHUNK_GAMESTATE, game.extractBuffer());
+		save.addChunk(SaveFileFormat::CHUNK_REPLAY, replay.extractBuffer());
 		save.write(saveFile);
 	}
 
 	CLoadFile loader(saveFile);
+	JsonValidator validator;
 
-	const JsonNode metadata = SaveMetadata::parse(loader.readChunk(SaveFileFormat::CHUNK_METADATA), "test");
+	const JsonNode metadata = SaveMetadata::parse(loader.readChunk(SaveFileFormat::CHUNK_METADATA), "test", validator);
 	EXPECT_EQ(metadata["map"]["width"].Integer(), map->width);
 	EXPECT_EQ(metadata["game"]["humanPlayers"].Integer(), gameState->getStartInfo()->playerInfos.size());
 	EXPECT_NO_THROW(SaveMetadata::verifyMods(metadata));
@@ -73,12 +83,19 @@ TEST_F(SaveGameTest, savedGameIsRestored)
 	EXPECT_TRUE(headerChunk->isFullyRead());
 	EXPECT_EQ(loadedHeader.width, map->width);
 	EXPECT_EQ(loadedStartInfo.mapname, gameState->getStartInfo()->mapname);
+	EXPECT_EQ(loadedHeader.name.toString(loadedHeader.texts.get()), "Map name");
+	EXPECT_FALSE(loadedHeader.texts->identifierExists(TextIdentifier("map.test.rumor")));
+	EXPECT_TRUE(loadedHeader.translations["english"].Struct().count("map.test.header.name"));
+	EXPECT_FALSE(loadedHeader.translations["english"].Struct().count("map.test.rumor"));
 
 	auto loadedState = std::make_shared<CGameState>();
 	loadedState->preInit(&services);
 	auto gameChunk = loader.openChunk(SaveFileFormat::CHUNK_GAMESTATE, loadedState.get());
 	loadedState->loadGame(gameChunk->iser);
 	EXPECT_TRUE(gameChunk->isFullyRead());
+	auto replayChunk = loader.openChunk(SaveFileFormat::CHUNK_REPLAY, nullptr);
+	loadedState->loadReplaySnapshots(replayChunk->iser);
+	EXPECT_TRUE(replayChunk->isFullyRead());
 	EXPECT_EQ(loadedState->day, gameState->day);
 	EXPECT_EQ(loadedState->getMap().width, map->width);
 	EXPECT_EQ(loadedState->players.size(), gameState->players.size());
@@ -88,17 +105,18 @@ TEST_F(SaveGameTest, invalidMetadataIsRejected)
 {
 	startTestGame();
 
+	JsonValidator validator;
 	JsonNode metadata = SaveMetadata::create(*gameState);
 	metadata["mods"]["testMod"]["name"].String() = "mod without version";
-	EXPECT_THROW(SaveMetadata::parse(metadata.toBytes(), "test"), std::runtime_error);
+	EXPECT_THROW(SaveMetadata::parse(metadata.toBytes(), "test", validator), std::runtime_error);
 
 	metadata = SaveMetadata::create(*gameState);
 	metadata.Struct().erase("map");
-	EXPECT_THROW(SaveMetadata::parse(metadata.toBytes(), "test"), std::runtime_error);
+	EXPECT_THROW(SaveMetadata::parse(metadata.toBytes(), "test", validator), std::runtime_error);
 
 	metadata = SaveMetadata::create(*gameState);
 	metadata.Struct().erase("game");
-	EXPECT_THROW(SaveMetadata::parse(metadata.toBytes(), "test"), std::runtime_error);
+	EXPECT_THROW(SaveMetadata::parse(metadata.toBytes(), "test", validator), std::runtime_error);
 }
 
 TEST_F(SaveGameTest, legacyMetadataIsValid)

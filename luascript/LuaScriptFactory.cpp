@@ -11,7 +11,8 @@
 
 #include "LuaScriptFactory.h"
 
-#include "LuaCombatEventScript.h"
+#include "LuaBattleActionType.h"
+#include "LuaBattleEventScript.h"
 #include "LuaDamageCalculatorScript.h"
 #include "LuaScriptInstance.h"
 #include "LuaScriptPool.h"
@@ -27,10 +28,10 @@ LuaScriptStore::LuaScriptStore(LuaModule & host)
 
 LuaScriptStore::~LuaScriptStore() = default;
 
-void LuaScriptStore::load(const ScriptTypeDescription & description)
+void LuaScriptStore::load(const ScriptTypeDescription & description, const CResourceHandler & filesystem)
 {
 	ScriptPath basePath = ScriptPath::builtinTODO(description.sourcePath).addPrefix("SCRIPTS/");
-	loadedScripts[description.scriptId] = std::make_unique<LuaScriptInstance>(host, description.modScope, basePath, description.patches);
+	loadedScripts[description.scriptId] = std::make_unique<LuaScriptInstance>(host, filesystem, description.modScope, basePath, description.patches);
 }
 
 const LuaScriptInstance * LuaScriptStore::get(const std::string & scriptId) const
@@ -49,14 +50,14 @@ LuaScriptFactory::LuaScriptFactory(LuaScriptStore & store)
 {
 }
 
-void LuaScriptFactory::initialize(const ScriptTypeDescription & description)
+void LuaScriptFactory::initialize(const ScriptTypeDescription & description, const CResourceHandler & filesystem)
 {
-	store.load(description);
+	store.load(description, filesystem);
 }
 
-std::shared_ptr<ICombatEventScript> LuaScriptFactory::createCombatEventScript(const std::string & scriptId) const
+std::shared_ptr<IBattleEventScript> LuaScriptFactory::createBattleEventScript(const std::string & scriptId) const
 {
-	return std::make_shared<LuaCombatEventScript>(store.get(scriptId));
+	return std::make_shared<LuaBattleEventScript>(store.get(scriptId));
 }
 
 std::shared_ptr<IDamageCalculatorScript> LuaScriptFactory::createDamageCalculatorScript(const std::string & scriptId) const
@@ -67,6 +68,11 @@ std::shared_ptr<IDamageCalculatorScript> LuaScriptFactory::createDamageCalculato
 std::shared_ptr<spells::effects::Effect> LuaScriptFactory::createSpellEffect(const std::string & scriptId) const
 {
 	return std::make_shared<spells::effects::LuaSpellEffect>(store.get(scriptId));
+}
+
+std::shared_ptr<const BattleActionType> LuaScriptFactory::createBattleActionType(const std::string & scriptId, BattleActionID id, const ScriptedBattleActionConfig & config) const
+{
+	return std::make_shared<LuaBattleActionType>(store.get(scriptId), id, config);
 }
 
 }

@@ -17,7 +17,6 @@
 #include "../entities/hero/CHeroHandler.h"
 #include "../json/JsonUtils.h"
 #include "../modding/CModHandler.h"
-#include "../texts/CGeneralTextHandler.h"
 #include "../texts/Languages.h"
 
 SHeroName::SHeroName() : heroId(-1)
@@ -175,15 +174,15 @@ void CMapHeader::registerMapStrings()
 	else
 		baseLanguage = *mapBaseLanguages.begin();
 
-	if(mapBaseLanguages.count(CGeneralTextHandler::getPreferredLanguage()))
+	if(mapBaseLanguages.count(Languages::getPreferredLanguage()))
 	{
-		language = CGeneralTextHandler::getPreferredLanguage(); //preferred language is base language - use it
+		language = Languages::getPreferredLanguage(); //preferred language is base language - use it
 		baseLanguage = language;
 	}
 	else
 	{
-		if(mapLanguages.count(CGeneralTextHandler::getPreferredLanguage()))
-			language = CGeneralTextHandler::getPreferredLanguage();
+		if(mapLanguages.count(Languages::getPreferredLanguage()))
+			language = Languages::getPreferredLanguage();
 		else
 			language = baseLanguage; //preferred language is not supported, use base language
 	}
@@ -196,6 +195,47 @@ void CMapHeader::registerMapStrings()
 	
 	for(auto & s : data.Struct())
 		texts->registerString("map", TextIdentifier(s.first), s.second.String());
+}
+
+CMapHeader CMapHeader::copyWithOwnTextsOnly() const
+{
+	std::set<std::string> identifiers;
+	for(const MetaString * text : {&name, &description, &author, &authorContact, &mapVersion, &victoryMessage, &defeatMessage})
+		identifiers.insert(text->getTextIDs().begin(), text->getTextIDs().end());
+
+	for(const auto & player : players)
+	{
+		identifiers.insert(player.mainCustomHeroNameTextId);
+		for(const auto & hero : player.heroesNames)
+			identifiers.insert(hero.heroName);
+	}
+
+	for(const auto & hero : disposedHeroes)
+		identifiers.insert(hero.name);
+
+	CMapHeader result = *this;
+	// lobby drops events of saved games, and their texts are left out anyway
+	result.triggeredEvents.clear();
+	result.texts = std::make_shared<TextLocalizationContainer>();
+	result.texts->copyStrings(*texts, identifiers);
+
+	result.translations = JsonNode();
+	if(translations.isStruct())
+	{
+		for(const auto & [language, strings] : translations.Struct())
+		{
+			if(!strings.isStruct())
+				continue;
+
+			for(const auto & identifier : identifiers)
+			{
+				auto it = strings.Struct().find(identifier);
+				if(it != strings.Struct().end())
+					result.translations[language][identifier] = it->second;
+			}
+		}
+	}
+	return result;
 }
 
 std::string mapRegisterLocalizedString(const std::string & modContext, CMapHeader & mapHeader, const TextIdentifier & UID, const std::string & localized)

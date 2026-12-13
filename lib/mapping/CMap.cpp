@@ -252,11 +252,11 @@ CMap::~CMap()
 {
 	// Workaround for destruction order - parts are not "aware" of their composite artifact
 	// As result, destruction of part of a composite artifact leads to a hanging pointer in combined artifact
-	// Force-detach everything before executing actual deletion
+	// Force-detach everything before executing actual deletion. Parts are attached only once loading
+	// has finished, so detach from actual parents instead of the parts listed in artifact
 	for (const auto & artifact : artInstances)
-		if (artifact)
-			for (const auto & part : artifact->getPartsInfo())
-				artifact->detachFromSource(*part.getArtifact());
+		if (artifact && artifact->hasParts())
+			artifact->detachFromAll();
 }
 
 bool CMap::isHoleAt(const int3 & pos) const
@@ -418,7 +418,7 @@ bool CMap::checkForVisitableDir(const int3 & src, const TerrainTile * pom, const
 		if(!vstd::contains(pom->blockingObjects, objID)) //this visitable object is not blocking, ignore
 			continue;
 
-		if (!getObject(objID)->appearance->isVisitableFrom(src.x - dst.x, src.y - dst.y))
+		if (src.y < dst.y && !getObject(objID)->isVisitableFromTop())
 			return false;
 	}
 	return true;
@@ -470,6 +470,17 @@ int3 CMap::guardingCreaturePosition (int3 pos) const
 	}
 
 	return int3(-1, -1, -1);
+}
+
+const CGObjectInstance * CMap::getHeroAtTownEntrance(const CGTownInstance & town) const
+{
+	for(const auto & objectID : getTile(town.visitablePos()).visitableObjects)
+	{
+		const auto * object = getObject(objectID);
+		if(object->ID == Obj::HERO || object->ID == Obj::RANDOM_HERO)
+			return object;
+	}
+	return nullptr;
 }
 
 const CGObjectInstance * CMap::getObjectiveObjectFrom(const int3 & pos, Obj type)
@@ -1170,11 +1181,34 @@ void CMap::parseUidCounter()
 	uidCounter = max_index + 1;  // Automatically 0 when max_index = -1
 }
 
+void CMap::removeDecorativeTeleportsFromChannels()
+{
+	const auto isDecorative = [this](const ObjectInstanceID & id)
+	{
+		const auto & object = objects.at(id.getNum());
+		return object && !object->isVisitable();
+	};
+
+	for(auto & channel : teleportChannels)
+	{
+		vstd::erase_if(channel.second->entrances, isDecorative);
+		vstd::erase_if(channel.second->exits, isDecorative);
+	}
+}
+
 void CMap::deserializeHeroPool(const std::vector<std::shared_ptr<CGHeroInstance> > & poolFromSave)
 {
 	heroesPool.resize(LIBRARY->heroh->size());
 	for (const auto & hero : poolFromSave)
 		if (hero)
 			heroesPool.at(hero->getHeroTypeID().getNum()) = hero;
+}
+
+void CMap::rebuildInstanceNames()
+{
+	instanceNames.clear();
+	for(const auto & object : objects)
+		if(object)
+			instanceNames[object->instanceName] = object;
 }
 

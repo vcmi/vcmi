@@ -16,6 +16,19 @@
 				}
 			]
 		},
+		"author" : {
+			"description" : "Author of the mod, or list of authors. Can be nickname, real name or name of team",
+			"oneOf" : [
+				{
+					"type" : "string"
+				},
+				{
+					"type" : "array",
+					"minItems" : 1,
+					"items" : { "type" : "string" }
+				}
+			]
+		},
 		"localizable" : {
 			"type" : "object",
 			"additionalProperties" : false,
@@ -29,8 +42,7 @@
 					"description" : "More lengthy description of mod. No hard limit"
 				},
 				"author" : {
-					"type" : "string",
-					"description" : "Author of the mod. Can be nickname, real name or name of team"
+					"$ref" : "#/definitions/author"
 				},
 				"changelog" : {
 					"type" : "object",
@@ -39,6 +51,12 @@
 						"type" : "array",
 						"items" : { "type" : "string" }
 					}
+				},
+				"progress" : {
+					"type" : "number",
+					"minimum" : 0,
+					"maximum" : 100,
+					"description" : "Set by mod repository. Percentage of mod strings translated into this language"
 				},
 				"skipValidation" : {
 					"type" : "boolean",
@@ -72,12 +90,36 @@
 			"description" : "Type of mod, e.g. Town, Artifacts, Graphical."
 		},
 		"author" : {
-			"type" : "string",
-			"description" : "Author of the mod. Can be nickname, real name or name of team"
+			"$ref" : "#/definitions/author"
 		},
 		"downloadSize": {
 			"type" : "number",
 			"description" : "Approximate size of mod, compressed by zip algorithm, in Mb"
+		},
+		"mod" : {
+			"type" : "string",
+			"description" : "Set by mod repository. URL to mod.json of this mod"
+		},
+		"download" : {
+			"type" : "string",
+			"description" : "Set by mod repository. URL to zip archive with this mod"
+		},
+		"screenshots" : {
+			"type" : "array",
+			"description" : "Set by mod repository. List of URLs to screenshots of this mod",
+			"items" : { "type" : "string" }
+		},
+		"githubStars" : {
+			"type" : "number",
+			"description" : "Set by mod repository. Number of stars of mod repository on GitHub"
+		},
+		"updateDate" : {
+			"type" : "string",
+			"description" : "Set by mod repository. Time of latest mod release, in UTC ISO 8601 format"
+		},
+		"validated" : {
+			"type" : "boolean",
+			"description" : "Set by mod repository. Whether this mod passed automatic validation on its release"
 		},
 		"contact" : {
 			"type" : "string",
@@ -169,7 +211,7 @@
 						},
 						"type" : {
 							"type" : "string",
-							"enum" : [ "dir", "lod", "snd", "vid", "map", "zip" ],
+							"enum" : [ "dir", "lod", "snd", "vid", "zip" ],
 							"description" : "Type of data source"
 						}
 					}
@@ -179,7 +221,7 @@
 		"language" : {
 			"type" : "string",
 			"description" : "Base language of the mod, before applying localizations. By default vcmi assumes English",
-			"enum" : [ "belarusian", "bulgarian", "czech", "chinese", "tchinese", "dutch", "english", "filipino", "finnish", "french", "german", "greek", "hungarian", "italian", "japanese", "korean", "latvian", "lithuanian", "norwegian", "polish", "portuguese", "romanian", "russian", "serbian", "spanish", "swedish", "turkish", "ukrainian", "vietnamese" ]
+			"enum" : [ "belarusian", "bulgarian", "czech", "chinese", "tchinese", "dutch", "english", "faroese", "filipino", "finnish", "french", "german", "greek", "hungarian", "italian", "japanese", "korean", "latvian", "lithuanian", "norwegian", "polish", "portuguese", "romanian", "russian", "serbian", "spanish", "swedish", "turkish", "ukrainian", "vietnamese" ]
 		},
 		"belarusian" : {
 			"$ref" : "#/definitions/localizable"
@@ -200,6 +242,9 @@
 			"$ref" : "#/definitions/localizable"
 		},
 		"english" : {
+			"$ref" : "#/definitions/localizable"
+		},
+		"faroese" : {
 			"$ref" : "#/definitions/localizable"
 		},
 		"filipino" : {
@@ -350,6 +395,14 @@
 		},
 		"mapLayers" : {
 			"description" : "List of configuration files for map layers",
+			"$ref" : "#/definitions/fileListOrObject"
+		},
+		"rumors" : {
+			"description" : "List of configuration files for tavern rumors",
+			"$ref" : "#/definitions/fileListOrObject"
+		},
+		"battleActions" : {
+			"description" : "List of configuration files for battle actions",
 			"$ref" : "#/definitions/fileListOrObject"
 		},
 		"templates" : {

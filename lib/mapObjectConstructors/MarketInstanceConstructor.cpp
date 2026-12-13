@@ -10,7 +10,6 @@
 #include "StdInc.h"
 #include "MarketInstanceConstructor.h"
 
-#include "../CConfigHandler.h"
 #include "../GameLibrary.h"
 #include "../constants/StringConstants.h"
 #include "../json/JsonRandom.h"
@@ -21,8 +20,8 @@
 
 void MarketInstanceConstructor::initTypeData(LibraryLoadContext & context, const JsonNode & input)
 {
-	if (settings["mods"]["validation"].String() != "off")
-		JsonUtils::validate(input, "vcmi:market", getJsonKey());
+	if (context.validation != EContentValidation::OFF)
+		context.validator.validate(input, "vcmi:market", getJsonKey());
 
 	if (!input["description"].isNull())
 	{
@@ -110,11 +109,8 @@ void MarketInstanceConstructor::randomizeObject(CGMarket * object, IGameRandomiz
 
 	if(auto * university = dynamic_cast<CGUniversity *>(object))
 	{
-		for (auto skillConfig : predefinedOffer.Vector())
-		{
-			const auto & skill = randomizer.loadSecondary(skillConfig, emptyVariables);
-			university->skills.push_back(skill);
-		}
+		for(const auto & skill : randomizer.loadSecondaries(predefinedOffer, emptyVariables))
+			university->skills.push_back(skill.first);
 	}
 }
 

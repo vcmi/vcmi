@@ -37,6 +37,17 @@ std::string CBonusType::getDescriptionTextID() const
 
 ///CBonusTypeHandler
 
+namespace
+{
+using RenamedBonusType = std::pair<std::string_view, BonusType>;
+
+/// Former names of built-in bonus types, accepted both in bonuses and in patches of these bonus types
+// MOD COMPATIBILITY: remove after 1.8 release - name used before the release, also reported by bonus schema
+constexpr std::array<RenamedBonusType, 1> renamedBonusTypes = {{
+	{ "COMBAT_EVENT_TRIGGER", BonusType::BATTLE_EVENT_TRIGGER },
+}};
+}
+
 CBonusTypeHandler::CBonusTypeHandler(LibraryLoadContext & context)
 {
 	//register predefined bonus types
@@ -56,6 +67,9 @@ CBonusTypeHandler::CBonusTypeHandler(LibraryLoadContext & context)
 
 	for (int i = 0; i < builtinBonusNames.size(); ++i)
 		registerObject(context, ModScope::scopeBuiltin(), "bonus", builtinBonusNames[i], JsonNode(), i);
+
+	for(const auto & [formerName, bonus] : renamedBonusTypes)
+		registerObject(context, ModScope::scopeBuiltin(), "bonus", std::string(formerName), JsonNode(), vstd::to_underlying(bonus));
 }
 
 CBonusTypeHandler::~CBonusTypeHandler() = default;
@@ -89,7 +103,7 @@ std::string CBonusTypeHandler::describeParameter(const JsonNode & value, const s
 	return value.toCompactString();
 }
 
-std::string CBonusTypeHandler::combatScriptToString(const std::shared_ptr<Bonus> & bonus, int bonusValue) const
+std::string CBonusTypeHandler::battleEventToString(const std::shared_ptr<Bonus> & bonus, int bonusValue) const
 {
 	ScriptID scriptID = bonus->subtype.as<ScriptID>();
 
@@ -99,7 +113,7 @@ std::string CBonusTypeHandler::combatScriptToString(const std::shared_ptr<Bonus>
 
 	const ScriptTypeDescription & script = LIBRARY->scriptTypes()->getById(scriptID);
 
-	// only a combat event script is required to describe itself, and only one of those belongs here
+	// only a battle event script is required to describe itself, and only one of those belongs here
 	if(script.descriptionTextID.empty())
 		return "";
 
@@ -127,8 +141,8 @@ std::string CBonusTypeHandler::bonusToString(const std::shared_ptr<Bonus> & bonu
 {
 	// a scripted ability is described by its script - the bonus type is shared by all of them,
 	// so the type-level description and its hidden flag can not say anything useful here
-	if(bonus->type == BonusType::COMBAT_EVENT_TRIGGER)
-		return combatScriptToString(bonus, bonusValue);
+	if(bonus->type == BonusType::BATTLE_EVENT_TRIGGER)
+		return battleEventToString(bonus, bonusValue);
 
 	const CBonusType & bt = *bonusTypes.at(vstd::to_underlying(bonus->type));
 	if(bt.hidden)
@@ -187,6 +201,15 @@ std::vector<JsonNode> CBonusTypeHandler::loadLegacyData(LibraryLoadContext & con
 
 void CBonusTypeHandler::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data)
 {
+	const auto renamed = std::ranges::find(renamedBonusTypes, name, &RenamedBonusType::first);
+	if (renamed != renamedBonusTypes.end())
+	{
+		const std::string & currentName = builtinBonusNames.at(vstd::to_underlying(renamed->second));
+		logMod->warn("Mod '%s': bonus type %s was renamed to %s, which is now patched instead", scope, name, currentName);
+		loadObject(context, scope, currentName, data);
+		return;
+	}
+
 	if (vstd::contains(builtinBonusNames, name))
 	{
 		//h3 bonus

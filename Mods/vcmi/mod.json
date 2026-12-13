@@ -9,6 +9,7 @@
 	"factions" : [ "config/towerFactions" ],
 	"creatures" : [ "config/towerCreature" ],
 	"spells" : [ "config/spells" ],
+	"battleActions" : [ "config/battleActions" ],
 
 	"belarusian" : {
 		"skipValidation" : true,
@@ -49,6 +50,13 @@
 		"skipValidation" : true,
 		"translations" : [
 			"config/translations/dutch.json"
+		]
+	},
+
+	"faroese" : {
+		"skipValidation" : true,
+		"translations" : [
+			"config/translations/faroese.json"
 		]
 	},
 

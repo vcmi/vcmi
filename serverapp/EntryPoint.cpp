@@ -12,6 +12,7 @@
 #include <vstd/DateUtils.h>
 
 #include "../server/CVCMIServer.h"
+#include "../server/ServerLibraryReloader.h"
 #include "../server/CreatureValueEstimator.h"
 
 #include "../lib/CConsoleHandler.h"
@@ -30,6 +31,7 @@
 #include "mapping/CMapService.h"
 #include "modding/ModDescription.h"
 #include "texts/CGeneralTextHandler.h"
+#include "texts/Languages.h"
 #include "texts/TextOperations.h"
 #include "../luascript/LuaModule.h"
 
@@ -49,138 +51,22 @@ static void exportLuaApiDocs(const boost::filesystem::path & outPath)
 	logGlobal->info("Generated files can be found in " + TextOperations::filesystemPathToUtf8(outPath) + " directory");
 }
 
-static void generateTranslations(const std::string & modID)
+/// Loads library with active mods of provided mod manager
+static std::unique_ptr<GameLibrary> loadLibrary(ModManager & mods)
 {
-	LIBRARY = new GameLibrary;
-	LIBRARY->loadFilesystem(false);
-	settings.init("config/settings.json", "vcmi:settings");
+	auto library = std::make_unique<GameLibrary>();
+	library->initializeFilesystem(mods.createSnapshot());
+	library->initializeLibrary();
+	mods.setValidatedChecksums(library->modh->getValidatedChecksums());
+	return library;
+}
 
+/// Creates preset with modID and all its submods except disabledMods, and returns mod manager that uses it
+static std::unique_ptr<ModManager> activateExportPreset(const std::string & presetName, const std::string & modID, const std::set<std::string> & disabledMods)
+{
 	auto mods = std::make_unique<ModManager>();
-
-	std::string oldPresetName = mods->getActivePreset();
-	mods->createNewPreset("translation-export");
-	mods->activatePreset("translation-export");
-	mods = std::make_unique<ModManager>();
-	mods->tryEnableMods({modID});
-
-	for (const auto & submod : mods->getModSettings(modID))
-	{
-		try
-		{
-			if (!submod.second)
-				mods->tryEnableMods({modID + '.' + submod.first});
-		}
-		catch (const std::exception &)
-		{
-			// failed to enable mod - ignore, will be logged later
-		}
-	}
-
-	for (const auto & submod : mods->getModSettings(modID))
-		if (!submod.second)
-			logGlobal->warn("Failed to enable submod %s", submod.first);
-
-	std::map<std::string, ExportedStrings> textsByMod;
-	std::vector<std::string> modsWithOverrides;
-
-	delete LIBRARY;
-	LIBRARY = new GameLibrary;
-	LIBRARY->initializeFilesystem(false);
-	LIBRARY->initializeLibrary();
-
-	{
-		CMapService mapService;
-
-		logGlobal->info("Searching for available maps");
-		std::unordered_set<ResourcePath> mapList = CResourceHandler::get()->getFilteredFiles([&](const ResourcePath & ident)
-		{
-			return ident.getType() == EResType::MAP;
-		});
-
-		std::vector<std::unique_ptr<CMap>> loadedMaps;
-		std::vector<std::shared_ptr<CampaignState>> loadedCampaigns;
-
-		logGlobal->info("Loading maps for export");
-		for (auto const & mapName : mapList)
-		{
-			try
-			{
-				std::string mapModName = LIBRARY->modh->findResourceOrigin(mapName);
-				if (mapModName != modID && !mapModName.starts_with(modID + '.'))
-					continue;
-
-				EditorCallback cb(nullptr);
-				// load and drop loaded map - we only need loader to run over all maps
-				loadedMaps.push_back(mapService.loadMap(mapName, &cb));
-			}
-			catch(std::exception & e)
-			{
-				logGlobal->warn("Map %s is invalid. Message: %s", mapName.getName(), e.what());
-			}
-		}
-
-		logGlobal->info("Searching for available campaigns");
-		std::unordered_set<ResourcePath> campaignList = CResourceHandler::get()->getFilteredFiles([&](const ResourcePath & ident)
-		{
-			return ident.getType() == EResType::CAMPAIGN;
-		});
-
-		logGlobal->info("Loading campaigns for export");
-		for (auto const & campaignName : campaignList)
-		{
-			try
-			{
-				std::string campaignModName = LIBRARY->modh->findResourceOrigin(campaignName);
-				if (campaignModName != modID && !campaignModName.starts_with(modID + '.'))
-					continue;
-
-				loadedCampaigns.push_back(CampaignHandler::getCampaign(campaignName.getName()));
-				for (auto const & part : loadedCampaigns.back()->allScenarios())
-				{
-					EditorCallback cb(nullptr);
-					loadedCampaigns.back()->getMap(part, &cb);
-				}
-			}
-			catch(std::exception & e)
-			{
-				logGlobal->warn("Campaign %s is invalid. Message: %s", campaignName.getName(), e.what());
-			}
-		}
-
-		LIBRARY->generaltexth->exportAllTexts(textsByMod, false);
-
-		// map and campaign texts are owned by maps and campaigns themselves, not by the library
-		for (auto const & map : loadedMaps)
-			map->texts->exportAllTexts(textsByMod, false);
-
-		for (auto const & campaign : loadedCampaigns)
-		{
-			campaign->getTexts()->exportAllTexts(textsByMod, false);
-			for (auto const & scenarioTexts : campaign->getScenarioTexts())
-				scenarioTexts.second->exportAllTexts(textsByMod, false);
-		}
-	}
-
-	for(const auto & modEntry : textsByMod)
-	{
-		if (modEntry.first.find('.') != std::string::npos)
-		{
-			for (const auto & otherModID : modEntry.second.overridenMods)
-			{
-				if (otherModID == modID || otherModID.starts_with(modID + '.'))
-				{
-					modsWithOverrides.push_back(modEntry.first);
-					break;
-				}
-			}
-		}
-	}
-
-	const boost::filesystem::path outPath = VCMIDirs::get().userExtractedPath() / "translationFull";
-	boost::filesystem::create_directories(outPath);
-
-	mods->createNewPreset("translation-export-base");
-	mods->activatePreset("translation-export-base");
+	mods->createNewPreset(presetName);
+	mods->activatePreset(presetName);
 	mods = std::make_unique<ModManager>();
 	mods->tryEnableMods({modID});
 
@@ -189,12 +75,8 @@ static void generateTranslations(const std::string & modID)
 		try
 		{
 			std::string fullModID = modID + '.' + submod.first;
-			bool hasOverrides = vstd::contains(modsWithOverrides, fullModID);
-			if (!submod.second && !hasOverrides)
+			if (!submod.second && !disabledMods.count(fullModID))
 				mods->tryEnableMods({fullModID});
-
-			if (submod.second && hasOverrides)
-				mods->tryDisableMod(fullModID);
 		}
 		catch (const std::exception &)
 		{
@@ -202,13 +84,210 @@ static void generateTranslations(const std::string & modID)
 		}
 	}
 
+	// mods that depend on disabled ones are expected to fail
+	if (disabledMods.empty())
+	{
+		for (const auto & submod : mods->getModSettings(modID))
+			if (!submod.second)
+				logGlobal->warn("Failed to enable submod %s", submod.first);
+	}
 
-	CResourceHandler::destroy();
-	delete LIBRARY;
-	LIBRARY = new GameLibrary;
-	LIBRARY->initializeFilesystem(false);
-	LIBRARY->initializeLibrary();
-	LIBRARY->generaltexth->exportAllTexts(textsByMod, false);
+	// Disable only after enabling everything else - other submods (e.g. compatibility patches) may pull these back in as dependencies
+	for (const auto & disabledModID : disabledMods)
+	{
+		try
+		{
+			if (mods->isModActive(disabledModID))
+				mods->tryDisableMod(disabledModID);
+		}
+		catch (const std::exception & e)
+		{
+			logGlobal->warn("Failed to disable mod %s for translation export: %s", disabledModID, e.what());
+		}
+	}
+
+	return mods;
+}
+
+/// Returns all mods that are loaded before modID due to its direct or indirect (soft) dependencies
+static std::set<TModID> collectDependencies(const ModManager & mods, const TModID & modID)
+{
+	const auto allMods = mods.getAllMods();
+	std::set<TModID> result;
+	std::vector<TModID> queue = {modID};
+
+	while (!queue.empty())
+	{
+		const auto & description = mods.getModDescription(queue.back());
+		queue.pop_back();
+
+		for (const auto * dependencies : {&description.getDependencies(), &description.getSoftDependencies()})
+			for (const auto & dependency : *dependencies)
+				if (vstd::contains(allMods, dependency) && result.insert(dependency).second)
+					queue.push_back(dependency);
+	}
+	return result;
+}
+
+/// Exports texts of maps and campaigns from modID and its submods
+static void exportMapTexts(const std::string & modID, std::map<std::string, ExportedStrings> & textsByMod)
+{
+	CMapService mapService;
+
+	logGlobal->info("Searching for available maps");
+	std::unordered_set<ResourcePath> mapList = CResourceHandler::get()->getFilteredFiles([&](const ResourcePath & ident)
+	{
+		return ident.getType() == EResType::MAP;
+	});
+
+	std::vector<std::unique_ptr<CMap>> loadedMaps;
+	std::vector<std::shared_ptr<Campaign>> loadedCampaigns;
+
+	logGlobal->info("Loading maps for export");
+	for (auto const & mapName : mapList)
+	{
+		try
+		{
+			std::string mapModName = LIBRARY->modh->findResourceOrigin(mapName);
+			if (mapModName != modID && !mapModName.starts_with(modID + '.'))
+				continue;
+
+			EditorCallback cb(nullptr);
+			// load and drop loaded map - we only need loader to run over all maps
+			loadedMaps.push_back(mapService.loadMap(mapName, &cb));
+		}
+		catch(std::exception & e)
+		{
+			logGlobal->warn("Map %s is invalid. Message: %s", mapName.getName(), e.what());
+		}
+	}
+
+	logGlobal->info("Searching for available campaigns");
+	std::unordered_set<ResourcePath> campaignList = CResourceHandler::get()->getFilteredFiles([&](const ResourcePath & ident)
+	{
+		return ident.getType() == EResType::CAMPAIGN;
+	});
+
+	logGlobal->info("Loading campaigns for export");
+	for (auto const & campaignName : campaignList)
+	{
+		try
+		{
+			std::string campaignModName = LIBRARY->modh->findResourceOrigin(campaignName);
+			if (campaignModName != modID && !campaignModName.starts_with(modID + '.'))
+				continue;
+
+			loadedCampaigns.push_back(CampaignHandler::getCampaign(campaignName.getName()));
+			for (auto const & part : loadedCampaigns.back()->allScenarios())
+			{
+				EditorCallback cb(nullptr);
+				loadedMaps.push_back(loadedCampaigns.back()->getMap(part, &cb));
+			}
+		}
+		catch(std::exception & e)
+		{
+			logGlobal->warn("Campaign %s is invalid. Message: %s", campaignName.getName(), e.what());
+		}
+	}
+
+	// map and campaign texts are owned by maps and campaigns themselves, not by the library
+	for (auto const & map : loadedMaps)
+		map->texts->exportAllTexts(textsByMod, false);
+
+	for (auto const & campaign : loadedCampaigns)
+		campaign->getTexts()->exportAllTexts(textsByMod, false);
+}
+
+static void generateTranslations(const std::string & modID)
+{
+	initializeBaseFilesystem(false);
+
+	// compatibility patches must be disabled like regular mods, or they would hide strings of mods they depend on
+	{
+		Settings autoEnable = settings.write["session"]["disableCompatibilityAutoEnable"];
+		autoEnable->Bool() = true;
+	}
+
+	ModManager modsInfo;
+	std::string oldPresetName = modsInfo.getActivePreset();
+	std::vector<std::string> exportPresets;
+
+	std::map<std::string, ExportedStrings> textsByMod;
+
+	// submods that modify strings of modID, detected so far
+	std::set<std::string> overridingMods;
+
+	// Loads library without disabledMods and exports strings of non-overriding mods. Any newly found overriding submods are added to overridingMods
+	const auto exportPass = [&](const std::set<std::string> & disabledMods)
+	{
+		exportPresets.push_back("translation-export-" + std::to_string(exportPresets.size()));
+		auto mods = activateExportPreset(exportPresets.back(), modID, disabledMods);
+		setGameLibrary(loadLibrary(*mods));
+
+		std::map<std::string, ExportedStrings> passTexts;
+		LIBRARY->generaltexth->exportAllTexts(passTexts, false);
+
+		for (const auto & [exportedModID, exported] : passTexts)
+		{
+			if (exportedModID.find('.') == std::string::npos)
+				continue;
+
+			for (const auto & otherModID : exported.overridenMods)
+				if (otherModID == modID || otherModID.starts_with(modID + '.'))
+					overridingMods.insert(exportedModID);
+		}
+
+		// new strings of overriding mods are exported into their parent mod, so they are only visible while overriding mod is enabled
+		for (auto & [exportedModID, exported] : passTexts)
+			if (!overridingMods.count(exportedModID))
+				textsByMod[exportedModID].strings.merge(exported.strings);
+
+		return passTexts;
+	};
+
+	std::set<std::string> exportedOverrides;
+	for (bool firstPass = true;; firstPass = false)
+	{
+		size_t knownOverrides = overridingMods.size();
+		exportPass(overridingMods);
+
+		// map and campaign texts are not affected by overriding mods
+		if (firstPass)
+		{
+			std::map<std::string, ExportedStrings> mapTexts;
+			exportMapTexts(modID, mapTexts);
+			for (auto & [exportedModID, exported] : mapTexts)
+				textsByMod[exportedModID].strings.merge(exported.strings);
+		}
+
+		// Mod may be detected as overriding only once all mods that hide its strings are disabled
+		if (overridingMods.size() == knownOverrides)
+			break;
+
+		// Several mods may override same string (e.g. compatibility patch on top of rebalance mod), and only the last loaded one is visible
+		// So export each overriding mod with only its own dependencies enabled
+		for (;;)
+		{
+			auto nextMod = std::ranges::find_if(overridingMods, [&](const std::string & mod){ return !exportedOverrides.count(mod); });
+			if (nextMod == overridingMods.end())
+				break;
+
+			std::string overridingMod = *nextMod;
+			exportedOverrides.insert(overridingMod);
+			logGlobal->info("Exporting strings overriden by %s", overridingMod);
+
+			std::set<std::string> disabledMods = overridingMods;
+			disabledMods.erase(overridingMod);
+			for (const auto & dependency : collectDependencies(modsInfo, overridingMod))
+				disabledMods.erase(dependency);
+
+			auto passTexts = exportPass(disabledMods);
+			textsByMod[overridingMod].strings = std::move(passTexts[overridingMod].strings);
+		}
+	}
+
+	const boost::filesystem::path outPath = VCMIDirs::get().userExtractedPath() / "translationFull";
+	boost::filesystem::create_directories(outPath);
 
 	for(const auto & modEntry : textsByMod)
 	{
@@ -222,7 +301,7 @@ static void generateTranslations(const std::string & modID)
 
 		if (!output.isNull())
 		{
-			std::string preferredLanguage = LIBRARY->generaltexth->getPreferredLanguage();
+			std::string preferredLanguage = Languages::getPreferredLanguage();
 			std::string filename = boost::replace_all_copy(modEntry.first, ".", "/Mods/");
 			const boost::filesystem::path dirPath = outPath / filename / "Content/translation/";
 			boost::filesystem::create_directories(dirPath);
@@ -232,9 +311,10 @@ static void generateTranslations(const std::string & modID)
 		}
 	}
 
-	mods->activatePreset(oldPresetName);
-	mods->deletePreset("translation-export");
-	mods->deletePreset("translation-export-base");
+	ModManager mods;
+	mods.activatePreset(oldPresetName);
+	for (const auto & presetName : exportPresets)
+		mods.deletePreset(presetName);
 	logGlobal->info("Translation export complete");
 	logGlobal->info("Extracted files can be found in " + TextOperations::filesystemPathToUtf8(outPath) + " directory\n");
 
@@ -353,18 +433,22 @@ int main(int argc, const char * argv[])
 
 	boost::program_options::variables_map opts;
 	handleCommandOptions(argc, argv, opts);
-	LIBRARY = new GameLibrary;
-	LIBRARY->initializeFilesystem(false);
+	initializeBaseFilesystem(false);
+	auto mods = std::make_unique<ModManager>();
+	auto library = std::make_unique<GameLibrary>();
+	library->initializeFilesystem(mods->createSnapshot());
 	logConfigurator.configure();
 
 	if(opts.count("export-config"))
 	{
-		LibraryLoadContext context(*LIBRARY);
-		LIBRARY->initializeLibrary(context);
+		LibraryLoadContext context(*library);
+		library->initializeLibrary(context);
 		exportConfiguration(context);
 	}
 	else
-		LIBRARY->initializeLibrary();
+		library->initializeLibrary();
+	mods->setValidatedChecksums(library->modh->getValidatedChecksums());
+	setGameLibrary(std::move(library));
 
 	if(opts.count("creature-values"))
 	{
@@ -378,7 +462,7 @@ int main(int argc, const char * argv[])
 		if(opts.count("port"))
 			port = opts["port"].as<uint16_t>();
 
-		CVCMIServer server(port, runByClient);
+		CVCMIServer server(port, runByClient, std::make_unique<ServerLibraryReloader>(std::move(mods)));
 		server.prepare(connectToLobby, true);
 		server.run();
 		// CVCMIServer destructor must be called here - before LIBRARY cleanup
@@ -386,6 +470,6 @@ int main(int argc, const char * argv[])
 
 	logConfigurator.deconfigure();
 
-	delete LIBRARY;
+	setGameLibrary(nullptr);
 	return 0;
 }

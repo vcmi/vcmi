@@ -25,13 +25,15 @@ class QTableWidgetItem;
 class CModList;
 class CModListView;
 class CSettingsView;
+class UpdateChecker;
 
 enum class ETranslationStatus : int8_t
 {
 	NOT_AVAILABLE, // translation for this language was not found in mod list. Could also happen if player is offline or disabled repository checkout
 	NOT_INSTALLLED, // translation mod found, but it is not installed
 	DISABLED, // translation mod found, and installed, but toggled off
-	ACTIVE // translation mod active OR game is already in specified language (e.g. English H3 for players with English language)
+	NATIVE_LANGUAGE, // game data is already in the selected language; an improved translation mod may still be available
+	ACTIVE // translation mod is installed and active
 };
 
 class MainWindow : public QMainWindow
@@ -42,6 +44,7 @@ class MainWindow : public QMainWindow
 	QTranslator translator;
 #endif
 	Ui::MainWindow * ui;
+	UpdateChecker * updateChecker;
 
 #ifndef VCMI_MOBILE
 	std::unique_ptr<CConsoleHandler> console;
@@ -66,6 +69,7 @@ class MainWindow : public QMainWindow
 		SETUP = 2,
 		ABOUT = 3,
 		START = 4,
+		UPDATE = 5,
 	};
 
 public:
@@ -74,15 +78,17 @@ public:
 
 	CModListView * getModView();
 	CSettingsView * getSettingsView();
+	UpdateChecker * getUpdateChecker();
 
 	void updateTranslation();
 	void computeSidePanelSizes();
 
 	void detectPreferredLanguage();
-	void enterSetup();
+	void enterSetup(bool showGameData = false);
 	void exitSetup(bool goToMods);
 	void switchToModsTab();
 	void switchToStartTab();
+	void switchToUpdateTab();
 	void moveToScreen(int screenIndex);
 
 	void dragEnterEvent(QDragEnterEvent* event) override;

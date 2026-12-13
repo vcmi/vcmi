@@ -90,6 +90,13 @@ CShots::CShots(const battle::Unit * Owner)
 {
 }
 
+CShots & CShots::operator=(const CShots & other)
+{
+	CAmmo::operator=(other);
+	env = other.env;
+	return *this;
+}
+
 bool CShots::isLimited() const
 {
 	return !shooter.hasBonus() || !env->unitHasAmmoCart(owner);
@@ -119,8 +126,16 @@ CRetaliations::CRetaliations(const battle::Unit * Owner)
 	: CAmmo(Owner, Selector::type()(BonusType::ADDITIONAL_RETALIATION)),
 	totalCache(0),
 	noRetaliation(Owner, Selector::type()(BonusType::SIEGE_WEAPON).Or(Selector::type()(BonusType::NO_RETALIATION))),
+	noRetaliationPersistent(Owner, Selector::type()(BonusType::SIEGE_WEAPON).Or(Selector::type()(BonusType::NO_RETALIATION)).And(CSelector(Bonus::UntilBeingAttacked).Not())),
 	unlimited(Owner, Selector::type()(BonusType::UNLIMITED_RETALIATIONS))
 {
+}
+
+CRetaliations & CRetaliations::operator=(const CRetaliations & other)
+{
+	CAmmo::operator=(other);
+	totalCache = other.totalCache;
+	return *this;
 }
 
 bool CRetaliations::isLimited() const
@@ -137,6 +152,14 @@ int32_t CRetaliations::total() const
 	int32_t val = 1 + totalProxy.getValue();
 	vstd::amax(totalCache, val);
 	return totalCache;
+}
+
+bool CRetaliations::canUseAfterBeingAttacked() const
+{
+	if(noRetaliationPersistent.hasBonus())
+		return false;
+
+	return unlimited.hasBonus() || std::max(totalCache, 1 + totalProxy.getValue()) > used;
 }
 
 void CRetaliations::reset()
@@ -483,6 +506,12 @@ bool CUnitState::ableToRetaliate() const
 		&& counterAttacks.canUse();
 }
 
+bool CUnitState::ableToRetaliateAfterBeingAttacked() const
+{
+	return alive()
+		&& counterAttacks.canUseAfterBeingAttacked();
+}
+
 bool CUnitState::alive() const
 {
 	return health.getCount() > 0;
@@ -506,6 +535,11 @@ bool CUnitState::isValidTarget(bool allowDead) const
 bool CUnitState::isClone() const
 {
 	return cloned;
+}
+
+bool CUnitState::isTemporary() const
+{
+	return summoned;
 }
 
 bool CUnitState::hasClone() const
@@ -757,17 +791,16 @@ int CUnitState::getTotalAttacks(bool ranged) const
 
 int CUnitState::getMinDamage(bool ranged) const
 {
-	return ranged ?
+	return std::max(0, ranged ?
 		bonusCache.getBonusValue(UnitBonusValuesProxy::MIN_DAMAGE_RANGED):
-		bonusCache.getBonusValue(UnitBonusValuesProxy::MIN_DAMAGE_MELEE);
-
+		bonusCache.getBonusValue(UnitBonusValuesProxy::MIN_DAMAGE_MELEE));
 }
 
 int CUnitState::getMaxDamage(bool ranged) const
 {
-	return ranged ?
+	return std::max(0, ranged ?
 		bonusCache.getBonusValue(UnitBonusValuesProxy::MAX_DAMAGE_RANGED):
-		bonusCache.getBonusValue(UnitBonusValuesProxy::MAX_DAMAGE_MELEE);
+		bonusCache.getBonusValue(UnitBonusValuesProxy::MAX_DAMAGE_MELEE));
 }
 
 int CUnitState::getAttack(bool ranged) const

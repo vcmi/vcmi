@@ -212,17 +212,49 @@ EnumGroup<BonusValueType> Enums::exportBonusValueType() const
 		{ "percentToBase",        BonusValueType::PERCENT_TO_BASE,        "Percentage applied to the base value only." },
 		{ "percentToSource",      BonusValueType::PERCENT_TO_SOURCE,      "Percentage applied to the same-source subtotal." },
 		{ "percentToTargetType",  BonusValueType::PERCENT_TO_TARGET_TYPE, "Percentage applied only to bonuses from a matching targetSourceType." },
-		{ "independentMax",       BonusValueType::INDEPENDENT_MAX,        "Independent ceiling — wins if greater than the accumulated value." },
-		{ "independentMin",       BonusValueType::INDEPENDENT_MIN,        "Independent floor — wins if smaller than the accumulated value." },
+		{ "independentMax",       BonusValueType::INDEPENDENT_MAX,        "Lower bound, AT_LEAST in json — total value is at least the highest of such bonuses." },
+		{ "independentMin",       BonusValueType::INDEPENDENT_MIN,        "Upper bound, AT_MOST in json — total value is at most the lowest of such bonuses." },
 	}};
 }
 
 EnumGroup<BonusLimitEffect> Enums::exportBonusLimitEffect() const
 {
 	return {{
-		{ "noLimit",            BonusLimitEffect::NO_LIMIT,             "Applies to every kind of combat." },
+		{ "noLimit",            BonusLimitEffect::NO_LIMIT,             "Applies to every kind of attack." },
 		{ "onlyDistanceFight",  BonusLimitEffect::ONLY_DISTANCE_FIGHT,  "Applies only while shooting." },
 		{ "onlyMeleeFight",     BonusLimitEffect::ONLY_MELEE_FIGHT,     "Applies only in melee." },
+	}};
+}
+
+EnumGroup<spells::Mode> Enums::exportSpellMode() const
+{
+	return {{
+		{ "creatureActive",  spells::Mode::CREATURE_ACTIVE,   "Active spell of a unit, cast instead of its attack." },
+		{ "spellLikeAttack", spells::Mode::SPELL_LIKE_ATTACK, "Ability of a unit that works like a spell, such as first aid or a catapult shot." },
+	}};
+}
+
+EnumGroup<BattleHex::EDir> Enums::exportHexDirection() const
+{
+	return {{
+		{ "none",        BattleHex::NONE,         "No direction." },
+		{ "topLeft",     BattleHex::TOP_LEFT,     "From the top left." },
+		{ "topRight",    BattleHex::TOP_RIGHT,    "From the top right." },
+		{ "right",       BattleHex::RIGHT,        "From the right." },
+		{ "bottomRight", BattleHex::BOTTOM_RIGHT, "From the bottom right." },
+		{ "bottomLeft",  BattleHex::BOTTOM_LEFT,  "From the bottom left." },
+		{ "left",        BattleHex::LEFT,         "From the left." },
+		{ "top",         BattleHex::TOP,          "From the top." },
+		{ "bottom",      BattleHex::BOTTOM,       "From the bottom." },
+	}};
+}
+
+EnumGroup<BattleEventType> Enums::exportBattleEvent() const
+{
+	return {{
+		{ "wait",          BattleEventType::WAIT,           "A unit waited." },
+		{ "defend",        BattleEventType::DEFEND,         "A unit defended." },
+		{ "unitSpellcast", BattleEventType::UNIT_SPELLCAST, "A unit cast its active spell." },
 	}};
 }
 

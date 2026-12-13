@@ -1,6 +1,6 @@
 # Unit
 
-Represents a creature stack participating in the current battle. Provides access to the live combat state — position, owner, current health, applied bonuses, ability checks. To stage modifications, copy into a UnitState, edit it, then commit via server.
+Represents a creature stack participating in the current battle. Provides access to the live battle state — position, owner, current health, applied bonuses, ability checks. To stage modifications, copy into a UnitState, edit it, then commit via server.
 
 ### getBonuses
 
@@ -122,9 +122,21 @@ True if the unit is absolutely immune to the given spell.
 
 - returns `boolean`
 
+### isAddedInBattle
+
+True if the unit was added during battle, e.g. by a summon or transmutation, whether it is temporary or not.
+
+- returns `boolean`
+
+### isTemporary
+
+True if the unit is removed from its army once the battle is over, e.g. a summoned elemental.
+
+- returns `boolean`
+
 ### isSummoned
 
-True if the stack was summoned during battle (e.g. by Summon Elementals).
+DEPRECATED. Use isAddedInBattle, or isTemporary to check whether the unit is removed after battle. Same as isAddedInBattle.
 
 - returns `boolean`
 
@@ -164,6 +176,12 @@ Returns the battlefield hex occupied by the unit, or front hex for double-wide u
 
 - returns [`BattleHex`](BattleHex.md)
 
+### getBackHex
+
+Returns the back hex of a double-wide unit, or an invalid hex for a single-hex unit
+
+- returns [`BattleHex`](BattleHex.md)
+
 ### getTotalHealth
 
 Returns the total hit points across all creatures in the stack, including dead.
@@ -193,6 +211,27 @@ Returns the health left of the first creature in the unit stack.
 True if the stack can shoot in general, even if out of ammo. See canShoot to check if unit can shoot right now.
 
 - returns `boolean`
+
+### canShoot
+
+True if the stack can shoot now: it is a shooter and has shots left.
+
+- returns `boolean`
+
+### canCast
+
+True if the stack can cast its active spell this turn.
+
+- returns `boolean`
+
+### getAbilitySpellLevel
+
+Returns the mastery level at which the unit casts the spell of its ability.
+
+- param `abilityLevel`: `integer` — Level that the ability of the unit gives the spell.
+- param `spell`: [`Spell`](Spell.md) — Spell cast by the ability.
+
+- returns `integer`
 
 ### ableToRetaliate
 
@@ -240,9 +279,35 @@ Returns the initial number of creatures this stack had at battle start.
 
 ### getHexes
 
-Returns the list of hexes currently occupied by the unit.
+Returns the list of hexes the unit occupies at the position.
+
+- param `position`: [`BattleHex?`](BattleHex.md) — Position the unit would stand at, or nil for its current one.
 
 - returns [`BattleHexArray`](BattleHexArray.md)
+
+### canMove
+
+True if the unit may move this turn, which war machines and bound units can not.
+
+- returns `boolean`
+
+### getMovementRange
+
+Returns how many hexes the unit can move this turn.
+
+- returns `integer`
+
+### isMeleeAttacker
+
+True if the unit attacks in melee, which war machines and units that only shoot do not.
+
+- returns `boolean`
+
+### getShotsLeft
+
+Returns how many shots the unit has left.
+
+- returns `integer`
 
 ### getSurroundingHexes
 

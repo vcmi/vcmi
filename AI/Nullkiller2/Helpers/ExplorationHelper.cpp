@@ -435,7 +435,7 @@ void ExplorationHelper::scanTile(const int3 & tile)
 
 void ExplorationHelper::scanDimensionDoorTile(const CSpell * spell, const DimensionDoorEffect * effect, const int3 & tile)
 {
-	if(tile == ourPos)
+	if(tile == ourPos || aiNk->isDestinationKnownToFail(hero->id, tile))
 		return;
 
 	spells::detail::ProblemImpl problem;

@@ -17,6 +17,7 @@
 #include "../callback/IGameInfoCallback.h"
 #include "../entities/faction/CTownHandler.h"
 #include "../entities/hero/CHeroClass.h"
+#include "../entities/hero/CHeroClassHandler.h"
 #include "../entities/ResourceTypeHandler.h"
 #include "../mapObjects/CGHeroInstance.h"
 #include "../mapObjects/CGTownInstance.h"
@@ -28,7 +29,7 @@
 #include "../texts/TextIdentifier.h"
 #include "../texts/CGeneralTextHandler.h"
 
-bool CObstacleConstructor::isStaticObject()
+bool CObstacleConstructor::isStaticObject() const
 {
 	return true;
 }
@@ -102,7 +103,16 @@ void MineInstanceConstructor::initTypeData(LibraryLoadContext & context, const J
 	defaultQuantity = !config["defaultQuantity"].isNull() ? config["defaultQuantity"].Integer() : 1;
 
 	if(!config["name"].isNull())
-		context.lib.generaltexth->registerString(config.getModScope(), getNameTextID(), config["name"]);
+	{
+		const std::string name = config["name"].String();
+		if(!name.empty() && name.front() == '@')
+			nameTextID = name.substr(1);
+		else
+		{
+			nameTextID = TextIdentifier(getBaseTextID(), "name").get();
+			context.lib.generaltexth->registerString(config.getModScope(), nameTextID, config["name"]);
+		}
+	}
 
 	if(!config["description"].isNull())
 	{
@@ -150,6 +160,11 @@ GameResID MineInstanceConstructor::getResourceType() const
 ui32 MineInstanceConstructor::getDefaultQuantity() const
 {
 	return defaultQuantity;
+}
+
+std::string MineInstanceConstructor::getNameTextID() const
+{
+	return nameTextID;
 }
 
 std::string MineInstanceConstructor::getDescriptionTextID() const
@@ -249,7 +264,7 @@ void CHeroInstanceConstructor::initTypeData(LibraryLoadContext & context, const 
 	context.resolver.requestIdentifier(
 		"heroClass",
 		input["heroClass"],
-		[&](si32 index) { heroClass = HeroClassID(index).toHeroClass(); });
+		[&](si32 index) { heroClass = (*context.lib.heroclassesh)[index]; });
 
 	for (const auto & [name, config] : input["filters"].Struct())
 	{
@@ -342,13 +357,65 @@ void BoatInstanceConstructor::initTypeData(LibraryLoadContext & context, const J
 	else
 		logMod->error("Unknown layer %s found in boat!", input["layer"].String());
 
+	cost.resolveFromJson(input["cost"], context.resolver);
+
 	onboardAssaultAllowed = input["onboardAssaultAllowed"].Bool();
 	onboardVisitAllowed = input["onboardVisitAllowed"].Bool();
 	actualAnimation = AnimationPath::fromJson(input["actualAnimation"]);
+	previewAnimation = AnimationPath::fromJson(input["previewAnimation"]);
+	previewBackground = ImagePath::fromJson(input["previewBackground"]);
 	overlayAnimation = AnimationPath::fromJson(input["overlayAnimation"]);
+	const auto & movementSounds = input["sounds"]["move"].Vector();
+	if(!movementSounds.empty())
+		movementSound = AudioPath::fromJson(movementSounds.front());
 	for(int i = 0; i < flagAnimations.size() && i < input["flagAnimations"].Vector().size(); ++i)
 		flagAnimations[i] = AnimationPath::fromJson(input["flagAnimations"].Vector()[i]);
+
+	const auto loadAnimationRange = [](const JsonNode & node)
+	{
+		BoatAnimationRange result;
+		if(node.Vector().size() == 2)
+		{
+			result.first = node.Vector()[0].Integer();
+			result.last = node.Vector()[1].Integer();
+		}
+		return result;
+	};
+
+	const auto & movement = input["movementAnimation"];
+	movementAnimation.low = loadAnimationRange(movement["low"]);
+	movementAnimation.ascending = loadAnimationRange(movement["ascending"]);
+	movementAnimation.high = loadAnimationRange(movement["high"]);
+	movementAnimation.descending = loadAnimationRange(movement["descending"]);
+	movementAnimation.verticalOffset = movement["verticalOffset"].Integer();
 	bonuses = JsonRandom::loadBonuses(input["bonuses"], context);
+
+	auto loadTextID = [&](const std::string & key) -> std::string
+	{
+		const std::string text = input[key].String();
+		if(!text.empty() && text.front() == '@')
+			return text.substr(1);
+
+		const std::string textID = TextIdentifier(getBaseTextID(), key).get();
+		context.lib.generaltexth->registerString(input.getModScope(), textID, input[key]);
+		return textID;
+	};
+
+	if(!input["name"].isNull())
+		nameTextID = loadTextID("name");
+	dialogTitleTextID = loadTextID("dialogTitle");
+	buildButtonTooltipTextID = loadTextID("buildButtonTooltip");
+	cancelButtonTooltipTextID = loadTextID("cancelButtonTooltip");
+}
+
+bool BoatInstanceConstructor::hasNameTextID() const
+{
+	return !nameTextID.empty();
+}
+
+std::string BoatInstanceConstructor::getNameTextID() const
+{
+	return nameTextID;
 }
 
 void BoatInstanceConstructor::initializeObject(CGBoat * boat) const
@@ -365,10 +432,50 @@ void BoatInstanceConstructor::initializeObject(CGBoat * boat) const
 
 AnimationPath BoatInstanceConstructor::getBoatAnimationName() const
 {
-	return actualAnimation;
+	return previewAnimation.empty() ? actualAnimation : previewAnimation;
+}
+
+size_t BoatInstanceConstructor::getBoatAnimationGroup() const
+{
+	return previewAnimation.empty() ? 7 : 0;
+}
+
+ImagePath BoatInstanceConstructor::getShipyardPreviewBackground() const
+{
+	return previewBackground;
+}
+
+const ResourceSet & BoatInstanceConstructor::getBoatCost() const
+{
+	return cost;
 }
 
 EPathfindingLayer BoatInstanceConstructor::getLayer() const
 {
 	return layer;
+}
+
+const BoatMovementAnimation & BoatInstanceConstructor::getMovementAnimation() const
+{
+	return movementAnimation;
+}
+
+AudioPath BoatInstanceConstructor::getMovementSound() const
+{
+	return movementSound;
+}
+
+std::string BoatInstanceConstructor::getShipyardDialogTitleTextID() const
+{
+	return dialogTitleTextID;
+}
+
+std::string BoatInstanceConstructor::getShipyardBuildButtonTooltipTextID() const
+{
+	return buildButtonTooltipTextID;
+}
+
+std::string BoatInstanceConstructor::getShipyardCancelButtonTooltipTextID() const
+{
+	return cancelButtonTooltipTextID;
 }

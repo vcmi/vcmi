@@ -37,7 +37,7 @@
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
 
-bool BattleActionsController::isLibAction(const IBattleActionEntry & entry, EActionType actionType)
+bool BattleActionsController::isLibAction(const IBattleActionEntry & entry, BattleActionID actionType)
 {
 	const auto * lib = dynamic_cast<const LibActionEntry *>(&entry);
 	return lib && lib->getType() == BattleActionType::find(actionType);
@@ -146,7 +146,7 @@ void BattleActionsController::enterCreatureCastingMode()
 	{
 		auto actionFilterPredicate = [](const std::shared_ptr<const IBattleActionEntry> & x)
 		{
-			return !isLibAction(*x, EActionType::SHOOT);
+			return !isLibAction(*x, BattleActionID::RANGED_ATTACK);
 		};
 
 		BattleActionEntries entries = possibleActions;
@@ -464,7 +464,8 @@ bool BattleActionsController::creatureSpellcastingModeActive() const
 {
 	auto spellcastModePredicate = [](const std::shared_ptr<const IBattleActionEntry> & entry)
 	{
-		return entry->getSpell() != SpellID::NONE || isLibAction(*entry, EActionType::SHOOT); //for hotkey-eligible SPELL_LIKE_ATTACK creature should have only SHOOT action
+		// shoot mode of SPELL_LIKE_ATTACK creatures is not included, so right click still inspects units in it
+		return entry->getSpell() != SpellID::NONE;
 	};
 
 	return !possibleActions.empty() && std::all_of(possibleActions.begin(), possibleActions.end(), spellcastModePredicate);

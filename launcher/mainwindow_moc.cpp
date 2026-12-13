@@ -21,9 +21,10 @@
 #include "../lib/texts/Languages.h"
 #include "../lib/ExceptionsCommon.h"
 
-#include "updatedialog_moc.h"
+#include "updates/UpdateChecker.h"
 #include "main.h"
 #include "helper.h"
+#include "languages.h"
 #include "modManager/modstatecontroller.h"
 #ifndef VCMI_MOBILE
 #include "gamepadHandler.h"
@@ -83,6 +84,9 @@ MainWindow::MainWindow(QWidget * parent)
 	: QMainWindow(parent), ui(new Ui::MainWindow)
 {
 	load(); // load FS before UI
+
+	// tabs access the checker while they are created
+	updateChecker = new UpdateChecker(this);
 
 	bool setupCompleted = settings["launcher"]["setupCompleted"].Bool();
 
@@ -151,7 +155,7 @@ MainWindow::MainWindow(QWidget * parent)
 #endif
 
 	if(settings["launcher"]["updateOnStartup"].Bool())
-		UpdateDialog::showUpdateDialog(false);
+		updateChecker->check();
 }
 
 void MainWindow::setGamepadStartAllowed(bool allowed)
@@ -332,11 +336,11 @@ void MainWindow::detectPreferredLanguage()
 	}
 }
 
-void MainWindow::enterSetup()
+void MainWindow::enterSetup(bool showGameData)
 {
 	ui->sidePanel->setVisible(false);
 	ui->tabListWidget->setCurrentIndex(TabRows::SETUP);
-	ui->setupView->enterSetup();
+	ui->setupView->enterSetup(showGameData);
 }
 
 void MainWindow::exitSetup(bool goToMods)
@@ -362,6 +366,12 @@ void MainWindow::switchToStartTab()
 	auto* startGameTabWidget = qobject_cast<StartGameTab*>(ui->tabListWidget->widget(TabRows::START));
 	if(startGameTabWidget)
 		startGameTabWidget->refreshState();
+}
+
+void MainWindow::switchToUpdateTab()
+{
+	ui->startGameButton->setEnabled(true);
+	ui->tabListWidget->setCurrentIndex(TabRows::UPDATE);
 }
 
 void MainWindow::switchToModsTab()
@@ -400,6 +410,11 @@ CModListView * MainWindow::getModView()
 CSettingsView * MainWindow::getSettingsView()
 {
 	return ui->settingsView;
+}
+
+UpdateChecker * MainWindow::getUpdateChecker()
+{
+	return updateChecker;
 }
 
 void MainWindow::on_modslistButton_clicked()
@@ -486,12 +501,11 @@ void MainWindow::manualInstallFile(QString filePath)
 ETranslationStatus MainWindow::getTranslationStatus()
 {
 	QString preferredlanguage = QString::fromStdString(settings["general"]["language"].String());
-	QString installedlanguage = QString::fromStdString(settings["session"]["language"].String());
-
-	if (preferredlanguage == installedlanguage)
-		return ETranslationStatus::ACTIVE;
-
+	QString installedlanguage = Languages::getHeroesDataLanguage();
 	QString modName = getModView()->getTranslationModName(preferredlanguage);
+
+	if (preferredlanguage == installedlanguage && (modName.isEmpty() || !getModView()->isModInstalled(modName)))
+		return ETranslationStatus::NATIVE_LANGUAGE;
 
 	if (modName.isEmpty())
 		return ETranslationStatus::NOT_AVAILABLE;

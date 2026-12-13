@@ -303,6 +303,22 @@ void nativeFolderPicker(QWidget *parent, std::function<void(QString)>&& cb)
 #endif
 }
 
+void openPhysicalKeyboardSettings()
+{
+#ifdef VCMI_ANDROID
+	QtAndroid::androidActivity().callMethod<void>("openPhysicalKeyboardSettings");
+#endif
+}
+
+bool hasPhysicalKeyboardSettings()
+{
+#ifdef VCMI_ANDROID
+	return QtAndroid::androidActivity().callMethod<jboolean>("hasPhysicalKeyboardSettings") == JNI_TRUE;
+#else
+	return false;
+#endif
+}
+
 static inline QString classifyTargetByExt(const QString &baseName)
 {
 	// Case-insensitive suffix checks without making a lowercase copy
@@ -470,22 +486,19 @@ QString findSteamGameInstallDir(const QString & appId, const QString & fallbackI
 	return {};
 }
 
-bool isInstalledFromGooglePlay()
+#ifdef VCMI_ANDROID
+QString getInstallerPackageName()
 {
-#if defined(VCMI_ANDROID)
 	if(!QtAndroid::androidContext().isValid())
-		return false;
+		return {};
 
-	const jboolean installedFromGooglePlay = QAndroidJniObject::callStaticMethod<jboolean>(
+	return QAndroidJniObject::callStaticObjectMethod(
 		"eu/vcmi/vcmi/util/FileUtil",
-		"isInstalledFromGooglePlay",
-		"(Landroid/content/Context;)Z",
+		"getInstallerPackageName",
+		"(Landroid/content/Context;)Ljava/lang/String;",
 		QtAndroid::androidContext().object()
-	);
-	return installedFromGooglePlay;
-#else
-	return false;
-#endif
+	).toString();
 }
+#endif
 
 }

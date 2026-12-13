@@ -14,10 +14,13 @@
 * Map editor is now available on Android systems and on iPads
 * Added support for HotA 1.8.1 maps and campaigns
 * Added support for HotA scripting (Extended Event System)
-* Added support for Lithuanian and Norwegian languages
+* Added support for Lithuanian, Faroese and Norwegian languages
 * Added support for HotA Quest Gates, Seer Huts with multiple quests, and quests limited by game difficulty
+* Added support for HotA fixed hero levels, heroes not gaining experience, and heroes not receiving random skill on map start flags in map format
 * Implemented better save management logic - each playthrough now stores its saves, including autosaves, in its own dedicated directory
 * Added Scenario Event Journal, available from the Quest Log, that records all event messages the player has received since the start of the game
+* It is now possible to load saves made with a different set of mods without restarting the game
+* Added automatic updates on Windows and update notifications on all platforms
 
 ### Stability
 
@@ -31,6 +34,21 @@
 * Fixed freeze when an Arrow Tower gets its turn while under `HP_REGENERATION` effect
 * Fixed possible crash if hero moves to the top-left corner of the map
 * Fixed possible crashes if the path to the game directory contains non-ASCII characters on some systems
+* Fixed crash on attempt to use modded Whirlpool or Subterranean Gate with no visitable tiles
+* Fixed crash on parsing of some user-made HotA maps that use hota scripting system
+* Fixed rare crash on user-made maps that have multiple towns on the same map tile
+* Fixed rare crash on rebalancing stacks when stack experience is active
+* Fixed possible crash if no units can act in the current round
+* Fixed possible memory corruption during sound playback
+* Fixed rare crash on installing a downloaded mod
+* Fixed possible crash if a save is removed from disk while the game is running
+* Fixed client crash when a Black Market has no visitable tile
+* Fixed possible crash on rearranging troops in a multiplayer game
+* Invalid zones in a random map template are now reported as an error instead of causing a crash
+* Fixed freeze during random map generation if a zone uses its own town type as a hint but has no player owner
+* Fixed random map generator freezing instead of reporting an error if map generation fails
+* Fixed possible freeze mid-combat after a hero casts a spell
+* Fixed possible thread race if a player enables autocombat while another player is in combat during simultaneous turns
 
 ### Performance
 
@@ -42,6 +60,11 @@
 * Fixed slow initialization of a large map with a large number of monoliths
 * Slightly improved performance of saving and loading of games
 * Fixed unstable framerate, most notably on Android
+* Save games are now compressed, reducing their disk usage several times
+* Improved performance of generating shadow and overlay images
+* Improved performance of importing .zip archives in the Launcher
+* Greatly reduced random map generation time on maps with water and three or more layers
+* Treasure placement on random maps is now around 40% faster
 
 ### Interface - General
 
@@ -57,6 +80,12 @@
 * Taskbar icon now blinks when the player's turn starts and the app is inactive or minimized
 * VCMI can now run in the background on Android, allowing a multiplayer session to be hosted even when focus is switched to another app
 * It is now possible to manage VCMI data with file managers on Android
+* Fixed inability to maximize the game window after leaving fullscreen mode
+* Clicking on inactive game window will now only activate window on macOS, in line with OS behaviour
+* Video player now correctly loops .smk videos, avoiding visual artifacts
+* User data files are now stored in `AppData/Local/vcmi` on Windows to avoid issues caused by OneDrive sync
+* Fixed singular creature name shown for zero creatures, for example in dwelling popups
+* Fixed dialog content overlapping decorative window borders
 
 ### Interface - Adventure Map
 
@@ -70,6 +99,14 @@
 * Added a hotkey to export the current in-game map, including any fog of war
 * Added support for scrolling the map with the keyboard, by default bound to Ctrl+arrow keys
 * Fixed text shown in a Pyramid if the hero already knows the spell
+* Fixed bug where Seer Huts would display incorrect portraits for heroes with custom portrait for "be a hero" mission
+* Added icons for towns on the minimap, controlled by the "Show icons on minimap" option
+* When only part of a monster stack is willing to join the hero, the game now shows how many of them will join
+* Hero costume sets can now be saved and loaded directly on the adventure map (0-9 / Ctrl+0-9) while a hero is selected
+* Black Market tooltip now shows available artifacts after the player has visited it
+* Pandora's Box now shows only spells the hero actually learns, and lists spells blocked by insufficient Wisdom or missing Spell Book separately
+* Dig and Revisit buttons no longer flicker during hero movement
+* Fixed minimap and enemy turn info disappearing if the game window is resized during an enemy turn
 
 ### Interface - Towns and Windows
 
@@ -84,6 +121,14 @@
 * Hover text on creature growth icons in the town window will now show both growth and available units
 * Fixed inability to switch between equipped, misc, and backpack artifact categories on the kingdom overview screen
 * Simplified text in town building requirements to bring it more in line with H3
+* Fixed ordering of animations played in the unit information window
+* Escape key now closes the Hero Exchange window
+* Escape key now closes the game statistics window
+* Fixed unreplaced text placeholder in the "Split stack" button tooltip
+* Parts of a combined artifact that are not equipped but present in the backpack are now shown in yellow in the right-click popup
+* Redesigned Quick Recruitment window to match the native recruitment window
+* Backpack button in the hero window is now disabled when all backpack artifacts are already visible
+* Shipyard preview background now matches the terrain the Shipyard stands on
 
 ### Interface - Pregame
 
@@ -96,9 +141,12 @@
 * Clicking on a label in the random map and extra options windows now toggles its checkbox as well
 * Scalable main menu will now resize correctly on resolution change or phone orientation flip
 * Fixed bug where long list of spells added to hero in battle-only mode would cause dialog to overflow screen height
+* Fixed selection of banned starting heroes using mouse wheel scrolling in the lobby
+* Connecting to the global lobby now fails after a timeout instead of blocking the login window indefinitely
 
 ### Interface - Combat
 
+* Implemented better control scheme for game controller usage
 * It is now possible to target units by clicking on them in the battle queue
 * Added hover text for quick spell buttons
 * Spellbook can now support unlimited custom spell schools with some UI overlap
@@ -112,6 +160,15 @@
 * Added hotkeys to toggle grid, mouse shadow, movement shadow, and stack info, with a corresponding toggle in settings
 * Added better control system for combat interface when using gamepad / controller as input
 * Fixed inability to click on the defending hero to open his or her spellbook
+* Fixed Sacrifice spell targeting
+* Movement sound playback in battle will now be paused while the unit information window is open
+* Game will now correctly estimate whether a petrified unit will retaliate
+* Fixed turn timers appearing corrupted in PvP battles until the first unit gets its turn
+* Shooting range preview for double-wide units now shows the same information for both hexes occupied by the unit
+* Active spell descriptions in the unit window now show the description for the correct mastery level instead of basic
+* Right-click on battlefield when unit action such as shoot selected will no longer cancel action selection
+* Added missing battle log entries for Blind, Curse, Fear, Rebirth abilities when cast by creatures
+* Fixed missing description of creature abilities in the active spell list when a spell is cast at expert level on Magic Plains
 
 ### Interface - Spell Animations
 
@@ -146,6 +203,23 @@
 * Game will now correctly handle cases where the map loss condition is "hero is lost", but the hero only joins the player midway, when rescued from prison (H3 behavior)
 * Fixed handling of the daily cast limit for spells that only give bonuses to the player (modded spells only)
 * Added support for maps that have "Lose a hero" loss condition targeting a hero who starts the map in a prison
+* Conflux upgraded level 4 dwelling requires upgraded level 2 dwelling
+* Fixed spell scrolls corruption when artifact transfers to next scenario in campaign
+* Starting tutorial now gives correct amount of starting resources instead of inheriting difficulty of the last game
+* Special terrains now affect heroes on the adventure map, allowing effects like Cursed Ground or Magic Plains to affect adventure map spells
+* Factions from mods are now available as starting towns if the map bans less than half of all factions
+* Maps with the "build a Grail in a specific town" victory condition now block Grail construction in all other towns, in line with H3
+* Added support for random towns that exclude the faction of a specific player on HotA maps
+* Added support for town events that affect neutral towns on HotA maps
+* Added support for building or banning faction-specific buildings in towns on HotA maps
+* Implemented rumor that hints on which part of the map contains Grail
+* Fixed victory conditions of several campaign scenarios to match H3
+* Added custom logic for Yog, Gem, Gelu, and Xeron in campaigns, to match H3
+* Fixed a bug where a scenario bonus to hero primary skills would reset in the next scenario
+* Implemented list of allowed difficulties on HotA maps
+* Implemented option to disable hiring of defeated heroes on HotA maps
+* Fixed missing town buildings on .vmap maps, most notably on restarting an already generated random map
+* Maps provided by a mod no longer require the exact version of that mod they were saved with
 
 ### Mechanics - Heroes and Artifacts
 
@@ -160,6 +234,12 @@
 * Equipping Titan's Thunder will now correctly grant a Spellbook in all situations
 * Artifacts increasing unit speed in combat no longer increase the hero's movement points limit
 * Implemented paid commander resurrection on town visit
+* Visiting allied hero standing in town gates now open exchange window instead of town window
+* Count Knowledge instead of Defense twice in campaign hero power comparison
+* Fixed several cases in which it was possible to perform illegal unit transfer such as take units from an ally during exchange
+* Random artifacts on maps that ban all artifacts of a specific class will now correctly roll an artifact of another class instead of the Grail
+* Added support for banning assembly of specific combined artifacts on HotA maps
+* Casting spells like Water Walk second time at same mastery will no longer spend mana, in line with h3
 
 ### Mechanics - Adventure Map Objects
 
@@ -176,6 +256,14 @@
 * Fixed a bug where the initial number of creatures available in neutral towns was halved
 * Implemented wandering monster join percentage configuration on HotA .h3m maps
 * Fixed bug allowing to cast adventure map spells granted by artifacts without a spellbook
+* Seer Huts that grant mana points will now correctly grant it over the mana pool limit, in line with H3
+* List of hero classes accepted by "be a hero class" Seer Hut mission from HotA now correctly shown in quest description
+* Wagon gives 2-5 resources as in original H3
+* Fix amounts in resource piles: 5-10 wood/ore, 3-6 rare resources
+* Summon Boat prefers boat last used by the caster, then nearest by Manhattan distance, and ignores boats owned by other players as in original H3
+* Do not apply general hero speed specialties to adventure map movement
+* Added support for custom quest timeout messages on HotA maps
+* Fixed inability to visit some map objects from the top on HotA maps
 
 ### Mechanics - Combat
 
@@ -192,6 +280,24 @@
 * Fixed a rare bug where a creature with a specialty effect could act in incorrect turn order
 * Surrender costs should now match H3
 * Dendroid Bind effect is now correctly removed as soon as binding unit dies or moves away
+* Berserked unit will no longer attempt to move towards invincible unit
+* Do not grant experience for destroyed war machines
+* Set Black Knight and Dread Knight curse chance to 25% as in original
+* Mage has no wall shooting penalty as in original H3
+* Faerie Dragon casts Magic Arrow with weight 10 as in original H3
+* Ogre Mage casts Bloodlust with power 6 as in original H3
+* Master Genie casts spells with power 6 as in original H3
+* Enchanter also casts Bloodlust and Cure, spells are selected with weights as in original H3
+* First Aid Tent heals random amount from 1 to maximum as in original H3
+* Do not place random Land Mine and Quicksand patches on hexes with dead units
+* Fixed a rare case where a double-wide unit standing in the moat could not attack an enemy
+* Commanders in creature banks have been moved to a different position to prevent overlaps with double-wide units
+* Fixed some of the bugs related to Orb of Vulnerability handling
+* Fixed battles on the shore not spawning obstacles unique to this battlefield
+* Fixed attempt to deal negative damage if creature damage is reduced by more than 100%
+* Winning a combat with only summoned units now ends in a draw if the defeated hero retreats or surrenders
+* In case of a draw, both heroes now return to the tavern if the defeated hero retreats or surrenders, in line with H3
+* Fixed Berserked unit attempting to shoot an invalid target
 
 ### Mechanics - Spells and Abilities
 
@@ -211,6 +317,13 @@
 * Mummy curse triggers with 25% chance instead of 50%, in line with H3
 * Magic Plains now raise spells cast by creatures to expert level, unlike battlefields of a specific magic school
 * Fixed bug where charged artifacts charges were not restored on restarting a combat
+* Pegasus and Mage abilities that modify spell cost now remain active even if the unit is dead
+* Creature abilities now correctly respect spell immunities and battlefield magic blocks, in line with H3
+* Fixed numerous issues with the Hypnotize spell, bringing it in line with H3
+* It is no longer possible to use the Pit Lord ability on a dead commander
+* Fixed bug allowing to learn special spells like Titan Thunder from Eagle Eye
+* Resurrection spells with an area of effect no longer attempt to resurrect multiple corpses on the same hex
+* Dimension Door can no longer target a water tile the hero cannot stand on
 
 ### Random Maps Generator
 
@@ -222,6 +335,21 @@
 * Game can now place subterranean gates at a certain distance from each other, to allow connecting non-intersecting zones
 * Generator will now respect requested zone sizes more closely
 * It is now possible to select the map layer type for random maps, for example creating a map with two underground layers
+* Fixed an explicitly specified road not being present on the generated random map in some template layouts
+* Fixed player zones in Jebus Cross not always being on opposite sides of the central zone
+* Zone shapes on random maps are now more varied and less uneven
+* Roads on random maps are now curved instead of following straight lines
+* Fixed roads missing on some templates with fictive connections, such as Grond
+* Fixed unnatural "step" near roads at zone borders
+* Fixed Shipyards that could not build a boat because their boat spawn location was blocked
+* Fixed a subterranean gate or its guard sometimes being placed on water, leaving the hero stuck after passing through the gate
+* Fixed weak treasure guards being replaced with Azure Dragons when no suitable creature was available
+* Magic Spring can now appear on random maps
+* Oasis, Watering Hole and Magic Spring are now placed on their own, without guards
+* Objects with several visitable tiles are now placed so that all their entrances are reachable
+* Treasures on random maps are now richer and placed more densely
+* Treasure spacing now accounts for towns, mines and other objects already placed in the zone, improving zones with many mines such as Jebus Cross starting zones
+* Fixed map generation failure on templates with inverted treasure value ranges or objects with zero rarity
 
 ### Adventure AI
 
@@ -245,12 +373,26 @@
 * Fixed a bug where AI could leave a scout with a suboptimal unit instead of picking the unit with the lowest AI value (if units are equal with regard to other relevant parameters)
 * Improved performance of the Nullkiller AI pathfinder
 * AI will now correctly upgrade units of the army garrisoned in a town
+* AI will now correctly account for presence of allied hero in town when planning town defense
+* Fixed AI getting stuck in whirlpool when attempting to chain heroes
+* If hero chain fails to complete, AI will now recover from it instead of treating movement as success
 * Fixed memory leak in NKAI
 * NKAI will no longer retreat with a scenario-critical hero or when the player owns no tavern
 * NKAI should no longer attempt to interact with other players during simultaneous turns
+* Fixed several cases where AI was unable to determine quest completion conditions
+* Fixed rare crash where AI could move hero out of town without clearing visitation state
+* Fixed several bugs where NKAI would make incorrect decision due to attempting to read information it has no access to
+* Fixed bug where NKAI would attempt to recruit hero without funds to do so
+* Fixed AI attempting to summon a boat to an invalid location
+* NKAI can now use Castle Gate to move heroes between its towns
+* NKAI will no longer capture a town or attack a hero if a stronger enemy hero can reach it on the same turn
+* NKAI will now take creatures from a reward that did not fit into the hero's army
+* NKAI heroes whose army consists only of a commander can now travel through whirlpools
+* NKAI no longer wastes its turn repeating failed actions, such as probing one-way portals
 
 ### Combat AI
 
+* Implemented new version of MMAI
 * Removed support for old versions of MMAI mod
 * Added support for additional, siege-only models for MMAI
 * Battle AI and MMAI can now use basic tactics logic
@@ -260,6 +402,15 @@
 * Fixed estimation of Resurrection cost by BattleAI
 * AI will now prefer cheaper spells if all damaging spells deal the same damage (e.g. if the entire stack is killed)
 * AI now correctly estimates the number of retaliations when computing the result of a duel where the attacker has multiple attacks
+* AI will no longer attempt to move towards invincible unit
+* Fixed several bugs where Battle AI would make incorrect decision due to attempting to read information it has no access to
+* BattleAI will now retreat from endless battles if it can't inflict losses for 30 rounds
+* BattleAI can now use the Earthquake spell to create a breach in the wall
+* Fixed AI attempting to use Ballista in melee after it runs out of ammo
+* Fixed BattleAI estimation of retaliation of petrified units
+* Fixed AI estimation of double-shot or additional strikes abilities
+* MMAI will now fall back to Battle AI instead of passively defending when its position is hopeless
+* MMAI ranged units now strongly prefer shooting over moving or melee attacks
 
 ### Launcher
 
@@ -273,6 +424,15 @@
 * Launcher will now correctly preserve state of submods and other mods during mod updates
 * Blocked uninstall of mods in read-only directories
 * Blocked uninstall of mods that are clone of git repository
+* Automatic detection of system proxy has been replaced with manual configuration
+* Fixed progress bar not progressing during mod repository checkout
+* Improved speed of mod repository checkout
+* Launcher now shows translation progress for mods that provide this information
+* Added new update information dialog with full changelog information
+* Fixed inability to unistall mod if custom user data path is configured on Windows
+* Fixed invisible progress bars on macOS 26
+* Switching mod presets is now much faster
+* Fixed stylus input in Launcher dropdowns
 
 ### Map Editor
 
@@ -289,6 +449,15 @@
 * Victory condition "Capture all mines" can now be correctly configured in the editor
 * It is now possible to configure wandering monster properties added in HotA in the map editor
 * Map object rendering order should now match the client
+* It is now possible to open campaigns via command line, (or on Windows - by drag-and-drop of map onto VCMI Editor executable)
+* Fixed object image positions in preview and object browser
+* Fix time expired loss condition in map editor
+* Changed the object browser from a tree view to an icon grid, like in H3
+* Added buttons to change the size of icons shown in the object browser
+* Added a filter by mod to the object browser
+* Town and hero appearance in the map editor now reflects their properties
+* Added command line option to generate a random map and save it without opening the editor window
+* Map Editor, Campaign Editor and Template Editor now use correct window icons
 
 ### Modding - General
 
@@ -297,6 +466,7 @@
 * Added support for defining additional mines with custom resource amounts for new or existing resource types
 * Added support for defining default guards in mines
 * Added support for multiple native terrains in factions
+* Added support for defining custom rumours in mods
 * Added configurable battle log message for spells with the `core:timed` effect
 * Video codec `AV1` is now supported for in-game video files
 * It is now possible to use `ogg/opus` format for game music and sounds
@@ -308,6 +478,37 @@
 * Added support for per-terrain rumors for hints on Grail location
 * It is now possible to translate bonus descriptions in configurable map objects
 * It is now possible to translate random map template descriptions
+* Added support for dedicated spell cast sound for creatures
+* Authors in mod.json can now be specified as a list
+* Fixed `anyOf` block in spell `targetCondition` always being satisfied
+* Game configs are now only loaded from game data, and user config files are only loaded from the user config directory
+* Added support for more detailed spell target conditions
+* Added support for creature level limits in spell target conditions
+* `visitDir` in object templates is now deprecated in favour of the `visitableFromTop` flag in object type
+* It is now possible to use fused artifacts as components of combined artifacts
+* Stack experience values are no longer read from WoG CREXPMOD.TXT and are now configured as game settings
+* Added modding support for overriding built-in mine names
+* Added `standalone` flag for objects on random maps, to place them as a separate unguarded treasure
+* Boat and Airship costs are now configurable in object configuration
+* Airship movement points are now configurable via `heroes.movementPointsAir` game setting
+* Boats can now define custom preview animation, and Shipyards custom dialog texts and Kingdom Overview images
+* Custom boat types now display the name defined in their configuration
+* Boats and other transports can now define their own movement sound
+
+### Modding - Random Map Templates
+
+* It is now possible to define custom objects (`customObjects`) at template level, which applies them to all zones of the template
+* Templates can now add custom Pandora Boxes with chosen rewards to the zone treasure pool
+* Templates can now add Spell Scrolls with a fixed spell to the zone treasure pool, or require them in a zone
+* Templates can now add custom Seer Huts with chosen rewards
+* Templates can now configure monster disposition, joining chance and "join only for gold" for zone guards, either for the whole template or for each zone
+* Added `oneWay` connection type that connects two zones with a one-way Monolith
+* Added `penroseTileScale` option to control smoothness of zone borders
+* Added `townsIgnoreGuards` option to place additional towns in a zone far from each other, for templates such as Jebus Outcast or Duel
+* Random map generator messages are now written to a separate log file, `VCMI_RMG_log.txt`
+* Added option to save an ASCII dump of the map after selected generation stages, for template debugging
+* Mods can now override individual settings of `config/randomMap.json`
+* `requiredObjects` can now contain Pandora's Boxes with custom rewards
 
 ### Modding - Bonus System
 
@@ -315,7 +516,8 @@
 * Added `LEARN_BATTLE_SPELL_LEVEL_LIMIT_PRE_BATTLE` bonus that defines the maximum level of spell that can be learned before combat
 * Added `SURRENDER_MARKETPLACE_ACCESS` to allow opening the marketplace when the player doesn't have enough gold to pay to leave battle
 * Added `DIPLOMACY_ARMY_STRENGTH_MULTIPLIER` that provides an army strength modifier for the join-or-flee decision of neutral creatures
-* Added `COMBAT_EVENT_TRIGGER` bonus that allows attaching combat scripts to units
+* Added `BATTLE_EVENT_TRIGGER` bonus that allows attaching battle event scripts to units
+* Added `GRANTS_SPELLBOOK` bonus that grants spellbook if artifact with such bonus is equipped by the hero
 * Added hero specialty shortcut `spellScalingPercentage` (with optional `spellScalingVal`) — a damage/heal spell specialty that scales with hero level per target creature level (for `SPECIAL_SPELL_LEV` -> `SPECIAL_SPELL_SCALING` specialties)
 * Added hero specialty shortcut `spellFixedAdditive` (with optional `spellFixedValues`) — a buff/debuff spell specialty with a fixed per-tier amount (for `SPECIAL_PECULIAR_ENCHANT`-like specialties)
 * `SPECIAL_PECULIAR_ENCHANT` can now specify an explicit per-creature-tier array of bonus values in `addInfo`, instead of only the standard 3/3/2/2/1/1/0 bracket
@@ -331,7 +533,12 @@
 * Added `BLOCK_CREATURE_MAGIC` and `BLOCK_NATIVE_TERRAIN_BONUS` bonus types to handle H3 magical terrains edge cases
 * `PERCENT_TO_TARGET_TYPE` now supports `targetSourceID` to only affect bonuses granted by a specific source
 * `SPECIAL_UPGRADE` can now configure an upgrade cost multiplier in its `val` field
+* `SPECIAL_UPGRADE` can now use limiters to specify affected creatures
 * `SPELL` bonus now supports `addInfo`. If set to true, spell granted by bonus will be possible to cast even without spellbook presence
+* `HERO_GRANTS_ATTACKS` bonus is deprecated in favor of `ADDITIONAL_ATTACK` with creature limiter
+* Value types `INDEPENDENT_MIN` and `INDEPENDENT_MAX` have been renamed to `AT_MOST` and `AT_LEAST`. Old names are still supported
+* Fixed propagation updaters not being recomputed on hero level-up
+* `FREE_SHIP_BOARDING` bonus now supports `shipBoardingSail` and `shipBoardingAviate` subtypes for boats and Airships
 
 ### Modding - Scripting
 
@@ -340,13 +547,14 @@
 * All spell effects are now defined in Lua
 * It is now possible to create custom implementations of existing spell effect types, such as `core:damage`, either from scratch or by extending the built-in effects
 * It is now possible to 'patch' existing spell effect types, such as `core:damage`
-* Implemented support for scriptable combat events, to replace the `ON_COMBAT_EVENT` bonus that was limited in its actions
+* Implemented support for scriptable battle events, to replace the `ON_COMBAT_EVENT` bonus that was limited in its actions
 * Fire Shield, Life Drain, Death Stare, and Enchanted are now implemented in Lua and can be customized by mods
 * Soul Steal, Transmutation, Summon Guardians, and Destruction are now implemented in Lua, and their bonuses are deprecated - mods are expected to provide their own scripts for this logic
 * Damage calculation logic is now fully scriptable and editable by mods
 * `HATES_TRAIT`, `REVENGE`, `ENEMY_ATTACK_REDUCTION`, and `DAMAGE_RECEIVED_CAP` bonuses are now soft-deprecated - mods are recommended to replace them with a Lua damage calculator patch
 * Moved previously hardcoded Ballista bonus damage logic to a Lua script
 * Moved previously hardcoded Arrow Tower damage logic to a Lua script
+* Added support for battle action scripts for defining special abilities of creatures that can't be represented as spells
 
 ## 1.7.4 -> 1.7.5
 

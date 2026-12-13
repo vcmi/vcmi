@@ -27,6 +27,7 @@ class Services;
 class IGameRandomizer;
 class IMapService;
 class CMap;
+class Campaign;
 class BinarySerializer;
 class BinaryDeserializer;
 struct CPackForClient;
@@ -100,7 +101,7 @@ public:
 	CGameState & gameState() final { return *this; }
 	const CGameState & gameState() const final { return *this; }
 
-	void preInit(Services * services);
+	void preInit(const Services * services);
 
 	void init(const IMapService * mapService, StartInfo * si, IGameRandomizer & gameRandomizer, Load::ProgressAccumulator &, bool allowSavingRandomMap = true);
 	void updateOnLoad(const StartInfo & si);
@@ -215,16 +216,21 @@ public:
 
 	/// Writes map header and start info, in form used by lobby when saved game is selected
 	void saveHeader(BinarySerializer & h) const;
-	void saveGame(BinarySerializer & h) const;
+	/// Writes gamestate and, separately, its already compressed replay snapshots
+	void saveGame(BinarySerializer & h, BinarySerializer & replay);
 	void loadGame(BinaryDeserializer & h);
+	/// Reads replay snapshots of a saved game; the gamestate must be loaded first
+	void loadReplaySnapshots(BinaryDeserializer & replay);
 
 	/// Serializes the whole gamestate into a memory buffer. The replay log is deliberately left
 	/// out - a snapshot lives inside that very log, and including it would nest snapshots.
+	/// The campaign is left out as well, it never changes during the game.
 	std::vector<std::byte> saveToMemory();
 
 	/// Replaces contents of this gamestate with a snapshot made by saveToMemory().
 	/// Identity of this object is preserved, so all shared_ptr's to it stay valid.
-	void loadFromMemory(std::vector<std::byte> data);
+	/// `campaign` is the campaign of the game the snapshot was made in, null outside of campaigns.
+	void loadFromMemory(std::vector<std::byte> data, std::shared_ptr<const Campaign> campaign);
 
 	template <typename Handler> void serialize(Handler &h)
 	{
@@ -255,6 +261,8 @@ public:
 	}
 
 private:
+	void setCampaign(std::shared_ptr<const Campaign> campaign);
+
 	// ----- initialization -----
 	void initNewGame(const IMapService * mapService, vstd::RNG & randomGenerator, bool allowSavingRandomMap, Load::ProgressAccumulator & progressTracking);
 	void initGlobalBonuses();
@@ -299,7 +307,7 @@ private:
 	bool isHeroAllowedForPlayer(const HeroTypeID & hid, const PlayerColor & owner);
 
 	// ---- data -----
-	Services * services;
+	const Services * services;
 
 	/// Pointer to campaign state manager. Nullptr for single scenarios
 	std::unique_ptr<CGameStateCampaign> campaign;

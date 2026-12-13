@@ -52,7 +52,6 @@ AdventureMapShortcuts::AdventureMapShortcuts(AdventureMapInterface & owner)
 	, state(EAdventureState::NOT_INITIALIZED)
 	, mapLevel(0)
 	, searchLast("")
-	, searchPos(0)
 {}
 
 void AdventureMapShortcuts::setState(EAdventureState newState)
@@ -81,7 +80,7 @@ std::vector<AdventureMapShortcutState> AdventureMapShortcuts::getShortcuts()
 		{ EShortcut::ADVENTURE_VIEW_WORLD_X4,    optionInWorldView(),    [this]() { this->worldViewScale4x(); } },
 		{ EShortcut::ADVENTURE_VIEW_STATISTIC,   optionViewStatistic(),  [this]() { this->viewStatistic(); } },
 		{ EShortcut::ADVENTURE_TOGGLE_MAP_LEVEL, optionCanToggleLevel(), [this]() { this->switchMapLevel(); } },
-		{ EShortcut::ADVENTURE_QUEST_LOG,        optionCanViewJournal(), [this]() { this->showQuestlog(); } },
+		{ EShortcut::ADVENTURE_QUEST_LOG,        optionCanViewJournal(), [this]() { this->showJournal(); } },
 		{ EShortcut::ADVENTURE_TOGGLE_SLEEP,     optionHeroSelected(),   [this]() { this->toggleSleepWake(); } },
 		{ EShortcut::ADVENTURE_TOGGLE_GRID,      optionInMapView(),      [this]() { this->toggleGrid(); } },
 		{ EShortcut::ADVENTURE_TOGGLE_VISITABLE, optionInMapView(),      [this]() { this->toggleVisitable(); } },
@@ -101,7 +100,7 @@ std::vector<AdventureMapShortcutState> AdventureMapShortcuts::getShortcuts()
 		{ EShortcut::ADVENTURE_VIEW_SCENARIO,    optionInMapView(),      [this]() { this->showScenarioInfo(); } },
 		{ EShortcut::ADVENTURE_QUIT_GAME,        optionInMapView(),      [this]() { this->quitGame(); } },
 		{ EShortcut::ADVENTURE_TO_MAIN_MENU,     optionInMapView(),      [this]() { this->toMainMenu(); } },
-		{ EShortcut::ADVENTURE_SAVE_GAME,        optionInMapView(),      [this]() { this->saveGame(); } },
+		{ EShortcut::ADVENTURE_SAVE_GAME,        optionInMapView() && !GAME->server().isGuest(), [this]() { this->saveGame(); } },
 		{ EShortcut::ADVENTURE_NEW_GAME,         optionInMapView(),      [this]() { this->newGame(); } },
 		{ EShortcut::ADVENTURE_LOAD_GAME,        optionInMapView(),      [this]() { this->loadGame(); } },
 		{ EShortcut::ADVENTURE_QUICK_SAVE,       optionIsLocal(),        [this]() { this->quickSaveGame(); } },
@@ -176,9 +175,9 @@ void AdventureMapShortcuts::switchMapLevel()
 	owner.hotkeySwitchMapLevel();
 }
 
-void AdventureMapShortcuts::showQuestlog()
+void AdventureMapShortcuts::showJournal()
 {
-	GAME->interface()->showQuestLog();
+	GAME->interface()->showJournal();
 }
 
 void AdventureMapShortcuts::showWiki()
@@ -569,19 +568,54 @@ void AdventureMapShortcuts::search(bool next)
 			auto selObj = textCountList[index].first;
 
 			// filter for matching objects
-			std::vector<ObjectInstanceID> selVisitableObjInstances;
+			std::vector<const CGObjectInstance *> selVisitableObjInstances;
 			for(auto & obj : GAME->interface()->cb->getAllVisitableObjs())
 				if(selObj.first == GAME->interface()->cb->getObjInstance(obj->id)->getObjectName().toString(&GAME->translator()))
-					selVisitableObjInstances.push_back(obj->id);
+					selVisitableObjInstances.push_back(obj);
+			if(selVisitableObjInstances.empty())
+				return;
 
-			if(searchPos + 1 < selVisitableObjInstances.size() && searchLast == selObj.first)
-				searchPos++;
-			else
-				searchPos = 0;
+			const auto * currentHero = GAME->interface()->localState->getCurrentHero();
+			if(currentHero)
+			{
+				const int3 searchOrigin = currentHero->visitablePos();
+				if(searchHeroID != currentHero->id || searchHeroPosition != searchOrigin)
+					searchVisitedObjects.clear();
+				searchHeroID = currentHero->id;
+				searchHeroPosition = searchOrigin;
 
-			auto objInst = GAME->interface()->cb->getObjInstance(selVisitableObjInstances[searchPos]);
+				std::ranges::sort(selVisitableObjInstances, [&searchOrigin](const auto * lhs, const auto * rhs)
+				{
+					const auto lhsKey = std::make_tuple(lhs->visitablePos().z != searchOrigin.z, lhs->visitablePos().dist2dSQ(searchOrigin), lhs->id);
+					const auto rhsKey = std::make_tuple(rhs->visitablePos().z != searchOrigin.z, rhs->visitablePos().dist2dSQ(searchOrigin), rhs->id);
+					return lhsKey < rhsKey;
+				});
+			}
+			else if(searchHeroID != ObjectInstanceID::NONE)
+			{
+				searchVisitedObjects.clear();
+				searchHeroID = ObjectInstanceID::NONE;
+				searchHeroPosition.reset();
+			}
+
+			if(searchLast != selObj.first)
+				searchVisitedObjects.clear();
+
+			auto nextObject = std::ranges::find_if(selVisitableObjInstances, [this](const auto * object)
+			{
+				return !searchVisitedObjects.contains(object->id);
+			});
+
+			if(nextObject == selVisitableObjInstances.end())
+			{
+				searchVisitedObjects.clear();
+				nextObject = selVisitableObjInstances.begin();
+			}
+
+			auto objInst = *nextObject;
 			owner.centerOnObject(objInst);
 			searchLast = objInst->getObjectName().toString(&GAME->translator());
+			searchVisitedObjects.insert(objInst->id);
 		};
 	auto openObjMap = [textCountList](int index)
 		{
@@ -688,7 +722,7 @@ bool AdventureMapShortcuts::optionHeroAwake()
 
 bool AdventureMapShortcuts::optionCanVisitObject()
 {
-	if (!optionHeroSelected())
+	if (!optionHeroSelected() || GAME->interface()->isHeroMoving())
 		return false;
 
 	auto * hero = GAME->interface()->localState->getCurrentHero();
@@ -786,7 +820,7 @@ bool AdventureMapShortcuts::optionHeroBoat(const EPathfindingLayer & layer)
 bool AdventureMapShortcuts::optionHeroDig()
 {
 	auto hero = GAME->interface()->localState->getCurrentHero();
-	return optionInMapView() && hero && hero->diggingStatus() == EDiggingStatus::CAN_DIG;
+	return optionInMapView() && hero && !GAME->interface()->isHeroMoving() && hero->diggingStatus() == EDiggingStatus::CAN_DIG;
 }
 
 bool AdventureMapShortcuts::optionViewStatistic()
@@ -814,5 +848,5 @@ bool AdventureMapShortcuts::optionIsLocal()
 
 bool AdventureMapShortcuts::optionQuickSaveLoad()
 {
-	return optionIsLocal() && GAME->interface()->hasQuickSave;
+	return optionIsLocal() && GAME->server().hasQuickSave();
 }

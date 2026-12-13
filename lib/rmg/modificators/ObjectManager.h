@@ -12,20 +12,11 @@
 
 #include "../Zone.h"
 #include "../RmgObject.h"
-#include <boost/heap/priority_queue.hpp> //A*
+#include "../TileDistanceIndex.h"
 
 class CGObjectInstance;
 class ObjectTemplate;
 class CGCreature;
-
-using TDistance = std::pair<int3, float>;
-struct DistanceMaximizeFunctor
-{
-	bool operator()(const TDistance & lhs, const TDistance & rhs) const
-	{
-		return (rhs.second > lhs.second);
-	}
-};
 
 struct RequiredObjectInfo
 {
@@ -63,19 +54,58 @@ public:
 	bool createMonoliths();
 	bool createRequiredObjects();
 
-	int3 findPlaceForObject(const rmg::Area & searchArea, rmg::Object & obj, si32 min_dist, OptimizeType optimizer) const;
-	int3 findPlaceForObject(const rmg::Area & searchArea, rmg::Object & obj, const std::function<float(const int3)> & weightFunction, OptimizeType optimizer) const;
+	/// Ranks positions of `obj` (already moved to the tile) that pass the shared placement rules; higher is better, <= 0 is never chosen
+	using PlacementPreference = std::function<float(const rmg::Object & obj, const int3 & tile)>;
 
-	rmg::Path placeAndConnectObject(const rmg::Area & searchArea, rmg::Object & obj, si32 min_dist, bool isGuarded, bool onlyStraight, OptimizeType optimizer) const;
-	rmg::Path placeAndConnectObject(const rmg::Area & searchArea, rmg::Object & obj, const std::function<float(const int3)> & weightFunction, bool isGuarded, bool onlyStraight, OptimizeType optimizer) const;
+	using TileFilter = std::function<bool(const int3 &)>;
+	using WeightFunction = std::function<float(const int3)>;
+
+	/// Search settings for findPlaceForObject and placeAndConnectObject; set only the fields that differ from the defaults
+	struct PlacementOptions
+	{
+		OptimizeType optimizer = OptimizeType::NONE;
+		/// The connecting path takes no diagonal steps (placeAndConnectObject only)
+		bool onlyStraight = false;
+		/// Ends the DISTANCE scan at the first tile whose nearest-object distance is below it.
+		/// The caller guarantees that the search area holds no such tile, so the result does not change.
+		float stopDistance = 0.f;
+		/// Restricts the search to the tiles it accepts, without copying the search area; empty accepts every tile
+		TileFilter filter = {};
+	};
+
+	/// These hold zone.areaMutex for the whole call; `searchArea` may be a live area of this zone.
+	/// The object counts as guarded when it holds a monster (see rmg::Object::isGuarded).
+	int3 findPlaceForObject(const rmg::Area & searchArea, rmg::Object & obj, si32 min_dist, const PlacementOptions & options) const;
+	int3 findPlaceForObject(const rmg::Area & searchArea, rmg::Object & obj, const WeightFunction & weightFunction, const PlacementOptions & options) const;
+	rmg::Path placeAndConnectObject(const rmg::Area & searchArea, rmg::Object & obj, si32 min_dist, const PlacementOptions & options) const;
+	rmg::Path placeAndConnectObject(const rmg::Area & searchArea, rmg::Object & obj, const WeightFunction & weightFunction, const PlacementOptions & options) const;
 
 	std::shared_ptr<CGCreature> chooseGuard(si32 strength, bool zoneGuard = false);
 	bool addGuard(rmg::Object & object, si32 strength, bool zoneGuard = false);
 	void placeObject(rmg::Object & object, bool guarded, bool updateDistance, bool createRoad = false);
+	/// Lowers nearest-object distances around `object` in this zone and adjacent zones, without counting it as a placed object.
+	/// Objects placed next to another one (mine resources) use it directly: they belong to that object's pile.
+	void updateDistancesAround(const rmg::Object & object);
+	/// Number of placeObject calls on this manager that updated distances (a guarded object counts once)
+	size_t getPlacedObjectsCount() const;
 
 	void updateDistances(const rmg::Object & obj);
+	/// Remembers footprint (occupied and entrance tiles) of a placed object for the multi-entrance distance rule
+	void addFootprint(const rmg::Object & obj);
+	/// Footprint of candidate keeps minDistance from footprints of placed objects whenever a multi-entrance object is involved
+	bool keepsFootprintDistance(const rmg::Object & candidate, float minDistance) const;
+	/// Shared placement rules for `obj` at its current position:
+	/// - every tile keeps minDistance from other objects, and the multi-entrance footprint rule holds;
+	/// - when `obj` is guarded, no tile the guard must block is a free path, an object entrance or in `extraOpen`.
+	/// Returns the smallest distance to another object, or -1 when a rule is broken.
+	float placementDistance(const rmg::Object & obj, float minDistance, const rmg::Area & extraOpen = rmg::Area()) const;
+	/// placementDistance, and also -1 when `obj` would join separate blocked areas into one impassable obstacle
+	float placementWeight(const rmg::Object & obj, float minDistance) const;
+	/// Whether the blocked tiles around the perimeter of `obj` belong to more than one blocked area
+	bool joinsBlockedAreas(const rmg::Object & obj) const;
+	/// Smallest distance from the tiles of obj to other objects, or -1 when obj breaks minDistance
+	float distanceToNearestObject(const rmg::Object & obj, float minDistance) const;
 	void updateDistances(const int3& pos);
-	void updateDistances(std::function<ui32(const int3 & tile)> distanceFunction);
 	void createDistancesPriorityQueue();
 
 	const rmg::Area & getVisitableArea() const;
@@ -83,6 +113,11 @@ public:
 	std::vector<CGObjectInstance*> getMines() const;
 	
 protected:
+	/// Places one required or close object under the shared rules (min distance 3); `preference`, when set, ranks valid positions (OptimizeType::WEIGHT)
+	bool placeRequiredObject(const RequiredObjectInfo & info, const PlacementPreference & preference);
+
+	void updateDistancesFromTiles(const std::vector<int3> & source);
+
 	//content info
 	std::vector<RequiredObjectInfo> requiredObjects;
 	std::vector<RequiredObjectInfo> closeObjects;
@@ -90,7 +125,13 @@ protected:
 	std::vector<RequiredObjectInfo> nearbyObjects;
 	std::vector<CGObjectInstance*> objects;
 	rmg::Area objectsVisitableArea;
+	/// Occupied and entrance tiles of all placed objects, and of the placed objects with multiple entrances
+	rmg::Area objectsFootprint;
+	rmg::Area multiEntranceFootprint;
+	mutable std::mutex footprintMutex;
+	/// Written from other zones' threads too (gates, shipyards)
+	std::atomic<size_t> placedObjectsCount = 0;
 	
-	boost::heap::priority_queue<TDistance, boost::heap::compare<DistanceMaximizeFunctor>> tilesByDistance;
+	rmg::TileDistanceIndex tilesByDistance;
 	
 };

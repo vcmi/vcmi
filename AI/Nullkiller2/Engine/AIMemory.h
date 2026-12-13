@@ -22,6 +22,7 @@ class AIMemory
 private:
 	std::map<ObjectInstanceID, ObjectInstanceID> oneWayPortalReservations;
 	std::map<ObjectInstanceID, int> oneWayPortalLastTraversalDay;
+	std::map<ObjectInstanceID, int> oneWayPortalBlockedDay; ///< day on which a hero stayed on the entrance because all exits were blocked
 	std::map<ObjectInstanceID, std::pair<ObjectInstanceID, ObjectInstanceID>> oneWayPortalJourneys;
 	std::map<ObjectInstanceID, std::set<ObjectInstanceID>> oneWayPortalUnreturnedEntrances;
 	std::set<ObjectInstanceID> oneWayPortalsWithKnownReturn;
@@ -46,6 +47,8 @@ public:
 	void recordOneWayPortalTraversal(ObjectInstanceID entrance, ObjectInstanceID exit, ObjectInstanceID hero, int day);
 	bool wasOneWayPortalProbed(ObjectInstanceID entrance) const;
 	bool wasOneWayPortalProbedToday(ObjectInstanceID entrance, int day) const;
+	void markOneWayPortalBlocked(ObjectInstanceID entrance, int day);
+	bool isOneWayPortalBlocked(ObjectInstanceID entrance, int day) const;
 	bool hasKnownOneWayPortalReturn(ObjectInstanceID entrance) const;
 	bool hasActiveOneWayPortalJourney(ObjectInstanceID entrance) const;
 	std::vector<ObjectInstanceID> getUnreturnedOneWayPortalHeroes(ObjectInstanceID entrance) const;

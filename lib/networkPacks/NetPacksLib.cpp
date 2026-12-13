@@ -786,6 +786,16 @@ void LobbyRestartGame::visitTyped(ICPackVisitor & visitor)
 	visitor.visitLobbyRestartGame(*this);
 }
 
+void LobbyReloadMods::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyReloadMods(*this);
+}
+
+void LobbyNextCampaignScenario::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyNextCampaignScenario(*this);
+}
+
 void LobbyStartGame::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitLobbyStartGame(*this);
@@ -801,9 +811,14 @@ void LobbyQuickLoadGame::visitTyped(ICPackVisitor & visitor)
 	visitor.visitLobbyQuickLoadGame(*this);
 }
 
-void LobbyChangeHost::visitTyped(ICPackVisitor & visitor)
+void LobbyRequestQuickLoadInfo::visitTyped(ICPackVisitor & visitor)
 {
-	visitor.visitLobbyChangeHost(*this);
+	visitor.visitLobbyRequestQuickLoadInfo(*this);
+}
+
+void LobbyQuickLoadInfo::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyQuickLoadInfo(*this);
 }
 
 void LobbyQueryState::visitTyped(ICPackVisitor & visitor)
@@ -824,6 +839,26 @@ void LobbyUpdateState::visitTyped(ICPackVisitor & visitor)
 void LobbyUpdateMapInfo::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitLobbyUpdateMapInfo(*this);
+}
+
+void LobbyRequestScenarioList::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyRequestScenarioList(*this);
+}
+
+void LobbyScenarioList::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyScenarioList(*this);
+}
+
+void LobbyRequestScenarioInfo::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyRequestScenarioInfo(*this);
+}
+
+void LobbyScenarioInfo::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyScenarioInfo(*this);
 }
 
 void LobbySetMap::visitTyped(ICPackVisitor & visitor)

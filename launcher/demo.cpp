@@ -36,26 +36,41 @@ void DemoInstaller::downloadProgress(qint64 current, qint64 max)
 
 void DemoInstaller::downloadFinished(QStringList savedFiles, QStringList failedFiles, QStringList errors)
 {
-	if(failedFiles.empty())
+	const bool succeeded = failedFiles.empty() && errors.empty() && (checkingAvailability || !savedFiles.empty());
+	if(succeeded)
 	{
-        install(savedFiles.first());
+		if(checkingAvailability)
+		{
+			if(callback)
+				callback->onDemoAvailabilityChecked(true);
+		}
+		else
+			install(savedFiles.first());
 	}
     else if(!usedAlternative)
     {
-        logGlobal->warn("Primary demo URL failed, trying alternative: %s", errors.first().toStdString());
+		logGlobal->warn("Primary demo URL failed, trying alternative: %s", errors.value(0, "Unknown error").toStdString());
         usedAlternative = true;
         dlManager->deleteLater();
         dlManager = nullptr;
-        if(callback)
+        if(callback && !checkingAvailability)
             callback->onInstallProgress(0.0f);
-        startDownload(QUrl(DEMO_URL_ALTERNATIVE));
+		if(checkingAvailability)
+			startAvailabilityCheck(QUrl(DEMO_URL_ALTERNATIVE));
+		else
+			startDownload(QUrl(DEMO_URL_ALTERNATIVE));
         return;
     }
     else
     {
-        logGlobal->error("Download failed: %s", errors.first().toStdString());
-        if(callback)
-            callback->onInstallError();
+		logGlobal->error("Download failed: %s", errors.value(0, "Unknown error").toStdString());
+		if(callback)
+		{
+			if(checkingAvailability)
+				callback->onDemoAvailabilityChecked(false);
+			else
+				callback->onInstallError();
+		}
     }
 
 	dlManager->deleteLater();
@@ -64,7 +79,16 @@ void DemoInstaller::downloadFinished(QStringList savedFiles, QStringList failedF
 
 void DemoInstaller::download()
 {
+	checkingAvailability = false;
+	usedAlternative = false;
     startDownload(QUrl(DEMO_URL));
+}
+
+void DemoInstaller::checkAvailability()
+{
+	checkingAvailability = true;
+	usedAlternative = false;
+	startAvailabilityCheck(QUrl(DEMO_URL));
 }
 
 void DemoInstaller::startDownload(const QUrl & url)
@@ -80,6 +104,13 @@ void DemoInstaller::startDownload(const QUrl & url)
         this, SLOT(downloadFinished(QStringList, QStringList, QStringList)));
 
     dlManager->downloadFile(url, "h3demo.run");
+}
+
+void DemoInstaller::startAvailabilityCheck(const QUrl & url)
+{
+	dlManager = new CDownloadManager();
+	connect(dlManager, &CDownloadManager::finished, this, &DemoInstaller::downloadFinished);
+	dlManager->checkUrl(url);
 }
 
 static QByteArray readStreamFully(CCompressedStream & stream)
@@ -100,22 +131,29 @@ static QByteArray readStreamFully(CCompressedStream & stream)
 
 void DemoInstaller::install(QString filename)
 {
-    QString realFilename = Helper::getRealPath(filename);
+	QString realFilename = Helper::getRealPath(filename);
 
-    QFile file(realFilename);
-    if(!file.open(QIODevice::ReadOnly))
-        return;
+	QFile file(realFilename);
+	if(!file.open(QIODevice::ReadOnly))
+	{
+		logGlobal->error("Failed to open downloaded Heroes III demo");
+		if(callback)
+			callback->onInstallError();
+		return;
+	}
     QByteArray data = file.readAll();
 
     QCryptographicHash hash(QCryptographicHash::Algorithm::Sha1);
     hash.addData(data);
     auto hashStr = hash.result().toHex().toLower();
 
-    if(hashStr != "74c28240794d0aa2fb52cadcd088ab6dd47478c1")
-    {
-        logGlobal->error("Invalid hash of demo");
-        return;
-    }
+	if(hashStr != "74c28240794d0aa2fb52cadcd088ab6dd47478c1")
+	{
+		logGlobal->error("Downloaded Heroes III demo has an invalid SHA-1 checksum");
+		if(callback)
+			callback->onInstallError();
+		return;
+	}
 
     struct FileEntry
     {

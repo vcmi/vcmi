@@ -102,8 +102,12 @@ public:
 	{
 		if(commander)
 			return commander->getType()->getNameSingularTranslated();
-		else
-			return creature->getNamePluralTranslated();
+		if (stack)
+			return stack->getName();
+		if (stackNode)
+			return stackNode->getName();
+
+		return creature->getNamePluralTranslated();
 	}
 private:
 
@@ -246,7 +250,7 @@ CStackWindow::ActiveSpellsSection::ActiveSpellsSection(CStackWindow * owner, int
 				throw std::runtime_error("Failed to find effects for spell " + effect.toSpell()->getJsonKey());
 
 			int duration = spellBonuses->front()->turnsRemain;
-			std::string preferredLanguage = LIBRARY->generaltexth->getPreferredLanguage();
+			std::string preferredLanguage = Languages::getPreferredLanguage();
 
 			MetaString spellText;
 			spellText.appendTextID(spell->getDescriptionTextID(spellWithMastery.getMastery()));
@@ -415,7 +419,7 @@ CStackWindow::ButtonsSection::ButtonsSection(CStackWindow * owner, int yOffset)
 
 			auto upgradeBtn = std::make_shared<CButton>(Point(upgradeButtonX, 5), AnimationPath::builtin("stackWindow/upgradeButton"), LIBRARY->generaltexth->zelp[446], onClick);
 
-			upgradeBtn->setOverlay(std::make_shared<CAnimImage>(AnimationPath::builtin("CPRSMALL"), LIBRARY->creh->objects[upgradeInfo.info.getAvailableUpgrades()[buttonIndex]]->getIconIndex()));
+			upgradeBtn->setOverlay(std::make_shared<CAnimImage>(AnimationPath::builtin("CPRSMALL"), (*LIBRARY->creh)[upgradeInfo.info.getAvailableUpgrades()[buttonIndex]]->getIconIndex()));
 
 			if(buttonsToCreate == 1) // single upgrade available
 				upgradeBtn->assignedKey = EShortcut::RECRUITMENT_UPGRADE;
@@ -939,7 +943,7 @@ void CStackWindow::init()
 	if(!info->stackNode)
 	{
 		//does not contain any propagated bonuses
-		fakeNode = std::make_unique<CStackInstance>(nullptr, info->creature->getId(), 1, true);
+		fakeNode = std::make_unique<CStackInstance>(GAME->interface() ? GAME->interface()->cb.get() : nullptr, info->creature->getId(), 1, true);
 		info->stackNode = fakeNode.get();
 	}
 

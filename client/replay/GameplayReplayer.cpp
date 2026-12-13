@@ -26,7 +26,9 @@
 
 #include "../../lib/CPlayerState.h"
 #include "../../lib/CThreadHelper.h"
+#include "../../lib/StartInfo.h"
 #include "../../lib/battle/BattleInfo.h"
+#include "../../lib/campaign/CampaignState.h"
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/gameState/CGameState.h"
@@ -205,6 +207,8 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 	logGlobal->info("Replay: day %d, player %s, %d days", sequence.day, sequence.replayedPlayer.toString(), sequence.days.size());
 
 	CClient & client = *GAME->server().client;
+	const auto & liveCampaignState = client.gameState().getStartInfo()->campState;
+	const auto campaign = liveCampaignState ? liveCampaignState->getCampaignPtr() : nullptr;
 	LiveSessionBackup backup;
 	std::shared_ptr<CGameState> replayState;
 	bool sessionInstalled = false;
@@ -215,7 +219,7 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 		// fast-forwarding through earlier turns costs nothing but CPU time.
 		replayState = std::make_shared<CGameState>();
 		replayState->preInit(LIBRARY);
-		replayState->loadFromMemory(std::move(sequence.snapshot));
+		replayState->loadFromMemory(std::move(sequence.snapshot), campaign);
 
 		for(const auto & data : sequence.fastForwardPacks)
 		{
@@ -280,7 +284,7 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 					if(passIndex > 0)
 					{
 						endPass(client, replayState);
-						replayState->loadFromMemory(dayStart);
+						replayState->loadFromMemory(dayStart, campaign);
 						beginPass(client, *replayState, observer, pass.followedPlayer.value_or(sequence.replayedPlayer), previousViewCenter);
 					}
 				}
@@ -437,7 +441,7 @@ ReplaySequence ReplayPlanner::prepareTurn(const ReplayLog & log, const ReplayTur
 	ReplaySequence result;
 	result.replayedPlayer = turn.player;
 	result.day = chapter.day;
-	result.snapshot = chapters[anchor].gamestateSnapshot;
+	result.snapshot = chapters[anchor].decompressSnapshot();
 
 	// everything between the anchor and the replayed turn is applied without any visuals
 	for(size_t i = anchor; i < option.chapter; ++i)
@@ -461,7 +465,7 @@ ReplaySequence ReplayPlanner::prepareEntireGame(const ReplayLog & log)
 	const auto & chapters = log.getChapters();
 
 	ReplaySequence result;
-	result.snapshot = chapters.front().gamestateSnapshot;
+	result.snapshot = chapters.front().decompressSnapshot();
 
 	// the first chapter holds the packs sent before any turn was announced, so it may carry no turn
 	for(const auto & chapter : chapters)

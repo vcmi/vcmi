@@ -82,13 +82,17 @@ GameEngine::GameEngine()
 		videoPlayerInstance = std::make_unique<CVideoPlayer>();
 #endif
 
+	cursorHandlerInstance = std::make_unique<CursorHandler>();
+
+	asyncTasks = std::make_unique<AsyncRunner>();
+}
+
+void GameEngine::initAudio()
+{
 	soundPlayerInstance = std::make_unique<CSoundHandler>();
 	musicPlayerInstance = std::make_unique<CMusicHandler>();
 	sound().setVolume(settings["general"]["sound"].Integer());
 	music().setVolume(settings["general"]["music"].Integer());
-	cursorHandlerInstance = std::make_unique<CursorHandler>();
-
-	asyncTasks = std::make_unique<AsyncRunner>();
 }
 
 void GameEngine::handleEvents()
@@ -125,6 +129,8 @@ void GameEngine::fakeMouseMove()
 			// Not framerateDelay(): it pads to a full frame every call, delaying the netpack
 			// this skip exists to keep fast.
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+			// otherwise the whole wait is applied to the animation that starts next, making it jump
+			framerate().skipFrame();
 			continue;
 		}
 

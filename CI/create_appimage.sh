@@ -50,7 +50,7 @@ download_tools() {
 
 # cleanup previous run
 rm -rf "$APP_DIR"
-mkdir -p "$APP_DIR/usr/bin" "$APP_DIR/usr/lib" "$APP_DIR/usr/share/applications" "$APP_DIR/usr/share/icons/hicolor/512x512/apps"
+mkdir -p "$APP_DIR/usr/bin" "$APP_DIR/usr/lib" "$APP_DIR/usr/share/applications" "$APP_DIR/usr/share/icons/hicolor/512x512/apps" "$APP_DIR/usr/share/metainfo"
 
 # Copy binaries
 echo "Copying binaries..."
@@ -66,7 +66,13 @@ find "$APP_DIR/usr/bin" "$APP_DIR/usr/lib" -type f -exec strip --strip-unneeded 
 # Copy resources
 echo "Copying resources..."
 cp "$REPO_ROOT/clientapp/icons/vcmiclient.512x512.png" "$APP_DIR/usr/share/icons/hicolor/512x512/apps/vcmiclient.png"
-cp "$REPO_ROOT/launcher/vcmilauncher.desktop" "$APP_DIR/usr/share/applications/"
+cp "$REPO_ROOT/launcher/vcmilauncher.desktop" "$APP_DIR/usr/share/applications/eu.vcmi.VCMI.desktop"
+# Maintain compatibility with older desktop-file validators
+sed -i '/^Version=/d; /^SingleMainWindow=/d' "$APP_DIR/usr/share/applications/eu.vcmi.VCMI.desktop"
+cp "$REPO_ROOT/launcher/eu.vcmi.VCMI.metainfo.xml" "$APP_DIR/usr/share/metainfo/eu.vcmi.VCMI.appdata.xml"
+
+# Match the AppStream launchable ID to the AppImage desktop filename
+sed -i 's|>vcmilauncher.desktop<|>eu.vcmi.VCMI.desktop<|' "$APP_DIR/usr/share/metainfo/eu.vcmi.VCMI.appdata.xml"
 
 # Copy resources directories
 # These are symlinks in the build dir, so we copy the actual folders from repo root
@@ -147,7 +153,7 @@ download_tools
     --appdir "$APP_DIR" \
     --plugin qt \
     --output appimage \
-    --desktop-file "$APP_DIR/usr/share/applications/vcmilauncher.desktop" \
+    --desktop-file "$APP_DIR/usr/share/applications/eu.vcmi.VCMI.desktop" \
     --icon-file "$APP_DIR/usr/share/icons/hicolor/512x512/apps/vcmiclient.png" \
     --executable "$APP_DIR/usr/bin/vcmilauncher"
 

@@ -138,7 +138,7 @@ std::vector<JsonNode> CHeroClassHandler::loadLegacyData(LibraryLoadContext & con
 	std::vector<JsonNode> h3Data;
 	h3Data.reserve(dataSize);
 
-	CLegacyConfigParser parser(TextPath::builtin("DATA/HCTRAITS.TXT"), *context.lib.modh);
+	CLegacyConfigParser parser(TextPath::builtin("DATA/HCTRAITS.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
 
 	parser.endLine(); // header
 	parser.endLine();
@@ -177,14 +177,14 @@ void CHeroClassHandler::afterLoadFinalization(LibraryLoadContext & context)
 	// for each pair <class, town> set selection probability if it was not set before in tavern entries
 	for(auto & heroClass : objects)
 	{
-		for(auto & faction : context.lib.townh->objects)
+		for(const auto * faction : context.lib.townh->getObjects())
 		{
-			if (!faction->town)
+			if (!faction->hasTown())
 				continue;
 			if (heroClass->selectionProbability.count(faction->getId()))
 				continue;
 
-			auto chance = static_cast<float>(heroClass->defaultTavernChance * faction->town->defaultTavernChance);
+			auto chance = static_cast<float>(heroClass->defaultTavernChance * faction->getTown()->defaultTavernChance);
 			heroClass->selectionProbability[faction->getId()] = static_cast<int>(sqrt(chance) + 0.5); //FIXME: replace with std::round once MVS supports it
 		}
 
@@ -206,7 +206,7 @@ void CHeroClassHandler::afterLoadFinalization(LibraryLoadContext & context)
 		{
 			JsonNode templ;
 			templ["animation"].String() = hc->imageMapMale;
-			context.lib.objtypeh->getHandlerFor(Obj::HERO, hc->getIndex())->addTemplate(context, templ);
+			context.lib.objtypeh->getHandlerFor(Obj::HERO, hc->getIndex()).addTemplate(context, templ);
 		}
 	}
 }

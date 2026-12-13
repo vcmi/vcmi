@@ -13,7 +13,8 @@
 
 #include "../GameLibrary.h"
 #include "../json/JsonNode.h"
-#include "../json/JsonUtils.h"
+#include "../json/JsonValidator.h"
+#include "../modding/CModHandler.h"
 #include "../modding/IdentifierResolver.h"
 #include "../modding/LibraryLoadContext.h"
 #include "../texts/CGeneralTextHandler.h"
@@ -26,10 +27,15 @@ ScriptKind parseKind(const std::string & name)
 {
 	if(name == "spellEffect")
 		return ScriptKind::SPELL_EFFECT;
+	if(name == "battleEvent")
+		return ScriptKind::BATTLE_EVENT;
+	// MOD COMPATIBILITY: remove after 1.8 release - name used before the release
 	if(name == "combatEvent")
-		return ScriptKind::COMBAT_EVENT;
+		return ScriptKind::BATTLE_EVENT;
 	if(name == "damageCalculator")
 		return ScriptKind::DAMAGE_CALCULATOR;
+	if(name == "battleAction")
+		return ScriptKind::BATTLE_ACTION;
 
 	return ScriptKind::INVALID;
 }
@@ -50,6 +56,17 @@ std::shared_ptr<spells::effects::Effect> ScriptHandler::createSpellEffect(Script
 		logMod->error("Scripting host can not provide spell effects, required by '%s'!", description.scriptId);
 
 	return effect;
+}
+
+std::shared_ptr<const BattleActionType> ScriptHandler::createBattleActionType(ScriptID scriptID, BattleActionID id, const ScriptedBattleActionConfig & config) const
+{
+	const ScriptTypeDescription & description = getById(scriptID);
+	auto type = factory->createBattleActionType(description.scriptId, id, config);
+
+	if(!type)
+		throw std::runtime_error("Scripting host can not provide battle action types, required by '" + description.scriptId + "'!");
+
+	return type;
 }
 
 const IDamageCalculatorScript * ScriptHandler::getDamageCalculator() const
@@ -75,6 +92,9 @@ void ScriptHandler::loadObject(LibraryLoadContext & context, const std::string &
 	description.scriptId = scope + ':' + name;
 	description.sourcePath = data["script"].String();
 	description.kind = parseKind(data["implements"].String());
+	// MOD COMPATIBILITY: remove after 1.8 release
+	if(data["implements"].String() == "combatEvent")
+		logMod->warn("Script '%s' implements 'combatEvent', which was renamed to 'battleEvent'", description.scriptId);
 	description.parametersSchema = data["schema"];
 	description.priority = data["priority"].Integer();
 
@@ -96,17 +116,17 @@ void ScriptHandler::loadObject(LibraryLoadContext & context, const std::string &
 		context.lib.generaltexth->registerString(scope, description.descriptionTextID, data["description"]);
 	}
 
-	factory->initialize(description);
+	factory->initialize(description, context.lib.modh->getFilesystem());
 
 	// a stateless script is shared, so it is created once here rather than on every event
-	if(description.kind == ScriptKind::COMBAT_EVENT)
+	if(description.kind == ScriptKind::BATTLE_EVENT)
 	{
-		description.combatEventScript = factory->createCombatEventScript(description.scriptId);
+		description.battleEventScript = factory->createBattleEventScript(description.scriptId);
 
 		// every unit carrying this ability would deref that null the moment it acts, so there is
 		// nothing to gain by carrying on with the load
-		if(!description.combatEventScript)
-			throw std::runtime_error("Scripting host can not provide combat event scripts, required by '" + description.scriptId + "'!");
+		if(!description.battleEventScript)
+			throw std::runtime_error("Scripting host can not provide battle event scripts, required by '" + description.scriptId + "'!");
 	}
 
 	if(description.kind == ScriptKind::DAMAGE_CALCULATOR)
@@ -133,10 +153,10 @@ void ScriptHandler::loadObject(LibraryLoadContext & context, const std::string &
 	throw std::runtime_error("Not supported");
 }
 
-void ScriptHandler::validateParameters(const ScriptTypeDescription & description, const JsonNode & parameters, IIdentifierResolver & resolver, const std::string & owner) const
+void ScriptHandler::validateParameters(const ScriptTypeDescription & description, const JsonNode & parameters, JsonValidator & validator, IIdentifierResolver & resolver, const std::string & owner) const
 {
 	if(!description.parametersSchema.isNull())
-		JsonUtils::validate(parameters, description.parametersSchema, owner);
+		validator.validate(parameters, description.parametersSchema, owner);
 
 	// a parameter naming an entity is resolved here purely to have it reported when it names
 	// nothing - otherwise a typo only shows up as a raw json key in the creature window
@@ -153,7 +173,8 @@ void ScriptHandler::prepareParameters(ScriptID scriptID, JsonNode & parameters, 
 {
 	const ScriptTypeDescription & description = getById(scriptID);
 
-	validateParameters(description, parameters, resolver, "");
+	JsonValidator validator;
+	validateParameters(description, parameters, validator, resolver, "");
 
 	if(!description.stringRegistrations.empty())
 		logMod->warn("Script '%s' registers translatable strings, but is used by a source that provides no identifier for them!", description.scriptId);
@@ -163,7 +184,7 @@ void ScriptHandler::prepareParameters(ScriptID scriptID, JsonNode & parameters, 
 {
 	const ScriptTypeDescription & description = getById(scriptID);
 
-	validateParameters(description, parameters, context.resolver, owner.get());
+	validateParameters(description, parameters, context.validator, context.resolver, owner.get());
 
 	if(description.stringRegistrations.empty())
 		return;

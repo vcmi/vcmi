@@ -25,6 +25,7 @@
                 "ENABLE_TEST": "OFF",
                 "ENABLE_STRICT_COMPILATION": "ON",
                 "ENABLE_GOLDMASTER": "$env{VCMI_PACKAGE_GOLDMASTER}",
+                "VCMI_UPDATE_CHANNEL": "$env{VCMI_PACKAGE_UPDATE_CHANNEL}",
                 "ENABLE_LTO": "$env{VCMI_ENABLE_LTO}",
                 "ENABLE_PCH" : "OFF"
             }
@@ -40,8 +41,7 @@
             "inherits" : "default-release",
             "hidden": true,
             "cacheVariables": {
-                "CMAKE_INSTALL_PREFIX" : "/usr/local",
-                "ONNXRUNTIME_ROOT": "/opt/onnxruntime"
+                "CMAKE_INSTALL_PREFIX" : "/usr/local"
             }
         },
         {
@@ -361,17 +361,7 @@
                 "default-release"
             ],
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-                "ANDROIDDEPLOYQT_OPTIONS" : "--aab"
-            }
-        },
-        {
-            "name": "android-daily-release",
-            "displayName": "Android daily release",
-            "description": "VCMI Android daily build",
-            "inherits": "android-conan-ninja-release",
-            "cacheVariables": {
-                "ANDROID_GRADLE_PROPERTIES": "applicationIdSuffix=.daily;signingConfig=dailySigning;applicationLabel=VCMI daily;applicationVariant=daily"
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo"
             }
         },
         {
@@ -543,11 +533,6 @@
             "name": "android-conan-ninja-release",
             "configurePreset": "android-conan-ninja-release",
             "inherits": "default-release"
-        },
-        {
-            "name": "android-daily-release",
-            "configurePreset": "android-daily-release",
-            "inherits": "android-conan-ninja-release"
         },
         {
             "name": "portmaster-release",

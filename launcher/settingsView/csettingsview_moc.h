@@ -41,7 +41,7 @@ public slots:
 
 private slots:
 	void on_comboBoxResolution_currentTextChanged(const QString & arg1);
-	void on_comboBoxFullScreen_currentIndexChanged(int index);
+	void on_comboBoxDisplayMode_currentIndexChanged(int index);
 	void on_comboBoxFriendlyAI_currentIndexChanged(int index);
 	void on_comboBoxNeutralAI_currentIndexChanged(int index);
 	void on_comboBoxEnemyAI_currentIndexChanged(int index);
@@ -52,6 +52,7 @@ private slots:
 	void on_buttonShowIntro_toggled(bool value);
 	void on_buttonAllowPortrait_toggled(bool value);
 	void on_buttonAutoCheck_toggled(bool value);
+	void on_buttonUpdateOnStartup_toggled(bool value);
 	void on_buttonFullModExtraction_toggled(bool value);
 	void on_comboBoxDisplayIndex_currentIndexChanged(int index);
 	void on_buttonAutoSave_toggled(bool value);
@@ -59,6 +60,7 @@ private slots:
 	void on_buttonCursorType_toggled(bool value);
 	void on_pushButtonTranslation_clicked();
 	void on_pushButtonResetTutorialTouchscreen_clicked();
+	void on_buttonPhysicalKeyboardSettings_clicked();
 	void on_buttonRepositoryDefault_toggled(bool value);
 	void on_buttonRepositoryExtra_toggled(bool value);
 	void on_lineEditRepositoryExtra_textEdited(const QString &arg1);

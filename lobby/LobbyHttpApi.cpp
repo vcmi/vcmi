@@ -10,6 +10,7 @@
 #include "StdInc.h"
 #include "LobbyHttpApi.h"
 #include "LobbyDatabase.h"
+#include "EmbeddedWebAssets.h"
 
 #include "../lib/json/JsonNode.h"
 #include "../lib/logging/CLogger.h"
@@ -161,4 +162,52 @@ std::string LobbyHttpApi::getApiRooms(int hours, int limit)
 	roomsCache = RoomsCacheEntry{fetchedRooms, hours, limit, std::chrono::system_clock::now()};
 
 	return serializeRooms(fetchedRooms, hours, limit);
+}
+
+HttpResponse LobbyHttpApi::handleRoomsV1(const HttpRequest & request)
+{
+	int hours = -1;
+	int limit = 50;
+	if (auto it = request.query.find("hours"); it != request.query.end())
+	{
+		try { hours = std::stoi(it->second); }
+		catch (const std::invalid_argument &) { return {400, R"({"error":"Parameter 'hours' must be an integer"})"}; }
+		catch (const std::out_of_range &)     { return {400, R"({"error":"Parameter 'hours' is out of range"})"}; }
+	}
+	if (auto it = request.query.find("limit"); it != request.query.end())
+	{
+		try
+		{
+			limit = std::stoi(it->second);
+			if (limit < 1 || limit > 250)
+				return {400, R"({"error":"Parameter 'limit' must be between 1 and 250"})"};
+		}
+		catch (const std::invalid_argument &) { return {400, R"({"error":"Parameter 'limit' must be an integer"})"}; }
+		catch (const std::out_of_range &)     { return {400, R"({"error":"Parameter 'limit' must be between 1 and 250"})"}; }
+	}
+
+	return {200, getApiRooms(hours, limit)};
+}
+
+HttpResponse LobbyHttpApi::onHttpRequest(const HttpRequest & request)
+{
+	if (request.path == "/api/v1/stats")
+		return {200, getApiStats()};
+
+	if (request.path == "/api/v1/chats")
+	{
+		auto it = request.query.find("channelName");
+		return {200, getApiChats(it != request.query.end() && !it->second.empty() ? it->second : "english")};
+	}
+
+	if (request.path == "/api/v1/rooms")
+		return handleRoomsV1(request);
+
+	if (request.path == "/api/docs" || request.path == "/")
+		return {200, EmbeddedFiles::SWAGGER_CONTENT, "text/html"};
+
+	if (request.path == "/api/openapi.yaml")
+		return {200, EmbeddedFiles::OPENAPI_CONTENT, "text/yaml"};
+
+	return {404, R"({ "error": "Not Found", "message": "The requested endpoint does not exist" })"};
 }

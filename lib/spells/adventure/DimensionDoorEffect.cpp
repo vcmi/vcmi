@@ -16,6 +16,7 @@
 #include "../../callback/IGameInfoCallback.h"
 #include "../../mapObjects/CGHeroInstance.h"
 #include "../../mapping/TerrainTile.h"
+#include "../../pathfinder/TurnInfo.h"
 #include "../../networkPacks/PacksForClient.h"
 
 DimensionDoorEffect::DimensionDoorEffect(const CSpell * s, const JsonNode & config)
@@ -106,12 +107,31 @@ bool DimensionDoorEffect::isValidTargetFrom(const IGameInfoCallback * cb, const 
 	return true;
 }
 
+bool DimensionDoorEffect::canHeroStandOn(const CGHeroInstance * hero, const TerrainTile & destination)
+{
+	if(!destination.isWater() || hero->inBoat())
+		return true;
+
+	const auto turnInfo = hero->getTurnInfo(0);
+	return turnInfo->hasFlyingMovement() || turnInfo->hasWaterWalking();
+}
+
 bool DimensionDoorEffect::canBeCastAtImpl(spells::Problem & problem, const IGameInfoCallback * cb, const spells::Caster * caster, const int3 & pos) const
 {
-	if(!caster->getHeroCaster())
+	const auto * hero = caster->getHeroCaster();
+	if(!hero)
 		return false;
 
-	return isValidTargetFrom(cb, caster, caster->getHeroCaster()->getSightCenter(), pos);
+	if(!isValidTargetFrom(cb, caster, hero->getSightCenter(), pos))
+		return false;
+
+	// a hero without boat stands on water only on a coast-visitable object; a target of other terrain type than the source
+	// is left to applyAdventureEffects, which fails the cast as configured by waterLandFailureTakesPoints;
+	// not part of isValidTargetFrom, which AI also calls for path nodes the hero has not reached yet
+	if(!cb->getTileUnchecked(hero->getSightCenter())->isWater())
+		return true;
+
+	return canHeroStandOn(hero, *cb->getTileUnchecked(pos));
 }
 
 ESpellCastResult DimensionDoorEffect::applyAdventureEffects(SpellCastEnvironment * env, const AdventureSpellCastParameters & parameters) const
@@ -159,6 +179,11 @@ void DimensionDoorEffect::endCast(SpellCastEnvironment * env, const AdventureSpe
 	const TerrainTile * dest = env->getCb()->getTile(parameters.pos);
 	const TerrainTile * curr = env->getCb()->getTile(casterPosition);
 
-	if(dest->isClear(curr))
-		env->moveHero(ObjectInstanceID(parameters.caster->getCasterUnitId()), parameters.caster->getHeroCaster()->convertFromVisitablePos(parameters.pos), EMovementMode::DIMENSION_DOOR);
+	if(!dest->isClear(curr))
+		return;
+
+	// the cast is already paid for; target validation does not cover every movement rule, e.g. of simultaneous turns
+	const auto * hero = parameters.caster->getHeroCaster();
+	if(!env->moveHero(hero->id, hero->convertFromVisitablePos(parameters.pos), EMovementMode::DIMENSION_DOOR))
+		logGlobal->error("Dimension Door of %s from %s to %s was cast, but the hero could not be moved", hero->getNameTextID(), casterPosition.toString(), parameters.pos.toString());
 }

@@ -25,6 +25,7 @@ class CTownHandler;
 class CGeneralTextHandler;
 class CModHandler;
 class CContentHandler;
+class BattleActionTypeHandler;
 class BattleFieldHandler;
 class IBonusTypeHandler;
 class ITranslator;
@@ -41,10 +42,28 @@ class IGameSettings;
 class GameSettings;
 class CIdentifierStorage;
 class LibraryLoadContext;
+class ModSnapshot;
 class SpellSchoolHandler;
 class MapFormatSettings;
 class CampaignRegionsHandler;
 class MapLayerTypeHandler;
+class RumorTypeHandler;
+
+/// Owning handler pointer that gives only const access through a const library
+template<typename T>
+class LibraryHandlerPtr
+{
+	std::unique_ptr<T> ptr;
+public:
+	LibraryHandlerPtr() = default;
+	LibraryHandlerPtr & operator=(std::unique_ptr<T> && other) { ptr = std::move(other); return *this; }
+	T * operator->() { return ptr.get(); }
+	const T * operator->() const { return ptr.get(); }
+	T & operator*() { return *ptr; }
+	const T & operator*() const { return *ptr; }
+	T * get() { return ptr.get(); }
+	const T * get() const { return ptr.get(); }
+};
 
 /// Loads and constructs several handlers
 class DLL_LINKAGE GameLibrary final : public Services
@@ -80,40 +99,42 @@ public:
 	const IBonusTypeHandler * getBth() const;
 	const CIdentifierStorage * identifiers() const;
 
-	std::unique_ptr<CArtHandler> arth;
-	std::unique_ptr<CBonusTypeHandler> bth;
-	std::unique_ptr<CHeroHandler> heroh;
-	std::unique_ptr<CHeroClassHandler> heroclassesh;
-	std::unique_ptr<CCreatureHandler> creh;
-	std::unique_ptr<CSpellHandler> spellh;
-	std::unique_ptr<SpellSchoolHandler> spellSchoolHandler;
-	std::unique_ptr<ScriptHandler> scriptTypeHandler;
-	std::unique_ptr<CSkillHandler> skillh;
-	std::unique_ptr<CObjectClassesHandler> objtypeh;
-	std::unique_ptr<CTownHandler> townh;
-	std::unique_ptr<CGeneralTextHandler> generaltexth;
-	std::unique_ptr<CModHandler> modh;
-	std::unique_ptr<TerrainTypeHandler> terrainTypeHandler;
-	std::unique_ptr<ResourceTypeHandler> resourceTypeHandler;
-	std::unique_ptr<RoadTypeHandler> roadTypeHandler;
-	std::unique_ptr<RiverTypeHandler> riverTypeHandler;
-	std::unique_ptr<CIdentifierStorage> identifiersHandler;
-	std::unique_ptr<CTerrainViewPatternConfig> terviewh;
-	std::unique_ptr<CRmgTemplateStorage> tplh;
-	std::unique_ptr<BattleFieldHandler> battlefieldsHandler;
-	std::unique_ptr<ObstacleHandler> obstacleHandler;
-	std::unique_ptr<GameSettings> settingsHandler;
-	std::unique_ptr<ObstacleSetHandler> biomeHandler;
-	std::unique_ptr<MapFormatSettings> mapFormat;
-	std::unique_ptr<CampaignRegionsHandler> campaignRegions;
-	std::unique_ptr<MapLayerTypeHandler> mapLayerHandler;
-	std::unique_ptr<scripting::Service> scriptHandler;
+	LibraryHandlerPtr<CArtHandler> arth;
+	LibraryHandlerPtr<CBonusTypeHandler> bth;
+	LibraryHandlerPtr<BattleActionTypeHandler> battleActionTypeHandler;
+	LibraryHandlerPtr<CHeroHandler> heroh;
+	LibraryHandlerPtr<CHeroClassHandler> heroclassesh;
+	LibraryHandlerPtr<CCreatureHandler> creh;
+	LibraryHandlerPtr<CSpellHandler> spellh;
+	LibraryHandlerPtr<SpellSchoolHandler> spellSchoolHandler;
+	LibraryHandlerPtr<ScriptHandler> scriptTypeHandler;
+	LibraryHandlerPtr<CSkillHandler> skillh;
+	LibraryHandlerPtr<CObjectClassesHandler> objtypeh;
+	LibraryHandlerPtr<CTownHandler> townh;
+	LibraryHandlerPtr<CGeneralTextHandler> generaltexth;
+	LibraryHandlerPtr<CModHandler> modh;
+	LibraryHandlerPtr<TerrainTypeHandler> terrainTypeHandler;
+	LibraryHandlerPtr<ResourceTypeHandler> resourceTypeHandler;
+	LibraryHandlerPtr<RoadTypeHandler> roadTypeHandler;
+	LibraryHandlerPtr<RiverTypeHandler> riverTypeHandler;
+	LibraryHandlerPtr<CIdentifierStorage> identifiersHandler;
+	LibraryHandlerPtr<CTerrainViewPatternConfig> terviewh;
+	LibraryHandlerPtr<CRmgTemplateStorage> tplh;
+	LibraryHandlerPtr<BattleFieldHandler> battlefieldsHandler;
+	LibraryHandlerPtr<ObstacleHandler> obstacleHandler;
+	LibraryHandlerPtr<GameSettings> settingsHandler;
+	LibraryHandlerPtr<ObstacleSetHandler> biomeHandler;
+	LibraryHandlerPtr<MapFormatSettings> mapFormat;
+	LibraryHandlerPtr<CampaignRegionsHandler> campaignRegions;
+	LibraryHandlerPtr<MapLayerTypeHandler> mapLayerHandler;
+	LibraryHandlerPtr<RumorTypeHandler> rumorHandler;
+	LibraryHandlerPtr<scripting::Service> scriptHandler;
 
 	GameLibrary();
 	~GameLibrary();
 
-	/// initializes settings and filesystem
-	void initializeFilesystem(bool extractArchives, bool useTestPreset = false);
+	/// Mounts filesystems of active mods from provided mod list. Requires initializeBaseFilesystem
+	void initializeFilesystem(const ModSnapshot & mods);
 
 	/// Loads all game entities
 	void initializeLibrary();
@@ -130,12 +151,19 @@ public:
 	/// Returns true if game is running with demo data files
 	bool isDemoData() const;
 
-	GameDataMode gameDataMode = GameDataMode::SOD;
-	// basic initialization. should be called before init(). Can also extract original H3 archives
-	void loadFilesystem(bool extractArchives);
+	/// Identifier unique among libraries of this process, for caches outside of the library that must be rebuilt for another library
+	uint64_t getInstanceID() const;
 
-	// loads filesystems of all mods
-	void loadModFilesystem(bool useTestPreset = false);
+	GameDataMode gameDataMode = GameDataMode::SOD;
+
+private:
+	const uint64_t instanceID;
 };
 
-extern DLL_LINKAGE GameLibrary * LIBRARY;
+/// Mounts game data, user directories and process-wide settings. Called once per process, before any library is created. Can also extract original H3 archives
+DLL_LINKAGE void initializeBaseFilesystem(bool extractArchives, bool useTestPreset = false);
+
+/// Makes provided library and its filesystem current and returns previous library. Null leaves no library, with base filesystem current
+DLL_LINKAGE std::unique_ptr<const GameLibrary> setGameLibrary(std::unique_ptr<const GameLibrary> library);
+
+extern DLL_LINKAGE const GameLibrary * LIBRARY;

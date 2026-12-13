@@ -111,6 +111,9 @@ void TurnTimerHandler::update(int waitTimeMs)
 
 	for(PlayerColor player(0); player < PlayerColor::PLAYER_LIMIT; ++player)
 	{
+		if(!gameHandler.gameInfo().tryGetPlayerState(player))
+			continue;
+
 		if(gameHandler.gameState().isPlayerMakingTurn(player))
 			onPlayerMakingTurn(player, waitTimeMs);
 		
@@ -181,9 +184,12 @@ void TurnTimerHandler::onPlayerMakingTurn(PlayerColor player, int waitTime)
 
 bool TurnTimerHandler::isPvpBattle(const BattleID & battleID) const
 {
-	const auto & gs = gameHandler.gameState();
-	auto attacker = gs.getBattle(battleID)->getSidePlayer(BattleSide::ATTACKER);
-	auto defender = gs.getBattle(battleID)->getSidePlayer(BattleSide::DEFENDER);
+	const auto * battle = gameHandler.gameState().getBattle(battleID);
+	return isPvpBattle(battle->getSidePlayer(BattleSide::ATTACKER), battle->getSidePlayer(BattleSide::DEFENDER));
+}
+
+bool TurnTimerHandler::isPvpBattle(PlayerColor attacker, PlayerColor defender) const
+{
 	if(attacker.isValidPlayer() && defender.isValidPlayer())
 	{
 		const auto * attackerState = gameHandler.gameInfo().tryGetPlayerState(attacker);
@@ -194,17 +200,13 @@ bool TurnTimerHandler::isPvpBattle(const BattleID & battleID) const
 	return false;
 }
 
-void TurnTimerHandler::onBattleStart(const BattleID & battleID)
+void TurnTimerHandler::onBattleStart(PlayerColor attacker, PlayerColor defender)
 {
-	const auto & gs = gameHandler.gameState();
 	const auto * si = gameHandler.gameInfo().getStartInfo();
 	if(!si)
 		return;
 
-	auto attacker = gs.getBattle(battleID)->getSidePlayer(BattleSide::ATTACKER);
-	auto defender = gs.getBattle(battleID)->getSidePlayer(BattleSide::DEFENDER);
-	
-	bool pvpBattle = isPvpBattle(battleID);
+	bool pvpBattle = isPvpBattle(attacker, defender);
 	
 	for(auto i : {attacker, defender})
 	{
@@ -332,7 +334,7 @@ void TurnTimerHandler::onBattleLoop(const BattleID & battleID, int waitTime)
 
 		if(isPvpBattle(battleID))
 		{
-			BattleAction doNothing = isTactisPhase ? BattleAction::makeEndOFTacticPhase(side) : BattleAction::makeDefend(stack);
+			BattleAction doNothing = isTactisPhase ? BattleAction::makeEndTacticsPhase(side) : BattleAction::makeDefend(stack);
 			gameHandler.battles->makePlayerBattleAction(battleID, player, doNothing);
 		}
 		else

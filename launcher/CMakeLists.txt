@@ -6,6 +6,7 @@ endif()
 
 set(launcher_SRCS
 		StdInc.cpp
+		ScrollableMessageBox.cpp
 		aboutProject/aboutproject_moc.cpp
 		aboutProject/dataexporter.cpp
 		aboutProject/deviceinfo.cpp
@@ -21,6 +22,7 @@ set(launcher_SRCS
 		settingsView/csettingsview_moc.cpp
 		settingsView/configeditordialog_moc.cpp
 		startGame/StartGameTab.cpp
+		firstLaunch/datamigration.cpp
 		firstLaunch/firstlaunch_moc.cpp
 		firstLaunch/progressoverlay.cpp
 		demo.cpp
@@ -29,7 +31,9 @@ set(launcher_SRCS
 		innoextract.cpp
 		mainwindow_moc.cpp
 		languages.cpp
-		updatedialog_moc.cpp
+		updates/UpdateChecker.cpp
+		updates/UpdateInstaller.cpp
+		updates/UpdateView.cpp
 		prepare.cpp
 )
 if(IOS)
@@ -49,6 +53,7 @@ endif()
 
 set(launcher_HEADERS
 		StdInc.h
+		ScrollableMessageBox.h
 		aboutProject/aboutproject_moc.h
 		aboutProject/deviceinfo.h
 		modManager/cdownloadmanager_moc.h
@@ -63,11 +68,14 @@ set(launcher_HEADERS
 		settingsView/configeditordialog_moc.h
 		settingsView/csettingsview_moc.h
 		startGame/StartGameTab.h
+		firstLaunch/datamigration.h
 		firstLaunch/firstlaunch_moc.h
 		firstLaunch/progressoverlay.h
 		mainwindow_moc.h
 		languages.h
-		updatedialog_moc.h
+		updates/UpdateChecker.h
+		updates/UpdateInstaller.h
+		updates/UpdateView.h
 		demo.h
 		main.h
 		helper.h
@@ -83,6 +91,7 @@ if(NOT ANDROID AND NOT IOS)
 endif()
 
 set(launcher_FORMS
+		ScrollableMessageBox.ui
 		aboutProject/aboutproject_moc.ui
 		modManager/cmodlistview_moc.ui
 		modManager/imageviewer_moc.ui
@@ -91,7 +100,7 @@ set(launcher_FORMS
 		firstLaunch/firstlaunch_moc.ui
 		mainwindow_moc.ui
 		startGame/StartGameTab.ui
-		updatedialog_moc.ui
+		updates/UpdateView.ui
 )
 
 set(launcher_RESOURCES
@@ -105,6 +114,7 @@ set(launcher_TS
 	"${translationsDir}/chinese.ts"
 	"${translationsDir}/czech.ts"
 	"${translationsDir}/dutch.ts"
+	"${translationsDir}/faroese.ts"
 	"${translationsDir}/filipino.ts"
 	"${translationsDir}/finnish.ts"
 	"${translationsDir}/french.ts"
@@ -115,6 +125,7 @@ set(launcher_TS
 	"${translationsDir}/japanese.ts"
 	"${translationsDir}/korean.ts"
 	"${translationsDir}/latvian.ts"
+	"${translationsDir}/lithuanian.ts"
 	"${translationsDir}/norwegian.ts"
 	"${translationsDir}/polish.ts"
 	"${translationsDir}/portuguese.ts"
@@ -162,10 +173,6 @@ endif()
 
 assign_source_group(${launcher_SRCS} ${launcher_HEADERS} ${launcher_RESOURCES} ${launcher_TS} ${launcher_ICON})
 
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTOUIC ON)
-set(CMAKE_AUTORCC ON)
-
 if(POLICY CMP0071)
 	cmake_policy(SET CMP0071 NEW)
 endif()
@@ -184,6 +191,9 @@ else()
 	endif()
 endif()
 
+set_target_properties(vcmilauncher PROPERTIES AUTOMOC ON)
+set_target_properties(vcmilauncher PROPERTIES AUTORCC ON)
+
 if(ENABLE_TRANSLATIONS)
 	if(TARGET Qt6::Core)
 		qt_add_translations(vcmilauncher
@@ -196,8 +206,6 @@ endif()
 
 if(ANDROID)
 	get_target_property(rccPath Qt${QT_VERSION_MAJOR}::rcc IMPORTED_LOCATION)
-	get_filename_component(qtDir "${rccPath}/../../" ABSOLUTE)
-	set(qtDir "${qtDir}" PARENT_SCOPE)
  
 	function(generate_binary_resource resourceName resourceDir)
 		file(CREATE_LINK "${resourceDir}" "${CMAKE_CURRENT_BINARY_DIR}/${resourceName}"
@@ -222,6 +230,8 @@ if(ANDROID)
 	generate_binary_resource("scripts" "${CMAKE_SOURCE_DIR}/scripts")
 	list(APPEND launcher_RESOURCES "${CMAKE_CURRENT_BINARY_DIR}/scripts.qrc")
 endif()
+
+qt_wrap_ui(vcmilauncher launcher_FORMS ${launcher_FORMS})
 
 target_sources(vcmilauncher PRIVATE
 	${launcher_SRCS}
@@ -275,6 +285,10 @@ target_link_libraries(vcmilauncher vcmi vcmiqt Qt${QT_VERSION_MAJOR}::Widgets)
 target_include_directories(vcmilauncher
 	PUBLIC	${CMAKE_CURRENT_SOURCE_DIR}
 )
+target_compile_definitions(vcmilauncher PRIVATE VCMI_UPDATE_CHANNEL="${VCMI_UPDATE_CHANNEL}")
+if(VCMI_FLATPAK)
+	target_compile_definitions(vcmilauncher PRIVATE VCMI_FLATPAK)
+endif()
 vcmi_set_output_dir(vcmilauncher "")
 enable_pch(vcmilauncher)
 
@@ -303,14 +317,7 @@ if(IOS)
 			qt::QIOSIntegrationPlugin
 		)
 	endif()
-elseif(ANDROID)
-	set(androidSdkDir "$ENV{ANDROID_HOME}")
-	configure_file(
-		"${androidPackageSourceDir}/androiddeployqt.json.in"
-		"${CMAKE_BINARY_DIR}/androiddeployqt.json"
-		@ONLY
-	)
-else()
+elseif(NOT ANDROID)
 	install(TARGETS vcmilauncher DESTINATION ${BIN_DIR})
 
 	# Install icons and desktop file on Linux

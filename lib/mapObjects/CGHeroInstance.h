@@ -204,6 +204,10 @@ public:
 
 	bool canLearnSpell(const spells::Spell * spell,  bool allowBanned = false) const;
 	bool canCastThisSpell(const spells::Spell * spell) const; //determines if this hero can cast given spell; takes into account existing spell in spellbook, existing spellbook and artifact bonuses
+	/// True if spells of this level can not be cast where the hero is now, e.g. on cursed ground or with Recanter's Cloak
+	bool isSpellLevelBlocked(const spells::Spell * spell) const;
+	/// True if spells of this level can not be cast by this hero on a tile with given special terrain
+	bool isSpellLevelBlockedOn(const spells::Spell * spell, BattleField terrain) const;
 
 	/// convert given position between map position (CGObjectInstance::pos) and visitable position used for hero interactions
 	int3 convertToVisitablePos(const int3 & position) const;
@@ -222,6 +226,10 @@ public:
 	/// Returns true if hero has free secondary skill slot.
 	bool canLearnSkill() const;
 	bool canLearnSkill(const SecondarySkill & which) const;
+	/// Returns true if skill can be offered to hero as a new skill on level-up
+	bool canLearnSkillOnLevelUp(const SecondarySkill & which) const;
+	/// Returns true if campaign rules ban this skill from level-up offers of this hero
+	bool isSkillBannedOnLevelUp(const SecondarySkill & which) const;
 
 	void setExperience(si64 value, ChangeValueMode mode);
 	void setPrimarySkill(PrimarySkill primarySkill, si64 value, ChangeValueMode mode);
@@ -234,7 +242,7 @@ public:
 	//cached version is much faster, TurnInfo construction is costly
 	int movementPointsLimitCached(const EPathfindingLayer & layer, const TurnInfo * ti) const;
 
-	int movementPointsAfterEmbark(int MPsBefore, int basicCost, bool disembark, const TurnInfo * ti) const;
+	int movementPointsAfterEmbark(int MPsBefore, int basicCost, EPathfindingLayer sourceLayer, EPathfindingLayer destinationLayer, const TurnInfo * ti) const;
 
 	std::unique_ptr<TurnInfo> getTurnInfo(int days) const;
 
@@ -340,7 +348,7 @@ public:
 	/// Hero level and experience for UI, or a notice that hero can not gain more levels
 	MetaString getExperienceDescription() const;
 
-	TObjectTypeHandler getObjectHandler() const override;
+	const AObjectTypeHandler & getObjectHandler() const override;
 
 	void afterAddToMap(CMap * map) override;
 	void afterRemoveFromMap(CMap * map) override;
@@ -361,6 +369,7 @@ public:
 
 	bool isCampaignYog() const;
 	bool isCampaignGem() const;
+	bool canEquipArmageddonsBlade() const;
 
 protected:
 	void setPropertyDer(ObjProperty what, ObjPropertyID identifier) override;//synchr
@@ -370,6 +379,7 @@ protected:
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 
 private:
+	bool canLearnSkillIgnoringBans(const SecondarySkill & which) const;
 	void levelUpAutomaticallyOnce(IGameRandomizer & gameRandomizer);
 	void levelUpAutomatically(IGameRandomizer & gameRandomizer);
 	void initializeMapSpecifiedLevel(IGameRandomizer & gameRandomizer);

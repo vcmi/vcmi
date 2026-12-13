@@ -8,7 +8,6 @@
  *
  */
 #include "StdInc.h"
-#include "CConfigHandler.h"
 #include "CObjectClassesHandler.h"
 
 #include "../filesystem/Filesystem.h"
@@ -111,7 +110,7 @@ std::vector<JsonNode> CObjectClassesHandler::loadLegacyData(LibraryLoadContext &
 {
 	size_t dataSize = context.lib.engineSettings()->getInteger(EGameSettings::TEXTS_OBJECT);
 
-	CLegacyConfigParser parser(TextPath::builtin("Data/Objects.txt"), *context.lib.modh);
+	CLegacyConfigParser parser(TextPath::builtin("Data/Objects.txt"), *context.lib.modh, CLegacyConfigParser::EFormat::TEXT);
 	auto totalNumber = static_cast<size_t>(parser.readNumber()); // first line contains number of objects to read and nothing else
 	parser.endLine();
 
@@ -119,7 +118,7 @@ std::vector<JsonNode> CObjectClassesHandler::loadLegacyData(LibraryLoadContext &
 	{
 		auto tmpl = std::make_shared<ObjectTemplate>();
 
-		tmpl->readTxt(parser);
+		tmpl->readTxt(parser, context.filesystem);
 		parser.endLine();
 
 		std::pair key(tmpl->id, tmpl->subid);
@@ -131,7 +130,7 @@ std::vector<JsonNode> CObjectClassesHandler::loadLegacyData(LibraryLoadContext &
 	std::vector<JsonNode> ret(dataSize);// create storage for 256 objects
 	assert(dataSize == 256);
 
-	CLegacyConfigParser namesParser(TextPath::builtin("Data/ObjNames.txt"), *context.lib.modh);
+	CLegacyConfigParser namesParser(TextPath::builtin("Data/ObjNames.txt"), *context.lib.modh, CLegacyConfigParser::EFormat::TEXT);
 	for (size_t i=0; i<256; i++)
 	{
 		ret[i]["name"].String() = namesParser.readString();
@@ -141,7 +140,7 @@ std::vector<JsonNode> CObjectClassesHandler::loadLegacyData(LibraryLoadContext &
 	JsonNode cregen1;
 	JsonNode cregen4;
 
-	CLegacyConfigParser cregen1Parser(TextPath::builtin("data/crgen1"), *context.lib.modh);
+	CLegacyConfigParser cregen1Parser(TextPath::builtin("data/crgen1"), *context.lib.modh, CLegacyConfigParser::EFormat::TEXT);
 	do
 	{
 		JsonNode subObject;
@@ -150,7 +149,7 @@ std::vector<JsonNode> CObjectClassesHandler::loadLegacyData(LibraryLoadContext &
 	}
 	while(cregen1Parser.endLine());
 
-	CLegacyConfigParser cregen4Parser(TextPath::builtin("data/crgen4"), *context.lib.modh);
+	CLegacyConfigParser cregen4Parser(TextPath::builtin("data/crgen4"), *context.lib.modh, CLegacyConfigParser::EFormat::TEXT);
 	do
 	{
 		JsonNode subObject;
@@ -195,7 +194,7 @@ TObjectTypeHandler CObjectClassesHandler::loadSubObjectFromJson(LibraryLoadConte
 {
 	assert(!scope.empty());
 
-	if (settings["mods"]["validation"].String() != "off")
+	if (context.validation != EContentValidation::OFF)
 	{
 		size_t separator = identifier.find(':');
 
@@ -246,7 +245,7 @@ TObjectTypeHandler CObjectClassesHandler::loadSubObjectFromJson(LibraryLoadConte
 			context.lib.biomeHandler->addTemplate(context, "core", templ.second->stringID, templ.second);
 		}
 
-		createdObject->addTemplate(templ.second);
+		createdObject->addTemplate(context, templ.second);
 
 	}
 	legacyTemplates.erase(range.first, range.second);
@@ -309,7 +308,9 @@ std::unique_ptr<ObjectClass> CObjectClassesHandler::loadFromJson(LibraryLoadCont
 			loadSubObject(context, subData.second.getModScope(), subData.first, subData.second, newObject.get());
 	}
 
-	if (newObject->id == MapObjectID::MONOLITH_TWO_WAY)
+	if (newObject->id == MapObjectID::MONOLITH_TWO_WAY
+		|| newObject->id == MapObjectID::MONOLITH_ONE_WAY_ENTRANCE
+		|| newObject->id == MapObjectID::MONOLITH_ONE_WAY_EXIT)
 		generateExtraMonolithsForRMG(context, newObject.get());
 
 	return newObject;
@@ -345,8 +346,8 @@ void CObjectClassesHandler::loadSubObject(LibraryLoadContext & context, const st
 	for (auto & templ : config["templates"].Struct())
 		JsonUtils::inherit(templ.second, config["base"]);
 
-	if (settings["mods"]["validation"].String() != "off")
-		JsonUtils::validate(config, "vcmi:objectType", identifier);
+	if (context.validation != EContentValidation::OFF)
+		context.validator.validate(config, "vcmi:objectType", identifier);
 
 	loadSubObject(context, config.getModScope(), identifier, config, mapObjectTypes.at(ID.getNum()).get(), subID.getNum());
 }
@@ -357,20 +358,20 @@ void CObjectClassesHandler::removeSubObject(MapObjectID ID, MapObjectSubID subID
 	mapObjectTypes.at(ID.getNum())->objectTypeHandlers.at(subID.getNum()) = nullptr;
 }
 
-TObjectTypeHandler CObjectClassesHandler::getHandlerFor(MapObjectID type, MapObjectSubID subtype) const
+AObjectTypeHandler & CObjectClassesHandler::getHandlerFor(MapObjectID type, MapObjectSubID subtype) const
 {
 	try
 	{
 		if (mapObjectTypes.at(type.getNum()) == nullptr)
-			return mapObjectTypes.front()->objectTypeHandlers.front();
+			return *mapObjectTypes.front()->objectTypeHandlers.front();
 
 		auto subID = subtype.getNum();
 		if (type == Obj::PRISON || type == Obj::HERO_PLACEHOLDER || type == Obj::SPELL_SCROLL)
 			subID = 0;
-		auto result = mapObjectTypes.at(type.getNum())->objectTypeHandlers.at(subID);
+		const auto & result = mapObjectTypes.at(type.getNum())->objectTypeHandlers.at(subID);
 
 		if (result != nullptr)
-			return result;
+			return *result;
 	}
 	catch (std::out_of_range & e)
 	{
@@ -382,7 +383,7 @@ TObjectTypeHandler CObjectClassesHandler::getHandlerFor(MapObjectID type, MapObj
 	throw std::out_of_range(errorString);
 }
 
-TObjectTypeHandler CObjectClassesHandler::getHandlerFor(const CIdentifierStorage & identifiers, const std::string & scope, const std::string & type, const std::string & subtype) const
+AObjectTypeHandler & CObjectClassesHandler::getHandlerFor(const CIdentifierStorage & identifiers, const std::string & scope, const std::string & type, const std::string & subtype) const
 {
 	std::optional<si32> id = identifiers.getIdentifier(scope, "object", type);
 	if(id)
@@ -390,8 +391,8 @@ TObjectTypeHandler CObjectClassesHandler::getHandlerFor(const CIdentifierStorage
 		const auto & object = mapObjectTypes.at(id.value());
 		std::optional<si32> subID = identifiers.getIdentifier(scope, object->getJsonKey(), subtype);
 
-		if (subID)
-			return object->objectTypeHandlers.at(subID.value());
+		if (subID && object->objectTypeHandlers.at(subID.value()))
+			return *object->objectTypeHandlers.at(subID.value());
 	}
 
 	std::string objectType = type + "::" + subtype;
@@ -399,7 +400,7 @@ TObjectTypeHandler CObjectClassesHandler::getHandlerFor(const CIdentifierStorage
 	throw IdentifierResolutionException(objectType);
 }
 
-TObjectTypeHandler CObjectClassesHandler::getHandlerFor(CompoundMapObjectID compoundIdentifier) const
+AObjectTypeHandler & CObjectClassesHandler::getHandlerFor(CompoundMapObjectID compoundIdentifier) const
 {
 	return getHandlerFor(compoundIdentifier.primaryID, compoundIdentifier.secondaryID);
 }
@@ -512,6 +513,7 @@ void CObjectClassesHandler::generateExtraMonolithsForRMG(LibraryLoadContext & co
 		newPortal->subtype = portalVec.size(); //indexes must be unique, they are returned as a set
 		newPortal->blockVisit = portal->blockVisit;
 		newPortal->removable = portal->removable;
+		newPortal->visitableFromTop = portal->visitableFromTop;
 
 		portalVec.push_back(newPortal);
 
@@ -537,7 +539,7 @@ SObjectSounds CObjectClassesHandler::getObjectSounds(MapObjectID type, MapObject
 		subtype = 0;
 
 	if(mapObjectTypes.at(type.getNum()))
-		return getHandlerFor(type, subtype)->getSounds();
+		return getHandlerFor(type, subtype).getSounds();
 	else
 		return mapObjectTypes.front()->objectTypeHandlers.front()->getSounds();
 }

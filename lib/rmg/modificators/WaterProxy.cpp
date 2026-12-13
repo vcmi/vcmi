@@ -53,12 +53,11 @@ void WaterProxy::process()
 		assert(map.getTile(t).getTerrainID() == zone.getTerrainType());
 	}
 
-	// FIXME: Possible deadlock for 2 zones
-
 	auto areaPossible = zone.areaPossible();
 	for(const auto & z : map.getZones())
 	{
-		if(z.second->getId() == zone.getId())
+		// Only zones on this level; this also keeps water zones (one per level) from locking each other's areas
+		if(z.second->getId() == zone.getId() || z.second->getPos().z != zone.getPos().z)
 			continue;
 
 		auto secondArea = z.second->area();
@@ -165,7 +164,7 @@ RouteInfo WaterProxy::waterRoute(Zone & dst)
 			//Don't place shipyard or boats on the very small lake
 			if (lake.area.getTilesVector().size() < 25)
 			{
-				logGlobal->info("Skipping very small lake at zone %d", dst.getId());
+				logRmg->info("Skipping very small lake at zone %d", dst.getId());
 				continue;
 			}
 						
@@ -183,18 +182,18 @@ RouteInfo WaterProxy::waterRoute(Zone & dst)
 			{
 				if(placeShipyard(dst, lake, generator.getConfig().shipyardGuard, createRoad, result))
 				{
-					logGlobal->info("Shipyard successfully placed at zone %d", dst.getId());
+					logRmg->info("Shipyard successfully placed at zone %d", dst.getId());
 				}
 				else
 				{
-					logGlobal->warn("Shipyard placement failed, trying boat at zone %d", dst.getId());
+					logRmg->warn("Shipyard placement failed, trying boat at zone %d", dst.getId());
 					if(placeBoat(dst, lake, createRoad, result))
 					{
-						logGlobal->warn("Boat successfully placed at zone %d", dst.getId());
+						logRmg->warn("Boat successfully placed at zone %d", dst.getId());
 					}
 					else
 					{
-						logGlobal->error("Boat placement failed at zone %d", dst.getId());
+						logRmg->error("Boat placement failed at zone %d", dst.getId());
 					}
 				}
 			}
@@ -202,11 +201,11 @@ RouteInfo WaterProxy::waterRoute(Zone & dst)
 			{
 				if(placeBoat(dst, lake,  createRoad, result))
 				{
-					logGlobal->info("Boat successfully placed at zone %d", dst.getId());
+					logRmg->info("Boat successfully placed at zone %d", dst.getId());
 				}
 				else
 				{
-					logGlobal->error("Boat placement failed at zone %d", dst.getId());
+					logRmg->error("Boat placement failed at zone %d", dst.getId());
 				}
 			}
 		}
@@ -249,7 +248,7 @@ bool WaterProxy::placeBoat(Zone & land, const Lake & lake, bool createRoad, Rout
 	for(auto subObj : subObjects)
 	{
 		//making a temporary object
-		auto obj(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, subObj)->create(map.mapInstance->cb, nullptr));
+		auto obj(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, subObj).create(map.mapInstance->cb, nullptr));
 		if(auto testBoat = dynamic_cast<CGBoat *>(obj.get()))
 		{
 			if(testBoat->layer == EPathfindingLayer::SAIL)
@@ -260,7 +259,7 @@ bool WaterProxy::placeBoat(Zone & land, const Lake & lake, bool createRoad, Rout
 	if(sailingBoatTypes.empty())
 		return false;
 	
-	auto boat = std::dynamic_pointer_cast<CGBoat>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, *RandomGeneratorUtil::nextItem(sailingBoatTypes, zone.getRand()))->create(map.mapInstance->cb, nullptr));
+	auto boat = std::dynamic_pointer_cast<CGBoat>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, *RandomGeneratorUtil::nextItem(sailingBoatTypes, zone.getRand())).create(map.mapInstance->cb, nullptr));
 
 	rmg::Object rmgObject(boat);
 	rmgObject.setTemplate(zone.getTerrainType(), zone.getRand());
@@ -294,7 +293,7 @@ bool WaterProxy::placeBoat(Zone & land, const Lake & lake, bool createRoad, Rout
 		}
 
 		//try to place boat at water, create paths on water and land
-		auto path = manager->placeAndConnectObject(shipPositions, rmgObject, 4, false, true, ObjectManager::OptimizeType::NONE);
+		auto path = manager->placeAndConnectObject(shipPositions, rmgObject, 4, {.onlyStraight = true});
 		auto landPath = land.searchPath(boardingPosition, false);
 		if(!path.valid() || !landPath.valid())
 		{
@@ -324,12 +323,19 @@ bool WaterProxy::placeShipyard(Zone & land, const Lake & lake, si32 guard, bool 
 		return false;
 	
 	int subtype = chooseRandomAppearance(zone.getRand(), Obj::SHIPYARD, land.getTerrainType());
-	auto shipyard = std::dynamic_pointer_cast<CGShipyard>(LIBRARY->objtypeh->getHandlerFor(Obj::SHIPYARD, subtype)->create(map.mapInstance->cb, nullptr));
+	auto shipyard = std::dynamic_pointer_cast<CGShipyard>(LIBRARY->objtypeh->getHandlerFor(Obj::SHIPYARD, subtype).create(map.mapInstance->cb, nullptr));
 	shipyard->tempOwner = PlayerColor::NEUTRAL;
 	
 	rmg::Object rmgObject(shipyard);
 	rmgObject.setTemplate(land.getTerrainType(), zone.getRand());
 	bool guarded = manager->addGuard(rmgObject, guard);
+
+	std::vector<int3> offsets;
+	static_cast<const IBoatGenerator &>(*shipyard).getOutOffsets(offsets);
+	const auto isWaterTerrain = [this](const int3 & t)
+	{
+		return map.isOnMap(t) && map.getTile(t).isWater();
+	};
 	
 	auto waterAvailable = zone.areaForRoads();
 	waterAvailable.intersect(lake.area);
@@ -357,16 +363,20 @@ bool WaterProxy::placeShipyard(Zone & land, const Lake & lake, si32 guard, bool 
 		}
 		
 		//try to place shipyard close to boarding position and appropriate water access
-		auto path = manager->placeAndConnectObject(land.areaPossible().get(), rmgObject, [&rmgObject, &shipPositions, &boardingPosition](const int3 & tile)
+		auto path = manager->placeAndConnectObject(land.areaPossible().get(), rmgObject, [&rmgObject, &shipPositions, &boardingPosition, &offsets, &isWaterTerrain](const int3 & tile)
 		{
 			//Must only check the border of shipyard and not the added guard
 			rmg::Area shipyardOut = rmgObject.instances().front()->getBlockedArea().getBorderOutside();
 
-			if(!shipyardOut.contains(boardingPosition) || (shipyardOut * shipPositions).empty())
+			if(!shipyardOut.contains(boardingPosition))
+				return -1.f;
+
+			const int3 boatTile = predictBoatTile(offsets, rmgObject.instances().front()->getVisitablePosition(), isWaterTerrain);
+			if(!shipPositions.contains(boatTile))
 				return -1.f;
 			
 			return 1.0f;
-		}, guarded, true, ObjectManager::OptimizeType::NONE);
+		}, {.onlyStraight = true});
 		
 		//search path to boarding position
 		auto searchArea = land.areaPossible().get() - rmgObject.getArea();
@@ -374,12 +384,11 @@ bool WaterProxy::placeShipyard(Zone & land, const Lake & lake, si32 guard, bool 
 		pathToBoarding.connect(land.freePaths().get());
 		pathToBoarding.connect(path);
 		pathToBoarding = pathToBoarding.search(boardingPosition, false);
-		
-		//make sure shipyard places ship at position we defined
-		rmg::Area shipyardOutToBlock(rmgObject.getArea().getBorderOutside());
-		shipyardOutToBlock.intersect(waterAvailable);
-		shipyardOutToBlock.subtract(shipPositions);
-		shipPositions.subtract(shipyardOutToBlock);
+
+		const int3 boatTile = predictBoatTile(offsets, rmgObject.instances().front()->getVisitablePosition(), isWaterTerrain);
+		shipPositions.clear();
+		if(boatTile.isValid())
+			shipPositions.add(boatTile);
 		auto pathToBoat = zone.searchPath(shipPositions, true);
 		
 		if(!path.valid() || !pathToBoarding.valid() || !pathToBoat.valid())
@@ -398,11 +407,6 @@ bool WaterProxy::placeShipyard(Zone & land, const Lake & lake, si32 guard, bool 
 		info.water = shipPositions;
 		
 		manager->placeObject(rmgObject, guarded, true, createRoad);
-		
-		zone.areaPossible()->subtract(shipyardOutToBlock);
-		for(const auto & i : shipyardOutToBlock.getTilesVector())
-			if(map.isOnMap(i) && map.isPossible(i))
-				map.setOccupied(i, ETileType::BLOCKED);
 		
 		break;
 	}
@@ -424,4 +428,13 @@ char WaterProxy::dump(const int3 & t)
 	}
 	
 	return '~';
+}
+
+std::string WaterProxy::dumpLegend() const
+{
+	return "0-9 neighbour zone\n"
+		"= unused connection\n"
+		"~ water\n"
+		"? not in lake\n"
+		+ Modificator::dumpLegend();
 }

@@ -10,12 +10,15 @@
 #pragma once
 
 #include "CSelectionBase.h"
-#include "../Translator.h"
-#include "../../lib/mapping/CMapInfo.h"
-#include "../../lib/mapping/ScenarioListEntry.h"
+#include "../../lib/mapping/ScenarioList.h"
 #include "../../lib/filesystem/ResourcePath.h"
 
 class CMap;
+struct CPackForLobby;
+struct LobbyDelete;
+struct LobbyRequestScenarioList;
+struct LobbyScenarioList;
+struct ScenarioList;
 class CSlider;
 class CLabel;
 class CPicture;
@@ -32,18 +35,15 @@ enum ESortBy
 class ElementInfo
 {
 public:
-	/// Map or saved game, empty for folders and campaigns
+	/// Map, saved game or campaign, empty for folders
 	std::optional<ScenarioListEntry> entry;
-	/// Campaign with its header, null for folders, maps and saved games
-	std::shared_ptr<CMapInfo> campaignInfo;
-	/// Campaign entries outlive the tab that listed them, so each one keeps its own texts installed
-	std::vector<TranslatorOverlay> textOverlays;
 	std::string fileURI;
 	std::time_t lastWrite = 0;
 	std::string folderName = "";
 	std::string name = "";
 	bool isFolder = false;
 	bool isAutoSaveFolder = false;
+	ScenarioListEntry::EStatus status = ScenarioListEntry::EStatus::COMPATIBLE;
 };
 
 /// Class which handles map sorting by different criteria
@@ -85,23 +85,43 @@ class SelectionTab : public CIntObject
 
 	JsonNode campaignSets;
 
-	/// Installs the text overlays of newly parsed campaigns and fills in display names of new entries
-	void installTexts(size_t offset);
+	/// Fills in display names of new entries
+	void updateNames(size_t offset);
+	/// Returns true if campaign is listed in one of campaign sets
+	bool isInCampaignSet(const ScenarioListEntry & entry) const;
 
-	std::shared_ptr<ElementInfo> loadedElement;
-	std::shared_ptr<CMapInfo> loadedMapInfo;
-	/// Texts of the loaded map or save, needed by screens that show it without a round trip through the server, such as the save screen
-	std::optional<TranslatorOverlay> loadedTextOverlay;
+	void notifySelection(const std::shared_ptr<ElementInfo> & element) const;
 
-	/// Returns map info of a map, save or campaign, loaded once for the last requested element; null for folders or on error
-	std::shared_ptr<CMapInfo> loadMapInfo(const std::shared_ptr<ElementInfo> & element);
-	void notifySelection(const std::shared_ptr<ElementInfo> & element);
+	/// Called once the reply to the request sent to the server is applied, empty if no request is sent
+	std::function<void(const LobbyScenarioList &)> onListReceived;
+	/// False until list of the current mode is parsed or received
+	bool listLoaded = false;
+
+	/// Type of the list requested from the server for this tab
+	ScenarioListEntry::EType getListType() const;
+	/// Sends pack to which the server replies with a list, input of the screen is blocked until the reply
+	void sendAndAwaitList(const CPackForLobby & pack, std::function<void(const LobbyScenarioList &)> onReceived);
+	void sendListRequest(LobbyRequestScenarioList & request, std::function<void(const LobbyScenarioList &)> onReceived);
+	/// Deletes files on the server and keeps the selection if the selected file is still listed
+	void sendDelete(const LobbyDelete & pack);
+	void setScenarioList(const ScenarioList & list);
+	void finishToggleMode(bool restoreSelection);
+	/// Lists folder of the map or save last selected on the server and selects it
+	void requestLastSelection();
+	/// Selects file with this name if it is in the current folder
+	bool selectFileInCurrentFolder(const std::string & fname);
+	void selectFirstFile();
+	/// Returns false for files that can not be loaded with active mods or this version of VCMI
+	bool isSelectable(const ElementInfo & item) const;
+	/// Returns index of the first selectable item starting from index in the direction, or -1 if there is none
+	int findSelectable(int index, int direction) const;
 public:
 	std::vector<std::shared_ptr<ElementInfo>> allItems;
 	std::vector<std::shared_ptr<ElementInfo>> curItems;
 	std::string curFolder;
 	size_t selectionPos;
-	std::function<void(std::shared_ptr<CMapInfo>)> callOnSelect;
+	/// Called with the selected map, save or campaign, or with null if nothing is selected
+	std::function<void(const std::shared_ptr<ElementInfo> &)> callOnSelect;
 
 	ESortBy sortingBy;
 	ESortBy generalSortingBy;
@@ -116,7 +136,9 @@ public:
 
 	SelectionTab(ESelectionScreen Type);
 	void toggleMode();
-	void setCurrentFolder(std::string folder);
+	/// Lists folder, from the server for maps and saved games; onOpened is called once it is listed
+	void openFolder(const std::string & folder, const std::function<void()> & onOpened);
+	void onScenarioListReceived(const LobbyScenarioList & pack);
 
 	void clickReleased(const Point & cursorPosition) override;
 	void keyPressed(EShortcut key) override;
@@ -134,17 +156,18 @@ public:
 	void updateListItems();
 	int getLine() const;
 	int getLine(const Point & position) const;
-	bool selectFileName(std::string fname);
 	void selectNewestFile(bool skipAutosaves = false);
 	std::shared_ptr<ElementInfo> getSelectedElement() const;
-	std::shared_ptr<CMapInfo> getSelectedMapInfo();
+	/// Returns selected map, save or campaign in the form sent to the server
+	ScenarioSelection getSelection() const;
 	void setRequiredHumanPlayers(size_t players);
-	static void rememberSave(const std::string & savePath);
-	void rememberCurrentSelection();
 	void restoreLastSelection();
 	bool checkNameFilter(const std::string & fullstring) const;
 
 private:
+	/// Returns map, save or campaign of a list entry in the form sent to the server
+	static ScenarioSelection makeSelection(const ElementInfo & element);
+
 	std::shared_ptr<CPicture> background;
 	std::shared_ptr<CSlider> slider;
 	std::vector<std::shared_ptr<CButton>> buttonsSortBy;
@@ -163,26 +186,11 @@ private:
 
 	bool enableUiEnhancements;
 	std::shared_ptr<CButton> buttonCampaignSet;
-	std::unordered_set<ResourcePath> resourceFiles;
-	std::unordered_map<std::string, std::optional<bool>> folderCompatibility;
 
-	auto checkSubfolder(std::string path);
 	size_t getRequiredHumanPlayers() const;
 	bool isMapCompatibleWithLobbyPlayerCount(const ElementInfo & info) const;
-	bool isSaveCompatible(const ScenarioListEntry & entry, ELoadMode loadMode) const;
-	std::optional<bool> isFolderCompatible(const std::string & folderName, const std::vector<ResourcePath> & files);
-	static std::string getLastSaveSettingName();
-	bool openSaveDirectory(std::string folder);
-	void restoreLastSave();
-
-	bool isMapSupported(const ScenarioListEntry & entry) const;
-	void parseMaps(const std::unordered_set<ResourcePath> & files);
-	void parseCurrentFolder();
-	std::vector<ResourcePath> parseSaves(const std::unordered_set<ResourcePath> & files);
-	void parseCampaigns(const std::unordered_set<ResourcePath> & files);
-	std::unordered_set<ResourcePath> getFiles(std::string dirURI, EResType resType);
 	/// Absolute path of an entry, resolved on demand - too expensive to compute for every listed file
 	std::string getFullFileURI(const ElementInfo & item) const;
 
-	void handleUnsupportedSavegames(const std::vector<ResourcePath> & files);
+	void handleUnsupportedSavegames(const std::vector<std::string> & files);
 };

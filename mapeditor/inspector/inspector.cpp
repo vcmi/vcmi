@@ -35,7 +35,7 @@
 #include "playerselectionwidget.h"
 #include "../mapcontroller.h"
 #include "questguardwidget.h"
-#include "questwidget.h"
+#include "questsourcewidget.h"
 #include "rewardswidget.h"
 #include "scholarwidget.h"
 #include "shrinewidget.h"
@@ -160,9 +160,9 @@ void Initializer::initialize(CGHeroInstance * o)
 
 	if(o->ID == Obj::HERO)
 	{
-		for(auto const & t : LIBRARY->heroh->objects)
+		for(auto const & t : LIBRARY->heroh->getObjects())
 		{
-			if(t->heroClass->getId() == HeroClassID(o->subID))
+			if(t->getHeroClass()->getId() == HeroClassID(o->subID))
 			{
 				o->subID = t->getId();
 				break;
@@ -206,7 +206,7 @@ void Initializer::initialize(CGArtifact * o)
 	if(o->ID == Obj::SPELL_SCROLL)
 	{
 		std::vector<SpellID> out;
-		for(auto const & spell : LIBRARY->spellh->objects) //spellh size appears to be greater (?)
+		for(auto const & spell : LIBRARY->spellh->getObjects()) //spellh size appears to be greater (?)
 		{
 			if(LIBRARY->spellh->getDefaultAllowed().count(spell->id) != 0)
 			{
@@ -311,9 +311,9 @@ void Inspector::updateProperties(CGHeroPlaceholder * o)
 
 	{
 		auto * delegate = new InspectorDelegate;
-		for(int i = 0; i < LIBRARY->heroh->objects.size(); ++i)
+		for(int i = 0; i < LIBRARY->heroh->size(); ++i)
 		{
-			delegate->options.push_back({QObject::tr(LIBRARY->heroh->objects[i]->getNameTranslated().c_str()), QVariant::fromValue(LIBRARY->heroh->objects[i]->getId().getNum())});
+			delegate->options.push_back({QObject::tr((*LIBRARY->heroh)[i]->getNameTranslated().c_str()), QVariant::fromValue((*LIBRARY->heroh)[i]->getId().getNum())});
 		}
 		addProperty(QObject::tr("Hero type"), o->heroType.has_value() ? LIBRARY->heroh->getById(o->heroType.value())->getNameTranslated() : "", delegate, !type);
 	}
@@ -345,11 +345,11 @@ void Inspector::updateProperties(CGHeroInstance * o)
 	if(o->getHeroTypeID().hasValue() || o->ID == Obj::PRISON)
 	{ //Hero type
 		auto * delegate = new InspectorDelegate;
-		for(const auto & heroPtr : LIBRARY->heroh->objects)
+		for(const auto & heroPtr : LIBRARY->heroh->getObjects())
 		{
 			if(controller.map()->allowedHeroes.count(heroPtr->getId()) != 0)
 			{
-				if(o->ID == Obj::PRISON || heroPtr->heroClass->getIndex() == o->getHeroClassID())
+				if(o->ID == Obj::PRISON || heroPtr->getHeroClass()->getIndex() == o->getHeroClassID())
 				{
 					delegate->options.push_back({QObject::tr(heroPtr->getNameTranslated().c_str()), QVariant::fromValue(heroPtr->getIndex())});
 				}
@@ -404,7 +404,7 @@ void Inspector::updateProperties(CGArtifact * o)
 		if(spellId != SpellID::NONE)
 		{
 			auto * delegate = new InspectorDelegate;
-			for(auto const & spell : LIBRARY->spellh->objects)
+			for(auto const & spell : LIBRARY->spellh->getObjects())
 			{
 				if(controller.map()->allowedSpells.count(spell->id) != 0)
 					delegate->options.push_back({QObject::tr(spell->getNameTranslated().c_str()), QVariant::fromValue(int(spell->getId()))});
@@ -470,7 +470,8 @@ void Inspector::updateProperties(CGCreature * o)
 
 void Inspector::updateProperties(CRewardableObject * o)
 {
-	if(!o)
+	// quest sources get their reward edited as part of the quest (or have none at all)
+	if(!o || dynamic_cast<QuestSource *>(o))
 		return;
 
     BaseInspectorItemDelegate * delegate = nullptr;
@@ -492,11 +493,6 @@ void Inspector::updateProperties(CRewardableObject * o)
 		case MapObjectID::SHRINE_OF_MAGIC_THOUGHT:
 		{
 			delegate = new ShrineDelegate(controller, *o);
-			break;
-		}
-		case MapObjectID::SEER_HUT:
-		case MapObjectID::QUEST_GUARD:	//don't add a reward widget
-		{
 			break;
 		}
 		default:
@@ -526,26 +522,17 @@ void Inspector::updateProperties(CGEvent * o)
 
 void Inspector::updateProperties(QuestSource * o)
 {
-	if(!o)
+	// border guards and gates carry a fixed keymaster quest defined by their colour
+	if(!o || o->ID == MapObjectID::BORDERGUARD || o->ID == MapObjectID::BORDER_GATE)
 		return;
 
 	BaseInspectorItemDelegate * delegate = nullptr;
+	if(dynamic_cast<QuestGuard *>(o) || dynamic_cast<QuestGate *>(o))
+		delegate = new QuestGuardDelegate(controller, *o);
+	else
+		delegate = new QuestSourceDelegate(controller, *o);
 
-	switch(o->ID)
-	{
-		case MapObjectID::SEER_HUT:
-		{
-			delegate = new QuestDelegate(controller, *o);
-			break;
-		}
-		case MapObjectID::QUEST_GUARD:
-		{
-			delegate = new QuestGuardDelegate(controller, *(o->allQuestsEditor()[0].get()));
-			break;
-		}
-	}
-	if (delegate)
-		addProperty(QObject::tr("Quest"), PropertyEditorPlaceholder(), delegate, false);
+	addProperty(QObject::tr("Quest"), PropertyEditorPlaceholder(), delegate, false);
 }
 
 void Inspector::updateProperties()
@@ -561,8 +548,8 @@ void Inspector::updateProperties()
 
 	if(obj->ID != Obj::HERO_PLACEHOLDER && !dynamic_cast<CGHeroInstance*>(obj))
 	{
-		auto factory = LIBRARY->objtypeh->getHandlerFor(obj->ID, obj->subID);
-		addProperty(QObject::tr("IsStatic"), factory->isStaticObject());
+		auto & factory = LIBRARY->objtypeh->getHandlerFor(obj->ID, obj->subID);
+		addProperty(QObject::tr("IsStatic"), factory.isStaticObject());
 	}
 
 	addProperty(QObject::tr("Owner"), obj->tempOwner, new OwnerDelegate(controller), true);
@@ -697,6 +684,9 @@ void Inspector::setProperty(CGTownInstance * o, const QString & key, const QVari
 		o->setNameTextId(mapRegisterLocalizedString("map", *controller.map(),
 			TextIdentifier("town", o->instanceName, "name"), value.toString().toStdString()));
 
+	if(key == QObject::tr("Buildings"))
+		o->updateAppearance();
+
 	if(key == QObject::tr("Same as player"))
 		o->alignmentToPlayer = PlayerColor(value.toInt());
 
@@ -809,13 +799,13 @@ void Inspector::setProperty(CGHeroInstance * o, const QString & key, const QVari
 
 	if(key == QObject::tr("Hero type"))
 	{
-		for(auto const & t : LIBRARY->heroh->objects)
+		for(auto const & t : LIBRARY->heroh->getObjects())
 		{
 			if(t->getId() == value.toInt())
 				o->subID = value.toInt();
 		}
 		o->gender = o->getHeroType()->gender;
-		o->randomizeArmy(o->getHeroType()->heroClass->faction);
+		o->randomizeArmy(o->getHeroType()->getHeroClass()->faction);
 		updateProperties(); //updating other properties after change
 	}
 
@@ -825,6 +815,9 @@ void Inspector::setProperty(CGHeroInstance * o, const QString & key, const QVari
 		o->patrol.patrolRadius = radius;
 		o->patrol.patrolling = radius != CGHeroInstance::NO_PATROLLING;
 	}
+
+	if(o->ID == Obj::HERO && (key == QObject::tr("Gender") || key == QObject::tr("Hero type")))
+		o->updateAppearance();
 }
 
 void Inspector::setProperty(CGShipyard * o, const QString & key, const QVariant & value)

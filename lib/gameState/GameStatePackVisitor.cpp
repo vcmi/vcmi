@@ -11,6 +11,7 @@
 #include "GameStatePackVisitor.h"
 
 #include "CGameState.h"
+#include "HighScore.h"
 #include "TavernHeroesPool.h"
 
 #include "../CPlayerState.h"
@@ -273,6 +274,10 @@ void GameStatePackVisitor::visitFoWChange(FoWChange & pack)
 
 void GameStatePackVisitor::visitSetAvailableHero(SetAvailableHero & pack)
 {
+	bool returnsToPool = pack.roleID == TavernSlotRole::RETREATED || pack.roleID == TavernSlotRole::SURRENDERED;
+	if (returnsToPool && !gs.heroesPool->isHeroInPool(pack.hid))
+		gs.heroesPool->addHeroToPool(pack.hid);
+
 	gs.heroesPool->setHeroForPlayer(pack.player, pack.slotID, pack.hid, pack.army, pack.roleID, pack.replenishPoints);
 }
 
@@ -385,8 +390,21 @@ void GameStatePackVisitor::visitPlayerEndsGame(PlayerEndsGame & pack)
 				if (hero->tempOwner == pack.player)
 					crossoverHeroes.push_back(hero);
 
-			gs.getStartInfo()->campState->savePersistentVariables(gs.getMap());
-			gs.getStartInfo()->campState->setCurrentMapAsConquered(crossoverHeroes);
+			auto * campaign = gs.getStartInfo()->campState.get();
+			HeroTypeID enemyHeroType = campaign->getCampaign().scenario(*campaign->currentScenario()).enemyHeroCarriedOver;
+			if (enemyHeroType.hasValue())
+			{
+				// a defeated hero is in the hero pool, stripped of artifacts unless he retreated or surrendered
+				CGHeroInstance * enemyHero = gs.getMap().getHero(enemyHeroType);
+				if (!enemyHero)
+					enemyHero = gs.getMap().tryGetFromHeroPool(enemyHeroType);
+				if (enemyHero)
+					crossoverHeroes.push_back(enemyHero);
+			}
+
+			campaign->highscoreParameters.push_back(HighScore::prepareHighScores(&gs, pack.player, true));
+			campaign->savePersistentVariables(gs.getMap());
+			campaign->setCurrentMapAsConquered(crossoverHeroes);
 		}
 	}
 	else
@@ -496,8 +514,9 @@ void GameStatePackVisitor::visitRemoveObject(RemoveObject & pack)
 		beatenHero->tempOwner = PlayerColor::NEUTRAL; //no one owns beaten hero
 		auto beatenObject = gs.getMap().eraseObject(obj->id);
 
-		//return hero to the pool, so he may reappear in tavern
-		gs.heroesPool->addHeroToPool(beatenHero->getHeroTypeID());
+		// retreated or surrendered heroes are added back by SetAvailableHero that follows
+		if (gs.getSettings().getBoolean(EGameSettings::HEROES_HIRE_DEFEATED))
+			gs.heroesPool->addHeroToPool(beatenHero->getHeroTypeID());
 		gs.getMap().addToHeroPool(std::dynamic_pointer_cast<CGHeroInstance>(beatenObject));
 		return;
 	}
@@ -904,23 +923,23 @@ void GameStatePackVisitor::visitRebalanceStacks(RebalanceStacks & pack)
 				{
 					bool artifactIsLost = true;
 
-					if(srcHero)
+					for(auto * hero : {srcHero, dstHero})
 					{
-						auto dstSlot = ArtifactUtils::getArtBackpackPosition(srcHero, dstArt->getTypeId());
-						if (dstSlot != ArtifactPosition::PRE_FIRST)
+						if(!hero)
+							continue;
+
+						auto backpackSlot = ArtifactUtils::getArtBackpackPosition(hero, dstArt->getTypeId());
+						if (backpackSlot != ArtifactPosition::PRE_FIRST)
 						{
-							gs.getMap().moveArtifactInstance(*dstStack, ArtifactPosition::CREATURE_SLOT, *srcHero, dstSlot);
+							gs.getMap().moveArtifactInstance(*dstStack, ArtifactPosition::CREATURE_SLOT, *hero, backpackSlot);
 							artifactIsLost = false;
+							break;
 						}
 					}
 
 					if (artifactIsLost)
 					{
-						BulkEraseArtifacts ea;
-						ea.artHolder = dstHero->id;
-						ea.posPack.emplace_back(ArtifactPosition::CREATURE_SLOT);
-						ea.creature = dst.slot;
-						ea.visit(*this);
+						gs.getMap().removeArtifactInstance(*dstStack, ArtifactPosition::CREATURE_SLOT);
 						logNetwork->warn("Cannot move artifact! No free slots");
 					}
 					gs.getMap().moveArtifactInstance(*srcStack, ArtifactPosition::CREATURE_SLOT, *dstStack, ArtifactPosition::CREATURE_SLOT);
@@ -1189,9 +1208,7 @@ void GameStatePackVisitor::visitSetAvailableArtifacts(SetAvailableArtifacts & pa
 	if(pack.id != ObjectInstanceID::NONE)
 	{
 		if(auto * bm = dynamic_cast<CGBlackMarket *>(gs.getObjInstance(pack.id)))
-		{
 			bm->artifacts = pack.arts;
-		}
 		else
 		{
 			logNetwork->error("Wrong black market id!");
@@ -1351,7 +1368,10 @@ void GameStatePackVisitor::visitHeroLevelUp(HeroLevelUp & pack)
 {
 	auto * hero = gs.getHero(pack.heroId);
 	assert(hero);
+	// bonuses the hero hands on to other nodes are computed from its level when attached, as on owner change
+	hero->detachFromBonusSystem(gs);
 	hero->levelUp();
+	hero->attachToBonusSystem(gs);
 }
 
 void GameStatePackVisitor::visitCommanderLevelUp(CommanderLevelUp & pack)

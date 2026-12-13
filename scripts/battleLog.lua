@@ -1,6 +1,6 @@
 local BattleLog = {}
 
---- Battle log messages that several combat and spell scripts share.
+--- Battle log messages that several battle event and spell scripts share.
 
 --- Returns the creature name matching `count`, or the generic name when `victim` is nil.
 local function creatureName(victim, count)
@@ -52,9 +52,16 @@ end
 
 --- "<spell> does <n> damage", followed by the casualties it caused.
 function BattleLog.spellDamage(server, battle, spell, victim, damage, killed)
+	local textID = "core.genrltxt.376"
+	local replaceStrings = { spell:getNameTextID() }
+	if victim then
+		textID = "vcmi.battleWindow.log.damageToTarget.1"
+		table.insert(replaceStrings, creatureName(victim, victim:getCount()))
+	end
+
 	server:appendLog(battle, {
-		append         = { "core.genrltxt.376" },
-		replaceStrings = { spell:getNameTextID() },
+		append         = { textID },
+		replaceStrings = replaceStrings,
 		replaceNumbers = { damage }
 	})
 
