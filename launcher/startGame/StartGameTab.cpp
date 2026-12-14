@@ -214,11 +214,22 @@ void StartGameTab::refreshGameData()
 	const bool gameDataNeedsAttention = mergedDemoDataPresent || missingRequiredData;
 	ui->labelGameDataStatus->setVisible(gameDataNeedsAttention);
 	ui->labelGameDataStatusIcon->setVisible(gameDataNeedsAttention);
-	if (gameDataNeedsAttention)
+	if(gameDataNeedsAttention)
+	{
 		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/mod-update.png")));
-	ui->labelGameDataStatus->setText(mergedDemoDataPresent ? tr("Merged demo data") : (missingRequiredData ? tr("Attention required") : tr("Complete")));
+		ui->labelGameDataStatus->setText(mergedDemoDataPresent ? tr("Merged demo data") : tr("Attention required"));
+	}
+	QString gameDataDescription = tr("All required game data is available. You can update your mods or import additional files if needed.");
+	if(mergedDemoDataPresent)
+	{
+		gameDataDescription = tr("Install the full game to access all content.");
+	}
+	else if(missingRequiredData)
+	{
+		gameDataDescription = tr("Some game data is missing or unavailable.");
+	}
 	ui->labelGameDataStatus->setStyleSheet(gameDataNeedsAttention ? QStringLiteral("color: #a45b00;") : QStringLiteral("color: #16752b;"));
-	ui->labelGameDataDescription->setText(mergedDemoDataPresent ? tr("Install the full game to access all content.") : (missingRequiredData	? tr("Some game data is missing or unavailable.") : tr("All required game data is available. You can update your mods or import additional files if needed.")));
+	ui->labelGameDataDescription->setText(gameDataDescription);
 
 	ui->labelMissingCampaigns->setVisible(missingCampaigns);
 	ui->labelMissingFiles->setVisible(missingGameFiles);

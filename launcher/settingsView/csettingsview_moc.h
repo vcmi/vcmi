@@ -33,7 +33,9 @@ public:
 
 	void setCheckbuttonState(QToolButton * button, bool checked);
 	void updateCheckbuttonText(QToolButton * button);
+#ifdef VCMI_MOBILE
 	bool eventFilter(QObject * watched, QEvent * event) override;
+#endif
 
 public slots:
 	void fillValidResolutions();

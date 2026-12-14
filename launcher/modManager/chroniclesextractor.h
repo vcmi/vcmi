@@ -49,5 +49,5 @@ public:
 	};
 	int installChronicles(QStringList exe);
 
-	explicit ChroniclesExtractor(std::function<void(float percent)> cb = nullptr);
+	explicit ChroniclesExtractor(const std::function<void(float percent)> & cb = nullptr);
 };

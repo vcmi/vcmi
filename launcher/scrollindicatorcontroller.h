@@ -18,11 +18,9 @@ class ScrollIndicatorController final : public QObject
 public:
 	static void install(QScrollArea * scrollArea);
 
-protected:
-	bool eventFilter(QObject * watched, QEvent * event) override;
-
 private:
 	explicit ScrollIndicatorController(QScrollArea * scrollArea);
+	bool eventFilter(QObject * watched, QEvent * event) override;
 
 	QLabel * createIndicator(const QString & text);
 	void updateIndicators();

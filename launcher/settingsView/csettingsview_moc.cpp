@@ -637,9 +637,9 @@ void CSettingsView::updateSliderLabels()
 	ui->labelScalingCursor->setText(tr("Cursor scaling: %1%").arg(qRound(settings["video"]["cursorScalingFactor"].Float() * 100)));
 }
 
+#ifdef VCMI_MOBILE
 bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 {
-#ifdef VCMI_MOBILE
 	auto * slider = qobject_cast<QSlider *>(watched);
 	const bool isPress = event->type() == QEvent::MouseButtonPress;
 	const bool isMove = event->type() == QEvent::MouseMove;
@@ -671,10 +671,10 @@ bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 			return true;
 		}
 	}
-#endif
 
 	return QWidget::eventFilter(watched, event);
 }
+#endif
 
 void CSettingsView::setupCategoryNavigation()
 {

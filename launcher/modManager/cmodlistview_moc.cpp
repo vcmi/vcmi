@@ -1331,7 +1331,7 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 		ui->abortButton->setEnabled(false);
 
 		std::atomic<float> progress = 0.0f;
-		const int installerCount = static_cast<int>(exe.size());
+		const auto installerCount = static_cast<int>(exe.size());
 
 		Helper::keepScreenOn(true);
 

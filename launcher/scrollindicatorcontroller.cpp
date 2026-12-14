@@ -27,7 +27,7 @@ ScrollIndicatorController::ScrollIndicatorController(QScrollArea * scrollArea)
 	, downIndicator(createIndicator(QStringLiteral("\u25BC")))
 {
 	area->viewport()->installEventFilter(this);
-	auto * scrollBar = area->verticalScrollBar();
+	auto * const scrollBar = area->verticalScrollBar();
 	connect(scrollBar, &QScrollBar::rangeChanged, this, [this]() { updateIndicators(); });
 	connect(scrollBar, &QScrollBar::valueChanged, this, [this]() { updateIndicators(); });
 	QTimer::singleShot(0, this, [this]() { updateIndicators(); });
@@ -57,7 +57,7 @@ QLabel * ScrollIndicatorController::createIndicator(const QString & text)
 void ScrollIndicatorController::updateIndicators()
 {
 	static constexpr int horizontalOffset = 10;
-	auto * scrollBar = area->verticalScrollBar();
+	auto * const scrollBar = area->verticalScrollBar();
 	upIndicator->move(horizontalOffset, 1);
 	downIndicator->move(horizontalOffset, area->viewport()->height() - downIndicator->height() - 1);
 	upIndicator->setVisible(scrollBar->value() > scrollBar->minimum());

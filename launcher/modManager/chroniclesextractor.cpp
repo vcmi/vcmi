@@ -18,7 +18,7 @@
 #include "../innoextract.h"
 #include "../helper.h"
 
-ChroniclesExtractor::ChroniclesExtractor(std::function<void(float percent)> cb) :
+ChroniclesExtractor::ChroniclesExtractor(const std::function<void(float percent)> & cb) :
 	cb{cb}
 {
 }

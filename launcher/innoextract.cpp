@@ -159,7 +159,7 @@ QString Innoextract::getHashError(QString exeFile, QString binFile, QString exeF
 	QString foundKnown;
 	QString exeLang;
 	QString binLang;
-	auto find = [exeInfo, binInfo, installerType](const data & d)
+	auto find = [&](const data & d)
 	{
 		return d.type == installerType && ((!d.exe.empty() && d.exe == exeInfo.hash) || (!d.bin.empty() && d.bin == binInfo.hash));
 	};
