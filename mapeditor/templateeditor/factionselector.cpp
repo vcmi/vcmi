@@ -19,7 +19,7 @@
 
 FactionSelector::FactionSelector(QWidget * parent, std::set<FactionID> & factions) :
 	QDialog(parent),
-	ui(new Ui::FactionSelector),
+	ui(std::make_unique<Ui::FactionSelector>()),
 	factionsSelected(factions)
 {
 	ui->setupUi(this);
@@ -39,10 +39,7 @@ FactionSelector::FactionSelector(QWidget * parent, std::set<FactionID> & faction
 
 }
 
-FactionSelector::~FactionSelector()
-{
-	delete ui;
-}
+FactionSelector::~FactionSelector() = default;
 
 void FactionSelector::showFactionSelector(QWidget * parent, std::set<FactionID> & factions)
 {

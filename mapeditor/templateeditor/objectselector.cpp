@@ -29,7 +29,7 @@
 
 ObjectSelector::ObjectSelector(QWidget * parent, ObjectConfig & obj) :
 	QDialog(parent),
-	ui(new Ui::ObjectSelector),
+	ui(std::make_unique<Ui::ObjectSelector>()),
 	obj(obj),
 	advObjects(getAdventureMapItems())
 {
@@ -350,10 +350,7 @@ void ObjectSelector::getCustomObjects()
 	}
 }
 
-ObjectSelector::~ObjectSelector()
-{
-	delete ui;
-}
+ObjectSelector::~ObjectSelector() = default;
 
 void ObjectSelector::showObjectSelector(QWidget * parent, ObjectConfig & obj)
 {

@@ -8,8 +8,8 @@
  *
  */
 #pragma once
-#include <QWidget>
 
+#include "../StdInc.h"
 #include "../../lib/rmg/CRmgTemplate.h"
 
 Q_DECLARE_METATYPE(CompoundMapObjectID);
@@ -35,7 +35,7 @@ private slots:
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::ObjectSelector *ui;
+	std::unique_ptr<Ui::ObjectSelector> ui;
 
 	ObjectConfig & obj;
 	

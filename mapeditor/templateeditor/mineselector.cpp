@@ -23,7 +23,7 @@ auto resourcesToShow = std::vector<EGameResID>{EGameResID::GOLD, EGameResID::WOO
 
 MineSelector::MineSelector(QWidget * parent, std::map<GameResID, ui16> & mines) :
 	QDialog(parent),
-	ui(new Ui::MineSelector),
+	ui(std::make_unique<Ui::MineSelector>()),
 	minesSelected(mines)
 {
 	ui->setupUi(this);
@@ -51,10 +51,7 @@ MineSelector::MineSelector(QWidget * parent, std::map<GameResID, ui16> & mines) 
 
 }
 
-MineSelector::~MineSelector()
-{
-	delete ui;
-}
+MineSelector::~MineSelector() = default;
 
 void MineSelector::showMineSelector(QWidget * parent, std::map<GameResID, ui16> & mines)
 {

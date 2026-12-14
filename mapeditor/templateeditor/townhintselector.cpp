@@ -18,7 +18,7 @@ enum modes { UNKNOWN, LIKE_ZONE, NOT_LIKE_ZONE, RELATED_TO_ZONE_TERRAIN };
 
 TownHintSelector::TownHintSelector(QWidget * parent, std::vector<rmg::ZoneOptions::CTownHints> & townHints) :
 	QDialog(parent),
-	ui(new Ui::TownHintSelector),
+	ui(std::make_unique<Ui::TownHintSelector>()),
 	townHints(townHints)
 {
 	ui->setupUi(this);
@@ -111,10 +111,7 @@ TownHintSelector::TownHintSelector(QWidget * parent, std::vector<rmg::ZoneOption
 
 }
 
-TownHintSelector::~TownHintSelector()
-{
-	delete ui;
-}
+TownHintSelector::~TownHintSelector() = default;
 
 void TownHintSelector::showTownHintSelector(QWidget * parent, std::vector<rmg::ZoneOptions::CTownHints> & townHints)
 {

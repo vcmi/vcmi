@@ -8,7 +8,6 @@
  *
  */
 #pragma once
-#include <QWidget>
 
 #include "../StdInc.h"
 #include "../../lib/constants/EntityIdentifiers.h"
@@ -32,7 +31,7 @@ private slots:
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::FactionSelector *ui;
+	std::unique_ptr<Ui::FactionSelector> ui;
 
 	std::set<FactionID> & factionsSelected;
 };

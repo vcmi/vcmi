@@ -20,7 +20,7 @@
 
 TreasureSelector::TreasureSelector(QWidget * parent, std::vector<CTreasureInfo> & treasures) :
 	QDialog(parent),
-	ui(new Ui::TreasureSelector),
+	ui(std::make_unique<Ui::TreasureSelector>()),
 	treasures(treasures)
 {
 	ui->setupUi(this);
@@ -75,10 +75,7 @@ TreasureSelector::TreasureSelector(QWidget * parent, std::vector<CTreasureInfo> 
 
 }
 
-TreasureSelector::~TreasureSelector()
-{
-	delete ui;
-}
+TreasureSelector::~TreasureSelector() = default;
 
 void TreasureSelector::showTreasureSelector(QWidget * parent, std::vector<CTreasureInfo> & treasures)
 {

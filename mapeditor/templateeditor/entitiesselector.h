@@ -8,7 +8,6 @@
  *
  */
 #pragma once
-#include <QWidget>
 
 #include "../StdInc.h"
 #include "../../lib/constants/EntityIdentifiers.h"
@@ -34,7 +33,7 @@ private slots:
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::EntitiesSelector *ui;
+	std::unique_ptr<Ui::EntitiesSelector> ui;
 
 	EntityIds & entitiesSelected;
 };

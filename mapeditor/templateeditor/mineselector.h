@@ -8,7 +8,6 @@
  *
  */
 #pragma once
-#include <QWidget>
 
 #include "../StdInc.h"
 #include "../../lib/ResourceSet.h"
@@ -32,7 +31,7 @@ private slots:
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::MineSelector *ui;
+	std::unique_ptr<Ui::MineSelector> ui;
 
 	std::map<GameResID, ui16> & minesSelected;
 };

@@ -8,8 +8,8 @@
  *
  */
 #pragma once
-#include <QDialog>
 
+#include "../StdInc.h"
 #include "../../lib/rmg/CRmgTemplate.h"
 
 namespace Ui {
@@ -31,7 +31,7 @@ private slots:
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::TownHintSelector *ui;
+	std::unique_ptr<Ui::TownHintSelector> ui;
 
 	std::vector<rmg::ZoneOptions::CTownHints> & townHints;
 };

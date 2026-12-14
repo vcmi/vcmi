@@ -8,7 +8,6 @@
  *
  */
 #pragma once
-#include <QWidget>
 
 #include "../StdInc.h"
 #include "../../lib/rmg/CRmgTemplate.h"
@@ -32,7 +31,7 @@ private slots:
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::TreasureSelector *ui;
+	std::unique_ptr<Ui::TreasureSelector> ui;
 
 	std::vector<CTreasureInfo> & treasures;
 };

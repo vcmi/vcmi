@@ -63,7 +63,7 @@ using HandlerVariant = std::variant<
 
 EntitiesSelector::EntitiesSelector(QWidget * parent, EntityIds & entities) :
 	QDialog(parent),
-	ui(new Ui::EntitiesSelector),
+	ui(std::make_unique<Ui::EntitiesSelector>()),
 	entitiesSelected(entities)
 {
 	ui->setupUi(this);
@@ -100,10 +100,7 @@ EntitiesSelector::EntitiesSelector(QWidget * parent, EntityIds & entities) :
 
 }
 
-EntitiesSelector::~EntitiesSelector()
-{
-	delete ui;
-}
+EntitiesSelector::~EntitiesSelector() = default;
 
 void EntitiesSelector::showEntitiesSelector(QWidget * parent, EntityIds & entities)
 {
