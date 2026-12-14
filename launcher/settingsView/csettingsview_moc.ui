@@ -1382,7 +1382,7 @@ You can also change interface scaling while playing from Adventure Map settings.
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelReservedArea">
                    <property name="text">
-                    <string>Reserved screen area</string>
+                    <string notr="true">Reserved screen area</string>
                    </property>
                   </widget>
                  </item>
@@ -1450,7 +1450,7 @@ Enable this if the hardware cursor is missing or displayed incorrectly.</string>
                  <item row="3" column="0">
                   <widget class="QLabel" name="labelScalingCursor">
                    <property name="text">
-                    <string>Cursor scaling</string>
+                    <string notr="true">Cursor scaling</string>
                    </property>
                   </widget>
                  </item>
@@ -1589,7 +1589,7 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                  <item row="5" column="0">
                   <widget class="QLabel" name="labelScalingFont">
                    <property name="text">
-                    <string>Font scaling</string>
+                    <string notr="true">Font scaling</string>
                    </property>
                   </widget>
                  </item>
@@ -1722,7 +1722,7 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelMusicVolume">
                    <property name="text">
-                    <string>Music volume</string>
+                    <string notr="true">Music volume</string>
                    </property>
                   </widget>
                  </item>
@@ -1745,7 +1745,7 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelSoundVolume">
                    <property name="text">
-                    <string>Sound volume</string>
+                    <string notr="true">Sound volume</string>
                    </property>
                   </widget>
                  </item>
@@ -1890,7 +1890,7 @@ When disabled, VCMI respects Silent mode and mutes game audio.</string>
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelToleranceDistanceMouse">
                    <property name="text">
-                    <string>Mouse click tolerance</string>
+                    <string notr="true">Mouse click tolerance</string>
                    </property>
                   </widget>
                  </item>
@@ -2019,7 +2019,7 @@ When disabled, the cursor is placed directly under the touch point.</string>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelRelativeCursorSpeed">
                    <property name="text">
-                    <string>Relative pointer speed</string>
+                    <string notr="true">Relative pointer speed</string>
                    </property>
                   </widget>
                  </item>
@@ -2086,7 +2086,7 @@ When disabled, the cursor is placed directly under the touch point.</string>
                  <item row="4" column="0">
                   <widget class="QLabel" name="labelLongTouchDuration">
                    <property name="text">
-                    <string>Long touch duration</string>
+                    <string notr="true">Long touch duration</string>
                    </property>
                   </widget>
                  </item>
@@ -2121,7 +2121,7 @@ When disabled, the cursor is placed directly under the touch point.</string>
                  <item row="5" column="0">
                   <widget class="QLabel" name="labelToleranceDistanceTouch">
                    <property name="text">
-                    <string>Touch tap tolerance</string>
+                    <string notr="true">Touch tap tolerance</string>
                    </property>
                   </widget>
                  </item>
@@ -2200,7 +2200,7 @@ Enable the on-screen keyboard in Android settings to keep it visible in this sit
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelControllerSticksSensitivity">
                    <property name="text">
-                    <string>Sticks sensitivity</string>
+                    <string notr="true">Sticks sensitivity</string>
                    </property>
                   </widget>
                  </item>
@@ -2238,7 +2238,7 @@ Enable the on-screen keyboard in Android settings to keep it visible in this sit
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelControllerSticksAcceleration">
                    <property name="text">
-                    <string>Sticks acceleration</string>
+                    <string notr="true">Sticks acceleration</string>
                    </property>
                   </widget>
                  </item>
@@ -2278,7 +2278,7 @@ Higher values make the cursor move faster as the controller stick is pushed fart
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelToleranceDistanceController">
                    <property name="text">
-                    <string>Controller click tolerance</string>
+                    <string notr="true">Controller click tolerance</string>
                    </property>
                   </widget>
                  </item>

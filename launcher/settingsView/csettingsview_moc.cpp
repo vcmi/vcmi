@@ -193,6 +193,12 @@ void CSettingsView::fillValidAILibraries()
 	fillValidCombatAILibraries(ui->comboBoxNeutralAI, QString::fromStdString(aiSettings["combatNeutralAI"].String()));
 }
 
+static void loadSliderValue(QSlider * slider, int value)
+{
+	const QSignalBlocker blocker(slider);
+	slider->setValue(value);
+}
+
 void CSettingsView::loadSettings()
 {
 	ui->groupBoxUpdates->setVisible(UpdateChecker::isEnabled());
@@ -252,7 +258,7 @@ void CSettingsView::loadSettings()
 
 	ui->spinBoxFramerateLimit->setValue(settings["video"]["targetfps"].Float());
 	ui->spinBoxFramerateLimit->setDisabled(settings["video"]["vsync"].Bool());
-	ui->sliderReservedArea->setValue(std::round(settings["video"]["reservedWidth"].Float() * 100));
+	loadSliderValue(ui->sliderReservedArea, std::round(settings["video"]["reservedWidth"].Float() * 100));
 
 	ui->spinBoxNetworkPort->setValue(settings["server"]["localPort"].Integer());
 
@@ -279,17 +285,16 @@ void CSettingsView::loadSettings()
 	int downscalingFilterIndex = vstd::find_pos(downscalingFilterTypes, downscalingFilter);
 	ui->comboBoxDownscalingFilter->setCurrentIndex(downscalingFilterIndex);
 
-	ui->sliderMusicVolume->setValue(settings["general"]["music"].Integer());
-	ui->sliderSoundVolume->setValue(settings["general"]["sound"].Integer());
-	ui->sliderRelativeCursorSpeed->setValue(settings["general"]["relativePointerSpeedMultiplier"].Integer());
-	ui->sliderLongTouchDuration->setValue(settings["general"]["longTouchTimeMilliseconds"].Integer());
-	ui->slideToleranceDistanceMouse->setValue(settings["input"]["mouseToleranceDistance"].Integer());
+	loadSliderValue(ui->sliderMusicVolume, settings["general"]["music"].Integer());
+	loadSliderValue(ui->sliderSoundVolume, settings["general"]["sound"].Integer());
+	loadSliderValue(ui->sliderRelativeCursorSpeed, settings["general"]["relativePointerSpeedMultiplier"].Integer());
+	loadSliderValue(ui->sliderLongTouchDuration, settings["general"]["longTouchTimeMilliseconds"].Integer());
+	loadSliderValue(ui->slideToleranceDistanceMouse, settings["input"]["mouseToleranceDistance"].Integer());
 	ui->buttonHandleBackRightMouseButton->setChecked(settings["input"]["handleBackRightMouseButton"].Bool());
-	ui->sliderToleranceDistanceTouch->setValue(settings["input"]["touchToleranceDistance"].Integer());
-	ui->sliderToleranceDistanceController->setValue(settings["input"]["shortcutToleranceDistance"].Integer());
-	ui->sliderControllerSticksSensitivity->setValue(settings["input"]["controllerAxisSpeed"].Integer());
-	ui->sliderControllerSticksAcceleration->setValue(settings["input"]["controllerAxisScale"].Float() * 100);
-	updateSliderLabels();
+	loadSliderValue(ui->sliderToleranceDistanceTouch, settings["input"]["touchToleranceDistance"].Integer());
+	loadSliderValue(ui->sliderToleranceDistanceController, settings["input"]["shortcutToleranceDistance"].Integer());
+	loadSliderValue(ui->sliderControllerSticksSensitivity, settings["input"]["controllerAxisSpeed"].Integer());
+	loadSliderValue(ui->sliderControllerSticksAcceleration, qRound(settings["input"]["controllerAxisScale"].Float() * 100));
 	ui->lineEditGameLobbyHost->setText(QString::fromStdString(settings["lobby"]["hostname"].String()));
 	ui->spinBoxNetworkPortLobby->setValue(settings["lobby"]["port"].Integer());
 	ui->buttonVSync->setChecked(settings["video"]["vsync"].Bool());
@@ -344,14 +349,13 @@ void CSettingsView::loadToggleButtonSettings()
 	ui->sliderScalingCursor->setDisabled(cursorType == "software"); // Not supported
 	ui->labelScalingCursor->setDisabled(cursorType == "software"); // Not supported
 
-	int fontScalingPercentage = settings["video"]["fontScalingFactor"].Float() * 100;
-	ui->sliderScalingFont->setValue(fontScalingPercentage / 5);
-	ui->labelScalingFont->setText(tr("Font scaling: %1%").arg(fontScalingPercentage));
+	const int fontScalingPercentage = qRound(settings["video"]["fontScalingFactor"].Float() * 100);
+	loadSliderValue(ui->sliderScalingFont, fontScalingPercentage / 5);
 
-	int cursorScalingPercentage = settings["video"]["cursorScalingFactor"].Float() * 100;
-	ui->sliderScalingCursor->setValue(cursorScalingPercentage / 5);
-	ui->labelScalingCursor->setText(tr("Cursor scaling: %1%").arg(cursorScalingPercentage));
+	const int cursorScalingPercentage = qRound(settings["video"]["cursorScalingFactor"].Float() * 100);
+	loadSliderValue(ui->sliderScalingCursor, cursorScalingPercentage / 5);
 
+	updateSliderLabels();
 }
 
 void CSettingsView::fillValidResolutions()
@@ -629,8 +633,8 @@ void CSettingsView::updateSliderLabels()
 	ui->labelControllerSticksSensitivity->setText(tr("Sticks sensitivity: %1").arg(ui->sliderControllerSticksSensitivity->value()));
 	ui->labelControllerSticksAcceleration->setText(tr("Sticks acceleration: %1x").arg(ui->sliderControllerSticksAcceleration->value() / 100.0, 0, 'f', 2));
 	ui->labelToleranceDistanceController->setText(tr("Controller click tolerance: %1 px").arg(ui->sliderToleranceDistanceController->value()));
-	ui->labelScalingFont->setText(tr("Font scaling: %1%").arg(ui->sliderScalingFont->value() * 5));
-	ui->labelScalingCursor->setText(tr("Cursor scaling: %1%").arg(ui->sliderScalingCursor->value() * 5));
+	ui->labelScalingFont->setText(tr("Font scaling: %1%").arg(qRound(settings["video"]["fontScalingFactor"].Float() * 100)));
+	ui->labelScalingCursor->setText(tr("Cursor scaling: %1%").arg(qRound(settings["video"]["cursorScalingFactor"].Float() * 100)));
 }
 
 bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
@@ -932,7 +936,6 @@ void CSettingsView::changeEvent(QEvent *event)
 #endif
 		Languages::fillLanguages(ui->comboBoxLanguage, false);
 		loadToggleButtonSettings();
-		updateSliderLabels();
 	}
 	QWidget::changeEvent(event);
 }
@@ -1044,9 +1047,9 @@ void CSettingsView::on_spinBoxAutoSaveLimit_valueChanged(int arg1)
 
 void CSettingsView::on_sliderReservedArea_valueChanged(int arg1)
 {
-	ui->labelReservedArea->setText(tr("Reserved screen area: %1%").arg(arg1));
 	Settings node = settings.write["video"]["reservedWidth"];
 	node->Float() = float(arg1) / 100; // percentage -> ratio
+	updateSliderLabels();
 }
 
 void CSettingsView::on_comboBoxRendererType_currentTextChanged(const QString &)
@@ -1084,16 +1087,16 @@ void CSettingsView::on_comboBoxDownscalingFilter_currentIndexChanged(int index)
 
 void CSettingsView::on_sliderMusicVolume_valueChanged(int value)
 {
-	ui->labelMusicVolume->setText(tr("Music volume: %1%").arg(value));
 	Settings node = settings.write["general"]["music"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_sliderSoundVolume_valueChanged(int value)
 {
-	ui->labelSoundVolume->setText(tr("Sound volume: %1%").arg(value));
 	Settings node = settings.write["general"]["sound"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_buttonRelativeCursorMode_toggled(bool value)
@@ -1105,9 +1108,9 @@ void CSettingsView::on_buttonRelativeCursorMode_toggled(bool value)
 
 void CSettingsView::on_sliderRelativeCursorSpeed_valueChanged(int value)
 {
-	ui->labelRelativeCursorSpeed->setText(tr("Relative pointer speed: %1%").arg(value));
 	Settings node = settings.write["general"]["relativePointerSpeedMultiplier"];
 	node->Float() = value / 100.0;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_buttonHapticFeedback_toggled(bool value)
@@ -1119,30 +1122,30 @@ void CSettingsView::on_buttonHapticFeedback_toggled(bool value)
 
 void CSettingsView::on_sliderLongTouchDuration_valueChanged(int value)
 {
-	ui->labelLongTouchDuration->setText(tr("Long touch duration: %1 ms").arg(value));
 	Settings node = settings.write["general"]["longTouchTimeMilliseconds"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_slideToleranceDistanceMouse_valueChanged(int value)
 {
-	ui->labelToleranceDistanceMouse->setText(tr("Mouse click tolerance: %1 px").arg(value));
 	Settings node = settings.write["input"]["mouseToleranceDistance"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_sliderToleranceDistanceTouch_valueChanged(int value)
 {
-	ui->labelToleranceDistanceTouch->setText(tr("Touch tap tolerance: %1 px").arg(value));
 	Settings node = settings.write["input"]["touchToleranceDistance"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_sliderToleranceDistanceController_valueChanged(int value)
 {
-	ui->labelToleranceDistanceController->setText(tr("Controller click tolerance: %1 px").arg(value));
 	Settings node = settings.write["input"]["shortcutToleranceDistance"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_lineEditGameLobbyHost_textChanged(const QString & arg1)
@@ -1159,24 +1162,24 @@ void CSettingsView::on_spinBoxNetworkPortLobby_valueChanged(int arg1)
 
 void CSettingsView::on_sliderControllerSticksAcceleration_valueChanged(int value)
 {
-	ui->labelControllerSticksAcceleration->setText(tr("Sticks acceleration: %1x").arg(value / 100.0, 0, 'f', 2));
 	Settings node = settings.write["input"]["controllerAxisScale"];
 	node->Float() = value / 100.0;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_sliderControllerSticksSensitivity_valueChanged(int value)
 {
-	ui->labelControllerSticksSensitivity->setText(tr("Sticks sensitivity: %1").arg(value));
 	Settings node = settings.write["input"]["controllerAxisSpeed"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_sliderScalingFont_valueChanged(int value)
 {
 	int actualValuePercentage = value * 5;
-	ui->labelScalingFont->setText(tr("Font scaling: %1%").arg(actualValuePercentage));
 	Settings node = settings.write["video"]["fontScalingFactor"];
 	node->Float() = actualValuePercentage / 100.0;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_buttonFontAuto_clicked(bool checked)
@@ -1218,9 +1221,9 @@ void CSettingsView::on_buttonValidationFull_clicked(bool checked)
 void CSettingsView::on_sliderScalingCursor_valueChanged(int value)
 {
 	int actualValuePercentage = value * 5;
-	ui->labelScalingCursor->setText(tr("Cursor scaling: %1%").arg(actualValuePercentage));
 	Settings node = settings.write["video"]["cursorScalingFactor"];
 	node->Float() = actualValuePercentage / 100.0;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_buttonScalingAuto_toggled(bool checked)
