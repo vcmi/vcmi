@@ -983,13 +983,13 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 	if(removeSource)
 		QDir(path).removeRecursively();
 
-	if(!CModListView::isAnyDemoDataPresent())
-	{
-		if(getModView()->isModEnabled("roe-demo"))
-			getModView()->disableModByName("roe-demo");
+	if(!heroesDataUpdate(false))
+		return false;
 
+	// Synchronize data-dependent mods before offering the mod presets.
+	getModView()->reload();
+	if(!demoDataActive)
 		getModView()->doUninstallMod("demo-support", true);
-	}
 
 	return true;
 }
@@ -1144,8 +1144,7 @@ void FirstLaunchView::extractGogDataAsync(QString filePathBin, QString filePathE
 			return;
 
 		if(performCopyFlow(tempDir.path(), overlay.data(), true))
-			if(heroesDataUpdate(false))
-				activateTabModPreset();
+			activateTabModPreset();
 	});
 #endif
 }
@@ -1156,8 +1155,7 @@ void FirstLaunchView::copyHeroesData(const QString &path, bool removeSource)
 	overlay->raise();
 	auto work = [this, path, removeSource, overlay]() {
 		if(performCopyFlow(path, overlay, removeSource))
-			if(heroesDataUpdate(false))
-				activateTabModPreset();
+			activateTabModPreset();
 
 		overlay->deleteLater();
 	};
