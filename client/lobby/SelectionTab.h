@@ -71,7 +71,9 @@ class SelectionTab : public CIntObject
 
 		const int LABEL_POS_X = 184;
 
-		ListItem(Point position);
+		const bool useNarrowLayout;
+
+		ListItem(Point position, bool useNarrowLayout);
 		void updateItem(std::shared_ptr<ElementInfo> info = {}, bool selected = false);
 	};
 	std::vector<std::shared_ptr<ListItem>> listItems;
