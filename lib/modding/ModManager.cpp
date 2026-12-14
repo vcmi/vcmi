@@ -768,7 +768,7 @@ void ModManager::tryAddNewMods(ModDependenciesResolver & resolver, const TModLis
 	resolver.tryAddMods(newMods, *modsStorage);
 }
 
-void ModManager::tryEnableMods(const TModList & modList)
+bool ModManager::tryEnableMods(const TModList & modList, bool requireAll)
 {
 	TModList requiredActiveMods;
 
@@ -788,11 +788,38 @@ void ModManager::tryEnableMods(const TModList & modList)
 	tryAddNewMods(testResolver, getActiveMods());
 	tryAddNewMods(testResolver, getEnabledSubmodsFromPreset(modList, true));
 
-	for (const auto & modName : modList)
-		if (!vstd::contains(testResolver.getActiveMods(), modName))
-			logGlobal->error("Failed to enable mod '%s'! This may be caused by a recursive dependency!", modName);
+	for(const auto & modName : modList)
+	{
+		if(vstd::contains(testResolver.getActiveMods(), modName))
+			continue;
+
+		logGlobal->error("Failed to enable mod '%s'! This may be caused by a recursive dependency!", modName);
+		if(requireAll)
+			return false;
+	}
 
 	updatePreset(testResolver);
+	return true;
+}
+
+bool ModManager::tryChangeLanguage(const std::string & language, const TModID & translationMod)
+{
+	Settings preferredLanguage = settings.write["general"]["language"];
+	const auto previousLanguage = preferredLanguage->String();
+	preferredLanguage->String() = language;
+
+	try
+	{
+		if(tryEnableMods(translationMod.empty() ? TModList{} : TModList{translationMod}, true))
+			return true;
+	}
+	catch(const std::runtime_error & e)
+	{
+		logMod->warn("Could not activate translation mod '%s': %s", translationMod, e.what());
+	}
+
+	preferredLanguage->String() = previousLanguage;
+	return false;
 }
 
 ModSnapshot ModManager::createSnapshot(const JsonNode & requiredMods, bool exact) const

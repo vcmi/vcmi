@@ -903,24 +903,17 @@ void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
 		}
 	}
 
-	Settings node = settings.write["general"]["language"];
-	node->String() = selectedLanguage.toStdString();
+	if(!modView->tryChangeLanguage(selectedLanguage, installTranslation ? QString() : translationMod))
+	{
+		restoreCurrentLanguage();
+		QMessageBox::warning(this, tr("Language change failed"), tr("The translation mod could not be activated. The language was not changed."));
+		return;
+	}
 
 	if(installTranslation)
 	{
-		modView->setTranslationMod(QString());
 		mainWindow->switchToModsTab();
 		modView->doInstallMod(translationMod);
-	}
-	else if(modView->isModInstalled(translationMod) || translationMod.isEmpty())
-	{
-		if(!modView->setTranslationMod(translationMod))
-		{
-			node->String() = currentLanguage.toStdString();
-			restoreCurrentLanguage();
-			QMessageBox::warning(this, tr("Language change failed"), tr("The translation mod could not be activated. The language was not changed."));
-			return;
-		}
 	}
 
 	mainWindow->updateTranslation();

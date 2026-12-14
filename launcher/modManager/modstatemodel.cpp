@@ -111,6 +111,11 @@ double ModStateModel::getInstalledModSizeMegabytes(QString modName) const
 	return modManager->getInstalledModSizeMegabytes(modName.toStdString());
 }
 
+bool ModStateModel::tryChangeLanguage(const QString & language, const QString & translationMod)
+{
+	return modManager->tryChangeLanguage(language.toStdString(), translationMod.toStdString());
+}
+
 void ModStateModel::doEnableMods(QStringList modList)
 {
 	std::vector<std::string> stdList;
