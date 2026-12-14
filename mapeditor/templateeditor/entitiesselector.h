@@ -24,9 +24,10 @@ class EntitiesSelector : public QDialog
 	Q_OBJECT
 
 public:
-	explicit EntitiesSelector(EntityIds & entities);
+	explicit EntitiesSelector(QWidget * parent, EntityIds & entities);
+	~EntitiesSelector() override;
 
-	static void showEntitiesSelector(EntityIds & entities);
+	static void showEntitiesSelector(QWidget * parent, EntityIds & entities);
 
 private slots:
 	void on_buttonBoxResult_accepted();

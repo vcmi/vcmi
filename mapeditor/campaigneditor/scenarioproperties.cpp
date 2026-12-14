@@ -28,7 +28,8 @@
 #include "../../lib/constants/StringConstants.h"
 #include "../translator.h"
 
-ScenarioProperties::ScenarioProperties(std::shared_ptr<Campaign> campaign, CampaignScenarioID scenario, EditorCallback * cb):
+ScenarioProperties::ScenarioProperties(QWidget * parent, std::shared_ptr<Campaign> campaign, CampaignScenarioID scenario, EditorCallback * cb):
+	QDialog(parent),
 	ui(new Ui::ScenarioProperties),
 	campaign(campaign),
 	map(campaign->getMap(scenario, cb)),
@@ -128,8 +129,6 @@ ScenarioProperties::ScenarioProperties(std::shared_ptr<Campaign> campaign, Campa
 	heroSelection.emplace(HeroTypeID::CAMP_RANDOM, tr("Random").toStdString());
 
 	reloadMapRelatedUi();
-
-	show();
 }
 
 ScenarioProperties::~ScenarioProperties()
@@ -273,16 +272,14 @@ void ScenarioProperties::reloadEnableState()
 	ui->pushButtonStartingRemove->setEnabled(ui->tableWidgetStartingCrossover->rowCount() > 0 || ui->listWidgetStartingBonusOption->count() > 0);
 }
 
-bool ScenarioProperties::showScenarioProperties(std::shared_ptr<Campaign> campaign, CampaignScenarioID scenario, EditorCallback * cb)
+bool ScenarioProperties::showScenarioProperties(QWidget * parent, std::shared_ptr<Campaign> campaign, CampaignScenarioID scenario, EditorCallback * cb)
 {
 	if(!campaign || scenario == CampaignScenarioID::NONE)
 		return false;
 
-	auto * dialog = new ScenarioProperties(campaign, scenario, cb);
+	ScenarioProperties dialog(parent, campaign, scenario, cb);
 
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-
-	return dialog->exec() == QDialog::Accepted;
+	return dialog.exec() == QDialog::Accepted;
 }
 
 
@@ -385,7 +382,8 @@ void ScenarioProperties::on_buttonBox_clicked(QAbstractButton * button)
 
 		accept();
 	}
-	close();
+	else
+		reject();
 }
 
 void ScenarioProperties::on_pushButtonCreatureTypeAll_clicked()
@@ -413,7 +411,7 @@ void ScenarioProperties::on_pushButtonImport_clicked()
 	QFile file(filename);
 	
 	if (!file.open(QIODevice::ReadOnly)) {
-		QMessageBox::critical(nullptr, tr("Error"), tr("Could not open the file."));
+		QMessageBox::critical(this, tr("Error"), tr("Could not open the file."));
 		return;
 	}
 	
@@ -452,7 +450,7 @@ void ScenarioProperties::on_pushButtonExport_clicked()
 	QFile file(fileName);
 
 	if (!file.open(QIODevice::WriteOnly)) {
-		QMessageBox::critical(nullptr, tr("Error"), tr("Could not open the file."));
+		QMessageBox::critical(this, tr("Error"), tr("Could not open the file."));
 		return;
 	}
 
@@ -533,7 +531,7 @@ void ScenarioProperties::on_pushButtonStartingAdd_clicked()
 	{
 		CampaignBonus bonus = CampaignBonusSpell{ HeroTypeID(), SpellID() };
 
-		if(StartingBonus::showStartingBonus(PlayerColor(ui->comboBoxStartingBonusPlayerPosition->currentData().toInt()), map, bonus))
+		if(StartingBonus::showStartingBonus(this, PlayerColor(ui->comboBoxStartingBonusPlayerPosition->currentData().toInt()), map, bonus))
 		{
 			QListWidgetItem * item = new QListWidgetItem(StartingBonus::getBonusListTitle(bonus, map));
 			item->setData(Qt::UserRole, QVariant::fromValue(bonus));
@@ -551,7 +549,7 @@ void ScenarioProperties::on_pushButtonStartingEdit_clicked()
 		QListWidgetItem * item = selectedItems.takeFirst();
 
 		CampaignBonus bonus = item->data(Qt::UserRole).value<CampaignBonus>();
-		if(StartingBonus::showStartingBonus(PlayerColor(ui->comboBoxStartingBonusPlayerPosition->currentData().toInt()), map, bonus))
+		if(StartingBonus::showStartingBonus(this, PlayerColor(ui->comboBoxStartingBonusPlayerPosition->currentData().toInt()), map, bonus))
 		{
 			item->setText(StartingBonus::getBonusListTitle(bonus, map));
 			item->setData(Qt::UserRole, QVariant::fromValue(bonus));

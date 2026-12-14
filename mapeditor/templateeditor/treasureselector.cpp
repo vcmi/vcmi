@@ -18,7 +18,8 @@
 #include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/rmg/CRmgTemplate.h"
 
-TreasureSelector::TreasureSelector(std::vector<CTreasureInfo> & treasures) :
+TreasureSelector::TreasureSelector(QWidget * parent, std::vector<CTreasureInfo> & treasures) :
+	QDialog(parent),
 	ui(new Ui::TreasureSelector),
 	treasures(treasures)
 {
@@ -72,14 +73,17 @@ TreasureSelector::TreasureSelector(std::vector<CTreasureInfo> & treasures) :
 
 	ui->tableWidgetTreasures->resizeColumnsToContents();
 
-	show();
 }
 
-void TreasureSelector::showTreasureSelector(std::vector<CTreasureInfo> & treasures)
+TreasureSelector::~TreasureSelector()
 {
-	auto * dialog = new TreasureSelector(treasures);
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-	dialog->exec();
+	delete ui;
+}
+
+void TreasureSelector::showTreasureSelector(QWidget * parent, std::vector<CTreasureInfo> & treasures)
+{
+	TreasureSelector dialog(parent, treasures);
+	dialog.exec();
 }
 
 void TreasureSelector::on_buttonBoxResult_accepted()
@@ -94,10 +98,10 @@ void TreasureSelector::on_buttonBoxResult_accepted()
 		treasures.push_back(info);
 	}
 
-	close();
+	accept();
 }
 
 void TreasureSelector::on_buttonBoxResult_rejected()
 {
-	close();
+	reject();
 }

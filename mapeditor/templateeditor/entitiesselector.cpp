@@ -61,7 +61,8 @@ using HandlerVariant = std::variant<
     const CHeroHandler*
 >;
 
-EntitiesSelector::EntitiesSelector(EntityIds & entities) :
+EntitiesSelector::EntitiesSelector(QWidget * parent, EntityIds & entities) :
+	QDialog(parent),
 	ui(new Ui::EntitiesSelector),
 	entitiesSelected(entities)
 {
@@ -97,14 +98,17 @@ EntitiesSelector::EntitiesSelector(EntityIds & entities) :
 		fillListWidgetFromHandler(ui->listWidgetEntities, handlerPtr, entities);
 	}, handler);
 
-	show();
 }
 
-void EntitiesSelector::showEntitiesSelector(EntityIds & entities)
+EntitiesSelector::~EntitiesSelector()
 {
-	auto * dialog = new EntitiesSelector(entities);
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-	dialog->exec();
+	delete ui;
+}
+
+void EntitiesSelector::showEntitiesSelector(QWidget * parent, EntityIds & entities)
+{
+	EntitiesSelector dialog(parent, entities);
+	dialog.exec();
 }
 
 void EntitiesSelector::on_buttonBoxResult_accepted()
@@ -128,10 +132,10 @@ void EntitiesSelector::on_buttonBoxResult_accepted()
 		}
 	}
 
-	close();
+	accept();
 }
 
 void EntitiesSelector::on_buttonBoxResult_rejected()
 {
-	close();
+	reject();
 }

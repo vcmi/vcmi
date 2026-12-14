@@ -17,7 +17,8 @@
 #include "../../lib/GameLibrary.h"
 #include "../../lib/entities/faction/CTownHandler.h"
 
-FactionSelector::FactionSelector(std::set<FactionID> & factions) :
+FactionSelector::FactionSelector(QWidget * parent, std::set<FactionID> & factions) :
+	QDialog(parent),
 	ui(new Ui::FactionSelector),
 	factionsSelected(factions)
 {
@@ -36,14 +37,17 @@ FactionSelector::FactionSelector(std::set<FactionID> & factions) :
 		ui->listWidgetFactions->addItem(item);
 	}
 
-	show();
 }
 
-void FactionSelector::showFactionSelector(std::set<FactionID> & factions)
+FactionSelector::~FactionSelector()
 {
-	auto * dialog = new FactionSelector(factions);
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-	dialog->exec();
+	delete ui;
+}
+
+void FactionSelector::showFactionSelector(QWidget * parent, std::set<FactionID> & factions)
+{
+	FactionSelector dialog(parent, factions);
+	dialog.exec();
 }
 
 void FactionSelector::on_buttonBoxResult_accepted()
@@ -56,10 +60,10 @@ void FactionSelector::on_buttonBoxResult_accepted()
 			factionsSelected.insert(FactionID(item->data(Qt::UserRole).toInt()));
 	}
 
-	close();
+	accept();
 }
 
 void FactionSelector::on_buttonBoxResult_rejected()
 {
-	close();
+	reject();
 }

@@ -25,9 +25,10 @@ class ObjectSelector : public QDialog
 	Q_OBJECT
 
 public:
-	explicit ObjectSelector(ObjectConfig & obj);
+	explicit ObjectSelector(QWidget * parent, ObjectConfig & obj);
+	~ObjectSelector() override;
 
-	static void showObjectSelector(ObjectConfig & obj);
+	static void showObjectSelector(QWidget * parent, ObjectConfig & obj);
 
 private slots:
 	void on_buttonBoxResult_accepted();

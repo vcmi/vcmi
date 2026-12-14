@@ -22,9 +22,10 @@ class MineSelector : public QDialog
 	Q_OBJECT
 
 public:
-	explicit MineSelector(std::map<GameResID, ui16> & mines);
+	explicit MineSelector(QWidget * parent, std::map<GameResID, ui16> & mines);
+	~MineSelector() override;
 
-	static void showMineSelector(std::map<GameResID, ui16> & mines);
+	static void showMineSelector(QWidget * parent, std::map<GameResID, ui16> & mines);
 
 private slots:
 	void on_buttonBoxResult_accepted();

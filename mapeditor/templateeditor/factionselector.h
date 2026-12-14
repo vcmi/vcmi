@@ -22,9 +22,10 @@ class FactionSelector : public QDialog
 	Q_OBJECT
 
 public:
-	explicit FactionSelector(std::set<FactionID> & factions);
+	explicit FactionSelector(QWidget * parent, std::set<FactionID> & factions);
+	~FactionSelector() override;
 
-	static void showFactionSelector(std::set<FactionID> & factions);
+	static void showFactionSelector(QWidget * parent, std::set<FactionID> & factions);
 
 private slots:
 	void on_buttonBoxResult_accepted();

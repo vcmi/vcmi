@@ -16,7 +16,8 @@
 
 enum modes { UNKNOWN, LIKE_ZONE, NOT_LIKE_ZONE, RELATED_TO_ZONE_TERRAIN };
 
-TownHintSelector::TownHintSelector(std::vector<rmg::ZoneOptions::CTownHints> & townHints) :
+TownHintSelector::TownHintSelector(QWidget * parent, std::vector<rmg::ZoneOptions::CTownHints> & townHints) :
+	QDialog(parent),
 	ui(new Ui::TownHintSelector),
 	townHints(townHints)
 {
@@ -108,14 +109,17 @@ TownHintSelector::TownHintSelector(std::vector<rmg::ZoneOptions::CTownHints> & t
 	ui->tableWidgetTownHints->setColumnWidth(0, 300);
 	ui->tableWidgetTownHints->setColumnWidth(1, 150);
 
-	show();
 }
 
-void TownHintSelector::showTownHintSelector(std::vector<rmg::ZoneOptions::CTownHints> & townHints)
+TownHintSelector::~TownHintSelector()
 {
-	auto * dialog = new TownHintSelector(townHints);
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-	dialog->exec();
+	delete ui;
+}
+
+void TownHintSelector::showTownHintSelector(QWidget * parent, std::vector<rmg::ZoneOptions::CTownHints> & townHints)
+{
+	TownHintSelector dialog(parent, townHints);
+	dialog.exec();
 }
 
 void TownHintSelector::on_buttonBoxResult_accepted()
@@ -148,10 +152,10 @@ void TownHintSelector::on_buttonBoxResult_accepted()
 		townHints.push_back(hint);
 	}
 
-    close();
+	accept();
 }
 
 void TownHintSelector::on_buttonBoxResult_rejected()
 {
-    close();
+	reject();
 }
