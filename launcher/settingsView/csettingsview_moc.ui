@@ -2807,9 +2807,10 @@ This reduces connection security and should normally remain off.</string>
                  <item row="1" column="0" colspan="6">
                   <widget class="QLineEdit" name="lineEditRepositoryDefault">
                    <property name="toolTip">
-                    <string>Set the address of the primary mod repository index.
-
-Keep the default unless instructed to use another repository.</string>
+                    <string>Address of the default mod repository provided by VCMI.</string>
+                   </property>
+                   <property name="readOnly">
+                    <bool>true</bool>
                    </property>
                    <property name="text">
                     <string notr="true"/>

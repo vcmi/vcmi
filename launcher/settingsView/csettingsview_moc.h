@@ -61,7 +61,6 @@ private slots:
 	void on_buttonPhysicalKeyboardSettings_clicked();
 	void on_buttonRepositoryDefault_toggled(bool value);
 	void on_buttonRepositoryExtra_toggled(bool value);
-	void on_lineEditRepositoryDefault_textEdited(const QString &arg1);
 	void on_lineEditRepositoryExtra_textEdited(const QString &arg1);
 	void on_lineEditHttpProxy_textEdited(const QString &arg1);
 	void on_buttonHttpProxyHelp_clicked();

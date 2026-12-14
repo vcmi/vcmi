@@ -981,12 +981,6 @@ void CSettingsView::on_buttonRepositoryExtra_toggled(bool value)
 	updateCheckbuttonText(ui->buttonRepositoryExtra);
 }
 
-void CSettingsView::on_lineEditRepositoryDefault_textEdited(const QString &arg1)
-{
-	Settings node = settings.write["launcher"]["defaultRepositoryURL"];
-	node->String() = arg1.toStdString();
-}
-
 void CSettingsView::on_lineEditRepositoryExtra_textEdited(const QString &arg1)
 {
 	Settings node = settings.write["launcher"]["extraRepositoryURL"];
