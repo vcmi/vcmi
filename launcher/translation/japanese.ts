@@ -1251,7 +1251,7 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="147"/>
-        <source>MMAI (experimental)</source>
+        <source>MMAI</source>
         <translation type="unfinished">MMAI（実験的）</translation>
     </message>
     <message>

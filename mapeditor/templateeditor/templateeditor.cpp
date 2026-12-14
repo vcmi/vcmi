@@ -645,15 +645,7 @@ void TemplateEditor::saveContent()
 
 bool TemplateEditor::getAnswerAboutUnsavedChanges()
 {
-	if(unsaved)
-	{
-		auto sure = QMessageBox::question(this, tr("Confirmation"), tr("Unsaved changes will be lost, are you sure?"));
-		if(sure == QMessageBox::No)
-		{
-			return false;
-		}
-	}
-	return true;
+	return Helper::getAnswerAboutUnsavedChanges(this, unsaved);
 }
 
 void TemplateEditor::setTitle()

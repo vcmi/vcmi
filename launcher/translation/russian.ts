@@ -1273,7 +1273,7 @@ Fullscreen Exclusive Mode - the game will cover the entirety of your screen and 
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="147"/>
-        <source>MMAI (experimental)</source>
+        <source>MMAI</source>
         <translation>MMAI (экспериментальная)</translation>
     </message>
     <message>

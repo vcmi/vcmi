@@ -85,7 +85,7 @@ Qt list:
 	/Users/kambala/.conan2/p/qt46b5cdcdb5d90/p
 ```
 
-*Note 1*: if you installed Conan with `pipx`, then you need to use `$PIPX_HOME/venvs/conan/bin/python` instead of plain `python` to run the script.
+*Note 1*: if you installed Conan with `pipx`, then you need to use `$PIPX_HOME/venvs/conan/bin/python` (`$PIPX_HOME/venvs/conan/Scripts/python` on Windows) instead of plain `python` to run the script.
 
 *Note 2*: advanced users that use non-default storage path - the `core.cache:storage_path` Conan conf - can pass its value as the script parameter.
 
@@ -115,7 +115,7 @@ conan cache path "qt/5.15.19#c09b386296e2db74ef51abfd11164b41:2cd7f2703c27be0fc2
 
 #### Configure Qt Creator
 
-Now that you have NDK and Qt paths, it's time to configure the IDE. The guide is based on Qt Creator v20.0.2, UI may be different in other versions.
+Now that you have NDK and Qt paths, it's time to configure the IDE. The guide is based on Qt Creator v21, UI may be different in other versions.
 
 1. Open Qt Creator
 2. Go to Preferences -> SDKs
@@ -169,7 +169,11 @@ Finally everything's ready to build & run the project. In the bottom left select
 
 After the build Qt Creator may show dialog "Found some build errors in current task. Do you want to ignore them?" even when app was built successfully, so simply press Yes in such case.
 
-*Note*: you may also run CMake configure step in terminal and then open the build directory in Qt Creator. It will generate you a kit that you need to configure as described above in the *Configure Qt Creator* section (or use another working kit of course). You'll also need to go through steps 8-14 of *Configure project*, on step 10 there won't be *Build Android APK* build step and you'd need to add it and place before *Custom Process Step* created on step 9. And if you're using Conan before v2.35, you must also add `ANDROID_ABI` CMake parameter to *Projects* - *Build Settings* - *CMake* - *Initial Configuration*, the value can be found in `conan_toolchain.cmake`, e.g. `arm64-v8a`.
+*Note 1*: you may also run CMake configure step in terminal and then open the build directory in Qt Creator. It will generate you a kit that you need to configure as described above in the *Configure Qt Creator* section (or use another working kit of course). You'll also need to go through steps 8-14 of *Configure project*, on step 10 there won't be *Build Android APK* build step and you'd need to add it and place before *Custom Process Step* created on step 9.
+
+*Note 2*: if you're using Qt Creator before v21, you must apply commit c226d4d1885da9e83b96cf4e58c7690747d26f92 locally.
+
+*Note 3*: if you're using Conan before v2.35, you must also add `ANDROID_ABI` CMake parameter to *Projects* - *Build Settings* - *CMake* - *Initial Configuration*, the value can be found in `conan_toolchain.cmake`, e.g. `arm64-v8a`.
 
 ### Building from command line
 

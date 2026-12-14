@@ -60,13 +60,16 @@ set(editor_SRCS
 		campaigneditor/scenarioproperties.cpp
 		campaigneditor/startingbonus.cpp
 		campaigneditor/campaignview.cpp
-		androidfilepicker.cpp
 		editorfiledialog.cpp
 		maplayerselectiondialog.cpp
 )
+if(ANDROID)
+	list(APPEND editor_SRCS
+		androidfilepicker.cpp
+	)
+endif()
 if(ENABLE_TEMPLATE_EDITOR)
-	set(editor_SRCS
-		${editor_SRCS}
+	list(APPEND editor_SRCS
 		templateeditor/templateeditor.cpp
 		templateeditor/templateview.cpp
 		templateeditor/graphicelements/CardItem.cpp
@@ -146,12 +149,15 @@ set(editor_HEADERS
 		campaigneditor/scenarioproperties.h
 		campaigneditor/startingbonus.h
 		campaigneditor/campaignview.h
-		androidfilepicker.h
 		editorfiledialog.h
 )
+if(ANDROID)
+	list(APPEND editor_HEADERS
+		androidfilepicker.h
+	)
+endif()
 if(ENABLE_TEMPLATE_EDITOR)
-	set(editor_HEADERS
-		${editor_HEADERS}
+	list(APPEND editor_HEADERS
 		templateeditor/templateeditor.h
 		templateeditor/templateview.h
 		templateeditor/graphicelements/CardItem.h
@@ -210,8 +216,7 @@ set(editor_FORMS
 		campaigneditor/startingbonus.ui
 )
 if(ENABLE_TEMPLATE_EDITOR)
-	set(editor_FORMS
-		${editor_FORMS}
+	list(APPEND editor_FORMS
 		templateeditor/templateeditor.ui
 		templateeditor/entitiesselector.ui
 		templateeditor/factionselector.ui
@@ -315,7 +320,7 @@ set_target_properties(vcmieditor PROPERTIES AUTOMOC ON)
 set_target_properties(vcmieditor PROPERTIES AUTORCC ON)
 
 if(ENABLE_TRANSLATIONS)
-	if(TARGET Qt6::Core)
+	if(QT_VERSION_MAJOR GREATER_EQUAL 6)
 		set(_editor_res_prefix "/editor/${translationsDir}")
 		qt_add_translations(vcmieditor
 			TS_FILES ${editor_TS}
@@ -375,8 +380,8 @@ if(ANDROID)
 endif()
 if(ENABLE_TEMPLATE_EDITOR)
 	target_link_libraries(vcmieditor vcmi vcmiqt Qt${QT_VERSION_MAJOR}::Svg Qt${QT_VERSION_MAJOR}::Xml)
-	if(QT_VERSION_MAJOR EQUAL 6)
-		target_link_libraries(vcmieditor vcmi vcmiqt Qt6::SvgWidgets)
+	if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+		target_link_libraries(vcmieditor Qt${QT_VERSION_MAJOR}::SvgWidgets)
 	endif()
 endif()
 target_include_directories(vcmieditor

@@ -14,6 +14,7 @@
 #include "../mock/TinyMapGameTest.h"
 
 #include "../../lib/GameLibrary.h"
+#include "../../lib/IGameSettings.h"
 #include "../../lib/callback/EditorCallback.h"
 #include "../../lib/callback/GameRandomizer.h"
 #include "../../lib/campaign/CampaignState.h"
@@ -98,6 +99,19 @@ TEST(TinyH3MBuilderTest, HotaAllowedDifficulties)
 	EXPECT_EQ(allowed.closest(EMapDifficulty::HARD), EMapDifficulty::EXPERT);
 	EXPECT_EQ(allowed.closest(EMapDifficulty::IMPOSSIBLE), EMapDifficulty::EXPERT);
 	EXPECT_EQ(allowed.closest(EMapDifficulty::EXPERT), EMapDifficulty::EXPERT);
+}
+
+TEST(TinyH3MBuilderTest, HotaCombatRoundLimit)
+{
+	for(const int limit : {100, -1})
+	{
+		auto bytes = TinyH3M::TinyH3MBuilder(EMapFormat::HOTA)
+			.combatRoundLimit(limit)
+			.build();
+		auto loaded = loadMap(std::move(bytes));
+		ASSERT_NE(loaded.map, nullptr);
+		EXPECT_EQ(loaded.map->getSettings().getInteger(EGameSettings::COMBAT_MAX_ROUNDS), limit);
+	}
 }
 
 TEST(TinyH3MBuilderTest, EmptyROEFullLoad)

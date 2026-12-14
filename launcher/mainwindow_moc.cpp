@@ -75,8 +75,11 @@ MainWindow::MainWindow(QWidget * parent)
 	updateTranslation(); // load translation
 
 	ui->setupUi(this);
+
 	Helper::enableScrollBySwiping(ui->scrollAreaMainNavigation);
 	ScrollIndicatorController::install(ui->scrollAreaMainNavigation);
+
+	ui->setupView->setMainWindow(this);
 
 #ifndef VCMI_MOBILE
 	connect(qApp, &QGuiApplication::screenRemoved, this, [this](QScreen *)

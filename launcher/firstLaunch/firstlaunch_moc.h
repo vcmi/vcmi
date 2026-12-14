@@ -19,6 +19,7 @@ class FirstLaunchView;
 }
 
 class CModListView;
+class MainWindow;
 class ProgressOverlay;
 class QButtonGroup;
 
@@ -111,6 +112,7 @@ public:
 	explicit FirstLaunchView(QWidget * parent = nullptr);
 	~FirstLaunchView() override;
 
+	void setMainWindow(MainWindow * mainWindow_) { mainWindow = mainWindow_; }
 	void enterSetup(bool showGameData = false);
 
 	// Tab Heroes III Data
@@ -166,4 +168,5 @@ private slots:
 
 private:
 	std::unique_ptr<Ui::FirstLaunchView> ui;
+	MainWindow * mainWindow;
 };

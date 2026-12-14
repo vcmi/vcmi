@@ -229,7 +229,7 @@ See [`docs/developers/Code_Structure.md`](docs/developers/Code_Structure.md) for
 - **AI/** - AI modules, each built as a static archive and linked into the `vcmi` facade. They are constructed by name through `AIFactory` in `lib/callback/AIFactory.h`; there is no dynamic library loading.
   - **BattleAI/** - combat AI (default)
   - **Nullkiller2/** - Modern adventure map AI (default)
-  - **MMAI/** - Machine-learning-based combat AI (experimental)
+  - **MMAI/** - Machine-learning-based combat AI
   - **StupidAI/** - Minimal combat AI for neutral/passive players
   - **EmptyAI/** - Stub AI (no-op, used for testing)
 

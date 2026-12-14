@@ -213,6 +213,12 @@ TinyH3MBuilder & TinyH3MBuilder::hotaVersion(uint32_t version)
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::combatRoundLimit(int32_t limit)
+{
+	mapCombatRoundLimit = limit;
+	return *this;
+}
+
 TinyH3MBuilder & TinyH3MBuilder::playerActive(PlayerColor color)
 {
 	playerEnabled.at(color.getNum()) = true;
@@ -1010,7 +1016,7 @@ void TinyH3MBuilder::writeMapOptions(TinyH3MWriter & w) const
 	if(features.levelHOTA1)
 		w.writeInt32(0);    // combinedArtifactsCount = none banned (no bitmask bytes follow)
 	if(features.levelHOTA3)
-		w.writeInt32(-1);   // roundLimit = no limit
+		w.writeInt32(mapCombatRoundLimit);
 	if(features.levelHOTA5)
 	{
 		for(int i = 0; i < PlayerColor::PLAYER_LIMIT_I; ++i)
