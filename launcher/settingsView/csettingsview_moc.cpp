@@ -15,6 +15,7 @@
 #include "configeditordialog_moc.h"
 
 #include "../modManager/cmodlistview_moc.h"
+#include "../EnhancedMessageBox.h"
 #include "../updates/UpdateChecker.h"
 #include "../helper.h"
 #include "../scrollindicatorcontroller.h"
@@ -863,11 +864,10 @@ void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
 	if(translationMod.isEmpty())
 	{
 		if(translationRequired)
-		{
-			QMessageBox::warning(this, tr("Translation unavailable"), tr("A game translation for %1 is not available. The language was not changed.").arg(languageName));
-			restoreCurrentLanguage();
-			return;
-		}
+			EnhancedMessageBox::warning(this, tr("Translation unavailable"), tr(
+				"<p>A game translation for <b>%1</b> is not available.</p>"
+				"<p>The launcher language will be changed, but the game may remain untranslated or only partially translated.</p>"
+			).arg(languageName.toHtmlEscaped()));
 	}
 	else if(!modView->isModEnabled(translationMod))
 	{
@@ -875,30 +875,34 @@ void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
 		{
 			QString prompt;
 			if(translationRequired)
-				prompt = tr("Changing the language to %1 requires downloading its translation mod. Download it now?").arg(languageName);
+				prompt = tr(
+					"<p>A translation mod is available for <b>%1</b>.</p>"
+					"<p><b>Installing it is recommended</b> to translate the game as completely as possible.</p>"
+					"<p>You can continue without it, but the game may remain untranslated or only partially translated.</p>"
+					"<p><br>Download and install it now?</p>"
+				).arg(languageName.toHtmlEscaped());
 			else
-				prompt = tr("An optional translation package for %1 is available. It includes fixes and improvements not present in the original game data. Download it now? You can continue without it.").arg(languageName);
+				prompt = tr(
+					"<p>An optional translation package is available for <b>%1</b>.</p>"
+					"<p>It includes text corrections, expanded translations and other language improvements not present in the original game data.</p>"
+					"<p>You can continue without it.</p>"
+					"<p><br>Download and install it now?</p>"
+				).arg(languageName.toHtmlEscaped());
 
-			auto answer = QMessageBox::question(this, tr("Install translation"), prompt, QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+			auto answer = EnhancedMessageBox::choose(this, tr("Install translation"), prompt, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::Yes);
 
-			if(answer == QMessageBox::Yes)
+			if(answer == QDialogButtonBox::Yes)
 				installTranslation = true;
-			else if(translationRequired)
-			{
-				restoreCurrentLanguage();
-				return;
-			}
 			else
 				translationMod.clear();
 		}
 		else if(!modView->isModInstalled(translationMod))
 		{
 			if(translationRequired)
-			{
-				QMessageBox::warning(this, tr("Translation unavailable"), tr("The translation mod required for %1 is not available. The language was not changed.").arg(languageName));
-				restoreCurrentLanguage();
-				return;
-			}
+				EnhancedMessageBox::warning(this, tr("Translation unavailable"), tr(
+					"<p>The translation mod for <b>%1</b> is not available.</p>"
+					"<p>The launcher language will be changed, but the game may remain untranslated or only partially translated.</p>"
+				).arg(languageName.toHtmlEscaped()));
 			translationMod.clear();
 		}
 	}
@@ -906,7 +910,7 @@ void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
 	if(!modView->tryChangeLanguage(selectedLanguage, installTranslation ? QString() : translationMod))
 	{
 		restoreCurrentLanguage();
-		QMessageBox::warning(this, tr("Language change failed"), tr("The translation mod could not be activated. The language was not changed."));
+		EnhancedMessageBox::warning(this, tr("Language change failed"), tr("The translation mod could not be activated. The language was not changed."));
 		return;
 	}
 

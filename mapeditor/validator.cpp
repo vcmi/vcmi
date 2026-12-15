@@ -324,7 +324,7 @@ void Validator::showValidationResults(const CMap * map)
 
 	for(auto const & issue : Validator::validate(map))
 	{
-		auto * item = new QListWidgetItem(QIcon(issue.critical ? ":/icons/mod-delete.png" : ":/icons/mod-update.png"),
+		auto * item = new QListWidgetItem(QIcon(issue.critical ? ":/icons/mod-delete.png" : ":/icons/dialog-warning.png"),
 			issue.message, ui->listWidget);
 
 		ui->listWidget->addItem(item);

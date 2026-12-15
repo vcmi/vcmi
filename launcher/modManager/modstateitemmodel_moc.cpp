@@ -107,7 +107,7 @@ QVariant ModStateItemModel::getIcon(const ModState & mod, int field) const
 	static const QString iconDownload = ":/icons/mod-download.png";
 	static const QString iconEnabled = ":/icons/mod-enabled.png";
 	static const QString iconEnabledSubmod = ":/icons/submod-enabled.png";
-	static const QString iconUpdate = ":/icons/mod-update.png";
+	static const QString iconUpdate = ":/icons/dialog-warning.png";
 
 	if (field == ModFields::STATUS_ENABLED)
 	{

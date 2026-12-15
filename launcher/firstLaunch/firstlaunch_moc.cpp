@@ -21,7 +21,7 @@
 #include "../../lib/filesystem/Filesystem.h"
 #include "../../vcmiqt/MessageBox.h"
 #include "../helper.h"
-#include "../ScrollableMessageBox.h"
+#include "../EnhancedMessageBox.h"
 #include "../languages.h"
 #include "../innoextract.h"
 #include "../demo.h"
@@ -178,7 +178,7 @@ void FirstLaunchView::on_pushButtonDataSearchHelp_clicked()
 		"<p>When valid game data is found, the wizard enables <b>Next</b>.</p>"
 	);
 
-	ScrollableMessageBox::information(this, tr("Manual import"), message);
+	EnhancedMessageBox::information(this, tr("Manual import"), message);
 }
 
 void FirstLaunchView::on_pushButtonDataUserOpen_clicked()
@@ -207,7 +207,7 @@ void FirstLaunchView::on_pushButtonDataDetectedHelp_clicked()
 		"maps, campaigns and music into the VCMI user data directory. The detected installation and its files are not changed.</p>"
 	).arg(detectedHeroesInstallPath.toHtmlEscaped(), detectedHeroesInstallSource, detectedHeroesInstallEdition);
 
-	ScrollableMessageBox::information(this, tr("Detected Heroes III installation"), message);
+	EnhancedMessageBox::information(this, tr("Detected Heroes III installation"), message);
 }
 
 void FirstLaunchView::on_pushButtonDataCopy_clicked()
@@ -235,7 +235,7 @@ void FirstLaunchView::on_pushButtonDataCopyHelp_clicked()
 		"</ul>"
 		"<p>You can select either the main game folder or its <b>Data</b> folder. If you select <b>Data</b>, "
 		"VCMI also imports the neighboring <b>Maps</b> and <b>Mp3</b> folders when they are present.</p>"
-		"<p><b>Two-CD editions</b></p>"
+		"<p><b>Two‑CD editions</b></p>"
 		"<p>This option cannot import the two raw discs directly. First use the installer on CD 1 to create one game folder. "
 		"Then open the <code>Heroes3/Data</code> folder on CD 2 and copy these files into the <b>Data</b> folder of that installation:</p>"
 		"<ul>"
@@ -245,7 +245,7 @@ void FirstLaunchView::on_pushButtonDataCopyHelp_clicked()
 		"<p>After both discs have been combined, select the prepared main game folder here.</p>"
 	);
 
-	ScrollableMessageBox::information(this, tr("Existing game installation"), message);
+	EnhancedMessageBox::information(this, tr("Existing game installation"), message);
 }
 
 void FirstLaunchView::on_pushButtonGogInstall_clicked()
@@ -280,7 +280,7 @@ void FirstLaunchView::on_pushButtonGogHelp_clicked()
 		"<p>You can <a href=\"https://www.gog.com/en/game/heroes_of_might_and_magic_3_complete_edition\">buy Heroes of Might and Magic III Complete on GOG.com</a>.</p>"
 	).arg(installerLanguageName, downloadBase);
 
-	ScrollableMessageBox::information(this, tr("GOG offline installer"), message);
+	EnhancedMessageBox::information(this, tr("GOG offline installer"), message);
 }
 
 void FirstLaunchView::on_pushButtonDemo_clicked()
@@ -301,7 +301,7 @@ void FirstLaunchView::on_pushButtonDemoHelp_clicked()
 		"It uses the official Linux demo released by Loki Software on January 26, 2000 and is based on Heroes of Might and Magic III: The Restoration of Erathia.</p>"
 		"<p><b>Available content</b></p>"
 		"<ul>"
-		"<li>One single-player scenario: <b>Dead and Buried</b></li>"
+		"<li>One single‑player scenario: <b>Dead and Buried</b></li>"
 		"</ul>"
 		"<p><b>Limitations</b></p>"
 		"<ul>"
@@ -314,7 +314,7 @@ void FirstLaunchView::on_pushButtonDemoHelp_clicked()
 		"You do not need to reinstall VCMI.</p>"
 	);
 
-	ScrollableMessageBox::information(this, tr("Free demo"), message);
+	EnhancedMessageBox::information(this, tr("Free demo"), message);
 }
 
 void FirstLaunchView::onInstallFinished()
@@ -1187,7 +1187,7 @@ void FirstLaunchView::loadModPresets()
 		{
 			"hota",
 			QT_TRANSLATE_NOOP("FirstLaunchView", "Horn of the Abyss"),
-			QT_TRANSLATE_NOOP("FirstLaunchView", "A polished fan-made expansion that adds Cove, Factory and Bulwark towns, new campaigns, heroes, artifacts, map objects, Interference and Runes skills, balance fixes and new terrains while staying faithful to Heroes III")
+			QT_TRANSLATE_NOOP("FirstLaunchView", "A polished fan‑made expansion that adds Cove, Factory and Bulwark towns, new campaigns, heroes, artifacts, map objects, Interference and Runes skills, balance fixes and new terrains while staying faithful to Heroes III")
 		},
 		{
 			"wake-of-gods",
@@ -1197,7 +1197,7 @@ void FirstLaunchView::loadModPresets()
 		{
 			"tides-of-war",
 			QT_TRANSLATE_NOOP("FirstLaunchView", "Tides of War"),
-			QT_TRANSLATE_NOOP("FirstLaunchView", "A feature-rich expansion that broadens gameplay with an alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells")
+			QT_TRANSLATE_NOOP("FirstLaunchView", "A feature‑rich expansion that broadens gameplay with an alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells")
 		},
 		{
 			"fallen-of-the-depth",
@@ -1207,7 +1207,7 @@ void FirstLaunchView::loadModPresets()
 		{
 			"tears-of-ashan",
 			QT_TRANSLATE_NOOP("FirstLaunchView", "Tears of Ashan"),
-			QT_TRANSLATE_NOOP("FirstLaunchView", "A fan-made expansion inspired by Heroes V that adds alternate creature upgrades, Light and Dark Magic, Gating, a higher secondary skill cap and redesigned Conflux gameplay to Heroes III")
+			QT_TRANSLATE_NOOP("FirstLaunchView", "A fan‑made expansion inspired by Heroes V that adds alternate creature upgrades, Light and Dark Magic, Gating, a higher secondary skill cap and redesigned Conflux gameplay to Heroes III")
 		}
 	};
 }
@@ -1215,7 +1215,6 @@ void FirstLaunchView::loadModPresets()
 void FirstLaunchView::createModPresetWidgets()
 {
 	requiredPresetGroup = std::make_unique<QButtonGroup>();
-	requiredTranslationGroup = std::make_unique<QButtonGroup>();
 	int row = 2;
 	for(auto & preset : modPresets)
 	{
@@ -1267,19 +1266,13 @@ void FirstLaunchView::updateModPresetTexts()
 void FirstLaunchView::modPresetUpdate()
 {
 	bool translationExists = !findTranslationModName().isEmpty();
-	auto * mainWindow = dynamic_cast<MainWindow *>(QApplication::activeWindow());
-	const bool nativeLanguage = mainWindow && mainWindow->getTranslationStatus() == ETranslationStatus::NATIVE_LANGUAGE;
-	if(nativeLanguage)
-		requiredTranslationGroup->removeButton(ui->buttonPresetLanguage);
-	else
-	{
+	const bool nativeLanguage = mainWindow->getTranslationStatus() == ETranslationStatus::NATIVE_LANGUAGE;
+	if(!nativeLanguage)
 		ui->buttonPresetLanguage->setChecked(true);
-		requiredTranslationGroup->addButton(ui->buttonPresetLanguage);
-	}
 
 	ui->labelPresetLanguageDescr->setVisible(translationExists);
 	ui->buttonPresetLanguage->setVisible(translationExists);
-	ui->labelPresetLanguageDescr->setText(nativeLanguage ? tr("Installs an improved version of your existing Heroes III translation with text corrections, expanded translations and other language improvements") : tr("Play Heroes III in your preferred language"));
+	ui->labelPresetLanguageDescr->setText(nativeLanguage ? tr("Installs an improved version of your existing Heroes III translation with text corrections, expanded translations and other language improvements") : tr("Translates Heroes III into your preferred language. You can continue without it, but the game may remain untranslated or only partially translated"));
 
 	bool canTrans  = checkCanInstallTranslation();
 	bool canInstallPreset = false;

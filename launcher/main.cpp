@@ -55,6 +55,7 @@ int MAIN_EXPORT main(int argc, char * argv[])
 #endif
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 	QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+	QApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
 #endif
 #ifdef VCMI_ANDROID
 	// Initialize JNI classloader before QApplication - Qt's platform plugin

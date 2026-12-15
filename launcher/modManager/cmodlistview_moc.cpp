@@ -132,7 +132,7 @@ CModListView::CModListView(QWidget * parent)
 	ui->uninstallButton->setIcon(QIcon{":/icons/mod-delete.png"});
 	ui->enableButton->setIcon(QIcon{":/icons/mod-enabled.png"});
 	ui->disableButton->setIcon(QIcon{":/icons/mod-disabled.png"});
-	ui->updateButton->setIcon(QIcon{":/icons/mod-update.png"});
+	ui->updateButton->setIcon(QIcon{":/icons/dialog-warning.png"});
 	ui->installButton->setIcon(QIcon{":/icons/mod-download.png"});
 
 	ui->splitter->setStyleSheet("QSplitter::handle {background: palette('window');}");
@@ -615,17 +615,17 @@ void CModListView::onCustomContextMenu(const QPoint &point)
 		[this](ModState mod){ doUninstallMod(mod.getID()); }
 	);
 	addContextEntry(
-		state.updateVisible, state.updateEnabled, QIcon{":/icons/mod-update.png"},
+		state.updateVisible, state.updateEnabled, QIcon{":/icons/dialog-warning.png"},
 		tr("Update"),
 		[this](ModState mod){ doUpdateMod(mod.getID()); }
 	);
 	addContextEntry(
-		state.directoryVisible, state.directoryEnabled, QIcon{":/icons/menu-mods.png"},
+		state.directoryVisible, state.directoryEnabled, QIcon{":/icons/navigation-mods.png"},
 		tr("Open directory"),
 		[this](ModState mod){ openModDirectory(mod.getID()); }
 	);
 	addContextEntry(
-		state.repositoryVisible, state.repositoryEnabled, QIcon{":/icons/about-project.png"},
+		state.repositoryVisible, state.repositoryEnabled, QIcon{":/icons/dialog-help.png"},
 		tr("Open repository"),
 		[this](ModState mod){
 			QString repoUrl = getRepoUrl(mod);
@@ -1056,7 +1056,7 @@ bool CModListView::askToIgnoreSslErrors()
 	const QString message = tr(
 		"VCMI could not confirm that it is connected to the real download server.\n\n"
 		"This usually happens on older systems, such as Windows 7, that are missing recent security updates.\n\n"
-		"However, it may also mean that someone is tampering with your internet connection, for example on a public Wi-Fi network. "
+		"However, it may also mean that someone is tampering with your internet connection, for example on a public Wi‑Fi network. "
 		"In that case, downloaded files could be replaced with harmful ones.\n\n"
 		"Do you want to turn off this check and try again? You can turn it back on at any time in launcher settings, using the \"Ignore SSL errors\" option.");
 

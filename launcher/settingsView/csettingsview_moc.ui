@@ -696,7 +696,7 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                  <item row="2" column="1">
                   <widget class="QToolButton" name="buttonSaveBeforeVisit">
                    <property name="toolTip">
-                    <string>Create a special save before a hero visits an adventure-map object or enters a guarded interaction.</string>
+                    <string>Create a special save before a hero visits an adventure‑map object or enters a guarded interaction.</string>
                    </property>
                    <property name="minimumSize">
                     <size>
@@ -1135,9 +1135,9 @@ A lower limit can reduce power usage.</string>
                    <item>
                     <widget class="QComboBox" name="comboBoxUpscalingFilter">
                      <property name="toolTip">
-                      <string>Upscaling enlarges the original low-resolution game graphics to match your window or screen.
+                      <string>Upscaling enlarges the original low‑resolution game graphics to match your window or screen.
 
-Use an xBRZ filter if you want smoother edges and improved-looking graphics at higher resolutions. Variants named + Sharpen add extra definition.
+Use an xBRZ filter if you want smoother edges and improved‑looking graphics at higher resolutions. Variants named + Sharpen add extra definition.
 
 Automatic is recommended when you do not need a specific visual style.</string>
                      </property>
@@ -1417,7 +1417,7 @@ Use this when game content overlaps a display cutout or system controls on a mob
                  <item row="2" column="1">
                   <widget class="QToolButton" name="buttonCursorType">
                    <property name="toolTip">
-                    <string>Use a cursor drawn by the game instead of the operating-system cursor.
+                    <string>Use a cursor drawn by the game instead of the operating‑system cursor.
 
 Enable this if the hardware cursor is missing or displayed incorrectly.</string>
                    </property>
@@ -1937,9 +1937,9 @@ Movement within this distance is still treated as a click.</string>
                  <item row="1" column="1">
                   <widget class="QToolButton" name="buttonHandleBackRightMouseButton">
                    <property name="toolTip">
-                    <string>Enable this if the right mouse button closes the current screen instead of performing a right-click.
+                    <string>Enable this if the right mouse button closes the current screen instead of performing a right‑click.
 
-Some Android devices report the right mouse button as the Back input. This option converts that input back into a right-click.</string>
+Some Android devices report the right mouse button as the Back input. This option converts that input back into a right‑click.</string>
                    </property>
                    <property name="minimumSize">
                     <size>
@@ -2170,18 +2170,18 @@ Movement within this distance is still treated as a tap.</string>
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelPhysicalKeyboardSettings">
                    <property name="text">
-                    <string>On-screen keyboard</string>
+                    <string>On‑screen keyboard</string>
                    </property>
                   </widget>
                  </item>
                  <item row="0" column="1" colspan="5">
                   <widget class="QPushButton" name="buttonPhysicalKeyboardSettings">
                    <property name="toolTip">
-                    <string>Open Android settings to keep the on-screen keyboard available while a physical keyboard is connected.
+                    <string>Open Android settings to keep the on‑screen keyboard available while a physical keyboard is connected.
 
-Some USB or Bluetooth mice identify themselves as combined mouse and keyboard devices. Android may then hide the on-screen keyboard even when you are only using a mouse.
+Some USB or Bluetooth mice identify themselves as combined mouse and keyboard devices. Android may then hide the on‑screen keyboard even when you are only using a mouse.
 
-Enable the on-screen keyboard in Android settings to keep it visible in this situation.</string>
+Enable the on‑screen keyboard in Android settings to keep it visible in this situation.</string>
                    </property>
                    <property name="text">
                     <string>Open keyboard settings</string>
@@ -2285,7 +2285,7 @@ Higher values make the cursor move faster as the controller stick is pushed fart
                  <item row="2" column="1" colspan="5">
                   <widget class="QSlider" name="sliderToleranceDistanceController">
                    <property name="toolTip">
-                    <string>Set how far the controller-driven cursor may move during a button action.
+                    <string>Set how far the controller‑driven cursor may move during a button action.
 
 Movement within this distance is still treated as a click.</string>
                    </property>
@@ -2410,7 +2410,7 @@ Movement within this distance is still treated as a click.</string>
                  <item row="0" column="1" colspan="5">
                   <widget class="QComboBox" name="comboBoxEnemyPlayerAI">
                    <property name="toolTip">
-                    <string>Select the adventure-map AI used for computer-controlled enemy players.</string>
+                    <string>Select the adventure‑map AI used for computer‑controlled enemy players.</string>
                    </property>
                    <property name="currentText">
                     <string notr="true"/>
@@ -2427,7 +2427,7 @@ Movement within this distance is still treated as a click.</string>
                  <item row="1" column="1" colspan="5">
                   <widget class="QComboBox" name="comboBoxAlliedPlayerAI">
                    <property name="toolTip">
-                    <string>Select the adventure-map AI used for computer-controlled allied players.</string>
+                    <string>Select the adventure‑map AI used for computer‑controlled allied players.</string>
                    </property>
                    <property name="currentText">
                     <string notr="true"/>

@@ -15,7 +15,7 @@
 #include "../mainwindow_moc.h"
 #include "../main.h"
 #include "../scrollindicatorcontroller.h"
-#include "../ScrollableMessageBox.h"
+#include "../EnhancedMessageBox.h"
 #include "../updates/UpdateChecker.h"
 #ifdef VCMI_IOS
 #include "../../ios/iOS_utils.h"
@@ -160,7 +160,7 @@ void StartGameTab::refreshGameData()
 		ui->labelGameDataStatus->setText(tr("Demo data"));
 		ui->labelGameDataStatus->setStyleSheet(QStringLiteral("color: #a45b00;"));
 		ui->labelGameDataStatus->show();
-		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/mod-update.png")));
+		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/dialog-warning.png")));
 		ui->labelGameDataStatusIcon->show();
 		ui->labelGameDataDescription->setText(tr("Install the full game to access all content."));
 		for (QWidget * child : ui->widgetGameDataContents->findChildren<QWidget*>())
@@ -216,7 +216,7 @@ void StartGameTab::refreshGameData()
 	ui->labelGameDataStatusIcon->setVisible(gameDataNeedsAttention);
 	if(gameDataNeedsAttention)
 	{
-		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/mod-update.png")));
+		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/dialog-warning.png")));
 		ui->labelGameDataStatus->setText(mergedDemoDataPresent ? tr("Merged demo data") : tr("Attention required"));
 	}
 	QString gameDataDescription = tr("All required game data is available. You can update your mods or import additional files if needed.");
@@ -502,7 +502,7 @@ void StartGameTab::on_buttonActivateTranslation_clicked()
 	if(modView->isModEnabled(modName))
 	{
 		refreshState();
-		ScrollableMessageBox::information(
+		EnhancedMessageBox::information(
 			this,
 			tr("Translation enabled"),
 			tr("<p>The language pack has been enabled successfully.</p>"
@@ -529,7 +529,7 @@ void StartGameTab::on_buttonDemoDataHelp_clicked()
 			"with the official Mac demo of Heroes of Might and Magic III Complete released on January 12, 2001 to provide broader VCMI compatibility.</p>"
 			"<p><b>Available content</b></p>"
 			"<ul>"
-			"<li>One single-player scenario: <b>Dead and Buried</b></li>"
+			"<li>One single‑player scenario: <b>Dead and Buried</b></li>"
 			"<li>The map editor is available</li>"
 			"<li>Mods can be installed and enabled</li>"
 			"<li>Multiplayer is available</li>"
@@ -540,7 +540,7 @@ void StartGameTab::on_buttonDemoDataHelp_clicked()
 			"<p>You can install the full version later by selecting <b>Install full game</b> and importing Heroes III Complete or Shadow of Death. You do not need to reinstall VCMI.</p>"
 		);
 
-		ScrollableMessageBox::information(this, tr("Merged demo data"), message);
+		EnhancedMessageBox::information(this, tr("Merged demo data"), message);
 		return;
 	}
 
@@ -549,7 +549,7 @@ void StartGameTab::on_buttonDemoDataHelp_clicked()
 		"It uses the official Linux demo released by Loki Software on January 26, 2000 and is based on Heroes of Might and Magic III: The Restoration of Erathia.</p>"
 		"<p><b>Available content</b></p>"
 		"<ul>"
-		"<li>One single-player scenario: <b>Dead and Buried</b></li>"
+		"<li>One single‑player scenario: <b>Dead and Buried</b></li>"
 		"</ul>"
 		"<p><b>Limitations</b></p>"
 		"<ul>"
@@ -562,7 +562,7 @@ void StartGameTab::on_buttonDemoDataHelp_clicked()
 		"You do not need to reinstall VCMI.</p>"
 	);
 
-	ScrollableMessageBox::information(this, tr("Free demo"), message);
+	EnhancedMessageBox::information(this, tr("Free demo"), message);
 }
 
 void StartGameTab::on_buttonHelpImportFiles_clicked()
@@ -581,7 +581,7 @@ void StartGameTab::on_buttonHelpImportFiles_clicked()
 		"<p>You can select multiple files at once.</p>"
 	);
 
-	ScrollableMessageBox::information(this, ui->buttonImportFiles->text(), message, ScrollableMessageBox::IconType::Custom, QStringLiteral(":/icons/import-files.png"));
+	EnhancedMessageBox::information(this, ui->buttonImportFiles->text(), message, EnhancedMessageBox::IconType::Custom, QStringLiteral(":/icons/import-files.png"));
 }
 
 void StartGameTab::on_buttonInstallTranslationHelp_clicked()
@@ -597,7 +597,7 @@ void StartGameTab::on_buttonInstallTranslationHelp_clicked()
 			"<p>The optional translation mod corrects existing texts and translates additional content that may still appear in another language.</p>"
 			"<p>Select <b>Install Translation</b> to download and install the language pack.</p>"
 		);
-	ScrollableMessageBox::information(this, ui->buttonInstallTranslation->text(), message);
+	EnhancedMessageBox::information(this, ui->buttonInstallTranslation->text(), message);
 }
 
 void StartGameTab::on_buttonActivateTranslationHelp_clicked()
@@ -608,7 +608,7 @@ void StartGameTab::on_buttonActivateTranslationHelp_clicked()
 		"<p>Select <b>Activate Translation</b> to enable the installed language pack.</p>"
 	);
 
-	ScrollableMessageBox::information(this, ui->buttonActivateTranslation->text(), message);
+	EnhancedMessageBox::information(this, ui->buttonActivateTranslation->text(), message);
 }
 
 void StartGameTab::on_buttonUpdateModsHelp_clicked()
@@ -621,7 +621,7 @@ void StartGameTab::on_buttonUpdateModsHelp_clicked()
 		"Consider finishing ongoing games before updating their mods.</p>"
 		);
 
-	ScrollableMessageBox::information(this, ui->buttonUpdateMods->text(), message, ScrollableMessageBox::IconType::Update);
+	EnhancedMessageBox::information(this, ui->buttonUpdateMods->text(), message, EnhancedMessageBox::IconType::Information);
 }
 
 void StartGameTab::on_buttonChroniclesHelp_clicked()
@@ -633,7 +633,7 @@ void StartGameTab::on_buttonChroniclesHelp_clicked()
 		"<p><b>Installed chapters:</b> %1 of %2</p>"
 		"<p><b>Recommended for all eight chapters</b></p>"
 		"<p>If you own every chapter, download the "
-		"<a href=\"https://www.gog.com/downloads/heroes_chronicles_all_chapters/en1installer0\">Heroes Chronicles all-in-one installer</a>. "
+		"<a href=\"https://www.gog.com/downloads/heroes_chronicles_all_chapters/en1installer0\">Heroes Chronicles all‑in‑one installer</a>. "
 		"The link works when you are signed in to GOG.com in your web browser.</p>"
 		"<p><b>Installing individual chapters</b></p>"
 		"<ol>"
@@ -645,7 +645,7 @@ void StartGameTab::on_buttonChroniclesHelp_clicked()
 		"You can return later and import any remaining chapters.</p>"
 	).arg(installedCount).arg(chroniclesCount);
 
-	ScrollableMessageBox::information(this, tr("Heroes Chronicles"), message);
+	EnhancedMessageBox::information(this, tr("Heroes Chronicles"), message);
 }
 
 void StartGameTab::on_buttonMissingSoundtrackHelp_clicked()
@@ -654,9 +654,9 @@ void StartGameTab::on_buttonMissingSoundtrackHelp_clicked()
 		"<p>Heroes III music files were not found.</p>"
 		"<p>You can continue playing, but music will not be available.</p>"
 		"<p><b>How to restore music</b></p>"
-		"<p>Re-import data from a complete Heroes III installation or manually copy the missing <code>.mp3</code> files into the VCMI data directory.</p>"
+		"<p>Re‑import data from a complete Heroes III installation or manually copy the missing <code>.mp3</code> files into the VCMI data directory.</p>"
 	);
-	ScrollableMessageBox::information(this, ui->labelMissingSoundtrack->text(), message);
+	EnhancedMessageBox::information(this, ui->labelMissingSoundtrack->text(), message);
 }
 
 void StartGameTab::on_buttonMissingVideoHelp_clicked()
@@ -664,11 +664,11 @@ void StartGameTab::on_buttonMissingVideoHelp_clicked()
 	QString message = tr(
 		"<p>VCMI could not find or read the required Heroes III video content. "
 		"The <code>VIDEO.VID</code> file may be missing, incomplete or corrupted.</p>"
-		"<p>You can continue playing, but in-game cinematics will not be available.</p>"
+		"<p>You can continue playing, but in‑game cinematics will not be available.</p>"
 		"<p><b>How to restore videos</b></p>"
-		"<p>Re-import data from a complete Heroes III installation or manually copy a valid <code>VIDEO.VID</code> file into the VCMI data directory.</p>"
+		"<p>Re‑import data from a complete Heroes III installation or manually copy a valid <code>VIDEO.VID</code> file into the VCMI data directory.</p>"
 		);
-	ScrollableMessageBox::information(this, ui->labelMissingVideo->text(), message);
+	EnhancedMessageBox::information(this, ui->labelMissingVideo->text(), message);
 }
 
 void StartGameTab::on_buttonMissingFilesHelp_clicked()
@@ -685,7 +685,7 @@ void StartGameTab::on_buttonMissingFilesHelp_clicked()
 		"<p>The GOG version of Heroes III Complete is supported. "
 		"Heroes III HD Edition cannot provide the required base game data.</p>"
 	);
-	ScrollableMessageBox::information(this, ui->labelMissingFiles->text(), message);
+	EnhancedMessageBox::information(this, ui->labelMissingFiles->text(), message);
 }
 
 void StartGameTab::on_buttonMissingCampaignsHelp_clicked()
@@ -694,9 +694,9 @@ void StartGameTab::on_buttonMissingCampaignsHelp_clicked()
 		"<p>The Armageddon's Blade campaign files were not found.</p>"
 		"<p>VCMI will continue to work normally, but the Armageddon's Blade campaigns will not be available.</p>"
 		"<p><b>How to restore the campaigns</b></p>"
-		"<p>Re-import data from Heroes III Complete or manually copy the missing campaign files from a complete Heroes III installation into the VCMI data directory.</p>"
+		"<p>Re‑import data from Heroes III Complete or manually copy the missing campaign files from a complete Heroes III installation into the VCMI data directory.</p>"
 	);
-	ScrollableMessageBox::information(this, ui->labelMissingCampaigns->text(), message);
+	EnhancedMessageBox::information(this, ui->labelMissingCampaigns->text(), message);
 }
 
 void StartGameTab::on_buttonInstallHdEditionHelp_clicked()
@@ -714,7 +714,7 @@ void StartGameTab::on_buttonInstallHdEditionHelp_clicked()
 		"<p>Heroes III HD Edition provides only optional graphical assets. "
 		"It cannot replace the required Heroes III Complete or Shadow of Death game data.</p>"
 	);
-	ScrollableMessageBox::information(this, ui->buttonInstallHdEdition->text(), message, ScrollableMessageBox::IconType::Custom, QStringLiteral(":/icons/community-steam.png"));
+	EnhancedMessageBox::information(this, ui->buttonInstallHdEdition->text(), message, EnhancedMessageBox::IconType::Custom, QStringLiteral(":/icons/community-steam.png"));
 }
 
 void StartGameTab::on_buttonInstallHdEdition_clicked()

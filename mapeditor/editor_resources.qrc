@@ -29,7 +29,7 @@
         <file>icons/mod-disabled.png</file>
         <file>icons/mod-download.png</file>
         <file>icons/mod-enabled.png</file>
-        <file>icons/mod-update.png</file>
+        <file alias="icons/dialog-warning.png">../launcher/icons/dialog-warning.png</file>
         <file>icons/toggle-grid.png</file>
         <file>icons/toggle-pass.png</file>
         <file>icons/toggle-underground.png</file>

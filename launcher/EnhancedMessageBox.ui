@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>ScrollableMessageBox</class>
- <widget class="QDialog" name="ScrollableMessageBox">
+ <class>EnhancedMessageBox</class>
+ <widget class="QDialog" name="EnhancedMessageBox">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -14,8 +14,8 @@
    <string notr="true"/>
   </property>
   <property name="styleSheet">
-   <string notr="true">QDialog#ScrollableMessageBox { background: transparent; border: none; }
-QFrame#contentPanel { background: palette(window); border: 1px solid palette(mid); border-radius: 10px; }</string>
+   <string notr="true">QDialog#EnhancedMessageBox { background: transparent; border: none; }
+QFrame#contentPanel { background: palette(window); border: 2px solid palette(mid); border-radius: 10px; }</string>
   </property>
   <property name="modal">
    <bool>true</bool>
@@ -105,6 +105,12 @@ QFrame#contentPanel { background: palette(window); border: 1px solid palette(mid
       </item>
       <item>
        <widget class="QTextBrowser" name="textBrowser">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Ignored">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
         <property name="styleSheet">
          <string notr="true">QTextBrowser { background: white; color: black; }</string>
         </property>
@@ -137,23 +143,5 @@ QFrame#contentPanel { background: palette(window); border: 1px solid palette(mid
  <resources>
   <include location="resources.qrc"/>
  </resources>
- <connections>
-  <connection>
-   <sender>buttonBox</sender>
-   <signal>accepted()</signal>
-   <receiver>ScrollableMessageBox</receiver>
-   <slot>accept()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>460</x>
-     <y>276</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>259</x>
-     <y>149</y>
-    </hint>
-   </hints>
-  </connection>
- </connections>
+ <connections/>
 </ui>
-

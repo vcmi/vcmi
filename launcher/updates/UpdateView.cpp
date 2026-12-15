@@ -98,7 +98,7 @@ void UpdateView::refresh()
 					actionFallbackUrl = QUrl(QString::fromStdString("https://play.google.com/store/apps/details?id=" + VCMIDirs::appIdentifier()));
 					break;
 				case EUpdateDistribution::FDROID:
-					instructions = tr("Update VCMI in your F-Droid app. F-Droid builds new versions itself, so the update may take a few days to appear there.");
+					instructions = tr("Update VCMI in your F‑Droid app. F‑Droid builds new versions itself, so the update may take a few days to appear there.");
 					actionUrl = QUrl(QString::fromStdString("https://f-droid.org/packages/" + VCMIDirs::appIdentifier() + "/"));
 					break;
 				case EUpdateDistribution::TESTFLIGHT:

@@ -107,9 +107,9 @@ MainWindow::MainWindow(QWidget * parent)
 	setAcceptDrops(true);
 
 	setWindowIcon(QIcon{":/icons/menu-game.png"});
-	ui->modslistButton->setIcon(QIcon{":/icons/menu-mods.png"});
-	ui->settingsButton->setIcon(QIcon{":/icons/menu-settings.png"});
-	ui->aboutButton->setIcon(QIcon{":/icons/about-project.png"});
+	ui->modslistButton->setIcon(QIcon{":/icons/navigation-mods.png"});
+	ui->settingsButton->setIcon(QIcon{":/icons/navigation-settings.png"});
+	ui->aboutButton->setIcon(QIcon{":/icons/dialog-help.png"});
 	ui->startGameButton->setIcon(QIcon{":/icons/menu-game.png"});
 
 #ifndef VCMI_MOBILE

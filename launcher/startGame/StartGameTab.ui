@@ -468,7 +468,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                  </property>
                  <property name="icon">
                   <iconset resource="../launcher.qrc">
-                   <normaloff>:/icons/mod-update.png</normaloff>:/icons/mod-update.png</iconset>
+                   <normaloff>:/icons/dialog-warning.png</normaloff>:/icons/dialog-warning.png</iconset>
                  </property>
                  <property name="iconSize">
                   <size>
