@@ -31,7 +31,7 @@
 #include <QHash>
 #include <QLabel>
 #include <QMouseEvent>
-#include <QStyleOptionSlider>
+#include <QProxyStyle>
 
 #include "../../lib/CConfigHandler.h"
 
@@ -204,6 +204,20 @@ static void loadSliderValue(QSlider * slider, int value)
 	const QSignalBlocker blocker(slider);
 	slider->setValue(value);
 }
+
+#ifdef VCMI_MOBILE
+class MobileSliderStyle final : public QProxyStyle
+{
+public:
+	int styleHint(StyleHint hint, const QStyleOption * option, const QWidget * widget, QStyleHintReturn * returnData) const override
+	{
+		if(hint == SH_Slider_AbsoluteSetButtons)
+			return Qt::LeftButton;
+
+		return QProxyStyle::styleHint(hint, option, widget, returnData);
+	}
+};
+#endif
 
 void CSettingsView::loadSettings()
 {
@@ -620,10 +634,12 @@ void CSettingsView::setupComboBoxes()
 void CSettingsView::setupSliders()
 {
 #ifdef VCMI_MOBILE
+	auto * sliderStyle = new MobileSliderStyle;
+	sliderStyle->setParent(this);
 	for(auto * slider : findChildren<QSlider *>())
 	{
 		slider->setMinimumHeight(36);
-		slider->installEventFilter(this);
+		slider->setStyle(sliderStyle);
 	}
 #endif
 }
@@ -709,37 +725,6 @@ bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 		}
 	}
 
-	auto * slider = qobject_cast<QSlider *>(watched);
-	const bool isPress = event->type() == QEvent::MouseButtonPress;
-	const bool isMove = event->type() == QEvent::MouseMove;
-	const bool isRelease = event->type() == QEvent::MouseButtonRelease;
-	if(slider && slider->orientation() == Qt::Horizontal && (isPress || isMove || isRelease))
-	{
-		auto * mouseEvent = static_cast<QMouseEvent *>(event);
-
-		if((isPress && mouseEvent->button() == Qt::LeftButton) ||
-		   (isMove && slider->isSliderDown()) ||
-		   (isRelease && slider->isSliderDown()))
-		{
-			QStyleOptionSlider option;
-			option.initFrom(slider);
-			const int handleLength = slider->style()->pixelMetric(QStyle::PM_SliderLength, &option, slider);
-			const int span = std::max(0, slider->width() - handleLength);
-			const int position = qBound(0, mouseEvent->pos().x() - handleLength / 2, span);
-			bool upsideDown = slider->invertedAppearance();
-			if(slider->layoutDirection() == Qt::RightToLeft)
-				upsideDown = !upsideDown;
-
-			slider->setValue(QStyle::sliderValueFromPosition(slider->minimum(), slider->maximum(), position, span, upsideDown));
-			if(isPress)
-				slider->setSliderDown(true);
-			else if(isRelease)
-				slider->setSliderDown(false);
-
-			event->accept();
-			return true;
-		}
-	}
 #else
 	if(event->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton)
 	{
