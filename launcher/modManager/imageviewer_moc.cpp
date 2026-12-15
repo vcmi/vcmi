@@ -58,8 +58,6 @@ QPointF touchEventPos(const QTouchEvent * touchEvent)
 #endif
 }
 
-constexpr int sideButtonSize = 48;
-
 int mouseEventX(const QMouseEvent * mouseEvent)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -77,7 +75,6 @@ ImageViewer::ImageViewer(QWidget * parent)
 
 	setWindowFlags(Qt::Dialog | Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
 
-	setFocusPolicy(Qt::StrongFocus);
 	setAttribute(Qt::WA_AcceptTouchEvents, true);
 	ui->imageLabel->setAttribute(Qt::WA_AcceptTouchEvents, true);
 	grabGesture(Qt::SwipeGesture);
@@ -154,7 +151,11 @@ bool ImageViewer::event(QEvent * event)
 
 		auto * touched = childAt(pos.toPoint());
 		if(touched == ui->buttonPrevious || touched == ui->buttonNext || touched == ui->buttonClose)
-			return QDialog::event(event);
+		{
+			// Leave button taps to Qt's standard mouse event synthesis.
+			event->ignore();
+			return false;
+		}
 
 		lastDragPosition = pos;
 		touchStartPositionX = static_cast<int>(pos.x());
@@ -229,7 +230,6 @@ void ImageViewer::showImages(const QStringList & imagePaths, int startIndex, QWi
 	auto * viewer = new ImageViewer(parent);
 	viewer->setImages(imagePaths, startIndex);
 	viewer->setAttribute(Qt::WA_DeleteOnClose, true);
-	viewer->setModal(Qt::WindowModal);
 #ifdef VCMI_MOBILE
 	viewer->setGeometry(QGuiApplication::primaryScreen()->availableGeometry());
 #endif
@@ -263,10 +263,9 @@ void ImageViewer::showCurrentImage()
 	if(!desktopWindowInitialized)
 	{
 		const QSize availableWindowSize = calculateWindowSize();
-		const int desktopMargin = 12;
-		const int desktopSpacing = 8;
-		const int reservedWidth = (sideButtonSize * 2) + (desktopMargin * 2) + desktopSpacing;
-		const int reservedHeight = desktopMargin * 2;
+		const auto margins = ui->gridLayout->contentsMargins();
+		const int reservedWidth = ui->gridLayout->columnMinimumWidth(0) + ui->gridLayout->columnMinimumWidth(2) + margins.left() + margins.right() + ui->gridLayout->horizontalSpacing();
+		const int reservedHeight = margins.top() + margins.bottom();
 		const int maxLabelWidth = std::max(1, std::min(availableWindowSize.width() - reservedWidth, availableWindowSize.height()));
 		const int maxLabelHeight = std::max(1, availableWindowSize.height() - reservedHeight);
 
@@ -374,67 +373,31 @@ void ImageViewer::resizeEvent(QResizeEvent * event)
 	updateDisplayedPixmap();
 }
 
-void ImageViewer::setButtonSize(int size)
-{
-	ui->buttonPrevious->setMinimumSize(size, size);
-	ui->buttonPrevious->setMaximumSize(size, size);
-	ui->buttonNext->setMinimumSize(size, size);
-	ui->buttonNext->setMaximumSize(size, size);
-	ui->buttonClose->setMinimumSize(size, size);
-	ui->buttonClose->setMaximumSize(size, size);
-}
-
-void ImageViewer::setButtonStyle(int size)
-{
-	const int buttonRadius = size / 2;
-	const int buttonFontSize = std::max(14, size / 2);
-	const QString buttonStyle = QStringLiteral(
-		"QPushButton#buttonPrevious, QPushButton#buttonNext, QPushButton#buttonClose {"
-		" border: 1px solid palette(mid);"
-		" border-radius: %1px;"
-		" padding: 3px;"
-		" background: palette(button);"
-		" font-size: %2px;"
-		" font-weight: 700;"
-		" }"
-		"QPushButton#buttonPrevious:hover, QPushButton#buttonNext:hover, QPushButton#buttonClose:hover {"
-		" background: palette(light);"
-		" }").arg(buttonRadius).arg(buttonFontSize);
-
-	ui->buttonPrevious->setStyleSheet(buttonStyle);
-	ui->buttonNext->setStyleSheet(buttonStyle);
-	ui->buttonClose->setStyleSheet(buttonStyle);
-}
-
 void ImageViewer::updateResponsiveLayout(const QSize & windowSize)
 {
 #ifdef VCMI_MOBILE
+	constexpr int sideButtonSize = 48;
 	const int shortestSide = std::min(windowSize.width(), windowSize.height());
 	const bool compactLayout = shortestSide < 560;
 	const int spacing = compactLayout ? 2 : 4;
 	const int margin = compactLayout ? 2 : 4;
 	const int buttonSize = compactLayout ? 40 : sideButtonSize;
-#else
-	Q_UNUSED(windowSize);
-	const int spacing = 8;
-	const int margin = 12;
-	const int buttonSize = sideButtonSize;
-#endif
 
 	ui->gridLayout->setContentsMargins(margin, margin, margin, margin);
 	ui->gridLayout->setHorizontalSpacing(spacing);
 	ui->gridLayout->setVerticalSpacing(spacing);
 
-	setButtonSize(buttonSize);
-	setButtonStyle(buttonSize);
+	if(property("compactButtons").toBool() != compactLayout)
+	{
+		setProperty("compactButtons", compactLayout);
+		setStyleSheet(styleSheet());
+	}
 
-	ui->gridLayout->setColumnStretch(0, 0);
-	ui->gridLayout->setColumnStretch(1, 1);
-	ui->gridLayout->setColumnStretch(2, 0);
 	ui->gridLayout->setColumnMinimumWidth(0, buttonSize);
 	ui->gridLayout->setColumnMinimumWidth(2, buttonSize);
-	ui->imageLabel->setMaximumWidth(QWIDGETSIZE_MAX);
-	ui->imageLabel->setMinimumWidth(0);
+#else
+	Q_UNUSED(windowSize);
+#endif
 }
 
 

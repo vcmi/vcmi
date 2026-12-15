@@ -16,10 +16,48 @@
     <verstretch>0</verstretch>
    </sizepolicy>
   </property>
+  <property name="focusPolicy">
+   <enum>Qt::FocusPolicy::StrongFocus</enum>
+  </property>
+  <property name="modal">
+   <bool>true</bool>
+  </property>
   <property name="windowTitle">
    <string>Image Viewer</string>
   </property>
-  <layout class="QGridLayout" name="gridLayout">
+  <property name="styleSheet">
+   <string notr="true">QPushButton#buttonPrevious,
+QPushButton#buttonNext,
+QPushButton#buttonClose {
+ min-width: 46px;
+ max-width: 46px;
+ min-height: 46px;
+ max-height: 46px;
+ border: 1px solid palette(mid);
+ border-radius: 24px;
+ background-color: palette(button);
+ font-size: 24px;
+ font-weight: bold;
+ padding: 0;
+}
+QPushButton#buttonPrevious:hover,
+QPushButton#buttonNext:hover,
+QPushButton#buttonClose:hover {
+ border-color: palette(highlight);
+ background-color: palette(midlight);
+}
+QDialog#ImageViewer[compactButtons="true"] QPushButton#buttonPrevious,
+QDialog#ImageViewer[compactButtons="true"] QPushButton#buttonNext,
+QDialog#ImageViewer[compactButtons="true"] QPushButton#buttonClose {
+ min-width: 38px;
+ max-width: 38px;
+ min-height: 38px;
+ max-height: 38px;
+ border-radius: 20px;
+ font-size: 20px;
+}</string>
+  </property>
+  <layout class="QGridLayout" name="gridLayout" columnstretch="0,1,0" columnminimumwidth="48,0,48">
    <property name="sizeConstraint">
     <enum>QLayout::SizeConstraint::SetNoConstraint</enum>
    </property>
@@ -65,36 +103,8 @@
    </item>
    <item row="1" column="0" alignment="Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter">
     <widget class="QPushButton" name="buttonPrevious">
-     <property name="minimumSize">
-      <size>
-       <width>48</width>
-       <height>48</height>
-      </size>
-     </property>
-     <property name="maximumSize">
-      <size>
-       <width>48</width>
-       <height>48</height>
-      </size>
-     </property>
      <property name="cursor">
       <cursorShape>PointingHandCursor</cursorShape>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">QPushButton {
-	background-color: rgba(0, 0, 0, 170);
-	color: white;
-	border: 2px solid white;
-	border-radius: 24px;
-	font-size: 24px;
-	font-weight: bold;
-}
-QPushButton:hover {
-	background-color: rgba(0, 0, 0, 215);
-}
-QPushButton:pressed {
-	background-color: rgba(0, 0, 0, 255);
-}</string>
      </property>
      <property name="text">
       <string notr="true">&lt;</string>
@@ -103,36 +113,8 @@ QPushButton:pressed {
    </item>
    <item row="1" column="2" alignment="Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignVCenter">
     <widget class="QPushButton" name="buttonNext">
-     <property name="minimumSize">
-      <size>
-       <width>48</width>
-       <height>48</height>
-      </size>
-     </property>
-     <property name="maximumSize">
-      <size>
-       <width>48</width>
-       <height>48</height>
-      </size>
-     </property>
      <property name="cursor">
       <cursorShape>PointingHandCursor</cursorShape>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">QPushButton {
-	background-color: rgba(0, 0, 0, 170);
-	color: white;
-	border: 2px solid white;
-	border-radius: 24px;
-	font-size: 24px;
-	font-weight: bold;
-}
-QPushButton:hover {
-	background-color: rgba(0, 0, 0, 215);
-}
-QPushButton:pressed {
-	background-color: rgba(0, 0, 0, 255);
-}</string>
      </property>
      <property name="text">
       <string notr="true">&gt;</string>
@@ -141,36 +123,8 @@ QPushButton:pressed {
    </item>
    <item row="0" column="2" alignment="Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTop">
     <widget class="QPushButton" name="buttonClose">
-     <property name="minimumSize">
-      <size>
-       <width>48</width>
-       <height>48</height>
-      </size>
-     </property>
-     <property name="maximumSize">
-      <size>
-       <width>48</width>
-       <height>48</height>
-      </size>
-     </property>
      <property name="cursor">
       <cursorShape>PointingHandCursor</cursorShape>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">QPushButton {
-	background-color: rgba(0, 0, 0, 170);
-	color: white;
-	border: 2px solid white;
-	border-radius: 24px;
-	font-size: 28px;
-	font-weight: bold;
-}
-QPushButton:hover {
-	background-color: rgba(0, 0, 0, 215);
-}
-QPushButton:pressed {
-	background-color: rgba(0, 0, 0, 255);
-}</string>
      </property>
      <property name="text">
       <string notr="true">X</string>
