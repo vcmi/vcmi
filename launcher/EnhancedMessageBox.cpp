@@ -56,7 +56,7 @@ QString EnhancedMessageBox::iconResource(IconType icon, const QString & customIc
 }
 
 EnhancedMessageBox::EnhancedMessageBox(QWidget * parent, const QString & title, const QString & html, IconType icon, const QString & customIcon,
-	Buttons buttons, Button defaultButton, std::initializer_list<CustomButton> customButtons)
+	Buttons buttons, Button defaultButton, std::initializer_list<CustomAction> customActions)
 	: QDialog(parent)
 	, ui(std::make_unique<Ui::EnhancedMessageBox>())
 {
@@ -68,7 +68,7 @@ EnhancedMessageBox::EnhancedMessageBox(QWidget * parent, const QString & title, 
 	setAttribute(Qt::WA_TranslucentBackground);
 	ui->titleLabel->setTextFormat(Qt::PlainText);
 	ui->titleLabel->setText(title);
-	configureButtons(buttons, defaultButton, customButtons);
+	configureButtons(buttons, defaultButton, customActions);
 
 #ifdef VCMI_MOBILE
 	// A child overlay avoids native dialog decorations, which differ between Android
@@ -118,8 +118,16 @@ EnhancedMessageBox::EnhancedMessageBox(QWidget * parent, const QString & title, 
 #endif
 }
 
-void EnhancedMessageBox::configureButtons(Buttons buttons, Button defaultButton, std::initializer_list<CustomButton> customButtons)
+void EnhancedMessageBox::configureButtons(Buttons buttons, Button defaultButton, std::initializer_list<CustomAction> customActions)
 {
+	for(const auto & button : customActions)
+	{
+		auto * widget = ui->buttonBox->addButton(button.text, button.role);
+		connect(widget, &QPushButton::clicked, this, [this, result = button.result] { done(result); });
+		if(button.result == QDialogButtonBox::Cancel)
+			escapeButton = QDialogButtonBox::Cancel;
+	}
+
 	ui->buttonBox->setStandardButtons(buttons);
 	connect(ui->buttonBox, &QDialogButtonBox::clicked, this, [this](QAbstractButton * button)
 	{
@@ -128,19 +136,11 @@ void EnhancedMessageBox::configureButtons(Buttons buttons, Button defaultButton,
 			done(standardButton);
 	});
 
-	for(const auto & button : customButtons)
-	{
-		auto * widget = ui->buttonBox->addButton(button.text, button.role);
-		connect(widget, &QPushButton::clicked, this, [this, result = button.result] { done(result); });
-		if(button.result == QDialogButtonBox::Cancel)
-			escapeButton = QDialogButtonBox::Cancel;
-	}
-
 	if(buttons.testFlag(QDialogButtonBox::Cancel))
 		escapeButton = QDialogButtonBox::Cancel;
 	else if(buttons.testFlag(QDialogButtonBox::No))
 		escapeButton = QDialogButtonBox::No;
-	else if(buttons == QDialogButtonBox::Ok && customButtons.size() == 0)
+	else if(buttons == QDialogButtonBox::Ok && customActions.size() == 0)
 		escapeButton = QDialogButtonBox::Ok;
 
 	if(defaultButton == QDialogButtonBox::NoButton && buttons.testFlag(QDialogButtonBox::Yes))
@@ -210,11 +210,11 @@ bool EnhancedMessageBox::eventFilter(QObject * watched, QEvent * event)
 }
 
 int EnhancedMessageBox::run(QWidget * parent, const QString & title, const QString & html, IconType icon, const QString & customIcon,
-	Buttons buttons, Button defaultButton, std::initializer_list<CustomButton> customButtons)
+	Buttons buttons, Button defaultButton, std::initializer_list<CustomAction> customActions)
 {
 	QPointer<QAbstractButton> sourceButton = qobject_cast<QAbstractButton *>(QApplication::focusWidget());
 	releaseButton(sourceButton);
-	EnhancedMessageBox dialog(parent, title, html, icon, customIcon, buttons, defaultButton, customButtons);
+	EnhancedMessageBox dialog(parent, title, html, icon, customIcon, buttons, defaultButton, customActions);
 	const int result = dialog.exec();
 	releaseButton(sourceButton);
 	return result;
@@ -225,7 +225,7 @@ QString EnhancedMessageBox::toHtml(const QString & text)
 	return Qt::mightBeRichText(text) ? text : Qt::convertFromPlainText(text, Qt::WhiteSpaceNormal);
 }
 
-void EnhancedMessageBox::information(QWidget * parent, const QString & title, const QString & text, IconType icon, const QString & customIcon)
+void EnhancedMessageBox::show(QWidget * parent, const QString & title, const QString & text, IconType icon, const QString & customIcon)
 {
 	QPointer<QWidget> safeParent(parent);
 	const QString html = toHtml(text);
@@ -237,15 +237,20 @@ void EnhancedMessageBox::information(QWidget * parent, const QString & title, co
 	});
 }
 
-EnhancedMessageBox::Button EnhancedMessageBox::question(QWidget * parent, const QString & title, const QString & text, Buttons buttons, Button defaultButton,
-	std::initializer_list<CustomButton> customButtons, IconType icon)
+void EnhancedMessageBox::information(QWidget * parent, const QString & title, const QString & text, IconType icon, const QString & customIcon)
 {
-	return static_cast<Button>(run(parent, title, toHtml(text), icon, {}, buttons, defaultButton, customButtons));
+	show(parent, title, text, icon, customIcon);
+}
+
+EnhancedMessageBox::Button EnhancedMessageBox::question(QWidget * parent, const QString & title, const QString & text, Buttons buttons, Button defaultButton,
+	std::initializer_list<CustomAction> customActions, IconType icon)
+{
+	return static_cast<Button>(run(parent, title, toHtml(text), icon, {}, buttons, defaultButton, customActions));
 }
 
 void EnhancedMessageBox::acknowledge(QWidget * parent, const QString & title, const QString & text)
 {
-	question(parent, title, text, QDialogButtonBox::Ok, QDialogButtonBox::Ok, {}, IconType::Information);
+	show(parent, title, text, IconType::Information);
 }
 
 EnhancedMessageBox::Button EnhancedMessageBox::warning(QWidget * parent, const QString & title, const QString & text, Buttons buttons, Button defaultButton)
@@ -255,5 +260,5 @@ EnhancedMessageBox::Button EnhancedMessageBox::warning(QWidget * parent, const Q
 
 void EnhancedMessageBox::critical(QWidget * parent, const QString & title, const QString & text)
 {
-	question(parent, title, text, QDialogButtonBox::Ok, QDialogButtonBox::Ok, {}, IconType::Error);
+	show(parent, title, text, IconType::Error);
 }

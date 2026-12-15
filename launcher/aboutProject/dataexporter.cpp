@@ -20,14 +20,13 @@
 #include "../../lib/json/JsonUtils.h"
 #include "../../lib/filesystem/Filesystem.h"
 
-namespace
-{
-void addLastSaveToArchiveIfAvailable(CZipSaver & saver)
+static void addLastSaveToArchiveIfAvailable(CZipSaver & saver)
 {
 	const auto json = JsonUtils::assembleFromFiles("config/serverSettings.json");
 	const auto lastSavePath = json["lastSaves"]["newest"].String();
 	if(lastSavePath.empty())
 		return;
+
 	const auto rsave = ResourcePath(lastSavePath, EResType::SAVEGAME);
 	const auto * rhandler = CResourceHandler::get();
 	if(!rhandler->existsResource(rsave))
@@ -39,7 +38,6 @@ void addLastSaveToArchiveIfAvailable(CZipSaver & saver)
 	const auto & [data, length] = rhandler->load(rsave)->readAll();
 	auto stream = saver.addFile(name + ".vsgm1");
 	stream->write(data.get(), length);
-}
 }
 
 static void setupExportProgressDialog(QProgressDialog & progress, const QString & title, const QString & labelText, int maximum)
@@ -252,11 +250,7 @@ static int chooseMobileArchiveAction(AboutProjectView * view, const MobileArchiv
 		"<p><b>Share</b> opens the system sharing menu. <b>Save</b> stores the archive as <code>%2</code> in a folder you select.</p>"
 		"<p><br>What would you like to do?</p>"
 	).arg(archive.description, archive.fileName);
-	return EnhancedMessageBox::question(view, archive.dialogTitle,
-		message, QDialogButtonBox::NoButton, QDialogButtonBox::NoButton,
-		{{QDialogButtonBox::Cancel, view->tr("Cancel"), leftAlignedButtonRole},
-		 {shareArchiveAction, view->tr("Share"), QDialogButtonBox::AcceptRole},
-		 {QDialogButtonBox::Save, view->tr("Save"), QDialogButtonBox::AcceptRole}});
+	return EnhancedMessageBox::question(view, archive.dialogTitle, message, QDialogButtonBox::Save, QDialogButtonBox::Save, {{QDialogButtonBox::Cancel, view->tr("Cancel"), leftAlignedButtonRole}, {shareArchiveAction, view->tr("Share"), QDialogButtonBox::AcceptRole}});
 }
 
 static void handleMobileArchiveDestination(AboutProjectView * view, const MobileArchiveExport & archive, const QString & outPath, int action)
