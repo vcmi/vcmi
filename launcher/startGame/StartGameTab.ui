@@ -22,14 +22,14 @@
 QGroupBox {
  background-color: palette(base);
  border: 1px solid palette(midlight);
- border-radius: 4px;
+ border-radius: 3px;
  font-weight: bold;
- margin-top: 1.5em;
+ margin-top: 1.2em;
 }
 QGroupBox::title {
  subcontrol-origin: margin;
  subcontrol-position: top left;
- padding: 0 4px;
+ padding: 0 3px;
 }
 QGroupBox * { font-weight: normal; }
 QPushButton, QComboBox, QToolButton { min-height: 28px; max-height: 28px; }
@@ -350,12 +350,6 @@ QPushButton#buttonUpdateStatusHelp:hover {
          </property>
          <item>
           <widget class="QGroupBox" name="groupBoxGameData">
-           <property name="font">
-            <font>
-             <pointsize>11</pointsize>
-             <bold>true</bold>
-            </font>
-           </property>
            <property name="title">
             <string>Game data</string>
            </property>
@@ -767,12 +761,6 @@ QPushButton#buttonUpdateStatusHelp:hover {
          </item>
          <item>
           <widget class="QGroupBox" name="groupBoxModPreset">
-           <property name="font">
-            <font>
-             <pointsize>11</pointsize>
-             <bold>true</bold>
-            </font>
-           </property>
            <property name="title">
             <string>Mod preset</string>
            </property>

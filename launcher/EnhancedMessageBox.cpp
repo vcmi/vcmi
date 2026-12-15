@@ -75,6 +75,12 @@ EnhancedMessageBox::EnhancedMessageBox(QWidget * parent, const QString & title, 
 	// versions and can leave opaque corners around a translucent top-level window.
 	if(parent && parent->window())
 		setParent(parent->window(), Qt::Widget);
+#ifdef VCMI_IOS
+	// The centered panel is already clear of the screen cutout. Do not let iOS add
+	// its asymmetric safe-area inset to the overlay and panel layouts a second time.
+	setAttribute(Qt::WA_LayoutOnEntireRect);
+	ui->contentPanel->setAttribute(Qt::WA_LayoutOnEntireRect);
+#endif
 	setAttribute(Qt::WA_NoMousePropagation);
 	ui->verticalLayout->setAlignment(ui->contentPanel, Qt::AlignCenter);
 #endif

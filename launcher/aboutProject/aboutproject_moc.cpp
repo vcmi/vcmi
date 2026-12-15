@@ -41,7 +41,13 @@ AboutProjectView::AboutProjectView(QWidget * parent)
 #endif
 	ui->lineEditBuildVersion->setText(QString(GameConstants::VCMI_VERSION));
 	ui->lineEditOperatingSystem->setText(QSysInfo::prettyProductName());
-	ui->updatesButton->setVisible(UpdateChecker::isEnabled());
+	const bool updateChecksEnabled = UpdateChecker::isEnabled();
+	ui->updatesButton->setVisible(updateChecksEnabled);
+	if(!updateChecksEnabled)
+	{
+		ui->gridLayoutBuild->removeWidget(ui->lineEditBuildVersion);
+		ui->gridLayoutBuild->addWidget(ui->lineEditBuildVersion, 0, 1, 1, 2);
+	}
 	Helper::enableScrollBySwiping(ui->scrollAreaHelp);
 }
 

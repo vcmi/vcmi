@@ -963,7 +963,7 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                    </property>
                   </widget>
                  </item>
-                 <item row="3" column="1">
+                 <item row="3" column="1" alignment="Qt::AlignLeft">
                   <widget class="QToolButton" name="buttonAllowPortrait">
                    <property name="toolTip">
                     <string>Allow the game window to use portrait orientation on supported mobile devices.</string>
@@ -1037,6 +1037,12 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                       <string>Select the graphics rendering backend.
 
 Automatic is recommended. Change this only to troubleshoot graphics or performance problems.</string>
+                     </property>
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
                      </property>
                     </widget>
                    </item>
@@ -1261,6 +1267,12 @@ Lower values produce stronger sharpening. Higher values produce a softer image.<
                       <string>Select how the game image is reduced when it is larger than the output resolution.
 
 Smoother filters reduce jagged edges but may soften the image.</string>
+                     </property>
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                       <horstretch>0</horstretch>
+                       <verstretch>0</verstretch>
+                      </sizepolicy>
                      </property>
                      <item>
                       <property name="text">
@@ -3269,6 +3281,12 @@ For normal play, leave this option off. Keeping mod content packed allows the ga
                  </item>
                  <item row="1" column="1">
                   <widget class="QPushButton" name="buttonConfigEditor">
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
                    <property name="maximumSize">
                     <size>
                      <width>120</width>
