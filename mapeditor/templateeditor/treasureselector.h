@@ -8,7 +8,6 @@
  *
  */
 #pragma once
-#include <QWidget>
 
 #include "../StdInc.h"
 #include "../../lib/rmg/CRmgTemplate.h"
@@ -22,16 +21,17 @@ class TreasureSelector : public QDialog
 	Q_OBJECT
 
 public:
-	explicit TreasureSelector(std::vector<CTreasureInfo> & treasures);
+	explicit TreasureSelector(QWidget * parent, std::vector<CTreasureInfo> & treasures);
+	~TreasureSelector() override;
 
-	static void showTreasureSelector(std::vector<CTreasureInfo> & treasures);
+	static void showTreasureSelector(QWidget * parent, std::vector<CTreasureInfo> & treasures);
 
 private slots:
 	void on_buttonBoxResult_accepted();
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::TreasureSelector *ui;
+	std::unique_ptr<Ui::TreasureSelector> ui;
 
 	std::vector<CTreasureInfo> & treasures;
 };

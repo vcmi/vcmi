@@ -27,8 +27,9 @@
 
 #include <QCheckBox>
 
-ObjectSelector::ObjectSelector(ObjectConfig & obj) :
-	ui(new Ui::ObjectSelector),
+ObjectSelector::ObjectSelector(QWidget * parent, ObjectConfig & obj) :
+	QDialog(parent),
+	ui(std::make_unique<Ui::ObjectSelector>()),
 	obj(obj),
 	advObjects(getAdventureMapItems())
 {
@@ -43,7 +44,6 @@ ObjectSelector::ObjectSelector(ObjectConfig & obj) :
 	fillCustomObjects();
 	fillRequiredObjects();
 
-	show();
 }
 
 QMainWindow* getMainWindow()
@@ -350,11 +350,12 @@ void ObjectSelector::getCustomObjects()
 	}
 }
 
-void ObjectSelector::showObjectSelector(ObjectConfig & obj)
+ObjectSelector::~ObjectSelector() = default;
+
+void ObjectSelector::showObjectSelector(QWidget * parent, ObjectConfig & obj)
 {
-	auto * dialog = new ObjectSelector(obj);
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-	dialog->exec();
+	ObjectSelector dialog(parent, obj);
+	dialog.exec();
 }
 
 void ObjectSelector::on_buttonBoxResult_accepted()
@@ -364,10 +365,10 @@ void ObjectSelector::on_buttonBoxResult_accepted()
 	getCustomObjects();
 	getRequiredObjects();
 
-	close();
+	accept();
 }
 
 void ObjectSelector::on_buttonBoxResult_rejected()
 {
-	close();
+	reject();
 }

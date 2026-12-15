@@ -26,10 +26,10 @@ class CampaignProperties : public QDialog
 	Q_OBJECT
 
 public:
-	explicit CampaignProperties(std::shared_ptr<Campaign> campaign);
+	explicit CampaignProperties(QWidget * parent, std::shared_ptr<Campaign> campaign);
 	~CampaignProperties();
 
-	static bool showCampaignProperties(std::shared_ptr<Campaign> campaign);
+	static bool showCampaignProperties(QWidget * parent, std::shared_ptr<Campaign> campaign);
 	
 private slots:
 	void on_buttonBox_clicked(QAbstractButton * button);
