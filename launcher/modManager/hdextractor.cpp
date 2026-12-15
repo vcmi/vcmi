@@ -40,7 +40,7 @@ void HdExtractor::installHd()
 	QString tmpDir = Helper::findSteamGameInstallDir("297000", "Heroes of Might and Magic 3 - HD Edition"); // "Heroes of Might & Magic III - HD Edition" on Steam
 	if(!tmpDir.isEmpty())
 	{
-		auto reply = EnhancedMessageBox::choose(parent, tr("HD Edition installation found!"), tr("Heroes III HD Edition installation was found. Install HD graphics mod using this installation?"), QDialogButtonBox::Yes | QDialogButtonBox::No);
+		auto reply = EnhancedMessageBox::question(parent, tr("HD Edition installation found!"), tr("Heroes III HD Edition installation was found. Install HD graphics mod using this installation?"), QDialogButtonBox::Yes | QDialogButtonBox::No);
 		if(reply != QDialogButtonBox::Yes)
 			tmpDir.clear();
 	}

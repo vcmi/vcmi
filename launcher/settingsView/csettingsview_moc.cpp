@@ -953,7 +953,7 @@ void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
 					"<p><br>Download and install it now?</p>"
 				).arg(languageName.toHtmlEscaped());
 
-			auto answer = EnhancedMessageBox::choose(this, tr("Install translation"), prompt, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::Yes);
+			auto answer = EnhancedMessageBox::question(this, tr("Install translation"), prompt, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::Yes);
 
 			if(answer == QDialogButtonBox::Yes)
 				installTranslation = true;

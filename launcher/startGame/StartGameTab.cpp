@@ -369,7 +369,7 @@ QStringList StartGameTab::selectImportFiles()
 
 void StartGameTab::on_buttonInstallGame_clicked()
 {
-	const auto result = EnhancedMessageBox::choose(
+	const auto result = EnhancedMessageBox::question(
 		this,
 		tr("Install Heroes III"),
 		tr("VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.\n\nDo you want to continue?"),

@@ -1105,9 +1105,9 @@ bool CModListView::askOverwriteDialog(const QString & windowTitle, const QString
 
 	const auto buttons = QDialogButtonBox::Yes | QDialogButtonBox::No;
 	if(conflictCount <= 1)
-		return EnhancedMessageBox::choose(this, windowTitle, message, buttons) == QDialogButtonBox::Yes;
+		return EnhancedMessageBox::question(this, windowTitle, message, buttons) == QDialogButtonBox::Yes;
 
-	const auto choice = EnhancedMessageBox::choose(this, windowTitle, message, buttons, QDialogButtonBox::NoButton,	{{QDialogButtonBox::YesToAll, tr("Yes to All"), QDialogButtonBox::YesRole}, {QDialogButtonBox::NoToAll, tr("No to All"), QDialogButtonBox::NoRole}});
+	const auto choice = EnhancedMessageBox::question(this, windowTitle, message, buttons, QDialogButtonBox::NoButton,	{{QDialogButtonBox::YesToAll, tr("Yes to All"), QDialogButtonBox::YesRole}, {QDialogButtonBox::NoToAll, tr("No to All"), QDialogButtonBox::NoRole}});
 	if(choice == QDialogButtonBox::YesToAll || choice == QDialogButtonBox::NoToAll)
 	{
 		applyToAll = true;

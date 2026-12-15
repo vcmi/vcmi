@@ -237,7 +237,7 @@ void EnhancedMessageBox::information(QWidget * parent, const QString & title, co
 	});
 }
 
-EnhancedMessageBox::Button EnhancedMessageBox::choose(QWidget * parent, const QString & title, const QString & text, Buttons buttons, Button defaultButton,
+EnhancedMessageBox::Button EnhancedMessageBox::question(QWidget * parent, const QString & title, const QString & text, Buttons buttons, Button defaultButton,
 	std::initializer_list<CustomButton> customButtons, IconType icon)
 {
 	return static_cast<Button>(run(parent, title, toHtml(text), icon, {}, buttons, defaultButton, customButtons));
@@ -245,15 +245,15 @@ EnhancedMessageBox::Button EnhancedMessageBox::choose(QWidget * parent, const QS
 
 void EnhancedMessageBox::acknowledge(QWidget * parent, const QString & title, const QString & text)
 {
-	choose(parent, title, text, QDialogButtonBox::Ok, QDialogButtonBox::Ok, {}, IconType::Information);
+	question(parent, title, text, QDialogButtonBox::Ok, QDialogButtonBox::Ok, {}, IconType::Information);
 }
 
 EnhancedMessageBox::Button EnhancedMessageBox::warning(QWidget * parent, const QString & title, const QString & text, Buttons buttons, Button defaultButton)
 {
-	return choose(parent, title, text, buttons, defaultButton, {}, IconType::Warning);
+	return question(parent, title, text, buttons, defaultButton, {}, IconType::Warning);
 }
 
 void EnhancedMessageBox::critical(QWidget * parent, const QString & title, const QString & text)
 {
-	choose(parent, title, text, QDialogButtonBox::Ok, QDialogButtonBox::Ok, {}, IconType::Error);
+	question(parent, title, text, QDialogButtonBox::Ok, QDialogButtonBox::Ok, {}, IconType::Error);
 }

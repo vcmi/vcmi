@@ -63,7 +63,7 @@ public:
 	~EnhancedMessageBox() override;
 
 	static void information(QWidget * parent, const QString & title, const QString & text, IconType icon = IconType::Help, const QString & customIcon = QString());
-	static Button choose(QWidget * parent, const QString & title, const QString & text, Buttons buttons,
+	static Button question(QWidget * parent, const QString & title, const QString & text, Buttons buttons,
 		Button defaultButton = QDialogButtonBox::NoButton, std::initializer_list<CustomButton> customButtons = {}, IconType icon = IconType::Help);
 	static void acknowledge(QWidget * parent, const QString & title, const QString & text);
 	static Button warning(QWidget * parent, const QString & title, const QString & text,

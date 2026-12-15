@@ -241,7 +241,7 @@ static int chooseMobileLogArchiveAction(AboutProjectView * view)
 		"<p><b>Share</b> opens the system sharing menu. <b>Save</b> stores the archive as <code>vcmi-logs.zip</code> in a folder you select.</p>"
 		"<p><br>What would you like to do?</p>"
 	);
-	return EnhancedMessageBox::choose(view, view->tr("Export logs"),
+	return EnhancedMessageBox::question(view, view->tr("Export logs"),
 		message, QDialogButtonBox::NoButton, QDialogButtonBox::NoButton,
 		{{QDialogButtonBox::Cancel, view->tr("Cancel"), leftAlignedButtonRole},
 		 {shareArchiveAction, view->tr("Share"), QDialogButtonBox::AcceptRole},
@@ -317,7 +317,7 @@ static int chooseMobileSaveGameArchiveAction(AboutProjectView * view)
 		"<p><b>Share</b> opens the system sharing menu. <b>Save</b> stores the archive as <code>vcmi-saves.zip</code> in a folder you select.</p>"
 		"<p><br>What would you like to do?</p>"
 	);
-	return EnhancedMessageBox::choose(view, view->tr("Export saved games"),
+	return EnhancedMessageBox::question(view, view->tr("Export saved games"),
 		message, QDialogButtonBox::NoButton, QDialogButtonBox::NoButton,
 		{{QDialogButtonBox::Cancel, view->tr("Cancel"), leftAlignedButtonRole},
 		 {shareArchiveAction, view->tr("Share"), QDialogButtonBox::AcceptRole},
