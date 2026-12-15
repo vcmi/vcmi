@@ -118,12 +118,10 @@ void StartGameTab::refreshState()
 
 	refreshGameData();
 	refreshUpdateStatus();
+	refreshTranslation(Helper::getMainWindow()->getTranslationStatus());
 
 	if (!demoActive)
-	{
-		refreshTranslation(Helper::getMainWindow()->getTranslationStatus());
 		refreshMods();
-	}
 
 	refreshPresets();
 
