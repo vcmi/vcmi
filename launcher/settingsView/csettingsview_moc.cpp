@@ -24,6 +24,7 @@
 
 #include <QDesktopServices>
 #include <QFileInfo>
+#include <QFontMetrics>
 #ifdef VCMI_MOBILE
 #include <QGestureEvent>
 #endif
@@ -32,6 +33,10 @@
 #include <QLabel>
 #include <QMouseEvent>
 #include <QProxyStyle>
+#include <QResizeEvent>
+#include <QShowEvent>
+#include <QTextDocument>
+#include <QTimer>
 
 #include "../../lib/CConfigHandler.h"
 
@@ -605,15 +610,20 @@ void CSettingsView::fillValidResolutionsForScreen(int screenIndex)
 #endif
 
 CSettingsView::CSettingsView(QWidget * parent)
-	: QWidget(parent), ui(new Ui::CSettingsView)
+	: QWidget(parent)
+	, ui(new Ui::CSettingsView)
+	, settingsColumnUpdateTimer(new QTimer(this))
 {
 	ui->setupUi(this);
+	settingsColumnUpdateTimer->setSingleShot(true);
+	connect(settingsColumnUpdateTimer, &QTimer::timeout, this, &CSettingsView::updateSettingsColumnWidths);
 
 	setupComboBoxes();
 	setupSliders();
 	loadSettings();
 	setupCategoryNavigation();
 	setupLabelToolTipPopups();
+	scheduleSettingsColumnWidthUpdate();
 }
 
 CSettingsView::~CSettingsView()
@@ -688,16 +698,122 @@ void CSettingsView::setupLabelToolTipPopups()
 		if(toolTips.isEmpty())
 			continue;
 
-		// Store the combined help text on the label for the popup handler.
-		label->setToolTip(toolTips.join(QStringLiteral("\n\n")));
+		const QString helpText = toolTips.join(QStringLiteral("\n\n"));
+		QTextDocument previewDocument;
+		if(Qt::mightBeRichText(helpText))
+			previewDocument.setHtml(helpText);
+		else
+			previewDocument.setPlainText(helpText);
+		helpLabelTitles[label] = label->text();
+		helpLabelPreviews[label] = previewDocument.toPlainText().simplified();
+		label->setToolTip(helpText);
 #ifdef VCMI_MOBILE
 		label->grabGesture(Qt::TapAndHoldGesture);
 #endif
+		updateHelpLabelPreview(label);
 		label->installEventFilter(this);
 	}
 }
 
-bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
+void CSettingsView::scheduleSettingsColumnWidthUpdate()
+{
+	settingsColumnUpdateTimer->start(0);
+}
+
+void CSettingsView::updateSettingsColumnWidths()
+{
+	static constexpr int minimumLabelColumnWidth = 240;
+	static constexpr int maximumControlAreaWidth = 360;
+	const QList<QList<QGridLayout *>> layoutsByPage =
+	{
+		{ui->gridLayoutgroupBoxLanguage, ui->gridLayoutgroupBoxStartup, ui->gridLayoutgroupBoxSavedGames},
+		{ui->gridLayoutScreen, ui->gridLayoutgroupBoxRendering, ui->gridLayoutgroupBoxInterface},
+		{ui->gridLayoutgroupBoxSound},
+		{
+			ui->gridLayoutInputMouse,
+			ui->gridLayoutInputTouchscreen,
+			ui->gridLayoutInputKeyboard,
+			ui->gridLayoutInputController
+		},
+		{ui->gridLayoutgroupBoxAdventureMapAI, ui->gridLayoutgroupBoxBattleAI},
+		{ui->gridLayoutgroupBoxConnection},
+		{
+			ui->gridLayoutModRepositories,
+			ui->gridLayoutUpdates,
+			ui->gridLayoutgroupBoxModHandling,
+			ui->gridLayoutgroupBoxToolsAndIntegrations
+		}
+	};
+
+	for(const auto & layouts : layoutsByPage)
+	{
+		int widestLayout = 0;
+
+		for(auto * layout : layouts)
+		{
+			const QMargins margins = layout->contentsMargins();
+			widestLayout = qMax(widestLayout, layout->geometry().width() - margins.left() - margins.right());
+		}
+
+		if(widestLayout <= 0)
+			continue;
+
+		const int labelColumnWidth = qMax(minimumLabelColumnWidth, widestLayout - maximumControlAreaWidth);
+		for(auto * layout : layouts)
+		{
+			layout->setColumnMinimumWidth(0, labelColumnWidth);
+			for(int itemIndex = 0; itemIndex < layout->count(); ++itemIndex)
+			{
+				int row = 0;
+				int column = 0;
+				int rowSpan = 0;
+				int columnSpan = 0;
+				layout->getItemPosition(itemIndex, &row, &column, &rowSpan, &columnSpan);
+				if(column == 0)
+				{
+					if(auto * label = qobject_cast<QLabel *>(layout->itemAt(itemIndex)->widget()))
+						label->setFixedWidth(labelColumnWidth);
+				}
+			}
+		}
+	}
+}
+
+void CSettingsView::updateHelpLabelPreview(QLabel * label)
+{
+	const QString title = helpLabelTitles.value(label);
+	const QString preview = helpLabelPreviews.value(label);
+	if(title.isEmpty() || preview.isEmpty())
+		return;
+
+	QFont previewFont = label->font();
+	QString fontSize;
+	if(previewFont.pointSizeF() > 0)
+	{
+		previewFont.setPointSizeF(qMax(1.0, previewFont.pointSizeF() * 0.85));
+		fontSize = QStringLiteral("%1pt").arg(previewFont.pointSizeF());
+	}
+	else
+	{
+		previewFont.setPixelSize(qMax(1, qRound(previewFont.pixelSize() * 0.85)));
+		fontSize = QStringLiteral("%1px").arg(previewFont.pixelSize());
+	}
+
+	const int availableWidth = qMax(0, label->contentsRect().width());
+	const QString elidedPreview = QFontMetrics(previewFont).elidedText(preview, Qt::ElideRight, availableWidth);
+	const QString subtitleColor = label->palette().color(QPalette::Disabled, QPalette::WindowText).name();
+	label->setText(QStringLiteral("%1<br><span style=\"font-size:%2; color:%3\">%4</span>").arg(title.toHtmlEscaped(), fontSize, subtitleColor, elidedPreview.toHtmlEscaped()));
+	label->setTextFormat(Qt::RichText);
+	label->setWordWrap(false);
+	label->setMinimumHeight(QFontMetrics(label->font()).height() + QFontMetrics(previewFont).height());
+}
+
+void CSettingsView::showLabelHelp(QLabel * label)
+{
+	EnhancedMessageBox::information(this, helpLabelTitles.value(label, label->text()), label->toolTip());
+}
+
+bool CSettingsView::handleLabelHelpGesture(QObject * watched, QEvent * event)
 {
 #ifdef VCMI_MOBILE
 	if(event->type() == QEvent::Gesture)
@@ -706,35 +822,67 @@ bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 		auto * gesture = gestureEvent->gesture(Qt::TapAndHoldGesture);
 		if(gesture && gesture->state() == Qt::GestureFinished)
 		{
-			auto * label = static_cast<QLabel *>(watched);
-			EnhancedMessageBox::information(this, label->text(), Qt::convertFromPlainText(label->toolTip()));
+			showLabelHelp(static_cast<QLabel *>(watched));
 			gestureEvent->accept(gesture);
 			return true;
 		}
 	}
+#else
+	Q_UNUSED(watched);
+	Q_UNUSED(event);
+#endif
+	return false;
+}
 
+bool CSettingsView::handleLabelHelpClick(QObject * watched, QEvent * event)
+{
 	if(event->type() == QEvent::MouseButtonRelease)
 	{
 		auto * mouseEvent = static_cast<QMouseEvent *>(event);
 		auto * label = qobject_cast<QLabel *>(watched);
-		// Handle physical mice like on desktop without treating touch events as clicks.
-		if(label && mouseEvent->button() == Qt::LeftButton && mouseEvent->source() == Qt::MouseEventNotSynthesized)
+		if(label && mouseEvent->button() == Qt::LeftButton
+#ifdef VCMI_MOBILE
+			&& mouseEvent->source() == Qt::MouseEventNotSynthesized
+#endif
+		)
 		{
-			EnhancedMessageBox::information(this, label->text(), Qt::convertFromPlainText(label->toolTip()));
+			showLabelHelp(label);
 			return true;
 		}
 	}
+	return false;
+}
 
-#else
-	if(event->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton)
+bool CSettingsView::handleHelpLabelResize(QObject * watched, QEvent * event)
+{
+	if(event->type() == QEvent::Resize)
 	{
-		auto * label = static_cast<QLabel *>(watched);
-		EnhancedMessageBox::information(this, label->text(), Qt::convertFromPlainText(label->toolTip()));
-		return true;
+		if(auto * label = qobject_cast<QLabel *>(watched))
+			updateHelpLabelPreview(label);
 	}
-#endif
+	return false;
+}
+
+bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
+{
+	if(handleLabelHelpGesture(watched, event) || handleLabelHelpClick(watched, event))
+		return true;
+
+	handleHelpLabelResize(watched, event);
 
 	return QWidget::eventFilter(watched, event);
+}
+
+void CSettingsView::resizeEvent(QResizeEvent * event)
+{
+	QWidget::resizeEvent(event);
+	scheduleSettingsColumnWidthUpdate();
+}
+
+void CSettingsView::showEvent(QShowEvent * event)
+{
+	QWidget::showEvent(event);
+	scheduleSettingsColumnWidthUpdate();
 }
 
 void CSettingsView::setupCategoryNavigation()
@@ -752,6 +900,7 @@ void CSettingsView::setupCategoryNavigation()
 	connect(ui->buttonGroupSettingsCategories, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked), this, [this](QAbstractButton * button)
 	{
 		ui->settingsStackedWidget->setCurrentIndex(button->property("pageIndex").toInt());
+		scheduleSettingsColumnWidthUpdate();
 	});
 }
 
@@ -1006,6 +1155,7 @@ void CSettingsView::changeEvent(QEvent *event)
 #ifdef VCMI_MOBILE
 		ui->labelCursorType->setText(tr("Show cursor"));
 #endif
+		setupLabelToolTipPopups();
 		Languages::fillLanguages(ui->comboBoxLanguage, false);
 		loadToggleButtonSettings();
 	}

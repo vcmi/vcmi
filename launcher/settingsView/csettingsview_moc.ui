@@ -864,13 +864,7 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                       </sizepolicy>
                      </property>
                      <property name="toolTip">
-                      <string>Select a display mode for the game
-
-                    Windowed - the game will run inside a window that covers part of your screen.
-
-                    Fullscreen - the game will fill your screen using the desktop resolution.
-
-                    Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</string>
+                      <string>&lt;p&gt;Select a display mode for the game&lt;/p&gt;&lt;p&gt;&lt;b&gt;Windowed&lt;/b&gt; - the game will run inside a window that covers part of your screen.&lt;br&gt;&lt;b&gt;Fullscreen&lt;/b&gt; - the game will fill your screen using the desktop resolution.&lt;br&gt;&lt;b&gt;Exclusive Fullscreen&lt;/b&gt; - the game will fill your screen and use the selected resolution.&lt;/p&gt;</string>
                      </property>
                      <property name="currentIndex">
                       <number>0</number>
