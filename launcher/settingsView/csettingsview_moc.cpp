@@ -982,8 +982,23 @@ void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
 		}
 	}
 
-	if(!modView->tryChangeLanguage(selectedLanguage, installTranslation ? QString() : translationMod))
+	Settings preferredLanguage = settings.write["general"]["language"];
+	preferredLanguage->String() = selectedLanguage.toStdString();
+
+	bool translationActivated = false;
+	try
 	{
+		const QStringList modsToEnable = installTranslation || translationMod.isEmpty() ? QStringList{} : QStringList{translationMod};
+		translationActivated = modView->enableMods(modsToEnable);
+	}
+	catch(const std::runtime_error & e)
+	{
+		logGlobal->warn("Could not activate translation mod '%s': %s", translationMod.toStdString(), e.what());
+	}
+
+	if(!translationActivated)
+	{
+		preferredLanguage->String() = currentLanguage.toStdString();
 		restoreCurrentLanguage();
 		EnhancedMessageBox::warning(this, tr("Language change failed"), tr("The translation mod could not be activated. The language was not changed."));
 		return;

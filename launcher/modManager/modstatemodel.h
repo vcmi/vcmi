@@ -46,7 +46,6 @@ public:
 	bool isModUpdateAvailable(QString modName) const;
 	bool isModVisible(QString modName) const;
 
-	bool tryChangeLanguage(const QString & language, const QString & translationMod);
 	void doEnableMods(QStringList modList);
 	void doDisableMod(QString modname);
 

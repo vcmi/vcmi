@@ -1938,9 +1938,9 @@ QString CModListView::getTranslationModName(const QString & language)
 	return QString();
 }
 
-bool CModListView::tryChangeLanguage(const QString & language, const QString & translationMod)
+bool CModListView::enableMods(const QStringList & modNames)
 {
-	if(!modStateModel->tryChangeLanguage(language, translationMod))
+	if(!manager->enableMods(modNames))
 		return false;
 
 	modModel->reloadViewModel();
