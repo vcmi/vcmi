@@ -1093,9 +1093,6 @@ Automatic is recommended. Change this only to troubleshoot graphics or performan
                     <property name="buddy">
                      <cstring>spinBoxFramerateLimit</cstring>
                     </property>
-                    <property name="toolTipSources" stdset="0">
-                     <string notr="true">buttonVSync,spinBoxFramerateLimit</string>
-                    </property>
                    <property name="text">
                     <string>Framerate limit</string>
                    </property>
@@ -1160,9 +1157,6 @@ A lower limit can reduce power usage.</string>
                   <widget class="QLabel" name="labelUpscalingFilter">
                     <property name="buddy">
                      <cstring>comboBoxUpscalingFilter</cstring>
-                    </property>
-                    <property name="toolTipSources" stdset="0">
-                     <string notr="true">comboBoxUpscalingFilter,spinBoxUpscalingFilterSharpness</string>
                     </property>
                    <property name="text">
                     <string>Upscaling filter</string>
@@ -1361,9 +1355,6 @@ Smoother filters reduce jagged edges but may soften the image.</string>
                   <widget class="QLabel" name="labelInterfaceScaling">
                     <property name="buddy">
                      <cstring>spinBoxInterfaceScaling</cstring>
-                    </property>
-                    <property name="toolTipSources" stdset="0">
-                     <string notr="true">buttonScalingAuto,spinBoxInterfaceScaling</string>
                     </property>
                    <property name="text">
                     <string>Interface scaling</string>
@@ -1567,9 +1558,6 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                   <widget class="QLabel" name="labelFonts">
                     <property name="buddy">
                      <cstring>buttonFontAuto</cstring>
-                    </property>
-                    <property name="toolTipSources" stdset="0">
-                     <string notr="true">buttonFontAuto,buttonFontScalable,buttonFontOriginal</string>
                     </property>
                    <property name="text">
                     <string>Font rendering</string>
@@ -2906,9 +2894,6 @@ This reduces connection security and should normally remain off.</string>
                     <property name="buddy">
                      <cstring>buttonRepositoryDefault</cstring>
                     </property>
-                    <property name="toolTipSources" stdset="0">
-                     <string notr="true">buttonRepositoryDefault,lineEditRepositoryDefault</string>
-                    </property>
                    <property name="text">
                     <string>Default repository</string>
                    </property>
@@ -2968,9 +2953,6 @@ This reduces connection security and should normally remain off.</string>
                   <widget class="QLabel" name="labelRepositoryExtra">
                     <property name="buddy">
                      <cstring>buttonRepositoryExtra</cstring>
-                    </property>
-                    <property name="toolTipSources" stdset="0">
-                     <string notr="true">buttonRepositoryExtra,lineEditRepositoryExtra</string>
                     </property>
                    <property name="text">
                     <string>Additional repository</string>
@@ -3233,9 +3215,6 @@ This reduces connection security and should normally remain off.</string>
                   <widget class="QLabel" name="labelModsValidation">
                     <property name="buddy">
                      <cstring>buttonValidationBasic</cstring>
-                    </property>
-                    <property name="toolTipSources" stdset="0">
-                     <string notr="true">buttonValidationOff,buttonValidationBasic,buttonValidationFull</string>
                     </property>
                    <property name="text">
                     <string>Mod validation</string>

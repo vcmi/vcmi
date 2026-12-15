@@ -28,6 +28,7 @@
 #include <QGestureEvent>
 #endif
 #include <QGuiApplication>
+#include <QHash>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QStyleOptionSlider>
@@ -645,17 +646,27 @@ void CSettingsView::updateSliderLabels()
 
 void CSettingsView::setupLabelToolTipPopups()
 {
+	const QHash<QLabel *, QList<QWidget *>> toolTipSources =
+	{
+		{ui->labelFramerateLimit, {ui->buttonVSync, ui->spinBoxFramerateLimit}},
+		{ui->labelUpscalingFilter, {ui->comboBoxUpscalingFilter, ui->spinBoxUpscalingFilterSharpness}},
+		{ui->labelInterfaceScaling, {ui->buttonScalingAuto, ui->spinBoxInterfaceScaling}},
+		{ui->labelFonts, {ui->buttonFontAuto, ui->buttonFontScalable, ui->buttonFontOriginal}},
+		{ui->labelRepositoryDefault, {ui->buttonRepositoryDefault, ui->lineEditRepositoryDefault}},
+		{ui->labelRepositoryExtra, {ui->buttonRepositoryExtra, ui->lineEditRepositoryExtra}},
+		{ui->labelModsValidation, {ui->buttonValidationOff, ui->buttonValidationBasic, ui->buttonValidationFull}}
+	};
+
 	for(auto * label : findChildren<QLabel *>())
 	{
-		QStringList toolTipSources = label->property("toolTipSources").toString().split(QLatin1Char(','), Qt::SkipEmptyParts);
-		if(toolTipSources.isEmpty() && label->buddy())
-			toolTipSources.push_back(label->buddy()->objectName());
+		QList<QWidget *> sources = toolTipSources.value(label);
+		if(sources.isEmpty() && label->buddy())
+			sources.push_back(label->buddy());
 
 		QStringList toolTips;
-		for(const auto & objectName : toolTipSources)
+		for(auto * source : sources)
 		{
-			auto * source = findChild<QWidget *>(objectName);
-			if(source && !source->toolTip().isEmpty() && !toolTips.contains(source->toolTip()))
+			if(!source->toolTip().isEmpty() && !toolTips.contains(source->toolTip()))
 				toolTips.push_back(source->toolTip());
 		}
 		if(toolTips.isEmpty())
