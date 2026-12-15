@@ -1700,11 +1700,16 @@ void CModListView::installMaps(QStringList maps)
 		}
 	}
 
-	if (successCount > 0)
-		EnhancedMessageBox::acknowledge(this, tr("Import complete"), tr("%n map(s) successfully imported.", "", successCount));
-
 	if (!failedMaps.isEmpty())
-		EnhancedMessageBox::warning(this, tr("Import failed"), tr("Failed to import the following maps:\n%1").arg(failedMaps.join("\n")));
+	{
+		QString message;
+		if(successCount > 0)
+			message = tr("%n map(s) successfully imported.\n\n", "", successCount);
+		message += tr("Failed to import the following maps:\n%1").arg(failedMaps.join("\n"));
+		EnhancedMessageBox::warning(this, tr("Import completed with errors"), message);
+	}
+	else if(successCount > 0)
+		EnhancedMessageBox::acknowledge(this, tr("Import complete"), tr("%n map(s) successfully imported.", "", successCount));
 }
 
 void CModListView::on_refreshButton_clicked()

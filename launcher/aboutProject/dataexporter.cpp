@@ -284,7 +284,8 @@ static void handleMobileArchiveDestination(AboutProjectView * view, const Mobile
 	}
 
 	logGlobal->warn("%s export: folder picker unavailable, using manual file selection fallback", archive.logName.toStdString());
-	EnhancedMessageBox::acknowledge(view, view->tr("Select destination file"), view->tr("Please select a destination and save the archive as %1.").arg(archive.fileName));
+	// Keep this dialog synchronous: the file picker must not open before the user acknowledges the instructions.
+	EnhancedMessageBox::question(view, view->tr("Select destination file"), view->tr("Please select a destination and save the archive as %1.").arg(archive.fileName), QDialogButtonBox::Ok, QDialogButtonBox::Ok, {}, EnhancedMessageBox::IconType::Information);
 	const QString defaultName = QDir::home().filePath(archive.fileName);
 	QString pickedPath = QFileDialog::getSaveFileName(view, view->tr("Select destination file"), defaultName, view->tr("Zip archives (*.zip);;All files (*.*)"));
 	if(pickedPath.isEmpty())

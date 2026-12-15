@@ -793,7 +793,8 @@ void FirstLaunchView::extractGogData()
 	auto fileSelection = [this](const QString &title,  QString filter, const QString &startPath = {}) {
 #if defined(VCMI_MOBILE)
 		filter = tr("GOG file (*.*)");
-		EnhancedMessageBox::acknowledge(this, tr("File selection"), title);
+		// Keep this dialog synchronous: the native file picker must not open before the user acknowledges the instructions.
+		EnhancedMessageBox::question(this, tr("File selection"), title, QDialogButtonBox::Ok, QDialogButtonBox::Ok, {}, EnhancedMessageBox::IconType::Information);
 #endif
 		QString file = QFileDialog::getOpenFileName(this, title, startPath.isEmpty() ? defaultStartDirForOpen() : startPath, filter);
 		if(file.isEmpty())
@@ -1117,12 +1118,13 @@ void FirstLaunchView::extractGogDataAsync(QString filePathBin, QString filePathE
 			if(!errorText.isEmpty())
 			{
 				logGlobal->error("GOG installer extraction failure! Reason: %s", errorText.toStdString());
-				EnhancedMessageBox::information(this, tr("Failed to extract installer"), errorText, EnhancedMessageBox::IconType::Error);
+				QString message = errorText;
 				if(!hashError.isEmpty())
 				{
 					logGlobal->error("Hash error: %s", hashError.toStdString());
-					EnhancedMessageBox::information(this, tr("Failed to verify files"), hashError, EnhancedMessageBox::IconType::Error);
+					message += tr("\n\nFile verification failed:\n%1").arg(hashError);
 				}
+				EnhancedMessageBox::information(this, tr("Failed to extract installer"), message, EnhancedMessageBox::IconType::Error);
 			}
 			else
 				EnhancedMessageBox::information(this, tr("Heroes III data not found"), tr("The selected files do not contain Heroes III data."), EnhancedMessageBox::IconType::Error);

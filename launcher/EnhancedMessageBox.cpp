@@ -62,7 +62,12 @@ EnhancedMessageBox::EnhancedMessageBox(QWidget * parent, const QString & title, 
 {
 	ui->setupUi(this);
 	Helper::enableScrollBySwiping(ui->textBrowser);
-	ui->iconLabel->setPixmap(QPixmap(iconResource(icon, customIcon)));
+	QPixmap iconPixmap(iconResource(icon, customIcon));
+	const qreal pixelRatio = devicePixelRatioF();
+	const QSize iconPixelSize(qRound(ui->iconLabel->width() * pixelRatio), qRound(ui->iconLabel->height() * pixelRatio));
+	iconPixmap = iconPixmap.scaled(iconPixelSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+	iconPixmap.setDevicePixelRatio(pixelRatio);
+	ui->iconLabel->setPixmap(iconPixmap);
 	setWindowTitle(title);
 	setWindowFlag(Qt::FramelessWindowHint, true);
 	setAttribute(Qt::WA_TranslucentBackground);
