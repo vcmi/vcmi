@@ -433,10 +433,14 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 		// Pandora boxes: the key is a free name, "config" is a pandoraBoxes entry (see below)
 		// Without "guard", the guard follows the box value
 		"townPortalBox" : { "count" : 1, "guard" : 20000, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } },
-		"nativeLvl7" : { "count" : 1, "config" : { "rmg" : { "nativeCreatures" : { "level" : 7, "kind" : "upgrade" } } } }
+		"nativeLvl7" : { "count" : 1, "config" : { "rmg" : { "nativeCreatures" : { "level" : 7, "kind" : "upgrade" } } } },
+		// Seer huts: under "seerHut", each named child is { count, guard, config }; "config" is a seerHuts entry (see below)
+		"seerHut" : {
+			"bigExp" : { "count" : 2, "config" : { "experience" : 5000 } }
+		}
 	},
 
-	// Close objects: same format and rules as requiredObjects
+	// Close objects: same format and rules as requiredObjects (including seer huts)
 	// Placed near the zone centre (the main town), like the first wood and ore mine
 	// Placed after the required objects, so a crowded zone can push them farther out
 	"closeObjects" : {
@@ -513,11 +517,19 @@ A `seerHuts` entry uses the same content format and `rmg` fields as [Pandora box
 
 - Gold-only and experience-only entries default `value` to the amount and `rarity` as the built-in gold and experience huts. `nativeCreatures` defaults amount, value and rarity as the built-in creature huts. Every other entry must set `value` and `rarity`.
 - `value` is the reward value: a candidate above the zone's maximum treasure is dropped, and the quest artifact in the other zone is guarded by that value. The hut itself is always placed at the built-in seer hut pool value.
-- Content must load to exactly one reward. The short form always does. A `rewardable` block with any other number of `info` entries is ignored with an error in the log.
+- Each hut gives one reward. The short form always does. A `rewardable` block must have one `info` entry; any other number is ignored with an error in the log.
 - The mission is always a quest artifact of the zone, placed in another zone. Custom missions are not supported.
-- A zone gets one hut per quest artifact it holds. Custom entries take those slots first, picked by rarity, each capped by its `zoneLimit`. Remaining slots go to built-in huts. Set `zoneLimit` to leave room for built-in huts.
+- A zone gets one hut per quest artifact it holds. Custom entries take those slots first, picked by rarity, each capped by its `zoneLimit`. `zoneLimit` N gives up to N huts, each with its own quest artifact. Remaining slots go to built-in huts. Set `zoneLimit` to leave room for built-in huts.
 
 Bans never remove custom huts, including a `seerHut` category ban, which only removes the built-in huts.
+
+A `requiredObjects` or `closeObjects` `"seerHut"` child with `config` is a required or close seer hut: `config` is a `seerHuts` entry, `count` (required) is the number of huts, and `guard` overrides the guard, which defaults to the reward value. Content, value and `zoneFactions` follow the same rules as `seerHuts`; `rarity` and `zoneLimit` are read but ignored. A `nativeCreatures` entry places `count` huts for each selected creature. Required and close huts are never placed in water zones, and bans never remove them. The zone's maximum treasure value does not drop them. A zone entry with the same name replaces the template entry; count 0 removes it. The legacy count forms `"seerHut": N`, `"seerHut": { "count": N }` and `"seerHut": { "<subtype>": N }` still place a hut without a quest, as before.
+
+Before the remaining quest artifacts are split evenly, every zone reserves artifacts for its required and close huts, then for its limited pool `seerHuts` entries (sum of `zoneLimit`), as far as the map's pool allows. With `seerHut` banned, a zone's huts are exactly its required, close and limited pool entries. For an exact hut set: ban `seerHut`, use required or close huts, or give pool entries a `zoneLimit` and a high `rarity`.
+
+### Quest artifacts
+
+Each seer hut's quest artifact replaces a random artifact or Pandora box from the treasure pool (never a required or close object) in a zone 2 steps away, or 1 step away when no zone 2 steps away has a replaceable object. Steps count passage connections only (repulsive, `forcePortal` and one-way connections are not edges). A zone with `bannedCategories` including `questArtifact` or `all` does not receive quest artifacts from other zones' huts; its own huts are unaffected. A zone with no accepting zone within 2 steps gets no huts of any kind, not even required ones, and the generator logs a warning. An artifact that cannot be placed is logged as an error.
 
 ### Spell scrolls
 

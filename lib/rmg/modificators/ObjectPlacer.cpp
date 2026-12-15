@@ -12,11 +12,14 @@
 #include "../../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../mapping/CMap.h"
 #include "../../GameLibrary.h"
+#include "ObjectDistributor.h"
 #include "ObjectManager.h"
 #include "RoadPlacer.h"
 #include "../Functions.h"
 #include "../CMapGenerator.h"
 #include "../PandoraBoxTreasures.h"
+#include "../SeerHutTreasures.h"
+#include "../TreasureRewards.h"
 
 #include <vstd/RNG.h>
 
@@ -49,6 +52,7 @@ void ObjectPlacer::init()
 {
 	DEPENDENCY(TownPlacer);
 	DEPENDENCY(ConnectionsPlacer);
+	DEPENDENCY_ALL(ObjectDistributor);
 	POSTFUNCTION(ObjectManager);
 	POSTFUNCTION(RoadPlacer);
 }
@@ -101,6 +105,22 @@ void ObjectPlacer::addPandoraBoxes(ObjectList & objects, const std::map<std::str
 	}
 }
 
+void ObjectPlacer::addSeerHuts(ObjectList & objects, const std::map<std::string, ObjectConfig::RequiredSeerHut> & huts)
+{
+	if(zone.getType() == ETemplateZoneType::WATER || huts.empty())
+		return;
+
+	const SeerHutTreasures seerHuts(zone, map, generator.getConfig());
+	const auto natives = TreasureRewards::nativeCreatures(zone.getTownType());
+	for(const auto & [name, hut] : huts)
+	{
+		if(!hut.count)
+			continue;
+		for(const auto & oi : seerHuts.requiredHuts({{name, hut}}, natives))
+			objects.emplace_back(oi.generateObject(), hut.guard.value_or(oi.value));
+	}
+}
+
 void ObjectPlacer::addRandomDwellings(ObjectList & objects, const std::map<ObjectConfig::RequiredRandomDwellingKey, ObjectConfig::RequiredRandomDwelling> & dwellings)
 {
 	for(const auto & dwelling : dwellings | std::views::values)
@@ -150,5 +170,6 @@ ObjectPlacer::ObjectList ObjectPlacer::createObjects(const ObjectConfig::Require
 
 	addRandomDwellings(objects, set.randomDwellings);
 	addPandoraBoxes(objects, set.pandoraBoxes);
+	addSeerHuts(objects, set.seerHuts);
 	return objects;
 }

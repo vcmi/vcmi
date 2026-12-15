@@ -27,4 +27,5 @@ protected:
 	/// Concrete dwellings for required randomDwellingLvl entries, one candidate picked per instance
 	void addRandomDwellings(ObjectList & objects, const std::map<ObjectConfig::RequiredRandomDwellingKey, ObjectConfig::RequiredRandomDwelling> & dwellings);
 	void addPandoraBoxes(ObjectList & objects, const std::map<std::string, ObjectConfig::RequiredPandoraBox> & boxes);
+	void addSeerHuts(ObjectList & objects, const std::map<std::string, ObjectConfig::RequiredSeerHut> & huts);
 };

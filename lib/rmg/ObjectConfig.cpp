@@ -283,7 +283,7 @@ const std::map<std::string, ObjectConfig::RequiredPandoraBox> & ObjectConfig::ge
 
 bool ObjectConfig::RequiredObjectSet::empty() const
 {
-	return objects.empty() && scrolls.empty() && pandoraBoxes.empty() && randomDwellings.empty();
+	return objects.empty() && scrolls.empty() && pandoraBoxes.empty() && seerHuts.empty() && randomDwellings.empty();
 }
 
 void ObjectConfig::RequiredObjectSet::overrideWith(const RequiredObjectSet & overlay)
@@ -294,6 +294,13 @@ void ObjectConfig::RequiredObjectSet::overrideWith(const RequiredObjectSet & ove
 		scrolls[spell] = info;
 	for(const auto & [name, box] : overlay.pandoraBoxes)
 		pandoraBoxes[name] = box;
+	for(const auto & [name, hut] : overlay.seerHuts)
+	{
+		if(hut.count == 0)
+			seerHuts.erase(name);
+		else
+			seerHuts[name] = hut;
+	}
 	for(const auto & [key, dwelling] : overlay.randomDwellings)
 	{
 		if(dwelling.count == 0)
@@ -448,10 +455,26 @@ void requestSubObjects(const std::string & typeName, int primaryID, const JsonNo
 	}
 }
 
-/// `value` is a count of any subtype of `typeName`, or counts per subtype (per spell for scrolls)
-void requestObject(const std::string & typeName, const JsonNode & value, ObjectConfig::RequiredObjectSet & target, IIdentifierResolver & resolver, const CObjectClassesHandler & objects)
+/// Named required/close seer huts under `"seerHut": { "<name>": { count, guard, config } }`; children without `config` keep the subtype path
+void requestSeerHuts(const std::string & typeName, int primaryID, const JsonNode & value, ObjectConfig::RequiredObjectSet & target, IIdentifierResolver & resolver, const CObjectClassesHandler & objects, const std::string & key)
 {
-	resolver.requestIdentifierIfFound(value.getModScope(), "object", typeName, [&target, typeName, value, &resolver, &objects](int primaryID)
+	JsonNode subtypes;
+	subtypes.setModScope(value.getModScope());
+	for(const auto & [name, child] : value.Struct())
+	{
+		if(child.isStruct() && !child["config"].isNull())
+			loadPandoraBox(name, child, target.seerHuts, key);
+		else
+			subtypes[name] = child;
+	}
+	if(!subtypes.Struct().empty())
+		requestSubObjects(typeName, primaryID, subtypes, target.objects, resolver, objects);
+}
+
+/// `value` is a count of any subtype of `typeName`, or counts per subtype (per spell for scrolls)
+void requestObject(const std::string & typeName, const JsonNode & value, ObjectConfig::RequiredObjectSet & target, IIdentifierResolver & resolver, const CObjectClassesHandler & objects, const std::string & key)
+{
+	resolver.requestIdentifierIfFound(value.getModScope(), "object", typeName, [&target, typeName, value, &resolver, &objects, key](int primaryID)
 	{
 		if(value.isNumber() || value.Struct().contains("count"))
 			target.objects[CompoundMapObjectID(primaryID, -1)] = readCountAndGuard(value);
@@ -459,6 +482,8 @@ void requestObject(const std::string & typeName, const JsonNode & value, ObjectC
 			requestScrolls(value, target.scrolls, resolver);
 		else if(primaryID == Obj::RANDOM_DWELLING_LVL)
 			requestRandomDwellings(value, target.randomDwellings, resolver);
+		else if(primaryID == Obj::SEER_HUT)
+			requestSeerHuts(typeName, primaryID, value, target, resolver, objects, key);
 		else
 			requestSubObjects(typeName, primaryID, value, target.objects, resolver, objects);
 	});
@@ -471,7 +496,7 @@ void loadObjectSet(const JsonNode & node, ObjectConfig::RequiredObjectSet & targ
 		if(value.isStruct() && !value["config"].isNull())
 			loadPandoraBox(name, value, target.pandoraBoxes, key);
 		else
-			requestObject(name, value, target, resolver, objects);
+			requestObject(name, value, target, resolver, objects, key);
 	}
 }
 }
@@ -868,6 +893,19 @@ void ObjectConfig::saveObjectSet(JsonSerializeFormat & handler, const std::strin
 		entry["config"] = box.config;
 		setStruct->serializeRaw(name, entry, std::nullopt);
 	}
+	if(!set.seerHuts.empty())
+	{
+		auto seerStruct = setStruct->enterStruct(objects.getJsonKey(Obj::SEER_HUT));
+		for(const auto & [name, hut] : set.seerHuts)
+		{
+			JsonNode entry;
+			entry["count"].Integer() = hut.count;
+			if(hut.guard.has_value())
+				entry["guard"].Integer() = hut.guard.value();
+			entry["config"] = hut.config;
+			seerStruct->serializeRaw(name, entry, std::nullopt);
+		}
+	}
 }
 
 const std::vector<ObjectInfo> & ObjectConfig::getConfiguredObjects() const
@@ -916,6 +954,12 @@ bool ObjectConfig::isObjectBanned(const CompoundMapObjectID & objid) const
 		return true;
 
 	return false;
+}
+
+bool ObjectConfig::isCategoryBanned(EObjectCategory category) const
+{
+	return categoryContains(bannedObjectCategories, category)
+		|| categoryContains(bannedObjectCategories, EObjectCategory::ALL);
 }
 
 void ObjectConfig::mergeRandomDwellings(ObjectConfig & result, const ObjectConfig & overlay)
