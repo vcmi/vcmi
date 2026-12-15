@@ -1417,7 +1417,7 @@ Use this when game content overlaps a display cutout or system controls on a mob
                  <item row="2" column="1">
                   <widget class="QToolButton" name="buttonCursorType">
                    <property name="toolTip">
-                    <string>Use a cursor drawn by the game instead of the operating‑system cursor.
+                     <string>Use a cursor drawn by the game instead of the operating‑system cursor.
 
 Enable this if the hardware cursor is missing or displayed incorrectly.</string>
                    </property>
@@ -1937,7 +1937,7 @@ Movement within this distance is still treated as a click.</string>
                  <item row="1" column="1">
                   <widget class="QToolButton" name="buttonHandleBackRightMouseButton">
                    <property name="toolTip">
-                    <string>Enable this if the right mouse button closes the current screen instead of performing a right‑click.
+                     <string>Enable this if the right mouse button closes the current screen instead of performing a right‑click.
 
 Some Android devices report the right mouse button as the Back input. This option converts that input back into a right‑click.</string>
                    </property>
@@ -2410,7 +2410,7 @@ Movement within this distance is still treated as a click.</string>
                  <item row="0" column="1" colspan="5">
                   <widget class="QComboBox" name="comboBoxEnemyPlayerAI">
                    <property name="toolTip">
-                    <string>Select the adventure‑map AI used for computer‑controlled enemy players.</string>
+                     <string>Select the adventure‑map AI used for computer‑controlled enemy players.</string>
                    </property>
                    <property name="currentText">
                     <string notr="true"/>
@@ -2427,7 +2427,7 @@ Movement within this distance is still treated as a click.</string>
                  <item row="1" column="1" colspan="5">
                   <widget class="QComboBox" name="comboBoxAlliedPlayerAI">
                    <property name="toolTip">
-                    <string>Select the adventure‑map AI used for computer‑controlled allied players.</string>
+                     <string>Select the adventure‑map AI used for computer‑controlled allied players.</string>
                    </property>
                    <property name="currentText">
                     <string notr="true"/>

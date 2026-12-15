@@ -330,16 +330,12 @@ void StartGameTab::on_buttonUpdateAvailable_clicked()
 
 void StartGameTab::on_buttonUpdateStatusHelp_clicked()
 {
-	MessageBoxCustom::showDialog(this, [this]()
-	{
-		QMessageBox box(QMessageBox::Information, ui->labelUpdateStatus->text(),
-			tr("<p>VCMI could not check for updates.</p>"
-			   "<p>Check your internet connection and try again. If the problem continues, the update server may be temporarily unavailable.</p>"
-			   "<p>Technical details are available below.</p>"),
-			QMessageBox::Ok, this);
-		box.setDetailedText(Helper::getMainWindow()->getUpdateChecker()->getErrorMessage());
-		box.exec();
-	});
+	QString message = tr("<p>VCMI could not check for updates.</p>"
+		"<p>Check your internet connection and try again. If the problem continues, the update server may be temporarily unavailable.</p>");
+	const QString details = Helper::getMainWindow()->getUpdateChecker()->getErrorMessage();
+	if(!details.isEmpty())
+		message += tr("<p><b>Technical details</b></p>") + Qt::convertFromPlainText(details, Qt::WhiteSpaceNormal);
+	EnhancedMessageBox::information(this, ui->labelUpdateStatus->text(), message, EnhancedMessageBox::IconType::Error);
 }
 
 void StartGameTab::on_buttonGameEditor_clicked()
@@ -373,15 +369,15 @@ QStringList StartGameTab::selectImportFiles()
 
 void StartGameTab::on_buttonInstallGame_clicked()
 {
-	int result = QMessageBox::question(
+	int result = EnhancedMessageBox::choose(
 		this,
 		tr("Install Heroes III"),
 		tr("VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.\n\nDo you want to continue?"),
-		QMessageBox::Yes | QMessageBox::No,
-		QMessageBox::No
+		QDialogButtonBox::Yes | QDialogButtonBox::No,
+		QDialogButtonBox::No
 	);
 
-	if (result != QMessageBox::Yes)
+	if (result != QDialogButtonBox::Yes)
 		return;
 
 	Helper::getMainWindow()->enterSetup(true);
@@ -429,7 +425,7 @@ QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
 
 			if(!Helper::performNativeCopy(file, stagedPath))
 			{
-				QMessageBox::warning(this, tr("Import failed"), tr("Failed to prepare file for import: %1").arg(Helper::getRealPath(file)));
+				EnhancedMessageBox::warning(this, tr("Import failed"), tr("Failed to prepare file for import: %1").arg(Helper::getRealPath(file)));
 				continue;
 			}
 			importPath = stagedPath;
@@ -745,7 +741,7 @@ void StartGameTab::on_buttonPresetImport_clicked()
 
 	if (!presetString.startsWith("{"))
 	{
-		MessageBoxCustom::information(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not looks like mod preset!"));
+		EnhancedMessageBox::acknowledge(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not looks like mod preset!"));
 		return;
 	}
 
@@ -754,7 +750,7 @@ void StartGameTab::on_buttonPresetImport_clicked()
 
 	if (presetJson["name"].String().empty() || presetJson["mods"].Vector().empty())
 	{
-		MessageBoxCustom::information(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not looks like mod preset!"));
+		EnhancedMessageBox::acknowledge(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not looks like mod preset!"));
 		return;
 	}
 
