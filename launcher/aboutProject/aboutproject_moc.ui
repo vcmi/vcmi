@@ -230,11 +230,11 @@ QPushButton#updatesButton { text-align: left; padding-left: 8px; }</string>
             <item row="0" column="0">
              <widget class="QPushButton" name="pushButtonHomepage">
               <property name="text">
-               <string>Help and documentation</string>
+               <string>Homepage</string>
               </property>
               <property name="icon">
                <iconset>
-                <normaloff>:icons/community-book.png</normaloff>:icons/community-book.png</iconset>
+                <normaloff>:icons/community-homepage.png</normaloff>:icons/community-homepage.png</iconset>
               </property>
               <property name="iconSize">
                <size>

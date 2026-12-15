@@ -369,7 +369,7 @@ QStringList StartGameTab::selectImportFiles()
 
 void StartGameTab::on_buttonInstallGame_clicked()
 {
-	int result = EnhancedMessageBox::choose(
+	const auto result = EnhancedMessageBox::choose(
 		this,
 		tr("Install Heroes III"),
 		tr("VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.\n\nDo you want to continue?"),
@@ -494,14 +494,7 @@ void StartGameTab::on_buttonActivateTranslation_clicked()
 	modView->enableModByName(modName);
 
 	if(modView->isModEnabled(modName))
-	{
 		refreshState();
-		EnhancedMessageBox::information(
-			this,
-			tr("Translation enabled"),
-			tr("<p>The language pack has been enabled successfully.</p>"
-			   "<p>You can now start the game with the selected language.</p>"));
-	}
 }
 
 void StartGameTab::on_buttonUpdateMods_clicked()
@@ -732,7 +725,7 @@ void StartGameTab::on_buttonPresetExport_clicked()
 	JsonNode presetJson = Helper::getMainWindow()->getModView()->exportCurrentPreset();
 	QString presetString = QString::fromStdString(presetJson.toCompactString());
 	QGuiApplication::clipboard()->setText(presetString);
-
+	EnhancedMessageBox::information(this, tr("Preset copied"), tr("The current mod preset has been copied to the clipboard."), EnhancedMessageBox::IconType::Information);
 }
 
 void StartGameTab::on_buttonPresetImport_clicked()

@@ -24,10 +24,6 @@ AboutProjectView::AboutProjectView(QWidget * parent)
 {
 	ui->setupUi(this);
 
-#ifdef VCMI_MOBILE
-	ui->toolButtonAdvancedInformation->hide();
-	ui->groupBoxDataDirectories->hide();
-#else
 	ui->lineEditUserDataDir->setText(pathToQString(VCMIDirs::get().userDataPath()));
 	ui->lineEditGameDir->setText(pathToQString(boost::filesystem::absolute(VCMIDirs::get().dataPaths().front()).lexically_normal()));
 	ui->lineEditSavesDir->setText(pathToQString(VCMIDirs::get().userSavePath()));
@@ -38,6 +34,15 @@ AboutProjectView::AboutProjectView(QWidget * parent)
 		ui->groupBoxDataDirectories->setVisible(expanded);
 		ui->toolButtonAdvancedInformation->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
 	});
+
+#ifdef VCMI_MOBILE
+	ui->openGameDataDir->hide();
+#ifdef VCMI_ANDROID
+	ui->openUserDataDir->hide();
+	ui->openSavesDir->hide();
+	ui->openTempDir->hide();
+	ui->openConfigDir->hide();
+#endif
 #endif
 	ui->lineEditBuildVersion->setText(QString(GameConstants::VCMI_VERSION));
 	ui->lineEditOperatingSystem->setText(QSysInfo::prettyProductName());
@@ -105,7 +110,7 @@ void AboutProjectView::on_pushButtonGithub_clicked()
 
 void AboutProjectView::on_pushButtonHomepage_clicked()
 {
-	QDesktopServices::openUrl(QUrl("https://vcmi.eu/faq/"));
+	QDesktopServices::openUrl(QUrl("https://vcmi.eu/"));
 }
 
 void AboutProjectView::on_pushButtonBugreport_clicked()

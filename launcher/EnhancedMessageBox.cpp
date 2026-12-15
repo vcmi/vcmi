@@ -235,10 +235,10 @@ void EnhancedMessageBox::information(QWidget * parent, const QString & title, co
 	});
 }
 
-int EnhancedMessageBox::choose(QWidget * parent, const QString & title, const QString & text, Buttons buttons, Button defaultButton,
+EnhancedMessageBox::Button EnhancedMessageBox::choose(QWidget * parent, const QString & title, const QString & text, Buttons buttons, Button defaultButton,
 	std::initializer_list<CustomButton> customButtons, IconType icon)
 {
-	return run(parent, title, toHtml(text), icon, {}, buttons, defaultButton, customButtons);
+	return static_cast<Button>(run(parent, title, toHtml(text), icon, {}, buttons, defaultButton, customButtons));
 }
 
 void EnhancedMessageBox::acknowledge(QWidget * parent, const QString & title, const QString & text)
@@ -248,7 +248,7 @@ void EnhancedMessageBox::acknowledge(QWidget * parent, const QString & title, co
 
 EnhancedMessageBox::Button EnhancedMessageBox::warning(QWidget * parent, const QString & title, const QString & text, Buttons buttons, Button defaultButton)
 {
-	return static_cast<Button>(choose(parent, title, text, buttons, defaultButton, {}, IconType::Warning));
+	return choose(parent, title, text, buttons, defaultButton, {}, IconType::Warning);
 }
 
 void EnhancedMessageBox::critical(QWidget * parent, const QString & title, const QString & text)

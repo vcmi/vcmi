@@ -49,12 +49,10 @@ private:
 	std::unique_ptr<Ui::EnhancedMessageBox> ui;
 	Button escapeButton = QDialogButtonBox::NoButton;
 
-	EnhancedMessageBox(QWidget * parent, const QString & title, const QString & html, IconType icon, const QString & customIcon,
-		Buttons buttons, Button defaultButton, std::initializer_list<CustomButton> customButtons);
+	EnhancedMessageBox(QWidget * parent, const QString & title, const QString & html, IconType icon, const QString & customIcon, Buttons buttons, Button defaultButton, std::initializer_list<CustomButton> customButtons);
 	void configureButtons(Buttons buttons, Button defaultButton, std::initializer_list<CustomButton> customButtons);
 	QSize calculateDialogSize(const QRect & available, const QString & html);
-	static int run(QWidget * parent, const QString & title, const QString & html, IconType icon, const QString & customIcon,
-		Buttons buttons, Button defaultButton, std::initializer_list<CustomButton> customButtons = {});
+	static int run(QWidget * parent, const QString & title, const QString & html, IconType icon, const QString & customIcon, Buttons buttons, Button defaultButton, std::initializer_list<CustomButton> customButtons = {});
 	static QString toHtml(const QString & text);
 	static void releaseButton(QAbstractButton * button);
 	static QString iconResource(IconType icon, const QString & customIcon);
@@ -65,7 +63,7 @@ public:
 	~EnhancedMessageBox() override;
 
 	static void information(QWidget * parent, const QString & title, const QString & text, IconType icon = IconType::Help, const QString & customIcon = QString());
-	static int choose(QWidget * parent, const QString & title, const QString & text, Buttons buttons,
+	static Button choose(QWidget * parent, const QString & title, const QString & text, Buttons buttons,
 		Button defaultButton = QDialogButtonBox::NoButton, std::initializer_list<CustomButton> customButtons = {}, IconType icon = IconType::Help);
 	static void acknowledge(QWidget * parent, const QString & title, const QString & text);
 	static Button warning(QWidget * parent, const QString & title, const QString & text,

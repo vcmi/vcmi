@@ -162,7 +162,7 @@ private slots:
 	void on_pushButtonDiscord_clicked();
 
 	void on_pushButtonGithub_clicked();
-	void on_pushButtonDocumentation_clicked();
+	void on_pushButtonHomepage_clicked();
 	void on_pushButtonBugreport_clicked();
 
 private:

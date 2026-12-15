@@ -1006,7 +1006,7 @@ void CModListView::downloadFinished(QStringList savedFiles, QStringList failedFi
 	else if(!failedFiles.empty())
 	{
 		// some mods were not downloaded
-		int result = EnhancedMessageBox::warning(this, title, firstLine + errors.join("\n") + lastLine, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
+		const auto result = EnhancedMessageBox::warning(this, title, firstLine + errors.join("\n") + lastLine, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
 
 		if(result == QDialogButtonBox::Yes)
 			doInstallFiles = true;

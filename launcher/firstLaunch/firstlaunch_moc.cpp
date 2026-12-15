@@ -1395,9 +1395,9 @@ void FirstLaunchView::on_pushButtonGithub_clicked()
 	QDesktopServices::openUrl(QUrl("https://github.com/vcmi/vcmi"));
 }
 
-void FirstLaunchView::on_pushButtonDocumentation_clicked()
+void FirstLaunchView::on_pushButtonHomepage_clicked()
 {
-	QDesktopServices::openUrl(QUrl("https://vcmi.eu/faq/"));
+	QDesktopServices::openUrl(QUrl("https://vcmi.eu/"));
 }
 
 void FirstLaunchView::on_pushButtonBugreport_clicked()
