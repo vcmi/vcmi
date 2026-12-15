@@ -22,7 +22,11 @@
 #include "../lib/modding/ModManager.h"
 #include "../lib/texts/TextOperations.h"
 
-SettingsStorage mapEditorStorage;
+SettingsStorage & getMapEditorStorage()
+{
+	static const auto storage = std::make_unique<SettingsStorage>();
+	return *storage;
+}
 
 EditorStartup::EditorStartup() = default;
 EditorStartup::~EditorStartup() = default;
@@ -44,7 +48,7 @@ bool EditorStartup::initFilesystem(bool extractArchives)
 	mods = std::make_unique<ModManager>();
 	library = std::make_unique<GameLibrary>();
 
-	mapEditorStorage.init("config/mapEditorSettings.json", "");
+	getMapEditorStorage().init("config/mapEditorSettings.json", "");
 	library->initializeFilesystem(mods->createSnapshot());
 
 

@@ -114,7 +114,7 @@ void CModListView::setupModsView()
 	ui->allModsView->resizeColumnToContents(ModFields::STATUS_ENABLED);
 	ui->allModsView->resizeColumnToContents(ModFields::STATUS_UPDATE);
 
-	const JsonNode & viewSettings = launcherStorage["allModsView"];
+	const JsonNode & viewSettings = Helper::getLauncherStorage()["allModsView"];
 	const JsonNode & columnWidths = viewSettings["columnWidths"];
 	if(columnWidths.isStruct())
 	{
@@ -315,7 +315,7 @@ void CModListView::loadRepositories()
 
 CModListView::~CModListView()
 {
-	Settings viewSettings = launcherStorage.write["allModsView"];
+	Settings viewSettings = Helper::getLauncherStorage().write["allModsView"];
 	viewSettings->Struct().clear();
 	for(const auto & [column, columnName] : modColumns)
 		viewSettings["columnWidths"][columnName].Integer() = ui->allModsView->columnWidth(column);

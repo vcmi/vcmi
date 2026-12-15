@@ -72,7 +72,7 @@ static QString normalizeStoredPath(const QString & path)
 static QStringList loadRecentlyOpenedFiles()
 {
 	QStringList result;
-	const JsonNode & recentFiles = mapEditorStorage["recentFiles"];
+	const JsonNode & recentFiles = getMapEditorStorage()["recentFiles"];
 	if(recentFiles.isVector())
 	{
 		for(const auto & entry : recentFiles.Vector())
@@ -84,7 +84,7 @@ static QStringList loadRecentlyOpenedFiles()
 
 static void saveRecentlyOpenedFiles(const QStringList & files)
 {
-	Settings recentFiles = mapEditorStorage.write["recentFiles"];
+	Settings recentFiles = getMapEditorStorage().write["recentFiles"];
 	recentFiles->Vector().clear();
 	for(const auto & file : files)
 		recentFiles->Vector().emplace_back(normalizeStoredPath(file).toStdString());
@@ -167,9 +167,9 @@ static QPixmap makeLinePreview(const AnimationPath & animationFile, size_t frame
 
 void EditorMainWindow::loadUserSettings()
 {
-	const JsonNode & window = mapEditorStorage["mainWindow"];
-	const int width = static_cast<int>(window["width"].Integer());
-	const int height = static_cast<int>(window["height"].Integer());
+	const JsonNode & window = getMapEditorStorage()["mainWindow"];
+	const auto width = static_cast<int>(window["width"].Integer());
+	const auto height = static_cast<int>(window["height"].Integer());
 	if(width > 0 && height > 0)
 		resize(width, height);
 	if(!window["x"].isNull() && !window["y"].isNull())
@@ -184,7 +184,7 @@ void EditorMainWindow::loadUserSettings()
 
 void EditorMainWindow::saveUserSettings()
 {
-	Settings window = mapEditorStorage.write["mainWindow"];
+	Settings window = getMapEditorStorage().write["mainWindow"];
 	window["width"].Integer() = width();
 	window["height"].Integer() = height();
 	window["x"].Integer() = x();

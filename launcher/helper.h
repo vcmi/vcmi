@@ -15,11 +15,10 @@ class QObject;
 class MainWindow;
 class SettingsStorage;
 
-/// Launcher-specific UI state. Kept separate from game settings and persistent game data.
-extern SettingsStorage launcherStorage;
-
 namespace Helper
 {
+	/// Launcher-specific UI state.
+	SettingsStorage & getLauncherStorage();
 	void loadSettings();
 	void reLoadSettings();
 	void enableScrollBySwiping(QObject * scrollTarget);

@@ -224,7 +224,7 @@ void MainWindow::handleScreenRemoved()
 void MainWindow::restoreWindowSettings()
 {
 #ifndef VCMI_MOBILE
-	const auto & windowGeometry = launcherStorage["mainWindow"]["geometry"];
+	const auto & windowGeometry = Helper::getLauncherStorage()["mainWindow"]["geometry"];
 	const QSize windowSize(windowGeometry["width"].Integer(), windowGeometry["height"].Integer());
 
 	// Missing geometry receives zero-valued schema defaults. QSize::isValid considers 0x0
@@ -300,7 +300,7 @@ void MainWindow::saveWindowSettings()
 #ifndef VCMI_MOBILE
 	ensureWindowVisibleOnExistingScreen();
 
-	Settings windowGeometry = launcherStorage.write["mainWindow"]["geometry"];
+	Settings windowGeometry = Helper::getLauncherStorage().write["mainWindow"]["geometry"];
 	windowGeometry["x"].Integer() = pos().x();
 	windowGeometry["y"].Integer() = pos().y();
 	windowGeometry["width"].Integer() = size().width();
