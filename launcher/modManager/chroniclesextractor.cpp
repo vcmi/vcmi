@@ -273,7 +273,7 @@ int ChroniclesExtractor::installChronicles(QStringList exe)
 			result |= ChroniclesInstallResultMask::ExtractError;
 			continue;
 		}
-		const QString hashError = Innoextract::getChroniclesHashError(filepath, f);
+		const QString hashError = Innoextract::getHashError(Innoextract::InstallerType::HeroesChronicles, filepath, f);
 		if(!hashError.isEmpty())
 		{
 			logGlobal->error("Invalid Heroes Chronicles installer: %s", hashError.toStdString());

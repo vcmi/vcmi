@@ -1109,7 +1109,7 @@ void FirstLaunchView::extractGogDataAsync(QString filePathBin, QString filePathE
 		// 4) Post-extract verification and error reporting
 		QString hashError;
 		if(!errorText.isEmpty())
-			hashError = Innoextract::getHashError(tmpFileExe, tmpFileBin, filePathExe, filePathBin);
+			hashError = Innoextract::getHashError(Innoextract::InstallerType::Heroes3Complete, tmpFileExe, filePathExe, tmpFileBin, filePathBin);
 
 		QStringList dirData = tempDir.entryList({"data"}, QDir::Filter::Dirs);
 		if(!errorText.isEmpty() || dirData.empty() || QDir(tempDir.filePath(dirData.front())).entryList({"*.lod"}, QDir::Filter::Files).empty())

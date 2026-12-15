@@ -61,17 +61,8 @@ QString Innoextract::extract(QString installer, QString outDir, std::function<vo
 	return errorText;
 }
 
-QString Innoextract::getHashError(QString exeFile, QString binFile, QString exeFileOriginal, QString binFileOriginal)
-{
-	return getHashError(exeFile, binFile, exeFileOriginal, binFileOriginal, InstallerType::Heroes3Complete);
-}
-
-QString Innoextract::getChroniclesHashError(QString exeFile, QString exeFileOriginal)
-{
-	return getHashError(exeFile, {}, exeFileOriginal, {}, InstallerType::HeroesChronicles);
-}
-
-QString Innoextract::getHashError(QString exeFile, QString binFile, QString exeFileOriginal, QString binFileOriginal, InstallerType installerType)
+QString Innoextract::getHashError(InstallerType installerType, const QString & exeFile, const QString & exeFileOriginal,
+	const QString & binFile, const QString & binFileOriginal)
 {
 	constexpr auto H3_COMPLETE = InstallerType::Heroes3Complete;
 	constexpr auto CHR = InstallerType::HeroesChronicles;
@@ -80,18 +71,18 @@ QString Innoextract::getHashError(QString exeFile, QString binFile, QString exeF
 	{
 		InstallerType type;
 		std::string language;
-		int exeSize;
-		int binSize;
+		qint64 exeSize;
+		qint64 binSize;
 		std::string exe;
 		std::string bin;
 	};
 
 	struct fileinfo {
 		std::string hash;
-		int size = 0;
+		qint64 size = 0;
 	};
 	
-	std::vector<data> knownHashes = {
+	static const std::vector<data> knownHashes = {
 	//	{ H3_COMPLETE, "english", 973162040,          0, "7cf1ecec73e8c2f2c2619415cd16749be5641942", ""                                         }, // setup_homm_3_complete_4.0_(10665).exe
 	//	{ H3_COMPLETE, "french",        ???,          0, "7e5a737c51530a1888033d188ab0635825ee622f", ""                                         }, // setup_homm_3_complete_french_4.0_(10665).exe
 		{ H3_COMPLETE, "english",    822520, 1005040617, "66646a353b06417fa12c6384405688c84a315cc1", "c624e2071f4e35386765ab044ad5860ac245b7f4" }, // setup_heroes_of_might_and_magic_3_complete_4.0_(28740).exe
