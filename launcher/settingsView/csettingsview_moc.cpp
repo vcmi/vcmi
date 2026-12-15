@@ -24,7 +24,11 @@
 
 #include <QDesktopServices>
 #include <QFileInfo>
+#ifdef VCMI_MOBILE
+#include <QGestureEvent>
+#endif
 #include <QGuiApplication>
+#include <QLabel>
 #include <QMouseEvent>
 #include <QStyleOptionSlider>
 
@@ -594,6 +598,7 @@ CSettingsView::CSettingsView(QWidget * parent)
 	setupSliders();
 	loadSettings();
 	setupCategoryNavigation();
+	setupLabelToolTipPopups();
 }
 
 CSettingsView::~CSettingsView()
@@ -638,9 +643,61 @@ void CSettingsView::updateSliderLabels()
 	ui->labelScalingCursor->setText(tr("Cursor scaling: %1%").arg(qRound(settings["video"]["cursorScalingFactor"].Float() * 100)));
 }
 
+void CSettingsView::setupLabelToolTipPopups()
+{
+	for(auto * label : findChildren<QLabel *>())
+	{
+		QStringList toolTipSources = label->property("toolTipSources").toString().split(QLatin1Char(','), Qt::SkipEmptyParts);
+		if(toolTipSources.isEmpty() && label->buddy())
+			toolTipSources.push_back(label->buddy()->objectName());
+
+		QStringList toolTips;
+		for(const auto & objectName : toolTipSources)
+		{
+			auto * source = findChild<QWidget *>(objectName);
+			if(source && !source->toolTip().isEmpty() && !toolTips.contains(source->toolTip()))
+				toolTips.push_back(source->toolTip());
+		}
+		if(toolTips.isEmpty())
+			continue;
+
+		// Store the combined help text on the label for the popup handler.
+		label->setToolTip(toolTips.join(QStringLiteral("\n\n")));
 #ifdef VCMI_MOBILE
+		label->grabGesture(Qt::TapAndHoldGesture);
+#endif
+		label->installEventFilter(this);
+	}
+}
+
 bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 {
+#ifdef VCMI_MOBILE
+	if(event->type() == QEvent::Gesture)
+	{
+		auto * gestureEvent = static_cast<QGestureEvent *>(event);
+		auto * gesture = gestureEvent->gesture(Qt::TapAndHoldGesture);
+		if(gesture && gesture->state() == Qt::GestureFinished)
+		{
+			auto * label = static_cast<QLabel *>(watched);
+			EnhancedMessageBox::information(this, label->text(), Qt::convertFromPlainText(label->toolTip()));
+			gestureEvent->accept(gesture);
+			return true;
+		}
+	}
+
+	if(event->type() == QEvent::MouseButtonRelease)
+	{
+		auto * mouseEvent = static_cast<QMouseEvent *>(event);
+		auto * label = qobject_cast<QLabel *>(watched);
+		// Handle physical mice like on desktop without treating touch events as clicks.
+		if(label && mouseEvent->button() == Qt::LeftButton && mouseEvent->source() == Qt::MouseEventNotSynthesized)
+		{
+			EnhancedMessageBox::information(this, label->text(), Qt::convertFromPlainText(label->toolTip()));
+			return true;
+		}
+	}
+
 	auto * slider = qobject_cast<QSlider *>(watched);
 	const bool isPress = event->type() == QEvent::MouseButtonPress;
 	const bool isMove = event->type() == QEvent::MouseMove;
@@ -672,10 +729,17 @@ bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 			return true;
 		}
 	}
+#else
+	if(event->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton)
+	{
+		auto * label = static_cast<QLabel *>(watched);
+		EnhancedMessageBox::information(this, label->text(), Qt::convertFromPlainText(label->toolTip()));
+		return true;
+	}
+#endif
 
 	return QWidget::eventFilter(watched, event);
 }
-#endif
 
 void CSettingsView::setupCategoryNavigation()
 {

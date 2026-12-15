@@ -535,6 +535,9 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 <layout class="QGridLayout" name="gridLayoutgroupBoxStartup" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelShowIntro">
+                    <property name="buddy">
+                     <cstring>buttonShowIntro</cstring>
+                    </property>
                    <property name="text">
                     <string>Show intro</string>
                    </property>
@@ -575,6 +578,9 @@ You can skip the video at any time by clicking or pressing a key.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelResetTutorialTouchscreen">
+                    <property name="buddy">
+                     <cstring>pushButtonResetTutorialTouchscreen</cstring>
+                    </property>
                    <property name="text">
                     <string>Show tutorial again</string>
                    </property>
@@ -619,6 +625,9 @@ You can skip the video at any time by clicking or pressing a key.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxSavedGames" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelAutoSave">
+                    <property name="buddy">
+                     <cstring>buttonAutoSave</cstring>
+                    </property>
                    <property name="text">
                     <string>Autosave</string>
                    </property>
@@ -657,6 +666,9 @@ You can skip the video at any time by clicking or pressing a key.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelAutoSaveLimit">
+                    <property name="buddy">
+                     <cstring>spinBoxAutoSaveLimit</cstring>
+                    </property>
                    <property name="text">
                     <string>Autosaves to keep</string>
                    </property>
@@ -688,6 +700,9 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelSaveBeforeVisit">
+                    <property name="buddy">
+                     <cstring>buttonSaveBeforeVisit</cstring>
+                    </property>
                    <property name="text">
                     <string>Save before visit</string>
                    </property>
@@ -811,6 +826,9 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                 <layout class="QGridLayout" name="gridLayoutScreen" columnstretch="0,1" columnminimumwidth="240,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelDisplayMode">
+                    <property name="buddy">
+                     <cstring>comboBoxDisplayMode</cstring>
+                    </property>
                    <property name="text">
                     <string>Display mode</string>
                    </property>
@@ -958,6 +976,9 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                  </item>
                  <item row="3" column="0">
                   <widget class="QLabel" name="labelAllowPortrait">
+                    <property name="buddy">
+                     <cstring>buttonAllowPortrait</cstring>
+                    </property>
                    <property name="text">
                     <string>Portrait mode</string>
                    </property>
@@ -1005,6 +1026,9 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                 <layout class="QGridLayout" name="gridLayoutgroupBoxRendering" columnstretch="0,1" columnminimumwidth="240,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelRendererType">
+                    <property name="buddy">
+                     <cstring>comboBoxRendererType</cstring>
+                    </property>
                    <property name="text">
                     <string>Renderer</string>
                    </property>
@@ -1066,6 +1090,12 @@ Automatic is recommended. Change this only to troubleshoot graphics or performan
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelFramerateLimit">
+                    <property name="buddy">
+                     <cstring>spinBoxFramerateLimit</cstring>
+                    </property>
+                    <property name="toolTipSources" stdset="0">
+                     <string notr="true">buttonVSync,spinBoxFramerateLimit</string>
+                    </property>
                    <property name="text">
                     <string>Framerate limit</string>
                    </property>
@@ -1128,6 +1158,12 @@ A lower limit can reduce power usage.</string>
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelUpscalingFilter">
+                    <property name="buddy">
+                     <cstring>comboBoxUpscalingFilter</cstring>
+                    </property>
+                    <property name="toolTipSources" stdset="0">
+                     <string notr="true">comboBoxUpscalingFilter,spinBoxUpscalingFilterSharpness</string>
+                    </property>
                    <property name="text">
                     <string>Upscaling filter</string>
                    </property>
@@ -1235,6 +1271,9 @@ Lower values produce stronger sharpening. Higher values produce a softer image.<
                  </item>
                  <item row="3" column="0">
                   <widget class="QLabel" name="labelDownscalingFilter">
+                    <property name="buddy">
+                     <cstring>comboBoxDownscalingFilter</cstring>
+                    </property>
                    <property name="text">
                     <string>Downscaling filter</string>
                    </property>
@@ -1320,6 +1359,12 @@ Smoother filters reduce jagged edges but may soften the image.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxInterface" columnstretch="0,1" columnminimumwidth="240,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelInterfaceScaling">
+                    <property name="buddy">
+                     <cstring>spinBoxInterfaceScaling</cstring>
+                    </property>
+                    <property name="toolTipSources" stdset="0">
+                     <string notr="true">buttonScalingAuto,spinBoxInterfaceScaling</string>
+                    </property>
                    <property name="text">
                     <string>Interface scaling</string>
                    </property>
@@ -1393,6 +1438,9 @@ You can also change interface scaling while playing from Adventure Map settings.
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelReservedArea">
+                    <property name="buddy">
+                     <cstring>sliderReservedArea</cstring>
+                    </property>
                    <property name="text">
                     <string notr="true">Reserved screen area</string>
                    </property>
@@ -1421,6 +1469,9 @@ Use this when game content overlaps a display cutout or system controls on a mob
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelCursorType">
+                    <property name="buddy">
+                     <cstring>buttonCursorType</cstring>
+                    </property>
                    <property name="text">
                     <string>Software cursor</string>
                    </property>
@@ -1461,6 +1512,9 @@ Enable this if the hardware cursor is missing or displayed incorrectly.</string>
                  </item>
                  <item row="3" column="0">
                   <widget class="QLabel" name="labelScalingCursor">
+                    <property name="buddy">
+                     <cstring>sliderScalingCursor</cstring>
+                    </property>
                    <property name="text">
                     <string notr="true">Cursor scaling</string>
                    </property>
@@ -1511,6 +1565,12 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                  </item>
                  <item row="4" column="0">
                   <widget class="QLabel" name="labelFonts">
+                    <property name="buddy">
+                     <cstring>buttonFontAuto</cstring>
+                    </property>
+                    <property name="toolTipSources" stdset="0">
+                     <string notr="true">buttonFontAuto,buttonFontScalable,buttonFontOriginal</string>
+                    </property>
                    <property name="text">
                     <string>Font rendering</string>
                    </property>
@@ -1600,6 +1660,9 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                  </item>
                  <item row="5" column="0">
                   <widget class="QLabel" name="labelScalingFont">
+                    <property name="buddy">
+                     <cstring>sliderScalingFont</cstring>
+                    </property>
                    <property name="text">
                     <string notr="true">Font scaling</string>
                    </property>
@@ -1779,6 +1842,9 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelIgnoreMuteSwitch">
+                    <property name="buddy">
+                     <cstring>buttonIgnoreMuteSwitch</cstring>
+                    </property>
                    <property name="text">
                     <string>Ignore mute switch</string>
                    </property>
@@ -1901,6 +1967,9 @@ When disabled, VCMI respects Silent mode and mutes game audio.</string>
                 <layout class="QGridLayout" name="gridLayoutInputMouse" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelToleranceDistanceMouse">
+                    <property name="buddy">
+                     <cstring>slideToleranceDistanceMouse</cstring>
+                    </property>
                    <property name="text">
                     <string notr="true">Mouse click tolerance</string>
                    </property>
@@ -1941,6 +2010,9 @@ Movement within this distance is still treated as a click.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelHandleBackRightMouseButton">
+                    <property name="buddy">
+                     <cstring>buttonHandleBackRightMouseButton</cstring>
+                    </property>
                    <property name="text">
                     <string>Fix right mouse button</string>
                    </property>
@@ -1990,6 +2062,9 @@ Some Android devices report the right mouse button as the Back input. This optio
                 <layout class="QGridLayout" name="gridLayoutInputTouchscreen" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelRelativeCursorMode">
+                    <property name="buddy">
+                     <cstring>buttonRelativeCursorMode</cstring>
+                    </property>
                    <property name="text">
                     <string>Use relative pointer mode</string>
                    </property>
@@ -2030,6 +2105,9 @@ When disabled, the cursor is placed directly under the touch point.</string>
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelRelativeCursorSpeed">
+                    <property name="buddy">
+                     <cstring>sliderRelativeCursorSpeed</cstring>
+                    </property>
                    <property name="text">
                     <string notr="true">Relative pointer speed</string>
                    </property>
@@ -2059,6 +2137,9 @@ When disabled, the cursor is placed directly under the touch point.</string>
                  </item>
                  <item row="3" column="0">
                   <widget class="QLabel" name="labelHapticFeedback">
+                    <property name="buddy">
+                     <cstring>buttonHapticFeedback</cstring>
+                    </property>
                    <property name="text">
                     <string>Haptic feedback</string>
                    </property>
@@ -2097,6 +2178,9 @@ When disabled, the cursor is placed directly under the touch point.</string>
                  </item>
                  <item row="4" column="0">
                   <widget class="QLabel" name="labelLongTouchDuration">
+                    <property name="buddy">
+                     <cstring>sliderLongTouchDuration</cstring>
+                    </property>
                    <property name="text">
                     <string notr="true">Long touch duration</string>
                    </property>
@@ -2132,6 +2216,9 @@ When disabled, the cursor is placed directly under the touch point.</string>
                  </item>
                  <item row="5" column="0">
                   <widget class="QLabel" name="labelToleranceDistanceTouch">
+                    <property name="buddy">
+                     <cstring>sliderToleranceDistanceTouch</cstring>
+                    </property>
                    <property name="text">
                     <string notr="true">Touch tap tolerance</string>
                    </property>
@@ -2181,6 +2268,9 @@ Movement within this distance is still treated as a tap.</string>
                 <layout class="QGridLayout" name="gridLayoutInputKeyboard" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelPhysicalKeyboardSettings">
+                    <property name="buddy">
+                     <cstring>buttonPhysicalKeyboardSettings</cstring>
+                    </property>
                    <property name="text">
                     <string>On‑screen keyboard</string>
                    </property>
@@ -2211,6 +2301,9 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 <layout class="QGridLayout" name="gridLayoutInputController" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelControllerSticksSensitivity">
+                    <property name="buddy">
+                     <cstring>sliderControllerSticksSensitivity</cstring>
+                    </property>
                    <property name="text">
                     <string notr="true">Sticks sensitivity</string>
                    </property>
@@ -2249,6 +2342,9 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelControllerSticksAcceleration">
+                    <property name="buddy">
+                     <cstring>sliderControllerSticksAcceleration</cstring>
+                    </property>
                    <property name="text">
                     <string notr="true">Sticks acceleration</string>
                    </property>
@@ -2289,6 +2385,9 @@ Higher values make the cursor move faster as the controller stick is pushed fart
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelToleranceDistanceController">
+                    <property name="buddy">
+                     <cstring>sliderToleranceDistanceController</cstring>
+                    </property>
                    <property name="text">
                     <string notr="true">Controller click tolerance</string>
                    </property>
@@ -2414,6 +2513,9 @@ Movement within this distance is still treated as a click.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxAdventureMapAI" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelEnemyPlayerAI">
+                    <property name="buddy">
+                     <cstring>comboBoxEnemyPlayerAI</cstring>
+                    </property>
                    <property name="text">
                     <string>Enemies</string>
                    </property>
@@ -2431,6 +2533,9 @@ Movement within this distance is still treated as a click.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelAlliedPlayerAI">
+                    <property name="buddy">
+                     <cstring>comboBoxAlliedPlayerAI</cstring>
+                    </property>
                    <property name="text">
                     <string>Allies</string>
                    </property>
@@ -2457,6 +2562,9 @@ Movement within this distance is still treated as a click.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxBattleAI" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelNeutralAI">
+                    <property name="buddy">
+                     <cstring>comboBoxNeutralAI</cstring>
+                    </property>
                    <property name="text">
                     <string>Neutral Creatures</string>
                    </property>
@@ -2474,6 +2582,9 @@ Movement within this distance is still treated as a click.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelFriendlyAI">
+                    <property name="buddy">
+                     <cstring>comboBoxFriendlyAI</cstring>
+                    </property>
                    <property name="text">
                     <string>Autocombat</string>
                    </property>
@@ -2494,6 +2605,9 @@ Movement within this distance is still treated as a click.</string>
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelEnemyAI">
+                    <property name="buddy">
+                     <cstring>comboBoxEnemyAI</cstring>
+                    </property>
                    <property name="text">
                     <string>Enemy</string>
                    </property>
@@ -2599,6 +2713,9 @@ Movement within this distance is still treated as a click.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxConnection" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelNetworkPort">
+                    <property name="buddy">
+                     <cstring>spinBoxNetworkPort</cstring>
+                    </property>
                    <property name="text">
                     <string>Network port</string>
                    </property>
@@ -2636,6 +2753,9 @@ The port may need to be allowed through your firewall or router.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelGameLobbyHost">
+                    <property name="buddy">
+                     <cstring>lineEditGameLobbyHost</cstring>
+                    </property>
                    <property name="text">
                     <string>Online lobby address</string>
                    </property>
@@ -2655,6 +2775,9 @@ Keep the default unless you use another lobby server.</string>
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelNetworkPortLobby">
+                    <property name="buddy">
+                     <cstring>spinBoxNetworkPortLobby</cstring>
+                    </property>
                    <property name="text">
                     <string>Online lobby port</string>
                    </property>
@@ -2690,6 +2813,9 @@ Keep the default unless you use another lobby server.</string>
                  </item>
                  <item row="3" column="0">
                   <widget class="QLabel" name="labelHttpProxy">
+                    <property name="buddy">
+                     <cstring>lineEditHttpProxy</cstring>
+                    </property>
                    <property name="text">
                     <string>HTTP proxy</string>
                    </property>
@@ -2719,6 +2845,9 @@ When empty, VCMI uses proxy settings from environment variables.</string>
                  </item>
                  <item row="4" column="0">
                   <widget class="QLabel" name="labelIgnoreSslErrors">
+                    <property name="buddy">
+                     <cstring>buttonIgnoreSslErrors</cstring>
+                    </property>
                    <property name="text">
                     <string>Ignore SSL errors</string>
                    </property>
@@ -2774,6 +2903,12 @@ This reduces connection security and should normally remain off.</string>
                 <layout class="QGridLayout" name="gridLayoutModRepositories" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelRepositoryDefault">
+                    <property name="buddy">
+                     <cstring>buttonRepositoryDefault</cstring>
+                    </property>
+                    <property name="toolTipSources" stdset="0">
+                     <string notr="true">buttonRepositoryDefault,lineEditRepositoryDefault</string>
+                    </property>
                    <property name="text">
                     <string>Default repository</string>
                    </property>
@@ -2831,6 +2966,12 @@ This reduces connection security and should normally remain off.</string>
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelRepositoryExtra">
+                    <property name="buddy">
+                     <cstring>buttonRepositoryExtra</cstring>
+                    </property>
+                    <property name="toolTipSources" stdset="0">
+                     <string notr="true">buttonRepositoryExtra,lineEditRepositoryExtra</string>
+                    </property>
                    <property name="text">
                     <string>Additional repository</string>
                    </property>
@@ -2882,6 +3023,9 @@ This reduces connection security and should normally remain off.</string>
                  </item>
                  <item row="4" column="0">
                   <widget class="QLabel" name="labelRefreshRepositories">
+                    <property name="buddy">
+                     <cstring>refreshRepositoriesButton</cstring>
+                    </property>
                    <property name="text">
                     <string>Repository data</string>
                    </property>
@@ -2899,6 +3043,9 @@ This reduces connection security and should normally remain off.</string>
                  </item>
                  <item row="5" column="0">
                   <widget class="QLabel" name="labelCheckRepositoriesOnStartup">
+                    <property name="buddy">
+                     <cstring>buttonCheckRepositoriesOnStartup</cstring>
+                    </property>
                    <property name="text">
                     <string>Check repositories on startup</string>
                    </property>
@@ -2952,6 +3099,9 @@ This reduces connection security and should normally remain off.</string>
                 <layout class="QGridLayout" name="gridLayoutUpdates" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelUpdateOnStartup">
+                    <property name="buddy">
+                     <cstring>buttonUpdateOnStartup</cstring>
+                    </property>
                    <property name="text">
                     <string>Check for updates on startup</string>
                    </property>
@@ -3081,6 +3231,12 @@ This reduces connection security and should normally remain off.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxModHandling" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelModsValidation">
+                    <property name="buddy">
+                     <cstring>buttonValidationBasic</cstring>
+                    </property>
+                    <property name="toolTipSources" stdset="0">
+                     <string notr="true">buttonValidationOff,buttonValidationBasic,buttonValidationFull</string>
+                    </property>
                    <property name="text">
                     <string>Mod validation</string>
                    </property>
@@ -3185,6 +3341,9 @@ This can increase startup time.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelFullModExtraction">
+                    <property name="buddy">
+                     <cstring>buttonFullModExtraction</cstring>
+                    </property>
                    <property name="text">
                     <string>Full mod extraction</string>
                    </property>
@@ -3242,6 +3401,9 @@ For normal play, leave this option off. Keeping mod content packed allows the ga
                 <layout class="QGridLayout" name="gridLayoutgroupBoxToolsAndIntegrations" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelDiscordRichPresence">
+                    <property name="buddy">
+                     <cstring>buttonEnableDiscordRichPresence</cstring>
+                    </property>
                    <property name="text">
                     <string>Show status in Discord</string>
                    </property>

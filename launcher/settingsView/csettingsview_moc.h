@@ -33,9 +33,7 @@ public:
 
 	void setCheckbuttonState(QToolButton * button, bool checked);
 	void updateCheckbuttonText(QToolButton * button);
-#ifdef VCMI_MOBILE
 	bool eventFilter(QObject * watched, QEvent * event) override;
-#endif
 
 public slots:
 	void fillValidResolutions();
@@ -112,6 +110,7 @@ private:
 	void setupCategoryNavigation();
 	void setupComboBoxes();
 	void setupSliders();
+	void setupLabelToolTipPopups();
 	void updateSliderLabels();
 	void fillValidRenderers();
 	void fillValidResolutionsForScreen(int screenIndex);
