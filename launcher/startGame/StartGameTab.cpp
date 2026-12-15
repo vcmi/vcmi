@@ -267,10 +267,10 @@ void StartGameTab::refreshMods()
 	ui->labelChronicles->setVisible(!demoDataPresent && chroniclesMods.size() != chroniclesCount);
 	ui->buttonChroniclesHelp->setVisible(!demoDataPresent && chroniclesMods.size() != chroniclesCount);
 
-#ifdef VCMI_ANDROID
-	bool canInstallHD = false; // TODO: HD import on android
+#ifdef VCMI_MOBILE
+	const bool canInstallHD = false; // TODO: HD import on Android and iOS
 #else
-	bool canInstallHD = !Helper::getMainWindow()->getModView()->isInstalledHd();
+	const bool canInstallHD = !Helper::getMainWindow()->getModView()->isInstalledHd();
 #endif
 	ui->buttonInstallHdEdition->setVisible(!demoDataPresent && canInstallHD);
 	ui->buttonInstallHdEditionHelp->setVisible(!demoDataPresent && canInstallHD);
