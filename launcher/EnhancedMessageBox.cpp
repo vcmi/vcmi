@@ -132,6 +132,8 @@ void EnhancedMessageBox::configureButtons(Buttons buttons, Button defaultButton,
 	{
 		auto * widget = ui->buttonBox->addButton(button.text, button.role);
 		connect(widget, &QPushButton::clicked, this, [this, result = button.result] { done(result); });
+		if(button.result == QDialogButtonBox::Cancel)
+			escapeButton = QDialogButtonBox::Cancel;
 	}
 
 	if(buttons.testFlag(QDialogButtonBox::Cancel))
