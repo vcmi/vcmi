@@ -177,8 +177,8 @@ QSize EnhancedMessageBox::calculateDialogSize(const QRect & available, const QSt
 	measurement.setTextWidth(textViewportWidth);
 
 	const int documentHeight = qCeil(measurement.documentLayout()->documentSize().height());
-	const int headerSpacing = qMax(0, ui->headerLayout->spacing());
-	const int titleWidth = qMax(1, textViewportWidth - ui->iconLabel->maximumWidth() - ui->headerRightSpacer->sizeHint().width() - 2 * headerSpacing);
+	const QMargins titleMargins = ui->headerTitleLayout->contentsMargins();
+	const int titleWidth = qMax(1, textViewportWidth - titleMargins.left() - titleMargins.right());
 	const int titleHeight = ui->titleLabel->heightForWidth(titleWidth);
 	const int headerHeight = qMax(ui->iconLabel->minimumHeight(), titleHeight);
 	const int layoutChromeHeight = dialogMargins.top() + dialogMargins.bottom() + 2 * panelFrameWidth + panelMargins.top() + panelMargins.bottom() + 2 * panelSpacing + headerHeight + ui->buttonBox->sizeHint().height();
