@@ -7,9 +7,9 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
-import android.os.ParcelFileDescriptor;
-import android.provider.OpenableColumns;
 import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
+import android.system.Os;
 
 import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
@@ -28,6 +28,10 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 import eu.vcmi.vcmi.Const;
 import eu.vcmi.vcmi.Storage;
@@ -37,7 +41,19 @@ import eu.vcmi.vcmi.Storage;
  */
 public class FileUtil
 {
-	private static final int BUFFER_SIZE = 64 * 1024;
+	private static final int BUFFER_SIZE = 256 * 1024;
+	private static final int COPY_RUNNING = 0;
+	private static final int COPY_SUCCEEDED = 1;
+	private static final int COPY_FAILED = -1;
+	private static final ExecutorService COPY_EXECUTOR = Executors.newSingleThreadExecutor();
+	private static final AtomicLong NEXT_COPY_JOB_ID = new AtomicLong(1);
+	private static final ConcurrentHashMap<Long, CopyJob> COPY_JOBS = new ConcurrentHashMap<>();
+
+	private static final class CopyJob
+	{
+		volatile long bytesCopied;
+		volatile int status = COPY_RUNNING;
+	}
 
 	public static boolean copyData(Uri folderToCopy, Activity activity)
 	{
@@ -114,29 +130,112 @@ public class FileUtil
 
 	public static void copyStream(InputStream source, OutputStream target) throws IOException
 	{
+		copyStream(source, target, null);
+	}
+
+	private static void copyStream(InputStream source, OutputStream target, @Nullable CopyJob job) throws IOException
+	{
 		final byte[] buffer = new byte[BUFFER_SIZE];
 		int read;
 		while ((read = source.read(buffer)) != -1)
 		{
 			target.write(buffer, 0, read);
+			if (job != null)
+				job.bytesCopied += read;
 		}
 	}
 
+	@Keep
 	@SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
-	private static void copyFileFromUri(String sourceFileUri, String destinationFile, Context context)
+	public static long getCopySourceSize(String sourceFileUri, Context context)
 	{
-		try (InputStream inputStream  = context.getContentResolver().openInputStream(Uri.parse(sourceFileUri));
-			 FileOutputStream outputStream = new FileOutputStream(new File(destinationFile))) {
-	            copyStream(inputStream, outputStream);
-		        // ensure data is flushed and durably written
-	            outputStream.flush();
-	            outputStream.getFD().sync();
-	        }
-
-	    catch (IOException e)
+		try (Cursor cursor = context.getContentResolver().query(Uri.parse(sourceFileUri), new String[] { OpenableColumns.SIZE }, null, null, null))
 		{
-	        Log.e("FileUtil", "copyFileFromUri failed: " + sourceFileUri + " -> " + destinationFile, e);
-	    }
+			if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0))
+				return cursor.getLong(0);
+		}
+		catch (RuntimeException e)
+		{
+			Log.w("Could not read source size: " + sourceFileUri + ": " + e);
+		}
+		return -1;
+	}
+
+	@Keep
+	@SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
+	public static boolean copyFileFromUri(String sourceFileUri, String destinationFile, Context context)
+	{
+		return copyFileFromUri(sourceFileUri, destinationFile, context, null);
+	}
+
+	private static boolean copyFileFromUri(String sourceFileUri, String destinationFile, Context context, @Nullable CopyJob job)
+	{
+		File temporary = null;
+		try
+		{
+			final Uri sourceUri = Uri.parse(sourceFileUri);
+			final File destination = new File(destinationFile).getAbsoluteFile();
+			temporary = File.createTempFile("vcmi-copy-", ".part", destination.getParentFile());
+
+			try (InputStream input = context.getContentResolver().openInputStream(sourceUri);
+				 FileOutputStream output = new FileOutputStream(temporary))
+			{
+				if (input == null)
+					throw new IOException("Could not open source file");
+
+				copyStream(input, output, job);
+			}
+
+			Os.rename(temporary.getAbsolutePath(), destination.getAbsolutePath());
+			return true;
+		}
+		catch (Exception e)
+		{
+			if (temporary != null && !temporary.delete())
+				Log.w("Could not remove temporary copy: " + temporary);
+
+			Log.e("Copy failed: " + sourceFileUri + " -> " + destinationFile, e);
+			return false;
+		}
+	}
+
+	@Keep
+	@SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
+	public static long startCopyFileFromUri(String sourceFileUri, String destinationFile, Context context)
+	{
+		final long jobId = NEXT_COPY_JOB_ID.getAndIncrement();
+		final CopyJob job = new CopyJob();
+		COPY_JOBS.put(jobId, job);
+
+		COPY_EXECUTOR.execute(() ->
+		{
+			job.status = copyFileFromUri(sourceFileUri, destinationFile, context, job) ? COPY_SUCCEEDED : COPY_FAILED;
+		});
+
+		return jobId;
+	}
+
+	@Keep
+	@SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
+	public static long getCopyBytesCopied(long jobId)
+	{
+		final CopyJob job = COPY_JOBS.get(jobId);
+		return job != null ? job.bytesCopied : 0;
+	}
+
+	@Keep
+	@SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
+	public static int getCopyStatus(long jobId)
+	{
+		final CopyJob job = COPY_JOBS.get(jobId);
+		return job != null ? job.status : COPY_FAILED;
+	}
+
+	@Keep
+	@SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
+	public static void finishCopyJob(long jobId)
+	{
+		COPY_JOBS.remove(jobId);
 	}
 
 	@SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
