@@ -1422,13 +1422,42 @@ You can also change interface scaling while playing from Adventure Map settings.
                   </layout>
                  </item>
                  <item row="1" column="0">
-                  <widget class="QLabel" name="labelReservedArea">
-                    <property name="buddy">
-                     <cstring>sliderReservedArea</cstring>
-                    </property>
-                   <property name="text">
-                    <string notr="true">Reserved screen area</string>
-                   </property>
+                  <widget class="QWidget" name="widgetReservedAreaLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutReservedAreaLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutReservedAreaLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelReservedArea">
+                        <property name="text"><string>Reserved screen area</string></property>
+                        <property name="buddy"><cstring>sliderReservedArea</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerReservedAreaLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelReservedAreaValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelReservedAreaDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="1" column="1">
@@ -1496,13 +1525,42 @@ Enable this if the hardware cursor is missing or displayed incorrectly.</string>
                   </widget>
                  </item>
                  <item row="3" column="0">
-                  <widget class="QLabel" name="labelScalingCursor">
-                    <property name="buddy">
-                     <cstring>sliderScalingCursor</cstring>
-                    </property>
-                   <property name="text">
-                    <string notr="true">Cursor scaling</string>
-                   </property>
+                  <widget class="QWidget" name="widgetScalingCursorLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutScalingCursorLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutScalingCursorLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelScalingCursor">
+                        <property name="text"><string>Cursor scaling</string></property>
+                        <property name="buddy"><cstring>sliderScalingCursor</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerScalingCursorLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelScalingCursorValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelScalingCursorDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="3" column="1">
@@ -1641,13 +1699,42 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                   </layout>
                  </item>
                  <item row="5" column="0">
-                  <widget class="QLabel" name="labelScalingFont">
-                    <property name="buddy">
-                     <cstring>sliderScalingFont</cstring>
-                    </property>
-                   <property name="text">
-                    <string notr="true">Font scaling</string>
-                   </property>
+                  <widget class="QWidget" name="widgetScalingFontLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutScalingFontLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutScalingFontLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelScalingFont">
+                        <property name="text"><string>Font scaling</string></property>
+                        <property name="buddy"><cstring>sliderScalingFont</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerScalingFontLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelScalingFontValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelScalingFontDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="5" column="1">
@@ -1777,10 +1864,42 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                 </property>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxSound" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
-                  <widget class="QLabel" name="labelMusicVolume">
-                   <property name="text">
-                    <string notr="true">Music volume</string>
-                   </property>
+                  <widget class="QWidget" name="widgetMusicVolumeLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutMusicVolumeLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutMusicVolumeLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelMusicVolume">
+                        <property name="text"><string>Music volume</string></property>
+                        <property name="buddy"><cstring>sliderMusicVolume</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerMusicVolumeLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelMusicVolumeValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelMusicVolumeDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="0" column="1" colspan="5">
@@ -1800,10 +1919,42 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                   </widget>
                  </item>
                  <item row="1" column="0">
-                  <widget class="QLabel" name="labelSoundVolume">
-                   <property name="text">
-                    <string notr="true">Sound volume</string>
-                   </property>
+                  <widget class="QWidget" name="widgetSoundVolumeLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutSoundVolumeLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutSoundVolumeLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelSoundVolume">
+                        <property name="text"><string>Sound volume</string></property>
+                        <property name="buddy"><cstring>sliderSoundVolume</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerSoundVolumeLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelSoundVolumeValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelSoundVolumeDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="1" column="1" colspan="5">
@@ -1948,13 +2099,42 @@ When disabled, VCMI respects Silent mode and mutes game audio.</string>
                 </property>
                 <layout class="QGridLayout" name="gridLayoutInputMouse" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
-                  <widget class="QLabel" name="labelToleranceDistanceMouse">
-                    <property name="buddy">
-                     <cstring>slideToleranceDistanceMouse</cstring>
-                    </property>
-                   <property name="text">
-                    <string notr="true">Mouse click tolerance</string>
-                   </property>
+                  <widget class="QWidget" name="widgetToleranceDistanceMouseLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutToleranceDistanceMouseLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutToleranceDistanceMouseLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelToleranceDistanceMouse">
+                        <property name="text"><string>Mouse click tolerance</string></property>
+                        <property name="buddy"><cstring>slideToleranceDistanceMouse</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerToleranceDistanceMouseLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelToleranceDistanceMouseValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelToleranceDistanceMouseDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="0" column="1" colspan="5">
@@ -2086,13 +2266,42 @@ When disabled, the cursor is placed directly under the touch point.</string>
                   </widget>
                  </item>
                  <item row="2" column="0">
-                  <widget class="QLabel" name="labelRelativeCursorSpeed">
-                    <property name="buddy">
-                     <cstring>sliderRelativeCursorSpeed</cstring>
-                    </property>
-                   <property name="text">
-                    <string notr="true">Relative pointer speed</string>
-                   </property>
+                  <widget class="QWidget" name="widgetRelativeCursorSpeedLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutRelativeCursorSpeedLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutRelativeCursorSpeedLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelRelativeCursorSpeed">
+                        <property name="text"><string>Relative pointer speed</string></property>
+                        <property name="buddy"><cstring>sliderRelativeCursorSpeed</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerRelativeCursorSpeedLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelRelativeCursorSpeedValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelRelativeCursorSpeedDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="2" column="1" colspan="5">
@@ -2159,13 +2368,42 @@ When disabled, the cursor is placed directly under the touch point.</string>
                   </widget>
                  </item>
                  <item row="4" column="0">
-                  <widget class="QLabel" name="labelLongTouchDuration">
-                    <property name="buddy">
-                     <cstring>sliderLongTouchDuration</cstring>
-                    </property>
-                   <property name="text">
-                    <string notr="true">Long touch duration</string>
-                   </property>
+                  <widget class="QWidget" name="widgetLongTouchDurationLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutLongTouchDurationLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutLongTouchDurationLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelLongTouchDuration">
+                        <property name="text"><string>Long touch duration</string></property>
+                        <property name="buddy"><cstring>sliderLongTouchDuration</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerLongTouchDurationLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelLongTouchDurationValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelLongTouchDurationDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="4" column="1" colspan="5">
@@ -2197,13 +2435,42 @@ When disabled, the cursor is placed directly under the touch point.</string>
                   </widget>
                  </item>
                  <item row="5" column="0">
-                  <widget class="QLabel" name="labelToleranceDistanceTouch">
-                    <property name="buddy">
-                     <cstring>sliderToleranceDistanceTouch</cstring>
-                    </property>
-                   <property name="text">
-                    <string notr="true">Touch tap tolerance</string>
-                   </property>
+                  <widget class="QWidget" name="widgetToleranceDistanceTouchLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutToleranceDistanceTouchLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutToleranceDistanceTouchLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelToleranceDistanceTouch">
+                        <property name="text"><string>Touch tap tolerance</string></property>
+                        <property name="buddy"><cstring>sliderToleranceDistanceTouch</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerToleranceDistanceTouchLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelToleranceDistanceTouchValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelToleranceDistanceTouchDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="5" column="1" colspan="5">
@@ -2282,13 +2549,42 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                 <layout class="QGridLayout" name="gridLayoutInputController" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
-                  <widget class="QLabel" name="labelControllerSticksSensitivity">
-                    <property name="buddy">
-                     <cstring>sliderControllerSticksSensitivity</cstring>
-                    </property>
-                   <property name="text">
-                    <string notr="true">Sticks sensitivity</string>
-                   </property>
+                  <widget class="QWidget" name="widgetControllerSticksSensitivityLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutControllerSticksSensitivityLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutControllerSticksSensitivityLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelControllerSticksSensitivity">
+                        <property name="text"><string>Sticks sensitivity</string></property>
+                        <property name="buddy"><cstring>sliderControllerSticksSensitivity</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerControllerSticksSensitivityLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelControllerSticksSensitivityValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelControllerSticksSensitivityDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="0" column="1" colspan="5">
@@ -2323,13 +2619,42 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                   </widget>
                  </item>
                  <item row="1" column="0">
-                  <widget class="QLabel" name="labelControllerSticksAcceleration">
-                    <property name="buddy">
-                     <cstring>sliderControllerSticksAcceleration</cstring>
-                    </property>
-                   <property name="text">
-                    <string notr="true">Sticks acceleration</string>
-                   </property>
+                  <widget class="QWidget" name="widgetControllerSticksAccelerationLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutControllerSticksAccelerationLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutControllerSticksAccelerationLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelControllerSticksAcceleration">
+                        <property name="text"><string>Sticks acceleration</string></property>
+                        <property name="buddy"><cstring>sliderControllerSticksAcceleration</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerControllerSticksAccelerationLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelControllerSticksAccelerationValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelControllerSticksAccelerationDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="1" column="1" colspan="5">
@@ -2366,13 +2691,42 @@ Higher values make the cursor move faster as the controller stick is pushed fart
                   </widget>
                  </item>
                  <item row="2" column="0">
-                  <widget class="QLabel" name="labelToleranceDistanceController">
-                    <property name="buddy">
-                     <cstring>sliderToleranceDistanceController</cstring>
-                    </property>
-                   <property name="text">
-                    <string notr="true">Controller click tolerance</string>
-                   </property>
+                  <widget class="QWidget" name="widgetToleranceDistanceControllerLabel">
+                   <layout class="QVBoxLayout" name="verticalLayoutToleranceDistanceControllerLabel">
+                    <property name="leftMargin"><number>0</number></property>
+                    <property name="topMargin"><number>0</number></property>
+                    <property name="rightMargin"><number>0</number></property>
+                    <property name="bottomMargin"><number>0</number></property>
+                    <property name="spacing"><number>0</number></property>
+                    <item>
+                     <layout class="QHBoxLayout" name="horizontalLayoutToleranceDistanceControllerLabel">
+                      <property name="spacing"><number>6</number></property>
+                      <item>
+                       <widget class="QLabel" name="labelToleranceDistanceController">
+                        <property name="text"><string>Controller click tolerance</string></property>
+                        <property name="buddy"><cstring>sliderToleranceDistanceController</cstring></property>
+                       </widget>
+                      </item>
+                      <item>
+                       <spacer name="horizontalSpacerToleranceDistanceControllerLabel">
+                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                       </spacer>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="labelToleranceDistanceControllerValue">
+                        <property name="text"><string notr="true">0%</string></property>
+                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labelToleranceDistanceControllerDescription">
+                      <property name="text"><string/></property>
+                     </widget>
+                    </item>
+                   </layout>
                   </widget>
                  </item>
                  <item row="2" column="1" colspan="5">

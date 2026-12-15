@@ -239,12 +239,12 @@ void CSettingsView::loadSettings()
 		ui->pushButtonResetTutorialTouchscreen->hide();		
 	}
 #else
-	ui->labelReservedArea->hide();
+	ui->widgetReservedAreaLabel->hide();
 	ui->sliderReservedArea->hide();
 	ui->labelRelativeCursorMode->hide();
 	ui->buttonRelativeCursorMode->hide();
 	ui->sliderRelativeCursorSpeed->hide();
-	ui->labelRelativeCursorSpeed->hide();
+	ui->widgetRelativeCursorSpeedLabel->hide();
 	ui->buttonHapticFeedback->hide();
 	ui->labelHapticFeedback->hide();
 	ui->labelResetTutorialTouchscreen->hide();
@@ -656,22 +656,41 @@ void CSettingsView::setupSliders()
 
 void CSettingsView::updateSliderLabels()
 {
-	ui->labelReservedArea->setText(tr("Reserved screen area: %1%").arg(ui->sliderReservedArea->value()));
-	ui->labelMusicVolume->setText(tr("Music volume: %1%").arg(ui->sliderMusicVolume->value()));
-	ui->labelSoundVolume->setText(tr("Sound volume: %1%").arg(ui->sliderSoundVolume->value()));
-	ui->labelToleranceDistanceMouse->setText(tr("Mouse click tolerance: %1 px").arg(ui->slideToleranceDistanceMouse->value()));
-	ui->labelRelativeCursorSpeed->setText(tr("Relative pointer speed: %1%").arg(ui->sliderRelativeCursorSpeed->value()));
-	ui->labelLongTouchDuration->setText(tr("Long touch duration: %1 ms").arg(ui->sliderLongTouchDuration->value()));
-	ui->labelToleranceDistanceTouch->setText(tr("Touch tap tolerance: %1 px").arg(ui->sliderToleranceDistanceTouch->value()));
-	ui->labelControllerSticksSensitivity->setText(tr("Sticks sensitivity: %1").arg(ui->sliderControllerSticksSensitivity->value()));
-	ui->labelControllerSticksAcceleration->setText(tr("Sticks acceleration: %1x").arg(ui->sliderControllerSticksAcceleration->value() / 100.0, 0, 'f', 2));
-	ui->labelToleranceDistanceController->setText(tr("Controller click tolerance: %1 px").arg(ui->sliderToleranceDistanceController->value()));
-	ui->labelScalingFont->setText(tr("Font scaling: %1%").arg(qRound(settings["video"]["fontScalingFactor"].Float() * 100)));
-	ui->labelScalingCursor->setText(tr("Cursor scaling: %1%").arg(qRound(settings["video"]["cursorScalingFactor"].Float() * 100)));
+	ui->labelReservedAreaValue->setText(tr("%1%").arg(ui->sliderReservedArea->value()));
+	ui->labelMusicVolumeValue->setText(tr("%1%").arg(ui->sliderMusicVolume->value()));
+	ui->labelSoundVolumeValue->setText(tr("%1%").arg(ui->sliderSoundVolume->value()));
+	ui->labelToleranceDistanceMouseValue->setText(tr("%1 px").arg(ui->slideToleranceDistanceMouse->value()));
+	ui->labelRelativeCursorSpeedValue->setText(tr("%1%").arg(ui->sliderRelativeCursorSpeed->value()));
+	ui->labelLongTouchDurationValue->setText(tr("%1 ms").arg(ui->sliderLongTouchDuration->value()));
+	ui->labelToleranceDistanceTouchValue->setText(tr("%1 px").arg(ui->sliderToleranceDistanceTouch->value()));
+	ui->labelControllerSticksSensitivityValue->setText(QString::number(ui->sliderControllerSticksSensitivity->value()));
+	ui->labelControllerSticksAccelerationValue->setText(tr("%1x").arg(ui->sliderControllerSticksAcceleration->value() / 100.0, 0, 'f', 2));
+	ui->labelToleranceDistanceControllerValue->setText(tr("%1 px").arg(ui->sliderToleranceDistanceController->value()));
+	ui->labelScalingFontValue->setText(tr("%1%").arg(qRound(settings["video"]["fontScalingFactor"].Float() * 100)));
+	ui->labelScalingCursorValue->setText(tr("%1%").arg(qRound(settings["video"]["cursorScalingFactor"].Float() * 100)));
 }
 
 void CSettingsView::setupLabelToolTipPopups()
 {
+	helpLabelTitles.clear();
+	helpLabelPreviews.clear();
+	helpLabelOwners.clear();
+	helpSubtitleLabels =
+	{
+		{ui->labelReservedArea, ui->labelReservedAreaDescription},
+		{ui->labelMusicVolume, ui->labelMusicVolumeDescription},
+		{ui->labelSoundVolume, ui->labelSoundVolumeDescription},
+		{ui->labelToleranceDistanceMouse, ui->labelToleranceDistanceMouseDescription},
+		{ui->labelRelativeCursorSpeed, ui->labelRelativeCursorSpeedDescription},
+		{ui->labelLongTouchDuration, ui->labelLongTouchDurationDescription},
+		{ui->labelToleranceDistanceTouch, ui->labelToleranceDistanceTouchDescription},
+		{ui->labelControllerSticksSensitivity, ui->labelControllerSticksSensitivityDescription},
+		{ui->labelControllerSticksAcceleration, ui->labelControllerSticksAccelerationDescription},
+		{ui->labelToleranceDistanceController, ui->labelToleranceDistanceControllerDescription},
+		{ui->labelScalingFont, ui->labelScalingFontDescription},
+		{ui->labelScalingCursor, ui->labelScalingCursorDescription}
+	};
+
 	const QHash<QLabel *, QList<QWidget *>> toolTipSources =
 	{
 		{ui->labelFramerateLimit, {ui->buttonVSync, ui->spinBoxFramerateLimit}},
@@ -706,12 +725,24 @@ void CSettingsView::setupLabelToolTipPopups()
 			previewDocument.setPlainText(helpText);
 		helpLabelTitles[label] = label->text();
 		helpLabelPreviews[label] = previewDocument.toPlainText().simplified();
+		helpLabelOwners[label] = label;
 		label->setToolTip(helpText);
 #ifdef VCMI_MOBILE
 		label->grabGesture(Qt::TapAndHoldGesture);
 #endif
-		updateHelpLabelPreview(label);
 		label->installEventFilter(this);
+		if(auto * subtitle = helpSubtitleLabels.value(label, nullptr))
+		{
+			helpLabelTitles[subtitle] = helpLabelTitles.value(label);
+			helpLabelPreviews[subtitle] = helpLabelPreviews.value(label);
+			helpLabelOwners[subtitle] = label;
+			subtitle->setToolTip(helpText);
+#ifdef VCMI_MOBILE
+			subtitle->grabGesture(Qt::TapAndHoldGesture);
+#endif
+			subtitle->installEventFilter(this);
+		}
+		updateHelpLabelPreview(label);
 	}
 }
 
@@ -745,42 +776,47 @@ void CSettingsView::updateSettingsColumnWidths()
 		}
 	};
 
-	for(const auto & layouts : layoutsByPage)
+	const int pageIndex = ui->settingsStackedWidget->currentIndex();
+	if(pageIndex < 0 || pageIndex >= layoutsByPage.size())
+		return;
+
+	if(auto * pageLayout = ui->settingsStackedWidget->currentWidget()->layout())
+		pageLayout->activate();
+
+	const auto & layouts = layoutsByPage.at(pageIndex);
+	int widestLayout = 0;
+
+	for(auto * layout : layouts)
 	{
-		int widestLayout = 0;
+		layout->activate();
+		const QMargins margins = layout->contentsMargins();
+		const int parentWidth = layout->parentWidget() ? layout->parentWidget()->contentsRect().width() : 0;
+		widestLayout = qMax(widestLayout, parentWidth - margins.left() - margins.right());
+	}
 
-		for(auto * layout : layouts)
+	if(widestLayout <= 0)
+		return;
+
+	const int labelColumnWidth = qMax(minimumLabelColumnWidth, widestLayout - maximumControlAreaWidth);
+	for(auto * layout : layouts)
+	{
+		layout->setColumnMinimumWidth(0, labelColumnWidth);
+		for(int itemIndex = 0; itemIndex < layout->count(); ++itemIndex)
 		{
-			const QMargins margins = layout->contentsMargins();
-			widestLayout = qMax(widestLayout, layout->geometry().width() - margins.left() - margins.right());
-		}
-
-		if(widestLayout <= 0)
-			continue;
-
-		const int labelColumnWidth = qMax(minimumLabelColumnWidth, widestLayout - maximumControlAreaWidth);
-		for(auto * layout : layouts)
-		{
-			layout->setColumnMinimumWidth(0, labelColumnWidth);
-			for(int itemIndex = 0; itemIndex < layout->count(); ++itemIndex)
-			{
-				int row = 0;
-				int column = 0;
-				int rowSpan = 0;
-				int columnSpan = 0;
-				layout->getItemPosition(itemIndex, &row, &column, &rowSpan, &columnSpan);
-				if(column == 0)
-				{
-					if(auto * label = qobject_cast<QLabel *>(layout->itemAt(itemIndex)->widget()))
-						label->setFixedWidth(labelColumnWidth);
-				}
-			}
+			int row = 0;
+			int column = 0;
+			int rowSpan = 0;
+			int columnSpan = 0;
+			layout->getItemPosition(itemIndex, &row, &column, &rowSpan, &columnSpan);
+			if(column == 0 && columnSpan == 1 && layout->itemAt(itemIndex)->widget())
+				layout->itemAt(itemIndex)->widget()->setFixedWidth(labelColumnWidth);
 		}
 	}
 }
 
 void CSettingsView::updateHelpLabelPreview(QLabel * label)
 {
+	label = helpLabelOwners.value(label, label);
 	const QString title = helpLabelTitles.value(label);
 	const QString preview = helpLabelPreviews.value(label);
 	if(title.isEmpty() || preview.isEmpty())
@@ -799,10 +835,21 @@ void CSettingsView::updateHelpLabelPreview(QLabel * label)
 		fontSize = QStringLiteral("%1px").arg(previewFont.pixelSize());
 	}
 
-	const int availableWidth = qMax(0, label->contentsRect().width());
+	auto * subtitle = helpSubtitleLabels.value(label, nullptr);
+	const int availableWidth = qMax(0, subtitle ? subtitle->contentsRect().width() : label->contentsRect().width());
 	const QString elidedPreview = QFontMetrics(previewFont).elidedText(preview, Qt::ElideRight, availableWidth);
-	const QString subtitleColor = label->palette().color(QPalette::Disabled, QPalette::WindowText).name();
-	label->setText(QStringLiteral("%1<br><span style=\"font-size:%2; color:%3\">%4</span>").arg(title.toHtmlEscaped(), fontSize, subtitleColor, elidedPreview.toHtmlEscaped()));
+	const QColor subtitleColor = label->palette().color(QPalette::Disabled, QPalette::WindowText);
+	if(subtitle)
+	{
+		QPalette palette = subtitle->palette();
+		palette.setColor(QPalette::WindowText, subtitleColor);
+		subtitle->setPalette(palette);
+		subtitle->setFont(previewFont);
+		subtitle->setText(elidedPreview);
+		return;
+	}
+
+	label->setText(QStringLiteral("%1<br><span style=\"font-size:%2; color:%3\">%4</span>").arg(title.toHtmlEscaped(), fontSize, subtitleColor.name(), elidedPreview.toHtmlEscaped()));
 	label->setTextFormat(Qt::RichText);
 	label->setWordWrap(false);
 	label->setMinimumHeight(QFontMetrics(label->font()).height() + QFontMetrics(previewFont).height());
@@ -810,6 +857,7 @@ void CSettingsView::updateHelpLabelPreview(QLabel * label)
 
 void CSettingsView::showLabelHelp(QLabel * label)
 {
+	label = helpLabelOwners.value(label, label);
 	EnhancedMessageBox::information(this, helpLabelTitles.value(label, label->text()), label->toolTip());
 }
 
@@ -900,6 +948,9 @@ void CSettingsView::setupCategoryNavigation()
 	connect(ui->buttonGroupSettingsCategories, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked), this, [this](QAbstractButton * button)
 	{
 		ui->settingsStackedWidget->setCurrentIndex(button->property("pageIndex").toInt());
+	});
+	connect(ui->settingsStackedWidget, &QStackedWidget::currentChanged, this, [this]
+	{
 		scheduleSettingsColumnWidthUpdate();
 	});
 }
@@ -1158,6 +1209,7 @@ void CSettingsView::changeEvent(QEvent *event)
 		setupLabelToolTipPopups();
 		Languages::fillLanguages(ui->comboBoxLanguage, false);
 		loadToggleButtonSettings();
+		updateSliderLabels();
 	}
 	QWidget::changeEvent(event);
 }

@@ -117,6 +117,8 @@ private:
 	QTimer * settingsColumnUpdateTimer;
 	QHash<QLabel *, QString> helpLabelTitles;
 	QHash<QLabel *, QString> helpLabelPreviews;
+	QHash<QLabel *, QLabel *> helpLabelOwners;
+	QHash<QLabel *, QLabel *> helpSubtitleLabels;
 
 	void setupCategoryNavigation();
 	void setupComboBoxes();
