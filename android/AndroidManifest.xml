@@ -34,8 +34,10 @@
 		android:hardwareAccelerated="true"
 		android:hasFragileUserData="true"
 		android:allowBackup="false"
+		android:appCategory="game"
 		android:installLocation="auto"
 		android:icon="@mipmap/ic_launcher"
+		android:isGame="true"
 		android:label="${applicationLabel}"
 		android:testOnly="false"
 		android:supportsRtl="true"
@@ -51,7 +53,6 @@
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN"/>
 				<category android:name="android.intent.category.LAUNCHER"/>
-				<category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
 			</intent-filter>
 
 			<meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" /> 
@@ -99,6 +100,19 @@
 			<meta-data android:name="android.app.extract_android_style" android:value="none"/>
 			<!-- extract android style -->
 		</activity>
+
+		<!-- Keep TV launcher artwork independent from the smaller mobile launcher icon. -->
+		<activity-alias
+			android:name=".TvActivityLauncher"
+			android:exported="true"
+			android:icon="@mipmap/tv_app_icon"
+			android:label="${applicationLabel}"
+			android:targetActivity="eu.vcmi.vcmi.ActivityLauncher">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN"/>
+				<category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+			</intent-filter>
+		</activity-alias>
 
 		<activity
 			android:name=".ActivityMapEditor"
