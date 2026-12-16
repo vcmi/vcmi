@@ -15,13 +15,13 @@ The following platforms are supported and known to work, others might require ch
   - x86 - target Windows 7
   - arm64 - target Windows 10 1709
 - **Android**:
-  - arvm7 / armeabi-v7a (32-bit ARM) - target 5.0 (API level 21), but should also be possible to build for 4.4
-  - arm64 / aarch64-v8a (64-bit ARM) - target 5.0 (API level 21)
-  - x86_64 (64-bit Intel) - target 5.0 (API level 21)
+  - arvm7 / armeabi-v7a (32-bit ARM) - target 5.0 (API level 21). Last VCMI version that can be built for 4.4 (API level 19) is 1.7.5.
+  - arm64 / aarch64-v8a (64-bit ARM) - target 9.0 (API level 28)
+  - x86_64 (64-bit Intel) - target 9.0 (API level 28)
 
 ## Getting started
 
-1. [Install Conan](https://docs.conan.io/2/installation.html). For example: `pip3 install conan`
+1. [Install Conan](https://docs.conan.io/2/installation.html). For example: `pip install conan`
 2. Execute in terminal: `conan profile detect`. It will create *build profile* for your machine.
 
 ## Download dependencies
@@ -44,7 +44,7 @@ The following platforms are supported and known to work, others might require ch
 
 Follow this subsection only if any of the following applies to you, otherwise skip to the [next section](#generate-cmake-integration) directly.
 
-- you're trying to build for Android and your OS is not Linux amd64 / x86_64
+- you're trying to build for Android with Qt 5 and your OS is not Linux amd64 / x86_64
 - you're trying to build for iOS and you have Intel Mac
 
 Qt 5 has some utilities required for the build process (`moc`, `uic` etc.) that are built for your desktop OS. Our CI (GitHub Actions) makes Android builds on Ubuntu Linux amd64 and iOS builds on an Apple Silicon Mac, therefore those Qt utilities are built for Linux amd64 and macOS arm64 respectively and can't be used/run on other OS / CPU architectures. To solve that, you must add/replace those utilities built for your desktop OS.
