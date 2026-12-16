@@ -3,6 +3,7 @@
 # 3.16.0 is used since it's used by our currently oldest supported system: Ubuntu-20.04
 cmake_minimum_required(VERSION 3.16.0)
 
+set(QT_CREATOR_SKIP_CONAN_SETUP ON CACHE BOOL "")
 project(VCMI)
 # TODO
 # - Cleanup remove_directory copy_directory if performance will be a problem.
