@@ -17,6 +17,16 @@ if(APPLE AND NOT IOS)
 	set(MACOS 1)
 endif()
 
+# The mark_as_advanced() command no longer creates a cache entry if one does not already exist.
+if(POLICY CMP0102)
+	cmake_policy(SET CMP0102 NEW)
+endif()
+
+# Target file component generator expressions do not add target dependencies.
+if(POLICY CMP0112)
+	cmake_policy(SET CMP0112 NEW)
+endif()
+
 # Use Visual Studio's latest debugger information format settings.
 if(POLICY CMP0142)
 	cmake_policy(SET CMP0142 NEW)
@@ -79,7 +89,7 @@ option(ENABLE_CCACHE "Speed up recompilation by caching previous compilations" O
 # Platform-specific options
 
 if(ANDROID)
-	set(ANDROID_SDK "$ENV{ANDROID_HOME}" CACHE STRING "Path to Android SDK")
+	set(ANDROID_SDK_ROOT "$ENV{ANDROID_HOME}" CACHE STRING "Path to Android SDK")
 	set(ANDROID_TARGET_SDK_VERSION "35" CACHE STRING "Android target SDK version") # used only in command line builds
 	set(ANDROID_GRADLE_PROPERTIES "" CACHE STRING "Additional Gradle properties separated by semi-colon")
 
@@ -688,7 +698,13 @@ endif()
 
 if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
 	if(ANDROID)
-		# required by Qt, see Qt5AndroidSupport.cmake
+		# for Qt 6
+		set(QT_ANDROID_CREATE_SYMLINKS_ONLY ON CACHE BOOL "" FORCE)
+		set(QT_NO_GLOBAL_APK_TARGET_PART_OF_ALL ON CACHE BOOL "" FORCE)
+		set(QT_USE_TARGET_ANDROID_BUILD_DIR OFF CACHE BOOL "" FORCE)
+
+		# for Qt 5
+		# see Qt5AndroidSupport.cmake
 		set(QT_ANDROID_APPLICATION_BINARY vcmilauncher)
 
 		# proper way is to set ANDROID_SDK_PLATFORM, but Qt's CMake code has a bug:
@@ -699,7 +715,7 @@ if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
 		list(APPEND android_deploy_qt_platform "--verbose" $<$<NOT:$<CONFIG:Debug>>:--release>)
 
 		set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/android" CACHE INTERNAL "")
-		set(QT_CREATOR_SKIP_CONAN_SETUP ON)
+		set(ANDROID_SDK ${ANDROID_SDK_ROOT} CACHE STRING "" FORCE)
 	endif()
 
 	# Widgets finds its own dependencies (QtGui and QtCore).
@@ -716,12 +732,22 @@ if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
 			list(APPEND qtComponents SvgWidgets)
 		endif()
 	endif()
+	if(ANDROID AND QT_VERSION_MAJOR GREATER_EQUAL 6)
+		list(APPEND qtComponents CorePrivate)
+		set(QT_NO_PRIVATE_MODULE_WARNING ON)
+	endif()
 	find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${qtComponents})
 
-	if(ANDROID AND NOT TARGET apk)
+	set(QT_VERSION_MAJOR ${QT_VERSION_MAJOR} CACHE INTERNAL "")
+
+	if(ANDROID AND QT_VERSION_MAJOR EQUAL 5 AND NOT TARGET apk)
 		# Conan doesn't include this file by default, https://github.com/conan-io/conan-center-index/pull/31171
-		# TODO: check in Qt 6
-		include("${QT_PACKAGE_DIR}/lib/cmake/Qt${QT_VERSION_MAJOR}Core/Qt${QT_VERSION_MAJOR}AndroidSupport.cmake")
+		include("${QT_PACKAGE_DIR}/lib/cmake/Qt5Core/Qt5AndroidSupport.cmake")
+	endif()
+
+	# Target properties that specify Android-specific paths may contain generator expressions
+	if(QT_KNOWN_POLICY_QTP0002)
+		qt_policy(SET QTP0002 NEW)
 	endif()
 endif()
 
@@ -782,10 +808,6 @@ elseif(ANDROID)
 
 	file(READ "${CMAKE_ANDROID_NDK}/meta/abis.json" ndkAbiInfo)
 	string(JSON ANDROID_SYSROOT_LIB_SUBDIR GET "${ndkAbiInfo}" "${ANDROID_ABI}" "triple")
-
-	# required by Qt
-	set(androidQtBuildDir "${CMAKE_BINARY_DIR}/android-build")
-	set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${androidQtBuildDir}/${LIB_DIR}")
 else()
 	# includes lib path which determines where to install shared libraries (either /lib or /lib64)
 	include(GNUInstallDirs)
