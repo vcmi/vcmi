@@ -108,6 +108,9 @@ public:
 	void init();
 	void reset();
 
+	// to be called every time unit's max health is changed (e.g. STACK_HEALTH bonus change)
+	void onMaxHealthChanged(int32_t change);
+
 	void damage(int64_t & amount);
 	HealInfo heal(int64_t & amount, EHealLevel level, EHealPower power);
 

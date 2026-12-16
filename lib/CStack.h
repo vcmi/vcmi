@@ -106,4 +106,7 @@ public:
 
 private:
 	const BattleInfo * battle; //do not serialize
+	int32_t previousMaxHealth = 0;
+
+	void invalidateChildrenNodes(int32_t changeCounter) override;
 };
