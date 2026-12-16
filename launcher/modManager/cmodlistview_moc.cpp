@@ -38,9 +38,22 @@
 #include "../../lib/modding/ModDescription.h"
 #include "../../lib/texts/Languages.h"
 
-#include "../../vcmiqt/launcherdirs.h"
-
 #include <future>
+
+static const std::array<std::string, ModFields::COUNT> columnNames = { "name", "enabled", "update", "type", "stars" };
+
+static int columnFromName(const std::string & name)
+{
+	const auto position = std::find(columnNames.begin(), columnNames.end(), name);
+	return position == columnNames.end() ? -1 : static_cast<int>(std::distance(columnNames.begin(), position));
+}
+
+void CModListView::adjustTypeColumnWidth()
+{
+	const int currentWidth = ui->allModsView->columnWidth(ModFields::TYPE);
+	ui->allModsView->resizeColumnToContents(ModFields::TYPE);
+	ui->allModsView->setColumnWidth(ModFields::TYPE, std::max(currentWidth, ui->allModsView->columnWidth(ModFields::TYPE)));
+}
 
 void CModListView::setupModModel()
 {
@@ -86,27 +99,34 @@ void CModListView::setupModsView()
 	// input data is not sorted - sort it before display
 	ui->allModsView->sortByColumn(ModFields::STARS, Qt::AscendingOrder);
 
+	ui->allModsView->header()->setSectionResizeMode(ModFields::NAME, QHeaderView::Stretch);
 	ui->allModsView->header()->setSectionResizeMode(ModFields::STATUS_ENABLED, QHeaderView::Fixed);
 	ui->allModsView->header()->setSectionResizeMode(ModFields::STATUS_UPDATE, QHeaderView::Fixed);
 	ui->allModsView->header()->setSectionResizeMode(ModFields::STARS, QHeaderView::Fixed);
+	ui->allModsView->resizeColumnToContents(ModFields::STATUS_ENABLED);
+	ui->allModsView->resizeColumnToContents(ModFields::STATUS_UPDATE);
 
-	QSettings s = CLauncherDirs::getSettings(Ui::appName);
-	auto state = s.value("AllModsView/State").toByteArray();
-	if(!state.isNull()) //read last saved settings
-	{
-		ui->allModsView->header()->restoreState(state);
-	}
-	else //default //TODO: default high-DPI scaling
-	{
-		ui->allModsView->setColumnWidth(ModFields::NAME, 220);
-		ui->allModsView->setColumnWidth(ModFields::TYPE, 75);
-	}
+	const JsonNode & viewSettings = Helper::getLauncherStorage()["allModsView"];
+	ui->allModsView->setColumnWidth(ModFields::NAME, 220); // TODO: default high-DPI scaling
+	ui->allModsView->setColumnWidth(ModFields::TYPE, 75);
 
 	ui->allModsView->resizeColumnToContents(ModFields::STATUS_ENABLED);
 	ui->allModsView->resizeColumnToContents(ModFields::STATUS_UPDATE);
 	ui->allModsView->resizeColumnToContents(ModFields::STARS);
 
+	auto * header = ui->allModsView->header();
+	int visualIndex = 0;
+	for(const auto & entry : viewSettings["columnOrder"].Vector())
+	{
+		const int column = columnFromName(entry.String());
+		header->moveSection(header->visualIndex(column), visualIndex++);
+	}
+
+	const int sortColumn = columnFromName(viewSettings["sortColumn"].String());
+	ui->allModsView->sortByColumn(sortColumn, viewSettings["sortDescending"].Bool() ? Qt::DescendingOrder : Qt::AscendingOrder);
+
 	ui->allModsView->setUniformRowHeights(true);
+	adjustTypeColumnWidth();
 
 	ui->allModsView->setContextMenuPolicy(Qt::CustomContextMenu);
 
@@ -255,8 +275,15 @@ void CModListView::loadRepositories()
 
 CModListView::~CModListView()
 {
-	QSettings s = CLauncherDirs::getSettings(Ui::appName);
-	s.setValue("AllModsView/State", ui->allModsView->header()->saveState());
+	Settings viewSettings = Helper::getLauncherStorage().write["allModsView"];
+	viewSettings->Struct().clear();
+	auto * header = ui->allModsView->header();
+	for(int visualIndex = 0; visualIndex < ModFields::COUNT; ++visualIndex)
+		viewSettings["columnOrder"].Vector().emplace_back(columnNames.at(header->logicalIndex(visualIndex)));
+
+	if(header->sortIndicatorSection() >= 0)
+		viewSettings["sortColumn"].String() = columnNames.at(header->sortIndicatorSection());
+	viewSettings["sortDescending"].Bool() = header->sortIndicatorOrder() == Qt::DescendingOrder;
 
 	delete ui;
 }
@@ -1744,6 +1771,7 @@ void CModListView::on_abortButton_clicked()
 void CModListView::modelReset()
 {
 	ui->allModsView->setCurrentIndex(filterModel->rowCount() > 0 ? filterModel->index(0, 0) : QModelIndex());
+	adjustTypeColumnWidth();
 }
 
 void CModListView::checkManagerErrors()

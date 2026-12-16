@@ -61,10 +61,17 @@ static QString safeEncode(QString uri)
 
 namespace Helper
 {
+SettingsStorage & getLauncherStorage()
+{
+	static SettingsStorage storage;
+	return storage;
+}
+
 void loadSettings()
 {
 	settings.init("config/settings.json", "vcmi:settings");
 	persistentStorage.init("config/persistentStorage.json", "");
+	getLauncherStorage().init("config/launcherSettings.json", "vcmi:launcherSettings");
 }
 
 void reLoadSettings()
