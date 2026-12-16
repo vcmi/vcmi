@@ -42,7 +42,10 @@ QPushButton#buttonClose {
 }
 QPushButton#buttonPrevious:hover,
 QPushButton#buttonNext:hover,
-QPushButton#buttonClose:hover {
+QPushButton#buttonClose:hover,
+QPushButton#buttonPrevious:pressed,
+QPushButton#buttonNext:pressed,
+QPushButton#buttonClose:pressed {
  border-color: palette(highlight);
  background-color: palette(midlight);
 }
@@ -77,7 +80,7 @@ QDialog#ImageViewer[compactButtons="true"] QPushButton#buttonClose {
     <number>8</number>
    </property>
    <item row="0" column="1" rowspan="3">
-    <widget class="QLabel" name="imageLabel">
+    <widget class="ImageViewerWidget" name="imageLabel">
      <property name="minimumSize">
       <size>
        <width>0</width>
@@ -89,15 +92,6 @@ QDialog#ImageViewer[compactButtons="true"] QPushButton#buttonClose {
        <horstretch>0</horstretch>
        <verstretch>0</verstretch>
       </sizepolicy>
-     </property>
-     <property name="text">
-      <string/>
-     </property>
-     <property name="scaledContents">
-      <bool>false</bool>
-     </property>
-     <property name="alignment">
-      <set>Qt::AlignmentFlag::AlignCenter</set>
      </property>
     </widget>
    </item>
@@ -133,6 +127,14 @@ QDialog#ImageViewer[compactButtons="true"] QPushButton#buttonClose {
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>ImageViewerWidget</class>
+   <extends>QWidget</extends>
+   <header>modManager/imageviewer_moc.h</header>
+   <container>0</container>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

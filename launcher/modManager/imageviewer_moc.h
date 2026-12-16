@@ -13,6 +13,24 @@
 
 class QShortcut;
 
+class ImageViewerWidget final : public QWidget
+{
+public:
+	explicit ImageViewerWidget(QWidget * parent = nullptr);
+
+	void setImage(const QPixmap & pixmap);
+	QSize scaledImageSize(qreal zoomFactor, const QSize & maximumSize) const;
+	void setView(const QSize & imageSize, const QPointF & panOffset);
+
+protected:
+	void paintEvent(QPaintEvent * event) override;
+
+private:
+	QPixmap pixmap;
+	QSize imageSize;
+	QPointF panOffset;
+};
+
 namespace Ui
 {
 class ImageViewer;
@@ -26,7 +44,7 @@ class ImageViewer : public QDialog
 	bool event(QEvent * event) override;
 public:
 	explicit ImageViewer(QWidget * parent = nullptr);
-	~ImageViewer();
+	~ImageViewer() override;
 
 	void setImages(const QStringList & imagePaths, int startIndex);
 
