@@ -76,6 +76,73 @@ std::vector<size_t> SeerHutTreasures::pickSlots(const std::vector<ObjectInfo> & 
 	return picks;
 }
 
+SeerHutTreasures::Reservation SeerHutTreasures::reservation(const ObjectConfig & config, FactionID zoneFaction, const std::vector<const CCreature *> & natives, ui32 maxTreasureValue, const std::vector<int> & creatureTierValues)
+{
+	Reservation result;
+	const auto defaults = rewardDefaults();
+
+	auto addRequired = [&](const JsonNode & entry, size_t multiplicity)
+	{
+		auto reward = TreasureRewards::readCustomReward(entry, defaults);
+		if(!reward)
+			return;
+		if(!reward->zoneFactions.empty() && !reward->zoneFactions.count(zoneFaction))
+			return;
+
+		if(reward->nativeCreaturesLevel)
+		{
+			for(const auto * creature : TreasureRewards::selectNativeCreatures(*reward, natives))
+			{
+				if(TreasureRewards::nativeCreatureCount(creature, creatureTierValues))
+					result.required += multiplicity;
+			}
+		}
+		else
+		{
+			result.required += multiplicity;
+		}
+	};
+
+	auto addPool = [&](const JsonNode & entry)
+	{
+		auto reward = TreasureRewards::readCustomReward(entry, defaults);
+		if(!reward || !reward->zoneLimit)
+			return;
+		if(!reward->zoneFactions.empty() && !reward->zoneFactions.count(zoneFaction))
+			return;
+		if(reward->value && *reward->value > maxTreasureValue)
+			return;
+
+		if(reward->nativeCreaturesLevel)
+		{
+			for(const auto * creature : TreasureRewards::selectNativeCreatures(*reward, natives))
+			{
+				if(TreasureRewards::nativeCreatureCount(creature, creatureTierValues))
+					result.pool += reward->zoneLimit;
+			}
+		}
+		else
+		{
+			result.pool += reward->zoneLimit;
+		}
+	};
+
+	for(const auto & hut : config.getRequiredSet().seerHuts | std::views::values)
+	{
+		if(hut.count)
+			addRequired(hut.config, hut.count);
+	}
+	for(const auto & hut : config.getCloseSet().seerHuts | std::views::values)
+	{
+		if(hut.count)
+			addRequired(hut.config, hut.count);
+	}
+	for(const auto & entry : config.getSeerHuts())
+		addPool(entry);
+
+	return result;
+}
+
 SeerHutTreasures::SeerHutTreasures(Zone & zone, RmgMap & map, const CMapGenerator::Config & config)
 	: zone(zone)
 	, map(map)
@@ -215,12 +282,69 @@ std::vector<ObjectInfo> SeerHutTreasures::builtInCandidates(std::vector<const CC
 	return candidates;
 }
 
+std::vector<ObjectInfo> SeerHutTreasures::requiredHuts(const std::map<std::string, ObjectConfig::RequiredSeerHut> & entries, const std::vector<const CCreature *> & natives) const
+{
+	std::vector<ObjectInfo> result;
+	if(zone.getType() == ETemplateZoneType::WATER || entries.empty())
+		return result;
+
+	auto * qap = zone.getModificator<QuestArtifactPlacer>();
+	if(!qap)
+		return result;
+
+	size_t remaining = qap->getMaxQuestArtifactCount();
+	if(!remaining)
+		return result;
+
+	auto appendCopies = [&](ObjectInfo oi, ui32 rewardValue, ui16 count)
+	{
+		if(oi.templates.empty() || !count)
+			return;
+		oi.maxPerZone = 1;
+		oi.value = rewardValue; // ObjectPlacer uses this as the default guard (reward value)
+		const size_t copies = std::min(static_cast<size_t>(count), remaining);
+		for(size_t i = 0; i < copies; ++i)
+		{
+			result.push_back(oi);
+			--remaining;
+		}
+	};
+
+	for(const auto & [name, hut] : entries)
+	{
+		if(!hut.count || !remaining)
+			continue;
+
+		TreasureRewards::forEachCustomReward({hut.config}, rewardDefaults(), zone.getTownType(), natives,
+			[this, qap, &appendCopies, count = hut.count](const TreasureRewards::CustomReward & reward, const CCreature * creature)
+			{
+				const int creatureCount = TreasureRewards::nativeCreatureCount(creature, config.pandoraCreatureValues);
+				if(!creatureCount)
+					return;
+
+				const ui32 rewardValue = reward.value.value_or(static_cast<ui32>(((2 * (creature->getAIValue()) * creatureCount * (1 + static_cast<float>(map.getZoneCount(creature->getFactionID())) / map.getTotalZoneCount())) - 4000) / 3));
+				int appearance = chooseRandomAppearance(zone.getRand(), Obj::SEER_HUT, zone.getTerrainType());
+				auto oi = createHut(TreasureRewards::creatureReward(creature, creatureCount), rewardValue, appearance, *qap);
+				oi.probability = reward.rarity ? reward.rarity : CREATURES_RARITY;
+				appendCopies(std::move(oi), rewardValue, count);
+			},
+			[this, qap, &appendCopies, count = hut.count](const TreasureRewards::CustomReward & reward, const JsonNode & entry)
+			{
+				auto visit = TreasureRewards::readSingleReward(entry, map.mapInstance->cb);
+				if(!visit || !reward.value)
+					return;
+
+				int appearance = chooseRandomAppearance(zone.getRand(), Obj::SEER_HUT, zone.getTerrainType());
+				auto oi = createHut(*visit, *reward.value, appearance, *qap);
+				appendCopies(std::move(oi), *reward.value, count);
+			});
+	}
+	return result;
+}
+
 SeerHutTreasures::Selection SeerHutTreasures::select(std::vector<const CCreature *> & natives) const
 {
 	Selection selection;
-	if(zone.getConnectedZoneIds().empty())
-		return selection;
-
 	auto * qap = zone.getModificator<QuestArtifactPlacer>();
 	if(!qap)
 		return selection;

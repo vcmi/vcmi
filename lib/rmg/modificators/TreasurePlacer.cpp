@@ -682,13 +682,29 @@ bool TreasurePlacer::placePile(ObjectManager & manager, rmg::Object & pile, floa
 	manager.placeObject(pile, guarded, true);
 	// Record dump tiles from the placed map objects; querying rmg::Object areas here changes the generated map
 	const auto * guard = guarded ? pile.instances().back() : nullptr;
-	for(const auto * instance : pile.instances())
+	auto * qap = zone.getModificator<QuestArtifactPlacer>();
+	for(auto * instance : pile.instances())
 	{
 		auto & target = instance == guard ? guards : treasureArea;
 		for(const auto & tile : instance->object().getBlockedPos())
 			target.add(tile);
 		if(instance->object().isVisitable())
 			target.add(instance->object().visitablePos());
+
+		if(!qap)
+			continue;
+		switch(instance->object().ID.toEnum())
+		{
+			case Obj::RANDOM_TREASURE_ART:
+			case Obj::RANDOM_MINOR_ART:
+			case Obj::RANDOM_MAJOR_ART:
+			case Obj::RANDOM_RELIC_ART:
+			case Obj::PANDORAS_BOX:
+				qap->rememberPotentialArtifactToReplace(&instance->object(), instance->object().rmgValue);
+				break;
+			default:
+				break;
+		}
 	}
 	return true;
 }

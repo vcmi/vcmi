@@ -14,6 +14,8 @@
 #include "../../GameLibrary.h"
 #include "../RmgMap.h"
 #include "../CMapGenerator.h"
+#include "../CZonePlacer.h"
+#include "../TreasureRewards.h"
 #include "TreasurePlacer.h"
 #include "PrisonHeroPlacer.h"
 #include "QuestArtifactPlacer.h"
@@ -121,32 +123,93 @@ void ObjectDistributor::distributeLimitedObjects()
 	}
 }
 
+std::vector<size_t> ObjectDistributor::questArtifactBudgets(const std::vector<SeerHutTreasures::Reservation> & reservations, size_t available)
+{
+	const size_t n = reservations.size();
+	std::vector<size_t> budgets(n, 0);
+	if(!n)
+		return budgets;
+
+	for(size_t i = 0; i < n; ++i)
+	{
+		const size_t give = std::min(reservations[i].required, available);
+		budgets[i] += give;
+		available -= give;
+	}
+	for(size_t i = 0; i < n; ++i)
+	{
+		const size_t give = std::min(reservations[i].pool, available);
+		budgets[i] += give;
+		available -= give;
+	}
+	for(int i = static_cast<int>(n) - 1; i >= 0; --i)
+	{
+		const size_t local = static_cast<size_t>(std::ceil(static_cast<float>(available) / (i + 1)));
+		available -= local;
+		budgets[i] += local;
+	}
+	return budgets;
+}
+
 void ObjectDistributor::distributeSeerHuts()
 {
-	//TODO: Move typedef outside the class?
-
-	//Copy by value to random shuffle
 	const auto & zoneMap = map.getZones();
 	RmgMap::ZoneVector zones(zoneMap.begin(), zoneMap.end());
-
 	RandomGeneratorUtil::randomShuffle(zones, zone.getRand());
 
-	const auto & possibleQuestArts = generator.getAllPossibleQuestArtifacts();
-	size_t availableArts = possibleQuestArts.size();
-	auto artIt = possibleQuestArts.begin();
-	for (int i = zones.size() - 1; i >= 0 ; i--)
+	RmgMap::ZoneVector kept;
+	kept.reserve(zones.size());
+	for(const auto & entry : zones)
 	{
-		size_t localArts = std::ceil((float)availableArts / (i + 1));
-		availableArts -= localArts;
+		auto zonePtr = entry.second;
+		auto * qap = zonePtr->getModificator<QuestArtifactPlacer>();
+		if(!qap)
+			continue; // water zones: silent
 
-		auto * qap = zones[i].second->getModificator<QuestArtifactPlacer>();
-		if (qap)
+		const auto & distances = generator.getZonePlacer()->getDistanceMap().at(zonePtr->getId());
+		const auto tiers = QuestArtifactPlacer::targetZoneTiers(distances, [&](TRmgTemplateZoneId id)
 		{
-			for (;localArts > 0 && artIt != possibleQuestArts.end(); artIt++, localArts--)
-			{
-				qap->addRandomArtifact(*artIt);
-			}
+			return QuestArtifactPlacer::acceptsQuestArtifacts(*map.getZones().at(id));
+		});
+		if(tiers.preferred.empty() && tiers.fallback.empty())
+		{
+			logRmg->warn("Zone %d gets no seer huts: no accepting zone 1–2 steps away for quest artifacts", zonePtr->getId());
+			continue;
 		}
+		kept.push_back(entry);
+	}
+
+	std::vector<SeerHutTreasures::Reservation> reservations;
+	reservations.reserve(kept.size());
+	const auto & creatureValues = generator.getConfig().pandoraCreatureValues;
+	for(const auto & entry : kept)
+	{
+		auto zonePtr = entry.second;
+		reservations.push_back(SeerHutTreasures::reservation(
+			zonePtr->getCustomObjects(),
+			zonePtr->getTownType(),
+			TreasureRewards::nativeCreatures(zonePtr->getTownType()),
+			zonePtr->getMaxTreasureValue(),
+			creatureValues));
+	}
+
+	const auto & possibleQuestArts = generator.getAllPossibleQuestArtifacts();
+	const auto budgets = questArtifactBudgets(reservations, possibleQuestArts.size());
+
+	auto artIt = possibleQuestArts.begin();
+	for(size_t i = 0; i < kept.size(); ++i)
+	{
+		if(budgets[i] < reservations[i].required)
+			logRmg->error("Zone %d required seer hut reservation cut from %d to %d quest artifacts",
+				kept[i].second->getId(), static_cast<int>(reservations[i].required), static_cast<int>(budgets[i]));
+		else if(budgets[i] < reservations[i].required + reservations[i].pool)
+			logRmg->warn("Zone %d pool seer hut reservation cut: got %d of %d required+pool quest artifacts",
+				kept[i].second->getId(), static_cast<int>(budgets[i]),
+				static_cast<int>(reservations[i].required + reservations[i].pool));
+
+		auto * qap = kept[i].second->getModificator<QuestArtifactPlacer>();
+		for(size_t n = 0; n < budgets[i] && artIt != possibleQuestArts.end(); ++n, ++artIt)
+			qap->addRandomArtifact(*artIt);
 	}
 }
 
