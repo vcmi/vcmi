@@ -161,9 +161,8 @@ dependencies {
 	// SDL2 ships its Android glue as sources picked up by java.srcDirs above,
 	// SDL3 ships it prebuilt instead
 	implementation fileTree(dir: SDL_JAVA_SRC_DIR, include: ['*.jar', '*.aar'])
-	implementation('androidx.annotation:annotation:1.9.1')
-
-	// later versions require API level 21
-	implementation('androidx.appcompat:appcompat:1.6.1')
-	implementation('androidx.documentfile:documentfile:1.0.1')
+	
+	implementation('androidx.annotation:annotation:1.11.0')
+	implementation('androidx.appcompat:appcompat:1.7.1') // 1.8 requires API level 23
+	implementation('androidx.documentfile:documentfile:1.1.0')
 }
