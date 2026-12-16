@@ -40,20 +40,12 @@
 
 #include <future>
 
-static const std::array<std::pair<int, std::string>, ModFields::COUNT> modColumns = {{
-	{ ModFields::NAME, "name" },
-	{ ModFields::STATUS_ENABLED, "enabled" },
-	{ ModFields::STATUS_UPDATE, "update" },
-	{ ModFields::TYPE, "type" },
-	{ ModFields::STARS, "stars" }
-}};
+static const std::array<std::string, ModFields::COUNT> columnNames = { "name", "enabled", "update", "type", "stars" };
 
 static int columnFromName(const std::string & name)
 {
-	for(const auto & [column, columnName] : modColumns)
-		if(columnName == name)
-			return column;
-	return -1;
+	const auto position = std::find(columnNames.begin(), columnNames.end(), name);
+	return position == columnNames.end() ? -1 : static_cast<int>(std::distance(columnNames.begin(), position));
 }
 
 void CModListView::adjustTypeColumnWidth()
@@ -115,55 +107,23 @@ void CModListView::setupModsView()
 	ui->allModsView->resizeColumnToContents(ModFields::STATUS_UPDATE);
 
 	const JsonNode & viewSettings = Helper::getLauncherStorage()["allModsView"];
-	const JsonNode & columnWidths = viewSettings["columnWidths"];
-	if(columnWidths.isStruct())
-	{
-		for(const auto & [column, columnName] : modColumns)
-			if(columnWidths[columnName].isNumber())
-				ui->allModsView->setColumnWidth(column, static_cast<int>(columnWidths[columnName].Integer()));
-	}
-	else //default //TODO: default high-DPI scaling
-	{
-		ui->allModsView->setColumnWidth(ModFields::NAME, 220);
-		ui->allModsView->setColumnWidth(ModFields::TYPE, 75);
-	}
+	ui->allModsView->setColumnWidth(ModFields::NAME, 220); // TODO: default high-DPI scaling
+	ui->allModsView->setColumnWidth(ModFields::TYPE, 75);
 
 	ui->allModsView->resizeColumnToContents(ModFields::STATUS_ENABLED);
 	ui->allModsView->resizeColumnToContents(ModFields::STATUS_UPDATE);
 	ui->allModsView->resizeColumnToContents(ModFields::STARS);
 
-	const JsonNode & columnOrder = viewSettings["columnOrder"];
-	if(columnOrder.isVector() && columnOrder.Vector().size() == ModFields::COUNT)
+	auto * header = ui->allModsView->header();
+	int visualIndex = 0;
+	for(const auto & entry : viewSettings["columnOrder"].Vector())
 	{
-		std::array<int, ModFields::COUNT> columnsByVisualIndex;
-		std::array<bool, ModFields::COUNT> seenColumns{};
-		bool validOrder = true;
-		for(int visualIndex = 0; visualIndex < ModFields::COUNT; ++visualIndex)
-		{
-			const JsonNode & savedColumn = columnOrder[visualIndex];
-			const int column = savedColumn.isString() ? columnFromName(savedColumn.String()) : -1;
-			if(column < 0 || seenColumns[column])
-				validOrder = false;
-			else
-			{
-				columnsByVisualIndex[visualIndex] = column;
-				seenColumns[column] = true;
-			}
-		}
-		if(validOrder)
-			for(int visualIndex = 0; visualIndex < ModFields::COUNT; ++visualIndex)
-				ui->allModsView->header()->moveSection(ui->allModsView->header()->visualIndex(columnsByVisualIndex[visualIndex]), visualIndex);
+		const int column = columnFromName(entry.String());
+		header->moveSection(header->visualIndex(column), visualIndex++);
 	}
 
-	if(viewSettings["sortColumn"].isString())
-	{
-		const int sortColumn = columnFromName(viewSettings["sortColumn"].String());
-		if(sortColumn >= 0)
-		{
-			const Qt::SortOrder sortOrder = viewSettings["sortOrder"].isString() && viewSettings["sortOrder"].String() == "descending" ? Qt::DescendingOrder : Qt::AscendingOrder;
-			ui->allModsView->sortByColumn(sortColumn, sortOrder);
-		}
-	}
+	const int sortColumn = columnFromName(viewSettings["sortColumn"].String());
+	ui->allModsView->sortByColumn(sortColumn, viewSettings["sortDescending"].Bool() ? Qt::DescendingOrder : Qt::AscendingOrder);
 
 	ui->allModsView->setUniformRowHeights(true);
 	adjustTypeColumnWidth();
@@ -317,21 +277,13 @@ CModListView::~CModListView()
 {
 	Settings viewSettings = Helper::getLauncherStorage().write["allModsView"];
 	viewSettings->Struct().clear();
-	for(const auto & [column, columnName] : modColumns)
-		viewSettings["columnWidths"][columnName].Integer() = ui->allModsView->columnWidth(column);
+	auto * header = ui->allModsView->header();
 	for(int visualIndex = 0; visualIndex < ModFields::COUNT; ++visualIndex)
-	{
-		const int column = ui->allModsView->header()->logicalIndex(visualIndex);
-		for(const auto & [knownColumn, columnName] : modColumns)
-			if(knownColumn == column)
-				viewSettings["columnOrder"].Vector().emplace_back(columnName);
-	}
+		viewSettings["columnOrder"].Vector().emplace_back(columnNames.at(header->logicalIndex(visualIndex)));
 
-	const int sortColumn = ui->allModsView->header()->sortIndicatorSection();
-	for(const auto & [column, columnName] : modColumns)
-		if(column == sortColumn)
-			viewSettings["sortColumn"].String() = columnName;
-	viewSettings["sortOrder"].String() = ui->allModsView->header()->sortIndicatorOrder() == Qt::DescendingOrder ? "descending" : "ascending";
+	if(header->sortIndicatorSection() >= 0)
+		viewSettings["sortColumn"].String() = columnNames.at(header->sortIndicatorSection());
+	viewSettings["sortDescending"].Bool() = header->sortIndicatorOrder() == Qt::DescendingOrder;
 
 	delete ui;
 }
