@@ -814,17 +814,17 @@ Do you want to turn off this check and try again? You can turn it back on at any
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
         <source>On-screen keyboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Экранная клавиатура</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
         <source>Open Android settings to allow the on-screen keyboard while a physical keyboard is connected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Откройте настройки Android, чтобы разрешить использование экранной клавиатуры при подключенной физической клавиатуре.</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="330"/>
         <source>Open keyboard settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Открыть настройки клавиатуры</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="437"/>
@@ -899,7 +899,7 @@ Do you want to turn off this check and try again? You can turn it back on at any
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1266"/>
         <source>Display mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Режим отображения</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1295"/>
@@ -915,7 +915,13 @@ Windowed - the game will run inside a window that covers part of your screen.
 Fullscreen - the game will fill your screen using the desktop resolution.
 
 Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</source>
-        <translation type="unfinished"></translation>
+        <translation>Выбрать режим отображения для игры
+
+В окне — игра будет запущена в окне, занимающем часть экрана.
+
+Полноэкранный — игра займет весь экран, используя разрешение рабочего стола.
+
+Эксклюзивный полноэкранный — игра займет весь экран, используя выбранное разрешение.</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1623"/>
@@ -1387,7 +1393,7 @@ Fullscreen Exclusive Mode - the game will cover the entirety of your screen and 
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="53"/>
         <source>Data Migration</source>
-        <translation type="unfinished"></translation>
+        <translation>Миграция данных</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="78"/>
@@ -1452,42 +1458,42 @@ Fullscreen Exclusive Mode - the game will cover the entirety of your screen and 
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="831"/>
         <source>Transfer existing VCMI data</source>
-        <translation type="unfinished"></translation>
+        <translation>Перенести существующие данные VCMI</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="844"/>
         <source>VCMI no longer stores its data in the Documents folder, since cloud synchronization services such as OneDrive cause errors when VCMI modifies its files. Existing VCMI data was found in the old location.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI больше не хранит свои данные в папке «Документы», поскольку облачные службы синхронизации (например, OneDrive) вызывают ошибки, когда VCMI вносит изменения в свои файлы. В старом месте были обнаружены уже существующие данные VCMI.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="854"/>
         <source>Old location</source>
-        <translation type="unfinished"></translation>
+        <translation>Прежнее местоположение</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="871"/>
         <source>New location</source>
-        <translation type="unfinished"></translation>
+        <translation>Новое местоположение</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="888"/>
         <source>Move data</source>
-        <translation type="unfinished"></translation>
+        <translation>Переместить данные</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="905"/>
         <source>Copy data</source>
-        <translation type="unfinished"></translation>
+        <translation>Копировать данные</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="922"/>
         <source>Start fresh</source>
-        <translation type="unfinished"></translation>
+        <translation>Начать с нуля</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="929"/>
         <source>Ignores old data and sets up VCMI from scratch. Old data, including saved games, remains in the Documents folder but will not be used.</source>
-        <translation type="unfinished"></translation>
+        <translation>Игнорирует старые данные и настраивает VCMI с нуля. Старые данные, включая сохранённые игры, остаются в каталоге «Документы», но использоваться не будут.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="421"/>
@@ -1692,66 +1698,70 @@ Please select the directory with Heroes III: Complete Edition or Heroes III: Sha
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="304"/>
         <source>Not available: not enough free space, %1 required.</source>
-        <translation type="unfinished"></translation>
+        <translation>Недоступно: недостаточно свободного места, требуется %1.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="307"/>
         <source>Recommended. Moves all data to the new location instantly.</source>
-        <translation type="unfinished"></translation>
+        <translation>Рекомендуется. Мгновенно перемещает все данные в новое местоположение.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="308"/>
         <source>Copies all data to the new location. Old data remains in the Documents folder and can be removed manually.</source>
-        <translation type="unfinished"></translation>
+        <translation>Копирует все данные в новое местоположение. Старые данные остаются в каталоге «Документы», их можно удалить вручную.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="313"/>
         <source>Not available: failed to access old location (%1).</source>
-        <translation type="unfinished"></translation>
+        <translation>Недоступно: не удалось получить доступ к прежнему расположению (%1).</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="326"/>
         <source>Not available: old location is a link to a folder that can not be accessed. Connect the drive with this folder and restart the launcher.</source>
-        <translation type="unfinished"></translation>
+        <translation>Недоступно: прежнее расположение указывает на каталог, к которому нет доступа. Подключите диск, содержащий этот каталог, и перезапустите лаунчер.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="328"/>
         <source>Not available: old and new locations are on different drives.</source>
-        <translation type="unfinished"></translation>
+        <translation>Недоступно: старое и новое местоположения находятся на разных дисках.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="330"/>
         <source>Not available: new location already contains data.</source>
-        <translation type="unfinished"></translation>
+        <translation>Недоступно: новое местоположение уже содержит данные.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
         <source>Failed to move data</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось переместить данные</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
         <source>Please close all other VCMI windows and try again. Data that was already moved is in the new location, the rest remains in the old one.
 
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Пожалуйста, закройте все остальные окна VCMI и попробуйте снова. Перемещенные данные находятся в новом месте, остальные остаются в старом.
+
+%1</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="365"/>
         <source>Copying data...</source>
-        <translation type="unfinished"></translation>
+        <translation>Копирование данных...</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
         <source>Failed to copy data</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось скопировать данные</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
         <source>Please make sure that all files in the old location are available and try again. Files that were already copied will not be copied again.
 
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Пожалуйста, убедитесь, что все файлы в старом расположении доступны, и попробуйте снова. Файлы, которые уже были скопированы, повторно копироваться не будут.
+
+%1</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="557"/>
@@ -2073,7 +2083,7 @@ Bin (%n байтов):
     <message>
         <location filename="../languages.cpp" line="30"/>
         <source>Faroese</source>
-        <translation type="unfinished"></translation>
+        <translation>Фарерский</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="31"/>
@@ -2933,23 +2943,23 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="100"/>
         <source>Downloaded file has size %1 instead of %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Размер загруженного файла — %1, а не %2</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="107"/>
         <source>Downloaded file is damaged</source>
-        <translation type="unfinished"></translation>
+        <translation>Скачанный файл повреждён</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="118"/>
         <location filename="../updates/UpdateInstaller.cpp" line="144"/>
         <source>VCMI installation was not found</source>
-        <translation type="unfinished"></translation>
+        <translation>Установка VCMI не обнаружена</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="138"/>
         <source>Failed to start the installer</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось запустить установщик</translation>
     </message>
 </context>
 <context>
@@ -2991,17 +3001,17 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateView.cpp" line="70"/>
         <source>VCMI will download the update, close and install it. Windows may ask for permission to make changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI загрузит обновление, закроется и установит его. Windows может запросить разрешение на внесение изменений.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
         <source>Cancel</source>
-        <translation type="unfinished">Отменить</translation>
+        <translation>Отменить</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
         <source>Install Update</source>
-        <translation type="unfinished"></translation>
+        <translation>Установить обновление</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="77"/>
@@ -3066,7 +3076,7 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateView.cpp" line="124"/>
         <source>Failed to install the update: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось установить обновление: %1</translation>
     </message>
 </context>
 </TS>

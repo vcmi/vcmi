@@ -1382,7 +1382,7 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="53"/>
         <source>Data Migration</source>
-        <translation type="unfinished"></translation>
+        <translation>Di chuyển dữ liệu</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="78"/>
@@ -1447,42 +1447,42 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="831"/>
         <source>Transfer existing VCMI data</source>
-        <translation type="unfinished"></translation>
+        <translation>Di chuyển dữ liệu VCMI hiện có</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="844"/>
         <source>VCMI no longer stores its data in the Documents folder, since cloud synchronization services such as OneDrive cause errors when VCMI modifies its files. Existing VCMI data was found in the old location.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI không còn lưu dữ liệu trong thư mục Documents nữa do các dịch vụ đồng bộ đám mây như OneDrive gây lỗi khi VCMI chỉnh sửa tệp. Đã tìm thấy dữ liệu VCMI hiện có ở vị trí cũ.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="854"/>
         <source>Old location</source>
-        <translation type="unfinished"></translation>
+        <translation>Vị trí cũ</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="871"/>
         <source>New location</source>
-        <translation type="unfinished"></translation>
+        <translation>Vị trí mới</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="888"/>
         <source>Move data</source>
-        <translation type="unfinished"></translation>
+        <translation>Di chuyển dữ liệu</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="905"/>
         <source>Copy data</source>
-        <translation type="unfinished"></translation>
+        <translation>Sao chép dữ liệu</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="922"/>
         <source>Start fresh</source>
-        <translation type="unfinished"></translation>
+        <translation>Tạo dữ liệu mới</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="929"/>
         <source>Ignores old data and sets up VCMI from scratch. Old data, including saved games, remains in the Documents folder but will not be used.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bỏ qua dữ liệu cũ và thiết lập VCMI lại từ đầu. Dữ liệu cũ, bao gồm dữ liệu lưu game vẫn giữ nguyên trong thư mục Documents nhưng sẽ không được sử dụng.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="421"/>
@@ -1687,66 +1687,70 @@ Hãy chọn thư mục có Heroes III: Complete Edition hoặc Heroes III: Shado
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="304"/>
         <source>Not available: not enough free space, %1 required.</source>
-        <translation type="unfinished"></translation>
+        <translation>Không khả dụng: không đủ dung lượng trống, cần %1.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="307"/>
         <source>Recommended. Moves all data to the new location instantly.</source>
-        <translation type="unfinished"></translation>
+        <translation>Khuyên dùng. Di chuyển toàn bộ dữ liệu sang vị trí mới ngay lập tức.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="308"/>
         <source>Copies all data to the new location. Old data remains in the Documents folder and can be removed manually.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sao chép toàn bộ dữ liệu sang vị trí mới. Dữ liệu cũ vẫn giữ nguyên trong thư mục Documents và có thể xóa thủ công.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="313"/>
         <source>Not available: failed to access old location (%1).</source>
-        <translation type="unfinished"></translation>
+        <translation>Không khả dụng: không thể truy cập vị trí cũ (%1).</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="326"/>
         <source>Not available: old location is a link to a folder that can not be accessed. Connect the drive with this folder and restart the launcher.</source>
-        <translation type="unfinished"></translation>
+        <translation>Không khả dụng: vị trí cũ liên kết đến thư mục không thể truy cập. Hãy kết nối ổ đĩa chứa thư mục này và khởi động lại Launcher.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="328"/>
         <source>Not available: old and new locations are on different drives.</source>
-        <translation type="unfinished"></translation>
+        <translation>Không khả dụng: vị trí cũ và vị trí mới nằm trên các ổ đĩa khác nhau.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="330"/>
         <source>Not available: new location already contains data.</source>
-        <translation type="unfinished"></translation>
+        <translation>Không khả dụng: vị trí mới đã có dữ liệu.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
         <source>Failed to move data</source>
-        <translation type="unfinished"></translation>
+        <translation>Không thể di chuyển dữ liệu</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
         <source>Please close all other VCMI windows and try again. Data that was already moved is in the new location, the rest remains in the old one.
 
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Hãy đóng tất cả các cửa sổ VCMI khác và thử lại. Dữ liệu đã được di chuyển sang vị trí mới, phần còn lại vẫn ở vị trí cũ.
+
+%1</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="365"/>
         <source>Copying data...</source>
-        <translation type="unfinished"></translation>
+        <translation>Đang sao chép dữ liệu...</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
         <source>Failed to copy data</source>
-        <translation type="unfinished"></translation>
+        <translation>Không thể sao chép dữ liệu</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
         <source>Please make sure that all files in the old location are available and try again. Files that were already copied will not be copied again.
 
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Cần đảm bảo tất cả các tệp ở vị trí cũ đều có thể truy cập được và thử lại. Các tệp đã được sao chép sẽ không bị sao chép lại.
+
+%1</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="557"/>
@@ -2899,23 +2903,23 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="100"/>
         <source>Downloaded file has size %1 instead of %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Tệp đã tải về có dung lượng %1 thay vì %2</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="107"/>
         <source>Downloaded file is damaged</source>
-        <translation type="unfinished"></translation>
+        <translation>Tệp đã tải về bị lỗi</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="118"/>
         <location filename="../updates/UpdateInstaller.cpp" line="144"/>
         <source>VCMI installation was not found</source>
-        <translation type="unfinished"></translation>
+        <translation>Không tìm thấy bản cài đặt VCMI</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="138"/>
         <source>Failed to start the installer</source>
-        <translation type="unfinished"></translation>
+        <translation>Không thể khởi chạy trình cài đặt</translation>
     </message>
 </context>
 <context>
@@ -2938,22 +2942,22 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateView.cpp" line="60"/>
         <source>VCMI %1 is available. You have %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Đã có phiên bản VCMI %1. Bạn đang cài đặt phiên bản %2.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="83"/>
         <source>Download Update</source>
-        <translation type="unfinished"></translation>
+        <translation>Tải bản cập nhật</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="75"/>
         <source>Your browser will download the update as a ZIP archive. Close VCMI, then extract the archive into your VCMI folder, replacing existing files.</source>
-        <translation type="unfinished"></translation>
+        <translation>Trình duyệt của bạn sẽ tải bản cập nhật dưới dạng tệp ZIP. Hãy đóng VCMI, sau đó giải nén vào thư mục VCMI và ghi đè lên các tệp hiện có.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="70"/>
         <source>VCMI will download the update, close and install it. Windows may ask for permission to make changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI sẽ tải về bản cập nhật, đóng chương trình để cài đặt. Windows có thể yêu cầu cấp quyền để thực hiện các thay đổi.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
@@ -2963,72 +2967,72 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
         <source>Install Update</source>
-        <translation type="unfinished"></translation>
+        <translation>Cài đặt bản cập nhật</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="77"/>
         <source>Your browser will download the update as an APK file. Open it to install the update over the current version. Android may ask you to allow your browser to install apps.</source>
-        <translation type="unfinished"></translation>
+        <translation>Trình duyệt của bạn sẽ tải bản cập nhật dưới dạng tệp APK. Hãy mở tệp này để cài đặt bản cập nhật đè lên phiên bản hiện tại. Android có thể yêu cầu bạn cấp quyền cho trình duyệt cài đặt ứng dụng.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="79"/>
         <source>Your browser will download a disk image. Close VCMI, open it and replace your current VCMI app with the one inside.</source>
-        <translation type="unfinished"></translation>
+        <translation>Trình duyệt của bạn sẽ tải về một tệp ảnh đĩa. Hãy đóng VCMI, mở tệp đó và thay thế ứng dụng VCMI hiện tại của bạn bằng ứng dụng bên trong.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="81"/>
         <source>Your browser will download the update as an AppImage. Allow it to run as a program, for example with &apos;chmod +x&apos;, and start it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Trình duyệt của bạn sẽ tải bản cập nhật dưới dạng tệp AppImage. Hãy cấp quyền cho tệp này chạy như một chương trình, ví dụ bằng lệnh &apos;chmod +x&apos;, và khởi chạy nó.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="87"/>
         <source>Open Store</source>
-        <translation type="unfinished"></translation>
+        <translation>Mở kho ứng dụng</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="91"/>
         <source>Update VCMI in Google Play. Google Play releases updates gradually, so the new version may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hãy cập nhật VCMI trên Google Play. Google Play phát hành bản cập nhật theo từng đợt, vì vậy phiên bản mới có thể mất vài ngày mới hiển thị.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="96"/>
         <source>Update VCMI in your F-Droid app. F-Droid builds new versions itself, so the update may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hãy cập nhật VCMI trong ứng dụng F-Droid của bạn. F-Droid tự biên dịch các phiên bản mới, vì vậy bản cập nhật có thể mất vài ngày mới hiển thị.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="100"/>
         <source>Update VCMI in the TestFlight app. New versions may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hãy cập nhật VCMI trong ứng dụng TestFlight. Các phiên bản mới có thể mất vài ngày mới hiển thị.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="105"/>
         <source>Update VCMI in your software center or with &apos;flatpak update eu.vcmi.VCMI&apos;. New versions may take a few days to appear on Flathub.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hãy cập nhật VCMI trong trình quản lý phần mềm của bạn hoặc bằng lệnh &apos;flatpak update eu.vcmi.VCMI&apos;. Các phiên bản mới có thể mất vài ngày để hiển thị trên Flathub.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="110"/>
         <source>Update VCMI with the package manager of your distribution. Some distributions take a long time to ship new versions.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hãy cập nhật VCMI bằng trình quản lý gói trên bản Linux của bạn. Một số bản Linux mất khá nhiều thời gian để cập nhật phiên bản mới.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="112"/>
         <source>Update VCMI the same way you installed it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hãy cập nhật VCMI theo cách bạn đã cài đặt nó.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="114"/>
         <source>Open Download Page</source>
-        <translation type="unfinished"></translation>
+        <translation>Mở trang tải xuống</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="122"/>
         <source>Your saves, settings and mods are kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>Dữ liệu lưu game, cài đặt và mod của bạn vẫn được giữ nguyên.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="124"/>
         <source>Failed to install the update: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Không thể cài đặt bản cập nhật: %1</translation>
     </message>
 </context>
 </TS>
