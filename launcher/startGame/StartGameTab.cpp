@@ -30,6 +30,8 @@
 #include "../../vcmiqt/MessageBox.h"
 #include "../../vcmiqt/convpathqstring.h"
 
+#include <QTimer>
+
 void StartGameTab::changeEvent(QEvent *event)
 {
 	if(event->type() == QEvent::LanguageChange)
@@ -728,7 +730,21 @@ void StartGameTab::on_buttonPresetExport_clicked()
 	JsonNode presetJson = Helper::getMainWindow()->getModView()->exportCurrentPreset();
 	QString presetString = QString::fromStdString(presetJson.toCompactString());
 	QGuiApplication::clipboard()->setText(presetString);
-	EnhancedMessageBox::information(this, tr("Preset copied"), tr("The current mod preset has been copied to the clipboard."), EnhancedMessageBox::IconType::Information);
+
+	auto * button = ui->buttonPresetExport;
+	const QString originalText = button->text();
+	const QIcon originalIcon = button->icon();
+
+	button->setText(tr("Copied"));
+	button->setIcon(QIcon(QStringLiteral(":/icons/mod-enabled.png")));
+	button->setEnabled(false);
+
+	QTimer::singleShot(1500, button, [button, originalText, originalIcon]()
+	{
+		button->setText(originalText);
+		button->setIcon(originalIcon);
+		button->setEnabled(true);
+	});
 }
 
 void StartGameTab::on_buttonPresetImport_clicked()
