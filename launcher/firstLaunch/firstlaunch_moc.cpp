@@ -1235,7 +1235,7 @@ void FirstLaunchView::createModPresetWidgets()
 	int row = 2;
 	for(auto & preset : modPresets)
 	{
-		auto button = std::make_unique<QToolButton>(ui->scrollAreaPresetModsContents);
+		auto button = new QToolButton;
 		button->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 		button->setMinimumHeight(32);
 		QFont buttonFont = button->font();
@@ -1250,19 +1250,19 @@ void FirstLaunchView::createModPresetWidgets()
 		button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
 		button->setAutoRaise(false);
 		if(preset.modID == "demo-support")
-			requiredPresetGroup->addButton(button.get());
+			requiredPresetGroup->addButton(button);
 
-		auto description = std::make_unique<QLabel>(ui->scrollAreaPresetModsContents);
+		auto description = new QLabel;
 		description->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 		description->setWordWrap(true);
 		description->setProperty("wizardPanel", true);
 		description->setMargin(8);
 
-		ui->gridLayoutModsPreset->addWidget(button.get(), row, 0);
-		ui->gridLayoutModsPreset->addWidget(description.get(), row, 1);
+		ui->gridLayoutModsPreset->addWidget(button, row, 0);
+		ui->gridLayoutModsPreset->addWidget(description, row, 1);
 
-		preset.button = button.release();
-		preset.descriptionLabel = description.release();
+		preset.button = button;
+		preset.descriptionLabel = description;
 
 		++row;
 	}
