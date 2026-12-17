@@ -1232,7 +1232,6 @@ void FirstLaunchView::loadModPresets()
 void FirstLaunchView::createModPresetWidgets()
 {
 	requiredPresetGroup = std::make_unique<QButtonGroup>();
-	requiredTranslationGroup = std::make_unique<QButtonGroup>();
 	int row = 2;
 	for(auto & preset : modPresets)
 	{
@@ -1284,14 +1283,10 @@ void FirstLaunchView::updateModPresetTexts()
 void FirstLaunchView::modPresetUpdate()
 {
 	bool translationExists = !findTranslationModName().isEmpty();
-	auto * mainWindow = dynamic_cast<MainWindow *>(QApplication::activeWindow());
-	const bool nativeLanguage = mainWindow && mainWindow->getTranslationStatus() == ETranslationStatus::NATIVE_LANGUAGE;
-	if(nativeLanguage)
-		requiredTranslationGroup->removeButton(ui->buttonPresetLanguage);
-	else
+	const bool nativeLanguage = mainWindow->getTranslationStatus() == ETranslationStatus::NATIVE_LANGUAGE;
+	if(!nativeLanguage)
 	{
 		ui->buttonPresetLanguage->setChecked(true);
-		requiredTranslationGroup->addButton(ui->buttonPresetLanguage);
 	}
 
 	ui->labelPresetLanguageDescr->setVisible(translationExists);
