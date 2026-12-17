@@ -152,6 +152,12 @@ ObjectPlacer::ObjectList ObjectPlacer::createObjects(const ObjectConfig::Require
 
 	for(const auto & [objid, info] : set.objects)
 	{
+		if(!appliesToZoneFaction(objid, zone.getTownType()))
+		{
+			logRmg->debug("Skipping object %d.%d in zone %d: dwelling faction is not the zone faction",
+				objid.primaryID, objid.secondaryID, zone.getId());
+			continue;
+		}
 		for(int i = 0; i < info.first; ++i)
 		{
 			if(auto object = createObject(objid, info.second))

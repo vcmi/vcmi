@@ -15,6 +15,7 @@
 #include <map>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 class RmgMap;
@@ -64,6 +65,14 @@ struct DwellingCandidate
 	CompoundMapObjectID id;
 	const CCreature * creature; // first produced creature: decides faction and level
 };
+
+/// The dwelling `id` names: a CREATURE_GENERATOR1 or CREATURE_GENERATOR4 subobject with a DwellingInstanceConstructor
+/// and its first produced creature; nullopt for any other object, a type-level id (secondaryID -1) or a dwelling without creatures
+std::optional<DwellingCandidate> findDwelling(const CompoundMapObjectID & id);
+
+/// Whether a template entry for `id` takes effect in a zone of `zoneFaction`:
+/// false only for a dwelling (findDwelling) whose creature's faction is not `zoneFaction`
+bool appliesToZoneFaction(const CompoundMapObjectID & id, FactionID zoneFaction);
 
 /// Every dwelling whose first produced creature has `faction` and which has a template for `terrain`; the native dwelling pool of a zone
 std::vector<DwellingCandidate> factionDwellings(FactionID faction, TerrainId terrain);

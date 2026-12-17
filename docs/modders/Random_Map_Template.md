@@ -330,9 +330,15 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 	// The placer skips the default pool entry with the same id and uses this configuration instead.
 	// A template-level entry applies to every zone that does not override that id.
 	// A missing or 0 value or rarity takes the object's own rmg value from its object config.
-	// An entry for an object without one is ignored with an error. A missing or 0 zoneLimit
-	// means no limit per zone, and the object's map-wide limit (mapLimit) no longer applies.
-	// To remove an object, use bannedObjects.
+	// An entry for an object without one is ignored with an error, except a concrete dwelling:
+	// without rmg.value and rmg.rarity it is valued and as common as the native dwelling.
+	// A missing or 0 zoneLimit means no limit per zone, and the object's map-wide limit
+	// (mapLimit) no longer applies. To remove an object, use bannedObjects.
+	// A concrete dwelling (a creatureGeneratorCommon or creatureGeneratorSpecial subtype)
+	// applies only in zones whose faction is the faction of the dwelling's creature
+	// (neutral included). In other zones the entry is ignored.
+	// In a zone it takes precedence over a randomDwellingLvl entry for that creature;
+	// the level entry still sets the other creatures of that level.
 	// A randomDwellingLvl entry is resolved during generation to a concrete dwelling of that creature level
 	// (any objectLvl<N>, including mod creatures such as WoG level 8). It replaces every native dwelling of
 	// that level and faction. When the level has several creatures (for example both HotA Factory level-7
@@ -379,6 +385,23 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 			}
 		},
 		{
+			// one template can limit each faction's level-7 dwellings separately:
+			// portalOfGlory only in Castle zones, hydraPond only in Fortress zones.
+			// Value and rarity are those of the native dwelling
+			"type" : "creatureGeneratorCommon",
+			"subtype" : "portalOfGlory",
+			"rmg" : {
+				"zoneLimit" : 9
+			}
+		},
+		{
+			"type" : "creatureGeneratorCommon",
+			"subtype" : "hydraPond",
+			"rmg" : {
+				"zoneLimit" : 31
+			}
+		},
+		{
 			// level 7 dwelling of the zone's faction with custom value, at most 2 per zone
 			"type" : "randomDwellingLvl",
 			"subtype" : "objectLvl7",
@@ -393,7 +416,6 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 			"subtype" : "objectLvl10",
 			"faction" : "neutral",
 			"rmg" : {
-				"rarity"	: 40,
 				"zoneLimit" : 2
 			}
 		}
@@ -415,6 +437,7 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 		// If there are several versions (e.g. standard and cannonYard) a random selection is chosen
 		"warMachineFactory" : 5,
 		// Versions can be specified with optional guard information
+		// A concrete dwelling is placed only in zones of its creature's faction (Rampart here)
 		"creatureGeneratorCommon" : { "unicornGlade" : { "count" : 3, "guard" : 10000 } },
 		// randomDwellingLvl is resolved during generation to a concrete dwelling of that creature level
 		// (any objectLvl<N>). Optional "faction" overrides the zone's faction, including "neutral".
