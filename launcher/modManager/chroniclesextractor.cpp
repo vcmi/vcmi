@@ -258,8 +258,19 @@ int ChroniclesExtractor::installChronicles(QStringList exe)
 		if(!createTempDir())
 			continue;
 		auto removeTemporaryFiles = vstd::makeScopeGuard([this]() { removeTempDir(); });
+
+		bool needPostCopyCheck = false;
+		const QString installerFilter = tr("GOG installer") + " (*.exe)";
+		const QString validationError = Innoextract::checkFileMagic(Innoextract::InstallerType::HeroesChronicles, f, installerFilter, QByteArray{"MZP"}, "EXE", needPostCopyCheck);
+		if(!validationError.isEmpty())
+		{
+			logGlobal->error("Invalid Heroes Chronicles installer: %s", validationError.toStdString());
+			result |= ChroniclesInstallResultMask::InvalidFile;
+			continue;
+		}
 		
-		// FIXME: this is required at the moment for Android (and possibly iOS)
+		// Staging is required for Android content URIs (and possibly iOS), which
+		// innoextract cannot open directly. It also keeps both import flows identical.
 		// Incoming file names are in content URI form, e.g. content://media/internal/chronicles.exe
 		// Qt can handle those like it does regular files
 		// however, innoextract fails to open such files
@@ -273,17 +284,24 @@ int ChroniclesExtractor::installChronicles(QStringList exe)
 			result |= ChroniclesInstallResultMask::ExtractError;
 			continue;
 		}
-		const QString hashError = Innoextract::getHashError(Innoextract::InstallerType::HeroesChronicles, filepath, f);
-		if(!hashError.isEmpty())
+
+		if(needPostCopyCheck)
 		{
-			logGlobal->error("Invalid Heroes Chronicles installer: %s", hashError.toStdString());
-			result |= ChroniclesInstallResultMask::InvalidFile;
-			continue;
+			const QString postCopyError = Innoextract::checkFileMagic(Innoextract::InstallerType::HeroesChronicles, filepath, installerFilter, QByteArray{"MZP"}, "EXE", needPostCopyCheck);
+			if(!postCopyError.isEmpty())
+			{
+				logGlobal->error("Invalid staged Heroes Chronicles installer: %s", postCopyError.toStdString());
+				result |= ChroniclesInstallResultMask::InvalidFile;
+				continue;
+			}
 		}
 
 		logGlobal->info("Extracting offline installer");
 		if(!extractGogInstaller(filepath))
 		{
+			const QString hashError = Innoextract::getHashError(Innoextract::InstallerType::HeroesChronicles, filepath, f);
+			if(!hashError.isEmpty())
+				logGlobal->error("Heroes Chronicles installer verification failed: %s", hashError.toStdString());
 			result |= ChroniclesInstallResultMask::ExtractError;
 			continue;
 		}

@@ -1327,7 +1327,10 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 		{
 			const float currentProgress = progress.load(std::memory_order_relaxed);
 			const int currentInstaller = std::min(installerCount, static_cast<int>(currentProgress * installerCount) + 1);
-			ui->progressBar->setFormat(tr("Installing Heroes Chronicles %1/%2 (%p%)").arg(currentInstaller).arg(installerCount));
+			if(installerCount > 1)
+				ui->progressBar->setFormat(tr("Installing Heroes Chronicles %1/%2 (%p%)").arg(currentInstaller).arg(installerCount));
+			else
+				ui->progressBar->setFormat(tr("Installing Heroes Chronicles (%p%)"));
 			extractionProgress(static_cast<int>(currentProgress * 1000.f), 1000);
 			qApp->processEvents();
 		}

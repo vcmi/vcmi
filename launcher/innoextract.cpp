@@ -10,10 +10,65 @@
 #include "StdInc.h"
 #include "innoextract.h"
 
+#include "helper.h"
+
 #ifdef ENABLE_INNOEXTRACT
 #include "cli/extract.hpp"
 #include "setup/version.hpp"
 #endif
+
+QString Innoextract::checkFileMagic(InstallerType installerType, const QString & filename, const QString & filter, const QByteArray & magic, const QString & extension, bool & openFailed)
+{
+	QFile file(filename);
+	if(!file.open(QIODevice::ReadOnly))
+	{
+		if(openFailed)
+			return tr("Failed to open file: %1").arg(file.errorString());
+
+		// Some systems cannot read a selected content URI directly, but can copy it.
+		// Defer validation until the installer has been staged in a local directory.
+		logGlobal->warn("checkMagic: open failed for '%s': %s", filename.toStdString(), file.errorString().toStdString());
+		openFailed = true;
+		return {};
+	}
+
+	const quint64 fileSize = file.size();
+	const QString realFilename = Helper::getRealPath(filename);
+
+	logGlobal->info("Checking %s with size: %llu", realFilename.toStdString(), fileSize);
+
+#if defined(VCMI_MOBILE)
+	if(!realFilename.endsWith(extension, Qt::CaseInsensitive))
+		return tr("Select a %1 file.", "param is file extension").arg(extension);
+#endif
+
+	// Heroes III Complete uses a small executable plus a separate BIN file.
+	// Heroes Chronicles installers are self-contained and can legitimately be large.
+	if(installerType == InstallerType::Heroes3Complete && realFilename.endsWith(".exe", Qt::CaseInsensitive))
+	{
+		if(fileSize > 1500000) // 1.5MB
+		{
+			logGlobal->info("Unknown installer selected: %s", filename.toStdString());
+			return tr("The selected file is not a supported installer.\nSelect the offline GOG installer.");
+		}
+
+		const QByteArray data = file.peek(fileSize);
+		constexpr std::u16string_view galaxyID = u"GOG Galaxy";
+		const auto galaxyIDBytes = reinterpret_cast<const char *>(galaxyID.data());
+		const auto magicId = QByteArray::fromRawData(galaxyIDBytes, galaxyID.size() * sizeof(decltype(galaxyID)::value_type));
+
+		if(data.contains(magicId))
+		{
+			logGlobal->info("GOG Galaxy detected! Aborting...");
+			return tr("The selected file is a GOG Galaxy installer and does not contain the game. Download the offline backup installer instead.");
+		}
+	}
+
+	if(!file.peek(magic.length()).startsWith(magic))
+		return tr("Select a %1 file.", "param is file extension").arg(filter);
+
+	return {};
+}
 
 QString Innoextract::extract(QString installer, QString outDir, std::function<void (float percent)> cb)
 {

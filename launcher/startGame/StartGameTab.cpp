@@ -404,7 +404,10 @@ QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
 	for(int index = 0; index < files.size(); ++index)
 	{
 		const QString file = files[index];
-		modView->showExternalProgress(tr("Preparing selected files for import... %1/%2").arg(index + 1).arg(files.size()), index, files.size());
+		const QString progressText = files.size() > 1
+			? tr("Preparing selected files for import... %1/%2").arg(index + 1).arg(files.size())
+			: tr("Preparing selected files for import...");
+		modView->showExternalProgress(progressText, index, files.size());
 		qApp->processEvents();
 
 		QString importPath = file;

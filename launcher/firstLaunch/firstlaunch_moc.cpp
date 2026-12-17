@@ -729,64 +729,6 @@ static QString defaultStartDirForOpen()
 }
 
 
-QString FirstLaunchView::checkFileMagic(const QString &filename, const QString &filter, const QByteArray &magic, const QString &ext, bool &openFailed) const
-{
-	QFile file(filename);
-	if(!file.open(QIODevice::ReadOnly))
-	{
-		if(openFailed)
-		{
-			return tr("Failed to open file: %1").arg(file.errorString());
-		}
-		else
-		{
-			// Some systems can't access selected file for read, but can copy it, postpone fail fast for next run
-			logGlobal->warn("checkMagic: open failed for '%s': %s", filename.toStdString(), file.errorString().toStdString());
-			openFailed = true;
-			return {};
-		}
-	}
-
-	QFileInfo fileInfo(filename);
-	quint64 fileSize = fileInfo.size();
-
-	QString realFilename = Helper::getRealPath(filename);
-
-	logGlobal->info("Checking %s with size: %llu", realFilename.toStdString(), fileSize);
-
-#if defined(VCMI_MOBILE)
-	if(!realFilename.endsWith(ext, Qt::CaseInsensitive))
-		return tr("Select a %1 file.", "param is file extension").arg(ext);
-#endif
-
-	if(realFilename.endsWith(".exe", Qt::CaseInsensitive))
-	{
-		if(fileSize > 1500000) // 1.5MB
-		{
-			logGlobal->info("Unknown installer selected: %s", filename.toStdString());
-			return tr("The selected file is not a supported installer.\nSelect the offline GOG installer.");
-		}
-
-		const QByteArray data = file.peek(fileSize);
-
-		constexpr std::u16string_view galaxyID = u"GOG Galaxy";
-		const auto galaxyIDBytes = reinterpret_cast<const char*>(galaxyID.data());
-		const auto magicId = QByteArray::fromRawData(galaxyIDBytes, galaxyID.size() * sizeof(decltype(galaxyID)::value_type));
-
-		if(data.contains(magicId))
-		{
-			logGlobal->info("GOG Galaxy detected! Aborting...");
-			return tr("The selected file is a GOG Galaxy installer and does not contain the game. Download the offline backup installer instead.");
-		}
-	}
-
-	const QByteArray magicFile = file.peek(magic.length());
-	if(!magicFile.startsWith(magic))
-		return tr("Select a %1 file.", "param is file extension").arg(filter);
-
-	return {};
-}
-
 void FirstLaunchView::extractGogData()
 {
 #ifdef ENABLE_INNOEXTRACT
@@ -812,7 +754,7 @@ void FirstLaunchView::extractGogData()
 	if(fileExe.isEmpty())
 		return;
 
-	QString errorText = checkFileMagic(fileExe, filterExe, QByteArray{"MZP"}, "EXE", needPostCopyCheckExe);
+	QString errorText = Innoextract::checkFileMagic(Innoextract::InstallerType::Heroes3Complete, fileExe, filterExe, QByteArray{"MZP"}, "EXE", needPostCopyCheckExe);
 	if(!errorText.isEmpty())
 	{
 		EnhancedMessageBox::critical(this, tr("Invalid file selected"), errorText);
@@ -839,7 +781,7 @@ void FirstLaunchView::extractGogData()
 	if(fileBin.isEmpty())
 		return;
 
-	errorText = checkFileMagic(fileBin, filterBin, QByteArray{"idska32"}, "BIN", needPostCopyCheckBin);
+	errorText = Innoextract::checkFileMagic(Innoextract::InstallerType::Heroes3Complete, fileBin, filterBin, QByteArray{"idska32"}, "BIN", needPostCopyCheckBin);
 	if(!errorText.isEmpty())
 	{
 		EnhancedMessageBox::critical(this, tr("Invalid data file"), errorText);
@@ -1051,7 +993,7 @@ void FirstLaunchView::extractGogDataAsync(QString filePathBin, QString filePathE
 
 		if(needPostCopyCheckExe)
 		{
-			const QString err = checkFileMagic(tmpFileExe, tr("GOG installer") + " (*.exe)", QByteArray{"MZP"}, "EXE", needPostCopyCheckExe);
+			const QString err = Innoextract::checkFileMagic(Innoextract::InstallerType::Heroes3Complete, tmpFileExe, tr("GOG installer") + " (*.exe)", QByteArray{"MZP"}, "EXE", needPostCopyCheckExe);
 			if(!err.isEmpty())
 			{
 				EnhancedMessageBox::information(this, tr("Invalid file selected"), err, EnhancedMessageBox::IconType::Error);
@@ -1069,7 +1011,7 @@ void FirstLaunchView::extractGogDataAsync(QString filePathBin, QString filePathE
 
 		if(needPostCopyCheckBin)
 		{
-			const QString err = checkFileMagic(tmpFileBin, tr("GOG data") + " (*.bin)", QByteArray{"idska32"}, "BIN", needPostCopyCheckBin);
+			const QString err = Innoextract::checkFileMagic(Innoextract::InstallerType::Heroes3Complete, tmpFileBin, tr("GOG data") + " (*.bin)", QByteArray{"idska32"}, "BIN", needPostCopyCheckBin);
 			if(!err.isEmpty())
 			{
 				EnhancedMessageBox::information(this, tr("Invalid data file"), err, EnhancedMessageBox::IconType::Error);
