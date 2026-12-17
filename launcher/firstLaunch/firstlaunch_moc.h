@@ -95,7 +95,6 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 
 	QVector<ModPreset> modPresets;
 	std::unique_ptr<QButtonGroup> requiredPresetGroup;
-	std::unique_ptr<QButtonGroup> requiredTranslationGroup;
 
 	void modPresetUpdate();
 	bool checkCanInstallPreset(const QString & modID);
