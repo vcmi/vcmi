@@ -16,6 +16,8 @@
 #include "../vcmiqt/MessageBox.h"
 
 #include <QAbstractButton>
+#include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 
 void EnhancedMessageBox::releaseButton(QAbstractButton * button)
@@ -276,4 +278,55 @@ EnhancedMessageBox::Button EnhancedMessageBox::warning(QWidget * parent, const Q
 void EnhancedMessageBox::critical(QWidget * parent, const QString & title, const QString & text)
 {
 	show(parent, title, text, IconType::Error);
+}
+
+QString EnhancedMessageBox::getText(QWidget * parent, const QString & title, const QString & label, const QString & initialText, bool * accepted, const QString & customIcon)
+{
+	QPointer<QAbstractButton> sourceButton = qobject_cast<QAbstractButton *>(QApplication::focusWidget());
+	releaseButton(sourceButton);
+
+	EnhancedMessageBox dialog(parent,title, {}, customIcon.isEmpty() ? IconType::Information : IconType::Custom, customIcon, QDialogButtonBox::Ok | QDialogButtonBox::Cancel, QDialogButtonBox::Ok, {});
+
+	auto * labelWidget = new QLabel(label, &dialog);
+	labelWidget->setTextFormat(Qt::PlainText);
+	labelWidget->setWordWrap(true);
+	labelWidget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
+
+	auto * lineEdit = new QLineEdit(initialText, &dialog);
+	const int textIndex = dialog.ui->panelLayout->indexOf(dialog.ui->textBrowser);
+	dialog.ui->textBrowser->hide();
+	dialog.ui->panelLayout->insertWidget(textIndex, labelWidget);
+	dialog.ui->panelLayout->insertWidget(textIndex + 1, lineEdit);
+	const int addedHeight = labelWidget->sizeHint().height() + lineEdit->sizeHint().height() + 2 * qMax(0, dialog.ui->panelLayout->spacing());
+	auto * okButton = dialog.ui->buttonBox->button(QDialogButtonBox::Ok);
+	const auto updateOkButton = [lineEdit, okButton]()
+	{
+		okButton->setEnabled(!lineEdit->text().trimmed().isEmpty());
+	};
+	QObject::connect(lineEdit, &QLineEdit::textChanged, &dialog, updateOkButton);
+	updateOkButton();
+
+	// The constructor fixes the size before these input widgets are inserted.
+	// Enlarge the desktop dialog or its centered mobile panel so the input content fits.
+#ifdef VCMI_MOBILE
+	QSize panelSize = dialog.ui->contentPanel->size();
+	panelSize.setHeight(qMin(dialog.screen()->availableGeometry().height() - 48, panelSize.height() + addedHeight));
+	dialog.ui->contentPanel->setFixedSize(panelSize);
+#else
+	dialog.setFixedHeight(dialog.height() + addedHeight);
+#endif
+
+	QObject::connect(lineEdit, &QLineEdit::returnPressed, &dialog, [&dialog, okButton]()
+	{
+		if(okButton->isEnabled())
+			dialog.done(QDialogButtonBox::Ok);
+	});
+	lineEdit->selectAll();
+	lineEdit->setFocus();
+
+	const bool result = dialog.exec() == QDialogButtonBox::Ok;
+	if(accepted)
+		*accepted = result;
+	releaseButton(sourceButton);
+	return result ? lineEdit->text().trimmed() : QString{};
 }

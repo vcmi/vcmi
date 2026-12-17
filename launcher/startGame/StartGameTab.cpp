@@ -779,13 +779,13 @@ void StartGameTab::on_buttonPresetNew_clicked()
 {
 	const auto & functor = [this](){
 		bool ok;
-		QString presetName = QInputDialog::getText(
+		QString presetName = EnhancedMessageBox::getText(
 			this,
 			ui->buttonPresetNew->text(),
-			tr("Enter preset name:"),
-			QLineEdit::Normal,
+			tr("Enter a name for the new preset:"),
 			QString(),
-			&ok);
+			&ok,
+			QStringLiteral(":/icons/preset-new.png"));
 
 		if (ok && !presetName.isEmpty())
 		{
@@ -803,12 +803,21 @@ void StartGameTab::on_buttonPresetDelete_clicked()
 	QStringList allPresets = Helper::getMainWindow()->getModView()->getAllPresets();
 
 	allPresets.removeAll(activePresetBefore);
-	if (!allPresets.empty())
-	{
-		Helper::getMainWindow()->getModView()->activatePreset(allPresets.front());
-		Helper::getMainWindow()->getModView()->deletePreset(activePresetBefore);
-		refreshPresets();
-	}
+	if(allPresets.empty())
+		return;
+
+	const auto result = EnhancedMessageBox::warning(
+		this,
+		tr("Delete preset"),
+		tr("Are you sure you want to delete preset '%1'?").arg(activePresetBefore),
+		QDialogButtonBox::Yes | QDialogButtonBox::No,
+		QDialogButtonBox::No);
+	if(result != QDialogButtonBox::Yes)
+		return;
+
+	Helper::getMainWindow()->getModView()->activatePreset(allPresets.front());
+	Helper::getMainWindow()->getModView()->deletePreset(activePresetBefore);
+	refreshPresets();
 }
 
 void StartGameTab::on_comboBoxModPresets_currentTextChanged(const QString &presetName)
@@ -826,13 +835,13 @@ void StartGameTab::on_buttonPresetRename_clicked()
 		QString currentName = Helper::getMainWindow()->getModView()->getActivePreset();
 
 		bool ok;
-		QString newName = QInputDialog::getText(
+		QString newName = EnhancedMessageBox::getText(
 			this,
-			ui->buttonPresetNew->text(),
-			tr("Rename preset '%1' to:").arg(currentName),
-			QLineEdit::Normal,
+			ui->buttonPresetRename->text(),
+			tr("Enter a new name for preset '%1':").arg(currentName),
 			currentName,
-			&ok);
+			&ok,
+			QStringLiteral(":/icons/preset-rename.png"));
 
 		if (ok && !newName.isEmpty() && newName != currentName)
 		{

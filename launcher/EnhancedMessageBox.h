@@ -69,4 +69,5 @@ public:
 	static void acknowledge(QWidget * parent, const QString & title, const QString & text);
 	static Button warning(QWidget * parent, const QString & title, const QString & text, Buttons buttons = QDialogButtonBox::Ok, Button defaultButton = QDialogButtonBox::NoButton);
 	static void critical(QWidget * parent, const QString & title, const QString & text);
+	static QString getText(QWidget * parent, const QString & title, const QString & label, const QString & initialText, bool * accepted, const QString & customIcon = {});
 };
