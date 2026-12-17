@@ -68,6 +68,16 @@ void CMapGenOptions::setLevels(int value)
 	adaptOptionsToSelection(false);
 }
 
+void CMapGenOptions::setMapSize(const int3 & size)
+{
+	assert(size.x >= 1 && size.y >= 1);
+	width = size.x;
+	height = size.y;
+	levels = size.z;
+	syncLevelMapLayersSize();
+	adaptOptionsToSelection(false);
+}
+
 void CMapGenOptions::syncLevelMapLayersSize()
 {
 	if(levelMapLayers.size() > static_cast<size_t>(levels))

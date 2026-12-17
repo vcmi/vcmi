@@ -180,51 +180,59 @@ void CRmgTemplatePackStorage::loadObject(LibraryLoadContext & context, const std
 	packs[fullId] = std::move(pack);
 }
 
+namespace
+{
+/// Splits "scope:key" for log messages
+std::pair<std::string, std::string> splitPackId(const std::string & packId)
+{
+	const auto colon = packId.find(':');
+	if(colon == std::string::npos)
+		return {packId, packId};
+	return {packId.substr(0, colon), packId.substr(colon + 1)};
+}
+}
+
 void CRmgTemplatePackStorage::afterLoadFinalization(LibraryLoadContext & context)
 {
-	for(auto & [packId, references] : pendingReferences)
+	resolvePendingReferences(context.lib);
+	dropInvalidPacks(context.lib);
+	addImplicitPacks(context.lib);
+}
+
+void CRmgTemplatePackStorage::resolvePendingReferences(const GameLibrary & library)
+{
+	for(const auto & [packId, references] : pendingReferences)
 	{
 		auto packIt = packs.find(packId);
 		if(packIt == packs.end())
 			continue;
 
-		const auto colon = packId.find(':');
-		const auto scope = colon == std::string::npos ? packId : packId.substr(0, colon);
-		const auto packKey = colon == std::string::npos ? packId : packId.substr(colon + 1);
-
+		const auto [scope, packKey] = splitPackId(packId);
 		for(const auto & reference : references)
 		{
-			const auto templateId = resolveTemplateId(scope, reference);
-			const auto * templ = context.lib.tplh->getTemplate(templateId);
-			if(!templ)
-			{
+			const auto * templ = library.tplh->getTemplate(resolveTemplateId(scope, reference));
+			if(templ)
+				packIt->second->addTemplate(templ);
+			else
 				logMod->warn("Mod '%s': template pack '%s' lists unknown template '%s'", scope, packKey, reference);
-				continue;
-			}
-
-			packIt->second->addTemplate(templ);
 		}
 	}
 	pendingReferences.clear();
+}
 
+void CRmgTemplatePackStorage::dropInvalidPacks(const GameLibrary & library)
+{
 	std::vector<std::string> dropped;
 	for(const auto & [packId, pack] : packs)
 	{
+		const auto [scope, packKey] = splitPackId(packId);
 		if(pack->getTemplates().empty())
 		{
-			const auto colon = packId.find(':');
-			const auto scope = colon == std::string::npos ? packId : packId.substr(0, colon);
-			const auto packKey = colon == std::string::npos ? packId : packId.substr(colon + 1);
 			logMod->warn("Mod '%s': template pack '%s' has no templates and will not be loaded", scope, packKey);
 			dropped.push_back(packId);
-			continue;
 		}
-
-		if(context.lib.tplh->getTemplate(packId))
+		else if(library.tplh->getTemplate(packId))
 		{
-			const auto colon = packId.find(':');
-			const auto scope = colon == std::string::npos ? packId : packId.substr(0, colon);
-			const auto packKey = colon == std::string::npos ? packId : packId.substr(colon + 1);
 			logMod->error("Mod '%s': template pack '%s' has the same id as a template and will not be loaded", scope, packKey);
 			dropped.push_back(packId);
 		}
@@ -232,8 +240,6 @@ void CRmgTemplatePackStorage::afterLoadFinalization(LibraryLoadContext & context
 
 	for(const auto & packId : dropped)
 		packs.erase(packId);
-
-	addImplicitPacks(context.lib);
 }
 
 void CRmgTemplatePackStorage::addImplicitPacks(const GameLibrary & library)

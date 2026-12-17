@@ -93,6 +93,9 @@ public:
 	int getLevels() const;
 	void setLevels(int value);
 
+	/// Sets width, height and levels together, so a selected pack or template is checked against the final size only.
+	void setMapSize(const int3 & size);
+
 	/// The count of all (human or computer) players ranging from 1 to PlayerColor::PLAYER_LIMIT or RANDOM_SIZE for random. If you call
 	/// this method, all player settings are reset to default settings.
 	si8 getHumanOrCpuPlayerCount() const;

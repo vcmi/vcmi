@@ -71,6 +71,8 @@ private:
 	std::map<std::string, std::vector<std::string>> pendingReferences;
 	std::set<std::string> inlineTemplateIds;
 
+	void resolvePendingReferences(const GameLibrary & library);
+	void dropInvalidPacks(const GameLibrary & library);
 	void addImplicitPacks(const GameLibrary & library);
 	std::string resolveTemplateId(const std::string & scope, const std::string & reference) const;
 };

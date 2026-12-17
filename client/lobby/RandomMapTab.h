@@ -53,6 +53,7 @@ private:
 	bool isCustomSizeButtonId(int btnId) const;
 	void onToggleMapSize(int btnId);
 	void extendRoadButtonHitAreas();
+	void openTemplateSelection();
 
 	std::shared_ptr<CMapGenOptions> mapGenOptions;
 	
@@ -63,7 +64,6 @@ private:
 	std::set<int> compTeamsAllowed;
 	bool customMapSizeMode = false;
 
-	int templateIndex;
 };
 
 class TeamAlignmentsWidget: public InterfaceObjectConfigurable
@@ -103,7 +103,7 @@ class SetSizeWindow: public CWindowObject
 	std::vector<std::shared_ptr<CTextInput>> numInputs;
 	std::vector<std::shared_ptr<TransparentFilledRectangle>> rectangles;
 public:
-	SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, std::function<void(int3)> cb);
+	SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, const std::function<void(int3)> & cb);
 };
 
 class MapLayerSelection : public CWindowObject

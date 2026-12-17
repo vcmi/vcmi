@@ -1881,19 +1881,18 @@ CObjectListWindow::CObjectListWindow(const std::vector<int> & _items, std::share
 	list->scrollTo(std::min(static_cast<int>(initialSelection + 4), static_cast<int>(items.size() - 1))); // 4 is for centering (list have 9 elements)
 }
 
-CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, const std::function<void(int)> & Callback, size_t initialSelection, std::vector<std::shared_ptr<IImage>> images, bool searchBoxEnabled, bool blue, std::vector<ColorRGBA> itemColors)
+CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, const std::function<void(int)> & Callback, size_t initialSelection, std::vector<std::shared_ptr<IImage>> images, bool searchBoxEnabled, bool blue)
 	: CObjectListWindow(_items, titleWidget_, _title, _descr, Callback, initialSelection,
 		[images](size_t index) { return index < images.size() ? images[index] : std::shared_ptr<IImage>(); },
-		searchBoxEnabled, blue, std::move(itemColors))
+		searchBoxEnabled, blue)
 {
 }
 
-CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, const std::function<void(int)> & Callback, size_t initialSelection, const std::function<std::shared_ptr<IImage>(size_t)> & _imageLoader, bool searchBoxEnabled, bool blue, std::vector<ColorRGBA> itemColors)
+CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, const std::function<void(int)> & Callback, size_t initialSelection, const std::function<std::shared_ptr<IImage>(size_t)> & _imageLoader, bool searchBoxEnabled, bool blue)
 	: CWindowObject(PLAYER_COLORED, ImagePath::builtin(blue ? "TownPortalBackgroundBlue" : "TPGATE")),
 	onSelect(Callback),
 	selected(initialSelection),
-	imageLoader(_imageLoader),
-	itemColors(std::move(itemColors))
+	imageLoader(_imageLoader)
 {
 	OBJECT_CONSTRUCTION;
 
@@ -1963,6 +1962,12 @@ void CObjectListWindow::setControllerActionPrompts(const std::string & acceptAct
 	ok->setControllerPrompt(buttonConfig, Point(15, 402), acceptActionText, visibilityChanged);
 	exit->setControllerPrompt(buttonConfig, Point(168, 402), cancelActionText, visibilityChanged);
 	updateControllerCursorVisibility();
+}
+
+void CObjectListWindow::setItemColors(std::vector<ColorRGBA> colors)
+{
+	itemColors = std::move(colors);
+	list->reset();
 }
 
 void CObjectListWindow::activate()

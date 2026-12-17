@@ -21,17 +21,49 @@
 #include "../../lib/serializer/JsonDeserializer.h"
 
 #include <algorithm>
+#include <string_view>
 
 namespace test
 {
 using namespace ::testing;
 
+namespace
+{
+constexpr std::string_view largeJson = R"({
+	"minSize" : "l",
+	"maxSize" : "l",
+	"players" : "2-3",
+	"allowedWaterContent" : ["none", "normal"],
+	"zones" : { "1" : { "type" : "treasure", "size" : 10 } },
+	"connections" : []
+})";
+
+constexpr std::string_view extraLargeJson = R"({
+	"minSize" : "xl",
+	"maxSize" : "xl",
+	"players" : "3",
+	"allowedWaterContent" : ["islands"],
+	"zones" : { "1" : { "type" : "treasure", "size" : 10 } },
+	"connections" : []
+})";
+
+constexpr std::string_view largeIslandsJson = R"({
+	"minSize" : "l",
+	"maxSize" : "l",
+	"players" : "3",
+	"allowedWaterContent" : ["islands"],
+	"zones" : { "1" : { "type" : "treasure", "size" : 10 } },
+	"connections" : []
+})";
+
+}
+
 class TemplatePackSelectionTest : public Test
 {
-protected:
-	static std::shared_ptr<CRmgTemplate> loadTemplate(const std::string & id, const char * json, size_t jsonSize)
+public:
+	static std::shared_ptr<CRmgTemplate> loadTemplate(const std::string & id, std::string_view json)
 	{
-		JsonNode config(json, jsonSize, id);
+		JsonNode config(json.data(), json.size(), id);
 		config.setModScope(ModScope::scopeBuiltin());
 		auto subject = std::make_shared<CRmgTemplate>();
 		subject->setId(id);
@@ -45,33 +77,6 @@ protected:
 		return subject;
 	}
 
-	static constexpr char largeJson[] = R"({
-		"minSize" : "l",
-		"maxSize" : "l",
-		"players" : "2-3",
-		"allowedWaterContent" : ["none", "normal"],
-		"zones" : { "1" : { "type" : "treasure", "size" : 10 } },
-		"connections" : []
-	})";
-
-	static constexpr char extraLargeJson[] = R"({
-		"minSize" : "xl",
-		"maxSize" : "xl",
-		"players" : "3",
-		"allowedWaterContent" : ["islands"],
-		"zones" : { "1" : { "type" : "treasure", "size" : 10 } },
-		"connections" : []
-	})";
-
-	static constexpr char largeIslandsJson[] = R"({
-		"minSize" : "l",
-		"maxSize" : "l",
-		"players" : "3",
-		"allowedWaterContent" : ["islands"],
-		"zones" : { "1" : { "type" : "treasure", "size" : 10 } },
-		"connections" : []
-	})";
-
 	std::shared_ptr<CRmgTemplate> large;
 	std::shared_ptr<CRmgTemplate> extraLarge;
 	std::shared_ptr<CRmgTemplate> largeIslands;
@@ -80,9 +85,9 @@ protected:
 
 	void SetUp() override
 	{
-		large = loadTemplate("large", largeJson, std::size(largeJson));
-		extraLarge = loadTemplate("extraLarge", extraLargeJson, std::size(extraLargeJson));
-		largeIslands = loadTemplate("largeIslands", largeIslandsJson, std::size(largeIslandsJson));
+		large = loadTemplate("large", largeJson);
+		extraLarge = loadTemplate("extraLarge", extraLargeJson);
+		largeIslands = loadTemplate("largeIslands", largeIslandsJson);
 
 		pack.setId("test:pack");
 		pack.setName("Test Pack");
@@ -118,6 +123,31 @@ TEST_F(TemplatePackSelectionTest, PackSizesAndPlayersBySize)
 	options.setHeight(CMapHeader::MAP_SIZE_XLARGE);
 	options.setLevels(1);
 	EXPECT_EQ(options.getAllowedPlayerCounts(), (std::set<int>{3}));
+}
+
+TEST_F(TemplatePackSelectionTest, SetMapSizeKeepsPlayerCountAllowedAtNewSize)
+{
+	options.setMapSize(int3(CMapHeader::MAP_SIZE_LARGE, CMapHeader::MAP_SIZE_LARGE, 1));
+	options.setTemplatePack(&pack);
+	options.setHumanOrCpuPlayerCount(3);
+
+	// XL x L fits no member, so changing width and height one by one would drop the player count
+	options.setMapSize(int3(CMapHeader::MAP_SIZE_XLARGE, CMapHeader::MAP_SIZE_XLARGE, 1));
+
+	EXPECT_EQ(options.getWidth(), CMapHeader::MAP_SIZE_XLARGE);
+	EXPECT_EQ(options.getHeight(), CMapHeader::MAP_SIZE_XLARGE);
+	EXPECT_EQ(options.getHumanOrCpuPlayerCount(), 3);
+}
+
+TEST_F(TemplatePackSelectionTest, SetMapSizeResetsPlayerCountNotAllowedAtNewSize)
+{
+	options.setMapSize(int3(CMapHeader::MAP_SIZE_LARGE, CMapHeader::MAP_SIZE_LARGE, 1));
+	options.setTemplatePack(&pack);
+	options.setHumanOrCpuPlayerCount(2);
+
+	options.setMapSize(int3(CMapHeader::MAP_SIZE_XLARGE, CMapHeader::MAP_SIZE_XLARGE, 1));
+
+	EXPECT_TRUE(options.getHumanOrCpuPlayerCount() == CMapGenOptions::RANDOM_SIZE);
 }
 
 TEST_F(TemplatePackSelectionTest, WaterDependsOnSizeAndPlayers)

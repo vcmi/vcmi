@@ -201,6 +201,23 @@ std::string formatWaterAllowed(const std::set<EWaterContent::EWaterContent> & al
 	return result;
 }
 
+/// "2-4, 6" for {2, 3, 4, 6}
+std::string formatNumbers(const std::set<int> & numbers)
+{
+	std::string result;
+	for(auto it = numbers.begin(); it != numbers.end();)
+	{
+		const int first = *it;
+		int last = first;
+		while(++it != numbers.end() && *it == last + 1)
+			last = *it;
+		if(!result.empty())
+			result += ", ";
+		result += first == last ? std::to_string(first) : std::to_string(first) + "-" + std::to_string(last);
+	}
+	return result;
+}
+
 std::vector<const CRmgTemplate *> findTemplates(const QString & query)
 {
 	std::vector<const CRmgTemplate *> exactId;
@@ -444,17 +461,14 @@ int selectTemplate(CMapGenOptions & options, const RandomMapRequest & request)
 			return failArgs("No member of template pack " + pack->getId() + " matches the requested options");
 
 		std::string allowedSize;
-		std::string allowedPlayers;
 		for(const auto * templ : pack->getTemplates())
 		{
 			const auto sizeRange = templ->getMapSizes();
 			if(!allowedSize.empty())
 				allowedSize += ", ";
 			allowedSize += formatSize(sizeRange.first) + "-" + formatSize(sizeRange.second);
-			if(!allowedPlayers.empty())
-				allowedPlayers += ", ";
-			allowedPlayers += templ->getPlayers().toString();
 		}
+		const std::string allowedPlayers = formatNumbers(options.getAllowedPlayerCounts()) + " at " + formatSize(int3(options.getWidth(), options.getHeight(), options.getLevels()));
 
 		return rejectIfSelectionChangedOptions(options, pack->getId(), request, allowedSize, allowedPlayers, formatWaterAllowed(options.getAllowedWaterContent()));
 	}
