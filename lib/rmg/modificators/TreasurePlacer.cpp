@@ -50,6 +50,44 @@ ui16 nativeDwellingRarity(const DwellingCandidate & dwelling)
 		return static_cast<ui16>(rmgInfo.rarity);
 	return ObjectConfig::NATIVE_DWELLING_RARITY;
 }
+
+struct ActiveConcreteDwellings
+{
+	std::set<CompoundMapObjectID> ids;
+	std::set<const CCreature *> creatures;
+};
+
+// Concrete dwellings configured for the zone's faction take precedence over randomDwellingLvl entries for their creature
+ActiveConcreteDwellings activeConcreteDwellings(const ObjectConfig & config, FactionID zoneFaction)
+{
+	ActiveConcreteDwellings result;
+	for(const auto & object : config.getConfiguredObjects())
+	{
+		if(!appliesToZoneFaction(object.getCompoundID(), zoneFaction))
+			continue;
+		if(const auto dwelling = findDwelling(object.getCompoundID()))
+		{
+			result.ids.insert(dwelling->id);
+			result.creatures.insert(dwelling->creature);
+		}
+	}
+	return result;
+}
+
+// Explicit ban state of a dwelling (exact subtype first, then its whole type), or nullopt when not configured
+std::optional<bool> dwellingBan(const std::map<CompoundMapObjectID, bool> & bans, const CompoundMapObjectID & id)
+{
+	auto exact = bans.find(id);
+	if(exact != bans.end())
+		return exact->second;
+	if(id.secondaryID != -1)
+	{
+		auto type = bans.find(CompoundMapObjectID(id.primaryID, -1));
+		if(type != bans.end())
+			return type->second;
+	}
+	return std::nullopt;
+}
 }
 
 void TreasurePlacer::process()
@@ -282,19 +320,7 @@ void TreasurePlacer::addRandomDwellings()
 
 	const auto config = zone.getCustomObjects();
 	const auto terrain = zone.getTerrainType();
-	const FactionID zoneFaction = zone.getTownType();
-	std::set<CompoundMapObjectID> activeConcreteIds;
-	std::set<const CCreature *> activeConcreteCreatures;
-	for(const auto & object : config.getConfiguredObjects())
-	{
-		if(!appliesToZoneFaction(object.getCompoundID(), zoneFaction))
-			continue;
-		if(const auto dwelling = findDwelling(object.getCompoundID()))
-		{
-			activeConcreteIds.insert(dwelling->id);
-			activeConcreteCreatures.insert(dwelling->creature);
-		}
-	}
+	const auto activeConcrete = activeConcreteDwellings(config, zone.getTownType());
 
 	for(const auto & entry : config.getRandomDwellings())
 	{
@@ -310,7 +336,7 @@ void TreasurePlacer::addRandomDwellings()
 		std::set<CompoundMapObjectID> eraseIds;
 		for(const auto & dwelling : factionDwellings(faction, terrain))
 		{
-			if(dwelling.creature->getLevel() == static_cast<int>(entry.level) && !activeConcreteIds.count(dwelling.id))
+			if(dwelling.creature->getLevel() == static_cast<int>(entry.level) && !activeConcrete.ids.count(dwelling.id))
 				eraseIds.insert(dwelling.id);
 		}
 		vstd::erase_if(objects.getPossibleObjects(), [&eraseIds](const ObjectInfo & oi)
@@ -319,19 +345,12 @@ void TreasurePlacer::addRandomDwellings()
 		});
 
 		const auto & bans = config.getObjectBans();
-		vstd::erase_if(candidates, [this, &bans, &entry, &activeConcreteCreatures](const DwellingCandidate & candidate)
+		vstd::erase_if(candidates, [this, &bans, &entry, &activeConcrete](const DwellingCandidate & candidate)
 		{
-			if(activeConcreteCreatures.count(candidate.creature))
+			if(activeConcrete.creatures.count(candidate.creature))
 				return true;
-			auto exact = bans.find(candidate.id);
-			if(exact != bans.end())
-				return exact->second;
-			if(candidate.id.secondaryID != -1)
-			{
-				auto type = bans.find(CompoundMapObjectID(candidate.id.primaryID, -1));
-				if(type != bans.end())
-					return type->second;
-			}
+			if(const auto ban = dwellingBan(bans, candidate.id))
+				return *ban;
 
 			const ui32 value = entry.value.value_or(dwellingValue(map, candidate));
 			return value > zone.getMaxTreasureValue();
