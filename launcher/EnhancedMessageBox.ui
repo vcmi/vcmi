@@ -44,7 +44,7 @@ QFrame#contentPanel { background: palette(window); border: 2px solid palette(mid
        <property name="minimumSize">
         <size>
          <width>0</width>
-         <height>40</height>
+         <height>48</height>
         </size>
        </property>
        <layout class="QStackedLayout" name="headerLayout">
@@ -126,7 +126,7 @@ QFrame#contentPanel { background: palette(window); border: 2px solid palette(mid
             <widget class="QLabel" name="titleLabel">
              <property name="font">
               <font>
-               <pointsize>12</pointsize>
+               <pointsize>14</pointsize>
                <bold>true</bold>
               </font>
              </property>

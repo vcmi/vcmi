@@ -130,6 +130,11 @@ CModListView::CModListView(QWidget * parent)
 {
 	ui->setupUi(this);
 
+#ifdef VCMI_IOS
+	// Prevent opening the software keyboard until the filter is tapped.
+	ui->lineEdit->setFocusPolicy(Qt::ClickFocus);
+#endif
+
 	ui->uninstallButton->setIcon(QIcon{":/icons/mod-delete.png"});
 	ui->enableButton->setIcon(QIcon{":/icons/mod-enabled.png"});
 	ui->disableButton->setIcon(QIcon{":/icons/mod-disabled.png"});

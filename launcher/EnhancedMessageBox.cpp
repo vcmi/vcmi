@@ -60,11 +60,29 @@ EnhancedMessageBox::EnhancedMessageBox(QWidget * parent, const QString & title, 
 	: QDialog(parent)
 	, ui(std::make_unique<Ui::EnhancedMessageBox>())
 {
+#ifdef VCMI_MOBILE
+	// Create the mobile dialog as an overlay before setting up its layouts. On iOS,
+	// changing a top-level dialog into a child widget afterwards can leave the
+	// original safe-area offset applied to the header layout.
+	if(parent && parent->window())
+		setParent(parent->window(), Qt::Widget);
+#ifdef VCMI_IOS
+	setAttribute(Qt::WA_LayoutOnEntireRect);
+#endif
+#endif
+
 	ui->setupUi(this);
+#ifdef VCMI_IOS
+	// The centered panel is already clear of the screen cutout. Its layout must
+	// use the same full widget rectangle as the overlay and all other platforms.
+	ui->contentPanel->setAttribute(Qt::WA_LayoutOnEntireRect);
+#endif
+
 	Helper::enableScrollBySwiping(ui->textBrowser);
 	QPixmap iconPixmap(iconResource(icon, customIcon));
 	const qreal pixelRatio = devicePixelRatioF();
-	const QSize iconPixelSize(qRound(ui->iconLabel->width() * pixelRatio), qRound(ui->iconLabel->height() * pixelRatio));
+	const QSize iconSize = ui->iconLabel->contentsRect().size();
+	const QSize iconPixelSize(qRound(iconSize.width() * pixelRatio), qRound(iconSize.height() * pixelRatio));
 	iconPixmap = iconPixmap.scaled(iconPixelSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 	iconPixmap.setDevicePixelRatio(pixelRatio);
 	ui->iconLabel->setPixmap(iconPixmap);
@@ -76,19 +94,10 @@ EnhancedMessageBox::EnhancedMessageBox(QWidget * parent, const QString & title, 
 	configureButtons(buttons, defaultButton, customActions);
 
 #ifdef VCMI_MOBILE
-	// A child overlay avoids native dialog decorations, which differ between Android
-	// versions and can leave opaque corners around a translucent top-level window.
-	if(parent && parent->window())
-		setParent(parent->window(), Qt::Widget);
-#ifdef VCMI_IOS
-	// The centered panel is already clear of the screen cutout. Do not let iOS add
-	// its asymmetric safe-area inset to the overlay and panel layouts a second time.
-	setAttribute(Qt::WA_LayoutOnEntireRect);
-	ui->contentPanel->setAttribute(Qt::WA_LayoutOnEntireRect);
-#endif
 	setAttribute(Qt::WA_NoMousePropagation);
 	ui->verticalLayout->setAlignment(ui->contentPanel, Qt::AlignCenter);
 #endif
+
 	ensurePolished();
 	ui->contentPanel->ensurePolished();
 	ui->textBrowser->ensurePolished();
@@ -187,7 +196,7 @@ QSize EnhancedMessageBox::calculateDialogSize(const QRect & available, const QSt
 	const QMargins titleMargins = ui->headerTitleLayout->contentsMargins();
 	const int titleWidth = qMax(1, textViewportWidth - titleMargins.left() - titleMargins.right());
 	const int titleHeight = ui->titleLabel->heightForWidth(titleWidth);
-	const int headerHeight = qMax(ui->iconLabel->minimumHeight(), titleHeight);
+	const int headerHeight = std::max({ui->headerWidget->minimumHeight(), ui->headerWidget->minimumSizeHint().height(), titleHeight});
 	const int layoutChromeHeight = dialogMargins.top() + dialogMargins.bottom() + 2 * panelFrameWidth + panelMargins.top() + panelMargins.bottom() + 2 * panelSpacing + headerHeight + ui->buttonBox->sizeHint().height();
 	const int dialogHeight = qMin(maximumHeight, layoutChromeHeight + documentHeight + browserDecorationHeight);
 

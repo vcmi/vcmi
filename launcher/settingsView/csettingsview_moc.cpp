@@ -767,10 +767,12 @@ void CSettingsView::updateSettingsColumnWidths()
 			ui->gridLayoutInputController
 		},
 		{ui->gridLayoutgroupBoxAdventureMapAI, ui->gridLayoutgroupBoxBattleAI},
-		{ui->gridLayoutgroupBoxConnection},
 		{
+			ui->gridLayoutgroupBoxConnection,
 			ui->gridLayoutModRepositories,
-			ui->gridLayoutUpdates,
+			ui->gridLayoutUpdates
+		},
+		{
 			ui->gridLayoutgroupBoxModHandling,
 			ui->gridLayoutgroupBoxToolsAndIntegrations
 		}
@@ -838,7 +840,9 @@ void CSettingsView::updateHelpLabelPreview(QLabel * label)
 	auto * subtitle = helpSubtitleLabels.value(label, nullptr);
 	const int availableWidth = qMax(0, subtitle ? subtitle->contentsRect().width() : label->contentsRect().width());
 	const QString elidedPreview = QFontMetrics(previewFont).elidedText(preview, Qt::ElideRight, availableWidth);
-	const QColor subtitleColor = label->palette().color(QPalette::Disabled, QPalette::WindowText);
+	QColor subtitleColor = label->palette().color(QPalette::WindowText);
+	subtitleColor.setAlphaF(0.72);
+	const QString subtitleColorCss = QStringLiteral("rgba(%1,%2,%3,%4)").arg(subtitleColor.red()).arg(subtitleColor.green()).arg(subtitleColor.blue()).arg(subtitleColor.alphaF(), 0, 'f', 2);
 	if(subtitle)
 	{
 		QPalette palette = subtitle->palette();
@@ -849,7 +853,7 @@ void CSettingsView::updateHelpLabelPreview(QLabel * label)
 		return;
 	}
 
-	label->setText(QStringLiteral("%1<br><span style=\"font-size:%2; color:%3\">%4</span>").arg(title.toHtmlEscaped(), fontSize, subtitleColor.name(), elidedPreview.toHtmlEscaped()));
+	label->setText(QStringLiteral("%1<br><span style=\"font-size:%2; color:%3\">%4</span>").arg(title.toHtmlEscaped(), fontSize, subtitleColorCss, elidedPreview.toHtmlEscaped()));
 	label->setTextFormat(Qt::RichText);
 	label->setWordWrap(false);
 	label->setMinimumHeight(QFontMetrics(label->font()).height() + QFontMetrics(previewFont).height());
