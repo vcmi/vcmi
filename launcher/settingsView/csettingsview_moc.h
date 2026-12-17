@@ -17,10 +17,9 @@ class CSettingsView;
 }
 
 class MainWindow;
+class QGestureEvent;
 class QLabel;
-class QResizeEvent;
-class QShowEvent;
-class QTimer;
+class QMouseEvent;
 
 class CSettingsView : public QWidget
 {
@@ -36,8 +35,6 @@ public:
 	void loadToggleButtonSettings();
 	void setDisplayList();
 	void changeEvent(QEvent *event) override;
-	void resizeEvent(QResizeEvent * event) override;
-	void showEvent(QShowEvent * event) override;
 
 	void setCheckbuttonState(QToolButton * button, bool checked);
 	void updateCheckbuttonText(QToolButton * button);
@@ -114,7 +111,6 @@ private slots:
 
 private:
 	Ui::CSettingsView * ui;
-	QTimer * settingsColumnUpdateTimer;
 	QHash<QLabel *, QString> helpLabelTitles;
 	QHash<QLabel *, QString> helpLabelPreviews;
 	QHash<QLabel *, QLabel *> helpLabelOwners;
@@ -124,13 +120,12 @@ private:
 	void setupComboBoxes();
 	void setupSliders();
 	void setupLabelToolTipPopups();
-	void scheduleSettingsColumnWidthUpdate();
 	void updateSettingsColumnWidths();
 	void updateHelpLabelPreview(QLabel * label);
 	void showLabelHelp(QLabel * label);
-	bool handleLabelHelpGesture(QObject * watched, QEvent * event);
-	bool handleLabelHelpClick(QObject * watched, QEvent * event);
-	bool handleHelpLabelResize(QObject * watched, QEvent * event);
+	bool handleLabelHelpGesture(QLabel * label, QGestureEvent * event);
+	bool handleLabelHelpClick(QLabel * label, const QMouseEvent * event);
+	bool handleHelpLabelResize(QLabel * label, const QEvent * event);
 	void updateSliderLabels();
 	void fillValidRenderers();
 	void fillValidResolutionsForScreen(int screenIndex);

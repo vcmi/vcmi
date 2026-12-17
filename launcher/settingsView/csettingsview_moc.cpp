@@ -36,7 +36,6 @@
 #include <QResizeEvent>
 #include <QShowEvent>
 #include <QTextDocument>
-#include <QTimer>
 
 #include "../../lib/CConfigHandler.h"
 
@@ -612,18 +611,14 @@ void CSettingsView::fillValidResolutionsForScreen(int screenIndex)
 CSettingsView::CSettingsView(QWidget * parent)
 	: QWidget(parent)
 	, ui(new Ui::CSettingsView)
-	, settingsColumnUpdateTimer(new QTimer(this))
 {
 	ui->setupUi(this);
-	settingsColumnUpdateTimer->setSingleShot(true);
-	connect(settingsColumnUpdateTimer, &QTimer::timeout, this, &CSettingsView::updateSettingsColumnWidths);
 
 	setupComboBoxes();
 	setupSliders();
 	loadSettings();
 	setupCategoryNavigation();
 	setupLabelToolTipPopups();
-	scheduleSettingsColumnWidthUpdate();
 }
 
 CSettingsView::~CSettingsView()
@@ -746,11 +741,6 @@ void CSettingsView::setupLabelToolTipPopups()
 	}
 }
 
-void CSettingsView::scheduleSettingsColumnWidthUpdate()
-{
-	settingsColumnUpdateTimer->start(0);
-}
-
 void CSettingsView::updateSettingsColumnWidths()
 {
 	static constexpr int minimumLabelColumnWidth = 240;
@@ -865,76 +855,68 @@ void CSettingsView::showLabelHelp(QLabel * label)
 	EnhancedMessageBox::information(this, helpLabelTitles.value(label, label->text()), label->toolTip());
 }
 
-bool CSettingsView::handleLabelHelpGesture(QObject * watched, QEvent * event)
+bool CSettingsView::handleLabelHelpGesture(QLabel * label, QGestureEvent * event)
 {
 #ifdef VCMI_MOBILE
-	if(event->type() == QEvent::Gesture)
+	auto * gesture = event->gesture(Qt::TapAndHoldGesture);
+	if(gesture && gesture->state() == Qt::GestureFinished)
 	{
-		auto * gestureEvent = static_cast<QGestureEvent *>(event);
-		auto * gesture = gestureEvent->gesture(Qt::TapAndHoldGesture);
-		if(gesture && gesture->state() == Qt::GestureFinished)
-		{
-			showLabelHelp(static_cast<QLabel *>(watched));
-			gestureEvent->accept(gesture);
-			return true;
-		}
+		showLabelHelp(label);
+		event->accept(gesture);
+		return true;
 	}
 #else
-	Q_UNUSED(watched);
+	Q_UNUSED(label);
 	Q_UNUSED(event);
 #endif
 	return false;
 }
 
-bool CSettingsView::handleLabelHelpClick(QObject * watched, QEvent * event)
+bool CSettingsView::handleLabelHelpClick(QLabel * label, const QMouseEvent * event)
 {
-	if(event->type() == QEvent::MouseButtonRelease)
-	{
-		auto * mouseEvent = static_cast<QMouseEvent *>(event);
-		auto * label = qobject_cast<QLabel *>(watched);
-		if(label && mouseEvent->button() == Qt::LeftButton
+	if(event->button() == Qt::LeftButton
 #ifdef VCMI_MOBILE
-			&& mouseEvent->source() == Qt::MouseEventNotSynthesized
+		&& event->source() == Qt::MouseEventNotSynthesized
 #endif
-		)
-		{
-			showLabelHelp(label);
-			return true;
-		}
+	)
+	{
+		showLabelHelp(label);
+		return true;
 	}
 	return false;
 }
 
-bool CSettingsView::handleHelpLabelResize(QObject * watched, QEvent * event)
+bool CSettingsView::handleHelpLabelResize(QLabel * label, const QEvent * event)
 {
 	if(event->type() == QEvent::Resize)
-	{
-		if(auto * label = qobject_cast<QLabel *>(watched))
-			updateHelpLabelPreview(label);
-	}
+		updateHelpLabelPreview(label);
 	return false;
 }
 
 bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 {
-	if(handleLabelHelpGesture(watched, event) || handleLabelHelpClick(watched, event))
-		return true;
+	auto * currentPage = ui->settingsStackedWidget->currentWidget();
+	auto * currentScrollArea = currentPage ? currentPage->findChild<QScrollArea *>() : nullptr;
+	if(currentScrollArea && watched == currentScrollArea->widget()
+		&& (event->type() == QEvent::Show || event->type() == QEvent::Resize))
+	{
+		updateSettingsColumnWidths();
+	}
 
-	handleHelpLabelResize(watched, event);
+	if(auto * label = qobject_cast<QLabel *>(watched))
+	{
+		if(event->type() == QEvent::Gesture)
+			if(auto * gestureEvent = dynamic_cast<QGestureEvent *>(event); gestureEvent && handleLabelHelpGesture(label, gestureEvent))
+				return true;
+
+		if(event->type() == QEvent::MouseButtonRelease)
+			if(auto * mouseEvent = dynamic_cast<QMouseEvent *>(event); mouseEvent && handleLabelHelpClick(label, mouseEvent))
+				return true;
+
+		handleHelpLabelResize(label, event);
+	}
 
 	return QWidget::eventFilter(watched, event);
-}
-
-void CSettingsView::resizeEvent(QResizeEvent * event)
-{
-	QWidget::resizeEvent(event);
-	scheduleSettingsColumnWidthUpdate();
-}
-
-void CSettingsView::showEvent(QShowEvent * event)
-{
-	QWidget::showEvent(event);
-	scheduleSettingsColumnWidthUpdate();
 }
 
 void CSettingsView::setupCategoryNavigation()
@@ -946,16 +928,15 @@ void CSettingsView::setupCategoryNavigation()
 	{
 		auto * scrollArea = ui->settingsStackedWidget->widget(index)->findChild<QScrollArea *>();
 		if(scrollArea)
+		{
 			Helper::enableScrollBySwiping(scrollArea);
+			scrollArea->widget()->installEventFilter(this);
+		}
 	}
 
 	connect(ui->buttonGroupSettingsCategories, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked), this, [this](QAbstractButton * button)
 	{
 		ui->settingsStackedWidget->setCurrentIndex(button->property("pageIndex").toInt());
-	});
-	connect(ui->settingsStackedWidget, &QStackedWidget::currentChanged, this, [this]
-	{
-		scheduleSettingsColumnWidthUpdate();
 	});
 }
 

@@ -788,13 +788,9 @@ void ModManager::tryEnableMods(const TModList & modList)
 	tryAddNewMods(testResolver, getActiveMods());
 	tryAddNewMods(testResolver, getEnabledSubmodsFromPreset(modList, true));
 
-	for(const auto & modName : modList)
-	{
-		if(vstd::contains(testResolver.getActiveMods(), modName))
-			continue;
-
-		logGlobal->error("Failed to enable mod '%s'! This may be caused by a recursive dependency!", modName);
-	}
+	for (const auto & modName : modList)
+		if (!vstd::contains(testResolver.getActiveMods(), modName))
+			logGlobal->error("Failed to enable mod '%s'! This may be caused by a recursive dependency!", modName);
 
 	updatePreset(testResolver);
 }

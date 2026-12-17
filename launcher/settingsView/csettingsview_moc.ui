@@ -1029,26 +1029,10 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                   </widget>
                  </item>
                  <item row="0" column="1">
-                  <layout class="QHBoxLayout" name="horizontalLayoutRendererType">
-                   <property name="spacing">
-                    <number>0</number>
+                  <layout class="QHBoxLayout" name="horizontalLayoutRendererType" stretch="1,0">
+                   <property name="leftMargin">
+                    <number>1</number>
                    </property>
-                   <item>
-                    <spacer name="horizontalSpacerRendererType">
-                     <property name="orientation">
-                      <enum>Qt::Horizontal</enum>
-                     </property>
-                     <property name="sizeType">
-                      <enum>QSizePolicy::Fixed</enum>
-                     </property>
-                     <property name="sizeHint" stdset="0">
-                      <size>
-                       <width>1</width>
-                       <height>0</height>
-                      </size>
-                     </property>
-                    </spacer>
-                   </item>
                    <item>
                     <widget class="QComboBox" name="comboBoxRendererType">
                      <property name="toolTip">
@@ -1268,26 +1252,10 @@ Lower values produce stronger sharpening. Higher values produce a softer image.<
                   </widget>
                  </item>
                  <item row="3" column="1">
-                  <layout class="QHBoxLayout" name="horizontalLayoutDownscalingFilter">
-                   <property name="spacing">
-                    <number>0</number>
+                  <layout class="QHBoxLayout" name="horizontalLayoutDownscalingFilter" stretch="1,0">
+                   <property name="leftMargin">
+                    <number>1</number>
                    </property>
-                   <item>
-                    <spacer name="horizontalSpacerDownscalingFilter">
-                     <property name="orientation">
-                      <enum>Qt::Horizontal</enum>
-                     </property>
-                     <property name="sizeType">
-                      <enum>QSizePolicy::Fixed</enum>
-                     </property>
-                     <property name="sizeHint" stdset="0">
-                      <size>
-                       <width>1</width>
-                       <height>0</height>
-                      </size>
-                     </property>
-                    </spacer>
-                   </item>
                    <item>
                     <widget class="QComboBox" name="comboBoxDownscalingFilter">
                      <property name="toolTip">

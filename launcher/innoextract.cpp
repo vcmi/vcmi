@@ -12,6 +12,9 @@
 
 #include "helper.h"
 
+#include <algorithm>
+#include <span>
+
 #ifdef ENABLE_INNOEXTRACT
 #include "cli/extract.hpp"
 #include "setup/version.hpp"
@@ -54,10 +57,10 @@ QString Innoextract::checkFileMagic(InstallerType installerType, const QString &
 
 		const QByteArray data = file.peek(fileSize);
 		constexpr std::u16string_view galaxyID = u"GOG Galaxy";
-		const auto galaxyIDBytes = reinterpret_cast<const char *>(galaxyID.data());
-		const auto magicId = QByteArray::fromRawData(galaxyIDBytes, galaxyID.size() * sizeof(decltype(galaxyID)::value_type));
+		const auto dataBytes = std::as_bytes(std::span(data.constData(), static_cast<size_t>(data.size())));
+		const auto galaxyIDBytes = std::as_bytes(std::span(galaxyID.data(), galaxyID.size()));
 
-		if(data.contains(magicId))
+		if(std::search(dataBytes.begin(), dataBytes.end(), galaxyIDBytes.begin(), galaxyIDBytes.end()) != dataBytes.end())
 		{
 			logGlobal->info("GOG Galaxy detected! Aborting...");
 			return tr("The selected file is a GOG Galaxy installer and does not contain the game. Download the offline backup installer instead.");

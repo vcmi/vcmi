@@ -458,7 +458,11 @@ void StartGameTab::importPreparedFiles(const QStringList & files)
 	}
 
 	if(!chroniclesInstallers.empty())
-		Helper::getMainWindow()->getModView()->installFiles(chroniclesInstallers);
+	{
+		auto * mainWindow = Helper::getMainWindow();
+		mainWindow->switchToModsTab();
+		mainWindow->getModView()->installFiles(chroniclesInstallers);
+	}
 }
 
 void StartGameTab::on_buttonImportFiles_clicked()
@@ -735,7 +739,7 @@ void StartGameTab::on_buttonPresetExport_clicked()
 	const QString originalText = button->text();
 	const QIcon originalIcon = button->icon();
 
-	button->setText(tr("Copied"));
+	button->setText(tr("Copied to clipboard"));
 	button->setIcon(QIcon(QStringLiteral(":/icons/mod-enabled.png")));
 	button->setEnabled(false);
 
@@ -753,7 +757,7 @@ void StartGameTab::on_buttonPresetImport_clicked()
 
 	if (!presetString.startsWith("{"))
 	{
-		EnhancedMessageBox::acknowledge(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not looks like mod preset!"));
+		EnhancedMessageBox::acknowledge(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not look like a mod preset!"));
 		return;
 	}
 
@@ -762,7 +766,7 @@ void StartGameTab::on_buttonPresetImport_clicked()
 
 	if (presetJson["name"].String().empty() || presetJson["mods"].Vector().empty())
 	{
-		EnhancedMessageBox::acknowledge(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not looks like mod preset!"));
+		EnhancedMessageBox::acknowledge(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not look like a mod preset!"));
 		return;
 	}
 

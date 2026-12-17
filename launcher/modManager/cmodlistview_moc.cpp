@@ -16,6 +16,10 @@
 
 #include <QDir>
 #include <QFileInfo>
+#ifdef VCMI_ANDROID
+#include <QGuiApplication>
+#include <QInputMethod>
+#endif
 #include <QJsonArray>
 #include <QCryptographicHash>
 #include <QRegularExpression>
@@ -129,6 +133,15 @@ CModListView::CModListView(QWidget * parent)
 	, ui(new Ui::CModListView)
 {
 	ui->setupUi(this);
+
+#ifdef VCMI_ANDROID
+	connect(ui->lineEdit, &QLineEdit::returnPressed, this, [this]
+	{
+		// Some Android input methods keep the keyboard open after Done while the editor retains focus.
+		ui->lineEdit->clearFocus();
+		QGuiApplication::inputMethod()->hide();
+	});
+#endif
 
 #ifdef VCMI_IOS
 	// Prevent opening the software keyboard until the filter is tapped.
@@ -1191,7 +1204,7 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 			catch(const std::runtime_error & e)
 			{
 				logGlobal->warn("Install file failed for %s. Reason: %s", filename.toStdString(), e.what());
-				EnhancedMessageBox::warning(this, tr("Import failed"), tr("Failed to install file %1.\nReason: %2.\nPlease report this issue to developers").arg(filename, QString::fromStdString(e.what())));
+				EnhancedMessageBox::warning(this, tr("Import failed"), tr("Failed to install file %1.\nReason: %2.\nPlease report this issue to developers").arg(Helper::getRealPath(filename), QString::fromStdString(e.what())));
 			}
 
 		}
@@ -1241,7 +1254,7 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 			else
 			{
 				// This is json of a single mod. Extract name of mod and add it to repo
-				auto modName = QFileInfo(filename).completeBaseName().toStdString();
+				auto modName = QFileInfo(realFilename).completeBaseName().toStdString();
 				auto modNameLower = boost::algorithm::to_lower_copy(modName);
 				JsonUtils::merge(accumulatedRepositoryData[modNameLower], repoData);
 			}
@@ -1251,7 +1264,7 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 		else if(realFilename.endsWith(".md", Qt::CaseInsensitive))
 		{
 			// This is description of a single mod. Extract name of mod and add it to index
-			auto modName = QFileInfo(filename).completeBaseName().toStdString();
+			auto modName = QFileInfo(realFilename).completeBaseName().toStdString();
 			auto modNameLower = boost::algorithm::to_lower_copy(modName);
 			QFile file(realFilename);
 			if(file.open(QFile::ReadOnly))
@@ -1362,9 +1375,7 @@ QString resolveSaveFileName(const QString & originalPath, const QString & realPa
 {
 	QString fileName = QFileInfo(realPath).fileName();
 	if(fileName.isEmpty())
-		fileName = QFileInfo(originalPath).fileName();
-	if(fileName.isEmpty())
-		fileName = QUrl(originalPath).fileName();
+		fileName = originalPath.startsWith("content://", Qt::CaseInsensitive) ? QUrl(originalPath).fileName(QUrl::FullyDecoded)	: QFileInfo(originalPath).fileName();
 	return fileName;
 }
 

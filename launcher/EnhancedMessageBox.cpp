@@ -242,11 +242,12 @@ QString EnhancedMessageBox::toHtml(const QString & text)
 void EnhancedMessageBox::show(QWidget * parent, const QString & title, const QString & text, IconType icon, const QString & customIcon)
 {
 	QPointer<QWidget> safeParent(parent);
+	const bool hasParent = parent != nullptr;
 	const QString html = toHtml(text);
 
-	MessageBoxCustom::showDialog(parent, [safeParent, title, html, icon, customIcon]()
+	MessageBoxCustom::showDialog(parent, [safeParent, hasParent, title, html, icon, customIcon]()
 	{
-		if(safeParent)
+		if(!hasParent || safeParent)
 			run(safeParent, title, html, icon, customIcon, QDialogButtonBox::Ok, QDialogButtonBox::Ok);
 	});
 }

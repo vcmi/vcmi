@@ -156,7 +156,7 @@ QFrame#contentPanel { background: palette(window); border: 2px solid palette(mid
          </sizepolicy>
         </property>
         <property name="styleSheet">
-         <string notr="true">QTextBrowser { background: white; color: black; }</string>
+         <string notr="true">QTextBrowser { background: palette(base); color: palette(text); }</string>
         </property>
         <property name="horizontalScrollBarPolicy">
          <enum>Qt::ScrollBarAlwaysOff</enum>

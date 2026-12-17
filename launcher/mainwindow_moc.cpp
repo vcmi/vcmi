@@ -444,7 +444,7 @@ void MainWindow::manualInstallFile(QString filePath)
 	if(realFilePath.endsWith(".zip", Qt::CaseInsensitive) || realFilePath.endsWith(".exe", Qt::CaseInsensitive))
 		switchToModsTab();
 
-	QString fileName = QFileInfo{filePath}.fileName();
+	QString fileName = QFileInfo{realFilePath}.fileName();
 	if(realFilePath.endsWith(".zip", Qt::CaseInsensitive))
 	{
 		if(filePath.startsWith("content://", Qt::CaseInsensitive) || !QFileInfo(filePath).isFile())

@@ -762,7 +762,7 @@ void FirstLaunchView::extractGogData()
 	}
 
 	QFileInfo exeInfo(fileExe);
-	QString expectedBinName = exeInfo.completeBaseName() + "-1.bin";
+	QString expectedBinName = QFileInfo(Helper::getRealPath(fileExe)).completeBaseName() + "-1.bin";
 	QString filterBin = tr("GOG data") + " (*.bin)";
 	QString titleBin = tr("Select the offline GOG installer data file: %1", "param is file name").arg(expectedBinName);
 
@@ -913,7 +913,7 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 		if(!Helper::performNativeCopy(plan[i].source, plan[i].destination))
 		{
 			logGlobal->error("Failed to copy '%s' -> '%s'", plan[i].source.toStdString(), plan[i].destination.toStdString());
-			EnhancedMessageBox::information(this, tr("Failed to import game data"), tr("VCMI could not copy %1. Check that the source files are accessible, that the data directory is writable and that enough storage space is available.").arg(QFileInfo(plan[i].source).fileName()), EnhancedMessageBox::IconType::Error);
+			EnhancedMessageBox::information(this, tr("Failed to import game data"), tr("VCMI could not copy %1. Check that the source files are accessible, that the data directory is writable and that enough storage space is available.").arg(QFileInfo(Helper::getRealPath(plan[i].source)).fileName()), EnhancedMessageBox::IconType::Error);
 			return false;
 		}
 
@@ -950,7 +950,7 @@ void FirstLaunchView::extractGogDataAsync(QString filePathBin, QString filePathE
 		QPointer<FirstLaunchView> alive(this);
 
 		QScopedPointer<ProgressOverlay> overlay(createOverlay(tr("Preparing installer..."), true));
-		overlay->setFileName(QFileInfo(filePathExe).fileName());
+		overlay->setFileName(QFileInfo(Helper::getRealPath(filePathExe)).fileName());
 		overlay->raise();
 		qApp->processEvents();
 
