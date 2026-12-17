@@ -67,14 +67,11 @@
 #include "randommapcli.h"
 
 #ifdef VCMI_ANDROID
-#include <QAndroidJniObject>
-#include <QtAndroid>
-#endif
+#include "../launcher/android/androidutils.h"
 
-#ifdef VCMI_ANDROID
 static void androidFinishActivity()
 {
-	QAndroidJniObject activity = QtAndroid::androidActivity();
+	auto activity = QT_ACTIVITY;
 	if(activity.isValid())
 	{
 		activity.callMethod<void>("finishAffinity");
