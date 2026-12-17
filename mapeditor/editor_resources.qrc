@@ -22,7 +22,6 @@
         <file>icons/mapeditor.64x64.png</file>
         <file>icons/mapeditor.128x128.png</file>
         <file>icons/mapeditor.256x256.png</file>
-        <file alias="icons/mapeditor-menu-game.png">icons/menu-game.png</file>
         <file>icons/menu-mods.png</file>
         <file>icons/menu-settings.png</file>
         <file alias="icons/mapeditor-mod-delete.png">icons/mod-delete.png</file>
