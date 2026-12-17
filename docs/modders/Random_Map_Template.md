@@ -1,5 +1,33 @@
 # Random Map Template
 
+## Template packs
+
+A template pack is a named set of random map templates. Mods list pack files under `"templatePacks"` in `mod.json`. Each `"templates"` entry is an inline template object or the id of a template declared elsewhere:
+
+```json
+{
+	"midnightMix" :
+	{
+		"name" : "Midnight Mix",
+		"description" : "A mix of layouts",
+		"templates" :
+		[
+			{ "minSize" : "l", "maxSize" : "l", "players" : "2", "zones" : { }, "connections" : [ ] },
+			"Balance M",
+			"otherMod:Some Template"
+		]
+	}
+}
+```
+
+- Pack id: `<modScope>:<jsonKey>`. Name and description are translatable strings.
+- Inline member `n` (1-based, array order) is stored as a template with id `<modScope>:<jsonKey>#<n>` and name `<pack name> <n>`.
+- A reference without a mod prefix resolves in the pack's own mod. An unresolved reference is logged and skipped. A pack with no resolved member is dropped.
+- A template may belong to several packs. After loading, every template that was not declared inline gets an implicit pack with the same id and name and one member, so it stays listed on its own. Inline members have no lobby entry of their own.
+- A declared pack whose id equals a template id is rejected.
+
+Allowed values use priority order size, then player count, then water. A value is allowed when some member of the selection supports it together with the current higher-priority values. With no pack or template selected, nothing is restricted. The draw from a selected pack is uniform among members that fit. With no selection, each fitting template that was not declared inline is one ticket, and the fitting inline members of one pack share one ticket.
+
 ## Template format
 
 ```json

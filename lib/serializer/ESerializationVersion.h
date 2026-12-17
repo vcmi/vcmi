@@ -88,13 +88,14 @@ enum class ESerializationVersion : int32_t
 	SCENARIO_LIST_STATUS, // scenario list includes entries incompatible with active mods, with the reason
 	HERO_MOVEMENT_LAYER, // hero movement packets store the pathfinding layer used by the movement step
 	COMPACT_SAVES, // saves no longer duplicate map data, and keep compressed replay snapshots in a chunk of their own
+	MAP_GEN_TEMPLATE_PACK, // CMapGenOptions selected template pack id
 
 	RELEASE_170 = HOTA_MAP_STACK_COUNT,
 	RELEASE_174 = CUSTOM_GARRISON_TITLE,
 
 	MINIMAL = RELEASE_170,
 	MINIMAL_LOBBY = SCENARIO_LIST_STATUS, // client and server of lobby reject each other below this version
-	CURRENT = COMPACT_SAVES,
+	CURRENT = MAP_GEN_TEMPLATE_PACK,
 };
 
 static_assert(ESerializationVersion::MINIMAL <= ESerializationVersion::CURRENT, "Invalid serialization version definition!");

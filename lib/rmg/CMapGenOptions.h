@@ -14,6 +14,7 @@
 #include "../serializer/Serializeable.h"
 #include "../texts/MetaString.h"
 #include "CRmgTemplate.h"
+#include "CRmgTemplatePackStorage.h"
 
 namespace vstd
 {
@@ -143,6 +144,12 @@ public:
 	const CRmgTemplate * getMapTemplate() const;
 	void setMapTemplate(const CRmgTemplate * value);
 	void setMapTemplate(const std::string & name);
+	const CRmgTemplatePack * getTemplatePack() const;
+	void setTemplatePack(const CRmgTemplatePack * value);
+	bool hasTemplateSelection() const;
+	bool isSizeAllowed(const int3 & size) const;
+	std::set<int> getAllowedPlayerCounts() const;
+	std::set<EWaterContent::EWaterContent> getAllowedWaterContent() const;
 	MetaString getMapName() const;
 
 	std::vector<const CRmgTemplate *> getPossibleTemplates() const;
@@ -182,6 +189,9 @@ private:
 	void updateCompOnlyPlayers();
 	void updatePlayers();
 	const CRmgTemplate * getPossibleTemplate(vstd::RNG & rand) const;
+	std::vector<const CRmgTemplate *> getSelectionMembers() const;
+	void adaptOptionsToSelection(bool adjustSize);
+	void restoreTemplatePack(const std::string & packId);
 	/// Pads/truncates levelMapLayers to match the current level count, preserving already configured layers.
 	void syncLevelMapLayersSize();
 
@@ -200,6 +210,7 @@ private:
 	bool customizedPlayers;
 	
 	const CRmgTemplate * mapTemplate;
+	const CRmgTemplatePack * templatePack;
 	
 	std::vector<MapLayerId> levelMapLayers;
 
@@ -223,9 +234,17 @@ public:
 			templateName = mapTemplate->getId();
 		}
 		h & templateName;
+		std::string packId;
+		if(templatePack && h.saving)
+			packId = templatePack->getId();
+		if(h.version >= Handler::Version::MAP_GEN_TEMPLATE_PACK)
+			h & packId;
 		if(!h.saving)
 		{
+			restoreTemplatePack(packId);
 			setMapTemplate(templateName);
+			if(packId.empty() && mapTemplate)
+				restoreTemplatePack(mapTemplate->getId());
 		}
 
 		h & enabledRoads;

@@ -1812,7 +1812,12 @@ CObjectListWindow::CItem::CItem(CObjectListWindow * _parent, size_t _id, std::st
 
 	setRedrawParent(true);
 
-	text = std::make_shared<CLabel>(pos.w/2, pos.h/2, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, _text, 256);
+	ColorRGBA color = Colors::WHITE;
+	const int originalIndex = owner->itemsVisible[index].first;
+	if(originalIndex >= 0 && originalIndex < static_cast<int>(owner->itemColors.size()))
+		color = owner->itemColors[originalIndex];
+
+	text = std::make_shared<CLabel>(pos.w/2, pos.h/2, FONT_SMALL, ETextAlignment::CENTER, color, _text, 256);
 	select(index == owner->selected);
 }
 
@@ -1876,18 +1881,19 @@ CObjectListWindow::CObjectListWindow(const std::vector<int> & _items, std::share
 	list->scrollTo(std::min(static_cast<int>(initialSelection + 4), static_cast<int>(items.size() - 1))); // 4 is for centering (list have 9 elements)
 }
 
-CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, const std::function<void(int)> & Callback, size_t initialSelection, std::vector<std::shared_ptr<IImage>> images, bool searchBoxEnabled, bool blue)
+CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, const std::function<void(int)> & Callback, size_t initialSelection, std::vector<std::shared_ptr<IImage>> images, bool searchBoxEnabled, bool blue, std::vector<ColorRGBA> itemColors)
 	: CObjectListWindow(_items, titleWidget_, _title, _descr, Callback, initialSelection,
 		[images](size_t index) { return index < images.size() ? images[index] : std::shared_ptr<IImage>(); },
-		searchBoxEnabled, blue)
+		searchBoxEnabled, blue, std::move(itemColors))
 {
 }
 
-CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, const std::function<void(int)> & Callback, size_t initialSelection, const std::function<std::shared_ptr<IImage>(size_t)> & _imageLoader, bool searchBoxEnabled, bool blue)
+CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, const std::function<void(int)> & Callback, size_t initialSelection, const std::function<std::shared_ptr<IImage>(size_t)> & _imageLoader, bool searchBoxEnabled, bool blue, std::vector<ColorRGBA> itemColors)
 	: CWindowObject(PLAYER_COLORED, ImagePath::builtin(blue ? "TownPortalBackgroundBlue" : "TPGATE")),
 	onSelect(Callback),
 	selected(initialSelection),
-	imageLoader(_imageLoader)
+	imageLoader(_imageLoader),
+	itemColors(std::move(itemColors))
 {
 	OBJECT_CONSTRUCTION;
 

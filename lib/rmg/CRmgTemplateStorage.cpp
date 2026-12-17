@@ -36,6 +36,11 @@ void CRmgTemplateStorage::afterLoadFinalization(LibraryLoadContext & context)
 
 void CRmgTemplateStorage::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data)
 {
+	loadObject(context, scope, name, data, name);
+}
+
+void CRmgTemplateStorage::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, const std::string & displayName)
+{
 	try
 	{
 		JsonDeserializer handler(nullptr, context.resolver, data);
@@ -43,7 +48,7 @@ void CRmgTemplateStorage::loadObject(LibraryLoadContext & context, const std::st
 		auto loadedTemplate = std::make_shared<CRmgTemplate>();
 		loadedTemplate->setId(fullKey);
 		loadedTemplate->serializeJson(handler, *context.lib.objtypeh);
-		loadedTemplate->setName(name);
+		loadedTemplate->setName(displayName);
 		loadedTemplate->validate();
 
 		if (!loadedTemplate->getDescription().empty())

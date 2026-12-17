@@ -218,6 +218,11 @@
 		"config/translations/english.json"
 	],
 
+	"templatePacks" : [
+		"config/rmg/hdmod/midnightMix.json",
+		"config/rmg/hdmod/packs.json"
+	],
+
 	"templates" : [
 		"config/rmg/hdmod/aroundamarsh.JSON",
 		"config/rmg/hdmod/balance.JSON",

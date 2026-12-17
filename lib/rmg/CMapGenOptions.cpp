@@ -15,6 +15,7 @@
 #include "../entities/faction/CFaction.h"
 #include "../mapping/CMapHeader.h"
 #include "CRmgTemplateStorage.h"
+#include "CRmgTemplatePackStorage.h"
 #include "CRmgTemplate.h"
 #include "../GameLibrary.h"
 #include "serializer/JsonSerializeFormat.h"
@@ -25,7 +26,7 @@ CMapGenOptions::CMapGenOptions()
 	: width(CMapHeader::MAP_SIZE_MIDDLE), height(CMapHeader::MAP_SIZE_MIDDLE), levels(2),
 	humanOrCpuPlayerCount(RANDOM_SIZE), teamCount(RANDOM_SIZE), compOnlyPlayerCount(RANDOM_SIZE), compOnlyTeamCount(RANDOM_SIZE),
 	waterContent(EWaterContent::RANDOM), monsterStrength(EMonsterStrength::RANDOM), mapTemplate(nullptr),
-	customizedPlayers(false)
+	templatePack(nullptr), customizedPlayers(false)
 {
 	initPlayersMap();
 	resetLevelMapLayers();
@@ -40,6 +41,7 @@ void CMapGenOptions::setWidth(si32 value)
 {
 	assert(value >= 1);
 	width = value;
+	adaptOptionsToSelection(false);
 }
 
 si32 CMapGenOptions::getHeight() const
@@ -51,6 +53,7 @@ void CMapGenOptions::setHeight(si32 value)
 {
 	assert(value >= 1);
 	height = value;
+	adaptOptionsToSelection(false);
 }
 
 int CMapGenOptions::getLevels() const
@@ -62,6 +65,7 @@ void CMapGenOptions::setLevels(int value)
 {
 	levels = value;
 	syncLevelMapLayersSize();
+	adaptOptionsToSelection(false);
 }
 
 void CMapGenOptions::syncLevelMapLayersSize()
@@ -99,6 +103,13 @@ void CMapGenOptions::setHumanOrCpuPlayerCount(si8 value)
 	}
 
 	resetPlayersMap();
+
+	if(hasTemplateSelection())
+	{
+		const auto allowedWater = getAllowedWaterContent();
+		if(waterContent != EWaterContent::RANDOM && !allowedWater.count(waterContent))
+			waterContent = EWaterContent::RANDOM;
+	}
 }
 
 si8 CMapGenOptions::getMinPlayersCount(bool withTemplateLimit) const
@@ -124,12 +135,11 @@ si8 CMapGenOptions::getMinPlayersCount(bool withTemplateLimit) const
 		totalPlayers = humans + cpus;
 	}
 
-	if (withTemplateLimit && mapTemplate)
+	if (withTemplateLimit && hasTemplateSelection())
 	{
-		auto playersRange = mapTemplate->getPlayers();
-
-		//New template can also impose higher limit than current settings
-		vstd::amax(totalPlayers, playersRange.minValue());
+		const auto allowed = getAllowedPlayerCounts();
+		if(!allowed.empty())
+			vstd::amax(totalPlayers, *allowed.begin());
 	}
 
 	// Can't play without at least 2 players
@@ -152,12 +162,11 @@ si8 CMapGenOptions::getMaxPlayersCount(bool withTemplateLimit) const
 		totalPlayers = std::max(humans + cpus, 2);
 	}
 
-	if (withTemplateLimit && mapTemplate)
+	if (withTemplateLimit && hasTemplateSelection())
 	{
-		auto playersRange = mapTemplate->getPlayers();
-
-		//New template can also impose higher limit than current settings
-		vstd::amin(totalPlayers, playersRange.maxValue());
+		const auto allowed = getAllowedPlayerCounts();
+		if(!allowed.empty())
+			vstd::amin(totalPlayers, *allowed.rbegin());
 	}
 
 	assert (totalPlayers <= PlayerColor::PLAYER_LIMIT_I);
@@ -185,9 +194,11 @@ si8 CMapGenOptions::getPlayerLimit() const
 {
 	//How many players could we set with current template, ignoring other settings
 	si8 playerLimit = PlayerColor::PLAYER_LIMIT_I;
-	if (auto temp = getMapTemplate())
+	if(hasTemplateSelection())
 	{
-		playerLimit = static_cast<si8>(temp->getPlayers().maxValue());
+		const auto allowed = getAllowedPlayerCounts();
+		if(!allowed.empty())
+			playerLimit = static_cast<si8>(*allowed.rbegin());
 	}
 	return playerLimit;
 }
@@ -446,33 +457,137 @@ void CMapGenOptions::setMapTemplate(const CRmgTemplate * value)
 	}
 
 	mapTemplate = value;
-	//validate & adapt options according to template
 	if(mapTemplate)
+		adaptOptionsToSelection(true);
+}
+
+const CRmgTemplatePack * CMapGenOptions::getTemplatePack() const
+{
+	return templatePack;
+}
+
+void CMapGenOptions::setTemplatePack(const CRmgTemplatePack * value)
+{
+	mapTemplate = nullptr;
+	const bool unchanged = templatePack == value;
+	templatePack = value;
+	if(templatePack && !unchanged)
+		adaptOptionsToSelection(true);
+}
+
+void CMapGenOptions::restoreTemplatePack(const std::string & packId)
+{
+	if(packId.empty() || !LIBRARY)
+		return;
+
+	templatePack = LIBRARY->templatePackh->getPack(packId);
+}
+
+bool CMapGenOptions::hasTemplateSelection() const
+{
+	return mapTemplate || templatePack;
+}
+
+std::vector<const CRmgTemplate *> CMapGenOptions::getSelectionMembers() const
+{
+	if(mapTemplate)
+		return {mapTemplate};
+
+	if(templatePack)
+		return templatePack->getTemplates();
+
+	return {};
+}
+
+bool CMapGenOptions::isSizeAllowed(const int3 & size) const
+{
+	if(!hasTemplateSelection())
+		return true;
+
+	for(const auto * templ : getSelectionMembers())
 	{
-		if(!mapTemplate->matchesSize(int3(getWidth(), getHeight(), getLevels())))
+		if(templ->matchesSize(size))
+			return true;
+	}
+	return false;
+}
+
+std::set<int> CMapGenOptions::getAllowedPlayerCounts() const
+{
+	std::set<int> allowed;
+	if(!hasTemplateSelection())
+		return allowed;
+
+	const int3 currentSize(getWidth(), getHeight(), getLevels());
+	for(const auto * templ : getSelectionMembers())
+	{
+		if(!templ->matchesSize(currentSize))
+			continue;
+		const auto numbers = templ->getPlayers().getNumbers();
+		allowed.insert(numbers.begin(), numbers.end());
+	}
+	return allowed;
+}
+
+std::set<EWaterContent::EWaterContent> CMapGenOptions::getAllowedWaterContent() const
+{
+	std::set<EWaterContent::EWaterContent> allowed;
+	if(!hasTemplateSelection())
+		return allowed;
+
+	const int3 currentSize(getWidth(), getHeight(), getLevels());
+	const auto playerCount = getHumanOrCpuPlayerCount();
+	for(const auto * templ : getSelectionMembers())
+	{
+		if(!templ->matchesSize(currentSize))
+			continue;
+		if(playerCount != RANDOM_SIZE && !templ->getPlayers().isInRange(playerCount))
+			continue;
+		const auto & water = templ->getWaterContentAllowed();
+		allowed.insert(water.begin(), water.end());
+	}
+	return allowed;
+}
+
+void CMapGenOptions::adaptOptionsToSelection(bool adjustSize)
+{
+	if(!hasTemplateSelection())
+		return;
+
+	if(adjustSize && !isSizeAllowed(int3(getWidth(), getHeight(), getLevels())))
+	{
+		const CRmgTemplate * smallest = nullptr;
+		int64_t smallestSquare = 0;
+		for(const auto * templ : getSelectionMembers())
 		{
-			auto sizes = mapTemplate->getMapSizes();
-			setWidth(sizes.first.x);
-			setHeight(sizes.first.y);
-			setLevels(sizes.first.z);
+			const auto minSize = templ->getMapSizes().first;
+			const int64_t square = static_cast<int64_t>(minSize.x) * minSize.y * minSize.z;
+			if(!smallest || square < smallestSquare)
+			{
+				smallest = templ;
+				smallestSquare = square;
+			}
+		}
+
+		if(smallest)
+		{
+			const auto minSize = smallest->getMapSizes().first;
+			width = minSize.x;
+			height = minSize.y;
+			levels = minSize.z;
 			resetLevelMapLayers();
 		}
-
-		si8 maxPlayerCount = getMaxPlayersCount(false);
-		si8 minPlayerCount = getMinPlayersCount(false);
-
-		// Neither setting can fit within the template range
-		if(!mapTemplate->getPlayers().isInRange(minPlayerCount) &&
-			!mapTemplate->getPlayers().isInRange(maxPlayerCount))
-		{
-			setHumanOrCpuPlayerCount(RANDOM_SIZE);
-			setCompOnlyPlayerCount(RANDOM_SIZE);
-		}
-		if(!mapTemplate->getWaterContentAllowed().count(getWaterContent()))
-			setWaterContent(EWaterContent::RANDOM);
-
-		resetPlayersMap(); // Update teams and player count
 	}
+
+	const auto allowedPlayers = getAllowedPlayerCounts();
+	if(humanOrCpuPlayerCount != RANDOM_SIZE && !allowedPlayers.count(humanOrCpuPlayerCount))
+		humanOrCpuPlayerCount = RANDOM_SIZE;
+
+	const auto allowedWater = getAllowedWaterContent();
+	if(waterContent != EWaterContent::RANDOM && !allowedWater.count(waterContent))
+		waterContent = EWaterContent::RANDOM;
+
+	resetPlayersMap();
 }
 
 void CMapGenOptions::setMapTemplate(const std::string & name)
@@ -739,6 +854,9 @@ MetaString CMapGenOptions::getMapName() const
 	if(mapTemplate)
 		return MetaString::createFromRawString(mapTemplate->getName());
 
+	if(templatePack)
+		return MetaString::createFromRawString(templatePack->getNameTranslated());
+
 	MetaString result;
 	result.appendTextID("core.genrltxt.740");
 	return result;
@@ -749,7 +867,9 @@ std::vector<const CRmgTemplate *> CMapGenOptions::getPossibleTemplates() const
 	int3 tplSize(width, height, levels);
 	auto humanPlayers = countHumanPlayers();
 
-	auto templates = LIBRARY->tplh->getTemplates();
+	auto templates = getSelectionMembers();
+	if(!hasTemplateSelection())
+		templates = LIBRARY->tplh->getTemplates();
 
 	vstd::erase_if(templates, [this, &tplSize, humanPlayers](const CRmgTemplate * tmpl)
 	{
@@ -800,8 +920,36 @@ const CRmgTemplate * CMapGenOptions::getPossibleTemplate(vstd::RNG & rand) const
 
 	if(templates.empty())
 		return nullptr;
-	
-	return *RandomGeneratorUtil::nextItem(templates, rand);
+
+	if(hasTemplateSelection())
+		return *RandomGeneratorUtil::nextItem(templates, rand);
+
+	std::vector<std::vector<const CRmgTemplate *>> tickets;
+	std::map<std::string, size_t> packTicketIndex;
+	for(const auto * templ : templates)
+	{
+		if(!LIBRARY->templatePackh->isInlineMember(templ))
+		{
+			tickets.push_back({templ});
+			continue;
+		}
+
+		const auto hash = templ->getId().rfind('#');
+		const auto packId = hash == std::string::npos ? templ->getId() : templ->getId().substr(0, hash);
+		auto indexIt = packTicketIndex.find(packId);
+		if(indexIt == packTicketIndex.end())
+		{
+			packTicketIndex[packId] = tickets.size();
+			tickets.push_back({templ});
+		}
+		else
+		{
+			tickets[indexIt->second].push_back(templ);
+		}
+	}
+
+	const auto & ticket = *RandomGeneratorUtil::nextItem(tickets, rand);
+	return *RandomGeneratorUtil::nextItem(ticket, rand);
 }
 
 CMapGenOptions::CPlayerSettings::CPlayerSettings() : color(0), startingTown(FactionID::RANDOM), startingHero(HeroTypeID::RANDOM), playerType(EPlayerType::AI), team(TeamID::NO_TEAM)
@@ -893,9 +1041,16 @@ void CMapGenOptions::serializeJson(JsonSerializeFormat & handler)
 		templateName = mapTemplate->getId();
 	}
 	handler.serializeString("templateName", templateName);
+	std::string packId;
+	if(templatePack && handler.saving)
+		packId = templatePack->getId();
+	handler.serializeString("templatePack", packId);
 	if(!handler.saving)
 	{
+		restoreTemplatePack(packId);
 		setMapTemplate(templateName);
+		if(packId.empty() && mapTemplate)
+			restoreTemplatePack(mapTemplate->getId());
 	}
 
 	handler.serializeIdArray("roads", enabledRoads);

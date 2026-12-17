@@ -408,6 +408,10 @@
 		"templates" : {
 			"description" : "List of configuration files for RMG templates",
 			"$ref" : "#/definitions/fileListOrObject"
+		},
+		"templatePacks" : {
+			"description" : "List of configuration files for RMG template packs",
+			"$ref" : "#/definitions/fileListOrObject"
 		}
 	}
 }
