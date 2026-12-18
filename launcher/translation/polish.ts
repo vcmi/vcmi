@@ -626,12 +626,12 @@ Powód: %2</translation>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="384"/>
         <source>GitHub stars</source>
-        <translation type="unfinished"></translation>
+        <translation>Gwiazdki Github</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="391"/>
         <source>Not compatible with this VCMI version</source>
-        <translation type="unfinished"></translation>
+        <translation>Nie kompatybilne z tą wersją VCMI</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="395"/>
@@ -2975,17 +2975,17 @@ Po instalacji musisz ustawić filtr skalowania na x2 lub wyższy, aby zobaczyć 
     <message>
         <location filename="../updates/UpdateView.ui" line="112"/>
         <source>Full Changelog</source>
-        <translation type="unfinished"></translation>
+        <translation>Pełna lista zmian</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="60"/>
         <source>VCMI %1 is available. You have %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI %1 jest dostępne. Aktualnie używasz %2.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="83"/>
         <source>Download Update</source>
-        <translation type="unfinished"></translation>
+        <translation>Pobierz aktualizację</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="75"/>
