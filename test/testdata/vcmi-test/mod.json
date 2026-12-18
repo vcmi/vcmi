@@ -11,6 +11,8 @@
 	"scripts" : [ "config/hotaScripts.json" ],
 	"skills" : [ "config/hotaSkills.json", "config/skills.json" ],
 	"spells" : [ "config/hotaSpells.json", "config/spells.json" ],
+	"templates" : [ "config/templates.json" ],
+	"templatePacks" : [ "config/templatePacks.json" ],
 	"bonuses" : [ "config/hotaBonuses.json" ],
 	"objects" : {
 		"questGate" : {

@@ -27,6 +27,8 @@ public:
 	/// loads single object into game. Scope is namespace of this object, same as name of source mod
 	void loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data) override;
 	void loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, size_t index) override;
+	/// Same as loadObject, with a display name other than the JSON key
+	void loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, const std::string & displayName);
 
 	void afterLoadFinalization(LibraryLoadContext & context) override;
 	

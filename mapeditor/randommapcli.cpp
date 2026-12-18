@@ -23,6 +23,7 @@
 #include "../lib/rmg/CMapGenOptions.h"
 #include "../lib/rmg/CMapGenerator.h"
 #include "../lib/rmg/CRmgTemplate.h"
+#include "../lib/rmg/CRmgTemplatePackStorage.h"
 #include "../lib/rmg/CRmgTemplateStorage.h"
 #include "../lib/rmg/Functions.h"
 
@@ -48,6 +49,7 @@ void addRandomMapOptions(QCommandLineParser & parser)
 	parser.addOptions({
 		{"generate", QCoreApplication::translate("main", "Generate a random map and save it to <file> (no window)."), "file"},
 		{"template", QCoreApplication::translate("main", "Random map template (id, name, or substring)."), "text"},
+		{"template-pack", QCoreApplication::translate("main", "Random map template pack (id, name, or substring)."), "text"},
 		{"width", QCoreApplication::translate("main", "Map width in tiles. Must be given together with --height."), "n"},
 		{"height", QCoreApplication::translate("main", "Map height in tiles. Must be given together with --width."), "n"},
 		{"levels", QCoreApplication::translate("main", "Number of map levels."), "n"},
@@ -110,6 +112,7 @@ struct RandomMapRequest
 {
 	QString outputPath;
 	std::optional<QString> templateQuery;
+	std::optional<QString> templatePackQuery;
 	std::optional<int> width;
 	std::optional<int> height;
 	std::optional<int> levels;
@@ -198,6 +201,23 @@ std::string formatWaterAllowed(const std::set<EWaterContent::EWaterContent> & al
 	return result;
 }
 
+/// "2-4, 6" for {2, 3, 4, 6}
+std::string formatNumbers(const std::set<int> & numbers)
+{
+	std::string result;
+	for(auto it = numbers.begin(); it != numbers.end();)
+	{
+		const int first = *it;
+		int last = first;
+		while(++it != numbers.end() && *it == last + 1)
+			last = *it;
+		if(!result.empty())
+			result += ", ";
+		result += first == last ? std::to_string(first) : std::to_string(first) + "-" + std::to_string(last);
+	}
+	return result;
+}
+
 std::vector<const CRmgTemplate *> findTemplates(const QString & query)
 {
 	std::vector<const CRmgTemplate *> exactId;
@@ -222,6 +242,50 @@ std::vector<const CRmgTemplate *> findTemplates(const QString & query)
 	if(!exactName.empty())
 		return exactName;
 	return substring;
+}
+
+std::vector<const CRmgTemplatePack *> findPacks(const QString & query)
+{
+	std::vector<const CRmgTemplatePack *> exactId;
+	std::vector<const CRmgTemplatePack *> exactName;
+	std::vector<const CRmgTemplatePack *> substring;
+	const auto queryStd = query.toStdString();
+
+	for(const auto * pack : LIBRARY->templatePackh->getPacks())
+	{
+		const QString id = QString::fromStdString(pack->getId());
+		const QString name = QString::fromStdString(pack->getNameTranslated());
+		if(pack->getId() == queryStd)
+			exactId.push_back(pack);
+		if(name.compare(query, Qt::CaseInsensitive) == 0)
+			exactName.push_back(pack);
+		if(id.contains(query, Qt::CaseInsensitive) || name.contains(query, Qt::CaseInsensitive))
+			substring.push_back(pack);
+	}
+
+	if(!exactId.empty())
+		return exactId;
+	if(!exactName.empty())
+		return exactName;
+	return substring;
+}
+
+std::string joinPackIds(const std::vector<const CRmgTemplatePack *> & packs)
+{
+	std::vector<std::string> ids;
+	ids.reserve(packs.size());
+	for(const auto * pack : packs)
+		ids.push_back(pack->getId());
+	std::sort(ids.begin(), ids.end());
+
+	std::string result;
+	for(const auto & id : ids)
+	{
+		if(!result.empty())
+			result += ", ";
+		result += id;
+	}
+	return result;
 }
 
 std::string joinTemplateIds(const std::vector<const CRmgTemplate *> & templates)
@@ -310,8 +374,12 @@ int parseRequest(const QCommandLineParser & parser, RandomMapRequest & request)
 		return failArgs(error);
 
 	request.seed = seed.value_or(static_cast<int>(std::time(nullptr)));
+	if(parser.isSet("template") && parser.isSet("template-pack"))
+		return failArgs("--template-pack cannot be combined with --template");
 	if(parser.isSet("template"))
 		request.templateQuery = parser.value("template");
+	if(parser.isSet("template-pack"))
+		request.templatePackQuery = parser.value("template-pack");
 	request.singleThread = parser.isSet("single-thread");
 
 	parseDumpStages(parser, request);
@@ -336,7 +404,25 @@ void applyRequest(CMapGenOptions & options, const RandomMapRequest & request)
 		options.setMonsterStrength(*request.monsters);
 }
 
-/// setMapTemplate silently replaces values the template does not allow; exit code 2 if it replaced one the user gave.
+/// setMapTemplate / setTemplatePack silently replace values the selection does not allow; exit code 2 if it replaced one the user gave.
+int rejectIfSelectionChangedOptions(const CMapGenOptions & options, const std::string & selectionId, const RandomMapRequest & request, const std::string & allowedSize, const std::string & allowedPlayers, const std::string & allowedWater)
+{
+	if(request.width && options.getWidth() != *request.width)
+		return failArgs("Template pack " + selectionId + " does not allow --width " + std::to_string(*request.width) + " (allowed size " + allowedSize + ")");
+	if(request.height && options.getHeight() != *request.height)
+		return failArgs("Template pack " + selectionId + " does not allow --height " + std::to_string(*request.height) + " (allowed size " + allowedSize + ")");
+	if(request.levels && options.getLevels() != *request.levels)
+		return failArgs("Template pack " + selectionId + " does not allow --levels " + std::to_string(*request.levels) + " (allowed size " + allowedSize + ")");
+	if(request.players && options.getHumanOrCpuPlayerCount() != *request.players)
+		return failArgs("Template pack " + selectionId + " does not allow --players " + std::to_string(*request.players) + " (allowed " + allowedPlayers + ")");
+	if(request.computerPlayers && options.getCompOnlyPlayerCount() != *request.computerPlayers)
+		return failArgs("Template pack " + selectionId + " does not allow --computer-players " + std::to_string(*request.computerPlayers) + " (allowed players " + allowedPlayers + ")");
+	if(request.water && options.getWaterContent() != *request.water)
+		return failArgs("Template pack " + selectionId + " does not allow --water (allowed " + allowedWater + ")");
+
+	return 0;
+}
+
 int rejectIfTemplateChangedOptions(const CMapGenOptions & options, const CRmgTemplate & templ, const RandomMapRequest & request)
 {
 	const auto sizeRange = templ.getMapSizes();
@@ -361,6 +447,32 @@ int rejectIfTemplateChangedOptions(const CMapGenOptions & options, const CRmgTem
 /// Exit code 2 when no template fits, else 0.
 int selectTemplate(CMapGenOptions & options, const RandomMapRequest & request)
 {
+	if(request.templatePackQuery)
+	{
+		const auto matches = findPacks(*request.templatePackQuery);
+		if(matches.empty())
+			return failArgs("No template pack matches '" + request.templatePackQuery->toStdString() + "'");
+		if(matches.size() > 1)
+			return failArgs("Template pack '" + request.templatePackQuery->toStdString() + "' is ambiguous; matching ids: " + joinPackIds(matches));
+
+		const auto * pack = matches.front();
+		options.setTemplatePack(pack);
+		if(!options.checkOptions())
+			return failArgs("No member of template pack " + pack->getId() + " matches the requested options");
+
+		std::string allowedSize;
+		for(const auto * templ : pack->getTemplates())
+		{
+			const auto sizeRange = templ->getMapSizes();
+			if(!allowedSize.empty())
+				allowedSize += ", ";
+			allowedSize += formatSize(sizeRange.first) + "-" + formatSize(sizeRange.second);
+		}
+		const std::string allowedPlayers = formatNumbers(options.getAllowedPlayerCounts()) + " at " + formatSize(int3(options.getWidth(), options.getHeight(), options.getLevels()));
+
+		return rejectIfSelectionChangedOptions(options, pack->getId(), request, allowedSize, allowedPlayers, formatWaterAllowed(options.getAllowedWaterContent()));
+	}
+
 	if(!request.templateQuery)
 		return options.getPossibleTemplates().empty() ? failArgs("No template matches the requested options") : 0;
 

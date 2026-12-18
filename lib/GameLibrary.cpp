@@ -41,6 +41,7 @@
 #include "filesystem/CFilesystemLoader.h"
 #include "filesystem/AdapterLoaders.h"
 #include "rmg/CRmgTemplateStorage.h"
+#include "rmg/CRmgTemplatePackStorage.h"
 #include "mapObjectConstructors/CObjectClassesHandler.h"
 #include "mapObjects/ObstacleSetHandler.h"
 #include "mapping/CMapEditManager.h"
@@ -254,6 +255,7 @@ void GameLibrary::initializeLibrary(LibraryLoadContext & context)
 	terviewh = std::make_unique<CTerrainViewPatternConfig>(context.filesystem);
 	createHandler(campaignRegions);
 	createHandler(tplh); //templates need already resolved identifiers (refactor?)
+	createHandler(templatePackh);
 	createHandler(battlefieldsHandler);
 	createHandler(obstacleHandler);
 	createHandler(mapLayerHandler);
