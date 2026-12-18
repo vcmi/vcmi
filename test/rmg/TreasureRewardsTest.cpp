@@ -67,6 +67,22 @@ protected:
 		}
 		return natives;
 	}
+
+	using CreatureLimits = std::vector<std::pair<const CCreature *, ui32>>;
+
+	/// (creature, zoneLimit) of every native creature box forEachCustomReward builds for a zone of `faction`
+	static CreatureLimits nativeCreatureBoxes(const std::vector<std::string> & entryTexts, FactionID faction)
+	{
+		std::vector<JsonNode> entries;
+		for(const auto & text : entryTexts)
+			entries.push_back(entry(text));
+
+		CreatureLimits boxes;
+		TreasureRewards::forEachCustomReward(entries, PandoraBoxTreasures::rewardDefaults(testConfig()), faction, TreasureRewards::nativeCreatures(faction),
+			[&boxes](const TreasureRewards::CustomReward & reward, const CCreature * cre) { boxes.emplace_back(cre, reward.zoneLimit); },
+			[](const TreasureRewards::CustomReward &, const JsonNode &) { ADD_FAILURE() << "native creature entry handled as a plain entry"; });
+		return boxes;
+	}
 };
 
 TEST_F(TreasureRewardsTest, ExperienceOnlyBoxDefaultsToBuiltInPreset)
@@ -426,6 +442,44 @@ TEST_F(TreasureRewardsTest, SeerHutAndPandoraDefaultsAreIndependent)
 	ASSERT_TRUE(pandora.has_value());
 	EXPECT_EQ(pandora->value, static_cast<ui32>(static_cast<ui64>(7000) * testConfig().pandoraMultiplierGold / STEP));
 	EXPECT_EQ(pandora->rarity, PandoraBoxTreasures::GOLD_RARITY);
+}
+
+TEST_F(TreasureRewardsTest, FactionNativeCreaturesEntryReplacesGeneralEntry)
+{
+	/*
+	 * Asserts: a level 1 basic entry limited to a zone faction replaces the general level 1 basic
+	 * entry in zones of that faction, while other factions keep the general entry.
+	 * Pass: Castle gets only pikeman with limit 2, Tower only gremlin with limit 4, Rampart only
+	 * centaur with limit 3.
+	 * Fail: Castle or Tower also get the general entry's box (limits add up), or Rampart loses it.
+	 */
+
+	const std::vector<std::string> entries = {
+		R"({ "rmg" : { "nativeCreatures" : { "level" : 1, "kind" : "basic" }, "rarity" : 9999, "zoneLimit" : 3 } })",
+		R"({ "rmg" : { "nativeCreatures" : { "level" : 1, "kind" : "basic" }, "rarity" : 9999, "zoneLimit" : 2, "zoneFactions" : [ "castle" ] } })",
+		R"({ "rmg" : { "nativeCreatures" : { "level" : 1, "kind" : "basic" }, "rarity" : 9999, "zoneLimit" : 4, "zoneFactions" : [ "tower" ] } })",
+	};
+
+	EXPECT_THAT(nativeCreatureBoxes(entries, FactionID::CASTLE), ElementsAre(Pair(creature("pikeman"), 2u)));
+	EXPECT_THAT(nativeCreatureBoxes(entries, FactionID::TOWER), ElementsAre(Pair(creature("gremlin"), 4u)));
+	EXPECT_THAT(nativeCreatureBoxes(entries, FactionID::RAMPART), ElementsAre(Pair(creature("centaur"), 3u)));
+}
+
+TEST_F(TreasureRewardsTest, FactionNativeCreaturesEntryReplacesOnlyCreaturesItSelects)
+{
+	/*
+	 * Asserts: a Castle level 1 basic entry replaces the general level 1 entry only for the
+	 * creature it selects; the general entry still gives the upgraded level 1 creature.
+	 * Pass: exactly pikeman with limit 2 and halberdier with limit 3.
+	 * Fail: pikeman also gets limit 3, or halberdier is dropped.
+	 */
+
+	const std::vector<std::string> entries = {
+		R"({ "rmg" : { "nativeCreatures" : { "level" : 1 }, "zoneLimit" : 3 } })",
+		R"({ "rmg" : { "nativeCreatures" : { "level" : 1, "kind" : "basic" }, "zoneLimit" : 2, "zoneFactions" : [ "castle" ] } })",
+	};
+
+	EXPECT_THAT(nativeCreatureBoxes(entries, FactionID::CASTLE), UnorderedElementsAre(Pair(creature("pikeman"), 2u), Pair(creature("halberdier"), 3u)));
 }
 
 TEST_F(TreasureRewardsTest, ReadSingleRewardLoadsShortFormAsOneReward)

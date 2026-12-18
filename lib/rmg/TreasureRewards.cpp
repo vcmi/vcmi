@@ -147,6 +147,32 @@ std::vector<const CCreature *> selectNativeCreatures(const CustomReward & reward
 	return selected;
 }
 
+std::vector<ApplicableCustomReward> applicableCustomRewards(const std::vector<JsonNode> & entries, const CustomRewardDefaults & defaults, FactionID zoneFaction, const std::vector<const CCreature *> & natives)
+{
+	std::vector<ApplicableCustomReward> applicable;
+	std::set<const CCreature *> factionCreatures;
+	for(const auto & entry : entries)
+	{
+		auto reward = readCustomReward(entry, defaults);
+		if(!reward)
+			continue;
+		if(!reward->zoneFactions.empty() && !reward->zoneFactions.count(zoneFaction))
+			continue;
+
+		auto creatures = selectNativeCreatures(*reward, natives);
+		if(!reward->zoneFactions.empty())
+			factionCreatures.insert(creatures.begin(), creatures.end());
+		applicable.push_back({*reward, &entry, std::move(creatures)});
+	}
+
+	for(auto & item : applicable)
+	{
+		if(item.reward.zoneFactions.empty())
+			vstd::erase_if(item.creatures, [&factionCreatures](const CCreature * creature) { return factionCreatures.count(creature) != 0; });
+	}
+	return applicable;
+}
+
 std::shared_ptr<CGPandoraBox> loadPandoraBoxOptions(const JsonNode & entry, IGameInfoCallback * cb)
 {
 	JsonNode objectJson;
