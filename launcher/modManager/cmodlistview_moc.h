@@ -105,8 +105,6 @@ public:
 	/// finds translation mod for specified languages. Returns empty string on error
 	QString getTranslationModName(const QString & language);
 
-	bool enableMods(const QStringList & modNames);
-
 	/// finds all already imported Heroes Chronicles mods (if any)
 	QStringList getInstalledChronicles();
 

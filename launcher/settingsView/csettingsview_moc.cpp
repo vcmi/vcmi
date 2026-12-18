@@ -1155,15 +1155,18 @@ void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
 	Settings preferredLanguage = settings.write["general"]["language"];
 	preferredLanguage->String() = selectedLanguage.toStdString();
 
-	bool translationActivated = false;
-	try
+	bool translationActivated = installTranslation || translationMod.isEmpty();
+	if(!translationActivated)
 	{
-		const QStringList modsToEnable = installTranslation || translationMod.isEmpty() ? QStringList{} : QStringList{translationMod};
-		translationActivated = modView->enableMods(modsToEnable);
-	}
-	catch(const std::runtime_error & e)
-	{
-		logGlobal->warn("Could not activate translation mod '%s': %s", translationMod.toStdString(), e.what());
+		try
+		{
+			modView->enableModByName(translationMod);
+			translationActivated = modView->isModEnabled(translationMod);
+		}
+		catch(const std::runtime_error & e)
+		{
+			logGlobal->warn("Could not activate translation mod '%s': %s", translationMod.toStdString(), e.what());
+		}
 	}
 
 	if(!translationActivated)

@@ -1962,16 +1962,6 @@ QString CModListView::getTranslationModName(const QString & language)
 	return QString();
 }
 
-bool CModListView::enableMods(const QStringList & modNames)
-{
-	if(!manager->enableMods(modNames))
-		return false;
-
-	modModel->reloadViewModel();
-	filterModel->reloadFilter();
-	return true;
-}
-
 void CModListView::on_allModsView_doubleClicked(const QModelIndex &index)
 {
 	if(!index.isValid())
