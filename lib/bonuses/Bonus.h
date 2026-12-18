@@ -140,6 +140,11 @@ struct DLL_LINKAGE Bonus : public std::enable_shared_from_this<Bonus>, public Se
 		auto set = hb->duration & BonusDuration::ONE_DAY;
 		return set != 0;
 	}
+	static bool UntilOwnerTurn(const Bonus *hb)
+	{
+		auto set = hb->duration & BonusDuration::UNTIL_OWNER_TURN;
+		return set != 0;
+	}
 	static bool OneWeek(const Bonus *hb)
 	{
 		auto set = hb->duration & BonusDuration::ONE_WEEK;

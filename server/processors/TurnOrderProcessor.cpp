@@ -324,6 +324,10 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 			return;
 		}
 
+		ExpireOwnerTurnBonuses expire;
+		expire.player = which;
+		gameHandler->sendAndApply(expire);
+
 		gameHandler->turnTimerHandler->onPlayerGetTurn(which);
 		gameHandler->activities->addActivity(std::make_shared<TurnStartRoutine>(gameHandler, which, turnPause));
 	};

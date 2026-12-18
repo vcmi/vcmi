@@ -230,6 +230,19 @@ struct DLL_LINKAGE PlayerStartsTurn : public Question
 	}
 };
 
+/// Removes bonuses that last until the start of player's next turn
+struct DLL_LINKAGE ExpireOwnerTurnBonuses : public CPackForClient
+{
+	PlayerColor player;
+
+	void visitTyped(ICPackVisitor & visitor) override;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & player;
+	}
+};
+
 struct DLL_LINKAGE DaysWithoutTown : public CPackForClient
 {
 	PlayerColor player;

@@ -1191,6 +1191,8 @@ local BonusDuration = {
     untilTakingIndirectDamage = 2048,
     ---Expires after the current attack-and-counter sequence resolves.
     untilAfterAttackSequence = 4096,
+    ---Expires at the start of the owner's next turn, or at the end of day if the bearer has no owner.
+    untilOwnerTurn = 8192,
 }
 
 ---Origin classes used by Bonus / BonusDescriptor `sourceType`.
