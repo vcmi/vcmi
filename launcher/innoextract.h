@@ -12,6 +12,13 @@
 class Innoextract : public QObject
 {
 public:
+	enum class InstallerType
+	{
+		Heroes3Complete,
+		HeroesChronicles
+	};
+
+	static QString checkFileMagic(InstallerType installerType, const QString & filename, const QString & filter, const QByteArray & magic, const QString & extension, bool & openFailed);
 	static QString extract(QString installer, QString outDir, std::function<void (float percent)> cb = nullptr);
-	static QString getHashError(QString exeFile, QString binFile, QString exeFileOriginal, QString binFileOriginal);
+	static QString getHashError(InstallerType installerType, const QString & exeFile, const QString & exeFileOriginal, const QString & binFile = {}, const QString & binFileOriginal = {});
 };

@@ -30,7 +30,6 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 	std::unique_ptr<DemoInstaller> demo;
 	ProgressOverlay * demoOverlay = nullptr;
 	bool demoDataActive = false;
-	bool mergedDemoDataActive = false;
 	bool demoDownloadAvailable = false;
 	bool demoAvailabilityCheckStarted = false;
 	bool modPresetAvailable = false;
@@ -95,7 +94,6 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 
 	QVector<ModPreset> modPresets;
 	std::unique_ptr<QButtonGroup> requiredPresetGroup;
-	std::unique_ptr<QButtonGroup> requiredTranslationGroup;
 
 	void modPresetUpdate();
 	bool checkCanInstallPreset(const QString & modID);
@@ -121,8 +119,6 @@ public:
 
     bool needPostCopyCheckExe;
     bool needPostCopyCheckBin;
-
-    QString checkFileMagic(const QString &filename, const QString &filter, const QByteArray &magic, const QString &ext, bool &openFailed) const;
 
 public slots:
 
@@ -164,7 +160,7 @@ private slots:
 	void on_pushButtonDiscord_clicked();
 
 	void on_pushButtonGithub_clicked();
-	void on_pushButtonDocumentation_clicked();
+	void on_pushButtonHomepage_clicked();
 	void on_pushButtonBugreport_clicked();
 
 private:

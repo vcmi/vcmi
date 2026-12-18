@@ -96,8 +96,8 @@ public:
 	/// update mod by name
 	void doUpdateMod(const QString & modName);
 
-	/// open mod dictionary by name
-	void openModDictionary(const QString & modName);
+	/// open mod directory by name
+	void openModDirectory(const QString & modName);
 
 	/// returns true if mod is available in repository and can be installed
 	bool isModAvailable(const QString & modName);
@@ -133,6 +133,7 @@ public:
 
 	static bool isDemoDataPresent();
 	static bool isMergedDemoDataPresent();
+	static bool isAnyDemoDataPresent();
 
 	/// offers player to enable "ignoreSslErrors" setting, returns true if it was enabled
 	bool askToIgnoreSslErrors();
