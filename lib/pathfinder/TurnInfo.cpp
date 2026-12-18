@@ -179,8 +179,10 @@ TurnInfo::TurnInfo(TurnInfoCache * sharedCache, const CGHeroInstance * target, i
 		const auto & bonuses = sharedCache->noTerrainPenalty.getBonusList(target, selector);
 		for (const auto & bonus : *bonuses)
 		{
-			TerrainId affectedTerrain = bonus->subtype.as<TerrainId>();
-			noterrainPenalty.at(affectedTerrain.num) = true;
+			if (bonus->subtype == BonusSubtypeID())
+				std::fill(noterrainPenalty.begin(), noterrainPenalty.end(), true);
+			else
+				noterrainPenalty.at(bonus->subtype.as<TerrainId>().num) = true;
 		}
 
 		const auto allStacksNativeForTerrain = [this](TerrainId terrainId)
