@@ -95,6 +95,12 @@ double CGMarket::getMarketExchangeEffectiveness() const
 	return IMarket::getMarketExchangeEffectiveness();
 }
 
+bool CGMarket::allowsSkillUpgrades() const
+{
+	const auto handler = getMarketHandler();
+	return handler && handler->allowsSkillUpgrades();
+}
+
 const MarketInstanceConstructor * CGMarket::getMarketHandler() const
 {
 	// null if object type was changed to non-market since the save was made, e.g. by mod update

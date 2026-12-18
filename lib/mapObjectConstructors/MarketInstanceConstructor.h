@@ -25,6 +25,7 @@ class MarketInstanceConstructor : public CDefaultObjectTypeHandler<CGMarket>
 	std::vector<GameResID> tradeableResources;
 	/// if set, overrides exchange effectiveness that is normally derived from market efficiency
 	double exchangeEffectiveness = 0;
+	bool skillUpgrades = false;
 
 	void initTypeData(LibraryLoadContext & context, const JsonNode & config) override;
 public:
@@ -39,4 +40,5 @@ public:
 	int getMarketEfficiency() const;
 	const std::vector<GameResID> & getTradeableResources() const;
 	double getMarketExchangeEffectiveness() const;
+	bool allowsSkillUpgrades() const;
 };

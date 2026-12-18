@@ -35,6 +35,7 @@ public:
 	std::vector<TradeItemBuy> availableItemsIds(EMarketMode mode) const override;
 	std::set<EMarketMode> availableModes() const override;
 	double getMarketExchangeEffectiveness() const override;
+	bool allowsSkillUpgrades() const override;
 };
 
 class DLL_LINKAGE CGBlackMarket : public CGMarket

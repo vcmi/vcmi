@@ -121,3 +121,13 @@ See [Secondary skills](Rewardable.md#secondary-skills) description for more deta
     { "noneOf" : ["necromancy"] }
 ]
 ```
+
+## Skill upgrades
+
+If `allowSkillUpgrades` is set to `true`, skills offered in `resource-skill` mode that hero already knows can be upgraded to the next level for the same price, e.g. for HotA Seafaring Academy
+
+```json
+"modes" : ["resource-skill"],
+"allowSkillUpgrades" : true,
+"offer" : ["navigation", "archery", "pathfinding", "logistics"]
+```
