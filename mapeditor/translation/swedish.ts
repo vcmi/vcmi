@@ -1936,7 +1936,7 @@ Vill du göra det nu ?</translation>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="197"/>
         <source>Banned</source>
-        <translation type="unfinished"></translation>
+        <translation>Bannlyst</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="241"/>
@@ -2832,7 +2832,7 @@ Lägg till den i kartans obligatoriska moddar i Karta-&gt;Allmänna inställning
         <location filename="../inspector/questwidget.cpp" line="623"/>
         <location filename="../inspector/segments/questwidget.cpp" line="604"/>
         <source>Empty Quest</source>
-        <translation>Inget äventyr</translation>
+        <translation>Tom Uppdragsvakt</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.cpp" line="506"/>
@@ -2842,7 +2842,7 @@ Lägg till den i kartans obligatoriska moddar i Karta-&gt;Allmänna inställning
     <message>
         <location filename="../inspector/segments/questwidget.cpp" line="599"/>
         <source>Kill enemy: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Döda fienden: %1</translation>
     </message>
 </context>
 <context>
@@ -2855,17 +2855,17 @@ Lägg till den i kartans obligatoriska moddar i Karta-&gt;Allmänna inställning
     <message>
         <location filename="../inspector/questguardwidget.ui" line="47"/>
         <source>First visit</source>
-        <translation type="unfinished"></translation>
+        <translation>Första besöket</translation>
     </message>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="57"/>
         <source>Next visit</source>
-        <translation type="unfinished"></translation>
+        <translation>Nästa besök</translation>
     </message>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="67"/>
         <source>Completed</source>
-        <translation type="unfinished">Slutfört</translation>
+        <translation>Slutförd</translation>
     </message>
     <message>
         <source>Day of week</source>
@@ -2973,17 +2973,17 @@ Lägg till den i kartans obligatoriska moddar i Karta-&gt;Allmänna inställning
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="128"/>
         <source>%1 quest on position %2</source>
-        <translation type="unfinished">%1 äventyr på position %2</translation>
+        <translation>%1 uppdrag på position %2</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="212"/>
         <source>Add reward</source>
-        <translation type="unfinished">Lägg till belöning</translation>
+        <translation>Lägg till belöning</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="212"/>
         <source>Remove reward</source>
-        <translation type="unfinished">Ta bort belöning</translation>
+        <translation>Ta bort belöning</translation>
     </message>
 </context>
 <context>
@@ -3009,17 +3009,17 @@ Lägg till den i kartans obligatoriska moddar i Karta-&gt;Allmänna inställning
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="52"/>
         <source>Add Reward</source>
-        <translation>Lägg till belöning</translation>
+        <translation>Lägg till Belöning</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="59"/>
         <source>Add Quest</source>
-        <translation>Lägg till äventyr</translation>
+        <translation>Lägg till Uppdrag</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="66"/>
         <source>Delete Quest</source>
-        <translation>Radera äventyr</translation>
+        <translation>Radera Uppdrag</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="93"/>
@@ -3034,12 +3034,12 @@ Lägg till den i kartans obligatoriska moddar i Karta-&gt;Allmänna inställning
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="113"/>
         <source>First Visit</source>
-        <translation>Första besöket</translation>
+        <translation>Första Besöket</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="141"/>
         <source>Next Visit</source>
-        <translation>Nästa besök</translation>
+        <translation>Nästa Besök</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="163"/>
@@ -3058,7 +3058,7 @@ Lägg till den i kartans obligatoriska moddar i Karta-&gt;Allmänna inställning
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="19"/>
         <source>Repetable</source>
-        <translation type="unfinished"></translation>
+        <translation>Repeterbar</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="29"/>
@@ -4775,7 +4775,7 @@ Lägg till den i kartans obligatoriska moddar i Karta-&gt;Allmänna inställning
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="469"/>
         <source>One-way portal</source>
-        <translation type="unfinished"></translation>
+        <translation>Envägsportal</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="471"/>
@@ -5692,7 +5692,7 @@ Vakt: %3</translation>
     <message>
         <location filename="../windownewmap.ui" line="358"/>
         <source>Random map</source>
-        <translation>Slumpmässig karta</translation>
+        <translation>Slumpad karta</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="370"/>
@@ -5740,7 +5740,7 @@ Vakt: %3</translation>
         <location filename="../windownewmap.ui" line="620"/>
         <location filename="../windownewmap.ui" line="760"/>
         <source>Random</source>
-        <translation>Slumpmässig</translation>
+        <translation>Slumpad</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="490"/>
@@ -5847,7 +5847,7 @@ Vakt: %3</translation>
     <message>
         <location filename="../windownewmap.ui" line="1049"/>
         <source>Generate random map</source>
-        <translation>Generera slumpmässig karta</translation>
+        <translation>Skapa en slumpad karta</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="1077"/>
@@ -5867,7 +5867,7 @@ Vakt: %3</translation>
     <message>
         <location filename="../windownewmap.cpp" line="311"/>
         <source>No template for parameters specified. Random map cannot be generated.</source>
-        <translation>Ingen mall för angivna parametrar. Slump-genererad karta kan inte genereras.</translation>
+        <translation>Ingen mall för parametrarna har angetts. Det går inte att skapa en slumpad karta.</translation>
     </message>
     <message>
         <location filename="../windownewmap.cpp" line="333"/>
@@ -5920,72 +5920,72 @@ Vakt: %3</translation>
     <message>
         <location filename="../randommapcli.cpp" line="49"/>
         <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
-        <translation type="unfinished"></translation>
+        <translation>Skapa en slumpad karta och spara den i &lt;fil&gt; (inget fönster).</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="50"/>
         <source>Random map template (id, name, or substring).</source>
-        <translation type="unfinished"></translation>
+        <translation>Mall för slumpad karta (id, namn eller delsträng).</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="51"/>
         <source>Map width in tiles. Must be given together with --height.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kartans bredd i rutor. Måste anges tillsammans med --height.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="52"/>
         <source>Map height in tiles. Must be given together with --width.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kartans höjd i rutor. Måste anges tillsammans med --width.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="53"/>
         <source>Number of map levels.</source>
-        <translation type="unfinished"></translation>
+        <translation>Antal kartnivåer.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="54"/>
         <source>Human-or-CPU player count.</source>
-        <translation type="unfinished"></translation>
+        <translation>Antal spelare (människor eller datorer).</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="55"/>
         <source>Computer-only player count.</source>
-        <translation type="unfinished"></translation>
+        <translation>Antal spelare som endast styrs av datorn.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="56"/>
         <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vatteninnehåll: slumpmässigt, inget, normalt, öar. Standardinställning: inget, eller enligt mallens val när vatten krävs.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="57"/>
         <source>Monster strength: random, weak, normal, strong.</source>
-        <translation type="unfinished"></translation>
+        <translation>Monsterstyrka: slumpmässig, svag, normal, stark.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="58"/>
         <source>RNG seed.</source>
-        <translation type="unfinished"></translation>
+        <translation>RNG-frö.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="59"/>
         <source>Run the random map generator on one thread.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kör slumpkartsgeneratorn i en tråd.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="60"/>
         <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
-        <translation type="unfinished"></translation>
+        <translation>Skriv ut ASCII-dumps för hela kartan efter de angivna genereringsstegen (separerade med kommatecken). Okända namn utlöser en varning.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="61"/>
         <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ställ in en loggningsdomän till en viss nivå för detta körningspass (kan upprepas). Format: domän=nivå.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="421"/>
         <source>Generate a random map without opening the editor window.</source>
-        <translation type="unfinished"></translation>
+        <translation>Skapa en slumpad karta utan att öppna redigeringsfönstret.</translation>
     </message>
 </context>
 <context>

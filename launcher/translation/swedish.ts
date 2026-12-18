@@ -945,17 +945,17 @@ Exklusivt helskärmsläge - spelet täcker hela skärmen och använder den valda
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
         <source>On-screen keyboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Skärmtangentbord</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
         <source>Open Android settings to allow the on-screen keyboard while a physical keyboard is connected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Öppna Android-inställningarna för att aktivera skärmtangentbordet när ett fysiskt tangentbord är anslutet.</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="330"/>
         <source>Open keyboard settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Öppna tangentbordsinställningarna</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="402"/>
@@ -1020,7 +1020,7 @@ Exklusivt helskärmsläge - spelet täcker hela skärmen och använder den valda
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1266"/>
         <source>Display mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Visningsläge</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1295"/>
@@ -1051,7 +1051,13 @@ Windowed - the game will run inside a window that covers part of your screen.
 Fullscreen - the game will fill your screen using the desktop resolution.
 
 Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj ett visningsläge för spelet
+
+Fönsterläge - spelet körs i ett fönster som täcker en del av skärmen.
+
+Helskärmsläge - spelet fyller hela skärmen med skrivbordets upplösning.
+
+Exklusivt helskärmsläge - spelet fyller hela skärmen och använder den valda upplösningen.</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1623"/>
@@ -1212,7 +1218,7 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1534"/>
         <source>Fullscreen</source>
-        <translation>Visningsläge</translation>
+        <translation>Helskärm</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="296"/>
@@ -1385,7 +1391,7 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="53"/>
         <source>Data Migration</source>
-        <translation type="unfinished"></translation>
+        <translation>Dataöverföring</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="78"/>
@@ -1450,42 +1456,42 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="831"/>
         <source>Transfer existing VCMI data</source>
-        <translation type="unfinished"></translation>
+        <translation>Överför befintliga VCMI-data</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="844"/>
         <source>VCMI no longer stores its data in the Documents folder, since cloud synchronization services such as OneDrive cause errors when VCMI modifies its files. Existing VCMI data was found in the old location.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI lagrar inte längre sina data i mappen &quot;Dokument&quot;, eftersom molnsynkroniseringstjänster som OneDrive orsakar fel när VCMI ändrar sina filer. Befintliga VCMI-data hittades på den gamla platsen.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="854"/>
         <source>Old location</source>
-        <translation type="unfinished"></translation>
+        <translation>Gammal plats</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="871"/>
         <source>New location</source>
-        <translation type="unfinished"></translation>
+        <translation>Ny plats</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="888"/>
         <source>Move data</source>
-        <translation type="unfinished"></translation>
+        <translation>Flytta data</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="905"/>
         <source>Copy data</source>
-        <translation type="unfinished"></translation>
+        <translation>Kopiera data</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="922"/>
         <source>Start fresh</source>
-        <translation type="unfinished"></translation>
+        <translation>Börja om på nytt</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="929"/>
         <source>Ignores old data and sets up VCMI from scratch. Old data, including saved games, remains in the Documents folder but will not be used.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ignorerar gamla data och konfigurerar VCMI från grunden. Gamla data, inklusive sparade spel, finns kvar i mappen &quot;Dokument&quot; men kommer inte att användas.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="421"/>
@@ -1693,76 +1699,80 @@ Vänligen välj mappen med Heroes III: Complete Edition eller Heroes III: Shadow
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="194"/>
         <source>Downloading Heroes III Demo...</source>
-        <translation>Laddar ner Heroes III demoversion…</translation>
+        <translation>Laddar ner demoversionen av Heroes III...</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="304"/>
         <source>Not available: not enough free space, %1 required.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ej tillgängligt: otillräckligt med ledigt utrymme, %1 krävs.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="307"/>
         <source>Recommended. Moves all data to the new location instantly.</source>
-        <translation type="unfinished"></translation>
+        <translation>Rekommenderad åtgärd: Flyttar alla data till den nya platsen omedelbart.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="308"/>
         <source>Copies all data to the new location. Old data remains in the Documents folder and can be removed manually.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kopierar all data till den nya platsen. Den gamla datan finns kvar i mappen &quot;Dokument&quot; och kan tas bort manuellt.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="313"/>
         <source>Not available: failed to access old location (%1).</source>
-        <translation type="unfinished"></translation>
+        <translation>Ej tillgängligt: det gick inte att komma åt den gamla platsen (%1).</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="326"/>
         <source>Not available: old location is a link to a folder that can not be accessed. Connect the drive with this folder and restart the launcher.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ej tillgängligt: den gamla platsen är en länk till en mapp som inte går att komma åt. Anslut enheten som innehåller mappen och starta om startprogrammet.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="328"/>
         <source>Not available: old and new locations are on different drives.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ej tillgängligt: den gamla och den nya platsen ligger på olika enheter.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="330"/>
         <source>Not available: new location already contains data.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ej tillgängligt: den nya platsen innehåller redan data.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
         <source>Failed to move data</source>
-        <translation type="unfinished"></translation>
+        <translation>Misslyckades att flytta data</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
         <source>Please close all other VCMI windows and try again. Data that was already moved is in the new location, the rest remains in the old one.
 
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Stäng alla andra VCMI-fönster och försök igen. Data som redan har flyttats finns på den nya platsen, resten finns kvar på den gamla.
+
+%1</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="365"/>
         <source>Copying data...</source>
-        <translation type="unfinished"></translation>
+        <translation>Kopierar data...</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
         <source>Failed to copy data</source>
-        <translation type="unfinished"></translation>
+        <translation>Det gick inte att kopiera data</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
         <source>Please make sure that all files in the old location are available and try again. Files that were already copied will not be copied again.
 
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Se till att alla filer på den gamla platsen finns tillgängliga och försök igen. Filer som redan har kopierats kommer inte att kopieras igen.
+
+%1</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="557"/>
         <source>Failed to open file: %1</source>
-        <translation>Kunde inte öppna filen: %1</translation>
+        <translation>Det gick inte att öppna filen: %1</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="577"/>
@@ -2073,7 +2083,7 @@ Bin-filer (%n byte):
     <message>
         <location filename="../languages.cpp" line="30"/>
         <source>Faroese</source>
-        <translation type="unfinished"></translation>
+        <translation>Färöiska</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="31"/>
@@ -2930,23 +2940,23 @@ Efter installationen måste ni ställa in uppskalningsfiltret på x2 eller högr
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="100"/>
         <source>Downloaded file has size %1 instead of %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Den nedladdade filen har storleken %1 istället för %2</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="107"/>
         <source>Downloaded file is damaged</source>
-        <translation type="unfinished"></translation>
+        <translation>Den nedladdade filen är skadad</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="118"/>
         <location filename="../updates/UpdateInstaller.cpp" line="144"/>
         <source>VCMI installation was not found</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI-installationen hittades inte</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="138"/>
         <source>Failed to start the installer</source>
-        <translation type="unfinished"></translation>
+        <translation>Det gick inte att starta installationsprogrammet</translation>
     </message>
 </context>
 <context>
@@ -2988,17 +2998,17 @@ Efter installationen måste ni ställa in uppskalningsfiltret på x2 eller högr
     <message>
         <location filename="../updates/UpdateView.cpp" line="70"/>
         <source>VCMI will download the update, close and install it. Windows may ask for permission to make changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI kommer att ladda ner uppdateringen, stänga programmet och installera den. Windows kan be om tillstånd att göra ändringar.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
         <source>Cancel</source>
-        <translation type="unfinished">Avbryt</translation>
+        <translation>Avbryt</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
         <source>Install Update</source>
-        <translation type="unfinished"></translation>
+        <translation>Installera uppdatering</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="77"/>
@@ -3063,7 +3073,7 @@ Efter installationen måste ni ställa in uppskalningsfiltret på x2 eller högr
     <message>
         <location filename="../updates/UpdateView.cpp" line="124"/>
         <source>Failed to install the update: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Det gick inte att installera uppdateringen: %1</translation>
     </message>
 </context>
 </TS>
