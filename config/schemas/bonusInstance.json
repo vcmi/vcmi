@@ -449,6 +449,21 @@
 		{
 			"if" : {
 				"properties" : {
+					"type" : { "enum" : [ "MAGIC_SCHOOL_SKILL" ] }
+				}
+			},
+			"then" : {
+				"properties" : {
+					"addInfo" : {
+						"type" : "boolean",
+						"description" : "If true, also affects spells cast by creature abilities"
+					}
+				}
+			}
+		},
+		{
+			"if" : {
+				"properties" : {
 					"type" : { "enum" : [ "ENCHANTER" ] }
 				}
 			},

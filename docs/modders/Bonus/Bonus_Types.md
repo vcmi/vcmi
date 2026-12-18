@@ -26,6 +26,7 @@ Changes mastery level of spells of affected heroes and units. Examples are magic
 
 - subtype: school of magic
 - val: level
+- addInfo: optional, `true` - also affects spells cast by creature abilities (like Magic Plains)
 
 ### ON_COMBAT_EVENT
 

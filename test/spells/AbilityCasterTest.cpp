@@ -14,6 +14,7 @@
 #include "mock/mock_spells_Spell.h"
 
 #include "../../lib/spells/AbilityCaster.h"
+#include "../../lib/bonuses/BonusParameters.h"
 
 namespace test
 {
@@ -37,6 +38,27 @@ protected:
 		ON_CALL(actualCaster, getTreeVersion()).WillByDefault(Invoke(&casterBonuses, &BonusBearerMock::getTreeVersion));
 	}
 
+	/// Makes the cast spell a level 1 air spell
+	void setupAirSpell()
+	{
+		EXPECT_CALL(spellMock, getLevel()).WillRepeatedly(Return(1));
+		EXPECT_CALL(spellMock, forEachSchool(_)).WillRepeatedly(Invoke([](const spells::Spell::SchoolCallback & cb)
+		{
+			bool stop = false;
+			cb(SpellSchool::AIR, stop);
+		}));
+		EXPECT_CALL(actualCaster, getAllBonuses(_, _)).Times(AtLeast(1));
+		EXPECT_CALL(actualCaster, getTreeVersion()).Times(AtLeast(0));
+	}
+
+	void addSchoolBonus(SpellSchool school, bool affectsCreatures)
+	{
+		auto bonus = std::make_shared<Bonus>(BonusDuration::ONE_BATTLE, BonusType::MAGIC_SCHOOL_SKILL, BonusSource::OTHER, 2, BonusSourceID(), BonusSubtypeID(school));
+		if(affectsCreatures)
+			bonus->parameters = std::make_shared<BonusParameters>(true);
+		casterBonuses.addNewBonus(bonus);
+	}
+
 	void setupSubject(int skillLevel)
 	{
 		subject = std::make_shared<AbilityCaster>(&actualCaster, skillLevel);
@@ -53,31 +75,30 @@ TEST_F(AbilityCasterTest, NonMagicAbilityIgnoresBonuses)
 
 TEST_F(AbilityCasterTest, MagicAbilityAffectedByGenericBonus)
 {
-	EXPECT_CALL(spellMock, getLevel()).WillRepeatedly(Return(1));
-
-	casterBonuses.addNewBonus(std::make_shared<Bonus>(BonusDuration::ONE_BATTLE, BonusType::MAGIC_SCHOOL_SKILL, BonusSource::OTHER, 2, BonusSourceID(), BonusSubtypeID(SpellSchool::ANY)));
-
-	EXPECT_CALL(actualCaster, getAllBonuses(_, _)).Times(AtLeast(1));
-	EXPECT_CALL(actualCaster, getTreeVersion()).Times(AtLeast(0));
-
+	setupAirSpell();
+	addSchoolBonus(SpellSchool::ANY, true);
 	setupSubject(1);
 
 	EXPECT_EQ(subject->getSpellSchoolLevel(&spellMock), 2);
 }
 
-TEST_F(AbilityCasterTest, MagicAbilityIgnoresSchoolBonus)
+TEST_F(AbilityCasterTest, MagicAbilityAffectedBySchoolBonus)
 {
-	EXPECT_CALL(spellMock, getLevel()).WillRepeatedly(Return(1));
+	setupAirSpell();
+	addSchoolBonus(SpellSchool::AIR, true);
+	setupSubject(1);
 
-	casterBonuses.addNewBonus(std::make_shared<Bonus>(BonusDuration::ONE_BATTLE, BonusType::MAGIC_SCHOOL_SKILL, BonusSource::OTHER, 2, BonusSourceID(), BonusSubtypeID(SpellSchool::AIR)));
+	EXPECT_EQ(subject->getSpellSchoolLevel(&spellMock), 2);
+}
 
-	EXPECT_CALL(actualCaster, getAllBonuses(_, _)).Times(AtLeast(1));
-	EXPECT_CALL(actualCaster, getTreeVersion()).Times(AtLeast(0));
-
+TEST_F(AbilityCasterTest, MagicAbilityIgnoresBonusesForHeroesOnly)
+{
+	setupAirSpell();
+	addSchoolBonus(SpellSchool::ANY, false);
+	addSchoolBonus(SpellSchool::AIR, false);
 	setupSubject(1);
 
 	EXPECT_EQ(subject->getSpellSchoolLevel(&spellMock), 1);
 }
-
 
 }
