@@ -38,14 +38,21 @@ struct HitMapNode
 	HitMapInfo maximumDanger = HitMapInfo::NoThreat;
 	// threat = path.getHeroStrength() * (1 - path.movementCost() / 2.0); danger = path.getHeroStrength()
 	HitMapInfo fastestDanger = HitMapInfo::NoThreat;
-	const CGTownInstance * closestTown = nullptr;
 
 	void reset()
 	{
 		maximumDanger = HitMapInfo::NoThreat;
 		fastestDanger = HitMapInfo::NoThreat;
-		closestTown = nullptr;
 	}
+};
+
+class DangerHitMapAnalyzer;
+
+/// Threats on every tile as seen by one AI player. One instance is shared by all players, see NullkillerSharedState
+struct HitMap
+{
+	boost::multi_array<HitMapNode, 3> nodes; ///< [w][h][level]
+	const DangerHitMapAnalyzer * owner = nullptr; ///< analyzer whose threats the nodes hold
 };
 
 struct EnemyHeroAccessibleObject
@@ -59,10 +66,11 @@ struct EnemyHeroAccessibleObject
 	}
 };
 
-class DangerHitMapAnalyzer
+class DangerHitMapAnalyzer : boost::noncopyable
 {
 private:
-	boost::multi_array<HitMapNode, 3> hitMap;
+	/// Town that is closest to each tile, [w][h][level]
+	boost::multi_array<const CGTownInstance *, 3> closestTowns;
 	tbb::concurrent_vector<EnemyHeroAccessibleObject> enemyHeroAccessibleObjects;
 	bool hitMapUpToDate = false;
 	bool tileOwnersUpToDate = false;
@@ -70,8 +78,11 @@ private:
 	std::map<ObjectInstanceID, std::vector<HitMapInfo>> townThreats;
 	std::map<int3, HitMapNode> approachingThreats; ///< threats of other heroes to tiles that enemy heroes stand on
 
+	HitMap & sharedHitMap() const;
+
 public:
 	DangerHitMapAnalyzer(const Nullkiller * aiNk) :aiNk(aiNk) {}
+	~DangerHitMapAnalyzer();
 
 	void updateHitMap();
 	void calculateTileOwners();
@@ -82,7 +93,8 @@ public:
 	const HitMapNode & getApproachingThreat(const int3 & tile) const;
 	std::set<const CGObjectInstance *> getOneTurnAccessibleObjects(const CGHeroInstance * enemy) const;
 	void resetHitmap() {hitMapUpToDate = false;}
-	bool isHitMapUpToDate() const { return hitMapUpToDate; }
+	/// False also when the shared hit map was recomputed for another AI player since the last update
+	bool isHitMapUpToDate() const;
 	void resetTileOwners() { tileOwnersUpToDate = false; }
 	bool isTileOwnersUpToDate() const { return tileOwnersUpToDate; }
 	PlayerColor getTileOwner(const int3 & tile) const;

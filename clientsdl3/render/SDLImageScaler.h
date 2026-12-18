@@ -22,13 +22,24 @@ struct SDLImageMargins
 	int bottom = 0;
 };
 
+/// Which pixels count as transparent border to cut away
+enum class EImageCropping
+{
+	NONE,
+	/// pixels of palette index 0, or with zero alpha. A palette may still make other indices visible later
+	TRANSPARENT,
+	/// also pixels whose color in the current palette is transparent. Only for images whose palette never changes afterwards
+	TRANSPARENT_IN_CURRENT_PALETTE
+};
+
 class SDLImageOptimizer : boost::noncopyable
 {
 	SDL_Surface * surf = nullptr;
 	SDL_Surface * output = nullptr;
 	Rect virtualDimensions = Rect(0,0,0,0);
+	EImageCropping cropping;
 public:
-	SDLImageOptimizer(SDL_Surface * surf, const Rect & virtualDimensions);
+	SDLImageOptimizer(SDL_Surface * surf, const Rect & virtualDimensions, EImageCropping cropping = EImageCropping::TRANSPARENT);
 
 	/// The cut may reach below the surface to keep its height a multiple of heightMultiple, with transparent rows. Its top edge is a multiple of heightMultiple as well
 	void optimizeSurface(SDL_Surface * formatSourceSurface, const SDLImageMargins & keep = SDLImageMargins(), int heightMultiple = 1);
@@ -53,7 +64,7 @@ class SDLImageScaler : boost::noncopyable
 
 public:
 	SDLImageScaler(SDL_Surface * surf);
-	SDLImageScaler(SDL_Surface * surf, const Rect & virtualDimensions, bool optimizeImage);
+	SDLImageScaler(SDL_Surface * surf, const Rect & virtualDimensions, EImageCropping cropping);
 	~SDLImageScaler();
 
 	/// Performs upscaling or downscaling to a requested dimensions

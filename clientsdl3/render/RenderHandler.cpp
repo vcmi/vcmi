@@ -96,39 +96,22 @@ std::shared_ptr<CDefFile> RenderHandler::getAnimationFile(const AnimationPath & 
 {
 	AnimationPath actualPath = boost::starts_with(path.getName(), "SPRITES") ? path : path.addPrefix("SPRITES/");
 
-	{
-		std::lock_guard lock(animationCacheMutex);
-		auto it = animationFiles.find(actualPath);
-
-		if (it != animationFiles.end())
-		{
-			auto locked = it->second.lock();
-			if (locked)
-			{
-				retainedAssets.store(actualPath, locked);
-				return locked;
-			}
-		}
-	}
-
 	if (!CResourceHandler::get()->existsResource(actualPath))
 		return nullptr;
 
-	auto result = std::make_shared<CDefFile>(actualPath);
-
-	auto entries = result->getEntries();
-	
+	auto result = animationFiles.getOrCreate(actualPath, [this, &actualPath]()
 	{
-		std::lock_guard lock(animationCacheMutex);
-		for(const auto& entry : entries)
-			for(size_t i = 0; i < entry.second; ++i)
-				animationSpriteDefs[actualPath][entry.first][i] = {result->getName(i, entry.first), result->getFrameInfo(i, entry.first)};
+		auto created = std::make_shared<CDefFile>(actualPath);
 
-		animationFiles[actualPath] = result;
-	}
+		std::lock_guard lock(animationCacheMutex);
+		for(const auto & entry : created->getEntries())
+			for(size_t i = 0; i < entry.second; ++i)
+				animationSpriteDefs[actualPath][entry.first][i] = {created->getName(i, entry.first), created->getFrameInfo(i, entry.first)};
+
+		return created;
+	});
 
 	retainedAssets.store(actualPath, result);
-	
 	return result;
 }
 
@@ -300,25 +283,24 @@ ImageLocator RenderHandler::getLocatorForAnimationFrame(const AnimationPath & pa
 
 std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLocator & locator)
 {
+	auto result = imageFiles.getOrCreate(locator, [this, &locator]()
 	{
-		std::lock_guard lock(imageCacheMutex);
-		auto it = imageFiles.find(locator);
-		if (it != imageFiles.end())
-		{
-			auto locked = it->second.lock();
-			if (locked)
-			{
-				retainedAssets.store(locator, locked);
-				return locked;
-			}
-		}
-	}
+		return std::make_shared<ScalableImageShared>(locator, loadDecodedImage(locator));
+	});
 
-	auto sdlImage = loadImageFromFileUncached(locator);
-	auto scaledImage = std::make_shared<ScalableImageShared>(locator, sdlImage);
+	retainedAssets.store(locator, result);
+	return result;
+}
 
-	storeCachedImage(locator, scaledImage);
-	return scaledImage;
+std::shared_ptr<ISharedImage> RenderHandler::loadDecodedImage(const ImageLocator & locator)
+{
+	// fields unused by loadImageFromFileUncached() are reset, so that all layers of a sprite get the same key
+	SharedImageLocator key = locator;
+	key.layer = EImageBlitMode::OPAQUE;
+	key.generateShadow.reset();
+	key.generateOverlay.reset();
+
+	return decodedImages.getOrCreate(key, [this, &locator](){ return loadImageFromFileUncached(locator); });
 }
 
 std::shared_ptr<ISharedImage> RenderHandler::loadImageFromFileUncached(const ImageLocator & locator)
@@ -393,14 +375,6 @@ void RenderHandler::preloadPaletteShiftedFrames()
 		paletteShiftedFrames.insert(paletteShiftedFrames.end(), tile.begin(), tile.end());
 }
 
-void RenderHandler::storeCachedImage(const ImageLocator & locator, std::shared_ptr<ScalableImageShared> image)
-{
-	{
-		std::lock_guard lock(imageCacheMutex);
-		imageFiles[locator] = image;
-	}
-	retainedAssets.store(locator, image);
-}
 
 std::shared_ptr<SDLImageShared> RenderHandler::loadScaledImage(const ImageLocator & locator)
 {
@@ -578,6 +552,17 @@ std::shared_ptr<CanvasImage> RenderHandler::createImage(const Point & size, Canv
 	return std::make_shared<CanvasImage>(size, scalingPolicy);
 }
 
+std::shared_ptr<IImage> RenderHandler::createUpscalableImage(const std::shared_ptr<CanvasImage> & source, EImageBlitMode mode)
+{
+	auto baseImage = source->toSharedImage();
+	baseImage->setAsyncUpscale(false); // composed images are usually shown right away, a stand-in would flicker
+
+	SharedImageLocator locator;
+	locator.layer = mode;
+
+	return std::make_shared<ScalableImageShared>(locator, baseImage)->createImageReference();
+}
+
 std::shared_ptr<CAnimation> RenderHandler::loadAnimation(const AnimationPath & path, EImageBlitMode mode)
 {
 	std::lock_guard lock(animationLayoutMutex);
@@ -697,6 +682,7 @@ void RenderHandler::onLibraryUnloading()
 	animationLayoutModes.clear();
 	animationLayoutVariants.clear();
 	imageFiles.clear();
+	decodedImages.clear();
 	retainedAssets.clear();
 	fonts.clear();
 	paletteShiftedFrames.clear();
