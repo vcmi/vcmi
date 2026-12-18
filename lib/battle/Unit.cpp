@@ -13,6 +13,7 @@
 
 #include "../CCreatureHandler.h"
 #include "../GameLibrary.h"
+#include "../IGameSettings.h"
 #include "../texts/CGeneralTextHandler.h"
 #include "../bonuses/BonusParameters.h"
 #include "../serializer/JsonDeserializer.h"
@@ -291,10 +292,11 @@ MetaString Unit::formatGeneralMessage(const int32_t baseTextId) const
 
 int Unit::getRawSurrenderCost() const
 {
-	//we pay for army-slot stacks and for war machines (ballista, ammo cart, first aid tent);
+	//we pay for army-slot stacks and, unless disabled, for war machines (ballista, ammo cart, first aid tent);
 	//summoned creatures and the free siege catapult are not paid for
 	//temporarily resurrected creatures (e.g. by First Aid Tent or a temporary resurrection spell) will vanish after combat and must not be paid for
-	if(unitSlot().validSlot() || (unitSlot() == SlotID::WAR_MACHINES_SLOT && !isCatapult()))
+	bool payForWarMachines = LIBRARY->engineSettings()->getBoolean(EGameSettings::COMBAT_SURRENDER_COST_INCLUDES_WAR_MACHINES);
+	if(unitSlot().validSlot() || (payForWarMachines && unitSlot() == SlotID::WAR_MACHINES_SLOT && !isCatapult()))
 	{
 		int32_t permanentCount = getCount() - getResurrected();
 		vstd::amax(permanentCount, 0);
