@@ -1006,7 +1006,7 @@ void GameStatePackVisitor::visitPutArtifact(PutArtifact & pack)
 
 void GameStatePackVisitor::visitBulkEraseArtifacts(BulkEraseArtifacts & pack)
 {
-	const auto artSet = gs.getArtSet(pack.artHolder);
+	const auto artSet = gs.getArtSet(ArtifactLocation(pack.artHolder, pack.creature));
 	assert(artSet);
 
 	std::sort(pack.posPack.begin(), pack.posPack.end(), [](const ArtifactPosition & slot0, const ArtifactPosition & slot1) -> bool
@@ -1024,6 +1024,7 @@ void GameStatePackVisitor::visitBulkEraseArtifacts(BulkEraseArtifacts & pack)
 			logGlobal->debug("Erasing locked artifact: %s", artifact->getType()->getNameTranslated());
 			DisassembledArtifact dis;
 			dis.al.artHolder = pack.artHolder;
+			dis.al.creature = pack.creature;
 
 			for(auto & slotInfoWorn : artSet->artifactsWorn)
 			{
