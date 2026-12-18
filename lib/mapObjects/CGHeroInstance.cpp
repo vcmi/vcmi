@@ -501,6 +501,13 @@ void CGHeroInstance::initHero(IGameRandomizer & gameRandomizer, bool isFake)
 	else if(exp == UNINITIALIZED_EXPERIENCE)
 	{
 		initExp(gameRandomizer.getDefault());
+
+		// starting skills that grant levels add their experience, but the level-up itself happens on next experience gain
+		int grantedLevels = 0;
+		for(const auto & [skill, mastery] : secSkills)
+			if(skill != SecondarySkill::NONE && skill.toSkill()->grantsLevelUp())
+				grantedLevels += mastery;
+		exp += experienceToGainLevels(grantedLevels);
 	}
 	else
 	{
