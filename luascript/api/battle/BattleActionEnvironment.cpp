@@ -68,6 +68,12 @@ void BattleActionEnvironmentProxy::registerMethods(MethodRegistrar & R)
 	R.method<&IBattleActionEnvironment::triggerObstaclesUnder>("triggerObstaclesUnder",
 		{{"unit", "Unit whose hexes are checked."}}, {},
 		"Triggers the obstacles on the hexes the unit occupies.");
+	R.method<&IBattleActionEnvironment::useShots>("useShots",
+		{
+			{"unit",   "Unit that spends the shots."},
+			{"amount", "Number of shots to spend."}
+		}, {},
+		"Spends shots of the unit. Does nothing if the unit has unlimited ammunition, such as from an Ammo Cart.");
 	R.function<&BattleActionEnvironmentProxy::rngInt>("rngInt",
 		{
 			{"low",  "Inclusive lower bound."},

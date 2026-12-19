@@ -53,6 +53,13 @@ Triggers the obstacles on the hexes the unit occupies.
 
 - param `unit`: [`Unit`](Unit.md) — Unit whose hexes are checked.
 
+### useShots
+
+Spends shots of the unit. Does nothing if the unit has unlimited ammunition, such as from an Ammo Cart.
+
+- param `unit`: [`Unit`](Unit.md) — Unit that spends the shots.
+- param `amount`: `integer` — Number of shots to spend.
+
 ### rngInt
 
 Returns a random integer from the random generator of the server.

@@ -3545,14 +3545,23 @@ bool CGameHandler::buySecSkill(const IMarket *m, const CGHeroInstance *h, Second
 	if (!h)
 		COMPLAIN_RET("You need hero to buy a skill!");
 
-	if (h->getSecSkillLevel(SecondarySkill(skill)))
-		COMPLAIN_RET("Hero already know this skill");
+	int currentLevel = h->getSecSkillLevel(skill);
+	if (currentLevel)
+	{
+		if (!m->allowsSkillUpgrades())
+			COMPLAIN_RET("Hero already know this skill");
 
-	if (!h->canLearnSkill())
-		COMPLAIN_RET("Hero can't learn any more skills");
+		if (currentLevel >= MasteryLevel::EXPERT)
+			COMPLAIN_RET("Hero already has this skill at maximum level");
+	}
+	else
+	{
+		if (!h->canLearnSkill())
+			COMPLAIN_RET("Hero can't learn any more skills");
 
-	if (!h->canLearnSkill(skill))
-		COMPLAIN_RET("The hero can't learn this skill!");
+		if (!h->canLearnSkill(skill))
+			COMPLAIN_RET("The hero can't learn this skill!");
+	}
 
 	if (!vstd::contains(m->availableItemsIds(EMarketMode::RESOURCE_SKILL), skill))
 		COMPLAIN_RET("That skill is unavailable!");
@@ -3564,7 +3573,7 @@ bool CGameHandler::buySecSkill(const IMarket *m, const CGHeroInstance *h, Second
 
 	giveResource(h->tempOwner, EGameResID::GOLD, -goldCost);
 
-	changeSecSkill(h, skill, 1, ChangeValueMode::ABSOLUTE);
+	changeSecSkill(h, skill, currentLevel + 1, ChangeValueMode::ABSOLUTE);
 	return true;
 }
 

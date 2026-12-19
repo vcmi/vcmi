@@ -206,6 +206,7 @@ void CGameStateCampaign::trimCrossoverHeroesParameters(vstd::RNG & randomGenerat
 	{
 		hero.hero->removeBonusesRecursive(CSelector(Bonus::OneDay)
 			.Or(CSelector(Bonus::OneWeek))
+			.Or(CSelector(Bonus::UntilOwnerTurn))
 			.Or(CSelector(Bonus::NTurns))
 			.Or(CSelector(Bonus::NDays))
 			.Or(CSelector(Bonus::OneBattle)));

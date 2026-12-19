@@ -40,6 +40,10 @@
 			"type" : "array",
 			"items" : { "type" : "string" }
 		},
+		"allowSkillUpgrades" : {
+			"description" : "If set, skills offered in resource-skill mode can also be upgraded to the next level, not only learned",
+			"type" : "boolean"
+		},
 		"offer" : {
 			"type" : "array"
 		},

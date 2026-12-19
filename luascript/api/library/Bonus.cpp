@@ -95,6 +95,7 @@ std::vector<BonusDuration::BonusDuration> BonusProxy::getDuration(const Bonus & 
 		BonusDuration::UNTIL_OWN_ATTACK,
 		BonusDuration::UNTIL_TAKING_INDIRECT_DAMAGE,
 		BonusDuration::UNTIL_AFTER_ATTACK_SEQUENCE,
+		BonusDuration::UNTIL_OWNER_TURN,
 	};
 	std::vector<BonusDuration::BonusDuration> result;
 	for (auto d : all)

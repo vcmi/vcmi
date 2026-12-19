@@ -241,6 +241,10 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const std::string & 
 			// spell can be cast without spellbook
 			var = BonusParameters(value.Bool());
 			break;
+		case BonusType::MAGIC_SCHOOL_SKILL:
+			// also affects spells cast by creature abilities
+			var = BonusParameters(value.Bool());
+			break;
 		case BonusType::BATTLE_EVENT_TRIGGER:
 		{
 			// the whole addInfo is the script payload - which script runs is the bonus subtype

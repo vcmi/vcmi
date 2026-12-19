@@ -93,7 +93,7 @@ public:
 	bool isBallista() const;
 	bool isFirstAidTent() const;
 	bool isAmmoCart() const;
-	/// Level of a spell that the unit casts through an ability of the given level, raised by Magic Plains
+	/// Level of a spell that the unit casts through an ability of the given level, raised by magic terrains
 	int32_t getAbilitySpellLevel(int32_t abilityLevel, const spells::Spell * spell) const;
 	virtual bool isValidTarget(bool allowDead = false) const = 0; //non-turret non-ghost stacks (can be attacked or be object of magic effect)
 

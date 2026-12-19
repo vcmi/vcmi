@@ -28,13 +28,8 @@ AbilityCaster::~AbilityCaster() = default;
 
 int32_t AbilityCaster::getSpellSchoolLevel(const Spell * spell, SpellSchool * outSelectedSchool) const
 {
-	auto skill = baseSpellLevel;
 	const auto * unit = dynamic_cast<const battle::Unit*>(actualCaster);
-
-	if(spell->getLevel() > 0)
-	{
-		vstd::amax(skill, unit->valOfBonuses(BonusType::MAGIC_SCHOOL_SKILL, BonusSubtypeID(SpellSchool::ANY)));
-	}
+	auto skill = unit->getAbilitySpellLevel(baseSpellLevel, spell);
 
 	vstd::amax(skill, 0);
 	vstd::amin(skill, 3);

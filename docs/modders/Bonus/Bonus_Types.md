@@ -26,6 +26,7 @@ Changes mastery level of spells of affected heroes and units. Examples are magic
 
 - subtype: school of magic
 - val: level
+- addInfo: optional, `true` - also affects spells cast by creature abilities (like Magic Plains)
 
 ### ON_COMBAT_EVENT
 
@@ -153,11 +154,9 @@ Allows flying movement for affected heroes
 
 ### NO_TERRAIN_PENALTY
 
-Eliminates terrain penalty on certain terrain types for affected heroes (Nomads ability).
+Eliminates terrain penalty on certain terrain types for affected heroes (Nomads ability), same as having army native to that terrain.
 
-Note: to eliminate all terrain penalties see [ROUGH_TERRAIN_DISCOUNT](#rough_terrain_discount) bonus
-
-- subtype: type of terrain, eg `sand`
+- subtype: type of terrain, eg `sand`. If not set, affects all terrains
 
 ### TERRAIN_NATIVE
 

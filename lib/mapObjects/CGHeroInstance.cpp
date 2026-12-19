@@ -501,6 +501,13 @@ void CGHeroInstance::initHero(IGameRandomizer & gameRandomizer, bool isFake)
 	else if(exp == UNINITIALIZED_EXPERIENCE)
 	{
 		initExp(gameRandomizer.getDefault());
+
+		// starting skills that grant levels add their experience, but the level-up itself happens on next experience gain
+		int grantedLevels = 0;
+		for(const auto & [skill, mastery] : secSkills)
+			if(skill != SecondarySkill::NONE && skill.toSkill()->grantsLevelUp())
+				grantedLevels += mastery;
+		exp += experienceToGainLevels(grantedLevels);
 	}
 	else
 	{
@@ -1635,11 +1642,13 @@ bool CGHeroInstance::gainsLevel() const
 
 TExpType CGHeroInstance::experienceToGainLevels(ui32 levels) const
 {
-	const ui32 targetLevel = std::min(level + levels, cb->getHeroLevelLimit());
-	if(targetLevel <= level)
+	// with level-ups still pending, experience is already past the current level
+	const ui32 currentLevel = std::max(level, LIBRARY->heroh->level(exp));
+	const ui32 targetLevel = std::min(currentLevel + levels, cb->getHeroLevelLimit());
+	if(targetLevel <= currentLevel)
 		return 0;
 
-	return LIBRARY->heroh->reqExp(targetLevel) - LIBRARY->heroh->reqExp(level);
+	return LIBRARY->heroh->reqExp(targetLevel) - LIBRARY->heroh->reqExp(currentLevel);
 }
 
 void CGHeroInstance::levelUp()
