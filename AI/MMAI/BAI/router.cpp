@@ -58,7 +58,7 @@ namespace
 		{
 			JsonValidator validator;
 			const auto & schema = validator.getSchema("vcmi:mmaiSettings");
-			JsonUtils::maximize(json, schema);
+			JsonUtils::maximize(json, "vcmi:mmaiSettings");
 			validator.validate(json, schema, "mmai");
 
 			const auto shootWeightOverride = MMAIShootActionWeight();

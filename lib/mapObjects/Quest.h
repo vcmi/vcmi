@@ -250,6 +250,8 @@ public:
 
 	/// Remembers the name and portrait of the hero a "be a specific hero" mission asks for, as placed on the map
 	void resolveRequiredHero(const CMap & map);
+	/// Sets up the quest of a border guard or gate loaded from a pre-QUEST_REWORK save
+	void restoreLegacyKeyGuardQuest();
 
 	template <typename Handler> void serialize(Handler & h)
 	{
@@ -374,17 +376,15 @@ protected:
 };
 
 /// Reads the pre-QUEST_REWORK CGBorderGuard/CGBorderGate byte layout
-/// (a Quest pointer followed by the CGObjectInstance base) into a quest source,
-/// synthesising the requiredKeys limiter from the object's colour subID.
+/// (a Quest pointer followed by the CGObjectInstance base) into a quest source
+/// and rebuilds its quest from the object type.
 template<typename Handler>
 void loadLegacyBorderGuard(Handler & h, QuestSource & object)
 {
-	std::shared_ptr<Quest> quest;
-	h & quest;
+	std::shared_ptr<Quest> legacyQuest; // always empty, 1.7 border guards kept all their logic in code
+	h & legacyQuest;
 	h & static_cast<CGObjectInstance&>(object);
-	Quest & dst = object.addQuest();
-	dst = *quest;
-	dst.mission.requiredKeys.push_back(object.subID);
+	object.restoreLegacyKeyGuardQuest();
 }
 
 /// Key/toll gate: stays in place, passable for a player once its limiter is met

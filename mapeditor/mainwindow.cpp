@@ -1842,10 +1842,10 @@ void EditorMainWindow::on_actionLock_triggered()
 	{
 		if(controller.scene(mapLevel)->selectionObjectsView.getSelection().empty())
 		{
-			for(auto obj : controller.map()->objects)
+			for(auto * obj : controller.map()->getObjects())
 			{
-				controller.scene(mapLevel)->selectionObjectsView.setLockObject(obj.get(), true);
-				controller.scene(mapLevel)->objectsView.setLockObject(obj.get(), true);
+				controller.scene(mapLevel)->selectionObjectsView.setLockObject(obj, true);
+				controller.scene(mapLevel)->objectsView.setLockObject(obj, true);
 			}
 		}
 		else
