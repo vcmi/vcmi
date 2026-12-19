@@ -679,7 +679,8 @@ void CLevelWindow::answer(ui32 selection)
 
 void CLevelWindow::close()
 {
-	if(!selectionSubmitted && !skills.empty())
+	// even with no skill to offer the server waits for the answer
+	if(questionID.hasValue() && !selectionSubmitted)
 		return;
 
 	CWindowObject::close();

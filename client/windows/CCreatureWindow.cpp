@@ -928,7 +928,8 @@ void CStackWindow::answer(ui32 selection)
 
 void CStackWindow::close()
 {
-	if(!selectionSubmitted && info->levelupInfo && !info->levelupInfo->skills.empty())
+	// even with no skill to offer the server waits for the answer
+	if(questionID.hasValue() && !selectionSubmitted)
 		return;
 
 	CWindowObject::close();
