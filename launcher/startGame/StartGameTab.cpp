@@ -145,12 +145,12 @@ void StartGameTab::refreshPresets()
 
 void StartGameTab::refreshGameData()
 {
-	bool demoDataPresent = CModListView::isDemoDataPresent();
-	bool mergedDemoDataPresent = CModListView::isMergedDemoDataPresent();
+	const bool demoDataPresent = CModListView::isDemoDataPresent();
+	const bool mergedDemoDataPresent = CModListView::isMergedDemoDataPresent();
 	const bool anyDemoDataPresent = demoDataPresent || mergedDemoDataPresent;
 
 	ui->buttonInstallGame->setVisible(anyDemoDataPresent);
-	ui->buttonDemoDataHelp->setVisible(anyDemoDataPresent);
+	ui->buttonGameDataHelp->setVisible(anyDemoDataPresent);
 #ifdef ENABLE_EDITOR
 	ui->buttonGameEditor->setEnabled(!demoDataPresent);
 #endif
@@ -516,7 +516,7 @@ void StartGameTab::on_buttonUpdateMods_clicked()
 		Helper::getMainWindow()->getModView()->doUpdateMod(modName);
 }
 
-void StartGameTab::on_buttonDemoDataHelp_clicked()
+void StartGameTab::on_buttonGameDataHelp_clicked()
 {
 	if(CModListView::isMergedDemoDataPresent())
 	{

@@ -76,7 +76,7 @@ QToolButton#buttonPresetManage {
 }
 QPushButton#buttonUpdateModsHelp,
 QPushButton#buttonHelpImportFiles,
-QPushButton#buttonDemoDataHelp,
+QPushButton#buttonGameDataHelp,
 QPushButton#buttonInstallTranslationHelp,
 QPushButton#buttonActivateTranslationHelp,
 QPushButton#buttonChroniclesHelp,
@@ -98,7 +98,7 @@ QPushButton#buttonUpdateStatusHelp {
 }
 QPushButton#buttonUpdateModsHelp:hover,
 QPushButton#buttonHelpImportFiles:hover,
-QPushButton#buttonDemoDataHelp:hover,
+QPushButton#buttonGameDataHelp:hover,
 QPushButton#buttonInstallTranslationHelp:hover,
 QPushButton#buttonActivateTranslationHelp:hover,
 QPushButton#buttonChroniclesHelp:hover,
@@ -419,7 +419,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                </widget>
               </item>
               <item>
-               <widget class="QPushButton" name="buttonDemoDataHelp">
+               <widget class="QPushButton" name="buttonGameDataHelp">
                 <property name="visible">
                  <bool>false</bool>
                 </property>
