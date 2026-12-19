@@ -50,8 +50,8 @@ namespace JsonUtils
 	 * @note for minimizing data must be valid against given schema
 	 */
 	DLL_LINKAGE void minimize(JsonNode & node, const JsonNode & schema);
-	/// opposed to minimize, adds all missing, required entries that have default value
-	DLL_LINKAGE void maximize(JsonNode & node, const JsonNode & schema);
+	/// opposed to minimize, adds all missing, required entries that have default value and replaces invalid ones with it
+	DLL_LINKAGE void maximize(JsonNode & node, const std::string & schemaName);
 
 	/// detects potential conflicts - json entries present in both nodes
 	/// returns JsonNode that contains list of conflicting keys

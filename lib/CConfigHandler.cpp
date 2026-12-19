@@ -90,7 +90,7 @@ void SettingsStorage::init(const std::string & dataFilename, const std::string &
 	{
 		JsonValidator validator;
 		schema = validator.getSchema(schemaName);
-		JsonUtils::maximize(config, schema);
+		JsonUtils::maximize(config, schemaName);
 		validator.validate(config, schemaName, "settings");
 	}
 }
