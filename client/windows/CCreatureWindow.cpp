@@ -926,10 +926,15 @@ void CStackWindow::answer(ui32 selection)
 		owner->cb->selectionMade(selection, questionID);
 }
 
-void CStackWindow::close()
+bool CStackWindow::awaitsAnswer() const
 {
 	// even with no skill to offer the server waits for the answer
-	if(questionID.hasValue() && !selectionSubmitted)
+	return questionID.hasValue() && !selectionSubmitted;
+}
+
+void CStackWindow::close()
+{
+	if(awaitsAnswer())
 		return;
 
 	CWindowObject::close();
