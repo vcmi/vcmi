@@ -30,7 +30,7 @@ void CursorSoftware::update()
 
 void CursorSoftware::render()
 {
-	Point renderPos = pos - pivot;
+	Point renderPos = pos - pivot * ENGINE->screenHandler().getScalingFactor();
 
 	SDL_Rect destRect;
 	destRect.x = renderPos.x;
