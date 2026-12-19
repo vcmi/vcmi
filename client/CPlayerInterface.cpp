@@ -1881,6 +1881,10 @@ void CPlayerInterface::showShipyardDialogOrProblemPopup(const IShipyard *obj)
 
 void CPlayerInterface::askToAssembleArtifact(const ArtifactLocation &al)
 {
+	// the replayed session is torn down without waiting for the question thread
+	if(GAME->server().isReplayActive())
+		return;
+
 	artifactController->askToAssemble(al, true, true);
 }
 
