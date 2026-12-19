@@ -13,7 +13,30 @@
   <property name="windowTitle">
    <string notr="true"/>
   </property>
+  <property name="styleSheet">
+   <string notr="true">QPushButton#refreshButton,
+QPushButton#updateButton,
+QPushButton#uninstallButton,
+QPushButton#enableButton,
+QPushButton#disableButton,
+QPushButton#installButton {
+ text-align: left;
+ padding-left: 8px;
+}</string>
+  </property>
   <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="leftMargin">
+    <number>8</number>
+   </property>
+   <property name="topMargin">
+    <number>8</number>
+   </property>
+   <property name="rightMargin">
+    <number>8</number>
+   </property>
+   <property name="bottomMargin">
+    <number>8</number>
+   </property>
    <item>
     <layout class="QHBoxLayout" name="horizontalLayout_3" stretch="1,0,0">
      <item>
@@ -27,13 +50,13 @@
        <property name="minimumSize">
         <size>
          <width>0</width>
-         <height>0</height>
+         <height>28</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
          <width>16777215</width>
-         <height>16777215</height>
+         <height>28</height>
         </size>
        </property>
        <property name="text">
@@ -58,7 +81,13 @@
        <property name="maximumSize">
         <size>
          <width>16777215</width>
-         <height>16777215</height>
+         <height>28</height>
+        </size>
+       </property>
+       <property name="minimumSize">
+        <size>
+         <width>0</width>
+         <height>28</height>
         </size>
        </property>
        <property name="currentIndex">
@@ -106,6 +135,28 @@
        </property>
        <property name="text">
         <string>Reload repositories</string>
+       </property>
+       <property name="minimumSize">
+        <size>
+         <width>160</width>
+         <height>28</height>
+        </size>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>16777215</width>
+         <height>28</height>
+        </size>
+       </property>
+       <property name="icon">
+        <iconset>
+         <normaloff>:icons/update-check.png</normaloff>:icons/update-check.png</iconset>
+       </property>
+       <property name="iconSize">
+        <size>
+         <width>24</width>
+         <height>24</height>
+        </size>
        </property>
       </widget>
      </item>
@@ -190,14 +241,14 @@
            <bool>true</bool>
           </property>
           <property name="html">
-           <string notr="true">&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;meta charset=&quot;utf-8&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
+           <string notr="true">&lt;!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd"&gt;
+&lt;html&gt;&lt;head&gt;&lt;meta name="qrichtext" content="1" /&gt;&lt;meta charset="utf-8" /&gt;&lt;style type="text/css"&gt;
 p, li { white-space: pre-wrap; }
 hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: &quot;\2610&quot;; }
-li.checked::marker { content: &quot;\2612&quot;; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'Sans Serif'; font-size:9pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot;-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; font-family:'Ubuntu'; font-size:11pt;&quot;&gt;&lt;br /&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+li.unchecked::marker { content: "\2610"; }
+li.checked::marker { content: "\2612"; }
+&lt;/style&gt;&lt;/head&gt;&lt;body style=" font-family:'Sans Serif'; font-size:9pt; font-weight:400; font-style:normal;"&gt;
+&lt;p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; font-family:'Ubuntu'; font-size:11pt;"&gt;&lt;br /&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
           </property>
           <property name="openExternalLinks">
            <bool>true</bool>
@@ -398,8 +449,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
        </property>
        <property name="iconSize">
         <size>
-         <width>20</width>
-         <height>20</height>
+         <width>24</width>
+         <height>24</height>
         </size>
        </property>
       </widget>
@@ -429,8 +480,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
        </property>
        <property name="iconSize">
         <size>
-         <width>20</width>
-         <height>20</height>
+         <width>24</width>
+         <height>24</height>
         </size>
        </property>
       </widget>
@@ -460,8 +511,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
        </property>
        <property name="iconSize">
         <size>
-         <width>20</width>
-         <height>20</height>
+         <width>24</width>
+         <height>24</height>
         </size>
        </property>
       </widget>
@@ -491,8 +542,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
        </property>
        <property name="iconSize">
         <size>
-         <width>20</width>
-         <height>20</height>
+         <width>24</width>
+         <height>24</height>
         </size>
        </property>
       </widget>
@@ -513,7 +564,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
        </property>
        <property name="maximumSize">
         <size>
-         <width>120</width>
+         <width>140</width>
          <height>16777215</height>
         </size>
        </property>
@@ -522,8 +573,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
        </property>
        <property name="iconSize">
         <size>
-         <width>20</width>
-         <height>20</height>
+         <width>24</width>
+         <height>24</height>
         </size>
        </property>
       </widget>

@@ -6,7 +6,7 @@ endif()
 
 set(launcher_SRCS
 		StdInc.cpp
-		ScrollableMessageBox.cpp
+		EnhancedMessageBox.cpp
 		aboutProject/aboutproject_moc.cpp
 		aboutProject/dataexporter.cpp
 		aboutProject/deviceinfo.cpp
@@ -28,6 +28,7 @@ set(launcher_SRCS
 		demo.cpp
 		main.cpp
 		helper.cpp
+		scrollindicatorcontroller.cpp
 		innoextract.cpp
 		mainwindow_moc.cpp
 		languages.cpp
@@ -51,7 +52,7 @@ endif()
 
 set(launcher_HEADERS
 		StdInc.h
-		ScrollableMessageBox.h
+		EnhancedMessageBox.h
 		aboutProject/aboutproject_moc.h
 		aboutProject/deviceinfo.h
 		modManager/cdownloadmanager_moc.h
@@ -77,6 +78,7 @@ set(launcher_HEADERS
 		demo.h
 		main.h
 		helper.h
+		scrollindicatorcontroller.h
 		innoextract.h
 		prepare.h
 		prepare_p.h
@@ -95,7 +97,7 @@ if(NOT ANDROID AND NOT IOS)
 endif()
 
 set(launcher_FORMS
-		ScrollableMessageBox.ui
+		EnhancedMessageBox.ui
 		aboutProject/aboutproject_moc.ui
 		modManager/cmodlistview_moc.ui
 		modManager/imageviewer_moc.ui

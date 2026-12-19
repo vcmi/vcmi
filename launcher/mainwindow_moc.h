@@ -30,7 +30,7 @@ class UpdateChecker;
 enum class ETranslationStatus : int8_t
 {
 	NOT_AVAILABLE, // translation for this language was not found in mod list. Could also happen if player is offline or disabled repository checkout
-	NOT_INSTALLLED, // translation mod found, but it is not installed
+	NOT_INSTALLED, // translation mod found, but it is not installed
 	DISABLED, // translation mod found, and installed, but toggled off
 	NATIVE_LANGUAGE, // game data is already in the selected language; an improved translation mod may still be available
 	ACTIVE // translation mod is installed and active
@@ -81,7 +81,6 @@ public:
 	UpdateChecker * getUpdateChecker();
 
 	void updateTranslation();
-	void computeSidePanelSizes();
 
 	void detectPreferredLanguage();
 	void enterSetup(bool showGameData = false);

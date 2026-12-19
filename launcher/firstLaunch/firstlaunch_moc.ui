@@ -286,7 +286,7 @@ QPushButton#pushButtonDemoHelp:hover {
                       <enum>Qt::RichText</enum>
                      </property>
                      <property name="text">
-                      <string>VCMI - Open Heroes 3 is a free and open-source engine for Heroes of Might and Magic III. The name VCMI stands for &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, meaning New Heroes of Might and Magic. It preserves the classic gameplay while bringing the game to modern devices. Enjoy campaigns, scenarios and custom maps on Windows, macOS, Linux, Android and iOS with modern resolution support, interface improvements, AI opponents and extensive modding. Create your own scenarios with the included map editor. Play solo or share a device in hot-seat mode. Online multiplayer works across supported platforms.</string>
+                      <string>VCMI - Open Heroes 3 is a free and open‑source engine for Heroes of Might and Magic III. The name VCMI stands for &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, meaning New Heroes of Might and Magic. It preserves the classic gameplay while bringing the game to modern devices. Enjoy campaigns, scenarios and custom maps on Windows, macOS, Linux, Android and iOS with modern resolution support, interface improvements, AI opponents and extensive modding. Create your own scenarios with the included map editor. Play solo or share a device in hot‑seat mode. Online multiplayer works across supported platforms.</string>
                      </property>
                      <property name="wordWrap">
                       <bool>true</bool>
@@ -1294,7 +1294,7 @@ QPushButton#pushButtonDemoHelp:hover {
                    <item>
                     <widget class="QLabel" name="labelFinishCommunity">
                      <property name="text">
-                      <string>VCMI - Open Heroes 3 is built by an open-source community. Read the documentation or talk to other players if you need help. You can also help improve the project or tell us when something does not work.</string>
+                      <string>VCMI - Open Heroes 3 is built by an open‑source community. Read the documentation or talk to other players if you need help. You can also help improve the project or tell us when something does not work.</string>
                      </property>
                      <property name="wordWrap">
                       <bool>true</bool>
@@ -1304,13 +1304,13 @@ QPushButton#pushButtonDemoHelp:hover {
                    <item>
                     <layout class="QGridLayout" name="gridLayoutFinishLinks" columnstretch="1,1">
                      <item row="0" column="0">
-                      <widget class="QPushButton" name="pushButtonDocumentation">
+                      <widget class="QPushButton" name="pushButtonHomepage">
                        <property name="text">
-                        <string>Help and documentation</string>
+                        <string>Homepage</string>
                        </property>
                        <property name="icon">
                         <iconset>
-                         <normaloff>:icons/community-book.png</normaloff>:icons/community-book.png</iconset>
+                         <normaloff>:icons/community-homepage.png</normaloff>:icons/community-homepage.png</iconset>
                        </property>
                        <property name="iconSize">
                         <size>
