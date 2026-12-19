@@ -436,14 +436,17 @@ void CArtifactSet::serializeJsonSlot(JsonSerializeFormat & handler, const Artifa
 
 		if(auto * artifact = deserializeJsonArtifact(json, map))
 		{
-			if(artifact->getType()->canBePutAt(this, slot))
+			// e.g. a campaign hero carrying Armageddon's Blade into a scenario where only another hero may wear it
+			auto target = artifact->getType()->canBePutAt(this, slot) ? slot : ArtifactUtils::getArtBackpackPosition(this, artifact->getTypeId());
+
+			if(target != ArtifactPosition::PRE_FIRST)
 			{
-				auto artsMap = putArtifact(slot, artifact);
+				auto artsMap = putArtifact(target, artifact);
 				artifact->addPlacementMap(artsMap);
 			}
 			else
 			{
-				logGlobal->debug("Artifact can't be put at the specified location."); //TODO add more debugging information
+				logGlobal->warn("Artifact %s can't be put at slot %d nor into backpack, dropped", artifact->getType()->getJsonKey(), slot.num);
 			}
 		}
 	}
