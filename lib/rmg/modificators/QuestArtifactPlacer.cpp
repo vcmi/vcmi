@@ -24,7 +24,13 @@
 
 void QuestArtifactPlacer::process()
 {
-	findZonesForQuestArts();
+	const auto & distances = generator.getZonePlacer()->getDistanceMap().at(zone.getId());
+	questArtTiers = targetZoneTiers(distances, [this](TRmgTemplateZoneId id)
+	{
+		return acceptsQuestArtifacts(*map.getZones().at(id));
+	});
+	logRmg->trace("Zone %d quest artifact targets: %d preferred, %d fallback",
+		zone.getId(), questArtTiers.preferred.size(), questArtTiers.fallback.size());
 	placeQuestArtifacts(zone.getRand());
 }
 
@@ -33,10 +39,26 @@ void QuestArtifactPlacer::init()
 	DEPENDENCY_ALL(TreasurePlacer);
 }
 
-void QuestArtifactPlacer::addQuestArtZone(std::shared_ptr<Zone> otherZone)
+bool QuestArtifactPlacer::acceptsQuestArtifacts(const Zone & zone)
 {
-	RecursiveLock lock(externalAccessMutex);
-	questArtZones.emplace_back(otherZone);
+	if(zone.getType() == ETemplateZoneType::WATER || zone.getType() == ETemplateZoneType::SEALED)
+		return false;
+	return !zone.getCustomObjects().isCategoryBanned(ObjectConfig::EObjectCategory::QUEST_ARTIFACT);
+}
+
+QuestArtifactPlacer::TargetZoneTiers QuestArtifactPlacer::targetZoneTiers(const std::map<int, size_t> & distances, const std::function<bool(TRmgTemplateZoneId)> & accepts)
+{
+	TargetZoneTiers tiers;
+	for(const auto & [zoneId, distance] : distances)
+	{
+		if(!accepts(zoneId))
+			continue;
+		if(distance == 2)
+			tiers.preferred.push_back(zoneId);
+		else if(distance == 1)
+			tiers.fallback.push_back(zoneId);
+	}
+	return tiers;
 }
 
 void QuestArtifactPlacer::addQuestArtifact(const ArtifactID& id, ui32 desiredValue)
@@ -110,56 +132,50 @@ CGObjectInstance * QuestArtifactPlacer::drawObjectToReplace(ui32 desiredValue)
 	return ret;
 }
 
-void QuestArtifactPlacer::findZonesForQuestArts()
-{
-	const auto& distances = generator.getZonePlacer()->getDistanceMap().at(zone.getId());
-	for (auto const& connectedZone : distances)
-	{
-		// Choose zones that are 1 or 2 connections away
-		if (vstd::iswithin(connectedZone.second, 1, 2))
-		{
-			addQuestArtZone(map.getZones().at(connectedZone.first));
-		}
-	}
-
-	logRmg->trace("Number of nearby zones suitable for quest artifacts: %d", questArtZones.size());
-}
-
 void QuestArtifactPlacer::placeQuestArtifacts(vstd::RNG & rand)
 {
-	for (const auto & questRequest : questArtifactsToPlace)
+	for(const auto & questRequest : questArtifactsToPlace)
 	{
-		RandomGeneratorUtil::randomShuffle(questArtZones, rand);
-		for (const auto & zoneWeak : questArtZones)
+		auto placeInZones = [this, &rand, &questRequest](std::vector<TRmgTemplateZoneId> zoneIds) -> bool
 		{
-			auto targetZone = zoneWeak.lock();
-			if (!targetZone)
-				throw rmgException("Quest artifact target zone expired unexpectedly");
+			RandomGeneratorUtil::randomShuffle(zoneIds, rand);
+			for(const auto zoneId : zoneIds)
+			{
+				auto targetZone = map.getZones().at(zoneId);
+				auto * qap = targetZone->getModificator<QuestArtifactPlacer>();
+				if(!qap)
+					continue;
 
-			auto* qap = targetZone->getModificator<QuestArtifactPlacer>();
-			if (!qap)
-				continue;
+				auto objectToReplace = qap->drawObjectToReplace(questRequest.desiredValue);
+				if(!objectToReplace)
+					continue;
 
-			auto objectToReplace = qap->drawObjectToReplace(questRequest.desiredValue);
-			if (!objectToReplace)
-				continue;
+				logRmg->trace("Replacing %s at %s with the quest artifact %s (desired value %u)",
+					objectToReplace->getObjectNameTextID(),
+					objectToReplace->anchorPos().toString(),
+					LIBRARY->artifacts()->getById(questRequest.id)->getNameTranslated(),
+					questRequest.desiredValue);
 
-			logRmg->trace("Replacing %s at %s with the quest artifact %s (desired value %u)",
-				objectToReplace->getObjectNameTextID(),
-				objectToReplace->anchorPos().toString(),
-				LIBRARY->artifacts()->getById(questRequest.id)->getNameTranslated(),
-				questRequest.desiredValue);
+				auto & handler = LIBRARY->objtypeh->getHandlerFor(Obj::ARTIFACT, questRequest.id);
+				auto newObj = handler.create(map.mapInstance->cb, nullptr);
+				auto templates = handler.getTemplates();
+				newObj->appearance = templates.front();
+				newObj->setAnchorPos(objectToReplace->anchorPos());
+				mapProxy->insertObject(newObj);
+				mapProxy->removeObject(objectToReplace);
+				return true;
+			}
+			return false;
+		};
 
-			//Update appearance. Terrain is irrelevant.
-			auto & handler = LIBRARY->objtypeh->getHandlerFor(Obj::ARTIFACT, questRequest.id);
-			auto newObj = handler.create(map.mapInstance->cb, nullptr);
-			auto templates = handler.getTemplates();
-			newObj->appearance  = templates.front();
-			newObj->setAnchorPos(objectToReplace->anchorPos());
-			mapProxy->insertObject(newObj);
-			mapProxy->removeObject(objectToReplace);
-			break;
-		}
+		if(placeInZones(questArtTiers.preferred))
+			continue;
+		if(placeInZones(questArtTiers.fallback))
+			continue;
+
+		logRmg->error("Failed to place quest artifact %s from zone %d: no replaceable object in an accepting zone 1–2 steps away",
+			LIBRARY->artifacts()->getById(questRequest.id)->getNameTranslated(),
+			zone.getId());
 	}
 }
 

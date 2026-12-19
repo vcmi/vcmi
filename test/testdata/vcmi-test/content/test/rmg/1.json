@@ -65,6 +65,14 @@
 							"gold": 3333
 						}
 					}
+				},
+				"core:seerHut": {
+					"expHut": {
+						"count": 1,
+						"config": {
+							"experience": 5000
+						}
+					}
 				}
 			},
 			"spellScrolls": [

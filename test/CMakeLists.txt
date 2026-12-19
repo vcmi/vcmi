@@ -98,6 +98,8 @@ set(test_SRCS
 		rmg/ObjectConfigTest.cpp
 		rmg/DwellingCandidatesTest.cpp
 		rmg/SeerHutTreasuresTest.cpp
+		rmg/QuestArtifactPlacerTest.cpp
+		rmg/ObjectDistributorTest.cpp
 		rmg/ModificatorSchedulerTest.cpp
 		rmg/TreasurePlacerTest.cpp
 		rmg/TreasureRewardsTest.cpp

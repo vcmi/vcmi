@@ -52,28 +52,33 @@ std::optional<CustomReward> readCustomReward(const JsonNode & entry, const Custo
 /// natives that get an rmg.nativeCreatures object, in natives order. An upgrade is a creature that isUpgradeOf another creature in natives; basic is every other creature
 std::vector<const CCreature *> selectNativeCreatures(const CustomReward & reward, const std::vector<const CCreature *> & natives);
 
-/// Reads each entry of a reward list in order and skips unreadable entries and entries limited to other zone factions.
-/// An rmg.nativeCreatures entry calls onNativeCreature(const CustomReward &, const CCreature *) once per selected native creature;
+/// One entry of a reward list that applies to a zone
+struct ApplicableCustomReward
+{
+	CustomReward reward;
+	const JsonNode * entry;
+	std::vector<const CCreature *> creatures; ///< rmg.nativeCreatures entries: the creatures it gives boxes for; empty otherwise
+};
+
+/// Entries of a reward list that apply to a zone of zoneFaction, in entry order; unreadable entries and entries limited to other zone factions are skipped.
+/// An rmg.nativeCreatures entry limited to the zone's faction replaces the rmg.nativeCreatures entries without zoneFactions for every creature it selects.
+std::vector<ApplicableCustomReward> applicableCustomRewards(const std::vector<JsonNode> & entries, const CustomRewardDefaults & defaults, FactionID zoneFaction, const std::vector<const CCreature *> & natives);
+
+/// Walks applicableCustomRewards: an rmg.nativeCreatures entry calls onNativeCreature(const CustomReward &, const CCreature *) once per creature it gives a box for;
 /// any other entry calls onEntry(const CustomReward &, const JsonNode &) once.
 template<typename NativeCreatureBuilder, typename EntryBuilder>
 void forEachCustomReward(const std::vector<JsonNode> & entries, const CustomRewardDefaults & defaults, FactionID zoneFaction, const std::vector<const CCreature *> & natives, NativeCreatureBuilder && onNativeCreature, EntryBuilder && onEntry)
 {
-	for(const auto & entry : entries)
+	for(const auto & applicable : applicableCustomRewards(entries, defaults, zoneFaction, natives))
 	{
-		auto reward = readCustomReward(entry, defaults);
-		if(!reward)
-			continue;
-		if(!reward->zoneFactions.empty() && !reward->zoneFactions.count(zoneFaction))
-			continue;
-
-		if(reward->nativeCreaturesLevel)
+		if(applicable.reward.nativeCreaturesLevel)
 		{
-			for(const auto * creature : selectNativeCreatures(*reward, natives))
-				onNativeCreature(*reward, creature);
+			for(const auto * creature : applicable.creatures)
+				onNativeCreature(applicable.reward, creature);
 		}
 		else
 		{
-			onEntry(*reward, entry);
+			onEntry(applicable.reward, *applicable.entry);
 		}
 	}
 }

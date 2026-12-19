@@ -112,6 +112,8 @@ public:
 		bool operator==(const RequiredPandoraBox & other) const = default;
 	};
 
+	using RequiredSeerHut = RequiredPandoraBox; ///< { count, guard, config }; config is a seerHuts entry
+
 	void addRequiredPandoraBox(const std::string & name, const RequiredPandoraBox & box);
 	const std::map<std::string, RequiredPandoraBox> & getRequiredPandoraBoxes() const;
 
@@ -121,10 +123,11 @@ public:
 		std::map<CompoundMapObjectID, std::pair<ui16, std::optional<ui32>>> objects;
 		std::map<SpellID, std::pair<ui16, std::optional<ui32>>> scrolls;
 		std::map<std::string, RequiredPandoraBox> pandoraBoxes;
+		std::map<std::string, RequiredSeerHut> seerHuts;
 		std::map<RequiredRandomDwellingKey, RequiredRandomDwelling> randomDwellings;
 
 		bool empty() const;
-		/// Entries of `overlay` replace entries with the same key, separately per map; a random dwelling with count 0 removes the entry
+		/// Entries of `overlay` replace entries with the same key, separately per map; a random dwelling or seer hut with count 0 removes the entry
 		void overrideWith(const RequiredObjectSet & overlay);
 		bool operator==(const RequiredObjectSet & other) const = default;
 	};
@@ -141,6 +144,8 @@ public:
 	const std::vector<JsonNode> & getPandoraBoxes() const;
 	const std::vector<JsonNode> & getSeerHuts() const;
 	bool isObjectBanned(const CompoundMapObjectID & objid) const;
+	/// true when bannedCategories holds this category or "all"
+	bool isCategoryBanned(EObjectCategory category) const;
 
 	std::map<CompoundMapObjectID, std::pair<ui16, std::optional<ui32>>> getRequiredObjects() const;
 
