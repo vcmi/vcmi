@@ -9,15 +9,20 @@
  */
 #include "StdInc.h"
 
+#include "../../lib/CCreatureHandler.h"
 #include "../../lib/CRandomGenerator.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/constants/EntityIdentifiers.h"
 #include "../../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../lib/mapObjects/Quest.h"
+#include "../../lib/modding/ModScope.h"
 #include "../../lib/rewardable/Info.h"
+#include "../../lib/rmg/ObjectConfig.h"
 #include "../../lib/rmg/ObjectInfo.h"
 #include "../../lib/rmg/SeerHutTreasures.h"
+#include "../../lib/rmg/TreasureRewards.h"
+#include "../../lib/serializer/JsonDeserializer.h"
 #include "../mock/mock_IGameInfoCallback.h"
 
 #include <limits>
@@ -25,6 +30,30 @@
 namespace test
 {
 using namespace ::testing;
+
+namespace
+{
+ObjectConfig loadObjectConfig(const std::string & text)
+{
+	JsonNode json(text.data(), text.size(), "SeerHutTreasuresTest");
+	json.setModScope(ModScope::scopeBuiltin());
+	ObjectConfig config;
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	JsonDeserializer handler(nullptr, resolver, json);
+	config.serializeJson(handler, *LIBRARY->objtypeh);
+	return config;
+}
+
+std::vector<const CCreature *> castleNatives()
+{
+	return TreasureRewards::nativeCreatures(FactionID::CASTLE);
+}
+
+std::vector<int> creatureTier()
+{
+	return {5000, 5000, 5000, 5000, 5000, 5000, 5000};
+}
+}
 
 TEST(SeerHutTreasuresTest, AddSeerHutQuestStoresArtifactAndReward)
 {
@@ -97,5 +126,94 @@ TEST(SeerHutTreasuresTest, PickSeerHutSlotsNeverPicksZeroProbability)
 	EXPECT_THAT(picks, Each(Eq(1u)));
 }
 
+TEST(SeerHutTreasuresTest, ReservationRequiredAndClose)
+{
+	/*
+	 * Asserts: reservation.required sums required and close seerHut counts that readCustomReward
+	 * accepts; a required entry above maxTreasureValue still counts; pool sums zoneLimit of limited
+	 * seerHuts and skips unlimited, other-faction and over-max entries.
+	 * Pass: required 3 from count 2 + close 1; pool 2 from zoneLimit 2; other cases 0.
+	 * Fail: max treasure drops a required hut, or an unlimited pool entry is counted.
+	 */
+
+	const auto natives = castleNatives();
+	const auto tiers = creatureTier();
+
+	{
+		const auto config = loadObjectConfig(R"({
+			"requiredObjects" : {
+				"seerHut" : {
+					"req" : { "count" : 2, "config" : { "experience" : 1000 } }
+				}
+			},
+			"closeObjects" : {
+				"seerHut" : {
+					"close" : { "count" : 1, "config" : { "experience" : 2000 } }
+				}
+			}
+		})");
+		const auto reserved = SeerHutTreasures::reservation(config, FactionID::CASTLE, natives, 500, tiers);
+		EXPECT_EQ(reserved.required, 3u);
+		EXPECT_EQ(reserved.pool, 0u);
+	}
+
+	{
+		const auto config = loadObjectConfig(R"({
+			"requiredObjects" : {
+				"seerHut" : {
+					"expensive" : { "count" : 1, "config" : { "experience" : 9000 } }
+				}
+			}
+		})");
+		const auto reserved = SeerHutTreasures::reservation(config, FactionID::CASTLE, natives, 100, tiers);
+		EXPECT_EQ(reserved.required, 1u);
+	}
+
+	{
+		const auto config = loadObjectConfig(R"({
+			"requiredObjects" : {
+				"seerHut" : {
+					"natives" : { "count" : 1, "config" : { "rmg" : { "nativeCreatures" : { "level" : 1 } } } }
+				}
+			}
+		})");
+		TreasureRewards::CustomReward filter;
+		filter.nativeCreaturesLevel = 1;
+		const size_t accepted = TreasureRewards::selectNativeCreatures(filter, natives).size();
+		size_t withHut = 0;
+		for(const auto * creature : TreasureRewards::selectNativeCreatures(filter, natives))
+		{
+			if(TreasureRewards::nativeCreatureCount(creature, tiers))
+				++withHut;
+		}
+		ASSERT_EQ(accepted, withHut);
+		ASSERT_GT(withHut, 0u);
+
+		const auto reserved = SeerHutTreasures::reservation(config, FactionID::CASTLE, natives, 100000, tiers);
+		EXPECT_EQ(reserved.required, withHut);
+	}
+
+	{
+		const auto config = loadObjectConfig(R"({
+			"seerHuts" : [
+				{ "experience" : 1000, "rmg" : { "zoneLimit" : 2 } }
+			]
+		})");
+		const auto reserved = SeerHutTreasures::reservation(config, FactionID::CASTLE, natives, 5000, tiers);
+		EXPECT_EQ(reserved.pool, 2u);
+	}
+
+	{
+		const auto config = loadObjectConfig(R"({
+			"seerHuts" : [
+				{ "experience" : 1000 },
+				{ "experience" : 1000, "rmg" : { "zoneLimit" : 2, "zoneFactions" : [ "inferno" ] } },
+				{ "experience" : 9000, "rmg" : { "zoneLimit" : 3 } }
+			]
+		})");
+		const auto reserved = SeerHutTreasures::reservation(config, FactionID::CASTLE, natives, 5000, tiers);
+		EXPECT_EQ(reserved.pool, 0u);
+	}
+}
 
 }

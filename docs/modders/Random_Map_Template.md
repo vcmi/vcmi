@@ -330,9 +330,15 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 	// The placer skips the default pool entry with the same id and uses this configuration instead.
 	// A template-level entry applies to every zone that does not override that id.
 	// A missing or 0 value or rarity takes the object's own rmg value from its object config.
-	// An entry for an object without one is ignored with an error. A missing or 0 zoneLimit
-	// means no limit per zone, and the object's map-wide limit (mapLimit) no longer applies.
-	// To remove an object, use bannedObjects.
+	// An entry for an object without one is ignored with an error, except a concrete dwelling:
+	// without rmg.value and rmg.rarity it is valued and as common as the native dwelling.
+	// A missing or 0 zoneLimit means no limit per zone, and the object's map-wide limit
+	// (mapLimit) no longer applies. To remove an object, use bannedObjects.
+	// A concrete dwelling (a creatureGeneratorCommon or creatureGeneratorSpecial subtype)
+	// applies only in zones whose faction is the faction of the dwelling's creature
+	// (neutral included). In other zones the entry is ignored.
+	// In a zone it takes precedence over a randomDwellingLvl entry for that creature;
+	// the level entry still sets the other creatures of that level.
 	// A randomDwellingLvl entry is resolved during generation to a concrete dwelling of that creature level
 	// (any objectLvl<N>, including mod creatures such as WoG level 8). It replaces every native dwelling of
 	// that level and faction. When the level has several creatures (for example both HotA Factory level-7
@@ -379,6 +385,23 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 			}
 		},
 		{
+			// one template can limit each faction's level-7 dwellings separately:
+			// portalOfGlory only in Castle zones, hydraPond only in Fortress zones.
+			// Value and rarity are those of the native dwelling
+			"type" : "creatureGeneratorCommon",
+			"subtype" : "portalOfGlory",
+			"rmg" : {
+				"zoneLimit" : 9
+			}
+		},
+		{
+			"type" : "creatureGeneratorCommon",
+			"subtype" : "hydraPond",
+			"rmg" : {
+				"zoneLimit" : 31
+			}
+		},
+		{
 			// level 7 dwelling of the zone's faction with custom value, at most 2 per zone
 			"type" : "randomDwellingLvl",
 			"subtype" : "objectLvl7",
@@ -393,7 +416,6 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 			"subtype" : "objectLvl10",
 			"faction" : "neutral",
 			"rmg" : {
-				"rarity"	: 40,
 				"zoneLimit" : 2
 			}
 		}
@@ -415,6 +437,7 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 		// If there are several versions (e.g. standard and cannonYard) a random selection is chosen
 		"warMachineFactory" : 5,
 		// Versions can be specified with optional guard information
+		// A concrete dwelling is placed only in zones of its creature's faction (Rampart here)
 		"creatureGeneratorCommon" : { "unicornGlade" : { "count" : 3, "guard" : 10000 } },
 		// randomDwellingLvl is resolved during generation to a concrete dwelling of that creature level
 		// (any objectLvl<N>). Optional "faction" overrides the zone's faction, including "neutral".
@@ -433,10 +456,14 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 		// Pandora boxes: the key is a free name, "config" is a pandoraBoxes entry (see below)
 		// Without "guard", the guard follows the box value
 		"townPortalBox" : { "count" : 1, "guard" : 20000, "config" : { "spells" : [ "townPortal" ], "rmg" : { "value" : 10000, "rarity" : 1 } } },
-		"nativeLvl7" : { "count" : 1, "config" : { "rmg" : { "nativeCreatures" : { "level" : 7, "kind" : "upgrade" } } } }
+		"nativeLvl7" : { "count" : 1, "config" : { "rmg" : { "nativeCreatures" : { "level" : 7, "kind" : "upgrade" } } } },
+		// Seer huts: under "seerHut", each named child is { count, guard, config }; "config" is a seerHuts entry (see below)
+		"seerHut" : {
+			"bigExp" : { "count" : 2, "config" : { "experience" : 5000 } }
+		}
 	},
 
-	// Close objects: same format and rules as requiredObjects
+	// Close objects: same format and rules as requiredObjects (including seer huts)
 	// Placed near the zone centre (the main town), like the first wood and ore mine
 	// Placed after the required objects, so a crowded zone can push them farther out
 	"closeObjects" : {
@@ -460,6 +487,8 @@ The `customObjects` block can be set at the template root and in a zone. The tem
 
 		// creatures of the zone's faction, as in the default creature boxes: one box per level 1 creature (basic and upgraded)
 		{ "rmg" : { "nativeCreatures" : { "level" : 1 }, "zoneLimit" : 2 } },
+		// in Castle zones, replaces the entry above: at most 1 box per level 1 creature
+		{ "rmg" : { "nativeCreatures" : { "level" : 1 }, "zoneLimit" : 1, "zoneFactions" : [ "castle" ] } },
 
 		// one box for the upgraded level 7 creature of the zone's faction
 		{ "rmg" : { "nativeCreatures" : { "level" : 7, "kind" : "upgrade" }, "zoneLimit" : 1 } },
@@ -499,7 +528,7 @@ The `rmg` block:
 - `rarity`: probability of the box in the treasure pool. Gold-only boxes default to 5 and experience-only boxes to 20, as the default boxes. Required for other boxes.
 - `zoneLimit`: maximum number of boxes of this entry per zone. Default 0, unlimited.
 - `nativeCreatures`: the box holds creatures of the zone's faction, as the default creature boxes: for each creature of that faction, basic and upgraded, a box with the default amount and value. `level` limits it to one creature level; 0 or no `level` means all levels. `kind` of `basic` keeps creatures that are not an upgrade of another creature of the faction; `upgrade` keeps every upgrade, including each branch and each step of a chain. Without `kind`, both are included. `kind` needs `level` 1 or more and is ignored with a warning otherwise. The entry has no other content. Rarity defaults to 3, as the default creature boxes. `zoneLimit` applies to each creature separately.
-- `zoneFactions`: factions of the zones that can get the box. A zone's faction is the faction of its towns; a zone without towns gets a random faction or `neutral`. Default: all zones.
+- `zoneFactions`: factions of the zones that can get the box. A zone's faction is the faction of its towns; a zone without towns gets a random faction or `neutral`. Default: all zones. A `nativeCreatures` entry whose `zoneFactions` contains the zone's faction replaces the `nativeCreatures` entries without `zoneFactions` for each creature it selects.
 
 A box is gold-only when its only content is `resources` with only `gold`, and experience-only when its only content is `experience`. Gold-only, experience-only and `nativeCreatures` boxes have default values. An entry without a default `value` or `rarity` that does not set it is ignored with an error in the log.
 
@@ -513,11 +542,19 @@ A `seerHuts` entry uses the same content format and `rmg` fields as [Pandora box
 
 - Gold-only and experience-only entries default `value` to the amount and `rarity` as the built-in gold and experience huts. `nativeCreatures` defaults amount, value and rarity as the built-in creature huts. Every other entry must set `value` and `rarity`.
 - `value` is the reward value: a candidate above the zone's maximum treasure is dropped, and the quest artifact in the other zone is guarded by that value. The hut itself is always placed at the built-in seer hut pool value.
-- Content must load to exactly one reward. The short form always does. A `rewardable` block with any other number of `info` entries is ignored with an error in the log.
+- Each hut gives one reward. The short form always does. A `rewardable` block must have one `info` entry; any other number is ignored with an error in the log.
 - The mission is always a quest artifact of the zone, placed in another zone. Custom missions are not supported.
-- A zone gets one hut per quest artifact it holds. Custom entries take those slots first, picked by rarity, each capped by its `zoneLimit`. Remaining slots go to built-in huts. Set `zoneLimit` to leave room for built-in huts.
+- A zone gets one hut per quest artifact it holds. Custom entries take those slots first, picked by rarity, each capped by its `zoneLimit`. `zoneLimit` N gives up to N huts, each with its own quest artifact. Remaining slots go to built-in huts. Set `zoneLimit` to leave room for built-in huts.
 
 Bans never remove custom huts, including a `seerHut` category ban, which only removes the built-in huts.
+
+A `requiredObjects` or `closeObjects` `"seerHut"` child with `config` is a required or close seer hut: `config` is a `seerHuts` entry, `count` (required) is the number of huts, and `guard` overrides the guard, which defaults to the reward value. Content, value and `zoneFactions` follow the same rules as `seerHuts`; `rarity` and `zoneLimit` are read but ignored. A `nativeCreatures` entry places `count` huts for each selected creature. Required and close huts are never placed in water zones, and bans never remove them. The zone's maximum treasure value does not drop them. A zone entry with the same name replaces the template entry; count 0 removes it. The legacy count forms `"seerHut": N`, `"seerHut": { "count": N }` and `"seerHut": { "<subtype>": N }` still place a hut without a quest, as before.
+
+Before the remaining quest artifacts are split evenly, every zone reserves artifacts for its required and close huts, then for its limited pool `seerHuts` entries (sum of `zoneLimit`), as far as the map's pool allows. With `seerHut` banned, a zone's huts are exactly its required, close and limited pool entries. For an exact hut set: ban `seerHut`, use required or close huts, or give pool entries a `zoneLimit` and a high `rarity`.
+
+### Quest artifacts
+
+Each seer hut's quest artifact replaces a random artifact or Pandora box from the treasure pool (never a required or close object) in a zone 2 steps away, or 1 step away when no zone 2 steps away has a replaceable object. Steps count passage connections only (repulsive, `forcePortal` and one-way connections are not edges). A zone with `bannedCategories` including `questArtifact` or `all` does not receive quest artifacts from other zones' huts; its own huts are unaffected. A zone with no accepting zone within 2 steps gets no huts of any kind, not even required ones, and the generator logs a warning. An artifact that cannot be placed is logged as an error.
 
 ### Spell scrolls
 

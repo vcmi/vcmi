@@ -278,6 +278,31 @@ ui32 getNativeDwellingValue(RmgMap & map, const CCreature * creature)
 	return static_cast<ui32>(creature->getAIValue() * creature->getGrowth() * getNativeDwellingValueModifier(map, creature->getFactionID()));
 }
 
+std::optional<DwellingCandidate> findDwelling(const CompoundMapObjectID & id)
+{
+	if((id.primaryID != Obj::CREATURE_GENERATOR1 && id.primaryID != Obj::CREATURE_GENERATOR4) || id.secondaryID == -1)
+		return std::nullopt;
+
+	const auto * dwellingHandler = dynamic_cast<const DwellingInstanceConstructor *>(
+		&LIBRARY->objtypeh->getHandlerFor(id));
+	if(!dwellingHandler)
+		return std::nullopt;
+
+	const auto creatures = dwellingHandler->getProducedCreatures();
+	if(creatures.empty())
+		return std::nullopt;
+
+	return DwellingCandidate{id, creatures.front()};
+}
+
+bool appliesToZoneFaction(const CompoundMapObjectID & id, FactionID zoneFaction)
+{
+	const auto dwelling = findDwelling(id);
+	if(!dwelling)
+		return true;
+	return dwelling->creature->getFactionID() == zoneFaction;
+}
+
 std::vector<DwellingCandidate> factionDwellings(FactionID faction, TerrainId terrain)
 {
 	std::vector<DwellingCandidate> result;
@@ -296,22 +321,15 @@ std::vector<DwellingCandidate> factionDwellings(FactionID faction, TerrainId ter
 
 		for(auto secondaryID : subObjects)
 		{
-			const auto * dwellingHandler = dynamic_cast<const DwellingInstanceConstructor *>(
-				&LIBRARY->objtypeh->getHandlerFor(dwellingType, secondaryID));
-			if(!dwellingHandler)
+			const auto dwelling = findDwelling(CompoundMapObjectID(dwellingType, secondaryID));
+			if(!dwelling)
+				continue;
+			if(dwelling->creature->getFactionID() != faction)
+				continue;
+			if(LIBRARY->objtypeh->getHandlerFor(dwelling->id).getTemplates(terrain).empty())
 				continue;
 
-			const auto creatures = dwellingHandler->getProducedCreatures();
-			if(creatures.empty())
-				continue;
-
-			const auto * cre = creatures.front();
-			if(cre->getFactionID() != faction)
-				continue;
-			if(dwellingHandler->getTemplates(terrain).empty())
-				continue;
-
-			result.push_back(DwellingCandidate{CompoundMapObjectID(dwellingType, secondaryID), cre});
+			result.push_back(*dwelling);
 		}
 	}
 

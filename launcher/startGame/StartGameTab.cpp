@@ -64,6 +64,8 @@ StartGameTab::StartGameTab(QWidget * parent)
 	ui->comboBoxModPresets->setMinimumHeight(36);
 #endif
 
+	connect(Helper::getMainWindow()->getModView(), &CModListView::importStateChanged, this, &StartGameTab::refreshGameData);
+
 	refreshState();
 
 	ui->buttonGameResume->setVisible(false); // TODO: implement
@@ -148,11 +150,14 @@ void StartGameTab::refreshGameData()
 	const bool demoDataPresent = CModListView::isDemoDataPresent();
 	const bool mergedDemoDataPresent = CModListView::isMergedDemoDataPresent();
 	const bool anyDemoDataPresent = demoDataPresent || mergedDemoDataPresent;
+	const bool importing = Helper::getMainWindow()->getModView()->isImportInProgress();
 
+	ui->buttonGameStart->setEnabled(!importing);
 	ui->buttonInstallGame->setVisible(anyDemoDataPresent);
+	ui->buttonInstallGame->setEnabled(!importing);
 	ui->buttonGameDataHelp->setVisible(anyDemoDataPresent);
 #ifdef ENABLE_EDITOR
-	ui->buttonGameEditor->setEnabled(!demoDataPresent);
+	ui->buttonGameEditor->setEnabled(!demoDataPresent && !importing);
 #endif
 
 	if (demoDataPresent)
@@ -411,6 +416,12 @@ QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
 			: tr("Preparing selected files for import...");
 		modView->showExternalProgress(progressText, index, files.size());
 		qApp->processEvents();
+
+		if(Helper::getRealPath(file).endsWith(".zip", Qt::CaseInsensitive))
+		{
+			preparedFiles << file;
+			continue;
+		}
 
 		QString importPath = file;
 		QFile sourceFile(file);
