@@ -9,6 +9,11 @@ server {
 	ssl_client_certificate /etc/nginx/certs/cloudflare-client.crt;
 	ssl_verify_client on;
 
+	# Client cert check above admits only Cloudflare, so its client IP header can be trusted from any peer
+	set_real_ip_from 0.0.0.0/0;
+	set_real_ip_from ::/0;
+	real_ip_header CF-Connecting-IP;
+
 	location / {
 		proxy_pass http://unix:/var/discourse/shared/standalone/nginx.http.sock:;
 		proxy_set_header Host $http_host;

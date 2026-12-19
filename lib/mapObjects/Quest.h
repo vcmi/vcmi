@@ -121,6 +121,8 @@ public:
 			h & legacyQuestInstanceID;
 		}
 		h & isCompleted;
+		if(h.hasFeature(Handler::Version::REPEATABLE_QUESTS))
+			h & repeatedQuest; // older saves lost it, so their repeatable quests turn one-time
 		h & activeForPlayers;
 		h & lastDay;
 		h & textOption;
