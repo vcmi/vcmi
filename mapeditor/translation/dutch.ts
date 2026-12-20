@@ -75,7 +75,7 @@
     <name>CampaignEditor</name>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="14"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="183"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="175"/>
         <source>VCMI Campaign Editor</source>
         <translation type="unfinished">VCMI-campagneredacteur</translation>
     </message>
@@ -163,28 +163,26 @@
         <translation type="unfinished">Scenario-editor</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="171"/>
         <source>Confirmation</source>
-        <translation type="unfinished">Bevestiging</translation>
+        <translation type="obsolete">Bevestiging</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="171"/>
         <source>Unsaved changes will be lost, are you sure?</source>
-        <translation type="unfinished">Niet-opgeslagen wijzigingen gaan verloren, weet je het zeker?</translation>
+        <translation type="obsolete">Niet-opgeslagen wijzigingen gaan verloren, weet je het zeker?</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.cpp" line="77"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="451"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="443"/>
         <source>Failed to open campaign</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="197"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="189"/>
         <source>Validation failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="197"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="189"/>
         <source>Campaign has no maps defined.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -193,53 +191,53 @@
         <translation type="obsolete">Open kaart</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="275"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="267"/>
         <source>Open campaign</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="277"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="269"/>
         <source>All supported campaigns (*.vcmp *.h3c);;VCMI campaigns(*.vcmp);;HoMM3 campaigns(*.h3c)</source>
         <translation type="unfinished">Alle ondersteunde campagnes (*.vcmp *.h3c);;VCMI-campagnes (*.vcmp);;HoMM3-campagnes (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="306"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="298"/>
         <source>Open Campaign set</source>
         <translation type="unfinished">Open campagne-set</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="306"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="298"/>
         <source>Select Campaign set</source>
         <translation type="unfinished">Selecteer de campagneset</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="320"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="312"/>
         <source>Open Campaign</source>
         <translation type="unfinished">Open Campagne</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="320"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="312"/>
         <source>Select Campaign</source>
         <translation type="unfinished">Selecteer campagne</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="336"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="328"/>
         <source>Save campaign</source>
         <translation type="unfinished">Red de campagne</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="338"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="330"/>
         <source>VCMI campaigns (*.vcmp)</source>
         <translation type="unfinished">Red de campagne</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="469"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="461"/>
         <source>Mods are required</source>
         <translation type="unfinished">Mods zijn vereist</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="477"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="482"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="469"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="474"/>
         <source>Failed to open map</source>
         <translation type="unfinished">Kaart openen mislukt</translation>
     </message>
@@ -413,7 +411,7 @@
     <name>EditorMainWindow</name>
     <message>
         <location filename="../mainwindow.ui" line="14"/>
-        <location filename="../mainwindow.cpp" line="491"/>
+        <location filename="../mainwindow.cpp" line="483"/>
         <source>VCMI Map Editor</source>
         <translation type="unfinished">VCMI-kaarteditor</translation>
     </message>
@@ -739,22 +737,22 @@
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1270"/>
-        <location filename="../mainwindow.cpp" line="1637"/>
+        <location filename="../mainwindow.cpp" line="1629"/>
         <source>Select map layer type</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1281"/>
-        <location filename="../mainwindow.cpp" line="1577"/>
-        <location filename="../mainwindow.cpp" line="1592"/>
+        <location filename="../mainwindow.cpp" line="1569"/>
+        <location filename="../mainwindow.cpp" line="1584"/>
         <source>Add level</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1289"/>
-        <location filename="../mainwindow.cpp" line="1486"/>
-        <location filename="../mainwindow.cpp" line="1490"/>
-        <location filename="../mainwindow.cpp" line="1548"/>
+        <location filename="../mainwindow.cpp" line="1478"/>
+        <location filename="../mainwindow.cpp" line="1482"/>
+        <location filename="../mainwindow.cpp" line="1540"/>
         <source>Update appearance</source>
         <translation type="unfinished">Uiterlijk bijwerken</translation>
     </message>
@@ -969,74 +967,72 @@ For the best experience, we recommend using the map editor on a tablet (or with 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="457"/>
         <source>Confirmation</source>
-        <translation type="unfinished">Bevestiging</translation>
+        <translation type="obsolete">Bevestiging</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="457"/>
         <source>Unsaved changes will be lost, are you sure?</source>
-        <translation type="unfinished">Niet-opgeslagen wijzigingen gaan verloren, weet je het zeker?</translation>
+        <translation type="obsolete">Niet-opgeslagen wijzigingen gaan verloren, weet je het zeker?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1565"/>
-        <location filename="../mainwindow.cpp" line="1654"/>
+        <location filename="../mainwindow.cpp" line="1557"/>
+        <location filename="../mainwindow.cpp" line="1646"/>
         <source>Level %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="550"/>
+        <location filename="../mainwindow.cpp" line="542"/>
         <source>Mods are required</source>
         <translation type="unfinished">Mods zijn vereist</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="558"/>
-        <location filename="../mainwindow.cpp" line="564"/>
+        <location filename="../mainwindow.cpp" line="550"/>
+        <location filename="../mainwindow.cpp" line="556"/>
         <source>Failed to open map</source>
         <translation type="unfinished">Kaart openen mislukt</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="595"/>
+        <location filename="../mainwindow.cpp" line="587"/>
         <source>Open map</source>
         <translation type="unfinished">Open kaart</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="597"/>
+        <location filename="../mainwindow.cpp" line="589"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
         <translation type="unfinished">Alle ondersteunde kaarten (*.vmap *.h3m);;VCMI-kaarten (*.vmap);;HoMM3-kaarten (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="652"/>
+        <location filename="../mainwindow.cpp" line="644"/>
         <source>Recently Opened Files</source>
         <translation type="unfinished">Recent geopende bestanden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="705"/>
+        <location filename="../mainwindow.cpp" line="697"/>
         <source>Map validation</source>
         <translation type="unfinished">Kaartvalidatie</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="707"/>
+        <location filename="../mainwindow.cpp" line="699"/>
         <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
         <translation type="unfinished">De kaart heeft ernstige problemen en is hoogstwaarschijnlijk niet speelbaar. Open de Validator via het kaartmenu om de gevonden problemen te bekijken.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="709"/>
+        <location filename="../mainwindow.cpp" line="701"/>
         <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
         <translation type="unfinished">De kaart heeft ernstige problemen en is hoogstwaarschijnlijk niet speelbaar. Open de Validator via het kaartmenu om de gevonden problemen te bekijken.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="736"/>
+        <location filename="../mainwindow.cpp" line="728"/>
         <source>Failed to save map</source>
         <translation type="unfinished">Kaart opslaan mislukt</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="749"/>
+        <location filename="../mainwindow.cpp" line="741"/>
         <source>Save map</source>
         <translation type="unfinished">Kaart opslaan</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="750"/>
+        <location filename="../mainwindow.cpp" line="742"/>
         <source>VCMI maps (*.vmap)</source>
         <translation type="unfinished">VCMI-kaarten (*.vmap)</translation>
     </message>
@@ -1045,241 +1041,241 @@ For the best experience, we recommend using the map editor on a tablet (or with 
         <translation type="obsolete">Type</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="985"/>
+        <location filename="../mainwindow.cpp" line="977"/>
         <source>Towns</source>
         <translation type="unfinished">Steden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="986"/>
+        <location filename="../mainwindow.cpp" line="978"/>
         <source>Objects</source>
         <translation type="unfinished">Objecten</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="987"/>
+        <location filename="../mainwindow.cpp" line="979"/>
         <source>Heroes</source>
         <translation type="unfinished">Helden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="988"/>
+        <location filename="../mainwindow.cpp" line="980"/>
         <source>Artifacts</source>
         <translation type="unfinished">Helden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="989"/>
+        <location filename="../mainwindow.cpp" line="981"/>
         <source>Resources</source>
         <translation type="unfinished">Bronnen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="990"/>
+        <location filename="../mainwindow.cpp" line="982"/>
         <source>Banks</source>
         <translation type="unfinished">Bronnen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="991"/>
+        <location filename="../mainwindow.cpp" line="983"/>
         <source>Dwellings</source>
         <translation type="unfinished">Bronnen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="992"/>
+        <location filename="../mainwindow.cpp" line="984"/>
         <source>Grounds</source>
         <translation type="unfinished">terrein</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="993"/>
+        <location filename="../mainwindow.cpp" line="985"/>
         <source>Teleports</source>
         <translation type="unfinished">terrein</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="994"/>
+        <location filename="../mainwindow.cpp" line="986"/>
         <source>Mines</source>
         <translation type="unfinished">Mijnen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="995"/>
+        <location filename="../mainwindow.cpp" line="987"/>
         <source>Triggers</source>
         <translation type="unfinished">Triggers</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="996"/>
+        <location filename="../mainwindow.cpp" line="988"/>
         <source>Monsters</source>
         <translation type="unfinished">Monsters</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="997"/>
+        <location filename="../mainwindow.cpp" line="989"/>
         <source>Quests</source>
         <translation type="unfinished">Missies</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="998"/>
+        <location filename="../mainwindow.cpp" line="990"/>
         <source>Wog Objects</source>
         <translation type="unfinished">Wog-objecten</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="999"/>
+        <location filename="../mainwindow.cpp" line="991"/>
         <source>Obstacles</source>
         <translation type="unfinished">Obstakels</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1000"/>
+        <location filename="../mainwindow.cpp" line="992"/>
         <source>Other</source>
         <translation type="unfinished">Ander</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1145"/>
+        <location filename="../mainwindow.cpp" line="1137"/>
         <source>Mods loading problem</source>
         <translation type="unfinished">Probleem met het laden van mods</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1145"/>
+        <location filename="../mainwindow.cpp" line="1137"/>
         <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
         <translation type="unfinished">Kritieke fout tijdens het laden van mods. Schakel ongeldige mods uit en herstart.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1206"/>
+        <location filename="../mainwindow.cpp" line="1198"/>
         <source>All mods</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1207"/>
+        <location filename="../mainwindow.cpp" line="1199"/>
         <source>Heroes III (core)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1221"/>
+        <location filename="../mainwindow.cpp" line="1213"/>
         <source>Undo clicked</source>
         <translation type="unfinished">Ongedaan maken aangeklikt</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1232"/>
+        <location filename="../mainwindow.cpp" line="1224"/>
         <source>Redo clicked</source>
         <translation type="unfinished">Opnieuw klikken</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1243"/>
+        <location filename="../mainwindow.cpp" line="1235"/>
         <source>Passability clicked</source>
         <translation type="unfinished">Doorgangsmogelijkheid aangeklikt</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1256"/>
+        <location filename="../mainwindow.cpp" line="1248"/>
         <source>Grid clicked</source>
         <translation type="unfinished">Raster aangeklikt</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1336"/>
+        <location filename="../mainwindow.cpp" line="1328"/>
         <source>Fill clicked</source>
         <translation type="unfinished">Invullen aangeklikt</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1486"/>
+        <location filename="../mainwindow.cpp" line="1478"/>
         <source>No objects selected</source>
         <translation type="unfinished">Geen objecten geselecteerd</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1490"/>
+        <location filename="../mainwindow.cpp" line="1482"/>
         <source>This operation is irreversible. Do you want to continue?</source>
         <translation type="unfinished">Geen objecten geselecteerd</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1548"/>
+        <location filename="../mainwindow.cpp" line="1540"/>
         <source>Errors occurred. %1 objects were not updated</source>
         <translation type="unfinished">Er zijn fouten opgetreden. %1 objecten zijn niet bijgewerkt.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1577"/>
+        <location filename="../mainwindow.cpp" line="1569"/>
         <source>This map already has the maximum number of levels supported by the editor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1593"/>
+        <location filename="../mainwindow.cpp" line="1585"/>
         <source>Select the type of the new level.
 
 Warning: levels cannot be removed once added.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1638"/>
+        <location filename="../mainwindow.cpp" line="1630"/>
         <source>Type:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1699"/>
+        <location filename="../mainwindow.cpp" line="1691"/>
         <source>Image format</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1700"/>
+        <location filename="../mainwindow.cpp" line="1692"/>
         <source>Select image format:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1714"/>
-        <location filename="../mainwindow.cpp" line="1718"/>
+        <location filename="../mainwindow.cpp" line="1706"/>
+        <location filename="../mainwindow.cpp" line="1710"/>
         <source>Save to image</source>
         <translation type="unfinished">Opslaan als afbeelding</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1760"/>
+        <location filename="../mainwindow.cpp" line="1752"/>
         <source>Failed to save image</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1760"/>
+        <location filename="../mainwindow.cpp" line="1752"/>
         <source>Cannot save image to %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1780"/>
+        <location filename="../mainwindow.cpp" line="1772"/>
         <source>Select maps to convert</source>
         <translation type="unfinished">Selecteer kaarten om te converteren</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1782"/>
+        <location filename="../mainwindow.cpp" line="1774"/>
         <source>HoMM3 maps(*.h3m)</source>
         <translation type="unfinished">HoMM3-kaarten (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1788"/>
-        <location filename="../mainwindow.cpp" line="1795"/>
+        <location filename="../mainwindow.cpp" line="1780"/>
+        <location filename="../mainwindow.cpp" line="1787"/>
         <source>Choose directory to save converted maps</source>
         <translation type="unfinished">Kies de map waarin u de geconverteerde kaarten wilt opslaan.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1790"/>
+        <location filename="../mainwindow.cpp" line="1782"/>
         <source>Directory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1811"/>
+        <location filename="../mainwindow.cpp" line="1803"/>
         <source>Operation completed</source>
         <translation type="unfinished">Operatie voltooid</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1811"/>
+        <location filename="../mainwindow.cpp" line="1803"/>
         <source>Successfully converted %1 maps</source>
         <translation type="unfinished">Succesvol geconverteerde %1 kaarten</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1815"/>
+        <location filename="../mainwindow.cpp" line="1807"/>
         <source>Failed to convert the map. Abort operation</source>
         <translation type="unfinished">Het converteren van de kaart is mislukt. De bewerking wordt afgebroken.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1823"/>
+        <location filename="../mainwindow.cpp" line="1815"/>
         <source>Select campaign to convert</source>
         <translation type="unfinished">Selecteer de campagne die u wilt converteren.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1824"/>
+        <location filename="../mainwindow.cpp" line="1816"/>
         <source>HoMM3 campaigns (*.h3c)</source>
         <translation type="unfinished">HoMM3-campagnes (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1830"/>
+        <location filename="../mainwindow.cpp" line="1822"/>
         <source>Select destination file</source>
         <translation type="unfinished">Selecteer het bestemmingsbestand</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1831"/>
+        <location filename="../mainwindow.cpp" line="1823"/>
         <source>VCMI campaigns (*.vcmp)</source>
         <translation type="unfinished">VCMI-campagnes (*.vcmp)</translation>
     </message>
@@ -2760,29 +2756,29 @@ Voeg deze toe aan de vereiste mods van de kaart in de instellingen van Kaart &gt
         <translation type="unfinished">Mogelijk:</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="244"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="236"/>
         <source>Failed to open campaign</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="36"/>
+        <location filename="../androidfilepicker.cpp" line="34"/>
         <source>Where do you want to open the file from?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="37"/>
-        <location filename="../androidfilepicker.cpp" line="98"/>
+        <location filename="../androidfilepicker.cpp" line="35"/>
+        <location filename="../androidfilepicker.cpp" line="96"/>
         <source>Internal</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="38"/>
-        <location filename="../androidfilepicker.cpp" line="99"/>
+        <location filename="../androidfilepicker.cpp" line="36"/>
+        <location filename="../androidfilepicker.cpp" line="97"/>
         <source>External</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="97"/>
+        <location filename="../androidfilepicker.cpp" line="95"/>
         <source>Where do you want to save the file?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2790,6 +2786,16 @@ Voeg deze toe aan de vereiste mods van de kaart in de instellingen van Kaart &gt
         <location filename="../helper.cpp" line="97"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../helper.cpp" line="117"/>
+        <source>Confirmation</source>
+        <translation type="unfinished">Bevestiging</translation>
+    </message>
+    <message>
+        <location filename="../helper.cpp" line="117"/>
+        <source>Unsaved changes will be lost, are you sure?</source>
+        <translation type="unfinished">Niet-opgeslagen wijzigingen gaan verloren, weet je het zeker?</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.cpp" line="216"/>
@@ -4175,7 +4181,7 @@ Voeg deze toe aan de vereiste mods van de kaart in de instellingen van Kaart &gt
     <name>TemplateEditor</name>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="14"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="662"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="654"/>
         <source>VCMI Template Editor</source>
         <translation type="unfinished">VCMI-sjablooneditor</translation>
     </message>
@@ -4771,114 +4777,112 @@ Zone B: 2%
 Bewaker: 3%</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="650"/>
         <source>Confirmation</source>
-        <translation type="unfinished">Bevestiging</translation>
+        <translation type="obsolete">Bevestiging</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="650"/>
         <source>Unsaved changes will be lost, are you sure?</source>
-        <translation type="unfinished">Niet-opgeslagen wijzigingen gaan verloren, weet je het zeker?</translation>
+        <translation type="obsolete">Niet-opgeslagen wijzigingen gaan verloren, weet je het zeker?</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="674"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="666"/>
         <source>Validation failed!</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="679"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="671"/>
         <source>No player range defined.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="686"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="678"/>
         <source>Invalid range for players.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="694"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="686"/>
         <source>Invalid range for human players.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="709"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="701"/>
         <source>Connection references non-existing zone(s): %1 - %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="721"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="713"/>
         <source>Zone %1 has no connections.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="745"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="737"/>
         <source>Player %1 must have exactly one player start zone (found %2).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="792"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="784"/>
         <source>Open template</source>
         <translation type="unfinished">Niet-opgeslagen wijzigingen gaan verloren, weet je het zeker?</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="794"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="786"/>
         <source>VCMI templates(*.json)</source>
         <translation type="unfinished">VCMI-sjablonen (*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="806"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="798"/>
         <source>Failed to open template</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="820"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="812"/>
         <source>Save template</source>
         <translation type="unfinished">Sjabloon opslaan</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="821"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="813"/>
         <source>VCMI templates (*.json)</source>
         <translation type="unfinished">VCMI-sjablonen (*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="954"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="995"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="946"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="987"/>
         <source>Enter Name</source>
         <translation type="unfinished">Voer naam in</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="954"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="995"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="946"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="987"/>
         <source>Name:</source>
         <translation type="unfinished">Naam:</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="953"/>
         <source>Already existing!</source>
         <translation type="unfinished">Bestaat al!</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="953"/>
         <source>A template with this name is already existing.</source>
         <translation type="unfinished">Bestaat al!</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="978"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="970"/>
         <source>Too few templates!</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="978"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="970"/>
         <source>At least one template should remain after removing.</source>
         <translation type="unfinished">Na verwijdering moet er ten minste één sjabloon overblijven.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1228"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1220"/>
         <source>Too few zones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1228"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1220"/>
         <source>Create at least two zones before adding a connection.</source>
         <translation type="unfinished"></translation>
     </message>
