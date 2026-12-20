@@ -70,7 +70,7 @@ FirstLaunchView::FirstLaunchView(QWidget * parent)
 		catch(const std::exception & e)
 		{
 			// keep migration tab, so player can see the problem there
-			logGlobal->error("Failed to check legacy data location: %s", e.what());
+			logGlobal->error("Failed to check legacy data location: %s", describeError(e));
 		}
 		ui->lineEditMigrationLegacy->setText(pathToQString(*legacyPath));
 		ui->lineEditMigrationTarget->setText(pathToQString(VCMIDirs::get().userDataPath()));
@@ -437,16 +437,16 @@ void FirstLaunchView::dataMigrationUpdate()
 		{
 			const auto required = dataMigration->bytesToCopy();
 			if(required > dataMigration->availableSpace())
-				copyBlocker = tr("Not available: %1 of free space is required.").arg(QLocale().formattedDataSize(required));
+				copyBlocker = tr("Not enough free disk space: %1 required.").arg(QLocale().formattedDataSize(required));
 		}
 
-		showBlocker(ui->pushButtonMigrationMove, ui->labelMigrationMoveDescr, tr("Recommended. Moves all data to the new location instantly."), dataMigrationBlockerText(dataMigration->moveBlocker()));
-		showBlocker(ui->pushButtonMigrationCopy, ui->labelMigrationCopyDescr, tr("Copies all data to the new location. Old data remains in the Documents folder and can be removed manually."), copyBlocker);
+		showBlocker(ui->pushButtonMigrationMove, ui->labelMigrationMoveDescr, tr("Recommended. Keeps your saved games, settings and mods. Takes only a moment."), dataMigrationBlockerText(dataMigration->moveBlocker()));
+		showBlocker(ui->pushButtonMigrationCopy, ui->labelMigrationCopyDescr, tr("Keeps your saved games, settings and mods. The original files are left where they are."), copyBlocker);
 	}
 	catch(const std::exception & e)
 	{
-		logGlobal->error("Failed to check legacy data location: %s", e.what());
-		const QString error = tr("Not available: failed to access old location (%1).").arg(QString::fromStdString(e.what()));
+		logGlobal->error("Failed to check legacy data location: %s", describeError(e));
+		const QString error = tr("Not available: your old data could not be read.");
 		ui->pushButtonMigrationMove->setEnabled(false);
 		ui->pushButtonMigrationCopy->setEnabled(false);
 		ui->labelMigrationMoveDescr->setText(error);
@@ -459,15 +459,28 @@ QString FirstLaunchView::dataMigrationBlockerText(DataMigration::Blocker blocker
 	switch(blocker)
 	{
 		case DataMigration::Blocker::LEGACY_UNAVAILABLE:
-			return tr("Not available: the old location links to a folder that cannot be accessed. Connect the drive containing this folder and restart the launcher.");
+			return tr("Not available: your old data is on a drive that is not connected. Connect it and restart the launcher.");
 		case DataMigration::Blocker::DIFFERENT_VOLUME:
-			return tr("Not available: old and new locations are on different drives.");
 		case DataMigration::Blocker::TARGET_NOT_EMPTY:
-			return tr("Not available: new location already contains data.");
+			return tr("Not available. Use \"Copy data\" instead.");
 		case DataMigration::Blocker::NONE:
 			break;
 	}
 	return {};
+}
+
+std::string FirstLaunchView::describeError(const std::exception & e)
+{
+	// boost formats what() and error messages in the ANSI code page on Windows, while logs expect UTF-8
+	const auto * fsError = dynamic_cast<const boost::filesystem::filesystem_error *>(&e);
+	if(!fsError)
+		return QString::fromLocal8Bit(e.what()).toStdString();
+
+	return QString("%1 (code %2): '%3', '%4'")
+		.arg(QString::fromLocal8Bit(fsError->code().message().c_str()))
+		.arg(fsError->code().value())
+		.arg(pathToQString(fsError->path1()), pathToQString(fsError->path2()))
+		.toStdString();
 }
 
 void FirstLaunchView::restartAfterDataMigration()
@@ -488,8 +501,8 @@ void FirstLaunchView::on_pushButtonMigrationMove_clicked()
 	}
 	catch(const std::exception & e)
 	{
-		logGlobal->error("Failed to move user data: %s", e.what());
-		MessageBoxCustom::critical(this, tr("Failed to move data"), tr("Please close all other VCMI windows and try again. Data that was already moved is in the new location, the rest remains in the old one.\n\n%1").arg(QString::fromStdString(e.what())));
+		logGlobal->error("Failed to move user data: %s", describeError(e));
+		MessageBoxCustom::critical(this, tr("Could not move your data"), tr("Close all other VCMI windows and try again."));
 		dataMigrationUpdate();
 		return;
 	}
@@ -498,7 +511,7 @@ void FirstLaunchView::on_pushButtonMigrationMove_clicked()
 
 void FirstLaunchView::on_pushButtonMigrationCopy_clicked()
 {
-	QScopedPointer<ProgressOverlay> overlay(createOverlayWidget(this, tr("Copying data..."), false));
+	QScopedPointer<ProgressOverlay> overlay(createOverlayWidget(this, tr("Copying your data..."), false));
 	overlay->setRange(100);
 	try
 	{
@@ -511,8 +524,8 @@ void FirstLaunchView::on_pushButtonMigrationCopy_clicked()
 	catch(const std::exception & e)
 	{
 		overlay.reset();
-		logGlobal->error("Failed to copy user data: %s", e.what());
-		MessageBoxCustom::critical(this, tr("Failed to copy data"), tr("Please make sure that all files in the old location are available and try again. Files that were already copied will not be copied again.\n\n%1").arg(QString::fromStdString(e.what())));
+		logGlobal->error("Failed to copy user data: %s", describeError(e));
+		MessageBoxCustom::critical(this, tr("Could not copy your data"), tr("Some files could not be read. Make sure your Documents folder is fully downloaded to this computer, then try again."));
 		dataMigrationUpdate();
 		return;
 	}
