@@ -432,16 +432,8 @@ void FirstLaunchView::dataMigrationUpdate()
 	// descriptions are set only here, since they are replaced with blocker reasons that retranslateUi would not restore
 	try
 	{
-		QString copyBlocker = dataMigrationBlockerText(dataMigration->copyBlocker());
-		if(copyBlocker.isEmpty())
-		{
-			const auto required = dataMigration->bytesToCopy();
-			if(required > dataMigration->availableSpace())
-				copyBlocker = tr("Not enough free disk space: %1 required.").arg(QLocale().formattedDataSize(required));
-		}
-
 		showBlocker(ui->pushButtonMigrationMove, ui->labelMigrationMoveDescr, tr("Recommended. Keeps your saved games, settings and mods. Takes only a moment."), dataMigrationBlockerText(dataMigration->moveBlocker()));
-		showBlocker(ui->pushButtonMigrationCopy, ui->labelMigrationCopyDescr, tr("Keeps your saved games, settings and mods. The original files are left where they are."), copyBlocker);
+		showBlocker(ui->pushButtonMigrationCopy, ui->labelMigrationCopyDescr, tr("Keeps your saved games, settings and mods. The original files are left where they are."), dataMigrationBlockerText(dataMigration->copyBlocker()));
 	}
 	catch(const std::exception & e)
 	{
@@ -515,6 +507,15 @@ void FirstLaunchView::on_pushButtonMigrationCopy_clicked()
 	overlay->setRange(100);
 	try
 	{
+		// checked only here, since it walks every file and would freeze the page on large data
+		const auto required = dataMigration->bytesToCopy();
+		if(required > dataMigration->availableSpace())
+		{
+			overlay.reset();
+			MessageBoxCustom::critical(this, tr("Could not copy your data"), tr("Not enough free disk space: %1 required.").arg(QLocale().formattedDataSize(required)));
+			return;
+		}
+
 		dataMigration->copy([&overlay](float progress)
 		{
 			overlay->setValue(static_cast<int>(progress * 100));
