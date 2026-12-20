@@ -75,7 +75,7 @@
     <name>CampaignEditor</name>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="14"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="183"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="175"/>
         <source>VCMI Campaign Editor</source>
         <translation type="unfinished">VCMIキャンペーンエディタ</translation>
     </message>
@@ -163,28 +163,26 @@
         <translation type="unfinished">シナリオエディタ</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="171"/>
         <source>Confirmation</source>
-        <translation type="unfinished">確認</translation>
+        <translation type="obsolete">確認</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="171"/>
         <source>Unsaved changes will be lost, are you sure?</source>
-        <translation type="unfinished">未保存の変更は失われます。本当によろしいですか？</translation>
+        <translation type="obsolete">未保存の変更は失われます。本当によろしいですか？</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.cpp" line="77"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="451"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="443"/>
         <source>Failed to open campaign</source>
         <translation>キャンペーンを開けませんでした</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="197"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="189"/>
         <source>Validation failed</source>
         <translation>検証に失敗しました</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="197"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="189"/>
         <source>Campaign has no maps defined.</source>
         <translation>キャンペーンにマップが定義されていません。</translation>
     </message>
@@ -193,53 +191,53 @@
         <translation type="obsolete">マップを開く</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="275"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="267"/>
         <source>Open campaign</source>
         <translation>キャンペーンを開く</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="277"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="269"/>
         <source>All supported campaigns (*.vcmp *.h3c);;VCMI campaigns(*.vcmp);;HoMM3 campaigns(*.h3c)</source>
         <translation type="unfinished">すべての対応キャンペーン (*.vcmp *.h3c);;VCMIキャンペーン (*.vcmp);;HoMM3キャンペーン (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="306"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="298"/>
         <source>Open Campaign set</source>
         <translation type="unfinished">キャンペーンセットを開く</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="306"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="298"/>
         <source>Select Campaign set</source>
         <translation type="unfinished">キャンペーンセットを選択</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="320"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="312"/>
         <source>Open Campaign</source>
         <translation type="unfinished">キャンペーンを開く</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="320"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="312"/>
         <source>Select Campaign</source>
         <translation type="unfinished">キャンペーンを選択</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="336"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="328"/>
         <source>Save campaign</source>
         <translation type="unfinished">キャンペーンを保存</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="338"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="330"/>
         <source>VCMI campaigns (*.vcmp)</source>
         <translation type="unfinished">VCMIキャンペーン (*.vcmp)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="469"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="461"/>
         <source>Mods are required</source>
         <translation>必要なModがあります</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="477"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="482"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="469"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="474"/>
         <source>Failed to open map</source>
         <translation>マップを開くのに失敗しました</translation>
     </message>
@@ -413,7 +411,7 @@
     <name>EditorMainWindow</name>
     <message>
         <location filename="../mainwindow.ui" line="14"/>
-        <location filename="../mainwindow.cpp" line="491"/>
+        <location filename="../mainwindow.cpp" line="483"/>
         <source>VCMI Map Editor</source>
         <translation>VCMIマップエディター</translation>
     </message>
@@ -739,22 +737,22 @@
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1270"/>
-        <location filename="../mainwindow.cpp" line="1637"/>
+        <location filename="../mainwindow.cpp" line="1629"/>
         <source>Select map layer type</source>
         <translation>マップレイヤーの種類を選択してください</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1281"/>
-        <location filename="../mainwindow.cpp" line="1577"/>
-        <location filename="../mainwindow.cpp" line="1592"/>
+        <location filename="../mainwindow.cpp" line="1569"/>
+        <location filename="../mainwindow.cpp" line="1584"/>
         <source>Add level</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1289"/>
-        <location filename="../mainwindow.cpp" line="1486"/>
-        <location filename="../mainwindow.cpp" line="1490"/>
-        <location filename="../mainwindow.cpp" line="1548"/>
+        <location filename="../mainwindow.cpp" line="1478"/>
+        <location filename="../mainwindow.cpp" line="1482"/>
+        <location filename="../mainwindow.cpp" line="1540"/>
         <source>Update appearance</source>
         <translation type="unfinished">外観を更新</translation>
     </message>
@@ -971,74 +969,72 @@ For the best experience, we recommend using the map editor on a tablet (or with 
 最適な操作性を得るには、タブレット端末（またはマウス/ペン）でのマップエディタのご利用をお勧めします。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="457"/>
         <source>Confirmation</source>
-        <translation type="unfinished">確認</translation>
+        <translation type="obsolete">確認</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="457"/>
         <source>Unsaved changes will be lost, are you sure?</source>
-        <translation type="unfinished">保存されていない変更は失われます。よろしいですか？</translation>
+        <translation type="obsolete">保存されていない変更は失われます。よろしいですか？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1565"/>
-        <location filename="../mainwindow.cpp" line="1654"/>
+        <location filename="../mainwindow.cpp" line="1557"/>
+        <location filename="../mainwindow.cpp" line="1646"/>
         <source>Level %1: %2</source>
         <translation>レベル %1: %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="550"/>
+        <location filename="../mainwindow.cpp" line="542"/>
         <source>Mods are required</source>
         <translation type="unfinished">必要なModがあります</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="558"/>
-        <location filename="../mainwindow.cpp" line="564"/>
+        <location filename="../mainwindow.cpp" line="550"/>
+        <location filename="../mainwindow.cpp" line="556"/>
         <source>Failed to open map</source>
         <translation type="unfinished">マップを開くのに失敗しました</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="595"/>
+        <location filename="../mainwindow.cpp" line="587"/>
         <source>Open map</source>
         <translation type="unfinished">マップを開く</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="597"/>
+        <location filename="../mainwindow.cpp" line="589"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
         <translation type="unfinished">すべての対応マップ (*.vmap *.h3m);;VCMIマップ(*.vmap);;HoMM3マップ(*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="652"/>
+        <location filename="../mainwindow.cpp" line="644"/>
         <source>Recently Opened Files</source>
         <translation type="unfinished">最近開いたファイル</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="705"/>
+        <location filename="../mainwindow.cpp" line="697"/>
         <source>Map validation</source>
         <translation type="unfinished">マップの検証</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="707"/>
+        <location filename="../mainwindow.cpp" line="699"/>
         <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
         <translation type="unfinished">マップに重大な問題があり、プレイできない可能性があります。マップメニューからバリデータを開いて問題を確認してください</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="709"/>
+        <location filename="../mainwindow.cpp" line="701"/>
         <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
         <translation type="unfinished">マップにいくつかのエラーがあります。マップメニューからバリデータを開いて問題を確認してください</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="736"/>
+        <location filename="../mainwindow.cpp" line="728"/>
         <source>Failed to save map</source>
         <translation type="unfinished">マップの保存に失敗しました</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="749"/>
+        <location filename="../mainwindow.cpp" line="741"/>
         <source>Save map</source>
         <translation type="unfinished">マップを保存</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="750"/>
+        <location filename="../mainwindow.cpp" line="742"/>
         <source>VCMI maps (*.vmap)</source>
         <translation type="unfinished">VCMIマップ (*.vmap)</translation>
     </message>
@@ -1047,241 +1043,241 @@ For the best experience, we recommend using the map editor on a tablet (or with 
         <translation type="obsolete">種類</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="985"/>
+        <location filename="../mainwindow.cpp" line="977"/>
         <source>Towns</source>
         <translation type="unfinished">町</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="986"/>
+        <location filename="../mainwindow.cpp" line="978"/>
         <source>Objects</source>
         <translation type="unfinished">オブジェクト</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="987"/>
+        <location filename="../mainwindow.cpp" line="979"/>
         <source>Heroes</source>
         <translation type="unfinished">ヒーロー</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="988"/>
+        <location filename="../mainwindow.cpp" line="980"/>
         <source>Artifacts</source>
         <translation type="unfinished">アーティファクト</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="989"/>
+        <location filename="../mainwindow.cpp" line="981"/>
         <source>Resources</source>
         <translation type="unfinished">資源</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="990"/>
+        <location filename="../mainwindow.cpp" line="982"/>
         <source>Banks</source>
         <translation type="unfinished">バンク</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="991"/>
+        <location filename="../mainwindow.cpp" line="983"/>
         <source>Dwellings</source>
         <translation type="unfinished">住居</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="992"/>
+        <location filename="../mainwindow.cpp" line="984"/>
         <source>Grounds</source>
         <translation type="unfinished">地形</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="993"/>
+        <location filename="../mainwindow.cpp" line="985"/>
         <source>Teleports</source>
         <translation type="unfinished">テレポート</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="994"/>
+        <location filename="../mainwindow.cpp" line="986"/>
         <source>Mines</source>
         <translation type="unfinished">鉱山</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="995"/>
+        <location filename="../mainwindow.cpp" line="987"/>
         <source>Triggers</source>
         <translation type="unfinished">トリガー</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="996"/>
+        <location filename="../mainwindow.cpp" line="988"/>
         <source>Monsters</source>
         <translation type="unfinished">モンスター</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="997"/>
+        <location filename="../mainwindow.cpp" line="989"/>
         <source>Quests</source>
         <translation type="unfinished">クエスト</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="998"/>
+        <location filename="../mainwindow.cpp" line="990"/>
         <source>Wog Objects</source>
         <translation type="unfinished">Wogオブジェクト</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="999"/>
+        <location filename="../mainwindow.cpp" line="991"/>
         <source>Obstacles</source>
         <translation type="unfinished">障害物</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1000"/>
+        <location filename="../mainwindow.cpp" line="992"/>
         <source>Other</source>
         <translation type="unfinished">その他</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1145"/>
+        <location filename="../mainwindow.cpp" line="1137"/>
         <source>Mods loading problem</source>
         <translation type="unfinished">Modの読み込み問題</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1145"/>
+        <location filename="../mainwindow.cpp" line="1137"/>
         <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
         <translation type="unfinished">Mod読み込み中に重大なエラーが発生しました。無効なModを無効にして再起動してください。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1206"/>
+        <location filename="../mainwindow.cpp" line="1198"/>
         <source>All mods</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1207"/>
+        <location filename="../mainwindow.cpp" line="1199"/>
         <source>Heroes III (core)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1221"/>
+        <location filename="../mainwindow.cpp" line="1213"/>
         <source>Undo clicked</source>
         <translation type="unfinished">「元に戻す」をクリック</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1232"/>
+        <location filename="../mainwindow.cpp" line="1224"/>
         <source>Redo clicked</source>
         <translation type="unfinished">「やり直し」をクリック</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1243"/>
+        <location filename="../mainwindow.cpp" line="1235"/>
         <source>Passability clicked</source>
         <translation type="unfinished">通行可否をクリック</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1256"/>
+        <location filename="../mainwindow.cpp" line="1248"/>
         <source>Grid clicked</source>
         <translation type="unfinished">グリッドをクリック</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1336"/>
+        <location filename="../mainwindow.cpp" line="1328"/>
         <source>Fill clicked</source>
         <translation type="unfinished">塗りつぶしをクリック</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1486"/>
+        <location filename="../mainwindow.cpp" line="1478"/>
         <source>No objects selected</source>
         <translation type="unfinished">オブジェクトが選択されていません</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1490"/>
+        <location filename="../mainwindow.cpp" line="1482"/>
         <source>This operation is irreversible. Do you want to continue?</source>
         <translation type="unfinished">この操作は元に戻せません。本当に続行しますか？</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1548"/>
+        <location filename="../mainwindow.cpp" line="1540"/>
         <source>Errors occurred. %1 objects were not updated</source>
         <translation type="unfinished">エラーが発生しました。%1 個のオブジェクトが更新されませんでした</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1577"/>
+        <location filename="../mainwindow.cpp" line="1569"/>
         <source>This map already has the maximum number of levels supported by the editor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1593"/>
+        <location filename="../mainwindow.cpp" line="1585"/>
         <source>Select the type of the new level.
 
 Warning: levels cannot be removed once added.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1638"/>
+        <location filename="../mainwindow.cpp" line="1630"/>
         <source>Type:</source>
         <translation>種類：</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1699"/>
+        <location filename="../mainwindow.cpp" line="1691"/>
         <source>Image format</source>
         <translation>画像形式</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1700"/>
+        <location filename="../mainwindow.cpp" line="1692"/>
         <source>Select image format:</source>
         <translation>画像形式を選択してください：</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1714"/>
-        <location filename="../mainwindow.cpp" line="1718"/>
+        <location filename="../mainwindow.cpp" line="1706"/>
+        <location filename="../mainwindow.cpp" line="1710"/>
         <source>Save to image</source>
         <translation type="unfinished">画像として保存</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1760"/>
+        <location filename="../mainwindow.cpp" line="1752"/>
         <source>Failed to save image</source>
         <translation>画像の保存に失敗しました</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1760"/>
+        <location filename="../mainwindow.cpp" line="1752"/>
         <source>Cannot save image to %1.</source>
         <translation>画像を%1に保存できません。</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1780"/>
+        <location filename="../mainwindow.cpp" line="1772"/>
         <source>Select maps to convert</source>
         <translation type="unfinished">変換するマップを選択</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1782"/>
+        <location filename="../mainwindow.cpp" line="1774"/>
         <source>HoMM3 maps(*.h3m)</source>
         <translation type="unfinished">HoMM3マップ (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1788"/>
-        <location filename="../mainwindow.cpp" line="1795"/>
+        <location filename="../mainwindow.cpp" line="1780"/>
+        <location filename="../mainwindow.cpp" line="1787"/>
         <source>Choose directory to save converted maps</source>
         <translation type="unfinished">変換されたマップを保存するディレクトリを選択</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1790"/>
+        <location filename="../mainwindow.cpp" line="1782"/>
         <source>Directory</source>
         <translation>ディレクトリ</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1811"/>
+        <location filename="../mainwindow.cpp" line="1803"/>
         <source>Operation completed</source>
         <translation type="unfinished">操作が完了しました</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1811"/>
+        <location filename="../mainwindow.cpp" line="1803"/>
         <source>Successfully converted %1 maps</source>
         <translation type="unfinished">%1 個のマップが正常に変換されました</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1815"/>
+        <location filename="../mainwindow.cpp" line="1807"/>
         <source>Failed to convert the map. Abort operation</source>
         <translation type="unfinished">マップの変換に失敗しました。操作を中止します</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1823"/>
+        <location filename="../mainwindow.cpp" line="1815"/>
         <source>Select campaign to convert</source>
         <translation type="unfinished">変換するキャンペーンを選択</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1824"/>
+        <location filename="../mainwindow.cpp" line="1816"/>
         <source>HoMM3 campaigns (*.h3c)</source>
         <translation type="unfinished">HoMM3キャンペーン (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1830"/>
+        <location filename="../mainwindow.cpp" line="1822"/>
         <source>Select destination file</source>
         <translation type="unfinished">保存先ファイルを選択</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1831"/>
+        <location filename="../mainwindow.cpp" line="1823"/>
         <source>VCMI campaigns (*.vcmp)</source>
         <translation type="unfinished">VCMIキャンペーン (*.vcmp)</translation>
     </message>
@@ -2764,35 +2760,45 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation type="unfinished">可能性：</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="244"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="236"/>
         <source>Failed to open campaign</source>
         <translation>キャンペーンを開くことができませんでした</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="36"/>
+        <location filename="../androidfilepicker.cpp" line="34"/>
         <source>Where do you want to open the file from?</source>
         <translation>どの場所のファイルを開きますか？</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="37"/>
-        <location filename="../androidfilepicker.cpp" line="98"/>
+        <location filename="../androidfilepicker.cpp" line="35"/>
+        <location filename="../androidfilepicker.cpp" line="96"/>
         <source>Internal</source>
         <translation>内部</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="38"/>
-        <location filename="../androidfilepicker.cpp" line="99"/>
+        <location filename="../androidfilepicker.cpp" line="36"/>
+        <location filename="../androidfilepicker.cpp" line="97"/>
         <source>External</source>
         <translation>外部</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="97"/>
+        <location filename="../androidfilepicker.cpp" line="95"/>
         <source>Where do you want to save the file?</source>
         <translation>ファイルをどこに保存しますか？</translation>
     </message>
     <message>
         <location filename="../helper.cpp" line="97"/>
         <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../helper.cpp" line="117"/>
+        <source>Confirmation</source>
+        <translation type="unfinished">確認</translation>
+    </message>
+    <message>
+        <location filename="../helper.cpp" line="117"/>
+        <source>Unsaved changes will be lost, are you sure?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4191,7 +4197,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <name>TemplateEditor</name>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="14"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="662"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="654"/>
         <source>VCMI Template Editor</source>
         <translation type="unfinished">VCMI テンプレートエディタ</translation>
     </message>
@@ -4787,114 +4793,112 @@ Guard: %3</source>
 警備: %3</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="650"/>
         <source>Confirmation</source>
-        <translation>確認</translation>
+        <translation type="vanished">確認</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="650"/>
         <source>Unsaved changes will be lost, are you sure?</source>
-        <translation type="unfinished">未保存の変更は失われます。よろしいですか？</translation>
+        <translation type="obsolete">未保存の変更は失われます。よろしいですか？</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="674"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="666"/>
         <source>Validation failed!</source>
         <translation>検証に失敗しました！</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="679"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="671"/>
         <source>No player range defined.</source>
         <translation>プレイヤー範囲が定義されていません。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="686"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="678"/>
         <source>Invalid range for players.</source>
         <translation>プレイヤーの範囲が無効です。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="694"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="686"/>
         <source>Invalid range for human players.</source>
         <translation>人間のプレイヤーには無効な範囲です。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="709"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="701"/>
         <source>Connection references non-existing zone(s): %1 - %2</source>
         <translation>接続が存在しないゾーンを参照しています：%1 - %2</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="721"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="713"/>
         <source>Zone %1 has no connections.</source>
         <translation>ゾーン %1 には接続がありません。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="745"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="737"/>
         <source>Player %1 must have exactly one player start zone (found %2).</source>
         <translation>プレイヤー %1 には、開始ゾーンが必ず1つだけ存在する必要があります（%2 に存在）。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="792"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="784"/>
         <source>Open template</source>
         <translation type="unfinished">テンプレートを開く</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="794"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="786"/>
         <source>VCMI templates(*.json)</source>
         <translation type="unfinished">VCMI テンプレート (*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="806"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="798"/>
         <source>Failed to open template</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="820"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="812"/>
         <source>Save template</source>
         <translation type="unfinished">テンプレートを保存</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="821"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="813"/>
         <source>VCMI templates (*.json)</source>
         <translation type="unfinished">VCMI テンプレート (*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="954"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="995"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="946"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="987"/>
         <source>Enter Name</source>
         <translation type="unfinished">名前を入力</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="954"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="995"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="946"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="987"/>
         <source>Name:</source>
         <translation type="unfinished">名前:</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="953"/>
         <source>Already existing!</source>
         <translation type="unfinished">すでに存在します！</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="953"/>
         <source>A template with this name is already existing.</source>
         <translation type="unfinished">この名前のテンプレートはすでに存在します。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="978"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="970"/>
         <source>Too few templates!</source>
         <translation>テンプレートが少なすぎます！</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="978"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="970"/>
         <source>At least one template should remain after removing.</source>
         <translation type="unfinished">削除後も少なくとも 1 件のテンプレートを残してください。</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1228"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1220"/>
         <source>Too few zones</source>
         <translation>ゾーンが少なすぎます</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1228"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1220"/>
         <source>Create at least two zones before adding a connection.</source>
         <translation>接続を追加する前に、少なくとも2つのゾーンを作成してください。</translation>
     </message>
