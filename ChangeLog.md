@@ -49,6 +49,11 @@
 * Fixed random map generator freezing instead of reporting an error if map generation fails
 * Fixed possible freeze mid-combat after a hero casts a spell
 * Fixed possible thread race if a player enables autocombat while another player is in combat during simultaneous turns
+* Fixed crash if the game is started after a mod is removed while the Launcher is running
+* Fixed possible crash when the AI plans construction in a town with mutually exclusive buildings
+* Fixed possible crash when part of a monster stack joins the hero
+* Fixed possible crash or loss of hero's helmet when merging two stacks that carry stack artifacts
+* Fixed game returning to main menu instead of advancing to the next campaign scenario if the last enemy is eliminated without a fight, for example by losing all towns
 
 ### Performance
 
@@ -65,6 +70,7 @@
 * Improved performance of importing .zip archives in the Launcher
 * Greatly reduced random map generation time on maps with water and three or more layers
 * Treasure placement on random maps is now around 40% faster
+* Reduced lag on visiting map objects with "Save before visit" option enabled
 
 ### Interface - General
 
@@ -86,6 +92,10 @@
 * User data files are now stored in `AppData/Local/vcmi` on Windows to avoid issues caused by OneDrive sync
 * Fixed singular creature name shown for zero creatures, for example in dwelling popups
 * Fixed dialog content overlapping decorative window borders
+* Fixed fullscreen mode always opening on the primary display instead of the selected one
+* Fixed visual artifacts in dynamically sized slider handles
+* Fixed parsing of text files of some localized versions of Heroes 3, such as Traditional and Simplified Chinese
+* In-game console now remembers previously entered commands across game restarts
 
 ### Interface - Adventure Map
 
@@ -107,6 +117,9 @@
 * Pandora's Box now shows only spells the hero actually learns, and lists spells blocked by insufficient Wisdom or missing Spell Book separately
 * Dig and Revisit buttons no longer flicker during hero movement
 * Fixed minimap and enemy turn info disappearing if the game window is resized during an enemy turn
+* Fixed possible freeze of the adventure map if the game window is resized during an AI turn
+* Adventure map search now prioritizes nearby objects on the current map layer of the selected hero
+* Improved the layout and usability of the enhanced Adventure Options dialog
 
 ### Interface - Towns and Windows
 
@@ -143,6 +156,7 @@
 * Fixed bug where long list of spells added to hero in battle-only mode would cause dialog to overflow screen height
 * Fixed selection of banned starting heroes using mouse wheel scrolling in the lobby
 * Connecting to the global lobby now fails after a timeout instead of blocking the login window indefinitely
+* Join window is no longer shown briefly when starting a single player game
 
 ### Interface - Combat
 
@@ -169,6 +183,7 @@
 * Right-click on battlefield when unit action such as shoot selected will no longer cancel action selection
 * Added missing battle log entries for Blind, Curse, Fear, Rebirth abilities when cast by creatures
 * Fixed missing description of creature abilities in the active spell list when a spell is cast at expert level on Magic Plains
+* Battle log now shows the target of single-target attacks and spells, for example "The Arrow Tower does 42 damage to the Pikemen"
 
 ### Interface - Spell Animations
 
@@ -264,6 +279,11 @@
 * Do not apply general hero speed specialties to adventure map movement
 * Added support for custom quest timeout messages on HotA maps
 * Fixed inability to visit some map objects from the top on HotA maps
+* Town Shipyard now correctly detects an already built boat, shows it in the town screen and no longer allows building more boats
+* Whirlpool will no longer teleport a hero back into the same Whirlpool
+* Boats can no longer sail across a Whirlpool without entering it
+* It is no longer possible to attack a monster standing behind a garrison or another object the hero can not pass through
+* Heroes can now revisit an object while standing on its entrance placed on impassable terrain
 
 ### Mechanics - Combat
 
@@ -411,6 +431,8 @@
 * Fixed AI estimation of double-shot or additional strikes abilities
 * MMAI will now fall back to Battle AI instead of passively defending when its position is hopeless
 * MMAI ranged units now strongly prefer shooting over moving or melee attacks
+* MMAI is no longer marked as experimental
+* BattleAI now values spell protection from a single magic school, such as Protection from Air, lower than protection from all schools, reducing cases where units cast such spells instead of attacking
 
 ### Launcher
 
@@ -433,6 +455,8 @@
 * Fixed invisible progress bars on macOS 26
 * Switching mod presets is now much faster
 * Fixed stylus input in Launcher dropdowns
+* Redesigned first launch wizard, with clearer game data import options, automatic detection of game installations and a final summary page
+* Added Launcher shortcut to Android physical keyboard settings, for devices where a connected keyboard or mouse receiver prevents the on-screen keyboard from appearing
 
 ### Map Editor
 
@@ -458,6 +482,10 @@
 * Town and hero appearance in the map editor now reflects their properties
 * Added command line option to generate a random map and save it without opening the editor window
 * Map Editor, Campaign Editor and Template Editor now use correct window icons
+* Added possibility to pan the map with the middle mouse button and zoom with Ctrl + mouse wheel
+* Terrain, road and river selection panels now show icons of each type
+* Fixed crash on zooming out the map too much
+* Fixed cancelling a dialog in the Campaign or Template Editor asking about unsaved changes as if the editor was being closed
 
 ### Modding - General
 
@@ -494,6 +522,8 @@
 * Boats can now define custom preview animation, and Shipyards custom dialog texts and Kingdom Overview images
 * Custom boat types now display the name defined in their configuration
 * Boats and other transports can now define their own movement sound
+* Added `combat.maxRounds` game setting that ends overly long battles as a defender victory (disabled by default)
+* Boats can now define separate animations for low flight, ascending, high flight and descending, along with a vertical offset for elevated transports
 
 ### Modding - Random Map Templates
 
@@ -509,6 +539,8 @@
 * Added option to save an ASCII dump of the map after selected generation stages, for template debugging
 * Mods can now override individual settings of `config/randomMap.json`
 * `requiredObjects` can now contain Pandora's Boxes with custom rewards
+* Templates can now place dwellings of a specific creature level via `randomDwellingLvl`, including level 8+ dwellings from mods, optionally of a specific faction or neutral
+* Added `closeObjects` zone option to place objects near the zone center, like the first wood and ore mines
 
 ### Modding - Bonus System
 
