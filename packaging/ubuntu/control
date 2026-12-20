@@ -11,7 +11,8 @@ Vcs-Browser: https://github.com/vcmi/vcmi
 Package: vcmi-1.8
 Architecture: any
 Conflicts: vcmi-1.7
-Replaces: vcmi-1.7
+Breaks: vcmi (<< 1.8~)
+Replaces: vcmi-1.7, vcmi (<< 1.8~)
 Depends: ${shlibs:Depends}, ${misc:Depends}
 Description: Rewrite of the Heroes of Might and Magic 3 engine
  The purpose of VCMI project is to rewrite entire HOMM 3: WoG engine from

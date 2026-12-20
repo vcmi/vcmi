@@ -325,6 +325,20 @@ public:
 	{
 		h & static_cast<CMapHeader&>(*this);
 		h & triggeredEvents; //from CMapHeader
+
+		// before control history existed, CONTROL meant current ownership
+		if(!h.saving && !h.hasFeature(Handler::Version::CONTROL_LOSS_TRACKING))
+		{
+			for(auto & event : triggeredEvents)
+			{
+				event.trigger = event.trigger.morph([](EventCondition cond) -> EventExpression::Variant
+				{
+					if(cond.condition == EventCondition::CONTROL)
+						cond.condition = EventCondition::CONTROL_CURRENT;
+					return cond;
+				});
+			}
+		}
 		h & rumors;
 		h & allowedSpells;
 		h & allowedAbilities;

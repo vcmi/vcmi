@@ -11,6 +11,7 @@
 #include "StdInc.h"
 #include "JsonUtils.h"
 
+#include "JsonValidator.h"
 #include "../filesystem/Filesystem.h"
 
 static std::optional<int> getIndexSafe(const JsonNode & node, const std::string & keyName)
@@ -85,7 +86,7 @@ static void minimizeNode(JsonNode & node, const JsonNode & schema)
 	eraseOptionalNodes(node, schema);
 }
 
-static void maximizeNode(JsonNode & node, const JsonNode & schema)
+static void maximizeNode(JsonNode & node, const JsonNode & schema, JsonValidator & validator)
 {
 	// "required" entry can only be found in object/struct
 	if (schema["type"].String() != "object")
@@ -95,11 +96,26 @@ static void maximizeNode(JsonNode & node, const JsonNode & schema)
 	for(const auto & entry : schema["required"].Vector())
 	{
 		const std::string & name = entry.String();
+		const JsonNode & fieldSchema = schema["properties"][name];
+		const JsonNode defaultValue = getDefaultValue(schema, name);
+		JsonNode & field = node[name];
+		const bool expectsObject = fieldSchema["type"].String() == "object";
 
-		if (node[name].isNull() && !getDefaultValue(schema, name).isNull())
-			node[name] = getDefaultValue(schema, name);
+		// objects are checked field by field by the recursion below, so one bad field does not reset all of them
+		if (!field.isNull() && !(expectsObject && field.isStruct()) && !validator.check(fieldSchema, field).empty())
+		{
+			// e.g. a removed AI name left in config of an older version
+			if (!defaultValue.isNull() || expectsObject)
+			{
+				logGlobal->warn("Invalid value of '%s': %s, replacing it with default", name, field.toCompactString());
+				field = defaultValue;
+			}
+		}
 
-		maximizeNode(node[name], schema["properties"][name]);
+		if (field.isNull() && !defaultValue.isNull())
+			field = defaultValue;
+
+		maximizeNode(field, fieldSchema, validator);
 	}
 
 	eraseOptionalNodes(node, schema);
@@ -110,9 +126,12 @@ void JsonUtils::minimize(JsonNode & node, const JsonNode & schema)
 	minimizeNode(node, schema);
 }
 
-void JsonUtils::maximize(JsonNode & node, const JsonNode & schema)
+void JsonUtils::maximize(JsonNode & node, const std::string & schemaName)
 {
-	maximizeNode(node, schema);
+	JsonValidator validator;
+	// local "$ref"s of the schema are resolved against the schema on top of this stack
+	validator.usedSchemas.push_back(schemaName);
+	maximizeNode(node, validator.getSchema(schemaName), validator);
 }
 
 void JsonUtils::merge(JsonNode & dest, JsonNode & source, bool ignoreOverride, bool copyMeta)

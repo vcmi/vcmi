@@ -225,6 +225,7 @@ public:
 	CStackWindow(CPlayerInterface * askedInterface, const CCommanderInstance * commander, const std::vector<ui32> & skills, bool moreLevels, QuestionID question);
 	bool isCommanderLevelUpDialog() const;
 	void close() override;
+	bool awaitsAnswer() const override;
 
 	void keyPressed(EShortcut key) override;
 	~CStackWindow();

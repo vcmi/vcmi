@@ -24,6 +24,7 @@
 #include "../entities/hero/CHeroClass.h"
 #include "../entities/hero/CHeroHandler.h"
 #include "../entities/ResourceTypeHandler.h"
+#include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../serializer/JsonSerializeFormat.h"
 #include "../spells/CSpellHandler.h"
@@ -37,6 +38,7 @@
 #include "../modding/ModScope.h"
 #include "../modding/ModUtility.h"
 #include "../networkPacks/PacksForClient.h"
+#include "../serializer/ESerializationVersion.h"
 
 #include <vstd/RNG.h>
 
@@ -460,6 +462,33 @@ Quest & QuestSource::addQuest()
 {
 	quests.push_back(std::make_shared<Quest>());
 	return *quests.back();
+}
+
+void QuestSource::restoreLegacyKeyGuardQuest()
+{
+	// remove together with loading of pre-QUEST_REWORK saves
+	static_assert(ESerializationVersion::MINIMAL < ESerializationVersion::QUEST_REWORK);
+
+	const Quest * typeQuest = getObjectHandler().getTypeQuest();
+	if(!typeQuest)
+		throw std::runtime_error("Legacy border guard " + instanceName + " has no keymaster quest in its object type");
+
+	// same setup as KeyGuardInstanceConstructor and initObj give a new guard or gate, minus the randomness
+	quests = { std::make_shared<Quest>(*typeQuest) };
+	currentQuestIndex = 0;
+	Quest & quest = getQuest();
+	if(quest.reward)
+	{
+		configuration.canRefuse = true;
+		defineDefaultTexts(quest);
+		quest.getCompletionText(cb, configuration.onSelect);
+		syncActiveReward();
+	}
+	else
+	{
+		quest.textOption = 3; // first of the "the guards ..." variants a new gate picks from
+		defineDefaultTexts(quest);
+	}
 }
 
 bool QuestSource::isQuestExpired(const Quest & q) const

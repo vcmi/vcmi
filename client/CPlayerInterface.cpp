@@ -200,13 +200,13 @@ void CPlayerInterface::closeAllDialogs()
 	{
 		auto adventureWindow = ENGINE->windows().topWindow<AdventureMapInterface>();
 		auto settingsWindow = ENGINE->windows().topWindow<SettingsMainWindow>();
-		auto infoWindow = ENGINE->windows().topWindow<CInfoWindow>();
 		auto topWindow = ENGINE->windows().topWindow<WindowBase>();
 
 		if(adventureWindow != nullptr)
 			break;
 
-		if(infoWindow && infoWindow->ID != QuestionID::NONE)
+		// e.g. a level-up from a defensive battle, unanswered when the turn starts
+		if(topWindow && topWindow->awaitsAnswer())
 			break;
 
 		if (settingsWindow)
@@ -1881,6 +1881,10 @@ void CPlayerInterface::showShipyardDialogOrProblemPopup(const IShipyard *obj)
 
 void CPlayerInterface::askToAssembleArtifact(const ArtifactLocation &al)
 {
+	// the replayed session is torn down without waiting for the question thread
+	if(GAME->server().isReplayActive())
+		return;
+
 	artifactController->askToAssemble(al, true, true);
 }
 
