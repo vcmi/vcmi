@@ -226,7 +226,6 @@ void allowGamepadStart(bool isEnabled)
 bool canUseFolderPicker()
 {
 #if defined(VCMI_ANDROID)
-	// Folder picker is available on API >= 21.
 	// Android/Google TV usually lacks DocumentsUI — hide this option.
 
 	QJNI_OBJECT_CLASS context = QT_ACTIVITY;
