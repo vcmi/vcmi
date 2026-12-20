@@ -51,6 +51,7 @@ class ReplayPackFilter final : public ICPackVisitor
 	void visitGamePause(GamePause & pack) override { markInteractive(); }
 	void visitInfoWindow(InfoWindow & pack) override { markInteractive(); }
 	void visitOpenWindow(OpenWindow & pack) override { markInteractive(); }
+	void visitHeroVisitCastle(HeroVisitCastle & pack) override { markInteractive(); }
 	void visitHeroLevelUp(HeroLevelUp & pack) override { markInteractive(); }
 	void visitCommanderLevelUp(CommanderLevelUp & pack) override { markInteractive(); }
 	void visitBlockingDialog(BlockingDialog & pack) override { markInteractive(); }
