@@ -46,8 +46,9 @@ ProgressOverlay * FirstLaunchView::createOverlay(const QString & title, bool ind
 {
 	auto * overlay = createOverlayWidget(this, title, indeterminate);
 	ui->labelDataTitle->setVisible(false);
-	connect(overlay, &QObject::destroyed, this, [this](){
-		ui->labelDataTitle->setVisible(true);
+	// overlay pending deleteLater can be destroyed as child of this view, after ui is already gone
+	connect(overlay, &QObject::destroyed, ui->labelDataTitle, [label = ui->labelDataTitle](){
+		label->setVisible(true);
 	});
 	return overlay;
 }
