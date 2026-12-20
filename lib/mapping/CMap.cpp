@@ -921,8 +921,11 @@ void CMap::addLevel(const MapLayerId & layerType)
 	mapLayers.push_back(layerType);
 
 	int newLevel = levels() - 1;
-	getEditManager()->getTerrainSelection().selectRange(MapRect(int3(0, 0, newLevel), width, height));
-	getEditManager()->drawTerrain(layerType.toEntity(LIBRARY)->getDefaultTerrain(), 0, &CRandomGenerator::getDefault());
+	CTerrainSelection newTiles(this);
+	newTiles.selectRange(MapRect(int3(0, 0, newLevel), width, height));
+
+	// bypasses the undo stack: new tiles have no valid previous terrain that undo could restore
+	CDrawTerrainOperation(this, newTiles, layerType.toEntity(LIBRARY)->getDefaultTerrain(), 0, &CRandomGenerator::getDefault()).execute();
 
 	// newly appended tiles start default-constructed, which is not a valid "no guard" sentinel
 	calculateGuardingGreaturePositions();
