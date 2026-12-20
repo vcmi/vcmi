@@ -28,11 +28,11 @@ public:
 	/// True if legacy location contains data that may need migration
 	bool legacyDataPresent() const;
 
-	/// Blockers are valid only if legacyDataPresent() is true; free space for copy is checked by caller
+	/// Blockers are valid only if legacyDataPresent() is true
 	Blocker moveBlocker() const;
 	Blocker copyBlocker() const;
 
-	/// Total size of files that copy() would transfer
+	/// Total size of files that copy() would transfer; walks the whole legacy tree
 	uintmax_t bytesToCopy() const;
 	uintmax_t availableSpace() const;
 

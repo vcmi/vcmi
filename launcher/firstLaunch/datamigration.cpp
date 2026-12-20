@@ -191,7 +191,9 @@ void DataMigration::move() const
 void DataMigration::copy(const std::function<void(float)> & progress) const
 {
 	const auto files = filesToCopy();
-	const auto totalBytes = bytesToCopy();
+	uintmax_t totalBytes = 0;
+	for(const auto & file : files)
+		totalBytes += bfs::file_size(file.first);
 
 	uintmax_t copiedBytes = 0;
 	for(const auto & [source, destination] : files)
