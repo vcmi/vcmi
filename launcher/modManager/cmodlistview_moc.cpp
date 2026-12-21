@@ -1375,6 +1375,12 @@ QString resolveSaveFileName(const QString & originalPath, const QString & realPa
 	return fileName;
 }
 
+bool isSameFile(const QString & first, const QString & second)
+{
+	const QString canonical = QFileInfo(first).canonicalFilePath();
+	return !canonical.isEmpty() && canonical == QFileInfo(second).canonicalFilePath();
+}
+
 int countSaveConflicts(const QStringList & saves, const QString & saveDestDir)
 {
 	int conflictCount = 0;
@@ -1402,11 +1408,25 @@ int countSaveConflicts(const QStringList & saves, const QString & saveDestDir)
 		QString fileName = resolveSaveFileName(save, realSavePath);
 		if(fileName.isEmpty())
 			continue;
-		if(QFile::exists(saveDestDir + fileName))
+		if(QFile::exists(saveDestDir + fileName) && !isSameFile(realSavePath, saveDestDir + fileName))
 			conflictCount++;
 	}
 
 	return conflictCount;
+}
+
+/// Moves a freshly imported file over the old save, so a failed import never costs the old one
+bool replaceSave(const QString & importedPath, const QString & destinationPath)
+{
+	boost::system::error_code error;
+	boost::filesystem::create_directories(qstringToPath(destinationPath).parent_path(), error);
+	boost::filesystem::rename(qstringToPath(importedPath), qstringToPath(destinationPath), error);
+	if(!error)
+		return true;
+
+	logGlobal->warn("Failed to move imported save to %s. Reason: %s", destinationPath.toStdString(), error.message());
+	QFile::remove(importedPath);
+	return false;
 }
 
 template<typename AskOverwriteFn>
@@ -1415,16 +1435,15 @@ bool shouldOverwriteSave(const AskOverwriteFn & askOverwrite, const QString & de
 	if(!QFile::exists(destinationPath))
 		return true;
 
-	if(!askOverwrite(entryName))
-		return false;
-
-	QFile::remove(destinationPath);
-	return true;
+	return askOverwrite(entryName);
 }
 
 template<typename AskOverwriteFn>
 void importSaveFromArchive(CModListView * view, ZipArchive & archive, const QString & realSavePath, const boost::filesystem::path & savesPath, const QString & saveDestDir, const AskOverwriteFn & askOverwrite, int & importedCount)
 {
+	const auto importPath = savesPath / ".import";
+	boost::system::error_code error;
+	boost::filesystem::remove_all(importPath, error); // left over from an interrupted import
 	const auto fileList = archive.listFiles();
 	for(const auto & file : fileList)
 	{
@@ -1436,7 +1455,7 @@ void importSaveFromArchive(CModListView * view, ZipArchive & archive, const QStr
 		if(!shouldOverwriteSave(askOverwrite, destinationPath, relativePath))
 			continue;
 
-		if(archive.extract(savesPath, file))
+		if(archive.extract(importPath, file) && replaceSave(pathToQString(importPath / qstringToPath(relativePath)), destinationPath))
 			importedCount++;
 		else
 		{
@@ -1444,16 +1463,26 @@ void importSaveFromArchive(CModListView * view, ZipArchive & archive, const QStr
 			QMessageBox::warning(view, QObject::tr("Import failed"), QObject::tr("Failed to import save %1 from %2").arg(relativePath, realSavePath));
 		}
 	}
+	boost::filesystem::remove_all(importPath, error);
 }
 
 template<typename AskOverwriteFn>
 void importSingleSaveFile(CModListView * view, const QString & sourcePath, const QString & fileName, const QString & saveDestDir, const AskOverwriteFn & askOverwrite, int & importedCount)
 {
 	const QString destinationPath = saveDestDir + fileName;
+	// e.g. a save picked straight from the Saves folder - copying it over itself would destroy it
+	if(isSameFile(sourcePath, destinationPath))
+	{
+		importedCount++;
+		return;
+	}
+
 	if(!shouldOverwriteSave(askOverwrite, destinationPath, fileName))
 		return;
 
-	if(Helper::performNativeCopy(sourcePath, destinationPath))
+	const QString importedPath = destinationPath + ".import";
+	QFile::remove(importedPath);
+	if(Helper::performNativeCopy(sourcePath, importedPath) && replaceSave(importedPath, destinationPath))
 	{
 		importedCount++;
 		return;
