@@ -505,8 +505,10 @@ const TerrainTile * CGameInfoCallback::tryGetTile(int3 tile) const
 
 const TerrainTile * CGameInfoCallback::getTileUnchecked(int3 tile) const
 {
-	if (isInTheMap(tile))
-		return &gameState().getMap().getTile(tile);
+	// pathfinder calls it for every neighbour of every node
+	const CMap & map = gameState().getMap();
+	if (map.isInTheMap(tile))
+		return &map.getTile(tile);
 
 	return nullptr;
 }
