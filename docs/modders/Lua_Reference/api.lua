@@ -143,7 +143,8 @@ function AdventureServer:grantCreatures(hero, creature, count) end
 ---@param hero HeroInstance # Hero whose army shrinks.
 ---@param creature Creature # Creature to remove, as returned by Services:getCreatureByName.
 ---@param count integer # How many to remove. If the hero has fewer, all of them are removed. Emptied stacks disappear.
-function AdventureServer:takeCreatures(hero, creature, count) end
+---@param mayEmptyArmy boolean? # True if the hero may be left without creatures, e.g. when the script gives other creatures in return. If nil, follows the game setting that lets Seer Huts take the entire army.
+function AdventureServer:takeCreatures(hero, creature, count, mayEmptyArmy) end
 
 ---Gives a war machine to a hero, placing it in its dedicated equipment slot. Has no effect if the hero already carries a war machine in that slot.
 ---@param hero HeroInstance # Hero that receives the war machine.

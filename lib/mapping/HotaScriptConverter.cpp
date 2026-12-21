@@ -723,6 +723,11 @@ std::string HotaScriptConverter::loadActions(int indent)
 	std::string inner(indent + 1, '\t');
 	std::string result;
 
+	// a block that takes creatures and gives others in return, e.g. an upgrade, may take the whole army,
+	// as a Seer Hut that rewards creatures does. Whether it gives any is known only after the whole block
+	static const std::string mayEmptyArmyMarker = "\x01";
+	bool grantsCreatures = false;
+
 	int actionsCount = reader.readInt32();
 	for(int j = 0; j < actionsCount; ++j)
 	{
@@ -908,7 +913,13 @@ std::string HotaScriptConverter::loadActions(int indent)
 				CreatureID creature = reader.readCreature32();
 				std::string count = loadExpression();
 				reader.readBool(); // showMessage flag
-				result += heroStatement(pad, std::string("server:") + (take ? "takeCreatures" : "grantCreatures") + "(hero, " + entityRef("getCreatureByName", creature) + ", " + count + ")");
+				if(take)
+					result += heroStatement(pad, "server:takeCreatures(hero, " + entityRef("getCreatureByName", creature) + ", " + count + mayEmptyArmyMarker + ")");
+				else
+				{
+					result += heroStatement(pad, "server:grantCreatures(hero, " + entityRef("getCreatureByName", creature) + ", " + count + ")");
+					grantsCreatures = true;
+				}
 				break;
 			}
 			case HotaScriptActions::START_COMBAT:
@@ -1098,6 +1109,7 @@ std::string HotaScriptConverter::loadActions(int indent)
 				throw unsupported("Unknown event action code " + std::to_string(static_cast<int>(actionType)));
 		}
 	}
+	boost::replace_all(result, mayEmptyArmyMarker, grantsCreatures ? ", true" : "");
 	return result;
 }
 

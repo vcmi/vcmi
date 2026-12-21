@@ -153,6 +153,7 @@ Removes creatures of one type from a hero's army.
 - param `hero`: [`HeroInstance`](HeroInstance.md) — Hero whose army shrinks.
 - param `creature`: [`Creature`](Creature.md) — Creature to remove, as returned by Services:getCreatureByName.
 - param `count`: `integer` — How many to remove. If the hero has fewer, all of them are removed. Emptied stacks disappear.
+- param `mayEmptyArmy`: `boolean?` — True if the hero may be left without creatures, e.g. when the script gives other creatures in return. If nil, follows the game setting that lets Seer Huts take the entire army.
 
 ### grantWarMachine
 
