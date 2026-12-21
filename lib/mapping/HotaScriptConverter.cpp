@@ -162,14 +162,22 @@ static std::string boolStr(bool value)
 	return value ? "true" : "false";
 }
 
-/// Renders a string as a quoted Lua literal. Only used for editor-supplied variable names, which
-/// are expected to be plain identifiers - anything needing escaping means a malformed map.
+/// Renders a string as a quoted Lua literal
 std::string HotaScriptConverter::luaString(const std::string & value) const
 {
-	if(value.find_first_of("\\\"\n\r") != std::string::npos)
-		throw std::runtime_error("Map '" + mapName + "': Script variable name contains unsupported characters: " + value);
-
-	return '"' + value + '"';
+	std::string result = "\"";
+	for(char c : value)
+	{
+		switch(c)
+		{
+			case '\\': result += "\\\\"; break;
+			case '"': result += "\\\""; break;
+			case '\n': result += "\\n"; break;
+			case '\r': result += "\\r"; break;
+			default: result += c;
+		}
+	}
+	return result + '"';
 }
 
 /// Reference to a script variable by its HotA unique id, resolved to a name through the
@@ -502,6 +510,11 @@ void HotaScriptConverter::loadEventMap()
 std::runtime_error HotaScriptConverter::unsupported(const std::string & message) const
 {
 	return std::runtime_error("Map '" + mapName + "', " + currentBucket + " id " + std::to_string(currentEventID) + ": " + message);
+}
+
+void HotaScriptConverter::skipUnsupported(const std::string & message) const
+{
+	logGlobal->warn("Map '%s', %s id %d: %s, action skipped", mapName, currentBucket, currentEventID, message);
 }
 
 std::string HotaScriptConverter::localizedText(const std::string & role)
@@ -964,7 +977,10 @@ std::string HotaScriptConverter::loadActions(int indent)
 				int unknown = reader.readInt32(); // TODO: meaning unknown, possibly factory 8th dwelling marker
 				reader.readBool(); // showMessage flag
 				if(unknown != -1)
-					throw unsupported("CREATURES_TO_HIRE with unknown field set to " + num(unknown));
+				{
+					skipUnsupported("CREATURES_TO_HIRE with unknown field set to " + num(unknown));
+					break;
+				}
 
 				result += pad + "server:grantCreaturesToHire(town, " + num(static_cast<int>(level)) + ", " + amount + ")\n";
 				break;
@@ -981,12 +997,18 @@ std::string HotaScriptConverter::loadActions(int indent)
 				{
 					faction = reader.toFaction(rawFaction);
 					if(!faction->hasValue())
-						throw unsupported("CONSTRUCT_BUILDING with unknown faction " + num(rawFaction));
+					{
+						skipUnsupported("CONSTRUCT_BUILDING with unknown faction " + num(rawFaction));
+						break;
+					}
 				}
 
 				BuildingID building = reader.toBuilding(rawBuilding, faction);
 				if(building == BuildingID::NONE)
-					throw unsupported("CONSTRUCT_BUILDING with unknown building " + num(rawBuilding) + " for faction " + num(rawFaction));
+				{
+					skipUnsupported("CONSTRUCT_BUILDING with unknown building " + num(rawBuilding) + " for faction " + num(rawFaction));
+					break;
+				}
 
 				std::string construct = "server:constructBuilding(town, " + num(building.getNum()) + ")";
 				// a faction-specific id names a building slot that holds something else in other factions
@@ -1009,7 +1031,10 @@ std::string HotaScriptConverter::loadActions(int indent)
 				if(targetBucket == "playerEvents")
 					args = bucketTraits(targetBucket).args;
 				else if(bucketTraits(targetBucket).args != args)
-					throw unsupported("EXECUTE_EVENT targeting " + targetBucket + ", which takes different parameters");
+				{
+					skipUnsupported("EXECUTE_EVENT targeting " + targetBucket + ", which takes different parameters");
+					break;
+				}
 
 				result += pad + "Map:" + eventHandlerName(targetBucket, eventID) + "(" + args + ")\n";
 				break;
@@ -1030,7 +1055,7 @@ std::string HotaScriptConverter::loadActions(int indent)
 				else if(mode == HotaChangeMode::ADD || mode == HotaChangeMode::SUBTRACT)
 					result += pad + "changeResources(server, player, {" + amounts + "}, " + (mode == HotaChangeMode::ADD ? "1" : "-1") + ")\n";
 				else
-					throw unsupported("RESOURCES with mode " + num(static_cast<int>(mode)));
+					skipUnsupported("RESOURCES with mode " + num(static_cast<int>(mode)));
 				break;
 			}
 			case HotaScriptActions::PRIMARY_SKILL:
