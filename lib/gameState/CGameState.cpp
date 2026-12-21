@@ -1194,8 +1194,9 @@ BattleInfo * CGameState::getBattle(const BattleID & battle)
 BattleField CGameState::getSpecialTerrainAt(const int3 & tile) const
 {
 	//look only for magical terrain-like objects covering given tile
-	for(auto & obj : map->getObjects<CGTerrainPatch>())
-		if(obj->coveringAt(tile) && obj->getBattlefield() != BattleField::NONE)
+	// called on every hero step - cheap coveringAt() check first, large maps have tens of thousands of objects
+	for(const auto & obj : map->objects)
+		if(obj && obj->coveringAt(tile) && dynamic_cast<const CGTerrainPatch *>(obj.get()) && obj->getBattlefield() != BattleField::NONE)
 			return obj->getBattlefield();
 
 	return BattleField::NONE;
