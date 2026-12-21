@@ -213,6 +213,8 @@ TEST_F(QuestBorderTest, BorderGuard_AfterKeymaster_promptsRemovalDialog)
 
 	EXPECT_EQ(gameEvents().blockingDialogs.size(), 1u)
 		<< "border guard should prompt the player whether to demolish";
+	EXPECT_TRUE(gameEvents().infoWindows.empty())
+		<< "a guard visited with the key must not first say that the key is missing";
 }
 
 TEST_F(QuestBorderTest, BorderGuard_HoverShowsColorAndKeyStatus)

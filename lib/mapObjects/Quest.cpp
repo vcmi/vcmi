@@ -895,7 +895,8 @@ void SeerHut::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance 
 				gameEvents.addQuest(h->tempOwner, getQuestIdentity());
 		}
 
-		if(firstVisit || failRequirements)
+		// keymaster first-visit text is the "no key" message, a guard visited with the key only asks to pass
+		if(failRequirements || (firstVisit && getQuest().missionKind != EQuestMission::KEYMASTER))
 		{
 			getVisitText (iw.text, iw.components, firstVisit, h);
 
