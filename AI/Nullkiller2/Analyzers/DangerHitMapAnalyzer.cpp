@@ -264,7 +264,8 @@ void DangerHitMapAnalyzer::calculateTileOwners()
 	for(const ObjectInstanceID objId : aiNk->memory->visitableObjs)
 	{
 		const CGObjectInstance * obj = cc->getObjInstance(objId);
-		if(obj && obj->ID == Obj::TOWN)
+		// own towns are added from getTownsInfo() below
+		if(obj && obj->ID == Obj::TOWN && obj->getOwner() != aiNk->playerID)
 			addTownHero(dynamic_cast<const CGTownInstance *>(obj));
 	}
 
