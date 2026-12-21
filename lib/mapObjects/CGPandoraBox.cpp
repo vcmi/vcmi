@@ -172,6 +172,10 @@ void CGPandoraBox::showRewardMessage(IGameEventCallback & gameEvents, const CGHe
 
 void CGPandoraBox::showSpellRewardMessage(IGameEventCallback & gameEvents, const Rewardable::VisitInfo & visitInfo, const CGHeroInstance * h) const
 {
+	// an object with its own message shows it instead of the split reward messages, see showRewardMessage
+	if(!visitInfo.message.empty())
+		return;
+
 	Rewardable::Reward learnedSpells;
 	Rewardable::Reward wisdomBlockedSpells;
 	Rewardable::Reward spellbookBlockedSpells;
