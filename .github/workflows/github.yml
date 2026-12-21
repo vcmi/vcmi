@@ -972,6 +972,7 @@ jobs:
     name: Build (portmaster-aarch64)
     runs-on: ubuntu-24.04-arm
     permissions:
+      actions: write
       contents: read
     steps:
       - name: Checkout
@@ -996,6 +997,8 @@ jobs:
           restore-keys: |
             portmaster-aarch64-branch-${{ github.base_ref || github.ref_name }}
             portmaster-aarch64-
+          save: ${{ github.event_name != 'pull_request' }}
+          append-timestamp: false
           job-summary: ""
 
       - name: Build PortMaster toolchain
@@ -1009,7 +1012,7 @@ jobs:
           load: true
           tags: vcmi-portmaster-builder:aarch64
           cache-from: type=gha,scope=portmaster-aarch64
-          cache-to: type=gha,mode=max,scope=portmaster-aarch64
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=portmaster-aarch64' || '' }}
 
       - name: Build VCMI
         run: |
@@ -1049,6 +1052,17 @@ jobs:
         with:
           name: partial-json-portmaster-aarch64
           path: .summary/portmaster-aarch64.json
+
+      - name: Replace compiler cache
+        if: ${{ success() && github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cache_key="ccache-portmaster-aarch64-branch-${{ github.ref_name }}-"
+          cache_keys=$(gh cache list --key "$cache_key" --ref "$GITHUB_REF" --limit 1 --json key --jq '.[].key')
+          if grep -Fxq "$cache_key" <<< "$cache_keys"; then
+            gh cache delete "$cache_key" --ref "$GITHUB_REF"
+          fi
 
   validate-code:
     name: Validate Code
