@@ -259,6 +259,7 @@ if(ENABLE_NULLKILLER2_AI)
 		nullkiller2/Analyzers/ArmyManagerTest.cpp
 		nullkiller2/Analyzers/HeroManagerTest.cpp
 		nullkiller2/Analyzers/ObjectClusterizerTest.cpp
+		nullkiller2/Analyzers/TileOwnersTest.cpp
 		nullkiller2/Behaviors/DefenceBehaviorTest.cpp
 		nullkiller2/Behaviors/EscapeBehaviorTest.cpp
 		nullkiller2/Behaviors/GatherArmyBehaviorTest.cpp
