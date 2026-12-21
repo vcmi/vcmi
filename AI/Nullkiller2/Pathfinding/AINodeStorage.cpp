@@ -1803,6 +1803,62 @@ void AINodeStorage::calculatePathSummaries(
 	}
 }
 
+void AINodeStorage::calculateTileReach(std::vector<AITileReach> & result, const int3 & pos, const bool isOnLand) const
+{
+	const auto layer = isOnLand ? EPathfindingLayer::LAND : EPathfindingLayer::SAIL;
+	for(const AIPathNode * node : nodes.get(pos))
+	{
+		if(node->version != nodes.getGeneration() || node->layer != layer)
+			continue;
+
+		if(auto reach = calculateTileReach(node))
+			result.push_back(*reach);
+	}
+}
+
+// Same outcome as calculatePathInfo() followed by AIPath::getFirstBlockedAction(), but evaluates
+// danger only in the rare case where calculatePathInfo() would use it to reject the path
+std::optional<AITileReach> AINodeStorage::calculateTileReach(const AIPathNode * node) const
+{
+	if(node->action == EPathNodeAction::UNKNOWN || !node->actor || !node->actor->hero)
+		return std::nullopt;
+
+	if(!HeroPtr(node->actor->hero, aiNk->cc.get()).isVerified(false))
+		return std::nullopt;
+
+	for(const AIPathNode * current = node; current != nullptr && current->actor->hero; current = getAINode(current->theNodeBefore))
+	{
+		// exchanges need the full reconstruction; without them the chain mask is constant and can not conflict
+		if(current->chainOther)
+		{
+			AIPath path;
+			if(!calculatePathInfo(path, node) || path.getFirstBlockedAction())
+				return std::nullopt;
+			return AITileReach{node->actor, path.movementCost(), path.turn()};
+		}
+
+		if(current->specialAction)
+		{
+			const auto * source = current->theNodeBefore ? getAINode(current->theNodeBefore) : current;
+			if(!current->specialAction->canAct(aiNk, source))
+				return std::nullopt;
+		}
+	}
+
+	// calculatePathInfo() rejects a dangerous path that ends with a hero staying on the same tile
+	const auto * previousNode = node->theNodeBefore ? getAINode(node->theNodeBefore) : nullptr;
+	if(previousNode && previousNode->coord == node->coord && previousNode->actor->hero == node->actor->hero)
+	{
+		for(const AIPathNode * current = node; current != nullptr && current->actor->hero; current = getAINode(current->theNodeBefore))
+		{
+			if(aiNk->dangerEvaluator->evaluateDanger(current->coord, node->actor->hero, !node->actor->allowBattle) > 0)
+				return std::nullopt;
+		}
+	}
+
+	return AITileReach{node->actor, node->getCost(), node->turns};
+}
+
 bool AINodeStorage::calculatePathInfo(AIPath & path, const AIPathSummary & summary) const
 {
 	if(!summary.node

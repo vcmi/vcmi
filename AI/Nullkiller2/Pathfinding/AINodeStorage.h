@@ -145,6 +145,14 @@ struct AIPathSummary
 	uint64_t stableOrder = 0;
 };
 
+/// Unblocked path to a tile reduced to what tile-wide analysis needs, without reconstructing its nodes
+struct AITileReach
+{
+	const ChainActor * actor = nullptr;
+	float cost = 0.f;
+	uint8_t turns = 0;
+};
+
 struct ExchangeCandidate : public AIPathNode
 {
 	AIPathNode * carrierParent = nullptr;
@@ -313,6 +321,8 @@ public:
 	bool hasCurrentNodes(const int3 & pos) const;
 	void calculateChainInfo(std::vector<AIPath> & paths, const int3 & pos, bool isOnLand) const;
 	void calculatePathSummaries(std::vector<AIPathSummary> & summaries, const int3 & pos, bool isOnLand) const;
+	/// Paths that calculateChainInfo would return and that have no blocked action, as AITileReach
+	void calculateTileReach(std::vector<AITileReach> & result, const int3 & pos, bool isOnLand) const;
 	bool calculatePathInfo(AIPath & path, const AIPathSummary & summary) const;
 	bool isTileAccessible(const HeroPtr & heroPtr, const int3 & pos, const EPathfindingLayer layer) const;
 	void setHeroes(HeroMap<HeroRole> heroes);
@@ -345,6 +355,7 @@ public:
 	// Returns false when reconstruction would assign conflicting real-move chainMasks to the same hero
 	bool tryReconstructChainInfo(const AIPathNode * node, AIPath & path, int & parentIndex, RealMoveMasksByHero & realMoveMasks) const;
 	bool calculatePathInfo(AIPath & path, const AIPathNode * node) const;
+	std::optional<AITileReach> calculateTileReach(const AIPathNode * node) const;
 
 	template<typename Fn>
 	void iterateValidNodes(const int3 & pos, EPathfindingLayer layer, Fn fn)
