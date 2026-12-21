@@ -177,9 +177,12 @@ std::unique_ptr<CMapHandler> GameplayReplayer::beginPass(CClient & client, CGame
 		adventureInt->centerOnTile(viewCenter);
 
 	// drawn outside of the window stack, so it stays reachable even during a combat
-	ENGINE->windows().setOverlay(std::make_shared<ReplayAbortOverlay>(
-		[this](){ requestStop(); },
-		[this](bool value){ setPaused(value); }));
+	if(!abortOverlay)
+		abortOverlay = std::make_shared<ReplayAbortOverlay>(
+			[this](){ requestStop(); },
+			[this](bool value){ setPaused(value); });
+	// attached after the adventure map of every pass, as on the first one
+	ENGINE->windows().setOverlay(abortOverlay);
 
 	return previousMapHandler;
 }
@@ -341,6 +344,7 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 
 		// windows go first, so that a battle window is gone before the interface it points to
 		ENGINE->windows().setOverlay(nullptr);
+		abortOverlay.reset();
 		ENGINE->windows().clear();
 		CPlayerInterface::battleInt.reset();
 
