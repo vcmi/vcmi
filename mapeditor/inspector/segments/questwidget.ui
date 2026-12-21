@@ -31,7 +31,11 @@
       </widget>
      </item>
      <item>
-      <widget class="QSpinBox" name="deadlineSpinBox"/>
+      <widget class="QSpinBox" name="deadlineSpinBox">
+       <property name="maximum">
+        <number>2147483647</number>
+       </property>
+      </widget>
      </item>
     </layout>
    </item>
