@@ -372,11 +372,16 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_INSTALL_PREFIX": ".",
+                "ENABLE_CCACHE": "ON",
                 "ENABLE_DEBUG_CONSOLE": "OFF",
                 "ENABLE_EDITOR": "OFF",
                 "ENABLE_GITVERSION": "OFF",
                 "ENABLE_LAUNCHER": "OFF",
-                "ENABLE_SERVER": "OFF",
+                "ENABLE_MMAI": "OFF",
+                "ENABLE_PCH": "OFF",
+                "ENABLE_SDL3": "OFF",
+                "ENABLE_SERVER": "ON",
+                "ENABLE_STRICT_COMPILATION": "OFF",
                 "ENABLE_TRANSLATIONS": "OFF",
                 "ENABLE_GOLDMASTER": "ON",
                 "VCMI_PORTMASTER": "ON"

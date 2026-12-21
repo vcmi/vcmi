@@ -559,6 +559,10 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR NOT WIN32)
 
 	if(UNIX)
 		set(SYSTEM_LIBS ${SYSTEM_LIBS} ${CMAKE_DL_LIBS})
+		if(VCMI_PORTMASTER)
+			find_package(Threads REQUIRED)
+			set(SYSTEM_LIBS ${SYSTEM_LIBS} Threads::Threads)
+		endif()
 	endif()
 endif()
 

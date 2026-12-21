@@ -281,8 +281,7 @@ jobs:
         arch: ${{ matrix.arch }}
         toolset: ${{ matrix.toolset }}
 
-    # Reuse target branch compiler caches without creating PR-specific snapshots.
-    # This reduces cache storage pressure and helps prevent cache thrashing.
+    # PR builds reuse target branch caches without creating their own snapshots.
 
     - name: Setup compiler cache
       uses: step-security/ccache-action@v1
@@ -346,7 +345,9 @@ jobs:
       if: ${{ startsWith(matrix.platform, 'android') }}
       uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: ${{ github.event_name == 'pull_request' }}
+        # All Android variants share the same basic-cache key. Use one writer
+        # to avoid parallel jobs racing to create the immutable cache entry.
+        cache-read-only: ${{ github.event_name == 'pull_request' || matrix.platform != 'android-64-intel' }}
         cache-provider: basic
         add-job-summary: 'never'
 
@@ -568,8 +569,12 @@ jobs:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         variant="${{ startsWith(matrix.platform, 'msvc') && 'sccache' || 'ccache' }}"
-        cache_key="${variant}-${{ matrix.platform }}-branch-${{ github.ref_name }}"
-        gh cache delete "$cache_key" --ref "$GITHUB_REF" || true
+        # ccache-action appends this separator even when timestamps are disabled.
+        cache_key="${variant}-${{ matrix.platform }}-branch-${{ github.ref_name }}-"
+        cache_keys=$(gh cache list --key "$cache_key" --ref "$GITHUB_REF" --limit 1 --json key --jq '.[].key')
+        if grep -Fxq "$cache_key" <<< "$cache_keys"; then
+          gh cache delete "$cache_key" --ref "$GITHUB_REF"
+        fi
 
   upload-source-package:
     name: Upload Source Code Package
@@ -963,6 +968,88 @@ jobs:
         name: partial-json-${{ matrix.platform }}-installer
         path: .summary/installer-${{ matrix.platform }}.json
 
+  portmaster:
+    name: Build (portmaster-aarch64)
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Build Number
+        run: |
+          source '${{ github.workspace }}/CI/get_package_name.sh'
+          echo "VCMI_PACKAGE_FILE_NAME=${VCMI_PACKAGE_FILE_NAME}-portmaster-aarch64" >> "$GITHUB_ENV"
+        env:
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Setup compiler cache
+        uses: step-security/ccache-action@v1
+        with:
+          key: portmaster-aarch64-branch-${{ github.base_ref || github.ref_name }}
+          restore-keys: |
+            portmaster-aarch64-branch-${{ github.base_ref || github.ref_name }}
+            portmaster-aarch64-
+          job-summary: ""
+
+      - name: Build PortMaster toolchain
+        uses: docker/build-push-action@v7
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+          DOCKER_BUILD_SUMMARY: false
+        with:
+          context: .
+          file: docker/BuildPortmaster-aarch64.dockerfile
+          load: true
+          tags: vcmi-portmaster-builder:aarch64
+          cache-from: type=gha,scope=portmaster-aarch64
+          cache-to: type=gha,mode=max,scope=portmaster-aarch64
+
+      - name: Build VCMI
+        run: |
+          ccache --zero-stats
+          docker run --rm \
+            --env VCMI_BUILD_COMMIT="$GITHUB_SHA" \
+            --env CCACHE_DIR=/ccache \
+            --volume "$GITHUB_WORKSPACE/.ccache:/ccache" \
+            --volume "$GITHUB_WORKSPACE:/vcmi" \
+            vcmi-portmaster-builder:aarch64
+          sudo chown -R "$(id -u):$(id -g)" out .ccache
+
+      - name: Create archive
+        run: |
+          cd out/portmaster
+          zip -r "../../${VCMI_PACKAGE_FILE_NAME}.zip" \
+            VCMI.sh port.json gameinfo.xml README.md cover.png screenshot.jpg vcmi
+
+      - name: Upload artifact
+        id: upload_portmaster
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.VCMI_PACKAGE_FILE_NAME }}.zip
+          archive: false
+          path: ${{ env.VCMI_PACKAGE_FILE_NAME }}.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Prepare partial JSON with build information
+        env:
+          PLATFORM: portmaster-aarch64
+          ARTIFACT_URL: ${{ steps.upload_portmaster.outputs.artifact-url }}
+        run: python3 CI/emit_partial.py
+
+      - name: Upload partial JSON with build information
+        uses: actions/upload-artifact@v7
+        with:
+          name: partial-json-portmaster-aarch64
+          path: .summary/portmaster-aarch64.json
+
   validate-code:
     name: Validate Code
     if: always()
@@ -974,7 +1061,7 @@ jobs:
           run: |
             find . -path ./.git -prune -o -path ./AI/FuzzyLite -prune -o -path ./test/googletest \
             -o -path ./osx  -prune -o -type f \
-            -not -name '*.png' -and -not -name '*.ttf' -and -not -name '*.wav' -and -not -name '*.webm' -and -not -name '*.ico' -and -not -name '*.bat' -and -not -name '*.cmd' -and -not -name '*.iss' -and -not -name '*.isl' -print0 | \
+            -not -name '*.png' -and -not -name '*.jpg' -and -not -name '*.jpeg' -and -not -name '*.ttf' -and -not -name '*.wav' -and -not -name '*.webm' -and -not -name '*.ico' -and -not -name '*.bat' -and -not -name '*.cmd' -and -not -name '*.iss' -and -not -name '*.isl' -print0 | \
             { ! xargs -0 grep -l -z -P '\r\n'; }
 
         - name: Validate JSON
@@ -1031,7 +1118,7 @@ jobs:
   final-summary:
     name: Build report
     if: always()
-    needs: [build, windows-installer, validate-code, test, upload-source-package]
+    needs: [build, portmaster, windows-installer, validate-code, test, upload-source-package]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -1060,7 +1147,7 @@ jobs:
   draft-release:
     name: Create draft release
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: [build, windows-installer, upload-source-package]
+    needs: [build, portmaster, windows-installer, upload-source-package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -1112,6 +1199,7 @@ jobs:
                     *-x64.aab)         mv "$f" release/VCMI-Android-x86_64.aab ;;
                     *-x86_64.AppImage) mv "$f" release/VCMI-Linux-x64.AppImage ;;
                     *-arm64.AppImage)  mv "$f" release/VCMI-Linux-arm64.AppImage ;;
+                    *-portmaster-aarch64.zip) mv "$f" release/VCMI-PortMaster-aarch64.zip ;;
                     release.tar.gz)    mv "$f" release/VCMI-Sources.tar.gz ;;
                   esac
                 done

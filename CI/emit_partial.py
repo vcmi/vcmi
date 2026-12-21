@@ -31,6 +31,8 @@ def detect(platform: str) -> Tuple[str, List[str], str]:
         return ("ccache", ["ccache", "-s"], "android")
     if platform.startswith("linux"):
         return ("ccache", ["ccache", "-s"], "linux")
+    if platform.startswith("portmaster"):
+        return ("ccache", ["ccache", "-s"], "portmaster")
     return ("ccache", ["ccache", "-s"], "other")
 
 
@@ -96,6 +98,7 @@ def arch_label(platform: str) -> str:
         "android-64-intel": "x86_64",
         "linux-appimage-x64": "x86_64",
         "linux-appimage-arm64": "ARM64",
+        "portmaster-aarch64": "ARM64",
     }
     return mapping.get(platform, platform)
 

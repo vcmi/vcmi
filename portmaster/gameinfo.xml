@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./VCMI.sh</path>
+    <name>VCMI - Open Heroes 3</name>
+    <desc>VCMI is an open-source engine for Heroes III, offering new and extended possibilities. To use VCMI, you need to own the original data files.</desc>
+    <image>./vcmi/cover.png</image>
+    <releasedate>20261224T000000</releasedate>
+    <developer>VCMI Team</developer>
+    <publisher>VCMI Team</publisher>
+    <genre>Strategy</genre>
+    <players>8</players>
+  </game>
+</gameList>
