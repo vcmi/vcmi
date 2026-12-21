@@ -1518,7 +1518,8 @@ void CModListView::installSaves(QStringList saves)
 		if(fileName.isEmpty())
 			continue;
 
-		importSingleSaveFile(this, realSavePath, fileName, saveDestDir, askOverwrite, importedCount);
+		// on Android the real path is only a file name, the content address is needed to read the file
+		importSingleSaveFile(this, save, fileName, saveDestDir, askOverwrite, importedCount);
 	}
 
 	if(importedCount > 0)
