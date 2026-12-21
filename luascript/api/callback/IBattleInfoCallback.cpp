@@ -646,7 +646,9 @@ int IBattleInfoCallbackProxy::getUnitsIf(lua_State * L)
 		S2.push(unit);
 
 		if (lua_pcall(L, 1, 1, 0) != LUA_OK) {
-			std::string error = lua_tostring(L, S2.absindex(-1));
+			// error() may be called with nil or a table
+			const char * message = lua_tostring(L, S2.absindex(-1));
+			std::string error = message ? message : luaL_typename(L, S2.absindex(-1));
 			throw LuaApiException("Lua getUnitsIf callback failed with message: " + error);
 		}
 
