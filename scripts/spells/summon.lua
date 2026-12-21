@@ -36,6 +36,12 @@ end
 function Script:applicableGeneral(mechanics, problem)
 	local creature = LIBRARY:getCreatureByName(self.id)
 
+	if creature == nil then
+		print("Summon: creature '" .. tostring(self.id) .. "' does not exist or is ambiguous")
+		problem:addGeneric(mechanics)
+		return false
+	end
+
 	if self:summonedCreatureAmount(mechanics) == 0 then
 		problem:addGeneric(mechanics)
 		return false

@@ -533,7 +533,7 @@ int IBattleInfoCallbackProxy::getAvailableHex(lua_State * L)
 	BattleSide side;
 	BattleHex hexVal;
 
-	S.get(2, creature);
+	S.getNonNull(2, creature);
 	S.get(3, side);
 
 	if(lua_gettop(L) >= 4 && !lua_isnil(L, 4))
