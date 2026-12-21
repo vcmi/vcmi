@@ -256,6 +256,10 @@ public:
 			h & replayLog;
 		}
 
+		// after the whole map is loaded - patches choose their battlefield from map layers of the game state
+		if(!h.saving)
+			calculateSpecialTerrain();
+
 		if(!h.saving && h.loadingGamestate)
 			restoreBonusSystemTree();
 	}
@@ -297,6 +301,7 @@ private:
 	void buildBonusSystemTree();
 	void buildGlobalTeamPlayerTree();
 	void restoreBonusSystemTree();
+	void calculateSpecialTerrain();
 
 	// ---- misc helpers -----
 

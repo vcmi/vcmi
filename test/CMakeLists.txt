@@ -47,6 +47,7 @@ set(test_SRCS
 		game/HeroLevelUpTest.cpp
 		game/HeroRecruitmentTest.cpp
 		game/HeroMovementTest.cpp
+		game/SpecialTerrainTest.cpp
 		game/HeroSecondarySkillsTest.cpp
 		game/StartingHeroTest.cpp
 		game/AdventureSpellWithoutSpellbookTest.cpp

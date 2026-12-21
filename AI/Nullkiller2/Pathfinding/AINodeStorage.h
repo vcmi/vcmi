@@ -424,7 +424,6 @@ private:
 	};
 
 	HeroMap<std::vector<DimensionDoorCapability>> dimensionDoorCapabilities;
-	std::map<int3, BattleField> specialTerrainTiles;
 
 	const std::vector<DimensionDoorCapability> & getDimensionDoorCapabilities(const CGHeroInstance * hero);
 

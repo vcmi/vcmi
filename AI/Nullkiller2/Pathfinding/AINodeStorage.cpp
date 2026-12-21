@@ -223,7 +223,6 @@ void AINodeStorage::clear()
 	actors.clear();
 	committedTiles.clear();
 	dimensionDoorCapabilities.clear();
-	specialTerrainTiles = aiNk->cc->getSpecialTerrainTiles();
 	heroChainPass = EHeroChainPass::INITIAL;
 	heroChainTurn = 0;
 	heroChainMaxTurns = 1;
@@ -233,8 +232,7 @@ void AINodeStorage::clear()
 
 bool AINodeStorage::isSpellLevelBlockedAt(const CGHeroInstance * hero, const spells::Spell * spell, const int3 & tile) const
 {
-	const auto terrain = specialTerrainTiles.find(tile);
-	return hero->isSpellLevelBlockedOn(spell, terrain == specialTerrainTiles.end() ? BattleField::NONE : terrain->second);
+	return hero->isSpellLevelBlockedOn(spell, aiNk->cc->getSpecialTerrain(tile));
 }
 
 std::optional<AIPathNode *> AINodeStorage::getOrCreateNode(

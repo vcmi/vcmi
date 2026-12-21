@@ -52,6 +52,7 @@ public:
 		dimensions.z += 1;
 	}
 
+	bool empty() const { return storage.empty(); }
 	const_iterator begin() const { return storage.begin(); }
 	const_iterator end() const { return storage.end(); }
 	iterator begin() { return storage.begin(); }
