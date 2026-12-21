@@ -44,6 +44,7 @@ struct LiveSessionBackup
 	std::shared_ptr<AdventureMapInterface> adventureMap;
 	std::shared_ptr<BattleInterface> battleInterface;
 	CPlayerInterface * playerInterface = nullptr;
+	Point screenSize;
 };
 
 static CPackForClient & asClientPack(CPack & pack)
@@ -244,6 +245,7 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 			previousViewCenter = adventureInt ? adventureInt->getMapViewCenter() : int3();
 			backup.battleInterface = CPlayerInterface::battleInt;
 			backup.windows = ENGINE->windows().detachAll();
+			backup.screenSize = ENGINE->screenDimensions();
 
 			ClientSession replaySession;
 			replaySession.gamestate = replayState;
@@ -355,7 +357,11 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 		GAME->setInterfaceInstance(backup.playerInterface);
 
 		ENGINE->windows().attachAll(std::move(backup.windows));
-		ENGINE->windows().totalRedraw();
+		// the live windows were out of the stack during the replay and missed any window resize
+		if(backup.screenSize != ENGINE->screenDimensions())
+			ENGINE->windows().onScreenResize();
+		else
+			ENGINE->windows().totalRedraw();
 
 		// map audio of the replay stopped all music and sounds on its destruction
 		if(adventureInt)
