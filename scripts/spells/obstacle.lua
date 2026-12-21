@@ -71,7 +71,7 @@ local function isHexAvailable(battle, hex, mustBeClear)
 end
 
 function Script:applicableGeneral(mechanics, problem)
-	if self.hidden and self.hideNative then
+	if self.hidden and not self.hideNative then
 		local battle = mechanics:getBattle()
 		if battle:hasNativeStack(otherSide(mechanics:getCasterSide())) then
 			problem:addStandard(mechanics, ENUM.SpellCastProblem.noAppropriateTarget)

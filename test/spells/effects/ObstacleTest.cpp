@@ -98,11 +98,11 @@ TEST_F(ObstacleTest, NotApplicableTargetWhenEmptyTarget)
 	EXPECT_FALSE(subject->applicableTarget(problemMock, &mechanicsMock, Target()));
 }
 
-TEST_F(ObstacleTest, NotApplicableWhenHiddenAndHideNativeWithEnemyNativeStack)
+TEST_F(ObstacleTest, NotApplicableWhenHiddenAndVisibleToNativeWithEnemyNativeStack)
 {
 	JsonNode config;
 	config["hidden"].Bool() = true;
-	config["hideNative"].Bool() = true;
+	config["hideNative"].Bool() = false;
 	setupEffect(config);
 
 	MockCStack nativeStack;
@@ -116,11 +116,11 @@ TEST_F(ObstacleTest, NotApplicableWhenHiddenAndHideNativeWithEnemyNativeStack)
 	EXPECT_FALSE(subject->applicableGeneral(problemMock, &mechanicsMock));
 }
 
-TEST_F(ObstacleTest, ApplicableWhenHiddenAndHideNativeWithoutEnemyNativeStack)
+TEST_F(ObstacleTest, ApplicableWhenHiddenAndVisibleToNativeWithoutEnemyNativeStack)
 {
 	JsonNode config;
 	config["hidden"].Bool() = true;
-	config["hideNative"].Bool() = true;
+	config["hideNative"].Bool() = false;
 	setupEffect(config);
 
 	battleFake->setupNativeStacks(TStacks(), TerrainId(0));
