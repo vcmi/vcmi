@@ -763,8 +763,33 @@ void SeerHut::setSeerName(CMap & map, const std::string & newName)
 	seerNameTextID = mapRegisterLocalizedString("map", map, TextIdentifier("map", "seerHut", instanceName, "name"), newName);
 }
 
+bool QuestSource::isKeyGuard() const
+{
+	return getObjectHandler().getTypeQuest() != nullptr;
+}
+
+MetaString QuestSource::getObjectName() const
+{
+	if(!isKeyGuard())
+		return CRewardableObject::getObjectName();
+
+	MetaString result;
+	result.appendTextID("core.tentcolr", subID.getNum());
+	result.appendRawString(" ");
+	result.append(CRewardableObject::getObjectName());
+	return result;
+}
+
 MetaString QuestSource::buildText(PlayerColor player, bool onHover) const
 {
+	if(isKeyGuard())
+	{
+		MetaString text = getObjectName();
+		text.appendEOL();
+		text.append(keymasterVisitedText(this, player));
+		return text;
+	}
+
 	bool questActive = !isEmpty() && getQuest().activeForPlayers.count(player);
 
 	MetaString text;

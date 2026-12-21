@@ -13,6 +13,8 @@
 #include "QuestTest.h"
 
 #include "../../lib/CPlayerState.h"
+#include "../../lib/GameLibrary.h"
+#include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/gameState/CGameState.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/Quest.h"
@@ -211,6 +213,31 @@ TEST_F(QuestBorderTest, BorderGuard_AfterKeymaster_promptsRemovalDialog)
 
 	EXPECT_EQ(gameEvents().blockingDialogs.size(), 1u)
 		<< "border guard should prompt the player whether to demolish";
+}
+
+TEST_F(QuestBorderTest, BorderGuard_HoverShowsColorAndKeyStatus)
+{
+	auto s = questBorderGuard();
+	ASSERT_NO_FATAL_FAILURE(startWithMap(std::move(s.builder)));
+
+	auto * hero        = findHeroAt(s.heroPos);
+	auto * keymaster   = findObjectAt(s.questPos);
+	auto * borderGuard = findObjectAt(s.questPos2);
+	ASSERT_NE(hero,        nullptr);
+	ASSERT_NE(keymaster,   nullptr);
+	ASSERT_NE(borderGuard, nullptr);
+
+	const auto * texts = LIBRARY->staticTexts();
+	const std::string color = LIBRARY->generaltexth->translate("core.tentcolr", borderGuard->subID.getNum());
+	const std::string name = borderGuard->getObjectName().toString(texts);
+	EXPECT_EQ(name.rfind(color + " ", 0), 0u) << name;
+
+	const std::string notVisited = LIBRARY->generaltexth->translate("core.genrltxt", 353);
+	const std::string visited = LIBRARY->generaltexth->translate("core.genrltxt", 352);
+	EXPECT_EQ(borderGuard->getHoverText(PlayerColor(0)).toString(texts), name + "\n" + notVisited);
+
+	visit(hero, keymaster);
+	EXPECT_EQ(borderGuard->getHoverText(PlayerColor(0)).toString(texts), name + "\n" + visited);
 }
 
 TEST_F(QuestBorderTest, BorderGuard_AnsweredYes_removesObject)
