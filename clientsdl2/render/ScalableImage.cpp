@@ -161,10 +161,17 @@ void ScalableImageParameters::preparePalette(const SDL_Palette * originalPalette
 			setOverlayColor(originalPalette, Colors::TRANSPARENCY, false);
 			break;
 		case EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION:
-		case EImageBlitMode::ONLY_BODY_HIDE_SELECTION:
-		case EImageBlitMode::GRAYSCALE_BODY_HIDE_SELECTION:
 			setOverlayColor(originalPalette, Colors::TRANSPARENCY, true);
 			break;
+		case EImageBlitMode::ONLY_BODY_HIDE_SELECTION:
+		case EImageBlitMode::GRAYSCALE_BODY_HIDE_SELECTION:
+		{
+			// shadow below selection belongs to the shadow layer - keeping it here would draw it twice
+			setOverlayColor(originalPalette, Colors::TRANSPARENCY, false);
+			palette->colors[6] = CSDL_Ext::toSDL(Colors::TRANSPARENCY);
+			palette->colors[7] = CSDL_Ext::toSDL(Colors::TRANSPARENCY);
+			break;
+		}
 	}
 }
 
