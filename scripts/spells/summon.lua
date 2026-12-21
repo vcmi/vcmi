@@ -48,7 +48,7 @@ function Script:applicableGeneral(mechanics, problem)
 	end
 
 	-- check if there are summoned creatures of other type
-	if self.exclusive then
+	if self.exclusive ~= false then
 		local elementals = mechanics:getBattle():getUnitsIf(function(unit)
 			return (unit:getOwner() == mechanics:getCasterColor())
 				and (unit:isAddedInBattle())
