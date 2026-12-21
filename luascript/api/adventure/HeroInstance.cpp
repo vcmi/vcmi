@@ -30,7 +30,7 @@ void HeroInstanceProxy::registerMethods(MethodRegistrar & R)
 	BonusBearerBindings<CGHeroInstance>::registerMethods(R);
 
 	R.method<&CCreatureSet::getStackPtr, CGHeroInstance>("getStack",
-		{{"slot", "Army slot to query (1-based)."}}, {},
+		{{"slot", "Army slot to query (0-based, as returned by getSlot of a unit)."}}, {},
 		"Returns the stack instance in the given army slot, or nil if the slot is empty.");
 	R.method<&CGObjectInstance::getOwner, CGHeroInstance>("getOwner", {},
 		"Returns the player color that owns this hero.");
