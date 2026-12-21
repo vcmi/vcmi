@@ -95,7 +95,7 @@ bool TacticsHandler::canHandle() const
 			if(static_cast<float>(CalcStackValue(stack)) / myArmyValue < settings.vipThreshold)
 				return false;
 
-			for(const auto & bonus : *stack->getBonusesOfType(BonusType::SPELL_LIKE_ATTACK))
+			for(const auto matchingBonuses = stack->getBonusesOfType(BonusType::SPELL_LIKE_ATTACK); const auto & bonus : *matchingBonuses)
 			{
 				const auto spellID = bonus->subtype.as<SpellID>();
 				if(spellID == SpellID::FIREBALL || (spellID == SpellID::DEATH_CLOUD && !immuneToDeathCloud))
