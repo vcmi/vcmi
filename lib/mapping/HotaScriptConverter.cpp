@@ -482,9 +482,9 @@ std::string HotaScriptConverter::loadVariables()
 		declaration.persistInCampaign = reader.readBool();
 		declaration.importFromPreviousScenario = reader.readBool();
 
-		// an imported variable starts with whatever the previous scenario left, so no initial value is stored
-		if(!declaration.importFromPreviousScenario)
-			declaration.initialValue.Integer() = reader.readInt32();
+		// an imported variable starts with whatever the previous scenario left, so no initial value is stored;
+		// 0 covers a scenario played on its own or a variable the previous scenario never saved
+		declaration.initialValue.Integer() = declaration.importFromPreviousScenario ? 0 : reader.readInt32();
 
 		result += "\t[" + std::to_string(uniqueID) + "] = " + luaString(declaration.name) + ",\n";
 	}
