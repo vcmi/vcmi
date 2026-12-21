@@ -1030,6 +1030,12 @@ static bool castableWithoutSpellbook(const Bonus & spellBonus)
 	return spellBonus.parameters && spellBonus.parameters->toCustom<bool>();
 }
 
+/// H3 checks for spellbook only in combat, so adventure spells from artifacts such as scrolls work without it
+static bool bonusSpellsNeedSpellbook(const CGHeroInstance & hero, const spells::Spell * spell)
+{
+	return !spell->isAdventure() || !hero.cb->getSettings().getBoolean(EGameSettings::SPELLS_H3_BUG_ADVENTURE_SPELLS_WITHOUT_SPELLBOOK);
+}
+
 bool CGHeroInstance::canCastSpells() const
 {
 	if(hasSpellbook())
@@ -1038,13 +1044,25 @@ bool CGHeroInstance::canCastSpells() const
 	return std::ranges::any_of(*getBonusesOfType(BonusType::SPELL), [](const auto & bonus){ return castableWithoutSpellbook(*bonus); });
 }
 
+bool CGHeroInstance::canCastAdventureSpells() const
+{
+	if(canCastSpells())
+		return true;
+
+	if(!cb->getSettings().getBoolean(EGameSettings::SPELLS_H3_BUG_ADVENTURE_SPELLS_WITHOUT_SPELLBOOK))
+		return false;
+
+	return hasBonusOfType(BonusType::SPELL) || hasBonusOfType(BonusType::SPELLS_OF_SCHOOL) || hasBonusOfType(BonusType::SPELLS_OF_LEVEL);
+}
+
 bool CGHeroInstance::canCastThisSpell(const spells::Spell * spell) const
 {
 	const bool inSpellBook = spellbookContainsSpell(spell->getId()) && hasSpellbook();
 
 	if(spell->isSpecial())
 	{
-		return std::ranges::any_of(*getBonusesOfType(BonusType::SPELL, spell->getId()), [this](const auto & bonus){ return hasSpellbook() || castableWithoutSpellbook(*bonus); });
+		const bool spellbook = hasSpellbook() || !bonusSpellsNeedSpellbook(*this, spell);
+		return std::ranges::any_of(*getBonusesOfType(BonusType::SPELL, spell->getId()), [spellbook](const auto & bonus){ return spellbook || castableWithoutSpellbook(*bonus); });
 	}
 	else if(!cb->isAllowed(spell->getId()))
 	{
@@ -1418,15 +1436,16 @@ std::vector<BonusSourceID> CGHeroInstance::getSourcesForSpell(const SpellID & sp
 {
 	std::vector<BonusSourceID> sources;
 	const bool spellbook = hasSpellbook();
+	const bool bonusesCastable = spellbook || !bonusSpellsNeedSpellbook(*this, spellId.toSpell());
 
 	if(spellbook && spellbookContainsSpell(spellId))
 		sources.emplace_back(getArt(ArtifactPosition::SPELLBOOK)->getId());
 
 	for(const auto & bonus : *getBonusesOfType(BonusType::SPELL, spellId))
-		if(spellbook || castableWithoutSpellbook(*bonus))
+		if(bonusesCastable || castableWithoutSpellbook(*bonus))
 			sources.emplace_back(bonus->sid);
 
-	if(!spellbook)
+	if(!bonusesCastable)
 		return sources;
 
 	bool tomesGrantBannedSpells = cb->getSettings().getBoolean(EGameSettings::SPELLS_TOMES_GRANT_BANNED_SPELLS);
