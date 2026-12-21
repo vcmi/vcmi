@@ -357,6 +357,10 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 		ENGINE->windows().attachAll(std::move(backup.windows));
 		ENGINE->windows().totalRedraw();
 
+		// map audio of the replay stopped all music and sounds on its destruction
+		if(adventureInt)
+			adventureInt->onAudioStoppedExternally();
+
 		client.observerMode = false;
 	}
 

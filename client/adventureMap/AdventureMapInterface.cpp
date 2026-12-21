@@ -97,6 +97,11 @@ void AdventureMapInterface::onAudioResumed()
 	mapAudio->onAudioResumed();
 }
 
+void AdventureMapInterface::onAudioStoppedExternally()
+{
+	mapAudio->onAudioStoppedExternally();
+}
+
 void AdventureMapInterface::onAudioPaused()
 {
 	mapAudio->onAudioPaused();
