@@ -1239,6 +1239,8 @@ DEPRECATED. Configs and saves declaring it are converted to the [rebirth](../Lua
 
 - `guaranteed`: true for the old `rebirthSpecial` subtype; false for `rebirthRegular`
 
+The converted ability resurrects the stack at most once per battle and ignores `CASTS` of the creature, while the old bonus spent one cast per rebirth. Several rebirth bonuses on one creature, for example from its ability and from stack experience, no longer add up: only one of them takes effect.
+
 ### ENCHANTED
 
 DEPRECATED. Configs and saves declaring it are converted to the [enchanted](../Lua/Battle_Event_Scripts.md#enchanted) battle event script on load, so existing content keeps working, but new content should declare the script directly:
