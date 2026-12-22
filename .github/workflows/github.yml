@@ -28,7 +28,8 @@ defaults:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Run every merge in order: each one must upload builds for bisection, and reuse caches of the previous one
+  queue: max
 
 jobs:
   build:
