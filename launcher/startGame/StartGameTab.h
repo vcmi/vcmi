@@ -29,6 +29,9 @@ class StartGameTab : public QWidget
 	void refreshMods();
 	void refreshPresets();
 	void refreshGameData();
+	void refreshResume();
+
+	std::string resumeSave;
 
 	void changeEvent(QEvent *event) override;
 public:
@@ -39,6 +42,7 @@ public:
 
 private slots:
 	void on_buttonGameStart_clicked();
+	void on_buttonGameResume_clicked();
 	void on_buttonUpdateCheck_clicked();
 	void on_buttonUpdateAvailable_clicked();
 	void on_buttonUpdateStatusHelp_clicked();
