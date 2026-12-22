@@ -37,5 +37,6 @@ BattleAISettings BattleAISettings::load(const std::string & aiType, int difficul
 	result.spellCastChance = node["spellCastChance"].Integer();
 	result.topCasts = node["topCasts"].Integer();
 	result.waitedAttacks = node["waitedAttacks"].Integer();
+	result.moveTowardsUnreachableWithAttack = node["moveTowardsUnreachableWithAttack"].Bool();
 	return result;
 }

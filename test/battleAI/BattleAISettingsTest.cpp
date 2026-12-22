@@ -30,4 +30,6 @@ TEST(BattleAISettingsTest, DifficultiesInheritBaseOfTheirType)
 	EXPECT_EQ(BattleAISettings::load("enemy", 4).topCasts, 0);
 	EXPECT_EQ(BattleAISettings::load("enemy", 2).waitedAttacks, 3);
 	EXPECT_EQ(BattleAISettings::load("enemy", 4).waitedAttacks, -1);
+	EXPECT_FALSE(BattleAISettings::load("enemy", 0).moveTowardsUnreachableWithAttack);
+	EXPECT_TRUE(BattleAISettings::load("enemy", 2).moveTowardsUnreachableWithAttack);
 }
