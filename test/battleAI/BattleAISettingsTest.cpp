@@ -22,4 +22,8 @@ TEST(BattleAISettingsTest, DifficultiesInheritBaseOfTheirType)
 
 		EXPECT_EQ(BattleAISettings::load(type, 1).simulationTurns, 2) << type;
 	}
+
+	EXPECT_EQ(BattleAISettings::load("enemy", 0).spellCastChance, 0);
+	EXPECT_EQ(BattleAISettings::load("enemy", 4).spellCastChance, 100);
+	EXPECT_EQ(BattleAISettings::load("autocombat", 0).spellCastChance, 100) << "auto-combat plays at full strength on every difficulty";
 }

@@ -16,6 +16,8 @@ struct BattleAISettings
 	bool useSpells = true;
 	/// Rounds of combat simulated to evaluate an attack
 	int simulationTurns = 2;
+	/// Chance in percent to consider casting on a turn of our unit after the first one in a round
+	int spellCastChance = 100;
 
 	/// Settings of given AI type ("enemy", "neutral" or "autocombat") for given game difficulty
 	static BattleAISettings load(const std::string & aiType, int difficulty);

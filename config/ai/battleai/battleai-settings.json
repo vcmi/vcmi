@@ -5,31 +5,34 @@
 	"enemy" : {
 		"base" : {
 			"useSpells" : true,
-			"simulationTurns" : 2
+			"simulationTurns" : 2,
+			"spellCastChance" : 100
 		},
-		"pawn" : {},
-		"knight" : {},
-		"rook" : {},
-		"queen" : {},
+		"pawn" : { "spellCastChance" : 0 },
+		"knight" : { "spellCastChance" : 0 },
+		"rook" : { "spellCastChance" : 25 },
+		"queen" : { "spellCastChance" : 50 },
 		"king" : { "simulationTurns" : 10 }
 	},
 	// Battle AI of neutral creatures
 	"neutral" : {
 		"base" : {
 			"useSpells" : true,
-			"simulationTurns" : 2
+			"simulationTurns" : 2,
+			"spellCastChance" : 100
 		},
-		"pawn" : {},
-		"knight" : {},
-		"rook" : {},
-		"queen" : {},
+		"pawn" : { "spellCastChance" : 0 },
+		"knight" : { "spellCastChance" : 0 },
+		"rook" : { "spellCastChance" : 25 },
+		"queen" : { "spellCastChance" : 50 },
 		"king" : { "simulationTurns" : 10 }
 	},
 	// Auto-combat of human players
 	"autocombat" : {
 		"base" : {
 			"useSpells" : true,
-			"simulationTurns" : 2
+			"simulationTurns" : 2,
+			"spellCastChance" : 100
 		},
 		"pawn" : {},
 		"knight" : {},
