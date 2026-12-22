@@ -194,27 +194,7 @@ RenderHandler::AnimationLayoutMap & RenderHandler::getAnimationLayout(const Anim
 	auto it = animationLayouts.find(actualPath);
 
 	if (it != animationLayouts.end() && (settings["video"]["useHdTextures"].Bool() || scalingFactor == 1))
-	{
-		const auto modeIt = animationLayoutModes.find(actualPath);
-		if (modeIt == animationLayoutModes.end() || modeIt->second == mode)
-			return it->second;
-
-		// locators of json animations carry the mode they were created with. The same file can be
-		// requested in several modes (e.g. shadow, body and player color layers of a map object)
-		auto & variants = animationLayoutVariants[actualPath];
-		auto variantIt = variants.find(mode);
-		if (variantIt == variants.end())
-		{
-			AnimationLayoutMap variant = it->second;
-			for (auto & group : variant)
-				for (auto & locator : group.second)
-					if (locator.layer == modeIt->second)
-						locator.layer = mode;
-
-			variantIt = variants.emplace(mode, std::move(variant)).first;
-		}
-		return variantIt->second;
-	}
+		return it->second;
 
 	AnimationLayoutMap result;
 
@@ -242,8 +222,6 @@ RenderHandler::AnimationLayoutMap & RenderHandler::getAnimationLayout(const Anim
 	}
 
 	animationLayouts[actualPath] = result;
-	animationLayoutModes[actualPath] = mode;
-	animationLayoutVariants.erase(actualPath);
 	return animationLayouts[actualPath];
 }
 
@@ -262,15 +240,21 @@ ImageLocator RenderHandler::getLocatorForAnimationFrame(const AnimationPath & pa
 	if (frame >= layout.at(group).size())
 		return ImageLocator();
 
-	const auto & locator = layout.at(group).at(frame);
-	if (locator.image || locator.defFile)
-		return locator;
+	ImageLocator locator = layout.at(group).at(frame);
+	if (!locator.image && !locator.defFile)
+		return ImageLocator(path, frame, group, mode);
 
-	return ImageLocator(path, frame, group, mode);
+	// the same layout is shared by all modes in which this animation is used
+	locator.layer = mode;
+	return locator;
 }
 
-std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLocator & locator)
+std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLocator & requestedLocator)
 {
+	// image is shared by all modes that need the same layers to be loaded from file
+	ImageLocator locator = requestedLocator;
+	locator.layer = sharedImageMode(requestedLocator.layer);
+
 	{
 		std::lock_guard lock(imageCacheMutex);
 		auto it = imageFiles.find(locator);
@@ -512,10 +496,10 @@ std::shared_ptr<IImage> RenderHandler::loadImage(const ImageLocator & locator)
 		auto scaledLocator = adjustedLocator;
 		scaledLocator.scalingFactor = getScalingFactor();
 
-		result = loadImageImpl(scaledLocator)->createImageReference();
+		result = loadImageImpl(scaledLocator)->createImageReference(locator.layer);
 	}
 	else
-		result = loadImageImpl(adjustedLocator)->createImageReference();
+		result = loadImageImpl(adjustedLocator)->createImageReference(locator.layer);
 
 	if (locator.horizontalFlip)
 		result->horizontalFlip();
@@ -675,8 +659,6 @@ void RenderHandler::onLibraryUnloading()
 	animationSpriteDefs.clear();
 	animationFiles.clear();
 	animationLayouts.clear();
-	animationLayoutModes.clear();
-	animationLayoutVariants.clear();
 	imageFiles.clear();
 	fonts.clear();
 	paletteShiftedFrames.clear();
@@ -739,7 +721,5 @@ void RenderHandler::updateGeneratedAssets()
 	for(const auto & [key, value] : assetGenerator->generateAllAnimations())
 	{
 		animationLayouts[key] = value;
-		animationLayoutModes.erase(key);
-		animationLayoutVariants.erase(key);
 	}
 }

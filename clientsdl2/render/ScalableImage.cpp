@@ -44,7 +44,15 @@ bool blitModeHasOverlay(EImageBlitMode mode)
 	return mode == EImageBlitMode::WITH_SHADOW_AND_OVERLAY || mode == EImageBlitMode::ONLY_OVERLAY;
 }
 
+EImageBlitMode sharedImageMode(EImageBlitMode mode)
+{
+	if (mode == EImageBlitMode::OPAQUE || mode == EImageBlitMode::COLORKEY)
+		return EImageBlitMode::COLORKEY;
+	return EImageBlitMode::WITH_SHADOW_AND_OVERLAY;
+}
+
 ScalableImageParameters::ScalableImageParameters(const SDL_Palette * originalPalette, EImageBlitMode blitMode)
+	: blitMode(blitMode)
 {
 	if (originalPalette)
 	{
@@ -94,7 +102,20 @@ ScalableImageShared::ScalableImageShared(const SharedImageLocator & locator, con
 	scaled[1].shadow[0] = layers.shadow;
 	scaled[1].overlay[0] = layers.overlay;
 	assert(scaled[1].body[0] != nullptr);
+}
 
+void ScalableImageShared::requestLayers(EImageBlitMode mode)
+{
+	const bool body = blitModeHasBody(mode) && !bodyRequested;
+	const bool shadow = blitModeHasShadow(mode) && !shadowRequested;
+	const bool overlay = blitModeHasOverlay(mode) && !overlayRequested;
+
+	if (!body && !shadow && !overlay)
+		return;
+
+	bodyRequested |= body;
+	shadowRequested |= shadow;
+	overlayRequested |= overlay;
 	loadScaledImages(ENGINE->screenHandler().getScalingFactor(), PlayerColor::CANNOT_DETERMINE);
 }
 
@@ -141,7 +162,9 @@ void ScalableImageShared::draw(SDL_Surface * where, const Point & dest, const Re
 		return images[index];
 	};
 
-	const bool drawBody = blitModeHasBody(locator.layer);
+	const bool drawBody = blitModeHasBody(parameters.blitMode);
+	const bool drawShadow = blitModeHasShadow(parameters.blitMode);
+	const bool drawOverlay = blitModeHasOverlay(parameters.blitMode);
 	const int overlayAlpha = static_cast<int>(parameters.alphaValue) * parameters.ovelayColorMultiplier.a / 255;
 
 	bool shadowLoading = scaled.at(scalingFactor).shadow.at(0) && scaled.at(scalingFactor).shadow.at(0)->isLoading();
@@ -156,38 +179,38 @@ void ScalableImageShared::draw(SDL_Surface * where, const Point & dest, const Re
 		RenderHandler::notifyPlaceholderDrawn();
 		const Point scaledSize = dimensions() * scalingFactor;
 
-		if (scaled[1].shadow.at(0))
-			getFlippedImage(scaled[1].shadow)->scaledDraw(where, nullptr, scaledSize, dest, src, Colors::WHITE_TRUE, parameters.alphaValue, locator.layer);
+		if (drawShadow && scaled[1].shadow.at(0))
+			getFlippedImage(scaled[1].shadow)->scaledDraw(where, nullptr, scaledSize, dest, src, Colors::WHITE_TRUE, parameters.alphaValue, parameters.blitMode);
 
 		if (drawBody)
-			getFlippedImage(scaled[1].body)->scaledDraw(where, parameters.palette, scaledSize, dest, src, parameters.colorMultiplier, parameters.alphaValue, locator.layer);
+			getFlippedImage(scaled[1].body)->scaledDraw(where, parameters.palette, scaledSize, dest, src, parameters.colorMultiplier, parameters.alphaValue, parameters.blitMode);
 
 		if (drawBody && parameters.effectColorMultiplier.a != ColorRGBA::ALPHA_TRANSPARENT)
-			getFlippedImage(scaled[1].body)->scaledDraw(where, parameters.palette, scaledSize, dest, src, parameters.effectColorMultiplier, parameters.alphaValue, locator.layer);
+			getFlippedImage(scaled[1].body)->scaledDraw(where, parameters.palette, scaledSize, dest, src, parameters.effectColorMultiplier, parameters.alphaValue, parameters.blitMode);
 
-		if (scaled[1].overlay.at(0))
-			getFlippedImage(scaled[1].overlay)->scaledDraw(where, nullptr, scaledSize, dest, src, parameters.ovelayColorMultiplier, overlayAlpha, locator.layer);
+		if (drawOverlay && scaled[1].overlay.at(0))
+			getFlippedImage(scaled[1].overlay)->scaledDraw(where, nullptr, scaledSize, dest, src, parameters.ovelayColorMultiplier, overlayAlpha, parameters.blitMode);
 		return;
 	}
 
-	if (scaled.at(scalingFactor).shadow.at(0))
-		getFlippedImage(scaled.at(scalingFactor).shadow)->draw(where, nullptr, dest, src, Colors::WHITE_TRUE, parameters.alphaValue, locator.layer);
+	if (drawShadow && scaled.at(scalingFactor).shadow.at(0))
+		getFlippedImage(scaled.at(scalingFactor).shadow)->draw(where, nullptr, dest, src, Colors::WHITE_TRUE, parameters.alphaValue, parameters.blitMode);
 
 	if (drawBody && parameters.player != PlayerColor::CANNOT_DETERMINE && scaled.at(scalingFactor).playerColored.at(1+parameters.player.getNum()))
 	{
-		scaled.at(scalingFactor).playerColored.at(1+parameters.player.getNum())->draw(where, parameters.palette, dest, src, Colors::WHITE_TRUE, parameters.alphaValue, locator.layer);
+		scaled.at(scalingFactor).playerColored.at(1+parameters.player.getNum())->draw(where, parameters.palette, dest, src, Colors::WHITE_TRUE, parameters.alphaValue, parameters.blitMode);
 	}
 	else if (drawBody)
 	{
 		if (scaled.at(scalingFactor).body.at(0))
-			getFlippedImage(scaled.at(scalingFactor).body)->draw(where, parameters.palette, dest, src, parameters.colorMultiplier, parameters.alphaValue, locator.layer);
+			getFlippedImage(scaled.at(scalingFactor).body)->draw(where, parameters.palette, dest, src, parameters.colorMultiplier, parameters.alphaValue, parameters.blitMode);
 
 		if (scaled.at(scalingFactor).bodyGrayscale.at(0) && parameters.effectColorMultiplier.a != ColorRGBA::ALPHA_TRANSPARENT)
-			getFlippedImage(scaled.at(scalingFactor).bodyGrayscale)->draw(where, parameters.palette, dest, src, parameters.effectColorMultiplier, parameters.alphaValue, locator.layer);
+			getFlippedImage(scaled.at(scalingFactor).bodyGrayscale)->draw(where, parameters.palette, dest, src, parameters.effectColorMultiplier, parameters.alphaValue, parameters.blitMode);
 	}
 
-	if (scaled.at(scalingFactor).overlay.at(0))
-		getFlippedImage(scaled.at(scalingFactor).overlay)->draw(where, nullptr, dest, src, parameters.ovelayColorMultiplier, overlayAlpha, locator.layer);
+	if (drawOverlay && scaled.at(scalingFactor).overlay.at(0))
+		getFlippedImage(scaled.at(scalingFactor).overlay)->draw(where, nullptr, dest, src, parameters.ovelayColorMultiplier, overlayAlpha, parameters.blitMode);
 }
 
 const SDL_Palette * ScalableImageShared::getPalette() const
@@ -195,15 +218,15 @@ const SDL_Palette * ScalableImageShared::getPalette() const
 	return scaled[1].body[0]->getPalette();
 }
 
-std::shared_ptr<ScalableImageInstance> ScalableImageShared::createImageReference()
+std::shared_ptr<ScalableImageInstance> ScalableImageShared::createImageReference(EImageBlitMode mode)
 {
-	return std::make_shared<ScalableImageInstance>(shared_from_this(), locator.layer);
+	requestLayers(mode);
+	return std::make_shared<ScalableImageInstance>(shared_from_this(), mode);
 }
 
 ScalableImageInstance::ScalableImageInstance(const std::shared_ptr<ScalableImageShared> & image, EImageBlitMode blitMode)
 	:image(image)
 	,parameters(image->getPalette(), blitMode)
-	,blitMode(blitMode)
 {
 	assert(image);
 }
@@ -270,7 +293,7 @@ void ScalableImageInstance::setEffectColor(const ColorRGBA & color)
 		const auto effectFilter = ColorFilter::genCombined(grayscaleFilter, effectStrengthFilter);
 		const auto effectiveFilter = ColorFilter::genInterpolated(ColorFilter::genEmptyShifter(), effectFilter, color.a / 255.f);
 
-		parameters.adjustPalette(image->getPalette(), blitMode, effectiveFilter, 0);
+		parameters.adjustPalette(image->getPalette(), parameters.blitMode, effectiveFilter, 0);
 	}
 
 	if (color.a != ColorRGBA::ALPHA_TRANSPARENT)
@@ -301,7 +324,7 @@ void ScalableImageInstance::shiftPalette(uint32_t firstColorID, uint32_t colorsT
 void ScalableImageInstance::adjustPalette(const ColorFilter & shifter, uint32_t colorsToSkipMask)
 {
 	if (parameters.palette)
-		parameters.adjustPalette(image->getPalette(), blitMode, shifter, colorsToSkipMask);
+		parameters.adjustPalette(image->getPalette(), parameters.blitMode, shifter, colorsToSkipMask);
 }
 
 void ScalableImageInstance::horizontalFlip()
@@ -384,11 +407,10 @@ std::shared_ptr<const ISharedImage> ScalableImageShared::loadOrGenerateImage(EIm
 void ScalableImageShared::loadScaledImages(int8_t scalingFactor, PlayerColor color)
 {
 	// interface images may be tiled, and need edges that tile seamlessly
-	const bool interfaceImage = locator.layer == EImageBlitMode::OPAQUE || locator.layer == EImageBlitMode::COLORKEY;
-	const EImageBlitMode bodyMode = interfaceImage ? locator.layer : EImageBlitMode::ONLY_BODY;
+	const EImageBlitMode bodyMode = locator.layer == EImageBlitMode::COLORKEY ? EImageBlitMode::COLORKEY : EImageBlitMode::ONLY_BODY;
 	auto & variant = scaled[scalingFactor];
 
-	if (blitModeHasBody(locator.layer))
+	if (bodyRequested)
 	{
 		if (variant.body[0] == nullptr && scalingFactor != 1)
 			variant.body[0] = loadOrGenerateImage(bodyMode, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body[0]);
@@ -399,13 +421,13 @@ void ScalableImageShared::loadScaledImages(int8_t scalingFactor, PlayerColor col
 
 	const auto loadShadow = [&]()
 	{
-		if (blitModeHasShadow(locator.layer) && variant.shadow[0] == nullptr)
+		if (shadowRequested && variant.shadow[0] == nullptr)
 			variant.shadow[0] = loadOrGenerateImage(EImageBlitMode::ONLY_SHADOW, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].shadow[0]);
 	};
 
 	const auto loadOverlay = [&]()
 	{
-		if (blitModeHasOverlay(locator.layer) && variant.overlay[0] == nullptr)
+		if (overlayRequested && variant.overlay[0] == nullptr)
 			variant.overlay[0] = loadOrGenerateImage(EImageBlitMode::ONLY_OVERLAY, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].overlay[0]);
 	};
 
