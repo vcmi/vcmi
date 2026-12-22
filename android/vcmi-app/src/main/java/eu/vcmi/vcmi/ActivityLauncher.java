@@ -187,7 +187,14 @@ public class ActivityLauncher extends org.qtproject.qt5.android.bindings.QtActiv
 
     public void onLaunchGameBtnPressed()
     {
-        startActivity(new Intent(ActivityLauncher.this, VcmiSDLActivity.class));
+        onLaunchGameBtnPressed("");
+    }
+
+    public void onLaunchGameBtnPressed(final String args)
+    {
+        final Intent intent = new Intent(ActivityLauncher.this, VcmiSDLActivity.class);
+        intent.putExtra(VcmiSDLActivity.EXTRA_ARGUMENTS, args);
+        startActivity(intent);
     }
 
     public void openMapEditor()
