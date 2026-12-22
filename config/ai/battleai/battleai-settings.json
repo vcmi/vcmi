@@ -10,10 +10,11 @@
 			"spellCastChance" : 100,
 			"topCasts" : 3,
 			"waitedAttacks" : -1,
-			"moveTowardsUnreachableWithAttack" : true
+			"moveTowardsUnreachableWithAttack" : true,
+			"blockingCheckTurns" : 2
 		},
-		"pawn" : { "spellCastChance" : 25, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false },
-		"knight" : { "spellCastChance" : 60, "waitedAttacks" : 3 },
+		"pawn" : { "spellCastChance" : 25, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
+		"knight" : { "spellCastChance" : 60, "waitedAttacks" : 3, "blockingCheckTurns" : 1 },
 		"rook" : {},
 		"queen" : {},
 		"king" : {}
@@ -26,10 +27,11 @@
 			"spellCastChance" : 100,
 			"topCasts" : 3,
 			"waitedAttacks" : -1,
-			"moveTowardsUnreachableWithAttack" : true
+			"moveTowardsUnreachableWithAttack" : true,
+			"blockingCheckTurns" : 2
 		},
-		"pawn" : { "spellCastChance" : 25, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false },
-		"knight" : { "spellCastChance" : 60, "waitedAttacks" : 3 },
+		"pawn" : { "spellCastChance" : 25, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
+		"knight" : { "spellCastChance" : 60, "waitedAttacks" : 3, "blockingCheckTurns" : 1 },
 		"rook" : {},
 		"queen" : {},
 		"king" : {}
@@ -42,7 +44,8 @@
 			"spellCastChance" : 100,
 			"topCasts" : 3,
 			"waitedAttacks" : -1,
-			"moveTowardsUnreachableWithAttack" : true
+			"moveTowardsUnreachableWithAttack" : true,
+			"blockingCheckTurns" : 2
 		},
 		"pawn" : {},
 		"knight" : {},
