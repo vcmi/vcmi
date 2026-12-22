@@ -16,14 +16,18 @@
 
 #include "../../lib/VCMIDirs.h"
 #include "../../lib/filesystem/CZipSaver.h"
-#include "../../lib/json/JsonUtils.h"
+#include "../../lib/json/JsonNode.h"
 #include "../../lib/filesystem/Filesystem.h"
 
 namespace
 {
 void addLastSaveToArchiveIfAvailable(CZipSaver & saver)
 {
-	const auto json = JsonUtils::assembleFromFiles("config/serverSettings.json");
+	const auto confName = JsonPath::builtin("config/serverSettings.json");
+	const auto * userConfigs = CResourceHandler::get("config");
+	if(!userConfigs->existsResource(confName))
+		return;
+	const JsonNode json(confName, *userConfigs);
 	const auto lastSavePath = json["lastSaves"]["newest"].String();
 	if (lastSavePath.empty())
 		return;
@@ -394,7 +398,7 @@ void AboutProjectView::on_pushButtonExportLogs_clicked()
 
 		progress.hide();
 	}
-	catch(const boost::filesystem::filesystem_error & e)
+	catch(const std::exception & e)
 	{
 		QFile::remove(outPath);
 		logGlobal->error("Log export failed while creating archive %s. Reason: %s", outPath.toStdString(), e.what());

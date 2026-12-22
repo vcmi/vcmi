@@ -887,11 +887,13 @@ void SeerHut::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance 
 	{
 		bool firstVisit = !getQuest().activeForPlayers.count(h->getOwner());
 		bool failRequirements = !checkQuest(h);
+		// border guard whose keymaster was already visited only asks whether to pass
+		bool addToQuestLog = failRequirements || getQuest().missionKind != EQuestMission::KEYMASTER;
 
 		if(firstVisit)
 		{
 			gameEvents.setObjPropertyID(id, ObjProperty::SEERHUT_VISITED, h->getOwner());
-			if(!hasQuestInLog(h->getOwner()))
+			if(addToQuestLog && !hasQuestInLog(h->getOwner()))
 				gameEvents.addQuest(h->tempOwner, getQuestIdentity());
 		}
 

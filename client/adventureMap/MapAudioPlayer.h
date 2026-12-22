@@ -72,4 +72,7 @@ public:
 
 	/// Called when map audio should be resume, opposite to onPaused
 	void onAudioResumed();
+
+	/// Called when someone else stopped all audio, to play again what is expected at the moment
+	void onAudioStoppedExternally();
 };

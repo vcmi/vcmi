@@ -149,6 +149,9 @@ void StartGameTab::refreshGameData()
 	}
 
 	ui->scrollArea_2->setVisible(true);
+	// hidden while demo data is present, and no other refresh restores them
+	ui->buttonImportFiles->setVisible(true);
+	ui->buttonHelpImportFiles->setVisible(true);
 
 	// Some players are using pirated version of the game with some of the files missing
 	// leading to broken town hall menu (and possibly other dialogs)

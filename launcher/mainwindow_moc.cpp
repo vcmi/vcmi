@@ -164,7 +164,8 @@ void MainWindow::setGamepadStartAllowed(bool allowed)
 void MainWindow::startGameFromGamepad()
 {
 	// setup and dialogs can't be operated with a gamepad, so don't take control away from the player
-	if(!gamepadStartAllowed || QApplication::activeModalWidget())
+	// SDL reports gamepad buttons even while another program has focus
+	if(!gamepadStartAllowed || QApplication::activeModalWidget() || !isActiveWindow())
 		return;
 
 	hide();

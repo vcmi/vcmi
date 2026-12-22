@@ -836,6 +836,12 @@ else()
 		# following constants only used for platforms using XDG (Linux, BSD, etc)
 		add_definitions(-DM_DATA_DIR="${CMAKE_INSTALL_PREFIX}/${DATA_DIR}")
 		add_definitions(-DM_BIN_DIR="${CMAKE_INSTALL_PREFIX}/${BIN_DIR}")
+
+		# installs outside of the system library path (e.g. custom prefix) can't find libvcmi without it
+		list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/${LIB_DIR}" systemLibDirIndex)
+		if(systemLibDirIndex EQUAL -1)
+			set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${LIB_DIR}")
+		endif()
 	endif()
 endif()
 

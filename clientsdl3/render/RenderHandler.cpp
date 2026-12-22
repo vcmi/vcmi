@@ -15,6 +15,7 @@
 #include "SDLImage.h"
 #include "ScalableImage.h"
 #include "FontChain.h"
+#include "GpuResources.h"
 
 #include "GameEngine.h"
 
@@ -699,6 +700,7 @@ void RenderHandler::onLibraryUnloading()
 	imageFiles.clear();
 	retainedAssets.clear();
 	fonts.clear();
+	GpuResources::get().textCache().clear();
 	paletteShiftedFrames.clear();
 	hdImageLoader.reset();
 	assetGenerator = std::make_shared<AssetGenerator>();
