@@ -20,6 +20,7 @@ TEST(BattleAISettingsTest, DifficultiesInheritBaseOfTheirType)
 
 	const auto pawn = BattleAISettings::load("enemy", 0);
 	EXPECT_EQ(pawn.topCasts, 1);
+	EXPECT_EQ(pawn.waitedAttacks, 0);
 }
 
 TEST(BattleAISettingsTest, FullStrengthFromRookAndInAutocombat)
@@ -37,6 +38,7 @@ TEST(BattleAISettingsTest, FullStrengthFromRookAndInAutocombat)
 		const auto settings = BattleAISettings::load(type, difficulty);
 		EXPECT_EQ(settings.spellCastChance, 100) << type << " " << difficulty;
 		EXPECT_EQ(settings.topCasts, 3) << type << " " << difficulty;
+		EXPECT_EQ(settings.waitedAttacks, -1) << type << " " << difficulty;
 	};
 
 	for(int difficulty = 0; difficulty < 5; ++difficulty)

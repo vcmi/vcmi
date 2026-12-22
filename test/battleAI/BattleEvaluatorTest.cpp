@@ -354,6 +354,20 @@ TEST_F(BattleEvaluatorSpellTest, KeepsCastWithBestDirectEffectWhenOnlyTopCastIsE
 	EXPECT_EQ(action->spell, SpellID(SpellID::RESURRECTION));
 }
 
+TEST_F(BattleEvaluatorSpellTest, DeclinesUselessSpellWhenDistantShooterDoesNotConsiderWaiting)
+{
+	settings.waitedAttacks = 0;
+	teachDefender(SpellID::PROTECTION_FROM_AIR);
+
+	addStack(BattleSide::ATTACKER, creatureByName("core:swordsman"), BattleHex(1, 5), 60);
+	auto * ours = addStack(BattleSide::DEFENDER, creatureByName("core:archer"), BattleHex(15, 5), 20);
+	ASSERT_TRUE(battle()->battleHasShootingPenalty(ours, BattleHex(1, 5)));
+
+	auto action = decideSpell(ours);
+
+	EXPECT_FALSE(action.has_value());
+}
+
 TEST_F(BattleEvaluatorSpellTest, DeclinesUselessSpellWhenStackCannotAct)
 {
 	teachDefender(SpellID::PROTECTION_FROM_AIR);

@@ -236,23 +236,38 @@ EvaluationResult BattleExchangeEvaluator::findBestTarget(
 	EvaluationResult result(targets.bestAction());
 
 	// scored in parallel, but compared in order to keep tie-breaking deterministic
-	auto scoreAttacks = [&](std::shared_ptr<HypotheticBattle> state)
+	auto scoreAttacks = [&](std::shared_ptr<HypotheticBattle> state, const std::vector<size_t> & attacks)
 	{
 		// attacks that are not scored are never selected
 		std::vector<float> scores(targets.possibleAttacks.size(), std::numeric_limits<float>::lowest());
 
-		tbb::parallel_for(size_t(0), scores.size(), [&](size_t i)
+		tbb::parallel_for(size_t(0), attacks.size(), [&](size_t index)
 		{
-			const auto & ap = targets.possibleAttacks[i];
-
-			if(!siegeDefense || hb->battleIsInsideWalls(ap.from))
-				scores[i] = evaluateExchange(ap, 0, targets, damageCache, state);
+			const size_t i = attacks[index];
+			scores[i] = evaluateExchange(targets.possibleAttacks[i], 0, targets, damageCache, state);
 		});
 
 		return scores;
 	};
 
-	if(!activeStack->waited() && !activeStack->acquireState()->hadMorale)
+	std::vector<size_t> allowedAttacks;
+	for(size_t i = 0; i < targets.possibleAttacks.size(); ++i)
+	{
+		if(!siegeDefense || hb->battleIsInsideWalls(targets.possibleAttacks[i].from))
+			allowedAttacks.push_back(i);
+	}
+
+	updateReachabilityMap(hb);
+	const auto normalScores = scoreAttacks(hb, allowedAttacks);
+
+	std::vector<size_t> waitedAttacks = allowedAttacks;
+	if(settings.waitedAttacks >= 0 && settings.waitedAttacks < waitedAttacks.size())
+	{
+		std::ranges::stable_sort(waitedAttacks, std::ranges::greater(), [&](size_t i) { return normalScores[i]; });
+		waitedAttacks.resize(settings.waitedAttacks);
+	}
+
+	if(!waitedAttacks.empty() && !activeStack->waited() && !activeStack->acquireState()->hadMorale)
 	{
 #if BATTLE_TRACE_LEVEL>=1
 		logAi->trace("Evaluating waited attack for %s", activeStack->getDescription());
@@ -264,7 +279,7 @@ EvaluationResult BattleExchangeEvaluator::findBestTarget(
 
 		updateReachabilityMap(hbWaited);
 
-		const auto waitedScores = scoreAttacks(hbWaited);
+		const auto waitedScores = scoreAttacks(hbWaited, waitedAttacks);
 
 		for(size_t i = 0; i < waitedScores.size(); ++i)
 		{
@@ -279,24 +294,22 @@ EvaluationResult BattleExchangeEvaluator::findBestTarget(
 #endif
 			}
 		}
+
+		updateReachabilityMap(hb);
 	}
 
 #if BATTLE_TRACE_LEVEL>=1
 	logAi->trace("Evaluating normal attack for %s", activeStack->getDescription());
 #endif
 
-	updateReachabilityMap(hb);
-
-	if(result.bestAttack.attack.shooting
+	if(result.wait
+		&& result.bestAttack.attack.shooting
 		&& !result.bestAttack.defenderDead
-		&& !activeStack->waited()
 		&& hb->battleHasShootingPenalty(activeStack, result.bestAttack.dest))
 	{
 		if(!canBeHitThisTurn(result.bestAttack))
 			return result; // lets wait
 	}
-
-	const auto normalScores = scoreAttacks(hb);
 
 	for(size_t i = 0; i < normalScores.size(); ++i)
 	{
