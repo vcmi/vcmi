@@ -4,7 +4,7 @@
 	"title" : "BattleAI settings format",
 	"description" : "Settings of BattleAI for one type of AI at one difficulty",
 	"additionalProperties" : false,
-	"required" : [ "useSpells", "simulationTurns", "spellCastChance" ],
+	"required" : [ "useSpells", "simulationTurns", "spellCastChance", "topCasts" ],
 	"properties" : {
 		"useSpells" : {
 			"type" : "boolean",
@@ -20,6 +20,11 @@
 			"minimum" : 0,
 			"maximum" : 100,
 			"description" : "Chance in percent, rolled once per round, that hero considers casting spells in that round"
+		},
+		"topCasts" : {
+			"type" : "number",
+			"minimum" : 0,
+			"description" : "Number of casts with the best direct effect that are evaluated together with the following actions of the active unit, other casts are not considered. 0 evaluates all casts"
 		}
 	}
 }

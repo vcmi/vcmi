@@ -241,6 +241,7 @@ public:
 	/// Runs one turn of our stack exactly as BattleAI would: pick the best action first, so that a
 	/// spell is only cast when it beats what the stack could do on its own, then offer the spell
 	bool canBreachWalls = false;
+	BattleAISettings settings;
 
 	std::optional<BattleAction> decideSpell(const CStack * activeStack)
 	{
@@ -249,7 +250,7 @@ public:
 		auto recorder = std::make_shared<DecisionRecorder>(owner, nullptr);
 		recorder->onBattleStarted(battle());
 
-		BattleEvaluator evaluator(gameHandler, recorder, activeStack, owner, BattleID(0), side, 1.0f, BattleAISettings());
+		BattleEvaluator evaluator(gameHandler, recorder, activeStack, owner, BattleID(0), side, 1.0f, settings);
 
 		evaluator.selectStackAction(activeStack);
 		evaluator.attemptCastingSpell(activeStack);
@@ -332,6 +333,25 @@ TEST_F(BattleEvaluatorSpellTest, PrefersRestoringManyCreaturesToDamageSpell)
 	ASSERT_TRUE(action.has_value());
 	EXPECT_EQ(action->spell, SpellID(SpellID::RESURRECTION));
 	EXPECT_EQ(targetOf(*action), wounded);
+}
+
+TEST_F(BattleEvaluatorSpellTest, KeepsCastWithBestDirectEffectWhenOnlyTopCastIsEvaluated)
+{
+	settings.topCasts = 1;
+	teachDefender(SpellID::RESURRECTION);
+	defenderSideHero->setSecSkillLevel(SecondarySkill::EARTH_MAGIC, 2, ChangeValueMode::ABSOLUTE);
+	defenderSideHero->addSpellToSpellbook(SpellID(SpellID::MAGIC_ARROW));
+
+	addStack(BattleSide::ATTACKER, creatureByName("core:griffin"), BattleHex(7, 5), 15);
+	const auto * active = addStack(BattleSide::DEFENDER, creatureByName("core:swordsman"), BattleHex(8, 5), 40);
+	auto * wounded = addStack(BattleSide::DEFENDER, creatureByName("core:peasant"), BattleHex(14, 5), 300);
+	int64_t damage = wounded->getAvailableHealth() - wounded->getMaxHealth();
+	wounded->damage(damage);
+
+	auto action = decideSpell(active);
+
+	ASSERT_TRUE(action.has_value());
+	EXPECT_EQ(action->spell, SpellID(SpellID::RESURRECTION));
 }
 
 TEST_F(BattleEvaluatorSpellTest, DeclinesUselessSpellWhenStackCannotAct)
