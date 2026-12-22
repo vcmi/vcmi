@@ -30,7 +30,7 @@ MoveTarget::MoveTarget()
 float BattleExchangeVariant::trackAttack(
 	const AttackPossibility & ap,
 	std::shared_ptr<HypotheticBattle> hb,
-	DamageCache & damageCache)
+	const DamageCache & damageCache)
 {
 	if(!ap.attackerState)
 	{
@@ -136,7 +136,7 @@ float BattleExchangeVariant::trackAttack(
 	std::shared_ptr<StackWithBonuses> defender,
 	bool shooting,
 	bool isOurAttack,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> hb,
 	AttackMode mode)
 {
@@ -229,7 +229,7 @@ float BattleExchangeEvaluator::scoreValue(const BattleScore & score) const
 EvaluationResult BattleExchangeEvaluator::findBestTarget(
 	const battle::Unit * activeStack,
 	PotentialTargets & targets,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> hb,
 	bool siegeDefense)
 {
@@ -307,7 +307,7 @@ EvaluationResult BattleExchangeEvaluator::findBestTarget(
 
 ReachabilityInfo getReachabilityWithEnemyBypass(
 	const battle::Unit * activeStack,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> state)
 {
 	ReachabilityInfo::Parameters params(activeStack, activeStack->getPosition());
@@ -343,7 +343,7 @@ ReachabilityInfo getReachabilityWithEnemyBypass(
 MoveTarget BattleExchangeEvaluator::findMoveTowardsUnreachable(
 	const battle::Unit * activeStack,
 	PotentialTargets & targets,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> hb)
 {
 	MoveTarget result;
@@ -635,7 +635,7 @@ float BattleExchangeEvaluator::evaluateExchange(
 	const AttackPossibility & ap,
 	uint8_t turn,
 	PotentialTargets & targets,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> hb) const
 {
 	BattleScore score = calculateExchange(ap, turn, targets, damageCache, hb);
@@ -656,7 +656,7 @@ BattleScore BattleExchangeEvaluator::calculateExchange(
 	const AttackPossibility & ap,
 	uint8_t turn,
 	PotentialTargets & targets,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> hb,
 	const battle::Units & additionalUnits) const
 {
@@ -941,7 +941,7 @@ void ReachabilityMapCache::update(const std::vector<battle::Units> & turnOrder, 
 		}
 	}
 
-	hexReachabilityPerTurn.clear();
+	hexReachability.clear();
 }
 
 void BattleExchangeEvaluator::updateReachabilityMap(std::shared_ptr<HypotheticBattle> hb)
@@ -956,15 +956,13 @@ void BattleExchangeEvaluator::updateReachabilityMap(std::shared_ptr<HypotheticBa
 
 const battle::Units & ReachabilityMapCache::getOneTurnReachableUnits(std::shared_ptr<CBattleInfoCallback> cb, std::shared_ptr<Environment> env, const std::vector<battle::Units> & turnOrder, uint8_t turn, const BattleHex & hex)
 {
-	auto & turnData = hexReachabilityPerTurn[turn];
+	const int key = turn * GameConstants::BFIELD_SIZE + hex.toInt();
+	auto iter = hexReachability.find(key);
 
-	if (!turnData.isValid[hex.toInt()])
-	{
-		turnData.hexes[hex.toInt()] = computeOneTurnReachableUnits(cb, env, turnOrder, turn, hex);
-		turnData.isValid.set(hex.toInt());
-	}
+	if(iter == hexReachability.end())
+		iter = hexReachability.emplace(key, computeOneTurnReachableUnits(cb, env, turnOrder, turn, hex)).first;
 
-	return turnData.hexes[hex.toInt()];
+	return iter->second;
 }
 
 battle::Units ReachabilityMapCache::computeOneTurnReachableUnits(std::shared_ptr<CBattleInfoCallback> cb, std::shared_ptr<Environment> env, const std::vector<battle::Units> & turnOrder, uint8_t turn, const BattleHex & hex)
