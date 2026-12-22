@@ -39,5 +39,6 @@ BattleAISettings BattleAISettings::load(const std::string & aiType, int difficul
 	result.waitedAttacks = node["waitedAttacks"].Integer();
 	result.moveTowardsUnreachableWithAttack = node["moveTowardsUnreachableWithAttack"].Bool();
 	result.blockingCheckTurns = node["blockingCheckTurns"].Integer();
+	result.recomputeAllDamageAfterCast = node["recomputeAllDamageAfterCast"].Bool();
 	return result;
 }

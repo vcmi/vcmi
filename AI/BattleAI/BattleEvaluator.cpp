@@ -1029,7 +1029,8 @@ bool BattleEvaluator::attemptCastingSpell(const CStack * activeStack)
 
 		DamageCache innerCache(&damageCache);
 
-		innerCache.buildDamageCache(state, side);
+		// onlyChanged does not account for changes outside of units, such as destroyed walls
+		innerCache.buildDamageCache(state, side, !settings.recomputeAllDamageAfterCast);
 
 		if(cachedAttack.ap && cachedAttack.waited)
 		{

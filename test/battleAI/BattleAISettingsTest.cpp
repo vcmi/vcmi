@@ -23,6 +23,7 @@ TEST(BattleAISettingsTest, DifficultiesInheritBaseOfTheirType)
 	EXPECT_EQ(pawn.waitedAttacks, 0);
 	EXPECT_EQ(pawn.blockingCheckTurns, 0);
 	EXPECT_FALSE(pawn.moveTowardsUnreachableWithAttack);
+	EXPECT_FALSE(pawn.recomputeAllDamageAfterCast);
 }
 
 TEST(BattleAISettingsTest, FullStrengthFromRookAndInAutocombat)
