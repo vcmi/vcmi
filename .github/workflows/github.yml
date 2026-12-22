@@ -709,9 +709,10 @@ jobs:
         mkdir -p ~/.local/share/vcmi/
         7za x -o"$HOME/.local/share/vcmi/" heroes3.7z
 
+    # -g1: line tables are enough for test backtraces and halve ccache size of debug builds
     - name: Configure
       run: |
-        cmake -DENABLE_CCACHE:BOOL=ON -DCMAKE_C_COMPILER=${{ matrix.compiler_cc }} -DCMAKE_CXX_COMPILER=${{ matrix.compiler_cxx }} ${{ matrix.cmake_options }} --preset ${{ matrix.preset }}
+        cmake -DENABLE_CCACHE:BOOL=ON -DCMAKE_C_FLAGS_DEBUG=-g1 -DCMAKE_CXX_FLAGS_DEBUG=-g1 -DCMAKE_C_COMPILER=${{ matrix.compiler_cc }} -DCMAKE_CXX_COMPILER=${{ matrix.compiler_cxx }} ${{ matrix.cmake_options }} --preset ${{ matrix.preset }}
 
     - name: Build
       run: |
