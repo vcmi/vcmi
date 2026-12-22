@@ -223,6 +223,7 @@ void AINodeStorage::clear()
 	actors.clear();
 	committedTiles.clear();
 	dimensionDoorCapabilities.clear();
+	dimensionDoorLandings.clear();
 	heroChainPass = EHeroChainPass::INITIAL;
 	heroChainTurn = 0;
 	heroChainMaxTurns = 1;
@@ -1272,38 +1273,47 @@ void AINodeStorage::calculateDimensionDoorTeleportationsForSpell(
 {
 	const auto * hero = srcNode->actor->hero;
 	const int3 mapSize = aiNk->cc->getMapSize();
-	const int minX = std::max(0, source.node->coord.x - plan.effect->getRangeX());
-	const int maxX = std::min(mapSize.x - 1, source.node->coord.x + plan.effect->getRangeX());
-	const int minY = std::max(0, source.node->coord.y - plan.effect->getRangeY());
-	const int maxY = std::min(mapSize.y - 1, source.node->coord.y + plan.effect->getRangeY());
+	const int3 & from = source.node->coord;
+	const int rangeX = plan.effect->getRangeX();
+	const int rangeY = plan.effect->getRangeY();
+	const auto & landings = getDimensionDoorLandings(plan.effect, *source.tile);
+
+	auto tryLanding = [&](int x, int y)
+	{
+		const int3 destination(x, y, from.z);
+		if(destination == from || !landings[(static_cast<size_t>(from.z) * mapSize.x + x) * mapSize.y + y])
+			return;
+
+		auto landing = getDimensionDoorLandingInfo(srcNode, hero, destination);
+		if(landing.canLand)
+			addDimensionDoorTeleportation(neighbours, source, srcNode, destination, plan, landing);
+	};
+
+	const int minX = std::max(0, from.x - rangeX);
+	const int maxX = std::min(mapSize.x - 1, from.x + rangeX);
+	const int minY = std::max(0, from.y - rangeY);
+	const int maxY = std::min(mapSize.y - 1, from.y + rangeY);
 
 	for(int x = minX; x <= maxX; ++x)
-	{
 		for(int y = minY; y <= maxY; ++y)
-		{
-			const int3 destination(x, y, source.node->coord.z);
-
-			if(!isDimensionDoorDestinationValid(source, hero, destination, plan))
-				continue;
-
-			auto landing = getDimensionDoorLandingInfo(srcNode, hero, destination);
-
-			if(!landing.canLand)
-				continue;
-
-			addDimensionDoorTeleportation(neighbours, source, srcNode, destination, plan, landing);
-		}
-	}
+			tryLanding(x, y);
 }
 
-bool AINodeStorage::isDimensionDoorDestinationValid(
-	const PathNodeInfo & source,
-	const CGHeroInstance * hero,
-	const int3 & destination,
-	const DimensionDoorSpellPlan & plan) const
+const std::vector<bool> & AINodeStorage::getDimensionDoorLandings(const DimensionDoorEffect * effect, const TerrainTile & source)
 {
-	return destination != source.node->coord
-		&& plan.effect->isValidTargetFrom(aiNk->cc.get(), hero, source.node->coord, destination);
+	auto & landings = dimensionDoorLandings[{effect, source.isWater()}];
+	if(!landings.empty())
+		return landings;
+
+	const int3 mapSize = aiNk->cc->getMapSize();
+	landings.resize(static_cast<size_t>(mapSize.x) * mapSize.y * mapSize.z);
+	int3 tile;
+	for(tile.z = 0; tile.z < mapSize.z; ++tile.z)
+		for(tile.x = 0; tile.x < mapSize.x; ++tile.x)
+			for(tile.y = 0; tile.y < mapSize.y; ++tile.y)
+				landings[(static_cast<size_t>(tile.z) * mapSize.x + tile.x) * mapSize.y + tile.y] = effect->canLandOn(source, *aiNk->cc->getTileUnchecked(tile));
+
+	return landings;
 }
 
 AINodeStorage::DimensionDoorLandingInfo AINodeStorage::getDimensionDoorLandingInfo(

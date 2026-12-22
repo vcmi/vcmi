@@ -424,6 +424,10 @@ private:
 	};
 
 	HeroMap<std::vector<DimensionDoorCapability>> dimensionDoorCapabilities;
+	/// Tiles each Dimension Door effect can land on, from land or from water source; filled on first use
+	std::map<std::pair<const DimensionDoorEffect *, bool>, std::vector<bool>> dimensionDoorLandings;
+
+	const std::vector<bool> & getDimensionDoorLandings(const DimensionDoorEffect * effect, const TerrainTile & source);
 
 	const std::vector<DimensionDoorCapability> & getDimensionDoorCapabilities(const CGHeroInstance * hero);
 
@@ -456,12 +460,6 @@ private:
 		const PathNodeInfo & source,
 		const AIPathNode * srcNode,
 		const DimensionDoorSpellPlan & plan);
-
-	bool isDimensionDoorDestinationValid(
-		const PathNodeInfo & source,
-		const CGHeroInstance * hero,
-		const int3 & destination,
-		const DimensionDoorSpellPlan & plan) const;
 
 	DimensionDoorLandingInfo getDimensionDoorLandingInfo(
 		const AIPathNode * srcNode,
