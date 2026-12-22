@@ -242,6 +242,7 @@ public:
 
 	void getVisitText(MetaString & text, std::vector<Component> & components, bool FirstVisit, const CGHeroInstance * h = nullptr) const;
 
+	MetaString getObjectName() const override;
 	MetaString getHoverText(PlayerColor player) const override;
 	MetaString getHoverText(const CGHeroInstance * hero) const override;
 	MetaString getPopupText(PlayerColor player) const override;
@@ -300,6 +301,8 @@ protected:
 	/// Object name / seer header followed by the active quest's rollover; onHover
 	/// picks the short hover variant, otherwise the longer description variant.
 	MetaString buildText(PlayerColor player, bool onHover) const;
+	/// Border guard or gate of a keymaster colour, whose quest comes from its object type
+	bool isKeyGuard() const;
 	/// Fills the visit and completion texts the map left empty with the defaults of the quest's mission kind.
 	static void defineDefaultTexts(Quest & quest);
 	/// H3M-shaped JSON layout: a single "quest" struct and no separate reward. Used by
