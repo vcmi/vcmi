@@ -301,13 +301,21 @@ battle::Units HypotheticBattle::getUnitsIf(const battle::UnitFilter & predicate)
 			ret.push_back(unit);
 	}
 
-	for(auto id_unit : stackStates)
+	for(const auto & id_unit : stackStates)
 	{
 		if(predicate(id_unit.second.get()))
 			ret.push_back(id_unit.second.get());
 	}
 
 	return ret;
+}
+
+const battle::Unit * HypotheticBattle::battleGetUnitByID(uint32_t ID) const
+{
+	// base implementation iterates over all units of every nested battle
+	auto iter = stackStates.find(ID);
+
+	return iter == stackStates.end() ? subject->battleGetUnitByID(ID) : iter->second.get();
 }
 
 BattleID HypotheticBattle::getBattleID() const
