@@ -1033,6 +1033,7 @@ void ModManager::activatePreset(const std::string & presetName)
 {
 	modsPreset->activatePreset(presetName);
 	eraseMissingModsFromPreset();
+	addNewModsToPreset();
 
 	std::vector<TModID> desiredModList = modsPreset->getActiveMods();
 	ModDependenciesResolver newResolver(desiredModList, *modsStorage);
