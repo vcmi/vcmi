@@ -148,7 +148,8 @@ jobs:
             preset: android-conan-ninja-release
             conan_profile: android-64
             conan_prebuilts: dependencies-android-arm64-v8a
-            conan_options: --profile=dependencies/conan_profiles/base/android-system
+            conan_options: --profile=dependencies/conan_profiles/base/android-system --options="&:qt_version=None"
+            aqt_arch: android_arm64_v8a
             artifact_platform: arm64-v8a
             update_platform: android-arm64
 
@@ -159,7 +160,8 @@ jobs:
             preset: android-conan-ninja-release
             conan_profile: android-x64
             conan_prebuilts: dependencies-android-x64
-            conan_options: --profile=dependencies/conan_profiles/base/android-system
+            conan_options: --profile=dependencies/conan_profiles/base/android-system --options="&:qt_version=None"
+            aqt_arch: android_x86_64
             artifact_platform: x64
             update_platform: android-x64
 
@@ -337,7 +339,7 @@ jobs:
 
     # Can't be set in Gradle project
     - name: Configure enableUncompressedNativeLibs
-      if: ${{ startsWith(matrix.platform, 'android') }}
+      if: ${{ matrix.platform == 'android-32' }}
       run: mkdir -p ~/.gradle && echo "android.bundle.enableUncompressedNativeLibs=true" > ~/.gradle/gradle.properties
 
     - name: Install Java
@@ -355,6 +357,21 @@ jobs:
         cache-read-only: ${{ env.CACHE_SAVE != 'true' }}
         cache-provider: basic
         add-job-summary: 'never'
+
+    - name: Download official prebuilt Qt
+      if: ${{ matrix.aqt_arch }}
+      uses: jurplel/install-qt-action@v4
+      with:
+        version: 6.12.1
+        target: android
+        arch: ${{ matrix.aqt_arch }}
+        # qtdeclarative: rcc/uic link to libQtQml, icu: rcc/uic link to it on Linux
+        # alternatively just use "modules: qtbase", but it'd install some useless things
+        archives: >-
+          qtbase qtsvg qttools qttranslations
+          qtdeclarative icu
+        cache: true
+        setup-python: false
 
     # Frees 10+GB on linux runners by removing unused tools (.NET, Haskell compiler)
     - name: Free up disk space
@@ -426,7 +443,12 @@ jobs:
           sleep "$delay"
         done
 
-        OUTPUT_DIRECTORY="$BUILD_DIR/android-build/vcmi-app/build/outputs"
+        if [ -d "$BUILD_DIR/android-build" ] ; then
+          androidBuildBaseDir="$BUILD_DIR"
+        else
+          androidBuildBaseDir="$BUILD_DIR/launcher"
+        fi
+        OUTPUT_DIRECTORY="$androidBuildBaseDir/android-build/vcmi-app/build/outputs"
         mv "$OUTPUT_DIRECTORY/apk/release/vcmi-release.apk" "$BUILD_DIR/${{ env.VCMI_PACKAGE_FILE_NAME }}.apk"
         mv "$OUTPUT_DIRECTORY/bundle/release/vcmi-release.aab" "$BUILD_DIR/${{ env.VCMI_PACKAGE_FILE_NAME }}.aab"
       env:
