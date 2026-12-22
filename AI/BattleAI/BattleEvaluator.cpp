@@ -443,6 +443,27 @@ BattleAction BattleEvaluator::moveOrAttack(
 	}
 }
 
+BattleHexArray BattleEvaluator::findBlockingPositions(const CStack * stack, const BattleHexArray & positions)
+{
+	// parallel, since each check computes reachability of all our units
+	// not vector<bool>, since its elements can not be written from different threads
+	std::vector<uint8_t> blocking(positions.size());
+
+	tbb::parallel_for(size_t(0), positions.size(), [&](size_t i)
+	{
+		blocking[i] = scoreEvaluator.checkPositionBlocksOurStacks(*hb, stack, positions[i]);
+	});
+
+	BattleHexArray result;
+	for(size_t i = 0; i < positions.size(); ++i)
+	{
+		if(blocking[i])
+			result.insert(positions[i]);
+	}
+
+	return result;
+}
+
 BattleAction BattleEvaluator::goTowardsNearest(
 	const CStack * stack,
 	const BattleHexArray & movementTargets,
@@ -501,23 +522,31 @@ BattleAction BattleEvaluator::goTowardsNearest(
 		remainingDistances.fill(ReachabilityInfo::INFINITE_DIST);
 
 		// The closest final destination may change after taking a useful target on the way.
+		std::vector<BattleHex> reachableDestinations;
 		for(const auto & finalDestinationHex : finalDestinationHexes)
 		{
-			if(!reachability.isReachable(finalDestinationHex))
-				continue;
+			if(reachability.isReachable(finalDestinationHex))
+				reachableDestinations.push_back(finalDestinationHex);
+		}
 
+		std::vector<ReachabilityInfo::TDistances> destinationDistances(reachableDestinations.size());
+		tbb::parallel_for(size_t(0), reachableDestinations.size(), [&](size_t i)
+		{
 			BattleHexArray knownAccessible = stack->getHexes();
 			knownAccessible.insert(battle::Unit::getHexes(
-				finalDestinationHex,
+				reachableDestinations[i],
 				stack->doubleWide(),
 				stack->unitSide()));
 
-			ReachabilityInfo::Parameters targetParams(stack, finalDestinationHex);
+			ReachabilityInfo::Parameters targetParams(stack, reachableDestinations[i]);
 			targetParams.knownAccessible = &knownAccessible;
-			auto targetReachability = cb->getBattle(battleID)->getReachability(targetParams);
+			destinationDistances[i] = cb->getBattle(battleID)->getReachability(targetParams).distances;
+		});
 
+		for(const auto & distances : destinationDistances)
+		{
 			for(size_t i = 0; i < remainingDistances.size(); ++i)
-				remainingDistances[i] = std::min(remainingDistances[i], targetReachability.distances[i]);
+				remainingDistances[i] = std::min(remainingDistances[i], distances[i]);
 		}
 
 		const auto movementDistance = remainingDistances[movementDestination.toInt()];
@@ -527,8 +556,7 @@ BattleAction BattleEvaluator::goTowardsNearest(
 		{
 			if(target.attack.shooting
 				|| !avHexes.contains(target.from)
-				|| remainingDistances[target.from.toInt()] == ReachabilityInfo::INFINITE_DIST
-				|| scoreEvaluator.checkPositionBlocksOurStacks(*hb, stack, target.from))
+				|| remainingDistances[target.from.toInt()] == ReachabilityInfo::INFINITE_DIST)
 				continue;
 
 			const auto distanceAfterAttack = remainingDistances[target.from.toInt()];
@@ -536,10 +564,11 @@ BattleAction BattleEvaluator::goTowardsNearest(
 
 			// The attack origin must not delay arrival at the final destination.
 			if(turnsAfterAttack <= turnsAfterMovement)
-			{
 				allowedAttackOrigins.insert(target.from);
-			}
 		}
+
+		const auto blockingOrigins = findBlockingPositions(stack, allowedAttackOrigins);
+		allowedAttackOrigins.eraseIf([&](const BattleHex & hex) { return blockingOrigins.contains(hex); });
 
 		return moveOrAttack(stack, movementDestination, potentialTargets, allowedAttackOrigins);
 	};
@@ -582,7 +611,8 @@ BattleAction BattleEvaluator::goTowardsNearest(
 		}
 		// Flying stack doesn't go hex by hex, so we can't backtrack using predecessors.
 		// We just check all available hexes and pick the one closest to the target.
-		auto nearestAvailableHex = vstd::minElementByFun(avHexes, [this, &nearestMovementTarget, &stack, &obstacleHexes](const BattleHex & hex) -> int
+		const auto blockingHexes = findBlockingPositions(stack, avHexes);
+		auto nearestAvailableHex = vstd::minElementByFun(avHexes, [&nearestMovementTarget, &obstacleHexes, &blockingHexes](const BattleHex & hex) -> int
 		{
 			const int NEGATIVE_OBSTACLE_PENALTY = 100; // avoid landing on negative obstacle (moat, fire wall, etc)
 			const int BLOCKED_STACK_PENALTY = 100; // avoid landing on moat
@@ -592,34 +622,31 @@ BattleAction BattleEvaluator::goTowardsNearest(
 			if(obstacleHexes.contains(hex))
 				distance += NEGATIVE_OBSTACLE_PENALTY;
 
-			return scoreEvaluator.checkPositionBlocksOurStacks(*hb, stack, hex) ? BLOCKED_STACK_PENALTY + distance : distance;
+			return blockingHexes.contains(hex) ? BLOCKED_STACK_PENALTY + distance : distance;
 		});
 
 		return moveOrAttackTowards(*nearestAvailableHex);
 	}
 	else
 	{
-		BattleHex currentDest = nearestMovementTarget;
-
-		while(true)
+		BattleHexArray availablePath;
+		for(BattleHex hex = nearestMovementTarget; hex.isValid(); hex = reachability.predecessors[hex.toInt()])
 		{
-			if(!currentDest.isValid())
-			{
-				return BattleAction::makeDefend(stack);
-			}
-
-			if(avHexes.contains(currentDest)
-				&& !scoreEvaluator.checkPositionBlocksOurStacks(*hb, stack, currentDest))
-			{
-				return moveOrAttackTowards(currentDest);
-			}
-
-			currentDest = reachability.predecessors[currentDest.toInt()];
+			if(avHexes.contains(hex))
+				availablePath.insert(hex);
 		}
+
+		const auto blockingHexes = findBlockingPositions(stack, availablePath);
+
+		// the path starts at the target, so the first non-blocking hex is the closest one
+		for(BattleHex hex = nearestMovementTarget; hex.isValid(); hex = reachability.predecessors[hex.toInt()])
+		{
+			if(avHexes.contains(hex) && !blockingHexes.contains(hex))
+				return moveOrAttackTowards(hex);
+		}
+
+		return BattleAction::makeDefend(stack);
 	}
-	
-	logAi->error("We should either detect that hexes are unreachable or make a move!");
-	return BattleAction::makeDefend(stack);
 }
 
 static constexpr std::array<EWallPart, 5> passableWallParts = {
