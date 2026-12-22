@@ -26,7 +26,6 @@ struct DimensionDoorExplorationCandidate
 	bool visible = false;
 	int tilesDiscovered = 0;
 	int continuationTilesDiscovered = 0;
-	int chainTilesDiscovered = 0;
 	float strategicScore = 0.0f;
 	bool reachableWithoutDimensionDoor = false;
 	bool dimensionDoorTriggersGuards = false;
@@ -49,6 +48,16 @@ DimensionDoorExplorationEvaluation evaluateDimensionDoorExplorationCandidate(
 	const DimensionDoorExplorationCandidate & candidate);
 
 bool shouldExploreNeighbourAfterExplorationGoal(Goals::EGoals goalType);
+
+/// Number of hidden tiles a hero would reveal from each tile of a map rectangle
+struct HiddenTileCounts
+{
+	int3 origin;
+	int width = 0;
+	std::vector<int> counts;
+
+	int at(const int3 & tile) const { return counts[(tile.y - origin.y) * width + tile.x - origin.x]; }
+};
 
 class ExplorationHelper
 {
@@ -86,29 +95,14 @@ public:
 	bool scanMap();
 	bool considerDimensionDoorExplorationTargets();
 	int howManyTilesWillBeDiscovered(const int3 & pos) const;
+	HiddenTileCounts countHiddenTilesInArea(const int3 & center, int rangeX, int rangeY) const;
 
 private:
 	void scanTile(const int3 & tile);
-	void scanDimensionDoorTile(const CSpell * spell, const DimensionDoorEffect * effect, const int3 & tile);
+	void scanDimensionDoorTile(const CSpell * spell, const DimensionDoorEffect * effect, const HiddenTileCounts & hiddenTiles, const int3 & tile);
 	float getDimensionDoorStrategicScore(const int3 & tile) const;
 	bool hasNormalSameDayPath(const int3 & tile) const;
-	int getRemainingDimensionDoorCasts(const CSpell * spell) const;
-	bool isDimensionDoorLandingSafe(const int3 & tile) const;
-	int estimateDimensionDoorChainValue(
-		const DimensionDoorEffect * effect,
-		const int3 & source,
-		int remainingCasts,
-		int movementPointsRemaining,
-		const std::set<int3> & revealedTiles,
-		const std::set<int3> & visitedLandings) const;
-	int estimateDimensionDoorContinuationValue(const int3 & tile, const DimensionDoorEffect * effect, int movementPointsRemaining) const;
-	int estimateDimensionDoorContinuationValue(
-		const int3 & tile,
-		const DimensionDoorEffect * effect,
-		int movementPointsRemaining,
-		const std::set<int3> & revealedTiles) const;
-	int countHiddenTilesAround(const int3 & pos, const std::set<int3> & excludedTiles) const;
-	int markHiddenTilesAround(const int3 & pos, std::set<int3> & revealedTiles) const;
+	int estimateDimensionDoorContinuationValue(const int3 & tile, const HiddenTileCounts & hiddenTiles, int movementPointsRemaining) const;
 	bool hasReachableNeighbor(const int3 & pos) const;
 };
 

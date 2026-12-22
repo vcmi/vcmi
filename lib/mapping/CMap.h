@@ -168,6 +168,11 @@ public:
 	/// Tells whether a hole left by digging is located on the tile
 	bool isHoleAt(const int3 & pos) const;
 
+	/// Battlefield of the magical terrain (e.g. cursed ground) covering the tile, NONE if there is none
+	BattleField getSpecialTerrain(const int3 & tile) const { return specialTerrain[tile]; }
+	/// Rebuilds the index of magical terrain, needed once objects are placed and initialized
+	void calculateSpecialTerrain();
+
 	/// Remove objects and shifts object indicies.
 	/// Only for use in map editor / RMG
 	std::shared_ptr<CGObjectInstance> removeObject(ObjectInstanceID oldObject);
@@ -293,6 +298,8 @@ public:
 
 	std::unique_ptr<CMapEditManager> editManager;
 	MapTilesStorage<int3> guardingCreaturePositions;
+	/// Not serialized - rebuilt from terrain patch objects by CGameState. Empty until the game is initialized
+	MapTilesStorage<BattleField> specialTerrain;
 
 	std::map<std::string, std::shared_ptr<CGObjectInstance> > instanceNames;
 

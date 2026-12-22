@@ -10,6 +10,7 @@
 #include "StdInc.h"
 #include "CPlayerBattleCallback.h"
 #include "../CStack.h"
+#include "IBattleState.h"
 #include "../gameState/InfoAboutArmy.h"
 #include "../callback/CallbackDefines.h"
 
@@ -61,10 +62,12 @@ int CPlayerBattleCallback::battleGetSurrenderCost() const
 
 const CGHeroInstance * CPlayerBattleCallback::battleGetMyHero() const
 {
-	const BattleSide side = battleGetMySide();
-	if(side == BattleSide::ALL_KNOWING) // spectator has no hero in this battle
+	// spectator interface watches battles its player has no side in
+	const auto player = getPlayerID();
+	if(!player || (*player != getBattle()->getSidePlayer(BattleSide::ATTACKER) && *player != getBattle()->getSidePlayer(BattleSide::DEFENDER)))
 		return nullptr;
-	return CBattleInfoEssentials::battleGetFightingHero(side);
+
+	return CBattleInfoEssentials::battleGetFightingHero(battleGetMySide());
 }
 
 InfoAboutHero CPlayerBattleCallback::battleGetEnemyHero() const

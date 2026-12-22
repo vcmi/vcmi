@@ -40,11 +40,11 @@ struct HitMapNode
 	HitMapInfo fastestDanger = HitMapInfo::NoThreat;
 	const CGTownInstance * closestTown = nullptr;
 
+	/// Clears threats only; closestTown has its own invalidation (resetTileOwners)
 	void reset()
 	{
 		maximumDanger = HitMapInfo::NoThreat;
 		fastestDanger = HitMapInfo::NoThreat;
-		closestTown = nullptr;
 	}
 };
 

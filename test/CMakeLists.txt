@@ -47,6 +47,7 @@ set(test_SRCS
 		game/HeroLevelUpTest.cpp
 		game/HeroRecruitmentTest.cpp
 		game/HeroMovementTest.cpp
+		game/SpecialTerrainTest.cpp
 		game/HeroSecondarySkillsTest.cpp
 		game/StartingHeroTest.cpp
 		game/AdventureSpellWithoutSpellbookTest.cpp
@@ -259,6 +260,7 @@ if(ENABLE_NULLKILLER2_AI)
 		nullkiller2/Analyzers/ArmyManagerTest.cpp
 		nullkiller2/Analyzers/HeroManagerTest.cpp
 		nullkiller2/Analyzers/ObjectClusterizerTest.cpp
+		nullkiller2/Analyzers/TileOwnersTest.cpp
 		nullkiller2/Behaviors/DefenceBehaviorTest.cpp
 		nullkiller2/Behaviors/EscapeBehaviorTest.cpp
 		nullkiller2/Behaviors/GatherArmyBehaviorTest.cpp
@@ -280,6 +282,8 @@ if(ENABLE_NULLKILLER2_AI)
 		nullkiller2/Pathfinding/ArmyLossTest.cpp
 		nullkiller2/Pathfinding/DimensionDoorActionTest.cpp
 		nullkiller2/Pathfinding/GuardedObjectTest.cpp
+		nullkiller2/Pathfinding/DimensionDoorPathsTest.cpp
+		nullkiller2/Pathfinding/TileReachTest.cpp
 		nullkiller2/Pathfinding/QuestActionTest.cpp
 	)
 
