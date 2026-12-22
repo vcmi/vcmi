@@ -29,11 +29,16 @@ uint64_t averageDmg(const DamageRange & range)
 	return (range.min + range.max) / 2;
 }
 
-void DamageCache::cacheDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb)
+float DamageCache::computeDamagePerCreature(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const
 {
 	auto damage = averageDmg(hb->battleEstimateDamage(attacker, defender, 0).damage);
 
-	damageCache[attacker->unitId()][defender->unitId()] = static_cast<float>(damage) / attacker->getCount();
+	return static_cast<float>(damage) / attacker->getCount();
+}
+
+void DamageCache::cacheDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb)
+{
+	damageCache[attacker->unitId()][defender->unitId()] = computeDamagePerCreature(attacker, defender, hb);
 }
 
 void DamageCache::buildObstacleDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side)
@@ -150,17 +155,22 @@ void DamageCache::buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleS
 	}
 }
 
-int64_t DamageCache::getDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb)
+int64_t DamageCache::getDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const
 {
-	bool wasComputedBefore = damageCache[attacker->unitId()].count(defender->unitId());
+	auto attackerDamages = damageCache.find(attacker->unitId());
 
-	if (!wasComputedBefore)
-		cacheDamage(attacker, defender, hb);
+	if(attackerDamages != damageCache.end())
+	{
+		auto damage = attackerDamages->second.find(defender->unitId());
 
-	return damageCache[attacker->unitId()][defender->unitId()] * attacker->getCount();
+		if(damage != attackerDamages->second.end())
+			return damage->second * attacker->getCount();
+	}
+
+	return computeDamagePerCreature(attacker, defender, hb) * attacker->getCount();
 }
 
-int64_t DamageCache::getObstacleDamage(const BattleHex & hex, const battle::Unit * defender)
+int64_t DamageCache::getObstacleDamage(const BattleHex & hex, const battle::Unit * defender) const
 {
 	if(parent)
 		return parent->getObstacleDamage(hex, defender);
@@ -177,7 +187,7 @@ int64_t DamageCache::getObstacleDamage(const BattleHex & hex, const battle::Unit
 		: damage->second;
 }
 
-int64_t DamageCache::getOriginalDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb)
+int64_t DamageCache::getOriginalDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const
 {
 	if(parent)
 	{
@@ -290,7 +300,7 @@ float AttackPossibility::calculateDamageReduce(
 int64_t AttackPossibility::evaluateBlockedShootersDmg(
 	const BattleAttackInfo & attackInfo,
 	BattleHex hex,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<CBattleInfoCallback> state)
 {
 	int64_t res = 0;
@@ -337,7 +347,7 @@ int64_t AttackPossibility::evaluateBlockedShootersDmg(
 AttackPossibility AttackPossibility::evaluate(
 	const BattleAttackInfo & attackInfo,
 	BattleHex hex,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<CBattleInfoCallback> state)
 {
 	auto attacker = attackInfo.attacker;

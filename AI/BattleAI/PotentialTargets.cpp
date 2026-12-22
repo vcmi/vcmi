@@ -15,7 +15,7 @@
 
 PotentialTargets::PotentialTargets(
 	const battle::Unit * attacker,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> state)
 {
 	auto attackerInfo = state->battleGetUnitByID(attacker->unitId());

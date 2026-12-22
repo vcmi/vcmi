@@ -19,7 +19,7 @@ public:
 	PotentialTargets(){};
 	PotentialTargets(
 		const battle::Unit * attacker,
-		DamageCache & damageCache,
+		const DamageCache & damageCache,
 		std::shared_ptr<HypotheticBattle> hb);
 
 	const AttackPossibility & bestAction() const;
