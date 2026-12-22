@@ -24,6 +24,7 @@ TEST(BattleAISettingsTest, DifficultiesInheritBaseOfTheirType)
 	EXPECT_EQ(pawn.blockingCheckTurns, 0);
 	EXPECT_FALSE(pawn.moveTowardsUnreachableWithAttack);
 	EXPECT_FALSE(pawn.recomputeAllDamageAfterCast);
+	EXPECT_DOUBLE_EQ(BattleAISettings::load("enemy", 1).lopsidedStrengthRatio, 4);
 }
 
 TEST(BattleAISettingsTest, FullStrengthFromRookAndInAutocombat)
@@ -42,6 +43,7 @@ TEST(BattleAISettingsTest, FullStrengthFromRookAndInAutocombat)
 		EXPECT_EQ(settings.spellCastChance, 100) << type << " " << difficulty;
 		EXPECT_EQ(settings.topCasts, 3) << type << " " << difficulty;
 		EXPECT_EQ(settings.waitedAttacks, -1) << type << " " << difficulty;
+		EXPECT_EQ(settings.lopsidedStrengthRatio, 0) << type << " " << difficulty;
 	};
 
 	for(int difficulty = 0; difficulty < 5; ++difficulty)
