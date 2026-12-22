@@ -101,7 +101,7 @@ void DamageCache::buildObstacleDamageCache(std::shared_ptr<HypotheticBattle> hb,
 	}
 }
 
-void DamageCache::buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side)
+void DamageCache::buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side, bool onlyChanged)
 {
 	if(parent == nullptr)
 	{
@@ -125,6 +125,17 @@ void DamageCache::buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleS
 		for(auto stack : stacks)
 			unitValues[stack->unitId()] = LIBRARY->creh->getCombatValue().getAIValue(stack, facing.at(stack->unitSide()));
 
+	if(onlyChanged)
+	{
+		assert(parent);
+		damageCache = parent->damageCache;
+	}
+
+	auto isChanged = [&](const battle::Unit * unit)
+	{
+		return !onlyChanged || hb->stackStates.contains(unit->unitId());
+	};
+
 	std::vector<std::pair<const battle::Unit *, const battle::Unit *>> attacks;
 
 	for(auto attacker : stacks)
@@ -134,7 +145,7 @@ void DamageCache::buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleS
 			// hypnotized units have opponents on both sides
 			const bool opposing = hb->battleMatchOwner(attacker, defender) || hb->battleMatchOwner(defender, attacker);
 
-			if(opposing)
+			if(opposing && (isChanged(attacker) || isChanged(defender)))
 				attacks.emplace_back(attacker, defender);
 		}
 	}

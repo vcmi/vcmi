@@ -38,7 +38,8 @@ public:
 	int64_t getOriginalDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const;
     /// Value of a single creature of this unit, as it was when the cache was built
 	float getOriginalValue(const battle::Unit * unit) const;
-	void buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side);
+	/// Estimates damage between opposing units. With onlyChanged, values of units that are not changed in hb are copied from the parent cache
+	void buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side, bool onlyChanged = false);
 };
 
 /// <summary>

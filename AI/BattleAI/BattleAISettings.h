@@ -26,6 +26,8 @@ struct BattleAISettings
 	bool moveTowardsUnreachableWithAttack = true;
 	/// Number of turns checked for positions that block stronger allied units, 0 disables the check
 	int blockingCheckTurns = 2;
+	/// Whether damage between all units is estimated again after a simulated cast, and not only of units it changed
+	bool recomputeAllDamageAfterCast = true;
 
 	/// Settings of given AI type ("enemy", "neutral" or "autocombat") for given game difficulty
 	static BattleAISettings load(const std::string & aiType, int difficulty);
