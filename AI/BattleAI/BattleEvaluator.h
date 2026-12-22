@@ -47,6 +47,8 @@ public:
 	bool attemptCastingSpell(const CStack * stack);
 	bool canCastSpell();
 	std::optional<PossibleSpellcast> findBestCreatureSpell(const CStack * stack);
+	/// Returns positions where the stack blocks a stronger allied stack
+	BattleHexArray findBlockingPositions(const CStack * stack, const BattleHexArray & positions);
 	BattleAction goTowardsNearest(
 		const CStack * stack,
 		const BattleHexArray & movementTargets,
