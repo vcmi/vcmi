@@ -18,6 +18,9 @@ env:
   VCMI_ENABLE_LTO: ${{ (github.ref == 'refs/heads/master' || inputs.enable_lto) && 'ON' || 'OFF' }}
   CCACHE_COMPRESSLEVEL: '12'
   SCCACHE_CACHE_ZSTD_LEVEL: '10'
+  # Quota fits caches of only develop and beta; release builds on master always start clean
+  CACHE_RESTORE: ${{ contains(fromJSON('["develop", "beta"]'), github.base_ref || github.ref_name) }}
+  CACHE_SAVE: ${{ github.event_name == 'push' && contains(fromJSON('["develop", "beta"]'), github.ref_name) }}
 
 defaults:
   run:
@@ -197,7 +200,7 @@ jobs:
       run: mkdir -p "$RUNNER_TEMP/apt-cache"
 
     - name: APT cache restore
-      if: contains(matrix.os, 'ubuntu')
+      if: contains(matrix.os, 'ubuntu') && env.CACHE_RESTORE == 'true'
       id: aptcache
       uses: actions/cache/restore@v6
       with:
@@ -243,7 +246,7 @@ jobs:
 
     # Save only on cache miss, GitHub caches are immutable per key
     - name: APT cache save
-      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && env.CACHE_SAVE == 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/apt-cache
@@ -294,7 +297,8 @@ jobs:
           ${{ matrix.platform }}-
         create-symlink: ${{ !startsWith(matrix.platform, 'msvc') }}
         max-size: '5G'
-        save: ${{ github.event_name != 'pull_request' }}
+        restore: ${{ env.CACHE_RESTORE }}
+        save: ${{ env.CACHE_SAVE }}
         append-timestamp: false
         update-package-index: ${{ contains(matrix.os, 'ubuntu') }}
         verbose: 2
@@ -346,7 +350,8 @@ jobs:
       if: ${{ startsWith(matrix.platform, 'android') }}
       uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: ${{ github.event_name == 'pull_request' }}
+        cache-disabled: ${{ env.CACHE_RESTORE != 'true' }}
+        cache-read-only: ${{ env.CACHE_SAVE != 'true' }}
         cache-provider: basic
         add-job-summary: 'never'
 
@@ -563,7 +568,7 @@ jobs:
         path: .summary/${{ matrix.platform }}.json
 
     - name: Replace compiler cache
-      if: ${{ success() && github.event_name != 'pull_request' }}
+      if: ${{ success() && env.CACHE_SAVE == 'true' }}
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
@@ -669,7 +674,7 @@ jobs:
       run: mkdir -p "$RUNNER_TEMP/apt-cache"
 
     - name: APT cache restore
-      if: contains(matrix.os, 'ubuntu')
+      if: contains(matrix.os, 'ubuntu') && env.CACHE_RESTORE == 'true'
       id: aptcache
       uses: actions/cache/restore@v6
       with:
@@ -682,7 +687,7 @@ jobs:
       run: source '${{ github.workspace }}/CI/before_install/${{ matrix.before_install }}'
 
     - name: APT cache save
-      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && env.CACHE_SAVE == 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/apt-cache
@@ -696,7 +701,8 @@ jobs:
           ${{ matrix.platform }}-branch-${{ github.base_ref || github.ref_name }}
           ${{ matrix.platform }}-
         max-size: '5G'
-        save: ${{ github.event_name != 'pull_request' }}
+        restore: ${{ env.CACHE_RESTORE }}
+        save: ${{ env.CACHE_SAVE }}
         append-timestamp: false
         update-package-index: ${{ contains(matrix.os, 'ubuntu') }}
         verbose: 2
@@ -750,7 +756,7 @@ jobs:
         path: .summary/test-${{ matrix.platform }}.json
 
     - name: Replace compiler cache
-      if: ${{ success() && github.event_name != 'pull_request' }}
+      if: ${{ success() && env.CACHE_SAVE == 'true' }}
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
