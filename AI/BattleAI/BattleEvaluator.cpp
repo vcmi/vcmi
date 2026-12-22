@@ -681,26 +681,16 @@ bool BattleEvaluator::attemptCastingSpell(const CStack * activeStack)
 		return false;
 
 	LOGL("Casting spells sounds like fun. Let's see...");
-	//Get all spells we can cast
-	std::vector<const CSpell*> possibleSpells;
+	const auto allSpells = LIBRARY->spellh->getObjects();
+	std::vector<std::vector<PossibleSpellcast>> castsPerSpell(allSpells.size());
 
-	for (auto const & s : LIBRARY->spellh->getObjects())
-		if (s->canBeCast(cb->getBattle(battleID).get(), spells::Mode::HERO, hero))
-			possibleSpells.push_back(s);
-
-	LOGFL("I can cast %d spells.", possibleSpells.size());
-
-	vstd::erase_if(possibleSpells, [](const CSpell *s)
+	tbb::parallel_for(size_t(0), allSpells.size(), [&](size_t i)
 	{
-		return spellType(s) != SpellTypes::BATTLE;
-	});
+		const CSpell * spell = allSpells[i];
 
-	LOGFL("I know how %d of them works.", possibleSpells.size());
+		if(spellType(spell) != SpellTypes::BATTLE || !spell->canBeCast(cb->getBattle(battleID).get(), spells::Mode::HERO, hero))
+			return;
 
-	//Get viable spell-target pairs
-	std::vector<PossibleSpellcast> possibleCasts;
-	for(auto spell : possibleSpells)
-	{
 		spells::BattleCast temp(cb->getBattle(battleID).get(), hero, spells::Mode::HERO, spell);
 
 		for(const auto & target : SpellTargetEvaluator::getViableTargets(spell->battleMechanics(&temp).get()))
@@ -708,9 +698,14 @@ bool BattleEvaluator::attemptCastingSpell(const CStack * activeStack)
 			PossibleSpellcast ps;
 			ps.dest = target;
 			ps.spell = spell;
-			possibleCasts.push_back(ps);
+			castsPerSpell[i].push_back(ps);
 		}
-	}
+	});
+
+	std::vector<PossibleSpellcast> possibleCasts;
+	for(const auto & casts : castsPerSpell)
+		vstd::concatenate(possibleCasts, casts);
+
 	LOGFL("Found %d spell-target combinations.", possibleCasts.size());
 	if(possibleCasts.empty())
 		return false;
