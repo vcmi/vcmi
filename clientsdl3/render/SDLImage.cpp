@@ -139,10 +139,17 @@ void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, cons
 
 	destShift += dest;
 
+	blit(where, palette, sourceRect, Rect(destShift, destScale), colorMultiplier, alpha, mode);
+}
+
+void SDLImageShared::blit(SDL_Surface * where, SDL_Palette * palette, const Rect & source, const Rect & dest, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const
+{
+	const bool palettedAlpha = CSDL_Ext::getPalette(surf) && mode != EImageBlitMode::OPAQUE && mode != EImageBlitMode::COLORKEY;
+
 	SDL_SetSurfaceColorMod(surf, colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
 	SDL_SetSurfaceAlphaMod(surf, alpha);
 
-	if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
+	if (alpha != SDL_ALPHA_OPAQUE || palettedAlpha || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
 		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_BLEND);
 	else
 		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_NONE);
@@ -150,18 +157,26 @@ void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, cons
 	if (palette && CSDL_Ext::getPalette(surf))
 		SDL_SetSurfacePalette(surf, palette);
 
-	SDL_Rect srcRect = CSDL_Ext::toSDL(sourceRect);
-	SDL_Rect dstRect = CSDL_Ext::toSDL(Rect(destShift, destScale));
+	// with color key at full alpha SDL picks a blitter that ignores palette alpha
+	uint32_t colorKey = 0;
+	const bool disableColorKey = palettedAlpha && SDL_GetSurfaceColorKey(surf, &colorKey);
+	if (disableColorKey)
+		SDL_SetSurfaceColorKey(surf, false, 0);
 
-	if (sourceRect.dimensions() * scaleTo / dimensions() != destScale)
-		logGlobal->info("???");
+	SDL_Rect srcRect = CSDL_Ext::toSDL(source);
+	SDL_Rect dstRect = CSDL_Ext::toSDL(dest);
 
-	SDL_Surface * tempSurface = SDL_ConvertSurface(surf, where->format);
-	bool result = SDL_BlitSurfaceScaled(tempSurface, &srcRect, where, &dstRect, SDL_SCALEMODE_NEAREST);
+	bool result;
+	if (source.dimensions() == dest.dimensions())
+		result = SDL_BlitSurface(surf, &srcRect, where, &dstRect);
+	else
+		result = SDL_BlitSurfaceScaled(surf, &srcRect, where, &dstRect, SDL_SCALEMODE_NEAREST);
 
-	SDL_DestroySurface(tempSurface);
 	if (!result)
-		logGlobal->error("SDL_BlitSurfaceScaled failed! %s", SDL_GetError());
+		logGlobal->error("Failed to blit image '%s'! %s", sourceName, SDL_GetError());
+
+	if (disableColorKey)
+		SDL_SetSurfaceColorKey(surf, true, colorKey);
 
 	if (CSDL_Ext::getPalette(surf))
 		SDL_SetSurfacePalette(surf, originalPalette);
@@ -328,28 +343,7 @@ void SDLImageShared::draw(SDL_Surface * where, SDL_Palette * palette, const Poin
 
 	destShift += dest;
 
-	SDL_SetSurfaceColorMod(surf, colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
-	SDL_SetSurfaceAlphaMod(surf, alpha);
-
-	if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_BLEND);
-	else
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_NONE);
-
-	if (palette && CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, palette);
-
-	if(CSDL_Ext::getPalette(surf) && mode != EImageBlitMode::OPAQUE && mode != EImageBlitMode::COLORKEY)
-	{
-		CSDL_Ext::blit8bppAlphaTo24bpp(surf, sourceRect, where, destShift, alpha);
-	}
-	else
-	{
-		CSDL_Ext::blitSurface(surf, sourceRect, where, destShift);
-	}
-
-	if (CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
+	blit(where, palette, sourceRect, Rect(destShift, sourceRect.dimensions()), colorMultiplier, alpha, mode);
 }
 
 void SDLImageShared::optimizeSurface()

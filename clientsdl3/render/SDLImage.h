@@ -62,6 +62,9 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 
 	void optimizeSurface();
 
+	/// Software blit of source part of this image into dest rectangle of `where`, scaling if their sizes differ
+	void blit(SDL_Surface * where, SDL_Palette * palette, const Rect & source, const Rect & dest, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const;
+
 	/// Runs the generator on the part of the image that has pixels. The result equals running it on the whole surface padded to a multiple of 4 rows
 	std::shared_ptr<SDLImageShared> generateCropped(const std::function<SDL_Surface *(SDL_Surface *)> & generate, int border, double shearX) const;
 
