@@ -62,10 +62,10 @@ BattleEvaluator::BattleEvaluator(
 	BattleID battleID,
 	BattleSide side,
 	float strengthRatio,
-	int simulationTurnsCount)
-	:scoreEvaluator(cb->getBattle(battleID), env, strengthRatio, simulationTurnsCount),
+	const BattleAISettings & settings)
+	:scoreEvaluator(cb->getBattle(battleID), env, strengthRatio, settings),
 	cachedAttack(), playerID(playerID), side(side), env(env),
-	cb(cb), strengthRatio(strengthRatio), battleID(battleID), simulationTurnsCount(simulationTurnsCount)
+	cb(cb), strengthRatio(strengthRatio), battleID(battleID), settings(settings)
 {
 	hb = std::make_shared<HypotheticBattle>(env.get(), cb->getBattle(battleID));
 	damageCache.buildDamageCache(hb, side);
@@ -83,10 +83,10 @@ BattleEvaluator::BattleEvaluator(
 	BattleID battleID,
 	BattleSide side,
 	float strengthRatio,
-	int simulationTurnsCount)
-	:scoreEvaluator(cb->getBattle(battleID), env, strengthRatio, simulationTurnsCount),
+	const BattleAISettings & settings)
+	:scoreEvaluator(cb->getBattle(battleID), env, strengthRatio, settings),
 	cachedAttack(), playerID(playerID), side(side), env(env), cb(cb), hb(hb),
-	damageCache(damageCache), strengthRatio(strengthRatio), battleID(battleID), simulationTurnsCount(simulationTurnsCount)
+	damageCache(damageCache), strengthRatio(strengthRatio), battleID(battleID), settings(settings)
 {
 	targets = std::make_unique<PotentialTargets>(activeStack, damageCache, hb);
 }
@@ -938,7 +938,7 @@ bool BattleEvaluator::attemptCastingSpell(const CStack * activeStack)
 #endif
 
 					PotentialTargets innerTargets(activeStack, innerCache, state);
-					BattleExchangeEvaluator innerEvaluator(state, env, strengthRatio, simulationTurnsCount);
+					BattleExchangeEvaluator innerEvaluator(state, env, strengthRatio, settings);
 
 					innerEvaluator.updateReachabilityMap(state);
 

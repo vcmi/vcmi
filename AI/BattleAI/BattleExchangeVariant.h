@@ -14,6 +14,7 @@
 #include "../../lib/battle/ReachabilityInfo.h"
 #include "PotentialTargets.h"
 #include "StackWithBonuses.h"
+#include "BattleAISettings.h"
 
 struct BattleScore
 {
@@ -151,7 +152,7 @@ private:
 	mutable ReachabilityMapCache reachabilityMap;
 	std::vector<battle::Units> turnOrder;
 	float negativeEffectMultiplier;
-	int simulationTurnsCount;
+	BattleAISettings settings;
 
 	float scoreValue(const BattleScore & score) const;
 
@@ -170,7 +171,7 @@ public:
 		std::shared_ptr<CBattleInfoCallback> cb,
 		std::shared_ptr<Environment> env,
 		float strengthRatio,
-		int simulationTurnsCount): cb(cb), env(env), simulationTurnsCount(simulationTurnsCount){
+		const BattleAISettings & settings): cb(cb), env(env), settings(settings){
 		negativeEffectMultiplier = strengthRatio >= 1 ? 1 : strengthRatio * strengthRatio;
 	}
 

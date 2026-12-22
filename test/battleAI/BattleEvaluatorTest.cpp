@@ -50,7 +50,7 @@ public:
 		evaluateAsDefender();
 		PotentialTargets targets(stack, damageCache, hypotheticalBattle);
 		BattleEvaluator evaluator(gameHandler, callback, hypotheticalBattle, damageCache, stack,
-			defenderSideHero->getOwner(), BattleID(0), BattleSide::DEFENDER, 1.0f, 2);
+			defenderSideHero->getOwner(), BattleID(0), BattleSide::DEFENDER, 1.0f, BattleAISettings());
 
 		return evaluator.goTowardsNearest(stack, movementTargets, targets, finalDestinationHexes);
 	}
@@ -96,7 +96,7 @@ TEST_F(BattleEvaluatorTest, HypnotizedUnitGoesForItsFormerAllies)
 	hypotheticalBattle = std::make_shared<HypotheticBattle>(gameHandler.get(), callback->getBattle(BattleID(0)));
 	damageCache.buildDamageCache(hypotheticalBattle, BattleSide::ATTACKER);
 	BattleEvaluator evaluator(gameHandler, callback, hypotheticalBattle, damageCache, behemoth,
-		attackerSideHero->getOwner(), BattleID(0), BattleSide::ATTACKER, 1.0f, 2);
+		attackerSideHero->getOwner(), BattleID(0), BattleSide::ATTACKER, 1.0f, BattleAISettings());
 
 	BattleAction action = evaluator.selectStackAction(behemoth);
 
@@ -249,7 +249,7 @@ public:
 		auto recorder = std::make_shared<DecisionRecorder>(owner, nullptr);
 		recorder->onBattleStarted(battle());
 
-		BattleEvaluator evaluator(gameHandler, recorder, activeStack, owner, BattleID(0), side, 1.0f, 2);
+		BattleEvaluator evaluator(gameHandler, recorder, activeStack, owner, BattleID(0), side, 1.0f, BattleAISettings());
 
 		evaluator.selectStackAction(activeStack);
 		evaluator.attemptCastingSpell(activeStack);

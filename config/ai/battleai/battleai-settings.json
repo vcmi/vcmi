@@ -1,0 +1,40 @@
+{
+	// AI types. "base" contains every setting, difficulty entries contain only overrides of "base"
+	// see config/schemas/battleAISettings.json for descriptions of settings
+	// Battle AI of computer players
+	"enemy" : {
+		"base" : {
+			"useSpells" : true,
+			"simulationTurns" : 2
+		},
+		"pawn" : {},
+		"knight" : {},
+		"rook" : {},
+		"queen" : {},
+		"king" : { "simulationTurns" : 10 }
+	},
+	// Battle AI of neutral creatures
+	"neutral" : {
+		"base" : {
+			"useSpells" : true,
+			"simulationTurns" : 2
+		},
+		"pawn" : {},
+		"knight" : {},
+		"rook" : {},
+		"queen" : {},
+		"king" : { "simulationTurns" : 10 }
+	},
+	// Auto-combat of human players
+	"autocombat" : {
+		"base" : {
+			"useSpells" : true,
+			"simulationTurns" : 2
+		},
+		"pawn" : {},
+		"knight" : {},
+		"rook" : {},
+		"queen" : {},
+		"king" : { "simulationTurns" : 10 }
+	}
+}
