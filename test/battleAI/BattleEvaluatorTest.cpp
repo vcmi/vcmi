@@ -104,6 +104,24 @@ TEST_F(BattleEvaluatorTest, HypnotizedUnitGoesForItsFormerAllies)
 	EXPECT_EQ(action.target[1].hexValue, elf->getPosition());
 }
 
+TEST_F(BattleEvaluatorTest, UnitLookupFindsStateOfInnermostBattleThatChangedIt)
+{
+	auto * elf = addStack(BattleSide::DEFENDER, creatureByName("core:woodElf"), BattleHex(14, 8), 30);
+	auto * griffin = addStack(BattleSide::ATTACKER, creatureByName("core:griffin"), BattleHex(9, 5), 5);
+	auto * behemoth = addStack(BattleSide::DEFENDER, creatureByName("core:behemoth"), BattleHex(10, 5), 3);
+	evaluateAsDefender();
+
+	auto nested = std::make_shared<HypotheticBattle>(gameHandler.get(), hypotheticalBattle);
+	const auto outerElf = hypotheticalBattle->getForUpdate(elf->unitId());
+	const auto innerGriffin = nested->getForUpdate(griffin->unitId());
+
+	EXPECT_EQ(nested->battleGetUnitByID(elf->unitId()), outerElf.get());
+	EXPECT_EQ(nested->battleGetUnitByID(griffin->unitId()), innerGriffin.get());
+	EXPECT_EQ(hypotheticalBattle->battleGetUnitByID(griffin->unitId()), callback->getBattle(BattleID(0))->battleGetUnitByID(griffin->unitId()));
+	EXPECT_EQ(nested->battleGetUnitByID(behemoth->unitId()), callback->getBattle(BattleID(0))->battleGetUnitByID(behemoth->unitId()));
+	EXPECT_EQ(nested->battleGetUnitByID(12345), nullptr);
+}
+
 TEST_F(BattleEvaluatorTest, AttacksSuitableTargetOnWayToMovementWaypoint)
 {
 	auto * elf = addStack(BattleSide::ATTACKER, creatureByName("core:woodElf"), BattleHex(1, 8), 30);
