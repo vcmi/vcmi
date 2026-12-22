@@ -97,5 +97,5 @@ private:
 	CanvasPtr createDeadCommanderOverlay() const;
 
 	void createPaletteShiftedSprites();
-	void generatePaletteShiftedAnimation(const AnimationPath & source, const std::vector<PaletteAnimation> & animation);
+	void generatePaletteShiftedAnimation(const AnimationPath & source, const std::vector<PaletteAnimation> & animation, EImageBlitMode mode);
 };

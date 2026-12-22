@@ -486,8 +486,8 @@ std::shared_ptr<SDLImageShared> RenderHandler::loadScaledImage(const ImageLocato
 
 	bool generateShadow = locator.generateShadow && (*locator.generateShadow) != SharedImageLocator::ShadowMode::SHADOW_NONE;
 	bool generateOverlay = locator.generateOverlay && (*locator.generateOverlay) != SharedImageLocator::OverlayMode::OVERLAY_NONE;
-	bool isShadow = locator.layer == EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION || locator.layer == EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR;
-	bool isOverlay = locator.layer == EImageBlitMode::ONLY_FLAG_COLOR || locator.layer == EImageBlitMode::ONLY_SELECTION;
+	bool isShadow = locator.layer == EImageBlitMode::ONLY_SHADOW;
+	bool isOverlay = locator.layer == EImageBlitMode::ONLY_OVERLAY;
 	bool optimizeImage = !(isShadow && generateShadow) && !(isOverlay && generateOverlay); // images needs to expanded
 	bool overlay = isOverlay && !generateOverlay;
 	bool shadow = isShadow && !generateShadow;
@@ -628,7 +628,7 @@ void RenderHandler::addImageListEntries(const EntityService * service)
 			if (index >= layout[group].size())
 				layout[group].resize(index + 1);
 
-			layout[group][index] = ImageLocator(entry, EImageBlitMode::SIMPLE);
+			layout[group][index] = ImageLocator(entry, EImageBlitMode::WITH_SHADOW);
 		});
 	});
 }

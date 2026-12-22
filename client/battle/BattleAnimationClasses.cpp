@@ -950,7 +950,7 @@ uint32_t CastAnimation::getAttackClimaxFrame() const
 
 EffectAnimation::EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, int effects, float transparency, bool reversed):
 	BattleAnimation(owner),
-	animation(ENGINE->renderHandler().loadAnimation(animationName, EImageBlitMode::SIMPLE)),
+	animation(ENGINE->renderHandler().loadAnimation(animationName, EImageBlitMode::WITH_SHADOW)),
 	transparencyFactor(transparency),
 	effectFlags(effects),
 	effectFinished(false),

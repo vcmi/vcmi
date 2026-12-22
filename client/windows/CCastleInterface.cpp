@@ -246,7 +246,7 @@ CBuildingRect::CBuildingRect(CCastleBuildings * Par, const CGTownInstance * Town
 		border = ENGINE->renderHandler().loadImage(str->borderName, EImageBlitMode::COLORKEY);
 
 	if(!str->areaName.empty())
-		area = ENGINE->renderHandler().loadImage(str->areaName, EImageBlitMode::SIMPLE);
+		area = ENGINE->renderHandler().loadImage(str->areaName, EImageBlitMode::WITH_SHADOW);
 }
 
 const CBuilding * CBuildingRect::getBuilding()

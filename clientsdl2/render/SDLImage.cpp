@@ -312,7 +312,7 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 
 	// simple heuristics to differentiate tileable UI elements from map object / combat assets
 	EScalingAlgorithm algorithm;
-	if (mode == EImageBlitMode::OPAQUE || mode == EImageBlitMode::COLORKEY || mode == EImageBlitMode::SIMPLE)
+	if (mode == EImageBlitMode::OPAQUE || mode == EImageBlitMode::COLORKEY)
 		algorithm = EScalingAlgorithm::XBRZ_OPAQUE;
 	else
 		algorithm = EScalingAlgorithm::XBRZ_ALPHA;

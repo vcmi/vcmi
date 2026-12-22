@@ -307,7 +307,7 @@ void ClientCommandManager::handleDef2bmpCommand(std::istringstream& singleWordBu
 {
 	std::string URI;
 	singleWordBuffer >> URI;
-	auto anim = ENGINE->renderHandler().loadAnimation(AnimationPath::builtin(URI), EImageBlitMode::SIMPLE);
+	auto anim = ENGINE->renderHandler().loadAnimation(AnimationPath::builtin(URI), EImageBlitMode::WITH_SHADOW);
 	anim->exportBitmaps(VCMIDirs::get().userExtractedPath());
 }
 
@@ -333,7 +333,7 @@ void ClientCommandManager::handleExtractCommand(std::istringstream& singleWordBu
 void ClientCommandManager::handleObstaclesDebugCommand()
 {
 	auto cellBorder = ENGINE->renderHandler().loadImage(ImagePath::builtin("CCELLGRD.BMP"), EImageBlitMode::COLORKEY);
-	auto cellShade = ENGINE->renderHandler().loadImage(ImagePath::builtin("CCELLSHD.BMP"), EImageBlitMode::SIMPLE);
+	auto cellShade = ENGINE->renderHandler().loadImage(ImagePath::builtin("CCELLSHD.BMP"), EImageBlitMode::WITH_SHADOW);
 	auto & battleInt = GAME->interface()->battleInt;
 	if (!battleInt)
 		return;
