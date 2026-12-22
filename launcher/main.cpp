@@ -85,9 +85,10 @@ int MAIN_EXPORT main(int argc, char * argv[])
 
 	MainWindow mainWindow;
 	mainWindow.show();
-	mainWindow.windowHandle()->setWindowState(Qt::WindowFullScreen);
 
 #ifdef VCMI_ANDROID
+	mainWindow.windowHandle()->setWindowState(Qt::WindowFullScreen);
+
 	// force window back to proper size when it increases over the bounds
 	// Qt 5: changing language
 	// Qt 6: after passing the initial setup

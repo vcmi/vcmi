@@ -48,6 +48,7 @@ static QScrollerProperties generateScrollerProperties()
 static QString safeEncode(QString uri)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
+	// Qt 6 already returns a valid URI; re-encoding it breaks the SAF-granted permission
 	return uri;
 #else
 	// %-encode unencoded parts of string.

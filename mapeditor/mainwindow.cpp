@@ -67,8 +67,6 @@
 #include "randommapcli.h"
 
 #ifdef VCMI_ANDROID
-#include "../launcher/android/androidutils.h"
-
 static void androidFinishActivity()
 {
 	auto activity = QT_ACTIVITY;
