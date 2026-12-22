@@ -9,9 +9,10 @@
 			"simulationTurns" : 1,
 			"spellCastChance" : 100,
 			"topCasts" : 3,
-			"waitedAttacks" : -1
+			"waitedAttacks" : -1,
+			"moveTowardsUnreachableWithAttack" : true
 		},
-		"pawn" : { "spellCastChance" : 25, "topCasts" : 1, "waitedAttacks" : 0 },
+		"pawn" : { "spellCastChance" : 25, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false },
 		"knight" : { "spellCastChance" : 60, "waitedAttacks" : 3 },
 		"rook" : {},
 		"queen" : {},
@@ -24,9 +25,10 @@
 			"simulationTurns" : 1,
 			"spellCastChance" : 100,
 			"topCasts" : 3,
-			"waitedAttacks" : -1
+			"waitedAttacks" : -1,
+			"moveTowardsUnreachableWithAttack" : true
 		},
-		"pawn" : { "spellCastChance" : 25, "topCasts" : 1, "waitedAttacks" : 0 },
+		"pawn" : { "spellCastChance" : 25, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false },
 		"knight" : { "spellCastChance" : 60, "waitedAttacks" : 3 },
 		"rook" : {},
 		"queen" : {},
@@ -39,7 +41,8 @@
 			"simulationTurns" : 1,
 			"spellCastChance" : 100,
 			"topCasts" : 3,
-			"waitedAttacks" : -1
+			"waitedAttacks" : -1,
+			"moveTowardsUnreachableWithAttack" : true
 		},
 		"pawn" : {},
 		"knight" : {},

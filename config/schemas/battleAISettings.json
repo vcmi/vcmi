@@ -4,7 +4,7 @@
 	"title" : "BattleAI settings format",
 	"description" : "Settings of BattleAI for one type of AI at one difficulty",
 	"additionalProperties" : false,
-	"required" : [ "useSpells", "simulationTurns", "spellCastChance", "topCasts", "waitedAttacks" ],
+	"required" : [ "useSpells", "simulationTurns", "spellCastChance", "topCasts", "waitedAttacks", "moveTowardsUnreachableWithAttack" ],
 	"properties" : {
 		"useSpells" : {
 			"type" : "boolean",
@@ -30,6 +30,10 @@
 			"type" : "number",
 			"minimum" : -1,
 			"description" : "Number of best attacks evaluated also as attacks after waiting. -1 evaluates all attacks, 0 none"
+		},
+		"moveTowardsUnreachableWithAttack" : {
+			"type" : "boolean",
+			"description" : "Whether movement towards enemies that are unreachable this turn is evaluated for units that can attack"
 		}
 	}
 }

@@ -22,6 +22,8 @@ struct BattleAISettings
 	size_t topCasts = 0;
 	/// Best attacks that are evaluated also as attacks after waiting, -1 for all
 	int waitedAttacks = -1;
+	/// Whether movement towards enemies that are unreachable this turn is evaluated for units that can attack
+	bool moveTowardsUnreachableWithAttack = true;
 
 	/// Settings of given AI type ("enemy", "neutral" or "autocombat") for given game difficulty
 	static BattleAISettings load(const std::string & aiType, int difficulty);

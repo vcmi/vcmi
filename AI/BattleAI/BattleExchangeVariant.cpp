@@ -380,6 +380,9 @@ MoveTarget BattleExchangeEvaluator::findMoveTowardsUnreachable(
 	if(targets.unreachableEnemies.empty())
 		return result;
 
+	if(!settings.moveTowardsUnreachableWithAttack && !targets.possibleAttacks.empty())
+		return result;
+
 	auto speed = activeStack->getMovementRange();
 
 	if(speed == 0)

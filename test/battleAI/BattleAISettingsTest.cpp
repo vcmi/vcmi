@@ -21,6 +21,7 @@ TEST(BattleAISettingsTest, DifficultiesInheritBaseOfTheirType)
 	const auto pawn = BattleAISettings::load("enemy", 0);
 	EXPECT_EQ(pawn.topCasts, 1);
 	EXPECT_EQ(pawn.waitedAttacks, 0);
+	EXPECT_FALSE(pawn.moveTowardsUnreachableWithAttack);
 }
 
 TEST(BattleAISettingsTest, FullStrengthFromRookAndInAutocombat)
