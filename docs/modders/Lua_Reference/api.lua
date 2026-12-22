@@ -1573,7 +1573,7 @@ function HeroInstance:getBonusesValue(filter) end
 function HeroInstance:hasBonuses(filter) end
 
 ---Returns the stack instance in the given army slot, or nil if the slot is empty.
----@param slot integer # Army slot to query (1-based).
+---@param slot integer # Army slot to query (0-based, as returned by getSlot of a unit).
 ---@return StackInstance
 function HeroInstance:getStack(slot) end
 

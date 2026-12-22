@@ -38,6 +38,7 @@ struct ScriptTypeDescription
 	std::string modScope; ///< "core"
 	std::string scriptId; ///< modScope + ':' + identifier, unique across all scripts
 	std::string sourcePath; ///< path to the base source, without the SCRIPTS/ prefix
+	std::string sourceScope; ///< mod that provides the base source - another mod may have replaced it
 	ScriptKind kind = ScriptKind::INVALID;
 	std::vector<ScriptSource> patches; ///< extra layers stacked over the base, in declared order
 	JsonNode parametersSchema; ///< json schema validating the parameters of every instance

@@ -85,15 +85,6 @@ public:
 //to be used for spells configured with old format
 class FallbackMechanicsFactory : public CustomMechanicsFactory
 {
-	JsonNode usePowerAsVal(const JsonNode & effectsNode, si32 power) const
-	{
-		JsonNode result = effectsNode;
-		for(auto & [name, bonusNode] : result.Struct())
-			if(bonusNode["val"].isNull())
-				bonusNode["val"].Integer() = power;
-		return result;
-	}
-
 public:
 	FallbackMechanicsFactory(LibraryLoadContext & context, const CSpell * s)
 		: CustomMechanicsFactory(context, s)
@@ -107,7 +98,7 @@ public:
 			{
 				JsonNode config;
 				config["timed"]["type"].String() = "core:timed";
-				config["timed"]["bonus"] = usePowerAsVal(levelInfo.effects, levelInfo.power);
+				config["timed"]["bonus"] = levelInfo.effects;
 				config.setModScope(s->modScope);
 				loadEffects(context, config, level);
 			}
@@ -116,7 +107,7 @@ public:
 				JsonNode config;
 				config["timed"]["type"].String() = "core:timed";
 				config["timed"]["cumulative"].Bool() = true;
-				config["timed"]["bonus"] = usePowerAsVal(levelInfo.cumulativeEffects, levelInfo.power);
+				config["timed"]["bonus"] = levelInfo.cumulativeEffects;
 				config.setModScope(s->modScope);
 				loadEffects(context, config, level);
 			}

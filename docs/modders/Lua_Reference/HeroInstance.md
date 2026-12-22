@@ -30,7 +30,7 @@ True if the bearer carries a bonus the filter describes. Prefer this over testin
 
 Returns the stack instance in the given army slot, or nil if the slot is empty.
 
-- param `slot`: `integer` — Army slot to query (1-based).
+- param `slot`: `integer` — Army slot to query (0-based, as returned by getSlot of a unit).
 
 - returns [`StackInstance`](StackInstance.md)
 

@@ -91,6 +91,7 @@ void ScriptHandler::loadObject(LibraryLoadContext & context, const std::string &
 	description.modScope = scope;
 	description.scriptId = scope + ':' + name;
 	description.sourcePath = data["script"].String();
+	description.sourceScope = data["script"].getModScope();
 	description.kind = parseKind(data["implements"].String());
 	// MOD COMPATIBILITY: remove after 1.8 release
 	if(data["implements"].String() == "combatEvent")

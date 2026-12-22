@@ -563,6 +563,10 @@ bool TacticsHandler::moveNextGuardAwayFromCorners()
 	vipsToMove.clear();
 	for(const auto * vip : vips)
 	{
+		// server does not let a unit that can't move change its position, even during tactics
+		if(vip->getMovementRange() == 0)
+			continue;
+
 		if(vipsToMove.size() < 2 && !vip->coversPos(specialHexes.corner1) && !vip->coversPos(specialHexes.corner2))
 			vipsToMove.push_back(vip);
 	}

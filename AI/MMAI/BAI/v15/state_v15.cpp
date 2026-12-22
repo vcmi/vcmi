@@ -320,10 +320,14 @@ namespace
 			const auto & jparams = b->parameters->toCustom<JsonNode>();
 			ASSERT(jparams.isStruct(), "death stare bonus params is not a struct");
 			auto it = jparams.Struct().find("situation");
-			ASSERT(it != jparams.Struct().end(), "death stare bonus params does not contain 'situation' key");
-			ASSERT(it->second.isString(), "death stare bonus param value for 'situation' is not a string");
+			// the death stare script treats a missing situation as melee
+			std::string situation = "melee";
+			if(it != jparams.Struct().end())
+			{
+				ASSERT(it->second.isString(), "death stare bonus param value for 'situation' is not a string");
+				situation = it->second.String();
+			}
 
-			auto situation = it->second.String();
 			if(situation == "melee")
 				vMelee += b->val;
 			else if(situation == "rangedDistanceAndWallPenalty")

@@ -311,6 +311,9 @@ std::string LuaContext::toStringRaw(int index)
 {
 	size_t len = 0;
 	const auto *raw = lua_tolstring(L, index, &len);
+	// error() may be called with nil or a table
+	if(!raw)
+		return std::string("(") + luaL_typename(L, index) + " value)";
 	return std::string(raw, len);
 }
 

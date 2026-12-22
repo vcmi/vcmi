@@ -533,7 +533,7 @@ int IBattleInfoCallbackProxy::getAvailableHex(lua_State * L)
 	BattleSide side;
 	BattleHex hexVal;
 
-	S.get(2, creature);
+	S.getNonNull(2, creature);
 	S.get(3, side);
 
 	if(lua_gettop(L) >= 4 && !lua_isnil(L, 4))
@@ -646,7 +646,9 @@ int IBattleInfoCallbackProxy::getUnitsIf(lua_State * L)
 		S2.push(unit);
 
 		if (lua_pcall(L, 1, 1, 0) != LUA_OK) {
-			std::string error = lua_tostring(L, S2.absindex(-1));
+			// error() may be called with nil or a table
+			const char * message = lua_tostring(L, S2.absindex(-1));
+			std::string error = message ? message : luaL_typename(L, S2.absindex(-1));
 			throw LuaApiException("Lua getUnitsIf callback failed with message: " + error);
 		}
 
