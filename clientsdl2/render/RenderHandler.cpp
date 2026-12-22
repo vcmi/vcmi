@@ -282,36 +282,47 @@ std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLoc
 		}
 	}
 
-	auto sdlImage = loadImageFromFileUncached(locator);
-	auto scaledImage = std::make_shared<ScalableImageShared>(locator, sdlImage);
+	auto scaledImage = std::make_shared<ScalableImageShared>(locator, loadImageFromFileUncached(locator));
 
 	storeCachedImage(locator, scaledImage);
 	return scaledImage;
 }
 
-std::shared_ptr<ISharedImage> RenderHandler::loadImageFromFileUncached(const ImageLocator & locator)
+ImageLayers RenderHandler::loadImageFromFileUncached(const ImageLocator & locator)
 {
+	const bool loadShadow = blitModeHasShadow(locator.layer);
+	const bool loadOverlay = blitModeHasOverlay(locator.layer);
+
 	if(locator.image)
 	{
 		auto imagePath = *locator.image;
 		auto imagePathSprites = imagePath.addPrefix("SPRITES/");
 		auto imagePathData = imagePath.addPrefix("DATA/");
 
+		const auto & loadBitmap = [&](const ImagePath & path)
+		{
+			auto image = std::make_shared<SDLImageShared>(path);
+			ImageLayers result{image, nullptr, nullptr};
+			if (loadShadow || loadOverlay)
+				std::tie(result.shadow, result.overlay) = image->extractShadowAndOverlay(loadShadow, loadOverlay);
+			return result;
+		};
+
 		if(CResourceHandler::get()->existsResource(imagePathSprites))
-			return std::make_shared<SDLImageShared>(imagePathSprites);
+			return loadBitmap(imagePathSprites);
 
 		if(CResourceHandler::get()->existsResource(imagePathData))
-			return std::make_shared<SDLImageShared>(imagePathData);
+			return loadBitmap(imagePathData);
 
 		auto generated = assetGenerator->generateImage(imagePath);
 		if (generated)
 		{
 			generated->setAsyncUpscale(false); // do not async upscale base image for generated images -> fixes #6201
-			return generated;
+			return {generated, nullptr, nullptr};
 		}
 
 		logGlobal->error("Failed to load image '%s'", locator.image->getOriginalName().c_str());
-		return std::make_shared<SDLImageShared>(ImagePath::builtin("DEFAULT"));
+		return {std::make_shared<SDLImageShared>(ImagePath::builtin("DEFAULT")), nullptr, nullptr};
 	}
 
 	if(locator.defFile)
@@ -319,19 +330,33 @@ std::shared_ptr<ISharedImage> RenderHandler::loadImageFromFileUncached(const Ima
 		auto defFile = getAnimationFile(*locator.defFile);
 		if(defFile && defFile->hasFrame(locator.defFrame, locator.defGroup))
 		{
-			auto img = std::make_shared<SDLImageShared>(defFile.get(), locator.defFrame, locator.defGroup);
+			const DefFrame frame = defFile->loadFrame(locator.defFrame, locator.defGroup);
+
+			std::shared_ptr<SDLImageShared> body = std::make_shared<SDLImageShared>(frame, frame.body, defFile->getPalette());
+			std::shared_ptr<SDLImageShared> shadow;
+			std::shared_ptr<SDLImageShared> overlay;
+
+			if(loadShadow && !frame.shadow.empty())
+				shadow = std::make_shared<SDLImageShared>(frame, frame.shadow, CDefFile::getShadowPalette());
+			if(loadOverlay && !frame.overlay.empty())
+				overlay = std::make_shared<SDLImageShared>(frame, frame.overlay, CDefFile::getOverlayPalette());
 
 			auto pathForDefFrame = getAnimationFrameName(*locator.defFile, locator.defFrame, locator.defGroup);
 			if(hdImageLoader->exists(pathForDefFrame))
-				img->setAsyncUpscale(false); // avoids flickering graphics when hd textures are enabled
+			{
+				// avoids flickering graphics when hd textures are enabled
+				for (const auto & layer : {body, shadow, overlay})
+					if (layer)
+						layer->setAsyncUpscale(false);
+			}
 
-			return img;
+			return {body, shadow, overlay};
 		}
 		else
 		{
 			logGlobal->error("Frame %d in group %d not found in file: %s", 
 				locator.defFrame, locator.defGroup, locator.defFile->getName().c_str());
-			return std::make_shared<SDLImageShared>(ImagePath::builtin("DEFAULT"));
+			return {std::make_shared<SDLImageShared>(ImagePath::builtin("DEFAULT")), nullptr, nullptr};
 		}
 	}
 

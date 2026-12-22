@@ -360,7 +360,16 @@ int CSDL_Ext::blit8bppAlphaTo24bppT(const SDL_Surface * src, const Rect & srcRec
 			if(SDL_LockSurface(dst))
 				return -1; //if we cannot lock the surface
 
-			const SDL_Color *colors = src->format->palette->colors;
+			// color mod of the surface tints overlays, e.g. with player color
+			std::array<SDL_Color, 256> colors;
+			uint8_t modR, modG, modB;
+			SDL_GetSurfaceColorMod(const_cast<SDL_Surface *>(src), &modR, &modG, &modB);
+			for(int i = 0; i < src->format->palette->ncolors && i < 256; ++i)
+			{
+				const SDL_Color & c = src->format->palette->colors[i];
+				colors[i] = { static_cast<uint8_t>(c.r * modR / 255), static_cast<uint8_t>(c.g * modG / 255), static_cast<uint8_t>(c.b * modB / 255), c.a };
+			}
+
 			uint8_t *colory = (uint8_t*)src->pixels + srcy*src->pitch + srcx;
 			uint8_t *py = (uint8_t*)dst->pixels + dstRect->y*dst->pitch + dstRect->x*bpp;
 

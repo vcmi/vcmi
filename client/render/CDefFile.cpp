@@ -66,6 +66,7 @@ CDefFile::CDefFile(const AnimationPath & Name):
 		palette[i].b = paletteData[i * 3 + 2];
 		palette[i].a = SDL_ALPHA_OPAQUE;
 	}
+	palette[0].a = SDL_ALPHA_TRANSPARENT;
 	it += 256 * 3;
 
 	for (ui32 i=0; i<totalBlocks; i++)
@@ -109,6 +110,42 @@ const SDL_Color * CDefFile::getPalette() const
 	return palette.get();
 }
 
+bool CDefFile::isShadowColor(uint8_t index)
+{
+	return (index >= 1 && index <= 4) || index == 6 || index == 7;
+}
+
+bool CDefFile::isOverlayColor(uint8_t index)
+{
+	return index >= 5 && index <= 7;
+}
+
+const SDL_Color * CDefFile::getShadowPalette()
+{
+	static const auto shadowPalette = []()
+	{
+		std::array<SDL_Color, 256> result = {};
+		for (uint8_t index : {1, 2, 7})
+			result[index] = {0, 0, 0, 64}; // shadow border
+		for (uint8_t index : {3, 4, 6})
+			result[index] = {0, 0, 0, 128}; // shadow body
+		return result;
+	}();
+	return shadowPalette.data();
+}
+
+const SDL_Color * CDefFile::getOverlayPalette()
+{
+	static const auto overlayPalette = []()
+	{
+		std::array<SDL_Color, 256> result = {};
+		for (uint8_t index = 5; index <= 7; ++index)
+			result[index] = {255, 255, 255, 255};
+		return result;
+	}();
+	return overlayPalette.data();
+}
+
 DefFrame CDefFile::loadFrame(size_t frame, size_t group) const
 {
 	assert(hasFrame(frame, group));		// hasFrame() should be called before calling loadFrame()
@@ -139,17 +176,24 @@ DefFrame CDefFile::loadFrame(size_t frame, size_t group) const
 	result.size = Point(sprite.width, sprite.height);
 	result.margins = Point(sprite.leftMargin, sprite.topMargin);
 	result.fullSize = Point(sprite.fullWidth, sprite.fullHeight);
-	result.pixels.resize(width * height);
+	result.body.resize(width * height);
 
 	// empty frames, such as null.def placeholders in mods, may have no pixel data at all
-	if(result.pixels.empty())
+	if(result.body.empty())
 		return result;
 
 	// segments that run past the end of the row are cut, instead of spilling into the next one
 	const auto & decodeRow = [&](size_t row, size_t position, auto && readSegment)
 	{
-		ui8 * output = result.pixels.data() + row * width;
+		const size_t rowStart = row * width;
 		size_t column = 0;
+
+		const auto & fillLayer = [&](std::vector<uint8_t> & layer, uint8_t color, size_t length)
+		{
+			if (layer.empty())
+				layer.resize(width * height);
+			std::memset(layer.data() + rowStart + column, color, length);
+		};
 
 		while(column < width)
 		{
@@ -158,12 +202,20 @@ DefFrame CDefFile::loadFrame(size_t frame, size_t group) const
 
 			if(isRaw)
 			{
-				std::memcpy(output + column, dataAt(position, length), written);
+				// raw pixels are always body, even if they use shadow or overlay colors
+				std::memcpy(result.body.data() + rowStart + column, dataAt(position, length), written);
 				position += length;
+			}
+			else if (isShadowColor(color) || isOverlayColor(color))
+			{
+				if (isShadowColor(color))
+					fillLayer(result.shadow, color, written);
+				if (isOverlayColor(color))
+					fillLayer(result.overlay, color, written);
 			}
 			else
 			{
-				std::memset(output + column, color, written);
+				std::memset(result.body.data() + rowStart + column, color, written);
 			}
 			column += written;
 		}
@@ -191,7 +243,7 @@ DefFrame CDefFile::loadFrame(size_t frame, size_t group) const
 	case 0:
 		{
 			//pixel data is not compressed, copy data to surface
-			std::memcpy(result.pixels.data(), dataAt(baseOffset, width * height), width * height);
+			std::memcpy(result.body.data(), dataAt(baseOffset, width * height), width * height);
 			break;
 		}
 	case 1:

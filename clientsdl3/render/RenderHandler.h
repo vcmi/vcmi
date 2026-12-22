@@ -18,6 +18,7 @@ class EntityService;
 class CDefFile;
 class SDLImageShared;
 class ScalableImageShared;
+struct ImageLayers;
 class AssetGenerator;
 class HdImageLoader;
 
@@ -67,7 +68,7 @@ class RenderHandler final : public IRenderHandler
 
 	std::vector<std::shared_ptr<ScalableImageShared>> paletteShiftedFrames;
 
-	std::shared_ptr<ISharedImage> loadImageFromFileUncached(const ImageLocator & locator);
+	ImageLayers loadImageFromFileUncached(const ImageLocator & locator);
 
 	ImageLocator getLocatorForAnimationFrame(const AnimationPath & path, int frame, int group, int scaling, EImageBlitMode mode);
 

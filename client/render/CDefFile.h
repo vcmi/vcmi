@@ -17,13 +17,15 @@
 
 struct SDL_Color;
 
-/// Pixels of a single def frame, as indices into def palette
+/// Pixels of a single def frame, as palette indices, size.x * size.y each, row by row
 struct DefFrame
 {
 	Point size; /// size of pixel data, borders excluded
 	Point margins;
 	Point fullSize;
-	std::vector<uint8_t> pixels; /// size.x * size.y, row by row
+	std::vector<uint8_t> body; /// indices into def palette
+	std::vector<uint8_t> shadow; /// indices into shadow palette, empty if frame has no shadow
+	std::vector<uint8_t> overlay; /// indices into overlay palette, empty if frame has no overlay
 };
 
 /// Class for def loading
@@ -66,8 +68,15 @@ public:
 	~CDefFile() override;
 
 	DefFrame loadFrame(size_t frame, size_t group) const;
-	/// 256 colors used by all frames of this file
+	/// 256 colors of body of all frames of this file
 	const SDL_Color * getPalette() const;
+
+	/// H3 uses palette indices 1-7 for shadow and for overlay (selection or player flag)
+	static bool isShadowColor(uint8_t index);
+	static bool isOverlayColor(uint8_t index);
+	/// 256 colors for shadow and overlay layers. Overlay is white, to be tinted by its user
+	static const SDL_Color * getShadowPalette();
+	static const SDL_Color * getOverlayPalette();
 	bool hasFrame(size_t frame, size_t group) const;
 	std::string getName(size_t frame, size_t group) const;
 	SSpriteDef getFrameInfo(size_t frame, size_t group) const;

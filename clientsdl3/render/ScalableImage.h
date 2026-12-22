@@ -21,6 +21,19 @@ struct SDL_Palette;
 class ScalableImageInstance;
 class CanvasImage;
 
+/// Whether given mode draws body, shadow or overlay layer of an image
+bool blitModeHasBody(EImageBlitMode mode);
+bool blitModeHasShadow(EImageBlitMode mode);
+bool blitModeHasOverlay(EImageBlitMode mode);
+
+/// Separately drawn parts of an image at 1x scale. Shadow and overlay may be null
+struct ImageLayers
+{
+	std::shared_ptr<const ISharedImage> body;
+	std::shared_ptr<const ISharedImage> shadow;
+	std::shared_ptr<const ISharedImage> overlay;
+};
+
 struct ScalableImageParameters : boost::noncopyable
 {
 	SDL_Palette * palette = nullptr;
@@ -38,10 +51,8 @@ struct ScalableImageParameters : boost::noncopyable
 	ScalableImageParameters(const SDL_Palette * originalPalette, EImageBlitMode blitMode);
 	~ScalableImageParameters();
 
-	void setShadowTransparency(const SDL_Palette * originalPalette, float factor);
 	void shiftPalette(const SDL_Palette * originalPalette, uint32_t firstColorID, uint32_t colorsToMove, uint32_t distanceToMove);
 	void playerColored(PlayerColor player);
-	void setOverlayColor(const SDL_Palette * originalPalette, const ColorRGBA & color, bool includeShadow);
 	void preparePalette(const SDL_Palette * originalPalette, EImageBlitMode blitMode);
 	void adjustPalette(const SDL_Palette * originalPalette, EImageBlitMode blitMode, const ColorFilter & shifter, uint32_t colorsToSkipMask);
 };
@@ -73,7 +84,7 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 		PlayerColoredImages playerColored;
 	};
 
-	/// 1x-4x images. body for 1x scaling is guaranteed to be loaded
+	/// 1x-4x images. body for 1x scaling is guaranteed to be loaded, shadow and overlay for 1x come from the same file
 	std::array<ScaledImage, scalingSize> scaled;
 
 	/// Locator of this image, for loading additional (e.g. upscaled) images
@@ -93,7 +104,7 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	static const ImageType & selectFlipped(FlippedImages & images, const ScalableImageParameters & parameters);
 
 	/// Walks the composed layers back to front: drawScaled while an upscale is pending, drawNative
-	/// otherwise. Both take (const ImageType &, const ColorRGBA &, uint8_t, const ImageFlip &) -> bool, conjoined.
+	/// otherwise. Both take (const ImageType &, SDL_Palette *, const ColorRGBA &, uint8_t, const ImageFlip &) -> bool, conjoined.
 	template<typename DrawScaled, typename DrawNative>
 	bool forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, bool mirrorWhileDrawing, const DrawScaled & drawScaled, const DrawNative & drawNative);
 
@@ -104,7 +115,7 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	void loadScaledImages(int8_t scalingFactor, PlayerColor color);
 
 public:
-	ScalableImageShared(const SharedImageLocator & locator, const std::shared_ptr<const ISharedImage> & baseImage);
+	ScalableImageShared(const SharedImageLocator & locator, const ImageLayers & layers);
 
 	Point dimensions() const;
 	void exportBitmap(const boost::filesystem::path & path, const ScalableImageParameters & parameters) const;

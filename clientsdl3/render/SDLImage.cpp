@@ -44,25 +44,85 @@ int IImage::height() const
 	return dimensions().y;
 }
 
-SDLImageShared::SDLImageShared(const CDefFile * data, const AnimationPath & filename, size_t frame, size_t group)
-	: margins(0, 0),
-	fullSize(0, 0),
-	sourceName(filename.getOriginalName() + ", group " + std::to_string(group) + ", frame " + std::to_string(frame) + " (" + data->getName(frame, group) + ")")
+SDLImageShared::SDLImageShared(const DefFrame & frame, const std::vector<uint8_t> & pixels, const SDL_Color * palette, const std::string & name)
+	: margins(frame.margins),
+	fullSize(frame.fullSize),
+	sourceName(name)
 {
-	const DefFrame frameData = data->loadFrame(frame, group);
+	surf = SDL_CreateSurface(frame.size.x, frame.size.y, SDL_PIXELFORMAT_INDEX8);
+	SDL_SetPaletteColors(SDL_CreateSurfacePalette(surf), palette, 0, 256);
 
-	surf = SDL_CreateSurface(frameData.size.x, frameData.size.y, SDL_PIXELFORMAT_INDEX8);
-	margins = frameData.margins;
-	fullSize = frameData.fullSize;
-
-	SDL_SetPaletteColors(SDL_CreateSurfacePalette(surf), data->getPalette(), 0, 256);
-
-	for(int y = 0; y < frameData.size.y; ++y)
-		std::memcpy(static_cast<uint8_t *>(surf->pixels) + y * surf->pitch, frameData.pixels.data() + y * frameData.size.x, frameData.size.x);
+	for(int y = 0; y < frame.size.y; ++y)
+		std::memcpy(static_cast<uint8_t *>(surf->pixels) + y * surf->pitch, pixels.data() + y * frame.size.x, frame.size.x);
 
 	SDL_SetSurfaceColorKey(surf, true, 0);
 
 	savePalette();
+}
+
+std::pair<std::shared_ptr<SDLImageShared>, std::shared_ptr<SDLImageShared>> SDLImageShared::extractShadowAndOverlay(bool shadow, bool overlay)
+{
+	// colors that H3 sprites use for shadow and overlay. Images may use these indices for normal colors instead
+	static constexpr std::array<SDL_Color, 8> specialColors = {{
+		{0,   255, 255, SDL_ALPHA_OPAQUE},
+		{255, 150, 255, SDL_ALPHA_OPAQUE},
+		{255, 100, 255, SDL_ALPHA_OPAQUE},
+		{255, 50,  255, SDL_ALPHA_OPAQUE},
+		{255, 0,   255, SDL_ALPHA_OPAQUE},
+		{255, 255, 0,   SDL_ALPHA_OPAQUE},
+		{180, 0,   255, SDL_ALPHA_OPAQUE},
+		{0,   255, 0,   SDL_ALPHA_OPAQUE}
+	}};
+
+	// H3 does not require exact match, possibly because it uses 16-bit (565) colors
+	const auto & colorsSimilar = [](const SDL_Color & lhs, const SDL_Color & rhs)
+	{
+		static constexpr int threshold = 8;
+		return std::abs(lhs.r - rhs.r) < threshold && std::abs(lhs.g - rhs.g) < threshold && std::abs(lhs.b - rhs.b) < threshold;
+	};
+
+	const SDL_Palette * palette = CSDL_Ext::getPalette(surf);
+	if (!palette || surf->w == 0 || surf->h == 0)
+		return {};
+
+	std::array<bool, 8> isSpecial = {};
+	for (int i = 1; i < 8 && i < palette->ncolors; ++i)
+		isSpecial[i] = colorsSimilar(palette->colors[i], specialColors[i]);
+
+	DefFrame frame;
+	frame.size = Point(surf->w, surf->h);
+	frame.margins = margins;
+	frame.fullSize = fullSize;
+
+	for (int y = 0; y < surf->h; ++y)
+	{
+		uint8_t * row = static_cast<uint8_t *>(surf->pixels) + y * surf->pitch;
+		for (int x = 0; x < surf->w; ++x)
+		{
+			const uint8_t color = row[x];
+			if (color >= 8 || !isSpecial[color])
+				continue;
+
+			if (shadow && CDefFile::isShadowColor(color))
+			{
+				frame.shadow.resize(surf->w * surf->h);
+				frame.shadow[y * surf->w + x] = color;
+			}
+			if (overlay && CDefFile::isOverlayColor(color))
+			{
+				frame.overlay.resize(surf->w * surf->h);
+				frame.overlay[y * surf->w + x] = color;
+			}
+			row[x] = 0;
+		}
+	}
+
+	std::pair<std::shared_ptr<SDLImageShared>, std::shared_ptr<SDLImageShared>> result;
+	if (!frame.shadow.empty())
+		result.first = std::make_shared<SDLImageShared>(frame, frame.shadow, CDefFile::getShadowPalette(), sourceName + " (shadow)");
+	if (!frame.overlay.empty())
+		result.second = std::make_shared<SDLImageShared>(frame, frame.overlay, CDefFile::getOverlayPalette(), sourceName + " (overlay)");
+	return result;
 }
 
 SDLImageShared::SDLImageShared(SDL_Surface * from, bool premultipliedAlpha)

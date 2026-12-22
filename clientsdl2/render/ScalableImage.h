@@ -18,6 +18,19 @@
 struct SDL_Palette;
 
 class ScalableImageInstance;
+
+/// Whether given mode draws body, shadow or overlay layer of an image
+bool blitModeHasBody(EImageBlitMode mode);
+bool blitModeHasShadow(EImageBlitMode mode);
+bool blitModeHasOverlay(EImageBlitMode mode);
+
+/// Separately drawn parts of an image at 1x scale. Shadow and overlay may be null
+struct ImageLayers
+{
+	std::shared_ptr<const ISharedImage> body;
+	std::shared_ptr<const ISharedImage> shadow;
+	std::shared_ptr<const ISharedImage> overlay;
+};
 class CanvasImage;
 
 struct ScalableImageParameters : boost::noncopyable
@@ -37,10 +50,8 @@ struct ScalableImageParameters : boost::noncopyable
 	ScalableImageParameters(const SDL_Palette * originalPalette, EImageBlitMode blitMode);
 	~ScalableImageParameters();
 
-	void setShadowTransparency(const SDL_Palette * originalPalette, float factor);
 	void shiftPalette(const SDL_Palette * originalPalette, uint32_t firstColorID, uint32_t colorsToMove, uint32_t distanceToMove);
 	void playerColored(PlayerColor player);
-	void setOverlayColor(const SDL_Palette * originalPalette, const ColorRGBA & color, bool includeShadow);
 	void preparePalette(const SDL_Palette * originalPalette, EImageBlitMode blitMode);
 	void adjustPalette(const SDL_Palette * originalPalette, EImageBlitMode blitMode, const ColorFilter & shifter, uint32_t colorsToSkipMask);
 };
@@ -83,7 +94,7 @@ class ScalableImageShared final : public std::enable_shared_from_this<ScalableIm
 	void loadScaledImages(int8_t scalingFactor, PlayerColor color);
 
 public:
-	ScalableImageShared(const SharedImageLocator & locator, const std::shared_ptr<const ISharedImage> & baseImage);
+	ScalableImageShared(const SharedImageLocator & locator, const ImageLayers & layers);
 
 	Point dimensions() const;
 	void exportBitmap(const boost::filesystem::path & path, const ScalableImageParameters & parameters) const;
