@@ -5,5 +5,5 @@ FILENAME="$1.txz"
 DOWNLOAD_URL="https://github.com/vcmi/vcmi-dependencies/releases/download/$RELEASE_TAG/$FILENAME"
 
 downloadedFile="$RUNNER_TEMP/$FILENAME"
-curl --proto =https -Lo "$downloadedFile" "$DOWNLOAD_URL"
+curl --proto =https -fL --retry 3 -o "$downloadedFile" "$DOWNLOAD_URL"
 conan cache restore "$downloadedFile"
