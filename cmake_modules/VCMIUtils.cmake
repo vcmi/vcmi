@@ -184,13 +184,15 @@ endfunction()
 # Copy runtime dependencies from CONAN_RUNTIME_LIBS_FILE to target output directory
 function(vcmi_copy_conan_runtime_deps tgt)
 	if(WIN32 AND USING_CONAN AND EXISTS "${CONAN_RUNTIME_LIBS_FILE}")
-		file(STRINGS "${CONAN_RUNTIME_LIBS_FILE}" runtimeLibs)
-		if(runtimeLibs)
-			add_custom_command(TARGET ${tgt} POST_BUILD
-				COMMAND ${CMAKE_COMMAND} -E copy_if_different ${runtimeLibs} "$<TARGET_FILE_DIR:${tgt}>"
+		# Copy once for all executables: parallel per-target copies into the same bin dir fail on Windows with "Permission denied"
+		if(NOT TARGET vcmi_conan_runtime_deps)
+			file(STRINGS "${CONAN_RUNTIME_LIBS_FILE}" runtimeLibs)
+			add_custom_target(vcmi_conan_runtime_deps
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different ${runtimeLibs} "$<TARGET_FILE_DIR:vcmi>"
 				COMMAND_EXPAND_LISTS
 				VERBATIM
 			)
 		endif()
+		add_dependencies(${tgt} vcmi_conan_runtime_deps)
 	endif()
 endfunction()
