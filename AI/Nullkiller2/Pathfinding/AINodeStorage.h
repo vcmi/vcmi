@@ -393,7 +393,7 @@ public:
 	}
 
 
-private:
+	/// Dimension Door spell a hero can cast, with the hero state that stays the same until the paths are recalculated
 	struct DimensionDoorCapability
 	{
 		const CSpell * spell = nullptr;
@@ -401,8 +401,15 @@ private:
 		int manaCost = 0;
 		int castsLimit = 0;
 		int castsAlreadyPerformed = 0;
+		bool blockedOutsideSpecialTerrain = false;
 	};
 
+	/// Dimension Door spells of a hero taking part in the current paths, nullptr for any other hero
+	const std::vector<DimensionDoorCapability> * findDimensionDoorCapabilities(const CGHeroInstance * hero) const;
+	/// isSpellLevelBlockedAt for a cached spell, querying hero bonuses only on magic terrain
+	bool isSpellLevelBlockedAt(const CGHeroInstance * hero, const DimensionDoorCapability & capability, const int3 & tile) const;
+
+private:
 	struct DimensionDoorSpellPlan
 	{
 		const CSpell * spell = nullptr;

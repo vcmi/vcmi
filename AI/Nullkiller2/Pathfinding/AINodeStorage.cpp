@@ -1049,6 +1049,8 @@ void AINodeStorage::setHeroes(HeroMap<HeroRole> heroes)
 
 		playerID = actor->hero->tempOwner;
 
+		// filled here, before paths are checked in parallel, which only reads it
+		getDimensionDoorCapabilities(actor->hero);
 		actors.push_back(actor);
 	}
 }
@@ -1210,10 +1212,25 @@ const std::vector<AINodeStorage::DimensionDoorCapability> & AINodeStorage::getDi
 		capability.manaCost = hero->getSpellCost(spell);
 		capability.castsLimit = mechanics.getCastsLimit(hero, mapSize);
 		capability.castsAlreadyPerformed = mechanics.getCastsAlreadyPerformed(hero);
+		capability.blockedOutsideSpecialTerrain = hero->isSpellLevelBlockedOn(spell, BattleField::NONE);
 		capabilities.push_back(capability);
 	});
 
 	return dimensionDoorCapabilities.emplace(hero, std::move(capabilities)).first->second;
+}
+
+const std::vector<AINodeStorage::DimensionDoorCapability> * AINodeStorage::findDimensionDoorCapabilities(const CGHeroInstance * hero) const
+{
+	auto existing = dimensionDoorCapabilities.find(hero);
+	return existing != dimensionDoorCapabilities.end() ? &existing->second : nullptr;
+}
+
+bool AINodeStorage::isSpellLevelBlockedAt(const CGHeroInstance * hero, const DimensionDoorCapability & capability, const int3 & tile) const
+{
+	const BattleField terrain = aiNk->cc->getSpecialTerrain(tile);
+	return terrain == BattleField::NONE
+		? capability.blockedOutsideSpecialTerrain
+		: hero->isSpellLevelBlockedOn(capability.spell, terrain);
 }
 
 std::optional<AINodeStorage::DimensionDoorSpellPlan> AINodeStorage::getDimensionDoorSpellPlan(
@@ -1231,7 +1248,7 @@ std::optional<AINodeStorage::DimensionDoorSpellPlan> AINodeStorage::getDimension
 	const int plannedDimensionDoorCasts = plannedSourceTurn == source.node->turns ? srcNode->dimensionDoorCasts : 0;
 	const int castsAlreadyPerformed = plannedSourceTurn == 0 ? capability.castsAlreadyPerformed : 0;
 
-	if(isSpellLevelBlockedAt(hero, capability.spell, source.coord))
+	if(isSpellLevelBlockedAt(hero, capability, source.coord))
 		return std::nullopt;
 
 	if(!AIPathfinding::hasDimensionDoorActionResources({

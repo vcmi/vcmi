@@ -10,11 +10,14 @@
 
 #include "AI/Nullkiller2/Engine/Nullkiller.h"
 #include "AI/Nullkiller2/Pathfinding/AIPathfinder.h"
+#include "AI/Nullkiller2/Pathfinding/Actions/DimensionDoorAction.h"
+#include "AI/Nullkiller2/Pathfinding/Actors.h"
 
 #include "mock/TinyH3MBuilder.h"
 #include "nullkiller2/NullkillerTest.h"
 
 #include "lib/mapObjects/CGHeroInstance.h"
+#include "lib/mapObjects/MiscObjects.h"
 #include "lib/spells/CSpell.h"
 #include "lib/spells/ISpellMechanics.h"
 #include "lib/spells/adventure/DimensionDoorEffect.h"
@@ -84,4 +87,56 @@ TEST_F(Nullkiller2_Pathfinding_DimensionDoorPaths, landingsFromEveryWalkedTileAr
 		}
 	}
 	EXPECT_GT(checked, 0);
+}
+
+TEST_F(Nullkiller2_Pathfinding_DimensionDoorPaths, castCheckUsesCachedHeroStateAndMagicTerrain)
+{
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder
+		.size(MAP_SIZE, false)
+		.playerActive(PLAYER)
+		.terrainOverlay({25, 18, 0}, Obj::CURSED_GROUND1)
+		.hero({11, 18, 0}, HeroTypeID(0), PLAYER)
+		.heroGarrison({{CreatureID(27), 1}})
+		.heroPrimary(10, 10, 10, 50)
+		.heroSecondarySkills({{SecondarySkill::AIR_MAGIC, 3}})
+		.heroEquipped({{ArtifactPosition::SPELLBOOK, ArtifactID::SPELLBOOK}})
+		.heroSpells({DIMENSION_DOOR});
+	startWithMap(std::move(builder));
+	revealMap(PLAYER);
+
+	auto * hero = findHeroByOwner(PLAYER);
+	ASSERT_NE(hero, nullptr);
+	const auto * spell = DIMENSION_DOOR.toSpell();
+	hero->mana = hero->getSpellCost(spell);
+
+	const auto * patch = findAll<CGTerrainPatch>().front();
+	const int3 cursedTile = patch->anchorPos();
+	ASSERT_TRUE(patch->coveringAt(cursedTile));
+	ASSERT_TRUE(hero->isSpellLevelBlockedOn(spell, patch->getBattlefield()));
+
+	const auto gateway = makeGateway(PLAYER);
+	auto & ai = *gateway->nullkiller;
+	NK2AI::NullkillerTestAccess::prepareState(ai);
+	ASSERT_NE(ai.pathfinder->getStorage()->findDimensionDoorCapabilities(hero), nullptr);
+
+	NK2AI::HeroActor actor(hero, NK2AI::HeroRole::MAIN, 1, &ai);
+	NK2AI::AIPathNode source;
+	source.actor = &actor;
+
+	NK2AI::AIPathfinding::DimensionDoorActionParameters parameters;
+	parameters.usedSpell = DIMENSION_DOOR;
+	parameters.manaCost = hero->getSpellCost(spell);
+	parameters.plannedSourceMoveRemains = 500;
+	const int castsLimit = spell->getAdventureMechanics().getCastsLimit(hero, ai.cc->getMapSize());
+
+	source.coord = hero->visitablePos();
+	EXPECT_TRUE(NK2AI::AIPathfinding::DimensionDoorAction(parameters).canAct(&ai, &source));
+
+	source.coord = cursedTile;
+	EXPECT_FALSE(NK2AI::AIPathfinding::DimensionDoorAction(parameters).canAct(&ai, &source)) << "cursed ground blocks the spell level";
+
+	source.coord = hero->visitablePos();
+	parameters.plannedDimensionDoorCasts = castsLimit;
+	EXPECT_FALSE(NK2AI::AIPathfinding::DimensionDoorAction(parameters).canAct(&ai, &source)) << "all casts of the day are planned";
 }
