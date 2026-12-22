@@ -1,0 +1,41 @@
+{
+	// AI types. "base" contains every setting, difficulty entries contain only overrides of "base"
+	// see config/schemas/battleAISettings.json for descriptions of settings
+	// "base" is the strongest known play. More simulation turns make AI slower, but not stronger
+	// Battle AI of computer players
+	"enemy" : {
+		"base" : {
+			"useSpells" : true,
+			"simulationTurns" : 1
+		},
+		"pawn" : {},
+		"knight" : {},
+		"rook" : {},
+		"queen" : {},
+		"king" : {}
+	},
+	// Battle AI of neutral creatures
+	"neutral" : {
+		"base" : {
+			"useSpells" : true,
+			"simulationTurns" : 1
+		},
+		"pawn" : {},
+		"knight" : {},
+		"rook" : {},
+		"queen" : {},
+		"king" : {}
+	},
+	// Auto-combat of human players, at full strength on every difficulty
+	"autocombat" : {
+		"base" : {
+			"useSpells" : true,
+			"simulationTurns" : 1
+		},
+		"pawn" : {},
+		"knight" : {},
+		"rook" : {},
+		"queen" : {},
+		"king" : {}
+	}
+}

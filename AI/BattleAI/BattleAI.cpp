@@ -48,7 +48,7 @@ void logHexNumbers()
 #endif
 }
 
-void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB)
+void CBattleAI::setCallbacks(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB)
 {
 	env = ENV;
 	cb = CB;
@@ -57,10 +57,19 @@ void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::share
 	logHexNumbers();
 }
 
+void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB)
+{
+	setCallbacks(ENV, CB);
+	settings = BattleAISettings::load(playerID == PlayerColor::NEUTRAL ? "neutral" : "enemy", env->game()->getStartInfo()->difficulty);
+}
+
 void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB, AutocombatPreferences autocombatPreferences)
 {
-	initBattleInterface(ENV, CB);
+	setCallbacks(ENV, CB);
 	autobattlePreferences = autocombatPreferences;
+	settings = BattleAISettings::load("autocombat", env->game()->getStartInfo()->difficulty);
+	// for auto-combat this is set by the game option instead of the config
+	settings.useSpells = autocombatPreferences.enableSpellsUsage;
 }
 
 void CBattleAI::yourTacticPhase(const BattleID & battleID, int distance)
@@ -92,11 +101,6 @@ float CBattleAI::getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, Battl
 	}
 
 	return enemy == 0 ? 1.0f : static_cast<float>(our) / enemy;
-}
-
-int getSimulationTurnsCount(const StartInfo * startInfo)
-{
-	return startInfo->difficulty < 4 ? 2 : 10;
 }
 
 void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
@@ -133,12 +137,12 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 	BattleEvaluator evaluator(
 		env, cb, stack, playerID, battleID, state.side,
 		getStrengthRatio(cb->getBattle(battleID), state.side),
-		getSimulationTurnsCount(env->game()->getStartInfo()));
+		settings);
 
 	result = evaluator.selectStackAction(stack);
 
 	// re-evaluating spells after each cast is slow when hero has many casts per turn (e.g. from cheats)
-	if(autobattlePreferences.enableSpellsUsage && state.heroCastBeforeUnit != stack->unitId() && evaluator.canCastSpell())
+	if(settings.useSpells && state.heroCastBeforeUnit != stack->unitId() && evaluator.canCastSpell())
 	{
 		auto spelCasted = evaluator.attemptCastingSpell(stack);
 

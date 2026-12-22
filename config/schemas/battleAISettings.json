@@ -1,0 +1,19 @@
+{
+	"type" : "object",
+	"$schema" : "http://json-schema.org/draft-04/schema",
+	"title" : "BattleAI settings format",
+	"description" : "Settings of BattleAI for one type of AI at one difficulty",
+	"additionalProperties" : false,
+	"required" : [ "useSpells", "simulationTurns" ],
+	"properties" : {
+		"useSpells" : {
+			"type" : "boolean",
+			"description" : "Whether hero casts spells. Ignored for auto-combat, where the game option is used instead"
+		},
+		"simulationTurns" : {
+			"type" : "number",
+			"minimum" : 1,
+			"description" : "Rounds of combat simulated to evaluate an attack"
+		}
+	}
+}

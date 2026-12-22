@@ -757,11 +757,11 @@ BattleScore BattleExchangeEvaluator::calculateExchange(
 
 	std::set<uint32_t> blockedShooters;
 
-	int totalTurnsCount = simulationTurnsCount >= turn + turnOrder.size()
-		? simulationTurnsCount
+	int totalTurnsCount = settings.simulationTurns >= turn + turnOrder.size()
+		? settings.simulationTurns
 		: turn + turnOrder.size();
 
-	for(int exchangeTurn = 0; exchangeTurn < simulationTurnsCount; exchangeTurn++)
+	for(int exchangeTurn = 0; exchangeTurn < settings.simulationTurns; exchangeTurn++)
 	{
 		bool isMovingTurm = exchangeTurn < turn;
 		int queueTurn = exchangeTurn >= exchangeUnits.units.size()
@@ -926,9 +926,9 @@ BattleScore BattleExchangeEvaluator::calculateExchange(
 
 	auto score = v.getScore();
 
-	if(simulationTurnsCount < totalTurnsCount)
+	if(settings.simulationTurns < totalTurnsCount)
 	{
-		float scalingRatio = simulationTurnsCount / static_cast<float>(totalTurnsCount);
+		float scalingRatio = settings.simulationTurns / static_cast<float>(totalTurnsCount);
 
 		score.enemyDamageReduce *= scalingRatio;
 		score.ourDamageReduce *= scalingRatio;

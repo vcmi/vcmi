@@ -13,6 +13,7 @@
 #include "PossibleSpellcast.h"
 #include "PotentialTargets.h"
 #include "TacticsHandler.h"
+#include "BattleAISettings.h"
 
 class CSpell;
 
@@ -66,6 +67,8 @@ class CBattleAI : public CBattleGameInterface
 	std::shared_ptr<Environment> env;
 	std::map<BattleID, BattleState> battles;
 
+	void setCallbacks(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB);
+
 public:
 	CBattleAI();
 	~CBattleAI();
@@ -85,5 +88,6 @@ public:
 	void actionFinished(const BattleID & battleID, const BattleAction & action) override;
 	void battleEnd(const BattleID & battleID, const BattleResult * br, QuestionID queryID) override;
 	AutocombatPreferences autobattlePreferences = AutocombatPreferences();
+	BattleAISettings settings;
 	static float getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side);
 };
