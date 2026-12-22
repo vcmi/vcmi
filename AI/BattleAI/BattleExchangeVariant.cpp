@@ -991,10 +991,8 @@ battle::Units ReachabilityMapCache::computeOneTurnReachableUnits(std::shared_ptr
 			auto unitSpeed = unit->getMovementRange(turn);
 			auto radius = unitSpeed * (turn + 1);
 
-			auto reachabilityIter = unitReachabilityMap.find(unit->unitId());
-			assert(reachabilityIter != unitReachabilityMap.end()); // missing updateReachabilityMap call?
-
-			ReachabilityInfo unitReachability = reachabilityIter != unitReachabilityMap.end() ? reachabilityIter->second : turnBattle.getReachability(unit);
+			// filled for every unit in turnOrder by update()
+			const ReachabilityInfo & unitReachability = unitReachabilityMap.at(unit->unitId());
 
 			bool reachable = unitReachability.distances.at(hex.toInt()) <= radius;
 
@@ -1081,7 +1079,7 @@ bool BattleExchangeEvaluator::checkPositionBlocksOurStacks(const HypotheticBattl
 
 				if(!reachable)
 				{
-					auto reachableUnits = getOneTurnReachableUnits(0, hex);
+					const auto & reachableUnits = getOneTurnReachableUnits(0, hex);
 					if (std::count(reachableUnits.begin(), reachableUnits.end(), unit) > 1)
 						blockingScore += ratio * (enemyUnit ? BLOCKING_OWN_ATTACK_PENALTY : BLOCKING_OWN_MOVE_PENALTY);
 				}
