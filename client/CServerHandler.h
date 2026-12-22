@@ -270,7 +270,8 @@ public:
 	/// Returns file to select in the list after a reload of game library, empty if there is none or it was already taken
 	std::string takeFileToSelectAfterReload();
 	bool validateGameStart(bool allowOnlyAI = false) const;
-	void debugStartTest(std::string filename, bool save = false);
+	/// Starts a map or a saved game directly, skipping main menu and lobby
+	void startWithoutLobby(std::string filename, bool save);
 
 	void startGameplay(std::shared_ptr<CGameState> gameState);
 	void quickLoadGame() const;

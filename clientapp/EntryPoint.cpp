@@ -173,6 +173,7 @@ int main(int argc, char * argv[])
 		("version,v", "display version information and exit")
 		("testmap", po::value<std::string>(), "")
 		("testsave", po::value<std::string>(), "")
+		("resume", po::value<std::string>(), "load given saved game, skipping main menu and lobby")
 		("logLocation", po::value<std::string>(), "new location for log files")
 		("spectate,s", "enable spectator interface for AI-only games, implies --onlyAI")
 		("spectate-ignore-hero", "wont follow heroes on adventure map")
@@ -446,13 +447,17 @@ int main(int argc, char * argv[])
 		{
 			session["testmap"].String() = vm["testmap"].as<std::string>();
 			session["onlyai"].Bool() = true;
-			GAME->server().debugStartTest(session["testmap"].String(), false);
+			GAME->server().startWithoutLobby(session["testmap"].String(), false);
 		}
 		else if(vm.count("testsave"))
 		{
 			session["testsave"].String() = vm["testsave"].as<std::string>();
 			session["onlyai"].Bool() = true;
-			GAME->server().debugStartTest(session["testsave"].String(), true);
+			GAME->server().startWithoutLobby(session["testsave"].String(), true);
+		}
+		else if(vm.count("resume"))
+		{
+			GAME->server().startWithoutLobby(vm["resume"].as<std::string>(), true);
 		}
 		else if (!settings["session"]["headless"].Bool())
 		{

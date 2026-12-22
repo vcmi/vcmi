@@ -1092,9 +1092,9 @@ ELoadMode CServerHandler::getLoadMode()
 	return loadMode;
 }
 
-void CServerHandler::debugStartTest(std::string filename, bool save)
+void CServerHandler::startWithoutLobby(std::string filename, bool save)
 {
-	logGlobal->info("Starting debug test with file: %s", filename);
+	logGlobal->info("Starting without lobby from file: %s", filename);
 	ScenarioSelection selection;
 	selection.fileURI = filename;
 	if(save)
