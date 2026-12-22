@@ -17,17 +17,11 @@
 
 #include "../../lib/VCMIDirs.h"
 #include "../../lib/filesystem/CZipSaver.h"
-#include "../../lib/json/JsonNode.h"
 #include "../../lib/filesystem/Filesystem.h"
 
 static void addLastSaveToArchiveIfAvailable(CZipSaver & saver)
 {
-	const auto confName = JsonPath::builtin("config/serverSettings.json");
-	const auto * userConfigs = CResourceHandler::get("config");
-	if(!userConfigs->existsResource(confName))
-		return;
-	const JsonNode json(confName, *userConfigs);
-	const auto lastSavePath = json["lastSaves"]["newest"].String();
+	const auto lastSavePath = Helper::getNewestSave();
 	if(lastSavePath.empty())
 		return;
 
