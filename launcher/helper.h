@@ -29,6 +29,7 @@ namespace Helper
 	void allowGamepadStart(bool isEnabled);
 	void openPhysicalKeyboardSettings();
 	bool hasPhysicalKeyboardSettings();
+	bool hasTouchscreen();
 	bool canUseFolderPicker();
 	void nativeFolderPicker(QWidget *parent, std::function<void(QString)>&& cb);
 	QStringList findFilesForCopy(const QString &treeUri);

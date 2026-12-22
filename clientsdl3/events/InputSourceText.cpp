@@ -16,6 +16,11 @@
 #include "../render/IScreenHandler.h"
 #include "../render/SDL_Extensions.h"
 
+#ifdef VCMI_WINDOWS
+#include "InputHandler.h"
+#include "../../win/WindowsTouchKeyboard.h"
+#endif
+
 #include "lib/Rect.h"
 
 #include <SDL3/SDL_events.h>
@@ -70,6 +75,11 @@ void InputSourceText::startTextInput(const Rect & whereInput, bool numbersOnly)
 		{
 			SDL_StartTextInput(window);
 		}
+
+#ifdef VCMI_WINDOWS
+		if(ENGINE->input().inputModeUsesGestures())
+			WindowsTouchKeyboard::show();
+#endif
 	});
 }
 
@@ -83,5 +93,9 @@ void InputSourceText::stopTextInput()
 		{
 			SDL_StopTextInput(window);
 		}
+
+#ifdef VCMI_WINDOWS
+		WindowsTouchKeyboard::hide();
+#endif
 	});
 }

@@ -110,7 +110,7 @@ public:
 	/// Moves cursor to a specified position
 	void setCursorPosition(const Point & position);
 
-	/// Initiates text input in selected area, potentially creating IME popup (mobile systems only at the moment)
+	/// Initiates text input in selected area, potentially creating an IME or on-screen keyboard popup
 	/// If numbersOnly is set, on-screen keyboards will be hinted to show a numeric layout
 	void startTextInput(const Rect & where, bool numbersOnly = false);
 
