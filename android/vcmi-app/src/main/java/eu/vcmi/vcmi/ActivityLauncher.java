@@ -185,7 +185,7 @@ public class ActivityLauncher extends ActivityLauncherBase
     {
         if (event.getAction() == KeyEvent.ACTION_DOWN && isGamepadStartButton(event))
         {
-            onLaunchGameBtnPressed();
+            onLaunchGameBtnPressed("");
             return true;
         }
 
@@ -209,10 +209,12 @@ public class ActivityLauncher extends ActivityLauncherBase
         return keyCode == KeyEvent.KEYCODE_BUTTON_A || keyCode == KeyEvent.KEYCODE_BUTTON_START;
     }
 
-    public void onLaunchGameBtnPressed()
+    public void onLaunchGameBtnPressed(final String args)
     {
         gameStarted = true;
-        startActivity(new Intent(ActivityLauncher.this, VcmiSDLActivity.class));
+        final Intent intent = new Intent(ActivityLauncher.this, VcmiSDLActivity.class);
+        intent.putExtra(VcmiSDLActivity.EXTRA_ARGUMENTS, args);
+        startActivity(intent);
     }
 
     public void openMapEditor()

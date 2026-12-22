@@ -25,6 +25,7 @@ import eu.vcmi.vcmi.util.Notifications;
 public class VcmiSDLActivity extends SDLActivity
 {
     protected static final int COMMAND_USER = 0x8000;
+    public static final String EXTRA_ARGUMENTS = "eu.vcmi.vcmi.arguments";
 
     private static final long INPUT_FOCUS_RETRY_DELAY_MS = 200;
     private static final int INPUT_FOCUS_RETRY_COUNT = 4;
@@ -85,6 +86,13 @@ public class VcmiSDLActivity extends SDLActivity
     }
 
     @Override
+    protected String[] getArguments()
+    {
+        final String args = getIntent().getStringExtra(EXTRA_ARGUMENTS);
+        return args == null || args.isEmpty() ? new String[0] : args.split("\n");
+    }
+
+    @Override
     protected void onNewIntent(final Intent intent)
     {
         Log.i(this, "Got new intent with action " + intent.getAction());
@@ -93,6 +101,10 @@ public class VcmiSDLActivity extends SDLActivity
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
+        // intent is preserved when Android restarts a killed process, and its save may be outdated by then
+        if (savedInstanceState != null)
+            getIntent().removeExtra(EXTRA_ARGUMENTS);
+
         super.onCreate(savedInstanceState);
 
         final View outerLayout = getLayoutInflater().inflate(R.layout.activity_game, null, false);
