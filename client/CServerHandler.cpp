@@ -164,17 +164,20 @@ void CServerHandler::reloadLibrary(const LobbyReloadMods & pack)
 		if(serverRunner)
 			serverRunner->onLibraryReloaded(success);
 
-		// reload has closed all windows
-		showMainMenu();
-
-		if(success || (serverRunner && serverRunner->sharesLibrary()))
+		// without lobby, the game is started on the next LobbyUpdateState
+		if(!success || !startingWithoutLobby)
 		{
-			// new lobby screen loads its list on the first state, as for a client that has just connected
-			hostClientId = GameConnectionID::INVALID;
-			openLobbyScreen();
+			showMainMenu(); // all windows are closed by reload
+
+			if(!startingWithoutLobby && (success || (serverRunner && serverRunner->sharesLibrary())))
+			{
+				// list of the new lobby screen is loaded on the first state
+				hostClientId = GameConnectionID::INVALID;
+				openLobbyScreen();
+			}
+			else
+				sendClientDisconnecting(); // no lobby to reopen, or library of the server process is already replaced
 		}
-		else
-			sendClientDisconnecting(); // server has its new library, so the lobby can not continue with the previous one
 		libraryReloadWait.setFree();
 	};
 
@@ -232,6 +235,7 @@ void CServerHandler::resetStateForLobby(EStartMode mode, ESelectionScreen screen
 	loadMode = ELoadMode::NONE;
 	scenarioToStart.reset();
 	startingWithoutLobby = false;
+	fileToSelectAfterReload.clear(); // not taken if the game was started without lobby
 	campaignToStart.reset();
 	// si is replaced below - texts of the previous lobby must not shadow those of the next one
 	lobbyTextOverlays.clear();
