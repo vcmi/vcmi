@@ -13,6 +13,8 @@
 #include "../../lib/battle/actions/AutomaticActions.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
 
+#include <tbb/parallel_for.h>
+
 PotentialTargets::PotentialTargets(
 	const battle::Unit * attacker,
 	const DamageCache & damageCache,
@@ -52,50 +54,69 @@ PotentialTargets::PotentialTargets(
 		return unit->isValidTarget() && !unit->isInvincible() && unit->unitId() != attackerInfo->unitId();
 	});
 
+	struct Candidate
+	{
+		const battle::Unit * defender;
+		bool shooting;
+		BattleHex hex;
+		std::optional<AttackPossibility> attack;
+	};
+
+	std::vector<Candidate> candidates;
+	// defenders that are unreachable unless one of their candidates is a valid attack
+	std::vector<const battle::Unit *> meleeDefenders;
+
 	for(auto defender : aliveUnits)
 	{
 		if(!isBerserk && !state->battleMatchOwner(attackerInfo, defender))
 			continue;
 
-		auto GenerateAttackInfo = [&](bool shooting, const BattleHex & hex) -> AttackPossibility
-		{
-			int distance = hex.isValid() ? reachability.distances[hex.toInt()] : 0;
-			auto bai = BattleAttackInfo(attackerInfo, defender, distance, shooting);
-
-			return AttackPossibility::evaluate(bai, hex, damageCache, state);
-		};
-
 		if(isBerserk)
 		{
 			if (berserkTarget && defender->unitId() == berserkTarget->unitId())
-			{
-				possibleAttacks.push_back(GenerateAttackInfo(berserkShoots, berserkAttackFrom));
-			}
+				candidates.push_back({defender, berserkShoots, berserkAttackFrom, std::nullopt});
 			else
-			{
 				unreachableEnemies.push_back(defender);
-			}
 		}
 		else if(state->battleCanShoot(attackerInfo, defender->getPosition()))
 		{
-			possibleAttacks.push_back(GenerateAttackInfo(true, BattleHex::INVALID));
+			candidates.push_back({defender, true, BattleHex::INVALID, std::nullopt});
 		}
 		else
 		{
+			meleeDefenders.push_back(defender);
+
 			// a blocked war machine, e.g. Ballista, can neither shoot nor fight in melee
 			for(const BattleHex & hex : avHexes)
 			{
-				if(!attackerInfo->isMeleeAttacker() || !state->isMeleeAttackPossible(attackerInfo, defender, hex))
-					continue;
-
-				auto bai = GenerateAttackInfo(false, hex);
-				if(!bai.affectedUnits.empty())
-					possibleAttacks.push_back(bai);
+				if(attackerInfo->isMeleeAttacker() && state->isMeleeAttackPossible(attackerInfo, defender, hex))
+					candidates.push_back({defender, false, hex, std::nullopt});
 			}
-
-			if(!vstd::contains_if(possibleAttacks, [=](const AttackPossibility & pa) { return pa.attack.defender->unitId() == defender->unitId(); }))
-				unreachableEnemies.push_back(defender);
 		}
+	}
+
+	// parallel, since each evaluation runs the damage script several times
+	tbb::parallel_for(size_t(0), candidates.size(), [&](size_t i)
+	{
+		auto & candidate = candidates[i];
+		int distance = candidate.hex.isValid() ? reachability.distances[candidate.hex.toInt()] : 0;
+		auto bai = BattleAttackInfo(attackerInfo, candidate.defender, distance, candidate.shooting);
+
+		candidate.attack = AttackPossibility::evaluate(bai, candidate.hex, damageCache, state);
+	});
+
+	for(auto & candidate : candidates)
+	{
+		if(!candidate.shooting && !isBerserk && candidate.attack->affectedUnits.empty())
+			continue;
+
+		possibleAttacks.push_back(std::move(*candidate.attack));
+	}
+
+	for(auto defender : meleeDefenders)
+	{
+		if(!vstd::contains_if(possibleAttacks, [=](const AttackPossibility & pa) { return pa.attack.defender->unitId() == defender->unitId(); }))
+			unreachableEnemies.push_back(defender);
 	}
 
 	std::ranges::sort(possibleAttacks, [](const AttackPossibility & lhs, const AttackPossibility & rhs) -> bool
