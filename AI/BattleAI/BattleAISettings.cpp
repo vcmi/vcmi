@@ -34,5 +34,6 @@ BattleAISettings BattleAISettings::load(const std::string & aiType, int difficul
 	BattleAISettings result;
 	result.useSpells = node["useSpells"].Bool();
 	result.simulationTurns = node["simulationTurns"].Integer();
+	result.spellCastChance = node["spellCastChance"].Integer();
 	return result;
 }

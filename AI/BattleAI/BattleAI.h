@@ -60,6 +60,9 @@ class CBattleAI : public CBattleGameInterface
 		/// Unit that was active when hero cast a spell, which is then activated again
 		std::optional<uint32_t> heroCastBeforeUnit;
 		bool heroCanBreachWalls = false;
+		/// Round for which castingAllowed was rolled
+		std::optional<int> castingRolledRound;
+		bool castingAllowed = false;
 		std::unique_ptr<TacticsHandler> tacticsHandler;
 	};
 
@@ -68,6 +71,7 @@ class CBattleAI : public CBattleGameInterface
 	std::map<BattleID, BattleState> battles;
 
 	void setCallbacks(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB);
+	bool shouldConsiderCasting(BattleState & state, int round) const;
 
 public:
 	CBattleAI();

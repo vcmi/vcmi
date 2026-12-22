@@ -6,10 +6,11 @@
 	"enemy" : {
 		"base" : {
 			"useSpells" : true,
-			"simulationTurns" : 1
+			"simulationTurns" : 1,
+			"spellCastChance" : 100
 		},
-		"pawn" : {},
-		"knight" : {},
+		"pawn" : { "spellCastChance" : 25 },
+		"knight" : { "spellCastChance" : 60 },
 		"rook" : {},
 		"queen" : {},
 		"king" : {}
@@ -18,10 +19,11 @@
 	"neutral" : {
 		"base" : {
 			"useSpells" : true,
-			"simulationTurns" : 1
+			"simulationTurns" : 1,
+			"spellCastChance" : 100
 		},
-		"pawn" : {},
-		"knight" : {},
+		"pawn" : { "spellCastChance" : 25 },
+		"knight" : { "spellCastChance" : 60 },
 		"rook" : {},
 		"queen" : {},
 		"king" : {}
@@ -30,7 +32,8 @@
 	"autocombat" : {
 		"base" : {
 			"useSpells" : true,
-			"simulationTurns" : 1
+			"simulationTurns" : 1,
+			"spellCastChance" : 100
 		},
 		"pawn" : {},
 		"knight" : {},

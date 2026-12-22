@@ -18,3 +18,30 @@ TEST(BattleAISettingsTest, DifficultiesInheritBaseOfTheirType)
 		for(int difficulty = 0; difficulty < 5; ++difficulty)
 			EXPECT_EQ(BattleAISettings::load(type, difficulty).simulationTurns, 1) << type << " " << difficulty;
 }
+
+TEST(BattleAISettingsTest, FullStrengthFromRookAndInAutocombat)
+{
+	for(const std::string type : {"enemy", "neutral"})
+	{
+		const auto pawn = BattleAISettings::load(type, 0);
+		const auto knight = BattleAISettings::load(type, 1);
+		EXPECT_LT(pawn.spellCastChance, knight.spellCastChance) << type;
+		EXPECT_LT(knight.spellCastChance, 100) << type;
+	}
+
+	const auto expectFullStrength = [](const std::string & type, int difficulty)
+	{
+		const auto settings = BattleAISettings::load(type, difficulty);
+		EXPECT_EQ(settings.spellCastChance, 100) << type << " " << difficulty;
+	};
+
+	for(int difficulty = 0; difficulty < 5; ++difficulty)
+	{
+		expectFullStrength("autocombat", difficulty);
+		if(difficulty >= 2)
+		{
+			expectFullStrength("enemy", difficulty);
+			expectFullStrength("neutral", difficulty);
+		}
+	}
+}
