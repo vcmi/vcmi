@@ -235,6 +235,23 @@ EvaluationResult BattleExchangeEvaluator::findBestTarget(
 {
 	EvaluationResult result(targets.bestAction());
 
+	// scored in parallel, but compared in order to keep tie-breaking deterministic
+	auto scoreAttacks = [&](std::shared_ptr<HypotheticBattle> state)
+	{
+		// attacks that are not scored are never selected
+		std::vector<float> scores(targets.possibleAttacks.size(), std::numeric_limits<float>::lowest());
+
+		tbb::parallel_for(size_t(0), scores.size(), [&](size_t i)
+		{
+			const auto & ap = targets.possibleAttacks[i];
+
+			if(!siegeDefense || hb->battleIsInsideWalls(ap.from))
+				scores[i] = evaluateExchange(ap, 0, targets, damageCache, state);
+		});
+
+		return scores;
+	};
+
 	if(!activeStack->waited() && !activeStack->acquireState()->hadMorale)
 	{
 #if BATTLE_TRACE_LEVEL>=1
@@ -247,17 +264,14 @@ EvaluationResult BattleExchangeEvaluator::findBestTarget(
 
 		updateReachabilityMap(hbWaited);
 
-		for(auto & ap : targets.possibleAttacks)
+		const auto waitedScores = scoreAttacks(hbWaited);
+
+		for(size_t i = 0; i < waitedScores.size(); ++i)
 		{
-			if (siegeDefense && !hb->battleIsInsideWalls(ap.from))
-				continue;
-
-			float score = evaluateExchange(ap, 0, targets, damageCache, hbWaited);
-
-			if(score > result.score)
+			if(waitedScores[i] > result.score)
 			{
-				result.score = score;
-				result.bestAttack = ap;
+				result.score = waitedScores[i];
+				result.bestAttack = targets.possibleAttacks[i];
 				result.wait = true;
 
 #if BATTLE_TRACE_LEVEL >= 1
@@ -282,18 +296,17 @@ EvaluationResult BattleExchangeEvaluator::findBestTarget(
 			return result; // lets wait
 	}
 
-	for(auto & ap : targets.possibleAttacks)
-	{
-		if (siegeDefense && !hb->battleIsInsideWalls(ap.from))
-			continue;
+	const auto normalScores = scoreAttacks(hb);
 
-		float score = evaluateExchange(ap, 0, targets, damageCache, hb);
+	for(size_t i = 0; i < normalScores.size(); ++i)
+	{
+		const float score = normalScores[i];
 		bool sameScoreButWaited = vstd::isAlmostEqual(score, result.score) && result.wait;
 
 		if(score > result.score || sameScoreButWaited)
 		{
 			result.score = score;
-			result.bestAttack = ap;
+			result.bestAttack = targets.possibleAttacks[i];
 			result.wait = false;
 
 #if BATTLE_TRACE_LEVEL >= 1
@@ -364,6 +377,18 @@ MoveTarget BattleExchangeEvaluator::findMoveTowardsUnreachable(
 	auto dists = getReachabilityWithEnemyBypass(activeStack, damageCache, hb);
 	auto flying = activeStack->hasBonusOfType(BonusType::FLYING);
 
+	struct Candidate
+	{
+		const battle::Unit * enemy;
+		BattleHex hex;
+		int turnsToReach;
+		float multiplier;
+		std::optional<AttackPossibility> attack;
+		BattleScore score;
+	};
+
+	std::vector<Candidate> candidates;
+
 	for(const battle::Unit * enemy : targets.unreachableEnemies)
 	{
 		logAi->trace(
@@ -410,83 +435,94 @@ MoveTarget BattleExchangeEvaluator::findMoveTowardsUnreachable(
 
 		for(auto & hex : hexes)
 		{
-			if (!dists.isReachable(hex))
-				continue;
-			// FIXME: provide distance info for Jousting bonus
-			auto bai = BattleAttackInfo(activeStack, enemy, 0, cb->battleCanShoot(activeStack));
-			auto attack = AttackPossibility::evaluate(bai, hex, damageCache, hb);
+			if (dists.isReachable(hex))
+				candidates.push_back(Candidate{enemy, hex, static_cast<int>(turnsToReach), multiplier, std::nullopt, BattleScore()});
+		}
+	}
 
-			attack.shootersBlockedDmg = 0; // we do not want to count on it, it is not for sure
+	// scored in parallel, but compared in order to keep tie-breaking deterministic
+	tbb::parallel_for(size_t(0), candidates.size(), [&](size_t i)
+	{
+		auto & candidate = candidates[i];
+		// FIXME: provide distance info for Jousting bonus
+		auto bai = BattleAttackInfo(activeStack, candidate.enemy, 0, cb->battleCanShoot(activeStack));
+		candidate.attack = AttackPossibility::evaluate(bai, candidate.hex, damageCache, hb);
+		candidate.attack->shootersBlockedDmg = 0; // shooters may move before the attack
+		candidate.score = calculateExchange(*candidate.attack, candidate.turnsToReach, targets, damageCache, hb);
+		candidate.score.enemyDamageReduce *= candidate.multiplier;
+	});
 
-			auto score = calculateExchange(attack, turnsToReach, targets, damageCache, hb);
-
-			score.enemyDamageReduce *= multiplier;
+	for(const auto & candidate : candidates)
+	{
+		const battle::Unit * enemy = candidate.enemy;
+		const BattleHex & hex = candidate.hex;
+		const auto & attack = *candidate.attack;
+		const auto & score = candidate.score;
+		const auto turnsToReach = candidate.turnsToReach;
 
 #if BATTLE_TRACE_LEVEL >= 1
-			logAi->trace("Multiplier: %f, turns: %d, current score %f, new score %f", multiplier, turnsToReach, result.score, scoreValue(score));
+		logAi->trace("Multiplier: %f, turns: %d, current score %f, new score %f", candidate.multiplier, turnsToReach, result.score, scoreValue(score));
+#endif
+		if(result.score < scoreValue(score)
+			|| (result.turnsToReach > turnsToReach && vstd::isAlmostEqual(result.score, scoreValue(score))))
+		{
+			result.score = scoreValue(score);
+			result.positions.clear();
+
+#if BATTLE_TRACE_LEVEL >= 1
+			logAi->trace("New high score");
 #endif
 
-			if(result.score < scoreValue(score)
-				|| (result.turnsToReach > turnsToReach && vstd::isAlmostEqual(result.score, scoreValue(score))))
+			BattleHex enemyHex = hex;
+			while(!flying && dists.distances[enemyHex.toInt()] > speed && dists.predecessors.at(enemyHex.toInt()).isValid())
 			{
-				result.score = scoreValue(score);
-				result.positions.clear();
+				enemyHex = dists.predecessors.at(enemyHex.toInt());
 
-#if BATTLE_TRACE_LEVEL >= 1
-				logAi->trace("New high score");
-#endif
+				if(dists.accessibility[enemyHex.toInt()] == EAccessibility::ALIVE_STACK)
+				{
+					auto defenderToBypass = hb->battleGetUnitByPos(enemyHex);
+					assert(defenderToBypass != nullptr);
+					auto attackHex = dists.predecessors[enemyHex.toInt()];
 
-					BattleHex enemyHex = hex;
-					while(!flying && dists.distances[enemyHex.toInt()] > speed && dists.predecessors.at(enemyHex.toInt()).isValid())
+					if(defenderToBypass &&
+					   defenderToBypass != enemy &&
+					   vstd::contains(defenderToBypass->getAttackableHexes(activeStack), attackHex))
 					{
-						enemyHex = dists.predecessors.at(enemyHex.toInt());
+#if BATTLE_TRACE_LEVEL >= 1
+						logAi->trace("Found target to bypass at %d", enemyHex.toInt());
+#endif
 
-						if(dists.accessibility[enemyHex.toInt()] == EAccessibility::ALIVE_STACK)
+						auto baiBypass = BattleAttackInfo(activeStack, defenderToBypass, 0, cb->battleCanShoot(activeStack));
+						auto attackBypass = AttackPossibility::evaluate(baiBypass, attackHex, damageCache, hb);
+
+						auto adjacentStacks = getAdjacentUnits(enemy);
+
+						adjacentStacks.push_back(defenderToBypass);
+						vstd::removeDuplicates(adjacentStacks);
+
+						auto bypassScore = calculateExchange(
+							attackBypass,
+							dists.distances[attackHex.toInt()],
+							targets,
+							damageCache,
+							hb,
+							adjacentStacks);
+
+						if(scoreValue(bypassScore) > result.score)
 						{
-							auto defenderToBypass = hb->battleGetUnitByPos(enemyHex);
-							assert(defenderToBypass != nullptr);
-							auto attackHex = dists.predecessors[enemyHex.toInt()];
-							
-							if(defenderToBypass &&
-							   defenderToBypass != enemy &&
-							   vstd::contains(defenderToBypass->getAttackableHexes(activeStack), attackHex))
-							{
-#if BATTLE_TRACE_LEVEL >= 1
-								logAi->trace("Found target to bypass at %d", enemyHex.toInt());
-#endif
-								
-								auto baiBypass = BattleAttackInfo(activeStack, defenderToBypass, 0, cb->battleCanShoot(activeStack));
-								auto attackBypass = AttackPossibility::evaluate(baiBypass, attackHex, damageCache, hb);
-
-								auto adjacentStacks = getAdjacentUnits(enemy);
-
-								adjacentStacks.push_back(defenderToBypass);
-								vstd::removeDuplicates(adjacentStacks);
-
-								auto bypassScore = calculateExchange(
-									attackBypass,
-									dists.distances[attackHex.toInt()],
-									targets,
-									damageCache,
-									hb,
-									adjacentStacks);
-
-								if(scoreValue(bypassScore) > result.score)
-								{
-									result.score = scoreValue(bypassScore);
+							result.score = scoreValue(bypassScore);
 
 #if BATTLE_TRACE_LEVEL >= 1
-									logAi->trace("New high score after bypass %f", scoreValue(bypassScore));
+							logAi->trace("New high score after bypass %f", scoreValue(bypassScore));
 #endif
-								}
-							}
 						}
 					}
-
-				result.positions.insert(enemyHex);
-				result.cachedAttack = attack;
-				result.turnsToReach = turnsToReach;
+				}
 			}
+
+			result.positions.insert(enemyHex);
+			result.cachedAttack = attack;
+			result.turnsToReach = turnsToReach;
 		}
 	}
 
