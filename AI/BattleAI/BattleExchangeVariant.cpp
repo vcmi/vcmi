@@ -1087,7 +1087,9 @@ bool BattleExchangeEvaluator::checkPositionBlocksOurStacks(const HypotheticBattl
 
 	auto activeUnitDamage = activeUnit->getMinDamage(hb.battleCanShoot(activeUnit)) * activeUnit->getCount();
 
-	for(int turn = 0; turn < turnOrder.size(); turn++)
+	const int checkedTurns = std::min<int>(turnOrder.size(), settings.blockingCheckTurns);
+
+	for(int turn = 0; turn < checkedTurns; turn++)
 	{
 		auto & turnQueue = turnOrder[turn];
 		HypotheticBattle turnBattle(env.get(), cb);

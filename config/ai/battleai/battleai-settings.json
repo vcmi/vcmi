@@ -9,12 +9,13 @@
 			"spellCastChance" : 100,
 			"topCasts" : 0,
 			"waitedAttacks" : -1,
-			"moveTowardsUnreachableWithAttack" : true
+			"moveTowardsUnreachableWithAttack" : true,
+			"blockingCheckTurns" : 2
 		},
-		"pawn" : { "spellCastChance" : 0, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false },
-		"knight" : { "spellCastChance" : 0, "topCasts" : 2, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false },
-		"rook" : { "spellCastChance" : 25, "topCasts" : 3, "waitedAttacks" : 3 },
-		"queen" : { "spellCastChance" : 50, "topCasts" : 3, "waitedAttacks" : 3 },
+		"pawn" : { "spellCastChance" : 0, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
+		"knight" : { "spellCastChance" : 0, "topCasts" : 2, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
+		"rook" : { "spellCastChance" : 25, "topCasts" : 3, "waitedAttacks" : 3, "blockingCheckTurns" : 1 },
+		"queen" : { "spellCastChance" : 50, "topCasts" : 3, "waitedAttacks" : 3, "blockingCheckTurns" : 1 },
 		"king" : { "simulationTurns" : 10 }
 	},
 	// Battle AI of neutral creatures
@@ -25,12 +26,13 @@
 			"spellCastChance" : 100,
 			"topCasts" : 0,
 			"waitedAttacks" : -1,
-			"moveTowardsUnreachableWithAttack" : true
+			"moveTowardsUnreachableWithAttack" : true,
+			"blockingCheckTurns" : 2
 		},
-		"pawn" : { "spellCastChance" : 0, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false },
-		"knight" : { "spellCastChance" : 0, "topCasts" : 2, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false },
-		"rook" : { "spellCastChance" : 25, "topCasts" : 3, "waitedAttacks" : 3 },
-		"queen" : { "spellCastChance" : 50, "topCasts" : 3, "waitedAttacks" : 3 },
+		"pawn" : { "spellCastChance" : 0, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
+		"knight" : { "spellCastChance" : 0, "topCasts" : 2, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
+		"rook" : { "spellCastChance" : 25, "topCasts" : 3, "waitedAttacks" : 3, "blockingCheckTurns" : 1 },
+		"queen" : { "spellCastChance" : 50, "topCasts" : 3, "waitedAttacks" : 3, "blockingCheckTurns" : 1 },
 		"king" : { "simulationTurns" : 10 }
 	},
 	// Auto-combat of human players
@@ -41,7 +43,8 @@
 			"spellCastChance" : 100,
 			"topCasts" : 0,
 			"waitedAttacks" : -1,
-			"moveTowardsUnreachableWithAttack" : true
+			"moveTowardsUnreachableWithAttack" : true,
+			"blockingCheckTurns" : 2
 		},
 		"pawn" : {},
 		"knight" : {},
