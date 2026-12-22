@@ -70,7 +70,8 @@ class CBattleAI : public CBattleGameInterface
 	std::map<BattleID, BattleState> battles;
 
 	void setCallbacks(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB);
-	bool shouldConsiderCasting(BattleState & state, int round) const;
+	void loadSettings(const std::string & aiType);
+	bool shouldConsiderCasting(BattleState & state, int round, const BattleAISettings & currentSettings) const;
 
 public:
 	CBattleAI();
@@ -92,5 +93,7 @@ public:
 	void battleEnd(const BattleID & battleID, const BattleResult * br, QuestionID queryID) override;
 	AutocombatPreferences autobattlePreferences = AutocombatPreferences();
 	BattleAISettings settings;
+	/// Settings of the lowest difficulty, used while our army is much stronger than the enemy one
+	BattleAISettings lopsidedBattleSettings;
 	static float getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side);
 };

@@ -4,7 +4,7 @@
 	"title" : "BattleAI settings format",
 	"description" : "Settings of BattleAI for one type of AI at one difficulty",
 	"additionalProperties" : false,
-	"required" : [ "useSpells", "simulationTurns", "spellCastChance", "topCasts", "waitedAttacks", "moveTowardsUnreachableWithAttack", "blockingCheckTurns", "recomputeAllDamageAfterCast" ],
+	"required" : [ "useSpells", "simulationTurns", "spellCastChance", "topCasts", "waitedAttacks", "moveTowardsUnreachableWithAttack", "blockingCheckTurns", "recomputeAllDamageAfterCast", "lopsidedStrengthRatio" ],
 	"properties" : {
 		"useSpells" : {
 			"type" : "boolean",
@@ -44,6 +44,11 @@
 		"recomputeAllDamageAfterCast" : {
 			"type" : "boolean",
 			"description" : "Whether damage between all units is estimated again for the battle after a simulated cast, and not only damage of units that the cast changed"
+		},
+		"lopsidedStrengthRatio" : {
+			"type" : "number",
+			"minimum" : 0,
+			"description" : "Ratio of strength of our army to the enemy one above which settings of the lowest difficulty are used. 0 disables it"
 		}
 	}
 }

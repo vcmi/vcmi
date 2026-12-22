@@ -61,16 +61,23 @@ void CBattleAI::setCallbacks(std::shared_ptr<Environment> ENV, std::shared_ptr<C
 void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB)
 {
 	setCallbacks(ENV, CB);
-	settings = BattleAISettings::load(playerID == PlayerColor::NEUTRAL ? "neutral" : "enemy", env->game()->getStartInfo()->difficulty);
+	loadSettings(playerID == PlayerColor::NEUTRAL ? "neutral" : "enemy");
 }
 
 void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB, AutocombatPreferences autocombatPreferences)
 {
 	setCallbacks(ENV, CB);
 	autobattlePreferences = autocombatPreferences;
-	settings = BattleAISettings::load("autocombat", env->game()->getStartInfo()->difficulty);
+	loadSettings("autocombat");
 	// for auto-combat this is set by the game option instead of the config
 	settings.useSpells = autocombatPreferences.enableSpellsUsage;
+	lopsidedBattleSettings.useSpells = autocombatPreferences.enableSpellsUsage;
+}
+
+void CBattleAI::loadSettings(const std::string & aiType)
+{
+	settings = BattleAISettings::load(aiType, env->game()->getStartInfo()->difficulty);
+	lopsidedBattleSettings = BattleAISettings::load(aiType, 0);
 }
 
 void CBattleAI::yourTacticPhase(const BattleID & battleID, int distance)
@@ -135,18 +142,22 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 	logAi->trace("Build evaluator and targets");
 #endif
 
+	const float strengthRatio = getStrengthRatio(cb->getBattle(battleID), state.side);
+	const bool lopsided = settings.lopsidedStrengthRatio > 0 && strengthRatio > settings.lopsidedStrengthRatio;
+	const auto & currentSettings = lopsided ? lopsidedBattleSettings : settings;
+
 	BattleEvaluator evaluator(
 		env, cb, stack, playerID, battleID, state.side,
-		getStrengthRatio(cb->getBattle(battleID), state.side),
-		settings);
+		strengthRatio,
+		currentSettings);
 
 	result = evaluator.selectStackAction(stack);
 
 	// re-evaluating spells after each cast is slow when hero has many casts per turn (e.g. from cheats)
-	if(settings.useSpells
+	if(currentSettings.useSpells
 		&& state.heroCastBeforeUnit != stack->unitId()
 		&& evaluator.canCastSpell()
-		&& shouldConsiderCasting(state, cb->getBattle(battleID)->battleGetRound()))
+		&& shouldConsiderCasting(state, cb->getBattle(battleID)->battleGetRound(), currentSettings))
 	{
 		auto spelCasted = evaluator.attemptCastingSpell(stack);
 
@@ -183,7 +194,7 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 	cb->battleMakeUnitAction(battleID, result);
 }
 
-bool CBattleAI::shouldConsiderCasting(BattleState & state, int round) const
+bool CBattleAI::shouldConsiderCasting(BattleState & state, int round, const BattleAISettings & currentSettings) const
 {
 	// always true once per round, otherwise the hero may never cast
 	if(state.spellsConsideredRound != round)
@@ -192,7 +203,7 @@ bool CBattleAI::shouldConsiderCasting(BattleState & state, int round) const
 		return true;
 	}
 
-	return CRandomGenerator::getDefault().nextInt(0, 99) < settings.spellCastChance;
+	return CRandomGenerator::getDefault().nextInt(0, 99) < currentSettings.spellCastChance;
 }
 
 BattleAction CBattleAI::useCatapult(const BattleID & battleID, const CStack * stack)

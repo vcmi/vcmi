@@ -11,7 +11,8 @@
 			"waitedAttacks" : -1,
 			"moveTowardsUnreachableWithAttack" : true,
 			"blockingCheckTurns" : 2,
-			"recomputeAllDamageAfterCast" : false
+			"recomputeAllDamageAfterCast" : false,
+			"lopsidedStrengthRatio" : 4
 		},
 		"pawn" : { "spellCastChance" : 0, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
 		"knight" : { "spellCastChance" : 0, "topCasts" : 2, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
@@ -29,7 +30,8 @@
 			"waitedAttacks" : -1,
 			"moveTowardsUnreachableWithAttack" : true,
 			"blockingCheckTurns" : 2,
-			"recomputeAllDamageAfterCast" : false
+			"recomputeAllDamageAfterCast" : false,
+			"lopsidedStrengthRatio" : 4
 		},
 		"pawn" : { "spellCastChance" : 0, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
 		"knight" : { "spellCastChance" : 0, "topCasts" : 2, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
@@ -47,7 +49,8 @@
 			"waitedAttacks" : -1,
 			"moveTowardsUnreachableWithAttack" : true,
 			"blockingCheckTurns" : 2,
-			"recomputeAllDamageAfterCast" : true
+			"recomputeAllDamageAfterCast" : true,
+			"lopsidedStrengthRatio" : 0
 		},
 		"pawn" : {},
 		"knight" : {},

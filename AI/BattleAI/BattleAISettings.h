@@ -28,6 +28,8 @@ struct BattleAISettings
 	int blockingCheckTurns = 2;
 	/// Whether damage between all units is estimated again after a simulated cast, and not only of units it changed
 	bool recomputeAllDamageAfterCast = true;
+	/// Strength of our army against the enemy one above which settings of the lowest difficulty are used, 0 disables it
+	double lopsidedStrengthRatio = 0;
 
 	/// Settings of given AI type ("enemy", "neutral" or "autocombat") for given game difficulty
 	static BattleAISettings load(const std::string & aiType, int difficulty);

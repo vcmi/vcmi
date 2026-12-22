@@ -35,4 +35,6 @@ TEST(BattleAISettingsTest, DifficultiesInheritBaseOfTheirType)
 	EXPECT_EQ(BattleAISettings::load("enemy", 2).blockingCheckTurns, 1);
 	EXPECT_TRUE(BattleAISettings::load("autocombat", 0).recomputeAllDamageAfterCast);
 	EXPECT_FALSE(BattleAISettings::load("enemy", 3).recomputeAllDamageAfterCast);
+	EXPECT_DOUBLE_EQ(BattleAISettings::load("enemy", 4).lopsidedStrengthRatio, 4);
+	EXPECT_DOUBLE_EQ(BattleAISettings::load("autocombat", 4).lopsidedStrengthRatio, 0);
 }
