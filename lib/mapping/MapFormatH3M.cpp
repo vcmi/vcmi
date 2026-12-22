@@ -1726,7 +1726,6 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readBank(const int3 & mapPositi
 		// index of guards preset. -1 = random, 0-4 = index of possible guards settings
 		int32_t guardsPresetIndex = reader->readInt32Checked(-1, 4);
 
-		//TODO: HotA
 		// presence of upgraded stack: -1 = random, 0 = never, 1 = always
 		int8_t upgradedStackPresence = reader->readInt8Checked(-1, 1);
 
@@ -1742,14 +1741,11 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readBank(const int3 & mapPositi
 		if(rewardable && guardsPresetIndex != -1)
 			rewardable->configuration.presetVariable("dice", "map", JsonNode(guardsPresetIndex));
 
-		if(upgradedStackPresence != -1 || !artifacts.empty())
-			logGlobal->warn(
-				"Map '%s': creature bank at %s settings %d %d are not implemented!",
-				mapName,
-				mapPosition.toString(),
-				int(upgradedStackPresence),
-				artifacts.size()
-			);
+		if(rewardable && upgradedStackPresence != -1)
+			rewardable->configuration.presetVariable("map", "upgradedStack", JsonNode(upgradedStackPresence == 1));
+
+		if(!artifacts.empty())
+			logGlobal->warn("Map '%s': creature bank at %s: custom artifacts are not implemented!", mapName, mapPosition.toString());
 	}
 
 	return object;

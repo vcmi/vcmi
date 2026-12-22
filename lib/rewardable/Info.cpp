@@ -208,7 +208,7 @@ void Rewardable::Info::configureReward(Rewardable::Configuration & object, IGame
 	reward.commanderBonuses = loadBonuses(source["commanderBonuses"], TextIdentifier(textIdentifier.get(), "commanderBonuses"));
 	reward.playerBonuses = loadBonuses(source["playerBonuses"], TextIdentifier(textIdentifier.get(), "playerBonuses"));
 
-	reward.guards = randomizer.loadCreatures(source["guards"], variables);
+	reward.guards = randomizer.loadCreatures(configureGuards(object, source["guards"]), variables);
 
 	reward.primary = randomizer.loadPrimaries(source["primary"], variables);
 	reward.secondary = randomizer.loadSecondaries(source["secondary"], variables);
@@ -251,6 +251,20 @@ void Rewardable::Info::configureReward(Rewardable::Configuration & object, IGame
 
 		reward.creaturesChange[from] = dest;
 	}
+}
+
+JsonNode Rewardable::Info::configureGuards(const Rewardable::Configuration & object, const JsonNode & guards) const
+{
+	const JsonNode & upgradedStack = object.getPresetVariable("map", "upgradedStack");
+	if (upgradedStack.isNull())
+		return guards;
+
+	JsonNode result = guards;
+	for (auto & guard : result.Vector())
+		if (!guard["upgradeChance"].isNull())
+			guard["upgradeChance"].Integer() = upgradedStack.Bool() ? 100 : 0;
+
+	return result;
 }
 
 void Rewardable::Info::configureResetInfo(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, Rewardable::ResetInfo & resetParameters, const JsonNode & source) const
