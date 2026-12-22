@@ -32,7 +32,6 @@ public:
 	DamageCache() : parent(nullptr) {}
 	DamageCache(DamageCache * parent) : parent(parent) {}
 
-	void cacheDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb);
 	/// Values missing from the cache are computed on every call, since the cache may be shared between threads
 	int64_t getDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const;
 	int64_t getObstacleDamage(const BattleHex & hex, const battle::Unit * defender) const;

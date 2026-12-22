@@ -20,6 +20,8 @@
 
 #include "../../lib/GameLibrary.h"
 
+#include <tbb/parallel_for.h>
+
 #include <vcmi/spells/Service.h>
 #include <vcmi/spells/Spell.h>
 
@@ -34,11 +36,6 @@ float DamageCache::computeDamagePerCreature(const battle::Unit * attacker, const
 	auto damage = averageDmg(hb->battleEstimateDamage(attacker, defender, 0).damage);
 
 	return static_cast<float>(damage) / attacker->getCount();
-}
-
-void DamageCache::cacheDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb)
-{
-	damageCache[attacker->unitId()][defender->unitId()] = computeDamagePerCreature(attacker, defender, hb);
 }
 
 void DamageCache::buildObstacleDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side)
@@ -128,31 +125,29 @@ void DamageCache::buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleS
 		for(auto stack : stacks)
 			unitValues[stack->unitId()] = LIBRARY->creh->getCombatValue().getAIValue(stack, facing.at(stack->unitSide()));
 
-	battle::Units ourUnits;
-	battle::Units enemyUnits;
+	std::vector<std::pair<const battle::Unit *, const battle::Unit *>> attacks;
 
-	for(auto stack : stacks)
+	for(auto attacker : stacks)
 	{
-		if(stack->unitSide() == side)
-			ourUnits.push_back(stack);
-		else
-			enemyUnits.push_back(stack);
-	}
-
-	for(auto ourUnit : ourUnits)
-	{
-		if(!ourUnit->alive())
-			continue;
-
-		for(auto enemyUnit : enemyUnits)
+		for(auto defender : stacks)
 		{
-			if(enemyUnit->alive())
-			{
-				cacheDamage(ourUnit, enemyUnit, hb);
-				cacheDamage(enemyUnit, ourUnit, hb);
-			}
+			// hypnotized units have opponents on both sides
+			const bool opposing = hb->battleMatchOwner(attacker, defender) || hb->battleMatchOwner(defender, attacker);
+
+			if(opposing)
+				attacks.emplace_back(attacker, defender);
 		}
 	}
+
+	// estimated in parallel, since each estimate runs the damage script
+	std::vector<float> damages(attacks.size());
+	tbb::parallel_for(size_t(0), attacks.size(), [&](size_t i)
+	{
+		damages[i] = computeDamagePerCreature(attacks[i].first, attacks[i].second, hb);
+	});
+
+	for(size_t i = 0; i < attacks.size(); ++i)
+		damageCache[attacks[i].first->unitId()][attacks[i].second->unitId()] = damages[i];
 }
 
 int64_t DamageCache::getDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const
