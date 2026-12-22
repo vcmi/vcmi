@@ -223,10 +223,12 @@ void StackWithBonuses::removeUnitBonus(const CSelector & selector)
 	for(auto b : *toRemove)
 		bonusesToRemove.insert(b);
 
-	vstd::erase_if(bonusesToAdd, [&](const Bonus & b){return selector(&b);});
-	vstd::erase_if(bonusesToUpdate, [&](const Bonus & b){return selector(&b);});
+	const auto erasedAdded = std::erase_if(bonusesToAdd, [&](const Bonus & b){return selector(&b);});
+	const auto erasedUpdated = std::erase_if(bonusesToUpdate, [&](const Bonus & b){return selector(&b);});
 
-	treeVersionLocal++;
+	// called after every simulated attack, and changing the version invalidates cached bonus values
+	if(!toRemove->empty() || erasedAdded || erasedUpdated)
+		treeVersionLocal++;
 }
 
 std::string StackWithBonuses::getDescription() const
