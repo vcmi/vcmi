@@ -18,6 +18,8 @@ struct BattleAISettings
 	int simulationTurns = 2;
 	/// Chance in percent to consider casting on a turn of our unit after the first one in a round
 	int spellCastChance = 100;
+	/// Casts with the best direct effect that are evaluated with the following action of the active unit, 0 for all
+	size_t topCasts = 0;
 
 	/// Settings of given AI type ("enemy", "neutral" or "autocombat") for given game difficulty
 	static BattleAISettings load(const std::string & aiType, int difficulty);

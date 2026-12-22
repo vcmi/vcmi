@@ -881,189 +881,210 @@ bool BattleEvaluator::attemptCastingSpell(const CStack * activeStack)
 
 	CStopWatch timer;
 
+	auto forEachCast = [](size_t count, const std::function<void(size_t)> & body)
+	{
 #if BATTLE_TRACE_LEVEL >= 1
-	tbb::blocked_range<size_t> r(0, possibleCasts.size());
+		for(size_t i = 0; i < count; ++i)
+			body(i);
 #else
-	tbb::parallel_for(tbb::blocked_range<size_t>(0, possibleCasts.size()), [&](const tbb::blocked_range<size_t> & r)
+		tbb::parallel_for(size_t(0), count, body);
+#endif
+	};
+
+	struct CastEvaluation
+	{
+		std::shared_ptr<HypotheticBattle> state;
+		bool needFullEval = false;
+		/// Value of direct effects of the cast, without the following action of the active unit
+		float directScore = 0;
+	};
+
+	std::vector<CastEvaluation> evaluations(possibleCasts.size());
+
+	forEachCast(possibleCasts.size(), [&](size_t i)
+	{
+		auto & ps = possibleCasts[i];
+		auto & evaluation = evaluations[i];
+
+#if BATTLE_TRACE_LEVEL >= 1
+		if(ps.dest.empty())
+			logAi->trace("Evaluating %s", ps.spell->getNameTranslated());
+		else
 		{
+			auto psFirst = ps.dest.front();
+			auto strWhere = psFirst.unitValue ? psFirst.unitValue->getDescription() : std::to_string(psFirst.hexValue.toInt());
+
+			logAi->trace("Evaluating %s at %s", ps.spell->getNameTranslated(), strWhere);
+		}
 #endif
-			for(auto i = r.begin(); i != r.end(); i++)
+
+		auto state = std::make_shared<HypotheticBattle>(env.get(), cb->getBattle(battleID));
+		evaluation.state = state;
+
+		spells::BattleCast cast(state.get(), hero, spells::Mode::HERO, ps.spell);
+		cast.castEval(state->getServerCallback(), ps.dest);
+
+		const auto allUnits = state->battleGetUnitsIf([](const battle::Unit * u) -> bool { return u->isValidTarget(true); });
+
+		evaluation.needFullEval = vstd::contains_if(allUnits, [&](const battle::Unit * u) -> bool
 			{
-				auto & ps = possibleCasts[i];
+				auto original = cb->getBattle(battleID)->battleGetUnitByID(u->unitId());
+				return  !original || u->getMovementRange() != original->getMovementRange();
+			});
 
-#if BATTLE_TRACE_LEVEL >= 1
-				if(ps.dest.empty())
-					logAi->trace("Evaluating %s", ps.spell->getNameTranslated());
-				else
+		float damageToHostilesScore = 0;
+		float damageToFriendliesScore = 0;
+		// nested caches use original unit values of the root cache, so the result is the same
+		float bonusEffectsScore = scoreBonusEffects(allUnits, damageCache);
+
+		for(const auto & unit : allUnits)
+		{
+			if(!unit->isValidTarget(true))
+				continue;
+
+			auto newHealth = unit->getAvailableHealth();
+			auto oldHealth = vstd::find_or(healthOfStack, unit->unitId(), 0); // old health value may not exist for newly summoned units
+
+			if(oldHealth != newHealth)
+			{
+				auto damage = std::abs(oldHealth - newHealth);
+				auto originalDefender = cb->getBattle(battleID)->battleGetUnitByID(unit->unitId());
+				const battle::Unit * valuationUnit = newHealth > oldHealth || !originalDefender || !originalDefender->alive()
+					? unit
+					: originalDefender;
+
+				auto dpsReduce = AttackPossibility::calculateDamageReduce(
+					valuationUnit,
+					damage,
+					damageCache);
+
+				auto ourUnit = unit->unitSide() == side ? 1 : -1;
+				auto goodEffect = newHealth > oldHealth ? 1 : -1;
+
+				if(ourUnit * goodEffect == 1)
 				{
-					auto psFirst = ps.dest.front();
-					auto strWhere = psFirst.unitValue ? psFirst.unitValue->getDescription() : std::to_string(psFirst.hexValue.toInt());
+					auto isMagical = state->getForUpdate(unit->unitId())->summoned
+						|| unit->isClone()
+						|| unit->isGhost();
 
-					logAi->trace("Evaluating %s at %s", ps.spell->getNameTranslated(), strWhere);
-				}
-#endif
-
-				auto state = std::make_shared<HypotheticBattle>(env.get(), cb->getBattle(battleID));
-
-				spells::BattleCast cast(state.get(), hero, spells::Mode::HERO, ps.spell);
-				cast.castEval(state->getServerCallback(), ps.dest);
-
-				auto allUnits = state->battleGetUnitsIf([](const battle::Unit * u) -> bool { return u->isValidTarget(true); });
-
-				auto needFullEval = vstd::contains_if(allUnits, [&](const battle::Unit * u) -> bool
-					{
-						auto original = cb->getBattle(battleID)->battleGetUnitByID(u->unitId());
-						return  !original || u->getMovementRange() != original->getMovementRange();
-					});
-
-				DamageCache safeCopy = damageCache;
-				DamageCache innerCache(&safeCopy);
-
-				innerCache.buildDamageCache(state, side);
-
-				if(cachedAttack.ap && cachedAttack.waited)
-				{
-					state->makeWait(activeStack);
-				}
-
-				float stackActionScore = 0;
-				float damageToHostilesScore = 0;
-				float damageToFriendliesScore = 0;
-				float bonusEffectsScore = scoreBonusEffects(allUnits, innerCache);
-
-				if(needFullEval || !cachedAttack.ap)
-				{
-#if BATTLE_TRACE_LEVEL >= 1
-					logAi->trace("Full evaluation is started due to stack speed affected.");
-#endif
-
-					PotentialTargets innerTargets(activeStack, innerCache, state);
-					BattleExchangeEvaluator innerEvaluator(state, env, strengthRatio, settings);
-
-					innerEvaluator.updateReachabilityMap(state);
-
-					auto moveTarget = innerEvaluator.findMoveTowardsUnreachable(activeStack, innerTargets, innerCache, state);
-
-					if(!innerTargets.possibleAttacks.empty())
-					{
-						auto newStackAction = innerEvaluator.findBestTarget(activeStack, innerTargets, innerCache, state);
-
-						stackActionScore = std::max(moveTarget.score, newStackAction.score);
-					}
-					else
-					{
-						stackActionScore = moveTarget.score;
-					}
-				}
-				else
-				{
-					auto updatedAttacker = state->getForUpdate(cachedAttack.ap->attack.attacker->unitId());
-					auto updatedDefender = state->getForUpdate(cachedAttack.ap->attack.defender->unitId());
-					auto updatedBai = BattleAttackInfo(
-						updatedAttacker.get(),
-						updatedDefender.get(),
-						cachedAttack.ap->attack.chargeDistance,
-						cachedAttack.ap->attack.shooting);
-
-					auto updatedAttack = AttackPossibility::evaluate(updatedBai, cachedAttack.ap->from, innerCache, state);
-
-					BattleExchangeEvaluator innerEvaluator(scoreEvaluator);
-
-					stackActionScore = innerEvaluator.evaluateExchange(updatedAttack, cachedAttack.turn, *targets, innerCache, state);
-				}
-				for(const auto & unit : allUnits)
-				{
-					if(!unit->isValidTarget(true))
+					// healing summoned units has no value, they are removed after battle
+					if(ourUnit == 1 && isMagical)
 						continue;
 
-					auto newHealth = unit->getAvailableHealth();
-					auto oldHealth = vstd::find_or(healthOfStack, unit->unitId(), 0); // old health value may not exist for newly summoned units
-
-					if(oldHealth != newHealth)
-					{
-						auto damage = std::abs(oldHealth - newHealth);
-						auto originalDefender = cb->getBattle(battleID)->battleGetUnitByID(unit->unitId());
-						const battle::Unit * valuationUnit = newHealth > oldHealth || !originalDefender || !originalDefender->alive()
-							? unit
-							: originalDefender;
-
-						auto dpsReduce = AttackPossibility::calculateDamageReduce(
-							valuationUnit,
-							damage,
-							innerCache);
-
-						auto ourUnit = unit->unitSide() == side ? 1 : -1;
-						auto goodEffect = newHealth > oldHealth ? 1 : -1;
-
-						if(ourUnit * goodEffect == 1)
-						{
-							auto isMagical = state->getForUpdate(unit->unitId())->summoned
-								|| unit->isClone()
-								|| unit->isGhost();
-
-							// healing a conjured unit of ours buys nothing, it leaves when the battle ends
-							if(ourUnit == 1 && isMagical)
-								continue;
-
-							damageToHostilesScore += dpsReduce * scoreEvaluator.getPositiveEffectMultiplier();
-						}
-						else
-							// discourage AI making collateral damage with spells
-							damageToFriendliesScore -= 4 * dpsReduce * scoreEvaluator.getNegativeEffectMultiplier();
-
-#if BATTLE_TRACE_LEVEL >= 1
-						// Ensure ps.dest is not empty before accessing the first element
-						if (!ps.dest.empty()) 
-						{
-							logAi->trace(
-								"Spell %s to %d affects %s (%d), dps: %2f oldHealth: %d newHealth: %d",
-								ps.spell->getNameTranslated(),
-								ps.dest.at(0).hexValue.toInt(),  // Safe to access .at(0) now
-								unit->creatureId().toCreature()->getNameSingularTranslated(),
-								unit->getCount(),
-								dpsReduce,
-								oldHealth,
-								newHealth);
-						}
-						else 
-						{
-							// Handle the case where ps.dest is empty
-							logAi->trace(
-								"Spell %s has no destination, affects %s (%d), dps: %2f oldHealth: %d newHealth: %d",
-								ps.spell->getNameTranslated(),
-								unit->creatureId().toCreature()->getNameSingularTranslated(),
-								unit->getCount(),
-								dpsReduce,
-								oldHealth,
-								newHealth);
-						}
-#endif
-					}
-				}
-
-				if (vstd::isAlmostEqual(stackActionScore, static_cast<float>(EvaluationResult::INEFFECTIVE_SCORE)))
-				{
-					ps.value = damageToFriendliesScore + damageToHostilesScore + bonusEffectsScore;
+					damageToHostilesScore += dpsReduce * scoreEvaluator.getPositiveEffectMultiplier();
 				}
 				else
-				{
-					ps.value = stackActionScore + damageToFriendliesScore + damageToHostilesScore + bonusEffectsScore;
-				}
-
-				// simulation is too short to see walking units getting through, so value the breach itself
-				if(breachScore > 0 && wallsChanged(*cb->getBattle(battleID), *state))
-				{
-					ps.value += breachScore;
-					breachCastFound = true;
-				}
+					// discourage AI making collateral damage with spells
+					damageToFriendliesScore -= 4 * dpsReduce * scoreEvaluator.getNegativeEffectMultiplier();
 
 #if BATTLE_TRACE_LEVEL >= 1
-				logAi->trace("Total score for %s: %2f (action: %2f, friedly damage: %2f, hostile damage: %2f, bonuses: %2f)", ps.spell->getJsonKey(), ps.value, stackActionScore, damageToFriendliesScore, damageToHostilesScore, bonusEffectsScore);
+				logAi->trace(
+					"Spell %s affects %s (%d), dps: %2f oldHealth: %d newHealth: %d",
+					ps.spell->getNameTranslated(),
+					unit->creatureId().toCreature()->getNameSingularTranslated(),
+					unit->getCount(),
+					dpsReduce,
+					oldHealth,
+					newHealth);
 #endif
 			}
-#if BATTLE_TRACE_LEVEL == 0
-		});
+		}
+
+		evaluation.directScore = damageToFriendliesScore + damageToHostilesScore + bonusEffectsScore;
+
+		// simulation ends before walking units pass the breach, so its value is added separately
+		if(breachScore > 0 && wallsChanged(*cb->getBattle(battleID), *state))
+		{
+			evaluation.directScore += breachScore;
+			breachCastFound = true;
+		}
+
+#if BATTLE_TRACE_LEVEL >= 1
+		logAi->trace("Direct score for %s: %2f (friedly damage: %2f, hostile damage: %2f, bonuses: %2f)", ps.spell->getJsonKey(), evaluation.directScore, damageToFriendliesScore, damageToHostilesScore, bonusEffectsScore);
 #endif
+	});
+
+	// evaluating the action of the active unit is slow, so it is limited to topCasts
+	std::vector<size_t> consideredCasts(possibleCasts.size());
+	std::iota(consideredCasts.begin(), consideredCasts.end(), 0);
+
+	if(settings.topCasts > 0 && settings.topCasts < consideredCasts.size())
+	{
+		std::ranges::stable_sort(consideredCasts, std::ranges::greater(), [&](size_t i) { return evaluations[i].directScore; });
+		consideredCasts.resize(settings.topCasts);
+
+		for(auto & ps : possibleCasts)
+			ps.value = std::numeric_limits<float>::lowest();
+	}
+
+	forEachCast(consideredCasts.size(), [&](size_t index)
+	{
+		const size_t i = consideredCasts[index];
+		auto & ps = possibleCasts[i];
+		auto & evaluation = evaluations[i];
+		auto & state = evaluation.state;
+
+		DamageCache innerCache(&damageCache);
+
+		innerCache.buildDamageCache(state, side);
+
+		if(cachedAttack.ap && cachedAttack.waited)
+		{
+			state->makeWait(activeStack);
+		}
+
+		float stackActionScore = 0;
+
+		if(evaluation.needFullEval || !cachedAttack.ap)
+		{
+#if BATTLE_TRACE_LEVEL >= 1
+			logAi->trace("Full evaluation is started due to stack speed affected.");
+#endif
+
+			PotentialTargets innerTargets(activeStack, innerCache, state);
+			BattleExchangeEvaluator innerEvaluator(state, env, strengthRatio, settings);
+
+			innerEvaluator.updateReachabilityMap(state);
+
+			auto moveTarget = innerEvaluator.findMoveTowardsUnreachable(activeStack, innerTargets, innerCache, state);
+
+			if(!innerTargets.possibleAttacks.empty())
+			{
+				auto newStackAction = innerEvaluator.findBestTarget(activeStack, innerTargets, innerCache, state);
+
+				stackActionScore = std::max(moveTarget.score, newStackAction.score);
+			}
+			else
+			{
+				stackActionScore = moveTarget.score;
+			}
+		}
+		else
+		{
+			auto updatedAttacker = state->getForUpdate(cachedAttack.ap->attack.attacker->unitId());
+			auto updatedDefender = state->getForUpdate(cachedAttack.ap->attack.defender->unitId());
+			auto updatedBai = BattleAttackInfo(
+				updatedAttacker.get(),
+				updatedDefender.get(),
+				cachedAttack.ap->attack.chargeDistance,
+				cachedAttack.ap->attack.shooting);
+
+			auto updatedAttack = AttackPossibility::evaluate(updatedBai, cachedAttack.ap->from, innerCache, state);
+
+			BattleExchangeEvaluator innerEvaluator(scoreEvaluator);
+
+			stackActionScore = innerEvaluator.evaluateExchange(updatedAttack, cachedAttack.turn, *targets, innerCache, state);
+		}
+
+		if (vstd::isAlmostEqual(stackActionScore, static_cast<float>(EvaluationResult::INEFFECTIVE_SCORE)))
+			ps.value = evaluation.directScore;
+		else
+			ps.value = stackActionScore + evaluation.directScore;
+
+#if BATTLE_TRACE_LEVEL >= 1
+		logAi->trace("Total score for %s: %2f (action: %2f, direct: %2f)", ps.spell->getJsonKey(), ps.value, stackActionScore, evaluation.directScore);
+#endif
+	});
 
 	LOGFL("Evaluation took %d ms", timer.getDiff());
 
