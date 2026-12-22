@@ -44,7 +44,6 @@ set(vcmisdl2_SRCS
 	render/ScalableImage.cpp
 	render/RenderHandler.cpp
 	render/SDLImage.cpp
-	render/SDLImageLoader.cpp
 	render/SDLImageScaler.cpp
 	render/SDLRWwrapper.cpp
 	render/ScreenHandler.cpp
@@ -79,7 +78,6 @@ set(vcmisdl2_HEADERS
 	render/ScalableImage.h
 	render/RenderHandler.h
 	render/SDLImage.h
-	render/SDLImageLoader.h
 	render/SDLImageScaler.h
 	render/SDLRWwrapper.h
 	render/ScreenHandler.h

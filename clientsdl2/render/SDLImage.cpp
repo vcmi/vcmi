@@ -11,7 +11,6 @@
 #include "SDLImage.h"
 #include "RenderHandler.h"
 
-#include "SDLImageLoader.h"
 #include "SDLImageScaler.h"
 #include "SDL_Extensions.h"
 
@@ -31,7 +30,6 @@
 #include <SDL_surface.h>
 #include <SDL_version.h>
 
-class SDLImageLoader;
 
 int IImage::width() const
 {
@@ -49,8 +47,18 @@ SDLImageShared::SDLImageShared(const CDefFile * data, size_t frame, size_t group
 	fullSize(0, 0),
 	originalPalette(nullptr)
 {
-	SDLImageLoader loader(this);
-	data->loadFrame(frame, group, loader);
+	const DefFrame frameData = data->loadFrame(frame, group);
+
+	surf = SDL_CreateRGBSurface(0, frameData.size.x, frameData.size.y, 8, 0, 0, 0, 0);
+	margins = frameData.margins;
+	fullSize = frameData.fullSize;
+
+	SDL_SetPaletteColors(surf->format->palette, data->getPalette(), 0, 256);
+
+	for(int y = 0; y < frameData.size.y; ++y)
+		std::memcpy(static_cast<uint8_t *>(surf->pixels) + y * surf->pitch, frameData.pixels.data() + y * frameData.size.x, frameData.size.x);
+
+	SDL_SetColorKey(surf, SDL_TRUE, 0);
 
 	savePalette();
 }

@@ -13,11 +13,18 @@
 
 #include "../../lib/vcmi_endian.h"
 #include "../../lib/filesystem/ResourcePath.h"
+#include "../../lib/Point.h"
 
-class Point;
-
-class IImageLoader;
 struct SDL_Color;
+
+/// Pixels of a single def frame, as indices into def palette
+struct DefFrame
+{
+	Point size; /// size of pixel data, borders excluded
+	Point margins;
+	Point fullSize;
+	std::vector<uint8_t> pixels; /// size.x * size.y, row by row
+};
 
 /// Class for def loading
 /// After loading will store general info (palette and frame offsets) and pointer to file itself
@@ -46,6 +53,10 @@ private:
 	std::unique_ptr<ui8[]>       data;
 	size_t                       dataSize = 0;
 	std::unique_ptr<SDL_Color[]> palette;
+	std::string fileName;
+
+	/// Returns pointer to `bytes` bytes at `position` in file, throws if file is too short
+	const ui8 * dataAt(size_t position, size_t bytes) const;
 
 public:
 	CDefFile(const AnimationPath & Name);
@@ -54,8 +65,9 @@ public:
 	size_t bytesUsed() const override;
 	~CDefFile() override;
 
-	//load frame as SDL_Surface
-	void loadFrame(size_t frame, size_t group, IImageLoader &loader) const;
+	DefFrame loadFrame(size_t frame, size_t group) const;
+	/// 256 colors used by all frames of this file
+	const SDL_Color * getPalette() const;
 	bool hasFrame(size_t frame, size_t group) const;
 	std::string getName(size_t frame, size_t group) const;
 	SSpriteDef getFrameInfo(size_t frame, size_t group) const;

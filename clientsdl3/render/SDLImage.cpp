@@ -12,7 +12,6 @@
 #include "GpuResources.h"
 #include "RenderHandler.h"
 
-#include "SDLImageLoader.h"
 #include "SDLImageScaler.h"
 #include "SDL_Extensions.h"
 
@@ -34,7 +33,6 @@
 #include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_version.h>
 
-class SDLImageLoader;
 
 int IImage::width() const
 {
@@ -51,8 +49,18 @@ SDLImageShared::SDLImageShared(const CDefFile * data, const AnimationPath & file
 	fullSize(0, 0),
 	sourceName(filename.getOriginalName() + ", group " + std::to_string(group) + ", frame " + std::to_string(frame) + " (" + data->getName(frame, group) + ")")
 {
-	SDLImageLoader loader(this);
-	data->loadFrame(frame, group, loader);
+	const DefFrame frameData = data->loadFrame(frame, group);
+
+	surf = SDL_CreateSurface(frameData.size.x, frameData.size.y, SDL_PIXELFORMAT_INDEX8);
+	margins = frameData.margins;
+	fullSize = frameData.fullSize;
+
+	SDL_SetPaletteColors(SDL_CreateSurfacePalette(surf), data->getPalette(), 0, 256);
+
+	for(int y = 0; y < frameData.size.y; ++y)
+		std::memcpy(static_cast<uint8_t *>(surf->pixels) + y * surf->pitch, frameData.pixels.data() + y * frameData.size.x, frameData.size.x);
+
+	SDL_SetSurfaceColorKey(surf, true, 0);
 
 	savePalette();
 }

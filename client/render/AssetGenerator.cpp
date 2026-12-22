@@ -12,7 +12,6 @@
 
 #include "../GameEngine.h"
 #include "render/IImage.h"
-#include "IImageLoader.h"
 #include "render/Canvas.h"
 #include "render/CanvasImage.h"
 #include "ColorFilter.h"
