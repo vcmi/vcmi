@@ -271,6 +271,9 @@ public:
 			quests.resize(1);
 			h & quests[0];
 			currentQuestIndex = 0;
+			// legacy saves kept the reward only in the object configuration
+			if(quests[0] && !configuration.info.empty())
+				quests[0]->reward = configuration.info.back();
 		}
 	}
 protected:

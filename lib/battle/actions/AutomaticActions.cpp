@@ -18,6 +18,8 @@
 #include "../../CStack.h"
 #include "../../callback/GameRandomizer.h"
 #include "../../mapObjects/CGHeroInstance.h"
+#include "../../spells/CSpell.h"
+#include "../../spells/ISpellMechanics.h"
 
 static double calculateTowerAttackValue(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * target)
 {
@@ -267,10 +269,34 @@ static std::optional<BattleAction> chooseCatapultAction(const CBattleInfoCallbac
 	return BattleAction::makeCatapultShot(&unit);
 }
 
+/// Same conditions as findMostWounded in heal.lua, which would otherwise heal nobody and waste the turn
+static bool canFirstAidTentHealAnyone(const CBattleInfoCallback & battle, const CStack & unit)
+{
+	const auto healerAbility = unit.getBonus(Selector::type()(BonusType::HEALER));
+	if(!healerAbility || !healerAbility->subtype.hasValue())
+		return false;
+
+	const CSpell * spell = healerAbility->subtype.as<SpellID>().toSpell();
+	const spells::BattleCast cast(&battle, &unit, spells::Mode::SPELL_LIKE_ATTACK, spell);
+	const auto mechanics = spell->battleMechanics(&cast);
+
+	return !battle.battleGetUnitsIf([&](const battle::Unit * u)
+	{
+		return u->alive()
+			&& u->unitSide() == unit.unitSide()
+			&& u->getMaxHealth() > u->getFirstHPleft()
+			&& mechanics->canBeCastAt({battle::Destination(u)})
+			&& mechanics->isReceptive(u);
+	}).empty();
+}
+
 static std::optional<BattleAction> chooseFirstAidTentAction(const CBattleInfoCallback & battle, const CStack & unit, GameRandomizer & randomizer)
 {
 	if (!unit.isFirstAidTent())
 		return std::nullopt;
+
+	if (!canFirstAidTentHealAnyone(battle, unit))
+		return BattleAction::makeSkipTurn(&unit);
 
 	if (rollManualControl(battle, unit, CreatureID(CreatureID::FIRST_AID_TENT), randomizer))
 		return std::nullopt;

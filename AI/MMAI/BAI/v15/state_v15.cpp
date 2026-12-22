@@ -2229,7 +2229,7 @@ namespace
 			auto [targets, _] = battle.getAttackedCreatures(&stack, ohex->bhex, true, stack.getPosition());
 
 			// Handle spell-like attacks
-			for(const auto & bonus : *stack.getBonusesOfType(BonusType::SPELL_LIKE_ATTACK))
+			for(const auto matchingBonuses = stack.getBonusesOfType(BonusType::SPELL_LIKE_ATTACK); const auto & bonus : *matchingBonuses)
 			{
 				// Stolen from CBattleInfoCallback::estimateSpellLikeAttackDamage
 				const auto * spell = bonus->subtype.as<SpellID>().toSpell();

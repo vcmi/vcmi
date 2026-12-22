@@ -1657,6 +1657,11 @@ void CPlayerInterface::gameOver(PlayerColor player, const EVictoryLossCheckResul
 
 	if (player == playerID)
 	{
+		// e.g. an ally's victory ends the game while our level-up is open, and the server will never resolve it
+		vstd::erase_if(dialogs, [](const PendingDialog & dialog){ return dialog.isLevelUpDialog(); });
+		levelUpChainPendingContinuation = false;
+		closeActiveLevelUpDialog();
+
 		if (victoryLossCheckResult.loss())
 			showInfoDialog(LIBRARY->generaltexth->allTexts[95]);
 

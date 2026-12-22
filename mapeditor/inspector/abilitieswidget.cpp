@@ -67,9 +67,11 @@ void AbilitiesWidget::prepareDisplay()
 		{
 			auto * item = ui->skills->item(i);
 			int skillId = item->data(Qt::UserRole).toInt();
-			bool isAllowed = controller.getMapUniquePtr()->allowedAbilities.contains(skillId);
-				item->setFlags(isAllowed ? Qt::ItemIsEnabled | Qt::ItemIsUserCheckable : Qt::NoItemFlags);
-				item->setCheckState(isAllowed && presetAbilities.contains(skillId) ? Qt::Checked : Qt::Unchecked);
+			bool isPreset = presetAbilities.contains(skillId);
+			// a skill the hut already teaches stays selectable even if the map bans it, as H3 maps allow it
+			bool isAllowed = isPreset || controller.getMapUniquePtr()->allowedAbilities.contains(skillId);
+			item->setFlags(isAllowed ? Qt::ItemIsEnabled | Qt::ItemIsUserCheckable : Qt::NoItemFlags);
+			item->setCheckState(isPreset ? Qt::Checked : Qt::Unchecked);
 		}
 	}
 	else
@@ -105,14 +107,22 @@ void AbilitiesWidget::commitChanges()
 	}
 
 	JsonNode paNode;
-	JsonVector anyOfList;
-	for(const auto & skill : presetAbilities)
+	// a single skill is stored as plain name, which overrides map bans, same as the H3M loader does
+	if(presetAbilities.size() == 1)
 	{
-		JsonNode entry;
-		entry.String() = LIBRARY->skills()->getById(skill)->getJsonKey();
-		anyOfList.push_back(entry);
+		paNode.String() = LIBRARY->skills()->getById(*presetAbilities.begin())->getJsonKey();
 	}
-	paNode["anyOf"].Vector() = anyOfList;
+	else
+	{
+		JsonVector anyOfList;
+		for(const auto & skill : presetAbilities)
+		{
+			JsonNode entry;
+			entry.String() = LIBRARY->skills()->getById(skill)->getJsonKey();
+			anyOfList.push_back(entry);
+		}
+		paNode["anyOf"].Vector() = anyOfList;
+	}
 
 	paNode.setModScope(ModScope::scopeGame()); // list may include skills from all mods
 	hut.configuration.presetVariable(V_CATEGORY, V_NAME, paNode);

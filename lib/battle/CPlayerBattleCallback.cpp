@@ -61,7 +61,10 @@ int CPlayerBattleCallback::battleGetSurrenderCost() const
 
 const CGHeroInstance * CPlayerBattleCallback::battleGetMyHero() const
 {
-	return CBattleInfoEssentials::battleGetFightingHero(battleGetMySide());
+	const BattleSide side = battleGetMySide();
+	if(side == BattleSide::ALL_KNOWING) // spectator has no hero in this battle
+		return nullptr;
+	return CBattleInfoEssentials::battleGetFightingHero(side);
 }
 
 InfoAboutHero CPlayerBattleCallback::battleGetEnemyHero() const

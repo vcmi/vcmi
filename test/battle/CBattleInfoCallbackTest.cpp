@@ -1124,4 +1124,5 @@ TEST(CBattleCallbackTest, playerNotTakingPartWatchesBattleAsSpectator)
 	CBattleCallback watcher(PlayerColor(2), nullptr);
 	watcher.onBattleStarted(&battle);
 	EXPECT_EQ(watcher.getBattle(BattleID(0))->battleGetMySide(), BattleSide::ALL_KNOWING);
+	EXPECT_EQ(watcher.getBattle(BattleID(0))->battleGetMyHero(), nullptr);
 }

@@ -13,6 +13,7 @@
 #include "../../lib/CPlayerState.h"
 #include "../../lib/gameState/CGameState.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
+#include "../../lib/mapObjects/CGPandoraBox.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapObjects/TownBuildingInstance.h"
 #include "../../lib/networkPacks/PacksForClient.h"
@@ -84,6 +85,12 @@ void MapObjectVisitActivity::startVisit()
 
 	if(!scriptHandler.empty() && dispatcher)
 	{
+		// the script replaces onHeroVisit, which is where an event checks who may trigger it.
+		// "Remove after visit" is not applied - map scripts remove the event themselves, often only on success
+		const auto * event = dynamic_cast<const CGEvent *>(object);
+		if(event && !event->isActivatableBy(hero))
+			return;
+
 		gh->runScriptedEvent(*dispatcher, hero->getOwner(), hero->id,
 			[&](scripting::MapEventDispatcher & d){ return d.onObjectVisit(*gh, scriptHandler, object, hero); });
 	}

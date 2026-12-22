@@ -48,8 +48,9 @@ namespace AIPathfinding
 		auto notActivated = (!object || !object->wasVisited(aiNk->playerID))
 			&& !quest->isKnownTo(hero->getOwner());
 		
+		// condition of a scripted quest lives in the map script, its empty mission always passes
 		return notActivated
-			|| quest->checkQuest(hero);
+			|| (quest->missionKind != EQuestMission::HOTA_SCRIPTED && quest->checkQuest(hero));
 	}
 
 	Goals::TSubgoal QuestAction::decompose(const Nullkiller * aiNk, const CGHeroInstance * hero) const
