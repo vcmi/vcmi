@@ -461,6 +461,9 @@ private:
 		const AIPathNode * srcNode,
 		const DimensionDoorSpellPlan & plan);
 
+	/// Already processed node on a neighbour tile whose landings cover all but the leading edge of this node's range, if any
+	const AIPathNode * findDimensionDoorCoveringNeighbour(const PathNodeInfo & source, const AIPathNode * srcNode, const DimensionDoorSpellPlan & plan) const;
+
 	DimensionDoorLandingInfo getDimensionDoorLandingInfo(
 		const AIPathNode * srcNode,
 		const CGHeroInstance * hero,

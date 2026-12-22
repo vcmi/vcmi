@@ -1294,9 +1294,71 @@ void AINodeStorage::calculateDimensionDoorTeleportationsForSpell(
 	const int minY = std::max(0, from.y - rangeY);
 	const int maxY = std::min(mapSize.y - 1, from.y + rangeY);
 
-	for(int x = minX; x <= maxX; ++x)
+	const auto * covering = findDimensionDoorCoveringNeighbour(source, srcNode, plan);
+	if(!covering)
+	{
+		for(int x = minX; x <= maxX; ++x)
+			for(int y = minY; y <= maxY; ++y)
+				tryLanding(x, y);
+		return;
+	}
+
+	// the neighbour offered all landings in range of both tiles at a lower cost, only the leading edge is new
+	const int3 step = from - covering->coord;
+	const int edgeX = from.x + step.x * rangeX;
+	const int edgeY = from.y + step.y * rangeY;
+
+	if(step.x != 0 && edgeX >= 0 && edgeX < mapSize.x)
 		for(int y = minY; y <= maxY; ++y)
-			tryLanding(x, y);
+			tryLanding(edgeX, y);
+
+	if(step.y != 0 && edgeY >= 0 && edgeY < mapSize.y)
+		for(int x = minX; x <= maxX; ++x)
+			if(step.x == 0 || x != edgeX)
+				tryLanding(x, edgeY);
+}
+
+const AIPathNode * AINodeStorage::findDimensionDoorCoveringNeighbour(
+	const PathNodeInfo & source,
+	const AIPathNode * srcNode,
+	const DimensionDoorSpellPlan & plan) const
+{
+	// a node continued on the next day has the casts of a new day, which no neighbour of the previous day had
+	if(plan.plannedSourceTurn != source.node->turns)
+		return nullptr;
+
+	// orthogonal neighbours first, they leave one row or column to check instead of two
+	static const std::array<int3, 8> directions = {
+		int3(1, 0, 0), int3(-1, 0, 0), int3(0, 1, 0), int3(0, -1, 0),
+		int3(1, 1, 0), int3(1, -1, 0), int3(-1, 1, 0), int3(-1, -1, 0)
+	};
+
+	for(const int3 & direction : directions)
+	{
+		const int3 tile = source.node->coord + direction;
+		if(!aiNk->cc->isInTheMap(tile) || aiNk->cc->getSpecialTerrain(tile) != BattleField::NONE)
+			continue;
+
+		for(const AIPathNode * node : nodes.get(tile))
+		{
+			// a fight, a cast or a layer change on the way may have allowed landings the neighbour did not have
+			if(node->version == nodes.getGeneration()
+				&& node->locked
+				&& node->actor == srcNode->actor
+				&& node->layer == source.node->layer
+				&& node->turns == source.node->turns
+				&& node->moveRemains > 0
+				&& node->getCost() <= srcNode->getCost()
+				&& node->armyLoss == srcNode->armyLoss
+				&& node->manaCost == srcNode->manaCost
+				&& node->dimensionDoorCasts == srcNode->dimensionDoorCasts)
+			{
+				return node;
+			}
+		}
+	}
+
+	return nullptr;
 }
 
 const std::vector<bool> & AINodeStorage::getDimensionDoorLandings(const DimensionDoorEffect * effect, const TerrainTile & source)
