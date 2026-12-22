@@ -231,6 +231,7 @@ void CServerHandler::resetStateForLobby(EStartMode mode, ESelectionScreen screen
 	serverMode = newServerMode;
 	loadMode = ELoadMode::NONE;
 	scenarioToStart.reset();
+	startingWithoutLobby = false;
 	campaignToStart.reset();
 	// si is replaced below - texts of the previous lobby must not shadow those of the next one
 	lobbyTextOverlays.clear();
@@ -783,10 +784,9 @@ std::string CServerHandler::takeFileToSelectAfterReload()
 	return std::exchange(fileToSelectAfterReload, {});
 }
 
-void CServerHandler::startScenarioAfterConnection(const ScenarioSelection & selection, bool reloadMods)
+void CServerHandler::startScenarioAfterConnection(const ScenarioSelection & selection)
 {
 	scenarioToStart = selection;
-	reloadModsForScenarioToStart = reloadMods;
 }
 
 void CServerHandler::installLobbyTexts()
@@ -803,6 +803,8 @@ void CServerHandler::installLobbyTexts()
 
 void CServerHandler::startGameplay(std::shared_ptr<CGameState> gameState)
 {
+	startingWithoutLobby = false;
+
 	if(GAME->mainmenu())
 		GAME->mainmenu()->disable();
 
@@ -1107,7 +1109,8 @@ void CServerHandler::startWithoutLobby(std::string filename, bool save)
 		resetStateForLobby(EStartMode::NEW_GAME, ESelectionScreen::newGame, EServerMode::LOCAL, {});
 		selection.type = ScenarioSelection::EType::MAP;
 	}
-	startScenarioAfterConnection(selection, true);
+	startScenarioAfterConnection(selection);
+	startingWithoutLobby = true;
 
 	if(settings["session"]["donotstartserver"].Bool())
 		connectToServer(getLocalHostname(), getLocalPort());

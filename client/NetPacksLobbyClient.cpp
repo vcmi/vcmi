@@ -91,7 +91,7 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyClientConnected(LobbyClientCon
 
 		if(handler.scenarioToStart)
 		{
-			handler.selectScenario(*handler.scenarioToStart, {}, handler.reloadModsForScenarioToStart);
+			handler.selectScenario(*handler.scenarioToStart, {}, handler.startingWithoutLobby);
 		}
 		else if(!settings["session"]["headless"].Bool())
 		{
@@ -277,19 +277,27 @@ void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyUpdateMapInfo(LobbyUpdateMapIn
 
 void ApplyOnLobbyHandlerNetPackVisitor::visitLobbyShowMessage(LobbyShowMessage & pack)
 {
-	// game started from command line has no lobby screen, so the error that blocks the start can not be resolved
-	if(settings["session"]["testmap"].isNull() && settings["session"]["testsave"].isNull())
+	// errors are shown by the lobby screen if there is one
+	if(!handler.startingWithoutLobby)
 		return;
 
 	const std::string message = pack.message.toString(&GAME->translator());
-	if(ENGINE)
+	if(!ENGINE)
 	{
+		logGlobal->error("Failed to start game: %s", message);
+		GAME->onShutdownRequested(false);
+	}
+	else if(settings["session"]["onlyai"].Bool())
+	{
+		// test games are started by scripts, so the client has to exit on failure
 		ENGINE->dispatchMainThread([message](){ handleFatalError(message, false); });
 	}
 	else
 	{
-		logGlobal->error("Failed to start game: %s", message);
-		GAME->onShutdownRequested(false);
+		handler.sendClientDisconnecting();
+		ENGINE->windows().clear();
+		handler.showMainMenu();
+		handler.showServerError(message);
 	}
 	result = false;
 }

@@ -451,9 +451,8 @@ int main(int argc, char * argv[])
 		}
 		else if(vm.count("testsave"))
 		{
-			session["testsave"].String() = vm["testsave"].as<std::string>();
 			session["onlyai"].Bool() = true;
-			GAME->server().startWithoutLobby(session["testsave"].String(), true);
+			GAME->server().startWithoutLobby(vm["testsave"].as<std::string>(), true);
 		}
 		else if(vm.count("resume"))
 		{
