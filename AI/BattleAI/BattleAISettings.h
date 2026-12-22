@@ -20,6 +20,8 @@ struct BattleAISettings
 	int spellCastChance = 100;
 	/// Casts with the best direct effect that are evaluated with the following action of the active unit, 0 for all
 	size_t topCasts = 0;
+	/// Best attacks that are evaluated also as attacks after waiting, -1 for all
+	int waitedAttacks = -1;
 
 	/// Settings of given AI type ("enemy", "neutral" or "autocombat") for given game difficulty
 	static BattleAISettings load(const std::string & aiType, int difficulty);

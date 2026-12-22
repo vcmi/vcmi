@@ -7,12 +7,13 @@
 			"useSpells" : true,
 			"simulationTurns" : 2,
 			"spellCastChance" : 100,
-			"topCasts" : 0
+			"topCasts" : 0,
+			"waitedAttacks" : -1
 		},
-		"pawn" : { "spellCastChance" : 0, "topCasts" : 1 },
-		"knight" : { "spellCastChance" : 0, "topCasts" : 2 },
-		"rook" : { "spellCastChance" : 25, "topCasts" : 3 },
-		"queen" : { "spellCastChance" : 50, "topCasts" : 3 },
+		"pawn" : { "spellCastChance" : 0, "topCasts" : 1, "waitedAttacks" : 0 },
+		"knight" : { "spellCastChance" : 0, "topCasts" : 2, "waitedAttacks" : 0 },
+		"rook" : { "spellCastChance" : 25, "topCasts" : 3, "waitedAttacks" : 3 },
+		"queen" : { "spellCastChance" : 50, "topCasts" : 3, "waitedAttacks" : 3 },
 		"king" : { "simulationTurns" : 10 }
 	},
 	// Battle AI of neutral creatures
@@ -21,12 +22,13 @@
 			"useSpells" : true,
 			"simulationTurns" : 2,
 			"spellCastChance" : 100,
-			"topCasts" : 0
+			"topCasts" : 0,
+			"waitedAttacks" : -1
 		},
-		"pawn" : { "spellCastChance" : 0, "topCasts" : 1 },
-		"knight" : { "spellCastChance" : 0, "topCasts" : 2 },
-		"rook" : { "spellCastChance" : 25, "topCasts" : 3 },
-		"queen" : { "spellCastChance" : 50, "topCasts" : 3 },
+		"pawn" : { "spellCastChance" : 0, "topCasts" : 1, "waitedAttacks" : 0 },
+		"knight" : { "spellCastChance" : 0, "topCasts" : 2, "waitedAttacks" : 0 },
+		"rook" : { "spellCastChance" : 25, "topCasts" : 3, "waitedAttacks" : 3 },
+		"queen" : { "spellCastChance" : 50, "topCasts" : 3, "waitedAttacks" : 3 },
 		"king" : { "simulationTurns" : 10 }
 	},
 	// Auto-combat of human players
@@ -35,7 +37,8 @@
 			"useSpells" : true,
 			"simulationTurns" : 2,
 			"spellCastChance" : 100,
-			"topCasts" : 0
+			"topCasts" : 0,
+			"waitedAttacks" : -1
 		},
 		"pawn" : {},
 		"knight" : {},

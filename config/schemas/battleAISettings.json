@@ -4,7 +4,7 @@
 	"title" : "BattleAI settings format",
 	"description" : "Settings of BattleAI for one type of AI at one difficulty",
 	"additionalProperties" : false,
-	"required" : [ "useSpells", "simulationTurns", "spellCastChance", "topCasts" ],
+	"required" : [ "useSpells", "simulationTurns", "spellCastChance", "topCasts", "waitedAttacks" ],
 	"properties" : {
 		"useSpells" : {
 			"type" : "boolean",
@@ -25,6 +25,11 @@
 			"type" : "number",
 			"minimum" : 0,
 			"description" : "Number of casts with the best direct effect that are evaluated together with the following actions of the active unit, other casts are not considered. 0 evaluates all casts"
+		},
+		"waitedAttacks" : {
+			"type" : "number",
+			"minimum" : -1,
+			"description" : "Number of best attacks evaluated also as attacks after waiting. -1 evaluates all attacks, 0 none"
 		}
 	}
 }
