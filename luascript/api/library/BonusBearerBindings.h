@@ -12,6 +12,7 @@
 
 #include "../MethodRegistrar.h"
 #include "../../LuaStack.h"
+#include "../../../lib/GameLibrary.h"
 #include "../../../lib/bonuses/Bonus.h"
 #include "../../../lib/bonuses/BonusFilter.h"
 #include "../../../lib/bonuses/BonusList.h"
@@ -52,9 +53,17 @@ private:
 	static const std::pair<CSelector, std::string> & compile(const BonusFilter & filter)
 	{
 		// Compiling a filter resolves identifiers, which is a sweep of every mod scope. The answer
-		// never changes, so each thread keeps the ones it has been asked for.
+		// does not change within one game library, so each thread keeps the ones it has been asked for.
 		using Key = std::tuple<std::string, std::string, int, int>;
 		thread_local std::map<Key, std::pair<CSelector, std::string>> known;
+		thread_local uint64_t knownLibrary = 0;
+
+		// resolved identifiers are only valid for the library that resolved them
+		if(knownLibrary != LIBRARY->getInstanceID())
+		{
+			known.clear();
+			knownLibrary = LIBRARY->getInstanceID();
+		}
 
 		Key key{
 			filter.type.value_or(std::string{}),
