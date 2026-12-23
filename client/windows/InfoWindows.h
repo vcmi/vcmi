@@ -13,18 +13,13 @@
 #include "../gui/TextAlignment.h"
 #include "../../lib/FunctionList.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CGObjectInstance;
 class CGTownInstance;
 class CGHeroInstance;
 class CGGarrison;
 class CGCreature;
 class CGTeleport;
-class CGKeys;
 class CGObelisk;
-
-VCMI_LIB_NAMESPACE_END
 
 class CComponent;
 class CComponentBox;
@@ -44,14 +39,21 @@ class CInfoWindow : public WindowBase
 public:
 	using TButtonsInfo = std::vector<std::pair<AnimationPath, CFunctionList<void()>>>;
 	using TCompsInfo = std::vector<std::shared_ptr<CComponent>>;
-	QueryID ID; //for identification
+	QuestionID ID; //for identification
 	std::shared_ptr<CFilledTexture> backgroundTexture;
 	std::shared_ptr<CTextBox> text;
 	std::shared_ptr<CComponentBox> components;
 	std::vector<std::shared_ptr<CButton>> buttons;
 
+	uint32_t closeTimeLeft = 0; // ms, 0 keeps the window open until a button is pressed
+
 	void close() override;
+	bool awaitsAnswer() const override;
 	void showAll(Canvas & to) override;
+	void tick(uint32_t msPassed) override;
+
+	/// closes the window on its own, as if nobody had answered
+	void closeAfter(uint32_t ms);
 
 	void sliderMoved(int to);
 
@@ -61,7 +63,8 @@ public:
 
 	//use only before the game starts! (showYesNoDialog in GAME->interface() must be used then)
 	static void showInfoDialog(const std::string & text, const TCompsInfo & components, PlayerColor player = PlayerColor(1));
-	static void showYesNoDialog(const std::string & text, const TCompsInfo & components, const CFunctionList<void()> & onYes, const CFunctionList<void()> & onNo, PlayerColor player = PlayerColor(1));
+	/// questionID must be set when this dialog is an answer to a question asked by server, so that this window does not get closed without answering
+	static void showYesNoDialog(const std::string & text, const TCompsInfo & components, const CFunctionList<void()> & onYes, const CFunctionList<void()> & onNo, PlayerColor player = PlayerColor(1), uint32_t timeoutMs = 0, QuestionID questionID = QuestionID::NONE);
 	static std::shared_ptr<CInfoWindow> create(const std::string & text, PlayerColor playerID = PlayerColor(1), const TCompsInfo & components = TCompsInfo());
 
 	/// create text from title and description: {title}\n\n description
@@ -101,6 +104,7 @@ class AdventureMapPopup : public CWindowObject
 
 public:
 	template<typename... Args>
+		requires (sizeof...(Args) != 1 || (!std::is_base_of_v<AdventureMapPopup, std::remove_cvref_t<Args>> && ...))
 	AdventureMapPopup(Args&&... args);
 	void mouseDraggedPopup(const Point & cursorPosition, const Point & lastUpdateDistance) override;
 };
@@ -123,7 +127,7 @@ class CSelWindow : public CInfoWindow
 public:
 	void madeChoice(); //looks for selected component and calls callback
 	void madeChoiceAndClose();
-	CSelWindow(const std::string & text, PlayerColor player, int charperline, const std::vector<std::shared_ptr<CSelectableComponent>> & comps, const std::vector<std::pair<AnimationPath,CFunctionList<void()> > > &Buttons, QueryID askID);
+	CSelWindow(const std::string & text, PlayerColor player, int charperline, const std::vector<std::shared_ptr<CSelectableComponent>> & comps, const std::vector<std::pair<AnimationPath,CFunctionList<void()> > > &Buttons, QuestionID questionID);
 };
 
 class MinimapWithIcons : public CIntObject
@@ -163,7 +167,7 @@ class KeymasterPopup : public AdventureMapPopup
 	std::shared_ptr<CLabel> labelDescription;
 
 public:
-	KeymasterPopup(const Point & position, const CGKeys * keymasterOrGuard);
+	KeymasterPopup(const Point & position, const CGObjectInstance * keyObject);
 };
 
 class ObeliskPopup : public AdventureMapPopup

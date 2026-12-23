@@ -11,6 +11,7 @@
 #include <limits>
 
 #include "Nullkiller.h"
+#include "../../../lib/battle/CombatValue.h"
 #include "../../../lib/entities/artifact/CArtifact.h"
 #include "../../../lib/entities/ResourceTypeHandler.h"
 #include "../../../lib/mapObjects/CGResource.h"
@@ -19,30 +20,61 @@
 #include "../../../lib/RoadHandler.h"
 #include "../../../lib/CCreatureHandler.h"
 #include "../../../lib/GameLibrary.h"
+#include "../../../lib/entities/hero/CHeroHandler.h"
 #include "../../../lib/StartInfo.h"
 #include "../../../lib/GameSettings.h"
 #include "../../../lib/filesystem/Filesystem.h"
 #include "../Goals/ExecuteHeroChain.h"
+#include "../Goals/AdventureSpellCast.h"
 #include "../Goals/BuildThis.h"
 #include "../Goals/StayAtTown.h"
 #include "../Goals/ExchangeSwapTownHeroes.h"
 #include "../Goals/DismissHero.h"
+#include "../../../lib/spells/CSpell.h"
+#include "../../../lib/spells/adventure/DimensionDoorEffect.h"
 #include "../Markers/UnlockCluster.h"
 #include "../Markers/HeroExchange.h"
 #include "../Markers/ArmyUpgrade.h"
 #include "../Markers/DefendTown.h"
+#include "../Markers/OneWayPortalProbe.h"
+
+#include <vcmi/spells/Service.h>
+#include <vcmi/spells/Spell.h>
 
 namespace NK2AI
 {
 
 constexpr float MAX_CRITICAL_VALUE = 2.0f;
 
+float evaluateEnemyTownConquestValue(float baseValue, int visibleEnemyTownCount)
+{
+	if(visibleEnemyTownCount <= 0)
+		return baseValue;
+
+	if(visibleEnemyTownCount == 1)
+		return std::max(baseValue * 4.0f, 6.0f);
+
+	if(visibleEnemyTownCount == 2)
+		return std::max(baseValue * 3.5f, 5.0f);
+
+	return std::max(baseValue * 3.0f, 4.0f);
+}
+
+float evaluateMaxArmyLossForConquest(float baseMaxArmyLoss, float conquestValue, bool isEnemyTownConquest)
+{
+	if(!isEnemyTownConquest || conquestValue <= MAX_CRITICAL_VALUE)
+		return baseMaxArmyLoss;
+
+	const float conquestPressure = (conquestValue - MAX_CRITICAL_VALUE) * 0.05f;
+	return std::min(baseMaxArmyLoss + conquestPressure, 0.75f);
+}
+
 EvaluationContext::EvaluationContext(const Nullkiller* aiNk)
 	: movementCost(0.0),
+	movementCostByRole(),
 	manaCost(0),
 	danger(0),
 	closestWayRatio(1),
-	movementCostByRole(),
 	skillReward(0),
 	goldReward(0),
 	goldCost(0),
@@ -66,6 +98,8 @@ EvaluationContext::EvaluationContext(const Nullkiller* aiNk)
 	isArmyUpgrade(false),
 	isHero(false),
 	isEnemy(false),
+	isOneWayPortalProbe(false),
+	knownToFail(false),
 	explorePriority(0),
 	powerRatio(0)
 {
@@ -76,39 +110,34 @@ void EvaluationContext::addNonCriticalStrategicalValue(float value)
 	vstd::amax(strategicalValue, std::min(value, MAX_CRITICAL_VALUE));
 }
 
-PriorityEvaluator::~PriorityEvaluator()
+float EvaluationContext::getMovementCost(const HeroRole role) const
 {
-	delete engine;
+	static_assert(HeroRole::SCOUT == 0 && HeroRole::MAIN == 1);
+	return movementCostByRole.at(static_cast<size_t>(role));
 }
 
-void PriorityEvaluator::initVisitTile()
-{
-	auto file = CResourceHandler::get()->load(ResourcePath("config/ai/nk2ai/object-priorities.txt"))->readAll();
-	std::string str = std::string((char *)file.first.get(), file.second);
-	engine = fl::FllImporter().fromString(str);
-	armyLossRatioVariable = engine->getInputVariable("armyLoss");
-	armyGrowthVariable = engine->getInputVariable("armyGrowth");
-	heroRoleVariable = engine->getInputVariable("heroRole");
-	dangerVariable = engine->getInputVariable("danger");
-	turnVariable = engine->getInputVariable("turn");
-	mainTurnDistanceVariable = engine->getInputVariable("mainTurnDistance");
-	scoutTurnDistanceVariable = engine->getInputVariable("scoutTurnDistance");
-	goldRewardVsMovementVariable = engine->getInputVariable("goldReward");
-	armyRewardVariable = engine->getInputVariable("armyReward");
-	skillRewardVariable = engine->getInputVariable("skillReward");
-	rewardTypeVariable = engine->getInputVariable("rewardType");
-	closestHeroRatioVariable = engine->getInputVariable("closestHeroRatio");
-	strategicalValueVariable = engine->getInputVariable("strategicalValue");
-	goldPressureVariable = engine->getInputVariable("goldPressure");
-	goldCostVariable = engine->getInputVariable("goldCost");
-	fearVariable = engine->getInputVariable("fear");
-	value = engine->getOutputVariable("Value");
-}
+PriorityEvaluator::~PriorityEvaluator() = default;
 
 bool isAnotherAi(const CGObjectInstance * obj, const CPlayerSpecificInfoCallback & cb)
 {
 	return obj->getOwner().isValidPlayer()
 		&& cb.getStartInfo()->getIthPlayersSettings(obj->getOwner()).isControlledByAI();
+}
+
+int getVisibleEnemyTownCount(const CGTownInstance * town, const Nullkiller * aiNk)
+{
+	const auto owner = town->getOwner();
+	if(!owner.isValidPlayer() || aiNk->cc->getPlayerRelations(aiNk->playerID, owner) != PlayerRelations::ENEMIES)
+		return 0;
+
+	int result = 0;
+	for(const auto * visibleTown : aiNk->cc->getVisibleTowns())
+	{
+		if(visibleTown->getOwner() == owner)
+			result++;
+	}
+
+	return result;
 }
 
 int32_t estimateTownIncome(CCallback * cb, const CGObjectInstance * target, const CGHeroInstance * hero)
@@ -159,7 +188,7 @@ uint64_t getDwellingArmyValue(CCallback * cb, const CGObjectInstance * target, b
 			if(!creaturesAreFree && checkGold && !cb->getResourceAmount().canAfford(creature->getFullRecruitCost() * creLevel.first))
 				continue;
 
-			score += creature->getAIValue() * creLevel.first;
+			score += LIBRARY->creh->getCombatValue().getAIValue(creature) * creLevel.first;
 		}
 	}
 
@@ -179,12 +208,12 @@ uint64_t getDwellingArmyGrowth(CCallback * cb, const CGObjectInstance * target, 
 		if(creLevel.second.size())
 		{
 			auto creature = creLevel.second.back().toCreature();
-			score += creature->getAIValue() * creature->getGrowth();
+			score += LIBRARY->creh->getCombatValue().getAIValue(creature) * creature->getGrowth();
 
 			// Increase priority towards the end of the week if units are lost afterwards
 			if(!cb->getSettings().getBoolean(EGameSettings::DWELLINGS_ACCUMULATE_WHEN_OWNED))
 			{
-				const auto dayOfWeek = cb->getDate(Date::DAY_OF_WEEK);
+				const auto dayOfWeek = cb->getCalendar().getDayOfWeek();
 				score *= dayOfWeek;
 			}
 		}
@@ -251,7 +280,7 @@ uint64_t RewardEvaluator::getArmyReward(
 		return evaluateArtifactArmyValue(dynamic_cast<const CGArtifact *>(target)->getArtifactInstance()->getType());
 	case Obj::HERO:
 		return  relations == PlayerRelations::ENEMIES
-			? enemyArmyEliminationRewardRatio * dynamic_cast<const CGHeroInstance *>(target)->getArmyStrength()
+			? enemyArmyEliminationRewardRatio * dynamic_cast<const CGHeroInstance *>(target)->estimateCombatValue()
 			: 0;
 	case Obj::PANDORAS_BOX:
 		return 5000;
@@ -279,7 +308,7 @@ uint64_t RewardEvaluator::getArmyReward(
 				rewardValue += evaluateSpellScrollArmyValue(scroll);
 
 			for(const auto & stackInfo : info.reward.creatures)
-				rewardValue += stackInfo.getType()->getAIValue() * stackInfo.getCount();
+				rewardValue += LIBRARY->creh->getCombatValue().getAIValue(stackInfo.getType()) * stackInfo.getCount();
 
 			const auto combined_size = std::min(static_cast<size_t>(1),
 			                                    info.reward.grantedArtifacts.size() + info.reward.creatures.size() +
@@ -421,7 +450,7 @@ uint64_t RewardEvaluator::townArmyGrowth(const CGTownInstance * town) const
 			continue;
 
 		auto creature = creatureInfo.second.back().toCreature();
-		result += creature->getAIValue() * town->getGrowthInfo(creature->getLevel() - 1).totalGrowth();
+		result += LIBRARY->creh->getCombatValue().getAIValue(creature) * town->getGrowthInfo(creature->getLevel() - 1).totalGrowth();
 	}
 
 	return result;
@@ -437,10 +466,10 @@ float RewardEvaluator::getCombinedResourceRequirementStrength(const TResources &
 {
 	float sum = 0.0f;
 
-	for(TResources::nziterator it(res); it.valid(); it++)
+	for(const auto & [resource, amount] : res.nonZeroEntries())
 	{
-		auto calculation = 0.5f * getNowResourceRequirementStrength(it->resType)
-			+ 0.5f * getTotalResourceRequirementStrength(it->resType);
+		auto calculation = 0.5f * getNowResourceRequirementStrength(resource)
+			+ 0.5f * getTotalResourceRequirementStrength(resource);
 
 		// Even not required resources should be valuable because they shouldn't be left for the enemies to collect
 		sum += std::min(MINIMUM_STRATEGICAL_VALUE_NON_TOWN, calculation);
@@ -556,14 +585,19 @@ float RewardEvaluator::getConquestValue(const CGObjectInstance* target) const
 
 		auto fortLevel = town->fortLevel();
 		auto booster = 1.0f;
+		float baseValue = 0.0f;
 
 		if (town->hasCapitol())
-			return booster * 1.5;
-
-		if (fortLevel < CGTownInstance::CITADEL)
-			return booster * (town->hasFort() ? 1.0 : 0.8);
+			baseValue = booster * 1.5;
+		else if (fortLevel < CGTownInstance::CITADEL)
+			baseValue = booster * (town->hasFort() ? 1.0 : 0.8);
 		else
-			return booster * (fortLevel == CGTownInstance::CASTLE ? 1.4 : 1.2);
+			baseValue = booster * (fortLevel == CGTownInstance::CASTLE ? 1.4 : 1.2);
+
+		const auto visibleEnemyTownCount = getVisibleEnemyTownCount(town, aiNk);
+		return visibleEnemyTownCount > 0
+			? evaluateEnemyTownConquestValue(baseValue, visibleEnemyTownCount)
+			: baseValue;
 	}
 
 	case Obj::HERO:
@@ -659,7 +693,7 @@ float RewardEvaluator::getSkillReward(const CGObjectInstance * target, const CGH
 				{
 					const spells::Spell * spell = LIBRARY->spells()->getById(spellID);
 
-					if(hero->canLearnSpell(spell) && !hero->spellbookContainsSpell(spellID))
+					if(hero->canLearnSpell(spell, true))
 					{
 						rewardValue += std::sqrt(spell->getLevel()) / 4.0f;
 					}
@@ -675,6 +709,15 @@ float RewardEvaluator::getSkillReward(const CGObjectInstance * target, const CGH
 					totalValue += value;
 				}
 			}
+
+			// each gained level is worth as much as a Tree of Knowledge visit
+			TExpType gainedExp = 0;
+			if(info.reward.heroLevel > 0)
+				gainedExp += hero->experienceToGainLevels(info.reward.heroLevel);
+			if(info.reward.heroExperience > 0)
+				gainedExp += hero->calculateXp(info.reward.heroExperience);
+			if(gainedExp > 0)
+				totalValue += LIBRARY->heroh->level(hero->exp + gainedExp) - hero->level;
 		}
 
 		return totalValue;
@@ -683,9 +726,9 @@ float RewardEvaluator::getSkillReward(const CGObjectInstance * target, const CGH
 	return 0;
 }
 
-const HitMapInfo & RewardEvaluator::getEnemyHeroDanger(const int3 & tile, uint8_t turn) const
+const HitMapInfo & RewardEvaluator::getEnemyHeroDanger(const int3 & tile, uint8_t turn, bool approachingOnly) const
 {
-	auto & threatNode = aiNk->dangerHitMap->getTileThreat(tile);
+	auto & threatNode = approachingOnly ? aiNk->dangerHitMap->getApproachingThreat(tile) : aiNk->dangerHitMap->getTileThreat(tile);
 
 	if(threatNode.maximumDanger.danger == 0)
 		return HitMapInfo::NoThreat;
@@ -786,7 +829,9 @@ public:
 		// TODO: Mircea: See how we can get some kind of balance between MAINs in terms of army delivery
 		// See: GatherArmyBehavior::deliverArmyToHero
 		const uint64_t additionalArmyStrength = heroExchange.getReinforcementArmyStrength(evaluationContext.evaluator.aiNk);
-		const float additionalArmyRatio = additionalArmyStrength / heroExchange.hero->getArmyStrength();
+		// hero with no army would divide by zero, so treat its value as 1
+		const float additionalArmyRatio = static_cast<float>(additionalArmyStrength)
+			/ std::max<uint64_t>(1, heroExchange.hero->estimateCombatValue());
 
 		evaluationContext.addNonCriticalStrategicalValue(additionalArmyRatio);
 		evaluationContext.armyGrowth = additionalArmyStrength;
@@ -825,28 +870,105 @@ public:
 		int tilesDiscovered = task->value;
 		evaluationContext.addNonCriticalStrategicalValue(0.03f * tilesDiscovered);
 
-		for(const auto obj : evaluationContext.evaluator.aiNk->cc->getVisitableObjs(task->tile))
+		// Hidden exploration targets may have no visible object data yet.
+		if(evaluationContext.evaluator.aiNk->cc->isVisible(task->tile))
 		{
-			switch(obj->ID.num)
+			for(const auto obj : evaluationContext.evaluator.aiNk->cc->getVisitableObjs(task->tile))
 			{
-				case Obj::MONOLITH_ONE_WAY_ENTRANCE:
-				case Obj::MONOLITH_TWO_WAY:
-				case Obj::SUBTERRANEAN_GATE:
-					evaluationContext.explorePriority = 1;
-					break;
-				case Obj::REDWOOD_OBSERVATORY:
-				case Obj::PILLAR_OF_FIRE:
-					evaluationContext.explorePriority = 2;
-					break;
-				default:
-					logAi->warn("ExplorePointEvaluator buildEvaluationContext unknown exploration point %d", obj->ID.num);
+				switch(obj->ID.num)
+				{
+					case Obj::BOAT:
+					case Obj::MONOLITH_ONE_WAY_ENTRANCE:
+					case Obj::MONOLITH_TWO_WAY:
+					case Obj::SUBTERRANEAN_GATE:
+					case Obj::WHIRLPOOL:
+						evaluationContext.explorePriority = 1;
+						break;
+					case Obj::REDWOOD_OBSERVATORY:
+					case Obj::PILLAR_OF_FIRE:
+						evaluationContext.explorePriority = 2;
+						break;
+					default:
+						// Generic frontier tiles may contain objects that do not affect exploration priority.
+						break;
+				}
 			}
+
+			const TerrainTile * tile = evaluationContext.evaluator.aiNk->cc->tryGetTile(task->tile);
+			if(tile && tile->roadType != RoadId::NO_ROAD)
+				evaluationContext.explorePriority = 1;
+		}
+		if(evaluationContext.explorePriority == 0)
+		{
+			if(tilesDiscovered >= 20)
+				evaluationContext.explorePriority = 1;
+			else if(tilesDiscovered >= 10)
+				evaluationContext.explorePriority = 2;
+			else
+				evaluationContext.explorePriority = 3;
+		}
+	}
+};
+
+class OneWayPortalProbeEvaluator : public IEvaluationContextBuilder
+{
+public:
+	void buildEvaluationContext(EvaluationContext & evaluationContext, Goals::TSubgoal task) const override
+	{
+		if(task->goalType != Goals::ONE_WAY_PORTAL_PROBE)
+			return;
+
+		const auto & probe = dynamic_cast<Goals::OneWayPortalProbe &>(*task);
+		if(probe.rewardsBehind.empty())
+		{
+			evaluationContext.isOneWayPortalProbe = true;
+			return;
 		}
 
-		if(evaluationContext.evaluator.aiNk->cc->getTile(task->tile)->roadType != RoadId::NO_ROAD)
-			evaluationContext.explorePriority = 1;
-		if(evaluationContext.explorePriority == 0)
-			evaluationContext.explorePriority = 3;
+		const auto & evaluator = evaluationContext.evaluator;
+		const auto role = evaluator.aiNk->heroManager->getHeroRoleOrDefaultInefficient(probe.hero);
+		for(const ObjectInstanceID objectId : probe.rewardsBehind)
+		{
+			const auto * target = evaluator.aiNk->cc->tryGetObj(objectId);
+			if(!target)
+				continue;
+
+			evaluationContext.goldReward += evaluator.getGoldReward(target, probe.hero);
+			evaluationContext.armyReward += evaluator.getArmyReward(target, probe.hero, probe.hero, false);
+			evaluationContext.skillReward += evaluator.getSkillReward(target, probe.hero, role);
+			evaluationContext.addNonCriticalStrategicalValue(evaluator.getStrategicalValue(target, probe.hero));
+		}
+	}
+};
+
+class AdventureSpellCastEvaluator : public IEvaluationContextBuilder
+{
+public:
+	void buildEvaluationContext(EvaluationContext & evaluationContext, Goals::TSubgoal task) const override
+	{
+		if(task->goalType != Goals::ADVENTURE_SPELL_CAST || !task->hero)
+			return;
+
+		const auto & adventureSpellCast = dynamic_cast<Goals::AdventureSpellCast &>(*task);
+		const CSpell * spell = adventureSpellCast.getSpell();
+
+		if(!spell)
+			return;
+
+		auto role = evaluationContext.evaluator.aiNk->heroManager->getHeroRoleOrDefaultInefficient(task->hero);
+		evaluationContext.heroRole = role;
+
+		if(auto dimensionDoorEffect = spell->getAdventureMechanics().getEffectAs<DimensionDoorEffect>(task->hero))
+		{
+			const float movementLimit = std::max(1, task->hero->movementPointsLimit());
+			const float movementSpent = std::min(
+				task->hero->movementPointsRemaining(),
+				dimensionDoorEffect->getMovementPointsTaken());
+			const float movementCost = movementSpent / movementLimit;
+
+			evaluationContext.movementCost += movementCost;
+			evaluationContext.movementCostByRole.at(static_cast<size_t>(role)) += movementCost;
+		}
 	}
 };
 
@@ -873,14 +995,15 @@ public:
 		else
 		{
 			evaluationContext.movementCost += stayAtTown.getMovementWasted();
-			evaluationContext.movementCostByRole[evaluationContext.heroRole] += stayAtTown.getMovementWasted();
+			evaluationContext.movementCostByRole.at(static_cast<size_t>(evaluationContext.heroRole)) += stayAtTown.getMovementWasted();
 		}
 	}
 };
 
-void addTileDanger(EvaluationContext & evaluationContext, const int3 & tile, uint8_t turn, uint64_t ourStrength)
+/// Heroes standing on the destination of a path are fought for it, so their strength is already part of the army loss
+void addTileDanger(EvaluationContext & evaluationContext, const int3 & tile, uint8_t turn, uint64_t ourStrength, bool excludeHeroesOnTile = false)
 {
-	HitMapInfo enemyDanger = evaluationContext.evaluator.getEnemyHeroDanger(tile, turn);
+	HitMapInfo enemyDanger = evaluationContext.evaluator.getEnemyHeroDanger(tile, turn, excludeHeroesOnTile);
 
 	if(enemyDanger.danger)
 	{
@@ -913,8 +1036,8 @@ public:
 
 		if(defendTown.getTurn() > 0 && defendTown.isCounterAttack())
 		{
-			auto ourSpeed = defendTown.hero->movementPointsLimit(true);
-			auto enemySpeed = threat.heroPtr.get()->movementPointsLimit(true);
+			auto ourSpeed = defendTown.hero->movementPointsLimit();
+			auto enemySpeed = threat.heroPtr.get()->movementPointsLimit();
 
 			if(enemySpeed > ourSpeed) multiplier *= 0.7f;
 		}
@@ -935,6 +1058,7 @@ public:
 		evaluationContext.threatTurns = threat.turn;
 
 		vstd::amax(evaluationContext.danger, defendTown.getThreat().danger);
+		vstd::amax(evaluationContext.threat, defendTown.getThreat().danger);
 		addTileDanger(evaluationContext, town->visitablePos(), defendTown.getTurn(), defendTown.getDefenceStrength());
 	}
 };
@@ -955,6 +1079,9 @@ public:
 		Goals::ExecuteHeroChain & chain = dynamic_cast<Goals::ExecuteHeroChain &>(*task);
 		const AIPath & path = chain.getPath();
 
+		if(path.targetHero && aiNk->isDestinationKnownToFail(path.targetHero->id, path.targetTile()))
+			evaluationContext.knownToFail = true;
+
 		if (vstd::isAlmostZero(path.movementCost()))
 			return;
 
@@ -962,7 +1089,7 @@ public:
 		evaluationContext.movementCost += path.movementCost();
 		evaluationContext.closestWayRatio = chain.closestWayRatio;
 
-		std::map<const CGHeroInstance *, float> costsPerHero;
+		HeroMap<float> costsPerHero;
 
 		for(auto & node : path.nodes)
 		{
@@ -975,7 +1102,7 @@ public:
 		for(auto pair : costsPerHero)
 		{
 			auto role = evaluationContext.evaluator.aiNk->heroManager->getHeroRoleOrDefaultInefficient(pair.first);
-			evaluationContext.movementCostByRole[role] += pair.second;
+			evaluationContext.movementCostByRole.at(static_cast<size_t>(role)) += pair.second;
 			if (pair.second > highestCostForSingleHero)
 				highestCostForSingleHero = pair.second;
 		}
@@ -990,47 +1117,25 @@ public:
 		bool checkGold = evaluationContext.danger == 0;
 		auto army = path.heroArmy;
 
-		const CGObjectInstance * target = aiNk->cc->getObj((ObjectInstanceID)task->objid, false);
+		const CGObjectInstance * target = aiNk->cc->tryGetObj((ObjectInstanceID)task->objid);
 		auto heroRole = evaluationContext.evaluator.aiNk->heroManager->getHeroRoleOrDefaultInefficient(hero);
 
 		if(heroRole == HeroRole::MAIN)
 			evaluationContext.heroRole = heroRole;
 
-		// Assuming Slots() returns a collection of slots with slot.second->getCreatureID() and slot.second->getPower()
-		float heroPower = 0;
+		const float armyPower = army->estimateCombatValue();
 		float totalPower = 0;
 
-		// Map to store the aggregated power of creatures by CreatureID
-		std::map<CreatureID, float> totalPowerByCreatureID;
+		std::set<CreatureID> armyCreatures;
+		for(const auto & slot : army->Slots())
+			armyCreatures.insert(slot.second->getCreatureID());
 
-		// Calculate hero power and total power by CreatureID
-		for (const auto & slot : hero->Slots())
-		{
-			CreatureID creatureID = slot.second->getCreatureID();
-			float slotPower = slot.second->getPower();
+		for(const auto & creatureID : armyCreatures)
+			totalPower += aiNk->armyManager->getTotalCreaturesAvailable(creatureID).power;
 
-			// Add the power of this slot to the heroPower
-			heroPower += slotPower;
-
-			// Accumulate the total power for the specific CreatureID
-			if (totalPowerByCreatureID.find(creatureID) == totalPowerByCreatureID.end())
-			{
-				// First time encountering this CreatureID, retrieve total creatures' power
-				totalPowerByCreatureID[creatureID] = aiNk->armyManager->getTotalCreaturesAvailable(creatureID).power;
-			}
-		}
-
-		// Calculate total power based on unique CreatureIDs
-		for (const auto& entry : totalPowerByCreatureID)
-		{
-			totalPower += entry.second;
-		}
-
-		// Compute the power ratio if total power is greater than zero
-		if (totalPower > 0)
-		{
-			evaluationContext.powerRatio = heroPower / totalPower;
-		}
+		// Planned army may hold creatures that are not owned yet, to be upgraded or bought on the way
+		if(armyPower > 0)
+			evaluationContext.powerRatio = totalPower > armyPower ? armyPower / totalPower : 1.0f;
 
 		if (target)
 		{
@@ -1048,12 +1153,12 @@ public:
 				evaluationContext.defenseValue = dynamic_cast<const CGTownInstance*>(target)->fortLevel();
 			evaluationContext.goldCost += evaluationContext.evaluator.getGoldCost(target, hero, army);
 			if(evaluationContext.danger > 0)
-				evaluationContext.skillReward += (float)evaluationContext.danger / (float)hero->getArmyStrength();
+				evaluationContext.skillReward += (float)evaluationContext.danger / (float)hero->estimateCombatValue();
 		}
 		evaluationContext.armyInvolvement += army->getArmyCost();
 
-		vstd::amax(evaluationContext.armyLossRatio, (float)path.getTotalArmyLoss() / (float)army->getArmyStrength());
-		addTileDanger(evaluationContext, path.targetTile(), path.turn(), path.getHeroStrength());
+		vstd::amax(evaluationContext.armyLossRatio, (float)path.getTotalArmyLoss() / (float)army->estimateCombatValue());
+		addTileDanger(evaluationContext, path.targetTile(), path.turn(), path.getHeroStrength(), true);
 		vstd::amax(evaluationContext.turn, path.turn());
 	}
 };
@@ -1098,7 +1203,7 @@ public:
 			evaluationContext.addNonCriticalStrategicalValue(evaluationContext.evaluator.getStrategicalValue(target) / boost);
 			evaluationContext.conquestValue += evaluationContext.evaluator.getConquestValue(target);
 			evaluationContext.goldCost += evaluationContext.evaluator.getGoldCost(target, hero, army) / boost;
-			evaluationContext.movementCostByRole[role] += objInfo.second.movementCost / boost;
+			evaluationContext.movementCostByRole.at(static_cast<size_t>(role)) += objInfo.second.movementCost / boost;
 			evaluationContext.movementCost += objInfo.second.movementCost / boost;
 
 			vstd::amax(evaluationContext.turn, objInfo.second.turn / boost);
@@ -1125,21 +1230,21 @@ public:
 		logAi->trace("buildEvaluationContext ExchangeSwapTownHeroesContextBuilder %s affected objects: %d", swapCommand.toString(), swapCommand.getAffectedObjects().size());
 		for (auto obj : swapCommand.getAffectedObjects())
 		{
-			logAi->trace("affected object: %s", evaluationContext.evaluator.aiNk->cc->getObj(obj)->getObjectName());
+			logAi->trace("affected object: %s", evaluationContext.evaluator.aiNk->cc->getObj(obj)->getObjectNameTextID());
 		}
 		if (garrisonHero)
-			logAi->debug("with %s and %d", garrisonHero->getNameTranslated(), int(swapCommand.getLockingReason()));
+			logAi->debug("with %s and %d", garrisonHero->getNameTextID(), int(swapCommand.getLockingReason()));
 
 		if(garrisonHero && swapCommand.getLockingReason() == HeroLockedReason::DEFENCE)
 		{
 			auto defenderRole = evaluationContext.evaluator.aiNk->heroManager->getHeroRoleOrDefaultInefficient(garrisonHero);
-			auto mpLeft = garrisonHero->movementPointsRemaining() / (float)garrisonHero->movementPointsLimit(true);
+			auto mpLeft = garrisonHero->movementPointsRemaining() / (float)garrisonHero->movementPointsLimit();
 
 			evaluationContext.movementCost += mpLeft;
-			evaluationContext.movementCostByRole[defenderRole] += mpLeft;
+			evaluationContext.movementCostByRole.at(static_cast<size_t>(defenderRole)) += mpLeft;
 			evaluationContext.heroRole = defenderRole;
 			evaluationContext.isDefend = true;
-			evaluationContext.armyInvolvement = garrisonHero->getArmyStrength();
+			evaluationContext.armyInvolvement = garrisonHero->estimateCombatValue();
 			logAi->debug("evaluationContext.isDefend: %d", evaluationContext.isDefend);
 		}
 	}
@@ -1165,7 +1270,7 @@ public:
 		auto mpLeft = dismissedHero->movementPointsRemaining();
 
 		evaluationContext.movementCost += mpLeft;
-		evaluationContext.movementCostByRole[role] += mpLeft;
+		evaluationContext.movementCostByRole.at(static_cast<size_t>(role)) += mpLeft;
 		evaluationContext.goldCost += GameConstants::HERO_GOLD_COST + getArmyCost(dismissedHero);
 	}
 };
@@ -1184,7 +1289,7 @@ public:
 		constexpr int dailyIncomeValueFactor = 7;
 		evaluationContext.goldReward += dailyIncomeValueFactor * bi.dailyIncome.marketValue() / 2; // 7 day income but half we already have
 		evaluationContext.heroRole = HeroRole::MAIN;
-		evaluationContext.movementCostByRole[evaluationContext.heroRole] += bi.prerequisitesCount;
+		evaluationContext.movementCostByRole.at(static_cast<size_t>(evaluationContext.heroRole)) += bi.prerequisitesCount;
 		int32_t cost = bi.buildCost[EGameResID::GOLD];
 		evaluationContext.goldCost += cost;
 		evaluationContext.closestWayRatio = 1;
@@ -1267,7 +1372,7 @@ public:
 		if(bi.isMissingResources && bi.prerequisitesCount == 1)
 		{
 			evaluationContext.strategicalValue /= 3;
-			evaluationContext.movementCostByRole[evaluationContext.heroRole] += 5;
+			evaluationContext.movementCostByRole.at(static_cast<size_t>(evaluationContext.heroRole)) += 5;
 			evaluationContext.turn += 5;
 		}
 	}
@@ -1286,7 +1391,6 @@ uint64_t RewardEvaluator::getUpgradeArmyReward(const CGTownInstance * town, cons
 
 PriorityEvaluator::PriorityEvaluator(const Nullkiller * aiNk) : aiNk(aiNk)
 {
-	initVisitTile();
 	evaluationContextBuilders.push_back(std::make_shared<ExecuteHeroChainEvaluationContextBuilder>(aiNk));
 	evaluationContextBuilders.push_back(std::make_shared<BuildThisEvaluationContextBuilder>());
 	evaluationContextBuilders.push_back(std::make_shared<ClusterEvaluationContextBuilder>(aiNk));
@@ -1296,7 +1400,9 @@ PriorityEvaluator::PriorityEvaluator(const Nullkiller * aiNk) : aiNk(aiNk)
 	evaluationContextBuilders.push_back(std::make_shared<ExchangeSwapTownHeroesContextBuilder>());
 	evaluationContextBuilders.push_back(std::make_shared<DismissHeroContextBuilder>(aiNk));
 	evaluationContextBuilders.push_back(std::make_shared<StayAtTownManaRecoveryEvaluator>());
+	evaluationContextBuilders.push_back(std::make_shared<AdventureSpellCastEvaluator>());
 	evaluationContextBuilders.push_back(std::make_shared<ExplorePointEvaluator>());
+	evaluationContextBuilders.push_back(std::make_shared<OneWayPortalProbeEvaluator>());
 }
 
 EvaluationContext PriorityEvaluator::buildEvaluationContext(const Goals::TSubgoal & goal) const
@@ -1370,64 +1476,47 @@ float PriorityEvaluator::evaluateConquestValue(float score, const float conquest
 float PriorityEvaluator::evaluate(Goals::TSubgoal task, int priorityTier)
 {
 	auto evaluationContext = buildEvaluationContext(task);
+	return evaluate(task, priorityTier, evaluationContext);
+}
 
-	int rewardType = (evaluationContext.goldReward > 0 ? 1 : 0)
-		+ (evaluationContext.armyReward > 0 ? 1 : 0)
-		+ (evaluationContext.skillReward > 0 ? 1 : 0)
-		+ (evaluationContext.strategicalValue > 0 ? 1 : 0);
+float PriorityEvaluator::evaluate(
+	Goals::TSubgoal task,
+	const int priorityTier,
+	const EvaluationContext & evaluationContext)
+{
+	if(task->goalType == Goals::ATTACK_ONE_WAY_PORTAL_GUARD)
+		return priorityTier == PriorityTier::ESCAPE ? 1.0f : 0.0f;
 
-	float goldRewardVsMovement = evaluationContext.goldReward / std::log2f(2 + evaluationContext.movementCost * 10);
+	if(evaluationContext.knownToFail)
+		return 0;
+
 	const bool amIWithoutCastle = aiNk->cc->getPlayerState(aiNk->playerID)->daysWithoutCastle.has_value();
 	double result = 0;
 
-	if (aiNk->settings->isUseFuzzy())
-	{
-		float fuzzyResult = 0;
-		try
-		{
-			armyLossRatioVariable->setValue(evaluationContext.armyLossRatio);
-			heroRoleVariable->setValue(evaluationContext.heroRole);
-			mainTurnDistanceVariable->setValue(evaluationContext.movementCostByRole[HeroRole::MAIN]);
-			scoutTurnDistanceVariable->setValue(evaluationContext.movementCostByRole[HeroRole::SCOUT]);
-			goldRewardVsMovementVariable->setValue(goldRewardVsMovement);
-			armyRewardVariable->setValue(evaluationContext.armyReward);
-			armyGrowthVariable->setValue(evaluationContext.armyGrowth);
-			skillRewardVariable->setValue(evaluationContext.skillReward);
-			dangerVariable->setValue(evaluationContext.danger);
-			rewardTypeVariable->setValue(rewardType);
-			closestHeroRatioVariable->setValue(evaluationContext.closestWayRatio);
-			strategicalValueVariable->setValue(evaluationContext.strategicalValue);
-			goldPressureVariable->setValue(aiNk->buildAnalyzer->getGoldPressure());
-			goldCostVariable->setValue(evaluationContext.goldCost / ((float)aiNk->getFreeResources()[EGameResID::GOLD] + (float)aiNk->buildAnalyzer->getDailyIncome()[EGameResID::GOLD] + 1.0f));
-			turnVariable->setValue(evaluationContext.turn);
-			fearVariable->setValue(evaluationContext.enemyHeroDangerRatio);
-
-			engine->process();
-
-			fuzzyResult = value->getValue();
-		}
-		catch (fl::Exception& fe)
-		{
-			logAi->error("evaluate VisitTile: %s", fe.getWhat());
-		}
-		result = fuzzyResult;
-	}
-	else
 	{
 		float score = 0;
 
 		// TODO: Mircea: Shouldn't it default to 0 instead of 1.0 in the end?
-		const float maxWillingToLose = amIWithoutCastle ? 1
-									 : aiNk->settings->getMaxArmyLossTarget() * evaluationContext.powerRatio > 0
-										 ? aiNk->settings->getMaxArmyLossTarget() * evaluationContext.powerRatio
-										 : 1.0;
+		float maxWillingToLose = 1.0f;
+		if(!amIWithoutCastle && evaluationContext.powerRatio > 0)
+		{
+			// Convert the player-wide loss budget to a fraction of the committed army.
+			maxWillingToLose = std::min(
+				aiNk->settings->getMaxArmyLossTarget() / evaluationContext.powerRatio,
+				1.0f);
+		}
 		const float maxEnemyDangerRatio = evaluationContext.powerRatio > 0 ? evaluationContext.powerRatio : 1.0;
-		const bool arriveNextWeek = aiNk->cc->getDate(Date::DAY_OF_WEEK) + evaluationContext.turn > LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_DAYS_PER_WEEK);
+		auto calendar = aiNk->cc->getCalendar();
+		const bool arriveNextWeek = calendar.getDayOfWeek() + evaluationContext.turn > calendar.getDaysInWeek();
+		const bool isEnemyTownConquest = evaluationContext.isEnemy
+			&& !evaluationContext.isHero
+			&& evaluationContext.conquestValue > MAX_CRITICAL_VALUE;
+		const float maxWillingToLoseForTask = evaluateMaxArmyLossForConquest(maxWillingToLose, evaluationContext.conquestValue, isEnemyTownConquest);
 
 #if NK2AI_TRACE_LEVEL >= 2
 		logAi->trace(
 			"BEFORE: priorityTier %d, Evaluated %s, armyLossRatio: %f, maxWillingToLose: %f, turn: %d, turns main: %f, scout: %f, armyInvolvement: %f, "
-			"goldReward: %f, goldRewardVsMovement: %f, goldCost: %d, armyReward: %f, armyGrowth: %f, skillReward: %f, danger: %d, threatTurns: %d, threat: %d, "
+			"goldReward: %f, goldCost: %d, armyReward: %f, armyGrowth: %f, skillReward: %f, danger: %d, threatTurns: %d, threat: %d, "
 			"heroRole: %s, strategicalValue: %f, conquestValue: %f, buildingCost.marketValue: %f, closestWayRatio: %f, enemyHeroDangerRatio: %f, "
 			"maxEnemyDangerRatio: %f, explorePriority: %d, isDefend: %d, isEnemy: %d, arriveNextWeek: %d, powerRatio: %f",
 			priorityTier,
@@ -1435,11 +1524,10 @@ float PriorityEvaluator::evaluate(Goals::TSubgoal task, int priorityTier)
 			evaluationContext.armyLossRatio,
 			maxWillingToLose,
 			static_cast<int>(evaluationContext.turn),
-			evaluationContext.movementCostByRole[HeroRole::MAIN],
-			evaluationContext.movementCostByRole[HeroRole::SCOUT],
+			evaluationContext.getMovementCost(HeroRole::MAIN),
+			evaluationContext.getMovementCost(HeroRole::SCOUT),
 			evaluationContext.armyInvolvement,
 			evaluationContext.goldReward,
-			goldRewardVsMovement,
 			evaluationContext.goldCost,
 			evaluationContext.armyReward,
 			evaluationContext.armyGrowth,
@@ -1470,9 +1558,9 @@ float PriorityEvaluator::evaluate(Goals::TSubgoal task, int priorityTier)
 				if(evaluationContext.movementCost >= 1)
 					return 0;
 
-				// TODO: Mircea: Ensure defenseValue is taken into account. See AINodeStorage::evaluateArmyLoss and CCreatureSet::getArmyStrength
+				// TODO: Mircea: Ensure defenseValue is taken into account. See AINodeStorage::evaluateArmyLoss and CCreatureSet::estimateCombatValue
 				// TODO: Mircea: make it dynamic, allow higher risk for killing a higher risk hero if it leads to killing an entire player. See conquestValue
-				if(maxWillingToLose - evaluationContext.armyLossRatio < 0)
+				if(maxWillingToLoseForTask - evaluationContext.armyLossRatio < 0)
 					return 0;
 
 				score = evaluateConquestValue(score, evaluationContext.conquestValue, evaluationContext.armyInvolvement);
@@ -1489,11 +1577,12 @@ float PriorityEvaluator::evaluate(Goals::TSubgoal task, int priorityTier)
 				if(!evaluationContext.isDefend)
 					return 0;
 				// TODO: Mircea: Often is better to die as long as you're almost destroying the opponent. To revisit
-				if(maxWillingToLose - evaluationContext.armyLossRatio < 0)
+				if(maxWillingToLoseForTask - evaluationContext.armyLossRatio < 0)
 					return 0;
 				if(evaluationContext.isEnemy && evaluationContext.turn > 0)
 					return 0;
-				if(evaluationContext.threatTurns <= evaluationContext.turn)
+				const bool canPrepareForNextTurnThreat = evaluationContext.turn == 0 && evaluationContext.threatTurns == 1;
+				if(evaluationContext.threatTurns <= evaluationContext.turn || canPrepareForNextTurnThreat)
 				{
 					// TODO: Mircea: Too many heroes are rushing for INSTADEFEND.
 					// We need some kind of smart selection of who to go, not everyone qualified
@@ -1517,7 +1606,7 @@ float PriorityEvaluator::evaluate(Goals::TSubgoal task, int priorityTier)
 			{
 				if(evaluationContext.isDefend)
 					return 0;
-				// TODO: Mircea: Ensure defenseValue is taken into account. See AINodeStorage::evaluateArmyLoss and CCreatureSet::getArmyStrength
+				// TODO: Mircea: Ensure defenseValue is taken into account. See AINodeStorage::evaluateArmyLoss and CCreatureSet::estimateCombatValue
 				// if (evaluationContext.defenseValue < 2 && evaluationContext.enemyHeroDangerRatio > involvedStrengthOutOfTotalRatio)
 					// return 0;
 				if (evaluationContext.turn > 0 && evaluationContext.isHero)
@@ -1525,12 +1614,11 @@ float PriorityEvaluator::evaluate(Goals::TSubgoal task, int priorityTier)
 				if (arriveNextWeek && evaluationContext.isEnemy)
 					return 0;
 				score = evaluateConquestValue(score, evaluationContext.conquestValue, evaluationContext.armyInvolvement);
-				// TODO: Mircea: Last part of the if looks strange, to revisit
+				// a target taken this turn still has to be held against enemy heroes that reach it during their turn
 				if(vstd::isAlmostZero(score)
-				   || (evaluationContext.enemyHeroDangerRatio > maxEnemyDangerRatio && (evaluationContext.turn > 0 || evaluationContext.isExchange)
-					   && !amIWithoutCastle))
+				   || (evaluationContext.enemyHeroDangerRatio > maxEnemyDangerRatio && !amIWithoutCastle))
 					return 0;
-				if (maxWillingToLose - evaluationContext.armyLossRatio < 0)
+				if (maxWillingToLoseForTask - evaluationContext.armyLossRatio < 0)
 					return 0;
 
 				score = evaluateArmyLossRatio(score, evaluationContext.armyLossRatio, evaluationContext.heroRole);
@@ -1553,15 +1641,16 @@ float PriorityEvaluator::evaluate(Goals::TSubgoal task, int priorityTier)
 					return 0;
 				if(evaluationContext.buildingCost.marketValue() > 0)
 					return 0;
-				if(maxWillingToLose - evaluationContext.armyLossRatio < 0)
+				if(maxWillingToLoseForTask - evaluationContext.armyLossRatio < 0)
 					return 0;
 
 				if(priorityTier == EXPLORE_AND_GATHER && evaluationContext.enemyHeroDangerRatio > maxEnemyDangerRatio)
 					return 0;
-				if(priorityTier == ESCAPE && task->hero)
+				// tasks without a destination tile, such as staying in a town, do not move the hero away from the threat
+				if(priorityTier == ESCAPE && task->hero && task->tile.isValid())
 				{
 					const auto currentTileThreat = aiNk->dangerHitMap->getTileThreat(task->hero->visitablePos());
-					if(currentTileThreat.fastestDanger.turn < 1 && currentTileThreat.fastestDanger.danger > task->hero->getTotalStrength())
+					if(currentTileThreat.fastestDanger.turn < 1 && currentTileThreat.fastestDanger.danger > task->hero->estimateHeroCombatValue())
 					{
 						// Encourage routes which go away of the threat
 						const auto currentTileThreatVal = currentTileThreat.fastestDanger.threat;
@@ -1650,6 +1739,14 @@ float PriorityEvaluator::evaluate(Goals::TSubgoal task, int priorityTier)
 
 				break;
 			}
+			case ONE_WAY_PORTAL_PROBE:
+			{
+				if(!evaluationContext.isOneWayPortalProbe)
+					return 0;
+
+				score = evaluateMovement(1.0f, evaluationContext.movementCost);
+				break;
+			}
 			case DEFEND: //Defend whatever if nothing else is to do
 			{
 				if (evaluationContext.enemyHeroDangerRatio > maxEnemyDangerRatio)
@@ -1664,7 +1761,7 @@ float PriorityEvaluator::evaluate(Goals::TSubgoal task, int priorityTier)
 			case BUILDINGS: //For buildings and buying army
 			{
 				// TODO: Mircea: What's the point of this check for ::BUILDINGS? Isn't the priority itself just for buildings? To test
-				if(maxWillingToLose - evaluationContext.armyLossRatio < 0)
+				if(maxWillingToLoseForTask - evaluationContext.armyLossRatio < 0)
 					return 0;
 				//If we already have locked resources, we don't look at other buildings
 				if(aiNk->getLockedResources().marketValue() > 0)
@@ -1701,8 +1798,8 @@ float PriorityEvaluator::evaluate(Goals::TSubgoal task, int priorityTier)
 					if(!resourcesAvailable.canAfford(evaluationContext.buildingCost))
 					{
 						TResources needed = evaluationContext.buildingCost - resourcesAvailable;
-						needed.positive();
-						int turnsTo = needed.maxPurchasableCount(income);
+						needed.removeNegative();
+						int turnsTo = needed.turnsToAccumulate(income);
 						bool haveEverythingButGold = true;
 
 						for(const GameResID & i : LIBRARY->resourceTypeHandler->getAllObjects())
@@ -1737,18 +1834,17 @@ float PriorityEvaluator::evaluate(Goals::TSubgoal task, int priorityTier)
 #if NK2AI_TRACE_LEVEL >= 2
 	logAi->trace(
 		"priorityTier %d, Evaluated %s, armyLossRatio: %f, turn: %d, turns main: %f, turns scout: %f, armyInvolvement: %f, "
-		"goldReward: %f, goldRewardVsMovement: %f, goldCost: %d, armyReward: %f, armyGrowth: %f, skillReward: %f, danger: %d, threatTurns: %d, threat: %d, "
+		"goldReward: %f, goldCost: %d, armyReward: %f, armyGrowth: %f, skillReward: %f, danger: %d, threatTurns: %d, threat: %d, "
 		"heroRole: %s, strategicalValue: %f, conquestValue: %f, buildingCost.marketValue: %f, closestWayRatio: %f, enemyHeroDangerRatio: %f, "
 		"explorePriority: %d, isDefend: %d, isEnemy: %d, powerRatio: %f, result %f",
 		priorityTier,
 		task->toString(),
 		evaluationContext.armyLossRatio,
 		static_cast<int>(evaluationContext.turn),
-		evaluationContext.movementCostByRole[HeroRole::MAIN],
-		evaluationContext.movementCostByRole[HeroRole::SCOUT],
+		evaluationContext.getMovementCost(HeroRole::MAIN),
+		evaluationContext.getMovementCost(HeroRole::SCOUT),
 		evaluationContext.armyInvolvement,
 		evaluationContext.goldReward,
-		goldRewardVsMovement,
 		evaluationContext.goldCost,
 		evaluationContext.armyReward,
 		evaluationContext.armyGrowth,

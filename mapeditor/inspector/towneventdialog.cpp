@@ -9,6 +9,7 @@
  */
 
 #include "../StdInc.h"
+#include "../helper.h"
 #include "townbuildingswidget.h"
 #include "towneventdialog.h"
 #include "ui_towneventdialog.h"
@@ -20,6 +21,7 @@
 #include "../../lib/constants/StringConstants.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/entities/ResourceTypeHandler.h"
+#include "../translator.h"
 
 static const int FIRST_DAY_FOR_EVENT = 1;
 static const int LAST_DAY_FOR_EVENT = 999;
@@ -39,6 +41,7 @@ TownEventDialog::TownEventDialog(CGTownInstance & t, QListWidgetItem * item, QWi
 	townEventListItem(item)
 {
 	ui->setupUi(this);
+	Helper::decorateDialog(this);
 
 	ui->buildingsTree->setModel(&buildingsModel);
 
@@ -50,6 +53,7 @@ TownEventDialog::TownEventDialog(CGTownInstance & t, QListWidgetItem * item, QWi
 	ui->eventMessageText->setPlainText(params.value("message").toString());
 	ui->eventAffectsCpu->setChecked(params.value("computerAffected").toBool());
 	ui->eventAffectsHuman->setChecked(params.value("humanAffected").toBool());
+	ui->eventAffectsNeutral->setChecked(params.value("neutralAffected").toBool());
 	ui->eventFirstOccurrence->setValue(params.value("firstOccurrence").toInt()+1);
 	ui->eventRepeatAfter->setValue(params.value("nextOccurrence").toInt());
 
@@ -72,7 +76,7 @@ void TownEventDialog::initPlayers()
 		MetaString str;
 		str.appendName(PlayerColor(i));
 		bool isAffected = playerList.contains(toQString(PlayerColor(i)));
-		auto * item = new QListWidgetItem(QString::fromStdString(str.toString()));
+		auto * item = new QListWidgetItem(QString::fromStdString(str.toString(&Translator::instance())));
 		item->setData(MapEditorRoles::PlayerIDRole, QVariant::fromValue(i));
 		item->setCheckState(isAffected ? Qt::Checked : Qt::Unchecked);
 		ui->playersAffected->addItem(item);
@@ -87,7 +91,7 @@ void TownEventDialog::initResources()
 	{
 		MetaString str;
 		str.appendName(GameResID(i));
-		auto name = QString::fromStdString(str.toString());
+		auto name = QString::fromStdString(str.toString(&Translator::instance()));
 		auto * item = new QTableWidgetItem();
 		item->setFlags(item->flags() & ~Qt::ItemIsEditable);
 		item->setText(name);
@@ -203,6 +207,7 @@ void TownEventDialog::on_TownEventDialog_finished(int result)
 	descriptor["message"] = ui->eventMessageText->toPlainText();
 	descriptor["humanAffected"] = QVariant::fromValue(ui->eventAffectsHuman->isChecked());
 	descriptor["computerAffected"] = QVariant::fromValue(ui->eventAffectsCpu->isChecked());
+	descriptor["neutralAffected"] = QVariant::fromValue(ui->eventAffectsNeutral->isChecked());
 	descriptor["firstOccurrence"] = QVariant::fromValue(ui->eventFirstOccurrence->value()-1);
 	descriptor["nextOccurrence"] = QVariant::fromValue(ui->eventRepeatAfter->value());
 	descriptor["players"] = playersToVariant();

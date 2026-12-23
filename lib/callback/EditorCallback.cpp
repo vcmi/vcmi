@@ -9,12 +9,10 @@
  */
 #include "StdInc.h"
 #include "EditorCallback.h"
-#include "../lib/mapping/CMap.h"
+#include "../mapping/CMap.h"
 
 #define THROW_EDITOR_UNSUPPORTED \
 	throw std::runtime_error(std::string("EditorCallback: ") + __func__ + " is not available in map editor")
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 const CMap * EditorCallback::getMapConstPtr() const
 {
@@ -32,6 +30,11 @@ void EditorCallback::setMap(const CMap * newMap)
 	map = newMap;
 }
 
+const scripting::Pool & EditorCallback::getScriptContextPool() const
+{
+	THROW_EDITOR_UNSUPPORTED;
+}
+
 CGameState & EditorCallback::gameState()
 {
 	THROW_EDITOR_UNSUPPORTED;
@@ -44,15 +47,21 @@ const CGameState & EditorCallback::gameState() const
 
 const StartInfo * EditorCallback::getStartInfo() const
 {
-	THROW_EDITOR_UNSUPPORTED;
+	// hero and artifact checks run in the editor too, and treat a missing start info as "not a campaign"
+	return nullptr;
 }
 
-int EditorCallback::getDate(Date mode) const
+Calendar EditorCallback::getCalendar() const
 {
 	THROW_EDITOR_UNSUPPORTED;
 }
 
-const TerrainTile * EditorCallback::getTile(int3 tile, bool) const
+const TerrainTile * EditorCallback::getTile(int3 tile) const
+{
+	return &map->getTile(tile);
+}
+
+const TerrainTile * EditorCallback::tryGetTile(int3 tile) const
 {
 	return &map->getTile(tile);
 }
@@ -72,7 +81,7 @@ const CGObjectInstance * EditorCallback::getTopObj(int3) const
 	THROW_EDITOR_UNSUPPORTED;
 }
 
-EDiggingStatus EditorCallback::getTileDigStatus(int3, bool) const
+EDiggingStatus EditorCallback::getTileDigStatus(int3) const
 {
 	THROW_EDITOR_UNSUPPORTED;
 }
@@ -152,13 +161,6 @@ bool EditorCallback::isVisibleFor(const CGObjectInstance *obj, PlayerColor playe
 	THROW_EDITOR_UNSUPPORTED;
 }
 
-#if SCRIPTING_ENABLED
-scripting::Pool * EditorCallback::getGlobalContextPool() const
-{
-	THROW_EDITOR_UNSUPPORTED;
-}
-#endif
-
 const TeamState * EditorCallback::getTeam(TeamID) const
 {
 	THROW_EDITOR_UNSUPPORTED;
@@ -169,7 +171,12 @@ const TeamState * EditorCallback::getPlayerTeam(PlayerColor) const
 	THROW_EDITOR_UNSUPPORTED;
 }
 
-const PlayerState * EditorCallback::getPlayerState(PlayerColor, bool) const
+const PlayerState * EditorCallback::getPlayerState(PlayerColor) const
+{
+	THROW_EDITOR_UNSUPPORTED;
+}
+
+const PlayerState * EditorCallback::tryGetPlayerState(PlayerColor) const
 {
 	THROW_EDITOR_UNSUPPORTED;
 }
@@ -189,7 +196,7 @@ int EditorCallback::getHeroCount(PlayerColor, bool) const
 	THROW_EDITOR_UNSUPPORTED;
 }
 
-EPlayerStatus EditorCallback::getPlayerStatus(PlayerColor, bool) const
+EPlayerStatus EditorCallback::getPlayerStatus(PlayerColor) const
 {
 	THROW_EDITOR_UNSUPPORTED;
 }
@@ -198,5 +205,3 @@ int EditorCallback::getResource(PlayerColor, GameResID) const
 {
 	THROW_EDITOR_UNSUPPORTED;
 }
-
-VCMI_LIB_NAMESPACE_END

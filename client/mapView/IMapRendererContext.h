@@ -9,17 +9,20 @@
  */
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
+#include "../../lib/Color.h"
 
 class int3;
 class Point;
 class CGObjectInstance;
 class ObjectInstanceID;
 struct TerrainTile;
-class ColorRGBA;
 struct CGPath;
 
-VCMI_LIB_NAMESPACE_END
+struct MapTextOverlay
+{
+	std::string text;
+	ColorRGBA color;
+};
 
 class IMapRendererContext
 {
@@ -56,11 +59,15 @@ public:
 	/// returns true if specified object is the currently active hero
 	virtual bool isActiveHero(const CGObjectInstance* obj) const = 0;
 
+	/// returns true if specified object should be redrawn above objects covering it
+	virtual bool isObjectOnTop(const CGObjectInstance * obj) const = 0;
+
 	/// Returns moveDir of hero that attacked this wandering monster, or -1 on failure
 	virtual int attackedMonsterDirection(const CGObjectInstance * wanderingMonster) const = 0;
 
 	virtual size_t objectGroupIndex(ObjectInstanceID objectID) const = 0;
 	virtual Point objectImageOffset(ObjectInstanceID objectID, const int3 & coordinates) const = 0;
+	virtual Point objectFlagOffset(ObjectInstanceID objectID) const = 0;
 
 	/// returns object animation transparency. IF set to 0, object will not be visible
 	virtual double objectTransparency(ObjectInstanceID objectID, const int3 & coordinates) const = 0;
@@ -71,11 +78,8 @@ public:
 	/// returns index of image for overlay on specific tile, or numeric_limits::max if none
 	virtual size_t overlayImageIndex(const int3 & coordinates) const = 0;
 
-	/// returns text that should be used as overlay for current tile
-	virtual std::string overlayText(const int3 & coordinates) const = 0;
-
-	/// returns text that should be used as overlay for current tile
-	virtual ColorRGBA overlayTextColor(const int3 & coordinates) const = 0;
+	/// returns text overlay that should be used for current tile
+	virtual MapTextOverlay overlayText(const int3 & coordinates) const = 0;
 
 	/// returns animation frame for terrain
 	virtual size_t terrainImageIndex(size_t groupSize) const = 0;

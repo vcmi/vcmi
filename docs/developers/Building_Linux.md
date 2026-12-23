@@ -13,15 +13,17 @@ To compile, the following packages (and their development counterparts) are need
 
 - CMake
 - SDL2 with devel packages: mixer, image, ttf
+  - alternatively SDL3: if SDL3, SDL3_image, SDL3_mixer and SDL3_ttf are all installed, the SDL3 backend is used automatically (override with `-D ENABLE_SDL3=ON/OFF`). Few distributions package them yet, so this usually means compiling SDL3 yourself.
 - minizip or minizip-ng
 - zlib and zlib-devel
-- onnxruntime
-- Boost C++ libraries: program-options, filesystem, system, thread, locale
-- Recommended, if you want to build launcher or map editor: Qt (widget and network modules)
-- Recommended, FFmpeg libraries, if you want to watch in-game videos: libavformat and libswscale. Their name could be libavformat-devel and libswscale-devel, or ffmpeg-libs-devel or similar names.
+- `LuaJIT`, or Lua (if LuaJit is not available)
+- Boost C++ libraries: `date-time`, `iostreams`, `filesystem`, `program-options`
+- Recommended, if you want to build launcher or map editor: Qt (widgets module)
+- Required for launcher: libcurl
+- Recommended, FFmpeg libraries, if you want to watch in-game videos: `libavformat` and `libswscale`. Their name could be `libavformat-devel` and `libswscale-devel`, or `ffmpeg-libs-devel` or similar names.
 - Optional:
-  - if you want to build scripting modules: LuaJIT
-  - to speed up recompilation: Ccache
+  - if you want to enable MMAI: `onnxruntime`
+  - to speed up recompilation: `Ccache`
 
 ### On Debian-based systems (e.g. Ubuntu)
 
@@ -30,7 +32,7 @@ For Ubuntu and Debian you need to:
 1. Install this list of packages:
 
     ```sh
-    sudo apt-get install cmake g++ clang libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libsdl2-mixer-dev zlib1g-dev libavformat-dev libswscale-dev libboost-dev libboost-filesystem-dev libboost-system-dev libboost-thread-dev libboost-program-options-dev libboost-locale-dev libboost-iostreams-dev qt6-base-dev qt6-base-dev-tools qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools qt6-svg-dev libtbb-dev libluajit-5.1-dev liblzma-dev libsqlite3-dev libminizip-dev libsquish-dev libfmt-dev ninja-build ccache
+    sudo apt-get install cmake g++ clang libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libsdl2-mixer-dev zlib1g-dev libavformat-dev libswscale-dev libboost-dev libboost-filesystem-dev libboost-program-options-dev libboost-date-time-dev libboost-iostreams-dev qt6-base-dev qt6-base-dev-tools qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools qt6-svg-dev libtbb-dev libluajit-5.1-dev liblzma-dev libsqlite3-dev libminizip-dev libsquish-dev libfmt-dev libcurl4-openssl-dev ninja-build ccache
     ```
 
 2. Optionally, install `onnxruntime`:
@@ -42,18 +44,17 @@ For Ubuntu and Debian you need to:
         ```
 
     - Otherwise, use the script below to install from onnxruntime's
-      [official releases](https://github.com/microsoft/onnxruntime/releases):
+      [NuGet package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.18.1)
+      (use `linux-arm64` instead of `linux-x64` on ARM):
 
         ```sh
-        ONNXRUNTIME_URL=https://github.com/microsoft/onnxruntime/releases/download/v1.18.1/onnxruntime-linux-x64-1.18.1.tgz
         ONNXRUNTIME_ROOT=/opt/onnxruntime
-        mkdir -p "$ONNXRUNTIME_ROOT"
-        curl -fsSL "$ONNXRUNTIME_URL" | tar -xzv --strip-components=1 -C "$ONNXRUNTIME_ROOT"
-        sudo ldconfig "$ONNXRUNTIME_ROOT"
+        curl -fsSL -o onnxruntime.nupkg https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime/1.18.1
+        sudo mkdir -p "$ONNXRUNTIME_ROOT"
+        sudo unzip -o -j onnxruntime.nupkg 'build/native/include/*' -d "$ONNXRUNTIME_ROOT/include"
+        sudo unzip -o -j onnxruntime.nupkg 'runtimes/linux-x64/native/libonnxruntime.so' -d "$ONNXRUNTIME_ROOT/lib"
+        sudo ldconfig "$ONNXRUNTIME_ROOT/lib"
         ```
-
-        NOTE: you will also need to pass `-DONNXRUNTIME_ROOT=/opt/onnxruntime`
-        to `cmake` during the "Configuring Makefiles" step later.
 
 Alternatively if you have VCMI installed from repository or PPA you can use:
 
@@ -64,10 +65,8 @@ sudo apt-get build-dep vcmi
 ### On RPM-based distributions (e.g. Fedora)
 
 ```sh
-sudo yum install cmake gcc-c++ SDL2-devel SDL2_image-devel SDL2_ttf-devel SDL2_mixer-devel boost boost-devel boost-filesystem boost-system boost-thread boost-program-options boost-locale boost-iostreams zlib-devel ffmpeg-free-devel qt5-qtbase-devel qt5-qtsvg-devel qt5-qttools-devel tbb-devel luajit-devel xz-devel sqlite-devel minizip-devel onnxruntime-devel libsquish-devel libfmt-devel ccache
+sudo yum install cmake gcc-c++ SDL2-devel SDL2_image-devel SDL2_ttf-devel SDL2_mixer-devel boost boost-devel boost-filesystem boost-system boost-thread boost-program-options boost-locale boost-iostreams zlib-devel ffmpeg-free-devel qt5-qtbase-devel qt5-qtsvg-devel qt5-qttools-devel tbb-devel luajit-devel xz-devel sqlite-devel minizip-devel onnxruntime-devel libsquish-devel libfmt-devel libcurl-devel ccache
 ```
-
-NOTE: VCMI bundles the fuzzylite lib in its source code.
 
 ### On Arch-based distributions
 

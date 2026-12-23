@@ -17,8 +17,6 @@
 #include "../../constants/EntityIdentifiers.h"
 #include "../../filesystem/ResourcePath.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class DLL_LINKAGE CHero : public HeroType
 {
 	friend class CHeroHandler;
@@ -26,6 +24,7 @@ class DLL_LINKAGE CHero : public HeroType
 	HeroTypeID ID;
 	std::string identifier;
 	std::string modScope;
+	const CHeroClass * heroClass = nullptr;
 
 public:
 	struct InitialArmyStack
@@ -41,7 +40,8 @@ public:
 	/// Returns unit which should be given the hero on retreat from battle
 	CreatureID defaultCreature() const;
 
-	const CHeroClass * heroClass = nullptr;
+	/// Returns spells shown in hero preview: spellbook contents and spells granted by specialty
+	std::set<SpellID> getPreviewSpells() const;
 
 	//initial secondary skills; first - ID of skill, second - level of skill (1 - basic, 2 - adv., 3 - expert)
 	std::vector<std::pair<SecondarySkill, ui8>> secSkillsInit;
@@ -69,6 +69,7 @@ public:
 	std::string getJsonKey() const override;
 	std::string getModScope() const override;
 	HeroTypeID getId() const override;
+	const CHeroClass * getHeroClass() const;
 	void registerIcons(const IconRegistar & cb) const override;
 
 	std::string getNameTranslated() const override;
@@ -82,9 +83,5 @@ public:
 	std::string getSpecialtyNameTextID() const override;
 	std::string getSpecialtyDescriptionTextID() const override;
 	std::string getSpecialtyTooltipTextID() const override;
-
-	void updateFrom(const JsonNode & data);
-	void serializeJson(JsonSerializeFormat & handler);
+	std::string getSpecialtyBonusTextID(const std::string & bonusID) const;
 };
-
-VCMI_LIB_NAMESPACE_END

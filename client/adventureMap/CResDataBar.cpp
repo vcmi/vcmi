@@ -11,9 +11,9 @@
 #include "CResDataBar.h"
 
 #include "../CPlayerInterface.h"
-#include "../render/Canvas.h"
-#include "../render/Colors.h"
-#include "../render/EFont.h"
+#include "render/Canvas.h"
+#include "render/Colors.h"
+#include "render/EFont.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
 #include "../gui/TextAlignment.h"
@@ -68,14 +68,18 @@ void CResDataBar::setResourcePosition(const GameResID & resource, const Point & 
 
 std::string CResDataBar::buildDateString()
 {
-	std::string pattern = "%s: %d, %s: %d, %s: %d";
+	auto calendar = GAME->interface()->cb->getCalendar();
 
-	auto formatted = boost::format(pattern)
-		% LIBRARY->generaltexth->translate("core.genrltxt.62") % GAME->interface()->cb->getDate(Date::MONTH)
-		% LIBRARY->generaltexth->translate("core.genrltxt.63") % GAME->interface()->cb->getDate(Date::WEEK)
-		% LIBRARY->generaltexth->translate("core.genrltxt.64") % GAME->interface()->cb->getDate(Date::DAY_OF_WEEK);
+	MetaString date;
+	date.appendTextID("vcmi.adventureMap.dateFormat");
+	date.replaceTokenTextID("%MONTH", "core.genrltxt.62");
+	date.replaceTokenNumber("%MONTHNUMBER", calendar.getMonth());
+	date.replaceTokenTextID("%WEEK", "core.genrltxt.63");
+	date.replaceTokenNumber("%WEEKNUMBER", calendar.getWeek());
+	date.replaceTokenTextID("%DAY", "core.genrltxt.64");
+	date.replaceTokenNumber("%DAYNUMBER", calendar.getDayOfWeek());
 
-	return boost::str(formatted);
+	return date.toString(&GAME->translator());
 }
 
 void CResDataBar::showAll(Canvas & to)
@@ -110,8 +114,8 @@ void CResDataBar::showPopupWindow(const Point & cursorPosition)
 	auto playerSettings = GAME->interface()->cb->getPlayerSettings(GAME->interface()->playerID);
 	for(auto & k : LIBRARY->resourceTypeHandler->getAllObjects())
 	{
-		income += playerState->valOfBonuses(BonusType::RESOURCES_CONSTANT_BOOST, BonusSubtypeID(k));
-		income += playerState->valOfBonuses(BonusType::RESOURCES_TOWN_MULTIPLYING_BOOST, BonusSubtypeID(k)) * playerState->getTowns().size();
+		income[k] += playerState->valOfBonuses(BonusType::RESOURCES_CONSTANT_BOOST, BonusSubtypeID(k));
+		income[k] += playerState->valOfBonuses(BonusType::RESOURCES_TOWN_MULTIPLYING_BOOST, BonusSubtypeID(k)) * playerState->getTowns().size();
 	}
 	TResources incomeHandicapped = income;
 	incomeHandicapped.applyHandicap(playerSettings->handicap.percentIncome);

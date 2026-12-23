@@ -11,8 +11,6 @@
 
 #include "CGPathNode.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class IGameInfoCallback;
 class PathfinderConfig;
 class CGWhirlpool;
@@ -60,10 +58,10 @@ private:
 
 	void initializeGraph();
 
-	STRONG_INLINE
+	inline
 	void push(CGPathNode * node);
 
-	STRONG_INLINE
+	inline
 	CGPathNode * topAndPop();
 };
 
@@ -104,7 +102,8 @@ public:
 
 	TeleporterTilesVector getCastleGates(const PathNodeInfo & source) const;
 	bool isAllowedTeleportEntrance(const CGTeleport * obj) const;
-	TeleporterTilesVector getAllowedTeleportChannelExits(const TeleportChannelID & channelID) const;
+	/// Exit tiles of the entrance channel, except tiles of the entrance itself - teleport never leads back into the entered object
+	TeleporterTilesVector getAllowedTeleportChannelExits(const CGTeleport * entrance) const;
 	bool addTeleportTwoWay(const CGTeleport * obj) const;
 	bool addTeleportOneWay(const CGTeleport * obj) const;
 	bool addTeleportOneWayRandom(const CGTeleport * obj) const;
@@ -118,18 +117,16 @@ public:
 		const TerrainTile & srcTile,
 		const int3 & srcCoord,
 		NeighbourTilesVector & vec,
-		const boost::logic::tribool & onLand,
 		const bool limitCoastSailing) const;
 
 	int getMovementCost(
 		const int3 & src,
 		const int3 & dst,
-		const TerrainTile * ct,
-		const TerrainTile * dt,
+		const EPathfindingLayer & dstLayer,
 		const int remainingMovePoints = -1,
 		const bool checkLast = true,
-		boost::logic::tribool isDstSailLayer = boost::logic::indeterminate,
-		boost::logic::tribool isDstWaterLayer = boost::logic::indeterminate) const;
+		const TerrainTile * srcTile = nullptr,
+		const TerrainTile * dstTile = nullptr) const;
 
 	int getMovementCost(
 		const PathNodeInfo & src,
@@ -137,10 +134,9 @@ public:
 		const int remainingMovePoints = -1,
 		const bool checkLast = true) const;
 
-	int movementPointsAfterEmbark(int movement, int basicCost, bool disembark) const;
+	int movementPointsAfterEmbark(int movement, int basicCost, EPathfindingLayer sourceLayer, EPathfindingLayer destinationLayer) const;
 	bool passOneTurnLimitCheck(const PathNodeInfo & source) const;
 
 	int getGuardiansCount(int3 tile) const;
+	bool isTileBlockedByHole(const int3 & tile) const;
 };
-
-VCMI_LIB_NAMESPACE_END

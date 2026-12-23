@@ -12,8 +12,6 @@
 #include "../constants/EntityIdentifiers.h"
 #include "../serializer/Serializeable.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CGameState;
 class ICPackVisitor;
 
@@ -44,9 +42,9 @@ protected:
 	void visitBasic(ICPackVisitor & cpackVisitor) override;
 };
 
-struct DLL_LINKAGE Query : public CPackForClient
+struct DLL_LINKAGE Question : public CPackForClient
 {
-	QueryID queryID; // equals to -1 if it is not an actual query (and should not be answered)
+	QuestionID questionID; // equals to -1 if there is no question to answer
 };
 
 struct PackForClientBattle : public CPackForClient
@@ -78,5 +76,3 @@ struct DLL_LINKAGE CPackForLobby : public CPack
 protected:
 	void visitBasic(ICPackVisitor & cpackVisitor) override;
 };
-
-VCMI_LIB_NAMESPACE_END

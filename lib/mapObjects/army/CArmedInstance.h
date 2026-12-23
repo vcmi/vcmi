@@ -15,10 +15,9 @@
 
 #include "../../bonuses/BonusCache.h"
 #include "../../bonuses/CBonusSystemNode.h"
+#include "../../constants/Enumerations.h"
 
 #include <vcmi/Entity.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 class BattleInfo;
 class CGameState;
@@ -27,9 +26,10 @@ class JsonSerializeFormat;
 class DLL_LINKAGE CArmedInstance: public CGObjectInstance, public CBonusSystemNode, public CCreatureSet, public IConstBonusProvider
 {
 private:
-	BonusValueCache nonEvilAlignmentMix;
+	BonusValueCache alignmentMix;
 
-	void attachUnitsToArmy();
+	/// Returns true if creatures of this alignment can be mixed with others without morale penalty
+	bool canMixAlignment(EAlignment alignment) const;
 
 protected:
 	virtual CBonusSystemNode & whereShouldBeAttached(CGameState & gs);
@@ -58,6 +58,9 @@ public:
 	void attachToBonusSystem(CGameState & gs) override;
 	void detachFromBonusSystem(CGameState & gs) override;
 	void restoreBonusSystem(CGameState & gs) override;
+
+	/// Links units to this army, for armies that were deserialized outside of game state loading
+	void attachUnitsToArmy();
 	//////////////////////////////////////////////////////////////////////////
 
 	CArmedInstance(IGameInfoCallback * cb);
@@ -69,6 +72,12 @@ public:
 	}
 
 	TerrainId getCurrentTerrain() const;
+
+	/// Units can be added to this army and rearranged within it, but not removed from it
+	virtual bool isLocked() const;
+
+	/// Object name, id and position, to identify this army in error messages
+	std::string describeArmy() const;
 
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 
@@ -83,5 +92,3 @@ public:
 			attachUnitsToArmy();
 	}
 };
-
-VCMI_LIB_NAMESPACE_END

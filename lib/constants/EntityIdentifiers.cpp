@@ -10,9 +10,6 @@
 
 #include "StdInc.h"
 
-#ifndef VCMI_NO_EXTRA_VERSION
-#include "../Version.h"
-#endif
 #include <vcmi/Artifact.h>
 #include <vcmi/ArtifactService.h>
 #include <vcmi/Faction.h>
@@ -27,21 +24,24 @@
 
 #include <vcmi/spells/Spell.h>
 #include <vcmi/spells/Service.h>
+#include <vcmi/spells/SchoolService.h>
 
+#include "scripting/ScriptService.h"
 #include "modding/IdentifierStorage.h"
 #include "modding/ModScope.h"
 #include "GameLibrary.h"
 #include "CCreatureHandler.h"
-#include "spells/CSpellHandler.h"
-#include "spells/SpellSchoolHandler.h"
 #include "CSkillHandler.h"
+#include "constants/StringConstants.h"
 #include "entities/artifact/CArtifact.h"
 #include "entities/faction/CFaction.h"
 #include "entities/hero/CHero.h"
 #include "entities/hero/CHeroClass.h"
 #include "entities/ResourceTypeHandler.h"
 #include "mapObjectConstructors/AObjectTypeHandler.h"
-#include "constants/StringConstants.h"
+#include "spells/CSpell.h"
+#include "spells/SpellSchoolHandler.h"
+#include "battle/actions/BattleActionTypeHandler.h"
 #include "texts/CGeneralTextHandler.h"
 #include "TerrainHandler.h"
 #include "RiverHandler.h"
@@ -49,14 +49,13 @@
 #include "BattleFieldHandler.h"
 #include "ObstacleHandler.h"
 #include "MapLayerHandler.h"
+#include "entities/RumorTypeHandler.h"
 #include "mapObjectConstructors/CObjectClassesHandler.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 const CampaignScenarioID CampaignScenarioID::NONE(-1);
 const BattleID BattleID::NONE(-1);
-const QueryID QueryID::NONE(-1);
-const QueryID QueryID::CLIENT(-2);
+const QuestionID QuestionID::NONE(-1);
+const QuestionID QuestionID::CLIENT(-2);
 const HeroTypeID HeroTypeID::NONE(-1);
 const HeroTypeID HeroTypeID::RANDOM(-2);
 const HeroTypeID HeroTypeID::CAMP_STRONGEST(-3);
@@ -82,6 +81,8 @@ const SpellSchool SpellSchool::AIR(0);
 const SpellSchool SpellSchool::FIRE(1);
 const SpellSchool SpellSchool::EARTH(2);
 const SpellSchool SpellSchool::WATER(3);
+
+const ScriptID ScriptID::NONE(-1);
 
 const FactionID FactionID::NONE(-2);
 const FactionID FactionID::DEFAULT(-1);
@@ -124,14 +125,23 @@ const MapLayerId MapLayerId::NONE(-1);
 const MapLayerId MapLayerId::SURFACE(0);
 const MapLayerId MapLayerId::UNDERGROUND(1);
 const MapLayerId MapLayerId::UNKNOWN(2);
+const RumorId RumorId::NONE(-1);
 
-namespace GameConstants
+int8_t MasteryLevel::decode(const std::string & identifier)
 {
-#ifdef VCMI_NO_EXTRA_VERSION
-	const std::string VCMI_VERSION = "VCMI " VCMI_VERSION_STRING;
-#else
-	const std::string VCMI_VERSION = "VCMI " VCMI_VERSION_STRING "." + std::string{GIT_SHA1};
-#endif
+	for (auto const & spellToName : masteryIdToName)
+	{
+		if (spellToName.second == identifier)
+			return spellToName.first;
+	}
+	return MasteryLevel::ANY;
+}
+
+std::string MasteryLevel::encode(const int8_t index)
+{
+	if (masteryIdToName.contains(index))
+		return masteryIdToName.at(index);
+	return "ANY";
 }
 
 BuildingTypeUniqueID::BuildingTypeUniqueID(FactionID factionID, BuildingID buildingID ):
@@ -156,6 +166,49 @@ BuildingID BuildingTypeUniqueID::getBuilding() const
 FactionID BuildingTypeUniqueID::getFaction() const
 {
 	return FactionID(getNum() / 0x10000);
+}
+
+SpellWithMasteryID::SpellWithMasteryID(MasteryLevel::Type mastery, SpellID spell):
+	Identifier(spell.getNum() * 0x1000 + mastery)
+{
+	if(spell.getNum() < 0 || mastery < 0)
+	{
+		//in case SpellWithMasteryID is construed with a value below 0 it will return a different spellId and mastery that it was created with
+		logGlobal->error("A corrupted SpellWithMasteryId was created!");
+		assert(0);
+	}
+	assert(spell.getNum() < std::numeric_limits<int32_t>::max() - 0x1000);
+}
+
+si32 SpellWithMasteryID::decode(const std::string & identifier)
+{
+	return SpellID::decode(identifier);
+}
+
+std::string SpellWithMasteryID::encode(const si32 index)
+{
+	return SpellID::encode(SpellWithMasteryID(index).getSpellID().getNum());
+}
+
+
+MasteryLevel::Type SpellWithMasteryID::getMastery() const
+{
+	return static_cast<MasteryLevel::Type>(getNum() % 0x1000);
+}
+
+SpellID SpellWithMasteryID::getSpellID() const
+{
+	return SpellID(getNum() / 0x1000);
+}
+
+const CSpell * SpellWithMasteryID::toSpell() const
+{
+	return getSpellID().toSpell();
+}
+
+bool SpellWithMasteryID::compareOnlyBySpellID() const
+{
+	return getMastery() == MasteryLevel::ANY;
 }
 
 int32_t IdentifierBase::resolveIdentifier(const std::string & entityType, const std::string identifier)
@@ -250,7 +303,7 @@ std::string MapObjectSubID::encode(MapObjectID primaryID, int32_t index)
 	if (primaryID == Obj::SPELL_SCROLL)
 		return SpellID::encode(index);
 
-	return LIBRARY->objtypeh->getHandlerFor(primaryID, index)->getJsonKey();
+	return LIBRARY->objtypeh->getHandlerFor(primaryID, index).getJsonKey();
 }
 
 si32 MapObjectSubID::decode(MapObjectID primaryID, const std::string & identifier)
@@ -268,7 +321,7 @@ std::string BoatId::encode(int32_t index)
 {
 	if (index == -1)
 		return "";
-	return LIBRARY->objtypeh->getHandlerFor(MapObjectID::BOAT, index)->getJsonKey();
+	return LIBRARY->objtypeh->getHandlerFor(MapObjectID::BOAT, index).getJsonKey();
 }
 
 si32 BoatId::decode(const std::string & identifier)
@@ -437,6 +490,23 @@ std::string SpellID::encode(const si32 index)
 	return LIBRARY->spells()->getByIndex(index)->getJsonKey();
 }
 
+si32 BattleActionID::decode(const std::string & identifier)
+{
+	return resolveIdentifier(entityType(), identifier);
+}
+
+std::string BattleActionID::encode(const si32 index)
+{
+	if (index == -1)
+		return "";
+	return LIBRARY->battleActionTypeHandler->getJsonKey(index);
+}
+
+std::string BattleActionID::entityType()
+{
+	return "battleAction";
+}
+
 si32 BattleField::decode(const std::string & identifier)
 {
 	return resolveIdentifier("battlefield", identifier);
@@ -476,6 +546,9 @@ std::string PlayerColor::encode(const si32 index)
 {
 	if (index == -1)
 		return "neutral";
+
+	if (index == PlayerColor::SPECTATOR.num)
+		return "spectator";
 
 	if (index < 0 || index >= std::size(GameConstants::PLAYER_COLOR_NAMES))
 	{
@@ -620,6 +693,31 @@ const MapLayerType * MapLayerId::toEntity(const Services * services) const
 	return LIBRARY->mapLayerHandler->getByIndex(num);
 }
 
+si32 RumorId::decode(const std::string & identifier)
+{
+	if (identifier.empty())
+		return RumorId::NONE.getNum();
+
+	return resolveIdentifier(entityType(), identifier);
+}
+
+std::string RumorId::encode(const si32 index)
+{
+	if (index == RumorId::NONE.getNum())
+		return "";
+	return LIBRARY->rumorHandler->getByIndex(index)->getJsonKey();
+}
+
+std::string RumorId::entityType()
+{
+	return "rumor";
+}
+
+const RumorType * RumorId::toEntity(const Services * services) const
+{
+	return LIBRARY->rumorHandler->getByIndex(num);
+}
+
 const TerrainType * TerrainId::toEntity(const Services * service) const
 {
 	return LIBRARY->terrainTypeHandler->getByIndex(num);
@@ -647,6 +745,23 @@ const ObstacleInfo * Obstacle::getInfo() const
 	return LIBRARY->obstacles()->getById(*this);
 }
 
+si32 ScriptID::decode(const std::string & identifier)
+{
+	return resolveIdentifier(entityType(), identifier);
+}
+
+std::string ScriptID::encode(const si32 index)
+{
+	if (index == -1)
+		return "";
+	return LIBRARY->scriptTypes()->getById(ScriptID(index)).scriptId;
+}
+
+std::string ScriptID::entityType()
+{
+	return "script";
+}
+
 si32 SpellSchool::decode(const std::string & identifier)
 {
 	return resolveIdentifier(entityType(), identifier);
@@ -657,12 +772,17 @@ std::string SpellSchool::encode(const si32 index)
 	if (index == ANY.getNum())
 		return "any";
 
-	return LIBRARY->spellSchoolHandler->getById(SpellSchool(index))->getJsonKey();
+	return SpellSchool(index).toEntity(LIBRARY)->getJsonKey();
 }
 
 std::string SpellSchool::entityType()
 {
 	return "spellSchool";
+}
+
+const spells::SpellSchoolType * SpellSchool::toEntity(const Services * services) const
+{
+	return services->spellSchools()->getByIndex(getNum());
 }
 
 si32 GameResID::decode(const std::string & identifier)
@@ -739,5 +859,3 @@ bool MapObjectID::isRandomArtifact(MapObjectBaseID id)
 {
 	return id == RANDOM_ART || id == RANDOM_TREASURE_ART || id == RANDOM_MINOR_ART || id == RANDOM_MAJOR_ART || id == RANDOM_RELIC_ART;
 }
-
-VCMI_LIB_NAMESPACE_END

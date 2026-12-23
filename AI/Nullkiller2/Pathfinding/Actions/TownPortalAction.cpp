@@ -12,6 +12,7 @@
 #include "../../Goals/AdventureSpellCast.h"
 #include "../../../../lib/mapObjects/MapObjects.h"
 #include "TownPortalAction.h"
+#include "../AINodeStorage.h"
 
 namespace NK2AI
 {
@@ -30,28 +31,22 @@ void TownPortalAction::execute(AIGateway * aiGw, const CGHeroInstance * hero) co
 
 std::string TownPortalAction::toString() const
 {
-	return "Town Portal to " + target->getNameTranslated();
-}
-/*
-bool TownPortalAction::canAct(const CGHeroInstance * hero, const AIPathNode * source) const
-{
-#ifdef VCMI_TRACE_PATHFINDER
-	logAi->trace(
-		"Hero %s has %d mana and needed %d and already spent %d",
-		hero->name,
-		hero->mana,
-		getManaCost(hero),
-		source->manaCost);
-#endif
-
-	return hero->mana >= source->manaCost + getManaCost(hero);
+	return "Town Portal to " + target->getNameTextID();
 }
 
-uint32_t TownPortalAction::getManaCost(const CGHeroInstance * hero) const
+bool TownPortalAction::canTarget(const CGTownInstance * town, const CGHeroInstance * caster)
 {
-	SpellID summonBoat = SpellID::TOWN_PORTAL;
+	const CGHeroInstance * visitor = town->getVisitingHero();
+	if(!visitor || visitor == caster)
+		return true;
 
-	return hero->getSpellCost(summonBoat.toSpell());
-}*/
+	// AdventureSpellCast moves the visitor into the garrison of own town if the garrison is empty
+	return town->tempOwner == caster->tempOwner && !town->getUpperArmy()->stacksCount();
+}
+
+bool TownPortalAction::canAct(const Nullkiller * aiNk, const AIPathNodeInfo & source) const
+{
+	return canTarget(target, source.targetHero);
+}
 
 }

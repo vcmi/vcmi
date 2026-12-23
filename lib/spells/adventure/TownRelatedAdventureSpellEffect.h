@@ -12,8 +12,6 @@
 
 #include "AdventureSpellEffect.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CGTownInstance;
 class CSpell;
 struct MapObjectSelectDialog;
@@ -23,7 +21,7 @@ namespace spells
 {
 namespace adventure
 {	
-class DLL_LINKAGE TownRelatedAdventureSpellEffect : public IAdventureSpellEffect
+class TownRelatedAdventureSpellEffect : public IAdventureSpellEffect
 {
 protected:
 	const CSpell * owner;
@@ -32,7 +30,6 @@ protected:
 
 	explicit TownRelatedAdventureSpellEffect(const CSpell * owner, bool allowTownSelection, bool skipOccupiedTowns);
 	std::vector<const CGTownInstance *> getPlayerTeamTowns(SpellCastEnvironment * env, const AdventureSpellCastParameters & parameters) const;
-	const CGTownInstance * findNearestTown(const AdventureSpellCastParameters & parameters, const std::vector<const CGTownInstance *> & pool) const;
 
 	virtual bool shouldOfferTownInDialog(const CGTownInstance * town) const;
 	virtual void configureDialogTitleAndDescription(MetaString & title, MetaString & description) const = 0;
@@ -41,8 +38,10 @@ protected:
 
 public:
 	ESpellCastResult beginCast(SpellCastEnvironment * env, const AdventureSpellCastParameters & parameters, const AdventureSpellMechanics & mechanics) const override;
+	bool occupiedTownsSkipped() const { return skipOccupiedTowns; }
+
+	/// Town closest to the position in the xy plane; on a tie, the town with the lower object ID
+	static const CGTownInstance * findNearestTown(const int3 & position, const std::vector<const CGTownInstance *> & pool);
 };
 }
 }
-
-VCMI_LIB_NAMESPACE_END

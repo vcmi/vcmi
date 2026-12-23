@@ -11,22 +11,27 @@
 
 #include "Unit.h"
 
+#include "../CCreatureHandler.h"
 #include "../GameLibrary.h"
 #include "../texts/CGeneralTextHandler.h"
-
+#include "../bonuses/BonusParameters.h"
 #include "../serializer/JsonDeserializer.h"
 #include "../serializer/JsonSerializer.h"
 
 #include <vcmi/Faction.h>
 #include <vcmi/FactionService.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include <vcmi/spells/Spell.h>
 
 namespace battle
 {
 
 ///Unit
 Unit::~Unit() = default;
+
+int32_t Unit::unitLevel() const
+{
+	return creatureLevel();
+}
 
 bool Unit::isDead() const
 {
@@ -36,6 +41,67 @@ bool Unit::isDead() const
 bool Unit::isTurret() const
 {
 	return creatureIndex() == CreatureID::ARROW_TOWERS;
+}
+
+bool Unit::isCatapult() const
+{
+	return unitType()->warMachine == ArtifactID::CATAPULT;
+}
+
+bool Unit::isBallista() const
+{
+	return unitType()->warMachine == ArtifactID::BALLISTA;
+}
+
+bool Unit::isFirstAidTent() const
+{
+	return unitType()->warMachine == ArtifactID::FIRST_AID_TENT;
+}
+
+bool Unit::isAmmoCart() const
+{
+	return unitType()->warMachine == ArtifactID::AMMO_CART;
+}
+
+int32_t Unit::getAbilitySpellLevel(int32_t abilityLevel, const spells::Spell * spell) const
+{
+	//Magic Plains raise level of spells cast by creatures, unlike battlefields of a specific magic school
+	if(spell->getLevel() > 0)
+		vstd::amax(abilityLevel, valOfBonuses(BonusType::MAGIC_SCHOOL_SKILL, BonusSubtypeID(SpellSchool::ANY)));
+	return abilityLevel;
+}
+
+BattleSide Unit::controllingSide() const
+{
+	if(!isHypnotized())
+		return unitSide();
+	return unitSide() == BattleSide::ATTACKER ? BattleSide::DEFENDER : BattleSide::ATTACKER;
+}
+
+bool Unit::isAddedInBattle() const
+{
+	return unitSlot() == SlotID::SUMMONED_SLOT_PLACEHOLDER;
+}
+
+bool Unit::isCommander() const
+{
+	return unitSlot() == SlotID::COMMANDER_SLOT_PLACEHOLDER;
+}
+
+
+bool Unit::hasImmunity(SpellID spell) const
+{
+	const auto & bonuses = getBonusesOfType(BonusType::SPELL_IMMUNITY, BonusSubtypeID(spell));
+	return !bonuses->empty();
+}
+
+bool Unit::hasAbsoluteImmunity(SpellID spell) const
+{
+	const auto & bonuses = getBonusesOfType(BonusType::SPELL_IMMUNITY, BonusSubtypeID(spell));
+		for (const auto & bonus : *bonuses)
+		if (bonus->parameters && bonus->parameters->toNumber() == 1)
+			return true;
+	return false;
 }
 
 bool Unit::isMeleeAttacker() const
@@ -202,29 +268,17 @@ BattleHex Unit::occupiedHex(const BattleHex & assumedPos, bool twoHex, BattleSid
 	}
 }
 
-void Unit::addText(MetaString & text, EMetaText type, int32_t serial, const boost::logic::tribool & plural) const
+void Unit::addNameReplacement(MetaString & text) const
 {
-	if(boost::logic::indeterminate(plural))
-		serial = LIBRARY->generaltexth->pluralText(serial, getCount());
-	else if(plural)
-		serial = LIBRARY->generaltexth->pluralText(serial, 2);
-	else
-		serial = LIBRARY->generaltexth->pluralText(serial, 1);
-
-	text.appendLocalString(type, serial);
+	addNameReplacement(text, getCount());
 }
 
-void Unit::addNameReplacement(MetaString & text, const boost::logic::tribool & plural) const
+void Unit::addNameReplacement(MetaString & text, TQuantity count) const
 {
-	if(boost::logic::indeterminate(plural))
-		text.replaceName(creatureId(), getCount());
-	else if(plural)
-		text.replaceNamePlural(creatureIndex());
-	else
-		text.replaceNameSingular(creatureIndex());
+	text.replaceName(creatureId(), count);
 }
 
-std::string Unit::formatGeneralMessage(const int32_t baseTextId) const
+MetaString Unit::formatGeneralMessage(const int32_t baseTextId) const
 {
 	const int32_t textId = LIBRARY->generaltexth->pluralText(baseTextId, getCount());
 
@@ -232,14 +286,20 @@ std::string Unit::formatGeneralMessage(const int32_t baseTextId) const
 	text.appendLocalString(EMetaText::GENERAL_TXT, textId);
 	text.replaceName(creatureId(), getCount());
 
-	return text.toString();
+	return text;
 }
 
 int Unit::getRawSurrenderCost() const
 {
-	//we pay for our stack that comes from our army slots - condition eliminates summoned cres and war machines
-	if(unitSlot().validSlot())
-		return creatureCost() * getCount();
+	//we pay for army-slot stacks and for war machines (ballista, ammo cart, first aid tent);
+	//summoned creatures and the free siege catapult are not paid for
+	//temporarily resurrected creatures (e.g. by First Aid Tent or a temporary resurrection spell) will vanish after combat and must not be paid for
+	if(unitSlot().validSlot() || (unitSlot() == SlotID::WAR_MACHINES_SLOT && !isCatapult()))
+	{
+		int32_t permanentCount = getCount() - getResurrected();
+		vstd::amax(permanentCount, 0);
+		return creatureCost() * permanentCount;
+	}
 	else
 		return 0;
 }
@@ -260,16 +320,15 @@ void UnitInfo::save(JsonNode & data)
 {
 	data.clear();
 	JsonSerializer ser(nullptr, data);
-	ser.serializeStruct("newUnitInfo", *this);
+	serializeJson(ser);
 }
 
 void UnitInfo::load(uint32_t id_, const JsonNode & data)
 {
 	id = id_;
-	JsonDeserializer deser(nullptr, data);
-	deser.serializeStruct("newUnitInfo", *this);
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	JsonDeserializer deser(nullptr, resolver, data);
+	serializeJson(deser);
 }
 
 }
-
-VCMI_LIB_NAMESPACE_END

@@ -13,13 +13,9 @@
 
 class CClient;
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CGameState;
 
-VCMI_LIB_NAMESPACE_END
-
-class ApplyClientNetPackVisitor : public VCMI_LIB_WRAP_NAMESPACE(ICPackVisitor)
+class ApplyClientNetPackVisitor : public ::ICPackVisitor
 {
 private:
 	CClient & cl;
@@ -64,6 +60,7 @@ public:
 	void visitNewStructures(NewStructures & pack) override;
 	void visitRazeStructures(RazeStructures & pack) override;
 	void visitSetAvailableCreatures(SetAvailableCreatures & pack) override;
+	void visitChangeSpells(ChangeSpells & pack) override;
 	void visitSetHeroesInTown(SetHeroesInTown & pack) override;
 	void visitHeroRecruited(HeroRecruited & pack) override;
 	void visitGiveHero(GiveHero & pack) override;
@@ -78,13 +75,14 @@ public:
 	void visitMapObjectSelectDialog(MapObjectSelectDialog & pack) override;
 	void visitBattleStart(BattleStart & pack) override;
 	void visitBattleNextRound(BattleNextRound & pack) override;
+	void visitBattleTacticsEnded(BattleTacticsEnded & pack) override;
 	void visitBattleSetActiveStack(BattleSetActiveStack & pack) override;
 	void visitBattleLogMessage(BattleLogMessage & pack) override;
 	void visitBattleTriggerEffect(BattleTriggerEffect & pack) override;
+	void visitBattleAnimationPlayed(BattleAnimationPlayed & pack) override;
 	void visitBattleAttack(BattleAttack & pack) override;
 	void visitBattleSpellCast(BattleSpellCast & pack) override;
 	void visitSetStackEffect(SetStackEffect & pack) override;
-	void visitStacksInjured(StacksInjured & pack) override;
 	void visitBattleResultsApplied(BattleResultsApplied & pack) override;
 	void visitBattleEnded(BattleEnded & pack) override;
 	void visitBattleUnitsChanged(BattleUnitsChanged & pack) override;
@@ -92,6 +90,7 @@ public:
 	void visitCatapultAttack(CatapultAttack & pack) override;
 	void visitEndAction(EndAction & pack) override;
 	void visitPackageApplied(PackageApplied & pack) override;
+	void visitQuestionResolved(QuestionResolved & pack) override;
 	void visitSystemMessage(SystemMessage & pack) override;
 	void visitPlayerBlocked(PlayerBlocked & pack) override;
 	void visitPlayerStartsTurn(PlayerStartsTurn & pack) override;
@@ -109,7 +108,7 @@ public:
 	void visitResponseStatistic(ResponseStatistic & pack) override;
 };
 
-class ApplyFirstClientNetPackVisitor : public VCMI_LIB_WRAP_NAMESPACE(ICPackVisitor)
+class ApplyFirstClientNetPackVisitor : public ::ICPackVisitor
 {
 private:
 	CClient & cl;
@@ -133,4 +132,5 @@ public:
 	void visitBattleAttack(BattleAttack & pack) override;
 	void visitStartAction(StartAction & pack) override;
 	void visitSetObjectProperty(SetObjectProperty & pack) override;
+	void visitStacksInjured(StacksInjured & pack) override;
 };

@@ -17,13 +17,12 @@
 #include "../mapping/CMapService.h"
 #include "../mapping/CMapInfo.h"
 #include "../mapping/CMap.h"
+#include "../modding/ModScope.h"
 #include "../mapping/MapFormatSettings.h"
 #include "../mapObjects/CGHeroInstance.h"
 #include "../serializer/JsonDeserializer.h"
 #include "../serializer/JsonSerializer.h"
 #include "../json/JsonUtils.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 void CampaignScenario::loadPreconditionRegions(ui32 regions)
 {
@@ -44,29 +43,34 @@ CampaignVersion CampaignHeader::getFormat() const
 	return version;
 }
 
-std::string CampaignHeader::getDescriptionTranslated() const
+std::string CampaignHeader::getDescriptionTranslated(const ITranslator * translator) const
 {
-	return description.toString();
+	return description.toString(translator);
 }
 
-std::string CampaignHeader::getNameTranslated() const
+const MetaString & CampaignHeader::getName() const
 {
-	return name.toString();
+	return name;
 }
 
-std::string CampaignHeader::getAuthor() const
+std::string CampaignHeader::getNameTranslated(const ITranslator * translator) const
 {
-	return authorContact.toString();
+	return name.toString(translator);
 }
 
-std::string CampaignHeader::getAuthorContact() const
+const MetaString & CampaignHeader::getAuthor() const
 {
-	return authorContact.toString();
+	return author;
 }
 
-std::string CampaignHeader::getCampaignVersion() const
+const MetaString & CampaignHeader::getAuthorContact() const
 {
-	return campaignVersion.toString();
+	return authorContact;
+}
+
+const MetaString & CampaignHeader::getCampaignVersion() const
+{
+	return campaignVersion;
 }
 
 time_t CampaignHeader::getCreationDateTime() const
@@ -119,9 +123,29 @@ const CampaignRegions & CampaignHeader::getRegions() const
 	return campaignRegions;
 }
 
-TextContainerRegistrable & CampaignHeader::getTexts()
+const std::shared_ptr<TextLocalizationContainer> & CampaignHeader::getTexts() const
 {
 	return textContainer;
+}
+
+CampaignState::CampaignState(std::shared_ptr<const Campaign> campaign)
+	: campaign(std::move(campaign))
+{
+}
+
+const Campaign & CampaignState::getCampaign() const
+{
+	return *campaign;
+}
+
+const std::shared_ptr<const Campaign> & CampaignState::getCampaignPtr() const
+{
+	return campaign;
+}
+
+void CampaignState::setCampaign(std::shared_ptr<const Campaign> value)
+{
+	campaign = std::move(value);
 }
 
 bool CampaignState::isConquered(CampaignScenarioID whichScenario) const
@@ -131,8 +155,10 @@ bool CampaignState::isConquered(CampaignScenarioID whichScenario) const
 
 bool CampaignState::isAvailable(CampaignScenarioID whichScenario) const
 {
+	const auto & whichScenarioData = campaign->scenario(whichScenario);
+
 	//check for void scenraio
-	if (!scenario(whichScenario).isNotVoid())
+	if (!whichScenarioData.isNotVoid())
 	{
 		return false;
 	}
@@ -142,7 +168,7 @@ bool CampaignState::isAvailable(CampaignScenarioID whichScenario) const
 		return false;
 	}
 	//check preconditioned regions
-	for (auto const & it : scenario(whichScenario).preconditionRegions)
+	for (auto const & it : whichScenarioData.preconditionRegions)
 	{
 		if (!vstd::contains(mapsConquered, it))
 			return false;
@@ -159,12 +185,12 @@ std::set<HeroTypeID> CampaignState::getReservedHeroes() const
 {
 	std::set<HeroTypeID> result;
 
-	for (auto const & scenarioID : allScenarios())
+	for (auto const & scenarioID : campaign->allScenarios())
 	{
 		if (isConquered(scenarioID))
 			continue;
 
-		auto header = getMapHeader(scenarioID);
+		auto header = campaign->getMapHeader(scenarioID);
 
 		result.insert(header->reservedCampaignHeroes.begin(), header->reservedCampaignHeroes.end());
 	}
@@ -180,7 +206,7 @@ std::shared_ptr<CGHeroInstance> CampaignState::strongestHero(CampaignScenarioID 
 		bool result = h->tempOwner == owner;
 		return result;
 	};
-	auto ownedHeroes = scenarioHeroPool.at(scenarioId) | boost::adaptors::filtered(isOwned);
+	auto ownedHeroes = getHeroesByPower(scenarioId) | std::views::filter(isOwned);
 
 	if (ownedHeroes.empty())
 		return nullptr;
@@ -216,12 +242,12 @@ const JsonNode & CampaignState::getHeroByType(HeroTypeID heroID) const
 
 void CampaignState::setCurrentMapAsConquered(std::vector<CGHeroInstance *> heroes)
 {
-	boost::range::sort(heroes, [](const CGHeroInstance * a, const CGHeroInstance * b)
+	std::ranges::sort(heroes, [](const CGHeroInstance * a, const CGHeroInstance * b)
 	{
 		return CGHeroInstance::compareCampaignValue(a, b);
 	});
 
-	logGlobal->info("Scenario %d of campaign %s (%s) has been completed", currentMap->getNum(), getFilename(), getNameTranslated());
+	logGlobal->info("Scenario %d of campaign %s has been completed", currentMap->getNum(), campaign->getFilename());
 
 	mapsConquered.push_back(*currentMap);
 	auto reservedHeroes = getReservedHeroes();
@@ -232,21 +258,35 @@ void CampaignState::setCurrentMapAsConquered(std::vector<CGHeroInstance *> heroe
 
 		if (reservedHeroes.count(hero->getHeroTypeID()))
 		{
-			logGlobal->info("Hero crossover: %d (%s) exported to global pool", hero->getHeroTypeID(), hero->getNameTranslated());
+			logGlobal->info("Hero crossover: %d (%s) exported to global pool", hero->getHeroTypeID(), hero->getNameTextID());
 			globalHeroPool[hero->getHeroTypeID()] = node;
 		}
 		else
 		{
-			logGlobal->info("Hero crossover: %d (%s) exported to scenario pool", hero->getHeroTypeID(), hero->getNameTranslated());
+			logGlobal->info("Hero crossover: %d (%s) exported to scenario pool", hero->getHeroTypeID(), hero->getNameTextID());
 			scenarioHeroPool[*currentMap].push_back(node);
 		}
 	}
 }
 
+void CampaignState::savePersistentVariables(const CMap & map)
+{
+	for(const auto & declaration : map.scriptVariableDefinitions)
+		if(declaration.persistInCampaign)
+			persistentScriptVariables.set(ModScope::scopeMap(), declaration.name, map.getScriptVariables().get(ModScope::scopeMap(), declaration.name));
+}
+
+void CampaignState::seedPersistentVariables(CMap & map) const
+{
+	for(const auto & declaration : map.scriptVariableDefinitions)
+		if(declaration.importFromPreviousScenario && persistentScriptVariables.has(ModScope::scopeMap(), declaration.name))
+			map.getScriptVariables().set(ModScope::scopeMap(), declaration.name, persistentScriptVariables.get(ModScope::scopeMap(), declaration.name));
+}
+
 std::optional<CampaignBonus> CampaignState::getBonus(CampaignScenarioID which) const
 {
-	auto bonuses = scenario(which).travelOptions.bonusesToChoose;
-	assert(chosenCampaignBonuses.count(*currentMap) || bonuses.empty());
+	auto bonuses = campaign->scenario(which).travelOptions.bonusesToChoose;
+	assert(chosenCampaignBonuses.count(which) || bonuses.empty());
 
 	if(bonuses.empty())
 		return std::optional<CampaignBonus>();
@@ -265,53 +305,53 @@ std::optional<ui8> CampaignState::getBonusID(CampaignScenarioID which) const
 	return chosenCampaignBonuses.at(which);
 }
 
-std::unique_ptr<CMap> CampaignState::getMap(CampaignScenarioID scenarioId, IGameInfoCallback * cb)
+std::string Campaign::getScenarioMapName(CampaignScenarioID scenarioId) const
 {
-	// FIXME: there is certainly better way to handle maps inside campaigns
-	if(scenarioId == CampaignScenarioID::NONE)
-		scenarioId = currentMap.value();
-
-	CMapService mapService;
 	std::string scenarioName = getFilename().substr(0, getFilename().find('.'));
 	boost::to_lower(scenarioName);
-	scenarioName += ':' + std::to_string(scenarioId.getNum());
+	return scenarioName + ':' + std::to_string(scenarioId.getNum());
+}
 
+std::unique_ptr<CMap> Campaign::getMap(CampaignScenarioID scenarioId, IGameInfoCallback * cb) const
+{
 	if(!mapPieces.count(scenarioId))
 		return nullptr;
 
-	const auto & mapContent = mapPieces.find(scenarioId)->second;
-	auto result = mapService.loadMap(mapContent.data(), mapContent.size(), scenarioName, getModName(), getEncoding(), cb);
-
-	mapTranslations[scenarioId] = result->texts;
-	return result;
+	CMapService mapService;
+	const auto & mapContent = mapPieces.at(scenarioId);
+	return mapService.loadMap(mapContent.data(), mapContent.size(), getScenarioMapName(scenarioId), getModName(), getEncoding(), cb);
 }
 
-std::unique_ptr<CMapHeader> CampaignState::getMapHeader(CampaignScenarioID scenarioId) const
+std::unique_ptr<CMapHeader> Campaign::getMapHeader(CampaignScenarioID scenarioId) const
 {
-	if(scenarioId == CampaignScenarioID::NONE)
-		scenarioId = currentMap.value();
+	if(!mapPieces.count(scenarioId))
+		throw std::runtime_error("Campaign " + getFilename() + " has no map for scenario " + std::to_string(scenarioId.getNum()));
 
 	CMapService mapService;
-	std::string scenarioName = getFilename().substr(0, getFilename().find('.'));
-	boost::to_lower(scenarioName);
-	scenarioName += ':' + std::to_string(scenarioId.getNum());
-	const auto & mapContent = mapPieces.find(scenarioId)->second;
-	return mapService.loadMapHeader(mapContent.data(), mapContent.size(), scenarioName, getModName(), getEncoding());
+	const auto & mapContent = mapPieces.at(scenarioId);
+	return mapService.loadMapHeader(mapContent.data(), mapContent.size(), getScenarioMapName(scenarioId), getModName(), getEncoding());
 }
 
-std::shared_ptr<CMapInfo> CampaignState::getMapInfo(CampaignScenarioID scenarioId) const
+std::shared_ptr<CMapInfo> Campaign::getMapInfo(CampaignScenarioID scenarioId) const
 {
-	if(scenarioId == CampaignScenarioID::NONE)
-		scenarioId = currentMap.value();
-
 	auto mapInfo = std::make_shared<CMapInfo>();
 	mapInfo->fileURI = getFilename();
 	mapInfo->mapHeader = getMapHeader(scenarioId);
-	mapInfo->countPlayers();
 	return mapInfo;
 }
 
-JsonNode CampaignState::crossoverSerialize(CGHeroInstance * hero) const
+std::unique_ptr<CMap> CampaignState::getCurrentMap(IGameInfoCallback * cb)
+{
+	auto result = campaign->getMap(currentMap.value(), cb);
+	if(!result)
+		throw std::runtime_error("Campaign " + campaign->getFilename() + " has no map for scenario " + std::to_string(currentMap->getNum()));
+
+	// the loaded map is handed over to the caller, but its texts stay resolvable for the whole campaign
+	mapTranslations[*currentMap] = result->texts;
+	return result;
+}
+
+JsonNode CampaignState::crossoverSerialize(CGHeroInstance * hero)
 {
 	JsonNode node;
 	JsonSerializer handler(nullptr, node);
@@ -321,9 +361,10 @@ JsonNode CampaignState::crossoverSerialize(CGHeroInstance * hero) const
 	return node;
 }
 
-std::shared_ptr<CGHeroInstance> CampaignState::crossoverDeserialize(const JsonNode & node, CMap * map) const
+std::shared_ptr<CGHeroInstance> CampaignState::crossoverDeserialize(const JsonNode & node, CMap * map)
 {
-	JsonDeserializer handler(nullptr, const_cast<JsonNode&>(node));
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	JsonDeserializer handler(nullptr, resolver, const_cast<JsonNode&>(node));
 	auto hero = std::make_shared<CGHeroInstance>(map ? map->cb : nullptr);
 	hero->ID = Obj::HERO;
 	hero->serializeJsonOptions(handler);
@@ -336,7 +377,7 @@ std::shared_ptr<CGHeroInstance> CampaignState::crossoverDeserialize(const JsonNo
 
 void CampaignState::setCurrentMap(CampaignScenarioID which)
 {
-	assert(scenario(which).isNotVoid());
+	assert(campaign->scenario(which).isNotVoid());
 
 	currentMap = which;
 }
@@ -349,6 +390,26 @@ void CampaignState::setCurrentMapBonus(ui8 which)
 std::optional<CampaignScenarioID> CampaignState::currentScenario() const
 {
 	return currentMap;
+}
+
+std::time_t CampaignState::getStartTime() const
+{
+	return startTime;
+}
+
+void CampaignState::setStartTime(std::time_t value)
+{
+	startTime = value;
+}
+
+const std::string & CampaignState::getSaveDirectory() const
+{
+	return saveDirectory;
+}
+
+void CampaignState::setSaveDirectory(const std::string & value)
+{
+	saveDirectory = value;
 }
 
 std::optional<CampaignScenarioID> CampaignState::lastScenario() const
@@ -398,6 +459,8 @@ void Campaign::overrideCampaign()
 		gemSorceressID = HeroTypeID(*LIBRARY->identifiersHandler->getIdentifier("hero", overrides["heroGemSorceress"]));
 	if(!overrides["heroYogWizard"].isNull())
 		yogWizardID = HeroTypeID(*LIBRARY->identifiersHandler->getIdentifier("hero", overrides["heroYogWizard"]));
+	if(!overrides["heroMutareDrake"].isNull())
+		mutareDrakeID = HeroTypeID(*LIBRARY->identifiersHandler->getIdentifier("hero", overrides["heroMutareDrake"]));
 
 	restrictGarrisonsAI	= overrides["restrictedGarrisonsForAI"].Bool();
 }
@@ -417,6 +480,10 @@ void Campaign::overrideCampaignScenarios()
 				it->second.prolog.prologVoice = AudioPath::builtin(sc.at(i)["voiceProlog"].String());
 			if(!sc.at(i)["voiceEpilog"].isNull())
 				it->second.epilog.prologVoice = AudioPath::builtin(sc.at(i)["voiceEpilog"].String());
+			if(!sc.at(i)["heroArmageddonsBladeBearer"].isNull())
+				it->second.armageddonsBladeBearer = HeroTypeID(*LIBRARY->identifiersHandler->getIdentifier("hero", sc.at(i)["heroArmageddonsBladeBearer"]));
+			if(!sc.at(i)["heroCarriedOverFromEnemy"].isNull())
+				it->second.enemyHeroCarriedOver = HeroTypeID(*LIBRARY->identifiersHandler->getIdentifier("hero", sc.at(i)["heroCarriedOverFromEnemy"]));
 		}
 	}
 }
@@ -436,12 +503,17 @@ const CampaignScenario & Campaign::scenario(CampaignScenarioID which) const
 
 bool CampaignState::isCampaignFinished() const
 {
-	return conqueredScenarios() == allScenarios();
+	// campaign with a scenario whose preconditions can not be met would otherwise never be finished
+	return std::ranges::none_of(campaign->allScenarios(), [this](CampaignScenarioID scenarioID){ return isAvailable(scenarioID); });
 }
 
 HeroTypeID CampaignHeader::getYogWizardID() const
 {
 	return yogWizardID;
+}
+HeroTypeID CampaignHeader::getMutareDrakeID() const
+{
+	return mutareDrakeID;
 }
 HeroTypeID CampaignHeader::getGemSorceressID() const
 {
@@ -451,5 +523,3 @@ bool CampaignHeader::restrictedGarrisonsForAI() const
 {
 	return restrictGarrisonsAI;
 }
-
-VCMI_LIB_NAMESPACE_END

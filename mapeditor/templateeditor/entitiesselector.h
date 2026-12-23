@@ -8,7 +8,6 @@
  *
  */
 #pragma once
-#include <QWidget>
 
 #include "../StdInc.h"
 #include "../../lib/constants/EntityIdentifiers.h"
@@ -24,16 +23,17 @@ class EntitiesSelector : public QDialog
 	Q_OBJECT
 
 public:
-	explicit EntitiesSelector(EntityIds & entities);
+	explicit EntitiesSelector(QWidget * parent, EntityIds & entities);
+	~EntitiesSelector() override;
 
-	static void showEntitiesSelector(EntityIds & entities);
+	static void showEntitiesSelector(QWidget * parent, EntityIds & entities);
 
 private slots:
 	void on_buttonBoxResult_accepted();
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::EntitiesSelector *ui;
+	std::unique_ptr<Ui::EntitiesSelector> ui;
 
 	EntityIds & entitiesSelected;
 };

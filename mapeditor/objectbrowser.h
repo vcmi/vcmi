@@ -13,6 +13,7 @@
 #include <QSortFilterProxyModel>
 #include "../lib/GameConstants.h"
 
+
 class ObjectBrowserProxyModel : public QSortFilterProxyModel
 {
 public:
@@ -24,17 +25,38 @@ public:
 
 	TerrainId terrain;
 	QString filter;
+	QString category;
+	QString mod;
 
 protected:
 	bool filterAcceptsRow(int source_row, const QModelIndex & source_parent) const override;
 	bool filterAcceptsRowText(int source_row, const QModelIndex &source_parent) const;
+	bool lessThan(const QModelIndex & left, const QModelIndex & right) const override;
 };
 
-class ObjectBrowser : public QTreeView
+class ObjectBrowser : public QListView
 {
 public:
 	ObjectBrowser(QWidget * parent);
+
+	void setGridMode(bool grid);
+	void setGridIconSize(int size);
+	int gridIconSize() const;
 	
 protected:
 	void startDrag(Qt::DropActions supportedActions) override;
+
+private:
+	int iconSizeInGrid = 64;
+};
+
+class ObjectCategoryList : public QListWidget
+{
+public:
+	ObjectCategoryList(QWidget * parent);
+
+	void fitHeight();
+
+protected:
+	void resizeEvent(QResizeEvent * event) override;
 };

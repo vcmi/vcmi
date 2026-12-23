@@ -18,8 +18,6 @@
 #include "../json/JsonNode.h"
 #include "../GameLibrary.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 JsonNode ModVerificationInfo::jsonSerializeList(const ModCompatibilityInfo & input)
 {
 	JsonNode output;
@@ -98,7 +96,7 @@ ModListVerificationStatus ModVerificationInfo::verifyListAgainstLocalMods(const 
 		for(const auto & subInfoPair : modList)
 			modAffectsGameplay |= (subInfoPair.second.impactsGameplay && subInfoPair.second.parent == remoteModId);
 
-		if(!vstd::contains(LIBRARY->modh->getAllMods(), remoteModId))
+		if(!vstd::contains(LIBRARY->modh->getInstalledMods(), remoteModId))
 		{
 			result[remoteModId] = ModVerificationStatus::NOT_INSTALLED;
 			continue;
@@ -128,5 +126,3 @@ ModListVerificationStatus ModVerificationInfo::verifyListAgainstLocalMods(const 
 
 	return result;
 }
-
-VCMI_LIB_NAMESPACE_END

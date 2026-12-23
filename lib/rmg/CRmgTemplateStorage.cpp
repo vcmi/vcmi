@@ -13,45 +13,51 @@
 #include "CRmgTemplateStorage.h"
 #include "CRmgTemplate.h"
 
+#include "../GameLibrary.h"
+#include "../modding/LibraryLoadContext.h"
 #include "../serializer/JsonDeserializer.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "../texts/CGeneralTextHandler.h"
 
 using namespace rmg;
 
-void CRmgTemplateStorage::loadObject(std::string scope, std::string name, const JsonNode & data, size_t index)
+void CRmgTemplateStorage::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, size_t index)
 {
 	//unused
-	loadObject(scope, name, data);
+	loadObject(context, scope, name, data);
 }
 
-void CRmgTemplateStorage::afterLoadFinalization()
+void CRmgTemplateStorage::afterLoadFinalization(LibraryLoadContext & context)
 {
 	for (auto& temp : templates)
 	{
-		temp.second->afterLoad();
+		temp.second->afterLoad(context.lib);
 	}
 }
 
-void CRmgTemplateStorage::loadObject(std::string scope, std::string name, const JsonNode & data)
+void CRmgTemplateStorage::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data)
 {
 	try
 	{
-		JsonDeserializer handler(nullptr, data);
+		JsonDeserializer handler(nullptr, context.resolver, data);
 		auto fullKey = scope + ":" + name; //actually it's not used
-		templates[fullKey] = std::make_shared<CRmgTemplate>();
-		templates[fullKey]->setId(fullKey);
-		templates[fullKey]->serializeJson(handler);
-		templates[fullKey]->setName(name);
-		templates[fullKey]->validate();
+		auto loadedTemplate = std::make_shared<CRmgTemplate>();
+		loadedTemplate->setId(fullKey);
+		loadedTemplate->serializeJson(handler, *context.lib.objtypeh);
+		loadedTemplate->setName(name);
+		loadedTemplate->validate();
+
+		if (!loadedTemplate->getDescription().empty())
+			context.lib.generaltexth->registerString(scope, loadedTemplate->getDescriptionTextID(), data["description"]);
+
+		templates[fullKey] = loadedTemplate;
 	}
 	catch(const std::exception & e)
 	{
-		logGlobal->error("Template %s has errors. Message: %s.", name, std::string(e.what()));
+		logMod->error("Mod '%s': random map template '%s' is invalid and will not be loaded: %s", scope, name, e.what());
 	}
 }
 
-std::vector<JsonNode> CRmgTemplateStorage::loadLegacyData()
+std::vector<JsonNode> CRmgTemplateStorage::loadLegacyData(LibraryLoadContext & context)
 {
 	return std::vector<JsonNode>();
 	//it would be cool to load old rmg.txt files
@@ -75,5 +81,3 @@ std::vector<const CRmgTemplate *> CRmgTemplateStorage::getTemplates() const
 	}
 	return result;
 }
-
-VCMI_LIB_NAMESPACE_END

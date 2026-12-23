@@ -14,8 +14,6 @@
 #include "../bonuses/Bonus.h"
 #include "../networkPacks/Component.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct Bonus;
 struct Component;
 class CStackBasicDescriptor;
@@ -126,6 +124,9 @@ struct DLL_LINKAGE Reward final
 	
 	Component getDisplayedComponent(const CGHeroInstance * h) const;
 
+	/// Removes granted creatures and guards with non-positive amounts, logging each one with given context
+	void removeInvalidCreatures(const std::string & context);
+
 	si32 calculateManaPoints(const CGHeroInstance * h) const;
 	si32 calculateMovePoints(const CGHeroInstance * h) const;
 
@@ -150,32 +151,18 @@ struct DLL_LINKAGE Reward final
 
 		h & primary;
 		h & secondary;
-		if (h.version >= Handler::Version::REWARDABLE_EXTENSIONS)
-		{
-			h & heroBonuses;
-			h & playerBonuses;
-			h & commanderBonuses;
-		}
-		else
-		{
-			std::vector<Bonus> bonuses;
-			h & bonuses;
-			for (const auto & bonus : bonuses)
-				heroBonuses.push_back(std::make_shared<Bonus>(bonus));
-		}
+		h & heroBonuses;
+		h & playerBonuses;
+		h & commanderBonuses;
 
 		h & grantedArtifacts;
-		if (h.version >= Handler::Version::REWARDABLE_EXTENSIONS)
-		{
-			h & takenArtifacts;
-			h & takenArtifactSlots;
-			h & grantedScrolls;
-			h & takenScrolls;
-		}
+		h & takenArtifacts;
+		h & takenArtifactSlots;
+		h & grantedScrolls;
+		h & takenScrolls;
 		h & spells;
 		h & creatures;
-		if (h.version >= Handler::Version::REWARDABLE_EXTENSIONS)
-			h & takenCreatures;
+		h & takenCreatures;
 		h & creaturesChange;
 		h & revealTiles;
 		h & spellCast;
@@ -184,5 +171,3 @@ struct DLL_LINKAGE Reward final
 	void serializeJson(JsonSerializeFormat & handler);
 };
 }
-
-VCMI_LIB_NAMESPACE_END

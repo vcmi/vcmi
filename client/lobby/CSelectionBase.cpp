@@ -24,7 +24,7 @@
 #include "../gui/WindowHandler.h"
 #include "../globalLobby/GlobalLobbyClient.h"
 #include "../mainmenu/CMainMenu.h"
-#include "../media/ISoundPlayer.h"
+#include "media/ISoundPlayer.h"
 #include "../widgets/Buttons.h"
 #include "../widgets/CComponent.h"
 #include "../widgets/CTextInput.h"
@@ -37,10 +37,10 @@
 #include "../windows/wiki/WikiWindow.h"
 #include "../windows/GUIClasses.h"
 #include "../windows/InfoWindows.h"
-#include "../render/CAnimation.h"
-#include "../render/Graphics.h"
-#include "../render/IFont.h"
-#include "../render/IRenderHandler.h"
+#include "render/CAnimation.h"
+#include "render/Graphics.h"
+#include "render/IFont.h"
+#include "render/IRenderHandler.h"
 
 #include "../../lib/CRandomGenerator.h"
 #include "../../lib/CThreadHelper.h"
@@ -147,9 +147,8 @@ void CSelectionBase::toggleTab(std::shared_ptr<CIntObject> tab)
 
 	if(tabSel->showRandom && tab != tabOpt)
 	{
-		tabSel->curFolder = "";
 		tabSel->showRandom = false;
-		tabSel->filter(0, true);
+		tabSel->openFolder("", [this](){ tabSel->filter(0, true); });
 	}
 
 	ENGINE->windows().totalRedraw();
@@ -166,17 +165,18 @@ InfoCard::InfoCard()
 	labelSaveDate = std::make_shared<CLabel>(305, 38, FONT_SMALL, ETextAlignment::BOTTOMRIGHT, Colors::WHITE);
 	labelMapSize = std::make_shared<CLabel>(327, 57, FONT_TINY, ETextAlignment::CENTER, Colors::WHITE);
 	mapName = std::make_shared<CLabel>(26, 39, FONT_BIG, ETextAlignment::TOPLEFT, Colors::YELLOW, "", SEL->screenType == ESelectionScreen::campaignList ? 325 : 280);
-	Rect descriptionRect(26, 149, 320, 115);
+	Rect descriptionRect(26, 149 - (ENGINE->isRoeData() ? 25 : 0), 320, 115 + (ENGINE->isRoeData() ? 25 : 0));
 	mapDescription = std::make_shared<CTextBox>("", descriptionRect, 1);
-	playerListBg = std::make_shared<CPicture>(ImagePath::builtin("CHATPLUG.bmp"), 16, 276);
+	if(!ENGINE->isRoeData())
+		playerListBg = std::make_shared<CPicture>(ImagePath::builtin("CHATPLUG.bmp"), 16, 276);
 	chat = std::make_shared<CChatBox>(Rect(18, 126, 335, 143));
 	pvpBox = std::make_shared<PvPBox>(Rect(17, 396, 338, 105));
 
 	buttonInvitePlayers = std::make_shared<CButton>(Point(20, 365), AnimationPath::builtin("pregameInvitePlayers"), LIBRARY->generaltexth->zelp[105], [](){ GAME->server().getGlobalLobby().activateRoomInviteInterface(); }, EShortcut::LOBBY_INVITE_PLAYERS );
 	buttonOpenGlobalLobby = std::make_shared<CButton>(Point(188, 365), AnimationPath::builtin("pregameReturnToLobby"), LIBRARY->generaltexth->zelp[105], [](){ GAME->server().getGlobalLobby().activateInterface(); }, EShortcut::MAIN_MENU_LOBBY );
 
-	buttonInvitePlayers->setTextOverlay  (MetaString::createFromTextID("vcmi.lobby.invite.header").toString(), EFonts::FONT_SMALL, Colors::WHITE);
-	buttonOpenGlobalLobby->setTextOverlay(MetaString::createFromTextID("vcmi.lobby.backToLobby").toString(), EFonts::FONT_SMALL, Colors::WHITE);
+	buttonInvitePlayers->setTextOverlay  (MetaString::createFromTextID("vcmi.lobby.invite.header").toString(&GAME->translator()), EFonts::FONT_SMALL, Colors::WHITE);
+	buttonOpenGlobalLobby->setTextOverlay(MetaString::createFromTextID("vcmi.lobby.backToLobby").toString(&GAME->translator()), EFonts::FONT_SMALL, Colors::WHITE);
 
 	if(SEL->screenType == ESelectionScreen::campaignList)
 	{
@@ -213,7 +213,7 @@ InfoCard::InfoCard()
 		labelPlayerDifficulty = std::make_shared<CLabel>(133, 430, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::YELLOW, LIBRARY->generaltexth->allTexts[492] + ":");
 		labelRating = std::make_shared<CLabel>(290, 430, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::YELLOW, LIBRARY->generaltexth->allTexts[218] + ":");
 		labelScenarioName = std::make_shared<CLabel>(26, 22, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::YELLOW, LIBRARY->generaltexth->allTexts[495]);
-		labelScenarioDescription = std::make_shared<CLabel>(26, 132, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::YELLOW, LIBRARY->generaltexth->allTexts[496]);
+		labelScenarioDescription = std::make_shared<CLabel>(26, 132 - (ENGINE->isRoeData() ? 25 : 0), FONT_SMALL, ETextAlignment::TOPLEFT, Colors::YELLOW, LIBRARY->generaltexth->allTexts[496]);
 		labelVictoryCondition = std::make_shared<CLabel>(26, 283, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::YELLOW, LIBRARY->generaltexth->allTexts[497]);
 		labelLossCondition = std::make_shared<CLabel>(26, 339, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::YELLOW, LIBRARY->generaltexth->allTexts[498]);
 		iconsVictoryCondition = std::make_shared<CAnimImage>(AnimationPath::builtin("SCNRVICT"), 0, 0, 24, 302);
@@ -252,8 +252,8 @@ void InfoCard::changeSelection()
 		return;
 
 	labelSaveDate->setText(mapInfo->date);
-	mapName->setText(mapInfo->getNameTranslated());
-	mapDescription->setText(mapInfo->getDescriptionTranslated());
+	mapName->setText(mapInfo->getNameTranslated(&GAME->translator()));
+	mapDescription->setText(mapInfo->getDescriptionTranslated(&GAME->translator()));
 
 	mapDescription->label->scrollTextTo(0, false);
 	if(mapDescription->slider)
@@ -275,15 +275,15 @@ void InfoCard::changeSelection()
 	iconsMapSizes->setFrame(std::min<size_t>(mapSizeIconFrame, iconsMapSizes->size() - 1));
 
 	iconsVictoryCondition->setFrame(header->victoryIconIndex);
-	labelVictoryConditionText->setText(header->victoryMessage.toString());
+	labelVictoryConditionText->setText(header->victoryMessage.toString(&GAME->translator()));
 	iconsLossCondition->setFrame(header->defeatIconIndex);
-	labelLossConditionText->setText(header->defeatMessage.toString());
+	labelLossConditionText->setText(header->defeatMessage.toString(&GAME->translator()));
 	flagbox->recreate();
-	labelDifficulty->setText(LIBRARY->generaltexth->arraytxt[142 + vstd::to_underlying(mapInfo->mapHeader->difficulty)]);
+	labelDifficulty->setText(GAME->translator().translate("core.arraytxt", 142 + vstd::to_underlying(mapInfo->mapHeader->difficulty)));
 	iconDifficulty->setSelected(SEL->getCurrentDifficulty());
-	if(SEL->screenType == ESelectionScreen::loadGame || SEL->screenType == ESelectionScreen::saveGame)
-		for(auto & button : iconDifficulty->buttons)
-			button.second->setEnabled(button.first == SEL->getCurrentDifficulty());
+	bool isSavedGame = SEL->screenType == ESelectionScreen::loadGame || SEL->screenType == ESelectionScreen::saveGame;
+	for(auto & [id, button] : iconDifficulty->buttons)
+		button->setEnabled(isSavedGame ? id == SEL->getCurrentDifficulty() : header->allowedDifficulties.contains(static_cast<EMapDifficulty>(id)));
 
 	const std::array<std::string, 5> difficultyPercent = {"80%", "100%", "130%", "160%", "200%"};
 	labelDifficultyPercent->setText(difficultyPercent[SEL->getCurrentDifficulty()]);
@@ -364,7 +364,8 @@ void InfoCard::setChat(bool activateChat)
 			mapDescription->disable();
 			chat->enable();
 			pvpBox->enable();
-			playerListBg->enable();
+			if(playerListBg)
+				playerListBg->enable();
 		}
 		if (GAME->server().inLobbyRoom())
 		{
@@ -379,7 +380,8 @@ void InfoCard::setChat(bool activateChat)
 		mapDescription->enable();
 		chat->disable();
 		pvpBox->disable();
-		playerListBg->disable();
+		if(playerListBg)
+			playerListBg->disable();
 
 		if(SEL->screenType == ESelectionScreen::campaignList)
 		{
@@ -543,13 +545,13 @@ void TownSelector::updateListItems()
 	{
 		if(y >= line && (y - line) < 3)
 		{
-			auto getImageIndex = [](FactionID targetFactionID, bool enabled){ return targetFactionID.toFaction()->town->clientInfo.icons[true][!enabled] + 2; };
+			auto getImageIndex = [](FactionID targetFactionID, bool enabled){ return targetFactionID.toFaction()->getTown()->clientInfo.icons[true][!enabled] + 2; };
 			towns[factionID] = std::make_shared<CAnimImage>(AnimationPath::builtin("ITPA"), getImageIndex(factionID, townsEnabled[factionID]), 0, x_offset + 48 * x, 32 * (y - line));
 			townsArea[factionID] = std::make_shared<LRClickableArea>(Rect(x_offset + 48 * x, 32 * (y - line), 48, 32), [this, getImageIndex, factionID](){
 				townsEnabled[factionID] = !townsEnabled[factionID];
 				towns[factionID]->setFrame(getImageIndex(factionID, townsEnabled[factionID]));
 				redraw();
-			}, [factionID](){ CRClickPopup::createAndPush(factionID.toFaction()->town->faction->getNameTranslated()); });
+			}, [factionID](){ CRClickPopup::createAndPush(factionID.toFaction()->getTown()->getFaction()->getNameTranslated()); });
 		}
 
 		if (x < 2)
@@ -635,7 +637,9 @@ CFlagBox::CFlagBoxTooltipBox::CFlagBoxTooltipBox()
 		if(team.empty())
 			continue;
 
-		labelGroupTeams->add(128, 65 + 50 * curIdx, boost::str(boost::format(LIBRARY->generaltexth->allTexts[656]) % (curIdx + 1)));
+		MetaString teamName = MetaString::createFromTextID("core.genrltxt.656"); // Team %d
+		teamName.replaceNumber(curIdx + 1);
+		labelGroupTeams->add(128, 65 + 50 * curIdx, teamName.toString(&GAME->translator()));
 		int curx = 128 - 9 * team.size();
 		for(const auto & player : team)
 		{

@@ -14,8 +14,6 @@
 #include "../entities/faction/CFaction.h" // TODO: remove
 #include "../entities/faction/CTown.h" // TODO: remove
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CCastleEvent;
 class CTown;
 class TownBuildingInstance;
@@ -42,11 +40,16 @@ struct DLL_LINKAGE GrowthInfo
 	int handicapPercentage;
 };
 
-class DLL_LINKAGE CGTownInstance : public CGDwelling, public IShipyard, public IMarket, public INativeTerrainProvider, public ICreatureUpgrader
+class DLL_LINKAGE CGTownInstance : public CGDwelling, public IShipyard, public IMarket, public INativeTerrainProvider, public ICreatureUpgrader, public scripting::ApiRawPointer<CGTownInstance>
 {
+public:
+	// Disambiguate the scripting tag: CGTownInstance is ApiRawPointer both directly and via CGObjectInstance
+	using ScriptingApiName = CGTownInstance;
+
+private:
 	friend class CTownInstanceConstructor;
-	std::string nameTextId; // name of town
-	std::string customName;
+	friend class CGameState;
+	std::string nameTextId; // identifier of town name, registered in the map text container
 
 	std::map<BuildingID, TownRewardableBuildingInstance*> convertOldBuildings(std::vector<TownRewardableBuildingInstance*> oldVector);
 	std::set<BuildingID> builtBuildings;
@@ -61,14 +64,18 @@ public:
 	si32 destroyed; //how many buildings have been destroyed this turn
 	ui32 identifier; //special identifier from h3m (only > RoE maps)
 	PlayerColor alignmentToPlayer; // if set to non-neutral, random town will have same faction as specified player
+	bool alignmentExcludesPlayer = false; // random town will have any faction other than one of alignmentToPlayer
 	std::set<BuildingID> forbiddenBuildings;
+	/// Faction-specific buildings of random town, applied once its faction is picked. Not serialized - only used before game start
+	std::map<FactionID, std::set<BuildingID>> randomTownBuildings;
+	std::map<FactionID, std::set<BuildingID>> randomTownForbiddenBuildings;
 	std::map<BuildingID, std::unique_ptr<TownRewardableBuildingInstance>> rewardableBuildings;
 	std::vector<SpellID> possibleSpells, obligatorySpells;
 	std::vector<std::vector<SpellID> > spells; //spells[level] -> vector of spells, first will be available in guild
 	std::vector<CCastleEvent> events;
 	std::pair<si32, si32> bonusValue;//var to store town bonuses (rampart = resources from mystic pond, factory = save debts);
-	int spellResearchCounterDay; //TODO: change to si32 when breaking save compatibility
-	int spellResearchAcceptedCounter; //TODO: change to si32 when breaking save compatibility
+	int32_t spellResearchCounterDay;
+	int32_t spellResearchAcceptedCounter;
 	std::vector<si32> spellResearchPendingRerollsCounters;
 	bool spellResearchAllowed;
 
@@ -77,29 +84,22 @@ public:
 	{
 		h & static_cast<CGDwelling&>(*this);
 		h & nameTextId;
-		if (h.version >= Handler::Version::CUSTOM_NAMES)
-			h & customName;
+		if(!h.hasFeature(Handler::Version::TOWN_NAME_TEXT_ID))
+		{
+			// pre-migration saves stored the player's rename as free-form text;
+			// CGameState::updateOnLoad registers it and drops it
+			h & legacyCustomName;
+		}
 		h & built;
 		h & destroyed;
 		h & identifier;
 
-		if (h.hasFeature(Handler::Version::NO_RAW_POINTERS_IN_SERIALIZER))
-		{
-			h & garrisonHero;
-			h & visitingHero;
-		}
-		else
-		{
-			std::shared_ptr<CGObjectInstance> ptrGarr;
-			std::shared_ptr<CGObjectInstance> ptrVisit;
-			h & ptrGarr;
-			h & ptrVisit;
-
-			garrisonHero = ptrGarr ? ptrGarr->id : ObjectInstanceID();
-			visitingHero = ptrVisit ? ptrVisit->id : ObjectInstanceID();
-		}
+		h & garrisonHero;
+		h & visitingHero;
 
 		h & alignmentToPlayer;
+		if(h.hasFeature(Handler::Version::TOWN_ALIGNMENT_EXCLUSION))
+			h & alignmentExcludesPlayer;
 		h & forbiddenBuildings;
 		h & builtBuildings;
 		h & bonusValue;
@@ -117,7 +117,13 @@ public:
 			h & spellResearchPendingRerollsCounters;
 
 		if(!h.saving)
+		{
 			postDeserialize();
+
+			//buildings of towns saved before this version did not provide any retreat permission bonuses
+			if(!h.hasFeature(Handler::Version::RETREAT_PERMISSION_BONUSES) && getFactionID().hasValue())
+				recreateBuildingsBonuses();
+		}
 	}
 	//////////////////////////////////////////////////////////////////////////
 
@@ -131,11 +137,16 @@ public:
 	const CArmedInstance *getUpperArmy() const; //garrisoned hero if present or the town itself
 	const CGHeroInstance * getVisitingHero() const;
 	const CGHeroInstance * getGarrisonHero() const;
+	/// True if player may interact with this building: owner always, ally only with rewardable building via own visiting hero
+	bool canBeVisitedBy(PlayerColor player, BuildingID building) const;
 
-	std::string getNameTranslated() const;
 	std::string getNameTextID() const;
+
+	/// Only set when loading a pre-TOWN_NAME_TEXT_ID save, consumed by CGameState::updateOnLoad
+	std::string legacyCustomName;
 	void setNameTextId(const std::string & newName);
-	void setCustomName(const std::string & newName);
+	/// Registers the player-chosen name in the map text container and points this town at it
+	void setCustomName(CMap & map, const std::string & newName);
 
 	//////////////////////////////////////////////////////////////////////////
 
@@ -143,6 +154,10 @@ public:
 	//int3 getSightCenter() const override; //"center" tile from which the sight distance is calculated
 	int getSightRadius() const override; //returns sight distance
 	BoatId getBoatType() const override; //0 - evil (if a ship can be evil...?), 1 - good, 2 - neutral
+	EPathfindingLayer getBoatLayer() const override;
+	std::string getShipyardDialogTitleTextID() const override;
+	std::string getShipyardBuildButtonTooltipTextID() const override;
+	std::string getShipyardCancelButtonTooltipTextID() const override;
 	void getOutOffsets(std::vector<int3> &offsets) const override; //offsets to obj pos when we boat can be placed. Parameter will be cleared
 	EGeneratorState shipyardStatus() const override;
 	const IObjectInterface * getObject() const override;
@@ -190,18 +205,13 @@ public:
 	void addHeroToStructureVisitors(IGameEventCallback & gameEvents, const CGHeroInstance *h, si64 structureInstanceID) const; //hero must be visiting or garrisoned in town
 	void deleteTownBonus(BuildingID bid);
 
-	/// Returns damage range for secondary towers of this town
-	DamageRange getTowerDamageRange() const;
-
-	/// Returns damage range for central tower(keep) of this town
-	DamageRange getKeepDamageRange() const;
-
 	const CTown * getTown() const;
 	const CFaction * getFaction() const;
 
 	/// INativeTerrainProvider
 	FactionID getFactionID() const override;
-	TerrainId getNativeTerrain() const override;
+	bool isNativeTerrain(TerrainId terrain) const override;
+	TerrainId getBattleTerrain() const override;
 
 	/// Returns ID of war machine that is produced by specified building or NONE if this is not built or if building does not produce war machines
 	ArtifactID getWarMachineInBuilding(BuildingID) const;
@@ -215,10 +225,11 @@ public:
 	void newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const override;
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void onHeroLeave(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
+	void blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance * hero, int32_t answer, const JsonNode & visitState) const override;
 	void initObj(IGameRandomizer & gameRandomizer) override;
 	void pickRandomObject(IGameRandomizer & gameRandomizer) override;
 	void battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance * hero, const BattleResult & result) const override;
-	std::string getObjectName() const override;
+	MetaString getObjectName() const override;
 
 	void fillUpgradeInfo(UpgradeInfo & info, const CStackInstance &stack) const override;
 
@@ -234,6 +245,7 @@ protected:
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 
 private:
+	void setTownHero(ObjectInstanceID & slot, CGHeroInstance * hero, bool garrisoned);
 	FactionID randomizeFaction(vstd::RNG & rand);
 	void setOwner(IGameEventCallback & gameEvents, const PlayerColor & owner) const;
 	void onTownCaptured(IGameEventCallback & gameEvents, const PlayerColor & winner) const;
@@ -242,5 +254,3 @@ private:
 	void initializeConfigurableBuildings(IGameRandomizer & gameRandomizer);
 	void initializeNeutralTownGarrison(vstd::RNG & rand);
 };
-
-VCMI_LIB_NAMESPACE_END

@@ -13,7 +13,6 @@
 	// maxGoldPressure: used for determining if the AI player has a problem with gold or not, determining what it can do with it
 	// updateHitmapOnTileReveal: used for DangerHitMapAnalyzer, you'll probably never need to touch that
 	// useTroopsFromGarrisons: allows AI to use troops from garrisons together with cc->getStartInfo()->restrictedGarrisonsForAI()
-	// useOneWayMonoliths: allows AI to use one way Monoliths (2026.01.03 currently buggy, so false)
 	// openMap: allows AI to see the entire map from the beginning, like a cheat. Requires a LOOOOOT more CPU
 	// allowObjectGraph: it's an internal mechanism for openMap
 	// pathfinderBucketsCount: buckets don't exist anymore, but this value is multiplied with pathfinderBucketSize to give the total alloed nodes per position
@@ -38,7 +37,6 @@
 	// - this becomes 100% if AI player loses all towns, it's willing to risk it all
 	// - example: the higher the value, the higher the chance it will die in a battle
 	// - example: beginners are more likely to loose their heroes, thus pawn level also has a higher percentage here
-	// useFuzzy: a different engine for calculating and prioritizing what to do (2026.01.03 currently unfinished in unknown state, so false)
 
 	"pawn" : {
 		"maxRoamingHeroes" : 3, //H3 value: 3,
@@ -51,7 +49,6 @@
 		"maxGoldPressure" : 0.3,
 		"updateHitmapOnTileReveal" : true,
 		"useTroopsFromGarrisons" : true,
-		"useOneWayMonoliths" : false,
 		"openMap": false,
 		"allowObjectGraph": false,
 		"pathfinderBucketsCount" : 1,
@@ -59,8 +56,7 @@
 		"retreatThresholdRelative" : 0.1,
 		"retreatThresholdAbsolute" : 2000,
 		"safeAttackRatio" : 1.1,
-		"maxArmyLossTarget" : 0.65,
-		"useFuzzy" : false
+		"maxArmyLossTarget" : 0.65
 	},
 
 	"knight" : {
@@ -74,7 +70,6 @@
 		"maxGoldPressure" : 0.3,
 		"updateHitmapOnTileReveal" : true,
 		"useTroopsFromGarrisons" : true,
-		"useOneWayMonoliths" : false,
 		"openMap": false,
 		"allowObjectGraph": false,
 		"pathfinderBucketsCount" : 1,
@@ -82,8 +77,7 @@
 		"retreatThresholdRelative" : 0.1,
 		"retreatThresholdAbsolute" : 5000,
 		"safeAttackRatio" : 1.1,
-		"maxArmyLossTarget" : 0.50,
-		"useFuzzy" : false
+		"maxArmyLossTarget" : 0.50
 	},
 
 	"rook" : {
@@ -97,7 +91,6 @@
 		"maxGoldPressure" : 0.3,
 		"updateHitmapOnTileReveal" : true,
 		"useTroopsFromGarrisons" : true,
-		"useOneWayMonoliths" : false,
 		"openMap": false,
 		"allowObjectGraph": false,
 		"pathfinderBucketsCount" : 1,
@@ -105,8 +98,7 @@
 		"retreatThresholdRelative" : 0.3,
 		"retreatThresholdAbsolute" : 10000,
 		"safeAttackRatio" : 1.1,
-		"maxArmyLossTarget" : 0.35,
-		"useFuzzy" : false
+		"maxArmyLossTarget" : 0.35
 	},
 
 	"queen" : {
@@ -120,7 +112,6 @@
 		"maxGoldPressure" : 0.3,
 		"updateHitmapOnTileReveal" : true,
 		"useTroopsFromGarrisons" : true,
-		"useOneWayMonoliths" : false,
 		"openMap": false,
 		"allowObjectGraph": false,
 		"pathfinderBucketsCount" : 1,
@@ -128,8 +119,7 @@
 		"retreatThresholdRelative" : 0.3,
 		"retreatThresholdAbsolute" : 10000,
 		"safeAttackRatio" : 1.1,
-		"maxArmyLossTarget" : 0.35,
-		"useFuzzy" : false
+		"maxArmyLossTarget" : 0.35
 	},
 
 	"king" : {
@@ -143,7 +133,6 @@
 		"maxGoldPressure" : 0.3,
 		"updateHitmapOnTileReveal" : true,
 		"useTroopsFromGarrisons" : true,
-		"useOneWayMonoliths" : false,
 		"openMap": false,
 		"allowObjectGraph": false,
 		"pathfinderBucketsCount" : 1,
@@ -151,7 +140,6 @@
 		"retreatThresholdRelative" : 0.3,
 		"retreatThresholdAbsolute" : 10000,
 		"safeAttackRatio" : 1.1,
-		"maxArmyLossTarget" : 0.35,
-		"useFuzzy" : false
+		"maxArmyLossTarget" : 0.35
 	}
 }

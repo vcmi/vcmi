@@ -9,32 +9,40 @@
  */
 #include "StdInc.h"
 #include "inspector.h"
-#include "../lib/entities/hero/CHeroClass.h"
-#include "../lib/entities/hero/CHeroHandler.h"
-#include "../lib/spells/CSpellHandler.h"
-#include "../lib/CRandomGenerator.h"
-#include "../lib/mapObjectConstructors/AObjectTypeHandler.h"
-#include "../lib/mapObjectConstructors/CObjectClassesHandler.h"
-#include "../lib/mapObjectConstructors/CommonConstructors.h"
-#include "../lib/mapObjects/ObjectTemplate.h"
-#include "../lib/mapping/CMap.h"
-#include "../lib/constants/StringConstants.h"
-#include "../lib/CPlayerState.h"
-#include "../lib/texts/CGeneralTextHandler.h"
+#include "../../lib/entities/hero/CHeroClass.h"
+#include "../../lib/entities/hero/CHeroHandler.h"
+#include "../../lib/CRandomGenerator.h"
+#include "../../lib/mapObjectConstructors/AObjectTypeHandler.h"
+#include "../../lib/mapObjectConstructors/CObjectClassesHandler.h"
+#include "../../lib/mapObjectConstructors/CommonConstructors.h"
+#include "../../lib/mapObjects/ObjectTemplate.h"
+#include "../../lib/mapping/CMap.h"
+#include "../../lib/constants/StringConstants.h"
+#include "../../lib/CPlayerState.h"
+#include "../../lib/texts/CGeneralTextHandler.h"
+#include "../../lib/spells/CSpellHandler.h"
 
-#include "townbuildingswidget.h"
-#include "towneventswidget.h"
-#include "townspellswidget.h"
+#include "../mapcontroller.h"
+#include "PickObjectDelegate.h"
+#include "abilitieswidget.h"
 #include "armywidget.h"
-#include "messagewidget.h"
-#include "rewardswidget.h"
-#include "questwidget.h"
 #include "heroartifactswidget.h"
 #include "heroskillswidget.h"
 #include "herospellwidget.h"
+#include "messagewidget.h"
 #include "portraitwidget.h"
 #include "PickObjectDelegate.h"
+#include "playerselectionwidget.h"
 #include "../mapcontroller.h"
+#include "questguardwidget.h"
+#include "questsourcewidget.h"
+#include "rewardswidget.h"
+#include "scholarwidget.h"
+#include "shrinewidget.h"
+#include "townbuildingswidget.h"
+#include "towneventswidget.h"
+#include "townspellswidget.h"
+#include "../translator.h"
 
 //===============IMPLEMENT OBJECT INITIALIZATION FUNCTIONS================
 Initializer::Initializer(MapController & controller, CGObjectInstance * o, const PlayerColor & pl)
@@ -60,7 +68,7 @@ Initializer::Initializer(MapController & controller, CGObjectInstance * o, const
 	//INIT_OBJ_TYPE(CRewardableObject);
 	//INIT_OBJ_TYPE(CGPandoraBox);
 	//INIT_OBJ_TYPE(CGEvent);
-	//INIT_OBJ_TYPE(CGSeerHut);
+	//INIT_OBJ_TYPE(SeerHut);
 }
 
 void Initializer::initialize(CArmedInstance * o)
@@ -152,9 +160,9 @@ void Initializer::initialize(CGHeroInstance * o)
 
 	if(o->ID == Obj::HERO)
 	{
-		for(auto const & t : LIBRARY->heroh->objects)
+		for(auto const & t : LIBRARY->heroh->getObjects())
 		{
-			if(t->heroClass->getId() == HeroClassID(o->subID))
+			if(t->getHeroClass()->getId() == HeroClassID(o->subID))
 			{
 				o->subID = t->getId();
 				break;
@@ -198,7 +206,7 @@ void Initializer::initialize(CGArtifact * o)
 	if(o->ID == Obj::SPELL_SCROLL)
 	{
 		std::vector<SpellID> out;
-		for(auto const & spell : LIBRARY->spellh->objects) //spellh size appears to be greater (?)
+		for(auto const & spell : LIBRARY->spellh->getObjects()) //spellh size appears to be greater (?)
 		{
 			if(LIBRARY->spellh->getDefaultAllowed().count(spell->id) != 0)
 			{
@@ -303,9 +311,9 @@ void Inspector::updateProperties(CGHeroPlaceholder * o)
 
 	{
 		auto * delegate = new InspectorDelegate;
-		for(int i = 0; i < LIBRARY->heroh->objects.size(); ++i)
+		for(int i = 0; i < LIBRARY->heroh->size(); ++i)
 		{
-			delegate->options.push_back({QObject::tr(LIBRARY->heroh->objects[i]->getNameTranslated().c_str()), QVariant::fromValue(LIBRARY->heroh->objects[i]->getId().getNum())});
+			delegate->options.push_back({QObject::tr((*LIBRARY->heroh)[i]->getNameTranslated().c_str()), QVariant::fromValue((*LIBRARY->heroh)[i]->getId().getNum())});
 		}
 		addProperty(QObject::tr("Hero type"), o->heroType.has_value() ? LIBRARY->heroh->getById(o->heroType.value())->getNameTranslated() : "", delegate, !type);
 	}
@@ -325,8 +333,8 @@ void Inspector::updateProperties(CGHeroInstance * o)
 		delegate->options = {{QObject::tr("MALE"), QVariant::fromValue(static_cast<int>(EHeroGender::MALE))}, {QObject::tr("FEMALE"), QVariant::fromValue(static_cast<int>(EHeroGender::FEMALE))}};
 		addProperty<std::string>(QObject::tr("Gender"), (o->gender == EHeroGender::FEMALE ? QObject::tr("FEMALE") : QObject::tr("MALE")).toStdString(), delegate , false);
 	}
-	addProperty(QObject::tr("Name"), o->getNameTranslated(), false);
-	addProperty(QObject::tr("Biography"), o->getBiographyTranslated(), new MessageDelegate, false);
+	addProperty(QObject::tr("Name"), Translator::instance().translate(o->getNameTextID()), false);
+	addProperty(QObject::tr("Biography"), Translator::instance().translate(o->getBiographyTextID()), new MessageDelegate, false);
 	addProperty(QObject::tr("Portrait"), PropertyEditorPlaceholder(), new PortraitDelegate(*o), false);
 
 	auto * delegate = new HeroSkillsDelegate(*o);
@@ -337,11 +345,11 @@ void Inspector::updateProperties(CGHeroInstance * o)
 	if(o->getHeroTypeID().hasValue() || o->ID == Obj::PRISON)
 	{ //Hero type
 		auto * delegate = new InspectorDelegate;
-		for(const auto & heroPtr : LIBRARY->heroh->objects)
+		for(const auto & heroPtr : LIBRARY->heroh->getObjects())
 		{
 			if(controller.map()->allowedHeroes.count(heroPtr->getId()) != 0)
 			{
-				if(o->ID == Obj::PRISON || heroPtr->heroClass->getIndex() == o->getHeroClassID())
+				if(o->ID == Obj::PRISON || heroPtr->getHeroClass()->getIndex() == o->getHeroClassID())
 				{
 					delegate->options.push_back({QObject::tr(heroPtr->getNameTranslated().c_str()), QVariant::fromValue(heroPtr->getIndex())});
 				}
@@ -364,14 +372,17 @@ void Inspector::updateProperties(CGTownInstance * o)
 {
 	if(!o) return;
 
-	addProperty(QObject::tr("Town name"), o->getNameTranslated(), false);
+	addProperty(QObject::tr("Town name"), Translator::instance().translate(o->getNameTextID()), false);
 
 	auto * delegate = new TownBuildingsDelegate(*o);
 	addProperty(QObject::tr("Buildings"), PropertyEditorPlaceholder(), delegate, false);
 	addProperty(QObject::tr("Spells"), PropertyEditorPlaceholder(), new TownSpellsDelegate(*o), false);
 	addProperty(QObject::tr("Events"), PropertyEditorPlaceholder(), new TownEventsDelegate(*o, controller), false);
 	if(o->ID == Obj::RANDOM_TOWN)
+	{
 		addProperty(QObject::tr("Same as player"), o->alignmentToPlayer, new OwnerDelegate(controller), false);
+		addProperty(QObject::tr("Exclude player's faction"), o->alignmentExcludesPlayer, false);
+	}
 }
 
 void Inspector::updateProperties(CGArtifact * o)
@@ -383,14 +394,17 @@ void Inspector::updateProperties(CGArtifact * o)
 	if(MapObjectID::isRandomArtifact(o->ID))
 		return;
 
-	const CArtifactInstance * instance = o->getArtifactInstance();
-	if(instance && o->ID == Obj::SPELL_SCROLL)
+	if(o->ID == Obj::SPELL_SCROLL)
 	{
+		const CArtifactInstance * instance = o->getArtifactInstance();
+		if(!instance)
+			return;
+
 		SpellID spellId = instance->getScrollSpellID();
 		if(spellId != SpellID::NONE)
 		{
 			auto * delegate = new InspectorDelegate;
-			for(auto const & spell : LIBRARY->spellh->objects)
+			for(auto const & spell : LIBRARY->spellh->getObjects())
 			{
 				if(controller.map()->allowedSpells.count(spell->id) != 0)
 					delegate->options.push_back({QObject::tr(spell->getNameTranslated().c_str()), QVariant::fromValue(int(spell->getId()))});
@@ -414,8 +428,8 @@ void Inspector::updateProperties(CGResource * o)
 {
 	if(!o) return;
 
-	addProperty(QObject::tr("Amount"), o->amount, false);
-	addProperty(QObject::tr("Message"), o->message, false);
+	addProperty(QObject::tr("Amount"), o->getAmount(), false);
+	addProperty(QObject::tr("Message"), o->getMessage(), false);
 }
 
 void Inspector::updateProperties(CGSignBottle * o)
@@ -437,6 +451,17 @@ void Inspector::updateProperties(CGCreature * o)
 	}
 	addProperty(QObject::tr("Never flees"), o->neverFlees, false);
 	addProperty(QObject::tr("Not growing"), o->notGrowingTeam, false);
+	//Settings that originate from the HotA map format. "Aggression" is only used when the
+	//character is set to Custom - every other character derives it on map start.
+	addProperty(QObject::tr("Aggression"), static_cast<int>(o->agression), false);
+	addProperty(QObject::tr("Join only for money"), o->joinOnlyForMoney, false);
+	addProperty(QObject::tr("Joining percentage"), static_cast<int>(o->joiningPercentage), false);
+	{ //Upgraded stack presence
+		auto * delegate = new InspectorDelegate;
+		delegate->options = upgradedStackIdentifiers;
+		addProperty<CGCreature::UpgradedStackPresence>(QObject::tr("Upgraded stack"), o->upgradedStackPresence, delegate, false);
+	}
+	addProperty(QObject::tr("Stacks count"), static_cast<int>(o->stacksCount), false);
 	addProperty(QObject::tr("Artifact reward"), o->gainedArtifact); //TODO: implement in setProperty
 	addProperty(QObject::tr("Army"), PropertyEditorPlaceholder(), true);
 	addProperty(QObject::tr("Amount"), o->stacks[SlotID(0)]->getCount(), false);
@@ -445,10 +470,36 @@ void Inspector::updateProperties(CGCreature * o)
 
 void Inspector::updateProperties(CRewardableObject * o)
 {
-	if(!o) return;
+	// quest sources get their reward edited as part of the quest (or have none at all)
+	if(!o || dynamic_cast<QuestSource *>(o))
+		return;
 
-	auto * delegate = new RewardsDelegate(*controller.map(), *o);
-	addProperty(QObject::tr("Reward"), PropertyEditorPlaceholder(), delegate, false);
+    BaseInspectorItemDelegate * delegate = nullptr;
+
+	switch(o->ID)
+	{
+		case MapObjectID::WITCH_HUT:
+		{
+			delegate = new AbilitiesDelegate(controller, *o);
+			break;
+		}
+		case MapObjectID::SCHOLAR:
+		{
+			delegate = new ScholarDelegate(controller, *o);
+			break;
+		}
+		case MapObjectID::SHRINE_OF_MAGIC_INCANTATION:
+		case MapObjectID::SHRINE_OF_MAGIC_GESTURE:
+		case MapObjectID::SHRINE_OF_MAGIC_THOUGHT:
+		{
+			delegate = new ShrineDelegate(controller, *o);
+			break;
+		}
+		default:
+			delegate = new RewardsDelegate(*controller.map(), *o);
+	}
+	if (delegate)
+		addProperty(QObject::tr("Reward"), PropertyEditorPlaceholder(), delegate, false);
 }
 
 void Inspector::updateProperties(CGPandoraBox * o)
@@ -466,30 +517,22 @@ void Inspector::updateProperties(CGEvent * o)
 	addProperty(QObject::tr("Human trigger"), o->humanActivate, false);
 	addProperty(QObject::tr("Cpu trigger"), o->computerActivate, false);
 	//ui8 availableFor; //players whom this event is available for
+	addProperty(QObject::tr("Available for"), o->availableFor, new PlayerSelectionDelegate(o->availableFor), false);
 }
 
-void Inspector::updateProperties(CGSeerHut * o)
+void Inspector::updateProperties(QuestSource * o)
 {
-	if(!o) return;
+	// border guards and gates carry a fixed keymaster quest defined by their colour
+	if(!o || o->ID == MapObjectID::BORDERGUARD || o->ID == MapObjectID::BORDER_GATE)
+		return;
 
-	addProperty(QObject::tr("First visit text"), o->getQuest().firstVisitText, new MessageDelegate, false);
-	addProperty(QObject::tr("Next visit text"), o->getQuest().nextVisitText, new MessageDelegate, false);
-	addProperty(QObject::tr("Completed text"), o->getQuest().completedText, new MessageDelegate, false);
-	addProperty(QObject::tr("Repeat quest"), o->getQuest().repeatedQuest, false);
-	addProperty(QObject::tr("Time limit"), o->getQuest().lastDay, false);
+	BaseInspectorItemDelegate * delegate = nullptr;
+	if(dynamic_cast<QuestGuard *>(o) || dynamic_cast<QuestGate *>(o))
+		delegate = new QuestGuardDelegate(controller, *o);
+	else
+		delegate = new QuestSourceDelegate(controller, *o);
 
-	{ //Quest
-		auto * delegate = new QuestDelegate(controller, o->getQuest());
-		addProperty(QObject::tr("Quest"), PropertyEditorPlaceholder(), delegate, false);
-	}
-}
-
-void Inspector::updateProperties(CGQuestGuard * o)
-{
-	if(!o) return;
-
-	addProperty(QObject::tr("Reward"), PropertyEditorPlaceholder(), nullptr, true);
-	addProperty(QObject::tr("Repeat quest"), o->getQuest().repeatedQuest, true);
+	addProperty(QObject::tr("Quest"), PropertyEditorPlaceholder(), delegate, false);
 }
 
 void Inspector::updateProperties()
@@ -505,8 +548,8 @@ void Inspector::updateProperties()
 
 	if(obj->ID != Obj::HERO_PLACEHOLDER && !dynamic_cast<CGHeroInstance*>(obj))
 	{
-		auto factory = LIBRARY->objtypeh->getHandlerFor(obj->ID, obj->subID);
-		addProperty(QObject::tr("IsStatic"), factory->isStaticObject());
+		auto & factory = LIBRARY->objtypeh->getHandlerFor(obj->ID, obj->subID);
+		addProperty(QObject::tr("IsStatic"), factory.isStaticObject());
 	}
 
 	addProperty(QObject::tr("Owner"), obj->tempOwner, new OwnerDelegate(controller), true);
@@ -527,8 +570,7 @@ void Inspector::updateProperties()
 	UPDATE_OBJ_PROPERTIES(CRewardableObject);
 	UPDATE_OBJ_PROPERTIES(CGPandoraBox);
 	UPDATE_OBJ_PROPERTIES(CGEvent);
-	UPDATE_OBJ_PROPERTIES(CGSeerHut);
-	UPDATE_OBJ_PROPERTIES(CGQuestGuard);
+	UPDATE_OBJ_PROPERTIES(QuestSource);
 
 	table->show();
 }
@@ -575,8 +617,8 @@ void Inspector::setProperty(const QString & key, const QVariant & value)
 	SET_PROPERTIES(CRewardableObject);
 	SET_PROPERTIES(CGPandoraBox);
 	SET_PROPERTIES(CGEvent);
-	SET_PROPERTIES(CGSeerHut);
-	SET_PROPERTIES(CGQuestGuard);
+	SET_PROPERTIES(QuestSource);
+	SET_PROPERTIES(QuestGuard);
 }
 
 void Inspector::setProperty(CArmedInstance * o, const QString & key, const QVariant & value)
@@ -615,6 +657,23 @@ void Inspector::setProperty(CGEvent * o, const QString & key, const QVariant & v
 
 	if(key == QObject::tr("Cpu trigger"))
 		o->computerActivate = value.toBool();
+
+	if(key == QObject::tr("Available for"))
+	{
+		o->availableFor.clear();
+		const QStringList parts = value.toString().split(",", Qt::SkipEmptyParts);
+		for (const  QString &s : parts)
+		{
+			auto colorStr = s.toStdString();
+			auto decoded = PlayerColor::decode(colorStr);
+
+			const auto &allPlayers = PlayerColor::ALL_PLAYERS();
+			if(std::find(allPlayers.begin(), allPlayers.end(), decoded) != allPlayers.end())
+				o->availableFor.insert(allPlayers[decoded]);
+			else
+				logGlobal->warn("Invalid player color string for allowedPlayers: %s", colorStr);
+		}
+	}
 }
 
 void Inspector::setProperty(CGTownInstance * o, const QString & key, const QVariant & value)
@@ -625,8 +684,14 @@ void Inspector::setProperty(CGTownInstance * o, const QString & key, const QVari
 		o->setNameTextId(mapRegisterLocalizedString("map", *controller.map(),
 			TextIdentifier("town", o->instanceName, "name"), value.toString().toStdString()));
 
+	if(key == QObject::tr("Buildings"))
+		o->updateAppearance();
+
 	if(key == QObject::tr("Same as player"))
 		o->alignmentToPlayer = PlayerColor(value.toInt());
+
+	if(key == QObject::tr("Exclude player's faction"))
+		o->alignmentExcludesPlayer = value.toBool();
 }
 
 void Inspector::setProperty(CGSignBottle * o, const QString & key, const QVariant & value)
@@ -734,13 +799,13 @@ void Inspector::setProperty(CGHeroInstance * o, const QString & key, const QVari
 
 	if(key == QObject::tr("Hero type"))
 	{
-		for(auto const & t : LIBRARY->heroh->objects)
+		for(auto const & t : LIBRARY->heroh->getObjects())
 		{
 			if(t->getId() == value.toInt())
 				o->subID = value.toInt();
 		}
 		o->gender = o->getHeroType()->gender;
-		o->randomizeArmy(o->getHeroType()->heroClass->faction);
+		o->randomizeArmy(o->getHeroType()->getHeroClass()->faction);
 		updateProperties(); //updating other properties after change
 	}
 
@@ -750,6 +815,9 @@ void Inspector::setProperty(CGHeroInstance * o, const QString & key, const QVari
 		o->patrol.patrolRadius = radius;
 		o->patrol.patrolling = radius != CGHeroInstance::NO_PATROLLING;
 	}
+
+	if(o->ID == Obj::HERO && (key == QObject::tr("Gender") || key == QObject::tr("Hero type")))
+		o->updateAppearance();
 }
 
 void Inspector::setProperty(CGShipyard * o, const QString & key, const QVariant & value)
@@ -762,7 +830,7 @@ void Inspector::setProperty(CGResource * o, const QString & key, const QVariant 
 	if(!o) return;
 
 	if(key == QObject::tr("Amount"))
-		o->amount = value.toString().toInt();
+		o->setAmount(value.toString().toInt());
 }
 
 void Inspector::setProperty(CGCreature * o, const QString & key, const QVariant & value)
@@ -780,28 +848,24 @@ void Inspector::setProperty(CGCreature * o, const QString & key, const QVariant 
 		o->notGrowingTeam = value.toBool();
 	if(key == QObject::tr("Amount"))
 		o->stacks[SlotID(0)]->setCount(value.toString().toInt());
+	if(key == QObject::tr("Aggression"))
+		o->agression = std::clamp(value.toInt(), -1, 10); //h3m stores this in a byte - clamp instead of wrapping
+	if(key == QObject::tr("Join only for money"))
+		o->joinOnlyForMoney = value.toBool();
+	if(key == QObject::tr("Joining percentage"))
+		o->joiningPercentage = std::clamp(value.toInt(), -1, 100); //-1 falls back to the global setting
+	if(key == QObject::tr("Upgraded stack"))
+		o->upgradedStackPresence = static_cast<CGCreature::UpgradedStackPresence>(value.toInt());
+	if(key == QObject::tr("Stacks count"))
+		//negative values are HotA's relative codes: -1 default, -2 one less, -3 average, 0 one more
+		o->stacksCount = std::clamp(value.toInt(), -3, GameConstants::ARMY_SIZE);
 }
 
-void Inspector::setProperty(CGSeerHut * o, const QString & key, const QVariant & value)
+void Inspector::setProperty(QuestSource * o, const QString & key, const QVariant & value)
 {
-	if(!o) return;
-
-	if(key == QObject::tr("First visit text"))
-		o->getQuest().firstVisitText = MetaString::createFromTextID(mapRegisterLocalizedString("map", *controller.map(),
-			TextIdentifier("quest", o->instanceName, "firstVisit"), value.toString().toStdString()));
-	if(key == QObject::tr("Next visit text"))
-		o->getQuest().nextVisitText = MetaString::createFromTextID(mapRegisterLocalizedString("map", *controller.map(),
-			TextIdentifier("quest", o->instanceName, "nextVisit"), value.toString().toStdString()));
-	if(key == QObject::tr("Completed text"))
-		o->getQuest().completedText = MetaString::createFromTextID(mapRegisterLocalizedString("map", *controller.map(),
-			TextIdentifier("quest", o->instanceName, "completed"), value.toString().toStdString()));
-	if(key == QObject::tr("Repeat quest"))
-		o->getQuest().repeatedQuest = value.toBool();
-	if(key == QObject::tr("Time limit"))
-		o->getQuest().lastDay = value.toString().toInt();
 }
 
-void Inspector::setProperty(CGQuestGuard * o, const QString & key, const QVariant & value)
+void Inspector::setProperty(QuestGuard * o, const QString & key, const QVariant & value)
 {
 	if(!o) return;
 }
@@ -858,7 +922,7 @@ QTableWidgetItem * Inspector::addProperty(const TextIdentifier & value)
 
 QTableWidgetItem * Inspector::addProperty(const MetaString & value)
 {
-	return addProperty(value.toString());
+	return addProperty(value.toString(&Translator::instance()));
 }
 
 QTableWidgetItem * Inspector::addProperty(const QString & value)
@@ -885,7 +949,7 @@ QTableWidgetItem * Inspector::addProperty(const PlayerColor & value)
 	MetaString playerStr;
 	playerStr.appendName(value);
 	if(value.isValidPlayer())
-		str = QString::fromStdString(playerStr.toString());
+		str = QString::fromStdString(playerStr.toString(&Translator::instance()));
 
 	auto * item = new QTableWidgetItem(str);
 	item->setFlags(Qt::NoItemFlags);
@@ -897,7 +961,7 @@ QTableWidgetItem * Inspector::addProperty(const GameResID & value)
 {
 	MetaString str;
 	str.appendName(value);
-	auto * item = new QTableWidgetItem(QString::fromStdString(str.toString()));
+	auto * item = new QTableWidgetItem(QString::fromStdString(str.toString(&Translator::instance())));
 	item->setFlags(Qt::NoItemFlags);
 	item->setData(Qt::UserRole, QVariant::fromValue(value.getNum()));
 	return item;
@@ -921,6 +985,24 @@ QTableWidgetItem * Inspector::addProperty(CGCreature::Character value)
 	return item;
 }
 
+QTableWidgetItem * Inspector::addProperty(CGCreature::UpgradedStackPresence value)
+{
+	auto * item = new QTableWidgetItem;
+	item->setFlags(Qt::NoItemFlags);
+	item->setData(Qt::UserRole, QVariant::fromValue(int(value)));
+
+	for(const auto & i : upgradedStackIdentifiers)
+	{
+		if(i.second.toInt() == static_cast<int>(value))
+		{
+			item->setText(i.first);
+			break;
+		}
+	}
+
+	return item;
+}
+
 QTableWidgetItem * Inspector::addProperty(const std::optional<CGDwellingRandomizationInfo> & value)
 {
 	QString text = QObject::tr("Select town");
@@ -929,6 +1011,23 @@ QTableWidgetItem * Inspector::addProperty(const std::optional<CGDwellingRandomiz
 
 	auto * item = new QTableWidgetItem(text);
 	item->setFlags(Qt::NoItemFlags);
+	return item;
+}
+
+QTableWidgetItem * Inspector::addProperty(const std::set<PlayerColor> & value)
+{
+	QString tooltip = QObject::tr("Available for:\n");
+	QStringList colors;
+	if(!value.empty())
+		for (const PlayerColor &color : value)
+			colors << QString::fromStdString(PlayerColor::encode(color));
+
+	QString text = colors.join(",");
+	tooltip += colors.join("\n");
+
+	auto * item = new QTableWidgetItem(text);
+	item->setFlags(Qt::NoItemFlags);
+	item->setToolTip(tooltip);
 	return item;
 }
 
@@ -942,6 +1041,14 @@ Inspector::Inspector(MapController & c, CGObjectInstance * o, QTableWidget * t):
 		{ QObject::tr("Aggressive"), QVariant::fromValue(int(CGCreature::Character::AGGRESSIVE)) },
 		{ QObject::tr("Hostile"), QVariant::fromValue(int(CGCreature::Character::HOSTILE)) },
 		{ QObject::tr("Savage"), QVariant::fromValue(int(CGCreature::Character::SAVAGE)) },
+		//only Custom keeps the map's aggression value - the others derive it on map start
+		{ QObject::tr("Custom"), QVariant::fromValue(int(CGCreature::Character::CUSTOM)) },
+	};
+
+	upgradedStackIdentifiers = {
+		{ QObject::tr("Random"), QVariant::fromValue(int(CGCreature::UpgradedStackPresence::RANDOM)) },
+		{ QObject::tr("Never"), QVariant::fromValue(int(CGCreature::UpgradedStackPresence::NEVER)) },
+		{ QObject::tr("Always"), QVariant::fromValue(int(CGCreature::UpgradedStackPresence::ALWAYS)) },
 	};
 }
 
@@ -997,6 +1104,6 @@ OwnerDelegate::OwnerDelegate(MapController & controller, bool addNeutral)
 		{
 			MetaString str;
 			str.appendName(PlayerColor(p));
-			options.push_back({QString::fromStdString(str.toString()), QVariant::fromValue(PlayerColor(p).getNum()) });
+			options.push_back({QString::fromStdString(str.toString(&Translator::instance())), QVariant::fromValue(PlayerColor(p).getNum()) });
 		}
 }

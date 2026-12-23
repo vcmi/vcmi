@@ -18,8 +18,6 @@
 namespace NK2AI
 {
 
-std::map<ObjectInstanceID, std::unique_ptr<GraphPaths>>  AIPathfinder::heroGraphs;
-
 AIPathfinder::AIPathfinder(Nullkiller * aiNk) : aiNk(aiNk) {}
 
 bool AIPathfinder::isTileAccessible(const HeroPtr & hero, const int3 & tile) const
@@ -43,8 +41,11 @@ void AIPathfinder::calculateQuickPathsWithBlocker(std::vector<AIPath> & result, 
 
 void AIPathfinder::calculatePathInfo(std::vector<AIPath> & paths, const int3 & tile, bool includeGraph) const
 {
-	const TerrainTile * tileInfo = aiNk->cc->getTile(tile, false);
 	paths.clear();
+	if(!includeGraph && !storage->hasCurrentNodes(tile))
+		return;
+
+	const TerrainTile * tileInfo = aiNk->cc->tryGetTile(tile);
 	if(!tileInfo)
 		return;
 
@@ -62,7 +63,36 @@ void AIPathfinder::calculatePathInfo(std::vector<AIPath> & paths, const int3 & t
 	}
 }
 
-void AIPathfinder::updatePaths(const std::map<const CGHeroInstance *, HeroRole> & heroes, PathfinderSettings pathfinderSettings)
+void AIPathfinder::calculatePathSummaries(
+	std::vector<AIPathSummary> & summaries,
+	const int3 & tile) const
+{
+	summaries.clear();
+	if(!storage->hasCurrentNodes(tile))
+		return;
+
+	const TerrainTile * tileInfo = aiNk->cc->tryGetTile(tile);
+	if(tileInfo)
+		storage->calculatePathSummaries(summaries, tile, !tileInfo->isWater());
+}
+
+void AIPathfinder::calculateTileReach(std::vector<AITileReach> & result, const int3 & tile) const
+{
+	result.clear();
+	if(!storage->hasCurrentNodes(tile))
+		return;
+
+	const TerrainTile * tileInfo = aiNk->cc->tryGetTile(tile);
+	if(tileInfo)
+		storage->calculateTileReach(result, tile, !tileInfo->isWater());
+}
+
+bool AIPathfinder::calculatePathInfo(AIPath & path, const AIPathSummary & summary) const
+{
+	return storage->calculatePathInfo(path, summary);
+}
+
+void AIPathfinder::updatePaths(const HeroMap<HeroRole> & heroes, PathfinderSettings pathfinderSettings)
 {
 	if(!storage)
 	{
@@ -88,7 +118,11 @@ void AIPathfinder::updatePaths(const std::map<const CGHeroInstance *, HeroRole> 
 		storage->setTownsAndDwellings(aiNk->cc->getTownsInfo(), aiNk->memory->visitableIdsToObjsSet(*aiNk->cc));
 	}
 
-	const auto config = std::make_shared<AIPathfinding::AIPathfinderConfig>(aiNk, storage, pathfinderSettings.allowBypassObjects);
+	const auto config = std::make_shared<AIPathfinding::AIPathfinderConfig>(
+		aiNk,
+		storage,
+		pathfinderSettings.allowBypassObjects,
+		pathfinderSettings.useDimensionDoor);
 	logAi->trace("Recalculate paths pass %d", pass++);
 	aiNk->cc->calculatePaths(config);
 
@@ -132,7 +166,7 @@ void AIPathfinder::updatePaths(const std::map<const CGHeroInstance *, HeroRole> 
 }
 
 void AIPathfinder::updateGraphs(
-	const std::map<const CGHeroInstance *, HeroRole> & heroes,
+	const HeroMap<HeroRole> & heroes,
 	uint8_t mainScanDepth,
 	uint8_t scoutScanDepth)
 {

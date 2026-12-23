@@ -5,6 +5,13 @@
 	"description" : "Format used to define game settings in VCMI",
 	"additionalProperties" : false,
 	"properties" : {
+		"artifacts" : {
+			"type" : "object",
+			"additionalProperties" : false,
+			"properties" : {
+				"disabledCombinations" : { "type" : "array", "items" : { "type" : "string" } }
+			}
+		},
 		"textData" : {
 			"type" : "object",
 			"additionalProperties" : false,
@@ -48,17 +55,20 @@
 			"properties" : {
 				"perPlayerOnMapCap"  :            { "type" : "number" },
 				"perPlayerTotalCap"  :            { "type" : "number" },
-				"retreatOnWinWithoutTroops" :     { "type" : "boolean" },
+				"hireDefeated" :                  { "type" : "boolean" },
 				"startingStackChances" :          { "type" : "array" },
 				"backpackSize" :                  { "type" : "number" },
 				"tavernInvite" :                  { "type" : "boolean" },
+				"maximalPrimarySkills" :          { "type" : "array" },
 				"minimalPrimarySkills" :          { "type" : "array" },
 				"movementCostBase"  :             { "type" : "number" },
+				"movementPointsAir" :             { "type" : "array" },
 				"movementPointsLand" :            { "type" : "array" },
 				"movementPointsSea" :             { "type" : "array" },
 				"skillPerHero" :                  { "type" : "number" },
 				"specialtyCreatureGrowth" :       { "type" : "number" },
 				"specialtySecondarySkillGrowth" : { "type" : "number" },
+				"specialtySpellScaling" :         { "type" : "number" },
 				"baseScoutingRange" :             { "type" : "number" },
 				"levelupTotalSkillsAmount" :      { "type" : "number" },
 				"levelupUpgradedSkillsAmount" :   { "type" : "number" }
@@ -105,6 +115,7 @@
 				"badLuckChance" :                 { "type" : "array" },
 				"luckDiceSize" :                  { "type" : "number" },
 				"luckBias" :                      { "type" : "number" },
+				"luckyStrikeAffectsAllTargets" :  { "type" : "boolean" },
 				"backpackSize" :                { "type" : "number" },
 				"attackPointDamageFactor" :     { "type" : "number" },
 				"attackPointDamageFactorCap" :  { "type" : "number" },
@@ -112,8 +123,10 @@
 				"defensePointDamageFactorCap" : { "type" : "number" },
 				"oneHexTriggersObstacles" :     { "type" : "boolean" },
 				"layouts" :                     { "type" : "object" },
+				"maxRounds" :                   { "type" : "number" },
 				"areaShotCanTargetEmptyHex" :   { "type" : "boolean" },
-				"noSpellHitAndRunRounds" :      { "type" : "number" }
+				"noSpellHitAndRunRounds" :      { "type" : "number" },
+				"surrenderCostDivisor" :        { "type" : "number" }
 			}
 		},
 		"creatures": {
@@ -127,6 +140,27 @@
 				"monthPlagueProbability" :            { "type" : "number" },
 				"weekSpecialProbability" :            { "type" : "number" },
 				"dailyStackExperience" :              { "type" : "number" },
+				"stackExperienceRanks" : {
+					"type" : "array",
+					"minItems" : 1,
+					"items" : {
+						"type" : "array",
+						"minItems" : 10,
+						"maxItems" : 10,
+						"items" : { "type" : "number", "minimum" : 0 }
+					}
+				},
+				"stackExperienceLimit" : {
+					"type" : "array",
+					"minItems" : 1,
+					"items" : { "type" : "number", "minimum" : 0 }
+				},
+				"stackExperiencePerBattle" : {
+					"type" : "array",
+					"minItems" : 1,
+					"items" : { "type" : "number", "minimum" : 0 }
+				},
+				"stackExperienceAfterUpgrade" :       { "type" : "number", "minimum" : 0, "maximum" : 100 },
 				"allowRandomSpecialWeeks" :           { "type" : "boolean" },
 				"allowAllForDoubleMonth" :            { "type" : "boolean" },
 				"allowJoiningForFree" :               { "type" : "boolean" },
@@ -154,7 +188,8 @@
 			"type" : "object",
 			"additionalProperties" : false,
 			"properties" : {
-				"h3BugQuestTakesEntireArmy" : { "type" : "boolean" }
+				"h3BugQuestTakesEntireArmy" : { "type" : "boolean" },
+				"roadsAboveSpecialGround" : { "type" : "boolean" }
 			}
 		},
 		"banks": {
@@ -178,6 +213,7 @@
 			"type" : "object",
 			"additionalProperties" : false,
 			"properties" : {
+				"blockDisembarkOnHole" :    { "type" : "boolean" },
 				"ignoreGuards" :            { "type" : "boolean" },
 				"useBoat" :                 { "type" : "boolean" },
 				"useMonolithTwoWay" :       { "type" : "boolean" },
@@ -200,6 +236,7 @@
 			"additionalProperties" : false,
 			"properties" : {
 				"dimensionDoorTriggersGuards" :       { "type" : "boolean" },
+				"h3BugAdventureSpellsWithoutSpellbook" : { "type" : "boolean" },
 				"tomesGrantBannedSpells" : { "type" : "boolean" }
 			}
 		},

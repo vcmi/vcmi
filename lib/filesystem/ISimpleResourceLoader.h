@@ -9,8 +9,6 @@
  */
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CInputStream;
 class ResourcePath;
 
@@ -65,7 +63,7 @@ public:
 		auto rn = getResourceName(resourceName);
 		if(rn)
 		{
-			result.insert(rn->string());
+			result.insert(*rn);
 		}
 		return result;
 	}
@@ -74,8 +72,9 @@ public:
 	 * Update lists of files that match filter function
 	 *
 	 * @param filter Filter that returns true if specified mount point matches filter
+	 * @return true if the list of files has changed
 	 */
-	virtual void updateFilteredFiles(std::function<bool(const std::string &)> filter) = 0;
+	virtual bool updateFilteredFiles(std::function<bool(const std::string &)> filter) = 0;
 
 	/**
 	 * Get list of files that match filter function
@@ -96,6 +95,16 @@ public:
 	}
 
 	/**
+	 * Removes an existing resource from a writable loader.
+	 *
+	 * @return true if the resource no longer exists, false on error or if this loader is read-only
+	 */
+	virtual bool removeResource(const ResourcePath & resourceName)
+	{
+		return false;
+	}
+
+	/**
 	 * @brief Returns all loaders that have resource with such name
 	 *
 	 * @return vector with all loaders
@@ -111,5 +120,3 @@ public:
 		
 	virtual std::time_t getLastWriteTime(const ResourcePath& resourceName) const = 0;
 };
-
-VCMI_LIB_NAMESPACE_END

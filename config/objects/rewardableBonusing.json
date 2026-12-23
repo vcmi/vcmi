@@ -5,6 +5,7 @@
 		"index" : 11,
 		"handler": "configurable",
 		"base" : {
+			"visitableFromTop" : true,
 			"sounds" : {
 				"ambient" : ["LOOPBUOY"],
 				"visit" : ["MORALE"]
@@ -126,7 +127,7 @@
 				"visitMode" : "bonus",
 				"selectMode" : "selectFirst",
 				"resetParameters" : {
-					"period" : 7,
+					"weeks" : 1,
 					"rewards" : true
 				},
 
@@ -294,7 +295,8 @@
 				"rmg" : {
 					"zoneLimit"	: 1,
 					"value"		: 100,
-					"rarity"	: 50
+					"rarity"	: 50,
+					"standalone" : true
 				},
 				"compatibilityIdentifiers" : [ "object" ],
 
@@ -460,7 +462,8 @@
 				"rmg" : {
 					"zoneLimit"	: 1,
 					"value"		: 500,
-					"rarity"	: 50
+					"rarity"	: 50,
+					"standalone" : true
 				},
 				"compatibilityIdentifiers" : [ "object" ],
 

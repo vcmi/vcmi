@@ -12,7 +12,6 @@
 #include "FramerateManager.h"
 
 #include "../../lib/CConfigHandler.h"
-#include <SDL_video.h>
 
 FramerateManager::FramerateManager(int targetFrameRate)
 	: targetFrameTime(Duration(std::chrono::seconds(1)) / targetFrameRate)
@@ -21,7 +20,7 @@ FramerateManager::FramerateManager(int targetFrameRate)
 	, lastTimePoint(Clock::now())
 	, vsyncEnabled(settings["video"]["vsync"].Bool())
 {
-	boost::range::fill(lastFrameTimes, targetFrameTime);
+	std::ranges::fill(lastFrameTimes, targetFrameTime);
 }
 
 void FramerateManager::framerateDelay()
@@ -44,11 +43,24 @@ void FramerateManager::framerateDelay()
 	lastTimePoint = currentTicks;
 	lastFrameIndex = (lastFrameIndex + 1) % lastFrameTimes.size();
 	lastFrameTimes[lastFrameIndex] = timeElapsed;
+	elapsedSinceConsumed += timeElapsed;
+}
+
+void FramerateManager::skipFrame()
+{
+	lastTimePoint = Clock::now();
 }
 
 ui32 FramerateManager::getElapsedMilliseconds() const
 {
 	return lastFrameTimes[lastFrameIndex] / std::chrono::milliseconds(1);
+}
+
+ui32 FramerateManager::consumeElapsedMilliseconds()
+{
+	ui32 result = elapsedSinceConsumed / std::chrono::milliseconds(1);
+	elapsedSinceConsumed -= std::chrono::milliseconds(result);
+	return result;
 }
 
 ui32 FramerateManager::getFramerate() const

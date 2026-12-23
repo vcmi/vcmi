@@ -14,7 +14,9 @@
 #include "MapRendererContextState.h"
 #include "mapHandler.h"
 
+#include "../Client.h"
 #include "../CPlayerInterface.h"
+#include "../CServerHandler.h"
 #include "../PlayerLocalState.h"
 #include "../GameInstance.h"
 
@@ -26,9 +28,64 @@
 #include "../../lib/mapObjects/MiscObjects.h"
 #include "../../lib/mapping/CMap.h"
 #include "../../lib/pathfinder/CGPathNode.h"
-#include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/spells/ISpellMechanics.h"
 #include "../../lib/spells/adventure/AdventureSpellEffect.h"
+#include "../../lib/spells/CSpell.h"
+
+static std::string getAiHeroRoleDebugText(const MapRendererBaseContext::MapObjectsList & objects, const MapRendererBaseContext & context)
+{
+	if(!GAME->server().client)
+		return {};
+
+	for(const auto objectID : objects)
+	{
+		const auto * hero = dynamic_cast<const CGHeroInstance *>(context.getObject(objectID));
+		if(!hero || !hero->getOwner().isValidPlayer())
+			continue;
+
+		auto interfaceIt= GAME->server().client->playerint.find(hero->getOwner());
+		if(interfaceIt == GAME->server().client->playerint.end())
+			return {};
+
+		if(!interfaceIt->second)
+			continue;
+
+		auto text = interfaceIt->second->heroRoleDebugText(hero);
+		if(!text.empty())
+			return text;
+	}
+
+	return {};
+}
+
+static ColorRGBA getAiHeroDebugColor(const std::string & text)
+{
+	if(text == "MAIN/ARMY" || text == "ARMY")
+		return { 255, 0, 0 };
+	if(text == "MAIN")
+		return { 255, 96, 160 };
+	if(text == "SCOUT/ARMY")
+		return { 192, 80, 0 };
+	return { 255, 192, 96 };
+}
+
+static ColorRGBA getObjectOverlayColor(const CGObjectInstance * object)
+{
+	if(object->getOwner() == GAME->interface()->playerID)
+		return { 0, 192, 0};
+
+	if(GAME->interface()->cb->getPlayerRelations(object->getOwner(), GAME->interface()->playerID) == PlayerRelations::ALLIES)
+		return { 0, 128, 255};
+
+	if(object->getOwner().isValidPlayer() || object->ID == MapObjectID::MONSTER)
+		return { 255, 0, 0};
+
+	auto hero = GAME->interface()->localState->getCurrentHero();
+	if(hero ? object->wasVisited(hero) : object->wasVisited(GAME->interface()->playerID))
+		return { 160, 160, 160 };
+
+	return { 255, 192, 0 };
+}
 
 MapRendererBaseContext::MapRendererBaseContext(const MapRendererContextState & viewState)
 	: viewState(viewState)
@@ -89,14 +146,26 @@ bool MapRendererBaseContext::isActiveHero(const CGObjectInstance * obj) const
 	return false;
 }
 
+bool MapRendererBaseContext::isObjectOnTop(const CGObjectInstance * obj) const
+{
+	return isActiveHero(obj);
+}
+
 int MapRendererBaseContext::attackedMonsterDirection(const CGObjectInstance * wanderingMonster) const
 {
 	if(wanderingMonster->ID != Obj::MONSTER)
 		return -1;
-		
+
 	for(const auto & battle : GAME->interface()->cb->getActiveBattles())
-		if(wanderingMonster->pos == battle.second->getBattle()->getLocation())
-			return battle.second->getBattle()->getSideHero(BattleSide::ATTACKER)->moveDir;
+	{
+		if(wanderingMonster->pos != battle.second->getBattle()->getLocation())
+			continue;
+
+		// hero is gone once the battle is being torn down, while the map is still drawn
+		const auto * attacker = battle.second->getBattle()->getSideHero(BattleSide::ATTACKER);
+		if(attacker)
+			return attacker->moveDir;
+	}
 
 	return -1;
 }
@@ -140,6 +209,11 @@ Point MapRendererBaseContext::objectImageOffset(ObjectInstanceID objectID, const
 	return Point(offsetTiles) * Point(32, 32);
 }
 
+Point MapRendererBaseContext::objectFlagOffset(ObjectInstanceID objectID) const
+{
+	return Point();
+}
+
 double MapRendererBaseContext::objectTransparency(ObjectInstanceID objectID, const int3 & coordinates) const
 {
 	const CGObjectInstance * object = getObject(objectID);
@@ -172,12 +246,7 @@ size_t MapRendererBaseContext::overlayImageIndex(const int3 & coordinates) const
 	return std::numeric_limits<size_t>::max();
 }
 
-std::string MapRendererBaseContext::overlayText(const int3 & coordinates) const
-{
-	return {};
-}
-
-ColorRGBA MapRendererBaseContext::overlayTextColor(const int3 & coordinates) const
+MapTextOverlay MapRendererBaseContext::overlayText(const int3 & coordinates) const
 {
 	return {};
 }
@@ -273,7 +342,11 @@ size_t MapRendererAdventureContext::objectImageIndex(ObjectInstanceID objectID, 
 	// usign objectID for frameCounter to add pseudo-random element per-object.
 	// Without it, animation of multiple visible objects of the same type will always be in sync
 	size_t baseFrameTime = 180;
-	size_t frameCounter = animationTime / baseFrameTime + objectID.getNum();
+
+	// Offsetting the clock as well as the frame staggers *when* each object advances - with only
+	// the frame offset the whole visible map goes dirty at once every 180 ms.
+	size_t timeOffset = objectID.getNum() * 97 % baseFrameTime;
+	size_t frameCounter = (animationTime + timeOffset) / baseFrameTime + objectID.getNum();
 	size_t frameIndex = frameCounter % groupSize;
 	return frameIndex;
 }
@@ -289,62 +362,34 @@ size_t MapRendererAdventureContext::terrainImageIndex(size_t groupSize) const
 	return frameIndex;
 }
 
-std::string MapRendererAdventureContext::overlayText(const int3 & coordinates) const
+MapTextOverlay MapRendererAdventureContext::overlayText(const int3 & coordinates) const
 {
 	if(!isVisible(coordinates))
 		return {};
 
 	const auto & tile = getMapTile(coordinates);
 
-	if (!tile.visitable())
+	if(!tile.visitable())
 		return {};
+
+	if(settingShowAiHeroOverlay && !settingTextOverlay)
+	{
+		auto text = getAiHeroRoleDebugText(tile.visitableObjects, *this);
+		if(!text.empty())
+		{
+			auto color = getAiHeroDebugColor(text);
+			return { std::move(text), color };
+		}
+
+		return {};
+	}
 
 	const auto * object = getObject(tile.visitableObjects.back());
 
-	if ( object->ID == Obj::EVENT)
+	if(object->ID == Obj::EVENT)
 		return {};
 
-	return object->getObjectName();
-}
-
-ColorRGBA MapRendererAdventureContext::overlayTextColor(const int3 & coordinates) const
-{
-	if(!isVisible(coordinates))
-		return {};
-
-	const auto & tile = getMapTile(coordinates);
-
-	if (!tile.visitable())
-		return {};
-
-	const auto * object = getObject(tile.visitableObjects.back());
-
-	if (object->getOwner() == GAME->interface()->playerID)
-		return { 0, 192, 0};
-
-	if (GAME->interface()->cb->getPlayerRelations(object->getOwner(), GAME->interface()->playerID) == PlayerRelations::ALLIES)
-		return { 0, 128, 255};
-
-	if (object->getOwner().isValidPlayer())
-		return { 255, 0, 0};
-
-	if (object->ID == MapObjectID::MONSTER)
-		return { 255, 0, 0};
-
-	auto hero = GAME->interface()->localState->getCurrentHero();
-
-	if (hero)
-	{
-		if (object->wasVisited(hero))
-			return { 160, 160, 160 };
-	}
-	else
-	{
-		if (object->wasVisited(GAME->interface()->playerID))
-			return { 160, 160, 160 };
-	}
-
-	return { 255, 192, 0 };
+	return { object->getObjectName().toString(&GAME->translator()), getObjectOverlayColor(object) };
 }
 
 bool MapRendererAdventureContext::showBorder() const
@@ -374,7 +419,7 @@ bool MapRendererAdventureContext::showInvisible() const
 
 bool MapRendererAdventureContext::showTextOverlay() const
 {
-	return settingTextOverlay;
+	return settingTextOverlay || settingShowAiHeroOverlay;
 }
 
 bool MapRendererAdventureContext::showSpellRange(const int3 & position) const
@@ -426,7 +471,17 @@ double MapRendererAdventureFadingContext::objectTransparency(ObjectInstanceID ob
 
 MapRendererAdventureMovingContext::MapRendererAdventureMovingContext(const MapRendererContextState & viewState)
 	: MapRendererAdventureContext(viewState)
+	, layerFrom(EPathfindingLayer::AUTO)
+	, layerDest(EPathfindingLayer::AUTO)
 {
+}
+
+bool MapRendererAdventureMovingContext::isObjectOnTop(const CGObjectInstance * obj) const
+{
+	if(obj->id == target && dynamic_cast<const CGBoat *>(obj) && (layerFrom == EPathfindingLayer::AIR || layerDest == EPathfindingLayer::AIR))
+		return true;
+
+	return MapRendererAdventureContext::isObjectOnTop(obj);
 }
 
 size_t MapRendererAdventureMovingContext::objectGroupIndex(ObjectInstanceID objectID) const
@@ -469,12 +524,70 @@ Point MapRendererAdventureMovingContext::objectImageOffset(ObjectInstanceID obje
 	return MapRendererAdventureContext::objectImageOffset(objectID, coordinates);
 }
 
+Point MapRendererAdventureMovingContext::objectFlagOffset(ObjectInstanceID objectID) const
+{
+	if(target != objectID)
+		return MapRendererAdventureContext::objectFlagOffset(objectID);
+
+	const auto * boat = dynamic_cast<const CGBoat *>(getObject(objectID));
+	if(!boat || boat->layer != EPathfindingLayer::AVIATE)
+		return Point();
+
+	const auto & movement = boat->getMovementAnimation();
+	if(!movement.valid() || movement.verticalOffset <= 0)
+		return Point();
+
+	const bool startsHigh = layerFrom == EPathfindingLayer::AIR;
+	const bool endsHigh = layerDest == EPathfindingLayer::AIR;
+	double heightProgress = 0.0;
+
+	if(startsHigh && endsHigh)
+		heightProgress = 1.0;
+	else if(!startsHigh && endsHigh)
+		heightProgress = progress;
+	else if(startsHigh && !endsHigh)
+		heightProgress = 1.0 - progress;
+
+	return Point(0, -static_cast<int>(std::round(movement.verticalOffset * heightProgress)));
+}
+
 size_t MapRendererAdventureMovingContext::objectImageIndex(ObjectInstanceID objectID, size_t groupSize) const
 {
 	if(target != objectID)
 		return MapRendererAdventureContext::objectImageIndex(objectID, groupSize);
 
-	int32_t baseFrameTime = 50;
+	const int32_t baseFrameTime = 50;
+
+	const auto * boat = dynamic_cast<const CGBoat *>(getObject(objectID));
+	if(boat && boat->layer == EPathfindingLayer::AVIATE)
+	{
+		const auto & movement = boat->getMovementAnimation();
+		if(movement.valid())
+		{
+			const BoatAnimationRange * range = nullptr;
+			const bool startsHigh = layerFrom == EPathfindingLayer::AIR;
+			const bool endsHigh = layerDest == EPathfindingLayer::AIR;
+
+			if(!startsHigh && endsHigh)
+				range = &movement.ascending;
+			else if(startsHigh && endsHigh)
+				range = &movement.high;
+			else if(startsHigh && !endsHigh)
+				range = &movement.descending;
+			else
+				range = &movement.low;
+
+			if(range->last <= groupSize)
+			{
+				const size_t frameCount = range->last - range->first;
+				if(startsHigh == endsHigh)
+					return range->first + (animationTime / baseFrameTime) % frameCount;
+
+				return range->first + std::min(frameCount - 1, static_cast<size_t>(progress * frameCount));
+			}
+		}
+	}
+
 	size_t frameCounter = animationTime / baseFrameTime;
 	size_t frameIndex = frameCounter % groupSize;
 	return frameIndex;

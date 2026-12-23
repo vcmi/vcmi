@@ -14,31 +14,36 @@
 #include "modding/IdentifierStorage.h"
 #include "modding/ModScope.h"
 #include "modding/CModHandler.h"
+#include "modding/LibraryLoadContext.h"
 #include "GameLibrary.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 std::string IHandlerBase::getScopeBuiltin()
 {
 	return ModScope::scopeBuiltin();
 }
 
-void IHandlerBase::registerObject(const std::string & scope, const std::vector<std::string> & typeNames, const std::string & name, const JsonNode & data, si32 index)
+void IHandlerBase::registerObject(LibraryLoadContext & context, const std::string & scope, const std::vector<std::string> & typeNames, const std::string & name, const JsonNode & data, si32 index)
 {
 	for(const auto & typeName : typeNames)
-		registerObject(scope, typeName, name, data, index);
+		registerObject(context, scope, typeName, name, data, index);
 }
 
-void IHandlerBase::registerObject(const std::string & scope, const std::string & typeName, const std::string & name, const JsonNode & data, si32 index)
+void IHandlerBase::registerObject(LibraryLoadContext & context, const std::string & scope, const std::string & typeName, const std::string & name, const JsonNode & data, si32 index)
 {
-	LIBRARY->identifiersHandler->registerObject(scope, typeName, name, index);
+	context.lib.identifiersHandler->registerObject(scope, typeName, name, index);
 	for(const auto & compatID : data["compatibilityIdentifiers"].Vector())
 	{
+		// an identifier added by a patch of another mod's object belongs to the patching mod, which used that name before
+		const std::string & compatScope = compatID.getModScope().empty() ? scope : compatID.getModScope();
+
 		if (name != compatID.String())
-			LIBRARY->identifiersHandler->registerObject(scope, typeName, compatID.String(), index);
+			context.lib.identifiersHandler->registerObject(compatScope, typeName, compatID.String(), index);
 		else
 			logMod->warn("Mod '%s' %s '%s': compatibility identifier has same name as object itself!", scope, typeName, name);
 	}
 }
 
-VCMI_LIB_NAMESPACE_END
+std::optional<int32_t> IHandlerBase::resolveIdentifier(const std::string & scope, const std::string & typeName, const std::string & name) const
+{
+	return LIBRARY->identifiersHandler->getIdentifier(scope, typeName, name);
+}

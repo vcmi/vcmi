@@ -23,11 +23,7 @@
 
 #include "../../../lib/ConditionalWait.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class PathfinderCache;
-
-VCMI_LIB_NAMESPACE_END
 
 namespace NK2AI
 {
@@ -73,13 +69,38 @@ public:
 	void mergeAndFilter(const Goals::TSubgoal& task);
 };
 
+enum class TaskFailureAction
+{
+	TRY_NEXT_TASK,
+	REPLAN,
+	STOP_TURN
+};
+
+TaskFailureAction chooseTaskFailureAction(bool hasAnySuccess, bool hasRemainingTasks, bool canReplan);
+
+class NullkillerTestAccess;
+
 class Nullkiller
 {
 private:
+	friend class NullkillerTestAccess;
+
+	struct FailedHeroPath
+	{
+		ObjectInstanceID hero;
+		int3 destination;
+	};
+
 	const CGHeroInstance * activeHero;
+	ObjectInstanceID activeHeroID;
 	int3 targetTile;
+	const CGHeroInstance * activePathHero;
+	ObjectInstanceID activePathHeroID;
+	int3 activePathDestination;
 	ObjectInstanceID targetObject;
-	std::map<const CGHeroInstance *, HeroLockedReason> lockedHeroes;
+	HeroMap<HeroLockedReason> lockedHeroes;
+	std::vector<FailedHeroPath> failedHeroPaths;
+	std::vector<FailedHeroPath> idleInteractions;
 	std::unique_ptr<PathfinderCache> pathfinderCache;
 	ScanDepth scanDepth;
 	TResources lockedResources;
@@ -87,6 +108,8 @@ private:
 	bool openMap;
 	bool useObjectGraph;
 	bool pathfinderInvalidated;
+	bool lastTaskFailureHadPath;
+	bool lastTaskFailureStalePlan; ///< last task failed because its path was calculated before an earlier task of the pass
 
 public:
 	static std::unique_ptr<ObjectGraph> baseGraph;
@@ -123,12 +146,33 @@ public:
 	HeroPtr getActiveHero() { return HeroPtr(activeHero, cc.get()); }
 	HeroLockedReason getHeroLockedReason(const CGHeroInstance * hero) const;
 	int3 getTargetTile() const { return targetTile; }
+	/// Whether the hero already failed to get to this tile during the current turn
+	bool isDestinationKnownToFail(const ObjectInstanceID & hero, const int3 & tile) const;
 	ObjectInstanceID getTargetObject() const { return targetObject; }
 	void setTargetObject(int objid) { targetObject = ObjectInstanceID(objid); }
-	void setActive(const CGHeroInstance * hero, int3 tile) { activeHero = hero; targetTile = tile; }
-	void lockHero(const CGHeroInstance * hero, HeroLockedReason lockReason) { lockedHeroes[hero] = lockReason; }
-	void unlockHero(const CGHeroInstance * hero) { lockedHeroes.erase(hero); }
-	bool arePathHeroesLocked(const AIPath & path) const;
+	void setActive(const CGHeroInstance * hero, int3 tile)
+	{
+		if(hero && !activePathHeroID.hasValue())
+		{
+			activePathHero = hero;
+			activePathHeroID = hero->id;
+			activePathDestination = tile;
+		}
+
+		activeHero = hero;
+		activeHeroID = hero ? hero->id : ObjectInstanceID::NONE;
+		targetTile = tile;
+	}
+	void lockHero(const CGHeroInstance * hero, HeroLockedReason lockReason);
+	void unlockHero(const CGHeroInstance * hero);
+	bool canReleaseDefenderForTownCapture(const CGHeroInstance * hero, const CGObjectInstance * target, const AIPath & path) const;
+	bool arePathHeroesLocked(const AIPath & path, const CGHeroInstance * releasedDefender = nullptr) const;
+	/// Records an interaction that left the hero in place; true if it already happened this turn
+	bool repeatsIdleInteraction(const CGHeroInstance * hero, const int3 & tile);
+	/// Returns true if the server allows swapping garrison and visiting heroes of the town
+	bool canSwapGarrisonHero(const CGTownInstance * town) const;
+	/// Hero that would have to leave a town garrison while the wandering heroes limit is reached, if any
+	const CGHeroInstance * findHeroUnableToLeaveGarrison(const Goals::TTask & task) const;
 	TResources getFreeResources() const;
 	int32_t getFreeGold() const { return getFreeResources()[EGameResID::GOLD]; }
 	void lockResources(const TResources & res);
@@ -139,17 +183,30 @@ public:
 	void invalidatePathfinderData();
 	std::shared_ptr<const CPathsInfo> getPathsInfo(const CGHeroInstance * h) const;
 	void invalidatePaths();
-	std::map<const CGHeroInstance *, HeroRole> getHeroesForPathfinding() const;
+	HeroMap<HeroRole> getHeroesForPathfinding() const;
 
 private:
 	void resetState();
 	void updateState();
+	void reserveRequiredTownDefenders();
+	const CGHeroInstance * findRequiredTownDefender(const CGTownInstance * town) const;
 	void decompose(Goals::TGoalVec & results, const Goals::TSubgoal& behavior, int decompositionMaxDepth) const;
 	Goals::TTask choseBestTask(Goals::TGoalVec & tasks) const;
-	Goals::TTaskVec buildPlanAndFilter(Goals::TGoalVec & tasks, int priorityTier) const;
-	bool executeTask(const Goals::TTask & task) const;
+	using EvaluationContextMap = std::map<const Goals::AbstractGoal *, EvaluationContext>;
+	EvaluationContextMap buildEvaluationContexts(const Goals::TGoalVec & tasks) const;
+	Goals::TTaskVec buildPlanAndFilter(
+		Goals::TGoalVec & tasks,
+		const EvaluationContextMap & evaluationContexts,
+		int priorityTier) const;
+	bool executeTask(const Goals::TTask & task);
 	bool areAffectedObjectsPresent(const Goals::TTask & task) const;
 	HeroRole getTaskRole(const Goals::TTask & task) const;
+	std::vector<const CGHeroInstance *> getTaskHeroes(const Goals::TTask & task) const;
+	void lockTaskHeroes(const Goals::TTask & task, HeroLockedReason lockReason);
+	void resetTaskExecutionContext();
+	bool rememberActivePathFailure();
+	bool isPathKnownToFail(const AIPathNodeInfo & node) const;
+	bool hasUnlockedHeroWithMovement() const;
 	void tracePlayerStatus(bool beginning) const;
 };
 

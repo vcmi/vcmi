@@ -10,8 +10,6 @@
 #include "StdInc.h"
 #include "BattleResultWindow.h"
 
-#include "BattleWindow.h"
-
 #include "../GameInstance.h"
 #include "../Client.h"
 #include "../CServerHandler.h"
@@ -19,7 +17,7 @@
 #include "../GameEngine.h"
 #include "../gui/Shortcut.h"
 #include "../gui/WindowHandler.h"
-#include "../media/IMusicPlayer.h"
+#include "media/IMusicPlayer.h"
 #include "../widgets/Buttons.h"
 #include "../widgets/Images.h"
 #include "../widgets/TextControls.h"
@@ -50,8 +48,8 @@ BattleResultWindow::BattleResultWindow(const BattleResult & br, CPlayerInterface
 	exit->setBorderColor(Colors::METALLIC_GOLD);
 
 	auto battle = owner.cb->getBattle(br.battleID);
-	const auto * attackerPlayer = GAME->server().client->gameInfo().getPlayerState(battle->sideToPlayer(BattleSide::ATTACKER));
-	const auto * defenderPlayer = GAME->server().client->gameInfo().getPlayerState(battle->sideToPlayer(BattleSide::DEFENDER));
+	const auto * attackerPlayer = GAME->server().client->gameInfo().tryGetPlayerState(battle->sideToPlayer(BattleSide::ATTACKER));
+	const auto * defenderPlayer = GAME->server().client->gameInfo().tryGetPlayerState(battle->sideToPlayer(BattleSide::DEFENDER));
 	bool isAttackerHuman = attackerPlayer && attackerPlayer->isHuman();
 	bool isDefenderHuman = defenderPlayer && defenderPlayer->isHuman();
 	bool onlyOnePlayerHuman = isAttackerHuman != isDefenderHuman;
@@ -95,7 +93,7 @@ BattleResultWindow::BattleResultWindow(const BattleResult & br, CPlayerInterface
 		if(heroInfo.portraitSource.isValid()) //attacking hero
 		{
 			icons.push_back(std::make_shared<CAnimImage>(AnimationPath::builtin("PortraitsLarge"), heroInfo.getIconIndex(), 0, xs[static_cast<int>(i)], 38));
-			sideNames[static_cast<int>(i)] = heroInfo.name;
+			sideNames[static_cast<int>(i)] = heroInfo.name.toString(&GAME->translator());
 		}
 		else
 		{
@@ -123,35 +121,43 @@ BattleResultWindow::BattleResultWindow(const BattleResult & br, CPlayerInterface
 	labels.push_back(std::make_shared<CLabel>(381, 53, FONT_SMALL, ETextAlignment::BOTTOMRIGHT, Colors::WHITE, sideNames[1]));
 
 	//printing casualties
+	static constexpr int iconWidth = 32;
+	static constexpr int maxIconGap = 10;
+	static constexpr int maxCasualtiesWidth = 380; // width of casualties frame on background image
+
 	for(auto step : {BattleSide::ATTACKER, BattleSide::DEFENDER})
 	{
-		if(br.casualties[step].empty())
+		std::vector<std::pair<CreatureID, si32>> shownCasualties;
+		for(const auto & elem : br.casualties[step])
+		{
+			if (elem.first != CreatureID::ARROW_TOWERS) // do not show destroyed towers in battle results
+				shownCasualties.push_back(elem);
+		}
+
+		if(shownCasualties.empty())
 		{
 			labels.push_back(std::make_shared<CLabel>(235, 360 + 97 * static_cast<int>(step), FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->allTexts[523]));
 		}
 		else
 		{
-			int casualties = br.casualties[step].size();
-			int xPos = 235 - (casualties*32 + (casualties - 1)*10)/2; //increment by 42 with each picture
+			int casualties = shownCasualties.size();
+			// negative gap if icons can't fit into frame - overlap icons instead
+			int iconGap = casualties > 1 ? std::min((maxCasualtiesWidth - casualties * iconWidth) / (casualties - 1), maxIconGap) : 0;
+			int xPos = 235 - (casualties * iconWidth + (casualties - 1) * iconGap) / 2;
 			int yPos = 344 + static_cast<int>(step) * 97;
-			for(auto & elem : br.casualties[step])
+			for(int i = 0; i < casualties; ++i)
 			{
-				const auto * creature = elem.first.toEntity(LIBRARY);
-				if (creature->getId() == CreatureID::ARROW_TOWERS )
-					continue; // do not show destroyed towers in battle results
-
+				const auto * creature = shownCasualties[i].first.toEntity(LIBRARY);
 				icons.push_back(std::make_shared<CAnimImage>(AnimationPath::builtin("CPRSMALL"), creature->getIconIndex(), 0, xPos, yPos));
-				std::ostringstream amount;
-				amount<<elem.second;
-				labels.push_back(std::make_shared<CLabel>(xPos + 16, yPos + 42, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, amount.str()));
-				xPos += 42;
+				labels.push_back(std::make_shared<CLabel>(xPos + iconWidth / 2, yPos + 42, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, std::to_string(shownCasualties[i].second)));
+				xPos += iconWidth + iconGap;
 			}
 		}
 	}
 
 	auto resources = getResources(br);
 
-	description = std::make_shared<CTextBox>(resources.resultText.toString(), Rect(69, 203, 330, 68), 0, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE);
+	description = std::make_shared<CTextBox>(resources.resultText.toString(&GAME->translator()), Rect(69, 203, 330, 68), 0, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE);
 	videoPlayer = std::make_shared<VideoWidget>(Point(107, 70), resources.prologueVideo, resources.loopedVideo, false);
 
 	ENGINE->music().playMusic(resources.musicName, false, true);
@@ -257,11 +263,7 @@ void BattleResultWindow::buttonPressed(int button)
 
 	close();
 
-	if(ENGINE->windows().topWindow<BattleWindow>())
-		ENGINE->windows().popWindows(1); //pop battle interface if present
-
-	//Result window and battle interface are gone. We requested all dialogs to be closed before opening the battle,
-	//so we can be sure that there is no dialogs left on GUI stack.
+	// battle window, if any, is closed by battle interface once it stops waiting for this dialog
 	intTmp.showingDialog->setFree();
 }
 

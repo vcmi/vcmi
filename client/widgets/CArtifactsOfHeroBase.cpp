@@ -17,6 +17,7 @@
 #include "Buttons.h"
 
 #include "../CPlayerInterface.h"
+#include "../CServerHandler.h"
 
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/entities/artifact/ArtifactUtils.h"
@@ -32,6 +33,10 @@ CArtifactsOfHeroBase::CArtifactsOfHeroBase()
 
 void CArtifactsOfHeroBase::putBackPickedArtifact()
 {
+	// Windows are also destroyed when the game ends or restarts, when there is no game to return the artifact in
+	if(GAME->server().getState() != EClientState::GAMEPLAY)
+		return;
+
 	// Artifact located in artifactsTransitionPos should be returned
 	if(const auto art = getPickedArtifact())
 	{
@@ -104,7 +109,7 @@ void CArtifactsOfHeroBase::setShowPopupArtPlacesCallback(const CArtPlace::ClickF
 
 void CArtifactsOfHeroBase::clickPressedArtPlace(CComponentHolder & artPlace, const Point & cursorPosition)
 {
-	if(auto ownedPlace = getArtPlace(cursorPosition))
+	if(auto ownedPlace = getArtPlace(artPlace))
 	{
 		if(ownedPlace->isLocked())
 			return;
@@ -116,7 +121,7 @@ void CArtifactsOfHeroBase::clickPressedArtPlace(CComponentHolder & artPlace, con
 
 void CArtifactsOfHeroBase::showPopupArtPlace(CComponentHolder & artPlace, const Point & cursorPosition)
 {
-	if(auto ownedPlace = getArtPlace(cursorPosition))
+	if(auto ownedPlace = getArtPlace(artPlace))
 	{
 		if(ownedPlace->isLocked())
 			return;
@@ -128,7 +133,7 @@ void CArtifactsOfHeroBase::showPopupArtPlace(CComponentHolder & artPlace, const 
 
 void CArtifactsOfHeroBase::gestureArtPlace(CComponentHolder & artPlace, const Point & cursorPosition)
 {
-	if(auto ownedPlace = getArtPlace(cursorPosition))
+	if(auto ownedPlace = getArtPlace(artPlace))
 	{
 		if(ownedPlace->isLocked())
 			return;
@@ -188,15 +193,31 @@ CArtifactsOfHeroBase::ArtPlacePtr CArtifactsOfHeroBase::getArtPlace(const Artifa
 
 CArtifactsOfHeroBase::ArtPlacePtr CArtifactsOfHeroBase::getArtPlace(const Point & cursorPosition)
 {
+	// Slots may overlap each other if they are spread over hidden tabs, so only visible ones may be hit
 	for(const auto & [slot, artPlace] : artWorn)
 	{
-		if(artPlace->pos.isInside(cursorPosition))
+		if(artPlace->isActive() && artPlace->pos.isInside(cursorPosition))
 			return artPlace;
 	}
 	for(const auto & artPlace : backpack)
 	{
-		if(artPlace->pos.isInside(cursorPosition))
+		if(artPlace->isActive() && artPlace->pos.isInside(cursorPosition))
 			return artPlace;
+	}
+	return nullptr;
+}
+
+CArtifactsOfHeroBase::ArtPlacePtr CArtifactsOfHeroBase::getArtPlace(const CComponentHolder & artPlace)
+{
+	for(const auto & [slot, ownedPlace] : artWorn)
+	{
+		if(ownedPlace.get() == &artPlace)
+			return ownedPlace;
+	}
+	for(const auto & ownedPlace : backpack)
+	{
+		if(ownedPlace.get() == &artPlace)
+			return ownedPlace;
 	}
 	return nullptr;
 }
@@ -283,15 +304,34 @@ void CArtifactsOfHeroBase::setSlotData(ArtPlacePtr artPlace, const ArtifactPosit
 		if(curArt->isCombined())
 			return;
 
+		if(ENGINE->isRoeData())
+			return;
+
 		// If the artifact is part of at least one combined artifact, add additional information
 		std::map<const ArtifactID, std::vector<ArtifactID>> arts;
+		std::set<ArtifactID> equippedArts;
 		for(const auto combinedArt : slotInfo->getArt()->getType()->getPartOf())
 		{
 			assert(combinedArt->isCombined());
+			if(ArtifactUtils::isCombinationDisabled(GAME->interface()->cb->getSettings(), combinedArt->getId()))
+			{
+				MetaString info;
+				info.appendEOL();
+				info.appendEOL();
+				info.appendTextID("vcmi.artifact.disabledCombination");
+				info.replaceName(combinedArt->getId());
+				artPlace->text += info.toString(&GAME->translator());
+				continue;
+			}
+
 			arts.try_emplace(combinedArt->getId());
 			CArtifactFittingSet fittingSet(*curHero);
 			for(const auto part : combinedArt->getConstituents())
 			{
+				const auto wearPartSlot = fittingSet.getArtPos(part->getId(), true, false);
+				if(wearPartSlot != ArtifactPosition::PRE_FIRST)
+					equippedArts.insert(part->getId());
+
 				const auto partSlot = fittingSet.getArtPos(part->getId(), false, false);
 				if(partSlot != ArtifactPosition::PRE_FIRST)
 				{
@@ -300,7 +340,7 @@ void CArtifactsOfHeroBase::setSlotData(ArtPlacePtr artPlace, const ArtifactPosit
 				}
 			}
 		}
-		artPlace->addCombinedArtInfo(arts);
+		artPlace->addCombinedArtInfo(arts, equippedArts);
 	}
 	else
 	{

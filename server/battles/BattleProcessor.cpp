@@ -15,9 +15,11 @@
 #include "BattleResultProcessor.h"
 
 #include "../CGameHandler.h"
-#include "../queries/QueriesProcessor.h"
-#include "../queries/BattleQueries.h"
+#include "../TurnTimerHandler.h"
+#include "../activities/ActivityProcessor.h"
+#include "../activities/BattleActivities.h"
 
+#include "../../lib/CStack.h"
 #include "../../lib/CPlayerState.h"
 #include "../../lib/TerrainHandler.h"
 #include "../../lib/battle/CBattleInfoCallback.h"
@@ -33,6 +35,7 @@
 #include "../../lib/networkPacks/PacksForClient.h"
 #include "../../lib/networkPacks/PacksForClientBattle.h"
 #include "../../lib/CPlayerState.h"
+#include "../../lib/spells/CSpell.h"
 #include <vstd/RNG.h>
 
 BattleProcessor::BattleProcessor(CGameHandler * gameHandler)
@@ -55,49 +58,59 @@ void BattleProcessor::engageIntoBattle(PlayerColor player)
 	gameHandler->sendAndApply(pb);
 }
 
+BattleActivity * BattleProcessor::findBattleActivity(const CBattleInfoCallback & battle) const
+{
+	// Only the defender can be neutral, so the attacker always has the activity
+	return gameHandler->activities->findSoleActivity<BattleActivity>(battle.sideToPlayer(BattleSide::ATTACKER));
+}
+
+BattleActivity & BattleProcessor::getBattleActivity(const CBattleInfoCallback & battle) const
+{
+	auto * activity = findBattleActivity(battle);
+	if(!activity)
+		throw std::runtime_error("Battle has no activity!\nActivities:\n" + gameHandler->activities->describeStacks());
+
+	return *activity;
+}
+
 void BattleProcessor::restartBattle(const BattleID & battleID, const CArmedInstance *army1, const CArmedInstance *army2, int3 tile,
 								const CGHeroInstance *hero1, const CGHeroInstance *hero2, const BattleLayout & layout, const CGTownInstance *town)
 {
 	auto battle = gameHandler->gameState().getBattle(battleID);
 
-	auto lastBattleQuery = std::dynamic_pointer_cast<CBattleQuery>(gameHandler->queries->topQuery(battle->getSide(BattleSide::ATTACKER).color));
-	if(!lastBattleQuery)
-		lastBattleQuery = std::dynamic_pointer_cast<CBattleQuery>(gameHandler->queries->topQuery(battle->getSide(BattleSide::DEFENDER).color));
+	// The battle activity stays on the stack and is reused by the restarted battle
+	auto & lastBattleActivity = getBattleActivity(*battle);
 
-	assert(lastBattleQuery);
+	BattleSideArray<const CGHeroInstance*> heroes{hero1, hero2};
 
-	//existing battle query for retying auto-combat
-	if(lastBattleQuery)
+	for(auto i : {BattleSide::ATTACKER, BattleSide::DEFENDER})
 	{
-		BattleSideArray<const CGHeroInstance*> heroes{hero1, hero2};
-
-		for(auto i : {BattleSide::ATTACKER, BattleSide::DEFENDER})
+		if(heroes[i])
 		{
-			if(heroes[i])
-			{
-				SetMana restoreInitialMana;
-				restoreInitialMana.val = battle->getSide(i).initialMana;
-				restoreInitialMana.hid = heroes[i]->id;
-				restoreInitialMana.mode = ChangeValueMode::ABSOLUTE;
-				gameHandler->sendAndApply(restoreInitialMana);
-			}
+			SetMana restoreInitialMana;
+			restoreInitialMana.val = battle->getSide(i).initialMana;
+			restoreInitialMana.hid = heroes[i]->id;
+			restoreInitialMana.mode = ChangeValueMode::ABSOLUTE;
+			gameHandler->sendAndApply(restoreInitialMana);
 		}
-
-		lastBattleQuery->result = std::nullopt;
-
-		assert(lastBattleQuery->belligerents[BattleSide::ATTACKER] == battle->getSideArmy(BattleSide::ATTACKER));
-		assert(lastBattleQuery->belligerents[BattleSide::DEFENDER] == battle->getSideArmy(BattleSide::DEFENDER));
 	}
+
+	lastBattleActivity.result = std::nullopt;
+
+	assert(lastBattleActivity.belligerents[BattleSide::ATTACKER] == battle->getSideArmy(BattleSide::ATTACKER));
+	assert(lastBattleActivity.belligerents[BattleSide::DEFENDER] == battle->getSideArmy(BattleSide::DEFENDER));
+
+	resultProcessor->battleCancelled(battleID);
 
 	BattleCancelled bc;
 	bc.battleID = battleID;
 	gameHandler->sendAndApply(bc);
 
-	startBattle(army1, army2, tile, hero1, hero2, layout, town);
+	startBattle(army1, army2, tile, hero1, hero2, layout, town, true);
 }
 
 void BattleProcessor::startBattle(const CArmedInstance *army1, const CArmedInstance *army2, int3 tile,
-								const CGHeroInstance *hero1, const CGHeroInstance *hero2, const BattleLayout & layout, const CGTownInstance *town)
+								const CGHeroInstance *hero1, const CGHeroInstance *hero2, const BattleLayout & layout, const CGTownInstance *town, bool restarted)
 {
 	assert(gameHandler->gameState().getBattle(army1->getOwner()) == nullptr);
 	assert(gameHandler->gameState().getBattle(army2->getOwner()) == nullptr);
@@ -109,9 +122,9 @@ void BattleProcessor::startBattle(const CArmedInstance *army1, const CArmedInsta
 
 	const auto * battle = gameHandler->gameState().getBattle(battleID);
 	assert(battle);
-	
+
 	//add battle bonuses based from player state only when attacks neutral creatures
-	const auto * attackerInfo = gameHandler->gameInfo().getPlayerState(army1->getOwner(), false);
+	const auto * attackerInfo = gameHandler->gameInfo().tryGetPlayerState(army1->getOwner());
 	if(attackerInfo && !army2->getOwner().isValidPlayer())
 	{
 		for(const auto & bonus : attackerInfo->battleBonuses)
@@ -123,21 +136,62 @@ void BattleProcessor::startBattle(const CArmedInstance *army1, const CArmedInsta
 		}
 	}
 
-	auto lastBattleQuery = std::dynamic_pointer_cast<CBattleQuery>(gameHandler->queries->topQuery(battle->getSide(BattleSide::ATTACKER).color));
-	if(!lastBattleQuery)
-		lastBattleQuery = std::dynamic_pointer_cast<CBattleQuery>(gameHandler->queries->topQuery(battle->getSide(BattleSide::DEFENDER).color));
-
-	if (lastBattleQuery)
+	auto * topBattleActivity = findBattleActivity(*battle);
+	if (topBattleActivity)
 	{
-		lastBattleQuery->battleID = battleID;
+		topBattleActivity->battleID = battleID;
 	}
 	else
 	{
-		auto newBattleQuery = std::make_shared<CBattleQuery>(gameHandler, battle);
-		gameHandler->queries->addQuery(newBattleQuery);
+		auto newBattleActivity = std::make_shared<BattleActivity>(gameHandler, battle);
+		gameHandler->activities->addActivity(newBattleActivity);
+	}
+
+	if (!restarted)
+	{
+		tryLearnEnemySpellsPreBattle(battle, BattleSide::ATTACKER);
+		tryLearnEnemySpellsPreBattle(battle, BattleSide::DEFENDER);
 	}
 
 	flowProcessor->onBattleStarted(*battle);
+}
+
+void BattleProcessor::tryLearnEnemySpellsPreBattle(const BattleInfo * battle, BattleSide side)
+{
+	const auto * learner = battle->battleGetFightingHero(side);
+	const auto * enemy = battle->battleGetFightingHero(battle->otherSide(side));
+
+	if(!learner || !enemy || !learner->hasSpellbook())
+		return;
+
+	const auto eagleEyeLevel = learner->valOfBonuses(BonusType::LEARN_BATTLE_SPELL_LEVEL_LIMIT_PRE_BATTLE);
+	if(eagleEyeLevel <= 0)
+		return;
+
+	const auto eagleEyeChance = learner->valOfBonuses(BonusType::LEARN_BATTLE_SPELL_CHANCE_PRE_BATTLE);
+	if(eagleEyeChance <= 0)
+		return;
+
+	// hero also needs corresponding level of Wisdom to learn a spell
+	const int spellLevelLimit = std::min(eagleEyeLevel, learner->maxSpellLevel());
+
+	ChangeSpells learnedSpells;
+	learnedSpells.eagleEyeBonus = true;
+	learnedSpells.learn = true;
+	learnedSpells.hid = learner->id;
+
+	for(const auto spellID : enemy->getSpellsInSpellbook())
+	{
+		const auto * spell = spellID.toSpell();
+		if(!spell || !spell->isCommonHeroSpell())
+			continue;
+
+		if(spell->getLevel() <= spellLevelLimit && !learner->spellbookContainsSpell(spell->getId()) && gameHandler->getRandomGenerator().nextInt(99) < eagleEyeChance)
+			learnedSpells.spells.insert(spell->getId());
+	}
+
+	if(!learnedSpells.spells.empty())
+		gameHandler->sendAndApply(learnedSpells);
 }
 
 void BattleProcessor::startBattle(const CArmedInstance *army1, const CArmedInstance *army2)
@@ -153,18 +207,41 @@ BattleID BattleProcessor::setupBattle(int3 tile, BattleSideArray<const CArmedIns
 {
 	const auto & t = *gameHandler->gameInfo().getTile(tile);
 	TerrainId terrain = t.getTerrainID();
-	if (town)
-		terrain = town->getNativeTerrain();
-	else if (gameHandler->gameState().getMap().isCoastalTile(tile)) //coastal tile is always ground
-		terrain = ETerrainId::SAND;
 
 	BattleField battlefieldType = gameHandler->gameState().battleGetBattlefieldType(tile, gameHandler->getRandomGenerator());
 
-	if (town)
+	// The battle may take place on a terrain dictated by an object rather than the map tile:
+	// a town siege uses the town's native terrain, and objects such as an abandoned mine can
+	// force e.g. subterranean terrain. In that case the battlefield is the object's fixed one if it
+	// defines one, otherwise it is selected from that terrain - keeping terrain, battlefield and
+	// obstacles consistent.
+	// A town's battle terrain is dictated only through the explicit 'town' parameter; a null town
+	// means an outside/field battle that uses the map tile terrain, so the town object sitting on
+	// the battle tile must be ignored here.
+	const CGObjectInstance * topObject = nullptr;
+	if (!town && !t.visitableObjects.empty())
 	{
-		const TerrainType* terrainData = LIBRARY->terrainTypeHandler->getById(terrain);
-		battlefieldType = BattleField(*RandomGeneratorUtil::nextItem(terrainData->battleFields, gameHandler->getRandomGenerator()));
+		const auto * tileObject = gameHandler->gameInfo().getObjInstance(t.visitableObjects.front());
+		if (tileObject && tileObject->ID != Obj::TOWN)
+			topObject = tileObject;
 	}
+
+	TerrainId forcedTerrain = town ? town->getBattleTerrain() : (topObject ? topObject->getBattleTerrain() : TerrainId::NONE);
+
+	if (forcedTerrain != TerrainId::NONE)
+	{
+		terrain = forcedTerrain;
+		BattleField forcedBattlefield = topObject ? topObject->getBattlefield() : BattleField::NONE;
+		if (forcedBattlefield != BattleField::NONE)
+			battlefieldType = forcedBattlefield; // object defines a fixed battlefield explicitly
+		else
+		{
+			const TerrainType * terrainData = LIBRARY->terrainTypeHandler->getById(terrain);
+			battlefieldType = BattleField(*RandomGeneratorUtil::nextItem(terrainData->battleFields, gameHandler->getRandomGenerator()));
+		}
+	}
+	else if (gameHandler->gameState().getMap().isCoastalTile(tile)) //coastal tile is always ground
+		terrain = ETerrainId::SAND;
 	else if (heroes[BattleSide::ATTACKER] && heroes[BattleSide::ATTACKER]->inBoat() && heroes[BattleSide::DEFENDER] && heroes[BattleSide::DEFENDER]->inBoat())
 		battlefieldType = BattleField(*LIBRARY->identifiers()->getIdentifier("core", "battlefield.ship_to_ship"));
 
@@ -176,15 +253,16 @@ BattleID BattleProcessor::setupBattle(int3 tile, BattleSideArray<const CArmedIns
 	engageIntoBattle(bs.info->getSide(BattleSide::ATTACKER).color);
 	engageIntoBattle(bs.info->getSide(BattleSide::DEFENDER).color);
 
-	auto lastBattleQuery = std::dynamic_pointer_cast<CBattleQuery>(gameHandler->queries->topQuery(bs.info->getSide(BattleSide::ATTACKER).color));
-	if(!lastBattleQuery)
-		lastBattleQuery = std::dynamic_pointer_cast<CBattleQuery>(gameHandler->queries->topQuery(bs.info->getSide(BattleSide::DEFENDER).color));
+	auto * topBattleActivity = findBattleActivity(*bs.info);
 	bool isDefenderHuman = bs.info->getSide(BattleSide::DEFENDER).color.isValidPlayer() && gameHandler->gameInfo().getPlayerState(bs.info->getSide(BattleSide::DEFENDER).color)->isHuman();
+
 	bool isAttackerHuman = gameHandler->gameInfo().getPlayerState(bs.info->getSide(BattleSide::ATTACKER).color)->isHuman();
 
 	bool onlyOnePlayerHuman = isDefenderHuman != isAttackerHuman;
-	bs.info->replayAllowed = lastBattleQuery == nullptr && onlyOnePlayerHuman;
+	bs.info->replayAllowed = topBattleActivity == nullptr && onlyOnePlayerHuman;
 
+	// before BattleStart, since client reads battle timers when creating battle interface
+	gameHandler->turnTimerHandler->onBattleStart(bs.info->getSide(BattleSide::ATTACKER).color, bs.info->getSide(BattleSide::DEFENDER).color);
 	gameHandler->sendAndApply(bs);
 
 	return bs.battleID;
@@ -273,16 +351,61 @@ bool BattleProcessor::makePlayerBattleAction(const BattleID & battleID, PlayerCo
 	if (!battle)
 		return false;
 
+	const bool tacticsPhase = battle->battleGetTacticDist() != 0;
 	bool result = actionsProcessor->makePlayerBattleAction(*battle, player, ba);
-	if (gameHandler->gameState().getBattle(battleID) != nullptr && !resultProcessor->battleIsEnding(*battle))
-		flowProcessor->onActionMade(*battle, ba);
+	if (gameHandler->gameState().getBattle(battleID) == nullptr || resultProcessor->battleIsEnding(*battle))
+		return result;
+
+	if (tacticsPhase && battle->battleGetTacticDist() == 0)
+		flowProcessor->onTacticsEnded(*battle);
+	else
+		flowProcessor->onActionMade(*battle, ba, result);
 	return result;
+}
+
+void BattleProcessor::cheatBattleVictory(PlayerColor player)
+{
+	auto * battle = gameHandler->gameState().getBattle(player);
+	if(!battle || resultProcessor->battleIsEnding(*battle))
+		return;
+
+	const BattleSide winningSide = battle->playerToSide(player);
+	if(winningSide != BattleSide::ATTACKER && winningSide != BattleSide::DEFENDER)
+		return;
+
+	BattleUnitsChanged killedUnits;
+	killedUnits.battleID = battle->getBattleID();
+
+	for(const CStack * stack : battle->battleGetAllStacks(true))
+	{
+		if(stack->unitSide() == winningSide || !stack->alive())
+			continue;
+
+		auto state = stack->acquireState();
+		int64_t damage = state->getAvailableHealth();
+		state->damage(damage);
+
+		UnitChanges info(stack->unitId(), UnitChanges::EOperation::UPDATE);
+		info.data = state->save();
+		info.healthDelta = -damage;
+		killedUnits.changedStacks.push_back(info);
+	}
+
+	if(!killedUnits.changedStacks.empty())
+		gameHandler->sendAndApply(killedUnits);
+
+	setBattleResult(*battle, EBattleResult::NORMAL, winningSide);
 }
 
 void BattleProcessor::setBattleResult(const CBattleInfoCallback & battle, EBattleResult resultType, BattleSide victoriusSide)
 {
+	const BattleID battleID = battle.getBattle()->getBattleID();
+
 	resultProcessor->setBattleResult(battle, resultType, victoriusSide);
 	resultProcessor->endBattle(battle);
+
+	// No event dispatch is valid after battle removal.
+	actionsProcessor->forgetPendingEvents(battleID);
 }
 
 bool BattleProcessor::makeAutomaticBattleAction(const CBattleInfoCallback & battle, const BattleAction &ba)
@@ -290,18 +413,39 @@ bool BattleProcessor::makeAutomaticBattleAction(const CBattleInfoCallback & batt
 	return actionsProcessor->makeAutomaticBattleAction(battle, ba);
 }
 
+void BattleProcessor::processBattleEventTriggers(const CBattleInfoCallback & battle, BattleEventType event, const battle::Unit * target, const battle::Unit * secondary)
+{
+	actionsProcessor->processBattleEventTriggers(battle, event, target, secondary);
+
+	// This entry point has no action boundary that could flush deaths later.
+	actionsProcessor->flushPendingEvents(battle);
+}
+
+void BattleProcessor::spellHasHit(const CBattleInfoCallback & battle, const spells::Spell & spell, const battle::Unit * casterUnit, const std::vector<std::shared_ptr<const battle::CUnitState>> & unitsBefore)
+{
+	actionsProcessor->processSpellHitTriggers(battle, spell, casterUnit, unitsBefore);
+}
+
+void BattleProcessor::noteDeaths(const CBattleInfoCallback & battle, const std::vector<BattleStackAttacked> & casualties)
+{
+	actionsProcessor->noteDeaths(battle, casualties);
+}
+
+void BattleProcessor::noteSpawns(const CBattleInfoCallback & battle, const BattleUnitsChanged & changes)
+{
+	actionsProcessor->noteSpawns(battle, changes);
+}
+
+void BattleProcessor::flushPendingEvents(const CBattleInfoCallback & battle)
+{
+	actionsProcessor->flushPendingEvents(battle);
+}
+
 void BattleProcessor::endBattleConfirm(const BattleID & battleID)
 {
 	auto battle = gameHandler->gameState().getBattle(battleID);
-	assert(battle);
-
 	if (!battle)
-		return;
+		throw std::runtime_error("Confirming the end of a battle that does not exist");
 
 	resultProcessor->endBattleConfirm(*battle);
-}
-
-void BattleProcessor::battleFinalize(const BattleID & battleID, const BattleResult &result)
-{
-	resultProcessor->battleFinalize(battleID, result);
 }

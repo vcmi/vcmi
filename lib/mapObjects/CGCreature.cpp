@@ -18,6 +18,7 @@
 #include "../bonuses/BonusParameters.h"
 #include "../callback/IGameInfoCallback.h"
 #include "../callback/IGameEventCallback.h"
+#include "../json/JsonNode.h"
 #include "../callback/IGameRandomizer.h"
 #include "../gameState/CGameState.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
@@ -30,15 +31,13 @@
 
 #include <vstd/RNG.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-std::string CGCreature::getHoverText(PlayerColor player) const
+MetaString CGCreature::getHoverText(PlayerColor player) const
 {
 	if(stacks.empty())
 	{
 		//should not happen...
 		logGlobal->error("Invalid stack at tile %s: subID=%d; id=%d", anchorPos().toString(), getCreature(), id.getNum());
-		return "INVALID_STACK";
+		return MetaString::createFromRawString("INVALID_STACK");
 	}
 
 	MetaString ms;
@@ -51,10 +50,10 @@ std::string CGCreature::getHoverText(PlayerColor player) const
 	ms.appendRawString(" ");
 	ms.appendNamePlural(getCreatureID());
 
-	return ms.toString();
+	return ms;
 }
 
-std::string CGCreature::getHoverText(const CGHeroInstance * hero) const
+MetaString CGCreature::getHoverText(const CGHeroInstance * hero) const
 {
 	if(hero->hasVisions(this, BonusCustomSubtype::visionsMonsters))
 	{
@@ -62,7 +61,7 @@ std::string CGCreature::getHoverText(const CGHeroInstance * hero) const
 		ms.appendNumber(stacks.begin()->second->getCount());
 		ms.appendRawString(" ");
 		ms.appendName(getCreatureID(), stacks.begin()->second->getCount());
-		return ms.toString();
+		return ms;
 	}
 	else
 	{
@@ -70,25 +69,26 @@ std::string CGCreature::getHoverText(const CGHeroInstance * hero) const
 	}
 }
 
-std::string CGCreature::getMonsterLevelText() const
+MetaString CGCreature::getMonsterLevelText() const
 {
-	std::string monsterLevel = LIBRARY->generaltexth->translate("vcmi.adventureMap.monsterLevel");
 	bool isRanged = getCreature()->getBonusBearer()->hasBonusOfType(BonusType::SHOOTER);
 	std::string attackTypeKey = isRanged ? "vcmi.adventureMap.monsterRangedType" : "vcmi.adventureMap.monsterMeleeType";
-	std::string attackType = LIBRARY->generaltexth->translate(attackTypeKey);
-	boost::replace_first(monsterLevel, "%TOWN", getCreature()->getFactionID().toEntity(LIBRARY)->getNameTranslated());
-	boost::replace_first(monsterLevel, "%LEVEL", std::to_string(getCreature()->getLevel()));
-	boost::replace_first(monsterLevel, "%ATTACK_TYPE", attackType);
+
+	MetaString monsterLevel;
+	monsterLevel.appendTextID("vcmi.adventureMap.monsterLevel");
+	monsterLevel.replaceTokenTextID("%TOWN", getCreature()->getFactionID().toEntity(LIBRARY)->getNameTextID());
+	monsterLevel.replaceTokenNumber("%LEVEL", getCreature()->getLevel());
+	monsterLevel.replaceTokenTextID("%ATTACK_TYPE", attackTypeKey);
 	return monsterLevel;
 }
 
-std::string CGCreature::getPopupText(const CGHeroInstance * hero) const
+MetaString CGCreature::getPopupText(const CGHeroInstance * hero) const
 {
-	std::string hoverName;
+	MetaString hoverName;
 	if(hero->hasVisions(this, BonusCustomSubtype::visionsMonsters))
 	{
 		MetaString ms;
-		ms.appendRawString(getHoverText(hero));
+		ms.append(getHoverText(hero));
 		ms.appendRawString("\n\n");
 
 		int decision = takenAction(hero, true);
@@ -96,20 +96,20 @@ std::string CGCreature::getPopupText(const CGHeroInstance * hero) const
 		switch (decision)
 		{
 		case FIGHT:
-			ms.appendLocalString(EMetaText::GENERAL_TXT,246);
+			ms.appendTextID("core.genrltxt.246");
 			break;
 		case FLEE:
-			ms.appendLocalString(EMetaText::GENERAL_TXT,245);
+			ms.appendTextID("core.genrltxt.245");
 			break;
 		case JOIN_FOR_FREE:
-			ms.appendLocalString(EMetaText::GENERAL_TXT,243);
+			ms.appendTextID("core.genrltxt.243");
 			break;
 		default: //decision = cost in gold
-			ms.appendLocalString(EMetaText::GENERAL_TXT,244);
+			ms.appendTextID("core.genrltxt.244");
 			ms.replaceNumber(decision);
 			break;
 		}
-		hoverName = ms.toString();
+		hoverName = ms;
 	}
 	else
 	{
@@ -118,12 +118,12 @@ std::string CGCreature::getPopupText(const CGHeroInstance * hero) const
 
 	if (settings["general"]["enableUiEnhancements"].Bool())
 	{
-		hoverName += getMonsterLevelText();
-		hoverName += LIBRARY->generaltexth->translate("vcmi.adventureMap.monsterThreat.title");
+		hoverName.append(getMonsterLevelText());
+		hoverName.appendTextID("vcmi.adventureMap.monsterThreat.title");
 
 		int choice;
-		uint64_t armyStrength = getArmyStrength();
-		uint64_t heroStrength = hero->getTotalStrength();
+		uint64_t armyStrength = estimateCombatValue();
+		uint64_t heroStrength = hero->estimateHeroCombatValue();
 		double ratio = static_cast<double>(armyStrength) / heroStrength;
 		if (ratio < 0.1)  choice = 0;
 		else if (ratio < 0.25) choice = 1;
@@ -138,16 +138,16 @@ std::string CGCreature::getPopupText(const CGHeroInstance * hero) const
 		else if (ratio < 20)   choice = 10;
 		else                   choice = 11;
 
-		hoverName += LIBRARY->generaltexth->translate("vcmi.adventureMap.monsterThreat.levels." + std::to_string(choice));
+		hoverName.appendTextID("vcmi.adventureMap.monsterThreat.levels", choice);
 	}
 	return hoverName;
 }
 
-std::string CGCreature::getPopupText(PlayerColor player) const
+MetaString CGCreature::getPopupText(PlayerColor player) const
 {
-	std::string hoverName = getHoverText(player);
+	MetaString hoverName = getHoverText(player);
 	if (settings["general"]["enableUiEnhancements"].Bool())
-		hoverName += getMonsterLevelText();
+		hoverName.append(getMonsterLevelText());
 	return hoverName;
 }
 
@@ -185,9 +185,20 @@ void CGCreature::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 		{
 			BlockingDialog ynd(true,false);
 			ynd.player = h->tempOwner;
-			ynd.text.appendLocalString(EMetaText::ADVOB_TXT, 86);
-			ynd.text.replaceName(getCreatureID(), getJoiningAmount());
-			gameEvents.showBlockingDialog(this, &ynd);
+			if(getJoiningAmount() < getStackCount(SlotID(0)))
+			{
+				ynd.text.appendTextID("vcmi.adventureMap.monsterJoinPartial");
+				ynd.text.replaceNumber(getJoiningAmount());
+				ynd.text.replaceNumber(getStackCount(SlotID(0)));
+				ynd.text.replaceNamePlural(getCreatureID());
+			}
+			else
+			{
+				ynd.text.appendTextID("core.advevent.86");
+				ynd.text.replaceName(getCreatureID(), getJoiningAmount());
+			}
+			gameEvents.showBlockingDialog(&ynd);
+			gameEvents.setVisitState(h, JsonNode(action));
 			break;
 		}
 	default: //join for gold
@@ -198,12 +209,21 @@ void CGCreature::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 			BlockingDialog ynd(true,false);
 			ynd.player = h->tempOwner;
 			ynd.components.emplace_back(ComponentType::RESOURCE, GameResID(GameResID::GOLD), action);
-			std::string tmp = LIBRARY->generaltexth->advobtxt[90];
-			boost::algorithm::replace_first(tmp, "%d", std::to_string(getJoiningAmount()));
-			boost::algorithm::replace_first(tmp, "%d", std::to_string(action));
-			boost::algorithm::replace_first(tmp,"%s",getCreature()->getNamePluralTranslated());
-			ynd.text.appendRawString(tmp);
-			gameEvents.showBlockingDialog(this, &ynd);
+			if(getJoiningAmount() < getStackCount(SlotID(0)))
+			{
+				ynd.text.appendTextID("vcmi.adventureMap.monsterJoinPartialForGold");
+				ynd.text.replaceNumber(getJoiningAmount());
+				ynd.text.replaceNumber(getStackCount(SlotID(0)));
+			}
+			else
+			{
+				ynd.text.appendTextID("core.advevent.90");
+				ynd.text.replaceNumber(getJoiningAmount());
+			}
+			ynd.text.replaceNumber(action);
+			ynd.text.replaceNamePlural(getCreature()->getId());
+			gameEvents.showBlockingDialog(&ynd);
+			gameEvents.setVisitState(h, JsonNode(action));
 			break;
 		}
 	}
@@ -219,9 +239,17 @@ const CCreature * CGCreature::getCreature() const
 	return getCreatureID().toCreature();
 }
 
+int CGCreature::getEffectiveJoiningPercentage() const
+{
+	if(joiningPercentage >= 0)
+		return joiningPercentage;
+
+	return cb->getSettings().getInteger(EGameSettings::CREATURES_JOINING_PERCENTAGE);
+}
+
 TQuantity CGCreature::getJoiningAmount() const
 {
-	return std::max(static_cast<int64_t>(1), getStackCount(SlotID(0)) * cb->getSettings().getInteger(EGameSettings::CREATURES_JOINING_PERCENTAGE) / 100);
+	return std::max(static_cast<int64_t>(1), static_cast<int64_t>(getStackCount(SlotID(0))) * getEffectiveJoiningPercentage() / 100);
 }
 
 void CGCreature::pickRandomObject(IGameRandomizer & gameRandomizer)
@@ -305,14 +333,14 @@ void CGCreature::initObj(IGameRandomizer & gameRandomizer)
 	}
 
 	temppower = stacks[SlotID(0)]->getCount() * static_cast<int64_t>(1000);
-	refusedJoining = false;
 }
 
 void CGCreature::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const
 {//Works only for stacks of single type of size up to 2 millions
 	if (!notGrowingTeam)
 	{
-		if (stacks.begin()->second->getCount() < cb->getSettings().getInteger(EGameSettings::CREATURES_WEEKLY_GROWTH_CAP) && cb->getDate(Date::DAY_OF_WEEK) == 1 && cb->getDate(Date::DAY) > 1)
+		auto calendar = cb->getCalendar();
+		if (stacks.begin()->second->getCount() < cb->getSettings().getInteger(EGameSettings::CREATURES_WEEKLY_GROWTH_CAP) && calendar.getDayOfWeek() == 1 && calendar.getCurrentDay() > 1)
 		{
 			ui32 power = static_cast<ui32>(temppower * (100 + cb->getSettings().getInteger(EGameSettings::CREATURES_WEEKLY_GROWTH_PERCENT)) / 100);
 			gameEvents.setObjPropertyValue(id, ObjProperty::MONSTER_COUNT, std::min<uint32_t>(power / 1000, cb->getSettings().getInteger(EGameSettings::CREATURES_WEEKLY_GROWTH_CAP))); //set new amount
@@ -334,9 +362,6 @@ void CGCreature::setPropertyDer(ObjProperty what, ObjPropertyID identifier)
 			break;
 		case ObjProperty::MONSTER_EXP:
 			giveAverageStackExperience(identifier.getNum());
-			break;
-		case ObjProperty::MONSTER_REFUSED_JOIN:
-			refusedJoining = identifier.getNum();
 			break;
 	}
 }
@@ -366,10 +391,11 @@ int CGCreature::takenAction(const CGHeroInstance *h, bool allowJoin) const
 
 	for(const auto & elem : h->Slots())
 	{
+		bool isSameCreature = elem.second->getCreatureID() == getCreatureID();
 		bool isOurUpgrade = vstd::contains(getCreature()->upgrades, elem.second->getCreatureID());
 		bool isOurDowngrade = vstd::contains(elem.second->getCreature()->upgrades, getCreatureID());
 
-		if(isOurUpgrade || isOurDowngrade)
+		if(isSameCreature || isOurUpgrade || isOurDowngrade)
 			count += elem.second->getCount();
 		totalCount += elem.second->getCount();
 	}
@@ -380,13 +406,16 @@ int CGCreature::takenAction(const CGHeroInstance *h, bool allowJoin) const
 	if(count*2 > totalCount)
 		sympathy++; // 2 - hero have similar creatures more that 50%
 
-	int diplomacy = h->valOfBonuses(BonusType::WANDERING_CREATURES_JOIN_BONUS);
+	//WANDERING_CREATURES_JOIN_BONUS is a disposition factor, not a mastery level - it is only capped here
+	//because in H3, easiest difficulty grants a bonus equal to one more level of Diplomacy, up to expert
+	static constexpr int maxDiplomacyDisposition = 3; // as granted by expert Diplomacy
+	int diplomacy = std::min<int>(h->valOfBonuses(BonusType::WANDERING_CREATURES_JOIN_BONUS), maxDiplomacyDisposition);
 	int charisma = powerFactor + diplomacy + sympathy;
 
 	if(charisma < agression)
 		return FIGHT;
 
-	if (allowJoin && cb->getSettings().getInteger(EGameSettings::CREATURES_JOINING_PERCENTAGE) > 0)
+	if (allowJoin && getEffectiveJoiningPercentage() > 0)
 	{
 		if((cb->getSettings().getBoolean(EGameSettings::CREATURES_ALLOW_JOINING_FOR_FREE) || initialCharacter == Character::COMPLIANT) && diplomacy + sympathy + 1 >= agression && !joinOnlyForMoney)
 			return JOIN_FOR_FREE;
@@ -409,9 +438,6 @@ int CGCreature::takenAction(const CGHeroInstance *h, bool allowJoin) const
 
 void CGCreature::fleeDecision(IGameEventCallback & gameEvents, const CGHeroInstance *h, ui32 pursue) const
 {
-	if(refusedJoining)
-		gameEvents.setObjPropertyValue(id, ObjProperty::MONSTER_REFUSED_JOIN, false);
-
 	if(pursue)
 	{
 		fight(gameEvents, h);
@@ -428,7 +454,6 @@ void CGCreature::joinDecision(IGameEventCallback & gameEvents, const CGHeroInsta
 	{
 		if(takenAction(h,false) == FLEE)
 		{
-			gameEvents.setObjPropertyValue(id, ObjProperty::MONSTER_REFUSED_JOIN, true);
 			flee(gameEvents, h);
 		}
 		else //they fight
@@ -443,7 +468,7 @@ void CGCreature::joinDecision(IGameEventCallback & gameEvents, const CGHeroInsta
 		{
 			InfoWindow iw;
 			iw.player = h->tempOwner;
-			iw.text.appendLocalString(EMetaText::GENERAL_TXT,29);  //You don't have enough gold
+			iw.text.appendTextID("core.genrltxt.29");  //You don't have enough gold
 			gameEvents.showInfoDialog(&iw);
 
 			//act as if player refused
@@ -457,8 +482,9 @@ void CGCreature::joinDecision(IGameEventCallback & gameEvents, const CGHeroInsta
 
 		giveReward(gameEvents, h);
 
-		for(auto & stack : this->stacks)
-			stack.second->setCount(getJoiningAmount());
+		const TQuantity joiningAmount = getJoiningAmount();
+		if(joiningAmount != getStackCount(SlotID(0)))
+			gameEvents.changeStackCount(StackLocation(id, SlotID(0)), joiningAmount, ChangeValueMode::ABSOLUTE);
 
 		gameEvents.tryJoiningArmy(this, h, true, true);
 	}
@@ -509,9 +535,10 @@ void CGCreature::flee(IGameEventCallback & gameEvents, const CGHeroInstance * h)
 {
 	BlockingDialog ynd(true,false);
 	ynd.player = h->tempOwner;
-	ynd.text.appendLocalString(EMetaText::ADVOB_TXT,91);
+	ynd.text.appendTextID("core.advevent.91");
 	ynd.text.replaceName(getCreatureID(), getStackCount(SlotID(0)));
-	gameEvents.showBlockingDialog(this, &ynd);
+	gameEvents.showBlockingDialog(&ynd);
+	gameEvents.setVisitState(h, JsonNode(static_cast<int32_t>(FLEE)));
 }
 
 void CGCreature::battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const BattleResult &result) const
@@ -528,9 +555,26 @@ void CGCreature::battleFinished(IGameEventCallback & gameEvents, const CGHeroIns
 	}
 	else
 	{
+		const CCreature * cre = getCreature();
+
+		// creatures of other types, e.g. demons raised by pit lords, would break the single-type army
+		std::vector<SlotID> foreignSlots;
+		for(const auto & [slot, stack] : stacks)
+			if(stack->getCreature() != cre && !cre->isMyDirectUpgrade(stack->getCreature()))
+				foreignSlots.push_back(slot);
+
+		if(foreignSlots.size() == stacks.size())
+		{
+			// none of the original creatures survived
+			gameEvents.removeObject(this, result.attacker);
+			return;
+		}
+
+		for(const auto & slot : foreignSlots)
+			gameEvents.eraseStack(StackLocation(id, slot), true);
+
 		//merge stacks into one
 		TSlots::const_iterator i;
-		const CCreature * cre = getCreature();
 		for(i = stacks.begin(); i != stacks.end(); i++)
 		{
 			if(cre->isMyDirectUpgrade(i->second->getCreature()))
@@ -559,15 +603,18 @@ void CGCreature::battleFinished(IGameEventCallback & gameEvents, const CGHeroIns
 	}
 }
 
-void CGCreature::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer) const
+void CGCreature::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const
 {
-	auto action = takenAction(hero);
-	if(!refusedJoining && action >= JOIN_FOR_FREE) //higher means price
-		joinDecision(gameEvents, hero, action, answer);
-	else if(action != FIGHT)
-		fleeDecision(gameEvents, hero, answer);
+	// Acted on as asked instead of decided anew: after a refused offer to join, the question is
+	// about fleeing while a fresh decision would still be to join
+	if(!visitState.isNumber() || visitState.Integer() == FIGHT)
+		throw std::runtime_error("Creatures at " + visitablePos().toString() + " got an answer to a question they did not ask: " + visitState.toCompactString());
+
+	const auto askedAbout = static_cast<int>(visitState.Integer());
+	if(askedAbout >= JOIN_FOR_FREE) //higher means price
+		joinDecision(gameEvents, hero, askedAbout, answer);
 	else
-		assert(0);
+		fleeDecision(gameEvents, hero, answer);
 }
 
 bool CGCreature::containsUpgradedStack() const
@@ -595,20 +642,19 @@ bool CGCreature::containsUpgradedStack() const
 
 int CGCreature::getNumberOfStacks(const CGHeroInstance * hero) const
 {
-	if(stacksCount > 0)
-		return stacksCount;
+	// non-positive values select the HotA split modes, applied by getDefaultNumberOfStacks
+	int64_t split = std::max<int64_t>(stacksCount, 0);
 
-	int split = 0;
-	if (hero->hasBonusOfType(BonusType::FORCE_NEUTRAL_ENCOUNTER_STACK_COUNT))
+	if (split == 0 && hero->hasBonusOfType(BonusType::FORCE_NEUTRAL_ENCOUNTER_STACK_COUNT))
 		split = getNumberOfStacksFromBonus(hero);
 
 	if(split == 0)
-	 split = getDefaultNumberOfStacks(hero);
+		split = getDefaultNumberOfStacks(hero);
 
 	vstd::amin(split, getStack(SlotID(0)).getCount()); //can't divide into more stacks than creatures total
-	vstd::amin(split, 7);   
+	vstd::amin(split, GameConstants::ARMY_SIZE);
 	vstd::amax(split, 1);
-	return split;
+	return static_cast<int>(split);
 }
 
 int CGCreature::getNumberOfStacksFromBonus(const CGHeroInstance * hero) const
@@ -664,19 +710,25 @@ int CGCreature::getDefaultNumberOfStacks(const CGHeroInstance *hero) const
 	else
 		split = 2;
 
-	ui32 R2 = hashByPosition();
-
-	int R4 = R2 % 100 + 1;
-
-	if(stacksCount == -3)
-		;
-	else if (stacksCount == -2 || R4 <= 20)
-		split -= 1;
-	else if(stacksCount == 0 || R4 >= 80)
-		split += 1;
-
-	vstd::amin(split, getStack(SlotID(0)).getCount()); //can't divide into more stacks than creatures total
-	vstd::amin(split, 7); //can't have more than 7 stacks
+	switch(stacksCount)
+	{
+		case -3: // HotA: average
+			break;
+		case -2: // HotA: one less
+			split -= 1;
+			break;
+		case 0: // HotA: one more
+			split += 1;
+			break;
+		default:
+		{
+			int R4 = hashByPosition() % 100 + 1;
+			if (R4 <= 20)
+				split -= 1;
+			else if (R4 >= 80)
+				split += 1;
+		}
+	}
 
 	return split;
 }
@@ -718,20 +770,30 @@ void CGCreature::giveReward(IGameEventCallback & gameEvents, const CGHeroInstanc
 	if(!iw.components.empty())
 	{
 		iw.type = EInfoWindowMode::AUTO;
-		iw.text.appendLocalString(EMetaText::ADVOB_TXT, 183); // % has found treasure
-		iw.text.replaceRawString(h->getNameTranslated());
+		iw.text.appendTextID("core.advevent.183"); // % has found treasure
+		iw.text.replaceTextID(h->getNameTextID());
 		gameEvents.showInfoDialog(&iw);
 	}
 }
 
-static const std::vector<std::string> CHARACTER_JSON  =
+const std::vector<std::string> & CGCreature::getCharacterJsonNames()
 {
-	"compliant", "friendly", "aggressive", "hostile", "savage", "custom"
+	static const std::vector<std::string> names{
+		"compliant", "friendly", "aggressive", "hostile", "savage", "custom"
+	};
+	return names;
+}
+
+//UpgradedStackPresence starts at RANDOM = -1, while serializeEnum indexes from zero
+static const std::vector<std::string> UPGRADED_STACK_PRESENCE_JSON =
+{
+	"random", "never", "always"
 };
+static constexpr int32_t UPGRADED_STACK_PRESENCE_OFFSET = static_cast<int32_t>(CGCreature::UpgradedStackPresence::RANDOM);
 
 void CGCreature::serializeJsonOptions(JsonSerializeFormat & handler)
 {
-	handler.serializeEnum("character", initialCharacter, CHARACTER_JSON);
+	handler.serializeEnum("character", initialCharacter, getCharacterJsonNames());
 
 	if(handler.saving)
 	{
@@ -758,6 +820,21 @@ void CGCreature::serializeJsonOptions(JsonSerializeFormat & handler)
 	handler.serializeBool("noGrowing", notGrowingTeam);
 	handler.serializeBool("neverFlees", neverFlees);
 	handler.serializeStruct("rewardMessage", message);
-}
 
-VCMI_LIB_NAMESPACE_END
+	//Per-object settings introduced by the HotA map format - without these a HotA map
+	//loses them as soon as it is saved in VCMI format. Aggression is only read by
+	//initObj() for Character::CUSTOM, so storing it for any other character would be
+	//dead data.
+	if(!handler.saving || initialCharacter == Character::CUSTOM)
+		handler.serializeInt("aggression", agression, static_cast<int8_t>(0));
+
+	handler.serializeBool("joinOnlyForMoney", joinOnlyForMoney, false);
+	handler.serializeInt("joiningPercentage", joiningPercentage, static_cast<int8_t>(-1));
+	handler.serializeInt("stacksCount", stacksCount, static_cast<int64_t>(-1));
+
+	//written as a string like every other enum here, so shift RANDOM = -1 into range
+	auto upgradedPresence = static_cast<int32_t>(upgradedStackPresence) - UPGRADED_STACK_PRESENCE_OFFSET;
+	handler.serializeEnum("upgradedStackPresence", upgradedPresence, static_cast<int32_t>(UpgradedStackPresence::RANDOM) - UPGRADED_STACK_PRESENCE_OFFSET, UPGRADED_STACK_PRESENCE_JSON);
+	if(!handler.saving)
+		upgradedStackPresence = static_cast<UpgradedStackPresence>(upgradedPresence + UPGRADED_STACK_PRESENCE_OFFSET);
+}

@@ -9,18 +9,16 @@
  */
 #pragma once
 
-#include "IBattleEventsReceiver.h"
+#include "IBattlePacksReceiver.h"
 
 #include "../battle/AutocombatPreferences.h"
 
 static constexpr int AI_INTERFACE_VER = 1;
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CBattleCallback;
 class Environment;
 
-class DLL_LINKAGE CBattleGameInterface : public IBattleEventsReceiver
+class DLL_LINKAGE CBattleGameInterface : public IBattlePacksReceiver
 {
 public:
 	bool human = false;
@@ -35,5 +33,3 @@ public:
 	virtual void activeStack(const BattleID & battleID, const CStack * stack)=0; //called when it's turn of that stack
 	virtual void yourTacticPhase(const BattleID & battleID, int distance)=0; //called when interface has opportunity to use Tactics skill -> use cb->battleMakeTacticAction from this function
 };
-
-VCMI_LIB_NAMESPACE_END

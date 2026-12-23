@@ -11,10 +11,15 @@
 
 #include "json/JsonNode.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class Settings;
 class SettingsListener;
+
+enum class EDisplayMode
+{
+	WINDOWED,
+	FULLSCREEN,
+	FULLSCREEN_EXCLUSIVE
+};
 
 /// Main storage of game settings
 class DLL_LINKAGE SettingsStorage
@@ -36,7 +41,7 @@ class DLL_LINKAGE SettingsStorage
 	JsonNode config;
 
 	std::string dataFilename;
-	std::string schema;
+	JsonNode schema;
 
 	JsonNode & getNode(const std::vector<std::string> & path);
 
@@ -49,7 +54,7 @@ public:
 	// Initialize config structure
 	SettingsStorage();
 	~SettingsStorage();
-	void init(const std::string & dataFilename, const std::string & schema);
+	void init(const std::string & dataFilename, const std::string & schemaName);
 	
 	// Get write access to config node at path
 	const NodeAccessor<Settings> write;
@@ -124,4 +129,6 @@ extern DLL_LINKAGE SettingsStorage settings;
 extern DLL_LINKAGE SettingsStorage persistentStorage;
 extern DLL_LINKAGE SettingsStorage keyBindingsConfig;
 
-VCMI_LIB_NAMESPACE_END
+DLL_LINKAGE EDisplayMode getDisplayMode();
+DLL_LINKAGE void setDisplayMode(EDisplayMode mode);
+DLL_LINKAGE void toggleFullscreenMode();

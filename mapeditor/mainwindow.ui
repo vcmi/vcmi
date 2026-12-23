@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>MainWindow</class>
+ <class>EditorMainWindow</class>
  <widget class="QMainWindow" name="MainWindow">
   <property name="geometry">
    <rect>
@@ -76,6 +76,8 @@
     <addaction name="separator"/>
     <addaction name="actionh3m_converter"/>
     <addaction name="actionh3c_converter"/>
+    <addaction name="separator"/>
+    <addaction name="actionExit"/>
    </widget>
    <widget class="QMenu" name="menuMap">
     <property name="title">
@@ -88,6 +90,7 @@
     <addaction name="actionUpdate_appearance"/>
     <addaction name="actionRecreate_obstacles"/>
     <addaction name="actionMapLayer"/>
+    <addaction name="actionAddLevel"/>
    </widget>
    <widget class="QMenu" name="menuEdit">
     <property name="title">
@@ -183,8 +186,8 @@
    </property>
    <property name="minimumSize">
     <size>
-     <width>192</width>
-     <height>214</height>
+     <width>96</width>
+     <height>108</height>
     </size>
    </property>
    <property name="maximumSize">
@@ -232,8 +235,8 @@
        </property>
        <property name="minimumSize">
         <size>
-         <width>192</width>
-         <height>192</height>
+         <width>96</width>
+         <height>96</height>
         </size>
        </property>
        <property name="verticalScrollBarPolicy">
@@ -256,8 +259,8 @@
    </property>
    <property name="minimumSize">
     <size>
-     <width>268</width>
-     <height>196</height>
+     <width>130</width>
+     <height>100</height>
     </size>
    </property>
    <property name="maximumSize">
@@ -333,20 +336,51 @@
           <number>0</number>
          </property>
          <item>
-          <widget class="QComboBox" name="terrainFilterCombo">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-          </widget>
+          <widget class="ObjectCategoryList" name="categoryList"/>
          </item>
          <item>
-          <widget class="QLineEdit" name="filter"/>
+          <widget class="QComboBox" name="modFilter"/>
          </item>
          <item>
-          <widget class="ObjectBrowser" name="treeView">
+          <layout class="QHBoxLayout" name="filterLayout">
+           <item>
+            <widget class="QLineEdit" name="filter">
+             <property name="placeholderText">
+              <string>Search</string>
+             </property>
+             <property name="clearButtonEnabled">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QToolButton" name="zoomOutButton">
+             <property name="toolTip">
+              <string>Smaller icons</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QToolButton" name="zoomInButton">
+             <property name="toolTip">
+              <string>Larger icons</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QToolButton" name="viewModeButton">
+             <property name="toolTip">
+              <string>Show as list</string>
+             </property>
+             <property name="checkable">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+         <item>
+          <widget class="ObjectBrowser" name="objectView">
            <property name="sizePolicy">
             <sizepolicy hsizetype="Minimum" vsizetype="Expanding">
              <horstretch>0</horstretch>
@@ -367,24 +401,6 @@
            </property>
            <property name="dragDropMode">
             <enum>QAbstractItemView::DragOnly</enum>
-           </property>
-           <property name="selectionBehavior">
-            <enum>QAbstractItemView::SelectItems</enum>
-           </property>
-           <property name="iconSize">
-            <size>
-             <width>32</width>
-             <height>32</height>
-            </size>
-           </property>
-           <property name="indentation">
-            <number>12</number>
-           </property>
-           <property name="sortingEnabled">
-            <bool>true</bool>
-           </property>
-           <property name="headerHidden">
-            <bool>true</bool>
            </property>
           </widget>
          </item>
@@ -1019,8 +1035,8 @@
       <widget class="QGraphicsView" name="objectPreview">
        <property name="minimumSize">
         <size>
-         <width>128</width>
-         <height>128</height>
+         <width>64</width>
+         <height>64</height>
         </size>
        </property>
       </widget>
@@ -1257,6 +1273,14 @@
     <string>Ctrl+Shift+L</string>
    </property>
   </action>
+  <action name="actionAddLevel">
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>Add level</string>
+   </property>
+  </action>
   <action name="actionUpdate_appearance">
    <property name="enabled">
     <bool>false</bool>
@@ -1408,6 +1432,14 @@
     <string>Ctrl+Shift+C</string>
    </property>
   </action>
+  <action name="actionExit">
+   <property name="text">
+    <string>Exit</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Q</string>
+   </property>
+  </action>
   <action name="actionLock">
    <property name="text">
     <string>Lock</string>
@@ -1468,7 +1500,12 @@
   </customwidget>
   <customwidget>
    <class>ObjectBrowser</class>
-   <extends>QTreeView</extends>
+   <extends>QListView</extends>
+   <header>objectbrowser.h</header>
+  </customwidget>
+  <customwidget>
+   <class>ObjectCategoryList</class>
+   <extends>QListWidget</extends>
    <header>objectbrowser.h</header>
   </customwidget>
  </customwidgets>

@@ -13,8 +13,6 @@
 #include "../json/JsonNode.h"
 #include "../mapObjects/MiscObjects.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class HillFort;
 
 class HillFortInstanceConstructor final : public CDefaultObjectTypeHandler<HillFort>
@@ -22,10 +20,8 @@ class HillFortInstanceConstructor final : public CDefaultObjectTypeHandler<HillF
 	JsonNode parameters;
 
 protected:
-	void initTypeData(const JsonNode & config) override;
+	void initTypeData(LibraryLoadContext & context, const JsonNode & config) override;
 	void initializeObject(HillFort * object) const override;
 
 public:
 };
-
-VCMI_LIB_NAMESPACE_END

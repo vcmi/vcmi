@@ -14,20 +14,20 @@
 #include "mapview.h"
 #include "lib/modding/ModVerificationInfo.h"
 #include "../lib/callback/EditorCallback.h"
+#include "../lib/constants/EntityIdentifiers.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
 using ModCompatibilityInfo = std::map<std::string, ModVerificationInfo>;
 class EditorObstaclePlacer;
-VCMI_LIB_NAMESPACE_END
 
-class MainWindow;
+
+class EditorMainWindow;
 class MapController : public QObject
 {
 	Q_OBJECT
 
 public:
 	explicit MapController(QObject * parent = nullptr);
-	MapController(MainWindow *);
+	MapController(EditorMainWindow *);
 	MapController(const MapController &) = delete;
 	MapController(const MapController &&) = delete;
 	~MapController();
@@ -48,9 +48,14 @@ public:
 	MinimapScene * miniScene(int level);
 	
 	void resetMapHandler();
-	
+
 	void initializeMap();
 	void sceneForceUpdate();
+
+	/// Appends a new, empty level to the currently open map. Levels cannot be removed afterwards.
+	void addLevel(const MapLayerId & layerType);
+	/// False once the editor's fixed per-level UI storage (MAX_LEVELS) is exhausted.
+	bool canAddLevel() const;
 	
 	void commitTerrainChange(int level, const TerrainId & terrain);
 	void commitRoadOrRiverChange(int level, ui8 type, bool isRoad);
@@ -70,6 +75,8 @@ public:
 	bool canPlaceObject(const CGObjectInstance * obj, QString & error) const;
 	bool canPlaceGrail(const CGObjectInstance * grailObj, QString & error) const;
 	bool canPlaceHero(const CGObjectInstance * heroObj, QString & error) const;
+	/// Hero can not be placed into main town of a player that has hero generated in main town on game start
+	bool canPlaceHeroAtPosition(const CGObjectInstance * heroObj, QString & error) const;
 	
 	/// Ensures that the object's mod is listed in the map's required mods.
 	/// If the mod is missing, prompts the user to add it. Returns false if the user declines,
@@ -100,7 +107,7 @@ private:
 	std::unique_ptr<EditorCallback> _cb;
 	std::unique_ptr<CMap> _map;
 	std::unique_ptr<MapHandler> _mapHandler;
-	MainWindow * main;
+	EditorMainWindow * main;
 	mutable std::map<int, std::unique_ptr<MapScene>> _scenes;
 	mutable std::map<int, std::unique_ptr<MinimapScene>> _miniscenes;
 	std::vector<std::unique_ptr<CGObjectInstance>> _clipboard;

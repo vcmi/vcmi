@@ -17,16 +17,6 @@
 #include "../networkPacks/NetPacksBase.h"
 #include "../network/NetworkInterface.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-class GameConnectionPackWriter final : public IBinaryWriter
-{
-public:
-	std::vector<std::byte> buffer;
-
-	int write(const std::byte * data, unsigned size) final;
-};
-
 class GameConnectionPackReader final : public IBinaryReader
 {
 public:
@@ -35,12 +25,6 @@ public:
 
 	int read(std::byte * data, unsigned size) final;
 };
-
-int GameConnectionPackWriter::write(const std::byte * data, unsigned size)
-{
-	buffer.insert(buffer.end(), data, data + size);
-	return size;
-}
 
 int GameConnectionPackReader::read(std::byte * data, unsigned size)
 {
@@ -55,9 +39,8 @@ int GameConnectionPackReader::read(std::byte * data, unsigned size)
 GameConnection::GameConnection(std::weak_ptr<INetworkConnection> networkConnection)
 	: networkConnection(networkConnection)
 	, packReader(std::make_unique<GameConnectionPackReader>())
-	, packWriter(std::make_unique<GameConnectionPackWriter>())
 	, deserializer(std::make_unique<BinaryDeserializer>(packReader.get()))
-	, serializer(std::make_unique<BinarySerializer>(packWriter.get()))
+	, serializer(std::make_unique<BinarySerializer>())
 {
 	assert(networkConnection.lock() != nullptr);
 
@@ -76,14 +59,13 @@ void GameConnection::sendPack(const CPack & pack)
 	if (!connectionPtr)
 		throw std::runtime_error("Attempt to send packet on a closed connection!");
 
-	packWriter->buffer.clear();
+	// done before and not after, so that a previous pack that failed to serialize leaves nothing behind
+	serializer->clear();
 	*serializer & &pack;
 
 	logNetwork->trace("Sending a pack of type %s", typeid(pack).name());
 
-	connectionPtr->sendPacket(packWriter->buffer);
-	packWriter->buffer.clear();
-	serializer->clear();
+	connectionPtr->sendPacket(serializer->getBuffer());
 }
 
 std::unique_ptr<CPack> GameConnection::retrievePack(const std::vector<std::byte> & data)
@@ -133,5 +115,3 @@ void GameConnection::setSerializationVersion(ESerializationVersion version)
 	deserializer->version = version;
 	serializer->version = version;
 }
-
-VCMI_LIB_NAMESPACE_END

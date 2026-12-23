@@ -35,6 +35,10 @@
 #include "../lib/mapObjects/CGObjectInstance.h"
 #include "../lib/mapObjects/ObjectTemplate.h"
 
+#ifdef ENABLE_SINGLE_APP_BUILD
+namespace MapEditor {
+#endif
+
 Graphics * graphics = nullptr;
 
 void Graphics::loadPaletteAndColors()
@@ -124,9 +128,9 @@ void Graphics::load()
 
 void Graphics::loadHeroAnimations()
 {
-	for(const auto & elem : LIBRARY->heroclassesh->objects)
+	for(const auto & elem : LIBRARY->heroclassesh->getObjects())
 	{
-		for(auto templ : LIBRARY->objtypeh->getHandlerFor(Obj::HERO, elem->getIndex())->getTemplates())
+		for(auto templ : LIBRARY->objtypeh->getHandlerFor(Obj::HERO, elem->getIndex()).getTemplates())
 		{
 			if(!heroAnimations.count(templ->animationFile.getName()))
 				heroAnimations[templ->animationFile.getName()] = loadHeroAnimation(templ->animationFile.getName());
@@ -345,3 +349,7 @@ void Graphics::initializeImageLists()
 	addImageListEntries(LIBRARY->skills());
 	addImageListEntries(LIBRARY->resources());
 }
+
+#ifdef ENABLE_SINGLE_APP_BUILD
+} // namespace MapEditor
+#endif

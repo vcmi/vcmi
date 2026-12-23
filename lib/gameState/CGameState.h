@@ -16,18 +16,20 @@
 #include "../LoadProgress.h"
 
 #include "GameStatistics.h"
+#include "ReplayLog.h"
 #include "RumorState.h"
 #include "mapObjects/CGObjectInstance.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
+#include <vcmi/Environment.h>
 
 class EVictoryLossCheckResult;
 class Services;
 class IGameRandomizer;
 class IMapService;
 class CMap;
-class CSaveFile;
-class CLoadFile;
+class Campaign;
+class BinarySerializer;
+class BinaryDeserializer;
 struct CPackForClient;
 class CHeroClass;
 struct EventCondition;
@@ -41,7 +43,25 @@ class GameSettings;
 class BattleInfo;
 class UpgradeInfo;
 
+namespace scripting
+{
+class MapEventDispatcher;
+}
+
 DLL_LINKAGE std::ostream & operator<<(std::ostream & os, const EVictoryLossCheckResult & victoryLossCheckResult);
+
+class GameStateEnvironment final : public Environment
+{
+	CGameState & owner;
+public:
+	explicit GameStateEnvironment(CGameState & owner)
+		:owner(owner)
+	{}
+
+	const Services * services() const final;
+	const BattleCb * battle(const BattleID & battleID) const final;
+	const GameCb * game() const final;
+};
 
 class DLL_LINKAGE CGameState : public CNonConstInfoCallback, public Serializeable
 {
@@ -51,11 +71,15 @@ class DLL_LINKAGE CGameState : public CNonConstInfoCallback, public Serializeabl
 	std::shared_ptr<StartInfo> scenarioOps;
 	std::unique_ptr<CMap> map;
 
-	void saveCompatibilityRegisterMissingArtifacts();
-public:
-	ArtifactInstanceID saveCompatibilityLastAllocatedArtifactID;
-	std::vector<std::shared_ptr<CArtifactInstance>> saveCompatibilityUnregisteredArtifacts;
+	std::unique_ptr<GameStateEnvironment> scriptingEnvironment;
+	std::unique_ptr<scripting::Pool> scriptingPool;
+	/// Runs the map's converted event script; null when the map has no event system. Server-only, rebuilt on load.
+	std::unique_ptr<scripting::MapEventDispatcher> mapEventDispatcher;
 
+	/// Bonus nodes of special terrains, created on first use. Not serialized - heroes reattach on load
+	std::map<BattleField, std::unique_ptr<CBonusSystemNode>> specialTerrainNodes;
+
+public:
 	/// List of currently ongoing battles
 	std::vector<std::unique_ptr<BattleInfo>> currentBattles;
 	/// ID that can be allocated to next battle
@@ -67,13 +91,17 @@ public:
 	/// list of players currently making turn. Usually - just one, except for simturns
 	std::set<PlayerColor> actingPlayers;
 
+	/// pairs of players that play their turns simultaneously and have not made contact yet.
+	/// Such players can not interact with objects owned by each other - see TurnOrderProcessor on server
+	std::set<std::pair<PlayerColor, PlayerColor>> blockedContacts;
+
 	CGameState();
 	virtual ~CGameState();
 
 	CGameState & gameState() final { return *this; }
 	const CGameState & gameState() const final { return *this; }
 
-	void preInit(Services * services);
+	void preInit(const Services * services);
 
 	void init(const IMapService * mapService, StartInfo * si, IGameRandomizer & gameRandomizer, Load::ProgressAccumulator &, bool allowSavingRandomMap = true);
 	void updateOnLoad(const StartInfo & si);
@@ -83,6 +111,9 @@ public:
 	std::map<TeamID, TeamState> teams;
 	CBonusSystemNode globalEffects;
 	RumorState currentRumor;
+
+	/// recording of this game, filled by the server and stored as part of every savegame
+	ReplayLog replayLog;
 
 	// NOTE: effectively AI mutex, only used by adventure map AI
 	static std::shared_mutex mutex;
@@ -95,8 +126,15 @@ public:
 
 	void apply(CPackForClient & pack);
 	BattleField battleGetBattlefieldType(int3 tile, vstd::RNG & randomGenerator) const;
+	/// Returns special terrain, such as Cursed Ground, that covers specified tile, or NONE
+	BattleField getSpecialTerrainAt(const int3 & tile) const;
+	/// Returns node that grants bonuses of specified special terrain to heroes that stand on it
+	CBonusSystemNode & getSpecialTerrainNode(BattleField terrain);
 
 	PlayerRelations getPlayerRelations(PlayerColor color1, PlayerColor color2) const override;
+	/// Returns false if both players are still playing simultaneous turns without contact,
+	/// which means that interaction between them is not allowed yet
+	bool isContactAllowed(PlayerColor color1, PlayerColor color2) const;
 	void calculatePaths(const std::shared_ptr<PathfinderConfig> & config) const override;
 	std::vector<const CGObjectInstance*> guardingCreatures (int3 pos) const;
 
@@ -122,6 +160,9 @@ public:
 	PlayerColor checkForStandardWin() const; //returns color of player that accomplished standard victory conditions or 255 (NEUTRAL) if no winner
 	bool checkForStandardLoss(const PlayerColor & player) const; //checks if given player lost the game
 
+	void markObjectControlled(PlayerColor player, ObjectInstanceID id);
+	bool hasEverControlled(PlayerColor player, ObjectInstanceID id) const;
+
 	//fills tgi with info about other players that is available at given level of thieves' guild
 	void obtainPlayersStats(SThievesGuildInfo & tgi, int level) const;
 	const IGameSettings & getSettings() const override;
@@ -138,6 +179,7 @@ public:
 	{
 		return initialOpts.get();
 	}
+	void setSaveDirectory(const std::string & value);
 
 	CMap & getMap()
 	{
@@ -165,70 +207,93 @@ public:
 		return false;
 	}
 
-	static int getDate(int day, Date mode);
-	int getDate(Date mode=Date::DAY) const override; //mode=0 - total days in game, mode=1 - day of week, mode=2 - current week, mode=3 - current month
+	Calendar getCalendar() const override;
 
-#if SCRIPTING_ENABLED
-	scripting::Pool * getGlobalContextPool() const override;
-#endif
+	const scripting::Pool & getScriptContextPool() const final;
+	const Environment & getScriptingEnvironment() const { return *scriptingEnvironment; }
+	/// Null when the map has no event script - callers must check.
+	scripting::MapEventDispatcher * getMapEventDispatcher() const { return mapEventDispatcher.get(); }
 
-	void saveGame(CSaveFile & file) const;
-	void loadGame(CLoadFile & file);
+	/// Writes map header and start info, in form used by lobby when saved game is selected
+	void saveHeader(BinarySerializer & h) const;
+	/// Writes gamestate and, separately, its already compressed replay snapshots
+	void saveGame(BinarySerializer & h, BinarySerializer & replay);
+	void loadGame(BinaryDeserializer & h);
+	/// Reads replay snapshots of a saved game; the gamestate must be loaded first
+	void loadReplaySnapshots(BinaryDeserializer & replay);
+
+	/// Serializes the whole gamestate into a memory buffer. The replay log is deliberately left
+	/// out - a snapshot lives inside that very log, and including it would nest snapshots.
+	/// The campaign is left out as well, it never changes during the game.
+	std::vector<std::byte> saveToMemory();
+
+	/// Replaces contents of this gamestate with a snapshot made by saveToMemory().
+	/// Identity of this object is preserved, so all shared_ptr's to it stay valid.
+	/// `campaign` is the campaign of the game the snapshot was made in, null outside of campaigns.
+	void loadFromMemory(std::vector<std::byte> data, std::shared_ptr<const Campaign> campaign);
 
 	template <typename Handler> void serialize(Handler &h)
 	{
 		h & scenarioOps;
 		h & initialOpts;
 		h & actingPlayers;
+		if (h.hasFeature(Handler::Version::SIMTURNS_CONTACT_STATUS))
+			h & blockedContacts;
 		h & day;
 		h & map;
-		if (!h.hasFeature(Handler::Version::NO_RAW_POINTERS_IN_SERIALIZER))
-			saveCompatibilityRegisterMissingArtifacts();
 		h & players;
 		h & teams;
-		if (h.hasFeature(Handler::Version::NO_RAW_POINTERS_IN_SERIALIZER))
-			h & *heroesPool;
-		else
-			h & heroesPool;
+		h & *heroesPool;
 		h & globalEffects;
 		h & currentRumor;
 		h & campaign;
-		if (!h.hasFeature(Handler::Version::RANDOMIZATION_REWORK))
+
+		if(h.hasFeature(Handler::Version::GAME_REPLAY_RECORDING))
 		{
-			std::map<ArtifactID, int> allocatedArtifactsUnused;
-			h & allocatedArtifactsUnused;
+			// battles never survive a day boundary, but the counter must - a recorded
+			// BattleStart carries the ID the server had handed out when it was recorded
+			h & nextBattleID;
+			h & replayLog;
 		}
-		if (!h.hasFeature(Handler::Version::SERVER_STATISTICS))
-		{
-			StatisticDataSet statistic;
-			h & statistic;
-		}
+
+		// after the whole map is loaded - patches choose their battlefield from map layers of the game state
+		if(!h.saving)
+			calculateSpecialTerrain();
 
 		if(!h.saving && h.loadingGamestate)
 			restoreBonusSystemTree();
 	}
 
 private:
+	void setCampaign(std::shared_ptr<const Campaign> campaign);
+
 	// ----- initialization -----
 	void initNewGame(const IMapService * mapService, vstd::RNG & randomGenerator, bool allowSavingRandomMap, Load::ProgressAccumulator & progressTracking);
 	void initGlobalBonuses();
+	void initScriptVariables();
 	void initGrailPosition(vstd::RNG & randomGenerator);
 	void initRandomFactionsForPlayers(vstd::RNG & randomGenerator);
 	void initOwnedObjects();
 	void randomizeMapObjects(IGameRandomizer & gameRandomizer);
+	void rebuildObjectControlHistory();
 	void initPlayerStates();
 	void placeStartingHeroes(vstd::RNG & randomGenerator);
 	void placeStartingHero(const PlayerColor & playerColor, const HeroTypeID & heroTypeId, int3 townPos);
 	void removeHeroPlaceholders();
 	void initDifficulty();
+	void adjustObjectsToMapBounds();
 	void initHeroes(IGameRandomizer & gameRandomizer);
 	void placeHeroesInTowns();
+	/// heroes placed on water start in boat, must be called after heroes on town tiles are moved to town entrance
+	void initHeroBoats(IGameRandomizer & gameRandomizer);
 	void initFogOfWar();
 	void initStartingBonus(IGameRandomizer & gameRandomizer);
 	void initTowns(vstd::RNG & randomGenerator);
 	void initTownNames(vstd::RNG & randomGenerator);
 	void initMapObjects(IGameRandomizer & gameRandomizer);
 	void initVisitingAndGarrisonedHeroes();
+	/// Removes one-sided town-hero links, found in saves made before shared town entrances were fixed
+	void repairTownHeroLinks();
 	void initCampaign();
 
 	// ----- bonus system handling -----
@@ -236,6 +301,7 @@ private:
 	void buildBonusSystemTree();
 	void buildGlobalTeamPlayerTree();
 	void restoreBonusSystemTree();
+	void calculateSpecialTerrain();
 
 	// ---- misc helpers -----
 
@@ -246,7 +312,7 @@ private:
 	bool isHeroAllowedForPlayer(const HeroTypeID & hid, const PlayerColor & owner);
 
 	// ---- data -----
-	Services * services;
+	const Services * services;
 
 	/// Pointer to campaign state manager. Nullptr for single scenarios
 	std::unique_ptr<CGameStateCampaign> campaign;
@@ -255,5 +321,3 @@ private:
 	friend class CMapHandler;
 	friend class CGameHandler;
 };
-
-VCMI_LIB_NAMESPACE_END

@@ -11,8 +11,6 @@
 
 #include <condition_variable>
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class DLL_LINKAGE TerminationRequestedException : public std::exception
 {
 public:
@@ -25,7 +23,7 @@ public:
 	}
 };
 
-class DLL_LINKAGE InterruptionRequestedException : public std::exception
+class InterruptionRequestedException : public std::exception
 {
 public:
 	using exception::exception;
@@ -127,5 +125,3 @@ public:
 			throw TerminationRequestedException();
 	}
 };
-
-VCMI_LIB_NAMESPACE_END

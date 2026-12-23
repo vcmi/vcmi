@@ -13,6 +13,7 @@
 
 #include "CCastleEvent.h"
 #include "CMap.h"
+#include "HotaScriptConverter.h"
 #include "MapReaderH3M.h"
 #include "MapFormatSettings.h"
 
@@ -36,28 +37,25 @@
 #include "../mapObjectConstructors/CommonConstructors.h"
 #include "../mapObjects/CGCreature.h"
 #include "../mapObjects/CGResource.h"
-#include "../mapObjects/CQuest.h"
+#include "../mapObjects/Quest.h"
 #include "../mapObjects/MapObjects.h"
 #include "../mapObjects/ObjectTemplate.h"
 #include "../modding/ModScope.h"
 #include "../networkPacks/Component.h"
 #include "../networkPacks/ArtifactLocation.h"
-#include "../spells/CSpellHandler.h"
 #include "../texts/TextOperations.h"
+#include "../spells/CSpellHandler.h"
 #include "entities/hero/CHeroClass.h"
 #include "modding/CModHandler.h"
 #include "modding/ModDescription.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 CMapLoaderH3M::CMapLoaderH3M(const std::string & mapName, const std::string & modName, const std::string & encodingName, CInputStream * stream)
-	: map(nullptr)
-	, reader(new MapReaderH3M(stream))
-	, inputStream(stream)
+	: inputStream(stream)
 	, mapName(TextOperations::convertMapName(mapName))
 	, modName(modName)
 	, fileEncoding(encodingName)
 {
+	reader = std::make_unique<MapReaderH3M>(stream, this->mapName);
 }
 
 //must be instantiated in .cpp file for access to complete types of all member fields
@@ -65,21 +63,19 @@ CMapLoaderH3M::~CMapLoaderH3M() = default;
 
 std::unique_ptr<CMap> CMapLoaderH3M::loadMap(IGameInfoCallback * cb)
 {
-	// Init map object by parsing the input buffer
-	map = new CMap(cb);
-	mapHeader = std::unique_ptr<CMapHeader>(dynamic_cast<CMapHeader *>(map));
+	auto result = std::make_unique<CMap>(cb);
+	map = result.get();
+	mapHeader = result.get();
 	init();
-
-	return std::unique_ptr<CMap>(dynamic_cast<CMap *>(mapHeader.release()));
+	return result;
 }
 
 std::unique_ptr<CMapHeader> CMapLoaderH3M::loadMapHeader()
 {
-	// Read header
-	mapHeader = std::make_unique<CMapHeader>();
+	auto result = std::make_unique<CMapHeader>();
+	mapHeader = result.get();
 	readHeader();
-
-	return std::move(mapHeader);
+	return result;
 }
 
 void CMapLoaderH3M::init()
@@ -108,9 +104,23 @@ void CMapLoaderH3M::readHeader()
 	// Map version
 	mapHeader->version = static_cast<EMapFormat>(reader->readUInt32());
 
+	if (!LIBRARY->mapFormat->isSupported(mapHeader->version))
+		throw std::runtime_error("Map '" + mapName + "': Unsupported map format! Format ID " + std::to_string(static_cast<int>(mapHeader->version)));
+
 	if(mapHeader->version == EMapFormat::HOTA)
 	{
 		uint32_t hotaVersion = reader->readUInt32();
+
+		const JsonNode & hotaFormat = LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_HORN_OF_THE_ABYSS);
+
+		// hota mod versions that predate the maxVersion field are recognized by their own version instead
+		int maxSupportedVersion = hotaFormat["maxVersion"].isNull()
+			? (LIBRARY->modh->getModInfo("hota").getVersion() < CModVersion(1, 8, 0) ? 8 : 9)
+			: hotaFormat["maxVersion"].Integer();
+
+		if(hotaVersion > maxSupportedVersion)
+			throw std::runtime_error("Map '" + mapName + "': Unsupported HotA map format version " + std::to_string(hotaVersion));
+
 		features = MapFormatFeaturesH3M::find(mapHeader->version, hotaVersion);
 		reader->setFormatLevel(features);
 
@@ -138,16 +148,16 @@ void CMapLoaderH3M::readHeader()
 		if(features.levelHOTA2)
 		{
 			int32_t terrainTypesCount = reader->readUInt32();
-			assert(features.terrainsCount == terrainTypesCount);
 
 			if (features.terrainsCount != terrainTypesCount)
 				logGlobal->warn("Map '%s': Expected %d terrains, but %d found!", mapName, features.terrainsCount, terrainTypesCount);
+			assert(features.terrainsCount == terrainTypesCount);
 		}
 
 		if(features.levelHOTA5)
 		{
 			int32_t townTypesCount = reader->readUInt32();
-			int8_t allowedDifficultiesMask = reader->readInt8Checked(0, 31);
+			int8_t allowedDifficultiesMask = reader->readInt8Checked(1, 31);
 
 			// wrong assumption and this is not related to factions?
 			// assert(features.factionsCount == townTypesCount);
@@ -155,16 +165,14 @@ void CMapLoaderH3M::readHeader()
 			if (features.factionsCount != townTypesCount)
 				logGlobal->warn("Map '%s': Expected %d factions, but %d found!", mapName, features.factionsCount, townTypesCount);
 
-			if (allowedDifficultiesMask != 0 && allowedDifficultiesMask != 31) //TODO: recheck if 0 is possible
-				logGlobal->warn("Map '%s': List of allowed difficulties (%d) is not implemented!", mapName, static_cast<int>(allowedDifficultiesMask));
+			mapHeader->allowedDifficulties = MapDifficultySet(allowedDifficultiesMask);
 		}
 
 		if(features.levelHOTA7)
 		{
 			bool canHireDefeatedHeroes = reader->readBool();
-
-			if (!canHireDefeatedHeroes)
-				logGlobal->warn("Map '%s': Option to block hiring of defeated heroes is not implemented!", mapName);
+			if(map)
+				map->overrideGameSetting(EGameSettings::HEROES_HIRE_DEFEATED, JsonNode(canHireDefeatedHeroes));
 		}
 
 		if(features.levelHOTA8)
@@ -176,27 +184,24 @@ void CMapLoaderH3M::readHeader()
 
 		if(features.levelHOTA9)
 		{
-			int unknown = reader->readInt32();
-			if(unknown != 0)
-				logGlobal->warn("Map '%s': Unknown value in header was set to %d!", mapName, unknown);
-		}
+			// duplicates those script variables that are shared with the campaign, so that they can be read without loading the map
+			uint32_t sharedVariablesCount = reader->readUInt32();
 
-		if(features.levelHOTA9)
-		{
-			// MOD COMPATIBILITY TODO: should be moved to hota mod for future versions
-			if (LIBRARY->modh->getModInfo("hota").getVersion() < CModVersion(1,8,0))
-				throw std::runtime_error("Unsupported map format! Format ID " + std::to_string(static_cast<int>(mapHeader->version)));
-		}
+			for(uint32_t i = 0; i < sharedVariablesCount; ++i)
+			{
+				std::string variableName = readBasicString();
+				int32_t variableUnknownA = reader->readInt32(); // unique ID or initial value
+				uint8_t variableUnknownB = reader->readUInt8(); // one of the two campaign flags
 
+				logGlobal->warn("Map '%s': Variable '%s' (%d, %d) shared with campaign is not implemented!", mapName, variableName, variableUnknownA, static_cast<int>(variableUnknownB));
+			}
+		}
 	}
 	else
 	{
 		features = MapFormatFeaturesH3M::find(mapHeader->version, 0);
 		reader->setFormatLevel(features);
 	}
-
-	if (!LIBRARY->mapFormat->isSupported(mapHeader->version))
-		throw std::runtime_error("Unsupported map format! Format ID " + std::to_string(static_cast<int>(mapHeader->version)));
 
 	const MapIdentifiersH3M & identifierMapper = LIBRARY->mapFormat->getMapping(mapHeader->version);
 
@@ -234,19 +239,6 @@ void CMapLoaderH3M::readPlayerInfo()
 
 		playerInfo.canHumanPlay = reader->readBool();
 		playerInfo.canComputerPlay = reader->readBool();
-
-		// If nobody can play with this player - skip loading of these properties
-		if((!(playerInfo.canHumanPlay || playerInfo.canComputerPlay)))
-		{
-			if(features.levelROE)
-				reader->skipUnused(6);
-			if(features.levelAB)
-				reader->skipUnused(6);
-			if(features.levelSOD)
-				reader->skipUnused(1);
-			continue;
-		}
-
 		playerInfo.aiTactic = static_cast<EAiTactic>(reader->readInt8Checked(-1, 3));
 
 		if(features.levelSOD)
@@ -256,15 +248,25 @@ void CMapLoaderH3M::readPlayerInfo()
 
 		reader->readBitmaskFactions(allowedFactions, false);
 
-		playerInfo.isFactionRandom = reader->readBool();
-		const bool allFactionsAllowed = playerInfo.isFactionRandom && allowedFactions.size() == features.factionsCount;
+		uint8_t isFactionRandom = reader->readUInt8();
+		if (playerInfo.canAnyonePlay() && isFactionRandom > 1)
+			logGlobal->warn("Map '%s': Player %d has invalid 'is faction random' flag set to %d, treating as random.", mapName, i, static_cast<int>(isFactionRandom));
+		playerInfo.isFactionRandom = isFactionRandom > 0;
 
-		if(!allFactionsAllowed)
+		if (allowedFactions.size() * 2 >= features.factionsCount)
 		{
-			if (!allowedFactions.empty())
-				playerInfo.allowedFactions = allowedFactions;
-			else
+			// Map that allows most factions is assumed to ban the rest, so factions unknown to its format,
+			// such as ones from mods or from newer HotA versions, remain available
+			for (const auto & faction : reader->getFormatFactions())
+				if (!allowedFactions.count(faction))
+					playerInfo.allowedFactions.erase(faction);
+		}
+		else
+		{
+			if (playerInfo.canAnyonePlay() && allowedFactions.empty())
 				logGlobal->warn("Map '%s': Player %d has no allowed factions to play! Ignoring.", mapName, i);
+			else
+				playerInfo.allowedFactions = allowedFactions;
 		}
 
 		playerInfo.hasMainTown = reader->readBool();
@@ -294,7 +296,7 @@ void CMapLoaderH3M::readPlayerInfo()
 
 		if(features.levelAB)
 		{
-			reader->skipUnused(1); //TODO: check meaning?
+			reader->skipUnused(1); //Number of hero placeholders on map - unused
 			size_t heroCount = reader->readUInt32();
 			for(size_t pp = 0; pp < heroCount; ++pp)
 			{
@@ -314,7 +316,14 @@ void CMapLoaderH3M::readVictoryLossConditions()
 	mapHeader->victoryMessage.clear();
 	mapHeader->defeatMessage.clear();
 
-	auto vicCondition = static_cast<EVictoryConditionType>(reader->readInt8Checked(-1, 12));
+	auto vicCondition = static_cast<EVictoryConditionType>(reader->readInt8Strict(-1, 12));
+
+	// flags that can't be changed in map editor for some conditions
+	auto checkFixedFlag = [&](bool value, bool expected, const std::string & flagName)
+	{
+		if (value != expected)
+			logGlobal->warn("Map '%s': Victory condition %d has unexpected value of '%s' flag!", mapName, static_cast<int>(vicCondition), flagName);
+	};
 
 	EventCondition victoryCondition(EventCondition::STANDARD_WIN);
 	EventCondition defeatCondition(EventCondition::DAYS_WITHOUT_TOWN);
@@ -324,7 +333,6 @@ void CMapLoaderH3M::readVictoryLossConditions()
 	standardVictory.effect.type = EventEffect::VICTORY;
 	standardVictory.effect.toOtherMessage.appendTextID("core.genrltxt.5");
 	standardVictory.identifier = "standardVictory";
-	standardVictory.description.clear(); // TODO: display in quest window
 	standardVictory.onFulfill.appendTextID("core.genrltxt.659");
 	standardVictory.trigger = EventExpression(victoryCondition);
 
@@ -332,7 +340,6 @@ void CMapLoaderH3M::readVictoryLossConditions()
 	standardDefeat.effect.type = EventEffect::DEFEAT;
 	standardDefeat.effect.toOtherMessage.appendTextID("core.genrltxt.8");
 	standardDefeat.identifier = "standardDefeat";
-	standardDefeat.description.clear(); // TODO: display in quest window
 	standardDefeat.onFulfill.appendTextID("core.genrltxt.7");
 	standardDefeat.trigger = EventExpression(defeatCondition);
 
@@ -349,7 +356,6 @@ void CMapLoaderH3M::readVictoryLossConditions()
 		TriggeredEvent specialVictory;
 		specialVictory.effect.type = EventEffect::VICTORY;
 		specialVictory.identifier = "specialVictory";
-		specialVictory.description.clear(); // TODO: display in quest window
 
 		mapHeader->victoryIconIndex = static_cast<ui16>(vicCondition);
 
@@ -360,7 +366,7 @@ void CMapLoaderH3M::readVictoryLossConditions()
 		{
 			case EVictoryConditionType::ARTIFACT:
 			{
-				assert(allowNormalVictory == true); // not selectable in editor
+				checkFixedFlag(allowNormalVictory, true, "allowNormalVictory");
 				EventCondition cond(EventCondition::HAVE_ARTIFACT);
 				cond.objectType = reader->readArtifact();
 
@@ -399,7 +405,7 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			}
 			case EVictoryConditionType::BUILDCITY:
 			{
-				assert(appliesToAI == true); // not selectable in editor
+				checkFixedFlag(appliesToAI, true, "appliesToAI");
 				EventExpression::OperatorAll oper;
 				EventCondition cond(EventCondition::HAVE_BUILDING);
 				cond.position = reader->readInt3();
@@ -417,8 +423,8 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			}
 			case EVictoryConditionType::BUILDGRAIL:
 			{
-				assert(allowNormalVictory == true); // not selectable in editor
-				assert(appliesToAI == true); // not selectable in editor
+				checkFixedFlag(allowNormalVictory, true, "allowNormalVictory");
+				checkFixedFlag(appliesToAI, true, "appliesToAI");
 				EventCondition cond(EventCondition::HAVE_BUILDING);
 				cond.objectType = BuildingID(BuildingID::GRAIL);
 				cond.position = reader->readInt3();
@@ -435,9 +441,9 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			case EVictoryConditionType::BEATHERO:
 			{
 				if (!allowNormalVictory)
-					logGlobal->debug("Map %s: Has 'beat hero' as victory condition, but 'allow normal victory' not set. Ignoring", mapName);
+					logGlobal->debug("Map '%s': Has 'beat hero' as victory condition, but 'allow normal victory' not set. Ignoring", mapName);
 				allowNormalVictory = true; // H3 behavior
-				assert(appliesToAI == false); // not selectable in editor
+				checkFixedFlag(appliesToAI, false, "appliesToAI");
 				EventCondition cond(EventCondition::DESTROY);
 				cond.objectType = MapObjectID(MapObjectID::HERO);
 				cond.position = reader->readInt3();
@@ -451,7 +457,7 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			}
 			case EVictoryConditionType::CAPTURECITY:
 			{
-				EventCondition cond(EventCondition::CONTROL);
+				EventCondition cond(EventCondition::CONTROL_CURRENT);
 				cond.objectType = MapObjectID(MapObjectID::TOWN);
 				cond.position = reader->readInt3();
 
@@ -464,7 +470,7 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			}
 			case EVictoryConditionType::BEATMONSTER:
 			{
-				assert(appliesToAI == true); // not selectable in editor
+				checkFixedFlag(appliesToAI, true, "appliesToAI");
 				EventCondition cond(EventCondition::DESTROY);
 				cond.objectType = MapObjectID(MapObjectID::MONSTER);
 				cond.position = reader->readInt3();
@@ -479,8 +485,8 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			case EVictoryConditionType::TAKEDWELLINGS:
 			{
 				EventExpression::OperatorAll oper;
-				oper.expressions.emplace_back(EventCondition(EventCondition::CONTROL, 0, Obj(Obj::CREATURE_GENERATOR1)));
-				oper.expressions.emplace_back(EventCondition(EventCondition::CONTROL, 0, Obj(Obj::CREATURE_GENERATOR4)));
+				oper.expressions.emplace_back(EventCondition(EventCondition::CONTROL_CURRENT, 0, Obj(Obj::CREATURE_GENERATOR1)));
+				oper.expressions.emplace_back(EventCondition(EventCondition::CONTROL_CURRENT, 0, Obj(Obj::CREATURE_GENERATOR4)));
 
 				specialVictory.effect.toOtherMessage.appendTextID("core.genrltxt.289");
 				specialVictory.onFulfill.appendTextID("core.genrltxt.288");
@@ -491,7 +497,7 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			}
 			case EVictoryConditionType::TAKEMINES:
 			{
-				EventCondition cond(EventCondition::CONTROL);
+				EventCondition cond(EventCondition::CONTROL_CURRENT);
 				cond.objectType = MapObjectID(MapObjectID::MINE);
 
 				specialVictory.effect.toOtherMessage.appendTextID("core.genrltxt.291");
@@ -503,7 +509,7 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			}
 			case EVictoryConditionType::TRANSPORTITEM:
 			{
-				assert(allowNormalVictory == true); // not selectable in editor
+				checkFixedFlag(allowNormalVictory, true, "allowNormalVictory");
 				EventCondition cond(EventCondition::TRANSPORT);
 				cond.objectType = reader->readArtifact8();
 				cond.position = reader->readInt3();
@@ -517,7 +523,7 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			}
 			case EVictoryConditionType::HOTA_ELIMINATE_ALL_MONSTERS:
 			{
-				assert(appliesToAI == false); // not selectable in editor
+				checkFixedFlag(appliesToAI, false, "appliesToAI");
 				EventCondition cond(EventCondition::DESTROY);
 				cond.objectType = MapObjectID(MapObjectID::MONSTER);
 
@@ -531,7 +537,7 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			}
 			case EVictoryConditionType::HOTA_SURVIVE_FOR_DAYS:
 			{
-				assert(appliesToAI == false); // not selectable in editor
+				checkFixedFlag(appliesToAI, false, "appliesToAI");
 				EventCondition cond(EventCondition::DAYS_PASSED);
 				cond.value = reader->readUInt32();
 
@@ -549,7 +555,7 @@ void CMapLoaderH3M::readVictoryLossConditions()
 
 		if(allowNormalVictory)
 		{
-			size_t playersOnMap = boost::range::count_if(
+			size_t playersOnMap = std::ranges::count_if(
 				mapHeader->players,
 				[](const PlayerInfo & info)
 				{
@@ -559,7 +565,7 @@ void CMapLoaderH3M::readVictoryLossConditions()
 
 			if(playersOnMap == 1)
 			{
-				logGlobal->warn("Map %s: Only one player exists, but normal victory allowed!", mapName);
+				logGlobal->warn("Map '%s': Only one player exists, but normal victory allowed!", mapName);
 				allowNormalVictory = false; // makes sense? Not much. Works as H3? Yes!
 			}
 		}
@@ -586,7 +592,7 @@ void CMapLoaderH3M::readVictoryLossConditions()
 	}
 
 	// Read loss conditions
-	auto lossCond = static_cast<ELossConditionType>(reader->readInt8Checked(-1, 2));
+	auto lossCond = static_cast<ELossConditionType>(reader->readInt8Strict(-1, 2));
 	if(lossCond == ELossConditionType::LOSSSTANDARD)
 	{
 		mapHeader->defeatIconIndex = 3;
@@ -598,7 +604,6 @@ void CMapLoaderH3M::readVictoryLossConditions()
 		specialDefeat.effect.type = EventEffect::DEFEAT;
 		specialDefeat.effect.toOtherMessage.appendTextID("core.genrltxt.5");
 		specialDefeat.identifier = "specialDefeat";
-		specialDefeat.description.clear(); // TODO: display in quest window
 
 		mapHeader->defeatIconIndex = static_cast<ui16>(lossCond);
 
@@ -734,23 +739,40 @@ void CMapLoaderH3M::readMapOptions()
 
 	if(features.levelHOTA1)
 	{
-		int32_t combinedArtifactsCount = reader->readInt32();
-		int32_t combinedArtifactsBytes = (combinedArtifactsCount + 7) / 8;
+		// bit N refers to N-th combined artifact of the map format, in order of artifact identifiers
+		std::vector<ArtifactID> combinedArtifacts;
+		for(int32_t i = 0; i < features.artifactsCount; ++i)
+		{
+			ArtifactID artifact = reader->toArtifact(i);
+			// artifacts of the format may be missing if the mod that provides them is not active
+			if(artifact.hasValue() && artifact.getNum() < LIBRARY->arth->size() && artifact.toArtifact()->isCombined())
+				combinedArtifacts.push_back(artifact);
+		}
 
-		for (int i = 0; i < combinedArtifactsBytes; ++i)
+		int32_t combinedArtifactsCount = reader->readInt32();
+		if(combinedArtifactsCount != combinedArtifacts.size())
+			logGlobal->warn("Map '%s': Expected %d combined artifacts, but %d found!", mapName, combinedArtifacts.size(), combinedArtifactsCount);
+
+		JsonNode disabledCombinations;
+		for(int32_t i = 0; i < (combinedArtifactsCount + 7) / 8; ++i)
 		{
 			uint8_t mask = reader->readUInt8();
-			if (mask != 0)
-				logGlobal->warn("Map '%s': Option to ban specific combined artifacts is not implemented!", mapName);
+			for(int32_t bit = 0; bit < 8; ++bit)
+			{
+				size_t index = i * 8 + bit;
+				if((mask & (1 << bit)) && index < combinedArtifacts.size())
+					disabledCombinations.Vector().emplace_back(combinedArtifacts[index].toArtifact()->getJsonKey());
+			}
 		}
+
+		if(!disabledCombinations.Vector().empty())
+			map->overrideGameSetting(EGameSettings::ARTIFACTS_DISABLED_COMBINATIONS, disabledCombinations);
 	}
 
 	if(features.levelHOTA3)
 	{
-		//TODO: HotA
-		int32_t roundLimit = reader->readInt32();
-		if(roundLimit != -1)
-			logGlobal->warn("Map '%s': roundLimit of %d is not implemented!", mapName, roundLimit);
+		const int32_t roundLimit = reader->readInt32();
+		map->overrideGameSetting(EGameSettings::COMBAT_MAX_ROUNDS, JsonNode(roundLimit));
 	}
 
 	if(features.levelHOTA5)
@@ -777,690 +799,10 @@ void CMapLoaderH3M::readHotaScripts()
 	if(!eventsSystemActive)
 		return;
 
-	const auto & loadEventList = [this](const std::string & eventType) -> void
-	{
-		int eventsCount = reader->readInt32();
-		for(int i = 0; i < eventsCount; ++i)
-		{
-			int eventID = reader->readInt32();
-			readHotaScriptActions();
-			std::string eventName = reader->readBaseString();
-			logGlobal->warn("Map %s: Event %s (%d), type %d is not implemented!", mapName, eventName, eventID, eventType);
-		}
-	};
+	scriptConverter = std::make_unique<HotaScriptConverter>(*reader, mapName,
+		[this](const TextIdentifier & identifier){ return readLocalizedString(identifier); });
 
-	const auto & loadEventMap = [this]() -> void
-	{
-		int mappingSize = reader->readInt32();
-		for(int i = 0; i < mappingSize; ++i)
-			reader->readInt32(); // UID of event
-	};
-
-	loadEventList("hero event");
-	loadEventList("player event");
-	loadEventList("town event");
-	loadEventList("quest event");
-
-	int nextVariableID = reader->readInt32();
-	int nextHeroEventID = reader->readInt32();
-	int nextPlayerEventID = reader->readInt32();
-	int nextTownEventID = reader->readInt32();
-	int nextQuestEventID = reader->readInt32();
-	logGlobal->trace("Map %s: Next event ID's: %d, %d, %d, %d, %d", mapName, nextVariableID, nextHeroEventID, nextPlayerEventID, nextTownEventID, nextQuestEventID);
-
-	int variablesCount = reader->readInt32();
-	for(int i = 0; i < variablesCount; ++i)
-	{
-		int32_t uniqueID = reader->readInt32(); // 1... - unique index?
-		std::string variableID = reader->readBaseString();
-		bool unkPropA = reader->readBool(); // save in campaign?
-		bool unkPropB = reader->readBool(); // import from prev map?
-		int32_t initialValue = reader->readInt32();
-		logGlobal->warn("Map %s: Variable %s (%d), initial value %d, flags %d/%d is not implemented", mapName, variableID, uniqueID, initialValue, unkPropA, unkPropB);
-	}
-
-	loadEventMap(); // hero event
-	loadEventMap(); // player event
-	loadEventMap(); // town event
-	loadEventMap(); // quest event
-	loadEventMap(); // variable
-}
-
-void CMapLoaderH3M::readHotaScriptActions()
-{
-	enum class HotaScriptActions : int32_t
-	{
-		// NOOP = 0? Unused?
-		CONDITIONAL_CHAIN = 1,
-		SET_VARIABLE_CONDITIONAL = 2,
-		MODIFY_VARIABLE = 3,
-		RESOURCES = 4,
-		REMOVE_CURRENT_OBJECT_OR_FINISH_QUEST = 5, // shared ID ???
-		SHOW_REWARDS_MESSAGE = 6,
-		QUEST_ACTION = 7,
-		CREATURES = 8,
-		ARTIFACT = 9,
-		CONSTRUCT_BUILDING = 10,
-		SET_QUEST_HINT = 11,
-		SHOW_QUESTION = 12,
-		CONDITIONAL = 13,
-		CREATURES_TO_HIRE = 14,
-		SPELL = 15,
-		EXPERIENCE = 16,
-		SPELL_POINTS = 17,
-		MOVEMENT_POINTS = 18,
-		PRIMARY_SKILL = 19,
-		SECONDARY_SKILL = 20,
-		LUCK = 21,
-		MORALE = 22,
-		START_COMBAT = 23,
-		EXECUTE_EVENT = 24,
-		WAR_MACHINE = 25,
-		SPELLBOOK = 26,
-		DISABLE_EVENT = 27,
-		LOOP_FOR = 28,
-		SHOW_MESSAGE = 29
-	};
-
-	int unk2 = reader->readInt32(); // event type?
-	int unk3 = reader->readInt8();
-	assert(unk2 == 1);
-	assert(unk3 == 0);
-	logGlobal->warn("Map %s: HotA Script action - unkown values %d/%d", mapName, unk2, unk3);
-
-	int actionsCount = reader->readInt32();
-	for(int j = 0; j < actionsCount; ++j)
-	{
-		HotaScriptActions actionType = static_cast<HotaScriptActions>(reader->readInt32());
-
-		switch(actionType)
-		{
-			case HotaScriptActions::SHOW_MESSAGE:
-			{
-				std::string textID = readBasicString();
-				int32_t numberOfImages = reader->readInt32();
-				for (int i = 0; i < numberOfImages;++i)
-				{
-					int32_t imageType = reader->readInt32(); // e.g. Creatures
-					int32_t imageSubtype = reader->readInt32(); // e.g. Archers
-					readHotaScriptExpression(); // e.g. 10 Archers
-					logGlobal->warn("Map %s: HotA Script action - SHOW_MESSAGE: type %d/%d", mapName, imageType, imageSubtype);
-				}
-				logGlobal->warn("Map %s: HotA Script action - SHOW_MESSAGE: message %s, %d images", mapName, textID, numberOfImages);
-				break;
-			}
-			case HotaScriptActions::SHOW_REWARDS_MESSAGE:
-			{
-				std::string textID = readBasicString();
-				readHotaScriptActions();
-				logGlobal->warn("Map %s: HotA Script action - SHOW_REWARDS_MESSAGE: message %s", mapName, textID);
-				break;
-			}
-			case HotaScriptActions::REMOVE_CURRENT_OBJECT_OR_FINISH_QUEST:
-			{
-				logGlobal->warn("Map %s: HotA Script action - REMOVE_CURRENT_OBJECT_OR_FINISH_QUEST", mapName);
-				break; // no-op
-			}
-			case HotaScriptActions::DISABLE_EVENT:
-			{
-				logGlobal->warn("Map %s: HotA Script action - DISABLE_EVENT", mapName);
-				break; // no-op
-			}
-			case HotaScriptActions::QUEST_ACTION:
-			{
-				readHotaScriptCondition();
-				std::string proposalTextID = readBasicString();
-				std::string progressionTextID = readBasicString();
-				std::string completionTextID = readBasicString();
-				std::string hintTextID = readBasicString();
-				readHotaScriptActions();
-				bool unk5 = reader->readBool(); // ???
-				assert(unk5 == 1);
-				logGlobal->warn("Map %s: HotA Script action - QUEST_ACTION: '%s' / '%s' / '%s' / '%s', unknown: %d", mapName, proposalTextID, progressionTextID, completionTextID, hintTextID, unk5);
-				break;
-			}
-			case HotaScriptActions::CONDITIONAL:
-			{
-				readHotaScriptCondition();
-				readHotaScriptActions();
-				readHotaScriptActions();
-				logGlobal->warn("Map %s: HotA Script action - CONDITIONAL", mapName);
-				break;
-			}
-
-			case HotaScriptActions::LOOP_FOR:
-			{
-				readHotaScriptActions(); // loop body
-				readHotaScriptExpression(); // initial value
-				readHotaScriptExpression(); // final value
-				int variableID = reader->readInt32();
-				logGlobal->warn("Map %s: HotA Script action - LOOP_FOR: variable ID %d", mapName, variableID);
-				break;
-			}
-
-			case HotaScriptActions::SET_QUEST_HINT:
-			{
-				std::string messageTextID = readBasicString();
-				int32_t numberOfImages = reader->readInt32();
-				for (int i = 0; i < numberOfImages;++i)
-				{
-					int32_t imageType = reader->readInt32(); // e.g. Creatures
-					int32_t imageSubtype = reader->readInt32(); // e.g. Archers
-					readHotaScriptExpression(); // e.g. 10 Archers
-					logGlobal->warn("Map %s: HotA Script action - SET_QUEST_HINT: type %d/%d", mapName, imageType, imageSubtype);
-				}
-				bool showInLog = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - SET_QUEST_HINT: '%s', %d images, show in log: %d", mapName, messageTextID, numberOfImages, showInLog);
-				break;
-			}
-
-			case HotaScriptActions::SHOW_QUESTION:
-			{
-				// 0 = no images
-				// 1 = no exit
-				// 2 = can exit?
-				// 3 = specify images
-				int imageShowType = reader->readInt8();
-				std::string messageTextID = readBasicString();
-				readHotaScriptActions();
-				readHotaScriptActions();
-
-				if (imageShowType == 2)
-					readHotaScriptActions();
-
-				int numberOfImages = 2;
-				if (imageShowType == 0 || imageShowType == 3)
-					numberOfImages = reader->readInt32();
-
-				for (int i = 0; i < numberOfImages; ++i)
-				{
-					int32_t imageType = reader->readInt32(); // e.g. Creatures
-					int32_t imageSubtype = reader->readInt32(); // e.g. Archers
-					readHotaScriptExpression(); // e.g. 10 Archers
-					logGlobal->warn("Map %s: HotA Script action - SHOW_QUESTION: type %d/%d", mapName, imageType, imageSubtype);
-				}
-
-				if (imageShowType == 1 || imageShowType == 2)
-				{
-					bool showOrBetweenImages = reader->readBool();
-					int32_t unknown = reader->readInt32();
-					logGlobal->warn("Map %s: HotA Script action - SHOW_QUESTION: show OR: %d, unknown: %d", mapName, showOrBetweenImages, unknown);
-				}
-				logGlobal->warn("Map %s: HotA Script action - SHOW_QUESTION: '%s', mode: %d, images: %d", mapName, messageTextID, imageShowType, numberOfImages);
-				break;
-			}
-			case HotaScriptActions::ARTIFACT:
-			{
-				bool takeArtifact = reader->readBool();
-				ArtifactID artifact = reader->readArtifact32();
-				SpellID scrollSpellID = reader->readSpell32();
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - ARTIFACT: art %d, spell %d, take: %d, show message: %d", mapName, artifact.getNum(), scrollSpellID.getNum(), takeArtifact, showMessage);
-				break;
-			}
-			case HotaScriptActions::WAR_MACHINE:
-			{
-				bool takeMachine = reader->readBool();
-				ArtifactID machine = reader->readArtifact32();
-				reader->skipUnused(4); // garbage?
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - WAR_MACHINE: art %d, take: %d, show message: %d", mapName, machine.getNum(), takeMachine, showMessage);
-				break;
-			}
-			case HotaScriptActions::SPELL:
-			{
-				SpellID spellID = reader->readSpell32();
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - SPELL: spell %d, show message: %d", mapName, spellID.getNum(), showMessage);
-				break;
-			}
-			case HotaScriptActions::SPELLBOOK:
-			{
-				bool takeSpellbook = reader->readBool();
-				reader->skipUnused(8); // garbage?
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - SPELLBOOK: take: %d, show message: %d", mapName, takeSpellbook, showMessage);
-				break;
-			}
-			case HotaScriptActions::CREATURES:
-			{
-				bool takeCreatures = reader->readBool();
-				CreatureID creature = reader->readCreature32();
-				readHotaScriptExpression();
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - CREATURES: creature %d, take creatures: %d, show message: %d", mapName, creature.getNum(), takeCreatures, showMessage);
-				break;
-			}
-			case HotaScriptActions::START_COMBAT:
-			{
-				for(int i = 0; i < 7; ++i)
-				{
-					readHotaScriptExpression();
-					CreatureID creature = reader->readCreature32();
-					logGlobal->warn("Map %s: HotA Script action - START_COMBAT, unit %d", mapName, creature.getNum());
-				}
-				logGlobal->warn("Map %s: HotA Script action - START_COMBAT done", mapName);
-				break;
-			}
-			case HotaScriptActions::SECONDARY_SKILL:
-			{
-				int masteryLevel = reader->readInt32(); // 1..3
-				SecondarySkill skill = reader->readSkill32();
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - SECONDARY_SKILL %d mastery %d, show message %d", mapName, skill.getNum(), masteryLevel, showMessage);
-				break;
-			}
-			case HotaScriptActions::MORALE:
-			{
-				int amount = reader->readInt32(); // -3..3
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - MORALE amount: %d, show message: %d", mapName, amount, showMessage);
-				break;
-			}
-			case HotaScriptActions::LUCK:
-			{
-				int amount = reader->readInt32(); // -3..3
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - LUCK amount: %d, show message: %d", mapName, amount, showMessage);
-				break;
-			}
-			case HotaScriptActions::EXPERIENCE:
-			{
-				readHotaScriptExpression();
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - EXPERIENCE show message: %d", mapName, showMessage);
-				break;
-			}
-			case HotaScriptActions::SPELL_POINTS:
-			{
-				readHotaScriptExpression();
-				int mode = reader->readInt32();
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - SPELL_POINTS mode: %d, show message: %d", mapName, mode, showMessage);
-				break;
-			}
-			case HotaScriptActions::CREATURES_TO_HIRE:
-			{
-				int dwelling = reader->readInt32(); // 0-based
-				readHotaScriptExpression(); // amount
-				int unknown = reader->readInt32(); // factory 8th dwelling?
-				bool showMessage = reader->readBool();
-				assert(unknown == -1);
-				logGlobal->warn("Map %s: HotA Script action - CREATURES_TO_HIRE dwelling: %d, unknown: %d, show message: %d", mapName, dwelling, unknown, showMessage);
-				break;
-			}
-			case HotaScriptActions::CONSTRUCT_BUILDING:
-			{
-				BuildingID buildingID = reader->readBuilding32(std::nullopt);
-				int unknownA = reader->readInt16(); // faction ID?
-				int unknownB = reader->readInt16(); // faction building ID?
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - CONSTRUCT_BUILDING, building %d, unknown %d / %d, show message %d", mapName, buildingID.getNum(), unknownA, unknownB, showMessage);
-				break;
-			}
-			case HotaScriptActions::EXECUTE_EVENT:
-			{
-				int eventType = reader->readInt32();
-				int eventID = reader->readInt32();
-				logGlobal->warn("Map %s: HotA Script action - EXECUTE_EVENT event type %d, event ID %d", mapName, eventType, eventID);
-				break;
-			}
-			case HotaScriptActions::MOVEMENT_POINTS:
-			{
-				readHotaScriptExpression();
-				int mode = reader->readInt32();
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - MOVEMENT_POINTS mode %d, show message %d", mapName, mode, showMessage);
-				break;
-			}
-			case HotaScriptActions::RESOURCES:
-			{
-				int mode = reader->readInt8();
-				for(int i = 0; i < 7; ++i)
-					readHotaScriptExpression();
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - RESOURCES mode %d, show message %d", mapName, mode, showMessage);
-				break;
-			}
-			case HotaScriptActions::PRIMARY_SKILL:
-			{
-				readHotaScriptExpression();
-				PrimarySkill skillToGive(reader->readInt32());
-				bool showMessage = reader->readBool();
-				logGlobal->warn("Map %s: HotA Script action - PRIMARY_SKILL skill %d, show message %d", mapName, skillToGive.getNum(), showMessage);
-				break;
-			}
-			case HotaScriptActions::MODIFY_VARIABLE:
-			{
-				int variableID = reader->readInt32();
-				int mode = reader->readInt8(); // 0 = add, 1 = substract, 2 = set
-				readHotaScriptExpressionInternal(); // new value
-				logGlobal->warn("Map %s: HotA Script action - MODIFY_VARIABLE variable ID %d, mode %d", mapName, variableID, mode);
-				break;
-			}
-			case HotaScriptActions::SET_VARIABLE_CONDITIONAL:
-			{
-				int variableID = reader->readInt32();
-				readHotaScriptCondition();
-				readHotaScriptExpression();
-				readHotaScriptExpression();
-				logGlobal->warn("Map %s: HotA Script action - SET_VARIABLE_CONDITIONAL variable ID %d", mapName, variableID);
-				break;
-			}
-			case HotaScriptActions::CONDITIONAL_CHAIN:
-			{
-				for(;;)
-				{
-					readHotaScriptCondition();
-					readHotaScriptActions();
-
-					int unknown = reader->readBool();
-					int unknown2 = reader->readInt32();
-					assert(unknown == 1);
-					assert(unknown2 == 1 || unknown2 == 0);
-					logGlobal->warn("Map %s: HotA Script action - CONDITIONAL_CHAIN block, unknown %d/%d", mapName, unknown, unknown2);
-					if(unknown2 == 0)
-						break;
-				}
-				int unknown3 = reader->readInt32();
-				logGlobal->warn("Map %s: HotA Script action - CONDITIONAL_CHAIN end, unknown %d", mapName, unknown3);
-				break;
-			}
-			default:
-				throw std::runtime_error("Unknown event action code:" + std::to_string(static_cast<int>(actionType)));
-		}
-	}
-}
-
-void CMapLoaderH3M::readHotaScriptCondition()
-{
-	bool unknown = reader->readBool();
-	assert(unknown == true);
-	logGlobal->warn("Map %s: HotA Script condition - unknown value %d", mapName, unknown);
-	readHotaScriptConditionInternal();
-}
-
-void CMapLoaderH3M::readHotaScriptConditionInternal()
-{
-	enum class HotaScriptCondition : int32_t
-	{
-		CONSTANT = 0,
-		ALL_OF = 1, // and
-		ANY_OF = 2, // or
-		LESSER = 3,
-		GREATER = 4,
-		EQUAL = 5,
-		NOT = 6,
-		HAS_ARTIFACT = 7,
-		GREATER_OR_EQUAL = 8,
-		LESSER_OR_EQUAL = 9,
-		NOT_EQUAL = 10,
-		CURRENT_PLAYER = 11,
-		HERO_OWNER = 12,
-		// ??? = 13 unused or missing?
-		PLAYER_DEFEATED_MONSTER = 14,
-		PLAYER_DEFEATED_HERO = 15,
-		HERO_SECONDARY_SKILL = 16,
-		PLAYER_DEFEATED = 17,
-		PLAYER_OWNS_TOWN = 18,
-		PLAYER_IS_HUMAN = 19,
-		PLAYER_STARTING_FACTION = 20,
-		TOWN_IS_NEUTRAL = 21
-	};
-
-	HotaScriptCondition conditionCode = static_cast<HotaScriptCondition>(reader->readInt32());
-	switch(conditionCode)
-	{
-		case HotaScriptCondition::CONSTANT:
-		{
-			bool value = reader->readBool();
-			logGlobal->warn("Map %s: HotA Script condition - CONSTANT %d", mapName, value);
-			break;
-		}
-		case HotaScriptCondition::ANY_OF:
-		case HotaScriptCondition::ALL_OF:
-		{
-			int argumentsCount = reader->readInt32();
-			for(int i = 0; i < argumentsCount; ++i)
-				readHotaScriptConditionInternal();
-			logGlobal->warn("Map %s: HotA Script condition - ANY_OF/ALL_OF, %d arguments", mapName, argumentsCount);
-			break;
-		}
-		case HotaScriptCondition::LESSER_OR_EQUAL:
-		case HotaScriptCondition::NOT_EQUAL:
-		case HotaScriptCondition::GREATER_OR_EQUAL:
-		case HotaScriptCondition::LESSER:
-		case HotaScriptCondition::EQUAL:
-		case HotaScriptCondition::GREATER:
-		{
-			readHotaScriptExpression();
-			readHotaScriptExpression();
-			logGlobal->warn("Map %s: HotA Script condition - (comparison check)", mapName);
-			break;
-		}
-		case HotaScriptCondition::NOT:
-		{
-			readHotaScriptCondition();
-			logGlobal->warn("Map %s: HotA Script condition - NOT", mapName);
-			break;
-		}
-		case HotaScriptCondition::HAS_ARTIFACT:
-		{
-			ArtifactID artifact = reader->readArtifact32();
-			SpellID scrollSpellID = reader->readSpell32();
-			logGlobal->warn("Map %s: HotA Script condition - HAS_ARTIFACT, %d artifact, %d scroll spell", mapName, artifact.getNum(), scrollSpellID.getNum());
-			break;
-		}
-		case HotaScriptCondition::CURRENT_PLAYER:
-		{
-			PlayerColor expectedPlayer = reader->readPlayer32();
-			logGlobal->warn("Map %s: HotA Script condition - CURRENT_PLAYER, %d player", mapName, expectedPlayer.getNum());
-			break;
-		}
-		case HotaScriptCondition::HERO_OWNER:
-		{
-			HeroTypeID expectedHero = reader->readHero32();
-			PlayerColor expectedPlayer = reader->readPlayer32(); // -2 = current hero, -1 = current player
-			logGlobal->warn("Map %s: HotA Script condition - HERO_OWNER $d hero, %d player", mapName, expectedHero.getNum(), expectedPlayer.getNum());
-			break;
-		}
-		case HotaScriptCondition::HERO_SECONDARY_SKILL:
-		{
-			SecondarySkill expectedSkill = reader->readSkill32();
-			int32_t expectedMastery = reader->readInt32();
-			logGlobal->warn("Map %s: HotA Script condition - HERO_SECONDARY_SKILL, expectec %d skill with $d mastery", mapName, expectedSkill.getNum(), expectedMastery);
-			break;
-		}
-		case HotaScriptCondition::TOWN_IS_NEUTRAL:
-		{
-			logGlobal->warn("Map %s: HotA Script condition - TOWN_IS_NEUTRAL", mapName);
-			break;
-		}
-		case HotaScriptCondition::PLAYER_DEFEATED:
-		{
-			PlayerColor expectedPlayer = reader->readPlayer32();
-			logGlobal->warn("Map %s: HotA Script condition - PLAYER_DEFEATED, %d player", mapName, expectedPlayer.getNum());
-			break;
-		}
-		case HotaScriptCondition::PLAYER_IS_HUMAN:
-		{
-			PlayerColor expectedPlayer = reader->readPlayer32(); // -1 = current player
-			logGlobal->warn("Map %s: HotA Script condition - PLAYER_IS_HUMAN, %d player", mapName, expectedPlayer.getNum());
-			break;
-		}
-		case HotaScriptCondition::PLAYER_STARTING_FACTION:
-		{
-			PlayerColor expectedPlayer = reader->readPlayer32(); // -1 = current player
-			FactionID expectedFaction = reader->readFaction32();
-			logGlobal->warn("Map %s: HotA Script condition - PLAYER_STARTING_FACTION, %d player %d faction", mapName, expectedPlayer.getNum(), expectedFaction.getNum());
-			break;
-		}
-		case HotaScriptCondition::PLAYER_DEFEATED_MONSTER:
-		{
-			PlayerColor expectedPlayer = reader->readPlayer32(); // -1 = current player
-			int32_t targetObjectID = reader->readInt32(); // Quest identifier?
-			logGlobal->warn("Map %s: HotA Script condition - PLAYER_DEFEATED_MONSTER, %d player %d object ID", mapName, expectedPlayer.getNum(), targetObjectID);
-			break;
-		}
-		case HotaScriptCondition::PLAYER_DEFEATED_HERO:
-		{
-			PlayerColor expectedPlayer = reader->readPlayer32(); // -1 = current player
-			int32_t targetObjectID = reader->readInt32(); // Quest identifier? Hero tyoe ID? Garbage???
-			logGlobal->warn("Map %s: HotA Script condition - PLAYER_DEFEATED_HERO, %d player %d object ID", mapName, expectedPlayer.getNum(), targetObjectID);
-			break;
-		}
-		case HotaScriptCondition::PLAYER_OWNS_TOWN:
-		{
-			PlayerColor expectedPlayer = reader->readPlayer32(); // -1 = current player
-			int32_t targetObjectID = reader->readInt32(); // Quest identifier?
-			logGlobal->warn("Map %s: HotA Script condition - PLAYER_OWNS_TOWN, %d player %d object ID", mapName, expectedPlayer.getNum(), targetObjectID);
-			break;
-		}
-		default:
-			throw std::runtime_error("Unknown event condition code:" + std::to_string(static_cast<int>(conditionCode)));
-	}
-}
-
-void CMapLoaderH3M::readHotaScriptExpression()
-{
-	bool isExpression = reader->readBool();
-
-	if(!isExpression)
-	{
-		int rawValue = reader->readInt32();
-		logGlobal->warn("Map %s: HotA Script expression - RAW VALUE, %d value", mapName, rawValue);
-		return;
-	}
-
-	readHotaScriptExpressionInternal();
-}
-
-void CMapLoaderH3M::readHotaScriptExpressionInternal()
-{
-	enum class HotaScriptExpression : int32_t
-	{
-		INTEGER_VALUE = 0,
-		VARIABLE_VALUE = 1,
-		NEGATE = 2,
-		ADD = 3,
-		SUBSTRACT = 4,
-		RESOURCE = 5,
-		MULTIPLY = 6,
-		DIVIDE = 7,
-		REMAINDER = 8,
-		CREATURE_COUNT_IN_ARMY = 9,
-		CURRENT_DIFFICULTY = 10,
-		COMPARE_DIFFICULTY = 11,
-		CURRENT_DATE = 12,
-		HERO_EXPERIENCE = 13,
-		HERO_LEVEL = 14,
-		HERO_PRIMARY_SKILL = 15,
-		RANDOM_NUMBER = 16,
-		HERO_OWNED_ARTIFACTS = 17,
-	};
-
-	int unknown = reader->readBool();
-	assert(unknown==true);
-	logGlobal->warn("Map %s: HotA Script expression - unknown value %d", mapName, unknown);
-
-
-	HotaScriptExpression expressionCode = static_cast<HotaScriptExpression>(reader->readInt32());
-	switch(expressionCode)
-	{
-		case HotaScriptExpression::INTEGER_VALUE:
-		{
-			int value = reader->readInt32();
-			logGlobal->warn("Map %s: HotA Script expression - INTEGER_VALUE %d", mapName, value);
-			break;
-		}
-		case HotaScriptExpression::VARIABLE_VALUE:
-		{
-			int variableIndex = reader->readInt32();
-			logGlobal->warn("Map %s: HotA Script expression - VARIABLE_VALUE %d", mapName, variableIndex);
-			break;
-		}
-		case HotaScriptExpression::RANDOM_NUMBER:
-		{
-			readHotaScriptExpression();
-			readHotaScriptExpression();
-			logGlobal->warn("Map %s: HotA Script expression - RANDOM_NUMBER", mapName);
-			break;
-		}
-		case HotaScriptExpression::ADD:
-		case HotaScriptExpression::SUBSTRACT:
-		case HotaScriptExpression::MULTIPLY:
-		case HotaScriptExpression::DIVIDE:
-		case HotaScriptExpression::REMAINDER:
-		{
-			readHotaScriptExpressionInternal();
-			readHotaScriptExpressionInternal();
-			logGlobal->warn("Map %s: HotA Script expression - (arithmetic)", mapName);
-			break;
-		}
-		case HotaScriptExpression::NEGATE:
-		{
-			int unknown = reader->readInt32();
-			readHotaScriptExpression();
-			assert(unknown == 1);
-			logGlobal->warn("Map %s: HotA Script expression - NEGATE, unknown %d", mapName, unknown);
-			break;
-		}
-		case HotaScriptExpression::CREATURE_COUNT_IN_ARMY:
-		{
-			CreatureID creature = reader->readCreature32();
-			logGlobal->warn("Map %s: HotA Script expression - CREATURE_COUNT_IN_ARMY, creature %d", mapName, creature.getNum());
-			break;
-		}
-		case HotaScriptExpression::CURRENT_DIFFICULTY:
-		{
-			logGlobal->warn("Map %s: HotA Script expression - CURRENT_DIFFICULTY", mapName);
-			break;
-		}
-		case HotaScriptExpression::COMPARE_DIFFICULTY:
-		{
-			// TODO: figure out what exactly this does
-			int difficultyToCompare = reader->readInt32();
-			logGlobal->warn("Map %s: HotA Script expression - COMPARE_DIFFICULTY, difficulty %d", mapName, difficultyToCompare);
-			break;
-		}
-		case HotaScriptExpression::HERO_PRIMARY_SKILL:
-		{
-			PrimarySkill skill(reader->readInt32());
-			logGlobal->warn("Map %s: HotA Script expression - HERO_PRIMARY_SKILL, skill %d", mapName, skill);
-			break;
-		}
-		case HotaScriptExpression::CURRENT_DATE:
-		{
-			logGlobal->warn("Map %s: HotA Script expression - CURRENT_DATE", mapName);
-			break;
-		}
-		case HotaScriptExpression::HERO_EXPERIENCE:
-		{
-			logGlobal->warn("Map %s: HotA Script expression - HERO_EXPERIENCE", mapName);
-			break;
-		}
-		case HotaScriptExpression::HERO_LEVEL:
-		{
-			logGlobal->warn("Map %s: HotA Script expression - HERO_LEVEL", mapName);
-			break;
-		}
-		case HotaScriptExpression::HERO_OWNED_ARTIFACTS:
-		{
-			ArtifactID artifact = reader->readArtifact32();
-			SpellID scrollSpell = reader->readSpell32();
-			logGlobal->warn("Map %s: HotA Script expression - HERO_OWNED_ARTIFACTS, %d artifact, %d scroll spell", mapName, artifact.getNum(), scrollSpell.getNum());
-			break;
-		}
-		case HotaScriptExpression::RESOURCE:
-		{
-			PlayerColor player = reader->readPlayer(); // has special value for current player
-			GameResID resource = reader->readGameResID32();
-			logGlobal->warn("Map %s: HotA Script expression - RESOURCE, %d player, %d resource", mapName, player.getNum(), resource.getNum());
-			break;
-		}
-		default:
-			throw std::runtime_error("Unknown event expression code:" + std::to_string(static_cast<int>(expressionCode)));
-	}
+	scriptConverter->readScript();
 }
 
 void CMapLoaderH3M::readAllowedArtifacts()
@@ -1478,7 +820,7 @@ void CMapLoaderH3M::readAllowedArtifacts()
 	// ban combo artifacts
 	if(!features.levelSOD)
 	{
-		for(auto const & artifact : LIBRARY->arth->objects)
+		for(auto const & artifact : LIBRARY->arth->getObjects())
 			if(artifact->isCombined())
 				map->allowedArtifact.erase(artifact->getId());
 	}
@@ -1520,7 +862,9 @@ void CMapLoaderH3M::readAllowedSpellsAbilities()
 void CMapLoaderH3M::readRumors()
 {
 	size_t rumorsCount = reader->readUInt32();
-	assert(rumorsCount < 1000); // sanity check
+	if (rumorsCount >= 1000)
+		logGlobal->warn("Map '%s': Map contains suspiciously large number of rumors: %d", mapName, rumorsCount);
+	assert(rumorsCount < 1000);
 
 	for(size_t it = 0; it < rumorsCount; it++)
 	{
@@ -1541,7 +885,17 @@ void CMapLoaderH3M::readPredefinedHeroes()
 	if(features.levelHOTA0)
 		heroesCount = reader->readUInt32();
 
-	assert(heroesCount <= features.heroesCount);
+	if(heroesCount > features.heroesCount)
+		logGlobal->warn("Map '%s': Map contains %d predefined heroes, but only %d are supported!", mapName, heroesCount, features.heroesCount);
+
+	const auto createPredefinedHero = [this](int heroID)
+	{
+		auto & handler = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, HeroTypeID(heroID).toHeroType()->getHeroClass()->getIndex());
+		auto object = handler.create(map->cb, handler.getTemplates().front());
+		auto hero = std::dynamic_pointer_cast<CGHeroInstance>(object);
+		hero->subID = heroID;
+		return hero;
+	};
 
 	for(int heroID = 0; heroID < heroesCount; heroID++)
 	{
@@ -1549,10 +903,7 @@ void CMapLoaderH3M::readPredefinedHeroes()
 		if(!custom)
 			continue;
 
-		auto handler = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, HeroTypeID(heroID).toHeroType()->heroClass->getIndex());
-		auto object = handler->create(map->cb, handler->getTemplates().front());
-		auto hero = std::dynamic_pointer_cast<CGHeroInstance>(object);
-		hero->subID = heroID;
+		auto hero = createPredefinedHero(heroID);
 
 		bool hasExp = reader->readBool();
 		if(hasExp)
@@ -1568,6 +919,9 @@ void CMapLoaderH3M::readPredefinedHeroes()
 		if(hasSecSkills)
 		{
 			uint32_t howMany = reader->readUInt32();
+			if (howMany > 8)
+				logGlobal->warn("Map '%s': Hero %d has suspiciously large number of secondary skills: %d", mapName, heroID, howMany);
+			assert(howMany <= 8);
 			hero->secSkills.resize(howMany);
 			for(int yy = 0; yy < howMany; ++yy)
 			{
@@ -1584,7 +938,6 @@ void CMapLoaderH3M::readPredefinedHeroes()
 
 		// 0xFF is default, 00 male, 01 female
 		hero->gender = static_cast<EHeroGender>(reader->readInt8Checked(-1, 1));
-		assert(hero->gender == EHeroGender::MALE || hero->gender == EHeroGender::FEMALE || hero->gender == EHeroGender::DEFAULT);
 
 		bool hasCustomSpells = reader->readBool();
 		if(hasCustomSpells)
@@ -1607,19 +960,27 @@ void CMapLoaderH3M::readPredefinedHeroes()
 	{
 		for(int heroID = 0; heroID < heroesCount; heroID++)
 		{
-			bool alwaysAddSkills = reader->readBool(); // prevent heroes from receiving additional random secondary skills at the start of the map if they are not of the first level
-			bool cannotGainXP = reader->readBool();
-			int32_t level = reader->readInt32(); // Needs investigation how this interacts with usual setting of level via experience
-			assert(level > 0);
+			const bool alwaysAddSkills = reader->readBool();
+			const bool cannotGainXP = reader->readBool();
+			const int32_t level = reader->readInt32Checked(1, std::numeric_limits<int32_t>::max());
 
-			if (!alwaysAddSkills)
-				logGlobal->warn("Map '%s': Option to prevent hero %d from gaining skills on map start is not implemented!", mapName, heroID);
+			auto * hero = map->tryGetFromHeroPool(HeroTypeID(heroID));
 
-			if (cannotGainXP)
-				logGlobal->warn("Map '%s': Option to prevent hero %d from receiveing experience is not implemented!", mapName, heroID);
+			if(!hero && (level > 1 || cannotGainXP))
+			{
+				auto heroObject = createPredefinedHero(heroID);
+				map->addToHeroPool(heroObject);
+				hero = heroObject.get();
+			}
 
-			if (level > 1)
-				logGlobal->warn("Map '%s': Option to set level of hero %d to %d is not implemented!", mapName, heroID, level);
+			if(hero)
+			{
+				if(level > 1)
+				{
+					hero->mapLevel = MapHeroLevel{static_cast<ui32>(level), alwaysAddSkills};
+				}
+				hero->cannotGainExperience = cannotGainXP;
+			}
 		}
 	}
 }
@@ -1637,7 +998,7 @@ void CMapLoaderH3M::loadArtifactsOfHero(CGHeroInstance * hero)
 
 	if(!hero->artifactsWorn.empty() || !hero->artifactsInBackpack.empty())
 	{
-		logGlobal->debug("Hero %d at %s has set artifacts twice (in map properties and on adventure map instance). Using the latter set...", hero->getHeroTypeID().getNum(), hero->anchorPos().toString());
+		logGlobal->debug("Map '%s': Hero %d at %s has set artifacts twice (in map properties and on adventure map instance). Using the latter set...", mapName, hero->getHeroTypeID().getNum(), hero->anchorPos().toString());
 
 		hero->artifactsInBackpack.clear();
 		hero->artifactsWorn.clear();
@@ -1740,8 +1101,9 @@ void CMapLoaderH3M::readObjectTemplates()
 		reader->remapTemplate(*remapped);
 		remappedTemplates.push_back(remapped);
 
-		if (!CResourceHandler::get()->existsResource(remapped->animationFile.addPrefix("SPRITES/")))
-			logMod->warn("Template animation %s of type (%d %d) is missing!", remapped->animationFile.getOriginalName(), remapped->id, remapped->subid );
+		if (!CResourceHandler::get()->existsResource(remapped->animationFile.addPrefix("SPRITES/")) &&
+		   !CResourceHandler::get()->existsResource(remapped->animationFile.addPrefix("SPRITES/").toType<EResType::JSON>()))
+			logMod->warn("Map '%s': Template animation %s of type (%d %d) is missing!", mapName, remapped->animationFile.getOriginalName(), remapped->id, remapped->subid );
 	}
 }
 
@@ -1788,6 +1150,7 @@ void CMapLoaderH3M::readBoxContent(CGPandoraBox * object, const int3 & mapPositi
 
 	reward.heroExperience = reader->readUInt32();
 	reward.manaDiff = reader->readInt32();
+	reward.manaOverflowFactor = 100;
 	if(auto val = reader->readInt8Checked(-3, 3))
 		reward.heroBonuses.push_back(std::make_shared<Bonus>(BonusDuration::ONE_BATTLE, BonusType::MORALE, BonusSource::OBJECT_INSTANCE, val, BonusSourceID(idToBeGiven)));
 	if(auto val = reader->readInt8Checked(-3, 3))
@@ -1829,7 +1192,7 @@ void CMapLoaderH3M::readBoxContent(CGPandoraBox * object, const int3 & mapPositi
 	size_t gcre = reader->readUInt8(); //number of gained creatures
 	for(size_t oo = 0; oo < gcre; ++oo)
 	{
-		auto rId = reader->readCreature();
+		auto rId = reader->readCreature("reward at " + mapPosition.toString());
 		auto rVal = reader->readUInt16();
 
 		reward.creatures.emplace_back(rId, rVal);
@@ -1845,9 +1208,8 @@ void CMapLoaderH3M::readBoxHotaContent(CGPandoraBox * object, const int3 & mapPo
 {
 	if(features.levelHOTA5)
 	{
-		int32_t movementMode = reader->readInt32(); // Give, Take, Nullify, Set, Replenish
+		int32_t movementMode = reader->readInt32Checked(0, 4); // Give, Take, Nullify, Set, Replenish
 		int32_t movementAmount = reader->readInt32();
-		assert(movementMode >= 0 && movementMode <= 4);
 
 		auto & boxReward = object->configuration.info.back();
 
@@ -1877,8 +1239,7 @@ void CMapLoaderH3M::readBoxHotaContent(CGPandoraBox * object, const int3 & mapPo
 
 	if(features.levelHOTA6)
 	{
-		int32_t allowedDifficultiesMask = reader->readInt32();
-		assert(allowedDifficultiesMask > 0 && allowedDifficultiesMask < 32);
+		int32_t allowedDifficultiesMask = reader->readInt32Checked(1, 31);
 		object->presentOnDifficulties = MapDifficultySet(allowedDifficultiesMask);
 	}
 
@@ -1886,11 +1247,7 @@ void CMapLoaderH3M::readBoxHotaContent(CGPandoraBox * object, const int3 & mapPo
 	{
 		bool usesEventSystem = reader->readBool();
 		if(usesEventSystem)
-		{
-			int32_t eventID = reader->readInt32();
-			bool syncronizeObjects = reader->readBool();
-			logGlobal->warn("Map %s: Extended script system (event ID %d, synchronize %d) for event/pandora at %s is not implemented!", mapName, eventID, syncronizeObjects, mapPosition.toString());
-		}
+			object->heroVisitScriptHandler = readEventHandler("heroEvents");
 	}
 }
 
@@ -1936,7 +1293,8 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readMonster(const int3 & mapPos
 		// 100 = default, percent of monsters that will join on successful aggression check
 		object->joiningPercentage = reader->readInt32();
 		// Presence of upgraded stack, -1 = random, 0 = never, 1 = always
-		object->upgradedStackPresence = static_cast<CGCreature::UpgradedStackPresence>(reader->readInt32());
+		int32_t upgradedPresence = reader->readInt32Checked(-1, 1);
+		object->upgradedStackPresence = static_cast<CGCreature::UpgradedStackPresence>(upgradedPresence);
 		// How many creature stacks will be present on battlefield, -1 = default
 		object->stacksCount = reader->readInt32();
 	}
@@ -1976,11 +1334,17 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readWitchHut(const int3 & posit
 		{
 			if(allowedAbilities.size() != 1)
 			{
-				auto defaultAllowed = LIBRARY->skillh->getDefaultAllowed();
+				// Skills added by mods are unknown to the map, so treat them the same way as witch huts on random maps
+				for(const auto & skill : LIBRARY->skillh->getDefaultAllowed())
+				{
+					if(skill.getNum() < features.skillsCount)
+						continue;
 
-				for(int skillID = features.skillsCount; skillID < defaultAllowed.size(); ++skillID)
-					if(defaultAllowed.count(skillID))
-						allowedAbilities.insert(SecondarySkill(skillID));
+					if(skill.toSkill()->hasTag("bannedForWitchHut"))
+						continue;
+
+					allowedAbilities.insert(skill);
+				}
 			}
 
 			JsonNode variable;
@@ -2005,7 +1369,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readWitchHut(const int3 & posit
 		}
 		else
 		{
-			logGlobal->warn("Failed to set allowed secondary skills to a Witch Hut! Object is not rewardable!");
+			logGlobal->warn("Map '%s': Failed to set allowed secondary skills to a Witch Hut at %s! Object is not rewardable!", mapName, position.toString());
 		}
 	}
 	return object;
@@ -2066,7 +1430,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readScholar(const int3 & positi
 	}
 	else
 	{
-		logGlobal->warn("Failed to set reward parameters for a Scholar! Object is not rewardable!");
+		logGlobal->warn("Map '%s': Failed to set reward parameters for a Scholar at %s! Object is not rewardable!", mapName, position.toString());
 	}
 
 	reader->skipZero(6);
@@ -2078,7 +1442,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readGarrison(const int3 & mapPo
 	auto object = std::make_shared<CGGarrison>(map->cb);
 
 	setOwnerAndValidate(mapPosition, object.get(), reader->readPlayer32());
-	readCreatureSet(object.get(), idToBeGiven);
+	readCreatureSet(object.get(), idToBeGiven, mapPosition);
 	if(features.levelAB)
 		object->removableUnits = reader->readBool();
 	else
@@ -2104,10 +1468,9 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readArtifact(const int3 & mapPo
 		uint32_t pickupMode = reader->readUInt32();
 		uint8_t pickupFlags = reader->readUInt8();
 
-		assert(pickupMode == 0 || pickupMode == 1 || pickupMode == 2); // DISABLED, RANDOM, CUSTOM
-
 		if (pickupMode != 0)
 			logGlobal->warn("Map '%s': Artifact %s: not implemented pickup mode %d (flags: %d)", mapName, mapPosition.toString(), pickupMode, static_cast<int>(pickupFlags));
+		assert(pickupMode == 0 || pickupMode == 1 || pickupMode == 2); // DISABLED, RANDOM, CUSTOM
 	}
 
 	if (artID.hasValue())
@@ -2136,10 +1499,9 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readResource(const int3 & mapPo
 
 	if (objectTemplate->id != Obj::RANDOM_RESOURCE)
 	{
-		const auto & baseHandler = LIBRARY->objtypeh->getHandlerFor(objectTemplate->id, objectTemplate->subid);
-		const auto & ourHandler = std::dynamic_pointer_cast<ResourceInstanceConstructor>(baseHandler);
+		const auto & ourHandler = dynamic_cast<const ResourceInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(objectTemplate->id, objectTemplate->subid));
 
-		object->amount *= ourHandler->getAmountMultiplier();
+		object->amount *= ourHandler.getAmountMultiplier();
 	}
 
 	reader->skipZero(4);
@@ -2164,9 +1526,10 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readAbandonedMine(const int3 & 
 		bool hasCustomGuards = reader->readBool();
 		if (hasCustomGuards)
 		{
-			object->abandonedMineGuards.creature = reader->readCreature32();
-			object->abandonedMineGuards.minAmount = reader->readInt32();
-			object->abandonedMineGuards.maxAmount = reader->readInt32();
+			auto & guards = object->abandonedMineGuards;
+			guards.creature = reader->readCreature32("abandoned mine at " + mapPosition.toString());
+			guards.minAmount = reader->readInt32Checked(1, std::numeric_limits<int32_t>::max());
+			guards.maxAmount = std::max(guards.minAmount, reader->readInt32Checked(1, std::numeric_limits<int32_t>::max()));
 		}
 		else
 			reader->skipUnused(12);
@@ -2174,10 +1537,16 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readAbandonedMine(const int3 & 
 	return object;
 }
 
-std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readDwelling(const int3 & position)
+std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readDwelling(const int3 & position, std::shared_ptr<const ObjectTemplate> objectTemplate)
 {
-	auto object = std::make_shared<CGDwelling>(map->cb);
-	setOwnerAndValidate(position, object.get(), reader->readPlayer32());
+	auto object = readGeneric(position, objectTemplate);
+	auto dwelling = std::dynamic_pointer_cast<CGDwelling>(object);
+
+	PlayerColor owner = reader->readPlayer32();
+
+	if(dwelling)
+		setOwnerAndValidate(position, dwelling.get(), owner);
+
 	return object;
 }
 
@@ -2204,8 +1573,8 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readDwellingRandom(const int3 &
 
 	if(hasLevelInfo)
 	{
-		object->randomizationInfo->minLevel = std::max(reader->readUInt8(), static_cast<ui8>(0)) + 1;
-		object->randomizationInfo->maxLevel = std::min(reader->readUInt8(), static_cast<ui8>(6)) + 1;
+		object->randomizationInfo->minLevel = reader->readInt8Checked(0, 6) + 1;
+		object->randomizationInfo->maxLevel = reader->readInt8Checked(0, 6) + 1;
 	}
 	else
 	{
@@ -2235,7 +1604,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readShrine(const int3 & positio
 	}
 	else
 	{
-		logGlobal->warn("Failed to set selected spell to a Shrine!. Object is not rewardable!");
+		logGlobal->warn("Map '%s': Failed to set selected spell to a Shrine at %s! Object is not rewardable!", mapName, position.toString());
 	}
 	return object;
 }
@@ -2276,14 +1645,19 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHeroPlaceholder(const int3 
 		}
 
 		int32_t artifactsToGive	= reader->readInt32();
-		assert(artifactsToGive >= 0);
-		assert(artifactsToGive < 100); // technically legal, but not possible in h3
+		if (artifactsToGive < 0)
+			throw std::runtime_error("Map '" + mapName + "': Hero placeholder at " + mapPosition.toString() + " has negative number of artifacts: " + std::to_string(artifactsToGive));
+
+		// technically legal, but not possible in h3
+		if (artifactsToGive >= 100)
+			logGlobal->warn("Map '%s': Hero placeholder at %s has suspiciously large number of artifacts: %d", mapName, mapPosition.toString(), artifactsToGive);
+		assert(artifactsToGive < 100);
 
 		for (int i = 0; i < artifactsToGive; ++i)
 		{
-			// NOTE: this might actually be 2 bytes for artifact ID + 2 bytes for spell scroll
-			ArtifactID startingArtifact = reader->readArtifact32();
-			logGlobal->warn("Map '%s': Hero placeholder: not implemented option to give hero artifact %d", mapName, startingArtifact.toEntity(LIBRARY)->getJsonKey());
+			ArtifactID startingArtifact = reader->readArtifact();
+			reader->readSpell16(); // spell of a spell scroll
+			logGlobal->warn("Map '%s': Hero placeholder: not implemented option to give hero artifact %d", mapName, startingArtifact.getNum());
 		}
 	}
 
@@ -2307,17 +1681,25 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHotaBattleLocation(const in
 std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readGeneric(const int3 & mapPosition, std::shared_ptr<const ObjectTemplate> objectTemplate)
 {
 	if(LIBRARY->objtypeh->knownSubObjects(objectTemplate->id).count(objectTemplate->subid))
-		return LIBRARY->objtypeh->getHandlerFor(objectTemplate->id, objectTemplate->subid)->create(map->cb, objectTemplate);
+		return LIBRARY->objtypeh->getHandlerFor(objectTemplate->id, objectTemplate->subid).create(map->cb, objectTemplate);
 
 	logGlobal->warn("Map '%s': Unrecognized object %d:%d ('%s') at %s found!", mapName, objectTemplate->id.toEnum(), objectTemplate->subid, objectTemplate->animationFile.getOriginalName(), mapPosition.toString());
 	return std::make_shared<CGObjectInstance>(map->cb);
 }
 
-std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readQuestGuard(const int3 & mapPosition)
+std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readQuestGuard(const int3 & mapPosition, std::shared_ptr<const ObjectTemplate> objectTemplate)
 {
-	auto guard = std::make_shared<CGQuestGuard>(map->cb);
-	readQuest(guard.get(), mapPosition);
-	return guard;
+	auto object = readGeneric(mapPosition, objectTemplate);
+	auto guard = std::dynamic_pointer_cast<QuestSource>(object);
+
+	// quest must be read even if object is not recognized to keep stream position
+	Quest unusedQuest;
+	Quest & quest = guard ? guard->addQuest() : unusedQuest;
+	readQuest(quest, mapPosition);
+	readQuestTimeoutMessage(quest, mapPosition, 0);
+	questsToResolve.erase(&unusedQuest);
+
+	return object;
 }
 
 std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readShipyard(const int3 & mapPosition, std::shared_ptr<const ObjectTemplate> objectTemplate)
@@ -2342,14 +1724,11 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readBank(const int3 & mapPositi
 	if(features.levelHOTA3)
 	{
 		// index of guards preset. -1 = random, 0-4 = index of possible guards settings
-		int32_t guardsPresetIndex = reader->readInt32();
+		int32_t guardsPresetIndex = reader->readInt32Checked(-1, 4);
 
 		//TODO: HotA
 		// presence of upgraded stack: -1 = random, 0 = never, 1 = always
 		int8_t upgradedStackPresence = reader->readInt8Checked(-1, 1);
-
-		assert(vstd::iswithin(guardsPresetIndex, -1, 4));
-		assert(vstd::iswithin(upgradedStackPresence, -1, 1));
 
 		// list of possible artifacts in reward
 		// - if list is empty, artifacts are either not present in reward or random
@@ -2401,19 +1780,14 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readPyramid(const int3 & mapPos
 	if(features.levelHOTA5)
 	{
 		int32_t content = reader->readInt32();
-		if(content == 0)
+		int32_t spellRaw = reader->readInt32(); // garbage unless content selects spell reward
+
+		if(content == 0 && rewardable)
 		{
-			SpellID spell = reader->readSpell32();
-			if(rewardable && spell.hasValue())
-			{
-				JsonNode variable;
-				variable.String() = spell.toSpell()->getJsonKey();
-				variable.setModScope(ModScope::scopeGame());
-				rewardable->configuration.presetVariable("spell", "gainedSpell", variable);
-			}
+			SpellID spell = reader->toSpell(spellRaw);
+			if(spell.hasValue())
+				presetEntityVariable(*rewardable, "spell", "gainedSpell", spell.toSpell()->getJsonKey());
 		}
-		else
-			reader->skipUnused(4); // garbage data, usually -1, but sometimes uninitialized
 	}
 	return object;
 }
@@ -2426,28 +1800,19 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readRewardWithArtifact(const in
 	if(features.levelHOTA5)
 	{
 		int32_t content = reader->readInt32();
+		int32_t artifactRaw = reader->readInt32(); // garbage unless content selects artifact reward. NOTE: might be 2 byte artifact + 2 bytes scroll spell
 
-		if(content != -1)
+		if(content != -1 && rewardable)
 		{
-			if(rewardable)
-				rewardable->configuration.presetVariable("dice", "map", JsonNode(content));
+			rewardable->configuration.presetVariable("dice", "map", JsonNode(content));
 
 			if(content == artifactRewardIndex)
 			{
-				ArtifactID artifact = reader->readArtifact32(); // NOTE: might be 2 byte artifact + 2 bytes scroll spell
-				if(rewardable && artifact.hasValue())
-				{
-					JsonNode variable;
-					variable.String() = artifact.toArtifact()->getJsonKey();
-					variable.setModScope(ModScope::scopeGame());
-					rewardable->configuration.presetVariable("artifact", "gainedArtifact", variable);
-				}
+				ArtifactID artifact = reader->toArtifact(artifactRaw);
+				if(artifact.hasValue())
+					presetEntityVariable(*rewardable, "artifact", "gainedArtifact", artifact.toArtifact()->getJsonKey());
 			}
-			else
-				reader->skipUnused(4); // garbage data, usually -1, but sometimes uninitialized
 		}
-		else
-			reader->skipUnused(4); // garbage data, usually -1, but sometimes uninitialized
 	}
 	return object;
 }
@@ -2483,11 +1848,41 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readUniversity(const int3 & map
 		reader->readBitmaskSkills(allowedSkills, false);
 
 		// NOTE: check how this interacts with hota Seafaring Academy that is guaranteed to give Navigation
-		assert(customized == -1 || customized == 0);
 		if (customized != -1)
 			logGlobal->warn("Map '%s': University at %s: option to give specific skills out of %d is not implemented", mapName, mapPosition.toString(), allowedSkills.size());
+		assert(customized == -1 || customized == 0);
 	}
 	return readGeneric(mapPosition, objectTemplate);
+}
+
+CMapLoaderH3M::HotaRewardBlock CMapLoaderH3M::readHotaRewardBlock()
+{
+	HotaRewardBlock result;
+	result.content = reader->readInt32();
+	result.artifact = reader->readInt32();
+	result.amountA = reader->readInt32();
+	result.resourceA = reader->readInt8();
+	result.amountB = reader->readInt32();
+	result.resourceB = reader->readInt8();
+	return result;
+}
+
+void CMapLoaderH3M::presetEntityVariable(CRewardableObject & object, const std::string & category, const std::string & name, const std::string & jsonKey)
+{
+	JsonNode variable;
+	variable.String() = jsonKey;
+	variable.setModScope(ModScope::scopeGame());
+	object.configuration.presetVariable(category, name, variable);
+}
+
+void CMapLoaderH3M::presetResourceVariable(CRewardableObject & object, int8_t resourceRaw, int32_t amount, const std::string & suffix)
+{
+	GameResID resource = reader->toGameResID(resourceRaw);
+	if(!resource.hasValue())
+		return;
+
+	presetEntityVariable(object, "resource", "gainedResource" + suffix, resource.toEntity(LIBRARY)->getJsonKey());
+	object.configuration.presetVariable("number", "gainedAmount" + suffix, JsonNode(amount));
 }
 
 std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHotaGrave(const int3 & mapPosition, std::shared_ptr<const ObjectTemplate> objectTemplate)
@@ -2497,30 +1892,16 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHotaGrave(const int3 & mapP
 
 	if(features.levelHOTA5)
 	{
-		int32_t content = reader->readInt32();
+		auto block = readHotaRewardBlock();
 
-		if (content != -1)
+		if(block.content != -1 && rewardable)
 		{
-			ArtifactID artifact = reader->readArtifact32();
-			int32_t amountA = reader->readInt32();
-			GameResID resourceA = reader->readGameResID();
-			reader->skipUnused(5); // no 2nd resource
+			ArtifactID artifact = reader->toArtifact(block.artifact);
+			if(artifact.hasValue())
+				presetEntityVariable(*rewardable, "artifact", "gainedArtifact", artifact.toArtifact()->getJsonKey());
 
-			if(rewardable)
-			{
-				JsonNode variable;
-				variable.setModScope(ModScope::scopeGame());
-				variable.String() = artifact.toEntity(LIBRARY)->getJsonKey();
-				rewardable->configuration.presetVariable("artifact", "gainedArtifact", variable);
-
-				variable.String() = resourceA.toEntity(LIBRARY)->getJsonKey();
-				rewardable->configuration.presetVariable("resource", "gainedResource", variable);
-
-				rewardable->configuration.presetVariable("number", "gainedAmount", JsonNode(amountA));
-			}
+			presetResourceVariable(*rewardable, block.resourceA, block.amountA, "");
 		}
-		else
-			reader->skipUnused(14); // garbage data
 	}
 	return object;
 }
@@ -2532,80 +1913,53 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readWagon(const int3 & mapPosit
 
 	if(features.levelHOTA5)
 	{
-		int32_t content = reader->readInt32();
+		auto block = readHotaRewardBlock();
 
-		switch(content)
+		if(!rewardable)
+			return object;
+
+		switch(block.content)
 		{
 			case -1: // random
-				reader->skipUnused(14); // garbage data
-				break;
-			case 1: // empty
-				reader->skipUnused(14); // garbage data
-				if(rewardable)
-					rewardable->configuration.presetVariable("dice", "map", JsonNode(2));
 				break;
 			case 0: // custom
 			{
-				ArtifactID artifact = reader->readArtifact32();
-				int32_t amountA = reader->readInt32();
-				GameResID resourceA = reader->readGameResID();
-				reader->skipUnused(5); // no 2nd resource
-
-				if(rewardable)
+				ArtifactID artifact = reader->toArtifact(block.artifact);
+				if (artifact.hasValue())
 				{
-					if (artifact.hasValue())
-					{
-						JsonNode variable;
-						variable.setModScope(ModScope::scopeGame());
-						variable.String() = artifact.toEntity(LIBRARY)->getJsonKey();
-						rewardable->configuration.presetVariable("artifact", "gainedArtifact", variable);
-						rewardable->configuration.presetVariable("dice", "map", JsonNode(0));
-					}
-					else
-					{
-						JsonNode variable;
-						variable.setModScope(ModScope::scopeGame());
-						variable.String() = resourceA.toEntity(LIBRARY)->getJsonKey();
-						rewardable->configuration.presetVariable("resource", "gainedResource", variable);
-						rewardable->configuration.presetVariable("dice", "map", JsonNode(1));
-						rewardable->configuration.presetVariable("number", "gainedAmount", JsonNode(amountA));
-
-					}
+					presetEntityVariable(*rewardable, "artifact", "gainedArtifact", artifact.toArtifact()->getJsonKey());
+					rewardable->configuration.presetVariable("dice", "map", JsonNode(0));
 				}
+				else
+				{
+					presetResourceVariable(*rewardable, block.resourceA, block.amountA, "");
+					rewardable->configuration.presetVariable("dice", "map", JsonNode(1));
+				}
+				break;
 			}
+			case 1: // empty
+				rewardable->configuration.presetVariable("dice", "map", JsonNode(2));
+				break;
+			default:
+				logGlobal->warn("Map '%s': Wagon at %s has unknown content %d! Using random.", mapName, mapPosition.toString(), block.content);
 		}
 	}
 	return object;
 }
 
-
 std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readRewardWithAmount(const int3 & mapPosition, std::shared_ptr<const ObjectTemplate> objectTemplate)
 {
-	// TODO
-	// Ancient Lamp / 0 -> aID = -1, aA = amount to recruit, rA = 0, aB = 1, rB = 0
-
 	auto object = readGeneric(mapPosition, objectTemplate);
 	auto rewardable = std::dynamic_pointer_cast<CRewardableObject>(object);
 
 	if(features.levelHOTA5)
 	{
-		int32_t content = reader->readInt32();
+		auto block = readHotaRewardBlock();
 
-		switch(content)
-		{
-			case -1: // random
-				reader->skipUnused(14); // garbage data
-				break;
-			case 0: // custom
-			{
-				reader->skipUnused(4); // no artifact
-				int32_t amountA = reader->readInt32();
-				reader->skipUnused(6); // no 1st resource ID, no 2nd resource
-
-				if(rewardable)
-					rewardable->configuration.presetVariable("number", "gainedAmount", JsonNode(amountA));
-			}
-		}
+		if(block.content != -1 && block.content != 0)
+			logGlobal->warn("Map '%s': Object at %s has unknown content %d! Using random.", mapName, mapPosition.toString(), block.content);
+		else if(block.content == 0 && rewardable)
+			rewardable->configuration.presetVariable("number", "gainedAmount", JsonNode(block.amountA));
 	}
 	return object;
 }
@@ -2652,28 +2006,13 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readLeanTo(const int3 & mapPosi
 
 	if(features.levelHOTA5)
 	{
-		int32_t content = reader->readInt32();
+		auto block = readHotaRewardBlock();
 
-		if(content != -1)
+		if(block.content != -1 && rewardable)
 		{
-			reader->skipUnused(4); // no artifact
-			int32_t amountA = reader->readInt32();
-			GameResID resourceA = reader->readGameResID();
-			reader->skipUnused(5); // no 2nd resource
-
-			if(rewardable)
-			{
-				JsonNode variable;
-				variable.setModScope(ModScope::scopeGame());
-
-				variable.String() = resourceA.toEntity(LIBRARY)->getJsonKey();
-				rewardable->configuration.presetVariable("dice", "map", JsonNode(content));
-				rewardable->configuration.presetVariable("resource", "gainedResource", variable);
-				rewardable->configuration.presetVariable("number", "gainedAmount", JsonNode(amountA));
-			}
+			rewardable->configuration.presetVariable("dice", "map", JsonNode(block.content));
+			presetResourceVariable(*rewardable, block.resourceA, block.amountA, "");
 		}
-		else
-			reader->skipUnused(14); // garbage data
 	}
 	return object;
 }
@@ -2685,34 +2024,14 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readCampfire(const int3 & mapPo
 
 	if(features.levelHOTA5)
 	{
-		int32_t content = reader->readInt32();
+		auto block = readHotaRewardBlock();
 
-		if(content != -1)
+		if(block.content != -1 && rewardable)
 		{
-			reader->skipUnused(4); // no artifact
-			int32_t amountA = reader->readInt32();
-			GameResID resourceA = reader->readGameResID();
-			int32_t amountB = reader->readInt32();
-			GameResID resourceB = reader->readGameResID();
-
-			if(rewardable)
-			{
-				JsonNode variable;
-				variable.setModScope(ModScope::scopeGame());
-
-				variable.String() = resourceA.toEntity(LIBRARY)->getJsonKey();
-				rewardable->configuration.presetVariable("resource", "gainedResourceA", variable);
-
-				variable.String() = resourceB.toEntity(LIBRARY)->getJsonKey();
-				rewardable->configuration.presetVariable("resource", "gainedResourceB", variable);
-
-				rewardable->configuration.presetVariable("dice", "map", JsonNode(content));
-				rewardable->configuration.presetVariable("number", "gainedAmountA", JsonNode(amountA));
-				rewardable->configuration.presetVariable("number", "gainedAmountB", JsonNode(amountB));
-			}
+			rewardable->configuration.presetVariable("dice", "map", JsonNode(block.content));
+			presetResourceVariable(*rewardable, block.resourceA, block.amountA, "A");
+			presetResourceVariable(*rewardable, block.resourceB, block.amountB, "B");
 		}
-		else
-			reader->skipUnused(14); // garbage data
 	}
 	return object;
 }
@@ -2774,17 +2093,18 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readObject(MapObjectID id, MapO
 			return readTown(mapPosition, objectTemplate, objectInstanceID);
 
 		case Obj::MINE:
-		case Obj::ABANDONED_MINE:
 			if (subid < 7)
 				return readMine(mapPosition);
 			else
 				return readAbandonedMine(mapPosition);
+		case Obj::ABANDONED_MINE:
+			return readAbandonedMine(mapPosition);
 
 		case Obj::CREATURE_GENERATOR1:
 		case Obj::CREATURE_GENERATOR2:
 		case Obj::CREATURE_GENERATOR3:
 		case Obj::CREATURE_GENERATOR4:
-			return readDwelling(mapPosition);
+			return readDwelling(mapPosition, objectTemplate);
 
 		case Obj::SHRINE_OF_MAGIC_INCANTATION:
 		case Obj::SHRINE_OF_MAGIC_GESTURE:
@@ -2806,7 +2126,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readObject(MapObjectID id, MapO
 			return readDwellingRandom(mapPosition, objectTemplate);
 
 		case Obj::QUEST_GUARD:
-			return readQuestGuard(mapPosition);
+			return readQuestGuard(mapPosition, objectTemplate);
 
 		case Obj::SHIPYARD:
 			return readShipyard(mapPosition, objectTemplate);
@@ -2855,7 +2175,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readObject(MapObjectID id, MapO
 
 		case Obj::BORDER_GATE:
 			if (subid == 1000) // HotA hacks - Quest Gate
-				return readQuestGuard(mapPosition);
+				return readQuestGuard(mapPosition, objectTemplate);
 			if (subid == 1001) // HotA hacks - Grave
 				return readHotaGrave(mapPosition, objectTemplate);
 			return readGeneric(mapPosition, objectTemplate);
@@ -2902,9 +2222,14 @@ void CMapLoaderH3M::readObjects()
 	for(uint32_t i = 0; i < objectsCount; ++i)
 	{
 		int3 mapPosition = reader->readInt3();
-		assert(map->isInTheMap(mapPosition) || map->isInTheMap(mapPosition - int3(0,8,0)) || map->isInTheMap(mapPosition - int3(8,0,0)) || map->isInTheMap(mapPosition - int3(8,8,0)));
+		bool positionValid = map->isInTheMap(mapPosition) || map->isInTheMap(mapPosition - int3(0,8,0)) || map->isInTheMap(mapPosition - int3(8,0,0)) || map->isInTheMap(mapPosition - int3(8,8,0));
+		if (!positionValid)
+			logGlobal->warn("Map '%s': Object at %s is located too far outside of the map!", mapName, mapPosition.toString());
+		assert(positionValid);
 
 		uint32_t defIndex = reader->readUInt32();
+		if (defIndex >= originalTemplates.size())
+			throw std::runtime_error("Map '" + mapName + "': Object at " + mapPosition.toString() + " uses invalid template " + std::to_string(defIndex));
 
 		std::shared_ptr<ObjectTemplate> originalTemplate = originalTemplates.at(defIndex);
 		std::shared_ptr<ObjectTemplate> remappedTemplate = remappedTemplates.at(defIndex);
@@ -2926,6 +2251,7 @@ void CMapLoaderH3M::readObjects()
 			newObject->subID = remappedTemplate->subid;
 		}
 		newObject->appearance = remappedTemplate;
+		adjustOutdatedGarrisonTemplate(*newObject);
 
 		if (newObject->isVisitable() && !map->isInTheMap(newObject->visitablePos()))
 			logGlobal->error("Map '%s': Object at %s - outside of map borders!", mapName, mapPosition.toString());
@@ -2935,19 +2261,53 @@ void CMapLoaderH3M::readObjects()
 	}
 }
 
-void CMapLoaderH3M::readCreatureSet(CArmedInstance * out, const ObjectInstanceID & idToBeGiven)
+void CMapLoaderH3M::adjustOutdatedGarrisonTemplate(CGObjectInstance & object)
+{
+	// HotA 1.8 has moved graphics of water garrisons by one tile without renaming them, while maps made by older
+	// versions keep the old template, so new graphics would be drawn one tile away from tiles that garrison occupies.
+	// Template from config matches the graphics, and entrance is kept where the map author has placed it
+	if(object.ID != Obj::GARRISON && object.ID != Obj::GARRISON2)
+		return;
+
+	if(!object.appearance->isVisitable())
+		return;
+
+	for(const auto & configTemplate : LIBRARY->objtypeh->getHandlerFor(object.ID, object.subID).getTemplates())
+	{
+		if(configTemplate->animationFile != object.appearance->animationFile || !configTemplate->isVisitable())
+			continue;
+
+		const int3 offsetChange = configTemplate->getVisitableOffset() - object.appearance->getVisitableOffset();
+		if(offsetChange == int3())
+			return;
+
+		logGlobal->debug("Map '%s': Garrison at %s uses outdated template '%s', moving it by %s", mapName, object.anchorPos().toString(), object.appearance->animationFile.getOriginalName(), offsetChange.toString());
+		object.setAnchorPos(object.anchorPos() + offsetChange);
+		object.appearance = configTemplate;
+		return;
+	}
+}
+
+void CMapLoaderH3M::readCreatureSet(CArmedInstance * out, const ObjectInstanceID & idToBeGiven, const int3 & position)
 {
 	constexpr int unitsToRead = 7;
 	out->id = idToBeGiven;
+	const std::string creatureContext = "army at " + position.toString();
 
 	for(int index = 0; index < unitsToRead; ++index)
 	{
-		CreatureID creatureID = reader->readCreature();
+		CreatureID creatureID = reader->readCreature(creatureContext);
 		int count = reader->readUInt16();
 
 		// Empty slot
 		if(creatureID == CreatureID::NONE)
 			continue;
+
+		if(count == 0)
+		{
+			logGlobal->warn("Map '%s': %s has stack without units in slot %d, removed", mapName, creatureContext, index);
+			continue;
+		}
 
 		auto result = std::make_unique<CStackInstance>(map->cb);
 		result->setCount(count);
@@ -2975,8 +2335,6 @@ void CMapLoaderH3M::readCreatureSet(CArmedInstance * out, const ObjectInstanceID
 
 void CMapLoaderH3M::setOwnerAndValidate(const int3 & mapPosition, CGObjectInstance * object, const PlayerColor & owner)
 {
-	assert(owner.isValidPlayer() || owner == PlayerColor::NEUTRAL);
-
 	if(owner == PlayerColor::NEUTRAL)
 	{
 		object->setOwner(PlayerColor::NEUTRAL);
@@ -2987,6 +2345,7 @@ void CMapLoaderH3M::setOwnerAndValidate(const int3 & mapPosition, CGObjectInstan
 	{
 		object->setOwner(PlayerColor::NEUTRAL);
 		logGlobal->warn("Map '%s': Object at %s - owned by invalid player %d! Will be set to neutral!", mapName, mapPosition.toString(), int(owner.getNum()));
+		assert(0);
 		return;
 	}
 
@@ -3041,6 +2400,9 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHero(const int3 & mapPositi
 	if(hasName)
 		object->nameCustomTextId = readLocalizedString(TextIdentifier("heroes", object->getHeroTypeID().getNum(), "name"));
 
+	if(hasName && !heroType.hasValue())
+		logGlobal->warn("Map '%s': Random hero at %s has custom name, which may override names of other random heroes!", mapName, mapPosition.toString());
+
 	if(features.levelSOD)
 	{
 		bool hasCustomExperience = reader->readBool();
@@ -3071,6 +2433,9 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHero(const int3 & mapPositi
 		}
 
 		uint32_t skillsCount = reader->readUInt32();
+		if (skillsCount > 8)
+			logGlobal->warn("Map '%s': Hero at %s has suspiciously large number of secondary skills: %d", mapName, mapPosition.toString(), skillsCount);
+		assert(skillsCount <= 8);
 		object->secSkills.resize(skillsCount);
 		for(int i = 0; i < skillsCount; ++i)
 		{
@@ -3081,10 +2446,9 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHero(const int3 & mapPositi
 
 	bool hasGarison = reader->readBool();
 	if(hasGarison)
-		readCreatureSet(object.get(), objectInstanceID);
+		readCreatureSet(object.get(), objectInstanceID, mapPosition);
 
 	object->formation = static_cast<EArmyFormation>(reader->readInt8Checked(0, 1));
-	assert(object->formation == EArmyFormation::LOOSE || object->formation == EArmyFormation::TIGHT);
 
 	loadArtifactsOfHero(object.get());
 	object->patrol.patrolRadius = reader->readUInt8();
@@ -3097,7 +2461,6 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHero(const int3 & mapPositi
 			object->biographyCustomTextId = readLocalizedString(TextIdentifier("heroes", object->subID, "biography"));
 
 		object->gender = static_cast<EHeroGender>(reader->readInt8Checked(-1, 1));
-		assert(object->gender == EHeroGender::MALE || object->gender == EHeroGender::FEMALE || object->gender == EHeroGender::DEFAULT);
 	}
 	else
 	{
@@ -3113,7 +2476,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHero(const int3 & mapPositi
 			if(!object->spells.empty())
 			{
 				object->spells.clear();
-				logGlobal->debug("Hero %s subID=%d has spells set twice (in map properties and on adventure map instance). Using the latter set...", object->getNameTextID(), object->subID);
+				logGlobal->debug("Map '%s': Hero %s subID=%d has spells set twice (in map properties and on adventure map instance). Using the latter set...", mapName, object->getNameTextID(), object->subID);
 			}
 
 			reader->readBitmaskSpells(object->spells, false);
@@ -3142,7 +2505,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHero(const int3 & mapPositi
 			auto ps = object->getAllBonuses(Selector::type()(BonusType::PRIMARY_SKILL).And(Selector::sourceType()(BonusSource::HERO_BASE_SKILL)), "");
 			if(ps->size())
 			{
-				logGlobal->debug("Hero %s has set primary skills twice (in map properties and on adventure map instance). Using the latter set...", object->getHeroTypeID().getNum() );
+				logGlobal->debug("Map '%s': Hero %d has set primary skills twice (in map properties and on adventure map instance). Using the latter set...", mapName, object->getHeroTypeID().getNum() );
 				for(const auto & b : *ps)
 					object->removeBonus(b);
 			}
@@ -3163,50 +2526,47 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHero(const int3 & mapPositi
 
 	if(features.levelHOTA5)
 	{
-		bool alwaysAddSkills = reader->readBool(); // prevent heroes from receiving additional random secondary skills at the start of the map if they are not of the first level
-		bool cannotGainXP = reader->readBool();
-		int32_t level = reader->readInt32(); // Needs investigation how this interacts with usual setting of level via experience
-		assert(level > 0);
+		const bool alwaysAddSkills = reader->readBool();
+		const bool cannotGainXP = reader->readBool();
+		const int32_t level = reader->readInt32Checked(1, std::numeric_limits<int32_t>::max());
 
-		if (!alwaysAddSkills)
-			logGlobal->warn("Map '%s': Option to prevent hero %d from gaining skills on map start is not implemented!", mapName, object->subID.num);
-
-		if (cannotGainXP)
-			logGlobal->warn("Map '%s': Option to prevent hero %d from receiveing experience is not implemented!", mapName, object->subID.num);
-
-		if (level > 1)
-			logGlobal->warn("Map '%s': Option to set level of hero %d to %d is not implemented!", mapName, object->subID.num, level);
+		if(level > 1)
+		{
+			object->mapLevel = MapHeroLevel{static_cast<ui32>(level), alwaysAddSkills};
+		}
+		object->cannotGainExperience = cannotGainXP;
 	}
 	return object;
 }
 
 std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readSeerHut(const int3 & position, const ObjectInstanceID & idToBeGiven)
 {
-	auto hut = std::make_shared<CGSeerHut>(map->cb);
+	auto hut = std::make_shared<SeerHut>(map->cb);
 
 	uint32_t questsCount = 1;
 
 	if(features.levelHOTA3)
 		questsCount = reader->readUInt32();
 
-	//TODO: HotA
-	if(questsCount > 1)
-		logGlobal->warn("Map '%s': Seer Hut at %s - %d quests are not implemented!", mapName, position.toString(), questsCount);
-
-	for(size_t i = 0; i < questsCount; ++i)
-		readSeerHutQuest(hut.get(), position, idToBeGiven);
+	int questIndex = 0;
+	for(; questIndex < questsCount; ++questIndex)
+		readSeerHutQuest(hut->addQuest(), position, idToBeGiven, questIndex);
 
 	if(features.levelHOTA3)
 	{
 		uint32_t repeateableQuestsCount = reader->readUInt32();
-		hut->getQuest().repeatedQuest = repeateableQuestsCount != 0;
-
-		if(repeateableQuestsCount != 0)
-			logGlobal->warn("Map '%s': Seer Hut at %s - %d repeatable quests are not implemented!", mapName, position.toString(), repeateableQuestsCount);
 
 		for(size_t i = 0; i < repeateableQuestsCount; ++i)
-			readSeerHutQuest(hut.get(), position, idToBeGiven);
+		{
+			Quest & quest = hut->addQuest();
+			readSeerHutQuest(quest, position, idToBeGiven, questIndex);
+			quest.repeatedQuest = true;
+			questIndex++;
+		}
 	}
+
+	if(features.levelHOTA10 && reader->readBool())
+		hut->seerNameTextID = readLocalizedString(TextIdentifier("seerHut", position.x, position.y, position.z, "name"));
 
 	reader->skipZero(2);
 
@@ -3228,12 +2588,12 @@ enum class ESeerHutRewardType : uint8_t
 	CREATURE = 10,
 };
 
-void CMapLoaderH3M::readSeerHutQuest(CGSeerHut * hut, const int3 & position, const ObjectInstanceID & idToBeGiven)
+void CMapLoaderH3M::readSeerHutQuest(Quest & quest, const int3 & position, const ObjectInstanceID & idToBeGiven, const int & questIndex)
 {
 	EQuestMission missionType = EQuestMission::NONE;
 	if(features.levelAB)
 	{
-		missionType = readQuest(hut, position);
+		missionType = readQuest(quest, position, questIndex);
 	}
 	else
 	{
@@ -3242,18 +2602,17 @@ void CMapLoaderH3M::readSeerHutQuest(CGSeerHut * hut, const int3 & position, con
 		if(artID != ArtifactID::NONE)
 		{
 			//not none quest
-			hut->getQuest().mission.artifacts.push_back(artID);
+			quest.mission.artifacts.push_back(artID);
 			missionType = EQuestMission::ARTIFACT;
 		}
-		hut->getQuest().lastDay = -1; //no timeout
-		hut->getQuest().isCustomFirst = false;
-		hut->getQuest().isCustomNext = false;
-		hut->getQuest().isCustomComplete = false;
+		quest.lastDay = -1; //no timeout
 	}
 
 	if(missionType != EQuestMission::NONE)
 	{
-		auto rewardType = static_cast<ESeerHutRewardType>(reader->readInt8Checked(0, 10));
+		readQuestTimeoutMessage(quest, position, questIndex);
+
+		auto rewardType = static_cast<ESeerHutRewardType>(reader->readInt8Strict(0, 10));
 		Rewardable::VisitInfo vinfo;
 		auto & reward = vinfo.reward;
 		switch(rewardType)
@@ -3271,6 +2630,7 @@ void CMapLoaderH3M::readSeerHutQuest(CGSeerHut * hut, const int3 & position, con
 			case ESeerHutRewardType::MANA_POINTS:
 			{
 				reward.manaDiff = reader->readUInt32();
+				reward.manaOverflowFactor = 100;
 				break;
 			}
 			case ESeerHutRewardType::MORALE:
@@ -3329,7 +2689,7 @@ void CMapLoaderH3M::readSeerHutQuest(CGSeerHut * hut, const int3 & position, con
 			}
 			case ESeerHutRewardType::CREATURE:
 			{
-				auto rId = reader->readCreature();
+				auto rId = reader->readCreature("seer hut at " + position.toString());
 				auto rVal = reader->readUInt16();
 
 				reward.creatures.emplace_back(rId, rVal);
@@ -3342,7 +2702,7 @@ void CMapLoaderH3M::readSeerHutQuest(CGSeerHut * hut, const int3 & position, con
 		}
 
 		vinfo.visitType = Rewardable::EEventType::EVENT_FIRST_VISIT;
-		hut->configuration.info.push_back(vinfo);
+		quest.reward = vinfo;
 	}
 	else
 	{
@@ -3351,9 +2711,17 @@ void CMapLoaderH3M::readSeerHutQuest(CGSeerHut * hut, const int3 & position, con
 	}
 }
 
-EQuestMission CMapLoaderH3M::readQuest(IQuestObject * guard, const int3 & position)
+void CMapLoaderH3M::readQuestTimeoutMessage(Quest & quest, const int3 & position, int questIndex)
 {
-	auto missionId = static_cast<EQuestMission>(reader->readInt8Checked(0, 10));
+	if(!features.levelHOTA10)
+		return;
+
+	quest.timeoutTextID = readLocalizedString(TextIdentifier("quest", position.x, position.y, position.z, questIndex, "timeout"));
+}
+
+EQuestMission CMapLoaderH3M::readQuest(Quest & quest, const int3 & position, const int questIndex)
+{
+	auto missionId = static_cast<EQuestMission>(reader->readInt8Strict(0, 10));
 
 	switch(missionId)
 	{
@@ -3363,21 +2731,19 @@ EQuestMission CMapLoaderH3M::readQuest(IQuestObject * guard, const int3 & positi
 		{
 			for(int x = 0; x < 4; ++x)
 			{
-				guard->getQuest().mission.primary[x] = reader->readUInt8();
+				quest.mission.primary[x] = reader->readUInt8();
 			}
 			break;
 		}
 		case EQuestMission::LEVEL:
 		{
-			guard->getQuest().mission.heroLevel = reader->readUInt32();
+			quest.mission.heroLevel = reader->readUInt32();
 			break;
 		}
 		case EQuestMission::KILL_HERO:
 		case EQuestMission::KILL_CREATURE:
 		{
-			// NOTE: assert might fail on multi-quest seers
-			//assert(questsToResolve.count(guard) == 0);
-			questsToResolve[guard] = reader->readUInt32();
+			questsToResolve[&quest] = reader->readUInt32();
 			break;
 		}
 		case EQuestMission::ARTIFACT:
@@ -3391,12 +2757,12 @@ EQuestMission CMapLoaderH3M::readQuest(IQuestObject * guard, const int3 & positi
 				{
 					SpellID scrollSpell = reader->readSpell16();
 					if (requiredArtifact == ArtifactID::SPELL_SCROLL)
-						guard->getQuest().mission.scrolls.push_back(scrollSpell);
+						quest.mission.scrolls.push_back(scrollSpell);
 					else
-						guard->getQuest().mission.artifacts.push_back(requiredArtifact);
+						quest.mission.artifacts.push_back(requiredArtifact);
 				}
 				else
-					guard->getQuest().mission.artifacts.push_back(requiredArtifact);
+					quest.mission.artifacts.push_back(requiredArtifact);
 
 				map->allowedArtifact.erase(requiredArtifact); //these are unavailable for random generation
 			}
@@ -3405,35 +2771,36 @@ EQuestMission CMapLoaderH3M::readQuest(IQuestObject * guard, const int3 & positi
 		case EQuestMission::ARMY:
 		{
 			size_t typeNumber = reader->readUInt8();
-			guard->getQuest().mission.creatures.resize(typeNumber);
+			quest.mission.creatures.resize(typeNumber);
 			for(size_t hh = 0; hh < typeNumber; ++hh)
 			{
-				guard->getQuest().mission.creatures[hh].setType(reader->readCreature().toCreature());
-				guard->getQuest().mission.creatures[hh].setCount(reader->readUInt16());
+				quest.mission.creatures[hh].setType(reader->readCreature("quest at " + position.toString()).toCreature());
+				quest.mission.creatures[hh].setCount(reader->readUInt16());
 			}
 			break;
 		}
 		case EQuestMission::RESOURCES:
 		{
 			for(int x = 0; x < 7; ++x)
-				guard->getQuest().mission.resources[x] = reader->readUInt32();
+				quest.mission.resources[x] = reader->readUInt32();
 
 			break;
 		}
 		case EQuestMission::HERO:
 		{
-			guard->getQuest().mission.heroes.push_back(reader->readHero());
+			quest.mission.heroes.push_back(reader->readHero());
 			break;
 		}
 		case EQuestMission::PLAYER:
 		{
-			guard->getQuest().mission.players.push_back(reader->readPlayer());
+			quest.mission.players.push_back(reader->readPlayer());
 			break;
 		}
-		case EQuestMission::HOTA_MULTI:
+		case EQuestMission::HOTA_MULTI_PLACEHOLDER:
 		{
 			uint32_t missionSubID = reader->readUInt32();
-			assert(missionSubID < 4);
+			if (missionSubID >= 4)
+				throw std::runtime_error("Map '" + mapName + "': Quest at " + position.toString() + " has unknown mission type " + std::to_string(missionSubID));
 
 			if(missionSubID == 0)
 			{
@@ -3441,29 +2808,26 @@ EQuestMission CMapLoaderH3M::readQuest(IQuestObject * guard, const int3 & positi
 				std::set<HeroClassID> heroClasses;
 				reader->readBitmaskHeroClassesSized(heroClasses, false);
 				for(auto & hc : heroClasses)
-					guard->getQuest().mission.heroClasses.push_back(hc);
+					quest.mission.heroClasses.push_back(hc);
 				break;
 			}
 			if(missionSubID == 1)
 			{
 				missionId = EQuestMission::HOTA_REACH_DATE;
-				guard->getQuest().mission.daysPassed = reader->readUInt32() + 1;
+				quest.mission.daysPassed = reader->readUInt32() + 1;
 				break;
 			}
 			if(missionSubID == 2)
 			{
 				missionId = EQuestMission::HOTA_GAME_DIFFICULTY;
-				int32_t difficultyMask = reader->readUInt32();
-				assert(difficultyMask > 0 && difficultyMask < 32);
-				logGlobal->warn("Map '%s': Seer Hut at %s: Difficulty-specific quest (%d) is not implemented!", mapName, position.toString(), difficultyMask);
+				int32_t difficultyMask = reader->readInt32Checked(1, 31);
+				quest.mission.allowedDifficulties = MapDifficultySet(static_cast<uint8_t>(difficultyMask));
 				break;
 			}
 			if(missionSubID == 3)
 			{
 				missionId = EQuestMission::HOTA_SCRIPTED;
-				int32_t scriptID = reader->readUInt32();
-				bool unknown = reader->readBool();
-				logGlobal->warn("Map '%s': Seer Hut at %s: Scripted quest (%d/%d) is not implemented!", mapName, position.toString(), scriptID, unknown);
+				quest.scriptHandler = readEventHandler("questEvents");
 				break;
 			}
 			break;
@@ -3474,13 +2838,20 @@ EQuestMission CMapLoaderH3M::readQuest(IQuestObject * guard, const int3 & positi
 		}
 	}
 
-	guard->getQuest().lastDay = reader->readInt32();
-	guard->getQuest().firstVisitText.appendTextID(readLocalizedString(TextIdentifier("quest", position.x, position.y, position.z, "firstVisit")));
-	guard->getQuest().nextVisitText.appendTextID(readLocalizedString(TextIdentifier("quest", position.x, position.y, position.z, "nextVisit")));
-	guard->getQuest().completedText.appendTextID(readLocalizedString(TextIdentifier("quest", position.x, position.y, position.z, "completed")));
-	guard->getQuest().isCustomFirst = !guard->getQuest().firstVisitText.empty();
-	guard->getQuest().isCustomNext = !guard->getQuest().nextVisitText.empty();
-	guard->getQuest().isCustomComplete = !guard->getQuest().completedText.empty();
+	quest.lastDay = reader->readInt32();
+
+	if (questIndex!=0)
+	{
+		quest.firstVisitText.appendTextID(readLocalizedString(TextIdentifier("quest", position.x, position.y, position.z, questIndex, "firstVisit")));
+		quest.nextVisitText.appendTextID(readLocalizedString(TextIdentifier("quest", position.x, position.y, position.z, questIndex, "nextVisit")));
+		quest.completedText.appendTextID(readLocalizedString(TextIdentifier("quest", position.x, position.y, position.z, questIndex,  "completed")));
+	}
+	else
+	{
+		quest.firstVisitText.appendTextID(readLocalizedString(TextIdentifier("quest", position.x, position.y, position.z, "firstVisit")));
+		quest.nextVisitText.appendTextID(readLocalizedString(TextIdentifier("quest", position.x, position.y, position.z, "nextVisit")));
+		quest.completedText.appendTextID(readLocalizedString(TextIdentifier("quest", position.x, position.y, position.z,  "completed")));
+	}
 	return missionId;
 }
 
@@ -3488,7 +2859,10 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readTown(const int3 & position,
 {
 	auto object = std::make_shared<CGTownInstance>(map->cb);
 	if(features.levelAB)
+	{
 		object->identifier = reader->readUInt32();
+		questIdentifierToId[object->identifier] = idToBeGiven;
+	}
 
 	setOwnerAndValidate(position, object.get(), reader->readPlayer());
 
@@ -3505,10 +2879,9 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readTown(const int3 & position,
 
 	bool hasGarrison = reader->readBool();
 	if(hasGarrison)
-		readCreatureSet(object.get(), idToBeGiven);
+		readCreatureSet(object.get(), idToBeGiven, position);
 
 	object->formation = static_cast<EArmyFormation>(reader->readInt8Checked(0, 1));
-	assert(object->formation == EArmyFormation::LOOSE || object->formation == EArmyFormation::TIGHT);
 
 	bool hasCustomBuildings = reader->readBool();
 	if(hasCustomBuildings)
@@ -3550,21 +2923,27 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readTown(const int3 & position,
 
 	if(features.levelHOTA5)
 	{
-		// Most likely customization of special buildings per faction -> 4x11 table
-		// presumably:
-		// 0 -> default / allowed
-		// 1 -> built?
-		// 2 -> banned?
+		// 4 entries per faction, entry K is faction-specific building 18+K: 0 - default, 1 - built, 2 - banned
 		uint32_t specialBuildingsSize = reader->readUInt32();
 
 		for (int i = 0; i < specialBuildingsSize; ++i)
 		{
-			int factionID = i / 4;
-			int buildingID = i % 4;
+			int8_t specialBuildingState = reader->readInt8Checked(0, 2);
+			if (specialBuildingState == 0)
+				continue;
 
-			int8_t specialBuildingBuilt = reader->readInt8Checked(0, 2);
-			if (specialBuildingBuilt != 0)
-				logGlobal->warn("Map '%s': Town at %s: Constructing / banning town-specific special building %d in faction %d on start is not implemented!", mapName, position.toString(), buildingID, factionID);
+			FactionID buildingFaction = reader->toFaction(i / 4);
+			BuildingID building = reader->toBuilding(18 + i % 4, buildingFaction);
+			if (building == BuildingID::NONE || (faction && *faction != buildingFaction))
+				continue;
+
+			// faction of random town is unknown until game start
+			if (faction && specialBuildingState == 1)
+				object->addBuilding(building);
+			else if (faction)
+				object->forbiddenBuildings.insert(building);
+			else
+				(specialBuildingState == 1 ? object->randomTownBuildings : object->randomTownForbiddenBuildings)[buildingFaction].insert(building);
 		}
 	}
 
@@ -3576,31 +2955,38 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readTown(const int3 & position,
 		CCastleEvent event;
 		event.creatures.resize(7);
 
-		readEventCommon(event, TextIdentifier("town", position.x, position.y, position.z, "event", eventID, "description"));
+		readEventCommon(event, TextIdentifier("town", position.x, position.y, position.z, "event", eventID, "description"), "townEvents");
 
 		if(features.levelHOTA5)
 		{
 			int32_t creatureGrowth8 = reader->readInt32();
 
-			// always 44
-			int32_t hotaAmount = reader->readInt32();
+			// bitmask with same layout as table of faction-specific buildings in town
+			int32_t specialBuildingsSize = reader->readInt32();
+			uint64_t specialBuildingsMask = reader->readUInt32();
+			specialBuildingsMask |= static_cast<uint64_t>(reader->readUInt16()) << 32;
 
-			// contains bitmask on which town-specific buildings to build
-			// 4 bits / town, for each of special building in town (special 1 - special 4)
-			int32_t hotaSpecialA = reader->readInt32();
-			int16_t hotaSpecialB = reader->readInt16();
+			for (int i = 0; i < std::min(specialBuildingsSize, 48); ++i)
+			{
+				if (!(specialBuildingsMask & (1ull << i)))
+					continue;
 
-			if (hotaSpecialA != 0 || hotaSpecialB != 0 || hotaAmount != 44)
-				logGlobal->warn("Map '%s': Town at %s: Constructing town-specific special buildings in event is not implemented!", mapName, position.toString());
+				FactionID buildingFaction = reader->toFaction(i / 4);
+				BuildingID building = reader->toBuilding(18 + i % 4, buildingFaction);
+				if (building == BuildingID::NONE || (faction && *faction != buildingFaction))
+					continue;
+
+				if (faction)
+					event.buildings.insert(building);
+				else
+					event.randomTownBuildings[buildingFaction].insert(building);
+			}
 
 			event.creatures.push_back(creatureGrowth8);
 		}
 
 		if(features.levelHOTA7)
-		{
-			// TODO: hota
-			[[maybe_unused]] bool neutralAffected = reader->readBool();
-		}
+			event.neutralAffected = reader->readBool();
 
 		// New buildings
 		reader->readBitmaskBuildings(event.buildings, faction);
@@ -3629,12 +3015,17 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readTown(const int3 & position,
 			}
 			else
 			{
-				// TODO: HOTA support
 				uint8_t invertedAlignment = alignment - PlayerColor::PLAYER_LIMIT.getNum();
 
 				if(invertedAlignment < PlayerColor::PLAYER_LIMIT.getNum())
 				{
-					logGlobal->warn("Map '%s': Alignment of town at %s 'not as player %d' is not implemented!", mapName, position.toString(), alignment - PlayerColor::PLAYER_LIMIT.getNum());
+					if (mapHeader->players[invertedAlignment].canAnyonePlay())
+					{
+						object->alignmentToPlayer = PlayerColor(invertedAlignment);
+						object->alignmentExcludesPlayer = true;
+					}
+					else
+						logGlobal->warn("Map '%s': Alignment of town at %s is invalid! Player %d is not present on map!", mapName, position.toString(), static_cast<int>(invertedAlignment));
 				}
 				else
 				{
@@ -3648,7 +3039,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readTown(const int3 & position,
 	return object;
 }
 
-void CMapLoaderH3M::readEventCommon(CMapEvent & event, const TextIdentifier & messageID)
+void CMapLoaderH3M::readEventCommon(CMapEvent & event, const TextIdentifier & messageID, const std::string & scriptBucket)
 {
 	event.name = readBasicString();
 	event.message.appendTextID(readLocalizedString(messageID));
@@ -3669,8 +3060,7 @@ void CMapLoaderH3M::readEventCommon(CMapEvent & event, const TextIdentifier & me
 
 	if (features.levelHOTA7)
 	{
-		int32_t affectedDifficulties = reader->readInt32();
-		assert(affectedDifficulties > 0 && affectedDifficulties < 32);
+		int32_t affectedDifficulties = reader->readInt32Checked(1, 31);
 		event.affectedDifficulties = MapDifficultySet(affectedDifficulties);
 	}
 
@@ -3678,11 +3068,7 @@ void CMapLoaderH3M::readEventCommon(CMapEvent & event, const TextIdentifier & me
 	{
 		bool usesEventSystem = reader->readBool();
 		if(usesEventSystem)
-		{
-			int32_t eventID = reader->readInt32();
-			bool syncronizeObjects = reader->readBool();
-			logGlobal->warn("Map %s: Extended script system (event ID %d, synchronize %d) for timed/town event is not implemented!", mapName, eventID, syncronizeObjects);
-		}
+			event.scriptHandler = readEventHandler(scriptBucket);
 	}
 }
 
@@ -3692,7 +3078,7 @@ void CMapLoaderH3M::readEvents()
 	for(int eventID = 0; eventID < eventsCount; ++eventID)
 	{
 		CMapEvent event;
-		readEventCommon(event, TextIdentifier("event", eventID, "description"));
+		readEventCommon(event, TextIdentifier("event", eventID, "description"), "playerEvents");
 
 		// garbage bytes that were present in HOTA5 & HOTA6
 		if (features.levelHOTA5 && !features.levelHOTA7)
@@ -3710,10 +3096,21 @@ void CMapLoaderH3M::readMessageAndGuards(MetaString & message, CArmedInstance * 
 		message.appendTextID(readLocalizedString(TextIdentifier("guards", position.x, position.y, position.z, "message")));
 		bool hasGuards = reader->readBool();
 		if(hasGuards)
-			readCreatureSet(guards, idToBeGiven);
+			readCreatureSet(guards, idToBeGiven, position);
 
 		reader->skipZero(4);
 	}
+}
+
+std::string CMapLoaderH3M::readEventHandler(const std::string & bucket)
+{
+	int32_t eventID = reader->readInt32();
+	reader->readBool(); // TODO: 'synchronize objects' flag, not implemented
+
+	if(!scriptConverter)
+		logGlobal->warn("Map '%s': Event %d from '%s' is used, but event system is disabled!", mapName, eventID, bucket);
+
+	return HotaScriptConverter::eventHandlerName(bucket, eventID);
 }
 
 std::string CMapLoaderH3M::readBasicString()
@@ -3724,10 +3121,11 @@ std::string CMapLoaderH3M::readBasicString()
 std::string CMapLoaderH3M::readLocalizedString(const TextIdentifier & stringIdentifier)
 {
 	std::string mapString = TextOperations::toUnicode(reader->readBaseString(), fileEncoding);
-	TextIdentifier fullIdentifier("map", mapName, stringIdentifier.get());
 
 	if(mapString.empty())
 		return "";
+
+	TextIdentifier fullIdentifier("map", mapName, stringIdentifier.get());
 
 	return mapRegisterLocalizedString(modName, *mapHeader, fullIdentifier, mapString);
 }
@@ -3764,7 +3162,8 @@ void CMapLoaderH3M::afterRead()
 	}
 
 	for (auto & quest : questsToResolve)
-		quest.first->getQuest().killTarget = questIdentifierToId.at(quest.second);
-}
+		quest.first->mission.destroyedObjects.push_back(questIdentifierToId.at(quest.second));
 
-VCMI_LIB_NAMESPACE_END
+	if (scriptConverter)
+		scriptConverter->convert(map, questIdentifierToId);
+}

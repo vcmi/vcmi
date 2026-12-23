@@ -12,8 +12,6 @@
 
 #include <zlib.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 DecompressionException::~DecompressionException() = default;
 
 static const int inflateBlockSize = 10000;
@@ -50,7 +48,8 @@ si64 CBufferedStream::tell()
 
 si64 CBufferedStream::skip(si64 delta)
 {
-	return seek(position + delta) - delta;
+	si64 origin = position;
+	return seek(origin + delta) - origin;
 }
 
 si64 CBufferedStream::getSize()
@@ -68,9 +67,9 @@ void CBufferedStream::ensureSize(si64 size)
 	{
 		si64 initialSize = buffer.size();
 		si64 need = size - buffer.size();
-		// to avoid large number of calls at start
-		// this is often used to load h3m map headers, most of which are ~300 bytes in size
-		si64 currentStep = std::min<si64>(need, std::max<si64>(initialSize, si64{512}));
+        // grow geometrically, but never by less than 512 bytes.
+        // 512 covers 70% of h3m headers in a single step, their average size being ~550 bytes
+		si64 currentStep = std::clamp<si64>(need, si64{512}, std::max<si64>(initialSize, si64{512}));
 
 		buffer.resize(initialSize + currentStep);
 
@@ -83,6 +82,31 @@ void CBufferedStream::ensureSize(si64 size)
 			return;
 		}
 	}
+}
+
+std::pair<std::unique_ptr<ui8[]>, si64> CBufferedStream::readAll()
+{
+	si64 size = getSize();
+	si64 initialSize = buffer.size();
+
+	// unlike ensureSize(), total size of the stream is known here, so remaining data
+	// can be read in a single step instead of growing the buffer in geometric steps
+	if(initialSize < size)
+	{
+		buffer.resize(size);
+		si64 readSize = readMore(buffer.data() + initialSize, size - initialSize);
+		if(readSize != size - initialSize)
+		{
+			endOfFileReached = true;
+			buffer.resize(initialSize + readSize);
+		}
+	}
+
+	std::unique_ptr<ui8[]> data(new ui8[buffer.size()]);
+	std::copy(buffer.begin(), buffer.end(), data.get());
+	position = buffer.size();
+
+	return { std::move(data), static_cast<si64>(buffer.size()) };
 }
 
 void CBufferedStream::reset()
@@ -197,5 +221,3 @@ bool CCompressedStream::getNextBlock()
 	reset();
 	return true;
 }
-
-VCMI_LIB_NAMESPACE_END

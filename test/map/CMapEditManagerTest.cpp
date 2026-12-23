@@ -10,16 +10,54 @@
 
 #include "StdInc.h"
 
-#include "../lib/filesystem/ResourcePath.h"
-#include "../lib/mapping/CMapService.h"
-#include "../lib/mapping/CMap.h"
-#include "../lib/TerrainHandler.h"
-#include "../lib/mapping/CMapEditManager.h"
-#include "../lib/int3.h"
-#include "../lib/CRandomGenerator.h"
-#include "../lib/GameLibrary.h"
-#include "../lib/callback/EditorCallback.h"
+#include "../../lib/filesystem/ResourcePath.h"
+#include "../../lib/mapping/CMapService.h"
+#include "../../lib/mapping/CMap.h"
+#include "../../lib/TerrainHandler.h"
+#include "../../lib/mapping/CMapEditManager.h"
+#include "../../lib/int3.h"
+#include "../../lib/CRandomGenerator.h"
+#include "../../lib/GameLibrary.h"
+#include "../../lib/callback/EditorCallback.h"
 
+
+TEST(MapManager, UndoRedoLimit_ZeroKeepsNothing)
+{
+	auto map = std::make_unique<CMap>(nullptr);
+	CRandomGenerator rand;
+	map->width = 52;
+	map->height = 52;
+	map->initTerrain();
+	auto editManager = map->getEditManager();
+	editManager->clearTerrain(&rand);
+
+	editManager->getUndoManager().setUndoRedoLimit(0);
+	editManager->getTerrainSelection().select(int3(5, 5, 0));
+	editManager->drawTerrain(ETerrainId::GRASS, 10, &rand);
+
+	EXPECT_EQ(editManager->getUndoManager().getUndoRedoLimit(), 0);
+	EXPECT_EQ(editManager->getUndoManager().peekUndo(), nullptr);
+}
+
+TEST(MapManager, UndoRedoLimit_OneKeepsLatest)
+{
+	auto map = std::make_unique<CMap>(nullptr);
+	CRandomGenerator rand;
+	map->width = 52;
+	map->height = 52;
+	map->initTerrain();
+	auto editManager = map->getEditManager();
+	editManager->clearTerrain(&rand);
+
+	editManager->getUndoManager().setUndoRedoLimit(1);
+	editManager->getTerrainSelection().select(int3(5, 5, 0));
+	editManager->drawTerrain(ETerrainId::GRASS, 10, &rand);
+	editManager->getTerrainSelection().select(int3(8, 8, 0));
+	editManager->drawTerrain(ETerrainId::LAVA, 10, &rand);
+	editManager->getUndoManager().undo();
+
+	EXPECT_EQ(editManager->getUndoManager().peekUndo(), nullptr);
+}
 
 TEST(MapManager, DrawTerrain_Type)
 {
@@ -33,7 +71,7 @@ TEST(MapManager, DrawTerrain_Type)
 		auto editManager = map->getEditManager();
 		editManager->clearTerrain(&rand);
 
-		// 1x1 Blow up
+		// 1x1 explosion
 		editManager->getTerrainSelection().select(int3(5, 5, 0));
 		editManager->drawTerrain(ETerrainId::GRASS, 10, &rand);
 		static const int3 squareCheck[] = { int3(5,5,0), int3(5,4,0), int3(4,4,0), int3(4,5,0) };

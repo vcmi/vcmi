@@ -10,8 +10,6 @@
 
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 namespace ELogLevel
 {
 	enum ELogLevel
@@ -198,5 +196,5 @@ extern DLL_LINKAGE vstd::CLoggerBase * logAi;
 extern DLL_LINKAGE vstd::CLoggerBase * logAnim;
 extern DLL_LINKAGE vstd::CLoggerBase * logMod;
 extern DLL_LINKAGE vstd::CLoggerBase * logRng;
-
-VCMI_LIB_NAMESPACE_END
+extern DLL_LINKAGE vstd::CLoggerBase * logRmg;
+extern DLL_LINKAGE vstd::CLoggerBase * logScript;

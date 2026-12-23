@@ -10,19 +10,19 @@
 
 #pragma once
 
+#include "ControllerPromptFamily.h"
+
 enum class EShortcut;
 
-VCMI_LIB_NAMESPACE_BEGIN
 class JsonNode;
-VCMI_LIB_NAMESPACE_END
 
 class ShortcutHandler
 {
 	std::multimap<std::string, EShortcut> mappedKeyboardShortcuts;
-	std::multimap<std::string, EShortcut> mappedJoystickShortcuts;
+	std::map<ControllerPrompt::Family, std::multimap<std::string, EShortcut>> mappedJoystickShortcuts;
 	std::multimap<std::string, EShortcut> mappedJoystickAxes;
 
-	std::multimap<std::string, EShortcut> loadShortcuts(const JsonNode & data) const;
+	std::multimap<std::string, EShortcut> loadShortcuts(const JsonNode & data, ControllerPrompt::Family family = ControllerPrompt::Family::UNKNOWN) const;
 	std::vector<EShortcut> translateShortcut(const std::multimap<std::string, EShortcut> & options, const std::string & key) const;
 
 public:
@@ -30,12 +30,18 @@ public:
 
 	void reloadShortcuts();
 
+	/// Resolves a family default; an explicit string/vector binding always takes precedence.
+	const JsonNode & resolveBinding(const JsonNode & binding, ControllerPrompt::Family family) const;
+
 	/// returns list of shortcuts assigned to provided SDL keycode
 	std::vector<EShortcut> translateKeycode(const std::string & key) const;
 
 	std::vector<EShortcut> translateJoystickButton(const std::string & key) const;
 
 	std::vector<EShortcut> translateJoystickAxis(const std::string & key) const;
+
+	/// Returns sorted unique joystick button bindings assigned to the provided shortcut.
+	std::vector<std::string> getJoystickButtonBindings(EShortcut shortcut) const;
 
 	/// attempts to find shortcut by its unique identifier. Returns EShortcut::NONE on failure
 	EShortcut findShortcut(const std::string & identifier ) const;

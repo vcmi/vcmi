@@ -16,6 +16,7 @@
 class CampaignBonus;
 class CMap;
 
+
 namespace Ui {
 class StartingBonus;
 }
@@ -25,10 +26,10 @@ class StartingBonus : public QDialog
 	Q_OBJECT
 
 public:
-	explicit StartingBonus(PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus bonus);
+	explicit StartingBonus(QWidget * parent, PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus bonus);
 	~StartingBonus();
 
-	static bool showStartingBonus(PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus & bonus);
+	static bool showStartingBonus(QWidget * parent, PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus & bonus);
 	static QString getBonusListTitle(CampaignBonus bonus, std::shared_ptr<CMap> map);
 
 private slots:

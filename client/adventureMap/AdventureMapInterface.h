@@ -12,7 +12,7 @@
 #include "../gui/CIntObject.h"
 #include "AdventureMapShortcuts.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
+#include "../../lib/int3.h"
 
 class CGObjectInstance;
 class CGHeroInstance;
@@ -24,8 +24,6 @@ struct ObjectPosInfo;
 struct Component;
 class int3;
 using FowTilesType = std::set<int3>;
-
-VCMI_LIB_NAMESPACE_END
 
 class CButton;
 class IImage;
@@ -53,11 +51,23 @@ private:
 	/// currently acting player
 	PlayerColor currentPlayerID;
 
+	/// player whose turn the info bar shows, if another player is acting
+	PlayerColor enemyTurnPlayerID;
+
 	/// if true, cursor was changed to scrolling and must be reset back once scroll is over
 	bool scrollingWasActive;
 
 	/// if true, then scrolling was blocked via ctrl and should not restart until player move cursor outside scrolling area
 	bool scrollingWasBlocked;
+
+	/// map scrolling shortcuts that are currently held by player
+	std::set<EShortcut> heldScrollShortcuts;
+
+	/// state of Ctrl, Alt and Shift keys, only ever compared for changes
+	using KeyboardModifiers = std::tuple<bool, bool, bool>;
+
+	/// keyboard modifiers that were held when scrolling shortcut was pressed
+	KeyboardModifiers heldScrollModifiers;
 
 	/// how much should the background dimmed, when windows are on the top
 	int backgroundDimLevel;
@@ -65,12 +75,20 @@ private:
 	/// spell for which player is selecting target, or nullptr if none
 	const CSpell *spellBeingCasted;
 
+	/// tile the map view is centered on, kept up to date by onMapViewMoved
+	int3 mapViewCenter;
+
+	/// number of other players whose turn has already started since our own last turn ended,
+	/// used to show how close we are to our own turn coming back around
+	int enemyTurnsCompletedThisRound = 0;
+
 	std::shared_ptr<MapAudioPlayer> mapAudio;
 	std::shared_ptr<AdventureMapWidget> widget;
 	std::shared_ptr<AdventureMapShortcuts> shortcuts;
 	std::shared_ptr<TurnTimerWidget> watches;
 
 private:
+	EAdventureState getState() const;
 	void setState(EAdventureState state);
 
 	/// updates active state of game window whenever game state changes
@@ -95,6 +113,20 @@ private:
 	/// dim interface if some windows opened
 	void dim(Canvas & to);
 
+	/// exits disembark mode
+	void exitDisembarkMode();
+
+	/// performs disembark to specified location
+	void performDisembark(const int3 & destTarget);
+
+	/// scrolls map using held scrolling shortcuts
+	void handleKeyboardScrollingUpdate(uint32_t timePassed);
+
+	/// keyboard modifiers that are currently held
+	static KeyboardModifiers currentKeyboardModifiers();
+
+	/// checks if tile is a valid disembark target
+	bool isValidDisembarkTarget(int3 targetPosition) const;
 protected:
 	/// CIntObject interface implementation
 
@@ -106,6 +138,8 @@ protected:
 	void showAll(Canvas & to) override;
 
 	void keyPressed(EShortcut key) override;
+	void keyReleased(EShortcut key) override;
+	void keyCanceled(EShortcut key) override;
 
 	void onScreenResize() override;
 
@@ -121,6 +155,7 @@ public:
 	void hotkeyNextTown();
 	void hotkeySwitchMapLevel();
 	void hotkeyZoom(int delta, bool useDeadZone);
+	void hotkeyScreenshotWholeMap();
 
 	/// Called by PlayerInterface when specified player is ready to start his turn
 	void onHotseatWaitStarted(PlayerColor playerID);
@@ -135,13 +170,13 @@ public:
 	void onCurrentPlayerChanged(PlayerColor playerID);
 
 	/// Called by PlayerInterface when specific map tile changed and must be updated on minimap
-	void onMapTilesChanged(boost::optional<FowTilesType> positions);
+	void onMapTilesChanged(std::optional<FowTilesType> positions);
 
 	/// Called by PlayerInterface when hero starts movement
 	void onHeroMovementStarted(const CGHeroInstance * hero);
 
 	/// Called by PlayerInterface when hero state changed and hero list must be updated
-	void onHeroChanged(const CGHeroInstance * hero);
+	void onHeroChanged(const CGHeroInstance * hero, bool updateActiveState = true);
 
 	/// Called by PlayerInterface when town state changed and town list must be updated
 	void onTownChanged(const CGTownInstance * town);
@@ -161,12 +196,18 @@ public:
 	/// Called when map audio should be resume, opposite to onPaused
 	void onAudioResumed();
 
+	/// Called when someone else stopped all audio, to play again what is expected at the moment
+	void onAudioStoppedExternally();
+
 	/// Requests to display provided information inside infobox
 	void showInfoBoxMessage(const std::vector<Component> & components, std::string message, int timer);
 
 	/// Changes position on map to center selected location
 	void centerOnTile(int3 on);
 	void centerOnObject(const CGObjectInstance *obj);
+
+	/// tile the map view is currently centered on
+	int3 getMapViewCenter() const;
 
 	/// called by MapView whenever currently visible area changes
 	/// visibleArea describes now visible map section measured in tiles
@@ -198,6 +239,9 @@ public:
 
 	/// update state of buttons
 	void updateActiveState();
+
+	/// called by shortcut handler to enter disembark mode
+	void enterDisembarkMode();
 };
 
 extern std::shared_ptr<AdventureMapInterface> adventureInt;

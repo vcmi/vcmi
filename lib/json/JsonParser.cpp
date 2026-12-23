@@ -15,8 +15,6 @@
 #include "../texts/TextOperations.h"
 #include "JsonFormatException.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 JsonParser::JsonParser(const std::byte * inputString, size_t stringSize, const JsonParsingSettings & settings)
     : JsonParser(reinterpret_cast<const char*>(inputString), stringSize, settings) // NOSONAR
 {
@@ -406,16 +404,17 @@ bool JsonParser::extractStruct(JsonNode & node)
 			}
 		}
 
-		if(node.Struct().find(key) != node.Struct().end())
+		auto [element, inserted] = node.Struct().try_emplace(std::move(key));
+		if(!inserted)
 			error("Duplicate element encountered!", true);
 
 		if(!extractSeparator())
 			return false;
 
-		if(!extractElement(node.Struct()[key], '}'))
+		if(!extractElement(element->second, '}'))
 			return false;
 
-		node.Struct()[key].setOverrideFlag(overrideFlag);
+		element->second.setOverrideFlag(overrideFlag);
 
 		if(input[pos] == '}')
 		{
@@ -539,17 +538,30 @@ bool JsonParser::extractFloat(JsonNode & node)
 		//extract fractional part
 		isFloat = true;
 		pos++;
-		double fractMult = 0.1;
 
 		if(settings.mode < JsonParsingSettings::JsonFormatMode::JSON5 && (input[pos] < '0' || input[pos] > '9'))
 			return error("Decimal part expected!");
 
+		// largest integer a double still holds exactly
+		static constexpr si64 maxExactMantissa = 1LL << 53;
+
+		si64 mantissa = integerPart;
+		int fractionDigits = 0;
+
 		while(input[pos] >= '0' && input[pos] <= '9')
 		{
-			result = result + fractMult * (input[pos] - '0');
-			fractMult /= 10;
+			// once the mantissa is full, further digits can no longer change the resulting double
+			if(mantissa <= (maxExactMantissa - 9) / 10)
+			{
+				mantissa = mantissa * 10 + (input[pos] - '0');
+				fractionDigits++;
+			}
 			pos++;
 		}
+
+		// scaling the digits back down in one step keeps the single rounding that gives the double
+		// nearest to the written number - adding digit by digit lands an ULP off for values like 0.7
+		result = static_cast<double>(mantissa) / std::pow(10, fractionDigits);
 	}
 
 	if(input[pos] == 'e')
@@ -623,5 +635,3 @@ bool JsonParser::error(const std::string & message, bool warning)
 
 	return warning;
 }
-
-VCMI_LIB_NAMESPACE_END

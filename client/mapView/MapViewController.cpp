@@ -21,7 +21,8 @@
 #include "../GameEngine.h"
 #include "../GameInstance.h"
 #include "../gui/WindowHandler.h"
-#include "../eventsSDL/InputHandler.h"
+#include "../replay/GameplayReplayer.h"
+#include "events/InputHandler.h"
 
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/StartInfo.h"
@@ -88,7 +89,7 @@ void MapViewController::setTileSize(const Point & tileSize, bool setTarget)
 
 	// force update of view center since changing tile size may invalidated it
 	setViewCenter(newViewCenter, model->getLevel());
-	
+
 	if(setTarget)
 		targetTileSize = tileSize;
 }
@@ -227,13 +228,15 @@ void MapViewController::updateState()
 {
 	if(adventureContext)
 	{
-		adventureContext->settingsSessionSpectate = settings["session"]["spectate"].Bool();
+		// gosolo borrows the spectator interface without granting vision the player did not have
+		adventureContext->settingsSessionSpectate = settings["session"]["spectate"].Bool() && !settings["session"]["spectate-own-vision"].Bool();
 		adventureContext->settingsAdventureObjectAnimation = settings["adventure"]["objectAnimation"].Bool();
 		adventureContext->settingsAdventureTerrainAnimation = settings["adventure"]["terrainAnimation"].Bool();
 		adventureContext->settingShowGrid = settings["gameTweaks"]["showGrid"].Bool();
 		adventureContext->settingShowVisitable = settings["session"]["showVisitable"].Bool();
 		adventureContext->settingShowBlocked = settings["session"]["showBlocked"].Bool();
 		adventureContext->settingShowInvisible = settings["session"]["showInvisible"].Bool();
+		adventureContext->settingShowAiHeroOverlay = settings["session"]["showAiHeroOverlay"].Bool();
 		adventureContext->settingTextOverlay = (ENGINE->isKeyboardAltDown() || ENGINE->input().getNumTouchFingers() == 2) && settings["general"]["enableOverlay"].Bool();
 	}
 }
@@ -309,15 +312,20 @@ bool MapViewController::isEventVisible(const CGObjectInstance * obj, const Playe
 	if(adventureContext == nullptr)
 		return false;
 
-	if(initiator != GAME->interface()->playerID && settings["adventure"]["enemyMoveTime"].Float() < 0)
+	const auto replayed = replayFollowedPlayer();
+	const PlayerColor followed = replayed.value_or(GAME->interface()->playerID);
+
+	if(initiator != followed && settings["adventure"]["enemyMoveTime"].Float() < 0)
 		return false; // enemy move speed set to "hidden/none"
 
 	if(!ENGINE->windows().isTopWindow(adventureInt))
 		return false;
 
 	// do not focus on actions of other players except for AI with simturns off
-	if (initiator != GAME->interface()->playerID && initiator.isValidPlayer())
+	if (initiator != followed && initiator.isValidPlayer())
 	{
+		if (replayed)
+			return false; // a replayed day follows its own player and nobody else
 		if (GAME->interface()->makingTurn)
 			return false;
 		if (GAME->interface()->cb->getStartInfo()->playerInfos.at(initiator).isControlledByHuman() && !settings["session"]["adventureTrackHero"].Bool())
@@ -335,15 +343,20 @@ bool MapViewController::isEventVisible(const CGHeroInstance * obj, const int3 & 
 	if(adventureContext == nullptr)
 		return false;
 
-	if(obj->getOwner() != GAME->interface()->playerID && settings["adventure"]["enemyMoveTime"].Float() < 0)
+	const auto replayed = replayFollowedPlayer();
+	const PlayerColor followed = replayed.value_or(GAME->interface()->playerID);
+
+	if(obj->getOwner() != followed && settings["adventure"]["enemyMoveTime"].Float() < 0)
 		return false; // enemy move speed set to "hidden/none"
 
 	if(!ENGINE->windows().isTopWindow(adventureInt))
 		return false;
 
 	// do not focus on actions of other players except for AI with simturns off
-	if (obj->getOwner() != GAME->interface()->playerID)
+	if (obj->getOwner() != followed)
 	{
+		if (replayed)
+			return false; // a replayed day follows its own player and nobody else
 		if (GAME->interface()->makingTurn)
 			return false;
 		if (GAME->interface()->cb->getStartInfo()->playerInfos.at(obj->getOwner()).isControlledByHuman() && !settings["session"]["adventureTrackHero"].Bool())
@@ -505,8 +518,33 @@ void MapViewController::onBeforeHeroTeleported(const CGHeroInstance * obj, const
 	if(isEventVisible(obj, from, dest))
 	{
 		setViewCenter(obj->getSightCenter());
-		view->createTransitionSnapshot(context);
+		createTransitionSnapshot();
 	}
+}
+
+void MapViewController::createTransitionSnapshot()
+{
+	if(ENGINE->amIGuiThread())
+	{
+		view->createTransitionSnapshot(context);
+		return;
+	}
+
+	// netpacks arrive on the network thread, but drawing needs the GUI thread's GL context. The pack
+	// must wait, as applying it would change what the snapshot shows.
+	snapshotWait->setBusy();
+
+	// dispatched tasks run with interfaceMutex held
+	ENGINE->dispatchMainThread([wait = snapshotWait, weakView = std::weak_ptr<MapViewCache>(view), context = context]()
+	{
+		if(auto strongView = weakView.lock())
+			strongView->createTransitionSnapshot(context);
+
+		wait->setFree();
+	});
+
+	auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
+	snapshotWait->waitWhileBusy();
 }
 
 void MapViewController::onAfterHeroTeleported(const CGHeroInstance * obj, const int3 & from, const int3 & dest)
@@ -532,7 +570,7 @@ void MapViewController::onAfterHeroTeleported(const CGHeroInstance * obj, const 
 	}
 }
 
-void MapViewController::onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest)
+void MapViewController::onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest, const EPathfindingLayer & layer)
 {
 	assert(!hasOngoingAnimations());
 
@@ -543,6 +581,13 @@ void MapViewController::onHeroMoved(const CGHeroInstance * obj, const int3 & fro
 	const CGObjectInstance * movingObject = obj;
 	if(obj->inBoat())
 		movingObject = obj->getBoat();
+
+	EPathfindingLayer layerFrom = EPathfindingLayer::AUTO;
+	if(const auto * boat = dynamic_cast<const CGBoat *>(movingObject); boat && boat->layer == EPathfindingLayer::AVIATE)
+	{
+		layerFrom = movementLayers.contains(boat->id) ? movementLayers.at(boat->id) : EPathfindingLayer::AVIATE;
+		movementLayers[boat->id] = layer;
+	}
 
 	removeObject(movingObject);
 
@@ -565,11 +610,17 @@ void MapViewController::onHeroMoved(const CGHeroInstance * obj, const int3 & fro
 		adventureContext = movementContext;
 		context = movementContext;
 
-		state->addMovingObject(movingObject, from, dest);
+		int verticalOffset = 0;
+		if(const auto * boat = dynamic_cast<const CGBoat *>(movingObject); boat && boat->layer == EPathfindingLayer::AVIATE)
+			verticalOffset = boat->getMovementAnimation().verticalOffset;
+
+		state->addMovingObject(movingObject, from, dest, verticalOffset);
 
 		movementContext->target = movingObject->id;
 		movementContext->tileFrom = from;
 		movementContext->tileDest = dest;
+		movementContext->layerFrom = layerFrom;
+		movementContext->layerDest = layer;
 		movementContext->progress = 0.0;
 	}
 	else // instant movement
@@ -595,6 +646,7 @@ void MapViewController::waitForOngoingAnimations()
 void MapViewController::endNetwork()
 {
 	animationWait.requestTermination();
+	snapshotWait->requestTermination();
 }
 
 void MapViewController::activateAdventureContext(uint32_t animationTime)

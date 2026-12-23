@@ -53,12 +53,21 @@
 		},
 		"alignment" : {
 			"type" : "string",
-			"enum" : [ "good", "neutral", "evil" ],
-			"description" : "Faction alignment, good, neutral or evil"
+			"enum" : [ "good", "neutral", "evil", "none" ],
+			"description" : "Faction alignment - good, neutral, evil, or none for factions that belong to no alignment and never mix with the others"
 		},
 		"nativeTerrain" : {
-			"type" : "string",
-			"description" : "Native terrain for creatures. Creatures fighting on native terrain receive several bonuses"
+			"anyOf" : [
+				{
+					"type" : "array",
+					"items" : { "type" : "string" }
+				},
+				{
+					"type" : "string",
+					"deprecated" : "Native terrain must be an array, e.g. [ \"grass\" ], or empty array for a faction without native terrain"
+				}
+			],
+			"description" : "Native terrains for creatures. Creatures fighting on native terrain receive several bonuses"
 		},
 		"boat" : {
 			"type" : "string",
@@ -314,7 +323,7 @@
 						"type" : "object",
 						"additionalProperties" : false,
 						"properties" : {
-							"index" : { "type" : "number", "description" : "Order in which images will be opened" },
+							"index" : { "type" : "number", "minimum" : 1, "maximum" : 48, "description" : "Order in which images will be opened, from 1 to 48" },
 							"x" :     { "type" : "number", "description" : "X coordinate on screen" },
 							"y" :     { "type" : "number", "description" : "Y coordinate on screen" }
 						}

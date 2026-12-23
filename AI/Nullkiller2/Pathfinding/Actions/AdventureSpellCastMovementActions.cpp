@@ -15,6 +15,7 @@
 #include "../../Goals/Invalid.h"
 #include "../../Goals/BuildBoat.h"
 #include "../../../../lib/mapObjects/MapObjects.h"
+#include "../../../../lib/spells/CSpell.h"
 #include "AdventureSpellCastMovementActions.h"
 
 namespace NK2AI
@@ -71,12 +72,12 @@ namespace AIPathfinding
 			source->manaCost);
 #endif
 
-		return hero->mana >= source->manaCost + manaCost;
+		return hero->mana >= source->manaCost + manaCost && !aiNk->pathfinder->getStorage()->isSpellLevelBlockedAt(hero, spellToCast.toSpell(), source->coord);
 	}
 
 	std::string AdventureCastAction::toString() const
 	{
-		return "Cast " + spellToCast.toSpell()->getNameTranslated() + " by " + hero->getNameTranslated();
+		return "Cast " + spellToCast.toSpell()->getNameTextID() + " by " + hero->getNameTextID();
 	}
 }
 

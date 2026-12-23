@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include "../helper.h"
 #include "startingbonus.h"
 #include "ui_startingbonus.h"
 
@@ -20,17 +21,19 @@
 #include "../../lib/mapping/CMap.h"
 #include "../../lib/CSkillHandler.h"
 #include "../../lib/CCreatureHandler.h"
-#include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
+#include "../../lib/spells/CSpellHandler.h"
+#include "../translator.h"
 
-StartingBonus::StartingBonus(PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus bonus):
+StartingBonus::StartingBonus(QWidget * parent, PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus bonus):
+	QDialog(parent),
 	ui(new Ui::StartingBonus),
 	bonus(bonus),
 	map(map),
 	color(color)
 {
 	ui->setupUi(this);
-
+	Helper::decorateDialog(this);
 	setWindowTitle(tr("Edit Starting Bonus"));
 	
 	setWindowModality(Qt::ApplicationModal);
@@ -41,8 +44,6 @@ StartingBonus::StartingBonus(PlayerColor color, std::shared_ptr<CMap> map, Campa
 	initControls();
 
 	loadBonus();
-
-	show();
 }
 
 StartingBonus::~StartingBonus()
@@ -57,11 +58,11 @@ void StartingBonus::initControls()
 	{
 		const auto * hero = dynamic_cast<const CGHeroInstance*>(map->objects.at(heroID.getNum()).get());
 		if(hero->getOwner() == color || color == PlayerColor::CANNOT_DETERMINE)
-			heroSelection.emplace(hero->getHeroTypeID(), hero->getNameTranslated());
+			heroSelection.try_emplace(hero->getHeroTypeID(), Translator::instance().translate(hero->getNameTextID()));
 	}
-	heroSelection.emplace(HeroTypeID::CAMP_STRONGEST, tr("Strongest").toStdString());
-	heroSelection.emplace(HeroTypeID::CAMP_GENERATED, tr("Generated").toStdString());
-	heroSelection.emplace(HeroTypeID::CAMP_RANDOM, tr("Random").toStdString());
+	heroSelection.try_emplace(HeroTypeID::CAMP_STRONGEST, tr("Strongest").toStdString());
+	heroSelection.try_emplace(HeroTypeID::CAMP_GENERATED, tr("Generated").toStdString());
+	heroSelection.try_emplace(HeroTypeID::CAMP_RANDOM, tr("Random").toStdString());
 
 	for(auto & hero : heroSelection)
 	{
@@ -73,13 +74,13 @@ void StartingBonus::initControls()
 		ui->comboBoxSecondarySkillRecipient->addItem(QString::fromStdString(hero.second), QVariant(hero.first));
 	}
 
-	for(auto const & objectPtr : LIBRARY->spellh->objects)
+	for(auto const & objectPtr : LIBRARY->spellh->getObjects())
 	{
 		ui->comboBoxSpellSpell->addItem(QString::fromStdString(objectPtr->getNameTranslated()), QVariant(objectPtr->getId()));
 		ui->comboBoxSpellScrollSpell->addItem(QString::fromStdString(objectPtr->getNameTranslated()), QVariant(objectPtr->getId()));
 	}
 
-	for(auto const & objectPtr : LIBRARY->creh->objects)
+	for(auto const & objectPtr : LIBRARY->creh->getObjects())
 		ui->comboBoxCreatureCreatureType->addItem(QString::fromStdString(objectPtr->getNameSingularTranslated()), QVariant(objectPtr->getId()));
 	
 	if(map->players[color].hasMainTown)
@@ -90,7 +91,7 @@ void StartingBonus::initControls()
 
 			if(town->pos == map->players[color].posOfMainTown)
 			{
-				if(town->getTown()->faction->getId() == FactionID::NEUTRAL)
+				if(town->getTown()->getFaction()->getId() == FactionID::NEUTRAL)
 				{
 					ui->comboBoxBuildingBuilding->addItem(tr("Main town is of random faction"), QVariant(BuildingID::NONE));
 					ui->comboBoxBuildingBuilding->setEnabled(false);
@@ -108,7 +109,7 @@ void StartingBonus::initControls()
 		ui->comboBoxBuildingBuilding->setEnabled(false);
 	}
 
-	for(auto const & objectPtr : LIBRARY->arth->objects)
+	for(auto const & objectPtr : LIBRARY->arth->getObjects())
 		if(!vstd::contains(std::vector<ArtifactID>({
 			ArtifactID::SPELL_SCROLL,
 			ArtifactID::SPELLBOOK,
@@ -120,25 +121,25 @@ void StartingBonus::initControls()
 		}), objectPtr->getId()))
 			ui->comboBoxArtifactArtifact->addItem(QString::fromStdString(objectPtr->getNameTranslated()), QVariant(objectPtr->getId()));
 
-	for(auto const & objectPtr : LIBRARY->skillh->objects)
+	for(auto const & objectPtr : LIBRARY->skillh->getObjects())
 		ui->comboBoxSecondarySkillSecondarySkill->addItem(QString::fromStdString(objectPtr->getNameTranslated()), QVariant(objectPtr->getId()));
 	
 	for(int i = 0; i < 3; i++) // Basic, Advanced, Expert
 		ui->comboBoxSecondarySkillMastery->addItem(QString::fromStdString(LIBRARY->generaltexth->translate("core.skilllev", i)), QVariant(i));
 
 	for(auto & res : std::vector<EGameResID>({EGameResID::WOOD, EGameResID::MERCURY, EGameResID::ORE, EGameResID::SULFUR, EGameResID::CRYSTAL, EGameResID::GEMS, EGameResID::GOLD}))
-		ui->comboBoxResourceResourceType->addItem(QString::fromStdString(MetaString::createFromName(res).toString()), QVariant(res));
+		ui->comboBoxResourceResourceType->addItem(QString::fromStdString(MetaString::createFromName(res).toString(&Translator::instance())), QVariant(res));
 	ui->comboBoxResourceResourceType->addItem(
 		tr("Common (%1 and %2)")
-		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::WOOD).toString()))
-		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::ORE).toString()))
+		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::WOOD).toString(&Translator::instance())))
+		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::ORE).toString(&Translator::instance())))
 		, QVariant(EGameResID::COMMON));
 	ui->comboBoxResourceResourceType->addItem(
 		tr("Rare (%1, %2, %3, %4)")
-		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::MERCURY).toString()))
-		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::SULFUR).toString()))
-		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::CRYSTAL).toString()))
-		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::GEMS).toString()))
+		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::MERCURY).toString(&Translator::instance())))
+		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::SULFUR).toString(&Translator::instance())))
+		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::CRYSTAL).toString(&Translator::instance())))
+		.arg(QString::fromStdString(MetaString::createFromName(EGameResID::GEMS).toString(&Translator::instance())))
 		, QVariant(EGameResID::RARE));
 }
 
@@ -206,9 +207,9 @@ void StartingBonus::loadBonus()
 			on_radioButtonPrimarySkill_toggled();
 			setComboBoxValue(ui->comboBoxPrimarySkillRecipient, bonusValue.hero.getNum());
 			ui->spinBoxPrimarySkillAttack->setValue(bonusValue.amounts[0]);
-			ui->spinBoxPrimarySkillDefense->setValue(bonusValue.amounts[0]);
-			ui->spinBoxPrimarySkillSpell->setValue(bonusValue.amounts[0]);
-			ui->spinBoxPrimarySkillKnowledge->setValue(bonusValue.amounts[0]);
+			ui->spinBoxPrimarySkillDefense->setValue(bonusValue.amounts[1]);
+			ui->spinBoxPrimarySkillSpell->setValue(bonusValue.amounts[2]);
+			ui->spinBoxPrimarySkillKnowledge->setValue(bonusValue.amounts[3]);
 			break;
 		}
 		case CampaignBonusType::SECONDARY_SKILL:
@@ -294,19 +295,18 @@ void StartingBonus::on_buttonBox_clicked(QAbstractButton * button)
 		saveBonus();
 		accept();
 	}
-	close();
+	else
+		reject();
 }
 
-bool StartingBonus::showStartingBonus(PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus & bonus)
+bool StartingBonus::showStartingBonus(QWidget * parent, PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus & bonus)
 {
-	auto * dialog = new StartingBonus(color, map, bonus);
+	StartingBonus dialog(parent, color, map, bonus);
 
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-
-	auto result = dialog->exec();
+	auto result = dialog.exec();
 
 	if(result == QDialog::Accepted)
-		bonus = dialog->bonus;
+		bonus = dialog.bonus;
 
 	return result == QDialog::Accepted;
 }
@@ -328,22 +328,22 @@ QString StartingBonus::getBonusListTitle(CampaignBonus bonus, std::shared_ptr<CM
 					if(ins->getHeroTypeID().getNum() == id)
 						tmp.appendTextID(ins->getNameTextID());
 		}
-		return QString::fromStdString(tmp.toString());
+		return QString::fromStdString(tmp.toString(&Translator::instance()));
 	};
 	auto getSpellName = [](SpellID id){
 		MetaString tmp;
 		tmp.appendName(id);
-		return QString::fromStdString(tmp.toString());
+		return QString::fromStdString(tmp.toString(&Translator::instance()));
 	};
 	auto getMonsterName = [](CreatureID id, int amount){
 		MetaString tmp;
 		tmp.appendName(id, amount);
-		return QString::fromStdString(tmp.toString());
+		return QString::fromStdString(tmp.toString(&Translator::instance()));
 	};
 	auto getArtifactName = [](ArtifactID id){
 		MetaString tmp;
 		tmp.appendName(id);
-		return QString::fromStdString(tmp.toString());
+		return QString::fromStdString(tmp.toString(&Translator::instance()));
 	};
 
 	switch(bonus.getType())

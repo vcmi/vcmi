@@ -2,6 +2,34 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="fr_FR">
 <context>
+    <name>AbilitiesWidget</name>
+    <message>
+        <location filename="../inspector/abilitieswidget.ui" line="29"/>
+        <source>Abilities</source>
+        <translation>Capacités</translation>
+    </message>
+    <message>
+        <location filename="../inspector/abilitieswidget.ui" line="52"/>
+        <source>Deselect All</source>
+        <translation>Tout Désélectionner</translation>
+    </message>
+    <message>
+        <location filename="../inspector/abilitieswidget.ui" line="59"/>
+        <source>Select All</source>
+        <translation>Tout Sélectionner</translation>
+    </message>
+    <message>
+        <location filename="../inspector/abilitieswidget.ui" line="66"/>
+        <source>Customize</source>
+        <translation>Personnaliser</translation>
+    </message>
+    <message>
+        <location filename="../inspector/abilitieswidget.ui" line="97"/>
+        <source>&lt;font color=&apos;red&apos;&gt;Displayed skills assume default witch hut implementation. Mods can overwrite it.&lt;/font&gt;</source>
+        <translation>&lt;font color=&apos;red&apos;&gt;Les compétences affichées supposent l&apos;implémentation par défaut de la cabane de sorcière. Les mods peuvent la remplacer.&lt;/font&gt;</translation>
+    </message>
+</context>
+<context>
     <name>ArmyWidget</name>
     <message>
         <location filename="../inspector/armywidget.ui" line="23"/>
@@ -25,12 +53,12 @@
         <location filename="../inspector/artifactwidget.ui" line="29"/>
         <location filename="../inspector/artifactwidget.ui" line="44"/>
         <source>Artifact</source>
-        <translation type="unfinished">Artefact</translation>
+        <translation>Artefact</translation>
     </message>
     <message>
         <location filename="../inspector/artifactwidget.ui" line="57"/>
         <source>Equip where:</source>
-        <translation type="unfinished">Équiper où :</translation>
+        <translation>Équiper où&#xa0;:</translation>
     </message>
     <message>
         <location filename="../inspector/artifactwidget.ui" line="73"/>
@@ -47,9 +75,9 @@
     <name>CampaignEditor</name>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="14"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="159"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="175"/>
         <source>VCMI Campaign Editor</source>
-        <translation type="unfinished">Éditeur de Campagnes VCMI</translation>
+        <translation>Éditeur de Campagnes VCMI</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="36"/>
@@ -57,155 +85,147 @@
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="46"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="48"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="53"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="55"/>
         <source>View</source>
         <translation>Affichage</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="65"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="67"/>
         <source>Toolbar</source>
         <translation>Barre d&apos;outils</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="105"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="107"/>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="113"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="115"/>
         <source>Open Campaignset</source>
-        <translation type="unfinished">Ouvrir un ensemble de campagnes</translation>
+        <translation>Ouvrir un ensemble de campagnes</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="121"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="123"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="129"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="131"/>
         <source>New</source>
         <translation>Nouveau</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="137"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="139"/>
         <source>Save as...</source>
         <translation>Enregistrer sous...</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="140"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="142"/>
         <source>Ctrl+Shift+S</source>
         <translation>Ctrl+Maj+S</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="145"/>
-        <location filename="../campaigneditor/campaigneditor.ui" line="148"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="147"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="150"/>
         <source>Campaign Properties</source>
-        <translation type="unfinished">Propriétés de la campagne</translation>
+        <translation>Propriétés de la campagne</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="159"/>
-        <location filename="../campaigneditor/campaigneditor.ui" line="162"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="161"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="164"/>
         <source>Scenario Properties</source>
-        <translation type="unfinished">Propriétés du scénario</translation>
+        <translation>Propriétés du scénario</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.ui" line="173"/>
-        <location filename="../campaigneditor/campaigneditor.ui" line="176"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="175"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="178"/>
         <source>Show full background</source>
-        <translation type="unfinished">Afficher l’arrière-plan complet</translation>
+        <translation>Afficher l’arrière-plan complet</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="124"/>
+        <location filename="../campaigneditor/campaigneditor.ui" line="186"/>
+        <source>Exit</source>
+        <translation>Quitter</translation>
+    </message>
+    <message>
+        <location filename="../campaigneditor/campaigneditor.ui" line="189"/>
+        <source>Ctrl+Q</source>
+        <translation>Ctrl+Q</translation>
+    </message>
+    <message>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="148"/>
         <source>Scenario editor</source>
-        <translation type="unfinished">Éditeur de scénario</translation>
+        <translation>Éditeur de scénario</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="147"/>
-        <source>Confirmation</source>
-        <translation>Confirmation</translation>
-    </message>
-    <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="147"/>
-        <source>Unsaved changes will be lost, are you sure?</source>
-        <translation>Les modifications non sauvegardées seront perdues. Êtes-vous sûr ?</translation>
-    </message>
-    <message>
-        <source>Fewer Scenarios than regions</source>
-        <translation type="obsolete">Moins de scénarios que de régions</translation>
-    </message>
-    <message>
-        <source>You have fewer scenarios than regions. This is only allowed if the missing scenarios occur in the last regions, not in the middle or beginning.</source>
-        <translation type="obsolete">Vous avez moins de scénarios que de régions. Ceci n’est autorisé que si les scénarios manquants se trouvent dans les dernières régions, pas au milieu ni au début.</translation>
-    </message>
-    <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="66"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="405"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="77"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="443"/>
         <source>Failed to open campaign</source>
-        <translation type="unfinished"></translation>
+        <translation>Échec de l&apos;ouverture de la campagne</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="173"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="189"/>
         <source>Validation failed</source>
-        <translation type="unfinished"></translation>
+        <translation>La validation a échoué.</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="173"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="189"/>
         <source>Campaign has no maps defined.</source>
-        <translation type="unfinished"></translation>
+        <translation>Aucune carte n&apos;est définie pour la campagne.</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="251"/>
-        <source>Open map</source>
-        <translation>Ouvrir une carte</translation>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="267"/>
+        <source>Open campaign</source>
+        <translation>Ouvrir la campagne</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="253"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="269"/>
         <source>All supported campaigns (*.vcmp *.h3c);;VCMI campaigns(*.vcmp);;HoMM3 campaigns(*.h3c)</source>
-        <translation type="unfinished">Toutes les campagnes prises en charge (*.vcmp *.h3c);;Campagnes VCMI (*.vcmp);;Campagnes HoMM3 (*.h3c)</translation>
+        <translation>Toutes les campagnes prises en charge (*.vcmp *.h3c);;Campagnes VCMI (*.vcmp);;Campagnes HoMM3 (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="280"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="298"/>
         <source>Open Campaign set</source>
-        <translation type="unfinished">Ouvrir un ensemble de campagnes</translation>
+        <translation>Ouvrir un ensemble de campagnes</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="280"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="298"/>
         <source>Select Campaign set</source>
-        <translation type="unfinished">Sélectionner un ensemble de campagnes</translation>
+        <translation>Sélectionner un ensemble de campagnes</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="292"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="312"/>
         <source>Open Campaign</source>
-        <translation type="unfinished">Ouvrir une campagne</translation>
+        <translation>Ouvrir une campagne</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="292"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="312"/>
         <source>Select Campaign</source>
-        <translation type="unfinished">Sélectionner une campagne</translation>
+        <translation>Sélectionner une campagne</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="308"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="328"/>
         <source>Save campaign</source>
-        <translation type="unfinished">Enregistrer la campagne</translation>
+        <translation>Enregistrer la campagne</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="308"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="330"/>
         <source>VCMI campaigns (*.vcmp)</source>
-        <translation type="unfinished">Campagnes VCMI (*.vcmp)</translation>
+        <translation>Campagnes VCMI (*.vcmp)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="423"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="461"/>
         <source>Mods are required</source>
         <translation>Des mods sont requis</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="431"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="436"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="469"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="474"/>
         <source>Failed to open map</source>
         <translation>Échec de l’ouverture de la carte</translation>
     </message>
@@ -214,9 +234,9 @@
     <name>CampaignProperties</name>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="14"/>
-        <location filename="../campaigneditor/campaignproperties.cpp" line="28"/>
+        <location filename="../campaigneditor/campaignproperties.cpp" line="31"/>
         <source>Campaign Properties</source>
-        <translation type="unfinished">Propriétés de la campagne</translation>
+        <translation>Propriétés de la campagne</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="30"/>
@@ -226,12 +246,12 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="36"/>
         <source>Campaign name</source>
-        <translation type="unfinished">Nom de la campagne</translation>
+        <translation>Nom de la campagne</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="46"/>
         <source>Campaign description</source>
-        <translation type="unfinished">Description de la campagne</translation>
+        <translation>Description de la campagne</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="56"/>
@@ -241,58 +261,58 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="66"/>
         <source>Author contact (e.g. e-mail)</source>
-        <translation type="unfinished">Contact de l’auteur (ex. e-mail)</translation>
+        <translation>Contact de l’auteur (ex. e-mail)</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="76"/>
         <source>Campaign creation date</source>
-        <translation type="unfinished">Date de création de la campagne</translation>
+        <translation>Date de création de la campagne</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="86"/>
         <source>Campaign version</source>
-        <translation type="unfinished">Version de la campagne</translation>
+        <translation>Version de la campagne</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="96"/>
         <source>Music</source>
-        <translation type="unfinished">Musique</translation>
+        <translation>Musique</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="106"/>
         <source>Scenario difficulty is user selectable</source>
-        <translation type="unfinished">La difficulté du scénario est sélectionnable par l’utilisateur</translation>
+        <translation>La difficulté du scénario est sélectionnable par l’utilisateur</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="114"/>
         <location filename="../campaigneditor/campaignproperties.ui" line="197"/>
         <source>Regions</source>
-        <translation type="unfinished">Régions</translation>
+        <translation>Régions</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="120"/>
         <source>Regions Preset</source>
-        <translation type="unfinished">Préréglage des régions</translation>
+        <translation>Préréglage des régions</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="137"/>
         <source>Background</source>
-        <translation type="unfinished">Arrière-plan</translation>
+        <translation>Arrière-plan</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="147"/>
         <source>Suffix</source>
-        <translation type="unfinished">Suffixe</translation>
+        <translation>Suffixe</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="173"/>
         <source>Prefix</source>
-        <translation type="unfinished">Préfixe</translation>
+        <translation>Préfixe</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="183"/>
         <source>Color suffix length</source>
-        <translation type="unfinished">Longueur du suffixe de couleur</translation>
+        <translation>Longueur du suffixe de couleur</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="226"/>
@@ -307,72 +327,937 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="258"/>
         <source>Misc</source>
-        <translation type="unfinished">Divers</translation>
+        <translation>Divers</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="264"/>
         <source>Loading background image</source>
-        <translation type="unfinished">Chargement de l’image d’arrière-plan</translation>
+        <translation>Chargement de l’image d’arrière-plan</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="274"/>
         <source>Video rim image</source>
-        <translation type="unfinished">Image de bordure vidéo</translation>
+        <translation>Image de bordure vidéo</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="292"/>
         <source>Enable rim image</source>
-        <translation type="unfinished">Activer l’image du cadre</translation>
+        <translation>Activer l’image du cadre</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="304"/>
         <source>Intro video</source>
-        <translation type="unfinished">Vidéo d’introduction</translation>
+        <translation>Vidéo d’introduction</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="314"/>
         <source>Outro video</source>
-        <translation type="unfinished">Vidéo de fin</translation>
+        <translation>Vidéo de fin</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaignproperties.cpp" line="57"/>
+        <location filename="../campaigneditor/campaignproperties.cpp" line="60"/>
         <source>Custom</source>
-        <translation type="unfinished">Personnalisé</translation>
+        <translation>Personnaliser</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="149"/>
         <source>Infix</source>
-        <translation type="unfinished">Infixe</translation>
+        <translation>Infixe</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="149"/>
         <source>X</source>
-        <translation type="unfinished">X</translation>
+        <translation>X</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="149"/>
         <source>Y</source>
-        <translation type="unfinished">Y</translation>
+        <translation>Y</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="149"/>
         <source>Label Pos X</source>
-        <translation type="unfinished">Position de l’étiquette X</translation>
+        <translation>Position de l’étiquette X</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="149"/>
         <source>Label Pos Y</source>
-        <translation type="unfinished">Position de l’étiquette Y</translation>
+        <translation>Position de l’étiquette Y</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="201"/>
         <source>Fewer Scenarios</source>
-        <translation type="unfinished">Moins de scénarios</translation>
+        <translation>Moins de scénarios</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="201"/>
         <source>New Region setup supports fewer scenarios than before. Some will removed. Continue?</source>
-        <translation type="unfinished">La nouvelle configuration de région prend en charge moins de scénarios qu’auparavant. Certains seront supprimés. Continuer ?</translation>
+        <translation>La nouvelle configuration de région prend en charge moins de scénarios qu’auparavant. Certains seront supprimés. Continuer&#x202f;?</translation>
+    </message>
+</context>
+<context>
+    <name>EditorMainWindow</name>
+    <message>
+        <location filename="../mainwindow.ui" line="14"/>
+        <location filename="../mainwindow.cpp" line="483"/>
+        <source>VCMI Map Editor</source>
+        <translation>Éditeur de carte VCMI</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="59"/>
+        <source>File</source>
+        <translation>Fichier</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="63"/>
+        <location filename="../mainwindow.ui" line="1057"/>
+        <source>Open Recent</source>
+        <translation>Ouvrir récents</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="84"/>
+        <source>Map</source>
+        <translation>Carte</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="97"/>
+        <source>Edit</source>
+        <translation>Édition</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="110"/>
+        <source>View</source>
+        <translation>Affichage</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="122"/>
+        <source>Player</source>
+        <translation>Joueur</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="142"/>
+        <source>Toolbar</source>
+        <translation>Barre d&apos;outils</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="203"/>
+        <source>Minimap</source>
+        <translation>Mini-carte</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="276"/>
+        <source>Map Objects View</source>
+        <translation>Vue des objets cartographiques</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="320"/>
+        <source>Browser</source>
+        <translation>Navigateur</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="349"/>
+        <source>Search</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="359"/>
+        <source>Smaller icons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="366"/>
+        <source>Larger icons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="373"/>
+        <source>Show as list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="411"/>
+        <source>Inspector</source>
+        <translation>Inspecteur</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="453"/>
+        <source>Property</source>
+        <translation>Propriété</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="458"/>
+        <source>Value</source>
+        <translation>Valeur</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="482"/>
+        <source>Tools</source>
+        <translation>Outils</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="846"/>
+        <source>Painting</source>
+        <translation>Remplissage</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="898"/>
+        <source>Terrains</source>
+        <translation>Terrains</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="941"/>
+        <source>Roads</source>
+        <translation>Routes</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="981"/>
+        <source>Rivers</source>
+        <translation>Rivières</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1015"/>
+        <source>Preview</source>
+        <translation>Aperçu</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1049"/>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1052"/>
+        <source>Ctrl+O</source>
+        <translation>Ctrl+O</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1062"/>
+        <source>More...</source>
+        <translation>Plus...</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1070"/>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1073"/>
+        <source>Ctrl+S</source>
+        <translation>Ctrl+S</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1078"/>
+        <source>New</source>
+        <translation>Nouveau</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1081"/>
+        <source>Ctrl+N</source>
+        <translation>Ctrl+N</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1086"/>
+        <source>Save as...</source>
+        <translation>Enregistrer sous...</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1089"/>
+        <source>Ctrl+Shift+S</source>
+        <translation>Ctrl+Maj+S</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1094"/>
+        <location filename="../mainwindow.ui" line="1097"/>
+        <source>Campaign editor</source>
+        <translation>Éditeur de campagne</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1102"/>
+        <location filename="../mainwindow.ui" line="1105"/>
+        <source>Template editor</source>
+        <translation>Éditeur de modèles</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1113"/>
+        <location filename="../mainwindow.ui" line="1116"/>
+        <source>View underground</source>
+        <translation>Voir le sous-sol</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1119"/>
+        <source>Ctrl+U</source>
+        <translation>Ctrl+U</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1127"/>
+        <source>Pass</source>
+        <translation>Passage</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1130"/>
+        <source>Ctrl+Shift+P</source>
+        <translation>Ctrl+Maj+P</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1135"/>
+        <source>Cut</source>
+        <translation>Couper</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1138"/>
+        <source>Ctrl+X</source>
+        <translation>Ctrl+X</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1143"/>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1146"/>
+        <source>Ctrl+C</source>
+        <translation>Ctrl+C</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1151"/>
+        <source>Paste</source>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1154"/>
+        <source>Ctrl+V</source>
+        <translation>Ctrl+V</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1159"/>
+        <source>Fill</source>
+        <translation>Remplir</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1162"/>
+        <source>Fills the selection with obstacles</source>
+        <translation>Remplir la sélection d&apos;obstacles</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1173"/>
+        <source>Grid</source>
+        <translation>Grille</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1176"/>
+        <source>Ctrl+G</source>
+        <translation>Ctrl+G</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1184"/>
+        <source>General</source>
+        <translation>Général</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1187"/>
+        <source>Map title and description</source>
+        <translation>Titre et description de la carte</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1190"/>
+        <source>Ctrl+Enter</source>
+        <translation>Ctrl+Entrée</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1198"/>
+        <source>Players settings</source>
+        <translation>Paramètres des joueurs</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1201"/>
+        <source>Ctrl+P</source>
+        <translation>Ctrl+P</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1209"/>
+        <location filename="../mainwindow.ui" line="1212"/>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1215"/>
+        <source>Ctrl+Z</source>
+        <translation>Ctrl+Z</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1226"/>
+        <source>Redo</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1229"/>
+        <source>Ctrl+Y</source>
+        <translation>Ctrl+Y</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1240"/>
+        <source>Erase</source>
+        <translation>Effacer</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1243"/>
+        <source>Del</source>
+        <translation>Suppr</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1251"/>
+        <source>Neutral</source>
+        <translation>Neutre</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1254"/>
+        <source>Ctrl+0</source>
+        <translation>Ctrl+0</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1259"/>
+        <source>Validate</source>
+        <translation>Valider</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1262"/>
+        <source>Ctrl+Shift+V</source>
+        <translation>Ctrl+Maj+V</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1270"/>
+        <location filename="../mainwindow.cpp" line="1629"/>
+        <source>Select map layer type</source>
+        <translation>Sélectionner le type de niveau cartographique</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1281"/>
+        <location filename="../mainwindow.cpp" line="1569"/>
+        <location filename="../mainwindow.cpp" line="1584"/>
+        <source>Add level</source>
+        <translation>Ajouter un niveau</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1289"/>
+        <location filename="../mainwindow.cpp" line="1478"/>
+        <location filename="../mainwindow.cpp" line="1482"/>
+        <location filename="../mainwindow.cpp" line="1540"/>
+        <source>Update appearance</source>
+        <translation>Mettre à jour l&apos;apparence</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1300"/>
+        <source>Recreate obstacles</source>
+        <translation>Recréer des obstacles</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1311"/>
+        <source>Player 1</source>
+        <translation>Joueur 1</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1314"/>
+        <source>Ctrl+1</source>
+        <translation>Ctrl+1</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1322"/>
+        <source>Player 2</source>
+        <translation>Joueur 2</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1325"/>
+        <source>Ctrl+2</source>
+        <translation>Ctrl+2</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1333"/>
+        <source>Player 3</source>
+        <translation>Joueur 3</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1336"/>
+        <source>Ctrl+3</source>
+        <translation>Ctrl+3</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1344"/>
+        <source>Player 4</source>
+        <translation>Joueur 4</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1347"/>
+        <source>Ctrl+4</source>
+        <translation>Ctrl+4</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1355"/>
+        <source>Player 5</source>
+        <translation>Joueur 5</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1358"/>
+        <source>Ctrl+5</source>
+        <translation>Ctrl+5</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1366"/>
+        <source>Player 6</source>
+        <translation>Joueur 6</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1369"/>
+        <source>Ctrl+6</source>
+        <translation>Ctrl+6</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1377"/>
+        <source>Player 7</source>
+        <translation>Joueur 7</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1380"/>
+        <source>Ctrl+7</source>
+        <translation>Ctrl+7</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1388"/>
+        <source>Player 8</source>
+        <translation>Joueur 8</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1391"/>
+        <source>Ctrl+8</source>
+        <translation>Ctrl+8</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1396"/>
+        <source>Export as...</source>
+        <translation>Exporter sous...</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1399"/>
+        <source>Ctrl+E</source>
+        <translation>Ctrl+E</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1407"/>
+        <source>Translations</source>
+        <translation>Traductions</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1410"/>
+        <source>Ctrl+T</source>
+        <translation>Ctrl+T</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1415"/>
+        <location filename="../mainwindow.ui" line="1418"/>
+        <source>h3m converter</source>
+        <translation>convertisseur h3m</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1421"/>
+        <source>Ctrl+Shift+M</source>
+        <translation>Ctrl+Maj+M</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1426"/>
+        <location filename="../mainwindow.ui" line="1429"/>
+        <source>h3c converter</source>
+        <translation>convertisseur h3c</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1432"/>
+        <source>Ctrl+Shift+C</source>
+        <translation>Ctrl+Maj+C</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1437"/>
+        <source>Exit</source>
+        <translation>Quitter</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1440"/>
+        <source>Ctrl+Q</source>
+        <translation>Ctrl+Q</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1445"/>
+        <source>Lock</source>
+        <translation>Vérouiller</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1448"/>
+        <source>Lock objects on map to avoid unnecessary changes</source>
+        <translation>Vérouiller les objets sur la carte pour éviter des changements non nécessaires</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1451"/>
+        <source>Ctrl+L</source>
+        <translation>Ctrl+L</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1456"/>
+        <source>Unlock</source>
+        <translation>Déverouiller</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1459"/>
+        <source>Unlock all objects on the map</source>
+        <translation>Dévérouiller tous les objets de la carte</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1273"/>
+        <location filename="../mainwindow.ui" line="1462"/>
+        <source>Ctrl+Shift+L</source>
+        <translation>Ctrl+Maj+L</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1467"/>
+        <source>Zoom in</source>
+        <translation>Zoom avant</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1470"/>
+        <source>Ctrl++</source>
+        <translation>Ctrl++</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1475"/>
+        <source>Zoom out</source>
+        <translation>Zoom arrière</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1478"/>
+        <source>Ctrl+-</source>
+        <translation>Ctrl+-</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1483"/>
+        <source>Zoom reset</source>
+        <translation>Remise à zéro du zoom</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="1486"/>
+        <source>Ctrl+Shift+=</source>
+        <translation>Ctrl+Maj+=</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="429"/>
+        <source>Mapeditor</source>
+        <translation>Mapeditor</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="430"/>
+        <source>Mapeditor on Android is experimental.
+
+For the best experience, we recommend using the map editor on a tablet (or with a mouse/pen).</source>
+        <translation>Mapeditor sur Android est expérimental.
+
+Pour une expérience optimale, nous recommandons d&apos;utiliser l&apos;éditeur de cartes sur une tablette (ou avec une souris ou un stylet).</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1557"/>
+        <location filename="../mainwindow.cpp" line="1646"/>
+        <source>Level %1: %2</source>
+        <translation>Niveau %1 : %2</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="542"/>
+        <source>Mods are required</source>
+        <translation>Des mods sont requis</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="550"/>
+        <location filename="../mainwindow.cpp" line="556"/>
+        <source>Failed to open map</source>
+        <translation>Échec de l’ouverture de la carte</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="587"/>
+        <source>Open map</source>
+        <translation>Ouvrir une carte</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="589"/>
+        <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
+        <translation>Toutes les cartes prises en charge (*.vmap *.h3m);;Cartes VCMI (*.vmap);;Cartes HoMM3 (*.h3m)</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="644"/>
+        <source>Recently Opened Files</source>
+        <translation>Fichiers récemment ouverts</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="697"/>
+        <source>Map validation</source>
+        <translation>Validation de la carte</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="699"/>
+        <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
+        <translation>La carte comporte des problèmes critiques et ne sera probablement pas jouable. Ouvrez le validateur depuis le menu Carte pour voir les problèmes détectés</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="701"/>
+        <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
+        <translation>La carte comporte certaines erreurs. Ouvrez le validateur depuis le menu Carte pour voir les problèmes détectés</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="728"/>
+        <source>Failed to save map</source>
+        <translation>Échec de l’enregistrement de la carte</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="741"/>
+        <source>Save map</source>
+        <translation>Enregistrer la carte</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="742"/>
+        <source>VCMI maps (*.vmap)</source>
+        <translation>Cartes VCMI (*.vmap)</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="977"/>
+        <source>Towns</source>
+        <translation>Villes</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="978"/>
+        <source>Objects</source>
+        <translation>Objets</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="979"/>
+        <source>Heroes</source>
+        <translation>Héros</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="980"/>
+        <source>Artifacts</source>
+        <translation>Artefacts</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="981"/>
+        <source>Resources</source>
+        <translation>Ressources</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="982"/>
+        <source>Banks</source>
+        <translation>Banques</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="983"/>
+        <source>Dwellings</source>
+        <translation>Habitations</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="984"/>
+        <source>Grounds</source>
+        <translation>Terrains</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="985"/>
+        <source>Teleports</source>
+        <translation>Téléporteurs</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="986"/>
+        <source>Mines</source>
+        <translation>Mines</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="987"/>
+        <source>Triggers</source>
+        <translation>Déclencheurs</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="988"/>
+        <source>Monsters</source>
+        <translation>Monstres</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="989"/>
+        <source>Quests</source>
+        <translation>Quêtes</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="990"/>
+        <source>Wog Objects</source>
+        <translation>Objets WoG</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="991"/>
+        <source>Obstacles</source>
+        <translation>Obstacles</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="992"/>
+        <source>Other</source>
+        <translation>Autres</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1137"/>
+        <source>Mods loading problem</source>
+        <translation>Problème de chargement des mods</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1137"/>
+        <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
+        <translation>Erreur critique lors du chargement des mods. Désactivez les mods invalides et redémarrez.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1198"/>
+        <source>All mods</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1199"/>
+        <source>Heroes III (core)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1213"/>
+        <source>Undo clicked</source>
+        <translation>Annulation cliqué</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1224"/>
+        <source>Redo clicked</source>
+        <translation>Restauration cliqué</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1235"/>
+        <source>Passability clicked</source>
+        <translation>Passabilité cliqué</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1248"/>
+        <source>Grid clicked</source>
+        <translation>Grille cliqué</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1328"/>
+        <source>Fill clicked</source>
+        <translation>Remplissage cliqué</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1478"/>
+        <source>No objects selected</source>
+        <translation>Pas d&apos;objets sélectionnés</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1482"/>
+        <source>This operation is irreversible. Do you want to continue?</source>
+        <translation>Cette opération est irreversible. Voulez-vous continuer ?</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1540"/>
+        <source>Errors occurred. %1 objects were not updated</source>
+        <translation>Erreur rencontrée. %1 objets n&apos;ont pas étés mis à jour</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1569"/>
+        <source>This map already has the maximum number of levels supported by the editor.</source>
+        <translation>Cette carte comporte déjà le nombre maximal de niveaux pris en charge par l&apos;éditeur.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1585"/>
+        <source>Select the type of the new level.
+
+Warning: levels cannot be removed once added.</source>
+        <translation>Sélectionner le type du nouveau niveau.
+
+Attention : les niveaux ne peuvent pas être supprimés une fois ajoutés.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1630"/>
+        <source>Type:</source>
+        <translation>Type :</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1691"/>
+        <source>Image format</source>
+        <translation>Format d&apos;image</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1692"/>
+        <source>Select image format:</source>
+        <translation>Sélectionner le format de l&apos;image :</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1706"/>
+        <location filename="../mainwindow.cpp" line="1710"/>
+        <source>Save to image</source>
+        <translation>Sauvegarder en tant qu&apos;image</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1752"/>
+        <source>Failed to save image</source>
+        <translation>Échec de l&apos;enregistrement de l&apos;image</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1752"/>
+        <source>Cannot save image to %1.</source>
+        <translation>Impossible d&apos;enregistrer l&apos;image dans %1.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1772"/>
+        <source>Select maps to convert</source>
+        <translation>Sélectionner les cartes à convertir</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1774"/>
+        <source>HoMM3 maps(*.h3m)</source>
+        <translation>Cartes HoMM3(*.h3m)</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1780"/>
+        <location filename="../mainwindow.cpp" line="1787"/>
+        <source>Choose directory to save converted maps</source>
+        <translation>Sélectionner le dossier ou sauvegarder les cartes converties</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1782"/>
+        <source>Directory</source>
+        <translation>Dossier</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1803"/>
+        <source>Operation completed</source>
+        <translation>Opération terminée</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1803"/>
+        <source>Successfully converted %1 maps</source>
+        <translation>Conversion éffectuée avec succès des %1 cartes</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1807"/>
+        <source>Failed to convert the map. Abort operation</source>
+        <translation>Erreur de conversion de carte. Opération annulée</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1815"/>
+        <source>Select campaign to convert</source>
+        <translation>Sélectionner une campagne à convertir</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1816"/>
+        <source>HoMM3 campaigns (*.h3c)</source>
+        <translation>Campagnes HoMM3 (*.h3c)</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1822"/>
+        <source>Select destination file</source>
+        <translation>Sélectionner le fichier de destination</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1823"/>
+        <source>VCMI campaigns (*.vcmp)</source>
+        <translation>Campagnes VCMI (*.vcmp)</translation>
     </message>
 </context>
 <context>
@@ -381,7 +1266,32 @@
         <location filename="../templateeditor/entitiesselector.ui" line="14"/>
         <location filename="../templateeditor/entitiesselector.ui" line="20"/>
         <source>Select Entities</source>
-        <translation type="unfinished">Sélectionner des entités</translation>
+        <translation>Sélectionner des entités</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
+        <source>Terrain Selector</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
+        <source>Spell Selector</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
+        <source>Artifact Selector</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
+        <source>Skill Selector</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
+        <source>Hero Type Selector</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -407,7 +1317,7 @@
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../mapsettings/eventsettings.cpp" line="150"/>
+        <location filename="../mapsettings/eventsettings.cpp" line="155"/>
         <source>New event</source>
         <translation>Nouvel évènement</translation>
     </message>
@@ -418,12 +1328,12 @@
         <location filename="../templateeditor/factionselector.ui" line="14"/>
         <location filename="../templateeditor/factionselector.ui" line="20"/>
         <source>Select Factions</source>
-        <translation type="unfinished">Sélectionner des factions</translation>
+        <translation>Sélectionner des Factions</translation>
     </message>
     <message>
-        <location filename="../templateeditor/factionselector.cpp" line="25"/>
+        <location filename="../templateeditor/factionselector.cpp" line="27"/>
         <source>Faction Selector</source>
-        <translation type="unfinished">Sélecteur de factions</translation>
+        <translation>Sélecteur de Factions</translation>
     </message>
 </context>
 <context>
@@ -487,7 +1397,7 @@
     <message>
         <location filename="../inspector/heroartifactswidget.ui" line="29"/>
         <source>Artifacts</source>
-        <translation type="unfinished">Artefacts</translation>
+        <translation>Artefacts</translation>
     </message>
     <message>
         <location filename="../inspector/heroartifactswidget.ui" line="71"/>
@@ -502,12 +1412,12 @@
     <message>
         <location filename="../inspector/heroartifactswidget.ui" line="130"/>
         <source>Slot</source>
-        <translation type="unfinished">Emplacement</translation>
+        <translation>Emplacement</translation>
     </message>
     <message>
         <location filename="../inspector/heroartifactswidget.ui" line="135"/>
         <source>Artifact</source>
-        <translation type="unfinished">Artefact</translation>
+        <translation>Artefact</translation>
     </message>
     <message>
         <location filename="../inspector/heroartifactswidget.ui" line="158"/>
@@ -533,7 +1443,7 @@
         <location filename="../inspector/heroskillswidget.ui" line="48"/>
         <location filename="../inspector/heroskillswidget.ui" line="58"/>
         <source>TextLabel</source>
-        <translation type="unfinished">Étiquette de texte</translation>
+        <translation>Libellé de texte</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.ui" line="97"/>
@@ -600,6 +1510,29 @@
     </message>
 </context>
 <context>
+    <name>HeroesSettings</name>
+    <message>
+        <location filename="../mapsettings/heroessettings.ui" line="14"/>
+        <source>Form</source>
+        <translation>Formulaire</translation>
+    </message>
+    <message>
+        <location filename="../mapsettings/heroessettings.h" line="47"/>
+        <source>All heroes</source>
+        <translation>Tous des héros</translation>
+    </message>
+    <message>
+        <location filename="../mapsettings/heroessettings.h" line="48"/>
+        <source>Exclusive heroes</source>
+        <translation>Héros exclusifs</translation>
+    </message>
+    <message>
+        <location filename="../mapsettings/heroessettings.h" line="49"/>
+        <source>Banned Heroes</source>
+        <translation>Héros bannis</translation>
+    </message>
+</context>
+<context>
     <name>LoseConditions</name>
     <message>
         <location filename="../mapsettings/loseconditions.ui" line="14"/>
@@ -622,851 +1555,93 @@
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../mapsettings/loseconditions.cpp" line="37"/>
+        <location filename="../mapsettings/loseconditions.cpp" line="39"/>
         <source>No special loss</source>
         <translation>Aucune perte spéciale</translation>
     </message>
     <message>
-        <location filename="../mapsettings/loseconditions.cpp" line="38"/>
+        <location filename="../mapsettings/loseconditions.cpp" line="40"/>
         <source>Lose castle</source>
         <translation>Perdre un château</translation>
     </message>
     <message>
-        <location filename="../mapsettings/loseconditions.cpp" line="39"/>
+        <location filename="../mapsettings/loseconditions.cpp" line="41"/>
         <source>Lose hero</source>
         <translation>Perdre un héros</translation>
     </message>
     <message>
-        <location filename="../mapsettings/loseconditions.cpp" line="40"/>
+        <location filename="../mapsettings/loseconditions.cpp" line="42"/>
         <source>Time expired</source>
         <translation>Délai expiré</translation>
     </message>
     <message>
-        <location filename="../mapsettings/loseconditions.cpp" line="41"/>
+        <location filename="../mapsettings/loseconditions.cpp" line="43"/>
         <source>Days without town</source>
         <translation>Jours sans ville</translation>
     </message>
 </context>
 <context>
-    <name>MainWindow</name>
-    <message>
-        <location filename="../mainwindow.ui" line="14"/>
-        <location filename="../mainwindow.cpp" line="417"/>
-        <source>VCMI Map Editor</source>
-        <translation>Éditeur de carte VCMI</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="59"/>
-        <source>File</source>
-        <translation>Fichier</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="63"/>
-        <location filename="../mainwindow.ui" line="1041"/>
-        <source>Open Recent</source>
-        <translation type="unfinished">Ouvrir récemment</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="82"/>
-        <source>Map</source>
-        <translation>Carte</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="94"/>
-        <source>Edit</source>
-        <translation>Édition</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="107"/>
-        <source>View</source>
-        <translation>Affichage</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="119"/>
-        <source>Player</source>
-        <translation>Joueur</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="139"/>
-        <source>Toolbar</source>
-        <translation>Barre d&apos;outils</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="200"/>
-        <source>Minimap</source>
-        <translation>Mini-carte</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="273"/>
-        <source>Map Objects View</source>
-        <translation>Vue des objets cartographiques</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="317"/>
-        <source>Browser</source>
-        <translation>Navigateur</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="395"/>
-        <source>Inspector</source>
-        <translation>Inspecteur</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="437"/>
-        <source>Property</source>
-        <translation>Propriété</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="442"/>
-        <source>Value</source>
-        <translation>Valeur</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="466"/>
-        <source>Tools</source>
-        <translation>Outils</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="830"/>
-        <source>Painting</source>
-        <translation>Remplissage</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="882"/>
-        <source>Terrains</source>
-        <translation>Terrains</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="925"/>
-        <source>Roads</source>
-        <translation>Routes</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="965"/>
-        <source>Rivers</source>
-        <translation>Rivières</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="999"/>
-        <source>Preview</source>
-        <translation>Aperçu</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1033"/>
-        <source>Open</source>
-        <translation>Ouvrir</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1036"/>
-        <source>Ctrl+O</source>
-        <translation type="unfinished">Ctrl+O</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1046"/>
-        <source>More...</source>
-        <translation type="unfinished">Plus...</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1054"/>
-        <source>Save</source>
-        <translation>Enregistrer</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1057"/>
-        <source>Ctrl+S</source>
-        <translation type="unfinished">Ctrl+S</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1062"/>
-        <source>New</source>
-        <translation>Nouveau</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1065"/>
-        <source>Ctrl+N</source>
-        <translation type="unfinished">Ctrl+N</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1070"/>
-        <source>Save as...</source>
-        <translation>Enregistrer sous...</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1073"/>
-        <source>Ctrl+Shift+S</source>
-        <translation>Ctrl+Maj+S</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1078"/>
-        <location filename="../mainwindow.ui" line="1081"/>
-        <source>Campaign editor</source>
-        <translation type="unfinished">Éditeur de campagne</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1086"/>
-        <location filename="../mainwindow.ui" line="1089"/>
-        <source>Template editor</source>
-        <translation type="unfinished">Éditeur de modèles</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1097"/>
-        <location filename="../mainwindow.ui" line="1100"/>
-        <source>View underground</source>
-        <translation>Voir le sous-sol</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1103"/>
-        <source>Ctrl+U</source>
-        <translation type="unfinished">Ctrl+U</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1111"/>
-        <source>Pass</source>
-        <translation>Passage</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1114"/>
-        <source>Ctrl+Shift+P</source>
-        <translation type="unfinished">Ctrl+Maj+P</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1119"/>
-        <source>Cut</source>
-        <translation>Couper</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1122"/>
-        <source>Ctrl+X</source>
-        <translation type="unfinished">Ctrl+X</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1127"/>
-        <source>Copy</source>
-        <translation>Copier</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1130"/>
-        <source>Ctrl+C</source>
-        <translation type="unfinished">Ctrl+C</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1135"/>
-        <source>Paste</source>
-        <translation>Coller</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1138"/>
-        <source>Ctrl+V</source>
-        <translation type="unfinished">Ctrl+V</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1143"/>
-        <source>Fill</source>
-        <translation>Remplir</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1146"/>
-        <source>Fills the selection with obstacles</source>
-        <translation>Remplir la sélection d&apos;obstacles</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1157"/>
-        <source>Grid</source>
-        <translation>Grille</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1160"/>
-        <source>Ctrl+G</source>
-        <translation type="unfinished">Ctrl+G</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1168"/>
-        <source>General</source>
-        <translation>Général</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1171"/>
-        <source>Map title and description</source>
-        <translation>Titre et description de la carte</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1174"/>
-        <source>Ctrl+Enter</source>
-        <translation type="unfinished">Ctrl+Entrée</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1182"/>
-        <source>Players settings</source>
-        <translation>Paramètres des joueurs</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1185"/>
-        <source>Ctrl+P</source>
-        <translation type="unfinished">Ctrl+P</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1193"/>
-        <location filename="../mainwindow.ui" line="1196"/>
-        <source>Undo</source>
-        <translation>Annuler</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1199"/>
-        <source>Ctrl+Z</source>
-        <translation type="unfinished">Ctrl+Z</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1210"/>
-        <source>Redo</source>
-        <translation>Rétablir</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1213"/>
-        <source>Ctrl+Y</source>
-        <translation type="unfinished">Ctrl+Y</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1224"/>
-        <source>Erase</source>
-        <translation>Effacer</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1227"/>
-        <source>Del</source>
-        <translation type="unfinished">Suppr</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1235"/>
-        <source>Neutral</source>
-        <translation>Neutre</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1238"/>
-        <source>Ctrl+0</source>
-        <translation type="unfinished">Ctrl+0</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1243"/>
-        <source>Validate</source>
-        <translation>Valider</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1246"/>
-        <source>Ctrl+Shift+V</source>
-        <translation type="unfinished">Ctrl+Maj+V</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1254"/>
-        <location filename="../mainwindow.cpp" line="1415"/>
-        <source>Select map layer type</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1265"/>
-        <location filename="../mainwindow.cpp" line="1324"/>
-        <location filename="../mainwindow.cpp" line="1328"/>
-        <location filename="../mainwindow.cpp" line="1386"/>
-        <source>Update appearance</source>
-        <translation>Mettre à jour l&apos;apparence</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1276"/>
-        <source>Recreate obstacles</source>
-        <translation>Recréer des obstacles</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1287"/>
-        <source>Player 1</source>
-        <translation>Joueur 1</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1290"/>
-        <source>Ctrl+1</source>
-        <translation type="unfinished">Ctrl+1</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1298"/>
-        <source>Player 2</source>
-        <translation>Joueur 2</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1301"/>
-        <source>Ctrl+2</source>
-        <translation type="unfinished">Ctrl+2</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1309"/>
-        <source>Player 3</source>
-        <translation>Joueur 3</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1312"/>
-        <source>Ctrl+3</source>
-        <translation type="unfinished">Ctrl+3</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1320"/>
-        <source>Player 4</source>
-        <translation>Joueur 4</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1323"/>
-        <source>Ctrl+4</source>
-        <translation type="unfinished">Ctrl+4</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1331"/>
-        <source>Player 5</source>
-        <translation>Joueur 5</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1334"/>
-        <source>Ctrl+5</source>
-        <translation type="unfinished">Ctrl+5</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1342"/>
-        <source>Player 6</source>
-        <translation>Joueur 6</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1345"/>
-        <source>Ctrl+6</source>
-        <translation type="unfinished">Ctrl+6</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1353"/>
-        <source>Player 7</source>
-        <translation>Joueur 7</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1356"/>
-        <source>Ctrl+7</source>
-        <translation type="unfinished">Ctrl+7</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1364"/>
-        <source>Player 8</source>
-        <translation>Joueur 8</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1367"/>
-        <source>Ctrl+8</source>
-        <translation type="unfinished">Ctrl+8</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1372"/>
-        <source>Export as...</source>
-        <translation>Exporter sous...</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1375"/>
-        <source>Ctrl+E</source>
-        <translation type="unfinished">Ctrl+E</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1383"/>
-        <source>Translations</source>
-        <translation>Traductions</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1386"/>
-        <source>Ctrl+T</source>
-        <translation>Ctrl+T</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1391"/>
-        <location filename="../mainwindow.ui" line="1394"/>
-        <source>h3m converter</source>
-        <translation>convertisseur h3m</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1397"/>
-        <source>Ctrl+Shift+M</source>
-        <translation type="unfinished">Ctrl+Maj+M</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1402"/>
-        <location filename="../mainwindow.ui" line="1405"/>
-        <source>h3c converter</source>
-        <translation>convertisseur h3m {3c?}</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1408"/>
-        <source>Ctrl+Shift+C</source>
-        <translation type="unfinished">Ctrl+Maj+C</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1413"/>
-        <source>Lock</source>
-        <translation>Vérouiller</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1416"/>
-        <source>Lock objects on map to avoid unnecessary changes</source>
-        <translation>Vérouiller les objets sur la carte pour éviter des changements non nécessaires</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1419"/>
-        <source>Ctrl+L</source>
-        <translation>Ctrl+L</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1424"/>
-        <source>Unlock</source>
-        <translation>Déverouiller</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1427"/>
-        <source>Unlock all objects on the map</source>
-        <translation>Dévérouiller tous les objets de la carte</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1257"/>
-        <location filename="../mainwindow.ui" line="1430"/>
-        <source>Ctrl+Shift+L</source>
-        <translation>Ctrl+Maj+L</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1435"/>
-        <source>Zoom in</source>
-        <translation>Zoom avant</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1438"/>
-        <source>Ctrl++</source>
-        <translation type="unfinished">Ctrl++</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1443"/>
-        <source>Zoom out</source>
-        <translation>Zoom arrière</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1446"/>
-        <source>Ctrl+-</source>
-        <translation type="unfinished">Ctrl+-</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1451"/>
-        <source>Zoom reset</source>
-        <translation>Remise à zéro du zoom</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="1454"/>
-        <source>Ctrl+Shift+=</source>
-        <translation>Ctrl+Maj+=</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="393"/>
-        <source>Confirmation</source>
-        <translation>Confirmation</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="393"/>
-        <source>Unsaved changes will be lost, are you sure?</source>
-        <translation>Les modifications non sauvegardées seront perdues. Êtes-vous sûr ?</translation>
-    </message>
-    <message>
-        <source>Surface</source>
-        <translation type="obsolete">Surface</translation>
-    </message>
-    <message>
-        <source>Underground</source>
-        <translation type="vanished">Souterrain</translation>
-    </message>
-    <message>
-        <source>Level - %1</source>
-        <translation type="obsolete">Niveau - %1</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="455"/>
-        <location filename="../mainwindow.cpp" line="1432"/>
-        <source>Level %1: %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="481"/>
-        <source>Mods are required</source>
-        <translation type="unfinished">Des mods sont requis</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="489"/>
-        <location filename="../mainwindow.cpp" line="495"/>
-        <source>Failed to open map</source>
-        <translation type="unfinished">Échec de l’ouverture de la carte</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="526"/>
-        <source>Open map</source>
-        <translation>Ouvrir une carte</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="528"/>
-        <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
-        <translation>Toutes les cartes prises en charge (*.vmap *.h3m);;Cartes VCMI (*.vmap);;Cartes HoMM3 (*.h3m)</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="582"/>
-        <source>Recently Opened Files</source>
-        <translation type="unfinished">Fichiers récemment ouverts</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="635"/>
-        <source>Map validation</source>
-        <translation type="unfinished">Validation de la carte</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="637"/>
-        <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
-        <translation type="unfinished">La carte comporte des problèmes critiques et ne sera probablement pas jouable. Ouvrez le validateur depuis le menu Carte pour voir les problèmes détectés</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="639"/>
-        <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
-        <translation type="unfinished">La carte comporte certaines erreurs. Ouvrez le validateur depuis le menu Carte pour voir les problèmes détectés</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="666"/>
-        <source>Failed to save map</source>
-        <translation type="unfinished">Échec de l’enregistrement de la carte</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="679"/>
-        <source>Save map</source>
-        <translation>Enregistrer la carte</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="679"/>
-        <source>VCMI maps (*.vmap)</source>
-        <translation>Cartes VCMI (*.vmap)</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="887"/>
-        <source>Type</source>
-        <translation>Type</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="900"/>
-        <source>Towns</source>
-        <translation type="unfinished">Villes</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="901"/>
-        <source>Objects</source>
-        <translation type="unfinished">Objets</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="902"/>
-        <source>Heroes</source>
-        <translation>Héros</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="903"/>
-        <source>Artifacts</source>
-        <translation type="unfinished">Artefacts</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="904"/>
-        <source>Resources</source>
-        <translation type="unfinished">Ressources</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="905"/>
-        <source>Banks</source>
-        <translation type="unfinished">Banques</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="906"/>
-        <source>Dwellings</source>
-        <translation type="unfinished">Habitations</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="907"/>
-        <source>Grounds</source>
-        <translation type="unfinished">Terrains</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="908"/>
-        <source>Teleports</source>
-        <translation type="unfinished">Téléporteurs</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="909"/>
-        <source>Mines</source>
-        <translation type="unfinished">Mines</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="910"/>
-        <source>Triggers</source>
-        <translation type="unfinished">Déclencheurs</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="911"/>
-        <source>Monsters</source>
-        <translation type="unfinished">Monstres</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="912"/>
-        <source>Quests</source>
-        <translation type="unfinished">Quêtes</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="913"/>
-        <source>Wog Objects</source>
-        <translation type="unfinished">Objets WoG</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="914"/>
-        <source>Obstacles</source>
-        <translation type="unfinished">Obstacles</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="915"/>
-        <source>Other</source>
-        <translation type="unfinished">Autres</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1052"/>
-        <source>Mods loading problem</source>
-        <translation type="unfinished">Problème de chargement des mods</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1052"/>
-        <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
-        <translation type="unfinished">Erreur critique lors du chargement des mods. Désactivez les mods invalides et redémarrez.</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1058"/>
-        <source>Undo clicked</source>
-        <translation type="unfinished">Clic sur Annuler</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1069"/>
-        <source>Redo clicked</source>
-        <translation type="unfinished">Clic sur Rétablir</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1080"/>
-        <source>Passability clicked</source>
-        <translation type="unfinished">Clic sur Passabilité</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1093"/>
-        <source>Grid clicked</source>
-        <translation type="unfinished">Clic sur Grille</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1174"/>
-        <source>Fill clicked</source>
-        <translation type="unfinished">Clic sur Remplir</translation>
-    </message>
-    <message>
-        <source>View surface</source>
-        <translation type="vanished">Afficher la surface</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1324"/>
-        <source>No objects selected</source>
-        <translation>Pas d&apos;objets sélectionnés</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1328"/>
-        <source>This operation is irreversible. Do you want to continue?</source>
-        <translation>Cette opération est irreversible. Voulez-vous continuer ?</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1386"/>
-        <source>Errors occurred. %1 objects were not updated</source>
-        <translation>Erreur rencontrée. %1 objets n&apos;ont pas étés mis à jour</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1416"/>
-        <source>Type:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1471"/>
-        <source>Save to image</source>
-        <translation>Sauvegarder en tant qu&apos;image</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1503"/>
-        <source>Select maps to convert</source>
-        <translation>Sélectionner les cartes à convertir</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1505"/>
-        <source>HoMM3 maps(*.h3m)</source>
-        <translation>Cartes HoMM3(*.h3m)</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1509"/>
-        <source>Choose directory to save converted maps</source>
-        <translation>Sélectionner le dossier ou sauvegarder les cartes converties</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1523"/>
-        <source>Operation completed</source>
-        <translation>Opération terminée</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1523"/>
-        <source>Successfully converted %1 maps</source>
-        <translation>Conversion éffectuée avec succès des %1 cartes</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1527"/>
-        <source>Failed to convert the map. Abort operation</source>
-        <translation>Erreur de conversion de carte. Opération annulée</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1533"/>
-        <source>Select campaign to convert</source>
-        <translation type="unfinished">Sélectionner une campagne à convertir</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1535"/>
-        <source>HoMM3 campaigns (*.h3c)</source>
-        <translation type="unfinished">Campagnes HoMM3 (*.h3c)</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1539"/>
-        <source>Select destination file</source>
-        <translation type="unfinished">Sélectionner le fichier de destination</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1541"/>
-        <source>VCMI campaigns (*.vcmp)</source>
-        <translation type="unfinished">Campagnes VCMI (*.vcmp)</translation>
-    </message>
-</context>
-<context>
     <name>MapController</name>
     <message>
-        <location filename="../mapcontroller.cpp" line="612"/>
+        <location filename="../mapcontroller.cpp" line="653"/>
         <source>Hero %1 cannot be created as NEUTRAL.</source>
         <translation>Le héro %1 ne peut pas être créé en tant que NEUTRE.</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="626"/>
-        <source>Missing Required Mod</source>
-        <translation type="unfinished">Mod requis manquant</translation>
+        <location filename="../mapcontroller.cpp" line="668"/>
+        <source>Hero cannot be placed at the entrance of this town, because it is the main town of its owner and a hero is generated there on game start. Disable &quot;Generate hero at main&quot; in player settings first.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="626"/>
+        <location filename="../mapcontroller.cpp" line="685"/>
+        <source>Missing Required Mod</source>
+        <translation>Mod nécessaire manquant</translation>
+    </message>
+    <message>
+        <location filename="../mapcontroller.cpp" line="685"/>
         <source>
 
 Do you want to do that now ?</source>
-        <translation type="unfinished">
+        <translation>
 
-
-Voulez-vous le faire maintenant ?</translation>
+Voulez-vous le faire maintenant&#x202f;?</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="636"/>
+        <location filename="../mapcontroller.cpp" line="695"/>
         <source>This object&apos;s mod is mandatory for map to remain valid.</source>
-        <translation type="unfinished">Le mod de cet objet est obligatoire pour que la carte reste valide.</translation>
+        <translation>Le mod de cet objet est obligatoire pour que la carte reste valide.</translation>
+    </message>
+</context>
+<context>
+    <name>MapEditor::MapView</name>
+    <message>
+        <location filename="../mapview.cpp" line="716"/>
+        <source>Can&apos;t place object</source>
+        <translation>Impossible de placer l&apos;objet</translation>
+    </message>
+</context>
+<context>
+    <name>MapLayerSelectionDialog</name>
+    <message>
+        <location filename="../maplayerselectiondialog.ui" line="20"/>
+        <location filename="../maplayerselectiondialog.cpp" line="29"/>
+        <source>Map Layer Configuration</source>
+        <translation>Configuration des Niveaux de Carte</translation>
+    </message>
+    <message>
+        <location filename="../maplayerselectiondialog.cpp" line="35"/>
+        <source>Level</source>
+        <translation>Niveau</translation>
+    </message>
+    <message>
+        <location filename="../maplayerselectiondialog.cpp" line="35"/>
+        <source>Map Layer</source>
+        <translation>Niveau de carte</translation>
+    </message>
+    <message>
+        <location filename="../maplayerselectiondialog.cpp" line="47"/>
+        <source>Level %1</source>
+        <translation>Niveau %1</translation>
     </message>
 </context>
 <context>
@@ -1532,17 +1707,9 @@ Voulez-vous le faire maintenant ?</translation>
         <translation>Héros</translation>
     </message>
     <message>
-        <location filename="../mapsettings/mapsettings.ui" line="322"/>
+        <location filename="../mapsettings/mapsettings.ui" line="306"/>
         <source>Ok</source>
-        <translation>OK</translation>
-    </message>
-</context>
-<context>
-    <name>MapView</name>
-    <message>
-        <location filename="../mapview.cpp" line="637"/>
-        <source>Can&apos;t place object</source>
-        <translation>Impossible de placer l&apos;objet</translation>
+        <translation>Ok</translation>
     </message>
 </context>
 <context>
@@ -1559,20 +1726,20 @@ Voulez-vous le faire maintenant ?</translation>
         <location filename="../templateeditor/mineselector.ui" line="14"/>
         <location filename="../templateeditor/mineselector.ui" line="20"/>
         <source>Select Mines</source>
-        <translation type="unfinished">Sélectionner des mines</translation>
+        <translation>Sélectionner des Mines</translation>
     </message>
     <message>
-        <location filename="../templateeditor/mineselector.cpp" line="29"/>
+        <location filename="../templateeditor/mineselector.cpp" line="31"/>
         <source>Mine Selector</source>
-        <translation type="unfinished">Sélecteur de mines</translation>
+        <translation>Sélecteur de Mines</translation>
     </message>
     <message>
-        <location filename="../templateeditor/mineselector.cpp" line="35"/>
+        <location filename="../templateeditor/mineselector.cpp" line="37"/>
         <source>Resource</source>
         <translation>Ressource</translation>
     </message>
     <message>
-        <location filename="../templateeditor/mineselector.cpp" line="35"/>
+        <location filename="../templateeditor/mineselector.cpp" line="37"/>
         <source>Mines</source>
         <translation>Mines</translation>
     </message>
@@ -1630,7 +1797,7 @@ Voulez-vous le faire maintenant ?</translation>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="14"/>
         <source>Select Objects</source>
-        <translation type="unfinished">Sélectionner des objets</translation>
+        <translation>Sélectionner des Objets</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="20"/>
@@ -1640,149 +1807,151 @@ Voulez-vous le faire maintenant ?</translation>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="30"/>
         <source>Required Objects</source>
-        <translation type="unfinished"></translation>
+        <translation>Objets Requis</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="40"/>
         <source>Banned Objects</source>
-        <translation type="unfinished">Objets interdits</translation>
+        <translation>Objets Interdits</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="50"/>
         <source>Banned Object Categories</source>
-        <translation type="unfinished">Catégories d’objets interdites</translation>
+        <translation>Catégories d&apos;Objets Interdits</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="33"/>
+        <location filename="../templateeditor/objectselector.cpp" line="38"/>
         <source>Object Selector</source>
-        <translation type="unfinished">Sélecteur d’objets</translation>
+        <translation>Sélecteur d’Objets</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="96"/>
+        <location filename="../templateeditor/objectselector.cpp" line="137"/>
         <source>Category</source>
-        <translation type="unfinished">Catégorie</translation>
+        <translation>Catégorie</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="96"/>
-        <location filename="../templateeditor/objectselector.cpp" line="164"/>
-        <location filename="../templateeditor/objectselector.cpp" line="226"/>
-        <location filename="../templateeditor/objectselector.cpp" line="310"/>
+        <location filename="../templateeditor/objectselector.cpp" line="137"/>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Action</source>
-        <translation type="unfinished">Action</translation>
+        <translation>Action</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="100"/>
+        <location filename="../templateeditor/objectselector.cpp" line="141"/>
         <source>Other</source>
         <translation>Autres</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="101"/>
+        <location filename="../templateeditor/objectselector.cpp" line="142"/>
         <source>All</source>
         <translation>Tous</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="102"/>
-        <location filename="../templateeditor/objectselector.cpp" line="257"/>
+        <location filename="../templateeditor/objectselector.cpp" line="143"/>
+        <location filename="../templateeditor/objectselector.cpp" line="256"/>
         <source>None</source>
         <translation>Aucune</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="103"/>
+        <location filename="../templateeditor/objectselector.cpp" line="144"/>
         <source>Creature bank</source>
-        <translation type="unfinished">Banque de créatures</translation>
+        <translation>Banque de créatures</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="104"/>
+        <location filename="../templateeditor/objectselector.cpp" line="145"/>
         <source>Bonus</source>
         <translation>Bonus</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="105"/>
+        <location filename="../templateeditor/objectselector.cpp" line="146"/>
         <source>Dwelling</source>
-        <translation type="unfinished">Habitation</translation>
+        <translation>Demeure</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="106"/>
+        <location filename="../templateeditor/objectselector.cpp" line="147"/>
         <source>Resource</source>
         <translation>Ressource</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="107"/>
+        <location filename="../templateeditor/objectselector.cpp" line="148"/>
         <source>Resource generator</source>
-        <translation type="unfinished">Générateur de ressources</translation>
+        <translation>Générateur de ressources</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="108"/>
+        <location filename="../templateeditor/objectselector.cpp" line="149"/>
         <source>Spell scroll</source>
         <translation>Parchemin de sort</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="109"/>
+        <location filename="../templateeditor/objectselector.cpp" line="150"/>
         <source>Random artifact</source>
-        <translation type="unfinished">Artefact aléatoire</translation>
+        <translation>Artefact aléatoire</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="110"/>
+        <location filename="../templateeditor/objectselector.cpp" line="151"/>
         <source>Pandoras box</source>
-        <translation type="unfinished">Boîte de Pandore</translation>
+        <translation>Boîte de Pandore</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="111"/>
+        <location filename="../templateeditor/objectselector.cpp" line="152"/>
         <source>Quest artifact</source>
-        <translation type="unfinished">Artefact de quête</translation>
+        <translation>Artefact de quête</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="112"/>
+        <location filename="../templateeditor/objectselector.cpp" line="153"/>
         <source>Seer hut</source>
-        <translation type="unfinished">Hutte du devin</translation>
+        <translation>Hutte du devin</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="124"/>
-        <location filename="../templateeditor/objectselector.cpp" line="184"/>
-        <location filename="../templateeditor/objectselector.cpp" line="261"/>
-        <location filename="../templateeditor/objectselector.cpp" line="345"/>
+        <location filename="../templateeditor/objectselector.cpp" line="121"/>
         <source>Delete</source>
-        <translation type="unfinished">Supprimer</translation>
+        <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="139"/>
-        <location filename="../templateeditor/objectselector.cpp" line="199"/>
-        <location filename="../templateeditor/objectselector.cpp" line="278"/>
-        <location filename="../templateeditor/objectselector.cpp" line="360"/>
+        <location filename="../templateeditor/objectselector.cpp" line="171"/>
+        <location filename="../templateeditor/objectselector.cpp" line="213"/>
+        <location filename="../templateeditor/objectselector.cpp" line="267"/>
+        <location filename="../templateeditor/objectselector.cpp" line="325"/>
         <source>Add</source>
-        <translation type="unfinished">Ajouter</translation>
+        <translation>Ajouter</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="164"/>
-        <location filename="../templateeditor/objectselector.cpp" line="226"/>
-        <location filename="../templateeditor/objectselector.cpp" line="310"/>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Object</source>
-        <translation type="unfinished">Objet</translation>
+        <translation>Objet</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="226"/>
-        <source>Count</source>
+        <location filename="../templateeditor/objectselector.cpp" line="197"/>
+        <source>Banned</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="226"/>
-        <source>Guard</source>
-        <translation type="unfinished">Garde</translation>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <source>Count</source>
+        <translation>Compter</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="310"/>
+        <location filename="../templateeditor/objectselector.cpp" line="241"/>
+        <source>Guard</source>
+        <translation>Garde</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Value</source>
         <translation>Valeur</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="310"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Probability</source>
-        <translation type="unfinished">Probabilité</translation>
+        <translation>Probabilité</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="310"/>
+        <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Max per zone</source>
-        <translation type="unfinished">Max par zone</translation>
+        <translation>Maximum par zone</translation>
     </message>
 </context>
 <context>
@@ -1833,37 +2002,50 @@ Voulez-vous le faire maintenant ?</translation>
         <translation>(par défaut)</translation>
     </message>
     <message>
-        <location filename="../playerparams.cpp" line="27"/>
+        <location filename="../playerparams.cpp" line="28"/>
         <source>No team</source>
-        <translation type="unfinished">Aucune équipe</translation>
+        <translation>Aucune équipe</translation>
     </message>
     <message>
-        <location filename="../playerparams.cpp" line="108"/>
+        <location filename="../playerparams.cpp" line="109"/>
         <source>Player ID: %1</source>
         <translation>Identifiant du joueur : %1</translation>
+    </message>
+    <message>
+        <location filename="../playerparams.cpp" line="173"/>
+        <source>Hero %1 is already placed at the entrance of this town</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>PlayerSelectionDialog</name>
     <message>
-        <location filename="../PlayerSelectionDialog.cpp" line="45"/>
+        <location filename="../PlayerSelectionDialog.cpp" line="46"/>
         <source>Select Player</source>
-        <translation type="unfinished">Sélectionner un joueur</translation>
+        <translation>Sélectionner un Joueur</translation>
     </message>
     <message>
-        <location filename="../PlayerSelectionDialog.cpp" line="54"/>
+        <location filename="../PlayerSelectionDialog.cpp" line="55"/>
         <source>Hero cannot be created as NEUTRAL</source>
-        <translation type="unfinished">Un héros ne peut pas être créé comme NEUTRE</translation>
+        <translation>Un héros ne peut pas être créé comme NEUTRE</translation>
     </message>
     <message>
-        <location filename="../PlayerSelectionDialog.cpp" line="60"/>
+        <location filename="../PlayerSelectionDialog.cpp" line="61"/>
         <source>Switch to one of the available players:</source>
-        <translation type="unfinished">Basculer vers l’un des joueurs disponibles :</translation>
+        <translation>Basculer vers l’un des joueurs disponibles :</translation>
     </message>
     <message>
-        <location filename="../PlayerSelectionDialog.cpp" line="89"/>
+        <location filename="../PlayerSelectionDialog.cpp" line="90"/>
         <source>Shortcut: %1</source>
-        <translation type="unfinished">Raccourci : %1</translation>
+        <translation>Raccourci : %1</translation>
+    </message>
+</context>
+<context>
+    <name>PlayerSelectionWidget</name>
+    <message>
+        <location filename="../inspector/playerselectionwidget.ui" line="14"/>
+        <source>Select players</source>
+        <translation>Sélectionner les joueurs</translation>
     </message>
 </context>
 <context>
@@ -1886,7 +2068,7 @@ Voulez-vous le faire maintenant ?</translation>
     <message>
         <location filename="../PlayerSettingsDialog.ui" line="117"/>
         <source>Ok</source>
-        <translation>OK</translation>
+        <translation>Ok</translation>
     </message>
 </context>
 <context>
@@ -1900,7 +2082,7 @@ Voulez-vous le faire maintenant ?</translation>
         <location filename="../inspector/portraitwidget.ui" line="52"/>
         <location filename="../inspector/portraitwidget.ui" line="71"/>
         <source>...</source>
-        <translation type="unfinished">...</translation>
+        <translation>...</translation>
     </message>
     <message>
         <location filename="../inspector/portraitwidget.ui" line="85"/>
@@ -1911,714 +2093,1123 @@ Voulez-vous le faire maintenant ?</translation>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../inspector/heroskillswidget.cpp" line="22"/>
+        <location filename="../inspector/heroskillswidget.cpp" line="24"/>
         <source>Beginner</source>
         <translation>Débutant</translation>
     </message>
     <message>
-        <location filename="../inspector/heroskillswidget.cpp" line="23"/>
+        <location filename="../inspector/heroskillswidget.cpp" line="25"/>
         <source>Advanced</source>
         <translation>Avancé</translation>
     </message>
     <message>
-        <location filename="../inspector/heroskillswidget.cpp" line="24"/>
+        <location filename="../inspector/heroskillswidget.cpp" line="26"/>
         <source>Expert</source>
         <translation>Expert</translation>
     </message>
     <message>
-        <location filename="../inspector/heroskillswidget.cpp" line="170"/>
+        <location filename="../inspector/heroskillswidget.cpp" line="173"/>
         <source>Default secondary skills:</source>
-        <translation type="unfinished">Compétences secondaires par défaut :</translation>
+        <translation>Compétences secondaires par défaut :</translation>
     </message>
     <message>
-        <location filename="../inspector/heroskillswidget.cpp" line="175"/>
+        <location filename="../inspector/heroskillswidget.cpp" line="178"/>
         <source>Random hero secondary skills</source>
-        <translation type="unfinished">Compétences secondaires aléatoires du héros</translation>
+        <translation>Compétences secondaires aléatoires du héros</translation>
     </message>
     <message>
-        <location filename="../inspector/heroskillswidget.cpp" line="181"/>
+        <location filename="../inspector/heroskillswidget.cpp" line="184"/>
         <source>Secondary skills:</source>
-        <translation type="unfinished">Compétences secondaires :</translation>
+        <translation>Compétences secondaires :</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="940"/>
+        <location filename="../inspector/inspector.cpp" line="1039"/>
         <source>Compliant</source>
         <translation>Compérhensif</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="941"/>
+        <location filename="../inspector/inspector.cpp" line="1040"/>
         <source>Friendly</source>
         <translation>Amical</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="942"/>
+        <location filename="../inspector/inspector.cpp" line="1041"/>
         <source>Aggressive</source>
         <translation>Aggressif</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="943"/>
+        <location filename="../inspector/inspector.cpp" line="1042"/>
         <source>Hostile</source>
         <translation>Hostile</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="944"/>
+        <location filename="../inspector/inspector.cpp" line="1043"/>
         <source>Savage</source>
         <translation>Sauvage</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="355"/>
-        <location filename="../inspector/inspector.cpp" line="358"/>
+        <location filename="../inspector/inspector.cpp" line="363"/>
+        <location filename="../inspector/inspector.cpp" line="366"/>
         <source>No patrol</source>
-        <translation type="unfinished">Pas de patrouille</translation>
+        <translation>Pas de patrouille</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="298"/>
+        <location filename="../inspector/inspector.cpp" line="306"/>
         <source>POWER RANK</source>
-        <translation type="unfinished">NIVEAU DE PUISSANCE</translation>
+        <translation>NIVEAU DE PUISSANCE</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="298"/>
+        <location filename="../inspector/inspector.cpp" line="306"/>
         <source>HERO TYPE</source>
-        <translation type="unfinished">TYPE DE HÉROS</translation>
+        <translation>TYPE DE HÉROS</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="321"/>
+        <location filename="../inspector/inspector.cpp" line="329"/>
         <source>Hero class</source>
-        <translation type="unfinished">Classe du héros</translation>
+        <translation>Classe de héros</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="330"/>
+        <location filename="../inspector/inspector.cpp" line="338"/>
         <source>Portrait</source>
         <translation>Portrait</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="333"/>
+        <location filename="../inspector/inspector.cpp" line="341"/>
         <source>Skills</source>
-        <translation type="unfinished">Compétences</translation>
+        <translation>Compétences</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="335"/>
+        <location filename="../inspector/inspector.cpp" line="343"/>
         <source>Artifacts</source>
-        <translation type="unfinished">Artefacts</translation>
+        <translation>Artefacts</translation>
     </message>
     <message numerus="yes">
-        <location filename="../inspector/inspector.cpp" line="357"/>
-        <location filename="../inspector/inspector.cpp" line="358"/>
+        <location filename="../inspector/inspector.cpp" line="365"/>
+        <location filename="../inspector/inspector.cpp" line="366"/>
         <source>%n tile(s)</source>
-        <translation type="unfinished">
+        <translation>
             <numerusform>%n case</numerusform>
             <numerusform>%n cases</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="370"/>
+        <location filename="../inspector/inspector.cpp" line="378"/>
+        <location filename="../inspector/inspector.cpp" line="687"/>
         <source>Buildings</source>
         <translation>Bâtiments</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="372"/>
+        <location filename="../inspector/inspector.cpp" line="380"/>
         <source>Events</source>
         <translation>Événements</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="409"/>
+        <location filename="../inspector/inspector.cpp" line="384"/>
+        <location filename="../inspector/inspector.cpp" line="693"/>
+        <source>Exclude player&apos;s faction</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="423"/>
         <source>Resource</source>
-        <translation type="unfinished">Ressource</translation>
+        <translation>Ressource</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="440"/>
+        <location filename="../inspector/inspector.cpp" line="456"/>
+        <location filename="../inspector/inspector.cpp" line="851"/>
+        <source>Aggression</source>
+        <translation>Agression</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="457"/>
+        <location filename="../inspector/inspector.cpp" line="853"/>
+        <source>Join only for money</source>
+        <translation>Ne rejoindre que pour l&apos;argent.</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="458"/>
+        <location filename="../inspector/inspector.cpp" line="855"/>
+        <source>Joining percentage</source>
+        <translation>Pourcentage d&apos;adhésion</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="462"/>
+        <location filename="../inspector/inspector.cpp" line="857"/>
+        <source>Upgraded stack</source>
+        <translation>Pile améliorée</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="464"/>
+        <location filename="../inspector/inspector.cpp" line="859"/>
+        <source>Stacks count</source>
+        <translation>Nombre de piles</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="465"/>
         <source>Artifact reward</source>
-        <translation type="unfinished">Récompense : artefact</translation>
+        <translation>Récompense d&apos;artefact</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="483"/>
+        <location filename="../inspector/inspector.cpp" line="535"/>
         <source>Quest</source>
-        <translation type="unfinished">Quête</translation>
+        <translation>Quête</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="501"/>
+        <location filename="../inspector/inspector.cpp" line="544"/>
         <source>Identifier</source>
-        <translation type="unfinished">Identifiant</translation>
+        <translation>Identifiant</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="502"/>
+        <location filename="../inspector/inspector.cpp" line="545"/>
         <source>ID</source>
-        <translation type="unfinished">ID</translation>
+        <translation>IDENTIFIANT</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="503"/>
+        <location filename="../inspector/inspector.cpp" line="546"/>
         <source>SubID</source>
-        <translation type="unfinished">Sous-ID</translation>
+        <translation>Sous-ID</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="504"/>
+        <location filename="../inspector/inspector.cpp" line="547"/>
         <source>InstanceName</source>
-        <translation type="unfinished">NomInstance</translation>
+        <translation>Nom de l&apos;instance</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="509"/>
+        <location filename="../inspector/inspector.cpp" line="552"/>
         <source>IsStatic</source>
-        <translation type="unfinished">EstStatique</translation>
+        <translation>EstStatique</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="883"/>
-        <location filename="../inspector/inspector.cpp" line="994"/>
+        <location filename="../inspector/inspector.cpp" line="947"/>
+        <location filename="../inspector/inspector.cpp" line="1101"/>
         <source>neutral</source>
         <translation>neutre</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="246"/>
-        <location filename="../inspector/inspector.cpp" line="441"/>
+        <location filename="../inspector/inspector.cpp" line="1050"/>
+        <source>Never</source>
+        <translation>Jamais</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="1051"/>
+        <source>Always</source>
+        <translation>Toujours</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="254"/>
+        <location filename="../inspector/inspector.cpp" line="466"/>
         <source>Army</source>
-        <translation type="unfinished">Armée</translation>
+        <translation>Armée</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="253"/>
-        <location filename="../inspector/inspector.cpp" line="266"/>
-        <location filename="../inspector/inspector.cpp" line="273"/>
-        <location filename="../inspector/inspector.cpp" line="281"/>
-        <location filename="../inspector/inspector.cpp" line="288"/>
-        <location filename="../inspector/inspector.cpp" line="319"/>
-        <location filename="../inspector/inspector.cpp" line="407"/>
-        <location filename="../inspector/inspector.cpp" line="512"/>
-        <location filename="../inspector/inspector.cpp" line="559"/>
-        <source>Owner</source>
-        <translation type="unfinished">Propriétaire</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="258"/>
-        <location filename="../inspector/inspector.cpp" line="667"/>
-        <source>Same as town</source>
-        <translation type="unfinished">Identique à la ville</translation>
-    </message>
-    <message>
+        <location filename="../inspector/inspector.cpp" line="261"/>
         <location filename="../inspector/inspector.cpp" line="274"/>
-        <location filename="../inspector/inspector.cpp" line="682"/>
+        <location filename="../inspector/inspector.cpp" line="281"/>
+        <location filename="../inspector/inspector.cpp" line="289"/>
+        <location filename="../inspector/inspector.cpp" line="296"/>
+        <location filename="../inspector/inspector.cpp" line="327"/>
+        <location filename="../inspector/inspector.cpp" line="421"/>
+        <location filename="../inspector/inspector.cpp" line="555"/>
+        <location filename="../inspector/inspector.cpp" line="601"/>
+        <source>Owner</source>
+        <translation>Propriétaire</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="266"/>
+        <location filename="../inspector/inspector.cpp" line="732"/>
+        <source>Same as town</source>
+        <translation>Identique à la ville</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="282"/>
+        <location filename="../inspector/inspector.cpp" line="747"/>
         <source>Removable units</source>
-        <translation type="unfinished">Unités amovibles</translation>
+        <translation>Unités amovibles</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="299"/>
-        <location filename="../inspector/inspector.cpp" line="690"/>
+        <location filename="../inspector/inspector.cpp" line="307"/>
+        <location filename="../inspector/inspector.cpp" line="755"/>
         <source>Placeholder type</source>
-        <translation type="unfinished">Type d’espace réservé</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="302"/>
-        <location filename="../inspector/inspector.cpp" line="708"/>
-        <source>Power rank</source>
-        <translation type="unfinished">Niveau de puissance</translation>
+        <translation>Type d&apos;espace réservé</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="310"/>
-        <location filename="../inspector/inspector.cpp" line="350"/>
-        <location filename="../inspector/inspector.cpp" line="711"/>
-        <location filename="../inspector/inspector.cpp" line="735"/>
+        <location filename="../inspector/inspector.cpp" line="773"/>
+        <source>Power rank</source>
+        <translation>Niveau de puissance</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="318"/>
+        <location filename="../inspector/inspector.cpp" line="358"/>
+        <location filename="../inspector/inspector.cpp" line="776"/>
+        <location filename="../inspector/inspector.cpp" line="800"/>
+        <location filename="../inspector/inspector.cpp" line="819"/>
         <source>Hero type</source>
-        <translation type="unfinished">Type de héros</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="320"/>
-        <location filename="../inspector/inspector.cpp" line="732"/>
-        <source>Experience</source>
-        <translation type="unfinished">Expérience</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="325"/>
-        <location filename="../inspector/inspector.cpp" line="326"/>
-        <source>MALE</source>
-        <translation type="unfinished">HOMME</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="325"/>
-        <location filename="../inspector/inspector.cpp" line="326"/>
-        <source>FEMALE</source>
-        <translation type="unfinished">FEMME</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="326"/>
-        <location filename="../inspector/inspector.cpp" line="721"/>
-        <source>Gender</source>
-        <translation type="unfinished">Genre</translation>
+        <translation>Type de héros</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="328"/>
-        <location filename="../inspector/inspector.cpp" line="724"/>
-        <source>Name</source>
-        <translation type="unfinished">Nom</translation>
+        <location filename="../inspector/inspector.cpp" line="797"/>
+        <source>Experience</source>
+        <translation>Expérience</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="329"/>
-        <location filename="../inspector/inspector.cpp" line="728"/>
-        <source>Biography</source>
-        <translation type="unfinished">Biographie</translation>
+        <location filename="../inspector/inspector.cpp" line="333"/>
+        <location filename="../inspector/inspector.cpp" line="334"/>
+        <source>MALE</source>
+        <translation>HOMME</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="333"/>
+        <location filename="../inspector/inspector.cpp" line="334"/>
+        <source>FEMALE</source>
+        <translation>FEMME</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="334"/>
-        <location filename="../inspector/inspector.cpp" line="371"/>
+        <location filename="../inspector/inspector.cpp" line="786"/>
+        <location filename="../inspector/inspector.cpp" line="819"/>
+        <source>Gender</source>
+        <translation>Genre</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="336"/>
+        <location filename="../inspector/inspector.cpp" line="789"/>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="337"/>
+        <location filename="../inspector/inspector.cpp" line="793"/>
+        <source>Biography</source>
+        <translation>Biographie</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="342"/>
+        <location filename="../inspector/inspector.cpp" line="379"/>
         <source>Spells</source>
         <translation>Sorts</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="359"/>
-        <location filename="../inspector/inspector.cpp" line="747"/>
-        <source>Patrol radius</source>
-        <translation type="unfinished">Rayon de patrouille</translation>
-    </message>
-    <message>
         <location filename="../inspector/inspector.cpp" line="367"/>
-        <location filename="../inspector/inspector.cpp" line="624"/>
+        <location filename="../inspector/inspector.cpp" line="812"/>
+        <source>Patrol radius</source>
+        <translation>Rayon de patrouille</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="375"/>
+        <location filename="../inspector/inspector.cpp" line="683"/>
         <source>Town name</source>
-        <translation type="unfinished">Nom de la ville</translation>
+        <translation>Nom de la ville</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="374"/>
-        <location filename="../inspector/inspector.cpp" line="628"/>
+        <location filename="../inspector/inspector.cpp" line="383"/>
+        <location filename="../inspector/inspector.cpp" line="690"/>
         <source>Same as player</source>
-        <translation type="unfinished">Identique au joueur</translation>
+        <translation>Identique au joueur</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="381"/>
-        <location filename="../inspector/inspector.cpp" line="418"/>
-        <location filename="../inspector/inspector.cpp" line="425"/>
+        <location filename="../inspector/inspector.cpp" line="392"/>
         <location filename="../inspector/inspector.cpp" line="432"/>
-        <location filename="../inspector/inspector.cpp" line="458"/>
-        <location filename="../inspector/inspector.cpp" line="601"/>
-        <location filename="../inspector/inspector.cpp" line="636"/>
-        <location filename="../inspector/inspector.cpp" line="653"/>
-        <location filename="../inspector/inspector.cpp" line="772"/>
+        <location filename="../inspector/inspector.cpp" line="439"/>
+        <location filename="../inspector/inspector.cpp" line="446"/>
+        <location filename="../inspector/inspector.cpp" line="509"/>
+        <location filename="../inspector/inspector.cpp" line="643"/>
+        <location filename="../inspector/inspector.cpp" line="701"/>
+        <location filename="../inspector/inspector.cpp" line="718"/>
+        <location filename="../inspector/inspector.cpp" line="840"/>
         <source>Message</source>
         <translation>Message</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="398"/>
-        <location filename="../inspector/inspector.cpp" line="657"/>
+        <location filename="../inspector/inspector.cpp" line="412"/>
+        <location filename="../inspector/inspector.cpp" line="722"/>
         <source>Spell</source>
         <translation>Sort</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="410"/>
-        <location filename="../inspector/inspector.cpp" line="645"/>
+        <location filename="../inspector/inspector.cpp" line="424"/>
+        <location filename="../inspector/inspector.cpp" line="710"/>
         <source>Productivity</source>
-        <translation type="unfinished">Productivité</translation>
+        <translation>Productivité</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="417"/>
-        <location filename="../inspector/inspector.cpp" line="442"/>
-        <location filename="../inspector/inspector.cpp" line="764"/>
-        <location filename="../inspector/inspector.cpp" line="781"/>
+        <location filename="../inspector/inspector.cpp" line="431"/>
+        <location filename="../inspector/inspector.cpp" line="467"/>
+        <location filename="../inspector/inspector.cpp" line="832"/>
+        <location filename="../inspector/inspector.cpp" line="849"/>
         <source>Amount</source>
-        <translation type="unfinished">Quantité</translation>
+        <translation>Quantité</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="436"/>
-        <location filename="../inspector/inspector.cpp" line="775"/>
+        <location filename="../inspector/inspector.cpp" line="450"/>
+        <location filename="../inspector/inspector.cpp" line="843"/>
         <source>Character</source>
-        <translation type="unfinished">Personnage</translation>
+        <translation>Personnage</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="926"/>
+        <location filename="../inspector/inspector.cpp" line="520"/>
+        <location filename="../inspector/inspector.cpp" line="661"/>
+        <source>Available for</source>
+        <translation>Disponible pour</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="1008"/>
         <source>Select town</source>
-        <translation type="unfinished">Sélectionner une ville</translation>
+        <translation>Sélectionner une ville</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="438"/>
-        <location filename="../inspector/inspector.cpp" line="777"/>
+        <location filename="../inspector/inspector.cpp" line="1019"/>
+        <location filename="../inspector/playerselectionwidget.cpp" line="104"/>
+        <source>Available for:
+</source>
+        <translation>Disponible pour :</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="452"/>
+        <location filename="../inspector/inspector.cpp" line="845"/>
         <source>Never flees</source>
-        <translation type="unfinished">Ne fuit jamais</translation>
+        <translation>Ne fuit jamais</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="439"/>
-        <location filename="../inspector/inspector.cpp" line="779"/>
+        <location filename="../inspector/inspector.cpp" line="453"/>
+        <location filename="../inspector/inspector.cpp" line="847"/>
         <source>Not growing</source>
-        <translation type="unfinished">Pas de croissance</translation>
+        <translation>Aucune croissance</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="451"/>
-        <location filename="../inspector/inspector.cpp" line="491"/>
+        <location filename="../inspector/inspector.cpp" line="502"/>
         <source>Reward</source>
         <translation>Récompense</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="465"/>
-        <location filename="../inspector/inspector.cpp" line="610"/>
+        <location filename="../inspector/inspector.cpp" line="516"/>
+        <location filename="../inspector/inspector.cpp" line="652"/>
         <source>Remove after</source>
-        <translation type="unfinished">Supprimer après</translation>
+        <translation>Supprimer après</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="466"/>
-        <location filename="../inspector/inspector.cpp" line="613"/>
+        <location filename="../inspector/inspector.cpp" line="517"/>
+        <location filename="../inspector/inspector.cpp" line="655"/>
         <source>Human trigger</source>
-        <translation type="unfinished">Déclencheur humain</translation>
+        <translation>Déclencheur humain</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="467"/>
-        <location filename="../inspector/inspector.cpp" line="616"/>
+        <location filename="../inspector/inspector.cpp" line="518"/>
+        <location filename="../inspector/inspector.cpp" line="658"/>
         <source>Cpu trigger</source>
-        <translation type="unfinished">Déclencheur IA</translation>
+        <translation>Déclencheur IA</translation>
     </message>
     <message>
-        <location filename="../inspector/inspector.cpp" line="475"/>
-        <location filename="../inspector/inspector.cpp" line="789"/>
-        <source>First visit text</source>
-        <translation type="unfinished">Texte à la première visite</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="476"/>
-        <location filename="../inspector/inspector.cpp" line="792"/>
-        <source>Next visit text</source>
-        <translation type="unfinished">Texte à la visite suivante</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="477"/>
-        <location filename="../inspector/inspector.cpp" line="795"/>
-        <source>Completed text</source>
-        <translation type="unfinished">Texte de complétion</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="478"/>
-        <location filename="../inspector/inspector.cpp" line="492"/>
-        <location filename="../inspector/inspector.cpp" line="798"/>
-        <source>Repeat quest</source>
-        <translation type="unfinished">Répéter la quête</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="479"/>
-        <location filename="../inspector/inspector.cpp" line="800"/>
-        <source>Time limit</source>
-        <translation type="unfinished">Limite de temps</translation>
-    </message>
-    <message>
-        <location filename="../inspector/inspector.cpp" line="881"/>
+        <location filename="../inspector/inspector.cpp" line="945"/>
         <source>UNFLAGGABLE</source>
         <translation>INCLASSABLE</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="417"/>
+        <location filename="../mapcontroller.cpp" line="446"/>
         <source>Can&apos;t place object</source>
         <translation>Impossible de placer l&apos;objet</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="594"/>
+        <location filename="../mapcontroller.cpp" line="635"/>
         <source>There can only be one grail object on the map.</source>
         <translation>Il ne peut y avoir qu&apos;un objet Graal sur la carte.</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="649"/>
+        <location filename="../mapcontroller.cpp" line="708"/>
         <source> (submod of %1)</source>
-        <translation type="unfinished"> (sous-mod de %1)</translation>
+        <translation> (sous-mod de %1)</translation>
     </message>
     <message>
-        <location filename="../mapcontroller.cpp" line="651"/>
+        <location filename="../mapcontroller.cpp" line="710"/>
         <source>The mod &apos;%1&apos;%2, is required by an object on the map.
 Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <comment>should be consistent with Map-&gt;General menu entry translation</comment>
-        <translation type="unfinished">Le mod «&#xa0;%1&#xa0;»%2 est requis par un objet sur la carte.
-Ajoutez-le aux mods requis dans Carte → Paramètres généraux.</translation>
+        <translation>Le mod &apos;%1&apos;%2 est requis par un objet sur la carte.
+Ajoutez-le aux mods requis dans Carte → Général.</translation>
     </message>
     <message>
-        <location filename="../inspector/herospellwidget.cpp" line="217"/>
-        <location filename="../inspector/townspellswidget.cpp" line="177"/>
+        <location filename="../inspector/herospellwidget.cpp" line="219"/>
+        <location filename="../inspector/townspellswidget.cpp" line="180"/>
         <source>Custom Spells:</source>
-        <translation type="unfinished">Sorts personnalisés :</translation>
+        <translation>Sorts personnalisés :</translation>
     </message>
     <message>
-        <location filename="../inspector/herospellwidget.cpp" line="226"/>
-        <location filename="../inspector/townspellswidget.cpp" line="197"/>
+        <location filename="../inspector/herospellwidget.cpp" line="228"/>
+        <location filename="../inspector/townspellswidget.cpp" line="200"/>
         <source>Default Spells</source>
-        <translation type="unfinished">Sorts par défaut</translation>
+        <translation>Sorts par défaut</translation>
     </message>
     <message>
-        <location filename="../inspector/portraitwidget.cpp" line="151"/>
+        <location filename="../inspector/abilitieswidget.cpp" line="216"/>
+        <location filename="../inspector/portraitwidget.cpp" line="153"/>
+        <location filename="../inspector/scholarwidget.cpp" line="207"/>
         <source>Default</source>
         <translation>Défaut</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="447"/>
-        <source>Quest:</source>
-        <translation type="unfinished">Quête :</translation>
+        <location filename="../inspector/abilitieswidget.cpp" line="218"/>
+        <location filename="../inspector/inspector.cpp" line="1045"/>
+        <source>Custom</source>
+        <translation>Personnalisé</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="448"/>
+        <location filename="../inspector/questwidget.cpp" line="523"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="500"/>
         <source>Day of Week: %1</source>
         <translation type="unfinished">Jour de la semaine : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="449"/>
+        <location filename="../inspector/questwidget.cpp" line="525"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="502"/>
         <source>Days Passed: %1</source>
         <translation type="unfinished">Jours écoulés : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="450"/>
-        <location filename="../inspector/rewardswidget.cpp" line="773"/>
+        <location filename="../inspector/questwidget.cpp" line="527"/>
+        <location filename="../inspector/rewardswidget.cpp" line="582"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="504"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="429"/>
         <source>Hero Level: %1</source>
-        <translation type="unfinished">Niveau du héros : %1</translation>
+        <translation>Niveau du Héros : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="451"/>
-        <location filename="../inspector/rewardswidget.cpp" line="774"/>
+        <location filename="../inspector/questwidget.cpp" line="529"/>
+        <location filename="../inspector/rewardswidget.cpp" line="583"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="506"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="431"/>
         <source>Hero Experience: %1</source>
-        <translation type="unfinished">Expérience du héros : %1</translation>
+        <translation>Expérience du Héros : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="452"/>
+        <location filename="../inspector/questwidget.cpp" line="531"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="508"/>
         <source>Mana Points: %1</source>
-        <translation type="unfinished">Points de mana : %1</translation>
+        <translation type="unfinished">Points de Mana : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="453"/>
-        <location filename="../inspector/rewardswidget.cpp" line="776"/>
+        <location filename="../inspector/questwidget.cpp" line="533"/>
+        <location filename="../inspector/rewardswidget.cpp" line="585"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="510"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="435"/>
         <source>Mana Percentage: %1</source>
-        <translation type="unfinished">Pourcentage de mana : %1</translation>
+        <translation>Pourcentage de Mana : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="454"/>
-        <location filename="../inspector/rewardswidget.cpp" line="779"/>
+        <location filename="../inspector/questwidget.cpp" line="535"/>
+        <location filename="../inspector/rewardswidget.cpp" line="588"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="512"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="441"/>
         <source>Primary Skills: %1/%2/%3/%4</source>
-        <translation type="unfinished">Compétences principales : %1/%2/%3/%4</translation>
+        <translation>Compétences Principales : %1/%2/%3/%4</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="465"/>
-        <location filename="../inspector/rewardswidget.cpp" line="789"/>
+        <location filename="../inspector/questwidget.cpp" line="546"/>
+        <location filename="../inspector/rewardswidget.cpp" line="598"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="523"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="452"/>
         <source>Resources: %1</source>
-        <translation type="unfinished">Ressources : %1</translation>
+        <translation>Ressources : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="472"/>
-        <location filename="../inspector/rewardswidget.cpp" line="795"/>
+        <location filename="../inspector/questwidget.cpp" line="555"/>
+        <location filename="../inspector/rewardswidget.cpp" line="604"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="532"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="459"/>
         <source>Artifacts: %1</source>
-        <translation type="unfinished">Artefacts : %1</translation>
+        <translation>Artefacts : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="479"/>
-        <location filename="../inspector/rewardswidget.cpp" line="801"/>
+        <location filename="../inspector/questwidget.cpp" line="565"/>
+        <location filename="../inspector/rewardswidget.cpp" line="610"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="542"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="467"/>
         <source>Spells: %1</source>
-        <translation type="unfinished">Sorts : %1</translation>
+        <translation>Sorts : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="486"/>
-        <location filename="../inspector/rewardswidget.cpp" line="807"/>
+        <location filename="../inspector/questwidget.cpp" line="575"/>
+        <location filename="../inspector/rewardswidget.cpp" line="616"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="552"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="476"/>
         <source>Secondary Skills: %1</source>
-        <translation type="unfinished">Compétences secondaires : %1</translation>
+        <translation>Compétences Secondaires : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="493"/>
-        <location filename="../inspector/rewardswidget.cpp" line="813"/>
+        <location filename="../inspector/questwidget.cpp" line="585"/>
+        <location filename="../inspector/rewardswidget.cpp" line="622"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="562"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="485"/>
         <source>Creatures: %1</source>
-        <translation type="unfinished">Créatures : %1</translation>
+        <translation>Créatures : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="500"/>
+        <location filename="../inspector/questwidget.cpp" line="595"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="572"/>
         <source>Heroes: %1</source>
         <translation type="unfinished">Héros : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="507"/>
+        <location filename="../inspector/questwidget.cpp" line="605"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="582"/>
         <source>Hero Classes: %1</source>
         <translation type="unfinished">Classes de héros : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="516"/>
+        <location filename="../inspector/questwidget.cpp" line="617"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="594"/>
         <source>Players: %1</source>
         <translation type="unfinished">Joueurs : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="769"/>
+        <location filename="../inspector/rewardswidget.cpp" line="578"/>
         <source>Rewards:</source>
-        <translation type="unfinished">Récompenses :</translation>
+        <translation>Récompenses :</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="772"/>
+        <location filename="../inspector/rewardswidget.cpp" line="581"/>
         <source>Reward Message: %1</source>
-        <translation type="unfinished">Message de récompense : %1</translation>
+        <translation>Message de Récompense : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="775"/>
+        <location filename="../inspector/rewardswidget.cpp" line="584"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="433"/>
         <source>Mana Diff: %1</source>
-        <translation type="unfinished">Différence de mana : %1</translation>
+        <translation>Différence de Mana : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="777"/>
+        <location filename="../inspector/rewardswidget.cpp" line="586"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="437"/>
         <source>Move Points: %1</source>
-        <translation type="unfinished">Points de déplacement : %1</translation>
+        <translation>Points de Déplacement : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="778"/>
+        <location filename="../inspector/rewardswidget.cpp" line="587"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="439"/>
         <source>Move Percentage: %1</source>
-        <translation type="unfinished">Pourcentage de déplacement : %1</translation>
+        <translation>Pourcentage de Déplacement : %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="816"/>
+        <location filename="../inspector/rewardswidget.cpp" line="625"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="489"/>
         <source>Spell Cast: %1 (%2)</source>
-        <translation type="unfinished">Sort lancé : %1 (%2)</translation>
+        <translation>Sort Lancé : %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="824"/>
+        <location filename="../inspector/rewardswidget.cpp" line="633"/>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="500"/>
         <source>Bonuses: %1</source>
-        <translation type="unfinished">Bonus : %1</translation>
+        <translation>Bonus : 1 %</translation>
     </message>
     <message>
-        <location filename="../inspector/townbuildingswidget.cpp" line="363"/>
+        <location filename="../inspector/townbuildingswidget.cpp" line="365"/>
         <source>Built buildings:</source>
-        <translation type="unfinished">Bâtiments construits :</translation>
+        <translation>Bâtiments construit :</translation>
     </message>
     <message>
-        <location filename="../inspector/townbuildingswidget.cpp" line="374"/>
+        <location filename="../inspector/townbuildingswidget.cpp" line="376"/>
         <source>Forbidden buildings:</source>
-        <translation type="unfinished">Bâtiments interdits :</translation>
+        <translation>Bâtiments interdits :</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventswidget.cpp" line="183"/>
+        <location filename="../inspector/towneventswidget.cpp" line="188"/>
         <source>Town Events:</source>
-        <translation type="unfinished">Événements de ville :</translation>
+        <translation>Événements de ville :</translation>
     </message>
     <message>
-        <location filename="../inspector/townspellswidget.cpp" line="178"/>
+        <location filename="../inspector/townspellswidget.cpp" line="181"/>
         <source>Required:</source>
-        <translation type="unfinished">Requis :</translation>
+        <translation>Requis :</translation>
     </message>
     <message>
-        <location filename="../inspector/townspellswidget.cpp" line="185"/>
+        <location filename="../inspector/townspellswidget.cpp" line="188"/>
         <source>Possible:</source>
-        <translation type="unfinished">Possibles :</translation>
+        <translation>Possibilités :</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="220"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="236"/>
         <source>Failed to open campaign</source>
+        <translation>Échec de l&apos;ouverture de la campagne</translation>
+    </message>
+    <message>
+        <location filename="../androidfilepicker.cpp" line="34"/>
+        <source>Where do you want to open the file from?</source>
+        <translation>Depuis quel emplacement souhaitez-vous ouvrir le fichier ?</translation>
+    </message>
+    <message>
+        <location filename="../androidfilepicker.cpp" line="35"/>
+        <location filename="../androidfilepicker.cpp" line="96"/>
+        <source>Internal</source>
+        <translation>Interne</translation>
+    </message>
+    <message>
+        <location filename="../androidfilepicker.cpp" line="36"/>
+        <location filename="../androidfilepicker.cpp" line="97"/>
+        <source>External</source>
+        <translation>Externe</translation>
+    </message>
+    <message>
+        <location filename="../androidfilepicker.cpp" line="95"/>
+        <source>Where do you want to save the file?</source>
+        <translation>Où voulez-vous enregistrer le fichier ?</translation>
+    </message>
+    <message>
+        <location filename="../helper.cpp" line="97"/>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <location filename="../helper.cpp" line="117"/>
+        <source>Confirmation</source>
+        <translation type="unfinished">Confirmation</translation>
+    </message>
+    <message>
+        <location filename="../helper.cpp" line="117"/>
+        <source>Unsaved changes will be lost, are you sure?</source>
+        <translation type="unfinished">Les modifications non sauvegardées seront perdues. Êtes-vous sûr ?</translation>
+    </message>
+    <message>
+        <location filename="../inspector/scholarwidget.cpp" line="216"/>
+        <source>Invalid</source>
+        <translation>Invalide</translation>
+    </message>
+    <message>
+        <location filename="../mapsettings/abstractsettings.cpp" line="77"/>
+        <source>Hero placeholder (power rank %1)</source>
+        <translation>Emplacement réservé pour le héros (rang de puissance %1)</translation>
+    </message>
+    <message>
+        <location filename="../inspector/inspector.cpp" line="1049"/>
+        <location filename="../inspector/shrinewidget.cpp" line="188"/>
+        <source>Random</source>
+        <translation>Aléatoire</translation>
+    </message>
+    <message>
+        <location filename="../mapsettings/loseconditions.cpp" line="293"/>
+        <source>Day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mapsettings/loseconditions.cpp" line="298"/>
+        <source>Week</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../mapsettings/loseconditions.cpp" line="303"/>
+        <source>Month</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questwidget.cpp" line="623"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="604"/>
+        <source>Empty Quest</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.cpp" line="506"/>
+        <source>Empty Reward</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/questwidget.cpp" line="599"/>
+        <source>Kill enemy: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>QuestGuardWidget</name>
+    <message>
+        <location filename="../inspector/questguardwidget.ui" line="17"/>
+        <source>Mission goal</source>
+        <translation type="unfinished">Objectif de la mission</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questguardwidget.ui" line="47"/>
+        <source>First visit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questguardwidget.ui" line="57"/>
+        <source>Next visit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questguardwidget.ui" line="67"/>
+        <source>Completed</source>
+        <translation type="unfinished">Complété(e)</translation>
+    </message>
+</context>
+<context>
+    <name>QuestSourceWidget</name>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="128"/>
+        <source>%1 quest on position %2</source>
+        <translation type="unfinished">Quête %1 à la position %2</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="212"/>
+        <source>Add reward</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.cpp" line="212"/>
+        <source>Remove reward</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>QuestWidget</name>
     <message>
-        <location filename="../inspector/questwidget.ui" line="17"/>
-        <source>Mission goal</source>
-        <translation>Objectif de la mission</translation>
+        <location filename="../inspector/questsourcewidget.ui" line="17"/>
+        <source>Missions</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="28"/>
+        <location filename="../inspector/questsourcewidget.ui" line="35"/>
+        <source>Reward</source>
+        <translation type="unfinished">Récompense</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="52"/>
+        <source>Add Reward</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="59"/>
+        <source>Add Quest</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="66"/>
+        <source>Delete Quest</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="93"/>
+        <source>Move up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="100"/>
+        <source>Move down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="113"/>
+        <source>First Visit</source>
+        <translation>Première visite</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="141"/>
+        <source>Next Visit</source>
+        <translation>Prochaine visite</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="163"/>
+        <source>Completed</source>
+        <translation>Complété(e)</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questsourcewidget.ui" line="199"/>
+        <source>Quest</source>
+        <translation type="unfinished">Quête</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/questwidget.ui" line="19"/>
+        <source>Repetable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/questwidget.ui" line="29"/>
+        <source>Set Deadline</source>
+        <translation>Définir une Date butoir</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/questwidget.ui" line="43"/>
         <source>Day of week</source>
         <translation>Jour de la semaine</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="45"/>
+        <location filename="../inspector/segments/questwidget.ui" line="60"/>
         <source>Days passed</source>
         <translation>Jours passés</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="79"/>
+        <location filename="../inspector/segments/questwidget.ui" line="94"/>
         <source>Hero level</source>
         <translation>Niveau du héro</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="96"/>
+        <location filename="../inspector/segments/questwidget.ui" line="111"/>
         <source>Hero experience</source>
         <translation>Expérience du héro</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="136"/>
+        <location filename="../inspector/segments/questwidget.ui" line="151"/>
         <source>Spell points</source>
         <translation>Points de sort</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="156"/>
+        <location filename="../inspector/segments/questwidget.ui" line="171"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="183"/>
+        <location filename="../inspector/segments/questwidget.ui" line="199"/>
         <source>Kill hero/monster</source>
         <translation>Tuer héro/monstre</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="197"/>
+        <location filename="../inspector/segments/questwidget.ui" line="213"/>
         <source>...</source>
         <translation>...</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="206"/>
+        <location filename="../inspector/segments/questwidget.ui" line="223"/>
         <source>Primary skills</source>
         <translation>Compétance principale</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="221"/>
+        <location filename="../inspector/segments/questwidget.ui" line="238"/>
         <source>Attack</source>
         <translation>Attaque</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="231"/>
+        <location filename="../inspector/segments/questwidget.ui" line="248"/>
         <source>Defence</source>
         <translation>Défense</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="241"/>
+        <location filename="../inspector/segments/questwidget.ui" line="258"/>
         <source>Spell power</source>
         <translation>Puissance du sort</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="251"/>
+        <location filename="../inspector/segments/questwidget.ui" line="268"/>
         <source>Knowledge</source>
         <translation>Conaissance</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="289"/>
+        <location filename="../inspector/segments/questwidget.ui" line="306"/>
         <source>Resources</source>
-        <translation>Resources</translation>
+        <translation>Ressources</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="338"/>
+        <location filename="../inspector/segments/questwidget.ui" line="355"/>
         <source>Artifacts</source>
         <translation>Artéfacts</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="370"/>
+        <location filename="../inspector/segments/questwidget.ui" line="387"/>
         <source>Spells</source>
         <translation>Sorts</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="402"/>
+        <location filename="../inspector/segments/questwidget.ui" line="419"/>
         <source>Skills</source>
         <translation>Compérances</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="442"/>
+        <location filename="../inspector/segments/questwidget.ui" line="459"/>
         <source>Creatures</source>
         <translation>Créatures</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="491"/>
+        <location filename="../inspector/segments/questwidget.ui" line="508"/>
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="498"/>
+        <location filename="../inspector/segments/questwidget.ui" line="515"/>
         <source>Remove</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="538"/>
+        <location filename="../inspector/segments/questwidget.ui" line="555"/>
         <source>Heroes</source>
         <translation>Héros</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="570"/>
+        <location filename="../inspector/segments/questwidget.ui" line="587"/>
         <source>Hero classes</source>
         <translation>Classe du héro</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.ui" line="602"/>
+        <location filename="../inspector/segments/questwidget.ui" line="619"/>
         <source>Players</source>
         <translation>Joueurs</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="39"/>
+        <location filename="../inspector/questwidget.cpp" line="45"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="48"/>
         <source>None</source>
         <translation>Aucune</translation>
     </message>
     <message>
-        <location filename="../inspector/questwidget.cpp" line="41"/>
+        <location filename="../inspector/questwidget.cpp" line="47"/>
+        <location filename="../inspector/segments/questwidget.cpp" line="50"/>
         <source>Day %1</source>
         <translation>Jour %1</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questwidget.cpp" line="324"/>
+        <source>%1 quest on position %2</source>
+        <translation>Quête %1 à la position %2</translation>
+    </message>
+    <message>
+        <location filename="../inspector/questwidget.cpp" line="516"/>
+        <source>Add reward</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/questwidget.cpp" line="516"/>
+        <source>Remove reward</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RewardWidget</name>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="19"/>
+        <source>Hero level</source>
+        <translation type="unfinished">Niveau du héro</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="36"/>
+        <source>Hero experience</source>
+        <translation type="unfinished">Expérience du héro</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="76"/>
+        <source>Spell points</source>
+        <translation type="unfinished">Points de sort</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="99"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="119"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="153"/>
+        <source>%</source>
+        <translation type="unfinished">%</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="112"/>
+        <source>Overflow</source>
+        <translation type="unfinished">Surcharge</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="136"/>
+        <source>Movement</source>
+        <translation type="unfinished">Mouvement</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="179"/>
+        <source>Remove object</source>
+        <translation type="unfinished">Supprimer les objets</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="188"/>
+        <source>Primary skills</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="203"/>
+        <source>Attack</source>
+        <translation type="unfinished">Attaque</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="217"/>
+        <source>Defence</source>
+        <translation type="unfinished">Défense</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="231"/>
+        <source>Spell power</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="245"/>
+        <source>Knowledge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="275"/>
+        <source>Resources</source>
+        <translation type="unfinished">Ressources</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="324"/>
+        <source>Artifacts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="356"/>
+        <source>Spells</source>
+        <translation type="unfinished">Sorts</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="388"/>
+        <source>Skills</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="428"/>
+        <source>Creatures</source>
+        <translation type="unfinished">Créatures</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="477"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="606"/>
+        <source>Add</source>
+        <translation type="unfinished">Ajouter</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="484"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="613"/>
+        <source>Remove</source>
+        <translation type="unfinished">Supprimer</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="521"/>
+        <source>Bonuses</source>
+        <translation type="unfinished">Bonus</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="538"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="644"/>
+        <source>Duration</source>
+        <translation type="unfinished">Durée</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="555"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="649"/>
+        <source>Type</source>
+        <translation type="unfinished">Type</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="572"/>
+        <location filename="../inspector/segments/rewardwidget.ui" line="654"/>
+        <source>Value</source>
+        <translation type="unfinished">Valeur</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="663"/>
+        <source>Cast</source>
+        <translation type="unfinished">Lancer un sort</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="669"/>
+        <source>Cast an adventure map spell</source>
+        <translation type="unfinished">Lancer un sort d&apos;aventure de carte</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="678"/>
+        <source>Spell</source>
+        <translation type="unfinished">Sort</translation>
+    </message>
+    <message>
+        <location filename="../inspector/segments/rewardwidget.ui" line="699"/>
+        <source>Magic school level</source>
+        <translation type="unfinished">Niveau d&apos;école de magie</translation>
     </message>
 </context>
 <context>
@@ -2630,17 +3221,13 @@ Ajoutez-le aux mods requis dans Carte → Paramètres généraux.</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="33"/>
-        <location filename="../inspector/rewardswidget.ui" line="706"/>
-        <location filename="../inspector/rewardswidget.ui" line="821"/>
-        <location filename="../inspector/rewardswidget.ui" line="1410"/>
+        <location filename="../inspector/rewardswidget.ui" line="716"/>
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="43"/>
-        <location filename="../inspector/rewardswidget.ui" line="713"/>
-        <location filename="../inspector/rewardswidget.ui" line="828"/>
-        <location filename="../inspector/rewardswidget.ui" line="1417"/>
+        <location filename="../inspector/rewardswidget.ui" line="723"/>
         <source>Remove</source>
         <translation>Supprimer</translation>
     </message>
@@ -2680,222 +3267,158 @@ Ajoutez-le aux mods requis dans Carte → Paramètres généraux.</translation>
         <translation> jours</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="160"/>
+        <location filename="../inspector/rewardswidget.ui" line="158"/>
+        <source> weeks</source>
+        <translation> semaines</translation>
+    </message>
+    <message>
+        <location filename="../inspector/rewardswidget.ui" line="168"/>
+        <source> months</source>
+        <translation> mois</translation>
+    </message>
+    <message>
+        <location filename="../inspector/rewardswidget.ui" line="180"/>
         <source>Reset visitors</source>
         <translation>Réinitialiser les visiteurs</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="167"/>
+        <location filename="../inspector/rewardswidget.ui" line="187"/>
         <source>Reset rewards</source>
         <translation>Réinitialiser les récompenses</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="179"/>
+        <location filename="../inspector/rewardswidget.ui" line="199"/>
         <source>Window type</source>
         <translation>Type de fenêtre</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="199"/>
+        <location filename="../inspector/rewardswidget.ui" line="219"/>
         <source>Event info</source>
         <translation>Information d&apos;évènements</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="217"/>
+        <location filename="../inspector/rewardswidget.ui" line="237"/>
         <source>Message to be displayed on granting of this reward</source>
         <translation>Message à afficher quand la récompense est accordée</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="228"/>
+        <location filename="../inspector/rewardswidget.ui" line="248"/>
         <source>Reward</source>
         <translation>Récompense</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="248"/>
-        <location filename="../inspector/rewardswidget.ui" line="1035"/>
+        <location filename="../inspector/rewardswidget.ui" line="341"/>
         <source>Hero level</source>
         <translation>Niveau du héro</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="265"/>
-        <location filename="../inspector/rewardswidget.ui" line="1052"/>
+        <location filename="../inspector/rewardswidget.ui" line="358"/>
         <source>Hero experience</source>
         <translation>Expérience du héro</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="305"/>
-        <location filename="../inspector/rewardswidget.ui" line="1092"/>
+        <location filename="../inspector/rewardswidget.ui" line="398"/>
         <source>Spell points</source>
         <translation>Points de sort</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="328"/>
-        <location filename="../inspector/rewardswidget.ui" line="348"/>
-        <location filename="../inspector/rewardswidget.ui" line="382"/>
-        <location filename="../inspector/rewardswidget.ui" line="1112"/>
+        <location filename="../inspector/rewardswidget.ui" line="418"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="341"/>
-        <source>Overflow</source>
-        <translation>Surcharge</translation>
-    </message>
-    <message>
-        <location filename="../inspector/rewardswidget.ui" line="365"/>
-        <source>Movement</source>
-        <translation>Movement</translation>
-    </message>
-    <message>
-        <location filename="../inspector/rewardswidget.ui" line="408"/>
-        <source>Remove object</source>
-        <translation>Supprimer les objets</translation>
-    </message>
-    <message>
-        <location filename="../inspector/rewardswidget.ui" line="417"/>
-        <location filename="../inspector/rewardswidget.ui" line="1137"/>
+        <location filename="../inspector/rewardswidget.ui" line="443"/>
         <source>Primary skills</source>
         <translation>Compétances principles</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="432"/>
-        <location filename="../inspector/rewardswidget.ui" line="1152"/>
+        <location filename="../inspector/rewardswidget.ui" line="458"/>
         <source>Attack</source>
         <translation>Attaque</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="446"/>
-        <location filename="../inspector/rewardswidget.ui" line="1162"/>
+        <location filename="../inspector/rewardswidget.ui" line="468"/>
         <source>Defence</source>
         <translation>Défense</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="460"/>
-        <location filename="../inspector/rewardswidget.ui" line="1172"/>
+        <location filename="../inspector/rewardswidget.ui" line="478"/>
         <source>Spell power</source>
         <translation>Puissance du sort</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="474"/>
-        <location filename="../inspector/rewardswidget.ui" line="1182"/>
+        <location filename="../inspector/rewardswidget.ui" line="488"/>
         <source>Knowledge</source>
         <translation>Conaissance</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="504"/>
-        <location filename="../inspector/rewardswidget.ui" line="1208"/>
+        <location filename="../inspector/rewardswidget.ui" line="514"/>
         <source>Resources</source>
-        <translation>Resources</translation>
+        <translation>Ressources</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="553"/>
-        <location filename="../inspector/rewardswidget.ui" line="1257"/>
+        <location filename="../inspector/rewardswidget.ui" line="563"/>
         <source>Artifacts</source>
         <translation>Artéfacts</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="585"/>
-        <location filename="../inspector/rewardswidget.ui" line="1289"/>
+        <location filename="../inspector/rewardswidget.ui" line="595"/>
         <source>Spells</source>
         <translation>Sorts</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="617"/>
-        <location filename="../inspector/rewardswidget.ui" line="1321"/>
+        <location filename="../inspector/rewardswidget.ui" line="627"/>
         <source>Skills</source>
         <translation>Compétances</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="657"/>
-        <location filename="../inspector/rewardswidget.ui" line="1361"/>
+        <location filename="../inspector/rewardswidget.ui" line="667"/>
         <source>Creatures</source>
         <translation>Créatures</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="750"/>
-        <source>Bonuses</source>
-        <translation>Bonus</translation>
-    </message>
-    <message>
-        <location filename="../inspector/rewardswidget.ui" line="767"/>
-        <location filename="../inspector/rewardswidget.ui" line="859"/>
-        <source>Duration</source>
-        <translation>Durée</translation>
-    </message>
-    <message>
-        <location filename="../inspector/rewardswidget.ui" line="777"/>
-        <location filename="../inspector/rewardswidget.ui" line="864"/>
-        <source>Type</source>
-        <translation>Type</translation>
-    </message>
-    <message>
-        <location filename="../inspector/rewardswidget.ui" line="787"/>
-        <location filename="../inspector/rewardswidget.ui" line="869"/>
-        <source>Value</source>
-        <translation>Valeur</translation>
-    </message>
-    <message>
-        <location filename="../inspector/rewardswidget.ui" line="878"/>
-        <source>Cast</source>
-        <translation>Lancer un sort</translation>
-    </message>
-    <message>
-        <location filename="../inspector/rewardswidget.ui" line="884"/>
-        <source>Cast an adventure map spell</source>
-        <translation>Lancer un sort d&apos;aventure de carte</translation>
-    </message>
-    <message>
-        <location filename="../inspector/rewardswidget.ui" line="893"/>
-        <source>Spell</source>
-        <translation>Sort</translation>
-    </message>
-    <message>
-        <location filename="../inspector/rewardswidget.ui" line="914"/>
-        <source>Magic school level</source>
-        <translation>Niveau d&apos;école de magie</translation>
-    </message>
-    <message>
-        <location filename="../inspector/rewardswidget.ui" line="964"/>
+        <location filename="../inspector/rewardswidget.ui" line="270"/>
         <source>Limiter</source>
         <translation>Limitateur</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="984"/>
+        <location filename="../inspector/rewardswidget.ui" line="290"/>
         <source>Day of week</source>
         <translation>Jour de la semaine</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="1001"/>
+        <location filename="../inspector/rewardswidget.ui" line="307"/>
         <source>Days passed</source>
         <translation>Jours passés</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="1457"/>
+        <location filename="../inspector/rewardswidget.ui" line="763"/>
         <source>Heroes</source>
         <translation>Héros</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="1489"/>
+        <location filename="../inspector/rewardswidget.ui" line="795"/>
         <source>Hero classes</source>
         <translation>Classe du héro</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.ui" line="1521"/>
+        <location filename="../inspector/rewardswidget.ui" line="827"/>
         <source>Players</source>
         <translation>Joueurs</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="54"/>
+        <location filename="../inspector/rewardswidget.cpp" line="59"/>
         <source>None</source>
         <translation>Aucune</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="56"/>
+        <location filename="../inspector/rewardswidget.cpp" line="61"/>
         <source>Day %1</source>
         <translation>Jour %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="247"/>
-        <location filename="../inspector/rewardswidget.cpp" line="618"/>
+        <location filename="../inspector/rewardswidget.cpp" line="219"/>
+        <location filename="../inspector/rewardswidget.cpp" line="454"/>
         <source>Reward %1</source>
         <translation>Récompense %1</translation>
     </message>
@@ -2923,7 +3446,7 @@ Ajoutez-le aux mods requis dans Carte → Paramètres généraux.</translation>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../mapsettings/rumorsettings.cpp" line="59"/>
+        <location filename="../mapsettings/rumorsettings.cpp" line="60"/>
         <source>New rumor</source>
         <translation>Nouvelle rumeure</translation>
     </message>
@@ -2932,295 +3455,353 @@ Ajoutez-le aux mods requis dans Carte → Paramètres généraux.</translation>
     <name>ScenarioProperties</name>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="14"/>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="35"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="41"/>
         <source>Scenario Properties</source>
-        <translation type="unfinished">Propriétés du scénario</translation>
+        <translation>Propriétés du Scénario</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="30"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="36"/>
         <source>General</source>
         <translation>Général</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="36"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="42"/>
         <source>Region name</source>
-        <translation type="unfinished">Nom de la région</translation>
+        <translation>Nom de la Région</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="50"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="56"/>
         <source>Region color</source>
-        <translation type="unfinished">Couleur de la région</translation>
+        <translation>Couleur de la région</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="60"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="66"/>
         <source>Scenario name</source>
-        <translation type="unfinished">Nom du scénario</translation>
+        <translation>Nom du scénario</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="74"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="80"/>
         <source>Map file</source>
-        <translation type="unfinished">Fichier de carte</translation>
+        <translation>Fichier de carte</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="90"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="96"/>
         <source>Import...</source>
-        <translation type="unfinished">Importer...</translation>
+        <translation>Importer...</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="97"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="103"/>
         <source>Export...</source>
-        <translation type="unfinished">Exporter...</translation>
+        <translation>Exporter...</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="104"/>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="579"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="110"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="598"/>
         <source>Remove</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="113"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="119"/>
         <source>Default difficulty</source>
-        <translation type="unfinished">Difficulté par défaut</translation>
+        <translation>Difficulté par défaut</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="123"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="129"/>
         <source>Prerequisites</source>
-        <translation type="unfinished">Conditions préalables</translation>
+        <translation>Conditions préalables</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="133"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="139"/>
         <source>Region right-click text</source>
-        <translation type="unfinished">Texte au clic droit sur la région</translation>
-    </message>
-    <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="144"/>
-        <source>Prologue/Epilogue</source>
-        <translation type="unfinished">Prologue / Épilogue</translation>
+        <translation>Texte au clic droit sur la région</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="150"/>
-        <source>Prologue</source>
-        <translation type="unfinished">Prologue</translation>
+        <source>Prologue/Epilogue</source>
+        <translation>Prologue/Épilogue</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="156"/>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="250"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="168"/>
+        <source>Prologue</source>
+        <translation>Prologue</translation>
+    </message>
+    <message>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="180"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="276"/>
         <source>Enabled</source>
         <translation>Autorisé·e</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="168"/>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="262"/>
-        <source>Video</source>
-        <translation type="unfinished">Vidéo</translation>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="192"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="288"/>
+        <source>Videos</source>
+        <translation>Vidéos</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="185"/>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="279"/>
-        <source>Video 2</source>
-        <translation type="unfinished">Vidéo 2</translation>
-    </message>
-    <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="202"/>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="296"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="212"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="308"/>
         <source>Music</source>
-        <translation type="unfinished">Musique</translation>
+        <translation>Musique</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="219"/>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="313"/>
-        <source>Voice</source>
-        <translation type="unfinished">Voix</translation>
-    </message>
-    <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="231"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="232"/>
         <location filename="../campaigneditor/scenarioproperties.ui" line="325"/>
+        <source>Voice</source>
+        <translation>Voix</translation>
+    </message>
+    <message>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="249"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="342"/>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="244"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="264"/>
         <source>Epilogue</source>
-        <translation type="unfinished">Épilogue</translation>
-    </message>
-    <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="339"/>
-        <source>Crossover</source>
-        <translation type="unfinished">Transfert</translation>
-    </message>
-    <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="345"/>
-        <source>Crossover heroes retain</source>
-        <translation type="unfinished">Les héros transférés sont conservés</translation>
-    </message>
-    <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="351"/>
-        <source>Experience</source>
-        <translation type="unfinished">Expérience</translation>
+        <translation>Épilogue</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="358"/>
+        <source>Crossover</source>
+        <translation>Transfert</translation>
+    </message>
+    <message>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="364"/>
+        <source>Crossover heroes retain</source>
+        <translation>Les héros transférés conservent…</translation>
+    </message>
+    <message>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="370"/>
+        <source>Experience</source>
+        <translation>Expérience</translation>
+    </message>
+    <message>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="377"/>
         <source>Primary skills</source>
-        <translation type="unfinished">Compétences principales</translation>
+        <translation>Compétences principales</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="365"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="384"/>
         <source>Secondary skills</source>
-        <translation type="unfinished">Compétences secondaires</translation>
+        <translation>Compétences secondaires</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="372"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="391"/>
         <source>Spells</source>
         <translation>Sorts</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="379"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="398"/>
         <source>Artifacts</source>
-        <translation type="unfinished">Artefacts</translation>
+        <translation>Artefacts</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="412"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="431"/>
         <source>All</source>
-        <translation type="unfinished">Tous</translation>
+        <translation>Tout</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="419"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="438"/>
         <source>None</source>
         <translation>Aucune</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="446"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="465"/>
         <source>Crossover artifacts</source>
-        <translation type="unfinished">Artefacts transférés</translation>
+        <translation>Artefacts transférés</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="475"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="494"/>
         <source>Starting</source>
-        <translation type="unfinished">Départ</translation>
+        <translation>Démarrage</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="481"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="500"/>
         <source>Starting options are</source>
-        <translation type="unfinished">Options de départ</translation>
+        <translation>Les options de départ sont</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="488"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="507"/>
         <source>Starting bonus options</source>
-        <translation type="unfinished">Options de bonus de départ</translation>
+        <translation>Options de bonus de départ</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="495"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="514"/>
         <source>Hero crossover options</source>
-        <translation type="unfinished">Options de transfert de héros</translation>
+        <translation>Options de transfert de héros</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="502"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="521"/>
         <source>Starting hero options</source>
-        <translation type="unfinished">Options du héros de départ</translation>
+        <translation>Options de héros de départ</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="520"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="539"/>
         <source>Bonus</source>
-        <translation type="unfinished">Bonus</translation>
+        <translation>Bonus</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="526"/>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="460"/>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="470"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="545"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="484"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="494"/>
         <source>Player position</source>
-        <translation type="unfinished">Position du joueur</translation>
+        <translation>Position de joueur</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="536"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="555"/>
         <source>Starting bonus option</source>
-        <translation type="unfinished">Option de bonus de départ</translation>
+        <translation>Option de bonus de départ</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="547"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="566"/>
         <source>Crossover/ Starting hero</source>
-        <translation type="unfinished">Transfert / Héros de départ</translation>
+        <translation>Héros de Transfert / Départ</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="565"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="584"/>
         <source>Add...</source>
-        <translation type="unfinished">Ajouter...</translation>
+        <translation>Ajouter...</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.ui" line="572"/>
+        <location filename="../campaigneditor/scenarioproperties.ui" line="591"/>
         <source>Edit...</source>
-        <translation type="unfinished">Modifier...</translation>
+        <translation>Modifier...</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="121"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="127"/>
         <source>Strongest</source>
-        <translation type="unfinished">Le plus fort</translation>
+        <translation>Le plus fort</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="122"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="128"/>
         <source>Generated</source>
-        <translation type="unfinished">Généré</translation>
+        <translation>Généré</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="123"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="129"/>
         <source>Random</source>
         <translation>Aléatoire</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="140"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="153"/>
         <source>No map</source>
-        <translation type="unfinished">Aucune carte</translation>
+        <translation>Aucune carte</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="183"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="196"/>
         <source>Player</source>
         <translation>Joueur</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="391"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="403"/>
         <source>Open map</source>
         <translation>Ouvrir une carte</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="391"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="405"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
         <translation>Toutes les cartes prises en charge (*.vmap *.h3m);;Cartes VCMI (*.vmap);;Cartes HoMM3 (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="398"/>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="431"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="414"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="453"/>
         <source>Error</source>
-        <translation type="unfinished">Erreur</translation>
+        <translation>Erreur</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="398"/>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="431"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="414"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="453"/>
         <source>Could not open the file.</source>
-        <translation type="unfinished">Impossible d’ouvrir le fichier.</translation>
+        <translation>Impossible d’ouvrir le fichier.</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="424"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="441"/>
         <source>Save map</source>
         <translation>Enregistrer la carte</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="424"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="443"/>
         <source>VCMI maps (*.vmap);</source>
-        <translation type="unfinished">Cartes VCMI (*.vmap);</translation>
+        <translation>Cartes VCMI (*.vmap)&#x202f;;</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="424"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="443"/>
         <source>HoMM3 maps (*.h3m);</source>
-        <translation type="unfinished">Cartes HoMM3 (*.h3m);</translation>
+        <translation>Cartes HoMM3 (*.h3m)&#x202f;;</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="460"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="484"/>
         <source>Source scenario</source>
-        <translation type="unfinished">Scénario source</translation>
+        <translation>Scénario source</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="470"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="494"/>
         <source>Hero</source>
-        <translation type="unfinished">Héros</translation>
+        <translation>Héros</translation>
+    </message>
+</context>
+<context>
+    <name>ScholarWidget</name>
+    <message>
+        <location filename="../inspector/scholarwidget.ui" line="35"/>
+        <source>Scholar</source>
+        <translation>Érudit</translation>
+    </message>
+    <message>
+        <location filename="../inspector/scholarwidget.ui" line="64"/>
+        <source>Random</source>
+        <translation>Aléatoire</translation>
+    </message>
+    <message>
+        <location filename="../inspector/scholarwidget.ui" line="105"/>
+        <source>Primary Skill</source>
+        <translation>Compétence principale</translation>
+    </message>
+    <message>
+        <location filename="../inspector/scholarwidget.ui" line="138"/>
+        <source>Secondary Skill</source>
+        <translation>Compétence secondaire</translation>
+    </message>
+    <message>
+        <location filename="../inspector/scholarwidget.ui" line="174"/>
+        <source>Spell</source>
+        <translation>Sort</translation>
+    </message>
+</context>
+<context>
+    <name>ShrineDelegate</name>
+    <message>
+        <location filename="../inspector/shrinewidget.cpp" line="158"/>
+        <source>Can&apos;t open editor!</source>
+        <translation>Impossible d&apos;ouvrir l&apos;éditeur !</translation>
+    </message>
+</context>
+<context>
+    <name>ShrineWidget</name>
+    <message>
+        <location filename="../inspector/shrinewidget.ui" line="35"/>
+        <source>Scholar</source>
+        <translation>Érudit</translation>
+    </message>
+    <message>
+        <location filename="../inspector/shrinewidget.ui" line="64"/>
+        <source>Random</source>
+        <translation>Aléatoire</translation>
+    </message>
+    <message>
+        <location filename="../inspector/shrinewidget.ui" line="111"/>
+        <source>Spell</source>
+        <translation>Sort</translation>
+    </message>
+    <message>
+        <location filename="../inspector/shrinewidget.cpp" line="77"/>
+        <source>MapEditor was unable to read intended spell level for this shrine type</source>
+        <translation>MapEditor n&apos;a pas pu lire le niveau de sort prévu pour ce type de sanctuaire.</translation>
+    </message>
+    <message>
+        <location filename="../inspector/shrinewidget.cpp" line="92"/>
+        <source>Intended spell level %1 for this shrine type is invalid</source>
+        <translation>Le niveau de sort %1 prévu pour ce type de sanctuaire est invalide.</translation>
     </message>
 </context>
 <context>
@@ -3228,12 +3809,12 @@ Ajoutez-le aux mods requis dans Carte → Paramètres généraux.</translation>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="14"/>
         <source>Scenario Properties</source>
-        <translation type="unfinished">Propriétés du scénario</translation>
+        <translation>Propriétés du Scénario</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="20"/>
         <source>Select a bonus type</source>
-        <translation type="unfinished">Sélectionner un type de bonus</translation>
+        <translation>Sélectionner un type de bonus</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="27"/>
@@ -3247,7 +3828,7 @@ Ajoutez-le aux mods requis dans Carte → Paramètres généraux.</translation>
         <location filename="../campaigneditor/startingbonus.ui" line="34"/>
         <location filename="../campaigneditor/startingbonus.ui" line="134"/>
         <source>Creature</source>
-        <translation type="unfinished">Créature</translation>
+        <translation>Créature</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="41"/>
@@ -3255,26 +3836,26 @@ Ajoutez-le aux mods requis dans Carte → Paramètres généraux.</translation>
         <location filename="../campaigneditor/startingbonus.ui" line="190"/>
         <location filename="../campaigneditor/startingbonus.cpp" line="363"/>
         <source>Building</source>
-        <translation type="unfinished">Bâtiment</translation>
+        <translation>Bâtiment</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="48"/>
         <location filename="../campaigneditor/startingbonus.ui" line="214"/>
         <location filename="../campaigneditor/startingbonus.ui" line="230"/>
         <source>Artifact</source>
-        <translation type="unfinished">Artefact</translation>
+        <translation>Artefact</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="55"/>
         <location filename="../campaigneditor/startingbonus.ui" line="254"/>
         <source>Spell scroll</source>
-        <translation type="unfinished">Parchemin de sort</translation>
+        <translation>Parchemin de sort</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="62"/>
         <location filename="../campaigneditor/startingbonus.ui" line="294"/>
         <source>Primary skill</source>
-        <translation type="unfinished">Compétence principale</translation>
+        <translation>Compétence principale</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="69"/>
@@ -3282,14 +3863,14 @@ Ajoutez-le aux mods requis dans Carte → Paramètres généraux.</translation>
         <location filename="../campaigneditor/startingbonus.ui" line="380"/>
         <location filename="../campaigneditor/startingbonus.cpp" line="387"/>
         <source>Secondary skill</source>
-        <translation type="unfinished">Compétence secondaire</translation>
+        <translation>Compétence secondaire</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="76"/>
         <location filename="../campaigneditor/startingbonus.ui" line="414"/>
         <location filename="../campaigneditor/startingbonus.cpp" line="391"/>
         <source>Resource</source>
-        <translation type="unfinished">Ressource</translation>
+        <translation>Ressource</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="100"/>
@@ -3299,137 +3880,137 @@ Ajoutez-le aux mods requis dans Carte → Paramètres généraux.</translation>
         <location filename="../campaigneditor/startingbonus.ui" line="300"/>
         <location filename="../campaigneditor/startingbonus.ui" line="370"/>
         <source>Recipient</source>
-        <translation type="unfinished">Destinataire</translation>
+        <translation>Destinataire</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="150"/>
         <source>Creature type</source>
-        <translation type="unfinished">Type de créature</translation>
+        <translation>Type de créature</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="160"/>
         <location filename="../campaigneditor/startingbonus.ui" line="430"/>
         <source>Quantity</source>
-        <translation type="unfinished">Quantité</translation>
+        <translation>Quantité</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="310"/>
         <source>Attack skill</source>
-        <translation type="unfinished">Compétence d’attaque</translation>
+        <translation>Compétence d’attaque</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="320"/>
         <source>Defense skill</source>
-        <translation type="unfinished">Compétence de défense</translation>
+        <translation>Compétence de défense</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="330"/>
         <source>Spell power</source>
-        <translation type="unfinished">Puissance magique</translation>
+        <translation>Puissance magique</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="340"/>
         <source>Knowledge</source>
-        <translation>Conaissance</translation>
+        <translation>Connaissance</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="390"/>
         <source>Mastery</source>
-        <translation type="unfinished">Maîtrise</translation>
+        <translation>Maîtrise</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="420"/>
         <source>Resource type</source>
-        <translation type="unfinished">Type de ressource</translation>
+        <translation>Type de ressource</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="34"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="37"/>
         <source>Edit Starting Bonus</source>
-        <translation type="unfinished">Modifier le bonus de départ</translation>
-    </message>
-    <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="62"/>
-        <source>Strongest</source>
-        <translation type="unfinished">Le plus fort</translation>
+        <translation>Modifier le Bonus de Départ</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="63"/>
-        <source>Generated</source>
-        <translation type="unfinished">Généré</translation>
+        <source>Strongest</source>
+        <translation>Le plus fort</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="64"/>
+        <source>Generated</source>
+        <translation>Généré(e)</translation>
+    </message>
+    <message>
+        <location filename="../campaigneditor/startingbonus.cpp" line="65"/>
         <source>Random</source>
         <translation>Aléatoire</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="95"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="96"/>
         <source>Main town is of random faction</source>
-        <translation type="unfinished">La ville principale est d’une faction aléatoire</translation>
+        <translation>La ville principale est d&apos;une faction aléatoire</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="107"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="108"/>
         <source>Player does not have a main town!</source>
-        <translation type="unfinished">Le joueur n’a pas de ville principale !</translation>
+        <translation>Le joueur n’a pas de ville principale !</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="132"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="133"/>
         <source>Common (%1 and %2)</source>
-        <translation type="unfinished">Commun (%1 et %2)</translation>
+        <translation>Commun (%1 et %2)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="137"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="138"/>
         <source>Rare (%1, %2, %3, %4)</source>
-        <translation type="unfinished">Rare (%1, %2, %3, %4)</translation>
+        <translation>Rare (%1, %2, %3, %4)</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="319"/>
         <source>strongest hero</source>
-        <translation type="unfinished">héros le plus fort</translation>
+        <translation>le héros le plus fort</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="321"/>
         <source>generated hero</source>
-        <translation type="unfinished">héros généré</translation>
+        <translation>héros généré</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="323"/>
         <source>random hero</source>
-        <translation type="unfinished">héros aléatoire</translation>
+        <translation>héros aléatoire</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="354"/>
         <source>%1 spell for %2</source>
-        <translation type="unfinished">Sort %1 pour %2</translation>
+        <translation>Sort %1 pour %2</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="359"/>
         <source>%1 %2 for %3</source>
-        <translation type="unfinished">%1 %2 pour %3</translation>
+        <translation>%1 %2 pour %3</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="368"/>
         <source>%1 artifact for %2</source>
-        <translation type="unfinished">Artefact %1 pour %2</translation>
+        <translation>Artefact %1 pour %2</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="373"/>
         <source>%1 spell scroll for %2</source>
-        <translation type="unfinished">Parchemin %1 pour %2</translation>
+        <translation>Parchemin de sort %1 pour %2</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="378"/>
         <source>Primary skill (Attack: %1, Defense: %2, Spell: %3, Knowledge: %4) for %5</source>
-        <translation type="unfinished">Comp. principale (Attaque : %1, Défense : %2, Sort : %3, Connaissance : %4) pour %5</translation>
+        <translation>Comp. principale (Attaque : %1, Défense : %2, Sort : %3, Connaissance : %4) pour %5</translation>
     </message>
 </context>
 <context>
     <name>TemplateEditor</name>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="14"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="637"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="654"/>
         <source>VCMI Template Editor</source>
-        <translation type="unfinished">Éditeur de modèles VCMI</translation>
+        <translation>Éditeur de Modèles VCMI</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="36"/>
@@ -3437,679 +4018,692 @@ Ajoutez-le aux mods requis dans Carte → Paramètres généraux.</translation>
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="45"/>
+        <location filename="../templateeditor/templateeditor.ui" line="47"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="53"/>
+        <location filename="../templateeditor/templateeditor.ui" line="55"/>
         <source>View</source>
         <translation>Affichage</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="68"/>
+        <location filename="../templateeditor/templateeditor.ui" line="70"/>
         <source>Toolbar</source>
         <translation>Barre d&apos;outils</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="114"/>
+        <location filename="../templateeditor/templateeditor.ui" line="116"/>
         <source>Selected Template:</source>
-        <translation type="unfinished">Modèle sélectionné :</translation>
+        <translation>Modèle Sélectionné :</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="137"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1325"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="265"/>
+        <location filename="../templateeditor/templateeditor.ui" line="139"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1334"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="278"/>
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="144"/>
+        <location filename="../templateeditor/templateeditor.ui" line="146"/>
         <source>Remove</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="151"/>
+        <location filename="../templateeditor/templateeditor.ui" line="153"/>
         <source>Rename</source>
-        <translation type="unfinished">Renommer</translation>
+        <translation>Renommer</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="215"/>
+        <location filename="../templateeditor/templateeditor.ui" line="217"/>
         <source>General</source>
         <translation>Général</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="221"/>
+        <location filename="../templateeditor/templateeditor.ui" line="223"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="233"/>
+        <location filename="../templateeditor/templateeditor.ui" line="235"/>
         <source>Description</source>
-        <translation type="unfinished">Description</translation>
+        <translation>Description</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="245"/>
+        <location filename="../templateeditor/templateeditor.ui" line="247"/>
         <source>Min Size</source>
-        <translation type="unfinished">Taille min</translation>
+        <translation>Taille minimale</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="264"/>
-        <location filename="../templateeditor/templateeditor.ui" line="363"/>
-        <location filename="../templateeditor/templateeditor.ui" line="585"/>
+        <location filename="../templateeditor/templateeditor.ui" line="266"/>
+        <location filename="../templateeditor/templateeditor.ui" line="365"/>
+        <location filename="../templateeditor/templateeditor.ui" line="594"/>
         <source>X</source>
-        <translation type="unfinished">X</translation>
+        <translation>X</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="294"/>
-        <location filename="../templateeditor/templateeditor.ui" line="393"/>
-        <location filename="../templateeditor/templateeditor.ui" line="615"/>
+        <location filename="../templateeditor/templateeditor.ui" line="296"/>
+        <location filename="../templateeditor/templateeditor.ui" line="395"/>
+        <location filename="../templateeditor/templateeditor.ui" line="624"/>
         <source>Y</source>
-        <translation type="unfinished">Y</translation>
+        <translation>Y</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="324"/>
-        <location filename="../templateeditor/templateeditor.ui" line="423"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1378"/>
+        <location filename="../templateeditor/templateeditor.ui" line="326"/>
+        <location filename="../templateeditor/templateeditor.ui" line="425"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1387"/>
         <source>Z</source>
-        <translation type="unfinished">Z</translation>
+        <translation>Z</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="344"/>
+        <location filename="../templateeditor/templateeditor.ui" line="346"/>
         <source>Max Size</source>
-        <translation type="unfinished">Taille max</translation>
+        <translation>Taille maximale</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="443"/>
-        <location filename="../templateeditor/templateeditor.ui" line="449"/>
+        <location filename="../templateeditor/templateeditor.ui" line="445"/>
+        <location filename="../templateeditor/templateeditor.ui" line="451"/>
         <source>Players</source>
         <translation>Joueurs</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="459"/>
+        <location filename="../templateeditor/templateeditor.ui" line="461"/>
         <source>Human</source>
-        <translation type="unfinished">Humain</translation>
+        <translation>Humain</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="472"/>
+        <location filename="../templateeditor/templateeditor.ui" line="474"/>
         <source>Allowed water content</source>
-        <translation type="unfinished">Teneur en eau autorisée</translation>
+        <translation>Contenu aquatique autorisé</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="478"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="403"/>
+        <location filename="../templateeditor/templateeditor.ui" line="480"/>
         <location filename="../templateeditor/templateeditor.cpp" line="416"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="429"/>
         <source>None</source>
         <translation>Aucune</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="485"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="419"/>
+        <location filename="../templateeditor/templateeditor.ui" line="487"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="432"/>
         <source>Normal</source>
         <translation>Normal</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="492"/>
+        <location filename="../templateeditor/templateeditor.ui" line="494"/>
         <source>Islands</source>
         <translation>Îles</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="502"/>
+        <location filename="../templateeditor/templateeditor.ui" line="504"/>
         <source>Entities</source>
-        <translation type="unfinished">Entités</translation>
+        <translation>Entités</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="508"/>
+        <location filename="../templateeditor/templateeditor.ui" line="510"/>
         <source>Banned Spells</source>
-        <translation type="unfinished">Sorts interdits</translation>
+        <translation>Sorts Interdits</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="515"/>
+        <location filename="../templateeditor/templateeditor.ui" line="517"/>
         <source>Banned Artifacts</source>
-        <translation type="unfinished">Artefacts interdits</translation>
+        <translation>Artefacts Interdits</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="522"/>
+        <location filename="../templateeditor/templateeditor.ui" line="524"/>
         <source>Banned Skills</source>
-        <translation type="unfinished">Compétences interdites</translation>
+        <translation>Compétences Interdites</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="529"/>
+        <location filename="../templateeditor/templateeditor.ui" line="531"/>
         <source>Banned Heroes</source>
-        <translation type="unfinished">Héros interdits</translation>
+        <translation>Héros Interdits</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="561"/>
+        <location filename="../templateeditor/templateeditor.ui" line="570"/>
         <source>Zone</source>
-        <translation type="unfinished">Zone</translation>
+        <translation>Zone</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="567"/>
+        <location filename="../templateeditor/templateeditor.ui" line="576"/>
         <source>Visualisation</source>
-        <translation type="unfinished">Visualisation</translation>
+        <translation>Visualisation</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="573"/>
+        <location filename="../templateeditor/templateeditor.ui" line="582"/>
         <source>Position</source>
-        <translation type="unfinished">Position</translation>
+        <translation>Position</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="645"/>
-        <location filename="../templateeditor/templateeditor.ui" line="701"/>
+        <location filename="../templateeditor/templateeditor.ui" line="654"/>
+        <location filename="../templateeditor/templateeditor.ui" line="710"/>
         <source>Size</source>
-        <translation type="unfinished">Taille</translation>
+        <translation>Taille</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="673"/>
+        <location filename="../templateeditor/templateeditor.ui" line="682"/>
         <source>ID</source>
         <translation>ID</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="689"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="435"/>
+        <location filename="../templateeditor/templateeditor.ui" line="698"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="450"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="717"/>
+        <location filename="../templateeditor/templateeditor.ui" line="726"/>
         <source>Owner</source>
         <translation>Propriétaire</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="729"/>
+        <location filename="../templateeditor/templateeditor.ui" line="738"/>
         <source>Forced level</source>
-        <translation type="unfinished">Niveau forcé</translation>
+        <translation>Niveau forcé</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="741"/>
+        <location filename="../templateeditor/templateeditor.ui" line="750"/>
         <source>Zone link</source>
-        <translation type="unfinished">Lien de zone</translation>
+        <translation>Lien de zone</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="747"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1245"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1251"/>
+        <location filename="../templateeditor/templateeditor.ui" line="756"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1254"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1260"/>
         <source>Mines</source>
         <translation>Mines</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="754"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1267"/>
+        <location filename="../templateeditor/templateeditor.ui" line="538"/>
+        <location filename="../templateeditor/templateeditor.ui" line="763"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1276"/>
         <source>Custom objects</source>
-        <translation type="unfinished">Objets personnalisés</translation>
+        <translation>Objets personnalisés</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="761"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1139"/>
+        <location filename="../templateeditor/templateeditor.ui" line="770"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1148"/>
         <source>Towns</source>
         <translation>Villes</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="768"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1109"/>
+        <location filename="../templateeditor/templateeditor.ui" line="777"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1118"/>
         <source>Terrain</source>
-        <translation type="unfinished">Terrain</translation>
+        <translation>Terrain</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="785"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1229"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1235"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="378"/>
+        <location filename="../templateeditor/templateeditor.ui" line="794"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1238"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1244"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="391"/>
         <source>Treasure</source>
-        <translation type="unfinished">Trésor</translation>
+        <translation>Trésor</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="848"/>
+        <location filename="../templateeditor/templateeditor.ui" line="857"/>
         <source>Town info</source>
-        <translation type="unfinished">Infos de la ville</translation>
+        <translation>Informations sur la ville</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="854"/>
+        <location filename="../templateeditor/templateeditor.ui" line="863"/>
         <source>Town count</source>
-        <translation type="unfinished">Nombre de villes</translation>
+        <translation>Nombre de villes</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="866"/>
-        <location filename="../templateeditor/templateeditor.ui" line="929"/>
-        <location filename="../templateeditor/templateeditor.ui" line="992"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1055"/>
+        <location filename="../templateeditor/templateeditor.ui" line="875"/>
+        <location filename="../templateeditor/templateeditor.ui" line="938"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1001"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1064"/>
         <source>Player</source>
         <translation>Joueur</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="892"/>
-        <location filename="../templateeditor/templateeditor.ui" line="955"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1018"/>
-        <location filename="../templateeditor/templateeditor.ui" line="1081"/>
+        <location filename="../templateeditor/templateeditor.ui" line="901"/>
+        <location filename="../templateeditor/templateeditor.ui" line="964"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1027"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1090"/>
         <source>Neutral</source>
         <translation>Neutre</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="917"/>
+        <location filename="../templateeditor/templateeditor.ui" line="926"/>
         <source>Castle count</source>
-        <translation type="unfinished">Nombre de châteaux</translation>
+        <translation>Nombre de châteaux</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="980"/>
+        <location filename="../templateeditor/templateeditor.ui" line="989"/>
         <source>Town density</source>
-        <translation type="unfinished">Densité de villes</translation>
+        <translation>Densité de ville</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1043"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1052"/>
         <source>Castle density</source>
-        <translation type="unfinished">Densité de châteaux</translation>
+        <translation>Densité de châteaux</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1115"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1124"/>
         <source>Match terrain to town</source>
-        <translation type="unfinished">Adapter le terrain à la ville</translation>
+        <translation>Adapter le terrain à la ville</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1122"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1131"/>
         <source>Terrain types</source>
-        <translation type="unfinished">Types de terrain</translation>
+        <translation>Types de terrain</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1129"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1138"/>
         <source>Banned terrain types</source>
-        <translation type="unfinished">Types de terrain interdits</translation>
+        <translation>Types de terrains interdits</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1145"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1154"/>
         <source>Towns are same type</source>
-        <translation type="unfinished">Villes du même type</translation>
+        <translation>Les villes sont du même type</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1152"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1161"/>
         <source>Allowed towns</source>
-        <translation type="unfinished">Villes autorisées</translation>
+        <translation>Villes autorisées</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1159"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1168"/>
         <source>Banned towns</source>
-        <translation type="unfinished">Villes interdites</translation>
+        <translation>Villes interdites</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1166"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1175"/>
         <source>Town hints</source>
-        <translation type="unfinished">Indices de ville</translation>
+        <translation>Indices de ville</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1176"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1185"/>
         <source>Monsters</source>
         <translation>Monstres</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1182"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1191"/>
         <source>Allowed monsters</source>
-        <translation type="unfinished">Monstres autorisés</translation>
+        <translation>Monstres autorisés</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1189"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1198"/>
         <source>Banned monsters</source>
-        <translation type="unfinished">Monstres interdits</translation>
+        <translation>Monstres interdits</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1207"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1216"/>
         <source>Strength</source>
-        <translation type="unfinished">Puissance</translation>
+        <translation>Puissance</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1261"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1270"/>
         <source>Objects</source>
         <translation>Objets</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1299"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1308"/>
         <source>Connections</source>
-        <translation type="unfinished">Connexions</translation>
+        <translation>Connexions</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1343"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1352"/>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1351"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1360"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1359"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1368"/>
         <source>New</source>
         <translation>Nouveau</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1367"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1376"/>
         <source>Save as...</source>
         <translation>Enregistrer sous...</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1370"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1379"/>
         <source>Ctrl+Shift+S</source>
         <translation>Ctrl+Maj+S</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1375"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1384"/>
         <source>Add zone</source>
-        <translation type="unfinished">Ajouter une zone</translation>
+        <translation>Ajouter une zone</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1386"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1395"/>
         <source>Remove zone</source>
-        <translation type="unfinished">Supprimer la zone</translation>
+        <translation>Supprimer la zone</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1389"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="466"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1398"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="482"/>
         <source>Del</source>
         <translation>Suppr</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1394"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1403"/>
         <source>Auto position</source>
-        <translation type="unfinished">Positionnement auto</translation>
+        <translation>Positionnement automatique</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1397"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1406"/>
         <source>Ctrl+P</source>
         <translation>Ctrl+P</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1402"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1411"/>
         <source>Zoom in</source>
         <translation>Zoom avant</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1405"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1414"/>
         <source>Ctrl++</source>
         <translation>Ctrl++</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1410"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1419"/>
         <source>Zoom out</source>
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1413"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1422"/>
         <source>Ctrl+-</source>
         <translation>Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1418"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1427"/>
         <source>Zoom auto</source>
-        <translation type="unfinished">Zoom auto</translation>
+        <translation>Zoom automatique</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1421"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1430"/>
         <source>Ctrl+Shift+:</source>
-        <translation type="unfinished">Ctrl+Shift+:</translation>
+        <translation>Ctrl+Shift+&#xa0;:</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1426"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1435"/>
         <source>Zoom reset</source>
         <translation>Remise à zéro du zoom</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.ui" line="1429"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1438"/>
         <source>Ctrl+Shift+=</source>
         <translation>Ctrl+Maj+=</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="236"/>
+        <location filename="../templateeditor/templateeditor.ui" line="1443"/>
+        <source>Exit</source>
+        <translation>Quitter</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.ui" line="1446"/>
+        <source>Ctrl+Q</source>
+        <translation>Ctrl+Q</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="249"/>
         <source>Min</source>
-        <translation type="unfinished">Min</translation>
+        <translation>Min</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="236"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="249"/>
         <source>Max</source>
-        <translation type="unfinished">Max</translation>
+        <translation>Max</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="236"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="249"/>
         <source>Action</source>
-        <translation type="unfinished">Action</translation>
+        <translation>Action</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="254"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="467"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="267"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="483"/>
         <source>Delete</source>
-        <translation type="unfinished">Supprimer</translation>
+        <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="293"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="306"/>
         <source>ID: %1</source>
-        <translation type="unfinished">ID : %1</translation>
+        <translation>ID : %1</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="295"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="308"/>
         <source>Max treasure: %1</source>
-        <translation type="unfinished">Trésor max : %1</translation>
+        <translation>Trésor max : %1</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="376"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="389"/>
         <source>Player start</source>
-        <translation type="unfinished">Départ du joueur</translation>
+        <translation>Départ du joueur</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="377"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="390"/>
         <source>CPU start</source>
-        <translation type="unfinished">Départ de l’IA</translation>
+        <translation>Départ de l’IA</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="379"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="392"/>
         <source>Junction</source>
-        <translation type="unfinished">Jonction</translation>
+        <translation>Jonction</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="380"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="393"/>
         <source>Water</source>
-        <translation type="unfinished">Eau</translation>
+        <translation>Eau</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="381"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="394"/>
         <source>Sealed</source>
-        <translation type="unfinished">Scellé</translation>
+        <translation>Scellé</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="408"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="421"/>
         <source>Automatic</source>
-        <translation type="unfinished">Automatique</translation>
+        <translation>Automatique</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="409"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="422"/>
         <source>Surface</source>
         <translation>Surface</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="410"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="423"/>
         <source>Underground</source>
         <translation>Souterrain</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="417"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="454"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="430"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="470"/>
         <source>Random</source>
         <translation>Aléatoire</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="418"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="431"/>
         <source>Weak</source>
         <translation>Faible</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="420"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="433"/>
         <source>Strong</source>
-        <translation type="unfinished">Fort</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="435"/>
-        <source>Zone A</source>
-        <translation type="unfinished">Zone A</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="435"/>
-        <source>Zone B</source>
-        <translation type="unfinished">Zone B</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="435"/>
-        <source>Guard</source>
-        <translation type="unfinished">Garde</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="435"/>
-        <source>Road</source>
-        <translation type="unfinished">Route</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="449"/>
-        <source>Guarded</source>
-        <translation type="unfinished">Gardé</translation>
+        <translation>Fort</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="450"/>
+        <source>Zone A</source>
+        <translation>Zone A</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="450"/>
+        <source>Zone B</source>
+        <translation>Zone B</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="450"/>
+        <source>Guard</source>
+        <translation>Garde</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="450"/>
+        <source>Road</source>
+        <translation>Route</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="464"/>
+        <source>Guarded</source>
+        <translation>Gardé(e)</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="465"/>
         <source>Fictive</source>
-        <translation type="unfinished">Fictif</translation>
+        <translation>Fictif(ve)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="451"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="466"/>
         <source>Repulsive</source>
-        <translation type="unfinished">Répulsif</translation>
+        <translation>Répulsif(ve)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="452"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="467"/>
         <source>Wide</source>
-        <translation type="unfinished">Large</translation>
+        <translation>Grand(e)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="453"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="468"/>
         <source>Force portal</source>
-        <translation type="unfinished">Forcer le portail</translation>
+        <translation>Forcer le portail</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="455"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="469"/>
+        <source>One-way portal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="471"/>
         <source>Yes</source>
-        <translation type="unfinished">Oui</translation>
+        <translation>Oui</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="456"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="472"/>
         <source>No</source>
-        <translation type="unfinished">Non</translation>
+        <translation>Non</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="565"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="587"/>
         <source>Zone A: %1
 Zone B: %2
 Guard: %3</source>
-        <translation type="unfinished">Zone A : %1
+        <translation>Zone A : %1
 Zone B : %2
 Garde : %3</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="625"/>
-        <source>Confirmation</source>
-        <translation>Confirmation</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="625"/>
-        <source>Unsaved changes will be lost, are you sure?</source>
-        <translation>Les modifications non sauvegardées seront perdues. Êtes-vous sûr ?</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="649"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="666"/>
         <source>Validation failed!</source>
-        <translation type="unfinished"></translation>
+        <translation>La validation a échoué !</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="654"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="671"/>
         <source>No player range defined.</source>
-        <translation type="unfinished"></translation>
+        <translation>Aucune plage de joueurs définie.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="661"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="678"/>
         <source>Invalid range for players.</source>
-        <translation type="unfinished"></translation>
+        <translation>Plage de joueurs invalide.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="669"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="686"/>
         <source>Invalid range for human players.</source>
-        <translation type="unfinished"></translation>
+        <translation>Plage invalide pour les joueurs humains.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="684"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="701"/>
         <source>Connection references non-existing zone(s): %1 - %2</source>
-        <translation type="unfinished"></translation>
+        <translation>La connexion fait référence à une ou plusieurs zones inexistantes : %1 - %2</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="696"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="713"/>
         <source>Zone %1 has no connections.</source>
-        <translation type="unfinished"></translation>
+        <translation>La zone %1 n&apos;a aucune connexion.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="720"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="737"/>
         <source>Player %1 must have exactly one player start zone (found %2).</source>
-        <translation type="unfinished"></translation>
+        <translation>Le joueur %1 doit avoir exactement une zone de départ (trouvé %2).</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="757"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="784"/>
         <source>Open template</source>
-        <translation type="unfinished">Ouvrir un modèle</translation>
+        <translation>Ouvrir un modèle</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="759"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="786"/>
         <source>VCMI templates(*.json)</source>
-        <translation type="unfinished">Modèles VCMI (*.json)</translation>
+        <translation>Modèles VCMI (*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="775"/>
-        <source>Save template</source>
-        <translation type="unfinished">Enregistrer le modèle</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="775"/>
-        <source>VCMI templates (*.json)</source>
-        <translation type="unfinished">Modèles VCMI (*.json)</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="891"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="932"/>
-        <source>Enter Name</source>
-        <translation type="unfinished">Saisir un nom</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="891"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="932"/>
-        <source>Name:</source>
-        <translation type="unfinished">Nom :</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="898"/>
-        <source>Already existing!</source>
-        <translation type="unfinished">Existe déjà !</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="898"/>
-        <source>A template with this name is already existing.</source>
-        <translation type="unfinished">Un modèle portant ce nom existe déjà.</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="915"/>
-        <source>Too few templates!</source>
+        <location filename="../templateeditor/templateeditor.cpp" line="798"/>
+        <source>Failed to open template</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>To few templates!</source>
-        <translation type="obsolete">Pas assez de modèles !</translation>
+        <location filename="../templateeditor/templateeditor.cpp" line="812"/>
+        <source>Save template</source>
+        <translation>Enregistrer le modèle</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="915"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="813"/>
+        <source>VCMI templates (*.json)</source>
+        <translation>Modèles VCMI (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="946"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="987"/>
+        <source>Enter Name</source>
+        <translation>Saisir un nom</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="946"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="987"/>
+        <source>Name:</source>
+        <translation>Nom :</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="953"/>
+        <source>Already existing!</source>
+        <translation>Ça existe déjà !</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="953"/>
+        <source>A template with this name is already existing.</source>
+        <translation>Un modèle portant ce nom existe déjà.</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="970"/>
+        <source>Too few templates!</source>
+        <translation>Trop peu de modèles !</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="970"/>
         <source>At least one template should remain after removing.</source>
-        <translation type="unfinished">Au moins un modèle doit rester après la suppression.</translation>
+        <translation>Au moins un modèle doit rester après la suppression.</translation>
     </message>
     <message>
-        <source>Error</source>
-        <translation type="obsolete">Erreur</translation>
+        <location filename="../templateeditor/templateeditor.cpp" line="1220"/>
+        <source>Too few zones</source>
+        <translation>Trop peu de zones</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/templateeditor.cpp" line="1220"/>
+        <source>Create at least two zones before adding a connection.</source>
+        <translation>Créer au moins deux zones avant d&apos;ajouter une connexion.</translation>
     </message>
 </context>
 <context>
@@ -4157,7 +4751,7 @@ Garde : %3</translation>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="135"/>
         <source>Resources</source>
-        <translation>Resources</translation>
+        <translation>Ressources</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="194"/>
@@ -4172,7 +4766,7 @@ Garde : %3</translation>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="211"/>
         <source>Objects to delete</source>
-        <translation type="unfinished">Objets à supprimer</translation>
+        <translation>Objets à supprimer</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="218"/>
@@ -4187,7 +4781,7 @@ Garde : %3</translation>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="235"/>
         <source>Ok</source>
-        <translation>OK</translation>
+        <translation>Ok</translation>
     </message>
 </context>
 <context>
@@ -4218,17 +4812,17 @@ Garde : %3</translation>
         <translation>Interdire tout</translation>
     </message>
     <message>
-        <location filename="../inspector/townbuildingswidget.cpp" line="132"/>
+        <location filename="../inspector/townbuildingswidget.cpp" line="134"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../inspector/townbuildingswidget.cpp" line="132"/>
+        <location filename="../inspector/townbuildingswidget.cpp" line="134"/>
         <source>Enabled</source>
         <translation>Autorisé·e</translation>
     </message>
     <message>
-        <location filename="../inspector/townbuildingswidget.cpp" line="132"/>
+        <location filename="../inspector/townbuildingswidget.cpp" line="134"/>
         <source>Built</source>
         <translation>Construit·e</translation>
     </message>
@@ -4281,32 +4875,37 @@ Garde : %3</translation>
         <translation>affecte l&apos;ordinateur</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.ui" line="166"/>
+        <location filename="../inspector/towneventdialog.ui" line="164"/>
+        <source>affects neutral town</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../inspector/towneventdialog.ui" line="173"/>
         <source>Resources</source>
         <translation>Ressources</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.ui" line="198"/>
+        <location filename="../inspector/towneventdialog.ui" line="205"/>
         <source>Buildings</source>
         <translation>Bâtiments</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.ui" line="219"/>
+        <location filename="../inspector/towneventdialog.ui" line="226"/>
         <source>Creatures</source>
         <translation>Créatures</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.ui" line="258"/>
+        <location filename="../inspector/towneventdialog.ui" line="265"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.cpp" line="172"/>
+        <location filename="../inspector/towneventdialog.cpp" line="176"/>
         <source>Creature level %1 / Creature level %1 Upgrade</source>
         <translation>Créature niveau %1 / Créature niveau %1 Augmenté</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventdialog.cpp" line="214"/>
+        <location filename="../inspector/towneventdialog.cpp" line="219"/>
         <source>Day %1 - %2</source>
         <translation>Jour %1 - %2</translation>
     </message>
@@ -4314,7 +4913,7 @@ Garde : %3</translation>
 <context>
     <name>TownEventsDelegate</name>
     <message>
-        <location filename="../inspector/towneventswidget.cpp" line="187"/>
+        <location filename="../inspector/towneventswidget.cpp" line="192"/>
         <source>Day %1 - %2</source>
         <translation>Jour %1 - %2</translation>
     </message>
@@ -4342,12 +4941,12 @@ Garde : %3</translation>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventswidget.cpp" line="107"/>
+        <location filename="../inspector/towneventswidget.cpp" line="112"/>
         <source>Day %1 - %2</source>
         <translation>Jour %1 - %2</translation>
     </message>
     <message>
-        <location filename="../inspector/towneventswidget.cpp" line="128"/>
+        <location filename="../inspector/towneventswidget.cpp" line="133"/>
         <source>New event</source>
         <translation>Nouvel évènement</translation>
     </message>
@@ -4357,57 +4956,57 @@ Garde : %3</translation>
     <message>
         <location filename="../templateeditor/townhintselector.ui" line="14"/>
         <source>Select Town hints</source>
-        <translation type="unfinished">Sélectionner les indices de ville</translation>
+        <translation>Sélectionner les indices de Ville</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.ui" line="20"/>
         <source>Town hints</source>
-        <translation type="unfinished">Indices de ville</translation>
+        <translation>Indices de ville</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="24"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="26"/>
         <source>Town hint Selector</source>
-        <translation type="unfinished">Sélecteur d’indices de ville</translation>
+        <translation>Sélecteur d&apos;Indices de Ville</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="30"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="32"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="30"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="32"/>
         <source>Value</source>
         <translation>Valeur</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="30"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="32"/>
         <source>Action</source>
-        <translation type="unfinished">Action</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="33"/>
-        <source>Like Zone</source>
-        <translation type="unfinished">Comme la zone</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="34"/>
-        <source>Not like zone (comma separated)</source>
-        <translation type="unfinished">Différent de la zone (séparés par des virgules)</translation>
+        <translation>Action</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="35"/>
+        <source>Like Zone</source>
+        <translation>Comme la zone</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/townhintselector.cpp" line="36"/>
+        <source>Not like zone (comma separated)</source>
+        <translation>Différent de la zone (séparés par des virgules)</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/townhintselector.cpp" line="37"/>
         <source>Related to zone terrain</source>
-        <translation type="unfinished">Lié au terrain de la zone</translation>
+        <translation>Lié au terrain de la zone</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="60"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="62"/>
         <source>Delete</source>
-        <translation type="unfinished">Supprimer</translation>
+        <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="99"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="101"/>
         <source>Add</source>
-        <translation type="unfinished">Ajouter</translation>
+        <translation>Ajouter</translation>
     </message>
 </context>
 <context>
@@ -4443,7 +5042,7 @@ Garde : %3</translation>
         <location filename="../inspector/townspellswidget.ui" line="238"/>
         <location filename="../inspector/townspellswidget.ui" line="284"/>
         <source>Spell that must appear in mage guild</source>
-        <translation type="unfinished">Sort qui doit apparaître dans la guilde des mages</translation>
+        <translation>Sort qui doit apparaître dans la guilde des mages</translation>
     </message>
     <message>
         <location filename="../inspector/townspellswidget.ui" line="122"/>
@@ -4507,7 +5106,7 @@ Garde : %3</translation>
     <message>
         <location filename="../mapsettings/translations.cpp" line="181"/>
         <source>All existing text records for this language will be removed. Continue?</source>
-        <translation>Tous les enregistrement texte de cette langue seront supprimés. Continuer?</translation>
+        <translation>Tous les enregistrement texte de cette langue seront supprimés. Continuer&#x202f;?</translation>
     </message>
 </context>
 <context>
@@ -4516,70 +5115,42 @@ Garde : %3</translation>
         <location filename="../templateeditor/treasureselector.ui" line="14"/>
         <location filename="../templateeditor/treasureselector.ui" line="20"/>
         <source>Select Treasures</source>
-        <translation type="unfinished">Sélectionner les trésors</translation>
+        <translation>Sélectionner les Trésors</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="26"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="28"/>
         <source>Treasure Selector</source>
-        <translation type="unfinished">Sélecteur de trésors</translation>
+        <translation>Sélecteur de Trésors</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="32"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="34"/>
         <source>Min</source>
-        <translation type="unfinished">Min</translation>
+        <translation>Min</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="32"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="34"/>
         <source>Max</source>
-        <translation type="unfinished">Max</translation>
+        <translation>Max</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="32"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="34"/>
         <source>Density</source>
-        <translation type="unfinished">Densité</translation>
+        <translation>Densité</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="32"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="34"/>
         <source>Action</source>
-        <translation type="unfinished">Action</translation>
+        <translation>Action</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="50"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="52"/>
         <source>Delete</source>
-        <translation type="unfinished">Supprimer</translation>
+        <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="65"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="67"/>
         <source>Add</source>
-        <translation type="unfinished">Ajouter</translation>
-    </message>
-</context>
-<context>
-    <name>Ts</name>
-    <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="75"/>
-        <source>Terrain Selector</source>
-        <translation type="unfinished">Sélecteur de terrains</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="79"/>
-        <source>Spell Selector</source>
-        <translation type="unfinished">Sélecteur de sorts</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="83"/>
-        <source>Artifact Selector</source>
-        <translation type="unfinished">Sélecteur d’artefacts</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="87"/>
-        <source>Skill Selector</source>
-        <translation type="unfinished">Sélecteur de compétences</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="91"/>
-        <source>Hero Type Selector</source>
-        <translation type="unfinished">Sélecteur de type de héros</translation>
+        <translation>Ajouter</translation>
     </message>
 </context>
 <context>
@@ -4590,112 +5161,177 @@ Garde : %3</translation>
         <translation>Résultats de la validation de la carte</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="46"/>
+        <location filename="../validator.cpp" line="51"/>
         <source>Map is not loaded</source>
         <translation>Aucune carte n&apos;est chargée</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="68"/>
+        <location filename="../validator.cpp" line="73"/>
         <source>No factions allowed for player %1</source>
         <translation>Pas de factions autorisées pour le joueur %1</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="71"/>
+        <location filename="../validator.cpp" line="76"/>
         <source>No players allowed to play this map</source>
         <translation>Aucun joueur autorisé à jouer sur cette carte</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="73"/>
+        <location filename="../validator.cpp" line="78"/>
         <source>Map is allowed for one player and cannot be started</source>
         <translation>La carte est autorisée pour un joueur et ne peut pas être démarrée</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="75"/>
+        <location filename="../validator.cpp" line="80"/>
         <source>No human players allowed to play this map</source>
         <translation>Aucun joueur humain n&apos;est autorisé à jouer sur cette carte</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="95"/>
+        <location filename="../validator.cpp" line="91"/>
+        <source>Object&apos;s %1 visitable position %2 is outside of the map bounds</source>
+        <translation>La position visitable %2 de l&apos;objet %1 se trouve en dehors des limites de la carte.</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="106"/>
         <source>Object %1 is assigned to non-playable player %2</source>
         <translation>L&apos;objet %1 est attribué au joueur non jouable %2</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="140"/>
+        <location filename="../validator.cpp" line="159"/>
         <source>Spell scroll %1 doesn&apos;t have instance assigned and must be removed</source>
         <translation>Le défilement de sort %1 n&apos;a pas d&apos;instance assignée et doit être enlevé</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="146"/>
+        <location filename="../validator.cpp" line="165"/>
         <source>Artifact %1 is prohibited by map settings</source>
         <translation>L&apos;artéfact %1 est interdit par la configuration de la carte</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="160"/>
+        <location filename="../validator.cpp" line="235"/>
         <source>Player %1 has no towns and heroes assigned</source>
         <translation>Le joueur %1 n&apos;a pas de ville ni de héro assigné</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="108"/>
+        <location filename="../validator.cpp" line="127"/>
         <source>Prison %1 must be a NEUTRAL</source>
         <translation>La prison %1 doit être NEUTRE</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="89"/>
+        <location filename="../validator.cpp" line="100"/>
         <source>Ownable object %1 is UNFLAGGABLE but must have NEUTRAL or player owner</source>
-        <translation type="unfinished">L’objet possédé %1 ne peut être marqué mais doit avoir un propriétaire NEUTRE ou joueur</translation>
+        <translation>L’objet possédé %1 ne peut être marqué mais doit avoir un propriétaire joueur ou NEUTRE</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="113"/>
+        <location filename="../validator.cpp" line="118"/>
+        <source>Hero %1 is placed in main town of player %2, which is set to generate hero at main town. Starting hero will not be generated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="132"/>
         <source>Hero %1 must have an owner</source>
         <translation>Le héros %1 doit avoir un propriétaire</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="120"/>
+        <location filename="../validator.cpp" line="139"/>
         <source>Hero %1 is prohibited by map settings</source>
         <translation>Le héros %1 est interdit par les paramètres de la carte</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="123"/>
+        <location filename="../validator.cpp" line="142"/>
         <source>Hero %1 has duplicate on map</source>
         <translation>Le héros %1 a un doublon sur la carte</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="126"/>
+        <location filename="../validator.cpp" line="145"/>
         <source>Hero %1 has an empty type and must be removed</source>
         <translation>Le héros %1 a un type vide et doit être supprimé</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="137"/>
+        <location filename="../validator.cpp" line="156"/>
         <source>Spell scroll %1 is prohibited by map settings</source>
         <translation>Le défilement des sorts %1 est interdit par les paramètres de la carte</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="162"/>
+        <location filename="../validator.cpp" line="174"/>
+        <source>A witch hut at x: %1 y: %2 on %3 layer holds an invalid reward.</source>
+        <translation>Une cabane de sorcière aux coordonnées x : %1, y : %2 au niveau %3 contient une récompense invalide.</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="179"/>
+        <source>A witch hut at x: %1 y: %2 on %3 cannot be validated by the editor.</source>
+        <translation>Une cabane de sorcière aux coordonnées x : %1, y : %2 au niveau %3 ne peut pas être validée par l&apos;éditeur.</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="192"/>
+        <source>A scholar at x: %1 y: %2 on layer %3 holds an invalid reward.</source>
+        <translation>Un érudit aux coordonnées x : %1, y : %2 au niveau %3 détient une récompense invalide.</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="198"/>
+        <source>A scholar at x: %1 y: %2 on layer %3 grants a reward prohibited by map setting. Is it intentional?</source>
+        <translation>Un érudit aux coordonnées x : %1, y : %2 au niveau %3 octroie une récompense interdite par les paramètres de la carte. Est-ce intentionnel ?</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="204"/>
+        <source>A scholar at x: %1 y: %2 on layer %3 cannot be validated by the editor.</source>
+        <translation>Un érudit aux coordonnées x : %1, y : %2 au niveau %3 ne peut pas être validé par l&apos;éditeur.</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="215"/>
+        <source>A shrine at x: %1 y: %2 on layer %3 holds an invalid spell.</source>
+        <translation>Un sanctuaire aux coordonnées x : %1, y : %2 au niveau %3 contient un sort invalide.</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="221"/>
+        <source>A shrine at x: %1 y: %2 on layer %3 grants a spell prohibited by map setting. Is it intentional?</source>
+        <translation>Un sanctuaire situé aux coordonnées x : %1, y : %2 au niveau %3 confère un sort interdit par les paramètres de la carte. Est-ce intentionnel ?</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="237"/>
         <source>Player %1 doesn&apos;t have any starting town</source>
         <translation>Le joueur %1 n&apos;a pas de ville de départ</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="168"/>
+        <location filename="../validator.cpp" line="243"/>
         <source>Map name is not specified</source>
         <translation>Le nom de la carte n&apos;est pas spécifié</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="170"/>
+        <location filename="../validator.cpp" line="245"/>
         <source>Map description is not specified</source>
         <translation>La description de la carte n&apos;est pas spécifiée</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="208"/>
-        <source>The map is valid and has no issues.</source>
-        <translation type="unfinished">La carte est valide et ne présente aucun problème.</translation>
+        <location filename="../validator.cpp" line="262"/>
+        <source>defeat a specific hero</source>
+        <translation>vaincre un héros spécifique</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="181"/>
+        <location filename="../validator.cpp" line="263"/>
+        <source>lose a specific hero</source>
+        <translation>perdre un héros spécifique</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="266"/>
+        <source>hero placeholder</source>
+        <translation>Espace réservé pour l&apos;image principale</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="268"/>
+        <source>Triggered event &apos;%1&apos; uses %2 condition targeting %3 at %4. This setup is unusual and should be avoided; map will stay playable, but the condition remains unresolved unless placeholder replacement is supported.</source>
+        <translation>L&apos;événement déclenché &apos;%1&apos; utilise la condition %2 ciblant %3 à %4. Cette configuration est inhabituelle et doit être évitée ; la carte restera jouable, mais la condition ne sera pas résolue à moins que le remplacement des espaces réservés ne soit pris en charge.</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="336"/>
+        <source>The map is valid and has no issues.</source>
+        <translation>La carte est valide et ne présente aucun problème.</translation>
+    </message>
+    <message>
+        <location filename="../validator.cpp" line="281"/>
         <source>Exception occurs during validation: %1</source>
         <translation>Une exception se produit lors de la validation : %1</translation>
     </message>
     <message>
-        <location filename="../validator.cpp" line="185"/>
+        <location filename="../validator.cpp" line="285"/>
         <source>Unknown exception occurs during validation</source>
         <translation>Une exception inconnue se produit lors de la validation</translation>
     </message>
@@ -4728,309 +5364,385 @@ Garde : %3</translation>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../mapsettings/victoryconditions.cpp" line="41"/>
+        <location filename="../mapsettings/victoryconditions.cpp" line="42"/>
         <source>No special victory</source>
         <translation>Pas de victoire spéciale</translation>
     </message>
     <message>
-        <location filename="../mapsettings/victoryconditions.cpp" line="42"/>
+        <location filename="../mapsettings/victoryconditions.cpp" line="43"/>
         <source>Capture artifact</source>
         <translation>Récupérer l&apos;artefact</translation>
     </message>
     <message>
-        <location filename="../mapsettings/victoryconditions.cpp" line="43"/>
+        <location filename="../mapsettings/victoryconditions.cpp" line="44"/>
         <source>Hire creatures</source>
-        <translation>Engagez des créatures</translation>
+        <translation>Engager des créatures</translation>
     </message>
     <message>
-        <location filename="../mapsettings/victoryconditions.cpp" line="44"/>
+        <location filename="../mapsettings/victoryconditions.cpp" line="45"/>
         <source>Accumulate resources</source>
         <translation>Accumuler des resources</translation>
     </message>
     <message>
-        <location filename="../mapsettings/victoryconditions.cpp" line="45"/>
+        <location filename="../mapsettings/victoryconditions.cpp" line="46"/>
         <source>Construct building</source>
         <translation>Construire un bâtiment</translation>
     </message>
     <message>
-        <location filename="../mapsettings/victoryconditions.cpp" line="46"/>
+        <location filename="../mapsettings/victoryconditions.cpp" line="47"/>
         <source>Capture town</source>
         <translation>Conquérir une ville</translation>
     </message>
     <message>
-        <location filename="../mapsettings/victoryconditions.cpp" line="47"/>
+        <location filename="../mapsettings/victoryconditions.cpp" line="48"/>
         <source>Defeat hero</source>
         <translation>Battre un héros</translation>
     </message>
     <message>
-        <location filename="../mapsettings/victoryconditions.cpp" line="48"/>
+        <location filename="../mapsettings/victoryconditions.cpp" line="49"/>
         <source>Transport artifact</source>
         <translation>Transporter un artefact</translation>
     </message>
     <message>
-        <location filename="../mapsettings/victoryconditions.cpp" line="49"/>
+        <location filename="../mapsettings/victoryconditions.cpp" line="50"/>
         <source>Kill monster</source>
         <translation>Tuer un monster</translation>
     </message>
     <message>
-        <location filename="../mapsettings/victoryconditions.cpp" line="435"/>
+        <location filename="../mapsettings/victoryconditions.cpp" line="51"/>
+        <source>Capture all mines</source>
+        <translation>Capturer toutes les mines</translation>
+    </message>
+    <message>
+        <location filename="../mapsettings/victoryconditions.cpp" line="454"/>
         <source>Any town</source>
-        <translation type="unfinished">N’importe quelle ville</translation>
+        <translation>N’importe quelle ville</translation>
     </message>
 </context>
 <context>
     <name>WindowNewMap</name>
     <message>
-        <location filename="../windownewmap.ui" line="32"/>
+        <location filename="../windownewmap.ui" line="20"/>
         <source>Create new map</source>
         <translation>Créer une nouvelle carte</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="47"/>
+        <location filename="../windownewmap.ui" line="35"/>
         <source>Map size</source>
         <translation>Taille de la carte</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="215"/>
+        <location filename="../windownewmap.ui" line="203"/>
         <source>Height</source>
         <translation>Hauteur</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="176"/>
+        <location filename="../windownewmap.ui" line="164"/>
         <source>Width</source>
         <translation>Largeur</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="108"/>
+        <location filename="../windownewmap.ui" line="96"/>
         <source>XL (144x144)</source>
         <translation>Très grande (144x144)</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="357"/>
+        <location filename="../windownewmap.ui" line="358"/>
         <source>Random map</source>
-        <translation>Carte aléatoire</translation>
+        <translation>Carte auto-générée</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="369"/>
+        <location filename="../windownewmap.ui" line="370"/>
         <source>Players</source>
         <translation>Joueurs</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="93"/>
+        <location filename="../windownewmap.ui" line="81"/>
         <source>S  (36x36)</source>
         <translation>S  (36x36)</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="98"/>
+        <location filename="../windownewmap.ui" line="86"/>
         <source>M  (72x72)</source>
         <translation>M  (72x72)</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="103"/>
+        <location filename="../windownewmap.ui" line="91"/>
         <source>L  (108x108)</source>
         <translation>L  (108x108)</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="113"/>
+        <location filename="../windownewmap.ui" line="101"/>
         <source>H  (180x180)</source>
         <translation>H  (180x180)</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="118"/>
+        <location filename="../windownewmap.ui" line="106"/>
         <source>XH (216x216)</source>
         <translation>XH (216x216)</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="123"/>
+        <location filename="../windownewmap.ui" line="111"/>
         <source>G  (252x252)</source>
         <translation>G  (252x252)</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="312"/>
+        <location filename="../windownewmap.ui" line="300"/>
         <source>Levels</source>
-        <translation type="unfinished">Niveaux</translation>
+        <translation>Niveaux</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="397"/>
-        <location filename="../windownewmap.ui" line="528"/>
-        <location filename="../windownewmap.ui" line="619"/>
-        <location filename="../windownewmap.ui" line="759"/>
+        <location filename="../windownewmap.ui" line="398"/>
+        <location filename="../windownewmap.ui" line="529"/>
+        <location filename="../windownewmap.ui" line="620"/>
+        <location filename="../windownewmap.ui" line="760"/>
         <source>Random</source>
         <translation>Aléatoire</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="489"/>
+        <location filename="../windownewmap.ui" line="490"/>
         <source>Human teams</source>
         <translation>Équipes humaines</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="476"/>
+        <location filename="../windownewmap.ui" line="477"/>
         <source>Computer teams</source>
         <translation>Équipes d&apos;ordinateur</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="265"/>
+        <location filename="../windownewmap.ui" line="253"/>
         <source>Standard size</source>
-        <translation type="unfinished">Taille standard</translation>
+        <translation>Taille standard</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="290"/>
+        <location filename="../windownewmap.ui" line="278"/>
         <source>Custom size</source>
-        <translation type="unfinished">Taille personnalisée</translation>
+        <translation>Taille personnalisée</translation>
     </message>
     <message>
-        <source>Underground</source>
-        <translation type="obsolete">Souterrain</translation>
+        <location filename="../windownewmap.ui" line="326"/>
+        <source>Layer</source>
+        <translation>Niveau</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="457"/>
+        <location filename="../windownewmap.ui" line="458"/>
         <source>Humans</source>
-        <translation type="unfinished">Humains</translation>
+        <translation>Humains</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="520"/>
+        <location filename="../windownewmap.ui" line="521"/>
         <source>Computers</source>
-        <translation type="unfinished">Ordinateurs</translation>
+        <translation>Ordinateurs</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="586"/>
+        <location filename="../windownewmap.ui" line="587"/>
         <source>Monster strength</source>
         <translation>Force des monstres</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="647"/>
+        <location filename="../windownewmap.ui" line="648"/>
         <source>Weak</source>
         <translation>Faible</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="672"/>
-        <location filename="../windownewmap.ui" line="812"/>
+        <location filename="../windownewmap.ui" line="673"/>
+        <location filename="../windownewmap.ui" line="813"/>
         <source>Normal</source>
         <translation>Normal</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="697"/>
+        <location filename="../windownewmap.ui" line="698"/>
         <source>Strong</source>
         <translation>Forte</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="726"/>
+        <location filename="../windownewmap.ui" line="727"/>
         <source>Water content</source>
         <translation>Proportion en eau</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="787"/>
+        <location filename="../windownewmap.ui" line="788"/>
         <source>None</source>
         <translation>Aucune</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="837"/>
+        <location filename="../windownewmap.ui" line="838"/>
         <source>Islands</source>
         <translation>Îles</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="866"/>
+        <location filename="../windownewmap.ui" line="867"/>
         <source>Roads</source>
         <translation>Routes</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="887"/>
+        <location filename="../windownewmap.ui" line="888"/>
         <source>Dirt</source>
-        <translation type="unfinished">Terre</translation>
+        <translation>Terre</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="900"/>
+        <location filename="../windownewmap.ui" line="901"/>
         <source>Gravel</source>
-        <translation type="unfinished">Gravier</translation>
+        <translation>Gravier</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="913"/>
+        <location filename="../windownewmap.ui" line="914"/>
         <source>Cobblestone</source>
-        <translation type="unfinished">Pavés</translation>
+        <translation>Pavés</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="946"/>
-        <location filename="../windownewmap.ui" line="973"/>
+        <location filename="../windownewmap.ui" line="947"/>
+        <location filename="../windownewmap.ui" line="974"/>
         <source>Template</source>
         <translation>Modèle</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="1011"/>
+        <location filename="../windownewmap.ui" line="1012"/>
         <source>Custom seed</source>
         <translation>Graine personnalisée</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="1042"/>
+        <location filename="../windownewmap.ui" line="1049"/>
         <source>Generate random map</source>
-        <translation>Générer une carte aléatoire</translation>
+        <translation>Générer une carte auto-générée</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="1070"/>
+        <location filename="../windownewmap.ui" line="1077"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../windownewmap.ui" line="1089"/>
+        <location filename="../windownewmap.ui" line="1096"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="294"/>
+        <location filename="../windownewmap.cpp" line="311"/>
         <source>No template</source>
         <translation>Pas de modèle</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="294"/>
+        <location filename="../windownewmap.cpp" line="311"/>
         <source>No template for parameters specified. Random map cannot be generated.</source>
-        <translation>Pas de modèles pour les paramètres spécifiés. La carte aléatoire ne peut pas être générée.</translation>
+        <translation>Pas de modèles pour les paramètres spécifiés. La carte auto-générée ne peut pas être générée.</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="316"/>
+        <location filename="../windownewmap.cpp" line="333"/>
         <source>RMG failure</source>
         <translation>Echec de RMG</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="343"/>
+        <location filename="../windownewmap.cpp" line="361"/>
         <source>Multilevel support</source>
-        <translation type="unfinished">Prise en charge multi-niveaux</translation>
+        <translation>Prise en charge multi-niveaux</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="343"/>
+        <location filename="../windownewmap.cpp" line="361"/>
         <source>Multilevel support is highly experimental yet. Expect issues.</source>
-        <translation type="unfinished">La prise en charge multi-niveaux est encore très expérimentale. Attendez-vous à des problèmes.</translation>
+        <translation>La prise en charge multi-niveaux est encore très expérimentale. Attendez-vous à des problèmes.</translation>
     </message>
     <message>
-        <location filename="../windownewmap.cpp" line="464"/>
+        <location filename="../windownewmap.cpp" line="485"/>
         <source>[default]</source>
-        <translation type="unfinished">[défaut]</translation>
+        <translation>[défaut]</translation>
     </message>
 </context>
 <context>
     <name>main</name>
     <message>
-        <location filename="../mainwindow.cpp" line="109"/>
+        <location filename="../mainwindow.cpp" line="180"/>
         <source>Filepath of the map to open.</source>
         <translation>Chemin du fichier de la carte à ouvrir.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="112"/>
+        <location filename="../mainwindow.cpp" line="183"/>
         <source>Extract original H3 archives into a separate folder.</source>
         <translation>Extraire les archives H3 d&apos;origine dans un dossier séparé.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="113"/>
+        <location filename="../mainwindow.cpp" line="184"/>
         <source>From an extracted archive, it Splits TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 and Un44 into individual PNG&apos;s.</source>
         <translation>À partir d&apos;une archive extraite, il divise TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 et Un44 en fichiers PNG individuals.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="114"/>
+        <location filename="../mainwindow.cpp" line="185"/>
         <source>From an extracted archive, Converts single Images (found in Images folder) from .pcx to png.</source>
         <translation>À partir d&apos;une archive extraite, convertit des images uniques (trouvées dans le dossier Images) de .pcx en png.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="115"/>
+        <location filename="../mainwindow.cpp" line="186"/>
         <source>Delete original files, for the ones split / converted.</source>
         <translation>Supprimer les fichiers d&apos;origine, pour ceux fractionnés/converts.</translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="49"/>
+        <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="50"/>
+        <source>Random map template (id, name, or substring).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="51"/>
+        <source>Map width in tiles. Must be given together with --height.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="52"/>
+        <source>Map height in tiles. Must be given together with --width.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="53"/>
+        <source>Number of map levels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="54"/>
+        <source>Human-or-CPU player count.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="55"/>
+        <source>Computer-only player count.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="56"/>
+        <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="57"/>
+        <source>Monster strength: random, weak, normal, strong.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="58"/>
+        <source>RNG seed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="59"/>
+        <source>Run the random map generator on one thread.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="60"/>
+        <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="61"/>
+        <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="421"/>
+        <source>Generate a random map without opening the editor window.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

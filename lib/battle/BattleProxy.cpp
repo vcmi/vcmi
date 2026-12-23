@@ -11,8 +11,6 @@
 #include "BattleProxy.h"
 #include "Unit.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 ///BattleProxy
 
 BattleProxy::BattleProxy(Subject subject_): 
@@ -72,12 +70,13 @@ PlayerColor BattleProxy::getSidePlayer(BattleSide side) const
 
 const CArmedInstance * BattleProxy::getSideArmy(BattleSide side) const
 {
-	return subject->battleGetArmyObject(side);
+	//state getters are not subject to access checks, those are performed by callback methods
+	return subject->getBattle()->getSideArmy(side);
 }
 
 const CGHeroInstance * BattleProxy::getSideHero(BattleSide side) const
 {
-	return subject->battleGetFightingHero(side);
+	return subject->getBattle()->getSideHero(side);
 }
 
 ui8 BattleProxy::getTacticDist() const
@@ -125,5 +124,3 @@ const IBonusBearer * BattleProxy::getBonusBearer() const
 	return subject->getBonusBearer();
 }
 
-
-VCMI_LIB_NAMESPACE_END

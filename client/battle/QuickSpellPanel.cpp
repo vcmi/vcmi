@@ -10,10 +10,12 @@
 #include "StdInc.h"
 #include "QuickSpellPanel.h"
 
+#include "BattleFieldController.h"
 #include "BattleInterface.h"
+#include "BattleWindow.h"
 
 #include "../GameEngine.h"
-#include "../eventsSDL/InputHandler.h"
+#include "events/InputHandler.h"
 #include "../gui/WindowHandler.h"
 #include "../widgets/Buttons.h"
 #include "../widgets/GraphicalPrimitiveCanvas.h"
@@ -27,7 +29,9 @@
 #include "../../lib/json/JsonUtils.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/spells/CSpellHandler.h"
-#include "battle/BattleWindow.h"
+#include "../../lib/texts/CGeneralTextHandler.h"
+#include "../../lib/texts/MetaString.h"
+#include "../GameInstance.h"
 
 QuickSpellPanel::QuickSpellPanel(BattleInterface & owner)
 	: CIntObject(0)
@@ -98,7 +102,10 @@ void QuickSpellPanel::create()
 
 	const auto * hero = owner.getBattle()->battleGetMyHero();
 	if(!hero)
+	{
+		redraw();
 		return;
+	}
 
 	auto spells = getSpells();
 	for(int i = 0; i < QUICKSPELL_SLOTS; i++)
@@ -107,12 +114,24 @@ void QuickSpellPanel::create()
 		bool fromSettings;
 		std::tie(id, fromSettings) = spells[i];
 
-		auto button = std::make_shared<CButton>(Point(2, 7 + 50 * i), AnimationPath::builtin("spellint"), CButton::tooltip(), [this, id, hero](){
-													if(id.hasValue() && id.toSpell()->canBeCast(owner.getBattle().get(), spells::Mode::HERO, hero))
-													{
-														owner.castThisSpell(id);
-													}
-												});
+		std::string hoverText;
+		if(id.hasValue())
+		{
+			MetaString tooltip;
+			tooltip.appendTextID("core.genrltxt.26");
+			tooltip.replaceName(id);
+			hoverText = tooltip.toString(&GAME->translator());
+		}
+		else
+			hoverText = LIBRARY->generaltexth->translate("vcmi.battleWindow.quickSpell.emptySlot");
+
+		const auto & callback = [this, id, hero]()
+		{
+			if(id.hasValue() && id.toSpell()->canBeCast(owner.getBattle().get(), spells::Mode::HERO, hero))
+				owner.castThisSpell(id);
+		};
+
+		auto button = std::make_shared<CButton>(Point(2, 7 + 50 * i), AnimationPath::builtin("spellint"), CButton::tooltip(hoverText), callback);
 		button->setOverlay(std::make_shared<CAnimImage>(AnimationPath::builtin("spellint"), id != SpellID::NONE ? id.num + 1 : 0));
 		button->addPopupCallback([this, i, hero](){
 			ENGINE->input().hapticFeedback();
@@ -131,6 +150,8 @@ void QuickSpellPanel::create()
 
 		buttons.push_back(button);
 	}
+
+	redraw();
 }
 
 void QuickSpellPanel::changeSelectedSpell(int i, SpellID spell)
@@ -145,7 +166,9 @@ void QuickSpellPanel::changeSelectedSpell(int i, SpellID spell)
 
 void QuickSpellPanel::show(Canvas & to)
 {
-	showAll(to);
+	// the battlefield erases its own area every frame, so only a panel above it must repaint
+	if(owner.fieldController && pos.intersectionTest(owner.fieldController->pos))
+		showAll(to);
 	CIntObject::show(to);
 }
 

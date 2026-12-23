@@ -18,15 +18,16 @@
 #include "../CCreatureHandler.h"
 #include "../GameLibrary.h"
 #include "../callback/IGameRandomizer.h"
+#include "../json/JsonBonus.h"
 #include "../json/JsonRandom.h"
 #include "../mapObjects/IObjectInterface.h"
+#include "../modding/IdentifierResolver.h"
 #include "../modding/IdentifierStorage.h"
+#include "../modding/LibraryLoadContext.h"
 #include "../texts/CGeneralTextHandler.h"
 #include "../entities/ResourceTypeHandler.h"
 
 #include <vstd/RNG.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 namespace {
 	MetaString loadMessage(const JsonNode & value, const TextIdentifier & textIdentifier, EMetaText textSource = EMetaText::ADVOB_TXT )
@@ -62,6 +63,27 @@ namespace {
 		return ret;
 	}
 
+	std::vector<std::shared_ptr<Bonus>> loadBonuses(const JsonNode & value, const TextIdentifier & textIdentifier)
+	{
+		std::vector<std::shared_ptr<Bonus>> ret;
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		for(size_t i = 0; i < value.Vector().size(); ++i)
+		{
+			const JsonNode & entry = value[i];
+			auto bonus = JsonUtils::parseBonus(entry, resolver);
+			if(!bonus)
+				continue;
+
+			// description string was registered in Info::init, since it is not possible to register strings on object configuration
+			const JsonNode & description = entry["description"];
+			if(description.isString() && !description.String().empty() && description.String()[0] != '@')
+				bonus->description.appendTextID(TextIdentifier(textIdentifier.get(), i, "description").get());
+
+			ret.push_back(bonus);
+		}
+		return ret;
+	}
+
 	bool testForKey(const JsonNode & value, const std::string & key)
 	{
 		for(const auto & reward : value["rewards"].Vector())
@@ -73,33 +95,31 @@ namespace {
 	}
 }
 
-void Rewardable::Info::init(const JsonNode & objectConfig, const std::string & objectName)
+void Rewardable::Info::init(LibraryLoadContext & context, const JsonNode & objectConfig, const std::string & objectName)
 {
 	objectTextID = objectName;
 
 	auto loadString = [&](const JsonNode & entry, const TextIdentifier & textID){
 		if (entry.isString() && !entry.String().empty() && entry.String()[0] != '@')
-			LIBRARY->generaltexth->registerString(entry.getModScope(), textID, entry);
+			context.lib.generaltexth->registerString(entry.getModScope(), textID, entry);
 	};
 
 	parameters = objectConfig;
 
-	for(size_t i = 0; i < parameters["rewards"].Vector().size(); ++i)
+	for(const std::string modeName : {"rewards", "onVisited", "onEmpty"})
 	{
-		const JsonNode message = parameters["rewards"][i]["message"];
-		loadString(message, TextIdentifier(objectName, "rewards", i));
-	}
+		for(size_t i = 0; i < parameters[modeName].Vector().size(); ++i)
+		{
+			const JsonNode & reward = parameters[modeName][i];
+			loadString(reward["message"], TextIdentifier(objectName, modeName, i));
+			loadString(reward["description"], TextIdentifier(objectName, "description", modeName, i));
 
-	for(size_t i = 0; i < parameters["onVisited"].Vector().size(); ++i)
-	{
-		const JsonNode message = parameters["onVisited"][i]["message"];
-		loadString(message, TextIdentifier(objectName, "onVisited", i));
-	}
-
-	for(size_t i = 0; i < parameters["onEmpty"].Vector().size(); ++i)
-	{
-		const JsonNode message = parameters["onEmpty"][i]["message"];
-		loadString(message, TextIdentifier(objectName, "onEmpty", i));
+			for(const std::string bonusesName : {"bonuses", "commanderBonuses", "playerBonuses"})
+			{
+				for(size_t j = 0; j < reward[bonusesName].Vector().size(); ++j)
+					loadString(reward[bonusesName][j]["description"], TextIdentifier(objectName, modeName, i, bonusesName, j, "description"));
+			}
+		}
 	}
 
 	loadString(parameters["onSelectMessage"], TextIdentifier(objectName, "onSelect"));
@@ -165,7 +185,7 @@ void Rewardable::Info::configureLimiter(Rewardable::Configuration & object, IGam
 	limiter.noneOf = configureSublimiters(object, gameRandomizer, cb, source["noneOf"]);
 }
 
-void Rewardable::Info::configureReward(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, IGameInfoCallback * cb, Rewardable::Reward & reward, const JsonNode & source) const
+void Rewardable::Info::configureReward(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, IGameInfoCallback * cb, Rewardable::Reward & reward, const JsonNode & source, const TextIdentifier & textIdentifier) const
 {
 	auto const & variables = object.variables.values;
 	JsonRandom randomizer(cb, gameRandomizer);
@@ -184,9 +204,9 @@ void Rewardable::Info::configureReward(Rewardable::Configuration & object, IGame
 	reward.moveOverflowFactor = source["moveOverflowFactor"].isNull() ? 100 : randomizer.loadValue(source["moveOverflowFactor"], variables);
 
 	reward.removeObject = source["removeObject"].Bool();
-	reward.heroBonuses = randomizer.loadBonuses(source["bonuses"]);
-	reward.commanderBonuses = randomizer.loadBonuses(source["commanderBonuses"]);
-	reward.playerBonuses = randomizer.loadBonuses(source["playerBonuses"]);
+	reward.heroBonuses = loadBonuses(source["bonuses"], TextIdentifier(textIdentifier.get(), "bonuses"));
+	reward.commanderBonuses = loadBonuses(source["commanderBonuses"], TextIdentifier(textIdentifier.get(), "commanderBonuses"));
+	reward.playerBonuses = loadBonuses(source["playerBonuses"], TextIdentifier(textIdentifier.get(), "playerBonuses"));
 
 	reward.guards = randomizer.loadCreatures(source["guards"], variables);
 
@@ -201,6 +221,7 @@ void Rewardable::Info::configureReward(Rewardable::Configuration & object, IGame
 	reward.spells = randomizer.loadSpells(source["spells"], variables);
 	reward.creatures = randomizer.loadCreatures(source["creatures"], variables);
 	reward.takenCreatures = randomizer.loadCreatures(source["takenCreatures"], variables);
+	reward.removeInvalidCreatures(textIdentifier.get());
 	if(!source["spellCast"].isNull() && source["spellCast"].isStruct())
 	{
 		reward.spellCast.first = randomizer.loadSpell(source["spellCast"]["spell"], variables);
@@ -234,9 +255,15 @@ void Rewardable::Info::configureReward(Rewardable::Configuration & object, IGame
 
 void Rewardable::Info::configureResetInfo(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, Rewardable::ResetInfo & resetParameters, const JsonNode & source) const
 {
-	resetParameters.period   = static_cast<ui32>(source["period"].Float());
+	resetParameters.days     = static_cast<ui32>(source["days"].Float());
+	resetParameters.weeks    = static_cast<ui32>(source["weeks"].Float());
+	resetParameters.months   = static_cast<ui32>(source["months"].Float());
 	resetParameters.visitors = source["visitors"].Bool();
 	resetParameters.rewards  = source["rewards"].Bool();
+
+	// MODS COMPATIBILTY FOR 1.7 and older: legacy "period" field is an alias for "days"
+	if (resetParameters.days == 0 && resetParameters.weeks == 0 && resetParameters.months == 0)
+		resetParameters.days = static_cast<ui32>(source["period"].Float());
 }
 
 void Rewardable::Info::configureVariables(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, IGameInfoCallback * cb, const JsonNode & source) const
@@ -346,7 +373,7 @@ void Rewardable::Info::replaceTextPlaceholders(MetaString & target, const Variab
 			loot.replaceName(creature.getId(), creature.getCount());
 		}
 
-		target.replaceRawString(loot.buildList());
+		target.replaceRawString(loot.buildList(LIBRARY->staticTexts()));
 	}
 	else
 	{
@@ -420,7 +447,7 @@ void Rewardable::Info::configureRewards(
 
 		Rewardable::VisitInfo info;
 		configureLimiter(object, gameRandomizer, cb, info.limiter, reward["limiter"]);
-		configureReward(object, gameRandomizer, cb, info.reward, reward);
+		configureReward(object, gameRandomizer, cb, info.reward, reward, TextIdentifier(objectTextID, modeName, i));
 
 		info.visitType = event;
 		info.message = loadMessage(reward["message"], TextIdentifier(objectTextID, modeName, i));
@@ -582,5 +609,3 @@ const JsonNode & Rewardable::Info::getParameters() const
 {
 	return parameters;
 }
-
-VCMI_LIB_NAMESPACE_END

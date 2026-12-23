@@ -16,23 +16,22 @@
 #include "../CStack.h"
 #include "BattleInfo.h"
 #include "CObstacleInstance.h"
-#include "DamageCalculator.h"
 #include "IGameSettings.h"
-#include "PossiblePlayerBattleAction.h"
 #include "../bonuses/BonusParameters.h"
+#include "../callback/CallbackDefines.h"
 #include "../entities/building/TownFortifications.h"
 #include "../GameLibrary.h"
+#include "../battleScripts/IDamageCalculatorScript.h"
+#include "../scripting/ScriptService.h"
 #include "../spells/ObstacleCasterProxy.h"
 #include "../spells/ISpellMechanics.h"
 #include "../spells/Problem.h"
-#include "../spells/CSpellHandler.h"
+#include "../spells/CSpell.h"
 #include "../mapObjects/CGTownInstance.h"
 #include "../networkPacks/PacksForClientBattle.h"
 #include "../BattleFieldHandler.h"
 #include "../Rect.h"
-#include "../lib/spells/effects/UnitEffect.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "../spells/effects/Effect.h"
 
 static BattleHex lineToWallHex(int line) //returns hex with wall in given line (y coordinate)
 {
@@ -53,6 +52,16 @@ static std::optional<std::pair<BattleHex, BattleHex>> getLongWeaponLineHexes(con
 	{
 		return std::nullopt;
 	}
+}
+
+/// Checks whether unit with free shooting may target units standing next to it. Unrestricted free
+/// shooting, e.g. Bow of the Sharpshooter, takes priority over restricted one, e.g. Steel Elves
+static bool canShootAdjacentUnits(const battle::Unit * attacker)
+{
+	static const auto restricted = Selector::typeSubtype(BonusType::FREE_SHOOTING, BonusCustomSubtype::freeShootingExceptAdjacent);
+	static const auto unrestricted = Selector::type()(BonusType::FREE_SHOOTING).And(restricted.Not());
+
+	return !attacker->hasBonus(restricted) || attacker->hasBonus(unrestricted);
 }
 
 static bool isLongWeaponMiddleHexClear(const CBattleInfoCallback & callback, const BattleHex & middleHex)
@@ -116,21 +125,16 @@ static BattleHex WallPartToHex(EWallPart part)
 
 ESpellCastProblem CBattleInfoCallback::battleCanCastSpell(const spells::Caster * caster, spells::Mode mode) const
 {
-	RETURN_IF_NOT_BATTLE(ESpellCastProblem::INVALID);
+	THROW_IF_NOT_BATTLE();
 	if(caster == nullptr)
-	{
-		logGlobal->error("CBattleInfoCallback::battleCanCastSpell: no spellcaster.");
-		return ESpellCastProblem::INVALID;
-	}
+		THROW_INVALID_CALL();
+
 	const PlayerColor player = caster->getCasterOwner();
 	const auto side = playerToSide(player);
 	if(side == BattleSide::NONE)
 		return ESpellCastProblem::INVALID;
 	if(!battleDoWeKnowAbout(side))
-	{
-		logGlobal->warn("You can't check if enemy can cast given spell!");
-		return ESpellCastProblem::INVALID;
-	}
+		THROW_INVALID_CALL();
 
 	if(battleTacticDist())
 		return ESpellCastProblem::ONGOING_TACTIC_PHASE;
@@ -143,16 +147,26 @@ ESpellCastProblem CBattleInfoCallback::battleCanCastSpell(const spells::Caster *
 
 		if(!hero)
 			return ESpellCastProblem::NO_HERO_TO_CAST_SPELL;
-		if(!hero->hasSpellbook())
+		if(!hero->canCastSpells())
 			return ESpellCastProblem::NO_SPELLBOOK;
-		if(hero->hasBonusOfType(BonusType::BLOCK_ALL_MAGIC))
-			return ESpellCastProblem::MAGIC_IS_BLOCKED;
 		if(battleCastSpells(side) >= hero->valOfBonuses(BonusType::HERO_SPELL_CASTS_PER_COMBAT_TURN))
 			return ESpellCastProblem::CASTS_PER_TURN_LIMIT;
 	}
 		break;
 	default:
 		break;
+	}
+
+	//Orb of Inhibition blocks active spellcasting (hero and creature active abilities),
+	//but not passive/triggered casts such as SPELL_BEFORE_ATTACK / SPELL_AFTER_ATTACK.
+	//Level-0 creature abilities are excluded from this block in BattleSpellMechanics::canBeCast (spell level known there)
+	if(mode == spells::Mode::HERO || mode == spells::Mode::CREATURE_ACTIVE)
+	{
+		const IBonusBearer * casterBonuses = caster->getHeroCaster();
+		if(!casterBonuses)
+			casterBonuses = battleGetUnitByID(caster->getCasterUnitId());
+		if(casterBonuses && casterBonuses->hasBonusOfType(BonusType::BLOCK_ALL_MAGIC))
+			return ESpellCastProblem::MAGIC_IS_BLOCKED;
 	}
 
 	return ESpellCastProblem::OK;
@@ -202,6 +216,9 @@ bool CBattleInfoCallback::battleHasPenaltyOnLine(const BattleHex & from, const B
 	if (!from.isAvailable() || !dest.isAvailable())
 		throw std::runtime_error("Invalid hex (" + std::to_string(from.toInt()) + " and " + std::to_string(dest.toInt()) + ") received in battleHasPenaltyOnLine!" );
 
+	if(battleGetFortifications().wallsHealth == 0)
+		return false;
+
 	auto isTileBlocked = [&](const BattleHex & tile)
 	{
 		EWallPart wallPart = battleHexToWallPart(tile);
@@ -236,7 +253,7 @@ bool CBattleInfoCallback::battleHasPenaltyOnLine(const BattleHex & from, const B
 		return ret;
 	};
 
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 	auto checkNeeded = !sameSideOfWall(from, dest);
 	bool pathHasWall = false;
 	bool pathHasMoat = false;
@@ -260,7 +277,7 @@ bool CBattleInfoCallback::battleHasPenaltyOnLine(const BattleHex & from, const B
 
 bool CBattleInfoCallback::battleHasWallPenalty(const IBonusBearer * shooter, const BattleHex & shooterPosition, const BattleHex & destHex) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 	if(battleGetFortifications().wallsHealth == 0)
 		return false;
 
@@ -275,119 +292,9 @@ bool CBattleInfoCallback::battleHasWallPenalty(const IBonusBearer * shooter, con
 	return shooterOutsideWalls && battleHasPenaltyOnLine(shooterPosition, destHex, true, false);
 }
 
-std::vector<PossiblePlayerBattleAction> CBattleInfoCallback::getClientActionsForStack(const CStack * stack, const BattleClientInterfaceData & data)
-{
-	RETURN_IF_NOT_BATTLE(std::vector<PossiblePlayerBattleAction>());
-	std::vector<PossiblePlayerBattleAction> allowedActionList;
-	if(data.tacticsMode) //would "if(battleGetTacticDist() > 0)" work?
-	{
-		allowedActionList.push_back(PossiblePlayerBattleAction::MOVE_TACTICS);
-		allowedActionList.push_back(PossiblePlayerBattleAction::CHOOSE_TACTICS_STACK);
-	}
-	else
-	{
-		if(stack->canCast()) //TODO: check for battlefield effects that prevent casting?
-		{
-			if(stack->hasBonusOfType(BonusType::SPELLCASTER))
-			{
-				for(const auto & spellID : data.creatureSpellsToCast)
-				{
-					const CSpell *spell = spellID.toSpell();
-					PossiblePlayerBattleAction act = getCasterAction(spell, stack, spells::Mode::CREATURE_ACTIVE);
-					allowedActionList.push_back(act);
-				}
-			}
-			if(stack->hasBonusOfType(BonusType::RANDOM_SPELLCASTER))
-				allowedActionList.push_back(PossiblePlayerBattleAction::RANDOM_GENIE_SPELL);
-		}
-		if(battleCanShoot(stack))
-			allowedActionList.push_back(PossiblePlayerBattleAction::SHOOT);
-		if(stack->hasBonusOfType(BonusType::RETURN_AFTER_STRIKE))
-			allowedActionList.push_back(PossiblePlayerBattleAction::ATTACK_AND_RETURN);
-		if(stack->hasBonusOfType(BonusType::LONG_WEAPON))
-			allowedActionList.push_back(PossiblePlayerBattleAction::LONG_WEAPON_ATTACK);
-
-		if (stack->isMeleeAttacker()) //not all stacks can actually attack or walk and attack, check this elsewhere
-		{
-			allowedActionList.push_back(PossiblePlayerBattleAction::ATTACK);
-			allowedActionList.push_back(PossiblePlayerBattleAction::WALK_AND_ATTACK);
-		}
-
-		if(stack->canMove() && stack->getMovementRange(0)) //probably no reason to try move war machines or bound stacks
-			allowedActionList.push_back(PossiblePlayerBattleAction::MOVE_STACK);
-
-		const auto * siegedTown = battleGetDefendedTown();
-		if(siegedTown && siegedTown->fortificationsLevel().wallsHealth > 0 && stack->hasBonusOfType(BonusType::CATAPULT)) //TODO: check shots
-			allowedActionList.push_back(PossiblePlayerBattleAction::CATAPULT);
-		if(stack->hasBonusOfType(BonusType::HEALER))
-			allowedActionList.push_back(PossiblePlayerBattleAction::HEAL);
-		if(stack->hasBonusOfType(BonusType::ADJACENT_SPELLCASTER))
-		{
-			SpellID spellID = stack->getBonus(Selector::type()(BonusType::ADJACENT_SPELLCASTER))->subtype.as<SpellID>();
-			if(stack->canCast()) //TODO: check for battlefield effects that prevent casting?
-				allowedActionList.push_back(PossiblePlayerBattleAction(PossiblePlayerBattleAction::WALK_AND_SPELLCAST, spellID));
-		}
-	}
-
-	return allowedActionList;
-}
-
-PossiblePlayerBattleAction CBattleInfoCallback::getCasterAction(const CSpell * spell, const spells::Caster * caster, spells::Mode mode) const
-{
-	RETURN_IF_NOT_BATTLE(PossiblePlayerBattleAction::INVALID);
-	auto spellSelMode = PossiblePlayerBattleAction::ANY_LOCATION;
-
-	const CSpell::TargetInfo ti(spell, caster->getSpellSchoolLevel(spell), mode);
-
-	if(ti.massive || ti.type == spells::AimType::NO_TARGET)
-		spellSelMode = PossiblePlayerBattleAction::NO_LOCATION;
-	else if(ti.type == spells::AimType::LOCATION && ti.clearAffected)
-		spellSelMode = PossiblePlayerBattleAction::FREE_LOCATION;
-	else if(ti.type == spells::AimType::CREATURE)
-		spellSelMode = PossiblePlayerBattleAction::AIMED_SPELL_CREATURE;
-	else if(ti.type == spells::AimType::OBSTACLE)
-		spellSelMode = PossiblePlayerBattleAction::OBSTACLE;
-
-	return PossiblePlayerBattleAction(spellSelMode, spell->id);
-}
-
-BattleHexArray CBattleInfoCallback::battleGetAttackedHexes(const battle::Unit * attacker, const BattleHex & destinationTile, const BattleHex & attackerPos) const
-{
-	BattleHexArray attackedHexes;
-	RETURN_IF_NOT_BATTLE(attackedHexes);
-
-	AttackableTiles at;
-	try
-	{
-		at = getPotentiallyAttackableHexes(attacker, destinationTile, attackerPos);
-	}
-	catch(const std::runtime_error &)
-	{
-		return attackedHexes;
-	}
-
-	for (const BattleHex & tile : at.hostileCreaturePositions)
-	{
-		const auto * st = battleGetUnitByPos(tile, true);
-		if(st && battleGetOwner(st) != battleGetOwner(attacker) && !st->isInvincible()) //only hostile stacks - does it work well with Berserk?
-		{
-			attackedHexes.insert(tile);
-		}
-	}
-	for (const BattleHex & tile : at.friendlyCreaturePositions)
-	{
-		const auto * st = battleGetUnitByPos(tile, true);
-		if(st && !st->isInvincible()) //friendly stacks can also be damaged by Dragon Breath
-		{
-			attackedHexes.insert(tile);
-		}
-	}
-	return attackedHexes;
-}
-
 const CStack* CBattleInfoCallback::battleGetStackByPos(const BattleHex & pos, bool onlyAlive) const
 {
-	RETURN_IF_NOT_BATTLE(nullptr);
+	THROW_IF_NOT_BATTLE();
 	for(const auto * s : battleGetAllStacks(true))
 		if(s->getHexes().contains(pos) && (!onlyAlive || s->alive()))
 			return s;
@@ -397,7 +304,7 @@ const CStack* CBattleInfoCallback::battleGetStackByPos(const BattleHex & pos, bo
 
 const battle::Unit * CBattleInfoCallback::battleGetUnitByPos(const BattleHex & pos, bool onlyAlive) const
 {
-	RETURN_IF_NOT_BATTLE(nullptr);
+	THROW_IF_NOT_BATTLE();
 
 	auto ret = battleGetUnitsIf([=](const battle::Unit * unit)
 	{
@@ -410,6 +317,13 @@ const battle::Unit * CBattleInfoCallback::battleGetUnitByPos(const BattleHex & p
 		return ret.front();
 	else
 		return nullptr;
+}
+
+const battle::Unit * CBattleInfoCallback::battleGetUnitOrCorpseByPos(const BattleHex & pos) const
+{
+	if(const battle::Unit * unit = battleGetUnitByPos(pos, true))
+		return unit;
+	return battleGetUnitByPos(pos, false);
 }
 
 battle::Units CBattleInfoCallback::battleAliveUnits() const
@@ -502,13 +416,10 @@ static const battle::Unit * takeOneUnit(battle::Units & allUnits, const int turn
 
 void CBattleInfoCallback::battleGetTurnOrder(std::vector<battle::Units> & turns, const size_t maxUnits, const int maxTurns, const int turn, BattleSide sideThatLastMoved) const
 {
-	RETURN_IF_NOT_BATTLE();
+	THROW_IF_NOT_BATTLE();
 
 	if(maxUnits == 0 && maxTurns == 0)
-	{
-		logGlobal->error("Attempt to get infinite battle queue");
-		return;
-	}
+		THROW_INVALID_CALL();
 
 	auto actualTurn = turn > 0 ? turn : 0;
 
@@ -572,14 +483,14 @@ void CBattleInfoCallback::battleGetTurnOrder(std::vector<battle::Units> & turns,
 		phases[unitPhase].push_back(unit);
 	}
 
-	boost::sort(phases[BattlePhases::SIEGE], CMP_stack(BattlePhases::SIEGE, actualTurn, sideThatLastMoved));
+	std::ranges::sort(phases[BattlePhases::SIEGE], CMP_stack(BattlePhases::SIEGE, actualTurn, sideThatLastMoved));
 	std::copy(phases[BattlePhases::SIEGE].begin(), phases[BattlePhases::SIEGE].end(), std::back_inserter(turns.back()));
 
 	if(turnsIsFull())
 		return;
 
 	for(uint8_t phase = BattlePhases::NORMAL; phase < BattlePhases::NUMBER_OF_PHASES; phase++)
-		boost::sort(phases[phase], CMP_stack(phase, actualTurn, sideThatLastMoved));
+		std::ranges::sort(phases[phase], CMP_stack(phase, actualTurn, sideThatLastMoved));
 
 	uint8_t phase = BattlePhases::NORMAL;
 	while(!turnsIsFull() && phase < BattlePhases::NUMBER_OF_PHASES)
@@ -611,8 +522,7 @@ void CBattleInfoCallback::battleGetTurnOrder(std::vector<battle::Units> & turns,
 
 BattleHexArray CBattleInfoCallback::battleGetAvailableHexes(const battle::Unit * unit, bool obtainMovementRange) const
 {
-
-	RETURN_IF_NOT_BATTLE(BattleHexArray());
+	THROW_IF_NOT_BATTLE();
 	if(!unit->getPosition().isValid()) //turrets
 		return BattleHexArray();
 
@@ -625,13 +535,14 @@ BattleHexArray CBattleInfoCallback::battleGetAvailableHexes(const ReachabilityIn
 {
 	BattleHexArray ret;
 
-	RETURN_IF_NOT_BATTLE(ret);
+	THROW_IF_NOT_BATTLE();
 	if(!unit->getPosition().isValid()) //turrets
 		return ret;
 
 	auto unitSpeed = unit->getMovementRange(0);
 
-	const bool tacticsPhase = battleTacticDist() && battleGetTacticsSide() == unit->unitSide();
+	// a unit that can't move stays in place during the tactics phase too, as BattleActionProcessor::moveStack requires
+	const bool tacticsMovement = battleTacticDist() && battleGetTacticsSide() == unit->unitSide() && unitSpeed > 0;
 
 	for(int i = 0; i < GameConstants::BFIELD_SIZE; ++i)
 	{
@@ -639,7 +550,7 @@ BattleHexArray CBattleInfoCallback::battleGetAvailableHexes(const ReachabilityIn
 		if(!cache.isReachable(i))
 			continue;
 
-		if(tacticsPhase && !obtainMovementRange) // if obtainMovementRange requested do not return tactics range
+		if(tacticsMovement && !obtainMovementRange) // if obtainMovementRange requested do not return tactics range
 		{
 			// Stack has to perform tactic-phase movement -> can enter any reachable tile within given range
 			if(!isInTacticRange(i))
@@ -665,7 +576,7 @@ BattleHexArray CBattleInfoCallback::battleGetOccupiableHexes(const battle::Unit 
 
 BattleHexArray CBattleInfoCallback::battleGetOccupiableHexes(const BattleHexArray & availableHexes, const battle::Unit * unit) const
 {
-	RETURN_IF_NOT_BATTLE(BattleHexArray());
+	THROW_IF_NOT_BATTLE();
 	if (!unit)
 		throw std::runtime_error("Undefined unit in battleGetOccupiableHexes!");
 
@@ -679,44 +590,18 @@ BattleHexArray CBattleInfoCallback::battleGetOccupiableHexes(const BattleHexArra
 	return availableHexes;
 }
 
-BattleHex CBattleInfoCallback::fromWhichHexAttack(const battle::Unit * attacker, const BattleHex & target, const BattleHex::EDir & direction, bool allowLongWeapon) const
+BattleHex CBattleInfoCallback::fromWhichHexAttack(const battle::Unit * attacker, const BattleHex & target, const BattleHex::EDir & direction) const
 {
-	RETURN_IF_NOT_BATTLE(BattleHex::INVALID);
+	THROW_IF_NOT_BATTLE();
 	if (!attacker)
 		throw std::runtime_error("Undefined attacker in fromWhichHexAttack!");
 
 	if (!target.isValid() || direction == BattleHex::NONE)
 		return BattleHex::INVALID;
 
-	if(allowLongWeapon && attacker->hasBonusOfType(BonusType::LONG_WEAPON) && direction != BattleHex::TOP && direction != BattleHex::BOTTOM)
-	{
-		const auto longLine = getLongWeaponLineHexes(target, direction);
-		if(longLine)
-		{
-			const auto [middleHex, longAttackFrom] = *longLine;
-			if(attacker->coversPos(longAttackFrom) && isLongWeaponMiddleHexClear(*this, middleHex))
-				return attacker->getPosition();
-		}
-	}
-
 	bool isAttacker = attacker->unitSide() == BattleSide::ATTACKER;
 	if (attacker->doubleWide())
 	{
-		if(allowLongWeapon && attacker->hasBonusOfType(BonusType::LONG_WEAPON) && direction != BattleHex::TOP && direction != BattleHex::BOTTOM)
-		{
-			const auto longLine = getLongWeaponLineHexes(target, direction);
-			if(longLine)
-			{
-				const auto [middleHex, longAttackFrom] = *longLine;
-				if(isLongWeaponMiddleHexClear(*this, middleHex))
-				{
-					const auto availableHexes = battleGetAvailableHexes(attacker, false);
-					if(availableHexes.contains(longAttackFrom))
-						return longAttackFrom;
-				}
-			}
-		}
-
 		// We need to find position of right hex of double-hex creature (or left for defending side)
 		// | TOP_LEFT | TOP_RIGHT |  RIGHT  |BOTTOM_RIGHT|BOTTOM_LEFT|  LEFT   |  TOP   | BOTTOM
 		// |  o o -   |    - o o  |  - -    |   - -      |    - -    |    - -  |  o o   |   - -
@@ -757,35 +642,49 @@ BattleHex CBattleInfoCallback::fromWhichHexAttack(const battle::Unit * attacker,
 	if (direction == BattleHex::TOP || direction == BattleHex::BOTTOM)
 		return BattleHex::INVALID;
 
-	BattleHex adjacentAttackFrom = BattleHex::INVALID;
 	try
 	{
-		adjacentAttackFrom = target.cloneInDirection(direction, false);
+		return target.cloneInDirection(direction, false);
 	}
 	catch(const std::out_of_range &)
 	{
 		return BattleHex::INVALID;
 	}
+}
 
-	if(allowLongWeapon && attacker->hasBonusOfType(BonusType::LONG_WEAPON))
+BattleHex CBattleInfoCallback::findAttackPosition(const BattleHexArray & availableHexes, const battle::Unit * attacker, const BattleHex & target, const BattleHex::EDir & direction, bool longWeapon) const
+{
+	THROW_IF_NOT_BATTLE();
+
+	if(!longWeapon)
 	{
-		const auto longLine = getLongWeaponLineHexes(target, direction);
-		if(!longLine)
-			return adjacentAttackFrom;
-
-		const auto [middleHex, longAttackFrom] = *longLine;
-
-		if(isLongWeaponMiddleHexClear(*this, middleHex))
-		{
-			const auto availableHexes = battleGetAvailableHexes(attacker, false);
-			const bool longReachable = availableHexes.contains(longAttackFrom);
-
-			if(longReachable)
-				return longAttackFrom;
-		}
+		const BattleHex fromHex = fromWhichHexAttack(attacker, target, direction);
+		return battleCanAttackFromHex(availableHexes, attacker, target, fromHex) ? fromHex : BattleHex::INVALID;
 	}
 
-	return adjacentAttackFrom;
+	if(!target.isValid() || direction == BattleHex::NONE || direction == BattleHex::TOP || direction == BattleHex::BOTTOM || !attacker->hasBonusOfType(BonusType::LONG_WEAPON))
+		return BattleHex::INVALID;
+
+	const battle::Unit * defender = battleGetUnitByPos(target, true);
+	const auto longLine = getLongWeaponLineHexes(target, direction);
+	if(!defender || !longLine)
+		return BattleHex::INVALID;
+
+	// the attacker strikes with its front or, if two hexes wide, its back hex on the line; staying in place is preferred
+	const BattleHex lineHex = longLine->second;
+	std::vector<BattleHex> candidates = {attacker->getPosition(), lineHex};
+	if(attacker->doubleWide())
+		candidates.emplace_back(lineHex.toInt() + (attacker->unitSide() == BattleSide::ATTACKER ? 1 : -1));
+
+	for(const BattleHex & fromHex : candidates)
+	{
+		if(battleCanAttackFromHex(availableHexes, attacker, target, fromHex)
+			&& attacker->getHexes(fromHex).contains(lineHex)
+			&& isLongWeaponAttack(attacker, defender, fromHex))
+			return fromHex;
+	}
+
+	return BattleHex::INVALID;
 }
 
 BattleHex CBattleInfoCallback::toWhichHexMove(const battle::Unit * unit, const BattleHex & position) const
@@ -795,7 +694,7 @@ BattleHex CBattleInfoCallback::toWhichHexMove(const battle::Unit * unit, const B
 
 BattleHex CBattleInfoCallback::toWhichHexMove(const BattleHexArray & availableHexes, const battle::Unit * unit, const BattleHex & position) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 
 	if (!unit)
 		throw std::runtime_error("Undefined unit in toWhichHexMove!");
@@ -813,11 +712,6 @@ BattleHex CBattleInfoCallback::toWhichHexMove(const BattleHexArray & availableHe
 	return BattleHex::INVALID;
 }
 
-bool CBattleInfoCallback::battleCanAttackHex(const battle::Unit * attacker, const BattleHex & position) const
-{
-	return battleCanAttackHex(battleGetAvailableHexes(attacker, false), attacker, position);
-}
-
 bool CBattleInfoCallback::battleCanAttackHex(const BattleHexArray & availableHexes, const battle::Unit * attacker, const BattleHex & position) const
 {
 	for (auto direction = 0; direction < 8; direction++)
@@ -828,67 +722,55 @@ bool CBattleInfoCallback::battleCanAttackHex(const BattleHexArray & availableHex
 	return false;
 }
 
-bool CBattleInfoCallback::battleCanAttackHex(const battle::Unit * attacker, const BattleHex & position, const BattleHex::EDir & direction) const
+bool CBattleInfoCallback::battleCanAttackFromHex(const BattleHexArray & availableHexes, const battle::Unit * attacker, const BattleHex & position, const BattleHex & fromHex) const
 {
-	return battleCanAttackHex(battleGetAvailableHexes(attacker, false), attacker, position, direction);
+	THROW_IF_NOT_BATTLE();
+
+	//check if the attack is performed from an available hex
+	if (!fromHex.isValid() || !availableHexes.contains(fromHex))
+		return false;
+
+	//if the movement ends in an obstacle, check if the obstacle allows attacking from that position
+	if (attacker->getPosition() != fromHex)
+	{
+		if (!attacker->hasBonusOfType(BonusType::FLYING))
+		{
+			// a unit controlled by another player, including a hypnotized one, is judged by our own knowledge
+			const BattleSide perspective = battleDoWeKnowAbout(attacker->controllingSide()) ? attacker->controllingSide() : battleGetMySide();
+			const auto stoppers = getStoppers(perspective);
+			const bool oneHexMove = LIBRARY->engineSettings()->getBoolean(EGameSettings::COMBAT_ONE_HEX_TRIGGERS_OBSTACLES)
+				&& (fromHex == attacker->occupiedHex() || attacker->getPosition() == attacker->occupiedHex(fromHex));
+			// obstacles under the starting position do not stop the unit, matching server-side movement
+			auto stopsAt = [&](const BattleHex & hex)
+			{
+				return stoppers.contains(hex) && (oneHexMove || !attacker->coversPos(hex));
+			};
+
+			if (stopsAt(fromHex) || (attacker->doubleWide() && stopsAt(attacker->occupiedHex(fromHex))))
+				return false;
+		}
+		const battle::Unit * defender = battleGetUnitOrCorpseByPos(position); //Do not allow to target corpses when standing on them (a WALK_AND_SPELLCAST action)
+		if (defender && defender->isDead() && defender->coversPos(fromHex))
+			return false;
+	}
+
+	return true;
 }
 
 bool CBattleInfoCallback::battleCanAttackHex(const BattleHexArray & availableHexes, const battle::Unit * attacker, const BattleHex & position, const BattleHex::EDir & direction) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 
 	if (!attacker)
 		throw std::runtime_error("Undefined attacker in battleCanAttackHex!");
 
-	if (!position.isValid() || direction == BattleHex::NONE)
-		return false;
-
-	const auto canAttackFrom = [&](BattleHex fromHex)
-	{
-		//check if the attack is performed from an available hex
-		if (!fromHex.isValid() || !availableHexes.contains(fromHex))
-			return false;
-
-		//if the movement ends in an obstacle, check if the obstacle allows attacking from that position
-		if (attacker->getPosition() != fromHex)
-		{
-			for (const auto & obstacle : battleGetAllObstacles())
-			{
-				if (obstacle->getStoppingTile().contains(fromHex))
-					return false;
-				if (attacker->doubleWide() && obstacle->getStoppingTile().contains(attacker->occupiedHex(fromHex)))
-					return false;
-			}
-			const battle::Unit * defender = battleGetUnitByPos(position, false); //Do not allow to target corpses when standing on them (a WALK_AND_SPELLCAST action)
-			if (defender && defender->isDead() && defender->coversPos(fromHex))
-				return false;
-		}
-
-		return true;
-	};
-
-	BattleHex fromHex = fromWhichHexAttack(attacker, position, direction);
-	if (canAttackFrom(fromHex))
-		return true;
-
-	if(attacker->hasBonusOfType(BonusType::LONG_WEAPON) && direction != BattleHex::TOP && direction != BattleHex::BOTTOM)
-	{
-		const auto longLine = getLongWeaponLineHexes(position, direction);
-		if(!longLine)
-			return false;
-
-		const auto [middleHex, longAttackFrom] = *longLine;
-
-		if (isLongWeaponMiddleHexClear(*this, middleHex) && canAttackFrom(longAttackFrom))
-			return true;
-	}
-
-	return false;
+	return findAttackPosition(availableHexes, attacker, position, direction, false).isValid()
+		|| findAttackPosition(availableHexes, attacker, position, direction, true).isValid();
 }
 
 bool CBattleInfoCallback::battleCanAttackUnit(const battle::Unit * attacker, const battle::Unit * target) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 
 	if(battleTacticDist())
 		return false;
@@ -910,14 +792,14 @@ bool CBattleInfoCallback::battleCanAttackUnit(const battle::Unit * attacker, con
 
 bool CBattleInfoCallback::battleCanShoot(const battle::Unit * attacker) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 
 	if(battleTacticDist()) //no shooting during tactics
 		return false;
 
 	if (!attacker)
 		return false;
-	if (attacker->creatureIndex() == CreatureID::CATAPULT) //catapult cannot attack creatures
+	if (attacker->isCatapult()) //catapult cannot attack creatures
 		return false;
 
 	if (!attacker->canShoot())
@@ -928,7 +810,7 @@ bool CBattleInfoCallback::battleCanShoot(const battle::Unit * attacker) const
 
 bool CBattleInfoCallback::battleCanTargetEmptyHex(const battle::Unit * attacker) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 
 	if(!LIBRARY->engineSettings()->getBoolean(EGameSettings::COMBAT_AREA_SHOT_CAN_TARGET_EMPTY_HEX))
 		return false;
@@ -949,9 +831,47 @@ bool CBattleInfoCallback::battleCanTargetEmptyHex(const battle::Unit * attacker)
 	return false;
 }
 
-bool CBattleInfoCallback::isLongWeaponAttack(const battle::Unit * attacker, const battle::Unit * defender) const
+BattleHexArray CBattleInfoCallback::meleeAttackHexes(const battle::Unit * attacker, const battle::Unit * defender, const BattleHex & attackerPosition, const BattleHex & defenderPosition) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	BattleHexArray res;
+
+	BattleHex attackerPos = attackerPosition.isValid() ? attackerPosition : attacker->getPosition();
+	BattleHex defenderPos = defenderPosition.isValid() ? defenderPosition : defender->getPosition();
+
+	BattleHexArray defenderHexes = defender->getHexes(defenderPos);
+	BattleHexArray attackerHexes = attacker->getHexes(attackerPos);
+
+	for (BattleHex defenderHex : defenderHexes)
+	{
+		if (attackerHexes.contains(defenderHex))
+		{
+			logGlobal->debug("CBattleInfoCallback::meleeAttackHexes: defender and attacker positions overlap");
+			return res;
+		}
+	}
+
+	const BattleHexArray attackableHxs = attacker->getSurroundingHexes(attackerPos);
+
+	for (BattleHex defenderHex : defenderHexes)
+	{
+		if (attackableHxs.contains(defenderHex))
+			res.insert(defenderHex);
+	}
+
+	return res;
+}
+
+bool CBattleInfoCallback::isMeleeAttackPossible(const battle::Unit * attacker, const battle::Unit * defender, const BattleHex & attackerPos, const BattleHex & defenderPos) const
+{
+	if(defender->isInvincible())
+		return false;
+
+	return !meleeAttackHexes(attacker, defender, attackerPos, defenderPos).empty();
+}
+
+bool CBattleInfoCallback::isLongWeaponAttack(const battle::Unit * attacker, const battle::Unit * defender, const BattleHex & attackerPos) const
+{
+	THROW_IF_NOT_BATTLE();
 
 	if(!attacker)
 		throw std::runtime_error("Undefined attacker in isLongWeaponAttack!");
@@ -961,8 +881,10 @@ bool CBattleInfoCallback::isLongWeaponAttack(const battle::Unit * attacker, cons
 	if(!attacker->hasBonusOfType(BonusType::LONG_WEAPON))
 		return false;
 
-	if(CStack::isMeleeAttackPossible(attacker, defender))
+	if(isMeleeAttackPossible(attacker, defender, attackerPos))
 		return false;
+
+	const BattleHexArray attackerHexes = attacker->getHexes(attackerPos.isValid() ? attackerPos : attacker->getPosition());
 
 	for(const BattleHex & defenderHex : defender->getHexes())
 	{
@@ -973,7 +895,7 @@ bool CBattleInfoCallback::isLongWeaponAttack(const battle::Unit * attacker, cons
 				continue;
 
 			const auto [middleHex, attackerHex] = *longLine;
-			if(attacker->coversPos(attackerHex) && isLongWeaponMiddleHexClear(*this, middleHex))
+			if(attackerHexes.contains(attackerHex) && isLongWeaponMiddleHexClear(*this, middleHex))
 				return true;
 		}
 	}
@@ -983,7 +905,7 @@ bool CBattleInfoCallback::isLongWeaponAttack(const battle::Unit * attacker, cons
 
 bool CBattleInfoCallback::battleCanShoot(const battle::Unit * attacker, const BattleHex & dest) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 
 	if(!dest.isAvailable())
 		return false;
@@ -1008,6 +930,10 @@ bool CBattleInfoCallback::battleCanShoot(const battle::Unit * attacker, const Ba
 	{
 		if(battleCanShoot(attacker))
 		{
+			// e.g. Steel Elves - unit shoots freely while blocked, but adjacent units can only be attacked in melee
+			if(defender && !canShootAdjacentUnits(attacker) && isMeleeAttackPossible(attacker, defender))
+				return false;
+
 			auto limitedRangeBonus = attacker->getBonus(Selector::type()(BonusType::LIMITED_SHOOTING_RANGE));
 			if(limitedRangeBonus == nullptr)
 			{
@@ -1028,14 +954,38 @@ bool CBattleInfoCallback::battleCanShoot(const battle::Unit * attacker, const Ba
 
 DamageEstimation CBattleInfoCallback::calculateDmgRange(const BattleAttackInfo & info) const
 {
-	DamageCalculator calculator(*this, info);
 
-	return calculator.calculateDmgRange();
+	const auto * script = LIBRARY->scriptTypes()->getDamageCalculator();
+
+	// core declares one, and there is no rule for how much damage an attack deals without it
+	if(!script)
+		throw std::runtime_error("No damage calculator script is loaded!");
+
+	DamageAttackInfo payload;
+
+	payload.attacker = info.attacker;
+	payload.defender = info.defender;
+	// the script is told where the attack happens rather than left to work it out, so that an
+	// attack being weighed reads the same as one being dealt
+	payload.attackerHex = info.attackerPos.isValid() ? info.attackerPos : info.attacker->getPosition();
+	payload.defenderHex = info.defenderPos.isValid() ? info.defenderPos : info.defender->getPosition();
+	payload.chargeDistance = info.chargeDistance;
+	payload.shooting = info.shooting;
+	payload.luckyStrike = info.luckyStrike;
+	payload.unluckyStrike = info.unluckyStrike;
+	payload.deathBlow = info.deathBlow;
+	payload.doubleDamage = info.doubleDamage;
+	payload.attackFactorPerPoint = LIBRARY->engineSettings()->getDouble(EGameSettings::COMBAT_ATTACK_POINT_DAMAGE_FACTOR);
+	payload.attackFactorCap = LIBRARY->engineSettings()->getDouble(EGameSettings::COMBAT_ATTACK_POINT_DAMAGE_FACTOR_CAP);
+	payload.defenseFactorPerPoint = LIBRARY->engineSettings()->getDouble(EGameSettings::COMBAT_DEFENSE_POINT_DAMAGE_FACTOR);
+	payload.defenseFactorCap = LIBRARY->engineSettings()->getDouble(EGameSettings::COMBAT_DEFENSE_POINT_DAMAGE_FACTOR_CAP);
+
+	return script->calculate(*this, payload);
 }
 
 DamageEstimation CBattleInfoCallback::battleEstimateDamage(const battle::Unit * attacker, const battle::Unit * defender, const BattleHex & attackerPosition, DamageEstimation * retaliationDmg) const
 {
-	RETURN_IF_NOT_BATTLE({});
+	THROW_IF_NOT_BATTLE();
 	auto reachability = battleGetDistances(attacker, attacker->getPosition());
 	int movementRange = attackerPosition.isValid() ? reachability[attackerPosition.toInt()] : 0;
 	return battleEstimateDamage(attacker, defender, movementRange, retaliationDmg);
@@ -1043,7 +993,7 @@ DamageEstimation CBattleInfoCallback::battleEstimateDamage(const battle::Unit * 
 
 DamageEstimation CBattleInfoCallback::battleEstimateDamage(const battle::Unit * attacker, const battle::Unit * defender, int movementRange, DamageEstimation * retaliationDmg) const
 {
-	RETURN_IF_NOT_BATTLE({});
+	THROW_IF_NOT_BATTLE();
 	const bool shooting = battleCanShoot(attacker, defender->getPosition());
 	const BattleAttackInfo bai(attacker, defender, movementRange, shooting);
 	return battleEstimateDamage(bai, retaliationDmg);
@@ -1051,7 +1001,7 @@ DamageEstimation CBattleInfoCallback::battleEstimateDamage(const battle::Unit * 
 
 int64_t CBattleInfoCallback::getFirstAidHealValue(const CGHeroInstance * owner, const battle::Unit * target) const
 {
-	RETURN_IF_NOT_BATTLE(0);
+	THROW_IF_NOT_BATTLE();
 	if(!owner || !target)
 		return 0;
 
@@ -1069,11 +1019,11 @@ SpellEffectValUptr CBattleInfoCallback::getSpellEffectValue(
 	const CSpell * spell,
 	const spells::Caster * caster,
 	const spells::Mode spellMode,
-	const BattleHex & targetHex) const
+	const battle::Target & aim) const
 {
 	auto result = std::make_unique<spells::effects::SpellEffectValue>();
-	RETURN_IF_NOT_BATTLE(result);
-	if(!spell || !caster || !targetHex.isValid())
+	THROW_IF_NOT_BATTLE();
+	if(!spell || !caster || aim.empty())
 		return result;
 
 	spells::BattleCast params(this, caster, spellMode, spell);
@@ -1081,30 +1031,22 @@ SpellEffectValUptr CBattleInfoCallback::getSpellEffectValue(
 	if(!mech)
 		return result;
 
-	spells::Target aim;
-	aim.emplace_back(targetHex);
-	const battle::Unit * hoveredUnit = battleGetUnitByPos(targetHex, false);
-	if(hoveredUnit)
-		aim.emplace_back(spells::Destination(hoveredUnit));
-
 	const spells::Target spellTarget = mech->canonicalizeTarget(aim);
+	const battle::Unit * hoveredUnit = aim.back().unitValue;
 
 	mech->forEachEffect([&](const spells::effects::Effect &e){
-		if(const auto *ue = dynamic_cast<const spells::effects::UnitEffect*>(&e))
+		auto effTarget = e.transformTarget(mech.get(), aim, spellTarget);
+		// Cure-specific safety net: if empty, but hovering a healable friendly unit, evaluate just that unit
+		if(effTarget.empty() && hoveredUnit)
 		{
-			auto effTarget = ue->transformTarget(mech.get(), aim, spellTarget);
-			// Cure-specific safety net: if empty, but hovering a healable friendly unit, evaluate just that unit
-			if(effTarget.empty() && hoveredUnit)
-			{
-				spells::EffectTarget single;
-				single.emplace_back(spells::Destination(hoveredUnit));
-				*result += ue->getHealthChange(mech.get(), single);
-				return false;
-			}
-
-			if(!effTarget.empty())
-				*result += ue->getHealthChange(mech.get(), effTarget);
+			spells::Target single;
+			single.emplace_back(spells::Destination(hoveredUnit));
+			*result += e.getHealthChange(mech.get(), single);
+			return false;
 		}
+
+		if(!effTarget.empty())
+			*result += e.getHealthChange(mech.get(), effTarget);
 		return false; // continue iterating effects
 	});
 
@@ -1115,7 +1057,7 @@ DamageEstimation CBattleInfoCallback::estimateSpellLikeAttackDamage(const battle
 																	const CSpell * spell,
 																	const BattleHex & aimHex) const
 {
-	RETURN_IF_NOT_BATTLE({});
+	THROW_IF_NOT_BATTLE();
 	if(!spell || !shooter || !aimHex.isValid())
 		return {};
 
@@ -1149,7 +1091,7 @@ DamageEstimation CBattleInfoCallback::estimateSpellLikeAttackDamage(const battle
 
 DamageEstimation CBattleInfoCallback::battleEstimateDamage(const BattleAttackInfo & bai, DamageEstimation * retaliationDmg) const
 {
-	RETURN_IF_NOT_BATTLE({});
+	THROW_IF_NOT_BATTLE();
 
 	DamageEstimation ret = calculateDmgRange(bai);
 
@@ -1161,13 +1103,13 @@ DamageEstimation CBattleInfoCallback::battleEstimateDamage(const BattleAttackInf
 	if(bai.shooting) //FIXME: handle RANGED_RETALIATION
 		return ret;
 
-	if (!bai.defender->ableToRetaliate())	//FIXME: handle situation when NO_RETALIATION bonus is removed during attack
+	// attack removes UNTIL_BEING_ATTACKED bonuses, such as petrification, before retaliation is checked
+	if (!bai.defender->ableToRetaliateAfterBeingAttacked())
 		return ret;
 
-	if (bai.attacker->hasBonusOfType(BonusType::BLOCKS_RETALIATION) || bai.attacker->isInvincible() || isLongWeaponAttack(bai.attacker, bai.defender))
+	if (bai.attacker->hasBonusOfType(BonusType::BLOCKS_RETALIATION) || bai.attacker->isInvincible() || isLongWeaponAttack(bai.attacker, bai.defender, bai.attackerPos))
 		return ret;
 
-	//TODO: rewrite using boost::numeric::interval
 	//TODO: rewire once more using interval-based fuzzy arithmetic
 
 	const auto & estimateRetaliation = [&](int64_t damage)
@@ -1194,11 +1136,11 @@ DamageEstimation CBattleInfoCallback::battleEstimateDamage(const BattleAttackInf
 	return ret;
 }
 
-std::vector<std::shared_ptr<const CObstacleInstance>> CBattleInfoCallback::battleGetAllObstaclesOnPos(const BattleHex & tile, bool onlyBlocking) const
+std::vector<std::shared_ptr<const CObstacleInstance>> CBattleInfoCallback::battleGetAllObstaclesOnPos(const BattleHex & tile, bool onlyBlocking, std::optional<BattleSide> perspective) const
 {
 	auto obstacles = std::vector<std::shared_ptr<const CObstacleInstance>>();
-	RETURN_IF_NOT_BATTLE(obstacles);
-	for(auto & obs : battleGetAllObstacles())
+	THROW_IF_NOT_BATTLE();
+	for(auto & obs : battleGetAllObstacles(perspective))
 	{
 		if(obs->getBlockedTiles().contains(tile)
 				|| (!onlyBlocking && obs->getAffectedTiles().contains(tile)))
@@ -1212,7 +1154,7 @@ std::vector<std::shared_ptr<const CObstacleInstance>> CBattleInfoCallback::battl
 std::vector<std::shared_ptr<const CObstacleInstance>> CBattleInfoCallback::getAllAffectedObstaclesByStack(const battle::Unit * unit, const BattleHexArray & passed) const
 {
 	auto affectedObstacles = std::vector<std::shared_ptr<const CObstacleInstance>>();
-	RETURN_IF_NOT_BATTLE(affectedObstacles);
+	THROW_IF_NOT_BATTLE();
 	if(unit->alive())
 	{
 		if(!passed.contains(unit->getPosition()))
@@ -1259,14 +1201,18 @@ bool CBattleInfoCallback::handleObstacleTriggersForUnit(SpellCastEnvironment & s
 
 				BattleObstaclesChanged bocp;
 				bocp.battleID = getBattle()->getBattleID();
-				bocp.changes.emplace_back(spellObstacle.uniqueID, operation);
-				changedObstacle.toInfo(bocp.changes.back(), operation);
+				bocp.change = ObstacleChanges(spellObstacle.uniqueID, operation);
+				changedObstacle.toInfo(bocp.change, operation);
 				spellEnv.apply(bocp);
 			};
 			const auto side = unit.unitSide();
 			auto shouldReveal = !spellObstacle->hidden || !battleIsObstacleVisibleForSide(*obstacle, side);
-			const auto * hero = battleGetFightingHero(spellObstacle->casterSide);
-			auto caster = spells::ObstacleCasterProxy(getBattle()->getSidePlayer(spellObstacle->casterSide), hero, *spellObstacle);
+			// A neutral obstacle (casterSide == NONE) belongs to no side and must impede units of both sides;
+			// treat it as hostile to whichever unit triggered it so its effect still applies (and to avoid an invalid side lookup)
+			const bool neutralObstacle = spellObstacle->casterSide != BattleSide::ATTACKER && spellObstacle->casterSide != BattleSide::DEFENDER;
+			const auto casterSide = neutralObstacle ? otherSide(side) : spellObstacle->casterSide;
+			const auto * hero = neutralObstacle ? nullptr : battleGetFightingHero(casterSide);
+			auto caster = spells::ObstacleCasterProxy(getBattle()->getSidePlayer(casterSide), hero, *spellObstacle);
 
 			if(obstacle->triggersEffects() && obstacle->getTrigger().hasValue())
 			{
@@ -1289,7 +1235,7 @@ bool CBattleInfoCallback::handleObstacleTriggersForUnit(SpellCastEnvironment & s
 		if(!unit.alive())
 			return false;
 
-		if(obstacle->stopsMovement())
+		if(obstacle->stopsMovement() && !unit.hasBonusOfType(BonusType::FLYING))
 			movementStopped = true;
 	}
 
@@ -1415,7 +1361,7 @@ ReachabilityInfo CBattleInfoCallback::makeBFS(const AccessibilityInfo & accessib
 
 	std::array<bool, GameConstants::BFIELD_SIZE> accessibleCache{};
 	for(int hex = 0; hex < GameConstants::BFIELD_SIZE; hex++)
-		accessibleCache[hex] = accessibility.accessible(hex, params.doubleWide, params.side);
+		accessibleCache[hex] = accessibility.accessible(hex, params.doubleWide, params.side, params.canUseGate);
 
 	while(!hexq.empty()) //bfs loop
 	{
@@ -1471,7 +1417,7 @@ bool CBattleInfoCallback::isInObstacle(
 		{
 			if(occupiedHex == BattleHex::GATE_BRIDGE)
 			{
-				if(battleGetGateState() != EGateState::DESTROYED && params.side == BattleSide::ATTACKER)
+				if(battleGetGateState() != EGateState::DESTROYED && !params.canUseGate)
 					return true;
 			}
 			else
@@ -1485,7 +1431,7 @@ bool CBattleInfoCallback::isInObstacle(
 BattleHexArray CBattleInfoCallback::getStoppers(BattleSide whichSidePerspective) const
 {
 	BattleHexArray ret;
-	RETURN_IF_NOT_BATTLE(ret);
+	THROW_IF_NOT_BATTLE();
 
 	for(auto &oi : battleGetAllObstacles(whichSidePerspective))
 	{
@@ -1510,7 +1456,10 @@ BattleHex CBattleInfoCallback::getClosestHexToTargetInRange(const ReachabilityIn
 	if (unit.hasBonusOfType(BonusType::FLYING))
 	{
 		BattleHexArray reachableHexes = battleGetAvailableHexes(cache, &unit, false);
-		return boost::min_element(reachableHexes, [&targetHex](const BattleHex & lhs, const BattleHex & rhs)
+		if(reachableHexes.empty())
+			return BattleHex::INVALID;
+
+		return std::ranges::min_element(reachableHexes, [&targetHex](const BattleHex & lhs, const BattleHex & rhs)
 		{
 			return BattleHex::getDistance(lhs, targetHex) < BattleHex::getDistance(rhs, targetHex);
 		})[0];
@@ -1539,95 +1488,12 @@ BattleHex CBattleInfoCallback::getClosestHexToTargetInRange(const ReachabilityIn
 	});
 }
 
-ForcedAction CBattleInfoCallback::getBerserkForcedAction(const battle::Unit * berserker) const
+BattleHex CBattleInfoCallback::getAvailableHex(const Creature * creature, BattleSide side, BattleHex initialPos) const
 {
-	logGlobal->trace("Handle Berserk effect");
-	auto targets = battleGetUnitsIf([&berserker](const battle::Unit * u)
-	{
-		return u->isValidTarget(false) && u->unitId() != berserker->unitId();
-	});
-	auto cache = getReachability(berserker);
+	bool twoHex = creature->isDoubleWide();
 
-	if (battleCanShoot(berserker))
-	{
-		const auto target = boost::min_element(targets, [&berserker](const battle::Unit * lhs, const battle::Unit * rhs)
-		{
-			return BattleHex::getDistance(berserker->getPosition(), lhs->getPosition()) < BattleHex::getDistance(berserker->getPosition(), rhs->getPosition());
-		})[0];
-		ForcedAction result = {
-			EActionType::SHOOT,
-			berserker->getPosition(),
-			target
-		};
-		return result;
-	}
-	else
-	{
-		struct TargetData
-		{
-			const battle::Unit * target;
-			BattleHex closestAttackableHex;
-			uint32_t distance;
-		};
-
-		std::vector<TargetData> targetData;
-		targetData.reserve(targets.size());
-		for (const battle::Unit * uTarget : targets)
-		{
-			BattleHexArray attackableHexes = uTarget->getAttackableHexes(berserker);
-			auto closestAttackableHex = boost::min_element(attackableHexes, [&cache](const BattleHex & lhs, const BattleHex & rhs)
-			{
-				return cache.distances[lhs.toInt()] < cache.distances[rhs.toInt()];
-			})[0];
-			uint32_t distance = cache.distances[closestAttackableHex.toInt()];
-			TargetData temp = {uTarget, closestAttackableHex, distance};
-			targetData.push_back(temp);
-		}
-
-		auto closestUnit = boost::min_element(targetData, [](const TargetData & lhs, const TargetData & rhs)
-		{
-			return lhs.distance < rhs.distance;
-		})[0];
-
-		if (closestUnit.distance <= berserker->getMovementRange())
-		{
-			ForcedAction result = {
-				EActionType::WALK_AND_ATTACK,
-				closestUnit.closestAttackableHex,
-				closestUnit.target
-			};
-			return result;
-		}
-		else if (closestUnit.distance != ReachabilityInfo::INFINITE_DIST && berserker->getMovementRange() > 0)
-		{
-			BattleHex intermediaryHex = getClosestHexToTargetInRange(cache, *berserker, closestUnit.closestAttackableHex);
-
-			ForcedAction result = {
-				EActionType::WALK,
-				intermediaryHex,
-				closestUnit.target
-			};
-			return result;
-		}
-		else
-		{
-			logGlobal->trace("No target found or unit cannot move");
-			ForcedAction result = {
-				EActionType::NO_ACTION,
-				berserker->getPosition(),
-				nullptr
-			};
-			return result;
-		}
-	}
-}
-
-BattleHex CBattleInfoCallback::getAvailableHex(const CreatureID & creID, BattleSide side, int initialPos) const
-{
-	bool twoHex = LIBRARY->creatures()->getById(creID)->isDoubleWide();
-
-	int pos;
-	if (initialPos > -1)
+	BattleHex pos;
+	if (initialPos.isValid())
 		pos = initialPos;
 	else //summon elementals depending on player side
 	{
@@ -1641,7 +1507,7 @@ BattleHex CBattleInfoCallback::getAvailableHex(const CreatureID & creID, BattleS
 
 	BattleHexArray occupyable;
 	for(int i = 0; i < accessibility.size(); i++)
-		if(accessibility.accessible(i, twoHex, side))
+		if(accessibility.accessible(i, twoHex, side, side == BattleSide::DEFENDER))
 			occupyable.insert(i);
 
 	if(occupyable.empty())
@@ -1654,7 +1520,7 @@ BattleHex CBattleInfoCallback::getAvailableHex(const CreatureID & creID, BattleS
 
 si8 CBattleInfoCallback::battleGetTacticDist() const
 {
-	RETURN_IF_NOT_BATTLE(0);
+	THROW_IF_NOT_BATTLE();
 
 	//TODO get rid of this method
 	if(battleDoWeKnowAbout(battleGetTacticsSide()))
@@ -1665,7 +1531,7 @@ si8 CBattleInfoCallback::battleGetTacticDist() const
 
 bool CBattleInfoCallback::isInTacticRange(const BattleHex & dest) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 	auto side = battleGetTacticsSide();
 	auto dist = battleGetTacticDist();
 
@@ -1680,20 +1546,19 @@ bool CBattleInfoCallback::isInTacticRange(const BattleHex & dest) const
 
 ReachabilityInfo CBattleInfoCallback::getReachability(const battle::Unit * unit) const
 {
-	ReachabilityInfo::Parameters params(unit, unit->getPosition());
-
-	if(!battleDoWeKnowAbout(unit->unitSide()))
-	{
-		//Stack is held by enemy, we can't use his perspective to check for reachability.
-		// Happens ie. when hovering enemy stack for its range. The arg could be set properly, but it's easier to fix it here.
-		params.perspective = battleGetMySide();
-	}
-
-	return getReachability(params);
+	return getReachability(ReachabilityInfo::Parameters(unit, unit->getPosition()));
 }
 
 ReachabilityInfo CBattleInfoCallback::getReachability(const ReachabilityInfo::Parameters & params) const
 {
+	if(params.perspective != BattleSide::ALL_KNOWING && !battleDoWeKnowAbout(params.perspective))
+	{
+		// we can't see what the controller of an enemy unit knows, e.g. hidden obstacles, so our own knowledge is used instead
+		ReachabilityInfo::Parameters ownParams = params;
+		ownParams.perspective = battleGetMySide();
+		return getReachability(ownParams);
+	}
+
 	if(params.flying)
 		return getFlyingReachability(params);
 	else
@@ -1716,7 +1581,7 @@ ReachabilityInfo CBattleInfoCallback::getFlyingReachability(const ReachabilityIn
 
 	for(int i = 0; i < GameConstants::BFIELD_SIZE; i++)
 	{
-		if(ret.accessibility.accessible(i, params.doubleWide, params.side))
+		if(ret.accessibility.accessible(i, params.doubleWide, params.side, params.canUseGate))
 		{
 			ret.predecessors[i] = params.startPosition;
 			ret.distances[i] = BattleHex::getDistance(params.startPosition, i);
@@ -1753,7 +1618,7 @@ AttackableTiles CBattleInfoCallback::getPotentiallyAttackableHexes(
 {
 	//does not return hex attacked directly
 	AttackableTiles at;
-	RETURN_IF_NOT_BATTLE(at);
+	THROW_IF_NOT_BATTLE();
 
 	BattleHex attackOriginHex = (attackerPos.toInt() != BattleHex::INVALID) ? attackerPos : attacker->getPosition(); //real or hypothetical (cursor) position
 	
@@ -1839,7 +1704,7 @@ AttackableTiles CBattleInfoCallback::getPotentiallyShootableHexes(const battle::
 {
 	//does not return hex attacked directly
 	AttackableTiles at;
-	RETURN_IF_NOT_BATTLE(at);
+	THROW_IF_NOT_BATTLE();
 
 	if(attacker->hasBonusOfType(BonusType::SHOOTS_ALL_ADJACENT) && !attackerPos.getNeighbouringTiles().contains(destinationTile))
 	{
@@ -1859,7 +1724,7 @@ battle::Units CBattleInfoCallback::getAttackedBattleUnits(
 	BattleHex defenderPos) const
 {
 	battle::Units units;
-	RETURN_IF_NOT_BATTLE(units);
+	THROW_IF_NOT_BATTLE();
 
 	if(attackerPos == BattleHex::INVALID)
 		attackerPos = attacker->getPosition();
@@ -1874,14 +1739,15 @@ battle::Units CBattleInfoCallback::getAttackedBattleUnits(
 	else
 		at = getPotentiallyAttackableHexes(attacker, defender, destinationTile, attackerPos, defenderPos);
 
-	units = battleGetUnitsIf([=](const battle::Unit * unit)
+	units = battleGetUnitsIf([this, at, attacker](const battle::Unit * unit)
 	{
 		if (unit->isGhost() || !unit->alive() || unit->isInvincible())
 			return false;
 
 		for (const BattleHex & hex : unit->getHexes())
 		{
-			if (at.hostileCreaturePositions.contains(hex))
+			if(at.hostileCreaturePositions.contains(hex)
+				&& battleGetOwner(unit) != battleGetOwner(attacker))
 				return true;
 			if (at.friendlyCreaturePositions.contains(hex))
 				return true;
@@ -1892,10 +1758,10 @@ battle::Units CBattleInfoCallback::getAttackedBattleUnits(
 	return units;
 }
 
-std::pair<std::set<const CStack*>, bool> CBattleInfoCallback::getAttackedCreatures(const CStack* attacker, const BattleHex & destinationTile, bool rangedAttack, BattleHex attackerPos) const
+std::pair<battle::Units, bool> CBattleInfoCallback::getAttackedCreatures(const CStack* attacker, const BattleHex & destinationTile, bool rangedAttack, BattleHex attackerPos) const
 {
-	std::pair<std::set<const CStack*>, bool> attackedCres;
-	RETURN_IF_NOT_BATTLE(attackedCres);
+	std::pair<battle::Units, bool> attackedCres;
+	THROW_IF_NOT_BATTLE();
 
 	AttackableTiles at;
 	
@@ -1913,21 +1779,24 @@ std::pair<std::set<const CStack*>, bool> CBattleInfoCallback::getAttackedCreatur
 		}
 	}
 
+	// a double-wide unit is found through both of its hexes, so the same unit shows up twice
+	const auto & addOnce = [&attackedCres](const battle::Unit * unit)
+	{
+		if(!vstd::contains(attackedCres.first, unit))
+			attackedCres.first.push_back(unit);
+	};
+
 	for (const BattleHex & tile : at.hostileCreaturePositions) //all around & three-headed attack
 	{
 		const CStack * st = battleGetStackByPos(tile, true);
 		if(st && battleGetOwner(st) != battleGetOwner(attacker) && !st->isInvincible()) //only hostile stacks - does it work well with Berserk?
-		{
-			attackedCres.first.insert(st);
-		}
+			addOnce(st);
 	}
 	for (const BattleHex & tile : at.friendlyCreaturePositions)
 	{
 		const CStack * st = battleGetStackByPos(tile, true);
 		if(st && !st->isInvincible()) //friendly stacks can also be damaged by Dragon Breath
-		{
-			attackedCres.first.insert(st);
-		}
+			addOnce(st);
 	}
 
 	if (at.friendlyCreaturePositions.empty())
@@ -2006,18 +1875,18 @@ ReachabilityInfo::TDistances CBattleInfoCallback::battleGetDistances(const battl
 {
 	ReachabilityInfo::TDistances ret;
 	ret.fill(-1);
-	RETURN_IF_NOT_BATTLE(ret);
+	THROW_IF_NOT_BATTLE();
 
 	auto reachability = getReachability(unit);
 
-	boost::copy(reachability.distances, ret.begin());
+	std::ranges::copy(reachability.distances, ret.begin());
 
 	return ret;
 }
 
 bool CBattleInfoCallback::battleHasDistancePenalty(const IBonusBearer * shooter, const BattleHex & shooterPosition, const BattleHex & destHex) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 
 	const std::string cachingStrNoDistancePenalty = "type_NO_DISTANCE_PENALTY";
 	static const auto selectorNoDistancePenalty = Selector::type()(BonusType::NO_DISTANCE_PENALTY);
@@ -2065,26 +1934,26 @@ bool CBattleInfoCallback::isHexWithinSpecifiedRange(const BattleHex & attackerPo
 
 BattleHex CBattleInfoCallback::wallPartToBattleHex(EWallPart part) const
 {
-	RETURN_IF_NOT_BATTLE(BattleHex::INVALID);
+	THROW_IF_NOT_BATTLE();
 	return WallPartToHex(part);
 }
 
 EWallPart CBattleInfoCallback::battleHexToWallPart(const BattleHex & hex) const
 {
-	RETURN_IF_NOT_BATTLE(EWallPart::INVALID);
+	THROW_IF_NOT_BATTLE();
 	return hexToWallPart(hex);
 }
 
 bool CBattleInfoCallback::isWallPartPotentiallyAttackable(EWallPart wallPart) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 	return wallPart != EWallPart::INDESTRUCTIBLE_PART && wallPart != EWallPart::INDESTRUCTIBLE_PART_OF_GATE &&
 																	wallPart != EWallPart::INVALID;
 }
 
 bool CBattleInfoCallback::isWallPartAttackable(EWallPart wallPart) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 
 	if(isWallPartPotentiallyAttackable(wallPart))
 	{
@@ -2097,7 +1966,7 @@ bool CBattleInfoCallback::isWallPartAttackable(EWallPart wallPart) const
 BattleHexArray CBattleInfoCallback::getAttackableWallParts() const
 {
 	BattleHexArray attackableBattleHexes;
-	RETURN_IF_NOT_BATTLE(attackableBattleHexes);
+	THROW_IF_NOT_BATTLE();
 
 	for(const auto & wallPartPair : wallParts)
 	{
@@ -2110,7 +1979,7 @@ BattleHexArray CBattleInfoCallback::getAttackableWallParts() const
 
 int32_t CBattleInfoCallback::battleGetSpellCost(const spells::Spell * sp, const CGHeroInstance * caster) const
 {
-	RETURN_IF_NOT_BATTLE(-1);
+	THROW_IF_NOT_BATTLE();
 	//TODO should be replaced using bonus system facilities (propagation onto battle node)
 
 	int32_t ret = caster->getSpellCost(sp);
@@ -2120,16 +1989,13 @@ int32_t CBattleInfoCallback::battleGetSpellCost(const spells::Spell * sp, const 
 	int32_t manaReduction = 0;
 	int32_t manaIncrease = 0;
 
-	for(const auto * unit : battleAliveUnits())
+	// dead units still affect spell cost
+	for(const auto * unit : battleGetAllUnits())
 	{
-		if(unit->unitOwner() == caster->tempOwner && unit->hasBonusOfType(BonusType::CHANGES_SPELL_COST_FOR_ALLY))
-		{
+		if(unit->unitOwner() == caster->tempOwner)
 			vstd::amax(manaReduction, unit->valOfBonuses(BonusType::CHANGES_SPELL_COST_FOR_ALLY));
-		}
-		if(unit->unitOwner() != caster->tempOwner && unit->hasBonusOfType(BonusType::CHANGES_SPELL_COST_FOR_ENEMY))
-		{
+		else
 			vstd::amax(manaIncrease, unit->valOfBonuses(BonusType::CHANGES_SPELL_COST_FOR_ENEMY));
-		}
 	}
 
 	return std::max(0, ret - manaReduction + manaIncrease);
@@ -2142,12 +2008,12 @@ bool CBattleInfoCallback::battleHasShootingPenalty(const battle::Unit * shooter,
 
 bool CBattleInfoCallback::battleIsUnitBlocked(const battle::Unit * unit) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 
 	bool isBerserk = unit->hasBonusOfType(BonusType::ATTACKS_NEAREST_CREATURE);
 	for(const auto * adjacent : battleAdjacentUnits(unit))
 	{
-		if(adjacent->unitOwner() != unit->unitOwner() || isBerserk)
+		if(battleMatchOwner(unit, adjacent) || isBerserk)
 			return true;
 	}
 	return false;
@@ -2155,7 +2021,7 @@ bool CBattleInfoCallback::battleIsUnitBlocked(const battle::Unit * unit) const
 
 battle::Units CBattleInfoCallback::battleAdjacentUnits(const battle::Unit * unit) const
 {
-	RETURN_IF_NOT_BATTLE({});
+	THROW_IF_NOT_BATTLE();
 
 	const auto & hexes = unit->getSurroundingHexes();
 
@@ -2173,151 +2039,9 @@ battle::Units CBattleInfoCallback::battleAdjacentUnits(const battle::Unit * unit
 	return units;
 }
 
-SpellID CBattleInfoCallback::getRandomBeneficialSpell(vstd::RNG & rand, const battle::Unit * caster, const battle::Unit * subject) const
-{
-	RETURN_IF_NOT_BATTLE(SpellID::NONE);
-	//This is complete list. No spells from mods.
-	//todo: this should be Spellbook of caster Stack
-	static const std::set<SpellID> allPossibleSpells =
-	{
-		SpellID::AIR_SHIELD,
-		SpellID::ANTI_MAGIC,
-		SpellID::BLESS,
-		SpellID::BLOODLUST,
-		SpellID::COUNTERSTRIKE,
-		SpellID::CURE,
-		SpellID::FIRE_SHIELD,
-		SpellID::FORTUNE,
-		SpellID::HASTE,
-		SpellID::MAGIC_MIRROR,
-		SpellID::MIRTH,
-		SpellID::PRAYER,
-		SpellID::PRECISION,
-		SpellID::PROTECTION_FROM_AIR,
-		SpellID::PROTECTION_FROM_EARTH,
-		SpellID::PROTECTION_FROM_FIRE,
-		SpellID::PROTECTION_FROM_WATER,
-		SpellID::SHIELD,
-		SpellID::SLAYER,
-		SpellID::STONE_SKIN
-	};
-	std::vector<SpellID> beneficialSpells;
-
-	auto getAliveEnemy = [&](const std::function<bool(const CStack *)> & pred) -> const CStack *
-	{
-		auto stacks = battleGetStacksIf([&](const CStack * stack)
-		{
-			return pred(stack) && stack->unitOwner() != subject->unitOwner() && stack->isValidTarget(false);
-		});
-
-		if(stacks.empty())
-			return nullptr;
-		else
-			return stacks.front();
-	};
-
-	for(const SpellID& spellID : allPossibleSpells)
-	{
-		std::stringstream cachingStr;
-		cachingStr << "source_" << vstd::to_underlying(BonusSource::SPELL_EFFECT) << "id_" << spellID.num;
-
-		if(subject->hasBonus(Selector::source(BonusSource::SPELL_EFFECT, BonusSourceID(spellID)), cachingStr.str()))
-			continue;
-
-		auto spellPtr = spellID.toSpell();
-		spells::Target target;
-		target.emplace_back(subject);
-
-		spells::BattleCast cast(this, caster, spells::Mode::CREATURE_ACTIVE, spellPtr);
-
-		auto m = spellPtr->battleMechanics(&cast);
-		if (!m->canBeCastAt(target))
-			continue;
-
-		switch (spellID.toEnum())
-		{
-		case SpellID::SHIELD:
-		case SpellID::FIRE_SHIELD: // not if all enemy units are shooters
-		{
-			const auto * walker = getAliveEnemy([&](const CStack * stack) //look for enemy, non-shooting stack
-			{
-				return !stack->canShoot();
-			});
-
-			if(!walker)
-				continue;
-		}
-			break;
-		case SpellID::AIR_SHIELD: //only against active shooters
-		{
-			const auto * shooter = getAliveEnemy([&](const CStack * stack) //look for enemy, non-shooting stack
-			{
-				return stack->canShoot();
-			});
-			if(!shooter)
-				continue;
-		}
-			break;
-		case SpellID::ANTI_MAGIC:
-		case SpellID::MAGIC_MIRROR:
-		case SpellID::PROTECTION_FROM_AIR:
-		case SpellID::PROTECTION_FROM_EARTH:
-		case SpellID::PROTECTION_FROM_FIRE:
-		case SpellID::PROTECTION_FROM_WATER:
-		{
-			const BattleSide enemySide = otherSide(subject->unitSide());
-			//todo: only if enemy has spellbook
-			if (!battleHasHero(enemySide)) //only if there is enemy hero
-				continue;
-		}
-			break;
-		case SpellID::CURE: //only damaged units
-		{
-			//do not cast on affected by debuffs
-			if(subject->getFirstHPleft() == subject->getMaxHealth())
-				continue;
-		}
-			break;
-		case SpellID::BLOODLUST:
-		{
-			if(subject->canShoot()) //TODO: if can shoot - only if enemy units are adjacent
-				continue;
-		}
-			break;
-		case SpellID::PRECISION:
-		{
-			if(!subject->canShoot())
-				continue;
-		}
-			break;
-		case SpellID::SLAYER://only if monsters are present
-		{
-			const auto * kingMonster = getAliveEnemy([&](const CStack * stack) -> bool //look for enemy, non-shooting stack
-			{
-				return stack->hasBonusOfType(BonusType::KING);
-			});
-
-			if (!kingMonster)
-				continue;
-		}
-			break;
-		}
-		beneficialSpells.push_back(spellID);
-	}
-
-	if(!beneficialSpells.empty())
-	{
-		return *RandomGeneratorUtil::nextItem(beneficialSpells, rand);
-	}
-	else
-	{
-		return SpellID::NONE;
-	}
-}
-
 SpellID CBattleInfoCallback::getRandomCastedSpell(vstd::RNG & rand, const CStack * caster) const
 {
-	RETURN_IF_NOT_BATTLE(SpellID::NONE);
+	THROW_IF_NOT_BATTLE();
 
 	TConstBonusListPtr bl = caster->getBonusesOfType(BonusType::SPELLCASTER);
 
@@ -2346,7 +2070,7 @@ SpellID CBattleInfoCallback::getRandomCastedSpell(vstd::RNG & rand, const CStack
 
 int CBattleInfoCallback::battleGetSurrenderCost(const PlayerColor & Player) const
 {
-	RETURN_IF_NOT_BATTLE(-3);
+	THROW_IF_NOT_BATTLE();
 	if(!battleCanSurrender(Player))
 		return -1;
 
@@ -2359,6 +2083,11 @@ int CBattleInfoCallback::battleGetSurrenderCost(const PlayerColor & Player) cons
 
 	for(const auto * unit : battleAliveUnits(side))
 		ret += unit->getRawSurrenderCost();
+
+	//H3 - hero pays half of the recruit cost of his remaining army
+	double costDivisor = LIBRARY->engineSettings()->getDouble(EGameSettings::COMBAT_SURRENDER_COST_DIVISOR);
+	if(costDivisor > 0)
+		ret = static_cast<int>(ret / costDivisor);
 
 	if(const CGHeroInstance * h = battleGetFightingHero(side))
 		discount += h->valOfBonuses(BonusType::SURRENDER_DISCOUNT);
@@ -2407,6 +2136,9 @@ si8 CBattleInfoCallback::battleMaxSpellLevel(BattleSide side) const
 
 std::optional<BattleSide> CBattleInfoCallback::battleIsFinished() const
 {
+	if(!duringBattle())
+		throw std::logic_error("battleIsFinished called when no battle!");
+
 	auto units = battleGetUnitsIf([=](const battle::Unit * unit)
 	{
 		return unit->alive() && !unit->isTurret() && !unit->hasBonusOfType(BonusType::SIEGE_WEAPON);
@@ -2427,10 +2159,8 @@ std::optional<BattleSide> CBattleInfoCallback::battleIsFinished() const
 
 	for(auto & unit : units)
 	{
-		if(!unit->isClone() && !unit->acquireState()->summoned && !dynamic_cast <const CCommanderInstance *>(unit))
-		{
+		if(isPermanentUnit(*unit))
 			hasUnit.at(unit->unitSide()) = true;
-		}
 	}
 
 	if(!hasUnit[BattleSide::ATTACKER] && !hasUnit[BattleSide::DEFENDER])
@@ -2441,4 +2171,23 @@ std::optional<BattleSide> CBattleInfoCallback::battleIsFinished() const
 		return BattleSide::DEFENDER;
 }
 
-VCMI_LIB_NAMESPACE_END
+bool CBattleInfoCallback::battleHasPermanentUnits(BattleSide side) const
+{
+	THROW_IF_NOT_BATTLE();
+
+	return !battleGetUnitsIf([side](const battle::Unit * unit)
+	{
+		return unit->unitSide() == side && unit->alive() && !unit->isTurret() && !unit->hasBonusOfType(BonusType::SIEGE_WEAPON) && isPermanentUnit(*unit);
+	}).empty();
+}
+
+bool CBattleInfoCallback::isPermanentUnit(const battle::Unit & unit)
+{
+	// summoned units and clones disappear with the battle
+	return !unit.isClone() && !unit.acquireState()->summoned;
+}
+
+const scripting::Pool & CBattleInfoCallback::getScriptContextPool() const
+{
+	return getBattle()->getScriptContextPool();
+}

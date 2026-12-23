@@ -18,14 +18,16 @@
 #include <QListWidget>
 
 // list of language names, for generation of translations. Do not use directly, use Languages namespace instead
-static const std::array<std::string, 27> languageTranslatedNamesGenerator = {
+static const std::array<std::string, 30> languageTranslatedNamesGenerator = {
 	{
 		QT_TRANSLATE_NOOP("Language", "Belarusian"),
 		QT_TRANSLATE_NOOP("Language", "Bulgarian"),
 		QT_TRANSLATE_NOOP("Language", "Czech"),
-		QT_TRANSLATE_NOOP("Language", "Chinese"),
+		QT_TRANSLATE_NOOP("Language", "Simplified Chinese"),
+		QT_TRANSLATE_NOOP("Language", "Traditional Chinese"),
 		QT_TRANSLATE_NOOP("Language", "Dutch"),
 		QT_TRANSLATE_NOOP("Language", "English"),
+		QT_TRANSLATE_NOOP("Language", "Faroese"),
 		QT_TRANSLATE_NOOP("Language", "Filipino"),
 		QT_TRANSLATE_NOOP("Language", "Finnish"),
 		QT_TRANSLATE_NOOP("Language", "French"),
@@ -36,6 +38,7 @@ static const std::array<std::string, 27> languageTranslatedNamesGenerator = {
 		QT_TRANSLATE_NOOP("Language", "Japanese"),
 		QT_TRANSLATE_NOOP("Language", "Korean"),
 		QT_TRANSLATE_NOOP("Language", "Latvian"),
+		QT_TRANSLATE_NOOP("Language", "Lithuanian"),
 		QT_TRANSLATE_NOOP("Language", "Norwegian"),
 		QT_TRANSLATE_NOOP("Language", "Polish"),
 		QT_TRANSLATE_NOOP("Language", "Portuguese"),

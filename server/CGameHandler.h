@@ -13,13 +13,10 @@
 
 #include "../lib/callback/IGameEventCallback.h"
 #include "../lib/LoadProgress.h"
-#include "../lib/ScriptHandler.h"
 #include "../lib/gameState/GameStatistics.h"
 #include "../lib/networkPacks/PacksForServer.h"
 #include "../lib/serializer/GameConnectionID.h"
 #include "../lib/serializer/PlayerConnectionID.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 struct SideInBattle;
 class IMarket;
@@ -35,18 +32,12 @@ struct StartInfo;
 struct TerrainTile;
 struct CPackForServer;
 struct NewTurn;
+struct HeroLevelUp;
+struct CommanderLevelUp;
+struct CArtifactOperationPack;
 struct CGarrisonOperationPack;
 struct SetResources;
 struct NewStructures;
-
-#if SCRIPTING_ENABLED
-namespace scripting
-{
-	class PoolImpl;
-}
-#endif
-
-VCMI_LIB_NAMESPACE_END
 
 class HeroPoolProcessor;
 class CVCMIServer;
@@ -55,10 +46,17 @@ class PlayerMessageProcessor;
 class BattleProcessor;
 class TurnOrderProcessor;
 class TurnTimerHandler;
-class QueriesProcessor;
-class CObjectVisitQuery;
+class ActivityProcessor;
+class MapObjectVisitActivity;
 class NewTurnProcessor;
 class IGameServer;
+
+namespace scripting
+{
+class MapEventDispatcher;
+}
+
+struct SerializedSave;
 
 class CGameHandler : public Environment, public IGameEventCallback
 {
@@ -67,7 +65,7 @@ class CGameHandler : public Environment, public IGameEventCallback
 public:
 	std::unique_ptr<HeroPoolProcessor> heroPool;
 	std::unique_ptr<BattleProcessor> battles;
-	std::unique_ptr<QueriesProcessor> queries;
+	std::unique_ptr<ActivityProcessor> activities;
 	std::unique_ptr<TurnOrderProcessor> turnOrder;
 	std::unique_ptr<TurnTimerHandler> turnTimerHandler;
 	std::unique_ptr<NewTurnProcessor> newTurnProcessor;
@@ -83,21 +81,23 @@ public:
 
 	std::unique_ptr<PlayerMessageProcessor> playerMessages;
 
-	//queries stuff
-	QueryID QID;
+	//activities stuff
+	QuestionID questionCounter; ///< id of the last question asked
+	uint32_t activityTraceCounter = 0; ///< numbers activities in logs, not serialized
 
-	std::set<PlayerColor> uiReadyForDialogs;
 
 	const Services * services() const override;
 	const BattleCb * battle(const BattleID & battleID) const override;
 	const GameCb * game() const override;
-	vstd::CLoggerBase * logger() const override;
-	events::EventBus * eventBus() const override;
 	IGameServer & gameServer() const;
 	ServerCallback * spellcastEnvironment() const;
 
-	bool isBlockedByQueries(const CPackForServer *pack, PlayerColor player);
-	bool isAllowedExchange(ObjectInstanceID id1, ObjectInstanceID id2);
+	bool isBlockedByActivities(const CPackForServer *pack, PlayerColor player);
+	bool isAllowedExchange(PlayerColor player, ObjectInstanceID id1, ObjectInstanceID id2);
+	/// Whether the army is one of the two armies of the garrison window the player has open
+	bool isInGarrisonDialog(PlayerColor player, ObjectInstanceID army);
+	/// Whether the player may remove units from the army: own armies, or armies without owner shown in the player's garrison window. Does not check CArmedInstance::isLocked
+	bool canTakeTroopsFrom(PlayerColor player, const CArmedInstance * army);
 	void giveSpells(const CGTownInstance *t, const CGHeroInstance *h);
 
 	IGameInfoCallback & gameInfo();
@@ -120,17 +120,31 @@ public:
 	//do sth
 	void changeSpells(const CGHeroInstance * hero, bool give, const std::set<SpellID> &spells) override;
 	void setResearchedSpells(const CGTownInstance * town, int level, const std::vector<SpellID> & spells, bool accepted) override;
+	void buildStructureForced(ObjectInstanceID townID, BuildingID building) override;
 	bool removeObject(const CGObjectInstance * obj, const PlayerColor & initiator) override;
+	void addQuest(const PlayerColor & player, const QuestInfo & quest) override;
+	void setQuestHint(ObjectInstanceID obj, const MetaString & hint, const std::vector<Component> & components) override;
+	void disableMapEvent(ObjectInstanceID town, const std::string & scriptHandler) override;
 	void setOwner(const CGObjectInstance * obj, PlayerColor owner) override;
 	void giveExperience(const CGHeroInstance * hero, TExpType val) override;
+	void giveExperienceWithoutLevelUp(const CGHeroInstance * hero, TExpType val);
 	void giveStackExperience(const CArmedInstance * army, TExpType val);
 	void changePrimSkill(const CGHeroInstance * hero, PrimarySkill which, si64 val, ChangeValueMode mode) override;
 	void changeSecSkill(const CGHeroInstance * hero, SecondarySkill which, int val, ChangeValueMode mode) override;
 
-	void showBlockingDialog(const IObjectInterface * caller, BlockingDialog *iw) override;
+	void showBlockingDialog(BlockingDialog *iw) override;
+	void setVisitState(const CGHeroInstance * hero, const JsonNode & state) override;
+	void showScriptDialog(BlockingDialog *iw) override;
 	void showTeleportDialog(TeleportDialog *iw) override;
-	void showGarrisonDialog(ObjectInstanceID upobj, ObjectInstanceID hid, bool removableUnits, const MetaString & customTitle) override;
-	void showObjectWindow(const CGObjectInstance * object, EOpenWindowMode window, const CGHeroInstance * visitor, bool addQuery) override;
+	void showGarrisonDialog(ObjectInstanceID upobj, ObjectInstanceID hid, const MetaString & customTitle) override;
+	void showObjectWindow(const CGObjectInstance * object, EOpenWindowMode window, const CGHeroInstance * visitor, bool addActivity) override;
+
+	/// Runs a converted map event handler under a LuaScriptActivity, so that blocking script
+	/// actions can pause and later resume it. `dispatch` calls the dispatcher entry point and
+	/// returns its coroutine handle, empty if the handler finished without pausing.
+	void runScriptedEvent(scripting::MapEventDispatcher & dispatcher, PlayerColor player, ObjectInstanceID visitingHero,
+		const std::function<std::optional<int>(scripting::MapEventDispatcher &)> & dispatch);
+	void setScriptVariable(const std::string & scope, const std::string & name, const JsonNode & value) override;
 	void giveResource(PlayerColor player, GameResID which, int val) override;
 	void giveResources(PlayerColor player, const ResourceSet & resources) override;
 
@@ -147,6 +161,7 @@ public:
 	bool moveStack(const StackLocation &src, const StackLocation &dst, TQuantity count = -1) override;
 
 	void removeAfterVisit(const ObjectInstanceID & id) override;
+	bool isObjectBeingVisited(const ObjectInstanceID & id) const override;
 
 	bool giveHeroNewArtifact(const CGHeroInstance * h, const CArtifact * artType, const SpellID & spellId, const ArtifactPosition & pos);
 	bool giveHeroNewArtifact(const CGHeroInstance * h, const ArtifactID & artId, const ArtifactPosition & pos) override;
@@ -165,7 +180,7 @@ public:
 	void stopHeroVisitCastle(const CGTownInstance * obj, const CGHeroInstance * hero) override;
 	void startBattle(const CArmedInstance *army1, const CArmedInstance *army2, int3 tile, const CGHeroInstance *hero1, const CGHeroInstance *hero2, const BattleLayout & layout, const CGTownInstance *town) override; //use hero=nullptr for no hero
 	void startBattle(const CArmedInstance *army1, const CArmedInstance *army2) override; //if any of armies is hero, hero will be used, visitable tile of second obj is place of battle
-	bool moveHero(ObjectInstanceID hid, int3 dst, EMovementMode movementMode, bool transit = false, PlayerColor asker = PlayerColor::NEUTRAL) override;
+	bool moveHero(ObjectInstanceID hid, int3 dst, EMovementMode movementMode, bool transit = false, PlayerColor asker = PlayerColor::NEUTRAL, const EPathfindingLayer & layer = EPathfindingLayer::AUTO) override;
 	void giveHeroBonus(GiveBonus * bonus) override;
 	void setMovePoints(SetMovePoints * smp) override;
 	void setMovePoints(ObjectInstanceID hid, int val) override;
@@ -182,8 +197,6 @@ public:
 
 	/// Returns hero that is currently visiting this object, or nullptr if no visit is active
 	const CGHeroInstance * getVisitingHero(const CGObjectInstance *obj);
-	const CGObjectInstance * getVisitingObject(const CGHeroInstance *hero);
-	bool isVisitCoveredByAnotherQuery(const CGObjectInstance *obj, const CGHeroInstance *hero) override;
 	void setObjPropertyValue(ObjectInstanceID objid, ObjProperty prop, int32_t value) override;
 	void setObjPropertyID(ObjectInstanceID objid, ObjProperty prop, ObjPropertyID identifier) override;
 	void setRewardableObjectConfiguration(ObjectInstanceID objid, const Rewardable::Configuration & configuration) override;
@@ -197,10 +210,17 @@ public:
 	bool teleportHero(ObjectInstanceID hid, ObjectInstanceID dstid, ui8 source, PlayerColor asker = PlayerColor::NEUTRAL);
 	void visitCastleObjects(const CGTownInstance * obj, const CGHeroInstance * hero) override;
 	void visitCastleObjects(const CGTownInstance * obj, const std::vector<const CGHeroInstance * > & visitors);
-	void levelUpHero(const CGHeroInstance * hero, SecondarySkill skill);//handle client respond and send one more request if needed
-	void levelUpHero(const CGHeroInstance * hero);//initial call - check if hero have remaining levelups & handle them
-	void levelUpCommander (const CCommanderInstance * c, int skill); //secondary skill 1 to 6, special skill : skill - 100
-	void levelUpCommander (const CCommanderInstance * c);
+	/// Grants every pending level without asking. For heroes that have no player to ask.
+	void levelUpHeroAutomatically(const CGHeroInstance * hero);
+	void levelUpCommanderAutomatically(const CCommanderInstance * c);
+
+	/// Rolls the skills offered by one level and applies the level itself, without asking.
+	HeroLevelUp rollHeroLevelUp(const CGHeroInstance * hero);
+	CommanderLevelUp rollCommanderLevelUp(const CCommanderInstance * c);
+
+	/// Grants the skill chosen for one level, without continuing to the next level.
+	void applyHeroLevelUp(const CGHeroInstance * hero, SecondarySkill skill);
+	void applyCommanderLevelUp (const CCommanderInstance * c, int skill); //secondary skill 1 to 6, special skill : skill - 100
 
 	void expGiven(const CGHeroInstance *hero); //triggers needed level-ups, handles also commander of this hero
 	//////////////////////////////////////////////////////////////////////////
@@ -211,7 +231,7 @@ public:
 	bool hasPlayerAt(PlayerColor player, GameConnectionID connectionId) const;
 	bool hasBothPlayersAtSameConnection(PlayerColor left, PlayerColor right) const;
 
-	bool queryReply( QueryID qid, std::optional<int32_t> reply, PlayerColor player );
+	bool answerQuestion( QuestionID questionID, std::optional<int32_t> reply, PlayerColor player );
 	bool buildBoat( ObjectInstanceID objid, PlayerColor player );
 	bool setFormation( ObjectInstanceID hid, EArmyFormation formation );
 	bool setTactics( ObjectInstanceID hid, bool enabled );
@@ -232,7 +252,7 @@ public:
 	bool upgradeCreature( ObjectInstanceID objid, SlotID pos, CreatureID upgID );
 	bool recruitCreatures(ObjectInstanceID objid, ObjectInstanceID dst, CreatureID crid, int32_t cram, int32_t level, PlayerColor player);
 	bool buildStructure(ObjectInstanceID tid, BuildingID bid, bool force=false);//force - for events: no cost, no checkings
-	bool visitTownBuilding(ObjectInstanceID tid, BuildingID bid);
+	bool visitTownBuilding(ObjectInstanceID tid, BuildingID bid, PlayerColor player);
 	bool razeStructure(ObjectInstanceID tid, BuildingID bid);
 	bool spellResearch(ObjectInstanceID tid, SpellID spellAtSlot, bool accepted);
 	bool disbandCreature( ObjectInstanceID id, SlotID pos );
@@ -242,14 +262,13 @@ public:
 	bool bulkMergeStacks(SlotID slotSrc, ObjectInstanceID srcOwner);
 	bool bulkSplitAndRebalanceStack(SlotID slotSrc, ObjectInstanceID srcOwner);
 	bool responseStatistic(PlayerColor player);
-	void save(const std::string &fname, PlayerColor playerToNotifyOnSuccess);
+	void save(const std::string &fname, PlayerColor playerToNotifyOnSuccess, int autosaveCountLimit = 0);
 	void load(const StartInfo &info);
 
-	void onPlayerTurnStarted(PlayerColor which);
 	void onPlayerTurnEnded(PlayerColor which);
-	void onAdvInterfaceReady(PlayerColor player);
 	void onNewTurn();
 	void addStatistics(StatisticDataSet &stat) const;
+	void sendQuestionResolved(QuestionID questionID);
 
 	bool complain(const std::string &problem); //sends message to all clients, prints on the logs and return true
 	void objectVisited( const CGObjectInstance * obj, const CGHeroInstance * h );
@@ -259,7 +278,7 @@ public:
 
 	template <typename Handler> void serialize(Handler &h)
 	{
-		h & QID;
+		h & questionCounter;
 		h & *randomizer;
 		h & *battles;
 		h & *heroPool;
@@ -267,23 +286,14 @@ public:
 		h & *turnOrder;
 		h & *turnTimerHandler;
 
-		if (h.hasFeature(Handler::Version::SERVER_STATISTICS))
-		{
-			h & *statistics;
-		}
-
-
-#if SCRIPTING_ENABLED
-		JsonNode scriptsState;
-		if(h.saving)
-			serverScripts->serializeState(h.saving, scriptsState);
-		h & scriptsState;
-		if(!h.saving)
-			serverScripts->serializeState(h.saving, scriptsState);
-#endif
+		h & *statistics;
 	}
 
+	/// applies replay recording options of this game to the log kept inside the gamestate
+	void configureReplayLog(bool gameIsNew);
+
 	void sendAndApply(CPackForClient & pack) override;
+	void sendAndApply(CArtifactOperationPack & pack);
 	void sendAndApply(CGarrisonOperationPack & pack);
 	void sendAndApply(SetResources & pack);
 	void sendAndApply(NewStructures & pack);
@@ -293,8 +303,12 @@ public:
 	[[noreturn]] void throwNotAllowedAction(GameConnectionID connectionID);
 	/// Throws if player stated in pack is not making turn right now
 	void throwIfPlayerNotActive(GameConnectionID connectionID, const CPackForServer * pack);
+	/// Throws unless the player may move creatures or artifacts between these armies, or within one if both are the same
+	void throwIfCanNotTrade(GameConnectionID connectionID, const CPackForServer * pack, ObjectInstanceID id1, ObjectInstanceID id2);
 	/// Throws if object is not owned by pack sender
 	void throwIfWrongOwner(GameConnectionID connectionID, const CPackForServer * pack, ObjectInstanceID id);
+	/// Throws if pack sender may not remove units from this army
+	void throwIfCanNotTakeTroops(GameConnectionID connectionID, const CPackForServer * pack, ObjectInstanceID id);
 	/// Throws if player is not present on connection of this pack
 	void throwIfWrongPlayer(GameConnectionID connectionID, const CPackForServer * pack, PlayerColor player);
 	void throwIfWrongPlayer(GameConnectionID connectionID, const CPackForServer * pack);
@@ -311,28 +325,35 @@ public:
 	void checkVictoryLossConditionsForPlayer(PlayerColor player);
 	void checkVictoryLossConditions(const std::set<PlayerColor> & playerColors);
 	void checkVictoryLossConditionsForAll();
+	/// Returns true if no player is still in game, and shuts the server down unless a human won
+	bool checkNoPlayersLeftInGame();
 
 	vstd::RNG & getRandomGenerator() override;
 
-//#if SCRIPTING_ENABLED
-//	scripting::Pool * getGlobalContextPool() const override;
-//	scripting::Pool * getContextPool() const override;
-//#endif
-
 	friend class CVCMIServer;
 private:
-	std::unique_ptr<events::EventBus> serverEventBus;
-#if SCRIPTING_ENABLED
-	std::shared_ptr<scripting::PoolImpl> serverScripts;
-#endif
-
-	void reinitScripting();
-
 	void getVictoryLossMessage(PlayerColor player, const EVictoryLossCheckResult & victoryLossCheckResult, InfoWindow & out) const;
+	/// Returns army of the object, throws if the object does not exist or has no army
+	const CArmedInstance * getArmyOrThrow(ObjectInstanceID id, const std::string & context);
+	/// Gives the war machine to the hero, replacing the artifact in CGHeroInstance::getWarMachineSlot if needed
+	bool giveHeroWarMachine(const CGHeroInstance * hero, const ArtifactID & warMachine);
+
+	/// Serializes the game right away, compresses and writes it on another thread
+	void startBackgroundSave(const std::string & fname);
+	/// Waits until the save in progress is written, if any
+	void waitForBackgroundSave();
+	/// Serializes the game into chunks of a saved game that are not compressed yet
+	std::unique_ptr<SerializedSave> serializeSave(const std::string & filename);
+	/// Bookkeeping that follows writing of a save, must be done on the thread that runs the game
+	void finishSave(const SerializedSave & data, int autosaveCountLimit) const;
+
+	/// Save that is being compressed and written by another thread
+	std::future<std::unique_ptr<SerializedSave>> backgroundSave;
 
 	const std::string complainNoCreatures;
 	const std::string complainNotEnoughCreatures;
 	const std::string complainInvalidSlot;
+	const std::string complainNotRemovable;
 };
 
 class ExceptionNotAllowedAction : public std::exception

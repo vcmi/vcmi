@@ -11,10 +11,8 @@
 
 #include "../gui/CIntObject.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
 struct ObjectPosInfo;
 class CGObjectInstance;
-VCMI_LIB_NAMESPACE_END
 
 class Canvas;
 class MapViewActions;
@@ -32,12 +30,19 @@ protected:
 
 	std::shared_ptr<MapViewModel> createModel(const Point & dimensions) const;
 
+	/// Only the adventure map owns a layer - the puzzle map draws into its window's target
+	const bool gpuLayerEligible;
+
 	void render(Canvas & target, bool fullUpdate);
+
+	/// Draws the map into the GPU layer instead of into the screen surface
+	void renderGpu(bool fullUpdate);
 
 public:
 	bool needFullUpdate;
 
-	BasicMapView(const Point & offset, const Point & dimensions);
+	BasicMapView(const Point & offset, const Point & dimensions, bool useGpuLayer);
+	BasicMapView(const Point & offset, const Point & dimensions, const BasicMapView & previous);
 	~BasicMapView() override;
 
 	void tick(uint32_t msPassed) override;
@@ -66,6 +71,8 @@ public:
 	void show(Canvas & to) override;
 
 	MapView(const Point & offset, const Point & dimensions);
+	MapView(const Point & offset, const Point & dimensions, const MapView & previous);
+	int getMapLevel() const;
 
 	/// Moves current view to another level, preserving position
 	void onMapLevelSwitched();
@@ -93,6 +100,9 @@ public:
 
 	/// Switches view from View World mode back to standard view
 	void onViewMapActivated();
+
+	/// Saves every level of the whole map, fog included but without the hero path and debug overlays, and reports the files in chat
+	void exportScreenshot();
 };
 
 /// Main class that represents map view for puzzle map

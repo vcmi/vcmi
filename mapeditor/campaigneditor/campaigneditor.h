@@ -15,9 +15,10 @@
 #include "../StdInc.h"
 #include "../../lib/constants/EntityIdentifiers.h"
 
-class CampaignState;
+class Campaign;
 class CMap;
 class EditorCallback;
+
 
 namespace Ui {
 class CampaignEditor;
@@ -28,14 +29,14 @@ class CampaignEditor : public QWidget
 	Q_OBJECT
 
 public:
-	explicit CampaignEditor(EditorCallback * cb);
+	explicit CampaignEditor(EditorCallback * cb, QWidget * parent = nullptr);
 	~CampaignEditor();
 
 	void redraw();
 
 	static void showCampaignEditor(QWidget *parent, EditorCallback * cb);
 	static void showCampaignEditor(QWidget *parent, const QString &campaignFile, EditorCallback * cb);
-	static std::unique_ptr<CMap> tryToOpenMap(QWidget* parent, std::shared_ptr<CampaignState> state, CampaignScenarioID scenario, EditorCallback * cb);
+	static std::unique_ptr<CMap> tryToOpenMap(QWidget* parent, std::shared_ptr<Campaign> state, CampaignScenarioID scenario, EditorCallback * cb);
 
 private slots:
 	void on_actionOpen_triggered();
@@ -45,7 +46,8 @@ private slots:
 	void on_actionSave_triggered();
 	void on_actionCampaignProperties_triggered();
 	void on_actionScenarioProperties_triggered();
-	
+    void on_actionExit_triggered();
+
 private:
 	bool getAnswerAboutUnsavedChanges();
 	void setTitle();
@@ -53,8 +55,11 @@ private:
 	bool validate();
 	void saveCampaign();
 	void loadCampaignFile(const QString & filenameSelect);
+	/// Swaps in the campaign being edited, keeping its texts installed in the editor translator
+	void setCampaign(std::shared_ptr<Campaign> newState);
 
 	void closeEvent(QCloseEvent *event) override;
+	void changeEvent(QEvent *event) override;
 	void dragEnterEvent(QDragEnterEvent *event) override;
 	void dropEvent(QDropEvent *event) override;
 
@@ -65,6 +70,6 @@ private:
 	QString filename;
 	bool unsaved = false;
 	CampaignScenarioID selectedScenario;
-	std::shared_ptr<CampaignState> campaignState;
+	std::shared_ptr<Campaign> campaign;
 	EditorCallback * cb;
 };

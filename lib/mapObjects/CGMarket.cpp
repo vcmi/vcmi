@@ -27,8 +27,6 @@
 #include "../networkPacks/PacksForClient.h"
 #include "../texts/TextIdentifier.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 ObjectInstanceID CGMarket::getObjInstanceID() const
 {
 	return id;
@@ -36,7 +34,7 @@ ObjectInstanceID CGMarket::getObjInstanceID() const
 
 void CGMarket::initObj(IGameRandomizer & gameRandomizer)
 {
-	getObjectHandler()->configureObject(this, gameRandomizer);
+	getObjectHandler().configureObject(this, gameRandomizer);
 }
 
 void CGMarket::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
@@ -44,25 +42,27 @@ void CGMarket::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance
 	gameEvents.showObjectWindow(this, EOpenWindowMode::MARKET_WINDOW, h, true);
 }
 
-std::string CGMarket::getPopupText(PlayerColor player) const
+MetaString CGMarket::getPopupText(PlayerColor player) const
 {
-	if (!getMarketHandler()->hasDescription())
+	const auto handler = getMarketHandler();
+	if (!handler || !handler->hasDescription())
 		return getHoverText(player);
 
 	MetaString message = MetaString::createFromRawString("{%s}\r\n\r\n%s");
-	message.replaceName(ID, subID);
-	message.replaceTextID(getMarketHandler()->getDescriptionTextID());
-	return message.toString();
+	message.replaceTextID(getObjectNameTextID());
+	message.replaceTextID(handler->getDescriptionTextID());
+	return message;
 }
 
-std::string CGMarket::getPopupText(const CGHeroInstance * hero) const
+MetaString CGMarket::getPopupText(const CGHeroInstance * hero) const
 {
 	return getPopupText(hero->getOwner());
 }
 
 int CGMarket::getMarketEfficiency() const
 {
-	return getMarketHandler()->getMarketEfficiency();
+	const auto handler = getMarketHandler();
+	return handler ? handler->getMarketEfficiency() : 0;
 }
 
 int CGMarket::availableUnits(EMarketMode mode, int marketItemSerial) const
@@ -70,16 +70,41 @@ int CGMarket::availableUnits(EMarketMode mode, int marketItemSerial) const
 	return -1;
 }
 
-std::shared_ptr<MarketInstanceConstructor> CGMarket::getMarketHandler() const
+std::vector<TradeItemBuy> CGMarket::availableItemsIds(EMarketMode mode) const
 {
-	const auto & baseHandler = getObjectHandler();
-	const auto & ourHandler = std::dynamic_pointer_cast<MarketInstanceConstructor>(baseHandler);
-	return ourHandler;
+	const auto handler = getMarketHandler();
+	if(!handler)
+		return {};
+
+	const auto & tradeableResources = handler->getTradeableResources();
+
+	// market that trades only some of the resources, e.g. Warlock's Lab
+	if(!tradeableResources.empty() && mode == EMarketMode::RESOURCE_RESOURCE)
+		return std::vector<TradeItemBuy>(tradeableResources.begin(), tradeableResources.end());
+
+	return IMarket::availableItemsIds(mode);
+}
+
+double CGMarket::getMarketExchangeEffectiveness() const
+{
+	// market with exchange effectiveness set explicitly in its config, e.g. Warlock's Lab
+	const auto handler = getMarketHandler();
+	if(double effectiveness = handler ? handler->getMarketExchangeEffectiveness() : 0; effectiveness > 0)
+		return effectiveness;
+
+	return IMarket::getMarketExchangeEffectiveness();
+}
+
+const MarketInstanceConstructor * CGMarket::getMarketHandler() const
+{
+	// null if object type was changed to non-market since the save was made, e.g. by mod update
+	return dynamic_cast<const MarketInstanceConstructor *>(&getObjectHandler());
 }
 
 std::set<EMarketMode> CGMarket::availableModes() const
 {
-	return getMarketHandler()->availableModes();
+	const auto handler = getMarketHandler();
+	return handler ? handler->availableModes() : std::set<EMarketMode>();
 }
 
 CGMarket::CGMarket(IGameInfoCallback *cb)
@@ -103,12 +128,24 @@ std::vector<TradeItemBuy> CGBlackMarket::availableItemsIds(EMarketMode mode) con
 	}
 }
 
+void CGBlackMarket::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+{
+	ChangeObjectVisitors clearVisitors(ChangeObjectVisitors::VISITOR_CLEAR, id);
+	gameEvents.sendAndApply(clearVisitors);
+
+	ChangeObjectVisitors scoutMarket(ChangeObjectVisitors::VISITOR_SCOUTED, id, h->id);
+	gameEvents.sendAndApply(scoutMarket);
+
+	CGMarket::onHeroVisit(gameEvents, h);
+}
+
 void CGBlackMarket::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const
 {
 	int resetPeriod = cb->getSettings().getInteger(EGameSettings::MARKETS_BLACK_MARKET_RESTOCK_PERIOD);
 
-	bool isFirstDay = cb->getDate(Date::DAY) == 1;
-	bool regularResetTriggered = resetPeriod != 0 && ((cb->getDate(Date::DAY)-1) % resetPeriod) == 0;
+	int currentDay = cb->getCalendar().getCurrentDay();
+	bool isFirstDay = currentDay == 1;
+	bool regularResetTriggered = resetPeriod != 0 && ((currentDay-1) % resetPeriod) == 0;
 
 	if (!isFirstDay && !regularResetTriggered)
 		return;
@@ -117,6 +154,35 @@ void CGBlackMarket::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & g
 	saa.id = id;
 	saa.arts = gameRandomizer.rollMarketArtifactSet();
 	gameEvents.sendAndApply(saa);
+
+	ChangeObjectVisitors clearVisitors(ChangeObjectVisitors::VISITOR_CLEAR, id);
+	gameEvents.sendAndApply(clearVisitors);
+}
+
+MetaString CGBlackMarket::getPopupText(PlayerColor player) const
+{
+	const auto components = getPopupComponents(player);
+	if(components.empty())
+		return CGMarket::getPopupText(player);
+
+	MetaString result = MetaString::createFromTextID("vcmi.adventureMap.blackMarketOffer");
+	result.replaceTextID(getObjectNameTextID());
+	return result;
+}
+
+std::vector<Component> CGBlackMarket::getPopupComponents(PlayerColor player) const
+{
+	std::vector<Component> result;
+	if(!vstd::contains(cb->getPlayerTeam(player)->scoutedObjects, ObjectInstanceID(id)))
+		return result;
+
+	for(const auto & artifact : artifacts)
+	{
+		if(artifact != ArtifactID::NONE)
+			result.emplace_back(ComponentType::ARTIFACT, artifact);
+	}
+
+	return result;
 }
 
 std::vector<TradeItemBuy> CGUniversity::availableItemsIds(EMarketMode mode) const
@@ -133,7 +199,8 @@ std::vector<TradeItemBuy> CGUniversity::availableItemsIds(EMarketMode mode) cons
 
 std::string CGUniversity::getSpeechTranslated() const
 {
-	return getMarketHandler()->getSpeechTranslated();
+	const auto handler = getMarketHandler();
+	return handler ? handler->getSpeechTranslated() : std::string();
 }
 
 void CGUniversity::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
@@ -164,5 +231,3 @@ std::vector<Component> CGUniversity::getPopupComponents(PlayerColor player) cons
 
 	return result;
 }
-
-VCMI_LIB_NAMESPACE_END

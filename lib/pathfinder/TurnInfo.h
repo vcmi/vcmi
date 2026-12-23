@@ -13,8 +13,6 @@
 #include "../bonuses/BonusSelector.h"
 #include "../bonuses/BonusCache.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CGHeroInstance;
 
 class TurnInfoBonusList
@@ -61,16 +59,18 @@ private:
 	int moveCostBaseValue;
 	int movePointsLimitLand;
 	int movePointsLimitWater;
+	int movePointsLimitAir;
 
 	bool waterWalkingTest;
 	bool flyingMovementTest;
 	bool freeShipBoardingTest;
+	bool freeAirshipBoardingTest;
 
 public:
 	int hasWaterWalking() const;
 	int hasFlyingMovement() const;
 	int hasNoTerrainPenalty(const TerrainId & terrain) const;
-	int hasFreeShipBoarding() const;
+	int hasFreeShipBoarding(const EPathfindingLayer & layer) const;
 
 	int getFlyingMovementValue() const;
 	int getWaterWalkingValue() const;
@@ -78,10 +78,9 @@ public:
 	int getMovementCostBase() const;
 	int getMovePointsLimitLand() const;
 	int getMovePointsLimitWater() const;
+	int getMovePointsLimitAir() const;
 
 	TurnInfo(TurnInfoCache * sharedCache, const CGHeroInstance * target, int Turn);
 	bool isLayerAvailable(const EPathfindingLayer & layer) const;
 	int getMaxMovePoints(const EPathfindingLayer & layer) const;
 };
-
-VCMI_LIB_NAMESPACE_END

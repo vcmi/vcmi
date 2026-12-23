@@ -22,9 +22,8 @@
 #include "mapObjects/army/CStackBasicDescriptor.h"
 #include "ResourceSet.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CMapGenOptions;
+class ITranslator;
 class CampaignState;
 class CMapInfo;
 struct PlayerInfo;
@@ -128,6 +127,11 @@ enum class EStartMode : int32_t
 	INVALID = 255
 };
 
+enum class ELoadMode : ui8
+{
+	NONE = 0, SINGLE, MULTI, CAMPAIGN, TUTORIAL
+};
+
 /// Struct which describes the difficulty, the turn time,.. of a heroes match.
 struct DLL_LINKAGE StartInfo : public Serializeable
 {
@@ -138,6 +142,7 @@ struct DLL_LINKAGE StartInfo : public Serializeable
 	TPlayerInfos playerInfos; //color indexed
 
 	time_t startTime;
+	std::string saveDirectory;
 	std::string fileURI;
 	SimturnsInfo simturnsInfo;
 	TurnTimerInfo turnTimerInfo;
@@ -153,7 +158,7 @@ struct DLL_LINKAGE StartInfo : public Serializeable
 	PlayerSettings * getPlayersSettings(PlayerConnectionID connectedPlayerId);
 
 	// TODO: Must be client-side
-	std::string getCampaignName() const;
+	std::string getCampaignName(const ITranslator * translator) const;
 
 	/// Controls check for handling of garrisons by AI in Restoration of Erathia campaigns to match H3 behavior
 	bool restrictedGarrisonsForAI() const;
@@ -174,6 +179,10 @@ struct DLL_LINKAGE StartInfo : public Serializeable
 		h & mapname;
 		h & mapGenOptions;
 		h & campState;
+		if(h.hasFeature(Handler::Version::GAME_SESSION_DIRECTORY))
+			h & saveDirectory;
+		else if(!h.saving)
+			saveDirectory.clear();
 	}
 
 	StartInfo()
@@ -200,20 +209,17 @@ struct ClientPlayer
 struct DLL_LINKAGE LobbyState
 {
 	std::shared_ptr<StartInfo> si;
-	std::shared_ptr<CMapInfo> mi;
 	std::map<PlayerConnectionID, ClientPlayer> playerNames; // id of player <-> player name;
 	GameConnectionID hostClientId = GameConnectionID::INVALID;
 	// TODO: Campaign-only and we don't really need either of them.
 	// Before start both go into CCampaignState that is part of StartInfo
 	CampaignScenarioID campaignMap;
 	int campaignBonus;
-
 	LobbyState() : si(new StartInfo()), campaignMap(CampaignScenarioID::NONE), campaignBonus(-1) {}
 
 	template <typename Handler> void serialize(Handler &h)
 	{
 		h & si;
-		h & mi;
 		h & playerNames;
 		h & hostClientId;
 		h & campaignMap;
@@ -223,6 +229,8 @@ struct DLL_LINKAGE LobbyState
 
 struct DLL_LINKAGE LobbyInfo : public LobbyState
 {
+	/// Selected map, save or campaign; sent separately from LobbyState in LobbyUpdateMapInfo
+	std::shared_ptr<CMapInfo> mi;
 	std::string uuid;
 
 	LobbyInfo() {}
@@ -280,5 +288,3 @@ public:
 		h & spells;
 	}
 };
-
-VCMI_LIB_NAMESPACE_END

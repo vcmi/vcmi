@@ -17,8 +17,6 @@
 
 #include <vstd/RNG.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 CMapUndoManager::CMapUndoManager() :
 	undoRedoLimit(100000), //not sure if we ever need to bother about undo limit
 	undoCallback([](bool, bool) {})
@@ -54,6 +52,7 @@ int CMapUndoManager::getUndoRedoLimit() const
 void CMapUndoManager::setUndoRedoLimit(int value)
 {
 	assert(value >= 0);
+	undoRedoLimit = value;
 	undoStack.resize(std::min(undoStack.size(), static_cast<TStack::size_type>(value)));
 	redoStack.resize(std::min(redoStack.size(), static_cast<TStack::size_type>(value)));
 	onUndoRedo();
@@ -202,5 +201,3 @@ CMapUndoManager & CMapEditManager::getUndoManager()
 {
 	return undoManager;
 }
-
-VCMI_LIB_NAMESPACE_END

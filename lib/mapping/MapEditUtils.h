@@ -13,13 +13,12 @@
 #include "../int3.h"
 #include "../GameConstants.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CGObjectInstance;
 class CMap;
+class ISimpleResourceLoader;
 
 /// Represents a map rectangle.
-struct DLL_LINKAGE MapRect
+struct MapRect
 {
 	MapRect();
 	MapRect(const int3 & pos, si32 width, si32 height);
@@ -98,7 +97,7 @@ public:
 };
 
 /// Selection class to select objects.
-class DLL_LINKAGE CObjectSelection : public CMapSelection<CGObjectInstance *>
+class CObjectSelection : public CMapSelection<CGObjectInstance *>
 {
 public:
 	explicit CObjectSelection(CMap * map);
@@ -219,7 +218,7 @@ class DLL_LINKAGE CTerrainViewPatternConfig : public boost::noncopyable
 public:
 	using TVPVector = std::vector<TerrainViewPattern>;
 
-	CTerrainViewPatternConfig();
+	explicit CTerrainViewPatternConfig(const ISimpleResourceLoader & filesystem);
 
 	const std::vector<TVPVector> & getTerrainViewPatterns(TerrainId terrain) const;
 	std::optional<const std::reference_wrapper<const TerrainViewPattern>> getTerrainViewPatternById(const std::string & patternId, const std::string & id) const;
@@ -232,10 +231,8 @@ private:
 	std::map<std::string, TVPVector> terrainTypePatterns;
 };
 
-class DLL_LINKAGE CTerrainViewPatternUtils
+class CTerrainViewPatternUtils
 {
 public:
 	static void printDebuggingInfoAboutTile(const CMap * map, const int3 & pos);
 };
-
-VCMI_LIB_NAMESPACE_END

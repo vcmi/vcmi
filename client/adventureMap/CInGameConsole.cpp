@@ -20,11 +20,12 @@
 #include "../gui/WindowHandler.h"
 #include "../gui/Shortcut.h"
 #include "../gui/TextAlignment.h"
-#include "../media/ISoundPlayer.h"
-#include "../render/Colors.h"
-#include "../render/Canvas.h"
-#include "../render/IScreenHandler.h"
-#include "../adventureMap/AdventureMapInterface.h"
+#include "events/NotificationHandler.h"
+#include "media/ISoundPlayer.h"
+#include "render/Colors.h"
+#include "render/Canvas.h"
+#include "render/IScreenHandler.h"
+#include "AdventureMapInterface.h"
 #include "../windows/CMessage.h"
 
 #include "../../lib/CConfigHandler.h"
@@ -37,6 +38,35 @@ CInGameConsole::CInGameConsole()
 	, prevEntDisp(-1)
 {
 	setRedrawParent(true);
+	loadPreviouslyEntered();
+}
+
+void CInGameConsole::loadPreviouslyEntered()
+{
+	previouslyEntered.clear();
+
+	for(const auto & entry : persistentStorage["chatInputHistory"].Vector())
+		previouslyEntered.push_back(entry.String());
+
+	trimPreviouslyEntered();
+}
+
+void CInGameConsole::trimPreviouslyEntered()
+{
+	const size_t limit = settings["general"]["chatInputHistoryLimit"].Integer();
+	if(previouslyEntered.size() > limit)
+		previouslyEntered.erase(previouslyEntered.begin(), previouslyEntered.end() - limit);
+}
+
+void CInGameConsole::savePreviouslyEntered() const
+{
+	std::vector<JsonNode> entries;
+
+	for(const auto & text : previouslyEntered)
+		entries.emplace_back(text);
+
+	Settings storage = persistentStorage.write["chatInputHistory"];
+	storage->Vector() = std::move(entries);
 }
 
 void CInGameConsole::showAll(Canvas & to)
@@ -97,7 +127,7 @@ void CInGameConsole::addMessageSilent(const std::string & timeFormatted, const s
 	// 3) arbitrary selected left and right margins
 	int maxWidth = std::min( 800, adventureInt->terrainAreaPixels().w) - 100;
 
-	auto splitText = CMessage::breakText(formatted.toString(), maxWidth, FONT_MEDIUM);
+	auto splitText = CMessage::breakText(formatted.toString(&GAME->translator()), maxWidth, FONT_MEDIUM);
 
 	for(const auto & entry : splitText)
 		texts.push_back({entry, 0});
@@ -109,6 +139,8 @@ void CInGameConsole::addMessageSilent(const std::string & timeFormatted, const s
 void CInGameConsole::addMessage(const std::string & timeFormatted, const std::string & senderName, const std::string & messageText)
 {
 	addMessageSilent(timeFormatted, senderName, messageText);
+
+	NotificationHandler::notify(senderName + ": " + messageText);
 
 	ENGINE->windows().totalRedraw(); // FIXME: ingame console has no parent widget set
 
@@ -268,7 +300,7 @@ void CInGameConsole::startEnteringText()
 		ENGINE->statusbar()->setEnteredText(enteredText);
 		return;
 	}
-		
+
 	assert(currentStatusBar.expired());//effectively, nullptr check
 
 	currentStatusBar = ENGINE->statusbar();
@@ -288,6 +320,9 @@ void CInGameConsole::endEnteringText(bool processEnteredText)
 	{
 		std::string txt = enteredText.substr(0, enteredText.size()-1);
 		previouslyEntered.push_back(txt);
+
+		trimPreviouslyEntered();
+		savePreviouslyEntered();
 
 		if(txt.at(0) == '/')
 		{

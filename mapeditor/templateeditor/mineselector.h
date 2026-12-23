@@ -8,7 +8,6 @@
  *
  */
 #pragma once
-#include <QWidget>
 
 #include "../StdInc.h"
 #include "../../lib/ResourceSet.h"
@@ -22,16 +21,17 @@ class MineSelector : public QDialog
 	Q_OBJECT
 
 public:
-	explicit MineSelector(std::map<GameResID, ui16> & mines);
+	explicit MineSelector(QWidget * parent, std::map<GameResID, ui16> & mines);
+	~MineSelector() override;
 
-	static void showMineSelector(std::map<GameResID, ui16> & mines);
+	static void showMineSelector(QWidget * parent, std::map<GameResID, ui16> & mines);
 
 private slots:
 	void on_buttonBoxResult_accepted();
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::MineSelector *ui;
+	std::unique_ptr<Ui::MineSelector> ui;
 
 	std::map<GameResID, ui16> & minesSelected;
 };

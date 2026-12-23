@@ -16,27 +16,29 @@ android {
 	 *******************************************************/
 
 	namespace = "eu.vcmi.vcmi"
+	ndkPath = androidNdkPath
 
+	// Qt generates these properties
 	buildToolsVersion = androidBuildToolsVersion
-	ndkVersion = androidNdkVersion // Qt generates this property
+	ndkVersion = androidNdkVersion
 
 	buildFeatures {
 		aidl = true
 		buildConfig = true
 	}
 
-	// Extract native libraries from the APK
-	packagingOptions.jniLibs.useLegacyPackaging true
+	// should actually be true on Qt < 6.9, but we care only about >= 6.12.1
+	packagingOptions.jniLibs.useLegacyPackaging = QT_VERSION_MAJOR == "5"
 
 	defaultConfig {
 		applicationId "is.xyz.vcmi"
 
-		compileSdk = androidCompileSdkVersion.takeAfter("-") as Integer // has "android-" prepended
+		compileSdkVersion = androidCompileSdkVersion
 		minSdk = qtMinSdkVersion as Integer
 		targetSdk = qtTargetSdkVersion as Integer // ANDROID_TARGET_SDK_VERSION in the CMake project
 
-		versionCode 1769
-		versionName "1.7.5"
+		versionCode 1800
+		versionName "1.8.0"
 	}
 
 	sourceSets {
@@ -90,6 +92,11 @@ android {
 		options.compilerArgs += ["-Xlint:deprecation"]
 	}
 
+	lint {
+		enable += ['NewApi']
+		error += ['NewApi']
+	}
+
 	compileOptions {
 		sourceCompatibility = JavaVersion.VERSION_17
 		targetCompatibility = JavaVersion.VERSION_17
@@ -100,6 +107,8 @@ android {
 		noCompress 'rcc'
 	}
 }
+
+apply from: "qtcompat.gradle"
 
 base.archivesName = "vcmi"
 shortcutHelper.filePath = "../shortcuts.xml"
@@ -149,9 +158,11 @@ def LoadSigningConfig(final signingConfigKey) {
 
 dependencies {
 	implementation fileTree(dir: '../libs', include: ['*.jar', '*.aar'])
-	implementation('androidx.annotation:annotation:1.9.1')
-
-	// later versions require API level 21
-	implementation('androidx.appcompat:appcompat:1.6.1')
-	implementation('androidx.documentfile:documentfile:1.0.1')
+	// SDL2 ships its Android glue as sources picked up by java.srcDirs above,
+	// SDL3 ships it prebuilt instead
+	implementation fileTree(dir: SDL_JAVA_SRC_DIR, include: ['*.jar', '*.aar'])
+	
+	implementation('androidx.annotation:annotation:1.11.0')
+	implementation('androidx.appcompat:appcompat:1.7.1') // 1.8 requires API level 23
+	implementation('androidx.documentfile:documentfile:1.1.0')
 }

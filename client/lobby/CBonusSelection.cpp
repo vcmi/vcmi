@@ -21,7 +21,7 @@
 #include "../CServerHandler.h"
 #include "../mainmenu/CMainMenu.h"
 #include "../mainmenu/CPrologEpilogVideo.h"
-#include "../media/IMusicPlayer.h"
+#include "media/IMusicPlayer.h"
 #include "../widgets/CComponent.h"
 #include "../widgets/Buttons.h"
 #include "../widgets/MiscWidgets.h"
@@ -32,10 +32,10 @@
 #include "../windows/InfoWindows.h"
 #include "../windows/CHeroOverview.h"
 #include "../windows/CCreatureWindow.h"
-#include "../render/IImage.h"
-#include "../render/IRenderHandler.h"
-#include "../render/CAnimation.h"
-#include "../render/Graphics.h"
+#include "render/IImage.h"
+#include "render/IRenderHandler.h"
+#include "render/CAnimation.h"
+#include "render/Graphics.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
 #include "../gui/Shortcut.h"
@@ -54,17 +54,18 @@
 #include "../../lib/entities/faction/CTown.h"
 #include "../../lib/entities/faction/CTownHandler.h"
 #include "../../lib/entities/hero/CHeroHandler.h"
-#include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/filesystem/Filesystem.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapping/CMapHeader.h"
 #include "../../lib/mapping/CMapInfo.h"
 #include "../../lib/mapping/CMapService.h"
+#include "../../lib/spells/CSpell.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
+#include "../../lib/texts/CompositeTranslator.h"
 #include "../../lib/texts/TextOperations.h"
 #include "mapping/MapFormatSettings.h"
 
-std::shared_ptr<CampaignState> CBonusSelection::getCampaign()
+std::shared_ptr<CampaignState> CBonusSelection::getCampaignState()
 {
 	return GAME->server().si->campState;
 }
@@ -74,14 +75,14 @@ CBonusSelection::CBonusSelection()
 {
 	OBJECT_CONSTRUCTION;
 
-	setBackground(getCampaign()->getRegions().getBackgroundName());
+	setBackground(getCampaignState()->getCampaign().getRegions().getBackgroundName());
 
 	panelBackground = std::make_shared<CPicture>(ImagePath::builtin("CAMPBRF.BMP"), 456, 6);
 
 	const auto & playVideo = [this]()
 	{
 		ENGINE->windows().createAndPushWindow<CPrologEpilogVideo>(
-			getCampaign()->scenario(GAME->server().campaignMap).prolog,
+			getCampaignState()->getCampaign().scenario(GAME->server().campaignMap).prolog,
 			[this]() { redraw(); } );
 	};
 
@@ -92,17 +93,17 @@ CBonusSelection::CBonusSelection()
 	buttonVideo = std::make_shared<CButton>(Point(705, 214), AnimationPath::builtin("CBVIDEB.DEF"), CButton::tooltip(), playVideo, EShortcut::LOBBY_REPLAY_VIDEO);
 	buttonBack = std::make_shared<CButton>(Point(624, 536), AnimationPath::builtin("CBCANCB.DEF"), CButton::tooltip(), std::bind(&CBonusSelection::goBack, this), EShortcut::GLOBAL_CANCEL);
 
-	campaignName = std::make_shared<CLabel>(481, 28, FONT_BIG, ETextAlignment::TOPLEFT, Colors::YELLOW, GAME->server().si->getCampaignName(), 250);
+	campaignName = std::make_shared<CLabel>(481, 28, FONT_BIG, ETextAlignment::TOPLEFT, Colors::YELLOW, GAME->server().si->getCampaignName(&GAME->translator()), 250);
 
 	iconsMapSizes = std::make_shared<CAnimImage>(AnimationPath::builtin("SCNRMPSZ"), 0, 0, 735, 26);
 	iconsMapSizes->setFrame(iconsMapSizes->size() - 1); // use last available frame as "custom" icon
 
 	labelCampaignDescription = std::make_shared<CLabel>(481, 63, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::YELLOW, LIBRARY->generaltexth->allTexts[38]);
-	campaignDescription = std::make_shared<CTextBox>(getCampaign()->getDescriptionTranslated(), Rect(480, 86, 286, 117), 1);
+	campaignDescription = std::make_shared<CTextBox>(getCampaignState()->getCampaign().getDescriptionTranslated(&GAME->translator()), Rect(480, 86, 286, 117), 1);
 
 	bool videoButtonActive = GAME->server().getState() == EClientState::GAMEPLAY;
 	int availableSpace = videoButtonActive ? 225 : 285;
-	mapName = std::make_shared<CLabel>(481, 219, FONT_BIG, ETextAlignment::TOPLEFT, Colors::YELLOW, GAME->server().mi->getNameTranslated(), availableSpace );
+	mapName = std::make_shared<CLabel>(481, 219, FONT_BIG, ETextAlignment::TOPLEFT, Colors::YELLOW, GAME->server().mi->getNameTranslated(&GAME->translator()), availableSpace );
 	labelMapDescription = std::make_shared<CLabel>(481, 253, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::YELLOW, LIBRARY->generaltexth->allTexts[496]);
 	mapDescription = std::make_shared<CTextBox>("", Rect(480, 276, 286, 112), 1);
 
@@ -122,7 +123,7 @@ CBonusSelection::CBonusSelection()
 		difficultyIconAreas[b] = std::make_shared<LRClickableArea>(difficultyIcons[b]->pos - pos.topLeft(), nullptr, [b]() { CRClickPopup::createAndPush(LIBRARY->generaltexth->zelp[24 + b].second); });
 	}
 
-	if(getCampaign()->playerSelectedDifficulty())
+	if(getCampaignState()->getCampaign().playerSelectedDifficulty())
 	{
 		Point posLeft = settings["general"]["enableUiEnhancements"].Bool() ? Point(693, 495) : Point(694, 508);
 		Point posRight = settings["general"]["enableUiEnhancements"].Bool() ? Point(739, 495) : Point(738, 508);
@@ -131,18 +132,18 @@ CBonusSelection::CBonusSelection()
 		buttonDifficultyRight = std::make_shared<CButton>(posRight, AnimationPath::builtin("SCNRBRT.DEF"), CButton::tooltip(), std::bind(&CBonusSelection::increaseDifficulty, this), EShortcut::MOVE_RIGHT);
 	}
 
-	for(auto scenarioID : getCampaign()->allScenarios())
+	for(auto scenarioID : getCampaignState()->getCampaign().allScenarios())
 	{
-		if(getCampaign()->isAvailable(scenarioID))
-			regions.push_back(std::make_shared<CRegion>(scenarioID, true, true, false, getCampaign()->getRegions()));
-		else if(getCampaign()->isConquered(scenarioID)) //display as striped
-			regions.push_back(std::make_shared<CRegion>(scenarioID, false, false, false, getCampaign()->getRegions()));
+		if(getCampaignState()->isAvailable(scenarioID))
+			regions.push_back(std::make_shared<CRegion>(scenarioID, true, true, false, getCampaignState()->getCampaign().getRegions()));
+		else if(getCampaignState()->isConquered(scenarioID)) //display as striped
+			regions.push_back(std::make_shared<CRegion>(scenarioID, false, false, false, getCampaignState()->getCampaign().getRegions()));
 		else
-			regions.push_back(std::make_shared<CRegion>(scenarioID, false, false, true, getCampaign()->getRegions()));
+			regions.push_back(std::make_shared<CRegion>(scenarioID, false, false, true, getCampaignState()->getCampaign().getRegions()));
 	}
 
-	if (!getCampaign()->getMusic().empty())
-		ENGINE->music().playMusic( getCampaign()->getMusic(), true, false);
+	if (!getCampaignState()->getCampaign().getMusic().empty())
+		ENGINE->music().playMusic( getCampaignState()->getCampaign().getMusic(), true, false);
 
 	if(GAME->server().getState() != EClientState::GAMEPLAY && settings["general"]["enableUiEnhancements"].Bool())
 	{
@@ -162,7 +163,7 @@ void CBonusSelection::createBonusesIcons()
 {
 	OBJECT_CONSTRUCTION;
 	groupBonusesLabels.clear();
-	const CampaignScenario & scenario = getCampaign()->scenario(GAME->server().campaignMap);
+	const CampaignScenario & scenario = getCampaignState()->getCampaign().scenario(GAME->server().campaignMap);
 	const std::vector<CampaignBonus> & bonDescs = scenario.travelOptions.bonusesToChoose;
 	groupBonuses = std::make_shared<CToggleGroup>(std::bind(&IServerAPI::setCampaignBonus, &GAME->server(), _1));
 	groupBonuses->setRedrawParent(true);
@@ -181,7 +182,7 @@ void CBonusSelection::createBonusesIcons()
 		BuildingID buildID = bonusValue.buildingDecoded;
 		if (bonusValue.buildingH3M.hasValue() && faction.hasValue())
 		{
-			auto mapping = LIBRARY->mapFormat->getMapping(getCampaign()->getFormat());
+			auto mapping = LIBRARY->mapFormat->getMapping(getCampaignState()->getCampaign().getFormat());
 			buildID = mapping.remapBuilding(faction, bonusValue.buildingH3M);
 		}
 		
@@ -222,7 +223,7 @@ void CBonusSelection::createBonusesIcons()
 				else
 					picNumber = bonusValue.spell.getNum();
 
-				desc.appendLocalString(EMetaText::GENERAL_TXT, 715);
+				desc.appendTextID("core.genrltxt.715");
 				desc.replaceName(bonusValue.spell);
 				break;
 			}
@@ -230,7 +231,7 @@ void CBonusSelection::createBonusesIcons()
 			{
 				const auto & bonusValue = bonus.getValue<CampaignBonusCreatures>();
 				picNumber = bonusValue.creature.getNum() + 2;
-				desc.appendLocalString(EMetaText::GENERAL_TXT, 717);
+				desc.appendTextID("core.genrltxt.717");
 				desc.replaceNumber(bonusValue.amount);
 				desc.replaceNamePlural(bonusValue.creature);
 				break;
@@ -241,14 +242,14 @@ void CBonusSelection::createBonusesIcons()
 				auto [faction, buildID] = getBuildingID(bonusValue);
 				assert(faction.hasValue());
 
-				for (const auto & townStructure : faction.toFaction()->town->clientInfo.structures)
-					if (townStructure->building && townStructure->building->bid == buildID)
+				for (const auto & townStructure : faction.toFaction()->getTown()->clientInfo.structures)
+					if (townStructure->getBuilding() && townStructure->getBuilding()->bid == buildID)
 						picName = townStructure->campaignBonus.getOriginalName();
 
 				picNumber = -1;
 
-				if(vstd::contains(faction.toFaction()->town->buildings, buildID))
-					desc.appendTextID(faction.toFaction()->town->buildings.find(buildID)->second->getNameTextID());
+				if(vstd::contains(faction.toFaction()->getTown()->buildings, buildID))
+					desc.appendTextID(faction.toFaction()->getTown()->buildings.find(buildID)->second->getNameTextID());
 				break;
 			}
 			case CampaignBonusType::ARTIFACT:
@@ -259,7 +260,7 @@ void CBonusSelection::createBonusesIcons()
 					picName = artifact->scenarioBonus;
 				else
 					picNumber = bonusValue.artifact.getNum();
-				desc.appendLocalString(EMetaText::GENERAL_TXT, 715);
+				desc.appendTextID("core.genrltxt.715");
 				desc.replaceName(bonusValue.artifact);
 				break;
 			}
@@ -272,7 +273,7 @@ void CBonusSelection::createBonusesIcons()
 				else
 					picNumber = bonusValue.spell.getNum();
 
-				desc.appendLocalString(EMetaText::GENERAL_TXT, 716);
+				desc.appendTextID("core.genrltxt.716");
 				desc.replaceName(bonusValue.spell);
 				break;
 			}
@@ -293,13 +294,13 @@ void CBonusSelection::createBonusesIcons()
 					}
 				}
 				picNumber = leadingSkill;
-				desc.appendLocalString(EMetaText::GENERAL_TXT, 715);
+				desc.appendTextID("core.genrltxt.715");
 
 				std::string substitute; //text to be printed instead of %s
 				for(int v = 0; v < toPrint.size(); ++v)
 				{
 					substitute += std::to_string(toPrint[v].second);
-					substitute += " " + LIBRARY->generaltexth->primarySkillNames[toPrint[v].first];
+					substitute += " " + GAME->translator().translate("core.priskill", toPrint[v].first);
 					if(v != toPrint.size() - 1)
 					{
 						substitute += ", ";
@@ -313,11 +314,11 @@ void CBonusSelection::createBonusesIcons()
 			{
 				const auto & bonusValue = bonus.getValue<CampaignBonusSecondarySkill>();
 				const auto * skill = bonusValue.skill.toSkill();
-				desc.appendLocalString(EMetaText::GENERAL_TXT, 718);
-				desc.replaceTextID(TextIdentifier("core", "skilllev", bonusValue.mastery - 1).get());
+				desc.appendTextID("core.genrltxt.718");
+				desc.replaceTextID("core.skilllev", bonusValue.mastery - 1);
 				desc.replaceName(bonusValue.skill);
 				if (!skill->at(bonusValue.mastery).scenarioBonus.empty())
-					picName = skill->at(bonusValue.mastery).scenarioBonus.empty();
+					picName = skill->at(bonusValue.mastery).scenarioBonus;
 				else
 					picNumber = bonusValue.skill.getNum() * 3 + bonusValue.mastery - 1;
 				break;
@@ -325,19 +326,19 @@ void CBonusSelection::createBonusesIcons()
 			case CampaignBonusType::RESOURCE:
 			{
 				const auto & bonusValue = bonus.getValue<CampaignBonusStartingResources>();
-				desc.appendLocalString(EMetaText::GENERAL_TXT, 717);
+				desc.appendTextID("core.genrltxt.717");
 
 				switch(bonusValue.resource)
 				{
 					case EGameResID::COMMON: //wood + ore
 					{
-						desc.replaceLocalString(EMetaText::GENERAL_TXT, 721);
+						desc.replaceTextID("core.genrltxt.721");
 						picNumber = 7;
 						break;
 					}
 					case EGameResID::RARE: //mercury + sulfur + crystal + gems
 					{
-						desc.replaceLocalString(EMetaText::GENERAL_TXT, 722);
+						desc.replaceTextID("core.genrltxt.722");
 						picNumber = 8;
 						break;
 					}
@@ -354,12 +355,12 @@ void CBonusSelection::createBonusesIcons()
 			case CampaignBonusType::HEROES_FROM_PREVIOUS_SCENARIO:
 			{
 				const auto & bonusValue = bonus.getValue<CampaignBonusHeroesFromScenario>();
-				auto superhero = getCampaign()->strongestHero(bonusValue.scenario, bonusValue.startingPlayer);
+				auto superhero = getCampaignState()->strongestHero(bonusValue.scenario, bonusValue.startingPlayer);
 				if(!superhero)
 					logGlobal->warn("No superhero! How could it be transferred?");
 				picNumber = superhero ? superhero->getIconIndex() : 0;
-				desc.appendLocalString(EMetaText::GENERAL_TXT, 719);
-				desc.replaceRawString(getCampaign()->scenario(bonusValue.scenario).scenarioName.toString());
+				desc.appendTextID("core.genrltxt.719");
+				desc.replaceRawString(getCampaignState()->getCampaign().scenario(bonusValue.scenario).scenarioName.toString(&GAME->translator()));
 				break;
 			}
 
@@ -368,13 +369,13 @@ void CBonusSelection::createBonusesIcons()
 				const auto & bonusValue = bonus.getValue<CampaignBonusStartingHero>();
 				if(bonusValue.hero == HeroTypeID::CAMP_RANDOM.getNum())
 				{
-					desc.appendLocalString(EMetaText::GENERAL_TXT, 720); // Start with random hero
+					desc.appendTextID("core.genrltxt.720"); // Start with random hero
 					picNumber = -1;
 					picName = "CBONN1A3.BMP";
 				}
 				else
 				{
-					desc.appendLocalString(EMetaText::GENERAL_TXT, 715); // Start with %s
+					desc.appendTextID("core.genrltxt.715"); // Start with %s
 					desc.replaceTextID(bonusValue.hero.toHeroType()->getNameTextID());
 					picNumber = bonusValue.hero.getNum();
 				}
@@ -392,7 +393,7 @@ void CBonusSelection::createBonusesIcons()
 			 bonusType == CampaignBonusType::MONSTER ||
 			 (bonusType == CampaignBonusType::HERO && bonus.getValue<CampaignBonusStartingHero>().hero != HeroTypeID::CAMP_RANDOM.getNum()));
 		
-		auto tooltip = useComponentPopup ? CButton::tooltip() : CButton::tooltip(desc.toString(), desc.toString());
+		auto tooltip = useComponentPopup ? CButton::tooltip() : CButton::tooltip(desc.toString(&GAME->translator()), desc.toString(&GAME->translator()));
 
 		auto bonusButton = std::make_shared<CToggleButton>(Point(475 + i * 68, 455), AnimationPath::builtin("campaignBonusSelection"), tooltip, nullptr, EShortcut::NONE, false, [this](){
 			if(buttonStart->isActive() && !buttonStart->isBlocked())	
@@ -457,8 +458,8 @@ void CBonusSelection::createBonusesIcons()
 						if(!faction.hasValue())
 							return;
 						
-						auto building = faction.toFaction()->town->buildings.find(buildID);
-						if(building != faction.toFaction()->town->buildings.end())
+						auto building = faction.toFaction()->getTown()->buildings.find(buildID);
+						if(building != faction.toFaction()->getTown()->buildings.end())
 						{
 							CRClickPopup::createAndPush(building->second->getDescriptionTranslated(), 
 								std::make_shared<CComponent>(ComponentType::BUILDING, BuildingTypeUniqueID(faction, buildID)));
@@ -531,8 +532,8 @@ void CBonusSelection::createBonusesIcons()
 		groupBonusesLabels.push_back(bonusButtonLabel);
 	}
 
-	if(getCampaign()->getBonusID(GAME->server().campaignMap))
-		groupBonuses->setSelected(*getCampaign()->getBonusID(GAME->server().campaignMap));
+	if(getCampaignState()->getBonusID(GAME->server().campaignMap))
+		groupBonuses->setSelected(*getCampaignState()->getBonusID(GAME->server().campaignMap));
 }
 
 void CBonusSelection::updateAfterStateChange()
@@ -542,7 +543,7 @@ void CBonusSelection::updateAfterStateChange()
 		buttonRestart->disable();
 		buttonVideo->disable();
 		buttonStart->enable();
-		buttonBack->block(!getCampaign()->conqueredScenarios().empty());
+		buttonBack->block(!getCampaignState()->conqueredScenarios().empty());
 	}
 	else
 	{
@@ -557,7 +558,7 @@ void CBonusSelection::updateAfterStateChange()
 	}
 	if(GAME->server().campaignBonus == -1)
 	{
-		buttonStart->block(getCampaign()->scenario(GAME->server().campaignMap).travelOptions.bonusesToChoose.size());
+		buttonStart->block(getCampaignState()->getCampaign().scenario(GAME->server().campaignMap).travelOptions.bonusesToChoose.size());
 	}
 	else
 	{
@@ -570,8 +571,8 @@ void CBonusSelection::updateAfterStateChange()
 	if(!GAME->server().mi)
 		return;
 	iconsMapSizes->setFrame(std::min<size_t>(GAME->server().mi->getMapSizeIconId(), iconsMapSizes->size() - 1));
-	mapName->setText(GAME->server().mi->getNameTranslated());
-	mapDescription->setText(GAME->server().mi->getDescriptionTranslated());
+	mapName->setText(GAME->server().mi->getNameTranslated(&GAME->translator()));
+	mapDescription->setText(GAME->server().mi->getDescriptionTranslated(&GAME->translator()));
 	for(size_t i = 0; i < difficultyIcons.size(); i++)
 	{
 		if(i == GAME->server().si->difficulty)
@@ -627,7 +628,7 @@ void CBonusSelection::startMap()
 			GAME->server().sendStartGame();
 		};
 
-		const CampaignScenario & scenario = getCampaign()->scenario(GAME->server().campaignMap);
+		const CampaignScenario & scenario = getCampaignState()->getCampaign().scenario(GAME->server().campaignMap);
 		if(scenario.prolog.hasPrologEpilog)
 		{
 			ENGINE->windows().createAndPushWindow<CPrologEpilogVideo>(scenario.prolog, exitCb);
@@ -695,7 +696,7 @@ CBonusSelection::CRegion::CRegion(CampaignScenarioID id, bool accessible, bool s
 
 	pos += campDsc.getPosition(id);
 
-	auto color = GAME->server().si->campState->scenario(idOfMapAndRegion).regionColor;
+	auto color = GAME->server().si->campState->getCampaign().scenario(idOfMapAndRegion).regionColor;
 
 	graphicsNotSelected = std::make_shared<CPicture>(campDsc.getAvailableName(id, color));
 	graphicsNotSelected->disable();
@@ -709,8 +710,11 @@ CBonusSelection::CRegion::CRegion(CampaignScenarioID id, bool accessible, bool s
 	auto labelPos = campDsc.getLabelPosition(id);
 	if(labelPos)
 	{
-		auto mapHeader = GAME->server().si->campState->getMapHeader(idOfMapAndRegion);
-		label = std::make_shared<CLabel>((*labelPos).x, (*labelPos).y, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, mapHeader->name.toString());
+		// this header is loaded just for the label, so its texts are never installed anywhere
+		auto mapHeader = GAME->server().si->campState->getCampaign().getMapHeader(idOfMapAndRegion);
+		CompositeTranslator translator;
+		translator.install(mapHeader->texts);
+		label = std::make_shared<CLabel>((*labelPos).x, (*labelPos).y, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, mapHeader->name.toString(&translator));
 	}
 }
 
@@ -779,9 +783,9 @@ void CBonusSelection::CRegion::clickReleased(const Point & cursorPosition)
 void CBonusSelection::CRegion::showPopupWindow(const Point & cursorPosition)
 {
 	// FIXME: For some reason "down" is only ever contain indeterminate_value
-	auto & text = GAME->server().si->campState->scenario(idOfMapAndRegion).regionText;
+	auto & text = GAME->server().si->campState->getCampaign().scenario(idOfMapAndRegion).regionText;
 	if(!labelOnly && !graphicsNotSelected->getSurface()->isTransparent(cursorPosition - pos.topLeft()) && !text.empty())
 	{
-		CRClickPopup::createAndPush(text.toString());
+		CRClickPopup::createAndPush(text.toString(&GAME->translator()));
 	}
 }

@@ -17,8 +17,9 @@
 #include "render/IScreenHandler.h"
 #include "windows/GUIClasses.h"
 
-#include "../../eventsSDL/InputHandler.h"
+#include "events/InputHandler.h"
 #include "../../GameEngine.h"
+#include "../../GameInstance.h"
 #include "../../gui/WindowHandler.h"
 #include "../../widgets/Buttons.h"
 #include "../../widgets/Images.h"
@@ -48,56 +49,55 @@ static std::string scalingToEntryString( int scaling)
 
 static std::string scalingToLabelString( int scaling)
 {
-	std::string string = LIBRARY->generaltexth->translate("vcmi.systemOptions.scalingButton.hover");
-	boost::replace_all(string, "%p", std::to_string(scaling));
+	MetaString string;
+	string.appendTextID("vcmi.systemOptions.scalingButton.hover");
+	string.replaceTokenNumber("%p", scaling);
 
-	return string;
+	return string.toString(&GAME->translator());
 }
 
 static std::string longTouchToEntryString( int duration)
 {
-	std::string string = LIBRARY->generaltexth->translate("vcmi.systemOptions.longTouchMenu.entry");
-	boost::replace_all(string, "%d", std::to_string(duration));
+	MetaString string;
+	string.appendTextID("vcmi.systemOptions.longTouchMenu.entry");
+	string.replaceTokenNumber("%d", duration);
 
-	return string;
+	return string.toString(&GAME->translator());
 }
 
 static std::string longTouchToLabelString( int duration)
 {
-	std::string string = LIBRARY->generaltexth->translate("vcmi.systemOptions.longTouchButton.hover");
-	boost::replace_all(string, "%d", std::to_string(duration));
+	MetaString string;
+	string.appendTextID("vcmi.systemOptions.longTouchButton.hover");
+	string.replaceTokenNumber("%d", duration);
 
-	return string;
+	return string.toString(&GAME->translator());
 }
 
 static std::string resolutionToEntryString( int w, int h)
 {
-	std::string string = "%wx%h";
-
-	boost::replace_all(string, "%w", std::to_string(w));
-	boost::replace_all(string, "%h", std::to_string(h));
-
-	return string;
+	return std::to_string(w) + 'x' + std::to_string(h);
 }
 
 static std::string resolutionToLabelString( int w, int h)
 {
-	std::string string = LIBRARY->generaltexth->translate("vcmi.systemOptions.resolutionButton.hover");
+	MetaString string;
+	string.appendTextID("vcmi.systemOptions.resolutionButton.hover");
+	string.replaceTokenNumber("%w", w);
+	string.replaceTokenNumber("%h", h);
 
-	boost::replace_all(string, "%w", std::to_string(w));
-	boost::replace_all(string, "%h", std::to_string(h));
-
-	return string;
+	return string.toString(&GAME->translator());
 }
 
 GeneralOptionsTab::GeneralOptionsTab()
 		: InterfaceObjectConfigurable(),
-		  onFullscreenChanged(settings.listen["video"]["fullscreen"])
+		  onFullscreenChanged(settings.listen["video"]["fullscreen"]),
+		  onFullscreenExclusiveChanged(settings.listen["video"]["fullscreenExclusive"])
 {
 	OBJECT_CONSTRUCTION;
 	setRedrawParent(true);
 
-	addConditional("touchscreen", ENGINE->input().getCurrentInputMode() == InputMode::TOUCH);
+	addConditional("touchscreen", ENGINE->input().inputModeUsesGestures());
 	addConditional("keyboardMouse", ENGINE->input().getCurrentInputMode() == InputMode::KEYBOARD_AND_MOUSE);
 	addConditional("controller", ENGINE->input().getCurrentInputMode() == InputMode::CONTROLLER);
 #ifdef VCMI_MOBILE
@@ -132,7 +132,7 @@ GeneralOptionsTab::GeneralOptionsTab()
 			targetLabel->setText(std::to_string(value) + "%");
 	});
 	//settings that do not belong to base game:
-	addCallback("fullscreenBorderlessChanged", [this](bool value)
+	addCallback("fullscreenChanged", [this](bool value)
 	{
 		setFullscreenMode(value, false);
 	});
@@ -218,13 +218,13 @@ GeneralOptionsTab::GeneralOptionsTab()
 	else
 		spellbookAnimationCheckbox->enable();
 
-	std::shared_ptr<CToggleButton> fullscreenBorderlessCheckbox = widget<CToggleButton>("fullscreenBorderlessCheckbox");
-	if (fullscreenBorderlessCheckbox)
-		fullscreenBorderlessCheckbox->setSelected(settings["video"]["fullscreen"].Bool() && !settings["video"]["realFullscreen"].Bool());
+	std::shared_ptr<CToggleButton> fullscreenCheckbox = widget<CToggleButton>("fullscreenCheckbox");
+	if (fullscreenCheckbox)
+		fullscreenCheckbox->setSelected(getDisplayMode() == EDisplayMode::FULLSCREEN);
 
 	std::shared_ptr<CToggleButton> fullscreenExclusiveCheckbox = widget<CToggleButton>("fullscreenExclusiveCheckbox");
 	if (fullscreenExclusiveCheckbox)
-		fullscreenExclusiveCheckbox->setSelected(settings["video"]["fullscreen"].Bool() && settings["video"]["realFullscreen"].Bool());
+		fullscreenExclusiveCheckbox->setSelected(getDisplayMode() == EDisplayMode::FULLSCREEN_EXCLUSIVE);
 
 	std::shared_ptr<CToggleButton> infoboxCheckbox = widget<CToggleButton>("performanceOverlayCheckbox");
 	infoboxCheckbox->setSelected(settings["video"]["performanceOverlay"]["show"].Bool());
@@ -281,7 +281,7 @@ void GeneralOptionsTab::updateResolutionSelector()
 
 	if (resolutionButton)
 	{
-		if (settings["video"]["fullscreen"].Bool() && !settings["video"]["realFullscreen"].Bool())
+		if (getDisplayMode() == EDisplayMode::FULLSCREEN)
 			resolutionButton->disable();
 		else
 			resolutionButton->enable();
@@ -342,17 +342,20 @@ void GeneralOptionsTab::setGameResolution(int index)
 
 void GeneralOptionsTab::setFullscreenMode(bool on, bool exclusive)
 {
-	if (on == settings["video"]["fullscreen"].Bool() && exclusive == settings["video"]["realFullscreen"].Bool())
+	EDisplayMode displayMode = EDisplayMode::WINDOWED;
+	if(on)
+		displayMode = exclusive ? EDisplayMode::FULLSCREEN_EXCLUSIVE : EDisplayMode::FULLSCREEN;
+
+	if(displayMode == getDisplayMode())
 		return;
 
-	setBoolSetting("video", "realFullscreen", exclusive);
-	setBoolSetting("video", "fullscreen", on);
+	setDisplayMode(displayMode);
 
 	std::shared_ptr<CToggleButton> fullscreenExclusiveCheckbox = widget<CToggleButton>("fullscreenExclusiveCheckbox");
-	std::shared_ptr<CToggleButton> fullscreenBorderlessCheckbox = widget<CToggleButton>("fullscreenBorderlessCheckbox");
+	std::shared_ptr<CToggleButton> fullscreenCheckbox = widget<CToggleButton>("fullscreenCheckbox");
 
-	if (fullscreenBorderlessCheckbox)
-		fullscreenBorderlessCheckbox->setSelectedSilent(on && !exclusive);
+	if (fullscreenCheckbox)
+		fullscreenCheckbox->setSelectedSilent(on && !exclusive);
 
 	if (fullscreenExclusiveCheckbox)
 		fullscreenExclusiveCheckbox->setSelectedSilent(on && exclusive);

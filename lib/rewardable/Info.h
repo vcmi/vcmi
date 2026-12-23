@@ -13,11 +13,11 @@
 #include "../json/JsonNode.h"
 #include "../mapObjectConstructors/IObjectInfo.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class MetaString;
 class IGameInfoCallback;
 class IGameRandomizer;
+class TextIdentifier;
+class LibraryLoadContext;
 
 namespace Rewardable
 {
@@ -44,7 +44,7 @@ class DLL_LINKAGE Info : public IObjectInfo
 	void configureLimiter(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, IGameInfoCallback * cb, Rewardable::Limiter & limiter, const JsonNode & source) const;
 	Rewardable::LimitersList configureSublimiters(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, IGameInfoCallback * cb, const JsonNode & source) const;
 
-	void configureReward(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, IGameInfoCallback * cb, Rewardable::Reward & info, const JsonNode & source) const;
+	void configureReward(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, IGameInfoCallback * cb, Rewardable::Reward & info, const JsonNode & source, const TextIdentifier & textIdentifier) const;
 	void configureResetInfo(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, Rewardable::ResetInfo & info, const JsonNode & source) const;
 public:
 	const JsonNode & getParameters() const;
@@ -68,7 +68,7 @@ public:
 
 	void configureObject(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, IGameInfoCallback * cb) const;
 
-	void init(const JsonNode & objectConfig, const std::string & objectTextID);
+	void init(LibraryLoadContext & context, const JsonNode & objectConfig, const std::string & objectTextID);
 
 	template <typename Handler> void serialize(Handler &h)
 	{
@@ -77,5 +77,3 @@ public:
 };
 
 }
-
-VCMI_LIB_NAMESPACE_END

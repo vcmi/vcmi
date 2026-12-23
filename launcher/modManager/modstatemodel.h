@@ -13,10 +13,8 @@
 
 #include <QMap>
 
-VCMI_LIB_NAMESPACE_BEGIN
 class JsonNode;
 class ModManager;
-VCMI_LIB_NAMESPACE_END
 
 /// Class that represent current state of available mods
 /// Provides Qt-based interface to library class ModManager
@@ -30,7 +28,8 @@ public:
 	~ModStateModel();
 
 	void setRepositoryData(const JsonNode & repositoriesList);
-	void reloadLocalState();
+	/// newMods - newly installed mods that are activated together with mods from active preset
+	void reloadLocalState(const QStringList & newMods);
 	const JsonNode & getRepositoryData() const;
 
 	ModState getMod(QString modName) const;

@@ -15,8 +15,6 @@
 #include "../bonuses/Bonus.h"
 #include "../mapObjects/FlaggableMapObject.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class FlaggableInstanceConstructor final : public CDefaultObjectTypeHandler<FlaggableMapObject>
 {
 	/// List of bonuses that are provided by every map object of this type
@@ -29,7 +27,7 @@ class FlaggableInstanceConstructor final : public CDefaultObjectTypeHandler<Flag
 	ResourceSet dailyIncome;
 
 protected:
-	void initTypeData(const JsonNode & config) override;
+	void initTypeData(LibraryLoadContext & context, const JsonNode & config) override;
 	void initializeObject(FlaggableMapObject * object) const override;
 
 public:
@@ -37,5 +35,3 @@ public:
 	const std::vector<std::shared_ptr<Bonus>> & getProvidedBonuses() const;
 	const ResourceSet & getDailyIncome() const;
 };
-
-VCMI_LIB_NAMESPACE_END

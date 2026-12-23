@@ -19,16 +19,14 @@
 #include "../entities/artifact/CArtifact.h"
 #include "../entities/building/TownFortifications.h"
 #include "../filesystem/Filesystem.h"
-#include "../spells/CSpellHandler.h"
 #include "../GameLibrary.h"
 #include "../mapObjects/CGTownInstance.h"
+#include "../spells/CSpell.h"
 #include "../texts/CGeneralTextHandler.h"
 #include "../BattleFieldHandler.h"
 #include "../ObstacleHandler.h"
 
 #include <vstd/RNG.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 const SideInBattle & BattleInfo::getSide(BattleSide side) const
 {
@@ -47,7 +45,7 @@ void BattleInfo::generateNewStack(uint32_t id, const CStackInstance & base, Batt
 	assert(!owner.isValidPlayer() || (base.getArmy() && base.getArmy()->tempOwner == owner));
 
 	auto ret = std::make_unique<CStack>(&base, owner, id, side, slot);
-	ret->initialPosition = getAvailableHex(base.getCreatureID(), side, position.toInt()); //TODO: what if no free tile on battlefield was found?
+	ret->initialPosition = getAvailableHex(base.getCreature(), side, position.toInt()); //TODO: what if no free tile on battlefield was found?
 	stacks.push_back(std::move(ret));
 }
 
@@ -57,6 +55,28 @@ void BattleInfo::generateNewStack(uint32_t id, const CStackBasicDescriptor & bas
 	auto ret = std::make_unique<CStack>(&base, owner, id, side, slot);
 	ret->initialPosition = position;
 	stacks.push_back(std::move(ret));
+}
+
+void BattleInfo::checkInitialPositions() const
+{
+	// getAvailableHex does not see units until battle is initialized, so it can not move them away from each other
+	std::map<BattleHex, const CStack *> occupied;
+
+	for(const auto & unit : stacks)
+	{
+		for(const BattleHex & hex : battle::Unit::getHexes(unit->initialPosition, unit->doubleWide(), unit->unitSide()))
+		{
+			if(!hex.isValid())
+				continue;
+
+			const auto [other, inserted] = occupied.emplace(hex, unit.get());
+			if(!inserted)
+			{
+				logMod->error("Invalid battlefield layout! Unit %s at hex %d overlaps with unit %s at hex %d", unit->unitType()->getJsonKey(), unit->initialPosition.toInt(), other->second->unitType()->getJsonKey(), other->second->initialPosition.toInt());
+				break;
+			}
+		}
+	}
 }
 
 void BattleInfo::localInit()
@@ -371,6 +391,8 @@ std::unique_ptr<BattleInfo> BattleInfo::setupBattle(IGameInfoCallback *cb, const
 		//Moat generating is done on server
 	}
 
+	currentBattle->checkInitialPositions();
+
 	std::stable_sort(currentBattle->stacks.begin(), currentBattle->stacks.end(), [cmpst](const auto & left, const auto & right){ return cmpst(left.get(), right.get());});
 
 	auto neutral = std::make_shared<CreatureAlignmentLimiter>(EAlignment::NEUTRAL);
@@ -384,14 +406,22 @@ std::unique_ptr<BattleInfo> BattleInfo::setupBattle(IGameInfoCallback *cb, const
 		currentBattle->addNewBonus(bonus);
 	}
 
-	//native terrain bonuses
-	auto nativeTerrain = std::make_shared<AllOfLimiter>();
-	nativeTerrain->add(std::make_shared<TerrainLimiter>());
-	nativeTerrain->add(std::make_shared<CreatureLevelLimiter>()); // creature only limiter - exclude hero
+	//native terrain bonuses - some battlefields, such as Cursed Ground, block them
+	bool blocksNativeTerrainBonus = std::any_of(bgInfo->bonuses.begin(), bgInfo->bonuses.end(), [](const std::shared_ptr<Bonus> & bonus)
+	{
+		return bonus->type == BonusType::BLOCK_NATIVE_TERRAIN_BONUS;
+	});
 
-	currentBattle->addNewBonus(std::make_shared<Bonus>(BonusDuration::ONE_BATTLE, BonusType::STACKS_SPEED, BonusSource::TERRAIN_NATIVE, 1,  BonusSourceID())->addLimiter(nativeTerrain));
-	currentBattle->addNewBonus(std::make_shared<Bonus>(BonusDuration::ONE_BATTLE, BonusType::PRIMARY_SKILL, BonusSource::TERRAIN_NATIVE, 1, BonusSourceID(), BonusSubtypeID(PrimarySkill::ATTACK))->addLimiter(nativeTerrain));
-	currentBattle->addNewBonus(std::make_shared<Bonus>(BonusDuration::ONE_BATTLE, BonusType::PRIMARY_SKILL, BonusSource::TERRAIN_NATIVE, 1, BonusSourceID(), BonusSubtypeID(PrimarySkill::DEFENSE))->addLimiter(nativeTerrain));
+	if(!blocksNativeTerrainBonus)
+	{
+		auto nativeTerrain = std::make_shared<AllOfLimiter>();
+		nativeTerrain->add(std::make_shared<TerrainLimiter>());
+		nativeTerrain->add(std::make_shared<CreatureLevelLimiter>()); // creature only limiter - exclude hero
+
+		currentBattle->addNewBonus(std::make_shared<Bonus>(BonusDuration::ONE_BATTLE, BonusType::STACKS_SPEED, BonusSource::TERRAIN_NATIVE, 1,  BonusSourceID())->addLimiter(nativeTerrain));
+		currentBattle->addNewBonus(std::make_shared<Bonus>(BonusDuration::ONE_BATTLE, BonusType::PRIMARY_SKILL, BonusSource::TERRAIN_NATIVE, 1, BonusSourceID(), BonusSubtypeID(PrimarySkill::ATTACK))->addLimiter(nativeTerrain));
+		currentBattle->addNewBonus(std::make_shared<Bonus>(BonusDuration::ONE_BATTLE, BonusType::PRIMARY_SKILL, BonusSource::TERRAIN_NATIVE, 1, BonusSourceID(), BonusSubtypeID(PrimarySkill::DEFENSE))->addLimiter(nativeTerrain));
+	}
 	//////////////////////////////////////////////////////////////////////////
 
 	//tactics
@@ -497,6 +527,11 @@ BattleID BattleInfo::getBattleID() const
 const IBattleInfo * BattleInfo::getBattle() const
 {
 	return this;
+}
+
+const scripting::Pool & BattleInfo::getScriptContextPool() const
+{
+	return cb->getScriptContextPool();
 }
 
 std::optional<PlayerColor> BattleInfo::getPlayerID() const
@@ -655,12 +690,16 @@ void BattleInfo::nextRound()
 		sides.at(i).castSpellsCount = 0;
 		vstd::amax(--sides.at(i).enchanterCounter, 0);
 	}
+	// first round starts right after pre-battle effects (built-in enchants, OPENING_BATTLE_SPELL)
+	// are applied, so skip the decrement here to grant them their full configured duration
+	bool isFirstRound = round == 0;
 	round += 1;
 
 	for(auto & s : stacks)
 	{
 		// new turn effects
-		s->reduceBonusDurations(Bonus::NTurns);
+		if(!isFirstRound)
+			s->reduceBonusDurations(Bonus::NTurns);
 
 		s->afterNewRound();
 	}
@@ -713,7 +752,7 @@ void BattleInfo::moveUnit(uint32_t id, const BattleHex & destination)
 	nodeHasChanged();
 }
 
-void BattleInfo::setUnitState(uint32_t id, const JsonNode & data, int64_t healthDelta)
+void BattleInfo::updateUnit(uint32_t id, const JsonNode & data, int64_t healthDelta)
 {
 	CStack * changedStack = getStack(id, false);
 	if(!changedStack)
@@ -721,35 +760,32 @@ void BattleInfo::setUnitState(uint32_t id, const JsonNode & data, int64_t health
 
 	if(!changedStack->alive() && healthDelta > 0)
 	{
-		//checking if we resurrect a stack that is under a living stack
-		auto accessibility = getAccessibility();
-
-		if(!accessibility.accessible(changedStack->getPosition(), changedStack))
+		// Accessibility is not used here, since double-wide war machines stand partially on side columns,
+		// which are never accessible to units
+		for(const auto & hex : changedStack->getHexes())
 		{
-			logNetwork->error("Cannot resurrect %s because hex %d is occupied!", changedStack->nodeName(), changedStack->getPosition());
-			return; //position is already occupied
+			if(battleGetUnitByPos(hex, true) != nullptr || !battleGetAllObstaclesOnPos(hex, true).empty())
+			{
+				logNetwork->error("Cannot resurrect %s because hex %d is occupied!", changedStack->nodeName(), hex.toInt());
+				return; //position is already occupied
+			}
 		}
 	}
 
-	bool killed = (-healthDelta) >= changedStack->getAvailableHealth();//todo: check using alive state once rebirth will be handled separately
-
-	bool resurrected = !changedStack->alive() && healthDelta > 0;
+	const bool wasAlive = changedStack->alive();
 
 	//applying changes
 	changedStack->load(data);
 
+	// Use the alive-state transition because a zero-health-change pack may update an existing corpse.
+	const bool killed = wasAlive && !changedStack->alive();
+	const bool resurrected = !wasAlive && changedStack->alive();
 
 	if(healthDelta < 0)
 	{
 		changedStack->removeBonusesRecursive(Bonus::UntilBeingAttacked);
-	}
-
-	if(healthDelta < 0)
-	{
 		changedStack->nodeHasChanged();	//bonuses with TIMES_STACK_SIZE updater may change
 	}
-
-	resurrected = resurrected || (killed && changedStack->alive());
 
 	if(killed)
 	{
@@ -769,8 +805,8 @@ void BattleInfo::setUnitState(uint32_t id, const JsonNode & data, int64_t health
 		//removing all spells effects
 		auto selector = [](const Bonus * b)
 		{
-			//Special case: DISRUPTING_RAY is absolutely permanent
-			return b->source == BonusSource::SPELL_EFFECT && b->sid.as<SpellID>().toSpell()->isPersistent();
+			//Special case: persistent effects, such as DISRUPTING_RAY, survive death
+			return b->source == BonusSource::SPELL_EFFECT && !b->sid.as<SpellWithMasteryID>().getSpellID().toSpell()->isPersistent();
 		};
 		changedStack->removeBonusesRecursive(selector);
 	}
@@ -824,11 +860,6 @@ void BattleInfo::removeUnit(uint32_t id)
 
 		ids.erase(toRemoveId);
 	}
-}
-
-void BattleInfo::updateUnit(uint32_t id, const JsonNode & data)
-{
-	//TODO
 }
 
 void BattleInfo::addUnitBonus(uint32_t id, const std::vector<Bonus> & bonus)
@@ -925,6 +956,10 @@ void BattleInfo::addObstacle(const ObstacleChanges & changes)
 	auto obstacle = std::make_shared<SpellCreatedObstacle>();
 	obstacle->fromInfo(changes);
 	obstacles.push_back(obstacle);
+
+	logGlobal->debug("Battle %d: obstacle %d from spell %s placed by side %d, hidden: %d, affected hexes: %s, stopping hexes: %s",
+		battleID.getNum(), obstacle->uniqueID, SpellID::encode(obstacle->ID), static_cast<int>(obstacle->casterSide), obstacle->hidden,
+		obstacle->getAffectedTiles().toString(), obstacle->getStoppingTile().toString());
 }
 
 void BattleInfo::updateObstacle(const ObstacleChanges& changes)
@@ -975,21 +1010,12 @@ void BattleInfo::postDeserialize()
 		unit->postDeserialize(getSideArmy(unit->unitSide()));
 }
 
-#if SCRIPTING_ENABLED
-scripting::Pool * BattleInfo::getContextPool() const
-{
-	//this is real battle, use global scripting context pool
-	//TODO: make this line not ugly
-	return battleGetFightingHero(BattleSide::ATTACKER)->cb->getGlobalContextPool();
-}
-#endif
-
 bool CMP_stack::operator()(const battle::Unit * a, const battle::Unit * b) const
 {
 	switch(phase)
 	{
 	case 0: //catapult moves after turrets
-		return a->creatureIndex() > b->creatureIndex(); //catapult is 145 and turrets are 149
+		return a->isTurret() && !b->isTurret(); //turrets move before catapult
 	case 1:
 	case 2:
 	case 3:
@@ -1022,5 +1048,3 @@ CMP_stack::CMP_stack(int Phase, int Turn, BattleSide Side):
 	side(Side) 
 {
 }
-
-VCMI_LIB_NAMESPACE_END

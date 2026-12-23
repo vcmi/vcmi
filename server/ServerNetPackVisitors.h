@@ -11,7 +11,7 @@
 
 #include "../lib/networkPacks/NetPackVisitor.h"
 
-class ApplyGhNetPackVisitor : public VCMI_LIB_WRAP_NAMESPACE(ICPackVisitor)
+class ApplyGhNetPackVisitor : public ::ICPackVisitor
 {
 private:
 	GameConnectionID connection;
@@ -62,12 +62,11 @@ public:
 	void visitSetTownName(SetTownName & pack) override;
 	void visitHireHero(HireHero & pack) override;
 	void visitBuildBoat(BuildBoat & pack) override;
-	void visitQueryReply(QueryReply & pack) override;
+	void visitQuestionAnswer(QuestionAnswer & pack) override;
 	void visitMakeAction(MakeAction & pack) override;
 	void visitDigWithHero(DigWithHero & pack) override;
 	void visitCastAdvSpell(CastAdvSpell & pack) override;
 	void visitRequestStatistic(RequestStatistic & pack) override;
 	void visitPlayerMessage(PlayerMessage & pack) override;
 	void visitSaveLocalState(SaveLocalState & pack) override;
-	void visitAdvInterfaceReady(AdvInterfaceReady & pack) override;
 };

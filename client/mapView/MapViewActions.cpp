@@ -18,7 +18,7 @@
 #include "../GameEngine.h"
 #include "../gui/CursorHandler.h"
 #include "../gui/MouseButton.h"
-#include "../render/IScreenHandler.h"
+#include "render/IScreenHandler.h"
 
 #include "../CPlayerInterface.h"
 #include "../adventureMap/CInGameConsole.h"
@@ -132,6 +132,12 @@ void MapViewActions::gesturePinch(const Point & centerPosition, double lastUpdat
 		adventureInt->hotkeyZoom(newZoomSteps - oldZoomSteps, true);
 
 	pinchZoomFactor = newZoom;
+}
+
+void MapViewActions::gestureCanceled()
+{
+	dragActive = false;
+	pinchZoomFactor = 1.0;
 }
 
 void MapViewActions::gesture(bool on, const Point & initialPosition, const Point & finalPosition)

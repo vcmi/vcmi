@@ -17,10 +17,10 @@
 #include "../int3.h"
 #include "../GameConstants.h"
 #include "../bonuses/Bonus.h"
+#include "../texts/MetaString.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-struct Query;
+struct Question;
+struct MapObjectSelectDialog;
 class IBattleState;
 class CreatureService;
 class CMap;
@@ -32,6 +32,7 @@ class CGObjectInstance;
 class CGHeroInstance;
 class IAdventureSpellEffect;
 class MetaString;
+class LibraryLoadContext;
 
 namespace spells
 {
@@ -47,13 +48,10 @@ namespace vstd
 	class RNG;
 }
 
-#if SCRIPTING_ENABLED
 namespace scripting
 {
 	class Service;
 }
-#endif
-
 
 ///callback to be provided by server
 class DLL_LINKAGE SpellCastEnvironment : public ServerCallback
@@ -66,9 +64,12 @@ public:
 
 	virtual void createBoat(const int3 & visitablePosition, BoatId type, PlayerColor initiator) = 0;
 	virtual bool moveHero(ObjectInstanceID hid, int3 dst, EMovementMode mode) = 0;	//TODO: remove
-	virtual void showGarrisonDialog(ObjectInstanceID upobj, ObjectInstanceID hid, bool removableUnits, const MetaString & customTitle) = 0;
+	virtual void showGarrisonDialog(ObjectInstanceID upobj, ObjectInstanceID hid, const MetaString & customTitle) = 0;
 
-	virtual void genericQuery(Query * request, PlayerColor color, std::function<void(std::optional<int32_t>)> callback) = 0;//TODO: type safety on query, use generic query packet when implemented
+	/// Asks the player to pick one of several towns and completes the cast at the chosen
+	/// one. Takes ids instead of a callback, which can not be serialized and would hold
+	/// pointers across the wait.
+	virtual void askToSelectTown(const MapObjectSelectDialog & request, SpellID spell, ObjectInstanceID caster) = 0;
 };
 
 namespace spells
@@ -95,16 +96,14 @@ public:
 
 	virtual OptionalValue64 getEffectValue() const = 0;
 
-	virtual boost::logic::tribool isSmart() const = 0;
-	virtual boost::logic::tribool isMassive() const = 0;
+	virtual bool isForceMassive() const = 0;
 };
 
 ///all parameters of particular cast event
 class DLL_LINKAGE BattleCast : public IBattleCast
 {
 public:
-	boost::logic::tribool smart;
-	boost::logic::tribool massive;
+	bool forceMassive = false; // force this cast to be massive regardless of the spell default
 
 	//normal constructor
 	BattleCast(const CBattleInfoCallback * cb_, const Caster * caster_, const Mode mode_, const CSpell * spell_);
@@ -124,8 +123,7 @@ public:
 
 	OptionalValue64 getEffectValue() const override;
 
-	boost::logic::tribool isSmart() const override;
-	boost::logic::tribool isMassive() const override;
+	bool isForceMassive() const override;
 
 	void setSpellLevel(Value value);
 
@@ -171,7 +169,7 @@ public:
 
 	virtual std::unique_ptr<Mechanics> create(const IBattleCast * event) const = 0;
 
-	static std::unique_ptr<ISpellMechanicsFactory> get(const CSpell * s);
+	static std::unique_ptr<ISpellMechanicsFactory> get(LibraryLoadContext & context, const CSpell * s);
 
 protected:
 	const CSpell * spell;
@@ -179,7 +177,15 @@ protected:
 	ISpellMechanicsFactory(const CSpell * s);
 };
 
-class DLL_LINKAGE Mechanics
+/// What the client shows while the player chooses one destination of a spell target
+struct TargetStepDescription
+{
+	std::string cursor; ///< cursor id from config/cursors.json
+	MetaString text; ///< status bar text for a hex the spell can be cast at
+	MetaString blockedText; ///< status bar text for a hex the spell can't be cast at, may be empty
+};
+
+class Mechanics : public scripting::ApiRawPointer<Mechanics>
 {
 public:
 	virtual ~Mechanics();
@@ -223,6 +229,8 @@ public:
 	virtual bool wouldResist(const battle::Unit * target) const = 0;
 
 	virtual std::vector<AimType> getTargetTypes() const = 0;
+	/// Describes the choice of the destination that follows the chosen ones, for the hovered hex
+	virtual TargetStepDescription describeTargetStep(const Target & partialTarget, const BattleHex & hoveredHex) const = 0;
 
 	virtual const Spell * getSpell() const = 0;
 
@@ -237,11 +245,15 @@ public:
 	virtual IBattleCast::Value64 getEffectValue() const = 0;
 
 	virtual PlayerColor getCasterColor() const = 0;
+	virtual BattleSide getCasterSide() const { return casterSide; };
+	virtual const CGHeroInstance * getHeroCaster() const = 0;
+	virtual const battle::Unit * getUnitCaster() const = 0;
 
 	//Spell facade
 	virtual int32_t getSpellIndex() const = 0;
 	virtual SpellID getSpellId() const = 0;
 	virtual std::string getSpellName() const = 0;
+	virtual std::string getCasterNameTextID() const = 0;
 	virtual int32_t getSpellLevel() const = 0;
 
 	virtual bool isSmart() const = 0;
@@ -262,16 +274,15 @@ public:
 
 	//Battle facade
 	virtual bool ownerMatches(const battle::Unit * unit) const = 0;
-	virtual bool ownerMatches(const battle::Unit * unit, const boost::logic::tribool positivness) const = 0;
+	virtual bool ownerMatches(const battle::Unit * unit, bool sameOwner) const = 0;
 
 	//Global environment facade
 	virtual const CreatureService * creatures() const = 0;
-#if SCRIPTING_ENABLED
 	virtual const scripting::Service * scripts() const = 0;
-#endif
 	virtual const Service * spells() const = 0;
 
 	virtual const CBattleInfoCallback * battle() const = 0;
+	virtual BattleID getBattleID() const = 0;
 
 	const Caster * caster;
 
@@ -281,28 +292,31 @@ protected:
 	Mechanics();
 };
 
-class DLL_LINKAGE BaseMechanics : public Mechanics
+class BaseMechanics : public Mechanics
 {
 public:
 	virtual ~BaseMechanics();
 
 	bool adaptProblem(ESpellCastProblem source, Problem & target) const override;
 	bool adaptGenericProblem(Problem & target) const override;
+	/// Explains to player why caster can not cast spells of this level, e.g. due to Recanter's Cloak or Cursed Ground
+	static void describeSpellLevelLimit(const Caster * caster, Problem & target);
 
 	int32_t getSpellIndex() const override;
 	SpellID getSpellId() const override;
 	std::string getSpellName() const override;
+	std::string getCasterNameTextID() const override;
 	int32_t getSpellLevel() const override;
 
 	IBattleCast::Value getEffectLevel() const override;
 	IBattleCast::Value getRangeLevel() const override;
-
 	IBattleCast::Value getEffectPower() const override;
 	IBattleCast::Value getEffectDuration() const override;
-
 	IBattleCast::Value64 getEffectValue() const override;
 
 	PlayerColor getCasterColor() const override;
+	const CGHeroInstance * getHeroCaster() const override;
+	const battle::Unit * getUnitCaster() const override;
 
 	bool isSmart() const override;
 	bool isMassive() const override;
@@ -321,17 +335,16 @@ public:
 	Target canonicalizeTarget(const Target & aim) const override;
 
 	bool ownerMatches(const battle::Unit * unit) const override;
-	bool ownerMatches(const battle::Unit * unit, const boost::logic::tribool positivness) const override;
+	bool ownerMatches(const battle::Unit * unit, bool sameOwner) const override;
 
 	std::vector<AimType> getTargetTypes() const override;
 
 	const CreatureService * creatures() const override;
-#if SCRIPTING_ENABLED
 	const scripting::Service * scripts() const override;
-#endif
 	const Service * spells() const override;
 
 	const CBattleInfoCallback * battle() const override;
+	BattleID getBattleID() const override;
 
 protected:
 	const CSpell * owner;
@@ -351,8 +364,7 @@ private:
 	///raw damage/heal amount
 	IBattleCast::Value64 effectValue;
 
-	boost::logic::tribool smart;
-	boost::logic::tribool massive;
+	bool forceMassive = false;
 
 	const CBattleInfoCallback * cb;
 };
@@ -384,7 +396,13 @@ public:
 	virtual bool canBeCastAt(spells::Problem & problem, const IGameInfoCallback * cb, const spells::Caster * caster, const int3 & pos) const = 0;
 	virtual bool adventureCast(SpellCastEnvironment * env, const AdventureSpellCastParameters & parameters) const = 0;
 
-	static std::unique_ptr<IAdventureSpellMechanics> createMechanics(const CSpell * s);
+	/// Second half of adventureCast, without the checks that it has already done. Used to
+	/// complete a cast that was interrupted by a question to the player.
+	virtual void performCast(SpellCastEnvironment * env, const AdventureSpellCastParameters & parameters) const = 0;
+	virtual int getCastsLimit(const spells::Caster * caster, const int3 & mapSize) const = 0;
+	virtual int getCastsAlreadyPerformed(const spells::Caster * caster) const = 0;
+
+	static std::unique_ptr<IAdventureSpellMechanics> createMechanics(LibraryLoadContext & context, const CSpell * s);
 
 	virtual bool givesBonus(const spells::Caster * caster, BonusType which) const = 0;
 
@@ -398,5 +416,3 @@ protected:
 
 	const CSpell * owner;
 };
-
-VCMI_LIB_NAMESPACE_END

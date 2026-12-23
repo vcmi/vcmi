@@ -13,13 +13,13 @@
 #include "MiscWidgets.h"
 
 #include "../GameEngine.h"
-#include "../render/IImage.h"
-#include "../render/IRenderHandler.h"
-#include "../render/CAnimation.h"
-#include "../render/Canvas.h"
-#include "../render/ColorFilter.h"
-#include "../render/Colors.h"
-#include "../eventsSDL/InputHandler.h"
+#include "render/IImage.h"
+#include "render/IRenderHandler.h"
+#include "render/CAnimation.h"
+#include "render/Canvas.h"
+#include "render/ColorFilter.h"
+#include "render/Colors.h"
+#include "events/InputHandler.h"
 
 #include "../battle/BattleInterface.h"
 
@@ -530,7 +530,8 @@ void CCreatureAnim::loopPreview(bool warMachine)
 
 void CCreatureAnim::addLast(ECreatureAnimType newType)
 {
-	auto currType = ECreatureAnimType(group);
+	// compare with the last queued animation, not the playing one, or repeated MOVING gets MOVE_START each time
+	auto currType = queue.empty() ? ECreatureAnimType(group) : queue.back();
 
 	if (currType != ECreatureAnimType::MOVING && newType == ECreatureAnimType::MOVING)//starting moving - play init sequence
 	{

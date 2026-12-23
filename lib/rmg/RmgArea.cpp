@@ -12,8 +12,6 @@
 #include "RmgArea.h"
 #include "CMapGenerator.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 namespace rmg
 {
 
@@ -66,6 +64,9 @@ void Area::invalidate()
 
 bool Area::connected(bool noDiagonals) const
 {
+	if(dTiles.empty())
+		return true; // *begin() is undefined; an empty set does not join two blocked areas
+
 	std::list<int3> queue({*dTiles.begin()});
 	Tileset connected = dTiles; //use invalidated cache - ok
 
@@ -211,6 +212,12 @@ DistanceMap Area::computeDistanceMap(std::map<int, Tileset> & reverseDistanceMap
 		area.subtract(area.getBorder());
 	}
 	return result;
+}
+
+DistanceMap Area::computeDistanceMap() const
+{
+	std::map<int, Tileset> reverse;
+	return computeDistanceMap(reverse);
 }
 
 int3 Area::getCenterOfMass() const
@@ -447,5 +454,3 @@ bool operator== (const Area & l, const Area & r)
 }
 
 }
-
-VCMI_LIB_NAMESPACE_END

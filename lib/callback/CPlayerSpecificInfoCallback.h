@@ -11,9 +11,8 @@
 
 #include "CGameInfoCallback.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct QuestInfo;
+struct ScenarioEventJournalEntry;
 
 class ResourceSet;
 
@@ -27,16 +26,16 @@ public:
 	virtual int howManyHeroes(bool includeGarrisoned = true) const;
 	virtual int3 getGrailPos(double *outKnownRatio);
 
-	virtual std::vector <const CGTownInstance *> getTownsInfo(bool onlyOur = true) const; //true -> only owned; false -> all visible
+	virtual std::vector <const CGTownInstance *> getTownsInfo() const; ///< towns owned by this player
+	virtual std::vector <const CGTownInstance *> getVisibleTowns() const; ///< all towns visible to this player, including neutral ones
 	virtual int getHeroSerial(const CGHeroInstance * hero, bool includeGarrisoned=true) const;
 	virtual const CGTownInstance* getTownBySerial(int serialId) const; // serial id is [0, number of towns)
 	virtual const CGHeroInstance* getHeroBySerial(int serialId, bool includeGarrisoned=true) const; // serial id is [0, number of heroes)
 	virtual std::vector <const CGHeroInstance *> getHeroesInfo() const;
 	virtual std::vector <const CGObjectInstance * > getMyObjects() const; //returns all objects flagged by belonging player
 	virtual std::vector <QuestInfo> getMyQuests() const;
+	virtual std::vector<ScenarioEventJournalEntry> getMyScenarioEventJournal() const;
 
 	virtual int getResourceAmount(GameResID type) const;
 	virtual ResourceSet getResourceAmount() const;
 };
-
-VCMI_LIB_NAMESPACE_END

@@ -13,13 +13,13 @@
 #include "../int3.h"
 #include "../filesystem/ResourcePath.h"
 #include "../serializer/Serializeable.h"
-#include "../mapObjects/CompoundMapObjectID.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "CompoundMapObjectID.h"
 
 class CBinaryReader;
 class CLegacyConfigParser;
 class JsonNode;
+class IIdentifierResolver;
+class ISimpleResourceLoader;
 class int3;
 
 class DLL_LINKAGE ObjectTemplate : public Serializeable
@@ -33,8 +33,6 @@ class DLL_LINKAGE ObjectTemplate : public Serializeable
 
 	/// tiles that are covered by this object, uses EBlockMapBits enum as flags
 	std::vector<std::vector<ui8>> usedTiles;
-	/// directions from which object can be entered, format same as for moveDir in CGHeroInstance(but 0 - 7)
-	ui8 visitDir;
 	/// list of terrains on which this object can be placed
 	std::set<TerrainId> allowedTerrains;
 
@@ -83,6 +81,10 @@ public:
 	bool isVisibleAt(si32 X, si32 Y) const;
 	bool isBlockedAt(si32 X, si32 Y) const;
 
+	/// Layer in which the cell is drawn, position is relative to bottom-right corner like above
+	/// Objects drawn at higher layer cover the ones on lower layer: 0 - below everything, 1-254 - regular objects, 255 - above everything
+	ui8 getDrawLayerAt(si32 X, si32 Y) const;
+
 	inline const std::set<int3> & getBlockedOffsets() const
 	{
 		return blockedOffsets;
@@ -98,17 +100,10 @@ public:
 		return topVisibleOffset;
 	}
 
-	// Checks if object is visitable from certain direction. X and Y must be between -1..+1
-	bool isVisitableFrom(si8 X, si8 Y) const;
 	inline int3 getVisitableOffset() const
 	{
 		//logGlobal->warn("Warning: getVisitableOffset called on non-visitable obj!");
 		return visitableOffset;
-	};
-
-	inline bool isVisitableFromTop() const
-	{
-		return visitDir & 2;
 	};
 
 	inline bool canBePlacedAtAnyTerrain() const
@@ -130,10 +125,10 @@ public:
 
 	ObjectTemplate();
 
-	void readTxt(CLegacyConfigParser & parser);
-	void readMsk();
+	void readTxt(CLegacyConfigParser & parser, const ISimpleResourceLoader & filesystem);
+	void readMsk(const ISimpleResourceLoader & filesystem);
 	void readMap(CBinaryReader & reader);
-	void readJson(const JsonNode & node, bool withTerrain = true);
+	void readJson(const JsonNode & node, IIdentifierResolver & resolver, bool withTerrain = true);
 	void writeJson(JsonNode & node, bool withTerrain = true) const;
 
 	bool operator==(const ObjectTemplate& ot) const { return (id == ot.id && subid == ot.subid); }
@@ -148,6 +143,9 @@ private:
 	int3 visitableOffset;
 	int3 topVisibleOffset;
 
+	/// draw layer of every cell, indexed like usedTiles
+	std::vector<std::vector<ui8>> drawLayers;
+
 	void recalculate();
 
 	void calculateWidth();
@@ -157,6 +155,7 @@ private:
 	void calculateBlockMapOffset();
 	void calculateVisitableOffset();
 	void calculateTopVisibleOffset();
+	void calculateDrawLayers();
 
 public:
 	template <typename Handler> void serialize(Handler &h)
@@ -169,7 +168,11 @@ public:
 		h & id;
 		subid.serializeIdentifier(h, id);
 		h & printPriority;
-		h & visitDir;
+		if (!h.hasFeature(Handler::Version::VISITABLE_FROM_TOP_IN_OBJECT_TYPE))
+		{
+			ui8 visitDir = 0;
+			h & visitDir;
+		}
 		h & editorAnimationFile;
 
 		if (!h.saving)
@@ -179,5 +182,3 @@ public:
 	}
 };
 
-
-VCMI_LIB_NAMESPACE_END

@@ -16,18 +16,23 @@
 
 #include "../../lib/CPlayerState.h"
 #include "../../lib/IGameSettings.h"
+#include "../../lib/MapLayerHandler.h"
 #include "../../lib/StartInfo.h"
 #include "../../lib/callback/GameRandomizer.h"
 #include "../../lib/constants/StringConstants.h"
 #include "../../lib/entities/building/CBuilding.h"
 #include "../../lib/entities/faction/CTownHandler.h"
 #include "../../lib/entities/ResourceTypeHandler.h"
+#include "../../lib/entities/RumorTypeHandler.h"
 #include "../../lib/gameState/CGameState.h"
+
+#include <vcmi/scripting/MapEventDispatcher.h>
 #include "../../lib/gameState/SThievesGuildInfo.h"
 #include "../../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapObjects/IOwnableObject.h"
+#include "../../lib/mapObjects/MiscObjects.h"
 #include "../../lib/mapping/CMap.h"
 #include "../../lib/mapping/CCastleEvent.h"
 #include "../../lib/networkPacks/PacksForClient.h"
@@ -55,9 +60,17 @@ void NewTurnProcessor::handleTimeEvents(PlayerColor color)
 		if (!event.affectsPlayer(color, gameHandler->gameInfo().getPlayerState(color)->isHuman()))
 			continue;
 
+		if (auto * dispatcher = gameHandler->gameState().getMapEventDispatcher(); dispatcher && !event.scriptHandler.empty())
+		{
+			gameHandler->runScriptedEvent(*dispatcher, color, {},
+				[&](scripting::MapEventDispatcher & d){ return d.onPlayerTurnStart(*gameHandler, event.scriptHandler, color); });
+			continue;
+		}
+
 		InfoWindow iw;
 		iw.player = color;
 		iw.text = event.message;
+		iw.journalInfo = ScenarioEventJournalInfo{int3(-1, -1, -1)};
 
 		//give resources
 		if (!event.resources.empty())
@@ -71,7 +84,7 @@ void NewTurnProcessor::handleTimeEvents(PlayerColor color)
 		//remove objects specified by event
 		for(const ObjectInstanceID objectIdToRemove : event.deletedObjectsInstances)
 		{
-			const auto * objectInstance = gameHandler->gameInfo().getObj(objectIdToRemove, false);
+			const auto * objectInstance = gameHandler->gameInfo().tryGetObj(objectIdToRemove);
 			if(objectInstance != nullptr)
 				gameHandler->removeObject(objectInstance, PlayerColor::NEUTRAL);
 		}
@@ -90,13 +103,28 @@ void NewTurnProcessor::handleTownEvents(const CGTownInstance * town)
 			continue;
 
 		PlayerColor player = town->getOwner();
+		if (!player.isValidPlayer())
+		{
+			if (event.neutralAffected)
+				applyTownEventEffects(town, event, nullptr);
+			continue;
+		}
+
 		if (!event.affectsPlayer(player, gameHandler->gameInfo().getPlayerState(player)->isHuman()))
 			continue;
+
+		if (auto * dispatcher = gameHandler->gameState().getMapEventDispatcher(); dispatcher && !event.scriptHandler.empty())
+		{
+			gameHandler->runScriptedEvent(*dispatcher, player, {},
+				[&](scripting::MapEventDispatcher & d){ return d.onTownTurnStart(*gameHandler, event.scriptHandler, town); });
+			continue;
+		}
 
 		// dialog
 		InfoWindow iw;
 		iw.player = player;
 		iw.text = event.message;
+		iw.journalInfo = ScenarioEventJournalInfo{town->visitablePos()};
 
 		if (event.resources.nonZero())
 		{
@@ -107,57 +135,54 @@ void NewTurnProcessor::handleTownEvents(const CGTownInstance * town)
 					iw.components.emplace_back(ComponentType::RESOURCE, i, event.resources[i]);
 		}
 
-		for (auto & i : event.buildings)
-		{
-			// Only perform action if:
-			// 1. Building exists in town (don't attempt to build Lvl 5 guild in Fortress
-			// 2. Building was not built yet
-			// othervice, silently ignore / skip it
-			if (town->getTown()->buildings.count(i) && !town->hasBuilt(i))
-			{
-				gameHandler->buildStructure(town->id, i, true);
-				iw.components.emplace_back(ComponentType::BUILDING, BuildingTypeUniqueID(town->getFactionID(), i));
-			}
-		}
-
-		if (!event.creatures.empty())
-		{
-			SetAvailableCreatures sac;
-			sac.tid = town->id;
-			sac.creatures = town->creatures;
-
-			for (si32 i=0;i<event.creatures.size();i++) //creature growths
-			{
-				if (i < town->creatures.size() && !town->creatures.at(i).second.empty() && event.creatures.at(i) > 0)//there is dwelling
-				{
-					sac.creatures[i].first += event.creatures.at(i);
-					iw.components.emplace_back(ComponentType::CREATURE, town->creatures.at(i).second.back(), event.creatures.at(i));
-				}
-			}
-
-			gameHandler->sendAndApply(sac); //show dialog
-		}
+		applyTownEventEffects(town, event, &iw);
 		gameHandler->sendAndApply(iw); //show dialog
 	}
 }
 
-void NewTurnProcessor::onPlayerTurnStarted(PlayerColor which)
+void NewTurnProcessor::applyTownEventEffects(const CGTownInstance * town, const CCastleEvent & event, InfoWindow * iw)
+{
+	for (auto & i : event.buildings)
+	{
+		// Only perform action if:
+		// 1. Building exists in town (don't attempt to build Lvl 5 guild in Fortress
+		// 2. Building was not built yet
+		// othervice, silently ignore / skip it
+		if (town->getTown()->buildings.count(i) && !town->hasBuilt(i))
+		{
+			gameHandler->buildStructure(town->id, i, true);
+			if (iw)
+				iw->components.emplace_back(ComponentType::BUILDING, BuildingTypeUniqueID(town->getFactionID(), i));
+		}
+	}
+
+	if (!event.creatures.empty())
+	{
+		SetAvailableCreatures sac;
+		sac.tid = town->id;
+		sac.creatures = town->creatures;
+
+		for (si32 i=0;i<event.creatures.size();i++) //creature growths
+		{
+			if (i < town->creatures.size() && !town->creatures.at(i).second.empty() && event.creatures.at(i) > 0)//there is dwelling
+			{
+				sac.creatures[i].first += event.creatures.at(i);
+				if (iw)
+					iw->components.emplace_back(ComponentType::CREATURE, town->creatures.at(i).second.back(), event.creatures.at(i));
+			}
+		}
+
+		gameHandler->sendAndApply(sac);
+	}
+}
+
+void NewTurnProcessor::handleTurnStartEvents(PlayerColor which)
 {
 	const auto * playerState = gameHandler->gameState().getPlayerState(which);
 
 	handleTimeEvents(which);
 	for (const auto * t : playerState->getTowns())
 		handleTownEvents(t);
-
-	for (const auto * t : playerState->getTowns())
-	{
-		//garrison hero first - consistent with original H3 Mana Vortex and Battle Scholar Academy levelup windows order
-		if (t->getGarrisonHero() != nullptr)
-			gameHandler->objectVisited(t, t->getGarrisonHero());
-
-		if (t->getVisitingHero() != nullptr)
-			gameHandler->objectVisited(t, t->getVisitingHero());
-	}
 }
 
 void NewTurnProcessor::onPlayerTurnEnded(PlayerColor which)
@@ -186,7 +211,7 @@ void NewTurnProcessor::onPlayerTurnEnded(PlayerColor which)
 	// check for 7 days without castle
 	gameHandler->checkVictoryLossConditionsForPlayer(which);
 
-	bool newWeek = gameHandler->gameInfo().getDate(Date::DAY_OF_WEEK) == LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_DAYS_PER_WEEK); // end of 7th day
+	bool newWeek = gameHandler->gameInfo().getCalendar().nextDay().getDayOfWeek() == 1; // end of 7th day
 
 	if (newWeek) //new heroes in tavern
 		gameHandler->heroPool->onNewWeek(which);
@@ -228,8 +253,8 @@ ResourceSet NewTurnProcessor::generatePlayerIncome(PlayerColor playerID, bool ne
 
 	for(auto & k : LIBRARY->resourceTypeHandler->getAllObjects())
 	{
-		income += state.valOfBonuses(BonusType::RESOURCES_CONSTANT_BOOST, BonusSubtypeID(k));
-		income += state.valOfBonuses(BonusType::RESOURCES_TOWN_MULTIPLYING_BOOST, BonusSubtypeID(k)) * state.getTowns().size();
+		income[k] += state.valOfBonuses(BonusType::RESOURCES_CONSTANT_BOOST, BonusSubtypeID(k));
+		income[k] += state.valOfBonuses(BonusType::RESOURCES_TOWN_MULTIPLYING_BOOST, BonusSubtypeID(k)) * state.getTowns().size();
 	}
 
 	if(newWeek) //weekly crystal generation if 1 or more crystal dragons in any hero army or town garrison
@@ -259,19 +284,20 @@ ResourceSet NewTurnProcessor::generatePlayerIncome(PlayerColor playerID, bool ne
 	{
 		// Initialize bonuses for different resources
 		int difficultyIndex = gameHandler->gameState().getStartInfo()->difficulty;
-		const std::string & difficultyName = GameConstants::DIFFICULTY_NAMES[difficultyIndex];
+		const char * difficultyName = GameConstants::DIFFICULTY_NAMES[difficultyIndex];
 		const JsonNode & weeklyBonusesConfig = gameHandler->gameState().getSettings().getValue(EGameSettings::RESOURCES_WEEKLY_BONUSES_AI);
 		const JsonNode & difficultyConfig = weeklyBonusesConfig[difficultyName];
 
 		// Distribute weekly bonuses over 7 days, depending on the current day of the week
+		auto calendar = gameHandler->gameState().getCalendar();
 		for (GameResID i : LIBRARY->resourceTypeHandler->getAllObjects())
 		{
 			const std::string & name = i.toResource()->getJsonKey();
 			int64_t weeklyBonus = difficultyConfig[name].Integer();
-			int64_t dayOfWeek = gameHandler->gameState().getDate(Date::DAY_OF_WEEK);
+			int64_t dayOfWeek = calendar.getDayOfWeek();
 			int64_t dailyIncome = incomeHandicapped[i];
-			int64_t amountTillToday = dailyIncome * weeklyBonus * (dayOfWeek-1) / LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_DAYS_PER_WEEK) / 100;
-			int64_t amountAfterToday = dailyIncome * weeklyBonus * dayOfWeek / LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_DAYS_PER_WEEK) / 100;
+			int64_t amountTillToday = dailyIncome * weeklyBonus * (dayOfWeek-1) / calendar.getDaysInWeek() / 100;
+			int64_t amountAfterToday = dailyIncome * weeklyBonus * dayOfWeek / calendar.getDaysInWeek() / 100;
 			int64_t dailyBonusToday = amountAfterToday - amountTillToday;
 			int64_t totalIncomeToday = std::min(GameConstants::PLAYER_RESOURCES_CAP, incomeHandicapped[i] + dailyBonusToday);
 			incomeHandicapped[i] = totalIncomeToday;
@@ -316,7 +342,7 @@ SetAvailableCreatures NewTurnProcessor::generateTownGrowth(const CGTownInstance 
 		}
 
 		// Neutral towns have halved creature growth
-		if (!player.isValidPlayer())
+		if (!player.isValidPlayer() && !firstDay)
 			creatureGrowth /= 2;
 
 		uint32_t resultingCreatures = 0;
@@ -339,179 +365,253 @@ void NewTurnProcessor::updateNeutralTownGarrison(const CGTownInstance * t, int c
 	assert(t);
 	assert(!t->getOwner().isValidPlayer());
 
-	constexpr int randomRollsCounts = 3; // H3 makes around 3 random rolls to make simple bell curve distribution
-	constexpr int upgradeChance = 5; // Chance for a unit to get an upgrade
+	constexpr int randomRollsCount = 3; // sum of 3 random rolls gives simple bell curve distribution
+	constexpr int maxRollValue = 9; // roll range grows each week, but stops growing after 8 weeks
+	constexpr int upgradeChance = 5; // Chance for garrison to get an upgrade after growth
 	constexpr int growthChanceFort = 80; // Chance for growth to occur in towns with fort built
 	constexpr int growthChanceVillage = 40; // Chance for growth to occur in towns without fort
+	constexpr std::array<int, 7> maxRollSumForLevel = {2, 5, 9, 14, 18, 21, 27};
 
-	const auto & takeFromAvailable = [this, t](CreatureID creatureID)
+	auto & rng = gameHandler->getRandomGenerator();
+
+	int growthChance = t->hasFort() ? growthChanceFort : growthChanceVillage;
+	if (rng.nextInt(0, 99) >= growthChance)
+		return;
+
+	int rollsSum = 0;
+	for(int i = 0; i < randomRollsCount; ++i)
+		rollsSum += rng.nextInt(0, std::min(currentWeek, maxRollValue));
+
+	size_t levelToGrow = 0;
+	while (rollsSum > maxRollSumForLevel.at(levelToGrow))
+		levelToGrow++;
+
+	const auto & townCreatures = t->getTown()->creatures;
+	if (levelToGrow >= townCreatures.size() || townCreatures[levelToGrow].empty())
+		return;
+
+	const auto & levelCreatures = townCreatures[levelToGrow];
+	const CCreature * baseCreature = levelCreatures.front().toCreature();
+	const int growthAmount = baseCreature->getGrowth();
+
+	// special creatures may have no growth
+	if (growthAmount <= 0)
+		return;
+
+	const auto & takeFromAvailable = [this, t, levelToGrow, growthAmount]()
 	{
-		int tierToSubstract = -1;
-		for (int i = 0; i < t->getTown()->creatures.size(); ++i)
-			if (vstd::contains(t->getTown()->creatures[i], creatureID))
-				tierToSubstract = i;
-
-		if (tierToSubstract == -1)
-			return; // impossible?
-
-		int creaturesAvailable = t->creatures[tierToSubstract].first;
-		int creaturesRecruited = creatureID.toCreature()->getGrowth();
-		int creaturesLeft = std::max(0, creaturesAvailable - creaturesRecruited);
+		int creaturesAvailable = t->creatures.at(levelToGrow).first;
+		int creaturesLeft = std::max(0, creaturesAvailable - growthAmount);
 
 		if (creaturesLeft != creaturesAvailable)
 		{
 			SetAvailableCreatures sac;
 			sac.tid = t->id;
 			sac.creatures = t->creatures;
-			sac.creatures[tierToSubstract].first = creaturesLeft;
+			sac.creatures.at(levelToGrow).first = creaturesLeft;
 			gameHandler->sendAndApply(sac);
 		}
 	};
 
-	int growthChance = t->hasFort()	? growthChanceFort : growthChanceVillage;
-	int growthRoll = gameHandler->getRandomGenerator().nextInt(0, 99);
-
-	if (growthRoll >= growthChance)
-		return;
-
-	int tierRoll = 0;
-	for(int i = 0; i < randomRollsCounts; ++i)
-		tierRoll += gameHandler->getRandomGenerator().nextInt(0, currentWeek);
-
-	// NOTE: determined by observing H3 games, might not match H3 100%
-	int tierToGrow = std::clamp(tierRoll / randomRollsCounts, 0, 6) + 1;
-
-	bool upgradeUnit = gameHandler->getRandomGenerator().nextInt(0, 99) < upgradeChance;
-
-	// Check if town garrison already has unit of specified tier
-	for(const auto & slot : t->Slots())
+	// If garrison already has upgraded creature of this level, new creatures join it
+	for(const auto & [slotID, stack] : t->Slots())
 	{
-		const auto * creature = slot.second->getCreature();
-
-		if (creature->getFactionID() != t->getFactionID())
+		CreatureID creatureID = stack->getCreatureID();
+		if (creatureID == baseCreature->getId() || !vstd::contains(levelCreatures, creatureID))
 			continue;
 
-		if (creature->getLevel() != tierToGrow)
-			continue;
-
-		StackLocation stackLocation(t->id, slot.first);
-		gameHandler->changeStackCount(stackLocation, creature->getGrowth(), ChangeValueMode::RELATIVE);
-		takeFromAvailable(creature->getGrowth());
-
-		if (upgradeUnit && !creature->upgrades.empty())
-		{
-			CreatureID upgraded = *RandomGeneratorUtil::nextItem(creature->upgrades, gameHandler->getRandomGenerator());
-			gameHandler->changeStackType(stackLocation, upgraded.toCreature());
-		}
-		else
-			gameHandler->changeStackType(stackLocation, creature);
+		gameHandler->changeStackCount(StackLocation(t->id, slotID), growthAmount, ChangeValueMode::RELATIVE);
+		takeFromAvailable();
 		return;
 	}
 
-	// No existing creatures in garrison, but we have a free slot we can use
-	SlotID freeSlotID = t->getFreeSlot();
-	if (freeSlotID.validSlot())
+	SlotID targetSlot = t->getSlotFor(baseCreature);
+	if (!targetSlot.validSlot())
 	{
-		for (auto const & tierVector : t->getTown()->creatures)
-		{
-			CreatureID baseCreature	= tierVector.at(0);
+		// All slots are taken - replace weakest stack, but only if it is weaker than new creatures
+		SlotID weakestSlot;
+		for(const auto & slot : t->Slots())
+			if (!weakestSlot.validSlot() || t->getPower(slot.first) < t->getPower(weakestSlot))
+				weakestSlot = slot.first;
 
-			if (baseCreature.toEntity(LIBRARY)->getLevel() != tierToGrow)
-				continue;
-
-			StackLocation stackLocation(t->id, freeSlotID);
-
-			if (upgradeUnit && !baseCreature.toCreature()->upgrades.empty())
-			{
-				CreatureID upgraded = *RandomGeneratorUtil::nextItem(baseCreature.toCreature()->upgrades, gameHandler->getRandomGenerator());
-				gameHandler->insertNewStack(stackLocation, upgraded.toCreature(), upgraded.toCreature()->getGrowth());
-				takeFromAvailable(upgraded.toCreature()->getGrowth());
-			}
-			else
-			{
-				gameHandler->insertNewStack(stackLocation, baseCreature.toCreature(), baseCreature.toCreature()->getGrowth());
-				takeFromAvailable(baseCreature.toCreature()->getGrowth());
-			}
-
+		uint64_t growthPower = static_cast<uint64_t>(baseCreature->getAIValue()) * growthAmount;
+		if (!weakestSlot.validSlot() || t->getPower(weakestSlot) >= growthPower)
 			return;
-		}
+
+		gameHandler->eraseStack(StackLocation(t->id, weakestSlot), true);
+		targetSlot = weakestSlot;
 	}
+
+	StackLocation targetLocation(t->id, targetSlot);
+	if (t->hasStackAtSlot(targetSlot))
+		gameHandler->changeStackCount(targetLocation, growthAmount, ChangeValueMode::RELATIVE);
+	else
+		gameHandler->insertNewStack(targetLocation, baseCreature, growthAmount);
+	takeFromAvailable();
+
+	if (levelCreatures.size() < 2 || rng.nextInt(0, 99) >= upgradeChance)
+		return;
+
+	// Upgrade all stacks of newly added creature
+	const CCreature * upgradedCreature = levelCreatures.at(rng.nextInt(1, levelCreatures.size() - 1)).toCreature();
+	std::vector<SlotID> slotsToUpgrade;
+	for(const auto & [slotID, stack] : t->Slots())
+		if (stack->getCreatureID() == baseCreature->getId())
+			slotsToUpgrade.push_back(slotID);
+
+	for(const auto & slotID : slotsToUpgrade)
+		gameHandler->changeStackType(StackLocation(t->id, slotID), upgradedCreature);
 }
 
-RumorState NewTurnProcessor::pickNewRumor()
+/// Picks a random item from eligible items that were not used since the pool was last exhausted
+template<typename T>
+static T pickUnusedItem(const std::vector<T> & eligible, std::set<T> & used, vstd::RNG & rand)
 {
-	RumorState newRumor;
+	std::vector<T> available;
+	for(const auto & item : eligible)
+		if(!used.count(item))
+			available.push_back(item);
 
-	static const std::vector<RumorState::ERumorType> rumorTypes = {RumorState::TYPE_MAP, RumorState::TYPE_SPECIAL, RumorState::TYPE_RAND, RumorState::TYPE_RAND};
-	std::vector<RumorState::ERumorTypeSpecial> sRumorTypes = {
-															  RumorState::RUMOR_OBELISKS, RumorState::RUMOR_ARTIFACTS, RumorState::RUMOR_ARMY, RumorState::RUMOR_INCOME};
-	if(gameHandler->gameState().getMap().grailPos.isValid()) // Grail should always be on map, but I had related crash I didn't manage to reproduce
-		sRumorTypes.push_back(RumorState::RUMOR_GRAIL);
-
-	int rumorId = -1;
-	int rumorExtra = -1;
-	auto & rand = gameHandler->getRandomGenerator();
-	newRumor.type = *RandomGeneratorUtil::nextItem(rumorTypes, rand);
-
-	do
+	if(available.empty())
 	{
-		switch(newRumor.type)
-		{
-			case RumorState::TYPE_SPECIAL:
-			{
-				SThievesGuildInfo tgi;
-				gameHandler->gameState().obtainPlayersStats(tgi, 20);
-				rumorId = *RandomGeneratorUtil::nextItem(sRumorTypes, rand);
-				if(rumorId == RumorState::RUMOR_GRAIL)
-				{
-					rumorExtra = gameHandler->gameState().getTile(gameHandler->gameState().getMap().grailPos)->getTerrainID().getNum();
-					break;
-				}
-
-				std::vector<PlayerColor> players = {};
-				switch(rumorId)
-				{
-					case RumorState::RUMOR_OBELISKS:
-						players = tgi.obelisks[0];
-						break;
-
-					case RumorState::RUMOR_ARTIFACTS:
-						players = tgi.artifacts[0];
-						break;
-
-					case RumorState::RUMOR_ARMY:
-						players = tgi.army[0];
-						break;
-
-					case RumorState::RUMOR_INCOME:
-						players = tgi.income[0];
-						break;
-				}
-				rumorExtra = RandomGeneratorUtil::nextItem(players, rand)->getNum();
-
-				break;
-			}
-			case RumorState::TYPE_MAP:
-				// Makes sure that map rumors only used if there enough rumors too choose from
-				if(!gameHandler->gameState().getMap().rumors.empty() && (gameHandler->gameState().getMap().rumors.size() > 1 || !gameHandler->gameState().currentRumor.last.count(RumorState::TYPE_MAP)))
-				{
-					rumorId = rand.nextInt(gameHandler->gameState().getMap().rumors.size() - 1);
-					break;
-				}
-				else
-					newRumor.type = RumorState::TYPE_RAND;
-				[[fallthrough]];
-
-			case RumorState::TYPE_RAND:
-				auto vector = LIBRARY->generaltexth->findStringsWithPrefix("core.randtvrn");
-				rumorId = rand.nextInt(static_cast<int>(vector.size()) - 1);
-
-				break;
-		}
+		for(const auto & item : eligible)
+			used.erase(item);
+		available = eligible;
 	}
-	while(!newRumor.update(rumorId, rumorExtra));
 
-	return newRumor;
+	T result = *RandomGeneratorUtil::nextItem(available, rand);
+	used.insert(result);
+	return result;
+}
+
+bool NewTurnProcessor::pickGenericRumor(RumorState & rumor)
+{
+	std::set<FactionID> factionsOnMap;
+	for(const auto & townID : gameHandler->gameState().getMap().getAllTowns())
+		factionsOnMap.insert(gameHandler->gameState().getTown(townID)->getFactionID());
+
+	std::vector<RumorId> eligible;
+	for(const auto & rumorID : LIBRARY->rumorHandler->getAllObjects())
+	{
+		FactionID faction = rumorID.toEntity(LIBRARY)->getFaction();
+		if(faction == FactionID::NONE || factionsOnMap.count(faction))
+			eligible.push_back(rumorID);
+	}
+
+	if(eligible.empty())
+		return false;
+
+	RumorId picked = pickUnusedItem(eligible, rumor.usedRumors, gameHandler->getRandomGenerator());
+	rumor.text = MetaString::createFromTextID(picked.toEntity(LIBRARY)->getNameTextID());
+	return true;
+}
+
+bool NewTurnProcessor::pickMapRumor(RumorState & rumor)
+{
+	const auto & mapRumors = gameHandler->gameState().getMap().rumors;
+	std::vector<int32_t> eligible(mapRumors.size());
+	std::iota(eligible.begin(), eligible.end(), 0);
+
+	if(eligible.empty())
+		return false;
+
+	int32_t picked = pickUnusedItem(eligible, rumor.usedMapRumors, gameHandler->getRandomGenerator());
+	rumor.text = mapRumors.at(picked).text;
+	return true;
+}
+
+bool NewTurnProcessor::pickStatisticRumor(RumorState & rumor)
+{
+	SThievesGuildInfo tgi;
+	gameHandler->gameState().obtainPlayersStats(tgi, 20);
+
+	std::vector<MetaString> candidates;
+	auto addLeader = [&candidates](const std::string & textID, const std::vector<std::vector<PlayerColor>> & ranking)
+	{
+		// tied players have no leader to tell about
+		if(ranking.empty() || ranking.front().size() != 1)
+			return;
+
+		MetaString text = MetaString::createFromTextID(textID);
+		text.replaceTextID("core.plcolors", ranking.front().front().getNum());
+		candidates.push_back(text);
+	};
+
+	addLeader("core.genrltxt.208", tgi.obelisks);
+	addLeader("core.genrltxt.209", tgi.artifacts);
+	addLeader("core.genrltxt.210", tgi.army);
+	addLeader("core.genrltxt.211", tgi.income);
+
+	if(candidates.empty())
+		return false;
+
+	rumor.text = *RandomGeneratorUtil::nextItem(candidates, gameHandler->getRandomGenerator());
+	return true;
+}
+
+bool NewTurnProcessor::pickGrailRumor(RumorState & rumor)
+{
+	// core.arraytxt.148-156 name regions of the map split into 3x3 grid, listed here in row-major order
+	static const std::array<int, 9> regionTexts = {
+		155, 148, 149,
+		154, 156, 150,
+		153, 152, 151
+	};
+
+	const auto & map = gameHandler->gameState().getMap();
+	if(!map.grailPos.isValid() || map.isHoleAt(map.grailPos))
+		return false;
+
+	// terrains and map layers from mods may have no text for this rumor
+	std::vector<MetaString> candidates;
+
+	const std::string & terrainTextID = map.getTile(map.grailPos).getTerrain()->grailRumorTextID;
+	if(!terrainTextID.empty())
+	{
+		MetaString text = MetaString::createFromTextID("core.genrltxt.212");
+		text.replaceTextID(terrainTextID);
+		candidates.push_back(text);
+	}
+
+	std::string layerTextID = map.mapLayers.at(map.grailPos.z).toEntity(LIBRARY)->getGrailRumorTextID();
+	if(!layerTextID.empty())
+	{
+		int column = map.grailPos.x * 3 / map.width;
+		int row = map.grailPos.y * 3 / map.height;
+		MetaString text = MetaString::createFromTextID(layerTextID);
+		text.replaceTextID("core.arraytxt", regionTexts.at(row * 3 + column));
+		candidates.push_back(text);
+	}
+
+	if(candidates.empty())
+		return false;
+
+	rumor.text = *RandomGeneratorUtil::nextItem(candidates, gameHandler->getRandomGenerator());
+	return true;
+}
+
+RumorState NewTurnProcessor::pickNewRumor(bool firstTurn)
+{
+	RumorState rumor = gameHandler->gameState().currentRumor;
+
+	// generic 32%, map 32%, statistic 30%, grail 6%
+	int roll = gameHandler->getRandomGenerator().nextInt(99);
+	bool picked = false;
+
+	if(roll >= 64 && roll < 94 && !firstTurn)
+		picked = pickStatisticRumor(rumor);
+	else if(roll >= 64) // statistics of the first turn are the same for all players, grail rumor is told instead
+		picked = pickGrailRumor(rumor);
+	else if(roll >= 32)
+		picked = pickMapRumor(rumor);
+
+	if(!picked)
+		picked = pickGenericRumor(rumor);
+
+	if(!picked)
+		rumor.text.clear();
+
+	return rumor;
 }
 
 std::tuple<EWeekType, CreatureID, int> NewTurnProcessor::pickWeekType(bool newMonth)
@@ -582,7 +682,7 @@ std::tuple<EWeekType, CreatureID, int> NewTurnProcessor::pickWeekType(bool newMo
 			do
 			{
 				newMonster.second = gameHandler->randomizer->rollCreature();
-			} while (newMonster.second.toEntity(LIBRARY)->getFactionID().toFaction()->town == nullptr); // find first non neutral creature
+			} while (!newMonster.second.toEntity(LIBRARY)->getFactionID().toFaction()->hasTown()); // find first non neutral creature
 
 			return { EWeekType::BONUS_GROWTH, newMonster.second, gameHandler->gameInfo().getSettings().getInteger(EGameSettings::CREATURES_ADDITIONAL_WEEKLY_GROWTH_SPECIAL_WEEK)};
 		}
@@ -616,8 +716,12 @@ std::vector<SetMovePoints> NewTurnProcessor::updateHeroesMovementPoints()
 		for (const CGHeroInstance *h : elem.second.getHeroes())
 		{
 			auto ti = h->getTurnInfo(1);
-			// NOTE: this code executed when bonuses of previous day not yet updated (this happen in NewTurn::applyGs). See issue 2356
-			int32_t newMovementPoints = h->movementPointsLimitCached(gameHandler->gameState().getMap().getTile(h->visitablePos()).isLand(), ti.get());
+			int32_t newMovementPoints = 0;
+			if (h->inBoat())
+				newMovementPoints = h->movementPointsLimitCached(h->getBoat()->layer, ti.get());
+			else
+				// NOTE: this code executed when bonuses of previous day not yet updated (this happen in NewTurn::applyGs). See issue 2356
+				newMovementPoints = h->movementPointsLimitCached(EPathfindingLayer::LAND, ti.get());
 
 			if (newMovementPoints != h->movementPointsRemaining())
 				result.emplace_back(h->id, newMovementPoints);
@@ -632,15 +736,15 @@ InfoWindow NewTurnProcessor::createInfoWindow(EWeekType weekType, CreatureID cre
 	switch (weekType)
 	{
 		case EWeekType::DOUBLE_GROWTH:
-			iw.text.appendLocalString(EMetaText::ARRAY_TXT, 131);
+			iw.text.appendTextID("core.arraytxt.131");
 			iw.text.replaceNameSingular(creatureWeek);
 			iw.text.replaceNameSingular(creatureWeek);
 			break;
 		case EWeekType::PLAGUE:
-			iw.text.appendLocalString(EMetaText::ARRAY_TXT, 132);
+			iw.text.appendTextID("core.arraytxt.132");
 			break;
 		case EWeekType::BONUS_GROWTH:
-			iw.text.appendLocalString(EMetaText::ARRAY_TXT, 134);
+			iw.text.appendTextID("core.arraytxt.134");
 			iw.text.replaceNameSingular(creatureWeek);
 			iw.text.replaceNameSingular(creatureWeek);
 			break;
@@ -650,7 +754,7 @@ InfoWindow NewTurnProcessor::createInfoWindow(EWeekType weekType, CreatureID cre
 			CreatureID upgradedCreature = creatureWeek;
 			if(base && !base->upgrades.empty())
 				upgradedCreature = *base->upgrades.rbegin();
-			iw.text.appendLocalString(EMetaText::ARRAY_TXT, 135);
+			iw.text.appendTextID("core.arraytxt.135");
 			iw.text.replaceNameSingular(creatureWeek);
 			iw.text.replaceNameSingular(creatureWeek);
 			iw.text.replacePositiveNumber(additionalGrowth);
@@ -661,12 +765,12 @@ InfoWindow NewTurnProcessor::createInfoWindow(EWeekType weekType, CreatureID cre
 		default:
 			if (newMonth)
 			{
-				iw.text.appendLocalString(EMetaText::ARRAY_TXT, 130);
+				iw.text.appendTextID("core.arraytxt.130");
 				iw.text.replaceLocalString(EMetaText::ARRAY_TXT, gameHandler->getRandomGenerator().nextInt(32, 41));
 			}
 			else
 			{
-				iw.text.appendLocalString(EMetaText::ARRAY_TXT, 133);
+				iw.text.appendTextID("core.arraytxt.133");
 				iw.text.replaceLocalString(EMetaText::ARRAY_TXT, gameHandler->getRandomGenerator().nextInt(43, 57));
 			}
 	}
@@ -680,12 +784,10 @@ NewTurn NewTurnProcessor::generateNewTurnPack()
 	n.creatureid = CreatureID::NONE;
 	n.day = gameHandler->gameState().day + 1;
 
-	int daysPerWeek = LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_DAYS_PER_WEEK);
-	int daysPerMonth = LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_WEEKS_PER_MONTH) * daysPerWeek;
-
-	bool firstTurn = !gameHandler->gameInfo().getDate(Date::DAY);
-	bool newWeek = gameHandler->gameInfo().getDate(Date::DAY_OF_WEEK) == daysPerWeek; //day numbers are confusing, as day was not yet switched
-	bool newMonth = gameHandler->gameInfo().getDate(Date::DAY_OF_MONTH) == daysPerMonth;
+	auto calendar = gameHandler->gameInfo().getCalendar();
+	bool firstTurn = !calendar.getCurrentDay();
+	bool newWeek = calendar.nextDay().getDayOfWeek() == 1; //day numbers are confusing, as day was not yet switched
+	bool newMonth = calendar.nextDay().getDayOfMonth() == 1;
 
 	int additionalGrowth = 0;
 
@@ -714,7 +816,7 @@ NewTurn NewTurnProcessor::generateNewTurnPack()
 			n.availableCreatures.push_back(generateTownGrowth(t, n.specialWeek, n.creatureid, firstTurn, additionalGrowth));
 		}
 
-		n.newRumor = pickNewRumor();
+		n.newRumor = pickNewRumor(firstTurn);
 
 		//new week info popup
 		if (n.specialWeek != EWeekType::FIRST_WEEK)
@@ -728,14 +830,20 @@ void NewTurnProcessor::onNewTurn()
 {
 	NewTurn n = generateNewTurnPack();
 
-	int daysPerWeek = LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_DAYS_PER_WEEK);
-	int daysPerMonth = LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_WEEKS_PER_MONTH) * daysPerWeek;
-
-	bool firstTurn = !gameHandler->gameInfo().getDate(Date::DAY);
-	bool newWeek = gameHandler->gameInfo().getDate(Date::DAY_OF_WEEK) == daysPerWeek; //day numbers are confusing, as day was not yet switched
-	bool newMonth = gameHandler->gameInfo().getDate(Date::DAY_OF_MONTH) == daysPerMonth;
+	auto calendar = gameHandler->gameInfo().getCalendar();
+	bool firstTurn = !calendar.getCurrentDay();
+	bool newWeek = calendar.nextDay().getDayOfWeek() == 1; //day numbers are confusing, as day was not yet switched
+	bool newMonth = calendar.nextDay().getDayOfMonth() == 1;
 
 	gameHandler->sendAndApply(n);
+
+	// neutral towns have no turn of their own, so their events occur as soon as the day starts
+	for (const auto & townID : gameHandler->gameState().getMap().getAllTowns())
+	{
+		const auto * t = gameHandler->gameState().getTown(townID);
+		if (!t->getOwner().isValidPlayer())
+			handleTownEvents(t);
+	}
 
 	if (newWeek)
 	{
@@ -753,7 +861,7 @@ void NewTurnProcessor::onNewTurn()
 		{
 			const auto * t = gameHandler->gameState().getTown(townID);
 			if (!t->getOwner().isValidPlayer())
-				updateNeutralTownGarrison(t, 1 + gameHandler->gameInfo().getDate(Date::DAY) / LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_DAYS_PER_WEEK));
+				updateNeutralTownGarrison(t, 1 + calendar.getCurrentDay() / calendar.getDaysInWeek());
 		}
 	}
 

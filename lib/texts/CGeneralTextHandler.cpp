@@ -15,18 +15,24 @@
 #include "IGameSettings.h"
 #include "Languages.h"
 #include "../filesystem/Filesystem.h"
-#include "../mapObjects/CQuest.h"
+#include "../mapObjects/Quest.h"
+#include "../modding/CModHandler.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
+bool CGeneralTextHandler::isRoEData()
+{
+	return !CResourceHandler::get("core")->existsResource(ResourcePath("DATA/TENTCOLR.TXT"));
+}
 
 /// Detects language and encoding of H3 text files based on matching against pregenerated footprints of H3 file
 void CGeneralTextHandler::detectInstallParameters()
 {
 	using LanguageFootprint = std::array<double, 16>;
 
-	static const std::array<LanguageFootprint, 7> knownFootprints =
+	static const std::array<LanguageFootprint, 9> knownFootprints =
 	{ {
 		{ { 0.1602, 0.0000, 0.0357, 0.0054, 0.0038, 0.0017, 0.0077, 0.0214, 0.0000, 0.0000, 0.1264, 0.1947, 0.2012, 0.1406, 0.0480, 0.0532 } },
+		{ { 0.0785, 0.0000, 0.0615, 0.0050, 0.0963, 0.0311, 0.0617, 0.0550, 0.0000, 0.0000, 0.2909, 0.1708, 0.0620, 0.0366, 0.0275, 0.0224 } },
+		{ { 0.0605, 0.0000, 0.1850, 0.0057, 0.0172, 0.0130, 0.3915, 0.2254, 0.0002, 0.0166, 0.0000, 0.0000, 0.0004, 0.0003, 0.0645, 0.0198 } },
 		{ { 0.0559, 0.0000, 0.1983, 0.0051, 0.0222, 0.0183, 0.4596, 0.2405, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000 } },
 		{ { 0.0493, 0.0000, 0.1926, 0.0047, 0.0230, 0.0121, 0.4133, 0.2780, 0.0002, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0259, 0.0008 } },
 		{ { 0.0534, 0.0000, 0.1705, 0.0047, 0.0418, 0.0208, 0.4775, 0.2191, 0.0001, 0.0000, 0.0000, 0.0000, 0.0000, 0.0005, 0.0036, 0.0080 } },
@@ -35,9 +41,11 @@ void CGeneralTextHandler::detectInstallParameters()
 		{ { 0.0559, 0.0000, 0.1807, 0.0059, 0.0036, 0.0013, 0.0046, 0.0134, 0.0000, 0.0004, 0.0000, 0.0487, 0.0209, 0.0060, 0.4615, 0.1972 } },
 	} };
 
-	static const std::array<std::string, 7> knownLanguages =
+	static const std::array<std::string, 9> knownLanguages =
 	{ {
 		"chinese",
+		"tchinese",
+		"czech",
 		"english",
 		"french",
 		"german",
@@ -66,7 +74,9 @@ void CGeneralTextHandler::detectInstallParameters()
 
 	std::array<size_t, 256> charCount{};
 	std::array<double, 16> footprint{};
-	std::array<double, 6> deviations{};
+	std::array<double, knownFootprints.size()> deviations{};
+
+	static_assert(std::size(knownFootprints) == std::size(knownLanguages));
 
 	auto data = resource->readAll();
 
@@ -92,7 +102,7 @@ void CGeneralTextHandler::detectInstallParameters()
 			deviations[i] += std::abs((footprint[j] - knownFootprints[i][j]));
 	}
 
-	size_t bestIndex = boost::range::min_element(deviations) - deviations.begin();
+	size_t bestIndex = std::ranges::min_element(deviations) - deviations.begin();
 
 	for (size_t i = 0; i < deviations.size(); ++i)
 		logGlobal->debug("Comparing to %s: %f", knownLanguages[i], deviations[i]);
@@ -107,64 +117,59 @@ void CGeneralTextHandler::detectInstallParameters()
 	encoding->String() =  Languages::getLanguageOptions(knownLanguages[bestIndex]).encoding;
 }
 
-void CGeneralTextHandler::readToVector(const std::string & sourceID, const std::string & sourceName)
+void CGeneralTextHandler::readToVector(const CModHandler & modHandler, const std::string & sourceID, const std::string & sourceName)
 {
-	CLegacyConfigParser parser(TextPath::builtin(sourceName));
+	bool resExists = modHandler.getRootFilesystem().existsResource(ResourcePath(sourceName));
+	if(!resExists && roeMapping["newLines"][sourceName].isVector())
+		return;
+
+	CLegacyConfigParser parser(TextPath::builtin(sourceName), modHandler, CLegacyConfigParser::EFormat::TEXT);
 	size_t index = 0;
 	do
 	{
+		while(vstd::contains_if(roeMapping["newLines"][sourceName].Vector(), [index](JsonNode item) -> bool {
+			return item.Integer() == index;
+		}))
+			index += 1;
+
 		registerString( "core", {sourceID, index}, parser.readString());
 		index += 1;
 	}
 	while (parser.endLine());
 }
 
-CGeneralTextHandler::CGeneralTextHandler():
-	tcommands        (*this, "core.tcommand" ),
-	hcommands        (*this, "core.hallinfo" ),
-	fcommands        (*this, "core.castinfo" ),
-	advobtxt         (*this, "core.advevent" ),
-	restypes         (*this, "core.restypes" ),
-	overview         (*this, "core.overview" ),
-	arraytxt         (*this, "core.arraytxt" ),
-	primarySkillNames(*this, "core.priskill" ),
-	jktexts          (*this, "core.jktext"   ),
-	tavernInfo       (*this, "core.tvrninfo" ),
-	turnDurations    (*this, "core.turndur"  ),
-	heroscrn         (*this, "core.heroscrn" ),
-	tentColors       (*this, "core.tentcolr" ),
-	levels           (*this, "core.skilllev" ),
-	zelp             (*this, "core.help"     ),
+CGeneralTextHandler::CGeneralTextHandler(const CModHandler & modHandler):
 	allTexts         (*this, "core.genrltxt" ),
-	// pseudo-array, that don't have H3 file with same name
-	seerEmpty        (*this, "core.seerhut.empty"  ),
-	seerNames        (*this, "core.seerhut.names"  ),
-	capColors        (*this, "vcmi.capitalColors"  )
+	zelp             (*this, "core.help"     )
 {
-	readToVector("core.vcdesc",   "DATA/VCDESC.TXT"   );
-	readToVector("core.lcdesc",   "DATA/LCDESC.TXT"   );
-	readToVector("core.tcommand", "DATA/TCOMMAND.TXT" );
-	readToVector("core.hallinfo", "DATA/HALLINFO.TXT" );
-	readToVector("core.castinfo", "DATA/CASTINFO.TXT" );
-	readToVector("core.advevent", "DATA/ADVEVENT.TXT" );
-	readToVector("core.restypes", "DATA/RESTYPES.TXT" );
-	readToVector("core.randsign", "DATA/RANDSIGN.TXT" );
-	readToVector("core.overview", "DATA/OVERVIEW.TXT" );
-	readToVector("core.arraytxt", "DATA/ARRAYTXT.TXT" );
-	readToVector("core.priskill", "DATA/PRISKILL.TXT" );
-	readToVector("core.plcolors", "DATA/PLCOLORS.TXT" );
-	readToVector("core.jktext",   "DATA/JKTEXT.TXT"   );
-	readToVector("core.tvrninfo", "DATA/TVRNINFO.TXT" );
-	readToVector("core.turndur",  "DATA/TURNDUR.TXT"  );
-	readToVector("core.heroscrn", "DATA/HEROSCRN.TXT" );
-	readToVector("core.tentcolr", "DATA/TENTCOLR.TXT" );
-	readToVector("core.skilllev", "DATA/SKILLLEV.TXT" );
-	readToVector("core.minename", "DATA/MINENAME.TXT" );
-	readToVector("core.mineevnt", "DATA/MINEEVNT.TXT" );
-	readToVector("core.xtrainfo", "DATA/XTRAINFO.TXT" );
+	if(isRoEData())
+		roeMapping = JsonNode(JsonPath::builtin("config/roeStringMapping.json"), modHandler.getRootFilesystem());
+	readToVector(modHandler, "core.vcdesc",   "DATA/VCDESC.TXT"   );
+	readToVector(modHandler, "core.lcdesc",   "DATA/LCDESC.TXT"   );
+	readToVector(modHandler, "core.tcommand", "DATA/TCOMMAND.TXT" );
+	readToVector(modHandler, "core.hallinfo", "DATA/HALLINFO.TXT" );
+	readToVector(modHandler, "core.castinfo", "DATA/CASTINFO.TXT" );
+	readToVector(modHandler, "core.advevent", "DATA/ADVEVENT.TXT" );
+	readToVector(modHandler, "core.restypes", "DATA/RESTYPES.TXT" );
+	readToVector(modHandler, "core.randsign", "DATA/RANDSIGN.TXT" );
+	readToVector(modHandler, "core.overview", "DATA/OVERVIEW.TXT" );
+	readToVector(modHandler, "core.arraytxt", "DATA/ARRAYTXT.TXT" );
+	readToVector(modHandler, "core.priskill", "DATA/PRISKILL.TXT" );
+	readToVector(modHandler, "core.plcolors", "DATA/PLCOLORS.TXT" );
+	readToVector(modHandler, "core.jktext",   "DATA/JKTEXT.TXT"   );
+	readToVector(modHandler, "core.tvrninfo", "DATA/TVRNINFO.TXT" );
+	readToVector(modHandler, "core.turndur",  "DATA/TURNDUR.TXT"  );
+	readToVector(modHandler, "core.heroscrn", "DATA/HEROSCRN.TXT" );
+	readToVector(modHandler, "core.tentcolr", "DATA/TENTCOLR.TXT" );
+	readToVector(modHandler, "core.skilllev", "DATA/SKILLLEV.TXT" );
+	readToVector(modHandler, "core.minename", "DATA/MINENAME.TXT" );
+	readToVector(modHandler, "core.mineevnt", "DATA/MINEEVNT.TXT" );
+	readToVector(modHandler, "core.xtrainfo", "DATA/XTRAINFO.TXT" );
 
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/RANDTVRN.TXT"));
+		CLegacyConfigParser parser(TextPath::builtin("DATA/RANDTVRN.TXT"), modHandler, CLegacyConfigParser::EFormat::TEXT);
+		// first rumor was skipped as a header in older versions; it goes last so that translated rumor IDs stay valid
+		std::string firstLine = parser.readString();
 		parser.endLine();
 		size_t index = 0;
 		do
@@ -177,23 +182,35 @@ CGeneralTextHandler::CGeneralTextHandler():
 			}
 		}
 		while (parser.endLine());
+		if(!firstLine.empty())
+			registerString("core", {"core.randtvrn", index}, firstLine);
 	}
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/GENRLTXT.TXT"));
+		CLegacyConfigParser parser(TextPath::builtin("DATA/GENRLTXT.TXT"), modHandler, CLegacyConfigParser::EFormat::TEXT);
 		parser.endLine();
 		size_t index = 0;
 		do
 		{
+			while(vstd::contains_if(roeMapping["newLines"]["DATA/GENRLTXT.TXT"].Vector(), [index](JsonNode item) -> bool {
+				return item.Integer() == index;
+			}))
+				index += 1;
+
 			registerString("core", {"core.genrltxt", index}, parser.readString());
 			index += 1;
 		}
 		while (parser.endLine());
 	}
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/HELP.TXT"));
+		CLegacyConfigParser parser(TextPath::builtin("DATA/HELP.TXT"), modHandler, CLegacyConfigParser::EFormat::SPREADSHEET);
 		size_t index = 0;
 		do
 		{
+			while(vstd::contains_if(roeMapping["newLines"]["DATA/HELP.TXT"].Vector(), [index](JsonNode item) -> bool {
+				return item.Integer() == index;
+			}))
+				index += 1;
+
 			std::string first = parser.readString();
 			std::string second = parser.readString();
 			registerString("core", "core.help." + std::to_string(index) + ".hover", first);
@@ -203,7 +220,7 @@ CGeneralTextHandler::CGeneralTextHandler():
 		while (parser.endLine());
 	}
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/SEERHUT.TXT"));
+		CLegacyConfigParser parser(TextPath::builtin("DATA/SEERHUT.TXT"), modHandler, CLegacyConfigParser::EFormat::SPREADSHEET);
 
 		//skip header
 		parser.endLine();
@@ -218,11 +235,11 @@ CGeneralTextHandler::CGeneralTextHandler():
 		{
 			EQuestMission missionID = static_cast<EQuestMission>(i+1);
 
-			std::string questName = CQuest::missionName(missionID);
+			std::string questName = Quest::missionName(missionID);
 
 			for (size_t j = 0; j < 5; ++j)
 			{
-				std::string questState = CQuest::missionState(j);
+				std::string questState = Quest::missionState(j);
 
 				parser.readString(); //front description
 				for (size_t k = 0; k < 6; ++k)
@@ -242,14 +259,14 @@ CGeneralTextHandler::CGeneralTextHandler():
 		parser.endLine(); // empty line
 		parser.endLine(); // header
 
-		for (size_t i = 0; i < 48; ++i)
+		for (size_t i = 0; i < GameConstants::SEER_HUT_NAMES; ++i)
 		{
 			registerString("core", {"core.seerhut.names", i}, parser.readString());
 			parser.endLine();
 		}
 	}
 	{
-		CLegacyConfigParser parser(TextPath::builtin("DATA/CAMPTEXT.TXT"));
+		CLegacyConfigParser parser(TextPath::builtin("DATA/CAMPTEXT.TXT"), modHandler, CLegacyConfigParser::EFormat::TEXT);
 
 		//skip header
 		parser.endLine();
@@ -289,6 +306,10 @@ CGeneralTextHandler::CGeneralTextHandler():
 			while (parser.endLine() && !text.empty());
 		}
 	}
+
+	for(size_t i = 0; i < GameConstants::RANDOM_SIGNS; ++i)
+		if(!identifierExists({"core.randsign", i}))
+			logGlobal->error("Text 'core.randsign.%d' is missing in DATA/RANDSIGN.TXT", i);
 }
 
 int32_t CGeneralTextHandler::pluralText(const int32_t textIndex, const int32_t count) const
@@ -303,36 +324,10 @@ int32_t CGeneralTextHandler::pluralText(const int32_t textIndex, const int32_t c
 	return textIndex + 1;
 }
 
-std::string CGeneralTextHandler::getPreferredLanguage()
-{
-	assert(!settings["general"]["language"].String().empty());
-	return settings["general"]["language"].String();
-}
-
 std::string CGeneralTextHandler::getInstalledLanguage()
 {
 	assert(!settings["session"]["language"].String().empty());
 	return settings["session"]["language"].String();
-}
-
-std::string CGeneralTextHandler::getInstalledEncoding()
-{
-	assert(!settings["session"]["encoding"].String().empty());
-	return settings["session"]["encoding"].String();
-}
-
-std::vector<std::string> CGeneralTextHandler::findStringsWithPrefix(const std::string & prefix)
-{
-	std::lock_guard globalLock(globalTextMutex);
-	std::vector<std::string> result;
-
-	for(const auto & entry : stringsLocalizations)
-	{
-		if(boost::algorithm::starts_with(entry.first, prefix))
-			result.push_back(entry.first);
-	}
-
-	return result;
 }
 
 LegacyTextContainer::LegacyTextContainer(CGeneralTextHandler & owner, std::string basePath):
@@ -357,5 +352,3 @@ std::pair<std::string, std::string> LegacyHelpContainer::operator[](size_t index
 		owner.translate(basePath + "." + std::to_string(index) + ".help")
 	};
 }
-
-VCMI_LIB_NAMESPACE_END

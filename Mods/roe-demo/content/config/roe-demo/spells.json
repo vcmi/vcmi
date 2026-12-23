@@ -1,0 +1,43 @@
+{
+	// RoE has no Acid Breath entries in SPTRAITS.TXT. Allocate these abilities by name.
+	"core:acidBreath" :
+	{
+		"index" : null,
+		"type" : "ability",
+		"name" : "Acid Breath",
+		"animation" : null,
+		"sounds" : null,
+		"school" : {},
+		"level" : 0,
+		"power" : 0,
+		"levels" :
+		{
+			"base" :
+			{
+				"description" : "",
+				"cost" : 0,
+				"power" : 0
+			}
+		}
+	},
+	"core:acidBreathDamage" :
+	{
+		"index" : null,
+		"type" : "ability",
+		"name" : "Acid Breath Damage",
+		"animation" : null,
+		"sounds" : null,
+		"school" : {},
+		"level" : 0,
+		"power" : 0,
+		"levels" :
+		{
+			"base" :
+			{
+				"description" : "",
+				"cost" : 0,
+				"power" : 0
+			}
+		}
+	}
+}

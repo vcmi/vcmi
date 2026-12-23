@@ -11,16 +11,11 @@
 
 #include "../windows/CWindowObject.h"
 #include "../../lib/constants/EntityIdentifiers.h"
-#include "../../lib/mapping/CMap.h"
 
 
-VCMI_LIB_NAMESPACE_BEGIN
 class CGHeroInstance;
 class CCreatureSet;
-class CMap;
-class EditorCallback;
 class BattleOnlyModeStartInfo;
-VCMI_LIB_NAMESPACE_END
 
 class FilledTexturePlayerColored;
 class CButton;
@@ -37,7 +32,7 @@ class CToggleButton;
 class BattleOnlyModeHeroSelector : public CIntObject
 {
 private:
-	BattleOnlyModeTab& parent;
+	BattleOnlyModeTab& owner;
 
 	std::shared_ptr<CPicture> backgroundImage;
 	std::shared_ptr<CPicture> heroImage;
@@ -70,7 +65,7 @@ public:
 	void setSecSkillIcons();
 	void setArtifactIcons();
 	void manageSpells();
-	BattleOnlyModeHeroSelector(int id, BattleOnlyModeTab& parent, Point position);
+	BattleOnlyModeHeroSelector(int id, BattleOnlyModeTab& owner, Point position);
 };
 
 class BattleOnlyModeTab : public CIntObject
@@ -78,8 +73,6 @@ class BattleOnlyModeTab : public CIntObject
 	friend class BattleOnlyModeHeroSelector;
 private:
 	std::shared_ptr<BattleOnlyModeStartInfo> startInfo;
-	std::unique_ptr<CMap> map;
-	std::shared_ptr<EditorCallback> cb;
 
 	std::shared_ptr<CPicture> backgroundImage;
 	std::shared_ptr<CLabel> title;
@@ -94,7 +87,6 @@ private:
 	ColorRGBA boxColor;
 	ColorRGBA disabledBoxColor;
 
-	void init();
 	void onChange();
 	void update();
 	void setTerrainButtonText();

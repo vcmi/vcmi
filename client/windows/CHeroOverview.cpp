@@ -12,24 +12,25 @@
 
 #include "../CPlayerInterface.h"
 #include "../GameEngine.h"
-#include "../render/Canvas.h"
-#include "../render/Colors.h"
-#include "../render/IImage.h"
-#include "../renderSDL/RenderHandler.h"
+#include "../GameInstance.h"
+#include "render/Canvas.h"
+#include "render/Colors.h"
+#include "render/IImage.h"
+#include "render/RenderHandler.h"
 #include "../widgets/CComponentHolder.h"
 #include "../widgets/Slider.h"
 #include "../widgets/Images.h"
 #include "../widgets/TextControls.h"
 #include "../widgets/GraphicalPrimitiveCanvas.h"
-#include "../eventsSDL/InputHandler.h"
+#include "events/InputHandler.h"
 
 #include "../../lib/IGameSettings.h"
 #include "../../lib/entities/hero/CHeroHandler.h"
 #include "../../lib/entities/hero/CHeroClass.h"
+#include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/CCreatureHandler.h"
 #include "../../lib/CSkillHandler.h"
-#include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/GameLibrary.h"
 
 
@@ -69,7 +70,7 @@ void CHeroOverview::genControls()
 	r = Rect(64 + borderOffset, borderOffset + yOffset, 220, 64);
 	backgroundRectangles.push_back(std::make_shared<TransparentFilledRectangle>(r.resize(1), rectangleColor, borderColor));
 	labelHeroName = std::make_shared<CLabel>(r.x + 110, r.y + 20, FONT_MEDIUM, ETextAlignment::CENTER, Colors::YELLOW, (*LIBRARY->heroh)[heroIdx]->getNameTranslated());
-	labelHeroClass = std::make_shared<CLabel>(r.x + 110, r.y + 45, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, (*LIBRARY->heroh)[heroIdx]->heroClass->getNameTranslated());
+	labelHeroClass = std::make_shared<CLabel>(r.x + 110, r.y + 45, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, (*LIBRARY->heroh)[heroIdx]->getHeroClass()->getNameTranslated());
 
 	// vertical line
 	backgroundLines.push_back(std::make_shared<SimpleLine>(Point(295, borderOffset + yOffset - 1), Point(295, borderOffset + yOffset - 2 + 439), borderColor));
@@ -78,7 +79,7 @@ void CHeroOverview::genControls()
 	r = Rect(borderOffset, 2 * borderOffset + yOffset + 64, 284, 20);
 	backgroundRectangles.push_back(std::make_shared<TransparentFilledRectangle>(r.resize(1), rectangleColor, borderColor));
 	for(int i = 0; i < 4; i++)
-		labelSkillHeader.push_back(std::make_shared<CLabel>((r.w / 4) * i + 42, r.y + 10, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->jktexts[1 + i]));
+		labelSkillHeader.push_back(std::make_shared<CLabel>((r.w / 4) * i + 42, r.y + 10, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, GAME->translator().translate("core.jktext", 1 + i)));
 
 	// skill
 	const int tmp[] = {0, 1, 2, 5};
@@ -95,14 +96,14 @@ void CHeroOverview::genControls()
 	for(int i = 0; i < 4; i++)
 	{
 		r = Rect((284 / 4) * i + 42, r.y, r.w, r.h);
-		labelSkillFooter.push_back(std::make_shared<CLabel>(r.x, r.y + 10, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, std::to_string((*LIBRARY->heroh)[heroIdx]->heroClass->primarySkillInitial[i])));
+		labelSkillFooter.push_back(std::make_shared<CLabel>(r.x, r.y + 10, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, std::to_string((*LIBRARY->heroh)[heroIdx]->getHeroClass()->primarySkillInitial[i])));
 	}
 
 	// hero biography
 	r = Rect(borderOffset, 5 * borderOffset + yOffset + 148, 284, 130);
 	backgroundRectangles.push_back(std::make_shared<TransparentFilledRectangle>(r.resize(1), rectangleColor, borderColor));
 	labelHeroBiography = std::make_shared<CTextBox>((*LIBRARY->heroh)[heroIdx]->getBiographyTranslated(), r.resize(-borderOffset), CSlider::EStyle::BROWN, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE);
-	if(labelHeroBiography->slider && ENGINE->input().getCurrentInputMode() != InputMode::TOUCH)
+	if(labelHeroBiography->slider && !ENGINE->input().inputModeUsesGestures())
 		labelHeroBiography->slider->clearScrollBounds();
 
 	// speciality name
@@ -120,7 +121,7 @@ void CHeroOverview::genControls()
 	r = Rect(borderOffset, 7 * borderOffset + yOffset + 322, 284, 85);
 	backgroundRectangles.push_back(std::make_shared<TransparentFilledRectangle>(r.resize(1), rectangleColor, borderColor));
 	labelSpecialityDescription = std::make_shared<CTextBox>((*LIBRARY->heroh)[heroIdx]->getSpecialtyDescriptionTranslated(), r.resize(-borderOffset), CSlider::EStyle::BROWN, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE);
-	if(labelSpecialityDescription->slider && ENGINE->input().getCurrentInputMode() != InputMode::TOUCH)
+	if(labelSpecialityDescription->slider && !ENGINE->input().inputModeUsesGestures())
 		labelSpecialityDescription->slider->clearScrollBounds();
 
 	// army title
@@ -214,7 +215,7 @@ void CHeroOverview::genControls()
 	{
 		secSkills.push_back(std::make_shared<CSecSkillPlace>(Point(302, 7 * borderOffset + yOffset + 186 + i * (32 + borderOffset)),
 															 CSecSkillPlace::ImageSize::SMALL, skill.first, skill.second));
-		labelSecSkillsNames.push_back(std::make_shared<CLabel>(334 + 2 * borderOffset, 8 * borderOffset + yOffset + 186 + i * (32 + borderOffset) - 5, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, LIBRARY->generaltexth->levels[skill.second - 1], 90));
+		labelSecSkillsNames.push_back(std::make_shared<CLabel>(334 + 2 * borderOffset, 8 * borderOffset + yOffset + 186 + i * (32 + borderOffset) - 5, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, GAME->translator().translate("core.skilllev", skill.second - 1), 90));
 		labelSecSkillsNames.push_back(std::make_shared<CLabel>(334 + 2 * borderOffset, 8 * borderOffset + yOffset + 186 + i * (32 + borderOffset) + 10, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, (*LIBRARY->skillh)[skill.first]->getNameTranslated(), 90));
 		i++;
 	}
@@ -228,7 +229,7 @@ void CHeroOverview::genControls()
 		backgroundRectangles.push_back(std::make_shared<TransparentFilledRectangle>(r.resize(1), rectangleColor, borderColor));
 	}
 	i = 0;
-	for(auto & spell : (*LIBRARY->heroh)[heroIdx]->spells)
+	for(auto & spell : (*LIBRARY->heroh)[heroIdx]->getPreviewSpells())
 	{
 		if(i == 0)
 		{

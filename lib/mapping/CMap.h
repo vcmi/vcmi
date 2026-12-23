@@ -18,20 +18,20 @@
 #include "../mapObjects/CGObjectInstance.h"
 #include "../callback/GameCallbackHolder.h"
 #include "../networkPacks/TradeItem.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "../scripting/IScriptVariablesHost.h"
+#include "../scripting/ScriptVariablesStorage.h"
 
 class CArtifactInstance;
 class CArtifactSet;
 class CGObjectInstance;
 class CGHeroInstance;
+class CGHeroPlaceholder;
 class CCommanderInstance;
 class CGameState;
 class CGCreature;
-class CQuest;
+class Quest;
 class CGTownInstance;
 class IModableArt;
-class IQuestObject;
 class CInputStream;
 class CMapEditManager;
 class JsonSerializeFormat;
@@ -41,7 +41,7 @@ struct TeleportChannel;
 enum class EGameSettings;
 
 /// The rumor struct consists of a rumor name and text.
-struct DLL_LINKAGE Rumor
+struct Rumor
 {
 	std::string name;
 	MetaString text;
@@ -60,7 +60,7 @@ struct DLL_LINKAGE Rumor
 };
 
 /// The map contains the map header, the tiles of the terrain, objects, heroes, towns, rumors...
-class DLL_LINKAGE CMap : public CMapHeader, public GameCallbackHolder
+class DLL_LINKAGE CMap : public CMapHeader, public GameCallbackHolder, public IScriptVariablesHost
 {
 	friend class CSerializer;
 
@@ -78,15 +78,30 @@ class DLL_LINKAGE CMap : public CMapHeader, public GameCallbackHolder
 	std::vector<ObjectInstanceID> heroesOnMap;
 
 	void deserializeHeroPool(const std::vector<std::shared_ptr<CGHeroInstance> > &);
+	void rebuildInstanceNames();
+	/// Drops teleports without a visitable tile from channels loaded from saves made before CGTeleport::addToChannel skipped them
+	void removeDecorativeTeleportsFromChannels();
 
 public:
 	/// Central lists of items in game. Position of item in the vectors below is their (instance) id.
 	/// TODO: make private
 	std::vector<std::shared_ptr<CGObjectInstance>> objects;
 
+	/// Live values of script variables owned by this map, namespaced by mod scope.
+	ScriptVariablesStorage scriptVariables;
+	/// Declarations (name, initial value, campaign flags) used to seed scriptVariables at game start.
+	std::vector<ScriptVariableDefinition> scriptVariableDefinitions;
+	/// Generated Lua source for the map's event scripts (empty if the map has no event system).
+	std::string scriptSource;
+
+	ScriptVariablesStorage & getScriptVariables() override { return scriptVariables; }
+	const ScriptVariablesStorage & getScriptVariables() const override { return scriptVariables; }
+
 	explicit CMap(IGameInfoCallback *cb);
 	~CMap();
 	void initTerrain();
+	/// Appends a new, empty level filled with the layer type's default terrain.
+	void addLevel(const MapLayerId & layerType);
 
 	CMapEditManager * getEditManager();
 	inline TerrainTile & getTile(const int3 & tile);
@@ -100,8 +115,6 @@ public:
 
 	void calculateGuardingGreaturePositions();
 	void calculateGuardingGreaturePositions(int3 topleft, int3 bottomright);
-
-	void saveCompatibilityAddMissingArtifact(std::shared_ptr<CArtifactInstance> artifact);
 
 	/// Creates instance of spell scroll artifact with provided spell
 	CArtifactInstance * createScroll(const SpellID & spellId);
@@ -142,20 +155,32 @@ public:
 	/// Throws in invalid object instance ID
 	void moveObject(ObjectInstanceID target, const int3 & dst);
 
+	/// Clamps visitable x/y into the map and shifts anchor by the same delta.
+	/// Returns true if object position was changed.
+	bool adjustToMapBounds(CGObjectInstance * obj);
+
 	/// Hides object from map without actually removing it from object list
 	void hideObject(CGObjectInstance * obj);
 
 	/// Shows previously hiiden object on map
 	void showObject(CGObjectInstance * obj);
 
+	/// Tells whether a hole left by digging is located on the tile
+	bool isHoleAt(const int3 & pos) const;
+
+	/// Battlefield of the magical terrain (e.g. cursed ground) covering the tile, NONE if there is none
+	BattleField getSpecialTerrain(const int3 & tile) const { return specialTerrain[tile]; }
+	/// Rebuilds the index of magical terrain, needed once objects are placed and initialized
+	void calculateSpecialTerrain();
+
 	/// Remove objects and shifts object indicies.
 	/// Only for use in map editor / RMG
 	std::shared_ptr<CGObjectInstance> removeObject(ObjectInstanceID oldObject);
 
-	/// Replaced map object with specified ID with new object
-	/// Old object must exist and will be removed from map
-	/// Returns pointer to old object, which can be manipulated or dropped
-	std::shared_ptr<CGObjectInstance> replaceObject(ObjectInstanceID oldObject, const std::shared_ptr<CGObjectInstance> & newObject);
+	/// Inserts a new object with the specified id
+	/// If an object with this id already exists, it will be removed
+	/// Returns pointer to old object or nullptr if the object does not exist
+	std::shared_ptr<CGObjectInstance> replaceObject(ObjectInstanceID oldObjectId, const std::shared_ptr<CGObjectInstance> & newObject);
 
 	/// Erases object from map without shifting indices
 	/// Returns pointer to old object, which can be manipulated or dropped
@@ -235,6 +260,8 @@ public:
 
 	/// Gets object of specified type on requested position
 	const CGObjectInstance * getObjectiveObjectFrom(const int3 & pos, Obj type);
+	const CGHeroPlaceholder * findHeroPlaceholder(const int3 & position) const;
+	const CGHeroPlaceholder * isHeroPlaceholderObjective(const EventCondition & condition) const;
 
 	/// Returns pointer to hero of specified type if hero is present on map
 	CGHeroInstance * getHero(HeroTypeID heroId);
@@ -247,7 +274,11 @@ public:
 	/// Returns ID's of all towns present on map
 	const std::vector<ObjectInstanceID> & getAllTowns() const;
 
+	/// Returns hero or random hero standing at entrance of specified town, if any
+	const CGObjectInstance * getHeroAtTownEntrance(const CGTownInstance & town) const;
+
 	/// Sets the victory/loss condition objectives ??
+	void resolveHeroPlaceholderObjectives();
 	void checkForObjectives();
 
 	void resolveQuestIdentifiers();
@@ -267,6 +298,8 @@ public:
 
 	std::unique_ptr<CMapEditManager> editManager;
 	MapTilesStorage<int3> guardingCreaturePositions;
+	/// Not serialized - rebuilt from terrain patch objects by CGameState. Empty until the game is initialized
+	MapTilesStorage<BattleField> specialTerrain;
 
 	std::map<std::string, std::shared_ptr<CGObjectInstance> > instanceNames;
 
@@ -281,9 +314,7 @@ public:
 	void overrideGameSetting(EGameSettings option, const JsonNode & input);
 	const IGameSettings & getSettings() const;
 
-	void saveCompatibilityStoreAllocatedArtifactID();
 	void parseUidCounter();
-	static bool compareObjectBlitOrder(const CGObjectInstance * a, const CGObjectInstance * b);
 
 private:
 
@@ -292,12 +323,29 @@ private:
 
 	si32 uidCounter; 
 
+	/// holes are neither visitable nor blocking, so tiles do not know about them
+	std::unordered_set<int3> holePositions;
+
 public:
 	template <typename Handler>
 	void serialize(Handler &h)
 	{
 		h & static_cast<CMapHeader&>(*this);
 		h & triggeredEvents; //from CMapHeader
+
+		// before control history existed, CONTROL meant current ownership
+		if(!h.saving && !h.hasFeature(Handler::Version::CONTROL_LOSS_TRACKING))
+		{
+			for(auto & event : triggeredEvents)
+			{
+				event.trigger = event.trigger.morph([](EventCondition cond) -> EventExpression::Variant
+				{
+					if(cond.condition == EventCondition::CONTROL)
+						cond.condition = EventCondition::CONTROL_CURRENT;
+					return cond;
+				});
+			}
+		}
 		h & rumors;
 		h & allowedSpells;
 		h & allowedAbilities;
@@ -305,13 +353,6 @@ public:
 		h & events;
 		h & grailPos;
 		h & artInstances;
-
-		if (!h.hasFeature(Handler::Version::NO_RAW_POINTERS_IN_SERIALIZER))
-		{
-			saveCompatibilityStoreAllocatedArtifactID();
-			std::vector< std::shared_ptr<CQuest> > quests;
-			h & quests;
-		}
 
 		if (h.saving)
 			h & heroesPool;
@@ -327,52 +368,43 @@ public:
 		h & guardingCreaturePositions;
 
 		h & objects;
-		if (h.hasFeature(Handler::Version::NO_RAW_POINTERS_IN_SERIALIZER))
-			h & heroesOnMap;
-		else
-		{
-			std::vector<std::shared_ptr<CGObjectInstance>> objectPtrs;
-			h & objectPtrs;
-			for (const auto & ptr : objectPtrs)
-				heroesOnMap.push_back(ptr->id);
+		h & heroesOnMap;
 
-			for (auto & ptr : heroesPool)
-				if (vstd::contains(objects, ptr))
-					ptr = nullptr;
+		if(!h.saving)
+		{
+			holePositions.clear();
+			for(const auto & object : objects)
+			{
+				if(object && object->ID == Obj::HOLE)
+					holePositions.insert(object->anchorPos());
+			}
 		}
 
 		h & teleportChannels;
-		if (h.hasFeature(Handler::Version::NO_RAW_POINTERS_IN_SERIALIZER))
-			h & towns;
-		else
-		{
-			std::vector<std::shared_ptr<CGObjectInstance>> objectPtrs;
-			h & objectPtrs;
-			for (const auto & ptr : objectPtrs)
-				towns.push_back(ptr->id);
-		}
-		h & artInstances;
+
+		if(!h.saving)
+			removeDecorativeTeleportsFromChannels();
+
+		h & towns;
+		if(!h.hasFeature(Handler::Version::COMPACT_SAVES))
+			h & artInstances;
 
 		// static members
 		h & obeliskCount;
 		h & obelisksVisited;
 		h & townMerchantArtifacts;
-		if (!h.hasFeature(Handler::Version::UNIVERSITY_CONFIG))
-		{
-			std::vector<TradeItemBuy> townUniversitySkills;
-			h & townUniversitySkills;
-		}
-
-		h & instanceNames;
+		if(!h.hasFeature(Handler::Version::COMPACT_SAVES))
+			h & instanceNames;
+		else if(!h.saving)
+			rebuildInstanceNames();
 		h & *gameSettings;
-		if (!h.hasFeature(Handler::Version::STORE_UID_COUNTER_IN_CMAP))
+		h & uidCounter;
+
+		if(h.hasFeature(Handler::Version::SCRIPT_VARIABLES))
 		{
-			if (!h.saving)
-				parseUidCounter();
-		}
-		else
-		{
-			h & uidCounter;
+			h & scriptVariables;
+			h & scriptVariableDefinitions;
+			h & scriptSource;
 		}
 	}
 };
@@ -397,5 +429,3 @@ inline const TerrainTile & CMap::getTile(const int3 & tile) const
 	assert(isInTheMap(tile));
 	return terrain[tile];
 }
-
-VCMI_LIB_NAMESPACE_END

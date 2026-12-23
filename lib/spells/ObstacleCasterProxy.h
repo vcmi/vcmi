@@ -13,7 +13,6 @@
 #include "../battle/BattleHex.h"
 #include "../battle/CObstacleInstance.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
 namespace spells
 {
 
@@ -24,14 +23,14 @@ protected:
 public:
 	SilentCaster(PlayerColor owner_, const Caster * caster);
 
-	void getCasterName(MetaString & text) const override;
+	std::string getCasterNameTextID() const override;
 	void getCastDescription(const Spell * spell, const battle::Units & attacked, MetaString & text) const override;
 	void spendMana(ServerCallback * server, const int spellCost) const override;
 	PlayerColor getCasterOwner() const override;
 	int32_t manaLimit() const override;
 };
 
-class DLL_LINKAGE ObstacleCasterProxy : public SilentCaster
+class ObstacleCasterProxy : public SilentCaster
 {
 public:
 	ObstacleCasterProxy(PlayerColor owner_, const Caster * hero_, const SpellCreatedObstacle & obs_);
@@ -49,4 +48,3 @@ private:
 };
 
 }//
-VCMI_LIB_NAMESPACE_END

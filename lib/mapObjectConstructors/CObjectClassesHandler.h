@@ -13,10 +13,9 @@
 #include "../IHandlerBase.h"
 #include "../json/JsonNode.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class AObjectTypeHandler;
 class ObjectTemplate;
+class CIdentifierStorage;
 struct SObjectSounds;
 
 class CGObjectInstance;
@@ -24,7 +23,7 @@ class CGObjectInstance;
 using TObjectTypeHandler = std::shared_ptr<AObjectTypeHandler>;
 
 /// Class responsible for creation of adventure map objects of specific type
-class DLL_LINKAGE ObjectClass : boost::noncopyable
+class ObjectClass : boost::noncopyable
 {
 public:
 	std::string modScope;
@@ -53,57 +52,50 @@ class DLL_LINKAGE CObjectClassesHandler : public IHandlerBase
 	/// map that is filled during construction with all known handlers. Not serializeable due to usage of std::function
 	std::map<std::string, std::function<TObjectTypeHandler()> > handlerConstructors;
 
-	std::vector<std::pair<CompoundMapObjectID, std::function<void(CompoundMapObjectID)>>> objectIdHandlers;
-
 	/// container with H3 templates, used only during loading, no need to serialize it
 	using TTemplatesContainer = std::multimap<std::pair<MapObjectID, MapObjectSubID>, std::shared_ptr<const ObjectTemplate>>;
 	TTemplatesContainer legacyTemplates;
 
-	TObjectTypeHandler loadSubObjectFromJson(const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * obj, size_t index);
+	TObjectTypeHandler loadSubObjectFromJson(LibraryLoadContext & context, const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * obj, size_t index);
 
-	void loadSubObject(const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * obj);
-	void loadSubObject(const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * obj, size_t index);
+	void loadSubObject(LibraryLoadContext & context, const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * obj);
+	void loadSubObject(LibraryLoadContext & context, const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * obj, size_t index);
 
-	std::unique_ptr<ObjectClass> loadFromJson(const std::string & scope, const JsonNode & json, const std::string & name, size_t index);
+	std::unique_ptr<ObjectClass> loadFromJson(LibraryLoadContext & context, const std::string & scope, const JsonNode & json, const std::string & name, size_t index);
 
-	void generateExtraMonolithsForRMG(ObjectClass * container);
+	void generateExtraMonolithsForRMG(LibraryLoadContext & context, ObjectClass * container);
 
 public:
 	CObjectClassesHandler();
 	~CObjectClassesHandler();
 
-	std::vector<JsonNode> loadLegacyData() override;
+	std::vector<JsonNode> loadLegacyData(LibraryLoadContext & context) override;
 
-	void loadObject(std::string scope, std::string name, const JsonNode & data) override;
-	void loadObject(std::string scope, std::string name, const JsonNode & data, size_t index) override;
+	void loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data) override;
+	void loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, size_t index) override;
 
-	void loadSubObject(const std::string & identifier, JsonNode config, MapObjectID ID, MapObjectSubID subID);
+	void loadSubObject(LibraryLoadContext & context, const std::string & identifier, JsonNode config, MapObjectID ID, MapObjectSubID subID);
 	void removeSubObject(MapObjectID ID, MapObjectSubID subID);
 
 	void beforeValidate(JsonNode & object) override;
-	void afterLoadFinalization() override;
+	void afterLoadFinalization(LibraryLoadContext & context) override;
 
 	/// Queries to detect loaded objects
 	std::set<MapObjectID> knownObjects() const;
 	std::set<MapObjectSubID> knownSubObjects(MapObjectID primaryID) const;
 
 	/// returns handler for specified object (ID-based). ObjectHandler keeps ownership
-	TObjectTypeHandler getHandlerFor(MapObjectID type, MapObjectSubID subtype) const;
-	TObjectTypeHandler getHandlerFor(const std::string & scope, const std::string & type, const std::string & subtype) const;
-	TObjectTypeHandler getHandlerFor(CompoundMapObjectID compoundIdentifier) const;
-	CompoundMapObjectID getCompoundIdentifier(const std::string & scope, const std::string & type, const std::string & subtype) const;
-	CompoundMapObjectID getCompoundIdentifier(const std::string & objectName) const;
+	AObjectTypeHandler & getHandlerFor(MapObjectID type, MapObjectSubID subtype) const;
+	AObjectTypeHandler & getHandlerFor(const CIdentifierStorage & identifiers, const std::string & scope, const std::string & type, const std::string & subtype) const;
+	AObjectTypeHandler & getHandlerFor(CompoundMapObjectID compoundIdentifier) const;
 
-	std::string getObjectName(MapObjectID type, MapObjectSubID subtype) const;
+	/// Name shared by every object of this group, used when an object type provides no name of its own
+	std::string getObjectGroupNameTextID(MapObjectID type) const;
 
 	SObjectSounds getObjectSounds(MapObjectID type, MapObjectSubID subtype) const;
-
-	void resolveObjectCompoundId(const std::string & id, std::function<void(CompoundMapObjectID)> callback);
 
 	/// Returns handler string describing the handler (for use in client)
 	std::string getObjectHandlerName(MapObjectID type) const;
 
 	std::string getJsonKey(MapObjectID type) const;
 };
-
-VCMI_LIB_NAMESPACE_END

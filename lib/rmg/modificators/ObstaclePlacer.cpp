@@ -27,8 +27,6 @@
 #include "../../mapObjects/CGObjectInstance.h"
 #include "../../mapObjects/ObstacleSetHandler.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 void ObstaclePlacer::process()
 {
 	manager = zone.getModificator<ObjectManager>();
@@ -45,13 +43,13 @@ void ObstaclePlacer::process()
 
 	if (!prepareBiome(filter, zone.getRand()))
 	{
-		logGlobal->warn("Failed to prepare biome, using all possible obstacles");
+		logRmg->warn("Failed to prepare biome, using all possible obstacles");
 		// Use all if we fail to create proper biome
 		collectPossibleObstacles(zone.getTerrainType());
 	}
 	else
 	{
-		logGlobal->info("Biome prepared successfully for zone %d", zone.getId());
+		logRmg->info("Biome prepared successfully for zone %d", zone.getId());
 	}
 	
 	{
@@ -171,5 +169,3 @@ bool ObstaclePlacer::isProhibited(const rmg::Area & objArea) const
 	
 	return false;
 }
-
-VCMI_LIB_NAMESPACE_END

@@ -16,18 +16,17 @@
 #include "../battle/BattleLayout.h"
 #include "../callback/IGameInfoCallback.h"
 #include "../callback/IGameEventCallback.h"
+#include "../json/JsonNode.h"
 #include "../gameState/CGameState.h"
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CRewardableConstructor.h"
-#include "../mapObjects/CGHeroInstance.h"
+#include "CGHeroInstance.h"
 #include "../networkPacks/PacksForClient.h"
 #include "../networkPacks/PacksForClientBattle.h"
 #include "../networkPacks/StackLocation.h"
 #include "../serializer/JsonSerializeFormat.h"
 
 #include <vstd/RNG.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 const IObjectInterface * CRewardableObject::getObject() const
 {
@@ -72,13 +71,13 @@ void CRewardableObject::onHeroVisit(IGameEventCallback & gameEvents, const CGHer
 		bd.text = guardedReward.message;
 		bd.components = getPopupComponents(hero->getOwner());
 
-		gameEvents.showBlockingDialog(this, &bd);
+		gameEvents.showBlockingDialog(&bd);
 	}
 }
 
-void CRewardableObject::heroLevelUpDone(IGameEventCallback & gameEvents, const CGHeroInstance *hero) const
+void CRewardableObject::experienceApplied(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const JsonNode & visitState) const
 {
-	grantRewardAfterLevelup(gameEvents, configuration.info.at(selectedReward), this, hero);
+	resumeAfterExperience(gameEvents, hero, visitState);
 }
 
 void CRewardableObject::battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const BattleResult &result) const
@@ -95,12 +94,19 @@ void CRewardableObject::battleFinished(IGameEventCallback & gameEvents, const CG
 	}
 }
 
-void CRewardableObject::garrisonDialogClosed(IGameEventCallback & gameEvents, const CGHeroInstance *hero) const
+void CRewardableObject::garrisonDialogClosed(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const JsonNode & visitState) const
+{
+	closeGarrisonDialog(gameEvents, hero, visitState);
+}
+
+bool CRewardableObject::closeGarrisonDialog(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const JsonNode & visitState) const
 {
 	// if visitor received creatures as rewards, but does not have free slots, he will leave some units
 	// inside rewardable object, which might get treated as guards later
 	while(!stacks.empty())
 		gameEvents.eraseStack(StackLocation(id, stacks.begin()->first));
+
+	return resumeAfterGarrison(gameEvents, hero, visitState);
 }
 
 void CRewardableObject::doStartBattle(IGameEventCallback & gameEvents, const CGHeroInstance * hero) const
@@ -109,17 +115,25 @@ void CRewardableObject::doStartBattle(IGameEventCallback & gameEvents, const CGH
 	gameEvents.startBattle(hero, this, visitablePos(), hero, nullptr, layout, nullptr);
 }
 
-void CRewardableObject::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance * hero, int32_t answer) const
+void CRewardableObject::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance * hero, int32_t answer, const JsonNode & visitState) const
 {
-	if(isGuarded())
-	{
-		if (answer)
-			doStartBattle(gameEvents, hero);
-	}
-	else
-	{
-		onBlockingDialogAnswered(gameEvents, hero, answer);
-	}
+	answerBlockingDialog(gameEvents, hero, answer, visitState);
+}
+
+bool CRewardableObject::answerBlockingDialog(IGameEventCallback & gameEvents, const CGHeroInstance * hero, int32_t answer, const JsonNode & visitState) const
+{
+	// A reward choice carries what it offered, the question whether to attack the guards nothing
+	if(!visitState.isNull())
+		return onBlockingDialogAnswered(gameEvents, hero, answer, visitState);
+
+	if(!isGuarded())
+		throw std::runtime_error("Object at " + visitablePos().toString() + " got an answer to a question it did not ask");
+
+	if(!answer)
+		return false;
+
+	doStartBattle(gameEvents, hero);
+	return true;
 }
 
 void CRewardableObject::markAsVisited(IGameEventCallback & gameEvents, const CGHeroInstance * hero) const
@@ -128,18 +142,6 @@ void CRewardableObject::markAsVisited(IGameEventCallback & gameEvents, const CGH
 
 	ChangeObjectVisitors cov(ChangeObjectVisitors::VISITOR_ADD_HERO, id, hero->id);
 	gameEvents.sendAndApply(cov);
-}
-
-void CRewardableObject::grantReward(IGameEventCallback & gameEvents, ui32 rewardID, const CGHeroInstance * hero) const
-{
-	gameEvents.setObjPropertyValue(id, ObjProperty::REWARD_SELECT, rewardID);
-	grantRewardBeforeLevelup(gameEvents, configuration.info.at(rewardID), hero);
-	
-	// hero is not blocked by levelup dialog - grant remainder immediately
-	if(!gameEvents.isVisitCoveredByAnotherQuery(this, hero))
-	{
-		grantRewardAfterLevelup(gameEvents, configuration.info.at(rewardID), this, hero);
-	}
 }
 
 bool CRewardableObject::wasVisitedBefore(const CGHeroInstance * contextHero) const
@@ -204,86 +206,82 @@ bool CRewardableObject::wasVisited(const CGHeroInstance * h) const
 	}
 }
 
-std::string CRewardableObject::getDisplayTextImpl(PlayerColor player, const CGHeroInstance * hero, bool includeDescription) const
+MetaString CRewardableObject::getDisplayTextImpl(PlayerColor player, const CGHeroInstance * hero, bool includeDescription) const
 {
-	std::string result = getObjectName();
+	MetaString result = getObjectName();
+
+	auto appendOnNewLine = [&result](const MetaString & text)
+	{
+		result.appendEOL();
+		result.append(text);
+	};
 
 	if (includeDescription)
 	{
 		if (!getDescriptionMessage(player, hero).empty())
-			result += "\n" + getDescriptionMessage(player, hero);
+			appendOnNewLine(getDescriptionMessage(player, hero));
 	}
 	else
 	{
 		// scouted version is included unconditionally into hover text (e.g. Shrines - "learn X spell")
 		if (!getScoutedDescriptionMessage(hero).empty())
-			result += "\n" + getDescriptionMessage(player, hero);
+			appendOnNewLine(getDescriptionMessage(player, hero));
 	}
 
 	if (hero)
 	{
 		if(configuration.visitMode != Rewardable::VISIT_UNLIMITED)
-		{
-			if (wasVisited(hero))
-				result += "\n" + configuration.visitedTooltip.toString();
-			else
-				result += "\n" + configuration.notVisitedTooltip.toString();
-		}
+			appendOnNewLine(wasVisited(hero) ? configuration.visitedTooltip : configuration.notVisitedTooltip);
 	}
 	else
 	{
 		if(configuration.visitMode == Rewardable::VISIT_PLAYER || configuration.visitMode == Rewardable::VISIT_ONCE || configuration.visitMode == Rewardable::VISIT_PLAYER_GLOBAL)
-		{
-			if (wasVisited(player))
-				result += "\n" + configuration.visitedTooltip.toString();
-			else
-				result += "\n" + configuration.notVisitedTooltip.toString();
-		}
+			appendOnNewLine(wasVisited(player) ? configuration.visitedTooltip : configuration.notVisitedTooltip);
 	}
 	return result;
 }
 
-std::string CRewardableObject::getHoverText(PlayerColor player) const
+MetaString CRewardableObject::getHoverText(PlayerColor player) const
 {
 	return getDisplayTextImpl(player, nullptr, false);
 }
 
-std::string CRewardableObject::getHoverText(const CGHeroInstance * hero) const
+MetaString CRewardableObject::getHoverText(const CGHeroInstance * hero) const
 {
 	return getDisplayTextImpl(hero->getOwner(), hero, false);
 }
 
-std::string CRewardableObject::getPopupText(PlayerColor player) const
+MetaString CRewardableObject::getPopupText(PlayerColor player) const
 {
 	return getDisplayTextImpl(player, nullptr, true);
 }
 
-std::string CRewardableObject::getPopupText(const CGHeroInstance * hero) const
+MetaString CRewardableObject::getPopupText(const CGHeroInstance * hero) const
 {
 	return getDisplayTextImpl(hero->getOwner(), hero, true);
 }
 
-std::string CRewardableObject::getScoutedDescriptionMessage(const CGHeroInstance * hero) const
+MetaString CRewardableObject::getScoutedDescriptionMessage(const CGHeroInstance * hero) const
 {
 	if (configuration.info.empty())
 		return {};
 
 	auto rewardIndices = getAvailableRewards(hero, Rewardable::EEventType::EVENT_FIRST_VISIT);
 	if (rewardIndices.empty() || !configuration.info[0].description.empty())
-		return configuration.info[0].description.toString();
+		return configuration.info[0].description;
 
 	if (!configuration.info[rewardIndices.front()].description.empty())
-		return configuration.info[rewardIndices.front()].description.toString();
+		return configuration.info[rewardIndices.front()].description;
 
 	return {};
 }
 
-std::string CRewardableObject::getGenericDescriptionMessage() const
+MetaString CRewardableObject::getGenericDescriptionMessage() const
 {
-	return configuration.description.toString();
+	return configuration.description;
 }
 
-std::string CRewardableObject::getDescriptionMessage(PlayerColor player, const CGHeroInstance * hero) const
+MetaString CRewardableObject::getDescriptionMessage(PlayerColor player, const CGHeroInstance * hero) const
 {
 	if (!wasScouted(player) || configuration.info.empty())
 		return getGenericDescriptionMessage();
@@ -354,9 +352,6 @@ void CRewardableObject::setPropertyDer(ObjProperty what, ObjPropertyID identifie
 {
 	switch (what)
 	{
-		case ObjProperty::REWARD_SELECT:
-			selectedReward = identifier.getNum();
-			break;
 		case ObjProperty::REWARD_CLEARED:
 			onceVisitableObjectCleared = identifier.getNum();
 			break;
@@ -365,12 +360,15 @@ void CRewardableObject::setPropertyDer(ObjProperty what, ObjPropertyID identifie
 
 void CRewardableObject::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const
 {
-	if (configuration.resetParameters.period != 0 && cb->getDate(Date::DAY) > 1 && ((cb->getDate(Date::DAY)-1) % configuration.resetParameters.period) == 0)
+	auto calendar = cb->getCalendar();
+	int currentDay = calendar.getCurrentDay();
+	ui32 resetDuration = configuration.getResetDuration(calendar);
+	if (resetDuration != 0 && currentDay > 1 && ((currentDay-1) % resetDuration) == 0)
 	{
 		if (configuration.resetParameters.rewards)
 		{
-			auto handler = std::dynamic_pointer_cast<const CRewardableConstructor>(getObjectHandler());
-			auto newConfiguration = handler->generateConfiguration(cb, gameRandomizer, ID, configuration.variables.preset);
+			const auto & handler = dynamic_cast<const CRewardableConstructor &>(getObjectHandler());
+			auto newConfiguration = handler.generateConfiguration(cb, gameRandomizer, ID, configuration.variables.preset);
 			gameEvents.setRewardableObjectConfiguration(id, newConfiguration);
 		}
 		if (configuration.resetParameters.visitors)
@@ -384,7 +382,7 @@ void CRewardableObject::newTurn(IGameEventCallback & gameEvents, IGameRandomizer
 
 void CRewardableObject::initObj(IGameRandomizer & gameRandomizer)
 {
-	getObjectHandler()->configureObject(this, gameRandomizer);
+	getObjectHandler().configureObject(this, gameRandomizer);
 }
 
 CRewardableObject::CRewardableObject(IGameInfoCallback *cb)
@@ -404,7 +402,7 @@ void CRewardableObject::initializeGuards()
 	// Workaround for default creature banks strings that has placeholder for object name
 	// TODO: find better location for this code
 	for (auto & visitInfo : configuration.info)
-		visitInfo.message.replaceRawString(getObjectName());
+		visitInfo.message.replaceTextID(getObjectNameTextID());
 
 	for (auto const & visitInfo : configuration.info)
 	{
@@ -423,5 +421,3 @@ bool CRewardableObject::isCoastVisitable() const
 {
 	return configuration.coastVisitable;
 }
-
-VCMI_LIB_NAMESPACE_END

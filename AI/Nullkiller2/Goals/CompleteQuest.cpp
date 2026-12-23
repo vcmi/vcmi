@@ -9,7 +9,9 @@
 */
 #include "StdInc.h"
 #include "../../../lib/GameLibrary.h"
-#include "../../../lib/mapObjects/CQuest.h"
+#include "../../../lib/CPlayerState.h"
+#include "../../../lib/mapObjects/Quest.h"
+#include "../../../lib/rewardable/Interface.h"
 #include "../../../lib/texts/CGeneralTextHandler.h"
 #include "../AIGateway.h"
 #include "../Behaviors/CaptureObjectsBehavior.h"
@@ -22,8 +24,8 @@ using namespace Goals;
 
 bool isKeyMaster(const QuestInfo & q, CCallback & cc)
 {
-	const auto * const object = q.getObject(&cc);
-	return object && (object->ID == Obj::BORDER_GATE || object->ID == Obj::BORDERGUARD);
+	const auto * const quest = q.getQuest(&cc);
+	return quest && !quest->mission.requiredKeys.empty();
 }
 
 std::string CompleteQuest::toString() const
@@ -53,7 +55,7 @@ TGoalVec CompleteQuest::decompose(const Nullkiller * aiNk) const
 	if(quest->mission.resources.nonZero())
 		return missionResources(aiNk);
 
-	if(quest->killTarget != ObjectInstanceID::NONE)
+	if(!quest->mission.destroyedObjects.empty())
 		return missionDestroyObj(aiNk);
 
 	for(auto & s : quest->mission.primary)
@@ -94,16 +96,18 @@ std::string CompleteQuest::questToString() const
 {
 	if(isKeyMaster(q, cc))
 	{
-		return "find " + LIBRARY->generaltexth->tentColors[q.getObject(&cc)->subID] + " keymaster tent";
+		return "find " + LIBRARY->generaltexth->translate("core.tentcolr", q.getObject(&cc)->subID.getNum()) + " keymaster tent";
 	}
 
-	if(q.getQuest(&cc)->questName == CQuest::missionName(EQuestMission::NONE))
+	if(q.getQuest(&cc)->missionKind == EQuestMission::NONE)
 		return "inactive quest";
 
 	MetaString ms;
-	q.getQuest(&cc)->getRolloverText(&cc, ms, false);
+	q.getQuest(&cc)->getQuestlogText(&cc, ms, false);
+	if(const auto * object = q.getObject(&cc))
+		ms.replaceRawString(object->getObjectName().toString(LIBRARY->staticTexts()));
 
-	return ms.toString();
+	return ms.toString(LIBRARY->staticTexts());
 }
 
 TGoalVec CompleteQuest::tryCompleteQuest(const Nullkiller * aiNk) const
@@ -114,7 +118,9 @@ TGoalVec CompleteQuest::tryCompleteQuest(const Nullkiller * aiNk) const
 		paths,
 		[&](const AIPath & path) -> bool
 		{
-			return !q.getQuest(aiNk->cc.get())->checkQuest(path.targetHero);
+			const auto * quest = q.getQuest(aiNk->cc.get());
+			// condition of a scripted quest lives in the map script, its empty mission always passes
+			return quest->missionKind == EQuestMission::HOTA_SCRIPTED || !quest->checkQuest(path.targetHero);
 		}
 	);
 
@@ -159,7 +165,7 @@ TGoalVec CompleteQuest::missionArmy(const Nullkiller * aiNk) const
 		paths,
 		[&](const AIPath & path) -> bool
 		{
-			return !CQuest::checkMissionArmy(q.getQuest(aiNk->cc.get()), path.heroArmy);
+			return !Quest::checkMissionArmy(q.getQuest(aiNk->cc.get()), path.heroArmy);
 		}
 	);
 
@@ -168,24 +174,61 @@ TGoalVec CompleteQuest::missionArmy(const Nullkiller * aiNk) const
 
 TGoalVec CompleteQuest::missionIncreasePrimaryStat(const Nullkiller * aiNk) const
 {
-	return tryCompleteQuest(aiNk);
+	TGoalVec solutions = tryCompleteQuest(aiNk);
+	if(!solutions.empty())
+		return solutions;
+
+	const auto & required = q.getQuest(aiNk->cc.get())->mission.primary;
+	return visitObjectsGranting(aiNk, [&required](const Rewardable::Reward & reward)
+	{
+		for(size_t i = 0; i < required.size() && i < reward.primary.size(); ++i)
+			if(required[i] > 0 && reward.primary[i] > 0)
+				return true;
+		return false;
+	});
 }
 
 TGoalVec CompleteQuest::missionLevel(const Nullkiller * aiNk) const
 {
-	return tryCompleteQuest(aiNk);
+	TGoalVec solutions = tryCompleteQuest(aiNk);
+	if(!solutions.empty())
+		return solutions;
+
+	return visitObjectsGranting(aiNk, [](const Rewardable::Reward & reward)
+	{
+		return reward.heroExperience > 0 || reward.heroLevel > 0;
+	});
+}
+
+TGoalVec CompleteQuest::visitObjectsGranting(const Nullkiller * aiNk, const std::function<bool(const Rewardable::Reward &)> & grantsProgress) const
+{
+	const auto * questObject = q.getObject(aiNk->cc.get());
+	std::vector<const CGObjectInstance *> sources;
+
+	for(const auto * obj : aiNk->memory->visitableIdsToObjsVector(*aiNk->cc))
+	{
+		const auto * rewardable = dynamic_cast<const Rewardable::Interface *>(obj);
+		if(!rewardable || obj == questObject)
+			continue;
+
+		if(std::ranges::any_of(rewardable->configuration.info, [&](const Rewardable::VisitInfo & info){ return grantsProgress(info.reward); }))
+			sources.push_back(obj);
+	}
+
+	// shouldVisit keeps out heroes that the object would not reward, such as a seer asking for another hero
+	return CaptureObjectsBehavior(sources).withoutForcedVisit().decompose(aiNk);
 }
 
 TGoalVec CompleteQuest::missionKeymaster(const Nullkiller * aiNk) const
 {
-	if(isObjectPassable(aiNk, q.getObject(aiNk->cc.get())))
-	{
-		return CaptureObjectsBehavior(q.getObject(aiNk->cc.get())).decompose(aiNk);
-	}
-	else
-	{
-		return CaptureObjectsBehavior().ofType(Obj::KEYMASTER, q.getObject(aiNk->cc.get())->subID).decompose(aiNk);
-	}
+	const auto * object = q.getObject(aiNk->cc.get());
+	if(isObjectPassable(aiNk, object))
+		return CaptureObjectsBehavior(object).decompose(aiNk);
+
+	TGoalVec solutions;
+	for(const auto & key : q.getQuest(aiNk->cc.get())->mission.requiredKeys)
+		vstd::concatenate(solutions, CaptureObjectsBehavior().ofType(Obj::KEYMASTER, key).decompose(aiNk));
+	return solutions;
 }
 
 TGoalVec CompleteQuest::missionResources(const Nullkiller * aiNk) const
@@ -196,25 +239,26 @@ TGoalVec CompleteQuest::missionResources(const Nullkiller * aiNk) const
 
 TGoalVec CompleteQuest::missionDestroyObj(const Nullkiller * aiNk) const
 {
-	const auto obj = aiNk->cc->getObj(q.getQuest(aiNk->cc.get())->killTarget);
-	if(!obj)
-		return CaptureObjectsBehavior(q.getObject(aiNk->cc.get())).decompose(aiNk);
+	const auto * killQuest = q.getQuest(aiNk->cc.get());
 
-	const auto relations = aiNk->cc->getPlayerRelations(aiNk->playerID, obj->tempOwner);
+	const auto & destroyedByUs = aiNk->cc->getPlayerState(aiNk->playerID)->destroyedObjects;
 
-	//if(relations == PlayerRelations::SAME_PLAYER)
-	//{
-	//	auto heroToProtect = cb->getHero(obj->id);
-
-	//	//solutions.push_back(sptr(GatherArmy().sethero(heroToProtect)));
-	//}
-	//else
-	if(relations == PlayerRelations::ENEMIES)
+	TGoalVec solutions;
+	for(const auto & targetId : killQuest->mission.destroyedObjects)
 	{
-		return CaptureObjectsBehavior(obj).decompose(aiNk);
+		if(destroyedByUs.count(targetId))
+			continue;
+
+		// a target hidden by fog of war is not reported by getObj, so it is skipped until seen again
+		const auto * obj = aiNk->cc->tryGetObj(targetId);
+		if(obj && aiNk->cc->getPlayerRelations(aiNk->playerID, obj->tempOwner) == PlayerRelations::ENEMIES)
+			vstd::concatenate(solutions, CaptureObjectsBehavior(obj).decompose(aiNk));
 	}
 
-	return TGoalVec();
+	if(std::ranges::all_of(killQuest->mission.destroyedObjects, [&](const ObjectInstanceID & targetId){ return destroyedByUs.count(targetId) != 0; }))
+		vstd::concatenate(solutions, CaptureObjectsBehavior(q.getObject(aiNk->cc.get())).decompose(aiNk));
+
+	return solutions;
 }
 
 }

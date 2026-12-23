@@ -32,17 +32,14 @@
 #include "../mapObjects/MiscObjects.h"
 #include "../modding/ModScope.h"
 #include "../modding/ModUtility.h"
-#include "../spells/CSpellHandler.h"
 #include "../CSkillHandler.h"
 #include "../constants/StringConstants.h"
 #include "../serializer/JsonDeserializer.h"
 #include "../serializer/JsonSerializer.h"
+#include "../spells/CSpellHandler.h"
 #include "../json/JsonUtils.h"
 #include "../texts/Languages.h"
-#include "../texts/CGeneralTextHandler.h"
 #include "../texts/TextOperations.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 class MapObjectResolver: public IInstanceResolver
 {
@@ -123,12 +120,13 @@ namespace HeaderDetail
 
 namespace TriggeredEventsDetail
 {
-	static const std::array conditionNames =
-	{
-		"haveArtifact", "haveCreatures",   "haveResources",   "haveBuilding",
-		"control",      "destroy",         "transport",       "daysPassed",
-		"isHuman",      "daysWithoutTown", "standardWin",     "constValue"
-	};
+		static const std::array conditionNames =
+		{
+			"haveArtifact", "haveCreatures",   "haveResources",   "haveBuilding",
+			"control",      "destroy",         "transport",       "daysPassed",
+			"isHuman",      "daysWithoutTown", "standardWin",     "constValue",
+			"controlCurrent"
+		};
 
 	static const std::array typeNames = { "victory", "defeat" };
 
@@ -177,6 +175,7 @@ namespace TriggeredEventsDetail
 						event.objectType = BuildingID(BuildingID::decode(data["type"].String()));
 					break;
 				case EventCondition::CONTROL:
+					case EventCondition::CONTROL_CURRENT:
 				case EventCondition::DESTROY:
 					if (data["type"].isNumber()) // compatibility
 						event.objectType = MapObjectID(data["type"].Integer());
@@ -244,6 +243,7 @@ const int CMapFormatJson::VERSION_MINOR = 0;
 
 const std::string CMapFormatJson::HEADER_FILE_NAME = "header.json";
 const std::string CMapFormatJson::OBJECTS_FILE_NAME = "objects.json";
+const std::string CMapFormatJson::SCRIPT_FILE_NAME = "script.lua";
 
 std::string getTerrainFilename(int i)
 {
@@ -265,7 +265,7 @@ CMapFormatJson::CMapFormatJson():
 
 TerrainId CMapFormatJson::getTerrainByCode(const std::string & code)
 {
-	for(const auto & object : LIBRARY->terrainTypeHandler->objects)
+	for(const auto & object : LIBRARY->terrainTypeHandler->getObjects())
 	{
 		if(object->shortIdentifier == code)
 			return object->getId();
@@ -275,7 +275,7 @@ TerrainId CMapFormatJson::getTerrainByCode(const std::string & code)
 
 RiverId CMapFormatJson::getRiverByCode(const std::string & code)
 {
-	for(const auto & object : LIBRARY->riverTypeHandler->objects)
+	for(const auto & object : LIBRARY->riverTypeHandler->getObjects())
 	{
 		if (object->shortIdentifier == code)
 			return object->getId();
@@ -285,7 +285,7 @@ RiverId CMapFormatJson::getRiverByCode(const std::string & code)
 
 RoadId CMapFormatJson::getRoadByCode(const std::string & code)
 {
-	for(const auto & object : LIBRARY->roadTypeHandler->objects)
+	for(const auto & object : LIBRARY->roadTypeHandler->getObjects())
 	{
 		if (object->shortIdentifier == code)
 			return object->getId();
@@ -406,6 +406,8 @@ void CMapFormatJson::serializeHeader(JsonSerializeFormat & handler)
 
 	//todo: support arbitrary percentage
 	handler.serializeEnum("difficulty", mapHeader->difficulty, HeaderDetail::difficultyMap);
+
+	mapHeader->allowedDifficulties.serializeJson(handler, "allowedDifficulties");
 
 	serializePlayerInfo(handler);
 
@@ -693,7 +695,7 @@ void CMapFormatJson::writeTriggeredEvent(const TriggeredEvent & event, JsonNode 
 	dest["effect"]["type"].String() = typeNames.at(static_cast<size_t>(event.effect.type));
 
 	if(!event.effect.toOtherMessage.empty())
-		event.description.jsonSerialize(dest["effect"]["messageToSend"]);
+		event.effect.toOtherMessage.jsonSerialize(dest["effect"]["messageToSend"]);
 
 	dest["condition"] = event.trigger.toJson(ConditionToJson);
 }
@@ -771,7 +773,7 @@ void CMapFormatJson::serializePredefinedHeroes(JsonSerializeFormat & handler)
 void CMapFormatJson::serializeOptions(JsonSerializeFormat & handler)
 {
 	serializeRumors(handler);
-	
+
 	serializeTimedEvents(handler);
 
 	serializePredefinedHeroes(handler);
@@ -814,7 +816,8 @@ void CMapPatcher::patchMapHeader(std::unique_ptr<CMapHeader> & header)
 
 void CMapPatcher::readPatchData()
 {
-	JsonDeserializer handler(mapObjectResolver.get(), input);
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	JsonDeserializer handler(mapObjectResolver.get(), resolver, input);
 	readTriggeredEvents(handler);
 
 	handler.serializeInt("defeatIconIndex", mapHeader->defeatIconIndex);
@@ -883,8 +886,36 @@ void CMapLoaderJson::readMap()
 	map->initTerrain();
 	readTerrain();
 	readObjects();
+	readScript();
 
 	map->calculateGuardingGreaturePositions();
+}
+
+void CMapLoaderJson::readScript()
+{
+	ScriptPath scriptPath = ScriptPath::builtin(SCRIPT_FILE_NAME);
+	if(!loader.existsResource(scriptPath))
+		return;
+
+	auto data = loader.load(scriptPath)->readAll();
+	map->scriptSource = std::string(reinterpret_cast<char *>(data.first.get()), data.second);
+}
+
+static ModCompatibilityInfo parseMods(const JsonNode & header)
+{
+	if(!header["mods"].isStruct())
+		return ModVerificationInfo::jsonDeserializeList(header["mods"]);
+
+	// maps saved before 1.3 list only identifiers of required mods, without versions
+	ModCompatibilityInfo result;
+	for(const auto & modID : header["mods"]["allOf"].Vector())
+		result[modID.String()].name = modID.String();
+	return result;
+}
+
+ModCompatibilityInfo CMapLoaderJson::readMods()
+{
+	return parseMods(getFromArchive(HEADER_FILE_NAME));
 }
 
 void CMapLoaderJson::readHeader(const bool complete)
@@ -908,7 +939,8 @@ void CMapLoaderJson::readHeader(const bool complete)
 		logGlobal->warn("Too new map format revision: %d. This map should work but some of map features may be ignored.", fileVersionMinor);
 	}
 
-	JsonDeserializer handler(mapObjectResolver.get(), header);
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	JsonDeserializer handler(mapObjectResolver.get(), resolver, header);
 
 	// Fix TextIDs in JSON to include map name prefix before deserialization
 	// Skip this when called from map editor to preserve original TextIDs without mapname prefix
@@ -920,9 +952,8 @@ void CMapLoaderJson::readHeader(const bool complete)
 	}
 
 	mapHeader->version = EMapFormat::VCMI;//todo: new version field
-	
-	//loading mods
-	mapHeader->mods = ModVerificationInfo::jsonDeserializeList(header["mods"]);
+
+	mapHeader->mods = parseMods(header);
 
 	auto getLevel = [](const std::string& name) -> int {
 		if (name == "surface")
@@ -1163,16 +1194,17 @@ void CMapLoaderJson::MapObjectLoader::construct()
 
 	configuration.setModScope(ModScope::scopeGame());
 
-	auto handler = LIBRARY->objtypeh->getHandlerFor( ModScope::scopeMap(), typeName, subtypeName);
+	auto & handler = LIBRARY->objtypeh->getHandlerFor(*LIBRARY->identifiers(), ModScope::scopeMap(), typeName, subtypeName);
 
 	auto appearance = std::make_shared<ObjectTemplate>();
 
-	appearance->id = Obj(handler->getIndex());
-	appearance->subid = handler->getSubIndex();
-	appearance->readJson(configuration["template"], false);
+	appearance->id = Obj(handler.getIndex());
+	appearance->subid = handler.getSubIndex();
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	appearance->readJson(configuration["template"], resolver, false);
 
 	// Will be destroyed soon and replaced with shared template
-	instance = handler->create(owner->map->cb, appearance);
+	instance = handler.create(owner->map->cb, appearance);
 
 	instance->instanceName = instanceName;
 	instance->setAnchorPos(pos);
@@ -1184,7 +1216,8 @@ void CMapLoaderJson::MapObjectLoader::configure()
 	if(nullptr == instance)
 		return;
 
-	JsonDeserializer handler(owner->mapObjectResolver.get(), configuration);
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	JsonDeserializer handler(owner->mapObjectResolver.get(), resolver, configuration);
 
 	instance->serializeJson(handler);
 
@@ -1282,52 +1315,24 @@ void CMapLoaderJson::readTranslations()
 		if(isExistArchive(language.identifier + ".json"))
 			translationsFromFile.Struct()[language.identifier] = getFromArchive(language.identifier + ".json");
 	}
-	
+
 	// Register translations with map name prefix
 	if(!translationsFromFile.Struct().empty())
 	{
 		std::string actualMapName = TextOperations::convertMapName(mapName);
-		
-		std::string preferredLanguage = CGeneralTextHandler::getPreferredLanguage();
-		std::string baseLanguage = Languages::getLanguageOptions(Languages::ELanguages::ENGLISH).identifier;
-		
-		// Determine base language from translations with most strings
-		int maxStrings = 0;
+
 		for(auto & translation : translationsFromFile.Struct())
 		{
-			if(translation.second.isStruct() && translation.second.Struct().size() > maxStrings)
-			{
-				maxStrings = translation.second.Struct().size();
-				baseLanguage = translation.first;
-			}
-		}
-		
-		// Load base language translations
-		if(translationsFromFile.Struct().count(baseLanguage))
-		{
-			for(auto & str : translationsFromFile[baseLanguage].Struct())
+			for(auto & str : translation.second.Struct())
 			{
 				// Keys in JSON don't have map name (e.g. "header.name"), add map name when registering: map.<mapName>.<identifier>
-				TextIdentifier fullIdentifier = runningInMapEditor 
+				TextIdentifier fullIdentifier = runningInMapEditor
 					? TextIdentifier(str.first)
 					: TextIdentifier("map", actualMapName, str.first);
-				mapRegisterLocalizedString("map", *mapHeader, fullIdentifier, str.second.String(), baseLanguage);
+				mapHeader->translations.Struct()[translation.first].Struct()[fullIdentifier.get()].String() = str.second.String();
 			}
 		}
-
-		// Load preferred language (if different)
-		if(preferredLanguage != baseLanguage && translationsFromFile.Struct().count(preferredLanguage))
-		{
-			JsonNode translationOverrides;
-			for(auto & str : translationsFromFile[preferredLanguage].Struct())
-			{
-				TextIdentifier fullIdentifier = runningInMapEditor 
-					? TextIdentifier(str.first)
-					: TextIdentifier("map", actualMapName, str.first);
-				translationOverrides.Struct()[fullIdentifier.get()].String() = str.second.String();
-			}
-			mapHeader->texts.loadTranslationOverrides("map", preferredLanguage, translationOverrides);
-		}
+		mapHeader->registerMapStrings();
 	}
 }
 
@@ -1368,6 +1373,19 @@ void CMapSaverJson::saveMap(const std::unique_ptr<CMap>& map)
 	writeHeader();
 	writeTerrain();
 	writeObjects();
+	writeScript();
+}
+
+void CMapSaverJson::writeScript()
+{
+	if(map->scriptSource.empty())
+		return;
+
+	const std::string & source = map->scriptSource;
+	std::unique_ptr<COutputStream> stream = saver.addFile(SCRIPT_FILE_NAME);
+
+	if(stream->write(reinterpret_cast<const ui8 *>(source.c_str()), source.size()) != source.size())
+		throw std::runtime_error("CMapSaverJson::writeScript() zip compression failed.");
 }
 
 void CMapSaverJson::writeHeader()
@@ -1473,16 +1491,14 @@ void CMapSaverJson::writeObjects()
 {
 	logGlobal->trace("Saving objects");
 	JsonNode data;
-	int standardObjectCount = map->getObjects().size();
+	auto objects = map->getObjects();
 	bool grailExists = map->grailPos.isValid();
-	data.Vector().resize(standardObjectCount + grailExists);
+	data.Vector().resize(objects.size() + grailExists);
 
-	for (int i = 0; i < standardObjectCount; i++)
+	for (int i = 0; i < objects.size(); i++)
 	{
 		JsonNode & objNode = data.Vector()[i];
-		CGObjectInstance * obj = map->getObject(ObjectInstanceID(i));
-		if(!obj)
-			continue;
+		CGObjectInstance * obj = objects[i];
 		JsonSerializer handler(mapObjectResolver.get(), objNode);
 		obj->serializeJson(handler);
 
@@ -1543,5 +1559,3 @@ void CMapSaverJson::writeTranslations()
 		addToArchive(translationsToSave, language + ".json");
 	}
 }
-
-VCMI_LIB_NAMESPACE_END

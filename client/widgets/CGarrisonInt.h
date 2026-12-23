@@ -11,12 +11,8 @@
 
 #include "../gui/CIntObject.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CArmedInstance;
 class CStackInstance;
-
-VCMI_LIB_NAMESPACE_END
 
 class CGarrisonInt;
 class CButton;
@@ -85,6 +81,8 @@ public:
 /// Class which manages slots of upper and lower garrison, splitting of units
 class CGarrisonInt :public CIntObject
 {
+	friend class CGarrisonSlot;
+
 	/// Chosen slot. Should be changed only via selectSlot.
 	CGarrisonSlot * highlighted;
 	bool inSplittingMode;
@@ -92,6 +90,11 @@ class CGarrisonInt :public CIntObject
 
 	void createSlots();
 	bool checkSelected(const CGarrisonSlot * selected, TQuantity min = 0) const;
+	/// Whether units can not be taken from the slot: it belongs to another player or to a locked upper army
+	bool isStackTransferLocked(const CGarrisonSlot * selected) const;
+	/// Whether units can not be taken from upper army
+	bool isUpperArmyLocked() const;
+	bool showStackTransferError(const CGarrisonSlot * selected) const;
 
 	std::map<EGarrisonType, const CArmedInstance*> armedObjs;
 
@@ -106,9 +109,11 @@ public:
 	int interx;  ///< Space between slots
 	Point garOffset;  ///< Offset between garrisons (not used if only one hero)
 	std::vector<std::shared_ptr<CButton>> splitButtons;  ///< May be empty if no buttons
+	std::string splitHoverTextID; ///< Hover text of split buttons with placeholder for selected creature, empty if text is fixed
 
 	bool smallIcons;      ///< true - 32x32 imgs, false - 58x64
-	bool removableUnits;  ///< player Can remove units from up
+	bool removableUnits;  ///< player can remove units from upper army unless it is locked, false when viewing army of another player
+	bool showMoveUnitsOnHover = false; ///< show move action instead of select action when no slot is selected
 
 	ESlotsLayout layout;
 
@@ -122,7 +127,7 @@ public:
 	SlotID getEmptySlot(EGarrisonType type) const;
 
 	void setArmy(const CArmedInstance * army, EGarrisonType type);
-	void addSplitBtn(std::shared_ptr<CButton> button);
+	void addSplitBtn(std::shared_ptr<CButton> button, const std::string & hoverTextID = {});
 
 	void recreateSlots();
 

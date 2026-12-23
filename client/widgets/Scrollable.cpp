@@ -12,7 +12,7 @@
 #include "Scrollable.h"
 
 #include "../GameEngine.h"
-#include "../eventsSDL/InputHandler.h"
+#include "events/InputHandler.h"
 
 // SmoothScrollHelper
 
@@ -77,6 +77,13 @@ Scrollable::Scrollable(int used, Point position, Orientation orientation)
 	, panningDistanceAccumulated(0)
 	, orientation(orientation)
 {
+}
+
+void Scrollable::gestureCanceled()
+{
+	panningDistanceAccumulated = 0;
+	inertialAccum = 0.0;
+	inertialScroll.stop();
 }
 
 void Scrollable::gesture(bool on, const Point & initialPosition, const Point & finalPosition)

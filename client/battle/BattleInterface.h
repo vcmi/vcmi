@@ -10,12 +10,12 @@
 #pragma once
 
 #include "BattleConstants.h"
-#include "../lib/battle/BattleHex.h"
-#include "../gui/CIntObject.h"
-#include "../../lib/spells/CSpellHandler.h" //CSpell::TAnimation
-#include "../../lib/ConditionalWait.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
+#include "../gui/CIntObject.h"
+
+#include "../../lib/battle/BattleHex.h"
+#include "../../lib/spells/SpellAnimationItem.h"
+#include "../../lib/ConditionalWait.h"
 
 class CCreatureSet;
 class CGHeroInstance;
@@ -31,8 +31,7 @@ struct BattleTriggerEffect;
 struct InfoAboutHero;
 class ObstacleChanges;
 class CPlayerBattleCallback;
-
-VCMI_LIB_NAMESPACE_END
+class MetaString;
 
 class BattleHero;
 class Canvas;
@@ -66,9 +65,7 @@ struct StackAttackedInfo
 
 	bool indirectAttack; //if true, stack was attacked indirectly - spell or ranged attack
 	bool killed; //if true, stack has been killed
-	bool rebirth; //if true, play rebirth animation after all
 	bool cloneKilled;
-	bool fireShield;
 };
 
 struct StackAttackInfo
@@ -84,7 +81,6 @@ struct StackAttackInfo
 	bool lucky;
 	bool unlucky;
 	bool deathBlow;
-	bool lifeDrain;
 	bool playCustomAnimation;
 };
 
@@ -135,7 +131,6 @@ public:
 	const CGHeroInstance *attackingHeroInstance;
 	const CGHeroInstance *defendingHeroInstance;
 
-	bool tacticsMode;
 	ui32 round;
 
 	std::unique_ptr<BattleProjectileController> projectilesController;
@@ -162,10 +157,9 @@ public:
 
 	void trySetActivePlayer( PlayerColor player ); // if in hotseat, will activate interface of chosen player
 	void activateStack(); //sets activeStack to stackToActivate etc. //FIXME: No, it's not clear at all
-	void requestAutofightingAIToTakeAction();
+	/// Creates autocombat AI and lets it act for the player
+	void startAutofighting();
 
-	void giveCommand(EActionType action, const BattleHex & tile = BattleHex(), SpellID spell = SpellID::NONE);
-	void giveCommand(EActionType action, const std::vector<BattleHex> & tiles, SpellID spell = SpellID::NONE);
 
 	void sendCommand(BattleAction command, const CStack * actor = nullptr);
 
@@ -197,6 +191,8 @@ public:
 	void waitForAnimations();
 	bool hasAnimations();
 	void checkForAnimations();
+	/// true if an action for the given animation stage is still queued (not yet executed)
+	bool hasQueuedStage(EAnimationEvents event) const;
 	void addToAnimationStage( EAnimationEvents event, const AwaitingAnimationAction & action);
 
 	//call-ins
@@ -211,25 +207,27 @@ public:
 	void newRoundFirst();
 	void newRound(); //called when round is ended;
 	void stackIsCatapulting(const CatapultAttack & ca); //called when a stack is attacking walls
-	void battleFinished(const BattleResult& br, QueryID queryID); //called when battle is finished - battleresult window should be printed
+	void battleFinished(const BattleResult& br, QuestionID questionID); //called when battle is finished - battleresult window should be printed
 	void spellCast(const BattleSpellCast *sc); //called when a hero casts a spell
 	void battleStacksEffectsSet(const SetStackEffect & sse); //called when a specific effect is set to stacks
 	void castThisSpell(SpellID spellID); //called when player has chosen a spell from spellbook
 
 	void displayBattleLog(const std::vector<MetaString> & battleLog);
 
-	void displaySpellAnimationQueue(const CSpell * spell, const CSpell::TAnimationQueue & q, const BattleHex & destinationTile, bool isHit);
+	void displaySpellAnimationQueue(const CSpell * spell, const SpellAnimationQueue & q, const BattleHex & destinationTile, bool isHit);
 	void displaySpellCast(const CSpell * spell, const BattleHex & destinationTile); //displays spell`s cast animation
 	void displaySpellEffect(const CSpell * spell, const BattleHex & destinationTile); //displays spell`s affected animation
 	void displaySpellHit(const CSpell * spell, const BattleHex & destinationTile); //displays spell`s affected animation
 
 	void endAction(const BattleAction & action);
 
-	void obstaclePlaced(const std::vector<std::shared_ptr<const CObstacleInstance>> oi);
-	void obstacleRemoved(const std::vector<ObstacleChanges> & obstacles);
+	void obstaclePlaced(const std::shared_ptr<const CObstacleInstance> & oi);
+	void obstacleRemoved(const ObstacleChanges & obstacle);
 
 	void gateStateChanged(const EGateState state);
 
 	const CGHeroInstance *currentHero() const;
 	InfoAboutHero enemyHero() const;
+
+	bool isInTacticsMode();
 };

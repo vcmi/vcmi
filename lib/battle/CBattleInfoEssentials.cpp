@@ -16,12 +16,11 @@
 #include "GameLibrary.h"
 #include "IGameSettings.h"
 
+#include "../callback/CallbackDefines.h"
 #include "../constants/EntityIdentifiers.h"
 #include "../entities/building/TownFortifications.h"
 #include "../gameState/InfoAboutArmy.h"
 #include "../mapObjects/CGTownInstance.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 bool CBattleInfoEssentials::duringBattle() const
 {
@@ -30,19 +29,19 @@ bool CBattleInfoEssentials::duringBattle() const
 
 TerrainId CBattleInfoEssentials::battleTerrainType() const
 {
-	RETURN_IF_NOT_BATTLE(TerrainId());
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getTerrainType();
 }
 
 BattleField CBattleInfoEssentials::battleGetBattlefieldType() const
 {
-	RETURN_IF_NOT_BATTLE(BattleField::NONE);
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getBattlefieldType();
 }
 
 int32_t CBattleInfoEssentials::battleGetEnchanterCounter(BattleSide side) const
 {
-	RETURN_IF_NOT_BATTLE(0);
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getEnchanterCounter(side);
 }
 
@@ -60,7 +59,7 @@ int32_t CBattleInfoEssentials::nextObstacleId() const
 std::vector<std::shared_ptr<const CObstacleInstance>> CBattleInfoEssentials::battleGetAllObstacles(std::optional<BattleSide> perspective) const
 {
 	std::vector<std::shared_ptr<const CObstacleInstance> > ret;
-	RETURN_IF_NOT_BATTLE(ret);
+	THROW_IF_NOT_BATTLE();
 
 	if(!perspective)
 	{
@@ -69,8 +68,9 @@ std::vector<std::shared_ptr<const CObstacleInstance>> CBattleInfoEssentials::bat
 	}
 	else
 	{
-		if(!!getPlayerID() && *perspective != battleGetMySide())
-			logGlobal->warn("Unauthorized obstacles access attempt, assuming massive spell");
+		// all-knowing view is allowed, since spells such as Remove Obstacle can target obstacles hidden from caster
+		if(!!getPlayerID() && *perspective != battleGetMySide() && *perspective != BattleSide::ALL_KNOWING)
+			THROW_INVALID_CALL();
 	}
 
 	for(const auto & obstacle : getBattle()->getAllObstacles())
@@ -86,7 +86,7 @@ std::shared_ptr<const CObstacleInstance> CBattleInfoEssentials::battleGetObstacl
 {
 	std::shared_ptr<const CObstacleInstance> ret;
 
-	RETURN_IF_NOT_BATTLE(std::shared_ptr<const CObstacleInstance>());
+	THROW_IF_NOT_BATTLE();
 
 	for(auto obstacle : getBattle()->getAllObstacles())
 	{
@@ -94,19 +94,18 @@ std::shared_ptr<const CObstacleInstance> CBattleInfoEssentials::battleGetObstacl
 			return obstacle;
 	}
 
-	logGlobal->error("Invalid obstacle ID %d", ID);
-	return std::shared_ptr<const CObstacleInstance>();
+	THROW_INVALID_CALL();
 }
 
 bool CBattleInfoEssentials::battleIsObstacleVisibleForSide(const CObstacleInstance & coi, BattleSide side) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 	return side == BattleSide::ALL_KNOWING || coi.visibleForSide(side, battleHasNativeStack(side));
 }
 
 bool CBattleInfoEssentials::battleHasNativeStack(BattleSide side) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 
 	for(const auto * s : battleGetAllStacks())
 	{
@@ -127,7 +126,7 @@ TStacks CBattleInfoEssentials::battleGetAllStacks(bool includeTurrets) const
 
 battle::Units CBattleInfoEssentials::battleGetAllUnits(bool includeTurrets) const
 {
-	return battleGetUnitsIf([=](const battle::Unit * unit)
+	return battleGetUnitsIf([includeTurrets](const battle::Unit * unit)
 	{
 		return !unit->isGhost() && (includeTurrets || !unit->isTurret());
 	});
@@ -135,19 +134,19 @@ battle::Units CBattleInfoEssentials::battleGetAllUnits(bool includeTurrets) cons
 
 TStacks CBattleInfoEssentials::battleGetStacksIf(const TStackFilter & predicate) const
 {
-	RETURN_IF_NOT_BATTLE(TStacks());
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getStacksIf(std::move(predicate));
 }
 
 battle::Units CBattleInfoEssentials::battleGetUnitsIf(const battle::UnitFilter & predicate)  const
 {
-	RETURN_IF_NOT_BATTLE(battle::Units());
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getUnitsIf(predicate);
 }
 
 const battle::Unit * CBattleInfoEssentials::battleGetUnitByID(uint32_t ID) const
 {
-	RETURN_IF_NOT_BATTLE(nullptr);
+	THROW_IF_NOT_BATTLE();
 
 	//TODO: consider using map ID -> Unit
 
@@ -164,7 +163,7 @@ const battle::Unit * CBattleInfoEssentials::battleGetUnitByID(uint32_t ID) const
 
 const battle::Unit * CBattleInfoEssentials::battleActiveUnit() const
 {
-	RETURN_IF_NOT_BATTLE(nullptr);
+	THROW_IF_NOT_BATTLE();
 	auto id = getBattle()->getActiveStackID();
 	if(id >= 0)
 		return battleGetUnitByID(static_cast<uint32_t>(id));
@@ -179,28 +178,49 @@ uint32_t CBattleInfoEssentials::battleNextUnitId() const
 
 const CGTownInstance * CBattleInfoEssentials::battleGetDefendedTown() const
 {
-	RETURN_IF_NOT_BATTLE(nullptr);
+	THROW_IF_NOT_BATTLE();
 
 	return getBattle()->getDefendedTown();
 }
 
+bool CBattleInfoEssentials::hasFortifications() const
+{
+	const auto * town = battleGetDefendedTown();
+	return town != nullptr && town->fortificationsLevel().wallsHealth > 0;
+}
+
+bool CBattleInfoEssentials::hasMoat() const
+{
+	return battleGetFortifications().hasMoat;
+}
+
+BattleHex CBattleInfoEssentials::getTowerShooterHex(EWallPart part) const
+{
+	switch(part)
+	{
+		case EWallPart::KEEP:         return BattleHex(BattleHex::CASTLE_CENTRAL_TOWER);
+		case EWallPart::BOTTOM_TOWER: return BattleHex(BattleHex::CASTLE_BOTTOM_TOWER);
+		case EWallPart::UPPER_TOWER:  return BattleHex(BattleHex::CASTLE_UPPER_TOWER);
+		default:                      return BattleHex(BattleHex::INVALID);
+	}
+}
+
 BattleSide CBattleInfoEssentials::battleGetMySide() const
 {
-	RETURN_IF_NOT_BATTLE(BattleSide::INVALID);
-	if(!getPlayerID() || getPlayerID()->isSpectator())
+	THROW_IF_NOT_BATTLE();
+	if(!getPlayerID() || getPlayerID().value().isSpectator())
 		return BattleSide::ALL_KNOWING;
-	if(*getPlayerID() == getBattle()->getSidePlayer(BattleSide::ATTACKER))
+	if(getPlayerID().value() == getBattle()->getSidePlayer(BattleSide::ATTACKER))
 		return BattleSide::LEFT_SIDE;
-	if(*getPlayerID() == getBattle()->getSidePlayer(BattleSide::DEFENDER))
+	if(getPlayerID().value() == getBattle()->getSidePlayer(BattleSide::DEFENDER))
 		return BattleSide::RIGHT_SIDE;
 
-	logGlobal->error("Cannot find player %s in battle!", getPlayerID()->toString());
-	return BattleSide::INVALID;
+	THROW_INVALID_CALL();
 }
 
 const CStack* CBattleInfoEssentials::battleGetStackByID(int ID, bool onlyAlive) const
 {
-	RETURN_IF_NOT_BATTLE(nullptr);
+	THROW_IF_NOT_BATTLE();
 
 	auto stacks = battleGetStacksIf([=](const CStack * s)
 	{
@@ -215,77 +235,68 @@ const CStack* CBattleInfoEssentials::battleGetStackByID(int ID, bool onlyAlive) 
 
 bool CBattleInfoEssentials::battleDoWeKnowAbout(BattleSide side) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 	auto p = battleGetMySide();
 	return p == BattleSide::ALL_KNOWING || p == side;
 }
 
 si8 CBattleInfoEssentials::battleTacticDist() const
 {
-	RETURN_IF_NOT_BATTLE(0);
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getTacticDist();
 }
 
 BattleSide CBattleInfoEssentials::battleGetTacticsSide() const
 {
-	RETURN_IF_NOT_BATTLE(BattleSide::NONE);
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getTacticsSide();
 }
 
 int32_t CBattleInfoEssentials::battleGetRound() const
 {
-	RETURN_IF_NOT_BATTLE(-1);
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getRound();
 }
 
 const CGHeroInstance * CBattleInfoEssentials::battleGetFightingHero(BattleSide side) const
 {
-	RETURN_IF_NOT_BATTLE(nullptr);
+	THROW_IF_NOT_BATTLE();
 	if(side != BattleSide::DEFENDER && side != BattleSide::ATTACKER)
-	{
-		logGlobal->error("FIXME: %s wrong argument!", __FUNCTION__);
-		return nullptr;
-	}
+		THROW_INVALID_CALL();
 
 	if(!battleDoWeKnowAbout(side))
-	{
-		logGlobal->error("FIXME: %s access check ", __FUNCTION__);
-		return nullptr;
-	}
+		THROW_INVALID_CALL();
 
 	return getBattle()->getSideHero(side);
 }
 
 const CArmedInstance * CBattleInfoEssentials::battleGetArmyObject(BattleSide side) const
 {
-	RETURN_IF_NOT_BATTLE(nullptr);
+	THROW_IF_NOT_BATTLE();
 	if(side != BattleSide::DEFENDER && side != BattleSide::ATTACKER)
-	{
-		logGlobal->error("FIXME: %s wrong argument!", __FUNCTION__);
-		return nullptr;
-	}
+		THROW_INVALID_CALL();
+
 	if(!battleDoWeKnowAbout(side))
-	{
-		logGlobal->error("FIXME: %s access check!", __FUNCTION__);
-		return nullptr;
-	}
+		THROW_INVALID_CALL();
+
 	return getBattle()->getSideArmy(side);
 }
 
 InfoAboutHero CBattleInfoEssentials::battleGetHeroInfo(BattleSide side) const
 {
+	THROW_IF_NOT_BATTLE();
 	const auto * hero = getBattle()->getSideHero(side);
 	if(!hero)
 	{
 		return InfoAboutHero();
 	}
-	InfoAboutHero::EInfoLevel infoLevel = battleDoWeKnowAbout(side) ? InfoAboutHero::EInfoLevel::DETAILED : InfoAboutHero::EInfoLevel::BASIC;
-	return InfoAboutHero(hero, infoLevel);
+	//stats of both heroes are visible to everyone in battle
+	return InfoAboutHero(hero, InfoAboutHero::EInfoLevel::INBATTLE);
 }
 
 int32_t CBattleInfoEssentials::battleCastSpells(BattleSide side) const
 {
-	RETURN_IF_NOT_BATTLE(-1);
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getCastSpells(side);
 }
 
@@ -294,42 +305,46 @@ const IBonusBearer * CBattleInfoEssentials::getBonusBearer() const
 	return getBattle()->getBonusBearer();
 }
 
+int CBattleInfoEssentials::battleGetRetreatPermission(BattleSide side, BonusType permission) const
+{
+	const CGHeroInstance * myHero = battleGetFightingHero(side);
+	const bool enemyHasHero = battleHasHero(otherSide(side));
+	int result = 0;
+
+	//blockers such as shackles of war have nobody to enforce them if enemy army has no hero
+	for(const auto matchingBonuses = myHero->getBonusesOfType(permission); const auto & bonus : *matchingBonuses)
+		if(enemyHasHero || bonus->val > 0)
+			result += bonus->val;
+
+	//we are besieged defender, town buildings decide - village hall locks us in, escape tunnel provides a way out
+	if(side == BattleSide::DEFENDER && battleGetDefendedTown() != nullptr)
+		result += battleGetDefendedTown()->valOfBonuses(permission);
+
+	//cannot leave after casting spell in X first turns as attacker
+	if(getBattle()->getRound() <= LIBRARY->engineSettings()->getInteger(EGameSettings::COMBAT_NO_SPELL_HIT_AND_RUN_ROUNDS)
+		&& side == BattleSide::ATTACKER && enemyHasHero && getBattle()->getCastSpells(side) >= 1)
+		result -= GameConstants::BATTLE_RETREAT_RESTRICTION;
+
+	return result;
+}
+
 bool CBattleInfoEssentials::battleCanFlee(const PlayerColor & player) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 	const BattleSide side = playerToSide(player);
 	if(side == BattleSide::NONE)
 		return false;
 
-	const CGHeroInstance * myHero = battleGetFightingHero(side);
-
 	//current player has no hero
-	if(!myHero)
+	if(!battleGetFightingHero(side))
 		return false;
 
-	//eg. one of heroes is wearing shackles of war
-	if(myHero->hasBonusOfType(BonusType::BATTLE_NO_FLEEING) && battleHasHero(otherSide(side)))
-		return false;
-
-	//cannot flee after casting spell in X first turns as attacker
-	if(getBattle()->getRound() <= LIBRARY->engineSettings()->getInteger(EGameSettings::COMBAT_NO_SPELL_HIT_AND_RUN_ROUNDS)
-		&& side == BattleSide::ATTACKER &&  battleHasHero(otherSide(side)) && getBattle()->getCastSpells(side) >= 1)
-		return false;
-
-	//we are besieged defender
-	if(side == BattleSide::DEFENDER && getBattle()->getDefendedTown() != nullptr)
-	{
-		const auto * town = battleGetDefendedTown();
-		if(!town->hasBuilt(BuildingSubID::ESCAPE_TUNNEL))
-			return false;
-	}
-
-	return true;
+	return battleGetRetreatPermission(side, BonusType::BATTLE_CAN_FLEE) >= 0;
 }
 
 BattleSide CBattleInfoEssentials::playerToSide(const PlayerColor & player) const
 {
-	RETURN_IF_NOT_BATTLE(BattleSide::NONE);
+	THROW_IF_NOT_BATTLE();
 
 	if(getBattle()->getSidePlayer(BattleSide::ATTACKER) == player)
 		return BattleSide::ATTACKER;
@@ -337,14 +352,12 @@ BattleSide CBattleInfoEssentials::playerToSide(const PlayerColor & player) const
 	if(getBattle()->getSidePlayer(BattleSide::DEFENDER) == player)
 		return BattleSide::DEFENDER;
 
-	logGlobal->warn("Cannot find side for player %s", player.toString());
-
-	return BattleSide::INVALID;
+	THROW_INVALID_CALL();
 }
 
 PlayerColor CBattleInfoEssentials::sideToPlayer(BattleSide side) const
 {
-	RETURN_IF_NOT_BATTLE(PlayerColor::CANNOT_DETERMINE);
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getSidePlayer(side);
 }
 
@@ -358,7 +371,7 @@ BattleSide CBattleInfoEssentials::otherSide(BattleSide side)
 
 PlayerColor CBattleInfoEssentials::otherPlayer(const PlayerColor & player) const
 {
-	RETURN_IF_NOT_BATTLE(PlayerColor::CANNOT_DETERMINE);
+	THROW_IF_NOT_BATTLE();
 
 	auto side = playerToSide(player);
 	if(side == BattleSide::NONE)
@@ -369,7 +382,7 @@ PlayerColor CBattleInfoEssentials::otherPlayer(const PlayerColor & player) const
 
 bool CBattleInfoEssentials::playerHasAccessToHeroInfo(const PlayerColor & player, const CGHeroInstance * h) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 	const auto side = playerToSide(player);
 	if(side != BattleSide::NONE)
 	{
@@ -382,30 +395,40 @@ bool CBattleInfoEssentials::playerHasAccessToHeroInfo(const PlayerColor & player
 
 TownFortifications CBattleInfoEssentials::battleGetFortifications() const
 {
-	RETURN_IF_NOT_BATTLE(TownFortifications());
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getDefendedTown() ? getBattle()->getDefendedTown()->fortificationsLevel() : TownFortifications();
 }
 
 bool CBattleInfoEssentials::battleCanSurrender(const PlayerColor & player) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 	const auto side = playerToSide(player);
 	if(side == BattleSide::NONE)
 		return false;
-	bool iAmSiegeDefender = (side == BattleSide::DEFENDER && getBattle()->getDefendedTown() != nullptr);
-	//conditions like for fleeing (except escape tunnel presence) + enemy must have a hero
-	return battleCanFlee(player) && !iAmSiegeDefender && battleHasHero(otherSide(side));
+
+	//current player has no hero
+	if(!battleGetFightingHero(side))
+		return false;
+
+	int permission = battleGetRetreatPermission(side, BonusType::BATTLE_CAN_SURRENDER);
+
+	//enemy must have a hero to negotiate the surrender with
+	if(!battleHasHero(otherSide(side)))
+		permission -= GameConstants::BATTLE_RETREAT_RESTRICTION;
+
+	//hero that is not allowed to retreat can not surrender either
+	return permission >= 0 && battleCanFlee(player);
 }
 
 bool CBattleInfoEssentials::battleHasHero(BattleSide side) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 	return getBattle()->getSideHero(side) != nullptr;
 }
 
 EWallState CBattleInfoEssentials::battleGetWallState(EWallPart partOfWall) const
 {
-	RETURN_IF_NOT_BATTLE(EWallState::NONE);
+	THROW_IF_NOT_BATTLE();
 	if(battleGetFortifications().wallsHealth == 0)
 		return EWallState::NONE;
 
@@ -414,7 +437,7 @@ EWallState CBattleInfoEssentials::battleGetWallState(EWallPart partOfWall) const
 
 EGateState CBattleInfoEssentials::battleGetGateState() const
 {
-	RETURN_IF_NOT_BATTLE(EGateState::NONE);
+	THROW_IF_NOT_BATTLE();
 	if(battleGetFortifications().wallsHealth == 0)
 		return EGateState::NONE;
 
@@ -423,7 +446,7 @@ EGateState CBattleInfoEssentials::battleGetGateState() const
 
 bool CBattleInfoEssentials::battleIsGatePassable() const
 {
-	RETURN_IF_NOT_BATTLE(true);
+	THROW_IF_NOT_BATTLE();
 	if(battleGetFortifications().wallsHealth == 0)
 		return true;
 
@@ -432,7 +455,7 @@ bool CBattleInfoEssentials::battleIsGatePassable() const
 
 PlayerColor CBattleInfoEssentials::battleGetOwner(const battle::Unit * unit) const
 {
-	RETURN_IF_NOT_BATTLE(PlayerColor::CANNOT_DETERMINE);
+	THROW_IF_NOT_BATTLE();
 
 	PlayerColor initialOwner = getBattle()->getSidePlayer(unit->unitSide());
 
@@ -444,31 +467,27 @@ PlayerColor CBattleInfoEssentials::battleGetOwner(const battle::Unit * unit) con
 
 const CGHeroInstance * CBattleInfoEssentials::battleGetOwnerHero(const battle::Unit * unit) const
 {
-	RETURN_IF_NOT_BATTLE(nullptr);
+	THROW_IF_NOT_BATTLE();
 	const auto side = playerToSide(battleGetOwner(unit));
 	if(side == BattleSide::NONE)
 		return nullptr;
 	return getBattle()->getSideHero(side);
 }
 
-bool CBattleInfoEssentials::battleMatchOwner(const battle::Unit * attacker, const battle::Unit * defender, const boost::logic::tribool positivness) const
+bool CBattleInfoEssentials::battleMatchOwner(const battle::Unit * attacker, const battle::Unit * defender, const bool sameOwner) const
 {
-	RETURN_IF_NOT_BATTLE(false);
-	if(boost::logic::indeterminate(positivness))
-		return true;
-	else if(attacker->unitId() == defender->unitId())
-		return (bool)positivness;
+	THROW_IF_NOT_BATTLE();
+	if(attacker->unitId() == defender->unitId())
+		return sameOwner;
 	else
-		return battleMatchOwner(battleGetOwner(attacker), defender, positivness);
+		return battleMatchOwner(battleGetOwner(attacker), defender, sameOwner);
 }
 
-bool CBattleInfoEssentials::battleMatchOwner(const PlayerColor & attacker, const battle::Unit * defender, const boost::logic::tribool positivness) const
+bool CBattleInfoEssentials::battleMatchOwner(const PlayerColor & attacker, const battle::Unit * defender, const bool sameOwner) const
 {
-	RETURN_IF_NOT_BATTLE(false);
+	THROW_IF_NOT_BATTLE();
 
 	PlayerColor initialOwner = getBattle()->getSidePlayer(defender->unitSide());
 
-	return boost::logic::indeterminate(positivness) || (attacker == initialOwner) == (bool)positivness;
+	return (attacker == initialOwner) == sameOwner;
 }
-
-VCMI_LIB_NAMESPACE_END

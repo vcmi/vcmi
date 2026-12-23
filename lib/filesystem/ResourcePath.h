@@ -9,8 +9,6 @@
  */
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class JsonNode;
 class JsonSerializeFormat;
 
@@ -56,10 +54,7 @@ enum class EResType
 	PALETTE,
 	SAVEGAME,
 	DIRECTORY,
-	ERM,
-	ERT,
-	ERS,
-	LUA,
+	LUA_SCRIPT,
 	AI_MODEL,
 	OTHER,
 	UNDEFINED,
@@ -70,11 +65,18 @@ enum class EResType
  */
 class DLL_LINKAGE ResourcePath
 {
+	friend struct std::hash<ResourcePath>;
+
 protected:
 	/// Constructs resource path based on JsonNode and selected type. File extension is ignored
 	ResourcePath(const JsonNode & name, EResType type);
 
 public:
+	/// Constructs empty resource path of type OTHER, for deserialization
+	ResourcePath()
+		:ResourcePath("", EResType::OTHER)
+	{}
+
 	/// Constructs resource path based on full name including extension
 	explicit ResourcePath(const std::string & fullName);
 
@@ -193,6 +195,7 @@ using TextPath = ResourcePathTempl<EResType::TEXT>;
 using JsonPath = ResourcePathTempl<EResType::JSON>;
 using VideoPath = ResourcePathTempl<EResType::VIDEO>;
 using AudioPath = ResourcePathTempl<EResType::SOUND>;
+using ScriptPath = ResourcePathTempl<EResType::LUA_SCRIPT>;
 
 namespace EResTypeHelper
 {
@@ -213,17 +216,15 @@ namespace EResTypeHelper
 	std::string getEResTypeAsString(EResType type);
 };
 
-VCMI_LIB_NAMESPACE_END
-
 namespace std
 {
-template <> struct hash<VCMI_LIB_WRAP_NAMESPACE(ResourcePath)>
+template <> struct hash<::ResourcePath>
 {
-	size_t operator()(const VCMI_LIB_WRAP_NAMESPACE(ResourcePath) & resourceIdent) const
+	size_t operator()(const ::ResourcePath & resourceIdent) const
 	{
 		std::hash<int> intHasher;
 		std::hash<std::string> stringHasher;
-		return stringHasher(resourceIdent.getName()) ^ intHasher(static_cast<int>(resourceIdent.getType()));
+		return stringHasher(resourceIdent.name) ^ intHasher(static_cast<int>(resourceIdent.type));
 	}
 };
 }

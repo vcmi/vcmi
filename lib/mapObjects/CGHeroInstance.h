@@ -19,8 +19,6 @@
 #include "../bonuses/BonusCache.h"
 #include "../entities/hero/EHeroGender.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CHero;
 class CGBoat;
 class CGTownInstance;
@@ -54,8 +52,20 @@ protected:
 };
 
 
-class DLL_LINKAGE CGHeroInstance : public CArmedInstance, public IBoatGenerator, public CArtifactSet, public spells::Caster, public AFactionMember, public ICreatureUpgrader, public IOwnableObject
+/// Hero level set by the map, applied by CGHeroInstance::initHero
+struct MapHeroLevel
 {
+	ui32 level = 1;
+	bool addSkills = true; ///< roll level-up skills for every level instead of setting the level directly
+};
+
+class DLL_LINKAGE CGHeroInstance : public CArmedInstance, public IBoatGenerator, public CArtifactSet, public spells::Caster, public AFactionMember, public ICreatureUpgrader, public IOwnableObject, public scripting::ApiRawPointer<CGHeroInstance>
+{
+public:
+	// Disambiguate the scripting tag: CGHeroInstance is ApiRawPointer both directly and via CGObjectInstance
+	using ScriptingApiName = CGHeroInstance;
+
+private:
 	// We serialize heroes into JSON for crossover
 	friend class CampaignState;
 	friend class CMapLoaderH3M;
@@ -70,9 +80,14 @@ class DLL_LINKAGE CGHeroInstance : public CArmedInstance, public IBoatGenerator,
 	std::set<SpellID> spells; //known spells (spell IDs)
 	ObjectInstanceID visitedTown; //set if hero is visiting town or in the town garrison
 	ObjectInstanceID boardedBoat; //set to CGBoat when sailing
+	/// Special terrain, such as Cursed Ground, whose bonuses hero receives. Not serialized - restored from hero position
+	BattleField specialTerrain = BattleField::NONE;
 
 	ui32 movement; //remaining movement points
 	bool inTownGarrison; // if hero is in town garrison
+
+	std::optional<MapHeroLevel> mapLevel; ///< applied and cleared by initHero
+	bool cannotGainExperience = false; ///< hero receives no experience and gains no levels
 
 	IGameInfoCallback * getCallback() const final { return cb; }
 
@@ -93,6 +108,8 @@ public:
 	HeroTypeID customPortraitSource;
 	si32 mana; // remaining spell points
 	std::vector<std::pair<SecondarySkill,ui8> > secSkills; //first - ID of skill, second - level of skill (1 - basic, 2 - adv., 3 - expert); if hero has ability (-1, -1) it meansthat it should have default secondary abilities
+	/// Hero level at which each skill with offer cooldown was last gained or upgraded
+	std::map<SecondarySkill, ui32> secSkillsGainedAtLevel;
 	EHeroGender gender;
 
 	std::string nameCustomTextId;
@@ -128,21 +145,21 @@ public:
 	//////////////////////////////////////////////////////////////////////////
 
 	BoatId getBoatType() const override; //0 - evil (if a ship can be evil...?), 1 - good, 2 - neutral
+	EPathfindingLayer getBoatLayer() const override;
 	void getOutOffsets(std::vector<int3> &offsets) const override; //offsets to obj pos when we boat can be placed
 	const IObjectInterface * getObject() const override;
 
 	//////////////////////////////////////////////////////////////////////////
 
-	std::string getBiographyTranslated() const;
+	// no *Translated() accessors: a map may rename this hero, so its name lives in a
+	// map overlay that only the rendering side can resolve
 	std::string getBiographyTextID() const;
 
 	std::string getNameTextID() const;
-	std::string getNameTranslated() const;
 
 	HeroTypeID getPortraitSource() const;
 	int32_t getIconIndex() const;
 
-	std::string getClassNameTranslated() const;
 	std::string getClassNameTextID() const;
 
 	bool inBoat() const;
@@ -153,7 +170,14 @@ public:
 	/// Returns ID of existing war machine that will be replaced if hero were to purchase new war machine
 	/// If there is no replaced war machine (for example slot is empty), method will return empty ArtifactID
 	ArtifactID getReplacedWarMachine(ArtifactID newWarMachine) const;
+	/// Returns slot that new war machine will be placed into: first free possible slot, or first possible slot if all are taken
+	ArtifactPosition getWarMachineSlot(ArtifactID warMachine) const;
+	/// Hero has spellbook artifact
 	bool hasSpellbook() const;
+	/// Hero has spellbook or any spell that can be cast without spellbook
+	bool canCastSpells() const;
+	/// Like canCastSpells, but also accounts for adventure spells from artifacts that may not need spellbook
+	bool canCastAdventureSpells() const;
 	int maxSpellLevel() const;
 	void addSpellToSpellbook(const SpellID & spell);
 	void removeSpellFromSpellbook(const SpellID & spell);
@@ -164,6 +188,8 @@ public:
 	const std::set<SpellID> & getSpellsInSpellbook() const;
 	EAlignment getAlignment() const;
 	bool needsLastStack()const override;
+	/// Whether the hero can get this war machine in a dwelling or blacksmith: only one of each type, and never a catapult. A different machine in the same slot is replaced
+	bool canRecruitWarMachine(const ArtifactID & warMachine) const;
 
 	ResourceSet dailyIncome() const override;
 	std::vector<CreatureID> providedCreatures() const override;
@@ -171,7 +197,7 @@ public:
 
 	//INativeTerrainProvider
 	FactionID getFactionID() const override;
-	TerrainId getNativeTerrain() const override;
+	bool isNativeTerrain(TerrainId terrain) const override;
 	int getLowestCreatureSpeed() const;
 	si32 manaRegain() const; //how many points of mana can hero regain "naturally" in one day
 	si32 getManaNewTurn() const; //calculate how much mana this hero is going to have the next day
@@ -180,6 +206,10 @@ public:
 
 	bool canLearnSpell(const spells::Spell * spell,  bool allowBanned = false) const;
 	bool canCastThisSpell(const spells::Spell * spell) const; //determines if this hero can cast given spell; takes into account existing spell in spellbook, existing spellbook and artifact bonuses
+	/// True if spells of this level can not be cast where the hero is now, e.g. on cursed ground or with Recanter's Cloak
+	bool isSpellLevelBlocked(const spells::Spell * spell) const;
+	/// True if spells of this level can not be cast by this hero on a tile with given special terrain
+	bool isSpellLevelBlockedOn(const spells::Spell * spell, BattleField terrain) const;
 
 	/// convert given position between map position (CGObjectInstance::pos) and visitable position used for hero interactions
 	int3 convertToVisitablePos(const int3 & position) const;
@@ -189,6 +219,8 @@ public:
 
 	/// Returns true if hero has lower level than should upon his experience.
 	bool gainsLevel() const;
+	/// Experience required to gain given number of levels, counted from start of current level
+	TExpType experienceToGainLevels(ui32 levels) const;
 
 	ui8 getSecSkillLevel(const SecondarySkill & skill) const; //0 - no skill
 	int getPrimSkillLevel(PrimarySkill id) const;
@@ -196,6 +228,10 @@ public:
 	/// Returns true if hero has free secondary skill slot.
 	bool canLearnSkill() const;
 	bool canLearnSkill(const SecondarySkill & which) const;
+	/// Returns true if skill can be offered to hero as a new skill on level-up
+	bool canLearnSkillOnLevelUp(const SecondarySkill & which) const;
+	/// Returns true if campaign rules ban this skill from level-up offers of this hero
+	bool isSkillBannedOnLevelUp(const SecondarySkill & which) const;
 
 	void setExperience(si64 value, ChangeValueMode mode);
 	void setPrimarySkill(PrimarySkill primarySkill, si64 value, ChangeValueMode mode);
@@ -205,11 +241,10 @@ public:
 	void setMovementPoints(int points);
 	int movementPointsRemaining() const;
 	int movementPointsLimit() const;
-	int movementPointsLimit(bool onLand) const;
 	//cached version is much faster, TurnInfo construction is costly
-	int movementPointsLimitCached(bool onLand, const TurnInfo * ti) const;
+	int movementPointsLimitCached(const EPathfindingLayer & layer, const TurnInfo * ti) const;
 
-	int movementPointsAfterEmbark(int MPsBefore, int basicCost, bool disembark, const TurnInfo * ti) const;
+	int movementPointsAfterEmbark(int MPsBefore, int basicCost, EPathfindingLayer sourceLayer, EPathfindingLayer destinationLayer, const TurnInfo * ti) const;
 
 	std::unique_ptr<TurnInfo> getTurnInfo(int days) const;
 
@@ -220,8 +255,13 @@ public:
 	/// Returns true if 'left' hero is stronger than 'right' when considering campaign transfer priority
 	static bool compareCampaignValue(const CGHeroInstance * left, const CGHeroInstance * right);
 	uint64_t getValueForDiplomacy() const;
-	
-	ui64 getTotalStrength() const; // includes fighting strength and army strength
+	/// Army strength as seen by neutral creatures and Thieves Guild - may be scaled by artifacts such as Diplomat's Cloak
+	uint64_t getArmyStrengthPerceivedByOthers() const;
+
+	/// Combat value of this hero: value of its army, scaled by contribution of the hero itself
+	ui64 estimateHeroCombatValue() const;
+	/// Returns true if hero is not locked by map options and is below map level limit
+	bool canGainExperience() const;
 	TExpType calculateXp(TExpType exp) const; //apply learning skill
 	int getBasePrimarySkillValue(PrimarySkill which) const; //the value of a base-skill without items or temporary bonuses
 
@@ -296,7 +336,7 @@ public:
 	PlayerColor getCasterOwner() const override;
 	const CGHeroInstance * getHeroCaster() const override;
 
-	void getCasterName(MetaString & text) const override;
+	std::string getCasterNameTextID() const override;
 	void getCastDescription(const spells::Spell * spell, const battle::Units & attacked, MetaString & text) const override;
 	void spendMana(ServerCallback * server, const int spellCost) const override;
 
@@ -304,15 +344,24 @@ public:
 
 	void pickRandomObject(IGameRandomizer & gameRandomizer) override;
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
-	std::string getObjectName() const override;
-	std::string getHoverText(PlayerColor player) const override;
-	std::string getMovementPointsTextIfOwner(PlayerColor player) const;
+	MetaString getObjectName() const override;
+	MetaString getHoverText(PlayerColor player) const override;
+	MetaString getMovementPointsTextIfOwner(PlayerColor player) const;
+	/// Hero level and experience for UI, or a notice that hero can not gain more levels
+	MetaString getExperienceDescription() const;
 
-	TObjectTypeHandler getObjectHandler() const override;
+	const AObjectTypeHandler & getObjectHandler() const override;
 
 	void afterAddToMap(CMap * map) override;
 	void afterRemoveFromMap(CMap * map) override;
 	void restoreBonusSystem(CGameState & gs) override;
+	void attachToBonusSystem(CGameState & gs) override;
+	void detachFromBonusSystem(CGameState & gs) override;
+
+	/// Attaches hero to bonuses of special terrain at its current position, if any
+	void updateSpecialTerrain(CGameState & gs);
+	/// Detaches hero from bonuses of its special terrain, for example for duration of a battle
+	void leaveSpecialTerrain(CGameState & gs);
 
 	void updateFrom(const JsonNode & data) override;
 
@@ -322,6 +371,7 @@ public:
 
 	bool isCampaignYog() const;
 	bool isCampaignGem() const;
+	bool canEquipArmageddonsBlade() const;
 
 protected:
 	void setPropertyDer(ObjProperty what, ObjPropertyID identifier) override;//synchr
@@ -331,7 +381,10 @@ protected:
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 
 private:
+	bool canLearnSkillIgnoringBans(const SecondarySkill & which) const;
+	void levelUpAutomaticallyOnce(IGameRandomizer & gameRandomizer);
 	void levelUpAutomatically(IGameRandomizer & gameRandomizer);
+	void initializeMapSpecifiedLevel(IGameRandomizer & gameRandomizer);
 	void attachCommanderToArmy();
 
 public:
@@ -351,6 +404,8 @@ public:
 		h & customPortraitSource;
 		h & mana;
 		h & secSkills;
+		if (h.hasFeature(Handler::Version::SECONDARY_SKILL_OFFER_COOLDOWN))
+			h & secSkillsGainedAtLevel;
 		h & movement;
 		h & gender;
 		h & inTownGarrison;
@@ -359,37 +414,17 @@ public:
 		h & moveDir;
 		if (h.hasFeature(Handler::Version::DISABLE_TACTICS))
 			h & tacticFormationEnabled;
-		if (!h.hasFeature(Handler::Version::RANDOMIZATION_REWORK))
-		{
-			ui8 magicSchoolCounter = 0;
-			ui8 wisdomCounter = 0;
 
-			h & magicSchoolCounter;
-			h & wisdomCounter;
-		}
-
-		if (h.hasFeature(Handler::Version::NO_RAW_POINTERS_IN_SERIALIZER))
-		{
-			h & visitedTown;
-			h & boardedBoat;
-		}
-		else
-		{
-			std::shared_ptr<CGObjectInstance> ptrTown;
-			std::shared_ptr<CGObjectInstance> ptrBoat;
-			h & ptrTown;
-			h & ptrBoat;
-
-			visitedTown = ptrTown ? ptrTown->id : ObjectInstanceID();
-			boardedBoat = ptrBoat ? ptrBoat->id : ObjectInstanceID();
-		}
+		h & visitedTown;
+		h & boardedBoat;
 
 		h & commander;
 		h & visitedObjects;
+
+		if(h.hasFeature(Handler::Version::HOTA_HERO_LEVEL_OPTIONS))
+			h & cannotGainExperience;
 
 		if(!h.saving && h.loadingGamestate)
 			attachCommanderToArmy();
 	}
 };
-
-VCMI_LIB_NAMESPACE_END

@@ -13,19 +13,17 @@
 #include "../json/JsonNode.h"
 #include "../mapObjects/MiscObjects.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CGShipyard;
 
 class ShipyardInstanceConstructor final : public CDefaultObjectTypeHandler<CGShipyard>
 {
 	JsonNode parameters;
+	AnimationPath kingdomOverviewImage;
 
 protected:
-	void initTypeData(const JsonNode & config) override;
+	void initTypeData(LibraryLoadContext & context, const JsonNode & config) override;
 	void initializeObject(CGShipyard * object) const override;
 
 public:
+	AnimationPath getKingdomOverviewImage() const;
 };
-
-VCMI_LIB_NAMESPACE_END

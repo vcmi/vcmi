@@ -17,10 +17,7 @@
 #include "../entities/hero/CHeroHandler.h"
 #include "../json/JsonUtils.h"
 #include "../modding/CModHandler.h"
-#include "../texts/CGeneralTextHandler.h"
 #include "../texts/Languages.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 SHeroName::SHeroName() : heroId(-1)
 {
@@ -138,11 +135,6 @@ CMapHeader::CMapHeader()
 
 CMapHeader::~CMapHeader() = default;
 
-ui8 CMapHeader::levels() const
-{
-	return mapLayers.size();
-}
-
 void CMapHeader::registerMapStrings()
 {
 	//get supported languages. Assuming that translation containing most strings is the base language
@@ -160,10 +152,7 @@ void CMapHeader::registerMapStrings()
 	}
 	
 	if(maxStrings == 0 || mapLanguages.empty())
-	{
-		logGlobal->trace("Map %s doesn't have any supported translation", name.toString());
 		return;
-	}
 	
 	//identifying base languages
 	for(auto & translation : translations.Struct())
@@ -180,15 +169,15 @@ void CMapHeader::registerMapStrings()
 	else
 		baseLanguage = *mapBaseLanguages.begin();
 
-	if(mapBaseLanguages.count(CGeneralTextHandler::getPreferredLanguage()))
+	if(mapBaseLanguages.count(Languages::getPreferredLanguage()))
 	{
-		language = CGeneralTextHandler::getPreferredLanguage(); //preferred language is base language - use it
+		language = Languages::getPreferredLanguage(); //preferred language is base language - use it
 		baseLanguage = language;
 	}
 	else
 	{
-		if(mapLanguages.count(CGeneralTextHandler::getPreferredLanguage()))
-			language = CGeneralTextHandler::getPreferredLanguage();
+		if(mapLanguages.count(Languages::getPreferredLanguage()))
+			language = Languages::getPreferredLanguage();
 		else
 			language = baseLanguage; //preferred language is not supported, use base language
 	}
@@ -200,7 +189,48 @@ void CMapHeader::registerMapStrings()
 		JsonUtils::mergeCopy(data, translations[language]);
 	
 	for(auto & s : data.Struct())
-		texts.registerString("map", TextIdentifier(s.first), s.second.String());
+		texts->registerString("map", TextIdentifier(s.first), s.second.String());
+}
+
+CMapHeader CMapHeader::copyWithOwnTextsOnly() const
+{
+	std::set<std::string> identifiers;
+	for(const MetaString * text : {&name, &description, &author, &authorContact, &mapVersion, &victoryMessage, &defeatMessage})
+		identifiers.insert(text->getTextIDs().begin(), text->getTextIDs().end());
+
+	for(const auto & player : players)
+	{
+		identifiers.insert(player.mainCustomHeroNameTextId);
+		for(const auto & hero : player.heroesNames)
+			identifiers.insert(hero.heroName);
+	}
+
+	for(const auto & hero : disposedHeroes)
+		identifiers.insert(hero.name);
+
+	CMapHeader result = *this;
+	// lobby drops events of saved games, and their texts are left out anyway
+	result.triggeredEvents.clear();
+	result.texts = std::make_shared<TextLocalizationContainer>();
+	result.texts->copyStrings(*texts, identifiers);
+
+	result.translations = JsonNode();
+	if(translations.isStruct())
+	{
+		for(const auto & [language, strings] : translations.Struct())
+		{
+			if(!strings.isStruct())
+				continue;
+
+			for(const auto & identifier : identifiers)
+			{
+				auto it = strings.Struct().find(identifier);
+				if(it != strings.Struct().end())
+					result.translations[language][identifier] = it->second;
+			}
+		}
+	}
+	return result;
 }
 
 std::string mapRegisterLocalizedString(const std::string & modContext, CMapHeader & mapHeader, const TextIdentifier & UID, const std::string & localized)
@@ -210,9 +240,7 @@ std::string mapRegisterLocalizedString(const std::string & modContext, CMapHeade
 
 std::string mapRegisterLocalizedString(const std::string & modContext, CMapHeader & mapHeader, const TextIdentifier & UID, const std::string & localized, const std::string & language)
 {
-	mapHeader.texts.registerString(modContext, UID, localized);
+	mapHeader.texts->registerString(modContext, UID, localized);
 	mapHeader.translations.Struct()[language].Struct()[UID.get()].String() = localized;
 	return UID.get();
 }
-
-VCMI_LIB_NAMESPACE_END

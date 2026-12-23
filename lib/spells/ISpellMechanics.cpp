@@ -11,47 +11,36 @@
 #include "StdInc.h"
 #include "ISpellMechanics.h"
 
-#include "../GameLibrary.h"
+#include "BattleSpellMechanics.h"
+#include "TargetCondition.h"
+#include "Problem.h"
+#include "CSpell.h"
 
+#include "adventure/AdventureSpellMechanics.h"
+#include "effects/Effects.h"
+
+#include "../GameLibrary.h"
 #include "../bonuses/Bonus.h"
 #include "../battle/CBattleInfoCallback.h"
 #include "../battle/IBattleState.h"
 #include "../battle/Unit.h"
-
 #include "../mapObjects/CGHeroInstance.h"
-
+#include "../modding/LibraryLoadContext.h"
 #include "../serializer/JsonDeserializer.h"
 #include "../serializer/JsonSerializer.h"
-
-#include "TargetCondition.h"
-#include "Problem.h"
-
-#include "adventure/AdventureSpellMechanics.h"
-
-#include "BattleSpellMechanics.h"
-
-#include "effects/Effects.h"
-#include "effects/Registry.h"
-#include "effects/Damage.h"
-#include "effects/Timed.h"
-
-#include "CSpellHandler.h"
-
 #include "../BattleFieldHandler.h"
 
 #include <vstd/RNG.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 namespace spells
 {
 
-static std::shared_ptr<TargetCondition> makeCondition(const CSpell * s)
+static std::shared_ptr<TargetCondition> makeCondition(LibraryLoadContext & context, const CSpell * s)
 {
 	auto res = std::make_shared<TargetCondition>();
 
-	JsonDeserializer deser(nullptr, s->targetCondition);
-	res->serializeJson(deser, TargetConditionItemFactory::getDefault());
+	JsonDeserializer deser(nullptr, context.resolver, s->targetCondition);
+	res->serializeJson(deser, TargetConditionItemFactory::create(*context.lib.identifiers()).get());
 
 	return res;
 }
@@ -67,16 +56,15 @@ public:
 protected:
 	std::shared_ptr<effects::Effects> effects;
 
-	CustomMechanicsFactory(const CSpell * s)
+	CustomMechanicsFactory(LibraryLoadContext & context, const CSpell * s)
 		: ISpellMechanicsFactory(s), effects(new effects::Effects)
 	{
-		targetCondition = makeCondition(s);
+		targetCondition = makeCondition(context, s);
 	}
 
-	void loadEffects(const JsonNode & config, const int level)
+	void loadEffects(LibraryLoadContext & context, const JsonNode & config, const int level)
 	{
-		JsonDeserializer deser(nullptr, config);
-		effects->serializeJson(LIBRARY->spellEffects(), deser, level);
+		effects->data.at(level) = effects::Effects::loadJson(context, config, spell->modScope, spell->identifier);
 	}
 private:
 	std::shared_ptr<IReceptiveCheck> targetCondition;
@@ -85,11 +73,11 @@ private:
 class ConfigurableMechanicsFactory : public CustomMechanicsFactory
 {
 public:
-	ConfigurableMechanicsFactory(const CSpell * s)
-		: CustomMechanicsFactory(s)
+	ConfigurableMechanicsFactory(LibraryLoadContext & context, const CSpell * s)
+		: CustomMechanicsFactory(context, s)
 	{
 		for(int level = 0; level < GameConstants::SPELL_SCHOOL_LEVELS; level++)
-			loadEffects(s->getLevelInfo(level).battleEffects, level);
+			loadEffects(context, s->getLevelInfo(level).battleEffects, level);
 	}
 };
 
@@ -98,40 +86,31 @@ public:
 class FallbackMechanicsFactory : public CustomMechanicsFactory
 {
 public:
-	FallbackMechanicsFactory(const CSpell * s)
-		: CustomMechanicsFactory(s)
+	FallbackMechanicsFactory(LibraryLoadContext & context, const CSpell * s)
+		: CustomMechanicsFactory(context, s)
 	{
 		for(int level = 0; level < GameConstants::SPELL_SCHOOL_LEVELS; level++)
 		{
 			const CSpell::LevelInfo & levelInfo = s->getLevelInfo(level);
 			assert(levelInfo.battleEffects.isNull());
 
-			if(s->isOffensive())
+			if(!levelInfo.effects.Struct().empty())
 			{
-				//default constructed object should be enough
-				effects->add("directDamage", std::make_shared<effects::Damage>(), level);
+				JsonNode config;
+				config["timed"]["type"].String() = "core:timed";
+				config["timed"]["bonus"] = levelInfo.effects;
+				config.setModScope(s->modScope);
+				loadEffects(context, config, level);
 			}
-
-			std::shared_ptr<effects::Effect> effect;
-
-			if(!levelInfo.effects.empty())
+			else if(!levelInfo.cumulativeEffects.Struct().empty())
 			{
-				auto * timed = new effects::Timed();
-				timed->cumulative = false;
-				timed->bonus = levelInfo.effects;
-				effect.reset(timed);
+				JsonNode config;
+				config["timed"]["type"].String() = "core:timed";
+				config["timed"]["cumulative"].Bool() = true;
+				config["timed"]["bonus"] = levelInfo.cumulativeEffects;
+				config.setModScope(s->modScope);
+				loadEffects(context, config, level);
 			}
-
-			if(!levelInfo.cumulativeEffects.empty())
-			{
-				auto * timed = new effects::Timed();
-				timed->cumulative = true;
-				timed->bonus = levelInfo.cumulativeEffects;
-				effect.reset(timed);
-			}
-
-			if(effect)
-				effects->add("timed", effect, level);
 		}
 	}
 };
@@ -140,9 +119,7 @@ BattleCast::BattleCast(const CBattleInfoCallback * cb_, const Caster * caster_, 
 	spell(spell_),
 	cb(cb_),
 	caster(caster_),
-	mode(mode_),
-	smart(boost::logic::indeterminate),
-	massive(boost::logic::indeterminate)
+	mode(mode_)
 {
 }
 
@@ -188,14 +165,9 @@ BattleCast::OptionalValue64 BattleCast::getEffectValue() const
 	return effectValue;
 }
 
-boost::logic::tribool BattleCast::isSmart() const
+bool BattleCast::isForceMassive() const
 {
-	return smart;
-}
-
-boost::logic::tribool BattleCast::isMassive() const
-{
-	return massive;
+	return forceMassive;
 }
 
 void BattleCast::setSpellLevel(BattleCast::Value value)
@@ -268,12 +240,12 @@ ISpellMechanicsFactory::ISpellMechanicsFactory(const CSpell * s)
 //must be instantiated in .cpp file for access to complete types of all member fields
 ISpellMechanicsFactory::~ISpellMechanicsFactory() = default;
 
-std::unique_ptr<ISpellMechanicsFactory> ISpellMechanicsFactory::get(const CSpell * s)
+std::unique_ptr<ISpellMechanicsFactory> ISpellMechanicsFactory::get(LibraryLoadContext & context, const CSpell * s)
 {
 	if(s->hasBattleEffects())
-		return std::make_unique<ConfigurableMechanicsFactory>(s);
+		return std::make_unique<ConfigurableMechanicsFactory>(context, s);
 	else
-		return std::make_unique<FallbackMechanicsFactory>(s);
+		return std::make_unique<FallbackMechanicsFactory>(context, s);
 }
 
 ///Mechanics
@@ -289,8 +261,7 @@ Mechanics::~Mechanics() = default;
 BaseMechanics::BaseMechanics(const IBattleCast * event):
 	owner(event->getSpell()),
 	mode(event->getMode()),
-	smart(event->isSmart()),
-	massive(event->isMassive()),
+	forceMassive(event->isForceMassive()),
 	cb(event->getBattle())
 {
 	caster = event->getCaster();
@@ -331,12 +302,40 @@ bool BaseMechanics::adaptGenericProblem(Problem & target) const
 {
 	MetaString text;
 	// %s recites the incantations but they seem to have no effect.
-	text.appendLocalString(EMetaText::GENERAL_TXT, 541);
+	text.appendTextID("core.genrltxt.541");
 	assert(caster);
-	caster->getCasterName(text);
+	text.replaceTextID(caster->getCasterNameTextID());
 
 	target.add(std::move(text), spells::Problem::NORMAL);
 	return false;
+}
+
+void BaseMechanics::describeSpellLevelLimit(const Caster * caster, Problem & target)
+{
+	MetaString text;
+	const auto * hero = dynamic_cast<const CGHeroInstance *>(caster);
+	//Recanter's Cloak or similar effect. Try to retrieve bonus
+	const auto b = hero ? hero->getFirstBonus(Selector::type()(BonusType::BLOCK_MAGIC_ABOVE)) : nullptr;
+
+	//TODO what about other values and non-artifact sources?
+	if(b && b->val == 2 && b->source == BonusSource::ARTIFACT)
+	{
+		//The %s prevents %s from casting 3rd level or higher spells.
+		text.appendTextID("core.genrltxt.536");
+		text.replaceName(b->sid.as<ArtifactID>());
+		text.replaceTextID(caster->getCasterNameTextID());
+	}
+	else if(b && b->source == BonusSource::TERRAIN_OVERLAY && LIBRARY->battlefields()->getById(b->sid.as<BattleField>())->identifier == "cursed_ground")
+	{
+		text.appendTextID("core.genrltxt.537");
+	}
+	else
+	{
+		// %s recites the incantations but they seem to have no effect.
+		text.appendTextID("core.genrltxt.541");
+		text.replaceTextID(caster->getCasterNameTextID());
+	}
+	target.add(std::move(text), spells::Problem::NORMAL);
 }
 
 bool BaseMechanics::adaptProblem(ESpellCastProblem source, Problem & target) const
@@ -347,41 +346,14 @@ bool BaseMechanics::adaptProblem(ESpellCastProblem source, Problem & target) con
 	switch(source)
 	{
 	case ESpellCastProblem::SPELL_LEVEL_LIMIT_EXCEEDED:
-		{
-			MetaString text;
-			//TODO: refactor
-			const auto * hero = dynamic_cast<const CGHeroInstance *>(caster);
-			if(!hero)
-				return adaptGenericProblem(target);
-
-			//Recanter's Cloak or similar effect. Try to retrieve bonus
-			const auto b = hero->getFirstBonus(Selector::type()(BonusType::BLOCK_MAGIC_ABOVE));
-			//TODO what about other values and non-artifact sources?
-			if(b && b->val == 2 && b->source == BonusSource::ARTIFACT)
-			{
-				//The %s prevents %s from casting 3rd level or higher spells.
-				text.appendLocalString(EMetaText::GENERAL_TXT, 536);
-				text.replaceName(b->sid.as<ArtifactID>());
-				caster->getCasterName(text);
-				target.add(std::move(text), spells::Problem::NORMAL);
-			}
-			else if(b && b->source == BonusSource::TERRAIN_OVERLAY && LIBRARY->battlefields()->getById(b->sid.as<BattleField>())->identifier == "cursed_ground")
-			{
-				text.appendLocalString(EMetaText::GENERAL_TXT, 537);
-				target.add(std::move(text), spells::Problem::NORMAL);
-			}
-			else
-			{
-				return adaptGenericProblem(target);
-			}
-		}
+		describeSpellLevelLimit(caster, target);
 		break;
 	case ESpellCastProblem::WRONG_SPELL_TARGET:
 	case ESpellCastProblem::STACK_IMMUNE_TO_SPELL:
 	case ESpellCastProblem::NO_APPROPRIATE_TARGET:
 		{
 			MetaString text;
-			text.appendLocalString(EMetaText::GENERAL_TXT, 185);
+			text.appendTextID("core.genrltxt.185");
 			target.add(std::move(text), spells::Problem::NORMAL);
 		}
 		break;
@@ -414,6 +386,11 @@ std::string BaseMechanics::getSpellName() const
 	return owner->getNameTranslated();
 }
 
+std::string BaseMechanics::getCasterNameTextID() const
+{
+	return caster->getCasterNameTextID();
+}
+
 int32_t BaseMechanics::getSpellLevel() const
 {
 	return owner->getLevel();
@@ -421,28 +398,17 @@ int32_t BaseMechanics::getSpellLevel() const
 
 bool BaseMechanics::isSmart() const
 {
-	if(boost::logic::indeterminate(smart))
-	{
-		const CSpell::TargetInfo targetInfo(owner, getRangeLevel(), mode);
-		return targetInfo.smart;
-	}
-	else
-	{
-		return (bool)smart;
-	}
+	const CSpell::TargetInfo targetInfo(owner, getRangeLevel(), mode);
+	return targetInfo.smart;
 }
 
 bool BaseMechanics::isMassive() const
 {
-	if(boost::logic::indeterminate(massive))
-	{
-		const CSpell::TargetInfo targetInfo(owner, getRangeLevel(), mode);
-		return targetInfo.massive;
-	}
-	else
-	{
-		return (bool)massive;
-	}
+	if(forceMassive)
+		return true;
+
+	const CSpell::TargetInfo targetInfo(owner, getRangeLevel(), mode);
+	return targetInfo.massive;
 }
 
 bool BaseMechanics::requiresClearTiles() const
@@ -503,12 +469,15 @@ Target BaseMechanics::canonicalizeTarget(const Target & aim) const
 
 bool BaseMechanics::ownerMatches(const battle::Unit * unit) const
 {
-	return ownerMatches(unit, owner->getPositiveness());
+	if(owner->isNeutral())
+		return true; // neutral spell: no ownership filtering
+
+	return ownerMatches(unit, owner->isPositive());
 }
 
-bool BaseMechanics::ownerMatches(const battle::Unit * unit, const boost::logic::tribool positivness) const
+bool BaseMechanics::ownerMatches(const battle::Unit * unit, const bool sameOwner) const
 {
-	return cb->battleMatchOwner(caster->getCasterOwner(), unit, positivness);
+	return cb->battleMatchOwner(caster->getCasterOwner(), unit, sameOwner);
 }
 
 IBattleCast::Value BaseMechanics::getEffectLevel() const
@@ -541,22 +510,30 @@ PlayerColor BaseMechanics::getCasterColor() const
 	return caster->getCasterOwner();
 }
 
+const CGHeroInstance * BaseMechanics::getHeroCaster() const
+{
+	return caster->getHeroCaster();
+}
+
+const battle::Unit * BaseMechanics::getUnitCaster() const
+{
+	if (caster->getHeroCaster() != nullptr)
+		return nullptr;
+	return battle()->battleGetUnitByID(static_cast<uint32_t>(caster->getCasterUnitId()));
+}
+
 std::vector<AimType> BaseMechanics::getTargetTypes() const
 {
 	std::vector<AimType> ret;
-	detail::ProblemImpl ignored;
 
-	if(canBeCast(ignored))
-	{
-		auto spellTargetType = owner->getTargetType();
+	auto spellTargetType = owner->getTargetType();
 
-		if(isMassive())
-			spellTargetType = AimType::NO_TARGET;
-		else if(spellTargetType == AimType::OBSTACLE)
-			spellTargetType = AimType::LOCATION;
+	if(isMassive())
+		spellTargetType = AimType::NOTHING;
+	else if(spellTargetType == AimType::OBSTACLE)
+		spellTargetType = AimType::LOCATION;
 
-		ret.push_back(spellTargetType);
-	}
+	ret.push_back(spellTargetType);
 
 	return ret;
 }
@@ -566,12 +543,10 @@ const CreatureService * BaseMechanics::creatures() const
 	return LIBRARY->creatures(); //todo: redirect
 }
 
-#if SCRIPTING_ENABLED
 const scripting::Service * BaseMechanics::scripts() const
 {
 	return LIBRARY->scripts(); //todo: redirect
 }
-#endif
 
 const Service * BaseMechanics::spells() const
 {
@@ -583,6 +558,10 @@ const CBattleInfoCallback * BaseMechanics::battle() const
 	return cb;
 }
 
+BattleID BaseMechanics::getBattleID() const
+{
+	return cb->getBattle()->getBattleID();
+}
 
 } //namespace spells
 
@@ -592,12 +571,10 @@ IAdventureSpellMechanics::IAdventureSpellMechanics(const CSpell * s)
 {
 }
 
-std::unique_ptr<IAdventureSpellMechanics> IAdventureSpellMechanics::createMechanics(const CSpell * s)
+std::unique_ptr<IAdventureSpellMechanics> IAdventureSpellMechanics::createMechanics(LibraryLoadContext & context, const CSpell * s)
 {
 	if (s->isCombat())
 		return nullptr;
 
-	return std::make_unique<AdventureSpellMechanics>(s);
+	return std::make_unique<AdventureSpellMechanics>(context, s);
 }
-
-VCMI_LIB_NAMESPACE_END

@@ -11,6 +11,8 @@
 #include "StdInc.h"
 
 #include "ShortcutHandler.h"
+#include "GameEngine.h"
+#include "events/InputHandler.h"
 #include "Shortcut.h"
 
 #include "../../lib/CConfigHandler.h"
@@ -23,8 +25,12 @@ ShortcutHandler::ShortcutHandler()
 
 void ShortcutHandler::reloadShortcuts()
 {
+	if(!mappedJoystickShortcuts.empty())
+		ENGINE->input().cancelControllerInput();
 	mappedKeyboardShortcuts = loadShortcuts(keyBindingsConfig["keyboard"]);
-	mappedJoystickShortcuts = loadShortcuts(keyBindingsConfig["joystickButtons"]);
+	for(auto family : {ControllerPrompt::Family::UNKNOWN, ControllerPrompt::Family::GENERIC,
+		ControllerPrompt::Family::PLAYSTATION, ControllerPrompt::Family::XBOX, ControllerPrompt::Family::NINTENDO, ControllerPrompt::Family::NINTENDO_LABELS})
+		mappedJoystickShortcuts[family] = loadShortcuts(keyBindingsConfig["joystickButtons"], family);
 	mappedJoystickAxes = loadShortcuts(keyBindingsConfig["joystickAxes"]);
 
 #ifndef ENABLE_GOLDMASTER
@@ -47,7 +53,24 @@ void ShortcutHandler::reloadShortcuts()
 #endif
 }
 
-std::multimap<std::string, EShortcut> ShortcutHandler::loadShortcuts(const JsonNode & data) const
+const JsonNode & ShortcutHandler::resolveBinding(const JsonNode & binding, ControllerPrompt::Family family) const
+{
+	if(!binding.isStruct())
+		return binding;
+
+	std::string key = "default";
+	switch(family)
+	{
+	case ControllerPrompt::Family::PLAYSTATION: key = "playstation"; break;
+	case ControllerPrompt::Family::XBOX: key = "xbox"; break;
+	case ControllerPrompt::Family::NINTENDO:
+	case ControllerPrompt::Family::NINTENDO_LABELS: key = "nintendo"; break;
+	default: break;
+	}
+	return binding[key].isNull() ? binding["default"] : binding[key];
+}
+
+std::multimap<std::string, EShortcut> ShortcutHandler::loadShortcuts(const JsonNode & data, ControllerPrompt::Family family) const
 {
 	std::multimap<std::string, EShortcut> result;
 
@@ -62,14 +85,15 @@ std::multimap<std::string, EShortcut> ShortcutHandler::loadShortcuts(const JsonN
 			continue;
 		}
 
-		if (entry.second.isString())
+		const auto & binding = resolveBinding(entry.second, family);
+		if (binding.isString())
 		{
-			result.emplace(entry.second.String(), shortcutID);
+			result.emplace(binding.String(), shortcutID);
 		}
 
-		if (entry.second.isVector())
+		if (binding.isVector())
 		{
-			for (auto const & entryVector : entry.second.Vector())
+			for (auto const & entryVector : binding.Vector())
 				result.emplace(entryVector.String(), shortcutID);
 		}
 	}
@@ -100,12 +124,26 @@ std::vector<EShortcut> ShortcutHandler::translateKeycode(const std::string & key
 
 std::vector<EShortcut> ShortcutHandler::translateJoystickButton(const std::string & key) const
 {
-	return translateShortcut(mappedJoystickShortcuts, key);
+	return translateShortcut(mappedJoystickShortcuts.at(ENGINE->input().getActiveControllerPromptFamily()), key);
 }
 
 std::vector<EShortcut> ShortcutHandler::translateJoystickAxis(const std::string & key) const
 {
 	return translateShortcut(mappedJoystickAxes, key);
+}
+
+std::vector<std::string> ShortcutHandler::getJoystickButtonBindings(EShortcut shortcut) const
+{
+	std::vector<std::string> result;
+	for(const auto & binding : mappedJoystickShortcuts.at(ENGINE->input().getActiveControllerPromptFamily()))
+	{
+		if(binding.second == shortcut)
+			result.push_back(binding.first);
+	}
+
+	std::sort(result.begin(), result.end());
+	result.erase(std::unique(result.begin(), result.end()), result.end());
+	return result;
 }
 
 EShortcut ShortcutHandler::findShortcut(const std::string & identifier ) const
@@ -185,6 +223,7 @@ EShortcut ShortcutHandler::findShortcut(const std::string & identifier ) const
 		{"adventureToggleGrid",      EShortcut::ADVENTURE_TOGGLE_GRID     },
 		{"adventureToggleVisitable", EShortcut::ADVENTURE_TOGGLE_VISITABLE},
 		{"adventureToggleBlocked",   EShortcut::ADVENTURE_TOGGLE_BLOCKED  },
+		{"adventureScreenshotWholeMap", EShortcut::ADVENTURE_SCREENSHOT_WHOLE_MAP},
 		{"adventureToggleSleep",     EShortcut::ADVENTURE_TOGGLE_SLEEP    },
 		{"adventureSetHeroAsleep",   EShortcut::ADVENTURE_SET_HERO_ASLEEP },
 		{"adventureSetHeroAwake",    EShortcut::ADVENTURE_SET_HERO_AWAKE  },
@@ -198,6 +237,10 @@ EShortcut ShortcutHandler::findShortcut(const std::string & identifier ) const
 		{"adventureMoveHeroNW",      EShortcut::ADVENTURE_MOVE_HERO_NW    },
 		{"adventureMoveHeroNN",      EShortcut::ADVENTURE_MOVE_HERO_NN    },
 		{"adventureMoveHeroNE",      EShortcut::ADVENTURE_MOVE_HERO_NE    },
+		{"adventureScrollLeft",      EShortcut::ADVENTURE_SCROLL_LEFT     },
+		{"adventureScrollRight",     EShortcut::ADVENTURE_SCROLL_RIGHT    },
+		{"adventureScrollUp",        EShortcut::ADVENTURE_SCROLL_UP       },
+		{"adventureScrollDown",      EShortcut::ADVENTURE_SCROLL_DOWN     },
 		{"adventureViewSelected",    EShortcut::ADVENTURE_VIEW_SELECTED   },
 		{"adventureNextObject",      EShortcut::ADVENTURE_NEXT_OBJECT     },
 		{"adventureNextTown",        EShortcut::ADVENTURE_NEXT_TOWN       },
@@ -224,8 +267,12 @@ EShortcut ShortcutHandler::findShortcut(const std::string & identifier ) const
 		{"adventureZoomReset",       EShortcut::ADVENTURE_ZOOM_RESET      },
 		{"adventureSearch",          EShortcut::ADVENTURE_SEARCH          },
 		{"adventureSearchContinue",  EShortcut::ADVENTURE_SEARCH_CONTINUE },
+		{"adventureDisembark",       EShortcut::ADVENTURE_DISEMBARK       },
 		{"adventureOpenWiki",        EShortcut::ADVENTURE_OPEN_WIKI       },
 		{"battleToggleHeroesStats",  EShortcut::BATTLE_TOGGLE_HEROES_STATS},
+		{"battleToggleCursorMode",    EShortcut::BATTLE_TOGGLE_CURSOR_MODE },
+		{"battlePreviousAttackDirection",    EShortcut::BATTLE_PREVIOUS_ATTACK_DIRECTION },
+		{"battleNextAttackDirection",    EShortcut::BATTLE_NEXT_ATTACK_DIRECTION },
 		{"battleToggleQueue",        EShortcut::BATTLE_TOGGLE_QUEUE       },
 		{"battleUseCreatureSpell",   EShortcut::BATTLE_USE_CREATURE_SPELL },
 		{"battleSurrender",          EShortcut::BATTLE_SURRENDER          },
@@ -240,6 +287,10 @@ EShortcut ShortcutHandler::findShortcut(const std::string & identifier ) const
 		{"battleTacticsNext",        EShortcut::BATTLE_TACTICS_NEXT       },
 		{"battleTacticsEnd",         EShortcut::BATTLE_TACTICS_END        },
 		{"battleToggleQuickSpell",   EShortcut::BATTLE_TOGGLE_QUICKSPELL   },
+		{"battleToggleGrid",         EShortcut::BATTLE_TOGGLE_GRID          },
+		{"battleToggleMouseShadow",  EShortcut::BATTLE_TOGGLE_MOUSE_SHADOW  },
+		{"battleToggleMovementShadow", EShortcut::BATTLE_TOGGLE_MOVEMENT_SHADOW },
+		{"battleToggleStackInfo",    EShortcut::BATTLE_TOGGLE_STACK_INFO   },
 		{"battleSpellShortcut0",     EShortcut::BATTLE_SPELL_SHORTCUT_0   },
 		{"battleSpellShortcut1",     EShortcut::BATTLE_SPELL_SHORTCUT_1   },
 		{"battleSpellShortcut2",     EShortcut::BATTLE_SPELL_SHORTCUT_2   },
@@ -256,7 +307,11 @@ EShortcut ShortcutHandler::findShortcut(const std::string & identifier ) const
 		{"spectateSkipBattle",       EShortcut::SPECTATE_SKIP_BATTLE      },
 		{"spectateSkipBattleResult", EShortcut::SPECTATE_SKIP_BATTLE_RESULT },
 		{"townOpenTavern",           EShortcut::TOWN_OPEN_TAVERN          },
+		{"townOpenBlacksmith",       EShortcut::TOWN_OPEN_BLACKSMITH      },
+		{"townOpenShipyard",         EShortcut::TOWN_OPEN_SHIPYARD        },
 		{"townSwapArmies",           EShortcut::TOWN_SWAP_ARMIES          },
+		{"townUpgradeGarrison",      EShortcut::TOWN_UPGRADE_GARRISON     },
+		{"townUpgradeVisiting",      EShortcut::TOWN_UPGRADE_VISITING     },
 		{"recruitmentMax",           EShortcut::RECRUITMENT_MAX           },
 		{"recruitmentMin",           EShortcut::RECRUITMENT_MIN           },
 		{"recruitmentUpgrade",       EShortcut::RECRUITMENT_UPGRADE       },

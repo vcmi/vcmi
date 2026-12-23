@@ -22,7 +22,7 @@
 
 #include "../../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../mapObjectConstructors/CObjectClassesHandler.h"
-#include "../../modding/IdentifierStorage.h"
+#include "../../modding/LibraryLoadContext.h"
 #include "../../texts/CGeneralTextHandler.h"
 #include "../../texts/CLegacyConfigParser.h"
 
@@ -48,34 +48,51 @@
 	ART_POS(SHOULDERS)  \
 	ART_POS(HEAD)
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 CArtHandler::~CArtHandler() = default;
 
-std::vector<JsonNode> CArtHandler::loadLegacyData()
+std::vector<JsonNode> CArtHandler::loadLegacyData(LibraryLoadContext & context)
 {
-	size_t dataSize = LIBRARY->engineSettings()->getInteger(EGameSettings::TEXTS_ARTIFACT);
+	size_t dataSize = context.lib.engineSettings()->getInteger(EGameSettings::TEXTS_ARTIFACT);
 
 	objects.resize(dataSize);
 	std::vector<JsonNode> h3Data;
 	h3Data.reserve(dataSize);
 
 	#define ART_POS(x) #x ,
-	const std::vector<std::string> artSlots = { ART_POS_LIST };
+	std::vector<std::string> artSlots = { ART_POS_LIST };
 	#undef ART_POS
 
 	static const std::map<char, std::string> classes =
 		{{'S',"SPECIAL"}, {'T',"TREASURE"},{'N',"MINOR"},{'J',"MAJOR"},{'R',"RELIC"},};
 
-	CLegacyConfigParser parser(TextPath::builtin("DATA/ARTRAITS.TXT"));
-	CLegacyConfigParser events(TextPath::builtin("DATA/ARTEVENT.TXT"));
+	CLegacyConfigParser parser(TextPath::builtin("DATA/ARTRAITS.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
+	CLegacyConfigParser events(TextPath::builtin("DATA/ARTEVENT.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::TEXT);
 
 	parser.endLine(); // header
+	for(int i = 0; i < 7; i++)
+		parser.readString();
+	bool isRoe = parser.readString() != "Misc 5";
 	parser.endLine();
+
+	if(isRoe)
+		artSlots.erase(artSlots.begin() + 5);
+
+	JsonNode roeMapping;
+	if(isRoe)
+		roeMapping = JsonNode(JsonPath::builtin("config/roeStringMapping.json"), context.filesystem);
+	const JsonVector & artNewLines = roeMapping["newLines"]["DATA/ARTRAITS.TXT"].Vector();
 
 	for (size_t i = 0; i < dataSize; i++)
 	{
 		JsonNode artData;
+
+		if(isRoe && vstd::contains_if(artNewLines, [i](const JsonNode & item) -> bool {
+			return item.Integer() == static_cast<int64_t>(i);
+		}))
+		{
+			h3Data.push_back(artData);
+			continue;
+		}
 
 		artData["text"]["name"].String() = parser.readString();
 		artData["text"]["event"].String() = events.readString();
@@ -104,27 +121,27 @@ std::vector<JsonNode> CArtHandler::loadLegacyData()
 	return h3Data;
 }
 
-void CArtHandler::loadObject(std::string scope, std::string name, const JsonNode & data)
+void CArtHandler::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data)
 {
-	auto object = loadFromJson(scope, data, name, objects.size());
+	auto object = loadFromJson(context, scope, data, name, objects.size());
 
 	object->iconIndex = object->getIndex() + 5;
 
 	objects.emplace_back(object);
 
-	registerObject(scope, "artifact", name, data, object->id.getNum());
+	registerObject(context, scope, "artifact", name, data, object->id.getNum());
 }
 
-void CArtHandler::loadObject(std::string scope, std::string name, const JsonNode & data, size_t index)
+void CArtHandler::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, size_t index)
 {
-	auto object = loadFromJson(scope, data, name, index);
+	auto object = loadFromJson(context, scope, data, name, index);
 
 	object->iconIndex = object->getIndex();
 
 	assert(objects[index] == nullptr); // ensure that this id was not loaded before
 	objects[index] = object;
 
-	registerObject(scope, "artifact", name, data, object->id.getNum());
+	registerObject(context, scope, "artifact", name, data, object->id.getNum());
 }
 
 const std::vector<std::string> & CArtHandler::getTypeNames() const
@@ -133,7 +150,7 @@ const std::vector<std::string> & CArtHandler::getTypeNames() const
 	return typeNames;
 }
 
-std::shared_ptr<CArtifact> CArtHandler::loadFromJson(const std::string & scope, const JsonNode & node, const std::string & identifier, size_t index)
+std::shared_ptr<CArtifact> CArtHandler::loadFromJson(LibraryLoadContext & context, const std::string & scope, const JsonNode & node, const std::string & identifier, size_t index)
 {
 	assert(identifier.find(':') == std::string::npos);
 	assert(!scope.empty());
@@ -142,10 +159,10 @@ std::shared_ptr<CArtifact> CArtHandler::loadFromJson(const std::string & scope, 
 	if(!node["growing"].isNull())
 	{
 		for(auto bonus : node["growing"]["bonusesPerLevel"].Vector())
-			art->bonusesPerLevel.emplace_back(static_cast<ui16>(bonus["level"].Float()), JsonUtils::parseBonus(bonus["bonus"]));
+			art->bonusesPerLevel.emplace_back(static_cast<ui16>(bonus["level"].Float()), JsonUtils::parseBonus(bonus["bonus"], context));
 
 		for(auto bonus : node["growing"]["thresholdBonuses"].Vector())
-			art->thresholdBonuses.emplace_back(static_cast<ui16>(bonus["level"].Float()), JsonUtils::parseBonus(bonus["bonus"]));
+			art->thresholdBonuses.emplace_back(static_cast<ui16>(bonus["level"].Float()), JsonUtils::parseBonus(bonus["bonus"], context));
 	}
 
 	art->id = ArtifactID(index);
@@ -154,9 +171,9 @@ std::shared_ptr<CArtifact> CArtHandler::loadFromJson(const std::string & scope, 
 
 	const JsonNode & text = node["text"];
 
-	LIBRARY->generaltexth->registerString(scope, art->getNameTextID(), text["name"]);
-	LIBRARY->generaltexth->registerString(scope, art->getDescriptionTextID(), text["description"]);
-	LIBRARY->generaltexth->registerString(scope, art->getEventTextID(), text["event"]);
+	context.lib.generaltexth->registerString(scope, art->getNameTextID(), text["name"]);
+	context.lib.generaltexth->registerString(scope, art->getDescriptionTextID(), text["description"]);
+	context.lib.generaltexth->registerString(scope, art->getEventTextID(), text["event"]);
 
 	const JsonNode & graphics = node["graphics"];
 	art->image = graphics["image"].String();
@@ -174,13 +191,13 @@ std::shared_ptr<CArtifact> CArtHandler::loadFromJson(const std::string & scope, 
 	loadSlots(art.get(), node);
 	loadClass(art.get(), node);
 	loadType(art.get(), node);
-	loadComponents(art.get(), node);
+	loadComponents(context, art.get(), node);
 
 	if (node["bonuses"].isVector())
 	{
 		for(const auto & b : node["bonuses"].Vector())
 		{
-			auto bonus = JsonUtils::parseBonus(b);
+			auto bonus = JsonUtils::parseBonus(b, context);
 			bonus->sid = art->getId();
 			art->addNewBonus(bonus);
 		}
@@ -191,7 +208,7 @@ std::shared_ptr<CArtifact> CArtHandler::loadFromJson(const std::string & scope, 
 		{
 			if (b.second.isNull())
 				continue;
-			auto bonus = JsonUtils::parseBonus(b.second, art->getBonusTextID(b.first));
+			auto bonus = JsonUtils::parseBonus(b.second, context, art->getBonusTextID(b.first));
 			bonus->sid = art->getId();
 			art->addNewBonus(bonus);
 		}
@@ -201,7 +218,7 @@ std::shared_ptr<CArtifact> CArtHandler::loadFromJson(const std::string & scope, 
 	{
 		if (b.second.isNull())
 			continue;
-		auto bonus = JsonUtils::parseBonus(b.second, art->getBonusTextID(b.first));
+		auto bonus = JsonUtils::parseBonus(b.second, context, art->getBonusTextID(b.first));
 		bonus->sid = art->getId();
 		bonus->source = BonusSource::ARTIFACT;
 		bonus->duration = BonusDuration::PERMANENT;
@@ -213,21 +230,21 @@ std::shared_ptr<CArtifact> CArtHandler::loadFromJson(const std::string & scope, 
 	const JsonNode & warMachine = node["warMachine"];
 	if(!warMachine.isNull())
 	{
-		LIBRARY->identifiers()->requestIdentifier("creature", warMachine, [art](si32 id)
+		context.resolver.requestIdentifier("creature", warMachine, [&context, art](si32 id)
 		{
 			art->warMachine = CreatureID(id);
 
 			//this assumes that creature object is stored before registration
-			LIBRARY->creh->objects.at(id)->warMachine = art->id;
+			context.lib.creh->getObjectForLoading(CreatureID(id))->warMachine = art->id;
 		});
 	}
 
-	LIBRARY->identifiers()->requestIdentifier(scope, "object", "artifact", [scope, art](si32 index)
+	context.resolver.requestIdentifier(scope, "object", "artifact", [&context, scope, art](si32 index)
 	{
 		JsonNode conf;
 		conf.setModScope(scope);
 
-		LIBRARY->objtypeh->loadSubObject(art->identifier, conf, Obj::ARTIFACT, art->getIndex());
+		context.lib.objtypeh->loadSubObject(context, art->identifier, conf, Obj::ARTIFACT, art->getIndex());
 
 		if(!art->advMapDef.empty())
 		{
@@ -237,7 +254,7 @@ std::shared_ptr<CArtifact> CArtHandler::loadFromJson(const std::string & scope, 
 
 			// add new template.
 			// Necessary for objects added via mods that don't have any templates in H3
-			LIBRARY->objtypeh->getHandlerFor(Obj::ARTIFACT, art->getIndex())->addTemplate(templ);
+			context.lib.objtypeh->getHandlerFor(Obj::ARTIFACT, art->getIndex()).addTemplate(context, templ);
 		}
 	});
 
@@ -253,14 +270,14 @@ std::shared_ptr<CArtifact> CArtHandler::loadFromJson(const std::string & scope, 
 		{
 			const auto charges = node["charged"]["startingCharges"].Integer();
 			if(charges < 0)
-				logMod->warn("Warning! Charged artifact %s number of charges cannot be less than zero %d!", art->getNameTranslated(), charges);
+				logMod->warn("Warning! Charged artifact %s number of charges cannot be less than zero %d!", art->getJsonKey(), charges);
 			else
 				art->setDefaultStartCharges(charges);
 		}
 	}
 
 	// Some bonuses must be located in the instance.
-	for(const auto & b : art->getExportedBonusList())
+	for(const auto & b : BonusList(art->getExportedBonusList()))
 	{
 		if(std::dynamic_pointer_cast<const HasChargesLimiter>(b->limiter))
 		{
@@ -409,17 +426,17 @@ void CArtHandler::loadType(CArtifact * art, const JsonNode & node) const
 	}
 }
 
-void CArtHandler::loadComponents(CArtifact * art, const JsonNode & node)
+void CArtHandler::loadComponents(LibraryLoadContext & context, CArtifact * art, const JsonNode & node)
 {
 	if(!node["components"].isNull())
 	{
 		for(const auto & component : node["components"].Vector())
 		{
-			LIBRARY->identifiers()->requestIdentifier("artifact", component, [this, art](int32_t id)
+			context.resolver.requestIdentifier("artifact", component, [this, art](int32_t id)
 			{
 				// when this code is called both combinational art as well as component are loaded
 				// so it is safe to access any of them
-				art->constituents.push_back(ArtifactID(id).toArtifact());
+				art->constituents.push_back(objects[id].get());
 				objects[id]->partOf.insert(art);
 			});
 		}
@@ -483,7 +500,7 @@ std::set<ArtifactID> CArtHandler::getDefaultAllowed() const
 	return allowedArtifacts;
 }
 
-void CArtHandler::afterLoadFinalization()
+void CArtHandler::afterLoadFinalization(LibraryLoadContext & context)
 {
 	//All artifacts have their id, so we can properly update their bonuses' source ids.
 	for(auto &art : objects)
@@ -497,5 +514,3 @@ void CArtHandler::afterLoadFinalization()
 	}
 }
 
-
-VCMI_LIB_NAMESPACE_END

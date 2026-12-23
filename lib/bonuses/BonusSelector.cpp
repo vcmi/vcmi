@@ -11,8 +11,6 @@
 #include "StdInc.h"
 #include "BonusSelector.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 namespace Selector
 {
 	DLL_LINKAGE const CSelectFieldEqual<BonusType> & type()
@@ -30,12 +28,6 @@ namespace Selector
 	DLL_LINKAGE const CSelectFieldEqual<BonusSource> & sourceType()
 	{
 		static const CSelectFieldEqual<BonusSource> ssourceType(&Bonus::source);
-		return ssourceType;
-	}
-
-	DLL_LINKAGE const CSelectFieldEqual<BonusSource> & targetSourceType()
-	{
-		static const CSelectFieldEqual<BonusSource> ssourceType(&Bonus::targetSourceType);
 		return ssourceType;
 	}
 
@@ -71,6 +63,17 @@ namespace Selector
 		return CSelectFieldEqual<BonusSource>(&Bonus::source)(source);
 	}
 
+	CSelector DLL_LINKAGE targetSource(BonusSource source, BonusSourceID sourceID)
+	{
+		auto bySourceType = CSelectFieldEqual<BonusSource>(&Bonus::targetSourceType)(source);
+
+		if(!sourceID.hasValue())
+			return bySourceType; // no source ID specified - filter by source type only
+
+		CSelectFieldEqual<BonusSourceID> bySourceID(&Bonus::targetSourceID);
+		return bySourceType.And(bySourceID(sourceID).Or(bySourceID(BonusSourceID())));
+	}
+
 	CSelector DLL_LINKAGE valueType(BonusValueType valType)
 	{
 		return CSelectFieldEqual<BonusValueType>(&Bonus::valType)(valType);
@@ -86,5 +89,3 @@ namespace Selector
 	DLL_LINKAGE CSelector all([](const Bonus * b){return true;});
 	DLL_LINKAGE CSelector none([](const Bonus * b){return false;});
 }
-
-VCMI_LIB_NAMESPACE_END

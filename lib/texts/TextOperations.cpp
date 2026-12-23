@@ -10,16 +10,109 @@
 #include "StdInc.h"
 #include "TextOperations.h"
 
-#include "../GameLibrary.h"
-#include "../texts/CGeneralTextHandler.h"
 #include "Languages.h"
 #include "CConfigHandler.h"
 
 #include <vstd/DateUtils.h>
 
-#include <boost/locale/encoding.hpp>
+#include <iconv.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
+const static int CHAR_PER_TYPO_ALLOWED = 4;
+
+/// iconv_open takes a process-wide lock, so opening a descriptor per converted string
+/// serializes all threads. Descriptors carry conversion state and must not be shared
+/// between threads, hence one cache per thread rather than one global cache.
+static iconv_t getConversionDescriptor(const std::string & fromEncoding, const std::string & destEncoding)
+{
+    struct DescriptorCache : boost::noncopyable
+	{
+		std::map<std::pair<std::string, std::string>, iconv_t> descriptors;
+
+		~DescriptorCache()
+		{
+			for(const auto & entry : descriptors)
+				if(entry.second != reinterpret_cast<iconv_t>(-1))
+					iconv_close(entry.second);
+		}
+	};
+
+	static thread_local DescriptorCache cache;
+
+	std::pair key(fromEncoding, destEncoding);
+	auto it = cache.descriptors.find(key);
+
+	// failed opens are cached as well, to avoid retrying an encoding that iconv does not know
+	if(it == cache.descriptors.end())
+        it = cache.descriptors.try_emplace(key, iconv_open(destEncoding.c_str(), fromEncoding.c_str())).first;
+
+	return it->second;
+}
+
+/// Returns std::nullopt if text contains a sequence that has no representation in the target encoding,
+/// unless skipInvalid is set, in which case such sequences are dropped
+template<typename FromString, typename DestString>
+std::optional<FromString> tryConvertTextEncoding(const DestString & fromString, iconv_t cd, bool skipInvalid = false)
+{
+	constexpr auto fromCharSize = sizeof(typename DestString::value_type);
+	constexpr auto destCharSize = sizeof(typename FromString::value_type);
+
+	FromString destString;
+	// reserve large enough destination storage
+	// worst-case scenario: each input single-byte character is mapped to 4-byte long utf8 sequence
+	destString.resize(fromString.size() * 4);
+
+	// use const_cast to get char * - since iconv api for some reason requests non-const input
+	char * fromData = const_cast<char *>(reinterpret_cast<const char *>(fromString.data()));
+	char * destData = reinterpret_cast<char *>(destString.data());
+	size_t fromLeft = fromString.size() * fromCharSize;
+	size_t destLeft = destString.size() * destCharSize;
+
+	size_t ret = iconv(cd, &fromData, &fromLeft, &destData, &destLeft);
+	int error = errno;
+
+	// a single unconvertible character, e.g. in a map made for another language, must not cost the whole text
+	while(skipInvalid && ret == static_cast<size_t>(-1) && error == EILSEQ && fromLeft >= fromCharSize)
+	{
+		fromData += fromCharSize;
+		fromLeft -= fromCharSize;
+		ret = iconv(cd, &fromData, &fromLeft, &destData, &destLeft);
+		error = errno;
+	}
+
+	// descriptor outlives this call, so shift state - including state left behind by a
+	// failed conversion - must not leak into the next string
+	iconv(cd, nullptr, nullptr, nullptr, nullptr);
+
+	// EINVAL is a truncated sequence at the end of the text, which is dropped like any other invalid one
+	if(ret == static_cast<size_t>(-1) && !(skipInvalid && (error == EILSEQ || error == EINVAL)))
+		return std::nullopt;
+
+	destString.resize(destString.size() - destLeft / destCharSize);
+	return destString;
+}
+
+template<typename FromString, typename DestString>
+FromString convertTextEncoding(const DestString & fromString, const std::string & fromEncoding, const std::string & destEncoding)
+{
+	iconv_t cd = getConversionDescriptor(fromEncoding, destEncoding);
+	if(cd == reinterpret_cast<iconv_t>(-1))
+	{
+		logGlobal->error("Encoding coversion failure. Invalid encoding %s -> %s", fromEncoding, destEncoding);
+		return {};
+	}
+
+	auto destString = tryConvertTextEncoding<FromString>(fromString, cd, true);
+	if(!destString)
+	{
+		if constexpr (sizeof(typename DestString::value_type) == 1)
+			logGlobal->error("Encoding coversion failure. Failed to convert text: %s", fromString);
+		else
+			logGlobal->error("Encoding coversion failure. Failed to convert text.");
+		return {};
+	}
+
+	return std::move(*destString);
+}
 
 size_t TextOperations::getUnicodeCharacterSize(char firstByte)
 {
@@ -149,37 +242,27 @@ uint32_t TextOperations::getUnicodeCodepoint(const char * data, size_t maxSize)
 	return 0;
 }
 
-uint32_t TextOperations::getUnicodeCodepoint(char data, const std::string & encoding )
+std::optional<uint32_t> TextOperations::getUnicodeCodepoint(char data, const std::string & encoding)
 {
-	std::string stringNative(1, data);
-	std::string stringUnicode = toUnicode(stringNative, encoding);
+	iconv_t cd = getConversionDescriptor(encoding, "UTF-8");
+	if(cd == reinterpret_cast<iconv_t>(-1))
+	{
+		logGlobal->error("Encoding coversion failure. Invalid encoding %s -> UTF-8", encoding);
+		return std::nullopt;
+	}
 
-	if (stringUnicode.empty())
-		return 0;
+	// Failure is expected here and is not logged: lead bytes of multi-byte encodings and
+	// unassigned bytes of single-byte encodings are not characters on their own
+	auto stringUnicode = tryConvertTextEncoding<std::string>(std::string(1, data), cd);
+	if(!stringUnicode || stringUnicode->empty())
+		return std::nullopt;
 
-	return getUnicodeCodepoint(stringUnicode.data(), stringUnicode.size());
+	return getUnicodeCodepoint(stringUnicode->data(), stringUnicode->size());
 }
 
 std::string TextOperations::toUnicode(const std::string &text, const std::string &encoding)
 {
-	try {
-		return boost::locale::conv::to_utf<char>(text, encoding);
-	}
-	catch (const boost::locale::conv::conversion_error &)
-	{
-		throw std::runtime_error("Failed to convert text '" + text + "' from encoding " + encoding );
-	}
-}
-
-std::string TextOperations::fromUnicode(const std::string &text, const std::string &encoding)
-{
-	try {
-		return boost::locale::conv::from_utf<char>(text, encoding);
-	}
-	catch (const boost::locale::conv::conversion_error &)
-	{
-		throw std::runtime_error("Failed to convert text '" + text + "' to encoding " + encoding );
-	}
+	return convertTextEncoding<std::string>(text, encoding, "UTF-8");
 }
 
 void TextOperations::trimRightUnicode(std::string & text, const size_t amount)
@@ -258,7 +341,7 @@ static const std::locale & getLocale()
 	auto getLocale = []() -> std::locale
 	{
 #ifndef ENABLE_MINIMAL_LIB
-		const std::string & baseLocaleName = Languages::getLanguageOptions(LIBRARY->generaltexth->getPreferredLanguage()).localeName;
+		const std::string & baseLocaleName = Languages::getLanguageOptions(Languages::getPreferredLanguage()).localeName;
 		const std::string fallbackLocale = Languages::getLanguageOptions(Languages::ELanguages::ENGLISH).localeName;
 
 		for (const auto & localeName : { baseLocaleName + ".UTF-8", baseLocaleName, fallbackLocale + ".UTF-8", fallbackLocale })
@@ -368,20 +451,28 @@ DLL_LINKAGE bool TextOperations::compareLocalizedStrings(std::string_view str1, 
 	) < 0;
 }
 
-std::optional<int> TextOperations::textSearchSimilarityScore(const std::string & needle, const std::string & haystack)
+bool TextOperations::isFuzzyMatch(const std::string & needle, const std::string & haystack)
 {
-	// 0 - Best possible match: text starts with the search string
-	if(haystack.rfind(needle, 0) == 0)
-		return 0;
+	return isRelevantScore(needle, textSearchSimilarityScore(needle, haystack));
+}
 
-	// 1 - Strong match: text contains the search string
+bool TextOperations::isRelevantScore(const std::string & needle, const int & score)
+{
+	int charCount = getUnicodeCharactersCount(needle);
+	if (charCount == 0)
+		return score == 0;
+	return score == 0 || score <= charCount/CHAR_PER_TYPO_ALLOWED;
+}
+
+int TextOperations::textSearchSimilarityScore(const std::string & needle, const std::string & haystack)	//here
+{
+	// Strong match: text contains the search string
 	if(haystack.find(needle) != std::string::npos)
-		return 1;
+		return 0;
 
 	// Dynamic threshold: Reject if too many typos based on word length
 	int haystackCodepoints = getUnicodeCharactersCount(haystack);
 	int needleCodepoints = getUnicodeCharactersCount(needle);
-	int maxAllowedDistance = needleCodepoints / 2;
 
 	// Compute Levenshtein distance for fuzzy similarity
 	int minDist = std::numeric_limits<int>::max();
@@ -400,17 +491,13 @@ std::optional<int> TextOperations::textSearchSimilarityScore(const std::string &
 		minDist = std::min(minDist, dist);
 	}
 
-	// Apply scaling: Short words tolerate smaller distances
-	if(needle.size() > 2 && minDist <= 2)
-		minDist += 1;
-
-	return (minDist > maxAllowedDistance) ? std::nullopt : std::optional<int>{ minDist };
+	return minDist;
 }
 
 std::string TextOperations::filesystemPathToUtf8(const boost::filesystem::path& path)
 {
 #ifdef VCMI_WINDOWS
-	return boost::locale::conv::utf_to_utf<char>(path.native());
+	return convertTextEncoding<std::string>(path.native(), "UTF-16LE", "UTF-8");
 #else
 	return path.string();
 #endif
@@ -419,7 +506,7 @@ std::string TextOperations::filesystemPathToUtf8(const boost::filesystem::path& 
 boost::filesystem::path TextOperations::Utf8TofilesystemPath(const std::string& path)
 {
 #ifdef VCMI_WINDOWS
-	return boost::filesystem::path(boost::locale::conv::utf_to_utf<wchar_t>(path));
+	return boost::filesystem::path(convertTextEncoding<std::wstring>(path, "UTF-8", "UTF-16LE"));
 #else
 	return boost::filesystem::path(path);
 #endif
@@ -438,5 +525,3 @@ std::string TextOperations::convertMapName(std::string input)
 
 	return input;
 }
-
-VCMI_LIB_NAMESPACE_END

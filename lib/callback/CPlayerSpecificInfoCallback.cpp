@@ -10,6 +10,8 @@
 #include "StdInc.h"
 #include "CPlayerSpecificInfoCallback.h"
 
+#include "CallbackDefines.h"
+
 #include "../gameState/CGameState.h"
 #include "../gameState/QuestInfo.h"
 #include "../CPlayerState.h"
@@ -18,37 +20,35 @@
 #include "../mapObjects/CGTownInstance.h"
 
 //TODO make clean
-#define ASSERT_IF_CALLED_WITH_PLAYER if(!getPlayerID()) {logGlobal->error(BOOST_CURRENT_FUNCTION); assert(0);}
-#define ERROR_VERBOSE_OR_NOT_RET_VAL_IF(cond, verbose, txt, retVal) do {if(cond){if(verbose)logGlobal->error("%s: %s",BOOST_CURRENT_FUNCTION, txt); return retVal;}} while(0)
-#define ERROR_RET_IF(cond, txt) do {if(cond){logGlobal->error("%s: %s", BOOST_CURRENT_FUNCTION, txt); return;}} while(0)
-#define ERROR_RET_VAL_IF(cond, txt, retVal) do {if(cond){logGlobal->error("%s: %s", BOOST_CURRENT_FUNCTION, txt); return retVal;}} while(0)
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 int CPlayerSpecificInfoCallback::howManyTowns() const
 {
-	ERROR_RET_VAL_IF(!getPlayerID(), "Applicable only for player callbacks", -1);
-	return CGameInfoCallback::howManyTowns(*getPlayerID());
+	THROW_IF(!getPlayerID(), "Applicable only for player callbacks");
+	return CGameInfoCallback::howManyTowns(getPlayerID().value());
 }
 
-std::vector < const CGTownInstance *> CPlayerSpecificInfoCallback::getTownsInfo(bool onlyOur) const
+std::vector < const CGTownInstance *> CPlayerSpecificInfoCallback::getTownsInfo() const
 {
-	auto ret = std::vector < const CGTownInstance *>();
-	for(const auto & i : gameState().players)
+	if(!getPlayerID())
+		return {};
+	return gameState().getPlayerState(*getPlayerID())->getTowns();
+}
+
+std::vector<const CGTownInstance *> CPlayerSpecificInfoCallback::getVisibleTowns() const
+{
+	std::vector<const CGTownInstance *> ret;
+	for(const auto & townID : gameState().getMap().getAllTowns())
 	{
-		for(const auto & town : i.second.getTowns())
-		{
-			if(i.first == getPlayerID() || (!onlyOur && isVisibleFor(town, *getPlayerID())))
-			{
-				ret.push_back(town);
-			}
-		}
-	} //	for ( std::map<int, PlayerState>::iterator i=gameState().players.begin() ; i!=gameState().players.end();i++)
+		// getTown returns null for towns hidden from this player
+		const auto * town = getTown(townID);
+		if(town)
+			ret.push_back(town);
+	}
 	return ret;
 }
 std::vector < const CGHeroInstance *> CPlayerSpecificInfoCallback::getHeroesInfo() const
 {
-	const auto * playerState = gameState().getPlayerState(*getPlayerID());
+	const auto * playerState = gameState().getPlayerState(getPlayerID().value());
 	return playerState->getHeroes();
 }
 
@@ -58,7 +58,7 @@ int CPlayerSpecificInfoCallback::getHeroSerial(const CGHeroInstance * hero, bool
 		return -1;
 
 	size_t index = 0;
-	const auto & heroes = gameState().players.at(*getPlayerID()).getHeroes();
+	const auto & heroes = gameState().players.at(getPlayerID().value()).getHeroes();
 
 	for (auto & possibleHero : heroes)
 	{
@@ -79,7 +79,7 @@ int3 CPlayerSpecificInfoCallback::getGrailPos( double *outKnownRatio )
 	}
 	else
 	{
-		TeamID t = gameState().getPlayerTeam(*getPlayerID())->id;
+		TeamID t = gameState().getPlayerTeam(getPlayerID().value())->id;
 		double visited = 0.0;
 		if(gameState().getMap().obelisksVisited.count(t))
 			visited = static_cast<double>(gameState().getMap().obelisksVisited[t]);
@@ -91,25 +91,30 @@ int3 CPlayerSpecificInfoCallback::getGrailPos( double *outKnownRatio )
 
 std::vector < const CGObjectInstance * > CPlayerSpecificInfoCallback::getMyObjects() const
 {
-	return gameState().getPlayerState(*getPlayerID())->getOwnedObjects();
+	return gameState().getPlayerState(getPlayerID().value())->getOwnedObjects();
 }
 
 std::vector <QuestInfo> CPlayerSpecificInfoCallback::getMyQuests() const
 {
-	return gameState().getPlayerState(*getPlayerID())->quests;
+	return gameState().getPlayerState(getPlayerID().value())->quests;
+}
+
+std::vector<ScenarioEventJournalEntry> CPlayerSpecificInfoCallback::getMyScenarioEventJournal() const
+{
+	return gameState().getPlayerState(getPlayerID().value())->scenarioEventJournal;
 }
 
 int CPlayerSpecificInfoCallback::howManyHeroes(bool includeGarrisoned) const
 {
-	ERROR_RET_VAL_IF(!getPlayerID(), "Applicable only for player callbacks", -1);
-	return getHeroCount(*getPlayerID(), includeGarrisoned);
+	THROW_IF(!getPlayerID(), "Applicable only for player callbacks");
+	return getHeroCount(getPlayerID().value(), includeGarrisoned);
 }
 
 const CGHeroInstance* CPlayerSpecificInfoCallback::getHeroBySerial(int serialId, bool includeGarrisoned) const
 {
-	ASSERT_IF_CALLED_WITH_PLAYER
-		const PlayerState *p = getPlayerState(*getPlayerID());
-	ERROR_RET_VAL_IF(!p, "No player info", nullptr);
+	THROW_IF_CALLED_WITH_PLAYER();
+	const PlayerState *p = getPlayerState(getPlayerID().value());
+	THROW_IF(!p, "No player info");
 
 	if (!includeGarrisoned)
 	{
@@ -117,29 +122,27 @@ const CGHeroInstance* CPlayerSpecificInfoCallback::getHeroBySerial(int serialId,
 			if(p->getHeroes()[i]->isGarrisoned())
 				serialId++;
 	}
-	ERROR_RET_VAL_IF(serialId < 0 || serialId >= p->getHeroes().size(), "No player info", nullptr);
+	THROW_IF(serialId < 0 || serialId >= p->getHeroes().size(), "No player info");
 	return p->getHeroes()[serialId];
 }
 
 const CGTownInstance* CPlayerSpecificInfoCallback::getTownBySerial(int serialId) const
 {
-	ASSERT_IF_CALLED_WITH_PLAYER
-		const PlayerState *p = getPlayerState(*getPlayerID());
-	ERROR_RET_VAL_IF(!p, "No player info", nullptr);
-	ERROR_RET_VAL_IF(serialId < 0 || serialId >= p->getTowns().size(), "No player info", nullptr);
+	THROW_IF_CALLED_WITH_PLAYER();
+	const PlayerState *p = getPlayerState(getPlayerID().value());
+	THROW_IF(!p, "No player info");
+	THROW_IF(serialId < 0 || serialId >= p->getTowns().size(), "No player info");
 	return p->getTowns()[serialId];
 }
 
 int CPlayerSpecificInfoCallback::getResourceAmount(GameResID type) const
 {
-	ERROR_RET_VAL_IF(!getPlayerID(), "Applicable only for player callbacks", -1);
-	return getResource(*getPlayerID(), type);
+	THROW_IF(!getPlayerID(), "Applicable only for player callbacks");
+	return getResource(getPlayerID().value(), type);
 }
 
 TResources CPlayerSpecificInfoCallback::getResourceAmount() const
 {
-	ERROR_RET_VAL_IF(!getPlayerID(), "Applicable only for player callbacks", TResources());
-	return gameState().players.at(*getPlayerID()).resources;
+	THROW_IF(!getPlayerID(), "Applicable only for player callbacks");
+	return gameState().players.at(getPlayerID().value()).resources;
 }
-
-VCMI_LIB_NAMESPACE_END

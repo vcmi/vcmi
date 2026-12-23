@@ -10,13 +10,34 @@
 #include "StdInc.h"
 #include "CAdventureAI.h"
 
-#include "CDynLibHandler.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "AIFactory.h"
+#include "CBattleCallback.h"
 
 CGlobalAI::CGlobalAI()
 {
 	human = false;
+}
+
+CAdventureAI::~CAdventureAI()
+{
+	battleAI.reset();
+	restoreWaitTillRealize();
+}
+
+void CAdventureAI::suspendWaitTillRealize()
+{
+	assert(!waitTillRealizeBeforeBattle.has_value());
+	waitTillRealizeBeforeBattle = cbc->waitTillRealize;
+	cbc->waitTillRealize = false;
+}
+
+void CAdventureAI::restoreWaitTillRealize()
+{
+	if(waitTillRealizeBeforeBattle.has_value())
+	{
+		cbc->waitTillRealize = *waitTillRealizeBeforeBattle;
+		waitTillRealizeBeforeBattle.reset();
+	}
 }
 
 void CAdventureAI::battleNewRound(const BattleID & battleID)
@@ -34,7 +55,8 @@ void CAdventureAI::battleStart(const BattleID & battleID, const CCreatureSet * a
 {
 	assert(!battleAI);
 	assert(cbc);
-	battleAI = CDynLibHandler::getNewBattleAI(getBattleAIName());
+	suspendWaitTillRealize();
+	battleAI = AIFactory::createBattleAI(getBattleAIName());
 	battleAI->initBattleInterface(env, cbc);
 	battleAI->battleStart(battleID, army1, army2, tile, hero1, hero2, side, replayAllowed);
 }
@@ -69,9 +91,9 @@ void CAdventureAI::battleTriggerEffect(const BattleID & battleID, const BattleTr
     battleAI->battleTriggerEffect(battleID, bte);
 }
 
-void CAdventureAI::battleObstaclesChanged(const BattleID & battleID, const std::vector<ObstacleChanges> & obstacles)
+void CAdventureAI::battleObstaclesChanged(const BattleID & battleID, const ObstacleChanges & obstacle)
 {
-	battleAI->battleObstaclesChanged(battleID, obstacles);
+	battleAI->battleObstaclesChanged(battleID, obstacle);
 }
 
 void CAdventureAI::battleStackMoved(const BattleID & battleID, const CStack * stack, const BattleHexArray & dest, int distance, bool teleport)
@@ -89,10 +111,11 @@ void CAdventureAI::battleSpellCast(const BattleID & battleID, const BattleSpellC
 	battleAI->battleSpellCast(battleID, sc);
 }
 
-void CAdventureAI::battleEnd(const BattleID & battleID, const BattleResult * br, QueryID queryID)
+void CAdventureAI::battleEnd(const BattleID & battleID, const BattleResult * br, QuestionID questionID)
 {
-	battleAI->battleEnd(battleID, br, queryID);
+	battleAI->battleEnd(battleID, br, questionID);
 	battleAI.reset();
+	restoreWaitTillRealize();
 }
 
 void CAdventureAI::battleUnitsChanged(const BattleID & battleID, const std::vector<UnitChanges> & units)
@@ -109,5 +132,3 @@ void CAdventureAI::yourTacticPhase(const BattleID & battleID, int distance)
 {
 	battleAI->yourTacticPhase(battleID, distance);
 }
-
-VCMI_LIB_NAMESPACE_END

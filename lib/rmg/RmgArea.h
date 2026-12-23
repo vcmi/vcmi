@@ -13,8 +13,6 @@
 #include "../GameConstants.h"
 #include "../int3.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 namespace rmg
 {
 	static const std::array<int3, 4> dirs4 = { int3(0,1,0),int3(0,-1,0),int3(-1,0,0),int3(+1,0,0) };
@@ -25,7 +23,7 @@ namespace rmg
 	void toAbsolute(Tileset & tiles, const int3 & position);
 	void toRelative(Tileset & tiles, const int3 & position);
 	
-	class DLL_LINKAGE Area
+	class Area
 	{
 	public:
 		Area() = default;
@@ -41,6 +39,7 @@ namespace rmg
 		const Tileset & getBorderOutside() const; //lazy cache invalidation
 		
 		DistanceMap computeDistanceMap(std::map<int, Tileset> & reverseDistanceMap) const;
+		DistanceMap computeDistanceMap() const; ///< same result, reverse map discarded
 		int3 getCenterOfMass() const;
 
 		Area getSubarea(const std::function<bool(const int3 &)> & filter) const;
@@ -89,5 +88,3 @@ namespace rmg
 		mutable int3 dTotalShiftCache;
 	};
 }
-
-VCMI_LIB_NAMESPACE_END

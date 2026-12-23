@@ -10,9 +10,7 @@
 
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
 class PlayerColor;
-VCMI_LIB_NAMESPACE_END
 class CIntObject;
 
 class ClientCommandManager //take mantis #2292 issue about account if thinking about handling cheats from command-line
@@ -29,7 +27,6 @@ class ClientCommandManager //take mantis #2292 issue about account if thinking a
 	void handleLoadCommand(std::istringstream & singleWordBuffer);
 
 	// AI takes over until the end of turn (unlike original H3 currently causes AI to take over until typed again)
-	void handleGoSoloCommand();
 
 	// Toggles autoskip mode on and off. In this mode, player turns are automatically skipped and only AI moves.
 	// However, GUI is still present and allows to observe AI moves. After this option is activated, you need to end first turn manually.
@@ -45,23 +42,17 @@ class ClientCommandManager //take mantis #2292 issue about account if thinking a
 	// Redraw the current screen
 	void handleRedrawCommand();
 
-	// Enable or disable network lag compensation
-	void handleAntilagCommand(std::istringstream& singleWordBuffer);
-
 	// Extracts all translateable game texts into Translation directory, separating files on per-mod basis
 	void handleTranslateGameCommand(bool onlyMissing);
 
 	// Extracts all translateable texts from maps and campaigns into Translation directory, separating files on per-mod basis
 	void handleTranslateMapsCommand();
 
-	// Saves current game configuration into extracted/configuration folder
-	void handleGetConfigCommand();
-
-	// Dumps all scripts in Extracted/Scripts
-	void handleGetScriptsCommand();
-
 	// Dumps all .txt files from DATA into Extracted/DATA
 	void handleGetTextCommand();
+
+	// Saves all battle obstacles with their hex layout into extracted/obstacles folder
+	void handleObstaclesDebugCommand();
 
 	// Extract .def animation as BMP files
 	void handleDef2bmpCommand(std::istringstream& singleWordBuffer);
@@ -86,6 +77,9 @@ class ClientCommandManager //take mantis #2292 issue about account if thinking a
 
 	// shows object graph
 	void handleVsLog(std::istringstream & singleWordBuffer);
+
+	// Toggle AI hero role overlay.
+	void handleWhoIsTheBossCommand(std::istringstream & singleWordBuffer);
 
 	// generate all assets
 	void handleGenerateAssets();

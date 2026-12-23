@@ -11,8 +11,6 @@
 #pragma once
 #include "../Zone.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class WaterAdopter: public Modificator
 {
 public:
@@ -21,6 +19,7 @@ public:
 	void process() override;
 	void init() override;
 	char dump(const int3 &) override;
+	std::string dumpLegend() const override;
 	
 	
 	void setWaterZone(TRmgTemplateZoneId water);
@@ -37,5 +36,3 @@ protected:
 	std::map<int3, int> distanceMap;
 	std::map<int, rmg::Tileset> reverseDistanceMap;
 };
-
-VCMI_LIB_NAMESPACE_END

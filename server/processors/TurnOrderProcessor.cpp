@@ -11,10 +11,12 @@
 #include "TurnOrderProcessor.h"
 #include "PlayerMessageProcessor.h"
 
-#include "../queries/QueriesProcessor.h"
-#include "../queries/MapQueries.h"
+#include "../activities/ActivityProcessor.h"
+#include "../activities/MapActivities.h"
+#include "../activities/VisitActivities.h"
 #include "../CGameHandler.h"
 #include "../CVCMIServer.h"
+#include "../TurnTimerHandler.h"
 
 #include "../../lib/CPlayerState.h"
 #include "../../lib/mapping/CMap.h"
@@ -43,6 +45,13 @@ int TurnOrderProcessor::simturnsTurnsMinLimit() const
 	if (simturnsMinDurationDays)
 		return *simturnsMinDurationDays;
 	return gameHandler->gameInfo().getStartInfo()->simturnsInfo.requiredTurns;
+}
+
+bool TurnOrderProcessor::isSimturnsActive() const
+{
+	// same day limits that computeCanActSimultaneously() applies
+	int currentDay = gameHandler->gameInfo().getCalendar().getCurrentDay();
+	return currentDay < simturnsTurnsMinLimit() || currentDay <= simturnsTurnsMaxLimit();
 }
 
 std::vector<TurnOrderProcessor::PlayerPair> TurnOrderProcessor::computeContactStatus() const
@@ -94,6 +103,23 @@ void TurnOrderProcessor::updateAndNotifyContactStatus()
 	}
 
 	blockedContacts = newBlockedContacts;
+
+	sendContactStatus();
+}
+
+void TurnOrderProcessor::sendContactStatus()
+{
+	SimturnsContactStatus pack;
+
+	for (const auto & contact : blockedContacts)
+	{
+		if (contact.a < contact.b)
+			pack.blockedContacts.insert({contact.a, contact.b});
+		else
+			pack.blockedContacts.insert({contact.b, contact.a});
+	}
+
+	gameHandler->sendAndApply(pack);
 }
 
 bool TurnOrderProcessor::playersInContact(PlayerColor left, PlayerColor right) const
@@ -108,8 +134,8 @@ bool TurnOrderProcessor::playersInContact(PlayerColor left, PlayerColor right) c
 	leftReachability.resize(boost::extents[mapSize.z][mapSize.x][mapSize.y]);
 	rightReachability.resize(boost::extents[mapSize.z][mapSize.x][mapSize.y]);
 
-	const auto * leftInfo = gameHandler->gameInfo().getPlayerState(left, false);
-	const auto * rightInfo = gameHandler->gameInfo().getPlayerState(right, false);
+	const auto * leftInfo = gameHandler->gameInfo().tryGetPlayerState(left);
+	const auto * rightInfo = gameHandler->gameInfo().tryGetPlayerState(right);
 
 	for (auto obj : gameHandler->gameState().getMap().getObjects())
 	{
@@ -172,8 +198,8 @@ bool TurnOrderProcessor::isContactAllowed(PlayerColor active, PlayerColor waitin
 
 bool TurnOrderProcessor::computeCanActSimultaneously(PlayerColor active, PlayerColor waiting) const
 {
-	const auto * activeInfo = gameHandler->gameInfo().getPlayerState(active, false);
-	const auto * waitingInfo = gameHandler->gameInfo().getPlayerState(waiting, false);
+	const auto * activeInfo = gameHandler->gameInfo().tryGetPlayerState(active);
+	const auto * waitingInfo = gameHandler->gameInfo().tryGetPlayerState(waiting);
 
 	assert(active != waiting);
 	assert(activeInfo);
@@ -192,10 +218,11 @@ bool TurnOrderProcessor::computeCanActSimultaneously(PlayerColor active, PlayerC
 			return false;
 	}
 
-	if (gameHandler->gameInfo().getDate(Date::DAY) < simturnsTurnsMinLimit())
+	int currentDay = gameHandler->gameInfo().getCalendar().getCurrentDay();
+	if (currentDay < simturnsTurnsMinLimit())
 		return true;
 
-	if (gameHandler->gameInfo().getDate(Date::DAY) > simturnsTurnsMaxLimit())
+	if (currentDay > simturnsTurnsMaxLimit())
 		return false;
 
 	if (gameHandler->gameInfo().getStartInfo()->simturnsInfo.ignoreAlliedContacts && activeInfo->team == waitingInfo->team)
@@ -209,8 +236,8 @@ bool TurnOrderProcessor::computeCanActSimultaneously(PlayerColor active, PlayerC
 
 bool TurnOrderProcessor::mustActBefore(PlayerColor left, PlayerColor right) const
 {
-	const auto * leftInfo = gameHandler->gameInfo().getPlayerState(left, false);
-	const auto * rightInfo = gameHandler->gameInfo().getPlayerState(right, false);
+	const auto * leftInfo = gameHandler->gameInfo().tryGetPlayerState(left);
+	const auto * rightInfo = gameHandler->gameInfo().tryGetPlayerState(right);
 
 	assert(left != right);
 	assert(leftInfo && rightInfo);
@@ -222,9 +249,6 @@ bool TurnOrderProcessor::mustActBefore(PlayerColor left, PlayerColor right) cons
 
 	if (leftInfo->isHuman() && !rightInfo->isHuman())
 		return true;
-
-	if (!leftInfo->isHuman() && rightInfo->isHuman())
-		return false;
 
 	return false;
 }
@@ -253,18 +277,8 @@ void TurnOrderProcessor::doStartNewDay()
 
 	gameHandler->onNewTurn();
 
-	bool activePlayer = false;
-	for (auto player : actedPlayers)
-	{
-		if (gameHandler->gameInfo().getPlayerState(player)->status == EPlayerStatus::INGAME)
-			activePlayer = true;
-	}
-
-	if(!activePlayer)
-	{
-		gameHandler->gameServer().setState(EServerState::SHUTDOWN);
+	if(gameHandler->checkNoPlayersLeftInGame())
 		return;
-	}
 
 	std::swap(actedPlayers, awaitingPlayers);
 
@@ -277,9 +291,7 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 	assert(gameHandler->gameInfo().getPlayerState(which));
 	assert(gameHandler->gameInfo().getPlayerState(which)->status == EPlayerStatus::INGAME);
 
-	// Only if player is actually starting his turn (and not loading from save)
-	if (!actingPlayers.count(which))
-		gameHandler->onPlayerTurnStarted(which);
+	const bool wasAlreadyActing = actingPlayers.count(which);
 
 	actingPlayers.insert(which);
 	awaitingPlayers.erase(which);
@@ -290,14 +302,56 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 	bool timersActive = gameHandler->gameInfo().getStartInfo()->turnTimerInfo.isEnabled();
 	bool isHuman = gameHandler->gameInfo().getPlayerState(which)->isHuman();
 
+	ActivityPtr turnPause;
+
 	if(timersActive && isHuman)
 	{
-		auto turnQuery = std::make_shared<TimerPauseQuery>(gameHandler, which);
-		gameHandler->queries->addQuery(turnQuery);
-		pst.queryID = turnQuery->queryID;
+		// Added by the routine below and not here, so that the turn-start visits queue up
+		// behind it instead of reaching the player before they accepted their turn
+		auto pause = std::make_shared<TimerPauseActivity>(gameHandler, which);
+		pst.questionID = pause->askQuestion();
+		turnPause = pause;
 	}
 
-	gameHandler->sendAndApply(pst);
+	auto startTurn = [&]()
+	{
+		// Loading from a save resumes a turn instead of starting one, so only the pause
+		// is restored
+		if(wasAlreadyActing)
+		{
+			if(turnPause)
+				gameHandler->activities->addActivity(turnPause);
+			return;
+		}
+
+		gameHandler->turnTimerHandler->onPlayerGetTurn(which);
+
+		// A level-up from a defensive battle in the previous turn may still be unanswered.
+		// Turn-start visits pushed above it would have to be answered first, while the client
+		// shows questions in the order they were asked.
+		if(turnPause && gameHandler->activities->topActivity(which))
+			gameHandler->activities->addActivity(std::exchange(turnPause, nullptr)); // client answers it right after accepting the turn
+		gameHandler->activities->addActivityWhenIdle(std::make_shared<TurnStartRoutine>(gameHandler, which, turnPause));
+	};
+
+	if(isHuman)
+	{
+		// Send PlayerStartsTurn first so the client enters the new-turn flow before the
+		// turn-start visits (e.g. Battle Scholar Academy) start producing dialogs.
+		gameHandler->sendAndApply(pst);
+		startTurn();
+	}
+	else
+	{
+		// AI starts acting immediately from PlayerStartsTurn/yourTurn, so keep the
+		// original ordering and run the turn-start visits first.
+		startTurn();
+		// turn-start events may have ended the game for this player
+		if(gameHandler->gameInfo().getPlayerStatus(which) != EPlayerStatus::INGAME)
+			return;
+		gameHandler->sendAndApply(pst);
+	}
+
 	assert(!actingPlayers.empty());
 }
 
@@ -353,9 +407,9 @@ bool TurnOrderProcessor::onPlayerEndsTurn(PlayerColor which)
 		return false;
 	}
 
-	if(gameHandler->queries->topQuery(which) != nullptr)
+	if(gameHandler->activities->topActivity(which) != nullptr)
 	{
-		gameHandler->complain("Cannot end turn before resolving queries!");
+		gameHandler->complain("Cannot end turn before resolving activities!");
 		return false;
 	}
 
@@ -389,6 +443,8 @@ void TurnOrderProcessor::onGameStarted()
 	if (actingPlayers.empty())
 		blockedContacts = computeContactStatus();
 
+	sendContactStatus();
+
 	// this may be game load - send notification to players that they can act
 	auto actingPlayersCopy = actingPlayers;
 	for (auto player : actingPlayersCopy)
@@ -402,7 +458,8 @@ void TurnOrderProcessor::tryStartTurnsForPlayers()
 	auto awaitingPlayersCopy = awaitingPlayers;
 	for (auto player : awaitingPlayersCopy)
 	{
-		if (canStartTurn(player))
+		// starting a turn may end the game for that player and start turns of others
+		if (isPlayerAwaitsTurn(player) && canStartTurn(player))
 			doStartPlayerTurn(player);
 	}
 }
@@ -424,10 +481,10 @@ bool TurnOrderProcessor::isPlayerAwaitsNewDay(PlayerColor which) const
 
 void TurnOrderProcessor::setMinSimturnsDuration(int days)
 {
-	simturnsMinDurationDays = gameHandler->gameInfo().getDate(Date::DAY) + days;
+	simturnsMinDurationDays = gameHandler->gameInfo().getCalendar().getCurrentDay() + days;
 }
 
 void TurnOrderProcessor::setMaxSimturnsDuration(int days)
 {
-	simturnsMaxDurationDays = gameHandler->gameInfo().getDate(Date::DAY) + days;
+	simturnsMaxDurationDays = gameHandler->gameInfo().getCalendar().getCurrentDay() + days;
 }

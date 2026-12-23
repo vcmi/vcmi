@@ -117,8 +117,8 @@ void ChroniclesExtractor::createBaseMod() const
 	};
 
 	QFile jsonFile(dir.filePath("mod.json"));
-	jsonFile.open(QFile::WriteOnly);
-	jsonFile.write(QJsonDocument(mod).toJson());
+	if (jsonFile.open(QFile::WriteOnly))
+		jsonFile.write(QJsonDocument(mod).toJson());
 
 	for(auto & dataPath : VCMIDirs::get().dataPaths())
 	{
@@ -153,8 +153,8 @@ void ChroniclesExtractor::createChronicleMod(int no)
 	};
 	
 	QFile jsonFile(dir.filePath("mod.json"));
-	jsonFile.open(QFile::WriteOnly);
-	jsonFile.write(QJsonDocument(mod).toJson());
+	if (jsonFile.open(QFile::WriteOnly))
+		jsonFile.write(QJsonDocument(mod).toJson());
 
 	dir.cd("content");
 	
@@ -185,7 +185,7 @@ void ChroniclesExtractor::extractFiles(int no) const
 		if(scrDir.entryList({file}).isEmpty())
 			return; // file does not exists (needed for "All in one" installer)
 
-		CArchiveLoader archive("", scrDir.filePath(scrDir.entryList({file}).front()).toStdString(), false);
+		CArchiveLoader archive("", qstringToPath(scrDir.filePath(scrDir.entryList({file}).front())), false);
 		for(auto & entry : archive.getEntries())
 			if(files.empty())
 				archive.extractToFolder(dest.absolutePath().toStdString(), "", entry.second, true);

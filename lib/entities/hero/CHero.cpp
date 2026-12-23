@@ -12,9 +12,8 @@
 #include "CHero.h"
 
 #include "../../GameLibrary.h"
+#include "../../bonuses/Bonus.h"
 #include "../../texts/CGeneralTextHandler.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 CHero::CHero() = default;
 CHero::~CHero() = default;
@@ -42,6 +41,11 @@ std::string CHero::getModScope() const
 HeroTypeID CHero::getId() const
 {
 	return ID;
+}
+
+const CHeroClass * CHero::getHeroClass() const
+{
+	return heroClass;
 }
 
 std::string CHero::getNameTranslated() const
@@ -94,6 +98,11 @@ std::string CHero::getSpecialtyTooltipTextID() const
 	return TextIdentifier("hero", modScope, identifier, "specialty", "tooltip").get();
 }
 
+std::string CHero::getSpecialtyBonusTextID(const std::string & bonusID) const
+{
+	return TextIdentifier("hero", modScope, identifier, "specialty", "bonus", bonusID).get();
+}
+
 CreatureID CHero::defaultCreature() const
 {
 	for (const auto	& unit : initialArmy)
@@ -110,6 +119,15 @@ CreatureID CHero::defaultCreature() const
 	throw std::runtime_error("Hero " + getJsonKey() + " has no valid army stack!");
 }
 
+std::set<SpellID> CHero::getPreviewSpells() const
+{
+	std::set<SpellID> result = spells;
+	for(const auto & bonus : specialty)
+		if(bonus->type == BonusType::SPELL)
+			result.insert(bonus->subtype.as<SpellID>());
+	return result;
+}
+
 void CHero::registerIcons(const IconRegistar & cb) const
 {
 	cb(getIconIndex(), 0, "UN32", iconSpecSmall);
@@ -117,15 +135,3 @@ void CHero::registerIcons(const IconRegistar & cb) const
 	cb(getIconIndex(), 0, "PORTRAITSLARGE", portraitLarge);
 	cb(getIconIndex(), 0, "PORTRAITSSMALL", portraitSmall);
 }
-
-void CHero::updateFrom(const JsonNode & data)
-{
-	//todo: CHero::updateFrom
-}
-
-void CHero::serializeJson(JsonSerializeFormat & handler)
-{
-
-}
-
-VCMI_LIB_NAMESPACE_END

@@ -22,11 +22,12 @@
 #include "../CPlayerInterface.h"
 #include "../GameEngine.h"
 #include "../gui/CursorHandler.h"
-#include "../media/ISoundPlayer.h"
-#include "../render/CAnimation.h"
-#include "../render/IRenderHandler.h"
+#include "media/ISoundPlayer.h"
+#include "render/CAnimation.h"
+#include "render/IRenderHandler.h"
 
 #include "../../lib/battle/CPlayerBattleCallback.h"
+#include "../../lib/spells/CSpell.h"
 #include "../../lib/CStack.h"
 
 static std::optional<std::pair<BattleHex, BattleHex>> getLongWeaponLineHexes(const BattleHex & defenderHex, BattleHex::EDir direction)
@@ -143,11 +144,11 @@ bool StackActionAnimation::init()
 	{
 		myAnim->playOnce(currGroup);
 		myAnim->onAnimationReset += [&](){ delete this; };
+		return true;
 	}
-	else
-		delete this;
 
-	return true;
+	delete this;
+	return false;
 }
 
 StackActionAnimation::~StackActionAnimation()
@@ -173,7 +174,7 @@ ECreatureAnimType AttackAnimation::findValidGroup( const std::vector<ECreatureAn
 
 const CCreature * AttackAnimation::getCreature() const
 {
-	if (attackingStack->unitType()->getId() == CreatureID::ARROW_TOWERS)
+	if (attackingStack->isTurret())
 		return owner.siegeController->getTurretCreature(attackingStack->initialPosition);
 	else
 		return attackingStack->unitType();
@@ -444,6 +445,18 @@ void MovementAnimation::tick(uint32_t msPassed)
 	}
 }
 
+void MovementAnimation::setPaused(bool paused)
+{
+	// animations stop ticking while a popup is open, so the looped sound would play until it closes
+	if(paused)
+	{
+		ENGINE->sound().stopSound(moveSoundHandler);
+		moveSoundHandler = -1;
+	}
+	else if(initialized && moveSoundHandler == -1)
+		moveSoundHandler = ENGINE->sound().playSoundLooped(stack->unitType()->sounds.move);
+}
+
 MovementAnimation::~MovementAnimation()
 {
 	assert(stack);
@@ -685,7 +698,12 @@ bool RangedAttackAnimation::init()
 	setAnimationGroup();
 	initializeProjectile();
 
-	return AttackAnimation::init();
+	if (!AttackAnimation::init())
+		return false;
+
+	// stack frames are incremented before animations tick, so the climax limit must be set before the first increment
+	myAnim->playUntil(getAttackClimaxFrame());
+	return true;
 }
 
 void RangedAttackAnimation::setAnimationGroup()
@@ -855,7 +873,9 @@ void CatapultAnimation::tick(uint32_t msPassed)
 	AnimationPath effectFilename = AnimationPath::builtin((catapultDamage > 0) ? "SGEXPL" : "CSGRCK");
 
 	ENGINE->sound().playSound( soundFilename );
-	owner.stacksController->addNewAnim( new EffectAnimation(owner, effectFilename, shotTarget));
+	auto explosion = new EffectAnimation(owner, effectFilename, shotTarget);
+	explosion->onMidpoint = onExplosion;
+	owner.stacksController->addNewAnim(explosion);
 }
 
 void CatapultAnimation::createProjectile(const Point & from, const Point & dest) const
@@ -867,6 +887,10 @@ CastAnimation::CastAnimation(BattleInterface & owner_, const CStack * attacker, 
 	: RangedAttackAnimation(owner_, attacker, dest, defender),
 	  spell(spell)
 {
+	// Preserve the inherited shoot sound when no cast sound is configured.
+	if(!getCreature()->sounds.cast.empty())
+		setSound(getCreature()->sounds.cast);
+
 	if(!dest.isValid())
 	{
 		assert(spell->animationInfo.projectile.empty());
@@ -924,10 +948,10 @@ uint32_t CastAnimation::getAttackClimaxFrame() const
 	return maxFrames / 2;
 }
 
-EffectAnimation::EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, int effects, float transparencyFactor, bool reversed):
+EffectAnimation::EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, int effects, float transparency, bool reversed):
 	BattleAnimation(owner),
 	animation(ENGINE->renderHandler().loadAnimation(animationName, EImageBlitMode::SIMPLE)),
-	transparencyFactor(transparencyFactor),
+	transparencyFactor(transparency),
 	effectFlags(effects),
 	effectFinished(false),
 	reversed(reversed)
@@ -935,14 +959,14 @@ EffectAnimation::EffectAnimation(BattleInterface & owner, const AnimationPath & 
 	logAnim->debug("CPointEffectAnimation::init: effect %s", animationName.getName());
 }
 
-EffectAnimation::EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, const BattleHexArray & hexes, int effects, bool reversed):
-	EffectAnimation(owner, animationName, effects, 1.0f, reversed)
+EffectAnimation::EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, const BattleHexArray & hexes, int effects, float transparency, bool reversed):
+	EffectAnimation(owner, animationName, effects, transparency, reversed)
 {
 	battlehexes = hexes;
 }
 
-EffectAnimation::EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, BattleHex hex, int effects, float transparencyFactor, bool reversed):
-	EffectAnimation(owner, animationName, effects, transparencyFactor, reversed)
+EffectAnimation::EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, BattleHex hex, int effects, float transparency, bool reversed):
+	EffectAnimation(owner, animationName, effects, transparency, reversed)
 {
 	assert(hex.isValid());
 	battlehexes.insert(hex);
@@ -997,6 +1021,15 @@ bool EffectAnimation::init()
 	be.currentFrame = 0;
 	be.transparencyFactor = transparencyFactor;
 	be.type = reversed ? BattleEffect::AnimType::REVERSE : BattleEffect::AnimType::DEFAULT;
+
+	if (battlehexes.empty() && positions.empty())
+	{
+		// nothing to display - e.g. effect was created for stack without valid battlefield position.
+		// Without any entry in battleEffects this animation can never finish, so finish it immediately
+		logGlobal->error("EffectAnimation::init: animation %d has no tiles and no positions to display, finishing immediately", static_cast<int>(ID));
+		effectFinished = true;
+		return true;
+	}
 
 	for (size_t i = 0; i < std::max(battlehexes.size(), positions.size()); ++i)
 	{
@@ -1063,6 +1096,8 @@ bool EffectAnimation::screenFill() const
 void EffectAnimation::onEffectFinished()
 {
 	effectFinished = true;
+	if (onFinished)
+		onFinished();
 }
 
 void EffectAnimation::playEffect(uint32_t msPassed)
@@ -1075,6 +1110,13 @@ void EffectAnimation::playEffect(uint32_t msPassed)
 		if(elem.effectID == ID)
 		{
 			elem.currentFrame += AnimationControls::getSpellEffectSpeed() * msPassed / 1000;
+
+			if(!midpointReached && elem.currentFrame >= elem.animation->size() / 2.0)
+			{
+				midpointReached = true;
+				if(onMidpoint)
+					onMidpoint();
+			}
 
 			if(elem.currentFrame >= elem.animation->size())
 			{
@@ -1114,7 +1156,10 @@ bool HeroCastAnimation::init()
 {
 	hero->setPhase(EHeroAnimType::CAST_SPELL);
 
-	hero->onPhaseFinished([&](){
+	hero->onPhaseFinished([this](){
+		// cast animation may end before reaching its middle (frame skip, short mod sprite);
+		// unreleased projectile would block every later hero cast in this battle
+		emitProjectile();
 		delete this;
 	});
 
@@ -1135,7 +1180,7 @@ void HeroCastAnimation::initializeProjectile()
 	Point srccoord = hero->pos.center() - hero->parent->pos.topLeft();
 	Point destcoord = owner.stacksController->getStackPositionAtHex(tile, target); //position attacked by projectile
 
-	destcoord += Point(222, 265); // FIXME: what are these constants?
+	destcoord += Point(225, 225); // offset from hex top-left to the target creature's center, as in ranged attacks
 	owner.projectilesController->createSpellProjectile( nullptr, srccoord, destcoord, spell);
 }
 
@@ -1158,6 +1203,14 @@ void HeroCastAnimation::emitAnimationEvent()
 	owner.executeAnimationStage(EAnimationEvents::HIT);
 }
 
+bool HeroCastAnimation::hasOngoingSpellEffectAnimation()
+{
+	for(const auto * anim : pendingAnimations())
+		if(anim != nullptr && anim != this)
+			return true;
+	return false;
+}
+
 void HeroCastAnimation::tick(uint32_t msPassed)
 {
 	float frame = hero->getFrame();
@@ -1172,10 +1225,65 @@ void HeroCastAnimation::tick(uint32_t msPassed)
 		return;
 	}
 
-	if (!owner.projectilesController->hasActiveProjectile(nullptr, false))
+	if (owner.projectilesController->hasActiveProjectile(nullptr, false))
+		return;
+
+	if (!hitEmitted)
 	{
 		emitAnimationEvent();
-		//TODO: check H3 - it is possible that hero animation should be paused until hit effect is over, not just projectile
-		hero->play();
+		hitEmitted = true;
+		return;
+	}
+
+	// keep the caster frozen at the casting climax until the spell hit/effect animation is over (as in H3)
+	if (hasOngoingSpellEffectAnimation())
+		return;
+
+	hero->play();
+}
+
+ChainLightningAnimation::ChainLightningAnimation(BattleInterface & owner, const CStack * caster, const std::vector<Point> & targetPoints, const CSpell * spell):
+	BattleAnimation(owner),
+	caster(caster),
+	targetPoints(targetPoints),
+	spell(spell)
+{
+}
+
+bool ChainLightningAnimation::init()
+{
+	owner.projectilesController->createSpellRayProjectile(caster, targetPoints, spell->animationInfo.ray, spell->animationInfo.rayJaggedness, spell->animationInfo.rayHopDelay, spell->animationInfo.rayWidth);
+	return true;
+}
+
+void ChainLightningAnimation::tick(uint32_t msPassed)
+{
+	// the animation only exists to keep the caster frozen and block waitForAnimations until the ray lands
+	if(!owner.projectilesController->hasActiveProjectile(caster, false))
+		delete this;
+}
+
+// how long the partially-open drawbridge frame is shown while the bridge lowers or raises, in ms
+static constexpr uint32_t gateTransitionDuration = 200;
+
+GateAnimation::GateAnimation(BattleInterface & owner, EGateState targetState):
+	BattleAnimation(owner),
+	targetState(targetState)
+{
+}
+
+bool GateAnimation::init()
+{
+	owner.siegeController->showPartialGate();
+	return true;
+}
+
+void GateAnimation::tick(uint32_t msPassed)
+{
+	elapsed += msPassed;
+	if(elapsed >= gateTransitionDuration)
+	{
+		owner.siegeController->applyGateState(targetState);
+		delete this;
 	}
 }

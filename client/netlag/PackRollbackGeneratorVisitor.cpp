@@ -10,8 +10,8 @@
 #include "StdInc.h"
 #include "PackRollbackGeneratorVisitor.h"
 
-#include "../lib/gameState/CGameState.h"
-#include "../lib/mapObjects/CGHeroInstance.h"
+#include "../../lib/gameState/CGameState.h"
+#include "../../lib/mapObjects/CGHeroInstance.h"
 
 void PackRollbackGeneratorVisitor::visitPackageReceived(PackageReceived & pack)
 {
@@ -69,14 +69,6 @@ void PackRollbackGeneratorVisitor::visitRebalanceStacks(RebalanceStacks & pack)
 	rollbackRebalance->dstSlot = pack.srcSlot;
 	rollbackRebalance->count = pack.count;
 	rollbackPacks.push_back(std::move(rollbackRebalance));
-	success = true;
-}
-
-void PackRollbackGeneratorVisitor::visitBulkRebalanceStacks(BulkRebalanceStacks & pack)
-{
-	for(auto & subpack : pack.moves)
-		visitRebalanceStacks(subpack);
-
 	success = true;
 }
 

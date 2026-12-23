@@ -13,8 +13,10 @@
 #include "CPlayerInterface.h"
 #include "PlayerLocalState.h"
 #include "adventureMap/AdventureMapInterface.h"
-#include "eventsSDL/InputHandler.h"
+#include "events/InputHandler.h"
 #include "GameEngine.h"
+#include "Client.h"
+#include "CServerHandler.h"
 #include "GameInstance.h"
 #include "gui/CursorHandler.h"
 #include "mapView/mapHandler.h"
@@ -26,6 +28,7 @@
 #include "../lib/callback/CCallback.h"
 #include "../lib/pathfinder/CGPathNode.h"
 #include "../lib/mapObjects/CGHeroInstance.h"
+#include "../lib/mapObjects/MiscObjects.h"
 #include "../lib/mapping/TerrainTile.h"
 #include "../lib/networkPacks/PacksForClient.h"
 #include "../lib/RoadHandler.h"
@@ -66,11 +69,16 @@ void HeroMovementController::onBattleStarted()
 	requestMovementAbort();
 }
 
-void HeroMovementController::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelID channel, TTeleportExitsList exits, bool impassable, QueryID askID)
+void HeroMovementController::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelID channel, TTeleportExitsList exits, bool impassable, QuestionID questionID)
 {
+	// let any dialog describing this teleportation (e.g. Whirlpool's stack-loss message) be
+	// acknowledged by the player first, so the camera still centers on the adventure map
+	// once the hero actually gets moved
+	GAME->interface()->waitWhileDialog();
+
 	if (impassable || exits.empty()) //FIXME: why we even have this dialog in such case?
 	{
-		GAME->interface()->cb->selectionMade(-1, askID);
+		GAME->interface()->cb->selectionMade(-1, questionID);
 		return;
 	}
 
@@ -83,7 +91,7 @@ void HeroMovementController::showTeleportDialog(const CGHeroInstance * hero, Tel
 	if(!GAME->interface()->localState->hasPath(hero))
 	{
 		// Hero enters teleporter without specifying exit - select it randomly
-		GAME->interface()->cb->selectionMade(-1, askID);
+		GAME->interface()->cb->selectionMade(-1, questionID);
 		return;
 	}
 
@@ -96,14 +104,14 @@ void HeroMovementController::showTeleportDialog(const CGHeroInstance * hero, Tel
 		{
 			// Remove this node from path - it will be covered by teleportation
 			//GAME->interface()->localState->removeLastNode(hero);
-			GAME->interface()->cb->selectionMade(i, askID);
+			GAME->interface()->cb->selectionMade(i, questionID);
 			return;
 		}
 	}
 
 	// may happen when hero has path but does not moves alongside it
 	// for example, while standing on teleporter set path that does not leads throught teleporter and press space
-	GAME->interface()->cb->selectionMade(-1, askID);
+	GAME->interface()->cb->selectionMade(-1, questionID);
 	return;
 }
 
@@ -118,7 +126,7 @@ void HeroMovementController::updatePath(const CGHeroInstance * hero, const TryMo
 	if(!GAME->interface()->localState->hasPath(hero))
 		return; // may happen when hero teleports
 
-	assert(GAME->interface()->makingTurn);
+	assert(GAME->interface()->makingTurn || (GAME->server().client && GAME->server().client->observerMode.load()));
 
 	bool directlyAttackingCreature = details.attackedFrom.isValid() && GAME->interface()->localState->getPath(hero).lastNode().coord == details.attackedFrom;
 
@@ -188,7 +196,7 @@ void HeroMovementController::onTryMoveHero(const CGHeroInstance * hero, const Tr
 	GAME->map().waitForOngoingAnimations();
 
 	//move finished
-	adventureInt->onHeroChanged(hero);
+	adventureInt->onHeroChanged(hero, false);
 
 	// Hero attacked creature, set direction to face it.
 	if(directlyAttackingCreature)
@@ -202,19 +210,22 @@ void HeroMovementController::onTryMoveHero(const CGHeroInstance * hero, const Tr
 			{ 7, 6, 5 }
 		};
 
+		assert(posOffset.x >= 0 && posOffset.x < 3 && posOffset.y >= 0 && posOffset.y < 3);
+		if(posOffset.x < 0 || posOffset.x >= 3 || posOffset.y < 0 || posOffset.y >= 3)
+			return;
 		//FIXME: better handling of this case without const_cast
 		const_cast<CGHeroInstance *>(hero)->moveDir = dirLookup[posOffset.y][posOffset.x];
 	}
 }
 
-void HeroMovementController::onQueryReplyApplied()
+void HeroMovementController::onQuestionAnswerApplied()
 {
 	if (!waitingForQueryApplyReply)
 		return;
 
 	waitingForQueryApplyReply = false;
 
-	// Server accepted our TeleportDialog query reply and moved hero
+	// Server accepted our TeleportDialog question reply and moved hero
 	// Continue moving alongside our path, if any
 	if(duringMovement)
 		onMoveHeroApplied();
@@ -230,7 +241,7 @@ void HeroMovementController::onMoveHeroApplied()
 		return;
 
 	// hero has moved onto teleporter and activated it
-	// in this case next movement should be done only after query reply has been acknowledged
+	// in this case next movement should be done only after question reply has been acknowledged
 	// and hero has been moved to teleport destination
 	if(waitingForQueryApplyReply)
 		return;
@@ -284,8 +295,15 @@ AudioPath HeroMovementController::getMovementSoundFor(const CGHeroInstance * her
 	if(moveType == EPathNodeAction::BLOCKING_VISIT)
 		return {};
 
-	// flying movement sound
-	if(hero->hasBonusOfType(BonusType::FLYING_MOVEMENT))
+	if(hero->inBoat())
+	{
+		const auto movementSound = hero->getBoat()->getMovementSound();
+		if(!movementSound.empty())
+			return movementSound;
+	}
+
+	// flying movement sound, unless hero is actually on a boat
+	if(hero->hasBonusOfType(BonusType::FLYING_MOVEMENT) && !hero->inBoat())
 		return AudioPath::builtin("HORSE10.wav");
 
 	auto prevTile = GAME->interface()->cb->getTile(posPrev);
@@ -343,6 +361,7 @@ void HeroMovementController::requestMovementStart(const CGHeroInstance * h, cons
 
 	duringMovement = true;
 	currentlyMovingHero = h;
+	adventureInt->onHeroChanged(h);
 
 	ENGINE->cursor().hide();
 	sendMovementRequest(h, path);
@@ -380,42 +399,40 @@ void HeroMovementController::sendMovementRequest(const CGHeroInstance * h, const
 		bool useTransit = nextNode.layer == EPathfindingLayer::AIR || nextNode.layer == EPathfindingLayer::WATER;
 		int3 nextCoord = h->convertFromVisitablePos(nextNode.coord);
 
-		GAME->interface()->cb->moveHero(h, nextCoord, useTransit);
+		GAME->interface()->cb->moveHero(h, nextCoord, useTransit, nextNode.layer);
 		return;
 	}
 
-	bool useTransitAtStart = path.nextNode().layer == EPathfindingLayer::AIR || path.nextNode().layer == EPathfindingLayer::WATER;
+	EPathfindingLayer currentLayer = path.nextNode().layer;
+	bool useTransit = currentLayer == EPathfindingLayer::AIR || currentLayer == EPathfindingLayer::WATER;
 	std::vector<int3> pathToMove;
 
-	for (auto const & node : boost::adaptors::reverse(path.nodes))
+	for (auto const & node : std::views::reverse(path.nodes))
 	{
-		if (node.coord == h->visitablePos())
-			continue; // first node, ignore - this is hero current position
+			if (node.coord == h->visitablePos())
+				continue; // first node, ignore - this is hero current position
+			if (node.isTeleportAction())
+				break; // pause after monolith / subterra gates
+			if (node.turns != 0)
+				break; // ran out of move points
 
-		if(node.isTeleportAction())
-			break; // pause after monolith / subterra gates
+			if (node.layer != currentLayer)
+				break;  // layer changed, end this movement batch
 
-		if (node.turns != 0)
-			break; // ran out of move points
+			int3 coord = h->convertFromVisitablePos(node.coord);
+			pathToMove.push_back(coord);
 
-		bool useTransitHere = node.layer == EPathfindingLayer::AIR || node.layer == EPathfindingLayer::WATER;
-		if (useTransitHere != useTransitAtStart)
-			break;
+			if (GAME->interface()->cb->guardingCreaturePosition(node.coord) != int3(-1, -1, -1))
+				break; // we reached zone-of-control of wandering monster
 
-		int3 coord = h->convertFromVisitablePos(node.coord);
-		pathToMove.push_back(coord);
-
-		if (GAME->interface()->cb->guardingCreaturePosition(node.coord) != int3(-1, -1, -1))
-			break; // we reached zone-of-control of wandering monster
-
-		if (!GAME->interface()->cb->getVisitableObjs(node.coord).empty())
-			break; // we reached event, garrison or some other visitable object - end this movement batch
+			if (!GAME->interface()->cb->getVisitableObjs(node.coord).empty())
+				break; // we reached event, garrison or some other visitable object - end this movement batch
 	}
 
 	assert(!pathToMove.empty());
 	if (!pathToMove.empty())
 	{
 		updateMovementSound(h, currNode.coord, nextNode.coord, nextNode.action);
-		GAME->interface()->cb->moveHero(h, pathToMove, useTransitAtStart);
+		GAME->interface()->cb->moveHero(h, pathToMove, useTransit, currentLayer);
 	}
 }

@@ -13,10 +13,9 @@
 #include "../../lib/ConditionalWait.h"
 #include "../../lib/Point.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
 struct ObjectPosInfo;
 class PlayerColor;
-VCMI_LIB_NAMESPACE_END
+class ObjectInstanceID;
 
 struct MapRendererContextState;
 
@@ -37,6 +36,9 @@ class MapViewController : public IMapObjectObserver
 {
 	ConditionalWait animationWait;
 
+	/// Busy while the GUI thread makes a snapshot for the network thread
+	std::shared_ptr<ConditionalWait> snapshotWait = std::make_shared<ConditionalWait>();
+
 	std::shared_ptr<IMapRendererContext> context;
 	std::shared_ptr<MapRendererContextState> state;
 	std::shared_ptr<MapViewModel> model;
@@ -52,6 +54,7 @@ class MapViewController : public IMapObjectObserver
 	std::shared_ptr<MapRendererWorldViewContext> worldViewContext;
 	std::shared_ptr<MapRendererSpellViewContext> spellViewContext;
 	std::shared_ptr<MapRendererPuzzleMapContext> puzzleMapContext;
+	std::map<ObjectInstanceID, EPathfindingLayer> movementLayers;
 
 private:
 	const int defaultTileSize = 32;
@@ -69,6 +72,9 @@ private:
 	void removeObject(const CGObjectInstance * obj);
 	void addObject(const CGObjectInstance * obj);
 
+	/// Draws the view for a transition. Runs on the GUI thread, which owns the GL context
+	void createTransitionSnapshot();
+
 	// IMapObjectObserver impl
 	bool hasOngoingAnimations() override;
 	void waitForOngoingAnimations() override;
@@ -80,7 +86,7 @@ private:
 	void onObjectInstantRemove(const CGObjectInstance * obj, const PlayerColor & initiator) override;
 	void onAfterHeroTeleported(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
 	void onBeforeHeroTeleported(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
-	void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
+	void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest, const EPathfindingLayer & layer) override;
 	void onBeforeHeroEmbark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
 	void onAfterHeroEmbark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
 	void onBeforeHeroDisembark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;

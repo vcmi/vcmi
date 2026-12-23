@@ -11,8 +11,6 @@
 #pragma once
 #include "../Zone.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class RockFiller: public Modificator
 {
 public:
@@ -21,8 +19,7 @@ public:
 	void process() override;
 	void init() override;
 	char dump(const int3 &) override;
+	std::string dumpLegend() const override;
 	
 	void processMap();
 };
-
-VCMI_LIB_NAMESPACE_END

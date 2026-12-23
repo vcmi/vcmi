@@ -9,8 +9,6 @@
  */
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 /// Structure that describes placement rules for this object in random map
 struct DLL_LINKAGE RandomMapInfo
 {
@@ -26,6 +24,9 @@ struct DLL_LINKAGE RandomMapInfo
 	/// Rarity of object, 5 = extremely rare, 100 = common
 	ui32 rarity;
 
+	/// Placed by the random map generator as a treasure pile of its own, never guarded
+	bool standalone = false;
+
 	RandomMapInfo():
 		value(0),
 		zoneLimit(0),
@@ -34,5 +35,3 @@ struct DLL_LINKAGE RandomMapInfo
 
 	void setMapLimit(ui32 val) { mapLimit = val; }
 };
-
-VCMI_LIB_NAMESPACE_END

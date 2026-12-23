@@ -75,8 +75,11 @@ namespace Goals
 		STAY_AT_TOWN_BEHAVIOR,
 		STAY_AT_TOWN,
 		EXPLORATION_BEHAVIOR,
+		ESCAPE_BEHAVIOR,
 		EXPLORATION_POINT,
-		EXPLORE_NEIGHBOUR_TILE
+		EXPLORE_NEIGHBOUR_TILE,
+		ATTACK_ONE_WAY_PORTAL_GUARD,
+		ONE_WAY_PORTAL_PROBE
 	};
 
 	class DLL_EXPORT TSubgoal : public std::shared_ptr<AbstractGoal>
@@ -204,6 +207,21 @@ public:
 	{
 		return msg.c_str();
 	}
+};
+
+/// Thrown before execution of a task whose path, calculated at the start of the pass, was invalidated by an earlier task of the same pass
+class stalePlanException : public cannotFulfillGoalException
+{
+public:
+	using cannotFulfillGoalException::cannotFulfillGoalException;
+};
+
+/// Thrown when the live path no longer reaches the planned target, e.g. another hero of the same pass stands in the way.
+/// Failure is expected during a turn and handled like any other one, but is not reported as an error
+class unreachableTargetException : public cannotFulfillGoalException
+{
+public:
+	using cannotFulfillGoalException::cannotFulfillGoalException;
 };
 
 class goalFulfilledException : public std::exception

@@ -12,6 +12,7 @@
 #include "../../lib/CStack.h"
 #include "../../lib/CCreatureHandler.h"
 #include "../../lib/battle/BattleAction.h"
+#include "../../lib/battle/actions/BattleActionType.h"
 #include "../../lib/battle/BattleInfo.h"
 #include "../../lib/battle/CPlayerBattleCallback.h"
 #include "../../lib/callback/CBattleCallback.h"
@@ -19,7 +20,6 @@
 
 CStupidAI::CStupidAI()
 	: side(BattleSide::NONE)
-	, wasWaitingForRealize(false)
 {
 	print("created");
 }
@@ -27,11 +27,6 @@ CStupidAI::CStupidAI()
 CStupidAI::~CStupidAI()
 {
 	print("destroyed");
-	if(cb)
-	{
-		//Restore previous state of CB - it may be shared with the main AI (like VCAI)
-		cb->waitTillRealize = wasWaitingForRealize;
-	}
 }
 
 void CStupidAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB)
@@ -39,9 +34,6 @@ void CStupidAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::share
 	print("init called, saving ptr to IBattleCallback");
 	env = ENV;
 	cb = CB;
-
-	wasWaitingForRealize = CB->waitTillRealize;
-	CB->waitTillRealize = false;
 }
 
 void CStupidAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB, AutocombatPreferences autocombatPreferences)
@@ -115,7 +107,7 @@ static bool willSecondHexBlockMoreEnemyShooters(std::shared_ptr<CBattleCallback>
 
 void CStupidAI::yourTacticPhase(const BattleID & battleID, int distance)
 {
-	cb->battleMakeTacticAction(battleID, BattleAction::makeEndOFTacticPhase(cb->getBattle(battleID)->battleGetTacticsSide()));
+	cb->battleMakeTacticAction(battleID, BattleAction::makeEndTacticsPhase(cb->getBattle(battleID)->battleGetTacticsSide()));
 }
 
 void CStupidAI::activeStack(const BattleID & battleID, const CStack * stack)
@@ -127,17 +119,18 @@ void CStupidAI::activeStack(const BattleID & battleID, const CStack * stack)
 	std::vector<EnemyInfo> enemiesUnreachable;
 	std::vector<EnemyInfo> enemiesInvincible;
 
-	if(stack->creatureId() == CreatureID::CATAPULT)
+	if(stack->isCatapult())
 	{
-		BattleAction attack;
-		static const std::vector<int> wallHexes = {50, 183, 182, 130, 78, 29, 12, 95};
-		auto seletectedHex = *RandomGeneratorUtil::nextItem(wallHexes, CRandomGenerator::getDefault());
-		attack.aimToHex(seletectedHex);
-		attack.actionType = EActionType::CATAPULT;
-		attack.side = side;
-		attack.stackNumber = stack->unitId();
-
-		cb->battleMakeUnitAction(battleID, attack);
+		// catapult will pick a target on its own, according to its targeting rules
+		if(cb->getBattle(battleID)->getAttackableWallParts().empty())
+			cb->battleMakeUnitAction(battleID, BattleAction::makeDefend(stack));
+		else
+			cb->battleMakeUnitAction(battleID, BattleAction::makeCatapultShot(stack));
+		return;
+	}
+	else if(stack->isFirstAidTent())
+	{
+		cb->battleMakeUnitAction(battleID, BattleAction::makeHeal(stack));
 		return;
 	}
 	else if(stack->hasBonusOfType(BonusType::SIEGE_WEAPON))
@@ -162,7 +155,7 @@ void CStupidAI::activeStack(const BattleID & battleID, const CStack * stack)
 
 			for (const BattleHex & hex : avHexes)
 			{
-				if(CStack::isMeleeAttackPossible(stack, s, hex))
+				if(cb->getBattle(battleID)->isMeleeAttackPossible(stack, s, hex))
 				{
 					auto i = std::find(enemiesReachable.begin(), enemiesReachable.end(), s);
 					if(i == enemiesReachable.end())
@@ -189,7 +182,7 @@ void CStupidAI::activeStack(const BattleID & battleID, const CStack * stack)
 	if(enemiesShootable.size())
 	{
 		const EnemyInfo &ei= *std::max_element(enemiesShootable.begin(), enemiesShootable.end(), isMoreProfitable);
-		cb->battleMakeUnitAction(battleID, BattleAction::makeShotAttack(stack, ei.s));
+		cb->battleMakeUnitAction(battleID, BattleAction::makeRangedAttack(stack, ei.s));
 		return;
 	}
 	else if(enemiesReachable.size())
@@ -197,7 +190,7 @@ void CStupidAI::activeStack(const BattleID & battleID, const CStack * stack)
 		const EnemyInfo &ei= *std::max_element(enemiesReachable.begin(), enemiesReachable.end(), &isMoreProfitable);
 		BattleHex targetHex = *std::max_element(ei.attackFrom.begin(), ei.attackFrom.end(), [&](auto a, auto b) { return willSecondHexBlockMoreEnemyShooters(cb, battleID, a, b);});
 
-		cb->battleMakeUnitAction(battleID, BattleAction::makeMeleeAttack(stack, ei.s->getPosition(), targetHex));
+		cb->battleMakeUnitAction(battleID, BattleActionType::makeAutomaticAttack(*cb->getBattle(battleID), *stack, ei.s->getPosition(), targetHex));
 		return;
 	}
 	else if(enemiesUnreachable.size()) //due to #955 - a buggy battle may occur when there are no enemies
@@ -241,7 +234,7 @@ void CStupidAI::battleStacksAttacked(const BattleID & battleID, const std::vecto
 	print("battleStacksAttacked called");
 }
 
-void CStupidAI::battleEnd(const BattleID & battleID, const BattleResult *br, QueryID queryID)
+void CStupidAI::battleEnd(const BattleID & battleID, const BattleResult *br, QuestionID questionID)
 {
 	print("battleEnd called");
 }

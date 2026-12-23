@@ -12,12 +12,7 @@
 #include "JsonUtils.h"
 
 #include "JsonValidator.h"
-
 #include "../filesystem/Filesystem.h"
-
-VCMI_LIB_USING_NAMESPACE
-
-static const JsonNode nullNode;
 
 static std::optional<int> getIndexSafe(const JsonNode & node, const std::string & keyName)
 {
@@ -91,7 +86,7 @@ static void minimizeNode(JsonNode & node, const JsonNode & schema)
 	eraseOptionalNodes(node, schema);
 }
 
-static void maximizeNode(JsonNode & node, const JsonNode & schema)
+static void maximizeNode(JsonNode & node, const JsonNode & schema, JsonValidator & validator)
 {
 	// "required" entry can only be found in object/struct
 	if (schema["type"].String() != "object")
@@ -101,97 +96,42 @@ static void maximizeNode(JsonNode & node, const JsonNode & schema)
 	for(const auto & entry : schema["required"].Vector())
 	{
 		const std::string & name = entry.String();
+		const JsonNode & fieldSchema = schema["properties"][name];
+		const JsonNode defaultValue = getDefaultValue(schema, name);
+		JsonNode & field = node[name];
+		const bool expectsObject = fieldSchema["type"].String() == "object";
 
-		if (node[name].isNull() && !getDefaultValue(schema, name).isNull())
-			node[name] = getDefaultValue(schema, name);
+		// objects are checked field by field by the recursion below, so one bad field does not reset all of them
+		if (!field.isNull() && !(expectsObject && field.isStruct()) && !validator.check(fieldSchema, field).empty())
+		{
+			// e.g. a removed AI name left in config of an older version
+			if (!defaultValue.isNull() || expectsObject)
+			{
+				logGlobal->warn("Invalid value of '%s': %s, replacing it with default", name, field.toCompactString());
+				field = defaultValue;
+			}
+		}
 
-		maximizeNode(node[name], schema["properties"][name]);
+		if (field.isNull() && !defaultValue.isNull())
+			field = defaultValue;
+
+		maximizeNode(field, fieldSchema, validator);
 	}
 
 	eraseOptionalNodes(node, schema);
 }
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-void JsonUtils::minimize(JsonNode & node, const std::string & schemaName)
+void JsonUtils::minimize(JsonNode & node, const JsonNode & schema)
 {
-	minimizeNode(node, getSchema(schemaName));
+	minimizeNode(node, schema);
 }
 
 void JsonUtils::maximize(JsonNode & node, const std::string & schemaName)
 {
-	maximizeNode(node, getSchema(schemaName));
-}
-
-bool JsonUtils::validate(const JsonNode & node, const std::string & schemaName, const std::string & dataName)
-{
 	JsonValidator validator;
-	std::string log = validator.check(schemaName, node);
-	if (!log.empty())
-	{
-		logMod->warn("Data in %s is invalid!", dataName);
-		logMod->warn(log);
-		logMod->trace("%s json: %s", dataName, node.toCompactString());
-	}
-	return log.empty();
-}
-
-const JsonNode & getSchemaByName(const std::string & name)
-{
-	// cached schemas to avoid loading json data multiple times
-	static std::map<std::string, JsonNode> loadedSchemas;
-
-	if (vstd::contains(loadedSchemas, name))
-		return loadedSchemas[name];
-
-	auto filename = JsonPath::builtin("config/schemas/" + name);
-
-	if (CResourceHandler::get()->existsResource(filename))
-	{
-		loadedSchemas[name] = JsonNode(filename);
-		return loadedSchemas[name];
-	}
-
-	logMod->error("Error: missing schema with name %s!", name);
-	assert(0);
-	return nullNode;
-}
-
-const JsonNode & JsonUtils::getSchema(const std::string & URI)
-{
-	size_t posColon = URI.find(':');
-	size_t posHash  = URI.find('#');
-	std::string filename;
-	if(posColon == std::string::npos)
-	{
-		filename = URI.substr(0, posHash);
-	}
-	else
-	{
-		std::string protocolName = URI.substr(0, posColon);
-		filename = URI.substr(posColon + 1, posHash - posColon - 1) + ".json";
-		if(protocolName != "vcmi")
-		{
-			logMod->error("Error: unsupported URI protocol for schema: %s", URI);
-			return nullNode;
-		}
-	}
-
-	// check if json pointer if present (section after hash in string)
-	if(posHash == std::string::npos || posHash == URI.size() - 1)
-	{
-		auto const & result = getSchemaByName(filename);
-		if (result.isNull())
-			logMod->error("Error: missing schema %s", URI);
-		return result;
-	}
-	else
-	{
-		auto const & result = getSchemaByName(filename).resolvePointer(URI.substr(posHash + 1));
-		if (result.isNull())
-			logMod->error("Error: missing schema %s", URI);
-		return result;
-	}
+	// local "$ref"s of the schema are resolved against the schema on top of this stack
+	validator.usedSchemas.push_back(schemaName);
+	maximizeNode(node, validator.getSchema(schemaName), validator);
 }
 
 void JsonUtils::merge(JsonNode & dest, JsonNode & source, bool ignoreOverride, bool copyMeta)
@@ -286,72 +226,17 @@ void JsonUtils::inherit(JsonNode & descendant, const JsonNode & base)
 	std::swap(descendant, inheritedNode);
 }
 
-JsonNode JsonUtils::assembleFromFiles(const JsonNode & files, const JsonParsingSettings & settings)
-{
-	bool isValid = false;
-	return assembleFromFiles(files, settings, isValid);
-}
-
-JsonNode JsonUtils::assembleFromFiles(const JsonNode & files, const JsonParsingSettings & settings, bool & isValid)
-{
-	if (files.isVector())
-	{
-		assert(!files.getModScope().empty());
-		auto configList = files.convertTo<std::vector<std::string> >();
-		JsonNode result = JsonUtils::assembleFromFiles(configList, files.getModScope(), {}, isValid);
-
-		return result;
-	}
-	else
-	{
-		isValid = true;
-		return files;
-	}
-}
-
-JsonNode JsonUtils::assembleFromFiles(const JsonNode & files)
-{
-	bool isValid = false;
-	return assembleFromFiles(files, {}, isValid);
-}
-
-JsonNode JsonUtils::assembleFromFiles(const std::vector<std::string> & files)
-{
-	bool isValid = false;
-	return assembleFromFiles(files, "", {}, isValid);
-}
-
-JsonNode JsonUtils::assembleFromFiles(const std::vector<std::string> & files, std::string modName, const JsonParsingSettings & settings, bool & isValid)
-{
-	isValid = true;
-	JsonNode result;
-
-	for(const auto & file : files)
-	{
-		JsonPath path = JsonPath::builtinTODO(file);
-
-		if (CResourceHandler::get(modName)->existsResource(path))
-		{
-			bool isValidFile = false;
-			JsonNode section(JsonPath::builtinTODO(file), settings, modName, isValidFile);
-			merge(result, section);
-			isValid |= isValidFile;
-		}
-		else
-		{
-			logMod->error("Failed to find file %s", file);
-			isValid = false;
-		}
-	}
-	return result;
-}
-
 JsonNode JsonUtils::assembleFromFiles(const std::string & filename)
+{
+	return assembleFromFiles(*CResourceHandler::get(), filename);
+}
+
+JsonNode JsonUtils::assembleFromFiles(const ISimpleResourceLoader & filesystem, const std::string & filename)
 {
 	JsonNode result;
 	JsonPath resID = JsonPath::builtinTODO(filename);
 
-	for(auto & loader : CResourceHandler::get()->getResourcesWithName(resID))
+	for(auto & loader : filesystem.getResourcesWithName(resID))
 	{
 		auto textData = loader->load(resID)->readAll();
 		JsonNode section(reinterpret_cast<std::byte *>(textData.first.get()), textData.second, resID.getName());
@@ -402,11 +287,16 @@ void JsonUtils::detectConflicts(JsonNode & result, const JsonNode & left, const 
 		}
 		case JsonNode::JsonType::DATA_STRUCT:
 		{
+			// e.g. mod replaces struct with value in older format - merge overwrites it entirely
+			if (!right.isStruct())
+			{
+				result[keyName][right.getModScope()] = right;
+				return;
+			}
+
 			for(const auto & node : left.Struct())
 				if (!right[node.first].isNull())
 					detectConflicts(result, node.second, right[node.first], keyName + "/" + node.first);
 		}
 	}
 }
-
-VCMI_LIB_NAMESPACE_END

@@ -17,12 +17,17 @@
 #include "CServerHandler.h"
 #include "GameEngine.h"
 #include "GameInstance.h"
+#include "battle/BattleFieldController.h"
+#include "battle/BattleInterface.h"
+#include "battle/BattleObstacleController.h"
+#include "battle/CObstacleInstance.h"
 #include "gui/WindowHandler.h"
+#include "render/CanvasImage.h"
 #include "render/IRenderHandler.h"
 #include "ClientNetPackVisitors.h"
 #include "../lib/callback/CCallback.h"
 #include "../lib/callback/CGlobalAI.h"
-#include "../lib/callback/CDynLibHandler.h"
+#include "../lib/callback/AIFactory.h"
 #include "../lib/CConfigHandler.h"
 #include "../lib/gameState/CGameState.h"
 #include "../lib/CPlayerState.h"
@@ -36,20 +41,19 @@
 #include "render/CAnimation.h"
 #include "../lib/texts/CGeneralTextHandler.h"
 #include "../lib/filesystem/Filesystem.h"
-#include "../lib/modding/CModHandler.h"
-#include "../lib/modding/ContentTypeHandler.h"
-#include "../lib/modding/ModUtility.h"
 #include "../lib/serializer/GameConnection.h"
 #include "../lib/VCMIDirs.h"
+#include "../lib/texts/TextOperations.h"
+#include "../lib/ObstacleHandler.h"
 #include "../lib/logging/VisualLogger.h"
-
-#ifdef SCRIPTING_ENABLED
-#include "../lib/ScriptHandler.h"
-#endif
 
 void ClientCommandManager::handleQuitCommand()
 {
-		throw GameShutdownException();
+	// commands are executed on console threads, while shutdown request must be handled by main loop
+	if(ENGINE)
+		ENGINE->dispatchMainThread([](){ GAME->onShutdownRequested(false); });
+	else
+		GAME->onShutdownRequested(false);
 }
 
 void ClientCommandManager::handleSaveCommand(std::istringstream & singleWordBuffer)
@@ -72,51 +76,6 @@ void ClientCommandManager::handleLoadCommand(std::istringstream& singleWordBuffe
 	//std::string fname;
 	//singleWordBuffer >> fname;
 	//GAME->server().client->loadGame(fname);
-}
-
-void ClientCommandManager::handleGoSoloCommand()
-{
-	Settings session = settings.write["session"];
-
-	std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
-
-	if(!GAME->server().client)
-	{
-		printCommandMessage("Game is not in playing state");
-		return;
-	}
-
-	if(session["aiSolo"].Bool())
-	{
-		// unlikely it will work but just in case to be consistent
-		for(auto & color : GAME->server().getAllClientPlayers(GAME->server().logicConnection->connectionID))
-		{
-			if(color.isValidPlayer() && GAME->server().client->gameInfo().getStartInfo()->playerInfos.count(color) && GAME->server().client->gameInfo().getStartInfo()->playerInfos.at(color).isControlledByHuman())
-			{
-				GAME->server().client->installNewPlayerInterface(std::make_shared<CPlayerInterface>(color), color);
-			}
-		}
-	}
-	else
-	{
-		PlayerColor currentColor = GAME->interface()->playerID;
-		GAME->server().client->removeGUI();
-		
-		for(auto & color : GAME->server().getAllClientPlayers(GAME->server().logicConnection->connectionID))
-		{
-			if(color.isValidPlayer() && GAME->server().client->gameInfo().getStartInfo()->playerInfos.at(color).isControlledByHuman())
-			{
-				auto AiToGive = GAME->server().client->aiNameForPlayer(*GAME->server().client->gameInfo().getPlayerSettings(color), false, false);
-				printCommandMessage("Player " + color.toString() + " will be lead by " + AiToGive, ELogLevel::INFO);
-				GAME->server().client->installNewPlayerInterface(CDynLibHandler::getNewAI(AiToGive), color);
-			}
-		}
-
-		ENGINE->windows().totalRedraw();
-		giveTurn(currentColor);
-	}
-
-	session["aiSolo"].Bool() = !session["aiSolo"].Bool();
 }
 
 void ClientCommandManager::handleAutoskipCommand()
@@ -169,7 +128,7 @@ void ClientCommandManager::handleSetBattleAICommand(std::istringstream& singleWo
 	printCommandMessage("Will try loading that AI to see if it is correct name...\n");
 	try
 	{
-		if(auto ai = CDynLibHandler::getNewBattleAI(aiName)) //test that given AI is indeed available... heavy but it is easy to make a typo and break the game
+		if(auto ai = AIFactory::createBattleAI(aiName)) //test that given AI is indeed available... heavy but it is easy to make a typo and break the game
 		{
 			Settings neutralAI = settings.write["ai"]["combatNeutralAI"];
 			neutralAI->String() = aiName;
@@ -213,7 +172,7 @@ void ClientCommandManager::handleTranslateGameCommand(bool onlyMissing)
 		if (!output.isNull())
 		{
 			std::string filename = modEntry.first;
-			boost::range::replace(filename, '.', '_');
+			std::ranges::replace(filename, '.', '_');
 			const boost::filesystem::path filePath = outPath / (filename + ".json");
 			std::ofstream file(filePath.c_str());
 			file << output.toString();
@@ -221,7 +180,7 @@ void ClientCommandManager::handleTranslateGameCommand(bool onlyMissing)
 	}
 
 	printCommandMessage("Translation export complete");
-	printCommandMessage("Extracted files can be found in " + outPath.string() + " directory\n");
+	printCommandMessage("Extracted files can be found in " + TextOperations::filesystemPathToUtf8(outPath) + " directory\n");
 }
 
 void ClientCommandManager::handleTranslateMapsCommand()
@@ -235,7 +194,7 @@ void ClientCommandManager::handleTranslateMapsCommand()
 	});
 
 	std::vector<std::unique_ptr<CMap>> loadedMaps;
-	std::vector<std::shared_ptr<CampaignState>> loadedCampaigns;
+	std::vector<std::shared_ptr<Campaign>> loadedCampaigns;
 
 	printCommandMessage("Loading maps for export");
 	for (auto const & mapName : mapList)
@@ -267,7 +226,7 @@ void ClientCommandManager::handleTranslateMapsCommand()
 			for (auto const & part : loadedCampaigns.back()->allScenarios())
 			{
 				EditorCallback cb(nullptr);
-				loadedCampaigns.back()->getMap(part, &cb);
+				loadedMaps.push_back(loadedCampaigns.back()->getMap(part, &cb));
 			}
 		}
 		catch(std::exception & e)
@@ -276,8 +235,15 @@ void ClientCommandManager::handleTranslateMapsCommand()
 		}
 	}
 
+	// map and campaign texts are owned by maps and campaigns themselves, not by the library
 	std::map<std::string, ExportedStrings> textsByMod;
 	LIBRARY->generaltexth->exportAllTexts(textsByMod, false);
+
+	for (auto const & map : loadedMaps)
+		map->texts->exportAllTexts(textsByMod, false);
+
+	for (auto const & campaign : loadedCampaigns)
+		campaign->getTexts()->exportAllTexts(textsByMod, false);
 
 	const boost::filesystem::path outPath = VCMIDirs::get().userExtractedPath() / "translation";
 	boost::filesystem::create_directories(outPath);
@@ -304,96 +270,8 @@ void ClientCommandManager::handleTranslateMapsCommand()
 	}
 
 	printCommandMessage("Translation export complete");
-	printCommandMessage("Extracted files can be found in " + outPath.string() + " directory\n");
+	printCommandMessage("Extracted files can be found in " + TextOperations::filesystemPathToUtf8(outPath) + " directory\n");
 
-}
-
-void ClientCommandManager::handleGetConfigCommand()
-{
-	printCommandMessage("Command accepted.\t");
-
-	const boost::filesystem::path outPath = VCMIDirs::get().userExtractedPath() / "configuration";
-
-	boost::filesystem::create_directories(outPath);
-
-	const std::vector<std::string> contentNames = { "heroClasses", "artifacts", "creatures", "factions", "objects", "heroes", "spells", "skills" };
-
-	for(auto contentName : contentNames)
-	{
-		auto const & handler = *LIBRARY->modh->content;
-		auto const & content = handler[contentName];
-
-		auto contentOutPath = outPath / contentName;
-		boost::filesystem::create_directories(contentOutPath);
-
-		for(auto& iter : content.modData)
-		{
-			const JsonNode& modData = iter.second.modData;
-
-			for(auto& nameAndObject : modData.Struct())
-			{
-				const JsonNode& object = nameAndObject.second;
-
-				std::string name = ModUtility::makeFullIdentifier(object.getModScope(), contentName, nameAndObject.first);
-
-				boost::algorithm::replace_all(name, ":", "_");
-
-				const boost::filesystem::path filePath = contentOutPath / (name + ".json");
-				std::ofstream file(filePath.c_str());
-				file << object.toString();
-			}
-		}
-	}
-
-	printCommandMessage("\rExtracting done :)\n");
-	printCommandMessage("Extracted files can be found in " + outPath.string() + " directory\n");
-}
-
-void ClientCommandManager::handleAntilagCommand(std::istringstream& singleWordBuffer)
-{
-	std::string commandName;
-	singleWordBuffer >> commandName;
-
-	if (commandName == "on")
-	{
-		GAME->server().enableLagCompensation(true);
-		printCommandMessage("Network lag compensation is now enabled.\n");
-	}
-	else if (commandName == "off")
-	{
-		GAME->server().enableLagCompensation(true);
-		printCommandMessage("Network lag compensation is now disabled.\n");
-	}
-	else
-	{
-		printCommandMessage("Unexpected syntax. Supported forms:\n");
-		printCommandMessage("'antilag on'\n");
-		printCommandMessage("'antilag off'\n");
-	}
-}
-
-void ClientCommandManager::handleGetScriptsCommand()
-{
-#if SCRIPTING_ENABLED
-	printCommandMessage("Command accepted.\t");
-
-	const boost::filesystem::path outPath = VCMIDirs::get().userExtractedPath() / "scripts";
-
-	boost::filesystem::create_directories(outPath);
-
-	for(const auto & kv : LIBRARY->scriptHandler->objects)
-	{
-		std::string name = kv.first;
-		boost::algorithm::replace_all(name,":","_");
-
-		const scripting::ScriptImpl * script = kv.second.get();
-		boost::filesystem::path filePath = outPath / (name + ".lua");
-		std::ofstream file(filePath.c_str());
-		file << script->getSource();
-	}
-	printCommandMessage("\rExtracting done :)\n");
-	printCommandMessage("Extracted files can be found in " + outPath.string() + " directory\n");
-#endif
 }
 
 void ClientCommandManager::handleGetTextCommand()
@@ -415,14 +293,14 @@ void ClientCommandManager::handleGetTextCommand()
 
 		boost::filesystem::create_directories(filePath.parent_path());
 
-		std::ofstream file(filePath.c_str());
+		std::ofstream file(filePath.c_str(), std::ios::binary);
 		auto text = CResourceHandler::get()->load(filename)->readAll();
 
 		file.write((char*)text.first.get(), text.second);
 	}
 
 	printCommandMessage("\rExtracting done :)\n");
-	printCommandMessage("Extracted files can be found in " + outPath.string() + " directory\n");
+	printCommandMessage("Extracted files can be found in " + TextOperations::filesystemPathToUtf8(outPath) + " directory\n");
 }
 
 void ClientCommandManager::handleDef2bmpCommand(std::istringstream& singleWordBuffer)
@@ -452,6 +330,59 @@ void ClientCommandManager::handleExtractCommand(std::istringstream& singleWordBu
 		printCommandMessage("File not found!", ELogLevel::ERROR);
 }
 
+void ClientCommandManager::handleObstaclesDebugCommand()
+{
+	auto cellBorder = ENGINE->renderHandler().loadImage(ImagePath::builtin("CCELLGRD.BMP"), EImageBlitMode::COLORKEY);
+	auto cellShade = ENGINE->renderHandler().loadImage(ImagePath::builtin("CCELLSHD.BMP"), EImageBlitMode::SIMPLE);
+	auto & battleInt = GAME->interface()->battleInt;
+	if (!battleInt)
+		return;
+
+	auto & obstacleController = battleInt->obstacleController;
+
+	for (const auto & obstacle : LIBRARY->obstacleHandler->getObjects())
+	{
+		if (obstacle->isAbsoluteObstacle)
+		{
+			continue; // TODO?
+		}
+		else
+		{
+			BattleHex position(0, obstacle->height - 1);
+			BattleHex bottomRightHex(obstacle->width, obstacle->height);
+			CObstacleInstance testObstacle;
+			testObstacle.obstacleType = CObstacleInstance::USUAL;
+			testObstacle.pos = position;
+			testObstacle.ID = obstacle->getIndex();
+			obstacleController->loadObstacleImage(testObstacle);
+
+			Point bottomRightCorner = battleInt->fieldController->hexPositionLocal(bottomRightHex).bottomRight();
+			CanvasImage canvas(bottomRightCorner, CanvasScalingPolicy::IGNORE);
+			auto image = obstacleController->getObstacleImage(testObstacle);
+
+			if (!image)
+				continue;
+
+			canvas.getCanvas().drawColor(Rect(Point(), canvas.dimensions()), ColorRGBA(0,255,255,255));
+			canvas.getCanvas().draw(image, obstacleController->getObstaclePosition(image, testObstacle));
+			canvas.getCanvas().drawBorder(Rect(obstacleController->getObstaclePosition(image, testObstacle), image->dimensions()), ColorRGBA(255, 0, 0, 255));
+
+			for (int y = 0; y < obstacle->height; ++y)
+				for (int x = 0; x < obstacle->width; ++x)
+					canvas.getCanvas().draw(cellBorder, battleInt->fieldController->hexPositionLocal(BattleHex(x,y)).topLeft());
+
+			for (const auto & blockedHex : obstacle->getBlocked(position))
+				canvas.getCanvas().draw(cellShade, battleInt->fieldController->hexPositionLocal(blockedHex).topLeft());
+
+			std::string modID = obstacle->getModScope();
+			std::string obstacleID = obstacle->identifier;
+			auto fullPath = VCMIDirs::get().userExtractedPath() / "obstacles" / modID;
+			boost::filesystem::create_directories(fullPath);
+			canvas.exportBitmap(fullPath / (obstacleID + ".png"));
+		}
+	}
+}
+
 void ClientCommandManager::handleBonusesCommand(std::istringstream & singleWordBuffer)
 {
 	if(currentCallFromIngameConsole)
@@ -472,7 +403,7 @@ void ClientCommandManager::handleBonusesCommand(std::istringstream & singleWordB
 		ss << b;
 		return ss.str();
 	};
-		printCommandMessage("Bonuses of " + GAME->interface()->localState->getCurrentArmy()->getObjectName() + "\n");
+		printCommandMessage("Bonuses of " + GAME->interface()->localState->getCurrentArmy()->getObjectName().toString(&GAME->translator()) + "\n");
 		printCommandMessage(format(*GAME->interface()->localState->getCurrentArmy()->getAllBonuses(Selector::all)) + "\n");
 
 	printCommandMessage("\nInherited bonuses:\n");
@@ -503,7 +434,7 @@ void ClientCommandManager::handleTellCommand(std::istringstream& singleWordBuffe
 void ClientCommandManager::handleMpCommand()
 {
 	if(const CGHeroInstance* h = GAME->interface()->localState->getCurrentHero())
-		printCommandMessage(std::to_string(h->movementPointsRemaining()) + "; max: " + std::to_string(h->movementPointsLimit(true)) + "/" + std::to_string(h->movementPointsLimit(false)) + "\n");
+		printCommandMessage(std::to_string(h->movementPointsRemaining()) + "; max: " + std::to_string(h->movementPointsLimit()) + "\n");
 }
 
 void ClientCommandManager::handleSetCommand(std::istringstream& singleWordBuffer)
@@ -543,6 +474,22 @@ void ClientCommandManager::handleVsLog(std::istringstream & singleWordBuffer)
 	logVisual->setKey(key);
 }
 
+void ClientCommandManager::handleWhoIsTheBossCommand(std::istringstream & singleWordBuffer)
+{
+	std::string value;
+	singleWordBuffer >> value;
+
+	Settings session = settings.write["session"];
+	if(value == "on")
+		session["showAiHeroOverlay"].Bool() = true;
+	else if(value == "off")
+		session["showAiHeroOverlay"].Bool() = false;
+	else
+		printCommandMessage("Unexpected syntax. Supported forms (case insensitive):\n/whoIsTheBoss on\n/whoIsTheBoss off\n");
+
+	ENGINE->windows().totalRedraw();
+}
+
 void ClientCommandManager::handleGenerateAssets()
 {
 	ENGINE->renderHandler().exportGeneratedAssets();
@@ -578,22 +525,19 @@ void ClientCommandManager::printCommandMessage(const std::string &commandMessage
 
 	if(currentCallFromIngameConsole)
 	{
-		std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
-		if(GAME->interface() && GAME->interface()->cingconsole)
+		// commands run with ENGINE->interfaceMutex already locked, so the message is handed
+		// over to the main thread instead of locking the non-recursive mutex a second time
+		ENGINE->dispatchMainThread([commandMessage]()
 		{
-			GAME->interface()->cingconsole->addMessage("", "System", commandMessage);
-		}
+			if(GAME->interface() && GAME->interface()->cingconsole)
+				GAME->interface()->cingconsole->addMessage("", "System", commandMessage);
+		});
 	}
 }
 
 void ClientCommandManager::giveTurn(const PlayerColor &colorIdentifier)
 {
-	PlayerStartsTurn yt;
-	yt.player = colorIdentifier;
-	yt.queryID = QueryID::NONE;
-
-	ApplyClientNetPackVisitor visitor(*GAME->server().client, GAME->server().client->gameState());
-	yt.visit(visitor);
+	GAME->server().client->giveTurnLocally(colorIdentifier);
 }
 
 void ClientCommandManager::processCommand(const std::string & message, bool calledFromIngameConsole)
@@ -617,9 +561,6 @@ void ClientCommandManager::processCommand(const std::string & message, bool call
 	else if(commandName=="load")
 		handleLoadCommand(singleWordBuffer); // not implemented
 
-	else if(commandName == "gosolo")
-		handleGoSoloCommand();
-
 	else if(commandName == "autoskip")
 		handleAutoskipCommand();
 
@@ -628,9 +569,6 @@ void ClientCommandManager::processCommand(const std::string & message, bool call
 
 	else if(commandName == "setBattleAI")
 		handleSetBattleAICommand(singleWordBuffer);
-
-	else if(commandName == "antilag")
-		handleAntilagCommand(singleWordBuffer);
 
 	else if(commandName == "redraw")
 		handleRedrawCommand();
@@ -644,12 +582,6 @@ void ClientCommandManager::processCommand(const std::string & message, bool call
 	else if(message=="translate maps")
 		handleTranslateMapsCommand();
 
-	else if(message=="get config")
-		handleGetConfigCommand();
-
-	else if(message=="get scripts")
-		handleGetScriptsCommand();
-
 	else if(message=="get txt")
 		handleGetTextCommand();
 
@@ -661,6 +593,9 @@ void ClientCommandManager::processCommand(const std::string & message, bool call
 
 	else if(commandName == "bonuses")
 		handleBonusesCommand(singleWordBuffer);
+
+	else if(message == "obstacles debug")
+		handleObstaclesDebugCommand();
 
 	else if(commandName == "tell")
 		handleTellCommand(singleWordBuffer);
@@ -676,6 +611,9 @@ void ClientCommandManager::processCommand(const std::string & message, bool call
 
 	else if(commandName == "vslog")
 		handleVsLog(singleWordBuffer);
+
+	else if(boost::iequals(commandName, "whoistheboss"))
+		handleWhoIsTheBossCommand(singleWordBuffer);
 
 	else if(message=="generate assets")
 		handleGenerateAssets();

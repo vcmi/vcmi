@@ -12,16 +12,14 @@
 #include "AObjectTypeHandler.h"
 #include "../rewardable/Info.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct Bonus;
 
-class DLL_LINKAGE CRewardableConstructor : public AObjectTypeHandler
+class CRewardableConstructor : public AObjectTypeHandler
 {
 	Rewardable::Info objectInfo;
 
 	void assignBonuses(std::vector<std::shared_ptr<Bonus>> & bonuses, MapObjectID objectID) const;
-	void initTypeData(const JsonNode & config) override;
+	void initTypeData(LibraryLoadContext & context, const JsonNode & config) override;
 	
 	bool blockVisit = false;
 
@@ -32,9 +30,7 @@ public:
 
 	void configureObject(CGObjectInstance * object, IGameRandomizer & gameRandomizer) const override;
 
-	std::unique_ptr<IObjectInfo> getObjectInfo(std::shared_ptr<const ObjectTemplate> tmpl) const override;
+	std::unique_ptr<IObjectInfo> getObjectInfo() const override;
 
 	Rewardable::Configuration generateConfiguration(IGameInfoCallback * cb, IGameRandomizer & gameRandomizer, MapObjectID objectID, const std::map<std::string, JsonNode> & presetVariables) const;
 };
-
-VCMI_LIB_NAMESPACE_END

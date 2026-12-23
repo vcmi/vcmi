@@ -13,13 +13,12 @@
 
 #include "../GameLibrary.h"
 #include "../TerrainHandler.h"
+#include "../MapLayerHandler.h"
 #include "../mapObjects/CGObjectInstance.h"
 #include "CMap.h"
 #include "MapEditUtils.h"
 
 #include <vstd/RNG.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 CMapOperation::CMapOperation(CMap* map) : map(map)
 {
@@ -180,7 +179,7 @@ void CDrawTerrainOperation::expandSelection(CTerrainSelection selection)
 		tiles = getInvalidTiles(centerPos);
 		if(tiles.nativeTiles.find(centerPos) != tiles.nativeTiles.end())
 		{
-			// Blow up
+			// Explosion
 			auto rect = extendTileAroundSafely(centerPos);
 			std::set<int3> suitableTiles;
 			int invalidForeignTilesCnt = std::numeric_limits<int>::max();
@@ -595,7 +594,10 @@ CClearTerrainOperation::CClearTerrainOperation(CMap* map, vstd::RNG* gen) : CCom
 	{
 		CTerrainSelection terrainSel(map);
 		terrainSel.selectRange(MapRect(int3(0, 0, i), map->width, map->height));
-		addOperation(std::make_unique<CDrawTerrainOperation>(map, terrainSel, i == 1 ? ETerrainId::ROCK : ETerrainId::WATER, 0, gen));
+
+		// map->mapLayers is always sized to match map->levels(), see CMapHeader::levels()
+		ETerrainId defaultTerrain = map->mapLayers[i].toEntity(LIBRARY)->getDefaultTerrain();
+		addOperation(std::make_unique<CDrawTerrainOperation>(map, terrainSel, defaultTerrain, 0, gen));
 	}
 }
 
@@ -667,13 +669,13 @@ CRemoveObjectOperation::CRemoveObjectOperation(CMap* map, CGObjectInstance * obj
 
 void CRemoveObjectOperation::execute()
 {
-	removedObject = map->removeObject(targetedObject->id);
+	removedObject = map->eraseObject(targetedObject->id);
 }
 
 void CRemoveObjectOperation::undo()
 {
 	assert(removedObject != nullptr);
-	map->addNewObject(removedObject);
+	map->replaceObject(removedObject->id, removedObject);
 }
 
 void CRemoveObjectOperation::redo()
@@ -685,5 +687,3 @@ std::string CRemoveObjectOperation::getLabel() const
 {
 	return "Remove Object";
 }
-
-VCMI_LIB_NAMESPACE_END

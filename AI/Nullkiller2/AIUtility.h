@@ -41,7 +41,6 @@
 
 #include "../../lib/GameLibrary.h"
 #include "../../lib/CCreatureHandler.h"
-#include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/CStopWatch.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/callback/CCallback.h"
@@ -136,7 +135,7 @@ struct creInfo
 creInfo infoFromDC(const dwellingContent & dc);
 
 template<class Func>
-void foreach_tile_pos(const CCallback & cc, const Func & foo)
+void foreach_visible_tile_pos(const CCallback & cc, const Func & foo)
 {
 	// some micro-optimizations since this function gets called a LOT
 	// callback pointer is thread-specific and slow to retrieve -> read map size only once
@@ -147,23 +146,9 @@ void foreach_tile_pos(const CCallback & cc, const Func & foo)
 		{
 			for(int y = 0; y < mapSize.y; y++)
 			{
-				foo(int3(x, y, z));
-			}
-		}
-	}
-}
-
-template<class Func, class TCallback>
-void foreach_tile_pos(TCallback * cbp, const Func & foo) // avoid costly retrieval of thread-specific pointer
-{
-	int3 mapSize = cbp->getMapSize();
-	for(int z = 0; z < mapSize.z; z++)
-	{
-		for(int x = 0; x < mapSize.x; x++)
-		{
-			for(int y = 0; y < mapSize.y; y++)
-			{
-				foo(cbp, int3(x, y, z));
+				int3 tile(x, y, z);
+				if (cc.isVisible(tile))
+					foo(tile);
 			}
 		}
 	}
@@ -197,6 +182,16 @@ bool isObjectPassable(const CGObjectInstance * obj, PlayerColor playerColor, Pla
 bool isWeeklyRevisitable(const PlayerColor & playerID, const CGObjectInstance * obj);
 
 bool isObjectRemovable(const CGObjectInstance * obj); //FIXME FIXME: move logic to object property!
+
+/// Returns false if the AI player can not interact with this object right now,
+/// e.g. if object is owned by player that AI has not met yet during simultaneous turns
+bool canInteractWithObject(const Nullkiller * aiNk, const CGObjectInstance * obj);
+double normalizeHeroStrength(double heroStrength);
+double getNormalizedHeroStrength(const CGHeroInstance * hero);
+
+/// True for quest objects that block a hero's passage until their quest/key is satisfied
+/// (quest guards, border guards, border gates); plain seer huts and keymasters do not.
+bool isQuestBlocker(const CGObjectInstance * obj);
 bool isSafeToVisit(const CGHeroInstance * h, uint64_t dangerStrength, float safeAttackRatio);
 bool isSafeToVisit(const CGHeroInstance * h, const CCreatureSet *, uint64_t dangerStrength, float safeAttackRatio);
 
@@ -213,6 +208,11 @@ uint64_t timeElapsed(std::chrono::time_point<std::chrono::high_resolution_clock>
 // todo: move to obj manager
 bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGObjectInstance * obj);
 int getDuplicatingSlots(const CArmedInstance * army);
+const CGObjectInstance * findObjectOfType(const std::vector<const CGObjectInstance *> & objects, Obj type);
+/// True if this is the only hero of a player that has no towns left
+bool isSoleNoTownHero(const CGHeroInstance * hero, const Nullkiller * aiNk);
+/// Combat value of the army scaled by the primary skills of the hero leading it
+uint64_t getHeroFightingStrength(const CGHeroInstance * hero, const CCreatureSet * army);
 
 template <class T>
 class SharedPool
@@ -248,13 +248,13 @@ public:
 
 	void add(std::unique_ptr<T> t)
 	{
-		std::lock_guard<std::mutex> lock(sync);
+		std::lock_guard lock(sync);
 		pool.push_back(std::move(t));
 	}
 
 	ptr_type acquire()
 	{
-		std::lock_guard<std::mutex> lock(sync);
+		std::lock_guard lock(sync);
 		bool poolIsEmpty = pool.empty();
 		T * element = poolIsEmpty
 			? elementFactory().release()

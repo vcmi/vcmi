@@ -75,6 +75,7 @@ public:
 	}
 
 	// Unused battle-specific overrides - implement as needed in derived classes
+	bool rollCombatAbility(const IBattleInfoCallback &, const battle::Unit &, int) override { return false; }
 	void apply(BattleLogMessage &) override {}
 	void apply(BattleStackMoved &) override {}
 	void apply(BattleUnitsChanged &) override {}
@@ -124,6 +125,7 @@ public:
 			pset.name = "Player";
 			pset.castle = pinfo.defaultCastle();
 			pset.hero = pinfo.defaultHero();
+			pset.bonus = PlayerStartingBonus::GOLD; // random bonus may be an artifact that changes hero stats
 
 			if(pset.hero != HeroTypeID::RANDOM && pinfo.hasCustomMainHero())
 			{

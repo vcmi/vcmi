@@ -14,14 +14,10 @@
 
 #include "../../lib/battle/BattleLayout.h"
 #include "../../lib/CStack.h"
-#include "../../lib/ScriptHandler.h"
 #include "../../lib/gameState/GameStatePackVisitor.h"
+#include "../../lib/networkPacks/PacksForClient.h"
 #include "../../lib/networkPacks/PacksForClientBattle.h"
 #include "../../lib/networkPacks/SetStackEffect.h"
-
-#if SCRIPTING_ENABLED
-using scripting::Pool;
-#endif
 
 void actualizeEffect(TBonusListPtr target, const Bonus & ef)
 {
@@ -258,14 +254,8 @@ HypotheticBattle::HypotheticBattle(const Environment * ENV, Subject realBattle)
 
 	nextId = 0x00F00000;
 
-	eventBus.reset(new events::EventBus());
-
 	localEnvironment.reset(new HypotheticEnvironment(this, env));
 	serverCallback.reset(new HypotheticServerCallback(this));
-
-#if SCRIPTING_ENABLED
-	pool.reset(new scripting::PoolImpl(localEnvironment.get(), serverCallback.get()));
-#endif
 }
 
 bool HypotheticBattle::unitHasAmmoCart(const battle::Unit * unit) const
@@ -365,7 +355,7 @@ void HypotheticBattle::moveUnit(uint32_t id, const BattleHex & destination)
 	changed->position = destination;
 }
 
-void HypotheticBattle::setUnitState(uint32_t id, const JsonNode & data, int64_t healthDelta)
+void HypotheticBattle::updateUnit(uint32_t id, const JsonNode & data, int64_t healthDelta)
 {
 	std::shared_ptr<StackWithBonuses> changed = getForUpdate(id);
 
@@ -414,11 +404,6 @@ void HypotheticBattle::removeUnit(uint32_t id)
 	}
 }
 
-void HypotheticBattle::updateUnit(uint32_t id, const JsonNode & data)
-{
-	//TODO:
-}
-
 void HypotheticBattle::addUnitBonus(uint32_t id, const std::vector<Bonus> & bonus)
 {
 	getForUpdate(id)->addUnitBonus(bonus);
@@ -437,9 +422,14 @@ void HypotheticBattle::removeUnitBonus(uint32_t id, const std::vector<Bonus> & b
 	bonusTreeVersion++;
 }
 
+EWallState HypotheticBattle::getWallState(EWallPart partOfWall) const
+{
+	return vstd::find_or(wallStates, partOfWall, BattleProxy::getWallState(partOfWall));
+}
+
 void HypotheticBattle::setWallState(EWallPart partOfWall, EWallState state)
 {
-	//TODO:HypotheticBattle::setWallState
+	wallStates[partOfWall] = state;
 }
 
 void HypotheticBattle::addObstacle(const ObstacleChanges & changes)
@@ -489,16 +479,14 @@ int32_t HypotheticBattle::getTreeVersion() const
 	return getBonusBearer()->getTreeVersion() + bonusTreeVersion;
 }
 
-#if SCRIPTING_ENABLED
-Pool * HypotheticBattle::getContextPool() const
-{
-	return pool.get();
-}
-#endif
-
 ServerCallback * HypotheticBattle::getServerCallback()
 {
 	return serverCallback.get();
+}
+
+const scripting::Pool & HypotheticBattle::getScriptContextPool() const
+{
+	return subject->getBattle()->getScriptContextPool();
 }
 
 void HypotheticBattle::makeWait(const battle::Unit * activeStack)
@@ -506,8 +494,7 @@ void HypotheticBattle::makeWait(const battle::Unit * activeStack)
 	auto unit = getForUpdate(activeStack->unitId());
 
 	resetActiveUnit();
-	unit->waiting = true;
-	unit->waitedThisTurn = true;
+	unit->setTurnStatus(battle::UnitTurnStatus::WAITING);
 }
 
 HypotheticBattle::HypotheticServerCallback::HypotheticServerCallback(HypotheticBattle * owner_)
@@ -530,8 +517,18 @@ vstd::RNG * HypotheticBattle::HypotheticServerCallback::getRNG()
 	return &rngStub;
 }
 
+bool HypotheticBattle::HypotheticServerCallback::rollCombatAbility(const IBattleInfoCallback &, const battle::Unit &, int percentageChance)
+{
+	// same averaging the RNG stub does - the hypothetical battle must stay deterministic
+	return percentageChance >= 50;
+}
+
 void HypotheticBattle::HypotheticServerCallback::apply(CPackForClient & pack)
 {
+	// battle-wide bonuses from battle event scripts rely on limiters, which hypothetical units do not evaluate
+	if(dynamic_cast<GiveBonus *>(&pack))
+		return;
+
 	logAi->error("Package of type %s is not allowed in battle evaluation", typeid(pack).name());
 }
 
@@ -599,14 +596,3 @@ const Environment::GameCb * HypotheticBattle::HypotheticEnvironment::game() cons
 {
 	return env->game();
 }
-
-vstd::CLoggerBase * HypotheticBattle::HypotheticEnvironment::logger() const
-{
-	return env->logger();
-}
-
-events::EventBus * HypotheticBattle::HypotheticEnvironment::eventBus() const
-{
-	return owner->eventBus.get();
-}
-

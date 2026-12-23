@@ -15,100 +15,37 @@
 #include "../CGameHandler.h"
 #include "../TurnTimerHandler.h"
 
+#include "../../lib/CPlayerState.h"
 #include "../../lib/CStack.h"
+#include "../../lib/IGameSettings.h"
 #include "../../lib/battle/CBattleInfoCallback.h"
 #include "../../lib/battle/IBattleState.h"
+#include "../../lib/battle/actions/AutomaticActions.h"
 #include "../../lib/bonuses/BonusParameters.h"
 #include "../../lib/callback/GameRandomizer.h"
+#include "../../lib/callback/IGameInfoCallback.h"
 #include "../../lib/entities/building/TownFortifications.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
+#include "../../lib/networkPacks/PacksForClient.h"
 #include "../../lib/networkPacks/PacksForClientBattle.h"
 #include "../../lib/spells/BonusCaster.h"
-#include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/spells/ISpellMechanics.h"
 #include "../../lib/spells/ObstacleCasterProxy.h"
+#include "../../lib/spells/CSpell.h"
 
 #include <vstd/RNG.h>
+
+static BonusParametersEnchanter enchanterParameters(const Bonus & bonus)
+{
+	if(!bonus.parameters)
+		return {};
+	return bonus.parameters->toCustom<BonusParametersEnchanter>();
+}
 
 BattleFlowProcessor::BattleFlowProcessor(BattleProcessor * owner, CGameHandler * newGameHandler)
 	: owner(owner)
 	, gameHandler(newGameHandler)
 {
-}
-
-void BattleFlowProcessor::summonGuardiansHelper(const CBattleInfoCallback & battle, BattleHexArray & output, const BattleHex & targetPosition, BattleSide side, bool targetIsTwoHex) //return hexes for summoning two hex monsters in output, target = unit to guard
-{
-	int x = targetPosition.getX();
-	int y = targetPosition.getY();
-
-	const bool targetIsAttacker = side == BattleSide::ATTACKER;
-
-	if (targetIsAttacker) //handle front guardians, TODO: should we handle situation when units start battle near opposite side of the battlefield? Cannot happen in normal H3...
-		output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::RIGHT, false).cloneInDirection(BattleHex::EDir::RIGHT, false));
-	else
-		output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::LEFT, false).cloneInDirection(BattleHex::EDir::LEFT, false));
-
-	//guardian spawn locations for four default position cases for attacker and defender, non-default starting location for att and def is handled in first two if's
-	if (targetIsAttacker && ((y % 2 == 0) || (x > 1)))
-	{
-		if (targetIsTwoHex && (y % 2 == 1) && (x == 2)) //handle exceptional case
-		{
-			output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::TOP_RIGHT, false));
-			output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::BOTTOM_RIGHT, false));
-		}
-		else
-		{	//add back-side guardians for two-hex target, side guardians for one-hex
-			output.checkAndPush(targetPosition.cloneInDirection(targetIsTwoHex ? BattleHex::EDir::TOP_LEFT : BattleHex::EDir::TOP_RIGHT, false));
-			output.checkAndPush(targetPosition.cloneInDirection(targetIsTwoHex ? BattleHex::EDir::BOTTOM_LEFT : BattleHex::EDir::BOTTOM_RIGHT, false));
-
-			if (!targetIsTwoHex && x > 2) //back guard for one-hex
-				output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::LEFT, false));
-			else if (targetIsTwoHex)//front-side guardians for two-hex target
-			{
-				output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::RIGHT, false).cloneInDirection(BattleHex::EDir::TOP_RIGHT, false));
-				output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::RIGHT, false).cloneInDirection(BattleHex::EDir::BOTTOM_RIGHT, false));
-				if (x > 3) //back guard for two-hex
-					output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::LEFT, false).cloneInDirection(BattleHex::EDir::LEFT, false));
-			}
-		}
-
-	}
-
-	else if (!targetIsAttacker && ((y % 2 == 1) || (x < GameConstants::BFIELD_WIDTH - 2)))
-	{
-		if (targetIsTwoHex && (y % 2 == 0) && (x == GameConstants::BFIELD_WIDTH - 3)) //handle exceptional case... equivalent for above for defender side
-		{
-			output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::TOP_LEFT, false));
-			output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::BOTTOM_LEFT, false));
-		}
-		else
-		{
-			output.checkAndPush(targetPosition.cloneInDirection(targetIsTwoHex ? BattleHex::EDir::TOP_RIGHT : BattleHex::EDir::TOP_LEFT, false));
-			output.checkAndPush(targetPosition.cloneInDirection(targetIsTwoHex ? BattleHex::EDir::BOTTOM_RIGHT : BattleHex::EDir::BOTTOM_LEFT, false));
-
-			if (!targetIsTwoHex && x < GameConstants::BFIELD_WIDTH - 3)
-				output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::RIGHT, false));
-			else if (targetIsTwoHex)
-			{
-				output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::LEFT, false).cloneInDirection(BattleHex::EDir::TOP_LEFT, false));
-				output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::LEFT, false).cloneInDirection(BattleHex::EDir::BOTTOM_LEFT, false));
-				if (x < GameConstants::BFIELD_WIDTH - 4)
-					output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::RIGHT, false).cloneInDirection(BattleHex::EDir::RIGHT, false));
-			}
-		}
-	}
-
-	else if (!targetIsAttacker && y % 2 == 0)
-	{
-		output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::LEFT, false).cloneInDirection(BattleHex::EDir::TOP_LEFT, false));
-		output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::LEFT, false).cloneInDirection(BattleHex::EDir::BOTTOM_LEFT, false));
-	}
-
-	else if (targetIsAttacker && y % 2 == 1)
-	{
-		output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::RIGHT, false).cloneInDirection(BattleHex::EDir::TOP_RIGHT, false));
-		output.checkAndPush(targetPosition.cloneInDirection(BattleHex::EDir::RIGHT, false).cloneInDirection(BattleHex::EDir::BOTTOM_RIGHT, false));
-	}
 }
 
 void BattleFlowProcessor::tryPlaceMoats(const CBattleInfoCallback & battle)
@@ -134,65 +71,15 @@ void BattleFlowProcessor::tryPlaceMoats(const CBattleInfoCallback & battle)
 
 void BattleFlowProcessor::onBattleStarted(const CBattleInfoCallback & battle)
 {
-	tryPlaceMoats(battle);
+	// before anything acts and before tactics, so that a unit whose stats depend on the battle it
+	// finds itself in - an arrow tower reading its town - is right from the first frame the player sees
+	for(const CStack * stack : battle.battleGetAllStacks(true))
+		owner->processBattleEventTriggers(battle, BattleEventType::BATTLE_SETUP, stack, nullptr);
 
-	gameHandler->turnTimerHandler->onBattleStart(battle.getBattle()->getBattleID());
+	tryPlaceMoats(battle);
 
 	if (battle.battleGetTacticDist() == 0)
 		onTacticsEnded(battle);
-}
-
-void BattleFlowProcessor::trySummonGuardians(const CBattleInfoCallback & battle, const CStack * stack)
-{
-	if (!stack->hasBonusOfType(BonusType::SUMMON_GUARDIANS))
-		return;
-
-	std::shared_ptr<const Bonus> summonInfo = stack->getBonus(Selector::type()(BonusType::SUMMON_GUARDIANS));
-	auto accessibility = battle.getAccessibility();
-	CreatureID creatureData = summonInfo->subtype.as<CreatureID>();
-	if (!creatureData.hasValue())
-	{
-		logGlobal->error("Unable to summon guardians - bonus SUMMON_GUARDIANS has invalid creature ID!");
-		return;
-	}
-	BattleHexArray targetHexes;
-	const bool targetIsBig = stack->unitType()->isDoubleWide(); //target = creature to guard
-	const bool guardianIsBig = creatureData.toCreature()->isDoubleWide();
-
-	/*Chosen idea for two hex units was to cover all possible surrounding hexes of target unit with as small number of stacks as possible.
-		For one-hex targets there are four guardians - front, back and one per side (up + down).
-		Two-hex targets are wider and the difference is there are two guardians per side to cover 3 hexes + extra hex in the front
-		Additionally, there are special cases for starting positions etc., where guardians would be outside of battlefield if spawned normally*/
-	if (!guardianIsBig)
-		targetHexes = stack->getSurroundingHexes();
-	else
-		summonGuardiansHelper(battle, targetHexes, stack->getPosition(), stack->unitSide(), targetIsBig);
-
-	for(const auto & hex : targetHexes)
-	{
-		if(accessibility.accessible(hex, guardianIsBig, stack->unitSide())) //without this multiple creatures can occupy one hex
-		{
-			battle::UnitInfo info;
-			info.id = battle.battleNextUnitId();
-			info.count =  std::max(1, stack->getCount() * summonInfo->val / 100);
-			info.type = creatureData;
-			info.side = stack->unitSide();
-			info.position = hex;
-			info.summoned = true;
-
-			BattleUnitsChanged pack;
-			pack.battleID = battle.getBattle()->getBattleID();
-			pack.changedStacks.emplace_back(info.id, UnitChanges::EOperation::ADD);
-			info.save(pack.changedStacks.back().data);
-			gameHandler->sendAndApply(pack);
-		}
-	}
-
-	// send empty event to client
-	// temporary(?) workaround to force animations to trigger
-	StacksInjured fakeEvent;
-	fakeEvent.battleID = battle.getBattle()->getBattleID();
-	gameHandler->sendAndApply(fakeEvent);
 }
 
 void BattleFlowProcessor::castOpeningSpells(const CBattleInfoCallback & battle)
@@ -221,7 +108,7 @@ void BattleFlowProcessor::castOpeningSpells(const CBattleInfoCallback & battle)
 			int32_t spellLevel = b->parameters ? b->parameters->toNumber() : 3;
 			parameters.setSpellLevel(spellLevel);
 			parameters.setEffectDuration(b->val);
-			parameters.massive = true;
+			parameters.forceMassive = true;
 			parameters.castIfPossible(gameHandler->spellcastEnvironment(), spells::Target());
 		}
 	}
@@ -234,11 +121,11 @@ void BattleFlowProcessor::onTacticsEnded(const CBattleInfoCallback & battle)
 
 	for (const CStack * stack : initialStacks)
 	{
-		trySummonGuardians(battle, stack);
-		stackEnchantedTrigger(battle, stack);
+		owner->processBattleEventTriggers(battle, BattleEventType::BATTLE_START, stack, nullptr);
 	}
 
 	castOpeningSpells(battle);
+	owner->flushPendingEvents(battle);
 
 	// it is possible that due to opening spells one side was eliminated -> check for end of battle
 	if (owner->checkBattleStateChanges(battle))
@@ -264,11 +151,41 @@ void BattleFlowProcessor::startNextRound(const CBattleInfoCallback & battle, boo
 			removeObstacle(battle, *obstPtr);
 	}
 
-	for(const auto * stack : battle.battleGetAllStacks(true))
+	// first round is covered by the battle start triggers, which ran just before this
+	if(!isFirstRound)
 	{
-		if(stack->alive() && !isFirstRound)
-			stackEnchantedTrigger(battle, stack);
+		for(const auto * stack : battle.battleGetAllStacks(true))
+			if(stack->alive())
+				owner->processBattleEventTriggers(battle, BattleEventType::ROUND_START, stack, nullptr);
 	}
+}
+
+bool BattleFlowProcessor::endBattleIfRoundLimitReached(const CBattleInfoCallback & battle)
+{
+	const auto & gameInfo = gameHandler->gameInfo();
+	const auto maxRounds = gameInfo.getSettings().getInteger(EGameSettings::COMBAT_MAX_ROUNDS);
+	if(maxRounds <= 0 || battle.battleGetRound() < maxRounds)
+		return false;
+
+	logGlobal->warn("Battle reached its round limit of %d rounds", maxRounds);
+
+	const bool canRetreat = battle.battleCanFlee(battle.sideToPlayer(BattleSide::ATTACKER));
+	for(const auto side : {BattleSide::ATTACKER, BattleSide::DEFENDER})
+	{
+		const auto player = battle.sideToPlayer(side);
+		const auto * playerState = gameInfo.tryGetPlayerState(player);
+		if(!playerState || !playerState->isHuman())
+			continue;
+
+		InfoWindow notification;
+		notification.player = player;
+		notification.text.appendTextID(canRetreat ? "vcmi.battle.roundLimit.retreat" : "vcmi.battle.roundLimit.defeat");
+		notification.text.replaceNumber(maxRounds);
+		gameHandler->showInfoDialog(&notification);
+	}
+
+	owner->setBattleResult(battle, canRetreat ? EBattleResult::ESCAPE : EBattleResult::NORMAL, BattleSide::DEFENDER);
+	return true;
 }
 
 const CStack * BattleFlowProcessor::getNextStack(const CBattleInfoCallback & battle)
@@ -287,18 +204,21 @@ const CStack * BattleFlowProcessor::getNextStack(const CBattleInfoCallback & bat
 
 	// regeneration takes place before everything else but only during first turn attempt in each round
 	// also works under blind and similar effects
-	if(stack && stack->alive() && !stack->waiting)
+	if(stack && stack->alive() && !stack->waited())
 	{
 		BattleTriggerEffect bte;
 		bte.battleID = battle.getBattle()->getBattleID();
 		bte.stackID = stack->unitId();
 		bte.effect = BonusType::HP_REGENERATION;
 
-		const int32_t lostHealth = stack->getMaxHealth() - stack->getFirstHPleft();
-		if(stack->hasBonusOfType(BonusType::HP_REGENERATION))
+		// STACK_HEALTH bonus can be reduced after stack was created - e.g. by battle-wide debuff of creature
+		// summoned after battle start. In this case stack health is higher than its current max health,
+		// so lost health has to be clamped to 0 instead of producing negative regeneration value
+		const int32_t lostHealth = static_cast<int32_t>(stack->getMaxHealth()) - stack->getFirstHPleft();
+		if(stack->hasBonusOfType(BonusType::HP_REGENERATION) && lostHealth > 0)
 			bte.val = std::min(lostHealth, stack->valOfBonuses(BonusType::HP_REGENERATION));
 
-		if(bte.val) // anything to heal
+		if(bte.val > 0) // anything to heal
 			gameHandler->sendAndApply(bte);
 	}
 
@@ -319,29 +239,33 @@ void BattleFlowProcessor::activateNextStack(const CBattleInfoCallback & battle)
 
 		const CStack * next = getNextStack(battle);
 
-		if (!next)
+		// No stacks to move - start next round.
+		// Every unit can be unable to act for several rounds in a row, e.g. when both sides are paralyzed
+		// or frozen - keep starting new rounds, as H3 does, until an effect expires and some unit can act
+		while (!next)
 		{
-			// No stacks to move - start next round
+			if(endBattleIfRoundLimitReached(battle))
+				return;
+
 			startNextRound(battle, false);
+
+			// round start triggers (e.g. damage-over-time battle event scripts) may have killed the last
+			// units of a side - end the battle now instead of giving a turn to a surviving stack
+			if (owner->checkBattleStateChanges(battle))
+				return;
+
 			next = getNextStack(battle);
 			if (!next)
-				throw std::runtime_error("Failed to find valid stack to act!");
+				logGlobal->warn("No valid stack to act during round! Skipping to next round!");
 		}
 
-		BattleUnitsChanged removeGhosts;
-		removeGhosts.battleID = battle.getBattle()->getBattleID();
-
-		auto pendingGhosts = battle.battleGetStacksIf([](const CStack * stack){
-			return stack->ghostPending;
-		});
-
-		for(const auto * stack : pendingGhosts)
-			removeGhosts.changedStacks.emplace_back(stack->unitId(), UnitChanges::EOperation::REMOVE);
-
-		if(!removeGhosts.changedStacks.empty())
-			gameHandler->sendAndApply(removeGhosts);
+		removeGhosts(battle);
 
 		gameHandler->turnTimerHandler->onBattleNextStack(battle.getBattle()->getBattleID(), *next);
+
+		// activation removes the bonuses that last until the unit gets its turn, so an automatic action
+		// is chosen from the same state that it is validated and applied in
+		setActiveStack(battle, next, BattleUnitTurnReason::AUTOMATIC_ACTION);
 
 		if (!tryMakeAutomaticAction(battle, next))
 		{
@@ -355,14 +279,11 @@ void BattleFlowProcessor::activateNextStack(const CBattleInfoCallback & battle)
 
 bool BattleFlowProcessor::tryMakeAutomaticAction(const CBattleInfoCallback & battle, const CStack * next)
 {
-	if(tryActivateMoralePenalty(battle, next))
+	if(const auto action = AutomaticActions::chooseAction(battle, *next, *gameHandler->randomizer))
+	{
+		makeAutomaticAction(battle, next, *action);
 		return true;
-
-	if(tryActivateBerserkPenalty(battle, next))
-		return true;
-
-	if(handleForcedCpuControlledUnit(battle, next))
-		return true;
+	}
 
 	stackTurnTrigger(battle, next); //various effects
 
@@ -375,365 +296,13 @@ bool BattleFlowProcessor::tryMakeAutomaticAction(const CBattleInfoCallback & bat
 	return false;
 }
 
-bool BattleFlowProcessor::tryActivateMoralePenalty(const CBattleInfoCallback & battle, const CStack * next)
-{
-	// check for bad morale => freeze
-	int nextStackMorale = next->moraleVal();
-	if(!next->hadMorale && !next->waited() && nextStackMorale < 0)
-	{
-		ObjectInstanceID ownerArmy = battle.getBattle()->getSideArmy(next->unitSide())->id;
-		if (gameHandler->randomizer->rollBadMorale(ownerArmy, -nextStackMorale))
-		{
-			//unit loses its turn - empty freeze action
-			BattleAction ba;
-			ba.actionType = EActionType::BAD_MORALE;
-			ba.side = next->unitSide();
-			ba.stackNumber = next->unitId();
-
-			makeAutomaticAction(battle, next, ba);
-			return true;
-		}
-	}
-	return false;
-}
-
 bool BattleFlowProcessor::tryActivateBerserkPenalty(const CBattleInfoCallback & battle, const CStack * next)
 {
-	if (next->hasBonusOfType(BonusType::ATTACKS_NEAREST_CREATURE)) //while in berserk
-	{
-		ForcedAction forcedAction = battle.getBerserkForcedAction(next);
-		if (forcedAction.type == EActionType::SHOOT)
-		{
-			BattleAction rangeAttack;
-			rangeAttack.actionType = EActionType::SHOOT;
-			rangeAttack.side = next->unitSide();
-			rangeAttack.stackNumber = next->unitId();
-			rangeAttack.aimToUnit(forcedAction.target);
-			makeAutomaticAction(battle, next, rangeAttack);
-		}
-		else if (forcedAction.type == EActionType::WALK_AND_ATTACK)
-		{
-			BattleAction meleeAttack;
-			meleeAttack.actionType = EActionType::WALK_AND_ATTACK;
-			meleeAttack.side = next->unitSide();
-			meleeAttack.stackNumber = next->unitId();
-			meleeAttack.aimToHex(forcedAction.position);
-			meleeAttack.aimToUnit(forcedAction.target);
-			makeAutomaticAction(battle, next, meleeAttack);
-		} else if (forcedAction.type == EActionType::WALK)
-		{
-			BattleAction movement;
-			movement.actionType = EActionType::WALK;
-			movement.stackNumber = next->unitId();
-			movement.aimToHex(forcedAction.position);
-			makeAutomaticAction(battle, next, movement);
-		}
-		else
-		{
-			makeStackDoNothing(battle, next);
-		}
-		return true;
-	}
-	return false;
-}
-
-bool BattleFlowProcessor::handleForcedCpuControlledUnit(const CBattleInfoCallback & battle, const CStack * next)
-{
-	if (tryMakeAutomaticActionOfRangedUnit(battle, next))
-		return true;
-
-	if (tryMakeAutomaticActionOfMeleeUnit(battle, next))
-		return true;
-
-	if (tryMakeAutomaticActionOfCatapult(battle, next))
-		return true;
-
-	if (tryMakeAutomaticActionOfFirstAidTent(battle, next))
-		return true;
-
-	return false;
-}
-
-bool BattleFlowProcessor::tryMakeAutomaticActionOfRangedUnit(const CBattleInfoCallback & battle, const CStack * next) //TODO: optimize readability based on tryMakeAutomaticActionOfMeleeUnit
-{
-	const CGHeroInstance * curOwner = battle.battleGetOwnerHero(next);
-	const CreatureID stackCreatureId = next->unitType()->getId();
-
-	if (next->hasBonusOfType(BonusType::CPU_CONTROLLED) && (battle.battleCanShoot(next) || !next->isMeleeAttacker())
-		&& (!curOwner || !gameHandler->randomizer->rollCombatAbility(curOwner->id, curOwner->valOfBonuses(BonusType::MANUAL_CONTROL, BonusSubtypeID(stackCreatureId)))))
-	{
-		BattleAction attack;
-		attack.actionType = EActionType::SHOOT;
-		attack.side = next->unitSide();
-		attack.stackNumber = next->unitId();
-
-		const TStacks possibleTargets = battle.battleGetStacksIf([&next, &battle](const CStack * s)
-		{
-			return s->unitOwner() != next->unitOwner() && s->isValidTarget() && battle.battleCanShoot(next, s->getPosition());
-		});
-
-		struct TargetInfo
-		{
-			bool insideTheWalls;
-			bool canAttackNextTurn;
-			bool isParalyzed;
-			bool isMachine;
-			double towerAttackValue;
-			const CStack * stack;
-		};
-
-		const auto & getCanAttackNextTurn = [&battle] (const battle::Unit * unit)
-		{
-			if (battle.battleCanShoot(unit))
-				return true;
-
-			auto units = battle.battleAliveUnits();
-			auto availableHexes = battle.battleGetAvailableHexes(unit, true);
-
-			for (const auto * otherUnit : units)
-			{
-				if (battle.battleCanAttackUnit(unit, otherUnit))
-					for (auto position : otherUnit->getHexes())
-					{
-						if (battle.battleCanAttackHex(availableHexes, unit, position))
-							return true;
-					}
-			}
-			return false;
-		};
-
-		std::vector<TargetInfo> targetsInfo;
-
-		for (const CStack * possibleTarget : possibleTargets)
-		{
-			bool isMachine = possibleTarget->unitType()->warMachine != ArtifactID::NONE;
-			bool isParalyzed = possibleTarget->hasBonusOfType(BonusType::NOT_ACTIVE) && !isMachine;
-			const TargetInfo targetInfo =
-			{
-				battle.battleIsInsideWalls(possibleTarget->getPosition()),
-				getCanAttackNextTurn(possibleTarget),
-				isParalyzed,
-				isMachine,
-				calculateTowerAttackValue(battle, next, possibleTarget),
-				possibleTarget
-			};
-			targetsInfo.push_back(targetInfo);
-		}
-
-		const auto & isBetterTarget = [](const TargetInfo & candidate, const TargetInfo & current)
-		{
-			if (candidate.isParalyzed != current.isParalyzed)
-				return candidate.isParalyzed < current.isParalyzed;
-
-			if (candidate.isMachine != current.isMachine)
-				return candidate.isMachine < current.isMachine;
-
-			if (candidate.canAttackNextTurn != current.canAttackNextTurn)
-				return candidate.canAttackNextTurn > current.canAttackNextTurn;
-
-			if (candidate.insideTheWalls != current.insideTheWalls)
-				return candidate.insideTheWalls > current.insideTheWalls;
-
-			return candidate.towerAttackValue > current.towerAttackValue;
-		};
-
-		const TargetInfo * target = nullptr;
-
-		for(const auto & elem : targetsInfo)
-		{
-			if (target == nullptr || isBetterTarget(elem, *target))
-				target = &elem;
-		}
-
-		if(target == nullptr)
-		{
-			makeStackDoNothing(battle, next);
-		}
-		else
-		{
-			attack.aimToUnit(target->stack);
-			makeAutomaticAction(battle, next, attack);
-		}
-		return true;
-	}
-	return false;
-}
-
-bool BattleFlowProcessor::tryMakeAutomaticActionOfMeleeUnit(const CBattleInfoCallback & battle, const CStack * actingStack)
-{
-	struct TargetInfo
-	{
-		bool isMachine = false;
-		bool isParalyzed = false;
-		bool isReachable = false;
-		BattleHex attackableFromHex = BattleHex::INVALID;
-		double attackValue = -1.0;
-		const CStack * stack = nullptr;
-
-		bool isBetterThan(const TargetInfo & other) const
-		{
-			if (isParalyzed != other.isParalyzed) return isParalyzed < other.isParalyzed;
-			if (isMachine != other.isMachine) return isMachine < other.isMachine;
-			if (isReachable != other.isReachable) return isReachable > other.isReachable;
-			return attackValue > other.attackValue;
-		}
-	};
-
-	const CGHeroInstance * curOwner = battle.battleGetOwnerHero(actingStack);
-	const CreatureID stackCreatureId = actingStack->unitType()->getId();
-
-	if (!actingStack->hasBonusOfType(BonusType::CPU_CONTROLLED) || battle.battleCanShoot(actingStack))
+	if (!next->hasBonusOfType(BonusType::ATTACKS_NEAREST_CREATURE))
 		return false;
 
-	if (curOwner && gameHandler->randomizer->rollCombatAbility(curOwner->id, curOwner->valOfBonuses(BonusType::MANUAL_CONTROL, BonusSubtypeID(stackCreatureId))))
-		return false;
-
-	ReachabilityInfo reachabilityCache = battle.getReachability(actingStack);
-
-	const TStacks possibleTargets = battle.battleGetStacksIf([&actingStack, &battle](const CStack * s)
-	{
-		return s->unitOwner() != actingStack->unitOwner() && s->isValidTarget()
-		&& (!battle.isEnemyUnitWithinSpecifiedRange(actingStack->position, s, actingStack->getMovementRange())
-		|| (battle.isEnemyUnitWithinSpecifiedRange(actingStack->position, s, actingStack->getMovementRange()) && !s->getAttackableHexes(actingStack).empty()));
-	});
-
-	TargetInfo bestTarget;
-
-	for (const CStack * possibleTarget : possibleTargets)
-	{
-		bool isMachine = possibleTarget->unitType()->warMachine != ArtifactID::NONE;
-		bool isParalyzed = possibleTarget->hasBonusOfType(BonusType::NOT_ACTIVE) && !isMachine;
-
-		BattleHexArray attackableHexes;
-		const auto availableHexes = battle.battleGetAvailableHexes(reachabilityCache, actingStack, true);
-
-		for(const BattleHex & targetHex : possibleTarget->getHexes())
-		{
-			for(int direction = 0; direction < 8; ++direction)
-			{
-				auto directionEnum = static_cast<BattleHex::EDir>(direction);
-				if(!battle.battleCanAttackHex(availableHexes, actingStack, targetHex, directionEnum))
-					continue;
-
-				BattleHex attackFromHex = battle.fromWhichHexAttack(actingStack, targetHex, directionEnum);
-				if(availableHexes.contains(attackFromHex))
-					attackableHexes.insert(attackFromHex);
-			}
-		}
-
-		bool isReachable = !attackableHexes.empty();
-		if(!isReachable)
-			continue;
-
-		BattleHex closestTargetAdjacentHex = boost::min_element(attackableHexes, [&reachabilityCache](const BattleHex & lhs, const BattleHex & rhs)
-		{
-			return reachabilityCache.distances[lhs.toInt()] < reachabilityCache.distances[rhs.toInt()];
-		})[0];
-
-		TargetInfo currentTarget =
-		{
-			isMachine,
-			isParalyzed,
-			isReachable,
-			closestTargetAdjacentHex,
-			calculateTowerAttackValue(battle, actingStack, possibleTarget),
-			possibleTarget
-		};
-
-		if (!bestTarget.stack || currentTarget.isBetterThan(bestTarget))
-			bestTarget = currentTarget;
-	}
-
-	if(!bestTarget.stack)
-	{
-		makeStackDoNothing(battle, actingStack);
-	}
-	else
-	{
-		if(bestTarget.isReachable)
-		{
-			BattleAction meleeAttack = BattleAction::makeMeleeAttack(actingStack, bestTarget.stack, bestTarget.attackableFromHex);
-			makeAutomaticAction(battle, actingStack, meleeAttack);
-		}
-		else if(actingStack->getMovementRange() > 0)
-		{
-			BattleHex intermediaryHex = battle.getClosestHexToTargetInRange(reachabilityCache, *actingStack, bestTarget.attackableFromHex);
-			if(intermediaryHex == BattleHex::INVALID)
-			{
-				makeStackDoNothing(battle, actingStack);
-			}
-
-			BattleAction moveAction = BattleAction::makeMove(actingStack, intermediaryHex);
-			makeAutomaticAction(battle, actingStack, moveAction);
-		}
-		else
-		{
-			makeStackDoNothing(battle, actingStack);
-		}
-	}
-
+	makeAutomaticAction(battle, next, AutomaticActions::chooseBerserkAction(battle, *next));
 	return true;
-}
-
-bool BattleFlowProcessor::tryMakeAutomaticActionOfCatapult(const CBattleInfoCallback & battle, const CStack * next)
-{
-	const CGHeroInstance * curOwner = battle.battleGetOwnerHero(next);
-	if (next->unitType()->getId() == CreatureID::CATAPULT)
-	{
-		const auto & attackableBattleHexes = battle.getAttackableWallParts();
-
-		if (attackableBattleHexes.empty())
-		{
-			makeStackDoNothing(battle, next);
-			return true;
-		}
-
-		if (!curOwner || !gameHandler->randomizer->rollCombatAbility(curOwner->id, curOwner->valOfBonuses(BonusType::MANUAL_CONTROL, BonusSubtypeID(CreatureID(CreatureID::CATAPULT)))))
-		{
-			BattleAction attack;
-			attack.actionType = EActionType::CATAPULT;
-			attack.side = next->unitSide();
-			attack.stackNumber = next->unitId();
-
-			makeAutomaticAction(battle, next, attack);
-			return true;
-		}
-	}
-	return false;
-}
-
-bool BattleFlowProcessor::tryMakeAutomaticActionOfFirstAidTent(const CBattleInfoCallback & battle, const CStack * next)
-{
-	const CGHeroInstance * curOwner = battle.battleGetOwnerHero(next);
-	if (next->unitType()->getId() == CreatureID::FIRST_AID_TENT)
-	{
-		TStacks possibleStacks = battle.battleGetStacksIf([&next](const CStack * s)
-		{
-			return s->unitOwner() == next->unitOwner() && s->canBeHealed();
-		});
-
-		if (possibleStacks.empty())
-		{
-			makeStackDoNothing(battle, next);
-			return true;
-		}
-
-		if (!curOwner || !gameHandler->randomizer->rollCombatAbility(curOwner->id, curOwner->valOfBonuses(BonusType::MANUAL_CONTROL, BonusSubtypeID(CreatureID(CreatureID::FIRST_AID_TENT)))))
-		{
-			RandomGeneratorUtil::randomShuffle(possibleStacks, gameHandler->getRandomGenerator());
-			const CStack * toBeHealed = possibleStacks.front();
-
-			BattleAction heal;
-			heal.actionType = EActionType::STACK_HEAL;
-			heal.aimToUnit(toBeHealed);
-			heal.side = next->unitSide();
-			heal.stackNumber = next->unitId();
-
-			makeAutomaticAction(battle, next, heal);
-			return true;
-		}
-	}
-	return false;
 }
 
 bool BattleFlowProcessor::rollGoodMorale(const CBattleInfoCallback & battle, const CStack * next)
@@ -741,7 +310,7 @@ bool BattleFlowProcessor::rollGoodMorale(const CBattleInfoCallback & battle, con
 	//check for good morale
 	auto nextStackMorale = next->moraleVal();
 	if(    !next->hadMorale
-		&& !next->defending
+		&& !next->defended()
 		&& !next->waited()
 		&& !next->fear
 		&& next->alive()
@@ -764,16 +333,10 @@ bool BattleFlowProcessor::rollGoodMorale(const CBattleInfoCallback & battle, con
 	return false;
 }
 
-void BattleFlowProcessor::onActionMade(const CBattleInfoCallback & battle, const BattleAction &ba)
+void BattleFlowProcessor::onActionMade(const CBattleInfoCallback & battle, const BattleAction &ba, bool valid)
 {
 	const auto * actedStack = battle.battleGetStackByID(ba.stackNumber, false);
 	const auto * activeStack = battle.battleActiveUnit();
-	if (ba.actionType == EActionType::END_TACTIC_PHASE)
-	{
-		onTacticsEnded(battle);
-		return;
-	}
-
 
 	//we're after action, all results applied
 
@@ -781,18 +344,21 @@ void BattleFlowProcessor::onActionMade(const CBattleInfoCallback & battle, const
 	if(owner->checkBattleStateChanges(battle))
 		return;
 
+	removeBrokenBindings(battle);
+	// the acting unit may keep its turn, e.g. after a hero spell, but corpses that leave no remains must go now
+	removeGhosts(battle);
+
 	// tactics - next stack will be selected by player
 	if(battle.battleGetTacticDist() != 0)
 		return;
 
 	// creature will not skip the turn after casting a spell if spell uses canCastWithoutSkip
-	if(ba.actionType == EActionType::MONSTER_SPELL)
+	if(valid && ba.actionType == BattleActionID::UNIT_SPELL)
 	{
 		assert(activeStack != nullptr);
 		assert(actedStack != nullptr);
 
-		// NOTE: in case of random spellcaster, (e.g. Master Genie) spell has been selected by server and was not present in action received from player
-		if(actedStack->castSpellThisTurn && ba.spell.hasValue() && ba.spell.toSpell()->canCastWithoutSkip())
+		if(ba.spell.toSpell()->canCastWithoutSkip())
 		{
 			setActiveStack(battle, actedStack, BattleUnitTurnReason::UNIT_SPELLCAST);
 			return;
@@ -833,64 +399,76 @@ void BattleFlowProcessor::onActionMade(const CBattleInfoCallback & battle, const
 
 void BattleFlowProcessor::makeStackDoNothing(const CBattleInfoCallback & battle, const CStack * next)
 {
-	BattleAction doNothing;
-	doNothing.actionType = EActionType::NO_ACTION;
-	doNothing.side = next->unitSide();
-	doNothing.stackNumber = next->unitId();
-
-	makeAutomaticAction(battle, next, doNothing);
+	makeAutomaticAction(battle, next, BattleAction::makeSkipTurn(next));
 }
 
 bool BattleFlowProcessor::makeAutomaticAction(const CBattleInfoCallback & battle, const CStack *stack, const BattleAction &ba)
 {
-	BattleSetActiveStack bsa;
-	bsa.battleID = battle.getBattle()->getBattleID();
-	bsa.stack = stack->unitId();
-	bsa.reason = BattleUnitTurnReason::AUTOMATIC_ACTION;
-	gameHandler->sendAndApply(bsa);
-
-	bool ret = owner->makeAutomaticBattleAction(battle, ba);
-	return ret;
-}
-
-void BattleFlowProcessor::stackEnchantedTrigger(const CBattleInfoCallback & battle, const CStack * st)
-{
-	auto bl = *(st->getBonusesOfType(BonusType::ENCHANTED));
-	for(const auto & b : bl)
-	{
-		if (!b->subtype.as<SpellID>().hasValue())
-			continue;
-
-		const CSpell * sp = b->subtype.as<SpellID>().toSpell();
-		const int32_t val = bl.valOfBonuses(Selector::typeSubtype(b->type, b->subtype));
-		const int32_t level = ((val > 3) ? (val - 3) : val);
-
-		spells::BattleCast battleCast(&battle, st, spells::Mode::PASSIVE, sp);
-		//this makes effect accumulate for at most 50 turns by default, but effect may be permanent and last till the end of battle
-		battleCast.setEffectDuration(50);
-		battleCast.setSpellLevel(level);
-		spells::Target target;
-
-		if(val > 3)
-		{
-			for(const auto * s : battle.battleGetAllStacks())
-				if(battle.battleMatchOwner(st, s, true) && s->isValidTarget()) //all allied
-					target.emplace_back(s);
-		}
-		else
-		{
-			target.emplace_back(st);
-		}
-		battleCast.applyEffects(gameHandler->spellcastEnvironment(), target, false, true);
-	}
+	assert(battle.battleActiveUnit() == stack);
+	return owner->makeAutomaticBattleAction(battle, ba);
 }
 
 void BattleFlowProcessor::removeObstacle(const CBattleInfoCallback & battle, const CObstacleInstance & obstacle)
 {
 	BattleObstaclesChanged obsRem;
 	obsRem.battleID = battle.getBattle()->getBattleID();
-	obsRem.changes.emplace_back(obstacle.uniqueID, ObstacleChanges::EOperation::REMOVE);
+	obsRem.change = ObstacleChanges(obstacle.uniqueID, ObstacleChanges::EOperation::REMOVE);
 	gameHandler->sendAndApply(obsRem);
+}
+
+void BattleFlowProcessor::tryUnbindStack(const CBattleInfoCallback & battle, const CStack * st)
+{
+	if (!st->alive() || !st->hasBonusOfType(BonusType::BIND_EFFECT))
+		return;
+
+	bool unbind = true;
+	BonusList bl = *(st->getBonusesOfType(BonusType::BIND_EFFECT));
+	auto adjacent = battle.battleAdjacentUnits(st);
+
+	for (const auto & b : bl)
+	{
+		if(b->parameters)
+		{
+			const CStack * stack = battle.battleGetStackByID(b->parameters->toNumber()); //binding stack must be alive and adjacent
+			if(stack && vstd::contains(adjacent, stack)) //binding stack is still present
+				unbind = false;
+		}
+		else
+		{
+			unbind = false;
+		}
+	}
+	if (unbind)
+	{
+		BattleSetStackProperty ssp;
+		ssp.battleID = battle.getBattle()->getBattleID();
+		ssp.which = BattleSetStackProperty::UNBIND;
+		ssp.stackID = st->unitId();
+		gameHandler->sendAndApply(ssp);
+	}
+}
+
+void BattleFlowProcessor::removeGhosts(const CBattleInfoCallback & battle)
+{
+	BattleUnitsChanged removeGhosts;
+	removeGhosts.battleID = battle.getBattle()->getBattleID();
+
+	auto pendingGhosts = battle.battleGetStacksIf([](const CStack * stack){
+		return stack->ghostPending;
+	});
+
+	for(const auto * stack : pendingGhosts)
+		removeGhosts.changedStacks.emplace_back(stack->unitId(), UnitChanges::EOperation::REMOVE);
+
+	if(!removeGhosts.changedStacks.empty())
+		gameHandler->sendAndApply(removeGhosts);
+}
+
+void BattleFlowProcessor::removeBrokenBindings(const CBattleInfoCallback & battle)
+{
+	// binding unit could have been killed or moved away during last action
+	for (const CStack * stack : battle.battleGetAllStacks())
+		tryUnbindStack(battle, stack);
 }
 
 void BattleFlowProcessor::stackTurnTrigger(const CBattleInfoCallback & battle, const CStack *st)
@@ -903,37 +481,9 @@ void BattleFlowProcessor::stackTurnTrigger(const CBattleInfoCallback & battle, c
 	bte.additionalInfo = 0;
 	if (st->alive())
 	{
-		//unbind
-		if (st->hasBonusOfType(BonusType::BIND_EFFECT))
-		{
-			bool unbind = true;
-			BonusList bl = *(st->getBonusesOfType(BonusType::BIND_EFFECT));
-			auto adjacent = battle.battleAdjacentUnits(st);
+		tryUnbindStack(battle, st);
 
-			for (const auto & b : bl)
-			{
-				if(b->parameters)
-				{
-					const CStack * stack = battle.battleGetStackByID(b->parameters->toNumber()); //binding stack must be alive and adjacent
-					if(stack && vstd::contains(adjacent, stack)) //binding stack is still present
-						unbind = false;
-				}
-				else
-				{
-					unbind = false;
-				}
-			}
-			if (unbind)
-			{
-				BattleSetStackProperty ssp;
-				ssp.battleID = battle.getBattle()->getBattleID();
-				ssp.which = BattleSetStackProperty::UNBIND;
-				ssp.stackID = st->unitId();
-				gameHandler->sendAndApply(ssp);
-			}
-		}
-
-		if (st->hasBonusOfType(BonusType::POISON))
+		if (st->hasBonusOfType(BonusType::POISON) && !st->waited())
 		{
 			std::shared_ptr<const Bonus> b = st->getFirstBonus(Selector::source(BonusSource::SPELL_EFFECT, BonusSourceID(SpellID(SpellID::POISON))).And(Selector::type()(BonusType::STACK_HEALTH)));
 			if (b) //TODO: what if not?...
@@ -948,7 +498,8 @@ void BattleFlowProcessor::stackTurnTrigger(const CBattleInfoCallback & battle, c
 		}
 		if(st->hasBonusOfType(BonusType::MANA_DRAIN) && !st->drainedMana)
 		{
-			const CGHeroInstance * opponentHero = battle.battleGetFightingHero(battle.otherSide(st->unitSide()));
+			// a hypnotized wraith drains the opponent of the player controlling it
+			const CGHeroInstance * opponentHero = battle.battleGetFightingHero(battle.otherSide(battle.playerToSide(battle.battleGetOwner(st))));
 			if(opponentHero)
 			{
 				ui32 manaDrained = st->valOfBonuses(BonusType::MANA_DRAIN);
@@ -979,13 +530,23 @@ void BattleFlowProcessor::stackTurnTrigger(const CBattleInfoCallback & battle, c
 			return b->subtype.as<SpellID>() == SpellID::NONE;
 		});
 
-		BattleSide side = battle.playerToSide(st->unitOwner());
+		// a hypnotized enchanter does not wait for the cooldown of its owner
+		BattleSide side = st->controllingSide();
 		if(st->canCast())
 		{
 			bool cast = false;
 			while(!bl.empty() && !cast)
 			{
-				auto bonus = *RandomGeneratorUtil::nextItem(bl, gameHandler->getRandomGenerator());
+				// H3: spell is selected randomly using weights, among spells that can be cast
+				std::vector<int> weights;
+				for(const auto & candidate : bl)
+					weights.push_back(enchanterParameters(*candidate).weight);
+
+				int64_t selectedIndex = RandomGeneratorUtil::nextItemWeighted(weights, gameHandler->getRandomGenerator());
+				if(selectedIndex < 0)
+					break;
+
+				auto bonus = bl[selectedIndex];
 				auto spellID = bonus->subtype.as<SpellID>();
 				const CSpell * spell = SpellID(spellID).toSpell();
 				bl.remove_if([&bonus](const Bonus * b)
@@ -993,18 +554,18 @@ void BattleFlowProcessor::stackTurnTrigger(const CBattleInfoCallback & battle, c
 					return b == bonus.get();
 				});
 
-				if (battle.battleGetEnchanterCounter(side) != 0 && bonus->parameters && bonus->parameters->toNumber() != 0)
+				if (battle.battleGetEnchanterCounter(side) != 0 && enchanterParameters(*bonus).cooldown != 0)
 					continue; // cooldown
 
 				spells::BattleCast parameters(&battle, st, spells::Mode::ENCHANTER, spell);
 				parameters.setSpellLevel(bonus->val);
 
 				//todo: recheck effect level
-				if(parameters.castIfPossible(gameHandler->spellcastEnvironment(), spells::Target(1, parameters.massive ? spells::Destination() : spells::Destination(st))))
+				if(parameters.castIfPossible(gameHandler->spellcastEnvironment(), spells::Target(1, parameters.forceMassive ? spells::Destination() : spells::Destination(st))))
 				{
 					cast = true;
 
-					int cooldown = bonus->parameters ? bonus->parameters->toNumber() : 0;
+					int cooldown = enchanterParameters(*bonus).cooldown;
 					if (cooldown != 0)
 					{
 						BattleSetStackProperty ssp;
@@ -1032,19 +593,3 @@ void BattleFlowProcessor::setActiveStack(const CBattleInfoCallback & battle, con
 	gameHandler->sendAndApply(sas);
 }
 
-double BattleFlowProcessor::calculateTowerAttackValue(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * target) const
-{
-	double unitValue = target->unitType()->getAIValue();
-	double singleHpValue = unitValue / static_cast<double>(target->getMaxHealth());
-	double fullHp = static_cast<double>(target->getTotalHealth());
-
-	int distance = BattleHex::getDistance(attacker->getPosition(), target->getPosition());
-	BattleAttackInfo attackInfo(attacker, target, distance, attacker->isShooter());
-	DamageEstimation estimation = battle.calculateDmgRange(attackInfo);
-
-	double avgDmg = (static_cast<double>(estimation.damage.max) + static_cast<double>(estimation.damage.min)) / 2.0;
-	double realAvgDmg = std::min(fullHp, avgDmg);
-	double avgUnitKilled = (static_cast<double>(estimation.kills.max) + static_cast<double>(estimation.kills.min)) / 2.0;
-
-	return (realAvgDmg * singleHpValue) + (avgUnitKilled * unitValue);
-}

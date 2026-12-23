@@ -8,7 +8,6 @@
  *
  */
 #include "StdInc.h"
-#include "CConfigHandler.h"
 #include "CObjectClassesHandler.h"
 
 #include "../filesystem/Filesystem.h"
@@ -20,20 +19,22 @@
 #include "../IGameSettings.h"
 #include "../CSoundBase.h"
 
-#include "../mapObjectConstructors/CRewardableConstructor.h"
-#include "../mapObjectConstructors/CommonConstructors.h"
-#include "../mapObjectConstructors/DwellingInstanceConstructor.h"
-#include "../mapObjectConstructors/FlaggableInstanceConstructor.h"
-#include "../mapObjectConstructors/HillFortInstanceConstructor.h"
-#include "../mapObjectConstructors/MarketInstanceConstructor.h"
-#include "../mapObjectConstructors/ShipyardInstanceConstructor.h"
+#include "CRewardableConstructor.h"
+#include "CommonConstructors.h"
+#include "DwellingInstanceConstructor.h"
+#include "FlaggableInstanceConstructor.h"
+#include "HillFortInstanceConstructor.h"
+#include "KeyGuardInstanceConstructor.h"
+#include "MarketInstanceConstructor.h"
+#include "QuestGuardInstanceConstructor.h"
+#include "ShipyardInstanceConstructor.h"
 
 #include "../mapObjects/CGCreature.h"
 #include "../mapObjects/CGHeroInstance.h"
 #include "../mapObjects/CGMarket.h"
 #include "../mapObjects/CGPandoraBox.h"
 #include "../mapObjects/CGTownInstance.h"
-#include "../mapObjects/CQuest.h"
+#include "../mapObjects/Quest.h"
 #include "../mapObjects/FlaggableMapObject.h"
 #include "../mapObjects/MiscObjects.h"
 #include "../mapObjects/ObjectTemplate.h"
@@ -41,13 +42,10 @@
 
 #include "../modding/IdentifierStorage.h"
 #include "../modding/CModHandler.h"
+#include "../modding/LibraryLoadContext.h"
 #include "../modding/ModScope.h"
 #include "../texts/CGeneralTextHandler.h"
 #include "../texts/CLegacyConfigParser.h"
-
-#include <vstd/StringUtils.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 CObjectClassesHandler::CObjectClassesHandler()
 {
@@ -81,19 +79,20 @@ CObjectClassesHandler::CObjectClassesHandler()
 
 	SET_HANDLER("generic", CGObjectInstance);
 	SET_HANDLER("artifact", CGArtifact);
-	SET_HANDLER("borderGate", CGBorderGate);
-	SET_HANDLER("borderGuard", CGBorderGuard);
+	SET_HANDLER_CLASS("borderGate", KeyGuardInstanceConstructor<QuestGate>);
+	SET_HANDLER_CLASS("borderGuard", KeyGuardInstanceConstructor<QuestGuard>);
 	SET_HANDLER("denOfThieves", CGDenOfthieves);
 	SET_HANDLER("event", CGEvent);
 	SET_HANDLER("garrison", CGGarrison);
 	SET_HANDLER("heroPlaceholder", CGHeroPlaceholder);
-	SET_HANDLER("keymaster", CGKeymasterTent);
+	SET_HANDLER("keymaster", KeymasterTent);
 	SET_HANDLER("magi", CGMagi);
 	SET_HANDLER("obelisk", CGObelisk);
 	SET_HANDLER("pandora", CGPandoraBox);
 	SET_HANDLER("prison", CGHeroInstance);
-	SET_HANDLER("questGuard", CGQuestGuard);
-	SET_HANDLER("seerHut", CGSeerHut);
+	SET_HANDLER_CLASS("questGuard", QuestGuardInstanceConstructor);
+	SET_HANDLER("questGate", QuestGate);
+	SET_HANDLER("seerHut", SeerHut);
 	SET_HANDLER("sign", CGSignBottle);
 	SET_HANDLER("siren", CGSirens);
 	SET_HANDLER("monolith", CGMonolith);
@@ -107,11 +106,11 @@ CObjectClassesHandler::CObjectClassesHandler()
 
 CObjectClassesHandler::~CObjectClassesHandler() = default;
 
-std::vector<JsonNode> CObjectClassesHandler::loadLegacyData()
+std::vector<JsonNode> CObjectClassesHandler::loadLegacyData(LibraryLoadContext & context)
 {
-	size_t dataSize = LIBRARY->engineSettings()->getInteger(EGameSettings::TEXTS_OBJECT);
+	size_t dataSize = context.lib.engineSettings()->getInteger(EGameSettings::TEXTS_OBJECT);
 
-	CLegacyConfigParser parser(TextPath::builtin("Data/Objects.txt"));
+	CLegacyConfigParser parser(TextPath::builtin("Data/Objects.txt"), *context.lib.modh, CLegacyConfigParser::EFormat::TEXT);
 	auto totalNumber = static_cast<size_t>(parser.readNumber()); // first line contains number of objects to read and nothing else
 	parser.endLine();
 
@@ -119,7 +118,7 @@ std::vector<JsonNode> CObjectClassesHandler::loadLegacyData()
 	{
 		auto tmpl = std::make_shared<ObjectTemplate>();
 
-		tmpl->readTxt(parser);
+		tmpl->readTxt(parser, context.filesystem);
 		parser.endLine();
 
 		std::pair key(tmpl->id, tmpl->subid);
@@ -131,7 +130,7 @@ std::vector<JsonNode> CObjectClassesHandler::loadLegacyData()
 	std::vector<JsonNode> ret(dataSize);// create storage for 256 objects
 	assert(dataSize == 256);
 
-	CLegacyConfigParser namesParser(TextPath::builtin("Data/ObjNames.txt"));
+	CLegacyConfigParser namesParser(TextPath::builtin("Data/ObjNames.txt"), *context.lib.modh, CLegacyConfigParser::EFormat::TEXT);
 	for (size_t i=0; i<256; i++)
 	{
 		ret[i]["name"].String() = namesParser.readString();
@@ -141,7 +140,7 @@ std::vector<JsonNode> CObjectClassesHandler::loadLegacyData()
 	JsonNode cregen1;
 	JsonNode cregen4;
 
-	CLegacyConfigParser cregen1Parser(TextPath::builtin("data/crgen1"));
+	CLegacyConfigParser cregen1Parser(TextPath::builtin("data/crgen1"), *context.lib.modh, CLegacyConfigParser::EFormat::TEXT);
 	do
 	{
 		JsonNode subObject;
@@ -150,7 +149,7 @@ std::vector<JsonNode> CObjectClassesHandler::loadLegacyData()
 	}
 	while(cregen1Parser.endLine());
 
-	CLegacyConfigParser cregen4Parser(TextPath::builtin("data/crgen4"));
+	CLegacyConfigParser cregen4Parser(TextPath::builtin("data/crgen4"), *context.lib.modh, CLegacyConfigParser::EFormat::TEXT);
 	do
 	{
 		JsonNode subObject;
@@ -168,19 +167,19 @@ std::vector<JsonNode> CObjectClassesHandler::loadLegacyData()
 	return ret;
 }
 
-void CObjectClassesHandler::loadSubObject(const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * baseObject)
+void CObjectClassesHandler::loadSubObject(LibraryLoadContext & context, const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * baseObject)
 {
-	auto subObject = loadSubObjectFromJson(scope, identifier, entry, baseObject, baseObject->objectTypeHandlers.size());
+	auto subObject = loadSubObjectFromJson(context, scope, identifier, entry, baseObject, baseObject->objectTypeHandlers.size());
 
 	assert(subObject);
 	baseObject->objectTypeHandlers.push_back(subObject);
 
-	registerObject(scope, baseObject->getJsonKey(), subObject->getSubTypeName(), entry, subObject->subtype);
+	registerObject(context, scope, baseObject->getJsonKey(), subObject->getSubTypeName(), entry, subObject->subtype);
 }
 
-void CObjectClassesHandler::loadSubObject(const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * baseObject, size_t index)
+void CObjectClassesHandler::loadSubObject(LibraryLoadContext & context, const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * baseObject, size_t index)
 {
-	auto subObject = loadSubObjectFromJson(scope, identifier, entry, baseObject, index);
+	auto subObject = loadSubObjectFromJson(context, scope, identifier, entry, baseObject, index);
 
 	assert(subObject);
 	if (baseObject->objectTypeHandlers.at(index) != nullptr)
@@ -188,14 +187,14 @@ void CObjectClassesHandler::loadSubObject(const std::string & scope, const std::
 
 	baseObject->objectTypeHandlers.at(index) = subObject;
 
-	registerObject(scope, baseObject->getJsonKey(), subObject->getSubTypeName(), entry, subObject->subtype);
+	registerObject(context, scope, baseObject->getJsonKey(), subObject->getSubTypeName(), entry, subObject->subtype);
 }
 
-TObjectTypeHandler CObjectClassesHandler::loadSubObjectFromJson(const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * baseObject, size_t index)
+TObjectTypeHandler CObjectClassesHandler::loadSubObjectFromJson(LibraryLoadContext & context, const std::string & scope, const std::string & identifier, const JsonNode & entry, ObjectClass * baseObject, size_t index)
 {
 	assert(!scope.empty());
 
-	if (settings["mods"]["validation"].String() != "off")
+	if (context.validation != EContentValidation::OFF)
 	{
 		size_t separator = identifier.find(':');
 
@@ -224,7 +223,7 @@ TObjectTypeHandler CObjectClassesHandler::loadSubObjectFromJson(const std::strin
 
 	createdObject->type = baseObject->id;
 	createdObject->subtype = index;
-	createdObject->init(entry);
+	createdObject->init(context, entry);
 
 	bool staticObject = createdObject->isStaticObject();
 	if (staticObject)
@@ -232,7 +231,7 @@ TObjectTypeHandler CObjectClassesHandler::loadSubObjectFromJson(const std::strin
 		for (auto & templ : createdObject->getTemplates())
 		{
 			// Register templates for new objects from mods
-			LIBRARY->biomeHandler->addTemplate(scope, templ->stringID, templ);
+			context.lib.biomeHandler->addTemplate(context, scope, templ->stringID, templ);
 		}
 	}
 
@@ -243,10 +242,10 @@ TObjectTypeHandler CObjectClassesHandler::loadSubObjectFromJson(const std::strin
 		{
 			// Register legacy templates as "core"
 			// FIXME: Why does it clear stringID?
-			LIBRARY->biomeHandler->addTemplate("core", templ.second->stringID, templ.second);
+			context.lib.biomeHandler->addTemplate(context, "core", templ.second->stringID, templ.second);
 		}
 
-		createdObject->addTemplate(templ.second);
+		createdObject->addTemplate(context, templ.second);
 
 	}
 	legacyTemplates.erase(range.first, range.second);
@@ -274,7 +273,7 @@ std::string ObjectClass::getNameTranslated() const
 	return LIBRARY->generaltexth->translate(getNameTextID());
 }
 
-std::unique_ptr<ObjectClass> CObjectClassesHandler::loadFromJson(const std::string & scope, const JsonNode & json, const std::string & name, size_t index)
+std::unique_ptr<ObjectClass> CObjectClassesHandler::loadFromJson(LibraryLoadContext & context, const std::string & scope, const JsonNode & json, const std::string & name, size_t index)
 {
 	auto newObject = std::make_unique<ObjectClass>();
 
@@ -284,7 +283,7 @@ std::unique_ptr<ObjectClass> CObjectClassesHandler::loadFromJson(const std::stri
 	newObject->base = json["base"];
 	newObject->id = index;
 
-	LIBRARY->generaltexth->registerString(scope, newObject->getNameTextID(), json["name"]);
+	context.lib.generaltexth->registerString(scope, newObject->getNameTextID(), json["name"]);
 
 	newObject->objectTypeHandlers.resize(json["lastReservedIndex"].Float() + 1);
 
@@ -297,40 +296,42 @@ std::unique_ptr<ObjectClass> CObjectClassesHandler::loadFromJson(const std::stri
 			if ( subMeta == "core")
 			{
 				size_t subIndex = subData.second["index"].Integer();
-				loadSubObject(subData.second.getModScope(), subData.first, subData.second, newObject.get(), subIndex);
+				loadSubObject(context, subData.second.getModScope(), subData.first, subData.second, newObject.get(), subIndex);
 			}
 			else
 			{
 				logMod->error("Object %s:%s.%s - attempt to load object with preset index! This option is reserved for built-in mod", subMeta, name, subData.first );
-				loadSubObject(subData.second.getModScope(), subData.first, subData.second, newObject.get());
+				loadSubObject(context, subData.second.getModScope(), subData.first, subData.second, newObject.get());
 			}
 		}
 		else
-			loadSubObject(subData.second.getModScope(), subData.first, subData.second, newObject.get());
+			loadSubObject(context, subData.second.getModScope(), subData.first, subData.second, newObject.get());
 	}
 
-	if (newObject->id == MapObjectID::MONOLITH_TWO_WAY)
-		generateExtraMonolithsForRMG(newObject.get());
+	if (newObject->id == MapObjectID::MONOLITH_TWO_WAY
+		|| newObject->id == MapObjectID::MONOLITH_ONE_WAY_ENTRANCE
+		|| newObject->id == MapObjectID::MONOLITH_ONE_WAY_EXIT)
+		generateExtraMonolithsForRMG(context, newObject.get());
 
 	return newObject;
 }
 
-void CObjectClassesHandler::loadObject(std::string scope, std::string name, const JsonNode & data)
+void CObjectClassesHandler::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data)
 {
-	mapObjectTypes.push_back(loadFromJson(scope, data, name, mapObjectTypes.size()));
+	mapObjectTypes.push_back(loadFromJson(context, scope, data, name, mapObjectTypes.size()));
 
-	LIBRARY->identifiersHandler->registerObject(scope, "object", name, mapObjectTypes.back()->id);
+	context.lib.identifiersHandler->registerObject(scope, "object", name, mapObjectTypes.back()->id);
 }
 
-void CObjectClassesHandler::loadObject(std::string scope, std::string name, const JsonNode & data, size_t index)
+void CObjectClassesHandler::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, size_t index)
 {
 	assert(mapObjectTypes.at(index) == nullptr); // ensure that this id was not loaded before
 
-	mapObjectTypes.at(index) = loadFromJson(scope, data, name, index);
-	LIBRARY->identifiersHandler->registerObject(scope, "object", name, mapObjectTypes.at(index)->id);
+	mapObjectTypes.at(index) = loadFromJson(context, scope, data, name, index);
+	context.lib.identifiersHandler->registerObject(scope, "object", name, mapObjectTypes.at(index)->id);
 }
 
-void CObjectClassesHandler::loadSubObject(const std::string & identifier, JsonNode config, MapObjectID ID, MapObjectSubID subID)
+void CObjectClassesHandler::loadSubObject(LibraryLoadContext & context, const std::string & identifier, JsonNode config, MapObjectID ID, MapObjectSubID subID)
 {
 	config.setType(JsonNode::JsonType::DATA_STRUCT); // ensure that input is not NULL
 
@@ -345,10 +346,10 @@ void CObjectClassesHandler::loadSubObject(const std::string & identifier, JsonNo
 	for (auto & templ : config["templates"].Struct())
 		JsonUtils::inherit(templ.second, config["base"]);
 
-	if (settings["mods"]["validation"].String() != "off")
-		JsonUtils::validate(config, "vcmi:objectType", identifier);
+	if (context.validation != EContentValidation::OFF)
+		context.validator.validate(config, "vcmi:objectType", identifier);
 
-	loadSubObject(config.getModScope(), identifier, config, mapObjectTypes.at(ID.getNum()).get(), subID.getNum());
+	loadSubObject(context, config.getModScope(), identifier, config, mapObjectTypes.at(ID.getNum()).get(), subID.getNum());
 }
 
 void CObjectClassesHandler::removeSubObject(MapObjectID ID, MapObjectSubID subID)
@@ -357,20 +358,20 @@ void CObjectClassesHandler::removeSubObject(MapObjectID ID, MapObjectSubID subID
 	mapObjectTypes.at(ID.getNum())->objectTypeHandlers.at(subID.getNum()) = nullptr;
 }
 
-TObjectTypeHandler CObjectClassesHandler::getHandlerFor(MapObjectID type, MapObjectSubID subtype) const
+AObjectTypeHandler & CObjectClassesHandler::getHandlerFor(MapObjectID type, MapObjectSubID subtype) const
 {
 	try
 	{
 		if (mapObjectTypes.at(type.getNum()) == nullptr)
-			return mapObjectTypes.front()->objectTypeHandlers.front();
+			return *mapObjectTypes.front()->objectTypeHandlers.front();
 
 		auto subID = subtype.getNum();
 		if (type == Obj::PRISON || type == Obj::HERO_PLACEHOLDER || type == Obj::SPELL_SCROLL)
 			subID = 0;
-		auto result = mapObjectTypes.at(type.getNum())->objectTypeHandlers.at(subID);
+		const auto & result = mapObjectTypes.at(type.getNum())->objectTypeHandlers.at(subID);
 
 		if (result != nullptr)
-			return result;
+			return *result;
 	}
 	catch (std::out_of_range & e)
 	{
@@ -382,16 +383,16 @@ TObjectTypeHandler CObjectClassesHandler::getHandlerFor(MapObjectID type, MapObj
 	throw std::out_of_range(errorString);
 }
 
-TObjectTypeHandler CObjectClassesHandler::getHandlerFor(const std::string & scope, const std::string & type, const std::string & subtype) const
+AObjectTypeHandler & CObjectClassesHandler::getHandlerFor(const CIdentifierStorage & identifiers, const std::string & scope, const std::string & type, const std::string & subtype) const
 {
-	std::optional<si32> id = LIBRARY->identifiers()->getIdentifier(scope, "object", type);
+	std::optional<si32> id = identifiers.getIdentifier(scope, "object", type);
 	if(id)
 	{
 		const auto & object = mapObjectTypes.at(id.value());
-		std::optional<si32> subID = LIBRARY->identifiers()->getIdentifier(scope, object->getJsonKey(), subtype);
+		std::optional<si32> subID = identifiers.getIdentifier(scope, object->getJsonKey(), subtype);
 
-		if (subID)
-			return object->objectTypeHandlers.at(subID.value());
+		if (subID && object->objectTypeHandlers.at(subID.value()))
+			return *object->objectTypeHandlers.at(subID.value());
 	}
 
 	std::string objectType = type + "::" + subtype;
@@ -399,65 +400,9 @@ TObjectTypeHandler CObjectClassesHandler::getHandlerFor(const std::string & scop
 	throw IdentifierResolutionException(objectType);
 }
 
-TObjectTypeHandler CObjectClassesHandler::getHandlerFor(CompoundMapObjectID compoundIdentifier) const
+AObjectTypeHandler & CObjectClassesHandler::getHandlerFor(CompoundMapObjectID compoundIdentifier) const
 {
 	return getHandlerFor(compoundIdentifier.primaryID, compoundIdentifier.secondaryID);
-}
-
-CompoundMapObjectID CObjectClassesHandler::getCompoundIdentifier(const std::string & scope, const std::string & type, const std::string & subtype) const
-{
-	std::optional<si32> id;
-	if (scope.empty())
-	{
-		id = LIBRARY->identifiers()->getIdentifier("object", type);
-	}
-	else
-	{
-		id = LIBRARY->identifiers()->getIdentifier(scope, "object", type);
-	}
-
-	if(id)
-	{
-		if (subtype.empty())
-			return CompoundMapObjectID(id.value(), -1);
-
-		const auto & object = mapObjectTypes.at(id.value());
-		std::optional<si32> subID = LIBRARY->identifiers()->getIdentifier(scope, object->getJsonKey(), subtype);
-
-		if (subID)
-			return CompoundMapObjectID(id.value(), subID.value());
-	}
-
-	std::string errorString = "Failed to get id for object of type " + type + "." + subtype;
-	logGlobal->error(errorString);
-	throw std::runtime_error(errorString);
-}
-
-CompoundMapObjectID CObjectClassesHandler::getCompoundIdentifier(const std::string & objectName) const
-{
-	std::string subtype;
-	std::string type;
-
-	auto scopeAndFullName = vstd::splitStringToPair(objectName, ':');
-	logGlobal->debug("scopeAndFullName: %s, %s", scopeAndFullName.first, scopeAndFullName.second);
-	
-	auto typeAndName = vstd::splitStringToPair(scopeAndFullName.second, '.');
-	logGlobal->debug("typeAndName: %s, %s", typeAndName.first, typeAndName.second);
-	
-	auto nameAndSubtype = vstd::splitStringToPair(typeAndName.second, '.');
-	logGlobal->debug("nameAndSubtype: %s, %s", nameAndSubtype.first, nameAndSubtype.second);
-
-	if (!nameAndSubtype.first.empty())
-	{
-		type = nameAndSubtype.first;
-		subtype = nameAndSubtype.second;
-	}
-	else
-	{
-		type = typeAndName.second;
-	}
-	
-	return getCompoundIdentifier(boost::to_lower_copy(scopeAndFullName.first), type, subtype);
 }
 
 std::set<MapObjectID> CObjectClassesHandler::knownObjects() const
@@ -512,7 +457,7 @@ void CObjectClassesHandler::beforeValidate(JsonNode & object)
 	object.Struct().erase("subObjects");
 }
 
-void CObjectClassesHandler::afterLoadFinalization()
+void CObjectClassesHandler::afterLoadFinalization(LibraryLoadContext & context)
 {
 	for(auto & entry : mapObjectTypes)
 	{
@@ -524,26 +469,14 @@ void CObjectClassesHandler::afterLoadFinalization()
 			if (!obj)
 				continue;
 
-			obj->afterLoadFinalization();
+			obj->afterLoadFinalization(context);
 			if(obj->getTemplates().empty())
 				logMod->debug("No templates found for %s:%s", entry->getJsonKey(), obj->getJsonKey());
 		}
 	}
-
-	for(auto & entry : objectIdHandlers)
-	{
-		// Call function for each object id
-		entry.second(entry.first);
-	}
 }
 
-void CObjectClassesHandler::resolveObjectCompoundId(const std::string & id, std::function<void(CompoundMapObjectID)> callback)
-{
-	auto compoundId = getCompoundIdentifier(id);
-	objectIdHandlers.push_back(std::make_pair(compoundId, callback));
-}
-
-void CObjectClassesHandler::generateExtraMonolithsForRMG(ObjectClass * container)
+void CObjectClassesHandler::generateExtraMonolithsForRMG(LibraryLoadContext & context, ObjectClass * container)
 {
 	//duplicate existing two-way portals to make reserve for RMG
 	auto& portalVec = container->objectTypeHandlers;
@@ -580,23 +513,20 @@ void CObjectClassesHandler::generateExtraMonolithsForRMG(ObjectClass * container
 		newPortal->subtype = portalVec.size(); //indexes must be unique, they are returned as a set
 		newPortal->blockVisit = portal->blockVisit;
 		newPortal->removable = portal->removable;
+		newPortal->visitableFromTop = portal->visitableFromTop;
 
 		portalVec.push_back(newPortal);
 
-		registerObject(newPortal->modScope, container->getJsonKey(), newPortal->subTypeName, JsonNode(), newPortal->subtype);
+		registerObject(context, newPortal->modScope, container->getJsonKey(), newPortal->subTypeName, JsonNode(), newPortal->subtype);
 	}
 }
 
-std::string CObjectClassesHandler::getObjectName(MapObjectID type, MapObjectSubID subtype) const
+std::string CObjectClassesHandler::getObjectGroupNameTextID(MapObjectID type) const
 {
-	const auto handler = getHandlerFor(type, subtype);
-	if (handler && handler->hasNameTextID())
-		return handler->getNameTranslated();
-
 	if (mapObjectTypes.at(type.getNum()))
-		return mapObjectTypes.at(type.getNum())->getNameTranslated();
+		return mapObjectTypes.at(type.getNum())->getNameTextID();
 
-	return mapObjectTypes.front()->getNameTranslated();
+	return mapObjectTypes.front()->getNameTextID();
 }
 
 SObjectSounds CObjectClassesHandler::getObjectSounds(MapObjectID type, MapObjectSubID subtype) const
@@ -609,7 +539,7 @@ SObjectSounds CObjectClassesHandler::getObjectSounds(MapObjectID type, MapObject
 		subtype = 0;
 
 	if(mapObjectTypes.at(type.getNum()))
-		return getHandlerFor(type, subtype)->getSounds();
+		return getHandlerFor(type, subtype).getSounds();
 	else
 		return mapObjectTypes.front()->objectTypeHandlers.front()->getSounds();
 }
@@ -630,5 +560,3 @@ std::string CObjectClassesHandler::getJsonKey(MapObjectID type) const
 	logGlobal->warn("Unknown object of type %d!", type);
 	return mapObjectTypes.front()->getJsonKey();
 }
-
-VCMI_LIB_NAMESPACE_END

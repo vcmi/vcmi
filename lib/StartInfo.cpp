@@ -19,11 +19,9 @@
 #include "mapping/CMapInfo.h"
 #include "campaign/CampaignState.h"
 #include "mapping/CMapHeader.h"
-#include "mapping/CMapService.h"
-#include "modding/ModIncompatibility.h"
+#include "mapping/ScenarioMetadata.h"
+#include "modding/CModHandler.h"
 #include "serializer/JsonSerializeFormat.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 PlayerSettings::PlayerSettings()
 	: bonus(PlayerStartingBonus::RANDOM), color(0), compOnly(false)
@@ -83,17 +81,17 @@ PlayerSettings * StartInfo::getPlayersSettings(PlayerConnectionID connectedPlaye
 	return nullptr;
 }
 
-std::string StartInfo::getCampaignName() const
+std::string StartInfo::getCampaignName(const ITranslator * translator) const
 {
-	if(!campState->getNameTranslated().empty())
-		return campState->getNameTranslated();
+	if(!campState->getCampaign().getNameTranslated(translator).empty())
+		return campState->getCampaign().getNameTranslated(translator);
 	else
 		return LIBRARY->generaltexth->allTexts[508];
 }
 
 bool StartInfo::restrictedGarrisonsForAI() const
 {
-	return campState && campState->restrictedGarrisonsForAI();
+	return campState && campState->getCampaign().restrictedGarrisonsForAI();
 }
 
 EMapDifficulty StartInfo::getDifficulty() const
@@ -106,13 +104,7 @@ void LobbyInfo::verifyStateBeforeStart(bool ignoreNoHuman) const
 	if(!mi || !mi->mapHeader)
 		throw std::domain_error(LIBRARY->generaltexth->translate("core.genrltxt.529"));
 	
-	auto missingMods = CMapService::verifyMapHeaderMods(*mi->mapHeader);
-	ModIncompatibility::ModList modList;
-	for(const auto & m : missingMods)
-		modList.push_back(m.second.name);
-	
-	if(!modList.empty())
-		throw ModIncompatibility(modList);
+	ScenarioMetadata::throwIfModsIncompatible(ScenarioMetadata::modsToJson(mi->mapHeader->mods), false, LIBRARY->modh->getModList());
 
 	//there must be at least one human player before game can be started
 	std::map<PlayerColor, PlayerSettings>::const_iterator i;
@@ -326,5 +318,3 @@ void BattleOnlyModeStartInfo::serializeJson(JsonSerializeFormat & handler)
 		s->serializeBool("spellBook", spellBook[i]);
 	}
 }
-
-VCMI_LIB_NAMESPACE_END

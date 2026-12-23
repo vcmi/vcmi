@@ -18,8 +18,8 @@ public:
 	~CArtifactsOfHeroMain() override;
 	void keyPressed(EShortcut key) override;
 	void keyReleased(EShortcut key) override;
+	void keyCanceled(EShortcut key) override;
 
-private:
 	static constexpr std::array costumeSaveShortcuts = {
 		EShortcut::HERO_COSTUME_SAVE_0,
 		EShortcut::HERO_COSTUME_SAVE_1,

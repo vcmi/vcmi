@@ -11,9 +11,9 @@
 
 #include "IMapRendererContext.h"
 
-#include "../lib/GameConstants.h"
-#include "../lib/int3.h"
-#include "../lib/spells/ViewSpellInt.h"
+#include "../../lib/GameConstants.h"
+#include "../../lib/int3.h"
+#include "../../lib/spells/ViewSpellInt.h"
 
 struct MapRendererContextState;
 
@@ -33,6 +33,7 @@ public:
 	bool tileAnimated(const int3 & coordinates) const override;
 
 	bool isActiveHero(const CGObjectInstance* obj) const override;
+	bool isObjectOnTop(const CGObjectInstance * obj) const override;
 	int attackedMonsterDirection(const CGObjectInstance * wanderingMonster) const override;
 
 	const TerrainTile & getMapTile(const int3 & coordinates) const override;
@@ -42,12 +43,12 @@ public:
 
 	size_t objectGroupIndex(ObjectInstanceID objectID) const override;
 	Point objectImageOffset(ObjectInstanceID objectID, const int3 & coordinates) const override;
+	Point objectFlagOffset(ObjectInstanceID objectID) const override;
 	double objectTransparency(ObjectInstanceID objectID, const int3 & coordinates) const override;
 	size_t objectImageIndex(ObjectInstanceID objectID, size_t groupSize) const override;
 	size_t terrainImageIndex(size_t groupSize) const override;
 	size_t overlayImageIndex(const int3 & coordinates) const override;
-	std::string overlayText(const int3 & coordinates) const override;
-	ColorRGBA overlayTextColor(const int3 & coordinates) const override;
+	MapTextOverlay overlayText(const int3 & coordinates) const override;
 
 	double viewTransitionProgress() const override;
 	bool filterGrayscale() const override;
@@ -72,6 +73,7 @@ public:
 	bool settingShowBlocked = false;
 	bool settingShowInvisible = false;
 	bool settingTextOverlay = false;
+	bool settingShowAiHeroOverlay = false;
 	bool settingsAdventureObjectAnimation = true;
 	bool settingsAdventureTerrainAnimation = true;
 
@@ -80,8 +82,7 @@ public:
 	const CGPath * currentPath() const override;
 	size_t objectImageIndex(ObjectInstanceID objectID, size_t groupSize) const override;
 	size_t terrainImageIndex(size_t groupSize) const override;
-	std::string overlayText(const int3 & coordinates) const override;
-	ColorRGBA overlayTextColor(const int3 & coordinates) const override;
+	MapTextOverlay overlayText(const int3 & coordinates) const override;
 
 	bool showBorder() const override;
 	bool showGrid() const override;
@@ -121,13 +122,17 @@ public:
 	ObjectInstanceID target;
 	int3 tileFrom;
 	int3 tileDest;
+	EPathfindingLayer layerFrom;
+	EPathfindingLayer layerDest;
 	double progress;
 
 	explicit MapRendererAdventureMovingContext(const MapRendererContextState & viewState);
 
 	bool tileAnimated(const int3 & coordinates) const override;
+	bool isObjectOnTop(const CGObjectInstance * obj) const override;
 	size_t objectGroupIndex(ObjectInstanceID objectID) const override;
 	Point objectImageOffset(ObjectInstanceID objectID, const int3 & coordinates) const override;
+	Point objectFlagOffset(ObjectInstanceID objectID) const override;
 	size_t objectImageIndex(ObjectInstanceID objectID, size_t groupSize) const override;
 };
 

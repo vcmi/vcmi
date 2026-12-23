@@ -13,16 +13,17 @@
 #include "Images.h"
 
 #include "../GameEngine.h"
+#include "../GameInstance.h"
 #include "../gui/CursorHandler.h"
 #include "../gui/TextAlignment.h"
 #include "../gui/Shortcut.h"
-#include "../render/Canvas.h"
-#include "../render/IFont.h"
-#include "../render/IRenderHandler.h"
-#include "../render/Graphics.h"
+#include "render/Canvas.h"
+#include "render/IFont.h"
+#include "render/IRenderHandler.h"
+#include "render/Graphics.h"
 #include "../windows/CMessage.h"
 #include "../windows/InfoWindows.h"
-#include "../widgets/TextControls.h"
+#include "TextControls.h"
 
 #include "../../lib/entities/artifact/ArtifactUtils.h"
 #include "../../lib/entities/artifact/CArtHandler.h"
@@ -31,7 +32,6 @@
 #include "../../lib/entities/faction/CTown.h"
 #include "../../lib/entities/faction/CTownHandler.h"
 #include "../../lib/networkPacks/Component.h"
-#include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/CCreatureHandler.h"
 #include "../../lib/CSkillHandler.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
@@ -74,7 +74,7 @@ void CComponent::init(ComponentType Type, ComponentSubType Subtype, std::optiona
 
 	assert(size < sizeInvalid);
 
-	setSurface(getFileName()[size], (int)getIndex());
+	setSurface(getFileName()[size], static_cast<int>(getIndex()));
 
 	pos.w = image->pos.w;
 	pos.h = image->pos.h;
@@ -172,7 +172,7 @@ std::vector<AnimationPath> CComponent::getFileName() const
 		case ComponentType::LUCK:
 			return gen(luckArr);
 		case ComponentType::BUILDING:
-			return std::vector<AnimationPath>(4, (*LIBRARY->townh)[data.subType.as<BuildingTypeUniqueID>().getFaction()]->town->clientInfo.buildingsIcons);
+			return std::vector<AnimationPath>(4, (*LIBRARY->townh)[data.subType.as<BuildingTypeUniqueID>().getFaction()]->getTown()->clientInfo.buildingsIcons);
 		case ComponentType::HERO_PORTRAIT:
 			return gen(heroArr);
 		case ComponentType::FLAG:
@@ -229,7 +229,7 @@ std::string CComponent::getDescription() const
 	switch(data.type)
 	{
 		case ComponentType::PRIM_SKILL:
-			return LIBRARY->generaltexth->arraytxt[2+data.subType.getNum()];
+			return GAME->translator().translate("core.arraytxt", 2+data.subType.getNum());
 		case ComponentType::EXPERIENCE:
 		case ComponentType::LEVEL:
 			return LIBRARY->generaltexth->allTexts[241];
@@ -254,13 +254,13 @@ std::string CComponent::getDescription() const
 		case ComponentType::SPELL:
 			return LIBRARY->spells()->getById(data.subType.as<SpellID>())->getDescriptionTranslated(std::max(0, data.value.value_or(0)));
 		case ComponentType::MORALE:
-			return LIBRARY->generaltexth->heroscrn[ 4 - (data.value.value_or(0)>0) + (data.value.value_or(0)<0)];
+			return GAME->translator().translate("core.heroscrn", 4 - (data.value.value_or(0)>0) + (data.value.value_or(0)<0));
 		case ComponentType::LUCK:
-			return LIBRARY->generaltexth->heroscrn[ 7 - (data.value.value_or(0)>0) + (data.value.value_or(0)<0)];
+			return GAME->translator().translate("core.heroscrn", 7 - (data.value.value_or(0)>0) + (data.value.value_or(0)<0));
 		case ComponentType::BUILDING:
 		{
 			auto index = data.subType.as<BuildingTypeUniqueID>();
-			return (*LIBRARY->townh)[index.getFaction()]->town->buildings[index.getBuilding()]->getDescriptionTranslated();
+			return (*LIBRARY->townh)[index.getFaction()]->getTown()->buildings.at(index.getBuilding())->getDescriptionTranslated();
 		}
 		case ComponentType::HERO_PORTRAIT:
 			return "";
@@ -281,33 +281,48 @@ std::string CComponent::getSubtitle() const
 	{
 		case ComponentType::PRIM_SKILL:
 			if (data.value)
-				return boost::str(boost::format("%+d %s") % data.value.value_or(0) % LIBRARY->generaltexth->primarySkillNames[data.subType.getNum()]);
+			{
+				MetaString subtitle = MetaString::createFromRawString("%+d %s");
+				subtitle.replacePositiveNumber(*data.value);
+				subtitle.replaceTextID("core.priskill", data.subType.getNum());
+				return subtitle.toString(&GAME->translator());
+			}
 			else
-				return LIBRARY->generaltexth->primarySkillNames[data.subType.getNum()];
+				return GAME->translator().translate("core.priskill", data.subType.getNum());
 		case ComponentType::EXPERIENCE:
 			return std::to_string(data.value.value_or(0));
 		case ComponentType::LEVEL:
 		{
-			std::string level = LIBRARY->generaltexth->allTexts[442];
-			boost::replace_first(level, "1", std::to_string(data.value.value_or(0)));
-			return level;
+			// H3 text has no placeholder - the literal '1' in "+1 Level" is the value to substitute
+			MetaString level = MetaString::createFromTextID("core.genrltxt.442");
+			level.replaceTokenNumber("1", data.value.value_or(0));
+			return level.toString(&GAME->translator());
 		}
 		case ComponentType::MANA:
-			return boost::str(boost::format("%+d %s") % data.value.value_or(0) % LIBRARY->generaltexth->allTexts[387]);
+		{
+			MetaString subtitle = MetaString::createFromRawString("%+d %s");
+			subtitle.replacePositiveNumber(data.value.value_or(0));
+			subtitle.replaceTextID("core.genrltxt.387"); // Spell Points
+			return subtitle.toString(&GAME->translator());
+		}
 		case ComponentType::SEC_SKILL:
 			if (data.value)
-				return LIBRARY->generaltexth->levels[data.value.value_or(1)-1] + "\n" + LIBRARY->skillh->getById(data.subType.as<SecondarySkill>())->getNameTranslated();
+				return GAME->translator().translate("core.skilllev", data.value.value_or(1)-1) + "\n" + LIBRARY->skillh->getById(data.subType.as<SecondarySkill>())->getNameTranslated();
 			else
 				return LIBRARY->skillh->getById(data.subType.as<SecondarySkill>())->getNameTranslated();
 		case ComponentType::RESOURCE:
-			return std::to_string(data.value.value_or(0));
+			return data.value ? std::to_string(*data.value) : "";
 		case ComponentType::RESOURCE_PER_DAY:
-			return boost::str(boost::format(LIBRARY->generaltexth->allTexts[3]) % data.value.value_or(0));
+		{
+			MetaString subtitle = MetaString::createFromTextID("core.genrltxt.3"); // %d/day
+			subtitle.replaceNumber(data.value.value_or(0));
+			return subtitle.toString(&GAME->translator());
+		}
 		case ComponentType::CREATURE:
 		{
 			auto creature = LIBRARY->creh->getById(data.subType.as<CreatureID>());
 			if(data.value)
-				return std::to_string(*data.value) + " " + (*data.value > 1 ? creature->getNamePluralTranslated() : creature->getNameSingularTranslated());
+				return std::to_string(*data.value) + " " + (*data.value == 1 ? creature->getNameSingularTranslated() : creature->getNamePluralTranslated());
 			else
 				return creature->getNamePluralTranslated();
 		}
@@ -319,24 +334,31 @@ std::string CComponent::getSubtitle() const
 				return "{#A9A9A9|" + LIBRARY->spells()->getById(data.subType.as<SpellID>())->getNameTranslated() + "}";
 			else
 				return LIBRARY->spells()->getById(data.subType.as<SpellID>())->getNameTranslated();
-		case ComponentType::NONE:
 		case ComponentType::MORALE:
 		case ComponentType::LUCK:
+		{
+			MetaString subtitle = MetaString::createFromRawString("%s %+d");
+			subtitle.replaceTextID(data.type == ComponentType::MORALE ? "core.genrltxt.384" : "core.genrltxt.385"); // Morale / Luck
+			subtitle.replacePositiveNumber(data.value.value_or(0));
+			return subtitle.toString(&GAME->translator());
+		}
+		case ComponentType::NONE:
 		case ComponentType::HERO_PORTRAIT:
 			return "";
 		case ComponentType::BUILDING:
 			{
 				auto index = data.subType.as<BuildingTypeUniqueID>();
-				const auto & building = (*LIBRARY->townh)[index.getFaction()]->town->buildings[index.getBuilding()];
-				if(!building)
+				const auto * town = (*LIBRARY->townh)[index.getFaction()]->getTown();
+				const auto building = town->buildings.find(index.getBuilding());
+				if(building == town->buildings.end())
 				{
-					logGlobal->error("Town of faction %s has no building #%d", (*LIBRARY->townh)[index.getFaction()]->town->faction->getNameTranslated(), index.getBuilding().getNum());
+					logGlobal->error("Town of faction %s has no building #%d", town->getFaction()->getNameTranslated(), index.getBuilding().getNum());
 					return (boost::format("Missing building #%d") % index.getBuilding().getNum()).str();
 				}
-				return building->getNameTranslated();
+				return building->second->getNameTranslated();
 			}
 		case ComponentType::FLAG:
-			return LIBRARY->generaltexth->capColors[data.subType.as<PlayerColor>().getNum()];
+			return GAME->translator().translate("vcmi.capitalColors", data.subType.as<PlayerColor>().getNum());
 		default:
 			assert(0);
 			return "";

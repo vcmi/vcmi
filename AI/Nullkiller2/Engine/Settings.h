@@ -9,12 +9,8 @@
 */
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class JsonNode;
 class ResourcePath;
-
-VCMI_LIB_NAMESPACE_END
 
 namespace NK2AI
 {
@@ -36,10 +32,8 @@ namespace NK2AI
 		float maxArmyLossTarget;
 		bool allowObjectGraph;
 		bool useTroopsFromGarrisons;
-		bool useOneWayMonoliths;
 		bool updateHitmapOnTileReveal;
 		bool openMap;
-		bool useFuzzy;
 
 	public:
 		explicit Settings(int difficultyLevel);
@@ -60,9 +54,7 @@ namespace NK2AI
 		int getPathfinderBucketSize() const { return pathfinderBucketSize; }
 		bool isObjectGraphAllowed() const { return allowObjectGraph; }
 		bool isGarrisonTroopsUsageAllowed() const { return useTroopsFromGarrisons; }
-		bool isOneWayMonolithUsageAllowed() const { return useOneWayMonoliths; }
 		bool isUpdateHitmapOnTileReveal() const { return updateHitmapOnTileReveal; }
 		bool isOpenMap() const { return openMap; }
-		bool isUseFuzzy() const { return useFuzzy; }
 	};
 }

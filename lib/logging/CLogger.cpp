@@ -12,10 +12,10 @@
 #include "../CThreadHelper.h"
 #include "../CConsoleHandler.h"
 
+#include <vstd/DateUtils.h>
+
 #ifdef VCMI_ANDROID
 #include <android/log.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 namespace ELogLevel
 {
@@ -34,16 +34,12 @@ namespace ELogLevel
 		return ANDROID_LOG_UNKNOWN;
 	}
 }
-
-VCMI_LIB_NAMESPACE_END
 #elif defined(VCMI_IOS)
 #import "iOS_utils.h"
 extern "C" {
 #include <os/log.h>
 }
 #endif
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 namespace vstd
 {
@@ -98,10 +94,12 @@ DLL_LINKAGE vstd::CLoggerBase * logAi = CLogger::getLogger(CLoggerDomain("ai"));
 DLL_LINKAGE vstd::CLoggerBase * logAnim = CLogger::getLogger(CLoggerDomain("animation"));
 DLL_LINKAGE vstd::CLoggerBase * logMod = CLogger::getLogger(CLoggerDomain("mod"));
 DLL_LINKAGE vstd::CLoggerBase * logRng = CLogger::getLogger(CLoggerDomain("rng"));
+DLL_LINKAGE vstd::CLoggerBase * logRmg = CLogger::getLogger(CLoggerDomain("rmg"));
+DLL_LINKAGE vstd::CLoggerBase * logScript = CLogger::getLogger(CLoggerDomain("script"));
 
 CLogger * CLogger::getLogger(const CLoggerDomain & domain)
 {
-	TLockGuardRec _(smx);
+	std::lock_guard _(smx);
 
 	CLogger * logger = CLogManager::get().getLogger(domain);
 	if(!logger) // Create new logger
@@ -143,17 +141,9 @@ void CLogger::log(ELogLevel::ELogLevel level, const std::string & message) const
 
 void CLogger::log(ELogLevel::ELogLevel level, const boost::format & fmt) const
 {
+	// may throw on arguments mismatch, caller reports it together with format string
 	if (getEffectiveLevel() <= level)
-	{
-		try
-		{
-			log(level, fmt.str());
-		}
-		catch (...)
-		{
-			log(ELogLevel::ERROR, "Invalid log format!");
-		}
-	}
+		log(level, fmt.str());
 }
 
 ELogLevel::ELogLevel CLogger::getLevel() const
@@ -163,7 +153,7 @@ ELogLevel::ELogLevel CLogger::getLevel() const
 
 void CLogger::setLevel(ELogLevel::ELogLevel level)
 {
-	TLockGuard _(mx);
+	std::lock_guard _(mx);
 	if (!domain.isGlobalDomain() || level != ELogLevel::NOT_SET)
 		this->level = level;
 }
@@ -172,7 +162,7 @@ const CLoggerDomain & CLogger::getDomain() const { return domain; }
 
 void CLogger::addTarget(std::unique_ptr<ILogTarget> && target)
 {
-	TLockGuard _(mx);
+	std::lock_guard _(mx);
 	targets.push_back(std::move(target));
 }
 
@@ -188,7 +178,7 @@ ELogLevel::ELogLevel CLogger::getEffectiveLevel() const
 
 void CLogger::callTargets(const LogRecord & record) const
 {
-	TLockGuard _(mx);
+	std::lock_guard _(mx);
 	for(const CLogger * logger = this; logger != nullptr; logger = logger->parent)
 		for(const auto & target : logger->targets)
 			target->write(record);
@@ -196,7 +186,7 @@ void CLogger::callTargets(const LogRecord & record) const
 
 void CLogger::clearTargets()
 {
-	TLockGuard _(mx);
+	std::lock_guard _(mx);
 	targets.clear();
 }
 
@@ -205,7 +195,7 @@ bool CLogger::isTraceEnabled() const { return getEffectiveLevel() <= ELogLevel::
 
 CLogManager & CLogManager::get()
 {
-	TLockGuardRec _(smx);
+	std::lock_guard _(smx);
 	static CLogManager instance;
 	return instance;
 }
@@ -222,13 +212,13 @@ CLogManager::~CLogManager() = default;
 
 void CLogManager::addLogger(CLogger * logger)
 {
-	TLockGuard _(mx);
+	std::lock_guard _(mx);
 	loggers[logger->getDomain().getName()] = logger;
 }
 
 CLogger * CLogManager::getLogger(const CLoggerDomain & domain)
 {
-	TLockGuard _(mx);
+	std::lock_guard _(mx);
 	auto it = loggers.find(domain.getName());
 	if(it != loggers.end())
 		return it->second;
@@ -261,9 +251,6 @@ std::string CLogFormatter::format(const LogRecord & record) const
 {
 	std::string message = pattern;
 
-	//Format date
-//	boost::algorithm::replace_first(message, "%d", boost::posix_time::to_simple_string (record.timeStamp));
-
 	//Format log level
 	std::string level;
 	switch(record.level)
@@ -290,7 +277,11 @@ std::string CLogFormatter::format(const LogRecord & record) const
 	boost::algorithm::replace_first(message, "%n", record.domain.getName());
 	boost::algorithm::replace_first(message, "%t", record.threadId);
 	boost::algorithm::replace_first(message, "%m", record.message);
-	boost::algorithm::replace_first(message, "%c", boost::posix_time::to_simple_string(record.timeStamp));
+
+	auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(record.timeStamp.time_since_epoch()) % 1000;
+	std::string dateTime = vstd::getFormattedDateTime(std::chrono::system_clock::to_time_t(record.timeStamp), "%Y-%m-%d %H:%M:%S");
+	std::string milliStr = std::to_string(milliseconds.count());
+	boost::algorithm::replace_first(message, "%c", dateTime + '.' + std::string(3 - milliStr.size(), '0') + milliStr);
 
 	//return boost::str (boost::format("%d %d %d[%d] - %d") % dateStream.str() % level % record.domain.getName() % record.threadId % record.message);
 
@@ -407,7 +398,7 @@ void CLogConsoleTarget::write(const LogRecord & record)
 	}
 	else
 	{
-		TLockGuard _(mx);
+		std::lock_guard _(mx);
 		if(printToStdErr)
 			std::cerr << message << std::endl;
 		else
@@ -437,7 +428,7 @@ CLogFileTarget::CLogFileTarget(const boost::filesystem::path & filePath, bool ap
 void CLogFileTarget::write(const LogRecord & record)
 {
 	std::string message = formatter.format(record); //formatting is slow, do it outside the lock
-	TLockGuard _(mx);
+	std::lock_guard _(mx);
 	file << message << std::endl;
 }
 
@@ -453,10 +444,8 @@ LogRecord::LogRecord(const CLoggerDomain & domain, ELogLevel::ELogLevel level, c
 	: domain(domain),
 	level(level),
 	message(message),
-	timeStamp(boost::posix_time::microsec_clock::local_time()),
+	timeStamp(std::chrono::system_clock::now()),
 	threadId(getThreadName())
 {
 
 }
-
-VCMI_LIB_NAMESPACE_END

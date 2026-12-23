@@ -15,26 +15,9 @@
 #include "CModHandler.h"
 #include "ModIncompatibility.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-std::vector<TModID> ActiveModsInSaveList::getActiveGameplayAffectingMods()
+void ActiveModsInSaveList::verifyActiveMods() const
 {
-	std::vector<TModID> result;
-	for (auto const & entry : LIBRARY->modh->getActiveMods())
-		if (LIBRARY->modh->getModInfo(entry).affectsGameplay())
-			result.push_back(entry);
-
-	return result;
-}
-
-ModVerificationInfo ActiveModsInSaveList::getVerificationInfo(TModID mod)
-{
-	return LIBRARY->modh->getModInfo(mod).getVerificationInfo();
-}
-
-void ActiveModsInSaveList::verifyActiveMods(const std::map<TModID, ModVerificationInfo> & modList)
-{
-	auto comparison = ModVerificationInfo::verifyListAgainstLocalMods(modList);
+	auto comparison = ModVerificationInfo::verifyListAgainstLocalMods(mods);
 	std::vector<TModID> missingMods;
 	std::vector<TModID> excessiveMods;
 
@@ -44,7 +27,7 @@ void ActiveModsInSaveList::verifyActiveMods(const std::map<TModID, ModVerificati
 			continue; // ignore changes in submods since they change a lot between mod updates
 
 		if (compared.second == ModVerificationStatus::NOT_INSTALLED)
-			missingMods.push_back(modList.at(compared.first).name);
+			missingMods.push_back(mods.at(compared.first).name);
 
 		if (compared.second == ModVerificationStatus::DISABLED)
 			missingMods.push_back(LIBRARY->modh->getModInfo(compared.first).getName());
@@ -57,5 +40,3 @@ void ActiveModsInSaveList::verifyActiveMods(const std::map<TModID, ModVerificati
 		throw ModIncompatibility(missingMods, excessiveMods);
 }
 
-
-VCMI_LIB_NAMESPACE_END

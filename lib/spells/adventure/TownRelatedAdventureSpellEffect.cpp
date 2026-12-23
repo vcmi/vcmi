@@ -13,15 +13,13 @@
 
 #include "AdventureSpellMechanics.h"
 
-#include "../CSpellHandler.h"
+#include "../CSpell.h"
 
 #include "../../CPlayerState.h"
 #include "../../callback/IGameInfoCallback.h"
 #include "../../mapObjects/CGHeroInstance.h"
 #include "../../mapObjects/CGTownInstance.h"
 #include "../../networkPacks/PacksForClient.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 namespace spells
 {
@@ -44,26 +42,23 @@ std::vector<const CGTownInstance *> TownRelatedAdventureSpellEffect::getPlayerTe
 	return result;
 }
 
-const CGTownInstance * TownRelatedAdventureSpellEffect::findNearestTown(const AdventureSpellCastParameters & parameters, const std::vector<const CGTownInstance *> & pool) const
+const CGTownInstance * TownRelatedAdventureSpellEffect::findNearestTown(const int3 & position, const std::vector<const CGTownInstance *> & pool)
 {
-	if(pool.empty() || !parameters.caster->getHeroCaster())
-		return nullptr;
+	const CGTownInstance * nearest = nullptr;
+	ui32 nearestDistance = 0;
 
-	auto nearest = pool.cbegin();
-	si32 distance = (*nearest)->visitablePos().dist2dSQ(parameters.caster->getHeroCaster()->visitablePos());
-
-	for(auto iter = nearest + 1; iter != pool.cend(); ++iter)
+	for(const auto * town : pool)
 	{
-		si32 currentDistance = (*iter)->visitablePos().dist2dSQ(parameters.caster->getHeroCaster()->visitablePos());
+		const ui32 distance = town->visitablePos().dist2dSQ(position);
 
-		if(currentDistance < distance)
+		if(!nearest || distance < nearestDistance || (distance == nearestDistance && town->id < nearest->id))
 		{
-			nearest = iter;
-			distance = currentDistance;
+			nearest = town;
+			nearestDistance = distance;
 		}
 	}
 
-	return *nearest;
+	return nearest;
 }
 
 TownRelatedAdventureSpellEffect::TownRelatedAdventureSpellEffect(const CSpell * owner_, bool allowTownSelection_, bool skipOccupiedTowns_)
@@ -87,7 +82,7 @@ ESpellCastResult TownRelatedAdventureSpellEffect::onNoTownToSelect(SpellCastEnvi
 {
 	InfoWindow iw;
 	iw.player = parameters.caster->getCasterOwner();
-	iw.text.appendLocalString(EMetaText::GENERAL_TXT, 124);
+	iw.text.appendTextID("core.genrltxt.124");
 	env->apply(iw);
 	return ESpellCastResult::CANCEL;
 }
@@ -123,44 +118,14 @@ ESpellCastResult TownRelatedAdventureSpellEffect::beginCast(SpellCastEnvironment
 		if(offeredTownIDs.empty())
 			return onNoTownToSelect(env, parameters);
 
-		auto queryCallback = [&mechanics, env, parameters, offeredTownIDs](std::optional<int32_t> reply) -> void
-		{
-			if(reply.has_value())
-			{
-				ObjectInstanceID townId(*reply);
-				if(!vstd::contains(offeredTownIDs, townId))
-				{
-					env->complain("Invalid town selected in dialog");
-					return;
-				}
-
-				const CGObjectInstance * object = env->getCb()->getObj(townId, true);
-				if(object == nullptr)
-				{
-					env->complain("Invalid object instance selected");
-					return;
-				}
-
-				if(!dynamic_cast<const CGTownInstance *>(object))
-				{
-					env->complain("Object instance is not town");
-					return;
-				}
-
-				AdventureSpellCastParameters nextCast;
-				nextCast.caster = parameters.caster;
-				nextCast.pos = object->visitablePos();
-				mechanics.performCast(env, nextCast);
-			}
-		};
-
 		MapObjectSelectDialog request;
 		request.player = parameters.caster->getCasterOwner();
 		configureDialogTitleAndDescription(request.title, request.description);
 		request.icon = Component(ComponentType::SPELL, owner->id);
 		request.objects = offeredTownIDs;
 
-		env->genericQuery(&request, request.player, queryCallback);
+		// The cast pauses here, so everything needed to complete it is passed by value
+		env->askToSelectTown(request, owner->id, parameters.caster->getHeroCaster()->id);
 		return ESpellCastResult::PENDING;
 	}
 
@@ -168,5 +133,3 @@ ESpellCastResult TownRelatedAdventureSpellEffect::beginCast(SpellCastEnvironment
 }
 }
 }
-
-VCMI_LIB_NAMESPACE_END

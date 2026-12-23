@@ -59,6 +59,10 @@ float BattleExchangeVariant::trackAttack(
 			unitToUpdate->damage(damageDealt);
 		}
 
+		// removed before the retaliation is counted, since a petrified defender retaliates only once they are gone
+		if(damageDealt > 0)
+			unitToUpdate->removeUnitBonus(Bonus::UntilBeingAttacked);
+
 		if(unitToUpdate->unitSide() == attacker->unitSide())
 		{
 			if(unitToUpdate->unitId() == attacker->unitId())
@@ -88,9 +92,10 @@ float BattleExchangeVariant::trackAttack(
 		{
 			if(unitToUpdate->unitId() == ap.attack.defender->unitId())
 			{
-				if(unitToUpdate->ableToRetaliate() && !affectedUnit->ableToRetaliate())
+				// retaliation is always simulated as melee
+				if(ap.defenderRetaliated && unitToUpdate->ableToRetaliate())
 				{
-					unitToUpdate->afterAttack(ap.attack.shooting, true);
+					unitToUpdate->afterAttack(false, true);
 				}
 
 #if BATTLE_TRACE_LEVEL>=1
@@ -133,17 +138,17 @@ float BattleExchangeVariant::trackAttack(
 	bool isOurAttack,
 	DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> hb,
-	bool evaluateOnly)
+	AttackMode mode)
 {
 	const std::string cachingStringBlocksRetaliation = "type_BLOCKS_RETALIATION";
 	static const auto selectorBlocksRetaliation = Selector::type()(BonusType::BLOCKS_RETALIATION);
 	const bool counterAttacksBlocked = attacker->hasBonus(selectorBlocksRetaliation, cachingStringBlocksRetaliation);
 
 	int64_t attackDamage = damageCache.getDamage(attacker.get(), defender.get(), hb);
-	float defenderDamageReduce = AttackPossibility::calculateDamageReduce(attacker.get(), defender.get(), attackDamage, damageCache, hb);
+	float defenderDamageReduce = AttackPossibility::calculateDamageReduce(defender.get(), attackDamage, damageCache);
 	float attackerDamageReduce = 0;
 
-	if(!evaluateOnly)
+	if(mode != AttackMode::ESTIMATE)
 	{
 #if BATTLE_TRACE_LEVEL>=1
 		logAi->trace(
@@ -165,12 +170,17 @@ float BattleExchangeVariant::trackAttack(
 
 		defender->damage(attackDamage);
 		attacker->afterAttack(shooting, false);
+
+		// as on the server, damage removes bonuses such as petrification before the defender retaliates
+		if(attackDamage > 0)
+			defender->removeUnitBonus(Bonus::UntilBeingAttacked);
 	}
 
-	if(!evaluateOnly && defender->alive() && defender->ableToRetaliate() && !counterAttacksBlocked && !shooting)
+	// the attack is already applied, so the defender is checked as the server checks it
+	if(mode == AttackMode::FIRST_STRIKE && defender->alive() && defender->ableToRetaliate() && !counterAttacksBlocked && !shooting)
 	{
 		auto retaliationDamage = damageCache.getDamage(defender.get(), attacker.get(), hb);
-		attackerDamageReduce = AttackPossibility::calculateDamageReduce(defender.get(), attacker.get(), retaliationDamage, damageCache, hb);
+		attackerDamageReduce = AttackPossibility::calculateDamageReduce(attacker.get(), retaliationDamage, damageCache);
 
 #if BATTLE_TRACE_LEVEL>=1
 		logAi->trace(
@@ -194,6 +204,9 @@ float BattleExchangeVariant::trackAttack(
 
 		attacker->damage(retaliationDamage);
 		defender->afterAttack(false, true);
+
+		if(retaliationDamage > 0)
+			attacker->removeUnitBonus(Bonus::UntilBeingAttacked);
 	}
 
 	auto score = defenderDamageReduce - attackerDamageReduce;
@@ -303,7 +316,8 @@ ReachabilityInfo getReachabilityWithEnemyBypass(
 	{
 		for(const auto * unit : state->battleAliveUnits())
 		{
-			if(unit->unitSide() == activeStack->unitSide())
+			// a hypnotized active stack fights units of its own side
+			if(!state->battleMatchOwner(activeStack, unit))
 				continue;
 
 			auto dmg = damageCache.getOriginalDamage(activeStack, unit, state);
@@ -311,9 +325,13 @@ ReachabilityInfo getReachabilityWithEnemyBypass(
 
 			vstd::amin(turnsToKill, 100);
 
+			// clamp - the product of turns and movement range does not fit into the array element type
+			constexpr auto maxCost = std::numeric_limits<TBattlefieldTurnsArray::value_type>::max();
+			auto bypassCost = static_cast<int>(std::min<int64_t>(turnsToKill * unit->getMovementRange(), maxCost));
+
 			for(auto & hex : unit->getHexes())
 				if(hex.isAvailable()) //towers can have <0 pos; we don't also want to overwrite side columns
-					params.destructibleEnemyTurns[hex.toInt()] = turnsToKill * unit->getMovementRange();
+					params.destructibleEnemyTurns[hex.toInt()] = bypassCost;
 		}
 
 		params.bypassEnemyStacks = true;
@@ -368,7 +386,7 @@ MoveTarget BattleExchangeEvaluator::findMoveTowardsUnreachable(
 		{
 			if (ally == activeStack) 
 				continue;
-			if (ally->unitSide() != activeStack->unitSide()) 
+			if (hb->battleMatchOwner(activeStack, ally))
 				continue;
 
 			float allyDistance = dists.distToNearestNeighbour(ally, enemy);
@@ -756,11 +774,11 @@ BattleScore BattleExchangeEvaluator::calculateExchange(
 					auto score = v.trackAttack(
 						attacker,
 						stackWithBonuses,
-						exchangeBattle->battleCanShoot(stackWithBonuses.get()),
+						shooting,
 						isOur,
 						damageCache,
 						hb,
-						true);
+						BattleExchangeVariant::AttackMode::ESTIMATE);
 
 #if BATTLE_TRACE_LEVEL>=2
 					logAi->trace("Best target selector %s->%s score = %2f", attacker->getDescription(), stackWithBonuses->getDescription(), score);
@@ -839,7 +857,12 @@ BattleScore BattleExchangeEvaluator::calculateExchange(
 			{
 				for(int i = 0; i < totalAttacks; i++)
 				{
-					v.trackAttack(attacker, defender, shooting, isOur, damageCache, exchangeBattle);
+					// as on the server, each shot of a multi-shot attack needs its own ammo
+					if(shooting && !attacker->shots.canUse())
+						break;
+
+					v.trackAttack(attacker, defender, shooting, isOur, damageCache, exchangeBattle,
+						i == 0 ? BattleExchangeVariant::AttackMode::FIRST_STRIKE : BattleExchangeVariant::AttackMode::FOLLOWUP_STRIKE);
 
 					if(!attacker->alive() || !defender->alive())
 						break;

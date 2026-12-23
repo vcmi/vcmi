@@ -22,8 +22,8 @@ enum class EShortcut
 	MOUSE_SWIPE_Y,
 
 	// Global hotkeys that are available in multiple dialogs
-	GLOBAL_ACCEPT,     // Return - Accept query
-	GLOBAL_CANCEL,     // Escape - Cancel query
+	GLOBAL_ACCEPT,     // Return - Accept dialog
+	GLOBAL_CANCEL,     // Escape - Cancel dialog
 	GLOBAL_RETURN,     // Enter, Escape - Close current window and return to previous view
 	GLOBAL_FULLSCREEN, // F4
 	GLOBAL_SCREENSHOT, // F3
@@ -134,6 +134,7 @@ enum class EShortcut
 	ADVENTURE_TOGGLE_GRID,  // F6, Toggles map grid
 	ADVENTURE_TOGGLE_VISITABLE,  // Toggles visitable tiles overlay
 	ADVENTURE_TOGGLE_BLOCKED,  // Toggles blocked tiles overlay
+	ADVENTURE_SCREENSHOT_WHOLE_MAP,  // Shift+F3, Screenshot of the whole map without overlays like paths
 	ADVENTURE_TOGGLE_SLEEP, // Toggles hero sleep status
 	ADVENTURE_SET_HERO_ASLEEP, // Moves hero to sleep state
 	ADVENTURE_SET_HERO_AWAKE, // Move hero to awake state
@@ -176,7 +177,8 @@ enum class EShortcut
 	ADVENTURE_QUIT_GAME,
 	ADVENTURE_SEARCH,
 	ADVENTURE_SEARCH_CONTINUE,
-	ADVENTURE_OPEN_WIKI,      // Opens the in-game Glossary / Wiki window
+	ADVENTURE_DISEMBARK,
+	ADVENTURE_OPEN_WIKI, // Opens the in-game Glossary / Wiki window
 
 	// Move hero one tile in specified direction. Bound to cursors & numpad buttons
 	ADVENTURE_MOVE_HERO_SW,
@@ -188,8 +190,17 @@ enum class EShortcut
 	ADVENTURE_MOVE_HERO_NN,
 	ADVENTURE_MOVE_HERO_NE,
 
+	// Scroll adventure map in specified direction while key is held
+	ADVENTURE_SCROLL_LEFT,
+	ADVENTURE_SCROLL_RIGHT,
+	ADVENTURE_SCROLL_UP,
+	ADVENTURE_SCROLL_DOWN,
+
 	// Battle screen
 	BATTLE_TOGGLE_QUEUE,
+	BATTLE_TOGGLE_CURSOR_MODE,
+	BATTLE_PREVIOUS_ATTACK_DIRECTION,
+	BATTLE_NEXT_ATTACK_DIRECTION,
 	BATTLE_USE_CREATURE_SPELL,
 	BATTLE_SURRENDER,
 	BATTLE_RETREAT,
@@ -206,6 +217,10 @@ enum class EShortcut
 	BATTLE_OPEN_ACTIVE_UNIT,
 	BATTLE_OPEN_HOVERED_UNIT,
 	BATTLE_TOGGLE_QUICKSPELL,
+	BATTLE_TOGGLE_GRID,
+	BATTLE_TOGGLE_MOUSE_SHADOW,
+	BATTLE_TOGGLE_MOVEMENT_SHADOW,
+	BATTLE_TOGGLE_STACK_INFO,
 	BATTLE_SPELL_SHORTCUT_0,
 	BATTLE_SPELL_SHORTCUT_1,
 	BATTLE_SPELL_SHORTCUT_2,
@@ -247,7 +262,11 @@ enum class EShortcut
 	TOWN_OPEN_HERO,
 	TOWN_OPEN_VISITING_HERO,
 	TOWN_OPEN_GARRISONED_HERO,
+	TOWN_OPEN_BLACKSMITH,
+	TOWN_OPEN_SHIPYARD,
 	TOWN_SWAP_ARMIES, // Swap garrisoned and visiting armies
+	TOWN_UPGRADE_GARRISON, // Upgrade all creatures in town garrison
+	TOWN_UPGRADE_VISITING, // Upgrade all creatures of visiting hero
 
 	// Creature & creature recruitment screen
 	RECRUITMENT_MAX, // Set number of creatures to recruit to max

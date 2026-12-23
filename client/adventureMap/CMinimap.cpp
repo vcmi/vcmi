@@ -18,11 +18,11 @@
 #include "../GameInstance.h"
 #include "../gui/MouseButton.h"
 #include "../gui/WindowHandler.h"
-#include "../render/CAnimation.h"
-#include "../render/Canvas.h"
-#include "../render/Colors.h"
-#include "../render/Graphics.h"
-#include "../render/IRenderHandler.h"
+#include "render/CAnimation.h"
+#include "render/Canvas.h"
+#include "render/Colors.h"
+#include "render/Graphics.h"
+#include "render/IRenderHandler.h"
 #include "../widgets/Images.h"
 #include "../windows/InfoWindows.h"
 
@@ -30,12 +30,13 @@
 #include "../../lib/TerrainHandler.h"
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
+#include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapping/TerrainTile.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
 
-ColorRGBA CMinimapInstance::getTileColor(const int3 & pos) const
+ColorRGBA CMinimapInstance::getTileColor(const int3 & pos, bool minimapShowIcons) const
 {
-	const TerrainTile * tile = GAME->interface()->cb->getTile(pos, false);
+	const TerrainTile * tile = GAME->interface()->cb->tryGetTile(pos);
 
 	// if tile is not visible it will be black on minimap
 	if(!tile)
@@ -44,16 +45,17 @@ ColorRGBA CMinimapInstance::getTileColor(const int3 & pos) const
 	// if object at tile is owned - it will be colored as its owner
 	for (const ObjectInstanceID objectID : tile->blockingObjects)
 	{
-		const auto * obj = GAME->interface()->cb->getObj(objectID);
+		const auto * obj = GAME->interface()->cb->tryGetObj(objectID);
 
 		if (obj)
 		{
+			// these are drawn as icons on top of the minimap instead
+			if (minimapShowIcons && (obj->ID == MapObjectID::HERO || obj->ID == MapObjectID::TOWN))
+				continue;
+
 			PlayerColor player = obj->getOwner();
 			if(player == PlayerColor::NEUTRAL)
 				return graphics->neutralColor;
-
-			if (settings["adventure"]["minimapShowHeroes"].Bool() && obj->ID == MapObjectID::HERO)
-				continue;
 
 			if (player.isValidPlayer())
 				return graphics->playerColors[player.getNum()];
@@ -66,19 +68,20 @@ ColorRGBA CMinimapInstance::getTileColor(const int3 & pos) const
 		return tile->getTerrain()->minimapUnblocked;
 }
 
-void CMinimapInstance::refreshTile(const int3 &tile)
+void CMinimapInstance::refreshTile(const int3 &tile, bool minimapShowIcons)
 {
 	if (level == tile.z)
-		minimap->drawPoint(Point(tile.x, tile.y), getTileColor(tile));
+		minimap->drawPoint(Point(tile.x, tile.y), getTileColor(tile, minimapShowIcons));
 }
 
 void CMinimapInstance::redrawMinimap()
 {
 	int3 mapSizes = GAME->interface()->cb->getMapSize();
+	const bool minimapShowIcons = settings["adventure"]["minimapShowIcons"].Bool();
 
 	for (int y = 0; y < mapSizes.y; ++y)
 		for (int x = 0; x < mapSizes.x; ++x)
-			minimap->drawPoint(Point(x, y), getTileColor(int3(x, y, level)));
+			minimap->drawPoint(Point(x, y), getTileColor(int3(x, y, level), minimapShowIcons));
 }
 
 CMinimapInstance::CMinimapInstance(const Point & position, const Point & dimensions, int Level):
@@ -101,6 +104,7 @@ void CMinimapInstance::showAll(Canvas & to)
 CMinimap::CMinimap(const Rect & position)
 	: CIntObject(LCLICK | SHOW_POPUP | DRAG | MOVE | GESTURE, position.topLeft())
 	, heroIcon(ENGINE->renderHandler().loadImage(ImagePath::builtin("minimapIcons/hero"), EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR))
+	, townIcon(ENGINE->renderHandler().loadImage(ImagePath::builtin("minimapIcons/town"), EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR))
 	, level(0)
 {
 	OBJECT_CONSTRUCTION;
@@ -190,6 +194,14 @@ void CMinimap::mouseDragged(const Point & cursorPosition, const Point & lastUpda
 void CMinimap::showAll(Canvas & to)
 {
 	CanvasClipRectGuard guard(to, aiShield->pos);
+
+	// The radar rectangle and the hero icons are clipped to the widget, not to the map, so on a map
+	// that does not fill it they draw onto the background around it - which is solid black and has
+	// to be repainted first. Locally, since the parent would redraw the whole adventure map.
+	// Cheaper than working out the bands, and the minimap is drawn over it right afterwards.
+	if(minimap)
+		to.drawColor(aiShield->pos, Colors::BLACK);
+
 	CIntObject::showAll(to);
 
 	if(minimap)
@@ -198,8 +210,30 @@ void CMinimap::showAll(Canvas & to)
 
 		Canvas clippedTarget(to, pos);
 
-		if (settings["adventure"]["minimapShowHeroes"].Bool())
+		if (settings["adventure"]["minimapShowIcons"].Bool())
 		{
+			for (const auto * town : GAME->interface()->cb->getVisibleTowns())
+			{
+				if (town->anchorPos().z != level)
+					continue;
+
+				// align to the town footprint, not to its anchor or entrance
+				int3 topLeft = town->visitablePos();
+				int3 bottomRight = topLeft;
+				for (const auto & tile : town->getBlockedPos())
+				{
+					topLeft = int3(std::min(topLeft.x, tile.x), std::min(topLeft.y, tile.y), level);
+					bottomRight = int3(std::max(bottomRight.x, tile.x), std::max(bottomRight.y, tile.y), level);
+				}
+
+				PlayerColor owner = town->getOwner();
+				townIcon->setOverlayColor(owner.isValidPlayer() ? graphics->playerColors[owner.getNum()] : graphics->neutralColor);
+				// centered horizontally, standing on the bottom edge of the footprint
+				int iconX = pos.w * (topLeft.x + bottomRight.x + 1) / (2 * mapSizes.x) - townIcon->width() / 2;
+				int iconY = pos.h * (bottomRight.y + 1) / mapSizes.y - townIcon->height();
+				clippedTarget.draw(townIcon, Point(iconX, iconY));
+			}
+
 			const auto & visibleHeroes = getVisibleHeroes();
 
 			for (const auto objectID : visibleHeroes)
@@ -249,10 +283,7 @@ void CMinimap::onMapViewMoved(const Rect & visibleArea, int mapLevel)
 		update();
 	}
 	else
-	{
-		setRedrawParent(true); // needed for non square map to redraw black background when viewarea rectangle is moved
 		redraw();
-	}
 }
 
 void CMinimap::setAIRadar(bool on)
@@ -276,7 +307,7 @@ std::vector<ObjectInstanceID> CMinimap::getVisibleHeroes()
 
 	for (const auto & player : PlayerColor::ALL_PLAYERS())
 	{
-		if (GAME->interface()->cb->getPlayerStatus(player, false) != EPlayerStatus::INGAME)
+		if (GAME->interface()->cb->getPlayerStatus(player) != EPlayerStatus::INGAME)
 			continue;
 
 		for (const auto & hero : GAME->interface()->cb->getHeroes(player))
@@ -290,8 +321,10 @@ void CMinimap::updateTiles(const FowTilesType & positions)
 {
 	if(minimap)
 	{
+		const bool minimapShowIcons = settings["adventure"]["minimapShowIcons"].Bool();
+
 		for (auto const & tile : positions)
-			minimap->refreshTile(tile);
+			minimap->refreshTile(tile, minimapShowIcons);
 	}
 
 	redraw();

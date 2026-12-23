@@ -15,8 +15,6 @@
 #include "../faction/CFaction.h"
 #include "../faction/CTown.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 const std::map<std::string, CBuilding::EBuildMode> CBuilding::MODES =
 	{
 		{ "normal", CBuilding::BUILD_NORMAL },
@@ -27,7 +25,7 @@ const std::map<std::string, CBuilding::EBuildMode> CBuilding::MODES =
 
 BuildingTypeUniqueID CBuilding::getUniqueTypeID() const
 {
-	return BuildingTypeUniqueID(town->faction->getId(), bid);
+	return BuildingTypeUniqueID(town->getFaction()->getId(), bid);
 }
 
 std::string CBuilding::getJsonKey() const
@@ -47,7 +45,7 @@ std::string CBuilding::getDescriptionTranslated() const
 
 std::string CBuilding::getBaseTextID() const
 {
-	return TextIdentifier("building", modScope, town->faction->identifier, identifier).get();
+	return TextIdentifier("building", modScope, town->getFaction()->identifier, identifier).get();
 }
 
 std::string CBuilding::getNameTextID() const
@@ -89,5 +87,3 @@ void CBuilding::addNewBonus(const std::shared_ptr<Bonus> & b, BonusList & bonusL
 {
 	bonusList.push_back(b);
 }
-
-VCMI_LIB_NAMESPACE_END

@@ -14,16 +14,17 @@
 #include <QTableWidgetItem>
 #include <QStyledItemDelegate>
 #include "baseinspectoritemdelegate.h"
-#include "../lib/int3.h"
-#include "../lib/GameConstants.h"
-#include "../lib/mapObjects/CGCreature.h"
-#include "../lib/mapObjects/CGResource.h"
-#include "../lib/mapObjects/CQuest.h"
-#include "../lib/mapObjects/MapObjects.h"
-#include "../lib/mapObjects/FlaggableMapObject.h"
-#include "../lib/mapObjects/CRewardableObject.h"
-#include "../lib/texts/CGeneralTextHandler.h"
-#include "../lib/ResourceSet.h"
+#include "../../lib/int3.h"
+#include "../../lib/GameConstants.h"
+#include "../../lib/mapObjects/CGCreature.h"
+#include "../../lib/mapObjects/CGResource.h"
+#include "../../lib/mapObjects/Quest.h"
+#include "../../lib/mapObjects/MapObjects.h"
+#include "../../lib/mapObjects/FlaggableMapObject.h"
+#include "../../lib/mapObjects/CRewardableObject.h"
+#include "../../lib/texts/CGeneralTextHandler.h"
+#include "../../lib/ResourceSet.h"
+
 
 #define DECLARE_OBJ_TYPE(x) void initialize(x*);
 #define DECLARE_OBJ_PROPERTY_METHODS(x) \
@@ -55,7 +56,7 @@ public:
 	//DECLARE_OBJ_TYPE(CRewardableObject);
 	//DECLARE_OBJ_TYPE(CGEvent);
 	//DECLARE_OBJ_TYPE(CGPandoraBox);
-	//DECLARE_OBJ_TYPE(CGSeerHut);
+	//DECLARE_OBJ_TYPE(SeerHut);
 	
 	Initializer(MapController & controller, CGObjectInstance *, const PlayerColor &);
 
@@ -67,6 +68,7 @@ private:
 class Inspector
 {
 	QList<std::pair<QString, QVariant>> characterIdentifiers;
+	QList<std::pair<QString, QVariant>> upgradedStackIdentifiers;
 
 protected:
 	struct PropertyEditorPlaceholder {};
@@ -88,8 +90,8 @@ protected:
 	DECLARE_OBJ_PROPERTY_METHODS(CRewardableObject);
 	DECLARE_OBJ_PROPERTY_METHODS(CGPandoraBox);
 	DECLARE_OBJ_PROPERTY_METHODS(CGEvent);
-	DECLARE_OBJ_PROPERTY_METHODS(CGSeerHut);
-	DECLARE_OBJ_PROPERTY_METHODS(CGQuestGuard);
+	DECLARE_OBJ_PROPERTY_METHODS(QuestSource);
+	DECLARE_OBJ_PROPERTY_METHODS(QuestGuard);
 
 //===============DECLARE PROPERTY VALUE TYPE==============================
 	QTableWidgetItem * addProperty(unsigned int value);
@@ -104,8 +106,10 @@ protected:
 	QTableWidgetItem * addProperty(bool value);
 	QTableWidgetItem * addProperty(CGObjectInstance * value);
 	QTableWidgetItem * addProperty(CGCreature::Character value);
+	QTableWidgetItem * addProperty(CGCreature::UpgradedStackPresence value);
 	QTableWidgetItem * addProperty(const std::optional<CGDwellingRandomizationInfo> & value);
 	QTableWidgetItem * addProperty(PropertyEditorPlaceholder value);
+	QTableWidgetItem * addProperty(const std::set<PlayerColor> & value);
 	
 //===============END OF DECLARATION=======================================
 	

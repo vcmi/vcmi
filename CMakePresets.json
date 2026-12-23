@@ -19,12 +19,15 @@
             "hidden": true,
             "cacheVariables": {
                 "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}",
+                "QT_ENABLE_VERBOSE_DEPLOYMENT": "ON",
                 "PACKAGE_FILE_NAME" : "$env{VCMI_PACKAGE_FILE_NAME}",
                 "PACKAGE_NAME_SUFFIX" : "$env{VCMI_PACKAGE_NAME_SUFFIX}",
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "ENABLE_TEST": "OFF",
                 "ENABLE_STRICT_COMPILATION": "ON",
                 "ENABLE_GOLDMASTER": "$env{VCMI_PACKAGE_GOLDMASTER}",
+                "VCMI_UPDATE_CHANNEL": "$env{VCMI_PACKAGE_UPDATE_CHANNEL}",
+                "ENABLE_LTO": "$env{VCMI_ENABLE_LTO}",
                 "ENABLE_PCH" : "OFF"
             }
         },
@@ -32,18 +35,14 @@
             "name": "default-release",
             "inherits": "base-release",
             "hidden": true,
-            "generator": "Ninja",
-            "cacheVariables": {
-                "FORCE_BUNDLED_FL": "OFF"
-            }
+            "generator": "Ninja"
         },
         {
             "name" : "linux-release",
             "inherits" : "default-release",
             "hidden": true,
             "cacheVariables": {
-                "CMAKE_INSTALL_PREFIX" : "/usr/local",
-                "ONNXRUNTIME_ROOT": "/opt/onnxruntime"
+                "CMAKE_INSTALL_PREFIX" : "/usr/local"
             }
         },
         {
@@ -52,8 +51,7 @@
             "hidden": true,
             "cacheVariables": {
                 "ENABLE_LOBBY": "ON",
-                "ENABLE_TEST": "ON",
-                "ENABLE_LUA": "ON"
+                "ENABLE_TEST": "ON"
             }
         },
         {
@@ -62,8 +60,8 @@
             "description": "VCMI Linux Clang",
             "inherits": "linux-release",
             "cacheVariables": {
-                "CMAKE_C_COMPILER": "/usr/bin/clang",
-                "CMAKE_CXX_COMPILER": "/usr/bin/clang++",
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_CXX_COMPILER": "clang++",
                 "ENABLE_DISCORD": "OFF"
             }
         },
@@ -83,24 +81,23 @@
             "description": "VCMI Linux GCC",
             "inherits": "linux-release",
             "cacheVariables": {
-                "ENABLE_LUA" : "ON",
-                "CMAKE_C_COMPILER": "/usr/bin/gcc",
-                "CMAKE_CXX_COMPILER": "/usr/bin/g++"
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_CXX_COMPILER": "g++"
             }
         },
         {
-			"name": "linux-gcc-release-lobby",
+            "name": "linux-gcc-release-lobby",
             "displayName": "GCC x86_64-pc-linux-gnu (lobby only)",
             "description": "VCMI Linux GCC",
             "inherits": "linux-release",
             "cacheVariables": {
-				"ENABLE_CLIENT" : "OFF",
-				"ENABLE_SERVER" : "OFF",
-				"ENABLE_EDITOR" : "OFF",
-				"ENABLE_LAUNCHER" : "OFF",
-				"ENABLE_MINIMAL_LIB" : "ON",
-				"ENABLE_STATIC_LIBS" : "ON",
-				"ENABLE_LOBBY" : "ON",
+                "ENABLE_CLIENT" : "OFF",
+                "ENABLE_SERVER" : "OFF",
+                "ENABLE_EDITOR" : "OFF",
+                "ENABLE_LAUNCHER" : "OFF",
+                "ENABLE_MINIMAL_LIB" : "ON",
+                "ENABLE_STATIC_LIBS" : "ON",
+                "ENABLE_LOBBY" : "ON",
                 "CMAKE_C_COMPILER": "/usr/bin/gcc",
                 "CMAKE_CXX_COMPILER": "/usr/bin/g++"
             }
@@ -111,10 +108,8 @@
             "description": "VCMI Linux GCC",
             "inherits": ["linux-release", "build-with-conan"],
             "cacheVariables": {
-                "CMAKE_C_COMPILER": "/usr/bin/gcc",
-                "CMAKE_CXX_COMPILER": "/usr/bin/g++",
-                "ENABLE_STATIC_LIBS": "ON",
-                "FORCE_BUNDLED_FL": "ON"
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_CXX_COMPILER": "g++"
             }
         },
         {
@@ -123,10 +118,8 @@
             "description": "VCMI Linux GCC ARM64",
             "inherits": ["linux-release", "build-with-conan"],
             "cacheVariables": {
-                "CMAKE_C_COMPILER": "/usr/bin/gcc",
-                "CMAKE_CXX_COMPILER": "/usr/bin/g++",
-                "ENABLE_STATIC_LIBS": "ON",
-                "FORCE_BUNDLED_FL": "ON"
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_CXX_COMPILER": "g++"
             }
         },
         {
@@ -145,9 +138,8 @@
             "inherits": "linux-test",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
-                "ENABLE_LUA" : "ON",
-                "CMAKE_C_COMPILER": "/usr/bin/gcc",
-                "CMAKE_CXX_COMPILER": "/usr/bin/g++"
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_CXX_COMPILER": "g++"
             }
         },
         {
@@ -157,9 +149,8 @@
             "inherits": "linux-test",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
-                "ENABLE_LUA" : "ON",
-                "CMAKE_C_COMPILER": "/usr/bin/clang",
-                "CMAKE_CXX_COMPILER": "/usr/bin/clang++",
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_CXX_COMPILER": "clang++",
                 "ENABLE_DISCORD": "OFF"
             }
         },
@@ -169,8 +160,8 @@
             "description": "VCMI Linux Clang",
             "inherits": "linux-test",
             "cacheVariables": {
-                "CMAKE_C_COMPILER": "/usr/bin/clang",
-                "CMAKE_CXX_COMPILER": "/usr/bin/clang++",
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_CXX_COMPILER": "clang++",
                 "ENABLE_DISCORD": "OFF"
             }
         },
@@ -180,9 +171,8 @@
             "description": "VCMI Linux GCC",
             "inherits": "linux-test",
             "cacheVariables": {
-                "ENABLE_LUA" : "OFF",
-                "CMAKE_C_COMPILER": "/usr/bin/gcc",
-                "CMAKE_CXX_COMPILER": "/usr/bin/g++"
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_CXX_COMPILER": "g++"
             }
         },
         {
@@ -271,7 +261,8 @@
                 "ENABLE_MULTI_PROCESS_BUILDS": "OFF",
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "CMAKE_C_FLAGS_RELWITHDEBINFO": "/O2 /Ob1 /DNDEBUG /Z7",
-                "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "/O2 /Ob1 /DNDEBUG /Z7"
+                "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "/O2 /Ob1 /DNDEBUG /Z7",
+				"ENABLE_COPY_CONAN_RUNTIME_DLLS": "OFF"
             }
         },
         {
@@ -327,9 +318,7 @@
             "generator": "Xcode",
             "binaryDir": "../build-${presetName}",
             "cacheVariables": {
-                "CMAKE_SYSTEM_NAME": "iOS",
-                "FORCE_BUNDLED_FL": "ON",
-                "ENABLE_EDITOR" : "OFF"
+                "CMAKE_SYSTEM_NAME": "iOS"
             }
         },
         {
@@ -373,17 +362,7 @@
                 "default-release"
             ],
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-                "ANDROIDDEPLOYQT_OPTIONS" : "--aab"
-            }
-        },
-        {
-            "name": "android-daily-release",
-            "displayName": "Android daily release",
-            "description": "VCMI Android daily build",
-            "inherits": "android-conan-ninja-release",
-            "cacheVariables": {
-                "ANDROID_GRADLE_PROPERTIES": "applicationIdSuffix=.daily;signingConfig=dailySigning;applicationLabel=VCMI daily;applicationVariant=daily"
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo"
             }
         },
         {
@@ -400,7 +379,6 @@
                 "ENABLE_LAUNCHER": "OFF",
                 "ENABLE_SERVER": "OFF",
                 "ENABLE_TRANSLATIONS": "OFF",
-                "FORCE_BUNDLED_FL": "ON",
                 "ENABLE_GOLDMASTER": "ON",
                 "VCMI_PORTMASTER": "ON"
             }
@@ -556,11 +534,6 @@
             "name": "android-conan-ninja-release",
             "configurePreset": "android-conan-ninja-release",
             "inherits": "default-release"
-        },
-        {
-            "name": "android-daily-release",
-            "configurePreset": "android-daily-release",
-            "inherits": "android-conan-ninja-release"
         },
         {
             "name": "portmaster-release",

@@ -13,11 +13,9 @@
 #include "../../lib/serializer/GameConnectionID.h"
 #include "../../lib/json/JsonNode.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
 class CGHeroInstance;
 class CGTownInstance;
 class MetaString;
-VCMI_LIB_NAMESPACE_END
 
 class CGameHandler;
 
@@ -50,6 +48,7 @@ class PlayerMessageProcessor
 	void cheatGiveArtifacts(PlayerColor player, const CGHeroInstance * hero, std::vector<std::string> words);
 	void cheatGiveScrolls(PlayerColor player, const CGHeroInstance * hero);
 	void cheatColorSchemeChange(PlayerColor player, ColorScheme scheme);
+	void cheatAiSolo(PlayerColor player, const std::vector<std::string> & words);
 	void cheatLevelup(PlayerColor player, const CGHeroInstance * hero, std::vector<std::string> words);
 	void cheatExperience(PlayerColor player, const CGHeroInstance * hero, std::vector<std::string> words);
 	void cheatMovement(PlayerColor player, const CGHeroInstance * hero, std::vector<std::string> words);

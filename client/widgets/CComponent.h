@@ -10,15 +10,11 @@
 #pragma once
 
 #include "../gui/CIntObject.h"
-#include "../render/EFont.h"
+#include "render/EFont.h"
 #include "../../lib/filesystem/ResourcePath.h"
 #include "../../lib/networkPacks/Component.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct Component;
-
-VCMI_LIB_NAMESPACE_END
 
 class CAnimImage;
 class CLabel;

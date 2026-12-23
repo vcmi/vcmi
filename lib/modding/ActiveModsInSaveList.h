@@ -12,43 +12,23 @@
 
 #include "ModVerificationInfo.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
+/// List of mods stored in saved games created before ESerializationVersion::SAVE_CHUNKS, newer saves store it in save metadata
 class ActiveModsInSaveList
 {
-	std::vector<TModID> getActiveGameplayAffectingMods();
-	ModVerificationInfo getVerificationInfo(TModID mod);
-
-	/// Checks whether provided mod list is compatible with current LIBRARY and throws on failure
-	void verifyActiveMods(const std::map<TModID, ModVerificationInfo> & modList);
 public:
+	ModCompatibilityInfo mods;
+
+	/// Throws ModIncompatibility if mods are not compatible with current LIBRARY
+	void verifyActiveMods() const;
+
 	template <typename Handler> void serialize(Handler &h)
 	{
-		if(h.saving)
-		{
-			std::vector<TModID> activeMods = getActiveGameplayAffectingMods();
-			h & activeMods;
-			for(const auto & m : activeMods)
-			{
-				ModVerificationInfo info = getVerificationInfo(m);
-				h & info;
-			}
-		}
-		else
-		{
-			std::vector<TModID> saveActiveMods;
-			h & saveActiveMods;
+		static_assert(!Handler::saving, "Mods of a saved game are written as part of save metadata");
 
-			std::map<TModID, ModVerificationInfo> saveModInfos;
-			for(int i = 0; i < saveActiveMods.size(); ++i)
-			{
-				ModVerificationInfo data;
-				h & saveModInfos[saveActiveMods[i]];
-			}
+		std::vector<TModID> saveActiveMods;
+		h & saveActiveMods;
 
-			verifyActiveMods(saveModInfos);
-		}
+		for(const auto & modID : saveActiveMods)
+			h & mods[modID];
 	}
 };
-
-VCMI_LIB_NAMESPACE_END

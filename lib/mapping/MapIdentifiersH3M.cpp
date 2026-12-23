@@ -20,24 +20,25 @@
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../mapObjects/ObjectTemplate.h"
+#include "../modding/CModHandler.h"
 #include "../modding/IdentifierStorage.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 template<typename IdentifierID>
-void MapIdentifiersH3M::loadMapping(std::map<IdentifierID, IdentifierID> & result, const JsonNode & mapping, const std::string & identifierName)
+void MapIdentifiersH3M::loadMapping(const GameLibrary & library, std::map<IdentifierID, IdentifierID> & result, const JsonNode & mapping, const std::string & identifierName)
 {
 	for (auto entry : mapping.Struct())
 	{
 		IdentifierID sourceID (entry.second.Integer());
-		IdentifierID targetID (*LIBRARY->identifiers()->getIdentifier(entry.second.getModScope(), identifierName, entry.first));
+		IdentifierID targetID (*library.identifiers()->getIdentifier(entry.second.getModScope(), identifierName, entry.first));
 
 		result[sourceID] = targetID;
 	}
 }
 
-void MapIdentifiersH3M::loadMapping(const JsonNode & mapping)
+void MapIdentifiersH3M::loadMapping(const GameLibrary & library, const JsonNode & mapping)
 {
+	const auto & filesystem = library.modh->getRootFilesystem();
+
 	if (!mapping["supported"].Bool())
 		throw std::runtime_error("Unsupported map format!");
 
@@ -47,13 +48,13 @@ void MapIdentifiersH3M::loadMapping(const JsonNode & mapping)
 
 	for (auto entryFaction : mapping["buildings"].Struct())
 	{
-		FactionID factionID (*LIBRARY->identifiers()->getIdentifier(entryFaction.second.getModScope(), "faction", entryFaction.first));
+		FactionID factionID (*library.identifiers()->getIdentifier(entryFaction.second.getModScope(), "faction", entryFaction.first));
 		auto buildingMap = entryFaction.second;
 
 		for (auto entryBuilding : buildingMap.Struct())
 		{
 			BuildingID sourceID (entryBuilding.second.Integer());
-			BuildingID targetID (*LIBRARY->identifiers()->getIdentifier(entryBuilding.second.getModScope(), "building." + LIBRARY->factions()->getById(factionID)->getJsonKey(), entryBuilding.first));
+			BuildingID targetID (*library.identifiers()->getIdentifier(entryBuilding.second.getModScope(), "building." + library.factions()->getById(factionID)->getJsonKey(), entryBuilding.first));
 
 			mappingFactionBuilding[factionID][sourceID] = targetID;
 		}
@@ -64,8 +65,8 @@ void MapIdentifiersH3M::loadMapping(const JsonNode & mapping)
 		AnimationPath h3mName = AnimationPath::builtinTODO(entryTemplate.second.String());
 		AnimationPath vcmiName = AnimationPath::builtinTODO(entryTemplate.first);
 
-		if (!CResourceHandler::get()->existsResource(vcmiName.addPrefix("SPRITES/")) &&
-		   !CResourceHandler::get()->existsResource(vcmiName.addPrefix("SPRITES/").toType<EResType::JSON>()))
+		if (!filesystem.existsResource(vcmiName.addPrefix("SPRITES/")) &&
+		   !filesystem.existsResource(vcmiName.addPrefix("SPRITES/").toType<EResType::JSON>()))
 			logMod->warn("Template animation file %s was not found!", vcmiName.getOriginalName());
 
 		mappingObjectTemplate[h3mName] = vcmiName;
@@ -77,21 +78,21 @@ void MapIdentifiersH3M::loadMapping(const JsonNode & mapping)
 		{
 			for (auto entryInner : entryOuter.second.Struct())
 			{
-				auto handler = LIBRARY->objtypeh->getHandlerFor( entryInner.second.getModScope(), entryOuter.first, entryInner.first);
+				auto & handler = library.objtypeh->getHandlerFor(*library.identifiers(), entryInner.second.getModScope(), entryOuter.first, entryInner.first);
 
 				auto entryValues = entryInner.second.Vector();
 				ObjectTypeIdentifier h3mID{Obj(entryValues[0].Integer()), int32_t(entryValues[1].Integer())};
-				ObjectTypeIdentifier vcmiID{Obj(handler->getIndex()), handler->getSubIndex()};
+				ObjectTypeIdentifier vcmiID{Obj(handler.getIndex()), handler.getSubIndex()};
 				mappingObjectIndex[h3mID] = vcmiID;
 			}
 		}
 		else
 		{
-			auto handler = LIBRARY->objtypeh->getHandlerFor( entryOuter.second.getModScope(), entryOuter.first, entryOuter.first);
+			auto & handler = library.objtypeh->getHandlerFor(*library.identifiers(), entryOuter.second.getModScope(), entryOuter.first, entryOuter.first);
 
 			auto entryValues = entryOuter.second.Vector();
 			ObjectTypeIdentifier h3mID{Obj(entryValues[0].Integer()), int32_t(entryValues[1].Integer())};
-			ObjectTypeIdentifier vcmiID{Obj(handler->getIndex()), handler->getSubIndex()};
+			ObjectTypeIdentifier vcmiID{Obj(handler.getIndex()), handler.getSubIndex()};
 			mappingObjectIndex[h3mID] = vcmiID;
 		}
 	}
@@ -107,19 +108,19 @@ void MapIdentifiersH3M::loadMapping(const JsonNode & mapping)
 	for (auto entry : mapping["campaignMusic"].Struct())
 		mappingCampaignMusic[entry.second.Integer()] = AudioPath::builtinTODO(entry.first);
 
-	loadMapping(mappingHeroPortrait, mapping["portraits"], "hero");
-	loadMapping(mappingBuilding, mapping["buildingsCommon"], "building.core:random");
-	loadMapping(mappingFaction, mapping["factions"], "faction");
-	loadMapping(mappingCreature, mapping["creatures"], "creature");
-	loadMapping(mappingHeroType, mapping["heroes"], "hero");
-	loadMapping(mappingHeroClass, mapping["heroClasses"], "heroClass");
-	loadMapping(mappingTerrain, mapping["terrains"], "terrain");
-	loadMapping(mappingArtifact, mapping["artifacts"], "artifact");
-	loadMapping(mappingSecondarySkill, mapping["skills"], "skill");
-	loadMapping(mappingCampaignRegions, mapping["campaignRegions"], "campaignRegion");
+	loadMapping(library, mappingHeroPortrait, mapping["portraits"], "hero");
+	loadMapping(library, mappingBuilding, mapping["buildingsCommon"], "building.core:random");
+	loadMapping(library, mappingFaction, mapping["factions"], "faction");
+	loadMapping(library, mappingCreature, mapping["creatures"], "creature");
+	loadMapping(library, mappingHeroType, mapping["heroes"], "hero");
+	loadMapping(library, mappingHeroClass, mapping["heroClasses"], "heroClass");
+	loadMapping(library, mappingTerrain, mapping["terrains"], "terrain");
+	loadMapping(library, mappingArtifact, mapping["artifacts"], "artifact");
+	loadMapping(library, mappingSecondarySkill, mapping["skills"], "skill");
+	loadMapping(library, mappingCampaignRegions, mapping["campaignRegions"], "campaignRegion");
 }
 
-void MapIdentifiersH3M::remapTemplate(ObjectTemplate & objectTemplate)
+void MapIdentifiersH3M::remapTemplate(ObjectTemplate & objectTemplate, const std::string & mapName)
 {
 	auto name = objectTemplate.animationFile;
 
@@ -146,17 +147,19 @@ void MapIdentifiersH3M::remapTemplate(ObjectTemplate & objectTemplate)
 
 	if (LIBRARY->objtypeh->knownObjects().count(objectTemplate.id) == 0)
 	{
-		logGlobal->warn("Unknown object found: %d | %d (%s)", objectTemplate.id, objectTemplate.subid, objectTemplate.animationFile.getName());
+		logGlobal->warn("Map '%s': Unknown object found: %d | %d (%s)", mapName, objectTemplate.id, objectTemplate.subid, objectTemplate.animationFile.getName());
 
 		objectTemplate.id = Obj::NOTHING;
 		objectTemplate.subid = {};
 	}
 	else
 	{
-		if (LIBRARY->objtypeh->knownSubObjects(objectTemplate.id).count(objectTemplate.subid) == 0)
+		auto knownSubObjects = LIBRARY->objtypeh->knownSubObjects(objectTemplate.id);
+		if (knownSubObjects.count(objectTemplate.subid) == 0)
 		{
-			logGlobal->warn("Unknown subobject found: %d | %d", objectTemplate.id, objectTemplate.subid);
-			objectTemplate.subid = {};
+			logGlobal->warn("Map '%s': Unknown subobject found: %d | %d", mapName, objectTemplate.id, objectTemplate.subid);
+			// not every type has subtype 0, e.g. abandoned mine only has 7
+			objectTemplate.subid = *knownSubObjects.begin();
 		}
 	}
 }
@@ -178,7 +181,7 @@ BuildingID MapIdentifiersH3M::remapBuilding(std::optional<FactionID> owner, Buil
 
 			if (hordeLevel != -1)
 			{
-				const auto & town = owner->toFaction()->town;
+				const auto * town = owner->toFaction()->getTown();
 				if (town->hordeLvl.at(0) == hordeLevel)
 					return BuildingID::HORDE_1;
 				if (town->hordeLvl.at(1) == hordeLevel)
@@ -271,5 +274,3 @@ AudioPath MapIdentifiersH3M::remapCampaignMusic(int input) const
 
 	return mappingCampaignMusic.at(input);
 }
-
-VCMI_LIB_NAMESPACE_END

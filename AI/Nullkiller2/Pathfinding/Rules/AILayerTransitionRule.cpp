@@ -15,6 +15,7 @@
 #include "../../../../lib/pathfinder/TurnInfo.h"
 #include "../../../../lib/spells/ISpellMechanics.h"
 #include "../../../../lib/spells/adventure/SummonBoatEffect.h"
+#include "../../../../lib/spells/CSpellHandler.h"
 
 namespace NK2AI
 {
@@ -82,7 +83,9 @@ namespace AIPathfinding
 
 			auto action = waterWalkingActions.find(nodeStorage->getHero(source.node));
 
-			if(action != waterWalkingActions.end() && tryUseSpecialAction(destination, source, action->second, EPathNodeAction::NORMAL))
+			if(action != waterWalkingActions.end()
+				&& action->second->canAct(aiNk, nodeStorage->getAINode(source.node))
+				&& tryUseSpecialAction(destination, source, action->second, EPathNodeAction::NORMAL))
 			{
 #if NK2AI_PATHFINDER_TRACE_LEVEL >= 2
 				logAi->trace("Casting water walk while moving %s -> %s!", source.coord.toString(), destination.coord.toString());
@@ -100,7 +103,9 @@ namespace AIPathfinding
 
 			auto action = airWalkingActions.find(nodeStorage->getHero(source.node));
 
-			if(action != airWalkingActions.end() && tryUseSpecialAction(destination, source, action->second, EPathNodeAction::NORMAL))
+			if(action != airWalkingActions.end()
+				&& action->second->canAct(aiNk, nodeStorage->getAINode(source.node))
+				&& tryUseSpecialAction(destination, source, action->second, EPathNodeAction::NORMAL))
 			{
 #if NK2AI_PATHFINDER_TRACE_LEVEL >= 2
 				logAi->trace("Casting fly while moving %s -> %s!", source.coord.toString(), destination.coord.toString());
@@ -113,19 +118,19 @@ namespace AIPathfinding
 	{
 		for(const CGHeroInstance * hero : nodeStorage->getAllHeroes())
 		{
-			for(const auto & spell : LIBRARY->spellh->objects)
+			for(const auto & spell : LIBRARY->spellh->getObjects())
 			{
 				if(!spell || !spell->isAdventure())
 					continue;
 
-				if(spell->getAdventureMechanics().givesBonus(hero, BonusType::WATER_WALKING) && hero->canCastThisSpell(spell.get())
-				   && hero->mana >= hero->getSpellCost(spell.get()))
+				if(spell->getAdventureMechanics().givesBonus(hero, BonusType::WATER_WALKING) && hero->canCastThisSpell(spell)
+				   && hero->mana >= hero->getSpellCost(spell))
 				{
 					waterWalkingActions[hero] = std::make_shared<WaterWalkingAction>(hero, spell->id);
 				}
 
-				if(spell->getAdventureMechanics().givesBonus(hero, BonusType::FLYING_MOVEMENT) && hero->canCastThisSpell(spell.get())
-				   && hero->mana >= hero->getSpellCost(spell.get()))
+				if(spell->getAdventureMechanics().givesBonus(hero, BonusType::FLYING_MOVEMENT) && hero->canCastThisSpell(spell)
+				   && hero->mana >= hero->getSpellCost(spell))
 				{
 					airWalkingActions[hero] = std::make_shared<AirWalkingAction>(hero, spell->id);
 				}
@@ -163,18 +168,25 @@ namespace AIPathfinding
 				virtualBoats[boatLocation] = std::make_shared<BuildBoatAction>(aiNk->cc.get(), shipyard);
 				logAi->debug("Virtual boat added at %s", boatLocation.toString());
 			}
+			else
+			{
+				logAi->debug(
+					"Shipyard at %s can not build a boat, status %d",
+					shipyard->getObject()->visitablePos().toString(),
+					static_cast<int>(shipyard->shipyardStatus()));
+			}
 		}
 
 		for(const CGHeroInstance * hero : nodeStorage->getAllHeroes())
 		{
-			for(const auto & spell : LIBRARY->spellh->objects)
+			for(const CSpell * spell : LIBRARY->spellh->getObjects())
 			{
 				if(!spell || !spell->isAdventure())
 					continue;
 
 				auto effect = spell->getAdventureMechanics().getEffectAs<SummonBoatEffect>(hero);
 
-				if(!effect || !hero->canCastThisSpell(spell.get()))
+				if(!effect || !hero->canCastThisSpell(spell))
 					continue;
 
 				if(effect->canCreateNewBoat() && effect->getSuccessChance(hero) == 100)
@@ -198,7 +210,10 @@ namespace AIPathfinding
 		{
 			const CGHeroInstance * hero = nodeStorage->getHero(source.node);
 
-			if(vstd::contains(summonableVirtualBoats, hero) && summonableVirtualBoats.at(hero)->canAct(aiNk, nodeStorage->getAINode(source.node)))
+			// the spell puts the boat on the first free water tile around the hero, which need not be this one
+			if(summonableVirtualBoats.contains(hero)
+				&& hero->bestLocationFrom(source.coord) == destination.coord
+				&& summonableVirtualBoats.at(hero)->canAct(aiNk, nodeStorage->getAINode(source.node)))
 			{
 				virtualBoat = summonableVirtualBoats.at(hero);
 			}

@@ -21,11 +21,22 @@ namespace Helper
 	void enableScrollBySwiping(QObject * scrollTarget);
 	QString getRealPath(QString path);
 	bool performNativeCopy(QString src, QString dst);
+	QString createFile(QString target, QString fileName, QString mime);
 	void revealDirectoryInFileBrowser(QString path);
 	MainWindow * getMainWindow();
 	void keepScreenOn(bool isEnabled);
+	/// on Android, gamepad input is handled by the activity - tell it whether starting the game is possible right now
+	void allowGamepadStart(bool isEnabled);
+	void openPhysicalKeyboardSettings();
+	bool hasPhysicalKeyboardSettings();
 	bool canUseFolderPicker();
 	void nativeFolderPicker(QWidget *parent, std::function<void(QString)>&& cb);
 	QStringList findFilesForCopy(const QString &treeUri);
 	void sendFileToApp(QString path);
+	/// looks up a Steam game's install directory by AppID (Windows only - returns empty string elsewhere or if not found)
+	QString findSteamGameInstallDir(const QString & appId, const QString & fallbackInstallDir = QString());
+#ifdef VCMI_ANDROID
+	/// package name of the app that installed VCMI, e.g. a store; empty if not recorded
+	QString getInstallerPackageName();
+#endif
 }

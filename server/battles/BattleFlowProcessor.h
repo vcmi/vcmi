@@ -9,10 +9,9 @@
  */
 #pragma once
 
-#include "../lib/battle/BattleSide.h"
-#include "../lib/battle/BattleUnitTurnReason.h"
+#include "../../lib/battle/BattleSide.h"
+#include "../../lib/battle/BattleUnitTurnReason.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
 class CStack;
 class BattleHex;
 class BattleHexArray;
@@ -23,7 +22,6 @@ namespace battle
 {
 class Unit;
 }
-VCMI_LIB_NAMESPACE_END
 
 class CGameHandler;
 class BattleProcessor;
@@ -38,34 +36,29 @@ class BattleFlowProcessor : boost::noncopyable
 
 	bool rollGoodMorale(const CBattleInfoCallback & battle, const CStack * stack);
 	bool tryMakeAutomaticAction(const CBattleInfoCallback & battle, const CStack * stack);
-	bool tryActivateMoralePenalty(const CBattleInfoCallback & battle, const CStack * stack);
 	bool tryActivateBerserkPenalty(const CBattleInfoCallback & battle, const CStack * stack);
-	bool handleForcedCpuControlledUnit(const CBattleInfoCallback & battle, const CStack * stack);
-	bool tryMakeAutomaticActionOfRangedUnit(const CBattleInfoCallback & battle, const CStack * stack);
-	bool tryMakeAutomaticActionOfMeleeUnit(const CBattleInfoCallback& battle, const CStack* actingStack);
-	bool tryMakeAutomaticActionOfCatapult(const CBattleInfoCallback & battle, const CStack * stack);
-	bool tryMakeAutomaticActionOfFirstAidTent(const CBattleInfoCallback & battle, const CStack * stack);
 
-	void summonGuardiansHelper(const CBattleInfoCallback & battle, BattleHexArray & output, const BattleHex & targetPosition, BattleSide side, bool targetIsTwoHex);
-	void trySummonGuardians(const CBattleInfoCallback & battle, const CStack * stack);
 	void tryPlaceMoats(const CBattleInfoCallback & battle);
 	void castOpeningSpells(const CBattleInfoCallback & battle);
 	void activateNextStack(const CBattleInfoCallback & battle);
 	void startNextRound(const CBattleInfoCallback & battle, bool isFirstRound);
+	bool endBattleIfRoundLimitReached(const CBattleInfoCallback & battle);
 
-	void stackEnchantedTrigger(const CBattleInfoCallback & battle, const CStack * stack);
 	void removeObstacle(const CBattleInfoCallback & battle, const CObstacleInstance & obstacle);
 	void stackTurnTrigger(const CBattleInfoCallback & battle, const CStack * stack);
+	void tryUnbindStack(const CBattleInfoCallback & battle, const CStack * stack);
+	void removeBrokenBindings(const CBattleInfoCallback & battle);
+	void removeGhosts(const CBattleInfoCallback & battle);
 	void setActiveStack(const CBattleInfoCallback & battle, const battle::Unit * stack, BattleUnitTurnReason reason);
-	double calculateTowerAttackValue(const CBattleInfoCallback& battle, const CStack* attacker, const CStack* target) const;
 
 	void makeStackDoNothing(const CBattleInfoCallback & battle, const CStack * next);
-	bool makeAutomaticAction(const CBattleInfoCallback & battle, const CStack * stack, const BattleAction & ba); //used when action is taken by stack without volition of player (eg. unguided catapult attack)
+	bool makeAutomaticAction(const CBattleInfoCallback & battle, const CStack * stack, const BattleAction & ba); //used when action is taken by the active stack without volition of player (eg. unguided catapult attack)
 
 public:
 	explicit BattleFlowProcessor(BattleProcessor * owner, CGameHandler * newGameHandler);
 
 	void onBattleStarted(const CBattleInfoCallback & battle);
 	void onTacticsEnded(const CBattleInfoCallback & battle);
-	void onActionMade(const CBattleInfoCallback & battle, const BattleAction & ba);
+	/// Activates the next unit. Valid is false for an action that the server refused and replaced with a turn skip
+	void onActionMade(const CBattleInfoCallback & battle, const BattleAction & ba, bool valid);
 };

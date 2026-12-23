@@ -16,7 +16,7 @@
 #include <vcmi/spells/Service.h>
 
 #include "../CPlayerInterface.h"
-#include "../render/Canvas.h"
+#include "render/Canvas.h"
 #include "../widgets/Buttons.h"
 #include "../widgets/CComponent.h"
 #include "../widgets/CComponentHolder.h"
@@ -24,8 +24,8 @@
 #include "../widgets/Images.h"
 #include "../widgets/TextControls.h"
 #include "../widgets/ObjectLists.h"
-#include "../windows/GUIClasses.h"
-#include "../windows/InfoWindows.h"
+#include "GUIClasses.h"
+#include "InfoWindows.h"
 #include "../gui/WindowHandler.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
@@ -43,6 +43,7 @@
 #include "../../lib/gameState/CGameState.h"
 #include "../../lib/gameState/UpgradeInfo.h"
 #include "../../lib/networkPacks/ArtifactLocation.h"
+#include "../../lib/spells/CSpell.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/texts/TextOperations.h"
 #include "../../lib/texts/Languages.h"
@@ -55,7 +56,6 @@ public:
 	struct CommanderLevelInfo
 	{
 		std::vector<ui32> skills;
-		std::function<void(ui32)> callback;
 	};
 	struct StackDismissInfo
 	{
@@ -102,8 +102,12 @@ public:
 	{
 		if(commander)
 			return commander->getType()->getNameSingularTranslated();
-		else
-			return creature->getNamePluralTranslated();
+		if (stack)
+			return stack->getName();
+		if (stackNode)
+			return stackNode->getName();
+
+		return creature->getNamePluralTranslated();
 	}
 private:
 
@@ -133,6 +137,11 @@ void CCommanderSkillIcon::setObject(std::shared_ptr<CIntObject> newObject)
 void CCommanderSkillIcon::clickPressed(const Point & cursorPosition)
 {
 	callback();
+	select();
+}
+
+void CCommanderSkillIcon::select()
+{
 	isSelected = true;
 	redraw();
 }
@@ -197,8 +206,8 @@ static ImagePath skillToFile(int skill, int level, bool selected)
 	return ImagePath::builtin(file + suffix + ".bmp");
 }
 
-CStackWindow::CWindowSection::CWindowSection(CStackWindow * parent, const ImagePath & backgroundPath, int yOffset)
-	: parent(parent)
+CStackWindow::CWindowSection::CWindowSection(CStackWindow * stackWindow, const ImagePath & backgroundPath, int yOffset)
+	: stackWindow(stackWindow)
 {
 	pos.y += yOffset;
 	OBJECT_CONSTRUCTION;
@@ -218,15 +227,16 @@ CStackWindow::ActiveSpellsSection::ActiveSpellsSection(CStackWindow * owner, int
 
 	OBJECT_CONSTRUCTION;
 
-	const CStack * battleStack = parent->info->stack;
+	const CStack * battleStack = stackWindow->info->stack;
 
 	assert(battleStack); // Section should be created only for battles
 
 	//spell effects
 	int printed=0; //how many effect pics have been printed
-	std::vector<SpellID> spells = battleStack->activeSpells();
-	for(SpellID effect : spells)
+	std::vector<SpellWithMasteryID> spells = battleStack->activeSpells();
+	for(SpellWithMasteryID spellWithMastery : spells)
 	{
+		SpellID effect = spellWithMastery.getSpellID();
 		const spells::Spell * spell = LIBRARY->spells()->getById(effect);
 
 		//not all effects have graphics (for eg. Acid Breath)
@@ -235,19 +245,19 @@ CStackWindow::ActiveSpellsSection::ActiveSpellsSection(CStackWindow * owner, int
 
 		if (hasGraphics)
 		{
-			auto spellBonuses = battleStack->getBonuses(Selector::source(BonusSource::SPELL_EFFECT, BonusSourceID(effect)));
+			auto spellBonuses = battleStack->getBonuses(Selector::source(BonusSource::SPELL_EFFECT, BonusSourceID(spellWithMastery)));
 			if (spellBonuses->empty())
 				throw std::runtime_error("Failed to find effects for spell " + effect.toSpell()->getJsonKey());
 
 			int duration = spellBonuses->front()->turnsRemain;
-			std::string preferredLanguage = LIBRARY->generaltexth->getPreferredLanguage();
+			std::string preferredLanguage = Languages::getPreferredLanguage();
 
 			MetaString spellText;
-			spellText.appendTextID(spell->getDescriptionTextID(0)); // TODO: select correct mastery level?
+			spellText.appendTextID(spell->getDescriptionTextID(spellWithMastery.getMastery()));
 			spellText.appendRawString("\n");
 			spellText.appendTextID(Languages::getPluralFormTextID( preferredLanguage, duration, "vcmi.battleResultsWindow.spellDurationRemaining"));
 			spellText.replaceNumber(duration);
-			std::string spellDescription = spellText.toString();
+			std::string spellDescription = spellText.toString(&GAME->translator());
 
 			spellIcons.push_back(std::make_shared<CAnimImage>(AnimationPath::builtin("SpellInt"), effect + 1, 0, firstPos.x + offset.x * printed, firstPos.y + offset.y * printed));
 			labels.push_back(std::make_shared<CLabel>(firstPos.x + offset.x * printed + 46, firstPos.y + offset.y * printed + 36, EFonts::FONT_TINY, ETextAlignment::BOTTOMRIGHT, Colors::WHITE, std::to_string(duration)));
@@ -315,9 +325,9 @@ CStackWindow::BonusLineSection::BonusLineSection(CStackWindow * owner, size_t li
 		auto position = offset[leftRight];
 		size_t bonusIndex = lineIndex * 2 + leftRight;
 
-		if(parent->activeBonuses.size() > bonusIndex)
+		if(stackWindow->activeBonuses.size() > bonusIndex)
 		{
-			BonusInfo & bi = parent->activeBonuses[bonusIndex];
+			BonusInfo & bi = stackWindow->activeBonuses[bonusIndex];
 			if (!bi.imagePath.empty())
 				icon[leftRight] = std::make_shared<CPicture>(bi.imagePath, position.x, position.y);
 
@@ -355,12 +365,12 @@ CStackWindow::ButtonsSection::ButtonsSection(CStackWindow * owner, int yOffset)
 {
 	OBJECT_CONSTRUCTION;
 
-	if(parent->info->dismissInfo && parent->info->dismissInfo->callback)
+	if(stackWindow->info->dismissInfo && stackWindow->info->dismissInfo->callback)
 	{
 		auto onDismiss = [this]()
 		{
-			parent->info->dismissInfo->callback();
-			parent->close();
+			stackWindow->info->dismissInfo->callback();
+			stackWindow->close();
 		};
 		auto onClick = [=] ()
 		{
@@ -369,43 +379,47 @@ CStackWindow::ButtonsSection::ButtonsSection(CStackWindow * owner, int yOffset)
 		dismiss = std::make_shared<CButton>(Point(5, 5),AnimationPath::builtin("IVIEWCR2.DEF"), LIBRARY->generaltexth->zelp[445], onClick, EShortcut::HERO_DISMISS);
 	}
 
-	if(parent->info->upgradeInfo && !parent->info->commander)
+	if(stackWindow->info->upgradeInfo && !stackWindow->info->commander)
 	{
 		// used space overlaps with commander switch button
 		// besides - should commander really be upgradeable?
 
-		auto & upgradeInfo = parent->info->upgradeInfo.value();
+		auto & upgradeInfo = stackWindow->info->upgradeInfo.value();
 		const size_t buttonsToCreate = std::min<size_t>(upgradeInfo.info.size(), upgrade.size());
 
 		for(size_t buttonIndex = 0; buttonIndex < buttonsToCreate; buttonIndex++)
 		{
-			TResources totalCost = upgradeInfo.info.getAvailableUpgradeCosts().at(buttonIndex) * parent->info->creatureCount;
+			TResources totalCost = upgradeInfo.info.getAvailableUpgradeCosts().at(buttonIndex) * stackWindow->info->creatureCount;
 
 			auto onUpgrade = [this, upgradeInfo, buttonIndex]()
 			{
 				upgradeInfo.callback(upgradeInfo.info.getAvailableUpgrades().at(buttonIndex));
-				parent->close();
+				stackWindow->close();
 			};
 			auto onClick = [totalCost, onUpgrade]()
 			{
 				std::vector<std::shared_ptr<CComponent>> resComps;
-				for(TResources::nziterator i(totalCost); i.valid(); i++)
-				{
-					resComps.push_back(std::make_shared<CComponent>(ComponentType::RESOURCE, i->resType, i->resVal));
-				}
+				for(const auto & [resource, amount] : totalCost.nonZeroEntries())
+					resComps.push_back(std::make_shared<CComponent>(ComponentType::RESOURCE, resource, amount));
 
 				if(GAME->interface()->cb->getResourceAmount().canAfford(totalCost))
 				{
-					GAME->interface()->showYesNoDialog(LIBRARY->generaltexth->allTexts[207], onUpgrade, nullptr, resComps);
+					const std::string textID = totalCost.empty()
+						? "vcmi.upgrade.freeConfirm"
+						: "core.genrltxt.207";
+					GAME->interface()->showYesNoDialog(LIBRARY->generaltexth->translate(textID), onUpgrade, nullptr, resComps);
 				}
 				else
 				{
 					GAME->interface()->showInfoDialog(LIBRARY->generaltexth->allTexts[314], resComps);
 				}
 			};
-			auto upgradeBtn = std::make_shared<CButton>(Point(221 + (int)buttonIndex * 40, 5), AnimationPath::builtin("stackWindow/upgradeButton"), LIBRARY->generaltexth->zelp[446], onClick);
+			// Center upgrade buttons between Dismiss and Exit, leaving unused space for touch snapping.
+			const int upgradeButtonX = 202 - (static_cast<int>(buttonsToCreate) - 1) * 28 + static_cast<int>(buttonIndex) * 56;
 
-			upgradeBtn->setOverlay(std::make_shared<CAnimImage>(AnimationPath::builtin("CPRSMALL"), LIBRARY->creh->objects[upgradeInfo.info.getAvailableUpgrades()[buttonIndex]]->getIconIndex()));
+			auto upgradeBtn = std::make_shared<CButton>(Point(upgradeButtonX, 5), AnimationPath::builtin("stackWindow/upgradeButton"), LIBRARY->generaltexth->zelp[446], onClick);
+
+			upgradeBtn->setOverlay(std::make_shared<CAnimImage>(AnimationPath::builtin("CPRSMALL"), (*LIBRARY->creh)[upgradeInfo.info.getAvailableUpgrades()[buttonIndex]]->getIconIndex()));
 
 			if(buttonsToCreate == 1) // single upgrade available
 				upgradeBtn->assignedKey = EShortcut::RECRUITMENT_UPGRADE;
@@ -414,29 +428,29 @@ CStackWindow::ButtonsSection::ButtonsSection(CStackWindow * owner, int yOffset)
 		}
 	}
 
-	if(parent->info->commander)
+	if(stackWindow->info->commander)
 	{
 		for(size_t buttonIndex = 0; buttonIndex < 2; buttonIndex++)
 		{
 			std::string btnIDs[2] = { "showSkills", "showBonuses" };
 			auto onSwitch = [buttonIndex, this]()
 			{
-				logAnim->debug("Switch %d->%d", parent->activeTab, buttonIndex);
+				logAnim->debug("Switch %d->%d", stackWindow->activeTab, buttonIndex);
 
-				parent->switchButtons[parent->activeTab]->enable();
-				parent->commanderTab->setActive(buttonIndex);
-				parent->switchButtons[buttonIndex]->disable();
-				parent->redraw(); // FIXME: enable/disable don't redraw screen themselves
+				stackWindow->switchButtons[stackWindow->activeTab]->enable();
+				stackWindow->commanderTab->setActive(buttonIndex);
+				stackWindow->switchButtons[buttonIndex]->disable();
+				stackWindow->redraw(); // FIXME: enable/disable don't redraw screen themselves
 			};
 
 			std::string tooltipText = "vcmi.creatureWindow." + btnIDs[buttonIndex];
-			parent->switchButtons[buttonIndex] = std::make_shared<CButton>(Point(342, 5), AnimationPath::builtin("stackWindow/upgradeButton"), CButton::tooltipLocalized(tooltipText), onSwitch);
-			parent->switchButtons[buttonIndex]->setOverlay(std::make_shared<CAnimImage>(AnimationPath::builtin("stackWindow/switchModeIcons"), buttonIndex));
+			stackWindow->switchButtons[buttonIndex] = std::make_shared<CButton>(Point(342, 5), AnimationPath::builtin("stackWindow/upgradeButton"), CButton::tooltipLocalized(tooltipText), onSwitch);
+			stackWindow->switchButtons[buttonIndex]->setOverlay(std::make_shared<CAnimImage>(AnimationPath::builtin("stackWindow/switchModeIcons"), buttonIndex));
 		}
-		parent->switchButtons[parent->activeTab]->disable();
+		stackWindow->switchButtons[stackWindow->activeTab]->disable();
 	}
 
-	exit = std::make_shared<CButton>(Point(382, 5), AnimationPath::builtin("hsbtns.def"), LIBRARY->generaltexth->zelp[447], [this](){ parent->close(); }, EShortcut::GLOBAL_RETURN);
+	exit = std::make_shared<CButton>(Point(382, 5), AnimationPath::builtin("hsbtns.def"), LIBRARY->generaltexth->zelp[447], [this](){ stackWindow->submitSelection(); }, stackWindow->closeShortcut);
 }
 
 CStackWindow::CommanderMainSection::CommanderMainSection(CStackWindow * owner, int yOffset)
@@ -451,13 +465,13 @@ CStackWindow::CommanderMainSection::CommanderMainSection(CStackWindow * owner, i
 
 	auto getSkillImage = [this](int skillIndex)
 	{
-		bool selected = ((parent->selectedSkill == skillIndex) && parent->info->levelupInfo );
-		return skillToFile(skillIndex, parent->info->commander->secondarySkills[skillIndex], selected);
+		bool selected = ((stackWindow->selectedSkill == skillIndex) && stackWindow->info->levelupInfo );
+		return skillToFile(skillIndex, stackWindow->info->commander->secondarySkills[skillIndex], selected);
 	};
 
 	auto getSkillDescription = [this](int skillIndex) -> std::string
 	{
-		return parent->getCommanderSkillDescription(skillIndex, parent->info->commander->secondarySkills[skillIndex]);
+		return stackWindow->getCommanderSkillDescription(skillIndex, stackWindow->info->commander->secondarySkills[skillIndex]);
 	};
 
 	for(int index = ECommander::ATTACK; index <= ECommander::SPELL_POWER; ++index)
@@ -471,17 +485,17 @@ CStackWindow::CommanderMainSection::CommanderMainSection(CStackWindow * owner, i
 
 		icon->text = getSkillDescription(index); //used to handle right click description via LRClickableAreaWText::ClickRight()
 
-		if(parent->selectedSkill == index)
-			parent->selectedIcon = icon;
+		if(stackWindow->selectedSkill == index)
+			stackWindow->selectedIcon = icon;
 
-		if(parent->info->levelupInfo && vstd::contains(parent->info->levelupInfo->skills, index)) // can be upgraded - enable selection switch
+		if(stackWindow->info->levelupInfo && vstd::contains(stackWindow->info->levelupInfo->skills, index)) // can be upgraded - enable selection switch
 		{
-			if(parent->selectedSkill == index)
-				parent->setSelection(index, icon);
+			if(stackWindow->selectedSkill == index)
+				stackWindow->setSelection(index, icon);
 
 			icon->callback = [this, index, icon]()
 			{
-				parent->setSelection(index, icon);
+				stackWindow->setSelection(index, icon);
 			};
 		}
 
@@ -493,16 +507,16 @@ CStackWindow::CommanderMainSection::CommanderMainSection(CStackWindow * owner, i
 		return Point(269 + 52 * (index % 3), 22 + 52 * (index / 3));
 	};
 
-	for(auto equippedArtifact : parent->info->commander->artifactsWorn)
+	for(auto equippedArtifact : stackWindow->info->commander->artifactsWorn)
 	{
 		Point artPos = getArtifactPos(equippedArtifact.first);
 		const auto commanderArt = equippedArtifact.second.getArt();
 		assert(commanderArt);
-		auto artPlace = std::make_shared<CCommanderArtPlace>(artPos, parent->info->owner, equippedArtifact.first, commanderArt->getTypeId());
+		auto artPlace = std::make_shared<CCommanderArtPlace>(artPos, stackWindow->info->owner, equippedArtifact.first, commanderArt->getTypeId());
 		artifacts.push_back(artPlace);
 	}
 
-	if(parent->info->levelupInfo)
+	if(stackWindow->info->levelupInfo)
 	{
 		static constexpr ui32 commanderAbilitySkillOffset = 100;
 
@@ -510,8 +524,8 @@ CStackWindow::CommanderMainSection::CommanderMainSection(CStackWindow * owner, i
 		abilitiesBackground->moveBy(Point(0, pos.h));
 
 		std::vector<ui32> abilitySkills;
-		abilitySkills.reserve(parent->info->levelupInfo->skills.size());
-		for(ui32 skillID : parent->info->levelupInfo->skills)
+		abilitySkills.reserve(stackWindow->info->levelupInfo->skills.size());
+		for(ui32 skillID : stackWindow->info->levelupInfo->skills)
 		{
 			if(skillID >= commanderAbilitySkillOffset)
 				abilitySkills.push_back(skillID);
@@ -525,11 +539,11 @@ CStackWindow::CommanderMainSection::CommanderMainSection(CStackWindow * owner, i
 
 			const ui32 skillID = abilitySkills[index];
 			const auto bonuses = LIBRARY->creh->skillRequirements[skillID - commanderAbilitySkillOffset].first;
-			const CStackInstance * stack = parent->info->commander;
+			const CStackInstance * stack = stackWindow->info->commander;
 			auto icon = std::make_shared<CCommanderSkillIcon>(std::make_shared<CPicture>(stack->bonusToGraphics(bonuses[0])), true, [](){});
 			icon->callback = [this, skillID, icon]()
 			{
-				parent->setSelection(skillID, icon);
+				stackWindow->setSelection(skillID, icon);
 			};
 			std::string abilityDescription;
 			for(size_t i = 0; i < bonuses.size(); i++)
@@ -542,6 +556,9 @@ CStackWindow::CommanderMainSection::CommanderMainSection(CStackWindow * owner, i
 
 			icon->hoverText = abilityDescription;
 			icon->text = abilityDescription;
+
+			if(stackWindow->selectedSkill == static_cast<si32>(skillID))
+				stackWindow->setSelection(skillID, icon);
 
 			return icon;
 		};
@@ -569,8 +586,8 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 
 	statNames =
 	{
-		LIBRARY->generaltexth->primarySkillNames[0], //ATTACK
-		LIBRARY->generaltexth->primarySkillNames[1],//DEFENCE
+		LIBRARY->generaltexth->translate("core.priskill.0"), //ATTACK
+		LIBRARY->generaltexth->translate("core.priskill.1"),//DEFENCE
 		LIBRARY->generaltexth->allTexts[198],//SHOTS
 		LIBRARY->generaltexth->allTexts[199],//DAMAGE
 
@@ -593,9 +610,15 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 		"%d (%d)"
 	};
 
-	animation = std::make_shared<CCreaturePic>(5, 41, parent->info->creature);
+	animation = std::make_shared<CCreaturePic>(5, 41, stackWindow->info->creature);
+	if(stackWindow->info->commander && !stackWindow->info->commander->alive)
 	{
-		const CCreature * cre = parent->info->creature;
+		deadCommanderOverlay = std::make_shared<CPicture>(ImagePath::builtin("stackWindow/dead-commander-overlay.png"));
+		deadCommanderOverlay->needRefresh = true;
+		deadCommanderOverlay->moveTo(Point(animation->pos.x + (animation->pos.w - deadCommanderOverlay->pos.w) / 2, animation->pos.y + (animation->pos.h - deadCommanderOverlay->pos.h) / 2));
+	}
+	{
+		const CCreature * cre = stackWindow->info->creature;
 		animationArea = std::make_shared<LRClickableArea>(Rect(5, 41, 100, 130), [cre]()
 		{
 			if(cre)
@@ -603,35 +626,24 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 					WikiWindow::Style::BROWN,
 					WikiEntryKey{WikiCategory::CREATURE, cre->getJsonKey()});
 		}, [&]{
-			if(!parent->info->creature->getDescriptionTranslated().empty())
-				CRClickPopup::createAndPush(parent->info->creature->getDescriptionTranslated());
+			if(!stackWindow->info->creature->getDescriptionTranslated().empty())
+				CRClickPopup::createAndPush(stackWindow->info->creature->getDescriptionTranslated());
 		});
 	}
 
 
-	if(parent->info->stackNode != nullptr && parent->info->commander == nullptr)
+	if(stackWindow->info->stackNode != nullptr && stackWindow->info->commander == nullptr)
 	{
 		//normal stack, not a commander and not non-existing stack (e.g. recruitment dialog)
-		animation->setAmount(parent->info->creatureCount);
+		animation->setAmount(stackWindow->info->creatureCount);
 	}
 
 	name = std::make_shared<CLabel>(215, 13, FONT_SMALL, ETextAlignment::CENTER, Colors::YELLOW,
-		parent->info->getName() + (parent->info->commander && !parent->info->commander->alive ? (" {red|(" + LIBRARY->generaltexth->translate("vcmi.battleWindow.killed") + ")}") : "")
+		stackWindow->info->getName() + (stackWindow->info->commander && !stackWindow->info->commander->alive ? (" {red|(" + LIBRARY->generaltexth->translate("vcmi.battleWindow.killed") + ")}") : "")
 	);
 
-	const CStack* battleStack = parent->info->stack;
+	const CStack* battleStack = stackWindow->info->stack;
 
-	int dmgMultiply = 1;
-	if (battleStack != nullptr && battleStack->hasBonusOfType(BonusType::SIEGE_WEAPON))
-	{
-		static const auto bonusSelector =
-			Selector::sourceTypeSel(BonusSource::ARTIFACT).Or(
-			Selector::sourceTypeSel(BonusSource::HERO_BASE_SKILL)).And(
-			Selector::typeSubtype(BonusType::PRIMARY_SKILL, BonusSubtypeID(PrimarySkill::ATTACK)));
-
-		dmgMultiply += battleStack->valOfBonuses(bonusSelector);
-	}
-		
 	static const std::array<std::string, 8> iconNames = {
 		"stackWindow/iconAttack", "stackWindow/iconDefense", "stackWindow/iconShots", "stackWindow/iconDamage",
 		"stackWindow/iconHealth", "stackWindow/iconHealthLeft", "stackWindow/iconSpeed", "stackWindow/iconMana"
@@ -647,11 +659,11 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 
 	if(battleStack != nullptr) // in battle
 	{
-		addStatLabel(EStat::ATTACK, parent->info->creature->getAttack(battleStack->isShooter()), battleStack->getAttack(battleStack->isShooter()));
-		addStatLabel(EStat::DEFENCE, parent->info->creature->getDefense(battleStack->isShooter()), battleStack->getDefense(battleStack->isShooter()));
-		addStatLabel(EStat::DAMAGE, parent->info->stackNode->getMinDamage(battleStack->isShooter()) * dmgMultiply, battleStack->getMaxDamage(battleStack->isShooter()) * dmgMultiply);
-		addStatLabel(EStat::HEALTH, parent->info->creature->getMaxHealth(), battleStack->getMaxHealth());
-		addStatLabel(EStat::SPEED, parent->info->creature->getMovementRange(), battleStack->getMovementRange());
+		addStatLabel(EStat::ATTACK, stackWindow->info->creature->getAttack(battleStack->isShooter()), battleStack->getAttack(battleStack->isShooter()));
+		addStatLabel(EStat::DEFENCE, stackWindow->info->creature->getDefense(battleStack->isShooter()), battleStack->getDefense(battleStack->isShooter()));
+		addStatLabel(EStat::DAMAGE, battleStack->getMinDamage(battleStack->isShooter()), battleStack->getMaxDamage(battleStack->isShooter()));
+		addStatLabel(EStat::HEALTH, stackWindow->info->creature->getMaxHealth(), battleStack->getMaxHealth());
+		addStatLabel(EStat::SPEED, stackWindow->info->creature->getMovementRange(), battleStack->getMovementRange());
 
 		if(battleStack->isShooter())
 			addStatLabel(EStat::SHOTS, battleStack->shots.total(), battleStack->shots.available());
@@ -664,40 +676,51 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 	}
 	else
 	{
-		const bool shooter = parent->info->stackNode->hasBonusOfType(BonusType::SHOOTER) && parent->info->stackNode->valOfBonuses(BonusType::SHOTS);
-		const bool caster = parent->info->stackNode->valOfBonuses(BonusType::CASTS);
+		const bool shooter = stackWindow->info->stackNode->hasBonusOfType(BonusType::SHOOTER) && stackWindow->info->stackNode->valOfBonuses(BonusType::SHOTS);
+		const bool caster = stackWindow->info->stackNode->valOfBonuses(BonusType::CASTS);
 
-		addStatLabel(EStat::ATTACK, parent->info->creature->getAttack(shooter), parent->info->stackNode->getAttack(shooter));
-		addStatLabel(EStat::DEFENCE, parent->info->creature->getDefense(shooter), parent->info->stackNode->getDefense(shooter));
-		addStatLabel(EStat::DAMAGE, parent->info->stackNode->getMinDamage(shooter), parent->info->stackNode->getMaxDamage(shooter));
-		addStatLabel(EStat::HEALTH, parent->info->creature->getMaxHealth(), parent->info->stackNode->getMaxHealth());
-		addStatLabel(EStat::SPEED, parent->info->creature->getMovementRange(), parent->info->stackNode->getMovementRange());
+		addStatLabel(EStat::ATTACK, stackWindow->info->creature->getAttack(shooter), stackWindow->info->stackNode->getAttack(shooter));
+		addStatLabel(EStat::DEFENCE, stackWindow->info->creature->getDefense(shooter), stackWindow->info->stackNode->getDefense(shooter));
+		addStatLabel(EStat::DAMAGE, stackWindow->info->stackNode->getMinDamage(shooter), stackWindow->info->stackNode->getMaxDamage(shooter));
+		addStatLabel(EStat::HEALTH, stackWindow->info->creature->getMaxHealth(), stackWindow->info->stackNode->getMaxHealth());
+		addStatLabel(EStat::SPEED, stackWindow->info->creature->getMovementRange(), stackWindow->info->stackNode->getMovementRange());
 
 		if(shooter)
-			addStatLabel(EStat::SHOTS, parent->info->stackNode->valOfBonuses(BonusType::SHOTS));
+			addStatLabel(EStat::SHOTS, stackWindow->info->stackNode->valOfBonuses(BonusType::SHOTS));
 		if(caster)
-			addStatLabel(EStat::MANA, parent->info->stackNode->valOfBonuses(BonusType::CASTS));
+			addStatLabel(EStat::MANA, stackWindow->info->stackNode->valOfBonuses(BonusType::CASTS));
 
-		morale->set(parent->info->stackNode);
-		luck->set(parent->info->stackNode);
+		morale->set(stackWindow->info->stackNode);
+		luck->set(stackWindow->info->stackNode);
 	}
 
 	if(showExp)
 	{
-		const CStackInstance * stack = parent->info->stackNode;
+		const CStackInstance * stack = stackWindow->info->stackNode;
 		Point pos = showArt ? Point(321, 111) : Point(349, 111);
-		if(parent->info->commander)
+		if(stackWindow->info->commander)
 		{
-			const CCommanderInstance * commander = parent->info->commander;
+			const CCommanderInstance * commander = stackWindow->info->commander;
 			expRankIcon = std::make_shared<CAnimImage>(AnimationPath::builtin("PSKIL42"), 4, 0, pos.x, pos.y);
 
 			auto area = std::make_shared<LRClickableAreaWTextComp>(Rect(pos.x, pos.y, 44, 44), ComponentType::EXPERIENCE);
 			expArea = area;
-			area->text = LIBRARY->generaltexth->allTexts[2];
+			MetaString expText;
+			if(commander->level >= commander->cb->getHeroLevelLimit())
+			{
+				expText.appendTextID("core.genrltxt.1"); //can gain no more XP
+				expText.replaceRawString(commander->name);
+			}
+			else
+			{
+				expText.appendTextID("core.genrltxt.2");
+				expText.replaceNumber(commander->level);
+				expText.replaceNumber(LIBRARY->heroh->reqExp(commander->level + 1));
+				expText.replaceNumber(commander->getAverageExperience());
+			}
+
+			area->text = expText.toString(&GAME->translator());
 			area->component.value = commander->getExpRank();
-			boost::replace_first(area->text, "%d", std::to_string(commander->getExpRank()));
-			boost::replace_first(area->text, "%d", std::to_string(LIBRARY->heroh->reqExp(commander->getExpRank() + 1)));
-			boost::replace_first(area->text, "%d", std::to_string(commander->getAverageExperience()));
 		}
 		else
 		{
@@ -705,11 +728,11 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 			expArea = std::make_shared<LRClickableArea>(Rect(pos.x - 1, pos.y, 44, 44),
 				[this]()
 				{
-					parent->showStackExperienceDetailsWindow();
+					stackWindow->showStackExperienceDetailsWindow();
 				},
 				[this]()
 				{
-					parent->showStackExperienceDetailsWindow();
+					stackWindow->showStackExperienceDetailsWindow();
 				});
 		}
 		expLabel = std::make_shared<CLabel>(
@@ -723,21 +746,21 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 		// ALARMA: do not refactor this into a separate function
 		// otherwise, artifact icon is drawn near the hero's portrait
 		// this is really strange
-		auto art = parent->info->stackNode->getArt(ArtifactPosition::CREATURE_SLOT);
+		auto art = stackWindow->info->stackNode->getArt(ArtifactPosition::CREATURE_SLOT);
 		if(art)
 		{
-			parent->stackArtifact = std::make_shared<CArtPlace>(pos, art->getTypeId());
-			parent->stackArtifact->setShowPopupCallback([](CComponentHolder & artPlace, const Point & cursorPosition)
+			stackWindow->stackArtifact = std::make_shared<CArtPlace>(pos, art->getTypeId());
+			stackWindow->stackArtifact->setShowPopupCallback([](CComponentHolder & artPlace, const Point & cursorPosition)
 				{
 					artPlace.LRClickableAreaWTextComp::showPopupWindow(cursorPosition);
 				});
-			if(parent->info->owner)
+			if(stackWindow->info->owner)
 			{
-				parent->stackArtifactButton = std::make_shared<CButton>(
+				stackWindow->stackArtifactButton = std::make_shared<CButton>(
 						Point(pos.x , pos.y + 47), AnimationPath::builtin("stackWindow/cancelButton"),
 						CButton::tooltipLocalized("vcmi.creatureWindow.returnArtifact"),	[this]()
 				{
-					parent->removeStackArtifact(ArtifactPosition::CREATURE_SLOT);
+					stackWindow->removeStackArtifact(ArtifactPosition::CREATURE_SLOT);
 				});
 			}
 		}
@@ -761,14 +784,13 @@ void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value1, int64_
 	stats.push_back(std::make_shared<CLabel>(145, 32 + (int)index*19, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, title));
 
 	const bool useRange = value1 != value2;
-	std::string formatStr = useRange ? statFormats.at(static_cast<size_t>(index)) : "%d";
 
-	boost::format fmt(formatStr);
-	fmt % value1;
+	MetaString value = MetaString::createFromRawString(useRange ? statFormats.at(static_cast<size_t>(index)) : "%d");
+	value.replaceNumber(value1);
 	if(useRange)
-		fmt % value2;
+		value.replaceNumber(value2);
 
-	stats.push_back(std::make_shared<CLabel>(307, 48 + (int)index*19, FONT_SMALL, ETextAlignment::BOTTOMRIGHT, Colors::WHITE, fmt.str()));
+	stats.push_back(std::make_shared<CLabel>(307, 48 + static_cast<int>(index) * 19, FONT_SMALL, ETextAlignment::BOTTOMRIGHT, Colors::WHITE, value.toString(&GAME->translator())));
 }
 
 void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value)
@@ -776,9 +798,10 @@ void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value)
 	addStatLabel(index, value, value);
 }
 
-CStackWindow::CStackWindow(const CStack * stack, bool popup)
+CStackWindow::CStackWindow(const CStack * stack, bool popup, EShortcut closeShortcut)
 	: CWindowObject(BORDERED | (popup ? RCLICK_POPUP : 0)),
-	info(std::make_unique<UnitView>())
+	info(std::make_unique<UnitView>()),
+	closeShortcut(closeShortcut)
 {
 	info->stack = stack;
 	info->stackNode = stack->base;
@@ -823,7 +846,7 @@ CStackWindow::CStackWindow(const CStackInstance * stack, std::function<void()> d
 		info->upgradeInfo = std::make_optional(UnitView::StackUpgradeInfo(upgradeInfo));
 		info->upgradeInfo->callback = callback;
 	}
-	
+
 	info->dismissInfo = std::make_optional(UnitView::StackDismissInfo());
 	info->dismissInfo->callback = dismiss;
 	info->owner = dynamic_cast<const CGHeroInstance *> (stack->getArmy());
@@ -843,27 +866,76 @@ CStackWindow::CStackWindow(const CCommanderInstance * commander, bool popup)
 	init();
 }
 
-CStackWindow::CStackWindow(const CCommanderInstance * commander, std::vector<ui32> &skills, std::function<void(ui32)> callback)
+CStackWindow::CStackWindow(CPlayerInterface * askedInterface, const CCommanderInstance * commander, const std::vector<ui32> & skills, bool moreLevels, QuestionID question)
 	: CWindowObject(BORDERED),
 	info(std::make_unique<UnitView>())
 {
+	initCommanderLevelUpData(askedInterface, commander, skills, moreLevels, question);
+	init();
+}
+
+CStackWindow::~CStackWindow() = default;
+
+void CStackWindow::initCommanderLevelUpData(CPlayerInterface * askedInterface, const CCommanderInstance * commander, const std::vector<ui32> & skills, bool moreLevels, QuestionID question)
+{
+	owner = askedInterface;
+	moreLevelsFollow = moreLevels;
+	owner->showingDialog->setBusy();
+	selectionSubmitted = false;
+	questionID = question;
+
 	info->stackNode = commander;
 	info->creature = commander->getCreature();
 	info->commander = commander;
 	info->creatureCount = 1;
 	info->levelupInfo = std::make_optional(UnitView::CommanderLevelInfo());
 	info->levelupInfo->skills = skills;
-	info->levelupInfo->callback = callback;
 	info->owner = dynamic_cast<const CGHeroInstance *> (commander->getArmy());
-	init();
 }
 
-CStackWindow::~CStackWindow() = default;
+bool CStackWindow::isCommanderLevelUpDialog() const
+{
+	return info && info->commander && info->levelupInfo.has_value();
+}
+
+void CStackWindow::submitSelection()
+{
+    if(!selectionSubmitted && questionID.hasValue())
+	{
+		if(info->levelupInfo)
+		{
+			if(info->levelupInfo->skills.empty())
+				answer(0);
+			else
+				answer(vstd::find_pos(info->levelupInfo->skills, selectedSkill));
+		}
+
+		selectionSubmitted = true;
+		owner->showingDialog->setFree();
+	}
+
+	// Before a further level the window stays open, so that the chain reuses it instead of flickering.
+	// The last one closes at once: a window pushed above it, e.g. a conquered garrison, would block it
+	if(!questionID.hasValue() || !moreLevelsFollow)
+		close();
+}
+
+void CStackWindow::answer(ui32 selection)
+{
+	if(questionID.hasValue())
+		owner->cb->selectionMade(selection, questionID);
+}
+
+bool CStackWindow::awaitsAnswer() const
+{
+	// even with no skill to offer the server waits for the answer
+	return questionID.hasValue() && !selectionSubmitted;
+}
 
 void CStackWindow::close()
 {
-	if(info->levelupInfo && !info->levelupInfo->skills.empty())
-		info->levelupInfo->callback(vstd::find_pos(info->levelupInfo->skills, selectedSkill));
+	if(awaitsAnswer())
+		return;
 
 	CWindowObject::close();
 }
@@ -872,12 +944,12 @@ void CStackWindow::init()
 {
 	OBJECT_CONSTRUCTION;
 
-	background = std::make_shared<CFilledTexture>(ImagePath::builtin("DIBOXBCK"), pos);
+	backgroundTexture = std::make_shared<CFilledTexture>(ImagePath::builtin("DIBOXBCK"), pos);
 
 	if(!info->stackNode)
 	{
 		//does not contain any propagated bonuses
-		fakeNode = std::make_unique<CStackInstance>(nullptr, info->creature->getId(), 1, true);
+		fakeNode = std::make_unique<CStackInstance>(GAME->interface() ? GAME->interface()->cb.get() : nullptr, info->creature->getId(), 1, true);
 		info->stackNode = fakeNode.get();
 	}
 
@@ -891,7 +963,7 @@ void CStackWindow::init()
 	initBonusesList();
 	initSections();
 
-	background->pos = pos;
+	backgroundTexture->pos = pos;
 	addUsedEvents(KEYBOARD);
 }
 
@@ -912,7 +984,7 @@ void CStackWindow::initBonusesList()
 	auto bonusToString = [bonusSource](const std::shared_ptr<Bonus> & bonus) -> std::string
 	{
 		if(!bonus->description.empty())
-			return bonus->description.toString();
+			return bonus->description.toString(&GAME->translator());
 		else
 			return LIBRARY->getBth()->bonusToString(bonus, bonusSource);
 	};
@@ -1139,6 +1211,7 @@ void CStackWindow::setSelection(si32 newSkill, std::shared_ptr<CCommanderSkillIc
 			newIcon->text = getSkillDescription(newSkill, true); //update currently selected icon's message to show upgrade description
 		}
 	}
+	newIcon->select();
 }
 
 std::shared_ptr<CIntObject> CStackWindow::switchTab(size_t index)

@@ -10,6 +10,8 @@
 
 #include "StdInc.h"
 #include "CZonePlacer.h"
+#include "CZoneGridPlacer.h"
+#include "PlayerZoneArrangement.h"
 
 #include "../TerrainHandler.h"
 #include "../entities/faction/CFaction.h"
@@ -26,16 +28,15 @@
 
 #include <vstd/RNG.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
+#include <limits>
 
-//#define ZONE_PLACEMENT_LOG true
-
-CZonePlacer::CZonePlacer(RmgMap & map)
+CZonePlacer::CZonePlacer(RmgMap & map, const ZonePlacementConfig & config)
 	: width(0), height(0), mapSize(0),
 	gravityConstant(1e-3f),
 	stiffnessConstant(3e-3f),
 	stifness(0),
 	stiffnessIncreaseFactor(1.03f),
+	config(config),
 	bestTotalDistance(1e10),
 	bestTotalOverlap(1e10),
 	map(map)
@@ -81,20 +82,10 @@ void CZonePlacer::findPathsBetweenZones()
 
 			for (auto & connection : connectedZoneIds)
 			{
-				switch (connection.getConnectionType())
-				{
-					//Do not consider virtual connections for graph distance
-					case rmg::EConnectionType::REPULSIVE:
-					case rmg::EConnectionType::FORCE_PORTAL:
-						continue;
-				}
-				auto neighbor = connection.getOtherZoneId(current);
-
-				if (current == neighbor)
-				{
-					//Do not consider self-connections
+				if (!connection.needsPassage())
 					continue;
-				}
+
+				auto neighbor = connection.getOtherZoneId(current);
 
 				if (!visited[neighbor])
 				{
@@ -107,225 +98,13 @@ void CZonePlacer::findPathsBetweenZones()
 	}
 }
 
-void CZonePlacer::placeOnGrid(vstd::RNG* rand)
-{
-	auto zones = map.getZones();
-	assert(zones.size());
-
-	//Make sure there are at least as many grid fields as the number of zones
-	size_t gridSize = std::ceil(std::sqrt(zones.size()));
-
-	typedef boost::multi_array<std::shared_ptr<Zone>, 2> GridType;
-	GridType grid(boost::extents[gridSize][gridSize]);
-
-	TZoneVector zonesVector(zones.begin(), zones.end());
-
-	//Place first zone
-
-	auto firstZone = zonesVector[0].second;
-	size_t x = 0;
-	size_t y = 0;
-
-	auto getRandomEdge = [rand, gridSize](size_t& x, size_t& y)
-	{
-		switch (rand->nextInt(0, 3) % 4)
-		{
-		case 0:
-			x = 0;
-			y = gridSize / 2;
-			break;
-		case 1:
-			x = gridSize - 1;
-			y = gridSize / 2;
-			break;
-		case 2:
-			x = gridSize / 2;
-			y = 0;
-			break;
-		case 3:
-			x = gridSize / 2;
-			y = gridSize - 1;
-			break;
-		}
-	};
-
-	switch (firstZone->getType())
-	{
-		case ETemplateZoneType::PLAYER_START:
-		case ETemplateZoneType::CPU_START:
-			if (firstZone->getConnectedZoneIds().size() > 2)
-			{
-				getRandomEdge(x, y);
-			}
-			else
-			{
-				//Random corner
-				if (rand->nextInt(0, 1) == 1)
-				{
-					x = 0;
-				}
-				else
-				{
-					x = gridSize - 1;
-				}
-				if (rand->nextInt(0, 1) == 1)
-				{
-					y = 0;
-				}
-				else
-				{
-					y = gridSize - 1;
-				}
-			}
-			break;
-		case ETemplateZoneType::TREASURE:
-			if (gridSize & 1) //odd
-			{
-				x = y = (gridSize / 2);
-			}
-			else
-			{
-				//One of 4 squares in the middle
-				x = (gridSize / 2) - 1 + rand->nextInt(0, 1);
-				y = (gridSize / 2) - 1 + rand->nextInt(0, 1);
-			}
-			break;
-		case ETemplateZoneType::JUNCTION:
-			getRandomEdge(x, y);
-			break;
-	}
-	grid[x][y] = firstZone;
-
-	//Ignore z placement for simplicity
-
-	for (size_t i = 1; i < zones.size(); i++)
-	{
-		auto zone = zonesVector[i].second;
-		auto connectedZoneIds = zone->getConnectedZoneIds();
-
-		float maxDistance = -1000.0;
-		int3 mostDistantPlace;
-
-		//Iterate over free positions
-		for (size_t freeX = 0; freeX < gridSize; ++freeX)
-		{
-			for (size_t freeY = 0; freeY < gridSize; ++freeY)
-			{
-				if (!grid[freeX][freeY])
-				{
-					//There is free space left here
-					int3 potentialPos(freeX, freeY, 0);
-					
-					//Compute distance to every existing zone
-
-					float distance = 0;
-					for (size_t existingX = 0; existingX < gridSize; ++existingX)
-					{
-						for (size_t existingY = 0; existingY < gridSize; ++existingY)
-						{
-							auto existingZone = grid[existingX][existingY];
-							if (existingZone)
-							{
-								//There is already zone here
-								float localDistance = 0.0f;
-
-								auto graphDistance = distancesBetweenZones[zone->getId()][existingZone->getId()];
-								if (graphDistance > 1)
-								{
-									//No direct connection
-									localDistance = potentialPos.dist2d(int3(existingX, existingY, 0)) * graphDistance;
-								}
-								else
-								{
-									//Has direct connection - place as close as possible
-									localDistance = -potentialPos.dist2d(int3(existingX, existingY, 0));
-								}
-
-								localDistance *= scaleForceBetweenZones(zone, existingZone);
-
-								distance += localDistance;
-							}
-						}
-					}
-					if (distance > maxDistance)
-					{
-						maxDistance = distance;
-						mostDistantPlace = potentialPos;
-					}
-				}
-			}
-		}
-
-		//Place in a free slot
-		grid[mostDistantPlace.x][mostDistantPlace.y] = zone;
-	}
-
-	//TODO: toggle with a flag
-#ifdef ZONE_PLACEMENT_LOG
-	logGlobal->trace("Initial zone grid:");
-	for (size_t x = 0; x < gridSize; ++x)
-	{
-		std::string s;
-		for (size_t y = 0; y < gridSize; ++y)
-		{
-			if (grid[x][y])
-			{
-				s += (boost::format("%3d ") % grid[x][y]->getId()).str();
-			}
-			else
-			{
-				s += " -- ";
-			}
-		}
-		logGlobal->trace(s);
-	}
-#endif
-
-	//Set initial position for zones - random position in square centered around (x, y)
-	for (size_t x = 0; x < gridSize; ++x)
-	{
-		for (size_t y = 0; y < gridSize; ++y)
-		{
-			auto zone = grid[x][y];
-			if (zone)
-			{
-				//i.e. for grid size 5 we get range (0.25 - 4.75)
-				auto targetX = rand->nextDouble(x + 0.25f, x + 0.75f);
-				vstd::abetween(targetX, 0.5, gridSize - 0.5);
-				auto targetY = rand->nextDouble(y + 0.25f, y + 0.75f);
-				vstd::abetween(targetY, 0.5, gridSize - 0.5);
-
-				zone->setCenter(float3(targetX / gridSize, targetY / gridSize, zone->getPos().z));
-			}
-		}
-	}
-}
-
-float CZonePlacer::scaleForceBetweenZones(const std::shared_ptr<Zone> zoneA, const std::shared_ptr<Zone> zoneB) const
-{
-	if (zoneA->getOwner() && zoneB->getOwner()) //Players participate in game
-	{
-		int firstPlayer = zoneA->getOwner().value();
-		int secondPlayer = zoneB->getOwner().value();
-
-		//Players with lower indexes (especially 1 and 2) will be placed further apart
-
-		return (1.0f + (2.0f / (firstPlayer * secondPlayer)));
-	}
-	else
-	{
-		return 1;
-	}
-}
-
 void CZonePlacer::placeZones(vstd::RNG * rand)
 {
-	logGlobal->info("Starting zone placement");
-
 	width = map.getMapGenOptions().getWidth();
 	height = map.getMapGenOptions().getHeight();
 
 	auto zones = map.getZones();
+
 	vstd::erase_if(zones, [](const std::pair<TRmgTemplateZoneId, std::shared_ptr<Zone>> & pr)
 	{
 		return pr.second->getType() == ETemplateZoneType::WATER;
@@ -333,116 +112,289 @@ void CZonePlacer::placeZones(vstd::RNG * rand)
 	int mapLevels = map.getMapGenOptions().getLevels();
 
 	findPathsBetweenZones();
-	placeOnGrid(rand);
-
-	/*
-	Fruchterman-Reingold algorithm
-
-	Let's assume we try to fit N circular zones with radius = size on a map
-	Connected zones attract, intersecting zones and map boundaries push back
-	*/
+	findPlayerZones(zones);
 
 	TZoneVector zonesVector(zones.begin(), zones.end());
 	assert (zonesVector.size());
 
-	RandomGeneratorUtil::randomShuffle(zonesVector, *rand);
-
-	//0. set zone sizes and surface / underground level
-	prepareZones(zones, zonesVector, mapLevels, rand);
-
-	std::map<std::shared_ptr<Zone>, float3> bestSolution;
-
-	TForceVector forces;
-	TForceVector totalForces; //  both attraction and pushback, overcomplicated?
-	TDistanceVector distances;
-	TDistanceVector overlaps;
-
-	auto evaluateSolution = [this, zones, &distances, &overlaps, &bestSolution]() -> bool
+	// prepareZones prescales sizes in place, so every attempt must start from the original size -
+	// otherwise sizes compound across attempts.
+	std::map<std::shared_ptr<Zone>, float3> pristineCenter;
+	std::map<std::shared_ptr<Zone>, int> pristineSize;
+	for(const auto & zone : zones)
 	{
-		bool improvement = false;
-
-		float totalDistance = 0;
-		float totalOverlap = 0;
-		for (const auto& zone : distances) //find most misplaced zone
-		{
-			totalDistance += zone.second;
-			float overlap = overlaps[zone.first];
-			totalOverlap += overlap;
-		}
-
-		//check fitness function
-		if ((totalDistance + 1) * (totalOverlap + 1) < (bestTotalDistance + 1) * (bestTotalOverlap + 1))
-		{
-			//multiplication is better for auto-scaling, but stops working if one factor is 0
-			improvement = true;
-		}
-
-		//Save best solution
-		if (improvement)
-		{
-			bestTotalDistance = totalDistance;
-			bestTotalOverlap = totalOverlap;
-
-			for (const auto& zone : zones)
-				bestSolution[zone.second] = zone.second->getCenter();
-		}
-
-#ifdef ZONE_PLACEMENT_LOG
-		logGlobal->trace("Total distance between zones after this iteration: %2.4f, Total overlap: %2.4f, Improved: %s", totalDistance, totalOverlap , improvement);
-#endif
-
-		return improvement;
-	};
-
-	 //Start with low stiffness. Bigger graphs need more time and more flexibility
-	for (stifness = stiffnessConstant / zones.size(); stifness <= stiffnessConstant;)
-	{
-		//1. attract connected zones
-		attractConnectedZones(zones, forces, distances);
-		for(const auto & zone : forces)
-		{
-			zone.first->setCenter (zone.first->getCenter() + zone.second);
-			totalForces[zone.first] = zone.second; //override
-		}
-
-		//2. separate overlapping zones
-		separateOverlappingZones(zones, forces, overlaps);
-		for(const auto & zone : forces)
-		{
-			zone.first->setCenter (zone.first->getCenter() + zone.second);
-			totalForces[zone.first] += zone.second; //accumulate
-		}
-
-		bool improved = evaluateSolution();
-
-		if (!improved)
-		{
-			//3. now perform drastic movement of zone that is completely not linked
-			//TODO: Don't do this is fitness was improved
-			moveOneZone(zones, totalForces, distances, overlaps);
-
-			improved |= evaluateSolution();
-		}
-
-		if (!improved)
-		{
-			//Only cool down if we didn't see any improvement
-			stifness *= stiffnessIncreaseFactor;
-		}
-
+		pristineCenter[zone.second] = zone.second->getCenter();
+		pristineSize[zone.second] = zone.second->getSize();
 	}
 
-	logGlobal->trace("Best fitness reached: total distance %2.4f, total overlap %2.4f", bestTotalDistance, bestTotalOverlap);
-	for(const auto & zone : zones) //finalize zone positions
+	CZoneGridPlacer gridPlacer(map, distancesBetweenZones, config.playerRepulsion, playerStartZones, participatingPlayerZones, placementLog);
+
+	// Winning layout across all attempts (positions and per-attempt prescaled sizes).
+	TZoneCenterMap winningCenters;
+	std::map<std::shared_ptr<Zone>, int> winningSizes;
+	std::vector<ConnectionPrediction> winningPredictions;
+	int winningAttempt = 0;
+	int winningScore = std::numeric_limits<int>::max();
+	float winningFitness = std::numeric_limits<float>::max();
+
+	const int attempts = std::max(1, config.attempts);
+	placementLog.placementStarted(static_cast<int>(zones.size()), mapLevels, width, height, attempts);
+	for(int attempt = 0; attempt < attempts; ++attempt)
 	{
-		zone.second->setPos (cords (bestSolution[zone.second]));
-#ifdef ZONE_PLACEMENT_LOG
-		logGlobal->trace("Placed zone %d at relative position %s and coordinates %s", zone.first, zone.second->getCenter().toString(), zone.second->getPos().toString());
-#endif
+		placementLog.attemptStarted(attempt + 1, attempts);
+
+		//restore pristine state and reset per-attempt accumulators
+		for(const auto & zone : zones)
+		{
+			zone.second->setCenter(pristineCenter[zone.second]);
+			zone.second->setSize(pristineSize[zone.second]);
+		}
+		bestTotalDistance = 1e10;
+		bestTotalOverlap = 1e10;
+		lastSwappedZones.clear();
+
+		//re-roll the initial layout: zone order drives level split and grid placement
+		RandomGeneratorUtil::randomShuffle(zonesVector, *rand);
+		prepareZones(zones, zonesVector, mapLevels);
+		gridPlacer.placeOnGrid(zones, rand);
+		placementLog.initialGridLayout(zones);
+
+		TZoneCenterMap bestSolution;
+
+		TForceVector forces;
+		TForceVector totalForces; //  both attraction and pushback, overcomplicated?
+		TDistanceVector distances;
+		TDistanceVector overlaps;
+
+		auto evaluateSolution = [this, zones, &distances, &overlaps, &bestSolution]() -> bool
+		{
+			bool improvement = false;
+
+			float totalDistance = 0;
+			float totalOverlap = 0;
+			for (const auto& zone : distances) //find most misplaced zone
+			{
+				totalDistance += zone.second;
+				float overlap = overlaps[zone.first];
+				totalOverlap += overlap;
+			}
+
+			//check fitness function
+			if ((totalDistance + 1) * (totalOverlap + 1) < (bestTotalDistance + 1) * (bestTotalOverlap + 1))
+			{
+				//multiplication is better for auto-scaling, but stops working if one factor is 0
+				improvement = true;
+			}
+
+			//Save best solution
+			if (improvement)
+			{
+				bestTotalDistance = totalDistance;
+				bestTotalOverlap = totalOverlap;
+
+				for (const auto& zone : zones)
+					bestSolution[zone.second] = zone.second->getCenter();
+			}
+
+			return improvement;
+		};
+
+		 //Start with low stiffness. Bigger graphs need more time and more flexibility
+		for (stifness = stiffnessConstant / zones.size(); stifness <= stiffnessConstant;)
+		{
+			//1. attract connected zones
+			attractConnectedZones(zones, forces, distances);
+			for(const auto & zone : forces)
+			{
+				zone.first->setCenter (zone.first->getCenter() + zone.second);
+				totalForces[zone.first] = zone.second; //override
+			}
+
+			//2. separate overlapping zones
+			separateOverlappingZones(zones, forces, overlaps);
+			for(const auto & zone : forces)
+			{
+				zone.first->setCenter (zone.first->getCenter() + zone.second);
+				totalForces[zone.first] += zone.second; //accumulate
+			}
+
+			bool improved = evaluateSolution();
+
+			if (!improved)
+			{
+				//3. now perform drastic movement of zone that is completely not linked
+				//TODO: Don't do this is fitness was improved
+				moveOneZone(zones, totalForces, distances, overlaps);
+
+				improved |= evaluateSolution();
+			}
+
+			placementLog.relaxationIteration(stifness, distances, overlaps, improved);
+
+			if (!improved)
+			{
+				//Only cool down if we didn't see any improvement
+				stifness *= stiffnessIncreaseFactor;
+			}
+		}
+
+		auto predictions = classifyConnections(zones, bestSolution);
+		const ConnectivityCounts counts = connectivityCounts(predictions);
+		const int score = counts.direct * config.scoreDirect + counts.gates * config.scoreGate + counts.monoliths * config.scoreMonolith;
+
+		//most templates connect same-level zones only, so every attempt scores the same - fall back on the
+		//relaxation fitness, otherwise the first attempt would always win and the rest would be wasted
+		AttemptFitness fitness;
+		fitness.totalDistance = bestTotalDistance;
+		fitness.totalOverlap = bestTotalOverlap;
+		fitness.crowding = measurePlayerCrowding(zones, bestSolution);
+		fitness.value = (fitness.totalDistance + 1) * (fitness.totalOverlap + 1) * (1 + config.playerRepulsion * fitness.crowding);
+
+		placementLog.attemptFinished(attempt + 1, attempts, score, counts, fitness);
+		placementLog.attemptBestLayout(zones, bestSolution);
+
+		if(score < winningScore || (score == winningScore && fitness.value < winningFitness))
+		{
+			winningScore = score;
+			winningFitness = fitness.value;
+			winningAttempt = attempt + 1;
+			winningCenters = bestSolution;
+			winningPredictions = std::move(predictions);
+			winningSizes.clear();
+			for(const auto & zone : zones)
+				winningSizes[zone.second] = zone.second->getSize();
+		}
+	}
+
+	for(const auto & zone : zones) //apply the winning layout
+	{
+		zone.second->setSize(winningSizes[zone.second]);
+		zone.second->setCenter(winningCenters[zone.second]);
+		zone.second->setPos(cords(winningCenters[zone.second]));
+	}
+
+	arrangePlayerZones(zones);
+
+	placementLog.winner(winningAttempt, attempts, winningScore, zones, winningPredictions);
+
+	applyRandomOrientation(zones, rand);
+}
+
+float CZonePlacer::measurePlayerCrowding(const TZoneMap & zones, const TZoneCenterMap & solution) const
+{
+	std::vector<ZonePairDistance> pairs;
+	const std::vector<TRmgTemplateZoneId> playerIds(playerStartZones.begin(), playerStartZones.end());
+	for(size_t i = 0; i < playerIds.size(); ++i)
+	{
+		for(size_t j = i + 1; j < playerIds.size(); ++j)
+		{
+			if(vstd::contains(distancesBetweenZones, playerIds[i]) && vstd::contains(distancesBetweenZones.at(playerIds[i]), playerIds[j])
+				&& distancesBetweenZones.at(playerIds[i]).at(playerIds[j]) == 1)
+				continue; //zones the template connects directly are meant to touch
+
+			const auto zoneA = zones.at(playerIds[i]);
+			const auto zoneB = zones.at(playerIds[j]);
+			const auto centerA = solution.find(zoneA);
+			const auto centerB = solution.find(zoneB);
+			if(centerA == solution.end() || centerB == solution.end() || cords(centerA->second).z != cords(centerB->second).z)
+				continue;
+
+			ZonePairDistance pair;
+			pair.distance = static_cast<float>(centerA->second.dist2d(centerB->second));
+			pair.touching = (zoneA->getSize() + zoneB->getSize()) / mapSize;
+			pairs.push_back(pair);
+		}
+	}
+	return playerCrowding(pairs);
+}
+
+void CZonePlacer::arrangePlayerZones(const TZoneMap & zones) const
+{
+	std::vector<PlayerZoneInfo> playerInfos;
+	playerInfos.reserve(playerStartZones.size());
+	for(const auto id : playerStartZones)
+	{
+		const auto zone = zones.at(id);
+		PlayerZoneInfo info;
+		info.id = id;
+		info.owner = zone->getOwner().value_or(0);
+		info.participates = vstd::contains(participatingPlayerZones, id);
+		info.level = cords(zone->getCenter()).z;
+		info.size = zone->getSize();
+		info.center = zone->getCenter();
+		for(const auto & connection : zone->getConnections())
+		{
+			if(connection.getZoneA() != connection.getZoneB())
+				info.links.emplace_back(connection.getOtherZoneId(id), connection.getConnectionType());
+		}
+		playerInfos.push_back(info);
+	}
+
+	for(const auto & groupIds : findInterchangeableZones(playerInfos))
+	{
+		std::vector<PlayerZoneInfo> group;
+		for(const auto & info : playerInfos)
+		{
+			if(vstd::contains(groupIds, info.id))
+				group.push_back(info);
+		}
+
+		std::vector<ZoneMove> moves;
+		for(const auto & [id, center] : arrangeByPlayerOrder(group))
+		{
+			const auto zone = zones.at(id);
+			const float3 oldCenter = zone->getCenter();
+			if(oldCenter.dist2d(center) > 1e-6)
+				moves.push_back({id, oldCenter, center});
+			zone->setCenter(center);
+			zone->setPos(cords(center));
+		}
+		placementLog.playerZonesArranged(groupIds, moves);
 	}
 }
 
-void CZonePlacer::prepareZones(TZoneMap &zones, TZoneVector &zonesVector, const int mapLevels, vstd::RNG * rand)
+std::pair<float, float> CZonePlacer::orientNormalized(float x, float y) const
+{
+	// Dihedral symmetry about (0.5, 0.5) in normalized space; maps [0,1]^2 onto itself.
+	switch(orientRotation)
+	{
+		case 1: { const float t = x; x = y;         y = 1.f - t; break; } // 90
+		case 2: {                    x = 1.f - x;    y = 1.f - y; break; } // 180
+		case 3: { const float t = x; x = 1.f - y;    y = t;       break; } // 270
+	}
+	if(orientFlipH)
+		x = 1.f - x;
+	if(orientFlipV)
+		y = 1.f - y;
+	return {x, y};
+}
+
+void CZonePlacer::applyRandomOrientation(const TZoneMap & zones, vstd::RNG * rand)
+{
+	// Roll one of 4 rotations plus independent horizontal/vertical flips (4x2x2 = 16 combinations).
+	// On a square map every combination is an isometry about the map center. A non-square map cannot
+	// rotate 90/270 without distorting aspect, so restrict it to 0/180 there.
+	const bool square = map.getMapGenOptions().getWidth() == map.getMapGenOptions().getHeight();
+	orientRotation = square ? rand->nextInt(0, 3) : rand->nextInt(0, 1) * 2;
+	orientFlipH = rand->nextInt(0, 1) == 1;
+	orientFlipV = rand->nextInt(0, 1) == 1;
+	placementLog.orientation(orientRotation, orientFlipH, orientFlipV);
+	if(orientRotation == 0 && !orientFlipH && !orientFlipV)
+		return; //identity
+
+	// Only center/pos are reoriented here; assignZones replays the same isometry onto the Penrose
+	// vertices, so footprints - and thus cross-level gate overlaps - transform along with the zones.
+	for(const auto & zonePair : zones)
+	{
+		const auto & zone = zonePair.second;
+		const auto [nx, ny] = orientNormalized(zone->getCenter().x, zone->getCenter().y);
+		const float3 newCenter(nx, ny, zone->getCenter().z);
+		zone->setCenter(newCenter);
+		zone->setPos(cords(newCenter));
+	}
+}
+
+void CZonePlacer::prepareZones(const TZoneMap & zones, const TZoneVector & zonesVector, const int mapLevels)
 {
 	std::map<int, float> totalSize; //make sure that sum of zone sizes on surface and uderground match size of the map
 
@@ -450,22 +402,37 @@ void CZonePlacer::prepareZones(TZoneMap &zones, TZoneVector &zonesVector, const 
 	for (int i = 0; i < mapLevels; i++)
 		zonesOnLevel[i] = 0;
 
+	// map.getMapGenOptions().getLevelMapLayers() is always sized to match getLevels() == mapLevels
+	const auto & mapLayers = map.getMapGenOptions().getLevelMapLayers();
+
+	auto findLevelByLayer = [&](MapLayerId layer) -> int {
+		for (int i = 0; i < mapLevels; i++)
+			if (mapLayers[i] == layer) return i;
+		return -1;
+	};
+
 	//even distribution for surface / underground zones. Surface zones always have priority.
+	//NOTE: only SURFACE and UNDERGROUND layers get special treatment here, any other (custom) layer
+	//is treated the same as underground for the purposes of this distribution
 
 	TZoneVector zonesToPlace;
 	std::map<TRmgTemplateZoneId, int> levels;
 
 	auto addZoneEqually = [&](auto & zone, bool ignoreUnderground = false) {
-		int chosenLevel = -1;
+		// Only restrict to surface levels if a surface layer actually exists on this map,
+		// otherwise fall back to distributing across all levels
+		bool restrictToSurface = ignoreUnderground && findLevelByLayer(MapLayerId::SURFACE) >= 0;
+
+		int chosenLevel = 0;
 		int minCount = std::numeric_limits<int>::max();
 
 		for (const auto& [level, count] : zonesOnLevel) {
-			if (ignoreUnderground && level == 1)
+			if (restrictToSurface && mapLayers[level] != MapLayerId::SURFACE)
 				continue;
 
 			if (count < minCount ||
-				(count == minCount && level == 0) ||
-				(count == minCount && chosenLevel != 0 && level < chosenLevel))
+				(count == minCount && mapLayers[level] == MapLayerId::SURFACE && mapLayers[chosenLevel] != MapLayerId::SURFACE) ||
+				(count == minCount && mapLayers[chosenLevel] != MapLayerId::SURFACE && level < chosenLevel))
 			{
 				chosenLevel = level;
 				minCount = count;
@@ -489,17 +456,20 @@ void CZonePlacer::prepareZones(TZoneMap &zones, TZoneVector &zonesVector, const 
 		auto forcedLevel = zone.second->getForcedLevel();
 		if (forcedLevel == EZoneLevel::SURFACE)
 		{
-			// Force to surface (level 0)
-			levels[zone.first] = 0;
-			zonesOnLevel[0]++;
+			// Force to surface
+			int targetLevel = findLevelByLayer(MapLayerId::SURFACE);
+			if (targetLevel < 0) targetLevel = 0;
+			levels[zone.first] = targetLevel;
+			zonesOnLevel[targetLevel]++;
 			continue;
 		}
 		else if (forcedLevel == EZoneLevel::UNDERGROUND)
 		{
-			// Force to underground (level 1)
-			// mapLevels > 1 is guaranteed here since mapLevels == 1 was handled above
-			levels[zone.first] = 1;
-			zonesOnLevel[1]++;
+			// Force to underground
+			int targetLevel = findLevelByLayer(MapLayerId::UNDERGROUND);
+			if (targetLevel < 0) targetLevel = 0;
+			levels[zone.first] = targetLevel;
+			zonesOnLevel[targetLevel]++;
 			continue;
 		}
 		// forcedLevel == AUTOMATIC - continue with normal logic
@@ -516,32 +486,47 @@ void CZonePlacer::prepareZones(TZoneMap &zones, TZoneVector &zonesVector, const 
 			}
 			else
 			{
-				logGlobal->trace("Player %d (starting zone %d) does not participate in game", player.getNum(), zone.first);
+				placementLog.nonParticipatingPlayer(player.getNum(), zone.first);
 			}
 
 			if (faction == FactionID::RANDOM) //TODO: check this after a town has already been randomized
 				zonesToPlace.push_back(zone);
 			else
 			{
-				auto & tt = (*LIBRARY->townh)[faction]->nativeTerrain;
-				if(tt == ETerrainId::NONE)
+				const auto & factionObject = (*LIBRARY->townh)[faction];
+				const auto & nativeTerrains = factionObject->nativeTerrains;
+				if(nativeTerrains.empty())
 				{
 					//any / random
 					zonesToPlace.push_back(zone);
 				}
 				else
 				{
-					const auto & terrainType = LIBRARY->terrainTypeHandler->getById(tt);
-					if(terrainType->isUnderground() && !terrainType->isSurface())
+					bool hasUndergroundTerrain = false;
+					bool hasSurfaceTerrain = false;
+					for (const auto & terrainId : nativeTerrains)
 					{
-						//underground only
-						zonesOnLevel[1]++;
-						levels[zone.first] = 1;
+						const auto & terrainType = LIBRARY->terrainTypeHandler->getById(terrainId);
+						if (terrainType->isUnderground())
+							hasUndergroundTerrain = true;
+						if (terrainType->isSurface())
+							hasSurfaceTerrain = true;
+					}
+
+					if(hasUndergroundTerrain && !hasSurfaceTerrain)
+					{
+						// underground only
+						int targetLevel = findLevelByLayer(MapLayerId::UNDERGROUND);
+						if (targetLevel < 0)
+							targetLevel = 0;
+						zonesOnLevel[targetLevel]++;
+						levels[zone.first] = targetLevel;
 					}
 					else
 					{
-						//surface
-						addZoneEqually(zone, true);
+						// surface-only or mixed surface+underground
+						// mixed should not be forced to surface
+						addZoneEqually(zone, !hasUndergroundTerrain);
 					}
 				}
 			}
@@ -584,6 +569,28 @@ void CZonePlacer::prepareZones(TZoneMap &zones, TZoneVector &zonesVector, const 
 	{
 		zone.second->setSize(static_cast<int>(zone.second->getSize() * prescaler[zone.second->getCenter().z]));
 	}
+
+	placementLog.levelSplitAndPrescale(zones, prescaler);
+}
+
+void CZonePlacer::findPlayerZones(const TZoneMap & zones)
+{
+	playerStartZones.clear();
+	participatingPlayerZones.clear();
+
+	const auto & playerSettings = map.getMapGenOptions().getPlayersSettings();
+	for(const auto & zonePair : zones)
+	{
+		const auto type = zonePair.second->getType();
+		auto owner = zonePair.second->getOwner();
+		if(!owner || (type != ETemplateZoneType::PLAYER_START && type != ETemplateZoneType::CPU_START))
+			continue;
+
+		playerStartZones.insert(zonePair.first);
+		//zones of players above the chosen player count still exist, but only as neutral land
+		if(playerSettings.size() >= static_cast<size_t>(*owner))
+			participatingPlayerZones.insert(zonePair.first);
+	}
 }
 
 void CZonePlacer::attractConnectedZones(TZoneMap & zones, TForceVector & forces, TDistanceVector & distances) const
@@ -596,33 +603,18 @@ void CZonePlacer::attractConnectedZones(TZoneMap & zones, TForceVector & forces,
 
 		for (const auto & connection : zone.second->getConnections())
 		{
-			switch (connection.getConnectionType())
-			{
-				//Do not consider virtual connections for graph distance
-				case rmg::EConnectionType::REPULSIVE:
-				case rmg::EConnectionType::FORCE_PORTAL:
-					continue;
-			}
-			if (connection.getZoneA() == connection.getZoneB())
-			{
-				//Do not consider self-connections
+			if (!connection.needsPassage())
 				continue;
-			}
 
 			auto otherZone = zones[connection.getOtherZoneId(zone.second->getId())];
 			float3 otherZoneCenter = otherZone->getCenter();
 			auto distance = static_cast<float>(pos.dist2d(otherZoneCenter));
-			
-			forceVector += (otherZoneCenter - pos) * distance * gravityConstant * scaleForceBetweenZones(zone.second, otherZone); //positive value
 
-			//Attract zone centers always
+			//zones on different levels can overlap completely
+			float minDistance = (pos.z != otherZoneCenter.z) ? 0.f
+				: (zone.second->getSize() + otherZone->getSize()) / mapSize; //scale down to (0,1) coordinates
 
-			float minDistance = 0;
-
-			if (pos.z != otherZoneCenter.z)
-				minDistance = 0; //zones on different levels can overlap completely
-			else
-				minDistance = (zone.second->getSize() + otherZone->getSize()) / mapSize; //scale down to (0,1) coordinates
+			forceVector += (otherZoneCenter - pos) * distance * gravityConstant; //positive value
 
 			if (distance > minDistance)
 				totalDistance += (distance - minDistance);
@@ -655,7 +647,6 @@ void CZonePlacer::separateOverlappingZones(TZoneMap &zones, TForceVector &forces
 			{
 				float3 localForce = (((otherZoneCenter - pos)*(minDistance / (distance ? distance : 1e-3f))) / getDistance(distance)) * stifness;
 				//negative value
-				localForce *= scaleForceBetweenZones(zone.second, otherZone.second);
 				forceVector -= localForce * (distancesBetweenZones[zone.second->getId()][otherZone.second->getId()] / 2.0f);
 				overlap += (minDistance - distance); //overlapping of small zones hurts us more
 			}
@@ -690,20 +681,46 @@ void CZonePlacer::separateOverlappingZones(TZoneMap &zones, TForceVector &forces
 		}
 
 		//Always move repulsive zones away, no matter their distance
+		auto pushAwayFrom = [&](const std::shared_ptr<Zone> & otherZone, float scale)
+		{
+			float3 otherZoneCenter = otherZone->getCenter();
+
+			auto distance = static_cast<float>(pos.dist2d(otherZoneCenter));
+			float minDistance = (zone.second->getSize() + otherZone->getSize()) / mapSize;
+			float3 localForce = (((otherZoneCenter - pos)*(minDistance / (distance ? distance : 1e-3f))) / getDistance(distance)) * stifness;
+			//zones in different graph components have no distance at all - still push them apart
+			localForce *= std::max<size_t>(1, distancesBetweenZones[zone.second->getId()][otherZone->getId()]);
+			forceVector -= localForce * scale;
+		};
+
 		//TODO: Consider z plane?
 		for (auto& connection : zone.second->getConnections())
 		{
 			if (connection.getConnectionType() == rmg::EConnectionType::REPULSIVE)
-			{
-				auto & otherZone = zones[connection.getOtherZoneId(zone.second->getId())];
-				float3 otherZoneCenter = otherZone->getCenter();
+				pushAwayFrom(zones[connection.getOtherZoneId(zone.second->getId())], 1.f);
+		}
 
-				//TODO: Roll into lambda?
-				auto distance = static_cast<float>(pos.dist2d(otherZoneCenter));
-				float minDistance = (zone.second->getSize() + otherZone->getSize()) / mapSize;
-				float3 localForce = (((otherZoneCenter - pos)*(minDistance / (distance ? distance : 1e-3f))) / getDistance(distance)) * stifness;
-				localForce *= (distancesBetweenZones[zone.second->getId()][otherZone->getId()]);
-				forceVector -= localForce * scaleForceBetweenZones(zone.second, otherZone);
+		//Player starting zones push each other away too. This is what spreads them evenly over the map -
+		//four mutually repelling zones in a square map settle in its four corners. Lower player indexes
+		//push harder, so they claim the opposite ends of that spread.
+		if (config.playerRepulsion > 0 && vstd::contains(playerStartZones, zone.second->getId()))
+		{
+			const bool weParticipate = vstd::contains(participatingPlayerZones, zone.second->getId());
+			for (const auto & otherZone : zones)
+			{
+				if (otherZone.second == zone.second || otherZone.second->getCenter().z != pos.z
+					|| !vstd::contains(playerStartZones, otherZone.first))
+				{
+					continue;
+				}
+
+				//zones the template connects directly are meant to touch - pushing them apart would only
+				//turn their passage into a monolith
+				if (distancesBetweenZones[zone.second->getId()][otherZone.first] == 1)
+					continue;
+
+				const bool bothParticipate = weParticipate && vstd::contains(participatingPlayerZones, otherZone.first);
+				pushAwayFrom(otherZone.second, config.playerRepulsion * playerPairWeight(*zone.second->getOwner(), *otherZone.second->getOwner(), bothParticipate));
 			}
 		}
 
@@ -711,6 +728,68 @@ void CZonePlacer::separateOverlappingZones(TZoneMap &zones, TForceVector &forces
 		forceVector.z = 0; //operator - doesn't preserve z coordinate :/
 		forces[zone.second] = forceVector;
 	}
+}
+
+std::vector<ConnectionPrediction> CZonePlacer::classifyConnections(const TZoneMap & zones, const TZoneCenterMap & solution) const
+{
+	//Predict from geometry alone - this is the signal placement can influence, the real outcome is
+	//decided later by ConnectionsPlacer.
+	std::vector<ConnectionPrediction> predictions;
+	std::set<int> seen;
+	for(const auto & zonePair : zones)
+	{
+		for(const auto & connection : zonePair.second->getConnections())
+		{
+			if(!connection.needsPassage())
+				continue;
+			if(!seen.insert(connection.getId()).second)
+				continue; //count each undirected connection once
+
+			auto otherIt = zones.find(connection.getOtherZoneId(zonePair.first));
+			if(otherIt == zones.end())
+				continue; //e.g. water zone, not part of tessellation
+
+			auto selfPos = solution.find(zonePair.second);
+			auto otherPos = solution.find(otherIt->second);
+			if(selfPos == solution.end() || otherPos == solution.end())
+				continue;
+
+			const float touching = (zonePair.second->getSize() + otherIt->second->getSize()) / mapSize;
+			predictions.push_back(predictConnection(connection, touching, selfPos->second, otherPos->second));
+		}
+	}
+	return predictions;
+}
+
+ConnectionPrediction CZonePlacer::predictConnection(const rmg::ZoneConnection & connection, float touching, const float3 & selfPos, const float3 & otherPos) const
+{
+	//How far a same-level pair may sit and still be predicted "connectable", as a multiple of touching distance
+	constexpr float attractionReachScore = 1.5f;
+
+	ConnectionPrediction prediction;
+	prediction.id = connection.getId();
+	prediction.zoneA = connection.getZoneA();
+	prediction.zoneB = connection.getZoneB();
+	prediction.type = connection.getConnectionType();
+	prediction.distance = static_cast<float>(selfPos.dist2d(otherPos));
+
+	if(selfPos.z != otherPos.z)
+	{
+		//cross-level: a gate needs the footprints to overlap in XY, or to come within
+		//maxGateDistance of each other - the same reach ConnectionsPlacer will search with
+		prediction.reach = touching + config.maxGateDistance / mapSize;
+		prediction.predicted = (prediction.distance <= prediction.reach)
+			? ConnectionOutcome::Gate
+			: ConnectionOutcome::Monolith;
+	}
+	else
+	{
+		prediction.reach = touching * attractionReachScore;
+		prediction.predicted = (prediction.distance <= prediction.reach)
+			? ConnectionOutcome::Direct
+			: ConnectionOutcome::Monolith;
+	}
+	return prediction;
 }
 
 void CZonePlacer::moveOneZone(TZoneMap& zones, TForceVector& totalForces, TDistanceVector& distances, TDistanceVector& overlaps)
@@ -744,14 +823,12 @@ void CZonePlacer::moveOneZone(TZoneMap& zones, TForceVector& totalForces, TDista
 	if (misplacedZones.empty())
 		return;
 
-	boost::sort(misplacedZones, [](const Misplacement& lhs, Misplacement& rhs)
+	std::ranges::sort(misplacedZones, [](const Misplacement& lhs, Misplacement& rhs)
 	{
 		return lhs.first > rhs.first; //Largest displacement first
 	});
 
-#ifdef ZONE_PLACEMENT_LOG
-	logGlobal->trace("Worst misplacement/movement ratio: %3.2f", misplacedZones.front().first);
-#endif
+	placementLog.misplacedRatio(misplacedZones.front().first);
 
 	if (misplacedZones.size() >= 2)
 	{
@@ -762,18 +839,9 @@ void CZonePlacer::moveOneZone(TZoneMap& zones, TForceVector& totalForces, TDista
 		std::set<TRmgTemplateZoneId> connectedZones;
 		for (const auto& connection : firstZone->getConnections())
 		{
-			switch (connection.getConnectionType())
-			{
-				//Do not consider virtual connections for graph distance
-				case rmg::EConnectionType::REPULSIVE:
-				case rmg::EConnectionType::FORCE_PORTAL:
-					continue;
-			}
-			if (connection.getZoneA() == connection.getZoneB())
-			{
-				//Do not consider self-connections
+			if (!connection.needsPassage())
 				continue;
-			}
+
 			connectedZones.insert(connection.getOtherZoneId(firstZone->getId()));
 		}
 
@@ -792,12 +860,9 @@ void CZonePlacer::moveOneZone(TZoneMap& zones, TForceVector& totalForces, TDista
 		}
 		if (secondZone)
 		{
-#ifdef ZONE_PLACEMENT_LOG
-			logGlobal->trace("Swapping two misplaced zones %d and %d", firstZone->getId(), secondZone->getId());
-#endif
-
 			auto firstCenter = firstZone->getCenter();
 			auto secondCenter = secondZone->getCenter();
+			placementLog.zonesSwapped(firstZone->getId(), firstCenter, secondZone->getId(), secondCenter);
 			firstZone->setCenter(secondCenter);
 			secondZone->setCenter(firstCenter);
 
@@ -820,13 +885,13 @@ void CZonePlacer::moveOneZone(TZoneMap& zones, TForceVector& totalForces, TDista
 		float maxDistance = 0;
 		for (const auto & con : misplacedZone->getConnections())
 		{
-			if (con.getConnectionType() == rmg::EConnectionType::REPULSIVE)
-			{
+			if (!con.needsPassage())
 				continue;
-			}
 
 			auto otherZone = zones[con.getOtherZoneId(misplacedZone->getId())];
-			float distance = static_cast<float>(otherZone->getCenter().dist2dSQ(ourCenter));
+			float3 otherCenter = otherZone->getCenter();
+
+			float distance = static_cast<float>(otherCenter.dist2dSQ(ourCenter));
 			if (distance > maxDistance)
 			{
 				maxDistance = distance;
@@ -837,11 +902,8 @@ void CZonePlacer::moveOneZone(TZoneMap& zones, TForceVector& totalForces, TDista
 		{
 			float3 vec = targetZone->getCenter() - ourCenter;
 			float newDistanceBetweenZones = (std::max(misplacedZone->getSize(), targetZone->getSize())) / mapSize;
-#ifdef ZONE_PLACEMENT_LOG
-			logGlobal->trace("Trying to move zone %d %s towards %d %s. Direction is %s", misplacedZone->getId(), ourCenter.toString(), targetZone->getId(), targetZone->getCenter().toString(), vec.toString());
-#endif
-
 			misplacedZone->setCenter(targetZone->getCenter() - vec.unitVector() * newDistanceBetweenZones); //zones should now overlap by half size
+			placementLog.zoneMoved(misplacedZone->getId(), targetZone->getId(), vec, ourCenter, misplacedZone->getCenter(), true);
 		}
 	}
 	else
@@ -867,27 +929,16 @@ void CZonePlacer::moveOneZone(TZoneMap& zones, TForceVector& totalForces, TDista
 		{
 			float3 vec = ourCenter - targetZone->getCenter();
 			float newDistanceBetweenZones = (misplacedZone->getSize() + targetZone->getSize()) / mapSize;
-#ifdef ZONE_PLACEMENT_LOG
-			logGlobal->trace("Trying to move zone %d %s away from %d %s. Direction is %s", misplacedZone->getId(), ourCenter.toString(), targetZone->getId(), targetZone->getCenter().toString(), vec.toString());
-#endif
-
 			misplacedZone->setCenter(targetZone->getCenter() + vec.unitVector() * newDistanceBetweenZones); //zones should now be just separated
+			placementLog.zoneMoved(misplacedZone->getId(), targetZone->getId(), vec, ourCenter, misplacedZone->getCenter(), false);
 		}
 	}
 	//Don't swap that zone in next iteration
 	lastSwappedZones.insert(misplacedZone->getId());
 }
 
-float CZonePlacer::metric (const int3 &A, const int3 &B) const
-{
-	return A.dist2dSQ(B);
-
-}
-
 void CZonePlacer::assignZones(vstd::RNG * rand)
 {
-	logGlobal->info("Starting zone colouring");
-
 	auto width = map.getMapGenOptions().getWidth();
 	auto height = map.getMapGenOptions().getHeight();
 
@@ -910,19 +961,20 @@ void CZonePlacer::assignZones(vstd::RNG * rand)
 		return lhs.second / lhs.first->getSize() < rhs.second / rhs.first->getSize();
 	};
 
-	auto simpleCompareByDistance = [](const Dpair & lhs, const Dpair & rhs) -> bool
-	{
-		//bigger zones have smaller distance
-		return lhs.second < rhs.second;
-	};
-
 	int levels = map.levels();
 
-	// Find current center of mass for each zone. Move zone to that center to balance zones sizes
+	// Find current center of mass for each zone. Move zone to that center to balance zones sizes.
+	// Water zones are left out: WaterAdopter builds their area from tiles carved off land zones, so
+	// anything the tessellation hands them would only overlap a land zone.
 	std::vector<RmgMap::Zones> zonesOnLevel;
 	for(int level = 0; level < levels; level++)
 	{
-		zonesOnLevel.push_back(map.getZonesOnLevel(level));
+		auto levelZones = map.getZonesOnLevel(level);
+		vstd::erase_if(levelZones, [](const std::pair<TRmgTemplateZoneId, std::shared_ptr<Zone>> & pr)
+		{
+			return pr.second->getType() == ETemplateZoneType::WATER;
+		});
+		zonesOnLevel.push_back(levelZones);
 	}
 
 	int3 pos;
@@ -938,7 +990,7 @@ void CZonePlacer::assignZones(vstd::RNG * rand)
 				{
 					distances.emplace_back(zone.second, static_cast<float>(pos.dist2dSQ(zone.second->getPos())));
 				}
-				boost::min_element(distances, compareByDistance)->first->area()->add(pos); //closest tile belongs to zone
+				std::ranges::min_element(distances, compareByDistance)->first->area()->add(pos); //closest tile belongs to zone
 			}
 		}
 	}
@@ -959,59 +1011,30 @@ void CZonePlacer::assignZones(vstd::RNG * rand)
 	{
 		//Create different tiling for each level
 
-		auto vertices = penrose.generatePenroseTiling(zonesOnLevel[level].size(), rand);
+		auto vertices = penrose.generatePenroseTiling(
+			zonesOnLevel[level].size(),
+			map.getMapGenOptions().getMapTemplate()->getPenroseTileScale(),
+			std::max(width, height),
+			rand);
 
-		// Assign zones to closest Penrose vertex
-		std::map<std::shared_ptr<Zone>, std::set<int3>> vertexMapping;
-
-		for (const auto & vertex : vertices)
+		// Orient the vertex field too, so oriented zones claim the rotated-equivalent vertices. Otherwise
+		// cross-level overlaps get reshuffled against a fixed vertex field and degrade into monoliths.
+		if(orientRotation != 0 || orientFlipH || orientFlipV)
 		{
-			distances.clear();
-			for(const auto & zone : zonesOnLevel[level])
+			std::set<Point2D> oriented;
+			for(const auto & v : vertices)
 			{
-				distances.emplace_back(zone.second, zone.second->getCenter().dist2dSQ(float3(vertex.x(), vertex.y(), level)));
+				const auto [nx, ny] = orientNormalized(v.x(), v.y());
+				oriented.insert(Point2D(nx, ny));
 			}
-			auto closestZone = boost::min_element(distances, compareByDistance)->first;
-
-			vertexMapping[closestZone].insert(int3(vertex.x() * width, vertex.y() * height, level)); //Closest vertex belongs to zone
+			vertices = std::move(oriented);
 		}
 
-		//Assign actual tiles to each zone
-		pos.z = level;
-		for (pos.x = 0; pos.x < width; pos.x++)
-		{
-			for (pos.y = 0; pos.y < height; pos.y++)
-			{
-				distances.clear();
-				for(const auto & zoneVertex : vertexMapping)
-				{
-					auto zone = zoneVertex.first;
-					for (const auto & vertex : zoneVertex.second)
-					{
-						distances.emplace_back(zone, metric(pos, vertex));
-					}
-				}
-
-				//Tile closest to vertex belongs to zone
-				auto closestZone = boost::min_element(distances, simpleCompareByDistance)->first;
-				closestZone->area()->add(pos);
-				map.setZoneID(pos, closestZone->getId());
-			}
-		}
-
+		std::vector<std::shared_ptr<Zone>> levelZones;
+		levelZones.reserve(zonesOnLevel[level].size());
 		for(const auto & zone : zonesOnLevel[level])
-		{
-			if(zone.second->area()->empty())
-			{
-				// FIXME: Some vertices are duplicated, but it's not a source of problem
-				logGlobal->error("Zone %d at %s is empty, dumping Penrose tiling", zone.second->getId(), zone.second->getCenter().toString());
-				for (const auto & vertex : vertices)
-				{
-					logGlobal->warn("Penrose Vertex: %s", vertex.toString());
-				}
-				throw rmgException("Empty zone after Penrose tiling");
-			}
-		}
+			levelZones.push_back(zone.second);
+		assignTilesCapacityBalanced(level, levelZones, vertices);
 	}
 
 	//set position (town position) to center of mass of irregular zone
@@ -1036,7 +1059,146 @@ void CZonePlacer::assignZones(vstd::RNG * rand)
 			map.getMapProxy()->drawTerrain(*rand, v, ETerrainId::SUBTERRANEAN);
 		}
 	}
-	logGlobal->info("Finished zone colouring");
+	placementLog.colouringFinished(zones);
+}
+
+void CZonePlacer::assignTilesCapacityBalanced(int level, const std::vector<std::shared_ptr<Zone>> & levelZones, const std::set<Point2D> & vertices) const
+{
+	const size_t numZones = levelZones.size();
+	if(numZones == 0 || vertices.empty())
+		return;
+
+	// Penrose vertices in both tile and normalized [0,1] coordinates.
+	std::vector<int3> vertexTile;
+	std::vector<float3> vertexNorm;
+	vertexTile.reserve(vertices.size());
+	vertexNorm.reserve(vertices.size());
+	for(const auto & v : vertices)
+	{
+		vertexTile.emplace_back(static_cast<si32>(v.x() * width), static_cast<si32>(v.y() * height), level);
+		vertexNorm.emplace_back(v.x(), v.y(), static_cast<float>(level));
+	}
+	const size_t numVertices = vertexTile.size();
+
+	// Each zone's target share of the level. Zone size is a linear area weight, so it is proportional.
+	std::vector<double> target(numZones, 0.0);
+	double sumSize = 0;
+	for(size_t z = 0; z < numZones; ++z)
+	{
+		const double s = static_cast<double>(levelZones[z]->getSize());
+		target[z] = s;
+		sumSize += s;
+	}
+	if(sumSize <= 0)
+		return;
+	for(auto & t : target)
+		t /= sumSize;
+
+	// Nearest Penrose vertex for every tile. Independent of weights, so precompute once; each vertex
+	// then owns a fixed block of tiles and a zone's area is just the sum over the vertices it holds.
+	std::vector<int> nearestVertex(static_cast<size_t>(width) * height, 0);
+	std::vector<double> vertexTileCount(numVertices, 0.0);
+	int3 pos(0, 0, level);
+	for(pos.x = 0; pos.x < width; ++pos.x)
+	{
+		for(pos.y = 0; pos.y < height; ++pos.y)
+		{
+			float best = std::numeric_limits<float>::infinity();
+			int bestVertex = 0;
+			for(size_t v = 0; v < numVertices; ++v)
+			{
+				const float d = static_cast<float>(pos.dist2dSQ(vertexTile[v]));
+				if(d < best)
+				{
+					best = d;
+					bestVertex = static_cast<int>(v);
+				}
+			}
+			nearestVertex[static_cast<size_t>(pos.x) * height + pos.y] = bestVertex;
+			vertexTileCount[bestVertex] += 1.0;
+		}
+	}
+	const double totalTiles = static_cast<double>(width) * height;
+
+	// Precompute the normalized vertex<->center distances (constant across passes).
+	std::vector<std::vector<double>> vertexZoneDist(numVertices, std::vector<double>(numZones, 0.0));
+	for(size_t v = 0; v < numVertices; ++v)
+		for(size_t z = 0; z < numZones; ++z)
+			vertexZoneDist[v][z] = vertexNorm[v].dist2dSQ(levelZones[z]->getCenter());
+
+	// Balance: assign every vertex to the zone with the smallest power distance (dist^2 - weight),
+	// measure each zone's claimed area, and raise the weight of under-sized zones for the next pass.
+	// The update oscillates near the optimum, so keep the assignment with the smallest total area error.
+	constexpr int balanceIterations = 100;
+	constexpr double balanceGain = 0.2; // weight step per pass (fraction-of-area error -> normalized dist^2)
+
+	std::vector<double> weight(numZones, 0.0);
+	std::vector<int> vertexZone(numVertices, 0);
+	std::vector<int> bestVertexZone(numVertices, 0);
+	double bestError = std::numeric_limits<double>::infinity();
+	for(int iter = 0; iter < balanceIterations; ++iter)
+	{
+		std::vector<double> area(numZones, 0.0);
+		for(size_t v = 0; v < numVertices; ++v)
+		{
+			double best = std::numeric_limits<double>::infinity();
+			int bestZone = 0;
+			for(size_t z = 0; z < numZones; ++z)
+			{
+				const double d = vertexZoneDist[v][z] - weight[z];
+				if(d < best)
+				{
+					best = d;
+					bestZone = static_cast<int>(z);
+				}
+			}
+			vertexZone[v] = bestZone;
+			area[bestZone] += vertexTileCount[v];
+		}
+
+		double error = 0;
+		bool allNonEmpty = true;
+		for(size_t z = 0; z < numZones; ++z)
+		{
+			error += std::abs(target[z] - area[z] / totalTiles);
+			if(area[z] <= 0)
+				allNonEmpty = false;
+		}
+		if(allNonEmpty && error < bestError)
+		{
+			bestError = error;
+			bestVertexZone = vertexZone;
+		}
+		for(size_t z = 0; z < numZones; ++z)
+			weight[z] += balanceGain * (target[z] - area[z] / totalTiles);
+	}
+
+	// A zone that won no vertex cannot be repaired into a usable one - a single vertex worth of tiles is
+	// too little for a town and its guards, so the failure would only resurface in a later modificator.
+	if(std::isinf(bestError))
+		throw rmgException("Could not fit all zones on level " + std::to_string(level) + ", RMG template is inappropriate for map size");
+	vertexZone = bestVertexZone;
+
+	std::vector<int> vertexCount(numZones, 0);
+	std::vector<double> tilesWon(numZones, 0.0);
+	for(size_t v = 0; v < numVertices; ++v)
+	{
+		const int zoneIndex = vertexZone[v];
+		vertexCount[zoneIndex] += 1;
+		tilesWon[zoneIndex] += vertexTileCount[v];
+	}
+	placementLog.tileAssignment(level, bestError, levelZones, target, tilesWon, vertexCount);
+
+	// Paint tiles using the final vertex->zone assignment.
+	for(pos.x = 0; pos.x < width; ++pos.x)
+	{
+		for(pos.y = 0; pos.y < height; ++pos.y)
+		{
+			const auto & zone = levelZones[vertexZone[nearestVertex[static_cast<size_t>(pos.x) * height + pos.y]]];
+			zone->area()->add(pos);
+			map.setZoneID(pos, zone->getId());
+		}
+	}
 }
 
 void CZonePlacer::RemoveRoadsForWideConnections()
@@ -1047,7 +1209,7 @@ void CZonePlacer::RemoveRoadsForWideConnections()
 	{
 		for(auto & connection : zonePtr.second->getConnections())
 		{
-			if(connection.getConnectionType() == rmg::EConnectionType::WIDE)
+			if(connection.getConnectionType() == rmg::EConnectionType::WIDE && connection.getRoadOption() == rmg::ERoadOption::ROAD_RANDOM)
 			{
 				zonePtr.second->setRoadOption(connection.getId(), rmg::ERoadOption::ROAD_FALSE);
 			}
@@ -1061,5 +1223,3 @@ const TDistanceMap& CZonePlacer::getDistanceMap()
 {
 	return distancesBetweenZones;
 }
-
-VCMI_LIB_NAMESPACE_END

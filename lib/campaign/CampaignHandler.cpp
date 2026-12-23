@@ -28,8 +28,6 @@
 #include "../texts/CGeneralTextHandler.h"
 #include "../texts/TextOperations.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 void CampaignHandler::readCampaign(Campaign * ret, const std::vector<ui8> & input, const std::string & filename, const std::string & modName, const std::string & encoding)
 {
 	if (input.front() < uint8_t(' ')) // binary format
@@ -75,13 +73,13 @@ std::unique_ptr<Campaign> CampaignHandler::getHeader( const std::string & name)
 	return ret;
 }
 
-std::shared_ptr<CampaignState> CampaignHandler::getCampaign( const std::string & name )
+std::shared_ptr<Campaign> CampaignHandler::getCampaign( const std::string & name )
 {
 	ResourcePath resourceID(name, EResType::CAMPAIGN);
 	const std::string & modName = LIBRARY->modh->findResourceOrigin(resourceID);
 	const std::string & encoding = LIBRARY->modh->findResourceEncoding(resourceID);
 	
-	auto ret = std::make_unique<CampaignState>();
+	auto ret = std::make_shared<Campaign>();
 	
 	auto fileStream = CResourceHandler::get(modName)->load(resourceID);
 
@@ -90,18 +88,16 @@ std::shared_ptr<CampaignState> CampaignHandler::getCampaign( const std::string &
 	readCampaign(ret.get(), files[0], resourceID.getName(), modName, encoding);
 
 	//first entry is campaign header. start loop from 1
-	for(int scenarioIndex = 0, fileIndex = 1; fileIndex < files.size() && scenarioIndex < ret->numberOfScenarios; scenarioIndex++)
+	for(int scenarioIndex = 0, fileIndex = 1; scenarioIndex < ret->numberOfScenarios; scenarioIndex++)
 	{
 		auto scenarioID = static_cast<CampaignScenarioID>(scenarioIndex);
 
 		if(!ret->scenarios[scenarioID].isNotVoid()) //skip void scenarios
 			continue;
 
-		std::string scenarioName = resourceID.getName();
-		boost::to_lower(scenarioName);
-		scenarioName += ':' + std::to_string(fileIndex - 1);
+		if(fileIndex >= files.size())
+			throw std::runtime_error("Campaign " + name + " has no map for scenario " + std::to_string(scenarioIndex));
 
-		//set map piece appropriately, convert vector to string
 		ret->mapPieces[scenarioID] = files[fileIndex];
 
 		auto hdr = ret->getMapHeader(scenarioID);
@@ -126,7 +122,7 @@ std::string CampaignHandler::readLocalizedString(CampaignHeader & target, const 
 	if (text.empty())
 		return "";
 
-	target.getTexts().registerString(modName, stringID, text);
+	target.getTexts()->registerString(modName, stringID, text);
 	return stringID.get();
 }
 
@@ -159,16 +155,16 @@ void CampaignHandler::readHeaderFromJson(CampaignHeader & ret, JsonNode & reader
 	ret.outroVideo = VideoPath::fromJson(reader["outroVideo"]);
 }
 
-JsonNode CampaignHandler::writeHeaderToJson(CampaignHeader & header)
+JsonNode CampaignHandler::writeHeaderToJson(CampaignHeader & header, const ITranslator * translator)
 {
 	JsonNode node;
 	node["version"].Integer() = static_cast<ui64>(CampaignVersion::VCMI);
 	node["regions"] = header.campaignRegions.toJson();
-	node["name"].String() = header.name.toString();
-	node["description"].String() = header.description.toString();
-	node["author"].String() = header.author.toString();
-	node["authorContact"].String() = header.authorContact.toString();
-	node["campaignVersion"].String() = header.campaignVersion.toString();
+	node["name"].String() = header.name.toString(translator);
+	node["description"].String() = header.description.toString(translator);
+	node["author"].String() = header.author.toString(translator);
+	node["authorContact"].String() = header.authorContact.toString(translator);
+	node["campaignVersion"].String() = header.campaignVersion.toString(translator);
 	node["creationDateTime"].Integer() = header.creationDateTime;
 	node["allowDifficultySelection"].Bool() = header.difficultyChosenByPlayer;
 	node["music"].String() = header.music.getName();
@@ -217,9 +213,9 @@ CampaignScenario CampaignHandler::readScenarioFromJson(JsonNode & reader)
 	return ret;
 }
 
-JsonNode CampaignHandler::writeScenarioToJson(const CampaignScenario & scenario)
+JsonNode CampaignHandler::writeScenarioToJson(const CampaignScenario & scenario, const ITranslator * translator)
 {
-	auto prologEpilogWriter = [](const CampaignScenarioPrologEpilog & elem) -> JsonNode
+	auto prologEpilogWriter = [translator](const CampaignScenarioPrologEpilog & elem) -> JsonNode
 	{
 		JsonNode node;
 		if(elem.hasPrologEpilog)
@@ -227,7 +223,7 @@ JsonNode CampaignHandler::writeScenarioToJson(const CampaignScenario & scenario)
 			node["video"].Vector() = JsonVector{ JsonNode(elem.prologVideo.first.getName()), JsonNode(elem.prologVideo.second.getName()) };
 			node["music"].String() = elem.prologMusic.getName();
 			node["voice"].String() = elem.prologVoice.getName();
-			node["text"].String() = elem.prologText.toString();
+			node["text"].String() = elem.prologText.toString(translator);
 		}
 		return node;
 	};
@@ -238,7 +234,7 @@ JsonNode CampaignHandler::writeScenarioToJson(const CampaignScenario & scenario)
 		node["preconditions"].Vector().push_back(JsonNode(g.getNum()));
 	node["color"].Integer() = scenario.regionColor;
 	node["difficulty"].Integer() = scenario.difficulty;
-	node["regionText"].String() = scenario.regionText.toString();
+	node["regionText"].String() = scenario.regionText.toString(translator);
 	node["prolog"] = prologEpilogWriter(scenario.prolog);
 	node["epilog"] = prologEpilogWriter(scenario.epilog);
 
@@ -339,9 +335,9 @@ void CampaignHandler::readHeaderFromMemory( CampaignHeader & ret, CBinaryReader 
 		// 1 - 1.7.0
 		// 2 - 1.7.3
 		// 3 - 1.8.0
-		int32_t formatVersion = reader.readInt32();
+		ret.hotaVersion = reader.readInt32();
 
-		if (formatVersion == 2)
+		if (ret.hotaVersion >= 2)
 		{
 			int hotaVersionMajor = reader.readUInt32();
 			int hotaVersionMinor = reader.readUInt32();
@@ -353,13 +349,14 @@ void CampaignHandler::readHeaderFromMemory( CampaignHeader & ret, CBinaryReader 
 				logGlobal->warn("Map '%s': This map is forced to use specific hota version!", filename);
 		}
 
-		[[maybe_unused]] int32_t unknownB = reader.readInt8();
-		[[maybe_unused]] int32_t unknownC = reader.readInt32();
+		int unknownB = reader.readInt8(); // 1 in nearly all campaigns
+		int unknownC = reader.readInt32(); // 0 in official campaigns, varying values in user-made ones
 		ret.numberOfScenarios = reader.readInt32();
 
-		assert(unknownB == 1);
-		assert(unknownC == 0);
-		assert(ret.numberOfScenarios <= 8);
+		if (unknownB != 1 || unknownC != 0)
+			logGlobal->warn("Campaign '%s': unknown header fields have unexpected values %d and %d", filename, unknownB, unknownC);
+
+		assert(ret.numberOfScenarios <= 32);
 	}
 
 	const auto & mapping = LIBRARY->mapFormat->getMapping(ret.version);
@@ -368,7 +365,8 @@ void CampaignHandler::readHeaderFromMemory( CampaignHeader & ret, CBinaryReader 
 	if(ret.version != CampaignVersion::Chr)
 	{
 		ret.campaignRegions = *LIBRARY->campaignRegions->getByIndex(mapping.remap(campaignMapId));
-		if(ret.version != CampaignVersion::HotA)
+		// HotA campaigns on a non-HotA region map may store 0 scenarios
+		if(ret.version != CampaignVersion::HotA || ret.numberOfScenarios == 0)
 			ret.numberOfScenarios = ret.campaignRegions.regionsCount();
 	}
 	ret.name.appendTextID(readLocalizedString(ret, reader, filename, modName, encoding, "name"));
@@ -410,14 +408,16 @@ CampaignScenario CampaignHandler::readScenarioFromMemory( CBinaryReader & reader
 	CampaignScenario ret;
 	ret.mapName = reader.readBaseString();
 	reader.readUInt32(); //packedMapSize - not used
-	if(header.numberOfScenarios > 8) //unholy alliance
+	if(header.numberOfScenarios > 16) // HotA custom campaigns
 	{
+		if(header.numberOfScenarios <= 24)
+			logGlobal->warn("Campaign '%s': unverified size of scenario preconditions for %d scenarios, assuming 4 bytes", header.filename, header.numberOfScenarios);
+		ret.loadPreconditionRegions(reader.readUInt32());
+	}
+	else if(header.numberOfScenarios > 8) //unholy alliance
 		ret.loadPreconditionRegions(reader.readUInt16());
-	}
 	else
-	{
 		ret.loadPreconditionRegions(reader.readUInt8());
-	}
 	ret.regionColor = reader.readUInt8();
 	ret.difficulty = reader.readUInt8();
 	assert(ret.difficulty < 5);
@@ -433,7 +433,7 @@ CampaignScenario CampaignHandler::readScenarioFromMemory( CBinaryReader & reader
 	if (header.version == CampaignVersion::HotA)
 		prologEpilogReader(ret.mapName + ".epilog3");
 
-	ret.travelOptions = readScenarioTravelFromMemory(reader, header.version);
+	ret.travelOptions = readScenarioTravelFromMemory(reader, header.version, header.hotaVersion);
 
 	return ret;
 }
@@ -450,7 +450,15 @@ static void readContainer(std::set<Identifier> & container, CBinaryReader & read
 	}
 }
 
-CampaignTravel CampaignHandler::readScenarioTravelFromMemory(CBinaryReader & reader, CampaignVersion version )
+template<typename Identifier>
+static void readContainerSized(std::set<Identifier> & container, CBinaryReader & reader, const MapIdentifiersH3M & remapper)
+{
+	uint32_t itemsCount = reader.readUInt32();
+	uint32_t bytesUsed = (itemsCount + 7) / 8;
+	readContainer<Identifier>(container, reader, remapper, bytesUsed);
+}
+
+CampaignTravel CampaignHandler::readScenarioTravelFromMemory(CBinaryReader & reader, CampaignVersion version, int hotaVersion )
 {
 	CampaignTravel ret;
 
@@ -465,8 +473,16 @@ CampaignTravel CampaignHandler::readScenarioTravelFromMemory(CBinaryReader & rea
 	
 	if (version == CampaignVersion::HotA)
 	{
-		readContainer(ret.monstersKeptByHero, reader, mapping, 24);
-		readContainer(ret.artifactsKeptByHero, reader, mapping, 21);
+		if (hotaVersion > 2)
+		{
+			readContainerSized(ret.monstersKeptByHero, reader, mapping);
+			readContainerSized(ret.artifactsKeptByHero, reader, mapping);
+		}
+		else
+		{
+			readContainer(ret.monstersKeptByHero, reader, mapping, 24);
+			readContainer(ret.artifactsKeptByHero, reader, mapping, 21);
+		}
 	}
 	else
 	{
@@ -555,5 +571,3 @@ std::vector< std::vector<ui8> > CampaignHandler::getFile(std::unique_ptr<CInputS
 		return ret;
 	}
 }
-
-VCMI_LIB_NAMESPACE_END

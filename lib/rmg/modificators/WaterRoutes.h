@@ -11,8 +11,6 @@
 #pragma once
 #include "../Zone.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct RouteInfo
 {
 	rmg::Area blocked;
@@ -29,9 +27,8 @@ public:
 	void process() override;
 	void init() override;
 	char dump(const int3 &) override;
+	std::string dumpLegend() const override;
 	
 private:
 	std::vector<RouteInfo> result;
 };
-
-VCMI_LIB_NAMESPACE_END

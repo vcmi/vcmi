@@ -22,8 +22,6 @@
 #include "../battle/BattleInfo.h"
 #include "../json/JsonUtils.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 const std::map<std::string, TLimiterPtr> bonusLimiterMap =
 {
 	{"SHOOTER_ONLY", std::make_shared<HasAnotherBonusLimiter>(BonusType::SHOOTER)},
@@ -97,8 +95,8 @@ ILimiter::EDecision CCreatureTypeLimiter::limit(const BonusLimitationContext &co
 	const CCreature *c = retrieveCreature(&context.node);
 	if(!c)
 		return ILimiter::EDecision::NOT_APPLICABLE;
-	
-	auto accept =  c->getId() == creatureID || (includeUpgrades && creatureID.toCreature()->isMyDirectOrIndirectUpgrade(c));
+
+	auto accept =  c->getId() == creatureID || (includeUpgrades && c->isUpgradeOf(creatureID));
 	return accept ? ILimiter::EDecision::ACCEPT : ILimiter::EDecision::DISCARD;
 	//drop bonus if it's not our creature and (we don`t check upgrades or its not our upgrade)
 }
@@ -151,7 +149,7 @@ HasAnotherBonusLimiter::HasAnotherBonusLimiter(BonusType bonus, BonusSubtypeID _
 {
 }
 
-ILimiter::EDecision HasAnotherBonusLimiter::limit(const BonusLimitationContext &context) const
+CSelector HasAnotherBonusLimiter::getSelector() const
 {
 	boost::container::static_vector<CSelector, 4> selectorSegments;
 
@@ -169,11 +167,22 @@ ILimiter::EDecision HasAnotherBonusLimiter::limit(const BonusLimitationContext &
 	for (size_t i = 1; i <selectorSegments.size(); ++i)
 		mySelector = mySelector.And(selectorSegments[i]);
 
+	return mySelector;
+}
+
+bool HasAnotherBonusLimiter::hasValueRange() const
+{
+	return minValue != std::numeric_limits<int32_t>::min() || maxValue != std::numeric_limits<int32_t>::max();
+}
+
+ILimiter::EDecision HasAnotherBonusLimiter::limit(const BonusLimitationContext &context) const
+{
+	auto mySelector = getSelector();
+
 	//if we have a bonus of required type accepted, limiter should accept also this bonus
 	if(context.alreadyAccepted.getFirst(mySelector))
 	{
-		if ( minValue == std::numeric_limits<int32_t>::min() &&
-			 maxValue == std::numeric_limits<int32_t>::max())
+		if(!hasValueRange())
 			return ILimiter::EDecision::ACCEPT;
 
 		// can't determine final bonus value yet
@@ -306,11 +315,14 @@ ILimiter::EDecision TerrainLimiter::limit(const BonusLimitationContext &context)
 	if (!allowedNodes.contains(nodeType))
 		return ILimiter::EDecision::NOT_APPLICABLE;
 
-	ETerrainId currentTerrain;
+	ETerrainId currentTerrain = ETerrainId::NONE;
 
 	if (stackNodes.contains(nodeType))
 	{
-		if (const auto * stack = retrieveStackInstance(&context.node))
+		// in battle use the battle terrain (e.g. town's native terrain in siege), not the army's map tile
+		if (const auto * battleStack = retrieveStackBattle(&context.node))
+			currentTerrain = battleStack->getCurrentTerrain();
+		else if (const auto * stack = retrieveStackInstance(&context.node))
 			currentTerrain = stack->getCurrentTerrain();
 	}
 	else if (const auto * army = dynamic_cast<const CArmedInstance *>(&context.node))
@@ -327,8 +339,7 @@ ILimiter::EDecision TerrainLimiter::limit(const BonusLimitationContext &context)
 			return ILimiter::EDecision::NOT_SURE;
 
 		const auto * node = dynamic_cast<const INativeTerrainProvider *>(&context.node);
-		auto nativeTerrain = node->getFactionID().toEntity(LIBRARY)->getNativeTerrain();
-		return currentTerrain == nativeTerrain ? ILimiter::EDecision::ACCEPT : ILimiter::EDecision::DISCARD;
+		return node->getFactionID().toEntity(LIBRARY)->isNativeTerrain(currentTerrain) ? ILimiter::EDecision::ACCEPT : ILimiter::EDecision::DISCARD;
 	}
 
 	return currentTerrain == terrainType ? ILimiter::EDecision::ACCEPT : ILimiter::EDecision::DISCARD;
@@ -371,7 +382,7 @@ ILimiter::EDecision FactionLimiter::limit(const BonusLimitationContext &context)
 		{
 			case BonusSource::CREATURE_ABILITY:
 				return bearer->getFactionID() == context.b.sid.as<CreatureID>().toCreature()->getFactionID() ? ILimiter::EDecision::ACCEPT : ILimiter::EDecision::DISCARD;
-			
+
 			case BonusSource::TOWN_STRUCTURE:
 				return bearer->getFactionID() == context.b.sid.as<BuildingTypeUniqueID>().getFaction() ? ILimiter::EDecision::ACCEPT : ILimiter::EDecision::DISCARD;
 
@@ -441,13 +452,8 @@ ILimiter::EDecision CreatureAlignmentLimiter::limit(const BonusLimitationContext
 {
 	const auto * c = retrieveCreature(&context.node);
 	if(c) {
-		if(alignment == EAlignment::GOOD && c->isGood())
+		if(alignment == c->getAlignment())
 			return ILimiter::EDecision::ACCEPT;
-		if(alignment == EAlignment::EVIL && c->isEvil())
-			return ILimiter::EDecision::ACCEPT;
-		if(alignment == EAlignment::NEUTRAL && !c->isEvil() && !c->isGood())
-			return ILimiter::EDecision::ACCEPT;
-
 		return ILimiter::EDecision::DISCARD;
 	}
 
@@ -488,12 +494,24 @@ ILimiter::EDecision RankRangeLimiter::limit(const BonusLimitationContext &contex
 	{
 		if (csi->getNodeType() == BonusNodeType::COMMANDER) //no stack exp bonuses for commander creatures
 			return ILimiter::EDecision::DISCARD;
-		if (csi->getExpRank() > minRank && csi->getExpRank() < maxRank)
+		if (csi->getExpRank() >= minRank && csi->getExpRank() < maxRank)
 			return ILimiter::EDecision::ACCEPT;
 
 		return ILimiter::EDecision::DISCARD;
 	}
 	return ILimiter::EDecision::NOT_APPLICABLE;
+}
+
+JsonNode RankRangeLimiter::toJsonNode() const
+{
+	JsonNode root;
+
+	root["type"].String() = "EXPERIENCE_RANK_LIMITER";
+	root["minRank"].Integer() = minRank;
+	if(maxRank != std::numeric_limits<ui8>::max())
+		root["maxRank"].Integer() = maxRank;
+
+	return root;
 }
 
 OppositeSideLimiter::OppositeSideLimiter()
@@ -635,5 +653,3 @@ ILimiter::EDecision HasChargesLimiter::limit(const BonusLimitationContext & cont
 	}
 	return ILimiter::EDecision::DISCARD;
 }
-
-VCMI_LIB_NAMESPACE_END

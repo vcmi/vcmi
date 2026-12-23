@@ -19,10 +19,10 @@
 
 #include "../CPlayerInterface.h"
 #include "../GameEngine.h"
-#include "../media/ISoundPlayer.h"
-#include "../render/CAnimation.h"
-#include "../render/Canvas.h"
-#include "../render/Graphics.h"
+#include "media/ISoundPlayer.h"
+#include "render/CAnimation.h"
+#include "render/Canvas.h"
+#include "render/Graphics.h"
 
 #include "../../lib/CStack.h"
 #include "../../lib/GameLibrary.h"
@@ -32,6 +32,7 @@
 #include "../../lib/json/JsonUtils.h"
 #include "../../lib/networkPacks/PacksForClientBattle.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
+#include "../GameInstance.h"
 
 BattleEffectsController::BattleEffectsController(BattleInterface & owner):
 	owner(owner)
@@ -48,11 +49,49 @@ void BattleEffectsController::displayEffect(EBattleEffect effect, const AudioPat
 {
 	size_t effectID = static_cast<size_t>(effect);
 
-	AnimationPath customAnim = AnimationPath::builtinTODO(graphics->battleACToDef[effectID][0]);
+	BattleHexArray tiles;
+	tiles.insert(destTile);
+	displayAnimation(AnimationPath::builtinTODO(graphics->battleACToDef[effectID][0]), soundFile, tiles, transparencyFactor);
+}
 
+void BattleEffectsController::displayAnimation(const AnimationPath & animation, const AudioPath & soundFile, const BattleHexArray & destTiles, float transparencyFactor)
+{
 	ENGINE->sound().playSound( soundFile );
 
-	owner.stacksController->addNewAnim(new EffectAnimation(owner, customAnim, destTile, 0, transparencyFactor));
+	owner.stacksController->addNewAnim(new EffectAnimation(owner, animation, destTiles, 0, transparencyFactor));
+}
+
+void BattleEffectsController::battleAnimationPlayed(const BattleAnimationPlayed & pack)
+{
+	BattleHexArray tiles;
+
+	for(const auto & target : pack.targets)
+	{
+		// a unit may have moved since the pack was sent, so its current position wins over the
+		// hex recorded back then
+		const auto * unit = target.unitID < 0 ? nullptr : owner.getBattle()->battleGetUnitByID(target.unitID);
+		const BattleHex & tile = unit ? unit->getPosition() : target.tile;
+
+		if(tile.isValid())
+			tiles.insert(tile);
+	}
+
+	if(tiles.empty())
+		return;
+
+	// queued into the same stage as the hit animations of the pack that follows, so that both start
+	// on the same frame instead of one after the other
+	if(pack.deferred)
+	{
+		owner.addToAnimationStage(EAnimationEvents::HIT, [this, animation = pack.animation, sound = pack.sound, tiles, transparency = pack.transparency](){
+			displayAnimation(animation, sound, tiles, transparency);
+		});
+		return;
+	}
+
+	owner.checkForAnimations();
+	displayAnimation(pack.animation, pack.sound, tiles, pack.transparency);
+	owner.waitForAnimations();
 }
 
 void BattleEffectsController::battleTriggerEffect(const BattleTriggerEffect & bte)
@@ -78,14 +117,20 @@ void BattleEffectsController::battleTriggerEffect(const BattleTriggerEffect & bt
 			displayEffect(EBattleEffect::POISON, AudioPath::builtin("POISON"), stack->getPosition());
 			break;
 		case BonusType::FEARFUL:
+		{
+			// unused core.genrltxt.728 "Fear of the %s causes the %s to freeze." needs the name of the creature causing the fear
+			MetaString hlp = MetaString::createFromTextID(stack->getCount() == 1 ? "core.genrltxt.710" : "core.genrltxt.711");
+			hlp.replaceName(stack->unitType()->getId(), stack->getCount());
 			displayEffect(EBattleEffect::FEAR, AudioPath::builtin("FEAR"), stack->getPosition(), 0.5);
+			owner.appendBattleLog(hlp.toString(&GAME->translator()));
 			break;
+		}
 		case BonusType::MORALE:
 		{
-			std::string hlp = LIBRARY->generaltexth->allTexts[33];
-			boost::algorithm::replace_first(hlp,"%s",(stack->getName()));
+			MetaString hlp = MetaString::createFromTextID("core.genrltxt.33");
+			hlp.replaceName(stack->unitType()->getId(), stack->getCount());
 			displayEffect(EBattleEffect::GOOD_MORALE, AudioPath::builtin("GOODMRLE"), stack->getPosition());
-			owner.appendBattleLog(hlp);
+			owner.appendBattleLog(hlp.toString(&GAME->translator()));
 			break;
 		}
 		default:
@@ -100,15 +145,12 @@ void BattleEffectsController::startAction(const BattleAction & action)
 
 	const CStack *stack = owner.getBattle()->battleGetStackByID(action.stackNumber);
 
-	switch(action.actionType)
+	if(action.actionType == BattleActionID::BAD_MORALE)
 	{
-	case EActionType::WAIT:
-		owner.appendBattleLog(stack->formatGeneralMessage(136));
-		break;
-	case EActionType::BAD_MORALE:
-		owner.appendBattleLog(stack->formatGeneralMessage(-34));
 		displayEffect(EBattleEffect::BAD_MORALE, AudioPath::builtin("BADMRLE"), stack->getPosition());
-		break;
+		auto * flinch = new HittedAnimation(owner, stack); // H3: unit flinches when it fails morale
+		flinch->setSound({}); // but without its wince sound, BADMRLE already plays
+		owner.stacksController->addNewAnim(flinch);
 	}
 
 	owner.waitForAnimations();

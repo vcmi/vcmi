@@ -13,22 +13,21 @@
 #include "../../lib/filesystem/ResourcePath.h"
 #include "../widgets/MiscWidgets.h"
 #include "CWindowObject.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "../gui/Shortcut.h"
 
 class CCommanderInstance;
 class CStackInstance;
 class CStack;
 class UpgradeInfo;
 
-VCMI_LIB_NAMESPACE_END
-
+class CPlayerInterface;
 class UnitView;
 class CTabbedInt;
 class CButton;
 class CMultiLineLabel;
 class CListBox;
 class CCreaturePic;
+class CPicture;
 class CArtPlace;
 class CCommanderArtPlace;
 class LRClickableArea;
@@ -50,6 +49,7 @@ public:
 	void clickPressed(const Point & cursorPosition) override;
 
 	void setObject(std::shared_ptr<CIntObject> object);
+	void select();
 	void deselect(); //TODO: consider using observer pattern instead?
 	bool getIsMasterAbility();
 
@@ -70,7 +70,7 @@ class CStackWindow : public CWindowObject
 	private:
 		std::shared_ptr<CPicture> background;
 	protected:
-		CStackWindow * parent;
+		CStackWindow * stackWindow;
 	public:
 		CWindowSection(CStackWindow * parent, const ImagePath & backgroundPath, int yOffset);
 	};
@@ -104,7 +104,7 @@ class CStackWindow : public CWindowObject
 	class ButtonsSection : public CWindowSection
 	{
 		std::shared_ptr<CButton> dismiss;
-		std::array<std::shared_ptr<CButton>, 3> upgrade;// no more than 3 buttons - space limit
+		std::array<std::shared_ptr<CButton>, 4> upgrade;// no more than 4 buttons - space limit
 		std::shared_ptr<CButton> exit;
 	public:
 		ButtonsSection(CStackWindow * owner, int yOffset);
@@ -140,6 +140,7 @@ class CStackWindow : public CWindowObject
 		};
 
 		std::shared_ptr<CCreaturePic> animation;
+		std::shared_ptr<CPicture> deadCommanderOverlay;
 		std::shared_ptr<LRClickableArea> animationArea;
 		std::shared_ptr<CLabel> name;
 		std::array<std::shared_ptr<CPicture>, 8> statIcons;
@@ -167,13 +168,14 @@ class CStackWindow : public CWindowObject
 	class StackExperienceDetailsWindow;
 
 
-	std::shared_ptr<CFilledTexture> background;
+	std::shared_ptr<CFilledTexture> backgroundTexture;
 
 	std::shared_ptr<CArtPlace> stackArtifact;
 	std::shared_ptr<CButton> stackArtifactButton;
 
 
 	std::unique_ptr<UnitView> info;
+	EShortcut closeShortcut = EShortcut::GLOBAL_RETURN;
 	std::unique_ptr<CStackInstance> fakeNode;
 	std::vector<BonusInfo> activeBonuses;
 	size_t activeTab;
@@ -198,16 +200,18 @@ class CStackWindow : public CWindowObject
 
 	void initSections();
 	void initBonusesList();
+	void submitSelection();
 
 	void init();
-	void close() override;
+	void initCommanderLevelUpData(CPlayerInterface * askedInterface, const CCommanderInstance * commander, const std::vector<ui32> & skills, bool moreLevels, QuestionID question);
+	void answer(ui32 selection);
 	void showStackExperienceDetailsWindow();
 
 	std::string getCommanderSkillDescription(int skillIndex, int skillLevel);
 
 public:
 	// for battles
-	CStackWindow(const CStack * stack, bool popup);
+	CStackWindow(const CStack * stack, bool popup, EShortcut closeShortcut = EShortcut::GLOBAL_RETURN);
 
 	// for non-existing stacks, e.g. recruit screen
 	CStackWindow(const CCreature * creature, bool popup);
@@ -218,8 +222,17 @@ public:
 
 	// for commanders & commander level-up dialog
 	CStackWindow(const CCommanderInstance * commander, bool popup);
-	CStackWindow(const CCommanderInstance * commander, std::vector<ui32> &skills, std::function<void(ui32)> callback);
+	CStackWindow(CPlayerInterface * askedInterface, const CCommanderInstance * commander, const std::vector<ui32> & skills, bool moreLevels, QuestionID question);
+	bool isCommanderLevelUpDialog() const;
+	void close() override;
+	bool awaitsAnswer() const override;
 
 	void keyPressed(EShortcut key) override;
 	~CStackWindow();
+
+private:
+	QuestionID questionID;
+	CPlayerInterface * owner = nullptr; ///< interface that was asked; in hotseat it may not be the current one
+	bool moreLevelsFollow = false; ///< level-up window stays open for the next level instead of closing on selection
+	bool selectionSubmitted = false;
 };

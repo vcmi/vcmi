@@ -25,6 +25,10 @@
 
 typedef std::map<size_t, std::vector<JsonNode>> source_map;
 
+#ifdef ENABLE_SINGLE_APP_BUILD
+namespace MapEditor {
+#endif
+
 /// Class for def loading
 /// After loading will store general info (palette and frame offsets) and pointer to file itself
 class DefFile
@@ -261,16 +265,15 @@ std::shared_ptr<QImage> DefFile::loadFrame(size_t frame, size_t group) const
 
 	const ui8 * FDef = data.get()+it->second[frame];
 
-	const SSpriteDef sd = * reinterpret_cast<const SSpriteDef *>(FDef);
+	// DEF frame offsets are byte offsets and need not be aligned.
 	SSpriteDef sprite;
-
-	sprite.format = read_le_u32(&sd.format);
-	sprite.fullWidth = read_le_u32(&sd.fullWidth);
-	sprite.fullHeight = read_le_u32(&sd.fullHeight);
-	sprite.width = read_le_u32(&sd.width);
-	sprite.height = read_le_u32(&sd.height);
-	sprite.leftMargin = read_le_u32(&sd.leftMargin);
-	sprite.topMargin = read_le_u32(&sd.topMargin);
+	sprite.format = read_le_u32(FDef + offsetof(SSpriteDef, format));
+	sprite.fullWidth = read_le_u32(FDef + offsetof(SSpriteDef, fullWidth));
+	sprite.fullHeight = read_le_u32(FDef + offsetof(SSpriteDef, fullHeight));
+	sprite.width = read_le_u32(FDef + offsetof(SSpriteDef, width));
+	sprite.height = read_le_u32(FDef + offsetof(SSpriteDef, height));
+	sprite.leftMargin = read_le_u32(FDef + offsetof(SSpriteDef, leftMargin));
+	sprite.topMargin = read_le_u32(FDef + offsetof(SSpriteDef, topMargin));
 
 	ui32 currentOffset = sizeof(SSpriteDef);
 
@@ -314,13 +317,12 @@ std::shared_ptr<QImage> DefFile::loadFrame(size_t frame, size_t group) const
 	case 1:
 		{
 			//for each line we have offset of pixel data
-			const ui32 * RWEntriesLoc = reinterpret_cast<const ui32 *>(FDef+currentOffset);
-			currentOffset += sizeof(ui32) * sprite.height;
+			const ui8 * rowOffsets = FDef + BaseOffset;
 
 			for(ui32 i=0; i<sprite.height; i++)
 			{
 				//get position of the line
-				currentOffset=BaseOffset + read_le_u32(RWEntriesLoc + i);
+				currentOffset = BaseOffset + read_le_u32(rowOffsets + i * sizeof(ui32));
 				ui32 TotalRowLength = 0;
 
 				while(TotalRowLength<sprite.width)
@@ -833,3 +835,7 @@ void Animation::createFlippedGroup(const size_t sourceGroup, const size_t target
 		*image = image->transformed(QTransform::fromScale(1, -1));
 	}
 }
+
+#ifdef ENABLE_SINGLE_APP_BUILD
+} // namespace MapEditor
+#endif

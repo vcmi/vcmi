@@ -14,8 +14,8 @@
 #include "../GameEngine.h"
 #include "../GameInstance.h"
 #include "../mapView/mapHandler.h"
-#include "../media/IMusicPlayer.h"
-#include "../media/ISoundPlayer.h"
+#include "media/IMusicPlayer.h"
+#include "media/ISoundPlayer.h"
 
 #include "../../lib/CRandomGenerator.h"
 #include "../../lib/TerrainHandler.h"
@@ -28,7 +28,7 @@ bool MapAudioPlayer::hasOngoingAnimations()
 	return false;
 }
 
-void MapAudioPlayer::onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest)
+void MapAudioPlayer::onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest, const EPathfindingLayer & layer)
 {
 	if(obj == currentSelection)
 		update();
@@ -179,7 +179,7 @@ void MapAudioPlayer::updateMusic()
 {
 	if(audioPlaying && playerMakingTurn && currentSelection)
 	{
-		const auto * tile = GAME->interface()->cb->getTile(currentSelection->visitablePos());
+		const auto * tile = GAME->interface()->cb->tryGetTile(currentSelection->visitablePos());
 
 		if (tile)
 			ENGINE->music().playMusicFromSet("terrain", tile->getTerrain()->getJsonKey(), true, false);
@@ -233,6 +233,11 @@ void MapAudioPlayer::onAudioPaused()
 void MapAudioPlayer::onAudioResumed()
 {
 	audioPlaying = true;
+	update();
+}
+
+void MapAudioPlayer::onAudioStoppedExternally()
+{
 	update();
 }
 

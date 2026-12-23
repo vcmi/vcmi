@@ -25,6 +25,7 @@ namespace Goals
 		std::vector<int> objectSubTypes;
 		std::vector<const CGObjectInstance *> objectsToCapture;
 		bool specificObjects;
+		bool forceVisit = false;
 
 	public:
 		CaptureObjectsBehavior()
@@ -39,6 +40,7 @@ namespace Goals
 		{
 			this->objectsToCapture = objectsToCapture;
 			specificObjects = true;
+			forceVisit = true;
 		}
 
 		CaptureObjectsBehavior(const CGObjectInstance * objectToCapture)
@@ -47,6 +49,7 @@ namespace Goals
 			objectsToCapture = std::vector<const CGObjectInstance *>();
 			objectsToCapture.push_back(objectToCapture);
 			specificObjects = true;
+			forceVisit = true;
 		}
 
 		Goals::TGoalVec decompose(const Nullkiller * aiNk) const override;
@@ -66,6 +69,14 @@ namespace Goals
 			return *this;
 		}
 
+		/// Lets only heroes that shouldVisit accepts visit the specific objects
+		CaptureObjectsBehavior & withoutForcedVisit()
+		{
+			forceVisit = false;
+
+			return *this;
+		}
+
 		bool operator==(const CaptureObjectsBehavior & other) const override;
 
 		static Goals::TGoalVec getVisitGoals(
@@ -76,6 +87,7 @@ namespace Goals
 
 	private:
 		bool objectMatchesFilter(const CGObjectInstance * obj) const;
+		void addVisibleEnemyTowns(std::vector<const CGObjectInstance *> & objects, const Nullkiller * aiNk) const;
 		void decomposeObjects(
 			Goals::TGoalVec & result,
 			const std::vector<const CGObjectInstance *> & objs,

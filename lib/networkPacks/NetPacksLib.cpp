@@ -17,8 +17,6 @@
 #include "SetStackEffect.h"
 #include "NetPackVisitor.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 void CPack::visit(ICPackVisitor & visitor)
 {
 	visitBasic(visitor);
@@ -74,6 +72,11 @@ void PackageApplied::visitTyped(ICPackVisitor & visitor)
 	visitor.visitPackageApplied(*this);
 }
 
+void QuestionResolved::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitQuestionResolved(*this);
+}
+
 void PackageReceived::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitPackageReceived(*this);
@@ -82,6 +85,11 @@ void PackageReceived::visitTyped(ICPackVisitor & visitor)
 void SystemMessage::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitSystemMessage(*this);
+}
+
+void SimturnsContactStatus::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitSimturnsContactStatus(*this);
 }
 
 void PlayerBlocked::visitTyped(ICPackVisitor & visitor)
@@ -373,6 +381,21 @@ void SetObjectProperty::visitTyped(ICPackVisitor & visitor)
 	visitor.visitSetObjectProperty(*this);
 }
 
+void SetScriptVariable::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitSetScriptVariable(*this);
+}
+
+void DisableMapEvent::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitDisableMapEvent(*this);
+}
+
+void SetQuestHint::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitSetQuestHint(*this);
+}
+
 void ChangeObjectVisitors::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitChangeObjectVisitors(*this);
@@ -508,9 +531,19 @@ void BattleTriggerEffect::visitTyped(ICPackVisitor & visitor)
 	visitor.visitBattleTriggerEffect(*this);
 }
 
+void BattleAnimationPlayed::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitBattleAnimationPlayed(*this);
+}
+
 void BattleUpdateGateState::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitBattleUpdateGateState(*this);
+}
+
+void BattleTacticsEnded::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitBattleTacticsEnded(*this);
 }
 
 void AdvmapSpellCast::visitTyped(ICPackVisitor & visitor)
@@ -678,9 +711,9 @@ void BuildBoat::visitTyped(ICPackVisitor & visitor)
 	visitor.visitBuildBoat(*this);
 }
 
-void QueryReply::visitTyped(ICPackVisitor & visitor)
+void QuestionAnswer::visitTyped(ICPackVisitor & visitor)
 {
-	visitor.visitQueryReply(*this);
+	visitor.visitQuestionAnswer(*this);
 }
 
 void MakeAction::visitTyped(ICPackVisitor & visitor)
@@ -753,6 +786,16 @@ void LobbyRestartGame::visitTyped(ICPackVisitor & visitor)
 	visitor.visitLobbyRestartGame(*this);
 }
 
+void LobbyReloadMods::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyReloadMods(*this);
+}
+
+void LobbyNextCampaignScenario::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyNextCampaignScenario(*this);
+}
+
 void LobbyStartGame::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitLobbyStartGame(*this);
@@ -768,14 +811,54 @@ void LobbyQuickLoadGame::visitTyped(ICPackVisitor & visitor)
 	visitor.visitLobbyQuickLoadGame(*this);
 }
 
-void LobbyChangeHost::visitTyped(ICPackVisitor & visitor)
+void LobbyRequestQuickLoadInfo::visitTyped(ICPackVisitor & visitor)
 {
-	visitor.visitLobbyChangeHost(*this);
+	visitor.visitLobbyRequestQuickLoadInfo(*this);
+}
+
+void LobbyQuickLoadInfo::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyQuickLoadInfo(*this);
+}
+
+void LobbyQueryState::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyQueryState(*this);
+}
+
+void LobbyModsCheck::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyModsCheck(*this);
 }
 
 void LobbyUpdateState::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitLobbyUpdateState(*this);
+}
+
+void LobbyUpdateMapInfo::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyUpdateMapInfo(*this);
+}
+
+void LobbyRequestScenarioList::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyRequestScenarioList(*this);
+}
+
+void LobbyScenarioList::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyScenarioList(*this);
+}
+
+void LobbyRequestScenarioInfo::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyRequestScenarioInfo(*this);
+}
+
+void LobbyScenarioInfo::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitLobbyScenarioInfo(*this);
 }
 
 void LobbySetMap::visitTyped(ICPackVisitor & visitor)
@@ -887,10 +970,3 @@ void ResponseStatistic::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitResponseStatistic(*this);
 }
-
-void AdvInterfaceReady::visitTyped(ICPackVisitor & visitor)
-{
-	visitor.visitAdvInterfaceReady(*this);
-}
-
-VCMI_LIB_NAMESPACE_END

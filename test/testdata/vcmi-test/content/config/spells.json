@@ -1,0 +1,250 @@
+// Spells with properties that no Heroes 3 spell has, so that the engine paths reading them can be
+// tested in a real battle.
+{
+	// Reinforces the summoned stack of the same creature, which only mods do
+	"testSummonSameUnit" :
+	{
+		"type" : "combat",
+		"targetType" : "NO_TARGET",
+		"name" : "Test Summon Same Unit",
+		"school" : {},
+		"level" : 1,
+		"power" : 10,
+		"graphics" : {},
+		"levels" : {
+			"base" : {
+				"description" : "",
+				"cost" : 0,
+				"power" : 10,
+				"range" : "X",
+				"battleEffects" : {
+					"summon" : {
+						"type" : "core:summon",
+						"id" : "airElemental",
+						"permanent" : false,
+						"summonSameUnit" : true
+					}
+				}
+			},
+			"none" : {},
+			"basic" : {},
+			"advanced" : {},
+			"expert" : {}
+		},
+		"flags" : {
+			"indifferent" : true
+		}
+	},
+	"testCastWithoutSkip" :
+	{
+		"type" : "ability",
+		"targetType" : "CREATURE",
+		"name" : "Test Cast Without Skip",
+		"school" : {},
+		"level" : 1,
+		"power" : 0,
+		"canCastWithoutSkip" : true,
+		"graphics" : {},
+		"levels" : {
+			"base" : {
+				"description" : "",
+				"cost" : 0,
+				"power" : 0,
+				"range" : "0",
+				"targetModifier" : { "smart" : true },
+				"effects" : {
+					"luck" : {
+						"type" : "LUCK",
+						"val" : 1,
+						"duration" : "N_TURNS"
+					}
+				}
+			},
+			"none" : {},
+			"basic" : {},
+			"advanced" : {},
+			"expert" : {}
+		},
+		"flags" : {
+			"positive" : true
+		}
+	},
+	// Takes away the casts of its target, which mods use to keep a caster from casting again on its own
+	"testDisableCasts" :
+	{
+		"type" : "ability",
+		"targetType" : "NO_TARGET",
+		"name" : "Test Disable Casts",
+		"school" : {},
+		"level" : 1,
+		"power" : 0,
+		"graphics" : {},
+		"levels" : {
+			"base" : {
+				"description" : "",
+				"cost" : 0,
+				"power" : 0,
+				"range" : "X",
+				"targetModifier" : { "smart" : true },
+				"effects" : {
+					"noCasts" : {
+						"type" : "CASTS",
+						"val" : 0,
+						"valueType" : "INDEPENDENT_MIN",
+						"duration" : "N_TURNS"
+					}
+				}
+			},
+			"none" : {},
+			"basic" : {},
+			"advanced" : {},
+			"expert" : {}
+		},
+		"flags" : {
+			"positive" : true
+		}
+	},
+	"testRestoreWarMachine" :
+	{
+		"type" : "combat",
+		"targetType" : "LOCATION",
+		"name" : "Test Restore War Machine",
+		"school" : {},
+		"level" : 1,
+		"power" : 0,
+		"graphics" : {},
+		"targetCondition" : {
+			"anyOf" : {
+				"bonus.SIEGE_WEAPON" : "absolute"
+			}
+		},
+		"levels" : {
+			"base" : {
+				"description" : "",
+				"cost" : 0,
+				"power" : 1000,
+				"range" : "0",
+				"targetModifier" : { "smart" : true },
+				"battleEffects" : {
+					"heal" : {
+						"type" : "core:heal",
+						"healLevel" : "resurrect",
+						"healPower" : "permanent"
+					}
+				}
+			},
+			"none" : {},
+			"basic" : {},
+			"advanced" : {},
+			"expert" : {}
+		},
+		"flags" : {
+			"positive" : true,
+			"rising" : true
+		}
+	},
+	// Land mine whose trigger casts the mine itself, a mod error that would multiply the obstacles on every trigger
+	"testSelfTriggeringMine" :
+	{
+		"type" : "ability",
+		"targetType" : "NO_TARGET",
+		"name" : "Test Self Triggering Mine",
+		"school" : {},
+		"level" : 0,
+		"power" : 0,
+		"graphics" : {},
+		"levels" : {
+			"base" : {
+				"description" : "",
+				"cost" : 0,
+				"power" : 0,
+				"range" : "X",
+				"battleEffects" : {
+					"obstacle" : {
+						"type" : "core:obstacle",
+						"hidden" : true,
+						"passable" : true,
+						"triggerAbility" : "testSelfTriggeringMine",
+						"patchCount" : 4
+					}
+				}
+			},
+			"none" : {},
+			"basic" : {},
+			"advanced" : {},
+			"expert" : {}
+		},
+		"flags" : {
+			"indifferent" : true
+		}
+	},
+	// Resurrects every corpse at once, which only mods do
+	"testMassResurrection" :
+	{
+		"type" : "combat",
+		"targetType" : "NO_TARGET",
+		"name" : "Test Mass Resurrection",
+		"school" : {},
+		"level" : 1,
+		"power" : 1000,
+		"graphics" : {},
+		"levels" : {
+			"base" : {
+				"description" : "",
+				"cost" : 0,
+				"power" : 1000,
+				"range" : "X",
+				"battleEffects" : {
+					"heal" : {
+						"type" : "core:heal",
+						"healLevel" : "resurrect",
+						"healPower" : "permanent"
+					}
+				}
+			},
+			"none" : {},
+			"basic" : {},
+			"advanced" : {},
+			"expert" : {}
+		},
+		"flags" : {
+			"positive" : true,
+			"rising" : true
+		}
+	},
+	// Resurrects corpses in an Inferno-shaped area, which only mods do
+	"testAreaResurrection" :
+	{
+		"type" : "combat",
+		"targetType" : "LOCATION",
+		"name" : "Test Area Resurrection",
+		"school" : {},
+		"level" : 1,
+		"power" : 1000,
+		"graphics" : {},
+		"levels" : {
+			"base" : {
+				"description" : "",
+				"cost" : 0,
+				"power" : 1000,
+				"range" : "0-1",
+				"targetModifier" : { "smart" : false },
+				"battleEffects" : {
+					"heal" : {
+						"type" : "core:heal",
+						"healLevel" : "resurrect",
+						"healPower" : "permanent"
+					}
+				}
+			},
+			"none" : {},
+			"basic" : {},
+			"advanced" : {},
+			"expert" : {}
+		},
+		"flags" : {
+			"positive" : true,
+			"rising" : true
+		}
+	}
+}

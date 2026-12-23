@@ -15,8 +15,6 @@
 #include "../../GameLibrary.h"
 #include "../../texts/CGeneralTextHandler.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 CFaction::CFaction() = default;
 CFaction::~CFaction() = default;
 
@@ -96,6 +94,16 @@ bool CFaction::hasTown() const
 	return town != nullptr;
 }
 
+const CTown * CFaction::getTown() const
+{
+	return town.get();
+}
+
+void CFaction::setTown(std::unique_ptr<CTown> newTown)
+{
+	town = std::move(newTown);
+}
+
 EAlignment CFaction::getAlignment() const
 {
 	return alignment;
@@ -106,19 +114,7 @@ BoatId CFaction::getBoatType() const
 	return boatType;
 }
 
-TerrainId CFaction::getNativeTerrain() const
+bool CFaction::isNativeTerrain(TerrainId terrain) const
 {
-	return nativeTerrain;
+	return vstd::contains(nativeTerrains, terrain);
 }
-
-void CFaction::updateFrom(const JsonNode & data)
-{
-
-}
-
-void CFaction::serializeJson(JsonSerializeFormat & handler)
-{
-
-}
-
-VCMI_LIB_NAMESPACE_END

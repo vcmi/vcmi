@@ -16,9 +16,7 @@
 #include "../json/JsonNode.h"
 #include "ObjectTemplate.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-class DLL_LINKAGE ObstacleSet
+class ObstacleSet
 {
 public:
 
@@ -77,7 +75,7 @@ private:
 
 using TObstacleTypes = std::vector<std::shared_ptr<ObstacleSet>>;
 
-class DLL_LINKAGE ObstacleSetFilter
+class ObstacleSetFilter
 {
 public:
 	ObstacleSetFilter(ObstacleSet::EObstacleType allowedType, TerrainId terrain, EMapLevel level, FactionID faction, EAlignment alignment);
@@ -102,26 +100,26 @@ private:
 };
 
 // TODO: Instantiate ObstacleSetHandler
-class DLL_LINKAGE ObstacleSetHandler : public IHandlerBase
+class ObstacleSetHandler : public IHandlerBase
 {
 public:
 
 	ObstacleSetHandler() = default;
 	~ObstacleSetHandler() = default;
 
-	std::vector<JsonNode> loadLegacyData() override;
-	void loadObject(std::string scope, std::string name, const JsonNode & data) override;
-	void loadObject(std::string scope, std::string name, const JsonNode & data, size_t index) override;
-	std::shared_ptr<ObstacleSet> loadFromJson(const std::string & scope, const JsonNode & json, const std::string & name, size_t index);
+	std::vector<JsonNode> loadLegacyData(LibraryLoadContext & context) override;
+	void loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data) override;
+	void loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, size_t index) override;
+	std::shared_ptr<ObstacleSet> loadFromJson(LibraryLoadContext & context, const std::string & scope, const JsonNode & json, const std::string & name, size_t index);
 
 	ObstacleSet::EObstacleType convertObstacleClass(MapObjectID id);
 
 	// TODO: Populate obstacleSets with all the obstacle sets from the game data
-	void addTemplate(const std::string & scope, const std::string &name, std::shared_ptr<const ObjectTemplate> tmpl);
+	void addTemplate(LibraryLoadContext & context, const std::string & scope, const std::string &name, std::shared_ptr<const ObjectTemplate> tmpl);
 
 	void addObstacleSet(std::shared_ptr<ObstacleSet> set);
 
-	void afterLoadFinalization() override;
+	void afterLoadFinalization(LibraryLoadContext & context) override;
 	
 	TObstacleTypes getObstacles(const ObstacleSetFilter &filter) const;
 
@@ -135,5 +133,3 @@ private:
 		// FIXME: Store pointers?
 		std::map<ObstacleSet::EObstacleType, std::vector<std::shared_ptr<ObstacleSet>>> obstacleSets;
 };
-
-VCMI_LIB_NAMESPACE_END

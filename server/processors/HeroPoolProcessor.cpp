@@ -73,6 +73,9 @@ void HeroPoolProcessor::onHeroSurrendered(const PlayerColor & color, const CGHer
 	sah.slotID = selectSlotForRole(color, sah.roleID);
 	sah.player = color;
 	sah.hid = hero->getHeroTypeID();
+	// the army is kept, but a hero that only had summoned units has none left, so it returns as a retreated one
+	if(hero->stacksCount() == 0)
+		sah.army.setCreature(SlotID(0), hero->getHeroType()->defaultCreature(), 1);
 	sah.replenishPoints = false;
 	gameHandler->sendAndApply(sah);
 }
@@ -148,16 +151,22 @@ void HeroPoolProcessor::onNewWeek(const PlayerColor & color)
 
 bool HeroPoolProcessor::hireHero(const ObjectInstanceID & objectID, const HeroTypeID & heroToRecruit, const PlayerColor & player, const HeroTypeID & nextHero)
 {
-	const PlayerState * playerState = gameHandler->gameInfo().getPlayerState(player);
-	const CGObjectInstance * mapObject = gameHandler->gameInfo().getObj(objectID);
+	const PlayerState * playerState = gameHandler->gameInfo().tryGetPlayerState(player);
+	const CGObjectInstance * mapObject = gameHandler->gameInfo().tryGetObj(objectID);
 	const CGTownInstance * town = gameHandler->gameInfo().getTown(objectID);
 	const auto & heroesPool = gameHandler->gameState().heroesPool;
 
-	if (!mapObject && gameHandler->complain("Invalid map object!"))
+	if (!mapObject)
+	{
+		gameHandler->complain("Invalid map object!");
 		return false;
+	}
 
-	if (!playerState && gameHandler->complain("Invalid player!"))
+	if (!playerState)
+	{
+		gameHandler->complain("Invalid player!");
 		return false;
+	}
 
 	if (playerState->resources[EGameResID::GOLD] < GameConstants::HERO_GOLD_COST && gameHandler->complain("Not enough gold for buying hero!"))
 		return false;

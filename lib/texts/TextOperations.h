@@ -9,9 +9,6 @@
  */
 #pragma once
 
-#include <boost/lexical_cast.hpp>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 /// Namespace that provides utilities for unicode support (UTF-8)
 namespace TextOperations
@@ -19,8 +16,8 @@ namespace TextOperations
 	/// returns 32-bit UTF codepoint for UTF-8 character symbol
 	uint32_t DLL_LINKAGE getUnicodeCodepoint(const char *data, size_t maxSize);
 
-	/// returns 32-bit UTF codepoint for character symbol in selected single-byte encoding
-	uint32_t DLL_LINKAGE getUnicodeCodepoint(char data, const std::string & encoding );
+	/// returns 32-bit UTF codepoint for single-byte character in selected encoding, or std::nullopt if this byte is not a complete character in it
+	std::optional<uint32_t> DLL_LINKAGE getUnicodeCodepoint(char data, const std::string & encoding);
 
 	/// returns length (in bytes) of UTF-8 character starting from specified character
 	size_t DLL_LINKAGE getUnicodeCharacterSize(char firstByte);
@@ -40,10 +37,6 @@ namespace TextOperations
 
 	/// converts text to UTF-8 from specified encoding or from one specified in settings
 	std::string DLL_LINKAGE toUnicode(const std::string & text, const std::string & encoding);
-
-	/// converts text from unicode to specified encoding or to one specified in settings
-	/// NOTE: usage of these functions should be avoided if possible
-	std::string DLL_LINKAGE fromUnicode(const std::string & text, const std::string & encoding);
 
 	///delete specified amount of UTF-8 characters from right
 	DLL_LINKAGE void trimRightUnicode(std::string & text, size_t amount = 1);
@@ -76,18 +69,20 @@ namespace TextOperations
 	/// timeOffset - optional parameter to modify current time by specified time in seconds
 	DLL_LINKAGE std::string getCurrentFormattedTimeLocal(std::chrono::seconds timeOffset = {});
 
+	/// Compares two strings using locale-aware collation based on the selected game language.
+	DLL_LINKAGE bool compareLocalizedStrings(std::string_view str1, std::string_view str2);
+
+	DLL_LINKAGE bool isFuzzyMatch(const std::string & haystack, const std::string & needle);
+
+	DLL_LINKAGE bool isRelevantScore(const std::string & needle, const int & score);
+
+	/// measures the smallest Levenshtein distance of a needle to any substring of a haystack
+	DLL_LINKAGE int textSearchSimilarityScore(const std::string & needle, const std::string & haystack);
+
 	/// Algorithm for detection of typos in words
 	/// Determines how 'different' two strings are - how many changes must be done to turn one string into another one
 	/// https://en.wikipedia.org/wiki/Levenshtein_distance#Iterative_with_two_matrix_rows
 	DLL_LINKAGE int getLevenshteinDistance(std::string_view s, std::string_view t);
-
-	/// Compares two strings using locale-aware collation based on the selected game language.
-	DLL_LINKAGE bool compareLocalizedStrings(std::string_view str1, std::string_view str2);
-
-	/// Check if texts have similarity when typing into search boxes
-	/// 0 -> Exact match or starts with typed-in text, 1 -> Close match or substring match, 
-	/// other values = Levenshtein distance, returns std::nullopt for unrelated word (bad match).
-	DLL_LINKAGE std::optional<int> textSearchSimilarityScore(const std::string & s, const std::string & t);
 
 	/// This function is mainly used to avoid garbled text when reading or writing files
 	/// with non-ASCII (e.g. Chinese) characters in the path, especially on Windows.
@@ -182,5 +177,3 @@ inline Arithmetic TextOperations::parseMetric(const std::string &text)
 		return 0;
 	}
 }
-
-VCMI_LIB_NAMESPACE_END

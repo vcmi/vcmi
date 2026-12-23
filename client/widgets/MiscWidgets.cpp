@@ -20,15 +20,15 @@
 #include "../CPlayerInterface.h"
 #include "../PlayerLocalState.h"
 #include "../gui/WindowHandler.h"
-#include "../eventsSDL/InputHandler.h"
+#include "events/InputHandler.h"
 #include "../windows/CMarketWindow.h"
-#include "../widgets/CGarrisonInt.h"
-#include "../widgets/GraphicalPrimitiveCanvas.h"
-#include "../widgets/TextControls.h"
+#include "CGarrisonInt.h"
+#include "GraphicalPrimitiveCanvas.h"
+#include "TextControls.h"
 #include "../windows/CCastleInterface.h"
 #include "../windows/wiki/WikiWindow.h"
 #include "../windows/InfoWindows.h"
-#include "../render/Canvas.h"
+#include "render/Canvas.h"
 
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/IGameSettings.h"
@@ -171,7 +171,7 @@ void CHeroArea::showPopupWindow(const Point & cursorPosition)
 void CHeroArea::hover(bool on)
 {
 	if (on && hero)
-		ENGINE->statusbar()->write(hero->getObjectName());
+		ENGINE->statusbar()->write(hero->getObjectName().toString(&GAME->translator()));
 	else
 		ENGINE->statusbar()->clear();
 }
@@ -214,14 +214,18 @@ void CMinorResDataBar::show(Canvas & to)
 
 std::string CMinorResDataBar::buildDateString()
 {
-	std::string pattern = "%s: %d, %s: %d, %s: %d";
+	auto calendar = GAME->interface()->cb->getCalendar();
 
-	auto formatted = boost::format(pattern)
-		% LIBRARY->generaltexth->translate("core.genrltxt.62") % GAME->interface()->cb->getDate(Date::MONTH)
-		% LIBRARY->generaltexth->translate("core.genrltxt.63") % GAME->interface()->cb->getDate(Date::WEEK)
-		% LIBRARY->generaltexth->translate("core.genrltxt.64") % GAME->interface()->cb->getDate(Date::DAY_OF_WEEK);
+	MetaString date;
+	date.appendTextID("vcmi.adventureMap.dateFormat");
+	date.replaceTokenTextID("%MONTH", "core.genrltxt.62");
+	date.replaceTokenNumber("%MONTHNUMBER", calendar.getMonth());
+	date.replaceTokenTextID("%WEEK", "core.genrltxt.63");
+	date.replaceTokenNumber("%WEEKNUMBER", calendar.getWeek());
+	date.replaceTokenTextID("%DAY", "core.genrltxt.64");
+	date.replaceTokenNumber("%DAYNUMBER", calendar.getDayOfWeek());
 
-	return boost::str(formatted);
+	return date.toString(&GAME->translator());
 }
 
 void CMinorResDataBar::showAll(Canvas & to)
@@ -264,7 +268,7 @@ void BuildArmyStacksUI(const InfoAboutArmy& army, const std::vector<Point>& slot
 	{
 		if(slot.first.getNum() >= GameConstants::ARMY_SIZE)
 		{
-			logGlobal->warn("%s has stack in slot %d", army.name, slot.first.getNum());
+			logGlobal->warn("%s has stack in slot %d", army.name.toString(&GAME->translator()), slot.first.getNum());
 			continue;
 		}
 
@@ -288,7 +292,7 @@ void BuildArmyStacksUI(const InfoAboutArmy& army, const std::vector<Point>& slot
 				}
 				else
 				{
-					subtitle = LIBRARY->generaltexth->arraytxt[171 + 3 * (slot.second.getCount())];
+					subtitle = GAME->translator().translate("core.arraytxt", 171 + 3 * (slot.second.getCount()));
 				}
 			}
 		}
@@ -301,7 +305,7 @@ void CArmyTooltip::init(const InfoAboutArmy &army)
 {
 	OBJECT_CONSTRUCTION;
 
-	title = std::make_shared<CLabel>(66, 3, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, army.name);
+	title = std::make_shared<CLabel>(66, 3, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, army.name.toString(&GAME->translator()));
 
 	std::vector<Point> slotsPos;
 	slotsPos.push_back(Point(36, 73));
@@ -319,7 +323,7 @@ void CGarrisonTooltip::init(const InfoAboutArmy& army)
 {
 	OBJECT_CONSTRUCTION;
 
-	title = std::make_shared<CLabel>(142, 26, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, army.name);
+	title = std::make_shared<CLabel>(142, 26, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, army.name.toString(&GAME->translator()));
 
 	std::vector<Point> slotsPos;
 	slotsPos.push_back(Point(14, 48));
@@ -377,10 +381,11 @@ CHeroTooltip::CHeroTooltip(Point pos, const InfoAboutHero &hero):
 	init(hero);
 }
 
+// delegates rather than building InfoAboutHero twice - once for the army part and once for the
+// hero part. Each one queries the bonus system for luck, morale and all four primary skills
 CHeroTooltip::CHeroTooltip(Point pos, const CGHeroInstance * hero):
-	CArmyTooltip(pos, InfoAboutHero(hero, InfoAboutHero::EInfoLevel::DETAILED))
+	CHeroTooltip(pos, InfoAboutHero(hero, InfoAboutHero::EInfoLevel::DETAILED))
 {
-	init(InfoAboutHero(hero, InfoAboutHero::EInfoLevel::DETAILED));
 }
 
 CInteractableHeroTooltip::CInteractableHeroTooltip(Point pos, const CGHeroInstance * hero)
@@ -395,7 +400,7 @@ void CInteractableHeroTooltip::init(const InfoAboutHero & hero)
 {
 	OBJECT_CONSTRUCTION;
 	portrait = std::make_shared<CAnimImage>(AnimationPath::builtin("PortraitsLarge"), hero.getIconIndex(), 0, 3, 2);
-	title = std::make_shared<CLabel>(66, 2, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, hero.name);
+	title = std::make_shared<CLabel>(66, 2, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, hero.name.toString(&GAME->translator()));
 
 	if(hero.details)
 	{
@@ -487,7 +492,7 @@ void CInteractableTownTooltip::init(const CGTownInstance * town)
 	fort = std::make_shared<CAnimImage>(AnimationPath::builtin("ITMCLS"), fortIndex, 0, 105, 31);
 	fastArmyPurchase = std::make_shared<LRClickableArea>(Rect(105, 31, 34, 34), [townId]()
 	{
-		std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo(true);
+		std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo();
 		for(auto & town : towns)
 		{
 			if(town->id == townId)
@@ -495,7 +500,7 @@ void CInteractableTownTooltip::init(const CGTownInstance * town)
 		}
 	});
 	{
-		const std::string factionKey = town->getTown()->faction->getJsonKey();
+		const std::string factionKey = town->getTown()->getFaction()->getJsonKey();
 		fastWiki = std::make_shared<LRClickableArea>(Rect(3, 2, 58, 64), [factionKey]()
 		{
 			ENGINE->windows().createAndPushWindow<WikiWindow>(
@@ -508,7 +513,7 @@ void CInteractableTownTooltip::init(const CGTownInstance * town)
 	}
 	fastMarket = std::make_shared<LRClickableArea>(Rect(143, 31, 30, 34), []()
 	{
-		std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo(true);
+		std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo();
 		for(auto & town : towns)
 		{
 			if(town->hasBuilt(BuildingID::MARKETPLACE))
@@ -525,14 +530,14 @@ void CInteractableTownTooltip::init(const CGTownInstance * town)
 	size_t iconIndex = townInfo.tType->clientInfo.icons[townInfo.fortLevel > 0][townInfo.built >= GAME->interface()->cb->getSettings().getInteger(EGameSettings::TOWNS_BUILDINGS_PER_TURN_CAP)];
 
 	build = std::make_shared<CAnimImage>(AnimationPath::builtin("itpt"), iconIndex, 0, 3, 2);
-	title = std::make_shared<CLabel>(66, 2, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, townInfo.name);
+	title = std::make_shared<CLabel>(66, 2, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, townInfo.name.toString(&GAME->translator()));
 
 	if(townInfo.details)
 	{
 		hall = std::make_shared<CAnimImage>(AnimationPath::builtin("ITMTLS"), townInfo.details->hallLevel, 0, 67, 31);
 		fastTownHall = std::make_shared<LRClickableArea>(Rect(67, 31, 34, 34), [townId]()
 		{
-			std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo(true);
+			std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo();
 			for(auto & town : towns)
 			{
 				if(town->id == townId)
@@ -573,9 +578,9 @@ CreatureTooltip::CreatureTooltip(Point pos, const CGCreature * creature)
 	creatureImage->center(Point(parent->pos.x + parent->pos.w / 2, parent->pos.y + creatureImage->pos.h / 2 + 11));
 
 	bool isHeroSelected = GAME->interface()->localState->getCurrentHero() != nullptr;
-	std::string textContent = isHeroSelected
+	std::string textContent = (isHeroSelected
 			? creature->getPopupText(GAME->interface()->localState->getCurrentHero())
-			: creature->getPopupText(GAME->interface()->playerID);
+			: creature->getPopupText(GAME->interface()->playerID)).toString(&GAME->translator());
 
 	//TODO: window is bigger than OH3
 	//TODO: vertical alignment does not match H3. Commented below example that matches H3 for creatures count but supports only 1 line:
@@ -611,21 +616,23 @@ void MoraleLuckBox::set(const AFactionMember * node)
 		component.value = morale ? node->moraleValAndBonusList(modifierList) : node->luckValAndBonusList(modifierList);
 
 	int mrlt = (component.value>0)-(component.value<0); //signum: -1 - bad luck / morale, 0 - neutral, 1 - good
-	hoverText = LIBRARY->generaltexth->heroscrn[hoverTextBase[morale] - mrlt];
+	hoverText = GAME->translator().translate("core.heroscrn", hoverTextBase[morale] - mrlt);
 	component.type = componentType[morale];
-	text = LIBRARY->generaltexth->arraytxt[textId[morale]];
-	boost::algorithm::replace_first(text,"%s",LIBRARY->generaltexth->arraytxt[neutralDescr[morale]-mrlt]);
+	MetaString description = MetaString::createFromTextID("core.arraytxt", textId[morale]);
+	description.replaceTextID("core.arraytxt", neutralDescr[morale] - mrlt);
+	text = description.toString(&GAME->translator());
 
-	if (morale && node && node->unaffectedByMorale())
-	{
-		text += LIBRARY->generaltexth->arraytxt[113]; //unaffected by morale
-		component.value = 0;
-	}
-	else if(morale && node && node->getBonusBearer()->hasBonusOfType(BonusType::NO_MORALE))
+	// checked before unaffectedByMorale, which includes NO_MORALE, to show what blocks morale, e.g. Cursed Ground
+	if(morale && node && node->getBonusBearer()->hasBonusOfType(BonusType::NO_MORALE))
 	{
 		auto noMorale = node->getBonusBearer()->getBonus(Selector::type()(BonusType::NO_MORALE));
 		if(GAME->interface())
 			text += "\n" + noMorale->Description(GAME->interface()->cb.get());
+		component.value = 0;
+	}
+	else if (morale && node && node->unaffectedByMorale())
+	{
+		text += LIBRARY->generaltexth->translate("core.arraytxt.113"); //unaffected by morale
 		component.value = 0;
 	}
 	else if (!morale && node && node->getBonusBearer()->hasBonusOfType(BonusType::NO_LUCK))
@@ -641,15 +648,15 @@ void MoraleLuckBox::set(const AFactionMember * node)
 		for(auto & bonus : * modifierList)
 		{
 			if(GAME->interface() && bonus->val) {
-				const std::string& description = bonus->Description(GAME->interface()->cb.get());
+				const std::string& bonusDescription = bonus->Description(GAME->interface()->cb.get());
 				//arraytxt already contains \n
-				if (description.size() && description[0] != '\n')
+				if (bonusDescription.size() && bonusDescription[0] != '\n')
 					addInfo += '\n';
-				addInfo += description;
+				addInfo += bonusDescription;
 			}
 		}
 		text = addInfo.empty() 
-			? text + LIBRARY->generaltexth->arraytxt[noneTxtId] 
+			? text + GAME->translator().translate("core.arraytxt", noneTxtId) 
 			: text + addInfo;
 	}
 	std::string imageName;

@@ -38,13 +38,11 @@ namespace NK2AI
 		pathfinderBucketsCount(1),
 		pathfinderBucketSize(32),
 		allowObjectGraph(true),
-		useOneWayMonoliths(false),
 		useTroopsFromGarrisons(false),
 		updateHitmapOnTileReveal(false),
-		openMap(true),
-		useFuzzy(false)
+		openMap(true)
 	{
-		const std::string & difficultyName = GameConstants::DIFFICULTY_NAMES[difficultyLevel];
+		const char * difficultyName = GameConstants::DIFFICULTY_NAMES[difficultyLevel];
 		const JsonNode & rootNode = JsonUtils::assembleFromFiles("config/ai/nk2ai/nk2ai-settings");
 		const JsonNode & node = rootNode[difficultyName];
 
@@ -64,8 +62,6 @@ namespace NK2AI
 		allowObjectGraph = node["allowObjectGraph"].Bool();
 		updateHitmapOnTileReveal = node["updateHitmapOnTileReveal"].Bool();
 		openMap = node["openMap"].Bool();
-		useFuzzy = node["useFuzzy"].Bool();
 		useTroopsFromGarrisons = node["useTroopsFromGarrisons"].Bool();
-		useOneWayMonoliths = node["useOneWayMonoliths"].Bool();
 	}
 }

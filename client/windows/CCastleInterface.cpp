@@ -24,9 +24,9 @@
 
 #include "../gui/Shortcut.h"
 #include "../gui/WindowHandler.h"
-#include "../eventsSDL/InputHandler.h"
-#include "../media/IMusicPlayer.h"
-#include "../media/ISoundPlayer.h"
+#include "events/InputHandler.h"
+#include "media/IMusicPlayer.h"
+#include "media/ISoundPlayer.h"
 #include "../widgets/MiscWidgets.h"
 #include "../widgets/CComponent.h"
 #include "../widgets/CGarrisonInt.h"
@@ -35,12 +35,12 @@
 #include "../widgets/TextControls.h"
 #include "../widgets/RadialMenu.h"
 #include "../widgets/CExchangeController.h"
-#include "../render/Canvas.h"
-#include "../render/IImage.h"
-#include "../render/IRenderHandler.h"
-#include "../render/CAnimation.h"
-#include "../render/ColorFilter.h"
-#include "../render/IFont.h"
+#include "render/Canvas.h"
+#include "render/IImage.h"
+#include "render/IRenderHandler.h"
+#include "render/CAnimation.h"
+#include "render/ColorFilter.h"
+#include "render/IFont.h"
 #include "../adventureMap/AdventureMapInterface.h"
 #include "../adventureMap/CList.h"
 #include "../adventureMap/CResDataBar.h"
@@ -51,7 +51,6 @@
 #include "../../lib/GameLibrary.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/IGameSettings.h"
-#include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/GameConstants.h"
 #include "../../lib/gameState/UpgradeInfo.h"
 #include "../../lib/StartInfo.h"
@@ -63,8 +62,9 @@
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapObjects/TownBuildingInstance.h"
+#include "../../lib/modding/IdentifierResolver.h"
+#include "../../lib/spells/CSpell.h"
 #include "wiki/WikiWindow.h"
-
 
 static bool useCompactCreatureBox()
 {
@@ -74,6 +74,85 @@ static bool useCompactCreatureBox()
 static bool useAvailableAmountAsCreatureLabel()
 {
 	return settings["gameTweaks"]["availableCreaturesAsDwellingLabel"].Bool();
+}
+
+struct UpgradableSlotsResult
+{
+	bool isCreatureUpgradePossible;
+	bool canAffordAny;
+	bool canAffordAll;
+	TResources totalCosts;
+	std::vector<std::pair<SlotID, UpgradeInfo>> upgradeInfos;
+};
+
+static UpgradableSlotsResult getUpgradableSlots(const CArmedInstance *obj)
+{
+	std::vector<std::pair<SlotID, UpgradeInfo>> upgradeInfos;
+	for(const auto & slot : obj->Slots())
+	{
+		auto upgradeInfo = std::make_pair(slot.first, UpgradeInfo(slot.second->getCreatureID()));
+		GAME->interface()->cb->fillUpgradeInfo(slot.second->getArmy(), slot.first, upgradeInfo.second);
+		bool canUpgrade = obj->tempOwner == GAME->interface()->playerID && upgradeInfo.second.canUpgrade();
+		if(canUpgrade)
+			upgradeInfos.push_back(upgradeInfo);
+	}
+
+	std::sort(upgradeInfos.begin(), upgradeInfos.end(), [&](const std::pair<SlotID, UpgradeInfo> & lhs, const std::pair<SlotID, UpgradeInfo> & rhs) {
+		return lhs.second.oldID.toCreature()->getLevel() > rhs.second.oldID.toCreature()->getLevel();
+	});
+	bool hasCreaturesToUpgrade = !upgradeInfos.empty();
+
+	TResources costs;
+	std::vector<SlotID> slotInfosToDelete;
+	for(const auto & upgradeInfo : upgradeInfos)
+	{
+		TResources upgradeCosts = upgradeInfo.second.getUpgradeCosts() * obj->Slots().at(upgradeInfo.first)->getCount();
+		if(GAME->interface()->cb->getResourceAmount().canAfford(costs + upgradeCosts))
+			costs += upgradeCosts;
+		else
+			slotInfosToDelete.push_back(upgradeInfo.first);
+	}
+	upgradeInfos.erase(std::remove_if(upgradeInfos.begin(), upgradeInfos.end(), [&slotInfosToDelete](const auto& item) {
+		return std::count(slotInfosToDelete.begin(), slotInfosToDelete.end(), item.first);
+	}), upgradeInfos.end());
+
+	return UpgradableSlotsResult { hasCreaturesToUpgrade, !upgradeInfos.empty(), slotInfosToDelete.empty(), costs, upgradeInfos };
+}
+
+static std::string getUpgradeAllConfirmationTextID(const UpgradableSlotsResult & upgradableSlots)
+{
+	if(!upgradableSlots.canAffordAll)
+		return "vcmi.townWindow.upgradeAll.notAllUpgradable";
+
+	if(upgradableSlots.totalCosts.empty())
+		return "vcmi.upgrade.freeConfirm";
+
+	return "core.genrltxt.207";
+}
+
+static void upgradeAllCreatures(const CArmedInstance *obj, const UpgradableSlotsResult & upgradableSlots)
+{
+	if(!upgradableSlots.canAffordAny)
+	{
+		GAME->interface()->showInfoDialog(LIBRARY->generaltexth->translate("vcmi.townWindow.upgradeAll.notUpgradable"));
+		return;
+	}
+
+	std::vector<std::shared_ptr<CComponent>> resComps;
+	for(const auto & [resource, amount] : upgradableSlots.totalCosts.nonZeroEntries())
+		resComps.push_back(std::make_shared<CComponent>(ComponentType::RESOURCE, resource, amount));
+	// Free upgrades have no resource components, so only add a separator when costs are present.
+	if(!resComps.empty())
+		resComps.back()->newLine = true;
+	for(auto & upgradeInfo : upgradableSlots.upgradeInfos)
+		resComps.push_back(std::make_shared<CComponent>(ComponentType::CREATURE, upgradeInfo.second.getUpgrade(), obj->Slots().at(upgradeInfo.first)->getCount()));
+
+	const std::string textID = getUpgradeAllConfirmationTextID(upgradableSlots);
+
+	GAME->interface()->showYesNoDialog(LIBRARY->generaltexth->translate(textID), [upgradableSlots, obj](){
+		for(auto & upgradeInfo : upgradableSlots.upgradeInfos)
+			GAME->interface()->cb->upgradeCreature(obj, upgradeInfo.first, upgradeInfo.second.getUpgrade());
+	}, nullptr, resComps);
 }
 
 CSpellResearchDialog::CSpellResearchDialog(const std::string & textToShow, const std::vector<std::shared_ptr<CComponent>> & comps, const CGTownInstance * town, SpellID oldSpell, bool canAfford)
@@ -126,7 +205,7 @@ CSpellResearchDialog::CSpellResearchDialog(const std::string & textToShow, const
 
 CBuildingRect::CBuildingRect(CCastleBuildings * Par, const CGTownInstance * Town, const CStructure * Str)
 	: CShowableAnim(0, 0, Str->defName, CShowableAnim::BASE, BUILDING_FRAME_TIME),
-	  parent(Par),
+	  owner(Par),
 	  town(Town),
 	  str(Str),
 	  border(nullptr),
@@ -139,7 +218,7 @@ CBuildingRect::CBuildingRect(CCastleBuildings * Par, const CGTownInstance * Town
 
 	// special animation frame manipulation for castle shipyard with and without ship
 	// done due to .def used in special way, not to animate building - first image is for shipyard without citadel moat, 2nd image is for including moat
-	if(Town->getFactionID() == FactionID::CASTLE && Str->building && (Str->building->bid == BuildingID::SHIPYARD || Str->building->bid == BuildingID::SHIP))
+	if(Town->getFactionID() == FactionID::CASTLE && Str->getBuilding() && (Str->getBuilding()->bid == BuildingID::SHIPYARD || Str->getBuilding()->bid == BuildingID::SHIP))
 	{
 		if(Town->hasBuilt(BuildingID::CITADEL))
 		{
@@ -152,7 +231,7 @@ CBuildingRect::CBuildingRect(CCastleBuildings * Par, const CGTownInstance * Town
 
 	// special animation frame manipulation for dungeon Mana Vortex with and without Mage Guild 5
 	// done due to .def used in special way, not to animate building - first image is for shipyard without citadel moat, 2nd image is for including moat
-	if(Town->getFactionID() == FactionID::DUNGEON && Str->building && Str->building->bid == BuildingID::SPECIAL_2)
+	if(Town->getFactionID() == FactionID::DUNGEON && Str->getBuilding() && Str->getBuilding()->bid == BuildingID::SPECIAL_2)
 	{
 		if(Town->hasBuilt(BuildingID::MAGES_GUILD_5))
 		{
@@ -172,13 +251,13 @@ CBuildingRect::CBuildingRect(CCastleBuildings * Par, const CGTownInstance * Town
 
 const CBuilding * CBuildingRect::getBuilding()
 {
-	if (!str->building)
+	if (!str->getBuilding())
 		return nullptr;
 
 	if (str->hiddenUpgrade) // hidden upgrades, e.g. hordes - return base (dwelling for hordes)
-		return town->getTown()->buildings.at(str->building->getBase()).get();
+		return town->getTown()->buildings.at(str->getBuilding()->getBase()).get();
 
-	return str->building;
+	return str->getBuilding();
 }
 
 bool CBuildingRect::operator<(const CBuildingRect & p2) const
@@ -193,18 +272,18 @@ void CBuildingRect::hover(bool on)
 
 	if(on)
 	{
-		if(! parent->selectedBuilding //no building hovered
-		  || (*parent->selectedBuilding)<(*this)) //or we are on top
+		if(! owner->selectedBuilding //no building hovered
+		  || (*owner->selectedBuilding)<(*this)) //or we are on top
 		{
-			parent->selectedBuilding = this;
+			owner->selectedBuilding = this;
 			ENGINE->statusbar()->write(getSubtitle());
 		}
 	}
 	else
 	{
-		if(parent->selectedBuilding == this)
+		if(owner->selectedBuilding == this)
 		{
-			parent->selectedBuilding = nullptr;
+			owner->selectedBuilding = nullptr;
 			ENGINE->statusbar()->clear();
 		}
 	}
@@ -212,16 +291,16 @@ void CBuildingRect::hover(bool on)
 
 void CBuildingRect::clickPressed(const Point & cursorPosition)
 {
-	if(getBuilding() && area && (parent->selectedBuilding==this))
+	if(getBuilding() && area && (owner->selectedBuilding==this))
 	{
 		auto building = getBuilding();
-		parent->buildingClicked(building->bid);
+		owner->buildingClicked(building->bid);
 	}
 }
 
 void CBuildingRect::showPopupWindow(const Point & cursorPosition)
 {
-	if((!area) || (this!=parent->selectedBuilding) || getBuilding() == nullptr)
+	if((!area) || (this!=owner->selectedBuilding) || getBuilding() == nullptr)
 		return;
 
 	BuildingID bid = getBuilding()->bid;
@@ -229,12 +308,12 @@ void CBuildingRect::showPopupWindow(const Point & cursorPosition)
 	if (!bid.isDwelling())
 	{
 		CRClickPopup::createAndPush(CInfoWindow::genText(bld->getNameTranslated(), bld->getDescriptionTranslated()),
-									std::make_shared<CComponent>(ComponentType::BUILDING, BuildingTypeUniqueID(bld->town->faction->getId(), bld->bid)));
+									std::make_shared<CComponent>(ComponentType::BUILDING, bld->getUniqueTypeID()));
 	}
 	else
 	{
 		int level = BuildingID::getLevelIndexFromDwelling(bid);
-		ENGINE->windows().createAndPushWindow<CDwellingInfoBox>(parent->pos.x+parent->pos.w / 2, parent->pos.y+parent->pos.h  /2, town, level);
+		ENGINE->windows().createAndPushWindow<CDwellingInfoBox>(owner->pos.x+owner->pos.w / 2, owner->pos.y+owner->pos.h  /2, town, level);
 	}
 }
 
@@ -259,7 +338,7 @@ void CBuildingRect::show(Canvas & to)
 	{
 		if(stateTimeCounter >= BUILD_ANIMATION_FINISHED_TIMEPOINT)
 		{
-			if(parent->selectedBuilding == this || showTextOverlay)
+			if(owner->selectedBuilding == this || showTextOverlay)
 				to.draw(border, pos.topLeft());
 			return;
 		}
@@ -294,7 +373,7 @@ void CBuildingRect::showAll(Canvas & to)
 		return;
 
 	CShowableAnim::showAll(to);
-	if(!isActive() && parent->selectedBuilding == this && border)
+	if(!isActive() && owner->selectedBuilding == this && border)
 		to.draw(border, pos.topLeft());
 }
 
@@ -314,7 +393,7 @@ std::string CBuildingRect::getSubtitle()//hover text for building
 		if(availableCreatures.size())
 		{
 			int creaID = availableCreatures.back();//taking last of available creatures
-			return LIBRARY->generaltexth->allTexts[16] + " " + LIBRARY->creh->objects.at(creaID)->getNamePluralTranslated();
+			return LIBRARY->generaltexth->allTexts[16] + " " + (*LIBRARY->creh)[creaID]->getNamePluralTranslated();
 		}
 		else
 		{
@@ -404,42 +483,6 @@ CHeroGSlot::CHeroGSlot(int x, int y, int updown, const CGHeroInstance * h, HeroS
 
 CHeroGSlot::~CHeroGSlot() = default;
 
-auto CHeroGSlot::getUpgradableSlots(const CArmedInstance *obj) const
-{
-	struct result { bool isCreatureUpgradePossible; bool canAffordAny; bool canAffordAll; TResources totalCosts; std::vector<std::pair<SlotID, UpgradeInfo>> upgradeInfos; };
-
-	std::vector<std::pair<SlotID, UpgradeInfo>> upgradeInfos;
-	for(const auto & slot : obj->Slots())
-	{
-		auto upgradeInfo = std::make_pair(slot.first, UpgradeInfo(slot.second->getCreatureID()));
-		GAME->interface()->cb->fillUpgradeInfo(slot.second->getArmy(), slot.first, upgradeInfo.second);
-		bool canUpgrade = obj->tempOwner == GAME->interface()->playerID && upgradeInfo.second.canUpgrade();
-		if(canUpgrade)
-			upgradeInfos.push_back(upgradeInfo);
-	}
-
-	std::sort(upgradeInfos.begin(), upgradeInfos.end(), [&](const std::pair<SlotID, UpgradeInfo> & lhs, const std::pair<SlotID, UpgradeInfo> & rhs) {
-		return lhs.second.oldID.toCreature()->getLevel() > rhs.second.oldID.toCreature()->getLevel();
-	});
-	bool hasCreaturesToUpgrade = !upgradeInfos.empty();
-
-	TResources costs;
-	std::vector<SlotID> slotInfosToDelete;
-	for(const auto & upgradeInfo : upgradeInfos)
-	{
-		TResources upgradeCosts = upgradeInfo.second.getUpgradeCosts() * obj->Slots().at(upgradeInfo.first)->getCount();
-		if(GAME->interface()->cb->getResourceAmount().canAfford(costs + upgradeCosts))
-			costs += upgradeCosts;
-		else
-			slotInfosToDelete.push_back(upgradeInfo.first);
-	}
-	upgradeInfos.erase(std::remove_if(upgradeInfos.begin(), upgradeInfos.end(), [&slotInfosToDelete](const auto& item) {
-		return std::count(slotInfosToDelete.begin(), slotInfosToDelete.end(), item.first);
-	}), upgradeInfos.end());
-
-	return result { hasCreaturesToUpgrade, !upgradeInfos.empty(), slotInfosToDelete.empty(), costs, upgradeInfos };
-}
-
 void CHeroGSlot::gesture(bool on, const Point & initialPosition, const Point & finalPosition)
 {
 	if(!on)
@@ -452,29 +495,7 @@ void CHeroGSlot::gesture(bool on, const Point & initialPosition, const Point & f
 		return;
 
 	auto upgradableSlots = getUpgradableSlots(obj);
-	auto upgradeAll = [upgradableSlots, obj](){
-		if(!upgradableSlots.canAffordAny)
-		{
-			GAME->interface()->showInfoDialog(LIBRARY->generaltexth->translate("vcmi.townWindow.upgradeAll.notUpgradable"));
-			return;
-		}
-
-		std::vector<std::shared_ptr<CComponent>> resComps;
-		for(TResources::nziterator i(upgradableSlots.totalCosts); i.valid(); i++)
-			resComps.push_back(std::make_shared<CComponent>(ComponentType::RESOURCE, i->resType, i->resVal));
-		if(resComps.empty())
-			resComps.push_back(std::make_shared<CComponent>(ComponentType::RESOURCE, static_cast<GameResID>(GameResID::GOLD), 0)); // add at least gold, when there are no costs
-		resComps.back()->newLine = true;
-		for(auto & upgradeInfo : upgradableSlots.upgradeInfos)
-			resComps.push_back(std::make_shared<CComponent>(ComponentType::CREATURE, upgradeInfo.second.getUpgrade(), obj->Slots().at(upgradeInfo.first)->getCount()));
-			
-		std::string textID = upgradableSlots.canAffordAll ? "core.genrltxt.207" : "vcmi.townWindow.upgradeAll.notAllUpgradable";
-
-		GAME->interface()->showYesNoDialog(LIBRARY->generaltexth->translate(textID), [upgradableSlots, obj](){
-			for(auto & upgradeInfo : upgradableSlots.upgradeInfos)
-				GAME->interface()->cb->upgradeCreature(obj, upgradeInfo.first, upgradeInfo.second.getUpgrade());
-		}, nullptr, resComps);
-	};
+	auto upgradeAll = [obj, upgradableSlots](){ upgradeAllCreatures(obj, upgradableSlots); };
 
 	if (!settings["input"]["radialWheelGarrisonSwipe"].Bool())
 		return;
@@ -524,48 +545,44 @@ void CHeroGSlot::hover(bool on)
 		return;
 	}
 	std::shared_ptr<CHeroGSlot> other = upg ? owner->garrisonedHero : owner->visitingHero;
-	std::string temp;
+	MetaString temp;
 	if(hero)
 	{
 		if(isSelected())//view NNN
 		{
-			temp = LIBRARY->generaltexth->tcommands[4];
-			boost::algorithm::replace_first(temp,"%s",hero->getNameTranslated());
+			temp.appendTextID("core.tcommand.4");
+			temp.replaceTextID(hero->getNameTextID());
 		}
 		else if(other->hero && other->isSelected())//exchange
 		{
-			temp = LIBRARY->generaltexth->tcommands[7];
-			boost::algorithm::replace_first(temp,"%s",hero->getNameTranslated());
-			boost::algorithm::replace_first(temp,"%s",other->hero->getNameTranslated());
+			temp.appendTextID("core.tcommand.7");
+			temp.replaceTextID(hero->getNameTextID());
+			temp.replaceTextID(other->hero->getNameTextID());
 		}
 		else// select NNN (in ZZZ)
 		{
 			if(upg)//down - visiting
-			{
-				temp = LIBRARY->generaltexth->tcommands[32];
-				boost::algorithm::replace_first(temp,"%s",hero->getNameTranslated());
-			}
+				temp.appendTextID("core.tcommand.32");
 			else //up - garrison
-			{
-				temp = LIBRARY->generaltexth->tcommands[12];
-				boost::algorithm::replace_first(temp,"%s",hero->getNameTranslated());
-			}
+				temp.appendTextID("core.tcommand.12");
+
+			temp.replaceTextID(hero->getNameTextID());
 		}
 	}
 	else //we are empty slot
 	{
 		if(other->isSelected() && other->hero) //move NNNN
 		{
-			temp = LIBRARY->generaltexth->tcommands[6];
-			boost::algorithm::replace_first(temp,"%s",other->hero->getNameTranslated());
+			temp.appendTextID("core.tcommand.6");
+			temp.replaceTextID(other->hero->getNameTextID());
 		}
 		else //empty
 		{
-			temp = LIBRARY->generaltexth->allTexts[507];
+			temp.appendTextID("core.genrltxt.507");
 		}
 	}
-	if(temp.size())
-		ENGINE->statusbar()->write(temp);
+	if(!temp.empty())
+		ENGINE->statusbar()->write(temp.toString(&GAME->translator()));
 }
 
 void CHeroGSlot::clickPressed(const Point & cursorPosition)
@@ -679,10 +696,10 @@ void HeroSlots::swapArmies()
 	{
 		if (!town->getVisitingHero() && GAME->interface()->cb->howManyHeroes(false) >= GAME->interface()->cb->getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP))
 		{
-			std::string text = LIBRARY->generaltexth->translate("core.genrltxt.18"); //You already have %d adventuring heroes under your command.
-			boost::algorithm::replace_first(text,"%d",std::to_string(GAME->interface()->cb->howManyHeroes(false)));
+			MetaString text = MetaString::createFromTextID("core.genrltxt.18"); //You already have %d adventuring heroes under your command.
+			text.replaceNumber(GAME->interface()->cb->howManyHeroes(false));
 
-			GAME->interface()->showInfoDialog(text, std::vector<std::shared_ptr<CComponent>>(), soundBase::sound_todo);
+			GAME->interface()->showInfoDialog(text.toString(&GAME->translator()), std::vector<std::shared_ptr<CComponent>>(), soundBase::sound_todo);
 			allow = false;
 		}
 		else if (town->getGarrisonHero()->stacksCount() == 0)
@@ -740,26 +757,27 @@ void CCastleBuildings::recreate()
 	if(town->hasBuilt(BuildingID::SHIPYARD))
 	{
 		auto bayPos = town->bestLocation();
-		if(!bayPos.isValid())
-			logGlobal->warn("Shipyard in non-coastal town!");
-		std::vector <const CGObjectInstance *> vobjs = GAME->interface()->cb->getVisitableObjs(bayPos, false);
-		//there is visitable obj at shipyard output tile and it's a boat or hero (on boat)
-		if(!vobjs.empty() && (vobjs.front()->ID == Obj::BOAT || vobjs.front()->ID == Obj::HERO))
+		if(bayPos.isValid())
 		{
-			buildingsCopy.insert(BuildingID::SHIP);
+			std::vector <const CGObjectInstance *> vobjs = GAME->interface()->cb->getVisitableObjs(bayPos);
+			//there is visitable obj at shipyard output tile and it's a boat or hero (on boat)
+			if(!vobjs.empty() && (vobjs.front()->ID == Obj::BOAT || vobjs.front()->ID == Obj::HERO))
+				buildingsCopy.insert(BuildingID::SHIP);
 		}
+		else
+			logGlobal->warn("Shipyard in non-coastal town!");
 	}
 
 	for(const auto & structure : town->getTown()->clientInfo.structures)
 	{
-		if(!structure->building)
+		if(!structure->getBuilding())
 		{
 			buildings.push_back(std::make_shared<CBuildingRect>(this, town, structure.get()));
 			continue;
 		}
-		if(vstd::contains(buildingsCopy, structure->building->bid))
+		if(vstd::contains(buildingsCopy, structure->getBuilding()->bid))
 		{
-			groups[structure->building->getBase()].push_back(structure.get());
+			groups[structure->getBuilding()->getBase()].push_back(structure.get());
 		}
 	}
 
@@ -767,9 +785,9 @@ void CCastleBuildings::recreate()
 	{
 		const CBuilding * build = town->getTown()->buildings.at(entry.first).get();
 
-		const CStructure * toAdd = *boost::max_element(entry.second, [=](const CStructure * a, const CStructure * b)
+		const CStructure * toAdd = *std::ranges::max_element(entry.second, [=](const CStructure * a, const CStructure * b)
 		{
-			return build->getDistance(a->building->bid) < build->getDistance(b->building->bid);
+			return build->getDistance(a->getBuilding()->bid) < build->getDistance(b->getBuilding()->bid);
 		});
 
 		buildings.push_back(std::make_shared<CBuildingRect>(this, town, toAdd));
@@ -790,7 +808,7 @@ void CCastleBuildings::recreate()
 		return (*b1)<(*b2);
 	};
 
-	boost::sort(children, buildSorter); //TODO: create building in blit order
+	std::ranges::sort(children, buildSorter); //TODO: create building in blit order
 }
 
 void CCastleBuildings::drawOverlays(Canvas & to, std::vector<std::shared_ptr<CBuildingRect>> buildingRects)
@@ -814,6 +832,8 @@ void CCastleBuildings::drawOverlays(Canvas & to, std::vector<std::shared_ptr<CBu
 			backColor = Colors::PURPLE; // dwelling
 
 		auto contentRect = buildingRect->border->contentRect();
+		if(contentRect.w <= 0 || contentRect.h <= 0)
+			continue; // border image has no visible content (e.g. fully transparent), nothing to label
 		auto center = Rect(buildingRect->pos.x + contentRect.x, buildingRect->pos.y + contentRect.y, contentRect.w, contentRect.h).center();
 		Point dimensions(font->getStringWidth(overlay), font->getLineHeight());
 		Rect textRect = Rect(center - dimensions / 2, dimensions).resize(2);
@@ -893,7 +913,7 @@ void CCastleBuildings::buildingClicked(BuildingID building)
 		buildingToEnter = b->upgrade;
 	}
 
-	for(BuildingID buildingToEnter : boost::adaptors::reverse(buildingsToTest))
+	for(BuildingID buildingToEnter : std::views::reverse(buildingsToTest))
 	{
 		if (buildingTryActivateCustomUI(buildingToEnter, building))
 			return;
@@ -939,7 +959,11 @@ bool CCastleBuildings::buildingTryActivateCustomUI(BuildingID buildingToTest, Bu
 				if(getHero())
 					ENGINE->windows().createAndPushWindow<CMarketWindow>(town, getHero(), nullptr, *b->marketModes.begin());
 				else
-					GAME->interface()->showInfoDialog(boost::str(boost::format(LIBRARY->generaltexth->allTexts[273]) % b->getNameTranslated())); //Only visiting heroes may use the %s.
+				{
+					MetaString message = MetaString::createFromTextID("core.genrltxt.273"); //Only visiting heroes may use the %s.
+					message.replaceTextID(b->getNameTextID());
+					GAME->interface()->showInfoDialog(message.toString(&GAME->translator()));
+				}
 				return true;
 		}
 	}
@@ -968,7 +992,7 @@ bool CCastleBuildings::buildingTryActivateCustomUI(BuildingID buildingToTest, Bu
 				return true;
 
 		case BuildingID::TAVERN:
-				GAME->interface()->showTavernWindow(town, nullptr, QueryID::NONE);
+				GAME->interface()->showTavernWindow(town, nullptr, QuestionID::NONE);
 				return true;
 
 		case BuildingID::SHIPYARD:
@@ -1021,7 +1045,7 @@ bool CCastleBuildings::buildingTryActivateCustomUI(BuildingID buildingToTest, Bu
 
 				case BuildingSubID::PORTAL_OF_SUMMONING:
 						if (town->creatures[town->getTown()->creatures.size()].second.empty())//No creatures
-							GAME->interface()->showInfoDialog(LIBRARY->generaltexth->tcommands[30]);
+							GAME->interface()->showInfoDialog(LIBRARY->generaltexth->translate("core.tcommand.30"));
 						else
 							enterDwelling(town->getTown()->creatures.size());
 						return true;
@@ -1052,7 +1076,7 @@ void CCastleBuildings::enterRewardable(BuildingID building)
 		message.appendTextID("core.genrltxt.273"); // only visiting heroes may visit %s
 		message.replaceTextID(town->getTown()->buildings.at(building)->getNameTextID());
 
-		GAME->interface()->showInfoDialog(message.toString());
+		GAME->interface()->showInfoDialog(message.toString(&GAME->translator()));
 	}
 	else
 	{
@@ -1068,7 +1092,9 @@ void CCastleBuildings::enterBlacksmith(BuildingID building, ArtifactID artifactI
 	const CGHeroInstance *hero = town->getVisitingHero();
 	if(!hero)
 	{
-		GAME->interface()->showInfoDialog(boost::str(boost::format(LIBRARY->generaltexth->allTexts[273]) % town->getTown()->buildings.find(building)->second->getNameTranslated()));
+		MetaString message = MetaString::createFromTextID("core.genrltxt.273"); //Only visiting heroes may use the %s.
+		message.replaceTextID(town->getTown()->buildings.at(building)->getNameTextID());
+		GAME->interface()->showInfoDialog(message.toString(&GAME->translator()));
 		return;
 	}
 	auto art = artifactID.toArtifact();
@@ -1077,8 +1103,7 @@ void CCastleBuildings::enterBlacksmith(BuildingID building, ArtifactID artifactI
 	ArtifactID existingArtifact = hero->getReplacedWarMachine(artifactID);
 
 	bool canAfford = GAME->interface()->cb->getResourceAmount(EGameResID::GOLD) >= price;
-	bool hasSameMachine = existingArtifact.hasValue() && existingArtifact == artifactID;
-	bool possible = canAfford && !hasSameMachine;
+	bool possible = canAfford && hero->canRecruitWarMachine(artifactID);
 
 	ENGINE->windows().createAndPushWindow<CBlacksmithDialog>(possible, artifactID, existingArtifact, hero->id);
 }
@@ -1103,7 +1128,6 @@ void CCastleBuildings::enterCastleGate(BuildingID building)
 	{
 		const CGTownInstance *t = Town;
 		if (t->id != this->town->id && t->getVisitingHero() == nullptr && //another town, empty and this is
-			t->getFactionID() == town->getFactionID() && //the town of the same faction
 			t->hasBuilt(BuildingSubID::CASTLE_GATE)) //and the town has a castle gate
 		{
 			availableTowns.push_back(t->id.getNum());//add to the list
@@ -1117,7 +1141,7 @@ void CCastleBuildings::enterCastleGate(BuildingID building)
 	}
 
 	auto gateIcon = std::make_shared<CAnimImage>(town->getTown()->clientInfo.buildingsIcons, building.getNum());//will be deleted by selection window
-	auto wnd = std::make_shared<CObjectListWindow>(availableTowns, gateIcon, LIBRARY->generaltexth->jktexts[40], LIBRARY->generaltexth->jktexts[41], [availableTowns](int index){
+	auto wnd = std::make_shared<CObjectListWindow>(availableTowns, gateIcon, LIBRARY->generaltexth->translate("core.jktext.40"), LIBRARY->generaltexth->translate("core.jktext.41"), [availableTowns](int index){
 		GAME->interface()->castleInt->castleTeleport(availableTowns[index]);
 	}, 0, images);
 	wnd->onPopup = [availableTowns](int index) { CRClickPopup::createAndPush(GAME->interface()->cb->getObjInstance(ObjectInstanceID(availableTowns[index])), ENGINE->getCursorPosition()); };
@@ -1129,7 +1153,7 @@ void CCastleBuildings::enterDwelling(int level)
 	if (level < 0 || level >= town->creatures.size() || town->creatures[level].second.empty())
 	{
 		assert(0);
-		logGlobal->error("Attempt to enter into invalid dwelling of level %d in town %s (%s)", level, town->getNameTranslated(), town->getFaction()->getNameTranslated());
+		logGlobal->error("Attempt to enter into invalid dwelling of level %d in town %s (%s)", level, GAME->translator().translate(town->getNameTextID()), town->getFaction()->getNameTranslated());
 		return;
 	}
 
@@ -1149,7 +1173,7 @@ void CCastleBuildings::enterToTheQuickRecruitmentWindow()
 	const auto hasSomeoneToRecruit = std::any_of(beginIt, afterLastIt,
 		[](const auto & creatureInfo) { return creatureInfo.first > 0; });
 	if(hasSomeoneToRecruit)
-		ENGINE->windows().createAndPushWindow<QuickRecruitmentWindow>(town, pos);
+		ENGINE->windows().createAndPushWindow<QuickRecruitmentWindow>(town);
 	else
 		CInfoWindow::showInfoDialog(LIBRARY->generaltexth->translate("vcmi.townHall.noCreaturesToRecruit"), {});
 }
@@ -1157,32 +1181,31 @@ void CCastleBuildings::enterToTheQuickRecruitmentWindow()
 void CCastleBuildings::enterFountain(const BuildingID & building, BuildingSubID::EBuildingSubID subID, BuildingID upgrades)
 {
 	std::vector<std::shared_ptr<CComponent>> comps(1, std::make_shared<CComponent>(ComponentType::BUILDING, BuildingTypeUniqueID(town->getFactionID(), building)));
-	std::string descr = town->getTown()->buildings.find(building)->second->getDescriptionTranslated();
-	std::string hasNotProduced;
-	std::string hasProduced;
-
-	hasNotProduced = LIBRARY->generaltexth->allTexts[677];
-	hasProduced = LIBRARY->generaltexth->allTexts[678];
+	MetaString descr = MetaString::createFromTextID(town->getTown()->buildings.at(building)->getDescriptionTextID());
 
 	bool isMysticPondOrItsUpgrade = subID == BuildingSubID::MYSTIC_POND
 		|| (upgrades != BuildingID::NONE
-			&& town->getTown()->buildings.find(BuildingID(upgrades))->second->subId == BuildingSubID::MYSTIC_POND);
+			&& town->getTown()->buildings.at(BuildingID(upgrades))->subId == BuildingSubID::MYSTIC_POND);
 
-	if(upgrades != BuildingID::NONE)
-		descr += "\n\n"+town->getTown()->buildings.find(BuildingID(upgrades))->second->getDescriptionTranslated();
+	if(upgrades != BuildingID::NONE && upgrades != building)
+	{
+		descr.appendRawString("\n\n");
+		descr.appendTextID(town->getTown()->buildings.at(BuildingID(upgrades))->getDescriptionTextID());
+	}
 
 	if(isMysticPondOrItsUpgrade) //for vanila Rampart like towns
 	{
+		descr.appendRawString("\n\n");
 		if(town->bonusValue.first == 0) //Mystic Pond produced nothing;
-			descr += "\n\n" + hasNotProduced;
+			descr.appendTextID("core.genrltxt.677");
 		else //Mystic Pond produced something;
 		{
-			descr += "\n\n" + hasProduced;
-			boost::algorithm::replace_first(descr,"%s",GameResID(town->bonusValue.first).toResource()->getNameTranslated());
-			boost::algorithm::replace_first(descr,"%d",std::to_string(town->bonusValue.second));
+			descr.appendTextID("core.genrltxt.678");
+			descr.replaceName(GameResID(town->bonusValue.first));
+			descr.replaceNumber(town->bonusValue.second);
 		}
 	}
-	GAME->interface()->showInfoDialog(descr, comps);
+	GAME->interface()->showInfoDialog(descr.toString(&GAME->translator()), comps);
 }
 
 void CCastleBuildings::enterMagesGuild()
@@ -1224,7 +1247,7 @@ void CCastleBuildings::enterTownHall()
 	if(town->getVisitingHero() && town->getVisitingHero()->hasArt(ArtifactID::GRAIL) &&
 		!town->hasBuilt(BuildingID::GRAIL)) //hero has grail, but town does not have it
 	{
-		if(!vstd::contains(town->forbiddenBuildings, BuildingID::GRAIL))
+		if(GAME->interface()->cb->isGrailAllowed(town))
 		{
 			GAME->interface()->showYesNoDialog(LIBRARY->generaltexth->allTexts[597], //Do you wish this to be the permanent home of the Grail?
 										[&](){ GAME->interface()->cb->buildBuilding(town, BuildingID::GRAIL); },
@@ -1232,9 +1255,9 @@ void CCastleBuildings::enterTownHall()
 		}
 		else
 		{
-			GAME->interface()->showInfoDialog(LIBRARY->generaltexth->allTexts[673]);
-			assert(ENGINE->windows().topWindow<CInfoWindow>() != nullptr);
-			ENGINE->windows().topWindow<CInfoWindow>()->buttons[0]->addCallback(std::bind(&CCastleBuildings::openTownHall, this));
+			auto infoWindow = CInfoWindow::create(LIBRARY->generaltexth->allTexts[673], GAME->interface()->playerID);
+			infoWindow->buttons[0]->addCallback(std::bind(&CCastleBuildings::openTownHall, this));
+			ENGINE->windows().pushWindow(infoWindow);
 		}
 	}
 	else
@@ -1259,7 +1282,7 @@ void CCastleBuildings::openTownHall()
 
 void CCastleBuildings::enterAnyThievesGuild()
 {
-	std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo(true);
+	std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo();
 	for(auto & ownedTown : towns)
 	{
 		if(ownedTown->hasBuilt(BuildingID::TAVERN))
@@ -1294,7 +1317,7 @@ void CCastleBuildings::enterAnyMarket()
 		return;
 	}
 
-	std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo(true);
+	std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo();
 	for(auto & town : towns)
 	{
 		if(town->hasBuilt(BuildingID::MARKETPLACE))
@@ -1364,16 +1387,27 @@ void CCreaInfo::update()
 void CCreaInfo::hover(bool on)
 {
 	MetaString message;
-	message.appendTextID("core.genrltxt.588");
-	message.replaceNameSingular(creature);
-
-	if(on)
+	if(settings["general"]["enableUiEnhancements"].Bool())
 	{
-		ENGINE->statusbar()->write(message.toString());
+		const auto available = town->creatures[level].first;
+		message.appendTextID("vcmi.townWindow.availableCreatures");
+		message.replaceNumber(available);
+		message.replaceName(creature, available);
+		message.replaceNumber(town->creatureGrowth(level));
 	}
 	else
 	{
-		ENGINE->statusbar()->clearIfMatching(message.toString());
+		message.appendTextID("core.genrltxt.588");
+		message.replaceNameSingular(creature);
+	}
+
+	if(on)
+	{
+		ENGINE->statusbar()->write(message.toString(&GAME->translator()));
+	}
+	else
+	{
+		ENGINE->statusbar()->clearIfMatching(message.toString(&GAME->translator()));
 	}
 }
 
@@ -1388,8 +1422,7 @@ void CCreaInfo::clickPressed(const Point & cursorPosition)
 
 			si32 amount = town->creatures[i].first;
 			auto creatureId = ENGINE->isKeyboardCtrlDown() ? town->creatures[i].second.back() : town->creatures[i].second.front();
-			auto creature = creatureId.toCreature();
-			si32 maxAmount = creature->maxAmount(GAME->interface()->cb->getResourceAmount());
+			si32 maxAmount = creatureId.toCreature()->maxAmount(GAME->interface()->cb->getResourceAmount());
 			vstd::amin(maxAmount, amount);
 
 			if(maxAmount > 0)
@@ -1420,7 +1453,7 @@ std::string CCreaInfo::genGrowthText()
 		descr.appendRawString(entry.description);
 	}
 
-	return descr.toString();
+	return descr.toString(&GAME->translator());
 }
 
 void CCreaInfo::showPopupWindow(const Point & cursorPosition)
@@ -1479,7 +1512,7 @@ void CTownInfo::showPopupWindow(const Point & cursorPosition)
 {
 	if(building)
 	{
-		auto c =  std::make_shared<CComponent>(ComponentType::BUILDING, BuildingTypeUniqueID(building->town->faction->getId(), building->bid));
+		auto c =  std::make_shared<CComponent>(ComponentType::BUILDING, building->getUniqueTypeID());
 		CRClickPopup::createAndPush(CInfoWindow::genText(building->getNameTranslated(), building->getDescriptionTranslated()), c);
 	}
 }
@@ -1505,7 +1538,7 @@ CCastleInterface::CCastleInterface(const CGTownInstance * Town, const CGTownInst
 	garr->setRedrawParent(true);
 
 	heroes = std::make_shared<HeroSlots>(town, Point(241, 387), Point(241, 483), garr, true);
-	title = std::make_shared<CTextInputWithConfirm>(Rect(83, 386, 140, 20), FONT_MEDIUM, ETextAlignment::TOPLEFT, town->getNameTranslated(), true, [this](){ 
+	title = std::make_shared<CTextInputWithConfirm>(Rect(83, 386, 140, 20), FONT_MEDIUM, ETextAlignment::TOPLEFT, GAME->translator().translate(town->getNameTextID()), true, [this](){ 
 		std::string name = title->getText();
 		std::string originalName = LIBRARY->generaltexth->translate(town->getNameTextID());
 		if(name == originalName)
@@ -1517,10 +1550,10 @@ CCastleInterface::CCastleInterface(const CGTownInstance * Town, const CGTownInst
 	income = std::make_shared<CLabel>(195, 443, FONT_SMALL, ETextAlignment::CENTER);
 	icon = std::make_shared<CAnimImage>(AnimationPath::builtin("ITPT"), 0, 0, 15, 387);
 
-	exit = std::make_shared<CButton>(Point(744, 544), AnimationPath::builtin("TSBTNS"), CButton::tooltip(LIBRARY->generaltexth->tcommands[8]), [&](){close();}, EShortcut::GLOBAL_RETURN);
+	exit = std::make_shared<CButton>(Point(744, 544), AnimationPath::builtin("TSBTNS"), CButton::tooltip(LIBRARY->generaltexth->translate("core.tcommand.8")), [&](){close();}, EShortcut::GLOBAL_RETURN);
 	exit->setImageOrder(4, 5, 6, 7);
 
-	auto split = std::make_shared<CButton>(Point(744, 382), AnimationPath::builtin("TSBTNS"), CButton::tooltip(LIBRARY->generaltexth->tcommands[3]), [this]() { garr->splitClick(); }, EShortcut::HERO_ARMY_SPLIT);
+	auto split = std::make_shared<CButton>(Point(744, 382), AnimationPath::builtin("TSBTNS"), CButton::tooltip(LIBRARY->generaltexth->translate("core.tcommand.3")), [this]() { garr->splitClick(); }, EShortcut::HERO_ARMY_SPLIT);
 	garr->addSplitBtn(split);
 
 	Rect barRect(9, 182, 732, 18);
@@ -1546,13 +1579,14 @@ CCastleInterface::CCastleInterface(const CGTownInstance * Town, const CGTownInst
 
 CCastleInterface::~CCastleInterface()
 {
-	// resume map audio if:
-	// adventureInt exists (may happen on exiting client with open castle interface)
-	// castleInt has not been replaced (happens on switching between towns inside castle interface)
-	if (adventureInt && GAME->interface()->castleInt == this)
-		adventureInt->onAudioResumed();
 	if(GAME->interface()->castleInt == this)
 		GAME->interface()->castleInt = nullptr;
+
+	// resume map audio if:
+	// adventureInt exists (may happen on exiting client with open castle interface)
+	// no other castle interface has been opened (happens on switching between towns inside castle interface)
+	if (adventureInt && GAME->interface()->castleInt == nullptr)
+		adventureInt->onAudioResumed();
 }
 
 void CCastleInterface::updateArtifacts()
@@ -1586,6 +1620,9 @@ void CCastleInterface::close()
 		else
 			GAME->interface()->localState->setSelection(town);
 	}
+	// closed window is only destroyed at the end of the frame, so castleInt must stop pointing to it right away
+	if(GAME->interface()->castleInt == this)
+		GAME->interface()->castleInt = nullptr;
 	CWindowObject::close();
 }
 
@@ -1629,6 +1666,58 @@ void CCastleInterface::removeBuilding(BuildingID bid)
 	redraw();
 }
 
+class TownRadialArea : public CIntObject
+{
+	const CGTownInstance * town;
+	CCastleInterface * owner;
+public:
+	TownRadialArea(const Rect & Pos, const CGTownInstance * Town, CCastleBuildings * Builds, CCastleInterface * Owner)
+		: CIntObject(GESTURE), town(Town), owner(Owner)
+	{
+		pos = Pos + pos.topLeft();
+	}
+
+	void gesture(bool on, const Point & initialPosition, const Point & finalPosition) override
+	{
+		if(!on)
+			return;
+
+		if (!settings["input"]["radialWheelGarrisonSwipe"].Bool())
+			return;
+
+		auto isMarketAvailable = [this](){
+			if(town->hasBuilt(BuildingID::MARKETPLACE))
+				return true;
+			for(const auto & t : GAME->interface()->cb->getTownsInfo())
+				if(t->hasBuilt(BuildingID::MARKETPLACE))
+					return true;
+			return false;
+		};
+
+		std::vector<RadialMenuConfig> menuElements = {
+			{ RadialMenuConfig::ITEM_NW, true, "openTavern", "vcmi.radialWheel.openTavern", [this](){
+				owner->keyPressed(EShortcut::TOWN_OPEN_TAVERN);
+			}, !town->hasBuilt(BuildingID::TAVERN)},
+			{ RadialMenuConfig::ITEM_NE, true, "openMageGuild", "vcmi.radialWheel.openMageGuild", [this](){
+				owner->keyPressed(EShortcut::TOWN_OPEN_MAGE_GUILD);
+			}, !town->hasBuilt(BuildingID::MAGES_GUILD_1)},
+			{ RadialMenuConfig::ITEM_SW, true, "openBlacksmith", "vcmi.radialWheel.openBlacksmith", [this](){
+				owner->keyPressed(EShortcut::TOWN_OPEN_BLACKSMITH);
+			}, !town->getWarMachineInBuilding(BuildingID::BLACKSMITH).hasValue()},
+			{ RadialMenuConfig::ITEM_SE, true, "openMarketplace", "vcmi.radialWheel.openMarketplace", [this](){
+				owner->keyPressed(EShortcut::TOWN_OPEN_MARKET);
+			}, !isMarketAvailable()},
+			{ RadialMenuConfig::ITEM_EE, true, "openShipyard", "vcmi.radialWheel.openShipyard", [this](){
+				owner->keyPressed(EShortcut::TOWN_OPEN_SHIPYARD);
+			}, !town->hasBuilt(BuildingID::SHIPYARD)},
+			{ RadialMenuConfig::ITEM_WW, true, "openCastle", "vcmi.radialWheel.openCastle", [this](){
+				owner->keyPressed(EShortcut::TOWN_OPEN_FORT);
+			}, !(town->fortLevel() > CGTownInstance::NONE)},
+		};
+		ENGINE->windows().createAndPushWindow<RadialMenu>(finalPosition, menuElements);
+	}
+};
+
 void CCastleInterface::recreateIcons()
 {
 	OBJECT_CONSTRUCTION;
@@ -1650,7 +1739,7 @@ void CCastleInterface::recreateIcons()
 
 	fastMarket = std::make_shared<LRClickableArea>(Rect(163, 410, 64, 42), [this]() { builds->enterAnyMarket(); });
 	{
-		const std::string factionKey = town->getTown()->faction->getJsonKey();
+		const std::string factionKey = town->getTown()->getFaction()->getJsonKey();
 		fastWiki = std::make_shared<LRClickableArea>(Rect(15, 387, 58, 64), [factionKey]()
 		{
 			ENGINE->windows().createAndPushWindow<WikiWindow>(
@@ -1661,6 +1750,8 @@ void CCastleInterface::recreateIcons()
 				CRClickPopup::createAndPush(town->getFaction()->getDescriptionTranslated());
 		});
 	}
+
+	townRadialArea = std::make_shared<TownRadialArea>(Rect(15, 387, 213, 66), town, builds.get(), this);
 
 	creainfo.clear();
 
@@ -1696,6 +1787,17 @@ void CCastleInterface::keyPressed(EShortcut key)
 		if(town->hasBuilt(BuildingID::MAGES_GUILD_1))
 			builds->enterMagesGuild();
 		break;
+	case EShortcut::TOWN_OPEN_BLACKSMITH:
+	{
+		auto warMachine = town->getWarMachineInBuilding(BuildingID::BLACKSMITH);
+		if(warMachine.hasValue())
+			builds->buildingTryActivateCustomUI(BuildingID::BLACKSMITH, BuildingID::BLACKSMITH);
+		break;
+	}
+	case EShortcut::TOWN_OPEN_SHIPYARD:
+		if(town->hasBuilt(BuildingID::SHIPYARD))
+			GAME->interface()->showShipyardDialog(town);
+		break;
 	case EShortcut::TOWN_OPEN_THIEVES_GUILD:
 		break;
 	case EShortcut::TOWN_OPEN_HERO_EXCHANGE:
@@ -1719,14 +1821,32 @@ void CCastleInterface::keyPressed(EShortcut key)
 	case EShortcut::TOWN_SWAP_ARMIES:
 		heroes->swapArmies();
 		break;
+	case EShortcut::TOWN_UPGRADE_GARRISON:
+	{
+		auto upgradableSlots = getUpgradableSlots(town->getUpperArmy());
+		if(upgradableSlots.isCreatureUpgradePossible)
+			upgradeAllCreatures(town->getUpperArmy(), upgradableSlots);
+		break;
+	}
+	case EShortcut::TOWN_UPGRADE_VISITING:
+	{
+		const auto *visitingHero = town->getVisitingHero();
+		if(visitingHero)
+		{
+			auto upgradableSlots = getUpgradableSlots(visitingHero);
+			if(upgradableSlots.isCreatureUpgradePossible)
+				upgradeAllCreatures(visitingHero, upgradableSlots);
+		}
+		break;
+	}
 	case EShortcut::TOWN_OPEN_TAVERN:
 		if(town->hasBuilt(BuildingID::TAVERN))
-			GAME->interface()->showTavernWindow(town, nullptr, QueryID::NONE);
+			GAME->interface()->showTavernWindow(town, nullptr, QuestionID::NONE);
 		break;
 	case EShortcut::ADVENTURE_OPEN_WIKI:
 		ENGINE->windows().createAndPushWindow<WikiWindow>(
 			WikiWindow::Style::BROWN,
-			WikiEntryKey{WikiCategory::TOWN, town->getTown()->faction->getJsonKey()});
+			WikiEntryKey{WikiCategory::TOWN, town->getTown()->getFaction()->getJsonKey()});
 		break;
 	default:
 		break;
@@ -1781,15 +1901,15 @@ void CHallInterface::CBuildingBox::hover(bool on)
 {
 	if(on)
 	{
-		std::string toPrint;
+		MetaString toPrint;
 		if(state==EBuildingState::PREREQUIRES || state == EBuildingState::MISSING_BASE)
-			toPrint = LIBRARY->generaltexth->hcommands[5];
+			toPrint.appendTextID("core.hallinfo.5");
 		else if(state==EBuildingState::CANT_BUILD_TODAY)
-			toPrint = LIBRARY->generaltexth->allTexts[223];
+			toPrint.appendTextID("core.genrltxt.223");
 		else
-			toPrint = LIBRARY->generaltexth->hcommands[static_cast<int>(state)];
-		boost::algorithm::replace_first(toPrint,"%s",building->getNameTranslated());
-		ENGINE->statusbar()->write(toPrint);
+			toPrint.appendTextID("core.hallinfo", static_cast<int>(state));
+		toPrint.replaceTextID(building->getNameTextID());
+		ENGINE->statusbar()->write(toPrint.toString(&GAME->translator()));
 	}
 	else
 	{
@@ -1821,7 +1941,7 @@ CHallInterface::CHallInterface(const CGTownInstance * Town):
 	statusbar = CGStatusBar::create(statusbarBackground);
 
 	title = std::make_shared<CLabel>(399, 12, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, town->getTown()->buildings.at(BuildingID(town->hallLevel()+BuildingID::VILLAGE_HALL))->getNameTranslated());
-	exit = std::make_shared<CButton>(Point(748, 556), AnimationPath::builtin("TPMAGE1.DEF"), CButton::tooltip(LIBRARY->generaltexth->hcommands[8]), [&](){close();}, EShortcut::GLOBAL_RETURN);
+	exit = std::make_shared<CButton>(Point(748, 556), AnimationPath::builtin("TPMAGE1.DEF"), CButton::tooltip(LIBRARY->generaltexth->translate("core.hallinfo.8")), [&](){close();}, EShortcut::GLOBAL_RETURN);
 
 	auto & boxList = town->getTown()->clientInfo.hallSlots;
 	boxes.resize(boxList.size());
@@ -1880,7 +2000,7 @@ CBuildWindow::CBuildWindow(const CGTownInstance *Town, const CBuilding * Buildin
 	nameString.appendTextID("core.hallinfo.7");
 	nameString.replaceTextID(building->getNameTextID());
 
-	name = std::make_shared<CLabel>(197, 30, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, nameString.toString());
+	name = std::make_shared<CLabel>(197, 30, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, nameString.toString(&GAME->translator()));
 	description = std::make_shared<CTextBox>(building->getDescriptionTranslated(), Rect(33, 135, 329, 67), 0, FONT_MEDIUM, ETextAlignment::CENTER);
 	stateText = std::make_shared<CTextBox>(getTextForState(state), Rect(33, 216, 329, 67), 0, FONT_SMALL, ETextAlignment::CENTER);
 
@@ -1904,7 +2024,7 @@ CBuildWindow::CBuildWindow(const CGTownInstance *Town, const CBuilding * Buildin
 				message.appendRawString("%d");
 
 			message.replaceNumber(building->resources[i]);
-			components.push_back(std::make_shared<CComponent>(ComponentType::RESOURCE, i, message.toString(), CComponent::small));
+			components.push_back(std::make_shared<CComponent>(ComponentType::RESOURCE, i, message.toString(&GAME->translator()), CComponent::small));
 		}
 	}
 
@@ -1921,11 +2041,11 @@ CBuildWindow::CBuildWindow(const CGTownInstance *Town, const CBuilding * Buildin
 		tooltipNo.appendTextID("core.genrltxt.596");
 		tooltipNo.replaceTextID(building->getNameTextID());
 
-		buy = std::make_shared<CButton>(Point(45, 446), AnimationPath::builtin("IBUY30"), CButton::tooltip(tooltipYes.toString()), [&](){ buyFunc(); }, EShortcut::GLOBAL_ACCEPT);
+		buy = std::make_shared<CButton>(Point(45, 446), AnimationPath::builtin("IBUY30"), CButton::tooltip(tooltipYes.toString(&GAME->translator())), [&](){ buyFunc(); }, EShortcut::GLOBAL_ACCEPT);
 		buy->setBorderColor(Colors::METALLIC_GOLD);
 		buy->block(state != EBuildingState::ALLOWED || GAME->interface()->playerID != town->tempOwner || !GAME->interface()->makingTurn);
 
-		cancel = std::make_shared<CButton>(Point(290, 445), AnimationPath::builtin("ICANCEL"), CButton::tooltip(tooltipNo.toString()), [&](){ close();}, EShortcut::GLOBAL_CANCEL);
+		cancel = std::make_shared<CButton>(Point(290, 445), AnimationPath::builtin("ICANCEL"), CButton::tooltip(tooltipNo.toString(&GAME->translator())), [&](){ close();}, EShortcut::GLOBAL_CANCEL);
 		cancel->setBorderColor(Colors::METALLIC_GOLD);
 	}
 }
@@ -1938,18 +2058,18 @@ void CBuildWindow::buyFunc()
 
 std::string CBuildWindow::getTextForState(EBuildingState state)
 {
-	std::string ret;
+	MetaString ret;
 	if(state < EBuildingState::ALLOWED)
-		ret =  LIBRARY->generaltexth->hcommands[static_cast<int>(state)];
+		ret.appendTextID("core.hallinfo", static_cast<int>(state));
 	switch (state)
 	{
 	case EBuildingState::ALREADY_PRESENT:
 	case EBuildingState::CANT_BUILD_TODAY:
 	case EBuildingState::NO_RESOURCES:
-		boost::algorithm::replace_first(ret, "%s", building->getNameTranslated());
+		ret.replaceTextID(building->getNameTextID());
 		break;
 	case EBuildingState::ALLOWED:
-		return LIBRARY->generaltexth->allTexts[219]; //all prereq. are met
+		return GAME->translator().translate("core.genrltxt.219"); //all prereq. are met
 	case EBuildingState::PREREQUIRES:
 		{
 			auto toStr = [&](const BuildingID build) -> std::string
@@ -1957,18 +2077,21 @@ std::string CBuildWindow::getTextForState(EBuildingState state)
 				return town->getTown()->buildings.at(build)->getNameTranslated();
 			};
 
-			ret = LIBRARY->generaltexth->allTexts[52];
-			ret += "\n" + town->genBuildingRequirements(building->bid).toString(toStr);
+			ret.clear();
+			ret.appendTextID("core.genrltxt.52");
+			ret.appendEOL();
+			ret.appendRawString(town->genBuildingRequirements(building->bid).toString(toStr));
 			break;
 		}
 	case EBuildingState::MISSING_BASE:
 		{
-			std::string msg = LIBRARY->generaltexth->translate("vcmi.townHall.missingBase");
-			ret = boost::str(boost::format(msg) % town->getTown()->buildings.at(building->upgrade)->getNameTranslated());
+			ret.clear();
+			ret.appendTextID("vcmi.townHall.missingBase");
+			ret.replaceTextID(town->getTown()->buildings.at(building->upgrade)->getNameTextID());
 			break;
 		}
 	}
-	return ret;
+	return ret.toString(&GAME->translator());
 }
 
 LabeledValue::LabeledValue(Rect size, std::string name, std::string descr, int min, int max)
@@ -2030,8 +2153,9 @@ CFortScreen::CFortScreen(const CGTownInstance * town):
 	const auto & fortBuilding = town->getTown()->buildings.at(BuildingID(town->fortLevel()+6));
 	title = std::make_shared<CLabel>(400, 12, FONT_BIG, ETextAlignment::CENTER, Colors::WHITE, fortBuilding->getNameTranslated());
 
-	std::string text = boost::str(boost::format(LIBRARY->generaltexth->fcommands[6]) % fortBuilding->getNameTranslated());
-	exit = std::make_shared<CButton>(Point(748, 556), AnimationPath::builtin("TPMAGE1"), CButton::tooltip(text), [&](){ close(); }, EShortcut::GLOBAL_RETURN);
+	MetaString exitText = MetaString::createFromTextID("core.castinfo.6"); // Exit %s
+	exitText.replaceTextID(fortBuilding->getNameTextID());
+	exit = std::make_shared<CButton>(Point(748, 556), AnimationPath::builtin("TPMAGE1"), CButton::tooltip(exitText.toString(&GAME->translator())), [&](){ close(); }, EShortcut::GLOBAL_RETURN);
 
 	std::vector<Point> positions =
 	{
@@ -2134,22 +2258,24 @@ CFortScreen::RecruitArea::RecruitArea(int posX, int posY, const CGTownInstance *
 
 	if(getMyCreature() != nullptr)
 	{
-		hoverText = boost::str(boost::format(LIBRARY->generaltexth->tcommands[21]) % getMyCreature()->getNamePluralTranslated());
+		MetaString hoverTextMessage = MetaString::createFromTextID("core.tcommand.21"); // Recruit %s
+		hoverTextMessage.replaceNamePlural(getMyCreature()->getId());
+		hoverText = hoverTextMessage.toString(&GAME->translator());
 		new CCreaturePic(159, 4, getMyCreature(), false);
 		new CLabel(78,  11, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, getMyCreature()->getNamePluralTranslated(), 152);
 
 		Rect sizes(287, 4, 96, 18);
-		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[190], LIBRARY->generaltexth->fcommands[0], getMyCreature()->getAttack(false)));
+		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[190], LIBRARY->generaltexth->translate("core.castinfo.0"), getMyCreature()->getAttack(false)));
 		sizes.y+=20;
-		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[191], LIBRARY->generaltexth->fcommands[1], getMyCreature()->getDefense(false)));
+		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[191], LIBRARY->generaltexth->translate("core.castinfo.1"), getMyCreature()->getDefense(false)));
 		sizes.y+=21;
-		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[199], LIBRARY->generaltexth->fcommands[2], getMyCreature()->getMinDamage(false), getMyCreature()->getMaxDamage(false)));
+		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[199], LIBRARY->generaltexth->translate("core.castinfo.2"), getMyCreature()->getMinDamage(false), getMyCreature()->getMaxDamage(false)));
 		sizes.y+=20;
-		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[388], LIBRARY->generaltexth->fcommands[3], getMyCreature()->getMaxHealth()));
+		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[388], LIBRARY->generaltexth->translate("core.castinfo.3"), getMyCreature()->getMaxHealth()));
 		sizes.y+=21;
-		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[193], LIBRARY->generaltexth->fcommands[4], getMyCreature()->valOfBonuses(BonusType::STACKS_SPEED)));
+		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[193], LIBRARY->generaltexth->translate("core.castinfo.4"), getMyCreature()->valOfBonuses(BonusType::STACKS_SPEED)));
 		sizes.y+=20;
-		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[194], LIBRARY->generaltexth->fcommands[5], town->creatureGrowth(level)));
+		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[194], LIBRARY->generaltexth->translate("core.castinfo.5"), town->creatureGrowth(level)));
 	}
 }
 
@@ -2297,7 +2423,7 @@ CMageGuildScreen::ScrollAllSpells::ScrollAllSpells(Point position, const std::st
 	description.appendTextID("core.genrltxt.714");
 	description.replaceRawString(buildingName);
 
-	text = std::make_shared<LRClickableAreaWText>(Rect(Point(), pos.dimensions()), description.toString(), description.toString() );
+	text = std::make_shared<LRClickableAreaWText>(Rect(Point(), pos.dimensions()), description.toString(&GAME->translator()), description.toString(&GAME->translator()) );
 }
 
 CMageGuildScreen::Scroll::Scroll(Point position, const CSpell *Spell, ObjectInstanceID townId)
@@ -2328,7 +2454,8 @@ void CMageGuildScreen::Scroll::clickPressed(const Point & cursorPosition)
 		}
 
 		ResourceSet costBase;
-		costBase.resolveFromJson(GAME->interface()->cb->getSettings().getValue(EGameSettings::TOWNS_SPELL_RESEARCH_COST).Vector()[level]);
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		costBase.resolveFromJson(GAME->interface()->cb->getSettings().getValue(EGameSettings::TOWNS_SPELL_RESEARCH_COST).Vector()[level], resolver);
 		double pastResearchesCostMultiplier = GAME->interface()->cb->getSettings().getValue(EGameSettings::TOWNS_SPELL_RESEARCH_COST_MULTIPLIER_PER_RESEARCH).Vector()[level].Float();
 		double pastRerollsCostMultiplier = GAME->interface()->cb->getSettings().getValue(EGameSettings::TOWNS_SPELL_RESEARCH_COST_MULTIPLIER_PER_REROLL).Vector()[level].Float();
 		double pastResearchesCurrentMultiplier = std::pow(pastResearchesCostMultiplier, town->spellResearchAcceptedCounter);
@@ -2347,15 +2474,14 @@ void CMageGuildScreen::Scroll::clickPressed(const Point & cursorPosition)
 		resComps.push_back(std::make_shared<CComponent>(ComponentType::SPELL, spell->id));
 		resComps.push_back(std::make_shared<CComponent>(ComponentType::SPELL, newSpell));
 		resComps.back()->newLine = true;
-		for(TResources::nziterator i(cost); i.valid(); i++)
-		{
-			resComps.push_back(std::make_shared<CComponent>(ComponentType::RESOURCE, i->resType, i->resVal, CComponent::ESize::medium));
-		}
+		for(const auto & [resource, amount] : cost.nonZeroEntries())
+			resComps.push_back(std::make_shared<CComponent>(ComponentType::RESOURCE, resource, amount, CComponent::ESize::medium));
 
-		auto text = LIBRARY->generaltexth->translate(GAME->interface()->cb->getResourceAmount().canAfford(cost) ? "vcmi.spellResearch.pay" : "vcmi.spellResearch.canNotAfford");
-		boost::replace_first(text, "%SPELL1", spell->id.toSpell()->getNameTranslated());
-		boost::replace_first(text, "%SPELL2", newSpell.toSpell()->getNameTranslated());
-		auto temp = std::make_shared<CSpellResearchDialog>(text, resComps, town, spell->id, GAME->interface()->cb->getResourceAmount().canAfford(cost));
+		MetaString text;
+		text.appendTextID(GAME->interface()->cb->getResourceAmount().canAfford(cost) ? "vcmi.spellResearch.pay" : "vcmi.spellResearch.canNotAfford");
+		text.replaceTokenTextID("%SPELL1", spell->id.toSpell()->getNameTextID());
+		text.replaceTokenTextID("%SPELL2", newSpell.toSpell()->getNameTextID());
+		auto temp = std::make_shared<CSpellResearchDialog>(text.toString(&GAME->translator()), resComps, town, spell->id, GAME->interface()->cb->getResourceAmount().canAfford(cost));
 
 		ENGINE->windows().pushWindow(temp);
 	}
@@ -2408,11 +2534,11 @@ CBlacksmithDialog::CBlacksmithDialog(bool possible, ArtifactID aid, ArtifactID e
 
 	std::string costString = std::to_string(aid.toEntity(LIBRARY)->getPrice());
 
-	title = std::make_shared<CLabel>(165, 28, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, titleString.toString());
-	costText = std::make_shared<CLabel>(165, 218, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->jktexts[43]);
+	title = std::make_shared<CLabel>(165, 28, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, titleString.toString(&GAME->translator()));
+	costText = std::make_shared<CLabel>(165, 218, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->translate("core.jktext.43"));
 	costValue = std::make_shared<CLabel>(165, 292, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, costString);
-	buy = std::make_shared<CButton>(Point(42, 312), AnimationPath::builtin("IBUY30.DEF"), CButton::tooltip(buyText.toString()), [&](){ close(); }, EShortcut::GLOBAL_ACCEPT);
-	cancel = std::make_shared<CButton>(Point(224, 312), AnimationPath::builtin("ICANCEL.DEF"), CButton::tooltip(cancelText.toString()), [&](){ close(); }, EShortcut::GLOBAL_CANCEL);
+	buy = std::make_shared<CButton>(Point(42, 312), AnimationPath::builtin("IBUY30.DEF"), CButton::tooltip(buyText.toString(&GAME->translator())), [&](){ close(); }, EShortcut::GLOBAL_ACCEPT);
+	cancel = std::make_shared<CButton>(Point(224, 312), AnimationPath::builtin("ICANCEL.DEF"), CButton::tooltip(cancelText.toString(&GAME->translator())), [&](){ close(); }, EShortcut::GLOBAL_CANCEL);
 
 	if(possible)
 	{
@@ -2425,7 +2551,7 @@ CBlacksmithDialog::CBlacksmithDialog(bool possible, ArtifactID aid, ArtifactID e
 
 			buy->addCallback([=](){
 				GAME->interface()->showYesNoDialog(
-					message.toString(),
+					message.toString(&GAME->translator()),
 					[hid, aid](){ GAME->interface()->cb->buyArtifact(GAME->interface()->cb->getHero(hid),aid); },
 					nullptr);
 			});

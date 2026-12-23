@@ -1,5 +1,5 @@
 {
-	"sand_shore": { "graphics" : "CMBKBCH.BMP" },
+	"sand_shore": { "graphics" : "CMBKBCH.BMP", "isSpecial" : true },
 	"sand_mesas": { "graphics" : "CMBKDES.BMP" },
 	"dirt_birches": { "graphics" : "CMBKDRTR.BMP" },
 	"dirt_hills": { "graphics" : "CMBKDRMT.BMP" },
@@ -13,7 +13,7 @@
 		"bonuses": [
 			{
 				"type" : "MAGIC_SCHOOL_SKILL",
-				"subtype" : "spellSchool.any",
+				"subtype" : "any",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			}
@@ -29,7 +29,7 @@
 		"bonuses": [
 			{
 				"type" : "MAGIC_SCHOOL_SKILL",
-				"subtype" : "spellSchool.fire",
+				"subtype" : "fire",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			}
@@ -41,7 +41,7 @@
 		"bonuses": [
 			{
 				"type" : "MAGIC_SCHOOL_SKILL",
-				"subtype" : "spellSchool.earth",
+				"subtype" : "earth",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			}
@@ -53,7 +53,7 @@
 		"bonuses": [
 			{
 				"type" : "MAGIC_SCHOOL_SKILL",
-				"subtype" : "spellSchool.air",
+				"subtype" : "air",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			}
@@ -65,7 +65,7 @@
 		"bonuses": [
 			{
 				"type" : "MAGIC_SCHOOL_SKILL",
-				"subtype" : "spellSchool.water",
+				"subtype" : "water",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			}
@@ -100,7 +100,11 @@
 				"val" : 2,
 				"valueType" : "BASE_NUMBER",
 				"description" : "@core.arraytxt.83",
-				"limiters": [{ "type" : "CREATURE_ALIGNMENT_LIMITER", "alignment" : "neutral" }]
+				"limiters": [
+					"anyOf",
+					{ "type" : "CREATURE_ALIGNMENT_LIMITER", "alignment" : "neutral" },
+					{ "type" : "CREATURE_FACTION_LIMITER", "faction" : "conflux" } // H3 quirk - conflux does not receives Angelic Alliance bonuses, but receives Clover Field bonus
+				]
 			}
 		]
 	},
@@ -129,21 +133,29 @@
 		"isSpecial" : true,
 		"bonuses": [
 			{
-				"type" : "MORALE",
-				"val" : 0,
-				"valueType" : "INDEPENDENT_MIN",
+				"type" : "NO_MORALE",
 				"description" : "@core.arraytxt.112"
 			},
 			{
 				"type" : "NO_LUCK",
 				"val" : 0,
-				"valueType" : "INDEPENDENT_MIN",
+				"valueType" : "AT_MOST",
 				"description" : "@core.arraytxt.81"
 			},
 			{
 				"type" : "BLOCK_MAGIC_ABOVE",
 				"val" : 1,
-				"valueType" : "INDEPENDENT_MIN"
+				"valueType" : "AT_MOST"
+			},
+			{
+				"type" : "BLOCK_CREATURE_MAGIC",
+				"val" : 0,
+				"valueType" : "AT_MOST"
+			},
+			{
+				"type" : "BLOCK_NATIVE_TERRAIN_BONUS",
+				"val" : 0,
+				"valueType" : "AT_MOST"
 			}
 		]
 	},

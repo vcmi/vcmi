@@ -16,8 +16,6 @@
 #include "../../texts/CGeneralTextHandler.h"
 #include "../../serializer/JsonSerializeFormat.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 	bool CreatureSlotComparer::operator()(const TPairCreatureSlot & lhs, const TPairCreatureSlot & rhs)
 {
 	return lhs.first->getAIValue() < rhs.first->getAIValue(); // Descendant order sorting
@@ -312,20 +310,34 @@ bool CCreatureSet::needsLastStack() const
 	return false;
 }
 
-ui64 CCreatureSet::getArmyStrength(int fortLevel) const
+ui64 CCreatureSet::getArmyStrength() const
 {
 	ui64 ret = 0;
 	for(const auto & elem : stacks)
+		ret += elem.second->getPower();
+	return ret;
+}
+
+ui64 CCreatureSet::estimateCombatValue(int fortLevel) const
+{
+	ui64 ret = 0;
+
+	for(const auto & elem : stacks)
 	{
-		ui64 powerToAdd = elem.second->getPower();
+		ui64 value = elem.second->estimateCombatValue();
+
+		// town walls delay attackers, and delay them longer when they can neither fly nor shoot
 		if(fortLevel > 0 && !elem.second->hasBonusOfType(BonusType::FLYING))
 		{
-			powerToAdd /= fortLevel;
+			value /= fortLevel;
+
 			if(!elem.second->hasBonusOfType(BonusType::SHOOTER))
-				powerToAdd /= fortLevel;
+				value /= fortLevel;
 		}
-		ret += powerToAdd;
+
+		ret += value;
 	}
+
 	return ret;
 }
 
@@ -342,41 +354,39 @@ ui64 CCreatureSet::getPower(const SlotID & slot) const
 	return getStack(slot).getPower();
 }
 
-std::string CCreatureSet::getRoughAmount(const SlotID & slot, int mode) const
+MetaString CCreatureSet::getRoughAmount(const SlotID & slot, int mode) const
 {
 	/// Mode represent return string format
 	/// "Pack" - 0, "A pack of" - 1, "a pack of" - 2
 	CCreature::CreatureQuantityId quantity = CCreature::getQuantityID(getStackCount(slot));
 
+	MetaString result;
 	if(static_cast<int>(quantity) != 0)
 	{
 		if(settings["gameTweaks"]["numericCreaturesQuantities"].Bool())
-			return CCreature::getQuantityRangeStringForId(quantity);
-
-		return LIBRARY->generaltexth->arraytxt[(174 + mode) + 3 * static_cast<int>(quantity)];
+			result.appendRawString(CCreature::getQuantityRangeStringForId(quantity));
+		else
+			result.appendLocalString(EMetaText::ARRAY_TXT, (174 + mode) + 3 * static_cast<int>(quantity));
 	}
-	return "";
+	return result;
 }
 
-std::string CCreatureSet::getArmyDescription() const
+MetaString CCreatureSet::getArmyDescription() const
 {
-	std::string text;
-	std::vector<std::string> guards;
-	for(const auto & elem : stacks)
+	MetaString text;
+	for(auto it = stacks.begin(); it != stacks.end(); ++it)
 	{
-		auto str = boost::str(boost::format("%s %s") % getRoughAmount(elem.first, 2) % getCreature(elem.first)->getNamePluralTranslated());
-		guards.push_back(str);
-	}
-	if(!guards.empty())
-	{
-		for(int i = 0; i < guards.size(); i++)
+		if(it != stacks.begin())
 		{
-			text += guards[i];
-			if(i + 2 < guards.size())
-				text += ", ";
-			else if(i + 2 == guards.size())
-				text += LIBRARY->generaltexth->allTexts[237];
+			if(std::next(it) == stacks.end())
+				text.appendTextID("core.genrltxt.237"); // " and "
+			else
+				text.appendRawString(", ");
 		}
+
+		text.append(getRoughAmount(it->first, 2));
+		text.appendRawString(" ");
+		text.appendNamePlural(getCreature(it->first)->getId());
 	}
 	return text;
 }
@@ -584,24 +594,27 @@ bool CCreatureSet::canBeMergedWith(const CCreatureSet & cs, bool allowMergingSta
 
 bool CCreatureSet::hasUnits(const std::vector<CStackBasicDescriptor> & units, bool requireLastStack) const
 {
-	bool foundExtraCreatures = false;
-	int testedSlots = 0;
+	std::map<CreatureID, int64_t> requested;
 	for(const auto & reqStack : units)
+		requested[reqStack.getId()] += reqStack.getCount();
+
+	bool foundExtraCreatures = false;
+	size_t testedSlots = 0;
+	for(const auto & [creature, requestedCount] : requested)
 	{
-		size_t count = 0;
+		int64_t count = 0;
 		for(const auto & slot : Slots())
 		{
-			const auto & heroStack = slot.second;
-			if(heroStack->getType() == reqStack.getType())
+			if(slot.second->getId() == creature)
 			{
-				count += heroStack->getCount();
+				count += slot.second->getCount();
 				testedSlots += 1;
 			}
 		}
-		if(count > reqStack.getCount())
+		if(count > requestedCount)
 			foundExtraCreatures = true;
 
-		if(count < reqStack.getCount()) //not enough creatures of this kind
+		if(count < requestedCount) //not enough creatures of this kind
 			return false;
 	}
 
@@ -668,5 +681,3 @@ void CCreatureSet::serializeJson(JsonSerializeFormat & handler, const std::strin
 		}
 	}
 }
-
-VCMI_LIB_NAMESPACE_END

@@ -27,7 +27,7 @@
 #include "../lib/battle/BattleInfo.h"
 #include "../lib/battle/CPlayerBattleCallback.h"
 #include "../lib/callback/CCallback.h"
-#include "../lib/callback/CDynLibHandler.h"
+#include "../lib/callback/AIFactory.h"
 #include "../lib/callback/CGlobalAI.h"
 #include "../lib/callback/IGameInfoCallback.h"
 #include "../lib/filesystem/Filesystem.h"
@@ -44,9 +44,6 @@
 #include <memory>
 #include <vcmi/events/EventBus.h>
 
-#if SCRIPTING_ENABLED
-#include "../lib/ScriptHandler.h"
-#endif
 
 #ifdef VCMI_ANDROID
 #include "lib/CAndroidVMHelper.h"
@@ -63,16 +60,6 @@ CPlayerEnvironment::CPlayerEnvironment(PlayerColor player_, CClient * cl_, std::
 const Services * CPlayerEnvironment::services() const
 {
 	return LIBRARY;
-}
-
-vstd::CLoggerBase * CPlayerEnvironment::logger() const
-{
-	return logGlobal;
-}
-
-events::EventBus * CPlayerEnvironment::eventBus() const
-{
-	return cl->eventBus();//always get actual value
 }
 
 const CPlayerEnvironment::BattleCb * CPlayerEnvironment::battle(const BattleID & battleID) const
@@ -112,16 +99,6 @@ const CClient::GameCb * CClient::game() const
 	return gamestate.get();
 }
 
-vstd::CLoggerBase * CClient::logger() const
-{
-	return logGlobal;
-}
-
-events::EventBus * CClient::eventBus() const
-{
-	return clientEventBus.get();
-}
-
 void CClient::newGame(std::shared_ptr<CGameState> initializedGameState)
 {
 	GAME->server().th->update();
@@ -131,7 +108,6 @@ void CClient::newGame(std::shared_ptr<CGameState> initializedGameState)
 	logNetwork->trace("\tCreating gamestate: %i", GAME->server().th->getDiff());
 
 	initMapHandler();
-	reinitScripting();
 	initPlayerEnvironments();
 	initPlayerInterfaces();
 }
@@ -147,7 +123,6 @@ void CClient::loadGame(std::shared_ptr<CGameState> initializedGameState)
 	logNetwork->info("Game loaded, initialize interfaces.");
 
 	initMapHandler();
-	reinitScripting();
 	initPlayerEnvironments();
 	initPlayerInterfaces();
 }
@@ -178,10 +153,6 @@ void CClient::finishGameplay()
 
 void CClient::endGame()
 {
-#if SCRIPTING_ENABLED
-	clientScripts.reset();
-#endif
-
 	logNetwork->info("Ending current game!");
 	removeGUI();
 
@@ -208,11 +179,8 @@ void CClient::initMapHandler()
 	// TODO: CMapHandler initialization can probably go somewhere else
 	// It's can't be before initialization of interfaces
 	// During loading CPlayerInterface from serialized state it's depend on MH
-	if(!settings["session"]["headless"].Bool())
-	{
-		GAME->setMapInstance(std::make_unique<CMapHandler>(&gameState().getMap()));
-		logNetwork->trace("Creating mapHandler: %d ms", GAME->server().th->getDiff());
-	}
+	GAME->setMapInstance(std::make_unique<CMapHandler>(&gameState().getMap()));
+	logNetwork->trace("Creating mapHandler: %d ms", GAME->server().th->getDiff());
 }
 
 void CClient::initPlayerEnvironments()
@@ -245,7 +213,10 @@ void CClient::initPlayerEnvironments()
 	
 	if(settings["session"]["spectate"].Bool())
 	{
-		playerEnvironments[PlayerColor::SPECTATOR] = std::make_shared<CPlayerEnvironment>(PlayerColor::SPECTATOR, this, std::make_shared<CCallback>(gamestate, std::nullopt, this));
+		playerEnvironments[PlayerColor::SPECTATOR] = std::make_shared<CPlayerEnvironment>(
+			PlayerColor::SPECTATOR,
+			this,
+			std::make_shared<CCallback>(gamestate, findPlayerColorForSpectatorInterface(), this));
 	}
 }
 
@@ -269,42 +240,50 @@ void CClient::initPlayerInterfaces()
 
 				auto AiToGive = aiNameForPlayer(playerInfo.second, false, alliedToHuman);
 				logNetwork->info("Player %s will be lead by %s", color.toString(), AiToGive);
-				installNewPlayerInterface(CDynLibHandler::getNewAI(AiToGive), color);
+				installNewPlayerInterface(AIFactory::createAdventureAI(AiToGive), color);
 			}
 			else
 			{
 				logNetwork->info("Player %s will be lead by human", color.toString());
 				installNewPlayerInterface(std::make_shared<CPlayerInterface>(color), color);
 			}
-
-			if(!advInterfaceReadySent.contains(color))
-			{
-				advInterfaceReadySent.insert(color);
-				AdvInterfaceReady air;
-				sendRequest(air, color, /* waitTillRealize = */ false);
-			}
 		}
 	}
 
 	if(settings["session"]["spectate"].Bool())
 	{
-		installNewPlayerInterface(std::make_shared<CPlayerInterface>(PlayerColor::SPECTATOR), PlayerColor::SPECTATOR, true);
+		const PlayerColor spectatorInterfacePlayer = findPlayerColorForSpectatorInterface().value_or(PlayerColor(0));
+		installNewPlayerInterface(std::make_shared<CPlayerInterface>(spectatorInterfacePlayer), PlayerColor::SPECTATOR, true);
 	}
 
 	if(GAME->server().getAllClientPlayers(GAME->server().logicConnection->connectionID).count(PlayerColor::NEUTRAL))
-		installNewBattleInterface(CDynLibHandler::getNewBattleAI(settings["ai"]["combatNeutralAI"].String()), PlayerColor::NEUTRAL);
+		installNewBattleInterface(AIFactory::createBattleAI(settings["ai"]["combatNeutralAI"].String()), PlayerColor::NEUTRAL);
 
 	logNetwork->trace("Initialized player interfaces %d ms", GAME->server().th->getDiff());
 }
 
+std::optional<PlayerColor> CClient::findPlayerColorForSpectatorInterface() const
+{
+	// The adventure UI is not fully spectator-aware and still reads player-local state via CPlayerInterface::playerID.
+	for(const PlayerColor & color : gameState().actingPlayers)
+	{
+		if(color.isValidPlayer() && gameState().players.count(color))
+			return color;
+	}
+
+	for(const auto & playerState : gameState().players)
+	{
+		if(playerState.first.isValidPlayer())
+			return playerState.first;
+	}
+
+	return std::nullopt;
+}
+
 std::string CClient::aiNameForPlayer(const PlayerSettings & ps, bool battleAI, bool alliedToHuman) const
 {
-	if(ps.name.size())
-	{
-		const boost::filesystem::path aiPath = VCMIDirs::get().fullLibraryPath("AI", ps.name);
-		if(boost::filesystem::exists(aiPath))
-			return ps.name;
-	}
+	if(ps.name.size() && AIFactory::isAvailableAdventureAI(ps.name))
+		return ps.name;
 
 	return aiNameForPlayer(battleAI, alliedToHuman);
 }
@@ -329,7 +308,11 @@ void CClient::installNewPlayerInterface(std::shared_ptr<CGameInterface> gameInte
 	playerint[color] = gameInterface;
 
 	logGlobal->trace("\tInitializing the interface for player %s", color.toString());
-	auto cb = std::make_shared<CCallback>(gamestate, color, this);
+	std::optional<PlayerColor> callbackPlayer = color;
+	if(color == PlayerColor::SPECTATOR)
+		callbackPlayer = findPlayerColorForSpectatorInterface();
+
+	auto cb = std::make_shared<CCallback>(gamestate, callbackPlayer, this);
 	battleCallbacks[color] = cb;
 	gameInterface->initGameInterface(playerEnvironments.at(color), cb);
 
@@ -356,6 +339,9 @@ void CClient::handlePack(CPackForClient & pack)
 
 	pack.visit(beforeVisitor);
 	logNetwork->trace("\tMade first apply on cl: %s", typeid(pack).name());
+	// gamestate ignores request receipts, and they often arrive right after an AI took the shared lock
+	// for its turn - waiting here would freeze the UI until that AI finishes its first planning pass
+	if(!dynamic_cast<PackageApplied *>(&pack) && !dynamic_cast<PackageReceived *>(&pack))
 	{
 		std::unique_lock lock(CGameState::mutex);
 		gameState().apply(pack);
@@ -365,6 +351,153 @@ void CClient::handlePack(CPackForClient & pack)
 	logNetwork->trace("\tMade second apply on cl: %s", typeid(pack).name());
 }
 
+void CClient::applyPackSilently(CPackForClient & pack)
+{
+	std::unique_lock lock(CGameState::mutex);
+	gameState().apply(pack);
+}
+
+ClientSession CClient::swapSession(ClientSession replacement)
+{
+	return std::exchange(static_cast<ClientSession &>(*this), std::move(replacement));
+}
+
+void CClient::installObserverInterface(PlayerColor color)
+{
+	assert(gamestate);
+
+	playerEnvironments[color] = std::make_shared<CPlayerEnvironment>(color, this, std::make_shared<CCallback>(gamestate, color, this));
+
+	auto interfacePtr = std::make_shared<CPlayerInterface>(color);
+	installNewPlayerInterface(interfacePtr, color);
+}
+
+void CClient::installSpectatorInterface()
+{
+	assert(gamestate);
+
+	playerEnvironments[PlayerColor::SPECTATOR] = std::make_shared<CPlayerEnvironment>(
+		PlayerColor::SPECTATOR,
+		this,
+		std::make_shared<CCallback>(gamestate, findPlayerColorForSpectatorInterface(), this));
+
+	const PlayerColor spectatorInterfacePlayer = findPlayerColorForSpectatorInterface().value_or(PlayerColor(0));
+	installNewPlayerInterface(std::make_shared<CPlayerInterface>(spectatorInterfacePlayer), PlayerColor::SPECTATOR, true);
+}
+
+void CClient::removeSpectatorInterface()
+{
+	playerint.erase(PlayerColor::SPECTATOR);
+	battleints.erase(PlayerColor::SPECTATOR);
+	battleCallbacks.erase(PlayerColor::SPECTATOR);
+	playerEnvironments.erase(PlayerColor::SPECTATOR);
+}
+
+void CClient::giveTurnLocally(PlayerColor color)
+{
+	PlayerStartsTurn yt;
+	yt.player = color;
+	yt.questionID = QuestionID::NONE;
+
+	ApplyClientNetPackVisitor visitor(*this, gameState());
+	yt.visit(visitor);
+}
+
+void CClient::toggleAiSolo(EAiSoloMode mode, bool ownVision)
+{
+	Settings session = settings.write["session"];
+
+	const auto & playerInfos = gameInfo().getStartInfo()->playerInfos;
+
+	std::vector<PlayerColor> humanPlayers;
+	for(const auto & color : GAME->server().getAllClientPlayers(GAME->server().logicConnection->connectionID))
+		if(color.isValidPlayer() && playerInfos.count(color) && playerInfos.at(color).isControlledByHuman())
+			humanPlayers.push_back(color);
+
+	if(humanPlayers.empty())
+	{
+		logGlobal->warn("No human player on this client to hand over to an AI");
+		return;
+	}
+
+	// any further use of the cheat gives control back, whichever mode it asked for
+	const bool aiTakesOver = !session["aiSolo"].Bool();
+
+	if(aiTakesOver && !GAME->interface())
+	{
+		logGlobal->warn("No human player interface to replace with an AI");
+		return;
+	}
+
+	if(!aiTakesOver)
+	{
+		// the player acts again, so the spectator and everything set up for him has to go
+		removeGUI();
+		removeSpectatorInterface();
+
+		session["aiSolo"].Bool() = false;
+		session["aiSoloAskEachTurn"].Bool() = false;
+		session["aiSoloStopRequested"].Bool() = false;
+		session["spectate"].Bool() = false;
+		session["spectate-own-vision"].Bool() = false;
+		session["spectate-skip-battle"].Bool() = false;
+		session["spectate-skip-battle-result"].Bool() = false;
+
+		PlayerColor turnOwner = humanPlayers.front();
+		for(const auto & color : humanPlayers)
+		{
+			installNewPlayerInterface(std::make_shared<CPlayerInterface>(color), color);
+
+			if(gameState().actingPlayers.count(color))
+				turnOwner = color;
+		}
+
+		// giveTurnLocally puts the adventure map that removeGUI() dropped back onto the window stack
+		ENGINE->windows().totalRedraw();
+		giveTurnLocally(turnOwner);
+		return;
+	}
+
+	PlayerColor currentColor = GAME->interface()->playerID;
+
+	std::map<PlayerColor, std::string> aiForPlayer;
+	for(const auto & color : humanPlayers)
+	{
+		aiForPlayer[color] = aiNameForPlayer(*gameInfo().getPlayerSettings(color), false, false);
+		logGlobal->info("Player %s will be lead by %s", color.toString(), aiForPlayer[color]);
+	}
+
+	removeGUI();
+
+	for(const auto & [color, aiName] : aiForPlayer)
+		installNewPlayerInterface(AIFactory::createAdventureAI(aiName), color);
+
+	// set before the AI starts acting - the map renderer and battleStarted() read these right away
+	session["aiSolo"].Bool() = true;
+	session["aiSoloAskEachTurn"].Bool() = mode == EAiSoloMode::ASK_EACH_TURN;
+	session["aiSoloStopRequested"].Bool() = false;
+	session["spectate-own-vision"].Bool() = ownVision;
+	session["spectate-skip-battle"].Bool() = mode == EAiSoloMode::SKIP_BATTLES;
+	// the AI answers the battle end question, so a result window would only be in the way
+	session["spectate-skip-battle-result"].Bool() = true;
+
+	if(mode != EAiSoloMode::HIDDEN)
+	{
+		// without an interface of our own nothing would draw the game that the AI now plays
+		installSpectatorInterface();
+
+		ENGINE->windows().pushWindow(adventureInt);
+		adventureInt->onEnemyTurnStarted(currentColor, false);
+		adventureInt->onMapTilesChanged(std::nullopt);
+
+		// set last: it makes onEnemyTurnStarted a no-op, so the map stays in the state set above
+		session["spectate"].Bool() = true;
+	}
+
+	ENGINE->windows().totalRedraw();
+	giveTurnLocally(currentColor);
+}
+
 std::optional<BattleAction> CClient::makeSurrenderRetreatDecision(PlayerColor player, const BattleID & battleID, const BattleStateInfoForRetreat & battleState)
 {
 	return playerint[player]->makeSurrenderRetreatDecision(battleID, battleState);
@@ -372,6 +505,12 @@ std::optional<BattleAction> CClient::makeSurrenderRetreatDecision(PlayerColor pl
 
 int CClient::sendRequest(const CPackForServer & request, PlayerColor player, bool waitTillRealize)
 {
+	if(observerMode)
+	{
+		logNetwork->trace("Dropped request \"%s\" - a replay is in progress", typeid(request).name());
+		return 0;
+	}
+
 	ui32 requestID = requestCounter++;
 	logNetwork->trace("Sending a request \"%s\". It'll have an ID=%d.", typeid(request).name(), requestID);
 
@@ -437,7 +576,7 @@ void CClient::battleStarted(const BattleID & battleID)
 
 				if(interface->playerID == info->getSide(info->tacticsSide).color)
 				{
-					auto action = BattleAction::makeEndOFTacticPhase(side);
+					auto action = BattleAction::makeEndTacticsPhase(side);
 					interface->cb->battleMakeTacticAction(info->battleID, action);
 				}
 			}
@@ -462,8 +601,17 @@ void CClient::battleStarted(const BattleID & battleID)
 		{
 			//TODO: This certainly need improvement
 			auto spectratorInt = std::dynamic_pointer_cast<CPlayerInterface>(playerint[PlayerColor::SPECTATOR]);
-			spectratorInt->cb->onBattleStarted(info);
-			CPlayerInterface::battleInt = std::make_shared<BattleInterface>(info->getBattleID(), leftSide.getArmy(), rightSide.getArmy(), leftSide.getHero(), rightSide.getHero(), att, def, spectratorInt);
+
+			// under gosolo the spectator stands in for a real player: battles he has no side in are
+			// none of his business, and his callback could not tell which side he is watching from
+			const bool ownBattlesOnly = settings["session"]["spectate-own-vision"].Bool();
+			const bool isOwnBattle = spectratorInt->playerID == leftSide.color || spectratorInt->playerID == rightSide.color;
+
+			if(!ownBattlesOnly || isOwnBattle)
+			{
+				spectratorInt->cb->onBattleStarted(info);
+				CPlayerInterface::battleInt = std::make_shared<BattleInterface>(info->getBattleID(), leftSide.getArmy(), rightSide.getArmy(), leftSide.getHero(), rightSide.getHero(), att, def, spectratorInt);
+			}
 		}
 	}
 
@@ -478,14 +626,21 @@ void CClient::battleStarted(const BattleID & battleID)
 
 void CClient::battleFinished(const BattleID & battleID)
 {
-	for(auto side : { BattleSide::ATTACKER, BattleSide::DEFENDER })
-	{
-		if(battleCallbacks.count(gameState().getBattle(battleID)->getSide(side).color))
-			battleCallbacks[gameState().getBattle(battleID)->getSide(side).color]->onBattleEnded(battleID);
-	}
+	// Mirror of battleStarted(): whoever was told that the battle started has to be told that it
+	// ended, or keeps a CPlayerBattleCallback pointing at the BattleInfo the gamestate now frees.
+	// Which callbacks those are depends on the spectate settings, so ask them instead of guessing.
+	for(auto & battleCb : battleCallbacks)
+		if(battleCb.second->getActiveBattles().count(battleID))
+			battleCb.second->onBattleEnded(battleID);
 
-	if(settings["session"]["spectate"].Bool() && !settings["session"]["spectate-skip-battle"].Bool())
-		battleCallbacks[PlayerColor::SPECTATOR]->onBattleEnded(battleID);
+	// the spectator interface holds a callback of its own, separate from battleCallbacks[SPECTATOR]
+	auto spectator = playerint.find(PlayerColor::SPECTATOR);
+	if(spectator != playerint.end())
+	{
+		auto spectatorInt = std::dynamic_pointer_cast<CPlayerInterface>(spectator->second);
+		if(spectatorInt && spectatorInt->cb->getActiveBattles().count(battleID))
+			spectatorInt->cb->onBattleEnded(battleID);
+	}
 }
 
 void CClient::startPlayerBattleAction(const BattleID & battleID, PlayerColor color)
@@ -494,43 +649,47 @@ void CClient::startPlayerBattleAction(const BattleID & battleID, PlayerColor col
 		return; // not our combat in MP
 
 	auto battleint = battleints.at(color);
+	auto activateStack = [&]()
+	{
+		battleint->activeStack(battleID, gameState().getBattle(battleID)->battleGetStackByID(gameState().getBattle(battleID)->activeStack, false));
+	};
 
 	if (!battleint->human)
 	{
 		// we want to avoid locking gamestate and causing UI to freeze while AI is making turn
-		auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
-		battleint->activeStack(battleID, gameState().getBattle(battleID)->battleGetStackByID(gameState().getBattle(battleID)->activeStack, false));
+		if(ENGINE)
+		{
+			auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
+			activateStack();
+		}
+		else
+		{
+			activateStack();
+		}
 	}
 	else
 	{
-		battleint->activeStack(battleID, gameState().getBattle(battleID)->battleGetStackByID(gameState().getBattle(battleID)->activeStack, false));
+		activateStack();
 	}
-}
-
-void CClient::reinitScripting()
-{
-	clientEventBus = std::make_unique<events::EventBus>();
-#if SCRIPTING_ENABLED
-	clientScripts.reset(new scripting::PoolImpl(this));
-#endif
 }
 
 void CClient::removeGUI() const
 {
 	// CClient::endGame
-	ENGINE->windows().clear();
+	if(ENGINE)
+		ENGINE->windows().clear();
 	adventureInt.reset();
 	logGlobal->info("Removed GUI.");
 
 	GAME->setInterfaceInstance(nullptr);
 }
 
-void CClient::registerBattleInterface(std::shared_ptr<IBattleEventsReceiver> battleEvents, PlayerColor color)
+void CClient::registerBattleInterface(std::shared_ptr<IBattlePacksReceiver> battleEvents, PlayerColor color)
 {
 	additionalBattleInts[color].push_back(battleEvents);
 }
 
-void CClient::unregisterBattleInterface(std::shared_ptr<IBattleEventsReceiver> battleEvents, PlayerColor color)
+void CClient::unregisterBattleInterface(std::shared_ptr<IBattlePacksReceiver> battleEvents, PlayerColor color)
 {
 	additionalBattleInts[color] -= battleEvents;
 }

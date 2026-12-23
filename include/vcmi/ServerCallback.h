@@ -10,12 +10,26 @@
 
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
+#include "scripting/ApiTags.h"
 
 namespace vstd
 {
 	class RNG;
 }
+
+namespace battle
+{
+	class Unit;
+	class CUnitState;
+}
+
+namespace spells
+{
+	class Spell;
+}
+
+class IBattleInfoCallback;
+class CBattleInfoCallback;
 
 struct CPackForClient;
 struct BattleLogMessage;
@@ -26,7 +40,7 @@ struct StacksInjured;
 struct BattleObstaclesChanged;
 struct CatapultAttack;
 
-class DLL_LINKAGE ServerCallback
+class DLL_LINKAGE ServerCallback : public scripting::ApiRawPointer<ServerCallback>
 {
 public:
 	virtual ~ServerCallback() = default;
@@ -35,6 +49,9 @@ public:
 	virtual bool describeChanges() const = 0;
 
 	virtual vstd::RNG * getRNG() = 0;
+
+	/// Rolls a chance-based combat ability of the given unit
+	virtual bool rollCombatAbility(const IBattleInfoCallback & battle, const battle::Unit & actor, int percentageChance) = 0;
 
 	virtual void apply(CPackForClient & pack) = 0;
 
@@ -45,6 +62,7 @@ public:
 	virtual void apply(StacksInjured & pack) = 0;
 	virtual void apply(BattleObstaclesChanged & pack) = 0;
 	virtual void apply(CatapultAttack & pack) = 0;
-};
 
-VCMI_LIB_NAMESPACE_END
+	/// Reports a completed deliberate spell cast and the pre-cast state of affected units
+	virtual void spellHasHit(const CBattleInfoCallback & battle, const spells::Spell & spell, const battle::Unit * casterUnit, const std::vector<std::shared_ptr<const battle::CUnitState>> & unitsBefore) {}
+};

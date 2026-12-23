@@ -15,21 +15,24 @@
 #include "ServerNetPackVisitors.h"
 #include "ServerSpellCastEnvironment.h"
 #include "battles/BattleProcessor.h"
+#include "lobby/LastScenarios.h"
 #include "processors/HeroPoolProcessor.h"
 #include "processors/NewTurnProcessor.h"
 #include "processors/PlayerMessageProcessor.h"
 #include "processors/TurnOrderProcessor.h"
-#include "queries/QueriesProcessor.h"
-#include "queries/MapQueries.h"
-#include "queries/VisitQueries.h"
+#include "activities/ActivityProcessor.h"
+#include "activities/LuaScriptActivity.h"
+#include "activities/MapActivities.h"
+#include "activities/SpellActivities.h"
+#include "activities/VisitActivities.h"
 
 #include "../lib/CConfigHandler.h"
 #include "../lib/CCreatureHandler.h"
 #include "../lib/CPlayerState.h"
+#include "../lib/CSkillHandler.h"
 #include "../lib/CSoundBase.h"
 #include "../lib/GameConstants.h"
 #include "../lib/IGameSettings.h"
-#include "../lib/ScriptHandler.h"
 #include "../lib/StartInfo.h"
 #include "../lib/TerrainHandler.h"
 #include "../lib/GameLibrary.h"
@@ -38,6 +41,7 @@
 #include "../lib/battle/BattleInfo.h"
 #include "../lib/bonuses/BonusParameters.h"
 #include "../lib/callback/GameRandomizer.h"
+#include "../lib/campaign/CampaignState.h"
 
 #include "../lib/entities/ResourceTypeHandler.h"
 #include "../lib/entities/artifact/ArtifactUtils.h"
@@ -48,15 +52,28 @@
 #include "../lib/entities/hero/CHeroHandler.h"
 
 #include "../lib/filesystem/Filesystem.h"
+#include "../lib/filesystem/SavegamePath.h"
 
 #include "../lib/gameState/CGameState.h"
-#include "../lib/gameState/UpgradeInfo.h"
 
+#include <vcmi/scripting/MapEventDispatcher.h>
+#include "../lib/gameState/QuestInfo.h"
+#include "../lib/gameState/SaveMetadata.h"
+#include "../lib/json/JsonValidator.h"
+#include "../lib/gameState/UpgradeInfo.h"
+#include "../lib/ScopeGuard.h"
+#include "../lib/CThreadHelper.h"
+
+#include "../lib/mapping/CCastleEvent.h"
 #include "../lib/mapping/CMap.h"
 #include "../lib/mapping/CMapService.h"
+#include "../lib/mapping/HotaScriptConverter.h"
+#include "../lib/mapping/ScenarioListEntry.h"
 
 #include "../lib/mapObjects/CGCreature.h"
 #include "../lib/mapObjects/CGMarket.h"
+#include "../lib/mapObjects/CGPandoraBox.h"
+#include "../lib/mapObjects/Quest.h"
 #include "../lib/mapObjects/TownBuildingInstance.h"
 #include "../lib/mapObjects/CGHeroInstance.h"
 #include "../lib/mapObjects/CGTownInstance.h"
@@ -64,6 +81,7 @@
 #include "../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../lib/mapObjectConstructors/CObjectClassesHandler.h"
 
+#include "../lib/modding/IdentifierResolver.h"
 #include "../lib/modding/ModIncompatibility.h"
 
 #include "../lib/networkPacks/StackLocation.h"
@@ -74,10 +92,12 @@
 
 #include "../lib/rmg/CMapGenOptions.h"
 
-#include "../lib/serializer/CSaveFile.h"
+#include "../lib/serializer/CLegacyLoadFile.h"
 #include "../lib/serializer/CLoadFile.h"
+#include "../lib/serializer/CMemorySerializer.h"
+#include "../lib/serializer/CSaveFile.h"
 
-#include "../lib/spells/CSpellHandler.h"
+#include "../lib/spells/CSpell.h"
 
 #include <vstd/RNG.h>
 #include <vstd/CLoggerBase.h>
@@ -85,7 +105,6 @@
 #include <vcmi/events/GenericEvents.h>
 #include <vcmi/events/AdventureEvents.h>
 
-#include <boost/lexical_cast.hpp>
 
 #define COMPLAIN_RET_IF(cond, txt) do {if (cond){complain(txt); return;}} while(0)
 #define COMPLAIN_RET_FALSE_IF(cond, txt) do {if (cond){complain(txt); return false;}} while(0)
@@ -118,39 +137,22 @@ const CGameHandler::GameCb * CGameHandler::game() const
 	return gs.get();
 }
 
-vstd::CLoggerBase * CGameHandler::logger() const
-{
-	return logGlobal;
-}
-
-events::EventBus * CGameHandler::eventBus() const
-{
-	return serverEventBus.get();
-}
-
 IGameServer & CGameHandler::gameServer() const
 {
 	return server;
 }
 
-void CGameHandler::levelUpHero(const CGHeroInstance * hero, SecondarySkill skill)
+void CGameHandler::applyHeroLevelUp(const CGHeroInstance * hero, SecondarySkill skill)
 {
 	changeSecSkill(hero, skill, 1, ChangeValueMode::RELATIVE);
-	expGiven(hero);
 }
 
-void CGameHandler::levelUpHero(const CGHeroInstance * hero)
+HeroLevelUp CGameHandler::rollHeroLevelUp(const CGHeroInstance * hero)
 {
-	// required exp for at least 1 lvl-up hasn't been reached
-	if (!hero->gainsLevel())
-	{
-		if (hero->getCommander() && hero->getCommander()->gainsLevel())
-			levelUpCommander(hero->getCommander());
-		return;
-	}
+	assert(hero->gainsLevel());
 
 	// give primary skill
-	logGlobal->trace("%s got level %d", hero->getNameTranslated(), hero->level);
+	logGlobal->trace("%s got level %d", hero->getNameTextID(), hero->level);
 	auto primarySkill = randomizer->rollPrimarySkillForLevelup(hero);
 
 	SetPrimarySkill sps;
@@ -165,26 +167,25 @@ void CGameHandler::levelUpHero(const CGHeroInstance * hero)
 	hlu.heroId = hero->id;
 	hlu.primskill = primarySkill;
 	hlu.skills = randomizer->rollSecondarySkills(hero);
+	// level is raised only once the pack is applied
+	hlu.moreLevelsFollow = hero->level + 2 <= gameState().getHeroLevelLimit() && hero->exp >= LIBRARY->heroh->reqExp(hero->level + 2);
 
-	if (hlu.skills.size() == 0)
+	return hlu;
+}
+
+void CGameHandler::levelUpHeroAutomatically(const CGHeroInstance * hero)
+{
+	while(hero->canGainExperience() && hero->gainsLevel())
 	{
+		auto hlu = rollHeroLevelUp(hero);
 		sendAndApply(hlu);
-		levelUpHero(hero);
-	}
-	else if (hlu.skills.size() == 1 || !hero->getOwner().isValidPlayer())
-	{
-		sendAndApply(hlu);
-		levelUpHero(hero, hlu.skills.front());
-	}
-	else if (hlu.skills.size() > 1)
-	{
-		auto levelUpQuery = std::make_shared<CHeroLevelUpDialogQuery>(this, hlu, hero);
-		queries->addQuery(levelUpQuery);
-		//level up will be called on query reply
+
+		if(!hlu.skills.empty())
+			applyHeroLevelUp(hero, hlu.skills.front());
 	}
 }
 
-void CGameHandler::levelUpCommander (const CCommanderInstance * c, int skill)
+void CGameHandler::applyCommanderLevelUp(const CCommanderInstance * c, int skill)
 {
 	SetCommanderProperty scp;
 
@@ -197,140 +198,70 @@ void CGameHandler::levelUpCommander (const CCommanderInstance * c, int skill)
 		return;
 	}
 
-	scp.accumulatedBonus.parameters = 0;
-	scp.accumulatedBonus.duration = BonusDuration::PERMANENT;
-	scp.accumulatedBonus.turnsRemain = 0;
-	scp.accumulatedBonus.source = BonusSource::COMMANDER;
-	scp.accumulatedBonus.valType = BonusValueType::BASE_NUMBER;
+	scp.which = skill <= ECommander::SPELL_POWER ? SetCommanderProperty::BONUS : SetCommanderProperty::SPECIAL_SKILL;
+	scp.additionalInfo = skill;
+	for(const auto & bonus : c->getSkillBonuses(skill))
+	{
+		scp.accumulatedBonus = bonus;
+		sendAndApply(scp);
+	}
+
 	if (skill <= ECommander::SPELL_POWER)
 	{
-		scp.which = SetCommanderProperty::BONUS;
-
-		auto difference = [](std::vector< std::vector <ui8> > skillLevels, std::vector <ui8> secondarySkills, int skillToTest)->int
-		{
-			int s = std::min (skillToTest, static_cast<int>(ECommander::SPELL_POWER)); //spell power level controls also casts and resistance
-			return skillLevels.at(skillToTest).at(secondarySkills.at(s)) - (secondarySkills.at(s) ? skillLevels.at(skillToTest).at(secondarySkills.at(s)-1) : 0);
-		};
-
-		switch (skill)
-		{
-			case ECommander::ATTACK:
-				scp.accumulatedBonus.type = BonusType::PRIMARY_SKILL;
-				scp.accumulatedBonus.subtype = BonusSubtypeID(PrimarySkill::ATTACK);
-				break;
-			case ECommander::DEFENSE:
-				scp.accumulatedBonus.type = BonusType::PRIMARY_SKILL;
-				scp.accumulatedBonus.subtype = BonusSubtypeID(PrimarySkill::DEFENSE);
-				break;
-			case ECommander::HEALTH:
-				scp.accumulatedBonus.type = BonusType::STACK_HEALTH;
-				scp.accumulatedBonus.valType = BonusValueType::PERCENT_TO_ALL; //TODO: check how it accumulates in original WoG with artifacts such as vial of life blood, elixir of life etc.
-				break;
-			case ECommander::DAMAGE:
-				scp.accumulatedBonus.type = BonusType::CREATURE_DAMAGE;
-				scp.accumulatedBonus.subtype = BonusCustomSubtype::creatureDamageBoth;
-				scp.accumulatedBonus.valType = BonusValueType::PERCENT_TO_ALL;
-				break;
-			case ECommander::SPEED:
-				scp.accumulatedBonus.type = BonusType::STACKS_SPEED;
-				break;
-			case ECommander::SPELL_POWER:
-				scp.accumulatedBonus.type = BonusType::SPELL_DAMAGE_REDUCTION;
-				scp.accumulatedBonus.subtype = BonusSubtypeID(SpellSchool::ANY);
-				scp.accumulatedBonus.val = difference (LIBRARY->creh->skillLevels, c->secondarySkills, ECommander::RESISTANCE);
-				sendAndApply(scp); //additional pack
-				scp.accumulatedBonus.type = BonusType::CREATURE_SPELL_POWER;
-				scp.accumulatedBonus.val = difference (LIBRARY->creh->skillLevels, c->secondarySkills, ECommander::SPELL_POWER) * 100; //like hero with spellpower = ability level
-				sendAndApply(scp); //additional pack
-				scp.accumulatedBonus.type = BonusType::CASTS;
-				scp.accumulatedBonus.val = difference (LIBRARY->creh->skillLevels, c->secondarySkills, ECommander::CASTS);
-				sendAndApply(scp); //additional pack
-				scp.accumulatedBonus.type = BonusType::CREATURE_ENCHANT_POWER; //send normally
-				break;
-		}
-
-		scp.accumulatedBonus.val = difference (LIBRARY->creh->skillLevels, c->secondarySkills, skill);
-		sendAndApply(scp);
-
 		scp.which = SetCommanderProperty::SECONDARY_SKILL;
-		scp.additionalInfo = skill;
 		scp.amount = c->secondarySkills.at(skill) + 1;
 		sendAndApply(scp);
 	}
-	else if (skill >= 100)
-	{
-		for(const auto & bonus : LIBRARY->creh->skillRequirements.at(skill - 100).first)
-		{
-			scp.which = SetCommanderProperty::SPECIAL_SKILL;
-			scp.accumulatedBonus = *bonus;
-			scp.additionalInfo = skill; //unnormalized
-			sendAndApply(scp);
-		}
-	}
-	expGiven(hero);
 }
 
-void CGameHandler::levelUpCommander(const CCommanderInstance * c)
+CommanderLevelUp CGameHandler::rollCommanderLevelUp(const CCommanderInstance * c)
 {
-	if (!c->gainsLevel())
-	{
-		return;
-	}
 	CommanderLevelUp clu;
 
 	const auto * hero = dynamic_cast<const CGHeroInstance *>(c->getArmy());
-	if(hero)
-	{
-		clu.heroId = hero->id;
-		clu.player = hero->tempOwner;
-	}
-	else
-	{
-		complain ("Commander is not led by hero!");
-		return;
-	}
+	if(!hero)
+		throw std::runtime_error("Commander is not led by hero!");
 
-	//picking sec. skills for choice
+	clu.heroId = hero->id;
+	clu.player = hero->tempOwner;
+	// level is raised only once the pack is applied
+	clu.moreLevelsFollow = c->level + 2 <= gameState().getHeroLevelLimit() && c->getTotalExperience() >= LIBRARY->heroh->reqExp(c->level + 2);
 
-	for (int i = 0; i <= ECommander::SPELL_POWER; ++i)
-	{
-		if (c->secondarySkills.at(i) < ECommander::MAX_SKILL_LEVEL)
-			clu.skills.push_back(i);
-	}
-	int i = 100;
-	for (const auto & specialSkill : LIBRARY->creh->skillRequirements)
-	{
-		if (c->secondarySkills.at(specialSkill.second.first) >= ECommander::MAX_SKILL_LEVEL - 1
-			&&  c->secondarySkills.at(specialSkill.second.second) >= ECommander::MAX_SKILL_LEVEL - 1
-			&&  !vstd::contains (c->specialSkills, i))
-			clu.skills.push_back (i);
-		++i;
-	}
-	int skillAmount = clu.skills.size();
+	for(int skill : c->getLevelUpSkillChoices())
+		clu.skills.push_back(skill);
 
-	if (!skillAmount)
+	return clu;
+}
+
+void CGameHandler::levelUpCommanderAutomatically(const CCommanderInstance * c)
+{
+	while(c->gainsLevel())
 	{
+		auto clu = rollCommanderLevelUp(c);
+
 		sendAndApply(clu);
-		levelUpCommander(c);
-	}
-	else if (skillAmount == 1  ||  hero->tempOwner == PlayerColor::NEUTRAL) //choose skill automatically
-	{
-		sendAndApply(clu);
-		levelUpCommander(c, *RandomGeneratorUtil::nextItem(clu.skills, getRandomGenerator()));
-	}
-	else if (skillAmount > 1) //apply and ask for secondary skill
-	{
-		auto commanderLevelUp = std::make_shared<CCommanderLevelUpDialogQuery>(this, clu, hero);
-		queries->addQuery(commanderLevelUp);
+
+		if(!clu.skills.empty())
+			applyCommanderLevelUp(c, *RandomGeneratorUtil::nextItem(clu.skills, getRandomGenerator()));
 	}
 }
 
 void CGameHandler::expGiven(const CGHeroInstance *hero)
 {
-	if (hero->gainsLevel())
-		levelUpHero(hero);
-	else if (hero->getCommander() && hero->getCommander()->gainsLevel())
-		levelUpCommander(hero->getCommander());
+	// An owner-less hero has nobody to ask and is never inside a visit, so no activity is
+	// created for him - the processor has no stack to put one on
+	if(!hero->getOwner().isValidPlayer())
+	{
+		levelUpHeroAutomatically(hero);
+		if(const auto * commander = hero->getCommander())
+			levelUpCommanderAutomatically(commander);
+		return;
+	}
+
+	// A single routine asks about every gained level, and about the commander afterwards.
+	// Added even when nothing levels: whoever granted the experience is told when the
+	// routine finishes, and must be told in that case too.
+	activities->addActivity(std::make_shared<LevelUpRoutine>(this, hero));
 }
 
 void CGameHandler::giveStackExperience(const CArmedInstance * army, TExpType val)
@@ -348,14 +279,17 @@ void CGameHandler::giveStackExperience(const CArmedInstance * army, TExpType val
 
 void CGameHandler::giveExperience(const CGHeroInstance * hero, TExpType amountToGain)
 {
-	TExpType maxExp = LIBRARY->heroh->reqExp(LIBRARY->heroh->maxSupportedLevel());
+	giveExperienceWithoutLevelUp(hero, amountToGain);
+	expGiven(hero);
+}
+
+void CGameHandler::giveExperienceWithoutLevelUp(const CGHeroInstance * hero, TExpType amountToGain)
+{
+	TExpType maxExp = LIBRARY->heroh->reqExp(gameState().getHeroLevelLimit());
 	TExpType currHeroExp = hero->exp;
 
-	if (gameState().getMap().levelLimit != 0)
-		maxExp = LIBRARY->heroh->reqExp(gameState().getMap().levelLimit);
-
 	TExpType canGainHeroExp = 0;
-	if (maxExp > currHeroExp)
+	if (maxExp > currHeroExp && hero->canGainExperience())
 		canGainHeroExp = maxExp - currHeroExp;
 
 	TExpType actualHeroExperience = 0;
@@ -367,7 +301,7 @@ void CGameHandler::giveExperience(const CGHeroInstance * hero, TExpType amountTo
 
 		InfoWindow iw;
 		iw.player = hero->tempOwner;
-		iw.text.appendLocalString(EMetaText::GENERAL_TXT, 1); //can gain no more XP
+		iw.text.appendTextID("core.genrltxt.1"); //can gain no more XP
 		iw.text.replaceTextID(hero->getNameTextID());
 		sendAndApply(iw);
 	}
@@ -385,7 +319,7 @@ void CGameHandler::giveExperience(const CGHeroInstance * hero, TExpType amountTo
 	{
 		TExpType canGainCommanderExp = 0;
 		TExpType currCommanderExp = hero->getCommander()->getTotalExperience();
-		if (maxExp > currHeroExp)
+		if (maxExp > currCommanderExp)
 			canGainCommanderExp = maxExp - currCommanderExp;
 
 		TExpType actualCommanderExperience = amountToGain > canGainCommanderExp ? canGainCommanderExp : amountToGain;
@@ -397,7 +331,6 @@ void CGameHandler::giveExperience(const CGHeroInstance * hero, TExpType amountTo
 		sendAndApply(scp);
 	}
 
-	expGiven(hero);
 }
 
 void CGameHandler::changePrimSkill(const CGHeroInstance * hero, PrimarySkill which, si64 val, ChangeValueMode mode)
@@ -417,6 +350,8 @@ void CGameHandler::changeSecSkill(const CGHeroInstance * hero, SecondarySkill wh
 		logGlobal->error("changeSecSkill provided no hero");
 		return;
 	}
+	const int masteryBefore = hero->getSecSkillLevel(which);
+
 	SetSecSkill sss;
 	sss.id = hero->id;
 	sss.which = which;
@@ -430,6 +365,11 @@ void CGameHandler::changeSecSkill(const CGHeroInstance * hero, SecondarySkill wh
 	// Our scouting range may have changed - update it
 	if (hero->getOwner().isValidPlayer())
 		changeFogOfWar(hero->getSightCenter(), hero->getSightRadius(), hero->getOwner(), ETileVisibility::REVEALED);
+
+	// one hero level per mastery level gained
+	const int masteryGained = hero->getSecSkillLevel(which) - masteryBefore;
+	if (masteryGained > 0 && which.toSkill()->grantsLevelUp() && hero->canGainExperience())
+		giveExperience(hero, hero->experienceToGainLevels(masteryGained));
 
 }
 
@@ -513,7 +453,7 @@ void CGameHandler::handleReceivedPack(GameConnectionID connection, CPackForServe
 	);
 	gameServer().sendPack(received, connection);
 
-	if(isBlockedByQueries(&pack, pack.player))
+	if(isBlockedByActivities(&pack, pack.player))
 	{
 		sendPackageResponse(false);
 	}
@@ -552,17 +492,18 @@ CGameHandler::CGameHandler(IGameServer & server)
 	: server(server)
 	, heroPool(std::make_unique<HeroPoolProcessor>(this))
 	, battles(std::make_unique<BattleProcessor>(this))
-	, queries(std::make_unique<QueriesProcessor>())
+	, activities(std::make_unique<ActivityProcessor>(*this))
 	, turnOrder(std::make_unique<TurnOrderProcessor>(this))
 	, turnTimerHandler(std::make_unique<TurnTimerHandler>(*this))
 	, newTurnProcessor(std::make_unique<NewTurnProcessor>(this))
 	, statistics(std::make_unique<StatisticDataSet>())
 	, spellEnv(std::make_unique<ServerSpellCastEnvironment>(this))
 	, playerMessages(std::make_unique<PlayerMessageProcessor>(this))
-	, QID(1)
+	, questionCounter(1)
 	, complainNoCreatures("No creatures to split")
 	, complainNotEnoughCreatures("Cannot split that stack, not enough creatures!")
 	, complainInvalidSlot("Invalid slot accessed!")
+	, complainNotRemovable("Stacks in this garrison are not removable!")
 {
 }
 
@@ -571,14 +512,6 @@ CGameHandler::~CGameHandler() = default;
 ServerCallback * CGameHandler::spellcastEnvironment() const
 {
 	return spellEnv.get();
-}
-
-void CGameHandler::reinitScripting()
-{
-	serverEventBus = std::make_unique<events::EventBus>();
-#if SCRIPTING_ENABLED
-	serverScripts.reset(new scripting::PoolImpl(this, spellEnv.get()));
-#endif
 }
 
 void CGameHandler::init(StartInfo *si, Load::ProgressAccumulator & progressTracking)
@@ -593,18 +526,20 @@ void CGameHandler::init(StartInfo *si, Load::ProgressAccumulator & progressTrack
 	gs->preInit(LIBRARY);
 	logGlobal->info("Gamestate created!");
 	gs->init(&mapService, si, *randomizer, progressTracking);
+	const auto * startInfo = gs->getStartInfo();
+	gs->setSaveDirectory(SavegamePath::generateGameDirectoryName(*startInfo, *gs->getMapHeader()));
 	logGlobal->info("Gamestate initialized!");
 
 	for (const auto & elem : gameState().players)
 		turnOrder->addPlayer(elem.first);
 
-	reinitScripting();
+	configureReplayLog(true);
 }
 
 void CGameHandler::setPortalDwelling(const CGTownInstance * town, bool forced=false, bool clear = false)
 {// bool forced = true - if creature should be replaced, if false - only if no creature was set
 
-	const PlayerState * p = gameInfo().getPlayerState(town->tempOwner);
+	const PlayerState * p = gameInfo().tryGetPlayerState(town->tempOwner);
 	if (!p)
 	{
 		assert(town->tempOwner == PlayerColor::NEUTRAL);
@@ -643,37 +578,10 @@ void CGameHandler::setPortalDwelling(const CGTownInstance * town, bool forced=fa
 		}
 }
 
-void CGameHandler::onPlayerTurnStarted(PlayerColor which)
-{
-	events::PlayerGotTurn::defaultExecute(serverEventBus.get(), which);
-	turnTimerHandler->onPlayerGetTurn(which);
-	newTurnProcessor->onPlayerTurnStarted(which);
-}
-
 void CGameHandler::onPlayerTurnEnded(PlayerColor which)
 {
 	turnTimerHandler->onEndTurn(which);
 	newTurnProcessor->onPlayerTurnEnded(which);
-}
-
-void CGameHandler::onAdvInterfaceReady(PlayerColor player)
-{
-	if(uiReadyForDialogs.count(player))
-		return;
-
-	uiReadyForDialogs.insert(player);
-
-	logGlobal->trace("AdvInterfaceReady received for player %s", player);
-
-	// Kick top query for this player: if it's a dialog query waiting for UI, it should prompt now.
-	auto top = queries->topQuery(player);
-	if(!top)
-		return;
-
-	// We only want dialog queries to try prompting here.
-	// They should override onExposure() to "prompt when uiReadyForDialogs is true" (next step),
-	// so triggering exposure is enough.
-	top->onExposure(top);
 }
 
 void CGameHandler::addStatistics(StatisticDataSet &stat) const
@@ -693,11 +601,9 @@ void CGameHandler::onNewTurn()
 {
 	logGlobal->trace("Turn %d", gameState().day+1);
 
-	int daysPerWeek = LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_DAYS_PER_WEEK);
-	int daysPerMonth = LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_WEEKS_PER_MONTH) * daysPerWeek;
-
-	bool firstTurn = !gameInfo().getDate(Date::DAY);
-	bool newMonth = gameInfo().getDate(Date::DAY_OF_MONTH) == daysPerMonth;
+	auto calendar = gameInfo().getCalendar();
+	bool firstTurn = !calendar.getCurrentDay();
+	bool newMonth = calendar.getDayOfMonth() == calendar.getDaysInMonth();
 
 	if (firstTurn)
 	{
@@ -787,19 +693,12 @@ void CGameHandler::start(bool resume)
 {
 	LOG_TRACE_PARAMS(logGlobal, "resume=%d", resume);
 
-#if SCRIPTING_ENABLED
-	services()->scripts()->run(serverScripts);
-#endif
-
 	if (!resume)
 	{
 		onNewTurn();
-		events::TurnStarted::defaultExecute(serverEventBus.get());
 		for(const auto & player : gameState().players)
 			turnTimerHandler->onGameplayStart(player.first);
 	}
-	else
-		events::GameResumed::defaultExecute(serverEventBus.get());
 
 	turnOrder->onGameStarted();
 }
@@ -844,7 +743,7 @@ void CGameHandler::giveSpells(const CGTownInstance *t, const CGHeroInstance *h)
 
 bool CGameHandler::removeObject(const CGObjectInstance * obj, const PlayerColor & initiator)
 {
-	if (!obj || !gameInfo().getObj(obj->id))
+	if (!obj || !gameInfo().tryGetObj(obj->id))
 	{
 		logGlobal->error("Something wrong, that object already has been removed or hasn't existed!");
 		return false;
@@ -859,7 +758,15 @@ bool CGameHandler::removeObject(const CGObjectInstance * obj, const PlayerColor 
 	return true;
 }
 
-bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode movementMode, bool transit, PlayerColor asker)
+void CGameHandler::addQuest(const PlayerColor & player, const QuestInfo & quest)
+{
+	AddQuest aq;
+	aq.player = player;
+	aq.quest = quest;
+	sendAndApply(aq);
+}
+
+bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode movementMode, bool transit, PlayerColor asker, const EPathfindingLayer & layer)
 {
 	const CGHeroInstance *h = gameInfo().getHero(hid);
 	// not turn of that hero or player can't simply teleport hero (at least not with this function)
@@ -867,7 +774,7 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 	{
 		if(h && gameInfo().getStartInfo()->turnTimerInfo.isEnabled() && gameState().players.at(h->getOwner()).turnTimer.turnTimer == 0)
 			return true; //timer expired, no error
-		
+
 		logGlobal->error("Illegal call to move hero!");
 		return false;
 	}
@@ -886,8 +793,8 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 	const CGObjectInstance * objectToVisit = nullptr;
 	const CGObjectInstance * guardian = nullptr;
 
-	if (!t.visitableObjects.empty())
-		objectToVisit = gameState().getObjInstance(t.visitableObjects.back());
+	if (const ObjectInstanceID objectID = t.objectVisitedBy(h->id); objectID.hasValue())
+		objectToVisit = gameState().getObjInstance(objectID);
 
 	if (gameInfo().isInTheMap(guardPos))
 	{
@@ -901,29 +808,32 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 	}
 
 	const bool embarking = !h->inBoat() && objectToVisit && objectToVisit->ID == Obj::BOAT;
-	const bool disembarking = h->inBoat()
-		&& t.isLand()
-		&& (dst == h->pos || (h->getBoat()->layer == EPathfindingLayer::SAIL && !t.blocked()));
+
+	bool disembarking = false;
+
+	if(h->inBoat() && t.isLand())
+	{
+		const auto * boat = h->getBoat();
+
+		const bool hasDisembarkIntent = (layer == EPathfindingLayer::LAND);
+
+		// Ensure the destination tile is physically valid for the current vehicle
+		const bool isStayingInPlace = (dst == h->pos);
+		const bool isValidVehicleType = (boat->layer == EPathfindingLayer::SAIL || boat->layer == EPathfindingLayer::AVIATE);
+		const bool isDestinationFree = !t.blocked();
+		const bool isValidDestination = isStayingInPlace || (isValidVehicleType && isDestinationFree);
+
+		disembarking = hasDisembarkIntent && isValidDestination;
+	}
 
 	//result structure for start - movement failed, no move points used
 	TryMoveHero tmh;
 	tmh.id = hid;
 	tmh.start = h->pos;
 	tmh.end = dst;
+	tmh.layer = layer;
 	tmh.result = TryMoveHero::FAILED;
 	tmh.movePoints = h->movementPointsRemaining();
-
-	//check if destination tile is available
-	auto pathfinderHelper = std::make_unique<CPathfinderHelper>(gameState(), h, PathfinderOptions(gameInfo()));
-	const auto * ti = pathfinderHelper->getTurnInfo();
-
-	const bool canFly = ti->hasFlyingMovement() || (h->inBoat() && h->getBoat()->layer == EPathfindingLayer::AIR);
-	const bool canWalkOnSea = ti->hasWaterWalking() || (h->inBoat() && h->getBoat()->layer == EPathfindingLayer::WATER);
-	const int cost = pathfinderHelper->getMovementCost(h->visitablePos(), hmpos, nullptr, nullptr, h->movementPointsRemaining());
-
-	const bool movingOntoObstacle = t.blocked() && !t.visitable();
-	const bool objectCoastVisitable = objectToVisit && objectToVisit->isCoastVisitable();
-	const bool movingOntoWater = !h->inBoat() && t.isWater() && !objectCoastVisitable;
 
 	const auto complainRet = [&](const std::string & message)
 	{
@@ -932,6 +842,26 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		sendAndApply(tmh);
 		return false;
 	};
+
+	const bool requiresLayer = movementMode == EMovementMode::STANDARD && dst != h->pos;
+	const bool hasValidLayer = layer >= EPathfindingLayer::LAND && layer < EPathfindingLayer::NUM_LAYERS;
+	if(requiresLayer && !hasValidLayer)
+		return complainRet("Invalid movement layer!");
+
+	//check if destination tile is available
+	auto pathfinderHelper = std::make_unique<CPathfinderHelper>(gameState(), h, PathfinderOptions(gameInfo()));
+	const auto * ti = pathfinderHelper->getTurnInfo();
+
+	const bool canFly = ti->hasFlyingMovement() || (h->inBoat() && (h->getBoat()->layer == EPathfindingLayer::AIR || h->getBoat()->layer == EPathfindingLayer::AVIATE));
+	const bool canWalkOnSea = ti->hasWaterWalking() || (h->inBoat() && h->getBoat()->layer == EPathfindingLayer::WATER);
+	const bool usesMovementCost = movementMode == EMovementMode::STANDARD || embarking || disembarking;
+	const int cost = usesMovementCost
+		? pathfinderHelper->getMovementCost(h->visitablePos(), hmpos, layer, h->movementPointsRemaining())
+		: 0;
+
+	const bool movingOntoObstacle = t.blocked() && !t.visitable();
+	const bool objectCoastVisitable = objectToVisit && objectToVisit->isCoastVisitable();
+	const bool movingOntoWater = !h->inBoat() && t.isWater() && !objectCoastVisitable;
 
 	if (guardian && getVisitingHero(guardian) != nullptr)
 		return complainRet("You cannot move your hero there. Simultaneous turns are active and another player is interacting with this wandering monster!");
@@ -948,19 +878,37 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 
 		if (gs->getBattle(objectToVisit->getOwner()) != nullptr)
 			return complainRet("You cannot move your hero there. This object belongs to another player who is engaged in battle and simultaneous turns are still active!");
+
+		// A battle pushed above a pending level-up could kill the hero before the skill is applied
+		if (objectToVisit->getOwner() != h->getOwner() && activities->findActivity<LevelUpRoutine>(objectToVisit->getOwner(), [](const LevelUpRoutine &){ return true; }))
+			return complainRet("You cannot move your hero there. This object belongs to another player who is choosing skills for a hero!");
 	}
+
+	// a hero placed by the map on impassable terrain may still revisit the object under him
+	const bool revisitingCurrentTile = dst == h->pos;
 
 	//it's a rock or blocked and not visitable tile
 	//OR hero is on land and dest is water and (there is not present only one object - boat)
-	if (!t.getTerrain()->isPassable() || (movingOntoObstacle && !canFly))
+	if (!revisitingCurrentTile && (!t.getTerrain()->isPassable() || (movingOntoObstacle && !canFly)))
 		return complainRet("Cannot move hero, destination tile is blocked!");
 
 	//hero is not on boat/water walking and dst water tile doesn't contain boat/hero (objs visitable from land) -> we test back cause boat may be on top of another object (#276)
 	if(movingOntoWater && !canFly && !canWalkOnSea)
 		return complainRet("Cannot move hero, destination tile is on water!");
 
-	if(h->inBoat() && h->getBoat()->layer == EPathfindingLayer::SAIL && t.isLand() && t.blocked())
-		return complainRet("Cannot disembark hero, tile is blocked!");
+	if(h->inBoat() && h->getBoat()->layer == EPathfindingLayer::SAIL && t.isLand())
+	{
+		if(t.blocked())
+			return complainRet("Cannot disembark hero, tile is blocked!");
+
+		//hole is neither visitable nor blocking, so check for it explicitly
+		if(pathfinderHelper->isTileBlockedByHole(hmpos))
+			return complainRet("Cannot disembark hero, tile contains a hole!");
+
+		// without LAND layer this is not a disembark, and the boat would end up on land with hero aboard
+		if(movementMode == EMovementMode::STANDARD && !disembarking)
+			return complainRet("Cannot move boat onto land, disembarking requires land movement layer!");
+	}
 
 	if(!h->pos.areNeighbours(dst) && movementMode == EMovementMode::STANDARD)
 		return complainRet("Tiles " + h->pos.toString()+ " and "+ dst.toString() +" are not neighboring!");
@@ -969,9 +917,12 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		return complainRet("Can not move garrisoned hero!");
 
 	if(h->movementPointsRemaining() < cost && dst != h->pos && movementMode == EMovementMode::STANDARD)
-		return complainRet("Hero doesn't have any movement points left!");
+		return complainRet(boost::str(boost::format("Hero doesn't have enough movement points to move from %s to %s: has %d, needs %d!") % h->pos.toString() % dst.toString() % h->movementPointsRemaining() % cost));
 
-	if (transit && !canFly && !(canWalkOnSea && t.isWater()) && !CGTeleport::isTeleport(objectToVisit))
+	// transit may pass over a teleporter without using it, but entering a whirlpool always uses it
+	const bool canTransitOverObject = CGTeleport::isTeleport(objectToVisit) && !dynamic_cast<const CGWhirlpool *>(objectToVisit);
+
+	if (transit && !canFly && !(canWalkOnSea && t.isWater()) && !canTransitOverObject)
 		return complainRet("Hero cannot transit over this tile!");
 
 	//several generic blocks of code
@@ -985,13 +936,25 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		gameInfo().getTilesInRange(tmh.fowRevealed, h->getSightCenter()+(tmh.end-tmh.start), h->getSightRadius(), ETileVisibility::HIDDEN, h->tempOwner);
 	};
 
+	std::optional<std::string> visitSavePath;
+	auto saveBeforeVisit = [&]()
+	{
+		if (visitSavePath)
+			startBackgroundSave(*visitSavePath);
+		visitSavePath.reset();
+	};
+
 	auto doMove = [&](TryMoveHero::EResult result, EGuardLook lookForGuards,
 								EVisitDest visitDest, ELEaveTile leavingTile) -> bool
 	{
-		LOG_TRACE_PARAMS(logGlobal, "Hero %s starts movement from %s to %s", h->getNameTranslated() % tmh.start.toString() % tmh.end.toString());
+		LOG_TRACE_PARAMS(logGlobal, "Hero %s starts movement from %s to %s", h->getNameTextID() % tmh.start.toString() % tmh.end.toString());
 
-		auto moveQuery = std::make_shared<CHeroMovementQuery>(this, tmh, h);
-		queries->addQuery(moveQuery);
+		auto moveActivity = std::make_shared<HeroMovementActivity>(this, tmh, h);
+		activities->addActivity(moveActivity);
+
+		// leaving a town changes its state, so the save must be made before the hero leaves the tile
+		if (leavingTile == LEAVING_TILE && h->getVisitedTown())
+			saveBeforeVisit();
 
 		if (leavingTile == LEAVING_TILE)
 			leaveTile();
@@ -1000,9 +963,10 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 			tmh.attackedFrom = guardPos;
 
 		tmh.result = result;
-		sendAndApply(tmh);
+		// clients animate the movement while the save of the state before it is made
+		gameServer().applyPackAfter(tmh, saveBeforeVisit);
 
-		if (visitDest == VISIT_DEST && objectToVisit && objectToVisit->id == h->id)
+		if (visitDest == VISIT_DEST && tmh.start == tmh.end)
 		{ // Hero should be always able to visit any object he is staying on even if there are guards around
 			visitObjectOnTile(t, h);
 		}
@@ -1010,56 +974,75 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		{
 			objectVisited(guardian, h);
 
-			moveQuery->visitDestAfterVictory = visitDest==VISIT_DEST;
+			moveActivity->visitDestAfterVictory = visitDest==VISIT_DEST;
 		}
 		else if (visitDest == VISIT_DEST)
 		{
 			visitObjectOnTile(t, h);
 		}
 
-		queries->popIfTop(moveQuery);
-		logGlobal->trace("Hero %s ends movement", h->getNameTranslated());
+		moveActivity->finish();
+		logGlobal->trace("Hero %s ends movement", h->getNameTextID());
 		return result != TryMoveHero::FAILED;
 	};
 
 	//interaction with blocking object (like resources)
 	auto blockingVisit = [&]() -> bool
 	{
-		for (ObjectInstanceID objectID : t.visitableObjects)
-		{
-			const CGObjectInstance * object = gameInfo().getObj(objectID);
+		// only the object that visitObjectOnTile() would visit may block the hero, same as in pathfinder
+		const ObjectInstanceID objectID = t.objectVisitedBy(h->id);
+		if (!objectID.hasValue())
+			return false;
 
-			if(h->inBoat() && !object->isBlockedVisitable() && !h->getBoat()->onboardVisitAllowed)
-				return doMove(TryMoveHero::SUCCESS, this->IGNORE_GUARDS, DONT_VISIT_DEST, REMAINING_ON_TILE);
-			
-			if (object != h && object->isBlockedVisitable() && !object->passableFor(h->tempOwner))
-			{
-				EVisitDest visitDest = VISIT_DEST;
-				if(h->inBoat() && !h->getBoat()->onboardVisitAllowed)
-					visitDest = DONT_VISIT_DEST;
-				
-				return doMove(TryMoveHero::BLOCKING_VISIT, this->IGNORE_GUARDS, visitDest, REMAINING_ON_TILE);
-			}
+		const CGObjectInstance * object = gameInfo().getObj(objectID);
+
+		if(h->inBoat() && !object->isBlockedVisitable() && !h->getBoat()->onboardVisitAllowed)
+			return doMove(TryMoveHero::SUCCESS, this->IGNORE_GUARDS, DONT_VISIT_DEST, REMAINING_ON_TILE);
+
+		const auto * questSource = object->asQuestSource();
+		const bool stopsHero = object->isBlockedVisitable() || (questSource && questSource->requiresQuestToPass());
+
+		if (stopsHero && !object->passableFor(h))
+		{
+			EVisitDest visitDest = VISIT_DEST;
+			if(h->inBoat() && !h->getBoat()->onboardVisitAllowed)
+				visitDest = DONT_VISIT_DEST;
+
+			return doMove(TryMoveHero::BLOCKING_VISIT, this->IGNORE_GUARDS, visitDest, REMAINING_ON_TILE);
 		}
 		return false;
 	};
 
 	if (settings["general"]["saveBeforeVisit"].Bool() &&
+		gameServer().canSaveGame() &&
 		gameInfo().getPlayerState(h->getOwner())->human &&
 	   (guardian || objectToVisit) &&
 	   movementMode == EMovementMode::STANDARD)
-		save("Saves/BeforeVisitSave", PlayerColor::CANNOT_DETERMINE);
+	{
+		visitSavePath = SavegamePath::getPath(
+			*gameInfo().getStartInfo(), *gameInfo().getMapHeader(), "BeforeVisitSave");
+	}
+
+	// save is written while the visit is processed and sent to the player, but no request
+	// that follows this movement can run before the save is complete
+	auto saveCompletion = vstd::makeScopeGuard([this]()
+	{
+		waitForBackgroundSave();
+	});
 
 	if (!transit && embarking)
 	{
-		tmh.movePoints = h->movementPointsAfterEmbark(h->movementPointsRemaining(), cost, false, ti);
+		const auto * boat = dynamic_cast<const CGBoat *>(objectToVisit);
+		if(!boat)
+			return false;
+		tmh.movePoints = h->movementPointsAfterEmbark(h->movementPointsRemaining(), cost, EPathfindingLayer::LAND, boat->layer, ti);
 		return doMove(TryMoveHero::EMBARK, IGNORE_GUARDS, DONT_VISIT_DEST, LEAVING_TILE);
 		// In H3 embark ignore guards
 	}
 
 	if (disembarking)
 	{
-		tmh.movePoints = h->movementPointsAfterEmbark(h->movementPointsRemaining(), cost, true, ti);
+		tmh.movePoints = h->movementPointsAfterEmbark(h->movementPointsRemaining(), cost, h->getBoat()->layer, EPathfindingLayer::LAND, ti);
 		return doMove(TryMoveHero::DISEMBARK, CHECK_FOR_GUARDS, VISIT_DEST, LEAVING_TILE);
 	}
 
@@ -1094,7 +1077,7 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		EVisitDest visitDest = VISIT_DEST;
 		if (transit)
 		{
-			if (CGTeleport::isTeleport(objectToVisit))
+			if (canTransitOverObject)
 				visitDest = DONT_VISIT_DEST;
 
 			if (canFly || (canWalkOnSea && t.isWater()))
@@ -1105,12 +1088,13 @@ bool CGameHandler::moveHero(ObjectInstanceID hid, int3 dst, EMovementMode moveme
 		}
 		else if (blockingVisit())
 			return true;
-		
+
 		if(h->getBoat() && !h->getBoat()->onboardAssaultAllowed)
 			lookForGuards = IGNORE_GUARDS;
 
-		turnTimerHandler->setEndTurnAllowed(h->getOwner(), !movingOntoWater && !movingOntoObstacle);
 		doMove(TryMoveHero::SUCCESS, lookForGuards, visitDest, LEAVING_TILE);
+		// the save before visit must not include whether ending the turn is allowed on the destination tile
+		turnTimerHandler->setEndTurnAllowed(h->getOwner(), !movingOntoWater && !movingOntoObstacle);
 		statistics->getPlayerAccumulator(asker).movementPointsUsed += tmh.movePoints;
 		return true;
 	}
@@ -1127,9 +1111,6 @@ bool CGameHandler::teleportHero(ObjectInstanceID hid, ObjectInstanceID dstid, ui
 	const CGTownInstance *from = h->getVisitedTown();
 	if (((h->getOwner() != t->getOwner())
 		&& complain("Cannot teleport hero to another player"))
-
-	|| (from->getFactionID() != t->getFactionID()
-		&& complain("Source town and destination town should belong to the same faction"))
 
 	|| ((!from || !from->hasBuilt(BuildingSubID::CASTLE_GATE))
 		&& complain("Hero must be in town with Castle gate for teleporting"))
@@ -1156,7 +1137,7 @@ void CGameHandler::setOwner(const CGObjectInstance * obj, const PlayerColor owne
 	if (town) //town captured
 	{
 		if(owner.isValidPlayer())
-			statistics->getPlayerAccumulator(owner).lastCapturedTownDay = gameState().getDate(Date::DAY);
+			statistics->getPlayerAccumulator(owner).lastCapturedTownDay = gameState().getCalendar().getCurrentDay();
 
 		if (owner.isValidPlayer() && town->hasBuilt(BuildingSubID::PORTAL_OF_SUMMONING))
 			setPortalDwelling(town, true, false);
@@ -1172,20 +1153,117 @@ void CGameHandler::setOwner(const CGObjectInstance * obj, const PlayerColor owne
 	}
 }
 
-void CGameHandler::showBlockingDialog(const IObjectInterface * caller, BlockingDialog *iw)
+void CGameHandler::setVisitState(const CGHeroInstance * hero, const JsonNode & state)
 {
-	auto dialogQuery = std::make_shared<CBlockingDialogQuery>(this, caller, *iw);
-	queries->addQuery(dialogQuery);
-	iw->queryID = dialogQuery->queryID;
+	assert(hero);
+
+	// Searched from the top of the stack down: a town visit pushes a building visit above
+	// itself, and the state belongs to the innermost one, the one that is running now
+	auto * visit = activities->findActivity<ObjectInteractionActivity>(hero->getOwner(),
+		[hero](const ObjectInteractionActivity & candidate){ return candidate.visitingHero == hero->id; });
+
+	// The object would suspend and never be resumed, so the rest of its visit would be lost
+	if(!visit)
+		throw std::runtime_error("Hero " + hero->getNameTextID() + " stored visit state " + state.toCompactString() + " outside of a visit");
+
+	visit->visitState = state;
+}
+
+void CGameHandler::showBlockingDialog(BlockingDialog *iw)
+{
+	auto dialogActivity = std::make_shared<BlockingDialogActivity>(this, *iw);
+	activities->addActivity(dialogActivity);
+	iw->questionID = dialogActivity->askQuestion();
 	sendAndApply(*iw);
+}
+
+void CGameHandler::showScriptDialog(BlockingDialog * iw)
+{
+	// The dialog is placed above the paused script activity. Its reply is stored there and
+	// read when the script activity is exposed and resumes the coroutine.
+	auto * scriptActivity = activities->activityAs<LuaScriptActivity>(activities->topActivity(iw->player));
+	if(!scriptActivity)
+	{
+		logGlobal->error("showScriptDialog called without an active script activity for player %s", iw->player.toString());
+		return;
+	}
+
+	auto dialogActivity = std::make_shared<ScriptDialogActivity>(this, iw->player);
+	activities->addActivity(dialogActivity);
+	iw->questionID = dialogActivity->askQuestion();
+	sendAndApply(*iw);
+}
+
+void CGameHandler::runScriptedEvent(scripting::MapEventDispatcher & dispatcher, PlayerColor player, ObjectInstanceID visitingHero,
+	const std::function<std::optional<int>(scripting::MapEventDispatcher &)> & dispatch)
+{
+	// The script may pause on a blocking action. LuaScriptActivity keeps its coroutine alive
+	// between resumptions and stays on the stack, blocking the end of the event, until the
+	// script finishes.
+	auto scriptActivity = std::make_shared<LuaScriptActivity>(this, player);
+	if(visitingHero.hasValue())
+		scriptActivity->setVisitingHero(visitingHero);
+	activities->addActivity(scriptActivity);
+
+	auto handle = dispatch(dispatcher);
+	if(handle)
+		scriptActivity->setCoroutine(*handle);
+	else
+		scriptActivity->finish();
 }
 
 void CGameHandler::showTeleportDialog(TeleportDialog *iw)
 {
-	auto dialogQuery = std::make_shared<CTeleportDialogQuery>(this, *iw);
-	queries->addQuery(dialogQuery);
-	iw->queryID = dialogQuery->queryID;
+	auto dialogActivity = std::make_shared<TeleportDialogActivity>(this, *iw);
+	activities->addActivity(dialogActivity);
+	iw->questionID = dialogActivity->askQuestion();
 	sendAndApply(*iw);
+}
+
+void CGameHandler::setScriptVariable(const std::string & scope, const std::string & name, const JsonNode & value)
+{
+	SetScriptVariable pack;
+	pack.scope = scope;
+	pack.name = name;
+	pack.value = value;
+	sendAndApply(pack);
+}
+
+void CGameHandler::disableMapEvent(ObjectInstanceID town, const std::string & scriptHandler)
+{
+	auto hasEvent = [&](const auto & events)
+	{
+		return std::ranges::any_of(events, [&](const CMapEvent & event){ return event.scriptHandler == scriptHandler; });
+	};
+	const auto * townObject = town.hasValue() ? gameInfo().getTown(town) : nullptr;
+
+	if(town.hasValue() ? !townObject || !hasEvent(townObject->events) : !hasEvent(gameState().getMap().events))
+	{
+		logGlobal->error("Attempt to disable unknown map event %s!", scriptHandler);
+		return;
+	}
+
+	DisableMapEvent pack;
+	pack.town = town;
+	pack.scriptHandler = scriptHandler;
+	sendAndApply(pack);
+}
+
+void CGameHandler::setQuestHint(ObjectInstanceID obj, const MetaString & hint, const std::vector<Component> & components)
+{
+	// applying hint to anything else would throw on every client, e.g. if script targets already removed object
+	const auto * questSource = dynamic_cast<const QuestSource *>(gameState().getObjInstance(obj));
+	if(!questSource || !questSource->getActiveQuest())
+	{
+		logGlobal->error("Attempt to set quest hint for object %d that is not an active quest source!", obj.getNum());
+		return;
+	}
+
+	SetQuestHint pack;
+	pack.object = obj;
+	pack.hint = hint;
+	pack.components = components;
+	sendAndApply(pack);
 }
 
 void CGameHandler::giveResource(PlayerColor player, GameResID which, int val)
@@ -1256,15 +1334,29 @@ void CGameHandler::giveCreatures(const CArmedInstance *obj, const CGHeroInstance
 	tryJoiningArmy(obj, h, remove, true);
 }
 
+const CArmedInstance * CGameHandler::getArmyOrThrow(ObjectInstanceID id, const std::string & context)
+{
+	const auto * army = dynamic_cast<const CArmedInstance *>(gameInfo().getObj(id));
+	if (!army)
+		throw std::runtime_error(context + ": object " + std::to_string(id.getNum()) + " has no army");
+	return army;
+}
+
 void CGameHandler::takeCreatures(ObjectInstanceID objid, const std::vector<CStackBasicDescriptor> &creatures, bool forceRemoval)
 {
-	std::vector<CStackBasicDescriptor> remainerForTaking = creatures;
-	if (remainerForTaking.empty())
+	if (creatures.empty())
 		return;
 
-	const auto * army = dynamic_cast<const CArmedInstance*>(gameInfo().getObj(objid));
+	const auto * army = getArmyOrThrow(objid, "takeCreatures");
 
-	for (const CStackBasicDescriptor &stackToTake : remainerForTaking)
+	// rewards and scripts can request units that the army does not have - such request is skipped as a whole
+	if (!army->hasUnits(creatures, !forceRemoval && army->needsLastStack()))
+	{
+		logGlobal->error("Cannot take creatures from %s: army does not have them, or would be left without units", army->describeArmy());
+		return;
+	}
+
+	for (const CStackBasicDescriptor &stackToTake : creatures)
 	{
 		TQuantity collected = 0;
 		while(collected < stackToTake.getCount())
@@ -1278,7 +1370,8 @@ void CGameHandler::takeCreatures(ObjectInstanceID objid, const std::vector<CStac
 					{
 						// take entire stack
 						collected += armySlot.second->getCount();
-						eraseStack(StackLocation(army->id, armySlot.first), forceRemoval);
+						if (!eraseStack(StackLocation(army->id, armySlot.first), forceRemoval))
+							throw std::runtime_error("takeCreatures: failed to take last stack of " + army->describeArmy());
 					}
 					else
 					{
@@ -1291,11 +1384,8 @@ void CGameHandler::takeCreatures(ObjectInstanceID objid, const std::vector<CStac
 				}
 			}
 
-			if (!foundSth) //we went through the whole loop and haven't found appropriate cres
-			{
-				complain("Unexpected failure during taking creatures!");
-				return;
-			}
+			if (!foundSth)
+				throw std::runtime_error("takeCreatures: " + army->describeArmy() + " has no " + stackToTake.getType()->getJsonKey() + " left to take");
 		}
 	}
 }
@@ -1338,8 +1428,8 @@ void CGameHandler::visitCastleObjects(const CGTownInstance * t, const std::vecto
 
 	if (!buildingsToVisit.empty())
 	{
-		auto visitQuery = std::make_shared<TownBuildingVisitQuery>(this, t, visitors, buildingsToVisit);
-		queries->addQuery(visitQuery);
+		auto visitActivity = std::make_shared<TownBuildingVisitActivity>(this, t, visitors, buildingsToVisit);
+		activities->addActivity(visitActivity);
 	}
 }
 
@@ -1476,12 +1566,12 @@ void CGameHandler::useScholarSkill(ObjectInstanceID fromHero, ObjectInstanceID t
 		iw.player = h1->tempOwner;
 		iw.components.emplace_back(ComponentType::SEC_SKILL, scholarSkill, scholarSkillLevel);
 
-		iw.text.appendLocalString(EMetaText::GENERAL_TXT, 139);//"%s, who has studied magic extensively,
+		iw.text.appendTextID("core.genrltxt.139");//"%s, who has studied magic extensively,
 		iw.text.replaceTextID(h1->getNameTextID());
 
 		if (!cs2.spells.empty())//if found new spell - apply
 		{
-			iw.text.appendLocalString(EMetaText::GENERAL_TXT, 140);//learns
+			iw.text.appendTextID("core.genrltxt.140");//learns
 			int size = cs2.spells.size();
 			for (auto it : cs2.spells)
 			{
@@ -1490,26 +1580,26 @@ void CGameHandler::useScholarSkill(ObjectInstanceID fromHero, ObjectInstanceID t
 				switch (size--)
 				{
 					case 2:
-						iw.text.appendLocalString(EMetaText::GENERAL_TXT, 141);
+						iw.text.appendTextID("core.genrltxt.141");
 					case 1:
 						break;
 					default:
 						iw.text.appendRawString(", ");
 				}
 			}
-			iw.text.appendLocalString(EMetaText::GENERAL_TXT, 142);//from %s
+			iw.text.appendTextID("core.genrltxt.142");//from %s
 			iw.text.replaceTextID(h2->getNameTextID());
 			sendAndApply(cs2);
 		}
 
 		if (!cs1.spells.empty() && !cs2.spells.empty())
 		{
-			iw.text.appendLocalString(EMetaText::GENERAL_TXT, 141);//and
+			iw.text.appendTextID("core.genrltxt.141");//and
 		}
 
 		if (!cs1.spells.empty())
 		{
-			iw.text.appendLocalString(EMetaText::GENERAL_TXT, 147);//teaches
+			iw.text.appendTextID("core.genrltxt.147");//teaches
 			int size = cs1.spells.size();
 			for (auto it : cs1.spells)
 			{
@@ -1518,14 +1608,14 @@ void CGameHandler::useScholarSkill(ObjectInstanceID fromHero, ObjectInstanceID t
 				switch (size--)
 				{
 					case 2:
-						iw.text.appendLocalString(EMetaText::GENERAL_TXT, 141);
+						iw.text.appendTextID("core.genrltxt.141");
 					case 1:
 						break;
 					default:
 						iw.text.appendRawString(", ");
 				}
 			}
-			iw.text.appendLocalString(EMetaText::GENERAL_TXT, 148);//from %s
+			iw.text.appendTextID("core.genrltxt.148");//from %s
 			iw.text.replaceTextID(h2->getNameTextID());
 			sendAndApply(cs1);
 		}
@@ -1540,16 +1630,29 @@ void CGameHandler::heroExchange(ObjectInstanceID hero1, ObjectInstanceID hero2)
 
 	if (gameInfo().getPlayerRelations(h1->getOwner(), h2->getOwner()) != PlayerRelations::ENEMIES)
 	{
-		auto exchange = std::make_shared<CGarrisonDialogQuery>(this, h1, h2);
+		auto exchange = std::make_shared<GarrisonDialogActivity>(this, h1->getOwner(), h1, h2);
+
+		// An AI does not trade with allies, nor should it make a human wait in a window that only
+		// the AI can close, and in hotseat both windows would share one screen.
+		// An ally busy with something else, e.g. their own garrison window, is left out, since
+		// an exchange above it would block it until the initiator closes the window.
+		const PlayerColor partner = h2->getOwner();
+		if(partner != h1->getOwner() && gameInfo().getPlayerState(h1->getOwner())->isHuman() && gameInfo().getPlayerState(partner)->isHuman() && !hasBothPlayersAtSameConnection(h1->getOwner(), partner) && !activities->topActivity(partner))
+			exchange->addPartner(partner);
+
+		activities->addActivity(exchange);
+
 		ExchangeDialog hex;
-		hex.queryID = exchange->queryID;
-		hex.player = h1->getOwner();
+		hex.questionID = exchange->askQuestion();
 		hex.hero1 = hero1;
 		hex.hero2 = hero2;
-		sendAndApply(hex);
+		for(const auto & player : exchange->getPlayers())
+		{
+			hex.player = player;
+			sendAndApply(hex);
+		}
 
 		useScholarSkill(hero1,hero2);
-		queries->addQuery(exchange);
 	}
 }
 
@@ -1558,7 +1661,19 @@ void CGameHandler::sendAndApply(CPackForClient & pack)
 	gameServer().applyPack(pack);
 }
 
+void CGameHandler::sendQuestionResolved(QuestionID questionID)
+{
+	QuestionResolved pack(questionID);
+	sendAndApply(pack);
+}
+
 void CGameHandler::sendAndApply(CGarrisonOperationPack & pack)
+{
+	sendAndApply(static_cast<CPackForClient &>(pack));
+	checkVictoryLossConditionsForAll();
+}
+
+void CGameHandler::sendAndApply(CArtifactOperationPack & pack)
 {
 	sendAndApply(static_cast<CPackForClient &>(pack));
 	checkVictoryLossConditionsForAll();
@@ -1594,7 +1709,7 @@ void CGameHandler::wrongPlayerMessage(GameConnectionID connectionID, const CPack
 	auto str = MetaString::createFromTextID("vcmi.server.errors.wrongIdentified");
 	str.replaceName(pack->player);
 	str.replaceName(expectedplayer);
-	logNetwork->error(str.toString());
+	logNetwork->error("Expected player %s but got player %s!", expectedplayer.toString(), pack->player.toString());
 
 	playerMessages->sendSystemMessage(connectionID, str);
 }
@@ -1608,9 +1723,23 @@ void CGameHandler::throwIfWrongOwner(GameConnectionID connectionID, const CPackF
 	}
 }
 
+void CGameHandler::throwIfCanNotTakeTroops(GameConnectionID connectionID, const CPackForServer * pack, ObjectInstanceID id)
+{
+	throwIfWrongPlayer(connectionID, pack);
+
+	if(!canTakeTroopsFrom(pack->player, dynamic_cast<const CArmedInstance *>(gameInfo().getObj(id))))
+		throwNotAllowedAction(connectionID);
+}
+
 void CGameHandler::throwIfPlayerNotActive(GameConnectionID connectionID, const CPackForServer * pack)
 {
 	if (!vstd::contains(gs->actingPlayers, pack->player))
+		throwNotAllowedAction(connectionID);
+}
+
+void CGameHandler::throwIfCanNotTrade(GameConnectionID connectionID, const CPackForServer * pack, ObjectInstanceID id1, ObjectInstanceID id2)
+{
+	if(!isAllowedExchange(pack->player, id1, id2))
 		throwNotAllowedAction(connectionID);
 }
 
@@ -1648,13 +1777,171 @@ bool CGameHandler::responseStatistic(PlayerColor player)
 	return true;
 }
 
-void CGameHandler::save(const std::string & filename, PlayerColor playerToNotifyOnSuccess)
+namespace
+{
+struct AutosaveFile
+{
+	ResourcePath path;
+	std::time_t lastWrite;
+};
+
+std::string getDirectoryName(const std::string & path)
+{
+	const size_t separator = path.find_last_of("/\\");
+	return separator == std::string::npos ? std::string() : path.substr(0, separator);
+}
+
+void pruneAutosaves(const ResourcePath & currentAutosave, int countLimit)
+{
+	if(countLimit <= 0 || !SavegamePath::isAutosaveName(currentAutosave.getOriginalName()))
+		return;
+
+	const std::string gameDirectory = getDirectoryName(currentAutosave.getName());
+	auto * filesystem = CResourceHandler::get("local");
+	std::vector<AutosaveFile> autosaves;
+	const auto resources = filesystem->getFilteredFiles([&gameDirectory](const ResourcePath & resource)
+	{
+		return resource.getType() == EResType::SAVEGAME
+			&& getDirectoryName(resource.getName()) == gameDirectory
+			&& SavegamePath::isAutosaveName(resource.getOriginalName());
+	});
+
+	for(const auto & resource : resources)
+	{
+		try
+		{
+			autosaves.push_back({resource, filesystem->getLastWriteTime(resource)});
+		}
+		catch(const boost::filesystem::filesystem_error & e)
+		{
+			logGlobal->warn("Failed to get modification time of autosave %s: %s",
+				resource.getOriginalName(), e.what());
+		}
+	}
+
+	if(autosaves.size() <= static_cast<size_t>(countLimit))
+		return;
+
+	std::ranges::sort(autosaves, [&currentAutosave](const AutosaveFile & left, const AutosaveFile & right)
+	{
+		if(left.lastWrite != right.lastWrite)
+			return left.lastWrite < right.lastWrite;
+		if(left.path == currentAutosave)
+			return false;
+		if(right.path == currentAutosave)
+			return true;
+		return left.path < right.path;
+	});
+
+	const size_t filesToRemove = autosaves.size() - static_cast<size_t>(countLimit);
+	for(size_t index = 0; index < filesToRemove; ++index)
+	{
+		if(filesystem->removeResource(autosaves[index].path))
+			logGlobal->info("Removed old autosave %s", autosaves[index].path.getOriginalName());
+		else
+			logGlobal->warn("Failed to remove old autosave %s", autosaves[index].path.getOriginalName());
+	}
+}
+
+}
+
+/// Chunks of a saved game, serialized but not compressed yet
+struct SerializedSave
+{
+	ResourcePath savePath;
+	boost::filesystem::path saveFile;
+	ScenarioListEntry entry;
+	std::vector<std::byte> header;
+	std::vector<std::byte> game;
+	std::vector<std::byte> replay;
+
+	/// Compresses and writes the save; safe to run on any thread
+	void write() const
+	{
+		CSaveFile save;
+		save.addChunk(SaveFileFormat::CHUNK_METADATA, entry.metadata.toBytes());
+		save.addChunk(SaveFileFormat::CHUNK_HEADER, header);
+		save.addChunk(SaveFileFormat::CHUNK_GAMESTATE, game);
+		save.addChunk(SaveFileFormat::CHUNK_REPLAY, replay);
+		save.write(saveFile);
+	}
+};
+
+std::unique_ptr<SerializedSave> CGameHandler::serializeSave(const std::string & filename)
 {
 	logGlobal->info("Saving to %s", filename);
-	ResourcePath savePath(filename, EResType::SAVEGAME);
-	const auto savefname = savePath.getOriginalName() + ".vsgm1";
-	CResourceHandler::get("local")->createResource(savefname);
+	auto result = std::make_unique<SerializedSave>();
+	result->savePath = ResourcePath(filename, EResType::SAVEGAME);
+	const auto savefname = result->savePath.getOriginalName() + ".vsgm1";
 
+	if(!CResourceHandler::get("local")->createResource(savefname))
+		throw std::runtime_error("Failed to create save file " + savefname);
+	result->saveFile = *CResourceHandler::get("local")->getResourceName(result->savePath);
+
+	CMemorySerializer header;
+	gameState().saveHeader(header.oser);
+	result->header = header.extractBuffer();
+
+	CMemorySerializer game;
+	CMemorySerializer replay;
+	gs->saveGame(game.oser, replay.oser);
+	logGlobal->info("Saving server state");
+	game.oser & *this;
+	result->game = game.extractBuffer();
+	result->replay = replay.extractBuffer();
+
+	result->entry.type = ScenarioListEntry::EType::SAVE;
+	result->entry.fileURI = result->savePath.getName();
+	result->entry.originalFileURI = result->savePath.getOriginalName();
+	result->entry.metadata = SaveMetadata::create(gameState());
+	return result;
+}
+
+void CGameHandler::finishSave(const SerializedSave & data, int autosaveCountLimit) const
+{
+	pruneAutosaves(data.savePath, autosaveCountLimit);
+	LastScenarios::rememberSave(data.entry);
+	logGlobal->info("Game has been successfully saved!");
+}
+
+void CGameHandler::startBackgroundSave(const std::string & filename)
+{
+	// a second writer would write the same file concurrently
+	assert(!backgroundSave.valid());
+
+	try
+	{
+		auto data = serializeSave(filename);
+		backgroundSave = std::async(std::launch::async, [data = std::move(data)]() mutable
+		{
+			setThreadName("backgroundSave");
+			data->write();
+			return std::move(data);
+		});
+	}
+	catch(const std::exception & e)
+	{
+		logGlobal->error("Failed to save game: %s", e.what());
+	}
+}
+
+void CGameHandler::waitForBackgroundSave()
+{
+	if(!backgroundSave.valid())
+		return;
+
+	try
+	{
+		finishSave(*backgroundSave.get(), 0);
+	}
+	catch(const std::exception & e)
+	{
+		logGlobal->error("Failed to save game: %s", e.what());
+	}
+}
+
+void CGameHandler::save(const std::string & filename, PlayerColor playerToNotifyOnSuccess, int autosaveCountLimit)
+{
 	std::string filenameWithoutPath;
 	auto pos = filename.find_last_of("/\\");
 	if (pos != std::string::npos)
@@ -1666,11 +1953,9 @@ void CGameHandler::save(const std::string & filename, PlayerColor playerToNotify
 
 	try
 	{
-		CSaveFile save;
-		gameState().saveGame(save);
-		logGlobal->info("Saving server state");
-		save.save(*this);
-		save.write(*CResourceHandler::get("local")->getResourceName(savePath));
+		auto data = serializeSave(filename);
+		data->write();
+		finishSave(*data, autosaveCountLimit);
 
 		if(playerToNotifyOnSuccess.isValidPlayer())
 		{
@@ -1678,7 +1963,6 @@ void CGameHandler::save(const std::string & filename, PlayerColor playerToNotify
 			iw.text.replaceRawString(filenameWithoutPath);
 			sendAndApply(iw);
 		}
-		logGlobal->info("Game has been successfully saved!");
 	}
 	catch(std::exception &e)
 	{
@@ -1696,18 +1980,62 @@ void CGameHandler::load(const StartInfo &info)
 {
 	logGlobal->info("Loading from %s", info.mapname);
 
-	reinitScripting();
+	const auto saveFileName = CResourceHandler::get()->getResourceName(ResourcePath(info.mapname, EResType::SAVEGAME));
+	if(!saveFileName)
+		throw std::runtime_error("Error: saved game '" + info.mapname + "' not found!");
 
-	CLoadFile lf(*CResourceHandler::get()->getResourceName(ResourcePath(info.mapname, EResType::SAVEGAME)), gs.get());
+	const auto & saveFile = *saveFileName;
 	gs = std::make_shared<CGameState>();
 	randomizer = std::make_unique<GameRandomizer>(*gs);
-	gs->loadGame(lf);
-	logGlobal->info("Loading server state");
-	lf.load(*this);
+
+	if(CLoadFile::readVersion(saveFile) < ESerializationVersion::SAVE_CHUNKS)
+	{
+		CLegacyLoadFile lf(saveFile, gs.get());
+		BinaryDeserializer & game = lf.skipToGameState();
+		gs->loadGame(game);
+		logGlobal->info("Loading server state");
+		game & *this;
+	}
+	else
+	{
+		CLoadFile lf(saveFile);
+		JsonValidator validator;
+		SaveMetadata::verifyMods(SaveMetadata::parse(lf.readChunk(SaveFileFormat::CHUNK_METADATA), info.mapname, validator));
+
+		auto game = lf.openChunk(SaveFileFormat::CHUNK_GAMESTATE, gs.get());
+		gs->loadGame(game->iser);
+		logGlobal->info("Loading server state");
+		game->iser & *this;
+		if(!game->isFullyRead())
+			throw std::runtime_error("Error: saved game '" + info.mapname + "' contains unexpected data after game state!");
+
+		if(game->iser.hasFeature(ESerializationVersion::COMPACT_SAVES))
+		{
+			auto replay = lf.openChunk(SaveFileFormat::CHUNK_REPLAY, nullptr);
+			gs->loadReplaySnapshots(replay->iser);
+		}
+	}
 	logGlobal->info("Game has been successfully loaded!");
 
 	gs->preInit(LIBRARY);
 	gs->updateOnLoad(info);
+	auto * startInfo = gs->getStartInfo();
+	if(startInfo->campState && startInfo->campState->getStartTime() == 0)
+		startInfo->campState->setStartTime(startInfo->startTime);
+	gs->setSaveDirectory(SavegamePath::generateGameDirectoryName(*startInfo, *gs->getMapHeader()));
+
+	configureReplayLog(false);
+}
+
+void CGameHandler::configureReplayLog(bool gameIsNew)
+{
+	const int roundsKept = std::max(0, static_cast<int>(settings["server"]["replayRoundsKept"].Integer()));
+
+	// a loaded game keeps the recording mode it was started with
+	if(gameIsNew)
+		gs->replayLog.configure(gs->getStartInfo()->extraOptionsInfo.recordGame, roundsKept);
+	else
+		gs->replayLog.reconfigureOnLoad(roundsKept);
 }
 
 bool CGameHandler::bulkSplitStack(SlotID slotSrc, ObjectInstanceID srcOwner, si32 howMany)
@@ -1715,7 +2043,7 @@ bool CGameHandler::bulkSplitStack(SlotID slotSrc, ObjectInstanceID srcOwner, si3
 	if(!slotSrc.validSlot() && complain(complainInvalidSlot))
 		return false;
 
-	const auto * army = dynamic_cast<const CArmedInstance*>(gameInfo().getObjInstance(srcOwner));
+	const auto * army = getArmyOrThrow(srcOwner, "bulkSplitStack");
 	const CCreatureSet & creatureSet = *army;
 
 	if((!vstd::contains(creatureSet.stacks, slotSrc) && complain(complainNoCreatures))
@@ -1759,7 +2087,7 @@ bool CGameHandler::bulkMergeStacks(SlotID slotSrc, ObjectInstanceID srcOwner)
 	if(!slotSrc.validSlot() && complain(complainInvalidSlot))
 		return false;
 
-	const auto * army = dynamic_cast<const CArmedInstance*>(gameInfo().getObjInstance(srcOwner));
+	const auto * army = getArmyOrThrow(srcOwner, "bulkMergeStacks");
 	const CCreatureSet & creatureSet = *army;
 
 	if(!vstd::contains(creatureSet.stacks, slotSrc) && complain(complainNoCreatures))
@@ -1801,14 +2129,20 @@ bool CGameHandler::bulkMoveArmy(ObjectInstanceID srcArmy, ObjectInstanceID destA
 	if(!srcSlot.validSlot() && complain(complainInvalidSlot))
 		return false;
 
-	if(!isAllowedExchange(srcArmy, destArmy))
-		COMPLAIN_RET("That heroes cannot make any exchange!");
-
-	const auto * armySrc = dynamic_cast<const CArmedInstance*>(gameInfo().getObjInstance(srcArmy));
+	const auto * armySrc = getArmyOrThrow(srcArmy, "bulkMoveArmy");
 	const auto * armyDest = dynamic_cast<const CArmedInstance*>(gameInfo().getObjInstance(destArmy));
+
+	if(!armyDest)
+		COMPLAIN_RET("Object has no army!");
+
+	if(armySrc == armyDest)
+		COMPLAIN_RET("Cannot move army into itself!");
 
 	if(!vstd::contains(armySrc->stacks, srcSlot) && complain(complainNoCreatures))
 		return false;
+
+	if(armySrc->isLocked())
+		COMPLAIN_RET(complainNotRemovable);
 
 	auto freeSlots = armyDest->getFreeSlots();
 	bool allTroopsMoved = true;
@@ -1842,7 +2176,7 @@ bool CGameHandler::bulkMoveArmy(ObjectInstanceID srcArmy, ObjectInstanceID destA
 	}
 
 	// all troops were moved, but we can't leave source hero without troops - undo movement of 1 unit from srcSlot
-	if (allTroopsMoved)
+	if (allTroopsMoved && armySrc->needsLastStack())
 	{
 		if (armySrc->getStack(srcSlot).getCount() == 1)
 		{
@@ -1872,7 +2206,7 @@ bool CGameHandler::bulkSplitAndRebalanceStack(SlotID slotSrc, ObjectInstanceID s
 	if(!slotSrc.validSlot() && complain(complainInvalidSlot))
 		return false;
 
-	const auto * army = dynamic_cast<const CArmedInstance*>(gameInfo().getObjInstance(srcOwner));
+	const auto * army = getArmyOrThrow(srcOwner, "bulkSplitAndRebalanceStack");
 	const CCreatureSet & creatureSet = *army;
 
 	if(!vstd::contains(creatureSet.stacks, slotSrc) && complain(complainNoCreatures))
@@ -1946,7 +2280,8 @@ bool CGameHandler::bulkSplitAndRebalanceStack(SlotID slotSrc, ObjectInstanceID s
 		rs.srcSlot = slotSrc;
 		rs.dstSlot = slot;
 		rs.count = vstd::divideAndCeil(unitsToMove, slotsLeft);
-		bulkSRS.moves.push_back(rs);
+		if (rs.count > 0)
+			bulkSRS.moves.push_back(rs);
 
 		unitsToMove -= rs.count;
 		slotsLeft -= 1;
@@ -1958,14 +2293,22 @@ bool CGameHandler::bulkSplitAndRebalanceStack(SlotID slotSrc, ObjectInstanceID s
 
 bool CGameHandler::arrangeStacks(ObjectInstanceID id1, ObjectInstanceID id2, ui8 what, SlotID p1, SlotID p2, si32 val, PlayerColor player)
 {
-	const auto * s1 = dynamic_cast<const CArmedInstance *>(gameInfo().getObj(id1));
-	const auto * s2 = dynamic_cast<const CArmedInstance *>(gameInfo().getObj(id2));
+	const auto * s1 = dynamic_cast<const CArmedInstance *>(gameInfo().tryGetObj(id1));
+	const auto * s2 = dynamic_cast<const CArmedInstance *>(gameInfo().tryGetObj(id2));
 
 	if (s1 == nullptr || s2 == nullptr)
 	{
 		complain("Cannot exchange stacks between non-existing objects!!\n");
 		return false;
 	}
+
+	const auto takingTroopsComplaint = [&]()
+	{
+		return boost::str(boost::format("Player %s can't take troops from another player! Armies: %s (owner %d, slot %d) and %s (owner %d, slot %d)")
+			% player.toString()
+			% s1->describeArmy() % s1->tempOwner.getNum() % p1.getNum()
+			% s2->describeArmy() % s2->tempOwner.getNum() % p2.getNum());
+	};
 
 	const CCreatureSet & S1 = *s1;
 	const CCreatureSet & S2 = *s2;
@@ -1978,58 +2321,42 @@ bool CGameHandler::arrangeStacks(ObjectInstanceID id1, ObjectInstanceID id2, ui8
 		return false;
 	}
 
-	if (!isAllowedExchange(id1,id2))
-	{
-		complain("Cannot exchange stacks between these two objects!\n");
-		return false;
-	}
+	if (sl1.army == sl2.army && sl1.slot == sl2.slot)
+		COMPLAIN_RET("Cannot arrange stacks - slots are the same!");
 
 	// We can always put stacks into locked garrison, but not take them out of it
 	auto notRemovable = [&](const CArmedInstance * army)
 	{
-		if (id1 != id2) // Stack arrangement inside locked garrison is allowed
+		// Stack arrangement inside locked garrison is allowed
+		if (id1 != id2 && army->isLocked())
 		{
-			const auto * g = dynamic_cast<const CGGarrison *>(army);
-			if (g && !g->removableUnits)
-			{
-				complain("Stacks in this garrison are not removable!\n");
-				return true;
-			}
+			complain(complainNotRemovable);
+			return true;
 		}
 		return false;
 	};
 
 	if (what==1) //swap
 	{
-		if (((s1->tempOwner != player && s1->tempOwner != PlayerColor::UNFLAGGABLE) && s1->getStackCount(p1))
-		  || ((s2->tempOwner != player && s2->tempOwner != PlayerColor::UNFLAGGABLE) && s2->getStackCount(p2)))
+		if ((!canTakeTroopsFrom(player, s1) && s1->getStackCount(p1))
+		  || (!canTakeTroopsFrom(player, s2) && s2->getStackCount(p2)))
 		{
-			complain("Can't take troops from another player!");
+			complain(takingTroopsComplaint());
 			return false;
 		}
 
-		if (sl1.army == sl2.army && sl1.slot == sl2.slot)
-		{
-			complain("Cannot swap stacks - slots are the same!");
-			return false;
-		}
+		if (s1->slotEmpty(p1) && s2->slotEmpty(p2))
+			COMPLAIN_RET("Cannot swap stacks - both slots are empty!");
 
-		if (!s1->slotEmpty(p1) && !s2->slotEmpty(p2))
-		{
-			if (notRemovable(s1) || notRemovable(s2))
-				return false;
-		}
-		if (s1->slotEmpty(p1) && notRemovable(s2))
-			return false;
-		else if (s2->slotEmpty(p2) && notRemovable(s1))
+		if ((!s1->slotEmpty(p1) && notRemovable(s1)) || (!s2->slotEmpty(p2) && notRemovable(s2)))
 			return false;
 
-		swapStacks(sl1, sl2);
+		return swapStacks(sl1, sl2);
 	}
 	else if (what==2)//merge
 	{
 		if ((s1->getCreature(p1) != s2->getCreature(p2) && complain("Cannot merge different creatures stacks!"))
-		|| (((s1->tempOwner != player && s1->tempOwner != PlayerColor::UNFLAGGABLE) && s2->getStackCount(p2)) && complain("Can't take troops from another player!")))
+		|| (!canTakeTroopsFrom(player, s1) && complain(takingTroopsComplaint())))
 			return false;
 
 		if (s1->slotEmpty(p1) || s2->slotEmpty(p2))
@@ -2040,17 +2367,17 @@ bool CGameHandler::arrangeStacks(ObjectInstanceID id1, ObjectInstanceID id2, ui8
 		else if (notRemovable(s1))
 			return false;
 
-		moveStack(sl1, sl2);
+		return moveStack(sl1, sl2);
 	}
 	else if (what==3) //split
 	{
 		const int countToMove = val - s2->getStackCount(p2);
 		const int countLeftOnSrc = s1->getStackCount(p1) - countToMove;
 
-		if (  (s1->tempOwner != player && countLeftOnSrc < s1->getStackCount(p1))
-			|| (s2->tempOwner != player && val < s2->getStackCount(p2)))
+		if (  (!canTakeTroopsFrom(player, s1) && countLeftOnSrc < s1->getStackCount(p1))
+			|| (!canTakeTroopsFrom(player, s2) && val < s2->getStackCount(p2)))
 		{
-			complain("Can't move troops of another player!");
+			complain(takingTroopsComplaint());
 			return false;
 		}
 
@@ -2072,20 +2399,17 @@ bool CGameHandler::arrangeStacks(ObjectInstanceID id1, ObjectInstanceID id2, ui8
 				return false;
 			}
 
-			if (notRemovable(s1))
-			{
-				if (s1->getStackCount(p1) > countLeftOnSrc)
-					return false;
-			}
-			else if (notRemovable(s2))
-			{
-				if (s2->getStackCount(p1) < countLeftOnSrc)
-					return false;
-			}
+			if (countToMove > 0 && notRemovable(s1))
+				return false;
+			if (countToMove < 0 && notRemovable(s2))
+				return false;
 
-			moveStack(sl1, sl2, countToMove);
-			//S2.slots[p2]->count = val;
-			//S1.slots[p1]->count = total - val;
+			// negative countToMove means creatures flow from dest to source - swap direction
+			// so RebalanceStacks always carries a positive count (and never the magic value -1)
+			if (countToMove > 0)
+				return moveStack(sl1, sl2, countToMove);
+			if (countToMove < 0)
+				return moveStack(sl2, sl1, -countToMove);
 		}
 		else //split one stack to the two
 		{
@@ -2098,9 +2422,12 @@ bool CGameHandler::arrangeStacks(ObjectInstanceID id1, ObjectInstanceID id2, ui8
 			if (notRemovable(s1))
 				return false;
 
-			moveStack(sl1, sl2, val);
+			return moveStack(sl1, sl2, val);
 		}
-
+	}
+	else
+	{
+		COMPLAIN_RET("Unknown stack arrangement mode " + std::to_string(what));
 	}
 	return true;
 }
@@ -2118,14 +2445,24 @@ bool CGameHandler::hasBothPlayersAtSameConnection(PlayerColor left, PlayerColor 
 bool CGameHandler::disbandCreature(ObjectInstanceID id, SlotID pos)
 {
 	const auto * s1 = dynamic_cast<const CArmedInstance *>(gameInfo().getObjInstance(id));
+	if (!s1)
+		COMPLAIN_RET("Object has no army!");
+
 	if (!vstd::contains(s1->stacks,pos))
 	{
 		complain("Illegal call to disbandCreature - no such stack in army!");
 		return false;
 	}
 
-	eraseStack(StackLocation(s1->id, pos));
-	return true;
+	if (s1->isLocked())
+		COMPLAIN_RET(complainNotRemovable);
+
+	return eraseStack(StackLocation(s1->id, pos));
+}
+
+void CGameHandler::buildStructureForced(ObjectInstanceID townID, BuildingID building)
+{
+	buildStructure(townID, building, true);
 }
 
 bool CGameHandler::buildStructure(ObjectInstanceID tid, BuildingID requestedID, bool force)
@@ -2136,7 +2473,7 @@ bool CGameHandler::buildStructure(ObjectInstanceID tid, BuildingID requestedID, 
 	if(!t->getTown()->buildings.count(requestedID))
 		COMPLAIN_RETF("Town of faction %s does not have info about building ID=%s!", t->getFaction()->getNameTranslated() % requestedID);
 	if(t->hasBuilt(requestedID))
-		COMPLAIN_RETF("Building %s is already built in %s", t->getTown()->buildings.at(requestedID)->getNameTranslated() % t->getNameTranslated());
+		COMPLAIN_RETF("Building %s is already built in %s", t->getTown()->buildings.at(requestedID)->getNameTranslated() % t->getNameTextID());
 
 	const auto & requestedBuilding = t->getTown()->buildings.at(requestedID);
 
@@ -2163,6 +2500,8 @@ bool CGameHandler::buildStructure(ObjectInstanceID tid, BuildingID requestedID, 
 			{
 				if(!t->getVisitingHero() || !t->getVisitingHero()->hasArt(ArtifactID::GRAIL))
 					COMPLAIN_RET("Cannot build this without grail!")
+				else if(!gameState().isGrailAllowed(t))
+					COMPLAIN_RET("Grail can not be built in this town!")
 				else
 					removeArtifact(ArtifactLocation(t->getVisitingHero()->id, t->getVisitingHero()->getArtPos(ArtifactID::GRAIL, false)));
 			}
@@ -2285,7 +2624,9 @@ bool CGameHandler::buildStructure(ObjectInstanceID tid, BuildingID requestedID, 
 	};
 
 	// now when everything is built - reveal tiles for lookout tower
-	changeFogOfWar(t->getSightCenter(), t->getSightRadius(), t->getOwner(), ETileVisibility::REVEALED);
+	// town may be neutral if building was built by a town event that affects neutral towns
+	if(t->getOwner().isValidPlayer())
+		changeFogOfWar(t->getSightCenter(), t->getSightRadius(), t->getOwner(), ETileVisibility::REVEALED);
 
 	if (!force)
 	{
@@ -2304,12 +2645,24 @@ bool CGameHandler::buildStructure(ObjectInstanceID tid, BuildingID requestedID, 
 	return true;
 }
 
-bool CGameHandler::visitTownBuilding(ObjectInstanceID tid, BuildingID bid)
+bool CGameHandler::visitTownBuilding(ObjectInstanceID tid, BuildingID bid, PlayerColor player)
 {
 	const CGTownInstance * t = gameInfo().getTown(tid);
 
+	if(!t)
+	{
+		complain("Town not found!");
+		return false;
+	}
+
 	if(!t->hasBuilt(bid))
 		return false;
+
+	if(!t->canBeVisitedBy(player, bid))
+	{
+		complain("Can't visit building in town of another player!");
+		return false;
+	}
 
 	auto subID = t->getTown()->buildings.at(bid)->subId;
 
@@ -2329,8 +2682,8 @@ bool CGameHandler::visitTownBuilding(ObjectInstanceID tid, BuildingID bid)
 		std::vector<const CGHeroInstance*> visitors;
 		buildingsToVisit.push_back(bid);
 		visitors.push_back(t->getVisitingHero());
-		auto visitQuery = std::make_shared<TownBuildingVisitQuery>(this, t, visitors, buildingsToVisit);
-		queries->addQuery(visitQuery);
+		auto visitActivity = std::make_shared<TownBuildingVisitActivity>(this, t, visitors, buildingsToVisit);
+		activities->addActivity(visitActivity);
 		return true;
 	}
 
@@ -2364,18 +2717,19 @@ bool CGameHandler::spellResearch(ObjectInstanceID tid, SpellID spellAtSlot, bool
 	for(int i = 0; i < t->spells.size(); i++)
 		if(vstd::find_pos(t->spells[i], spellAtSlot) != -1)
 			level = i;
-	
+
 	if(level == -1 && complain("Spell for replacement not found!"))
 		return false;
 
 	auto spells = t->spells.at(level);
-	
+
 	bool researchLimitExceeded = t->spellResearchCounterDay >= gameInfo().getSettings().getValue(EGameSettings::TOWNS_SPELL_RESEARCH_PER_DAY).Vector()[level].Float();
 	if(researchLimitExceeded && complain("Already researched today!"))
 		return false;
 
 	ResourceSet costBase;
-	costBase.resolveFromJson(gameInfo().getSettings().getValue(EGameSettings::TOWNS_SPELL_RESEARCH_COST).Vector()[level]);
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	costBase.resolveFromJson(gameInfo().getSettings().getValue(EGameSettings::TOWNS_SPELL_RESEARCH_COST).Vector()[level], resolver);
 	double pastResearchesCostMultiplier = gameInfo().getSettings().getValue(EGameSettings::TOWNS_SPELL_RESEARCH_COST_MULTIPLIER_PER_RESEARCH).Vector()[level].Float();
 	double pastRerollsCostMultiplier = gameInfo().getSettings().getValue(EGameSettings::TOWNS_SPELL_RESEARCH_COST_MULTIPLIER_PER_REROLL).Vector()[level].Float();
 	double pastResearchesCurrentMultiplier = std::pow(pastResearchesCostMultiplier, t->spellResearchAcceptedCounter);
@@ -2407,13 +2761,10 @@ bool CGameHandler::spellResearch(ObjectInstanceID tid, SpellID spellAtSlot, bool
 
 bool CGameHandler::recruitCreatures(ObjectInstanceID objid, ObjectInstanceID dstid, CreatureID crid, int32_t cram, int32_t fromLvl, PlayerColor player)
 {
-	const auto * dwelling = dynamic_cast<const CGDwelling *>(gameInfo().getObj(objid));
-	const auto * town = dynamic_cast<const CGTownInstance *>(gameInfo().getObj(objid));
-	const auto * army = dynamic_cast<const CArmedInstance *>(gameInfo().getObj(dstid));
-	const auto * hero = dynamic_cast<const CGHeroInstance *>(gameInfo().getObj(dstid));
-	const auto * c = crid.toCreature();
-
-	const bool warMachine = c->warMachine != ArtifactID::NONE;
+	const auto * dwelling = dynamic_cast<const CGDwelling *>(gameInfo().tryGetObj(objid));
+	const auto * town = dynamic_cast<const CGTownInstance *>(gameInfo().tryGetObj(objid));
+	const auto * army = dynamic_cast<const CArmedInstance *>(gameInfo().tryGetObj(dstid));
+	const auto * hero = dynamic_cast<const CGHeroInstance *>(gameInfo().tryGetObj(dstid));
 
 	//TODO: check if hero is actually visiting object
 
@@ -2452,10 +2803,23 @@ bool CGameHandler::recruitCreatures(ObjectInstanceID objid, ObjectInstanceID dst
 			break;
 		}
 	}
+
+	COMPLAIN_RET_FALSE_IF(!found, "Cannot recruit: no such creatures!");
+
+	const auto * c = crid.toCreature();
+	const bool warMachine = c->warMachine != ArtifactID::NONE;
+
+	if (warMachine)
+	{
+		COMPLAIN_RET_FALSE_IF(!hero, "Only hero can buy war machines");
+		COMPLAIN_RET_FALSE_IF(!hero->canRecruitWarMachine(c->warMachine), "Hero can not recruit this war machine!");
+		// hero can only carry a single war machine of each type
+		vstd::amin(cram, 1);
+	}
+
 	SlotID slot = army->getSlotFor(crid);
 
-	if((!found && complain("Cannot recruit: no such creatures!"))
-		|| (cram > LIBRARY->creh->objects.at(crid)->maxAmount(gameInfo().getPlayerState(army->tempOwner)->resources) && complain("Cannot recruit: lack of resources!"))
+	if((cram > c->maxAmount(gameInfo().getPlayerState(army->tempOwner)->resources) && complain("Cannot recruit: lack of resources!"))
 		|| (cram <= 0 && complain("Cannot recruit: cram <= 0!"))
 		|| (!slot.validSlot() && !warMachine && complain("Cannot recruit: no available slot!")))
 	{
@@ -2474,37 +2838,17 @@ bool CGameHandler::recruitCreatures(ObjectInstanceID objid, ObjectInstanceID dst
 	sendAndApply(sac);
 
 	if (warMachine)
-	{
-		ArtifactID artId = c->warMachine;
-		const CArtifact * art = artId.toArtifact();
+		return giveHeroWarMachine(hero, c->warMachine);
 
-		COMPLAIN_RET_FALSE_IF(!hero, "Only hero can buy war machines");
-		COMPLAIN_RET_FALSE_IF(artId == ArtifactID::CATAPULT, "Catapult cannot be recruited!");
-		COMPLAIN_RET_FALSE_IF(nullptr == art, "Invalid war machine artifact");
-		COMPLAIN_RET_FALSE_IF(hero->hasArt(artId),"Hero already has this machine!");
-
-		bool hasFreeSlot = false;
-		for(auto possibleSlot : art->getPossibleSlots().at(ArtBearer::HERO))
-			if (hero->getArt(possibleSlot) == nullptr)
-				hasFreeSlot = true;
-
-		if (!hasFreeSlot)
-		{
-			auto possibleSlot = art->getPossibleSlots().at(ArtBearer::HERO).front();
-			removeArtifact(ArtifactLocation(hero->id, possibleSlot));
-		}
-		return giveHeroNewArtifact(hero, artId, ArtifactPosition::FIRST_AVAILABLE);
-	}
-	else
-	{
-		addToSlot(StackLocation(army->id, slot), c, cram);
-	}
-	return true;
+	return addToSlot(StackLocation(army->id, slot), c, cram);
 }
 
 bool CGameHandler::upgradeCreature(ObjectInstanceID objid, SlotID pos, CreatureID upgID)
 {
 	const auto * obj = dynamic_cast<const CArmedInstance *>(gameInfo().getObjInstance(objid));
+	if (!obj)
+		COMPLAIN_RET("Object has no army!");
+
 	if (!obj->hasStackAtSlot(pos))
 	{
 		COMPLAIN_RET("Cannot upgrade, no stack at slot " + std::to_string(pos));
@@ -2515,11 +2859,9 @@ bool CGameHandler::upgradeCreature(ObjectInstanceID objid, SlotID pos, CreatureI
 	const PlayerState *p = gameInfo().getPlayerState(player);
 	int crQuantity = obj->stacks.at(pos)->getCount();
 
-	//check if upgrade is possible
-	if (!upgradeInfo.hasUpgrades() && complain("That upgrade is not possible!"))
-	{
-		return false;
-	}
+	if (!vstd::contains(upgradeInfo.getAvailableUpgrades(), upgID))
+		COMPLAIN_RET("That upgrade is not possible!");
+
 	TResources totalCost = upgradeInfo.getUpgradeCostsFor(upgID) * crQuantity;
 
 	//check if player has enough resources
@@ -2530,17 +2872,18 @@ bool CGameHandler::upgradeCreature(ObjectInstanceID objid, SlotID pos, CreatureI
 	giveResources(player, -totalCost);
 	statistics->getPlayerAccumulator(player).spentResourcesForArmy += totalCost;
 
-	//upgrade creature
-	changeStackType(StackLocation(obj->id, pos), upgID.toCreature());
-	return true;
+	return changeStackType(StackLocation(obj->id, pos), upgID.toCreature());
 }
 
 bool CGameHandler::changeStackType(const StackLocation &sl, const CCreature *c)
 {
-	const auto * obj = dynamic_cast<const CArmedInstance *>(gameInfo().getObjInstance(sl.army));
+	const auto * obj = getArmyOrThrow(sl.army, "changeStackType");
 
 	if (!obj->hasStackAtSlot(sl.slot))
-		COMPLAIN_RET("Cannot find a stack to change type");
+		throw std::runtime_error("changeStackType: " + obj->describeArmy() + " has no stack at slot " + std::to_string(sl.slot.getNum()));
+
+	if (!c)
+		throw std::runtime_error("changeStackType: no creature to change stack of " + obj->describeArmy() + " into");
 
 	SetStackType sst;
 	sst.army = obj->id;
@@ -2571,8 +2914,7 @@ void CGameHandler::moveArmy(const CArmedInstance *src, const CArmedInstance *dst
 			}
 			else
 			{
-				complain("Unexpected failure during an attempt to move army from " + src->nodeName() + " to " + dst->nodeName() + "!");
-				return;
+				throw std::runtime_error("moveArmy: no free slot to move army from " + src->describeArmy() + " to " + dst->describeArmy());
 			}
 		}
 		else
@@ -2645,10 +2987,6 @@ bool CGameHandler::moveArtifact(const PlayerColor & player, const ArtifactLocati
 	assert(srcArtSet);
 	assert(dstArtSet);
 
-	// Make sure exchange is even possible between the two heroes.
-	if(!isAllowedExchange(src.artHolder, dst.artHolder))
-		COMPLAIN_RET("That heroes cannot make any exchange!");
-
 	COMPLAIN_RET_FALSE_IF(!ArtifactUtils::checkIfSlotValid(*srcArtSet, src.slot), "moveArtifact: wrong artifact source slot");
 	const auto * srcArtifact = srcArtSet->getArt(src.slot);
 	auto dstSlot = dst.slot;
@@ -2687,11 +3025,11 @@ bool CGameHandler::moveArtifact(const PlayerColor & player, const ArtifactLocati
 
 	if(src.slot == dstSlot && src.artHolder == dst.artHolder)
 		COMPLAIN_RET("Won't move artifact: Dest same as source!");
-	
+
 	BulkMoveArtifacts ma(player, src.artHolder, dst.artHolder, false);
 	ma.srcCreature = src.creature;
 	ma.dstCreature = dst.creature;
-	
+
 	// Check if dst slot is occupied
 	if(!isDstSlotBackpack && isDstSlotOccupied)
 	{
@@ -2713,10 +3051,6 @@ bool CGameHandler::moveArtifact(const PlayerColor & player, const ArtifactLocati
 
 bool CGameHandler::bulkMoveArtifacts(const PlayerColor & player, ObjectInstanceID srcId, ObjectInstanceID dstId, bool swap, bool equipped, bool backpack)
 {
-	// Make sure exchange is even possible between the two heroes.
-	if(!isAllowedExchange(srcId, dstId))
-		COMPLAIN_RET("That heroes cannot make any exchange!");
-
 	const auto * psrcSet = gameState().getArtSet(srcId);
 	const auto * pdstSet = gameState().getArtSet(dstId);
 	if((!psrcSet) || (!pdstSet))
@@ -2890,19 +3224,19 @@ bool CGameHandler::manageBackpackArtifacts(const PlayerColor & player, const Obj
 		makeSortBackpackRequest([](const ArtSlotInfo & inf) -> int32_t
 			{
 				auto possibleSlots = inf.getArt()->getType()->getPossibleSlots();
-				if (possibleSlots.find(ArtBearer::CREATURE) != possibleSlots.end() && !possibleSlots.at(ArtBearer::CREATURE).empty()) 
+				if (possibleSlots.find(ArtBearer::CREATURE) != possibleSlots.end() && !possibleSlots.at(ArtBearer::CREATURE).empty())
 				{
 					return -2;
 				}
-				else if (possibleSlots.find(ArtBearer::COMMANDER) != possibleSlots.end() && !possibleSlots.at(ArtBearer::COMMANDER).empty()) 
+				else if (possibleSlots.find(ArtBearer::COMMANDER) != possibleSlots.end() && !possibleSlots.at(ArtBearer::COMMANDER).empty())
 				{
 					return -1;
 				}
-				else if (possibleSlots.find(ArtBearer::HERO) != possibleSlots.end() && !possibleSlots.at(ArtBearer::HERO).empty()) 
+				else if (possibleSlots.find(ArtBearer::HERO) != possibleSlots.end() && !possibleSlots.at(ArtBearer::HERO).empty())
 				{
 					return inf.getArt()->getType()->getPossibleSlots().at(ArtBearer::HERO).front().num;
 				}
-				else 
+				else
 				{
 					// for grail
 					return -3;
@@ -2958,7 +3292,7 @@ bool CGameHandler::switchArtifactsCostume(const PlayerColor & player, const Obje
 {
 	const auto * artSet = gameState().getArtSet(heroID);
 	COMPLAIN_RET_FALSE_IF(artSet == nullptr, "switchArtifactsCostume: wrong hero's ID");
-	const auto * playerState = gameInfo().getPlayerState(player);
+	const auto * playerState = gameInfo().tryGetPlayerState(player);
 	COMPLAIN_RET_FALSE_IF(playerState == nullptr, "switchArtifactsCostume: wrong player");
 
 	if(auto costume = playerState->costumesArtifacts.find(costumeIdx); costume != playerState->costumesArtifacts.end())
@@ -2978,7 +3312,7 @@ bool CGameHandler::switchArtifactsCostume(const PlayerColor & player, const Obje
 					artFittingSet.removeArtifact(slot);
 				}
 		}
-		
+
 		// Second, find the necessary artifacts for the costume
 		for(const auto & artPos : costumeArtMap)
 		{
@@ -2998,7 +3332,7 @@ bool CGameHandler::switchArtifactsCostume(const PlayerColor & player, const Obje
 				bma.artsPack0.emplace_back(slot, ArtifactPosition::BACKPACK_START);
 				estimateBackpackSize++;
 			}
-		
+
 		const auto backpackCap = gameInfo().getSettings().getInteger(EGameSettings::HEROES_BACKPACK_CAP);
 		if((backpackCap < 0 || estimateBackpackSize <= backpackCap) && !bma.artsPack0.empty())
 			sendAndApply(bma);
@@ -3028,7 +3362,7 @@ bool CGameHandler::assembleArtifacts(ObjectInstanceID heroID, ArtifactPosition a
 		const CArtifact * combinedArt = assembleTo.toArtifact();
 		if(!combinedArt->isCombined())
 			COMPLAIN_RET("assembleArtifacts: Artifact being attempted to assemble is not a combined artifacts!");
-		if(!vstd::contains(ArtifactUtils::assemblyPossibilities(hero, destArtifact->getTypeId()), combinedArt))
+		if(!vstd::contains(ArtifactUtils::assemblyPossibilities(gameInfo().getSettings(), hero, destArtifact->getTypeId()), combinedArt))
 		{
 			COMPLAIN_RET("assembleArtifacts: It's impossible to assemble requested artifact!");
 		}
@@ -3037,7 +3371,7 @@ bool CGameHandler::assembleArtifacts(ObjectInstanceID heroID, ArtifactPosition a
 		{
 			COMPLAIN_RET("assembleArtifacts: It's impossible to give the artholder requested artifact!");
 		}
-		
+
 		if(ArtifactUtils::checkSpellbookIsNeeded(hero, assembleTo, artifactSlot))
 			giveHeroNewArtifact(hero, ArtifactID::SPELLBOOK, ArtifactPosition::SPELLBOOK);
 
@@ -3054,6 +3388,9 @@ bool CGameHandler::assembleArtifacts(ObjectInstanceID heroID, ArtifactPosition a
 		if(!destArtifact->hasParts())
 			COMPLAIN_RET("assembleArtifacts: Artifact being attempted to disassemble is fused combined artifact!");
 
+		if(ArtifactUtils::isCombinationDisabled(gameInfo().getSettings(), destArtifact->getTypeId()))
+			COMPLAIN_RET("assembleArtifacts: Artifact being attempted to disassemble can not be assembled back on this map!");
+
 		if(ArtifactUtils::isSlotBackpack(artifactSlot)
 			&& !ArtifactUtils::isBackpackFreeSlots(hero, destArtifact->getType()->getConstituents().size() - 1))
 			COMPLAIN_RET("assembleArtifacts: Artifact being attempted to disassemble but backpack is full!");
@@ -3062,8 +3399,6 @@ bool CGameHandler::assembleArtifacts(ObjectInstanceID heroID, ArtifactPosition a
 		da.al = dstLoc;
 		sendAndApply(da);
 	}
-
-	checkVictoryLossConditionsForPlayer(hero->getOwner());
 
 	return true;
 }
@@ -3097,6 +3432,7 @@ bool CGameHandler::buyArtifact(ObjectInstanceID hid, ArtifactID aid)
 		if ((!town->hasBuilt(BuildingID::MAGES_GUILD_1) && complain("Cannot buy a spellbook, no mage guild in the town!"))
 			|| (gameInfo().getResource(hero->getOwner(), EGameResID::GOLD) < GameConstants::SPELLBOOK_GOLD_COST && complain("Cannot buy a spellbook, not enough gold!"))
 		    || (hero->getArt(ArtifactPosition::SPELLBOOK) && complain("Cannot buy a spellbook, hero already has a one!"))
+		    || (hero->isCampaignYog() && complain("Cannot buy a spellbook, Yog has given up magic!"))
 		   )
 			return false;
 
@@ -3111,29 +3447,28 @@ bool CGameHandler::buyArtifact(ObjectInstanceID hid, ArtifactID aid)
 		const CArtifact * art = aid.toArtifact();
 		COMPLAIN_RET_FALSE_IF(nullptr == art, "Invalid artifact index to buy");
 		COMPLAIN_RET_FALSE_IF(art->getWarMachine() == CreatureID::NONE, "War machine artifact required");
-		COMPLAIN_RET_FALSE_IF(hero->hasArt(aid),"Hero already has this machine!");
+		COMPLAIN_RET_FALSE_IF(!hero->canRecruitWarMachine(aid), "Hero can not buy this war machine!");
 		const int price = art->getPrice();
 		COMPLAIN_RET_FALSE_IF(gameInfo().getPlayerState(hero->getOwner())->resources[EGameResID::GOLD] < price, "Not enough gold!");
 
 		if(town->isWarMachineAvailable(aid))
 		{
-			bool hasFreeSlot = false;
-			for(auto slot : art->getPossibleSlots().at(ArtBearer::HERO))
-				if (hero->getArt(slot) == nullptr)
-					hasFreeSlot = true;
-
-			if (!hasFreeSlot)
-			{
-				auto slot = art->getPossibleSlots().at(ArtBearer::HERO).front();
-				removeArtifact(ArtifactLocation(hero->id, slot));
-			}
-
 			giveResource(hero->getOwner(),EGameResID::GOLD,-price);
-			return giveHeroNewArtifact(hero, aid, ArtifactPosition::FIRST_AVAILABLE);
+			return giveHeroWarMachine(hero, aid);
 		}
 		else
 			COMPLAIN_RET("This machine is unavailable here!");
 	}
+}
+
+bool CGameHandler::giveHeroWarMachine(const CGHeroInstance * hero, const ArtifactID & warMachine)
+{
+	const ArtifactPosition slot = hero->getWarMachineSlot(warMachine);
+
+	if (hero->getArt(slot))
+		removeArtifact(ArtifactLocation(hero->id, slot));
+
+	return giveHeroNewArtifact(hero, warMachine, slot);
 }
 
 bool CGameHandler::buyArtifact(const IMarket *m, const CGHeroInstance *h, GameResID rid, ArtifactID aid)
@@ -3150,6 +3485,9 @@ bool CGameHandler::buyArtifact(const IMarket *m, const CGHeroInstance *h, GameRe
 
 	if (gameInfo().getResource(h->tempOwner, rid) < b1)
 		COMPLAIN_RET("You can't afford to buy this artifact!");
+
+	if(!aid.toArtifact()->canBePutAt(h))
+		COMPLAIN_RET("Hero has no slot for this artifact!");
 
 	giveResource(h->tempOwner, rid, -b1);
 
@@ -3232,6 +3570,10 @@ bool CGameHandler::buySecSkill(const IMarket *m, const CGHeroInstance *h, Second
 
 bool CGameHandler::tradeResources(const IMarket *market, ui32 amountToSell, PlayerColor player, GameResID toSell, GameResID toBuy)
 {
+	const auto & tradeableResources = market->availableItemsIds(EMarketMode::RESOURCE_RESOURCE);
+	if(!vstd::contains(tradeableResources, TradeItemBuy(toSell)) || !vstd::contains(tradeableResources, TradeItemBuy(toBuy)))
+		COMPLAIN_RET("Market does not trade this resource!");
+
 	TResourceCap haveToSell = gameInfo().getPlayerState(player)->resources[toSell];
 
 	vstd::amin(amountToSell, haveToSell); //can't trade more resources than have
@@ -3262,9 +3604,13 @@ bool CGameHandler::sellCreatures(ui32 count, const IMarket *market, const CGHero
 	if (!vstd::contains(hero->Slots(), slot))
 		COMPLAIN_RET("Hero doesn't have any creature in that slot!");
 
+	if (!vstd::contains(market->availableItemsIds(EMarketMode::CREATURE_RESOURCE), TradeItemBuy(resourceID)))
+		COMPLAIN_RET("Market does not trade this resource!");
+
 	const CStackInstance &s = hero->getStack(slot);
 
-	if (s.getCount() < static_cast<TQuantity>(count) //can't sell more creatures than have
+	if (count == 0
+		|| static_cast<ui32>(s.getCount()) < count //can't sell more creatures than have
 		|| (hero->stacksCount() == 1 && hero->needsLastStack() && s.getCount() == count)) //can't sell last stack
 	{
 		COMPLAIN_RET("Not enough creatures in army!");
@@ -3275,11 +3621,8 @@ bool CGameHandler::sellCreatures(ui32 count, const IMarket *market, const CGHero
 	market->getOffer(s.getId(), resourceID, b1, b2, EMarketMode::CREATURE_RESOURCE);
 	int units = count / b1; //how many base quantities we trade
 
-	if (count%b1) //all offered units of resource should be used, if not -> somewhere in calculations must be an error
-	{
-		//TODO: complain?
-		assert(0);
-	}
+	if (count % b1 != 0) //all offered units should be used
+		COMPLAIN_RET("Invalid deal, not all offered units were used.");
 
 	changeStackCount(StackLocation(hero->id, slot), -static_cast<int>(count), ChangeValueMode::RELATIVE);
 
@@ -3317,7 +3660,9 @@ bool CGameHandler::transformInUndead(const IMarket *market, const CGHeroInstance
 
 bool CGameHandler::sendResources(ui32 val, PlayerColor player, GameResID r1, PlayerColor r2)
 {
-	const PlayerState *p2 = gameInfo().getPlayerState(r2, false);
+	COMPLAIN_RET_FALSE_IF(!vstd::contains(LIBRARY->resourceTypeHandler->getAllObjects(), r1), "No such resource!");
+
+	const PlayerState *p2 = gameInfo().tryGetPlayerState(r2);
 	if (!p2  ||  p2->status != EPlayerStatus::INGAME)
 	{
 		complain("Dest player must be in game!");
@@ -3340,10 +3685,10 @@ void CGameHandler::informPlayerAboutSentResources(PlayerColor player, PlayerColo
 	iw.player = playerReceiver;
 	iw.text = MetaString::createFromTextID("core.genrltxt.358");
 	iw.text.replaceName(player);
-	for(auto it = ResourceSet::nziterator(resources); it.valid(); it++)
+	for(const auto & [resource, amount] : resources)
 	{
-		if(it->resVal > 0)
-			iw.components.emplace_back(ComponentType::RESOURCE, it->resType, it->resVal);
+		if(amount > 0)
+			iw.components.emplace_back(ComponentType::RESOURCE, resource, amount);
 	}
 	sendAndApply(iw);
 }
@@ -3399,30 +3744,51 @@ bool CGameHandler::setTownName(ObjectInstanceID tid, std::string & name)
 	return true;
 }
 
-bool CGameHandler::queryReply(QueryID qid, std::optional<int32_t> answer, PlayerColor player)
+bool CGameHandler::answerQuestion(QuestionID questionID, std::optional<int32_t> answer, PlayerColor player)
 {
-	logGlobal->trace("Player %s attempts answering query %d with answer:", player, qid);
 	if (answer)
-		logGlobal->trace("%d", *answer);
+		logGlobal->trace("Player %s answers activity %d with %d", player, questionID, *answer);
+	else
+		logGlobal->trace("Player %s answers activity %d with no value", player, questionID);
 
-	auto topQuery = queries->topQuery(player);
-
-	COMPLAIN_RET_FALSE_IF(!topQuery, "This player doesn't have any queries!");
-
-	if(topQuery->queryID != qid)
+	// The reply names a question id, not a stack position. The client can not know what the
+	// server pushed since it was asked, so a reply for an activity that is no longer on top
+	// is valid and is stored to be resolved later.
+	switch(activities->submitReply(questionID, player, answer))
 	{
-		auto currentQuery = queries->getQuery(qid);
+		case ReplyOutcome::Accepted:
+			return true;
 
-		if(currentQuery != nullptr && currentQuery->endsByPlayerAnswer())
-			currentQuery->setReply(answer);
+		// Nothing removes a question without its answer, so both mean that the client answered twice
+		case ReplyOutcome::IgnoredAlreadyCompleted:
+			complain(boost::str(boost::format("Player %s replied to question %d that is already resolved") % player.toString() % questionID));
+			return true;
 
-		COMPLAIN_RET("This player top query has different ID!"); //topQuery->queryID != qid
+		case ReplyOutcome::IgnoredAlreadyAnswered:
+			complain(boost::str(boost::format("Player %s replied to question %d more than once") % player.toString() % questionID));
+			return true;
+
+		case ReplyOutcome::RejectedWrongPlayer:
+			logGlobal->warn("Player %s replied to activity %d that does not affect them!\nActivities:\n%s", player, questionID, activities->describeStacks());
+			COMPLAIN_RET("Attempt to answer an activity of another player!");
+
+		case ReplyOutcome::RejectedMissingAnswer:
+			logGlobal->warn("Player %s replied to activity %d without an answer!\nActivities:\n%s", player, questionID, activities->describeStacks());
+			COMPLAIN_RET("This activity needs an answer!");
+
+		case ReplyOutcome::RejectedInvalidAnswer:
+			logGlobal->warn("Player %s replied to activity %d with an answer it was not offered!\nActivities:\n%s", player, questionID, activities->describeStacks());
+			COMPLAIN_RET("This answer was not offered!");
+
+		case ReplyOutcome::RejectedNotAnswerable:
+			logGlobal->warn("Player %s replied to activity %d that cannot be ended by an answer!\nActivities:\n%s", player, questionID, activities->describeStacks());
+			COMPLAIN_RET("This activity cannot be ended by player's answer!");
+
+		case ReplyOutcome::RejectedUnknownActivity:
+		default:
+			logGlobal->error("Player %s replied to unknown activity %d!\nActivities:\n%s", player, questionID, activities->describeStacks());
+			COMPLAIN_RET("Attempt to answer an activity that does not exist!");
 	}
-	COMPLAIN_RET_FALSE_IF(!topQuery->endsByPlayerAnswer(), "This query cannot be ended by player's answer!");
-
-	topQuery->setReply(answer);
-	queries->popQuery(topQuery);
-	return true;
 }
 
 bool CGameHandler::complain(const std::string &problem)
@@ -3438,7 +3804,7 @@ bool CGameHandler::complain(const std::string &problem)
 	return true;
 }
 
-void CGameHandler::showGarrisonDialog(ObjectInstanceID upobj, ObjectInstanceID hid, bool removableUnits, const MetaString & customTitle)
+void CGameHandler::showGarrisonDialog(ObjectInstanceID upobj, ObjectInstanceID hid, const MetaString & customTitle)
 {
 	const auto * upperArmy = dynamic_cast<const CArmedInstance*>(gameInfo().getObj(upobj));
 	const auto * lowerArmy = dynamic_cast<const CArmedInstance*>(gameInfo().getObj(hid));
@@ -3446,172 +3812,142 @@ void CGameHandler::showGarrisonDialog(ObjectInstanceID upobj, ObjectInstanceID h
 	assert(lowerArmy);
 	assert(upperArmy);
 
-	auto garrisonQuery = std::make_shared<CGarrisonDialogQuery>(this, upperArmy, lowerArmy);
-	queries->addQuery(garrisonQuery);
+	// The client shows the window only to the owner of the hero
+	auto garrisonActivity = std::make_shared<GarrisonDialogActivity>(this, lowerArmy->getOwner(), upperArmy, lowerArmy);
+	activities->addActivity(garrisonActivity);
 
 	GarrisonDialog gd;
 	gd.hid = hid;
 	gd.objid = upobj;
-	gd.removableUnits = removableUnits;
 	gd.customTitle = customTitle;
-	gd.queryID = garrisonQuery->queryID;
+	gd.questionID = garrisonActivity->askQuestion();
 	sendAndApply(gd);
 }
 
-void CGameHandler::showObjectWindow(const CGObjectInstance * object, EOpenWindowMode window, const CGHeroInstance * visitor, bool addQuery)
+void CGameHandler::showObjectWindow(const CGObjectInstance * object, EOpenWindowMode window, const CGHeroInstance * visitor, bool addActivity)
 {
 	OpenWindow pack;
 	pack.window = window;
 	pack.object = object->id;
 	pack.visitor = visitor->id;
 
-	if (addQuery)
+	if (addActivity)
 	{
-		auto windowQuery = std::make_shared<OpenWindowQuery>(this, visitor, window);
-		pack.queryID = windowQuery->queryID;
-		queries->addQuery(windowQuery);
+		auto windowActivity = std::make_shared<OpenWindowActivity>(this, visitor, window);
+		pack.questionID = windowActivity->askQuestion();
+		activities->addActivity(windowActivity);
 	}
 	sendAndApply(pack);
 }
 
-bool CGameHandler::isAllowedExchange(ObjectInstanceID id1, ObjectInstanceID id2)
+bool CGameHandler::isInGarrisonDialog(PlayerColor player, ObjectInstanceID army)
 {
+	const auto * exchange = activities->activityAs<GarrisonDialogActivity>(activities->topActivity(player));
+	return exchange && (army == exchange->exchangingArmies.at(0)->id || army == exchange->exchangingArmies.at(1)->id);
+}
+
+bool CGameHandler::canTakeTroopsFrom(PlayerColor player, const CArmedInstance * army)
+{
+	if (!army)
+		return false;
+
+	if (army->tempOwner == player)
+		return true;
+
+	// units left by a reward or a joining monster have no owner and are taken through the garrison window;
+	// armies of other players, allies included, only accept units
+	return army->tempOwner == PlayerColor::UNFLAGGABLE && isInGarrisonDialog(player, army->id);
+}
+
+bool CGameHandler::isAllowedExchange(PlayerColor player, ObjectInstanceID id1, ObjectInstanceID id2)
+{
+	// An exchange window lets everyone in it trade between its two armies, even an ally
+	// whose turn it is not
+	if(isInGarrisonDialog(player, id1) && isInGarrisonDialog(player, id2))
+		return true;
+
+	// Anything else needs no window, but only the acting player may do it
+	if(!vstd::contains(gs->actingPlayers, player))
+		return false;
+
 	if (id1 == id2)
 		return true;
 
-	for(const auto & query : queries->allQueries())
-	{
-		const auto * garrisonQuery = dynamic_cast<const CGarrisonDialogQuery *>(query.get());
-		if(garrisonQuery == nullptr)
-			continue;
+	const CGObjectInstance *o1 = gameInfo().tryGetObj(id1);
+	const CGObjectInstance *o2 = gameInfo().tryGetObj(id2);
+	if (!o1 || !o2)
+		return false;
 
-		const bool matchesForward = garrisonQuery->exchangingArmies[0]->id == id1 && garrisonQuery->exchangingArmies[1]->id == id2;
-		const bool matchesBackward = garrisonQuery->exchangingArmies[0]->id == id2 && garrisonQuery->exchangingArmies[1]->id == id1;
-		if(matchesForward || matchesBackward)
+	if (o1->ID == Obj::TOWN)
+	{
+		const auto *t = dynamic_cast<const CGTownInstance*>(o1);
+		if (t->getVisitingHero() == o2  ||  t->getGarrisonHero() == o2)
+			return true;
+	}
+	if (o2->ID == Obj::TOWN)
+	{
+		const auto *t = dynamic_cast<const CGTownInstance*>(o2);
+		if (t->getVisitingHero() == o1  ||  t->getGarrisonHero() == o1)
 			return true;
 	}
 
-	const CGObjectInstance *o1 = gameInfo().getObj(id1);
-	const CGObjectInstance *o2 = gameInfo().getObj(id2);
-	if (!o1 || !o2)
-		return true; //arranging stacks within an object should be always allowed
+	const auto * market = gameState().getMarket(id1);
+	if(market == nullptr)
+		market = gameState().getMarket(id2);
+	if(market)
+		return market->allowsTrade(EMarketMode::ARTIFACT_EXP);
 
-	if (o1 && o2)
+	if (o1->ID == Obj::HERO && o2->ID == Obj::HERO)
 	{
-		if (o1->ID == Obj::TOWN)
-		{
-			const auto *t = dynamic_cast<const CGTownInstance*>(o1);
-			if (t->getVisitingHero() == o2  ||  t->getGarrisonHero() == o2)
-				return true;
-		}
-		if (o2->ID == Obj::TOWN)
-		{
-			const auto *t = dynamic_cast<const CGTownInstance*>(o2);
-			if (t->getVisitingHero() == o1  ||  t->getGarrisonHero() == o1)
-				return true;
-		}
+		const auto *h1 = dynamic_cast<const CGHeroInstance*>(o1);
+		const auto *h2 = dynamic_cast<const CGHeroInstance*>(o2);
 
-		const auto * market = gameState().getMarket(id1);
-		if(market == nullptr)
-			market = gameState().getMarket(id2);
-		if(market)
-			return market->allowsTrade(EMarketMode::ARTIFACT_EXP);
-
-		if (o1->ID == Obj::HERO && o2->ID == Obj::HERO)
-		{
-			const auto *h1 = dynamic_cast<const CGHeroInstance*>(o1);
-			const auto *h2 = dynamic_cast<const CGHeroInstance*>(o2);
-
-			// two heroes in same town (garrisoned and visiting)
-			if (h1->getVisitedTown() != nullptr && h2->getVisitedTown() != nullptr && h1->getVisitedTown() == h2->getVisitedTown())
-				return true;
-		}
-
-		//Ongoing garrison exchange - usually picking from top garison (from o1 to o2), but who knows
-		auto dialog = std::dynamic_pointer_cast<CGarrisonDialogQuery>(queries->topQuery(o1->tempOwner));
-		if (!dialog)
-		{
-			dialog = std::dynamic_pointer_cast<CGarrisonDialogQuery>(queries->topQuery(o2->tempOwner));
-		}
-		if (dialog)
-		{
-			const auto * topArmy = dialog->exchangingArmies.at(0);
-			const auto * bottomArmy = dialog->exchangingArmies.at(1);
-
-			if ((topArmy == o1 && bottomArmy == o2) || (bottomArmy == o1 && topArmy == o2))
-				return true;
-		}
+		// two heroes in same town (garrisoned and visiting)
+		if (h1->getVisitedTown() != nullptr && h2->getVisitedTown() != nullptr && h1->getVisitedTown() == h2->getVisitedTown())
+			return true;
 	}
 
 	return false;
 }
 
-void CGameHandler::objectVisited(const CGObjectInstance * obj, const CGHeroInstance * h)
+void CGameHandler::objectVisited(const CGObjectInstance * visitedObject, const CGHeroInstance * h)
 {
 	using events::ObjectVisitStarted;
 
-	logGlobal->debug("%s visits %s (%d)", h->nodeName(), obj->getObjectName(), obj->ID);
+	logGlobal->debug("%s visits %s (%d)", h->nodeName(), visitedObject->getObjectNameTextID(), visitedObject->ID);
 
-	if (getVisitingHero(obj) != nullptr)
+	if (getVisitingHero(visitedObject) != nullptr)
 	{
 		logGlobal->error("Attempt to visit object that is being visited by another hero!");
 		throw std::runtime_error("Can not visit object that is being visited");
 	}
 
-	std::shared_ptr<MapObjectVisitQuery> visitQuery;
-
-	auto startVisit = [&](ObjectVisitStarted & event)
+	if(visitedObject->ID == Obj::HERO)
 	{
-		const auto * visitedObject = obj;
+		const auto * visitedHero = dynamic_cast<const CGHeroInstance *>(visitedObject);
+		const auto * visitedTown = visitedHero->getVisitedTown();
 
-		if(obj->ID == Obj::HERO)
+		if(visitedTown)
 		{
-			const auto * visitedHero = dynamic_cast<const CGHeroInstance *>(obj);
-			const auto * visitedTown = visitedHero->getVisitedTown();
+			const bool isEnemy = gameInfo().getPlayerRelations(visitedHero->getOwner(), h->getOwner()) == PlayerRelations::ENEMIES;
 
-			if(visitedTown)
-			{
-				const bool isEnemy = visitedHero->getOwner() != h->getOwner();
-
-				if(isEnemy && !visitedTown->isBattleOutsideTown(visitedHero))
-					visitedObject = visitedTown;
-			}
+			if(isEnemy && !visitedTown->isBattleOutsideTown(visitedHero))
+				visitedObject = visitedTown;
 		}
-		visitQuery = std::make_shared<MapObjectVisitQuery>(this, visitedObject, h);
-		queries->addQuery(visitQuery); //TODO real visit pos
+	}
 
-		HeroVisit hv;
-		hv.objId = obj->id;
-		hv.heroId = h->id;
-		hv.player = h->tempOwner;
-		hv.starting = true;
-		sendAndApply(hv);
-
-		obj->onHeroVisit(*this, h);
-	};
-
-	ObjectVisitStarted::defaultExecute(serverEventBus.get(), startVisit, h->tempOwner, h->id, obj->id);
-
-	if(visitQuery)
-		queries->popIfTop(visitQuery); //visit ends here if no queries were created
+	// The visit runs as a routine: it starts the visit, passes control to the object, and
+	// finishes once the object and everything that it started are done.
+	activities->addActivity(std::make_shared<MapObjectVisitActivity>(this, visitedObject, h)); //TODO real visit pos
 }
 
 void CGameHandler::objectVisitEnded(const ObjectInstanceID & heroObjectID, PlayerColor player)
 {
-	using events::ObjectVisitEnded;
-
-	auto endVisit = [&](ObjectVisitEnded & event)
-	{
-		HeroVisit hv;
-		hv.player = event.getPlayer();
-		hv.heroId = event.getHero();
-		hv.starting = false;
-		sendAndApply(hv);
-	};
-
-	//TODO: ObjectVisitEnded should also have id of visited object,
-	//but this requires object being deleted only by `removeAfterVisit()` but not `removeObject()`
-	ObjectVisitEnded::defaultExecute(serverEventBus.get(), endVisit, player, heroObjectID);
+	HeroVisit hv;
+	hv.player = player;
+	hv.heroId = heroObjectID;
+	hv.starting = false;
+	sendAndApply(hv);
 }
 
 bool CGameHandler::buildBoat(ObjectInstanceID objid, PlayerColor playerID)
@@ -3650,7 +3986,7 @@ void CGameHandler::checkVictoryLossConditions(const std::set<PlayerColor> & play
 {
 	for (auto playerColor : playerColors)
 	{
-		if (gameInfo().getPlayerState(playerColor, false))
+		if (gameInfo().tryGetPlayerState(playerColor))
 			checkVictoryLossConditionsForPlayer(playerColor);
 	}
 }
@@ -3667,9 +4003,14 @@ void CGameHandler::checkVictoryLossConditionsForAll()
 
 void CGameHandler::checkVictoryLossConditionsForPlayer(PlayerColor player)
 {
-	const PlayerState * p = gameInfo().getPlayerState(player);
+	const PlayerState * p = gameInfo().tryGetPlayerState(player);
 
-	if(!p || p->status != EPlayerStatus::INGAME) return;
+	if(!p || p->status != EPlayerStatus::INGAME)
+		return;
+
+	// pending rewards can't change a surrender, and a kicked player never answers
+	if(activities->topActivity(player) && !p->enteredLosingCheatCode)
+		return;
 
 	if(gameState().getMap().battleOnly)
 	{
@@ -3721,7 +4062,9 @@ void CGameHandler::checkVictoryLossConditionsForPlayer(PlayerColor player)
 				}
 			}
 
-			if(p->human)
+			// server of an unfinished campaign waits for the host to request the next scenario
+			const auto & campaign = gameState().getStartInfo()->campState;
+			if(p->human && (!campaign || campaign->isCampaignFinished()))
 			{
 				gameServer().setState(EServerState::SHUTDOWN);
 			}
@@ -3766,21 +4109,28 @@ void CGameHandler::checkVictoryLossConditionsForPlayer(PlayerColor player)
 			}
 			checkVictoryLossConditions(playerColors);
 
-			bool hasAlivePlayers = false;
-			for (auto pc : playerColors)
-				if (gameInfo().getPlayerState(pc)->status == EPlayerStatus::INGAME)
-					hasAlivePlayers = true;
-
-			// everyone lost (e.g. time runs out)
-			if (!hasAlivePlayers)
-				gameServer().setState(EServerState::SHUTDOWN);
-
 			// give turn to next player(s)
 			// FIXME: this may cause multiple calls to resumeTurnOrder if multiple players lose in chain reaction
-			if(gameServer().getState() != EServerState::SHUTDOWN)
+			if(!checkNoPlayersLeftInGame() && gameServer().getState() != EServerState::SHUTDOWN)
 				turnOrder->resumeTurnOrder();
 		}
 	}
+}
+
+bool CGameHandler::checkNoPlayersLeftInGame()
+{
+	bool humanWon = false;
+	for(const auto & [color, state] : gameState().players)
+	{
+		if(state.status == EPlayerStatus::INGAME)
+			return false;
+		humanWon |= state.status == EPlayerStatus::WINNER && state.isHuman();
+	}
+
+	// everyone lost (e.g. time runs out); victory of a human player has already decided whether the server shuts down
+	if(!humanWon)
+		gameServer().setState(EServerState::SHUTDOWN);
+	return true;
 }
 
 void CGameHandler::getVictoryLossMessage(PlayerColor player, const EVictoryLossCheckResult & victoryLossCheckResult, InfoWindow & out) const
@@ -3811,7 +4161,7 @@ bool CGameHandler::dig(const CGHeroInstance *h)
 	{
 		ArtifactID grail = ArtifactID::GRAIL;
 
-		iw.text.appendLocalString(EMetaText::GENERAL_TXT, 58); //"Congratulations! After spending many hours digging here, your hero has uncovered the " ...
+		iw.text.appendTextID("core.genrltxt.58"); //"Congratulations! After spending many hours digging here, your hero has uncovered the " ...
 		iw.text.appendName(grail); // ... " The Grail"
 		iw.soundID = soundBase::ULTIMATEARTIFACT;
 		giveHeroNewArtifact(h, grail, ArtifactPosition::FIRST_AVAILABLE); //give grail
@@ -3825,7 +4175,7 @@ bool CGameHandler::dig(const CGHeroInstance *h)
 	}
 	else
 	{
-		iw.text.appendLocalString(EMetaText::GENERAL_TXT, 59); //"Nothing here. \n Where could it be?"
+		iw.text.appendTextID("core.genrltxt.59"); //"Nothing here. \n Where could it be?"
 		iw.soundID = soundBase::Dig;
 		sendAndApply(iw);
 	}
@@ -3835,14 +4185,9 @@ bool CGameHandler::dig(const CGHeroInstance *h)
 
 void CGameHandler::visitObjectOnTile(const TerrainTile &t, const CGHeroInstance * h)
 {
-	if (!t.visitableObjects.empty())
-	{
-		//to prevent self-visiting heroes on space press
-		if (t.visitableObjects.back() != h->id)
-			objectVisited(gameState().getObjInstance(t.visitableObjects.back()), h);
-		else if (t.visitableObjects.size() > 1)
-			objectVisited(gameState().getObjInstance(*(t.visitableObjects.end()-2)),h);
-	}
+	const ObjectInstanceID objectID = t.objectVisitedBy(h->id);
+	if (objectID.hasValue())
+		objectVisited(gameState().getObjInstance(objectID), h);
 }
 
 bool CGameHandler::sacrificeCreatures(const IMarket * market, const CGHeroInstance * hero, const std::vector<SlotID> & slot, const std::vector<ui32> & count)
@@ -3860,7 +4205,7 @@ bool CGameHandler::sacrificeCreatures(const IMarket * market, const CGHeroInstan
 	{
 		int oldCount = hero->getStackCount(slot[i]);
 
-		if(oldCount < static_cast<int>(count[i]))
+		if(count[i] == 0 || static_cast<ui32>(oldCount) < count[i])
 		{
 			finish();
 			COMPLAIN_RET("Not enough creatures to sacrifice!")
@@ -3936,13 +4281,13 @@ bool CGameHandler::sacrificeArtifact(const IMarket * market, const CGHeroInstanc
 
 bool CGameHandler::insertNewStack(const StackLocation &sl, const CCreature *c, TQuantity count)
 {
-	const auto * army = dynamic_cast<const CArmedInstance*>(gameInfo().getObj(sl.army));
+	const auto * army = getArmyOrThrow(sl.army, "insertNewStack");
 
-	if (army->hasStackAtSlot(sl.slot))
-		COMPLAIN_RET("Slot is already taken!");
+	if (!sl.slot.validSlot() || army->hasStackAtSlot(sl.slot))
+		throw std::runtime_error("insertNewStack: slot " + std::to_string(sl.slot.getNum()) + " of " + army->describeArmy() + " is not available");
 
-	if (!sl.slot.validSlot())
-		COMPLAIN_RET("Cannot insert stack to that slot!");
+	if (!c || count <= 0)
+		throw std::runtime_error("insertNewStack: can not insert " + std::to_string(count) + " units into " + army->describeArmy());
 
 	InsertNewStack ins;
 	ins.army = army->id;
@@ -3955,10 +4300,10 @@ bool CGameHandler::insertNewStack(const StackLocation &sl, const CCreature *c, T
 
 bool CGameHandler::eraseStack(const StackLocation &sl, bool forceRemoval)
 {
-	const auto * army = dynamic_cast<const CArmedInstance*>(gameInfo().getObj(sl.army));
+	const auto * army = getArmyOrThrow(sl.army, "eraseStack");
 
 	if (!army->hasStackAtSlot(sl.slot))
-		COMPLAIN_RET("Cannot find a stack to erase");
+		throw std::runtime_error("eraseStack: " + army->describeArmy() + " has no stack at slot " + std::to_string(sl.slot.getNum()));
 
 	if (army->stacksCount() == 1 //from the last stack
 		&& army->needsLastStack() //that must be left
@@ -3976,19 +4321,22 @@ bool CGameHandler::eraseStack(const StackLocation &sl, bool forceRemoval)
 
 bool CGameHandler::changeStackCount(const StackLocation &sl, TQuantity count, ChangeValueMode mode)
 {
-	const auto * army = dynamic_cast<const CArmedInstance*>(gameInfo().getObj(sl.army));
+	const auto * army = getArmyOrThrow(sl.army, "changeStackCount");
+
+	if (!army->hasStackAtSlot(sl.slot))
+		throw std::runtime_error("changeStackCount: " + army->describeArmy() + " has no stack at slot " + std::to_string(sl.slot.getNum()));
 
 	TQuantity currentCount = army->getStackCount(sl.slot);
 	if ((mode == ChangeValueMode::ABSOLUTE && count < 0)
 		|| (mode == ChangeValueMode::RELATIVE && -count > currentCount))
 	{
-		COMPLAIN_RET("Cannot take more stacks than present!");
+		throw std::runtime_error("changeStackCount: cannot set " + std::to_string(currentCount) + " units at slot " + std::to_string(sl.slot.getNum()) + " of " + army->describeArmy() + " to " + std::to_string(count));
 	}
 
 	if ((currentCount == -count  &&  mode == ChangeValueMode::RELATIVE)
 	   || (count == 0 && mode == ChangeValueMode::ABSOLUTE))
 	{
-		eraseStack(sl);
+		return eraseStack(sl);
 	}
 	else
 	{
@@ -4004,18 +4352,16 @@ bool CGameHandler::changeStackCount(const StackLocation &sl, TQuantity count, Ch
 
 bool CGameHandler::addToSlot(const StackLocation &sl, const CCreature *c, TQuantity count)
 {
-	const auto * army = dynamic_cast<const CArmedInstance*>(gameInfo().getObj(sl.army));
+	const auto * army = getArmyOrThrow(sl.army, "addToSlot");
 
 	const CCreature *slotC = army->getCreature(sl.slot);
 	if (!slotC) //slot is empty
-		insertNewStack(sl, c, count);
-	else if (c == slotC)
-		changeStackCount(sl, count, ChangeValueMode::RELATIVE);
-	else
-	{
-		COMPLAIN_RET("Cannot add " + c->getNamePluralTranslated() + " to slot " + boost::lexical_cast<std::string>(sl.slot) + "!");
-	}
-	return true;
+		return insertNewStack(sl, c, count);
+
+	if (c != slotC)
+		throw std::runtime_error("addToSlot: cannot add " + c->getJsonKey() + " to slot " + std::to_string(sl.slot.getNum()) + " of " + army->describeArmy() + " that has " + slotC->getJsonKey());
+
+	return changeStackCount(sl, count, ChangeValueMode::RELATIVE);
 }
 
 void CGameHandler::tryJoiningArmy(const CArmedInstance *src, const CArmedInstance *dst, bool removeObjWhenFinished, bool allowMerging)
@@ -4043,7 +4389,7 @@ void CGameHandler::tryJoiningArmy(const CArmedInstance *src, const CArmedInstanc
 				}
 			}
 		}
-		showGarrisonDialog(src->id, dst->id, true, MetaString()); //show garrison window and optionally remove ourselves from map when player ends
+		showGarrisonDialog(src->id, dst->id, MetaString()); //show garrison window and optionally remove ourselves from map when player ends
 	}
 	else //merge
 	{
@@ -4053,22 +4399,29 @@ void CGameHandler::tryJoiningArmy(const CArmedInstance *src, const CArmedInstanc
 
 bool CGameHandler::moveStack(const StackLocation &src, const StackLocation &dst, TQuantity count)
 {
-	const auto * srcArmy = dynamic_cast<const CArmedInstance*>(gameInfo().getObj(src.army));
-	const auto * dstArmy = dynamic_cast<const CArmedInstance*>(gameInfo().getObj(dst.army));
+	const auto * srcArmy = getArmyOrThrow(src.army, "moveStack");
+	const auto * dstArmy = getArmyOrThrow(dst.army, "moveStack");
+
+	const auto describe = [&](const std::string & problem)
+	{
+		return "moveStack: " + std::to_string(count) + " units from slot " + std::to_string(src.slot.getNum()) + " of " + srcArmy->describeArmy()
+			+ " to slot " + std::to_string(dst.slot.getNum()) + " of " + dstArmy->describeArmy() + ": " + problem;
+	};
 
 	if (!srcArmy->hasStackAtSlot(src.slot))
-		COMPLAIN_RET("No stack to move!");
+		throw std::runtime_error(describe("no stack to move"));
+
+	if (!dst.slot.validSlot() || (srcArmy == dstArmy && src.slot == dst.slot))
+		throw std::runtime_error(describe("invalid destination"));
 
 	if (dstArmy->hasStackAtSlot(dst.slot) && dstArmy->getCreature(dst.slot) != srcArmy->getCreature(src.slot))
-		COMPLAIN_RET("Cannot move: stack of different type at destination pos!");
-
-	if (!dst.slot.validSlot())
-		COMPLAIN_RET("Cannot move stack to that slot!");
+		throw std::runtime_error(describe("stack of different type at destination"));
 
 	if (count == -1)
-	{
 		count = srcArmy->getStackCount(src.slot);
-	}
+
+	if (count <= 0 || count > srcArmy->getStackCount(src.slot))
+		throw std::runtime_error(describe("invalid amount"));
 
 	if (srcArmy != dstArmy  //moving away
 		&&  count == srcArmy->getStackCount(src.slot) //all creatures
@@ -4112,8 +4465,11 @@ void CGameHandler::castSpell(const spells::Caster * caster, SpellID spellID, con
 
 bool CGameHandler::swapStacks(const StackLocation & sl1, const StackLocation & sl2)
 {
-	const auto * army1 = dynamic_cast<const CArmedInstance*>(gameInfo().getObj(sl1.army));
-	const auto * army2 = dynamic_cast<const CArmedInstance*>(gameInfo().getObj(sl2.army));
+	const auto * army1 = getArmyOrThrow(sl1.army, "swapStacks");
+	const auto * army2 = getArmyOrThrow(sl2.army, "swapStacks");
+
+	if (army1 == army2 && sl1.slot == sl2.slot)
+		throw std::runtime_error("swapStacks: cannot swap slot " + std::to_string(sl1.slot.getNum()) + " of " + army1->describeArmy() + " with itself");
 
 	if(!army1->hasStackAtSlot(sl1.slot))
 	{
@@ -4167,6 +4523,10 @@ bool CGameHandler::putArtifact(const ArtifactLocation & al, const ArtifactInstan
 
 	if(artInst->canBePutAt(putTo, dst.slot))
 	{
+		const auto * hero = gameInfo().getHero(dst.artHolder);
+		if(ArtifactUtils::checkSpellbookIsNeeded(hero, artInst->getTypeId(), dst.slot))
+			giveHeroNewArtifact(hero, ArtifactID::SPELLBOOK, ArtifactPosition::SPELLBOOK);
+
 		PutArtifact pa(id, dst, askAssemble.value());
 		sendAndApply(pa);
 		return true;
@@ -4191,8 +4551,12 @@ bool CGameHandler::giveHeroNewArtifact(
 	if(pos == ArtifactPosition::FIRST_AVAILABLE)
 	{
 		na.pos = ArtifactUtils::getArtAnyPosition(h, artType->getId());
+		// e.g. rewarded war machine that hero already has - lost, like grail in battle loot
 		if(!artType->canBePutAt(h, na.pos))
-			COMPLAIN_RET("Cannot put artifact in that slot!");
+		{
+			logGlobal->debug("Hero %s has no slot for artifact %s, artifact is lost", h->getNameTextID(), artType->getJsonKey());
+			return false;
+		}
 	}
 	else if(ArtifactUtils::isSlotBackpack(pos))
 	{
@@ -4203,6 +4567,9 @@ bool CGameHandler::giveHeroNewArtifact(
 	{
 		COMPLAIN_RET_FALSE_IF(!artType->canBePutAt(h, pos, false), "Cannot put artifact in that slot!");
 	}
+	if(ArtifactUtils::checkSpellbookIsNeeded(h, artType->getId(), na.pos))
+		giveHeroNewArtifact(h, ArtifactID::SPELLBOOK, ArtifactPosition::SPELLBOOK);
+
 	sendAndApply(na);
 	return true;
 }
@@ -4237,21 +4604,26 @@ void CGameHandler::spawnWanderingMonsters(CreatureID creatureID)
 	}
 }
 
-bool CGameHandler::isBlockedByQueries(const CPackForServer *pack, PlayerColor player)
+bool CGameHandler::isBlockedByActivities(const CPackForServer *pack, PlayerColor player)
 {
+	if(!player.isValidPlayer())
+		return false;
+
 	if (dynamic_cast<const PlayerMessage *>(pack) != nullptr)
 		return false;
 
 	if (dynamic_cast<const SaveLocalState *>(pack) != nullptr)
 		return false;
 
-	auto query = queries->topQuery(player);
-	if (query && query->blocksPack(pack))
+	auto activity = activities->topActivity(player);
+	if (activity && activity->blocksPack(pack))
 	{
 		complain(boost::str(boost::format(
-			"\r\n| Player \"%s\" has to answer queries before attempting any further actions.\r\n| Top Query: \"%s\"\r\n")
+			"\r\n| Player \"%s\" has to answer activities before attempting any further actions.\r\n| Request: %s with id %d\r\n| Top Activity: \"%s\"\r\n")
 			% boost::to_upper_copy<std::string>(player.toString())
-			% query->toString()
+			% typeid(*pack).name()
+			% pack->requestID
+			% activity->toString()
 		));
 		return true;
 	}
@@ -4261,21 +4633,17 @@ bool CGameHandler::isBlockedByQueries(const CPackForServer *pack, PlayerColor pl
 
 void CGameHandler::removeAfterVisit(const ObjectInstanceID & id)
 {
-	//If the object is being visited, there must be a matching query
-	for (const auto &query : queries->allQueries())
-	{
-		if (auto someVistQuery = std::dynamic_pointer_cast<MapObjectVisitQuery>(query))
-		{
-			if (someVistQuery->visitedObject == id)
-			{
-				someVistQuery->removeObjectAfterVisit = true;
-				return;
-			}
-		}
-	}
+	//If the object is being visited, there must be a matching activity
+	auto * visit = activities->findVisit(id);
+	if(!visit)
+		throw std::runtime_error("This function needs to be called during the object visit!");
 
-	//If we haven't returned so far, there is no query and no visit, call was wrong
-	throw std::runtime_error("This function needs to be called during the object visit!");
+	visit->removeObjectAfterVisit = true;
+}
+
+bool CGameHandler::isObjectBeingVisited(const ObjectInstanceID & id) const
+{
+	return activities->findVisit(id) != nullptr;
 }
 
 void CGameHandler::changeFogOfWar(int3 center, ui32 radius, PlayerColor player, ETileVisibility mode)
@@ -4323,42 +4691,8 @@ const CGHeroInstance * CGameHandler::getVisitingHero(const CGObjectInstance *obj
 {
 	assert(obj);
 
-	for(const auto & query : queries->allQueries())
-	{
-		auto visit = std::dynamic_pointer_cast<const VisitQuery>(query);
-		if (visit && visit->visitedObject == obj->id)
-			return gameInfo().getHero(visit->visitingHero);
-	}
-	return nullptr;
-}
-
-const CGObjectInstance * CGameHandler::getVisitingObject(const CGHeroInstance *hero)
-{
-	assert(hero);
-
-	for(const auto & query : queries->allQueries())
-	{
-		auto visit = std::dynamic_pointer_cast<const VisitQuery>(query);
-		if (visit && visit->visitingHero == hero->id)
-			return gameInfo().getObjInstance(visit->visitedObject);
-	}
-	return nullptr;
-}
-
-bool CGameHandler::isVisitCoveredByAnotherQuery(const CGObjectInstance *obj, const CGHeroInstance *hero)
-{
-	assert(obj);
-	assert(hero);
-	assert(getVisitingHero(obj) == hero);
-	// Check top query of targeted player:
-	// If top query is NOT visit to targeted object then we assume that
-	// visitation query is covered by other query that must be answered first
-
-	if (auto topQuery = queries->topQuery(hero->getOwner()))
-		if (auto visit = std::dynamic_pointer_cast<const VisitQuery>(topQuery))
-			return !(visit->visitedObject == obj->id && visit->visitingHero == hero->id);
-
-	return true;
+	const auto * visit = activities->findVisit(obj->id);
+	return visit ? gameInfo().getHero(visit->visitingHero) : nullptr;
 }
 
 void CGameHandler::setObjPropertyValue(ObjectInstanceID objid, ObjProperty prop, int32_t value)
@@ -4406,18 +4740,6 @@ vstd::RNG & CGameHandler::getRandomGenerator()
 	return randomizer->getDefault();
 }
 
-//#if SCRIPTING_ENABLED
-//scripting::Pool * CGameHandler::getGlobalContextPool() const
-//{
-//	return serverScripts.get();
-//}
-//scripting::Pool * CGameHandler::getContextPool() const
-//{
-//	return serverScripts.get();
-//}
-//#endif
-
-
 std::shared_ptr<CGObjectInstance> CGameHandler::createNewObject(const int3 & visitablePosition, MapObjectID objectID, MapObjectSubID subID)
 {
 	TerrainId terrainType = ETerrainId::NONE;
@@ -4428,21 +4750,21 @@ std::shared_ptr<CGObjectInstance> CGameHandler::createNewObject(const int3 & vis
 	const TerrainTile & t = gameState().getMap().getTile(visitablePosition);
 	terrainType = t.getTerrainID();
 
-	auto handler = LIBRARY->objtypeh->getHandlerFor(objectID, subID);
+	auto & handler = LIBRARY->objtypeh->getHandlerFor(objectID, subID);
 
-	auto o = handler->create(&gameInfo(), nullptr);
-	handler->configureObject(o.get(), *randomizer);
+	auto o = handler.create(&gameInfo(), nullptr);
+	handler.configureObject(o.get(), *randomizer);
 	assert(o->ID == objectID);
 	gs->getMap().generateUniqueInstanceName(o.get());
 
-	assert(!handler->getTemplates(terrainType).empty());
-	if (handler->getTemplates().empty())
+	assert(!handler.getTemplates(terrainType).empty());
+	if (handler.getTemplates().empty())
 		throw std::runtime_error("Attempt to create object (" + std::to_string(objectID) + ", " + std::to_string(subID.getNum()) + ") with no templates!");
 
-	if (!handler->getTemplates(terrainType).empty())
-		o->appearance = handler->getTemplates(terrainType).front();
+	if (!handler.getTemplates(terrainType).empty())
+		o->appearance = handler.getTemplates(terrainType).front();
 	else
-		o->appearance = handler->getTemplates().front();
+		o->appearance = handler.getTemplates().front();
 
 	if (o->isVisitable())
 		o->setAnchorPos(visitablePosition + o->getVisitableOffset());

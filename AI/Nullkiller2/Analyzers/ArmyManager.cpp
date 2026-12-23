@@ -11,6 +11,8 @@
 #include "StdInc.h"
 #include "ArmyManager.h"
 #include "../Engine/Nullkiller.h"
+#include "../../../lib/battle/CombatValue.h"
+#include "../../../lib/CCreatureHandler.h"
 #include "../../../lib/mapObjects/MapObjects.h"
 #include "../../../lib/mapping/TerrainTile.h"
 #include "../../../lib/IGameSettings.h"
@@ -26,13 +28,14 @@ public:
 	CreatureID upgradedCreature;
 	TResources cost;
 	int count;
-	uint64_t upgradeValue;
+	/// signed: a computed combat value does not guarantee that an upgrade is worth more than its base
+	int64_t upgradeValue;
 
 	StackUpgradeInfo(CreatureID initial, CreatureID upgraded, int count)
 		:initialCreature(initial), upgradedCreature(upgraded), count(count)
 	{
 		cost = (upgradedCreature.toCreature()->getFullRecruitCost() - initialCreature.toCreature()->getFullRecruitCost()) * count;
-		upgradeValue = (upgradedCreature.toCreature()->getAIValue() - initialCreature.toCreature()->getAIValue()) * count;
+		upgradeValue = (LIBRARY->creh->getCombatValue().getAIValue(upgradedCreature.toCreature()) - LIBRARY->creh->getCombatValue().getAIValue(initialCreature.toCreature())) * count;
 	}
 };
 
@@ -96,7 +99,7 @@ std::vector<SlotInfo> ArmyManager::getSortedSlots(const CCreatureSet * target, c
 			auto & slotInfp = creToPower[cre];
 
 			slotInfp.creature = cre;
-			slotInfp.power += i.second->getPower();
+			slotInfp.power += i.second->estimateCombatValue();
 			slotInfp.count += i.second->getCount();
 		}
 	}
@@ -104,7 +107,7 @@ std::vector<SlotInfo> ArmyManager::getSortedSlots(const CCreatureSet * target, c
 	for(auto & pair : creToPower)
 		resultingArmy.push_back(pair.second);
 
-	boost::sort(resultingArmy, [](const SlotInfo & left, const SlotInfo & right) -> bool
+	std::ranges::sort(resultingArmy, [](const SlotInfo & left, const SlotInfo & right) -> bool
 	{
 		return left.power > right.power;
 	});
@@ -127,10 +130,10 @@ std::vector<SlotInfo>::iterator ArmyManager::getBestUnitForScout(std::vector<Slo
 
 	const auto & movementPointsLimits = cpsic->getSettings().getVector(EGameSettings::HEROES_MOVEMENT_POINTS_LAND);
 
-	auto fastest = boost::min_element(army, [&](const SlotInfo & left, const SlotInfo & right) -> bool
+	auto fastest = std::ranges::min_element(army, [&](const SlotInfo & left, const SlotInfo & right) -> bool
 	{
 		uint64_t leftUnitPower = left.power / left.count;
-		uint64_t rightUnitPower = left.power / left.count;
+		uint64_t rightUnitPower = right.power / right.count;
 		bool leftUnitIsWeak = leftUnitPower < maxUnitValue || left.creature->getLevel() < 4;
 		bool rightUnitIsWeak = rightUnitPower < maxUnitValue || right.creature->getLevel() < 4;
 
@@ -139,15 +142,17 @@ std::vector<SlotInfo>::iterator ArmyManager::getBestUnitForScout(std::vector<Slo
 
 		if (terrainHasPenalty)
 		{
-			auto leftNativeTerrain = left.creature->getFactionID().toFaction()->nativeTerrain;
-			auto rightNativeTerrain = right.creature->getFactionID().toFaction()->nativeTerrain;
+			const auto leftFaction = left.creature->getFactionID().toFaction();
+			const auto rightFaction = right.creature->getFactionID().toFaction();
+			const bool leftIsNative = leftFaction->isNativeTerrain(armyTerrain);
+			const bool rightIsNative = rightFaction->isNativeTerrain(armyTerrain);
 
-			if (leftNativeTerrain != rightNativeTerrain)
+			if (leftIsNative != rightIsNative)
 			{
-				if (leftNativeTerrain == armyTerrain)
+				if (leftIsNative)
 					return true;
 
-				if (rightNativeTerrain == armyTerrain)
+				if (rightIsNative)
 					return false;
 			}
 		}
@@ -177,6 +182,14 @@ public:
 	}
 };
 
+bool ArmyManager::takesWholeSource(const CCreatureSet * source, const std::vector<SlotInfo> & army)
+{
+	return std::ranges::all_of(source->Slots(), [&army](const auto & slot)
+	{
+		return std::ranges::any_of(army, [&slot](const SlotInfo & info) { return info.creature == slot.second->getCreature(); });
+	});
+}
+
 std::vector<SlotInfo> ArmyManager::getBestArmy(const IBonusBearer * armyCarrier, const CCreatureSet * target, const CCreatureSet * source, const TerrainId & armyTerrain) const
 {
 	auto sortedSlots = getSortedSlots(target, source);
@@ -194,6 +207,10 @@ std::vector<SlotInfo> ArmyManager::getBestArmy(const IBonusBearer * armyCarrier,
 	std::vector<SlotInfo> resultingArmy;
 	uint64_t armyValue = 0;
 	TemporaryArmy newArmyInstance;
+
+	const auto & badMoraleChance = cpsic->getSettings().getVector(EGameSettings::COMBAT_BAD_MORALE_CHANCE);
+	const auto & highMoraleChance = cpsic->getSettings().getVector(EGameSettings::COMBAT_GOOD_MORALE_CHANCE);
+	int moraleDiceSize = cpsic->getSettings().getInteger(EGameSettings::COMBAT_MORALE_DICE_SIZE);
 
 	while(allowedFactions.size() < alignmentMap.size())
 	{
@@ -229,10 +246,6 @@ std::vector<SlotInfo> ArmyManager::getBestArmy(const IBonusBearer * armyCarrier,
 			auto morale = slot.second->moraleVal();
 			auto multiplier = 1.0f;
 
-			const auto & badMoraleChance = cpsic->getSettings().getVector(EGameSettings::COMBAT_BAD_MORALE_CHANCE);
-			const auto & highMoraleChance = cpsic->getSettings().getVector(EGameSettings::COMBAT_GOOD_MORALE_CHANCE);
-			int moraleDiceSize = cpsic->getSettings().getInteger(EGameSettings::COMBAT_MORALE_DICE_SIZE);
-
 			if(morale < 0 && !badMoraleChance.empty())
 			{
 				size_t chanceIndex = std::min<size_t>(badMoraleChance.size(), -morale) - 1;
@@ -244,7 +257,7 @@ std::vector<SlotInfo> ArmyManager::getBestArmy(const IBonusBearer * armyCarrier,
 				multiplier += 1.0 / moraleDiceSize * highMoraleChance.at(chanceIndex);
 			}
 
-			newValue += multiplier * slot.second->getPower();
+			newValue += multiplier * slot.second->estimateCombatValue();
 		}
 
 		if(armyValue >= newValue)
@@ -256,15 +269,20 @@ std::vector<SlotInfo> ArmyManager::getBestArmy(const IBonusBearer * armyCarrier,
 		armyValue = newValue;
 	}
 
+	// not a count of allowed factions: the loop above may stop after allowing a faction it then left out
 	if(resultingArmy.size() <= GameConstants::ARMY_SIZE
-		&& allowedFactions.size() == alignmentMap.size()
-		&& source->needsLastStack())
+		&& source->needsLastStack()
+		&& takesWholeSource(source, resultingArmy))
 	{
 		auto weakest = getBestUnitForScout(resultingArmy, armyTerrain);
 		if(weakest->count == 1)
 		{
-			if (resultingArmy.size() == 1)
-				logAi->warn("ArmyManager::getBestArmy Unexpected resulting army size!");
+			// the only wanted unit must stay in source, so target keeps what it has
+			if(resultingArmy.size() == 1)
+			{
+				newArmyInstance.clearSlots();
+				return getSortedSlots(target, &newArmyInstance);
+			}
 
 			resultingArmy.erase(weakest);
 		}
@@ -297,7 +315,7 @@ std::shared_ptr<CCreatureSet> ArmyManager::getArmyAvailableToBuyAsCCreatureSet(
 		if(!ci.count || ci.creID == CreatureID::NONE)
 			continue;
 
-		vstd::amin(ci.count, availableRes / ci.creID.toCreature()->getFullRecruitCost()); //max count we can afford
+		vstd::amin(ci.count, availableRes.affordableCount(ci.creID.toCreature()->getFullRecruitCost())); //max count we can afford
 
 		if(!ci.count)
 			continue;
@@ -325,7 +343,7 @@ ui64 ArmyManager::howManyReinforcementsCanBuy(
 
 	for(const creInfo & ci : army)
 	{
-		aivalue += ci.count * ci.creID.toCreature()->getAIValue();
+		aivalue += ci.count * LIBRARY->creh->getCombatValue().getAIValue(ci.creID.toCreature());
 	}
 
 	return aivalue;
@@ -344,7 +362,8 @@ std::vector<creInfo> ArmyManager::getArmyAvailableToBuy(
 {
 	std::vector<creInfo> creaturesInDwellings;
 	int freeHeroSlots = GameConstants::ARMY_SIZE - hero->stacksCount();
-	bool countGrowth = (cpsic->getDate(Date::DAY_OF_WEEK) + turn) > LIBRARY->engineSettings()->getInteger(EGameSettings::GENERAL_DAYS_PER_WEEK);
+	auto calendar = cpsic->getCalendar();
+	bool countGrowth = (calendar.getDayOfWeek() + turn) > calendar.getDaysInWeek();
 
 	const CGTownInstance * town = dwelling->ID == Obj::TOWN
 		? dynamic_cast<const CGTownInstance *>(dwelling)
@@ -416,13 +435,13 @@ std::vector<creInfo> ArmyManager::getArmyAvailableToBuy(
 			}
 		}
 
-		vstd::amin(ci.count, availableRes / ci.creID.toCreature()->getFullRecruitCost()); //max count we can afford
+		vstd::amin(ci.count, availableRes.affordableCount(ci.creID.toCreature()->getFullRecruitCost())); //max count we can afford
 
 		int disbandMalus = 0;
 		
 		if (shouldDisband)
 		{
-			disbandMalus = leastValuableStackValue / ci.creID.toCreature()->getFullRecruitCost();
+			disbandMalus = leastValuableStackValue.affordableCount(ci.creID.toCreature()->getFullRecruitCost());
 			alreadyDisbanded.insert(leastValuableSlot);
 		}
 
@@ -448,7 +467,7 @@ ui64 ArmyManager::howManyReinforcementsCanGet(const IBonusBearer * armyCarrier, 
 
 	auto bestArmy = getBestArmy(armyCarrier, target, source, armyTerrain);
 	uint64_t newArmy = 0;
-	uint64_t oldArmy = target->getArmyStrength();
+	uint64_t oldArmy = target->estimateCombatValue();
 
 	for(auto & slot : bestArmy)
 	{
@@ -460,7 +479,7 @@ ui64 ArmyManager::howManyReinforcementsCanGet(const IBonusBearer * armyCarrier, 
 
 uint64_t ArmyManager::evaluateStackPower(const Creature * creature, int count) const
 {
-	return creature->getAIValue() * count;
+	return LIBRARY->creh->getCombatValue().getAIValue(creature) * count;
 }
 
 SlotInfo ArmyManager::getTotalCreaturesAvailable(CreatureID creatureID) const
@@ -528,9 +547,9 @@ std::vector<StackUpgradeInfo> ArmyManager::getHillFortUpgrades(const CCreatureSe
 		if(possibleUpgrades.empty())
 			continue;
 
-		CreatureID strongestUpgrade = *vstd::minElementByFun(possibleUpgrades, [](CreatureID cre) -> uint64_t
+		CreatureID strongestUpgrade = *vstd::maxElementByFun(possibleUpgrades, [](CreatureID cre) -> uint64_t
 		{
-			return cre.toCreature()->getAIValue();
+			return LIBRARY->creh->getCombatValue().getAIValue(cre.toCreature());
 		});
 
 		StackUpgradeInfo upgrade = StackUpgradeInfo(initial, strongestUpgrade, creature.second->getCount());
@@ -567,9 +586,9 @@ std::vector<StackUpgradeInfo> ArmyManager::getDwellingUpgrades(const CCreatureSe
 		if(possibleUpgrades.empty())
 			continue;
 
-		CreatureID strongestUpgrade = *vstd::minElementByFun(possibleUpgrades, [](CreatureID cre) -> uint64_t
+		CreatureID strongestUpgrade = *vstd::maxElementByFun(possibleUpgrades, [](CreatureID cre) -> uint64_t
 		{
-			return cre.toCreature()->getAIValue();
+			return LIBRARY->creh->getCombatValue().getAIValue(cre.toCreature());
 		});
 
 		StackUpgradeInfo upgrade = StackUpgradeInfo(initial, strongestUpgrade, creature.second->getCount());

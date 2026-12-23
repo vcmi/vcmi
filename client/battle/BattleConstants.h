@@ -13,14 +13,12 @@ enum class EBattleEffect
 {
 	// list of battle effects that have hardcoded triggers
 	MAGIC_MIRROR = 3,
-	FIRE_SHIELD  = 11,
 	FEAR         = 15,
 	GOOD_LUCK    = 18,
 	GOOD_MORALE  = 20,
 	BAD_MORALE   = 30,
 	BAD_LUCK     = 48,
 	RESURRECT    = 50,
-	DRAIN_LIFE   = 52,
 	POISON       = 67,
 	DEATH_BLOW   = 73,
 	REGENERATION = 74,
@@ -41,10 +39,10 @@ enum class EAnimationEvents
 	MOVE_END,    // stack end movement
 
 	// attack/spellcast action
-	BEFORE_HIT,  // attack and defence effects play, e.g. luck/death blow
+	BEFORE_HIT,  // attack and defence effects play, e.g. luck/Death Blow
 	ATTACK,      // attack and defence animations are playing
 	HIT,         // hit & death animations are playing
-	AFTER_HIT,   // post-attack effect, e.g. phoenix rebirth
+	AFTER_HIT,   // post-attack effect, e.g. removal of a summon that died
 
 	COUNT
 };

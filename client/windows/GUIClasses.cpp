@@ -21,13 +21,16 @@
 
 #include "../GameEngine.h"
 #include "../GameInstance.h"
+#include "events/InputHandler.h"
 #include "../gui/CursorHandler.h"
 #include "../gui/Shortcut.h"
 #include "../gui/WindowHandler.h"
+#include "media/ISoundPlayer.h"
 
 #include "../widgets/CComponent.h"
 #include "../widgets/CGarrisonInt.h"
 #include "../widgets/CreatureCostBox.h"
+#include "../widgets/ControllerActionButton.h"
 #include "../widgets/CTextInput.h"
 #include "../widgets/Buttons.h"
 #include "../widgets/Slider.h"
@@ -36,41 +39,44 @@
 #include "../widgets/VideoWidget.h"
 #include "../widgets/GraphicalPrimitiveCanvas.h"
 
-#include "../render/Canvas.h"
-#include "../render/IRenderHandler.h"
-#include "../render/IImage.h"
-#include "../render/IFont.h"
+#include "render/Canvas.h"
+#include "render/CanvasImage.h"
+#include "render/CAnimation.h"
+#include "render/IRenderHandler.h"
+#include "render/IImage.h"
+#include "render/IFont.h"
 
-#include "../lib/GameLibrary.h"
-#include "../lib/callback/CCallback.h"
-#include "../lib/entities/building/CBuilding.h"
-#include "../lib/entities/faction/CTownHandler.h"
-#include "../lib/entities/hero/CHeroClass.h"
-#include "../lib/entities/hero/CHeroHandler.h"
-#include "../lib/entities/ResourceTypeHandler.h"
-#include "../lib/mapping/CMap.h"
-#include "../lib/mapObjectConstructors/CObjectClassesHandler.h"
-#include "../lib/mapObjectConstructors/CommonConstructors.h"
-#include "../lib/mapObjects/CGHeroInstance.h"
-#include "../lib/mapObjects/CGMarket.h"
-#include "../lib/mapObjects/CGTownInstance.h"
-#include "../lib/mapObjects/ObjectTemplate.h"
-#include "../lib/gameState/CGameState.h"
-#include "../lib/gameState/SThievesGuildInfo.h"
-#include "../lib/gameState/TavernHeroesPool.h"
-#include "../lib/gameState/UpgradeInfo.h"
-#include "../lib/texts/CGeneralTextHandler.h"
-#include "../lib/texts/TextOperations.h"
-#include "../lib/IGameSettings.h"
-#include "../lib/ConditionalWait.h"
-#include "../lib/CConfigHandler.h"
-#include "../lib/CRandomGenerator.h"
-#include "../lib/CSkillHandler.h"
-#include "../lib/CSoundBase.h"
-#include "../lib/constants/EntityIdentifiers.h"
-#include "../lib/spells/CSpellHandler.h"
+#include "../../lib/GameLibrary.h"
+#include "../../lib/callback/CCallback.h"
+#include "../../lib/entities/building/CBuilding.h"
+#include "../../lib/entities/faction/CTownHandler.h"
+#include "../../lib/entities/hero/CHero.h"
+#include "../../lib/entities/hero/CHeroClass.h"
+#include "../../lib/entities/ResourceTypeHandler.h"
+#include "../../lib/mapObjectConstructors/CObjectClassesHandler.h"
+#include "../../lib/mapObjectConstructors/CommonConstructors.h"
+#include "../../lib/mapObjects/CGHeroInstance.h"
+#include "../../lib/mapObjects/CGMarket.h"
+#include "../../lib/mapObjects/CGTownInstance.h"
+#include "../../lib/mapObjects/ObjectTemplate.h"
+#include "../../lib/mapping/CMap.h"
+#include "../../lib/mapping/MapEditUtils.h"
+#include "../../lib/mapping/TerrainTile.h"
+#include "../../lib/TerrainHandler.h"
+#include "../../lib/gameState/CGameState.h"
+#include "../../lib/gameState/SThievesGuildInfo.h"
+#include "../../lib/gameState/TavernHeroesPool.h"
+#include "../../lib/gameState/UpgradeInfo.h"
+#include "../../lib/texts/CGeneralTextHandler.h"
+#include "../../lib/texts/TextOperations.h"
+#include "../../lib/IGameSettings.h"
+#include "../../lib/ConditionalWait.h"
+#include "../../lib/CConfigHandler.h"
+#include "../../lib/CRandomGenerator.h"
+#include "../../lib/CSkillHandler.h"
+#include "../../lib/CSoundBase.h"
+#include "../../lib/constants/EntityIdentifiers.h"
 
-#include <boost/lexical_cast.hpp>
 
 ImagePath CRecruitmentWindow::getRecruitmentBackground(const CGDwelling * dwelling, int level)
 {
@@ -114,7 +120,7 @@ int CUniversityWindow::getUniversityItemPosX(size_t itemIndex, size_t skillCount
 
 CRecruitmentWindow::CCreatureCard::CCreatureCard(CRecruitmentWindow * window, const CCreature * crea, int totalAmount)
 	: CIntObject(LCLICK | SHOW_POPUP),
-	parent(window),
+	owner(window),
 	selected(false),
 	creature(crea),
 	amount(totalAmount)
@@ -134,7 +140,7 @@ void CRecruitmentWindow::CCreatureCard::select(bool on)
 
 void CRecruitmentWindow::CCreatureCard::clickPressed(const Point & cursorPosition)
 {
-	parent->select(this->shared_from_this());
+	owner->select(this->shared_from_this());
 }
 
 void CRecruitmentWindow::CCreatureCard::showPopupWindow(const Point & cursorPosition)
@@ -170,6 +176,12 @@ void CRecruitmentWindow::select(std::shared_ptr<CCreatureCard> card)
 
 		vstd::amin(maxAmount, card->amount);
 
+		if(card->creature->warMachine.hasValue())
+		{
+			const auto * hero = dynamic_cast<const CGHeroInstance *>(dst);
+			vstd::amin(maxAmount, hero && hero->canRecruitWarMachine(card->creature->warMachine) ? 1 : 0);
+		}
+
 		slider->setAmount(maxAmount);
 
 		if(slider->getValue() != maxAmount)
@@ -187,7 +199,7 @@ void CRecruitmentWindow::select(std::shared_ptr<CCreatureCard> card)
 		MetaString recruitText;
 		recruitText.appendTextID("core.tcommand.21");
 		recruitText.replaceNamePlural(card->creature->getId());
-		title->setText(recruitText.toString());
+		title->setText(recruitText.toString(&GAME->translator()));
 
 		maxButton->block(maxAmount == 0);
 		slider->block(maxAmount == 0);
@@ -211,7 +223,7 @@ void CRecruitmentWindow::buy()
 	{
 		ArtifactID newWarMachine = selected->creature->warMachine;
 		ArtifactID currentWarMachine = hero->getReplacedWarMachine(newWarMachine);
-		if (currentWarMachine.hasValue() && newWarMachine != currentWarMachine)
+		if (currentWarMachine.hasValue())
 		{
 			MetaString message;
 			message.appendTextID("vcmi.townWindow.blacksmith.replaceWarMachine");
@@ -219,7 +231,7 @@ void CRecruitmentWindow::buy()
 			message.replaceName(newWarMachine);
 
 			GAME->interface()->showYesNoDialog(
-				message.toString(),
+				message.toString(&GAME->translator()),
 				[this, crid](){ onRecruit(crid, slider->getValue()); if(level >= 0) close();},
 				nullptr
 			);
@@ -238,18 +250,18 @@ void CRecruitmentWindow::buy()
 		}
 		else
 		{
-			std::string txt;
+			MetaString txt;
 			if(dwelling->ID != Obj::TOWN)
 			{
-				txt = LIBRARY->generaltexth->allTexts[425]; //The %s would join your hero, but there aren't enough provisions to support them.
-				boost::algorithm::replace_first(txt, "%s", slider->getValue() > 1 ? LIBRARY->creh->objects[crid]->getNamePluralTranslated() : LIBRARY->creh->objects[crid]->getNameSingularTranslated());
+				txt.appendTextID("core.genrltxt.425"); //The %s would join your hero, but there aren't enough provisions to support them.
+				txt.replaceName(CreatureID(crid), slider->getValue());
 			}
 			else
 			{
-				txt = LIBRARY->generaltexth->allTexts[17]; //There is no room in the garrison for this army.
+				txt.appendTextID("core.genrltxt.17"); //There is no room in the garrison for this army.
 			}
 
-			GAME->interface()->showInfoDialog(txt);
+			GAME->interface()->showInfoDialog(txt.toString(&GAME->translator()));
 			return;
 		}
 	}
@@ -337,7 +349,7 @@ void CRecruitmentWindow::availableCreaturesChanged()
 		int amount = dwelling->creatures[i].first;
 
 		//create new cards
-		for(auto & creature : boost::adaptors::reverse(dwelling->creatures[i].second))
+		for(auto & creature : std::views::reverse(dwelling->creatures[i].second))
 			cards.push_back(std::make_shared<CCreatureCard>(this, creature.toCreature(), amount));
 	}
 
@@ -429,9 +441,9 @@ CSplitWindow::CSplitWindow(const CCreature * creature, std::function<void(int, i
 
 	slider = std::make_shared<CSlider>(Point(21, 194), 257, std::bind(&CSplitWindow::sliderMoved, this, _1), 0, sliderPosition, defaultRightAmount - rightMin, Orientation::HORIZONTAL);
 
-	std::string titleStr = LIBRARY->generaltexth->allTexts[256];
-	boost::algorithm::replace_first(titleStr,"%s", creature->getNamePluralTranslated());
-	title = std::make_shared<CLabel>(150, 34, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, titleStr);
+	MetaString titleStr = MetaString::createFromTextID("core.genrltxt.256");
+	titleStr.replaceNamePlural(creature->getId());
+	title = std::make_shared<CLabel>(150, 34, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, titleStr.toString(&GAME->translator()));
 }
 
 void CSplitWindow::setAmountText(std::string text, bool left)
@@ -441,9 +453,9 @@ void CSplitWindow::setAmountText(std::string text, bool left)
 	{
 		try
 		{
-			amount = boost::lexical_cast<int>(text);
+			amount = std::stoi(text);
 		}
-		catch(boost::bad_lexical_cast &)
+		catch(const std::exception &)
 		{
 			amount = left ? leftAmount : rightAmount;
 		}
@@ -478,36 +490,60 @@ void CSplitWindow::sliderMoved(int to)
 	setAmount(rightMin + to, false);
 }
 
-CLevelWindow::CLevelWindow(const CGHeroInstance * hero, PrimarySkill pskill, std::vector<SecondarySkill> & skills, std::function<void(ui32)> callback)
+CLevelWindow::CLevelWindow(CPlayerInterface * askedInterface, const CGHeroInstance * hero, PrimarySkill pskill, const std::vector<SecondarySkill> & skills, bool moreLevels, QuestionID question)
 	: CWindowObject(PLAYER_COLORED, ImagePath::builtin("LVLUPBKG")),
-	cb(callback),
-	skills(skills),
-	hero(hero),
 	skillViewOffset(0)
 {
 	OBJECT_CONSTRUCTION;
 
-	GAME->interface()->showingDialog->setBusy();
+	initLevelUpData(askedInterface, hero, skills, moreLevels, question);
+	createLevelUpControls(pskill);
+	setRedrawParent(true);
+	redraw();
+}
 
-	sortedSkills = skills;
-	std::sort(sortedSkills.begin(), sortedSkills.end(), [hero](auto a, auto b) {
-		if(hero->getSecSkillLevel(a) == hero->getSecSkillLevel(b))
+void CLevelWindow::initLevelUpData(CPlayerInterface * askedInterface, const CGHeroInstance * heroInstance, const std::vector<SecondarySkill> & availableSkills, bool moreLevels, QuestionID question)
+{
+	owner = askedInterface;
+	moreLevelsFollow = moreLevels;
+	owner->showingDialog->setBusy();
+	selectionSubmitted = false;
+	hero = heroInstance;
+	questionID = question;
+	skills = availableSkills;
+	skillViewOffset = 0;
+	sortedSkills = availableSkills;
+	std::sort(sortedSkills.begin(), sortedSkills.end(), [heroInstance](auto a, auto b) {
+		if(heroInstance->getSecSkillLevel(a) == heroInstance->getSecSkillLevel(b))
 			return LIBRARY->skillh->getById(a)->getNameTranslated() < LIBRARY->skillh->getById(b)->getNameTranslated();
-		return hero->getSecSkillLevel(a) > hero->getSecSkillLevel(b);
+		return heroInstance->getSecSkillLevel(a) > heroInstance->getSecSkillLevel(b);
 	});
+}
+
+void CLevelWindow::createLevelUpControls(PrimarySkill pskill)
+{
+	buttonLeft.reset();
+	buttonRight.reset();
+	portrait.reset();
+	ok.reset();
+	mainTitle.reset();
+	levelTitle.reset();
+	skillIcon.reset();
+	skillValue.reset();
 
 	createSkillBox();
+
 	if(skills.size() > 3)
 	{
-		buttonLeft = std::make_shared<CButton>(Point(23, 309), AnimationPath::builtin("HSBTNS3"), CButton::tooltip(), [this, skills](){
+		buttonLeft = std::make_shared<CButton>(Point(23, 309), AnimationPath::builtin("HSBTNS3"), CButton::tooltip(), [this](){
 			if(skillViewOffset > 0)
 				skillViewOffset--;
 			else
-				skillViewOffset = skills.size() - 1;
+				skillViewOffset = this->skills.size() - 1;
 			createSkillBox();
 		}, EShortcut::MOVE_LEFT);
-		buttonRight = std::make_shared<CButton>(Point(pos.w - 45, 309), AnimationPath::builtin("HSBTNS5"), CButton::tooltip(), [this, skills](){
-			if(skillViewOffset < skills.size() - 1)
+		buttonRight = std::make_shared<CButton>(Point(pos.w - 45, 309), AnimationPath::builtin("HSBTNS5"), CButton::tooltip(), [this](){
+			if(skillViewOffset < this->skills.size() - 1)
 				skillViewOffset++;
 			else
 				skillViewOffset = 0;
@@ -517,23 +553,40 @@ CLevelWindow::CLevelWindow(const CGHeroInstance * hero, PrimarySkill pskill, std
 
 	portrait = std::make_shared<CHeroArea>(170, 66, hero);
 	portrait->addClickCallback(nullptr);
-	portrait->addRClickCallback([hero](){ ENGINE->windows().createAndPushWindow<CRClickPopupInt>(std::make_shared<CHeroWindow>(hero)); });
-	ok = std::make_shared<CButton>(Point(297, 413), AnimationPath::builtin("IOKAY"), CButton::tooltip(), std::bind(&CLevelWindow::close, this), EShortcut::GLOBAL_ACCEPT);
+	portrait->addRClickCallback([hero = hero](){ ENGINE->windows().createAndPushWindow<CRClickPopupInt>(std::make_shared<CHeroWindow>(hero)); });
+	ok = std::make_shared<CButton>(Point(296, 413), AnimationPath::builtin("IOKAY"), CButton::tooltip(), std::bind(&CLevelWindow::submitSelection, this), EShortcut::GLOBAL_ACCEPT);
 
 	//%s has gained a level.
-	mainTitle = std::make_shared<CLabel>(192, 33, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, boost::str(boost::format(LIBRARY->generaltexth->allTexts[444]) % hero->getNameTranslated()));
+	MetaString mainTitleText;
+	mainTitleText.appendTextID("core.genrltxt.444");
+	mainTitleText.replaceTextID(hero->getNameTextID());
+
+	mainTitle = std::make_shared<CLabel>(192, 33, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, mainTitleText.toString(&GAME->translator()));
 
 	//%s is now a level %d %s.
-	std::string levelTitleText = LIBRARY->generaltexth->translate("core.genrltxt.445");
-	boost::replace_first(levelTitleText, "%s", hero->getNameTranslated());
-	boost::replace_first(levelTitleText, "%d", std::to_string(hero->level));
-	boost::replace_first(levelTitleText, "%s", hero->getClassNameTranslated());
+	MetaString levelTitleText;
+	levelTitleText.appendTextID("core.genrltxt.445");
+	levelTitleText.replaceTextID(hero->getNameTextID());
+	levelTitleText.replaceNumber(hero->level);
+	levelTitleText.replaceTextID(hero->getClassNameTextID());
 
-	levelTitle = std::make_shared<CLabel>(192, 162, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, levelTitleText);
+	MetaString skillValueText;
+	skillValueText.appendTextID("core.priskill", pskill.getNum());
+	skillValueText.appendRawString(" +1");
 
+	levelTitle = std::make_shared<CLabel>(192, 162, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, levelTitleText.toString(&GAME->translator()));
 	skillIcon = std::make_shared<CAnimImage>(AnimationPath::builtin("PSKIL42"), pskill.getNum(), 0, 174, 190);
+	skillValue = std::make_shared<CLabel>(192, 253, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, skillValueText.toString(&GAME->translator()));
+}
 
-	skillValue = std::make_shared<CLabel>(192, 253, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->primarySkillNames[pskill.getNum()] + " +1");
+void CLevelWindow::updateLevelUpData(CPlayerInterface * askedInterface, const CGHeroInstance * heroInstance, PrimarySkill pskill, const std::vector<SecondarySkill> & availableSkills, bool moreLevels, QuestionID question)
+{
+	OBJECT_CONSTRUCTION;
+
+	initLevelUpData(askedInterface, heroInstance, availableSkills, moreLevels, question);
+	createLevelUpControls(pskill);
+	setRedrawParent(true);
+	redraw();
 }
 
 std::vector<SecondarySkill> getSkillsToShow(const std::vector<SecondarySkill>& skills, int offset, int count)
@@ -557,6 +610,8 @@ void CLevelWindow::createSkillBox()
 {
 	OBJECT_CONSTRUCTION;
 
+	box.reset();
+
 	std::vector<SecondarySkill> skillsToShow = skills.size() > 3 ? getSkillsToShow(sortedSkills, skillViewOffset, 3) : sortedSkills;
 	if(!skillsToShow.empty())
 	{
@@ -564,7 +619,7 @@ void CLevelWindow::createSkillBox()
 		for(auto & skill : skillsToShow)
 		{
 			auto comp = std::make_shared<CSelectableComponent>(ComponentType::SEC_SKILL, skill, hero->getSecSkillLevel(SecondarySkill(skill))+1, CComponent::medium);
-			comp->onChoose = std::bind(&CLevelWindow::close, this);
+			comp->onChoose = std::bind(&CLevelWindow::submitSelection, this);
 			comps.push_back(comp);
 		}
 
@@ -575,32 +630,63 @@ void CLevelWindow::createSkillBox()
 	redraw();
 }
 
-void CLevelWindow::close()
+void CLevelWindow::submitSelection()
 {
-	int idx = -1;
-
-	if(box)
-		idx = box->selectedIndex();
-
-	// If there are skills available, we must not close without producing a valid choice
-	// For a single available option, auto-pick it
-	if(!skills.empty())
+	if(!selectionSubmitted)
 	{
-		if(idx == -1)
+		int idx = -1;
+
+		if(box)
+			idx = box->selectedIndex();
+
+		// If there are skills available, we must not close without producing a valid choice
+		// For a single available option, auto-pick it
+		if(skills.empty())
 		{
-			if(skills.size() == 1)
-				idx = 0;
-			else
-				return; // require explicit selection
+			answer(0);
+		}
+		else
+		{
+			if(idx == -1)
+			{
+				if(skills.size() == 1)
+					idx = 0;
+				else
+					return; // require explicit selection
+			}
+
+			const auto & chosen = sortedSkills[(idx + skillViewOffset) % skills.size()];
+			auto it = std::find(skills.begin(), skills.end(), chosen);
+
+			answer(std::distance(skills.begin(), it));
 		}
 
-		const auto & chosen = sortedSkills[(idx + skillViewOffset) % skills.size()];
-		auto it = std::find(skills.begin(), skills.end(), chosen);
-
-		cb(std::distance(skills.begin(), it));
+		selectionSubmitted = true;
+		owner->showingDialog->setFree();
 	}
 
-	GAME->interface()->showingDialog->setFree();
+	// Before a further level the window stays open, so that the chain reuses it instead of flickering.
+	// The last one closes at once: a window pushed above it, e.g. a conquered garrison, would block it
+	if(!questionID.hasValue() || !moreLevelsFollow)
+		close();
+}
+
+void CLevelWindow::answer(ui32 selection)
+{
+	if(questionID.hasValue())
+		owner->cb->selectionMade(selection, questionID);
+}
+
+bool CLevelWindow::awaitsAnswer() const
+{
+	// even with no skill to offer the server waits for the answer
+	return questionID.hasValue() && !selectionSubmitted;
+}
+
+void CLevelWindow::close()
+{
+	if(awaitsAnswer())
+		return;
 
 	CWindowObject::close();
 }
@@ -628,17 +714,17 @@ CTavernWindow::CTavernWindow(const CGObjectInstance * TavernObj, const std::func
 	h1 = std::make_shared<HeroPortrait>(selected, 0, 72, 299, h[0], [this]() { if(!recruit->isBlocked()) recruitb(); });
 	h2 = std::make_shared<HeroPortrait>(selected, 1, 162, 299, h[1], [this]() { if(!recruit->isBlocked()) recruitb(); });
 
-	title = std::make_shared<CLabel>(197, 32, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, LIBRARY->generaltexth->jktexts[37]);
+	title = std::make_shared<CLabel>(197, 32, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, LIBRARY->generaltexth->translate("core.jktext.37"));
 	cost = std::make_shared<CLabel>(320, 328, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, std::to_string(GameConstants::HERO_GOLD_COST));
 	heroDescription = std::make_shared<CTextBox>("", Rect(30, 373, 233, 35), 0, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE);
-	heroesForHire = std::make_shared<CLabel>(145, 283, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, LIBRARY->generaltexth->jktexts[38]);
+	heroesForHire = std::make_shared<CLabel>(145, 283, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, LIBRARY->generaltexth->translate("core.jktext.38"));
 
-	rumor = std::make_shared<CTextBox>(GAME->interface()->cb->getTavernRumor(tavernObj), Rect(32, 188, 330, 66), 0, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE);
+	rumor = std::make_shared<CTextBox>(GAME->interface()->cb->getTavernRumor(tavernObj, &GAME->translator()), Rect(32, 188, 330, 66), 0, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE);
 
 	statusbar = CGStatusBar::create(std::make_shared<CPicture>(background->getSurface(), Rect(8, pos.h - 26, pos.w - 16, 19), 8, pos.h - 26));
-	cancel = std::make_shared<CButton>(Point(310, 428), AnimationPath::builtin("ICANCEL.DEF"), CButton::tooltip(LIBRARY->generaltexth->tavernInfo[7]), std::bind(&CTavernWindow::close, this), EShortcut::GLOBAL_CANCEL);
+	cancel = std::make_shared<CButton>(Point(310, 428), AnimationPath::builtin("ICANCEL.DEF"), CButton::tooltip(LIBRARY->generaltexth->translate("core.tvrninfo.7")), std::bind(&CTavernWindow::close, this), EShortcut::GLOBAL_CANCEL);
 	recruit = std::make_shared<CButton>(Point(272, 355), AnimationPath::builtin("TPTAV01.DEF"), CButton::tooltip(), std::bind(&CTavernWindow::recruitb, this), EShortcut::GLOBAL_ACCEPT);
-	thiefGuild = std::make_shared<CButton>(Point(22, 428), AnimationPath::builtin("TPTAV02.DEF"), CButton::tooltip(LIBRARY->generaltexth->tavernInfo[5]), std::bind(&CTavernWindow::thievesguildb, this), EShortcut::ADVENTURE_THIEVES_GUILD);
+	thiefGuild = std::make_shared<CButton>(Point(22, 428), AnimationPath::builtin("TPTAV02.DEF"), CButton::tooltip(LIBRARY->generaltexth->translate("core.tvrninfo.5")), std::bind(&CTavernWindow::thievesguildb, this), EShortcut::ADVENTURE_THIEVES_GUILD);
 
 	if(!GAME->interface()->makingTurn)
 	{
@@ -646,7 +732,7 @@ CTavernWindow::CTavernWindow(const CGObjectInstance * TavernObj, const std::func
 	}
 	else if(GAME->interface()->cb->getResourceAmount(EGameResID::GOLD) < GameConstants::HERO_GOLD_COST) //not enough gold
 	{
-		recruit->addHoverText(EButtonState::NORMAL, LIBRARY->generaltexth->tavernInfo[0]); //Cannot afford a Hero
+		recruit->addHoverText(EButtonState::NORMAL, LIBRARY->generaltexth->translate("core.tvrninfo.0")); //Cannot afford a Hero
 		recruit->block(true);
 	}
 	else if(GAME->interface()->cb->howManyHeroes(true) >= GAME->interface()->cb->getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_TOTAL_CAP))
@@ -656,7 +742,7 @@ CTavernWindow::CTavernWindow(const CGObjectInstance * TavernObj, const std::func
 		message.replaceNumber(GAME->interface()->cb->howManyHeroes(true));
 
 		//Cannot recruit. You already have %d Heroes.
-		recruit->addHoverText(EButtonState::NORMAL, message.toString());
+		recruit->addHoverText(EButtonState::NORMAL, message.toString(&GAME->translator()));
 		recruit->block(true);
 	}
 	else if(GAME->interface()->cb->howManyHeroes(false) >= GAME->interface()->cb->getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP))
@@ -665,12 +751,12 @@ CTavernWindow::CTavernWindow(const CGObjectInstance * TavernObj, const std::func
 		message.appendTextID("core.tvrninfo.1");
 		message.replaceNumber(GAME->interface()->cb->howManyHeroes(false));
 
-		recruit->addHoverText(EButtonState::NORMAL, message.toString());
+		recruit->addHoverText(EButtonState::NORMAL, message.toString(&GAME->translator()));
 		recruit->block(true);
 	}
 	else if(dynamic_cast<const CGTownInstance *>(TavernObj) && dynamic_cast<const CGTownInstance *>(TavernObj)->getVisitingHero())
 	{
-		recruit->addHoverText(EButtonState::NORMAL, LIBRARY->generaltexth->tavernInfo[2]); //Cannot recruit. You already have a Hero in this town.
+		recruit->addHoverText(EButtonState::NORMAL, LIBRARY->generaltexth->translate("core.tvrninfo.2")); //Cannot recruit. You already have a Hero in this town.
 		recruit->block(true);
 	}
 	else
@@ -688,24 +774,41 @@ CTavernWindow::CTavernWindow(const CGObjectInstance * TavernObj, const std::func
 	addInvite();
 }
 
+std::function<std::shared_ptr<IImage>(size_t)> CObjectListWindow::makeLazyHeroPortraitLoader(std::vector<int32_t> iconIndices)
+{
+	return [iconIndices = std::move(iconIndices)](size_t index) -> std::shared_ptr<IImage>
+	{
+		if(index >= iconIndices.size())
+			return nullptr;
+
+		const int32_t iconIndex = iconIndices[index];
+		if(iconIndex < 0)
+			return nullptr;
+
+		auto image = ENGINE->renderHandler().loadImage(AnimationPath::builtin("PortraitsSmall"), iconIndex, 0, EImageBlitMode::OPAQUE);
+		image->scaleTo(Point(35, 23), EScalingAlgorithm::NEAREST);
+		return image;
+	};
+}
+
 void CTavernWindow::chooseHeroToInvite(CGHeroInstance* selectedHero, const std::map<HeroTypeID, CGHeroInstance*> & inviteableHeroes, const std::function<void(CGHeroInstance*)> & onChoose)
 {
 	auto comp = [](const HeroTypeID& a, const HeroTypeID& b)
 	{
 		auto heroA = a.toHeroType();
 		auto heroB = b.toHeroType();
-		if(heroA->heroClass->faction != heroB->heroClass->faction)
-			return heroA->heroClass->faction < heroB->heroClass->faction;
-		if(heroA->heroClass->getId() != heroB->heroClass->getId())
-			return heroA->heroClass->getId() < heroB->heroClass->getId();
+		if(heroA->getHeroClass()->faction != heroB->getHeroClass()->faction)
+			return heroA->getHeroClass()->faction < heroB->getHeroClass()->faction;
+		if(heroA->getHeroClass()->getId() != heroB->getHeroClass()->getId())
+			return heroA->getHeroClass()->getId() < heroB->getHeroClass()->getId();
 		return heroA->getNameTranslated() < heroB->getNameTranslated();
 	};
 	std::map<HeroTypeID, CGHeroInstance*, decltype(comp)> orderedHeroes(comp);
 	orderedHeroes.insert(inviteableHeroes.begin(), inviteableHeroes.end());
 
 	std::vector<std::string> texts;
-	std::vector<std::shared_ptr<IImage>> images;
 	std::vector<CGHeroInstance*> heroes;
+	std::vector<int32_t> heroIconIndices;
 	for (const auto & h : orderedHeroes)
 	{
 		heroes.push_back(h.second);
@@ -713,11 +816,8 @@ void CTavernWindow::chooseHeroToInvite(CGHeroInstance* selectedHero, const std::
 		auto heroFromMapPool = GAME->server().client->gameState().getMap().tryGetFromHeroPool(h.first);
 		auto hero = heroFromMapPool ? heroFromMapPool : h.second;
 
-		texts.push_back(hero->getNameTranslated());
-
-		auto image = ENGINE->renderHandler().loadImage(AnimationPath::builtin("PortraitsSmall"), hero->getIconIndex(), 0, EImageBlitMode::OPAQUE);
-		image->scaleTo(Point(35, 23), EScalingAlgorithm::NEAREST);
-		images.push_back(image);
+		texts.push_back(GAME->translator().translate(hero->getNameTextID()));
+		heroIconIndices.push_back(hero->getIconIndex());
 	}
 
 	int selectedIndex = 0;
@@ -727,9 +827,12 @@ void CTavernWindow::chooseHeroToInvite(CGHeroInstance* selectedHero, const std::
 		selectedIndex = std::distance(heroes.begin(), it);
 	}
 
+	// Load portraits lazily: only visible list items are created, so avoid decoding all of them upfront.
+	auto imageLoader = CObjectListWindow::makeLazyHeroPortraitLoader(std::move(heroIconIndices));
+
 	auto window = std::make_shared<CObjectListWindow>(texts, nullptr, LIBRARY->generaltexth->translate("vcmi.lobby.battleOnlyModeHeroSelect"), LIBRARY->generaltexth->translate("vcmi.lobby.battleOnlyModeHeroSelect"), [onChoose, heroes](int index){
 		onChoose(heroes.at(index));
-	}, selectedIndex, images, true, false);
+	}, selectedIndex, imageLoader, true, false);
 	window->onPopup = [heroes](int index) {
 		ENGINE->windows().createAndPushWindow<CRClickPopupInt>(std::make_shared<CHeroWindow>(heroes.at(index)));
 	};
@@ -810,9 +913,13 @@ void CTavernWindow::show(Canvas & to)
 
 			heroDescription->setText(sel->description);
 
-			//Recruit %s the %s
 			if (!recruit->isBlocked())
-				recruit->addHoverText(EButtonState::NORMAL, boost::str(boost::format(LIBRARY->generaltexth->tavernInfo[3]) % sel->h->getNameTranslated() % sel->h->getClassNameTranslated()));
+			{
+				MetaString hoverText = MetaString::createFromTextID("core.tvrninfo.3"); // Recruit %s the %s
+				hoverText.replaceTextID(sel->h->getNameTextID());
+				hoverText.replaceTextID(sel->h->getClassNameTextID());
+				recruit->addHoverText(EButtonState::NORMAL, hoverText.toString(&GAME->translator()));
+			}
 
 		}
 
@@ -829,7 +936,7 @@ void CTavernWindow::HeroPortrait::clickPressed(const Point & cursorPosition)
 void CTavernWindow::HeroPortrait::clickDouble(const Point & cursorPosition)
 {
 	clickPressed(cursorPosition);
-	
+
 	if(onChoose)
 		onChoose();
 }
@@ -856,19 +963,21 @@ CTavernWindow::HeroPortrait::HeroPortrait(int & sel, int id, int x, int y, const
 
 	if(H)
 	{
-		hoverName = LIBRARY->generaltexth->tavernInfo[4];
-		boost::algorithm::replace_first(hoverName,"%s",H->getNameTranslated());
+		MetaString hoverNameText = MetaString::createFromTextID("core.tvrninfo.4");
+		hoverNameText.replaceTextID(H->getNameTextID());
+		hoverName = hoverNameText.toString(&GAME->translator());
 
 		int artifs = (int)h->artifactsWorn.size() + (int)h->artifactsInBackpack.size();
 		for(int i=13; i<=17; i++) //war machines and spellbook don't count
 			if(vstd::contains(h->artifactsWorn, ArtifactPosition(i)))
 				artifs--;
 
-		description = LIBRARY->generaltexth->allTexts[215];
-		boost::algorithm::replace_first(description, "%s", h->getNameTranslated());
-		boost::algorithm::replace_first(description, "%d", std::to_string(h->level));
-		boost::algorithm::replace_first(description, "%s", h->getClassNameTranslated());
-		boost::algorithm::replace_first(description, "%d", std::to_string(artifs));
+		MetaString descriptionText = MetaString::createFromTextID("core.genrltxt.215");
+		descriptionText.replaceTextID(h->getNameTextID());
+		descriptionText.replaceNumber(h->level);
+		descriptionText.replaceTextID(h->getClassNameTextID());
+		descriptionText.replaceNumber(artifs);
+		description = descriptionText.toString(&GAME->translator());
 
 		portrait = std::make_shared<CAnimImage>(AnimationPath::builtin("portraitsLarge"), h->getIconIndex());
 	}
@@ -883,25 +992,44 @@ void CTavernWindow::HeroPortrait::hover(bool on)
 		ENGINE->statusbar()->clear();
 }
 
-CShipyardWindow::CShipyardWindow(const TResources & cost, int state, BoatId boatType, const std::function<void()> & onBuy)
+CShipyardWindow::CShipyardWindow(const TResources & cost, int state, BoatId boatType, const ImagePath & previewBackground, const TerrainTile * previewTerrain, const std::string & titleText, const std::string & buildButtonTooltip, const std::string & cancelButtonTooltip, const std::function<void()> & onBuy)
 	: CWindowObject(PLAYER_COLORED, ImagePath::builtin("TPSHIP"))
 {
 	OBJECT_CONSTRUCTION;
+	const Point previewPosition(100, 69);
+	const Point previewDimensions(128, 96);
 
-	bgWater = std::make_shared<CPicture>(ImagePath::builtin("TPSHIPBK"), 100, 69);
+	if(!previewBackground.empty())
+		bgWater = std::make_shared<CPicture>(previewBackground, previewPosition);
+	else
+	{
+		assert(previewTerrain);
+		const auto * terrain = previewTerrain->getTerrain();
+		auto terrainAnimation = ENGINE->renderHandler().loadAnimation(AnimationPath::builtin(terrain->tilesFilename.getName() + (terrain->paletteAnimation.empty() ? "" : "_Shifted")), EImageBlitMode::OPAQUE);
+		const auto patterns = LIBRARY->terviewh->getTerrainViewPatternsById(terrain->getId(), "n1");
+		const auto & pattern = patterns.value().get().front();
+		auto terrainTile = terrainAnimation->getImage(pattern.mapping.front().first);
+		auto terrainBackground = ENGINE->renderHandler().createImage(previewDimensions, CanvasScalingPolicy::AUTO);
+		auto canvas = terrainBackground->getCanvas();
 
-	auto handler = LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, boatType);
+		for(int y = 0; y < previewDimensions.y; y += terrainTile->height())
+			for(int x = 0; x < previewDimensions.x; x += terrainTile->width())
+				canvas.draw(terrainTile, Point(x, y));
 
-	auto boatConstructor = std::dynamic_pointer_cast<const BoatInstanceConstructor>(handler);
+		bgWater = std::make_shared<CPicture>(terrainBackground, previewPosition);
+	}
+
+	const auto * boatConstructor = dynamic_cast<const BoatInstanceConstructor *>(&LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, boatType));
 
 	assert(boatConstructor);
 
 	if (boatConstructor)
 	{
 		AnimationPath boatFilename = boatConstructor->getBoatAnimationName();
+		size_t boatAnimationGroup = boatConstructor->getBoatAnimationGroup();
 
 		Point waterCenter = Point(bgWater->pos.x+bgWater->pos.w/2, bgWater->pos.y+bgWater->pos.h/2);
-		bgShip = std::make_shared<CShowableAnim>(120, 96, boatFilename, CShowableAnim::MAP_OBJECT_MODE, 100, 7);
+		bgShip = std::make_shared<CShowableAnim>(120, 96, boatFilename, CShowableAnim::MAP_OBJECT_MODE, 100, boatAnimationGroup);
 		bgShip->center(waterCenter);
 		bgWater->needRefresh = true;
 	}
@@ -916,8 +1044,8 @@ CShipyardWindow::CShipyardWindow(const TResources & cost, int state, BoatId boat
 	goldPic = std::make_shared<CAnimImage>(AnimationPath::builtin("RESOURCE"), GameResID(EGameResID::GOLD).getNum(), 0, 100, 244);
 	woodPic = std::make_shared<CAnimImage>(AnimationPath::builtin("RESOURCE"), GameResID(EGameResID::WOOD).getNum(), 0, 196, 244);
 
-	quit = std::make_shared<CButton>(Point(224, 312), AnimationPath::builtin("ICANCEL"), CButton::tooltip(LIBRARY->generaltexth->allTexts[599]), std::bind(&CShipyardWindow::close, this), EShortcut::GLOBAL_CANCEL);
-	build = std::make_shared<CButton>(Point(42, 312), AnimationPath::builtin("IBUY30"), CButton::tooltip(LIBRARY->generaltexth->allTexts[598]), std::bind(&CShipyardWindow::close, this), EShortcut::GLOBAL_ACCEPT);
+	quit = std::make_shared<CButton>(Point(224, 312), AnimationPath::builtin("ICANCEL"), CButton::tooltip(cancelButtonTooltip), std::bind(&CShipyardWindow::close, this), EShortcut::GLOBAL_CANCEL);
+	build = std::make_shared<CButton>(Point(42, 312), AnimationPath::builtin("IBUY30"), CButton::tooltip(buildButtonTooltip), std::bind(&CShipyardWindow::close, this), EShortcut::GLOBAL_ACCEPT);
 	build->addCallback(onBuy);
 
 	for(auto & i : LIBRARY->resourceTypeHandler->getAllObjects())
@@ -931,8 +1059,8 @@ CShipyardWindow::CShipyardWindow(const TResources & cost, int state, BoatId boat
 
 	statusbar = CGStatusBar::create(std::make_shared<CPicture>(background->getSurface(), Rect(8, pos.h - 26, pos.w - 16, 19), 8, pos.h - 26));
 
-	title = std::make_shared<CLabel>(164, 27,  FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, LIBRARY->generaltexth->jktexts[13]);
-	costLabel = std::make_shared<CLabel>(164, 220, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->jktexts[14]);
+	title = std::make_shared<CLabel>(164, 27, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, titleText);
+	costLabel = std::make_shared<CLabel>(164, 220, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->translate("core.jktext.14"));
 }
 
 void CTransformerWindow::CItem::move()
@@ -947,19 +1075,19 @@ void CTransformerWindow::CItem::move()
 void CTransformerWindow::CItem::clickPressed(const Point & cursorPosition)
 {
 	move();
-	parent->redraw();
+	owner->redraw();
 }
 
 void CTransformerWindow::CItem::update()
 {
-	icon->setFrame(parent->army->getCreature(SlotID(id))->getId() + 2);
+	icon->setFrame(owner->army->getCreature(SlotID(id))->getId() + 2);
 }
 
 CTransformerWindow::CItem::CItem(CTransformerWindow * parent_, int size_, int id_)
 	: CIntObject(LCLICK),
 	id(id_),
 	size(size_),
-	parent(parent_)
+	owner(parent_)
 {
 	OBJECT_CONSTRUCTION;
 	left = true;
@@ -968,7 +1096,7 @@ CTransformerWindow::CItem::CItem(CTransformerWindow * parent_, int size_, int id
 
 	pos.x += 45  + (id%3)*83 + id/6*83;
 	pos.y += 109 + (id/3)*98;
-	icon = std::make_shared<CAnimImage>(AnimationPath::builtin("TWCRPORT"), parent->army->getCreature(SlotID(id))->getId() + 2);
+	icon = std::make_shared<CAnimImage>(AnimationPath::builtin("TWCRPORT"), owner->army->getCreature(SlotID(id))->getId() + 2);
 	count = std::make_shared<CLabel>(28, 76,FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, std::to_string(size));
 }
 
@@ -977,7 +1105,12 @@ void CTransformerWindow::makeDeal()
 	for(auto & elem : items)
 	{
 		if(!elem->left)
+		{
 			GAME->interface()->cb->trade(market->getObjInstanceID(), EMarketMode::CREATURE_UNDEAD, SlotID(elem->id), {}, {}, hero);
+			const auto & sound = army->getCreature(SlotID(elem->id))->sounds.killed;
+			if(!sound.empty())
+				ENGINE->sound().playSound(sound);
+		}
 	}
 }
 
@@ -1013,7 +1146,7 @@ CTransformerWindow::CTransformerWindow(const IMarket * _market, const CGHeroInst
 		army = hero;
 	else
 		army = dynamic_cast<const CArmedInstance *>(market); //for town only
-	
+
 	if(army)
 	{
 		for(int i = 0; i < GameConstants::ARMY_SIZE; i++)
@@ -1045,7 +1178,7 @@ void CTransformerWindow::close()
 CUniversityWindow::CItem::CItem(CUniversityWindow * _parent, int _ID, int X, int Y)
 	: CIntObject(LCLICK | SHOW_POPUP | HOVER),
 	ID(_ID),
-	parent(_parent)
+	owner(_parent)
 {
 	OBJECT_CONSTRUCTION;
 	pos.x += X;
@@ -1054,14 +1187,14 @@ CUniversityWindow::CItem::CItem(CUniversityWindow * _parent, int _ID, int X, int
 	skill = std::make_shared<CSecSkillPlace>(Point(), CSecSkillPlace::ImageSize::MEDIUM, _ID, 1);
 	skill->setClickPressedCallback([this](const CComponentHolder&, const Point& cursorPosition)
 		{
-			bool skillKnown = parent->hero->getSecSkillLevel(ID);
-			bool canLearn = parent->hero->canLearnSkill(ID);
+			bool skillKnown = owner->hero->getSecSkillLevel(ID);
+			bool canLearn = owner->hero->canLearnSkill(ID);
 
 			if(!skillKnown && canLearn)
 			{
 				int goldAmount = GAME->interface()->cb->getResourceAmount(EGameResID::GOLD);
 				int goldNeeded = GAME->interface()->cb->getSettings().getInteger(EGameSettings::MARKETS_UNIVERSITY_GOLD_COST);
-				ENGINE->windows().createAndPushWindow<CUnivConfirmWindow>(parent, ID, goldAmount >= goldNeeded);
+				ENGINE->windows().createAndPushWindow<CUnivConfirmWindow>(owner, ID, goldAmount >= goldNeeded);
 			}
 		});
 	update();
@@ -1069,8 +1202,8 @@ CUniversityWindow::CItem::CItem(CUniversityWindow * _parent, int _ID, int X, int
 
 void CUniversityWindow::CItem::update()
 {
-	bool skillKnown = parent->hero->getSecSkillLevel(ID);
-	bool canLearn =	parent->hero->canLearnSkill(ID);
+	bool skillKnown = owner->hero->getSecSkillLevel(ID);
+	bool canLearn =	owner->hero->canLearnSkill(ID);
 
 	ImagePath image;
 
@@ -1087,7 +1220,7 @@ void CUniversityWindow::CItem::update()
 
 	// needs to be on top of background bars
 	name = std::make_shared<CLabel>(22, -13, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, ID.toEntity(LIBRARY)->getNameTranslated());
-	level = std::make_shared<CLabel>(22, 57, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->levels[0]);
+	level = std::make_shared<CLabel>(22, 57, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->translate("core.skilllev.0"));
 }
 
 CUniversityWindow::CUniversityWindow(const CGHeroInstance * _hero, BuildingID building, const IMarket * _market, const std::function<void()> & onWindowClosed)
@@ -1105,8 +1238,8 @@ CUniversityWindow::CUniversityWindow(const CGHeroInstance * _hero, BuildingID bu
 
 	if(auto town = dynamic_cast<const CGTownInstance *>(_market))
 	{
-		auto faction = town->getTown()->faction->getId();
-		titlePic = std::make_shared<CAnimImage>(faction.toFaction()->town->clientInfo.buildingsIcons, building.getNum());
+		auto faction = town->getTown()->getFaction()->getId();
+		titlePic = std::make_shared<CAnimImage>(faction.toFaction()->getTown()->clientInfo.buildingsIcons, building.getNum());
 	}
 	else if(auto uni = dynamic_cast<const CGUniversity *>(_market); uni->appearance)
 	{
@@ -1114,7 +1247,7 @@ CUniversityWindow::CUniversityWindow(const CGHeroInstance * _hero, BuildingID bu
 		const int mapObjectWidthPx = static_cast<int>(uni->appearance->getWidth()) * 32; // map object tile width in pixels
 		const int renderedWidthPx = titlePic->getPosition().w;
 		mapObjectTitleOffsetX = std::max(0, (renderedWidthPx - mapObjectWidthPx) / 2);
-		titleStr = uni->getObjectName();
+		titleStr = uni->getObjectName().toString(&GAME->translator());
 		speechStr = uni->getSpeechTranslated();
 	}
 	else
@@ -1174,11 +1307,12 @@ CUnivConfirmWindow::CUnivConfirmWindow(CUniversityWindow * owner_, SecondarySkil
 	OBJECT_CONSTRUCTION;
 
 	int goldNeeded = GAME->interface()->cb->getSettings().getInteger(EGameSettings::MARKETS_UNIVERSITY_GOLD_COST);
-	std::string text = LIBRARY->generaltexth->allTexts[608];
-	boost::replace_first(text, "%s", LIBRARY->generaltexth->levels[0]);
-	boost::replace_first(text, "%s", SKILL.toEntity(LIBRARY)->getNameTranslated());
-
-	boost::replace_first(text, "%d", std::to_string(goldNeeded));
+	MetaString speechText;
+	speechText.appendTextID("core.genrltxt.608");
+	speechText.replaceTextID("core.skilllev.0");
+	speechText.replaceName(SKILL);
+	speechText.replaceNumber(goldNeeded);
+	std::string text = speechText.toString(&GAME->translator());
 
 	const int centerX = pos.w / 2;
 	const int speechFrameWidth = 414;
@@ -1192,19 +1326,28 @@ CUnivConfirmWindow::CUnivConfirmWindow(CUniversityWindow * owner_, SecondarySkil
 	name = std::make_shared<CLabel>(centerX, 37,  FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, SKILL.toEntity(LIBRARY)->getNameTranslated());
 	icon = std::make_shared<CAnimImage>(AnimationPath::builtin("SECSKILL"), SKILL.getNum()*3+3);
 	icon->center(Point(pos.x + centerX, pos.y + 71));
-	level = std::make_shared<CLabel>(centerX, 105, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->levels[1]);
+	level = std::make_shared<CLabel>(centerX, 105, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->translate("core.skilllev.1"));
 
 	costIcon = std::make_shared<CAnimImage>(AnimationPath::builtin("RESOURCE"), GameResID(EGameResID::GOLD));
 	costIcon->center(Point(pos.x + centerX, pos.y + 234));
 	cost = std::make_shared<CLabel>(centerX, 267, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, std::to_string(goldNeeded));
 
-	std::string hoverText = LIBRARY->generaltexth->allTexts[609];
-	boost::replace_first(hoverText, "%s", LIBRARY->generaltexth->levels[0]+ " " + SKILL.toEntity(LIBRARY)->getNameTranslated());
+	MetaString skillName;
+	skillName.appendTextID("core.skilllev.0");
+	skillName.appendRawString(" ");
+	skillName.appendTextID(SKILL.toEntity(LIBRARY)->getNameTextID());
 
-	text = LIBRARY->generaltexth->zelp[633].second;
-	boost::replace_first(text, "%s", LIBRARY->generaltexth->levels[0]);
-	boost::replace_first(text, "%s", SKILL.toEntity(LIBRARY)->getNameTranslated());
-	boost::replace_first(text, "%d", std::to_string(goldNeeded));
+	MetaString hoverTextMessage;
+	hoverTextMessage.appendTextID("core.genrltxt.609");
+	hoverTextMessage.replaceRawString(skillName.toString(&GAME->translator()));
+	std::string hoverText = hoverTextMessage.toString(&GAME->translator());
+
+	MetaString helpText;
+	helpText.appendTextID("core.help.633.help");
+	helpText.replaceTextID("core.skilllev.0");
+	helpText.replaceName(SKILL);
+	helpText.replaceNumber(goldNeeded);
+	text = helpText.toString(&GAME->translator());
 
 	confirm = std::make_shared<CButton>(Point(centerX - 84, 299), AnimationPath::builtin("IBY6432.DEF"), CButton::tooltip(hoverText, text), [this, SKILL](){makeDeal(SKILL);}, EShortcut::GLOBAL_ACCEPT);
 	confirm->block(!available);
@@ -1219,17 +1362,18 @@ void CUnivConfirmWindow::makeDeal(SecondarySkill skill)
 	close();
 }
 
-CGarrisonWindow::CGarrisonWindow(const CArmedInstance * up, const CGHeroInstance * down, bool removableUnits, const MetaString & customTitle)
+CGarrisonWindow::CGarrisonWindow(const CArmedInstance * up, const CGHeroInstance * down, const MetaString & customTitle)
 	: CWindowObject(PLAYER_COLORED, ImagePath::builtin("GARRISON"))
 {
 	OBJECT_CONSTRUCTION;
 
-	garr = std::make_shared<CGarrisonInt>(Point(92, 127), 4, Point(0,96), up, down, removableUnits);
+	garr = std::make_shared<CGarrisonInt>(Point(92, 127), 4, Point(0,96), up, down);
+	garr->showMoveUnitsOnHover = true;
 	{
-		auto split = std::make_shared<CButton>(Point(88, 314), AnimationPath::builtin("IDV6432.DEF"), CButton::tooltip(LIBRARY->generaltexth->tcommands[3], ""), [this](){ garr->splitClick(); }, EShortcut::HERO_ARMY_SPLIT );
+		auto split = std::make_shared<CButton>(Point(88, 314), AnimationPath::builtin("IDV6432.DEF"), CButton::tooltip(LIBRARY->generaltexth->translate("core.tcommand.3"), ""), [this](){ garr->splitClick(); }, EShortcut::HERO_ARMY_SPLIT );
 		garr->addSplitBtn(split);
 	}
-	quit = std::make_shared<CButton>(Point(399, 314), AnimationPath::builtin("IOK6432.DEF"), CButton::tooltip(LIBRARY->generaltexth->tcommands[8], ""), [this](){ close(); }, EShortcut::GLOBAL_ACCEPT);
+	quit = std::make_shared<CButton>(Point(399, 314), AnimationPath::builtin("IOK6432.DEF"), CButton::tooltip(LIBRARY->generaltexth->translate("vcmi.garrison.leave"), ""), [this](){ close(); }, EShortcut::GLOBAL_ACCEPT);
 
 	const CGHeroInstance * sourceHero = dynamic_cast<const CGHeroInstance *>(up);
 	const auto * sourceTown = dynamic_cast<const CGTownInstance *>(up);
@@ -1241,14 +1385,15 @@ CGarrisonWindow::CGarrisonWindow(const CArmedInstance * up, const CGHeroInstance
 
 	std::string titleText;
 	if(down->tempOwner == up->tempOwner)
-		titleText = !customTitle.empty() ? customTitle.toString() : LIBRARY->generaltexth->allTexts[709];
+		titleText = !customTitle.empty() ? customTitle.toString(&GAME->translator()) : LIBRARY->generaltexth->allTexts[709];
 	else
 	{
 		//assume that this is joining monsters dialog
 		if(up->Slots().size() > 0)
 		{
-			titleText = LIBRARY->generaltexth->allTexts[35];
-			boost::algorithm::replace_first(titleText, "%s", up->Slots().begin()->second->getType()->getNamePluralTranslated());
+			MetaString joiningText = MetaString::createFromTextID("core.genrltxt.35");
+			joiningText.replaceNamePlural(up->Slots().begin()->second->getType()->getId());
+			titleText = joiningText.toString(&GAME->translator());
 		}
 		else
 		{
@@ -1263,6 +1408,7 @@ CGarrisonWindow::CGarrisonWindow(const CArmedInstance * up, const CGHeroInstance
 		banner = std::make_shared<CAnimImage>(AnimationPath::builtin("CREST58"), up->getOwner().getNum(), 0, 27, 127);
 
 	portrait = std::make_shared<CAnimImage>(AnimationPath::builtin("PortraitsLarge"), down->getIconIndex(), 0, 27, 223);
+	statusbar = CGStatusBar::create(std::make_shared<CPicture>(background->getSurface(), Rect(8, pos.h - 26, pos.w - 16, 19), 8, pos.h - 26));
 }
 
 void CGarrisonWindow::updateGarrisons()
@@ -1282,7 +1428,7 @@ CHillFortWindow::CHillFortWindow(const CGHeroInstance * visitor, const CGObjectI
 {
 	OBJECT_CONSTRUCTION;
 
-	title = std::make_shared<CLabel>(325, 32, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, fort->getObjectName());
+	title = std::make_shared<CLabel>(325, 32, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, fort->getObjectName().toString(&GAME->translator()));
 
 	heroPic = std::make_shared<CHeroArea>(30, 60, hero);
 
@@ -1378,7 +1524,7 @@ void CHillFortWindow::updateGarrisons()
 		if (allUpgraded)
 			newState = State::ALREADY_UPGRADED;
 
-		if(!totalSum.canBeAfforded(myRes))
+		if(!myRes.canAfford(totalSum))
 			newState = State::UNAFFORDABLE;
 	}
 
@@ -1402,14 +1548,10 @@ void CHillFortWindow::updateGarrisons()
 			{
 				//reverse iterator is used to display gold as first element
 				int j = 0;
-				for(int res = (int)costs[i].size()-1; (res >= 0) && (j < 2); res--)
+				for(const auto & [res, val] : costs[i].nonZeroEntries() | std::views::reverse | std::views::take(2))
 				{
-					int val = costs[i][res];
-					if(!val)
-						continue;
-
 					slotIcons[i][j]->visible = true;
-					slotIcons[i][j]->setFrame(res);
+					slotIcons[i][j]->setFrame(res.getNum());
 
 					slotLabels[i][j]->setText(std::to_string(val));
 					j++;
@@ -1479,14 +1621,10 @@ std::string CHillFortWindow::getTextForSlot(SlotID slot)
 	if(!hero->getCreature(slot))//we don`t have creature here
 		return "";
 
-	std::string str = LIBRARY->generaltexth->allTexts[318];
-	int amount = hero->getStackCount(slot);
-	if(amount == 1)
-		boost::algorithm::replace_first(str,"%s",hero->getCreature(slot)->getNameSingularTranslated());
-	else
-		boost::algorithm::replace_first(str,"%s",hero->getCreature(slot)->getNamePluralTranslated());
+	MetaString str = MetaString::createFromTextID("core.genrltxt.318");
+	str.replaceName(hero->getCreature(slot)->getId(), hero->getStackCount(slot));
 
-	return str;
+	return str.toString(&GAME->translator());
 }
 
 CHillFortWindow::State CHillFortWindow::getState(SlotID slot)
@@ -1504,7 +1642,7 @@ CHillFortWindow::State CHillFortWindow::getState(SlotID slot)
 	if(!info.hasUpgrades())
 		return State::ALREADY_UPGRADED;
 
-	if(!(info.getUpgradeCosts() * hero->getStackCount(slot)).canBeAfforded(myRes))
+	if(!myRes.canAfford(info.getUpgradeCosts() * hero->getStackCount(slot)))
 		return State::UNAFFORDABLE;
 
 	return State::MAKE_UPGRADE;
@@ -1541,7 +1679,7 @@ CThievesGuildWindow::CThievesGuildWindow(const CGObjectInstance * _owner):
 		else
 			y = posY[g-9];
 
-		std::string text = LIBRARY->generaltexth->jktexts[24+g];
+		std::string text = GAME->translator().translate("core.jktext", 24+g);
 		boost::algorithm::trim_if(text,boost::algorithm::is_any_of("\""));
 		if(settings["general"]["enableUiEnhancements"].Bool() && g >= 2 && g <= 4) // add icons instead of text (text is OH3 behavior)
 		{
@@ -1569,7 +1707,7 @@ CThievesGuildWindow::CThievesGuildWindow(const CGObjectInstance * _owner):
 		columnBackgrounds.push_back(std::make_shared<CAnimImage>(AnimationPath::builtin("PRSTRIPS"), g-1, 0, 250 + 66*g, 7));
 
 	for(int g=0; g<tgi.playerColors.size(); ++g)
-		columnHeaders.push_back(std::make_shared<CLabel>(283 + 66*g, 21, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, LIBRARY->generaltexth->jktexts[16+g]));
+		columnHeaders.push_back(std::make_shared<CLabel>(283 + 66*g, 21, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, GAME->translator().translate("core.jktext", 16+g)));
 
 	//printing flags
 	for(int g = 0; g < std::size(fields); ++g) //by lines
@@ -1619,7 +1757,7 @@ CThievesGuildWindow::CThievesGuildWindow(const CGObjectInstance * _owner):
 				{
 					primSkillHeaders.push_back(std::make_shared<CLabel>(260 + 66 * counter, 407 + 11 * i, FONT_TINY, ETextAlignment::BOTTOMLEFT, Colors::WHITE, lines[i]));
 					primSkillHeadersArea.push_back(std::make_shared<LRClickableArea>(Rect(primSkillHeaders.back()->pos.x - pos.x, primSkillHeaders.back()->pos.y - pos.y - 11, 50, 11), nullptr, [i]{
-						CRClickPopup::createAndPush(LIBRARY->generaltexth->arraytxt[2 + i]);
+						CRClickPopup::createAndPush(GAME->translator().translate("core.arraytxt", 2 + i));
 					}));
 					primSkillValues.push_back(std::make_shared<CLabel>(310 + 66 * counter, 407 + 11 * i, FONT_TINY, ETextAlignment::BOTTOMRIGHT, Colors::WHITE,
 							   std::to_string(iter.second.details->primskills[i])));
@@ -1645,11 +1783,11 @@ CThievesGuildWindow::CThievesGuildWindow(const CGObjectInstance * _owner):
 		std::string text;
 		if(it.second == EAiTactic::NONE)
 		{
-			text = LIBRARY->generaltexth->arraytxt[172];
+			text = LIBRARY->generaltexth->translate("core.arraytxt.172");
 		}
 		else if(it.second != EAiTactic::RANDOM)
 		{
-			text = LIBRARY->generaltexth->arraytxt[168 + static_cast<int>(it.second)];
+			text = GAME->translator().translate("core.arraytxt", 168 + static_cast<int>(it.second));
 		}
 
 		personalities.push_back(std::make_shared<CLabel>(283 + 66*counter, 459, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, text));
@@ -1660,15 +1798,20 @@ CThievesGuildWindow::CThievesGuildWindow(const CGObjectInstance * _owner):
 
 CObjectListWindow::CItem::CItem(CObjectListWindow * _parent, size_t _id, std::string _text)
 	: CIntObject(LCLICK | DOUBLECLICK | RCLICK_POPUP),
-	parent(_parent),
+	owner(_parent),
 	index(_id)
 {
 	OBJECT_CONSTRUCTION;
 
-	auto it = std::find(parent->items.begin(), parent->items.end(), parent->itemsVisible[index]);
-	int imgIndex = (it != parent->items.end()) ? std::distance(parent->items.begin(), it) : -1;
-	if(imgIndex >= 0 && imgIndex < parent->images.size() && parent->images[imgIndex])
-		icon = std::make_shared<CPicture>(parent->images[imgIndex], Point(1,1));
+	auto it = std::find(owner->items.begin(), owner->items.end(), owner->itemsVisible[index]);
+	int imgIndex = (it != owner->items.end()) ? std::distance(owner->items.begin(), it) : -1;
+
+	std::shared_ptr<IImage> image;
+	if(owner->imageLoader && imgIndex >= 0)
+		image = owner->imageLoader(imgIndex);
+
+	if(image)
+		icon = std::make_shared<CPicture>(image, Point(1,1));
 
 	border = std::make_shared<CPicture>(ImagePath::builtin("TPGATES"));
 	pos = border->pos;
@@ -1676,7 +1819,7 @@ CObjectListWindow::CItem::CItem(CObjectListWindow * _parent, size_t _id, std::st
 	setRedrawParent(true);
 
 	text = std::make_shared<CLabel>(pos.w/2, pos.h/2, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, _text, 256);
-	select(index == parent->selected);
+	select(index == owner->selected);
 }
 
 void CObjectListWindow::CItem::select(bool on)
@@ -1691,35 +1834,35 @@ void CObjectListWindow::CItem::select(bool on)
 
 void CObjectListWindow::CItem::clickPressed(const Point & cursorPosition)
 {
-	parent->changeSelection(index);
+	owner->changeSelection(index);
 
-	if(parent->onClicked)
-		parent->onClicked(index);
+	if(owner->onClicked)
+		owner->onClicked(index);
 }
 
 void CObjectListWindow::CItem::clickDouble(const Point & cursorPosition)
 {
-	if (parent->selected != index)
+	if (owner->selected != index)
 	{
 		clickPressed(cursorPosition);
 		return;
 	}
 
-	parent->elementSelected();
+	owner->elementSelected();
 }
 
 void CObjectListWindow::CItem::showPopupWindow(const Point & cursorPosition)
 {
-	int where = parent->itemsVisible[index].first;
-	if(parent->onPopup)
-		parent->onPopup(where);
+	int where = owner->itemsVisible[index].first;
+	if(owner->onPopup)
+		owner->onPopup(where);
 }
 
-CObjectListWindow::CObjectListWindow(const std::vector<int> & _items, std::shared_ptr<CIntObject> titleWidget_, std::string _title, std::string _descr, std::function<void(int)> Callback, size_t initialSelection, std::vector<std::shared_ptr<IImage>> images, bool searchBoxEnabled, bool blue)
+CObjectListWindow::CObjectListWindow(const std::vector<int> & _items, std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, const std::function<void(int)> & Callback, size_t initialSelection, std::vector<std::shared_ptr<IImage>> images, bool searchBoxEnabled, bool blue)
 	: CWindowObject(PLAYER_COLORED, ImagePath::builtin(blue ? "TownPortalBackgroundBlue" : "TPGATE")),
 	onSelect(Callback),
 	selected(initialSelection),
-	images(images)
+	imageLoader([images](size_t index) { return index < images.size() ? images[index] : std::shared_ptr<IImage>(); })
 {
 	OBJECT_CONSTRUCTION;
 
@@ -1729,7 +1872,7 @@ CObjectListWindow::CObjectListWindow(const std::vector<int> & _items, std::share
 
 	for(size_t i = 0; i < _items.size(); i++)
 	{
-		std::string objectName = GAME->interface()->cb->getObjInstance(ObjectInstanceID(_items[i]))->getObjectName();
+		std::string objectName = GAME->interface()->cb->getObjInstance(ObjectInstanceID(_items[i]))->getObjectName().toString(&GAME->translator());
 		trimTextIfTooWide(objectName, false);
 		items.emplace_back(static_cast<int>(i), objectName);
 	}
@@ -1739,11 +1882,18 @@ CObjectListWindow::CObjectListWindow(const std::vector<int> & _items, std::share
 	list->scrollTo(std::min(static_cast<int>(initialSelection + 4), static_cast<int>(items.size() - 1))); // 4 is for centering (list have 9 elements)
 }
 
-CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, std::shared_ptr<CIntObject> titleWidget_, std::string _title, std::string _descr, std::function<void(int)> Callback, size_t initialSelection, std::vector<std::shared_ptr<IImage>> images, bool searchBoxEnabled, bool blue)
+CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, const std::function<void(int)> & Callback, size_t initialSelection, std::vector<std::shared_ptr<IImage>> images, bool searchBoxEnabled, bool blue)
+	: CObjectListWindow(_items, titleWidget_, _title, _descr, Callback, initialSelection,
+		[images](size_t index) { return index < images.size() ? images[index] : std::shared_ptr<IImage>(); },
+		searchBoxEnabled, blue)
+{
+}
+
+CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, const std::function<void(int)> & Callback, size_t initialSelection, const std::function<std::shared_ptr<IImage>(size_t)> & _imageLoader, bool searchBoxEnabled, bool blue)
 	: CWindowObject(PLAYER_COLORED, ImagePath::builtin(blue ? "TownPortalBackgroundBlue" : "TPGATE")),
 	onSelect(Callback),
 	selected(initialSelection),
-	images(images)
+	imageLoader(_imageLoader)
 {
 	OBJECT_CONSTRUCTION;
 
@@ -1763,13 +1913,15 @@ CObjectListWindow::CObjectListWindow(const std::vector<std::string> & _items, st
 	list->scrollTo(std::min(static_cast<int>(initialSelection + 4), static_cast<int>(items.size() - 1))); // 4 is for centering (list have 9 elements)
 }
 
-void CObjectListWindow::init(std::shared_ptr<CIntObject> titleWidget_, std::string _title, std::string _descr, bool searchBoxEnabled, bool blue)
+void CObjectListWindow::init(std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, bool searchBoxEnabled, bool blue)
 {
 	titleWidget = titleWidget_;
 
 	title = std::make_shared<CLabel>(152, titleWidget_ ? 27 : 51, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, _title);
 	descr = std::make_shared<CLabel>(145, 133, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, _descr);
-	exit = std::make_shared<CButton>( Point(228, 402), AnimationPath::builtin(blue ? "MuBcanc" : "ICANCEL.DEF"), CButton::tooltip(), std::bind(&CObjectListWindow::exitPressed, this), EShortcut::GLOBAL_CANCEL);
+	exit = std::make_shared<CControllerActionButton>(Point(228, 402),
+		AnimationPath::builtin(blue ? "MuBcanc" : "ICANCEL.DEF"), CButton::tooltip(),
+		std::bind(&CObjectListWindow::exitPressed, this), EShortcut::GLOBAL_CANCEL);
 
 	if(titleWidget)
 	{
@@ -1783,7 +1935,9 @@ void CObjectListWindow::init(std::shared_ptr<CIntObject> titleWidget_, std::stri
 	if(list->getSlider())
 		list->getSlider()->setInertiaEnabled(true);
 
-	ok = std::make_shared<CButton>(Point(15, 402), AnimationPath::builtin(blue ? "MuBchck" : "IOKAY.DEF"), CButton::tooltip(), std::bind(&CObjectListWindow::elementSelected, this), EShortcut::GLOBAL_ACCEPT);
+	ok = std::make_shared<CControllerActionButton>(Point(15, 402),
+		AnimationPath::builtin(blue ? "MuBchck" : "IOKAY.DEF"), CButton::tooltip(),
+		std::bind(&CObjectListWindow::elementSelected, this), EShortcut::GLOBAL_ACCEPT);
 	ok->block(!list->size());
 
 	if(!searchBoxEnabled)
@@ -1798,6 +1952,42 @@ void CObjectListWindow::init(std::shared_ptr<CIntObject> titleWidget_, std::stri
 
 	searchBox = std::make_shared<CTextInput>(r, FONT_SMALL, ETextAlignment::CENTER, true);
 	searchBox->setCallback(std::bind(&CObjectListWindow::itemsSearchCallback, this, std::placeholders::_1));
+}
+
+void CObjectListWindow::setControllerActionPrompts(const std::string & acceptActionText,
+	const std::string & cancelActionText)
+{
+	const auto buttonConfig = JsonPath::builtin("config/widgets/buttons/objectListControllerAction.json");
+	controllerActionPromptsConfigured = true;
+	const auto visibilityChanged = std::bind(&CObjectListWindow::updateControllerCursorVisibility, this);
+	ok->setControllerPrompt(buttonConfig, Point(15, 402), acceptActionText, visibilityChanged);
+	exit->setControllerPrompt(buttonConfig, Point(168, 402), cancelActionText, visibilityChanged);
+	updateControllerCursorVisibility();
+}
+
+void CObjectListWindow::activate()
+{
+	CWindowObject::activate();
+	updateControllerCursorVisibility();
+}
+
+void CObjectListWindow::deactivate()
+{
+	if(controllerActionPromptsConfigured)
+		ENGINE->cursor().setControllerNativeHidden(false);
+	CWindowObject::deactivate();
+}
+
+void CObjectListWindow::updateControllerCursorVisibility()
+{
+	if(!controllerActionPromptsConfigured)
+		return;
+
+	const bool shouldHide = isActive()
+		&& ENGINE->input().getCurrentInputMode() == InputMode::CONTROLLER
+		&& ok->isControllerPromptVisible()
+		&& exit->isControllerPromptVisible();
+	ENGINE->cursor().setControllerNativeHidden(shouldHide);
 }
 
 void CObjectListWindow::trimTextIfTooWide(std::string & text, bool preserveCountSuffix) const
@@ -1857,9 +2047,10 @@ void CObjectListWindow::itemsSearchCallback(const std::string & text)
 		std::string name = parts.back();
 		boost::erase_all(name, "{");
     	boost::erase_all(name, "}");
-		
-		if(auto score = TextOperations::textSearchSimilarityScore(text, name)) // Keep only relevant items
-			rankedItems.emplace_back(score.value(), item);
+
+		auto score = TextOperations::textSearchSimilarityScore(text, name); // Keep only relevant items
+		if (TextOperations::isRelevantScore(name, score))
+			rankedItems.emplace_back(score, item);
 	}
 
 	// Sort: Lower score is better match
@@ -1927,6 +2118,9 @@ void CObjectListWindow::changeSelection(size_t which)
 
 void CObjectListWindow::keyPressed(EShortcut key)
 {
+	if(itemsVisible.empty())
+		return;
+
 	int sel = static_cast<int>(selected);
 
 	switch(key)

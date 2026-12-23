@@ -19,8 +19,6 @@
 #include "../mapObjects/CGHeroInstance.h"
 #include "../mapObjects/MiscObjects.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 TConstBonusListPtr TurnInfoBonusList::getBonusList(const CGHeroInstance * target, const CSelector & bonusSelector)
 {
 	std::lock_guard guard(bonusListMutex);
@@ -49,9 +47,9 @@ int TurnInfo::hasNoTerrainPenalty(const TerrainId &terrain) const
 	return noterrainPenalty[terrain.num];
 }
 
-int TurnInfo::hasFreeShipBoarding() const
+int TurnInfo::hasFreeShipBoarding(const EPathfindingLayer & layer) const
 {
-	return freeShipBoardingTest;
+	return layer == EPathfindingLayer::AVIATE ? freeAirshipBoardingTest : freeShipBoardingTest;
 }
 
 int TurnInfo::getFlyingMovementValue() const
@@ -82,6 +80,11 @@ int TurnInfo::getMovePointsLimitLand() const
 int TurnInfo::getMovePointsLimitWater() const
 {
 	return movePointsLimitWater;
+}
+
+int TurnInfo::getMovePointsLimitAir() const
+{
+	return movePointsLimitAir;
 }
 
 TurnInfo::TurnInfo(TurnInfoCache * sharedCache, const CGHeroInstance * target, int Turn)
@@ -119,7 +122,9 @@ TurnInfo::TurnInfo(TurnInfoCache * sharedCache, const CGHeroInstance * target, i
 	{
 		static const CSelector selector = Selector::type()(BonusType::FREE_SHIP_BOARDING);
 		const auto & bonuses = sharedCache->freeShipBoarding.getBonusList(target, selector);
-		freeShipBoardingTest = bonuses->getFirst(daySelector) != nullptr;
+		const auto sailSelector = Selector::subtype()(BonusSubtypeID()).Or(Selector::subtype()(BonusCustomSubtype::shipBoardingSail));
+		freeShipBoardingTest = bonuses->getFirst(daySelector.And(sailSelector)) != nullptr;
+		freeAirshipBoardingTest = bonuses->getFirst(daySelector.And(Selector::subtype()(BonusCustomSubtype::shipBoardingAviate))) != nullptr;
 	}
 
 	{
@@ -162,6 +167,14 @@ TurnInfo::TurnInfo(TurnInfoCache * sharedCache, const CGHeroInstance * target, i
 	}
 
 	{
+		const auto & vectorAir = target->cb->getSettings().getValue(EGameSettings::HEROES_MOVEMENT_POINTS_AIR).Vector();
+		if (lowestSpeed < vectorAir.size())
+			movePointsLimitAir = vectorAir[lowestSpeed].Integer();
+		else
+			movePointsLimitAir = vectorAir.back().Integer();
+	}
+
+	{
 		static const CSelector selector = Selector::type()(BonusType::NO_TERRAIN_PENALTY);
 		const auto & bonuses = sharedCache->noTerrainPenalty.getBonusList(target, selector);
 		for (const auto & bonus : *bonuses)
@@ -170,12 +183,22 @@ TurnInfo::TurnInfo(TurnInfoCache * sharedCache, const CGHeroInstance * target, i
 			noterrainPenalty.at(affectedTerrain.num) = true;
 		}
 
-		const auto nativeTerrain = target->getNativeTerrain();
-		if (nativeTerrain.hasValue())
-			noterrainPenalty.at(nativeTerrain.num) = true;
+		const auto allStacksNativeForTerrain = [this](TerrainId terrainId)
+		{
+			for (const auto & slot : this->target->Slots())
+			{
+				if (!slot.second->isNativeTerrain(terrainId))
+					return false;
+			}
+			return true;
+		};
 
-		if (nativeTerrain == ETerrainId::ANY_TERRAIN)
-			boost::range::fill(noterrainPenalty, true);
+		for (const auto & terrain : LIBRARY->terrainTypeHandler->getObjects())
+		{
+			auto terrainId = terrain->getId();
+			if (allStacksNativeForTerrain(terrainId))
+				noterrainPenalty.at(terrainId.num) = true;
+		}
 	}
 }
 
@@ -184,7 +207,8 @@ bool TurnInfo::isLayerAvailable(const EPathfindingLayer & layer) const
 	switch(layer.toEnum())
 	{
 	case EPathfindingLayer::AIR:
-		if(target && target->inBoat() && target->getBoat()->layer == EPathfindingLayer::AIR)
+		//airship with aviation uses both AIR and AVIATE layers
+		if(target && target->inBoat() && (target->getBoat()->layer == EPathfindingLayer::AIR || target->getBoat()->layer == EPathfindingLayer::AVIATE))
 			break;
 
 		if(!hasFlyingMovement())
@@ -207,7 +231,10 @@ bool TurnInfo::isLayerAvailable(const EPathfindingLayer & layer) const
 
 int TurnInfo::getMaxMovePoints(const EPathfindingLayer & layer) const
 {
-	return layer == EPathfindingLayer::SAIL ? getMovePointsLimitWater() : getMovePointsLimitLand();
+	if(layer == EPathfindingLayer::SAIL)
+		return getMovePointsLimitWater();
+	else if(layer == EPathfindingLayer::AVIATE)
+		return getMovePointsLimitAir();
+	else
+		return getMovePointsLimitLand();
 }
-
-VCMI_LIB_NAMESPACE_END

@@ -71,9 +71,12 @@ bool needToRecruitHero(const Nullkiller * aiNk, const CGTownInstance * startupTo
 
 	for(auto obj : aiNk->objectClusterizer->getNearbyObjects())
 	{
+		if(!obj)
+			continue;
+
 		auto armed = dynamic_cast<const CArmedInstance *>(obj);
 
-		if(armed && armed->getArmyStrength() > 0)
+		if(armed && armed->estimateCombatValue() > 0)
 			continue;
 
 		bool isGoldPile = dynamic_cast<const CGResource *>(obj)
@@ -222,6 +225,7 @@ Goals::TGoalVec StartupBehavior::decompose(const Nullkiller * aiNk) const
 			if(town->getGarrisonHero()
 				&& town->getGarrisonHero()->movementPointsRemaining()
 				&& !town->getVisitingHero()
+				&& aiNk->canSwapGarrisonHero(town)
 				&& aiNk->getHeroLockedReason(town->getGarrisonHero()) != HeroLockedReason::DEFENCE)
 			{
 				tasks.push_back(Goals::sptr(ExchangeSwapTownHeroes(town, nullptr).setpriority(MIN_PRIORITY)));

@@ -13,21 +13,25 @@
 #include "prepare.h"
 
 #include "../lib/VCMIDirs.h"
+#include "../vcmiqt/InputEventHelper.h"
 
 #include <QApplication>
-#include <QNetworkProxy>
-#include <QNetworkProxyFactory>
 
 // Conan workaround https://github.com/conan-io/conan-center-index/issues/13332
 #ifdef VCMI_IOS
 # if __has_include("QIOSIntegrationPlugin.h")
 #  include "QIOSIntegrationPlugin.h"
 # endif
+# ifdef ENABLE_EDITOR
+#  include "../mapeditor/editorbridge.h"
+# endif
 int argcForClient;
 char ** argvForClient;
 #elif defined(VCMI_ANDROID)
-# include <QAndroidJniObject>
-# include <QtAndroid>
+# include "android/androidutils.h"
+# ifdef ENABLE_EDITOR
+#  include "../mapeditor/editorbridge.h"
+# endif
 #else
 # include <QMessageBox>
 # include <QProcess>
@@ -49,25 +53,50 @@ int MAIN_EXPORT main(int argc, char * argv[])
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 	QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
 #endif
-	QApplication vcmilauncher(argc, argv);
+#ifdef VCMI_ANDROID
+	// Initialize JNI classloader before QApplication - Qt's platform plugin
+	// may trigger VCMIDirs::get() which needs CAndroidVMHelper
+	android::initClassloader();
+#endif
+	QApplication app(argc, argv);
+	installInputEventHelper(&app);
 
-	// use system proxy
-	{
-		QNetworkProxyFactory::setUseSystemConfiguration(true);
-		const auto systemProxies = QNetworkProxyFactory::systemProxyForQuery();
-		if(!systemProxies.isEmpty())
-			QNetworkProxy::setApplicationProxy(systemProxies[0]);
-	}
+#if defined(Q_OS_MACOS) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+	// Qt 5 native macOS style fails to paint QProgressBar on macOS 26 (Tahoe).
+	// Styling only progress bars makes Qt use its own painting, leaving the rest of the UI native.
+	app.setStyleSheet(
+		"QProgressBar { border: 1px solid palette(mid); border-radius: 4px; background-color: palette(base); text-align: center; color: palette(text); }"
+		"QProgressBar::chunk { background-color: palette(highlight); border-radius: 3px; }");
+#endif
 
 	launcher::prepare();
 
+#ifdef VCMI_ANDROID
+	if (qgetenv("VCMI_LAUNCH_MAP_EDITOR") == "1")
+	{
+		openMapEditor();
+		result = app.exec();
+		// Qt event loop has ended but the Android Activity stays alive,
+		// leaving a black screen. Terminate the editor process.
+		exit(0);
+		return result;
+	}
+#endif
+
 	MainWindow mainWindow;
+#ifdef VCMI_ANDROID
+	// Qt 6 adds the display cutout to the window margins, which shifts the layout away from the camera
+	mainWindow.setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
+#endif
 	mainWindow.show();
 
 #ifdef VCMI_ANDROID
-	// changing language causes window to increase size over the bounds, force it back to proper value
-	// TODO: check in Qt 6 if the hack is still needed
-	auto appWindow = vcmilauncher.focusWindow();
+	mainWindow.windowHandle()->setWindowState(Qt::WindowFullScreen);
+
+	// force window back to proper size when it increases over the bounds
+	// Qt 5: changing language
+	// Qt 6: after passing the initial setup
+	auto appWindow = app.focusWindow();
 	auto resizeWindowToScreen = [appWindow]{
 		appWindow->resize(appWindow->screen()->availableSize());
 	};
@@ -75,7 +104,7 @@ int MAIN_EXPORT main(int argc, char * argv[])
 	QObject::connect(appWindow, &QWindow::heightChanged, resizeWindowToScreen);
 #endif
 
-	result = vcmilauncher.exec();
+	result = app.exec();
 #ifdef VCMI_IOS
 	}
 	if (result == 0)
@@ -102,16 +131,22 @@ void startGame(const QStringList & args)
 	}
 	qApp->quit();
 #elif defined(VCMI_ANDROID)
-	QtAndroid::androidActivity().callMethod<void>("onLaunchGameBtnPressed");
+	QT_ACTIVITY.callMethod<void>("onLaunchGameBtnPressed");
 #else
 	startExecutable(pathToQString(VCMIDirs::get().clientPath()), args);
 #endif
 }
 
-void startEditor(const QStringList & args)
+void startEditor(const QStringList & args, QWidget * parent)
 {
 #ifdef ENABLE_EDITOR
+# ifdef VCMI_ANDROID
+	QT_ACTIVITY.callMethod<void>("openMapEditor");
+# elif defined(VCMI_IOS)
+	openMapEditor(parent);
+# else
 	startExecutable(pathToQString(VCMIDirs::get().mapEditorPath()), args);
+# endif
 #endif
 }
 

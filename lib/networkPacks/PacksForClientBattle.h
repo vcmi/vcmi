@@ -16,12 +16,12 @@
 #include "../battle/BattleInfo.h"
 #include "../battle/BattleHexArray.h"
 #include "../battle/BattleUnitTurnReason.h"
+#include "../battle/UnitTurnStatus.h"
+#include "../filesystem/ResourcePath.h"
 #include "../mapObjects/army/CStackBasicDescriptor.h"
 #include "../texts/MetaString.h"
 
 class CClient;
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 class CGHeroInstance;
 class CArmedInstance;
@@ -44,6 +44,20 @@ struct DLL_LINKAGE BattleStart : public CPackForClient
 };
 
 struct DLL_LINKAGE BattleNextRound : public CPackForClient
+{
+	BattleID battleID = BattleID::NONE;
+
+	void visitTyped(ICPackVisitor & visitor) override;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & battleID;
+		assert(battleID != BattleID::NONE);
+	}
+};
+
+/// Ends the tactics phase of the battle
+struct DLL_LINKAGE BattleTacticsEnded : public CPackForClient
 {
 	BattleID battleID = BattleID::NONE;
 
@@ -117,7 +131,7 @@ struct DLL_LINKAGE BattleResultAccepted : public CPackForClient
 	}
 };
 
-struct DLL_LINKAGE BattleResult : public Query
+struct DLL_LINKAGE BattleResult : public Question
 {
 	BattleID battleID = BattleID::NONE;
 	EBattleResult result = EBattleResult::NORMAL;
@@ -131,7 +145,7 @@ struct DLL_LINKAGE BattleResult : public Query
 	template <typename Handler> void serialize(Handler & h)
 	{
 		h & battleID;
-		h & queryID;
+		h & questionID;
 		h & result;
 		h & winner;
 		h & casualties;
@@ -140,7 +154,7 @@ struct DLL_LINKAGE BattleResult : public Query
 	}
 };
 
-struct DLL_LINKAGE BattleLogMessage : public CPackForClient
+struct DLL_LINKAGE BattleLogMessage : public CPackForClient, public scripting::ApiSharedPointer<BattleLogMessage>
 {
 	BattleID battleID = BattleID::NONE;
 	std::vector<MetaString> lines;
@@ -155,7 +169,7 @@ struct DLL_LINKAGE BattleLogMessage : public CPackForClient
 	}
 };
 
-struct DLL_LINKAGE BattleStackMoved : public CPackForClient
+struct DLL_LINKAGE BattleStackMoved : public CPackForClient, public scripting::ApiSharedPointer<BattleStackMoved>
 {
 	BattleID battleID = BattleID::NONE;
 	ui32 stack = 0;
@@ -176,7 +190,7 @@ struct DLL_LINKAGE BattleStackMoved : public CPackForClient
 	}
 };
 
-struct DLL_LINKAGE BattleUnitsChanged : public CPackForClient
+struct DLL_LINKAGE BattleUnitsChanged : public CPackForClient, public scripting::ApiSharedPointer<BattleUnitsChanged>
 {
 	BattleID battleID = BattleID::NONE;
 	std::vector<UnitChanges> changedStacks;
@@ -193,11 +207,12 @@ struct DLL_LINKAGE BattleUnitsChanged : public CPackForClient
 
 struct BattleStackAttacked
 {
-	ui32 stackAttacked = 0, attackerID = 0;
+	ui32 stackAttacked = 0;
+	ui32 attackerID = -1; ///< no unit; 0 is a valid unit id, so it cannot stand for "nobody"
 	ui32 killedAmount = 0;
 	int64_t damageAmount = 0;
 	UnitChanges newState;
-	enum EFlags { KILLED = 1, SECONDARY = 2, REBIRTH = 4, CLONE_KILLED = 8, SPELL_EFFECT = 16, FIRE_SHIELD = 32, };
+	enum EFlags { KILLED = 1, SECONDARY = 2, /* 4 was REBIRTH, now a battle event script */ CLONE_KILLED = 8, SPELL_EFFECT = 16, };
 	ui32 flags = 0; //uses EFlags (above)
 	SpellID spellID = SpellID::NONE; //only if flag SPELL_EFFECT is set
 
@@ -218,15 +233,6 @@ struct BattleStackAttacked
 	{
 		return flags & SPELL_EFFECT;
 	}
-	bool willRebirth() const//resurrection, e.g. Phoenix
-	{
-		return flags & REBIRTH;
-	}
-	bool fireShield() const
-	{
-		return flags & FIRE_SHIELD;
-	}
-
 	template <typename Handler> void serialize(Handler & h)
 	{
 		h & stackAttacked;
@@ -251,7 +257,7 @@ struct DLL_LINKAGE BattleAttack : public CPackForClient
 	std::vector<BattleStackAttacked> bsa;
 	ui32 stackAttacking = 0;
 	ui32 flags = 0; //uses Eflags (below)
-	enum EFlags { SHOT = 1, COUNTER = 2, LUCKY = 4, UNLUCKY = 8, BALLISTA_DOUBLE_DMG = 16, DEATH_BLOW = 32, SPELL_LIKE = 64, LIFE_DRAIN = 128, CUSTOM_ANIMATION = 256};
+	enum EFlags { SHOT = 1, COUNTER = 2, LUCKY = 4, UNLUCKY = 8, BALLISTA_DOUBLE_DMG = 16, DEATH_BLOW = 32, SPELL_LIKE = 64, CUSTOM_ANIMATION = 256};
 
 	BattleHex tile;
 	SpellID spellID = SpellID::NONE; //for SPELL_LIKE
@@ -284,10 +290,6 @@ struct DLL_LINKAGE BattleAttack : public CPackForClient
 	{
 		return flags & SPELL_LIKE;
 	}
-	bool lifeDrain() const
-	{
-		return flags & LIFE_DRAIN;
-	}
 	bool playCustomAnimation() const
 	{
 		return flags & CUSTOM_ANIMATION;
@@ -318,6 +320,10 @@ struct DLL_LINKAGE StartAction : public CPackForClient
 
 	BattleID battleID = BattleID::NONE;
 	BattleAction ba;
+	/// New turn status of the acting unit, if the action changes it
+	std::optional<battle::UnitTurnStatus> turnStatus;
+	/// The acting unit uses up its spellcasting for this turn
+	bool castSpellThisTurn = false;
 
 	void visitTyped(ICPackVisitor & visitor) override;
 
@@ -325,6 +331,8 @@ struct DLL_LINKAGE StartAction : public CPackForClient
 	{
 		h & battleID;
 		h & ba;
+		h & turnStatus;
+		h & castSpellThisTurn;
 		assert(battleID != BattleID::NONE);
 	}
 };
@@ -349,7 +357,7 @@ struct DLL_LINKAGE BattleSpellCast : public CPackForClient
 	SpellID spellID; //id of spell
 	ui8 manaGained = 0; //mana channeling ability
 	BattleHex tile; //destination tile (may not be set in some global/mass spells
-	std::set<ui32> affectedCres; //ids of creatures affected by this spell, generally used if spell does not set any effect (like dispel or cure)
+	std::vector<ui32> affectedCres; //ids of creatures affected by this spell, in effect order (e.g. chain-lightning hop order); generally used if spell does not set any effect (like dispel or cure)
 	std::set<ui32> resistedCres; // creatures that resisted the spell (e.g. Dwarves)
 	std::set<ui32> reflectedCres; // creatures that reflected the spell (e.g. Magic Mirror spell)
 	si32 casterStack = -1; // -1 if not cated by creature, >=0 caster stack ID
@@ -434,36 +442,25 @@ struct DLL_LINKAGE BattleEnded : public CPackForClient
 struct DLL_LINKAGE BattleObstaclesChanged : public CPackForClient
 {
 	BattleID battleID = BattleID::NONE;
-	std::vector<ObstacleChanges> changes;
+	ObstacleChanges change;
 
 	void visitTyped(ICPackVisitor & visitor) override;
 
 	template <typename Handler> void serialize(Handler & h)
 	{
 		h & battleID;
-		h & changes;
+		h & change;
 		assert(battleID != BattleID::NONE);
 	}
 };
 
 struct DLL_LINKAGE CatapultAttack : public CPackForClient
 {
-	struct AttackInfo
-	{
-		si16 destinationTile;
-		EWallPart attackedPart;
-		ui8 damageDealt;
-
-		template <typename Handler> void serialize(Handler & h)
-		{
-			h & destinationTile;
-			h & attackedPart;
-			h & damageDealt;
-		}
-	};
-
 	BattleID battleID = BattleID::NONE;
-	std::vector< AttackInfo > attackedParts;
+	EWallPart attackedPart = EWallPart::INVALID;
+	si16 destinationTile = 0;
+	ui8 damageDealt = 0;
+	int32_t killedTowerShooter = -1; //unit ID of tower shooter killed by this attack, or -1 if none
 	int attacker = -1; //if -1, then a spell caused this
 
 	void visitTyped(ICPackVisitor & visitor) override;
@@ -471,7 +468,10 @@ struct DLL_LINKAGE CatapultAttack : public CPackForClient
 	template <typename Handler> void serialize(Handler & h)
 	{
 		h & battleID;
-		h & attackedParts;
+		h & attackedPart;
+		h & destinationTile;
+		h & damageDealt;
+		h & killedTowerShooter;
 		h & attacker;
 		assert(battleID != BattleID::NONE);
 	}
@@ -524,6 +524,50 @@ protected:
 	void visitTyped(ICPackVisitor & visitor) override;
 };
 
+/// Plays a one-shot animation with an optional sound on the battlefield. Presentation only -
+/// changes no game state, so anything that needs a visual for a change it made itself can send it.
+struct DLL_LINKAGE BattleAnimationPlayed : public CPackForClient
+{
+	/// Where one copy of the animation is played. Mirrors battle::Destination - a unit is carried
+	/// by id so that playback follows it if it moved since the pack was sent.
+	struct DLL_LINKAGE Target
+	{
+		int32_t unitID = -1;
+		BattleHex tile;
+
+		template <typename Handler> void serialize(Handler & h)
+		{
+			h & unitID;
+			h & tile;
+		}
+	};
+
+	BattleID battleID = BattleID::NONE;
+	AnimationPath animation;
+	AudioPath sound;
+	std::vector<Target> targets;
+	float transparency = 1.0f;
+
+	/// Play together with the animations of the next pack instead of on its own, e.g. so that fire
+	/// shield flames and the flinch of the burned attacker start on the same frame. Nothing is
+	/// played at all unless such a pack follows.
+	bool deferred = false;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & battleID;
+		h & animation;
+		h & sound;
+		h & targets;
+		h & transparency;
+		h & deferred;
+		assert(battleID != BattleID::NONE);
+	}
+
+protected:
+	void visitTyped(ICPackVisitor & visitor) override;
+};
+
 struct DLL_LINKAGE BattleUpdateGateState : public CPackForClient
 {
 	BattleID battleID = BattleID::NONE;
@@ -538,5 +582,3 @@ struct DLL_LINKAGE BattleUpdateGateState : public CPackForClient
 protected:
 	void visitTyped(ICPackVisitor & visitor) override;
 };
-
-VCMI_LIB_NAMESPACE_END

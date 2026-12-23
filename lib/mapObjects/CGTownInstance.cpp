@@ -13,17 +13,19 @@
 
 #include "TownBuildingInstance.h"
 
+#include "../GameLibrary.h"
 #include "../IGameSettings.h"
-#include "../spells/CSpellHandler.h"
 #include "../bonuses/Bonus.h"
 #include "../battle/IBattleInfoCallback.h"
 #include "../battle/BattleLayout.h"
 #include "../CConfigHandler.h"
+#include "../CCreatureHandler.h"
 #include "../texts/CGeneralTextHandler.h"
 #include "../gameState/CGameState.h"
 #include "../gameState/UpgradeInfo.h"
 #include "../mapping/CCastleEvent.h"
 #include "../mapping/CMap.h"
+#include "../mapObjectConstructors/CommonConstructors.h"
 #include "../CPlayerState.h"
 #include "../StartInfo.h"
 #include "../TerrainHandler.h"
@@ -35,7 +37,7 @@
 #include "../entities/ResourceTypeHandler.h"
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
-#include "../mapObjects/CGHeroInstance.h"
+#include "CGHeroInstance.h"
 #include "../modding/ModScope.h"
 #include "../networkPacks/StackLocation.h"
 #include "../networkPacks/PacksForClient.h"
@@ -43,8 +45,6 @@
 #include "../serializer/JsonSerializeFormat.h"
 
 #include <vstd/RNG.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 int CGTownInstance::getSightRadius() const
 {
@@ -177,7 +177,7 @@ GrowthInfo CGTownInstance::getGrowthInfo(int level) const
 		ret.entries.emplace_back(b->val, b->Description(cb));
 
 	int dwellingBonus = 0;
-	if(const PlayerState *p = cb->getPlayerState(tempOwner, false))
+	if(const PlayerState *p = cb->tryGetPlayerState(tempOwner))
 	{
 		dwellingBonus = getDwellingBonus(creatures[level].second, p->getOwnedObjects());
 	}
@@ -338,26 +338,47 @@ void CGTownInstance::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroIn
 	else
 	{
 		assert(h->visitablePos() == this->visitablePos());
-		bool commander_recover = h->getCommander() && !h->getCommander()->alive;
-		if (commander_recover) // rise commander from dead
-		{
-			SetCommanderProperty scp;
-			scp.heroid = h->id;
-			scp.which = SetCommanderProperty::ALIVE;
-			scp.amount = 1;
-			gameEvents.sendAndApply(scp);
-		}
 		gameEvents.heroVisitCastle(this, h);
-		// TODO(vmarkovtsev): implement payment for rising the commander
-		if (commander_recover) // info window about commander
+		if(h->getCommander() && !h->getCommander()->alive)
 		{
-			InfoWindow iw;
-			iw.player = h->tempOwner;
-			iw.text.appendRawString(h->getCommander()->getName());
-			iw.components.emplace_back(ComponentType::CREATURE, h->getCommander()->getId(), h->getCommander()->getCount());
-			gameEvents.showInfoDialog(&iw);
+			BlockingDialog dialog(true, false);
+			dialog.player = h->tempOwner;
+			dialog.text.appendTextID("vcmi.commander.resurrectionOffer");
+			dialog.components.emplace_back(ComponentType::CREATURE, h->getCommander()->getId(), h->getCommander()->getCount());
+			const auto & resurrectionPrice = LIBRARY->creh->getCommanderResurrectionPrice(h->getCommander()->getCreature());
+			for(const auto & resource : LIBRARY->resourceTypeHandler->getAllObjects())
+			{
+				if(resurrectionPrice[resource] > 0)
+					dialog.components.emplace_back(ComponentType::RESOURCE, resource, -resurrectionPrice[resource]);
+			}
+			gameEvents.showBlockingDialog(&dialog);
 		}
 	}
+}
+
+void CGTownInstance::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance * hero, int32_t answer, const JsonNode & visitState) const
+{
+	if(!answer || !hero->getCommander() || hero->getCommander()->alive)
+		return;
+
+	const auto & resurrectionPrice = LIBRARY->creh->getCommanderResurrectionPrice(hero->getCommander()->getCreature());
+	if(!cb->getPlayerState(hero->tempOwner)->resources.canAfford(resurrectionPrice))
+	{
+		InfoWindow dialog;
+		dialog.player = hero->tempOwner;
+		dialog.text.appendTextID("vcmi.commander.insufficientResources");
+		gameEvents.showInfoDialog(&dialog);
+		return;
+	}
+
+	if(resurrectionPrice.nonZero())
+		gameEvents.giveResources(hero->tempOwner, -resurrectionPrice);
+
+	SetCommanderProperty property;
+	property.heroid = hero->id;
+	property.which = SetCommanderProperty::ALIVE;
+	property.amount = 1;
+	gameEvents.sendAndApply(property);
 }
 
 void CGTownInstance::onHeroLeave(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
@@ -366,18 +387,21 @@ void CGTownInstance::onHeroLeave(IGameEventCallback & gameEvents, const CGHeroIn
 	if(getVisitingHero() == h)
 	{
 		gameEvents.stopHeroVisitCastle(this, h);
-		logGlobal->trace("%s correctly left town %s", h->getNameTranslated(), getNameTranslated());
+		logGlobal->trace("%s correctly left town %s", h->getNameTextID(), getNameTextID());
 	}
 	else
-		logGlobal->warn("Warning, %s tries to leave the town %s but hero is not inside.", h->getNameTranslated(), getNameTranslated());
+		logGlobal->warn("Warning, %s tries to leave the town %s but hero is not inside.", h->getNameTextID(), getNameTextID());
 }
 
-std::string CGTownInstance::getObjectName() const
+MetaString CGTownInstance::getObjectName() const
 {
 	if(ID == Obj::RANDOM_TOWN )
 		return CGObjectInstance::getObjectName();
 
-	return getNameTranslated() + ", " + getTown()->faction->getNameTranslated();
+	MetaString result = MetaString::createFromTextID(getNameTextID());
+	result.appendRawString(", ");
+	result.appendTextID(getTown()->getFaction()->getNameTextID());
+	return result;
 }
 
 bool CGTownInstance::townEnvisagesBuilding(BuildingSubID::EBuildingSubID subId) const
@@ -404,50 +428,22 @@ void CGTownInstance::initializeConfigurableBuildings(IGameRandomizer & gameRando
 	}
 }
 
-DamageRange CGTownInstance::getTowerDamageRange() const
-{
-	// http://heroes.thelazy.net/wiki/Arrow_tower
-	// base damage, irregardless of town level
-	static constexpr int baseDamage = 6;
-	// extra damage, for each building in town
-	static constexpr int extraDamage = 1;
-
-	const int minDamage = baseDamage + extraDamage * getTownLevel();
-
-	return {
-		minDamage,
-		minDamage * 2
-	};
-}
-
-DamageRange CGTownInstance::getKeepDamageRange() const
-{
-	// http://heroes.thelazy.net/wiki/Arrow_tower
-	// base damage, irregardless of town level
-	static constexpr int baseDamage = 10;
-	// extra damage, for each building in town
-	static constexpr int extraDamage = 2;
-
-	const int minDamage = baseDamage + extraDamage * getTownLevel();
-
-	return {
-		minDamage,
-		minDamage * 2
-	};
-}
-
 FactionID CGTownInstance::randomizeFaction(vstd::RNG & rand)
 {
 	if(getOwner().isValidPlayer())
 		return cb->getStartInfo()->getIthPlayersSettings(getOwner()).castle;
 
-	if(alignmentToPlayer.isValidPlayer())
+	if(alignmentToPlayer.isValidPlayer() && !alignmentExcludesPlayer)
 		return cb->getStartInfo()->getIthPlayersSettings(alignmentToPlayer).castle;
+
+	FactionID excludedFaction = FactionID::NONE;
+	if(alignmentToPlayer.isValidPlayer())
+		excludedFaction = cb->getStartInfo()->getIthPlayersSettings(alignmentToPlayer).castle;
 
 	std::vector<FactionID> potentialPicks;
 
 	for (FactionID faction(0); faction < FactionID(LIBRARY->townh->size()); ++faction)
-		if (LIBRARY->factions()->getById(faction)->hasTown())
+		if (LIBRARY->factions()->getById(faction)->hasTown() && faction != excludedFaction)
 			potentialPicks.push_back(faction);
 
 	assert(!potentialPicks.empty());
@@ -461,6 +457,11 @@ void CGTownInstance::pickRandomObject(IGameRandomizer & gameRandomizer)
 	{
 		ID = MapObjectID::TOWN;
 		subID = randomizeFaction(gameRandomizer.getDefault());
+
+		builtBuildings.merge(randomTownBuildings[getFactionID()]);
+		forbiddenBuildings.merge(randomTownForbiddenBuildings[getFactionID()]);
+		for (auto & event : events)
+			event.buildings.merge(event.randomTownBuildings[getFactionID()]);
 	}
 
 	assert(ID == Obj::TOWN); // just in case
@@ -508,7 +509,7 @@ void CGTownInstance::initializeNeutralTownGarrison(vstd::RNG & rand)
 		RandomGuardsInfo{ 0, 33, 8, 15 },
 		RandomGuardsInfo{ 1, 33, 5,  7 },
 		RandomGuardsInfo{ 2, 20, 3,  5 },
-		RandomGuardsInfo{ 3, 14, 1,  3 },
+		RandomGuardsInfo{ 3, 13, 1,  3 },
 	};
 
 	// Only neutral towns may get initial garrison
@@ -554,6 +555,11 @@ bool CGTownInstance::passableFor(PlayerColor color) const
 		return false;
 
 	return cb->getPlayerRelations(tempOwner, color) != PlayerRelations::ENEMIES;
+}
+
+EPathfindingLayer CGTownInstance::getBoatLayer() const
+{
+	return EPathfindingLayer::SAIL;
 }
 
 void CGTownInstance::getOutOffsets( std::vector<int3> &offsets ) const
@@ -647,7 +653,22 @@ void CGTownInstance::clearArmy(IGameEventCallback & gameEvents) const
 
 BoatId CGTownInstance::getBoatType() const
 {
-	return getTown()->faction->boatType;
+	return getTown()->getFaction()->boatType;
+}
+
+std::string CGTownInstance::getShipyardDialogTitleTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardDialogTitleTextID();
+}
+
+std::string CGTownInstance::getShipyardBuildButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardBuildButtonTooltipTextID();
+}
+
+std::string CGTownInstance::getShipyardCancelButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardCancelButtonTooltipTextID();
 }
 
 int CGTownInstance::getMarketEfficiency() const
@@ -696,7 +717,7 @@ ObjectInstanceID CGTownInstance::getObjInstanceID() const
 
 void CGTownInstance::updateAppearance()
 {
-	const auto tile = cb->getTile(visitablePos());
+	const auto tile = cb->tryGetTile(visitablePos());
 	if(!tile)
 	{
 		logGlobal->warn("Town is misplaced at (%d, %d, %d)", visitablePos().x,
@@ -706,7 +727,7 @@ void CGTownInstance::updateAppearance()
 
 	auto terrain = tile->getTerrainID();
 	//FIXME: not the best way to do this
-	auto app = getObjectHandler()->getOverride(terrain, this);
+	auto app = getObjectHandler().getOverride(terrain, this);
 	if (app)
 		appearance = app;
 }
@@ -772,48 +793,40 @@ void CGTownInstance::recreateBuildingsBonuses()
 	}
 }
 
+void CGTownInstance::setTownHero(ObjectInstanceID & slot, CGHeroInstance * hero, bool garrisoned)
+{
+	if(hero)
+	{
+		if(slot.hasValue() || hero->getVisitedTown())
+			throw std::runtime_error("Hero or town slot is already assigned");
+		assert(hero->visitablePos() == visitablePos());
+
+		hero->detachFromBonusSystem(cb->gameState());
+		hero->setVisitedTown(this, garrisoned);
+		hero->attachToBonusSystem(cb->gameState());
+		slot = hero->id;
+	}
+	else if(slot.hasValue())
+	{
+		auto * oldHero = cb->gameState().getHero(slot);
+		if(!oldHero || oldHero->getVisitedTown() != this)
+			throw std::runtime_error("Town hero assignment is inconsistent");
+
+		oldHero->detachFromBonusSystem(cb->gameState());
+		oldHero->setVisitedTown(nullptr, false);
+		oldHero->attachToBonusSystem(cb->gameState());
+		slot = {};
+	}
+}
+
 void CGTownInstance::setVisitingHero(CGHeroInstance *h)
 {
-	if(getVisitingHero() == h)
-		return;
-	
-	if(h)
-	{
-		h->detachFromBonusSystem(cb->gameState());
-		h->setVisitedTown(this, false);
-		h->attachToBonusSystem(cb->gameState());
-		visitingHero = h->id;
-	}
-	else if (visitingHero.hasValue())
-	{
-		auto oldVisitor = dynamic_cast<CGHeroInstance*>(cb->gameState().getObjInstance(visitingHero));
-		oldVisitor->detachFromBonusSystem(cb->gameState());
-		oldVisitor->setVisitedTown(nullptr, false);
-		oldVisitor->attachToBonusSystem(cb->gameState());
-		visitingHero = {};
-	}
+	setTownHero(visitingHero, h, false);
 }
 
 void CGTownInstance::setGarrisonedHero(CGHeroInstance *h)
 {
-	if(getGarrisonHero() == h)
-		return;
-	
-	if(h)
-	{
-		h->detachFromBonusSystem(cb->gameState());
-		h->setVisitedTown(this, true);
-		h->attachToBonusSystem(cb->gameState());
-		garrisonHero = h->id;
-	}
-	else if (garrisonHero.hasValue())
-	{
-		auto oldVisitor = dynamic_cast<CGHeroInstance*>(cb->gameState().getObjInstance(garrisonHero));
-		oldVisitor->detachFromBonusSystem(cb->gameState());
-		oldVisitor->setVisitedTown(nullptr, false);
-		oldVisitor->attachToBonusSystem(cb->gameState());
-		garrisonHero = {};
-	}
+	setTownHero(garrisonHero, h, true);
 	updateMoraleBonusFromArmy(); //avoid giving morale bonus for same army twice
 }
 
@@ -833,6 +846,14 @@ const CGHeroInstance * CGTownInstance::getGarrisonHero() const
 	return cb->getHero(garrisonHero);
 }
 
+bool CGTownInstance::canBeVisitedBy(PlayerColor player, BuildingID building) const
+{
+	if(getOwner() == player)
+		return true;
+
+	return getVisitingHero() && getVisitingHero()->getOwner() == player && rewardableBuildings.count(building);
+}
+
 bool CGTownInstance::armedGarrison() const
 {
 	return !stacks.empty() || getGarrisonHero();
@@ -841,11 +862,15 @@ bool CGTownInstance::armedGarrison() const
 int CGTownInstance::getTownLevel() const
 {
 	// count all buildings that are not upgrades
+	// H3 counts Town Hall as a structure, but not Village Hall
+	// Fort/Citadel/Castle are not considered structures for arrow tower damage
 	int level = 0;
 
 	for(const auto & bid : builtBuildings)
-	{
-		if(getTown()->buildings.at(bid)->upgrade == BuildingID::NONE)
+	{	
+		if(bid == BuildingID::VILLAGE_HALL || bid == BuildingID::FORT)
+			continue;
+		if(bid == BuildingID::TOWN_HALL || getTown()->buildings.at(bid)->upgrade == BuildingID::NONE)
 			level++;
 	}
 	return level;
@@ -854,11 +879,6 @@ int CGTownInstance::getTownLevel() const
 CBonusSystemNode & CGTownInstance::whatShouldBeAttached()
 {
 	return townAndVis;
-}
-
-std::string CGTownInstance::getNameTranslated() const
-{
-	return customName.empty() ? LIBRARY->generaltexth->translate(nameTextId) : customName;
 }
 
 std::string CGTownInstance::getNameTextID() const
@@ -871,9 +891,10 @@ void CGTownInstance::setNameTextId( const std::string & newName )
 	nameTextId = newName;
 }
 
-void CGTownInstance::setCustomName( const std::string & newName )
+void CGTownInstance::setCustomName(CMap & map, const std::string & newName)
 {
-	customName = newName;
+	// "map" prefix keeps repeated renames out of the duplicate-registration assert
+	nameTextId = mapRegisterLocalizedString("map", map, TextIdentifier("map", "town", instanceName, "name"), newName);
 }
 
 const CArmedInstance * CGTownInstance::getUpperArmy() const
@@ -948,7 +969,7 @@ TResources CGTownInstance::getBuildingCost(const BuildingID & buildingID) const
 		return getTown()->buildings.at(buildingID)->resources;
 	else
 	{
-		logGlobal->error("Town %s at %s has no possible building %d!", getNameTranslated(), anchorPos().toString(), buildingID.toEnum());
+		logGlobal->error("Town %s at %s has no possible building %d!", getNameTextID(), anchorPos().toString(), buildingID.toEnum());
 		return TResources();
 	}
 
@@ -1017,7 +1038,7 @@ void CGTownInstance::addHeroToStructureVisitors(IGameEventCallback & gameEvents,
 	else
 	{
 		//should never ever happen
-		logGlobal->error("Cannot add hero %s to visitors of structure # %d", h->getNameTranslated(), structureInstanceID);
+		logGlobal->error("Cannot add hero %s to visitors of structure # %d", h->getNameTextID(), structureInstanceID);
 		throw std::runtime_error("unexpected hero in CGTownInstance::addHeroToStructureVisitors");
 	}
 }
@@ -1076,37 +1097,29 @@ void CGTownInstance::serializeJsonOptions(JsonSerializeFormat & handler)
 
 		if(handler.saving)
 		{
-			bool customBuildings = false;
-
-			boost::logic::tribool hasFort(false);
+			bool hasDefault = vstd::contains(builtBuildings, BuildingID::DEFAULT);
+			bool hasFort = false;
 
 			for(const BuildingID & id : forbiddenBuildings)
-			{
 				buildingsLIC.none.insert(id.getNum());
-				customBuildings = true;
-			}
 
 			for(const BuildingID & id : builtBuildings)
 			{
-				if(id == BuildingID::DEFAULT)
+				if(id == BuildingID::DEFAULT || getTown()->buildings.at(id)->mode == CBuilding::BUILD_AUTO)
 					continue;
 
-				const auto & building = getTown()->buildings.at(id);
-
-				if(building->mode == CBuilding::BUILD_AUTO)
-					continue;
-
-				if(id == BuildingID::FORT)
+				if(id == BuildingID::FORT && hasDefault)
 					hasFort = true;
-
-				buildingsLIC.all.insert(id.getNum());
-				customBuildings = true;
+				else
+					buildingsLIC.all.insert(id.getNum());
 			}
 
-			if(customBuildings)
+			// maps without "defaultBuildings" field use default buildings only if building list is empty
+			bool legacyDefault = buildingsLIC.all.empty() && buildingsLIC.none.empty();
+			if(!legacyDefault)
 				handler.serializeLIC("buildings", buildingsLIC);
-			else
-				handler.serializeBool("hasFort",hasFort);
+			handler.serializeBool("hasFort", hasFort, false);
+			handler.serializeBool("defaultBuildings", hasDefault, legacyDefault);
 		}
 		else
 		{
@@ -1114,22 +1127,24 @@ void CGTownInstance::serializeJsonOptions(JsonSerializeFormat & handler)
 
 			addBuilding(BuildingID::VILLAGE_HALL);
 
-			if(buildingsLIC.none.empty() && buildingsLIC.all.empty())
+			bool legacyDefault = buildingsLIC.all.empty() && buildingsLIC.none.empty();
+			bool hasDefault = legacyDefault;
+			handler.serializeBool("defaultBuildings", hasDefault, legacyDefault);
+
+			if(hasDefault)
 			{
 				addBuilding(BuildingID::DEFAULT);
 
 				bool hasFort = false;
-				handler.serializeBool("hasFort",hasFort);
+				handler.serializeBool("hasFort", hasFort);
 				if(hasFort)
 					addBuilding(BuildingID::FORT);
 			}
-			else
-			{
-				for(const si32 item : buildingsLIC.none)
-					forbiddenBuildings.insert(BuildingID(item));
-				for(const si32 item : buildingsLIC.all)
-					addBuilding(BuildingID(item));
-			}
+
+			for(const si32 item : buildingsLIC.none)
+				forbiddenBuildings.insert(BuildingID(item));
+			for(const si32 item : buildingsLIC.all)
+				addBuilding(BuildingID(item));
 		}
 	}
 
@@ -1151,6 +1166,7 @@ void CGTownInstance::serializeJsonOptions(JsonSerializeFormat & handler)
 		eventsHandler.serializeStruct(events);
 	}
 	handler.serializeId("alignmentToPlayer", alignmentToPlayer, PlayerColor::NEUTRAL);
+	handler.serializeBool("alignmentExcludesPlayer", alignmentExcludesPlayer, false);
 }
 
 const CFaction * CGTownInstance::getFaction() const
@@ -1161,9 +1177,9 @@ const CFaction * CGTownInstance::getFaction() const
 const CTown * CGTownInstance::getTown() const
 {
 	if(ID == Obj::RANDOM_TOWN)
-		return LIBRARY->townh->randomFaction->town.get();
+		return LIBRARY->townh->getRandomFaction()->getTown();
 
-	return getFaction()->town.get();
+	return getFaction()->getTown();
 }
 
 FactionID CGTownInstance::getFactionID() const
@@ -1171,14 +1187,19 @@ FactionID CGTownInstance::getFactionID() const
 	return FactionID(subID.getNum());
 }
 
-TerrainId CGTownInstance::getNativeTerrain() const
+bool CGTownInstance::isNativeTerrain(TerrainId terrain) const
 {
-	auto const & terrain = getTown()->faction->getNativeTerrain();
+	return getTown()->getFaction()->isNativeTerrain(terrain);
+}
 
-	if (!terrain.toEntity(LIBRARY)->isSurface() && !terrain.toEntity(LIBRARY)->isUnderground())
-		logMod->warn("Faction %s has terrain %s as native, but terrain is not suitable for either surface or subterranean layers!", getTown()->faction->getJsonKey(), terrain.toEntity(LIBRARY)->getJsonKey());
+TerrainId CGTownInstance::getBattleTerrain() const
+{
+	// a siege takes place on the town's native terrain; NONE falls back to the map tile terrain
+	const auto & nativeTerrains = getTown()->getFaction()->nativeTerrains;
+	if(nativeTerrains.empty())
+		return TerrainId::NONE;
 
-	return terrain;
+	return nativeTerrains.front();
 }
 
 ArtifactID CGTownInstance::getWarMachineInBuilding(BuildingID building) const
@@ -1213,17 +1234,17 @@ GrowthInfo::Entry::Entry(const std::string &format, int _count)
 	formatter.appendRawString(format);
 	formatter.replacePositiveNumber(count);
 
-	description = formatter.toString();
+	description = formatter.toString(LIBRARY->staticTexts());
 }
 
 GrowthInfo::Entry::Entry(int subID, const BuildingID & building, int _count): count(_count)
 {
 	MetaString formatter;
 	formatter.appendRawString("%s %+d");
-	formatter.replaceRawString(FactionID(subID).toFaction()->town->buildings.at(building)->getNameTranslated());
+	formatter.replaceTextID(FactionID(subID).toFaction()->getTown()->buildings.at(building)->getNameTextID());
 	formatter.replacePositiveNumber(count);
 
-	description = formatter.toString();
+	description = formatter.toString(LIBRARY->staticTexts());
 }
 
 GrowthInfo::Entry::Entry(int _count, std::string fullDescription):
@@ -1285,5 +1306,3 @@ std::map<BuildingID, TownRewardableBuildingInstance*> CGTownInstance::convertOld
 
 	return result;
 }
-
-VCMI_LIB_NAMESPACE_END

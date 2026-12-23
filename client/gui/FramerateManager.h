@@ -25,6 +25,9 @@ class FramerateManager
 	/// index of last measured from in lastFrameTimes array
 	ui32 lastFrameIndex;
 
+	/// time not yet handed out by consumeElapsedMilliseconds
+	Duration elapsedSinceConsumed = Duration::zero();
+
 	bool vsyncEnabled;
 
 public:
@@ -34,8 +37,14 @@ public:
 	/// updates framerate calculations and executes sleep to maintain target frame rate
 	void framerateDelay();
 
+	/// Marks a frame that was not rendered, so its time is not passed to animations
+	void skipFrame();
+
 	/// returns duration of last frame in seconds
 	ui32 getElapsedMilliseconds() const;
+
+	/// whole milliseconds elapsed since the last call, carrying the remainder over
+	ui32 consumeElapsedMilliseconds();
 
 	/// returns current estimation of frame rate
 	ui32 getFramerate() const;

@@ -15,10 +15,9 @@
 #include "CArtifactFittingSet.h"
 
 #include "../../bonuses/Limiters.h"
+#include "../../mapObjects/CGHeroInstance.h"
 #include "../../texts/CGeneralTextHandler.h"
 #include "../../GameLibrary.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 bool CCombinedArtifact::isCombined() const
 {
@@ -188,6 +187,10 @@ bool CArtifact::canBePutAt(const CArtifactSet * artSet, ArtifactPosition slot, b
 		}
 
 		if(!vstd::contains(possibleSlots.at(artSet->bearerType()), slot))
+			return false;
+
+		const auto * hero = dynamic_cast<const CGHeroInstance *>(artSet);
+		if(hero && getId() == ArtifactID::ARMAGEDDONS_BLADE && !hero->canEquipArmageddonsBlade())
 			return false;
 
 		return artSet->isPositionFree(slot, assumeDestRemoved);
@@ -365,11 +368,6 @@ const std::map<ArtBearer, std::vector<ArtifactPosition>> & CArtifact::getPossibl
 	return possibleSlots;
 }
 
-void CArtifact::updateFrom(const JsonNode& data)
-{
-	//TODO:CArtifact::updateFrom
-}
-
 void CArtifact::setImage(int32_t newIconIndex, const std::string & newImage, const std::string & newLargeImage)
 {
 	iconIndex = newIconIndex;
@@ -377,5 +375,3 @@ void CArtifact::setImage(int32_t newIconIndex, const std::string & newImage, con
 	scenarioBonus = newLargeImage;
 }
 
-
-VCMI_LIB_NAMESPACE_END

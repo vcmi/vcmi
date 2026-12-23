@@ -11,10 +11,25 @@
 			"type" : "string",
 			"description" : "Human-readable name of the layer"
 		},
-		"index" : 
+		"grailRumor" :
+		{
+			"type" : "string",
+			"description" : "Tavern rumor about region of this layer that contains the Grail. Use %s as placeholder for name of the region"
+		},
+		"index" :
 		{
 			"type" : "number",
 			"description" : "Internal, do not use"
-		}
+		},
+		"defaultTerrain" :
+		{
+			"type" : "string",
+			"description" : "Terrain used to fill this layer when clearing / generating terrain, defaults to water"
+		},
+		"icon" :
+		{
+			"type" : "string",
+			"description" : "Optional custom icon for this map layer"
+    }
 	}
 }

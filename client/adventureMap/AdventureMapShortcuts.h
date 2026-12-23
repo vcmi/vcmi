@@ -10,12 +10,11 @@
 
 #pragma once
 
-#include "../lib/constants/EntityIdentifiers.h"
+#include "../../lib/constants/EntityIdentifiers.h"
+#include "../../lib/int3.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
 class Point;
 class Rect;
-VCMI_LIB_NAMESPACE_END
 
 enum class EShortcut;
 class AdventureMapInterface;
@@ -36,7 +35,9 @@ class AdventureMapShortcuts
 	int mapLevel;
 
 	std::string searchLast;
-	int searchPos;
+	std::set<ObjectInstanceID> searchVisitedObjects;
+	ObjectInstanceID searchHeroID = ObjectInstanceID::NONE;
+	std::optional<int3> searchHeroPosition;
 	
 	void showOverview();
 	void worldViewBack();
@@ -45,11 +46,12 @@ class AdventureMapShortcuts
 	void worldViewScale4x();
 	void viewStatistic();
 	void switchMapLevel();
-	void showQuestlog();
+	void showJournal();
 	void toggleTrackHero();
 	void toggleGrid();
 	void toggleVisitable();
 	void toggleBlocked();
+	void screenshotWholeMap();
 	void toggleSleepWake();
 	void setHeroSleeping();
 	void setHeroAwake();
@@ -82,6 +84,7 @@ class AdventureMapShortcuts
 	void zoom( int distance);
 	void search(bool next);
 	void moveHeroDirectional(const Point & direction);
+	void enterDisembarkMode();
 	void showWiki();
 
 public:
@@ -89,28 +92,33 @@ public:
 
 	std::vector<AdventureMapShortcutState> getShortcuts();
 
-	bool optionCanViewQuests();
+	bool optionCanViewJournal();
 	bool optionCanToggleLevel();
 	int optionMapLevel();
 	bool optionHeroSleeping();
 	bool optionHeroAwake();
 	bool optionHeroSelected();
+	bool optionHeroCanCastSpells();
 	bool optionHeroCanMove();
 	bool optionHasNextHero();
 	bool optionCanVisitObject();
 	bool optionCanEndTurn();
 	bool optionSpellcasting();
 	bool optionInMapView();
+	bool optionReplayTurn();
 	bool optionInWorldView();
 	bool optionSidePanelActive();
+	bool optionLobbyActive();
 	bool optionMapScrollingActive();
 	bool optionMapViewActive();
 	bool optionMarketplace();
-	bool optionHeroBoat(EPathfindingLayer layer);
+	bool optionHeroBoat(const EPathfindingLayer & layer);
 	bool optionHeroDig();
 	bool optionViewStatistic();
 	bool optionIsLocal();
 	bool optionQuickSaveLoad();
+	bool optionCanDisembark();
+	bool optionDisembarking();
 
 	void setState(EAdventureState newState);
 	EAdventureState getState() const;

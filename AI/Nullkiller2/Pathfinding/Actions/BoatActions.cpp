@@ -14,7 +14,9 @@
 #include "../../Goals/CaptureObject.h"
 #include "../../Goals/Invalid.h"
 #include "../../Goals/BuildBoat.h"
+#include "../../Goals/SaveResources.h"
 #include "../../../../lib/mapObjects/MapObjects.h"
+#include "../../../../lib/spells/CSpell.h"
 #include "BoatActions.h"
 
 namespace NK2AI
@@ -33,7 +35,12 @@ namespace AIPathfinding
 		{
 			return Goals::sptr(Goals::CaptureObject(targetObject()));
 		}
-		
+
+		TResources boatCost;
+		shipyard->getBoatCost(boatCost);
+		if(!aiNk->getLockedResources().canAfford(boatCost) && !aiNk->getFreeResources().canAfford(boatCost))
+			return Goals::sptr(Goals::SaveResources(boatCost));
+
 		return Goals::sptr(Goals::Invalid());
 	}
 
@@ -43,6 +50,14 @@ namespace AIPathfinding
 		{
 #if NK2AI_TRACE_LEVEL > 1
 			logAi->trace("Can not build a boat. Shipyard is enemy.");
+#endif
+			return false;
+		}
+
+		if(shipyard->shipyardStatus() != IShipyard::GOOD)
+		{
+#if NK2AI_TRACE_LEVEL > 1
+			logAi->trace("Can not build a boat. Shipyard status is %d.", static_cast<int>(shipyard->shipyardStatus()));
 #endif
 			return false;
 		}
@@ -129,7 +144,7 @@ namespace AIPathfinding
 			source->manaCost);
 #endif
 
-		return hero->mana >= source->manaCost + getManaCost(hero);
+		return hero->mana >= source->manaCost + getManaCost(hero) && !aiNk->pathfinder->getStorage()->isSpellLevelBlockedAt(hero, usedSpell.toSpell(), source->coord);
 	}
 
 	std::string SummonBoatAction::toString() const

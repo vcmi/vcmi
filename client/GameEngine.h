@@ -9,11 +9,9 @@
  */
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
 class Point;
 class AsyncRunner;
 class Rect;
-VCMI_LIB_NAMESPACE_END
 
 enum class MouseButton;
 class ShortcutHandler;
@@ -62,6 +60,10 @@ private:
 
 	int maxPerformanceOverlayTextWidth = 0;
 
+	/// Longest the display may go unredrawn while the game reports nothing new to show
+	static constexpr auto maxFrameSkipDuration = std::chrono::milliseconds(100);
+	std::chrono::steady_clock::time_point lastFrameRendered = std::chrono::steady_clock::now();
+
 	void updateFrame();
 	void handleEvents(); //takes events from queue and calls interested objects
 	void drawPerformanceOverlay(); // draws box with additional infos (e.g. fps)
@@ -102,6 +104,10 @@ public:
 	/// returns true if Shift is currently pressed down
 	bool isKeyboardShiftDown() const;
 
+	/// returns game data mode
+	bool isRoeData() const;
+	bool isDemoData() const;
+
 	IScreenHandler & screenHandler();
 	IRenderHandler & renderHandler();
 	WindowHandler & windows();
@@ -120,6 +126,9 @@ public:
 
 	GameEngine();
 	~GameEngine();
+
+	/// Creates sound and music players. They read game data on creation, so the game library must be loaded
+	void initAudio();
 
 	/// Performs main game loop till game shutdown
 	/// This method never returns, to abort main loop throw GameShutdownException

@@ -11,17 +11,15 @@
 #include "StdInc.h"
 #include "RemoveObjectEffect.h"
 
-#include "../CSpellHandler.h"
+#include "../CSpell.h"
 
 #include "../../callback/IGameInfoCallback.h"
 #include "../../mapObjects/CGHeroInstance.h"
 #include "../../mapping/CMap.h"
 #include "../../networkPacks/PacksForClient.h"
-#include "../../modding/IdentifierStorage.h"
+#include "../../modding/LibraryLoadContext.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-RemoveObjectEffect::RemoveObjectEffect(const CSpell * s, const JsonNode & config)
+RemoveObjectEffect::RemoveObjectEffect(LibraryLoadContext & context, const CSpell * s, const JsonNode & config)
 	: AdventureSpellRangedEffect(config)
 	, owner(s)
 	, failMessage(MetaString::createFromTextID("core.genrltxt.337")) //%s tried to scuttle the boat, but failed
@@ -31,7 +29,7 @@ RemoveObjectEffect::RemoveObjectEffect(const CSpell * s, const JsonNode & config
 	{
 		if(objectNode.second.Bool())
 		{
-			LIBRARY->identifiers()->requestIdentifier(objectNode.second.getModScope(), "object", objectNode.first, [this](si32 index)
+			context.resolver.requestIdentifier(objectNode.second.getModScope(), "object", objectNode.first, [this](si32 index)
 			{
 				removedObjects.push_back(MapObjectID(index));
 			});
@@ -67,7 +65,7 @@ ESpellCastResult RemoveObjectEffect::applyAdventureEffects(SpellCastEnvironment 
 		InfoWindow iw;
 		iw.player = parameters.caster->getCasterOwner();
 		iw.text = failMessage;
-		parameters.caster->getCasterName(iw.text);
+		iw.text.replaceTextID(parameters.caster->getCasterNameTextID());
 		env->apply(iw);
 		return ESpellCastResult::OK;
 	}
@@ -80,5 +78,3 @@ ESpellCastResult RemoveObjectEffect::applyAdventureEffects(SpellCastEnvironment 
 	env->apply(ro);
 	return ESpellCastResult::OK;
 }
-
-VCMI_LIB_NAMESPACE_END

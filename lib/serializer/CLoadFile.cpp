@@ -10,66 +10,150 @@
 #include "StdInc.h"
 #include "CLoadFile.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
+#include "CMemorySerializer.h"
 
-template <typename From, typename To>
-struct static_caster
+#include "../texts/TextOperations.h"
+
+ESerializationVersion CLoadFile::readVersion(const boost::filesystem::path & fname)
 {
-	To operator()(From p) {return static_cast<To>(p);}
-};
+	return readVersion(fname, false);
+}
 
-
-CLoadFile::CLoadFile(const boost::filesystem::path & fname, IGameInfoCallback * cb)
-	: serializer(this)
-	, sfile(fname.c_str(), std::ios::in | std::ios::binary)
+ESerializationVersion CLoadFile::readVersion(const boost::filesystem::path & fname, bool allowNewer)
 {
-	serializer.cb = cb;
-	serializer.loadingGamestate = true;
-	assert(!serializer.reverseEndianness);
+	const std::string fileNameUtf8 = TextOperations::filesystemPathToUtf8(fname);
 
-	sfile.exceptions(std::ifstream::failbit | std::ifstream::badbit); //we throw a lot anyway
+	std::ifstream file(fname.c_str(), std::ios::in | std::ios::binary);
+	if(!file)
+		throw std::runtime_error("Error: cannot open file '" + fileNameUtf8 + "' for reading!");
 
-	if(!sfile)
-		throw std::runtime_error("Error: cannot open file '" + fname.string() + "' for reading!");
+	std::array<std::byte, SaveFileFormat::FILE_HEADER_SIZE> header;
+	file.read(reinterpret_cast<char *>(header.data()), header.size());
+	if(!file)
+		throw std::runtime_error("Error: '" + fileNameUtf8 + "' is not a VCMI file!");
 
-	static const std::string MAGIC = "VCMI";
-	std::string readMagic = MAGIC;
-	sfile.read(readMagic.data(), 4);
-	if(readMagic != MAGIC)
-		throw std::runtime_error("Error: '" + fname.string() + "' is not a VCMI file!");
+	for(size_t i = 0; i < SaveFileFormat::FILE_MAGIC.size(); ++i)
+		if(std::to_integer<char>(header[i]) != SaveFileFormat::FILE_MAGIC[i])
+			throw std::runtime_error("Error: '" + fileNameUtf8 + "' is not a VCMI file!");
 
-	sfile.read(reinterpret_cast<char*>(&serializer.version), sizeof(serializer.version));
+	const auto version = static_cast<ESerializationVersion>(SaveFileFormat::readUInt32(header.data() + SaveFileFormat::FILE_MAGIC.size()));
 
-	if(serializer.version < ESerializationVersion::MINIMAL)
-		throw std::runtime_error("Error: too old file format detected in '" + fname.string() + "'!");
+	if(version < ESerializationVersion::MINIMAL)
+		throw SaveTooOldException("Error: too old file format detected in '" + fileNameUtf8 + "'!");
 
-	if(serializer.version > ESerializationVersion::CURRENT)
+	if(version > ESerializationVersion::CURRENT && !allowNewer)
+		throw SaveTooNewException("Error: too new file format detected in '" + fileNameUtf8 + "'!");
+
+	return version;
+}
+
+std::vector<std::byte> CLoadFile::readMetadata(const boost::filesystem::path & fname)
+{
+	CLoadFile loader(fname, true);
+	return loader.readChunk(SaveFileFormat::CHUNK_METADATA);
+}
+
+CLoadFile::CLoadFile(const boost::filesystem::path & fname)
+	: CLoadFile(fname, false)
+{
+}
+
+CLoadFile::CLoadFile(const boost::filesystem::path & fname, bool metadataOnly)
+	: fileName(fname)
+	, file(fname.c_str(), std::ios::in | std::ios::binary)
+	, version(readVersion(fname, metadataOnly))
+{
+	if(version < ESerializationVersion::SAVE_CHUNKS)
+		throwInvalidFile("file uses legacy save format");
+
+	if(!file)
+		throwInvalidFile("cannot open file for reading");
+
+	const uint64_t fileSize = boost::filesystem::file_size(fname);
+	uint64_t position = SaveFileFormat::FILE_HEADER_SIZE;
+
+	// only metadata chunk is guaranteed to have the same location in saves of newer versions
+	// replay chunk is missing in saves made before COMPACT_SAVES
+	constexpr size_t chunkCountWithoutReplay = 3;
+	size_t chunksToLocate = version < ESerializationVersion::COMPACT_SAVES ? chunkCountWithoutReplay : SaveFileFormat::CHUNK_ORDER.size();
+	if(metadataOnly)
+		chunksToLocate = 1;
+
+	for(size_t i = 0; i < chunksToLocate; ++i)
 	{
-		logGlobal->warn("Warning format version mismatch: found %d when current is %d! (file %s)\n", vstd::to_underlying(serializer.version), vstd::to_underlying(ESerializationVersion::CURRENT), fname.string());
+		const std::string chunkName = SaveFileFormat::toString(SaveFileFormat::CHUNK_ORDER[i]);
 
-		auto * versionptr = reinterpret_cast<char *>(&serializer.version);
-		std::reverse(versionptr, versionptr + 4);
-		logGlobal->warn("Version number reversed is %x, checking...", vstd::to_underlying(serializer.version));
+		if(fileSize - position < SaveFileFormat::CHUNK_HEADER_SIZE)
+			throwInvalidFile("file is truncated before chunk " + chunkName);
 
-		if(serializer.version == ESerializationVersion::CURRENT)
-		{
-			logGlobal->warn("%s seems to have different endianness! Entering reversing mode.", fname.string());
-			serializer.reverseEndianness = true;
-		}
-		else
-			throw std::runtime_error("Error: too new file format detected in '" + fname.string() + "'!");
+		std::array<std::byte, SaveFileFormat::CHUNK_HEADER_SIZE> header;
+		file.seekg(position);
+		readBytes(header.data(), header.size());
+		position += header.size();
+
+		for(size_t j = 0; j < SaveFileFormat::CHUNK_ORDER[i].size(); ++j)
+			if(std::to_integer<char>(header[j]) != SaveFileFormat::CHUNK_ORDER[i][j])
+				throwInvalidFile("chunk " + chunkName + " not found");
+
+		chunks[i].dataOffset = position;
+		chunks[i].compressedSize = SaveFileFormat::readUInt32(header.data() + 4);
+		chunks[i].uncompressedSize = SaveFileFormat::readUInt32(header.data() + 8);
+
+		if(chunks[i].compressedSize > fileSize - position)
+			throwInvalidFile("file is truncated inside of chunk " + chunkName);
+
+		if(chunks[i].uncompressedSize == 0 || chunks[i].uncompressedSize > SaveFileFormat::MAX_CHUNK_SIZE)
+			throwInvalidFile("chunk " + chunkName + " has invalid size " + std::to_string(chunks[i].uncompressedSize));
+
+		position += chunks[i].compressedSize;
 	}
 
-	std::string loaded = SAVEGAME_MAGIC;
-	sfile.read(loaded.data(), SAVEGAME_MAGIC.length());
-	if(loaded != SAVEGAME_MAGIC)
-		throw std::runtime_error("Magic bytes doesn't match!");
+	if(!metadataOnly && position != fileSize)
+		throwInvalidFile("unexpected data after the last chunk");
 }
 
-int CLoadFile::read(std::byte * data, unsigned size)
+void CLoadFile::throwInvalidFile(const std::string & reason) const
 {
-	sfile.read(reinterpret_cast<char *>(data), size);
-	return size;
+	throw std::runtime_error("Error: failed to load '" + TextOperations::filesystemPathToUtf8(fileName) + "': " + reason + "!");
 }
 
-VCMI_LIB_NAMESPACE_END
+void CLoadFile::readBytes(std::byte * target, size_t size)
+{
+	file.read(reinterpret_cast<char *>(target), size);
+	if(!file)
+		throwInvalidFile("failed to read data from file");
+}
+
+std::vector<std::byte> CLoadFile::readChunk(const SaveFileFormat::ChunkID & id)
+{
+	const std::string chunkName = SaveFileFormat::toString(id);
+	const auto chunkIt = std::ranges::find(SaveFileFormat::CHUNK_ORDER, id);
+	if(chunkIt == SaveFileFormat::CHUNK_ORDER.end())
+		throw std::logic_error("Save chunk " + chunkName + " does not exist!");
+
+	const ChunkLocation & chunk = chunks[chunkIt - SaveFileFormat::CHUNK_ORDER.begin()];
+	if(chunk.uncompressedSize == 0)
+		throwInvalidFile("chunk " + chunkName + " is not present");
+
+	std::vector<std::byte> compressed(chunk.compressedSize);
+	file.seekg(chunk.dataOffset);
+	readBytes(compressed.data(), compressed.size());
+
+	try
+	{
+		return SaveFileFormat::decompress(compressed, chunk.uncompressedSize);
+	}
+	catch(const std::runtime_error & e)
+	{
+		throwInvalidFile("chunk " + chunkName + ": " + e.what());
+	}
+}
+
+std::unique_ptr<CMemorySerializer> CLoadFile::openChunk(const SaveFileFormat::ChunkID & id, IGameInfoCallback * cb)
+{
+	auto result = std::make_unique<CMemorySerializer>(readChunk(id));
+	result->iser.version = version;
+	result->iser.cb = cb;
+	result->iser.loadingGamestate = true;
+	return result;
+}

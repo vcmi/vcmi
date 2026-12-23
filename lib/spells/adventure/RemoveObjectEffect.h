@@ -12,8 +12,6 @@
 
 #include "AdventureSpellEffect.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class RemoveObjectEffect final : public AdventureSpellRangedEffect
 {
 	const CSpell * owner;
@@ -22,12 +20,10 @@ class RemoveObjectEffect final : public AdventureSpellRangedEffect
 	std::string cursor;
 
 public:
-	RemoveObjectEffect(const CSpell * s, const JsonNode & config);
+	RemoveObjectEffect(LibraryLoadContext & context, const CSpell * s, const JsonNode & config);
 
 private:
 	bool canBeCastAtImpl(spells::Problem & problem, const IGameInfoCallback * cb, const spells::Caster * caster, const int3 & pos) const final;
 	ESpellCastResult applyAdventureEffects(SpellCastEnvironment * env, const AdventureSpellCastParameters & parameters) const final;
 	std::string getCursorForTarget(const IGameInfoCallback * cb, const spells::Caster * caster, const int3 & pos) const final;
 };
-
-VCMI_LIB_NAMESPACE_END

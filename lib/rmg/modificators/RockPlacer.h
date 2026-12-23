@@ -11,8 +11,6 @@
 #pragma once
 #include "../Zone.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class RockPlacer: public Modificator
 {
 	friend class RockFiller;
@@ -22,6 +20,7 @@ public:
 	void process() override;
 	void init() override;
 	char dump(const int3 &) override;
+	std::string dumpLegend() const override;
 	
 	void blockRock();
 	void postProcess();
@@ -32,5 +31,3 @@ protected:
 	rmg::Area accessibleArea;
 	TerrainId rockTerrain;
 };
-
-VCMI_LIB_NAMESPACE_END

@@ -15,8 +15,8 @@
 #include "../../widgets/Images.h"
 #include "../../widgets/TextControls.h"
 #include "../../widgets/GraphicalPrimitiveCanvas.h"
-#include "../../render/Canvas.h"
-#include "../../render/Colors.h"
+#include "render/Canvas.h"
+#include "render/Colors.h"
 #include "../../GameEngine.h"
 #include "../../gui/WindowHandler.h"
 #include "../CHeroOverview.h"
@@ -28,6 +28,7 @@
 #include "../../../lib/spells/CSpellHandler.h"
 #include "../../../lib/entities/hero/CHero.h"
 #include "../../../lib/entities/hero/CHeroClass.h"
+#include "../../../lib/mapObjects/CGHeroInstance.h"
 #include "../../../lib/entities/hero/CHeroHandler.h"
 #include "../../../lib/entities/hero/EHeroGender.h"
 #include "../../../lib/entities/artifact/CArtifact.h"
@@ -36,6 +37,7 @@
 #include "../../../lib/texts/CGeneralTextHandler.h"
 #include "WikiWindow.h"
 #include "../InfoWindows.h"
+#include "../../GameInstance.h"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout constants
@@ -55,7 +57,8 @@ std::vector<std::shared_ptr<CIntObject>> buildHeroContent(
 	const CHero * hero,
 	int viewportWidth,
 	bool blueStyle,
-	WikiHeroNavigateCallback navigateCallback)
+	WikiHeroNavigateCallback navigateCallback,
+	const CGHeroInstance * mapHero)
 {
 	std::vector<std::shared_ptr<CIntObject>> widgets;
 	if(!hero) return widgets;
@@ -73,20 +76,20 @@ std::vector<std::shared_ptr<CIntObject>> buildHeroContent(
 	widgets.push_back(std::make_shared<CLabel>(
 		W / 2, curY,
 		FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW,
-		hero->getNameTranslated()));
+		(mapHero && !mapHero->nameCustomTextId.empty()) ? GAME->translator().translate(mapHero->getNameTextID()) : hero->getNameTranslated()));
 	curY += 26;
 
 	{
 		// Gender: ♂/♀ Unicode glyphs if supported by font, else translatable fallback
 		const std::string genderSpan = wikiGenderSpan(hero->gender == EHeroGender::FEMALE);
 
-		const std::string className = hero->heroClass ? hero->heroClass->getNameTranslated() : "";
+		const std::string className = hero->getHeroClass() ? hero->getHeroClass()->getNameTranslated() : "";
 
 		// Alignment as colored inline span using {#RRGGBB|text} syntax
 		std::string alignSpan;
-		if(hero->heroClass)
+		if(hero->getHeroClass())
 		{
-			switch(hero->heroClass->getAlignment())
+			switch(hero->getHeroClass()->getAlignment())
 			{
 				case EAlignment::GOOD:    alignSpan = "{#00C800|" + LIBRARY->generaltexth->translate("vcmi.wiki.alignment.good")    + "}"; break;
 				case EAlignment::EVIL:    alignSpan = "{#DC3232|" + LIBRARY->generaltexth->translate("vcmi.wiki.alignment.evil")    + "}"; break;
@@ -113,19 +116,32 @@ std::vector<std::shared_ptr<CIntObject>> buildHeroContent(
 		const int bioX = MARGIN + portraitW + GAP;
 		const int bioW = W - bioX - MARGIN;
 
+		const bool hasCustomData = mapHero && (
+			!mapHero->nameCustomTextId.empty() ||
+			!mapHero->biographyCustomTextId.empty() ||
+			mapHero->customPortraitSource.isValid());
+
+		const int portraitFrame = (mapHero && mapHero->customPortraitSource.isValid())
+				? (int)mapHero->getPortraitSource().toHeroType()->getIconIndex()
+			: hero->imageIndex;
 		widgets.push_back(std::make_shared<CAnimImage>(
 			AnimationPath::builtin("PortraitsLarge"),
-			hero->imageIndex, 0,
+			portraitFrame, 0,
 			MARGIN, curY));
 
-		const HeroTypeID hId = hero->getId();
-		widgets.push_back(std::make_shared<WikiClickable>(
-			Rect(MARGIN, curY, portraitW, portraitH),
-			nullptr,
-			[hId](){ ENGINE->windows().createAndPushWindow<CHeroOverview>(hId); },
-			blueStyle));
+		if(!hasCustomData)
+		{
+			const HeroTypeID hId = hero->getId();
+			widgets.push_back(std::make_shared<WikiClickable>(
+				Rect(MARGIN, curY, portraitW, portraitH),
+				nullptr,
+				[hId](){ ENGINE->windows().createAndPushWindow<CHeroOverview>(hId); },
+				blueStyle));
+		}
 
-		const std::string bio = hero->getBiographyTranslated();
+		const std::string bio = (mapHero && !mapHero->biographyCustomTextId.empty())
+			? GAME->translator().translate(mapHero->getBiographyTextID())
+			: hero->getBiographyTranslated();
 		if(!bio.empty())
 		{
 			auto bioLabel = std::make_shared<CMultiLineLabel>(
@@ -143,14 +159,14 @@ std::vector<std::shared_ptr<CIntObject>> buildHeroContent(
 	}
 
 	// ── 3. Primary skills table ─────────────────────────────────────────
-	if(hero->heroClass)
+	if(hero->getHeroClass())
 	{
 		curY += 16;
 		const std::vector<std::string> psNames = {
-			LIBRARY->generaltexth->jktexts[1],
-			LIBRARY->generaltexth->jktexts[2],
-			LIBRARY->generaltexth->jktexts[3],
-			LIBRARY->generaltexth->jktexts[4],
+			LIBRARY->generaltexth->translate("core.jktext.1"),
+			LIBRARY->generaltexth->translate("core.jktext.2"),
+			LIBRARY->generaltexth->translate("core.jktext.3"),
+			LIBRARY->generaltexth->translate("core.jktext.4"),
 		};
 		const int nStats = static_cast<int>(psNames.size());
 		const int tableW = W - MARGIN * 2;
@@ -166,8 +182,8 @@ std::vector<std::shared_ptr<CIntObject>> buildHeroContent(
 				MARGIN + CELL_L, ry + CELL_T,
 				FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE,
 				psNames[i]));
-			const int val = (i < (int)hero->heroClass->primarySkillInitial.size())
-				? hero->heroClass->primarySkillInitial[i] : 0;
+			const int val = (i < (int)hero->getHeroClass()->primarySkillInitial.size())
+				? hero->getHeroClass()->primarySkillInitial[i] : 0;
 			widgets.push_back(std::make_shared<CLabel>(
 				MARGIN + colLbl + CELL_L, ry + CELL_T,
 				FONT_SMALL, ETextAlignment::TOPLEFT, valCol,
@@ -237,11 +253,11 @@ std::vector<std::shared_ptr<CIntObject>> buildHeroContent(
 		std::vector<ArmyRow> armyRows;
 		for(const auto & stack : hero->initialArmy)
 		{
-			if(stack.creature.getNum() < 0 || stack.creature.getNum() >= (int)LIBRARY->creh->objects.size())
+			if(stack.creature.getNum() < 0 || stack.creature.getNum() >= (int)LIBRARY->creh->size())
 				continue;
-			const auto & cr = LIBRARY->creh->objects[stack.creature.getNum()];
+			const auto & cr = (*LIBRARY->creh)[stack.creature.getNum()];
 			if(cr && cr->warMachine == ArtifactID::NONE)
-				armyRows.push_back({cr.get(), stack.minAmount, stack.maxAmount});
+				armyRows.push_back({cr, stack.minAmount, stack.maxAmount});
 		}
 
 		if(!armyRows.empty())
@@ -295,7 +311,7 @@ std::vector<std::shared_ptr<CIntObject>> buildHeroContent(
 					std::move(lclick),
 					[crId](){
 						ENGINE->windows().createAndPushWindow<CStackWindow>(
-							LIBRARY->creh->objects[crId.getNum()].get(), true);
+							(*LIBRARY->creh)[crId.getNum()], true);
 					},
 					blueStyle, clipRect));
 				curY += rowH;
@@ -312,20 +328,20 @@ std::vector<std::shared_ptr<CIntObject>> buildHeroContent(
 
 		// Slot 0: catapult is always present
 		const CreatureID catapultId = CreatureID::CATAPULT;
-		if(catapultId.getNum() >= 0 && catapultId.getNum() < (int)LIBRARY->creh->objects.size())
+		if(catapultId.getNum() >= 0 && catapultId.getNum() < (int)LIBRARY->creh->size())
 		{
-			const auto & cr = LIBRARY->creh->objects[catapultId.getNum()];
-			if(cr) wmRows.push_back({cr.get()});
+			const auto & cr = (*LIBRARY->creh)[catapultId.getNum()];
+			if(cr) wmRows.push_back({cr});
 		}
 
 		// Additional war machines from hero's starting army
 		for(const auto & stack : hero->initialArmy)
 		{
-			if(stack.creature.getNum() < 0 || stack.creature.getNum() >= (int)LIBRARY->creh->objects.size())
+			if(stack.creature.getNum() < 0 || stack.creature.getNum() >= (int)LIBRARY->creh->size())
 				continue;
-			const auto & cr = LIBRARY->creh->objects[stack.creature.getNum()];
+			const auto & cr = (*LIBRARY->creh)[stack.creature.getNum()];
 			if(cr && cr->warMachine != ArtifactID::NONE)
-				wmRows.push_back({cr.get()});
+				wmRows.push_back({cr});
 		}
 
 		if(!wmRows.empty())
@@ -407,9 +423,9 @@ std::vector<std::shared_ptr<CIntObject>> buildHeroContent(
 
 		for(const auto & [skillId, level] : hero->secSkillsInit)
 		{
-			if(skillId.getNum() < 0 || skillId.getNum() >= (int)LIBRARY->skillh->objects.size())
+			if(skillId.getNum() < 0 || skillId.getNum() >= (int)LIBRARY->skillh->size())
 				{ curY += rowH; continue; }
-			const auto & sk = LIBRARY->skillh->objects[skillId.getNum()];
+			const auto & sk = (*LIBRARY->skillh)[skillId.getNum()];
 			if(!sk) { curY += rowH; continue; }
 
 			const size_t frame = static_cast<size_t>(sk->getIconIndex(static_cast<uint8_t>(level - 1)));
@@ -421,13 +437,13 @@ std::vector<std::shared_ptr<CIntObject>> buildHeroContent(
 				FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE,
 				sk->getNameTranslated()));
 			const std::string lvlStr = (level >= 1 && level <= 3)
-				? LIBRARY->generaltexth->levels[level - 1]
+				? GAME->translator().translate("core.skilllev", level - 1)
 				: std::to_string(level);
 			widgets.push_back(std::make_shared<CLabel>(
 				MARGIN + iconW + nameW + CELL_L, curY + rowH / 2 - 5,
 				FONT_SMALL, ETextAlignment::TOPLEFT, valCol, lvlStr));
 
-			const CSkill * skPtr = sk.get();
+			const CSkill * skPtr = sk;
 			const int skLvl = level;
 			widgets.push_back(std::make_shared<WikiClickable>(
 				Rect(MARGIN, curY, tableW, rowH),
@@ -464,11 +480,11 @@ std::vector<std::shared_ptr<CIntObject>> buildHeroContent(
 		else
 		{
 			std::vector<const CSpell *> validSpells;
-			for(const SpellID & sid : hero->spells)
+			for(const SpellID & sid : hero->getPreviewSpells())
 			{
-				if(sid.getNum() < 0 || sid.getNum() >= (int)LIBRARY->spellh->objects.size()) continue;
-				const auto & sp = LIBRARY->spellh->objects[sid.getNum()];
-				if(sp) validSpells.push_back(sp.get());
+				if(sid.getNum() < 0 || sid.getNum() >= (int)LIBRARY->spellh->size()) continue;
+				const auto & sp = (*LIBRARY->spellh)[sid.getNum()];
+				if(sp) validSpells.push_back(sp);
 			}
 
 			if(!validSpells.empty())

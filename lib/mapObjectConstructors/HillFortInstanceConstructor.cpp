@@ -11,23 +11,20 @@
 #include "HillFortInstanceConstructor.h"
 
 #include "../GameLibrary.h"
+#include "../modding/LibraryLoadContext.h"
 #include "../mapObjects/MiscObjects.h"
 #include "../texts/CGeneralTextHandler.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-void HillFortInstanceConstructor::initTypeData(const JsonNode & config)
+void HillFortInstanceConstructor::initTypeData(LibraryLoadContext & context, const JsonNode & config)
 {
 	parameters = config;
 	if(!parameters["unavailableUpgradeMessage"].isNull())
-		LIBRARY->generaltexth->registerString(parameters.getModScope(), TextIdentifier(getBaseTextID(), "unavailableUpgradeMessage"), parameters["unavailableUpgradeMessage"].String());
+		context.lib.generaltexth->registerString(parameters.getModScope(), TextIdentifier(getBaseTextID(), "unavailableUpgradeMessage"), parameters["unavailableUpgradeMessage"].String());
 	
-	LIBRARY->generaltexth->registerString(parameters.getModScope(), TextIdentifier(getBaseTextID(), "description"), parameters["description"].String());
+	context.lib.generaltexth->registerString(parameters.getModScope(), TextIdentifier(getBaseTextID(), "description"), parameters["description"].String());
 }
 
 void HillFortInstanceConstructor::initializeObject(HillFort * fort) const
 {
 	fort->upgradeCostPercentage = parameters["upgradeCostFactor"].convertTo<std::vector<int>>();
 }
-
-VCMI_LIB_NAMESPACE_END

@@ -15,7 +15,10 @@
 #include "../building/CBuilding.h"
 #include "../../texts/TextIdentifier.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
+const CBuilding * CStructure::getBuilding() const
+{
+	return building;
+}
 
 CTown::CTown()
 	: faction(nullptr), mageLevel(0), primaryRes(0), defaultTavernChance(0)
@@ -32,6 +35,11 @@ std::string CTown::getRandomNameTextID(size_t index) const
 size_t CTown::getRandomNamesCount() const
 {
 	return namesCount;
+}
+
+const CFaction * CTown::getFaction() const
+{
+	return faction;
 }
 
 std::string CTown::getBuildingScope() const
@@ -70,5 +78,3 @@ BuildingID CTown::getBuildingType(BuildingSubID::EBuildingSubID subID) const
 	const auto * building = getSpecialBuilding(subID);
 	return building == nullptr ? BuildingID::NONE : building->bid.num;
 }
-
-VCMI_LIB_NAMESPACE_END

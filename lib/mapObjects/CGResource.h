@@ -11,8 +11,6 @@
 
 #include "army/CArmedInstance.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class ResourceInstanceConstructor;
 
 class DLL_LINKAGE CGResource : public CArmedInstance
@@ -33,17 +31,20 @@ class DLL_LINKAGE CGResource : public CArmedInstance
 public:
 	using CArmedInstance::CArmedInstance;
 	
-	std::shared_ptr<ResourceInstanceConstructor> getResourceHandler() const;
+	const ResourceInstanceConstructor * getResourceHandler() const;
 
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void initObj(IGameRandomizer & gameRandomizer) override;
 	void pickRandomObject(IGameRandomizer & gameRandomizer) override;
 	void battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const BattleResult &result) const override;
-	void blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer) const override;
-	std::string getHoverText(PlayerColor player) const override;
+	void blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const override;
+	MetaString getHoverText(PlayerColor player) const override;
 
 	GameResID resourceID() const;
 	uint32_t getAmount() const;
+	void setAmount(uint32_t value);
+	const MetaString & getMessage() const;
+	void setMessage(MetaString && value);
 
 	template <typename Handler> void serialize(Handler &h)
 	{
@@ -52,5 +53,3 @@ public:
 		h & message;
 	}
 };
-
-VCMI_LIB_NAMESPACE_END

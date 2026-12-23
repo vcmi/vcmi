@@ -15,23 +15,40 @@
 #include "../CGameHandler.h"
 
 #include "../../lib/CStack.h"
+#include "../../lib/GameLibrary.h"
 #include "../../lib/IGameSettings.h"
+#include "../../lib/ScopeGuard.h"
 #include "../../lib/battle/CBattleInfoCallback.h"
 #include "../../lib/battle/CObstacleInstance.h"
 #include "../../lib/battle/IBattleState.h"
 #include "../../lib/battle/BattleAction.h"
+#include "../../lib/battle/actions/BattleActionType.h"
+#include "../../lib/battle/actions/IBattleActionEnvironment.h"
 #include "../../lib/bonuses/BonusParameters.h"
+#include "../../lib/scripting/ScriptService.h"
+#include "../../lib/battleScripts/IBattleEventScript.h"
 #include "../../lib/callback/IGameInfoCallback.h"
 #include "../../lib/callback/GameRandomizer.h"
 #include "../../lib/entities/building/TownFortifications.h"
 #include "../../lib/networkPacks/PacksForClientBattle.h"
 #include "../../lib/networkPacks/SetStackEffect.h"
 #include "../../lib/spells/AbilityCaster.h"
-#include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/spells/ISpellMechanics.h"
 #include "../../lib/spells/Problem.h"
+#include "../../lib/spells/CSpell.h"
+#include "../../lib/texts/Languages.h"
 
 #include <vstd/RNG.h>
+
+/// What a script reacting before an attack learns about a unit that is about to be hit. The damage
+/// is not rolled yet, so only the identity of the unit and the health it has left are known.
+static AttackedTarget unitAboutToBeAttacked(const battle::Unit * unit)
+{
+	AttackedTarget target;
+	target.unit = unit;
+	target.healthBeforeAttack = unit->getAvailableHealth();
+	return target;
+}
 
 BattleActionProcessor::BattleActionProcessor(BattleProcessor * owner, CGameHandler * newGameHandler)
 	: owner(owner)
@@ -39,325 +56,62 @@ BattleActionProcessor::BattleActionProcessor(BattleProcessor * owner, CGameHandl
 {
 }
 
-bool BattleActionProcessor::doEmptyAction(const CBattleInfoCallback & battle, const BattleAction & ba)
+void BattleActionProcessor::performAttackSequence(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const BattleHex & targetHex, int distance, bool retaliation)
 {
-	return true;
-}
-
-bool BattleActionProcessor::doEndTacticsAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	return true;
-}
-
-bool BattleActionProcessor::doWaitAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	const CStack * stack = battle.battleGetStackByID(ba.stackNumber);
-
-	if (!canStackAct(battle, stack))
-		return false;
-
-	processBattleEventTriggers(battle, CombatEventType::WAIT, stack, nullptr);
-	return true;
-}
-
-bool BattleActionProcessor::doRetreatAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	if (!battle.battleCanFlee(battle.sideToPlayer(ba.side)))
-	{
-		gameHandler->complain("Cannot retreat!");
-		return false;
-	}
-
-	owner->setBattleResult(battle, EBattleResult::ESCAPE, battle.otherSide(ba.side));
-	return true;
-}
-
-bool BattleActionProcessor::doSurrenderAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	PlayerColor player = battle.sideToPlayer(ba.side);
-	int cost = battle.battleGetSurrenderCost(player);
-	if (cost < 0)
-	{
-		gameHandler->complain("Cannot surrender!");
-		return false;
-	}
-
-	if (gameHandler->gameInfo().getResource(player, EGameResID::GOLD) < cost)
-	{
-		gameHandler->complain("Not enough gold to surrender!");
-		return false;
-	}
-
-	gameHandler->giveResource(player, EGameResID::GOLD, -cost);
-	owner->setBattleResult(battle, EBattleResult::SURRENDER, battle.otherSide(ba.side));
-	return true;
-}
-
-bool BattleActionProcessor::doHeroSpellAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	const CGHeroInstance *h = battle.battleGetFightingHero(ba.side);
-	if (!h)
-	{
-		logGlobal->error("Wrong caster!");
-		return false;
-	}
-
-	if (!ba.spell.hasValue())
-	{
-		logGlobal->error("Wrong spell id (%d)!", ba.spell.getNum());
-		return false;
-	}
-
-	const CSpell * s = ba.spell.toSpell();
-	spells::BattleCast parameters(&battle, h, spells::Mode::HERO, s);
-
-	spells::detail::ProblemImpl problem;
-
-	auto m = s->battleMechanics(&parameters);
-
-	if(!m->canBeCast(problem))//todo: should we check aimed cast?
-	{
-		logGlobal->warn("Spell cannot be cast!");
-		std::vector<std::string> texts;
-		problem.getAll(texts);
-		for(const auto & text : texts)
-			logGlobal->warn(text);
-		return false;
-	}
-
-	parameters.cast(gameHandler->spellcastEnvironment(), ba.getTarget(&battle));
-	gameHandler->useChargeBasedSpell(h->id, ba.spell);
-
-	return true;
-}
-
-bool BattleActionProcessor::doWalkAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	const CStack * stack = battle.battleGetStackByID(ba.stackNumber);
-	battle::Target target = ba.getTarget(&battle);
-
-	if (!canStackAct(battle, stack))
-		return false;
-
-	if(target.empty())
-	{
-		gameHandler->complain("Destination required for move action.");
-		return false;
-	}
-
-	processBattleEventTriggers(battle, CombatEventType::BEFORE_MOVE, stack, nullptr);
-
-	auto movementResult = moveStack(battle, ba.stackNumber, target.at(0).hexValue); //move
-	if (movementResult.invalidRequest)
-	{
-		gameHandler->complain("Stack failed movement!");
-		return false;
-	}
-	processBattleEventTriggers(battle, CombatEventType::AFTER_MOVE, stack, nullptr);
-	return true;
-}
-
-bool BattleActionProcessor::doDefendAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	const CStack * stack = battle.battleGetStackByID(ba.stackNumber);
-
-	if (!canStackAct(battle, stack))
-		return false;
-
-	//defensive stance, TODO: filter out spell boosts from bonus (stone skin etc.)
-	SetStackEffect sse;
-	sse.battleID = battle.getBattle()->getBattleID();
-
-	Bonus defenseBonusToAdd(BonusDuration::STACK_GETS_TURN, BonusType::PRIMARY_SKILL, BonusSource::OTHER, 20, BonusSourceID(), BonusSubtypeID(PrimarySkill::DEFENSE), BonusValueType::PERCENT_TO_ALL);
-	Bonus bonus2(BonusDuration::STACK_GETS_TURN, BonusType::PRIMARY_SKILL, BonusSource::OTHER, stack->valOfBonuses(BonusType::DEFENSIVE_STANCE), BonusSourceID(), BonusSubtypeID(PrimarySkill::DEFENSE), BonusValueType::ADDITIVE_VALUE);
-	Bonus alternativeWeakCreatureBonus(BonusDuration::STACK_GETS_TURN, BonusType::PRIMARY_SKILL, BonusSource::OTHER, 1, BonusSourceID(), BonusSubtypeID(PrimarySkill::DEFENSE), BonusValueType::ADDITIVE_VALUE);
-	Bonus tagBonus(BonusDuration::STACK_GETS_TURN, BonusType::UNIT_DEFENDING, BonusSource::OTHER, 0, BonusSourceID());
-
-	BonusList defence = *stack->getBonuses(Selector::typeSubtype(BonusType::PRIMARY_SKILL, BonusSubtypeID(PrimarySkill::DEFENSE)));
-	int oldDefenceValue = defence.totalValue();
-
-	defence.push_back(std::make_shared<Bonus>(defenseBonusToAdd));
-	defence.push_back(std::make_shared<Bonus>(bonus2));
-
-	int difference = defence.totalValue() - oldDefenceValue;
-	std::vector<Bonus> buffer;
-	if(difference == 0) //give replacement bonus for creatures not reaching 5 defense points (20% of def becomes 0)
-	{
-		difference = 1;
-		buffer.push_back(alternativeWeakCreatureBonus);
-	}
-	else
-	{
-		buffer.push_back(defenseBonusToAdd);
-	}
-
-	buffer.push_back(bonus2);
-	buffer.push_back(tagBonus);
-
-	sse.toUpdate.emplace_back(ba.stackNumber, buffer);
-	gameHandler->sendAndApply(sse);
-
-	BattleLogMessage message;
-	message.battleID = battle.getBattle()->getBattleID();
-
-	MetaString text;
-	stack->addText(text, EMetaText::GENERAL_TXT, 120);
-	stack->addNameReplacement(text);
-	text.replaceNumber(difference);
-
-	message.lines.push_back(text);
-
-	gameHandler->sendAndApply(message);
-
-	processBattleEventTriggers(battle, CombatEventType::DEFEND, stack, nullptr);
-	return true;
-}
-
-bool BattleActionProcessor::doAttackAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	const CStack * stack = battle.battleGetStackByID(ba.stackNumber);
-	battle::Target target = ba.getTarget(&battle);
-
-	if (!canStackAct(battle, stack))
-		return false;
-
-	if(target.size() < 2)
-	{
-		gameHandler->complain("Two destinations required for attack action.");
-		return false;
-	}
-
-	BattleHex attackPos = target.at(0).hexValue;
-	BattleHex destinationTile = target.at(1).hexValue;
-	const CStack * destinationStack = battle.battleGetStackByPos(destinationTile, true);
-
-	if(!destinationStack)
-	{
-		gameHandler->complain("Invalid target to attack");
-		return false;
-	}
-
-	BattleHex startingPos = stack->getPosition();
-	int beforeAttackSpeed = stack->getMovementRange(0);
-	const auto movementResult = moveStack(battle, ba.stackNumber, attackPos);
-
-	logGlobal->trace("%s will attack %s", stack->nodeName(), destinationStack->nodeName());
-
-	if (movementResult.invalidRequest)
-	{
-		gameHandler->complain("Stack failed attack - unable to reach target!");
-		return false;
-	}
-
-	if(movementResult.obstacleHit)
-	{
-		// we were not able to reach destination tile, nor occupy specified hex
-		// abort attack attempt, but treat this case as legal - we have stepped onto a quicksands/mine
-		return true;
-	}
-
-	if(destinationStack && stack->unitId() == destinationStack->unitId()) //we should just move, it will be handled by following check
-	{
-		destinationStack = nullptr;
-	}
-
-	if(!destinationStack)
-	{
-		gameHandler->complain("Unit can not attack itself");
-		return false;
-	}
-
-	const bool regularMeleeAttack = CStack::isMeleeAttackPossible(stack, destinationStack);
-	const bool longWeaponAttack = battle.isLongWeaponAttack(stack, destinationStack);
-
-	if(!regularMeleeAttack && !longWeaponAttack)
-	{
-		gameHandler->complain("Attack cannot be performed!");
-		return false;
-	}
-
-	//attack
-	int totalAttacks = stack->getTotalAttacks(false);
-
-	//TODO: move to CUnitState
-	const auto * attackingHero = battle.battleGetFightingHero(ba.side);
-	if(attackingHero)
-	{
-		totalAttacks += attackingHero->valOfBonuses(BonusType::HERO_GRANTS_ATTACKS, BonusSubtypeID(stack->creatureId()));
-	}
+	int totalAttacks = attacker->getTotalAttacks(false);
 
 	static const auto firstStrikeSelector = Selector::typeSubtype(BonusType::FIRST_STRIKE, BonusCustomSubtype::damageTypeAll).Or(Selector::typeSubtype(BonusType::FIRST_STRIKE, BonusCustomSubtype::damageTypeMelee));
-	const bool firstStrike = destinationStack->hasBonus(firstStrikeSelector) && !destinationStack->hasBonusOfType(BonusType::NOT_ACTIVE);
+	const bool firstStrike = defender->hasBonus(firstStrikeSelector) && !defender->hasBonusOfType(BonusType::NOT_ACTIVE);
 
 	bool ferocityApplied = false;
-	int32_t defenderInitialQuantity = destinationStack->getCount();
+	int32_t defenderInitialQuantity = defender->getCount();
 
-	BonusList attackerBonusesToRemove = *stack->getAllBonuses(Bonus::untilAfterAttackSequence);	//they need to be gathered here since bonuses with this duration added during attack (like blind) should not be removed
-	BonusList defenderBonusesToRemove = *destinationStack->getAllBonuses(Bonus::untilAfterAttackSequence);
+	// Bonuses added during the sequence, such as Blind, must survive this cleanup.
+	BonusList attackerBonusesToRemove = *attacker->getAllBonuses(Bonus::untilAfterAttackSequence);
+	BonusList defenderBonusesToRemove = *defender->getAllBonuses(Bonus::untilAfterAttackSequence);
 
 	for (int i = 0; i < totalAttacks; ++i)
 	{
-		//first strike
-		if(i == 0 && firstStrike && destinationStack->ableToRetaliate() && !stack->hasBonusOfType(BonusType::BLOCKS_RETALIATION) && !stack->isInvincible() && !longWeaponAttack)
+		if(i == 0 && firstStrike && defender->ableToRetaliate() && !attacker->hasBonusOfType(BonusType::BLOCKS_RETALIATION) && !attacker->isInvincible() && retaliation)
 		{
-			makeAttack(battle, destinationStack, stack, 0, stack->getPosition(), true, false, true);
+			makeAttack(battle, defender, attacker, {.targetHex = attacker->getPosition(), .first = true, .counter = true});
 		}
 
-		//move can cause death, eg. by walking into the moat, first strike can cause death or paralysis/petrification
-		if(stack->alive() && !stack->hasBonusOfType(BonusType::NOT_ACTIVE) && destinationStack->alive())
+		// Movement, FIRST_STRIKE, or their handlers may kill or disable either unit.
+		if(attacker->alive() && !attacker->hasBonusOfType(BonusType::NOT_ACTIVE) && defender->alive())
 		{
-			makeAttack(battle, stack, destinationStack, (i ? 0 : movementResult.distance), destinationTile, i==0, false, false);//no distance travelled on second attack
+			makeAttack(battle, attacker, defender, {.targetHex = targetHex, .distance = (i ? 0 : distance), .attackIndex = i, .first = i == 0});
 
-			if(!ferocityApplied && stack->hasBonusOfType(BonusType::FEROCITY))
+			if(!ferocityApplied && attacker->hasBonusOfType(BonusType::FEROCITY))
 			{
-				auto ferocityBonus = stack->getBonus(Selector::type()(BonusType::FEROCITY));
+				auto ferocityBonus = attacker->getBonus(Selector::type()(BonusType::FEROCITY));
 				int32_t requiredCreaturesToKill = ferocityBonus->parameters ? ferocityBonus->parameters->toNumber() : 1;
-				if(defenderInitialQuantity - destinationStack->getCount() >= requiredCreaturesToKill)
+				if(defenderInitialQuantity - defender->getCount() >= requiredCreaturesToKill)
 				{
 					ferocityApplied = true;
-					int additionalAttacksCount = stack->valOfBonuses(BonusType::FEROCITY);
+					int additionalAttacksCount = attacker->valOfBonuses(BonusType::FEROCITY);
 					totalAttacks += additionalAttacksCount;
 				}
 			}
 		}
 
-		//counterattack
-		//we check retaliation twice, so if it unblocked during attack it will work only on next attack
-		if(stack->alive()
-			&& !stack->hasBonusOfType(BonusType::BLOCKS_RETALIATION)
-			&& !stack->isInvincible()
-			&& !longWeaponAttack
+		// FIRST_STRIKE eligibility is fixed before the attack; newly unblocked retaliation waits for the next sequence.
+		if(attacker->alive()
+			&& !attacker->hasBonusOfType(BonusType::BLOCKS_RETALIATION)
+			&& !attacker->isInvincible()
+			&& retaliation
 			&& (i == 0 && !firstStrike)
-			&& destinationStack->ableToRetaliate())
+			&& defender->ableToRetaliate())
 		{
-			makeAttack(battle, destinationStack, stack, 0, stack->getPosition(), true, false, true);
+			makeAttack(battle, defender, attacker, {.targetHex = attacker->getPosition(), .first = true, .counter = true});
 		}
 	}
 
-	//return
-	if(stack->hasBonusOfType(BonusType::RETURN_AFTER_STRIKE)
-		&& !stack->hasBonusOfType(BonusType::NOT_ACTIVE)
-		&& !stack->hasBonusOfType(BonusType::BIND_EFFECT)
-		&& target.size() == 3
-		&& startingPos != stack->getPosition()
-		&& startingPos == target.at(2).hexValue
-		&& stack->alive())
-	{
-		assert(stack->unitId() == ba.stackNumber);
-		int afterAttackSpeed = stack->getMovementRange(0);
-		std::pair<BattleHexArray, int> path = battle.getPath(stack->getPosition(), startingPos, stack);
-		size_t maxReachbleIndex = std::max(0, beforeAttackSpeed - afterAttackSpeed);
-		if(maxReachbleIndex < path.first.size())
-			moveStack(battle, ba.stackNumber, path.first[maxReachbleIndex]);
-	}
-
-	removeBonuses(battle, stack, attackerBonusesToRemove);
-	removeBonuses(battle, destinationStack, defenderBonusesToRemove);
-
-	return true;
+	removeBonuses(battle, attacker, attackerBonusesToRemove);
+	removeBonuses(battle, defender, defenderBonusesToRemove);
 }
 
-void BattleActionProcessor::removeBonuses(const CBattleInfoCallback & battle, const CStack * stack, BonusList bonuses)
+void BattleActionProcessor::removeBonuses(const CBattleInfoCallback & battle, const battle::Unit * stack, const BonusList & bonuses)
 {
 	if (!stack)
 	{
@@ -378,36 +132,16 @@ void BattleActionProcessor::removeBonuses(const CBattleInfoCallback & battle, co
 	gameHandler->sendAndApply(sse);
 }
 
-bool BattleActionProcessor::doShootAction(const CBattleInfoCallback & battle, const BattleAction & ba)
+void BattleActionProcessor::makeRangedAttack(const CBattleInfoCallback & battle, const CStack * stack, const BattleHex & destination)
 {
-	const CStack * stack = battle.battleGetStackByID(ba.stackNumber);
-	battle::Target target = ba.getTarget(&battle);
-
-	if (!canStackAct(battle, stack))
-		return false;
-
-	if(target.empty())
-	{
-		gameHandler->complain("Destination required for shot action.");
-		return false;
-	}
-
-	auto destination = target.at(0).hexValue;
-
 	const CStack * destinationStack = battle.battleGetStackByPos(destination);
-
-	if (!battle.battleCanShoot(stack, destination))
-	{
-		gameHandler->complain("Cannot shoot!");
-		return false;
-	}
-
 	const bool emptyTileAreaAttack = battle.battleCanTargetEmptyHex(stack);
 
-	if (!destinationStack && !emptyTileAreaAttack)
+	// the rules of the action type, which a mod may change, are what should refuse such a shot
+	if(!emptyTileAreaAttack && !destinationStack)
 	{
-		gameHandler->complain("No target to shoot!");
-		return false;
+		logMod->error("Ranged attack of %s at hex %d, which holds no unit, is not made", stack->getDescription(), destination.toInt());
+		return;
 	}
 
 	bool firstStrike = false;
@@ -418,33 +152,25 @@ bool BattleActionProcessor::doShootAction(const CBattleInfoCallback & battle, co
 	}
 
 	if (!firstStrike)
-		makeAttack(battle, stack, destinationStack, 0, destination, true, true, false);
+		makeAttack(battle, stack, destinationStack, {.targetHex = destination, .first = true, .ranged = true});
 
-	BonusList attackerBonusesToRemove = *stack->getAllBonuses(Bonus::untilAfterAttackSequence);	//they need to be gathered here since bonuses with this duration added during attack (like blind) should not be removed
+	// Bonuses added during the sequence, such as Blind, must survive this cleanup.
+	BonusList attackerBonusesToRemove = *stack->getAllBonuses(Bonus::untilAfterAttackSequence);
 	BonusList defenderBonusesToRemove;
 	if (destinationStack)
 		defenderBonusesToRemove = *destinationStack->getAllBonuses(Bonus::untilAfterAttackSequence);
 
-	//ranged counterattack
 	if (!emptyTileAreaAttack
 		&& destinationStack->hasBonusOfType(BonusType::RANGED_RETALIATION)
 		&& !stack->hasBonusOfType(BonusType::BLOCKS_RANGED_RETALIATION)
 		&& destinationStack->ableToRetaliate()
 		&& battle.battleCanShoot(destinationStack, stack->getPosition())
-		&& stack->alive()) //attacker may have died (fire shield)
+		// Fire Shield may kill the attacker before retaliation.
+		&& stack->alive())
 	{
-		makeAttack(battle, destinationStack, stack, 0, stack->getPosition(), true, true, true);
+		makeAttack(battle, destinationStack, stack, {.targetHex = stack->getPosition(), .first = true, .ranged = true, .counter = true});
 	}
-	//allow more than one additional attack
-
 	int totalRangedAttacks = stack->getTotalAttacks(true);
-
-	//TODO: move to CUnitState
-	const auto * attackingHero = battle.battleGetFightingHero(ba.side);
-	if(attackingHero)
-	{
-		totalRangedAttacks += attackingHero->valOfBonuses(BonusType::HERO_GRANTS_ATTACKS, BonusSubtypeID(stack->creatureId()));
-	}
 
 	for(int i = firstStrike ? 0:1; i < totalRangedAttacks; ++i)
 	{
@@ -452,295 +178,192 @@ bool BattleActionProcessor::doShootAction(const CBattleInfoCallback & battle, co
 			&& (emptyTileAreaAttack || destinationStack->alive())
 			&& stack->shots.canUse())
 		{
-			makeAttack(battle, stack, destinationStack, 0, destination, false, true, false);
+			// when the defender strikes first the opening shot above is skipped and this loop makes
+			// it instead, so the shot that abilities fire on is the first one this loop makes
+			makeAttack(battle, stack, destinationStack, {.targetHex = destination, .attackIndex = i, .first = i == 0, .ranged = true});
 		}
 	}
 
 	removeBonuses(battle, stack, attackerBonusesToRemove);
 	removeBonuses(battle, destinationStack, defenderBonusesToRemove);
-
-	return true;
 }
 
-bool BattleActionProcessor::doCatapultAction(const CBattleInfoCallback & battle, const BattleAction & ba)
+void BattleActionProcessor::complain(const spells::Problem & problem, const std::string & fallback)
 {
-	const CStack * stack = battle.battleGetStackByID(ba.stackNumber);
-	battle::Target target = ba.getTarget(&battle);
-
-	if (!canStackAct(battle, stack))
-		return false;
-
-	std::shared_ptr<const Bonus> catapultAbility = stack->getFirstBonus(Selector::type()(BonusType::CATAPULT));
-	if(!catapultAbility || catapultAbility->subtype == BonusSubtypeID())
-	{
-		gameHandler->complain("We do not know how to shoot :P");
-	}
-	else
-	{
-		const CSpell * spell = catapultAbility->subtype.as<SpellID>().toSpell();
-		spells::BattleCast parameters(&battle, stack, spells::Mode::SPELL_LIKE_ATTACK, spell); //We can shot infinitely by catapult
-		auto shotLevel = stack->valOfBonuses(Selector::typeSubtype(BonusType::CATAPULT_EXTRA_SHOTS, catapultAbility->subtype));
-		parameters.setSpellLevel(shotLevel);
-		parameters.cast(gameHandler->spellcastEnvironment(), target);
-	}
-	return true;
+	std::vector<std::string> texts;
+	problem.getAll(texts);
+	if(texts.empty())
+		gameHandler->complain(fallback);
+	for(const auto & text : texts)
+		gameHandler->complain(text);
 }
 
-bool BattleActionProcessor::doUnitSpellAction(const CBattleInfoCallback & battle, const BattleAction & ba)
+class BattleActionProcessor::ActionEnvironment final : public IBattleActionEnvironment
 {
-	const CStack * stack = battle.battleGetStackByID(ba.stackNumber);
-	battle::Target target = ba.getTarget(&battle);
-	SpellID spellID = ba.spell;
+	BattleActionProcessor & processor;
+	const CBattleInfoCallback & battle;
 
-	if (!canStackAct(battle, stack))
-		return false;
-
-	std::shared_ptr<const Bonus> randSpellcaster = stack->getBonus(Selector::type()(BonusType::RANDOM_SPELLCASTER));
-	std::shared_ptr<const Bonus> spellcaster = stack->getBonus(Selector::typeSubtype(BonusType::SPELLCASTER, BonusSubtypeID(spellID)));
-
-	if (!spellcaster && !randSpellcaster)
+public:
+	ActionEnvironment(BattleActionProcessor & processor, const CBattleInfoCallback & battle)
+		: processor(processor)
+		, battle(battle)
 	{
-		gameHandler->complain("That stack can't cast spells!");
-		return false;
 	}
 
-	if (randSpellcaster)
+	void updateUnitBonuses(const battle::Unit & unit, const std::vector<Bonus> & bonuses) override
 	{
-		if (target.size() != 1)
+		SetStackEffect sse;
+		sse.battleID = battle.getBattle()->getBattleID();
+		sse.toUpdate.emplace_back(unit.unitId(), bonuses);
+		processor.gameHandler->sendAndApply(sse);
+	}
+
+	void addBattleLogLine(const MetaString & line) override
+	{
+		BattleLogMessage message;
+		message.battleID = battle.getBattle()->getBattleID();
+		message.lines.push_back(line);
+		processor.gameHandler->sendAndApply(message);
+	}
+
+	void fireBattleEvent(BattleEventType event, const battle::Unit * unit, const battle::Unit * other, const CSpell * spell) override
+	{
+		BattleEventPayload payload;
+		payload.spell = spell;
+		processor.processBattleEventTriggers(battle, event, unit, other, payload);
+	}
+
+	void triggerObstaclesUnder(const battle::Unit & unit) override
+	{
+		battle.handleObstacleTriggersForUnit(*processor.gameHandler->spellEnv, unit);
+	}
+
+	UnitMoveResult moveUnit(const battle::Unit & unit, const BattleHex & destination) override
+	{
+		// the action was validated, so moveStack refuses the move only if a BEFORE_MOVE handler changed the battle;
+		// it complains then, and the action still counts as made
+		const auto result = processor.moveStack(battle, unit.unitId(), destination);
+		return {result.distance, !result.obstacleHit && !result.invalidRequest};
+	}
+
+	void meleeAttack(const battle::Unit & attacker, const battle::Unit & defender, const BattleHex & targetHex, int distance, bool retaliation) override
+	{
+		const CStack * attackerStack = battle.battleGetStackByID(attacker.unitId());
+		const CStack * defenderStack = battle.battleGetStackByID(defender.unitId());
+		// the rules of the action type, which a mod may change, are what should refuse such an attack
+		if(!attackerStack || !defenderStack || !attackerStack->alive() || !defenderStack->alive())
 		{
-			gameHandler->complain("Invalid target for random spellcaster!");
-			return false;
+			logMod->error("Melee attack of %s at %s, one of which is not a living unit, is not made", attacker.getDescription(), defender.getDescription());
+			return;
 		}
+		processor.performAttackSequence(battle, attackerStack, defenderStack, targetHex, distance, retaliation);
+	}
 
-		const battle::Unit * subject = target[0].unitValue;
-		if (target[0].unitValue == nullptr)
-			subject = battle.battleGetStackByPos(target[0].hexValue, true);
+	void rangedAttack(const battle::Unit & attacker, const BattleHex & destination) override
+	{
+		processor.makeRangedAttack(battle, battle.battleGetStackByID(attacker.unitId()), destination);
+	}
 
-		if (subject == nullptr)
-		{
-			gameHandler->complain("Invalid target for random spellcaster!");
+	void castSpell(const battle::Unit & caster, const CSpell * spell, spells::Mode mode, int level, const battle::Target & target) override
+	{
+		spells::BattleCast parameters(&battle, &caster, mode, spell);
+		parameters.setSpellLevel(level);
+		parameters.cast(processor.gameHandler->spellcastEnvironment(), target);
+	}
+
+	void castHeroSpell(BattleSide side, const CSpell * spell, const battle::Target & target) override
+	{
+		const CGHeroInstance * hero = battle.battleGetFightingHero(side);
+		spells::BattleCast parameters(&battle, hero, spells::Mode::HERO, spell);
+		parameters.cast(processor.gameHandler->spellcastEnvironment(), target);
+		processor.gameHandler->useChargeBasedSpell(hero->id, spell->getId());
+	}
+
+	vstd::RNG & getRandom() override
+	{
+		return processor.gameHandler->getRandomGenerator();
+	}
+
+	void endBattle(EBattleResult result, BattleSide winner) override
+	{
+		processor.owner->setBattleResult(battle, result, winner);
+	}
+
+	void giveResource(PlayerColor player, GameResID resource, int amount) override
+	{
+		processor.gameHandler->giveResource(player, resource, amount);
+	}
+
+	void endTacticsPhase() override
+	{
+		BattleTacticsEnded pack;
+		pack.battleID = battle.getBattle()->getBattleID();
+		processor.gameHandler->sendAndApply(pack);
+	}
+};
+
+bool BattleActionProcessor::makeBattleActionImpl(const CBattleInfoCallback & battle, const BattleAction & requested)
+{
+	logGlobal->trace("Making action: %s", requested.toString());
+	const CStack * stack = battle.battleGetStackByID(requested.stackNumber);
+
+	const auto * requestedType = BattleActionType::find(requested);
+	if(!requestedType)
+	{
+		gameHandler->complain("Unrecognized action type received!!");
+		return false;
+	}
+
+	spells::detail::ProblemImpl problem;
+	const bool valid = requestedType->validate(gameHandler->gameInfo(), battle, requested, problem);
+	if(!valid)
+	{
+		complain(problem, "Battle action refused without a reason: " + requested.toString());
+
+		if(!requested.isUnitAction() || !stack)
 			return false;
-		}
-
-		spellID = battle.getRandomBeneficialSpell(gameHandler->getRandomGenerator(), stack, subject);
-
-		if (spellID == SpellID::NONE)
-		{
-			gameHandler->complain("That stack can't cast spells!");
-			return false;
-		}
 	}
 
-	const CSpell * spell = SpellID(spellID).toSpell();
-	spells::BattleCast parameters(&battle, stack, spells::Mode::CREATURE_ACTIVE, spell);
-	int32_t spellLvl = 0;
-	if(spellcaster)
-		vstd::amax(spellLvl, spellcaster->val);
-	if(randSpellcaster)
-		vstd::amax(spellLvl, randSpellcaster->val);
-	parameters.setSpellLevel(spellLvl);
-	parameters.cast(gameHandler->spellcastEnvironment(), target);
+	// an invalid unit action skips the turn of the unit, so that an AI that repeats the action can't stall the battle
+	const BattleAction ba = valid ? requested : BattleAction::makeSkipTurn(stack);
 
-	processBattleEventTriggers(battle, CombatEventType::UNIT_SPELLCAST, stack, nullptr);
-	return true;
-}
-
-bool BattleActionProcessor::doHealAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	const CStack * stack = battle.battleGetStackByID(ba.stackNumber);
-	battle::Target target = ba.getTarget(&battle);
-
-	if (!canStackAct(battle, stack))
-		return false;
-
-	if(target.empty())
-	{
-		gameHandler->complain("Destination required for heal action.");
-		return false;
-	}
-
-	const battle::Unit * destStack = nullptr;
-	std::shared_ptr<const Bonus> healerAbility = stack->getFirstBonus(Selector::type()(BonusType::HEALER));
-
-	if(target.at(0).unitValue)
-		destStack = target.at(0).unitValue;
-	else
-		destStack = battle.battleGetUnitByPos(target.at(0).hexValue);
-
-	if(stack == nullptr || destStack == nullptr || !healerAbility || !healerAbility->subtype.hasValue())
-	{
-		gameHandler->complain("There is either no healer, no destination, or healer cannot heal :P");
-	}
-	else
-	{
-		const CSpell * spell = healerAbility->subtype.as<SpellID>().toSpell();
-		spells::BattleCast parameters(&battle, stack, spells::Mode::SPELL_LIKE_ATTACK, spell); //We can heal infinitely by first aid tent
-		auto dest = battle::Destination(destStack, target.at(0).hexValue);
-		parameters.setSpellLevel(0);
-		parameters.cast(gameHandler->spellcastEnvironment(), {dest});
-	}
-	return true;
-}
-
-bool BattleActionProcessor::doWalkAndSpellcastAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	const CStack * stack = battle.battleGetStackByID(ba.stackNumber);
-	battle::Target target = ba.getTarget(&battle);
-	SpellID spellID = ba.spell;
-
-	if (!canStackAct(battle, stack))
-		return false;
-
-	if(target.size() < 2)
-	{
-		gameHandler->complain("Two destinations required for walk and spellcast action.");
-		return false;
-	}
-
-	BattleHex movementDestinationTile = target.at(0).hexValue;
-	BattleHex targetUnitTile = target.at(1).hexValue;
-	const CStack * destinationStack = battle.battleGetStackByPos(targetUnitTile, false);
-
-	if(!destinationStack)
-	{
-		gameHandler->complain("Invalid target for walk and spellcast");
-		return false;
-	}
-
-	auto bonus = stack->getBonus(Selector::typeSubtype(BonusType::ADJACENT_SPELLCASTER, BonusSubtypeID(spellID)));
-	if (!bonus)
-	{
-		gameHandler->complain("Creature cannot walk and spellcast.");
-		return false;
-	}
-
-	const auto movementResult = moveStack(battle, ba.stackNumber, movementDestinationTile);
-
-	if (movementResult.invalidRequest)
-	{
-		gameHandler->complain("Stack failed walk and spellcast - unable to reach target!");
-		return false;
-	}
-
-	if(movementResult.obstacleHit)
-	{
-		return true;
-	}
-
-	const CSpell * spell = spellID.toSpell();
-	spells::BattleCast parameters(&battle, stack, spells::Mode::CREATURE_ACTIVE, spell);
-	battle::Target spellTarget;
-	spellTarget.emplace_back(destinationStack);
-	parameters.setSpellLevel(std::max(0, bonus->val));
-	parameters.cast(gameHandler->spellcastEnvironment(), spellTarget);
-
-	processBattleEventTriggers(battle, CombatEventType::UNIT_SPELLCAST, stack, nullptr);
-
-	return true;
-}
-
-bool BattleActionProcessor::canStackAct(const CBattleInfoCallback & battle, const CStack * stack)
-{
-	if (!stack)
-	{
-		gameHandler->complain("No such stack!");
-		return false;
-	}
-	if (!stack->alive())
-	{
-		gameHandler->complain("This stack is dead: " + stack->nodeName());
-		return false;
-	}
-
-	if (battle.battleTacticDist())
-	{
-		if (stack && stack->unitSide() != battle.battleGetTacticsSide())
-		{
-			gameHandler->complain("This is not a stack of side that has tactics!");
-			return false;
-		}
-	}
-	else
-	{
-		if (stack != battle.battleActiveUnit())
-		{
-			gameHandler->complain("Action has to be about active stack!");
-			return false;
-		}
-	}
-	return true;
-}
-
-bool BattleActionProcessor::dispatchBattleAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	switch(ba.actionType)
-	{
-		case EActionType::BAD_MORALE:
-		case EActionType::NO_ACTION:
-			return doEmptyAction(battle, ba);
-		case EActionType::END_TACTIC_PHASE:
-			return doEndTacticsAction(battle, ba);
-		case EActionType::RETREAT:
-			return doRetreatAction(battle, ba);
-		case EActionType::SURRENDER:
-			return doSurrenderAction(battle, ba);
-		case EActionType::HERO_SPELL:
-			return doHeroSpellAction(battle, ba);
-		case EActionType::WALK:
-			return doWalkAction(battle, ba);
-		case EActionType::WAIT:
-			return doWaitAction(battle, ba);
-		case EActionType::DEFEND:
-			return doDefendAction(battle, ba);
-		case EActionType::WALK_AND_ATTACK:
-			return doAttackAction(battle, ba);
-		case EActionType::WALK_AND_CAST:
-			return doWalkAndSpellcastAction(battle, ba);
-		case EActionType::SHOOT:
-			return doShootAction(battle, ba);
-		case EActionType::CATAPULT:
-			return doCatapultAction(battle, ba);
-		case EActionType::MONSTER_SPELL:
-			return doUnitSpellAction(battle, ba);
-		case EActionType::STACK_HEAL:
-			return doHealAction(battle, ba);
-	}
-	gameHandler->complain("Unrecognized action type received!!");
-	return false;
-}
-
-bool BattleActionProcessor::makeBattleActionImpl(const CBattleInfoCallback & battle, const BattleAction &ba)
-{
-	logGlobal->trace("Making action: %s", ba.toString());
-	const CStack * stack = battle.battleGetStackByID(ba.stackNumber);
+	// Events outside an action, such as round start or battle setup, add no action participants.
+	actionParticipants.clear();
+	if(stack && ba.isUnitAction())
+		actionParticipants.push_back(stack->unitId());
+	actionInProgress = true;
+	auto finishAction = vstd::makeScopeGuard([this]() { actionInProgress = false; });
 
 	// for these events client does not expects StartAction/EndAction wrapper
 	if (!ba.isBattleEndAction())
 	{
-		StartAction startAction(ba);
-		startAction.battleID = battle.getBattle()->getBattleID();
+		StartAction startAction = BattleActionType::makeStartAction(battle, ba);
 		gameHandler->sendAndApply(startAction);
 	}
 
-	bool result = dispatchBattleAction(battle, ba);
+	ActionEnvironment env(*this, battle);
+	BattleActionType::find(ba)->apply(env, battle, ba);
 
-	if (!ba.isBattleEndAction())
-	{
-		EndAction endAction;
-		endAction.battleID = battle.getBattle()->getBattleID();
-		gameHandler->sendAndApply(endAction);
-	}
+	if(ba.isBattleEndAction())
+		return valid;
 
-	if(ba.actionType == EActionType::WAIT || ba.actionType == EActionType::DEFEND || ba.actionType == EActionType::SHOOT || ba.actionType == EActionType::MONSTER_SPELL)
-		battle.handleObstacleTriggersForUnit(*gameHandler->spellEnv, *stack);
+	// Resolve deaths first so ACTION_FINISHED observes final alive states.
+	flushPendingEvents(battle);
 
-	return result;
+	// Obstacle triggers may kill a moving unit before ACTION_FINISHED.
+	processActionFinishedTriggers(battle, stack);
+
+	// EndAction closes the client animation batch, so send it after all action effects.
+	EndAction endAction;
+	endAction.battleID = battle.getBattle()->getBattleID();
+	gameHandler->sendAndApply(endAction);
+
+	return valid;
 }
 
 BattleActionProcessor::MovementResult BattleActionProcessor::moveStack(const CBattleInfoCallback & battle, int stack, BattleHex dest)
 {
 	const CStack *currentUnit = battle.battleGetStackByID(stack);
-	const CStack *stackAtEnd = battle.battleGetStackByPos(dest);
 
 	assert(currentUnit);
 	assert(dest < GameConstants::BFIELD_SIZE);
@@ -753,6 +376,29 @@ BattleActionProcessor::MovementResult BattleActionProcessor::moveStack(const CBa
 	auto start = currentUnit->getPosition();
 	if (start == dest)
 		return { 0, false, false };
+
+	// Dispatch here to cover every move call. Handlers run before path calculation and may change
+	// movement range.
+	processBattleEventTriggers(battle, BattleEventType::BEFORE_MOVE, currentUnit, nullptr);
+
+	// A handler may kill, replace or displace the unit, so reload all movement state.
+	currentUnit = battle.battleGetStackByID(stack);
+
+	// A removed unit has no matching AFTER_MOVE event.
+	if(!currentUnit)
+		return { 0, false, false };
+
+	// Every exit after BEFORE_MOVE dispatches the matching AFTER_MOVE.
+	auto moveEnded = [&](const MovementResult & result)
+	{
+		processBattleEventTriggers(battle, BattleEventType::AFTER_MOVE, currentUnit, nullptr);
+		return result;
+	};
+
+	if(!currentUnit->alive() || currentUnit->getPosition() != start)
+		return moveEnded({ 0, false, false });
+
+	const CStack *stackAtEnd = battle.battleGetStackByPos(dest);
 
 	//initing necessary tables
 	auto accessibility = battle.getAccessibility(currentUnit);
@@ -773,13 +419,14 @@ BattleActionProcessor::MovementResult BattleActionProcessor::moveStack(const CBa
 
 	if((stackAtEnd && stackAtEnd!=currentUnit && stackAtEnd->alive()) || !accessibility.accessible(dest, currentUnit))
 	{
-		gameHandler->complain("Given destination is not accessible!");
-		return { 0, false, true };
+		gameHandler->complain(boost::str(boost::format("Given destination is not accessible! %s can not move from %d to %d%s")
+			% currentUnit->getDescription() % start.toInt() % dest.toInt() % (stackAtEnd ? ", occupied by " + stackAtEnd->getDescription() : "")));
+		return moveEnded({ 0, false, true });
 	}
 
 	bool canUseGate = false;
 	auto dbState = battle.battleGetGateState();
-	if(battle.battleGetFortifications().wallsHealth > 0 && currentUnit->unitSide() == BattleSide::DEFENDER &&
+	if(battle.battleGetFortifications().wallsHealth > 0 && currentUnit->controllingSide() == BattleSide::DEFENDER &&
 		dbState != EGateState::DESTROYED &&
 		dbState != EGateState::BLOCKED)
 	{
@@ -794,10 +441,14 @@ BattleActionProcessor::MovementResult BattleActionProcessor::moveStack(const CBa
 	if (battle.battleGetTacticDist() > 0 && unitMovementRange > 0)
 		unitMovementRange = GameConstants::BFIELD_SIZE;
 
+	logGlobal->trace("%s moves from %d to %d, distance %d, movement range %d, path from destination: %s",
+		currentUnit->getDescription(), start.toInt(), dest.toInt(), pathDistance, unitMovementRange, unitPath.toString());
+
 	if (pathDistance > unitMovementRange)
 	{
-		gameHandler->complain("Given destination is not reachable!");
-		return { 0, false, true };
+		gameHandler->complain(boost::str(boost::format("Given destination is not reachable! %s can not move from %d to %d: distance %d, movement range %d, path from destination: %s")
+			% currentUnit->getDescription() % start.toInt() % dest.toInt() % pathDistance % unitMovementRange % unitPath.toString()));
+		return moveEnded({ 0, false, true });
 	}
 
 	bool hasWideMoat = vstd::contains_if(battle.battleGetAllObstaclesOnPos(BattleHex(BattleHex::GATE_BRIDGE), false), [](const std::shared_ptr<const CObstacleInstance> & obst)
@@ -886,17 +537,8 @@ BattleActionProcessor::MovementResult BattleActionProcessor::moveStack(const CBa
 				auto hex = unitPath[i];
 				if (!openGateAtHex.isValid() && dbState != EGateState::OPENED)
 				{
-					if (needOpenGates(hex))
+					if (needOpenGates(hex) || needOpenGates(currentUnit->occupiedHex(hex)))
 						openGateAtHex = unitPath[i+1];
-
-					//TODO we need find better way to handle double-wide stacks
-					//currently if only second occupied stack part is standing on gate / bridge hex then stack will start to wait for bridge to lower before it's needed. Though this is just a visual bug.
-					if (currentUnit->doubleWide() && i + 2 < unitPath.size())
-					{
-						BattleHex otherHex = currentUnit->occupiedHex(hex);
-						if (otherHex.isValid() && needOpenGates(otherHex))
-							openGateAtHex = unitPath[i+2];
-					}
 
 					//gate may be opened and then closed during stack movement, but not other way around
 					if (openGateAtHex.isValid())
@@ -1032,34 +674,11 @@ BattleActionProcessor::MovementResult BattleActionProcessor::moveStack(const CBa
 	//handling obstacle on the final field (separate, because it affects both flying and walking stacks)
 	movementSuccess &= battle.handleObstacleTriggersForUnit(*gameHandler->spellEnv, *currentUnit, passed);
 
-	return { static_cast<int16_t>(pathDistance), !movementSuccess, false };
+	return moveEnded({ static_cast<int16_t>(pathDistance), !movementSuccess, false });
 }
 
-void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, int distance, const BattleHex & targetHex, bool first, bool ranged, bool counter)
+void BattleActionProcessor::rollAttackFlags(const CBattleInfoCallback & battle, const CStack * attacker, BattleAttack & bat) const
 {
-	if(defender && first && !counter)
-		handleAttackBeforeCasting(battle, ranged, attacker, defender);
-
-	// If the attacker or defender is not alive before the attack action, the action should be skipped.
-	if((!attacker->alive()) || (defender && !defender->alive()))
-		return;
-
-	FireShieldInfo fireShield;
-	BattleAttack bat;
-	BattleLogMessage blm;
-	blm.battleID = battle.getBattle()->getBattleID();
-	bat.battleID = battle.getBattle()->getBattleID();
-	bat.attackerChanges.battleID = battle.getBattle()->getBattleID();
-	bat.stackAttacking = attacker->unitId();
-	bat.tile = targetHex;
-
-	std::shared_ptr<battle::CUnitState> attackerState = attacker->acquireState();
-
-	if(ranged)
-		bat.flags |= BattleAttack::SHOT;
-	if(counter)
-		bat.flags |= BattleAttack::COUNTER;
-
 	const int attackerLuck = attacker->luckVal();
 	ObjectInstanceID ownerArmy = battle.getBattle()->getSideArmy(attacker->unitSide())->id;
 
@@ -1079,80 +698,159 @@ void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const
 		if (gameHandler->randomizer->rollCombatAbility(ownerArmy, chance))
 			bat.flags |= BattleAttack::BALLISTA_DOUBLE_DMG;
 	}
+}
 
-	battle::HealInfo healInfo;
-
-	// only primary target
+void BattleActionProcessor::describeUpcomingAttack(BattleEventPayload & payload, const CStack * defender, const battle::Units & secondaryTargets) const
+{
 	if(defender && defender->alive())
-		applyBattleEffects(battle, bat, attackerState, fireShield, defender, healInfo, distance, false);
+		payload.targets.push_back(unitAboutToBeAttacked(defender));
+
+	for(const auto * unit : secondaryTargets)
+		payload.targets.push_back(unitAboutToBeAttacked(unit));
+}
+
+battle::Units BattleActionProcessor::collectSecondaryTargets(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const AttackDescriptor & attack, BattleAttack & bat) const
+{
+	battle::Units result;
+
+	const auto & addOnce = [&result, defender](const battle::Unit * unit)
+	{
+		if(unit != defender && unit->alive() && !vstd::contains(result, unit)) //do not hit same unit twice
+			result.push_back(unit);
+	};
 
 	//multiple-hex normal attack
-	const auto & [attackedCreatures, useCustomAnimation] = battle.getAttackedCreatures(attacker, targetHex, bat.shot()); //creatures other than primary target
-	for(const CStack * stack : attackedCreatures)
-	{
-		if(stack != defender && stack->alive()) //do not hit same stack twice
-		{
-			applyBattleEffects(battle, bat, attackerState, fireShield, stack, healInfo, distance, true);
-			removeBonuses(battle, stack, *stack->getAllBonuses(Bonus::UntilTakingIndirectDamage));
-		}
-	}
+	const auto & [attackedCreatures, useCustomAnimation] = battle.getAttackedCreatures(attacker, attack.targetHex, attack.ranged);
+
+	for(const auto * unit : attackedCreatures)
+		addOnce(unit);
 
 	if (useCustomAnimation)
 		bat.flags |= BattleAttack::CUSTOM_ANIMATION;
 
 	std::shared_ptr<const Bonus> bonus = attacker->getBonus(Selector::type()(BonusType::SPELL_LIKE_ATTACK));
-	if(bonus && ranged && bonus->subtype.hasValue()) //TODO: make it work in melee?
+
+	if(!bonus || !attack.ranged || !bonus->subtype.hasValue()) //TODO: make it work in melee?
+		return result;
+
+	//this is need for displaying hit animation
+	bat.flags |= BattleAttack::SPELL_LIKE;
+	bat.spellID = bonus->subtype.as<SpellID>();
+
+	//TODO: should spell override creature`s projectile?
+
+	const auto * spell = bat.spellID.toSpell();
+
+	battle::Target target;
+	target.emplace_back(defender, attack.targetHex);
+
+	spells::BattleCast event(&battle, attacker, spells::Mode::SPELL_LIKE_ATTACK, spell);
+	event.setSpellLevel(bonus->val);
+
+	//TODO: get exact attacked hex for defender
+
+	for(const CStack * stack : spell->battleMechanics(&event)->getAffectedStacks(target))
+		addOnce(stack);
+
+	return result;
+}
+
+void BattleActionProcessor::markSpellLikeAttack(const CStack * attacker, BattleAttack & bat) const
+{
+	if(!bat.spellLike())
+		return;
+
+	//now add effect info for all attacked stacks
+	for (BattleStackAttacked & bsa : bat.bsa)
 	{
-		//this is need for displaying hit animation
-		bat.flags |= BattleAttack::SPELL_LIKE;
-		bat.spellID = bonus->subtype.as<SpellID>();
-
-		//TODO: should spell override creature`s projectile?
-
-		const auto * spell = bat.spellID.toSpell();
-
-		battle::Target target;
-		target.emplace_back(defender, targetHex);
-
-		spells::BattleCast event(&battle, attacker, spells::Mode::SPELL_LIKE_ATTACK, spell);
-		event.setSpellLevel(bonus->val);
-
-		auto affectedStacks = spell->battleMechanics(&event)->getAffectedStacks(target);
-
-		//TODO: get exact attacked hex for defender
-
-		for(const CStack * stack : affectedStacks)
+		if (bsa.attackerID == attacker->unitId()) //this is our attack and not f.e. fire shield
 		{
-			if(stack != defender && stack->alive()) //do not hit same stack twice
-			{
-				applyBattleEffects(battle, bat, attackerState, fireShield, stack, healInfo, distance, true);
-				removeBonuses(battle, stack, *stack->getAllBonuses(Bonus::UntilTakingIndirectDamage));
-			}
-		}
-
-		//now add effect info for all attacked stacks
-		for (BattleStackAttacked & bsa : bat.bsa)
-		{
-			if (bsa.attackerID == attacker->unitId()) //this is our attack and not f.e. fire shield
-			{
-				//this is need for displaying affect animation
-				bsa.flags |= BattleStackAttacked::SPELL_EFFECT;
-				bsa.spellID = bonus->subtype.as<SpellID>();
-			}
+			//this is need for displaying affect animation
+			bsa.flags |= BattleStackAttacked::SPELL_EFFECT;
+			bsa.spellID = bat.spellID;
 		}
 	}
+}
 
-	attackerState->afterAttack(ranged, counter);
+void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const AttackDescriptor & attack)
+{
+	// spell-casting abilities keep their own rule - once per attack action and never on a counter.
+	// Battle event reactions are notified before every attack instead, further below
+	if(defender && attack.first && !attack.counter)
+		attackCasting(battle, attack.ranged, BonusType::SPELL_BEFORE_ATTACK, attacker, defender);
+
+	// If the attacker or defender is not alive before the attack action, the action should be skipped.
+	if((!attacker->alive()) || (defender && !defender->alive()))
+		return;
+
+	BattleAttack bat;
+	BattleLogMessage blm;
+	blm.battleID = battle.getBattle()->getBattleID();
+	bat.battleID = battle.getBattle()->getBattleID();
+	bat.attackerChanges.battleID = battle.getBattle()->getBattleID();
+	bat.stackAttacking = attacker->unitId();
+	bat.tile = attack.targetHex;
+
+	if(attack.ranged)
+		bat.flags |= BattleAttack::SHOT;
+	if(attack.counter)
+		bat.flags |= BattleAttack::COUNTER;
+
+	// the same units feed the notification below and the damage further down
+	const battle::Units secondaryTargets = collectSecondaryTargets(battle, attacker, defender, attack, bat);
+
+	BattleEventPayload payload;
+	payload.ranged = attack.ranged;
+	payload.isCounter = attack.counter;
+	payload.attackIndex = attack.attackIndex;
+
+	BattleEventPayload upcoming = payload;
+	describeUpcomingAttack(upcoming, defender, secondaryTargets);
+
+	processAttackTriggers(battle, BattleEventType::BEFORE_ATTACK, BattleEventType::BEFORE_ATTACKED, attacker, defender, upcoming);
+
+	// a reaction to the upcoming attack may have killed either side of it - a unit that died before
+	// striking does not strike, and one that died before being hit is not hit again
+	if((!attacker->alive()) || (defender && !defender->alive()))
+		return;
+
+	std::shared_ptr<battle::CUnitState> attackerState = attacker->acquireState();
+
+	rollAttackFlags(battle, attacker, bat);
+
+	// only primary target
+	if(defender && defender->alive())
+		applyBattleEffects(battle, bat, attackerState, payload, defender, attack.distance, false);
+
+	for(const auto * unit : secondaryTargets)
+	{
+		// a reaction to the upcoming attack may have killed it before the hit landed
+		if(!unit->alive())
+			continue;
+
+		applyBattleEffects(battle, bat, attackerState, payload, unit, attack.distance, true);
+		removeBonuses(battle, unit, *unit->getAllBonuses(Bonus::UntilTakingIndirectDamage));
+	}
+
+	markSpellLikeAttack(attacker, bat);
+
+	attackerState->afterAttack(attack.ranged, attack.counter);
 
 	{
-		UnitChanges info(attackerState->unitId(), UnitChanges::EOperation::RESET_STATE);
-		attackerState->save(info.data);
+		UnitChanges info(attackerState->unitId(), UnitChanges::EOperation::UPDATE);
+		info.data = attackerState->save();
 		bat.attackerChanges.changedStacks.push_back(info);
 	}
 
-	if (healInfo.healedHealthPoints > 0)
-		bat.flags |= BattleAttack::LIFE_DRAIN;
+	// collected before the hit lands: a stack that dies to it loses its spell effects, and a shield
+	// that was up when the stack was struck answers the strike that killed it
+	std::vector<PendingTrigger> reactions;
+	collectEventTriggers(battle, reactions, BattleEventType::AFTER_ATTACK, attacker, defender);
 
+	for(const AttackedTarget & target : payload.targets)
+		collectEventTriggers(battle, reactions, BattleEventType::AFTER_ATTACKED, target.unit, attacker);
+
+	noteDeaths(battle, bat.bsa);
 	gameHandler->sendAndApply(bat);
 
 	{
@@ -1167,76 +865,34 @@ void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const
 			totalKills += bsa.killedAmount;
 		}
 
-		addGenericDamageLog(blm, attackerState, totalDamage);
+		if(!multipleTargets && defender)
+		{
+			const std::string textID = Languages::getPluralFormTextID(Languages::getPreferredLanguage(), attackerState->getCount(), "vcmi.battleWindow.log.damageToTarget");
+			MetaString damageToTarget = MetaString::createFromTextID(textID);
+			damageToTarget.replaceName(attackerState->creatureId(), attackerState->getCount());
+			damageToTarget.replaceNumber(totalDamage);
+			damageToTarget.replaceName(defender->unitType()->getId(), defender->getCount());
+			blm.lines.push_back(std::move(damageToTarget));
+		}
+		else
+		{
+			addGenericDamageLog(blm, attackerState, totalDamage);
+		}
 
 		if(defender)
 			addGenericKilledLog(blm, defender, totalKills, multipleTargets);
 	}
 
-	// drain life effect (as well as log entry) must be applied after the attack
-	if(healInfo.healedHealthPoints > 0)
-	{
-		addGenericDrainedLifeLog(blm, attackerState, defender, healInfo.healedHealthPoints);
-		addGenericResurrectedLog(blm, attackerState, defender, healInfo.resurrectedCount);
-	}
-
-	if(!fireShield.empty())
-	{
-		//todo: this should be "virtual" spell instead, we only need fire spell school bonus here
-		const CSpell * fireShieldSpell = SpellID(SpellID::FIRE_SHIELD).toSpell();
-		int64_t totalDamage = 0;
-
-		for(const auto & item : fireShield)
-		{
-			const CStack * actor = item.first;
-			int64_t rawDamage = item.second;
-
-			const CGHeroInstance * actorOwner = battle.battleGetFightingHero(actor->unitSide());
-
-			if(actorOwner)
-			{
-				rawDamage = fireShieldSpell->adjustRawDamage(actorOwner, attacker, rawDamage);
-			}
-			else
-			{
-				rawDamage = fireShieldSpell->adjustRawDamage(actor, attacker, rawDamage);
-			}
-
-			totalDamage+=rawDamage;
-			//FIXME: add custom effect on actor
-		}
-
-		if (totalDamage > 0)
-		{
-			BattleStackAttacked bsa;
-
-			bsa.flags |= BattleStackAttacked::FIRE_SHIELD;
-			bsa.stackAttacked = attacker->unitId(); //invert
-			bsa.attackerID = defender->unitId();
-			bsa.damageAmount = totalDamage;
-			attacker->prepareAttacked(bsa, gameHandler->getRandomGenerator());
-
-			StacksInjured pack;
-			pack.battleID = battle.getBattle()->getBattleID();
-			pack.stacks.push_back(bsa);
-			gameHandler->sendAndApply(pack);
-
-			// TODO: this is already implemented in Damage::describeEffect()
-			{
-				MetaString text;
-				text.appendLocalString(EMetaText::GENERAL_TXT, 376);
-				text.replaceName(SpellID(SpellID::FIRE_SHIELD));
-				text.replaceNumber(totalDamage);
-				blm.lines.push_back(std::move(text));
-			}
-			addGenericKilledLog(blm, attacker, bsa.killedAmount, false);
-		}
-	}
-
+	// sent before the triggers below so that anything they log lands after the attack description
 	gameHandler->sendAndApply(blm);
 
 	if(defender)
-		handleAfterAttackCasting(battle, ranged, attacker, defender);
+		handleAfterAttackCasting(battle, attacker, defender, payload);
+
+	// priority alone decides what runs first, which is how life drain heals before a fire shield can
+	// burn the attacker down and how a death stare only lands after it. Not gated on anyone being
+	// alive: a reflecting ability answers a lethal hit while dying, so each reaction decides for itself
+	runEventTriggers(battle, reactions, payload);
 }
 
 void BattleActionProcessor::attackCasting(const CBattleInfoCallback & battle, bool ranged, BonusType attackMode, const battle::Unit * attacker, const CStack * defender)
@@ -1338,7 +994,10 @@ std::set<SpellID> BattleActionProcessor::getSpellsForAttackCasting(const TConstB
 		bool areCurrentLayerSpellsApplied = std::all_of(item.second.begin(), item.second.end(),
 			[&](const std::shared_ptr<Bonus> spell)
 			{
-				std::vector<SpellID> activeSpells = defender->activeSpells();
+				std::vector<SpellWithMasteryID> activeCasts = defender->activeSpells();
+				std::vector<SpellID> activeSpells;
+				for (const SpellWithMasteryID & cast : activeCasts)
+					activeSpells.push_back(cast.getSpellID());
 				return vstd::find(activeSpells, spell->subtype.as<SpellID>()) != activeSpells.end();
 			});
 
@@ -1352,209 +1011,18 @@ std::set<SpellID> BattleActionProcessor::getSpellsForAttackCasting(const TConstB
 	return spellsToCast;
 }
 
-void BattleActionProcessor::handleAttackBeforeCasting(const CBattleInfoCallback & battle, bool ranged, const CStack * attacker, const CStack * defender)
+/// Legacy spell-casting abilities only - battle event reactions run from makeAttack instead, and
+/// deliberately without these gates.
+void BattleActionProcessor::handleAfterAttackCasting(const CBattleInfoCallback & battle, const CStack * attacker, const CStack * defender, const BattleEventPayload & payload)
 {
-	attackCasting(battle, ranged, BonusType::SPELL_BEFORE_ATTACK, attacker, defender); //no death stare / acid breath needed?
-	processBattleEventTriggers(battle, CombatEventType::BEFORE_ATTACK, attacker, defender);
-	processBattleEventTriggers(battle, CombatEventType::BEFORE_ATTACKED, defender, attacker);
+	if(!attacker->alive()) // can be already dead, e.g. from retaliation
+		return;
+
+	if(defender->alive())
+		attackCasting(battle, payload.ranged, BonusType::SPELL_AFTER_ATTACK, attacker, defender);
 }
 
-void BattleActionProcessor::handleDeathStare(const CBattleInfoCallback & battle, bool ranged, const CStack * attacker, const CStack * defender)
-{
-	// mechanics of Death Stare as in H3:
-	// each gorgon have 10% chance to kill (counted separately in H3) -> binomial distribution
-	//original formula x = min(x, (gorgons_count + 9)/10);
-
-	/* mechanics of Accurate Shot as in HotA:
-		* each creature in an attacking stack has a X% chance of killing a creature in the attacked squad,
-		* but the total number of killed creatures cannot be more than (number of creatures in an attacking squad) * X/100 (rounded up).
-		* X = 3 multiplier for shooting without penalty and X = 2 if shooting with penalty. Ability doesn't work if shooting at creatures behind walls.
-		*/
-
-	auto subtype = BonusCustomSubtype::deathStareGorgon;
-
-	if (ranged)
-	{
-		bool rangePenalty = battle.battleHasDistancePenalty(attacker, attacker->getPosition(), defender->getPosition());
-		bool obstaclePenalty = battle.battleHasWallPenalty(attacker, attacker->getPosition(), defender->getPosition());
-
-		if(rangePenalty)
-		{
-			if(obstaclePenalty)
-				subtype = BonusCustomSubtype::deathStareRangeObstaclePenalty;
-			else
-				subtype = BonusCustomSubtype::deathStareRangePenalty;
-		}
-		else
-		{
-			if(obstaclePenalty)
-				subtype = BonusCustomSubtype::deathStareObstaclePenalty;
-			else
-				subtype = BonusCustomSubtype::deathStareNoRangePenalty;
-		}
-	}
-
-	int singleCreatureKillChancePercent = attacker->valOfBonuses(BonusType::DEATH_STARE, subtype);
-	double chanceToKill = singleCreatureKillChancePercent / 100.0;
-	vstd::amin(chanceToKill, 1); //cap at 100%
-	int killedCreatures = gameHandler->getRandomGenerator().nextBinomialInt(attacker->getCount(), chanceToKill);
-
-	int maxToKill = vstd::divideAndCeil(attacker->getCount() * singleCreatureKillChancePercent, 100);
-	vstd::amin(killedCreatures, maxToKill);
-
-	killedCreatures += (attacker->level() * attacker->valOfBonuses(BonusType::DEATH_STARE, BonusCustomSubtype::deathStareCommander)) / defender->level();
-
-	if(killedCreatures)
-	{
-		SpellID spellID(SpellID::DEATH_STARE); //also used as fallback spell for ACCURATE_SHOT
-		auto bonus = attacker->getBonus(Selector::typeSubtype(BonusType::DEATH_STARE, subtype));
-		if(bonus && bonus->parameters && bonus->parameters->toSpell() != SpellID::NONE)
-			spellID = bonus->parameters->toSpell();
-
-		const CSpell * spell = spellID.toSpell();
-		spells::AbilityCaster caster(attacker, 0);
-
-		spells::BattleCast parameters(&battle, &caster, spells::Mode::PASSIVE, spell);
-		spells::Target target;
-		target.emplace_back(defender);
-		parameters.setEffectValue(killedCreatures);
-		parameters.cast(gameHandler->spellcastEnvironment(), target);
-	}
-}
-
-void BattleActionProcessor::handleAfterAttackCasting(const CBattleInfoCallback & battle, bool ranged, const CStack * attacker, const CStack * defender)
-{
-	if(!attacker->alive() || !defender->alive()) // can be already dead
-		return;
-
-	attackCasting(battle, ranged, BonusType::SPELL_AFTER_ATTACK, attacker, defender);
-	processBattleEventTriggers(battle, CombatEventType::AFTER_ATTACK, attacker, defender);
-	processBattleEventTriggers(battle, CombatEventType::AFTER_ATTACKED, defender, attacker);
-
-	if(!defender->alive())
-	{
-		//don't try death stare or acid breath on dead stack (crash!)
-		return;
-	}
-
-	if(attacker->hasBonusOfType(BonusType::DEATH_STARE))
-		handleDeathStare(battle, ranged, attacker, defender);
-
-	if(!defender->alive())
-		return;
-
-	int64_t acidDamage = 0;
-	TConstBonusListPtr acidBreath = attacker->getBonuses(Selector::type()(BonusType::ACID_BREATH));
-	ObjectInstanceID ownerArmy = battle.getBattle()->getSideArmy(attacker->unitSide())->id;
-
-	for(const auto & b : *acidBreath)
-	{
-		if (b->parameters && gameHandler->randomizer->rollCombatAbility(ownerArmy, b->parameters->toNumber()))
-			acidDamage += b->val;
-	}
-
-	if(acidDamage > 0)
-	{
-		const CSpell * spell = SpellID(SpellID::ACID_BREATH_DAMAGE).toSpell();
-
-		spells::AbilityCaster caster(attacker, 0);
-
-		spells::BattleCast parameters(&battle, &caster, spells::Mode::PASSIVE, spell);
-		spells::Target target;
-		target.emplace_back(defender);
-
-		parameters.setEffectValue(acidDamage * attacker->getCount());
-		parameters.cast(gameHandler->spellcastEnvironment(), target);
-	}
-
-
-	if(!defender->alive())
-		return;
-
-	if(attacker->hasBonusOfType(BonusType::TRANSMUTATION) && defender->isLiving() && !defender->hasBonusOfType(BonusType::TRANSMUTATION_IMMUNITY)) //transmutation mechanics, similar to WoG werewolf ability
-	{
-		int chanceToTrigger = attacker->valOfBonuses(BonusType::TRANSMUTATION);
-		if (!gameHandler->randomizer->rollCombatAbility(ownerArmy, chanceToTrigger))
-			return;
-
-		const auto & bonusParameters = attacker->getBonus(Selector::type()(BonusType::TRANSMUTATION))->parameters;
-		const auto & targetCreature = bonusParameters ? bonusParameters->toCreature() : attacker->creatureId();
-
-		if(defender->unitType()->getId() == targetCreature)
-			return;
-
-		battle::UnitInfo resurrectInfo;
-		resurrectInfo.id = battle.battleNextUnitId();
-		resurrectInfo.summoned = false;
-		resurrectInfo.position = defender->getPosition();
-		resurrectInfo.side = defender->unitSide();
-		resurrectInfo.type = targetCreature;
-
-		if(attacker->hasBonusOfType(BonusType::TRANSMUTATION, BonusCustomSubtype::transmutationPerHealth))
-			resurrectInfo.count = std::max((defender->getCount() * defender->getMaxHealth()) / resurrectInfo.type.toCreature()->getMaxHealth(), 1u);
-		else if (attacker->hasBonusOfType(BonusType::TRANSMUTATION, BonusCustomSubtype::transmutationPerUnit))
-			resurrectInfo.count = defender->getCount();
-		else
-			return; //wrong subtype
-
-		BattleUnitsChanged addUnits;
-		addUnits.battleID = battle.getBattle()->getBattleID();
-		addUnits.changedStacks.emplace_back(resurrectInfo.id, UnitChanges::EOperation::ADD);
-		resurrectInfo.save(addUnits.changedStacks.back().data);
-
-		BattleUnitsChanged removeUnits;
-		removeUnits.battleID = battle.getBattle()->getBattleID();
-		removeUnits.changedStacks.emplace_back(defender->unitId(), UnitChanges::EOperation::REMOVE);
-		gameHandler->sendAndApply(removeUnits);
-		gameHandler->sendAndApply(addUnits);
-
-		// send empty event to client
-		// temporary(?) workaround to force animations to trigger
-		StacksInjured fakeEvent;
-		fakeEvent.battleID = battle.getBattle()->getBattleID();
-		gameHandler->sendAndApply(fakeEvent);
-	}
-
-	if(attacker->hasBonusOfType(BonusType::DESTRUCTION, BonusCustomSubtype::destructionKillPercentage) || attacker->hasBonusOfType(BonusType::DESTRUCTION, BonusCustomSubtype::destructionKillAmount))
-	{
-		int chanceToTrigger = 0;
-		int amountToDie = 0;
-
-		if(attacker->hasBonusOfType(BonusType::DESTRUCTION, BonusCustomSubtype::destructionKillPercentage)) //killing by percentage
-		{
-			chanceToTrigger = attacker->valOfBonuses(BonusType::DESTRUCTION, BonusCustomSubtype::destructionKillPercentage);
-			const auto & bonus = attacker->getBonus(Selector::type()(BonusType::DESTRUCTION).And(Selector::subtype()(BonusCustomSubtype::destructionKillPercentage)));
-			int percentageToDie = bonus->parameters ? bonus->parameters->toNumber() : 0;
-			amountToDie = defender->getCount() * percentageToDie / 100;
-		}
-		else if(attacker->hasBonusOfType(BonusType::DESTRUCTION, BonusCustomSubtype::destructionKillAmount)) //killing by count
-		{
-			chanceToTrigger = attacker->valOfBonuses(BonusType::DESTRUCTION, BonusCustomSubtype::destructionKillAmount);
-			const auto & bonus = attacker->getBonus(Selector::type()(BonusType::DESTRUCTION).And(Selector::subtype()(BonusCustomSubtype::destructionKillAmount)));
-			amountToDie = bonus->parameters ? bonus->parameters->toNumber() : 0;
-		}
-
-		if (!gameHandler->randomizer->rollCombatAbility(ownerArmy, chanceToTrigger))
-			return;
-
-		BattleStackAttacked bsa;
-		bsa.attackerID = -1;
-		bsa.stackAttacked = defender->unitId();
-		bsa.damageAmount = amountToDie * defender->getMaxHealth();
-		bsa.flags = BattleStackAttacked::SPELL_EFFECT;
-		bsa.spellID = SpellID::SLAYER;
-		defender->prepareAttacked(bsa, gameHandler->getRandomGenerator());
-
-		StacksInjured si;
-		si.battleID = battle.getBattle()->getBattleID();
-		si.stacks.push_back(bsa);
-
-		gameHandler->sendAndApply(si);
-		sendGenericKilledLog(battle, defender, bsa.killedAmount, false);
-	}
-}
-
-void BattleActionProcessor::applyBattleEffects(const CBattleInfoCallback & battle, BattleAttack & bat, std::shared_ptr<battle::CUnitState> attackerState, FireShieldInfo & fireShield, const CStack * def, battle::HealInfo & healInfo, int distance, bool secondary) const
+void BattleActionProcessor::applyBattleEffects(const CBattleInfoCallback & battle, BattleAttack & bat, std::shared_ptr<battle::CUnitState> attackerState, BattleEventPayload & payload, const battle::Unit * def, int distance, bool secondary) const
 {
 	BattleStackAttacked bsa;
 	if(secondary)
@@ -1562,69 +1030,33 @@ void BattleActionProcessor::applyBattleEffects(const CBattleInfoCallback & battl
 
 	bsa.attackerID = attackerState->unitId();
 	bsa.stackAttacked = def->unitId();
+
+	BattleAttackInfo bai(attackerState.get(), def, distance, bat.shot());
+	bai.deathBlow = bat.deathBlow();
+	bai.doubleDamage = bat.ballistaDoubleDmg();
+	// SoD: lucky strike only affects creature that was directly attacked; HotA: affects every target of a multi-target attack
+	bai.luckyStrike  = bat.lucky() && (!secondary || gameHandler->gameInfo().getSettings().getBoolean(EGameSettings::COMBAT_LUCKY_STRIKE_AFFECTS_ALL_TARGETS));
+	bai.unluckyStrike  = bat.unlucky();
+
+	auto range = battle.calculateDmgRange(bai);
 	{
-		BattleAttackInfo bai(attackerState.get(), def, distance, bat.shot());
-
-		bai.deathBlow = bat.deathBlow();
-		bai.doubleDamage = bat.ballistaDoubleDmg();
-		bai.luckyStrike  = bat.lucky();
-		bai.unluckyStrike  = bat.unlucky();
-
-		auto range = battle.calculateDmgRange(bai);
 		bsa.damageAmount = battle.getBattle()->getActualDamage(range.damage, attackerState->getCount(), gameHandler->getRandomGenerator());
 		CStack::prepareAttacked(bsa, gameHandler->getRandomGenerator(), bai.defender->acquireState()); //calculate casualties
 	}
 
-	//life drain handling
-	if(attackerState->hasBonusOfType(BonusType::LIFE_DRAIN) && def->isLiving() && attackerState->getTotalHealth() != attackerState->getAvailableHealth())
-	{
-		int64_t toHeal = bsa.damageAmount * attackerState->valOfBonuses(BonusType::LIFE_DRAIN) / 100;
-		healInfo += attackerState->heal(toHeal, EHealLevel::RESURRECT, EHealPower::PERMANENT);
-	}
-
-	//soul steal handling
-	if(attackerState->hasBonusOfType(BonusType::SOUL_STEAL) && def->isLiving())
-	{
-		//we can have two bonuses - one with subtype 0 and another with subtype 1
-		//try to use permanent first, use only one of two
-		for(const auto & subtype : { BonusCustomSubtype::soulStealBattle, BonusCustomSubtype::soulStealPermanent})
-		{
-			if(attackerState->hasBonusOfType(BonusType::SOUL_STEAL, subtype))
-			{
-				int64_t toHeal = bsa.killedAmount * attackerState->valOfBonuses(BonusType::SOUL_STEAL, subtype) * attackerState->getMaxHealth();
-				bool permanent = subtype == BonusCustomSubtype::soulStealPermanent;
-				healInfo += attackerState->heal(toHeal, EHealLevel::OVERHEAL, (permanent ? EHealPower::PERMANENT : EHealPower::ONE_BATTLE));
-				break;
-			}
-		}
-	}
 	bat.bsa.push_back(bsa); //add this stack to the list of victims after drain life has been calculated
 
-	//fire shield handling
-	if(!bat.shot() &&
-		!def->isClone() &&
-		def->hasBonusOfType(BonusType::FIRE_SHIELD) &&
-		!attackerState->hasBonusOfType(BonusType::SPELL_SCHOOL_IMMUNITY, BonusSubtypeID(SpellSchool::FIRE)) &&
-		!attackerState->hasBonusOfType(BonusType::NEGATIVE_EFFECTS_IMMUNITY, BonusSubtypeID(SpellSchool::FIRE)) &&
-		attackerState->valOfBonuses(BonusType::SPELL_DAMAGE_REDUCTION, BonusSubtypeID(SpellSchool::FIRE)) < 100 &&
-		CStack::isMeleeAttackPossible(attackerState.get(), def) // attacked needs to be adjacent to defender for fire shield to trigger (e.g. Dragon Breath attack)
-			)
-	{
-		//TODO: use damage with bonus but without penalties
-		auto fireShieldDamage = (std::min<int64_t>(def->getAvailableHealth(), bsa.damageAmount) * def->valOfBonuses(BonusType::FIRE_SHIELD)) / 100;
-		fireShield.emplace_back(def, fireShieldDamage);
-	}
-}
-
-void BattleActionProcessor::sendGenericKilledLog(const CBattleInfoCallback & battle, const CStack * defender, int32_t killed, bool multiple)
-{
-	if(killed > 0)
-	{
-		BattleLogMessage blm;
-		blm.battleID = battle.getBattle()->getBattleID();
-		addGenericKilledLog(blm, defender, killed, multiple);
-		gameHandler->sendAndApply(blm);
-	}
+	AttackedTarget target;
+	target.unit = def;
+	target.damage = bsa.damageAmount;
+	target.killed = bsa.killedAmount;
+	// scripts that reflect a strike, such as fire shield, work from the hit that actually landed,
+	// so the roll is scaled back up by what the defences took off it rather than rolled again
+	target.damageBeforeDefense = range.damage.max > 0
+		? bsa.damageAmount * range.damageBeforeDefense.max / range.damage.max
+		: 0;
+	target.healthBeforeAttack = def->getAvailableHealth();
+	payload.targets.push_back(target);
 }
 
 void BattleActionProcessor::addGenericKilledLog(BattleLogMessage & blm, const CStack * defender, int32_t killed, bool multiple) const
@@ -1657,44 +1089,9 @@ void BattleActionProcessor::addGenericKilledLog(BattleLogMessage & blm, const CS
 
 void BattleActionProcessor::addGenericDamageLog(BattleLogMessage& blm, const std::shared_ptr<battle::CUnitState> &attackerState, int64_t damageDealt) const
 {
-	MetaString text;
-	attackerState->addText(text, EMetaText::GENERAL_TXT, 376);
-	attackerState->addNameReplacement(text);
+	MetaString text = attackerState->formatGeneralMessage(376);
 	text.replaceNumber(damageDealt);
 	blm.lines.push_back(std::move(text));
-}
-
-void BattleActionProcessor::addGenericDrainedLifeLog(BattleLogMessage& blm, const std::shared_ptr<battle::CUnitState>& attackerState, const CStack* defender, int64_t drainedLife) const
-{
-	MetaString text;
-	attackerState->addText(text, EMetaText::GENERAL_TXT, 361);
-	attackerState->addNameReplacement(text);
-	text.replaceNumber(drainedLife);
-
-	if (defender)
-		defender->addNameReplacement(text);
-	else
-		text.replaceTextID("core.genrltxt.43"); // creatures
-
-	blm.lines.push_back(std::move(text));
-}
-
-void BattleActionProcessor::addGenericResurrectedLog(BattleLogMessage& blm, const std::shared_ptr<battle::CUnitState>& attackerState, const CStack* defender, int64_t resurrected) const
-{
-	if (resurrected > 0)
-	{
-		MetaString & ms = blm.lines.back();
-
-		if (resurrected == 1)
-		{
-			ms.appendLocalString(EMetaText::GENERAL_TXT, 363);		// "\n and one rises from the dead."
-		}
-		else
-		{
-			ms.appendLocalString(EMetaText::GENERAL_TXT, 364);		// "\n and %d rise from the dead."
-			ms.replaceNumber(resurrected);
-		}
-	}
 }
 
 bool BattleActionProcessor::makeAutomaticBattleAction(const CBattleInfoCallback & battle, const BattleAction & ba)
@@ -1706,6 +1103,13 @@ bool BattleActionProcessor::makePlayerBattleAction(const CBattleInfoCallback & b
 {
 	if (ba.side != BattleSide::ATTACKER && ba.side != BattleSide::DEFENDER && gameHandler->complain("Can not make action - invalid battle side!"))
 		return false;
+
+	// the server makes these for units that lose their turn; they pass validation because automatic actions are validated too
+	if (ba.actionType == BattleActionID::SKIP_TURN || ba.actionType == BattleActionID::BAD_MORALE)
+	{
+		gameHandler->complain("Can not make actions that only the server makes!");
+		return false;
+	}
 
 	if(battle.battleGetTacticDist() != 0)
 	{
@@ -1748,48 +1152,310 @@ bool BattleActionProcessor::makePlayerBattleAction(const CBattleInfoCallback & b
 	return makeBattleActionImpl(battle, ba);
 }
 
-void BattleActionProcessor::processBattleEventTriggers(const CBattleInfoCallback & battle, CombatEventType event, const CStack * target, const CStack * secondary)
+void BattleActionProcessor::runPredefinedReaction(const CBattleInfoCallback & battle, const Bonus & bonus, const battle::Unit * self, const battle::Unit * other)
 {
-	const auto & bonuses = target->getBonusesOfType(BonusType::ON_COMBAT_EVENT, BonusCustomSubtype(static_cast<int>(event)));
-	for (const auto & bonus : *bonuses)
+	const auto parameters = bonus.parameters->toCustom<BonusParametersOnCombatEvent>();
+
+	for (const auto & effect : parameters.effects)
 	{
-		const auto parameters = bonus->parameters->toCustom<BonusParametersOnCombatEvent>();
+		const auto * bonusEffect = std::get_if<BonusParametersOnCombatEvent::CombatEffectBonus>(&effect);
+		const auto * spellEffect = std::get_if<BonusParametersOnCombatEvent::CombatEffectSpell>(&effect);
 
-		for (const auto & effect : parameters.effects)
+		if (bonusEffect)
 		{
-			auto * bonusEffect = std::get_if<BonusParametersOnCombatEvent::CombatEffectBonus>(&effect);
-			auto * spellEffect = std::get_if<BonusParametersOnCombatEvent::CombatEffectSpell>(&effect);
+			SetStackEffect sse;
+			sse.battleID = battle.getBattle()->getBattleID();
+			std::vector<Bonus> bonuses{*bonusEffect->bonus};
+			if (bonusEffect->targetEnemy && other)
+				sse.toAdd.emplace_back(other->unitId(), bonuses);
+			if (!bonusEffect->targetEnemy)
+				sse.toAdd.emplace_back(self->unitId(), bonuses);
+			gameHandler->sendAndApply(sse);
+		}
+		if (spellEffect)
+		{
+			const CSpell * spell = spellEffect->spell.toSpell();
+			spells::AbilityCaster spellCaster(self, spellEffect->masteryLevel);
 
-			if (bonusEffect)
-			{
-				SetStackEffect sse;
-				sse.battleID = battle.getBattle()->getBattleID();
-				std::vector<Bonus> bonuses{*bonusEffect->bonus};
-				if (bonusEffect->targetEnemy && secondary)
-					sse.toAdd.emplace_back(secondary->unitId(), bonuses);
-				if (!bonusEffect->targetEnemy)
-					sse.toAdd.emplace_back(target->unitId(), bonuses);
-				gameHandler->sendAndApply(sse);
-			}
-			if (spellEffect)
-			{
-				const CSpell * spell = spellEffect->spell.toSpell();
-				spells::AbilityCaster spellCaster(target, spellEffect->masteryLevel);
+			spells::Target spellTarget;
+			if (spellEffect->targetEnemy && other)
+				spellTarget.emplace_back(other);
+			if (!spellEffect->targetEnemy)
+				spellTarget.emplace_back(self);
 
-				spells::Target spellTarget;
-				if (spellEffect->targetEnemy && secondary)
-					spellTarget.emplace_back(secondary);
-				if (!spellEffect->targetEnemy)
-					spellTarget.emplace_back(target);
+			spells::BattleCast castParameters(&battle, &spellCaster, spells::Mode::PASSIVE, spell);
 
-				spells::BattleCast parameters(&battle, &spellCaster, spells::Mode::PASSIVE, spell);
+			auto m = spell->battleMechanics(&castParameters);
 
-				auto m = spell->battleMechanics(&parameters);
+			if(m->canBeCastAt(spellTarget))
+				castParameters.cast(gameHandler->spellcastEnvironment(), spellTarget);
+		}
+	}
+}
 
-				if(m->canBeCastAt(spellTarget))
-					parameters.cast(gameHandler->spellcastEnvironment(), spellTarget);
-			}
+void BattleActionProcessor::collectEventTriggers(const CBattleInfoCallback & battle, std::vector<PendingTrigger> & pending, BattleEventType event, const battle::Unit * self, const battle::Unit * other)
+{
+	// Record all event targets because a unit may implement only ACTION_FINISHED.
+	if(event != BattleEventType::ACTION_FINISHED && !vstd::contains(actionParticipants, self->unitId()))
+		actionParticipants.push_back(self->unitId());
+
+	auto add = [&pending, event, self, other](const std::shared_ptr<const Bonus> & bonus, int priority, const IBattleEventScript * script)
+	{
+		PendingTrigger trigger;
+		trigger.event = event;
+		trigger.self = self->unitId();
+		trigger.other = other ? other->unitId() : noUnit;
+		trigger.priority = priority;
+		trigger.bonus = bonus;
+		trigger.script = script;
+		pending.push_back(trigger);
+	};
+
+	// predefined reactions name the event they react to in their subtype, and declare no priority
+	for(const auto matchingBonuses = self->getBonusesOfType(BonusType::ON_COMBAT_EVENT, BonusCustomSubtype(static_cast<int>(event))); const auto & bonus : *matchingBonuses)
+	{
+		// what to do is the entire content of such a bonus, and the schema requires it, so one
+		// without it is content that already failed validation and reacts to nothing
+		if (bonus->parameters)
+			add(bonus, 0, nullptr);
+	}
+
+	// a script instead reacts to every event it implements, so which script to run - the subtype -
+	// is not part of the selector here
+	for(const auto matchingBonuses = self->getBonusesOfType(BonusType::BATTLE_EVENT_TRIGGER); const auto & bonus : *matchingBonuses)
+	{
+		ScriptID scriptID = bonus->subtype.as<ScriptID>();
+
+		// content declaring a script that does not exist, or one of another kind - reported on load,
+		// and there is nothing to run for it here
+		if (!scriptID.hasValue())
+		{
+			logMod->warn("Unit '%s' carries a battle event trigger that names no script!", self->getDescription());
+			continue;
 		}
 
+		const auto & script = LIBRARY->scriptTypes()->getById(scriptID);
+
+		if (!script.battleEventScript)
+		{
+			logMod->warn("Unit '%s' carries a battle event trigger running script '%s', which is not a battle event script!", self->getDescription(), script.scriptId);
+			continue;
+		}
+
+		if (script.battleEventScript->handlesEvent(battle, event))
+			add(bonus, script.priority, script.battleEventScript.get());
 	}
+}
+
+void BattleActionProcessor::runEventTriggers(const CBattleInfoCallback & battle, std::vector<PendingTrigger> & pending, const BattleEventPayload & payload)
+{
+	std::ranges::stable_sort(pending, {}, &PendingTrigger::priority);
+
+	// Battle events are only fired from battle actions, and neither the script API nor the spell
+	// casts below can start one - both only emit netpacks. Adding a binding that re-enters this
+	// class (making a unit attack or move) would make this recursive and need a depth guard.
+	for (const auto & trigger : pending)
+	{
+		// an earlier reaction may have removed either unit - transmutation replaces the stack it
+		// hits - so both are looked up again rather than kept as pointers. A removed unit is left
+		// behind as a ghost with no bonuses and no health, which is why every script that acts on
+		// one has to check that it is still alive
+		const battle::Unit * self = battle.battleGetUnitByID(trigger.self);
+		if (!self)
+			continue;
+
+		const battle::Unit * other = trigger.other == noUnit ? nullptr : battle.battleGetUnitByID(trigger.other);
+
+		if (!trigger.script)
+		{
+			runPredefinedReaction(battle, *trigger.bonus, self, other);
+			continue;
+		}
+
+		JsonNode parameters;
+		if (trigger.bonus->parameters)
+			parameters = trigger.bonus->parameters->toCustom<JsonNode>();
+
+		// value of this bonus alone - another bonus running the same script is a reaction of its own,
+		// with its own value, rather than something to sum into this one
+		parameters["val"].Integer() = trigger.bonus->val;
+
+		trigger.script->run(gameHandler->spellcastEnvironment(), battle, trigger.event, self, other, parameters, payload);
+	}
+}
+
+void BattleActionProcessor::processBattleEventTriggers(const CBattleInfoCallback & battle, BattleEventType event, const battle::Unit * target, const battle::Unit * secondary, const BattleEventPayload & payload)
+{
+	std::vector<PendingTrigger> pending;
+	collectEventTriggers(battle, pending, event, target, secondary);
+	runEventTriggers(battle, pending, payload);
+}
+
+void BattleActionProcessor::processActionFinishedTriggers(const CBattleInfoCallback & battle, const battle::Unit * actor)
+{
+	// Clear the member before collecting ACTION_FINISHED handlers to avoid extending this iteration.
+	const std::vector<uint32_t> participants = std::exchange(actionParticipants, {});
+
+	std::vector<PendingTrigger> pending;
+
+	for(uint32_t participant : participants)
+	{
+		const battle::Unit * unit = battle.battleGetUnitByID(participant);
+
+		// Removed units cannot receive ACTION_FINISHED.
+		if(unit)
+			collectEventTriggers(battle, pending, BattleEventType::ACTION_FINISHED, unit, actor);
+	}
+
+	runEventTriggers(battle, pending, BattleEventPayload());
+
+	// Deaths caused by ACTION_FINISHED handlers still belong to this action.
+	flushPendingEvents(battle);
+}
+
+void BattleActionProcessor::noteDeaths(const CBattleInfoCallback & battle, const std::vector<BattleStackAttacked> & casualties)
+{
+	for(const BattleStackAttacked & casualty : casualties)
+	{
+		// Ignore zero-casualty hits, including subsequent hits on a corpse.
+		if(!casualty.killed() || casualty.killedAmount == 0)
+			continue;
+
+		const battle::Unit * unit = battle.battleGetUnitByID(casualty.stackAttacked);
+		if(!unit)
+			continue;
+
+		PendingDeath death{
+			battle.getBattle()->getBattleID(),
+			casualty.stackAttacked,
+			casualty.attackerID,
+			casualty.killedAmount,
+			casualty.damageAmount,
+			{}
+		};
+		collectEventTriggers(battle, death.triggers, BattleEventType::UNIT_DEATH, unit, battle.battleGetUnitByID(death.killer));
+		pendingDeaths.push_back(std::move(death));
+	}
+}
+
+void BattleActionProcessor::noteSpawns(const CBattleInfoCallback & battle, const BattleUnitsChanged & changes)
+{
+	for(const UnitChanges & change : changes.changedStacks)
+		if(change.operation == UnitChanges::EOperation::ADD)
+			pendingSpawns.push_back({battle.getBattle()->getBattleID(), change.id});
+}
+
+void BattleActionProcessor::flushPendingEvents(const CBattleInfoCallback & battle)
+{
+	const BattleID battleID = battle.getBattle()->getBattleID();
+
+	while(true)
+	{
+		// Process newly queued events in the next batch and retain events from other battles.
+		std::vector<PendingSpawn> spawns;
+		std::ranges::copy_if(pendingSpawns, std::back_inserter(spawns), [battleID](const PendingSpawn & spawn){ return spawn.battle == battleID; });
+
+		std::vector<PendingDeath> batch;
+		std::ranges::copy_if(pendingDeaths, std::back_inserter(batch), [battleID](const PendingDeath & death){ return death.battle == battleID; });
+
+		if(spawns.empty() && batch.empty())
+			return;
+
+		forgetPendingEvents(battleID);
+
+		// A summoned war machine needs its setup-time stats just like one present from the start.
+		std::vector<PendingTrigger> setup;
+		for(const PendingSpawn & spawn : spawns)
+		{
+			const battle::Unit * unit = battle.battleGetUnitByID(spawn.unit);
+			if(unit)
+				collectEventTriggers(battle, setup, BattleEventType::BATTLE_SETUP, unit, nullptr);
+		}
+		runEventTriggers(battle, setup, BattleEventPayload());
+
+		BattleEventPayload payload;
+		std::vector<PendingTrigger> pending;
+
+		for(const PendingDeath & death : batch)
+		{
+			const battle::Unit * unit = battle.battleGetUnitByID(death.unit);
+
+			// An earlier death handler may remove the unit.
+			if(!unit)
+				continue;
+
+			AttackedTarget target;
+			target.unit = unit;
+			target.damage = death.damage;
+			target.killed = death.killed;
+			payload.targets.push_back(target);
+
+			pending.insert(pending.end(), death.triggers.begin(), death.triggers.end());
+		}
+
+		// One dispatch preserves priority ordering across units, including rebirth before final-death reactions.
+		runEventTriggers(battle, pending, payload);
+	}
+}
+
+void BattleActionProcessor::forgetPendingEvents(const BattleID & battleID)
+{
+	std::erase_if(pendingDeaths, [battleID](const PendingDeath & death){ return death.battle == battleID; });
+	std::erase_if(pendingSpawns, [battleID](const PendingSpawn & spawn){ return spawn.battle == battleID; });
+}
+
+void BattleActionProcessor::processSpellHitTriggers(const CBattleInfoCallback & battle, const spells::Spell & spell, const battle::Unit * casterUnit, const std::vector<std::shared_ptr<const battle::CUnitState>> & unitsBefore)
+{
+	if(!actionInProgress)
+	{
+		actionParticipants.clear();
+		if(casterUnit)
+			actionParticipants.push_back(casterUnit->unitId());
+	}
+
+	BattleEventPayload payload;
+	payload.spell = &spell;
+
+	for(const auto & before : unitsBefore)
+	{
+		AttackedTarget target;
+		target.unitBefore = before.get();
+		target.unit = battle.battleGetUnitByID(before->unitId());
+		target.healthBeforeAttack = before->getAvailableHealth();
+
+		// Healing and resurrection report zero damage; compare with the snapshot for their effect.
+		if(target.unit)
+		{
+			target.damage = std::max<int64_t>(0, target.healthBeforeAttack - target.unit->getAvailableHealth());
+			target.killed = std::max<int32_t>(0, before->getCount() - target.unit->getCount());
+		}
+
+		payload.targets.push_back(target);
+	}
+
+	std::vector<PendingTrigger> pending;
+
+	for(const AttackedTarget & target : payload.targets)
+		if(target.unit)
+			collectEventTriggers(battle, pending, BattleEventType::SPELL_HIT, target.unit, casterUnit);
+
+	runEventTriggers(battle, pending, payload);
+
+	// Enchanter casts run during stack activation, outside a battle action.
+	if(!actionInProgress)
+	{
+		flushPendingEvents(battle);
+		processActionFinishedTriggers(battle, casterUnit);
+	}
+}
+
+void BattleActionProcessor::processAttackTriggers(const CBattleInfoCallback & battle, BattleEventType attackerEvent, BattleEventType targetEvent, const CStack * attacker, const CStack * defender, const BattleEventPayload & payload)
+{
+	std::vector<PendingTrigger> pending;
+	collectEventTriggers(battle, pending, attackerEvent, attacker, defender);
+
+	for(const AttackedTarget & target : payload.targets)
+		collectEventTriggers(battle, pending, targetEvent, target.unit, attacker);
+
+	runEventTriggers(battle, pending, payload);
 }

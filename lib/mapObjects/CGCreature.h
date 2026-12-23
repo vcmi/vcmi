@@ -12,8 +12,6 @@
 #include "army/CArmedInstance.h"
 #include "../ResourceSet.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class DLL_LINKAGE CGCreature : public CArmedInstance //creatures on map
 {
 public:
@@ -31,6 +29,9 @@ public:
 		SAVAGE = 4,
 		CUSTOM = 5
 	};
+
+	/// JSON names of Character values, indexed by value
+	static const std::vector<std::string> & getCharacterJsonNames();
 
 	enum class UpgradedStackPresence : int8_t {
 		RANDOM = -1,
@@ -51,22 +52,23 @@ public:
 	int8_t joiningPercentage = -1;
 	bool joinOnlyForMoney = false;
 
-	bool refusedJoining = false;
-
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
-	std::string getHoverText(PlayerColor player) const override;
-	std::string getHoverText(const CGHeroInstance * hero) const override;
-	std::string getPopupText(PlayerColor player) const override;
-	std::string getPopupText(const CGHeroInstance * hero) const override;
+	MetaString getHoverText(PlayerColor player) const override;
+	MetaString getHoverText(const CGHeroInstance * hero) const override;
+	MetaString getPopupText(PlayerColor player) const override;
+	MetaString getPopupText(const CGHeroInstance * hero) const override;
 	std::vector<Component> getPopupComponents(PlayerColor player) const override;
 	void initObj(IGameRandomizer & gameRandomizer) override;
 	void pickRandomObject(IGameRandomizer & gameRandomizer) override;
 	void newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const override;
 	void battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const BattleResult &result) const override;
-	void blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer) const override;
+	void blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const override;
 	CreatureID getCreatureID() const;
 	const CCreature * getCreature() const;
 	TQuantity getJoiningAmount() const;
+	/// Percentage of the stack that joins the hero. HotA maps store this per object;
+	/// -1 means the map did not set it, in which case the global setting applies.
+	int getEffectiveJoiningPercentage() const;
 
 	//stack formation depends on position,
 	bool containsUpgradedStack() const;
@@ -91,7 +93,11 @@ public:
 		h & neverFlees;
 		h & notGrowingTeam;
 		h & temppower;
-		h & refusedJoining;
+		if(!h.hasFeature(Handler::Version::CREATURE_REFUSED_JOINING_REMOVED))
+		{
+			bool refusedJoining = false;
+			h & refusedJoining;
+		}
 		h & formation;
 		if(h.version >= Handler::Version::HOTA_MAP_STACK_COUNT)
 			h & stacksCount;
@@ -117,10 +123,8 @@ private:
 
 	int takenAction(const CGHeroInstance *h, bool allowJoin=true) const; //action on confrontation: -2 - fight, -1 - flee, >=0 - will join for given value of gold (may be 0)
 	void giveReward(IGameEventCallback & gameEvents, const CGHeroInstance * h) const;
-	std::string getMonsterLevelText() const;
+	MetaString getMonsterLevelText() const;
 	int getDefaultNumberOfStacks(const CGHeroInstance * hero) const;
 	int getNumberOfStacksFromBonus(const CGHeroInstance * hero) const;
 	ui32 hashByPosition() const;
 };
-
-VCMI_LIB_NAMESPACE_END

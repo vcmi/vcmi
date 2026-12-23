@@ -13,9 +13,7 @@
 
 struct z_stream_s;
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-class DLL_LINKAGE DecompressionException : public std::runtime_error
+class DecompressionException : public std::runtime_error
 {
 public:
 	using runtime_error::runtime_error;
@@ -24,7 +22,7 @@ public:
 
 /// Abstract class that provides buffer for one-directional input streams (e.g. compressed data)
 /// Used for zip archives support and in .lod deflate compression
-class CBufferedStream : public CInputStream
+class DLL_LINKAGE CBufferedStream : public CInputStream
 {
 public:
 	CBufferedStream();
@@ -71,6 +69,8 @@ public:
 	 * @return the length in bytes of the stream.
 	 */
 	si64 getSize() override;
+
+	std::pair<std::unique_ptr<ui8[]>, si64> readAll() override;
 
 protected:
 	/**
@@ -144,5 +144,3 @@ private:
 		FINISHED
 	};
 };
-
-VCMI_LIB_NAMESPACE_END

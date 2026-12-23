@@ -25,13 +25,9 @@
 
 #include <vstd/RNG.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-std::shared_ptr<ResourceInstanceConstructor> CGResource::getResourceHandler() const
+const ResourceInstanceConstructor * CGResource::getResourceHandler() const
 {
-	const auto & baseHandler = getObjectHandler();
-	const auto & ourHandler = std::dynamic_pointer_cast<ResourceInstanceConstructor>(baseHandler);
-	return ourHandler;
+	return dynamic_cast<const ResourceInstanceConstructor *>(&getObjectHandler());
 }
 
 int CGResource::getAmountMultiplier() const
@@ -44,14 +40,29 @@ uint32_t CGResource::getAmount() const
 	return amount;
 }
 
+void CGResource::setAmount(uint32_t value)
+{
+	amount = value;
+}
+
+const MetaString & CGResource::getMessage() const
+{
+	return message;
+}
+
+void CGResource::setMessage(MetaString && value)
+{
+	message = std::move(value);
+}
+
 GameResID CGResource::resourceID() const
 {
 	return getResourceHandler()->getResourceType();
 }
 
-std::string CGResource::getHoverText(PlayerColor player) const
+MetaString CGResource::getHoverText(PlayerColor player) const
 {
-	return resourceID().toResource()->getNameTranslated();
+	return MetaString::createFromName(resourceID());
 }
 
 void CGResource::pickRandomObject(IGameRandomizer & gameRandomizer)
@@ -83,11 +94,11 @@ void CGResource::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 			BlockingDialog ynd(true,false);
 			ynd.player = h->getOwner();
 			ynd.text = message;
-			gameEvents.showBlockingDialog(this, &ynd);
+			gameEvents.showBlockingDialog(&ynd);
 		}
 		else
 		{
-			blockingDialogAnswered(gameEvents, h, true); //behave as if player accepted battle
+			gameEvents.startBattle(h, this); // no question to ask - fight straight away
 		}
 	}
 	else
@@ -107,7 +118,7 @@ void CGResource::collectRes(IGameEventCallback & gameEvents, const PlayerColor &
 	else
 	{
 		sii.type = EInfoWindowMode::INFO;
-		sii.text.appendLocalString(EMetaText::ADVOB_TXT,113);
+		sii.text.appendTextID("core.advevent.113");
 		sii.text.replaceName(resourceID());
 	}
 	sii.components.emplace_back(ComponentType::RESOURCE, resourceID(), amount);
@@ -122,7 +133,7 @@ void CGResource::battleFinished(IGameEventCallback & gameEvents, const CGHeroIns
 		collectRes(gameEvents, hero->getOwner());
 }
 
-void CGResource::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer) const
+void CGResource::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const
 {
 	if(answer)
 		gameEvents.startBattle(hero, this);
@@ -137,5 +148,3 @@ void CGResource::serializeJsonOptions(JsonSerializeFormat & handler)
 	handler.serializeStruct("guardMessage", message);
 }
 
-
-VCMI_LIB_NAMESPACE_END

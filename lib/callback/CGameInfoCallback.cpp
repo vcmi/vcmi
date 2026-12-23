@@ -10,7 +10,11 @@
 #include "StdInc.h"
 #include "CGameInfoCallback.h"
 
+#include "CallbackDefines.h"
+
 #include "../entities/building/CBuilding.h"
+#include "../entities/ResourceTypeHandler.h"
+#include "../GameLibrary.h"
 #include "../gameState/CGameState.h"
 #include "../gameState/UpgradeInfo.h"
 #include "../gameState/InfoAboutArmy.h"
@@ -18,33 +22,26 @@
 #include "../mapObjects/CGHeroInstance.h"
 #include "../mapObjects/CGTownInstance.h"
 #include "../mapObjects/MiscObjects.h"
+#include "../spells/CSpell.h"
 #include "../StartInfo.h"
 #include "../battle/BattleInfo.h"
 #include "../IGameSettings.h"
-#include "../spells/CSpellHandler.h"
 #include "../mapping/CMap.h"
 #include "../CPlayerState.h"
+#include "../TerrainHandler.h"
 
-#define ASSERT_IF_CALLED_WITH_PLAYER if(!getPlayerID()) {logGlobal->error(BOOST_CURRENT_FUNCTION); assert(0);}
-
-VCMI_LIB_NAMESPACE_BEGIN
-
-//TODO make clean
-#define ERROR_VERBOSE_OR_NOT_RET_VAL_IF(cond, verbose, txt, retVal) do {if(cond){if(verbose)logGlobal->error("%s: %s",BOOST_CURRENT_FUNCTION, txt); return retVal;}} while(0)
-#define ERROR_RET_IF(cond, txt) do {if(cond){logGlobal->error("%s: %s", BOOST_CURRENT_FUNCTION, txt); return;}} while(0)
-#define ERROR_RET_VAL_IF(cond, txt, retVal) do {if(cond){logGlobal->error("%s: %s", BOOST_CURRENT_FUNCTION, txt); return retVal;}} while(0)
 
 const IMarket * CGameInfoCallback::getMarket(ObjectInstanceID objid) const
 {
-	const CGObjectInstance * obj = getObj(objid, false);
+	const CGObjectInstance * obj = tryGetObj(objid);
 	return dynamic_cast<const IMarket*>(obj);
 }
 
 int CGameInfoCallback::getResource(PlayerColor Player, GameResID which) const
 {
 	const PlayerState *p = getPlayerState(Player);
-	ERROR_RET_VAL_IF(!p, "No player info!", -1);
-	ERROR_RET_VAL_IF(p->resources.size() <= which.getNum() || which.getNum() < 0, "No such resource!", -1);
+	THROW_IF(!p, "No player info!");
+	THROW_IF(which.getNum() < 0 || which.getNum() >= LIBRARY->resourceTypeHandler->getAllObjects().size(), "No such resource!");
 	return p->resources[which];
 }
 
@@ -60,35 +57,28 @@ std::optional<PlayerColor> CGameInfoCallback::getPlayerID() const
 
 const Player * CGameInfoCallback::getPlayer(PlayerColor color) const
 {
-	return getPlayerState(color, false);
+	return tryGetPlayerState(color);
 }
 
-const PlayerState * CGameInfoCallback::getPlayerState(PlayerColor color, bool verbose) const
+const PlayerState * CGameInfoCallback::getPlayerState(PlayerColor color) const
+{
+	const PlayerState * ret = tryGetPlayerState(color);
+	THROW_IF(!ret, "Cannot access info of player " + color.toString());
+	return ret;
+}
+
+const PlayerState * CGameInfoCallback::tryGetPlayerState(PlayerColor color) const
 {
 	//function written from scratch since it's accessed A LOT by AI
 
 	if(!color.isValidPlayer())
-	{
 		return nullptr;
-	}
+
 	auto player = gameState().players.find(color);
-	if (player != gameState().players.end())
-	{
-		if (hasAccess(color))
-			return &player->second;
-		else
-		{
-			if (verbose)
-				logGlobal->error("Cannot access player %d info!", color);
-			return nullptr;
-		}
-	}
-	else
-	{
-		if (verbose)
-			logGlobal->error("Cannot find player %d info!", color);
+	if(player == gameState().players.end() || !hasAccess(color))
 		return nullptr;
-	}
+
+	return &player->second;
 }
 
 TurnTimerInfo CGameInfoCallback::getPlayerTurnTime(PlayerColor color) const
@@ -97,13 +87,13 @@ TurnTimerInfo CGameInfoCallback::getPlayerTurnTime(PlayerColor color) const
 	{
 		return TurnTimerInfo{};
 	}
-	
+
 	auto player = gameState().players.find(color);
 	if(player != gameState().players.end())
 	{
 		return player->second.turnTimer;
 	}
-	
+
 	return TurnTimerInfo{};
 }
 
@@ -111,26 +101,22 @@ TurnTimerInfo CGameInfoCallback::getPlayerTurnTime(PlayerColor color) const
 /*                                                                      */
 /************************************************************************/
 
-const CGObjectInstance * CGameInfoCallback::getObj(const ObjectInstanceID objId, const bool verbose) const
+const CGObjectInstance * CGameInfoCallback::tryGetObj(const ObjectInstanceID objId) const
 {
-	const CGObjectInstance * ret = MapInfoCallback::getObj(objId, verbose);
+	const CGObjectInstance * ret = MapInfoCallback::tryGetObj(objId);
 	if(!ret)
 		return nullptr;
 
-	if(getPlayerID().has_value() && !isVisibleFor(ret, *getPlayerID()) && ret->tempOwner != getPlayerID())
-	{
-		if(verbose)
-			logGlobal->error("Cannot get object with id %d. Object is not visible.", objId.getNum());
+	if(getPlayerID().has_value() && !isVisibleFor(ret, getPlayerID().value()) && ret->tempOwner != getPlayerID())
 		return nullptr;
-	}
 
 	return ret;
 }
 
 void CGameInfoCallback::fillUpgradeInfo(const CArmedInstance *obj, SlotID stackPos, UpgradeInfo & out) const
 {
-	ERROR_RET_IF(!canGetFullInfo(obj), "Cannot get info about not owned object!");
-	ERROR_RET_IF(!obj->hasStackAtSlot(stackPos), "There is no such stack!");
+	THROW_IF(!canGetFullInfo(obj), "Cannot get info about not owned object!");
+	THROW_IF(!obj->hasStackAtSlot(stackPos), "There is no such stack!");
 
 	const auto & stack = obj->getStack(stackPos);
 	const CCreature *base = stack.getCreature();
@@ -173,9 +159,14 @@ const StartInfo * CGameInfoCallback::getInitialStartInfo() const
 	return gameState().getInitialStartInfo();
 }
 
+const scripting::Pool & CGameInfoCallback::getScriptContextPool() const
+{
+	return gameState().getScriptContextPool();
+}
+
 int32_t CGameInfoCallback::getSpellCost(const spells::Spell * sp, const CGHeroInstance * caster) const
 {
-	ERROR_RET_VAL_IF(!canGetFullInfo(caster), "Cannot get info about caster!", -1);
+	THROW_IF(!canGetFullInfo(caster), "Cannot get info about caster!");
 	//if there is a battle
 	auto casterBattle = gameState().getBattle(caster->getOwner());
 
@@ -188,7 +179,7 @@ int32_t CGameInfoCallback::getSpellCost(const spells::Spell * sp, const CGHeroIn
 
 int64_t CGameInfoCallback::estimateSpellDamage(const CSpell * sp, const CGHeroInstance * hero) const
 {
-	ERROR_RET_VAL_IF(hero && !canGetFullInfo(hero), "Cannot get info about caster!", -1);
+	THROW_IF(hero && !canGetFullInfo(hero), "Cannot get info about caster!");
 
 	if(hero) //we see hero's spellbook
 		return sp->calculateDamage(hero);
@@ -198,13 +189,13 @@ int64_t CGameInfoCallback::estimateSpellDamage(const CSpell * sp, const CGHeroIn
 
 void CGameInfoCallback::getThievesGuildInfo(SThievesGuildInfo & thi, const CGObjectInstance * obj)
 {
-	ERROR_RET_IF(!obj, "No guild object!");
-	ERROR_RET_IF(obj->ID == Obj::TOWN && !canGetFullInfo(obj), "Cannot get info about town guild object!");
+	THROW_IF(!obj, "No guild object!");
+	THROW_IF(obj->ID == Obj::TOWN && !canGetFullInfo(obj), "Cannot get info about town guild object!");
 	//TODO: advmap object -> check if they're visited by our hero
 
 	if(obj->ID == Obj::TOWN || obj->ID == Obj::TAVERN)
 	{
-		int taverns = gameState().players.at(*getPlayerID()).valOfBonuses(BonusType::THIEVES_GUILD_ACCESS);
+		int taverns = gameState().players.at(getPlayerID().value()).valOfBonuses(BonusType::THIEVES_GUILD_ACCESS);
 		gameState().obtainPlayersStats(thi, taverns);
 	}
 	else if(obj->ID == Obj::DEN_OF_THIEVES)
@@ -215,13 +206,13 @@ void CGameInfoCallback::getThievesGuildInfo(SThievesGuildInfo & thi, const CGObj
 
 int CGameInfoCallback::howManyTowns(PlayerColor Player) const
 {
-	ERROR_RET_VAL_IF(!hasAccess(Player), "Access forbidden!", -1);
+	THROW_IF(!hasAccess(Player), "Access forbidden!");
 	return static_cast<int>(gameState().players.at(Player).getTowns().size());
 }
 
 bool CGameInfoCallback::getTownInfo(const CGObjectInstance * town, InfoAboutTown & dest, const CGObjectInstance * selectedObject) const
 {
-	ERROR_RET_VAL_IF(getPlayerID().has_value() && !isVisibleFor(town, *getPlayerID()), "Town is not visible!", false);  //it's not a town or it's not visible for layer
+	THROW_IF(getPlayerID().has_value() && !isVisibleFor(town, getPlayerID().value()), "Town is not visible!");  //it's not a town or it's not visible for layer
 	bool detailed = hasAccess(town->tempOwner);
 
 	if(town->ID == Obj::TOWN)
@@ -244,13 +235,13 @@ bool CGameInfoCallback::getTownInfo(const CGObjectInstance * town, InfoAboutTown
 
 int3 CGameInfoCallback::guardingCreaturePosition (int3 pos) const
 {
-	ERROR_RET_VAL_IF(!isVisible(pos), "Tile is not visible!", int3(-1,-1,-1));
+	THROW_IF(!isVisible(pos), "Tile is not visible!");
 	return gameState().getMap().guardingCreaturePositions[pos];
 }
 
 std::vector<const CGObjectInstance*> CGameInfoCallback::getGuardingCreatures (int3 pos) const
 {
-	ERROR_RET_VAL_IF(!isVisible(pos), "Tile is not visible!", std::vector<const CGObjectInstance*>());
+	THROW_IF(!isVisible(pos), "Tile is not visible!");
 	std::vector<const CGObjectInstance*> ret;
 	for(auto * cr : gameState().guardingCreatures(pos))
 	{
@@ -268,7 +259,7 @@ bool CGameInfoCallback::getHeroInfo(const CGObjectInstance * hero, InfoAboutHero
 {
 	const auto * h = dynamic_cast<const CGHeroInstance *>(hero);
 
-	ERROR_RET_VAL_IF(!h, "That's not a hero!", false);
+	THROW_IF(!h, "That's not a hero!");
 
 	InfoAboutHero::EInfoLevel infoLevel = InfoAboutHero::EInfoLevel::BASIC;
 
@@ -277,12 +268,12 @@ bool CGameInfoCallback::getHeroInfo(const CGObjectInstance * hero, InfoAboutHero
 
 	if (infoLevel == InfoAboutHero::EInfoLevel::BASIC)
 	{
-		auto ourBattle = gameState().getBattle(*getPlayerID());
+		auto ourBattle = gameState().getBattle(getPlayerID().value());
 
-		if(ourBattle && ourBattle->playerHasAccessToHeroInfo(*getPlayerID(), h)) //if it's battle we can get enemy hero full data
+		if(ourBattle && ourBattle->playerHasAccessToHeroInfo(getPlayerID().value(), h)) //if it's battle we can get enemy hero full data
 			infoLevel = InfoAboutHero::EInfoLevel::INBATTLE;
 		else
-			ERROR_RET_VAL_IF(!isVisible(h->visitablePos()), "That hero is not visible!", false);
+			THROW_IF(!isVisible(h->visitablePos()), "That hero is not visible!");
 	}
 
 	if( (infoLevel == InfoAboutHero::EInfoLevel::BASIC) && nullptr != selectedObject)
@@ -296,7 +287,7 @@ bool CGameInfoCallback::getHeroInfo(const CGObjectInstance * hero, InfoAboutHero
 	dest.initFromHero(h, infoLevel);
 
 	//DISGUISED bonus implementation
-	if(getPlayerRelations(*getPlayerID(), hero->tempOwner) == PlayerRelations::ENEMIES)
+	if(getPlayerRelations(getPlayerID().value(), hero->tempOwner) == PlayerRelations::ENEMIES)
 	{
 		//todo: bonus cashing
 		int disguiseLevel = h->valOfBonuses(BonusType::DISGUISED);
@@ -342,12 +333,12 @@ bool CGameInfoCallback::getHeroInfo(const CGObjectInstance * hero, InfoAboutHero
 			int maxAIValue = 0;
 			const CCreature * mostStrong = nullptr;
 
-			for(const auto & creature : LIBRARY->creh->objects)
+			for(const auto & creature : LIBRARY->creh->getObjects())
 			{
 				if(creature->getFactionID() == factionIndex && static_cast<int>(creature->getAIValue()) > maxAIValue)
 				{
 					maxAIValue = creature->getAIValue();
-					mostStrong = creature.get();
+					mostStrong = creature;
 				}
 			}
 
@@ -380,9 +371,9 @@ bool CGameInfoCallback::getHeroInfo(const CGObjectInstance * hero, InfoAboutHero
 	return true;
 }
 
-int CGameInfoCallback::getDate(Date mode) const
+Calendar CGameInfoCallback::getCalendar() const
 {
-	return gameState().getDate(mode);
+	return gameState().getCalendar();
 }
 
 bool CGameInfoCallback::isVisibleFor(int3 pos, PlayerColor player) const
@@ -399,7 +390,7 @@ bool CGameInfoCallback::isVisible(int3 pos) const
 		return gameState().getMap().isInTheMap(pos);
 	}
 
-	return gameState().isVisibleFor(pos, *getPlayerID());
+	return gameState().isVisibleFor(pos, getPlayerID().value());
 }
 
 bool CGameInfoCallback::isVisibleFor(const CGObjectInstance * obj, PlayerColor player) const
@@ -421,29 +412,28 @@ bool CGameInfoCallback::isVisible(const CGObjectInstance * obj) const
 		);
 	}
 
-	return gameState().isVisibleFor(obj, *getPlayerID());
+	return gameState().isVisibleFor(obj, getPlayerID().value());
 }
 
 std::vector <const CGObjectInstance *> CGameInfoCallback::getBlockingObjs( int3 pos ) const
 {
 	std::vector<const CGObjectInstance *> ret;
 	const TerrainTile *t = getTile(pos);
-	ERROR_RET_VAL_IF(!t, "Not a valid tile requested!", ret);
+	THROW_IF(!t, "Not a valid tile requested!");
 
 	for(const auto & objID : t->blockingObjects)
 		ret.push_back(getObj(objID));
 	return ret;
 }
 
-std::vector <const CGObjectInstance *> CGameInfoCallback::getVisitableObjs(int3 pos, bool verbose) const
+std::vector <const CGObjectInstance *> CGameInfoCallback::getVisitableObjs(int3 pos) const
 {
 	std::vector<const CGObjectInstance *> ret;
-	const TerrainTile *t = getTile(pos, verbose);
-	ERROR_VERBOSE_OR_NOT_RET_VAL_IF(!t, verbose, pos.toString() + " is not visible!", ret);
+	const TerrainTile *t = getTile(pos);
 
 	for(const auto & objID : t->visitableObjects)
 	{
-		const auto & object = getObj(objID, false);
+		const auto & object = tryGetObj(objID);
 		if (!object)
 			continue; // event - visitable, but not visible
 
@@ -465,6 +455,9 @@ std::vector<const CGObjectInstance *> CGameInfoCallback::getAllVisitableObjs() c
 
 const CGObjectInstance * CGameInfoCallback::getTopObj(int3 pos) const
 {
+	if(!isVisible(pos))
+		return nullptr;
+
 	return vstd::backOrNull(getVisitableObjs(pos));
 }
 
@@ -472,7 +465,7 @@ std::vector <const CGObjectInstance *> CGameInfoCallback::getFlaggableObjects(in
 {
 	std::vector<const CGObjectInstance *> ret;
 	const TerrainTile *t = getTile(pos);
-	ERROR_RET_VAL_IF(!t, "Not a valid tile requested!", ret);
+	THROW_IF(!t, "Not a valid tile requested!");
 	for(const auto & objectID : t->blockingObjects)
 	{
 		const auto * obj = getObj(objectID);
@@ -484,51 +477,70 @@ std::vector <const CGObjectInstance *> CGameInfoCallback::getFlaggableObjects(in
 
 std::vector<const CGHeroInstance *> CGameInfoCallback::getAvailableHeroes(const CGObjectInstance * townOrTavern) const
 {
-	ASSERT_IF_CALLED_WITH_PLAYER
+	THROW_IF_CALLED_WITH_PLAYER();
 	std::vector<const CGHeroInstance *> ret;
 	//TODO: town needs to be owned, advmap tavern needs to be visited; to be reimplemented when visit tracking is done
 	const CGTownInstance * town = getTown(townOrTavern->id);
 
 	if(townOrTavern->ID == Obj::TAVERN || (town && town->hasBuilt(BuildingID::TAVERN)))
-		return gameState().heroesPool->getHeroesFor(*getPlayerID());
+		return gameState().heroesPool->getHeroesFor(getPlayerID().value());
 
 	return ret;
 }
 
-const TerrainTile * CGameInfoCallback::getTile(int3 tile, bool verbose) const
+const TerrainTile * CGameInfoCallback::getTile(int3 tile) const
+{
+	const TerrainTile * ret = tryGetTile(tile);
+	THROW_IF(!ret, tile.toString() + " is not visible!");
+	return ret;
+}
+
+const TerrainTile * CGameInfoCallback::tryGetTile(int3 tile) const
 {
 	if(isVisible(tile))
 		return &gameState().getMap().getTile(tile);
 
-	if(verbose)
-		logGlobal->error("%s: %s", BOOST_CURRENT_FUNCTION, tile.toString() + " is not visible!");
 	return nullptr;
 }
 
 const TerrainTile * CGameInfoCallback::getTileUnchecked(int3 tile) const
 {
-	if (isInTheMap(tile))
-		return &gameState().getMap().getTile(tile);
+	// pathfinder calls it for every neighbour of every node
+	const CMap & map = gameState().getMap();
+	if (map.isInTheMap(tile))
+		return &map.getTile(tile);
 
 	return nullptr;
 }
 
-EDiggingStatus CGameInfoCallback::getTileDigStatus(int3 tile, bool verbose) const
+BattleField CGameInfoCallback::getSpecialTerrain(int3 tile) const
+{
+	const CMap & map = gameState().getMap();
+	if(!map.isInTheMap(tile))
+		return BattleField::NONE;
+
+	// most tiles have no special terrain, and visibility is the expensive check
+	const BattleField terrain = map.getSpecialTerrain(tile);
+	if(terrain == BattleField::NONE || !isVisible(tile))
+		return BattleField::NONE;
+
+	return terrain;
+}
+
+EDiggingStatus CGameInfoCallback::getTileDigStatus(int3 tile) const
 {
 	if(!isVisible(tile))
 		return EDiggingStatus::UNKNOWN;
 
-	for(const auto & object : gameState().getMap().getObjects())
-	{
-		if(object->ID == Obj::HOLE && object->anchorPos() == tile)
-			return EDiggingStatus::TILE_OCCUPIED;
-	}
+	if(gameState().getMap().isHoleAt(tile))
+		return EDiggingStatus::TILE_OCCUPIED;
+
 	return getTile(tile)->getDiggingStatus();
 }
 
 EBuildingState CGameInfoCallback::canBuildStructure( const CGTownInstance *t, BuildingID ID ) const
 {
-	ERROR_RET_VAL_IF(!canGetFullInfo(t), "Town is not owned!", EBuildingState::TOWN_NOT_OWNED);
+	THROW_IF(!canGetFullInfo(t), "Town is not owned!");
 
 	if(!t->getTown()->buildings.count(ID))
 		return EBuildingState::BUILDING_ERROR;
@@ -541,6 +553,9 @@ EBuildingState CGameInfoCallback::canBuildStructure( const CGTownInstance *t, Bu
 	//can we build it?
 	if(vstd::contains(t->forbiddenBuildings, ID))
 		return EBuildingState::FORBIDDEN; //forbidden
+
+	if(ID == BuildingID::GRAIL && !isGrailAllowed(t))
+		return EBuildingState::FORBIDDEN;
 
 	auto possiblyNotBuiltTest = [&](const BuildingID & id) -> bool
 	{
@@ -557,7 +572,7 @@ EBuildingState CGameInfoCallback::canBuildStructure( const CGTownInstance *t, Bu
 
 	if(ID == BuildingID::CAPITOL)
 	{
-		const PlayerState *ps = getPlayerState(t->tempOwner, false);
+		const PlayerState *ps = tryGetPlayerState(t->tempOwner);
 		if(ps)
 		{
 			for(const CGTownInstance *town : ps->getTowns())
@@ -571,7 +586,7 @@ EBuildingState CGameInfoCallback::canBuildStructure( const CGTownInstance *t, Bu
 	}
 	else if(ID == BuildingID::SHIPYARD)
 	{
-		const TerrainTile *tile = getTile(t->bestLocation(), false);
+		const TerrainTile *tile = tryGetTile(t->bestLocation());
 
 		if(!tile || !tile->isWater())
 			return EBuildingState::NO_WATER; //lack of water
@@ -589,10 +604,40 @@ EBuildingState CGameInfoCallback::canBuildStructure( const CGTownInstance *t, Bu
 		return EBuildingState::CANT_BUILD_TODAY; //building limit
 
 	//checking resources
-	if(!building->resources.canBeAfforded(getPlayerState(t->tempOwner)->resources))
+	if(!getPlayerState(t->tempOwner)->resources.canAfford(building->resources))
 		return EBuildingState::NO_RESOURCES; //lack of res
 
 	return EBuildingState::ALLOWED;
+}
+
+bool CGameInfoCallback::isGrailAllowed(const CGTownInstance * town) const
+{
+	if(vstd::contains(town->forbiddenBuildings, BuildingID::GRAIL))
+		return false;
+
+	// victory condition may require grail in specific town, such as capital in "The Challenge"
+	bool anyTownAllowed = false;
+	std::set<ObjectInstanceID> requiredTowns;
+
+	for(const auto & event : gameState().getMap().triggeredEvents)
+	{
+		if(event.effect.type != EventEffect::VICTORY)
+			continue;
+
+		event.trigger.morph([&](const EventCondition & condition) -> EventExpression::Variant
+		{
+			if(condition.condition == EventCondition::HAVE_BUILDING && condition.objectType.as<BuildingID>() == BuildingID::GRAIL)
+			{
+				if(condition.objectID.hasValue())
+					requiredTowns.insert(condition.objectID);
+				else
+					anyTownAllowed = true;
+			}
+			return condition;
+		});
+	}
+
+	return anyTownAllowed || requiredTowns.empty() || requiredTowns.count(town->id);
 }
 
 const CMap * CGameInfoCallback::getMapConstPtr() const
@@ -602,47 +647,29 @@ const CMap * CGameInfoCallback::getMapConstPtr() const
 
 bool CGameInfoCallback::hasAccess(std::optional<PlayerColor> playerId) const
 {
-	return !getPlayerID() || getPlayerID()->isSpectator() || getPlayerRelations(*playerId, *getPlayerID()) != PlayerRelations::ENEMIES;
+	return !getPlayerID() || getPlayerID().value().isSpectator() || getPlayerRelations(*playerId, getPlayerID().value()) != PlayerRelations::ENEMIES;
 }
 
-EPlayerStatus CGameInfoCallback::getPlayerStatus(PlayerColor player, bool verbose) const
+EPlayerStatus CGameInfoCallback::getPlayerStatus(PlayerColor player) const
 {
-	const PlayerState *ps = gameState().getPlayerState(player, verbose);
-	ERROR_VERBOSE_OR_NOT_RET_VAL_IF(!ps, verbose, "No such player!", EPlayerStatus::WRONG);
+	const PlayerState * ps = gameState().tryGetPlayerState(player);
+	if(!ps)
+		return EPlayerStatus::WRONG;
 
 	return ps->status;
 }
 
-std::string CGameInfoCallback::getTavernRumor(const CGObjectInstance * townOrTavern) const
+std::string CGameInfoCallback::getTavernRumor(const CGObjectInstance * townOrTavern, const ITranslator * translator) const
 {
+	const MetaString & rumor = gameState().currentRumor.text;
+	if(rumor.empty())
+		return {};
+
+	// rumor may contain map-defined texts, so only the caller's translator can resolve it
 	MetaString text;
-	text.appendLocalString(EMetaText::GENERAL_TXT, 216);
-	
-	std::string extraText;
-	if(gameState().currentRumor.type == RumorState::TYPE_NONE)
-		return text.toString();
-
-	auto rumor = gameState().currentRumor.last.at(gameState().currentRumor.type);
-	switch(gameState().currentRumor.type)
-	{
-	case RumorState::TYPE_SPECIAL:
-		text.replaceLocalString(EMetaText::GENERAL_TXT, rumor.first);
-		if(rumor.first == RumorState::RUMOR_GRAIL)
-			text.replaceTextID(TextIdentifier("core", "arraytxt", 158 + rumor.second).get());
-		else
-			text.replaceTextID(TextIdentifier("core", "plcolors", rumor.second).get());
-
-		break;
-	case RumorState::TYPE_MAP:
-		text.replaceRawString(gameState().getMap().rumors[rumor.first].text.toString());
-		break;
-
-	case RumorState::TYPE_RAND:
-		text.replaceTextID(TextIdentifier("core", "randtvrn", rumor.first).get());
-		break;
-	}
-
-	return text.toString();
+	text.appendTextID("core.genrltxt.216");
+	text.replaceRawString(rumor.toString(translator));
+	return text.toString(translator);
 }
 
 PlayerRelations CGameInfoCallback::getPlayerRelations( PlayerColor color1, PlayerColor color2 ) const
@@ -659,7 +686,7 @@ int CGameInfoCallback::getHeroCount( PlayerColor player, bool includeGarrisoned 
 {
 	int ret = 0;
 	const PlayerState *p = gameState().getPlayerState(player);
-	ERROR_RET_VAL_IF(!p, "No such player!", -1);
+	THROW_IF(!p, "No such player!");
 
 	if(includeGarrisoned)
 		return static_cast<int>(p->getHeroes().size());
@@ -674,11 +701,11 @@ std::vector<const CGHeroInstance*> CGameInfoCallback::getHeroes(PlayerColor play
 {
 	std::vector<const CGHeroInstance*> ret;
 	const PlayerState *p = gameState().getPlayerState(player);
-	ERROR_RET_VAL_IF(!p, "No such player!", ret);
+	THROW_IF(!p, "No such player!");
 
 	for(const auto & hero : p->getHeroes())
 	{
-		if(!getPlayerID().has_value() || isVisibleFor(hero, *getPlayerID()) || hero->getOwner() == getPlayerID())
+		if(!getPlayerID().has_value() || isVisibleFor(hero, getPlayerID().value()) || hero->getOwner() == getPlayerID())
 			ret.push_back(hero);
 	}
 	return ret;
@@ -701,7 +728,7 @@ const TeamState * CGameInfoCallback::getTeam( TeamID teamID ) const
 			return ret;
 		else
 		{
-			if (vstd::contains(ret->players, *getPlayerID())) //specific player
+			if (vstd::contains(ret->players, getPlayerID().value())) //specific player
 				return ret;
 			else
 			{
@@ -732,7 +759,7 @@ const TeamState * CGameInfoCallback::getPlayerTeam( PlayerColor color ) const
 
 void CGameInfoCallback::getVisibleTilesInRange(FowTilesType &tiles, int3 pos, int radious, int3::EDistanceFormula distanceFormula) const
 {
-	gameState().getTilesInRange(tiles, pos, radious, ETileVisibility::REVEALED, *getPlayerID(),  distanceFormula);
+	gameState().getTilesInRange(tiles, pos, radious, ETileVisibility::REVEALED, getPlayerID().value(),  distanceFormula);
 }
 
 void CGameInfoCallback::calculatePaths(const std::shared_ptr<PathfinderConfig> & config) const
@@ -750,7 +777,7 @@ std::vector<ObjectInstanceID> CGameInfoCallback::getVisibleTeleportObjects(std::
 {
 	vstd::erase_if(ids, [&](const ObjectInstanceID & id) -> bool
 	{
-		const auto * obj = getObj(id, false);
+		const auto * obj = tryGetObj(id);
 		return player != PlayerColor::UNFLAGGABLE && (!obj || !isVisibleFor(obj->visitablePos(), player));
 	});
 	return ids;
@@ -934,12 +961,3 @@ bool CGameInfoCallback::checkForVisitableDir(const int3 & src, const int3 & dst)
 	const TerrainTile * pom = &map.getTile(dst);
 	return map.checkForVisitableDir(src, pom, dst);
 }
-
-#if SCRIPTING_ENABLED
-scripting::Pool * CGameInfoCallback::getGlobalContextPool() const
-{
-	return nullptr; // TODO
-}
-#endif
-
-VCMI_LIB_NAMESPACE_END

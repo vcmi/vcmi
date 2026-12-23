@@ -18,7 +18,7 @@
 #include "entities/artifact/CArtifactSet.h"
 #include "mapObjects/CGObjectInstance.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
+#include <vcmi/scripting/ApiTags.h>
 
 class JsonNode;
 class CCreature;
@@ -27,7 +27,7 @@ class CArmedInstance;
 class CCreatureArtifactSet;
 class JsonSerializeFormat;
 
-class DLL_LINKAGE CStackInstance : public CBonusSystemNode, public CStackBasicDescriptor, public CArtifactSet, public ACreature, public GameCallbackHolder
+class DLL_LINKAGE CStackInstance : public CBonusSystemNode, public CStackBasicDescriptor, public CArtifactSet, public ACreature, public GameCallbackHolder, public scripting::ApiRawPointer<CStackInstance>
 {
 	BonusValueCache nativeTerrain;
 	BonusValueCache initiative;
@@ -40,6 +40,9 @@ class DLL_LINKAGE CStackInstance : public CBonusSystemNode, public CStackBasicDe
 	}
 
 	TExpType totalExperience; //commander needs same amount of exp as hero
+
+	/// Row of stack experience settings that is used by this stack
+	int getExperienceTableRow() const;
 public:
 	struct RandomStackInfo
 	{
@@ -57,6 +60,13 @@ public:
 	TExpType getAverageExperience() const;
 	virtual bool canGainExperience() const;
 
+	/// Experience per unit required to reach specified rank, starting from 1
+	TExpType getExperienceForRank(int rank) const;
+	/// Maximal experience per unit this stack can have
+	TExpType getMaxExperiencePerUnit() const;
+	/// Maximal experience per unit this stack can gain in a single battle
+	TExpType getMaxExperiencePerBattle() const;
+
 	template<typename Handler>
 	void serialize(Handler & h)
 	{
@@ -64,26 +74,10 @@ public:
 		h & static_cast<CStackBasicDescriptor &>(*this);
 		h & static_cast<CArtifactSet &>(*this);
 
-		if(h.hasFeature(Handler::Version::STACK_INSTANCE_ARMY_FIX))
-		{
-			// no-op
-		}
-		if(h.hasFeature(Handler::Version::NO_RAW_POINTERS_IN_SERIALIZER))
-		{
-			ObjectInstanceID dummyID;
-			h & dummyID;
-		}
-		else
-		{
-			std::shared_ptr<CGObjectInstance> army;
-			h & army;
-		}
+		ObjectInstanceID dummyID;
+		h & dummyID;
 
 		h & totalExperience;
-		if(!h.hasFeature(Handler::Version::STACK_INSTANCE_EXPERIENCE_FIX))
-		{
-			totalExperience *= getCount();
-		}
 	}
 
 	void serializeJson(JsonSerializeFormat & handler);
@@ -98,6 +92,8 @@ public:
 	FactionID getFactionID() const override;
 
 	virtual ui64 getPower() const;
+	/// Combat value of this stack, estimated from stats and abilities of its creature
+	virtual ui64 estimateCombatValue() const;
 	/// Returns total market value of resources needed to recruit this unit
 	virtual ui64 getMarketValue() const;
 	CCreature::CreatureQuantityId getQuantityID() const;
@@ -127,8 +123,6 @@ public:
 	PlayerColor getOwner() const override;
 
 	int32_t getInitiative(int turn = 0) const final;
-	TerrainId getNativeTerrain() const final;
+	bool isNativeTerrain(TerrainId terrain) const override;
 	TerrainId getCurrentTerrain() const;
 };
-
-VCMI_LIB_NAMESPACE_END

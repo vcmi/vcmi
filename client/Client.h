@@ -18,11 +18,9 @@
 #include "../lib/ResourceSet.h"
 
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct CPackForClient;
 struct CPackForServer;
-class IBattleEventsReceiver;
+class IBattlePacksReceiver;
 class CBattleGameInterface;
 class CGameInterface;
 class BattleAction;
@@ -31,19 +29,10 @@ struct BankConfig;
 class CCallback;
 class CBattleCallback;
 
-#if SCRIPTING_ENABLED
-namespace scripting
-{
-	class PoolImpl;
-}
-#endif
-
 namespace events
 {
 	class EventBus;
 }
-
-VCMI_LIB_NAMESPACE_END
 
 class CClient;
 class CBaseForCLApply;
@@ -115,25 +104,29 @@ public:
 
 	CPlayerEnvironment(PlayerColor player_, CClient * cl_, std::shared_ptr<CCallback> mainCallback_);
 	const Services * services() const override;
-	vstd::CLoggerBase * logger() const override;
-	events::EventBus * eventBus() const override;
 	const BattleCb * battle(const BattleID & battle) const override;
 	const GameCb * game() const override;
 };
 
-/// Class which handles client - server logic
-class CClient : public Environment, public IClient
+/// Complete set of gameplay state that CClient operates on.
+/// Swapped out as a whole while a replay is being shown, so that the live game is left untouched.
+struct ClientSession
 {
 	std::shared_ptr<CGameState> gamestate;
-	int requestCounter = 1;
-	std::set<PlayerColor> advInterfaceReadySent;
-
-public:
 	std::map<PlayerColor, std::shared_ptr<CGameInterface>> playerint;
 	std::map<PlayerColor, std::shared_ptr<CBattleGameInterface>> battleints;
+	std::map<PlayerColor, std::vector<std::shared_ptr<IBattlePacksReceiver>>> additionalBattleInts;
+	std::map<PlayerColor, std::shared_ptr<CBattleCallback>> battleCallbacks;
+	std::map<PlayerColor, std::shared_ptr<CPlayerEnvironment>> playerEnvironments;
+	std::set<PlayerColor> advInterfaceReadySent;
+};
 
-	std::map<PlayerColor, std::vector<std::shared_ptr<IBattleEventsReceiver>>> additionalBattleInts;
+/// Class which handles client - server logic
+class CClient : public Environment, public IClient, public ClientSession
+{
+	int requestCounter = 1;
 
+public:
 	std::unique_ptr<BattleAction> currentBattleAction;
 
 	CClient();
@@ -142,8 +135,6 @@ public:
 	const Services * services() const override;
 	const BattleCb * battle(const BattleID & battle) const override;
 	const GameCb * game() const override;
-	vstd::CLoggerBase * logger() const override;
-	events::EventBus * eventBus() const override;
 
 	std::shared_ptr<CGameState> gameStatePtr() { return gamestate; }
 	CGameState & gameState() { return *gamestate; }
@@ -166,12 +157,41 @@ public:
 	void installNewBattleInterface(std::shared_ptr<CBattleGameInterface> battleInterface, PlayerColor color, bool needCallback = true);
 
 	//Set of metrhods that allows adding more interfaces for this player that'll receive game event call-ins.
-	void registerBattleInterface(std::shared_ptr<IBattleEventsReceiver> battleEvents, PlayerColor color);
-	void unregisterBattleInterface(std::shared_ptr<IBattleEventsReceiver> battleEvents, PlayerColor color);
+	void registerBattleInterface(std::shared_ptr<IBattlePacksReceiver> battleEvents, PlayerColor color);
+	void unregisterBattleInterface(std::shared_ptr<IBattlePacksReceiver> battleEvents, PlayerColor color);
 
 	ThreadSafeVector<int> waitingRequest;
 
+	/// While set, this client only observes a replay and must not send anything to the server
+	std::atomic<bool> observerMode = false;
+
 	void handlePack(CPackForClient & pack); //applies the given pack and deletes it
+
+	/// Applies the pack on gamestate only, without notifying any interface.
+	/// Used by the replay system to fast-forward to the turn that shall be shown.
+	/// Just like handlePack(), the caller must already hold the interface mutex.
+	void applyPackSilently(CPackForClient & pack);
+
+	/// Replaces the entire gameplay state of this client and returns the previous one
+	ClientSession swapSession(ClientSession replacement);
+
+	/// Creates a callback and a human interface for a single player of the currently installed gamestate.
+	/// Unlike initPlayerInterfaces() this never creates any AI and never talks to the server.
+	void installObserverInterface(PlayerColor color);
+
+	/// Adds a human interface that only watches the game, without owning any player.
+	/// Requires session/spectate to be set, see CClient::battleStarted().
+	void installSpectatorInterface();
+	void removeSpectatorInterface();
+
+	/// Starts a turn on this client only, without asking the server for one.
+	void giveTurnLocally(PlayerColor color);
+
+	/// The gosolo cheat: hands every human player on this client to an AI, showing as much of the
+	/// game as the mode asks for, or gives control back. Expects the interface mutex to be held, and
+	/// must not be called from a netpack visitor - it replaces the very interfaces those iterate over.
+	void toggleAiSolo(EAiSoloMode mode, bool ownVision = false);
+
 	int sendRequest(const CPackForServer & request, PlayerColor player, bool waitTillRealize) override; //returns ID given to that request
 	std::optional<BattleAction> makeSurrenderRetreatDecision(PlayerColor player, const BattleID & battleID, const BattleStateInfoForRetreat & battleState) override;
 
@@ -185,13 +205,5 @@ public:
 	void removeGUI() const;
 
 private:
-	std::map<PlayerColor, std::shared_ptr<CBattleCallback>> battleCallbacks; //callbacks given to player interfaces
-	std::map<PlayerColor, std::shared_ptr<CPlayerEnvironment>> playerEnvironments;
-
-#if SCRIPTING_ENABLED
-	std::shared_ptr<scripting::PoolImpl> clientScripts;
-#endif
-	std::unique_ptr<events::EventBus> clientEventBus;
-
-	void reinitScripting();
+	std::optional<PlayerColor> findPlayerColorForSpectatorInterface() const;
 };

@@ -11,36 +11,69 @@
 #include "Nullkiller.h"
 
 #include "../../../lib/CPlayerState.h"
-#include "../../lib/StartInfo.h"
-#include "../../lib/pathfinder/PathfinderCache.h"
-#include "../../lib/pathfinder/PathfinderOptions.h"
+#include "../../../lib/IGameSettings.h"
+#include "../../../lib/StartInfo.h"
+#include "../../../lib/pathfinder/PathfinderCache.h"
+#include "../../../lib/pathfinder/PathfinderOptions.h"
 #include "../AIGateway.h"
 #include "../Behaviors/BuildingBehavior.h"
 #include "../Behaviors/BuyArmyBehavior.h"
 #include "../Behaviors/CaptureObjectsBehavior.h"
 #include "../Behaviors/ClusterBehavior.h"
 #include "../Behaviors/DefenceBehavior.h"
+#include "../Behaviors/DefenceBehaviorUtils.h"
+#include "../Behaviors/EscapeBehavior.h"
 #include "../Behaviors/ExplorationBehavior.h"
 #include "../Behaviors/GatherArmyBehavior.h"
 #include "../Behaviors/RecruitHeroBehavior.h"
 #include "../Behaviors/StayAtTownBehavior.h"
+#include "../Goals/Composition.h"
+#include "../Goals/ExchangeSwapTownHeroes.h"
 #include "../Goals/Invalid.h"
 #include "Goals/RecruitHero.h"
 #include "ResourceTrader.h"
-#include <boost/range/algorithm/sort.hpp>
 
 namespace NK2AI
 {
 
 using namespace Goals;
 
+namespace
+{
+const char * heroLockReasonName(HeroLockedReason reason)
+{
+	switch(reason)
+	{
+	case HeroLockedReason::STARTUP:
+		return "startup";
+	case HeroLockedReason::DEFENCE:
+		return "defence";
+	case HeroLockedReason::HERO_CHAIN:
+		return "hero chain";
+	case HeroLockedReason::NOT_LOCKED:
+		return "not locked";
+	}
+
+	return "unknown reason";
+}
+
+constexpr size_t MAX_FAILED_PATHS_PER_HERO = 2;
+}
+
 // while we play vcmieagles graph can be shared
 std::unique_ptr<ObjectGraph> Nullkiller::baseGraph;
 
 Nullkiller::Nullkiller()
 	: activeHero(nullptr)
+	, activeHeroID(ObjectInstanceID::NONE)
+	, targetTile(int3(-1))
+	, activePathHero(nullptr)
+	, activePathHeroID(ObjectInstanceID::NONE)
+	, activePathDestination(int3(-1))
 	, scanDepth(ScanDepth::MAIN_FULL)
 	, useHeroChain(true)
+	, lastTaskFailureHadPath(false)
+	, lastTaskFailureStalePlan(false)
 	, memory(std::make_unique<AIMemory>())
 {
 
@@ -68,6 +101,14 @@ bool canUseOpenMap(const std::shared_ptr<CCallback>& cb, const PlayerColor playe
 	return !hasHumanInTeam;
 }
 
+std::vector<HitMapInfo> getTownThreatsForDefenderReservation(const CGTownInstance * town, const Nullkiller * aiNk)
+{
+	std::vector<HitMapInfo> threats = aiNk->dangerHitMap->getTownThreats(town);
+	threats.push_back(aiNk->dangerHitMap->getObjectThreat(town).fastestDanger);
+
+	return threats;
+}
+
 void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * aiGwInput)
 {
 	cc = cbInput;
@@ -78,8 +119,11 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 
 	PathfinderOptions pathfinderOptions(*cc);
 	pathfinderOptions.useTeleportTwoWay = true;
-	pathfinderOptions.useTeleportOneWay = settings->isOneWayMonolithUsageAllowed();
-	pathfinderOptions.useTeleportOneWayRandom = settings->isOneWayMonolithUsageAllowed();
+	pathfinderOptions.useTeleportOneWay = false;
+	pathfinderOptions.useTeleportOneWayRandom = false;
+	pathfinderOptions.useCastleGate = true;
+	// only a protected hero chooses the whirlpool exit, an unprotected one is routed onto the whirlpool and continues from where he lands
+	pathfinderOptions.useTeleportWhirlpool = true;
 
 	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions);
 
@@ -164,6 +208,20 @@ void TaskPlan::mergeAndFilter(const TSubgoal & task)
 	tasks.emplace_back(task);
 }
 
+TaskFailureAction chooseTaskFailureAction(bool hasAnySuccess, bool hasRemainingTasks, bool canReplan)
+{
+	if(hasAnySuccess)
+		return TaskFailureAction::REPLAN;
+
+	if(hasRemainingTasks)
+		return TaskFailureAction::TRY_NEXT_TASK;
+
+	if(canReplan)
+		return TaskFailureAction::REPLAN;
+
+	return TaskFailureAction::STOP_TURN;
+}
+
 Goals::TTask Nullkiller::choseBestTask(Goals::TGoalVec & tasks) const
 {
 	if(tasks.empty())
@@ -185,25 +243,52 @@ Goals::TTask Nullkiller::choseBestTask(Goals::TGoalVec & tasks) const
 	return taskptr(*bestTask);
 }
 
-Goals::TTaskVec Nullkiller::buildPlanAndFilter(TGoalVec & tasks, int priorityTier) const
+Nullkiller::EvaluationContextMap Nullkiller::buildEvaluationContexts(const TGoalVec & tasks) const
+{
+	std::vector<std::optional<EvaluationContext>> contexts(tasks.size());
+
+	tbb::parallel_for(
+		tbb::blocked_range<size_t>(0, tasks.size(), 128),
+		[this, &tasks, &contexts](const tbb::blocked_range<size_t> & r)
+		{
+			const auto evaluator = priorityEvaluators->acquire();
+			for(size_t i = r.begin(); i != r.end(); ++i)
+				contexts[i].emplace(evaluator->buildEvaluationContext(tasks[i]));
+		}
+	);
+
+	EvaluationContextMap result;
+	for(size_t i = 0; i != tasks.size(); ++i)
+		result.try_emplace(tasks[i].get(), std::move(contexts[i].value()));
+
+	return result;
+}
+
+Goals::TTaskVec Nullkiller::buildPlanAndFilter(
+	TGoalVec & tasks,
+	const EvaluationContextMap & evaluationContexts,
+	int priorityTier) const
 {
 	TaskPlan taskPlan;
 
 	tbb::parallel_for(
-		tbb::blocked_range<size_t>(0, tasks.size()),
-		[this, &tasks, priorityTier](const tbb::blocked_range<size_t> & r)
+		tbb::blocked_range<size_t>(0, tasks.size(), 128),
+		[this, &tasks, &evaluationContexts, priorityTier](const tbb::blocked_range<size_t> & r)
 		{
 			const auto evaluator = this->priorityEvaluators->acquire();
 			for(size_t i = r.begin(); i != r.end(); i++)
 			{
 				const auto & task = tasks[i];
 				if(task->asTask()->priority <= 0 || priorityTier != PriorityEvaluator::PriorityTier::BUILDINGS)
-					task->asTask()->priority = evaluator->evaluate(task, priorityTier);
+					task->asTask()->priority = evaluator->evaluate(
+						task,
+						priorityTier,
+						evaluationContexts.at(task.get()));
 			}
 		}
 	);
 
-	boost::range::sort(
+	std::ranges::sort(
 		tasks,
 		[](const TSubgoal & g1, const TSubgoal & g2) -> bool
 		{
@@ -237,6 +322,9 @@ void Nullkiller::resetState()
 	lockedResources = TResources();
 	scanDepth = ScanDepth::MAIN_FULL;
 	lockedHeroes.clear();
+	failedHeroPaths.clear();
+	idleInteractions.clear();
+	resetTaskExecutionContext();
 	dangerHitMap->resetHitmap();
 	useHeroChain = true;
 	objectClusterizer->reset();
@@ -263,14 +351,16 @@ void Nullkiller::updateState()
 	makingTurnInterruption.interruptionPoint();
 	std::unique_lock lockGuard(aiStateMutex);
 
-	activeHero = nullptr;
-	setTargetObject(-1);
+	resetTaskExecutionContext();
 	decomposer->reset();
 
 	buildAnalyzer->update();
 	methodToElapsedMs.emplace("buildAnalyzer->update", timeElapsed(startMethod));
 
-	if(!pathfinderInvalidated && dangerHitMap->isHitMapUpToDate() && dangerHitMap->isTileOwnersUpToDate())
+	// only hero recruitment reads tile owners, and calculating them is a pathfinding run from every known town
+	const bool tileOwnersNeeded = std::ranges::any_of(cc->getTownsInfo(), [this](const CGTownInstance * town){ return heroManager->canRecruitHero(town); });
+
+	if(!pathfinderInvalidated && dangerHitMap->isHitMapUpToDate() && (!tileOwnersNeeded || dangerHitMap->isTileOwnersUpToDate()))
 		logAi->trace("Skipping full state regeneration - up to date");
 	else
 	{
@@ -281,7 +371,8 @@ void Nullkiller::updateState()
 		dangerHitMap->updateHitMap();
 		methodToElapsedMs.emplace("dangerHitMap->updateHitMap()", timeElapsed(startMethod));
 		startMethod = std::chrono::high_resolution_clock::now();
-		dangerHitMap->calculateTileOwners();
+		if(tileOwnersNeeded)
+			dangerHitMap->calculateTileOwners();
 		methodToElapsedMs.emplace("dangerHitMap->calculateTileOwners()", timeElapsed(startMethod));
 
 		startMethod = std::chrono::high_resolution_clock::now();
@@ -346,29 +437,173 @@ void Nullkiller::updateState()
 	}
 }
 
+const CGHeroInstance * Nullkiller::findRequiredTownDefender(const CGTownInstance * town) const
+{
+	const auto threats = getTownThreatsForDefenderReservation(town, this);
+	const auto safeAttackRatio = settings->getSafeAttackRatio();
+	const CGHeroInstance * result = nullptr;
+	int bestCoveredThreats = 0;
+	uint64_t bestStrength = 0;
+
+	const auto evaluateHero = [&](const CGHeroInstance * hero)
+	{
+		if(!hero || hero->getOwner() != playerID)
+			return;
+
+		const int coveredThreats = Goals::countTownThreatsCoveredByDefender(*town, *hero, threats, safeAttackRatio);
+		const bool reserveDefender = Goals::shouldReserveTownDefender(*town, *hero, threats, safeAttackRatio);
+		const uint64_t strength = hero->estimateHeroCombatValue();
+
+		if(!reserveDefender)
+			return;
+
+		if(coveredThreats > bestCoveredThreats || (coveredThreats == bestCoveredThreats && strength > bestStrength))
+		{
+			result = hero;
+			bestCoveredThreats = coveredThreats;
+			bestStrength = strength;
+		}
+	};
+
+	evaluateHero(town->getGarrisonHero());
+	evaluateHero(town->getVisitingHero());
+
+	return result;
+}
+
+void Nullkiller::reserveRequiredTownDefenders()
+{
+	// Only urgent town threats reserve heroes here. Safe garrison heroes must
+	// stay available for extraction, otherwise large town armies become idle.
+	for(const auto * town : cc->getTownsInfo())
+	{
+		const auto * defender = findRequiredTownDefender(town);
+
+		if(!defender || getHeroLockedReason(defender) != HeroLockedReason::NOT_LOCKED)
+			continue;
+
+		logAi->debug("Reserving %s as defender of %s", defender->getNameTextID(), town->getNameTextID());
+		lockHero(defender, HeroLockedReason::DEFENCE);
+	}
+}
+
 bool Nullkiller::isHeroLocked(const CGHeroInstance * hero) const
 {
 	return getHeroLockedReason(hero) != HeroLockedReason::NOT_LOCKED;
 }
 
-bool Nullkiller::arePathHeroesLocked(const AIPath & path) const
+void Nullkiller::lockHero(const CGHeroInstance * hero, HeroLockedReason lockReason)
+{
+	if(!hero)
+		return;
+
+	// Hero locks record one current reason for this turn. They are not nested;
+	// assigning another reason replaces the previous state.
+	logAi->debug(
+		"Setting lock reason for hero %s to %s (was %s).",
+        hero->getNameTextID(),
+		heroLockReasonName(lockReason),
+		heroLockReasonName(getHeroLockedReason(hero)));
+	lockedHeroes[hero] = lockReason;
+}
+
+void Nullkiller::unlockHero(const CGHeroInstance * hero)
+{
+	if(!hero)
+		return;
+
+	logAi->debug(
+		"Clearing lock for hero %s (was %s).",
+        hero->getNameTextID(),
+		heroLockReasonName(getHeroLockedReason(hero)));
+
+	lockedHeroes.erase(hero);
+}
+
+bool defenderMakesTownStableAfterTurnEnd(const CGTownInstance * town, const CGHeroInstance * defender, const Nullkiller * aiNk)
+{
+	const auto threats = getTownThreatsForDefenderReservation(town, aiNk);
+	const auto defence = Goals::estimateTownDefence(*town, defender);
+	const auto safeAttackRatio = aiNk->settings->getSafeAttackRatio();
+
+	for(const auto & threat : threats)
+	{
+		if(threat.danger == 0 || threat.turn > 1)
+			continue;
+
+		if(!Goals::isTownDefenceSufficient(defence, threat, safeAttackRatio))
+			return false;
+	}
+
+	return true;
+}
+
+bool Nullkiller::canReleaseDefenderForTownCapture(const CGHeroInstance * hero, const CGObjectInstance * target, const AIPath & path) const
+{
+	if(!hero || !target || path.targetHero != hero)
+		return false;
+
+	if(getHeroLockedReason(hero) != HeroLockedReason::DEFENCE)
+		return false;
+
+	if(path.exchangeCount != 1 || path.turn() > 1 || path.getFirstBlockedAction())
+		return false;
+
+	const auto * defendedTown = hero->getVisitedTown();
+	if(!defendedTown || defendedTown->getOwner() != playerID)
+		return false;
+
+	if(defendedTown->getGarrisonHero() != hero && defendedTown->getVisitingHero() != hero)
+		return false;
+
+	const auto relation = cc->getPlayerRelations(target->tempOwner, playerID);
+	const auto defenderMakesHomeStable = defenderMakesTownStableAfterTurnEnd(defendedTown, hero, this);
+	const auto remainingTownReinforcement = armyManager->howManyReinforcementsCanBuy(defendedTown->getUpperArmy(), defendedTown);
+	const auto calendar = cc->getCalendar();
+
+	return Goals::isDefenderReleaseAllowedForTownCapture(
+		*hero,
+		*target,
+		relation == PlayerRelations::ENEMIES,
+		defenderMakesHomeStable,
+		remainingTownReinforcement,
+		calendar.getDayOfWeek(),
+		calendar.getDaysInWeek());
+}
+
+bool Nullkiller::arePathHeroesLocked(const AIPath & path, const CGHeroInstance * releasedDefender) const
 {
 	if(getHeroLockedReason(path.targetHero) == HeroLockedReason::STARTUP)
 	{
 #if NK2AI_TRACE_LEVEL >= 1
-		logAi->trace("Hero %s is locked by STARTUP. Discarding %s", path.targetHero->getObjectName(), path.toString());
+		logAi->trace("Hero %s is locked by STARTUP. Discarding %s", path.targetHero->getNameTextID(), path.toString());
 #endif
 		return true;
 	}
 
 	for(const auto & node : path.nodes)
 	{
+		if(isPathKnownToFail(node))
+		{
+#if NK2AI_TRACE_LEVEL >= 1
+			logAi->trace(
+				"Hero %s already failed to reach %s this turn. Discarding %s",
+				node.targetHero->getNameTextID(),
+				node.coord.toString(),
+				path.toString());
+#endif
+			return true;
+		}
+
 		auto lockReason = getHeroLockedReason(node.targetHero);
 
 		if(lockReason != HeroLockedReason::NOT_LOCKED)
 		{
+			if(releasedDefender && node.targetHero == releasedDefender && lockReason == HeroLockedReason::DEFENCE)
+				continue;
+
 #if NK2AI_TRACE_LEVEL >= 1
-			logAi->trace("Hero %s is locked by %d. Discarding %s", path.targetHero->getObjectName(), (int)lockReason,  path.toString());
+			logAi->trace("Hero %s is locked by %d. Discarding %s", path.targetHero->getNameTextID(), (int)lockReason,  path.toString());
 #endif
 			return true;
 		}
@@ -385,41 +620,44 @@ HeroLockedReason Nullkiller::getHeroLockedReason(const CGHeroInstance * hero) co
 
 void Nullkiller::makeTurn()
 {
-	std::lock_guard<std::mutex> sharedStorageLock(AISharedStorage::locker);
 	pathfinderTurnStorageMisses.store(0);
 	const int MAX_DEPTH = 10;
 	resetState();
 	Goals::TGoalVec tasks;
 	tracePlayerStatus(true);
+	bool resourcesTradedThisTurn = false;
 
 	for(int pass = 1; pass <= settings->getMaxPass() && cc->getPlayerStatus(playerID) == EPlayerStatus::INGAME; pass++)
 	{
 		if (pathfinderTurnStorageMisses.load() != 0)
 		{
-			logAi->warn("Nullkiller::makeTurn AINodeStorage had %d nodeAllocationFailures in previous pass", pathfinderTurnStorageMisses.load());
+			logAi->trace("Nullkiller::makeTurn AINodeStorage had %d nodeAllocationFailures in previous pass", pathfinderTurnStorageMisses.load());
 			pathfinderTurnStorageMisses.store(0);
 		}
 
 		if (!updateStateAndExecutePriorityPass(tasks, pass))
 			return;
 
+		reserveRequiredTownDefenders();
+
 		tasks.clear();
 		decompose(tasks, sptr(CaptureObjectsBehavior()), 1);
 		decompose(tasks, sptr(ClusterBehavior()), MAX_DEPTH);
 		decompose(tasks, sptr(DefenceBehavior()), MAX_DEPTH);
+		decompose(tasks, sptr(EscapeBehavior()), 1);
 		decompose(tasks, sptr(GatherArmyBehavior()), MAX_DEPTH);
 		// decompose(tasks, sptr(StayAtTownBehavior()), MAX_DEPTH);
 
-		if(!isOpenMap())
-			decompose(tasks, sptr(ExplorationBehavior()), MAX_DEPTH);
+		decompose(tasks, sptr(ExplorationBehavior()), MAX_DEPTH);
 
+		const auto evaluationContexts = buildEvaluationContexts(tasks);
 		TTaskVec selectedTasks;
 		int prioOfTask = 0;
 		for(int prio = PriorityEvaluator::PriorityTier::INSTAKILL; prio <= PriorityEvaluator::PriorityTier::MAX_PRIORITY_TIER; ++prio)
 		{
 			prioOfTask = prio;
-			selectedTasks = buildPlanAndFilter(tasks, prio);
-			if (!selectedTasks.empty() || settings->isUseFuzzy())
+			selectedTasks = buildPlanAndFilter(tasks, evaluationContexts, prio);
+			if (!selectedTasks.empty())
 			{
 				// Activate for deep debugging, otherwise too noisy even for trace level 2
 // #if NK2AI_TRACE_LEVEL >= 2
@@ -436,25 +674,46 @@ void Nullkiller::makeTurn()
 			}
 		}
 
-		boost::range::sort(selectedTasks, [](const TTask& a, const TTask& b)
+		std::ranges::sort(selectedTasks, [](const TTask& a, const TTask& b)
 		{
 			return a->priority > b->priority;
 		});
 
+		bool hasAnySuccess = false;
 		if(selectedTasks.empty())
 		{
-			selectedTasks.push_back(taskptr(Goals::Invalid()));
+			if(hasUnlockedHeroWithMovement() && scanDepth != ScanDepth::ALL_FULL)
+			{
+				logAi->info(
+					"Pass %d: No worthwhile tasks found while unlocked heroes can still move. Increasing to ScanDepth::ALL_FULL",
+					pass);
+				scanDepth = ScanDepth::ALL_FULL;
+				useHeroChain = false;
+				hasAnySuccess = true;
+			}
+			else
+			{
+				logAi->debug("Pass %d: No worthwhile tasks found.", pass);
+			}
 		}
 
-		bool hasAnySuccess = false;
-		for(const auto& selectedTask : selectedTasks)
+		for(size_t selectedTaskIndex = 0; selectedTaskIndex < selectedTasks.size(); ++selectedTaskIndex)
 		{
+			const auto & selectedTask = selectedTasks[selectedTaskIndex];
+
 			if(cc->getPlayerStatus(playerID) != EPlayerStatus::INGAME)
 				return;
 
 			if(!areAffectedObjectsPresent(selectedTask))
 			{
 				logAi->debug("Affected object not found. Canceling task.");
+				continue;
+			}
+
+			// an earlier task of this pass may have used up the last free wandering hero slot
+			if(const auto * hero = findHeroUnableToLeaveGarrison(selectedTask))
+			{
+				logAi->debug("Hero %s can no longer leave garrison. Canceling task.", hero->getNameTextID());
 				continue;
 			}
 
@@ -478,18 +737,12 @@ void Nullkiller::makeTurn()
 			// 		selectedTask->priority);
 			// }
 
-			if((settings->isUseFuzzy() && selectedTask->priority < MIN_PRIORITY) || (!settings->isUseFuzzy() && selectedTask->priority <= 0))
+			if(selectedTask->priority <= 0)
 			{
-				auto heroes = cc->getHeroesInfo();
-				const auto hasMp = vstd::contains_if(heroes, [](const CGHeroInstance * h) -> bool
-					{
-						return h->movementPointsRemaining() > 100;
-					});
-
-				if(hasMp && scanDepth != ScanDepth::ALL_FULL)
+				if(hasUnlockedHeroWithMovement() && scanDepth != ScanDepth::ALL_FULL)
 				{
 					logAi->info(
-						"Pass %d: Heroes can still move but goal %s has too low priority %f. Increasing to ScanDepth::ALL_FULL",
+						"Pass %d: Unlocked heroes can still move but goal %s has too low priority %f. Increasing to ScanDepth::ALL_FULL",
 						pass,
 						taskDescription,
 						selectedTask->priority);
@@ -514,18 +767,44 @@ void Nullkiller::makeTurn()
 			{
 				if(!executeTask(selectedTask))
 				{
-					if(hasAnySuccess)
+					if(!lastTaskFailureHadPath && !lastTaskFailureStalePlan)
+						lockTaskHeroes(selectedTask, HeroLockedReason::HERO_CHAIN);
+
+					const bool hasRemainingTasks = selectedTaskIndex + 1 < selectedTasks.size();
+					const auto failureAction = chooseTaskFailureAction(hasAnySuccess, hasRemainingTasks, hasUnlockedHeroWithMovement());
+
+					if(failureAction == TaskFailureAction::TRY_NEXT_TASK)
+					{
+						logAi->warn("Task failed to execute. Trying the next available task.");
+						continue;
+					}
+
+					if(failureAction == TaskFailureAction::REPLAN)
+					{
+						logAi->warn("Task failed to execute. Replanning.");
+						hasAnySuccess = true;
 						break;
+					}
+
 					return;
 				}
 				hasAnySuccess = true;
 			}
 		}
 
-		hasAnySuccess |= ResourceTrader::trade(*buildAnalyzer, *cc, getFreeResources());
+		if(!resourcesTradedThisTurn)
+		{
+			resourcesTradedThisTurn = ResourceTrader::trade(*buildAnalyzer, *cc, getFreeResources());
+			hasAnySuccess |= resourcesTradedThisTurn;
+		}
+
 		if(!hasAnySuccess)
 		{
-			logAi->trace("Nothing was done this turn pass. Ending turn.");
+			if(hasUnlockedHeroWithMovement())
+				logAi->debug("Pass %d: No worthwhile task was found at full scan depth. AI turn is complete.", pass);
+			else
+				logAi->debug("Pass %d: No unlocked mobile hero remains. AI turn is complete.", pass);
+
 			tracePlayerStatus(false);
 			return;
 		}
@@ -567,8 +846,8 @@ bool Nullkiller::updateStateAndExecutePriorityPass(Goals::TGoalVec & tempResults
 			}
 			else if(!executeTask(bestPrioPassTask))
 			{
-				logAi->warn("Task failed to execute");
-				return false;
+				logAi->warn("Task failed to execute during priority pass. Continuing with regular turn planning.");
+				break;
 			}
 
 			updateState();
@@ -592,7 +871,7 @@ bool Nullkiller::areAffectedObjectsPresent(const Goals::TTask & task) const
 
 	for(auto oid : affectedObjs)
 	{
-		if(!cc->getObj(oid, false))
+		if(!cc->tryGetObj(oid))
 			return false;
 	}
 
@@ -610,13 +889,175 @@ HeroRole Nullkiller::getTaskRole(const Goals::TTask & task) const
 	return heroRole;
 }
 
-bool Nullkiller::executeTask(const Goals::TTask & task) const
+std::vector<const CGHeroInstance *> Nullkiller::getTaskHeroes(const Goals::TTask & task) const
+{
+	std::vector<const CGHeroInstance *> heroes;
+
+	if(const auto * hero = task->getHero())
+		heroes.push_back(hero);
+
+	for(const auto objectId : task->getAffectedObjects())
+	{
+		if(const auto * hero = cc->getHero(objectId))
+			heroes.push_back(hero);
+	}
+
+	vstd::removeDuplicates(heroes);
+
+	return heroes;
+}
+
+void Nullkiller::lockTaskHeroes(const Goals::TTask & task, HeroLockedReason lockReason)
+{
+	for(const auto * hero : getTaskHeroes(task))
+	{
+		if(hero->getOwner() == playerID)
+			lockHero(hero, lockReason);
+	}
+}
+
+bool Nullkiller::hasUnlockedHeroWithMovement() const
+{
+	return vstd::contains_if(
+		cc->getHeroesInfo(),
+		[this](const CGHeroInstance * hero) -> bool
+		{
+			return !hero->isGarrisoned()
+				&& !isHeroLocked(hero)
+				&& hero->movementPointsRemaining() > 100;
+		});
+}
+
+void Nullkiller::resetTaskExecutionContext()
+{
+	activePathHero = nullptr;
+	activePathHeroID = ObjectInstanceID::NONE;
+	activePathDestination = int3(-1);
+	setActive(nullptr, int3(-1));
+	setTargetObject(-1);
+	lastTaskFailureHadPath = false;
+	lastTaskFailureStalePlan = false;
+}
+
+bool Nullkiller::rememberActivePathFailure()
+{
+	if(!activePathHeroID.hasValue() || !activePathDestination.isValid())
+		return false;
+
+	const auto alreadyRemembered = vstd::contains_if(
+		failedHeroPaths,
+		[this](const FailedHeroPath & failedPath)
+		{
+			return failedPath.hero == activePathHeroID && failedPath.destination == activePathDestination;
+		});
+
+	if(!alreadyRemembered)
+		failedHeroPaths.push_back({ activePathHeroID, activePathDestination });
+
+	const size_t heroFailureCount = std::count_if(
+		failedHeroPaths.begin(),
+		failedHeroPaths.end(),
+		[this](const FailedHeroPath & failedPath)
+		{
+			return failedPath.hero == activePathHeroID;
+		});
+
+	if(heroFailureCount >= MAX_FAILED_PATHS_PER_HERO)
+	{
+		lockHero(activePathHero, HeroLockedReason::HERO_CHAIN);
+		logAi->warn(
+			"Hero %d failed %zu different paths. Excluding it from further tasks this turn.",
+			activePathHeroID.getNum(),
+			heroFailureCount);
+	}
+
+	logAi->debug(
+		"Rejecting failed path for hero %d to %s for the rest of this turn.",
+		activePathHeroID.getNum(),
+		activePathDestination.toString());
+	return true;
+}
+
+bool Nullkiller::repeatsIdleInteraction(const CGHeroInstance * hero, const int3 & tile)
+{
+	const FailedHeroPath interaction{ hero->id, tile };
+	const auto sameInteraction = [&interaction](const FailedHeroPath & other)
+	{
+		return other.hero == interaction.hero && other.destination == interaction.destination;
+	};
+
+	if(vstd::contains_if(idleInteractions, sameInteraction))
+		return true;
+
+	idleInteractions.push_back(interaction);
+	return false;
+}
+
+bool Nullkiller::canSwapGarrisonHero(const CGTownInstance * town) const
+{
+	// without a visiting hero to take its place, the garrison hero becomes one more wandering hero
+	return town->getVisitingHero() || cc->getHeroCount(playerID, false) < cc->getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP);
+}
+
+const CGHeroInstance * Nullkiller::findHeroUnableToLeaveGarrison(const Goals::TTask & task) const
+{
+	const auto cannotLeave = [this](const CGHeroInstance * hero)
+	{
+		return hero && hero->isGarrisoned() && hero->getVisitedTown() && !canSwapGarrisonHero(hero->getVisitedTown());
+	};
+
+	if(cannotLeave(task->getHero()))
+		return task->getHero();
+
+	const auto * composition = dynamic_cast<const Composition *>(task.get());
+
+	if(!composition)
+		return nullptr;
+
+	for(const auto & goal : composition->decompose(this))
+	{
+		if(!goal->isElementar())
+			continue;
+
+		if(const auto * hero = taskptr(*goal)->getHero(); cannotLeave(hero))
+			return hero;
+
+		// a swap with no hero to put into the garrison moves the current garrison hero out
+		if(const auto * swap = dynamic_cast<const ExchangeSwapTownHeroes *>(goal.get()); swap && !swap->getGarrisonHero() && cannotLeave(swap->getTargetTown()->getGarrisonHero()))
+			return swap->getTargetTown()->getGarrisonHero();
+	}
+
+	return nullptr;
+}
+
+bool Nullkiller::isPathKnownToFail(const AIPathNodeInfo & node) const
+{
+	return node.targetHero && isDestinationKnownToFail(node.targetHero->id, node.coord);
+}
+
+bool Nullkiller::isDestinationKnownToFail(const ObjectInstanceID & hero, const int3 & tile) const
+{
+	return vstd::contains_if(
+		failedHeroPaths,
+		[&hero, &tile](const FailedHeroPath & failedPath)
+		{
+			return failedPath.hero == hero && failedPath.destination == tile;
+		});
+}
+
+bool Nullkiller::executeTask(const Goals::TTask & task)
 {
 	auto start = std::chrono::high_resolution_clock::now();
 	std::string taskDescr = task->toString();
+	resetTaskExecutionContext();
+
+	// previous task may have opened a question, e.g. building that levels up visiting hero,
+	// and server rejects any action until it is answered
+	aiGw->waitTillFree();
 
 	makingTurnInterruption.interruptionPoint();
 	logAi->debug("Trying to realize %s (value %2.3f)", taskDescr, task->priority);
+	const int sentRequestsBefore = aiGw->sentRequestsCount;
 
 	try
 	{
@@ -627,10 +1068,35 @@ bool Nullkiller::executeTask(const Goals::TTask & task) const
 	{
 		logAi->trace("Task %s completed in %lld", taskDescr, timeElapsed(start));
 	}
+	catch(stalePlanException & e)
+	{
+		// the task is planned again with fresh paths, so neither its destination nor its heroes are excluded for the turn
+		lastTaskFailureStalePlan = true;
+		invalidatePathfinderData();
+		logAi->warn("Task %s was planned before an earlier task changed the map: %s", taskDescr, e.what());
+		return false;
+	}
+	catch(unreachableTargetException & e)
+	{
+		lastTaskFailureHadPath = rememberActivePathFailure();
+		invalidatePathfinderData();
+		logAi->warn("Task %s can not reach its target: %s", taskDescr, e.what());
+		return false;
+	}
 	catch(cannotFulfillGoalException & e)
 	{
-		logAi->error("Failed to realize subgoal of type %s, I will stop.", taskDescr);
+		lastTaskFailureHadPath = rememberActivePathFailure();
+		invalidatePathfinderData();
+		logAi->error("Failed to realize subgoal of type %s.", taskDescr);
 		logAi->error("The error message was: %s", e.what());
+		return false;
+	}
+
+	// game state is unchanged, so the same task would be selected again on every following pass
+	if(activePathHeroID.hasValue() && aiGw->sentRequestsCount == sentRequestsBefore)
+	{
+		logAi->warn("Task %s sent no requests to the server. Treating it as failed.", taskDescr);
+		lastTaskFailureHadPath = rememberActivePathFailure();
 		return false;
 	}
 
@@ -640,7 +1106,7 @@ bool Nullkiller::executeTask(const Goals::TTask & task) const
 TResources Nullkiller::getFreeResources() const
 {
 	auto freeRes = cc->getResourceAmount() - lockedResources;
-	freeRes.positive();
+	freeRes.removeNegative();
 	return freeRes;
 }
 
@@ -666,7 +1132,7 @@ void Nullkiller::tracePlayerStatus(bool beginning) const
 	int totalTownsLevel = 0;
 	for (const auto *heroInfo : cc->getHeroesInfo())
 	{
-		totalHeroesStrength += heroInfo->getTotalStrength();
+		totalHeroesStrength += heroInfo->estimateHeroCombatValue();
 	}
 	for (const auto *townInfo : cc->getTownsInfo())
 	{
@@ -678,14 +1144,11 @@ void Nullkiller::tracePlayerStatus(bool beginning) const
 #endif
 }
 
-std::map<const CGHeroInstance *, HeroRole> Nullkiller::getHeroesForPathfinding() const
+HeroMap<HeroRole> Nullkiller::getHeroesForPathfinding() const
 {
-	std::map<const CGHeroInstance *, HeroRole> activeHeroes;
+	HeroMap<HeroRole> activeHeroes;
 	for(auto hero : cc->getHeroesInfo())
 	{
-		if(getHeroLockedReason(hero) == HeroLockedReason::DEFENCE)
-			continue;
-
 		activeHeroes[hero] = heroManager->getHeroRoleOrDefaultInefficient(hero);
 	}
 	return activeHeroes;

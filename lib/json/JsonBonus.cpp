@@ -18,12 +18,14 @@
 #include "../bonuses/Limiters.h"
 #include "../bonuses/Propagators.h"
 #include "../bonuses/Updaters.h"
+#include "../bonuses/BonusMigration.h"
 #include "../bonuses/BonusParameters.h"
-#include "../CBonusTypeHandler.h"
 #include "../constants/StringConstants.h"
+#include "../modding/IdentifierResolver.h"
 #include "../modding/IdentifierStorage.h"
+#include "../modding/LibraryLoadContext.h"
+#include "../scripting/ScriptService.h"
 
-VCMI_LIB_USING_NAMESPACE
 
 template <typename T>
 const T parseByMap(const std::map<std::string, T> & map, const JsonNode * val, const std::string & err)
@@ -55,7 +57,7 @@ const T parseByMapN(const std::map<std::string, T> & map, const JsonNode * val, 
 		return parseByMap<T>(map, val, err);
 }
 
-static void loadBonusSubtype(BonusSubtypeID & subtype, BonusType type, const JsonNode & node)
+static void loadBonusSubtype(BonusSubtypeID & subtype, BonusType type, const std::string & typeName, const JsonNode & node, IIdentifierResolver & resolver)
 {
 	if (node.isNull())
 	{
@@ -77,136 +79,26 @@ static void loadBonusSubtype(BonusSubtypeID & subtype, BonusType type, const Jso
 		return;
 	}
 
-	switch (type)
+	const auto entityType = bonusSubtypeEntityType(type);
+
+	if(entityType == EntityTypeEnum::NONE)
 	{
-		case BonusType::MAGIC_SCHOOL_SKILL:
-		case BonusType::SPELL_DAMAGE:
-		case BonusType::SPELLS_OF_SCHOOL:
-		case BonusType::SPELL_DAMAGE_REDUCTION:
-		case BonusType::SPELL_SCHOOL_IMMUNITY:
-		case BonusType::NEGATIVE_EFFECTS_IMMUNITY:
-		{
-			LIBRARY->identifiers()->requestIdentifier( "spellSchool", node, [&subtype](int32_t identifier)
-			{
-				subtype = SpellSchool(identifier);
-			});
-			break;
-		}
-		case BonusType::HATES_TRAIT:
-		{
-			LIBRARY->identifiers()->requestIdentifier( "bonus", node, [&subtype](int32_t identifier)
-			{
-				subtype = BonusType(identifier);
-			});
-			break;
-		}
-		case BonusType::NO_TERRAIN_PENALTY:
-		{
-			LIBRARY->identifiers()->requestIdentifier( "terrain", node, [&subtype](int32_t identifier)
-			{
-				subtype = TerrainId(identifier);
-			});
-			break;
-		}
-		case BonusType::PRIMARY_SKILL:
-		{
-			LIBRARY->identifiers()->requestIdentifier( "primarySkill", node, [&subtype](int32_t identifier)
-			{
-				subtype = PrimarySkill(identifier);
-			});
-			break;
-		}
-		case BonusType::IMPROVED_NECROMANCY:
-		case BonusType::HERO_GRANTS_ATTACKS:
-		case BonusType::BONUS_DAMAGE_CHANCE:
-		case BonusType::BONUS_DAMAGE_PERCENTAGE:
-		case BonusType::SPECIAL_UPGRADE:
-		case BonusType::HATE:
-		case BonusType::SUMMON_GUARDIANS:
-		case BonusType::MANUAL_CONTROL:
-		case BonusType::SKELETON_TRANSFORMER_TARGET:
-		case BonusType::DEITYOFFIRE:
-		{
-			LIBRARY->identifiers()->requestIdentifier( "creature", node, [&subtype](int32_t identifier)
-			{
-				subtype = CreatureID(identifier);
-			});
-			break;
-		}
-		case BonusType::SPELL_IMMUNITY:
-		case BonusType::SPELL_DURATION:
-		case BonusType::SPECIAL_ADD_VALUE_ENCHANT:
-		case BonusType::SPECIAL_FIXED_VALUE_ENCHANT:
-		case BonusType::SPECIAL_PECULIAR_ENCHANT:
-		case BonusType::SPECIAL_SPELL_LEV:
-		case BonusType::SPECIFIC_SPELL_DAMAGE:
-		case BonusType::SPECIFIC_SPELL_RANGE:
-		case BonusType::SPELL:
-		case BonusType::OPENING_BATTLE_SPELL:
-		case BonusType::SPELL_LIKE_ATTACK:
-		case BonusType::CATAPULT:
-		case BonusType::CATAPULT_EXTRA_SHOTS:
-		case BonusType::HEALER:
-		case BonusType::SPELLCASTER:
-		case BonusType::ENCHANTER:
-		case BonusType::SPELL_AFTER_ATTACK:
-		case BonusType::SPELL_BEFORE_ATTACK:
-		case BonusType::SPECIFIC_SPELL_POWER:
-		case BonusType::ENCHANTED:
-		case BonusType::MORE_DAMAGE_FROM_SPELL:
-		case BonusType::ADJACENT_SPELLCASTER:
-		case BonusType::NOT_ACTIVE:
-		{
-			LIBRARY->identifiers()->requestIdentifier( "spell", node, [&subtype](int32_t identifier)
-			{
-				subtype = SpellID(identifier);
-			});
-			break;
-		}
-		case BonusType::GENERATE_RESOURCE:
-		case BonusType::RESOURCES_CONSTANT_BOOST:
-		case BonusType::RESOURCES_TOWN_MULTIPLYING_BOOST:
-		{
-			LIBRARY->identifiers()->requestIdentifier( "resource", node, [&subtype](int32_t identifier)
-			{
-				subtype = GameResID(identifier);
-			});
-			break;
-		}
-		case BonusType::MOVEMENT:
-		case BonusType::WATER_WALKING:
-		case BonusType::FLYING_MOVEMENT:
-		case BonusType::NEGATE_ALL_NATURAL_IMMUNITIES:
-		case BonusType::CREATURE_DAMAGE:
-		case BonusType::FLYING:
-		case BonusType::FIRST_STRIKE:
-		case BonusType::GENERAL_DAMAGE_REDUCTION:
-		case BonusType::PERCENTAGE_DAMAGE_BOOST:
-		case BonusType::SOUL_STEAL:
-		case BonusType::TRANSMUTATION:
-		case BonusType::DESTRUCTION:
-		case BonusType::DEATH_STARE:
-		case BonusType::REBIRTH:
-		case BonusType::VISIONS:
-		case BonusType::SPELLS_OF_LEVEL: // spell level
-		case BonusType::CREATURE_GROWTH: // creature level
-		case BonusType::ON_COMBAT_EVENT:
-		{
-			LIBRARY->identifiers()->requestIdentifier( "bonusSubtype", node, [&subtype](int32_t identifier)
-			{
-				subtype = BonusCustomSubtype(identifier);
-			});
-			break;
-		}
-		default:
-		{
-			logMod->warn("Bonus type %s does not supports subtypes!", LIBRARY->bth->bonusToString(type));
-			subtype =  BonusSubtypeID();
-		}
+		logMod->warn("Bonus type %s does not support subtypes! (%s)", typeName, node.getModScope());
+		subtype = BonusSubtypeID();
+		return;
 	}
+
+	// deferred, unlike the runtime decodeBonusSubtype: while content loads the identifier this
+	// names may belong to a mod that has not been read yet
+	resolver.requestIdentifier(entityTypeName(entityType), node, [&subtype, entityType](int32_t identifier)
+	{
+		subtype = bonusSubtypeOf(entityType, identifier);
+	});
 }
 
-static TBonusParametersPtr loadBonusAddInfo(BonusType type, const JsonNode & value)
+static std::shared_ptr<Bonus> parseBonusOrNone(const JsonNode & ability, IIdentifierResolver & resolver, LibraryLoadContext * context, const TextIdentifier & descriptionID);
+
+static TBonusParametersPtr loadBonusAddInfo(BonusType type, const std::string & typeName, const JsonNode & value, IIdentifierResolver & resolver, LibraryLoadContext * context)
 {
 	const auto & getFirstValue = [](const JsonNode & jsonNode) -> const JsonNode &
 	{
@@ -227,15 +119,12 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const JsonNode & val
 		case BonusType::IMPROVED_NECROMANCY:
 		case BonusType::SPECIAL_ADD_VALUE_ENCHANT:
 		case BonusType::SPECIAL_FIXED_VALUE_ENCHANT:
-		case BonusType::DESTRUCTION:
 		case BonusType::LIMITED_SHOOTING_RANGE:
-		case BonusType::ACID_BREATH:
 		case BonusType::BIND_EFFECT:
 		case BonusType::SPELLCASTER:
 		case BonusType::FEROCITY:
 		case BonusType::PRIMARY_SKILL:
-		case BonusType::ENCHANTER:
-		case BonusType::SPECIAL_PECULIAR_ENCHANT:
+		case BonusType::SLAYER:
 		case BonusType::SPELL_IMMUNITY:
 		case BonusType::DARKNESS:
 		case BonusType::FULL_MAP_SCOUTING:
@@ -244,14 +133,23 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const JsonNode & val
 			// 1 number
 			var = static_cast<int32_t>(getFirstValue(value).Integer());
 			break;
-		case BonusType::SPECIAL_UPGRADE:
-		case BonusType::TRANSMUTATION:
-			// 1 creature ID
-			LIBRARY->identifiers()->requestIdentifier("creature", getFirstValue(value), [&](si32 identifier) { var = CreatureID(identifier); });
+		case BonusType::ENCHANTER:
+		{
+			BonusParametersEnchanter loadedData;
+			if (value.isStruct())
+			{
+				loadedData.cooldown = static_cast<int32_t>(value["cooldown"].Integer());
+				if (!value["weight"].isNull())
+					loadedData.weight = std::max<int32_t>(0, static_cast<int32_t>(value["weight"].Integer()));
+			}
+			else
+				loadedData.cooldown = static_cast<int32_t>(getFirstValue(value).Integer());
+			var = loadedData;
 			break;
-		case BonusType::DEATH_STARE:
-			// 1 spell ID
-			LIBRARY->identifiers()->requestIdentifier("spell", getFirstValue(value), [&](si32 identifier) { var = SpellID(identifier); });
+		}
+		case BonusType::SPECIAL_UPGRADE:
+			// 1 creature ID
+			resolver.requestIdentifier("creature", getFirstValue(value), [&](si32 identifier) { var = CreatureID(identifier); });
 			break;
 		case BonusType::SPELL_BEFORE_ATTACK:
 		case BonusType::SPELL_AFTER_ATTACK:
@@ -286,7 +184,7 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const JsonNode & val
 					{ 'f', 1 }, { 'l', 6}, {'r', 2}, {'b', 4}
 				};
 				int converted = 0;
-				for (const auto & ch : boost::adaptors::reverse(sequence.String()))
+				for (const auto & ch : std::views::reverse(sequence.String()))
 				{
 					char chLower = std::tolower(ch);
 					if (charToDirection.count(chLower))
@@ -297,11 +195,14 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const JsonNode & val
 			var = loadedData;
 			break;
 		}
+		case BonusType::SPECIAL_PECULIAR_ENCHANT:
 		case BonusType::FORCE_NEUTRAL_ENCOUNTER_STACK_COUNT:
 		{
 			std::vector<int32_t> loadedData;
-			for(const auto & sequence : value.Vector())
-				loadedData.push_back(sequence.Integer());
+			if (value.isVector()) {
+				for(const auto & sequence : value.Vector())
+					loadedData.push_back(sequence.Integer());
+			}
 			var = loadedData;
 			break;
 		}
@@ -316,7 +217,7 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const JsonNode & val
 				bool targetEnemy = effect["targetEnemy"].Bool();
 				if (effect["action"].String() == "bonus")
 				{
-					const auto bonus = JsonUtils::parseBonus(effect["bonus"]);
+					const auto bonus = parseBonusOrNone(effect["bonus"], resolver, context, "");
 					loadedData.effects.push_back(BonusParametersOnCombatEvent::CombatEffectBonus{
 						bonus, targetEnemy
 					});
@@ -324,11 +225,10 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const JsonNode & val
 				if (effect["action"].String() == "spell")
 				{
 					int mastery = effect["mastery"].Integer();
-					const auto bonus = JsonUtils::parseBonus(effect["bonus"]);
 					loadedData.effects.push_back(BonusParametersOnCombatEvent::CombatEffectSpell{
 						SpellID(), mastery, targetEnemy
 					});
-					LIBRARY->identifiers()->requestIdentifier( "spell", effect["spell"], [&loadedData, index](int32_t identifier)
+					resolver.requestIdentifier( "spell", effect["spell"], [&loadedData, index](int32_t identifier)
 					{
 						auto * targetEffect = std::get_if<BonusParametersOnCombatEvent::CombatEffectSpell>(&loadedData.effects[index]);
 						targetEffect->spell = SpellID(identifier);
@@ -337,14 +237,63 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const JsonNode & val
 			}
 			break;
 		}
+		case BonusType::SPELL:
+			// spell can be cast without spellbook
+			var = BonusParameters(value.Bool());
+			break;
+		case BonusType::BATTLE_EVENT_TRIGGER:
+		{
+			// the whole addInfo is the script payload - which script runs is the bonus subtype
+			var = BonusParameters(value);
+			break;
+		}
 		default:
-			logMod->warn("Bonus type %s does not supports addInfo!", LIBRARY->bth->bonusToString(type) );
+			logMod->warn("Bonus type %s does not support addInfo! (%s)", typeName, value.getModScope());
 	}
 
 	return result;
 }
 
-static void loadBonusSourceInstance(BonusSourceID & sourceInstance, BonusSource sourceType, const JsonNode & node)
+/// A battle event script validates the parameters the bonus hands it and registers any translatable text
+/// among them. Both need the script itself, which only resolves once every mod has been loaded -
+/// scripts are a content type of their own and may well load after whoever refers to them.
+/// `context` is null when the bonus is not part of library content
+static void prepareBattleEventParameters(Bonus * b, const JsonNode & scriptNode, IIdentifierResolver & resolver, LibraryLoadContext * context, const TextIdentifier & descriptionID)
+{
+	resolver.requestIdentifier("script", scriptNode, [b, descriptionID, &resolver, context](int32_t identifier)
+	{
+		ScriptID scriptID(identifier);
+
+		const ScriptService & scripts = context ? *context->lib.scriptTypes() : *LIBRARY->scriptTypes();
+		const ScriptTypeDescription & script = scripts.getById(scriptID);
+
+		if (script.kind != ScriptKind::BATTLE_EVENT)
+		{
+			// the bonus stays, but no battle event script will ever be found for it, so it does nothing
+			logMod->error("Bonus '%s' runs script '%s', which is not a battle event script!", descriptionID.get(), script.scriptId);
+			return;
+		}
+
+		// a bonus may pass no parameters at all, while the script requires some. The schema only
+		// applies to an object, so an absent payload is validated as an empty one rather than skipped
+		JsonNode parameters;
+		if (b->parameters)
+			parameters = b->parameters->toCustom<JsonNode>();
+		else
+			parameters.setType(JsonNode::JsonType::DATA_STRUCT);
+
+		if (context)
+			scripts.prepareParameters(scriptID, parameters, *context, descriptionID);
+		else
+			scripts.prepareParameters(scriptID, parameters, resolver);
+
+		// parameters are immutable once stored, so the prepared payload replaces them wholesale
+		b->parameters = std::make_shared<BonusParameters>(parameters);
+	});
+}
+
+
+static void loadBonusSourceInstance(BonusSourceID & sourceInstance, BonusSource sourceType, const JsonNode & node, const JsonNode & secondaryIdNode, IIdentifierResolver & resolver)
 {
 	if (node.isNull())
 	{
@@ -371,7 +320,7 @@ static void loadBonusSourceInstance(BonusSourceID & sourceInstance, BonusSource 
 		case BonusSource::ARTIFACT:
 		case BonusSource::ARTIFACT_INSTANCE:
 		{
-			LIBRARY->identifiers()->requestIdentifier( "artifact", node, [&sourceInstance](int32_t identifier)
+			resolver.requestIdentifier( "artifact", node, [&sourceInstance](int32_t identifier)
 			{
 				sourceInstance = ArtifactID(identifier);
 			});
@@ -379,7 +328,7 @@ static void loadBonusSourceInstance(BonusSourceID & sourceInstance, BonusSource 
 		}
 		case BonusSource::OBJECT_TYPE:
 		{
-			LIBRARY->identifiers()->requestIdentifier( "object", node, [&sourceInstance](int32_t identifier)
+			resolver.requestIdentifier( "object", node, [&sourceInstance](int32_t identifier)
 			{
 				sourceInstance = Obj(identifier);
 			});
@@ -391,7 +340,7 @@ static void loadBonusSourceInstance(BonusSourceID & sourceInstance, BonusSource 
 			break;
 		case BonusSource::CREATURE_ABILITY:
 		{
-			LIBRARY->identifiers()->requestIdentifier( "creature", node, [&sourceInstance](int32_t identifier)
+			resolver.requestIdentifier( "creature", node, [&sourceInstance](int32_t identifier)
 			{
 				sourceInstance = CreatureID(identifier);
 			});
@@ -399,7 +348,7 @@ static void loadBonusSourceInstance(BonusSourceID & sourceInstance, BonusSource 
 		}
 		case BonusSource::TERRAIN_OVERLAY:
 		{
-			LIBRARY->identifiers()->requestIdentifier( "battlefield", node, [&sourceInstance](int32_t identifier)
+			resolver.requestIdentifier( "battlefield", node, [&sourceInstance](int32_t identifier)
 			{
 				sourceInstance = BattleField(identifier);
 			});
@@ -407,9 +356,18 @@ static void loadBonusSourceInstance(BonusSourceID & sourceInstance, BonusSource 
 		}
 		case BonusSource::SPELL_EFFECT:
 		{
-			LIBRARY->identifiers()->requestIdentifier( "spell", node, [&sourceInstance](int32_t identifier)
+			int8_t mastery = MasteryLevel::ANY;
+			if (secondaryIdNode.isString())
 			{
-				sourceInstance = SpellID(identifier);
+				mastery = MasteryLevel::decode(secondaryIdNode.String());
+			}
+			else if (secondaryIdNode.isNumber())
+			{
+				mastery = secondaryIdNode.Integer();
+			}
+			resolver.requestIdentifier( "spell", node, [&sourceInstance, mastery](int32_t identifier)
+			{
+				sourceInstance = SpellWithMasteryID(static_cast<MasteryLevel::Type>(mastery), identifier);
 			});
 			break;
 		}
@@ -419,7 +377,7 @@ static void loadBonusSourceInstance(BonusSourceID & sourceInstance, BonusSource 
 			break;
 		case BonusSource::SECONDARY_SKILL:
 		{
-			LIBRARY->identifiers()->requestIdentifier( "secondarySkill", node, [&sourceInstance](int32_t identifier)
+			resolver.requestIdentifier( "secondarySkill", node, [&sourceInstance](int32_t identifier)
 			{
 				sourceInstance = SecondarySkill(identifier);
 			});
@@ -427,7 +385,7 @@ static void loadBonusSourceInstance(BonusSourceID & sourceInstance, BonusSource 
 		}
 		case BonusSource::HERO_SPECIAL:
 		{
-			LIBRARY->identifiers()->requestIdentifier( "hero", node, [&sourceInstance](int32_t identifier)
+			resolver.requestIdentifier( "hero", node, [&sourceInstance](int32_t identifier)
 			{
 				sourceInstance = HeroTypeID(identifier);
 			});
@@ -448,7 +406,7 @@ static void loadBonusSourceInstance(BonusSourceID & sourceInstance, BonusSource 
 	}
 }
 
-static TUpdaterPtr parseUpdater(const JsonNode & updaterJson)
+static TUpdaterPtr parseUpdater(const JsonNode & updaterJson, IIdentifierResolver & resolver)
 {
 	const std::map<std::string, std::shared_ptr<IUpdater>> bonusUpdaterMap =
 	{
@@ -475,7 +433,7 @@ static TUpdaterPtr parseUpdater(const JsonNode & updaterJson)
 		{
 			auto result = std::make_shared<CompositeUpdater>();
 			for (const auto & entry : updaterJson.Vector())
-				result->updaters.push_back(parseUpdater(entry));
+				result->updaters.push_back(parseUpdater(entry, resolver));
 			return result;
 		}
 	case JsonNode::JsonType::DATA_STRUCT:
@@ -521,14 +479,14 @@ static TUpdaterPtr parseUpdater(const JsonNode & updaterJson)
 			}
 			if (!updaterJson["filteredFaction"].isNull())
 			{
-				LIBRARY->identifiers()->requestIdentifier( "faction", updaterJson["filteredFaction"], [result](int32_t identifier)
+				resolver.requestIdentifier( "faction", updaterJson["filteredFaction"], [result](int32_t identifier)
 				{
 					result->filteredFaction = FactionID(identifier);
 				});
 			}
 			if (!updaterJson["filteredCreature"].isNull())
 			{
-				LIBRARY->identifiers()->requestIdentifier( "creature", updaterJson["filteredCreature"], [result](int32_t identifier)
+				resolver.requestIdentifier( "creature", updaterJson["filteredCreature"], [result](int32_t identifier)
 				{
 					result->filteredCreature = CreatureID(identifier);
 				});
@@ -542,19 +500,17 @@ static TUpdaterPtr parseUpdater(const JsonNode & updaterJson)
 	return nullptr;
 }
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-std::shared_ptr<Bonus> JsonUtils::parseBonus(const JsonVector & ability_vec)
+std::shared_ptr<Bonus> JsonUtils::parseBonus(const JsonVector & ability_vec, LibraryLoadContext & context)
 {
 	auto b = std::make_shared<Bonus>();
 
 	const JsonNode & typeNode = ability_vec[0];
 	const JsonNode & subtypeNode = ability_vec[2];
 
-	LIBRARY->identifiers()->requestIdentifier("bonus", typeNode, [b, subtypeNode](si32 bonusID)
+	context.resolver.requestIdentifier("bonus", typeNode, [b, typeName = typeNode.String(), subtypeNode, &context](si32 bonusID)
 	{
 		b->type = static_cast<BonusType>(bonusID);
-		loadBonusSubtype(b->subtype, b->type, subtypeNode);
+		loadBonusSubtype(b->subtype, b->type, typeName, subtypeNode, context.resolver);
 	});
 	b->val = static_cast<si32>(ability_vec[1].Float());
 	b->parameters = std::make_shared<BonusParameters>(static_cast<si32>(ability_vec[3].Integer()));
@@ -563,7 +519,7 @@ std::shared_ptr<Bonus> JsonUtils::parseBonus(const JsonVector & ability_vec)
 	return b;
 }
 
-static std::shared_ptr<const ILimiter> parseAggregateLimiter(const JsonNode & limiter)
+static std::shared_ptr<const ILimiter> parseAggregateLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
 {
 	const JsonVector & subLimiters = limiter.Vector();
 	if(subLimiters.empty())
@@ -588,7 +544,7 @@ static std::shared_ptr<const ILimiter> parseAggregateLimiter(const JsonNode & li
 	{
 		// collapse for single limiter without explicit aggregate operator
 		if(subLimiters.size() == 1)
-			return JsonUtils::parseLimiter(subLimiters[0]);
+			return JsonUtils::parseLimiter(subLimiters[0], resolver);
 		// implicit aggregator must be allOf
 		result = std::make_shared<AllOfLimiter>();
 		offset = 0;
@@ -596,11 +552,11 @@ static std::shared_ptr<const ILimiter> parseAggregateLimiter(const JsonNode & li
 	if(subLimiters.size() == offset)
 		logMod->warn("Warning: empty sub-limiter list");
 	for(int sl = offset; sl < subLimiters.size(); ++sl)
-		result->add(JsonUtils::parseLimiter(subLimiters[sl]));
+		result->add(JsonUtils::parseLimiter(subLimiters[sl], resolver));
 	return result;
 }
 
-static std::shared_ptr<const ILimiter> parseCreatureTypeLimiter(const JsonNode & limiter)
+static std::shared_ptr<const ILimiter> parseCreatureTypeLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
 {
 	auto creatureLimiter = std::make_shared<CCreatureTypeLimiter>();
 
@@ -608,7 +564,7 @@ static std::shared_ptr<const ILimiter> parseCreatureTypeLimiter(const JsonNode &
 	const JsonNode & creatureNode = limiter.Struct().count("creature") ? limiter["creature"] : parameters[0];
 	const JsonNode & upgradesNode = limiter.Struct().count("includeUpgrades") ? limiter["includeUpgrades"] : parameters[1];
 
-	LIBRARY->identifiers()->requestIdentifier( "creature", creatureNode, [creatureLimiter](si32 creature)
+	resolver.requestIdentifier( "creature", creatureNode, [creatureLimiter](si32 creature)
 	{
 		creatureLimiter->setCreature(CreatureID(creature));
 	});
@@ -627,7 +583,7 @@ static std::shared_ptr<const ILimiter> parseCreatureTypeLimiter(const JsonNode &
 	return creatureLimiter;
 }
 
-static std::shared_ptr<const ILimiter> parseHasAnotherBonusLimiter(const JsonNode & limiter)
+static std::shared_ptr<const ILimiter> parseHasAnotherBonusLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
 {
 	auto bonusLimiter = std::make_shared<HasAnotherBonusLimiter>();
 
@@ -636,6 +592,7 @@ static std::shared_ptr<const ILimiter> parseHasAnotherBonusLimiter(const JsonNod
 	const JsonNode & jsonSubtype = limiter.Struct().count("bonusSubtype") ? limiter["bonusSubtype"] : parameters[1];
 	const JsonNode & jsonSourceType = limiter.Struct().count("bonusSourceType") ? limiter["bonusSourceType"] : parameters[2]["type"];
 	const JsonNode & jsonSourceID = limiter.Struct().count("bonusSourceID") ? limiter["bonusSourceID"] : parameters[2]["id"];
+	const JsonNode & jsonSourceSecondaryId = limiter["bonusSourceSecondaryID"];
 	const JsonNode & jsonMinValue = limiter["bonusMinValue"];
 	const JsonNode & jsonMaxValue = limiter["bonusMaxValue"];
 
@@ -647,12 +604,12 @@ static std::shared_ptr<const ILimiter> parseHasAnotherBonusLimiter(const JsonNod
 
 	if (!jsonType.isNull())
 	{
-		LIBRARY->identifiers()->requestIdentifier("bonus", jsonType, [bonusLimiter, jsonSubtype](si32 bonusID)
+		resolver.requestIdentifier("bonus", jsonType, [bonusLimiter, typeName = jsonType.String(), jsonSubtype, &resolver](si32 bonusID)
 		{
 			bonusLimiter->type = static_cast<BonusType>(bonusID);
 			if (!jsonSubtype.isNull())
 			{
-				loadBonusSubtype(bonusLimiter->subtype, bonusLimiter->type, jsonSubtype);
+				loadBonusSubtype(bonusLimiter->subtype, bonusLimiter->type, typeName, jsonSubtype, resolver);
 				bonusLimiter->isSubtypeRelevant = true;
 			}
 		});
@@ -666,7 +623,7 @@ static std::shared_ptr<const ILimiter> parseHasAnotherBonusLimiter(const JsonNod
 			bonusLimiter->source = sourceIt->second;
 			bonusLimiter->isSourceRelevant = true;
 			if(!jsonSourceID.isNull()) {
-				loadBonusSourceInstance(bonusLimiter->sid, bonusLimiter->source, jsonSourceID);
+				loadBonusSourceInstance(bonusLimiter->sid, bonusLimiter->source, jsonSourceID, jsonSourceSecondaryId, resolver);
 				bonusLimiter->isSourceIDRelevant = true;
 			}
 		}
@@ -677,7 +634,7 @@ static std::shared_ptr<const ILimiter> parseHasAnotherBonusLimiter(const JsonNod
 	return bonusLimiter;
 }
 
-static std::shared_ptr<const ILimiter> parseCreatureAlignmentLimiter(const JsonNode & limiter)
+static std::shared_ptr<const ILimiter> parseCreatureAlignmentLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
 {
 	const JsonNode & parameters = limiter["parameters"];
 	const JsonNode & alignmentNode = limiter.Struct().count("alignment") ? limiter["alignment"] : parameters[0];
@@ -692,24 +649,27 @@ static std::shared_ptr<const ILimiter> parseCreatureAlignmentLimiter(const JsonN
 		return std::make_shared<CreatureAlignmentLimiter>(static_cast<EAlignment>(alignment));
 }
 
-static std::shared_ptr<const ILimiter> parseFactionLimiter(const JsonNode & limiter)
+static std::shared_ptr<const ILimiter> parseFactionLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
 {
 	const JsonNode & parameters = limiter["parameters"];
 	const JsonNode & factionNode = limiter.Struct().count("faction") ? limiter["faction"] : parameters[0];
 
 	auto factionLimiter = std::make_shared<FactionLimiter>();
-	LIBRARY->identifiers()->requestIdentifier("faction", factionNode, [=](si32 faction)
+	resolver.requestIdentifier("faction", factionNode, [=](si32 faction)
 	{
 		factionLimiter->faction = FactionID(faction);
 	});
 	return factionLimiter;
 }
 
-static std::shared_ptr<const ILimiter> parseCreatureLevelLimiter(const JsonNode & limiter)
+static std::shared_ptr<const ILimiter> parseCreatureLevelLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
 {
 	const JsonNode & parameters = limiter["parameters"];
 	const JsonNode & minLevelNode = limiter.Struct().count("minLevel") ? limiter["minLevel"] : parameters[0];
-	const JsonNode & maxLevelNode = limiter.Struct().count("maxlevel") ? limiter["maxlevel"] : parameters[1];
+	// "maxlevel" is old spelling, kept for compatibility with existing mods
+	const JsonNode & maxLevelNode = limiter.Struct().count("maxLevel") ? limiter["maxLevel"]
+		: limiter.Struct().count("maxlevel") ? limiter["maxlevel"]
+		: parameters[1];
 
 	//If parameters is empty, level limiter works as CREATURES_ONLY limiter
 	auto levelLimiter = std::make_shared<CreatureLevelLimiter>();
@@ -723,7 +683,20 @@ static std::shared_ptr<const ILimiter> parseCreatureLevelLimiter(const JsonNode 
 	return levelLimiter;
 }
 
-static std::shared_ptr<const ILimiter> parseTerrainLimiter(const JsonNode & limiter)
+static std::shared_ptr<const ILimiter> parseExperienceRankLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
+{
+	auto rankLimiter = std::make_shared<RankRangeLimiter>(0);
+
+	if (!limiter["minRank"].isNull())
+		rankLimiter->minRank = limiter["minRank"].Integer();
+
+	if (!limiter["maxRank"].isNull())
+		rankLimiter->maxRank = limiter["maxRank"].Integer();
+
+	return rankLimiter;
+}
+
+static std::shared_ptr<const ILimiter> parseTerrainLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
 {
 	const JsonNode & parameters = limiter["parameters"];
 	const JsonNode & terrainNode = limiter.Struct().count("terrain") ? limiter["terrain"] : parameters[0];
@@ -731,7 +704,7 @@ static std::shared_ptr<const ILimiter> parseTerrainLimiter(const JsonNode & limi
 	auto terrainLimiter = std::make_shared<TerrainLimiter>();
 	if(!terrainNode.isNull())
 	{
-		LIBRARY->identifiers()->requestIdentifier("terrain", terrainNode, [terrainLimiter](si32 terrain)
+		resolver.requestIdentifier("terrain", terrainNode, [terrainLimiter](si32 terrain)
 		{
 			terrainLimiter->terrainType = terrain;
 		});
@@ -739,7 +712,7 @@ static std::shared_ptr<const ILimiter> parseTerrainLimiter(const JsonNode & limi
 	return terrainLimiter;
 }
 
-static std::shared_ptr<const ILimiter> parseUnitOnHexLimiter(const JsonNode & limiter)
+static std::shared_ptr<const ILimiter> parseUnitOnHexLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
 {
 	const JsonNode & parameters = limiter["parameters"];
 	const JsonNode & hexesNode = limiter.Struct().count("hexes") ? limiter["hexes"] : parameters[0];
@@ -752,12 +725,12 @@ static std::shared_ptr<const ILimiter> parseUnitOnHexLimiter(const JsonNode & li
 	return hexLimiter;
 }
 
-static std::shared_ptr<const ILimiter> parseUnitAdjacentLimiter(const JsonNode & limiter)
+static std::shared_ptr<const ILimiter> parseUnitAdjacentLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
 {
 	const JsonNode & creatureNode = limiter["creature"];
 
 	auto unitLimiter = std::make_shared<UnitAdjacentLimiter>();
-	LIBRARY->identifiers()->requestIdentifier("creature", creatureNode, [unitLimiter](si32 creatureID)
+	resolver.requestIdentifier("creature", creatureNode, [unitLimiter](si32 creatureID)
 	{
 		unitLimiter->targetUnit = creatureID;
 	});
@@ -765,7 +738,7 @@ static std::shared_ptr<const ILimiter> parseUnitAdjacentLimiter(const JsonNode &
 	return unitLimiter;
 }
 
-static std::shared_ptr<const ILimiter> parseHasChargesLimiter(const JsonNode & limiter)
+static std::shared_ptr<const ILimiter> parseHasChargesLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
 {
 	const JsonNode & parameters = limiter["parameters"];
 	const JsonNode & costNode = limiter.Struct().count("cost") ? limiter["cost"] : parameters[0];
@@ -777,15 +750,16 @@ static std::shared_ptr<const ILimiter> parseHasChargesLimiter(const JsonNode & l
 	return hasChargesLimiter;
 }
 
-std::shared_ptr<const ILimiter> JsonUtils::parseLimiter(const JsonNode & limiter)
+std::shared_ptr<const ILimiter> JsonUtils::parseLimiter(const JsonNode & limiter, IIdentifierResolver & resolver)
 {
-	static const std::map<std::string, std::function<std::shared_ptr<const ILimiter>(const JsonNode & limiter)>> limiterParsers = {
+	static const std::map<std::string, std::function<std::shared_ptr<const ILimiter>(const JsonNode & limiter, IIdentifierResolver & resolver)>> limiterParsers = {
 		{"CREATURE_TYPE_LIMITER",      parseCreatureTypeLimiter     },
 		{"HAS_ANOTHER_BONUS_LIMITER",  parseHasAnotherBonusLimiter  },
 		{"CREATURE_ALIGNMENT_LIMITER", parseCreatureAlignmentLimiter},
 		{"FACTION_LIMITER",            parseFactionLimiter          },
 		{"CREATURE_FACTION_LIMITER",   parseFactionLimiter          },
 		{"CREATURE_LEVEL_LIMITER",     parseCreatureLevelLimiter    },
+		{"EXPERIENCE_RANK_LIMITER",    parseExperienceRankLimiter   },
 		{"TERRAIN_LIMITER",            parseTerrainLimiter          },
 		{"CREATURE_TERRAIN_LIMITER",   parseTerrainLimiter          },
 		{"UNIT_ON_HEXES",              parseUnitOnHexLimiter        },
@@ -796,14 +770,14 @@ std::shared_ptr<const ILimiter> JsonUtils::parseLimiter(const JsonNode & limiter
 	switch(limiter.getType())
 	{
 		case JsonNode::JsonType::DATA_VECTOR:
-			return parseAggregateLimiter(limiter);
+			return parseAggregateLimiter(limiter, resolver);
 		case JsonNode::JsonType::DATA_STRING: //pre-defined limiters
 			return parseByMap(bonusLimiterMap, &limiter, "limiter type ");
 		case JsonNode::JsonType::DATA_STRUCT: //customizable limiters
 		{
 			std::string limiterType = limiter["type"].String();
 			if (limiterParsers.count(limiterType))
-				return limiterParsers.at(limiterType)(limiter);
+				return limiterParsers.at(limiterType)(limiter, resolver);
 			else
 				logMod->error("Error: invalid customizable limiter type %s.", limiterType);
 		}
@@ -811,10 +785,13 @@ std::shared_ptr<const ILimiter> JsonUtils::parseLimiter(const JsonNode & limiter
 	return nullptr;
 }
 
-std::shared_ptr<Bonus> JsonUtils::parseBonus(const JsonNode &ability, const TextIdentifier & descriptionID)
+/// `context` is null when the bonus is not part of library content
+static bool parseBonusImpl(const JsonNode & ability, Bonus * b, IIdentifierResolver & resolver, LibraryLoadContext * context, const TextIdentifier & descriptionID);
+
+static std::shared_ptr<Bonus> parseBonusOrNone(const JsonNode & ability, IIdentifierResolver & resolver, LibraryLoadContext * context, const TextIdentifier & descriptionID)
 {
 	auto b = std::make_shared<Bonus>();
-	if (!parseBonus(ability, b.get(), descriptionID))
+	if (!parseBonusImpl(ability, b.get(), resolver, context, descriptionID))
 	{
 		// caller code can not handle this case and presumes that returned bonus is always valid
 		logGlobal->error("Failed to parse bonus! Json config was %S ", ability.toString());
@@ -824,7 +801,22 @@ std::shared_ptr<Bonus> JsonUtils::parseBonus(const JsonNode &ability, const Text
 	return b;
 }
 
-bool JsonUtils::parseBonus(const JsonNode &ability, Bonus *b, const TextIdentifier & descriptionID)
+std::shared_ptr<Bonus> JsonUtils::parseBonus(const JsonNode & ability, IIdentifierResolver & resolver)
+{
+	return parseBonusOrNone(ability, resolver, nullptr, "");
+}
+
+std::shared_ptr<Bonus> JsonUtils::parseBonus(const JsonNode & ability, LibraryLoadContext & context, const TextIdentifier & descriptionID)
+{
+	return parseBonusOrNone(ability, context.resolver, &context, descriptionID);
+}
+
+bool JsonUtils::parseBonus(const JsonNode & ability, Bonus * placement, LibraryLoadContext & context, const TextIdentifier & descriptionID)
+{
+	return parseBonusImpl(ability, placement, context.resolver, &context, descriptionID);
+}
+
+static bool parseBonusImpl(const JsonNode & ability, Bonus * b, IIdentifierResolver & resolver, LibraryLoadContext * context, const TextIdentifier & descriptionID)
 {
 	const JsonNode * value = nullptr;
 	const JsonNode & subtypeNode = ability["subtype"];
@@ -836,18 +828,40 @@ bool JsonUtils::parseBonus(const JsonNode &ability, Bonus *b, const TextIdentifi
 		return false;
 	}
 
-	LIBRARY->identifiers()->requestIdentifier("bonus", ability["type"], [b, subtypeNode, addinfoNode](si32 bonusID)
+	// rewrite before parsing, so that identifiers of the replacement resolve through the normal path
+	JsonNode migrated;
+	if (BonusMigration::migrateBonus(ability, migrated))
+		return parseBonusImpl(migrated, b, resolver, context, descriptionID);
+
+	BonusMigration::warnIfRetired(ability, descriptionID);
+	BonusMigration::warnIfDeprecated(ability);
+
+	resolver.requestIdentifier("bonus", ability["type"], [b, typeName = ability["type"].String(), subtypeNode, addinfoNode, descriptionID, &resolver, context](si32 bonusID)
 	{
 		b->type = static_cast<BonusType>(bonusID);
-		loadBonusSubtype(b->subtype, b->type, subtypeNode);
-		b->parameters = loadBonusAddInfo(b->type, addinfoNode);
+		loadBonusSubtype(b->subtype, b->type, typeName, subtypeNode, resolver);
+		b->parameters = loadBonusAddInfo(b->type, typeName, addinfoNode, resolver, context);
+
+		if (b->type == BonusType::BATTLE_EVENT_TRIGGER)
+			prepareBattleEventParameters(b, subtypeNode, resolver, context, descriptionID);
 	});
 
 	b->val = static_cast<si32>(ability["val"].Float());
 
 	value = &ability["valueType"];
 	if (!value->isNull())
-		b->valType = static_cast<BonusValueType>(parseByMapN(bonusValueMap, value, "value type "));
+	{
+		// names that describe effect of INDEPENDENT_MAX / INDEPENDENT_MIN more clearly
+		static const std::map<std::string, BonusValueType> bonusValueMapWithAliases = []()
+		{
+			auto result = bonusValueMap;
+			result["AT_LEAST"] = BonusValueType::INDEPENDENT_MAX;
+			result["AT_MOST"] = BonusValueType::INDEPENDENT_MIN;
+			return result;
+		}();
+
+		b->valType = static_cast<BonusValueType>(parseByMapN(bonusValueMapWithAliases, value, "value type "));
+	}
 
 	b->stacking = ability["stacking"].String();
 	b->turnsRemain = static_cast<si32>(ability["turns"].Float());
@@ -860,12 +874,13 @@ bool JsonUtils::parseBonus(const JsonNode &ability, Bonus *b, const TextIdentifi
 				b->description.appendTextID(ability["description"].String().substr(1));
 			else if (!descriptionID.get().empty())
 			{
-				LIBRARY->generaltexth->registerString(ability.getModScope(), descriptionID, ability["description"]);
+				assert(context);
+				context->lib.generaltexth->registerString(ability.getModScope(), descriptionID, ability["description"]);
 				b->description.appendTextID(descriptionID.get());
 			}
 		}
 		if (ability["description"].isNumber())
-			b->description.appendTextID("core.arraytxt." + std::to_string(ability["description"].Integer()));
+			b->description.appendTextID("core.arraytxt", ability["description"].Integer());
 	}
 
 	if(!ability["icon"].isNull())
@@ -885,6 +900,10 @@ bool JsonUtils::parseBonus(const JsonNode &ability, Bonus *b, const TextIdentifi
 		case JsonNode::JsonType::DATA_STRING:
 			b->duration = parseByMap(bonusDurationMap, value, "duration type ");
 			break;
+		case JsonNode::JsonType::DATA_INTEGER:
+		case JsonNode::JsonType::DATA_FLOAT:
+			b->duration = static_cast<BonusDuration::Type>(value->Integer());
+			break;
 		case JsonNode::JsonType::DATA_VECTOR:
 			{
 				BonusDuration::Type dur = 0;
@@ -900,18 +919,27 @@ bool JsonUtils::parseBonus(const JsonNode &ability, Bonus *b, const TextIdentifi
 
 	value = &ability["sourceType"];
 	if (!value->isNull())
-		b->source = static_cast<BonusSource>(parseByMap(bonusSourceMap, value, "source type "));
+		b->source = static_cast<BonusSource>(parseByMapN(bonusSourceMap, value, "source type "));
 
 	if (!ability["sourceID"].isNull())
-		loadBonusSourceInstance(b->sid, b->source, ability["sourceID"]);
+		loadBonusSourceInstance(b->sid, b->source, ability["sourceID"], ability["sourceSecondaryID"], resolver);
 
 	value = &ability["targetSourceType"];
 	if (!value->isNull())
-		b->targetSourceType = static_cast<BonusSource>(parseByMap(bonusSourceMap, value, "target type "));
+		b->targetSourceType = static_cast<BonusSource>(parseByMapN(bonusSourceMap, value, "target type "));
+
+	value = &ability["targetSourceID"];
+	if (!value->isNull())
+	{
+		if (b->targetSourceType == BonusSource::OTHER)
+			logMod->warn("Bonus has 'targetSourceID' without 'targetSourceType' - target source ID will be ignored!");
+		else
+			loadBonusSourceInstance(b->targetSourceID, b->targetSourceType, *value, JsonNode(), resolver);
+	}
 
 	value = &ability["limiters"];
 	if (!value->isNull())
-		b->limiter = parseLimiter(*value);
+		b->limiter = JsonUtils::parseLimiter(*value, resolver);
 
 	value = &ability["propagator"];
 	if (!value->isNull())
@@ -929,111 +957,9 @@ bool JsonUtils::parseBonus(const JsonNode &ability, Bonus *b, const TextIdentifi
 
 	value = &ability["updater"];
 	if(!value->isNull())
-		b->addUpdater(parseUpdater(*value));
+		b->addUpdater(parseUpdater(*value, resolver));
 	value = &ability["propagationUpdater"];
 	if(!value->isNull())
-		b->propagationUpdater = parseUpdater(*value);
+		b->propagationUpdater = parseUpdater(*value, resolver);
 	return true;
 }
-
-CSelector JsonUtils::parseSelector(const JsonNode & ability)
-{
-	CSelector ret = Selector::all;
-
-	// Recursive parsers for anyOf, allOf, noneOf
-	const auto * value = &ability["allOf"];
-	if(value->isVector())
-	{
-		for(const auto & andN : value->Vector())
-			ret = ret.And(parseSelector(andN));
-	}
-
-	value = &ability["anyOf"];
-	if(value->isVector())
-	{
-		CSelector base = Selector::none;
-		for(const auto & andN : value->Vector())
-			base = base.Or(parseSelector(andN));
-
-		ret = ret.And(base);
-	}
-
-	value = &ability["noneOf"];
-	if(value->isVector())
-	{
-		CSelector base = Selector::none;
-		for(const auto & andN : value->Vector())
-			base = base.Or(parseSelector(andN));
-
-		ret = ret.And(base.Not());
-	}
-
-	BonusType type = BonusType::NONE;
-
-	// Actual selector parser
-	value = &ability["type"];
-	if(value->isString())
-	{
-		ret = ret.And(Selector::type()(static_cast<BonusType>(*LIBRARY->identifiers()->getIdentifier("bonus", value->String()))));
-	}
-	value = &ability["subtype"];
-	if(!value->isNull() && type != BonusType::NONE)
-	{
-		BonusSubtypeID subtype;
-		loadBonusSubtype(subtype, type, ability);
-		ret = ret.And(Selector::subtype()(subtype));
-	}
-	value = &ability["sourceType"];
-	std::optional<BonusSource> src = std::nullopt; //Fixes for GCC false maybe-uninitialized
-	std::optional<BonusSourceID> id = std::nullopt;
-	if(value->isString())
-	{
-		auto it = bonusSourceMap.find(value->String());
-		if(it != bonusSourceMap.end())
-			src = it->second;
-	}
-
-	value = &ability["sourceID"];
-	if(!value->isNull() && src.has_value())
-	{
-		loadBonusSourceInstance(*id, *src, ability);
-	}
-
-	if(src && id)
-		ret = ret.And(Selector::source(*src, *id));
-	else if(src)
-		ret = ret.And(Selector::sourceTypeSel(*src));
-
-
-	value = &ability["targetSourceType"];
-	if(value->isString())
-	{
-		auto it = bonusSourceMap.find(value->String());
-		if(it != bonusSourceMap.end())
-			ret = ret.And(Selector::targetSourceType()(it->second));
-	}
-	value = &ability["valueType"];
-	if(value->isString())
-	{
-		auto it = bonusValueMap.find(value->String());
-		if(it != bonusValueMap.end())
-			ret = ret.And(Selector::valueType(it->second));
-	}
-	value = &ability["effectRange"];
-	if(value->isString())
-	{
-		auto it = bonusLimitEffect.find(value->String());
-		if(it != bonusLimitEffect.end())
-			ret = ret.And(Selector::effectRange()(it->second));
-	}
-	value = &ability["lastsTurns"];
-	if(value->isNumber())
-		ret = ret.And(Selector::turns(value->Integer()));
-	value = &ability["lastsDays"];
-	if(value->isNumber())
-		ret = ret.And(Selector::days(value->Integer()));
-
-	return ret;
-}
-
-VCMI_LIB_NAMESPACE_END

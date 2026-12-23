@@ -9,8 +9,6 @@
  */
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class DLL_LINKAGE IVCMIDirs
 {
 public:
@@ -32,6 +30,9 @@ public:
 	// Path to "extracted" directory, used to temporarily hold extracted Original H3 files
 	virtual boost::filesystem::path userExtractedPath() const;
 
+	// Old location of user data that may need migration to userDataPath(), if any
+	virtual std::optional<boost::filesystem::path> legacyUserDataPath() const { return std::nullopt; }
+
 	// Paths to global system-wide data directories. First items have higher priority
 	virtual std::vector<boost::filesystem::path> dataPaths() const = 0;
 
@@ -44,21 +45,8 @@ public:
 	// Full path to server executable, including name (e.g. /usr/bin/vcmiserver)
 	virtual boost::filesystem::path serverPath() const = 0;
 
-	// Path where vcmi libraries can be found (in AI and Scripting subdirectories)
-	virtual boost::filesystem::path libraryPath() const = 0;
-
-	// absolute path to passed library (needed due to android libs being placed in single dir, not respecting original lib dirs;
-	// by default just concats libraryPath, given folder and libraryName
-	virtual boost::filesystem::path fullLibraryPath(const std::string & desiredFolder,
-													const std::string & baseLibName) const;
-
 	// Path where vcmi binaries can be found
 	virtual boost::filesystem::path binaryPath() const = 0;
-
-	// Returns system-specific name for dynamic libraries ( StupidAI => "libStupidAI.so" or "StupidAI.dll")
-	virtual std::string libraryName(const std::string & basename) const = 0;
-	// virtual std::string libraryName(const char* basename) const = 0; ?
-	// virtual std::string libraryName(std::string&& basename) const = 0;?
 
 	virtual std::string genHelpString() const;
 
@@ -71,6 +59,7 @@ public:
 namespace VCMIDirs
 {
 	extern DLL_LINKAGE const IVCMIDirs & get();
-}
 
-VCMI_LIB_NAMESPACE_END
+	/// Application ID as known to the OS: package name on Android, desktop file name on Linux
+	extern DLL_LINKAGE const std::string & appIdentifier();
+}

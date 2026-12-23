@@ -14,16 +14,14 @@
 #include "IGameSettings.h"
 #include "json/JsonNode.h"
 #include "GameLibrary.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "modding/LibraryLoadContext.h"
 
 MapLayerTypeHandler::MapLayerTypeHandler()
 {
 	objects.resize(3);
 }
 
-std::shared_ptr<MapLayerType> MapLayerTypeHandler::loadFromJson(
-	const std::string & scope,
+std::shared_ptr<MapLayerType> MapLayerTypeHandler::loadFromJson(LibraryLoadContext & context, const std::string & scope,
 	const JsonNode & json,
 	const std::string & identifier,
 	size_t index)
@@ -35,8 +33,28 @@ std::shared_ptr<MapLayerType> MapLayerTypeHandler::loadFromJson(
 	info->id              = MapLayerId(index);
 	info->identifier      = identifier;
 	info->modScope        = scope;
+	info->icon            = json["icon"].String();
 
-	LIBRARY->generaltexth->registerString(scope, info->getNameTextID(), json["text"]);
+	context.lib.generaltexth->registerString(scope, info->getNameTextID(), json["text"]);
+
+	const JsonNode & grailRumor = json["grailRumor"];
+	if (!grailRumor.String().empty())
+	{
+		if (grailRumor.String()[0] == '@')
+		{
+			info->grailRumorTextID = grailRumor.String().substr(1);
+		}
+		else
+		{
+			info->grailRumorTextID = TextIdentifier("mapLayer", scope, identifier, "grailRumor").get();
+			context.lib.generaltexth->registerString(scope, info->grailRumorTextID, grailRumor);
+		}
+	}
+
+	context.resolver.requestIdentifierIfNotNull("terrain", json["defaultTerrain"], [info](int32_t terrainIndex)
+	{
+		info->defaultTerrain = TerrainId(terrainIndex);
+	});
 
 	return info;
 }
@@ -47,7 +65,7 @@ const std::vector<std::string> & MapLayerTypeHandler::getTypeNames() const
 	return typeNames;
 }
 
-std::vector<JsonNode> MapLayerTypeHandler::loadLegacyData()
+std::vector<JsonNode> MapLayerTypeHandler::loadLegacyData(LibraryLoadContext & context)
 {
 	return {};
 }
@@ -72,9 +90,15 @@ std::string MapLayerType::getNameTranslated() const
 	return LIBRARY->generaltexth->translate(getNameTextID());
 }
 
+void MapLayerType::registerIcons(const IconRegistar & cb) const
+{
+	if (!icon.empty())
+		cb(getIconIndex(), 0, "MAPLAYERS", icon);
+}
+
 MapLayerType::MapLayerType():
 	identifier("empty"),
 	modScope("core"),
-	id(MapLayerId::UNKNOWN)
+	id(MapLayerId::UNKNOWN),
+	defaultTerrain(ETerrainId::WATER)
 {}
-VCMI_LIB_NAMESPACE_END

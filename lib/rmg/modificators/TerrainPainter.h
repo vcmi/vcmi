@@ -11,8 +11,6 @@
 #pragma once
 #include "../Zone.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class TerrainPainter: public Modificator
 {
 public:
@@ -20,8 +18,4 @@ public:
 	
 	void process() override;
 	void init() override;
-
-	void initTerrainType();
 };
-
-VCMI_LIB_NAMESPACE_END

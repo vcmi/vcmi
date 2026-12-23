@@ -14,12 +14,10 @@
 #include "CGTownInstance.h"
 #include "../callback/IGameInfoCallback.h"
 #include "../callback/IGameEventCallback.h"
-#include "../mapObjects/CGHeroInstance.h"
+#include "CGHeroInstance.h"
 #include "../entities/building/CBuilding.h"
 
 #include <vstd/RNG.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 TownBuildingInstance::TownBuildingInstance(IGameInfoCallback * cb)
 	: IObjectInterface(cb)
@@ -111,7 +109,10 @@ Rewardable::Configuration TownRewardableBuildingInstance::generateConfiguration(
 
 void TownRewardableBuildingInstance::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const
 {
-	if (configuration.resetParameters.period != 0 && cb->getDate(Date::DAY) > 1 && ((cb->getDate(Date::DAY)-1) % configuration.resetParameters.period) == 0)
+	auto calendar = cb->getCalendar();
+	int currentDay = calendar.getCurrentDay();
+	ui32 resetDuration = configuration.getResetDuration(calendar);
+	if (resetDuration != 0 && currentDay > 1 && ((currentDay-1) % resetDuration) == 0)
 	{
 		auto newConfiguration = generateConfiguration(gameRandomizer);
 		gameEvents.setRewardableObjectConfiguration(town->id, getBuildingType(), newConfiguration);
@@ -133,31 +134,17 @@ void TownRewardableBuildingInstance::setProperty(ObjProperty what, ObjPropertyID
 		case ObjProperty::STRUCTURE_CLEAR_VISITORS:
 			visitors.clear();
 			break;
-		case ObjProperty::REWARD_SELECT:
-			selectedReward = identifier.getNum();
-			break;
 	}
 }
 
-void TownRewardableBuildingInstance::heroLevelUpDone(IGameEventCallback & gameEvents, const CGHeroInstance *hero) const
+void TownRewardableBuildingInstance::experienceApplied(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const JsonNode & visitState) const
 {
-	grantRewardAfterLevelup(gameEvents, configuration.info.at(selectedReward), town, hero);
+	resumeAfterExperience(gameEvents, hero, visitState);
 }
 
-void TownRewardableBuildingInstance::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer) const
+void TownRewardableBuildingInstance::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const
 {
-	onBlockingDialogAnswered(gameEvents, hero, answer);
-}
-
-void TownRewardableBuildingInstance::grantReward(IGameEventCallback & gameEvents, ui32 rewardID, const CGHeroInstance * hero) const
-{
-	grantRewardBeforeLevelup(gameEvents, configuration.info.at(rewardID), hero);
-	
-	// hero is not blocked by levelup dialog - grant remainder immediately
-	if(!gameEvents.isVisitCoveredByAnotherQuery(town, hero))
-	{
-		grantRewardAfterLevelup(gameEvents, configuration.info.at(rewardID), town, hero);
-	}
+	onBlockingDialogAnswered(gameEvents, hero, answer, visitState);
 }
 
 bool TownRewardableBuildingInstance::wasVisited(const CGHeroInstance * contextHero) const
@@ -234,5 +221,3 @@ void TownRewardableBuildingInstance::markAsScouted(IGameEventCallback & gameEven
 	// no-op - town building is always 'scouted' by owner
 }
 
-
-VCMI_LIB_NAMESPACE_END

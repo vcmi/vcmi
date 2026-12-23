@@ -12,20 +12,19 @@
 
 #include "StdInc.h"
 #include "../Global.h"
+#include <vstd/DateUtils.h>
 
 #include "../client/ClientCommandManager.h"
 #include "../client/CMT.h"
+#include "../client/ClientLibraries.h"
 #include "../client/CPlayerInterface.h"
 #include "../client/CServerHandler.h"
 #include "../client/GameEngine.h"
 #include "../client/GameInstance.h"
-#include "../client/gui/CursorHandler.h"
 #include "../client/gui/WindowHandler.h"
 #include "../client/mainmenu/CMainMenu.h"
-#include "../client/render/Graphics.h"
-#include "../client/render/IRenderHandler.h"
+#include "render/Graphics.h"
 #include "../client/windows/CMessage.h"
-#include "../client/windows/InfoWindows.h"
 
 #include "../lib/AsyncRunner.h"
 #include "../lib/CConsoleHandler.h"
@@ -34,10 +33,10 @@
 #include "../lib/ExceptionsCommon.h"
 #include "../lib/filesystem/Filesystem.h"
 #include "../lib/logging/CBasicLogConfigurator.h"
-#include "../lib/modding/IdentifierStorage.h"
+#include "../lib/texts/TextOperations.h"
 #include "../lib/modding/CModHandler.h"
-#include "../lib/modding/ModDescription.h"
-#include "../lib/texts/MetaString.h"
+#include "../lib/modding/ModManager.h"
+#include "../lib/texts/CGeneralTextHandler.h"
 #include "../lib/GameLibrary.h"
 #include "../lib/ScopeGuard.h"
 #include "../lib/VCMIDirs.h"
@@ -45,12 +44,31 @@
 #include <boost/program_options.hpp>
 #include <vstd/StringUtils.h>
 
+#ifdef VCMI_SDL3
+// SDL_main.h is header-only in SDL3 and emits the platform entry point here.
+// When VCMI supplies its own wmain() below, SDL must not generate one.
+#if defined(VCMI_WINDOWS) && !defined(__GNUC__) && defined(VCMI_WITH_DEBUG_CONSOLE)
+#define SDL_MAIN_HANDLED
+#endif
+// iOS enters through client_main() in ios/main.m instead, so only the declaration of
+// SDL_main() is wanted here - the generated entry point would collide with it
+#ifdef VCMI_IOS
+#define SDL_MAIN_NOIMPL
+#endif
+#include <SDL3/SDL_main.h>
+#include <SDL3/SDL.h>
+#else
 #include <SDL_main.h>
 #include <SDL.h>
+#endif
 
 #ifdef VCMI_ANDROID
 #include "../lib/CAndroidVMHelper.h"
+#ifdef VCMI_SDL3
+#include <SDL3/SDL_system.h>
+#else
 #include <SDL_system.h>
+#endif
 #endif
 
 #if __MINGW32__
@@ -60,15 +78,14 @@
 namespace po = boost::program_options;
 namespace po_style = boost::program_options::command_line_style;
 
-static std::atomic<bool> headlessQuit = false;
 static std::optional<std::string> criticalInitializationError;
 
-static void init()
+static void init(GameLibrary & library)
 {
 	try
 	{
 		CStopWatch tmh;
-		LIBRARY->initializeLibrary();
+		library.initializeLibrary();
 		logGlobal->info("Initializing VCMI_Lib: %d ms", tmh.getDiff());
 	}
 	catch (const DataLoadingException & e)
@@ -82,34 +99,18 @@ static void init()
 	//commandController.processCommand("translate maps", false);
 }
 
-static void checkForModLoadingFailure()
-{
-	const auto & brokenMods = LIBRARY->identifiersHandler->getModsWithFailedRequests();
-	if (!brokenMods.empty())
-	{
-		MetaString messageText;
-		messageText.appendTextID("vcmi.client.errors.modLoadingFailure");
-
-		for (const auto & modID : brokenMods)
-		{
-			messageText.appendRawString(LIBRARY->modh->getModInfo(modID).getName());
-			messageText.appendEOL();
-		}
-		CInfoWindow::showInfoDialog(messageText.toString(), {});
-	}
-}
-
 static void prog_version()
 {
-	printf("%s\n", GameConstants::VCMI_VERSION.c_str());
+	printf("%s\n", GameConstants::VCMI_VERSION);
 	std::cout << VCMIDirs::get().genHelpString();
 }
 
 static void prog_help(const po::options_description &opts)
 {
 	auto time = std::time(nullptr);
-	printf("%s - A Heroes of Might and Magic 3 clone\n", GameConstants::VCMI_VERSION.c_str());
-	printf("Copyright (C) 2007-%d VCMI dev team - see AUTHORS file\n", std::localtime(&time)->tm_year + 1900);
+	std::tm tm = vstd::safeLocalTime(time);
+	printf("%s - A Heroes of Might and Magic 3 clone\n", GameConstants::VCMI_PROJECT_NAME_VERSIONED);
+	printf("Copyright (C) 2007-%d VCMI dev team - see AUTHORS file\n", tm.tm_year + 1900);
 	printf("This is free software; see the source for copying conditions. There is NO\n");
 	printf("warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n");
 	printf("\n");
@@ -124,8 +125,17 @@ int SDL_main(int argc, char *argv[])
 int main(int argc, char * argv[])
 #endif
 {
+#ifdef SDL_MAIN_HANDLED
+	// entry point is provided by VCMI, so SDL has to be told that it already ran
+	SDL_SetMainReady();
+#endif
+
 #ifdef VCMI_ANDROID
+#ifdef VCMI_SDL3
+	CAndroidVMHelper::initClassloader(SDL_GetAndroidJNIEnv());
+#else
 	CAndroidVMHelper::initClassloader(SDL_AndroidGetJNIEnv());
+#endif
 	// boost will crash without this
 	setenv("LANG", "C", 1);
 #endif
@@ -220,15 +230,23 @@ int main(int argc, char * argv[])
 #endif
 
 	logConfigurator.configureDefault();
-	logGlobal->info("Starting client of '%s'", GameConstants::VCMI_VERSION);
+	logGlobal->info("Starting client of '%s'", GameConstants::VCMI_PROJECT_NAME_VERSIONED);
 	logGlobal->info("Creating console and configuring logger: %d ms", pomtime.getDiff());
-	logGlobal->info("The log file will be saved to %s", logPath);
+	logGlobal->info("The log file will be saved to %s", TextOperations::filesystemPathToUtf8(logPath));
+#ifdef VCMI_SDL3
+	logGlobal->info("Media backend: SDL3");
+#else
+	logGlobal->warn("Media backend: SDL2 - deprecated, slower and does not support all features");
+#endif
 
 	// Init filesystem and settings
+	auto library = std::make_unique<GameLibrary>();
+	std::unique_ptr<ModManager> mods;
 	try
 	{
-		LIBRARY = new GameLibrary;
-		LIBRARY->initializeFilesystem(false);
+		initializeBaseFilesystem(false);
+		mods = std::make_unique<ModManager>();
+		library->initializeFilesystem(mods->createSnapshot());
 	}
 	catch (const DataLoadingException & e)
 	{
@@ -283,36 +301,91 @@ int main(int argc, char * argv[])
 	try
 	{
 		// Some basic data validation to produce better error messages in cases of incorrect install
-		auto testFile = [](const std::string & filename, const std::string & message)
+		auto testFile = [&library](const std::string & filename, const std::string & message)
 		{
-			if (!CResourceHandler::get()->existsResource(ResourcePath(filename)))
+			if (!library->modh->getRootFilesystem().existsResource(ResourcePath(filename)))
 				handleFatalError(message, false);
 		};
 
 		testFile("DATA/HELP.TXT", "VCMI requires Heroes III: Shadow of Death or Heroes III: Complete data files to run!");
-		testFile("DATA/TENTCOLR.TXT", "Heroes III: Restoration of Erathia (including HD Edition) data files are not supported!");
 		testFile("MODS/VCMI/MOD.JSON", "VCMI installation is corrupted!\nBuilt-in mod was not found!");
-		testFile("DATA/NOTOSERIF-MEDIUM.TTF", "VCMI installation is corrupted!\nBuilt-in font was not found!\nManually deleting '" + VCMIDirs::get().userDataPath().string() + "/Mods/VCMI' directory (if it exists)\nor clearing app data and reimporting Heroes III files may fix this problem.");
+		testFile("DATA/NOTOSERIF-MEDIUM.TTF", "VCMI installation is corrupted!\nBuilt-in font was not found!\nManually deleting '" + TextOperations::filesystemPathToUtf8(VCMIDirs::get().userDataPath()) + "/Mods/VCMI' directory (if it exists)\nor clearing app data and reimporting Heroes III files may fix this problem.");
 		testFile("DATA/PLAYERS.PAL", "Heroes III data files (Data/H3Bitmap.lod) are incomplete or corruped!\n Please reinstall them.");
 		testFile("SPRITES/DEFAULT.DEF", "Heroes III data files (Data/H3Sprite.lod) are incomplete or corruped!\n Please reinstall them.");
 
 		if(!settings["session"]["headless"].Bool())
-			ENGINE = std::make_unique<GameEngine>();
+		{
+			if(library->getGameDataMode() == GameLibrary::GameDataMode::ROE)
+				handleFatalError("Heroes III: Restoration of Erathia (including HD Edition) data files are not supported!", false);
 
-		GAME = std::make_unique<GameInstance>();
+			ENGINE = std::make_unique<GameEngine>();
+		}
+
+		GAME = std::make_unique<GameInstance>(std::move(mods));
 
 		if (ENGINE)
 			ENGINE->setEngineUser(GAME.get());
+
+		// GAME already runs network thread - failed initialization must stop it too, not leave it to static destruction
+		const auto & cleanupEngine = [&logConfigurator]()
+		{
+			if(settings["session"]["headless"].Bool() && GAME->server().client)
+				GAME->server().endGameplay();
+
+			if(ENGINE)
+			{
+				//aquire interfaceMutex to prevent undefined behavior on vstd::makeUnlockGuard(ENGINE->interfaceMutex)
+				std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
+				GAME->server().endNetwork();
+			}
+			else
+			{
+				GAME->server().endNetwork();
+			}
+
+			if(!settings["session"]["headless"].Bool())
+			{
+				if(GAME->server().client)
+					GAME->server().endGameplay();
+
+				if (ENGINE)
+					ENGINE->windows().clear();
+			}
+
+			GAME.reset();
+
+			if(!settings["session"]["headless"].Bool())
+			{
+				CMessage::dispose();
+				delete graphics;
+				graphics = nullptr;
+			}
+
+			if(ENGINE)
+			{
+				// must be executed before reset - since unique_ptr resets pointer to null before calling destructor
+				ENGINE->async().wait();
+
+				ENGINE.reset();
+			}
+
+			setGameLibrary(nullptr);
+			logConfigurator.deconfigure();
+
+			std::cout << "Ending...\n";
+		};
+
+		auto onExit = vstd::makeScopeGuard(cleanupEngine);
 	
 #ifndef VCMI_NO_THREADED_LOAD
 		//we can properly play intro only in the main thread, so we have to move loading to the separate thread
-		std::thread loading([]()
+		std::thread loading([&library]()
 		{
 			setThreadName("initialize");
-			init();
+			init(*library);
 		});
 #else
-		init();
+		init(*library);
 #endif
 
 #ifndef VCMI_NO_THREADED_LOAD
@@ -333,18 +406,10 @@ int main(int argc, char * argv[])
 			handleFatalError(criticalInitializationError.value(), false);
 		}
 
-		if (ENGINE)
-		{
-			pomtime.getDiff();
-			graphics = new Graphics(); // should be before curh
-			ENGINE->renderHandler().onLibraryLoadingFinished(LIBRARY);
+		GAME->libraries().mods().setValidatedChecksums(library->modh->getValidatedChecksums());
+		setGameLibrary(std::move(library));
 
-			CMessage::init();
-			logGlobal->info("Message handler: %d ms", pomtime.getDiff());
-
-			ENGINE->cursor().init();
-			ENGINE->cursor().show();
-		}
+		GAME->createLibraryClientState();
 
 		logGlobal->info("Initialization of VCMI (together): %d ms", total.getDiff());
 
@@ -386,15 +451,12 @@ int main(int argc, char * argv[])
 			{
 				if (ENGINE)
 				{
-					checkForModLoadingFailure();
+					GAME->checkForModLoadingFailure();
 					ENGINE->mainLoop();
 				}
 				else
 				{
-					while(!headlessQuit)
-						std::this_thread::sleep_for(std::chrono::milliseconds(200));
-
-					std::this_thread::sleep_for(std::chrono::milliseconds(500));
+					GAME->server().waitForNetworkThread();
 				}
 			}
 			catch (const GameShutdownException & )
@@ -404,41 +466,6 @@ int main(int argc, char * argv[])
 			}
 		};
 
-		const auto & cleanupEngine = [&logConfigurator]()
-		{
-			GAME->server().endNetwork();
-
-			if(!settings["session"]["headless"].Bool())
-			{
-				if(GAME->server().client)
-					GAME->server().endGameplay();
-
-				if (ENGINE)
-					ENGINE->windows().clear();
-			}
-
-			GAME.reset();
-
-			if(!settings["session"]["headless"].Bool())
-			{
-				CMessage::dispose();
-				delete graphics;
-				graphics = nullptr;
-			}
-
-			// must be executed before reset - since unique_ptr resets pointer to null before calling destructor
-			ENGINE->async().wait();
-
-			ENGINE.reset();
-
-			delete LIBRARY;
-			LIBRARY = nullptr;
-			logConfigurator.deconfigure();
-
-			std::cout << "Ending...\n";
-		};
-
-		auto onExit = vstd::makeScopeGuard(cleanupEngine);
 		runMainLoop();
 	}
 	catch (const GameShutdownException &)

@@ -1,9 +1,7 @@
-# VCMI Project
+# VCMI - Open Heroes 3
 
 [![VCMI](https://github.com/vcmi/vcmi/actions/workflows/github.yml/badge.svg?branch=develop&event=push)](https://github.com/vcmi/vcmi/actions/workflows/github.yml?query=branch%3Adevelop+event%3Apush)
-[![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/1.7.3/total)](https://github.com/vcmi/vcmi/releases/tag/1.7.3)
-[![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/1.7.4/total)](https://github.com/vcmi/vcmi/releases/tag/1.7.4)
-[![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/1.7.5/total)](https://github.com/vcmi/vcmi/releases/tag/1.7.5)
+[![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/1.8.0/total)](https://github.com/vcmi/vcmi/releases/tag/1.8.0)
 [![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/total)](https://github.com/vcmi/vcmi/releases)
 
 VCMI is an open-source recreation of Heroes of Might & Magic III engine, giving it new and extended possibilities.
@@ -21,7 +19,7 @@ VCMI is an open-source recreation of Heroes of Might & Magic III engine, giving 
 * Forums:     <https://forum.vcmi.eu/>
 * Bugtracker: <https://github.com/vcmi/vcmi/issues>
 * Discord:    <https://discord.gg/chBT42V>
-* GPT Store:  <https://chat.openai.com/g/g-1kNhX0mlO-vcmi-assistant>
+* Knowledge Base Chatbot: <https://chatbot.vcmi.eu>
 
 VCMI translations are powered by Weblate
 
@@ -77,6 +75,8 @@ See also installation guide for [Heroes Chronicles](players/Heroes_Chronicles.md
 
 ## Documentation and guidelines for developers
 
+- [Contribution Guidelines](../CONTRIBUTING.md)
+
 Development environment setup instructions:
 
 - [Building VCMI for Android](developers/Building_Android.md)
@@ -107,4 +107,4 @@ Engine documentation: (NOTE: may be outdated)
 VCMI Project source code is licensed under GPL version 2 or later.
 VCMI Project assets are licensed under CC-BY-SA 4.0. Assets sources and information about contributors are available under following link: <https://github.com/vcmi/vcmi-assets>
 
-Copyright (C) 2007-2025  VCMI Team (check AUTHORS file for the contributors list)
+Copyright (C) 2007-2026  VCMI Team (check AUTHORS file for the contributors list)

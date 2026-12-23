@@ -11,8 +11,6 @@
 
 #include "JsonNode.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 namespace JsonUtils
 {
 	/**
@@ -40,41 +38,20 @@ namespace JsonUtils
 	*/
 	DLL_LINKAGE void inherit(JsonNode & descendant, const JsonNode & base);
 
-	/**
-	 * @brief generate one Json structure from multiple files
-	 * @param files - list of filenames with parts of json structure
-	 */
-	DLL_LINKAGE JsonNode assembleFromFiles(const JsonNode & files);
-	DLL_LINKAGE JsonNode assembleFromFiles(const JsonNode & files, const JsonParsingSettings & settings);
-	DLL_LINKAGE JsonNode assembleFromFiles(const JsonNode & files, const JsonParsingSettings & settings, bool & isValid);
-	DLL_LINKAGE JsonNode assembleFromFiles(const std::vector<std::string> & files);
-	DLL_LINKAGE JsonNode assembleFromFiles(const std::vector<std::string> & files, std::string modName, const JsonParsingSettings & settings, bool & isValid);
-
-	/// This version loads all files with same name (overridden by mods)
+	/// Generates one Json structure from all files with specified name in current filesystem, including those overridden by mods
 	DLL_LINKAGE JsonNode assembleFromFiles(const std::string & filename);
+	/// Generates one Json structure from all files with specified name in provided filesystem, including those overridden by mods
+	DLL_LINKAGE JsonNode assembleFromFiles(const ISimpleResourceLoader & filesystem, const std::string & filename);
 
 	/**
 	 * @brief removes all nodes that are identical to default entry in schema
 	 * @param node - JsonNode to minimize
-	 * @param schemaName - name of schema to use
+	 * @param schema - schema to use
 	 * @note for minimizing data must be valid against given schema
 	 */
-	DLL_LINKAGE void minimize(JsonNode & node, const std::string & schemaName);
-	/// opposed to minimize, adds all missing, required entries that have default value
+	DLL_LINKAGE void minimize(JsonNode & node, const JsonNode & schema);
+	/// opposed to minimize, adds all missing, required entries that have default value and replaces invalid ones with it
 	DLL_LINKAGE void maximize(JsonNode & node, const std::string & schemaName);
-
-	/**
-	* @brief validate node against specified schema
-	* @param node - JsonNode to check
-	* @param schemaName - name of schema to use
-	* @param dataName - some way to identify data (printed in console in case of errors)
-	* @returns true if data in node fully compliant with schema
-	*/
-	DLL_LINKAGE bool validate(const JsonNode & node, const std::string & schemaName, const std::string & dataName);
-
-	/// get schema by json URI: vcmi:<name of file in schemas directory>#<entry in file, optional>
-	/// example: schema "vcmi:settings" is used to check user settings
-	DLL_LINKAGE const JsonNode & getSchema(const std::string & URI);
 
 	/// detects potential conflicts - json entries present in both nodes
 	/// returns JsonNode that contains list of conflicting keys
@@ -82,5 +59,3 @@ namespace JsonUtils
 	/// result[pathToKey][modID] -> node that was conflicting
 	DLL_LINKAGE void detectConflicts(JsonNode & result, const JsonNode & left, const JsonNode & right, const std::string & keyName);
 }
-
-VCMI_LIB_NAMESPACE_END

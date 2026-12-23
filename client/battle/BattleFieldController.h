@@ -10,13 +10,13 @@
 #pragma once
 
 #include "../../lib/battle/BattleHexArray.h"
+#include "../../lib/battle/actions/ActionOption.h"
 #include "../../lib/Point.h"
 #include "../gui/CIntObject.h"
+#include "../widgets/ControllerPrompt.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
 class CStack;
 class Rect;
-VCMI_LIB_NAMESPACE_END
 
 class BattleHero;
 class CAnimation;
@@ -29,6 +29,37 @@ class BattleFieldController : public CIntObject
 {
 	BattleInterface & owner;
 
+	ControllerPrompt::Renderer promptRenderer;
+	void showControllerPrompts(Canvas & canvas);
+	bool nativeController = true;
+	bool controllerFocusInitialized = false;
+	std::array<double, 2> navigationAxis{};
+	uint32_t navigationRepeat = 0;
+	std::array<double, 2> unitNavigationAxis{};
+	uint32_t unitNavigationRepeat = 0;
+	const CStack * controllerActor = nullptr;
+	int attackDirectionStep = 0;
+	uint32_t attackDirectionRepeat = 0;
+	BattleHex attackDirectionTarget;
+
+	bool usesNativeController() const;
+	bool allowsControllerPrimaryAction() const;
+	void resetControllerPress();
+	void controllerInputCanceled() override;
+	void focusHex(BattleHex hex);
+	void moveControllerFocus();
+	void moveControllerUnitFocus();
+	bool hasControllerAttackDirections() const;
+	bool cycleControllerAttackDirection(int step);
+	bool controllerAxisMoved(EShortcut axis, double value) override;
+	bool translateControllerShortcuts(std::vector<EShortcut> & shortcuts) const override;
+	void keyPressed(EShortcut key) override;
+	void keyReleased(EShortcut key) override;
+	void keyCanceled(EShortcut key) override;
+	void inputModeChanged(InputMode mode) override;
+	void clickReleased(const Point & cursorPosition) override;
+	void activateHoveredHex();
+
 	std::shared_ptr<IImage> background;
 	std::shared_ptr<IImage> cellBorder;
 	std::shared_ptr<IImage> cellUnitMovementHighlight;
@@ -39,6 +70,23 @@ class BattleFieldController : public CIntObject
 
 	/// Canvas that contains background, hex grid (if enabled), absolute obstacles and movement range of active stack
 	std::unique_ptr<Canvas> backgroundWithHexes;
+
+	/// Whether backgroundWithHexes was built as a GPU render target; compared against usesGpuLayer()
+	/// on each rebuild since a colour-scheme change can flip GPU rendering mid-battle
+	bool backgroundOnGpu = false;
+
+	/// Allocates backgroundWithHexes on first use, or recreates it if the GPU/software mode changed.
+	/// Deferred out of the constructor, which runs on the network thread where creating a render
+	/// target would steal the GL context
+	void ensureBackgroundCanvas();
+
+	/// True while the battlefield draws into the GPU layer rather than the screen surface
+	bool usesGpuLayer() const;
+
+	/// Set when the background is stale; the rebuild itself must happen at paint time
+	bool backgroundNeedsRebuild = true;
+
+	void rebuildBackgroundWithHexes();
 
 	/// direction which will be used to perform attack with current cursor position
 	Point currentAttackOriginPoint;
@@ -54,10 +102,15 @@ class BattleFieldController : public CIntObject
 
 	void showHighlightedHex(Canvas & to, std::shared_ptr<IImage> highlight, const BattleHex & hex, bool darkBorder);
 
-	BattleHexArray getHighlightedHexesForActiveStack();
 	BattleHexArray getMovementRangeForHoveredStack();
-	BattleHexArray getHighlightedHexesForSpellRange();
 	BattleHexArray getHighlightedHexesForMovementTarget();
+
+	/// Mask of the directions that the approaches use
+	static std::array<bool, 8> approachDirections(const std::vector<ActionApproach> & approaches);
+	/// Cursor test point of each allowed direction around the hex, invalid for the others
+	std::array<Point, 8> directionPoints(const BattleHex & myNumber, const std::array<bool, 8> & allowedDirections) const;
+	/// Returns the allowed direction of attack on the hex nearest to the cursor, or NONE if no direction is allowed
+	BattleHex::EDir selectNearestDirection(const BattleHex & myNumber, const std::array<bool, 8> & allowedDirections) const;
 
 	// Range limit highlight helpers
 
@@ -79,7 +132,7 @@ class BattleFieldController : public CIntObject
 	std::vector<std::shared_ptr<IImage>> calculateRangeLimitHighlightImages(std::vector<std::vector<BattleHex::EDir>> hexesNeighbourDirections, std::shared_ptr<CAnimation> limitImages);
 
 	/// calculates all hexes for a range limit and what images to be shown as highlight for each of the hexes
-	void calculateRangeLimitAndHighlightImages(uint8_t distance, std::shared_ptr<CAnimation> rangeLimitImages, BattleHexArray & rangeLimitHexes, std::vector<std::shared_ptr<IImage>> & rangeLimitHexesHighlights);
+	void calculateRangeLimitAndHighlightImages(const BattleHex & sourceHex, uint8_t distance, std::shared_ptr<CAnimation> rangeLimitImages, BattleHexArray & rangeLimitHexes, std::vector<std::shared_ptr<IImage>> & rangeLimitHexesHighlights);
 
 	void showBackground(Canvas & canvas);
 	void showBackgroundImage(Canvas & canvas);
@@ -99,6 +152,7 @@ class BattleFieldController : public CIntObject
 	void clickPressed(const Point & cursorPosition) override;
 	void showPopupWindow(const Point & cursorPosition) override;
 	void activate() override;
+	void deactivate() override;
 
 	void showAll(Canvas & to) override;
 	void show(Canvas & to) override;
@@ -107,6 +161,7 @@ class BattleFieldController : public CIntObject
 	bool receiveEvent(const Point & position, int eventType) const override;
 
 public:
+	void activeStackChanged();
 	BattleFieldController(BattleInterface & owner);
 
 	void createHeroes();
@@ -126,8 +181,23 @@ public:
 	/// Returns the currently hovered stack
 	const CStack* getHoveredStack();
 
+	/// Returns the stack hovered in the battle queue, or nullptr if none is hovered there
+	const CStack* getQueueHoveredStack() const;
+
 	/// returns true if stack should render its stack count image in default position - outside own hex
 	bool stackCountOutsideHex(const BattleHex & number) const;
 
-	BattleHex::EDir selectAttackDirection(const BattleHex & myNumber) const;
+	/// Returns the approach of the non-empty list with the direction nearest to the cursor
+	ActionApproach selectApproach(const BattleHex & hex, const std::vector<ActionApproach> & approaches) const;
+
+	/// starts screen shake effect (used by earthquake spell)
+	void startShakeAnimation();
+
+private:
+	void updateShake();
+
+	/// current shake offset and animation progress
+	Point shakeOffset;
+	int shakeFrameCounter = 0;
+	int shakeFrameTotal = 0;
 };

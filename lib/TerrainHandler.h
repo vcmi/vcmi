@@ -17,8 +17,6 @@
 #include "Color.h"
 #include "filesystem/ResourcePath.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct DLL_LINKAGE TerrainPaletteAnimation
 {
 	/// index of first color to cycle
@@ -34,7 +32,7 @@ struct DLL_LINKAGE TerrainPaletteAnimation
 };
 
 
-class DLL_LINKAGE TerrainType : public EntityT<TerrainId>
+class TerrainType : public EntityT<TerrainId>
 {
 	friend class TerrainTypeHandler;
 	std::string identifier;
@@ -59,10 +57,12 @@ public:
 	std::string getModScope() const override;
 	void registerIcons(const IconRegistar & cb) const override {}
 	TerrainId getId() const override { return id;}
-	void updateFrom(const JsonNode & data) {};
 
 	std::string getNameTextID() const override;
 	std::string getNameTranslated() const override;
+
+	/// Text ID of description of location on this terrain for tavern rumor about Grail location. Empty if not set
+	std::string grailRumorTextID;
 
 	std::vector<BattleField> battleFields;
 	std::vector<TerrainId> prohibitTransitions;
@@ -95,22 +95,21 @@ public:
 	bool isTransitionRequired() const;
 };
 
-class DLL_LINKAGE TerrainTypeService : public EntityServiceT<TerrainId, TerrainType>
+class TerrainTypeService : public EntityServiceT<TerrainId, TerrainType>
 {
 public:
 };
 
-class DLL_LINKAGE TerrainTypeHandler : public CHandlerBase<TerrainId, TerrainType, TerrainType, TerrainTypeService>
+class TerrainTypeHandler : public CHandlerBase<TerrainId, TerrainType, TerrainType, TerrainTypeService>
 {
 public:
-	std::shared_ptr<TerrainType> loadFromJson(
-		const std::string & scope,
+	std::shared_ptr<TerrainType> loadFromJson(LibraryLoadContext & context, const std::string & scope,
 		const JsonNode & json,
 		const std::string & identifier,
 		size_t index) override;
 
 	const std::vector<std::string> & getTypeNames() const override;
-	std::vector<JsonNode> loadLegacyData() override;
+	std::vector<JsonNode> loadLegacyData(LibraryLoadContext & context) override;
 };
 
 inline bool TerrainType::isLand() const
@@ -147,5 +146,3 @@ inline std::vector<MapLayerId> TerrainType::layersAllowed() const
 {
 	return allowedLayers;
 }
-
-VCMI_LIB_NAMESPACE_END

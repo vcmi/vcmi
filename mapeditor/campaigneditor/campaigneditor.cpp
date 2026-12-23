@@ -18,6 +18,11 @@
 
 #include "../BitmapHandler.h"
 #include "../helper.h"
+#include "../editorfiledialog.h"
+
+#ifdef ENABLE_SINGLE_APP_BUILD
+using namespace MapEditor;
+#endif
 
 #include "../../lib/VCMIDirs.h"
 #include "../../lib/campaign/CampaignHandler.h"
@@ -29,17 +34,23 @@
 #include "../../lib/mapping/CMap.h"
 #include "../../lib/modding/ModIncompatibility.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
+#include "../translator.h"
 
-CampaignEditor::CampaignEditor(EditorCallback * cb):
+CampaignEditor::CampaignEditor(EditorCallback * cb, QWidget * parent): QWidget{parent},
 	ui(new Ui::CampaignEditor),
 	selectedScenario(CampaignScenarioID::NONE),
 	cb(cb)
 {
 	ui->setupUi(this);
-	
+	setWindowFlag(Qt::Window);
+
+#ifdef VCMI_MOBILE
+	ui->menubar->setNativeMenuBar(false);
+#endif
+
 	setAcceptDrops(true);
-	
-	setWindowIcon(QIcon{":/icons/menu-game.png"});
+
+	setWindowIcon(QIcon{":/icons/mapeditor.64x64.png"});
 	ui->actionOpen->setIcon(QIcon{":/icons/document-open.png"});
 	ui->actionSave->setIcon(QIcon{":/icons/document-save.png"});
 	ui->actionNew->setIcon(QIcon{":/icons/document-new.png"});
@@ -56,7 +67,7 @@ CampaignEditor::CampaignEditor(EditorCallback * cb):
 	connect(ui->campaignView, &CampaignView::fileDropped, this, [this](const QString & filename) {
 		if(!getAnswerAboutUnsavedChanges())
 			return;
-		
+
 		try
 		{
 			loadCampaignFile(filename);
@@ -70,42 +81,55 @@ CampaignEditor::CampaignEditor(EditorCallback * cb):
 	redraw();
 
 	setTitle();
-	
+
 	setWindowModality(Qt::ApplicationModal);
 
-	show();
+	Helper::showEditorWindow(this);
 }
 
 CampaignEditor::~CampaignEditor()
 {
+	setCampaign(nullptr);
 	delete ui;
+}
+
+void CampaignEditor::setCampaign(std::shared_ptr<Campaign> newState)
+{
+	if(campaign)
+		Translator::instance().uninstall(*campaign->getTexts());
+
+	campaign = std::move(newState);
+
+	// campaign texts are inert data - the editor has to install them to render campaign-defined text
+	if(campaign)
+		Translator::instance().install(campaign->getTexts());
 }
 
 void CampaignEditor::redraw()
 {
-	ui->actionSave->setEnabled(campaignState != nullptr);
-	ui->actionSave_as->setEnabled(campaignState != nullptr);
-	ui->actionScenarioProperties->setEnabled(campaignState != nullptr && campaignState->scenarios.count(selectedScenario));
-	ui->actionCampaignProperties->setEnabled(campaignState != nullptr);
+	ui->actionSave->setEnabled(campaign != nullptr);
+	ui->actionSave_as->setEnabled(campaign != nullptr);
+	ui->actionScenarioProperties->setEnabled(campaign != nullptr && campaign->scenarios.count(selectedScenario));
+	ui->actionCampaignProperties->setEnabled(campaign != nullptr);
 
-	if(!campaignState)
+	if(!campaign)
 		return;
 
 	campaignScene->clear();
 
-	auto background = BitmapHandler::loadBitmap(campaignState->getRegions().getBackgroundName().getName());
+	auto background = BitmapHandler::loadBitmap(campaign->getRegions().getBackgroundName().getName());
 	if(!ui->actionShowFullBackground->isChecked())
-		background = background.copy(0, 0, 456, 600); 
+		background = background.copy(0, 0, 456, 600);
 	campaignScene->addItem(new QGraphicsPixmapItem(QPixmap::fromImage(background)));
-	for (auto & s : campaignState->scenarios)
+	for (auto & s : campaign->scenarios)
 	{
 		auto scenario = s.first;
-		auto color = campaignState->scenarios.at(scenario).regionColor;
-		auto image = BitmapHandler::loadBitmap(campaignState->getRegions().getAvailableName(scenario, color).getName());
+		auto color = campaign->scenarios.at(scenario).regionColor;
+		auto image = BitmapHandler::loadBitmap(campaign->getRegions().getAvailableName(scenario, color).getName());
 		if(selectedScenario == scenario)
-			image = BitmapHandler::loadBitmap(campaignState->getRegions().getSelectedName(scenario, color).getName());
-		else if(campaignState->scenarios.at(scenario).mapName == "")
-			image = BitmapHandler::loadBitmap(campaignState->getRegions().getConqueredName(scenario, color).getName());
+			image = BitmapHandler::loadBitmap(campaign->getRegions().getSelectedName(scenario, color).getName());
+		else if(campaign->scenarios.at(scenario).mapName == "")
+			image = BitmapHandler::loadBitmap(campaign->getRegions().getConqueredName(scenario, color).getName());
 		auto pixmap = new ClickablePixmapItem(QPixmap::fromImage(image), [this, scenario]()
 		{
 			bool redrawRequired = selectedScenario != scenario;
@@ -115,7 +139,7 @@ void CampaignEditor::redraw()
 				redraw();
 		}, [this, scenario]()
 		{
-			if(ScenarioProperties::showScenarioProperties(campaignState, scenario, cb))
+			if(ScenarioProperties::showScenarioProperties(this, campaign, scenario, cb))
 				changed();
 			redraw();
 		}, [this, scenario](QGraphicsSceneContextMenuEvent * event)
@@ -124,15 +148,15 @@ void CampaignEditor::redraw()
 			QAction *actionScenarioProperties = contextMenu.addAction(tr("Scenario editor"));
 			actionScenarioProperties->setIcon(ui->actionScenarioProperties->icon());
 			connect(actionScenarioProperties, &QAction::triggered, this, [this, scenario]() {
-				if(ScenarioProperties::showScenarioProperties(campaignState, scenario, cb))
+				if(ScenarioProperties::showScenarioProperties(this, campaign, scenario, cb))
 					changed();
 				redraw();
 			});
 			contextMenu.exec(event->screenPos());
 		});
-		auto pos = campaignState->getRegions().getPosition(scenario);
+		auto pos = campaign->getRegions().getPosition(scenario);
 		pixmap->setPos(pos.x, pos.y);
-		pixmap->setToolTip(QString::fromStdString(campaignState->scenarios.at(scenario).mapName));
+		pixmap->setToolTip(QString::fromStdString(campaign->scenarios.at(scenario).mapName));
 		campaignScene->addItem(pixmap);
 	}
 
@@ -142,21 +166,13 @@ void CampaignEditor::redraw()
 
 bool CampaignEditor::getAnswerAboutUnsavedChanges()
 {
-	if(unsaved)
-	{
-		auto sure = QMessageBox::question(this, tr("Confirmation"), tr("Unsaved changes will be lost, are you sure?"));
-		if(sure == QMessageBox::No)
-		{
-			return false;
-		}
-	}
-	return true;
+	return Helper::getAnswerAboutUnsavedChanges(this, unsaved);
 }
 
 void CampaignEditor::setTitle()
 {
 	QFileInfo fileInfo(filename);
-	QString title = QString("%1%2 - %3 (%4)").arg(fileInfo.fileName(), unsaved ? "*" : "", tr("VCMI Campaign Editor"), GameConstants::VCMI_VERSION.c_str());
+	QString title = QString("%1%2 - %3 (%4)").arg(fileInfo.fileName(), unsaved ? "*" : "", tr("VCMI Campaign Editor"), GameConstants::VCMI_VERSION);
 	setWindowTitle(title);
 }
 
@@ -168,13 +184,13 @@ void CampaignEditor::changed()
 
 bool CampaignEditor::validate()
 {
-	if(campaignState->mapPieces.empty())
+	if(campaign->mapPieces.empty())
 	{
 		QMessageBox::critical(this, tr("Validation failed"), tr("Campaign has no maps defined."));
 		return false;
 	}
 
-	if(campaignState->mapPieces.size() != campaignState->campaignRegions.regions.size())
+	if(campaign->mapPieces.size() != campaign->campaignRegions.regions.size())
 		logGlobal->trace("Not all regions have a map");
 
 	return true;
@@ -185,13 +201,13 @@ void CampaignEditor::saveCampaign()
 	if(!validate())
 		return;
 
-	Helper::saveCampaign(campaignState, filename);
+	Helper::saveCampaign(campaign, filename);
 	unsaved = false;
 }
 
 void CampaignEditor::showCampaignEditor(QWidget *parent, EditorCallback * cb)
 {
-	auto * dialog = new CampaignEditor(cb);
+	auto * dialog = new CampaignEditor(cb, parent);
 
 	dialog->move(parent->geometry().center() - dialog->rect().center());
 
@@ -200,7 +216,7 @@ void CampaignEditor::showCampaignEditor(QWidget *parent, EditorCallback * cb)
 
 void CampaignEditor::showCampaignEditor(QWidget *parent, const QString &campaignFile, EditorCallback * cb)
 {
-	auto * dialog = new CampaignEditor(cb);
+	auto * dialog = new CampaignEditor(cb, parent);
 
 	dialog->move(parent->geometry().center() - dialog->rect().center());
 
@@ -209,7 +225,7 @@ void CampaignEditor::showCampaignEditor(QWidget *parent, const QString &campaign
 	try
 	{
 		dialog->loadCampaignFile(campaignFile);
-		if(!dialog->campaignState)
+		if(!dialog->campaign)
 		{
 			dialog->close();
 			return;
@@ -224,21 +240,21 @@ void CampaignEditor::showCampaignEditor(QWidget *parent, const QString &campaign
 
 void CampaignEditor::loadCampaignFile(const QString & filenameSelect)
 {
-	campaignState = Helper::openCampaignInternal(filenameSelect);
-	selectedScenario = *campaignState->allScenarios().begin();
+	setCampaign(Helper::openCampaignInternal(filenameSelect));
+	selectedScenario = *campaign->allScenarios().begin();
 
-	for(auto const & scenario : campaignState->allScenarios())
+	for(auto const & scenario : campaign->allScenarios())
 	{
-		if(!CampaignEditor::tryToOpenMap(this, campaignState, scenario, cb))
+		if(!CampaignEditor::tryToOpenMap(this, campaign, scenario, cb))
 		{
-			campaignState.reset();
+			setCampaign(nullptr);
 			selectedScenario = CampaignScenarioID::NONE;
 			return;
 		}
 	}
 
-	while(campaignState->scenarios.size() < campaignState->campaignRegions.regions.size())
-		campaignState->scenarios.emplace(CampaignScenarioID(std::prev(campaignState->scenarios.end())->first + 1), CampaignScenario()); // show as regions without scenario defined yet
+	while(campaign->scenarios.size() < campaign->campaignRegions.regions.size())
+		campaign->scenarios.emplace(CampaignScenarioID(std::prev(campaign->scenarios.end())->first + 1), CampaignScenario()); // show as regions without scenario defined yet
 
 	redraw();
 }
@@ -247,13 +263,15 @@ void CampaignEditor::on_actionOpen_triggered()
 {
 	if(!getAnswerAboutUnsavedChanges())
 		return;
-	
-	auto filenameSelect = QFileDialog::getOpenFileName(this, tr("Open map"),
-		QString::fromStdString(VCMIDirs::get().userDataPath().make_preferred().string()),
-		tr("All supported campaigns (*.vcmp *.h3c);;VCMI campaigns(*.vcmp);;HoMM3 campaigns(*.h3c)"));
+
+	auto title = tr("Open campaign");
+	auto dir = pathToQString(VCMIDirs::get().userDataPath().make_preferred());
+	auto filter = tr("All supported campaigns (*.vcmp *.h3c);;VCMI campaigns(*.vcmp);;HoMM3 campaigns(*.h3c)");
+
+	auto filenameSelect = EditorFileDialog::getOpenFileName(this, title, dir, filter);
 	if(filenameSelect.isEmpty())
 		return;
-	
+
 	loadCampaignFile(filenameSelect);
 }
 
@@ -281,31 +299,38 @@ void CampaignEditor::on_actionOpenSet_triggered()
 
 	if(!ok)
 		return;
-	
+
 	QMap<QString, ResourcePath> campaigns;
 	for(auto const & campaign : sets.value(selectedSet))
 	{
 		auto c = CampaignHandler::getHeader(campaign.getName());
-		campaigns.insert(QString::fromStdString(c->getNameTranslated()), campaign);
+		CompositeTranslator translator;
+		translator.install(c->getTexts());
+		campaigns.insert(QString::fromStdString(c->getNameTranslated(&translator)), campaign);
 	}
 
 	QString selectedCampaign = QInputDialog::getItem(this, tr("Open Campaign"), tr("Select Campaign"), campaigns.keys(), 0, false, &ok);
 
 	if(!ok)
 		return;
-	
-	campaignState = CampaignHandler::getCampaign(campaigns.find(selectedCampaign).value().getName());
-	selectedScenario = *campaignState->allScenarios().begin();
+
+	setCampaign(CampaignHandler::getCampaign(campaigns.find(selectedCampaign).value().getName()));
+	selectedScenario = *campaign->allScenarios().begin();
 
 	redraw();
 }
 
 void CampaignEditor::on_actionSave_as_triggered()
 {
-	if(!campaignState)
+	if(!campaign)
 		return;
 
-	auto filenameSelect = QFileDialog::getSaveFileName(this, tr("Save campaign"), "", tr("VCMI campaigns (*.vcmp)"));
+	auto title = tr("Save campaign");
+	auto dir = pathToQString(VCMIDirs::get().userDataPath().make_preferred());
+	auto filter = tr("VCMI campaigns (*.vcmp)");
+
+	QString contentUri;
+	auto filenameSelect = EditorFileDialog::getSaveFileName(this, title, dir, filter, contentUri);
 
 	if(filenameSelect.isNull())
 		return;
@@ -318,56 +343,58 @@ void CampaignEditor::on_actionSave_as_triggered()
 	filename = filenameSelect;
 	saveCampaign();
 	setTitle();
+
+	EditorFileDialog::writeFileToUri(filename, contentUri);
 }
 
 void CampaignEditor::on_actionNew_triggered()
 {
 	if(!getAnswerAboutUnsavedChanges())
 		return;
-	
-	campaignState = std::make_unique<CampaignState>();
-	campaignState->campaignRegions = *LIBRARY->campaignRegions->getByIndex(0);
-	for (int i = 0; i < campaignState->campaignRegions.regions.size(); i++)
+
+	setCampaign(std::make_shared<Campaign>());
+	campaign->campaignRegions = *LIBRARY->campaignRegions->getByIndex(0);
+	for (int i = 0; i < campaign->campaignRegions.regions.size(); i++)
 	{
 		CampaignScenario s;
 		s.travelOptions.startOptions = CampaignStartOptions::START_BONUS;
-		campaignState->scenarios.emplace(CampaignScenarioID(i), s);
+		campaign->scenarios.emplace(CampaignScenarioID(i), s);
 	}
-	campaignState->modName = "mapEditor";
-	campaignState->creationDateTime = std::time(nullptr);
-	
+	campaign->modName = "mapEditor";
+	campaign->creationDateTime = std::time(nullptr);
+
 	changed();
 	redraw();
 }
 
 void CampaignEditor::on_actionSave_triggered()
 {
-	if(!campaignState)
+	if(!campaign)
 		return;
 
 	if(filename.isNull())
 		on_actionSave_as_triggered();
-	else 
+	else
 		saveCampaign();
 	setTitle();
 }
 
 void CampaignEditor::on_actionCampaignProperties_triggered()
 {
-	if(!campaignState)
+	if(!campaign)
 		return;
 
-	if(CampaignProperties::showCampaignProperties(campaignState))
+	if(CampaignProperties::showCampaignProperties(this, campaign))
 		changed();
 	redraw();
 }
 
 void CampaignEditor::on_actionScenarioProperties_triggered()
 {
-	if(!campaignState || selectedScenario == CampaignScenarioID::NONE)
+	if(!campaign || selectedScenario == CampaignScenarioID::NONE)
 		return;
 
-	if(ScenarioProperties::showScenarioProperties(campaignState, selectedScenario, cb))
+	if(ScenarioProperties::showScenarioProperties(this, campaign, selectedScenario, cb))
 		changed();
 	redraw();
 }
@@ -375,9 +402,20 @@ void CampaignEditor::on_actionScenarioProperties_triggered()
 void CampaignEditor::closeEvent(QCloseEvent *event)
 {
 	if(getAnswerAboutUnsavedChanges())
+	{
+		if(parentWidget())
+			Helper::showEditorWindow(parentWidget());
 		QWidget::closeEvent(event);
+	}
 	else
 		event->ignore();
+}
+
+void CampaignEditor::changeEvent(QEvent *event)
+{
+	QWidget::changeEvent(event);
+	if(event->type() == QEvent::LanguageChange)
+		ui->retranslateUi(this);
 }
 
 void CampaignEditor::dragEnterEvent(QDragEnterEvent *event)
@@ -409,7 +447,7 @@ void CampaignEditor::dropEvent(QDropEvent *event)
 	}
 }
 
-std::unique_ptr<CMap> CampaignEditor::tryToOpenMap(QWidget* parent, std::shared_ptr<CampaignState> state, CampaignScenarioID scenario, EditorCallback * cb)
+std::unique_ptr<CMap> CampaignEditor::tryToOpenMap(QWidget* parent, std::shared_ptr<Campaign> state, CampaignScenarioID scenario, EditorCallback * cb)
 {
 	try
 	{
@@ -428,7 +466,7 @@ std::unique_ptr<CMap> CampaignEditor::tryToOpenMap(QWidget* parent, std::shared_
 		MetaString errorMsg;
 		errorMsg.appendTextID("vcmi.server.errors.campOrMapFile.unknownEntity");
 		errorMsg.replaceRawString(e.identifierName);
-		QMessageBox::critical(parent, tr("Failed to open map"), QString::fromStdString(errorMsg.toString()));
+		QMessageBox::critical(parent, tr("Failed to open map"), QString::fromStdString(errorMsg.toString(&Translator::instance())));
 		return nullptr;
 	}
 	catch(const std::exception & e)
@@ -436,4 +474,9 @@ std::unique_ptr<CMap> CampaignEditor::tryToOpenMap(QWidget* parent, std::shared_
 		QMessageBox::critical(parent, tr("Failed to open map"), tr(e.what()));
 		return nullptr;
 	}
+}
+
+void CampaignEditor::on_actionExit_triggered()
+{
+	close();
 }

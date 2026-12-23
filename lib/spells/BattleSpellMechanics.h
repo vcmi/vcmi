@@ -14,8 +14,6 @@
 
 #include "effects/Effects.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct BattleSpellCast;
 
 namespace battle
@@ -26,7 +24,7 @@ namespace battle
 namespace spells
 {
 
-class DLL_LINKAGE BattleSpellMechanics : public BaseMechanics
+class BattleSpellMechanics : public BaseMechanics
 {
 public:
 	BattleSpellMechanics(const IBattleCast * event, std::shared_ptr<effects::Effects> effects_, std::shared_ptr<IReceptiveCheck> targetCondition_);
@@ -54,6 +52,7 @@ public:
 
 	/// Returns list of target types that can be targeted by spell
 	std::vector<AimType> getTargetTypes() const override final;
+	TargetStepDescription describeTargetStep(const Target & partialTarget, const BattleHex & hoveredHex) const override;
 
 	/// Returns true if spell can be cast on unit
 	bool isReceptive(const battle::Unit * target) const override;
@@ -84,7 +83,7 @@ private:
 	void reflect(BattleSpellCast & sc, vstd::RNG & rng, const battle::Unit * unit);
 	const battle::Unit * getRandomUnit(vstd::RNG & rng, const BattleSide & side);
 
-	std::set<const battle::Unit *> collectTargets() const;
+	battle::Units collectTargets() const;
 
 	void doRemoveEffects(ServerCallback * server, const battle::Units & targets, const CSelector & selector);
 
@@ -93,9 +92,10 @@ private:
 	Target transformSpellTarget(const Target & aimPoint) const;
 
 	bool canCastAtTarget(const battle::Unit * target) const;
+
+	/// Text of the base text id followed by the health change the spell makes at the aim, in brackets
+	MetaString describeEffectValue(MetaString text, const Target & aim, const std::string & healTextID) const;
 };
 
 }
 
-
-VCMI_LIB_NAMESPACE_END

@@ -3,28 +3,48 @@
 # 3.16.0 is used since it's used by our currently oldest supported system: Ubuntu-20.04
 cmake_minimum_required(VERSION 3.16.0)
 
+set(QT_CREATOR_SKIP_CONAN_SETUP ON CACHE BOOL "")
 project(VCMI)
 # TODO
 # - Cleanup remove_directory copy_directory if performance will be a problem.
 # We can use some macro over copy_if_different since it's only work for single file.
 # - Find a way to move add_custom_command for assets deploy out of "lib/CMakeLists.txt"
-# - Consider to remove M_DATA_DIR, DM_BIN_DIR, DM_LIB_DIR and not use them in code as well
+# - Consider to remove M_DATA_DIR, M_BIN_DIR and not use them in code as well
 # - Try to get rid of FOLDER override with define_property
 # It's used currently to make sure that 3rd-party dependencies in git submodules get proper FOLDER property
-# - Make FindFuzzyLite check for the right version and disable FORCE_BUNDLED_FL by default
 
 if(APPLE AND NOT IOS)
 	set(MACOS 1)
 endif()
 
+# The mark_as_advanced() command no longer creates a cache entry if one does not already exist.
+if(POLICY CMP0102)
+	cmake_policy(SET CMP0102 NEW)
+endif()
+
+# Target file component generator expressions do not add target dependencies.
+if(POLICY CMP0112)
+	cmake_policy(SET CMP0112 NEW)
+endif()
+
+# Use Visual Studio's latest debugger information format settings.
 if(POLICY CMP0142)
-  cmake_policy(SET CMP0142 NEW)
+	cmake_policy(SET CMP0142 NEW)
 endif()
+
+# Use the new FindBoost behavior and prefer Boost's own CMake package.
 if(POLICY CMP0167)
-  cmake_policy(SET CMP0167 NEW)
+	cmake_policy(SET CMP0167 NEW)
 endif()
+
+# Normalize install() destination paths before processing them.
 if(POLICY CMP0177)
-  cmake_policy(SET CMP0177 NEW)
+	cmake_policy(SET CMP0177 NEW)
+endif()
+
+# file(CREATE_LINK) with COPY_ON_ERROR copies directory content.
+if(POLICY CMP0205)
+	cmake_policy(SET CMP0205 NEW)
 endif()
 
 ############################################
@@ -41,16 +61,16 @@ endif()
 # Platform-independent options
 
 option(ENABLE_CLIENT "Enable compilation of game client" ON)
-option(ENABLE_ERM "Enable compilation of ERM scripting module" OFF)
-option(ENABLE_LUA "Enable compilation of LUA scripting module" OFF)
 option(ENABLE_VIDEO "Enable video support using ffmpeg" ON)
 option(ENABLE_TRANSLATIONS "Enable generation of translations for launcher and editor" ON)
 option(ENABLE_MINIMAL_LIB "Build only core parts of vcmi library that are required for game lobby" OFF)
 option(ENABLE_GOLDMASTER "Build in public release mode in which some debug routines are disabled" OFF)
+set(VCMI_UPDATE_CHANNEL "stable" CACHE STRING "Update channel the launcher checks for new versions: stable, beta, develop or none")
+set_property(CACHE VCMI_UPDATE_CHANNEL PROPERTY STRINGS stable beta develop none)
+mark_as_advanced(VCMI_UPDATE_CHANNEL)
 
 # AI libraries. Empty AI is always on
 
-option(ENABLE_NULLKILLER_AI "Enable compilation of NullkillerAI library" ON)
 option(ENABLE_NULLKILLER2_AI "Enable compilation of Nullkiller2AI library" ON)
 option(ENABLE_STUPID_AI "Enable compilation of StupidAI library" ON)
 option(ENABLE_BATTLE_AI "Enable compilation of BattleAI library" ON)
@@ -59,23 +79,28 @@ option(ENABLE_MMAI "Enable compilation of MMAI AI library" ON)
 # Compilation options
 
 option(ENABLE_PCH "Enable compilation using precompiled headers" ON)
+# Release presets take the value from the VCMI_ENABLE_LTO environment variable
+option(ENABLE_LTO "Enable link-time optimization in non-Debug builds" OFF)
 option(ENABLE_DEBUG_CONSOLE "Enable debug console for Windows builds" ON)
 option(ENABLE_STRICT_COMPILATION "Treat all compiler warnings as errors" OFF)
-option(ENABLE_MULTI_PROCESS_BUILDS "Enable /MP flag for MSVS solution" ON)
 option(ENABLE_COLORIZED_COMPILER_OUTPUT "Colorize compilation output (Clang/GNU)." ON)
 option(ENABLE_CCACHE "Speed up recompilation by caching previous compilations" OFF)
 
 # Platform-specific options
 
 if(ANDROID)
-	set(ANDROID_TARGET_SDK_VERSION "35" CACHE STRING "Android target SDK version")
-	set(ANDROIDDEPLOYQT_OPTIONS "" CACHE STRING "Additional androiddeployqt options separated by semi-colon")
+	set(ANDROID_SDK_ROOT "$ENV{ANDROID_HOME}" CACHE STRING "Path to Android SDK")
+	set(ANDROID_TARGET_SDK_VERSION "36" CACHE STRING "Android target SDK version")
 	set(ANDROID_GRADLE_PROPERTIES "" CACHE STRING "Additional Gradle properties separated by semi-colon")
 
 	set(ENABLE_STATIC_LIBS ON)
 	set(ENABLE_LAUNCHER ON)
 else()
-	option(ENABLE_STATIC_LIBS "Build library and all components such as AI statically" OFF)
+	if(IOS)
+		set(ENABLE_STATIC_LIBS ON)
+	else()
+		option(ENABLE_STATIC_LIBS "Link libvcmi statically into client/server applications" OFF)
+	endif()
 	option(ENABLE_LAUNCHER "Enable compilation of launcher" ON)
 endif()
 
@@ -84,10 +109,18 @@ if(IOS)
 	set(APP_DISPLAY_NAME "VCMI" CACHE STRING "App name on the home screen")
 endif()
 
+if(MSVC)
+	option(ENABLE_MULTI_PROCESS_BUILDS "Enable /MP flag for MSVS solution" ON)
+	option(ENABLE_COPY_CONAN_RUNTIME_DLLS "Copy Conan runtime DLLs to target output (and run windeployqt for Qt apps) on Windows" ON)
+endif()
+
+include(CMakeDependentOption)
+
 if(IOS OR ANDROID)
 	set(ENABLE_MONOLITHIC_INSTALL OFF)
 	set(ENABLE_SINGLE_APP_BUILD ON)
-	set(ENABLE_EDITOR OFF)
+	option(ENABLE_EDITOR "Enable compilation of map editor" ON)
+	cmake_dependent_option(ENABLE_TEMPLATE_EDITOR "Enable template editor inside map editor" ON "ENABLE_EDITOR" OFF)
 	set(ENABLE_TEST OFF)
 	set(ENABLE_LOBBY OFF)
 	set(ENABLE_SERVER OFF)
@@ -101,36 +134,44 @@ else()
 	option(ENABLE_SINGLE_APP_BUILD "Builds client and launcher as single executable" OFF)
 	option(ENABLE_TEST "Enable compilation of unit tests" OFF)
 	option(ENABLE_LOBBY "Enable compilation of lobby server" OFF)
-
-	include(CheckCXXCompilerFlag)
-	if(MSVC)
-		check_cxx_compiler_flag("/std:c++23" COMPILER_SUPPORTS_CXX23)
-		if(NOT COMPILER_SUPPORTS_CXX23)
-			check_cxx_compiler_flag("/std:c++23preview" COMPILER_SUPPORTS_CXX23_PREVIEW)
-			set(COMPILER_SUPPORTS_CXX23 ${COMPILER_SUPPORTS_CXX23_PREVIEW})
-		endif()
-	else()
-		check_cxx_compiler_flag("-std=c++23" COMPILER_SUPPORTS_CXX23)
-	endif()
-
 	option(ENABLE_DISCORD "Enable compilation of discord integration" ON)
 
-	# Determine if Glaze can be used
-	set(DISCORD_RPC_NO_GLAZE OFF)
-	if(
-		(MACOS AND CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "10.15")
-		OR
-		(IOS AND CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "13.0")
-		OR
-		(NOT COMPILER_SUPPORTS_CXX23)
-	)
-		set(DISCORD_RPC_NO_GLAZE ON)
-	endif()
-endif()
+	if (ENABLE_DISCORD)
+		include(CheckCXXCompilerFlag)
+		if(MSVC)
+			check_cxx_compiler_flag("/std:c++23" COMPILER_SUPPORTS_CXX23)
+			if(NOT COMPILER_SUPPORTS_CXX23)
+				check_cxx_compiler_flag("/std:c++23preview" COMPILER_SUPPORTS_CXX23_PREVIEW)
+				set(COMPILER_SUPPORTS_CXX23 ${COMPILER_SUPPORTS_CXX23_PREVIEW})
+			endif()
+		else()
+			check_cxx_compiler_flag("-std=c++23" COMPILER_SUPPORTS_CXX23)
+		endif()
 
-# ERM depends on LUA implicitly
-if(ENABLE_ERM AND NOT ENABLE_LUA)
-	set(ENABLE_LUA ON)
+		# Determine if Glaze can be used
+		set(DISCORD_RPC_NO_GLAZE OFF)
+		if(
+			(IOS AND CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "13.0")
+			OR
+			(NOT COMPILER_SUPPORTS_CXX23)
+		)
+			set(DISCORD_RPC_NO_GLAZE ON)
+		elseif(MACOS)
+			# when deployment target is not set, treat current macOS version as deployment target
+			# it's not strictly correct as default compiler behavior is to set macOS major version as deployment target
+			# e.g. if building on macOS 15.7.7, default deployment target would be 15.0
+			# but in this case it's sufficient
+			if(CMAKE_OSX_DEPLOYMENT_TARGET)
+				set(deploymentTarget ${CMAKE_OSX_DEPLOYMENT_TARGET})
+			else()
+				execute_process(COMMAND sw_vers -productVersion
+					OUTPUT_VARIABLE deploymentTarget OUTPUT_STRIP_TRAILING_WHITESPACE)
+			endif()
+			if(deploymentTarget VERSION_LESS "10.15")
+				set(DISCORD_RPC_NO_GLAZE ON)
+			endif()
+		endif()
+	endif()
 endif()
 
 include(CMakeDependentOption)
@@ -140,13 +181,20 @@ cmake_dependent_option(ENABLE_TEMPLATE_EDITOR "Enable template editor inside map
 
 option(VCMI_PORTMASTER "PortMaster build" OFF)
 
+# flatpak-builder sets FLATPAK_ID for the build environment
+if(DEFINED ENV{FLATPAK_ID})
+	set(VCMI_FLATPAK_DEFAULT ON)
+else()
+	set(VCMI_FLATPAK_DEFAULT OFF)
+endif()
+option(VCMI_FLATPAK "Flatpak build" ${VCMI_FLATPAK_DEFAULT})
+
 ############################################
 #        Miscellaneous options             #
 ############################################
 
-if (ENABLE_STATIC_LIBS AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-	set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-endif()
+# OBJECT libs are linked into the shared (or PIE-executable-embedded) facade, so every TU must be PIC.
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 if(ENABLE_COLORIZED_COMPILER_OUTPUT)
 	if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
@@ -228,7 +276,7 @@ include(VersionDefinition)
 vcmi_print_important_variables()
 
 # Options to enable folders in CMake generated projects for Visual Studio, Xcode, etc
-# Very useful to put 3rd-party libraries such as GoogleTest and FuzzyLite in their own folders
+# Very useful to put 3rd-party libraries such as GoogleTest in their own folders
 set_property(GLOBAL PROPERTY USE_FOLDERS TRUE)
 # Make FOLDER property inheritable
 # So when we set FOLDER property on AI directory all and targets inside will inherit it
@@ -244,14 +292,10 @@ define_property(
 )
 
 # Generate Version.cpp
-if(ENABLE_GITVERSION)
-	add_custom_target(update_version ALL
-		BYPRODUCTS "Version.cpp"
-		COMMAND ${CMAKE_COMMAND} -DGIT_SHA1="${GIT_SHA1}" -P "${PROJECT_SOURCE_DIR}/cmake_modules/Version.cmake"
-	)
-else()
-	add_definitions(-DVCMI_NO_EXTRA_VERSION)
-endif(ENABLE_GITVERSION)
+add_custom_target(update_version ALL
+	BYPRODUCTS "Version.cpp"
+	COMMAND ${CMAKE_COMMAND} -DENABLE_GITVERSION=${ENABLE_GITVERSION} -P "${PROJECT_SOURCE_DIR}/cmake_modules/Version.cmake"
+)
 
 if(ENABLE_PCH)
 	macro(enable_pch name)
@@ -274,6 +318,55 @@ include(UseDoxygen OPTIONAL)
 
 set (CMAKE_CXX_STANDARD 20)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Emit every function and variable into its own section so that the linker can
+# drop the ones nothing references. Saves ~5% of the stripped binaries; the
+# discarded exception tables account for a quarter of that.
+if(MSVC)
+	# /Gy and /Gw are the MSVC equivalents, /OPT:REF performs the collection
+	add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/Gy> $<$<COMPILE_LANGUAGE:CXX>:/Gw>)
+	# not in Debug - /OPT:REF disables incremental linking
+	add_link_options($<$<NOT:$<CONFIG:Debug>>:/OPT:REF> $<$<NOT:$<CONFIG:Debug>>:/OPT:ICF>)
+	# RelWithDebInfo defaults to /Ob1 that only inlines functions explicitly marked as inline
+	# Use same inlining as in Release, debug information is not affected by this
+	foreach(lang C CXX)
+		string(REPLACE "/Ob1" "/Ob2" CMAKE_${lang}_FLAGS_RELWITHDEBINFO "${CMAKE_${lang}_FLAGS_RELWITHDEBINFO}")
+	endforeach()
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+	add_compile_options(-ffunction-sections -fdata-sections)
+	if(APPLE)
+		add_link_options(-Wl,-dead_strip)
+	else()
+		add_link_options(-Wl,--gc-sections)
+	endif()
+endif()
+
+# GCC assumes any exported function may be interposed at load time and so cannot
+# inline calls to it from within the same library. VCMI is never interposed, and
+# clang already defaults to this behaviour.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT WIN32)
+	add_compile_options(-fno-semantic-interposition)
+endif()
+
+if(ENABLE_LTO)
+	include(CheckIPOSupported)
+	check_ipo_supported(RESULT IPO_SUPPORTED OUTPUT IPO_ERROR)
+	if(IPO_SUPPORTED)
+		# Debug is left alone - LTO makes incremental relinking several times slower
+		foreach(config RELEASE RELWITHDEBINFO MINSIZEREL)
+			set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_${config} ON)
+		endforeach()
+
+		# lto1 repeats optimization while linking, raising false positives inside
+		# libstdc++ internals that differ between compiler versions. Compilation
+		# itself stays strict - this only relaxes the link step.
+		if(ENABLE_STRICT_COMPILATION AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+			add_link_options(-Wno-error)
+		endif()
+	else()
+		message(WARNING "ENABLE_LTO requested but not supported by toolchain: ${IPO_ERROR}")
+	endif()
+endif()
 
 #General visibility options
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
@@ -313,6 +406,12 @@ if(ENABLE_LAUNCHER)
 	add_definitions(-DENABLE_LAUNCHER)
 endif()
 
+# libcurl is used only for downloads in launcher
+set(ENABLE_LIBCURL ${ENABLE_LAUNCHER})
+if(ENABLE_LIBCURL)
+	add_definitions(-DENABLE_LIBCURL)
+endif()
+
 if(ENABLE_EDITOR)
 	add_definitions(-DENABLE_EDITOR)
 endif()
@@ -333,9 +432,14 @@ if(ENABLE_GOLDMASTER)
 	add_definitions(-DENABLE_GOLDMASTER)
 endif()
 
-if(ENABLE_NULLKILLER_AI)
-	add_definitions(-DENABLE_NULLKILLER_AI)
+# CMake presets pass an empty value when not built by CI
+if(VCMI_UPDATE_CHANNEL STREQUAL "")
+	set(VCMI_UPDATE_CHANNEL "stable")
 endif()
+if(NOT VCMI_UPDATE_CHANNEL MATCHES "^(stable|beta|develop|none)$")
+	message(FATAL_ERROR "Invalid VCMI_UPDATE_CHANNEL '${VCMI_UPDATE_CHANNEL}', expected stable, beta, develop or none")
+endif()
+
 if(ENABLE_NULLKILLER2_AI)
 	add_definitions(-DENABLE_NULLKILLER2_AI)
 endif()
@@ -352,13 +456,6 @@ endif()
 
 if(IOS)
 	set(CMAKE_MACOSX_RPATH 1)
-
-	if(NOT USING_CONAN)
-		list(APPEND CMAKE_FIND_ROOT_PATH "${CMAKE_PREFIX_PATH}") # required for Boost
-		set(CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH FALSE)
-		set(CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH FALSE)
-	endif()
-
 	set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED NO)
 	set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED_FOR_APPS YES)
 	set(CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${BUNDLE_IDENTIFIER_PREFIX}.$(PRODUCT_NAME)")
@@ -371,12 +468,6 @@ if(MACOS)
 endif()
 
 if(MINGW OR MSVC)
-	# Windows Vista or newer for FuzzyLite 6 to compile
-	# Except for conan which already has this definition in its profile
-	if(NOT USING_CONAN)
-		add_definitions(-D_WIN32_WINNT=0x0600)
-	endif()
-
 	#delete lib prefix for dlls (libvcmi -> vcmi)
 	set(CMAKE_SHARED_LIBRARY_PREFIX "")
 
@@ -430,11 +521,6 @@ if(MINGW OR MSVC)
 			set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /MP")
 		endif()
 
-		# Workaround: Visual Studio has issues with exports of classes that inherit templates
-		# https://stackoverflow.com/questions/44960760/msvc-dll-exporting-class-that-inherits-from-template-cause-lnk2005-already-defin
-		# Reported to Microsoft here:
-		# https://developercommunity.visualstudio.com/content/problem/224597/linker-failing-because-of-multiple-definitions-of.html
-		set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /FORCE:MULTIPLE")
 	endif(MSVC)
 endif(MINGW OR MSVC)
 
@@ -460,7 +546,6 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR NOT WIN32)
 	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-switch")             # large number of false-positives, disabled
 	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-reorder")            # large number of noise, low chance of any significant issues
 	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-sign-compare")       # low chance of any significant issues
-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-varargs")            # emitted in fuzzylite headers, disabled
 
 	if(ENABLE_STRICT_COMPILATION)
 		set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror")
@@ -488,20 +573,22 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR NOT WIN32)
 	endif()
 endif()
 
+# Qt build-time tools (e.g. rcc.exe) depend on zlib dll
+# this lets opening Visual Studio without modifying PATH env var
+if(MSVC AND CONAN_ZLIB_DIR)
+	set(CMAKE_MSVCIDE_RUN_PATH ${CONAN_ZLIB_DIR})
+endif()
+
 # Check if some platform-specific libraries are needed for linking
 if(HAIKU)
 	set(SYSTEM_LIBS ${SYSTEM_LIBS} network)
-endif()
-
-if(ENABLE_LUA)
-	add_definitions(-DSCRIPTING_ENABLED=1)
 endif()
 
 ############################################
 #        Finding packages                  #
 ############################################
 
-set(BOOST_COMPONENTS date_time filesystem locale program_options)
+set(BOOST_COMPONENTS filesystem program_options)
 if(ENABLE_INNOEXTRACT)
 	list(APPEND BOOST_COMPONENTS iostreams)
 endif()
@@ -510,6 +597,8 @@ if(Boost_MAJOR_VERSION EQUAL 1 AND Boost_MINOR_VERSION LESS 69)
 	list(APPEND BOOST_COMPONENTS system)
 	find_package(Boost 1.74.0 REQUIRED COMPONENTS ${BOOST_COMPONENTS})
 endif()
+
+find_package(Iconv REQUIRED)
 
 find_package(ZLIB REQUIRED)
 # Conan compatibility
@@ -523,67 +612,147 @@ if(NOT minizip_FOUND)
 	add_library(minizip::minizip ALIAS MINIZIP::minizip-ng)
 endif()
 
+if(ENABLE_LIBCURL)
+	find_package(CURL REQUIRED)
+endif()
+
 if (ENABLE_CLIENT)
 	if (ENABLE_VIDEO)
 		find_package(ffmpeg REQUIRED COMPONENTS avutil swscale avformat avcodec swresample)
 	endif()
 
-	find_package(SDL2 REQUIRED)
-	find_package(SDL2_image REQUIRED)
-	if(TARGET SDL2_image::SDL2_image)
-		add_library(SDL2::Image ALIAS SDL2_image::SDL2_image)
-	endif()
-	if(TARGET SDL2_image::SDL2_image-static)
-		add_library(SDL2::Image ALIAS SDL2_image::SDL2_image-static)
-	endif()
-	find_package(SDL2_mixer REQUIRED)
-	if(TARGET SDL2_mixer::SDL2_mixer)
-		add_library(SDL2::Mixer ALIAS SDL2_mixer::SDL2_mixer)
-	endif()
-	if(TARGET SDL2_mixer::SDL2_mixer-static)
-		add_library(SDL2::Mixer ALIAS SDL2_mixer::SDL2_mixer-static)
-	endif()
-	find_package(SDL2_ttf REQUIRED)
-	if(TARGET SDL2_ttf::SDL2_ttf)
-		add_library(SDL2::TTF ALIAS SDL2_ttf::SDL2_ttf)
-	endif()
-	if(TARGET SDL2_ttf::SDL2_ttf-static)
-		add_library(SDL2::TTF ALIAS SDL2_ttf::SDL2_ttf-static)
+	find_package(libsquish REQUIRED)
+
+	# upstream SDL3, its static builds and the Conan packages all export different target
+	# names, so take whichever one this configuration actually provides
+	function(vcmi_resolve_sdl3_target output)
+		foreach(candidate IN LISTS ARGN)
+			if(TARGET ${candidate})
+				set(${output} ${candidate} PARENT_SCOPE)
+				return()
+			endif()
+		endforeach()
+
+		set(availableTargets "")
+		if(NOT CMAKE_VERSION VERSION_LESS 3.21)
+			get_property(allTargets GLOBAL PROPERTY IMPORTED_TARGETS)
+			foreach(target IN LISTS allTargets)
+				if(target MATCHES "[Ss][Dd][Ll]")
+					list(APPEND availableTargets ${target})
+				endif()
+			endforeach()
+		endif()
+
+		message(FATAL_ERROR "No usable SDL3 target found.\n  tried:     ${ARGN}\n  available: ${availableTargets}")
+	endfunction()
+
+	# Probe for a complete set of SDL3 libraries so that ENABLE_SDL3 can default to
+	# whether this machine can actually build the SDL3 backend. Passing
+	# -DENABLE_SDL3=ON/OFF explicitly always wins over this default.
+	find_package(SDL3 QUIET)
+	find_package(SDL3_image QUIET)
+	find_package(SDL3_mixer QUIET)
+	find_package(SDL3_ttf QUIET)
+	if(SDL3_FOUND AND SDL3_image_FOUND AND SDL3_mixer_FOUND AND SDL3_ttf_FOUND)
+		set(SDL3_BACKEND_AVAILABLE ON)
+	else()
+		set(SDL3_BACKEND_AVAILABLE OFF)
 	endif()
 
-	find_package(libsquish REQUIRED)
+	option(ENABLE_SDL3 "Use the SDL3 media backend instead of SDL2" ${SDL3_BACKEND_AVAILABLE})
+
+	if(ENABLE_SDL3)
+		if(NOT SDL3_BACKEND_AVAILABLE)
+			message(FATAL_ERROR "ENABLE_SDL3 is on but SDL3, SDL3_image, SDL3_mixer and SDL3_ttf were not all found")
+		endif()
+		vcmi_resolve_sdl3_target(SDL3_CORE_TARGET SDL3::SDL3 SDL3::SDL3-static sdl::sdl)
+		set(VCMI_MEDIA_BACKEND vcmisdl3)
+	else()
+		set(VCMI_MEDIA_BACKEND vcmisdl2)
+		message(WARNING "The SDL2 media backend is deprecated, slower and does not support all features. Enable the SDL3 backend with -DENABLE_SDL3=ON (requires SDL3, SDL3_image, SDL3_mixer and SDL3_ttf).")
+	endif()
+	message(STATUS "Media backend: ${VCMI_MEDIA_BACKEND} (SDL3 available: ${SDL3_BACKEND_AVAILABLE})")
 endif()
 
 if(ENABLE_LOBBY)
 	find_package(SQLite3 REQUIRED)
 endif()
 
-if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
-	# Widgets finds its own dependencies (QtGui and QtCore).
-	find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Network)
-	find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Network)
+if(WIN32 AND USING_CONAN AND EXISTS "${CONAN_RUNTIME_LIBS_FILE}")
+	file(STRINGS "${CONAN_RUNTIME_LIBS_FILE}" conanRuntimeLibs)
 
-	if(ENABLE_TEMPLATE_EDITOR)
-		find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Svg Xml)
-		find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Svg Xml)
-
-		if(QT_VERSION_MAJOR EQUAL 6)
-			find_package(QT NAMES Qt6 REQUIRED COMPONENTS SvgWidgets)
-			find_package(Qt6 REQUIRED COMPONENTS SvgWidgets)
+	set(conanRuntimeDirs)
+	foreach(runtimeLib IN LISTS conanRuntimeLibs)
+		cmake_path(GET runtimeLib PARENT_PATH runtimeLibDir)
+		if(runtimeLibDir)
+			list(APPEND conanRuntimeDirs "${runtimeLibDir}")
 		endif()
+	endforeach()
+
+	if(conanRuntimeDirs)
+		list(REMOVE_DUPLICATES conanRuntimeDirs)
+		list(JOIN conanRuntimeDirs ";" conanRuntimePath)
+		set(ENV{PATH} "${conanRuntimePath};$ENV{PATH}")
+	endif()
+endif()
+
+if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
+	if(ANDROID)
+		# for Qt 6
+		set(QT_ANDROID_CREATE_SYMLINKS_ONLY ON CACHE BOOL "" FORCE)
+		set(QT_NO_GLOBAL_APK_TARGET_PART_OF_ALL ON CACHE BOOL "" FORCE)
+		set(QT_USE_TARGET_ANDROID_BUILD_DIR OFF CACHE BOOL "" FORCE)
+
+		# for Qt 5
+		# see Qt5AndroidSupport.cmake
+		set(QT_ANDROID_APPLICATION_BINARY vcmilauncher)
+
+		# proper way is to set ANDROID_SDK_PLATFORM, but Qt's CMake code has a bug:
+		# it sets 2 command line parameters in a single string, which we fix here
+		# there's the same bug with --jdk parameter, but it's used only in signAAB() and we sign manually via the Gradle project
+		set(android_deploy_qt_platform "--android-platform" "android-${ANDROID_TARGET_SDK_VERSION}")
+		# there's no way to provide custom params, so we'll do it through this variable as well
+		list(APPEND android_deploy_qt_platform "--verbose" $<$<NOT:$<CONFIG:Debug>>:--release>)
+
+		set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/android" CACHE INTERNAL "")
+		set(ANDROID_SDK ${ANDROID_SDK_ROOT} CACHE STRING "" FORCE)
 	endif()
 
+	# Widgets finds its own dependencies (QtGui and QtCore).
+	find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
+
+	set(qtComponents Widgets)
 	if(ENABLE_TRANSLATIONS)
-		find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS LinguistTools)
+		list(APPEND qtComponents LinguistTools)
 		add_definitions(-DENABLE_QT_TRANSLATIONS)
+	endif()
+	if(ENABLE_TEMPLATE_EDITOR)
+		list(APPEND qtComponents Svg Xml)
+		if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+			list(APPEND qtComponents SvgWidgets)
+		endif()
+	endif()
+	if(ANDROID AND QT_VERSION_MAJOR GREATER_EQUAL 6)
+		list(APPEND qtComponents CorePrivate)
+		set(QT_NO_PRIVATE_MODULE_WARNING ON)
+	endif()
+	find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${qtComponents})
+
+	set(QT_VERSION_MAJOR ${QT_VERSION_MAJOR} CACHE INTERNAL "")
+
+	if(ANDROID AND QT_VERSION_MAJOR EQUAL 5 AND NOT TARGET apk)
+		# Conan doesn't include this file by default, https://github.com/conan-io/conan-center-index/pull/31171
+		include("${QT_PACKAGE_DIR}/lib/cmake/Qt5Core/Qt5AndroidSupport.cmake")
+	endif()
+
+	# Target properties that specify Android-specific paths may contain generator expressions
+	if(QT_KNOWN_POLICY_QTP0002)
+		qt_policy(SET QTP0002 NEW)
 	endif()
 endif()
 
 if(NOT ENABLE_MINIMAL_LIB)
 	find_package(TBB REQUIRED)
-endif()
-
-if(ENABLE_LUA)
 	find_package(luajit)
 
 	if(TARGET luajit::luajit)
@@ -591,13 +760,13 @@ if(ENABLE_LUA)
 	else()
 		message(STATUS "Cannot find LuaJIT! Fallback to using usual Lua.")
 		find_package(Lua REQUIRED)
-		if(Lua_FOUND)
-			add_library(luajit::luajit UNKNOWN IMPORTED)
-			set_target_properties(luajit::luajit PROPERTIES
-				INTERFACE_INCLUDE_DIRECTORIES "${LUA_INCLUDE_DIR}")
-			set_target_properties(luajit::luajit PROPERTIES
-				IMPORTED_LOCATION "${LUA_LIBRARIES}")
-		endif()
+		if(Lua_FOUND AND NOT TARGET Lua::Lua)
+			add_library(Lua::Lua INTERFACE IMPORTED)
+			set_target_properties(Lua::Lua PROPERTIES
+				INTERFACE_INCLUDE_DIRECTORIES "${LUA_INCLUDE_DIR}"
+				INTERFACE_LINK_LIBRARIES "${LUA_LIBRARIES}"
+			)
+	    endif()
 	endif()
 endif()
 
@@ -639,11 +808,6 @@ elseif(ANDROID)
 
 	file(READ "${CMAKE_ANDROID_NDK}/meta/abis.json" ndkAbiInfo)
 	string(JSON ANDROID_SYSROOT_LIB_SUBDIR GET "${ndkAbiInfo}" "${ANDROID_ABI}" "triple")
-
-	# required by Qt
-	set(androidPackageSourceDir "${CMAKE_SOURCE_DIR}/android")
-	set(androidQtBuildDir "${CMAKE_BINARY_DIR}/android-build")
-	set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${androidQtBuildDir}/${LIB_DIR}")
 else()
 	# includes lib path which determines where to install shared libraries (either /lib or /lib64)
 	include(GNUInstallDirs)
@@ -656,7 +820,6 @@ else()
 		# following constants only used for platforms using XDG (Linux, BSD, etc)
 		add_definitions(-DM_DATA_DIR="${DATA_DIR}")
 		add_definitions(-DM_BIN_DIR="${BIN_DIR}")
-		add_definitions(-DM_LIB_DIR="${LIB_DIR}")
 
 		set(CMAKE_INSTALL_RPATH "$ORIGIN/")
 	else()
@@ -664,7 +827,7 @@ else()
 			set(BIN_DIR "${CMAKE_INSTALL_BINDIR}" CACHE STRING "Where to install binaries")
 		endif()
 		if(NOT LIB_DIR)
-			set(LIB_DIR "${CMAKE_INSTALL_LIBDIR}/vcmi" CACHE STRING "Where to install main library")
+			set(LIB_DIR "${CMAKE_INSTALL_LIBDIR}" CACHE STRING "Where to install main library")
 		endif()
 		if(NOT DATA_DIR)
 			set(DATA_DIR "${CMAKE_INSTALL_DATAROOTDIR}/vcmi" CACHE STRING "Where to install data files")
@@ -673,26 +836,19 @@ else()
 		# following constants only used for platforms using XDG (Linux, BSD, etc)
 		add_definitions(-DM_DATA_DIR="${CMAKE_INSTALL_PREFIX}/${DATA_DIR}")
 		add_definitions(-DM_BIN_DIR="${CMAKE_INSTALL_PREFIX}/${BIN_DIR}")
-		add_definitions(-DM_LIB_DIR="${CMAKE_INSTALL_PREFIX}/${LIB_DIR}")
 
-		set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${LIB_DIR}")
+		# installs outside of the system library path (e.g. custom prefix) can't find libvcmi without it
+		list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/${LIB_DIR}" systemLibDirIndex)
+		if(systemLibDirIndex EQUAL -1)
+			set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${LIB_DIR}")
+		endif()
 	endif()
-endif()
-
-# iOS/Android have flat libs directory structure
-if(IOS OR ANDROID)
-	set(AI_LIB_DIR "${LIB_DIR}")
-	set(SCRIPTING_LIB_DIR "${LIB_DIR}")
-else()
-	set(AI_LIB_DIR "${LIB_DIR}/AI")
-	set(SCRIPTING_LIB_DIR "${LIB_DIR}/scripting")
 endif()
 
 # common Qt paths
 if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
 	get_target_property(qmakePath Qt${QT_VERSION_MAJOR}::qmake IMPORTED_LOCATION)
-	get_filename_component(qtDir "${qmakePath}/../../" ABSOLUTE)
-	set(qtBinDir "${qtDir}/bin")
+	get_filename_component(qtBinDir "${qmakePath}/../" ABSOLUTE)
 endif()
 
 #######################################
@@ -703,30 +859,24 @@ if(IOS)
 	add_subdirectory(ios)
 endif()
 
-if (ENABLE_CLIENT)
+add_subdirectory(lib)
+
+if (ENABLE_CLIENT OR ENABLE_TEST)
 	add_subdirectory_with_folder("AI" AI)
 endif()
 
-add_subdirectory(lib)
+if(NOT ENABLE_MINIMAL_LIB)
+	add_subdirectory(luascript)
+endif()
+
+add_subdirectory(libFacade)
 
 if (ENABLE_CLIENT OR ENABLE_SERVER)
 	add_subdirectory(server)
 endif()
 
-if(ENABLE_ERM)
-	add_subdirectory(scripting/erm)
-endif()
-
-if(ENABLE_LUA)
-	add_subdirectory(scripting/lua)
-endif()
-
 if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
 	add_subdirectory(vcmiqt)
-endif()
-
-if(ENABLE_LAUNCHER)
-	add_subdirectory(launcher)
 endif()
 
 if(ENABLE_EDITOR)
@@ -739,7 +889,16 @@ endif()
 
 if (ENABLE_CLIENT)
 	add_subdirectory(client)
+	if(ENABLE_SDL3)
+		add_subdirectory(clientsdl3)
+	else()
+		add_subdirectory(clientsdl2)
+	endif()
 	add_subdirectory(clientapp)
+endif()
+
+if(ENABLE_LAUNCHER)
+	add_subdirectory(launcher)
 endif()
 
 if(ENABLE_SERVER)
@@ -759,20 +918,24 @@ vcmi_install_conan_deps()
 
 if(ANDROID)
 	string(REPLACE ";" "\n" ANDROID_GRADLE_PROPERTIES_MULTILINE "${ANDROID_GRADLE_PROPERTIES}")
-	file(WRITE "${androidPackageSourceDir}/vcmi-app/gradle.properties" "signingRoot=${CMAKE_SOURCE_DIR}/CI/android\n${ANDROID_GRADLE_PROPERTIES_MULTILINE}")
+	file(WRITE "${ANDROID_PACKAGE_SOURCE_DIR}/vcmi-app/gradle.properties"
+"SDL_JAVA_SRC_DIR=${SDL_JAVA_SRC_DIR}
+QT_VERSION_MAJOR=${QT_VERSION_MAJOR}
+androidNdkPath=${CMAKE_ANDROID_NDK}
+signingRoot=${CMAKE_SOURCE_DIR}/CI/android
+${ANDROID_GRADLE_PROPERTIES_MULTILINE}"
+	)
 
 	if(ANDROID_STL MATCHES "_shared$")
 		set(stlLibName "${CMAKE_SHARED_LIBRARY_PREFIX}${ANDROID_STL}${CMAKE_SHARED_LIBRARY_SUFFIX}")
 		vcmi_install_libs_symlink("${CMAKE_SYSROOT}/usr/lib/${ANDROID_SYSROOT_LIB_SUBDIR}/${stlLibName}")
 	endif()
 else()
+	install(DIRECTORY scripts DESTINATION ${DATA_DIR})
 	install(DIRECTORY config DESTINATION ${DATA_DIR})
 	if (ENABLE_CLIENT OR ENABLE_SERVER)
 		install(DIRECTORY Mods DESTINATION ${DATA_DIR})
 	endif()
-endif()
-if(ENABLE_LUA)
-	install(DIRECTORY scripts DESTINATION ${DATA_DIR})
 endif()
 
 # that script is useless for Windows / iOS / Android
@@ -804,9 +967,9 @@ set(CPACK_PACKAGE_VERSION "${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSIO
 set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY 0)
 
 if("${PACKAGE_NAME_SUFFIX}" STREQUAL "")
-	set(CPACK_PACKAGE_NAME "VCMI")
+	set(CPACK_PACKAGE_NAME "${VCMI_PROJECT_NAME}")
 else()
-	set(CPACK_PACKAGE_NAME "VCMI ${PACKAGE_NAME_SUFFIX}")
+	set(CPACK_PACKAGE_NAME "${VCMI_PROJECT_NAME} ${PACKAGE_NAME_SUFFIX}")
 endif()
 if("${PACKAGE_FILE_NAME}" STREQUAL "")
 	set(CPACK_PACKAGE_FILE_NAME "vcmi-${CPACK_PACKAGE_VERSION}")
@@ -821,7 +984,7 @@ if(WIN32)
 	set(CPACK_GENERATOR ZIP)
 	set(CPACK_MONOLITHIC_INSTALL 1)
 	set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/license.txt")
-	set(CPACK_PACKAGE_INSTALL_DIRECTORY "${CPACK_PACKAGE_NAME}")
+	set(CPACK_PACKAGE_INSTALL_DIRECTORY "VCMI")
 	if("${PACKAGE_NAME_SUFFIX}" STREQUAL "")
 		set(CPACK_NSIS_PACKAGE_NAME "VCMI ${CPACK_PACKAGE_VERSION}")
 	else()
@@ -894,8 +1057,8 @@ elseif(MACOS AND NOT ENABLE_MONOLITHIC_INSTALL)
 	get_git_head_revision(GIT_REFSPEC GIT_SHA1)
 	string(TIMESTAMP CURRENT_YEAR "%Y")
 
-	set(MACOSX_BUNDLE_NAME "${CMAKE_PROJECT_NAME}")
-	set(MACOSX_BUNDLE_BUNDLE_NAME "${CMAKE_PROJECT_NAME}")
+	set(MACOSX_BUNDLE_NAME "${VCMI_PROJECT_NAME}")
+	set(MACOSX_BUNDLE_BUNDLE_NAME "${VCMI_PROJECT_NAME}")
 	set(MACOSX_BUNDLE_COPYRIGHT "Copyright © 2007-${CURRENT_YEAR} VCMI team")
 	set(MACOSX_BUNDLE_GUI_IDENTIFIER "eu.vcmi.vcmi")
 	set(MACOSX_BUNDLE_BUNDLE_VERSION ${GIT_SHA1})

@@ -16,8 +16,6 @@
 #include "gameState/CGameState.h"
 #include "mapping/CMap.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 TerrainTile * CNonConstInfoCallback::getTile(const int3 & pos)
 {
 	if(!gameState().getMap().isInTheMap(pos))
@@ -45,9 +43,14 @@ TeamState * CNonConstInfoCallback::getPlayerTeam(const PlayerColor & color)
 	return const_cast<TeamState*>(CGameInfoCallback::getPlayerTeam(color));
 }
 
-PlayerState * CNonConstInfoCallback::getPlayerState(const PlayerColor & color, bool verbose)
+PlayerState * CNonConstInfoCallback::getPlayerState(const PlayerColor & color)
 {
-	return const_cast<PlayerState*>(CGameInfoCallback::getPlayerState(color, verbose));
+	return const_cast<PlayerState*>(CGameInfoCallback::getPlayerState(color));
+}
+
+PlayerState * CNonConstInfoCallback::tryGetPlayerState(const PlayerColor & color)
+{
+	return const_cast<PlayerState*>(CGameInfoCallback::tryGetPlayerState(color));
 }
 
 CArtifactInstance * CNonConstInfoCallback::getArtInstance(const ArtifactInstanceID & aid)
@@ -92,5 +95,3 @@ CArtifactSet * CNonConstInfoCallback::getArtSet(const ArtifactLocation & loc)
 	}
 	return nullptr;
 }
-
-VCMI_LIB_NAMESPACE_END

@@ -22,20 +22,11 @@
 #include <vcmi/FactionMember.h>
 #include <vcmi/FactionService.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-bool INativeTerrainProvider::isNativeTerrain(TerrainId terrain) const
-{
-	auto native = getNativeTerrain();
-	return native == terrain || native == ETerrainId::ANY_TERRAIN;
-}
-
-TerrainId AFactionMember::getNativeTerrain() const
+bool AFactionMember::isNativeTerrain(TerrainId terrain) const
 {
 	//this code is used in the TerrainLimiter::limit to setup battle bonuses
 	//and in the CGHeroInstance::getNativeTerrain() to setup movement bonuses or/and penalties.
-	return getBonusBearer()->hasBonusOfType(BonusType::TERRAIN_NATIVE)
-			 ? TerrainId::ANY_TERRAIN : getFactionID().toEntity(LIBRARY)->getNativeTerrain();
+	return getBonusBearer()->hasBonusOfType(BonusType::TERRAIN_NATIVE) || getFactionID().toEntity(LIBRARY)->isNativeTerrain(terrain);
 }
 
 int32_t AFactionMember::magicResistance() const
@@ -59,14 +50,14 @@ int AFactionMember::getMinDamage(bool ranged) const
 {
 	const std::string cachingStr = "type_CREATURE_DAMAGEs_0Otype_CREATURE_DAMAGEs_1";
 	static const auto selector = Selector::typeSubtype(BonusType::CREATURE_DAMAGE, BonusCustomSubtype::creatureDamageBoth).Or(Selector::typeSubtype(BonusType::CREATURE_DAMAGE, BonusCustomSubtype::creatureDamageMin));
-	return getBonusBearer()->valOfBonuses(selector, cachingStr);
+	return std::max(0, getBonusBearer()->valOfBonuses(selector, cachingStr));
 }
 
 int AFactionMember::getMaxDamage(bool ranged) const
 {
 	const std::string cachingStr = "type_CREATURE_DAMAGEs_0Otype_CREATURE_DAMAGEs_2";
 	static const auto selector = Selector::typeSubtype(BonusType::CREATURE_DAMAGE, BonusCustomSubtype::creatureDamageBoth).Or(Selector::typeSubtype(BonusType::CREATURE_DAMAGE, BonusCustomSubtype::creatureDamageMax));
-	return getBonusBearer()->valOfBonuses(selector, cachingStr);
+	return std::max(0, getBonusBearer()->valOfBonuses(selector, cachingStr));
 }
 
 bool AFactionMember::unaffectedByMorale() const
@@ -188,10 +179,8 @@ ui32 ACreature::getMovementRange(int turn) const
 	return std::max(0, getBonusBearer()->valOfBonuses(Selector::type()(BonusType::STACKS_SPEED).And(Selector::turns(turn)), cachingStrSS));
 }
 
-bool ACreature::isLiving() const //TODO: theoreticaly there exists "LIVING" bonus in stack experience documentation
+bool ACreature::isLiving() const
 {
 	return getBonusBearer()->hasBonusOfType(BonusType::LIVING);
 }
 
-
-VCMI_LIB_NAMESPACE_END

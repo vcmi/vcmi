@@ -12,14 +12,9 @@
 #include "../../lib/callback/CGameInterface.h"
 #include "PossibleSpellcast.h"
 #include "PotentialTargets.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "TacticsHandler.h"
 
 class CSpell;
-
-VCMI_LIB_NAMESPACE_END
-
-class EnemyInfo;
 
 /*
 struct CurrentOffensivePotential
@@ -54,13 +49,22 @@ struct CurrentOffensivePotential
 
 class CBattleAI : public CBattleGameInterface
 {
-	BattleSide side;
+	/// Neutral AI takes part in several battles at once under simultaneous turns
+	struct BattleState
+	{
+		BattleSide side = BattleSide::NONE;
+		int movesSkippedByDefense = 0;
+		int lastEnemyCreatureCount = std::numeric_limits<int>::max();
+		int lastEnemyLossRound = 0;
+		/// Unit that was active when hero cast a spell, which is then activated again
+		std::optional<uint32_t> heroCastBeforeUnit;
+		bool heroCanBreachWalls = false;
+		std::unique_ptr<TacticsHandler> tacticsHandler;
+	};
+
 	std::shared_ptr<CBattleCallback> cb;
 	std::shared_ptr<Environment> env;
-
-	//Previous setting of cb
-	bool wasWaitingForRealize;
-	int movesSkippedByDefense;
+	std::map<BattleID, BattleState> battles;
 
 public:
 	CBattleAI();
@@ -76,22 +80,10 @@ public:
 
 	void print(const std::string &text) const;
 	BattleAction useCatapult(const BattleID & battleID, const CStack *stack);
-	BattleAction useHealingTent(const BattleID & battleID, const CStack *stack);
 
 	void battleStart(const BattleID & battleID, const CCreatureSet * army1, const CCreatureSet * army2, int3 tile, const CGHeroInstance * hero1, const CGHeroInstance * hero2, BattleSide side, bool replayAllowed) override;
-	//void actionFinished(const BattleAction &action) override;//occurs AFTER every action taken by any stack or by the hero
-	//void actionStarted(const BattleAction &action) override;//occurs BEFORE every action taken by any stack or by the hero
-	//void battleAttack(const BattleAttack *ba) override; //called when stack is performing attack
-	//void battleStacksAttacked(const std::vector<BattleStackAttacked> & bsa, bool ranged) override; //called when stack receives damage (after battleAttack())
-	//void battleEnd(const BattleResult *br, QueryID queryID) override;
-	//void battleResultsApplied() override; //called when all effects of last battle are applied
-	//void battleNewRoundFirst(int round) override; //called at the beginning of each turn before changes are applied;
-	//void battleNewRound(int round) override; //called at the beginning of each turn, round=-1 is the tactic phase, round=0 is the first "normal" turn
-	//void battleStackMoved(const CStack * stack, BattleHexArray dest, int distance) override;
-	//void battleSpellCast(const BattleSpellCast *sc) override;
-	//void battleStacksEffectsSet(const SetStackEffect & sse) override;//called when a specific effect is set to stacks
-	//void battleTriggerEffect(const BattleTriggerEffect & bte) override;
-	//void battleStart(const CCreatureSet *army1, const CCreatureSet *army2, int3 tile, const CGHeroInstance *hero1, const CGHeroInstance *hero2, BattleSide side) override; //called by engine when battle starts; side=0 - left, side=1 - right
-	//void battleCatapultAttacked(const CatapultAttack & ca) override; //called when catapult makes an attack
+	void actionFinished(const BattleID & battleID, const BattleAction & action) override;
+	void battleEnd(const BattleID & battleID, const BattleResult * br, QuestionID queryID) override;
 	AutocombatPreferences autobattlePreferences = AutocombatPreferences();
+	static float getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side);
 };

@@ -11,7 +11,7 @@
 #include "TurnTimerHandler.h"
 #include "CGameHandler.h"
 #include "battles/BattleProcessor.h"
-#include "queries/QueriesProcessor.h"
+#include "activities/ActivityProcessor.h"
 #include "processors/TurnOrderProcessor.h"
 #include "../lib/battle/BattleInfo.h"
 #include "../lib/gameState/CGameState.h"
@@ -48,6 +48,12 @@ void TurnTimerHandler::setTimerEnabled(PlayerColor player, bool enabled)
 	assert(player.isValidPlayer());
 	timers[player].isActive = enabled;
 	sendTimerUpdate(player);
+}
+
+bool TurnTimerHandler::isTimerEnabled(PlayerColor player) const
+{
+	auto it = timers.find(player);
+	return it != timers.end() && it->second.isActive;
 }
 
 void TurnTimerHandler::setEndTurnAllowed(PlayerColor player, bool enabled)
@@ -105,6 +111,9 @@ void TurnTimerHandler::update(int waitTimeMs)
 
 	for(PlayerColor player(0); player < PlayerColor::PLAYER_LIMIT; ++player)
 	{
+		if(!gameHandler.gameInfo().tryGetPlayerState(player))
+			continue;
+
 		if(gameHandler.gameState().isPlayerMakingTurn(player))
 			onPlayerMakingTurn(player, waitTimeMs);
 		
@@ -113,7 +122,7 @@ void TurnTimerHandler::update(int waitTimeMs)
 		for(auto & hero : gameHandler.gameState().getHeroes(player))
 		{
 			movementPoints += hero->movementPointsRemaining();
-			movementPointsLimit += hero->movementPointsLimit(!hero->inBoat());
+			movementPointsLimit += hero->movementPointsLimit();
 		}
 		if(movementPointsLimit)
 			// limit to 100 - ignore overflow conditions: if hero unequips boots of speed or visits rally flag he will end up with movement points over 100%
@@ -155,7 +164,7 @@ void TurnTimerHandler::onPlayerMakingTurn(PlayerColor player, int waitTime)
 	
 	auto & timer = timers[player];
 	timer.isTurnStart = false;
-	const auto * state = gameHandler.gameInfo().getPlayerState(player);
+	const auto * state = gameHandler.gameInfo().tryGetPlayerState(player);
 	if(state && state->human && timer.isActive && !timer.isBattle && state->status == EPlayerStatus::INGAME)
 	{
 		// turn timers are only used if turn timer is non-zero
@@ -168,37 +177,36 @@ void TurnTimerHandler::onPlayerMakingTurn(PlayerColor player, int waitTime)
 		if(timerCountDown(timer.baseTimer, si->turnTimerInfo.baseTimer, player, waitTime))
 			return;
 
-		if(endTurnAllowed[state->color] && !gameHandler.queries->topQuery(state->color)) //wait for replies to avoid pending queries
+		if(endTurnAllowed[state->color] && !gameHandler.activities->topActivity(state->color)) //wait for replies to avoid pending activities
 			gameHandler.turnOrder->onPlayerEndsTurn(state->color);
 	}
 }
 
 bool TurnTimerHandler::isPvpBattle(const BattleID & battleID) const
 {
-	const auto & gs = gameHandler.gameState();
-	auto attacker = gs.getBattle(battleID)->getSidePlayer(BattleSide::ATTACKER);
-	auto defender = gs.getBattle(battleID)->getSidePlayer(BattleSide::DEFENDER);
+	const auto * battle = gameHandler.gameState().getBattle(battleID);
+	return isPvpBattle(battle->getSidePlayer(BattleSide::ATTACKER), battle->getSidePlayer(BattleSide::DEFENDER));
+}
+
+bool TurnTimerHandler::isPvpBattle(PlayerColor attacker, PlayerColor defender) const
+{
 	if(attacker.isValidPlayer() && defender.isValidPlayer())
 	{
-		const auto * attackerState = gameHandler.gameInfo().getPlayerState(attacker);
-		const auto * defenderState = gameHandler.gameInfo().getPlayerState(defender);
+		const auto * attackerState = gameHandler.gameInfo().tryGetPlayerState(attacker);
+		const auto * defenderState = gameHandler.gameInfo().tryGetPlayerState(defender);
 		if(attackerState && defenderState && attackerState->human && defenderState->human)
 			return true;
 	}
 	return false;
 }
 
-void TurnTimerHandler::onBattleStart(const BattleID & battleID)
+void TurnTimerHandler::onBattleStart(PlayerColor attacker, PlayerColor defender)
 {
-	const auto & gs = gameHandler.gameState();
 	const auto * si = gameHandler.gameInfo().getStartInfo();
 	if(!si)
 		return;
 
-	auto attacker = gs.getBattle(battleID)->getSidePlayer(BattleSide::ATTACKER);
-	auto defender = gs.getBattle(battleID)->getSidePlayer(BattleSide::DEFENDER);
-	
-	bool pvpBattle = isPvpBattle(battleID);
+	bool pvpBattle = isPvpBattle(attacker, defender);
 	
 	for(auto i : {attacker, defender})
 	{
@@ -300,7 +308,7 @@ void TurnTimerHandler::onBattleLoop(const BattleID & battleID, int waitTime)
 	if(!player.isValidPlayer())
 		return;
 	
-	const auto * state = gameHandler.gameInfo().getPlayerState(player);
+	const auto * state = gameHandler.gameInfo().tryGetPlayerState(player);
 	assert(state && state->status == EPlayerStatus::INGAME);
 	if(!state || state->status != EPlayerStatus::INGAME || !state->human)
 		return;
@@ -326,15 +334,7 @@ void TurnTimerHandler::onBattleLoop(const BattleID & battleID, int waitTime)
 
 		if(isPvpBattle(battleID))
 		{
-			BattleAction doNothing;
-			doNothing.side = side;
-			if(isTactisPhase)
-				doNothing.actionType = EActionType::END_TACTIC_PHASE;
-			else
-			{
-				doNothing.actionType = EActionType::DEFEND;
-				doNothing.stackNumber = stack->unitId();
-			}
+			BattleAction doNothing = isTactisPhase ? BattleAction::makeEndTacticsPhase(side) : BattleAction::makeDefend(stack);
 			gameHandler.battles->makePlayerBattleAction(battleID, player, doNothing);
 		}
 		else

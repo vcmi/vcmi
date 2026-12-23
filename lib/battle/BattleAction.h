@@ -10,8 +10,7 @@
 #pragma once
 #include "Destination.h"
 #include "../GameConstants.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "../bonuses/BonusCustomTypes.h"
 
 class CBattleInfoCallback;
 
@@ -26,28 +25,39 @@ class DLL_LINKAGE BattleAction
 public:
 	BattleSide side; //who made this action
 	ui32 stackNumber; //stack ID, -1 left hero, -2 right hero,
-	EActionType actionType; //use ActionType enum for values
+	BattleActionID actionType;
 
 	SpellID spell;
+	/// Subtype of the trigger bonuses that grant the action, if the option that made it has one
+	BonusSubtypeID subtype;
 
 	BattleAction();
 
 	static BattleAction makeHeal(const battle::Unit * healer, const battle::Unit * healed);
+	/// Heal of the most wounded unit that the healer can heal, chosen when the action is applied
+	static BattleAction makeHeal(const battle::Unit * healer);
+	static BattleAction makeSkipTurn(const battle::Unit * stack);
+	static BattleAction makeBadMorale(const battle::Unit * stack);
 	static BattleAction makeDefend(const battle::Unit * stack);
 	static BattleAction makeWait(const battle::Unit * stack);
-	static BattleAction makeMeleeAttack(const battle::Unit * stack, const BattleHex & destination, const BattleHex & attackFrom, bool returnAfterAttack = true);
-	static BattleAction makeMeleeAttack(const battle::Unit* stack, const battle::Unit* target, const BattleHex& attackFrom, bool returnAfterAttack = true);
-	static BattleAction makeShotAttack(const battle::Unit * shooter, const battle::Unit * target);
-	static BattleAction makeWalkAndCast(const battle::Unit * stack, const BattleHex & castFrom, const battle::Unit * target, const SpellID & spellID);
-	static BattleAction makeCreatureSpellcast(const battle::Unit * stack, const battle::Target & target, const SpellID & spellID);
+	/// Melee attack from a hex next to the target
+	static BattleAction makeMeleeAttack(const battle::Unit * stack, const BattleHex & destination, const BattleHex & attackFrom);
+	static BattleAction makeRangedAttack(const battle::Unit * shooter, const battle::Unit * target);
+	static BattleAction makeRangedAttack(const battle::Unit * shooter, const BattleHex & destination);
+	/// Catapult shot without a target, at a wall part that the spell picks
+	static BattleAction makeCatapultShot(const battle::Unit * catapult);
+	static BattleAction makeAdjacentSpell(const battle::Unit * stack, const BattleHex & castFrom, const battle::Unit * target, const SpellID & spellID);
+	static BattleAction makeUnitSpell(const battle::Unit * stack, const battle::Target & target, const SpellID & spellID);
+	static BattleAction makeHeroSpell(BattleSide side, const battle::Target & target, const SpellID & spellID);
+	/// Random spell of a RANDOM_SPELLCASTER unit at the unit on the hex. The server rolls the spell
+	static BattleAction makeRandomSpell(const battle::Unit * stack, const BattleHex & destination);
 	static BattleAction makeMove(const battle::Unit * stack, const BattleHex & dest);
-	static BattleAction makeEndOFTacticPhase(BattleSide side);
+	static BattleAction makeEndTacticsPhase(BattleSide side);
 	static BattleAction makeRetreat(BattleSide side);
 	static BattleAction makeSurrender(BattleSide side);
 
 	bool isTacticsAction() const;
 	bool isUnitAction() const;
-	bool isSpellAction() const;
 	bool isBattleEndAction() const;
 	std::string toString() const;
 
@@ -61,8 +71,20 @@ public:
 	{
 		h & side;
 		h & stackNumber;
-		h & actionType;
+		if(h.hasFeature(Handler::Version::BATTLE_ACTION_ID))
+		{
+			h & actionType;
+		}
+		else
+		{
+			// older versions send the number of the type, which BattleActionID keeps for built-in types
+			int32_t legacyType = actionType.getNum();
+			h & legacyType;
+			actionType = BattleActionID(legacyType);
+		}
 		h & spell;
+		if(h.hasFeature(Handler::Version::BATTLE_ACTION_SUBTYPE))
+			h & subtype;
 		h & target;
 	}
 
@@ -79,8 +101,10 @@ public:
 	};
 
 	std::vector<DestinationInfo> target;
+
+private:
+	static BattleAction makeUnitAction(const battle::Unit * unit, BattleActionID type);
+	static BattleAction makeSideAction(BattleSide side, BattleActionID type);
 };
 
 DLL_EXPORT std::ostream & operator<<(std::ostream & os, const BattleAction & ba); //todo: remove
-
-VCMI_LIB_NAMESPACE_END

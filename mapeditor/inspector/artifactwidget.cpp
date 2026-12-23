@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include "../helper.h"
 #include "artifactwidget.h"
 #include "ui_artifactwidget.h"
 #include "inspector.h"
@@ -24,7 +25,7 @@ ArtifactWidget::ArtifactWidget(CArtifactFittingSet & fittingSet, QWidget * paren
 	fittingSet(fittingSet)
 {
 	ui->setupUi(this);
-
+	Helper::decorateDialog(this);
 	connect(ui->saveButton, &QPushButton::clicked, this, [this]() 
 	{
 		saveArtifact(ui->artifact->currentData().toInt(), ArtifactPosition(ui->possiblePositions->currentData().toInt()));
@@ -41,7 +42,7 @@ ArtifactWidget::ArtifactWidget(CArtifactFittingSet & fittingSet, QWidget * paren
 			ui->possiblePositions->addItem(QString::fromStdString(NArtifactPosition::namesHero[slot.num]), slot.num);
 		}
 	}
-	ui->possiblePositions->addItem(QString::fromStdString(NArtifactPosition::backpack), ArtifactPosition::BACKPACK_START);
+	ui->possiblePositions->addItem(QString::fromUtf8(NArtifactPosition::backpack), ArtifactPosition::BACKPACK_START);
 	fillArtifacts();
 }
 

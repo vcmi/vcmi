@@ -13,8 +13,6 @@
 #include "../GameConstants.h"
 #include "MapProxy.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CMap;
 class CMapEditManager;
 class TileInfo;
@@ -84,11 +82,10 @@ public:
 	ui32 getZoneCount(FactionID faction);
 	ui32 getTotalZoneCount() const;
 	void initTiles(CMapGenerator & generator, vstd::RNG & rand);
+	void addWaterZones(CMapGenerator & generator, vstd::RNG & rand);
 	void addModificators();
 
 	bool isAllowedSpell(const SpellID & sid) const;
-
-	void dump(bool zoneId) const;
 	
 private:
 	void assertOnMap(const int3 &tile) const; //throws
@@ -104,5 +101,3 @@ private:
 	boost::multi_array<TileInfo, 3> tiles; //[x][y][z]
 	boost::multi_array<TRmgTemplateZoneId, 3> zoneColouring; //[x][y][z]
 };
-
-VCMI_LIB_NAMESPACE_END

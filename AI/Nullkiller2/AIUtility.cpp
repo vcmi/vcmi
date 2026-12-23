@@ -10,38 +10,60 @@
 #include "StdInc.h"
 #include "AIUtility.h"
 #include "AIGateway.h"
+#include "Engine/Nullkiller.h"
 #include "Goals/Goals.h"
 
 #include "../../lib/UnlockGuard.h"
 #include "../../lib/CConfigHandler.h"
+#include "../../lib/CPlayerState.h"
 #include "../../lib/entities/artifact/CArtifact.h"
 #include "../../lib/entities/ResourceTypeHandler.h"
 #include "../../lib/mapObjects/MapObjects.h"
-#include "../../lib/mapObjects/CQuest.h"
+#include "../../lib/mapObjects/Quest.h"
 #include "../../lib/mapping/TerrainTile.h"
 #include "../../lib/gameState/QuestInfo.h"
 #include "../../lib/IGameSettings.h"
 #include "../../lib/bonuses/Limiters.h"
 #include "../../lib/bonuses/Propagators.h"
+#include "../../lib/spells/CSpellHandler.h"
 
 #include <vcmi/CreatureService.h>
 
 namespace NK2AI
 {
 
+const CGObjectInstance * findObjectOfType(const std::vector<const CGObjectInstance *> & objects, Obj type)
+{
+	const auto object = std::ranges::find(objects, type, &CGObjectInstance::ID);
+	return object != objects.end() ? *object : nullptr;
+}
+
+bool isSoleNoTownHero(const CGHeroInstance * hero, const Nullkiller * aiNk)
+{
+	const auto heroes = aiNk->cc->getHeroesInfo();
+	return aiNk->cc->getTownsInfo().empty()
+		&& heroes.size() == 1
+		&& heroes.front() == hero;
+}
+
+uint64_t getHeroFightingStrength(const CGHeroInstance * hero, const CCreatureSet * army)
+{
+	return static_cast<uint64_t>(getNormalizedHeroStrength(hero) * army->estimateCombatValue());
+}
+
 const CGObjectInstance * ObjectIdRef::operator->() const
 {
-	return cpsic->getObj(id, false);
+	return cpsic->tryGetObj(id);
 }
 
 ObjectIdRef::operator const CGObjectInstance *() const
 {
-	return cpsic->getObj(id, false);
+	return cpsic->tryGetObj(id);
 }
 
 ObjectIdRef::operator bool() const
 {
-	return cpsic->getObj(id, false);
+	return cpsic->tryGetObj(id);
 }
 
 ObjectIdRef::ObjectIdRef(ObjectInstanceID id, const CPlayerSpecificInfoCallback * cpsic) : id(id), cpsic(cpsic) {}
@@ -92,7 +114,7 @@ bool HeroPtr::verify(const bool verbose) const
 
 	if(hero)
 	{
-		const auto *obj = cpsic->getObj(hero->id, verbose);
+		const auto *obj = cpsic->tryGetObj(hero->id);
 		//const bool owned = obj && obj->tempOwner == ai->playerID;
 
 		if(!obj)
@@ -133,7 +155,7 @@ bool HeroPtr::operator==(const HeroPtr & rhs) const
 
 bool isSafeToVisit(const CGHeroInstance * h, const CCreatureSet * heroArmy, uint64_t dangerStrength, float safeAttackRatio)
 {
-	const ui64 heroStrength = h->getHeroStrength() * heroArmy->getArmyStrength();
+	const ui64 heroStrength = getHeroFightingStrength(h, heroArmy);
 
 	if(dangerStrength)
 	{
@@ -171,9 +193,43 @@ bool isObjectRemovable(const CGObjectInstance * obj)
 	}
 }
 
+double normalizeHeroStrength(double heroStrength)
+{
+	if(!std::isfinite(heroStrength) || heroStrength <= 0)
+		return 1.0;
+
+	return heroStrength;
+}
+
+double getNormalizedHeroStrength(const CGHeroInstance * hero)
+{
+	assert(hero);
+	return normalizeHeroStrength(hero->getHeroStrength());
+}
+
+bool isQuestBlocker(const CGObjectInstance * obj)
+{
+	const auto * source = obj->asQuestSource();
+	return source && source->requiresQuestToPass();
+}
+
 bool isObjectPassable(const Nullkiller * aiNk, const CGObjectInstance * obj)
 {
 	return isObjectPassable(obj, aiNk->playerID, aiNk->cc->getPlayerRelations(obj->tempOwner, aiNk->playerID));
+}
+
+bool canInteractWithObject(const Nullkiller * aiNk, const CGObjectInstance * obj)
+{
+	const PlayerColor targetOwner = obj->getOwner();
+
+	if (!targetOwner.isValidPlayer())
+		return true;
+
+	if (aiNk->cc->getPlayerRelations(targetOwner, aiNk->playerID) != PlayerRelations::ENEMIES)
+		return true;
+
+	// server will reject interaction with objects of players that are still playing simultaneous turns
+	return aiNk->cc->isContactAllowed(targetOwner, aiNk->playerID);
 }
 
 // Pathfinder internal helper
@@ -183,12 +239,15 @@ bool isObjectPassable(const CGObjectInstance * obj, PlayerColor playerColor, Pla
 		&& objectRelations != PlayerRelations::ENEMIES)
 		return true;
 
-	if(obj->ID == Obj::BORDER_GATE)
+	// a quest gate is passable when its own limiter is satisfied; guards are never passable
+	// (they are blocked-visitable and must be visited to be cleared)
+	if(const auto * source = obj->asQuestSource(); source && source->requiresQuestToPass() && !obj->isBlockedVisitable())
 	{
-		auto quest = dynamic_cast<const CGKeys *>(obj);
-
-		if(quest->wasMyColorVisited(playerColor))
-			return true;
+		// TODO: the AI cannot yet weigh a toll gate's per-pass resource cost, so treat toll
+		//       gates as impassable for now instead of paying on every transit.
+		if(source->getActiveQuest() && source->getActiveQuest()->isToll())
+			return false;
+		return obj->passableFor(playerColor);
 	}
 
 	return false;
@@ -212,12 +271,12 @@ creInfo infoFromDC(const dwellingContent & dc)
 
 bool compareHeroStrength(const CGHeroInstance * h1, const CGHeroInstance * h2)
 {
-	return h1->getTotalStrength() < h2->getTotalStrength();
+	return h1->estimateHeroCombatValue() < h2->estimateHeroCombatValue();
 }
 
 bool compareArmyStrength(const CArmedInstance * a1, const CArmedInstance * a2)
 {
-	return a1->getArmyStrength() < a2->getArmyStrength();
+	return a1->estimateCombatValue() < a2->estimateCombatValue();
 }
 
 double getArtifactBonusRelevance(const CGHeroInstance * hero, const std::shared_ptr<Bonus> & bonus)
@@ -244,7 +303,7 @@ double getArtifactBonusRelevance(const CGHeroInstance * hero, const std::shared_
 			const auto allBonuses = slot.second->getAllBonuses(Selector::all);
 			BonusLimitationContext context = {*bonus, *slot.second, *allBonuses, stillUndecided};
 
-			uint64_t unitStrength = slot.second->getPower();
+			uint64_t unitStrength = slot.second->estimateCombatValue();
 
 			if (bonus->limiter->limit(context) == ILimiter::EDecision::ACCEPT)
 				affectedStrength += unitStrength;
@@ -264,7 +323,7 @@ double getArtifactBonusRelevance(const CGHeroInstance * hero, const std::shared_
 
 		for (const auto & slot : hero->Slots())
 		{
-			uint64_t unitStrength = slot.second->getPower();
+			uint64_t unitStrength = slot.second->estimateCombatValue();
 			if (slot.second->hasBonusOfType(type))
 				affectedStrength += unitStrength;
 			totalStrength += unitStrength;
@@ -354,7 +413,7 @@ double getArtifactBonusRelevance(const CGHeroInstance * hero, const std::shared_
 			return hero->hasBonusOfType(BonusType::IMPROVED_NECROMANCY) ? veryRelevant : notRelevant;
 		case BonusType::SPELL_DAMAGE:
 		case BonusType::SPELL_DURATION:
-			return hero->hasSpellbook() ? relevant : notRelevant;
+			return hero->canCastSpells() ? relevant : notRelevant;
 		case BonusType::PERCENTAGE_DAMAGE_BOOST:
 			if (bonus->subtype == BonusCustomSubtype::damageTypeRanged)
 				return veryRelevant * getArmyPercentageWithBonus(BonusType::SHOOTER);
@@ -363,9 +422,11 @@ double getArtifactBonusRelevance(const CGHeroInstance * hero, const std::shared_
 			return 0;
 		case BonusType::MANA_PERCENTAGE_REGENERATION:
 		case BonusType::MANA_REGENERATION:
-			return hero->hasSpellbook() ? relevant : notRelevant;
+			return hero->canCastSpells() ? relevant : notRelevant;
 		case BonusType::LEARN_BATTLE_SPELL_CHANCE:
 			return hero->hasBonusOfType(BonusType::LEARN_BATTLE_SPELL_LEVEL_LIMIT) ? relevant : notRelevant;
+		case BonusType::LEARN_BATTLE_SPELL_CHANCE_PRE_BATTLE:
+			return hero->hasBonusOfType(BonusType::LEARN_BATTLE_SPELL_LEVEL_LIMIT_PRE_BATTLE) ? relevant : notRelevant;
 		case BonusType::NO_DISTANCE_PENALTY:
 		case BonusType::NO_WALL_PENALTY:
 			return getArmyPercentageWithBonus(BonusType::SHOOTER) * veryRelevant;
@@ -448,6 +509,8 @@ int32_t getArtifactBonusScoreImpl(const std::shared_ptr<Bonus> & bonus)
 			return bonus->val * 1000;
 		case BonusType::LEARN_BATTLE_SPELL_CHANCE:
 			return 0; // irrelevant in gameplay
+		case BonusType::LEARN_BATTLE_SPELL_CHANCE_PRE_BATTLE:
+			return 0; // irrelevant in gameplay
 		case BonusType::STACK_HEALTH:
 			return bonus->val * 5000;
 		case BonusType::NO_DISTANCE_PENALTY:
@@ -463,9 +526,9 @@ int32_t getArtifactBonusScoreImpl(const std::shared_ptr<Bonus> & bonus)
 	// NEGATE_ALL_NATURAL_IMMUNITIES
 	// SPELL_RESISTANCE_AURA
 	// SPELL
-	// BATTLE_NO_FLEEING
+	// BATTLE_CAN_FLEE
 	// BLOCK_ALL_MAGIC
-	// NONEVIL_ALIGNMENT_MIX
+	// ALIGNMENT_MIX
 	// OPENING_BATTLE_SPELL
 	// IMPROVED_NECROMANCY
 	// HP_REGENERATION
@@ -558,7 +621,10 @@ bool isWeeklyRevisitable(const PlayerColor & playerID, const CGObjectInstance * 
 
 	//TODO: allow polling of remaining creatures in dwelling
 	if(const auto * rewardable = dynamic_cast<const CRewardableObject *>(obj))
-		return rewardable->configuration.getResetDuration() == 7;
+	{
+		const auto & reset = rewardable->configuration.resetParameters;
+		return (reset.weeks == 1 && reset.days == 0 && reset.months == 0) || (reset.days == 7 && reset.weeks == 0 && reset.months == 0);
+	}
 
 	if(dynamic_cast<const CGDwelling *>(obj))
 		return true;
@@ -569,7 +635,10 @@ bool isWeeklyRevisitable(const PlayerColor & playerID, const CGObjectInstance * 
 		return true;
 	case Obj::BORDER_GATE:
 	case Obj::BORDERGUARD:
-		return (dynamic_cast<const CGKeys *>(obj))->wasMyColorVisited(playerID); //FIXME: they could be revisited sooner than in a week
+		// Borders have no weekly cooldown: blocked until the key is owned, then passable
+		// forever. The weekly sweep here only re-enables them coarsely (up to a week late).
+		// Proper fix: mark same-colour borders unvisited the moment the keymaster is visited.
+		return obj->cb->getPlayerState(playerID)->wasKeymasterVisited(obj->subID);
 	}
 	return false;
 }
@@ -597,6 +666,9 @@ int getDuplicatingSlots(const CArmedInstance * army)
 // todo: move to obj manager
 bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGObjectInstance * obj)
 {
+	if (!canInteractWithObject(aiNk, obj))
+		return false;
+
 	auto relations = aiNk->cc->getPlayerRelations(obj->tempOwner, hero->tempOwner);
 
 	switch(obj->ID)
@@ -607,9 +679,10 @@ bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGO
 
 	case Obj::BORDER_GATE:
 	{
+		const auto * source = obj->asQuestSource();
 		for(auto q : aiNk->cc->getMyQuests())
 		{
-			if(q.obj == obj->id)
+			if(source && q == source->getQuestIdentity())
 			{
 				return false; // do not visit guards or gates when wandering
 			}
@@ -617,14 +690,18 @@ bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGO
 		return true; //we don't have this quest yet
 	}
 	case Obj::BORDERGUARD: //open borderguard if possible
-		return (dynamic_cast<const CGKeys *>(obj))->wasMyColorVisited(aiNk->playerID);
+		return obj->cb->getPlayerState(aiNk->playerID)->wasKeymasterVisited(obj->subID);
+	case Obj::QUEST_GUARD:
 	case Obj::SEER_HUT:
 	{
+		const auto * source = obj->asQuestSource();
 		for(auto q : aiNk->cc->getMyQuests())
 		{
-			if(q.obj == obj->id)
+			if(source && q == source->getQuestIdentity())
 			{
-				if(q.getQuest(aiNk->cc.get())->checkQuest(hero))
+				const auto * quest = source->getActiveQuest();
+				// condition of a scripted quest lives in the map script, its empty mission always passes
+				if(quest && quest->missionKind != EQuestMission::HOTA_SCRIPTED && quest->checkQuest(hero))
 					return true; //we completed the quest
 				else
 					return false; //we can't complete this quest
@@ -729,7 +806,7 @@ bool townHasFreeTavern(const CGTownInstance * town)
 
 uint64_t getHeroArmyStrengthWithCommander(const CGHeroInstance * hero, const CCreatureSet * heroArmy, int fortLevel)
 {
-	auto armyStrength = heroArmy->getArmyStrength(fortLevel);
+	auto armyStrength = heroArmy->estimateCombatValue(fortLevel);
 
 	if(hero && hero->getCommander() && hero->getCommander()->alive)
 	{

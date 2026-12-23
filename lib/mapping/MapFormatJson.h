@@ -18,8 +18,6 @@
 
 #include "../serializer/JsonSerializeFormat.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct TriggeredEvent;
 struct TerrainTile;
 struct PlayerInfo;
@@ -41,6 +39,7 @@ public:
 
 	static const std::string HEADER_FILE_NAME;
 	static const std::string OBJECTS_FILE_NAME;
+	static const std::string SCRIPT_FILE_NAME;
 	static const std::string TERRAIN_FILE_NAMES[2];
 
 	/// Removes "map.<mapName>." prefix from translation keys
@@ -133,7 +132,7 @@ protected:
 	void writeOptions(JsonSerializer & handler);
 };
 
-class DLL_LINKAGE CMapPatcher : public CMapFormatJson, public IMapPatcher
+class CMapPatcher : public CMapFormatJson, public IMapPatcher
 {
 public:
 	/**
@@ -159,7 +158,7 @@ private:
 	JsonNode input;
 };
 
-class DLL_LINKAGE CMapLoaderJson : public CMapFormatJson, public IMapLoader
+class CMapLoaderJson : public CMapFormatJson, public IMapLoader
 {
 public:
 	/**
@@ -211,6 +210,9 @@ public:
 	 */
 	void readHeader(const bool complete);
 
+	/// Reads mods required by the map without the rest of the header, which may refer to entities of these mods
+	ModCompatibilityInfo readMods();
+
 	/**
 	 * Reads complete map.
 	 */
@@ -231,6 +233,9 @@ public:
 	 * Loads all map objects from zip archive
 	 */
 	void readObjects();
+
+	/// Loads the map's `script.lua` archive entry, if present, into map->scriptSource.
+	void readScript();
 
 	bool isExistArchive(const std::string & archiveFilename);
 	JsonNode getFromArchive(const std::string & archiveFilename);
@@ -298,10 +303,11 @@ public:
 	 */
 	void writeObjects();
 
+	/// Saves map->scriptSource as the `script.lua` archive entry, if non-empty.
+	void writeScript();
+
 private:
 	CInputOutputStream * buffer;
 	std::shared_ptr<CIOApi> ioApi;
 	CZipSaver saver;///< object to handle zip archive operations
 };
-
-VCMI_LIB_NAMESPACE_END

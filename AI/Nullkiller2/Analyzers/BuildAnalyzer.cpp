@@ -8,7 +8,7 @@
 *
 */
 #include "../StdInc.h"
-#include <boost/range/algorithm/sort.hpp>
+#include "BuildAnalyzer.h"
 
 #include "../Engine/Nullkiller.h"
 #include "../../../lib/entities/building/CBuilding.h"
@@ -24,7 +24,7 @@ TResources BuildAnalyzer::getMissingResourcesNow(const float armyGoldRatio) cons
 	result[GameResID::GOLD] *= armyGoldRatio;
 	result += requiredResources;
 	result -= aiNk->getFreeResources();
-	result.positive();
+	result.removeNegative();
 	return result;
 }
 
@@ -34,7 +34,7 @@ TResources BuildAnalyzer::getMissingResourcesInTotal(const float armyGoldRatio) 
 	result[GameResID::GOLD] *= armyGoldRatio;
 	result += totalDevelopmentCost;
 	result -= aiNk->getFreeResources();
-	result.positive();
+	result.removeNegative();
 	return result;
 }
 
@@ -44,7 +44,7 @@ TResources BuildAnalyzer::getFreeResourcesAfterMissingTotal(const float armyGold
 	result[GameResID::GOLD] *= armyGoldRatio;
 	result -= totalDevelopmentCost;
 	result += aiNk->getFreeResources();
-	result.positive();
+	result.removeNegative();
 	return result;
 }
 
@@ -91,7 +91,7 @@ void BuildAnalyzer::update()
 #endif
 	}
 
-	boost::range::sort(developmentInfos, [](const TownDevelopmentInfo & tdi1, const TownDevelopmentInfo & tdi2) -> bool
+	std::ranges::sort(developmentInfos, [](const TownDevelopmentInfo & tdi1, const TownDevelopmentInfo & tdi2) -> bool
 	{
 		auto val1 = goldApproximate(tdi1.armyCost) - goldApproximate(tdi1.townDevelopmentCost);
 		auto val2 = goldApproximate(tdi2.armyCost) - goldApproximate(tdi2.townDevelopmentCost);
@@ -250,7 +250,7 @@ void BuildAnalyzer::updateDwellings(TownDevelopmentInfo & developmentInfo, std::
 				dwellingsInTown.push_back(buildID);
 
 		// find best, already built dwelling
-		for (const auto & buildID : boost::adaptors::reverse(dwellingsInTown))
+		for (const auto & buildID : std::views::reverse(dwellingsInTown))
 		{
 			if (!developmentInfo.town->hasBuilt(buildID))
 				continue;
@@ -284,7 +284,7 @@ void BuildAnalyzer::updateOtherBuildings(TownDevelopmentInfo & developmentInfo,
 		{BuildingID::MAGES_GUILD_3, BuildingID::MAGES_GUILD_5}
 	};
 
-	if(developmentInfo.built.size() >= 2 && cc->getDate(Date::DAY_OF_WEEK) > 4)
+	if(developmentInfo.built.size() >= 2 && cc->getCalendar().getDayOfWeek() > cc->getCalendar().getDaysInWeek() / 2)
 	{
 		otherBuildings.push_back({BuildingID::HORDE_1});
 		otherBuildings.push_back({BuildingID::HORDE_2});
@@ -365,7 +365,9 @@ BuildingInfo BuildAnalyzer::getBuildingOrPrerequisite(
 
 	if(!town->hasBuilt(building))
 	{
-		auto canBuild = cc->canBuildStructure(town, building);
+		// buildings that appear on their own or by special means are reported as allowed, but the server refuses to build them
+		const bool builtByOtherMeans = buildPtr->mode == CBuilding::BUILD_AUTO || buildPtr->mode == CBuilding::BUILD_SPECIAL;
+		auto canBuild = builtByOtherMeans ? EBuildingState::FORBIDDEN : cc->canBuildStructure(town, building);
 
 		if(canBuild == EBuildingState::ALLOWED)
 		{
@@ -383,6 +385,9 @@ BuildingInfo BuildAnalyzer::getBuildingOrPrerequisite(
 			{
 				return town->hasBuilt(id);
 			});
+
+			if(missingBuildings.empty())
+				return info;
 
 			auto otherDwelling = [](const BuildingID & id) -> bool
 			{

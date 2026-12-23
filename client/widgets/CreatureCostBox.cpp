@@ -10,8 +10,8 @@
 #include "StdInc.h"
 #include "CreatureCostBox.h"
 
-#include "../widgets/Images.h"
-#include "../widgets/TextControls.h"
+#include "Images.h"
+#include "TextControls.h"
 #include "../GameEngine.h"
 
 CreatureCostBox::CreatureCostBox(Rect position, std::string titleText)
@@ -21,7 +21,8 @@ CreatureCostBox::CreatureCostBox(Rect position, std::string titleText)
 	setRedrawParent(true);
 	pos = position + pos.topLeft();
 
-	title = std::make_shared<CLabel>(pos.w/2, 10, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, titleText);
+	if(!titleText.empty())
+		title = std::make_shared<CLabel>(pos.w/2, 10, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, titleText);
 }
 
 void CreatureCostBox::set(TResources res)
@@ -36,18 +37,17 @@ void CreatureCostBox::createItems(TResources res)
 
 	OBJECT_CONSTRUCTION;
 
-	TResources::nziterator iter(res);
-	while(iter.valid())
+	for(const auto & [resource, amount] : res.nonZeroEntries())
 	{
-		auto image = std::make_shared<CAnimImage>(AnimationPath::builtin("RESOURCE"), iter->resType.getNum());
+		auto image = std::make_shared<CAnimImage>(AnimationPath::builtin("RESOURCE"), resource.getNum());
 		auto text = std::make_shared<CLabel>(15, 43, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, "0");
 
-		resources.insert(std::make_pair(iter->resType, std::make_pair(text, image)));
-		iter++;
+		resources.insert(std::make_pair(resource, std::make_pair(text, image)));
 	}
 
 	if(!resources.empty())
 	{
+		const int contentOffsetY = title ? 22 : 3;
 		int curx = pos.w / 2;
 		int spacing = 48;
 		int resourcesCount = static_cast<int>(resources.size());
@@ -61,10 +61,10 @@ void CreatureCostBox::createItems(TResources res)
 			curx -= ((16 * resourcesCount) + (8 * (resourcesCount - 1)));
 		}
 		//reverse to display gold as first resource
-		for(auto & currentRes : boost::adaptors::reverse(resources))
+		for(auto & currentRes : std::views::reverse(resources))
 		{
-			currentRes.second.first->moveBy(Point(curx + 2, 22));
-			currentRes.second.second->moveBy(Point(curx, 22));
+			currentRes.second.first->moveBy(Point(curx + 2, contentOffsetY));
+			currentRes.second.second->moveBy(Point(curx, contentOffsetY));
 			curx += spacing;
 		}
 	}

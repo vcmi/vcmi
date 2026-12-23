@@ -11,12 +11,10 @@
 
 #include "JsonTreeSerializer.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class DLL_LINKAGE JsonDeserializer: public JsonTreeSerializer<const JsonNode *>
 {
 public:
-	JsonDeserializer(const IInstanceResolver * instanceResolver_, const JsonNode & root_);
+	JsonDeserializer(const IInstanceResolver * instanceResolver_, IIdentifierResolver & identifierResolver_, const JsonNode & root_);
 
 	void serializeLIC(const std::string & fieldName, const TDecoder & decoder, const TEncoder & encoder, const std::set<int32_t> & standard, std::set<int32_t> & value) override;
 	void serializeLIC(const std::string & fieldName, LICSet & value) override;
@@ -25,7 +23,7 @@ public:
 	void serializeRaw(const std::string & fieldName, JsonNode & value, const std::optional<std::reference_wrapper<const JsonNode>> defaultValue) override;
 
 protected:
-	void serializeInternal(const std::string & fieldName, boost::logic::tribool & value) override;
+	void serializeInternal(const std::string & fieldName, std::optional<bool> & value) override;
 	void serializeInternal(const std::string & fieldName, si32 & value, const std::optional<si32> & defaultValue, const TDecoder & decoder, const TEncoder & encoder)	override;
 	void serializeInternal(const std::string & fieldName, std::vector<si32> & value, const TDecoder & decoder, const TEncoder & encoder) override;
 	void serializeInternal(const std::string & fieldName, double & value, const std::optional<double> & defaultValue) override;
@@ -37,5 +35,3 @@ protected:
 	void serializeInternal(std::string & value) override;
 	void serializeInternal(int64_t & value) override;
 };
-
-VCMI_LIB_NAMESPACE_END

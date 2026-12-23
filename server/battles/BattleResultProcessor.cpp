@@ -14,8 +14,9 @@
 #include "../CGameHandler.h"
 #include "../TurnTimerHandler.h"
 #include "../processors/HeroPoolProcessor.h"
-#include "../queries/QueriesProcessor.h"
-#include "../queries/BattleQueries.h"
+#include "../activities/ActivityProcessor.h"
+#include "BattleProcessor.h"
+#include "../activities/BattleActivities.h"
 
 #include "../../lib/GameLibrary.h"
 #include "../../lib/CStack.h"
@@ -29,9 +30,8 @@
 #include "../../lib/mapping/CMap.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/networkPacks/PacksForClientBattle.h"
-#include "../../lib/spells/CSpellHandler.h"
 
-#include <boost/lexical_cast.hpp>
+#include <vcmi/spells/Spell.h>
 
 BattleResultProcessor::BattleResultProcessor(CGameHandler * gameHandler)
 	: gameHandler(gameHandler)
@@ -59,6 +59,24 @@ CasualtiesAfterBattle::CasualtiesAfterBattle(const CBattleInfoCallback & battle,
 		return true;
 	});
 
+	// Hero whose army would consist only of units resurrected for this battle keeps one of them,
+	// otherwise a victorious hero would be removed from the map
+	const CStack * lastResurrectedStack = nullptr;
+	bool hasPermanentUnits = false;
+	for(const CStack * st : allStacks)
+	{
+		if(st->unitSlot() == SlotID::COMMANDER_SLOT_PLACEHOLDER && st->alive())
+			hasPermanentUnits = true;
+
+		if(!st->unitSlot().validSlot() || !st->alive())
+			continue;
+
+		if(st->health.available() > static_cast<int64_t>(st->health.getResurrected()) * st->getMaxHealth())
+			hasPermanentUnits = true;
+		else
+			lastResurrectedStack = st;
+	}
+
 	for(const CStack * stConst : allStacks)
 	{
 		// Use const cast - in order to call non-const "takeResurrected" for proper calculation of casualties
@@ -67,7 +85,7 @@ CasualtiesAfterBattle::CasualtiesAfterBattle(const CBattleInfoCallback & battle,
 
 		logGlobal->debug("Calculating casualties for %s", st->nodeName());
 
-		st->health.takeResurrected();
+		st->health.takeResurrected(!hasPermanentUnits && stConst == lastResurrectedStack);
 
 		if(st->unitSlot() == SlotID::WAR_MACHINES_SLOT)
 		{
@@ -145,7 +163,7 @@ CasualtiesAfterBattle::CasualtiesAfterBattle(const CBattleInfoCallback & battle,
 void CasualtiesAfterBattle::updateArmy(CGameHandler *gh)
 {
 	if (gh->gameInfo().getObjInstance(army->id) == nullptr)
-		throw std::runtime_error("Object " + army->getObjectName() + " is not on the map!");
+		throw std::runtime_error("Object " + army->getObjectNameTextID() + " is not on the map!");
 
 	for (const auto & ncount : newStackCounts)
 	{
@@ -164,9 +182,8 @@ void CasualtiesAfterBattle::updateArmy(CGameHandler *gh)
 		}
 		else
 		{
-			//even if it will be possible to summon anything permanently it should be checked for free slot
-			//necromancy is handled separately
-			gh->complain("No free slot to put summoned creature");
+			// troop is lost when the army has no free slot for it
+			logGlobal->debug("No free slot to put %d permanently summoned %s", summoned_iter.second, summoned_iter.first.toCreature()->getJsonKey());
 		}
 	}
 	for (auto al : removedWarMachines)
@@ -183,7 +200,7 @@ void CasualtiesAfterBattle::updateArmy(CGameHandler *gh)
 	}
 }
 
-FinishingBattleHelper::FinishingBattleHelper(const CBattleInfoCallback & info, const BattleResult & result, int remainingBattleQueriesCount)
+FinishingBattleHelper::FinishingBattleHelper(const CBattleInfoCallback & info, const BattleResult & result)
 {
 	const auto attackerHero = info.getBattle()->getSideHero(BattleSide::ATTACKER);
 	const auto defenderHero = info.getBattle()->getSideHero(BattleSide::DEFENDER);
@@ -203,8 +220,6 @@ FinishingBattleHelper::FinishingBattleHelper(const CBattleInfoCallback & info, c
 	}
 
 	winnerSide = result.winner;
-
-	this->remainingBattleQueriesCount = remainingBattleQueriesCount;
 }
 
 void BattleResultProcessor::endBattle(const CBattleInfoCallback & battle)
@@ -220,6 +235,9 @@ void BattleResultProcessor::endBattle(const CBattleInfoCallback & battle)
 		r.exp[BattleSide::DEFENDER] = 0;
 		for (auto i = r.casualties[battle.otherSide(r.winner)].begin(); i!=r.casualties[battle.otherSide(r.winner)].end(); i++)
 		{
+			// war machines do not grant experience
+			if (i->first.toCreature()->hasBonusOfType(BonusType::SIEGE_WEAPON))
+				continue;
 			r.exp[r.winner] += i->first.toCreature()->valOfBonuses(BonusType::STACK_HEALTH) * i->second;
 		}
 	};
@@ -251,65 +269,42 @@ void BattleResultProcessor::endBattle(const CBattleInfoCallback & battle)
 	if(heroDefender)
 		battleResult->exp[BattleSide::DEFENDER] = heroDefender->calculateXp(battleResult->exp[BattleSide::DEFENDER]);
 
-	auto battleQuery = std::dynamic_pointer_cast<CBattleQuery>(gameHandler->queries->topQuery(battle.sideToPlayer(BattleSide::ATTACKER)));
-	if(!battleQuery)
-		battleQuery = std::dynamic_pointer_cast<CBattleQuery>(gameHandler->queries->topQuery(battle.sideToPlayer(BattleSide::DEFENDER)));
-	if (!battleQuery)
-	{
-		logGlobal->error("Cannot find battle query!");
-		gameHandler->complain("Player " + boost::lexical_cast<std::string>(battle.sideToPlayer(BattleSide::ATTACKER)) + " has no battle query at the top!");
-		return;
-	}
+	const auto * defenderPlayer = gameHandler->gameInfo().tryGetPlayerState(battle.getBattle()->getSidePlayer(BattleSide::DEFENDER));
+	bool isDefenderHuman = defenderPlayer && defenderPlayer->isHuman();
 
-	battleQuery->result = std::make_optional(*battleResult);
-
-	//Check how many battle gameHandler->queries were created (number of players blocked by battle)
-	const int queriedPlayers = battleQuery ? boost::count(gameHandler->queries->allQueries(), battleQuery) : 0;
+	auto & typedBattleActivity = gameHandler->battles->getBattleActivity(battle);
+	typedBattleActivity.result = std::make_optional(*battleResult);
 
 	assert(finishingBattles.count(battle.getBattle()->getBattleID()) == 0);
-	finishingBattles[battle.getBattle()->getBattleID()] = std::make_unique<FinishingBattleHelper>(battle, *battleResult, queriedPlayers);
+	finishingBattles[battle.getBattle()->getBattleID()] = std::make_unique<FinishingBattleHelper>(battle, *battleResult);
 
 	// in battles against neutrals, 1st player can ask to replay battle manually
-	const auto * attackerPlayer = gameHandler->gameInfo().getPlayerState(battle.getBattle()->getSidePlayer(BattleSide::ATTACKER));
-	const auto * defenderPlayer = gameHandler->gameInfo().getPlayerState(battle.getBattle()->getSidePlayer(BattleSide::DEFENDER));
+	const auto * attackerPlayer = gameHandler->gameInfo().tryGetPlayerState(battle.getBattle()->getSidePlayer(BattleSide::ATTACKER));
 	bool isAttackerHuman = attackerPlayer && attackerPlayer->isHuman();
-	bool isDefenderHuman = defenderPlayer && defenderPlayer->isHuman();
 	bool onlyOnePlayerHuman = isAttackerHuman != isDefenderHuman;
 	// in battles against neutrals attacker can ask to replay battle manually, additionally in battles against AI player human side can also ask for replay
 	if(onlyOnePlayerHuman)
 	{
-		auto battleDialogQuery = std::make_shared<CBattleDialogQuery>(gameHandler, battle.getBattle(), battleQuery->result);
-		battleResult->queryID = battleDialogQuery->queryID;
-		gameHandler->queries->addQuery(battleDialogQuery);
+		auto battleDialogActivity = std::make_shared<BattleResultActivity>(gameHandler, battle.getBattle(), typedBattleActivity.result);
+		battleResult->questionID = battleDialogActivity->askQuestion();
+		gameHandler->activities->addActivity(battleDialogActivity);
 	}
 	else
-		battleResult->queryID = QueryID::NONE;
-
-	//set same battle result for all gameHandler->queries
-	for(auto q : gameHandler->queries->allQueries())
-	{
-		auto otherBattleQuery = std::dynamic_pointer_cast<CBattleQuery>(q);
-		if(otherBattleQuery && otherBattleQuery->battleID == battle.getBattle()->getBattleID())
-			otherBattleQuery->result = battleQuery->result;
-	}
+		battleResult->questionID = QuestionID::NONE;
 
 	gameHandler->turnTimerHandler->onBattleEnd(battle.getBattle()->getBattleID());
 	gameHandler->sendAndApply(*battleResult);
 
-	if (battleResult->queryID == QueryID::NONE)
+	if (battleResult->questionID == QuestionID::NONE)
 		endBattleConfirm(battle);
 }
 
 void BattleResultProcessor::endBattleConfirm(const CBattleInfoCallback & battle)
 {
-	auto battleQuery = std::dynamic_pointer_cast<CBattleQuery>(gameHandler->queries->topQuery(battle.sideToPlayer(BattleSide::ATTACKER)));
-	if(!battleQuery)
-		battleQuery = std::dynamic_pointer_cast<CBattleQuery>(gameHandler->queries->topQuery(battle.sideToPlayer(BattleSide::DEFENDER)));
-	if(!battleQuery)
-	{
-		logGlobal->trace("No battle query, battle end was confirmed by another player");
-		return;
-	}
+	// Searched at any depth, not just on top: a player may have paused the game during the
+	// battle, which leaves the pause activity above it.
+	auto & typedBattleActivity = gameHandler->battles->getBattleActivity(battle);
+	const BattleID battleID = battle.getBattle()->getBattleID();
 
 	const auto * battleResult = battleResults.at(battle.getBattle()->getBattleID()).get();
 	const auto * finishingBattle = finishingBattles.at(battle.getBattle()->getBattleID()).get();
@@ -326,13 +321,19 @@ void BattleResultProcessor::endBattleConfirm(const CBattleInfoCallback & battle)
 
 
 	//give exp
+	ObjectInstanceID levellingHero;
 	if(!finishingBattle->isDraw() && battleResult->exp[finishingBattle->winnerSide])
 	{
 		const auto winnerHero = battle.battleGetFightingHero(finishingBattle->winnerSide);
 
 		gameHandler->giveStackExperience(battle.battleGetArmyObject(finishingBattle->winnerSide), battleResult->exp[finishingBattle->winnerSide]);
 		if (winnerHero)
-			gameHandler->giveExperience(winnerHero, battleResult->exp[finishingBattle->winnerSide]);
+		{
+			gameHandler->giveExperienceWithoutLevelUp(winnerHero, battleResult->exp[finishingBattle->winnerSide]);
+			// the game ends right after a battle-only battle, nobody would use the new level
+			if(!gameHandler->gameState().getMap().battleOnly)
+				levellingHero = winnerHero->id;
+		}
 	}
 
 	// Add statistics
@@ -344,10 +345,10 @@ void BattleResultProcessor::endBattleConfirm(const CBattleInfoCallback & battle)
 		if (loserHero != nullptr)
 		{
 			for(auto & hero : gameHandler->gameState().getPlayerState(finishingBattle->loser)->getHeroes())
-				if(!strongestHero || hero->exp > strongestHero->exp)
+				if(!strongestHero || std::tie(hero->level, hero->exp) > std::tie(strongestHero->level, strongestHero->exp))
 					strongestHero = hero;
 			if(strongestHero->id == finishingBattle->loserId && strongestHero->level > 5 && finishingBattle->victor.isValidPlayer())
-				gameHandler->statistics->getPlayerAccumulator(finishingBattle->victor).lastDefeatedStrongestHeroDay = gameHandler->gameState().getDate(Date::DAY);
+				gameHandler->statistics->getPlayerAccumulator(finishingBattle->victor).lastDefeatedStrongestHeroDay = gameHandler->gameState().getCalendar().getCurrentDay();
 		}
 	}
 
@@ -392,30 +393,25 @@ void BattleResultProcessor::endBattleConfirm(const CBattleInfoCallback & battle)
 	raccepted.winnerSide = finishingBattle->winnerSide;
 	gameHandler->sendAndApply(raccepted);
 
-	gameHandler->queries->popIfTop(battleQuery); // Workaround to remove battle query for AI case. TODO Think of a cleaner solution.
-	//--> continuation (battleFinalize) occurs after level-up gameHandler->queries are handled or on removing query
+	battleFinalize(battleID, *typedBattleActivity.result);
+
+	// Level-ups are asked above the battle, so that the object guarded by the battle is told
+	// about the battle once they are over, and not about the experience. Queued before the
+	// battle is finished, which removes it right away unless a reply is being processed.
+	if(levellingHero.hasValue())
+		if(const auto * hero = gameHandler->gameState().getHero(levellingHero))
+			gameHandler->expGiven(hero);
+
+	// Removed from each stack once it is on top, which for a player that paused the game
+	// is only once the pause is over
+	typedBattleActivity.finish();
 }
 
 void BattleResultProcessor::battleFinalize(const BattleID & battleID, const BattleResult & result)
 {
 	LOG_TRACE(logGlobal);
 
-	assert(finishingBattles.count(battleID) != 0);
-	if(finishingBattles.count(battleID) == 0)
-		return;
-
-	auto & finishingBattle = finishingBattles[battleID];
-
-	finishingBattle->remainingBattleQueriesCount--;
-	logGlobal->trace("Decremented gameHandler->queries count to %d", finishingBattle->remainingBattleQueriesCount);
-
-	if (finishingBattle->remainingBattleQueriesCount > 0)
-		//Battle results will be handled when all battle gameHandler->queries are closed
-		return;
-
-	//TODO consider if we really want it to work like above. ATM each player as unblocked as soon as possible
-	// but the battle consequences are applied after final player is unblocked. Hard to abuse...
-	// Still, it looks like a hole.
+	auto & finishingBattle = finishingBattles.at(battleID);
 
 	const auto battle = std::find_if(gameHandler->gameState().currentBattles.begin(), gameHandler->gameState().currentBattles.end(),
 		[battleID](const auto & desiredBattle)
@@ -431,13 +427,11 @@ void BattleResultProcessor::battleFinalize(const BattleID & battleID, const Batt
 	const auto defenderHero = (*battle)->battleGetFightingHero(BattleSide::DEFENDER);
 	const auto attackerSide = (*battle)->getSidePlayer(BattleSide::ATTACKER);
 	const auto defenderSide = (*battle)->getSidePlayer(BattleSide::DEFENDER);
-	bool winnerHasUnitsLeft = true;
 
 	if (!finishingBattle->isDraw())
 	{
 		winnerHero = (*battle)->battleGetFightingHero(finishingBattle->winnerSide);
 		loserHero = (*battle)->battleGetFightingHero(CBattleInfoEssentials::otherSide(finishingBattle->winnerSide));
-		winnerHasUnitsLeft = winnerHero ? winnerHero->stacksCount() > 0 || (winnerHero->getCommander() && winnerHero->getCommander()->alive) : true;
 	}
 
 	BattleResultsApplied resultsApplied;
@@ -463,18 +457,23 @@ void BattleResultProcessor::battleFinalize(const BattleID & battleID, const Batt
 		}
 	};
 
-	if(winnerHero && winnerHasUnitsLeft)
+	if(winnerHero)
 	{
 		// Eagle Eye handling
 		if(auto eagleEyeLevel = winnerHero->valOfBonuses(BonusType::LEARN_BATTLE_SPELL_LEVEL_LIMIT))
 		{
+			// hero also needs corresponding level of Wisdom to learn a spell
+			const int spellLevelLimit = std::min(eagleEyeLevel, winnerHero->maxSpellLevel());
+
+			resultsApplied.learnedSpells.eagleEyeBonus = true;
 			resultsApplied.learnedSpells.learn = 1;
 			resultsApplied.learnedSpells.hid = finishingBattle->winnerId;
 			for(const auto & spellId : (*battle)->getUsedSpells(CBattleInfoEssentials::otherSide(result.winner)))
 			{
 				const auto spell = spellId.toEntity(LIBRARY->spells());
 				if(spell
-					&& spell->getLevel() <= eagleEyeLevel
+					&& spell->isCommonHeroSpell()
+					&& spell->getLevel() <= spellLevelLimit
 					&& !winnerHero->spellbookContainsSpell(spell->getId())
 					&& gameHandler->getRandomGenerator().nextInt(99) < winnerHero->valOfBonuses(BonusType::LEARN_BATTLE_SPELL_CHANCE))
 				{
@@ -521,10 +520,10 @@ void BattleResultProcessor::battleFinalize(const BattleID & battleID, const Batt
 	}
 
 	// Moving artifacts handling
-	if(result.result == EBattleResult::NORMAL && winnerHero && winnerHasUnitsLeft)
+	if(result.result == EBattleResult::NORMAL && winnerHero && !gameHandler->gameState().getMap().battleOnly)
 	{
 		CArtifactFittingSet artFittingSet(*winnerHero);
-		const auto addArtifactToTransfer = [&artFittingSet, &dyingArtifacts](BulkMoveArtifacts & pack, const ArtifactPosition & srcSlot, const CArtifactInstance * art)
+		const auto addArtifactToTransfer = [this, &artFittingSet, &dyingArtifacts, winnerHero](BulkMoveArtifacts & pack, const ArtifactPosition & srcSlot, const CArtifactInstance * art)
 		{
 			assert(art);
 			if (vstd::contains(dyingArtifacts, art->getId()))
@@ -533,6 +532,10 @@ void BattleResultProcessor::battleFinalize(const BattleID & battleID, const Batt
 			const auto dstSlot = ArtifactUtils::getArtAnyPosition(&artFittingSet, art->getTypeId());
 			if(dstSlot != ArtifactPosition::PRE_FIRST)
 			{
+				// Battle loot prepares the artifact transfer directly, bypassing CGameHandler artifact placement handlers.
+				if(ArtifactUtils::checkSpellbookIsNeeded(winnerHero, art->getTypeId(), dstSlot))
+					gameHandler->giveHeroNewArtifact(winnerHero, ArtifactID::SPELLBOOK, ArtifactPosition::SPELLBOOK);
+
 				pack.artsPack0.emplace_back(MoveArtifactInfo(srcSlot, dstSlot));
 				if(ArtifactUtils::isSlotEquipment(dstSlot))
 					pack.artsPack0.back().askAssemble = true;
@@ -598,14 +601,6 @@ void BattleResultProcessor::battleFinalize(const BattleID & battleID, const Batt
 		gameHandler->sendAndApply(ro);
 	}
 
-	//retreat the victor if he/she has no pernament creatures left
-	if (winnerHero && !winnerHasUnitsLeft)
-	{
-		RemoveObject ro(winnerHero->id, finishingBattle->loser);
-		gameHandler->sendAndApply(ro);
-		gameHandler->heroPool->onHeroEscaped(finishingBattle->victor, winnerHero);
-	}
-
 	// For draw case both heroes should be removed
 	if(finishingBattle->isDraw())
 	{
@@ -621,26 +616,35 @@ void BattleResultProcessor::battleFinalize(const BattleID & battleID, const Batt
 			RemoveObject ro(defenderHero->id, attackerSide);
 			gameHandler->sendAndApply(ro);
 		}
+	}
 
-		if(gameHandler->gameInfo().getSettings().getBoolean(EGameSettings::HEROES_RETREAT_ON_WIN_WITHOUT_TROOPS))
+	const auto returnToTavern = [this, &result](const PlayerColor & player, const CGHeroInstance * hero)
+	{
+		if (!hero)
+			return;
+
+		if (result.result == EBattleResult::SURRENDER)
 		{
-			if (attackerHero)
-				gameHandler->heroPool->onHeroEscaped(attackerSide, attackerHero);
-			if (defenderHero)
-				gameHandler->heroPool->onHeroEscaped(defenderSide, defenderHero);
+			gameHandler->statistics->getPlayerAccumulator(player).numHeroSurrendered++;
+			gameHandler->heroPool->onHeroSurrendered(player, hero);
 		}
-	}
 
-	if (result.result == EBattleResult::SURRENDER)
-	{
-		gameHandler->statistics->getPlayerAccumulator(finishingBattle->loser).numHeroSurrendered++;
-		gameHandler->heroPool->onHeroSurrendered(finishingBattle->loser, loserHero);
-	}
+		if (result.result == EBattleResult::ESCAPE)
+		{
+			gameHandler->statistics->getPlayerAccumulator(player).numHeroEscaped++;
+			gameHandler->heroPool->onHeroEscaped(player, hero);
+		}
+	};
 
-	if (result.result == EBattleResult::ESCAPE)
+	// fleeing from an army of summoned units alone ends the battle in a draw, and both heroes leave as the fleeing one does
+	if(finishingBattle->isDraw())
 	{
-		gameHandler->statistics->getPlayerAccumulator(finishingBattle->loser).numHeroEscaped++;
-		gameHandler->heroPool->onHeroEscaped(finishingBattle->loser, loserHero);
+		returnToTavern(attackerSide, attackerHero);
+		returnToTavern(defenderSide, defenderHero);
+	}
+	else
+	{
+		returnToTavern(finishingBattle->loser, loserHero);
 	}
 
 	//notify all players that battle has ended after all consequences are applied
@@ -657,6 +661,12 @@ void BattleResultProcessor::battleFinalize(const BattleID & battleID, const Batt
 	battleResults.erase(battleID);
 }
 
+void BattleResultProcessor::battleCancelled(const BattleID & battleID)
+{
+	finishingBattles.erase(battleID);
+	battleResults.erase(battleID);
+}
+
 void BattleResultProcessor::setBattleResult(const CBattleInfoCallback & battle, EBattleResult resultType, BattleSide victoriusSide)
 {
 	assert(battleResults.count(battle.getBattle()->getBattleID()) == 0);
@@ -666,7 +676,8 @@ void BattleResultProcessor::setBattleResult(const CBattleInfoCallback & battle, 
 	auto & battleResult = battleResults[battle.getBattle()->getBattleID()];
 	battleResult->battleID = battle.getBattle()->getBattleID();
 	battleResult->result = resultType;
-	battleResult->winner = victoriusSide; //surrendering side loses
+	// a side left with nothing but summoned units loses them with the battle, so even an enemy that fled does not lose to it
+	battleResult->winner = victoriusSide != BattleSide::NONE && battle.battleHasPermanentUnits(victoriusSide) ? victoriusSide : BattleSide::NONE;
 	battleResult->attacker = battle.getBattle()->getSidePlayer(BattleSide::ATTACKER);
 
 	auto allStacks = battle.battleGetStacksIf([](const CStack * stack){

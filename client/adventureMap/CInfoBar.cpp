@@ -25,8 +25,8 @@
 #include "../GameEngine.h"
 #include "../GameInstance.h"
 #include "../gui/WindowHandler.h"
-#include "../media/ISoundPlayer.h"
-#include "../render/IScreenHandler.h"
+#include "media/ISoundPlayer.h"
+#include "render/IScreenHandler.h"
 
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/GameLibrary.h"
@@ -92,11 +92,12 @@ CInfoBar::VisibleDateInfo::VisibleDateInfo()
 	animation = std::make_shared<CShowableAnim>(1, 0, getNewDayName(), CShowableAnim::PLAY_ONCE, 180);// H3 uses around 175-180 ms per frame
 	animation->setDuration(1500);
 
+	auto calendar = GAME->interface()->cb->getCalendar();
 	std::string labelText;
-	if(GAME->interface()->cb->getDate(Date::DAY_OF_WEEK) == 1 && GAME->interface()->cb->getDate(Date::DAY) != 1) // monday of any week but first - show new week info
-		labelText = LIBRARY->generaltexth->allTexts[63] + " " + std::to_string(GAME->interface()->cb->getDate(Date::WEEK));
+	if(calendar.getDayOfWeek() == 1 && calendar.getCurrentDay() != 1) // monday of any week but first - show new week info
+		labelText = LIBRARY->generaltexth->allTexts[63] + " " + std::to_string(calendar.getWeek());
 	else
-		labelText = LIBRARY->generaltexth->allTexts[64] + " " + std::to_string(GAME->interface()->cb->getDate(Date::DAY_OF_WEEK));
+		labelText = LIBRARY->generaltexth->allTexts[64] + " " + std::to_string(calendar.getDayOfWeek());
 
 	label = std::make_shared<CLabel>(95, 31, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, labelText);
 
@@ -105,13 +106,14 @@ CInfoBar::VisibleDateInfo::VisibleDateInfo()
 
 AnimationPath CInfoBar::VisibleDateInfo::getNewDayName()
 {
-	if(GAME->interface()->cb->getDate(Date::DAY) == 1)
+	auto calendar = GAME->interface()->cb->getCalendar();
+	if(calendar.getCurrentDay() == 1)
 		return AnimationPath::builtin("NEWDAY");
 
-	if(GAME->interface()->cb->getDate(Date::DAY_OF_WEEK) != 1)
+	if(calendar.getDayOfWeek() != 1)
 		return AnimationPath::builtin("NEWDAY");
 
-	int week = GAME->interface()->cb->getDate(Date::WEEK);
+	int week = calendar.getWeek();
 	auto resourceName = AnimationPath::builtin("NEWWEEK" + std::to_string(week));
 	if(CResourceHandler::get()->existsResource(resourceName.addPrefix("SPRITES/")))
 		return resourceName;
@@ -150,7 +152,7 @@ CInfoBar::VisibleGameStatusInfo::VisibleGameStatusInfo()
 	//generate list of allies and enemies
 	for(int i = 0; i < PlayerColor::PLAYER_LIMIT_I; i++)
 	{
-		if(GAME->interface()->cb->getPlayerStatus(PlayerColor(i), false) == EPlayerStatus::INGAME)
+		if(GAME->interface()->cb->getPlayerStatus(PlayerColor(i)) == EPlayerStatus::INGAME)
 		{
 			if(GAME->interface()->cb->getPlayerRelations(GAME->interface()->playerID, PlayerColor(i)) != PlayerRelations::ENEMIES)
 				allies.push_back(PlayerColor(i));
@@ -245,11 +247,12 @@ void CInfoBar::playNewDaySound()
 	if(volume == 0)
 		ENGINE->sound().setVolume(settings["general"]["sound"].Integer());
 
-	if(GAME->interface()->cb->getDate(Date::DAY_OF_WEEK) != 1) // not first day of the week
+	auto calendar = GAME->interface()->cb->getCalendar();
+	if(calendar.getDayOfWeek() != 1) // not first day of the week
 		handle = ENGINE->sound().playSound(soundBase::newDay);
-	else if(GAME->interface()->cb->getDate(Date::WEEK) != 1) // not first week in month
+	else if(calendar.getWeek() != 1) // not first week in month
 		handle = ENGINE->sound().playSound(soundBase::newWeek);
-	else if(GAME->interface()->cb->getDate(Date::MONTH) != 1) // not first month
+	else if(calendar.getMonth() != 1) // not first month
 		handle = ENGINE->sound().playSound(soundBase::newMonth);
 	else
 		handle = ENGINE->sound().playSound(soundBase::newDay);
@@ -262,6 +265,7 @@ void CInfoBar::reset()
 {
 	OBJECT_CONSTRUCTION;
 	state = EState::EMPTY;
+	visibleHeroInfoSource.reset();
 	visibleInfo = std::make_shared<EmptyVisibleInfo>();
 }
 
@@ -525,12 +529,26 @@ void CInfoBar::showHeroSelection(const CGHeroInstance * hero)
 	if(!hero)
 	{
 		reset();
+		redraw();
+		return;
 	}
-	else
-	{
-		state = EState::HERO;
-		visibleInfo = std::make_shared<VisibleHeroInfo>(hero);
-	}
+
+	// VisibleHeroInfo is built purely from the data gathered here, so when none of it changed the
+	// tree on screen is the one we would build - and hero movement raises one of these per step.
+	const HeroInfoSource source{
+		hero->id,
+		InfoAboutHero(hero, InfoAboutHero::EInfoLevel::DETAILED),
+		settings["gameTweaks"]["infoBarCreatureManagement"].Bool()
+	};
+
+	// state is part of the condition because the infobar may have been showing something else
+	// entirely - a town, picked up resources - while the hero data stayed the same
+	if(state == EState::HERO && visibleInfo && visibleHeroInfoSource == source)
+		return;
+
+	state = EState::HERO;
+	visibleHeroInfoSource = source;
+	visibleInfo = std::make_shared<VisibleHeroInfo>(hero);
 	redraw();
 }
 

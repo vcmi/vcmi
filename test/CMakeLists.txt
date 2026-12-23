@@ -23,10 +23,15 @@ set(test_SRCS
 		battle/CUnitStateMagicTest.cpp
 		battle/battle_UnitTest.cpp
 
+		bonus/BonusMigrationTest.cpp
 		bonus/BonusSystemTest.cpp
+
+		battleScripts/BattleEventDescriptionTest.cpp
 
 		entity/CArtifactTest.cpp
 		entity/CCreatureTest.cpp
+		entity/StackExperienceBonusesTest.cpp
+		entity/StackExperienceRanksTest.cpp
 		entity/CFactionTest.cpp
 		entity/CHeroClassTest.cpp
 		entity/CHeroTest.cpp
@@ -35,18 +40,74 @@ set(test_SRCS
 		events/ApplyDamageTest.cpp
 		events/EventBusTest.cpp
 
-		game/CGameStateTest.cpp
+		filesystem/FilesystemTest.cpp
+		filesystem/SavegamePathTest.cpp
+
+		game/BattleSpellCastTest.cpp
+		game/HeroLevelUpTest.cpp
 		game/HeroRecruitmentTest.cpp
+		game/HeroMovementTest.cpp
+		game/SpecialTerrainTest.cpp
+		game/HeroSecondarySkillsTest.cpp
+		game/StartingHeroTest.cpp
+		game/AdventureSpellWithoutSpellbookTest.cpp
+		game/UniversityTest.cpp
+		game/MovementCostTest.cpp
+		game/SaveGameTest.cpp
+		game/VictoryLossTest.cpp
 
 		json/JsonTests.cpp
 
+		launcher/DataMigrationTest.cpp
+		../launcher/firstLaunch/datamigration.cpp
+
+		serializer/BattleActionSerializationTest.cpp
+		serializer/SaveFileTest.cpp
+
 		map/CMapEditManagerTest.cpp
 		map/CMapFormatTest.cpp
-		map/MapComparer.cpp
+		map/CGArtifactRegressionTest.cpp
+		map/HeroMissionCriticalTest.cpp
+		map/MapScriptTest.cpp
+		map/MapObjectDrawOrderTest.cpp
+		map/VisitableFromTopTest.cpp
+		map/PlayerFactionsTest.cpp
+		map/ScenarioMetadataTest.cpp
+		map/TinyH3MBuilderTest.cpp
+
+		rmg/RmgObjectTest.cpp
+		rmg/StandaloneObjectRulesTest.cpp
+
+		modding/LibraryReloadTest.cpp
+		modding/ModDescriptionTest.cpp
+		modding/ModManagerTest.cpp
+		modding/ModSnapshotTest.cpp
+
+		quest/QuestTest.cpp
+		quest/QuestAssertions.cpp
+		quest/QuestScenarios.cpp
+		quest/CQuestLoaderTest.cpp
+		quest/CQuestSeerTest.cpp
+		quest/CQuestSeerMultiTest.cpp
+		quest/CQuestVisibilityTest.cpp
+		quest/CQuestMarkerTest.cpp
+		quest/CQuestGuardTest.cpp
+		quest/CQuestBorderTest.cpp
+		quest/CQuestGateTest.cpp
+
+		rmg/CRmgTemplateTest.cpp
+		rmg/MonsterJoiningOptionsTest.cpp
+		rmg/ObjectConfigTest.cpp
+		rmg/DwellingCandidatesTest.cpp
+		rmg/SeerHutTreasuresTest.cpp
+		rmg/ModificatorSchedulerTest.cpp
+		rmg/TreasurePlacerTest.cpp
+		rmg/TreasureRewardsTest.cpp
 
 		netpacks/NetPackFixture.cpp
 
 		spells/AbilityCasterTest.cpp
+		spells/AdventureSpellEffectTest.cpp
 		spells/CSpellTest.cpp
  		spells/TargetConditionTest.cpp
 
@@ -56,7 +117,11 @@ set(test_SRCS
  		spells/effects/DamageTest.cpp
  		spells/effects/DispelTest.cpp
  		spells/effects/HealTest.cpp
- 		spells/effects/SacrificeTest.cpp
+ 		spells/effects/DemonSummonTest.cpp
+		spells/effects/MoatTest.cpp
+		spells/effects/ObstacleTest.cpp
+		spells/effects/RemoveObstacleTest.cpp
+		spells/effects/SacrificeTest.cpp
  		spells/effects/SummonTest.cpp
  		spells/effects/TeleportTest.cpp
  		spells/effects/TimedTest.cpp
@@ -75,11 +140,71 @@ set(test_SRCS
  		spells/targetConditions/SpellEffectConditionTest.cpp
  		spells/targetConditions/TargetConditionItemFixture.cpp
 
+		server/lobby/ScenarioListBuilderTest.cpp
+		server/battles/AcidBreathTest.cpp
+		server/battles/ActionOptionsTest.cpp
+		server/battles/AttackSequenceTest.cpp
+		server/battles/BallistaDamageTest.cpp
+		server/battles/BattleDrawTest.cpp
+		server/battles/BattleTestFixture.cpp
+		server/battles/BattleEventTriggerTest.cpp
+		server/battles/DamageCalculatorTest.cpp
+		server/battles/BindTest.cpp
+		server/battles/DeathStareTest.cpp
+		server/battles/DestructionTest.cpp
+		server/battles/EnchantedTest.cpp
+		server/battles/FireShieldTest.cpp
+		server/battles/HotaAbilitiesTest.cpp
+		server/battles/HypnotizeTest.cpp
+		server/battles/LifeDrainTest.cpp
+		server/battles/WarMachineResurrectionTest.cpp
+		server/battles/ResurrectionCasualtiesTest.cpp
+		server/battles/MeleeActionTest.cpp
+		server/battles/MoatActionTest.cpp
+		server/battles/MoveActionTest.cpp
+		server/battles/NoTargetActionTest.cpp
+		server/battles/RangedActionTest.cpp
+		server/battles/RebirthTest.cpp
+		server/battles/SoulStealTest.cpp
+		server/battles/SpellcastActionTest.cpp
+		server/battles/SpellTargetStepTest.cpp
+		server/battles/SummonGuardiansTest.cpp
+		server/battles/TurnOrderTest.cpp
+		server/battles/TransmutationTest.cpp
+		server/activities/ActivityProcessorTest.cpp
+		mapObjects/CGCreatureJoiningTest.cpp
+		server/ArmyManagementTest.cpp
+		server/NeutralTownEventsTest.cpp
+		server/TavernRumorsTest.cpp
+
+		texts/TextOperationsTest.cpp
+
+		rmg/WaterZoneLevelsTest.cpp
+		rmg/GuardFallbackTest.cpp
+		rmg/TownFactionFallbackTest.cpp
+		rmg/ZoneFactionOrderTest.cpp
+		rmg/TileDistanceIndexTest.cpp
+		rmg/RmgPathTest.cpp
+		rmg/RmgRoadCleanupTest.cpp
+		rmg/RmgMapDumperTest.cpp
+		rmg/PredictBoatTileTest.cpp
+		rmg/PlayerZoneArrangementTest.cpp
+		rmg/OneWayConnectionTest.cpp
+		rmg/CRoadRandomizerTest.cpp
+		rmg/PenroseTilingTest.cpp
+		rmg/CRmgTemplatePenroseScaleTest.cpp
+		rmg/GatePairingTest.cpp
+
 		mock/BattleFake.cpp
+		mock/GameHandlerTestClient.cpp
+		mock/GameHandlerTestServer.cpp
 		mock/mock_IGameEventCallback.cpp
  		mock/mock_MapService.cpp
+ 		mock/mock_MapServiceTinyH3M.cpp
  		mock/mock_BonusBearer.cpp
-		mock/mock_CPSICallback.cpp
+		mock/TinyMapGameTest.cpp
+		mock/TinyH3MWriter.cpp
+		mock/TinyH3MBuilder.cpp
 )
 
 set(test_HEADERS
@@ -88,7 +213,6 @@ set(test_HEADERS
  		CVcmiTestConfig.h
 		JsonComparer.h
 
-		map/MapComparer.h
 
  		netpacks/NetPackFixture.h
 
@@ -96,51 +220,26 @@ set(test_HEADERS
 
 		spells/targetConditions/TargetConditionItemFixture.h
 
+		server/battles/BattleTestFixture.h
+
 		mock/BattleFake.h
+		mock/GameHandlerTestClient.h
+		mock/GameHandlerTestServer.h
 		mock/mock_BonusBearer.h
+		mock/mock_CStack.h
 		mock/mock_IGameEventCallback.h
  		mock/mock_MapService.h
+ 		mock/mock_MapServiceTinyH3M.h
 		mock/mock_BonusBearer.h
+		mock/TownFake.h
+		mock/TinyMapGameTest.h
+		mock/TinyH3MWriter.h
+		mock/TinyH3MBuilder.h
 
+		quest/QuestTest.h
+		quest/QuestAssertions.h
+		quest/QuestScenarios.h
 )
-
-if(ENABLE_LUA)
-	list(APPEND test_SRCS
-		scripting/LuaSandboxTest.cpp
-		scripting/LuaSpellEffectTest.cpp
-		scripting/LuaSpellEffectAPITest.cpp
-		scripting/PoolTest.cpp
-		scripting/ScriptFixture.cpp
-	)
-
-	list(APPEND test_HEADERS
-		scripting/ScriptFixture.h
-	)
-endif()
-
-if(ENABLE_ERM)
-	list(APPEND test_SRCS
-		erm/ERM_BM.cpp
-		erm/ERM_BU.cpp
-		erm/ERM_FU.cpp
-		erm/ERM_GM_T.cpp
-		erm/ERM_MA.cpp
-		erm/ERM_MC.cpp
-		erm/ERM_MF.cpp
-		erm/ERM_TM_T.cpp
-		erm/ERM_VR.cpp
-		erm/ERM_UN.cpp
-		erm/ERMPersistenceTest.cpp
-		erm/ExamplesTest.cpp
-		erm/interpretter/ERM_VR.cpp
-		erm/interpretter/ERM_UN.cpp
-		erm/interpretter/ErmRunner.cpp
-	)
-
-	list(APPEND test_HEADERS
-		erm/interpretter/ErmRunner.h
-	)
-endif()
 
 if(ENABLE_BATTLE_AI)
 	file(GLOB_RECURSE BATTLE_AI_TEST_SRCS "../AI/BattleAI/*.cpp")
@@ -148,9 +247,51 @@ if(ENABLE_BATTLE_AI)
 
 	list(APPEND test_SRCS
 		${BATTLE_AI_TEST_SRCS}
+		battleAI/BattleEvaluatorTest.cpp
 		battleAI/SpellTargetsEvaluatorTest.cpp
 	)
+endif()
 
+if(ENABLE_NULLKILLER2_AI)
+	list(APPEND test_SRCS
+		nullkiller2/AIGatewayDialogTest.cpp
+		nullkiller2/AIGatewayMovementTest.cpp
+		nullkiller2/AIUtilityTest.cpp
+		nullkiller2/Analyzers/ArmyManagerTest.cpp
+		nullkiller2/Analyzers/HeroManagerTest.cpp
+		nullkiller2/Analyzers/ObjectClusterizerTest.cpp
+		nullkiller2/Analyzers/TileOwnersTest.cpp
+		nullkiller2/Behaviors/DefenceBehaviorTest.cpp
+		nullkiller2/Behaviors/EscapeBehaviorTest.cpp
+		nullkiller2/Behaviors/GatherArmyBehaviorTest.cpp
+		nullkiller2/Behaviors/OneWayPortalBehaviorTest.cpp
+		nullkiller2/Behaviors/RecruitHeroBehaviorTest.cpp
+		nullkiller2/Behaviors/WaterExplorationBehaviorTest.cpp
+		nullkiller2/Engine/PriorityEvaluatorTest.cpp
+		nullkiller2/Engine/ResourceTradingTurnTest.cpp
+		nullkiller2/Engine/TaskFailureTest.cpp
+		nullkiller2/Goals/BuyArmyTest.cpp
+		nullkiller2/Goals/CompleteQuestTest.cpp
+		nullkiller2/Goals/CompositionTest.cpp
+		nullkiller2/Goals/ExecuteHeroChainTest.cpp
+		nullkiller2/Goals/ExploreNeighbourTileTest.cpp
+		nullkiller2/Helpers/ExplorationHelperTest.cpp
+		nullkiller2/Helpers/TinyH3MDimensionDoorExplorationTest.cpp
+		nullkiller2/Pathfinding/AIPathNodePoolTest.cpp
+		nullkiller2/Pathfinding/AdventureCastActionTest.cpp
+		nullkiller2/Pathfinding/ArmyLossTest.cpp
+		nullkiller2/Pathfinding/DimensionDoorActionTest.cpp
+		nullkiller2/Pathfinding/GuardedObjectTest.cpp
+		nullkiller2/Pathfinding/DimensionDoorPathsTest.cpp
+		nullkiller2/Pathfinding/TileReachTest.cpp
+		nullkiller2/Pathfinding/QuestActionTest.cpp
+	)
+
+	list(APPEND test_HEADERS
+		nullkiller2/Nulkiller2TestUtils.h
+		nullkiller2/NullkillerTest.h
+		nullkiller2/ScriptedMovementClient.h
+	)
 endif()
 
 assign_source_group(${test_SRCS} ${test_HEADERS})
@@ -161,20 +302,21 @@ set(mock_HEADERS
 		mock/mock_Creature.h
 		mock/mock_CreatureService.h
 		mock/mock_IBattleInfoCallback.h
-		mock/mock_scripting_Context.h
-		mock/mock_scripting_Script.h
-		mock/mock_scripting_Service.h
+		mock/mock_scripting_Pool.h
 		mock/mock_spells_Mechanics.h
 		mock/mock_spells_Problem.h
 		mock/mock_spells_Spell.h
 		mock/mock_UnitEnvironment.h
 		mock/mock_UnitInfo.h
 		mock/mock_vstd_RNG.h
-		mock/mock_CPSICallback.h
 )
 
 if(MSVC)
 	set(gtest_force_shared_crt ON CACHE BOOL "Use shared (DLL) run-time lib even when Google Test is built as static lib." FORCE)
+endif()
+check_cxx_compiler_flag(-Wcharacter-conversion CHARCONV)
+if(CHARCONV)
+	add_compile_options(-Wno-error=character-conversion) #Used in googletest
 endif()
 check_cxx_compiler_flag(-Wimplicit-int-float-conversion CONV)
 if(CONV)
@@ -191,13 +333,21 @@ endif()
 add_subdirectory_with_folder("3rdparty" googletest EXCLUDE_FROM_ALL)
 
 add_executable(vcmitest ${test_SRCS} ${test_HEADERS} ${mock_HEADERS})
-target_link_libraries(vcmitest PRIVATE gtest gmock vcmi ${SYSTEM_LIBS})
-if(ENABLE_LUA)
-	target_link_libraries(vcmitest PRIVATE vcmiLua)
-endif()
+# Tests link the constituent object libraries rather than the facade: that keeps
+# lib globals single-instance and lets classes needed only by tests stay
+# unexported, since static linking ignores visibility.
 if(ENABLE_NULLKILLER2_AI)
-	target_link_libraries(vcmitest PUBLIC Nullkiller2)
+	# Nullkiller tests use internal AI symbols, so embed its objects directly.
+	target_sources(vcmitest PRIVATE $<TARGET_OBJECTS:Nullkiller2>)
 endif()
+
+set(vcmitest_LIBS gtest gmock vcmiMain vcmiservercommon ${SYSTEM_LIBS})
+foreach(optional_vcmitest_target IN ITEMS vcmiLua EmptyAI StupidAI MMAI TBB::tbb)
+	if(TARGET ${optional_vcmitest_target})
+		list(APPEND vcmitest_LIBS ${optional_vcmitest_target})
+	endif()
+endforeach()
+target_link_libraries(vcmitest PRIVATE ${vcmitest_LIBS})
 
 target_include_directories(vcmitest
 		PUBLIC	${CMAKE_CURRENT_SOURCE_DIR}
@@ -211,7 +361,6 @@ target_include_directories(vcmitest
 # slow global initialization.
 gtest_discover_tests(vcmitest
 	WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin/")
-
 
 vcmi_set_output_dir(vcmitest "")
 

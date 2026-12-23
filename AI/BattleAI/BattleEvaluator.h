@@ -13,15 +13,9 @@
 #include "PotentialTargets.h"
 #include "BattleExchangeVariant.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CSpell;
 class CBattleCallback;
 class BattleAction;
-
-VCMI_LIB_NAMESPACE_END
-
-class EnemyInfo;
 
 struct CachedAttack
 {
@@ -39,6 +33,7 @@ class DLL_EXPORT BattleEvaluator
 	std::shared_ptr<CBattleCallback> cb;
 	std::shared_ptr<Environment> env;
 	bool activeActionMade = false;
+	std::atomic<bool> breachCastFound = false;
 	CachedAttack cachedAttack;
 	PlayerColor playerID;
 	BattleID battleID;
@@ -52,12 +47,29 @@ public:
 	bool attemptCastingSpell(const CStack * stack);
 	bool canCastSpell();
 	std::optional<PossibleSpellcast> findBestCreatureSpell(const CStack * stack);
-	BattleAction goTowardsNearest(const CStack * stack, const BattleHexArray & hexes, const PotentialTargets & targets);
+	BattleAction goTowardsNearest(
+		const CStack * stack,
+		const BattleHexArray & movementTargets,
+		const PotentialTargets & potentialTargets,
+		const BattleHexArray & finalDestinationHexes);
 	std::vector<BattleHex> getBrokenWallMoatHexes() const;
 	bool hasWorkingTowers() const;
-	void evaluateCreatureSpellcast(const CStack * stack, PossibleSpellcast & ps); //for offensive damaging spells only
+	/// Whether town walls or gate already have a passage for attacking units
+	static bool wallsBreached(const CBattleInfoCallback & battle);
+	/// Value of the first damage to unbreached walls, as share of enemy army that our walking units could reach
+	float breachValue() const;
+	/// Whether last attemptCastingSpell found a cast that opens walls our walking units need opened
+	bool canBreachWalls() const { return breachCastFound; }
+	void evaluateCreatureSpellcast(const CStack * stack, PossibleSpellcast & ps);
+	/// Value that bonuses of a simulated cast add to our army and take away from the enemy. Health that
+	/// the same cast changed is scored separately, so only what the bonuses are worth is counted here
+	float scoreBonusEffects(const battle::Units & units, const DamageCache & cache) const;
 	void print(const std::string & text) const;
-	BattleAction moveOrAttack(const CStack * stack, const BattleHex & hex, const PotentialTargets & targets);
+	BattleAction moveOrAttack(
+		const CStack * stack,
+		const BattleHex & movementTarget,
+		const PotentialTargets & potentialTargets,
+		const BattleHexArray & allowedAttackOrigins = {});
 
 	BattleEvaluator(
 		std::shared_ptr<Environment> env,

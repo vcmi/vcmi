@@ -32,8 +32,6 @@ class MapProxy;
 								postfunction(z.second->getModificator<x>()); \
 							}
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class Modificator
 {
 public:
@@ -42,6 +40,7 @@ public:
 	
 	virtual void init() {/*override to add dependencies*/}
 	virtual char dump(const int3 &);
+	virtual std::string dumpLegend() const;
 	virtual ~Modificator() = default;
 
 	void setName(const std::string & n);
@@ -74,8 +73,4 @@ private:
 	std::list<Modificator*> preceeders; //must be ordered container
 
 	mutable std::shared_mutex mx; //Used only for task scheduling
-
-	void dump();
 };
-
-VCMI_LIB_NAMESPACE_END

@@ -6,15 +6,17 @@
 		"faction": "dungeon",
 		"abilities":
 		{
-			"blindImmunity" : 
+			"blindImmunity" :
 			{
 				"type" : "SPELL_IMMUNITY",
-				"subtype" : "spell.blind"
+				"subtype" : "blind",
+				"addInfo" : 1
 			},
-			"petrifyImmunity" : 
+			"petrifyImmunity" :
 			{
 				"type" : "SPELL_IMMUNITY",
-				"subtype" : "spell.stoneGaze"
+				"subtype" : "stoneGaze",
+				"addInfo" : 1
 			}
 		},
 		"upgrades": ["infernalTroglodyte"],
@@ -41,15 +43,17 @@
 		"faction": "dungeon",
 		"abilities":
 		{
-			"blindImmunity" : 
+			"blindImmunity" :
 			{
 				"type" : "SPELL_IMMUNITY",
-				"subtype" : "spell.blind"
+				"subtype" : "blind",
+				"addInfo" : 1
 			},
-			"petrifyImmunity" : 
+			"petrifyImmunity" :
 			{
 				"type" : "SPELL_IMMUNITY",
-				"subtype" : "spell.stoneGaze"
+				"subtype" : "stoneGaze",
+				"addInfo" : 1
 			}
 		},
 		"graphics" :
@@ -78,7 +82,7 @@
 			{
 				"type" : "FLYING"
 			},
-			"strikeAndReturn" : 
+			"strikeAndReturn" :
 			{
 				"type" : "RETURN_AFTER_STRIKE"
 			}
@@ -111,11 +115,11 @@
 			{
 				"type" : "FLYING"
 			},
-			"strikeAndReturn" : 
+			"strikeAndReturn" :
 			{
 				"type" : "RETURN_AFTER_STRIKE"
 			},
-			"noRetaliation" : 
+			"noRetaliation" :
 			{
 				"type" : "BLOCKS_RETALIATION"
 			}
@@ -245,7 +249,7 @@
 			"petrification" :
 			{
 				"type" : "SPELL_AFTER_ATTACK",
-				"subtype" : "spell.stoneGaze",
+				"subtype" : "stoneGaze",
 				"val" : 20,
 				"addInfo" : [0,2]
 			}
@@ -291,7 +295,7 @@
 			"petrification" :
 			{
 				"type" : "SPELL_AFTER_ATTACK",
-				"subtype" : "spell.stoneGaze",
+				"subtype" : "stoneGaze",
 				"val" : 20,
 				"addInfo" : [0,2]
 			}
@@ -321,13 +325,13 @@
 		"index": 78,
 		"level": 5,
 		"faction": "dungeon",
-		"abilities": 
+		"abilities":
 		{
 			"fearless" :
 			{
 				"type" : "MORALE",
 				"val" : 1,
-				"valueType" : "INDEPENDENT_MAX"
+				"valueType" : "AT_LEAST"
 			}
 		 },
 		"upgrades": ["minotaurKing"],
@@ -357,7 +361,7 @@
 			{
 				"type" : "MORALE",
 				"val" : 1,
-				"valueType" : "INDEPENDENT_MAX"
+				"valueType" : "AT_LEAST"
 			}
 		 },
 		"graphics" :
@@ -421,7 +425,7 @@
 			"paralize" :
 			{
 				"type" : "SPELL_AFTER_ATTACK",
-				"subtype" : "spell.paralyze",
+				"subtype" : "paralyze",
 				"val" : 20
 			}
 		},
@@ -449,11 +453,11 @@
 		"doubleWide" : true,
 		"abilities":
 		{
-			"dragon" : 
+			"dragon" :
 			{
 				"type" : "DRAGON_NATURE"
 			},
-			"dragonSkeleton" : 
+			"dragonSkeleton" :
 			{
 				"type" : "SKELETON_TRANSFORMER_TARGET",
 				"subtype" : "boneDragon"
@@ -501,11 +505,11 @@
 		"doubleWide" : true,
 		"abilities":
 		{
-			"dragon" : 
+			"dragon" :
 			{
 				"type" : "DRAGON_NATURE"
 			},
-			"dragonSkeleton" : 
+			"dragonSkeleton" :
 			{
 				"type" : "SKELETON_TRANSFORMER_TARGET",
 				"subtype" : "boneDragon"
@@ -531,7 +535,7 @@
 			"hateTitans" :
 			{
 				"type" : "HATE",
-				"subtype" : "creature.titan",
+				"subtype" : "titan",
 				"val" : 50
 			}
 		},

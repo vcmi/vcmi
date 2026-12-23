@@ -63,7 +63,7 @@ Goals::TGoalVec GatherArmyBehavior::deliverArmyToHero(const Nullkiller * aiNk, c
 	auto targetHeroScore = aiNk->heroManager->evaluateHero(receiverHero);
 
 #if NK2AI_TRACE_LEVEL >= 1
-	logAi->trace("GatherArmyBehavior::deliverArmyToHero Checking ways to gaher army for hero %s, %s", receiverHero->getObjectName(), pos.toString());
+	logAi->trace("GatherArmyBehavior::deliverArmyToHero Checking ways to gaher army for hero %s, %s", receiverHero->getNameTextID(), pos.toString());
 #endif
 
 	auto paths = aiNk->pathfinder->getPathInfo(pos, aiNk->isObjectGraphAllowed());
@@ -76,7 +76,7 @@ Goals::TGoalVec GatherArmyBehavior::deliverArmyToHero(const Nullkiller * aiNk, c
 	{
 #if NK2AI_TRACE_LEVEL >= 2
 		logAi->trace(
-			"GatherArmyBehavior::deliverArmyToHero Path found %s, %s, %lld", path.toString(), path.targetHero->getObjectName(), path.heroArmy->getArmyStrength()
+			"GatherArmyBehavior::deliverArmyToHero Path found %s, %s, %lld", path.toString(), path.targetHero->getNameTextID(), path.heroArmy->estimateCombatValue()
 		);
 #endif
 
@@ -102,7 +102,7 @@ Goals::TGoalVec GatherArmyBehavior::deliverArmyToHero(const Nullkiller * aiNk, c
 		HeroExchange heroExchange(receiverHero, path);
 		// TODO: Mircea: Artifacts (inventory things) aren't considered in this calculation, though they are properly changed in an army exchange, to revisit
 		const uint64_t additionalArmyStrength = heroExchange.getReinforcementArmyStrength(aiNk);
-		const float additionalArmyRatio = static_cast<float>(additionalArmyStrength) / receiverHero->getArmyStrength();
+		const float additionalArmyRatio = static_cast<float>(additionalArmyStrength) / receiverHero->estimateCombatValue();
 
 		// avoid transferring very small amount of army
 		if((additionalArmyRatio < 0.1f && additionalArmyStrength < 20000) || additionalArmyStrength < 500)
@@ -139,6 +139,18 @@ Goals::TGoalVec GatherArmyBehavior::deliverArmyToHero(const Nullkiller * aiNk, c
 			continue;
 		}
 
+		const bool receiverMustLeaveGarrison = receiverHero->isGarrisoned()
+			&& path.turn() == 0
+			&& path.targetHero->getVisitedTown() != receiverHero->getVisitedTown();
+
+		if(receiverMustLeaveGarrison && !aiNk->canSwapGarrisonHero(receiverHero->getVisitedTown()))
+		{
+#if NK2AI_TRACE_LEVEL >= 2
+			logAi->trace("GatherArmyBehavior::deliverArmyToHero Receiver can not leave garrison, wandering heroes limit is reached");
+#endif
+			continue;
+		}
+
 		auto danger = path.getTotalDanger();
 		auto isSafe = isSafeToVisit(receiverHero, path.heroArmy, danger, aiNk->settings->getSafeAttackRatio());
 
@@ -146,8 +158,8 @@ Goals::TGoalVec GatherArmyBehavior::deliverArmyToHero(const Nullkiller * aiNk, c
 		logAi->trace(
 			"GatherArmyBehavior::deliverArmyToHero It is %s to visit %s by %s with army %lld, danger %lld and army loss %lld",
 			isSafe ? "safe" : "not safe",
-			receiverHero->getObjectName(),
-			path.targetHero->getObjectName(),
+			receiverHero->getNameTextID(),
+			path.targetHero->getNameTextID(),
 			path.getHeroStrength(),
 			danger,
 			path.getTotalArmyLoss()
@@ -216,11 +228,11 @@ Goals::TGoalVec GatherArmyBehavior::upgradeArmy(const Nullkiller * aiNk, const C
 	TResources availableResources = aiNk->getFreeResources();
 
 #if NK2AI_TRACE_LEVEL >= 1
-	logAi->trace("Checking ways to upgrade army in town %s, %s", upgrader->getObjectName(), pos.toString());
+	logAi->trace("Checking ways to upgrade army in town %s, %s", upgrader->getObjectNameTextID(), pos.toString());
 #endif
 
 	auto paths = aiNk->pathfinder->getPathInfo(pos, aiNk->isObjectGraphAllowed());
-	auto goals = CaptureObjectsBehavior::getVisitGoals(paths, aiNk);
+	auto goals = CaptureObjectsBehavior::getVisitGoals(paths, aiNk, upgrader, true);
 
 	std::vector<std::shared_ptr<ExecuteHeroChain>> waysToVisitObj;
 
@@ -245,7 +257,7 @@ Goals::TGoalVec GatherArmyBehavior::upgradeArmy(const Nullkiller * aiNk, const C
 		auto visitGoal = goals[i];
 
 #if NK2AI_TRACE_LEVEL >= 2
-		logAi->trace("Path found %s, %s, %lld", path.toString(), path.targetHero->getObjectName(), path.heroArmy->getArmyStrength());
+		logAi->trace("Path found %s, %s, %lld", path.toString(), path.targetHero->getNameTextID(), path.heroArmy->estimateCombatValue());
 #endif
 
 		if(visitGoal->invalid())
@@ -286,7 +298,7 @@ Goals::TGoalVec GatherArmyBehavior::upgradeArmy(const Nullkiller * aiNk, const C
 		{
 			ArmyUpgradeInfo armyToGetOrBuy;
 			armyToGetOrBuy.addArmyToGet(aiNk->armyManager->getBestArmy(path.targetHero, path.heroArmy, upgrader->getUpperArmy(), TerrainId::NONE));
-			armyToGetOrBuy.upgradeValue -= path.heroArmy->getArmyStrength();
+			armyToGetOrBuy.upgradeValue -= path.heroArmy->estimateCombatValue();
 
 			upgrade.upgradeValue += armyToGetOrBuy.upgradeValue;
 			upgrade.upgradeCost += armyToGetOrBuy.upgradeCost;
@@ -326,8 +338,8 @@ Goals::TGoalVec GatherArmyBehavior::upgradeArmy(const Nullkiller * aiNk, const C
 		logAi->trace(
 			"It is %s to visit %s by %s with army %lld, danger %lld and army loss %lld",
 			isSafe ? "safe" : "not safe",
-			upgrader->getObjectName(),
-			path.targetHero->getObjectName(),
+			upgrader->getObjectNameTextID(),
+			path.targetHero->getNameTextID(),
 			path.getHeroStrength(),
 			danger,
 			path.getTotalArmyLoss()
@@ -336,7 +348,15 @@ Goals::TGoalVec GatherArmyBehavior::upgradeArmy(const Nullkiller * aiNk, const C
 
 		if(isSafe)
 		{
-			tasks.push_back(sptr(Composition().addNext(ArmyUpgrade(path, upgrader, upgrade)).addNext(visitGoal)));
+			Composition composition;
+			composition.addNext(ArmyUpgrade(path, upgrader, upgrade));
+
+			if(upgrader->getGarrisonHero() == path.targetHero)
+				composition.addNext(ExchangeSwapTownHeroes(upgrader));
+			else
+				composition.addNext(visitGoal);
+
+			tasks.push_back(sptr(composition));
 		}
 	}
 

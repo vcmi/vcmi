@@ -19,6 +19,7 @@
 #include "../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../lib/mapObjectConstructors/CommonConstructors.h"
 #include "../lib/mapObjects/ObjectTemplate.h"
+#include "../lib/mapObjects/Quest.h"
 #include "../lib/mapping/CMapService.h"
 #include "../lib/mapping/CMap.h"
 #include "../lib/mapping/CMapEditManager.h"
@@ -27,9 +28,9 @@
 #include "../lib/modding/ModDescription.h"
 #include "../lib/TerrainHandler.h"
 #include "../lib/CSkillHandler.h"
-#include "../lib/spells/CSpellHandler.h"
 #include "../lib/CRandomGenerator.h"
 #include "../lib/serializer/CMemorySerializer.h"
+#include "../lib/spells/CSpellHandler.h"
 #include "mapsettings/modsettings.h"
 #include "mapview.h"
 #include "scenelayer.h"
@@ -38,13 +39,14 @@
 #include "inspector/inspector.h"
 #include "GameLibrary.h"
 #include "PlayerSelectionDialog.h"
+#include "translator.h"
 
 MapController::MapController(QObject * parent)
 	: QObject(parent)
 {
 }
 
-MapController::MapController(MainWindow * m): main(m)
+MapController::MapController(EditorMainWindow * m): main(m)
 {
 	for(int i = 0; i < MAX_LEVELS; i++)
 	{
@@ -69,6 +71,9 @@ void MapController::connectScenes()
 
 MapController::~MapController()
 {
+	if(_map)
+		Translator::instance().uninstall(*_map->texts);
+
 	main = nullptr;
 }
 
@@ -167,11 +172,11 @@ void MapController::repairMap(CMap * map)
 
 			map->allowedHeroes.insert(nih->getHeroTypeID());
 
-			auto const & type = LIBRARY->heroh->objects[nih->subID];
-			assert(type->heroClass);
+			auto const & type = (*LIBRARY->heroh)[nih->subID];
+			assert(type->getHeroClass());
 
 			if(nih->ID == Obj::HERO) //not prison
-				nih->appearance = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, type->heroClass->getIndex())->getTemplates().front();
+				nih->appearance = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, type->getHeroClass()->getIndex()).getTemplates().front();
 			//fix spellbook
 			if(nih->spellbookContainsSpell(SpellID::SPELLBOOK_PRESET))
 			{
@@ -203,7 +208,7 @@ void MapController::repairMap(CMap * map)
 			if(art->ID == Obj::SPELL_SCROLL && !art->getArtifactInstance())
 			{
 				std::vector<SpellID> out;
-				for(auto const & spell : LIBRARY->spellh->objects) //spellh size appears to be greater (?)
+				for(auto const & spell : LIBRARY->spellh->getObjects()) //spellh size appears to be greater (?)
 				{
 					//if(map->isAllowedSpell(spell->id))
 					{
@@ -231,9 +236,15 @@ void MapController::repairMap(CMap * map)
 
 void MapController::setMap(std::unique_ptr<CMap> cmap)
 {
+	if(_map)
+		Translator::instance().uninstall(*_map->texts);
+
 	cmap->cb = _cb.get();
 	_map = std::move(cmap);
 	_cb->setMap(_map.get());
+
+	// map texts are inert data - the editor has to install them to render map-defined names
+	Translator::instance().install(_map->texts);
 	
 	repairMap();
 	
@@ -262,7 +273,7 @@ void MapController::setMap(std::unique_ptr<CMap> cmap)
 
 void MapController::initObstaclePainters(CMap * map)
 {
-	for (auto const & terrain : LIBRARY->terrainTypeHandler->objects)
+	for (auto const & terrain : LIBRARY->terrainTypeHandler->getObjects())
 	{
 		auto terrainId = terrain->getId();
 		_obstaclePainters[terrainId] = std::make_unique<EditorObstaclePlacer>(map);
@@ -277,6 +288,24 @@ void MapController::initializeMap()
 		_scenes[i]->createMap();
 		_miniscenes[i]->createMap();
 	}
+}
+
+void MapController::addLevel(const MapLayerId & layerType)
+{
+	if(!canAddLevel())
+		return;
+
+	_map->addLevel(layerType);
+
+	resetMapHandler();
+	initializeMap();
+
+	main->mapChanged();
+}
+
+bool MapController::canAddLevel() const
+{
+	return _map && _map->levels() < MAX_LEVELS;
 }
 
 void MapController::sceneForceUpdate()
@@ -439,6 +468,15 @@ bool MapController::discardObject(int level) const
 
 void MapController::createObject(int level, std::shared_ptr<CGObjectInstance> obj) const
 {
+	//A freshly created quest source owns no quest yet - map loaders add one while reading
+	//the object. The inspector edits the active quest in place, so give a newly placed
+	//seer hut or quest guard a quest to edit instead of letting getQuest() throw.
+	if(auto * questSource = dynamic_cast<QuestSource *>(obj.get()))
+	{
+		if(questSource->allQuests().empty())
+			questSource->addQuest();
+	}
+
 	_scenes[level]->selectionObjectsView.newObject = obj;
 	_scenes[level]->selectionObjectsView.selectionMode = SelectionObjectsLayer::MOVEMENT;
 	_scenes[level]->selectionObjectsView.redraw();
@@ -568,6 +606,9 @@ bool MapController::canPlaceObject(const CGObjectInstance * newObj, QString & er
 {	
 	if(newObj->ID == Obj::GRAIL) //special case for grail
 		return canPlaceGrail(newObj, error);
+
+	if((newObj->ID == Obj::HERO || newObj->ID == Obj::RANDOM_HERO) && !canPlaceHeroAtPosition(newObj, error))
+		return false;
 	
 	if(defaultPlayer == PlayerColor::NEUTRAL && (newObj->ID == Obj::HERO || newObj->ID == Obj::RANDOM_HERO))
 		return canPlaceHero(newObj, error);
@@ -581,7 +622,7 @@ bool MapController::canPlaceGrail(const CGObjectInstance * grailObj, QString & e
 
 	//find all objects of such type
 	int objCounter = 0;
-	for(auto o : _map->objects)
+	for(const auto * o : _map->getObjects())
 	{
 		if(o->ID == grailObj->ID && o->subID == grailObj->subID)
 		{
@@ -611,6 +652,24 @@ bool MapController::canPlaceHero(const CGObjectInstance * heroObj, QString & err
 	
 	error = tr("Hero %1 cannot be created as NEUTRAL.").arg(QString::fromStdString(heroObj->instanceName));
 	return false;
+}
+
+bool MapController::canPlaceHeroAtPosition(const CGObjectInstance * heroObj, QString & error) const
+{
+	for(const auto & townID : _map->getAllTowns())
+	{
+		const auto * town = _map->getObject(townID);
+		if(town->visitablePos() != heroObj->visitablePos() || !town->getOwner().isValidPlayer())
+			continue;
+
+		const auto & playerInfo = _map->players.at(town->getOwner().getNum());
+		if(playerInfo.hasMainTown && playerInfo.generateHeroAtMainTown && playerInfo.posOfMainTown == town->pos)
+		{
+			error = tr("Hero cannot be placed at the entrance of this town, because it is the main town of its owner and a hero is generated there on game start. Disable \"Generate hero at main\" in player settings first.");
+			return false;
+		}
+	}
+	return true;
 }
 
 bool MapController::checkRequiredMods(const CGObjectInstance * obj, QString & error) const
@@ -677,8 +736,8 @@ ModCompatibilityInfo MapController::modAssessmentAll()
 	{
 		for(auto secondaryID : LIBRARY->objtypeh->knownSubObjects(primaryID))
 		{
-			auto handler = LIBRARY->objtypeh->getHandlerFor(primaryID, secondaryID);
-			auto modScope = handler->getModScope();
+			auto & handler = LIBRARY->objtypeh->getHandlerFor(primaryID, secondaryID);
+			auto modScope = handler.getModScope();
 			if(modScope != "core")
 				result[modScope] = LIBRARY->modh->getModInfo(modScope).getVerificationInfo();
 		}
@@ -695,8 +754,8 @@ void MapController::modAssessmentObject(const CGObjectInstance * obj, ModCompati
 			result[modScope] = LIBRARY->modh->getModInfo(modScope).getVerificationInfo();
 	};
 
-	auto handler = obj->getObjectHandler();
-	auto modScope = handler->getModScope();
+	auto & handler = obj->getObjectHandler();
+	auto modScope = handler.getModScope();
 	if(modScope != "core")
 		result[modScope] = LIBRARY->modh->getModInfo(modScope).getVerificationInfo();
 

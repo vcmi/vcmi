@@ -42,7 +42,7 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
@@ -55,7 +55,7 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
@@ -68,7 +68,7 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
@@ -81,7 +81,7 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 5,
 				"valueType" : "BASE_NUMBER"
@@ -94,7 +94,7 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 6,
 				"valueType" : "BASE_NUMBER"
@@ -107,13 +107,13 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 12,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : -3,
 				"valueType" : "BASE_NUMBER"
@@ -126,7 +126,7 @@
 	{
 		"bonuses" : {
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
@@ -139,7 +139,7 @@
 	{
 		"bonuses" : {
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
@@ -152,7 +152,7 @@
 	{
 		"bonuses" : {
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
@@ -165,7 +165,7 @@
 	{
 		"bonuses" : {
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 5,
 				"valueType" : "BASE_NUMBER"
@@ -178,7 +178,7 @@
 	{
 		"bonuses" : {
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 6,
 				"valueType" : "BASE_NUMBER"
@@ -191,13 +191,13 @@
 	{
 		"bonuses" : {
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 12,
 				"valueType" : "BASE_NUMBER"
 			},
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : -3,
 				"valueType" : "BASE_NUMBER"
@@ -210,7 +210,7 @@
 	{
 		"bonuses" : {
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER"
@@ -223,7 +223,7 @@
 	{
 		"bonuses" : {
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
@@ -236,7 +236,7 @@
 	{
 		"bonuses" : {
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
@@ -249,7 +249,7 @@
 	{
 		"bonuses" : {
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
@@ -262,7 +262,7 @@
 	{
 		"bonuses" : {
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 5,
 				"valueType" : "BASE_NUMBER"
@@ -275,13 +275,13 @@
 	{
 		"bonuses" : {
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 10,
 				"valueType" : "BASE_NUMBER"
 			},
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : -2,
 				"valueType" : "BASE_NUMBER"
@@ -294,7 +294,7 @@
 	{
 		"bonuses" : {
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER"
@@ -307,7 +307,7 @@
 	{
 		"bonuses" : {
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
@@ -320,7 +320,7 @@
 	{
 		"bonuses" : {
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
@@ -333,7 +333,7 @@
 	{
 		"bonuses" : {
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
@@ -346,7 +346,7 @@
 	{
 		"bonuses" : {
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 5,
 				"valueType" : "BASE_NUMBER"
@@ -359,13 +359,13 @@
 	{
 		"bonuses" : {
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 10,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : -2,
 				"valueType" : "BASE_NUMBER"
@@ -378,25 +378,25 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER"
 			},
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER"
@@ -409,25 +409,25 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
 			},
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
@@ -440,25 +440,25 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			},
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
@@ -471,25 +471,25 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
 			},
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
@@ -502,25 +502,25 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 5,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 5,
 				"valueType" : "BASE_NUMBER"
 			},
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 5,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 5,
 				"valueType" : "BASE_NUMBER"
@@ -533,25 +533,25 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 6,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 6,
 				"valueType" : "BASE_NUMBER"
 			},
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 6,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 6,
 				"valueType" : "BASE_NUMBER"
@@ -564,13 +564,13 @@
 	{
 		"instanceBonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER"
@@ -583,13 +583,13 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
@@ -602,13 +602,13 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
@@ -621,13 +621,13 @@
 	{
 		"bonuses" : {
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
@@ -640,13 +640,13 @@
 	{
 		"bonuses" : {
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER"
@@ -659,13 +659,13 @@
 	{
 		"bonuses" : {
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 2,
 				"valueType" : "BASE_NUMBER"
@@ -678,13 +678,13 @@
 	{
 		"bonuses" : {
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
@@ -697,13 +697,13 @@
 	{
 		"bonuses" : {
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
@@ -916,7 +916,7 @@
 						"bonusType" : "PERCENTAGE_DAMAGE_BOOST",
 						"bonusSubtype" : "damageTypeRanged",
 						"bonusSourceType" : "SECONDARY_SKILL",
-						"bonusSourceID" : "secondarySkill.archery"
+						"bonusSourceID" : "archery"
 					}
 				]
 			}
@@ -938,7 +938,7 @@
 						"bonusType" : "PERCENTAGE_DAMAGE_BOOST",
 						"bonusSubtype" : "damageTypeRanged",
 						"bonusSourceType" : "SECONDARY_SKILL",
-						"bonusSourceID" : "secondarySkill.archery"
+						"bonusSourceID" : "archery"
 					}
 				]
 			}
@@ -960,7 +960,7 @@
 						"bonusType" : "PERCENTAGE_DAMAGE_BOOST",
 						"bonusSubtype" : "damageTypeRanged",
 						"bonusSourceType" : "SECONDARY_SKILL",
-						"bonusSourceID" : "secondarySkill.archery"
+						"bonusSourceID" : "archery"
 					}
 				]
 			}
@@ -1085,7 +1085,7 @@
 			"fly" : {
 				"type" : "FLYING_MOVEMENT",
 				"val" : 0,
-				"valueType" : "INDEPENDENT_MIN"
+				"valueType" : "AT_MOST"
 			}
 		},
 		"index" : 72,
@@ -1168,7 +1168,7 @@
 		"bonuses" : {
 			"spellDamage" : {
 				"type" : "SPELL_DAMAGE",
-				"subtype" : "spellSchool.air",
+				"subtype" : "air",
 				"val" : 50,
 				"valueType" : "BASE_NUMBER"
 			}
@@ -1181,7 +1181,7 @@
 		"bonuses" : {
 			"spellDamage" : {
 				"type" : "SPELL_DAMAGE",
-				"subtype" : "spellSchool.earth",
+				"subtype" : "earth",
 				"val" : 50,
 				"valueType" : "BASE_NUMBER"
 			}
@@ -1194,7 +1194,7 @@
 		"bonuses" : {
 			"spellDamage" : {
 				"type" : "SPELL_DAMAGE",
-				"subtype" : "spellSchool.fire",
+				"subtype" : "fire",
 				"val" : 50,
 				"valueType" : "BASE_NUMBER"
 			}
@@ -1207,7 +1207,7 @@
 		"bonuses" : {
 			"spellDamage" : {
 				"type" : "SPELL_DAMAGE",
-				"subtype" : "spellSchool.water",
+				"subtype" : "water",
 				"val" : 50,
 				"valueType" : "BASE_NUMBER"
 			}
@@ -1223,7 +1223,7 @@
 			"magicBlock" : {
 				"type" : "BLOCK_MAGIC_ABOVE",
 				"val" : 2,
-				"valueType" : "INDEPENDENT_MIN",
+				"valueType" : "AT_MOST",
 				"propagator": "BATTLE_WIDE"
 			}
 		}
@@ -1234,7 +1234,7 @@
 			"moraleBlock" : {
 				"type" : "MORALE",
 				"val" : 0,
-				"valueType" : "INDEPENDENT_MIN",
+				"valueType" : "AT_MOST",
 				"propagator": "BATTLE_WIDE"
 			}
 		},
@@ -1247,7 +1247,7 @@
 			"luckBlock" : {
 				"type" : "LUCK",
 				"val" : 0,
-				"valueType" : "INDEPENDENT_MIN",
+				"valueType" : "AT_MOST",
 				"propagator": "BATTLE_WIDE"
 			}
 		},
@@ -1313,7 +1313,7 @@
 			"waterWalking" : {
 				"type" : "WATER_WALKING",
 				"val" : 0,
-				"valueType" : "INDEPENDENT_MIN"
+				"valueType" : "AT_MOST"
 			}
 		},
 		"index" : 90,
@@ -1375,13 +1375,13 @@
 				"type" : "MAGIC_RESISTANCE",
 				"val" : 0,
 				"description" : "PLACEHOLDER",
-				"valueType" : "INDEPENDENT_MIN",
+				"valueType" : "AT_MOST",
 				"propagator": "BATTLE_WIDE"
 			},
 			"noResistanceAura" : {
 				"type" : "SPELL_RESISTANCE_AURA",
 				"val" : 0,
-				"valueType" : "INDEPENDENT_MIN",
+				"valueType" : "AT_MOST",
 				"description" : "@artifact.core.orbOfVulnerability.bonus.noResistance",
 				"propagator": "BATTLE_WIDE"
 			}
@@ -1466,10 +1466,9 @@
 	{
 		"bonuses" : {
 			"immunity" : {
-				"subtype" : "spell.berserk",
+				"subtype" : "berserk",
 				"type" : "SPELL_IMMUNITY",
-				"val" : 0,
-				"valueType" : "BASE_NUMBER"
+				"addInfo" : 1
 			}
 		},
 		"index" : 100,
@@ -1479,10 +1478,9 @@
 	{
 		"bonuses" : {
 			"immunity" : {
-				"subtype" : "spell.blind",
+				"subtype" : "blind",
 				"type" : "SPELL_IMMUNITY",
-				"val" : 0,
-				"valueType" : "BASE_NUMBER"
+				"addInfo" : 1
 			}
 		},
 		"index" : 101,
@@ -1492,10 +1490,9 @@
 	{
 		"bonuses" : {
 			"immunity" : {
-				"subtype" : "spell.curse",
+				"subtype" : "curse",
 				"type" : "SPELL_IMMUNITY",
-				"val" : 0,
-				"valueType" : "BASE_NUMBER"
+				"addInfo" : 1
 			}
 		},
 		"index" : 102,
@@ -1505,10 +1502,9 @@
 	{
 		"bonuses" : {
 			"immunity" : {
-				"subtype" : "spell.deathRipple",
+				"subtype" : "deathRipple",
 				"type" : "SPELL_IMMUNITY",
-				"val" : 0,
-				"valueType" : "BASE_NUMBER"
+				"addInfo" : 1
 			}
 		},
 		"index" : 103,
@@ -1519,10 +1515,9 @@
 		"bonuses" : {
 			"immunity" : {
 				"limiters" : ["IS_UNDEAD"],
-				"subtype" : "spell.destroyUndead",
+				"subtype" : "destroyUndead",
 				"type" : "SPELL_IMMUNITY",
-				"val" : 0,
-				"valueType" : "BASE_NUMBER"
+				"addInfo" : 1
 			}
 		},
 		"index" : 104,
@@ -1532,10 +1527,9 @@
 	{
 		"bonuses" : {
 			"immunity" : {
-				"subtype" : "spell.hypnotize",
+				"subtype" : "hypnotize",
 				"type" : "SPELL_IMMUNITY",
-				"val" : 0,
-				"valueType" : "BASE_NUMBER"
+				"addInfo" : 1
 			}
 		},
 		"index" : 105,
@@ -1545,16 +1539,14 @@
 	{
 		"bonuses" : {
 			"lightningBolt" : {
-				"subtype" : "spell.lightningBolt",
+				"subtype" : "lightningBolt",
 				"type" : "SPELL_IMMUNITY",
-				"val" : 0,
-				"valueType" : "BASE_NUMBER"
+				"addInfo" : 1
 			},
 			"chainLightning" : {
-				"subtype" : "spell.chainLightning",
+				"subtype" : "chainLightning",
 				"type" : "SPELL_IMMUNITY",
-				"val" : 0,
-				"valueType" : "BASE_NUMBER"
+				"addInfo" : 1
 			}
 		},
 		"index" : 106,
@@ -1564,10 +1556,9 @@
 	{
 		"bonuses" : {
 			"immunity" : {
-				"subtype" : "spell.forgetfulness",
+				"subtype" : "forgetfulness",
 				"type" : "SPELL_IMMUNITY",
-				"val" : 0,
-				"valueType" : "BASE_NUMBER"
+				"addInfo" : 1
 			}
 		},
 		"index" : 107,
@@ -1594,7 +1585,7 @@
 	{
 		"instanceBonuses" : {
 			"crystal" : {
-				"subtype" : "resource.crystal",
+				"subtype" : "crystal",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER",
@@ -1608,7 +1599,7 @@
 	{
 		"instanceBonuses" : {
 			"gems" : {
-				"subtype" : "resource.gems",
+				"subtype" : "gems",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER",
@@ -1622,7 +1613,7 @@
 	{
 		"instanceBonuses" : {
 			"mercury" : {
-				"subtype" : "resource.mercury",
+				"subtype" : "mercury",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER",
@@ -1636,7 +1627,7 @@
 	{
 		"instanceBonuses" : {
 			"ore" : {
-				"subtype" : "resource.ore",
+				"subtype" : "ore",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER",
@@ -1650,7 +1641,7 @@
 	{
 		"instanceBonuses" : {
 			"sulfur" : {
-				"subtype" : "resource.sulfur",
+				"subtype" : "sulfur",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER",
@@ -1664,7 +1655,7 @@
 	{
 		"instanceBonuses" : {
 			"wood" : {
-				"subtype" : "resource.wood",
+				"subtype" : "wood",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 1,
 				"valueType" : "BASE_NUMBER",
@@ -1678,7 +1669,7 @@
 	{
 		"instanceBonuses" : {
 			"gold" : {
-				"subtype" : "resource.gold",
+				"subtype" : "gold",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 1000,
 				"valueType" : "BASE_NUMBER",
@@ -1692,7 +1683,7 @@
 	{
 		"instanceBonuses" : {
 			"gold" : {
-				"subtype" : "resource.gold",
+				"subtype" : "gold",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 750,
 				"valueType" : "BASE_NUMBER",
@@ -1706,7 +1697,7 @@
 	{
 		"instanceBonuses" : {
 			"gold" : {
-				"subtype" : "resource.gold",
+				"subtype" : "gold",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 500,
 				"valueType" : "BASE_NUMBER",
@@ -1797,16 +1788,16 @@
 				"valueType" : "ADDITIVE_VALUE"
 			},
 			"summonBoat" : {
-				"subtype" : "spell.summonBoat",
+				"subtype" : "summonBoat",
 				"type" : "SPELL",
 				"val" : 3,
-				"valueType" : "INDEPENDENT_MAX"
+				"valueType" : "AT_LEAST"
 			},
 			"scuttleBoat" : {
-				"subtype" : "spell.scuttleBoat",
+				"subtype" : "scuttleBoat",
 				"type" : "SPELL",
 				"val" : 3,
-				"valueType" : "INDEPENDENT_MAX"
+				"valueType" : "AT_LEAST"
 			}
 		},
 		"index" : 123,
@@ -1831,7 +1822,13 @@
 		"type" : ["HERO"],
 		"bonuses" : {
 			"noRetreat" : {
-				"type" : "BATTLE_NO_FLEEING",
+				"type" : "BATTLE_CAN_FLEE",
+				"val" : -100,
+				"propagator": "BATTLE_WIDE"
+			},
+			"noSurrender" : {
+				"type" : "BATTLE_CAN_SURRENDER",
+				"val" : -100,
 				"propagator": "BATTLE_WIDE"
 			}
 		}
@@ -1852,14 +1849,14 @@
 		"bonuses" : {
 			"attack" : {
 				"limiters" : ["DRAGON_NATURE"],
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 5,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
 				"limiters" : ["DRAGON_NATURE"],
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 5,
 				"valueType" : "BASE_NUMBER"
@@ -1873,37 +1870,36 @@
 	{
 		"bonuses" : {
 			"armageddon" : {
-				"subtype" : "spell.armageddon",
+				"subtype" : "armageddon",
 				"type" : "SPELL",
 				"val" : 3,
-				"valueType" : "INDEPENDENT_MAX"
+				"valueType" : "AT_LEAST"
 			},
 			"immnunity" : {
-				"subtype" : "spell.armageddon",
+				"subtype" : "armageddon",
 				"type" : "SPELL_IMMUNITY",
-				"val" : 0,
-				"valueType" : "BASE_NUMBER"
+				"addInfo" : 1
 			},
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			},
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 6,
 				"valueType" : "BASE_NUMBER"
@@ -1916,13 +1912,22 @@
 	"angelicAlliance":
 	{
 		"bonuses" : {
-			"alignmentMix" : {
-				"type" : "NONEVIL_ALIGNMENT_MIX",
+			"alignmentMixGood" : {
+				"type" : "ALIGNMENT_MIX",
+				"subtype" : "alignmentGood",
+				"propagator" : "PLAYER",
+				"val" : 0,
+				"valueType" : "BASE_NUMBER"
+			},
+			"alignmentMixNeutral" : {
+				"type" : "ALIGNMENT_MIX",
+				"subtype" : "alignmentNeutral",
+				"propagator" : "PLAYER",
 				"val" : 0,
 				"valueType" : "BASE_NUMBER"
 			},
 			"prayer" : {
-				"subtype" : "spell.prayer",
+				"subtype" : "prayer",
 				"type" : "OPENING_BATTLE_SPELL",
 				"val" : 10,
 				"valueType" : "BASE_NUMBER"
@@ -1946,22 +1951,22 @@
 		"bonuses" : {
 			"skeleton" : {
 				"type" : "IMPROVED_NECROMANCY",
-				"subtype" : "creature.skeleton",
+				"subtype" : "skeleton",
 				"addInfo" : 0
 			},
 			"walkingDead" : {
 				"type" : "IMPROVED_NECROMANCY",
-				"subtype" : "creature.walkingDead",
+				"subtype" : "walkingDead",
 				"addInfo" : 1
 			},
 			"wight" : {
 				"type" : "IMPROVED_NECROMANCY",
-				"subtype" : "creature.wight",
+				"subtype" : "wight",
 				"addInfo" : 2
 			},
 			"lich" : {
 				"type" : "IMPROVED_NECROMANCY",
-				"subtype" : "creature.lich",
+				"subtype" : "lich",
 				"addInfo" : 3
 			}
 		},
@@ -1983,7 +1988,7 @@
 				"val" : 25,
 				"valueType" : "PERCENT_TO_BASE",
 				"limiters" : [
-					{ 
+					{
 						"type" : "HAS_ANOTHER_BONUS_LIMITER",
 						"bonusType" : "LIVING"
 					}
@@ -1994,7 +1999,7 @@
 				"val" : 50,
 				"valueType" : "BASE_NUMBER",
 				"limiters" : [
-					{ 
+					{
 						"type" : "HAS_ANOTHER_BONUS_LIMITER",
 						"bonusType" : "LIVING"
 					}
@@ -2015,25 +2020,25 @@
 	{
 		"bonuses" : {
 			"slow" : {
-				"subtype" : "spell.slow",
+				"subtype" : "slow",
 				"type" : "OPENING_BATTLE_SPELL",
 				"val" : 50,
 				"valueType" : "BASE_NUMBER"
 			},
 			"curse" : {
-				"subtype" : "spell.curse",
+				"subtype" : "curse",
 				"type" : "OPENING_BATTLE_SPELL",
 				"val" : 50,
 				"valueType" : "BASE_NUMBER"
 			},
 			"weakness" : {
-				"subtype" : "spell.weakness",
+				"subtype" : "weakness",
 				"type" : "OPENING_BATTLE_SPELL",
 				"val" : 50,
 				"valueType" : "BASE_NUMBER"
 			},
 			"misfortune" : {
-				"subtype" : "spell.misfortune",
+				"subtype" : "misfortune",
 				"type" : "OPENING_BATTLE_SPELL",
 				"val" : 50,
 				"valueType" : "BASE_NUMBER"
@@ -2079,28 +2084,28 @@
 			"immunity" : {
 				"type" : "LEVEL_SPELL_IMMUNITY",
 				"val" : 4,
-				"valueType" : "INDEPENDENT_MAX"
+				"valueType" : "AT_LEAST"
 			},
 			"attack" : {
-				"subtype" : "primarySkill.attack",
+				"subtype" : "attack",
 				"type" : "PRIMARY_SKILL",
 				"val" : 6,
 				"valueType" : "BASE_NUMBER"
 			},
 			"defence" : {
-				"subtype" : "primarySkill.defence",
+				"subtype" : "defence",
 				"type" : "PRIMARY_SKILL",
 				"val" : 6,
 				"valueType" : "BASE_NUMBER"
 			},
 			"spellpower" : {
-				"subtype" : "primarySkill.spellpower",
+				"subtype" : "spellpower",
 				"type" : "PRIMARY_SKILL",
 				"val" : 6,
 				"valueType" : "BASE_NUMBER"
 			},
 			"knowledge" : {
-				"subtype" : "primarySkill.knowledge",
+				"subtype" : "knowledge",
 				"type" : "PRIMARY_SKILL",
 				"val" : 6,
 				"valueType" : "BASE_NUMBER"
@@ -2124,10 +2129,13 @@
 	{
 		"bonuses" : {
 			"titanBolt" : {
-				"subtype" : "spell.titanBolt",
+				"subtype" : "titanBolt",
 				"type" : "SPELL",
 				"val" : 3,
 				"valueType" : "BASE_NUMBER"
+			},
+			"grantsSpellBook": {
+				"type" :  "GRANTS_SPELLBOOK"
 			}
 		},
 		"index" : 135,
@@ -2147,6 +2155,7 @@
 		"bonuses" : {
 			"boarding" : {
 				"type" : "FREE_SHIP_BOARDING",
+				"subtype" : "shipBoardingSail",
 				"val" : 0,
 				"valueType" : "BASE_NUMBER"
 			}
@@ -2234,25 +2243,25 @@
 	{
 		"instanceBonuses" : {
 			"crystal" : {
-				"subtype" : "resource.crystal",
+				"subtype" : "crystal",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
 			},
 			"gems" : {
-				"subtype" : "resource.gems",
+				"subtype" : "gems",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
 			},
 			"mercury" : {
-				"subtype" : "resource.mercury",
+				"subtype" : "mercury",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"
 			},
 			"sulfur" : {
-				"subtype" : "resource.sulfur",
+				"subtype" : "sulfur",
 				"type" : "GENERATE_RESOURCE",
 				"val" : 4,
 				"valueType" : "BASE_NUMBER"

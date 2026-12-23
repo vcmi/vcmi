@@ -51,7 +51,7 @@
 			"siegeMachine" :
 			{
 				"type" : "CATAPULT",
-				"subtype" : "spell.catapultShot"
+				"subtype" : "catapultShot"
 			}
 		},
 		"graphics" :
@@ -83,6 +83,7 @@
 			{
 				"type" : "SIEGE_WEAPON"
 			},
+			"heroAttackDamage" : { "type" : "BATTLE_EVENT_TRIGGER", "subtype" : "ballistaDamage", "val" : 1 },
 			"shooter" :
 			{
 				"type" : "SHOOTER"
@@ -123,7 +124,7 @@
 			"heals" :
 			{
 				"type" : "HEALER" ,
-				"subtype" : "spell.firstAid"
+				"subtype" : "firstAid"
 			}
 		},
 		"graphics" :
@@ -142,7 +143,7 @@
 		"index": 148,
 		"level": 0,
 		"faction": "neutral",
-		"abilities": 
+		"abilities":
 		{
 			"siegeWeapon" :
 			{
@@ -165,6 +166,9 @@
 	},
 	"arrowTower" :
 	{
+		// what a tower shoots for is decided by its town, and handed to it as a bonus when the
+		// battle is set up - see the arrowTowerDamage script
+		"damage" : { "min" : 0, "max" : 0 },
 		"special" : true,
 		"index": 149,
 		"level": 0,
@@ -179,8 +183,10 @@
 			"noDistancePenalty" : { "type" : "NO_DISTANCE_PENALTY" },
 			"noRetalitation" : { "type" : "BLOCKS_RANGED_RETALIATION" },
 			"noLuck" : { "type" : "NO_LUCK" },
-			"attackAlwaysZero" : { "type" : "PRIMARY_SKILL", "subtype" : "attack", "val" : 0, "valueType" : "INDEPENDENT_MIN" },
-			"cpuControlled" : { "type" : "CPU_CONTROLLED" }
+			"attackAlwaysZero" : { "type" : "PRIMARY_SKILL", "subtype" : "attack", "val" : 0, "valueType" : "AT_MOST" },
+			"noArcheryBonuses" : { "type" : "PERCENTAGE_DAMAGE_BOOST", "subtype" : "damageTypeRanged", "val" : 0, "valueType" : "AT_MOST" },
+			"cpuControlled" : { "type" : "CPU_CONTROLLED" },
+			"townDamage" : { "type" : "BATTLE_EVENT_TRIGGER", "subtype" : "arrowTowerDamage" }
 		},
 		"graphics" :
 		{

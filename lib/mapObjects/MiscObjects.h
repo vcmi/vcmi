@@ -14,8 +14,6 @@
 #include "../entities/artifact/CArtifactInstance.h"
 #include "../texts/MetaString.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CMap;
 class UpgradeInfo;
 class MineInstanceConstructor;
@@ -25,7 +23,7 @@ class MineInstanceConstructor;
 using TTeleportExitsList = std::vector<std::pair<ObjectInstanceID, int3>>;
 
 /// Legacy class, use CRewardableObject instead
-class DLL_LINKAGE CTeamVisited: public CGObjectInstance
+class CTeamVisited: public CGObjectInstance
 {
 public:
 	using CGObjectInstance::CGObjectInstance;
@@ -72,6 +70,7 @@ public:
 
 	void initObj(IGameRandomizer & gameRandomizer) override;
 	bool passableFor(PlayerColor color) const override;
+	bool isLocked() const override;
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const BattleResult &result) const override;
 
@@ -100,11 +99,11 @@ public:
 
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const BattleResult &result) const override;
-	void blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer) const override;
+	void blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const override;
 
-	std::string getObjectName() const override;
-	std::string getPopupText(PlayerColor player) const override;
-	std::string getPopupText(const CGHeroInstance * hero) const override;
+	MetaString getObjectName() const override;
+	MetaString getPopupText(PlayerColor player) const override;
+	MetaString getPopupText(const CGHeroInstance * hero) const override;
 	std::vector<Component> getPopupComponents(PlayerColor player) const override;
 
 	void pick(IGameEventCallback & gameEvents, const CGHeroInstance * h) const;
@@ -121,18 +120,7 @@ public:
 	{
 		h & static_cast<CArmedInstance&>(*this);
 		h & message;
-		if (h.saving || h.hasFeature(Handler::Version::NO_RAW_POINTERS_IN_SERIALIZER))
-		{
-			h & storedArtifact;
-		}
-		else
-		{
-			std::shared_ptr<CArtifactInstance> pointer;
-			h & pointer;
-			if (pointer->getId() == ArtifactInstanceID())
-				CArtifactInstance::saveCompatibilityFixArtifactID(pointer);
-			storedArtifact = pointer->getId();
-		}
+		h & storedArtifact;
 	}
 protected:
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
@@ -143,9 +131,9 @@ class DLL_LINKAGE CGMine : public CArmedInstance, public IOwnableObject
 public:
 	struct InitialGuards
 	{
-		CreatureID creature	= CreatureID::TROGLODYTES;
-		int minAmount = 100;
-		int maxAmount = 199;
+		CreatureID creature	= CreatureID::NONE; // none - use guards from object config
+		int minAmount = 0;
+		int maxAmount = 0;
 
 		template <typename Handler> void serialize(Handler &h)
 		{
@@ -162,19 +150,19 @@ public:
 
 	bool isAbandoned() const;
 	
-	std::shared_ptr<MineInstanceConstructor> getResourceHandler() const;
+	const MineInstanceConstructor * getResourceHandler() const;
 private:
 	using CArmedInstance::CArmedInstance;
 
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const BattleResult &result) const override;
-	void blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer) const override;
+	void blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const override;
 
 	void flagMine(IGameEventCallback & gameEvents, const PlayerColor & player) const;
 	void initObj(IGameRandomizer & gameRandomizer) override;
 
-	std::string getObjectName() const override;
-	std::string getHoverText(PlayerColor player) const override;
+	MetaString getObjectName() const override;
+	MetaString getHoverText(PlayerColor player) const override;
 
 public:
 	template <typename Handler> void serialize(Handler &h)
@@ -197,7 +185,7 @@ protected:
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 };
 
-struct DLL_LINKAGE TeleportChannel : public Serializeable
+struct TeleportChannel : public Serializeable
 {
 	enum EPassability {UNKNOWN, IMPASSABLE, PASSABLE};
 
@@ -241,7 +229,10 @@ public:
 	static bool isTeleport(const CGObjectInstance * dst);
 	static bool isConnected(const CGTeleport * src, const CGTeleport * dst);
 	static bool isConnected(const CGObjectInstance * src, const CGObjectInstance * dst);
+	/// Creates the channel of this teleport if missing and registers it as entrance / exit, unless it has no visitable tile
 	static void addToChannel(std::map<TeleportChannelID, std::shared_ptr<TeleportChannel> > &channelsList, const CGTeleport * obj);
+	/// Warns if the map places this teleport with a template that has no visitable tile, which heroes can neither enter nor leave
+	void warnIfNotVisitable() const;
 	static std::vector<ObjectInstanceID> getPassableExits(const IGameInfoCallback & gameInfo, const CGHeroInstance * h, std::vector<ObjectInstanceID> exits);
 	static bool isExitPassable(const IGameInfoCallback & gameInfo, const CGHeroInstance * h, const CGObjectInstance * obj);
 
@@ -253,7 +244,7 @@ public:
 	}
 };
 
-class DLL_LINKAGE CGMonolith : public CGTeleport
+class CGMonolith : public CGTeleport
 {
 	TeleportChannelID findMeChannel(const std::vector<Obj> & IDs, MapObjectSubID SubID) const;
 
@@ -265,13 +256,16 @@ protected:
 public:
 	using CGTeleport::CGTeleport;
 
+	/// Pairs this monolith/whirlpool with its channel; called once every map object exists
+	virtual void assignTeleportChannel();
+
 	template <typename Handler> void serialize(Handler &h)
 	{
 		h & static_cast<CGTeleport&>(*this);
 	}
 };
 
-class DLL_LINKAGE CGSubterraneanGate : public CGMonolith
+class CGSubterraneanGate : public CGMonolith
 {
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void initObj(IGameRandomizer & gameRandomizer) override;
@@ -280,6 +274,13 @@ public:
 	using CGMonolith::CGMonolith;
 
 	static void postInit(IGameInfoCallback * cb);
+
+	/// Partner index for each gate position, -1 for an unpaired gate, by the rule postInit applies.
+	/// Positions must be sorted by int3 order.
+	DLL_LINKAGE static std::vector<int> pairByPosition(const std::vector<int3> & sortedPositions);
+
+	/// no-op: gates are paired by postInit() above instead
+	void assignTeleportChannel() override {}
 
 	template <typename Handler> void serialize(Handler &h)
 	{
@@ -291,10 +292,17 @@ class DLL_LINKAGE CGWhirlpool : public CGMonolith
 {
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void teleportDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, ui32 answer, TTeleportExitsList exits) const override;
-	static bool isProtected( const CGHeroInstance * h );
 
 public:
 	using CGMonolith::CGMonolith;
+
+	/// Whether whirlpool takes no units from the hero, so the hero also chooses the exit
+	static bool isProtected(const CGHeroInstance * h);
+	/// Whether whirlpool would take no units from the hero leading the given army
+	static bool isProtected(const CGHeroInstance * h, const CCreatureSet & army);
+
+	/// Tiles of the given whirlpools that a hero can arrive at: tiles where the whirlpool is visitable and no hero stands
+	static TTeleportExitsList getPassableExitTiles(const IGameInfoCallback & gameInfo, const std::vector<ObjectInstanceID> & exits);
 
 	template <typename Handler> void serialize(Handler &h)
 	{
@@ -302,13 +310,13 @@ public:
 	}
 };
 
-class DLL_LINKAGE CGSirens : public CGObjectInstance
+class CGSirens : public CGObjectInstance
 {
 public:
 	using CGObjectInstance::CGObjectInstance;
 
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
-	std::string getHoverText(const CGHeroInstance * hero) const override;
+	MetaString getHoverText(const CGHeroInstance * hero) const override;
 	void initObj(IGameRandomizer & gameRandomizer) override;
 
 	template <typename Handler> void serialize(Handler &h)
@@ -317,9 +325,36 @@ public:
 	}
 };
 
+struct BoatAnimationRange
+{
+	// Half-open frame range [first, last).
+	size_t first = 0;
+	size_t last = 0;
+
+	bool valid() const
+	{
+		return first < last;
+	}
+};
+
+struct BoatMovementAnimation
+{
+	BoatAnimationRange low;
+	BoatAnimationRange ascending;
+	BoatAnimationRange high;
+	BoatAnimationRange descending;
+	int32_t verticalOffset = 0;
+
+	bool valid() const
+	{
+		return low.valid() && ascending.valid() && high.valid() && descending.valid();
+	}
+};
+
 class DLL_LINKAGE CGBoat : public CGObjectInstance, public CBonusSystemNode
 {
 	ObjectInstanceID boardedHeroID;
+	ObjectInstanceID lastHeroID; // hero that used this boat the last time, remains set after hero disembarks
 
 public:
 	using CGObjectInstance::CGObjectInstance;
@@ -339,22 +374,20 @@ public:
 
 	void setBoardedHero(const CGHeroInstance * hero);
 	const CGHeroInstance * getBoardedHero() const;
+	ObjectInstanceID getLastHeroID() const { return lastHeroID; }
+	const BoatMovementAnimation & getMovementAnimation() const;
+	AudioPath getMovementSound() const;
 
 	template <typename Handler> void serialize(Handler &h)
 	{
 		h & static_cast<CGObjectInstance&>(*this);
 		h & static_cast<CBonusSystemNode&>(*this);
 		h & direction;
-		if (h.hasFeature(Handler::Version::NO_RAW_POINTERS_IN_SERIALIZER))
-		{
-			h & boardedHeroID;
-		}
+		h & boardedHeroID;
+		if(h.hasFeature(Handler::Version::BOAT_LAST_HERO))
+			h & lastHeroID;
 		else
-		{
-			std::shared_ptr<CGObjectInstance> ptr;
-			h & ptr;
-			boardedHeroID = ptr ? ptr->id : ObjectInstanceID();
-		}
+			lastHeroID = ObjectInstanceID();
 
 		h & layer;
 		h & onboardAssaultAllowed;
@@ -383,7 +416,11 @@ protected:
 
 public:
 	using CGObjectInstance::CGObjectInstance;
-
+	EPathfindingLayer getBoatLayer() const override;
+	std::string getShipyardDialogTitleTextID() const override;
+	std::string getShipyardBuildButtonTooltipTextID() const override;
+	std::string getShipyardCancelButtonTooltipTextID() const override;
+	AnimationPath getKingdomOverviewImage() const override;
 	template<typename Handler> void serialize(Handler & h)
 	{
 		h & static_cast<CGObjectInstance&>(*this);
@@ -394,7 +431,7 @@ protected:
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 };
 
-class DLL_LINKAGE CGMagi : public CGObjectInstance
+class CGMagi : public CGObjectInstance
 {
 public:
 	using CGObjectInstance::CGObjectInstance;
@@ -408,7 +445,7 @@ public:
 	}
 };
 
-class DLL_LINKAGE CGDenOfthieves : public CGObjectInstance
+class CGDenOfthieves : public CGObjectInstance
 {
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 public:
@@ -422,8 +459,8 @@ public:
 
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void initObj(IGameRandomizer & gameRandomizer) override;
-	std::string getHoverText(PlayerColor player) const override;
-	std::string getObjectDescription(PlayerColor player) const;
+	MetaString getHoverText(PlayerColor player) const override;
+	MetaString getObjectDescription(PlayerColor player) const;
 
 	template <typename Handler> void serialize(Handler &h)
 	{
@@ -433,7 +470,7 @@ protected:
 	void setPropertyDer(ObjProperty what, ObjPropertyID identifier) override;
 };
 
-class DLL_LINKAGE CGTerrainPatch : public CGObjectInstance
+class CGTerrainPatch : public CGObjectInstance
 {
 public:
 	using CGObjectInstance::CGObjectInstance;
@@ -457,8 +494,8 @@ protected:
 public:
 	using CGObjectInstance::CGObjectInstance;
 
-	std::string getPopupText(PlayerColor player) const override;
-	std::string getPopupText(const CGHeroInstance * hero) const override;
+	MetaString getPopupText(PlayerColor player) const override;
+	MetaString getPopupText(const CGHeroInstance * hero) const override;
 
 	std::string getDescriptionToolTip() const;
 	std::string getUnavailableUpgradeMessage() const;
@@ -469,5 +506,3 @@ public:
 		h & upgradeCostPercentage;
 	}
 };
-
-VCMI_LIB_NAMESPACE_END

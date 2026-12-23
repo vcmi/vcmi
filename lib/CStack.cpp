@@ -18,10 +18,8 @@
 #include "texts/CGeneralTextHandler.h"
 #include "battle/BattleInfo.h"
 #include "GameLibrary.h"
-#include "spells/CSpellHandler.h"
 #include "networkPacks/PacksForClientBattle.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "spells/CSpell.h"
 
 
 ///CStack
@@ -81,7 +79,7 @@ void CStack::localInit(BattleInfo * battleInfo)
 	position = initialPosition;
 }
 
-ui32 CStack::level() const
+int32_t CStack::unitLevel() const
 {
 	if(base)
 		return base->getLevel(); //creature or commander
@@ -97,7 +95,8 @@ si32 CStack::magicResistance() const
 
 	for(const auto * one : battle->battleAdjacentUnits(this))
 	{
-		if(one->unitOwner() == owner)
+		// a hypnotized unicorn protects units of the player controlling it
+		if(battle->battleGetOwner(one) == battle->battleGetOwner(this))
 			vstd::amax(auraBonus, one->valOfBonuses(BonusType::SPELL_RESISTANCE_AURA)); //max value
 	}
 	vstd::abetween(auraBonus, 0, 100);
@@ -107,23 +106,23 @@ si32 CStack::magicResistance() const
 	return static_cast<si32>(100 - castChance);
 }
 
-std::vector<SpellID> CStack::activeSpells() const
+std::vector<SpellWithMasteryID> CStack::activeSpells() const
 {
-	std::vector<SpellID> ret;
+	std::vector<SpellWithMasteryID> ret;
 
 	std::stringstream cachingStr;
 	cachingStr << "!type_" << vstd::to_underlying(BonusType::NONE) << "source_" << vstd::to_underlying(BonusSource::SPELL_EFFECT);
 	CSelector selector = Selector::sourceType()(BonusSource::SPELL_EFFECT)
 						 .And(CSelector([](const Bonus * b)->bool
 	{
-		return b->type != BonusType::NONE && b->sid.as<SpellID>().toSpell() && !b->sid.as<SpellID>().toSpell()->isAdventure();
+		return b->type != BonusType::NONE && b->sid.as<SpellWithMasteryID>().getSpellID().toSpell() && !b->sid.as<SpellWithMasteryID>().getSpellID().toSpell()->isAdventure();
 	}));
 
 	TConstBonusListPtr spellEffects = getBonuses(selector, cachingStr.str());
 	for(const auto & it : *spellEffects)
 	{
-		if(!vstd::contains(ret, it->sid.as<SpellID>()))  //do not duplicate spells with multiple effects
-			ret.push_back(it->sid.as<SpellID>());
+		if(!vstd::contains(ret, it->sid.as<SpellWithMasteryID>()))  //do not duplicate spells with multiple effects
+			ret.push_back(it->sid.as<SpellWithMasteryID>());
 	}
 
 	return ret;
@@ -184,89 +183,12 @@ void CStack::prepareAttacked(BattleStackAttacked & bsa, vstd::RNG & rand, const 
 	else if(!customState->alive()) //stack killed
 	{
 		bsa.flags |= BattleStackAttacked::KILLED;
-
-		auto resurrectValue = customState->valOfBonuses(BonusType::REBIRTH);
-
-		if(resurrectValue > 0 && customState->canCast()) //there must be casts left
-		{
-			double resurrectFactor = resurrectValue / 100.0;
-
-			auto baseAmount = customState->unitBaseAmount();
-
-			double resurrectedRaw = baseAmount * resurrectFactor;
-
-			auto resurrectedCount = static_cast<int32_t>(floor(resurrectedRaw));
-
-			auto resurrectedAdd = static_cast<int32_t>(baseAmount - (resurrectedCount / resurrectFactor));
-
-			for(int32_t i = 0; i < resurrectedAdd; i++)
-			{
-				if(resurrectValue > rand.nextInt(0, 99))
-					resurrectedCount += 1;
-			}
-
-			if(customState->hasBonusOfType(BonusType::REBIRTH, BonusCustomSubtype::rebirthSpecial))
-			{
-				// resurrect at least one Sacred Phoenix
-				vstd::amax(resurrectedCount, 1);
-			}
-
-			if(resurrectedCount > 0)
-			{
-				customState->casts.use();
-				bsa.flags |= BattleStackAttacked::REBIRTH;
-				int64_t toHeal = customState->getMaxHealth() * resurrectedCount;
-				//TODO: add one-battle rebirth?
-				customState->heal(toHeal, EHealLevel::RESURRECT, EHealPower::PERMANENT);
-				customState->counterAttacks.use(customState->counterAttacks.available());
-			}
-		}
 	}
 
-	customState->save(bsa.newState.data);
+	bsa.newState.data = customState->save();
 	bsa.newState.healthDelta = -bsa.damageAmount;
 	bsa.newState.id = customState->unitId();
-	bsa.newState.operation = UnitChanges::EOperation::RESET_STATE;
-}
-
-BattleHexArray CStack::meleeAttackHexes(const battle::Unit * attacker, const battle::Unit * defender, BattleHex attackerPos, BattleHex defenderPos)
-{
-	BattleHexArray res;
-
-	if (!attackerPos.isValid())
-		attackerPos = attacker->getPosition();
-	if (!defenderPos.isValid())
-		defenderPos = defender->getPosition();
-
-	BattleHexArray defenderHexes = defender->getHexes(defenderPos);
-	BattleHexArray attackerHexes = attacker->getHexes(attackerPos);
-
-	for (BattleHex defenderHex : defenderHexes)
-	{
-		if (attackerHexes.contains(defenderHex))
-		{
-			logGlobal->debug("CStack::meleeAttackHexes: defender and attacker positions overlap");
-			return res;
-		}
-	}
-
-	const BattleHexArray attackableHxs = attacker->getSurroundingHexes(attackerPos);
-
-	for (BattleHex defenderHex : defenderHexes)
-	{
-		if (attackableHxs.contains(defenderHex))
-			res.insert(defenderHex);
-	}
-
-	return res;
-}
-
-bool CStack::isMeleeAttackPossible(const battle::Unit * attacker, const battle::Unit * defender, BattleHex attackerPos, BattleHex defenderPos)
-{
-	if(defender->isInvincible())
-		return false;
-		
-	return !meleeAttackHexes(attacker, defender, attackerPos, defenderPos).empty();
+	bsa.newState.operation = UnitChanges::EOperation::UPDATE;
 }
 
 std::string CStack::getName() const
@@ -274,15 +196,9 @@ std::string CStack::getName() const
 	return (getCount() == 1) ? typeID.toEntity(LIBRARY)->getNameSingularTranslated() : typeID.toEntity(LIBRARY)->getNamePluralTranslated(); //War machines can't use base
 }
 
-bool CStack::canBeHealed() const
-{
-	return getFirstHPleft() < static_cast<int32_t>(getMaxHealth()) && isValidTarget() && !hasBonusOfType(BonusType::SIEGE_WEAPON);
-}
-
 bool CStack::isOnNativeTerrain() const
 {
-	auto nativeTerrain = getNativeTerrain();
-	return nativeTerrain == ETerrainId::ANY_TERRAIN || getCurrentTerrain() == nativeTerrain;
+	return isNativeTerrain(getCurrentTerrain());
 }
 
 TerrainId CStack::getCurrentTerrain() const
@@ -309,7 +225,7 @@ bool CStack::unitHasAmmoCart(const battle::Unit * unit) const
 {
 	for(const auto & st : battle->stacks)
 	{
-		if(battle->battleMatchOwner(st.get(), unit, true) && st->unitType()->getId() == CreatureID::AMMO_CART)
+		if(battle->battleMatchOwner(st.get(), unit, true) && st->isAmmoCart())
 		{
 			return st->alive();
 		}
@@ -394,5 +310,3 @@ void CStack::postDeserialize(const CArmedInstance * army)
 
 	doubleWideCached = battle::CUnitState::doubleWide();
 }
-
-VCMI_LIB_NAMESPACE_END

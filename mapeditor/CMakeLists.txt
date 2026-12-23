@@ -2,6 +2,9 @@ set(editor_SRCS
 		StdInc.cpp
 		main.cpp
 		mainwindow.cpp
+		editorstartup.cpp
+		randommapcli.cpp
+		editorbridge.cpp
 		BitmapHandler.cpp
 		maphandler.cpp
 		Animation.cpp
@@ -26,6 +29,7 @@ set(editor_SRCS
 		playerparams.cpp
 		scenelayer.cpp
 		mapcontroller.cpp
+		translator.cpp
 		validator.cpp
 		inspector/inspector.cpp
 		inspector/townbuildingswidget.cpp
@@ -35,13 +39,20 @@ set(editor_SRCS
 		inspector/armywidget.cpp
 		inspector/messagewidget.cpp
 		inspector/rewardswidget.cpp
-		inspector/questwidget.cpp
+		inspector/questsourcewidget.cpp
+		inspector/questguardwidget.cpp
 		inspector/heroartifactswidget.cpp
 		inspector/artifactwidget.cpp
 		inspector/heroskillswidget.cpp
 		inspector/herospellwidget.cpp
 		inspector/PickObjectDelegate.cpp
 		inspector/portraitwidget.cpp
+		inspector/playerselectionwidget.cpp
+		inspector/abilitieswidget.cpp
+		inspector/scholarwidget.cpp
+		inspector/shrinewidget.cpp
+		inspector/segments/rewardwidget.cpp
+		inspector/segments/questwidget.cpp
 		resourceExtractor/ResourceConverter.cpp
 		helper.cpp
 		campaigneditor/campaigneditor.cpp
@@ -49,10 +60,16 @@ set(editor_SRCS
 		campaigneditor/scenarioproperties.cpp
 		campaigneditor/startingbonus.cpp
 		campaigneditor/campaignview.cpp
+		editorfiledialog.cpp
+		maplayerselectiondialog.cpp
 )
+if(ANDROID)
+	list(APPEND editor_SRCS
+		androidfilepicker.cpp
+	)
+endif()
 if(ENABLE_TEMPLATE_EDITOR)
-	set(editor_SRCS
-		${editor_SRCS}
+	list(APPEND editor_SRCS
 		templateeditor/templateeditor.cpp
 		templateeditor/templateview.cpp
 		templateeditor/graphicelements/CardItem.cpp
@@ -70,6 +87,9 @@ endif()
 set(editor_HEADERS
 		StdInc.h
 		mainwindow.h
+		editorstartup.h
+		randommapcli.h
+		editorbridge.h
 		BitmapHandler.h
 		maphandler.h
 		Animation.h
@@ -94,6 +114,7 @@ set(editor_HEADERS
 		playerparams.h
 		scenelayer.h
 		mapcontroller.h
+		translator.h
 		validator.h
 		inspector/inspector.h
 		inspector/townbuildingswidget.h
@@ -103,7 +124,8 @@ set(editor_HEADERS
 		inspector/armywidget.h
 		inspector/messagewidget.h
 		inspector/rewardswidget.h
-		inspector/questwidget.h
+		inspector/questsourcewidget.h
+		inspector/questguardwidget.h
 		inspector/heroartifactswidget.h
 		inspector/artifactwidget.h
 		inspector/heroskillswidget.h
@@ -111,18 +133,31 @@ set(editor_HEADERS
 		inspector/PickObjectDelegate.h
 		inspector/portraitwidget.h
 		inspector/baseinspectoritemdelegate.h
+		inspector/playerselectionwidget.h
+		inspector/abilitieswidget.h
+		inspector/scholarwidget.h
+		inspector/shrinewidget.h
+		inspector/WidgetInitializationException.h
+		inspector/segments/rewardwidget.h
+		inspector/segments/questwidget.h
 		resourceExtractor/ResourceConverter.h
 		mapeditorroles.h
+		maplayerselectiondialog.h
 		helper.h
 		campaigneditor/campaigneditor.h
 		campaigneditor/campaignproperties.h
 		campaigneditor/scenarioproperties.h
 		campaigneditor/startingbonus.h
 		campaigneditor/campaignview.h
+		editorfiledialog.h
 )
+if(ANDROID)
+	list(APPEND editor_HEADERS
+		androidfilepicker.h
+	)
+endif()
 if(ENABLE_TEMPLATE_EDITOR)
-	set(editor_HEADERS
-		${editor_HEADERS}
+	list(APPEND editor_HEADERS
 		templateeditor/templateeditor.h
 		templateeditor/templateview.h
 		templateeditor/graphicelements/CardItem.h
@@ -141,6 +176,7 @@ set(editor_FORMS
 		mainwindow.ui
 		windownewmap.ui
 		generatorprogress.ui
+		maplayerselectiondialog.ui
 		mapsettings/mapsettings.ui
 		mapsettings/generalsettings.ui
 		mapsettings/heroessettings.ui
@@ -161,20 +197,26 @@ set(editor_FORMS
 		inspector/armywidget.ui
 		inspector/messagewidget.ui
 		inspector/rewardswidget.ui
-		inspector/questwidget.ui
+		inspector/questsourcewidget.ui
+		inspector/questguardwidget.ui
 		inspector/heroartifactswidget.ui
 		inspector/artifactwidget.ui
 		inspector/heroskillswidget.ui
 		inspector/herospellwidget.ui
 		inspector/portraitwidget.ui
+		inspector/playerselectionwidget.ui
+		inspector/abilitieswidget.ui
+		inspector/scholarwidget.ui
+		inspector/shrinewidget.ui
+		inspector/segments/rewardwidget.ui
+		inspector/segments/questwidget.ui
 		campaigneditor/campaigneditor.ui
 		campaigneditor/campaignproperties.ui
 		campaigneditor/scenarioproperties.ui
 		campaigneditor/startingbonus.ui
 )
 if(ENABLE_TEMPLATE_EDITOR)
-	set(editor_FORMS
-		${editor_FORMS}
+	list(APPEND editor_FORMS
 		templateeditor/templateeditor.ui
 		templateeditor/entitiesselector.ui
 		templateeditor/factionselector.ui
@@ -186,7 +228,7 @@ if(ENABLE_TEMPLATE_EDITOR)
 endif()
 
 set(editor_RESOURCES
-	resources.qrc
+	editor_resources.qrc
 )
 
 set(translationsDir "translation")
@@ -194,8 +236,10 @@ set(editor_TS
 	"${translationsDir}/belarusian.ts"
 	"${translationsDir}/bulgarian.ts"
 	"${translationsDir}/chinese.ts"
+	"${translationsDir}/tchinese.ts"
 	"${translationsDir}/czech.ts"
 	"${translationsDir}/dutch.ts"
+	"${translationsDir}/faroese.ts"
 	"${translationsDir}/filipino.ts"
 	"${translationsDir}/finnish.ts"
 	"${translationsDir}/french.ts"
@@ -206,6 +250,7 @@ set(editor_TS
 	"${translationsDir}/japanese.ts"
 	"${translationsDir}/korean.ts"
 	"${translationsDir}/latvian.ts"
+	"${translationsDir}/lithuanian.ts"
 	"${translationsDir}/norwegian.ts"
 	"${translationsDir}/polish.ts"
 	"${translationsDir}/portuguese.ts"
@@ -224,17 +269,18 @@ if(ENABLE_TRANSLATIONS)
 		set_source_files_properties(${editor_TS} PROPERTIES OUTPUT_LOCATION "${translationsDir}")
 		qt5_add_translation(editor_QM ${editor_TS})
 
-		set(translationsResource "${CMAKE_CURRENT_BINARY_DIR}/translations.qrc")
+		set(translationsResource "${CMAKE_CURRENT_BINARY_DIR}/vcmieditor_translations.qrc")
 		list(APPEND editor_RESOURCES "${translationsResource}")
 
 		set(rccQmFiles "")
 		foreach(qmFile ${editor_QM})
 			string(APPEND rccQmFiles "<file>${qmFile}</file>\n")
 		endforeach()
+		set(editor_qrc_prefix "/editor")
 		file(WRITE "${translationsResource}"
 "<!DOCTYPE RCC>
 <RCC version=\"1.0\">
-<qresource prefix=\"/\">
+<qresource prefix=\"${editor_qrc_prefix}\">
 ${rccQmFiles}
 </qresource>
 </RCC>"
@@ -252,10 +298,6 @@ endif()
 
 assign_source_group(${editor_SRCS} ${editor_HEADERS} ${editor_RESOURCES} ${editor_TS} ${editor_ICON})
 
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTOUIC ON)
-set(CMAKE_AUTORCC ON)
-
 if(POLICY CMP0071)
 	cmake_policy(SET CMP0071 NEW)
 endif()
@@ -268,18 +310,27 @@ if(ENABLE_SINGLE_APP_BUILD OR ANDROID)
 	add_library(vcmieditor OBJECT ${editor_QM})
 else()
 	add_executable(vcmieditor WIN32 ${editor_QM} ${editor_SRCS} ${editor_HEADERS} ${editor_UI_HEADERS} ${editor_ICON})
-	vcmi_create_exe_shim(vcmieditor)
+	if(USING_CONAN)
+		vcmi_copy_conan_runtime_deps(vcmieditor)
+		vcmi_deploy_qt_runtime(vcmieditor)
+	endif()
 endif()
 
+set_target_properties(vcmieditor PROPERTIES AUTOMOC ON)
+set_target_properties(vcmieditor PROPERTIES AUTORCC ON)
+
 if(ENABLE_TRANSLATIONS)
-	if(TARGET Qt6::Core)
+	if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+		set(_editor_res_prefix "/editor/${translationsDir}")
 		qt_add_translations(vcmieditor
 			TS_FILES ${editor_TS}
-			RESOURCE_PREFIX "/${translationsDir}"
+			RESOURCE_PREFIX "${_editor_res_prefix}"
 			INCLUDE_DIRECTORIES
 				${CMAKE_CURRENT_BINARY_DIR})
 	endif()
 endif()
+
+qt_wrap_ui(vcmieditor editor_FORMS ${editor_FORMS})
 
 target_sources(vcmieditor PRIVATE
 	${editor_SRCS}
@@ -319,12 +370,22 @@ target_compile_definitions(vcmieditor PRIVATE QT_NO_EMIT)
 if(ENABLE_STATIC_LIBS OR NOT (ENABLE_EDITOR AND ENABLE_LAUNCHER))
 	target_compile_definitions(vcmieditor PRIVATE VCMIQT_STATIC)
 endif()
+if(ENABLE_TRANSLATIONS)
+	target_compile_definitions(vcmieditor PRIVATE ENABLE_TRANSLATIONS)
+endif()
 
-target_link_libraries(vcmieditor vcmi vcmiqt Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Network)
+target_link_libraries(vcmieditor vcmi vcmiqt Qt${QT_VERSION_MAJOR}::Widgets)
+if(ANDROID)
+	if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+		target_link_libraries(vcmieditor Qt${QT_VERSION_MAJOR}::CorePrivate)
+	else()
+		target_link_libraries(vcmieditor Qt5::AndroidExtras)
+	endif()
+endif()
 if(ENABLE_TEMPLATE_EDITOR)
 	target_link_libraries(vcmieditor vcmi vcmiqt Qt${QT_VERSION_MAJOR}::Svg Qt${QT_VERSION_MAJOR}::Xml)
-	if(QT_VERSION_MAJOR EQUAL 6)
-		target_link_libraries(vcmieditor vcmi vcmiqt Qt6::SvgWidgets)
+	if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+		target_link_libraries(vcmieditor Qt${QT_VERSION_MAJOR}::SvgWidgets)
 	endif()
 endif()
 target_include_directories(vcmieditor
@@ -336,7 +397,7 @@ enable_pch(vcmieditor)
 install(TARGETS vcmieditor DESTINATION ${BIN_DIR})
 
 # Install icons and desktop file on Linux
-if(NOT WIN32 AND NOT APPLE)
+if(NOT WIN32 AND NOT APPLE AND NOT ANDROID)
 	foreach(iconSize 32 48 64 128 256)
 		install(FILES "icons/mapeditor.${iconSize}x${iconSize}.png"
 			DESTINATION "share/icons/hicolor/${iconSize}x${iconSize}/apps"

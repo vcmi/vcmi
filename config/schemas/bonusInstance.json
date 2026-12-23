@@ -53,6 +53,7 @@
 							"bonusSubtype" : { "type" : "string" },
 							"bonusSourceType" : { "type" : "string" },
 							"bonusSourceID" : { "type" : "string" },
+							"bonusSourceSecondaryID" : { "anyOf" : [ { "enum" : [ "NONE", "BASIC", "ADVANCED", "EXPERT" ] }, { "type" : "number" } ] },
 							"bonusMinValue" : { "type" : "number" },
 							"bonusMaxValue" : { "type" : "number" }
 						}
@@ -105,7 +106,25 @@
 							"type" : { "type" : "string", "const" : "CREATURE_LEVEL_LIMITER" },
 							"parameters" : { "type" : "array", "description" : "parameters", "additionalItems" : true },
 							"minLevel" : { "type" : "number" },
-							"maxlevel" : { "type" : "number" }
+							"maxLevel" : { "type" : "number" },
+							"maxlevel" : { "type" : "number", "deprecated" : "Use maxLevel instead of maxlevel" }
+						}
+					}
+				},
+				{
+					"if" : {
+						"type" : "object",
+						"required" : [ "type" ],
+						"properties" : {
+							"type" : { "type" : "string", "const" : "EXPERIENCE_RANK_LIMITER" }
+						}
+					},
+					"then" : {
+						"additionalProperties" : false,
+						"properties" : {
+							"type" : { "type" : "string", "const" : "EXPERIENCE_RANK_LIMITER" },
+							"minRank" : { "type" : "number", "minimum" : 0, "maximum" : 255 },
+							"maxRank" : { "type" : "number", "minimum" : 0, "maximum" : 255 }
 						}
 					}
 				},
@@ -315,22 +334,84 @@
 	"allOf" : [
 		{
 			"if" : {
+				"required" : [ "type" ],
+				"properties" : { "type" : { "const" : "BATTLE_NO_FLEEING" } }
+			},
+			"then" : {
+				"properties" : { "type" : { "deprecated" : "Use BATTLE_CAN_FLEE with value -100 instead of BATTLE_NO_FLEEING. See also BATTLE_CAN_SURRENDER" } }
+			}
+		},
+		{
+			"if" : {
+				"required" : [ "type" ],
+				"properties" : { "type" : { "const" : "NONEVIL_ALIGNMENT_MIX" } }
+			},
+			"then" : {
+				"properties" : { "type" : { "deprecated" : "Use two ALIGNMENT_MIX bonuses with subtypes alignmentGood and alignmentNeutral instead of NONEVIL_ALIGNMENT_MIX" } }
+			}
+		},
+		{
+			"if" : {
+				"required" : [ "type" ],
+				"properties" : { "type" : { "enum" : [ "LIFE_DRAIN", "REBIRTH", "SOUL_STEAL", "TRANSMUTATION", "SUMMON_GUARDIANS", "ENCHANTED", "FIRE_SHIELD", "DESTRUCTION", "DEATH_STARE" ] } }
+			},
+			"then" : {
+				"properties" : { "type" : { "deprecated" : "This ability is now a battle event script. Use BATTLE_EVENT_TRIGGER bonus with script name as subtype, see Bonus_Types.md for conversion of subtype and addInfo" } }
+			}
+		},
+		{
+			// MOD COMPATIBILITY: remove after 1.8 release
+			"if" : {
+				"required" : [ "type" ],
+				"properties" : { "type" : { "const" : "COMBAT_EVENT_TRIGGER" } }
+			},
+			"then" : {
+				"properties" : { "type" : { "deprecated" : "COMBAT_EVENT_TRIGGER was renamed to BATTLE_EVENT_TRIGGER" } }
+			}
+		},
+		{
+			"if" : {
+				"required" : [ "type" ],
+				"properties" : { "type" : { "const" : "ACID_BREATH" } }
+			},
+			"then" : {
+				"properties" : { "type" : { "deprecated" : "ACID_BREATH has been removed and does nothing. Use SPELL_AFTER_ATTACK with damage spell, and SPECIFIC_SPELL_POWER for its damage" } }
+			}
+		},
+		{
+			"if" : {
+				"required" : [ "type", "subtype" ],
+				"properties" : { "type" : { "const" : "SPECIAL_UPGRADE" } }
+			},
+			"then" : {
+				"properties" : { "subtype" : { "deprecated" : "Use limiters, such as CREATURE_TYPE_LIMITER, instead of subtype to select creatures that receive SPECIAL_UPGRADE" } }
+			}
+		},
+		{
+			"if" : {
+				"required" : [ "type" ],
+				"properties" : { "type" : { "const" : "SLAYER" } },
+				"not" : { "required" : [ "addInfo" ] }
+			},
+			"then" : {
+				"properties" : { "type" : { "deprecated" : "SLAYER needs spell mastery in addInfo, otherwise it never affects units with KING bonus. Value of bonus is now attack bonus, not mastery" } }
+			}
+		},
+		{
+			"if" : {
 				"properties" : {
 					"type" : {
 						"enum" : [
 							"IMPROVED_NECROMANCY", 
 							"SPECIAL_ADD_VALUE_ENCHANT", 
 							"SPECIAL_FIXED_VALUE_ENCHANT",
-							"DESTRUCTION", 
 							"LIMITED_SHOOTING_RANGE", 
-							"ACID_BREATH", 
 							"BIND_EFFECT", 
 							"SPELLCASTER", 
 							"FEROCITY", 
 							"PRIMARY_SKILL", 
-							"ENCHANTER", 
-							"SPECIAL_PECULIAR_ENCHANT", 
-							"SPELL_IMMUNITY", 
+							"SLAYER",
+							"SPELL_IMMUNITY",
 							"DARKNESS", 
 							"FULL_MAP_SCOUTING", 
 							"FULL_MAP_DARKNESS", 
@@ -346,6 +427,62 @@
 							{ "type" : "number" },
 							{ "type" : "array", "minItems" : 1, "maxItems" : 1, "items" : { "type" : "number" } }
 						],
+					}
+				}
+			}
+		},
+		{
+			"if" : {
+				"properties" : {
+					"type" : { "enum" : [ "SPELL" ] }
+				}
+			},
+			"then" : {
+				"properties" : {
+					"addInfo" : {
+						"type" : "boolean",
+						"description" : "If true, spell can be cast without spellbook"
+					}
+				}
+			}
+		},
+		{
+			"if" : {
+				"properties" : {
+					"type" : { "enum" : [ "ENCHANTER" ] }
+				}
+			},
+			"then" : {
+				"properties" : {
+					"addInfo" : {
+						"anyOf" : [
+							{ "type" : "number" },
+							{
+								"type" : "object",
+								"additionalProperties" : false,
+								"properties" : {
+									"cooldown" : { "type" : "number", "description" : "Number of turns before next cast" },
+									"weight" : { "type" : "number", "description" : "Relative chance to select this spell among spells that can be cast" }
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"if" : {
+				"properties" : {
+					"type" : { "enum" : [ "SPECIAL_PECULIAR_ENCHANT" ] }
+				}
+			},
+			"then" : {
+				"properties" : {
+					"addInfo" : {
+						"anyOf" : [
+							{ "type" : "array", "items" : { "type" : "number" } },
+							{ "type" : "number", "deprecated" : "Single number in addInfo of SPECIAL_PECULIAR_ENCHANT is ignored. Use per-tier array, e.g. [ 4, 3, 2, 1, 0, 0, 0 ] for old Slayer specialty, or omit addInfo for the standard bracket" }
+						]
 					}
 				}
 			}
@@ -370,7 +507,7 @@
 		{
 			"if" : {
 				"properties" : {
-					"type" : { "enum" : [ "SPECIAL_UPGRADE",  "TRANSMUTATION",  "DEATH_STARE" ] }
+					"type" : { "enum" : [ "SPECIAL_UPGRADE" ] }
 				}
 			},
 			"then" : {
@@ -405,6 +542,22 @@
 			"then" : {
 				"properties" : {
 					"addInfo" : { "type" : "array", "minItems" : 1, "maxItems" : 7, "items" : { "type" : "number" } }
+				}
+			}
+		},
+		{
+			"if" : {
+				// generated specialty bonuses reach validation without a type, and a missing
+				// property satisfies "properties" - so match only nodes that actually declare one
+				"required" : [ "type" ],
+				"properties" : {
+					"type" : { "enum" : [ "BATTLE_EVENT_TRIGGER", "COMBAT_EVENT_TRIGGER" ] } // MOD COMPATIBILITY: remove COMBAT_EVENT_TRIGGER after 1.8 release
+				}
+			},
+			"then" : {
+				"properties" : {
+					// parameters of the battle event script, whose shape only that script knows
+					"addInfo" : { "type" : "object" }
 				}
 			}
 		},
@@ -477,6 +630,10 @@
 			"type" : "string",
 			"description" : "sourceID"
 		},
+		"sourceSecondaryID" : {
+			"anyOf" : [ { "enum" : [ "NONE", "BASIC", "ADVANCED", "EXPERT" ] }, { "type" : "number" } ],
+			"description" : "Optional. In case of some bonuses provides additional information (example: mastery level for spell effect)"
+		},
 		"sourceType" : {
 			"type" : "string",
 			"enum" : [ "ARTIFACT", "ARTIFACT_INSTANCE", "OBJECT_TYPE", "OBJECT_INSTANCE", "CREATURE_ABILITY", "TERRAIN_NATIVE", "TERRAIN_OVERLAY", "SPELL_EFFECT", "TOWN_STRUCTURE", "HERO_BASE_SKILL", "SECONDARY_SKILL", "HERO_SPECIAL", "ARMY", "CAMPAIGN_BONUS", "STACK_EXPERIENCE", "COMMANDER", "GLOBAL", "OTHER" ],
@@ -486,6 +643,10 @@
 			"type" : "string",
 			"enum" : [ "ARTIFACT", "ARTIFACT_INSTANCE", "OBJECT_TYPE", "OBJECT_INSTANCE", "CREATURE_ABILITY", "TERRAIN_NATIVE", "TERRAIN_OVERLAY", "SPELL_EFFECT", "TOWN_STRUCTURE", "HERO_BASE_SKILL", "SECONDARY_SKILL", "HERO_SPECIAL", "ARMY", "CAMPAIGN_BONUS", "STACK_EXPERIENCE", "COMMANDER", "GLOBAL", "OTHER" ],
 			"description" : "targetSourceType"
+		},
+		"targetSourceID" : {
+			"type" : "string",
+			"description" : "Optional. Narrows targetSourceType to a single source object. If not set, targetSourceType is the only filter"
 		},
 		"propagator" : {
 			"description" : "propagator",
@@ -513,7 +674,7 @@
 		},
 		"valueType" : {
 			"type" : "string",
-			"enum" : ["ADDITIVE_VALUE", "BASE_NUMBER", "PERCENT_TO_ALL", "PERCENT_TO_BASE", "PERCENT_TO_SOURCE", "PERCENT_TO_TARGET_TYPE", "INDEPENDENT_MAX", "INDEPENDENT_MIN" ],
+			"enum" : ["ADDITIVE_VALUE", "BASE_NUMBER", "PERCENT_TO_ALL", "PERCENT_TO_BASE", "PERCENT_TO_SOURCE", "PERCENT_TO_TARGET_TYPE", "INDEPENDENT_MAX", "INDEPENDENT_MIN", "AT_LEAST", "AT_MOST" ],
 			"description" : "valueType"
 		},
 		"addInfo" : {}, // validated via allOf

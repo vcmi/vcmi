@@ -15,13 +15,15 @@
 #include "CArtifact.h"
 #include "CArtifactFittingSet.h"
 
+
 #include "../../IGameSettings.h"
 #include "../../GameLibrary.h"
+#include "../../modding/IdentifierStorage.h"
+#include "../../modding/ModScope.h"
 #include "../../mapObjects/CGHeroInstance.h"
+#include "../../texts/CGeneralTextHandler.h"
 
 #include <vcmi/spells/Spell.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 DLL_LINKAGE bool ArtifactUtils::checkIfSlotValid(const CArtifactSet & artSet, const ArtifactPosition & slot)
 {
@@ -166,9 +168,11 @@ DLL_LINKAGE bool ArtifactUtils::isArtRemovable(const std::pair<ArtifactPosition,
 
 DLL_LINKAGE bool ArtifactUtils::checkSpellbookIsNeeded(const CGHeroInstance * heroPtr, const ArtifactID & artID, const ArtifactPosition & slot)
 {
-	// TODO what'll happen if Titan's thunder is equipped by pickin git up or the start of game?
-	// Titan's Thunder creates new spellbook on equip
-	if(artID == ArtifactID::TITANS_THUNDER && slot == ArtifactPosition::RIGHT_HAND)
+	const auto * artifact = artID.toArtifact();
+
+	if(artifact
+		&& artifact->hasBonusOfType(BonusType::GRANTS_SPELLBOOK)
+		&& vstd::contains(ArtifactUtils::commonWornSlots(), slot))
 	{
 		if(heroPtr && !heroPtr->hasSpellbook())
 		{
@@ -202,17 +206,34 @@ DLL_LINKAGE bool ArtifactUtils::isBackpackFreeSlots(const CArtifactSet * target,
 		return false;
 }
 
+DLL_LINKAGE bool ArtifactUtils::isCombinationDisabled(const IGameSettings & settings, const ArtifactID & combinedArtifact)
+{
+	for(const auto & entry : settings.getValue(EGameSettings::ARTIFACTS_DISABLED_COMBINATIONS).Vector())
+		if(LIBRARY->identifiers()->getIdentifier(ModScope::scopeGame(), "artifact", entry.String(), true) == combinedArtifact.getNum())
+			return true;
+	return false;
+}
+
 DLL_LINKAGE std::vector<const CArtifact*> ArtifactUtils::assemblyPossibilities(
-	const CArtifactSet * artSet, const ArtifactID & aid, const bool onlyEquiped)
+	const IGameSettings & settings, const CArtifactSet * artSet, const ArtifactID & aid, const bool onlyEquiped)
 {
 	std::vector<const CArtifact*> arts;
 	const auto * art = aid.toArtifact();
-	if(art->isCombined())
+	if(art->isCombined() && !art->isFused())
 		return arts;
 
 	for(const auto combinedArt : art->getPartOf())
 	{
 		assert(combinedArt->isCombined());
+		if(isCombinationDisabled(settings, combinedArt->getId()))
+			continue;
+
+		if(vstd::contains_if(combinedArt->getConstituents(), [](const CArtifact * part)
+		{
+			return part->isCombined() && !part->isFused();
+		}))
+			continue;
+
 		bool possible = true;
 		CArtifactFittingSet fittingSet(*artSet);
 		for(const auto part : combinedArt->getConstituents()) // check if all constituents are available
@@ -233,19 +254,16 @@ DLL_LINKAGE std::vector<const CArtifact*> ArtifactUtils::assemblyPossibilities(
 
 DLL_LINKAGE void ArtifactUtils::insertScrrollSpellName(std::string & description, const SpellID & sid)
 {
-	// We expect scroll description to be like this: This scroll contains the [spell name] spell which is added
-	// into spell book for as long as hero carries the scroll. So we want to replace text in [...] with a spell name.
-	// However other language versions don't have name placeholder at all, so we have to be careful
-	auto nameStart = description.find_first_of('[');
-	auto nameEnd = description.find_first_of(']', nameStart);
+	std::string replacement = sid.getNum() >= 0 ? sid.toEntity(LIBRARY)->getNameTranslated()
+												: LIBRARY->generaltexth->translate("artifact.core.spellScroll.spellName.default");
+	const static std::string placeholder = "[spell name]";
 
-	if(nameStart != std::string::npos && nameEnd != std::string::npos)
-	{
-		if(sid.getNum() >= 0)
-			description = description.replace(nameStart, nameEnd - nameStart + 1, sid.toEntity(LIBRARY)->getNameTranslated());
-		else
-			description = description.erase(nameStart, nameEnd - nameStart + 2); // erase "[spell name] " - including space
-	}
+	MetaString text = MetaString::createFromRawString(description);
+
+	if (replacement.empty())
+		text.replaceTokenRawString(placeholder + " ", replacement);	// in most languages if replacement is empty we need to remove additional space after placeholder
+
+	text.replaceTokenRawString(placeholder, replacement);
+
+	description = text.toString(LIBRARY->staticTexts());
 }
-
-VCMI_LIB_NAMESPACE_END

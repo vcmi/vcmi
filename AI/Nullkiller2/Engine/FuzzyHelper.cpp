@@ -22,7 +22,7 @@ namespace NK2AI
 ui64 FuzzyHelper::evaluateDanger(const int3 & tile, const CGHeroInstance * visitor, bool checkGuards)
 {
 	auto cb = aiNk->cc.get();
-	const TerrainTile * t = cb->getTile(tile, false);
+	const TerrainTile * t = cb->tryGetTile(tile);
 	if(!t) //we can know about guard but can't check its tile (the edge of fow)
 		return 190000000; //MUCH
 
@@ -62,33 +62,17 @@ ui64 FuzzyHelper::evaluateDanger(const int3 & tile, const CGHeroInstance * visit
 				objectDanger *= aiNk->heroManager->getFightingStrengthCached(hero);
 		}
 
-		if(objectDanger)
-		{
-			//TODO: don't downcast objects AI shouldn't know about!
-			auto armedObj = dynamic_cast<const CArmedInstance *>(dangerousObject);
-			if(armedObj)
-			{
-				// TODO: Mircea: Here is where advantages should be added to danger (shooters etc)
-				float tacticalAdvantage = tacticalAdvantageEngine.getTacticalAdvantage(visitor, armedObj);
-				objectDanger *= tacticalAdvantage; //this line tends to go infinite for allied towns (?)
-			}
-		}
 		if(dangerousObject->ID == Obj::SUBTERRANEAN_GATE)
 		{
 			//check guard on the other side of the gate
 			auto it = aiNk->memory->knownSubterraneanGates.find(dangerousObject);
-			if(it != aiNk->memory->knownSubterraneanGates.end())
+			// exit may be hidden again after it was seen, e.g. by Cover of Darkness
+			if(it != aiNk->memory->knownSubterraneanGates.end() && cb->isVisible(it->second->visitablePos()))
 			{
 				auto guards = cb->getGuardingCreatures(it->second->visitablePos());
 
 				for(auto cre : guards)
-				{
-					float tacticalAdvantage = tacticalAdvantageEngine.getTacticalAdvantage(
-						visitor, 
-						dynamic_cast<const CArmedInstance *>(cre));
-
-					vstd::amax(guardDanger, evaluateDanger(cre) * tacticalAdvantage);
-				}
+					vstd::amax(guardDanger, evaluateDanger(cre));
 			}
 		}
 	}
@@ -97,11 +81,7 @@ ui64 FuzzyHelper::evaluateDanger(const int3 & tile, const CGHeroInstance * visit
 	{
 		auto guards = cb->getGuardingCreatures(tile);
 		for(auto cre : guards)
-		{
-			float tacticalAdvantage = tacticalAdvantageEngine.getTacticalAdvantage(visitor, dynamic_cast<const CArmedInstance *>(cre));
-
-			vstd::amax(guardDanger, evaluateDanger(cre) * tacticalAdvantage); //we are interested in strongest monster around
-		}
+			vstd::amax(guardDanger, evaluateDanger(cre)); //we are interested in strongest monster around
 	}
 
 	//TODO mozna odwiedzic blockvis nie ruszajac straznika
@@ -120,7 +100,7 @@ ui64 FuzzyHelper::evaluateDanger(const CGObjectInstance * obj)
 	case Obj::TOWN:
 	{
 		const CGTownInstance * town = dynamic_cast<const CGTownInstance *>(obj);
-		auto danger = town->getUpperArmy()->getArmyStrength();
+		auto danger = town->getUpperArmy()->estimateCombatValue();
 
 		if(danger || town->getVisitingHero())
 		{
@@ -152,7 +132,7 @@ ui64 FuzzyHelper::evaluateDanger(const CGObjectInstance * obj)
 	{
 		const CArmedInstance * a = dynamic_cast<const CArmedInstance *>(obj);
 		if (a)
-			return a->getArmyStrength();
+			return a->estimateCombatValue();
 		else
 			return 0;
 	}

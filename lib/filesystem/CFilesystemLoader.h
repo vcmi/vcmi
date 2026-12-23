@@ -12,8 +12,6 @@
 #include "ISimpleResourceLoader.h"
 #include "ResourcePath.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CInputStream;
 
 /**
@@ -38,8 +36,9 @@ public:
 	bool existsResource(const ResourcePath & resourceName) const override;
 	std::string getMountPoint() const override;
 	bool createResource(const std::string & filename, bool update = false) override;
+	bool removeResource(const ResourcePath & resourceName) override;
 	std::optional<boost::filesystem::path> getResourceName(const ResourcePath & resourceName) const override;
-	void updateFilteredFiles(std::function<bool(const std::string &)> filter) override;
+	bool updateFilteredFiles(std::function<bool(const std::string &)> filter) override;
 	std::unordered_set<ResourcePath> getFilteredFiles(std::function<bool(const ResourcePath &)> filter) const override;
 	std::string getFullFileURI(const ResourcePath& resourceName) const override;
 	std::time_t getLastWriteTime(const ResourcePath& resourceName) const override;
@@ -48,10 +47,14 @@ private:
 	/** The base directory which is scanned and indexed. */
 	boost::filesystem::path baseDirectory;
 
-	mutable std::mutex fileListGuard;
+	// file list is rebuilt only when the game rescans a directory, while lookups happen from
+	// every thread that touches the filesystem - so readers must not exclude each other
+	mutable std::shared_mutex fileListGuard;
 	std::string mountPoint;
 	
 	size_t recursiveDepth;
+	/// If true, only files that are needed to discover mods and archives are listed
+	bool initial;
 
 	/** A list of files in the directory
 	 * key = ResourcePath for resource loader
@@ -70,5 +73,3 @@ private:
 	 */
 	std::unordered_map<ResourcePath, boost::filesystem::path> listFiles(const std::string &mountPoint, size_t depth, bool initial) const;
 };
-
-VCMI_LIB_NAMESPACE_END

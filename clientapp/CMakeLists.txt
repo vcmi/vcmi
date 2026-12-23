@@ -24,23 +24,37 @@ endif()
 assign_source_group(${clientapp_SRCS} ${clientapp_HEADERS})
 
 if(ANDROID)
-	add_library(vcmiclient SHARED ${clientapp_SRCS} ${clientapp_HEADERS})
-	set_target_properties(vcmiclient PROPERTIES
-		OUTPUT_NAME "vcmiclient_${ANDROID_ABI}" # required by Qt
-	)
+	add_library(vcmiclient OBJECT ${clientapp_SRCS} ${clientapp_HEADERS})
 	# ffmpeg requires -Bsymbolic on 64-bit Android for assembler functions to compile
 	if(ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64")
-		target_link_options(vcmiclient PRIVATE -Wl,-Bsymbolic)
+		target_link_options(vcmiclient PUBLIC -Wl,-Bsymbolic)
 	endif()
 else()
 	add_executable(vcmiclient ${clientapp_SRCS} ${clientapp_HEADERS})
-	vcmi_create_exe_shim(vcmiclient)
+	if(USING_CONAN)
+		vcmi_copy_conan_runtime_deps(vcmiclient)
+	endif()
 endif()
 
 target_link_libraries(vcmiclient PRIVATE vcmiclientcommon)
 
-if(ENABLE_SINGLE_APP_BUILD AND ENABLE_LAUNCHER)
+# this executable provides the entry point, so it talks to SDL directly. the lookup is
+# repeated here because imported targets are scoped to the directory that creates them.
+if(ENABLE_SDL3)
+	find_package(SDL3 REQUIRED)
+	target_link_libraries(vcmiclient PRIVATE ${SDL3_CORE_TARGET})
+	target_compile_definitions(vcmiclient PRIVATE VCMI_SDL3)
+else()
+	find_package(SDL2 REQUIRED)
+	target_link_libraries(vcmiclient PRIVATE SDL2::SDL2)
+endif()
+
+if(NOT ANDROID AND ENABLE_SINGLE_APP_BUILD AND ENABLE_LAUNCHER)
 	target_link_libraries(vcmiclient PRIVATE vcmilauncher)
+endif()
+
+if(NOT ANDROID AND ENABLE_SINGLE_APP_BUILD AND ENABLE_EDITOR)
+	target_link_libraries(vcmiclient PRIVATE vcmieditor)
 endif()
 
 target_include_directories(vcmiclient
@@ -62,7 +76,11 @@ if(WIN32)
 	set_property(DIRECTORY ${CMAKE_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT vcmiclient)
 	if(NOT ENABLE_DEBUG_CONSOLE)
 		set_target_properties(vcmiclient PROPERTIES WIN32_EXECUTABLE)
-		target_link_libraries(vcmiclient SDL2::SDL2main)
+		# SDL3 emits the WinMain entry point from SDL_main.h, so there is no
+		# equivalent of SDL2main to link against
+		if(NOT ENABLE_SDL3)
+			target_link_libraries(vcmiclient SDL2::SDL2main)
+		endif()
 	endif()
 	target_compile_definitions(vcmiclient PRIVATE WINDOWS_IGNORE_PACKING_MISMATCH)
 elseif(IOS)
@@ -99,20 +117,7 @@ if(IOS)
 		WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 	)
 	install(TARGETS vcmiclient DESTINATION Payload COMPONENT app) # for ipa generation with cpack
-elseif(ANDROID)
-	find_program(androidDeployQt androiddeployqt
-		PATHS "${qtBinDir}"
-	)
-	add_custom_target(android_deploy ALL
-		COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --config "$<CONFIG>" --prefix "${androidQtBuildDir}"
-		COMMAND ${CMAKE_COMMAND} -E env "ORG_GRADLE_PROJECT_SDL_JAVA_SRC_DIR=${SDL_JAVA_SRC_DIR}" --
-			"${androidDeployQt}" --input "${CMAKE_BINARY_DIR}/androiddeployqt.json" --output "${androidQtBuildDir}" --android-platform "android-${ANDROID_TARGET_SDK_VERSION}" --verbose $<$<NOT:$<CONFIG:Debug>>:--release> ${ANDROIDDEPLOYQT_OPTIONS}
-		COMMAND_EXPAND_LISTS
-		VERBATIM
-		COMMENT "Create android package"
-	)
-	add_dependencies(android_deploy vcmiclient)
-else()
+elseif(NOT ANDROID)
 	install(TARGETS vcmiclient DESTINATION ${BIN_DIR})
 endif()
 

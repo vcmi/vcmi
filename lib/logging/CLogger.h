@@ -10,12 +10,6 @@
 #pragma once
 
 
-#include <boost/date_time/posix_time/posix_time_types.hpp>
-#include <boost/date_time/posix_time/time_formatters.hpp>
-
-
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CLogger;
 class CConsoleHandler;
 struct LogRecord;
@@ -90,7 +84,7 @@ private:
 /* ---------------------------------------------------------------------------- */
 
 /// The class CLogManager is a global storage for logger objects.
-class DLL_LINKAGE CLogManager final : public boost::noncopyable
+class CLogManager final : public boost::noncopyable
 {
 public:
 	static CLogManager & get();
@@ -109,14 +103,14 @@ private:
 };
 
 /// The struct LogRecord holds the log message and additional logging information.
-struct DLL_LINKAGE LogRecord
+struct LogRecord
 {
 	LogRecord(const CLoggerDomain & domain, ELogLevel::ELogLevel level, const std::string & message);
 
 	CLoggerDomain domain;
 	ELogLevel::ELogLevel level;
 	std::string message;
-	boost::posix_time::ptime timeStamp;
+	std::chrono::system_clock::time_point timeStamp;
 	std::string threadId;
 };
 
@@ -128,7 +122,7 @@ struct DLL_LINKAGE LogRecord
 /// %n = Logger name
 /// %t = Thread ID
 /// %m = Message
-class DLL_LINKAGE CLogFormatter
+class CLogFormatter
 {
 public:
 	CLogFormatter();
@@ -156,7 +150,7 @@ public:
 };
 
 /// The class CColorMapping maps a logger name and a level to a specific color. Supports domain inheritance.
-class DLL_LINKAGE CColorMapping
+class CColorMapping
 {
 public:
 	CColorMapping();
@@ -171,7 +165,7 @@ private:
 /// This target is a logging target which writes message to the console.
 /// The target may be shared among multiple loggers. All methods except write aren't thread-safe.
 /// The console target is intended to be configured once and then added to a logger.
-class DLL_LINKAGE CLogConsoleTarget : public ILogTarget
+class CLogConsoleTarget : public ILogTarget
 {
 public:
 	explicit CLogConsoleTarget(CConsoleHandler * console);
@@ -204,7 +198,7 @@ private:
 /// This target is a logging target which writes messages to a log file.
 /// The target may be shared among multiple loggers. All methods except write aren't thread-safe.
 /// The file target is intended to be configured once and then added to a logger.
-class DLL_LINKAGE CLogFileTarget : public ILogTarget
+class CLogFileTarget : public ILogTarget
 {
 public:
 	/// Constructs a CLogFileTarget and opens the file designated by filePath. If the append parameter is true, the file
@@ -222,5 +216,3 @@ private:
 	CLogFormatter formatter;
 	mutable std::mutex mx;
 };
-
-VCMI_LIB_NAMESPACE_END

@@ -11,8 +11,6 @@
 #include "BattleHex.h"
 #include "../GameConstants.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 namespace battle
 {
 	class Unit;
@@ -32,7 +30,7 @@ enum class EAccessibility
 
 
 using TAccessibilityArray = std::array<EAccessibility, GameConstants::BFIELD_SIZE>;
-using TBattlefieldTurnsArray = std::array<int8_t, GameConstants::BFIELD_SIZE>;
+using TBattlefieldTurnsArray = std::array<int16_t, GameConstants::BFIELD_SIZE>;
 
 struct DLL_LINKAGE AccessibilityInfo : TAccessibilityArray
 {
@@ -40,9 +38,7 @@ struct DLL_LINKAGE AccessibilityInfo : TAccessibilityArray
 
 	public:
 		bool accessible(const BattleHex & tile, const battle::Unit * stack) const; //checks for both tiles if stack is double wide
-		bool accessible(const BattleHex & tile, bool doubleWide, BattleSide side) const; //checks for both tiles if stack is double wide
+		bool accessible(const BattleHex & tile, bool doubleWide, BattleSide side, bool canUseGate) const; //checks for both tiles if stack is double wide
 	private:
-		bool tileAccessibleWithGate(const BattleHex & tile, BattleSide side) const;
+		bool tileAccessibleWithGate(const BattleHex & tile, bool canUseGate) const;
 };
-
-VCMI_LIB_NAMESPACE_END

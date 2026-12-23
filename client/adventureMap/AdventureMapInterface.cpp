@@ -23,17 +23,19 @@
 
 #include "../mapView/mapHandler.h"
 #include "../mapView/MapView.h"
+#include "../replay/GameplayReplayer.h"
 #include "../windows/InfoWindows.h"
 #include "../widgets/RadialMenu.h"
+#include "../widgets/CArtifactsOfHeroMain.h"
 #include "../gui/CursorHandler.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
 #include "../gui/Shortcut.h"
 #include "../gui/WindowHandler.h"
-#include "../render/Canvas.h"
-#include "../render/IImage.h"
-#include "../render/IRenderHandler.h"
-#include "../render/IScreenHandler.h"
+#include "render/Canvas.h"
+#include "render/IImage.h"
+#include "render/IRenderHandler.h"
+#include "render/IScreenHandler.h"
 #include "../PlayerLocalState.h"
 #include "../CPlayerInterface.h"
 
@@ -43,14 +45,17 @@
 #include "../../lib/StartInfo.h"
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
-#include "../../lib/spells/CSpellHandler.h"
+#include "../../lib/mapObjects/MapObjectDrawOrder.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
+#include "../../lib/mapObjects/MiscObjects.h"
 #include "../../lib/pathfinder/CGPathNode.h"
 #include "../../lib/pathfinder/TurnInfo.h"
 #include "../../lib/spells/adventure/AdventureSpellEffect.h"
 #include "../../lib/spells/ISpellMechanics.h"
 #include "../../lib/spells/Problem.h"
+#include "../../lib/spells/CSpell.h"
+
 
 std::shared_ptr<AdventureMapInterface> adventureInt;
 
@@ -80,6 +85,8 @@ AdventureMapInterface::AdventureMapInterface():
 
 void AdventureMapInterface::onMapViewMoved(const Rect & visibleArea, int mapLevel)
 {
+	mapViewCenter = int3(visibleArea.center().x, visibleArea.center().y, mapLevel);
+
 	shortcuts->onMapViewMoved(visibleArea, mapLevel);
 	widget->getMinimap()->onMapViewMoved(visibleArea, mapLevel);
 	widget->onMapViewMoved(visibleArea, mapLevel);
@@ -88,6 +95,11 @@ void AdventureMapInterface::onMapViewMoved(const Rect & visibleArea, int mapLeve
 void AdventureMapInterface::onAudioResumed()
 {
 	mapAudio->onAudioResumed();
+}
+
+void AdventureMapInterface::onAudioStoppedExternally()
+{
+	mapAudio->onAudioStoppedExternally();
 }
 
 void AdventureMapInterface::onAudioPaused()
@@ -104,14 +116,15 @@ void AdventureMapInterface::onHeroMovementStarted(const CGHeroInstance * hero)
 	}
 }
 
-void AdventureMapInterface::onHeroChanged(const CGHeroInstance *h)
+void AdventureMapInterface::onHeroChanged(const CGHeroInstance *h, bool updateActiveState)
 {
 	widget->getHeroList()->updateElement(h);
 
 	if (h && h == GAME->interface()->localState->getCurrentHero() && !widget->getInfoBar()->showingComponents())
 		widget->getInfoBar()->showSelection();
 
-	widget->updateActiveState();
+	if(updateActiveState)
+		widget->updateActiveState();
 }
 
 void AdventureMapInterface::onTownChanged(const CGTownInstance * town)
@@ -151,6 +164,7 @@ void AdventureMapInterface::activate()
 void AdventureMapInterface::deactivate()
 {
 	CIntObject::deactivate();
+	heldScrollShortcuts.clear();
 	ENGINE->cursor().set(Cursor::Map::POINTER);
 
 	if(GAME->interface())
@@ -199,11 +213,47 @@ void AdventureMapInterface::dim(Canvas & to)
 
 void AdventureMapInterface::tick(uint32_t msPassed)
 {
+	handleKeyboardScrollingUpdate(msPassed);
 	handleMapScrollingUpdate(msPassed);
 
 	// we want animations to be active during enemy turn but map itself to be non-interactive
 	// so call timer update directly on inactive element
 	widget->getMapView()->tick(msPassed);
+}
+
+AdventureMapInterface::KeyboardModifiers AdventureMapInterface::currentKeyboardModifiers()
+{
+	return {ENGINE->isKeyboardCtrlDown(), ENGINE->isKeyboardAltDown(), ENGINE->isKeyboardShiftDown()};
+}
+
+void AdventureMapInterface::handleKeyboardScrollingUpdate(uint32_t timePassed)
+{
+	// a key release is reported as the shortcut of the modifiers that were held on last key press,
+	// so a shortcut pressed with different modifiers will never be reported as released
+	if (!ENGINE->screenHandler().hasFocus() || currentKeyboardModifiers() != heldScrollModifiers)
+		heldScrollShortcuts.clear();
+
+	Point scrollDirection;
+
+	if (heldScrollShortcuts.contains(EShortcut::ADVENTURE_SCROLL_LEFT))
+		scrollDirection.x -= 1;
+
+	if (heldScrollShortcuts.contains(EShortcut::ADVENTURE_SCROLL_RIGHT))
+		scrollDirection.x += 1;
+
+	if (heldScrollShortcuts.contains(EShortcut::ADVENTURE_SCROLL_UP))
+		scrollDirection.y -= 1;
+
+	if (heldScrollShortcuts.contains(EShortcut::ADVENTURE_SCROLL_DOWN))
+		scrollDirection.y += 1;
+
+	if (scrollDirection == Point(0,0) || !shortcuts->optionMapScrollingActive())
+		return;
+
+	int32_t scrollSpeedPixels = settings["adventure"]["scrollSpeedPixels"].Float();
+	int32_t scrollDistance = scrollSpeedPixels * timePassed / 1000;
+
+	widget->getMapView()->onMapScrolled(scrollDirection * scrollDistance);
 }
 
 void AdventureMapInterface::handleMapScrollingUpdate(uint32_t timePassed)
@@ -295,13 +345,56 @@ void AdventureMapInterface::centerOnObject(const CGObjectInstance * obj)
 	widget->getMapView()->onCenteredObject(obj);
 }
 
+int3 AdventureMapInterface::getMapViewCenter() const
+{
+	return mapViewCenter;
+}
+
 void AdventureMapInterface::keyPressed(EShortcut key)
 {
+	switch(key)
+	{
+		case EShortcut::ADVENTURE_SCROLL_LEFT:
+		case EShortcut::ADVENTURE_SCROLL_RIGHT:
+		case EShortcut::ADVENTURE_SCROLL_UP:
+		case EShortcut::ADVENTURE_SCROLL_DOWN:
+			heldScrollModifiers = currentKeyboardModifiers();
+			heldScrollShortcuts.insert(key);
+			break;
+		default:
+			break;
+	}
+
+	// switch costume sets (artifact configurations) of the currently selected hero
+	// only on the local player's turn, outside world view where the same keys set zoom level
+	if (getState() == EAdventureState::MAKING_TURN && GAME->interface()->makingTurn)
+	{
+		if (const CGHeroInstance * hero = GAME->interface()->localState->getCurrentHero())
+		{
+			const int saveIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeSaveShortcuts, key);
+			const int loadIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeLoadShortcuts, key);
+
+			if (saveIdx != -1 || loadIdx != -1)
+				GAME->interface()->cb->manageHeroCostume(hero->id, saveIdx != -1 ? saveIdx : loadIdx, saveIdx != -1);
+		}
+	}
+
 	if (key == EShortcut::GLOBAL_CANCEL && spellBeingCasted)
 		hotkeyAbortCastingMode();
-
+	if (key == EShortcut::GLOBAL_CANCEL && getState() == EAdventureState::DISEMBARKING)
+		exitDisembarkMode();
 	//fake mouse use to trigger onTileHovered()
 	ENGINE->fakeMouseMove();
+}
+
+void AdventureMapInterface::keyCanceled(EShortcut key)
+{
+	keyReleased(key);
+}
+
+void AdventureMapInterface::keyReleased(EShortcut key)
+{
+	heldScrollShortcuts.erase(key);
 }
 
 void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
@@ -310,7 +403,9 @@ void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 
 	widget->getInfoBar()->popAll();
 	mapAudio->onSelectionChanged(sel);
-	bool centerView = !settings["session"]["autoSkip"].Bool();
+
+	// while a replay follows another player, our own selection must not drag the camera along
+	bool centerView = !settings["session"]["autoSkip"].Bool() && !replayFollowedPlayer();
 
 	if (centerView)
 		centerOnObject(sel);
@@ -352,7 +447,7 @@ void AdventureMapInterface::onHeroOrderChanged()
 	widget->getHeroList()->updateWidget();
 }
 
-void AdventureMapInterface::onMapTilesChanged(boost::optional<FowTilesType> positions)
+void AdventureMapInterface::onMapTilesChanged(std::optional<FowTilesType> positions)
 {
 	if (positions)
 		widget->getMinimap()->updateTiles(*positions);
@@ -375,9 +470,25 @@ void AdventureMapInterface::onEnemyTurnStarted(PlayerColor playerID, bool isHuma
 		return;
 
 	mapAudio->onEnemyTurnStarted();
+	enemyTurnPlayerID = playerID;
 	widget->getMinimap()->setAIRadar(!isHuman);
 	widget->getInfoBar()->startEnemyTurn(playerID);
 	setState(isHuman ? EAdventureState::MAKING_TURN : EAdventureState::AI_PLAYER_TURN);
+
+	int totalOtherPlayers = static_cast<int>(GAME->interface()->cb->getStartInfo()->playerInfos.size()) - 1;
+	if (totalOtherPlayers > 1)
+	{
+		float progress = static_cast<float>(enemyTurnsCompletedThisRound) / totalOtherPlayers;
+		ENGINE->screenHandler().setTaskbarProgress(TaskbarProgress::NORMAL, progress);
+	}
+	else
+		ENGINE->screenHandler().setTaskbarProgress(TaskbarProgress::INDETERMINATE, 0.f);
+	enemyTurnsCompletedThisRound++;
+}
+
+EAdventureState AdventureMapInterface::getState() const
+{
+	return shortcuts->getState();
 }
 
 void AdventureMapInterface::setState(EAdventureState state)
@@ -414,8 +525,12 @@ void AdventureMapInterface::onPlayerTurnStarted(PlayerColor playerID)
 	setState(EAdventureState::MAKING_TURN);
 	if(playerID == GAME->interface()->playerID || settings["session"]["spectate"].Bool())
 	{
+		enemyTurnPlayerID = PlayerColor();
 		widget->getMinimap()->setAIRadar(false);
 		widget->getInfoBar()->showSelection();
+
+		enemyTurnsCompletedThisRound = 0;
+		ENGINE->screenHandler().setTaskbarProgress(TaskbarProgress::HIDDEN, 0.f);
 	}
 
 	widget->getHeroList()->updateWidget();
@@ -451,7 +566,7 @@ void AdventureMapInterface::onPlayerTurnStarted(PlayerColor playerID)
 		onSelectionChanged(GAME->interface()->localState->getCurrentArmy());
 
 	//show new day animation and sound on infobar, except for 1st day of the game
-	if (GAME->interface()->cb->getDate(Date::DAY) != 1)
+	if (GAME->interface()->cb->getCalendar().getCurrentDay() != 1)
 		widget->getInfoBar()->showDate();
 
 	onHeroChanged(nullptr);
@@ -502,10 +617,8 @@ const CGObjectInstance* AdventureMapInterface::getActiveObject(const int3 &mapPo
 {
 	std::vector < const CGObjectInstance * > bobjs = GAME->interface()->cb->getBlockingObjs(mapPos);  //blocking objects at tile
 
-	if (bobjs.empty())
-		return nullptr;
-
-	return *boost::range::max_element(bobjs, &CMap::compareObjectBlitOrder);
+	//FIXME: remove mh access
+	return MapObjectDrawOrder::findTopObject(*GAME->map().getMap(), bobjs, mapPos);
 }
 
 void AdventureMapInterface::onTileLeftClicked(const int3 &targetPosition)
@@ -521,6 +634,13 @@ void AdventureMapInterface::onTileLeftClicked(const int3 &targetPosition)
 
 		if(isValidAdventureSpellTarget(targetPosition))
 			performSpellcasting(targetPosition);
+		return;
+	}
+
+	if(getState() == EAdventureState::DISEMBARKING)
+	{
+		if(isValidDisembarkTarget(targetPosition))
+			performDisembark(targetPosition);
 		return;
 	}
 
@@ -540,8 +660,11 @@ void AdventureMapInterface::onTileLeftClicked(const int3 &targetPosition)
 	}
 	else if(const CGHeroInstance * currentHero = GAME->interface()->localState->getCurrentHero()) //hero is selected
 	{
-		const CGPathNode *pn = GAME->interface()->getPathsInfo(currentHero)->getPathInfo(targetPosition);
+		EPathfindingLayer destinationLayer = EPathfindingLayer::AUTO;
+		if (currentHero->inBoat() && currentHero->getBoat()->layer == EPathfindingLayer::AVIATE)
+			destinationLayer = EPathfindingLayer::AVIATE;
 
+		const CGPathNode *pn = GAME->interface()->getPathsInfo(currentHero)->getPathInfo(targetPosition, destinationLayer);
 		const auto shipyard = dynamic_cast<const IShipyard *>(topBlocking);
 
 		if(currentHero == topBlocking) //clicked selected hero
@@ -567,13 +690,14 @@ void AdventureMapInterface::onTileLeftClicked(const int3 &targetPosition)
 
 			if(!settings["adventure"]["showMovePath"].Bool())
 			{
-				GAME->interface()->localState->setPath(currentHero, destinationTile);
+				GAME->interface()->localState->setPath(currentHero, destinationTile, destinationLayer);
 				onHeroChanged(currentHero);				
 			}
 
 			if(GAME->interface()->localState->hasPath(currentHero) &&
-			   GAME->interface()->localState->getPath(currentHero).endPos() == destinationTile &&
-			   !ENGINE->isKeyboardShiftDown())//we'll be moving
+				GAME->interface()->localState->getPath(currentHero).endPos() == destinationTile &&
+					(destinationLayer == EPathfindingLayer::AUTO || GAME->interface()->localState->getPath(currentHero).endLayer() == destinationLayer) &&
+				!ENGINE->isKeyboardShiftDown())//we'll be moving
 			{
 				assert(!GAME->map().hasOngoingAnimations());
 				if(!GAME->map().hasOngoingAnimations() && GAME->interface()->localState->getPath(currentHero).nextNode().turns == 0)
@@ -589,7 +713,7 @@ void AdventureMapInterface::onTileLeftClicked(const int3 &targetPosition)
 				}
 				else //remove old path and find a new one if we clicked on accessible tile
 				{
-					GAME->interface()->localState->setPath(currentHero, destinationTile);
+					GAME->interface()->localState->setPath(currentHero, destinationTile, destinationLayer);
 					onHeroChanged(currentHero);
 				}
 			}
@@ -629,6 +753,24 @@ void AdventureMapInterface::onTileHovered(const int3 &targetPosition)
 		return;
 	}
 
+	if(getState() == EAdventureState::DISEMBARKING)
+	{
+		Cursor::Map cursorIndex = Cursor::Map::POINTER;
+		const CGHeroInstance * hero = GAME->interface()->localState->getCurrentHero();
+
+		if (hero && isValidDisembarkTarget(targetPosition))
+		{
+			std::array<Cursor::Map, 4> cursorDisembark = { Cursor::Map::T1_DISEMBARK,  Cursor::Map::T2_DISEMBARK,  Cursor::Map::T3_DISEMBARK,  Cursor::Map::T4_DISEMBARK,  };
+			const CGPathNode * pathNode = GAME->interface()->getPathsInfo(hero)->getPathInfo(targetPosition, EPathfindingLayer::LAND);
+			assert(pathNode);
+			int turns = pathNode->turns;
+			vstd::amin(turns, 3);
+			cursorIndex = cursorDisembark[turns];
+		}
+		ENGINE->cursor().set(cursorIndex);
+		return;
+	}
+
 	if(!isTargetPositionVisible)
 	{
 		ENGINE->cursor().set(Cursor::Map::POINTER);
@@ -640,7 +782,7 @@ void AdventureMapInterface::onTileHovered(const int3 &targetPosition)
 	if(objAtTile)
 	{
 		objRelations = GAME->interface()->cb->getPlayerRelations(GAME->interface()->playerID, objAtTile->tempOwner);
-		std::string text = GAME->interface()->localState->getCurrentHero() ? objAtTile->getHoverText(GAME->interface()->localState->getCurrentHero()) : objAtTile->getHoverText(GAME->interface()->playerID);
+		std::string text = (GAME->interface()->localState->getCurrentHero() ? objAtTile->getHoverText(GAME->interface()->localState->getCurrentHero()) : objAtTile->getHoverText(GAME->interface()->playerID)).toString(&GAME->translator());
 		boost::replace_all(text,"\n"," ");
 		if (ENGINE->isKeyboardCmdDown())
 			text.append(" (" + std::to_string(targetPosition.x) + ", " + std::to_string(targetPosition.y) + ", " + std::to_string(targetPosition.z) + ")");
@@ -677,8 +819,13 @@ void AdventureMapInterface::onTileHovered(const int3 &targetPosition)
 		std::array<Cursor::Map, 4> cursorExchange  = { Cursor::Map::T1_EXCHANGE,   Cursor::Map::T2_EXCHANGE,   Cursor::Map::T3_EXCHANGE,   Cursor::Map::T4_EXCHANGE,   };
 		std::array<Cursor::Map, 4> cursorVisit     = { Cursor::Map::T1_VISIT,      Cursor::Map::T2_VISIT,      Cursor::Map::T3_VISIT,      Cursor::Map::T4_VISIT,      };
 		std::array<Cursor::Map, 4> cursorSailVisit = { Cursor::Map::T1_SAIL_VISIT, Cursor::Map::T2_SAIL_VISIT, Cursor::Map::T3_SAIL_VISIT, Cursor::Map::T4_SAIL_VISIT, };
+		std::array<Cursor::Map, 4> cursorAviate    = { Cursor::Map::T1_AVIATE,     Cursor::Map::T2_AVIATE,     Cursor::Map::T3_AVIATE,     Cursor::Map::T4_AVIATE,     };
 
-		const CGPathNode * pathNode = GAME->interface()->getPathsInfo(hero)->getPathInfo(targetPosition);
+		EPathfindingLayer destinationLayer = EPathfindingLayer::AUTO;
+		if (hero->inBoat() && hero->getBoat()->layer == EPathfindingLayer::AVIATE)
+			destinationLayer = EPathfindingLayer::AVIATE;
+
+		const CGPathNode * pathNode = GAME->interface()->getPathsInfo(hero)->getPathInfo(targetPosition, destinationLayer);
 		assert(pathNode);
 
 		if((ENGINE->isKeyboardAltDown() || settings["gameTweaks"]["forceMovementInfo"].Bool()) && pathNode->reachable()) //overwrite status bar text with movement info
@@ -716,6 +863,8 @@ void AdventureMapInterface::onTileHovered(const int3 &targetPosition)
 		case EPathNodeAction::TELEPORT_NORMAL:
 			if(pathNode->layer == EPathfindingLayer::LAND)
 				ENGINE->cursor().set(cursorMove[turns]);
+			else if (pathNode->layer == EPathfindingLayer::AVIATE)
+				ENGINE->cursor().set(cursorAviate[turns]);
 			else
 				ENGINE->cursor().set(cursorSail[turns]);
 			break;
@@ -751,7 +900,11 @@ void AdventureMapInterface::onTileHovered(const int3 &targetPosition)
 			break;
 
 		case EPathNodeAction::EMBARK:
-			ENGINE->cursor().set(cursorSail[turns]);
+			{
+				const CGBoat * boat = dynamic_cast<const CGBoat*>(objAtTile);
+				assert(boat);
+				ENGINE->cursor().set(boat->layer == EPathfindingLayer::AVIATE ? cursorAviate[turns] : cursorSail[turns]);
+			}
 			break;
 
 		case EPathNodeAction::DISEMBARK:
@@ -767,7 +920,7 @@ void AdventureMapInterface::onTileHovered(const int3 &targetPosition)
 
 void AdventureMapInterface::showMoveDetailsInStatusbar(const CGHeroInstance & hero, const CGPathNode & pathNode)
 {
-	const int maxMovementPointsAtStartOfLastTurn = pathNode.turns > 0 ? hero.movementPointsLimit(pathNode.layer == EPathfindingLayer::LAND) : hero.movementPointsRemaining();
+	const int maxMovementPointsAtStartOfLastTurn = pathNode.turns > 0 ? hero.getTurnInfo(0)->getMaxMovePoints(pathNode.layer) : hero.movementPointsRemaining();
 	const int movementPointsLastTurnCost = maxMovementPointsAtStartOfLastTurn - pathNode.moveRemains;
 	const int remainingPointsAfterMove = pathNode.moveRemains;
 
@@ -777,20 +930,22 @@ void AdventureMapInterface::showMoveDetailsInStatusbar(const CGHeroInstance & he
 		auto turnInfo = hero.getTurnInfo(i);
 		if (pathNode.layer == EPathfindingLayer::SAIL)
 			totalMovementCost += turnInfo->getMovePointsLimitWater();
+		else if (pathNode.layer == EPathfindingLayer::AVIATE)
+			totalMovementCost += turnInfo->getMovePointsLimitAir();
 		else
 			totalMovementCost += turnInfo->getMovePointsLimitLand();
 	}
 
 	totalMovementCost -= pathNode.moveRemains;
 
-	std::string result = LIBRARY->generaltexth->translate("vcmi.adventureMap", pathNode.turns > 0 ? "moveCostDetails" : "moveCostDetailsNoTurns");
+	MetaString result;
+	result.appendTextID(TextIdentifier("vcmi.adventureMap", pathNode.turns > 0 ? "moveCostDetails" : "moveCostDetailsNoTurns").get());
+	result.replaceTokenNumber("%TURNS", pathNode.turns);
+	result.replaceTokenNumber("%POINTS", movementPointsLastTurnCost);
+	result.replaceTokenNumber("%REMAINING", remainingPointsAfterMove);
+	result.replaceTokenNumber("%TOTAL", totalMovementCost);
 
-	boost::replace_first(result, "%TURNS", std::to_string(pathNode.turns));
-	boost::replace_first(result, "%POINTS", std::to_string(movementPointsLastTurnCost));
-	boost::replace_first(result, "%REMAINING", std::to_string(remainingPointsAfterMove));
-	boost::replace_first(result, "%TOTAL", std::to_string(totalMovementCost));
-
-	ENGINE->statusbar()->write(result);
+	ENGINE->statusbar()->write(result.toString(&GAME->translator()));
 }
 
 void AdventureMapInterface::onTileRightClicked(const int3 &mapPos)
@@ -804,6 +959,12 @@ void AdventureMapInterface::onTileRightClicked(const int3 &mapPos)
 		return;
 	}
 
+	if(getState() == EAdventureState::DISEMBARKING)
+	{
+		exitDisembarkMode();
+		return;
+	}
+
 	if(!GAME->interface()->cb->isVisible(mapPos))
 	{
 		CRClickPopup::createAndPush(LIBRARY->generaltexth->allTexts[61]); //Uncharted Territory
@@ -814,7 +975,7 @@ void AdventureMapInterface::onTileRightClicked(const int3 &mapPos)
 	if(!obj)
 	{
 		// Bare or undiscovered terrain
-		const TerrainTile * tile = GAME->interface()->cb->getTile(mapPos);
+		const TerrainTile * tile = GAME->interface()->cb->tryGetTile(mapPos);
 		if(tile)
 		{
 			std::string hlp = GAME->map().getTerrainDescr(mapPos, true);
@@ -882,6 +1043,45 @@ void AdventureMapInterface::openWorldView(const std::vector<ObjectPosInfo>& obje
 	widget->getMapView()->onViewSpellActivated(11, objectPositions, showTerrain);
 }
 
+void AdventureMapInterface::enterDisembarkMode()
+{
+	setState(EAdventureState::DISEMBARKING);
+}
+
+void AdventureMapInterface::exitDisembarkMode()
+{
+	assert(getState() == EAdventureState::DISEMBARKING);
+	setState(EAdventureState::MAKING_TURN);
+}
+
+bool AdventureMapInterface::isValidDisembarkTarget(int3 targetPosition) const
+{
+	const CGHeroInstance * hero = GAME->interface()->localState->getCurrentHero();
+	if (!hero || !hero->inBoat())
+		return false;
+
+	const CGPathNode * node = GAME->interface()->getPathsInfo(hero)->getPathInfo(targetPosition);
+	
+	return node && node->layer == CGPathNode::ELayer::LAND && node->reachable() &&
+		(node->action == EPathNodeAction::DISEMBARK || node->action == EPathNodeAction::NORMAL) &&
+		(node->accessible == EPathAccessibility::ACCESSIBLE || node->accessible == EPathAccessibility::GUARDED);
+}
+
+void AdventureMapInterface::performDisembark(const int3 & destTarget)
+{
+	const CGHeroInstance * hero = GAME->interface()->localState->getCurrentHero();
+	exitDisembarkMode();
+	
+	// Set path to destination and move hero
+	GAME->interface()->localState->setPath(hero, destTarget, CGPathNode::ELayer::LAND);
+	if(GAME->interface()->localState->hasPath(hero))
+	{
+		const CGPath & path = GAME->interface()->localState->getPath(hero);
+		if(path.nextNode().turns == 0)
+			GAME->interface()->moveHero(hero, path);
+	}
+}
+
 void AdventureMapInterface::hotkeyNextTown()
 {
 	int selectedIndex = widget->getTownList()->getSelectedIndex();
@@ -901,9 +1101,15 @@ void AdventureMapInterface::hotkeyZoom(int delta, bool useDeadZone)
 	widget->getMapView()->onMapZoomLevelChanged(delta, useDeadZone);
 }
 
+void AdventureMapInterface::hotkeyScreenshotWholeMap()
+{
+	widget->getMapView()->exportScreenshot();
+}
+
 void AdventureMapInterface::onScreenResize()
 {
 	OBJECT_CONSTRUCTION;
+	auto mapView = widget->getMapView();
 
 	// remember our activation state and reactive after reconstruction
 	// since othervice activate() calls for created elements will bypass virtual dispatch
@@ -918,15 +1124,15 @@ void AdventureMapInterface::onScreenResize()
 	pos.w = ENGINE->screenDimensions().x;
 	pos.h = ENGINE->screenDimensions().y;
 
-	widget = std::make_shared<AdventureMapWidget>(shortcuts);
-	widget->getMapView()->onViewMapActivated();
+	widget = std::make_shared<AdventureMapWidget>(shortcuts, mapView);
 	widget->setPlayerColor(currentPlayerID);
 	widget->updateActiveState();
-	widget->getMinimap()->update();
-	widget->getInfoBar()->showSelection();
+	widget->getMinimap()->setAIRadar(getState() == EAdventureState::AI_PLAYER_TURN || getState() == EAdventureState::HOTSEAT_WAIT);
 
-	if (GAME->interface() && GAME->interface()->localState->getCurrentArmy())
-		widget->getMapView()->onCenteredObject(GAME->interface()->localState->getCurrentArmy());
+	if(enemyTurnPlayerID.isValidPlayer())
+		widget->getInfoBar()->startEnemyTurn(enemyTurnPlayerID);
+	else
+		widget->getInfoBar()->showSelection();
 
 	adjustActiveness();
 

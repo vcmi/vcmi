@@ -16,8 +16,6 @@
 #include "IHandlerBase.h"
 #include "filesystem/ResourcePath.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct DLL_LINKAGE RiverPaletteAnimation
 {
 	/// index of first color to cycle
@@ -26,7 +24,7 @@ struct DLL_LINKAGE RiverPaletteAnimation
 	int32_t length;
 };
 
-class DLL_LINKAGE RiverType : public EntityT<RiverId>
+class RiverType : public EntityT<RiverId>
 {
 	friend class RiverTypeHandler;
 	std::string identifier;
@@ -40,7 +38,6 @@ public:
 	std::string getModScope() const override;
 	void registerIcons(const IconRegistar & cb) const override {}
 	RiverId getId() const override { return id;}
-	void updateFrom(const JsonNode & data) {};
 
 	std::string getNameTextID() const override;
 	std::string getNameTranslated() const override;
@@ -54,24 +51,21 @@ public:
 	RiverType();
 };
 
-class DLL_LINKAGE RiverTypeService : public EntityServiceT<RiverId, RiverType>
+class RiverTypeService : public EntityServiceT<RiverId, RiverType>
 {
 public:
 };
 
-class DLL_LINKAGE RiverTypeHandler : public CHandlerBase<RiverId, RiverType, RiverType, RiverTypeService>
+class RiverTypeHandler : public CHandlerBase<RiverId, RiverType, RiverType, RiverTypeService>
 {
 public:
-	std::shared_ptr<RiverType> loadFromJson(
-		const std::string & scope,
+	std::shared_ptr<RiverType> loadFromJson(LibraryLoadContext & context, const std::string & scope,
 		const JsonNode & json,
 		const std::string & identifier,
 		size_t index) override;
 
-	RiverTypeHandler();
+	explicit RiverTypeHandler(LibraryLoadContext & context);
 
 	const std::vector<std::string> & getTypeNames() const override;
-	std::vector<JsonNode> loadLegacyData() override;
+	std::vector<JsonNode> loadLegacyData(LibraryLoadContext & context) override;
 };
-
-VCMI_LIB_NAMESPACE_END

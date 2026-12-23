@@ -12,8 +12,6 @@
 
 #include "../ISpellMechanics.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class IAdventureSpellEffect;
 
 class AdventureSpellMechanics final : public IAdventureSpellMechanics, boost::noncopyable
@@ -30,13 +28,17 @@ class AdventureSpellMechanics final : public IAdventureSpellMechanics, boost::no
 
 	const LevelOptions & getLevel(const spells::Caster * caster) const;
 	void giveBonuses(SpellCastEnvironment * env, const AdventureSpellCastParameters & parameters) const;
-	std::unique_ptr<IAdventureSpellEffect> createAdventureEffect(const CSpell * s, const JsonNode & node);
+	/// true if hero already has bonuses of this spell at the same or higher mastery
+	bool bonusesAlreadyActive(const spells::Caster * caster) const;
+	std::unique_ptr<IAdventureSpellEffect> createAdventureEffect(LibraryLoadContext & context, const CSpell * s, const JsonNode & node);
 
 public:
-	AdventureSpellMechanics(const CSpell * s);
+	AdventureSpellMechanics(LibraryLoadContext & context, const CSpell * s);
 	~AdventureSpellMechanics();
 
-	void performCast(SpellCastEnvironment * env, const AdventureSpellCastParameters & parameters) const;
+	void performCast(SpellCastEnvironment * env, const AdventureSpellCastParameters & parameters) const final;
+	int getCastsLimit(const spells::Caster * caster, const int3 & mapSize) const final;
+	int getCastsAlreadyPerformed(const spells::Caster * caster) const final;
 
 private:
 	bool canBeCast(spells::Problem & problem, const IGameInfoCallback * cb, const spells::Caster * caster) const final;
@@ -45,5 +47,3 @@ private:
 	const IAdventureSpellEffect * getEffect(const spells::Caster * caster) const final;
 	bool givesBonus(const spells::Caster * caster, BonusType which) const final;
 };
-
-VCMI_LIB_NAMESPACE_END

@@ -16,8 +16,6 @@
 #include "battle/BattleHexArray.h"
 #include "filesystem/ResourcePath.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class DLL_LINKAGE ObstacleInfo : public EntityT<Obstacle>
 {
 public:
@@ -59,7 +57,7 @@ public:
 	bool isAppropriate(const TerrainId terrainType, const BattleField & specialBattlefield) const;
 };
 
-class DLL_LINKAGE ObstacleService : public EntityServiceT<Obstacle, ObstacleInfo>
+class ObstacleService : public EntityServiceT<Obstacle, ObstacleInfo>
 {
 public:
 };
@@ -67,13 +65,11 @@ public:
 class ObstacleHandler: public CHandlerBase<Obstacle, ObstacleInfo, ObstacleInfo, ObstacleService>
 {
 public:
-	std::shared_ptr<ObstacleInfo> loadFromJson(const std::string & scope,
+	std::shared_ptr<ObstacleInfo> loadFromJson(LibraryLoadContext & context, const std::string & scope,
 										const JsonNode & json,
 										const std::string & identifier,
 										size_t index) override;
 	
 	const std::vector<std::string> & getTypeNames() const override;
-	std::vector<JsonNode> loadLegacyData() override;
+	std::vector<JsonNode> loadLegacyData(LibraryLoadContext & context) override;
 };
-
-VCMI_LIB_NAMESPACE_END

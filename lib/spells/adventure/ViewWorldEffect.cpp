@@ -12,18 +12,15 @@
 
 #include "ViewWorldEffect.h"
 
-#include "../CSpellHandler.h"
 
 #include "../../CPlayerState.h"
 #include "../../callback/IGameInfoCallback.h"
 #include "../../mapObjects/CGHeroInstance.h"
 #include "../../mapping/CMap.h"
-#include "../../modding/IdentifierStorage.h"
+#include "../../modding/LibraryLoadContext.h"
 #include "../../networkPacks/PacksForClient.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-ViewWorldEffect::ViewWorldEffect(const CSpell * s, const JsonNode & config)
+ViewWorldEffect::ViewWorldEffect(LibraryLoadContext & context, const CSpell * s, const JsonNode & config)
 {
 	showTerrain = config["showTerrain"].Bool();
 
@@ -31,7 +28,7 @@ ViewWorldEffect::ViewWorldEffect(const CSpell * s, const JsonNode & config)
 	{
 		if(objectNode.second.Bool())
 		{
-			LIBRARY->identifiers()->requestIdentifier(objectNode.second.getModScope(), "object", objectNode.first, [this](si32 index)
+			context.resolver.requestIdentifier(objectNode.second.getModScope(), "object", objectNode.first, [this](si32 index)
 			{
 				filteredObjects.push_back(MapObjectID(index));
 			});
@@ -64,5 +61,3 @@ ESpellCastResult ViewWorldEffect::applyAdventureEffects(SpellCastEnvironment * e
 
 	return ESpellCastResult::OK;
 }
-
-VCMI_LIB_NAMESPACE_END

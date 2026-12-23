@@ -9,14 +9,13 @@
  */
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 enum class EAlignment : int8_t
 {
 	ANY = -1,
 	GOOD = 0,
 	EVIL,
-	NEUTRAL
+	NEUTRAL,
+	NONE /// faction that belongs to no alignment at all and never mixes with the others, e.g. neutral creatures
 };
 
 namespace BuildingSubID
@@ -29,7 +28,6 @@ namespace BuildingSubID
 		MYSTIC_POND,
 		LIBRARY,
 		PORTAL_OF_SUMMONING,
-		ESCAPE_TUNNEL,
 		TREASURY,
 		BANK,
 		AURORA_BOREALIS
@@ -117,46 +115,16 @@ enum class ETeleportChannelType : int8_t
 
 namespace MasteryLevel
 {
-	enum Type
+	enum Type : int8_t
 	{
 		NONE,
 		BASIC,
 		ADVANCED,
 		EXPERT,
-		LEVELS_SIZE
+		LEVELS_SIZE,
+		ANY //used on rhs in equality operator of SpellWithMastery to make it ignore mastery
 	};
 }
-
-enum class Date : int8_t
-{
-	DAY = 0,
-	DAY_OF_WEEK = 1,
-	WEEK = 2,
-	MONTH = 3,
-	DAY_OF_MONTH
-};
-
-enum class EActionType : int8_t
-{
-	NO_ACTION,
-
-	END_TACTIC_PHASE,
-	RETREAT,
-	SURRENDER,
-
-	HERO_SPELL,
-
-	WALK,
-	WAIT,
-	DEFEND,
-	WALK_AND_ATTACK,
-	SHOOT,
-	CATAPULT,
-	MONSTER_SPELL,
-	BAD_MORALE,
-	STACK_HEAL,
-	WALK_AND_CAST,
-};
 
 enum class EDiggingStatus : int8_t
 {
@@ -181,26 +149,6 @@ enum class PlayerRelations : int8_t
 	ENEMIES,
 	ALLIES,
 	SAME_PLAYER
-};
-
-enum class EMetaclass : int8_t
-{
-	INVALID = 0,
-	ARTIFACT,
-	CREATURE,
-	FACTION,
-	EXPERIENCE,
-	HERO,
-	HEROCLASS,
-	LUCK,
-	MANA,
-	MORALE,
-	MOVEMENT,
-	OBJECT,
-	PRIMARY_SKILL,
-	SECONDARY_SKILL,
-	SPELL,
-	RESOURCE
 };
 
 enum class EHealLevel: int8_t
@@ -241,7 +189,7 @@ enum class EMovementMode : int8_t
 	DIMENSION_DOOR,
 	MONOLITH,
 	CASTLE_GATE,
-	TOWN_PORTAL,
+	TOWN_PORTAL
 };
 
 enum class EMapLevel : int8_t
@@ -269,13 +217,23 @@ enum class ColorScheme : int8_t
 	H2_SCHEME
 };
 
+/// How much of the game an AI playing for a human player lets him watch, see the gosolo cheat
+enum class EAiSoloMode : int8_t
+{
+	NONE,         // no AI is playing for the player
+	ASK_EACH_TURN, // asks after every turn whether the AI shall keep playing, carries on if unanswered
+	CONTINUOUS,   // plays on without asking
+	SKIP_BATTLES, // as CONTINUOUS, but combats are not shown
+	HIDDEN        // plays on, without any interface at all
+};
+
 enum class ChangeValueMode : int8_t
 {
 	RELATIVE,
 	ABSOLUTE
 };
 
-enum class CombatEventType : int8_t
+enum class BattleEventType : int8_t
 {
 	INVALID = 0,
 	BEFORE_ATTACK = 1,
@@ -287,6 +245,10 @@ enum class CombatEventType : int8_t
 	BEFORE_MOVE = 7,
 	AFTER_MOVE = 8,
 	UNIT_SPELLCAST = 9,
+	BATTLE_START = 10,
+	ROUND_START = 11,
+	BATTLE_SETUP = 12,
+	SPELL_HIT = 13,
+	ACTION_FINISHED = 14,
+	UNIT_DEATH = 15,
 };
-
-VCMI_LIB_NAMESPACE_END

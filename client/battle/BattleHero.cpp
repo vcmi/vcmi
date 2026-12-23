@@ -19,9 +19,9 @@
 #include "../GameEngine.h"
 #include "../gui/CursorHandler.h"
 #include "../gui/WindowHandler.h"
-#include "../render/CAnimation.h"
-#include "../render/Canvas.h"
-#include "../render/IRenderHandler.h"
+#include "render/CAnimation.h"
+#include "render/Canvas.h"
+#include "render/IRenderHandler.h"
 #include "../windows/CSpellWindow.h"
 
 #include "../../lib/CConfigHandler.h"
@@ -118,6 +118,9 @@ void BattleHero::heroLeftClicked()
 		return;
 
 	if(!hero || !owner.makingTurn())
+		return;
+
+	if(owner.getBattle()->battleGetMySide() != (defender ? BattleSide::DEFENDER : BattleSide::ATTACKER))
 		return;
 
 	if(owner.getBattle()->battleCanCastSpell(hero, spells::Mode::HERO) == ESpellCastProblem::OK) //check conditions

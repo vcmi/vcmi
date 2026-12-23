@@ -10,15 +10,26 @@
 
 #include "../StdInc.h"
 
+#include "../../../lib/CSkillHandler.h"
 #include "../../../lib/IGameSettings.h"
 #include "../../../lib/mapObjects/MapObjects.h"
 #include "../../../lib/spells/ISpellMechanics.h"
 #include "../../../lib/spells/adventure/TownPortalEffect.h"
+#include "../../../lib/spells/CSpell.h"
 #include "../Engine/Nullkiller.h"
 #include "mapping/CMapHeader.h"
 
 namespace NK2AI
 {
+
+float evaluateMainHeroRoleScore(float heroProfileScore, uint64_t heroTotalStrength, uint64_t strongestHeroTotalStrength)
+{
+	if(strongestHeroTotalStrength == 0)
+		return heroProfileScore;
+
+	const float armyShare = heroTotalStrength / static_cast<float>(strongestHeroTotalStrength);
+	return heroProfileScore + 50.0f * armyShare;
+}
 
 const SecondarySkillEvaluator HeroManager::mainSkillsEvaluator = SecondarySkillEvaluator(
 	{
@@ -46,7 +57,8 @@ const SecondarySkillEvaluator HeroManager::mainSkillsEvaluator = SecondarySkillE
 			}),
 		std::make_shared<ExistingSkillRule>(),
 		std::make_shared<WisdomRule>(),
-		std::make_shared<AtLeastOneMagicRule>()
+		std::make_shared<AtLeastOneMagicRule>(),
+		std::make_shared<LevelUpGrantingSkillRule>()
 	});
 
 const SecondarySkillEvaluator HeroManager::scoutSkillsEvaluator = SecondarySkillEvaluator(
@@ -59,7 +71,8 @@ const SecondarySkillEvaluator HeroManager::scoutSkillsEvaluator = SecondarySkill
 				{SecondarySkill::PATHFINDING, 1},
 				{SecondarySkill::SCHOLAR, 1}
 			}),
-		std::make_shared<ExistingSkillRule>()
+		std::make_shared<ExistingSkillRule>(),
+		std::make_shared<LevelUpGrantingSkillRule>()
 	});
 
 float HeroManager::evaluateSecSkill(SecondarySkill skill, const CGHeroInstance * hero) const
@@ -75,18 +88,21 @@ float HeroManager::evaluateSecSkill(SecondarySkill skill, const CGHeroInstance *
 float HeroManager::evaluateSpeciality(const CGHeroInstance * hero) const
 {
 	auto heroSpecial = Selector::source(BonusSource::HERO_SPECIAL, BonusSourceID(hero->getHeroTypeID()));
-	auto secondarySkillBonus = Selector::targetSourceType()(BonusSource::SECONDARY_SKILL);
+	auto secondarySkillBonus = Selector::targetSource(BonusSource::SECONDARY_SKILL);
 	auto specialSecondarySkillBonuses = hero->getBonuses(heroSpecial.And(secondarySkillBonus), "HeroManager::evaluateSpeciality");
 	auto secondarySkillBonuses = hero->getBonusesFrom(BonusSource::SECONDARY_SKILL);
 	float specialityScore = 0.0f;
 
 	for(auto bonus : *secondarySkillBonuses)
 	{
-		auto hasBonus = !!specialSecondarySkillBonuses->getFirst(Selector::typeSubtype(bonus->type, bonus->subtype));
+		SecondarySkill bonusSkill = bonus->sid.as<SecondarySkill>();
+
+		auto hasBonus = !!specialSecondarySkillBonuses->getFirst(
+			Selector::typeSubtype(bonus->type, bonus->subtype)
+			.And(Selector::targetSource(BonusSource::SECONDARY_SKILL, BonusSourceID(bonusSkill))));
 
 		if(hasBonus)
 		{
-			SecondarySkill bonusSkill = bonus->sid.as<SecondarySkill>();
 			float bonusScore = mainSkillsEvaluator.evaluateSecSkill(hero, bonusSkill);
 
 			if(bonusScore > 0)
@@ -109,13 +125,17 @@ void HeroManager::update()
 {
 	logAi->trace("Start analysing our heroes");
 
-	std::map<const CGHeroInstance *, float> scores;
+	HeroMap<float> scores;
 	auto myHeroes = cc->getHeroesInfo();
+	uint64_t strongestHeroTotalStrength = 0;
+
+	for(auto & hero : myHeroes)
+		vstd::amax(strongestHeroTotalStrength, hero->estimateHeroCombatValue());
 
 	for(auto & hero : myHeroes)
 	{
-		scores[hero] = evaluateFightingStrength(hero);
-		knownFightingStrength[hero->id] = hero->getHeroStrength();
+		scores[hero] = evaluateMainHeroRoleScore(evaluateFightingStrength(hero), hero->estimateHeroCombatValue(), strongestHeroTotalStrength);
+		knownFightingStrength[hero->id] = normalizeHeroStrength(hero->getHeroStrength());
 	}
 
 	auto scoreSort = [&](const CGHeroInstance * h1, const CGHeroInstance * h2) -> bool
@@ -123,7 +143,7 @@ void HeroManager::update()
 		return scores.at(h1) > scores.at(h2);
 	};
 
-	const int biggerMapFactor = cc->getDate(Date::DAY) > 21 ? cc->getMapSize().x / CMapHeader::MAP_SIZE_LARGE : 0;
+	const int biggerMapFactor = cc->getCalendar().getCurrentDay() > 21 ? cc->getMapSize().x / CMapHeader::MAP_SIZE_LARGE : 0;
 	// One per town + static bonus on bigger maps after some weeks
 	int globalMainCount = std::max(static_cast<int>(cc->getTownsInfo().size()) + biggerMapFactor, 1);
 	// If 1 town but big map, limit a bit to don't spread the army too much
@@ -217,7 +237,7 @@ float HeroManager::getFightingStrengthCached(const CGHeroInstance * hero) const
 	auto cached = knownFightingStrength.find(hero->id);
 
 	//FIXME: fallback to hero->getFightingStrength() is VERY slow on higher difficulties (no object graph? map reveal?)
-	return cached != knownFightingStrength.end() ? cached->second : hero->getHeroStrength();
+	return normalizeHeroStrength(cached != knownFightingStrength.end() ? cached->second : hero->getHeroStrength());
 }
 
 float HeroManager::getMagicStrength(const CGHeroInstance * hero) const
@@ -305,7 +325,7 @@ const CGHeroInstance * HeroManager::findWeakHeroToDismiss(uint64_t armyLimit, co
 	for(auto existingHero : myHeroes)
 	{
 		if(aiNk->getHeroLockedReason(existingHero) == HeroLockedReason::DEFENCE
-			|| existingHero->getArmyStrength() >armyLimit
+			|| existingHero->estimateCombatValue() >armyLimit
 			|| getHeroRoleOrDefaultInefficient(existingHero) == HeroRole::MAIN
 			|| existingHero->movementPointsRemaining()
 			|| (townToSpare != nullptr && existingHero->getVisitedTown() == townToSpare)
@@ -383,6 +403,12 @@ void AtLeastOneMagicRule::evaluateScore(const CGHeroInstance * hero, SecondarySk
 	});
 
 	if(!heroHasAnyMagic)
+		score += 1;
+}
+
+void LevelUpGrantingSkillRule::evaluateScore(const CGHeroInstance * hero, SecondarySkill skill, float & score) const
+{
+	if(skill.hasValue() && skill.toSkill()->grantsLevelUp())
 		score += 1;
 }
 

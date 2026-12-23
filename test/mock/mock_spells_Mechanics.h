@@ -37,6 +37,7 @@ public:
 	MOCK_CONST_METHOD1(isReceptive, bool(const battle::Unit * ));
 	MOCK_CONST_METHOD1(wouldResist, bool(const battle::Unit * ));
 	MOCK_CONST_METHOD0(getTargetTypes, std::vector<AimType>());
+	MOCK_CONST_METHOD2(describeTargetStep, TargetStepDescription(const Target &, const BattleHex &));
 	MOCK_CONST_METHOD4(getPossibleDestinations, std::vector<Destination>(size_t, AimType, const Target &, bool));
 
 	MOCK_CONST_METHOD0(getSpell, const Spell *());
@@ -48,6 +49,9 @@ public:
 	MOCK_CONST_METHOD0(getEffectValue, IBattleCast::Value64());
 
 	MOCK_CONST_METHOD0(getCasterColor, PlayerColor());
+	MOCK_CONST_METHOD0(getHeroCaster, const CGHeroInstance*());
+	MOCK_CONST_METHOD0(getUnitCaster, const battle::Unit*());
+	MOCK_CONST_METHOD0(getCasterNameTextID, std::string());
 
 	MOCK_CONST_METHOD0(getSpellIndex, int32_t());
 	MOCK_CONST_METHOD0(getSpellId, SpellID());
@@ -70,16 +74,15 @@ public:
 	MOCK_CONST_METHOD1(canonicalizeTarget, Target(const Target &));
 
 	MOCK_CONST_METHOD1(ownerMatches, bool(const battle::Unit *));
-	MOCK_CONST_METHOD2(ownerMatches, bool(const battle::Unit *, const boost::logic::tribool));
+	MOCK_CONST_METHOD2(ownerMatches, bool(const battle::Unit *, bool));
 
 	MOCK_CONST_METHOD0(creatures, const CreatureService *());
-#if SCRIPTING_ENABLED
 	MOCK_CONST_METHOD0(scripts, const scripting::Service *());
-#endif
 	MOCK_CONST_METHOD0(spells, const Service *());
 
 	MOCK_CONST_METHOD0(game, const IGameInfoCallback * ());
 	MOCK_CONST_METHOD0(battle, const CBattleInfoCallback * ());
+	MOCK_CONST_METHOD0(getBattleID, BattleID ());
 };
 
 }

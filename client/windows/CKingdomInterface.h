@@ -13,9 +13,7 @@
 
 #include "../../lib/mapObjectConstructors/CommonConstructors.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
 class CGObjectInstance;
-VCMI_LIB_NAMESPACE_END
 
 class CButton;
 class CAnimImage;
@@ -244,7 +242,7 @@ private:
 
 	void activateTab(size_t which);
 
-	std::shared_ptr<MineInstanceConstructor> getMineHandler(const GameResID & res);
+	const MineInstanceConstructor * getMineHandler(const GameResID & res);
 
 	//Internal functions used during construction
 	void generateButtons();

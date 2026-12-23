@@ -12,28 +12,25 @@
 
 #include "Entity.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class BonusList;
 class PrimarySkill;
 
 class DLL_LINKAGE AFactionMember: public IConstBonusProvider, public INativeTerrainProvider
 {
 public:
-	/**
-	 Returns native terrain considering some terrain bonuses.
-	*/
-	virtual TerrainId getNativeTerrain() const;
+	bool isNativeTerrain(TerrainId terrain) const override;
 	/**
 	 Returns magic resistance considering some bonuses.
 	*/
 	virtual int32_t magicResistance() const;
 	/**
 	 Returns minimal damage of creature or (when implemented) hero.
+	 Never negative, even if penalties such as stacked percentage reductions push the bonus total lower.
 	*/
 	virtual int getMinDamage(bool ranged) const;
 	/**
 	 Returns maximal damage of creature or (when implemented) hero.
+	 Never negative, even if penalties such as stacked percentage reductions push the bonus total lower.
 	*/
 	virtual int getMaxDamage(bool ranged) const;
 	/**
@@ -64,5 +61,3 @@ public:
 
 	bool unaffectedByMorale() const;
 };
-
-VCMI_LIB_NAMESPACE_END

@@ -14,25 +14,18 @@
 #include <cctype>
 
 #include "GameLibrary.h"
-#include "bonuses/Updaters.h"
 #include "constants/StringConstants.h"
 #include "entities/hero/CHeroClassHandler.h"
 #include "filesystem/Filesystem.h"
-#include "modding/IdentifierStorage.h"
+#include "modding/LibraryLoadContext.h"
 #include "texts/CGeneralTextHandler.h"
 #include "texts/CLegacyConfigParser.h"
 #include "json/JsonBonus.h"
 #include "json/JsonUtils.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-CSkill::CSkill(const SecondarySkill & id, std::string identifier, bool obligatoryMajor, bool obligatoryMinor):
+CSkill::CSkill(const SecondarySkill & id, std::string identifier):
 	id(id),
-	identifier(std::move(identifier)),
-	obligatoryMajor(obligatoryMajor),
-	obligatoryMinor(obligatoryMinor),
-	special(false),
-	onlyOnWaterMap(false)
+	identifier(std::move(identifier))
 {
 	gainChance[0] = gainChance[1] = 0; //affects CHeroClassHandler::afterLoadFinalization()
 	levels.resize(NSecondarySkill::levels.size() - 1);
@@ -142,6 +135,36 @@ DLL_LINKAGE std::ostream & operator<<(std::ostream & out, const CSkill & skill)
 	return out << "]";
 }
 
+bool CSkill::isWisdom() const
+{
+	return hasTag("wisdom");
+}
+
+bool CSkill::isSpellSchool() const
+{
+	return hasTag("spellSchool");
+}
+
+bool CSkill::isSpecial() const
+{
+	return hasTag("special");
+}
+
+bool CSkill::isOnlyOnWaterMap() const
+{
+	return hasTag("onlyOnWaterMap");
+}
+
+bool CSkill::grantsLevelUp() const
+{
+	return hasTag("grantsLevelUp");
+}
+
+bool CSkill::hasTag(const std::string & tag) const
+{
+	return vstd::contains(tags, tag);
+}
+
 std::string CSkill::toString() const
 {
 	std::ostringstream ss;
@@ -149,20 +172,10 @@ std::string CSkill::toString() const
 	return ss.str();
 }
 
-void CSkill::updateFrom(const JsonNode & data)
-{
-
-}
-
-void CSkill::serializeJson(JsonSerializeFormat & handler)
-{
-
-}
-
 ///CSkillHandler
-std::vector<JsonNode> CSkillHandler::loadLegacyData()
+std::vector<JsonNode> CSkillHandler::loadLegacyData(LibraryLoadContext & context)
 {
-	CLegacyConfigParser parser(TextPath::builtin("DATA/SSTRAITS.TXT"));
+	CLegacyConfigParser parser(TextPath::builtin("DATA/SSTRAITS.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
 
 	//skip header
 	parser.endLine();
@@ -206,22 +219,31 @@ const std::vector<std::string> & CSkillHandler::getTypeNames() const
 	return typeNames;
 }
 
-std::shared_ptr<CSkill> CSkillHandler::loadFromJson(const std::string & scope, const JsonNode & json, const std::string & identifier, size_t index)
+std::shared_ptr<CSkill> CSkillHandler::loadFromJson(LibraryLoadContext & context, const std::string & scope, const JsonNode & json, const std::string & identifier, size_t index)
 {
 	assert(identifier.find(':') == std::string::npos);
 	assert(!scope.empty());
-	bool major;
-	bool minor;
-
-	major = json["obligatoryMajor"].Bool();
-	minor = json["obligatoryMinor"].Bool();
-	auto skill = std::make_shared<CSkill>(SecondarySkill(index), identifier, major, minor);
+	auto skill = std::make_shared<CSkill>(SecondarySkill(index), identifier);
 	skill->modScope = scope;
 
-	skill->onlyOnWaterMap = json["onlyOnWaterMap"].Bool();
-	skill->special = json["special"].Bool();
+	for (const auto & tag : json["tags"].Struct())
+		if (tag.second.Bool())
+			skill->tags.push_back(tag.first);
 
-	LIBRARY->generaltexth->registerString(scope, skill->getNameTextID(), json["name"]);
+	if (json["onlyOnWaterMap"].Bool() && !vstd::contains(skill->tags, "onlyOnWaterMap"))
+		skill->tags.emplace_back("onlyOnWaterMap");
+
+	if (json["special"].Bool() && !vstd::contains(skill->tags, "special"))
+		skill->tags.emplace_back("special");
+
+	if (json["obligatoryMajor"].Bool() && !vstd::contains(skill->tags, "wisdom"))
+		skill->tags.emplace_back("wisdom");
+
+	if (json["obligatoryMinor"].Bool() && !vstd::contains(skill->tags, "spellSchool"))
+		skill->tags.emplace_back("spellSchool");
+
+	context.lib.generaltexth->registerString(scope, skill->getNameTextID(), json["name"]);
+	skill->offerCooldown = static_cast<int>(json["offerCooldown"].Integer());
 
 	for(auto skillPair : json["gainChance"].Struct())
 	{
@@ -239,9 +261,9 @@ std::shared_ptr<CSkill> CSkillHandler::loadFromJson(const std::string & scope, c
 			continue;
 		}
 
-		LIBRARY->identifiers()->requestIdentifierIfFound(skillPair.second.getModScope(), "heroClass", skillPair.first, [skill, probability](si32 classID)
+		context.resolver.requestIdentifierIfFound(skillPair.second.getModScope(), "heroClass", skillPair.first, [&context, skill, probability](si32 classID)
 		{
-			LIBRARY->heroclassesh->objects[classID]->secSkillProbability[skill->id] = probability;
+			context.lib.heroclassesh->getObjectForLoading(HeroClassID(classID))->secSkillProbability[skill->id] = probability;
 		});
 	}
 
@@ -260,16 +282,16 @@ std::shared_ptr<CSkill> CSkillHandler::loadFromJson(const std::string & scope, c
 	}
 	for(int level = 1; level < NSecondarySkill::levels.size(); level++)
 	{
-		const std::string & levelName = NSecondarySkill::levels[level]; // basic, advanced, expert
+		const char * levelName = NSecondarySkill::levels[level]; // basic, advanced, expert
 		const JsonNode & levelNode = json[levelName];
 		// parse bonus effects
 		for(const auto & b : levelNode["effects"].Struct())
 		{
-			auto bonus = JsonUtils::parseBonus(b.second);
+			auto bonus = JsonUtils::parseBonus(b.second, context);
 			skill->addNewBonus(bonus, level);
 		}
 		CSkill::LevelInfo & skillAtLevel = skill->at(level);
-		LIBRARY->generaltexth->registerString(scope, skill->getDescriptionTextID(level), levelNode["description"]);
+		context.lib.generaltexth->registerString(scope, skill->getDescriptionTextID(level), levelNode["description"]);
 		skillAtLevel.iconSmall = levelNode["images"]["small"].String();
 		skillAtLevel.iconMedium = levelNode["images"]["medium"].String();
 		skillAtLevel.iconLarge = levelNode["images"]["large"].String();
@@ -284,17 +306,7 @@ std::shared_ptr<CSkill> CSkillHandler::loadFromJson(const std::string & scope, c
 		const auto & bonusNode = json["basic"]["effects"][b.String()];
 
 		if (bonusNode.isStruct())
-		{
-			auto bonus = JsonUtils::parseBonus(bonusNode);
-			bonus->val = 0; // set by HeroHandler on specialty load
-			if (bonus->propagator != nullptr)
-				bonus->addPropagationUpdater(std::make_shared<TimesHeroLevelUpdater>());
-			else
-				bonus->addUpdater(std::make_shared<TimesHeroLevelUpdater>());
-			bonus->valType = BonusValueType::PERCENT_TO_TARGET_TYPE;
-			bonus->targetSourceType = BonusSource::SECONDARY_SKILL;
-			skill->specialtyTargetBonuses.push_back(bonus);
-		}
+			skill->specialtyTargetBonuses.push_back(bonusNode);
 		else
 			logMod->warn("Failed to load speciality bonus '%s' for skill '%s'", b.String(), identifier);
 	}
@@ -303,7 +315,7 @@ std::shared_ptr<CSkill> CSkillHandler::loadFromJson(const std::string & scope, c
 	return skill;
 }
 
-void CSkillHandler::afterLoadFinalization()
+void CSkillHandler::afterLoadFinalization(LibraryLoadContext & context)
 {
 }
 
@@ -328,10 +340,8 @@ std::set<SecondarySkill> CSkillHandler::getDefaultAllowed() const
 	std::set<SecondarySkill> result;
 
 	for (auto const & skill : objects)
-		if (!skill->special)
+		if (!skill->isSpecial())
 			result.insert(skill->getId());
 
 	return result;
 }
-
-VCMI_LIB_NAMESPACE_END

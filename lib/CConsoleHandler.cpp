@@ -12,7 +12,8 @@
 #include "CConfigHandler.h"
 
 #include "CThreadHelper.h"
-
+#include "VCMIDirs.h"
+#include "texts/TextOperations.h"
 #include <boost/stacktrace.hpp>
 
 #if defined(NDEBUG) && !defined(VCMI_ANDROID)
@@ -50,27 +51,23 @@ constexpr int32_t CONSOLE_GRAY = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_
 constexpr int32_t CONSOLE_TEAL = FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY;
 #endif
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 #ifdef CREATE_MEMORY_DUMP
 
 static void createMemoryDump(MINIDUMP_EXCEPTION_INFORMATION * meinfo)
 {
 	//create file where dump will be placed
-	char *mname = nullptr;
-	char buffer[MAX_PATH + 1];
-	HMODULE hModule = nullptr;
-	GetModuleFileNameA(hModule, buffer, MAX_PATH);
-	mname = strrchr(buffer, '\\');
-	if (mname != nullptr)
-		mname++;
-	else
-		mname = buffer;
-
-	strcat(mname, "_crashinfo.dmp");
-	HANDLE dfile = CreateFileA(mname, GENERIC_READ|GENERIC_WRITE, FILE_SHARE_WRITE|FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
-	logGlobal->error("Crash info will be put in %s", mname);
-
+	std::array<wchar_t, MAX_PATH + 1> executablePath{};
+	GetModuleFileNameW(nullptr, executablePath.data(), MAX_PATH);
+	const auto dumpName = boost::filesystem::path(executablePath.data()).filename().wstring() + L"_crashinfo.dmp";
+	const auto dumpPath = VCMIDirs::get().userLogsPath() / dumpName;
+	HANDLE dfile = CreateFileW(dumpPath.c_str(), GENERIC_READ|GENERIC_WRITE, FILE_SHARE_WRITE|FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
+	if(dfile == INVALID_HANDLE_VALUE)
+	{
+		logGlobal->error("Failed to create crash dump file %s", TextOperations::filesystemPathToUtf8(dumpPath));
+		return;
+	}
+	logGlobal->error("Crash info will be put in %s", TextOperations::filesystemPathToUtf8(dumpPath));
+	
 	auto dumpType = MiniDumpWithDataSegs;
 
 	if(settings["general"]["extraDump"].Bool())
@@ -84,6 +81,7 @@ static void createMemoryDump(MINIDUMP_EXCEPTION_INFORMATION * meinfo)
 	}
 
 	MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), dfile, dumpType, meinfo, nullptr, nullptr);
+	CloseHandle(dfile);
 	MessageBoxA(0, "VCMI has crashed. We are sorry. File with information about encountered problem has been created.", "VCMI Crashhandler", MB_OK | MB_ICONERROR);
 }
 
@@ -277,6 +275,9 @@ CConsoleHandler::CConsoleHandler(const std::function<void(const std::string &, b
 	handleOut = GetStdHandle(STD_OUTPUT_HANDLE);
 	handleErr = GetStdHandle(STD_ERROR_HANDLE);
 
+	// all strings in vcmi are in UTF-8, while console uses system codepage by default
+	SetConsoleOutputCP(CP_UTF8);
+
 	CONSOLE_SCREEN_BUFFER_INFO csbi;
 	GetConsoleScreenBufferInfo(handleOut,&csbi);
 	defColor = csbi.wAttributes;
@@ -320,5 +321,3 @@ void CConsoleHandler::start()
 {
 	thread = std::thread(std::bind(&CConsoleHandler::run, this));
 }
-
-VCMI_LIB_NAMESPACE_END

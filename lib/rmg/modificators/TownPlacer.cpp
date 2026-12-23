@@ -12,13 +12,12 @@
 #include "TownPlacer.h"
 #include "../CMapGenerator.h"
 #include "../RmgMap.h"
-#include "../../entities/faction/CTownHandler.h"
 #include "../../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../mapObjects/CGTownInstance.h"
 #include "../../mapping/CMap.h"
 #include "../../mapping/CMapEditManager.h"
-#include "../../spells/CSpellHandler.h" //for choosing random spells
+#include "../../spells/CSpellHandler.h"
 #include "../RmgPath.h"
 #include "../RmgObject.h"
 #include "ObjectManager.h"
@@ -31,14 +30,12 @@
 
 #include <vstd/RNG.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 void TownPlacer::process()
 {
 	auto * manager = zone.getModificator<ObjectManager>();
 	if(!manager)
 	{
-		logGlobal->error("ObjectManager doesn't exist for zone %d, skip modificator %s", zone.getId(), getName());
+		logRmg->error("ObjectManager doesn't exist for zone %d, skip modificator %s", zone.getId(), getName());
 		return;
 	}
 	
@@ -47,28 +44,6 @@ void TownPlacer::process()
 
 void TownPlacer::init()
 {
-	for(auto & townHint : zone.getTownHints())
-	{
-		logGlobal->info("Town hint of zone %d: %d", zone.getId(), townHint.likeZone);
-		if(townHint.likeZone != rmg::ZoneOptions::NO_ZONE)
-		{
-			logGlobal->info("Dependency on town type of zone %d", townHint.likeZone);
-			dependency(map.getZones().at(townHint.likeZone)->getModificator<TownPlacer>());
-		}
-		else if(!townHint.notLikeZone.empty())
-		{
-			for(auto zoneId : townHint.notLikeZone)
-			{
-				logGlobal->info("Dependency on town unlike type of zone %d", zoneId);
-				dependency(map.getZones().at(zoneId)->getModificator<TownPlacer>());
-			}
-		}
-		else if(townHint.relatedToZoneTerrain != rmg::ZoneOptions::NO_ZONE)
-		{
-			logGlobal->info("Dependency on town related to zone terrain of zone %d", townHint.relatedToZoneTerrain);
-			dependency(map.getZones().at(townHint.relatedToZoneTerrain)->getModificator<TownPlacer>());
-		}
-	}
 	POSTFUNCTION(MinePlacer);
 	POSTFUNCTION(ObjectPlacer);
 	POSTFUNCTION(RoadPlacer);
@@ -76,12 +51,9 @@ void TownPlacer::init()
 
 void TownPlacer::placeTowns(ObjectManager & manager)
 {
-	// TODO: Configurew each subseqquent town based on townHints
-
 	if(zone.getOwner() && ((zone.getType() == ETemplateZoneType::CPU_START) || (zone.getType() == ETemplateZoneType::PLAYER_START)))
 	{
-		//set zone types to player faction, generate main town
-		logGlobal->info("Preparing playing zone");
+		logRmg->info("Preparing playing zone");
 		int player_id = *zone.getOwner() - 1;
 		const auto & playerSettings = map.getMapGenOptions().getPlayersSettings();
 		PlayerColor player;
@@ -90,20 +62,15 @@ void TownPlacer::placeTowns(ObjectManager & manager)
 		{
 			const auto & currentPlayerSettings = std::next(playerSettings.begin(), player_id);
 			player = currentPlayerSettings->first;
-			zone.setTownType(currentPlayerSettings->second.getStartingTown());
-			
-			if(zone.getTownType() == FactionID::RANDOM)
-				zone.setTownType(getRandomTownType(true));
 		}
-		else //no player - randomize town
+		else
 		{
 			player = PlayerColor::NEUTRAL;
-			zone.setTownType(getTownTypeFromHint(0));
 		}
 		
-		auto townFactory = LIBRARY->objtypeh->getHandlerFor(Obj::TOWN, zone.getTownType());
+		auto & townFactory = LIBRARY->objtypeh->getHandlerFor(Obj::TOWN, zone.getTownType());
 
-		auto town = std::dynamic_pointer_cast<CGTownInstance>(townFactory->create(map.mapInstance->cb, nullptr));
+		auto town = std::dynamic_pointer_cast<CGTownInstance>(townFactory.create(map.mapInstance->cb, nullptr));
 		town->tempOwner = player;
 		town->addBuilding(BuildingID::FORT);
 		town->addBuilding(BuildingID::DEFAULT);
@@ -120,7 +87,7 @@ void TownPlacer::placeTowns(ObjectManager & manager)
 		
 		if(player.isValidPlayer()) //configure info for owning player
 		{
-			logGlobal->trace("Fill player info %d", player_id);
+			logRmg->trace("Fill player info %d", player_id);
 			
 			// Update player info
 			auto & playerInfo = map.getPlayer(player.getNum());
@@ -129,7 +96,7 @@ void TownPlacer::placeTowns(ObjectManager & manager)
 			playerInfo.hasMainTown = true;
 			playerInfo.posOfMainTown = position;
 			playerInfo.generateHeroAtMainTown = true;
-			
+
 			//now create actual towns
 			addNewTowns(zone.getPlayerTowns().getCastleCount() - 1, true, player, manager);
 			addNewTowns(zone.getPlayerTowns().getTownCount(), false, player, manager);
@@ -140,32 +107,9 @@ void TownPlacer::placeTowns(ObjectManager & manager)
 			addNewTowns(zone.getPlayerTowns().getTownCount(), false, PlayerColor::NEUTRAL, manager);
 		}
 	}
-	else //randomize town types for non-player zones
-	{
-		zone.setTownType(getTownTypeFromHint(0));
-	}
 	
 	addNewTowns(zone.getNeutralTowns().getCastleCount(), true, PlayerColor::NEUTRAL, manager);
 	addNewTowns(zone.getNeutralTowns().getTownCount(), false, PlayerColor::NEUTRAL, manager);
-	
-	if(!totalTowns) //if there's no town present, get random faction for dwellings and pandoras
-	{
-		// TODO: Use townHints also when there are no towns in zone
-		//25% chance for neutral
-		if (zone.getRand().nextInt(1, 100) <= 25)
-		{
-			zone.setTownType(ETownType::NEUTRAL);
-		}
-		else
-		{
-			if(!zone.getTownTypes().empty())
-				zone.setTownType(*RandomGeneratorUtil::nextItem(zone.getTownTypes(), zone.getRand()));
-			else if(!zone.getMonsterTypes().empty())
-				zone.setTownType(*RandomGeneratorUtil::nextItem(zone.getMonsterTypes(), zone.getRand())); //this happens in Clash of Dragons in treasure zones, where all towns are banned
-			else //just in any case
-				zone.setTownType(getRandomTownType());
-		}
-	}
 }
 
 int3 TownPlacer::placeMainTown(ObjectManager & manager, std::shared_ptr<CGTownInstance> town)
@@ -173,85 +117,95 @@ int3 TownPlacer::placeMainTown(ObjectManager & manager, std::shared_ptr<CGTownIn
 	//towns are big objects and should be centered around visitable position
 	rmg::Object rmgObject(town);
 	rmgObject.setTemplate(zone.getTerrainType(), zone.getRand());
+	const int3 townPositionOffset = rmgObject.getPosition() - rmgObject.getVisitablePosition();
 
-	int3 position(-1, -1, -1);
+	auto findTownPosition = [this, &manager, &rmgObject, townPositionOffset](bool requireExitInsideZone)
 	{
 		Zone::Lock lock(zone.areaMutex);
-		position = manager.findPlaceForObject(zone.areaPossible().get(), rmgObject, [this](const int3& t)
+		return manager.findPlaceForObject(zone.areaPossible().get(), rmgObject,
+			[this, &rmgObject, townPositionOffset, requireExitInsideZone](const int3 & t)
 			{
+				if(requireExitInsideZone && !hasTownExitInsideZone(rmgObject, townPositionOffset))
+					return -1.f;
+
 				float distance = zone.getPos().dist2dSQ(t);
 				return 100000.f - distance; //some big number
-			}, ObjectManager::OptimizeType::WEIGHT);
+			}, {.optimizer = ObjectManager::OptimizeType::WEIGHT});
+	};
+
+	int3 position = findTownPosition(true);
+	if(!position.isValid())
+	{
+		logRmg->warn("Failed to place town with local exit in zone %d, reserving boundary exit", zone.getId());
+		position = findTownPosition(false);
 	}
-	rmgObject.setPosition(position + int3(2, 2, 0)); //place visitable tile in the exact center of a zone
+
+	if(!position.isValid())
+		throw rmgException(boost::str(boost::format("Failed to place town with free exit in zone %d") % zone.getId()));
+
+	rmgObject.setPosition(position + townPositionOffset); //place visitable tile in the exact center of a zone
 	manager.placeObject(rmgObject, false, true, true);
 	cleanupBoundaries(rmgObject);
 	zone.setPos(rmgObject.getVisitablePosition()); //roads lead to main town
 	return position;
 }
 
-void TownPlacer::cleanupBoundaries(const rmg::Object & rmgObject)
+bool TownPlacer::hasTownExitInsideZone(const rmg::Object & rmgObject, const int3 & offset) const
 {
-	Zone::Lock lock(zone.areaMutex);
 	for(const auto & t : rmgObject.getArea().getBorderOutside())
 	{
-		if (t.y > rmgObject.getVisitablePosition().y) //Line below the town
-		{
-			if (map.isOnMap(t))
-			{
-				map.setOccupied(t, ETileType::FREE);
-				zone.areaPossible()->erase(t);
-				zone.freePaths()->add(t);
-			}
-		}
+		if(t.y <= rmgObject.getVisitablePosition().y)
+			continue;
+
+		const auto exitTile = t + offset;
+		if(map.isOnMap(exitTile) && map.getZoneID(exitTile) == zone.getId())
+			return true;
 	}
+
+	return false;
 }
 
-FactionID TownPlacer::getTownTypeFromHint(size_t hintIndex)
+void TownPlacer::cleanupBoundaries(const rmg::Object & rmgObject)
 {
-	const auto & hints = zone.getTownHints();
-	if(hints.size() <= hintIndex)
-	{
-		return *RandomGeneratorUtil::nextItem(zone.getTownTypes(), zone.getRand());
-	}
+	const bool hasLocalExit = hasTownExitInsideZone(rmgObject);
+	std::map<TRmgTemplateZoneId, rmg::Tileset> neighboringExitTiles;
 
-	const auto & townHints = hints[hintIndex];
-	FactionID subType = zone.getTownType();
-
-	if(townHints.likeZone != rmg::ZoneOptions::NO_ZONE)
 	{
-		// Copy directly from other zone
-		subType = map.getZones().at(townHints.likeZone)->getTownType();
-	}
-	else if(!townHints.notLikeZone.empty())
-	{
-		// Exclude type rolled for other zone
-		auto townTypes = zone.getTownTypes();
-		for(auto zoneId : townHints.notLikeZone)
+		Zone::Lock lock(zone.areaMutex);
+		for(const auto & t : rmgObject.getArea().getBorderOutside())
 		{
-			townTypes.erase(map.getZones().at(zoneId)->getTownType());
+			if(t.y <= rmgObject.getVisitablePosition().y || !map.isOnMap(t))
+				continue;
+
+			const auto exitZoneId = map.getZoneID(t);
+			const bool localExit = exitZoneId == zone.getId();
+			if(!localExit && hasLocalExit)
+				continue;
+
+			map.setOccupied(t, ETileType::FREE);
+			zone.areaPossible()->erase(t);
+			zone.freePaths()->add(t);
+
+			if(!localExit)
+				neighboringExitTiles[exitZoneId].insert(t);
 		}
-		zone.setTownTypes(townTypes);
-		
-		if(!townTypes.empty())
-			subType = *RandomGeneratorUtil::nextItem(townTypes, zone.getRand());
-	}
-	else if(townHints.relatedToZoneTerrain != rmg::ZoneOptions::NO_ZONE)
-	{
-		auto townTerrain = map.getZones().at(townHints.relatedToZoneTerrain)->getTerrainType();
-		
-		auto townTypesAllowed = zone.getTownTypes();
-		vstd::erase_if(townTypesAllowed, [townTerrain](FactionID type)
-		{
-			return (*LIBRARY->townh)[type]->getNativeTerrain() != townTerrain;
-		});
-		zone.setTownTypes(townTypesAllowed);
-		
-		if(!townTypesAllowed.empty())
-			subType = *RandomGeneratorUtil::nextItem(townTypesAllowed, zone.getRand());
 	}
 
-	return subType;
+	auto & zones = map.getZones();
+	for(const auto & [zoneId, tiles] : neighboringExitTiles)
+	{
+		auto zoneIter = zones.find(zoneId);
+		if(zoneIter == zones.end())
+			continue;
+
+		auto zoneToUpdate = zoneIter->second;
+		Zone::Lock lock(zoneToUpdate->areaMutex);
+		for(const auto & t : tiles)
+		{
+			zoneToUpdate->areaPossible()->erase(t);
+			zoneToUpdate->areaUsed()->add(t);
+		}
+	}
 }
 
 void TownPlacer::addNewTowns(int count, bool hasFort, const PlayerColor & player, ObjectManager & manager)
@@ -259,17 +213,18 @@ void TownPlacer::addNewTowns(int count, bool hasFort, const PlayerColor & player
 	for(int i = 0; i < count; i++)
 	{
 		FactionID subType = zone.getTownType();
-		
-		if(totalTowns > 0)
+
+		if(totalTowns > 0 && !zone.areTownsSameType())
 		{
-			if(!zone.areTownsSameType())
-			{
-				subType = getTownTypeFromHint(totalTowns);
-			}
+			const auto & hinted = zone.getHintedTownTypes();
+			if(static_cast<size_t>(totalTowns) < hinted.size())
+				subType = hinted[totalTowns];
+			else
+				subType = townFactionOrRandom(FactionID::NONE, zone.getTownTypes(), zone.getRand());
 		}
 		
-		auto townFactory = LIBRARY->objtypeh->getHandlerFor(Obj::TOWN, subType);
-		auto town = std::dynamic_pointer_cast<CGTownInstance>(townFactory->create(map.mapInstance->cb, nullptr));
+		auto & townFactory = LIBRARY->objtypeh->getHandlerFor(Obj::TOWN, subType);
+		auto town = std::dynamic_pointer_cast<CGTownInstance>(townFactory.create(map.mapInstance->cb, nullptr));
 		town->ID = Obj::TOWN;
 		
 		town->tempOwner = player;
@@ -296,30 +251,7 @@ void TownPlacer::addNewTowns(int count, bool hasFort, const PlayerColor & player
 	}
 }
 
-FactionID TownPlacer::getRandomTownType(bool matchUndergroundType)
-{
-	auto townTypesAllowed = (!zone.getTownTypes().empty() ? zone.getTownTypes() : zone.getDefaultTownTypes());
-	if(matchUndergroundType)
-	{
-		std::set<FactionID> townTypesVerify;
-		for(auto factionIdx : townTypesAllowed)
-		{
-			bool preferUnderground = (*LIBRARY->townh)[factionIdx]->preferUndergroundPlacement;
-			if(zone.isUnderground() ? preferUnderground : !preferUnderground)
-			{
-				townTypesVerify.insert(factionIdx);
-			}
-		}
-		if(!townTypesVerify.empty())
-			townTypesAllowed = townTypesVerify;
-	}
-	
-	return *RandomGeneratorUtil::nextItem(townTypesAllowed, zone.getRand());
-}
-
 int TownPlacer::getTotalTowns() const
 {
 	return totalTowns;
 }
-
-VCMI_LIB_NAMESPACE_END

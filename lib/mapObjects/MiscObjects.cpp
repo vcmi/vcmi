@@ -22,7 +22,6 @@
 #include "../CConfigHandler.h"
 #include "../texts/CGeneralTextHandler.h"
 #include "../CSkillHandler.h"
-#include "../spells/CSpellHandler.h"
 #include "../gameState/CGameState.h"
 #include "../mapping/CMap.h"
 #include "../CPlayerState.h"
@@ -31,21 +30,24 @@
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../mapObjectConstructors/CommonConstructors.h"
-#include "../mapObjects/CGHeroInstance.h"
+#include "../mapObjectConstructors/ShipyardInstanceConstructor.h"
+#include "CGHeroInstance.h"
 #include "../networkPacks/PacksForClient.h"
 #include "../networkPacks/PacksForClientBattle.h"
 #include "../networkPacks/StackLocation.h"
-#include "../lib/gameState/UpgradeInfo.h"
+#include "../gameState/UpgradeInfo.h"
+#include "../modding/CModHandler.h"
+#include "ObjectTemplate.h"
 
 #include <vstd/RNG.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 ///helpers
-static std::string visitedTxt(const bool visited)
+static MetaString visitedTxt(const bool visited)
 {
 	int id = visited ? 352 : 353;
-	return LIBRARY->generaltexth->allTexts[id];
+	MetaString result;
+	result.appendLocalString(EMetaText::GENERAL_TXT, id);
+	return result;
 }
 
 void CTeamVisited::setPropertyDer(ObjProperty what, ObjPropertyID identifier)
@@ -75,11 +77,9 @@ bool CTeamVisited::wasVisited(const TeamID & team) const
 }
 
 //CGMine
-std::shared_ptr<MineInstanceConstructor> CGMine::getResourceHandler() const
+const MineInstanceConstructor * CGMine::getResourceHandler() const
 {
-	const auto & baseHandler = getObjectHandler();
-	const auto & ourHandler = std::dynamic_pointer_cast<MineInstanceConstructor>(baseHandler);
-	return ourHandler;
+	return dynamic_cast<const MineInstanceConstructor *>(&getObjectHandler());
 }
 
 void CGMine::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
@@ -88,7 +88,7 @@ void CGMine::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance *
 
 	if(relations == PlayerRelations::SAME_PLAYER) //we're visiting our mine
 	{
-		gameEvents.showGarrisonDialog(id, h->id, true, MetaString());
+		gameEvents.showGarrisonDialog(id, h->id, MetaString());
 		return;
 	}
 	else if (relations == PlayerRelations::ALLIES)//ally
@@ -98,8 +98,15 @@ void CGMine::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance *
 	{
 		BlockingDialog ynd(true,false);
 		ynd.player = h->tempOwner;
-		ynd.text.appendLocalString(EMetaText::ADVOB_TXT, isAbandoned() ? 84 : 187); //TODO: alternative text for custom guards
-		gameEvents.showBlockingDialog(this, &ynd);
+		// ownedGuardedMessage applies to any owned mine with guards.
+		const bool useOwnedGuardedMessage = tempOwner != PlayerColor::NEUTRAL;
+		const std::string guardedMessageTextID = useOwnedGuardedMessage ? getResourceHandler()->getOwnedGuardedMessageTextID() : getResourceHandler()->getOnGuardedMessageTextID();
+		if(!guardedMessageTextID.empty())
+			ynd.text.appendTextID(guardedMessageTextID);
+		else
+			ynd.text.appendTextID("core.advevent.187");
+
+		gameEvents.showBlockingDialog(&ynd);
 		return;
 	}
 
@@ -108,13 +115,19 @@ void CGMine::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance *
 
 void CGMine::initObj(IGameRandomizer & gameRandomizer)
 {
+	if(abandonedMineGuards.creature.hasValue())
+	{
+		int amount = gameRandomizer.getDefault().nextInt(abandonedMineGuards.minAmount, abandonedMineGuards.maxAmount);
+		putStack(SlotID(stacksCount()), std::make_unique<CStackInstance>(cb, abandonedMineGuards.creature, amount));
+	}
+	else
+	{
+		for(const auto & stack : getResourceHandler()->getGuards(cb, gameRandomizer))
+			putStack(SlotID(stacksCount()), std::make_unique<CStackInstance>(cb, stack.getId(), stack.getCount()));
+	}
+
 	if(isAbandoned())
 	{
-		//set guardians
-		int howManyGuards = gameRandomizer.getDefault().nextInt(abandonedMineGuards.minAmount, abandonedMineGuards.maxAmount);
-		auto guards = std::make_unique<CStackInstance>(cb, abandonedMineGuards.creature, howManyGuards);
-		putStack(SlotID(0), std::move(guards));
-
 		assert(!abandonedMineResources.empty());
 		if (!abandonedMineResources.empty())
 		{
@@ -166,27 +179,29 @@ ResourceSet CGMine::dailyIncome() const
 	return result;
 }
 
-std::string CGMine::getObjectName() const
+MetaString CGMine::getObjectName() const
 {
-	if(getResourceHandler()->getResourceType() == GameResID::NONE || getObjTypeIndex() < GameConstants::RESOURCE_QUANTITY)
-		return LIBRARY->generaltexth->translate("core.minename", getObjTypeIndex());
-	else
-		return getResourceHandler()->getNameTranslated();
+	return MetaString::createFromTextID(getResourceHandler()->getNameTextID());
 }
 
-std::string CGMine::getHoverText(PlayerColor player) const
+MetaString CGMine::getHoverText(PlayerColor player) const
 {
-	std::string hoverName = CArmedInstance::getHoverText(player);
+	MetaString hoverName = CArmedInstance::getHoverText(player);
 
 	if (tempOwner != PlayerColor::NEUTRAL)
-		hoverName += "\n(" + producedResource.toResource()->getNameTranslated() + ")";
+	{
+		hoverName.appendEOL();
+		hoverName.appendRawString("(");
+		hoverName.appendName(producedResource);
+		hoverName.appendRawString(")");
+	}
 
 	if(stacksCount())
 	{
-		hoverName += "\n";
-		hoverName += LIBRARY->generaltexth->allTexts[202]; //Guarded by
-		hoverName += " ";
-		hoverName += getArmyDescription();
+		hoverName.appendEOL();
+		hoverName.appendTextID("core.genrltxt.202"); //Guarded by
+		hoverName.appendRawString(" ");
+		hoverName.append(getArmyDescription());
 	}
 	return hoverName;
 }
@@ -198,10 +213,11 @@ void CGMine::flagMine(IGameEventCallback & gameEvents, const PlayerColor & playe
 
 	InfoWindow iw;
 	iw.type = EInfoWindowMode::AUTO;
-	if(getResourceHandler()->getResourceType() == GameResID::NONE || getObjTypeIndex() < GameConstants::RESOURCE_QUANTITY)
-		iw.text.appendTextID(TextIdentifier("core.mineevnt", producedResource.getNum()).get()); //not use subID, abandoned mines uses default mine texts
+	const auto descriptionTextID = getResourceHandler()->getDescriptionTextID();
+	if(!descriptionTextID.empty())
+		iw.text.appendTextID(descriptionTextID);
 	else
-		iw.text.appendRawString(getResourceHandler()->getDescriptionTranslated());
+		iw.text.appendTextID("core.mineevnt", producedResource.getNum());
 	iw.player = player;
 	iw.components.emplace_back(ComponentType::RESOURCE_PER_DAY, producedResource, getProducedQuantity());
 	gameEvents.showInfoDialog(&iw);
@@ -238,13 +254,21 @@ void CGMine::battleFinished(IGameEventCallback & gameEvents, const CGHeroInstanc
 	{
 		if(isAbandoned())
 		{
-			hero->showInfoDialog(gameEvents, 85); //TODO: alternative text for custom guards
+			const auto onCaptureMessageTextID = getResourceHandler()->getOnCaptureMessageTextID();
+			if(!onCaptureMessageTextID.empty())
+			{
+				InfoWindow iw;
+				iw.type = EInfoWindowMode::AUTO;
+				iw.player = hero->tempOwner;
+				iw.text.appendTextID(onCaptureMessageTextID);
+				gameEvents.showInfoDialog(&iw);
+			}
 		}
 		flagMine(gameEvents, hero->tempOwner);
 	}
 }
 
-void CGMine::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer) const
+void CGMine::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const
 {
 	if(answer)
 		gameEvents.startBattle(hero, this);
@@ -352,8 +376,29 @@ std::vector<ObjectInstanceID> CGTeleport::getPassableExits(const IGameInfoCallba
 	return exits;
 }
 
+void CGTeleport::warnIfNotVisitable() const
+{
+	if(!appearance || isVisitable())
+		return;
+
+	std::string modName = "unknown";
+	try
+	{
+		modName = LIBRARY->modh->findResourceOrigin(appearance->animationFile.addPrefix("SPRITES/"));
+	}
+	catch(const std::runtime_error &)
+	{
+		// the sprite may be missing entirely, which is reported when the map is loaded
+	}
+
+	logGlobal->warn("%s at %s uses template '%s' from mod '%s' that has no visitable tile, heroes can neither enter nor leave it!",
+		getObjectNameTextID(), anchorPos().toString(), appearance->animationFile.getOriginalName(), modName);
+}
+
 void CGTeleport::addToChannel(std::map<TeleportChannelID, std::shared_ptr<TeleportChannel> > &channelsList, const CGTeleport * obj)
 {
+	obj->warnIfNotVisitable();
+
 	std::shared_ptr<TeleportChannel> tc;
 	if(channelsList.find(obj->channel) == channelsList.end())
 	{
@@ -362,6 +407,10 @@ void CGTeleport::addToChannel(std::map<TeleportChannelID, std::shared_ptr<Telepo
 	}
 	else
 		tc = channelsList[obj->channel];
+
+	// a template with no visitable tile, used by maps as decoration, can be neither entered nor left
+	if(!obj->isVisitable())
+		return;
 
 	if(obj->isEntrance() && !vstd::contains(tc->entrances, obj->id))
 		tc->entrances.push_back(obj->id);
@@ -378,10 +427,17 @@ void CGTeleport::addToChannel(std::map<TeleportChannelID, std::shared_ptr<Telepo
 
 TeleportChannelID CGMonolith::findMeChannel(const std::vector<Obj> & IDs, MapObjectSubID SubID) const
 {
-	for(auto teleportObj : cb->gameState().getMap().getObjects<CGMonolith>())
+	// teleportChannels only ever contains already-paired monoliths, same as before this searched
+	auto matches = [&](const ObjectInstanceID & objId) -> bool
 	{
-		if(vstd::contains(IDs, teleportObj->ID) && teleportObj->subID == SubID)
-			return teleportObj->channel;
+		const auto * obj = cb->tryGetObj(objId);
+		return obj && vstd::contains(IDs, obj->ID) && obj->subID == SubID;
+	};
+
+	for(const auto & [channelID, teleportChannel] : cb->gameState().getMap().teleportChannels)
+	{
+		if(vstd::contains_if(teleportChannel->entrances, matches) || vstd::contains_if(teleportChannel->exits, matches))
+			return channelID;
 	}
 	return TeleportChannelID();
 }
@@ -435,21 +491,35 @@ void CGMonolith::teleportDialogAnswered(IGameEventCallback & gameEvents, const C
 
 void CGMonolith::initObj(IGameRandomizer & gameRandomizer)
 {
-	std::vector<Obj> IDs;
-	IDs.push_back(ID);
+	// channel pairing is deferred to assignTeleportChannel()
 	switch(ID.toEnum())
 	{
 	case Obj::MONOLITH_ONE_WAY_ENTRANCE:
 		type = ENTRANCE;
-		IDs.emplace_back(Obj::MONOLITH_ONE_WAY_EXIT);
 		break;
 	case Obj::MONOLITH_ONE_WAY_EXIT:
 		type = EXIT;
-		IDs.emplace_back(Obj::MONOLITH_ONE_WAY_ENTRANCE);
 		break;
 	case Obj::MONOLITH_TWO_WAY:
 	default:
 		type = BOTH;
+		break;
+	}
+}
+
+void CGMonolith::assignTeleportChannel()
+{
+	std::vector<Obj> IDs;
+	IDs.push_back(ID);
+	switch(type)
+	{
+	case ENTRANCE:
+		IDs.emplace_back(Obj::MONOLITH_ONE_WAY_EXIT);
+		break;
+	case EXIT:
+		IDs.emplace_back(Obj::MONOLITH_ONE_WAY_ENTRANCE);
+		break;
+	default:
 		break;
 	}
 
@@ -483,11 +553,68 @@ void CGSubterraneanGate::initObj(IGameRandomizer & gameRandomizer)
 	type = BOTH;
 }
 
+std::vector<int> CGSubterraneanGate::pairByPosition(const std::vector<int3> & sortedPositions)
+{
+	std::vector<int> partners(sortedPositions.size(), -1);
+	std::vector<bool> assigned(sortedPositions.size(), false);
+
+	for(size_t i = 0; i < sortedPositions.size(); i++)
+	{
+		if(assigned[i])
+			continue;
+
+		const int3 & current = sortedPositions[i];
+
+		// find nearest gate on any other layer
+		std::pair<int, si32> best(-1, std::numeric_limits<si32>::max()); //pair<pos_in_vector, distance^2>
+		for(size_t j = 0; j < sortedPositions.size(); j++)
+		{
+			if(i == j)
+				continue;
+
+			if(assigned[j])
+				continue;
+
+			const int3 & checked = sortedPositions[j];
+
+			// Prefer pairing surface → underground
+			if(current.z > checked.z)
+				continue;
+
+			if(checked.z == current.z)
+				continue;
+
+			si32 hlp = checked.dist2dSQ(current);
+			if(hlp < best.second)
+			{
+				best.first = static_cast<int>(j);
+				best.second = hlp;
+			}
+		}
+
+		assigned[i] = true;
+		if(best.first >= 0) //found pair
+		{
+			partners[i] = best.first;
+			partners[best.first] = static_cast<int>(i);
+			assigned[best.first] = true;
+		}
+	}
+
+	return partners;
+}
+
 void CGSubterraneanGate::postInit(IGameInfoCallback * cb) //matches subterranean gates into pairs
 {
 	// for > 2 layers it's still choosing the nearest in x/y axis independent from level
 	// collect all gates
 	auto allGates = cb->gameState().getMap().getObjects<CGSubterraneanGate>();
+
+	// a gate that heroes can not enter, used by maps as decoration, gets a channel of its own instead of taking the pair of a real gate
+	auto isDecorative = [](const CGSubterraneanGate * gate){ return !gate->isVisitable(); };
+	std::vector<CGSubterraneanGate *> decorativeGates;
+	std::ranges::copy_if(allGates, std::back_inserter(decorativeGates), isDecorative);
+	vstd::erase_if(allGates, isDecorative);
 
 	// sort by position for deterministic behavior
 	std::sort(allGates.begin(), allGates.end(), [](const CGObjectInstance * a, const CGObjectInstance * b)
@@ -504,6 +631,11 @@ void CGSubterraneanGate::postInit(IGameInfoCallback * cb) //matches subterranean
 		}
 	};
 
+	std::vector<int3> positions;
+	for(const auto * gate : allGates)
+		positions.push_back(gate->visitablePos());
+	const auto partners = pairByPosition(positions);
+
 	for(size_t i = 0; i < allGates.size(); i++)
 	{
 		CGSubterraneanGate * objCurrent = allGates[i];
@@ -511,43 +643,18 @@ void CGSubterraneanGate::postInit(IGameInfoCallback * cb) //matches subterranean
 		if(objCurrent->channel != TeleportChannelID())
 			continue;
 
-		// find nearest gate on any other layer
-		std::pair<int, si32> best(-1, std::numeric_limits<si32>::max()); //pair<pos_in_vector, distance^2>
-		for(size_t j = 0; j < allGates.size(); j++)
-		{
-			if(i == j)
-				continue;
-
-			CGSubterraneanGate * checked = allGates[j];
-
-			if(checked->channel != TeleportChannelID())
-				continue;
-
-			// Prefer pairing surface → underground
-			if(objCurrent->visitablePos().z > checked->visitablePos().z)
-				continue;
-
-			if(checked->visitablePos().z == objCurrent->visitablePos().z)
-				continue;
-
-			si32 hlp = checked->visitablePos().dist2dSQ(objCurrent->visitablePos());
-			if(hlp < best.second)
-			{
-				best.first = static_cast<int>(j);
-				best.second = hlp;
-			}
-		}
-
 		assignToChannel(objCurrent);
-		if(best.first >= 0) //found pair
+		if(partners[i] >= 0) //found pair
 		{
-			allGates[best.first]->channel = objCurrent->channel;
-			addToChannel(cb->gameState().getMap().teleportChannels, allGates[best.first]);
+			allGates[partners[i]]->channel = objCurrent->channel;
+			addToChannel(cb->gameState().getMap().teleportChannels, allGates[partners[i]]);
 		}
 	}
 
 	// assign empty channels to any remaining unpaired gates
 	for(auto & i : allGates)
+		assignToChannel(i);
+	for(auto & i : decorativeGates)
 		assignToChannel(i);
 }
 
@@ -559,38 +666,37 @@ void CGWhirlpool::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInsta
 		logGlobal->debug("Cannot find exit whirlpool for %d at %s", id.getNum(), anchorPos().toString());
 		td.impassable = true;
 	}
-	else if(getRandomExit(gameEvents, h) == ObjectInstanceID())
+	else if(getPassableExitTiles(*cb, getAllExits(true)).empty())
 		logGlobal->debug("All exits are blocked for whirlpool  %d at %s", id.getNum(), anchorPos().toString());
 
 	if(!isProtected(h))
 	{
+		//weakest stack is determined by fight value of creatures in it, not by their AI value
+		auto stackStrength = [h](const SlotID & slot) -> uint64_t
+		{
+			return static_cast<uint64_t>(h->getCreature(slot)->getFightValue()) * h->getStackCount(slot);
+		};
+
 		SlotID targetstack = h->Slots().begin()->first; //slot numbers may vary
 		for(auto i = h->Slots().rbegin(); i != h->Slots().rend(); i++)
 		{
-			if(h->getPower(targetstack) > h->getPower(i->first))
+			if(stackStrength(targetstack) > stackStrength(i->first))
 				targetstack = (i->first);
 		}
 
-		auto countToTake = static_cast<TQuantity>(h->getStackCount(targetstack) * 0.5);
-		vstd::amax(countToTake, 1);
+		auto countToTake = static_cast<TQuantity>((h->getStackCount(targetstack) + 1) / 2); // 50%, rounded up
 
 		InfoWindow iw;
 		iw.type = EInfoWindowMode::AUTO;
 		iw.player = h->tempOwner;
-		iw.text.appendLocalString(EMetaText::ADVOB_TXT, 168);
+		iw.text.appendTextID("core.advevent.168");
 		iw.components.emplace_back(ComponentType::CREATURE, h->getCreature(targetstack)->getId(), -countToTake);
 		gameEvents.showInfoDialog(&iw);
-		gameEvents.changeStackCount(StackLocation(h->id, targetstack), -countToTake, ChangeValueMode::RELATIVE);
+		gameEvents.changeStackCount(StackLocation(h->id, targetstack), -countToTake, ChangeValueMode::RELATIVE); // server already refuses to take hero's last stack
 	}
 	else
 	{
-		auto exits = getAllExits();
-		for(const auto & exit : exits)
-		{
-			auto blockedPosList = cb->getObj(exit)->getBlockedPos();
-			for(const auto & bPos : blockedPosList)
-				td.exits.push_back(std::make_pair(exit, bPos));
-		}
+		td.exits = getPassableExitTiles(*cb, getAllExits(true));
 	}
 
 	gameEvents.showTeleportDialog(&td);
@@ -606,29 +712,58 @@ void CGWhirlpool::teleportDialogAnswered(IGameEventCallback & gameEvents, const 
 		dPos = exits[answer].second;
 	else
 	{
-		auto exit = getRandomExit(gameEvents, hero);
+		auto passableTiles = getPassableExitTiles(*cb, getAllExits(true));
 
-		if(exit == ObjectInstanceID())
+		if(passableTiles.empty())
 			return;
 
-		const auto * obj = cb->getObj(exit);
-		std::set<int3> tiles = obj->getBlockedPos();
-		dPos = *RandomGeneratorUtil::nextItem(tiles, gameEvents.getRandomGenerator());
+		dPos = RandomGeneratorUtil::nextItem(passableTiles, gameEvents.getRandomGenerator())->second;
 	}
 
 	gameEvents.moveHero(hero->id, hero->convertFromVisitablePos(dPos), EMovementMode::MONOLITH);
 }
 
+TTeleportExitsList CGWhirlpool::getPassableExitTiles(const IGameInfoCallback & gameInfo, const std::vector<ObjectInstanceID> & exits)
+{
+	TTeleportExitsList result;
+	for(const auto & exitID : exits)
+	{
+		const auto * exit = gameInfo.getObj(exitID);
+		for(int w = 0; w < exit->getWidth(); ++w)
+		{
+			for(int h = 0; h < exit->getHeight(); ++h)
+			{
+				int3 tile = exit->anchorPos() - int3(w, h, 0);
+				if(!exit->visitableAt(tile))
+					continue;
+
+				// a hero standing on the tile is the top visitable object there
+				const TerrainTile * terrainTile = gameInfo.tryGetTile(tile);
+				if(terrainTile && terrainTile->topVisitableObj() == exitID)
+					result.emplace_back(exitID, tile);
+			}
+		}
+	}
+	return result;
+}
+
 bool CGWhirlpool::isProtected(const CGHeroInstance * h)
 {
+	return isProtected(h, *h);
+}
+
+bool CGWhirlpool::isProtected(const CGHeroInstance * h, const CCreatureSet & army)
+{
 	return h->hasBonusOfType(BonusType::WHIRLPOOL_PROTECTION)
-		|| (h->stacksCount() == 1 && h->Slots().begin()->second->getCount() == 1)
-		|| (h->stacksCount() == 0 && h->getCommander() && h->getCommander()->alive);
+		|| (army.stacksCount() == 1 && army.Slots().begin()->second->getCount() == 1)
+		|| (army.stacksCount() == 0 && h->getCommander() && h->getCommander()->alive);
 }
 
 const CArtifactInstance * CGArtifact::getArtifactInstance() const
 {
-	assert(storedArtifact.hasValue());
+	if(!storedArtifact.hasValue())
+		return nullptr;
+
 	return cb->getArtInstance(storedArtifact);
 }
 
@@ -694,29 +829,33 @@ void CGArtifact::initObj(IGameRandomizer & gameRandomizer)
 	assert(!getArtifactInstance()->getParentNodes().empty());
 }
 
-std::string CGArtifact::getObjectName() const
+MetaString CGArtifact::getObjectName() const
 {
 	if(ID == Obj::SPELL_SCROLL || ID == Obj::ARTIFACT)
-		return getArtifactType().toEntity(LIBRARY)->getNameTranslated();
+		return MetaString::createFromTextID(getArtifactType().toEntity(LIBRARY)->getNameTextID());
 
 	// random artifact
 	return CGObjectInstance::getObjectName();
 }
 
-std::string CGArtifact::getPopupText(PlayerColor player) const
+MetaString CGArtifact::getPopupText(PlayerColor player) const
 {
 	if (settings["general"]["enableUiEnhancements"].Bool())
 	{
-		std::string description = getArtifactType().toEntity(LIBRARY)->getDescriptionTranslated();
+		// spell scroll description carries a placeholder for the spell name that must be erased
 		if (getArtifactType() == ArtifactID::SPELL_SCROLL)
-			ArtifactUtils::insertScrrollSpellName(description, SpellID::NONE); // erase text placeholder
-		return description;
+		{
+			std::string description = getArtifactType().toEntity(LIBRARY)->getDescriptionTranslated();
+			ArtifactUtils::insertScrrollSpellName(description, SpellID::NONE);
+			return MetaString::createFromRawString(description);
+		}
+		return MetaString::createFromTextID(getArtifactType().toEntity(LIBRARY)->getDescriptionTextID());
 	}
 	else
 		return getObjectName();
 }
 
-std::string CGArtifact::getPopupText(const CGHeroInstance * hero) const
+MetaString CGArtifact::getPopupText(const CGHeroInstance * hero) const
 {
 	return getPopupText(hero->getOwner());
 }
@@ -757,7 +896,7 @@ void CGArtifact::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 					iw.text = message;
 				else
 				{
-					iw.text.appendLocalString(EMetaText::ADVOB_TXT,135);
+					iw.text.appendTextID("core.advevent.135");
 					iw.text.replaceName(spell);
 				}
 			}
@@ -766,7 +905,7 @@ void CGArtifact::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 		}
 		else
 		{
-			iw.text.appendLocalString(EMetaText::ADVOB_TXT, 2);
+			iw.text.appendTextID("core.advevent.2");
 		}
 		gameEvents.showInfoDialog(&iw);
 		pick(gameEvents, h);
@@ -784,12 +923,13 @@ void CGArtifact::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 				else
 				{
 					// TODO: Guard text is more complex in H3, see mantis issue 2325 for details
-					ynd.text.appendLocalString(EMetaText::GENERAL_TXT, 420);
+					ynd.text.appendTextID("core.genrltxt.420");
 					ynd.text.replaceRawString("");
-					ynd.text.replaceRawString(getArmyDescription());
-					ynd.text.replaceLocalString(EMetaText::GENERAL_TXT, 43); // creatures
+					// TODO: server-side resolution, remove once MetaString supports nested replacement
+					ynd.text.replaceRawString(getArmyDescription().toString(LIBRARY->staticTexts()));
+					ynd.text.replaceTextID("core.genrltxt.43"); // creatures
 				}
-				gameEvents.showBlockingDialog(this, &ynd);
+				gameEvents.showBlockingDialog(&ynd);
 			}
 			break;
 		case Obj::SPELL_SCROLL:
@@ -799,10 +939,10 @@ void CGArtifact::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 					BlockingDialog ynd(true,false);
 					ynd.player = h->getOwner();
 					ynd.text = message;
-					gameEvents.showBlockingDialog(this, &ynd);
+					gameEvents.showBlockingDialog(&ynd);
 				}
 				else
-					blockingDialogAnswered(gameEvents, h, true);
+					gameEvents.startBattle(h, this);
 			}
 			break;
 		}
@@ -826,7 +966,7 @@ void CGArtifact::battleFinished(IGameEventCallback & gameEvents, const CGHeroIns
 		pick(gameEvents, hero);
 }
 
-void CGArtifact::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer) const
+void CGArtifact::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const
 {
 	if(answer)
 		gameEvents.startBattle(hero, this);
@@ -853,9 +993,8 @@ void CGSignBottle::initObj(IGameRandomizer & gameRandomizer)
 	//if no text is set than we pick random from the predefined ones
 	if(message.empty())
 	{
-		auto vector = LIBRARY->generaltexth->findStringsWithPrefix("core.randsign");
-		std::string messageIdentifier = *RandomGeneratorUtil::nextItem(vector, gameRandomizer.getDefault());
-		message.appendTextID(messageIdentifier);
+		int signIndex = gameRandomizer.getDefault().nextInt(GameConstants::RANDOM_SIGNS - 1);
+		message.appendTextID(TextIdentifier("core.randsign", signIndex).get());
 	}
 
 	if(ID == Obj::OCEAN_BOTTLE)
@@ -912,7 +1051,12 @@ void CGGarrison::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 	if (relations == PlayerRelations::ENEMIES)
 		gameEvents.setOwner(this, h->tempOwner);
 
-	gameEvents.showGarrisonDialog(id, h->id, removableUnits, MetaString());
+	gameEvents.showGarrisonDialog(id, h->id, MetaString());
+}
+
+bool CGGarrison::isLocked() const
+{
+	return !removableUnits;
 }
 
 bool CGGarrison::passableFor(PlayerColor player) const
@@ -1025,7 +1169,10 @@ bool CGBoat::isCoastVisitable() const
 void CGBoat::setBoardedHero(const CGHeroInstance * hero)
 {
 	if (hero)
+	{
 		boardedHeroID = hero->id;
+		lastHeroID = hero->id;
+	}
 	else
 		boardedHeroID = ObjectInstanceID();
 }
@@ -1038,14 +1185,27 @@ const CGHeroInstance * CGBoat::getBoardedHero() const
 		return nullptr;
 }
 
+const BoatMovementAnimation & CGBoat::getMovementAnimation() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(getObjectHandler()).getMovementAnimation();
+}
+
+AudioPath CGBoat::getMovementSound() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(getObjectHandler()).getMovementSound();
+}
+
 void CGSirens::initObj(IGameRandomizer & gameRandomizer)
 {
 	blockVisit = true;
 }
 
-std::string CGSirens::getHoverText(const CGHeroInstance * hero) const
+MetaString CGSirens::getHoverText(const CGHeroInstance * hero) const
 {
-	return getObjectName() + " " + visitedTxt(hero->hasBonusFrom(BonusSource::OBJECT_TYPE, BonusSourceID(ID)));
+	MetaString result = getObjectName();
+	result.appendRawString(" ");
+	result.append(visitedTxt(hero->hasBonusFrom(BonusSource::OBJECT_TYPE, BonusSourceID(ID))));
+	return result;
 }
 
 void CGSirens::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
@@ -1055,7 +1215,7 @@ void CGSirens::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance
 	if(h->hasBonusFrom(BonusSource::OBJECT_TYPE, BonusSourceID(ID))) //has already visited Sirens
 	{
 		iw.type = EInfoWindowMode::AUTO;
-		iw.text.appendLocalString(EMetaText::ADVOB_TXT,133);
+		iw.text.appendTextID("core.advevent.133");
 	}
 	else
 	{
@@ -1081,13 +1241,13 @@ void CGSirens::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance
 		if(xp)
 		{
 			xp = h->calculateXp(static_cast<int>(xp));
-			iw.text.appendLocalString(EMetaText::ADVOB_TXT,132);
+			iw.text.appendTextID("core.advevent.132");
 			iw.text.replaceNumber(static_cast<int>(xp));
 			gameEvents.giveExperience(h, xp);
 		}
 		else
 		{
-			iw.text.appendLocalString(EMetaText::ADVOB_TXT,134);
+			iw.text.appendTextID("core.advevent.134");
 		}
 	}
 	gameEvents.showInfoDialog(&iw);
@@ -1148,6 +1308,32 @@ BoatId CGShipyard::getBoatType() const
 	return createdBoat;
 }
 
+AnimationPath CGShipyard::getKingdomOverviewImage() const
+{
+	const auto * ourHandler = dynamic_cast<const ShipyardInstanceConstructor *>(&getObjectHandler());
+	return ourHandler ? ourHandler->getKingdomOverviewImage() : AnimationPath{};
+}
+
+std::string CGShipyard::getShipyardDialogTitleTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardDialogTitleTextID();
+}
+
+std::string CGShipyard::getShipyardBuildButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardBuildButtonTooltipTextID();
+}
+
+std::string CGShipyard::getShipyardCancelButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardCancelButtonTooltipTextID();
+}
+
+EPathfindingLayer CGShipyard::getBoatLayer() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getLayer();
+}
+
 const IOwnableObject * CGShipyard::asOwnable() const
 {
 	return this;
@@ -1179,7 +1365,7 @@ void CGObelisk::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstanc
 
 	if(!wasVisited(team))
 	{
-		iw.text.appendLocalString(EMetaText::ADVOB_TXT, 96);
+		iw.text.appendTextID("core.advevent.96");
 		gameEvents.sendAndApply(iw);
 
 		// increment general visited obelisks counter
@@ -1194,7 +1380,7 @@ void CGObelisk::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstanc
 	}
 	else
 	{
-		iw.text.appendLocalString(EMetaText::ADVOB_TXT, 97);
+		iw.text.appendTextID("core.advevent.97");
 		gameEvents.sendAndApply(iw);
 	}
 
@@ -1205,12 +1391,15 @@ void CGObelisk::initObj(IGameRandomizer & gameRandomizer)
 	cb->gameState().getMap().obeliskCount++;
 }
 
-std::string CGObelisk::getHoverText(PlayerColor player) const
+MetaString CGObelisk::getHoverText(PlayerColor player) const
 {
-	return getObjectName() + " " + visitedTxt(wasVisited(player));
+	MetaString result = getObjectName();
+	result.appendRawString(" ");
+	result.append(visitedTxt(wasVisited(player)));
+	return result;
 }
 
-std::string CGObelisk::getObjectDescription(PlayerColor player) const
+MetaString CGObelisk::getObjectDescription(PlayerColor player) const
 {
 	return visitedTxt(wasVisited(player));
 }
@@ -1256,17 +1445,17 @@ void HillFort::fillUpgradeInfo(UpgradeInfo & info, const CStackInstance &stack) 
 	}
 }
 
-std::string HillFort::getPopupText(PlayerColor player) const
+MetaString HillFort::getPopupText(PlayerColor player) const
 {
 	MetaString message = MetaString::createFromRawString("{%s}\r\n\r\n%s");
 
-	message.replaceName(ID, subID);
+	message.replaceTextID(getObjectNameTextID());
 	message.replaceTextID(getDescriptionToolTip());
 
-	return message.toString();
+	return message;
 }
 
-std::string HillFort::getPopupText(const CGHeroInstance * hero) const
+MetaString HillFort::getPopupText(const CGHeroInstance * hero) const
 {
 	return getPopupText(hero->getOwner());
 }
@@ -1274,13 +1463,11 @@ std::string HillFort::getPopupText(const CGHeroInstance * hero) const
 
 std::string HillFort::getDescriptionToolTip() const
 {
-	return TextIdentifier(getObjectHandler()->getBaseTextID(), "description").get();
+	return TextIdentifier(getObjectHandler().getBaseTextID(), "description").get();
 }
 
 std::string HillFort::getUnavailableUpgradeMessage() const
 {
-	assert(getObjectHandler()->getModScope() != "core");
-	return TextIdentifier(getObjectHandler()->getBaseTextID(), "unavailableUpgradeMessage").get();
+	assert(getObjectHandler().getModScope() != "core");
+	return TextIdentifier(getObjectHandler().getBaseTextID(), "unavailableUpgradeMessage").get();
 }
-
-VCMI_LIB_NAMESPACE_END

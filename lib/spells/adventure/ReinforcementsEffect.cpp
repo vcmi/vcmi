@@ -11,7 +11,7 @@
 #include "StdInc.h"
 #include "ReinforcementsEffect.h"
 
-#include "../CSpellHandler.h"
+#include "../CSpell.h"
 
 #include "../../CPlayerState.h"
 #include "../../callback/IGameInfoCallback.h"
@@ -19,8 +19,6 @@
 #include "../../mapObjects/CGTownInstance.h"
 #include "../../mapping/CMap.h"
 #include "../../networkPacks/PacksForClient.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 ReinforcementsEffect::ReinforcementsEffect(const CSpell * s, const JsonNode & config)
 	: TownRelatedAdventureSpellEffect(s, config["allowTownSelection"].Bool(), false)
@@ -69,7 +67,7 @@ ESpellCastResult ReinforcementsEffect::applyAdventureEffects(SpellCastEnvironmen
 
 	if(!allowTownSelection)
 	{
-		destination = findNearestTown(parameters, towns);
+		destination = findNearestTown(casterHero->visitablePos(), towns);
 	}
 	else if(env->getMap()->isInTheMap(parameters.pos))
 	{
@@ -91,9 +89,7 @@ ESpellCastResult ReinforcementsEffect::applyAdventureEffects(SpellCastEnvironmen
 	const auto * sourceArmy = destination->getUpperArmy();
 	MetaString garrisonTitle;
 	garrisonTitle.appendTextID(garrisonTitleTextID);
-	env->showGarrisonDialog(sourceArmy->id, ObjectInstanceID(parameters.caster->getCasterUnitId()), true, garrisonTitle);
+	env->showGarrisonDialog(sourceArmy->id, ObjectInstanceID(parameters.caster->getCasterUnitId()), garrisonTitle);
 
 	return ESpellCastResult::OK;
 }
-
-VCMI_LIB_NAMESPACE_END

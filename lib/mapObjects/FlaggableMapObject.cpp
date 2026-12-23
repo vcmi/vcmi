@@ -20,8 +20,6 @@
 #include "../mapObjectConstructors/FlaggableInstanceConstructor.h"
 #include "../networkPacks/PacksForClient.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 FlaggableMapObject::FlaggableMapObject(IGameInfoCallback *cb)
 	:CGObjectInstance(cb)
 	,CBonusSystemNode(BonusNodeType::UNKNOWN)
@@ -60,9 +58,9 @@ void FlaggableMapObject::initObj(IGameRandomizer & gameRandomizer)
 	initBonuses();
 }
 
-std::shared_ptr<FlaggableInstanceConstructor> FlaggableMapObject::getFlaggableHandler() const
+const FlaggableInstanceConstructor * FlaggableMapObject::getFlaggableHandler() const
 {
-	return std::dynamic_pointer_cast<FlaggableInstanceConstructor>(getObjectHandler());
+	return dynamic_cast<const FlaggableInstanceConstructor *>(&getObjectHandler());
 }
 
 void FlaggableMapObject::initBonuses()
@@ -92,5 +90,3 @@ void FlaggableMapObject::restoreBonusSystem(CGameState & gs)
 {
 	attachToBonusSystem(gs);
 }
-
-VCMI_LIB_NAMESPACE_END

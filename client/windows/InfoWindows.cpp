@@ -27,7 +27,7 @@
 #include "../widgets/MiscWidgets.h"
 #include "../widgets/TextControls.h"
 #include "../widgets/Slider.h"
-#include "../windows/CMessage.h"
+#include "CMessage.h"
 
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/callback/CCallback.h"
@@ -35,29 +35,29 @@
 #include "../../lib/mapObjects/CGCreature.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
-#include "../../lib/mapObjects/CQuest.h"
+#include "../../lib/mapObjects/Quest.h"
 #include "../../lib/mapObjects/MiscObjects.h"
 #include "../../lib/ConditionalWait.h"
 
-CSelWindow::CSelWindow( const std::string & Text, PlayerColor player, int charperline, const std::vector<std::shared_ptr<CSelectableComponent>> & comps, const std::vector<std::pair<AnimationPath, CFunctionList<void()>>> & Buttons, QueryID askID)
+CSelWindow::CSelWindow( const std::string & Text, PlayerColor player, int charperline, const std::vector<std::shared_ptr<CSelectableComponent>> & comps, const std::vector<std::pair<AnimationPath, CFunctionList<void()>>> & Buttons, QuestionID questionID)
 {
 	OBJECT_CONSTRUCTION;
 
 	backgroundTexture = std::make_shared<CFilledTexture>(ImagePath::builtin("DiBoxBck"), pos);
 
-	ID = askID;
+	ID = questionID;
 	for(int i = 0; i < Buttons.size(); i++)
 	{
 		buttons.push_back(std::make_shared<CButton>(Point(0, 0), Buttons[i].first, CButton::tooltip(), Buttons[i].second));
-		if(!i && askID.getNum() >= 0)
+		if(!i && questionID.getNum() >= 0)
 			buttons.back()->addCallback(std::bind(&CSelWindow::madeChoice, this));
 		buttons[i]->addCallback(std::bind(&CInfoWindow::close, this)); //each button will close the window apart from call-defined actions
 	}
 
 	text = std::make_shared<CTextBox>(Text, Rect(0, 0, 250, 100), 0, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE);
 
-	if(buttons.size() > 1 && askID.getNum() >= 0) //cancel button functionality
-		buttons.back()->addCallback([askID](){GAME->interface()->cb->selectionMade(0, askID);});
+	if(buttons.size() > 1 && questionID.getNum() >= 0) //cancel button functionality
+		buttons.back()->addCallback([questionID](){GAME->interface()->cb->selectionMade(0, questionID);});
 
 	if(buttons.size() == 1)
 		buttons.front()->assignedKey = EShortcut::GLOBAL_RETURN;
@@ -101,7 +101,7 @@ CInfoWindow::CInfoWindow(const std::string & Text, PlayerColor player, const TCo
 
 	backgroundTexture = std::make_shared<CFilledTexture>(ImagePath::builtin("DiBoxBck"), pos);
 
-	ID = QueryID(-1);
+	ID = QuestionID(-1);
 	for(const auto & Button : Buttons)
 	{
 		auto button = std::make_shared<CButton>(Point(0, 0), Button.first, CButton::tooltip(), std::bind(&CInfoWindow::close, this));
@@ -135,7 +135,12 @@ CInfoWindow::CInfoWindow(const std::string & Text, PlayerColor player, const TCo
 
 CInfoWindow::CInfoWindow()
 {
-	ID = QueryID(-1);
+	ID = QuestionID(-1);
+}
+
+bool CInfoWindow::awaitsAnswer() const
+{
+	return ID != QuestionID::NONE;
 }
 
 void CInfoWindow::close()
@@ -144,6 +149,22 @@ void CInfoWindow::close()
 
 	if(GAME->interface())
 		GAME->interface()->showingDialog->setFree();
+}
+
+void CInfoWindow::closeAfter(uint32_t ms)
+{
+	closeTimeLeft = ms;
+	addUsedEvents(TIME);
+}
+
+void CInfoWindow::tick(uint32_t msPassed)
+{
+	if(closeTimeLeft == 0)
+		return;
+
+	closeTimeLeft -= std::min(closeTimeLeft, msPassed);
+	if(closeTimeLeft == 0)
+		close();
 }
 
 void CInfoWindow::showAll(Canvas & to)
@@ -159,7 +180,7 @@ void CInfoWindow::showInfoDialog(const std::string & text, const TCompsInfo & co
 	ENGINE->windows().pushWindow(CInfoWindow::create(text, player, components));
 }
 
-void CInfoWindow::showYesNoDialog(const std::string & text, const TCompsInfo & components, const CFunctionList<void()> & onYes, const CFunctionList<void()> & onNo, PlayerColor player)
+void CInfoWindow::showYesNoDialog(const std::string & text, const TCompsInfo & components, const CFunctionList<void()> & onYes, const CFunctionList<void()> & onNo, PlayerColor player, uint32_t timeoutMs, QuestionID questionID)
 {
 	assert(!GAME->interface() || GAME->interface()->showingDialog->isBusy());
 	std::vector<std::pair<AnimationPath, CFunctionList<void()>>> pom;
@@ -169,6 +190,9 @@ void CInfoWindow::showYesNoDialog(const std::string & text, const TCompsInfo & c
 
 	temp->buttons[0]->addCallback(onYes);
 	temp->buttons[1]->addCallback(onNo);
+	temp->ID = questionID;
+	if(timeoutMs > 0)
+		temp->closeAfter(timeoutMs);
 
 	ENGINE->windows().pushWindow(temp);
 }
@@ -237,9 +261,9 @@ void CRClickPopup::createAndPush(const CGObjectInstance * obj, const Point & p, 
 			guiComponents.push_back(std::make_shared<CComponent>(component, CComponent::medium));
 
 		if(GAME->interface()->localState->getCurrentHero())
-			CRClickPopup::createAndPush(obj->getPopupText(GAME->interface()->localState->getCurrentHero()), guiComponents);
+			CRClickPopup::createAndPush(obj->getPopupText(GAME->interface()->localState->getCurrentHero()).toString(&GAME->translator()), guiComponents);
 		else
-			CRClickPopup::createAndPush(obj->getPopupText(GAME->interface()->playerID), guiComponents);
+			CRClickPopup::createAndPush(obj->getPopupText(GAME->interface()->playerID).toString(&GAME->translator()), guiComponents);
 	}
 }
 
@@ -270,6 +294,7 @@ void CRClickPopupInt::mouseDraggedPopup(const Point & cursorPosition, const Poin
 }
 
 template<typename... Args>
+	requires (sizeof...(Args) != 1 || (!std::is_base_of_v<AdventureMapPopup, std::remove_cvref_t<Args>> && ...))
 AdventureMapPopup::AdventureMapPopup(Args&&... args) :
 	CWindowObject(std::forward<Args>(args)...), dragDistance(Point(0, 0))
 {
@@ -402,7 +427,7 @@ void MinimapWithIcons::recreate()
 	}
 
 	iconsOverlay.clear();
-	for(auto & icon : icons)
+	for(const auto & icon : icons)
 	{
 		int positionX = 144 * icon.first.x / GAME->interface()->cb->getMapSize().x;
 		int positionY = 144 * icon.first.y / GAME->interface()->cb->getMapSize().y;
@@ -435,7 +460,7 @@ TeleporterPopup::TeleporterPopup(const Point & position, const CGTeleport * tele
 	pos.h = 200 + (GAME->interface()->cb->getMapSize().z > 2 ? 21 : 0);
 
 	filledBackground = std::make_shared<FilledTexturePlayerColored>(Rect(0, 0, pos.w, pos.h));
-	labelTitle = std::make_shared<CLabel>(pos.w / 2, 20, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, teleporter->getPopupText(GAME->interface()->playerID));
+	labelTitle = std::make_shared<CLabel>(pos.w / 2, 20, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, teleporter->getPopupText(GAME->interface()->playerID).toString(&GAME->translator()));
 	minimap = std::make_shared<MinimapWithIcons>(Point(0,0));
 
 	const auto & entrances = teleporter->getAllEntrances();
@@ -447,7 +472,7 @@ TeleporterPopup::TeleporterPopup(const Point & position, const CGTeleport * tele
 
 	for (const auto exit : allTeleporters)
 	{
-		const auto * exitObject = GAME->interface()->cb->getObj(exit, false);
+		const auto * exitObject = GAME->interface()->cb->tryGetObj(exit);
 
 		if (!exitObject)
 			continue;
@@ -469,7 +494,7 @@ TeleporterPopup::TeleporterPopup(const Point & position, const CGTeleport * tele
 	fitToScreen(10);
 }
 
-KeymasterPopup::KeymasterPopup(const Point & position, const CGKeys * keymasterOrGuard)
+KeymasterPopup::KeymasterPopup(const Point & position, const CGObjectInstance * keyObject)
 	: AdventureMapPopup(BORDERED | RCLICK_POPUP)
 {
 	OBJECT_CONSTRUCTION;
@@ -477,8 +502,8 @@ KeymasterPopup::KeymasterPopup(const Point & position, const CGKeys * keymasterO
 	pos.h = 220 + (GAME->interface()->cb->getMapSize().z > 2 ? 21 : 0);
 
 	filledBackground = std::make_shared<FilledTexturePlayerColored>(Rect(0, 0, pos.w, pos.h));
-	labelTitle = std::make_shared<CLabel>(pos.w / 2, 20, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, keymasterOrGuard->getObjectName());
-	labelDescription = std::make_shared<CLabel>(pos.w / 2, 40, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, keymasterOrGuard->getObjectDescription(GAME->interface()->playerID));
+	labelTitle = std::make_shared<CLabel>(pos.w / 2, 20, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, keyObject->getObjectName().toString(&GAME->translator()));
+	labelDescription = std::make_shared<CLabel>(pos.w / 2, 40, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, QuestSource::keymasterVisitedText(keyObject, GAME->interface()->playerID).toString(&GAME->translator()));
 	minimap = std::make_shared<MinimapWithIcons>(Point(0,20));
 
 	const auto allObjects = GAME->interface()->cb->getAllVisitableObjs();
@@ -491,15 +516,15 @@ KeymasterPopup::KeymasterPopup(const Point & position, const CGKeys * keymasterO
 		switch (mapObject->ID)
 		{
 			case Obj::KEYMASTER:
-				if (mapObject->subID == keymasterOrGuard->subID)
+				if (mapObject->subID == keyObject->subID)
 					minimap->addIcon(mapObject->visitablePos(), ImagePath::builtin("minimapIcons/keymaster"));
 				break;
 			case Obj::BORDERGUARD:
-				if (mapObject->subID == keymasterOrGuard->subID)
+				if (mapObject->subID == keyObject->subID)
 					minimap->addIcon(mapObject->visitablePos(), ImagePath::builtin("minimapIcons/borderguard"));
 				break;
 			case Obj::BORDER_GATE:
-				if (mapObject->subID == keymasterOrGuard->subID)
+				if (mapObject->subID == keyObject->subID)
 					minimap->addIcon(mapObject->visitablePos(), ImagePath::builtin("minimapIcons/bordergate"));
 				break;
 		}
@@ -517,8 +542,8 @@ ObeliskPopup::ObeliskPopup(const Point & position, const CGObelisk * obelisk)
 	pos.h = 220 + (GAME->interface()->cb->getMapSize().z > 2 ? 21 : 0);
 
 	filledBackground = std::make_shared<FilledTexturePlayerColored>(Rect(0, 0, pos.w, pos.h));
-	labelTitle = std::make_shared<CLabel>(pos.w / 2, 20, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, obelisk->getObjectName());
-	labelDescription = std::make_shared<CLabel>(pos.w / 2, 40, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, obelisk->getObjectDescription(GAME->interface()->playerID));
+	labelTitle = std::make_shared<CLabel>(pos.w / 2, 20, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, obelisk->getObjectName().toString(&GAME->translator()));
+	labelDescription = std::make_shared<CLabel>(pos.w / 2, 40, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, obelisk->getObjectDescription(GAME->interface()->playerID).toString(&GAME->translator()));
 	minimap = std::make_shared<MinimapWithIcons>(Point(0,20));
 
 	const auto allObjects = GAME->interface()->cb->getAllVisitableObjs();
@@ -551,7 +576,7 @@ SearchPopup::SearchPopup(std::vector<const CGObjectInstance *> objs)
 	if(!objs.size())
 		return;
 
-	auto name = GAME->interface()->cb->getObjInstance(objs.at(0)->id)->getObjectName();
+	auto name = GAME->interface()->cb->getObjInstance(objs.at(0)->id)->getObjectName().toString(&GAME->translator());
 
 	filledBackground = std::make_shared<FilledTexturePlayerColored>(Rect(0, 0, pos.w, pos.h));
 	labelTitle = std::make_shared<CLabel>(pos.w / 2, 20, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, name);
@@ -597,7 +622,7 @@ CRClickPopup::createCustomInfoWindow(Point position, const CGObjectInstance * sp
 		case Obj::KEYMASTER:
 		case Obj::BORDERGUARD:
 		case Obj::BORDER_GATE:
-			return std::make_shared<KeymasterPopup>(position, dynamic_cast<const CGKeys *>(specific));
+			return std::make_shared<KeymasterPopup>(position, specific);
 		case Obj::OBELISK:
 			return std::make_shared<ObeliskPopup>(position, dynamic_cast<const CGObelisk *>(specific));
 		default:

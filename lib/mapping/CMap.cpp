@@ -15,9 +15,11 @@
 #include "CCastleEvent.h"
 
 #include "../CCreatureHandler.h"
+#include "../CRandomGenerator.h"
 #include "../CSkillHandler.h"
 #include "../GameLibrary.h"
 #include "../GameSettings.h"
+#include "../MapLayerHandler.h"
 #include "../RiverHandler.h"
 #include "../RoadHandler.h"
 #include "../TerrainHandler.h"
@@ -29,7 +31,8 @@
 #include "../gameState/CGameState.h"
 #include "../mapObjects/CGHeroInstance.h"
 #include "../mapObjects/CGTownInstance.h"
-#include "../mapObjects/CQuest.h"
+#include "../mapObjects/MiscObjects.h"
+#include "../mapObjects/Quest.h"
 #include "../mapObjects/ObjectTemplate.h"
 #include "../serializer/JsonSerializeFormat.h"
 #include "../spells/CSpellHandler.h"
@@ -37,7 +40,50 @@
 
 #include <vstd/RNG.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
+const CGHeroPlaceholder * CMap::findHeroPlaceholder(const int3 & position) const
+{
+	for(const auto * placeholder : getObjects<CGHeroPlaceholder>())
+	{
+		if(placeholder->coveringAt(position))
+			return placeholder;
+	}
+
+	return nullptr;
+}
+
+const CGHeroPlaceholder * CMap::isHeroPlaceholderObjective(const EventCondition & condition) const
+{
+	if((condition.condition != EventCondition::CONTROL &&
+		condition.condition != EventCondition::CONTROL_CURRENT &&
+		condition.condition != EventCondition::DESTROY) ||
+		condition.objectType.as<MapObjectID>() != Obj::HERO)
+		return nullptr;
+
+	return findHeroPlaceholder(condition.position);
+}
+
+void CMap::resolveHeroPlaceholderObjectives()
+{
+	for(TriggeredEvent & event : triggeredEvents)
+	{
+		auto patcher = [this, &event](EventCondition cond) -> EventExpression::Variant
+		{
+			if(const auto * placeholder = isHeroPlaceholderObjective(cond))
+			{
+				const std::string placeholderName = placeholder->heroType.has_value() ?
+					placeholder->heroType->toHeroType()->getNameTranslated() :
+					placeholder->instanceName;
+				cond.objectType = MapObjectID(Obj::HERO_PLACEHOLDER);
+				logGlobal->warn("Objective '%s': hero objective at %s points to hero placeholder '%s'; condition will remain unresolved until placeholder replacement is supported for normal maps",
+					event.identifier, cond.position.toString(), placeholderName);
+			}
+
+			return cond;
+		};
+
+		event.trigger = event.trigger.morph(patcher);
+	}
+}
 
 void Rumor::serializeJson(JsonSerializeFormat & handler)
 {
@@ -56,6 +102,9 @@ CMapEvent::CMapEvent()
 
 bool CMapEvent::occursToday(int currentDay) const
 {
+	if (disabled)
+		return false;
+
 	if (currentDay == firstOccurrence + 1)
 		return true;
 
@@ -117,6 +166,7 @@ void CMapEvent::serializeJson(JsonSerializeFormat & handler)
 void CCastleEvent::serializeJson(JsonSerializeFormat & handler)
 {
 	CMapEvent::serializeJson(handler);
+	handler.serializeBool("neutralAffected", neutralAffected, false);
 
 	// TODO: handler.serializeIdArray("buildings", buildings);
 	{
@@ -165,6 +215,11 @@ ObjectInstanceID TerrainTile::topVisitableObj(bool excludeTop) const
 	return visitableObjects.back();
 }
 
+ObjectInstanceID TerrainTile::objectVisitedBy(ObjectInstanceID heroID) const
+{
+	return topVisitableObj(topVisitableObj() == heroID);
+}
+
 EDiggingStatus TerrainTile::getDiggingStatus(const bool excludeTop) const
 {
 	if(isWater() || !getTerrain()->isPassable())
@@ -197,15 +252,23 @@ CMap::~CMap()
 {
 	// Workaround for destruction order - parts are not "aware" of their composite artifact
 	// As result, destruction of part of a composite artifact leads to a hanging pointer in combined artifact
-	// Force-detach everything before executing actual deletion
+	// Force-detach everything before executing actual deletion. Parts are attached only once loading
+	// has finished, so detach from actual parents instead of the parts listed in artifact
 	for (const auto & artifact : artInstances)
-		if (artifact)
-			for (const auto & part : artifact->getPartsInfo())
-				artifact->detachFromSource(*part.getArtifact());
+		if (artifact && artifact->hasParts())
+			artifact->detachFromAll();
+}
+
+bool CMap::isHoleAt(const int3 & pos) const
+{
+	return holePositions.contains(pos);
 }
 
 void CMap::hideObject(CGObjectInstance * obj)
 {
+	if(obj->ID == Obj::HOLE)
+		holePositions.erase(obj->anchorPos());
+
 	const int zVal = obj->anchorPos().z;
 	for(int fx = 0; fx < obj->getWidth(); ++fx)
 	{
@@ -225,6 +288,9 @@ void CMap::hideObject(CGObjectInstance * obj)
 
 void CMap::showObject(CGObjectInstance * obj)
 {
+	if(obj->ID == Obj::HOLE)
+		holePositions.insert(obj->anchorPos());
+
 	const int zVal = obj->anchorPos().z;
 	for(int fx = 0; fx < obj->getWidth(); ++fx)
 	{
@@ -352,7 +418,7 @@ bool CMap::checkForVisitableDir(const int3 & src, const TerrainTile * pom, const
 		if(!vstd::contains(pom->blockingObjects, objID)) //this visitable object is not blocking, ignore
 			continue;
 
-		if (!getObject(objID)->appearance->isVisitableFrom(src.x - dst.x, src.y - dst.y))
+		if (src.y < dst.y && !getObject(objID)->isVisitableFromTop())
 			return false;
 	}
 	return true;
@@ -406,6 +472,17 @@ int3 CMap::guardingCreaturePosition (int3 pos) const
 	return int3(-1, -1, -1);
 }
 
+const CGObjectInstance * CMap::getHeroAtTownEntrance(const CGTownInstance & town) const
+{
+	for(const auto & objectID : getTile(town.visitablePos()).visitableObjects)
+	{
+		const auto * object = getObject(objectID);
+		if(object->ID == Obj::HERO || object->ID == Obj::RANDOM_HERO)
+			return object;
+	}
+	return nullptr;
+}
+
 const CGObjectInstance * CMap::getObjectiveObjectFrom(const int3 & pos, Obj type)
 {
 	for(const auto & objID : getTile(pos).visitableObjects)
@@ -414,40 +491,25 @@ const CGObjectInstance * CMap::getObjectiveObjectFrom(const int3 & pos, Obj type
 		if (object->ID == type)
 			return object;
 	}
-	// There is weird bug because of which sometimes heroes will not be found properly despite having correct position
-	// Try to workaround that and find closest object that we can use
+
+	for(const auto & object : objects)
+	{
+		if(object && object->ID == type && object->anchorPos() == pos)
+			return object.get();
+	}
 
 	logGlobal->error("Failed to find object of type %d at %s", type.getNum(), pos.toString());
-	logGlobal->error("Will try to find closest matching object");
-
-	CGObjectInstance * bestMatch = nullptr;
-	for (const auto & object : objects)
-	{
-		if (object && object->ID == type)
-		{
-			if (bestMatch == nullptr)
-				bestMatch = object.get();
-			else
-			{
-				if (object->anchorPos().dist2dSQ(pos) < bestMatch->anchorPos().dist2dSQ(pos))
-					bestMatch = object.get();// closer than one we already found
-			}
-		}
-	}
-	assert(bestMatch != nullptr); // if this happens - victory conditions or map itself is very, very broken
-
-	logGlobal->error("Will use %s from %s", bestMatch->getObjectName(), bestMatch->anchorPos().toString());
-	return bestMatch;
+	return nullptr;
 }
 
 void CMap::checkForObjectives()
 {
 	// NOTE: probably should be moved to MapFormatH3M.cpp
-	for (TriggeredEvent & event : triggeredEvents)
+	for(TriggeredEvent & event : triggeredEvents)
 	{
 		auto patcher = [&](EventCondition cond) -> EventExpression::Variant
 		{
-			switch (cond.condition)
+			switch(cond.condition)
 			{
 				case EventCondition::HAVE_ARTIFACT:
 					event.onFulfill.replaceTextID(cond.objectType.as<ArtifactID>().toEntity(LIBRARY)->getNameTextID());
@@ -465,37 +527,73 @@ void CMap::checkForObjectives()
 
 				case EventCondition::HAVE_BUILDING:
 					if (isInTheMap(cond.position))
-						cond.objectID = getObjectiveObjectFrom(cond.position, Obj::TOWN)->id;
+					{
+						if(const auto * object = getObjectiveObjectFrom(cond.position, Obj::TOWN))
+							cond.objectID = object->id;
+						else
+							logGlobal->warn("Objective '%s': failed to resolve town target for building objective at %s", event.identifier, cond.position.toString());
+					}
 					break;
 
 				case EventCondition::CONTROL:
-					if (isInTheMap(cond.position))
-						cond.objectID = getObjectiveObjectFrom(cond.position, cond.objectType.as<MapObjectID>())->id;
+					if(event.effect.type == EventEffect::VICTORY)
+						cond.condition = EventCondition::CONTROL_CURRENT;
+					[[fallthrough]];
+				case EventCondition::CONTROL_CURRENT:
+					if(isInTheMap(cond.position))
+					{
+						const auto & type = cond.objectType.as<MapObjectID>();
+						if(const auto * object = getObjectiveObjectFrom(cond.position, type))
+						{
+							cond.objectID = object->id;
+						}
+						else if (type == MapObjectID::HERO)	//HotA maps can put event conditions on an imprisoned hero
+						{
+							const CGObjectInstance * prison = getObjectiveObjectFrom(cond.position, MapObjectID::PRISON);
+							if (prison)
+								cond.objectID = prison->id;
+						}
+					}
 
-					if (cond.objectID != ObjectInstanceID::NONE)
+					if(cond.objectID != ObjectInstanceID::NONE)
 					{
 						const auto * town = dynamic_cast<const CGTownInstance *>(objects[cond.objectID].get());
-						if (town)
-							event.onFulfill.replaceRawString(town->getNameTranslated());
+						if(town)
+							event.onFulfill.replaceTextID(town->getNameTextID());
 						const auto * hero = dynamic_cast<const CGHeroInstance *>(objects[cond.objectID].get());
-						if (hero)
-							event.onFulfill.replaceRawString(hero->getNameTranslated());
+						if(hero)
+							event.onFulfill.replaceTextID(hero->getNameTextID());
 					}
 					break;
 
 				case EventCondition::DESTROY:
-					if (isInTheMap(cond.position))
-						cond.objectID = getObjectiveObjectFrom(cond.position, cond.objectType.as<MapObjectID>())->id;
+					// Placeholder-targeted "defeat hero" objectives stay unresolved until normal-map placeholder replacement is supported.
+					if(cond.objectType.as<MapObjectID>() == Obj::HERO_PLACEHOLDER)
+						break;
 
-					if (cond.objectID != ObjectInstanceID::NONE)
+					if(isInTheMap(cond.position))
+					{
+						if(const auto * object = getObjectiveObjectFrom(cond.position, cond.objectType.as<MapObjectID>()))
+							cond.objectID = object->id;
+						else
+							logGlobal->warn("Objective '%s': failed to resolve destroy target of type %d at %s",
+								event.identifier,
+								cond.objectType.as<MapObjectID>().getNum(),
+								cond.position.toString());
+					}
+
+					if(cond.objectID != ObjectInstanceID::NONE)
 					{
 						const auto * hero = dynamic_cast<const CGHeroInstance *>(objects[cond.objectID].get());
-						if (hero)
-							event.onFulfill.replaceRawString(hero->getNameTranslated());
+						if(hero)
+							event.onFulfill.replaceTextID(hero->getNameTextID());
 					}
 					break;
 				case EventCondition::TRANSPORT:
-					cond.objectID = getObjectiveObjectFrom(cond.position, Obj::TOWN)->id;
+					if(const auto * object = getObjectiveObjectFrom(cond.position, Obj::TOWN))
+						cond.objectID = object->id;
+					else
+						logGlobal->warn("Objective '%s': failed to resolve town target for transport objective at %s", event.identifier, cond.position.toString());
 					break;
 				//break; case EventCondition::DAYS_PASSED:
 				//break; case EventCondition::IS_HUMAN:
@@ -569,6 +667,9 @@ void CMap::addNewObject(std::shared_ptr<CGObjectInstance> obj)
 	if (vstd::contains(instanceNames, obj->instanceName))
 		throw std::runtime_error("Object instance name duplicated: "+obj->instanceName);
 
+	if(const auto * teleport = dynamic_cast<const CGTeleport *>(obj.get()))
+		teleport->warnIfNotVisitable();
+
 	if (obj->id == ObjectInstanceID(objects.size()))
 		objects.emplace_back(obj);
 	else
@@ -576,6 +677,9 @@ void CMap::addNewObject(std::shared_ptr<CGObjectInstance> obj)
 
 	instanceNames[obj->instanceName] = obj;
 	showObject(obj.get());
+
+	if(!specialTerrain.empty() && dynamic_cast<const CGTerrainPatch *>(obj.get()))
+		calculateSpecialTerrain();
 
 	//TODO: how about defeated heroes recruited again?
 
@@ -588,6 +692,32 @@ void CMap::moveObject(ObjectInstanceID target, const int3 & dst)
 	hideObject(obj);
 	obj->setAnchorPos(dst);
 	showObject(obj);
+}
+
+bool CMap::adjustToMapBounds(CGObjectInstance * obj)
+{
+	if(!obj || !obj->isVisitable())
+		return false;
+
+	const auto oldVisitablePos = obj->visitablePos();
+	if(isInTheMap(oldVisitablePos))
+		return false;
+
+	int3 newVisitablePos = oldVisitablePos;
+	newVisitablePos.x = std::clamp(newVisitablePos.x, 0, width - 1);
+	newVisitablePos.y = std::clamp(newVisitablePos.y, 0, height - 1);
+
+	if(!isInTheMap(newVisitablePos))
+		return false;
+
+	// Keep object shape unchanged by translating anchor with the clamped visitable tile delta.
+	const int3 newAnchorPos = obj->anchorPos() + (newVisitablePos - oldVisitablePos);
+	if(obj->id.hasValue() && obj->id.getNum() < objects.size() && objects.at(obj->id.getNum()).get() == obj)
+		moveObject(obj->id, newAnchorPos);
+	else
+		obj->setAnchorPos(newAnchorPos);
+
+	return true;
 }
 
 std::shared_ptr<CGObjectInstance> CMap::removeObject(ObjectInstanceID oldObject)
@@ -628,6 +758,9 @@ std::shared_ptr<CGObjectInstance> CMap::removeObject(ObjectInstanceID oldObject)
 	//TODO: Clean artifact instances (mostly worn by hero?) and quests related to this object
 	//This causes crash with undo/redo in editor
 
+	if(!specialTerrain.empty() && dynamic_cast<const CGTerrainPatch *>(obj.get()))
+		calculateSpecialTerrain();
+
 	return obj;
 }
 
@@ -635,16 +768,18 @@ std::shared_ptr<CGObjectInstance> CMap::replaceObject(ObjectInstanceID oldObject
 {
 	auto oldObject = objects.at(oldObjectID.getNum());
 
+	if(oldObject)
+	{
+		hideObject(oldObject.get());
+		instanceNames.erase(oldObject->instanceName);
+		oldObject->afterRemoveFromMap(this);
+	}
+
 	newObject->id = oldObjectID;
-
-	hideObject(oldObject.get());
-	instanceNames.erase(oldObject->instanceName);
-
 	objects.at(oldObjectID.getNum()) = newObject;
 	showObject(newObject.get());
 	instanceNames[newObject->instanceName] = newObject;
 
-	oldObject->afterRemoveFromMap(this);
 	newObject->afterAddToMap(this);
 
 	return oldObject;
@@ -748,7 +883,7 @@ void CMap::banWaterSkills()
 {
 	vstd::erase_if(allowedAbilities, [&](SecondarySkill skill)
 	{
-		return skill.toSkill()->onlyOnWaterMap && !isWaterMap();
+		return skill.toSkill()->isOnlyOnWaterMap() && !isWaterMap();
 	});
 }
 
@@ -779,10 +914,51 @@ void CMap::unbanHero(const HeroTypeID & id)
 	allowedHeroes.insert(id);
 }
 
+void CMap::calculateSpecialTerrain()
+{
+	specialTerrain = MapTilesStorage<BattleField>(int3(width, height, levels()));
+	std::fill(specialTerrain.begin(), specialTerrain.end(), BattleField::NONE);
+
+	// first patch that covers a tile wins
+	for(const auto & object : objects)
+	{
+		const auto * patch = dynamic_cast<const CGTerrainPatch *>(object.get());
+		if(!patch || patch->getBattlefield() == BattleField::NONE)
+			continue;
+
+		for(int fy = 0; fy < patch->getHeight(); ++fy)
+		{
+			for(int fx = 0; fx < patch->getWidth(); ++fx)
+			{
+				const int3 tile = patch->anchorPos() - int3(fx, fy, 0);
+				if(isInTheMap(tile) && patch->coveringAt(tile) && specialTerrain[tile] == BattleField::NONE)
+					specialTerrain[tile] = patch->getBattlefield();
+			}
+		}
+	}
+}
+
 void CMap::initTerrain()
 {
 	terrain = MapTilesStorage<TerrainTile>(int3(width, height, levels()));
 	guardingCreaturePositions = MapTilesStorage<int3>(int3(width, height, levels()));
+}
+
+void CMap::addLevel(const MapLayerId & layerType)
+{
+	terrain.addLevel();
+	guardingCreaturePositions.addLevel();
+	mapLayers.push_back(layerType);
+
+	int newLevel = levels() - 1;
+	CTerrainSelection newTiles(this);
+	newTiles.selectRange(MapRect(int3(0, 0, newLevel), width, height));
+
+	// bypasses the undo stack: new tiles have no valid previous terrain that undo could restore
+	CDrawTerrainOperation(this, newTiles, layerType.toEntity(LIBRARY)->getDefaultTerrain(), 0, &CRandomGenerator::getDefault()).execute();
+
+	// newly appended tiles start default-constructed, which is not a valid "no guard" sentinel
+	calculateGuardingGreaturePositions();
 }
 
 CMapEditManager * CMap::getEditManager()
@@ -796,6 +972,8 @@ void CMap::reindexObjects()
 	// Only reindex at editor / RMG operations
 
 	auto oldIndex = objects;
+
+	objects.erase(std::remove(objects.begin(), objects.end(), nullptr), objects.end());
 
 	std::sort(objects.begin(), objects.end(), [](const auto & lhs, const auto & rhs)
 	{
@@ -989,18 +1167,6 @@ const CGObjectInstance * CMap::getObject(ObjectInstanceID obj) const
 	return nullptr;
 }
 
-void CMap::saveCompatibilityStoreAllocatedArtifactID()
-{
-	if (!artInstances.empty())
-		cb->gameState().saveCompatibilityLastAllocatedArtifactID = artInstances.back()->getId();
-}
-
-void CMap::saveCompatibilityAddMissingArtifact(std::shared_ptr<CArtifactInstance> artifact)
-{
-	assert(artifact->getId().getNum() == artInstances.size());
-	artInstances.push_back(artifact);
-}
-
 ObjectInstanceID CMap::allocateUniqueInstanceID()
 {
 	objects.push_back(nullptr);
@@ -1010,14 +1176,15 @@ ObjectInstanceID CMap::allocateUniqueInstanceID()
 void CMap::parseUidCounter()
 {
 	int max_index = -1;
-	for (const auto& entry : instanceNames) {
-		const std::string& key = entry.first;
+
+	auto updateMaxIndex = [&](const std::string & key)
+	{
 		const size_t pos = key.find_last_of('_');
 
 		// Validate underscore position
 		if (pos == std::string::npos || pos + 1 >= key.size()) {
 			logGlobal->error("Instance name '%s' is not valid.", key);
-			continue;
+			return;
 		}
 
 		const std::string index_part = key.substr(pos + 1);
@@ -1031,72 +1198,35 @@ void CMap::parseUidCounter()
 		catch (const std::out_of_range&) {
 			logGlobal->error("Instance name %s index part is overflow.", key);
 		}
+	};
+
+	for (const auto & entry : instanceNames) {
+		updateMaxIndex(entry.first);
+	}
+
+	for (const auto & hero : heroesPool) {
+		if (hero && !hero->instanceName.empty()) {
+			updateMaxIndex(hero->instanceName);
+		}
 	}
 
 	// Directly set uidCounter using simplified logic
 	uidCounter = max_index + 1;  // Automatically 0 when max_index = -1
 }
 
-bool CMap::compareObjectBlitOrder(const CGObjectInstance * a, const CGObjectInstance * b)
+void CMap::removeDecorativeTeleportsFromChannels()
 {
-	//FIXME: Optimize
-	// this method is called A LOT on game start and some parts, e.g. for loops are too slow for that
-
-	assert(a && b);
-	if(!a)
-		return true;
-	if(!b)
-		return false;
-
-	// Background objects will always be placed below foreground objects
-	if(a->appearance->printPriority != 0 || b->appearance->printPriority != 0)
+	const auto isDecorative = [this](const ObjectInstanceID & id)
 	{
-		if(a->appearance->printPriority != b->appearance->printPriority)
-			return a->appearance->printPriority > b->appearance->printPriority;
+		const auto & object = objects.at(id.getNum());
+		return object && !object->isVisitable();
+	};
 
-		//Two background objects will be placed based on their placement order on map
-		return a->id < b->id;
-	}
-
-	int aBlocksB = 0;
-	int bBlocksA = 0;
-
-	for(const auto & aOffset : a->getBlockedOffsets())
+	for(auto & channel : teleportChannels)
 	{
-		int3 testTarget = a->anchorPos() + aOffset + int3(0, 1, 0);
-		if(b->blockingAt(testTarget))
-			bBlocksA += 1;
+		vstd::erase_if(channel.second->entrances, isDecorative);
+		vstd::erase_if(channel.second->exits, isDecorative);
 	}
-
-	for(const auto & bOffset : b->getBlockedOffsets())
-	{
-		int3 testTarget = b->anchorPos() + bOffset + int3(0, 1, 0);
-		if(a->blockingAt(testTarget))
-			aBlocksB += 1;
-	}
-
-	// Discovered by experimenting with H3 maps - object priority depends on how many tiles of object A are "blocked" by object B
-	// For example if blockmap of two objects looks like this:
-	//  ABB
-	//  AAB
-	// Here, in middle column object A has blocked tile that is immediately below tile blocked by object B
-	// Meaning, object A blocks 1 tile of object B and object B blocks 0 tiles of object A
-	// In this scenario in H3 object A will always appear above object B, irregardless of H3M order
-	if(aBlocksB != bBlocksA)
-		return aBlocksB < bBlocksA;
-
-	// object that don't have clear priority via tile blocking will appear based on their row
-	if(a->anchorPos().y != b->anchorPos().y)
-		return a->anchorPos().y < b->anchorPos().y;
-
-	// heroes should appear on top of objects on the same tile
-	if(b->ID==Obj::HERO && a->ID!=Obj::HERO)
-		return true;
-	if(b->ID!=Obj::HERO && a->ID==Obj::HERO)
-		return false;
-
-	// or, if all other tests fail to determine priority - simply based on H3M order
-	return a->id < b->id;
 }
 
 void CMap::deserializeHeroPool(const std::vector<std::shared_ptr<CGHeroInstance> > & poolFromSave)
@@ -1107,5 +1237,11 @@ void CMap::deserializeHeroPool(const std::vector<std::shared_ptr<CGHeroInstance>
 			heroesPool.at(hero->getHeroTypeID().getNum()) = hero;
 }
 
+void CMap::rebuildInstanceNames()
+{
+	instanceNames.clear();
+	for(const auto & object : objects)
+		if(object)
+			instanceNames[object->instanceName] = object;
+}
 
-VCMI_LIB_NAMESPACE_END

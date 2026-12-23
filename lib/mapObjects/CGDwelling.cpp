@@ -19,8 +19,8 @@
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../mapObjectConstructors/DwellingInstanceConstructor.h"
-#include "../mapObjects/CGHeroInstance.h"
-#include "../mapObjects/CGTownInstance.h"
+#include "CGHeroInstance.h"
+#include "CGTownInstance.h"
 #include "../networkPacks/StackLocation.h"
 #include "../networkPacks/PacksForClient.h"
 #include "../networkPacks/PacksForClientBattle.h"
@@ -31,8 +31,6 @@
 #include "../texts/CGeneralTextHandler.h"
 
 #include <vstd/RNG.h>
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 void CGDwellingRandomizationInfo::serializeJson(JsonSerializeFormat & handler)
 {
@@ -144,7 +142,7 @@ void CGDwelling::pickRandomObject(IGameRandomizer & gameRandomizer)
 		assert(level >= 0 && level <= 6);
 		randomizationInfo.reset();
 
-		CreatureID cid = (*LIBRARY->townh)[faction]->town->creatures[level][0];
+		CreatureID cid = (*LIBRARY->townh)[faction]->getTown()->creatures[level][0];
 
 		//NOTE: this will pick last dwelling with this creature (Mantis #900)
 		//check for block map equality is better but more complex solution
@@ -153,7 +151,7 @@ void CGDwelling::pickRandomObject(IGameRandomizer & gameRandomizer)
 			auto dwellingIDs = LIBRARY->objtypeh->knownSubObjects(primaryID);
 			for (MapObjectSubID entry : dwellingIDs)
 			{
-				const auto * handler = dynamic_cast<const DwellingInstanceConstructor *>(LIBRARY->objtypeh->getHandlerFor(primaryID, entry).get());
+				const auto * handler = dynamic_cast<const DwellingInstanceConstructor *>(&LIBRARY->objtypeh->getHandlerFor(primaryID, entry));
 
 				if (!handler->isBannedForRandomDwelling() && handler->producesCreature(cid.toCreature()))
 					return MapObjectSubID(entry);
@@ -189,7 +187,7 @@ void CGDwelling::initObj(IGameRandomizer & gameRandomizer)
 	case Obj::CREATURE_GENERATOR4:
 	case Obj::WAR_MACHINE_FACTORY:
 		{
-			getObjectHandler()->configureObject(this, gameRandomizer);
+			getObjectHandler().configureObject(this, gameRandomizer);
 			assert(!creatures.empty());
 			assert(!creatures[0].second.empty());
 			break;
@@ -234,8 +232,8 @@ void CGDwelling::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 			InfoWindow iw;
 			iw.type = EInfoWindowMode::AUTO;
 			iw.player = h->tempOwner;
-			iw.text.appendLocalString(EMetaText::ADVOB_TXT, 44); //{%s} \n\n The camp is deserted.  Perhaps you should try next week.
-			iw.text.replaceName(ID, subID);
+			iw.text.appendTextID("core.advevent.44"); //{%s} \n\n The camp is deserted.  Perhaps you should try next week.
+			iw.text.replaceTextID(getObjectNameTextID());
 			gameEvents.sendAndApply(iw);
 			return;
 		}
@@ -250,14 +248,14 @@ void CGDwelling::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 	{
 		BlockingDialog bd(true,false);
 		bd.player = h->tempOwner;
-		bd.text.appendLocalString(EMetaText::GENERAL_TXT, 421); //Much to your dismay, the %s is guarded by %s %s. Do you wish to fight the guards?
-		bd.text.replaceTextID(getObjectHandler()->getNameTextID());
+		bd.text.appendTextID("core.genrltxt.421"); //Much to your dismay, the %s is guarded by %s %s. Do you wish to fight the guards?
+		bd.text.replaceTextID(getObjectHandler().getNameTextID());
 		if(settings["gameTweaks"]["numericCreaturesQuantities"].Bool())
 			bd.text.replaceRawString(CCreature::getQuantityRangeStringForId(Slots().begin()->second->getQuantityID()));
 		else
 			bd.text.replaceLocalString(EMetaText::ARRAY_TXT, 173 + (int)Slots().begin()->second->getQuantityID()*3);
 		bd.text.replaceName(*Slots().begin()->second);
-		gameEvents.showBlockingDialog(this, &bd);
+		gameEvents.showBlockingDialog(&bd);
 		return;
 	}
 
@@ -282,19 +280,19 @@ void CGDwelling::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 			"vcmi.adventureMap.dwelling6"
 		};
 		bd.text.appendTextID(dwellingVisitTextID[count]);	
-		bd.text.replaceTextID(getObjectHandler()->getNameTextID());
+		bd.text.replaceTextID(getObjectHandler().getNameTextID());
 		for(const auto & elem : creatures)
 			bd.text.replaceNamePlural(elem.second[0]);
 	}
 	else if(ID == Obj::REFUGEE_CAMP)
 	{
-		bd.text.appendLocalString(EMetaText::ADVOB_TXT, 35); //{%s} Would you like to recruit %s?
-		bd.text.replaceName(ID, subID);
+		bd.text.appendTextID("core.advevent.35"); //{%s} Would you like to recruit %s?
+		bd.text.replaceTextID(getObjectNameTextID());
 		for(const auto & elem : creatures)
 			bd.text.replaceNamePlural(elem.second[0]);
 	}
 	else if(ID == Obj::WAR_MACHINE_FACTORY)
-		bd.text.appendLocalString(EMetaText::ADVOB_TXT, 157); //{War Machine Factory} Would you like to purchase War Machines?
+		bd.text.appendTextID("core.advevent.157"); //{War Machine Factory} Would you like to purchase War Machines?
 	else
 		throw std::runtime_error("Illegal dwelling!");
 
@@ -303,12 +301,12 @@ void CGDwelling::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 		bd.flags |= BlockingDialog::SAFE_TO_AUTOACCEPT;
 	}
 
-	gameEvents.showBlockingDialog(this, &bd);
+	gameEvents.showBlockingDialog(&bd);
 }
 
 void CGDwelling::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const
 {
-	if(cb->getDate(Date::DAY_OF_WEEK) != 1) //not first day of week
+	if(cb->getCalendar().getDayOfWeek() != 1) //not first day of week
 		return;
 
 	//town growths and War Machines Factories are handled separately
@@ -412,14 +410,19 @@ void CGDwelling::updateGuards(IGameEventCallback & gameEvents) const
 		for (auto creatureEntry : creatures)
 		{
 			const CCreature * crea = creatureEntry.second.at(0).toCreature();
+			const TQuantity guardsCount = crea->getGrowth() * 3;
 			SlotID slot = getSlotFor(crea->getId());
+
+			// special creatures, such as war machines, may have no growth
+			if (guardsCount <= 0)
+				continue;
 
 			if (hasStackAtSlot(slot)) //stack already exists, overwrite it
 			{
 				ChangeStackCount csc;
 				csc.army = this->id;
 				csc.slot = slot;
-				csc.count = crea->getGrowth() * 3;
+				csc.count = guardsCount;
 				csc.mode = ChangeValueMode::ABSOLUTE;
 				gameEvents.sendAndApply(csc);
 			}
@@ -429,7 +432,7 @@ void CGDwelling::updateGuards(IGameEventCallback & gameEvents) const
 				ns.army = this->id;
 				ns.slot = slot;
 				ns.type = crea->getId();
-				ns.count = crea->getGrowth() * 3;
+				ns.count = guardsCount;
 				gameEvents.sendAndApply(ns);
 			}
 		}
@@ -467,7 +470,7 @@ void CGDwelling::heroAcceptsCreatures(IGameEventCallback & gameEvents, const CGH
 				InfoWindow iw;
 				iw.type = EInfoWindowMode::AUTO;
 				iw.player = h->tempOwner;
-				iw.text.appendLocalString(EMetaText::GENERAL_TXT, 425);//The %s would join your hero, but there aren't enough provisions to support them.
+				iw.text.appendTextID("core.genrltxt.425");//The %s would join your hero, but there aren't enough provisions to support them.
 				iw.text.replaceNamePlural(crid);
 				gameEvents.showInfoDialog(&iw);
 			}
@@ -482,7 +485,7 @@ void CGDwelling::heroAcceptsCreatures(IGameEventCallback & gameEvents, const CGH
 				InfoWindow iw;
 				iw.type = EInfoWindowMode::AUTO;
 				iw.player = h->tempOwner;
-				iw.text.appendLocalString(EMetaText::GENERAL_TXT, 423); //%d %s join your army.
+				iw.text.appendTextID("core.genrltxt.423"); //%d %s join your army.
 				iw.text.replaceNumber(count);
 				iw.text.replaceNamePlural(crid);
 
@@ -495,7 +498,7 @@ void CGDwelling::heroAcceptsCreatures(IGameEventCallback & gameEvents, const CGH
 		{
 			InfoWindow iw;
 			iw.type = EInfoWindowMode::AUTO;
-			iw.text.appendLocalString(EMetaText::GENERAL_TXT, 422); //There are no %s here to recruit.
+			iw.text.appendTextID("core.genrltxt.422"); //There are no %s here to recruit.
 			iw.text.replaceNamePlural(crid);
 			iw.player = h->tempOwner;
 			gameEvents.sendAndApply(iw);
@@ -536,7 +539,7 @@ void CGDwelling::battleFinished(IGameEventCallback & gameEvents, const CGHeroIns
 	}
 }
 
-void CGDwelling::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer) const
+void CGDwelling::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const
 {
 	auto relations = cb->getPlayerRelations(getOwner(), hero->getOwner());
 	if(stacksCount() > 0  && relations == PlayerRelations::ENEMIES) //guards present
@@ -590,8 +593,7 @@ ResourceSet CGDwelling::dailyIncome() const
 
 AnimationPath CGDwelling::getKingdomOverviewImage() const
 {
-	const auto & baseHandler = getObjectHandler();
-	const auto & ourHandler = std::dynamic_pointer_cast<const DwellingInstanceConstructor>(baseHandler);
+	const auto * ourHandler = dynamic_cast<const DwellingInstanceConstructor *>(&getObjectHandler());
 	return ourHandler ? ourHandler->getKingdomOverviewImage() : AnimationPath{};
 }
 
@@ -606,5 +608,3 @@ std::vector<CreatureID> CGDwelling::providedCreatures() const
 
 	return result;
 }
-
-VCMI_LIB_NAMESPACE_END

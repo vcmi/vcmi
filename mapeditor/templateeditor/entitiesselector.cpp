@@ -11,14 +11,15 @@
 #include "StdInc.h"
 
 #include "entitiesselector.h"
+#include "../helper.h"
 #include "ui_entitiesselector.h"
 
 #include "../../lib/GameLibrary.h"
 #include "../../lib/TerrainHandler.h"
-#include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/CSkillHandler.h"
 #include "../../lib/entities/artifact/CArtHandler.h"
 #include "../../lib/entities/hero/CHeroHandler.h"
+#include "../../lib/spells/CSpellHandler.h"
 
 template<typename T, typename Variant>
 size_t countInVariantSet(const Variant& var, const T& val) {
@@ -39,7 +40,7 @@ void fillListWidgetFromHandler(QListWidget* listWidget, const HandlerType* handl
 {
     listWidget->clear();
 
-    for (auto const& objectPtr : handler->objects)
+    for (auto const& objectPtr : handler->getObjects())
     {
         auto* item = new QListWidgetItem(QString::fromStdString(objectPtr->getNameTranslated()));
         item->setData(Qt::UserRole, QVariant::fromValue(objectPtr->getIndex()));
@@ -60,12 +61,14 @@ using HandlerVariant = std::variant<
     const CHeroHandler*
 >;
 
-EntitiesSelector::EntitiesSelector(EntityIds & entities) :
-	ui(new Ui::EntitiesSelector),
+EntitiesSelector::EntitiesSelector(QWidget * parent, EntityIds & entities) :
+	QDialog(parent),
+	ui(std::make_unique<Ui::EntitiesSelector>()),
 	entitiesSelected(entities)
 {
 	ui->setupUi(this);
-	
+	Helper::decorateDialog(this);
+
 	setWindowModality(Qt::ApplicationModal);
 
 	HandlerVariant handler;
@@ -95,14 +98,14 @@ EntitiesSelector::EntitiesSelector(EntityIds & entities) :
 		fillListWidgetFromHandler(ui->listWidgetEntities, handlerPtr, entities);
 	}, handler);
 
-	show();
 }
 
-void EntitiesSelector::showEntitiesSelector(EntityIds & entities)
+EntitiesSelector::~EntitiesSelector() = default;
+
+void EntitiesSelector::showEntitiesSelector(QWidget * parent, EntityIds & entities)
 {
-	auto * dialog = new EntitiesSelector(entities);
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-	dialog->exec();
+	EntitiesSelector dialog(parent, entities);
+	dialog.exec();
 }
 
 void EntitiesSelector::on_buttonBoxResult_accepted()
@@ -126,10 +129,10 @@ void EntitiesSelector::on_buttonBoxResult_accepted()
 		}
 	}
 
-	close();
+	accept();
 }
 
 void EntitiesSelector::on_buttonBoxResult_rejected()
 {
-	close();
+	reject();
 }

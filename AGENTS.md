@@ -1,84 +1,119 @@
-# AGENTS.md
+# Repository Guidelines
 
-This file provides guidance for autonomous coding agents when working with code in this repository.
+## GitHub Contribution Policy
 
-## Project Overview
+- Do not open pull requests or issues, and do not write their descriptions. The contributor opens them and writes the description in their own words, as required by [`CONTRIBUTING.md`](CONTRIBUTING.md#use-of-ai).
+- Do not post comments (PR reviews, issue replies, etc.) on GitHub.
 
-VCMI is an engine for the game Heroes of Might and Magic III. The project is structured around a client-server architecture with a shared library. The codebase is primarily C++ with some CMake build configuration, Qt for UI (launcher and map editor), and Lua/ERM for scripting.
+## Important Patterns and Conventions
 
-**Architecture**: One server process handles game state and mechanics. One or more client processes display the game and collect player input. Both use the shared VCMI lib.
+### C++ style
 
-## Build System
+The repo's `.clang-format` and `.clang-tidy` configurations are recommended for formatting and static analysis, respectively. Neither is enforced. Where [`docs/developers/Coding_Guidelines.md`](docs/developers/Coding_Guidelines.md) conflicts with them, the configurations take precedence.
 
-### CMake
+### Comments
 
-The project uses CMake with Conan package manager for dependency management on Windows. On other platforms, system package managers are used. See [`docs/developers/CMake.md`](docs/developers/CMake.md) for all CMake options and [`docs/developers/Conan.md`](docs/developers/Conan.md) for Conan setup.
+Keep comments minimal because they take time to read and can become outdated. Two kinds are useful: documentation that describes what a class, method, or field does, and notes that explain why a corner case requires a complex solution instead of a simpler one - the ordering constraint, the H3 quirk. Do not use comments to restate what the code does, except for genuinely opaque constructs.
 
-### C++ standard
+Comments use plain, technical English. State the mechanism directly; do not narrate it:
 
-VCMI is built as **C++20**: the root `CMakeLists.txt` sets `CMAKE_CXX_STANDARD` to `20` with `CMAKE_CXX_STANDARD_REQUIRED ON`. Treat C++20 as both the minimum supported language and the dialect to prefer for new code.
+- Use the names the code uses - packs, bonuses, events, hexes, stacks. Do not paraphrase an event or a pack as an action someone takes.
+- Do not personify code or game entities. A unit is not "told", a battle does not "announce", a function does not "answer" - it returns.
+- Avoid the rhetorical constructions `which is what ...`, `X is what decides ...`, `what X is worth`, and `A rather than B` where plain `A instead of B` or a direct statement will do.
+- Keep the size the codebase uses: one line per method or field, a few lines per class or per script. An explanation that needs a paragraph belongs in `docs/modders/`, not above a declaration.
+- `///` documents the declaration that follows, `///<` the member on the same line. Never leave a `///` block attached to nothing; use `//` for a standalone note.
 
-For platform-specific build and test instructions see [`docs/developers/Building_Windows.md`](docs/developers/Building_Windows.md), [`docs/developers/Building_Linux.md`](docs/developers/Building_Linux.md), [`docs/developers/Building_macOS.md`](docs/developers/Building_macOS.md), [`docs/developers/Building_Android.md`](docs/developers/Building_Android.md), [`docs/developers/Building_iOS.md`](docs/developers/Building_iOS.md).
+Documentation under `docs/` follows [`docs/AGENTS.md`](docs/AGENTS.md).
+
+### Cross-DLL types (`DLL_LINKAGE`)
+
+For classes and structs that are serialized or otherwise shared across compile units, use the `DLL_LINKAGE` macro on the declaration:
+
+```cpp
+class DLL_LINKAGE CAddInfo {};
+struct DLL_LINKAGE Bonus {};
+```
+
+### Constants and identifiers
+
+Prefer existing constants over magic numbers or hard-coded strings:
+
+- **Numeric IDs** (creatures, buildings, and other entities): `lib/constants/EntityIdentifiers.h`
+- **String IDs** (configs, mods): `lib/constants/StringConstants.h`
+- **Sizes and counts** (gameplay-related): `lib/constants/NumericConstants.h`
+- **Game-related enums / mechanic states**: `lib/constants/Enumerations.h`
+
+### Serialization and state
+
+- **Serialization**: Use the custom serialization framework in `lib/serializer/`. Objects implement `h & object` pattern with serialization visitors. More details in [`docs/developers/Serialization.md`](docs/developers/Serialization.md).
+- **Game state modifications**: Only the server can modify the game state. The client can only send requests to the server. The server validates each request and sends the resulting game state changes to the clients.
+- **Save compatibility**: Changes to serialized data must not prevent older saves from loading. Add compatibility handling instead of only changing the layout. See `lib/serializer/ESerializationVersion.h` and the existing version-gated `h &` blocks for examples.
+
+### Error handling
+
+The correct response to an error depends on where the bad data originated:
+
+| Origin | Correct response |
+| --- | --- |
+| VCMI internal invariant (our own bug) | `throw`/`assert` — fail fast instead of trying to continue |
+| Mod / content JSON (modder's bug) | Log the **mod + entity + field** context, then use a default for an invalid optional field, or skip the entity if a required field is invalid — never prevent the game from starting because of one bad mod |
+| Saved game | Throw; `CVCMIServer::loadSavedGame` catches the exception and reports the failure to players |
+| Request received by the server | Reject it with one of the `CGameHandler::throw*` methods (`throwNotAllowedAction`, `throwAndComplain`, `throwIfWrongPlayer`, ...) or by returning `false` from the `CGameHandler` method that applies the request. Other exceptions are not caught and terminate the server |
+| Packet received by the client | Throw. The client only makes outgoing connections, so invalid data received by the client indicates a server bug |
+| Illegal player action | Block it at the source: disable or hide the illegal UI control, or show an information window. If an illegal *request* still reaches the server, the server logs it and returns an error to the client |
+
+Never silently swallow an error or `catch (...)` - address the problem explicitly.
+
+Prefer container and API methods that report invalid access instead of silently producing an incorrect result. For example, use `.at()` instead of `operator[]` for invalid reads from `std::vector` or `std::map`. Apply the general rule rather than this specific example: use the method that reports failure instead of returning a default, wrapping around, or reading out of bounds. At a trust boundary such as mod JSON or save data, use an explicit check and throw `std::runtime_error` that identifies the invalid data. A bare `.at()` exception does not provide enough context.
+
+### Avoiding scope creep
+
+- Before adding a method, search the whole local checkout for existing code that does the same, including files the change does not touch.
+- Do not add parameters, flags, or virtual methods for a single caller; enum values that are never constructed; or configuration options that nothing reads.
+- Do not add a test only to prevent a specific past coding mistake, such as a reversed comparison operator or misplaced enum value. The test must cover behavior that matters independently of the implementation error. If the scenario would not matter to someone who never saw the bug, the fix does not need a new test.
+- Rewriting existing code is fine when that's the point — plenty of the codebase is 10+ years old and poorly structured. Tell the contributor, so they can mention it in the pull request for reviewers; a rewrite isn't a problem in itself as long as the result is more maintainable.
+
+### Determinism
+
+Game logic must produce the same result for every client. Avoid: unseeded RNG, iteration over unordered containers where order affects gameplay outcome, and float math in gameplay-affecting logic.
+
+### Internationalization
+
+Every non-logging, human-readable string needs an i18n key, with English text supplied either in code (Editor/Launcher strings) or `english.json` (in-game strings); other languages follow later via Weblate.
+
+## Common Development Tasks
+
+### Adding a New Game Mechanic
+
+1. Add bonus type or modify `lib/bonuses/BonusEnum.h` if needed
+2. Implement logic in lib (typically in entity handlers or callback implementations)
+3. Add serialization support if it affects saved games
+4. Add serialization compatibility for older saves
+5. Update network packets if client-server communication is needed
+6. Add tests in `test/`
+7. Update client UI if player-visible changes needed
+
+### Modifying Battle Logic
+
+Battle logic is split:
+
+- `lib/battle/` - Core rules and state
+- `server/battles/` - Server-side processing
+- `client/battle/` - Rendering and UI
+
+Changes to rules should go in `lib/battle/` (especially `BattleInfo.h`, `CBattleInfoCallback.h`, etc.), except for how much damage an attack deals - that is a Lua script, `scripts/damage/damageCalculator.lua`. Spell effects (`battleEffects` types such as `core:catapult`, `core:damage`, `core:timed`) are also Lua scripts, in `scripts/spells/`; `lib/spells/effects/` only holds their C++ base classes. See [`docs/developers/Battlefield.md`](docs/developers/Battlefield.md) for details on the battle system.
+
+### Working with Configuration Files
+
+Game configuration uses JSON:
+
+- `config` directory contains configuration of all game entities and settings. It also contains JSON schemas for entities, under `config/schemas` path.
+- JSON parsing: `lib/json/JsonParser.h`, `lib/json/JsonNode.h`
+- JSON validation: `lib/json/JsonValidator.h`
+
+Configuration is loaded by handlers in `lib/entities/` (creature handler, spell handler, hero handler, etc.).
 
 ## Code Architecture
-
-### Directory Structure
-
-- **lib/** - Shared library (VCMI_lib) with core game logic and data structures
-  - **battle/** - Battle system (damage calculation, pathfinding, unit state)
-  - **bonuses/** - Bonus system (core mechanics for granting attributes to units/heroes)
-  - **callback/** - Interfaces for accessing game state (used by AI and client)
-  - **entities/** - Game objects (heroes, creatures, artifacts, spells, buildings)
-  - **gameState/** - CGameState and related classes
-  - **mapping/** - Map loading/saving
-  - **mapObjects/** - Adventure map objects (towns, dwellings, mines, etc.)
-  - **mapObjectConstructors/** - Constructors for map objects
-  - **network/** - Network layer (connection management)
-  - **networkPacks/** - Network packet definitions and serialization
-  - **json/** - JSON parsing/validation/writing
-  - **filesystem/** - Archive and file loading
-  - **spells/** - Spell definitions and casting logic
-  - **modding/** - Mod loading and content management
-  - **pathfinder/** - Hero pathfinding on adventure map
-  - **serializer/** - Serialization framework (save/load, network)
-  - **rmg/** - Random map generator
-  - **campaign/** - Campaign progression and scenario logic
-  - **texts/** - Text handling and localization support
-
-- **client/** - Game client
-  - **adventureMap/** - Adventure mode UI and logic
-  - **battle/** - Battle UI and rendering
-  - **gui/** - GUI framework (CIntObject base class and components)
-  - **eventsSDL/** - Input handling (keyboard, mouse, touch, gamepad)
-  - **lobby/** - Local game setup screens
-  - **globalLobby/** - Online/global lobby UI and client
-  - **mainmenu/** - Main menu and game selection
-  - **mapView/** - Map rendering
-  - **render/** - Rendering abstractions and interfaces
-  - **renderSDL/** - SDL-based rendering backend
-  - **widgets/** - Reusable UI widget components
-  - **windows/** - Game windows and dialogs
-
-- **server/** - Game server (compiled as vcmiservercommon library, shared by serverapp)
-  - **battles/** - Battle flow processing
-  - **queries/** - Player queries and responses
-  - **processors/** - Game state processors (turns, heroes, etc.)
-
-- **serverapp/** - Standalone server executable entry point
-- **clientapp/** - Client executable entry point (also handles iOS/Android specifics)
-- **lobby/** - Standalone global lobby server (SQLite-backed, separate from game server)
-- **launcher/** - Qt-based game launcher
-- **mapeditor/** - Qt-based map editor
-- **scripting/** - Scripting module host
-  - **erm/** - ERM (Event-Related Magic) scripting language support
-  - **lua/** - Lua scripting support
-- **AI/** - AI modules
-  - **BattleAI/** - Battle AI (used by default for combat)
-  - **Nullkiller/** - Modern adventure map AI (recommended)
-  - **Nullkiller2/** - Alternative modern adventure map AI
-  - **MMAI/** - Machine-learning-based AI (experimental)
-  - **StupidAI/** - Minimal AI for neutral/passive players
-  - **EmptyAI/** - Stub AI (no-op, used for testing)
 
 ### Key Concepts
 
@@ -138,59 +173,85 @@ All changes to game state must go through server via network packets. More detai
 
 See [`docs/developers/Code_Structure.md`](docs/developers/Code_Structure.md) for detailed threading information.
 
-### Namespace Wrapping (iOS/Android Considerations)
+### Directory Structure
 
-On mobile systems, the lib is built as a static library and linked into a single process with both client and server. The lib symbols must be wrapped in a namespace. This is handled by:
+- **lib/** - Core static library `vcmiMain` with core game logic and data structures.
+  - Aggregated into the shipped shared library `vcmi` (`VCMI_lib.dll` / `libvcmi.so`) by the **libFacade/** target along with all AI implementations and `vcmiLua`. Consumers always link the facade target `vcmi`, not `vcmiMain` directly.
+  - **battle/** - Battle system (damage calculation, pathfinding, unit state)
+  - **bonuses/** - Bonus system (core mechanics for granting attributes to units/heroes)
+  - **callback/** - Interfaces for accessing game state (used by AI and client)
+  - **entities/** - Game objects (heroes, creatures, artifacts, spells, buildings)
+  - **gameState/** - CGameState and related classes
+  - **mapping/** - Map loading/saving
+  - **mapObjects/** - Adventure map objects (towns, dwellings, mines, etc.)
+  - **mapObjectConstructors/** - Constructors for map objects
+  - **network/** - Network layer (connection management)
+  - **networkPacks/** - Network packet definitions and serialization
+  - **json/** - JSON parsing/validation/writing
+  - **filesystem/** - Archive and file loading
+  - **spells/** - Spell definitions and casting logic
+  - **modding/** - Mod loading and content management
+  - **pathfinder/** - Hero pathfinding on adventure map
+  - **serializer/** - Serialization framework (save/load, network)
+  - **rmg/** - Random map generator
+  - **campaign/** - Campaign progression and scenario logic
+  - **texts/** - Text handling and localization support
 
-- `VCMI_LIB_NAMESPACE_BEGIN` / `VCMI_LIB_NAMESPACE_END` macros in lib code
-- Forward declarations of lib symbols in external code must also use these macros
-- In new project parts, add `VCMI_LIB_USING_NAMESPACE` to `StdInc.h`
+- **client/** - Game client (backend-agnostic UI, logic, and interfaces)
+  - **adventureMap/** - Adventure mode UI and logic
+  - **battle/** - Battle UI and rendering
+  - **gui/** - GUI framework (CIntObject base class and components)
+  - **lobby/** - Local game setup screens
+  - **globalLobby/** - Online/global lobby UI and client
+  - **mainmenu/** - Main menu and game selection
+  - **mapView/** - Map rendering
+  - **render/** - Rendering abstractions and interfaces (backend-agnostic)
+  - **widgets/** - Reusable UI widget components
+  - **windows/** - Game windows and dialogs
 
-See [`docs/developers/Code_Structure.md`](docs/developers/Code_Structure.md) for examples.
+- **clientsdl2/** - SDL2 rendering backend (events/, media/, render/)
+- **clientsdl3/** - SDL3/GPU rendering backend (events/, media/, render/)
 
-## Common Development Tasks
+- **server/** - Game server (compiled as vcmiservercommon library, shared by serverapp)
+  - **battles/** - Battle flow processing
+  - **activities/** - Player-blocking activities, the questions they ask and the answers they get
+  - **processors/** - Game state processors (turns, heroes, etc.)
 
-### Adding a New Game Mechanic
+- **serverapp/** - Standalone server executable entry point
+- **clientapp/** - Client executable entry point (also handles iOS/Android specifics)
+- **lobby/** - Standalone global lobby server (SQLite-backed, separate from game server)
+- **launcher/** - Qt-based game launcher
+- **mapeditor/** - Qt-based map editor
+- **luascript/** - Lua scripting host, built as the static library `vcmiLua` and aggregated into `vcmi` by libFacade
+- **libFacade/** - Tiny aggregator target that produces the shipped `vcmi` shared library by linking `vcmiMain` + `vcmiLua` + every enabled AI
+- **config/** - Game configuration file (json-with-comments format)
+- **scripts/** - Lua scripts used by the game
+- **AI/** - AI modules, each built as a static archive and linked into the `vcmi` facade. They are constructed by name through `AIFactory` in `lib/callback/AIFactory.h`; there is no dynamic library loading.
+  - **BattleAI/** - combat AI (default)
+  - **Nullkiller2/** - Modern adventure map AI (default)
+  - **MMAI/** - Machine-learning-based combat AI
+  - **StupidAI/** - Minimal combat AI for neutral/passive players
+  - **EmptyAI/** - Stub AI (no-op, used for testing)
 
-1. Add bonus type or modify `lib/bonuses/BonusEnum.h` if needed
-2. Implement logic in lib (typically in entity handlers or callback implementations)
-3. Add serialization support if it affects saved games
-4. Add serialization compatibility for older saves
-5. Update network packets if client-server communication is needed
-6. Add tests in `test/`
-7. Update client UI if player-visible changes needed
+## Project Overview
 
-### Modifying Battle Logic
+VCMI is an engine for the game Heroes of Might and Magic III. The project is structured around a client-server architecture with a shared library. The codebase is primarily C++ with some CMake build configuration, Qt for UI (launcher and map editor), and Lua/ERM for scripting.
 
-Battle logic is split:
+**Architecture**: One server process handles game state and mechanics. One or more client processes display the game and collect player input. Both use the shared VCMI lib.
 
-- `lib/battle/` - Core rules and state
-- `server/battles/` - Server-side processing
-- `client/battle/` - Rendering and UI
+## Build System
 
-Changes to rules should go in `lib/battle/` (especially `DamageCalculator.h`, `BattleInfo.h`, etc.). See [`docs/developers/Battlefield.md`](docs/developers/Battlefield.md) for details on the battle system.
+### CMake
 
-### Working with Configuration Files
+The project uses CMake with Conan package manager for dependency management on Windows. On other platforms, system package managers are used. See [`docs/developers/CMake.md`](docs/developers/CMake.md) for all CMake options and [`docs/developers/Conan.md`](docs/developers/Conan.md) for Conan setup.
 
-Game configuration uses JSON:
+### C++ standard
 
-- `config` directory contains configuration of all game entities and settings. It also contains JSON schemas for entities, under `config/schemas` path.
-- JSON parsing: `lib/json/JsonParser.h`, `lib/json/JsonNode.h`
-- JSON validation: `lib/json/JsonValidator.h`
+VCMI is built as **C++20**: the root `CMakeLists.txt` sets `CMAKE_CXX_STANDARD` to `20` with `CMAKE_CXX_STANDARD_REQUIRED ON`. Treat C++20 as both the minimum supported language and the dialect to prefer for new code.
 
-Configuration is loaded by handlers in `lib/entities/` (creature handler, spell handler, hero handler, etc.).
+For platform-specific build and test instructions see [`docs/developers/Building_Windows.md`](docs/developers/Building_Windows.md), [`docs/developers/Building_Linux.md`](docs/developers/Building_Linux.md), [`docs/developers/Building_macOS.md`](docs/developers/Building_macOS.md), [`docs/developers/Building_Android.md`](docs/developers/Building_Android.md), [`docs/developers/Building_iOS.md`](docs/developers/Building_iOS.md).
 
-### Running the Game
-
-After building, configure game data:
-
-1. Copy Heroes III `Data`, `Maps`, `Mp3` folders to `%USERPROFILE%\Documents\My Games\vcmi\`
-2. On Windows, run `build/bin/RelWithDebInfo/VCMI_launcher.bat`
-3. On Linux, run `build/bin/vcmiclient` or use launcher if built
-
-## Debugging and Logging
-
-### Logging
+## Logging
 
 - `lib/logging/CLogger.h` - Logger class
 - Logs are written to `vcmi.log`
@@ -198,49 +259,6 @@ After building, configure game data:
 
 More details in [`docs/developers/Logging_API.md`](docs/developers/Logging_API.md).
 
-### Visual Studio Debugging
-
-- Use `RelWithDebInfo` build type for debugging with optimizations
-- Debug information is included in this build type
-- Full Debug builds are very slow due to unoptimized dependency builds
-
-## Important Patterns and Conventions
-
-### C++ style
-
-Follow the project's C++ conventions in [`docs/developers/Coding_Guidelines.md`](docs/developers/Coding_Guidelines.md) (formatting, naming, and general style).
-
-### Cross-DLL types (`DLL_LINKAGE`)
-
-For classes and structs that are serialized or otherwise shared across compile units, use the `DLL_LINKAGE` macro on the declaration:
-
-```cpp
-class DLL_LINKAGE CAddInfo {};
-struct DLL_LINKAGE Bonus {};
-```
-
-### Constants and identifiers
-
-Prefer existing constants over magic numbers or hard-coded strings:
-
-- **Numeric IDs** (creatures, buildings, and other entities): `lib/constants/EntityIdentifiers.h`
-- **String IDs** (configs, mods): `lib/constants/StringConstants.h`
-- **Sizes and counts** (gameplay-related): `lib/constants/NumericConstants.h`
-- **Game-related enums / mechanic states**: `lib/constants/Enumerations.h`
-
-### Serialization and state
-
-- **Serialization**: Use the custom serialization framework in `lib/serializer/`. Objects implement `h & object` pattern with serialization visitors. More details in [`docs/developers/Serialization.md`](docs/developers/Serialization.md).
-- **Game state modifications**: Only server can modify state. Client can only send requests to change gamestate to server, server validates requests and sends resulting changes in gamestate to clients
-
 ## Dependencies
 
-Major dependencies (managed by Conan):
-
-- SDL2 - Graphics rendering
-- Qt5/Qt6 - Launcher and map editor UI
-- Boost - Various utilities
-- FFmpeg - Video support
-- Lua/LuaJIT - Scripting (optional), see [`docs/developers/Lua_Scripting_System.md`](docs/developers/Lua_Scripting_System.md)
-- FuzzyLite - Fuzzy logic for AI
-- Intel TBB - Parallel algorithms for AI and map generation
+Major dependencies are managed by Conan — see `dependencies/conanfile.py` for the full list. Notably: Lua/LuaJIT scripting (optional), see [`docs/developers/Lua_Scripting_System.md`](docs/developers/Lua_Scripting_System.md).

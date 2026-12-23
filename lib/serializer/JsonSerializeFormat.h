@@ -11,11 +11,10 @@
 
 #include "../constants/IdentifierBase.h"
 #include "../json/JsonNode.h"
+#include "../modding/IdentifierResolver.h"
 #include "../modding/IdentifierStorage.h"
 #include "../modding/ModScope.h"
 #include "../GameLibrary.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 class JsonSerializeFormat;
 class JsonStructSerializer;
@@ -57,7 +56,7 @@ protected:
 	friend class JsonArraySerializer;
 };
 
-class DLL_LINKAGE JsonArraySerializer: public JsonSerializeHelper
+class JsonArraySerializer: public JsonSerializeHelper
 {
 public:
 	JsonArraySerializer(JsonArraySerializer && other) noexcept;
@@ -151,12 +150,14 @@ public:
 	};
 
 	const bool saving;
-	const bool updating;
 
 	JsonSerializeFormat() = delete;
 	virtual ~JsonSerializeFormat() = default;
 
 	virtual const JsonNode & getCurrent() = 0;
+
+	/// Resolver for identifiers in loaded data. Only available when loading
+	IIdentifierResolver & getIdentifierResolver();
 
 	JsonStructSerializer enterStruct(const std::string & fieldName);
 	JsonArraySerializer enterArray(const std::string & fieldName);
@@ -165,10 +166,10 @@ public:
 	template <typename T>
 	void serializeBool(const std::string & fieldName, T & value, const T trueValue, const T falseValue, const T defaultValue)
 	{
-		boost::logic::tribool temp(boost::logic::indeterminate);
+		std::optional<bool> temp; //nullopt = field absent / default
 
 		if(value == defaultValue)
-			;//leave as indeterminate
+			;//leave as nullopt
 		else if(value == trueValue)
 			temp = true;
 		else if(value == falseValue)
@@ -177,22 +178,16 @@ public:
 		serializeInternal(fieldName, temp);
 		if(!saving)
 		{
-			if(boost::logic::indeterminate(temp))
+			if(!temp.has_value())
 				value = defaultValue;
 			else
-				value = temp ? trueValue : falseValue;
+				value = *temp ? trueValue : falseValue;
 		}
 	}
 
 	///bool <-> Json bool
 	void serializeBool(const std::string & fieldName, bool & value);
 	void serializeBool(const std::string & fieldName, bool & value, const bool defaultValue);
-
-	///tribool <-> Json bool
-	void serializeBool(const std::string & fieldName, boost::logic::tribool & value)
-	{
-		serializeInternal(fieldName, value);
-	};
 
 	/** @brief Restrictive ("anyOf") simple serialization of Logical identifier condition, simple deserialization (allOf=anyOf)
 	 *
@@ -320,7 +315,7 @@ public:
 
 			if (!fieldValue.String().empty())
 			{
-				LIBRARY->identifiers()->requestIdentifier(IdentifierType::entityType(), fieldValue, [&value](int32_t index){
+				getIdentifierResolver().requestIdentifier(IdentifierType::entityType(), fieldValue, [&value](int32_t index){
 					value = IdentifierType(index);
 				});
 			}
@@ -349,7 +344,7 @@ public:
 			const auto & node = getCurrent()[fieldName].Struct();
 			for (const auto & n : node)
 			{
-				LIBRARY->identifiers()->requestIdentifierIfFound(n.second.getModScope(), Key::entityType(), n.first, [&value, n](int32_t index) {
+				getIdentifierResolver().requestIdentifierIfFound(n.second.getModScope(), Key::entityType(), n.first, [&value, n](int32_t index) {
 					value[Key(index)] = n.second.Integer(); // TODO: only int supported yet
 				});
 			}
@@ -376,7 +371,7 @@ public:
 
 			for(size_t i = 0; i < fieldValue.size(); ++i)
 			{
-				LIBRARY->identifiers()->requestIdentifier(E::entityType(), fieldValue[i], [&value, i](int32_t index){
+				getIdentifierResolver().requestIdentifier(E::entityType(), fieldValue[i], [&value, i](int32_t index){
 					value[i] = T(index);
 				});
 			}
@@ -400,7 +395,7 @@ public:
 		{
 			for (const auto & element : getCurrent()[fieldName].Vector())
 			{
-				LIBRARY->identifiers()->requestIdentifierIfFound(U::entityType(), element, [&value](int32_t index){
+				getIdentifierResolver().requestIdentifierIfFound(U::entityType(), element, [&value](int32_t index){
 					value.insert(T(index));
 				});
 			}
@@ -445,10 +440,10 @@ public:
 	virtual void serializeRaw(const std::string & fieldName, JsonNode & value, const std::optional<std::reference_wrapper<const JsonNode>> defaultValue) = 0;
 
 protected:
-	JsonSerializeFormat(const IInstanceResolver * instanceResolver_, const bool saving_, const bool updating_);
+	JsonSerializeFormat(const IInstanceResolver * instanceResolver_, IIdentifierResolver * identifierResolver_, const bool saving_);
 
 	///bool <-> Json bool, indeterminate is default
-	virtual void serializeInternal(const std::string & fieldName, boost::logic::tribool & value) = 0;
+	virtual void serializeInternal(const std::string & fieldName, std::optional<bool> & value) = 0;
 
 	///Numeric Id <-> String Id
 	virtual void serializeInternal(const std::string & fieldName, si32 & value, const std::optional<si32> & defaultValue, const TDecoder & decoder, const TEncoder & encoder) = 0;
@@ -486,6 +481,7 @@ protected:
 
 private:
 	const IInstanceResolver * instanceResolver;
+	IIdentifierResolver * identifierResolver;
 
 	template<typename VType, typename DVType, typename IType, typename... Args>
 	void doSerializeInternal(const std::string & fieldName, VType & value, const std::optional<DVType> & defaultValue, Args... args)
@@ -555,5 +551,3 @@ void JsonArraySerializer::serializeInt(const size_t index, T & value)
 	if (!owner->saving)
 		value = static_cast<T>(temp);
 };
-
-VCMI_LIB_NAMESPACE_END

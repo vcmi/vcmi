@@ -12,8 +12,7 @@
 #include "Global.h"
 #include "NumericConstants.h"
 #include "IdentifierBase.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "Enumerations.h"
 
 class Services;
 class Artifact;
@@ -35,11 +34,14 @@ class RoadType;
 class RiverType;
 class TerrainType;
 class MapLayerType;
+class RumorType;
 
 namespace spells
 {
 	class Spell;
 	class Service;
+	class SchoolService;
+	class SpellSchoolType;
 }
 
 class CArtifact;
@@ -51,6 +53,20 @@ class CSkill;
 class IGameInfoCallback;
 class CNonConstInfoCallback;
 
+namespace MasteryLevel
+{
+
+const std::map<int8_t, std::string> masteryIdToName = {
+	{MasteryLevel::NONE , "NONE"},
+	{MasteryLevel::BASIC, "BASIC"},
+	{MasteryLevel::ADVANCED, "ADVANCED"},
+	{MasteryLevel::EXPERT, "EXPERT"}
+};
+
+int8_t decode(const std::string & identifier);
+std::string encode(const int8_t index);
+}
+
 class ArtifactInstanceID : public StaticIdentifier<ArtifactInstanceID>
 {
 public:
@@ -59,12 +75,12 @@ public:
 	DLL_LINKAGE static std::string encode(const si32 index);
 };
 
-class QueryID : public StaticIdentifier<QueryID>
+class QuestionID : public StaticIdentifier<QuestionID>
 {
 public:
-	using StaticIdentifier<QueryID>::StaticIdentifier;
-	DLL_LINKAGE static const QueryID NONE;
-	DLL_LINKAGE static const QueryID CLIENT;
+	using StaticIdentifier<QuestionID>::StaticIdentifier;
+	DLL_LINKAGE static const QuestionID NONE;
+	DLL_LINKAGE static const QuestionID CLIENT;
 };
 
 class BattleID : public StaticIdentifier<BattleID>
@@ -79,16 +95,6 @@ class DLL_LINKAGE ObjectInstanceID : public StaticIdentifier<ObjectInstanceID>
 public:
 	using StaticIdentifier<ObjectInstanceID>::StaticIdentifier;
 	static const ObjectInstanceID NONE;
-
-	static si32 decode(const std::string & identifier);
-	static std::string encode(const si32 index);
-};
-
-class DLL_LINKAGE QuestInstanceID : public StaticIdentifier<QuestInstanceID>
-{
-public:
-	using StaticIdentifier<QuestInstanceID>::StaticIdentifier;
-	static const QuestInstanceID NONE;
 
 	static si32 decode(const std::string & identifier);
 	static std::string encode(const si32 index);
@@ -695,6 +701,19 @@ public:
 	const MapLayerType * toEntity(const Services * service) const;
 };
 
+class DLL_LINKAGE RumorId : public EntityIdentifier<RumorId>
+{
+public:
+	using EntityIdentifier<RumorId>::EntityIdentifier;
+	static si32 decode(const std::string & identifier);
+	static std::string encode(const si32 index);
+	static std::string entityType();
+
+	static const RumorId NONE;
+
+	const RumorType * toEntity(const Services * service) const;
+};
+
 class DLL_LINKAGE RoadId : public EntityIdentifier<RoadId>
 {
 public:
@@ -733,7 +752,7 @@ class DLL_LINKAGE EPathfindingLayerBase : public IdentifierBase
 public:
 	enum Type : int32_t
 	{
-		LAND = 0, SAIL = 1, WATER, AIR, NUM_LAYERS, WRONG, AUTO
+		LAND = 0, SAIL = 1, WATER, AVIATE, AIR, NUM_LAYERS, WRONG, AUTO
 	};
 };
 
@@ -842,6 +861,7 @@ public:
 		PSYCHIC_ELEMENTAL = 120, // for hardcoded ability
 		MAGIC_ELEMENTAL = 121, // for hardcoded ability
 		AZURE_DRAGON = 132,
+		PEASANT = 139,
 		CATAPULT = 145,
 		BALLISTA = 146,
 		FIRST_AID_TENT = 147,
@@ -984,6 +1004,45 @@ public:
 	static std::string entityType();
 };
 
+class DLL_LINKAGE BattleActionIDBase : public IdentifierBase
+{
+public:
+	/// Built-in battle action types. The values are sent to older clients and must not change
+	enum Type : int32_t
+	{
+		NONE = -1,
+		SKIP_TURN = 0,
+		END_TACTICS_PHASE = 1,
+		RETREAT = 2,
+		SURRENDER = 3,
+		HERO_SPELL = 4,
+		MOVE = 5,
+		WAIT = 6,
+		DEFEND = 7,
+		MELEE_ATTACK = 8,
+		RANGED_ATTACK = 9,
+		CATAPULT = 10,
+		UNIT_SPELL = 11,
+		BAD_MORALE = 12,
+		HEAL = 13,
+		ADJACENT_SPELL = 14,
+		MELEE_ATTACK_AND_RETURN = 15, ///< MELEE_ATTACK of a RETURN_AFTER_STRIKE unit, which moves back after the strike
+		LONG_WEAPON_ATTACK = 16,
+		RANDOM_SPELL = 17, ///< spell of a RANDOM_SPELLCASTER unit, rolled by the server
+	};
+};
+
+class DLL_LINKAGE BattleActionID : public EntityIdentifierWithEnum<BattleActionID, BattleActionIDBase>
+{
+public:
+	using EntityIdentifierWithEnum<BattleActionID, BattleActionIDBase>::EntityIdentifierWithEnum;
+
+	///json serialization helpers
+	static si32 decode(const std::string & identifier);
+	static std::string encode(const si32 index);
+	static std::string entityType();
+};
+
 class BattleFieldInfo;
 class DLL_LINKAGE BattleField : public EntityIdentifier<BattleField>
 {
@@ -997,7 +1056,7 @@ public:
 	static std::string encode(const si32 index);
 };
 
-class DLL_LINKAGE BoatId : public EntityIdentifier<BoatId>
+class BoatId : public EntityIdentifier<BoatId>
 {
 public:
 	using EntityIdentifier<BoatId>::EntityIdentifier;
@@ -1067,7 +1126,23 @@ public:
 	static si32 decode(const std::string & identifier);
 	static std::string encode(const si32 index);
 	static std::string entityType();
+
+	const spells::SpellSchoolType * toEntity(const Services * services) const;
 };
+
+/// Identifies a script of any kind - spell effect, battle event handler
+class ScriptID : public EntityIdentifier<ScriptID>
+{
+public:
+	using EntityIdentifier<ScriptID>::EntityIdentifier;
+
+	static const ScriptID NONE;
+
+	static si32 decode(const std::string & identifier);
+	static std::string encode(const si32 index);
+	static std::string entityType();
+};
+
 
 class GameResIDBase : public IdentifierBase
 {
@@ -1130,6 +1205,46 @@ public:
 	}
 };
 
+class DLL_LINKAGE SpellWithMasteryID : public Identifier<SpellWithMasteryID>
+{
+public:
+	SpellWithMasteryID(MasteryLevel::Type mastery, SpellID spell);
+	SpellWithMasteryID(SpellID spell) : SpellWithMasteryID(MasteryLevel::ANY, spell) {}
+
+	static si32 decode(const std::string & identifier);
+	static std::string encode(const si32 index);
+
+	MasteryLevel::Type getMastery() const;
+	SpellID getSpellID() const;
+	const CSpell * toSpell() const;
+	bool compareOnlyBySpellID() const;
+
+	using Identifier<SpellWithMasteryID>::Identifier;
+
+	template <typename Handler>
+	void serialize(Handler & h)
+	{
+		bool combinedId = h.hasFeature(Handler::Version::SPELL_ID_WITH_MASTERY);
+
+		SpellID spell = getSpellID();
+		MasteryLevel::Type mastery = combinedId ? getMastery() : MasteryLevel::ANY;
+
+		h & spell;
+		if(combinedId)
+			h & mastery;
+
+		if (!h.saving)
+			*this = SpellWithMasteryID(mastery, spell);
+	}
+
+	bool operator==(const SpellWithMasteryID & other) const
+	{
+		if (other.compareOnlyBySpellID() || compareOnlyBySpellID())
+			return getSpellID() == other.getSpellID();
+		return getSpellID() == other.getSpellID() && getMastery() == other.getMastery();
+	}
+};
+
 class DLL_LINKAGE CampaignScenarioID : public StaticIdentifier<CampaignScenarioID>
 {
 public:
@@ -1156,5 +1271,3 @@ using EGameResID = GameResID;
 using River = RiverId;
 using Road = RoadId;
 using ETerrainId = TerrainId;
-
-VCMI_LIB_NAMESPACE_END

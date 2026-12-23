@@ -10,10 +10,12 @@
 
 #pragma once
 
+#include "AI/MMAI/common.h" // IWYU pragma: keep
+
+#include "AI/MMAI/schema/base.h"
 #include "battle/AutocombatPreferences.h"
 #include "battle/CPlayerBattleCallback.h"
-
-#include "BAI/base.h"
+#include "callback/CBattleGameInterface.h"
 
 namespace MMAI::BAI
 {
@@ -22,6 +24,12 @@ class Router : public CBattleGameInterface
 public:
 	Router();
 	~Router() override;
+
+	Router(const Router &) = delete;
+	Router & operator=(const Router &) = delete;
+
+	Router(Router &&) = delete;
+	Router & operator=(Router &&) = delete;
 
 	/*
 	 * Handled locally (not delegated)
@@ -39,12 +47,12 @@ public:
 	void activeStack(const BattleID & bid, const CStack * stack) override; //called when it's turn of that stack
 	void battleAttack(const BattleID & bid, const BattleAttack * ba) override;
 	void battleCatapultAttacked(const BattleID & bid, const CatapultAttack & ca) override;
-	void battleEnd(const BattleID & bid, const BattleResult * br, QueryID queryID) override;
+	void battleEnd(const BattleID & bid, const BattleResult * br, QuestionID questionID) override;
 	void battleGateStateChanged(const BattleID & bid, EGateState state) override;
 	void battleLogMessage(const BattleID & bid, const std::vector<MetaString> & lines) override;
 	void battleNewRound(const BattleID & bid) override;
 	void battleNewRoundFirst(const BattleID & bid) override;
-	void battleObstaclesChanged(const BattleID & bid, const std::vector<ObstacleChanges> & obstacles) override;
+	void battleObstaclesChanged(const BattleID & bid, const ObstacleChanges & obstacle) override;
 	void battleSpellCast(const BattleID & bid, const BattleSpellCast * sc) override;
 	void battleStackMoved(const BattleID & bid, const CStack * stack, const BattleHexArray & dest, int distance, bool teleport) override;
 	void battleStacksAttacked(const BattleID & bid, const std::vector<BattleStackAttacked> & bsa, bool ranged) override;
@@ -68,16 +76,10 @@ private:
 	std::shared_ptr<CBattleCallback> cb;
 	std::shared_ptr<CBattleGameInterface> bai; // calls will be delegated to this object
 
-	bool wasWaitingForRealize = false;
 	AutocombatPreferences autocombatPreferences;
 	std::string addrstr = "?";
 	std::string colorname = "?";
-
-	void error(const std::string & text) const;
-	void warn(const std::string & text) const;
-	void info(const std::string & text) const;
-	void debug(const std::string & text) const;
-	void trace(const std::string & text) const;
-	void log(ELogLevel::ELogLevel level, const std::string & text) const;
+	const std::string basetag = "?";
+	std::string logtag = "?";
 };
 }

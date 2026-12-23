@@ -12,13 +12,13 @@
 
 #include "ModDescription.h"
 #include "ModScope.h"
+#include "ModSnapshot.h"
 
 #include "../constants/StringConstants.h"
 #include "../filesystem/Filesystem.h"
 #include "../json/JsonNode.h"
-#include "../texts/CGeneralTextHandler.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
+#include "../CConfigHandler.h"
+#include "../texts/Languages.h"
 
 static std::string getModDirectory(const TModID & modName)
 {
@@ -28,9 +28,51 @@ static std::string getModDirectory(const TModID & modName)
 	return "MODS/" + result;
 }
 
-static std::string getModSettingsDirectory(const TModID & modName)
+/// Converts path of a mod definition file, e.g. 'MODS/HOTA/MODS/MAPS/MOD', into mod ID, e.g. 'hota.maps'
+/// Returns nullopt if the path is not a valid mod location, e.g. a 'mod.json' shipped as mod content
+static std::optional<TModID> getModIDFromDefinitionFile(const std::string & path)
 {
-	return getModDirectory(modName) + "/MODS/";
+	std::vector<std::string> segments;
+	boost::split(segments, path, boost::is_any_of("/"));
+
+	// expected form: MODS / <mod> [ / MODS / <submod> ]... / MOD
+	if(segments.size() < 3 || segments.size() % 2 == 0 || segments.back() != "MOD")
+		return std::nullopt;
+
+	TModID result;
+	for(size_t i = 0; i < segments.size() - 1; i += 2)
+	{
+		if(segments[i] != "MODS")
+			return std::nullopt;
+
+		std::string name = boost::to_lower_copy(segments[i + 1]);
+
+		// '.' separates mod from its submods, so it can not be part of a mod name
+		if(name.empty() || name.find('.') != std::string::npos || ModScope::isScopeReserved(name))
+			return std::nullopt;
+
+		const bool hasUnsupportedSymbols = std::ranges::any_of(name, [](char c)
+		{
+			return !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == ' ');
+		});
+		if(hasUnsupportedSymbols)
+			logMod->warn("Mod directory '%s' contains symbols other than latin letters, digits, '-', '_' and space. Such mods will not be loaded by future versions of VCMI", name);
+
+		if(!result.empty())
+			result += '.';
+		result += name;
+	}
+	return result;
+}
+
+/// Returns true if every mod that the specified submod is nested in is a mod on its own
+static bool hasValidParentMods(const TModID & modID, const std::set<TModID> & candidates)
+{
+	for(size_t separator = modID.find('.'); separator != std::string::npos; separator = modID.find('.', separator + 1))
+		if(!candidates.count(modID.substr(0, separator)))
+			return false;
+
+	return true;
 }
 
 static JsonPath getModDefinitionFile(const TModID & modName)
@@ -43,21 +85,53 @@ static TextPath getModDescriptionFile(const TModID & modName)
 	return TextPath::builtin(getModDirectory(modName) + "/description");
 }
 
+static TextPath getModDescriptionFile(const TModID & modName, const std::string & language)
+{
+	return TextPath::builtin(getModDirectory(modName) + "/description/" + language);
+}
+
+static std::optional<std::string> loadModTextFile(const TModID & modName, const TextPath & path)
+{
+	// existsResource may report a stale entry (e.g. mod updated to a version without description);
+	// tolerate a failing load since description is optional and index/disk can diverge until reload
+	const auto * modFiles = CResourceHandler::get("initial");
+	if (!modFiles->existsResource(path))
+		return std::nullopt;
+
+	try
+	{
+		auto data = modFiles->load(path)->readAll();
+		return std::string(reinterpret_cast<const char *>(data.first.get()), data.second);
+	}
+	catch (const std::exception & e)
+	{
+		logMod->warn("Failed to load %s for mod %s: %s", path.getOriginalName(), modName, e.what());
+		return std::nullopt;
+	}
+}
+
 ModsState::ModsState()
 {
 	modList.push_back(ModScope::scopeBuiltin());
 
-	std::vector<TModID> testLocations = scanModsDirectory("MODS/");
-
-	while(!testLocations.empty())
+	// every mod is identified by its definition file, so a single scan of game data locates all of them
+	auto definitionFiles = CResourceHandler::get("initial")->getFilteredFiles([](const ResourcePath & id)
 	{
-		std::string target = testLocations.back();
-		testLocations.pop_back();
-		modList.push_back(boost::algorithm::to_lower_copy(target));
+		return id.getType() == EResType::JSON && boost::algorithm::ends_with(id.getName(), "/MOD");
+	});
 
-		for(const auto & submod : scanModsDirectory(getModSettingsDirectory(target)))
-			testLocations.push_back(target + '.' + submod);
+	// sorted, so that mod order does not depend on iteration order of an unordered container
+	std::set<TModID> candidates;
+	for(const auto & definitionFile : definitionFiles)
+	{
+		auto modID = getModIDFromDefinitionFile(definitionFile.getName());
+		if(modID)
+			candidates.insert(*modID);
 	}
+
+	for(const auto & modID : candidates)
+		if(hasValidParentMods(modID, candidates))
+			modList.push_back(modID);
 }
 
 TModList ModsState::getInstalledMods() const
@@ -65,40 +139,13 @@ TModList ModsState::getInstalledMods() const
 	return modList;
 }
 
-uint32_t ModsState::computeChecksum(const TModID & modName) const
-{
-	boost::crc_32_type modChecksum;
-	// first - add current VCMI version into checksum to force re-validation on VCMI updates
-	modChecksum.process_bytes(static_cast<const void*>(GameConstants::VCMI_VERSION.data()), GameConstants::VCMI_VERSION.size());
-
-	// second - add mod.json into checksum because filesystem does not contains this file
-	if (modName != ModScope::scopeBuiltin())
-	{
-		auto modConfFile = getModDefinitionFile(modName);
-		ui32 configChecksum = CResourceHandler::get("initial")->load(modConfFile)->calculateCRC32();
-		modChecksum.process_bytes(static_cast<const void *>(&configChecksum), sizeof(configChecksum));
-	}
-
-	// third - add all detected text files from this mod into checksum
-	const auto & filesystem = CResourceHandler::get(modName);
-
-	auto files = filesystem->getFilteredFiles([](const ResourcePath & resID)
-	{
-		return resID.getType() == EResType::JSON && boost::starts_with(resID.getName(), "CONFIG");
-	});
-
-	for (const ResourcePath & file : files)
-	{
-		ui32 fileChecksum = filesystem->load(file)->calculateCRC32();
-		modChecksum.process_bytes(static_cast<const void *>(&fileChecksum), sizeof(fileChecksum));
-	}
-	return modChecksum.checksum();
-}
-
 double ModsState::getInstalledModSizeMegabytes(const TModID & modName) const
 {
 	ResourcePath resDir(getModDirectory(modName), EResType::DIRECTORY);
-	std::string path = CResourceHandler::get()->getResourceName(resDir)->string();
+	// iterate over the path itself - a detour through std::string would convert it using the
+	// Windows ANSI codepage, replacing any character the codepage lacks with '?'. The directory
+	// would then not exist and recursive_directory_iterator would throw
+	const boost::filesystem::path path = *CResourceHandler::get("initial")->getResourceName(resDir);
 
 	size_t sizeBytes = 0;
 	for(boost::filesystem::recursive_directory_iterator it(path); it != boost::filesystem::recursive_directory_iterator(); ++it)
@@ -111,61 +158,21 @@ double ModsState::getInstalledModSizeMegabytes(const TModID & modName) const
 	return sizeMegabytes;
 }
 
-std::vector<TModID> ModsState::scanModsDirectory(const std::string & modDir) const
-{
-	size_t depth = boost::range::count(modDir, '/');
-
-	const auto & modScanFilter = [&](const ResourcePath & id) -> bool
-	{
-		if(id.getType() != EResType::DIRECTORY)
-			return false;
-		if(!boost::algorithm::starts_with(id.getName(), modDir))
-			return false;
-		if(boost::range::count(id.getName(), '/') != depth)
-			return false;
-		return true;
-	};
-
-	auto list = CResourceHandler::get("initial")->getFilteredFiles(modScanFilter);
-
-	//storage for found mods
-	std::vector<TModID> foundMods;
-	for(const auto & entry : list)
-	{
-		std::string name = entry.getName();
-		name.erase(0, modDir.size()); //Remove path prefix
-
-		if(name.empty())
-			continue;
-
-		if(name.find('.') != std::string::npos)
-			continue;
-
-		if (ModScope::isScopeReserved(boost::to_lower_copy(name)))
-			continue;
-
-		if(!CResourceHandler::get("initial")->existsResource(JsonPath::builtin(entry.getName() + "/MOD")))
-			continue;
-
-		foundMods.push_back(name);
-	}
-	return foundMods;
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 
-ModsPresetState::ModsPresetState()
+ModsPresetState::ModsPresetState(bool useTestPreset)
+	: settingsPath(JsonPath::builtin(useTestPreset ? "config/testModSettings.json" : "config/modSettings.json"))
 {
-	static const JsonPath settingsPath = JsonPath::builtin("config/modSettings.json");
+	auto * userConfigs = CResourceHandler::get("config");
 
-	if(CResourceHandler::get("local")->existsResource(ResourcePath(settingsPath)))
+	if(userConfigs->existsResource(ResourcePath(settingsPath)))
 	{
-		modConfig = JsonNode(settingsPath);
+		modConfig = JsonNode(settingsPath, *userConfigs);
 	}
 	else
 	{
 		// Probably new install. Create initial configuration
-		CResourceHandler::get("local")->createResource(settingsPath.getOriginalName() + ".json");
+		userConfigs->createResource(settingsPath.getOriginalName() + ".json");
 	}
 
 	if(modConfig["presets"].isNull() || modConfig["presets"].Struct().empty())
@@ -180,6 +187,9 @@ ModsPresetState::ModsPresetState()
 	auto allPresets = getAllPresets();
 	if (!vstd::contains(allPresets, modConfig["activePreset"].String()))
 		modConfig["activePreset"] = JsonNode(allPresets.front());
+
+	// MODS COMPATIBILITY: before 1.8, checksums of validated mods were stored together with presets
+	modConfig.Struct().erase("validatedMods");
 
 	logGlobal->debug("Loading following mod settings: %s", modConfig.toCompactString());
 }
@@ -231,15 +241,6 @@ std::map<TModID, bool> ModsPresetState::getModSettings(const TModID & modID) con
 	const JsonNode & modSettingsJson = getActivePresetConfig()["settings"][modID];
 	auto modSettings = modSettingsJson.convertTo<std::map<TModID, bool>>();
 	return modSettings;
-}
-
-std::optional<uint32_t> ModsPresetState::getValidatedChecksum(const TModID & modName) const
-{
-	const JsonNode & node = modConfig["validatedMods"][modName];
-	if (node.isNull())
-		return std::nullopt;
-	else
-		return node.Integer();
 }
 
 void ModsPresetState::setModActive(const TModID & modID, bool isActive)
@@ -335,17 +336,9 @@ std::vector<TModID> ModsPresetState::getActiveMods() const
 	return allActiveMods;
 }
 
-void ModsPresetState::setValidatedChecksum(const TModID & modName, std::optional<uint32_t> value)
-{
-	if (value.has_value())
-		modConfig["validatedMods"][modName].Integer() = *value;
-	else
-		modConfig["validatedMods"].Struct().erase(modName);
-}
-
 void ModsPresetState::saveConfigurationState() const
 {
-	std::fstream file(CResourceHandler::get()->getResourceName(ResourcePath("config/modSettings.json"))->c_str(), std::ofstream::out | std::ofstream::trunc);
+	std::fstream file(CResourceHandler::get("config")->getResourceName(ResourcePath(settingsPath))->c_str(), std::ofstream::out | std::ofstream::trunc);
 	file << modConfig.toCompactString();
 }
 
@@ -431,9 +424,55 @@ std::string ModsPresetState::importPreset(const JsonNode & newConfig)
 	return importedPresetName;
 }
 
+///////////////////////////////////////////////////////////////////////////////
+
+static JsonPath getValidationPath()
+{
+	return JsonPath::builtin("config/modValidation.json");
+}
+
+ModsValidationState::ModsValidationState()
+{
+	const auto * userConfigs = CResourceHandler::get("config");
+	const JsonPath validationPath = getValidationPath();
+
+	if(userConfigs->existsResource(validationPath))
+		checksums = JsonNode(validationPath, *userConfigs);
+}
+
+std::map<TModID, uint32_t> ModsValidationState::getValidatedChecksums() const
+{
+	std::map<TModID, uint32_t> result;
+	for(const auto & [modName, checksum] : checksums.Struct())
+		result[modName] = static_cast<uint32_t>(checksum.Integer());
+	return result;
+}
+
+void ModsValidationState::setValidatedChecksum(const TModID & modName, std::optional<uint32_t> value)
+{
+	if(value.has_value())
+		checksums[modName].Integer() = *value;
+	else
+		checksums.Struct().erase(modName);
+}
+
+void ModsValidationState::saveConfigurationState() const
+{
+	auto * userConfigs = CResourceHandler::get("config");
+	const JsonPath validationPath = getValidationPath();
+
+	if(!userConfigs->existsResource(validationPath))
+		userConfigs->createResource(validationPath.getOriginalName() + ".json");
+
+	std::fstream file(userConfigs->getResourceName(validationPath)->c_str(), std::ofstream::out | std::ofstream::trunc);
+	file << checksums.toCompactString();
+}
+
+///////////////////////////////////////////////////////////////////////////////
+
 ModsStorage::ModsStorage(const std::vector<TModID> & modsToLoad, const JsonNode & repositoryList)
 {
-	JsonNode coreModConfig(JsonPath::builtin("config/gameConfig.json"));
+	JsonNode coreModConfig(JsonPath::builtin("config/gameConfig.json"), *CResourceHandler::get(ModScope::scopeBuiltin()));
 	coreModConfig.setModScope(ModScope::scopeBuiltin());
 	mods.try_emplace(ModScope::scopeBuiltin(), ModScope::scopeBuiltin(), coreModConfig, JsonNode());
 
@@ -445,7 +484,7 @@ ModsStorage::ModsStorage(const std::vector<TModID> & modsToLoad, const JsonNode 
 		if(ModScope::isScopeReserved(modID))
 			continue;
 
-		JsonNode modConfig(getModDefinitionFile(modID));
+		JsonNode modConfig(getModDefinitionFile(modID), *CResourceHandler::get("initial"));
 		modConfig.setModScope(modID);
 
 		if(modConfig["modType"].isNull())
@@ -454,20 +493,15 @@ ModsStorage::ModsStorage(const std::vector<TModID> & modsToLoad, const JsonNode 
 			continue;
 		}
 
-		// existsResource may report a stale entry (e.g. mod updated to a version without description);
-		// tolerate a failing load since description is optional and index/disk can diverge until reload
-		if (CResourceHandler::get()->existsResource(getModDescriptionFile(modID)))
+		auto legacyDescriptions = loadModTextFile(modID, getModDescriptionFile(modID));
+		if (legacyDescriptions)
+			ModDescription::mergeModDescriptions(modConfig, *legacyDescriptions);
+
+		for(const auto & language : Languages::getLanguageList())
 		{
-			try
-			{
-				auto data = CResourceHandler::get()->load(getModDescriptionFile(modID))->readAll();
-				std::string modDescriptions(reinterpret_cast<const char *>(data.first.get()), data.second);
-				ModDescription::mergeModDescriptions(modConfig, modDescriptions);
-			}
-			catch (const std::exception & e)
-			{
-				logMod->warn("Failed to load description for mod %s: %s", modID, e.what());
-			}
+			auto description = loadModTextFile(modID, getModDescriptionFile(modID, language.identifier));
+			if (description)
+				modConfig[language.identifier]["description"].String() = *description;
 		}
 
 		mods.try_emplace(modID, modID, modConfig, availableRepositoryMods[modID]);
@@ -483,6 +517,10 @@ ModsStorage::ModsStorage(const std::vector<TModID> & modsToLoad, const JsonNode 
 
 		mods.try_emplace(mod.first, mod.first, JsonNode(), mod.second);
 	}
+
+	for(const auto & [modID, mod] : mods)
+		if(mod.affectsGameplay())
+			gameplayRoots.insert(mod.getTopParentID().empty() ? modID : mod.getTopParentID());
 }
 
 const ModDescription & ModsStorage::getMod(const TModID & fullID) const
@@ -495,6 +533,11 @@ const ModDescription & ModsStorage::getMod(const TModID & fullID) const
 		// rethrow with better error message
 		throw std::out_of_range("Failed to find mod " + fullID);
 	}
+}
+
+bool ModsStorage::isGameplayRoot(const TModID & rootID) const
+{
+	return gameplayRoots.contains(rootID);
 }
 
 TModList ModsStorage::getAllMods() const
@@ -511,16 +554,30 @@ ModManager::ModManager()
 {
 }
 
-ModManager::ModManager(const JsonNode & repositoryList)
+ModManager::ModManager(const JsonNode & repositoryList, bool useTestPreset, const TModList & newMods)
 	: modsState(std::make_unique<ModsState>())
-	, modsPreset(std::make_unique<ModsPresetState>())
+	, modsPreset(std::make_unique<ModsPresetState>(useTestPreset))
+	, modsValidation(std::make_unique<ModsValidationState>())
 {
-	modsStorage = std::make_unique<ModsStorage>(modsState->getInstalledMods(), repositoryList);
+	modsStorage = std::make_shared<const ModsStorage>(modsState->getInstalledMods(), repositoryList);
 
 	eraseMissingModsFromPreset();
 	addNewModsToPreset();
 
+	// Sync roe-demo enabled state with demo data presence
+	syncDemoModState();
+
+	// resolved together with active mods, so that mods that depend on new mods are not disabled as broken
+	const auto installedValidMods = getInstalledValidMods();
+	for(const auto & modID : newMods)
+		if(vstd::contains(installedValidMods, modID))
+			modsPreset->setModActive(modID, true);
+
 	std::vector<TModID> desiredModList = modsPreset->getActiveMods();
+	// Force-activate the test fixtures mod regardless of any persisted preset or its
+	// keepDisabled flag; the preset file lives in the user config dir and survives runs.
+	if(useTestPreset && !vstd::contains(desiredModList, "vcmi-test"))
+		desiredModList.push_back("vcmi-test");
 	ModDependenciesResolver newResolver(desiredModList, *modsStorage);
 	updatePreset(newResolver);
 }
@@ -553,24 +610,17 @@ const TModList & ModManager::getActiveMods() const
 	return depedencyResolver->getActiveMods();
 }
 
-uint32_t ModManager::computeChecksum(const TModID & modName) const
+ModSnapshot ModManager::createSnapshot() const
 {
-	return modsState->computeChecksum(modName);
+	return ModSnapshot(modsStorage, getActiveMods(), modsValidation->getValidatedChecksums());
 }
 
-std::optional<uint32_t> ModManager::getValidatedChecksum(const TModID & modName) const
+void ModManager::setValidatedChecksums(const std::map<TModID, std::optional<uint32_t>> & checksums)
 {
-	return modsPreset->getValidatedChecksum(modName);
-}
+	for(const auto & [modName, checksum] : checksums)
+		modsValidation->setValidatedChecksum(modName, checksum);
 
-void ModManager::setValidatedChecksum(const TModID & modName, std::optional<uint32_t> value)
-{
-	modsPreset->setValidatedChecksum(modName, value);
-}
-
-void ModManager::saveConfigurationState() const
-{
-	modsPreset->saveConfigurationState();
+	modsValidation->saveConfigurationState();
 }
 
 TModList ModManager::getAllMods() const
@@ -627,6 +677,29 @@ void ModManager::addNewModsToPreset()
 	}
 }
 
+void ModManager::syncDemoModState()
+{
+	static const TModID demoModID = "roe-demo";
+
+	if (!vstd::contains(modsStorage->getAllMods(), demoModID))
+		return;
+
+	if (!modsStorage->getMod(demoModID).isInstalled())
+		return;
+
+	// game data without mods, so that files of active mods of current library do not affect the result
+	const auto * gameData = CResourceHandler::get(ModScope::scopeBuiltin());
+	bool hasFullData = gameData->existsResource(ResourcePath("DATA/TENTCOLR.TXT"));
+	bool hasDemoData = !hasFullData && gameData->existsResource(ResourcePath("MAPS/H3DEMO.H3M"));
+
+	bool isActive = vstd::contains(modsPreset->getActiveRootMods(), demoModID);
+
+	if (hasDemoData && !isActive)
+		modsPreset->setModActive(demoModID, true);
+	else if (!hasDemoData && isActive)
+		modsPreset->setModActive(demoModID, false);
+}
+
 TModList ModManager::getInstalledValidMods() const
 {
 	TModList installedMods = modsState->getInstalledMods();
@@ -649,16 +722,15 @@ TModList ModManager::collectDependenciesRecursive(const TModID & modID) const
 	while (!toTest.empty())
 	{
 		TModID currentModID = toTest.back();
-		const auto & currentMod = getModDescription(currentModID);
 		toTest.pop_back();
 		result.push_back(currentModID);
 
-		if (!currentMod.isInstalled())
-			throw std::runtime_error("Unable to enable mod " + modID + "! Dependency " + currentModID + " is not installed!");
+		if (!vstd::contains(modsStorage->getAllMods(), currentModID) || !getModDescription(currentModID).isInstalled())
+			continue;
 
-		for (const auto & dependency : currentMod.getDependencies())
+		for (const auto & dependency : getModDescription(currentModID).getDependencies())
 		{
-			if (!vstd::contains(result, dependency))
+			if (!vstd::contains(result, dependency) && !vstd::contains(toTest, dependency))
 				toTest.push_back(dependency);
 		}
 	}
@@ -666,52 +738,119 @@ TModList ModManager::collectDependenciesRecursive(const TModID & modID) const
 	return result;
 }
 
+TModList ModManager::getEnabledSubmodsFromPreset(const TModList & rootMods, bool includeGameplaySubmods) const
+{
+	const TModList installedMods = getInstalledValidMods();
+	TModList result;
+
+	for (const auto & rootModID : rootMods)
+	{
+		if (rootModID.find('.') != std::string::npos)
+			continue;
+
+		for (const auto & [settingID, isActive] : modsPreset->getModSettings(rootModID))
+		{
+			const TModID modID = rootModID + '.' + settingID;
+			if (isActive && vstd::contains(installedMods, modID) && (includeGameplaySubmods || !modsStorage->getMod(modID).affectsGameplay()))
+				result.push_back(modID);
+		}
+	}
+	return result;
+}
+
+void ModManager::tryAddNewMods(ModDependenciesResolver & resolver, const TModList & mods) const
+{
+	TModList newMods;
+	for (const auto & modID : mods)
+		if (!vstd::contains(resolver.getActiveMods(), modID) && !vstd::contains(resolver.getBrokenMods(), modID) && !vstd::contains(newMods, modID))
+			newMods.push_back(modID);
+
+	resolver.tryAddMods(newMods, *modsStorage);
+}
+
 void ModManager::tryEnableMods(const TModList & modList)
 {
 	TModList requiredActiveMods;
-	TModList additionalActiveMods = getActiveMods();
 
 	for (const auto & modName : modList)
 	{
 		for (const auto & dependency : collectDependenciesRecursive(modName))
 		{
-			if (!vstd::contains(requiredActiveMods, dependency))
-			{
-				requiredActiveMods.push_back(dependency);
-				vstd::erase(additionalActiveMods, dependency);
-			}
-		}
+			if (!vstd::contains(modsStorage->getAllMods(), dependency) || !getModDescription(dependency).isInstalled())
+				throw std::runtime_error("Unable to enable mod " + modName + "! Dependency " + dependency + " is not installed!");
 
-		assert(!vstd::contains(additionalActiveMods, modName));
-		assert(vstd::contains(requiredActiveMods, modName));// FIXME: fails on attempt to enable broken mod / translation to other language
+			if (!vstd::contains(requiredActiveMods, dependency))
+				requiredActiveMods.push_back(dependency);
+		}
 	}
 
 	ModDependenciesResolver testResolver(requiredActiveMods, *modsStorage);
-
-	testResolver.tryAddMods(additionalActiveMods, *modsStorage);
-
-	TModList additionalActiveSubmods;
-	for (const auto & modName : modList)
-	{
-		if (modName.find('.') != std::string::npos)
-			continue;
-
-		auto modSettings = modsPreset->getModSettings(modName);
-		for (const auto & entry : modSettings)
-		{
-			TModID fullModID = modName + '.' + entry.first;
-			if (entry.second && !vstd::contains(requiredActiveMods, fullModID))
-				additionalActiveSubmods.push_back(fullModID);
-		}
-	}
-
-	testResolver.tryAddMods(additionalActiveSubmods, *modsStorage);
+	tryAddNewMods(testResolver, getActiveMods());
+	tryAddNewMods(testResolver, getEnabledSubmodsFromPreset(modList, true));
 
 	for (const auto & modName : modList)
 		if (!vstd::contains(testResolver.getActiveMods(), modName))
 			logGlobal->error("Failed to enable mod '%s'! This may be caused by a recursive dependency!", modName);
 
 	updatePreset(testResolver);
+}
+
+ModSnapshot ModManager::createSnapshot(const JsonNode & requiredMods, bool exact) const
+{
+	const TModList installedMods = getInstalledValidMods();
+	TModList listedMods = { ModScope::scopeBuiltin() };
+	const auto addListedMod = [&listedMods](const TModID & modID)
+	{
+		if (!vstd::contains(listedMods, modID))
+			listedMods.push_back(modID);
+	};
+
+	for (const auto & [rootModID, entry] : requiredMods.Struct())
+	{
+		// mods that no longer affect gameplay do not need to be enabled, see ScenarioMetadata::verifyMods
+		if (!vstd::contains(installedMods, rootModID) || !modsStorage->isGameplayRoot(rootModID))
+			continue;
+
+		addListedMod(rootModID);
+		for (const auto & submod : entry["submods"].Vector())
+		{
+			const TModID modID = rootModID + '.' + submod.String();
+			if (!vstd::contains(installedMods, modID))
+			{
+				logMod->info("Submod '%s' used by the game is not installed", modID);
+				continue;
+			}
+
+			for (size_t separator = modID.find('.', rootModID.size() + 1); separator != std::string::npos; separator = modID.find('.', separator + 1))
+				addListedMod(modID.substr(0, separator));
+			addListedMod(modID);
+		}
+	}
+
+	TModList requiredActiveMods;
+	for (const auto & modID : listedMods)
+		for (const auto & dependency : collectDependenciesRecursive(modID))
+			if (vstd::contains(installedMods, dependency) && !vstd::contains(requiredActiveMods, dependency))
+				requiredActiveMods.push_back(dependency);
+
+	// required mods are resolved first, so that a conflict with another mod can not disable them
+	ModDependenciesResolver resolver(requiredActiveMods, *modsStorage);
+
+	TModList otherMods;
+	for (const auto & modID : getActiveMods())
+	{
+		const TModID rootModID = modID.substr(0, modID.find('.'));
+		const bool isListedOrNotGameplayRoot = vstd::contains(listedMods, rootModID) || !modsStorage->isGameplayRoot(rootModID);
+		if (!exact || (isListedOrNotGameplayRoot && !modsStorage->getMod(modID).affectsGameplay()))
+			otherMods.push_back(modID);
+	}
+	tryAddNewMods(resolver, otherMods);
+	tryAddNewMods(resolver, getEnabledSubmodsFromPreset(listedMods, !exact));
+
+	for (const auto & modID : resolver.getBrokenMods())
+		logMod->info("Mod '%s' is not used by the game: it is disabled, conflicts with another mod or lacks a dependency", modID);
+
+	return ModSnapshot(modsStorage, resolver.getActiveMods(), modsValidation->getValidatedChecksums());
 }
 
 void ModManager::tryDisableMod(const TModID & modName)
@@ -735,9 +874,10 @@ void ModManager::updatePreset(const ModDependenciesResolver & testResolver)
 	const auto & newActiveMods = testResolver.getActiveMods();
 	const auto & newBrokenMods = testResolver.getBrokenMods();
 
+	[[maybe_unused]] const auto installedValidMods = getInstalledValidMods();
 	for (const auto & modID : newActiveMods)
 	{
-		assert(vstd::contains(getInstalledValidMods(), modID));
+		assert(vstd::contains(installedValidMods, modID));
 		modsPreset->setModActive(modID, true);
 	}
 
@@ -751,18 +891,21 @@ void ModManager::updatePreset(const ModDependenciesResolver & testResolver)
 	std::vector<TModID> desiredModList = modsPreset->getActiveMods();
 
 	// Try to enable all existing compatibility patches. Ignore on failure
-	for (const auto & rootMod : modsPreset->getActiveRootMods())
+	if (!settings["session"]["disableCompatibilityAutoEnable"].Bool())
 	{
-		for (const auto & modSetting : modsPreset->getModSettings(rootMod))
+		for (const auto & rootMod : modsPreset->getActiveRootMods())
 		{
-			if (modSetting.second)
-				continue;
+			for (const auto & modSetting : modsPreset->getModSettings(rootMod))
+			{
+				if (modSetting.second)
+					continue;
 
-			TModID fullModID = rootMod + '.' + modSetting.first;
-			const auto & modDescription = modsStorage->getMod(fullModID);
+				TModID fullModID = rootMod + '.' + modSetting.first;
+				const auto & modDescription = modsStorage->getMod(fullModID);
 
-			if (modDescription.isCompatibility())
-				desiredModList.push_back(fullModID);
+				if (modDescription.isCompatibility())
+					desiredModList.push_back(fullModID);
+			}
 		}
 	}
 
@@ -788,9 +931,8 @@ const TModList & ModDependenciesResolver::getBrokenMods() const
 void ModDependenciesResolver::tryAddMods(TModList modsToResolve, const ModsStorage & storage)
 {
 	// Topological sort algorithm.
-	boost::range::sort(modsToResolve); // Sort mods per name
+	std::ranges::sort(modsToResolve); // Sort mods per name
 	std::vector<TModID> sortedValidMods(activeMods.begin(), activeMods.end()); // Vector keeps order of elements (LIFO)
-	std::set<TModID> resolvedModIDs(activeMods.begin(), activeMods.end()); // Use a set for validation for performance reason, but set does not keep order of elements
 	std::set<TModID> notResolvedModIDs(modsToResolve.begin(), modsToResolve.end()); // Use a set for validation for performance reason
 
 	enum class ModResolveStatus {
@@ -802,7 +944,7 @@ void ModDependenciesResolver::tryAddMods(TModList modsToResolve, const ModsStora
 	// Mod is resolved if it has no dependencies or all its dependencies are already resolved
 	auto isResolved = [&](const ModDescription & mod) -> ModResolveStatus
 	{
-		if (mod.isTranslation() && CGeneralTextHandler::getPreferredLanguage() != mod.getBaseLanguage())
+		if (mod.isTranslation() && Languages::getPreferredLanguage() != mod.getBaseLanguage())
 			return ModResolveStatus::BROKEN;
 
 		if(!mod.isCompatible())
@@ -825,10 +967,10 @@ void ModDependenciesResolver::tryAddMods(TModList modsToResolve, const ModsStora
 				return ModResolveStatus::WAITING;
 
 		for(const TModID & conflict : mod.getConflicts())
-			if(vstd::contains(resolvedModIDs, conflict))
+			if(vstd::contains(sortedValidMods, conflict))
 				return ModResolveStatus::BROKEN;
 
-		for(const TModID & reverseConflict : resolvedModIDs)
+		for(const TModID & reverseConflict : sortedValidMods)
 			if(vstd::contains(storage.getMod(reverseConflict).getConflicts(), mod.getID()))
 				return ModResolveStatus::BROKEN;
 
@@ -844,7 +986,7 @@ void ModDependenciesResolver::tryAddMods(TModList modsToResolve, const ModsStora
 
 			if (status == ModResolveStatus::RESOLVED)
 			{
-				resolvedOnCurrentTreeLevel.insert(*it); // Not to the resolvedModIDs, so current node children will be resolved on the next iteration
+				resolvedOnCurrentTreeLevel.insert(*it);
 				assert(!vstd::contains(sortedValidMods, *it));
 				sortedValidMods.push_back(*it);
 				it = modsToResolve.erase(it);
@@ -862,7 +1004,6 @@ void ModDependenciesResolver::tryAddMods(TModList modsToResolve, const ModsStora
 		}
 		if(!resolvedOnCurrentTreeLevel.empty())
 		{
-			resolvedModIDs.insert(resolvedOnCurrentTreeLevel.begin(), resolvedOnCurrentTreeLevel.end());
 			for(const auto & it : resolvedOnCurrentTreeLevel)
 				notResolvedModIDs.erase(it);
 			continue;
@@ -891,7 +1032,14 @@ void ModManager::deletePreset(const std::string & presetName)
 void ModManager::activatePreset(const std::string & presetName)
 {
 	modsPreset->activatePreset(presetName);
-	modsPreset->saveConfigurationState();
+	// same sync as on construction, since the preset may predate installed mods and submods
+	eraseMissingModsFromPreset();
+	addNewModsToPreset();
+	syncDemoModState();
+
+	std::vector<TModID> desiredModList = modsPreset->getActiveMods();
+	ModDependenciesResolver newResolver(desiredModList, *modsStorage);
+	updatePreset(newResolver);
 }
 
 void ModManager::renamePreset(const std::string & oldPresetName, const std::string & newPresetName)
@@ -933,5 +1081,3 @@ std::tuple<std::string, TModList> ModManager::importPreset(const JsonNode & data
 
 	return {presetName, missingMods};
 }
-
-VCMI_LIB_NAMESPACE_END

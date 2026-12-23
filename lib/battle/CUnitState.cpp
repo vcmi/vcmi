@@ -13,13 +13,14 @@
 
 #include <vcmi/spells/Spell.h>
 
+#include "CombatValue.h"
+
 #include "../CCreatureHandler.h"
+#include "../GameLibrary.h"
 
 #include "../bonuses/BonusParameters.h"
 #include "../serializer/JsonDeserializer.h"
 #include "../serializer/JsonSerializer.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 namespace battle
 {
@@ -89,6 +90,13 @@ CShots::CShots(const battle::Unit * Owner)
 {
 }
 
+CShots & CShots::operator=(const CShots & other)
+{
+	CAmmo::operator=(other);
+	env = other.env;
+	return *this;
+}
+
 bool CShots::isLimited() const
 {
 	return !shooter.hasBonus() || !env->unitHasAmmoCart(owner);
@@ -118,8 +126,16 @@ CRetaliations::CRetaliations(const battle::Unit * Owner)
 	: CAmmo(Owner, Selector::type()(BonusType::ADDITIONAL_RETALIATION)),
 	totalCache(0),
 	noRetaliation(Owner, Selector::type()(BonusType::SIEGE_WEAPON).Or(Selector::type()(BonusType::NO_RETALIATION))),
+	noRetaliationPersistent(Owner, Selector::type()(BonusType::SIEGE_WEAPON).Or(Selector::type()(BonusType::NO_RETALIATION)).And(CSelector(Bonus::UntilBeingAttacked).Not())),
 	unlimited(Owner, Selector::type()(BonusType::UNLIMITED_RETALIATIONS))
 {
+}
+
+CRetaliations & CRetaliations::operator=(const CRetaliations & other)
+{
+	CAmmo::operator=(other);
+	totalCache = other.totalCache;
+	return *this;
 }
 
 bool CRetaliations::isLimited() const
@@ -136,6 +152,14 @@ int32_t CRetaliations::total() const
 	int32_t val = 1 + totalProxy.getValue();
 	vstd::amax(totalCache, val);
 	return totalCache;
+}
+
+bool CRetaliations::canUseAfterBeingAttacked() const
+{
+	if(noRetaliationPersistent.hasBonus())
+		return false;
+
+	return unlimited.hasBonus() || std::max(totalCache, 1 + totalProxy.getValue()) > used;
 }
 
 void CRetaliations::reset()
@@ -294,14 +318,14 @@ int32_t CHealth::getResurrected() const
 	return resurrected;
 }
 
-void CHealth::takeResurrected()
+void CHealth::takeResurrected(bool keepLastUnit)
 {
 	if(resurrected != 0)
 	{
 		int64_t totalHealth = available();
 
 		totalHealth -= resurrected * owner->getMaxHealth();
-		vstd::amax(totalHealth, 0);
+		vstd::amax(totalHealth, keepLastUnit ? owner->getMaxHealth() : 0);
 		setFromTotal(totalHealth);
 		resurrected = 0;
 	}
@@ -318,18 +342,12 @@ void CHealth::serializeJson(JsonSerializeFormat & handler)
 CUnitState::CUnitState():
 	env(nullptr),
 	cloned(false),
-	defending(false),
-	defendingAnim(false),
 	drainedMana(false),
 	fear(false),
 	hadMorale(false),
-	castSpellThisTurn(false),
 	ghost(false),
 	ghostPending(false),
-	movedThisRound(false),
 	summoned(false),
-	waiting(false),
-	waitedThisTurn(false),
 	casts(this),
 	counterAttacks(this),
 	health(this),
@@ -337,6 +355,7 @@ CUnitState::CUnitState():
 	stackSpeedPerTurn(this, Selector::type()(BonusType::STACKS_SPEED), BonusCacheMode::VALUE),
 	immobilizedPerTurn(this, Selector::type()(BonusType::SIEGE_WEAPON).Or(Selector::type()(BonusType::BIND_EFFECT)), BonusCacheMode::PRESENCE),
 	bonusCache(this),
+	combatValue(this),
 	cloneID(-1)
 {
 
@@ -347,18 +366,15 @@ CUnitState & CUnitState::operator=(const CUnitState & other)
 	//do not change unit and bonus info
 
 	cloned = other.cloned;
-	defending = other.defending;
-	defendingAnim = other.defendingAnim;
 	drainedMana = other.drainedMana;
 	fear = other.fear;
 	hadMorale = other.hadMorale;
-	castSpellThisTurn = other.castSpellThisTurn;
 	ghost = other.ghost;
 	ghostPending = other.ghostPending;
-	movedThisRound = other.movedThisRound;
 	summoned = other.summoned;
-	waiting = other.waiting;
-	waitedThisTurn = other.waitedThisTurn;
+	turnStatus = other.turnStatus;
+	hasWaitedThisRound = other.hasWaitedThisRound;
+	hasCastSpellThisTurn = other.hasCastSpellThisTurn;
 	casts = other.casts;
 	counterAttacks = other.counterAttacks;
 	shots = other.shots;
@@ -415,7 +431,8 @@ const CGHeroInstance * CUnitState::getHeroCaster() const
 
 int32_t CUnitState::getSpellSchoolLevel(const spells::Spell * spell, SpellSchool * outSelectedSchool) const
 {
-	int32_t skill = valOfBonuses(Selector::typeSubtype(BonusType::SPELLCASTER, BonusSubtypeID(spell->getId())));
+	int32_t skill = getAbilitySpellLevel(valOfBonuses(Selector::typeSubtype(BonusType::SPELLCASTER, BonusSubtypeID(spell->getId()))), spell);
+
 	vstd::abetween(skill, 0, 3);
 	return skill;
 }
@@ -464,17 +481,17 @@ PlayerColor CUnitState::getCasterOwner() const
 	return env->unitEffectiveOwner(this);
 }
 
-void CUnitState::getCasterName(MetaString & text) const
+std::string CUnitState::getCasterNameTextID() const
 {
-	//always plural name in case of spell cast.
-	addNameReplacement(text, true);
+	const auto * creature = creatureId().toEntity(LIBRARY);
+	return creature->getNamePluralTextID();
 }
 
 void CUnitState::getCastDescription(const spells::Spell * spell, const battle::Units & attacked, MetaString & text) const
 {
-	text.appendLocalString(EMetaText::GENERAL_TXT, 565);//The %s casts %s
+	text.appendTextID("core.genrltxt.565");//The %s casts %s
 	//todo: use text 566 for single creature
-	getCasterName(text);
+	text.replaceTextID(getCasterNameTextID());
 	text.replaceName(spell->getId());
 }
 
@@ -487,6 +504,12 @@ bool CUnitState::ableToRetaliate() const
 {
 	return alive()
 		&& counterAttacks.canUse();
+}
+
+bool CUnitState::ableToRetaliateAfterBeingAttacked() const
+{
+	return alive()
+		&& counterAttacks.canUseAfterBeingAttacked();
 }
 
 bool CUnitState::alive() const
@@ -514,6 +537,11 @@ bool CUnitState::isClone() const
 	return cloned;
 }
 
+bool CUnitState::isTemporary() const
+{
+	return summoned;
+}
+
 bool CUnitState::hasClone() const
 {
 	return cloneID > 0;
@@ -521,7 +549,7 @@ bool CUnitState::hasClone() const
 
 bool CUnitState::canCast() const
 {
-	return casts.canUse(1) && !castSpellThisTurn;//do not check specific cast abilities here
+	return casts.canUse(1) && !hasCastSpellThisTurn;//do not check specific cast abilities here
 }
 
 bool CUnitState::isCaster() const
@@ -538,7 +566,7 @@ bool CUnitState::canShoot() const
 {
 	return
 		shots.canUse(1) &&
-		bonusCache.getBonusValue(UnitBonusValuesProxy::FORGETFULL) <= 1; //advanced+ level
+		bonusCache.getBonusValue(UnitBonusValuesProxy::FORGETFULL) < 100; //100% forgetfulness disables shooting
 }
 
 bool CUnitState::isShooter() const
@@ -558,6 +586,11 @@ int32_t CUnitState::getCount() const
 	return health.getCount();
 }
 
+int32_t CUnitState::getResurrected() const
+{
+	return health.getResurrected();
+}
+
 int32_t CUnitState::getFirstHPleft() const
 {
 	return health.getFirstHPleft();
@@ -571,6 +604,23 @@ int64_t CUnitState::getAvailableHealth() const
 int64_t CUnitState::getTotalHealth() const
 {
 	return health.total();
+}
+
+uint64_t CUnitState::estimateCombatValue() const
+{
+	return estimateCombatValue(LIBRARY->creh->getCombatValue().averageBattle());
+}
+
+uint64_t CUnitState::estimateCombatValue(const CombatValueContext & context) const
+{
+	const auto perCreature = combatValue.getValue(
+		[this, &context] { return static_cast<int>(LIBRARY->creh->getCombatValue().getAIValue(*this, unitType(), context)); },
+		context.id());
+
+	if(perCreature <= 0)
+		return 0;
+
+	return std::llround(perCreature * CombatValue::stackScale(*this));
 }
 
 uint32_t CUnitState::getMaxHealth() const
@@ -598,7 +648,8 @@ ui32 CUnitState::getMovementRange(int turn) const
 	if (immobilizedPerTurn.getValue(0) != 0)
 		return 0;
 
-	return stackSpeedPerTurn.getValue(0);
+	// total speed can become negative if several speed-reducing effects stack past -100%
+	return std::max(0, stackSpeedPerTurn.getValue(0));
 }
 
 ui32 CUnitState::getMovementRange() const
@@ -657,30 +708,49 @@ bool CUnitState::canMove(int turn) const
 
 bool CUnitState::defended(int turn) const
 {
-	return !turn && defending;
+	return !turn && turnStatus == UnitTurnStatus::DEFENDED;
 }
 
 bool CUnitState::moved(int turn) const
 {
-	if(!turn && !waiting)
-		return movedThisRound;
-	else
-		return false;
+	return !turn && turnStatus == UnitTurnStatus::ACTED;
 }
 
 bool CUnitState::willMove(int turn) const
 {
-	return (turn ? true : !defending)
-		   && !moved(turn)
-		   && canMove(turn);
+	return !defended(turn) && !moved(turn) && canMove(turn);
 }
 
 bool CUnitState::waited(int turn) const
 {
-	if(!turn)
-		return waiting;
-	else
-		return false;
+	return !turn && turnStatus == UnitTurnStatus::WAITING;
+}
+
+UnitTurnStatus CUnitState::getTurnStatus() const
+{
+	return turnStatus;
+}
+
+void CUnitState::setTurnStatus(UnitTurnStatus status)
+{
+	turnStatus = status;
+	if(status == UnitTurnStatus::WAITING)
+		hasWaitedThisRound = true;
+}
+
+bool CUnitState::waitedThisRound() const
+{
+	return hasWaitedThisRound;
+}
+
+bool CUnitState::castSpellThisTurn() const
+{
+	return hasCastSpellThisTurn;
+}
+
+void CUnitState::setCastSpellThisTurn(bool value)
+{
+	hasCastSpellThisTurn = value;
 }
 
 BattlePhases::Type CUnitState::battleQueuePhase(int turn) const
@@ -692,7 +762,7 @@ BattlePhases::Type CUnitState::battleQueuePhase(int turn) const
 		else
 			return BattlePhases::WAIT;
 	}
-	else if(creatureIndex() == CreatureID::CATAPULT || isTurret()) //catapult and turrets are first
+	else if(isCatapult() || isTurret()) //catapult and turrets are first
 	{
 		return BattlePhases::SIEGE;
 	}
@@ -721,17 +791,16 @@ int CUnitState::getTotalAttacks(bool ranged) const
 
 int CUnitState::getMinDamage(bool ranged) const
 {
-	return ranged ?
+	return std::max(0, ranged ?
 		bonusCache.getBonusValue(UnitBonusValuesProxy::MIN_DAMAGE_RANGED):
-		bonusCache.getBonusValue(UnitBonusValuesProxy::MIN_DAMAGE_MELEE);
-
+		bonusCache.getBonusValue(UnitBonusValuesProxy::MIN_DAMAGE_MELEE));
 }
 
 int CUnitState::getMaxDamage(bool ranged) const
 {
-	return ranged ?
+	return std::max(0, ranged ?
 		bonusCache.getBonusValue(UnitBonusValuesProxy::MAX_DAMAGE_RANGED):
-		bonusCache.getBonusValue(UnitBonusValuesProxy::MAX_DAMAGE_MELEE);
+		bonusCache.getBonusValue(UnitBonusValuesProxy::MAX_DAMAGE_MELEE));
 }
 
 int CUnitState::getAttack(bool ranged) const
@@ -740,42 +809,23 @@ int CUnitState::getAttack(bool ranged) const
 		bonusCache.getBonusValue(UnitBonusValuesProxy::ATTACK_RANGED):
 		bonusCache.getBonusValue(UnitBonusValuesProxy::ATTACK_MELEE);
 
-	int frenzy = bonusCache.getBonusValue(UnitBonusValuesProxy::IN_FRENZY);
-	if(frenzy != 0)
-	{
-		int defence = ranged ?
-			bonusCache.getBonusValue(UnitBonusValuesProxy::DEFENCE_RANGED):
-			bonusCache.getBonusValue(UnitBonusValuesProxy::DEFENCE_MELEE);
-
-		int frenzyBonus = frenzy * defence / 100;
-		attack += frenzyBonus;
-	}
-
 	vstd::amax(attack, 0);
 	return attack;
 }
 
 int CUnitState::getDefense(bool ranged) const
 {
-	int frenzy = bonusCache.getBonusValue(UnitBonusValuesProxy::IN_FRENZY);
+	int defence = ranged ?
+					  bonusCache.getBonusValue(UnitBonusValuesProxy::DEFENCE_RANGED):
+					  bonusCache.getBonusValue(UnitBonusValuesProxy::DEFENCE_MELEE);
 
-	if(frenzy != 0)
-	{
-		return 0;
-	}
-	else
-	{
-		int defence = ranged ?
-						  bonusCache.getBonusValue(UnitBonusValuesProxy::DEFENCE_RANGED):
-						  bonusCache.getBonusValue(UnitBonusValuesProxy::DEFENCE_MELEE);
-		vstd::amax(defence, 0);
-		return defence;
-	}
+	vstd::amax(defence, 0);
+	return defence;
 }
 
 std::shared_ptr<Unit> CUnitState::acquire() const
 {
-	auto ret = std::make_shared<CUnitStateDetached>(this, this);
+	auto ret = std::make_shared<CUnitStateDetached>(this, this, true);
 	ret->localInit(env);
 	*ret = *this;
 	return ret;
@@ -783,7 +833,7 @@ std::shared_ptr<Unit> CUnitState::acquire() const
 
 std::shared_ptr<CUnitState> CUnitState::acquireState() const
 {
-	auto ret = std::make_shared<CUnitStateDetached>(this, this);
+	auto ret = std::make_shared<CUnitStateDetached>(this, this, true);
 	ret->localInit(env);
 	*ret = *this;
 	return ret;
@@ -792,18 +842,15 @@ std::shared_ptr<CUnitState> CUnitState::acquireState() const
 void CUnitState::serializeJson(JsonSerializeFormat & handler)
 {
 	handler.serializeBool("cloned", cloned);
-	handler.serializeBool("defending", defending);
-	handler.serializeBool("defendingAnim", defendingAnim);
 	handler.serializeBool("drainedMana", drainedMana);
 	handler.serializeBool("fear", fear);
 	handler.serializeBool("hadMorale", hadMorale);
-	handler.serializeBool("castSpellThisTurn", castSpellThisTurn);
+	handler.serializeBool("castSpellThisTurn", hasCastSpellThisTurn);
 	handler.serializeBool("ghost", ghost);
 	handler.serializeBool("ghostPending", ghostPending);
-	handler.serializeBool("moved", movedThisRound);
 	handler.serializeBool("summoned", summoned);
-	handler.serializeBool("waiting", waiting);
-	handler.serializeBool("waitedThisTurn", waitedThisTurn);
+	handler.serializeEnum("turnStatus", turnStatus, UnitTurnStatus::READY, std::vector<std::string>{"ready", "waiting", "acted", "defended"});
+	handler.serializeBool("waitedThisRound", hasWaitedThisRound);
 
 	handler.serializeStruct("casts", casts);
 	handler.serializeStruct("counterAttacks", counterAttacks);
@@ -829,18 +876,15 @@ void CUnitState::localInit(const IUnitEnvironment * env_)
 void CUnitState::reset()
 {
 	cloned = false;
-	defending = false;
-	defendingAnim = false;
 	drainedMana = false;
 	fear = false;
 	hadMorale = false;
-	castSpellThisTurn = false;
 	ghost = false;
 	ghostPending = false;
-	movedThisRound = false;
 	summoned = false;
-	waiting = false;
-	waitedThisTurn = false;
+	turnStatus = UnitTurnStatus::READY;
+	hasWaitedThisRound = false;
+	hasCastSpellThisTurn = false;
 
 	casts.reset();
 	counterAttacks.reset();
@@ -852,19 +896,21 @@ void CUnitState::reset()
 	position = BattleHex::INVALID;
 }
 
-void CUnitState::save(JsonNode & data)
+JsonNode CUnitState::save()
 {
+	JsonNode data;
 	//TODO: use instance resolver
-	data.clear();
 	JsonSerializer ser(nullptr, data);
 	ser.serializeStruct("state", *this);
+	return data;
 }
 
 void CUnitState::load(const JsonNode & data)
 {
 	//TODO: use instance resolver
 	reset();
-	JsonDeserializer deser(nullptr, data);
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	JsonDeserializer deser(nullptr, resolver, data);
 	deser.serializeStruct("state", *this);
 }
 
@@ -912,12 +958,10 @@ void CUnitState::afterAttack(bool ranged, bool counter)
 
 void CUnitState::afterNewRound()
 {
-	defending = false;
-	waiting = false;
-	waitedThisTurn = false;
-	movedThisRound = false;
+	turnStatus = UnitTurnStatus::READY;
+	hasWaitedThisRound = false;
 	hadMorale = false;
-	castSpellThisTurn = false;
+	hasCastSpellThisTurn = false;
 	fear = false;
 	drainedMana = false;
 	counterAttacks.reset();
@@ -931,8 +975,10 @@ void CUnitState::afterGetsTurn(BattleUnitTurnReason reason)
 	if(reason == BattleUnitTurnReason::MORALE)
 	{
 		hadMorale = true;
-		castSpellThisTurn = false;
-		movedThisRound = false;
+		hasCastSpellThisTurn = false;
+		// morale gives another turn to a unit that has already acted
+		if(turnStatus == UnitTurnStatus::ACTED)
+			turnStatus = UnitTurnStatus::READY;
 	}
 }
 
@@ -949,20 +995,33 @@ void CUnitState::onRemoved()
 	ghost = true;
 }
 
-CUnitStateDetached::CUnitStateDetached(const IUnitInfo * unit_, const IBonusBearer * bonus_):
+CUnitStateDetached::CUnitStateDetached(const IUnitInfo * unit_, const IBonusBearer * bonus_, bool snapshotBonuses):
 	unit(unit_),
-	bonus(bonus_)
+	bonus(bonus_),
+	bonusTreeVersion(0)
 {
+	if(snapshotBonuses)
+	{
+		bonusTreeVersion = bonus->getTreeVersion();
+		bonusSnapshot = bonus->getAllBonuses(Selector::all);
+	}
 }
 
 TConstBonusListPtr CUnitStateDetached::getAllBonuses(const CSelector & selector, const std::string & cachingStr) const
 {
+	if(bonusSnapshot)
+	{
+		auto result = std::make_shared<BonusList>();
+		bonusSnapshot->getBonuses(*result, selector);
+		return result;
+	}
+
 	return bonus->getAllBonuses(selector, cachingStr);
 }
 
 int32_t CUnitStateDetached::getTreeVersion() const
 {
-	return bonus->getTreeVersion();
+	return bonusSnapshot ? bonusTreeVersion : bonus->getTreeVersion();
 }
 
 CUnitStateDetached & CUnitStateDetached::operator=(const CUnitState & other)
@@ -1013,5 +1072,3 @@ void CUnitStateDetached::spendMana(ServerCallback * server, const int spellCost)
 }
 
 }
-
-VCMI_LIB_NAMESPACE_END

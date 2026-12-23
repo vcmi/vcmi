@@ -22,4 +22,6 @@
 
 #include "../vcmiqt/convpathqstring.h"
 
-VCMI_LIB_USING_NAMESPACE
+#ifdef VCMI_ANDROID
+#include "android/qtcompat.h"
+#endif

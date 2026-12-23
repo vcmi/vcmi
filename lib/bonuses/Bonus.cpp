@@ -27,10 +27,7 @@
 #include "../constants/StringConstants.h"
 #include "../entities/hero/CHero.h"
 #include "../modding/ModUtility.h"
-#include "../spells/CSpellHandler.h"
 #include "../texts/CGeneralTextHandler.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 std::string Bonus::Description(const IGameInfoCallback * cb, std::optional<si32> customValue) const
 {
@@ -46,7 +43,7 @@ std::string Bonus::Description(const IGameInfoCallback * cb, std::optional<si32>
 				descriptionHelper.appendName(sid.as<ArtifactID>());
 				break;
 			case BonusSource::SPELL_EFFECT:
-				descriptionHelper.appendName(sid.as<SpellID>());
+				descriptionHelper.appendName(sid.as<SpellWithMasteryID>().getSpellID());
 				break;
 			case BonusSource::CREATURE_ABILITY:
 				descriptionHelper.appendNamePlural(sid.as<CreatureID>());
@@ -58,9 +55,9 @@ std::string Bonus::Description(const IGameInfoCallback * cb, std::optional<si32>
 				descriptionHelper.appendTextID(sid.as<HeroTypeID>().toEntity(LIBRARY)->getNameTextID());
 				break;
 			case BonusSource::OBJECT_INSTANCE:
-				const auto * object = cb->getObj(sid.as<ObjectInstanceID>());
+				const auto * object = cb->tryGetObj(sid.as<ObjectInstanceID>());
 				if (object)
-					descriptionHelper.appendTextID(LIBRARY->objtypeh->getObjectName(object->ID, object->subID));
+					descriptionHelper.appendTextID(object->getObjectNameTextID());
 		}
 	}
 
@@ -97,7 +94,7 @@ std::string Bonus::Description(const IGameInfoCallback * cb, std::optional<si32>
 			descriptionHelper.appendRawString(" +" + std::to_string(valueToShow));
 	}
 
-	return descriptionHelper.toString();
+	return descriptionHelper.toString(LIBRARY->staticTexts());
 }
 
 JsonNode Bonus::toJsonNode() const
@@ -113,6 +110,8 @@ JsonNode Bonus::toJsonNode() const
 		root["sourceType"].String() = vstd::findKey(bonusSourceMap, source);
 	if(targetSourceType != BonusSource::OTHER)
 		root["targetSourceType"].String() = vstd::findKey(bonusSourceMap, targetSourceType);
+	if(targetSourceID.hasValue())
+		root["targetSourceID"].String() = targetSourceID.toString();
 	if(sid != BonusSourceID())
 		root["sourceID"].String() = sid.toString();
 	if(val != 0)
@@ -122,7 +121,7 @@ JsonNode Bonus::toJsonNode() const
 	if(!stacking.empty())
 		root["stacking"].String() = stacking;
 	if(!description.empty())
-		root["description"].String() = description.toString();
+		root["description"].String() = description.toString(LIBRARY->staticTexts());
 	if(effectRange != BonusLimitEffect::NO_LIMIT)
 		root["effectRange"].String() = vstd::findKey(bonusLimitEffect, effectRange);
 	if(duration != BonusDuration::PERMANENT)
@@ -147,9 +146,9 @@ void Bonus::convertAddInfo(const std::vector<int> & oldAddInfo)
 
 	if (oldAddInfo.size() == 1 && oldAddInfo[0] != -1)
 	{
-		if (type == BonusType::SPECIAL_UPGRADE || type == BonusType::TRANSMUTATION)
+		if (type == BonusType::SPECIAL_UPGRADE || type == BonusType::UNUSED_TRANSMUTATION)
 			parameters = std::make_shared<BonusParameters>(CreatureID(oldAddInfo[0]));
-		else if (type == BonusType::DEATH_STARE)
+		else if (type == BonusType::UNUSED_DEATH_STARE)
 			parameters = std::make_shared<BonusParameters>(SpellID(oldAddInfo[0]));
 		else
 			parameters = std::make_shared<BonusParameters>(oldAddInfo[0]);
@@ -272,5 +271,3 @@ std::shared_ptr<Bonus> Bonus::addPropagationUpdater(const TUpdaterPtr & newUpdat
 	propagationUpdater = appendToUpdaters(propagationUpdater, newUpdater);
 	return this->shared_from_this();
 }
-
-VCMI_LIB_NAMESPACE_END

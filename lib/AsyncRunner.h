@@ -13,8 +13,6 @@
 #include <tbb/task_group.h>
 #include <tbb/global_control.h>
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 /// Helper class for running asynchronous tasks using TBB thread pool
 class AsyncRunner : boost::noncopyable
 {
@@ -41,11 +39,12 @@ public:
 		,control(tbb::global_control::max_allowed_parallelism, selectArenaSize())
 	{}
 
-	/// Runs the provided functor asynchronously on a thread from the TBB worker pool.
+	/// Runs the provided functor asynchronously on a thread from the TBB worker pool. Uncaught exception terminates the app.
 	template<typename Functor>
 	void run(Functor && f)
 	{
-		arena.enqueue(taskGroup.defer(std::forward<Functor>(f)));
+		// task_group would store the exception until wait() and silently cancel all tasks queued after it
+		arena.enqueue(taskGroup.defer([f = std::forward<Functor>(f)]() noexcept { f(); }));
 	}
 
 	/// Waits for all previously enqueued task.
@@ -60,5 +59,3 @@ public:
 		wait();
 	}
 };
-
-VCMI_LIB_NAMESPACE_END

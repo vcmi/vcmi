@@ -1,6 +1,7 @@
 set(vcmiqt_SRCS
 		StdInc.cpp
 
+		InputEventHelper.cpp
 		jsonutils.cpp
 		launcherdirs.cpp
 )
@@ -8,6 +9,7 @@ set(vcmiqt_SRCS
 set(vcmiqt_HEADERS
 		StdInc.h
 
+		InputEventHelper.h
 		MessageBox.h
 		jsonutils.h
 		launcherdirs.h
@@ -42,6 +44,15 @@ if(WIN32)
 endif()
 
 target_link_libraries(vcmiqt vcmi Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Widgets)
+
+if(IOS AND TARGET_IS_SHARED)
+	target_link_libraries(vcmiqt
+		"-framework CoreFoundation"
+		"-framework Foundation"
+		"-framework UIKit"
+		objc
+	)
+endif()
 
 target_include_directories(vcmiqt PUBLIC
 	${CMAKE_CURRENT_SOURCE_DIR}

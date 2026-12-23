@@ -14,12 +14,6 @@
 #include "../../lib/LoadProgress.h"
 #include "../../lib/network/NetworkInterface.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
-class CampaignState;
-
-VCMI_LIB_NAMESPACE_END
-
 class CTextInput;
 class CGStatusBar;
 class CTextBox;
@@ -35,10 +29,7 @@ enum class ESelectionScreen : ui8 {
 	unknown = 0, newGame, loadGame, saveGame, scenarioInfo, campaignList
 };
 
-enum class ELoadMode : ui8
-{
-	NONE = 0, SINGLE, MULTI, CAMPAIGN, TUTORIAL
-};
+enum class ELoadMode : ui8;
 
 /// The main menu screens listed in the EState enum
 class CMenuScreen : public CWindowObject
@@ -47,11 +38,11 @@ class CMenuScreen : public CWindowObject
 
 	std::shared_ptr<CTabbedInt> tabs;
 
-	std::shared_ptr<CPicture> background;
 	std::shared_ptr<VideoWidget> videoPlayer;
 	std::vector<std::shared_ptr<CPicture>> images;
 
 	std::shared_ptr<CIntObject> createTab(size_t index);
+	void buildMenu();
 
 public:
 	std::vector<std::string> menuNameToEntry;
@@ -59,6 +50,7 @@ public:
 	CMenuScreen(const JsonNode & configNode);
 
 	void activate() override;
+	void onScreenResize() override;
 	void show(Canvas & to) override;
 	void keyPressed(EShortcut key) override;
 
@@ -107,7 +99,7 @@ public:
 };
 
 /// Multiplayer join
-class JoinScreen : public WindowBase, public IServerDiscoveryObserver
+class JoinScreen : public WindowBase, public IServerDiscoveryObserver, public boost::noncopyable
 {
 public:
 	ESelectionScreen screenType;
@@ -122,7 +114,7 @@ public:
 	std::vector<std::shared_ptr<CButton>> buttonsJoin;
 	std::shared_ptr<IServerDiscovery> serverDiscovery;
 
-	JoinScreen(ESelectionScreen ScreenType, std::vector<std::string> playerNames);
+	JoinScreen(ESelectionScreen ScreenType, const std::vector<std::string> & playerNames);
 	~JoinScreen();
 
 	void onServerDiscovered(const DiscoveredServer & server) override;
@@ -152,16 +144,17 @@ public:
 };
 
 /// Manages the configuration of pregame GUI elements like campaign screen, main menu, loading screen,...
+/// Main menu and campaign set configuration of current game library
 class CMainMenuConfig
 {
 public:
+	CMainMenuConfig();
+
 	static const CMainMenuConfig & get();
 	const JsonNode & getConfig() const;
 	const JsonNode & getCampaigns() const;
 
 private:
-	CMainMenuConfig();
-
 	const JsonNode campaignSets;
 	const JsonNode config;
 };
@@ -183,8 +176,7 @@ public:
 	void onScreenResize() override;
 	void makeActiveInterface();
 	static void openLobby(ESelectionScreen screenType, bool host, const std::vector<std::string> & names, ELoadMode loadMode, bool battleMode, bool hotseatMode = false, std::string server = {}, ui16 port = 0);
-	static void openCampaignLobby(const std::string & campaignFileName, std::string campaignSet = "");
-	static void openCampaignLobby(std::shared_ptr<CampaignState> campaign);
+	static void openCampaignLobby(const std::string & campaignFileName, const std::string & campaignSet);
 	static void startTutorial();
 	static void openHighScoreScreen();
 	void openCampaignScreen(std::string name);
@@ -212,7 +204,7 @@ class CSimpleJoinScreen : public WindowBase
 	void startConnection(const std::string & addr = {}, ui16 port = 0);
 
 public:
-	CSimpleJoinScreen(bool host = true, std::string server = {}, ui16 port = 0);
+	CSimpleJoinScreen(bool host = true, const std::string & server = {}, ui16 port = 0);
 };
 
 class CLoadingScreen : virtual public CWindowObject, virtual public Load::Progress

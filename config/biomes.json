@@ -172,7 +172,8 @@
 			"terrain" : "grass",
 			"objectType" : "crater"
 		},
-		"templates" : ["AVLct1g0", "AVLct2g0", "AVLct3g0", "AVLct4g0", "AVLct5g0", "AVLct6g0", "AVLctrg0"]
+		// non-blocking templates to be added once RMG supports them: "AVLct4g0", "AVLct6g0"
+		"templates" : ["AVLct1g0", "AVLct2g0", "AVLct3g0", "AVLct5g0", "AVLctrg0"]
 	},
 	"grassRedFlowers":{
 		"biome":{
@@ -664,13 +665,6 @@
 			"objectType" : "mountain"
 		},
 		"templates" : ["AVLvol10", "AVLvol20", "AVLvol30", "AVLvol40", "AVLvol50"]
-	},
-	"templateSet192":{
-		"biome":{
-			"terrain" : "water",
-			"objectType" : "tree"
-		},
-		"templates" : ["AVLklp10", "AVLklp20"]
 	},
 	"templateSet193":{
 		"biome":{

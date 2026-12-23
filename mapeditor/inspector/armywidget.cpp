@@ -9,6 +9,7 @@
  */
 
 #include "StdInc.h"
+#include "../helper.h"
 #include "armywidget.h"
 #include "ui_armywidget.h"
 #include "CCreatureHandler.h"
@@ -22,7 +23,8 @@ ArmyWidget::ArmyWidget(CArmedInstance & a, QWidget *parent) :
 	ui(new Ui::ArmyWidget)
 {
 	ui->setupUi(this);
-	
+	Helper::decorateDialog(this);
+
 	uiCounts[0] = ui->count0; uiSlots[0] = ui->slot0;
 	uiCounts[1] = ui->count1; uiSlots[1] = ui->slot1;
 	uiCounts[2] = ui->count2; uiSlots[2] = ui->slot2;
@@ -36,9 +38,9 @@ ArmyWidget::ArmyWidget(CArmedInstance & a, QWidget *parent) :
 		uiSlots[i]->addItem("");
 		uiSlots[i]->setItemData(0, -1);
 		
-		for(int c = 0; c < LIBRARY->creh->objects.size(); ++c)
+		for(int c = 0; c < LIBRARY->creh->size(); ++c)
 		{
-			auto const & creature = LIBRARY->creh->objects[c];
+			auto const & creature = (*LIBRARY->creh)[c];
 			uiSlots[i]->insertItem(c + 1, creature->getNamePluralTranslated().c_str());
 			uiSlots[i]->setItemData(c + 1, creature->getIndex());
 		}

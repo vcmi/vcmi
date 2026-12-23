@@ -12,8 +12,6 @@
 
 #include "BonusSelector.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 enum class BonusCacheMode : int8_t
 {
 	VALUE, // total value of bonus will be cached
@@ -61,6 +59,35 @@ public:
 	BonusValueCache(const IBonusBearer * target, const CSelector & selector);
 	int getValue() const;
 	bool hasBonus() const;
+};
+
+/// Cache of a value that is costly to compute and only changes when the bonuses of its target do
+class BonusDerivedValueCache : public BonusCacheBase
+{
+	mutable BonusCacheEntry entry;
+	mutable std::atomic<int32_t> variant = 0;
+
+    int getTreeVersion() const;
+public:
+	explicit BonusDerivedValueCache(const IBonusBearer * target)
+		: BonusCacheBase(target)
+	{}
+
+	/// Result of 'compute', recomputed whenever bonuses of the target change or 'of' differs from last call
+	template<typename Compute>
+	int getValue(const Compute & compute, int32_t of) const
+	{
+        auto version = getTreeVersion();
+
+		if(entry.version != version || variant != of)
+		{
+			entry.value = compute();
+			entry.version = version;
+			variant = of;
+		}
+
+		return entry.value;
+	}
 };
 
 /// Cache that can track a list of queries to bonus system
@@ -111,7 +138,6 @@ public:
 		DEFENCE_MELEE,
 		DEFENCE_RANGED,
 
-		IN_FRENZY,
 		HYPNOTIZED,
 		FORGETFULL,
 		HAS_FREE_SHOOTING,
@@ -202,5 +228,3 @@ public:
 
 	int getValue(int turns) const;
 };
-
-VCMI_LIB_NAMESPACE_END

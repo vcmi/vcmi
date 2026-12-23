@@ -15,25 +15,30 @@
 #include <QFileDialog>
 #include <QFile>
 #include <QMessageBox>
+#include <QTranslator>
 #include <QFileInfo>
 #include <QDialog>
 #include <QListWidget>
+#include <QTimer>
 
 #include "../lib/VCMIDirs.h"
 #include "../lib/GameLibrary.h"
-#include "../lib/logging/CBasicLogConfigurator.h"
 #include "../lib/CConfigHandler.h"
-#include "../lib/CConsoleHandler.h"
 #include "../lib/filesystem/Filesystem.h"
 #include "../lib/GameConstants.h"
 #include "../lib/campaign/CampaignHandler.h"
 #include "../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../lib/mapObjectConstructors/CObjectClassesHandler.h"
+#include "../lib/mapObjectConstructors/DwellingInstanceConstructor.h"
+#include "../lib/CCreatureHandler.h"
 #include "../lib/mapObjects/ObjectTemplate.h"
 #include "../lib/mapping/CMapEditManager.h"
 #include "../lib/mapping/MapFormat.h"
 #include "../lib/mapping/MapFormatJson.h"
+#include "../lib/modding/CModHandler.h"
+#include "../lib/modding/ModDescription.h"
 #include "../lib/modding/ModIncompatibility.h"
+#include "../lib/modding/ModScope.h"
 #include "../lib/RoadHandler.h"
 #include "../lib/RiverHandler.h"
 #include "../lib/TerrainHandler.h"
@@ -45,6 +50,7 @@
 #include "graphics.h"
 #include "windownewmap.h"
 #include "objectbrowser.h"
+#include "mapeditorroles.h"
 #include "inspector/inspector.h"
 #include "mapsettings/mapsettings.h"
 #include "mapsettings/translations.h"
@@ -53,8 +59,22 @@
 #include "validator.h"
 #include "helper.h"
 #include "campaigneditor/campaigneditor.h"
+#include "translator.h"
 #ifdef ENABLE_TEMPLATE_EDITOR
 #include "templateeditor/templateeditor.h"
+#endif
+#include "editorfiledialog.h"
+#include "randommapcli.h"
+
+#ifdef VCMI_ANDROID
+static void androidFinishActivity()
+{
+	auto activity = QT_ACTIVITY;
+	if(activity.isValid())
+	{
+		activity.callMethod<void>("finishAffinity");
+	}
+}
 #endif
 
 QJsonValue jsonFromPixmap(const QPixmap &p)
@@ -74,7 +94,49 @@ QPixmap pixmapFromJson(const QJsonValue &val)
   return p;
 }
 
-void MainWindow::loadUserSettings()
+static QPixmap makePreview(const std::string & animationFile, size_t frame = 0)
+{
+	QPixmap preview(128, 128);
+	preview.fill(QColor(255, 255, 255));
+	QPainter painter(&preview);
+	Animation animation(animationFile);
+	animation.preload();
+	auto picture = animation.getImage(frame);
+	if(picture && picture->width() && picture->height())
+	{
+		qreal xscale = static_cast<qreal>(128) / static_cast<qreal>(picture->width());
+		qreal yscale = static_cast<qreal>(128) / static_cast<qreal>(picture->height());
+		qreal scale = std::min(xscale, yscale);
+		painter.scale(scale, scale);
+		// the divisor needs to be multiplied by scale because scale is taken into consideration when positioning the first pixel of the image
+		painter.drawImage(QPoint((128 - picture->width() * scale) / (2 * scale), (128 - picture->height() * scale) / (2 * scale)), *picture);
+	}
+	painter.end();
+	return preview;
+}
+
+static QPixmap makeTerrainPreview(const TerrainType & terrain)
+{
+	//n1 pattern holds plain ground
+	auto plainTile = LIBRARY->terviewh->getTerrainViewPatternById(terrain.terrainViewPatterns, "n1");
+	return makePreview(terrain.tilesFilename.getOriginalName(), plainTile->get().mapping.front().first);
+}
+
+//road and river frames are transparent outside the line, so they are drawn over plain grass
+static QPixmap makeLinePreview(const AnimationPath & animationFile, size_t frame)
+{
+	QPixmap preview = makeTerrainPreview(*TerrainId(ETerrainId::GRASS).toEntity(LIBRARY));
+	QPainter painter(&preview);
+	Animation animation(animationFile.getOriginalName());
+	animation.preload();
+	auto picture = animation.getImage(frame);
+	if(picture && !picture->isNull())
+		painter.drawImage(preview.rect(), *picture);
+	painter.end();
+	return preview;
+}
+
+void EditorMainWindow::loadUserSettings()
 {
 	//load window settings
 	QSettings s = CLauncherDirs::getSettings(Ui::appName);
@@ -91,18 +153,22 @@ void MainWindow::loadUserSettings()
 	}
 	lastSavingDir = s.value(lastDirectorySetting).toString();
 	if(lastSavingDir.isEmpty())
-		lastSavingDir = QString::fromStdString(VCMIDirs::get().userDataPath().make_preferred().string());
+		lastSavingDir = pathToQString(VCMIDirs::get().userDataPath().make_preferred());
+	ui->objectView->setGridIconSize(s.value(objectBrowserIconSizeSetting, ui->objectView->gridIconSize()).toInt());
+	ui->viewModeButton->setChecked(s.value(objectBrowserListSetting).toBool());
 }
 
-void MainWindow::saveUserSettings()
+void EditorMainWindow::saveUserSettings()
 {
 	QSettings s = CLauncherDirs::getSettings(Ui::appName);
 	s.setValue(mainWindowSizeSetting, size());
 	s.setValue(mainWindowPositionSetting, pos());
 	s.setValue(lastDirectorySetting, lastSavingDir);
+	s.setValue(objectBrowserListSetting, ui->viewModeButton->isChecked());
+	s.setValue(objectBrowserIconSizeSetting, ui->objectView->gridIconSize());
 }
 
-void MainWindow::parseCommandLine(ExtractionOptions & extractionOptions)
+void EditorMainWindow::parseCommandLine(ExtractionOptions & extractionOptions)
 {
 	QCommandLineParser parser;
 	parser.addHelpOption();
@@ -114,6 +180,7 @@ void MainWindow::parseCommandLine(ExtractionOptions & extractionOptions)
 		{"c", QCoreApplication::translate("main", "From an extracted archive, Converts single Images (found in Images folder) from .pcx to png.")},
 		{"d", QCoreApplication::translate("main", "Delete original files, for the ones split / converted.")},
 		});
+	addRandomMapOptions(parser);
 
 	parser.process(qApp->arguments());
 
@@ -129,48 +196,50 @@ void MainWindow::parseCommandLine(ExtractionOptions & extractionOptions)
 			parser.isSet("d")}};
 }
 
-void MainWindow::loadTranslation()
+void EditorMainWindow::loadTranslation()
 {
 #ifdef ENABLE_QT_TRANSLATIONS
-	const std::string translationFile = settings["general"]["language"].String()+ ".qm";
-	QString translationFileResourcePath = QString{":/translation/%1"}.arg(translationFile.c_str());
+	const std::string language = settings["general"]["language"].String();
+	const std::string translationFile = language + ".qm";
+	QString translationFileResourcePath = QString{":/editor/translation/%1"}.arg(translationFile.c_str());
 
-	logGlobal->info("Loading translation %s", translationFile);
+	logGlobal->info("Loading editor translation: language='%s', file='%s', resource='%s'",
+		language, translationFile, translationFileResourcePath.toStdString());
 
 	qApp->removeTranslator(&translator);
 
 	if(!QFile::exists(translationFileResourcePath))
 	{
-		logGlobal->debug("Translation file %s does not exist", translationFileResourcePath.toStdString());
-		return;
-	}
-
-	if (!translator.load(translationFileResourcePath))
-	{
-		logGlobal->error("Failed to load translation file %s", translationFileResourcePath.toStdString());
+		logGlobal->warn("Translation file %s does not exist!", translationFileResourcePath.toStdString());
 		return;
 	}
 
 	if(translationFile == "english.qm")
 	{
-		// translator doesn't need to be installed for English
+		// No translator needed for English
 		return;
 	}
 
-	if (!qApp->installTranslator(&translator))
+	if(!translator.load(translationFileResourcePath))
+	{
+		logGlobal->error("Failed to load translation file %s", translationFileResourcePath.toStdString());
+		return;
+	}
+
+	if(!qApp->installTranslator(&translator))
 	{
 		logGlobal->error("Failed to install translator for translation file %s", translationFileResourcePath.toStdString());
 	}
 #endif
 }
 
-void MainWindow::dragEnterEvent(QDragEnterEvent* event)
+void EditorMainWindow::dragEnterEvent(QDragEnterEvent* event)
 {
 	if (event->mimeData()->hasUrls())
 		event->acceptProposedAction();
 }
 
-void MainWindow::dropEvent(QDropEvent* event)
+void EditorMainWindow::dropEvent(QDropEvent* event)
 {
 	if (!getAnswerAboutUnsavedChanges())
 		return;
@@ -192,9 +261,9 @@ void MainWindow::dropEvent(QDropEvent* event)
 	}
 }
 
-MainWindow::MainWindow(QWidget* parent) :
+EditorMainWindow::EditorMainWindow(QWidget* parent) :
 	QMainWindow(parent),
-	ui(new Ui::MainWindow),
+	ui(new Ui::EditorMainWindow),
 	controller(this)
 {
 	// Set current working dir to executable folder.
@@ -202,49 +271,26 @@ MainWindow::MainWindow(QWidget* parent) :
 	QDir::setCurrent(QApplication::applicationDirPath());
 
 	setAcceptDrops(true);
-	
+
 	new QShortcut(QKeySequence("Backspace"), this, SLOT(on_actionErase_triggered()));
 
 	ExtractionOptions extractionOptions;
 	parseCommandLine(extractionOptions);
 
-	//configure logging
-	const boost::filesystem::path logPath = VCMIDirs::get().userLogsPath() / "VCMI_Editor_log.txt";
-	console = std::make_unique<CConsoleHandler>();
-	logConfig = std::make_unique<CBasicLogConfigurator>(logPath, console.get());
-	logConfig->configureDefault();
-	logGlobal->info("Starting map editor of '%s'", GameConstants::VCMI_VERSION);
-	logGlobal->info("The log file will be saved to %s", logPath);
-
-	//init
-	LIBRARY = new GameLibrary();
-	LIBRARY->initializeFilesystem(extractionOptions.extractArchives);
-
-	// Initialize logging based on settings
-	logConfig->configure();
-	logGlobal->debug("settings = %s", settings.toJsonNode().toString());
-
-	// Some basic data validation to produce better error messages in cases of incorrect install
-	auto testFile = [](std::string filename, std::string message) -> bool
-	{
-		if (CResourceHandler::get()->existsResource(ResourcePath(filename)))
-			return true;
-
-		logGlobal->error("Error: %s was not found!", message);
-		return false;
-	};
-
-	if (!testFile("DATA/HELP.TXT", "Heroes III data") ||
-		!testFile("MODS/VCMI/MOD.JSON", "VCMI data"))
-	{
+	if(!startup.initFilesystem(extractionOptions.extractArchives))
 		QApplication::quit();
-	}
 
 	loadTranslation();
 
 	ui->setupUi(this);
+	setWindowFlag(Qt::Window);
 
-	setWindowIcon(QIcon{":/icons/menu-game.png"});
+#ifdef VCMI_MOBILE
+	// On Android the native menu bar is hidden; force it into the window content area
+	menuBar()->setNativeMenuBar(false);
+#endif
+
+	setWindowIcon(QIcon{":/icons/mapeditor.64x64.png"});
 	ui->toolBrush->setIcon(QIcon{":/icons/brush-1.png"});
 	ui->toolBrush2->setIcon(QIcon{":/icons/brush-2.png"});
 	ui->toolBrush4->setIcon(QIcon{":/icons/brush-4.png"});
@@ -301,12 +347,13 @@ MainWindow::MainWindow(QWidget* parent) :
 			for(auto & box : levelComboBoxes)
 				if (box->currentIndex() != index && combo != box)
         			box->setCurrentIndex(index);
-			
+
 			if(!controller.map())
 				return;
-			
+
 			mapLevel = combo->currentIndex();
 			ui->mapView->setScene(controller.scene(mapLevel));
+			ui->mapView->resetInteractionState();
 			ui->mapView->setViewports();
 			ui->minimapView->setScene(controller.miniScene(mapLevel));
 		});
@@ -333,25 +380,21 @@ MainWindow::MainWindow(QWidget* parent) :
 	loadUserSettings(); //For example window size
 	setTitle();
 
-	LIBRARY->initializeLibrary();
-
-	Settings config = settings.write["session"]["editor"];
-	config->Bool() = true;
-
-	logGlobal->info("Initializing VCMI_Lib");
+	startup.initLibrary();
 
 	graphics = new Graphics(); // should be before curh->init()
 	graphics->load();//must be after Content loading but should be in main thread
 
 	if (extractionOptions.extractArchives)
 		ResourceConverter::convertExtractedResourceFiles(extractionOptions.conversionOptions);
-	
+
 	ui->mapView->setScene(controller.scene(0));
 	ui->mapView->setController(&controller);
+	ui->mapView->resetInteractionState();
 	ui->mapView->setOptimizationFlags(QGraphicsView::DontSavePainterState | QGraphicsView::DontAdjustForAntialiasing);
-	connect(ui->mapView, &MapView::openObjectProperties, this, &MainWindow::loadInspector);
-	connect(ui->mapView, &MapView::currentCoordinates, this, &MainWindow::currentCoordinatesChanged);
-	
+	connect(ui->mapView, &MapView::openObjectProperties, this, &EditorMainWindow::loadInspector);
+	connect(ui->mapView, &MapView::currentCoordinates, this, &EditorMainWindow::currentCoordinatesChanged);
+
 	ui->minimapView->setScene(controller.miniScene(0));
 	ui->minimapView->setController(&controller);
 	connect(ui->minimapView, &MinimapView::cameraPositionChanged, ui->mapView, &MapView::cameraChanged);
@@ -359,72 +402,90 @@ MainWindow::MainWindow(QWidget* parent) :
 	scenePreview = new QGraphicsScene(this);
 	ui->objectPreview->setScene(scenePreview);
 
-	connect(ui->actionOpenRecentMore, &QAction::triggered, this, &MainWindow::on_actionOpenRecent_triggered);
+	connect(ui->actionOpenRecentMore, &QAction::triggered, this, &EditorMainWindow::on_actionOpenRecent_triggered);
 
 	//loading objects
 	loadObjectsTree();
-	
+
 	ui->tabWidget->setCurrentIndex(0);
-	
+
 	for(int i = 0; i < PlayerColor::PLAYER_LIMIT.getNum(); ++i)
 	{
 		connect(getActionPlayer(PlayerColor(i)), &QAction::toggled, this, [&, i](){switchDefaultPlayer(PlayerColor(i));});
 	}
 	connect(getActionPlayer(PlayerColor::NEUTRAL), &QAction::toggled, this, [&](){switchDefaultPlayer(PlayerColor::NEUTRAL);});
 	onPlayersChanged();
-	
+
 	show();
-	
-	//Load map from command line
+
+#ifdef VCMI_ANDROID
+	QTimer::singleShot(0, this, [this]() {
+		QMessageBox::information(this,
+			tr("Mapeditor"),
+			tr("Mapeditor on Android is experimental.\n\nFor the best experience, we recommend using the map editor on a tablet (or with a mouse/pen)."));
+	});
+#endif
+
+	//Load map or campaign from command line
 	if(!mapFilePath.isEmpty())
-		openMap(mapFilePath);
+	{
+		if(mapFilePath.endsWith(".h3c", Qt::CaseInsensitive) || mapFilePath.endsWith(".vcmp", Qt::CaseInsensitive))
+		{
+			hide();
+			openCampaign(mapFilePath);
+		}
+		else
+			openMap(mapFilePath);
+	}
 }
 
-MainWindow::~MainWindow()
+EditorMainWindow::~EditorMainWindow()
 {
 	saveUserSettings(); //save window size etc.
 	delete ui;
 }
 
-bool MainWindow::getAnswerAboutUnsavedChanges()
+bool EditorMainWindow::getAnswerAboutUnsavedChanges()
 {
-	if(unsaved)
-	{
-		auto sure = QMessageBox::question(this, tr("Confirmation"), tr("Unsaved changes will be lost, are you sure?"));
-		if(sure == QMessageBox::No)
-		{
-			return false;
-		}
-	}
-	return true;
+	return Helper::getAnswerAboutUnsavedChanges(this, unsaved);
 }
 
-void MainWindow::closeEvent(QCloseEvent *event)
+void EditorMainWindow::closeEvent(QCloseEvent *event)
 {
 	if(getAnswerAboutUnsavedChanges())
+	{
 		QMainWindow::closeEvent(event);
+#ifdef VCMI_ANDROID
+		// On Android the Qt event loop may not quit automatically when the last
+		// window closes. Quit the app and finish the Activity to avoid a black screen.
+		QApplication::quit();
+		androidFinishActivity();
+#elif defined(VCMI_IOS)
+		parentWidget()->show();
+#endif
+	}
 	else
 		event->ignore();
 }
 
-void MainWindow::setStatusMessage(const QString & status)
+void EditorMainWindow::setStatusMessage(const QString & status)
 {
 	statusBar()->showMessage(status);
 }
 
-void MainWindow::setTitle()
+void EditorMainWindow::setTitle()
 {
-	QString title = QString("%1%2 - %3 (%4)").arg(filename, unsaved ? "*" : "", tr("VCMI Map Editor"), GameConstants::VCMI_VERSION.c_str());
+	QString title = QString("%1%2 - %3 (%4)").arg(filename, unsaved ? "*" : "", tr("VCMI Map Editor"), GameConstants::VCMI_VERSION);
 	setWindowTitle(title);
 }
 
-void MainWindow::mapChanged()
+void EditorMainWindow::mapChanged()
 {
 	unsaved = true;
 	setTitle();
 }
 
-void MainWindow::initializeMap(bool isNew)
+void EditorMainWindow::initializeMap(bool isNew)
 {
 	unsaved = isNew;
 	if(isNew)
@@ -433,12 +494,13 @@ void MainWindow::initializeMap(bool isNew)
 
 	mapLevel = 0;
 	ui->mapView->setScene(controller.scene(mapLevel));
+	ui->mapView->resetInteractionState();
 	ui->minimapView->setScene(controller.miniScene(mapLevel));
 	ui->minimapView->dimensions();
 	if(initialScale.isValid())
 		on_actionZoom_reset_triggered();
 	initialScale = ui->mapView->mapToScene(ui->mapView->viewport()->geometry()).boundingRect();
-	
+
 	//enable settings
 	mapSettings = new MapSettings(controller, this);
 	connect(&controller, &MapController::requestModsUpdate,
@@ -447,17 +509,11 @@ void MainWindow::initializeMap(bool isNew)
 	ui->actionMapSettings->setEnabled(true);
 	ui->actionPlayers_settings->setEnabled(true);
 	ui->actionTranslations->setEnabled(true);
-	for(auto & box : levelComboBoxes)
-	{
-		box->clear();
-		for(int i = 0; i < controller.map()->levels(); i++)
-		{
-			box->addItems({ tr("Level %1: %2").arg(i + 1).arg(QString::fromStdString(controller.map()->mapLayers.at(i).toEntity(LIBRARY)->getNameTranslated())) });
-		}
-	}
+	refreshLevelComboBoxes();
 	ui->actionLevel->setEnabled(true);
 	ui->actionMapLayer->setEnabled(true);
-	
+	ui->actionAddLevel->setEnabled(true);
+
 	//set minimal players count
 	if(isNew)
 	{
@@ -468,7 +524,7 @@ void MainWindow::initializeMap(bool isNew)
 	onPlayersChanged();
 }
 
-bool MainWindow::openMap(const QString & filenameSelect)
+bool EditorMainWindow::openMap(const QString & filenameSelect)
 {
 	try
 	{
@@ -486,7 +542,7 @@ bool MainWindow::openMap(const QString & filenameSelect)
 		MetaString errorMsg;
 		errorMsg.appendTextID("vcmi.server.errors.campOrMapFile.unknownEntity");
 		errorMsg.replaceRawString(e.identifierName);
-		QMessageBox::critical(this, tr("Failed to open map"), QString::fromStdString(errorMsg.toString()));
+		QMessageBox::critical(this, tr("Failed to open map"), QString::fromStdString(errorMsg.toString(&Translator::instance())));
 		return false;
 	}
 
@@ -495,7 +551,7 @@ bool MainWindow::openMap(const QString & filenameSelect)
 		QMessageBox::critical(this, tr("Failed to open map"), tr(e.what()));
 		return false;
 	}
-	
+
 	filename = filenameSelect;
 	initializeMap(controller.map()->version != EMapFormat::VCMI);
 
@@ -504,12 +560,12 @@ bool MainWindow::openMap(const QString & filenameSelect)
 	return true;
 }
 
-void MainWindow::openCampaign(const QString & filenameSelect)
+void EditorMainWindow::openCampaign(const QString & filenameSelect)
 {
 	CampaignEditor::showCampaignEditor(this, filenameSelect, controller.getCallback());
 }
 
-void MainWindow::updateRecentMenu(const QString & filenameSelect) {
+void EditorMainWindow::updateRecentMenu(const QString & filenameSelect) {
 	QSettings s = CLauncherDirs::getSettings(Ui::appName);
 	QStringList recentFiles = s.value(recentlyOpenedFilesSetting).toStringList();
 	recentFiles.removeAll(filenameSelect);
@@ -518,21 +574,23 @@ void MainWindow::updateRecentMenu(const QString & filenameSelect) {
 	s.setValue(recentlyOpenedFilesSetting, QStringList(recentFiles.mid(0, maxRecentFiles)));
 }
 
-void MainWindow::on_actionOpen_triggered()
+void EditorMainWindow::on_actionOpen_triggered()
 {
 	if(!getAnswerAboutUnsavedChanges())
 		return;
-	
-	auto filenameSelect = QFileDialog::getOpenFileName(this, tr("Open map"),
-		QString::fromStdString(VCMIDirs::get().userDataPath().make_preferred().string()),
-		tr("All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)"));
+
+	auto title = tr("Open map");
+	auto dir = pathToQString(VCMIDirs::get().userDataPath().make_preferred());
+	auto filter = tr("All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)");
+
+	auto filenameSelect = EditorFileDialog::getOpenFileName(this, title, dir, filter);
 	if(filenameSelect.isEmpty())
 		return;
-	
+
 	openMap(filenameSelect);
 }
 
-void MainWindow::on_actionOpenRecent_triggered()
+void EditorMainWindow::on_actionOpenRecent_triggered()
 {
 	QSettings s = CLauncherDirs::getSettings(Ui::appName);
 	QStringList recentFiles = s.value(recentlyOpenedFilesSetting).toStringList();
@@ -545,7 +603,6 @@ void MainWindow::on_actionOpenRecent_triggered()
 			: QDialog(parent), layout(new QVBoxLayout(this)), listWidget(new QListWidget(this))
 		{
 			setMinimumWidth(600);
-
 			connect(listWidget, &QListWidget::itemActivated, this, [this](QListWidgetItem *item)
 			{
 				accept();
@@ -586,7 +643,7 @@ void MainWindow::on_actionOpenRecent_triggered()
 	}
 }
 
-void MainWindow::on_menuOpenRecent_aboutToShow()
+void EditorMainWindow::on_menuOpenRecent_aboutToShow()
 {
 	// Clear all actions except "More...", lest the list will grow with each
 	// showing of the list
@@ -616,20 +673,20 @@ void MainWindow::on_menuOpenRecent_aboutToShow()
 	}
 }
 
-void MainWindow::saveMap()
+void EditorMainWindow::saveMap(bool force)
 {
 	if(!controller.map())
 		return;
 
-	if(!unsaved)
+	if(!force && !unsaved)
 		return;
-	
+
 	//validate map
 	auto issues = Validator::validate(controller.map());
 	bool critical = false;
 	for(auto & issue : issues)
 		critical |= issue.critical;
-	
+
 	if(!issues.empty())
 	{
 		auto mapValidationTitle = tr("Map validation");
@@ -638,7 +695,7 @@ void MainWindow::saveMap()
 		else
 			QMessageBox::information(this, mapValidationTitle, tr("Map has some errors. Open Validator from the Map menu to see issues found"));
 	}
-	
+
 	Translations::cleanupRemovedItems(*controller.map());
 
 	for(auto obj : controller.map()->objects)
@@ -659,24 +716,28 @@ void MainWindow::saveMap()
 	CMapService mapService;
 	try
 	{
-		mapService.saveMap(controller.getMapUniquePtr(), filename.toStdString());
+		mapService.saveMap(controller.getMapUniquePtr(), qstringToPath(filename));
 	}
 	catch(const std::exception & e)
 	{
 		QMessageBox::critical(this, tr("Failed to save map"), e.what());
 		return;
 	}
-	
+
 	unsaved = false;
 	setTitle();
 }
 
-void MainWindow::on_actionSave_as_triggered()
+void EditorMainWindow::on_actionSave_as_triggered()
 {
 	if(!controller.map())
 		return;
 
-	auto filenameSelect = QFileDialog::getSaveFileName(this, tr("Save map"), lastSavingDir, tr("VCMI maps (*.vmap)"));
+	auto title = tr("Save map");
+	auto filter = tr("VCMI maps (*.vmap)");
+
+	QString contentUri;
+	auto filenameSelect = EditorFileDialog::getSaveFileName(this, title, lastSavingDir, filter, contentUri);
 
 	if(filenameSelect.isNull())
 		return;
@@ -689,10 +750,12 @@ void MainWindow::on_actionSave_as_triggered()
 
 	filename = filenameSelect;
 
-	saveMap();
+	saveMap(true);
+
+	EditorFileDialog::writeFileToUri(filename, contentUri);
 }
 
-void MainWindow::on_actionCampaignEditor_triggered()
+void EditorMainWindow::on_actionCampaignEditor_triggered()
 {
 	if(!getAnswerAboutUnsavedChanges())
 		return;
@@ -701,7 +764,7 @@ void MainWindow::on_actionCampaignEditor_triggered()
 	CampaignEditor::showCampaignEditor(this, controller.getCallback());
 }
 
-void MainWindow::on_actionTemplateEditor_triggered()
+void EditorMainWindow::on_actionTemplateEditor_triggered()
 {
 #ifdef ENABLE_TEMPLATE_EDITOR
 	if(!getAnswerAboutUnsavedChanges())
@@ -712,13 +775,13 @@ void MainWindow::on_actionTemplateEditor_triggered()
 #endif
 }
 
-void MainWindow::on_actionNew_triggered()
+void EditorMainWindow::on_actionNew_triggered()
 {
 	if(getAnswerAboutUnsavedChanges())
 		new WindowNewMap(this);
 }
 
-void MainWindow::on_actionSave_triggered()
+void EditorMainWindow::on_actionSave_triggered()
 {
 	if(!controller.map())
 		return;
@@ -729,22 +792,22 @@ void MainWindow::on_actionSave_triggered()
 		saveMap();
 }
 
-void MainWindow::currentCoordinatesChanged(int x, int y)
+void EditorMainWindow::currentCoordinatesChanged(int x, int y)
 {
 	setStatusMessage(QString("x: %1   y: %2").arg(x).arg(y));
 }
 
-void MainWindow::terrainButtonClicked(TerrainId terrain)
+void EditorMainWindow::terrainButtonClicked(TerrainId terrain)
 {
 	controller.commitTerrainChange(mapLevel, terrain);
 }
 
-void MainWindow::roadOrRiverButtonClicked(ui8 type, bool isRoad)
+void EditorMainWindow::roadOrRiverButtonClicked(ui8 type, bool isRoad)
 {
 	controller.commitRoadOrRiverChange(mapLevel, type, isRoad);
 }
 
-void MainWindow::addGroupIntoCatalog(const QString & groupName, bool staticOnly)
+void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool staticOnly)
 {
 	auto knownObjects = LIBRARY->objtypeh->knownObjects();
 	for(auto ID : knownObjects)
@@ -756,63 +819,73 @@ void MainWindow::addGroupIntoCatalog(const QString & groupName, bool staticOnly)
 	}
 }
 
-void MainWindow::addGroupIntoCatalog(const QString & groupName, bool useCustomName, bool staticOnly, int ID)
+//mods can add templates to H3 object types, these are listed under the mod that provides their graphics
+static TModID templateModScope(const TModID & typeScope, const AnimationPath & animationFile)
 {
-	QStandardItem * itemGroup = nullptr;
-	auto itms = objectsModel.findItems(groupName);
-	if(itms.empty())
-	{
-		itemGroup = new QStandardItem(groupName);
-		objectsModel.appendRow(itemGroup);
-	}
-	else
-	{
-		itemGroup = itms.front();
-	}
+	if(typeScope != ModScope::scopeBuiltin())
+		return typeScope;
 
+	AnimationPath animation = animationFile.addPrefix("SPRITES/");
+	ResourcePath sprite = CResourceHandler::get()->existsResource(animation) ? ResourcePath(animation) : animation.toType<EResType::JSON>();
+	//mods that replace H3 graphics would otherwise take over H3 objects, findResourceOrigin throws for missing graphics
+	if(CResourceHandler::get(ModScope::scopeBuiltin())->existsResource(sprite) || !CResourceHandler::get()->existsResource(sprite))
+		return ModScope::scopeBuiltin();
+
+	return LIBRARY->modh->findResourceOrigin(sprite);
+}
+
+void EditorMainWindow::addHandlerIntoCatalog(const QString & groupName, const std::string & handler)
+{
+	for(auto ID : LIBRARY->objtypeh->knownObjects())
+	{
+		if(!catalog.count(ID) && LIBRARY->objtypeh->getObjectHandlerName(ID) == handler)
+			addGroupIntoCatalog(groupName, true, false, ID);
+	}
+}
+
+void EditorMainWindow::addGroupIntoCatalog(const QString & groupName, bool useCustomName, bool staticOnly, int ID)
+{
 	if (LIBRARY->objtypeh->knownObjects().count(ID) == 0)
 		return;
 
-	auto knownSubObjects = LIBRARY->objtypeh->knownSubObjects(ID);
+	auto subObjectIDs = LIBRARY->objtypeh->knownSubObjects(ID);
+	std::vector<MapObjectSubID> knownSubObjects(subObjectIDs.begin(), subObjectIDs.end());
+	//H3 numbers dwellings alphabetically, creature order groups them by faction
+	if(ID == Obj::CREATURE_GENERATOR1)
+	{
+		std::ranges::stable_sort(knownSubObjects, std::less{}, [](MapObjectSubID secondaryID)
+		{
+			const auto & dwelling = dynamic_cast<const DwellingInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::CREATURE_GENERATOR1, secondaryID));
+			auto creatures = dwelling.getProducedCreatures();
+			return creatures.empty() ? CreatureID::NONE : creatures.front()->getId();
+		});
+	}
 	for(auto secondaryID : knownSubObjects)
 	{
-		auto factory = LIBRARY->objtypeh->getHandlerFor(ID, secondaryID);
-		auto templates = factory->getTemplates();
+		auto & factory = LIBRARY->objtypeh->getHandlerFor(ID, secondaryID);
+		auto templates = factory.getTemplates();
 		bool singleTemplate = templates.size() == 1;
-		if(staticOnly && !factory->isStaticObject())
+		if(staticOnly && !factory.isStaticObject())
 			continue;
 
-		auto subGroupName = QString::fromStdString(LIBRARY->objtypeh->getObjectName(ID, secondaryID));
-		
-		auto * itemType = new QStandardItem(subGroupName);
+		// object browser lists types, not placed objects, so the name is resolved without an instance
+		auto subGroupTextID = factory.hasNameTextID() ? factory.getNameTextID() : LIBRARY->objtypeh->getObjectGroupNameTextID(ID);
+		auto subGroupName = QString::fromStdString(Translator::instance().translate(subGroupTextID));
+
 		for(int templateId = 0; templateId < templates.size(); ++templateId)
 		{
 			auto templ = templates[templateId];
 
 			//selecting file
 			const AnimationPath & afile = templ->editorAnimationFile.empty() ? templ->animationFile : templ->editorAnimationFile;
+			QPixmap preview = makePreview(afile.getOriginalName());
 
-			//creating picture
-			QPixmap preview(128, 128);
-			preview.fill(QColor(255, 255, 255));
-			QPainter painter(&preview);
-			Animation animation(afile.getOriginalName());
-			animation.preload();
-			auto picture = animation.getImage(0);
-			if(picture && picture->width() && picture->height())
-			{
-				qreal xscale = static_cast<qreal>(128) / static_cast<qreal>(picture->width());
-				qreal yscale = static_cast<qreal>(128) / static_cast<qreal>(picture->height());
-				qreal scale = std::min(xscale, yscale);
-				painter.scale(scale, scale);
-				painter.drawImage(QPoint(0, 0), *picture);
-			}
-			
 			//create object to extract name
-			auto temporaryObj(factory->create(controller.getCallback(), templ));
-			QString translated = useCustomName ? QString::fromStdString(temporaryObj->getObjectName().c_str()) : subGroupName;
-			itemType->setText(translated);
-			
+			auto temporaryObj(factory.create(controller.getCallback(), templ));
+			QString translated = useCustomName ? QString::fromStdString(temporaryObj->getObjectName().toString(&Translator::instance())) : subGroupName;
+			if(!singleTemplate)
+				translated += QString(" (%1)").arg(QString::fromStdString(templ->stringID));
+
 			//add parameters
 			QJsonObject data{{"id", QJsonValue(ID)},
 							 {"subid", QJsonValue(secondaryID)},
@@ -820,60 +893,59 @@ void MainWindow::addGroupIntoCatalog(const QString & groupName, bool useCustomNa
 							 {"animationEditor", QString::fromStdString(templ->editorAnimationFile.getOriginalName())},
 							 {"animation", QString::fromStdString(templ->animationFile.getOriginalName())},
 							 {"preview", jsonFromPixmap(preview)},
-							 {"typeName", QString::fromStdString(factory->getJsonKey())}
+							 {"typeName", QString::fromStdString(factory.getJsonKey())}
 			};
 
-			//do not have extra level
-			if(singleTemplate)
-			{
-				itemType->setIcon(QIcon(preview));
-				itemType->setData(data);
-			}
-			else
-			{
-				auto * item = new QStandardItem(QIcon(preview), QString::fromStdString(templ->stringID));
-				item->setData(data);
-				itemType->appendRow(item);
-			}
+			auto * item = new QStandardItem(QIcon(preview), translated);
+			item->setData(data);
+			item->setData(groupName, ObjectGroupRole);
+			item->setData(QString::fromStdString(templateModScope(factory.getModScope(), afile)).section('.', 0, 0), ModIDRole);
+			item->setToolTip(translated);
+			objectsModel.appendRow(item);
 		}
-		itemGroup->appendRow(itemType);
 		catalog.insert(ID);
 	}
 }
 
-void MainWindow::loadObjectsTree()
+void EditorMainWindow::loadObjectsTree()
 {
-	try
-	{
-	ui->terrainFilterCombo->addItem("");
+	const QSize paintingIconSize(24, 24);
+	//"Straight Horizontal" frames from the patterns in CDrawRoadsOperation.cpp
+	constexpr size_t straightRoadFrame = 12;
+	constexpr size_t straightRiverFrame = 11;
 	//adding terrains
-	for(auto & terrain : LIBRARY->terrainTypeHandler->objects)
+	for(const auto * terrain : LIBRARY->terrainTypeHandler->getObjects())
 	{
-		auto *b = new QPushButton(QString::fromStdString(terrain->getNameTranslated()));
+		auto *b = new QPushButton(QIcon(makeTerrainPreview(*terrain)), QString::fromStdString(terrain->getNameTranslated()));
+		b->setIconSize(paintingIconSize);
 		ui->terrainLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, terrainID=terrain->getId()]{ terrainButtonClicked(terrainID); });
-
-		//filter
-		QString displayName = QString::fromStdString(terrain->getNameTranslated());
-		QString uniqueName = QString::fromStdString(terrain->getJsonKey());
-
-		ui->terrainFilterCombo->addItem(displayName, QVariant(uniqueName));
 	}
 	//add spacer to keep terrain button on the top
 	ui->terrainLayout->addItem(new QSpacerItem(20, 20, QSizePolicy::Minimum, QSizePolicy::Expanding));
 	//adding roads
-	for(auto & road : LIBRARY->roadTypeHandler->objects)
+	for(const auto * road : LIBRARY->roadTypeHandler->getObjects())
 	{
 		auto *b = new QPushButton(QString::fromStdString(road->getNameTranslated()));
+		if(!road->tilesFilename.empty())
+		{
+			b->setIcon(QIcon(makeLinePreview(road->tilesFilename, straightRoadFrame)));
+			b->setIconSize(paintingIconSize);
+		}
 		ui->roadLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, roadID=road->getIndex()]{ roadOrRiverButtonClicked(roadID, true); });
 	}
 	//add spacer to keep terrain button on the top
 	ui->roadLayout->addItem(new QSpacerItem(20, 20, QSizePolicy::Minimum, QSizePolicy::Expanding));
 	//adding rivers
-	for(auto & river : LIBRARY->riverTypeHandler->objects)
+	for(const auto * river : LIBRARY->riverTypeHandler->getObjects())
 	{
 		auto *b = new QPushButton(QString::fromStdString(river->getNameTranslated()));
+		if(!river->tilesFilename.empty())
+		{
+			b->setIcon(QIcon(makeLinePreview(river->tilesFilename, straightRiverFrame)));
+			b->setIconSize(paintingIconSize);
+		}
 		ui->riverLayout->addWidget(b);
 		connect(b, &QPushButton::clicked, this, [this, riverID=river->getIndex()]{ roadOrRiverButtonClicked(riverID, false); });
 	}
@@ -884,15 +956,15 @@ void MainWindow::loadObjectsTree()
 		throw std::runtime_error("object browser exists");
 
 	//model
-	objectsModel.setHorizontalHeaderLabels(QStringList() << tr("Type"));
 	objectBrowser = new ObjectBrowserProxyModel(this);
 	objectBrowser->setSourceModel(&objectsModel);
 	objectBrowser->setDynamicSortFilter(false);
-	objectBrowser->setRecursiveFilteringEnabled(true);
-	ui->treeView->setModel(objectBrowser);
-	ui->treeView->setSelectionBehavior(QAbstractItemView::SelectItems);
-	ui->treeView->setSelectionMode(QAbstractItemView::SingleSelection);
-	connect(ui->treeView->selectionModel(), SIGNAL(currentChanged(const QModelIndex &, const QModelIndex &)), this, SLOT(treeViewSelected(const QModelIndex &, const QModelIndex &)));
+	ui->objectView->setModel(objectBrowser);
+	ui->objectView->setSelectionMode(QAbstractItemView::SingleSelection);
+	connect(ui->objectView->selectionModel(), &QItemSelectionModel::currentChanged, this, &EditorMainWindow::objectBrowserSelected);
+	ui->viewModeButton->setIcon(style()->standardIcon(QStyle::SP_FileDialogListView));
+	ui->zoomOutButton->setIcon(QIcon{":/icons/zoom_minus.png"});
+	ui->zoomInButton->setIcon(QIcon{":/icons/zoom_plus.png"});
 
 	//groups
 	enum GroupCat { TOWNS, OBJECTS, HEROES, ARTIFACTS, RESOURCES, BANKS, DWELLINGS, GROUNDS, TELEPORTS, MINES, TRIGGERS, MONSTERS, QUESTS, WOG_OBJECTS, OBSTACLES, OTHER };
@@ -916,6 +988,8 @@ void MainWindow::loadObjectsTree()
 	};
 
 	//adding objects
+	try
+	{
 	addGroupIntoCatalog(groups[TOWNS], false, false, Obj::TOWN);
 	addGroupIntoCatalog(groups[TOWNS], false, false, Obj::RANDOM_TOWN);
 	addGroupIntoCatalog(groups[TOWNS], true, false, Obj::SHIPYARD);
@@ -1044,6 +1118,12 @@ void MainWindow::loadObjectsTree()
 	addGroupIntoCatalog(groups[QUESTS], true, false, Obj::BORDERGUARD);
 	addGroupIntoCatalog(groups[QUESTS], true, false, Obj::KEYMASTER);
 	addGroupIntoCatalog(groups[WOG_OBJECTS], true, false, Obj::WOG_OBJECT);
+	addHandlerIntoCatalog(groups[TOWNS], "shipyard");
+	addHandlerIntoCatalog(groups[OBJECTS], "market");
+	addHandlerIntoCatalog(groups[OBJECTS], "hillFort");
+	addHandlerIntoCatalog(groups[OBJECTS], "configurable");
+	addHandlerIntoCatalog(groups[GROUNDS], "terrain");
+	addHandlerIntoCatalog(groups[QUESTS], "questGate");
 	addGroupIntoCatalog(groups[OBSTACLES], true);
 	addGroupIntoCatalog(groups[OTHER], false);
 	}
@@ -1051,9 +1131,79 @@ void MainWindow::loadObjectsTree()
 	{
 		QMessageBox::critical(this, tr("Mods loading problem"), tr("Critical error during Mods loading. Disable invalid mods and restart."));
 	}
+
+	//category bar
+	ObjectBrowserProxyModel terrainFilter;
+	terrainFilter.setSourceModel(&objectsModel);
+	terrainFilter.category = groups[OBSTACLES];
+	for(const auto * terrain : LIBRARY->terrainTypeHandler->getObjects())
+	{
+		terrainFilter.terrain = terrain->getId();
+		terrainFilter.invalidate();
+		if(terrainFilter.rowCount() == 0)
+			continue;
+
+		auto * item = new QListWidgetItem(QIcon(makeTerrainPreview(*terrain)), QString());
+		item->setToolTip(QString::fromStdString(terrain->getNameTranslated()));
+		item->setData(ObjectGroupRole, groups[OBSTACLES]);
+		item->setData(TerrainIDRole, terrain->getId().getNum());
+		ui->categoryList->addItem(item);
+	}
+
+	std::map<QString, QIcon> groupIcons;
+	for(int row = 0; row < objectsModel.rowCount(); ++row)
+		groupIcons.emplace(objectsModel.item(row)->data(ObjectGroupRole).toString(), objectsModel.item(row)->icon());
+
+	for(auto group = groups.begin(); group != groups.end(); ++group)
+	{
+		auto icon = groupIcons.find(group.value());
+		if(group.key() == OBSTACLES || icon == groupIcons.end())
+			continue;
+
+		auto * item = new QListWidgetItem(icon->second, QString());
+		item->setToolTip(group.value());
+		item->setData(ObjectGroupRole, group.value());
+		item->setData(TerrainIDRole, TerrainId(ETerrainId::ANY_TERRAIN).getNum());
+		ui->categoryList->addItem(item);
+	}
+
+	connect(ui->categoryList, &QListWidget::currentItemChanged, this, [this](QListWidgetItem * current)
+	{
+		if(!current)
+			return;
+
+		objectBrowser->category = current->data(ObjectGroupRole).toString();
+		objectBrowser->terrain = TerrainId(current->data(TerrainIDRole).toInt());
+		objectBrowser->invalidate();
+		objectBrowser->sort(0);
+		ui->objectView->scrollToTop();
+	});
+	ui->categoryList->setCurrentRow(0);
+	ui->categoryList->fitHeight();
+
+	//mod filter
+	const QString core = QString::fromStdString(ModScope::scopeBuiltin());
+	std::set<QString> mods;
+	for(int row = 0; row < objectsModel.rowCount(); ++row)
+		mods.insert(objectsModel.item(row)->data(ModIDRole).toString());
+	mods.erase(core);
+	for(const auto & mod : mods)
+		ui->modFilter->addItem(QString::fromStdString(LIBRARY->modh->getModInfo(mod.toStdString()).getName()), mod);
+	ui->modFilter->model()->sort(0);
+	ui->modFilter->insertItem(0, tr("All mods"));
+	ui->modFilter->insertItem(1, tr("Heroes III (core)"), core);
+	ui->modFilter->setCurrentIndex(0);
+	ui->modFilter->setVisible(!mods.empty());
+
+	connect(ui->modFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this]()
+	{
+		objectBrowser->mod = ui->modFilter->currentData().toString();
+		objectBrowser->invalidate();
+		objectBrowser->sort(0);
+	});
 }
 
-void MainWindow::on_actionUndo_triggered()
+void EditorMainWindow::on_actionUndo_triggered()
 {
 	QString str(tr("Undo clicked"));
 	statusBar()->showMessage(str, 1000);
@@ -1064,7 +1214,7 @@ void MainWindow::on_actionUndo_triggered()
 	}
 }
 
-void MainWindow::on_actionRedo_triggered()
+void EditorMainWindow::on_actionRedo_triggered()
 {
 	QString str(tr("Redo clicked"));
 	displayStatus(str);
@@ -1075,7 +1225,7 @@ void MainWindow::on_actionRedo_triggered()
 	}
 }
 
-void MainWindow::on_actionPass_triggered(bool checked)
+void EditorMainWindow::on_actionPass_triggered(bool checked)
 {
 	QString str(tr("Passability clicked"));
 	displayStatus(str);
@@ -1088,7 +1238,7 @@ void MainWindow::on_actionPass_triggered(bool checked)
 }
 
 
-void MainWindow::on_actionGrid_triggered(bool checked)
+void EditorMainWindow::on_actionGrid_triggered(bool checked)
 {
 	QString str(tr("Grid clicked"));
 	displayStatus(str);
@@ -1100,12 +1250,12 @@ void MainWindow::on_actionGrid_triggered(bool checked)
 	}
 }
 
-void MainWindow::changeBrushState(int idx)
+void EditorMainWindow::changeBrushState(int idx)
 {
 
 }
 
-void MainWindow::on_actionErase_triggered()
+void EditorMainWindow::on_actionErase_triggered()
 {
 	if(controller.map())
 	{
@@ -1113,7 +1263,7 @@ void MainWindow::on_actionErase_triggered()
 	}
 }
 
-void MainWindow::preparePreview(const QModelIndex &index)
+void EditorMainWindow::preparePreview(const QModelIndex &index)
 {
 	scenePreview->clear();
 
@@ -1132,33 +1282,15 @@ void MainWindow::preparePreview(const QModelIndex &index)
 }
 
 
-void MainWindow::treeViewSelected(const QModelIndex & index, const QModelIndex & deselected)
+void EditorMainWindow::objectBrowserSelected(const QModelIndex & index)
 {
 	ui->toolSelect->setChecked(true);
 	ui->mapView->selectionTool = MapView::SelectionTool::None;
-	
+
 	preparePreview(index);
 }
 
-void MainWindow::on_terrainFilterCombo_currentIndexChanged(int index)
-{
-	if(!objectBrowser)
-		return;
-
-	QString uniqueName = ui->terrainFilterCombo->itemData(index).toString();
-
-	objectBrowser->terrain = TerrainId(ETerrainId::ANY_TERRAIN);
-	if (!uniqueName.isEmpty())
-	{
-		for (auto const & terrain : LIBRARY->terrainTypeHandler->objects)
-			if (terrain->getJsonKey() == uniqueName.toStdString())
-				objectBrowser->terrain = terrain->getId();
-	}
-	objectBrowser->invalidate();
-	objectBrowser->sort(0);
-}
-
-void MainWindow::on_filter_textChanged(const QString &arg1)
+void EditorMainWindow::on_filter_textChanged(const QString &arg1)
 {
 	if(!objectBrowser)
 		return;
@@ -1168,8 +1300,25 @@ void MainWindow::on_filter_textChanged(const QString &arg1)
 	objectBrowser->sort(0);
 }
 
+void EditorMainWindow::on_viewModeButton_toggled(bool checked)
+{
+	ui->objectView->setGridMode(!checked);
+	ui->zoomOutButton->setEnabled(!checked);
+	ui->zoomInButton->setEnabled(!checked);
+}
 
-void MainWindow::on_actionFill_triggered()
+void EditorMainWindow::on_zoomOutButton_clicked()
+{
+	ui->objectView->setGridIconSize(ui->objectView->gridIconSize() - 16);
+}
+
+void EditorMainWindow::on_zoomInButton_clicked()
+{
+	ui->objectView->setGridIconSize(ui->objectView->gridIconSize() + 16);
+}
+
+
+void EditorMainWindow::on_actionFill_triggered()
 {
 	QString str(tr("Fill clicked"));
 	displayStatus(str);
@@ -1180,7 +1329,7 @@ void MainWindow::on_actionFill_triggered()
 	controller.commitObstacleFill(mapLevel);
 }
 
-void MainWindow::loadInspector(CGObjectInstance * obj, bool switchTab)
+void EditorMainWindow::loadInspector(CGObjectInstance * obj, bool switchTab)
 {
 	if(switchTab)
 		ui->tabWidget->setCurrentIndex(1);
@@ -1188,7 +1337,7 @@ void MainWindow::loadInspector(CGObjectInstance * obj, bool switchTab)
 	inspector.updateProperties();
 }
 
-void MainWindow::on_inspectorWidget_itemChanged(QTableWidgetItem *item)
+void EditorMainWindow::on_inspectorWidget_itemChanged(QTableWidgetItem *item)
 {
 	if(!item->isSelected() && !(item->flags() & Qt::ItemIsUserCheckable))
 		return;
@@ -1213,7 +1362,7 @@ void MainWindow::on_inspectorWidget_itemChanged(QTableWidgetItem *item)
 	controller.commitObjectChange(mapLevel);
 }
 
-void MainWindow::on_actionMapSettings_triggered()
+void EditorMainWindow::on_actionMapSettings_triggered()
 {
 	if(mapSettings->isVisible())
 	{
@@ -1227,15 +1376,15 @@ void MainWindow::on_actionMapSettings_triggered()
 }
 
 
-void MainWindow::on_actionPlayers_settings_triggered()
+void EditorMainWindow::on_actionPlayers_settings_triggered()
 {
 	auto settingsDialog = new PlayerSettingsDialog(controller, this);
 	settingsDialog->setWindowModality(Qt::WindowModal);
 	settingsDialog->setModal(true);
-	connect(settingsDialog, &QDialog::finished, this, &MainWindow::onPlayersChanged);
+	connect(settingsDialog, &QDialog::finished, this, &EditorMainWindow::onPlayersChanged);
 }
 
-QAction * MainWindow::getActionPlayer(const PlayerColor & player)
+QAction * EditorMainWindow::getActionPlayer(const PlayerColor & player)
 {
 	if(player.getNum() == 0) return ui->actionPlayer_1;
 	if(player.getNum() == 1) return ui->actionPlayer_2;
@@ -1248,7 +1397,7 @@ QAction * MainWindow::getActionPlayer(const PlayerColor & player)
 	return ui->actionNeutral;
 }
 
-void MainWindow::switchDefaultPlayer(const PlayerColor & player)
+void EditorMainWindow::switchDefaultPlayer(const PlayerColor & player)
 {
 	if(controller.defaultPlayer == player)
 		return;
@@ -1259,13 +1408,13 @@ void MainWindow::switchDefaultPlayer(const PlayerColor & player)
 	for(int i = 0; i < PlayerColor::PLAYER_LIMIT.getNum(); ++i)
 	{
 		QAction * playerEntry = getActionPlayer(PlayerColor(i));
-		QSignalBlocker blocker(playerEntry); 
+		QSignalBlocker blocker(playerEntry);
 		playerEntry->setChecked(PlayerColor(i) == player);
 	}
 	controller.defaultPlayer = player;
 }
 
-void MainWindow::onPlayersChanged()
+void EditorMainWindow::onPlayersChanged()
 {
 	if(controller.map())
 	{
@@ -1281,69 +1430,69 @@ void MainWindow::onPlayersChanged()
 			getActionPlayer(PlayerColor(i))->setEnabled(false);
 		getActionPlayer(PlayerColor::NEUTRAL)->setEnabled(false);
 	}
-	
+
 }
 
 
 
-void MainWindow::enableUndo(bool enable)
+void EditorMainWindow::enableUndo(bool enable)
 {
 	ui->actionUndo->setEnabled(enable);
 }
 
-void MainWindow::enableRedo(bool enable)
+void EditorMainWindow::enableRedo(bool enable)
 {
 	ui->actionRedo->setEnabled(enable);
 }
 
-void MainWindow::onSelectionMade(int level, bool anythingSelected)
+void EditorMainWindow::onSelectionMade(int level, bool anythingSelected)
 {
 	if (level == mapLevel)
 	{
 		ui->actionErase->setEnabled(anythingSelected);
 	}
 }
-void MainWindow::displayStatus(const QString& message, int timeout /* = 2000 */)
+void EditorMainWindow::displayStatus(const QString& message, int timeout /* = 2000 */)
 {
 	statusBar()->showMessage(message, timeout);
 }
 
-void MainWindow::on_actionValidate_triggered()
+void EditorMainWindow::on_actionValidate_triggered()
 {
 	new Validator(controller.map(), this);
 }
 
 
-void MainWindow::on_actionUpdate_appearance_triggered()
+void EditorMainWindow::on_actionUpdate_appearance_triggered()
 {
 	if(!controller.map())
 		return;
-	
+
 	if(controller.scene(mapLevel)->selectionObjectsView.getSelection().empty())
 	{
 		QMessageBox::information(this, tr("Update appearance"), tr("No objects selected"));
 		return;
 	}
-	
+
 	if(QMessageBox::Yes != QMessageBox::question(this, tr("Update appearance"), tr("This operation is irreversible. Do you want to continue?")))
 		return;
-	
+
 	controller.scene(mapLevel)->selectionTerrainView.clear();
-	
+
 	int errors = 0;
 	std::set<CGObjectInstance*> staticObjects;
 	for(auto * obj : controller.scene(mapLevel)->selectionObjectsView.getSelection())
 	{
-		auto handler = LIBRARY->objtypeh->getHandlerFor(obj->ID, obj->subID);
+		auto & handler = LIBRARY->objtypeh->getHandlerFor(obj->ID, obj->subID);
 		if(!controller.map()->isInTheMap(obj->visitablePos()))
 		{
 			++errors;
 			continue;
 		}
-		
+
 		auto * terrain = controller.map()->getTile(obj->visitablePos()).getTerrain();
-		
-		if(handler->isStaticObject())
+
+		if(handler.isStaticObject())
 		{
 			staticObjects.insert(obj);
 			if(obj->appearance->canBePlacedAt(terrain->getId()))
@@ -1358,13 +1507,13 @@ void MainWindow::on_actionUpdate_appearance_triggered()
 		}
 		else
 		{
-			auto app = handler->getOverride(terrain->getId(), obj);
+			auto app = handler.getOverride(terrain->getId(), obj);
 			if(!app)
 			{
 				if(obj->appearance->canBePlacedAt(terrain->getId()))
 					continue;
-				
-				auto templates = handler->getTemplates(terrain->getId());
+
+				auto templates = handler.getTemplates(terrain->getId());
 				if(templates.empty())
 				{
 					++errors;
@@ -1380,26 +1529,86 @@ void MainWindow::on_actionUpdate_appearance_triggered()
 	controller.commitObjectChange(mapLevel);
 	controller.commitObjectErase(mapLevel);
 	controller.commitObstacleFill(mapLevel);
-	
-	
+
+
 	if(errors)
 		QMessageBox::warning(this, tr("Update appearance"), QString(tr("Errors occurred. %1 objects were not updated")).arg(errors));
 }
 
 
-void MainWindow::on_actionRecreate_obstacles_triggered()
+void EditorMainWindow::on_actionRecreate_obstacles_triggered()
 {
 
 }
 
 
-void MainWindow::on_actionMapLayer_triggered()
+void EditorMainWindow::refreshLevelComboBoxes()
+{
+	for(auto & box : levelComboBoxes)
+	{
+		box->clear();
+		for(int i = 0; i < controller.map()->levels(); i++)
+		{
+			box->addItems({ tr("Level %1: %2").arg(i + 1).arg(QString::fromStdString(controller.map()->mapLayers.at(i).toEntity(LIBRARY)->getNameTranslated())) });
+		}
+	}
+}
+
+void EditorMainWindow::on_actionAddLevel_triggered()
+{
+	if(!controller.map())
+		return;
+
+	if(!controller.canAddLevel())
+	{
+		QMessageBox::information(this, tr("Add level"), tr("This map already has the maximum number of levels supported by the editor."));
+		return;
+	}
+
+	QList<QPair<QString, MapLayerId>> layers;
+	for(const auto & layer : LIBRARY->mapLayerHandler->getObjects())
+		layers.append(qMakePair(QString::fromStdString(layer->getNameTranslated()), layer->getId()));
+
+	QStringList layerNames;
+	for(const auto & p : layers)
+		layerNames << p.first;
+
+	bool ok = false;
+	QString selected = QInputDialog::getItem(
+		this,
+		tr("Add level"),
+		tr("Select the type of the new level.\n\nWarning: levels cannot be removed once added."),
+		layerNames,
+		0,
+		false,
+		&ok
+	);
+
+	if(!ok)
+		return;
+
+	for(const auto & p : layers)
+	{
+		if(p.first == selected)
+		{
+			controller.addLevel(p.second);
+			refreshLevelComboBoxes();
+
+			int newLevel = controller.map()->levels() - 1;
+			if(!levelComboBoxes.isEmpty())
+				levelComboBoxes.first()->setCurrentIndex(newLevel);
+			break;
+		}
+	}
+}
+
+void EditorMainWindow::on_actionMapLayer_triggered()
 {
 	auto & currentType = controller.map()->mapLayers[mapLevel];
 	int currentPos = 0;
 
 	QList<QPair<QString, MapLayerId>> layers;
-	for(const auto & layer : LIBRARY->mapLayerHandler->objects)
+	for(const auto & layer : LIBRARY->mapLayerHandler->getObjects())
 	{
 		if(currentType == layer->getId())
 			currentPos = layers.size();
@@ -1421,13 +1630,13 @@ void MainWindow::on_actionMapLayer_triggered()
     );
 
 	if(ok)
-	{    
+	{
 		for (const auto & p : layers)
 		{
 			if (p.first == selected)
 			{
 				currentType = p.second;
-				
+
 				for(auto &box : levelComboBoxes)
 					box->setItemText(mapLevel, tr("Level %1: %2")
 										.arg(mapLevel + 1)
@@ -1438,7 +1647,7 @@ void MainWindow::on_actionMapLayer_triggered()
 }
 
 
-void MainWindow::on_actionCut_triggered()
+void EditorMainWindow::on_actionCut_triggered()
 {
 	if(controller.map())
 	{
@@ -1448,7 +1657,7 @@ void MainWindow::on_actionCut_triggered()
 }
 
 
-void MainWindow::on_actionCopy_triggered()
+void EditorMainWindow::on_actionCopy_triggered()
 {
 	if(controller.map())
 	{
@@ -1457,7 +1666,7 @@ void MainWindow::on_actionCopy_triggered()
 }
 
 
-void MainWindow::on_actionPaste_triggered()
+void EditorMainWindow::on_actionPaste_triggered()
 {
 	if(controller.map())
 	{
@@ -1466,50 +1675,115 @@ void MainWindow::on_actionPaste_triggered()
 }
 
 
-void MainWindow::on_actionExport_triggered()
+void EditorMainWindow::on_actionExport_triggered()
 {
-	QString fileName = QFileDialog::getSaveFileName(this, tr("Save to image"), lastSavingDir, "BMP (*.bmp);;JPEG (*.jpeg);;PNG (*.png)");
+	QString selectedFilter;
+	QString contentUri;
+#ifdef VCMI_ANDROID
+	// On Android, ask for image format before opening the SAF file picker so
+	// we can pass the correct MIME type and file extension.
+	QMessageBox fmtBox(this);
+	fmtBox.setWindowTitle(tr("Image format"));
+	fmtBox.setText(tr("Select image format:"));
+	auto * btnPng  = fmtBox.addButton("PNG",  QMessageBox::AcceptRole);
+	auto * btnJpeg = fmtBox.addButton("JPEG", QMessageBox::AcceptRole);
+	auto * btnBmp  = fmtBox.addButton("BMP",  QMessageBox::AcceptRole);
+	fmtBox.addButton(QMessageBox::Cancel);
+	fmtBox.exec();
+
+	QString imgFilter;
+	QString imgFormat;
+	if     (fmtBox.clickedButton() == btnPng)  { imgFilter = "PNG (*.png)";   imgFormat = "PNG";  }
+	else if(fmtBox.clickedButton() == btnJpeg) { imgFilter = "JPEG (*.jpeg)"; imgFormat = "JPEG"; }
+	else if(fmtBox.clickedButton() == btnBmp)  { imgFilter = "BMP (*.bmp)";   imgFormat = "BMP";  }
+	else return;
+
+	QString fileName = EditorFileDialog::getSaveFileName(this, tr("Save to image"), lastSavingDir,
+		imgFilter, contentUri, /*externalOnly=*/true);
+#else
+	QString imgFormat;
+	QString fileName = QFileDialog::getSaveFileName(this, tr("Save to image"), lastSavingDir, "BMP (*.bmp);;JPEG (*.jpeg);;PNG (*.png)", &selectedFilter);
+#endif
+
 	if(!fileName.isNull())
 	{
+		QFileInfo fileInfo(fileName);
+		if(fileInfo.suffix().isEmpty())
+		{
+			QString extension;
+			if(selectedFilter.contains("*.bmp", Qt::CaseInsensitive))
+				extension = "bmp";
+			else if(selectedFilter.contains("*.jpeg", Qt::CaseInsensitive))
+				extension = "jpeg";
+			else if(selectedFilter.contains("*.png", Qt::CaseInsensitive))
+				extension = "png";
+
+			if(!extension.isEmpty())
+				fileName += "." + extension;
+		}
+		lastSavingDir = QFileInfo(fileName).dir().path();
+
 		auto * sc = static_cast<MapScene*>(ui->mapView->scene());
 		if(!sc)
 			return;
-		
+
 		QRectF sceneRect = sc->sceneRect();
-		
+
 		// Temporarily set viewport to full map for export
 		for (auto * layer : sc->getDynamicLayers())
 			layer->setViewport(sceneRect);
-		
+
 		QImage image(sceneRect.size().toSize(), QImage::Format_RGB888);
 		QPainter painter(&image);
 		sc->render(&painter, QRectF(), sceneRect);
-		image.save(fileName);
-		
+		QByteArray imgFormatBytes = imgFormat.isEmpty() ? QByteArray{} : imgFormat.toLatin1();
+		const bool saved = image.save(fileName, imgFormatBytes.isEmpty() ? nullptr : imgFormatBytes.constData());
+
 		// Restore viewport to visible area
 		ui->mapView->setViewports();
+
+		if(!saved)
+		{
+			QMessageBox::critical(this, tr("Failed to save image"), tr("Cannot save image to %1.").arg(fileName));
+			return;
+		}
+
+		// Restore viewport to visible area
+		ui->mapView->setViewports();
+
+		EditorFileDialog::writeFileToUri(fileName, contentUri);
 	}
 }
 
 
-void MainWindow::on_actionTranslations_triggered()
+void EditorMainWindow::on_actionTranslations_triggered()
 {
 	auto translationsDialog = new Translations(*controller.map(), this);
 	translationsDialog->show();
 }
 
-void MainWindow::on_actionh3m_converter_triggered()
+void EditorMainWindow::on_actionh3m_converter_triggered()
 {
 	auto mapFiles = QFileDialog::getOpenFileNames(this, tr("Select maps to convert"),
-		QString::fromStdString(VCMIDirs::get().userDataPath().make_preferred().string()),
+		pathToQString(VCMIDirs::get().userDataPath().make_preferred()),
 		tr("HoMM3 maps(*.h3m)"));
 	if(mapFiles.empty())
 		return;
-	
+
+#ifdef VCMI_ANDROID
+	QString contentUri;
+	QString saveDirectory = EditorFileDialog::getSaveFileName(this, tr("Choose directory to save converted maps"),
+		pathToQString(VCMIDirs::get().userDataPath().make_preferred()) + "/Maps",
+		tr("Directory"), contentUri);
+	if(saveDirectory.isEmpty())
+		return;
+	saveDirectory = QFileInfo(saveDirectory).absolutePath();
+#else
 	auto saveDirectory = QFileDialog::getExistingDirectory(this, tr("Choose directory to save converted maps"), QCoreApplication::applicationDirPath());
 	if(saveDirectory.isEmpty())
 		return;
-	
+#endif
+
 	try
 	{
 		for(auto & m : mapFiles)
@@ -1518,7 +1792,8 @@ void MainWindow::on_actionh3m_converter_triggered()
 			auto map = Helper::openMapInternal(m, controller.getCallback());
 			controller.getCallback()->setMap(map.get());
 			controller.repairMap(map.get());
-			mapService.saveMap(map, (saveDirectory + '/' + QFileInfo(m).completeBaseName() + ".vmap").toStdString());
+			QString outVmap = saveDirectory + '/' + QFileInfo(m).completeBaseName() + ".vmap";
+			mapService.saveMap(map, qstringToPath(outVmap));
 		}
 		QMessageBox::information(this, tr("Operation completed"), tr("Successfully converted %1 maps").arg(mapFiles.size()));
 	}
@@ -1528,38 +1803,44 @@ void MainWindow::on_actionh3m_converter_triggered()
 	}
 }
 
-void MainWindow::on_actionh3c_converter_triggered()
+void EditorMainWindow::on_actionh3c_converter_triggered()
 {
-	auto campaignFile = QFileDialog::getOpenFileName(this, tr("Select campaign to convert"),
-		QString::fromStdString(VCMIDirs::get().userDataPath().make_preferred().string()),
-		tr("HoMM3 campaigns (*.h3c)"));
+	auto dir = pathToQString(VCMIDirs::get().userDataPath().make_preferred());
+
+	auto openTitle = tr("Select campaign to convert");
+	auto openFilter = tr("HoMM3 campaigns (*.h3c)");
+
+	auto campaignFile = EditorFileDialog::getOpenFileName(this, openTitle, dir, openFilter);
 	if(campaignFile.isEmpty())
 		return;
-	
-	auto campaignFileDest = QFileDialog::getSaveFileName(this, tr("Select destination file"),
-		QString::fromStdString(VCMIDirs::get().userDataPath().make_preferred().string()),
-		tr("VCMI campaigns (*.vcmp)"));
+
+	auto saveTitle = tr("Select destination file");
+	auto saveFilter = tr("VCMI campaigns (*.vcmp)");
+
+	QString contentUri;
+	auto campaignFileDest = EditorFileDialog::getSaveFileName(this, saveTitle, dir, saveFilter, contentUri);
 	if(campaignFileDest.isEmpty())
 		return;
-	
+
 	QFileInfo fileInfo(campaignFileDest);
 	if(fileInfo.suffix().toLower() != "vcmp")
 		campaignFileDest += ".vcmp";
 	auto campaign = Helper::openCampaignInternal(campaignFile);
-
 	Helper::saveCampaign(campaign, campaignFileDest);
+
+	EditorFileDialog::writeFileToUri(campaignFileDest, contentUri);
 }
 
-void MainWindow::on_actionLock_triggered()
+void EditorMainWindow::on_actionLock_triggered()
 {
 	if(controller.map())
 	{
 		if(controller.scene(mapLevel)->selectionObjectsView.getSelection().empty())
 		{
-			for(auto obj : controller.map()->objects)
+			for(auto * obj : controller.map()->getObjects())
 			{
-				controller.scene(mapLevel)->selectionObjectsView.setLockObject(obj.get(), true);
-				controller.scene(mapLevel)->objectsView.setLockObject(obj.get(), true);
+				controller.scene(mapLevel)->selectionObjectsView.setLockObject(obj, true);
+				controller.scene(mapLevel)->objectsView.setLockObject(obj, true);
 			}
 		}
 		else
@@ -1575,7 +1856,7 @@ void MainWindow::on_actionLock_triggered()
 }
 
 
-void MainWindow::on_actionUnlock_triggered()
+void EditorMainWindow::on_actionUnlock_triggered()
 {
 	if(controller.map())
 	{
@@ -1585,7 +1866,7 @@ void MainWindow::on_actionUnlock_triggered()
 }
 
 
-void MainWindow::on_actionZoom_in_triggered()
+void EditorMainWindow::on_actionZoom_in_triggered()
 {
 	auto rect = ui->mapView->mapToScene(ui->mapView->viewport()->geometry()).boundingRect();
 	rect -= QMargins{32 + 1, 32 + 1, 32 + 2, 32 + 2}; //compensate bounding box
@@ -1593,7 +1874,7 @@ void MainWindow::on_actionZoom_in_triggered()
 }
 
 
-void MainWindow::on_actionZoom_out_triggered()
+void EditorMainWindow::on_actionZoom_out_triggered()
 {
 	auto rect = ui->mapView->mapToScene(ui->mapView->viewport()->geometry()).boundingRect();
 	rect += QMargins{32 - 1, 32 - 1, 32 - 2, 32 - 2}; //compensate bounding box
@@ -1601,7 +1882,7 @@ void MainWindow::on_actionZoom_out_triggered()
 }
 
 
-void MainWindow::on_actionZoom_reset_triggered()
+void EditorMainWindow::on_actionZoom_reset_triggered()
 {
 	auto center = ui->mapView->mapToScene(ui->mapView->viewport()->geometry().center());
 	ui->mapView->fitInView(initialScale, Qt::KeepAspectRatioByExpanding);
@@ -1609,7 +1890,7 @@ void MainWindow::on_actionZoom_reset_triggered()
 }
 
 
-void MainWindow::on_toolLine_toggled(bool checked)
+void EditorMainWindow::on_toolLine_toggled(bool checked)
 {
 	if(checked)
 	{
@@ -1619,7 +1900,7 @@ void MainWindow::on_toolLine_toggled(bool checked)
 }
 
 
-void MainWindow::on_toolBrush2_toggled(bool checked)
+void EditorMainWindow::on_toolBrush2_toggled(bool checked)
 {
 	if(checked)
 	{
@@ -1629,7 +1910,7 @@ void MainWindow::on_toolBrush2_toggled(bool checked)
 }
 
 
-void MainWindow::on_toolBrush_toggled(bool checked)
+void EditorMainWindow::on_toolBrush_toggled(bool checked)
 {
 	if(checked)
 	{
@@ -1639,7 +1920,7 @@ void MainWindow::on_toolBrush_toggled(bool checked)
 }
 
 
-void MainWindow::on_toolBrush4_toggled(bool checked)
+void EditorMainWindow::on_toolBrush4_toggled(bool checked)
 {
 	if(checked)
 	{
@@ -1649,7 +1930,7 @@ void MainWindow::on_toolBrush4_toggled(bool checked)
 }
 
 
-void MainWindow::on_toolLasso_toggled(bool checked)
+void EditorMainWindow::on_toolLasso_toggled(bool checked)
 {
 	if(checked)
 	{
@@ -1659,7 +1940,7 @@ void MainWindow::on_toolLasso_toggled(bool checked)
 }
 
 
-void MainWindow::on_toolArea_toggled(bool checked)
+void EditorMainWindow::on_toolArea_toggled(bool checked)
 {
 	if(checked)
 	{
@@ -1669,7 +1950,7 @@ void MainWindow::on_toolArea_toggled(bool checked)
 }
 
 
-void MainWindow::on_toolFill_toggled(bool checked)
+void EditorMainWindow::on_toolFill_toggled(bool checked)
 {
 	if(checked)
 	{
@@ -1679,7 +1960,7 @@ void MainWindow::on_toolFill_toggled(bool checked)
 }
 
 
-void MainWindow::on_toolSelect_toggled(bool checked)
+void EditorMainWindow::on_toolSelect_toggled(bool checked)
 {
 	if(checked)
 	{
@@ -1688,3 +1969,7 @@ void MainWindow::on_toolSelect_toggled(bool checked)
 	}
 }
 
+void EditorMainWindow::on_actionExit_triggered()
+{
+	close();
+}

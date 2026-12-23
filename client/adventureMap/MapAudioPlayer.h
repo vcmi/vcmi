@@ -12,11 +12,9 @@
 #include "../mapView/IMapRendererObserver.h"
 #include "../../lib/filesystem/ResourcePath.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
 class ObjectInstanceID;
 class CArmedInstance;
 class PlayerColor;
-VCMI_LIB_NAMESPACE_END
 
 class MapAudioPlayer : public IMapObjectObserver
 {
@@ -44,7 +42,7 @@ protected:
 	void onObjectInstantAdd(const CGObjectInstance * obj, const PlayerColor & initiator) override;
 	void onObjectInstantRemove(const CGObjectInstance * obj, const PlayerColor & initiator) override;
 
-	void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
+	void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest, const EPathfindingLayer & layer) override;
 	void onAfterHeroTeleported(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
 	void onAfterHeroEmbark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
 	void onAfterHeroDisembark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) override;
@@ -74,4 +72,7 @@ public:
 
 	/// Called when map audio should be resume, opposite to onPaused
 	void onAudioResumed();
+
+	/// Called when someone else stopped all audio, to play again what is expected at the moment
+	void onAudioStoppedExternally();
 };

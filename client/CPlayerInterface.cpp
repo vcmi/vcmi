@@ -27,13 +27,14 @@
 #include "battle/BattleResultWindow.h"
 #include "battle/BattleWindow.h"
 
-#include "eventsSDL/InputHandler.h"
-#include "eventsSDL/NotificationHandler.h"
+#include "events/InputHandler.h"
+#include "events/NotificationHandler.h"
 
 #include "GameEngine.h"
 #include "GameInstance.h"
 #include "gui/CursorHandler.h"
 #include "gui/WindowHandler.h"
+
 
 #include "mainmenu/CMainMenu.h"
 #include "mainmenu/CHighScoreScreen.h"
@@ -43,6 +44,8 @@
 
 #include "media/IMusicPlayer.h"
 #include "media/ISoundPlayer.h"
+
+#include "replay/GameplayReplayer.h"
 
 #include "render/CAnimation.h"
 #include "render/IImage.h"
@@ -61,16 +64,20 @@
 #include "windows/CMarketWindow.h"
 #include "windows/CPuzzleWindow.h"
 #include "windows/CQuestLog.h"
+#include "windows/CScenarioEventLog.h"
 #include "windows/CSpellWindow.h"
 #include "windows/CTutorialWindow.h"
 #include "windows/GUIClasses.h"
 #include "windows/InfoWindows.h"
 #include "windows/settings/SettingsMainWindow.h"
 
-#include "../lib/callback/CDynLibHandler.h"
+#include "../lib/callback/AIFactory.h"
 #include "../lib/CConfigHandler.h"
 #include "../lib/GameLibrary.h"
+#include "../lib/mapObjectConstructors/CommonConstructors.h"
+#include "../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../lib/texts/CGeneralTextHandler.h"
+#include "../lib/texts/TextOperations.h"
 #include "../lib/CPlayerState.h"
 #include "../lib/CRandomGenerator.h"
 #include "../lib/CStack.h"
@@ -84,6 +91,7 @@
 #include "../lib/VCMIDirs.h"
 
 #include "../lib/battle/CPlayerBattleCallback.h"
+#include "../lib/battle/BattleStateInfoForRetreat.h"
 
 #include "../lib/bonuses/Limiters.h"
 #include "../lib/bonuses/Propagators.h"
@@ -112,13 +120,11 @@
 #include "../lib/serializer/CTypeList.h"
 #include "../lib/serializer/ESerializationVersion.h"
 
-#include "../lib/spells/CSpellHandler.h"
-
-#include "../lib/texts/TextOperations.h"
+#include "../lib/spells/CSpell.h"
 
 #include "../lib/filesystem/Filesystem.h"
+#include "../lib/filesystem/SavegamePath.h"
 
-#include <boost/lexical_cast.hpp>
 
 // The macro below is used to mark functions that are called by client when game state changes.
 // They all assume that interface mutex is locked.
@@ -132,7 +138,7 @@ CPlayerInterface::CPlayerInterface(PlayerColor Player):
 	localState(std::make_unique<PlayerLocalState>(*this)),
 	movementController(std::make_unique<HeroMovementController>()),
 	artifactController(std::make_unique<ArtifactsUIController>())
-	
+
 {
 	logGlobal->trace("\tHuman player interface for player %s being constructed", Player.toString());
 	GAME->setInterfaceInstance(this);
@@ -143,11 +149,9 @@ CPlayerInterface::CPlayerInterface(PlayerColor Player):
 	makingTurn = false;
 	showingDialog = new ConditionalWait();
 	cingconsole = new CInGameConsole();
-	autosaveCount = 0;
 	isAutoFightOn = false;
 	isAutoFightEndBattle = false;
 	ignoreEvents = false;
-	hasQuickSave = checkQuickLoadingGame();
 }
 
 CPlayerInterface::~CPlayerInterface()
@@ -166,10 +170,17 @@ void CPlayerInterface::initGameInterface(std::shared_ptr<Environment> ENV, std::
 
 	pathfinderCache = std::make_unique<PathfinderCache>(cb.get(), PathfinderOptions(*cb));
 	ENGINE->music().loadTerrainMusicThemes();
+	// in hotseat, adventure map of previous player still exists and must not receive selection of this player
+	adventureInt.reset();
 	initializeHeroTownList();
 
 	adventureInt.reset(new AdventureMapInterface());
 	adventureInt->onCurrentPlayerChanged(playerID);
+}
+
+bool CPlayerInterface::isHeroMoving() const
+{
+	return movementController->isHeroMoving();
 }
 
 std::shared_ptr<const CPathsInfo> CPlayerInterface::getPathsInfo(const CGHeroInstance * h)
@@ -184,18 +195,18 @@ void CPlayerInterface::invalidatePaths()
 
 void CPlayerInterface::closeAllDialogs()
 {
-	// remove all active dialogs that do not expect query answer
+	// remove all active dialogs that do not expect question answer
 	while(true)
 	{
 		auto adventureWindow = ENGINE->windows().topWindow<AdventureMapInterface>();
 		auto settingsWindow = ENGINE->windows().topWindow<SettingsMainWindow>();
-		auto infoWindow = ENGINE->windows().topWindow<CInfoWindow>();
 		auto topWindow = ENGINE->windows().topWindow<WindowBase>();
 
 		if(adventureWindow != nullptr)
 			break;
 
-		if(infoWindow && infoWindow->ID != QueryID::NONE)
+		// e.g. a level-up from a defensive battle, unanswered when the turn starts
+		if(topWindow && topWindow->awaitsAnswer())
 			break;
 
 		if (settingsWindow)
@@ -217,11 +228,13 @@ void CPlayerInterface::playerEndsTurn(PlayerColor player)
 	if (player == playerID)
 	{
 		makingTurn = false;
+		delayQueuedDialogsUntilInputSettles = false;
+		levelUpChainPendingContinuation = false;
 		closeAllDialogs();
 
-		// remove all pending dialogs that do not expect query answer
-		vstd::erase_if(dialogs, [](const std::shared_ptr<CInfoWindow> & window){
-						   return window->ID == QueryID::NONE;
+		// level-up dialogs survive turn end, everything else queued for this turn does not
+		vstd::erase_if(dialogs, [](const PendingDialog & dialog){
+						   return !dialog.isLevelUpDialog();
 					   });
 	}
 }
@@ -250,50 +263,12 @@ void CPlayerInterface::playerStartsTurn(PlayerColor player)
 void CPlayerInterface::performAutosave()
 {
 	int frequency = static_cast<int>(settings["general"]["saveFrequency"].Integer());
-	if(frequency > 0 && cb->getDate() % frequency == 0)
+	if(frequency > 0 && cb->getCalendar().getCurrentDay() % frequency == 0)
 	{
-		bool usePrefix = settings["general"]["useSavePrefix"].Bool();
-		std::string prefix = std::string();
-
-		if(usePrefix)
-		{
-			prefix = settings["general"]["savePrefix"].String();
-			if(prefix.empty())
-			{
-				std::string name = cb->getMapHeader()->name.toString();
-				int txtlen = TextOperations::getUnicodeCharactersCount(name);
-
-				TextOperations::trimRightUnicode(name, std::max(0, txtlen - 14));
-				auto const & isSymbolIllegal = [&](char c) {
-					static const std::string forbiddenChars("\\/:*?\"<>| ");
-
-					bool charForbidden = forbiddenChars.find(c) != std::string::npos;
-					bool charNonprintable = static_cast<unsigned char>(c) < static_cast<unsigned char>(' ');
-
-					return charForbidden || charNonprintable;
-				};
-				std::replace_if(name.begin(), name.end(), isSymbolIllegal, '_' );
-
-				prefix = vstd::getFormattedDateTime(cb->getStartInfo()->startTime, "%Y-%m-%d_%H-%M") + "_" + name + "/";
-			}
-		}
-
-		autosaveCount++;
-
-		int autosaveCountLimit = settings["general"]["autosaveCountLimit"].Integer();
-		if(autosaveCountLimit > 0)
-		{
-			cb->save("Saves/Autosave/" + prefix + std::to_string(autosaveCount), false);
-			autosaveCount %= autosaveCountLimit;
-		}
-		else
-		{
-			std::string stringifiedDate = std::to_string(cb->getDate(Date::MONTH))
-					+ std::to_string(cb->getDate(Date::WEEK))
-					+ std::to_string(cb->getDate(Date::DAY_OF_WEEK));
-
-			cb->save("Saves/Autosave/" + prefix + stringifiedDate, false);
-		}
+		const auto calendar = cb->getCalendar();
+		const auto autosaveCountLimit = static_cast<int>(settings["general"]["autosaveCountLimit"].Integer());
+		const auto autosavePath = SavegamePath::getAutosavePath(*cb->getStartInfo(), *cb->getMapHeader(), calendar);
+		cb->saveAutosave(autosavePath, autosaveCountLimit);
 	}
 }
 
@@ -302,7 +277,7 @@ void CPlayerInterface::gamePause(bool pause)
 	cb->gamePause(pause);
 }
 
-void CPlayerInterface::yourTurn(QueryID queryID)
+void CPlayerInterface::yourTurn(QuestionID questionID)
 {
 	closeAllDialogs();
 	CTutorialWindow::openWindowFirstTime(TutorialMode::TOUCH_ADVENTUREMAP);
@@ -329,11 +304,12 @@ void CPlayerInterface::yourTurn(QueryID queryID)
 			adventureInt->onHotseatWaitStarted(playerID);
 
 			makingTurn = true;
-			std::string msg = LIBRARY->generaltexth->allTexts[13];
-			boost::replace_first(msg, "%s", cb->getStartInfo()->playerInfos.find(playerID)->second.name);
+			MetaString msg;
+			msg.appendTextID("core.genrltxt.13");
+			msg.replaceRawString(cb->getStartInfo()->playerInfos.find(playerID)->second.name);
 			std::vector<std::shared_ptr<CComponent>> cmp;
 			cmp.push_back(std::make_shared<CComponent>(ComponentType::FLAG, playerID));
-			showInfoDialog(msg, cmp);
+			showInfoDialog(msg.toString(&GAME->translator()), cmp);
 		}
 		else
 		{
@@ -341,10 +317,10 @@ void CPlayerInterface::yourTurn(QueryID queryID)
 			adventureInt->onPlayerTurnStarted(playerID);
 		}
 
-	acceptTurn(queryID, hotseatWait);
+	acceptTurn(questionID, hotseatWait);
 }
 
-void CPlayerInterface::acceptTurn(QueryID queryID, bool hotseatWait)
+void CPlayerInterface::acceptTurn(QuestionID questionID, bool hotseatWait)
 {
 	if (settings["session"]["autoSkip"].Bool())
 	{
@@ -362,7 +338,7 @@ void CPlayerInterface::acceptTurn(QueryID queryID, bool hotseatWait)
 	// warn player if he has no town
 	if (cb->howManyTowns() == 0)
 	{
-		auto playerColor = *cb->getPlayerID();
+		auto playerColor = cb->getPlayerID().value();
 
 		std::vector<Component> components;
 		components.emplace_back(ComponentType::FLAG, playerColor);
@@ -375,13 +351,13 @@ void CPlayerInterface::acceptTurn(QueryID queryID, bool hotseatWait)
 			auto daysWithoutCastle = optDaysWithoutCastle.value();
 			if (daysWithoutCastle < 6)
 			{
-				text.appendLocalString(EMetaText::ARRAY_TXT,128); //%s, you only have %d days left to capture a town or you will be banished from this land.
+				text.appendTextID("core.arraytxt.128"); //%s, you only have %d days left to capture a town or you will be banished from this land.
 				text.replaceName(playerColor);
 				text.replaceNumber(7 - daysWithoutCastle);
 			}
 			else if (daysWithoutCastle == 6)
 			{
-				text.appendLocalString(EMetaText::ARRAY_TXT,129); //%s, this is your last day to capture a town or you will be banished from this land.
+				text.appendTextID("core.arraytxt.129"); //%s, this is your last day to capture a town or you will be banished from this land.
 				text.replaceName(playerColor);
 			}
 
@@ -391,8 +367,8 @@ void CPlayerInterface::acceptTurn(QueryID queryID, bool hotseatWait)
 			logGlobal->warn("Player has no towns, but daysWithoutCastle is not set");
 	}
 
-	if (queryID.hasValue())
-		cb->selectionMade(0, queryID);
+	if (questionID.hasValue())
+		cb->selectionMade(0, questionID);
 	movementController->onPlayerTurnStarted();
 }
 
@@ -418,7 +394,7 @@ void CPlayerInterface::heroMoved(const TryMoveHero & details, bool verbose)
 void CPlayerInterface::heroKilled(const CGHeroInstance* hero)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
-	LOG_TRACE_PARAMS(logGlobal, "Hero %s killed handler for player %s", hero->getNameTranslated() % playerID);
+	LOG_TRACE_PARAMS(logGlobal, "Hero %s killed handler for player %s", GAME->translator().translate(hero->getNameTextID()) % playerID);
 
 	// if hero is not in town garrison
 	if (vstd::contains(localState->getWanderingHeroes(), hero))
@@ -434,10 +410,7 @@ void CPlayerInterface::townRemoved(const CGTownInstance* town)
 
 	// close town screen if it shows the town being removed, otherwise objectRemovedAfter dereferences a dangling pointer
 	if(castleInt && castleInt->town == town)
-	{
 		castleInt->close();
-		castleInt = nullptr;
-	}
 
 	if(town->tempOwner == playerID)
 	{
@@ -470,7 +443,6 @@ void CPlayerInterface::openTownWindow(const CGTownInstance * town)
 {
 	if(castleInt)
 		castleInt->close();
-	castleInt = nullptr;
 
 	auto newCastleInt = std::make_shared<CCastleInterface>(town);
 
@@ -512,7 +484,6 @@ void CPlayerInterface::heroMovePointsChanged(const CGHeroInstance * hero)
 	EVENT_HANDLER_CALLED_BY_CLIENT;
 	if (makingTurn && hero->tempOwner == playerID)
 		adventureInt->onHeroChanged(hero);
-	invalidatePaths();
 	localState->verifyPath(hero);
 }
 void CPlayerInterface::receivedResource()
@@ -524,31 +495,34 @@ void CPlayerInterface::receivedResource()
 	ENGINE->windows().totalRedraw();
 }
 
-void CPlayerInterface::heroGotLevel(const CGHeroInstance *hero, PrimarySkill pskill, std::vector<SecondarySkill>& skills, QueryID queryID)
+void CPlayerInterface::heroGotLevel(const CGHeroInstance * hero, PrimarySkill pskill, const std::vector<SecondarySkill> & skills, bool moreLevelsFollow, QuestionID questionID)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
-	waitWhileDialog();
-	ENGINE->sound().playSound(soundBase::heroNewLevel);
-	ENGINE->windows().createAndPushWindow<CLevelWindow>(hero, pskill, skills, [this, queryID](ui32 selection)
+	queueLevelUpDialog(questionID, moreLevelsFollow, [this, hero, pskill, skills, moreLevelsFollow, questionID]()
 	{
-		if(queryID < 0)
-			return;
+		ENGINE->sound().playSound(soundBase::heroNewLevel);
 
-		cb->selectionMade(selection, queryID);
+		// Reuse the open window of the previous level, so that a chain of them does not flicker
+		if(auto levelWindow = ENGINE->windows().topWindow<CLevelWindow>())
+		{
+			levelWindow->updateLevelUpData(this, hero, pskill, skills, moreLevelsFollow, questionID);
+			return;
+		}
+
+		closeActiveLevelUpDialog();
+		ENGINE->windows().createAndPushWindow<CLevelWindow>(this, hero, pskill, skills, moreLevelsFollow, questionID);
 	});
 }
 
-void CPlayerInterface::commanderGotLevel (const CCommanderInstance * commander, std::vector<ui32> skills, QueryID queryID)
+void CPlayerInterface::commanderGotLevel(const CCommanderInstance * commander, std::vector<ui32> skills, bool moreLevelsFollow, QuestionID questionID)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
-	waitWhileDialog();
-	ENGINE->sound().playSound(soundBase::heroNewLevel);
-	ENGINE->windows().createAndPushWindow<CStackWindow>(commander, skills, [this, queryID](ui32 selection)
+	queueLevelUpDialog(questionID, moreLevelsFollow, [this, commander, skills = std::move(skills), moreLevelsFollow, questionID]()
 	{
-		if(queryID < 0)
-			return;
+		ENGINE->sound().playSound(soundBase::heroNewLevel);
 
-		cb->selectionMade(selection, queryID);
+		closeActiveLevelUpDialog();
+		ENGINE->windows().createAndPushWindow<CStackWindow>(this, commander, skills, moreLevelsFollow, questionID);
 	});
 }
 
@@ -681,7 +655,8 @@ void CPlayerInterface::battleStart(const BattleID & battleID, const CCreatureSet
 	bool useQuickCombat = settings["adventure"]["quickCombat"].Bool() || GAME->map().getMap()->battleOnly;
 	bool forceQuickCombat = settings["adventure"]["forceQuickCombat"].Bool();
 
-	if ((replayAllowed && useQuickCombat) || forceQuickCombat)
+	// a replayed battle is shown as recorded, so there is nothing for quick combat to fight
+	if (!GAME->server().isReplayActive() && ((replayAllowed && useQuickCombat) || forceQuickCombat))
 	{
 		prepareAutoFightingAI(battleID, army1, army2, tile, hero1, hero2, side);
 	}
@@ -700,9 +675,9 @@ void CPlayerInterface::battleUnitsChanged(const BattleID & battleID, const std::
 	{
 		switch(info.operation)
 		{
-		case UnitChanges::EOperation::RESET_STATE:
+		case UnitChanges::EOperation::UPDATE:
 			{
-				const CStack * stack = cb->getBattle(battleID)->battleGetStackByID(info.id );
+				const CStack * stack = cb->getBattle(battleID)->battleGetStackByID(info.id, false);
 
 				if(!stack)
 				{
@@ -733,33 +708,22 @@ void CPlayerInterface::battleUnitsChanged(const BattleID & battleID, const std::
 	}
 }
 
-void CPlayerInterface::battleObstaclesChanged(const BattleID & battleID, const std::vector<ObstacleChanges> & obstacles)
+void CPlayerInterface::battleObstaclesChanged(const BattleID & battleID, const ObstacleChanges & obstacle)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
 	BATTLE_EVENT_POSSIBLE_RETURN;
 
-	std::vector<std::shared_ptr<const CObstacleInstance>> newObstacles;
-	std::vector<ObstacleChanges> removedObstacles;
-
-	for(auto & change : obstacles)
+	if(obstacle.operation == BattleChanges::EOperation::ADD || obstacle.operation == BattleChanges::EOperation::UPDATE)
 	{
-		if(change.operation == BattleChanges::EOperation::ADD)
-		{
-			auto instance = cb->getBattle(battleID)->battleGetObstacleByID(change.id);
-			if(instance)
-				newObstacles.push_back(instance);
-			else
-				logNetwork->error("Invalid obstacle instance %d", change.id);
-		}
-		if(change.operation == BattleChanges::EOperation::REMOVE)
-			removedObstacles.push_back(change); //Obstacles are already removed, so, show animation based on json struct
+		auto instance = cb->getBattle(battleID)->battleGetObstacleByID(obstacle.id);
+		if(instance)
+			battleInt->obstaclePlaced(instance);
+		else
+			logNetwork->error("Invalid obstacle instance %d", obstacle.id);
 	}
 
-	if (!newObstacles.empty())
-		battleInt->obstaclePlaced(newObstacles);
-
-	if (!removedObstacles.empty())
-		battleInt->obstacleRemoved(removedObstacles);
+	if(obstacle.operation == BattleChanges::EOperation::REMOVE)
+		battleInt->obstacleRemoved(obstacle); //Obstacle is already removed, so, show animation based on json struct
 
 	battleInt->fieldController->redrawBackgroundWithHexes();
 }
@@ -770,6 +734,14 @@ void CPlayerInterface::battleCatapultAttacked(const BattleID & battleID, const C
 	BATTLE_EVENT_POSSIBLE_RETURN;
 
 	battleInt->stackIsCatapulting(ca);
+}
+
+void CPlayerInterface::battleTacticsEnded(const BattleID & battleID)
+{
+	EVENT_HANDLER_CALLED_BY_CLIENT;
+	BATTLE_EVENT_POSSIBLE_RETURN;
+
+	battleInt->windowObject->tacticPhaseEnded();
 }
 
 void CPlayerInterface::battleNewRound(const BattleID & battleID) //called at the beginning of each turn, round=-1 is the tactic phase, round=0 is the first "normal" turn
@@ -785,12 +757,19 @@ void CPlayerInterface::actionStarted(const BattleID & battleID, const BattleActi
 	EVENT_HANDLER_CALLED_BY_CLIENT;
 	BATTLE_EVENT_POSSIBLE_RETURN;
 
+	if(battleInt)
+		battleInt->trySetActivePlayer(cb->getBattle(battleID)->sideToPlayer(action.side));
+
 	battleInt->startAction(action);
 }
 
 void CPlayerInterface::actionFinished(const BattleID & battleID, const BattleAction &action)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
+
+	if (autofightingAI && !isAutoFightOn)
+		unregisterBattleInterface(autofightingAI);
+
 	BATTLE_EVENT_POSSIBLE_RETURN;
 
 	battleInt->endAction(action);
@@ -810,17 +789,17 @@ void CPlayerInterface::activeStack(const BattleID & battleID, const CStack * sta
 		return ;
 	}
 
+	// autocombat was started, but its AI is not created yet; task from BattleInterface::startAutofighting takes this stack
+	if (isAutoFightOn && !autofightingAI)
+		return;
+
 	if (autofightingAI)
 	{
-		if (isAutoFightOn)
-		{
-			//FIXME: we want client rendering to proceed while AI is making actions
-			// so unlock mutex while AI is busy since this might take quite a while, especially if hero has many spells
-			auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
-			autofightingAI->activeStack(battleID, stack);
-			return;
-		}
-		unregisterBattleInterface(autofightingAI);
+		//FIXME: we want client rendering to proceed while AI is making actions
+		// so unlock mutex while AI is busy since this might take quite a while, especially if hero has many spells
+		auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
+		autofightingAI->activeStack(battleID, stack);
+		return;
 	}
 
 	assert(battleInt);
@@ -833,28 +812,28 @@ void CPlayerInterface::activeStack(const BattleID & battleID, const CStack * sta
 	battleInt->stackActivated(stack);
 }
 
-void CPlayerInterface::battleEnd(const BattleID & battleID, const BattleResult *br, QueryID queryID)
+void CPlayerInterface::battleEnd(const BattleID & battleID, const BattleResult *br, QuestionID questionID)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
 	if(isAutoFightOn || autofightingAI)
 	{
 		isAutoFightOn = false;
 		unregisterBattleInterface(autofightingAI);
-
+		waitForAllDialogs();		//eagle eye skill can pop up multiple dialogs before the battle
 		if(!battleInt)
 		{
-			bool allowManualReplay = queryID != QueryID::NONE && !isAutoFightEndBattle;
+			bool allowManualReplay = questionID != QuestionID::NONE && !isAutoFightEndBattle;
 
 			auto wnd = std::make_shared<BattleResultWindow>(*br, *this, allowManualReplay);
 
 			if (allowManualReplay || isAutoFightEndBattle)
 			{
-				wnd->resultCallback = [this, queryID](ui32 selection)
+				wnd->resultCallback = [this, questionID](ui32 selection)
 				{
-					cb->selectionMade(selection, queryID);
+					cb->selectionMade(selection, questionID);
 				};
 			}
-			
+
 			isAutoFightEndBattle = false;
 
 			ENGINE->windows().pushWindow(wnd);
@@ -867,7 +846,7 @@ void CPlayerInterface::battleEnd(const BattleID & battleID, const BattleResult *
 
 	BATTLE_EVENT_POSSIBLE_RETURN;
 
-	battleInt->battleFinished(*br, queryID);
+	battleInt->battleFinished(*br, questionID);
 }
 
 void CPlayerInterface::battleLogMessage(const BattleID & battleID, const std::vector<MetaString> & lines)
@@ -898,6 +877,13 @@ void CPlayerInterface::battleStacksEffectsSet(const BattleID & battleID, const S
 	BATTLE_EVENT_POSSIBLE_RETURN;
 
 	battleInt->battleStacksEffectsSet(sse);
+}
+void CPlayerInterface::battleAnimationPlayed(const BattleID & battleID, const BattleAnimationPlayed & pack)
+{
+	EVENT_HANDLER_CALLED_BY_CLIENT;
+	BATTLE_EVENT_POSSIBLE_RETURN;
+
+	battleInt->effectsController->battleAnimationPlayed(pack);
 }
 void CPlayerInterface::battleTriggerEffect(const BattleID & battleID, const BattleTriggerEffect & bte)
 {
@@ -933,9 +919,7 @@ void CPlayerInterface::battleStacksAttacked(const BattleID & battleID, const std
 		info.spellEffect    = SpellID::NONE;
 		info.indirectAttack = ranged;
 		info.killed         = elem.killed();
-		info.rebirth        = elem.willRebirth();
 		info.cloneKilled    = elem.cloneKilled();
-		info.fireShield     = elem.fireShield();
 
 		if (elem.isSpell())
 			info.spellEffect = elem.spellID;
@@ -956,7 +940,6 @@ void CPlayerInterface::battleAttack(const BattleID & battleID, const BattleAttac
 	info.lucky = ba->lucky();
 	info.unlucky = ba->unlucky();
 	info.deathBlow = ba->deathBlow();
-	info.lifeDrain = ba->lifeDrain();
 	info.playCustomAnimation = ba->playCustomAnimation();
 	info.tile = ba->tile;
 	info.spellEffect = SpellID::NONE;
@@ -1004,14 +987,31 @@ void CPlayerInterface::showInfoDialog(EInfoWindowMode type, const std::string &t
 
 	if(autoTryHover || type == EInfoWindowMode::INFO)
 	{
+		auto showInfoBox = [this, components, text, timer, soundID](bool abortMovement)
+		{
+			adventureInt->showInfoBoxMessage(components, text, timer);
+
+			// Abort movement only when the message is shown synchronously with the event that produced it.
+			// Deferred info-box messages may be displayed later, after movement has already resumed.
+			if(abortMovement)
+				movementController->requestMovementAbort();
+
+			if (makingTurn && ENGINE->windows().count() > 0 && GAME->interface() == this)
+				ENGINE->sound().playSound(static_cast<soundBase::soundID>(soundID));
+		};
+
+		if(showingDialog->isBusy() || !dialogs.empty())
+		{
+			queueDialog(PendingDialog::Type::NonBlocking, [showInfoBox = std::move(showInfoBox)]() mutable
+			{
+				showInfoBox(false);
+			});
+			return;
+		}
+
 		waitWhileDialog(); //Fix for mantis #98
-		adventureInt->showInfoBoxMessage(components, text, timer);
-
-		// abort movement, if any. Strictly speaking unnecessary, but prevents some edge cases, like movement sound on visiting Magi Hut with "show messages in status window" on
-		movementController->requestMovementAbort();
-
-		if (makingTurn && ENGINE->windows().count() > 0 && GAME->interface() == this)
-			ENGINE->sound().playSound(static_cast<soundBase::soundID>(soundID));
+		closeActiveLevelUpDialog();
+		showInfoBox(true);
 		return;
 	}
 
@@ -1043,24 +1043,35 @@ void CPlayerInterface::showInfoDialog(const std::string & text, std::shared_ptr<
 void CPlayerInterface::showInfoDialog(const std::string &text, const std::vector<std::shared_ptr<CComponent>> & components, int soundID)
 {
 	LOG_TRACE_PARAMS(logGlobal, "player=%s, text=%s, is GAME->interface()=%d", playerID % text % (this==GAME->interface()));
-	waitWhileDialog();
-
 	if (settings["session"]["autoSkip"].Bool() && !ENGINE->isKeyboardShiftDown())
 	{
 		return;
 	}
 	std::shared_ptr<CInfoWindow> temp = CInfoWindow::create(text, playerID, components);
-
-	if ((makingTurn || (battleInt && battleInt->curInt && battleInt->curInt.get() == this)) && ENGINE->windows().count() > 0 && GAME->interface() == this)
+	auto showDialog = [this, temp, soundID]()
 	{
 		ENGINE->sound().playSound(static_cast<soundBase::soundID>(soundID));
 		showingDialog->setBusy();
 		movementController->requestMovementAbort(); // interrupt movement to show dialog
 		ENGINE->windows().pushWindow(temp);
+	};
+
+	if(showingDialog->isBusy() || !dialogs.empty())
+	{
+		queueDialog(PendingDialog::Type::Blocking, std::move(showDialog));
+		return;
+	}
+
+	waitWhileDialog();
+
+	if ((makingTurn || (battleInt && battleInt->curInt && battleInt->curInt.get() == this)) && ENGINE->windows().count() > 0 && GAME->interface() == this)
+	{
+		closeActiveLevelUpDialog();
+		showDialog();
 	}
 	else
 	{
-		dialogs.push_back(temp);
+		queueDialog(PendingDialog::Type::Blocking, std::move(showDialog));
 	}
 }
 
@@ -1068,24 +1079,25 @@ void CPlayerInterface::showInfoDialogAndWait(std::vector<Component> & components
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
 
-	std::string str = text.toString();
+	std::string str = text.toString(&GAME->translator());
 
 	showInfoDialog(EInfoWindowMode::MODAL, str, components, 0);
 	waitWhileDialog();
 }
 
-void CPlayerInterface::showYesNoDialog(const std::string &text, CFunctionList<void()> onYes, CFunctionList<void()> onNo, const std::vector<std::shared_ptr<CComponent>> & components)
+void CPlayerInterface::showYesNoDialog(const std::string &text, CFunctionList<void()> onYes, CFunctionList<void()> onNo, const std::vector<std::shared_ptr<CComponent>> & components, uint32_t timeoutMs, QuestionID questionID)
 {
 	waitWhileDialog();
 	movementController->requestMovementAbort();
 	GAME->interface()->showingDialog->setBusy();
-	CInfoWindow::showYesNoDialog(text, components, onYes, onNo, playerID);
+	CInfoWindow::showYesNoDialog(text, components, onYes, onNo, playerID, timeoutMs, questionID);
 }
 
-void CPlayerInterface::showBlockingDialog(const std::string &text, const std::vector<Component> &components, QueryID askID, const int soundID, bool selection, bool cancel, bool safeToAutoaccept)
+void CPlayerInterface::showBlockingDialog(const std::string &text, const std::vector<Component> &components, QuestionID questionID, const int soundID, bool selection, bool cancel, bool safeToAutoaccept)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
 	waitWhileDialog();
+	closeActiveLevelUpDialog();
 
 	movementController->requestMovementAbort();
 	ENGINE->sound().playSound(static_cast<soundBase::soundID>(soundID));
@@ -1094,15 +1106,27 @@ void CPlayerInterface::showBlockingDialog(const std::string &text, const std::ve
 	{
 		if(settings["general"]["enableUiEnhancements"].Bool() && safeToAutoaccept)
 		{
-			cb->selectionMade(1, askID); //as in HD mod, we try to skip dialogs that server considers visual fluff which does not affect gamestate
+			cb->selectionMade(1, questionID); //as in HD mod, we try to skip dialogs that server considers visual fluff which does not affect gamestate
 			return;
 		}
 
+		const bool commanderResurrectionDialog = text == LIBRARY->generaltexth->translate("vcmi.commander.resurrectionOffer");
 		std::vector<std::shared_ptr<CComponent>> intComps;
-		for (auto & component : components)
-			intComps.push_back(std::make_shared<CComponent>(component)); //will be deleted by close in window
+		for(const auto & component : components)
+		{
+			auto uiComponent = std::make_shared<CComponent>(component);
+			if(commanderResurrectionDialog && intComps.empty() && component.type == ComponentType::CREATURE)
+			{
+				const auto subtitle = uiComponent->getSubtitle();
+				const auto firstSpace = subtitle.find(' ');
+				if(firstSpace != std::string::npos)
+					uiComponent = std::make_shared<CComponent>(component.type, component.subType, subtitle.substr(firstSpace + 1)); //keep only commander name
+				uiComponent->newLine = true;
+			}
+			intComps.push_back(uiComponent); //will be deleted by close in window
+		}
 
-		showYesNoDialog(text, [this, askID](){ cb->selectionMade(1, askID); }, [this, askID](){ cb->selectionMade(0, askID); }, intComps);
+		showYesNoDialog(text, [this, questionID](){ cb->selectionMade(1, questionID); }, [this, questionID](){ cb->selectionMade(0, questionID); }, intComps, 0, questionID);
 	}
 	else if (selection)
 	{
@@ -1120,19 +1144,19 @@ void CPlayerInterface::showBlockingDialog(const std::string &text, const std::ve
 		int charperline = 35;
 		if (pom.size() > 1)
 			charperline = 50;
-		ENGINE->windows().createAndPushWindow<CSelWindow>(text, playerID, charperline, intComps, pom, askID);
+		ENGINE->windows().createAndPushWindow<CSelWindow>(text, playerID, charperline, intComps, pom, questionID);
 		intComps[0]->clickPressed(ENGINE->getCursorPosition());
 		intComps[0]->clickReleased(ENGINE->getCursorPosition());
 	}
 }
 
-void CPlayerInterface::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelID channel, TTeleportExitsList exits, bool impassable, QueryID askID)
+void CPlayerInterface::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelID channel, TTeleportExitsList exits, bool impassable, QuestionID questionID)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
-	movementController->showTeleportDialog(hero, channel, exits, impassable, askID);
+	movementController->showTeleportDialog(hero, channel, exits, impassable, questionID);
 }
 
-void CPlayerInterface::showMapObjectSelectDialog(QueryID askID, const Component & icon, const MetaString & title, const MetaString & description, const std::vector<ObjectInstanceID> & objects)
+void CPlayerInterface::showMapObjectSelectDialog(QuestionID questionID, const Component & icon, const MetaString & title, const MetaString & description, const std::vector<ObjectInstanceID> & objects)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
 
@@ -1151,8 +1175,8 @@ void CPlayerInterface::showMapObjectSelectDialog(QueryID askID, const Component 
 	};
 	std::stable_sort(objectGuiOrdered.begin(), objectGuiOrdered.end(), townComparator);
 
-	const std::string localTitle = title.toString();
-	const std::string localDescription = description.toString();
+	const std::string localTitle = title.toString(&GAME->translator());
+	const std::string localDescription = description.toString(&GAME->translator());
 
 	std::vector<int> tempList;
 	tempList.reserve(objectGuiOrdered.size());
@@ -1170,7 +1194,7 @@ void CPlayerInterface::showMapObjectSelectDialog(QueryID askID, const Component 
 	{
 		if(!settings["general"]["enableUiEnhancements"].Bool())
 			break;
-		const CGTownInstance * t = dynamic_cast<const CGTownInstance *>(cb->getObj(obj));
+		const CGTownInstance * t = dynamic_cast<const CGTownInstance *>(cb->tryGetObj(obj));
 		if(t)
 		{
 			auto image = ENGINE->renderHandler().loadImage(AnimationPath::builtin("ITPA"), t->getTown()->clientInfo.icons[t->hasFort()][false] + 2, 0, EImageBlitMode::OPAQUE);
@@ -1179,14 +1203,14 @@ void CPlayerInterface::showMapObjectSelectDialog(QueryID askID, const Component 
 		}
 	}
 
-	auto selectCallback = [this, askID, objectGuiOrdered](int selection)
+	auto selectCallback = [this, questionID, objectGuiOrdered](int selection)
 	{
-		cb->sendQueryReply(objectGuiOrdered[selection], askID);
+		cb->sendQuestionAnswer(objectGuiOrdered[selection], questionID);
 	};
 
-	auto cancelCallback = [this, askID]()
+	auto cancelCallback = [this, questionID]()
 	{
-		cb->sendQueryReply(std::nullopt, askID);
+		cb->sendQuestionAnswer(std::nullopt, questionID);
 	};
 
 	auto wnd = std::make_shared<CObjectListWindow>(tempList, localIcon, localTitle, localDescription, selectCallback, 0, images);
@@ -1259,13 +1283,12 @@ void CPlayerInterface::moveHero( const CGHeroInstance *h, const CGPath& path )
 		return;
 
 	assert(h);
-	assert(!showingDialog->isBusy());
-	assert(dialogs.empty());
 
 	if (!h)
 		return; //can't find hero
 
-	//It shouldn't be possible to move hero with open dialog (or dialog waiting in bg)
+	// A level-up chain keeps input blocked after its window closes, until QuestionResolved
+	// advances or completes the chain.
 	if (showingDialog->isBusy() || !dialogs.empty())
 		return;
 
@@ -1275,10 +1298,10 @@ void CPlayerInterface::moveHero( const CGHeroInstance *h, const CGPath& path )
 	movementController->requestMovementStart(h, path);
 }
 
-void CPlayerInterface::showGarrisonDialog(const CArmedInstance * up, const CGHeroInstance * down, bool removableUnits, QueryID queryID, const MetaString & customTitle)
+void CPlayerInterface::showGarrisonDialog(const CArmedInstance * up, const CGHeroInstance * down, QuestionID questionID, const MetaString & customTitle)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
-	auto onEnd = [this, queryID](){ cb->selectionMade(0, queryID); };
+	auto onEnd = [this, questionID](){ cb->selectionMade(0, questionID); };
 
 	if (movementController->isHeroMovingThroughGarrison(down, up))
 	{
@@ -1288,7 +1311,7 @@ void CPlayerInterface::showGarrisonDialog(const CArmedInstance * up, const CGHer
 
 	waitForAllDialogs();
 
-	auto cgw = std::make_shared<CGarrisonWindow>(up, down, removableUnits, customTitle);
+	auto cgw = std::make_shared<CGarrisonWindow>(up, down, customTitle);
 	cgw->quit->addCallback(onEnd);
 	ENGINE->windows().pushWindow(cgw);
 }
@@ -1298,26 +1321,83 @@ void CPlayerInterface::requestRealized( PackageApplied *pa )
 	if(pa->packType == CTypeList::getInstance().getTypeID<MoveHero>(nullptr))
 		movementController->onMoveHeroApplied();
 
-	if(pa->packType == CTypeList::getInstance().getTypeID<QueryReply>(nullptr))
-		movementController->onQueryReplyApplied();
+	if(pa->packType == CTypeList::getInstance().getTypeID<QuestionAnswer>(nullptr))
+	{
+		movementController->onQuestionAnswerApplied();
+	}
+}
+
+void CPlayerInterface::closeActiveLevelUpDialog()
+{
+	if(auto levelWindow = ENGINE->windows().topWindow<CLevelWindow>())
+		levelWindow->close();
+	else if(auto commanderWindow = ENGINE->windows().topWindow<CStackWindow>(); commanderWindow && commanderWindow->isCommanderLevelUpDialog())
+		commanderWindow->close();
+}
+
+void CPlayerInterface::questionResolved(QuestionID questionID)
+{
+	for(const auto & exchange : ENGINE->windows().findWindows<CExchangeWindow>())
+	{
+		if(exchange->getQuestionID() != questionID)
+			continue;
+
+		// Windows opened from the exchange, e.g. a stack split, can not outlive it
+		while(!ENGINE->windows().isTopWindow(exchange))
+			ENGINE->windows().popWindows(1);
+
+		exchange->close();
+	}
+
+	auto dialog = findPendingDialog(questionID);
+	if(dialog == dialogs.end())
+		return;
+
+	const bool wasFront = dialog == dialogs.begin();
+	const bool wasLevelUpDialog = dialog->isLevelUpDialog();
+	const bool moreLevelsFollow = dialog->moreLevelsFollow;
+	dialogs.erase(dialog);
+
+	if(wasFront)
+	{
+		showingDialog->setFree();
+		// Settling is checked in update(), which only the current interface receives. A hotseat player
+		// asked during another player's turn would never continue, so its window is closed right away
+		if(wasLevelUpDialog && GAME->interface() == this)
+		{
+			// The window of the last level has already closed itself
+			levelUpChainPendingContinuation = moreLevelsFollow;
+			// Drain accept/click events queued by the confirmed dialog before showing the
+			// next one, otherwise the same Enter accepts the next level-up step or closes
+			// a queued info dialog.
+			delayQueuedDialogsUntilInputSettles = true;
+			return;
+		}
+
+		closeActiveLevelUpDialog();
+		tryShowNextPendingDialog();
+	}
 }
 
 void CPlayerInterface::showHeroExchange(ObjectInstanceID hero1, ObjectInstanceID hero2)
 {
-	heroExchangeStarted(hero1, hero2, QueryID(-1));
+	heroExchangeStarted(hero1, hero2, QuestionID(-1));
 }
 
-void CPlayerInterface::heroExchangeStarted(ObjectInstanceID hero1, ObjectInstanceID hero2, QueryID query)
+void CPlayerInterface::heroExchangeStarted(ObjectInstanceID hero1, ObjectInstanceID hero2, QuestionID question)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
-	ENGINE->windows().createAndPushWindow<CExchangeWindow>(hero1, hero2, query);
+	ENGINE->windows().createAndPushWindow<CExchangeWindow>(hero1, hero2, question);
 }
 
 void CPlayerInterface::beforeObjectPropertyChanged(const SetObjectProperty * sop)
 {
 	if (sop->what == ObjProperty::OWNER)
 	{
-		const CGObjectInstance * obj = cb->getObj(sop->id);
+		const CGObjectInstance * obj = cb->tryGetObj(sop->id);
+
+		if(!obj)
+			return;
 
 		if(obj->ID == Obj::TOWN)
 		{
@@ -1338,7 +1418,10 @@ void CPlayerInterface::objectPropertyChanged(const SetObjectProperty * sop)
 
 	if (sop->what == ObjProperty::OWNER)
 	{
-		const CGObjectInstance * obj = cb->getObj(sop->id);
+		const CGObjectInstance * obj = cb->tryGetObj(sop->id);
+
+		if(!obj)
+			return;
 
 		if(obj->ID == Obj::TOWN)
 		{
@@ -1377,13 +1460,17 @@ void CPlayerInterface::initializeHeroTownList()
 			localState->addOwnedTown(town);
 	}
 
-	localState->deserialize(*cb->getPlayerState(playerID)->playerLocalSettings);
+	const std::optional<PlayerColor> callbackPlayer = cb->getPlayerID();
+	const PlayerColor localStatePlayer = callbackPlayer.value_or(playerID);
+	const PlayerState * playerState = cb->tryGetPlayerState(localStatePlayer);
+	if(playerState)
+		localState->deserialize(*playerState->playerLocalSettings);
 
 	if(adventureInt)
 		adventureInt->onHeroChanged(nullptr);
 }
 
-void CPlayerInterface::showRecruitmentDialog(const CGDwelling *dwelling, const CArmedInstance *dst, int level, QueryID queryID)
+void CPlayerInterface::showRecruitmentDialog(const CGDwelling *dwelling, const CArmedInstance *dst, int level, QuestionID questionID)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
 	waitWhileDialog();
@@ -1391,9 +1478,9 @@ void CPlayerInterface::showRecruitmentDialog(const CGDwelling *dwelling, const C
 	{
 		cb->recruitCreatures(dwelling, dst, id, count, -1);
 	};
-	auto closeCb = [this, queryID]()
+	auto closeCb = [this, questionID]()
 	{
-		cb->selectionMade(0, queryID);
+		cb->selectionMade(0, questionID);
 	};
 	ENGINE->windows().createAndPushWindow<CRecruitmentWindow>(dwelling, level, dst, recruitCb, closeCb);
 }
@@ -1416,7 +1503,13 @@ void CPlayerInterface::showShipyardDialog(const IShipyard *obj)
 	auto state = obj->shipyardStatus();
 	TResources cost;
 	obj->getBoatCost(cost);
-	ENGINE->windows().createAndPushWindow<CShipyardWindow>(cost, state, obj->getBoatType(), [this, obj](){ cb->buildBoat(obj); });
+	const auto & boatConstructor = dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, obj->getBoatType()));
+	const auto previewBackground = boatConstructor.getShipyardPreviewBackground();
+	const auto * previewTerrain = previewBackground.empty() ? cb->getTile(obj->getObject()->visitablePos()) : nullptr;
+	const auto titleText = LIBRARY->generaltexth->translate(obj->getShipyardDialogTitleTextID());
+	const auto buildButtonTooltip = LIBRARY->generaltexth->translate(obj->getShipyardBuildButtonTooltipTextID());
+	const auto cancelButtonTooltip = LIBRARY->generaltexth->translate(obj->getShipyardCancelButtonTooltipTextID());
+	ENGINE->windows().createAndPushWindow<CShipyardWindow>(cost, state, obj->getBoatType(), previewBackground, previewTerrain, titleText, buildButtonTooltip, cancelButtonTooltip, [this, obj](){ cb->buildBoat(obj); });
 }
 
 void CPlayerInterface::newObject( const CGObjectInstance * obj )
@@ -1434,6 +1527,11 @@ void CPlayerInterface::newObject( const CGObjectInstance * obj )
 void CPlayerInterface::centerView (int3 pos, int focusTime)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
+
+	// while a replay follows another player, the camera stays with him
+	if(replayFollowedPlayer())
+		return;
+
 	waitWhileDialog();
 	ENGINE->cursor().hide();
 	adventureInt->centerOnTile(pos);
@@ -1480,7 +1578,7 @@ void CPlayerInterface::objectRemoved(const CGObjectInstance * obj, const PlayerC
 void CPlayerInterface::objectRemovedAfter()
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
-	adventureInt->onMapTilesChanged(boost::none);
+	adventureInt->onMapTilesChanged(std::nullopt);
 
 	// visiting or garrisoned hero removed - update window
 	if (castleInt)
@@ -1499,12 +1597,13 @@ void CPlayerInterface::playerBlocked(int reason, bool start)
 			//one of our players who isn't last in order got attacked not by our another player (happens for example in hotseat mode)
 			GAME->setInterfaceInstance(this);
 			adventureInt->onCurrentPlayerChanged(playerID);
-			std::string msg = LIBRARY->generaltexth->translate("vcmi.adventureMap.playerAttacked");
-			boost::replace_first(msg, "%s", cb->getStartInfo()->playerInfos.find(playerID)->second.name);
+			MetaString msg;
+			msg.appendTextID("vcmi.adventureMap.playerAttacked");
+			msg.replaceRawString(cb->getStartInfo()->playerInfos.find(playerID)->second.name);
 			std::vector<std::shared_ptr<CComponent>> cmp;
 			cmp.push_back(std::make_shared<CComponent>(ComponentType::FLAG, playerID));
 			makingTurn = true; //workaround for stiff showInfoDialog implementation
-			showInfoDialog(msg, cmp);
+			showInfoDialog(msg.toString(&GAME->translator()), cmp);
 			waitWhileDialog();
 			makingTurn = false;
 		}
@@ -1513,13 +1612,7 @@ void CPlayerInterface::playerBlocked(int reason, bool start)
 
 void CPlayerInterface::update()
 {
-	//if there are any waiting dialogs, show them
-	if (makingTurn && !dialogs.empty() && !showingDialog->isBusy())
-	{
-		showingDialog->setBusy();
-		ENGINE->windows().pushWindow(dialogs.front());
-		dialogs.pop_front();
-	}
+	tryShowNextPendingDialog();
 }
 
 void CPlayerInterface::endNetwork()
@@ -1543,12 +1636,12 @@ int CPlayerInterface::getLastIndex( std::string namePrefix)
 	{
 		if (is_regular_file(dir->status()))
 		{
-			std::string name = dir->path().filename().string();
+			std::string name = TextOperations::filesystemPathToUtf8(dir->path().filename());
 			if (starts_with(name, namePrefix) && ends_with(name, ".vcgm1"))
 			{
 				char nr = name[namePrefix.size()];
 				if (std::isdigit(nr))
-					dates[last_write_time(dir->path())] = boost::lexical_cast<int>(nr);
+					dates[last_write_time(dir->path())] = nr - '0';
 			}
 		}
 	}
@@ -1564,6 +1657,11 @@ void CPlayerInterface::gameOver(PlayerColor player, const EVictoryLossCheckResul
 
 	if (player == playerID)
 	{
+		// e.g. an ally's victory ends the game while our level-up is open, and the server will never resolve it
+		vstd::erase_if(dialogs, [](const PendingDialog & dialog){ return dialog.isLevelUpDialog(); });
+		levelUpChainPendingContinuation = false;
+		closeActiveLevelUpDialog();
+
 		if (victoryLossCheckResult.loss())
 			showInfoDialog(LIBRARY->generaltexth->allTexts[95]);
 
@@ -1658,11 +1756,11 @@ void CPlayerInterface::battleNewRoundFirst(const BattleID & battleID)
 	battleInt->newRoundFirst();
 }
 
-void CPlayerInterface::showMarketWindow(const IMarket * market, const CGHeroInstance * visitor, QueryID queryID)
+void CPlayerInterface::showMarketWindow(const IMarket * market, const CGHeroInstance * visitor, QuestionID questionID)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
-	auto onWindowClosed = [this, queryID](){
-		cb->selectionMade(0, queryID);
+	auto onWindowClosed = [this, questionID](){
+		cb->selectionMade(0, questionID);
 	};
 
 	if(market->allowsTrade(EMarketMode::ARTIFACT_EXP) && visitor->getAlignment() != EAlignment::EVIL)
@@ -1684,11 +1782,11 @@ void CPlayerInterface::showMarketWindow(const IMarket * market, const CGHeroInst
 		onWindowClosed();
 }
 
-void CPlayerInterface::showUniversityWindow(const IMarket *market, const CGHeroInstance *visitor, QueryID queryID)
+void CPlayerInterface::showUniversityWindow(const IMarket *market, const CGHeroInstance *visitor, QuestionID questionID)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
-	auto onWindowClosed = [this, queryID](){
-		cb->selectionMade(0, queryID);
+	auto onWindowClosed = [this, questionID](){
+		cb->selectionMade(0, questionID);
 	};
 	ENGINE->windows().createAndPushWindow<CUniversityWindow>(visitor, BuildingID::NONE, market, onWindowClosed);
 }
@@ -1706,12 +1804,12 @@ void CPlayerInterface::availableArtifactsChanged(const CGBlackMarket * bm)
 		cmw->updateArtifacts();
 }
 
-void CPlayerInterface::showTavernWindow(const CGObjectInstance * object, const CGHeroInstance * visitor, QueryID queryID)
+void CPlayerInterface::showTavernWindow(const CGObjectInstance * object, const CGHeroInstance * visitor, QuestionID questionID)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
-	auto onWindowClosed = [this, queryID](){
-		if (queryID != QueryID::NONE)
-			cb->selectionMade(0, queryID);
+	auto onWindowClosed = [this, questionID](){
+		if (questionID != QuestionID::NONE)
+			cb->selectionMade(0, questionID);
 	};
 	ENGINE->windows().createAndPushWindow<CTavernWindow>(object, onWindowClosed);
 }
@@ -1722,10 +1820,56 @@ void CPlayerInterface::showThievesGuildWindow (const CGObjectInstance * obj)
 	ENGINE->windows().createAndPushWindow<CThievesGuildWindow>(obj);
 }
 
+void CPlayerInterface::showJournal()
+{
+	if(hasDisplayableQuests())
+		showQuestLog();
+	else
+		showScenarioEventLog();
+}
+
 void CPlayerInterface::showQuestLog()
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;
-	ENGINE->windows().createAndPushWindow<CQuestLog>(GAME->interface()->cb->getMyQuests());
+	auto quests = cb->getMyQuests();
+	vstd::erase_if(quests, [this](const QuestInfo & quest)
+	{
+		return !quest.isDisplayable(cb.get());
+	});
+	ENGINE->windows().createAndPushWindow<CQuestLog>(quests);
+}
+
+void CPlayerInterface::showScenarioEventLog()
+{
+	EVENT_HANDLER_CALLED_BY_CLIENT;
+	const auto entries = cb->getMyScenarioEventJournal();
+	ENGINE->windows().createAndPushWindow<CScenarioEventLog>(entries);
+}
+
+bool CPlayerInterface::hasDisplayableQuests() const
+{
+	const auto quests = cb->getMyQuests();
+	return std::any_of(quests.begin(), quests.end(), [this](const QuestInfo & quest)
+	{
+		return quest.isDisplayable(cb.get());
+	});
+}
+
+bool CPlayerInterface::hasScenarioEventJournalEntries() const
+{
+	return !cb->getMyScenarioEventJournal().empty();
+}
+
+bool CPlayerInterface::hasJournalEntries() const
+{
+	return hasDisplayableQuests() || hasScenarioEventJournalEntries();
+}
+
+void CPlayerInterface::scenarioEventJournalChanged()
+{
+	EVENT_HANDLER_CALLED_BY_CLIENT;
+	if(adventureInt)
+		adventureInt->updateActiveState();
 }
 
 void CPlayerInterface::showShipyardDialogOrProblemPopup(const IShipyard *obj)
@@ -1734,7 +1878,7 @@ void CPlayerInterface::showShipyardDialogOrProblemPopup(const IShipyard *obj)
 	{
 		MetaString txt;
 		obj->getProblemText(txt);
-		showInfoDialog(txt.toString());
+		showInfoDialog(txt.toString(&GAME->translator()));
 	}
 	else
 		showShipyardDialog(obj);
@@ -1742,6 +1886,10 @@ void CPlayerInterface::showShipyardDialogOrProblemPopup(const IShipyard *obj)
 
 void CPlayerInterface::askToAssembleArtifact(const ArtifactLocation &al)
 {
+	// the replayed session is torn down without waiting for the question thread
+	if(GAME->server().isReplayActive())
+		return;
+
 	artifactController->askToAssemble(al, true, true);
 }
 
@@ -1800,6 +1948,102 @@ void CPlayerInterface::waitForAllDialogs()
 	waitWhileDialog();
 }
 
+void CPlayerInterface::queueDialog(PendingDialog::Type blockingPolicy, std::function<void()> showCallback)
+{
+	PendingDialog dialog;
+	dialog.blockingPolicy = blockingPolicy;
+	dialog.showCallback = std::move(showCallback);
+	dialogs.push_back(std::move(dialog));
+
+	tryShowNextPendingDialog();
+}
+
+void CPlayerInterface::queueLevelUpDialog(QuestionID questionID, bool moreLevelsFollow, std::function<void()> showCallback)
+{
+	PendingDialog dialog;
+	dialog.questionID = questionID;
+	dialog.blockingPolicy = PendingDialog::Type::LevelUp;
+	dialog.moreLevelsFollow = moreLevelsFollow;
+	dialog.showCallback = std::move(showCallback);
+
+	// A level-up that continues a chain goes ahead of ordinary queued dialogs, so that the
+	// chain is not interrupted. The first one of a chain does not: the reward message that
+	// granted the experience is shown before it, as in the original game.
+	if(levelUpChainPendingContinuation || (!dialogs.empty() && dialogs.front().isLevelUpDialog()))
+		dialogs.insert(firstNonLevelUpDialog(), std::move(dialog));
+	else
+		dialogs.push_back(std::move(dialog));
+
+	tryShowNextPendingDialog();
+}
+
+std::list<CPlayerInterface::PendingDialog>::iterator CPlayerInterface::firstNonLevelUpDialog()
+{
+	return std::find_if(dialogs.begin(), dialogs.end(), [](const PendingDialog & dialog)
+	{
+		return !dialog.isLevelUpDialog();
+	});
+}
+
+void CPlayerInterface::tryShowNextPendingDialog()
+{
+	if(delayQueuedDialogsUntilInputSettles)
+		return;
+
+	if(dialogs.empty())
+	{
+		if(levelUpChainPendingContinuation)
+		{
+			levelUpChainPendingContinuation = false;
+			closeActiveLevelUpDialog();
+		}
+		return;
+	}
+
+	while(!dialogs.empty() && !showingDialog->isBusy())
+	{
+		auto & dialog = dialogs.front();
+		// Level-up dialogs currently mean hero/commander level-up prompts.
+		// Keep showing those even after makingTurn becomes false, but stop normal queued dialogs.
+		if(!makingTurn && !dialog.isLevelUpDialog())
+			return;
+
+		if(dialog.state != PendingDialog::State::Queued)
+			return;
+
+		if(dialog.isLevelUpDialog() && GAME->map().hasOngoingAnimations())
+			return;
+
+		if(!dialog.isLevelUpDialog())
+		{
+			levelUpChainPendingContinuation = false;
+			closeActiveLevelUpDialog();
+		}
+
+		dialog.showCallback();
+		if(dialog.isLevelUpDialog())
+		{
+			dialog.state = PendingDialog::State::AwaitingQuestionResolution;
+			return;
+		}
+
+		// dialog is destroyed together with its list node
+		const auto blockingPolicy = dialog.blockingPolicy;
+		dialogs.pop_front();
+
+		if(blockingPolicy != PendingDialog::Type::NonBlocking || showingDialog->isBusy())
+			return;
+	}
+}
+
+std::list<CPlayerInterface::PendingDialog>::iterator CPlayerInterface::findPendingDialog(QuestionID questionID)
+{
+	return std::find_if(dialogs.begin(), dialogs.end(), [questionID](const PendingDialog & dialog)
+	{
+		return dialog.questionID == questionID;
+	});
+}
+
 void CPlayerInterface::proposeLoadingGame()
 {
 	showYesNoDialog(
@@ -1815,56 +2059,33 @@ void CPlayerInterface::proposeLoadingGame()
 
 void CPlayerInterface::quickSaveGame()
 {
+	const std::string quickSavePath = getQuickSavePath();
+
 	// notify player about saving
 	MetaString txt;
 	txt.appendTextID("vcmi.adventureMap.savingQuickSave");
-	txt.replaceRawString(QUICKSAVE_PATH);
-	GAME->server().getGameChat().sendMessageGameplay(txt.toString());
-	GAME->interface()->cb->save(QUICKSAVE_PATH, false);
-	hasQuickSave = true;
-	if(adventureInt)
-		adventureInt->updateActiveState();
-}
-
-bool CPlayerInterface::checkQuickLoadingGame(bool verbose)
-{
-	if(!CResourceHandler::get("local")->existsResource(ResourcePath(QUICKSAVE_PATH, EResType::SAVEGAME)))
-	{
-		if(verbose)
-			logGlobal->error("No quicksave file found at %s", QUICKSAVE_PATH);
-		else
-			logGlobal->trace("No quicksave file found at %s", QUICKSAVE_PATH);
-		hasQuickSave = false;
-		if(cb && adventureInt)
-			adventureInt->updateActiveState();
-		return false;
-	}
-	auto error = GAME->server().canQuickLoadGame(QUICKSAVE_PATH);
-	if(error)
-	{
-		if(verbose)
-			logGlobal->error("Cannot quick load game at %s: %s", QUICKSAVE_PATH, *error);
-		else
-			logGlobal->trace("Cannot quick load game at %s: %s", QUICKSAVE_PATH, *error);
-		hasQuickSave = false;
-		if(cb && adventureInt)
-			adventureInt->updateActiveState();
-		return false;
-	}
-	return true;
+	txt.replaceRawString(quickSavePath);
+	GAME->server().getGameChat().sendMessageGameplay(txt.toString(&GAME->translator()));
+	GAME->interface()->cb->save(quickSavePath, false);
+	GAME->server().onQuickSaveWritten();
 }
 
 void CPlayerInterface::proposeQuickLoadingGame()
 {
-	if(!checkQuickLoadingGame(true))
+	if(!GAME->server().hasQuickSave())
 		return;
 
-	auto onYes = [this]() -> void
+	auto onYes = []() -> void
 	{
-		GAME->server().quickLoadGame(QUICKSAVE_PATH);
+		GAME->server().quickLoadGame();
 	};
 
 	GAME->interface()->showYesNoDialog(LIBRARY->generaltexth->translate("vcmi.adventureMap.confirmQuickLoadGame"), onYes, nullptr);
+}
+
+std::string CPlayerInterface::getQuickSavePath() const
+{
+	return SavegamePath::getPath(*cb->getStartInfo(), *cb->getMapHeader(), "Quicksave");
 }
 
 bool CPlayerInterface::capturedAllEvents()
@@ -1876,11 +2097,28 @@ bool CPlayerInterface::capturedAllEvents()
 	}
 
 	bool needToLockAdventureMap = adventureInt && adventureInt->isActive() && GAME->map().hasOngoingAnimations();
-	bool quickCombatOngoing = isAutoFightOn && !battleInt;
+	bool quickCombatWithoutDialogs = isAutoFightOn && !battleInt && !showingDialog->isBusy();
+	bool waitingForQueuedDialogInputToSettle = false;
+	bool waitingForQueuedDialogResolution =
+		!showingDialog->isBusy() &&
+		!dialogs.empty() &&
+		dialogs.front().state == PendingDialog::State::AwaitingQuestionResolution;
 
-	if (ignoreEvents || needToLockAdventureMap || quickCombatOngoing )
+	if(delayQueuedDialogsUntilInputSettles)
 	{
-		ENGINE->input().ignoreEventsUntilInput();
+		waitingForQueuedDialogInputToSettle = ENGINE->input().ignoreEventsUntilInput();
+
+		if(!waitingForQueuedDialogInputToSettle)
+		{
+			delayQueuedDialogsUntilInputSettles = false;
+			tryShowNextPendingDialog();
+		}
+	}
+
+	if (ignoreEvents || needToLockAdventureMap || quickCombatWithoutDialogs || waitingForQueuedDialogResolution || waitingForQueuedDialogInputToSettle)
+	{
+		if(!delayQueuedDialogsUntilInputSettles)
+			ENGINE->input().ignoreEventsUntilInput();
 		return true;
 	}
 
@@ -1889,10 +2127,11 @@ bool CPlayerInterface::capturedAllEvents()
 
 void CPlayerInterface::prepareAutoFightingAI(const BattleID &bid, const CCreatureSet *army1, const CCreatureSet *army2, int3 tile, const CGHeroInstance *hero1, const CGHeroInstance *hero2, BattleSide side)
 {
-	autofightingAI = CDynLibHandler::getNewBattleAI(settings["ai"]["combatAlliedAI"].String());
+	autofightingAI = AIFactory::createBattleAI(settings["ai"]["combatAlliedAI"].String());
 
 	AutocombatPreferences autocombatPreferences = AutocombatPreferences();
 	autocombatPreferences.enableSpellsUsage = settings["battle"]["enableAutocombatSpells"].Bool();
+	autocombatPreferences.enableTacticsUsage = settings["battle"]["enableAutocombatTactics"].Bool();
 
 	autofightingAI->initBattleInterface(env, cb, autocombatPreferences);
 	autofightingAI->battleStart(bid, army1, army2, tile, hero1, hero2, side, false);
@@ -1913,6 +2152,10 @@ void CPlayerInterface::setColorScheme(ColorScheme scheme)
 
 std::optional<BattleAction> CPlayerInterface::makeSurrenderRetreatDecision(const BattleID & battleID, const BattleStateInfoForRetreat & battleState)
 {
+	// player who watches the battle can retreat on their own, but quick combat has nobody to stop it
+	if(!battleInt && battleState.canFlee && battleState.isStalemate())
+		return BattleAction::makeRetreat(battleState.ourSide);
+
 	return std::nullopt;
 }
 

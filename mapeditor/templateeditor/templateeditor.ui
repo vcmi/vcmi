@@ -39,6 +39,8 @@
       <addaction name="actionOpen"/>
       <addaction name="actionSave"/>
       <addaction name="actionSave_as"/>
+      <addaction name="separator"/>
+      <addaction name="actionExit"/>
      </widget>
      <widget class="QMenu" name="menuEdit">
       <property name="title">
@@ -527,6 +529,13 @@
              <widget class="QPushButton" name="pushButtonEntitiesBannedHeroes">
               <property name="text">
                <string>Banned Heroes</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="pushButtonEntitiesCustomObjects">
+              <property name="text">
+               <string>Custom objects</string>
               </property>
              </widget>
             </item>
@@ -1427,6 +1436,14 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+Shift+=</string>
+   </property>
+  </action>
+  <action name="actionExit">
+   <property name="text">
+    <string>Exit</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Q</string>
    </property>
   </action>
  </widget>

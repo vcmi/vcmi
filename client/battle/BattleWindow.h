@@ -9,15 +9,14 @@
  */
 #pragma once
 
+#include "BattleActionEntry.h"
+
 #include "../gui/CIntObject.h"
 #include "../gui/InterfaceObjectConfigurable.h"
 #include "../../lib/battle/CBattleInfoCallback.h"
-#include "../../lib/battle/PossiblePlayerBattleAction.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
 class CStack;
-
-VCMI_LIB_NAMESPACE_END
+class CGTownInstance;
 
 class CButton;
 class BattleInterface;
@@ -52,6 +51,9 @@ class BattleWindow : public InterfaceObjectConfigurable
 	void bOptionsf();
 	void bSurrenderf();
 	void bFleef();
+
+	/// true if the player's hero in this battle is essential to the scenario, so losing it (retreat/surrender) ends the game
+	bool ownHeroLossEndsScenario() const;
 	void bAutofightf();
 	void bSpellf();
 	void bWaitf();
@@ -65,13 +67,22 @@ class BattleWindow : public InterfaceObjectConfigurable
 
 	/// functions for handling actions after they were confirmed by popup window
 	void reallyFlee();
-	void reallySurrender();
+	void reallySurrender(bool allowMarketplaceOffer = true, bool marketplaceSaleFailed = false);
+	void offerMarketplaceForSurrender();
+	bool canOfferMarketplaceForSurrender() const;
+	const CGTownInstance * findTownWithMarketplace() const;
 	
 	void useSpellIfPossible(int slot);
 
 	/// flip battle queue visibility to opposite
 	void toggleQueueVisibility();
 	void createQueue();
+
+	/// flip a boolean battle display setting (hex grid / mouse shadow / movement shadow)
+	void toggleBattleSetting(const std::string & name);
+
+	/// flip visibility of the hovered-stack info panel
+	void toggleStackInfoWindowsVisibility();
 
 	void toggleStickyHeroWindowsVisibility();
 	void toggleStickyQuickSpellVisibility();
@@ -89,6 +100,9 @@ class BattleWindow : public InterfaceObjectConfigurable
 
 public:
 	BattleWindow(BattleInterface & owner );
+
+	/// Battlefield area available for prompts, excluding visible queue and side panels.
+	Rect controllerPromptArea(Rect field) const;
 
 	/// Closes window once battle finished
 	void close();
@@ -142,7 +156,7 @@ public:
 	void tacticPhaseEnded();
 
 	/// Set possible alternative options to fill unit actions panel
-	void setPossibleActions(const std::vector<PossiblePlayerBattleAction> & allActions);
+	void setPossibleActions(const BattleActionEntries & allActions);
 
 	/// ends battle with autocombat
 	void endWithAutocombat();

@@ -14,7 +14,7 @@
 #include "../AIUtility.h"
 #include "../Markers/UnlockCluster.h"
 #include "../Goals/Composition.h"
-#include "../Behaviors/CaptureObjectsBehavior.h"
+#include "CaptureObjectsBehavior.h"
 
 namespace NK2AI
 {
@@ -51,7 +51,7 @@ Goals::TGoalVec ClusterBehavior::decomposeCluster(const Nullkiller * aiNk, const
 #if NK2AI_TRACE_LEVEL >= 2
 	logAi->trace(
 		"Checking cluster %s %s, found %d paths",
-		cluster->blocker->getObjectName(),
+		cluster->blocker->getObjectNameTextID(),
 		cluster->blocker->visitablePos().toString(),
 		paths.size());
 #endif
@@ -78,7 +78,9 @@ Goals::TGoalVec ClusterBehavior::decomposeCluster(const Nullkiller * aiNk, const
 		for(auto node = path->nodes.rbegin(); node != path->nodes.rend(); ++node)
 		{
 			clonedPath.nodes.insert(clonedPath.nodes.begin(), *node);
-			if(node->coord == blockerPos || aiNk->cc->getGuardingCreaturePosition(node->coord) == blockerPos)
+			// the hero already stands on its first tile, so the unlock path has to go on to the blocker
+			const bool heroTile = node->targetHero && node->coord == node->targetHero->visitablePos();
+			if(!heroTile && (node->coord == blockerPos || aiNk->cc->getGuardingCreaturePosition(node->coord) == blockerPos))
 				break;
 		}
 

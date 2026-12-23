@@ -14,14 +14,10 @@
 #include "../../lib/Color.h"
 #include "BattleConstants.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CStack;
 class CCreature;
 class CSpell;
 class Point;
-
-VCMI_LIB_NAMESPACE_END
 
 class ColorFilter;
 class BattleHero;
@@ -29,6 +25,7 @@ class CAnimation;
 class BattleInterface;
 class CreatureAnimation;
 struct StackAttackedInfo;
+enum class EGateState : int8_t;
 
 /// Base class of battle animations
 class BattleAnimation
@@ -50,6 +47,8 @@ public:
 	bool isInitialized();
 	bool tryInitialize();
 	virtual void tick(uint32_t msPassed) {} //call every new frame
+	/// Called when the battle window loses or regains focus, e.g. while a popup is open
+	virtual void setPaused(bool paused) {}
 	virtual ~BattleAnimation();
 
 	BattleAnimation(BattleInterface & owner);
@@ -161,6 +160,7 @@ private:
 public:
 	bool init() override;
 	void tick(uint32_t msPassed) override;
+	void setPaused(bool paused) override;
 
 	MovementAnimation(BattleInterface & owner, const CStack *_stack, const BattleHexArray & _destTiles, int _distance);
 	~MovementAnimation();
@@ -277,6 +277,9 @@ private:
 public:
 	CatapultAnimation(BattleInterface & owner, const CStack * attacker, BattleHex dest, const CStack * defender, int _catapultDmg = 0);
 
+	/// invoked at the midpoint of the wall-hit explosion (used to swap the damaged wall sprite)
+	std::function<void()> onExplosion;
+
 	void createProjectile(const Point & from, const Point & dest) const override;
 	void tick(uint32_t msPassed) override;
 };
@@ -315,6 +318,7 @@ class EffectAnimation : public BattleAnimation
 	int effectFlags;
 	float transparencyFactor;
 	bool effectFinished;
+	bool midpointReached = false;
 	bool reversed;
 
 	std::shared_ptr<CAnimation>	animation;
@@ -339,18 +343,24 @@ public:
 	};
 
 	/// Create animation with screen-wide effect
-	EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, int effects = 0, float transparencyFactor = 1.f, bool reversed = false);
+	EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, int effects = 0, float transparency = 1.f, bool reversed = false);
 
 	/// Create animation positioned at point(s). Note that positions must be are absolute, including battleint position offset
 	EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, Point pos                   , int effects = 0, bool reversed = false);
 	EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, std::vector<Point> pos      , int effects = 0, bool reversed = false);
 
 	/// Create animation positioned at certain hex(es)
-	EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, BattleHex hex               , int effects = 0, float transparencyFactor = 1.0f, bool reversed = false);
-	EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, const BattleHexArray & hexes, int effects = 0, bool reversed = false);
+	EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, BattleHex hex               , int effects = 0, float transparency = 1.0f, bool reversed = false);
+	EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, const BattleHexArray & hexes, int effects = 0, float transparency = 1.0f, bool reversed = false);
 
 	EffectAnimation(BattleInterface & owner, const AnimationPath & animationName, Point pos, BattleHex hex,     int effects = 0, bool reversed = false);
 	 ~EffectAnimation();
+
+	/// invoked once when the animation reaches its last frame, before the effect is removed
+	std::function<void()> onFinished;
+
+	/// invoked once when the animation reaches its halfway frame
+	std::function<void()> onMidpoint;
 
 	bool init() override;
 	void tick(uint32_t msPassed) override;
@@ -363,14 +373,43 @@ class HeroCastAnimation : public BattleAnimation
 	const CSpell * spell;
 	BattleHex tile;
 	bool projectileEmitted;
+	bool hitEmitted = false;
 
 	void initializeProjectile();
 	void emitProjectile();
 	void emitAnimationEvent();
+	bool hasOngoingSpellEffectAnimation();
 
 public:
 	HeroCastAnimation(BattleInterface & owner, std::shared_ptr<BattleHero> hero, BattleHex dest, const CStack * defender, const CSpell * spell);
 
 	void tick(uint32_t msPassed) override;
 	bool init() override;
+};
+
+/// Drives the jagged ray chaining between chain-lightning targets; waits until the ray finishes flying
+class ChainLightningAnimation : public BattleAnimation
+{
+	const CStack * caster;
+	std::vector<Point> targetPoints;
+	const CSpell * spell;
+
+public:
+	ChainLightningAnimation(BattleInterface & owner, const CStack * caster, const std::vector<Point> & targetPoints, const CSpell * spell);
+
+	bool init() override;
+	void tick(uint32_t msPassed) override;
+};
+
+/// Shows the drawbridge's partially-open frame while it lowers or raises, then settles it to the final sprite
+class GateAnimation : public BattleAnimation
+{
+	EGateState targetState;
+	uint32_t elapsed = 0;
+
+public:
+	GateAnimation(BattleInterface & owner, EGateState targetState);
+
+	bool init() override;
+	void tick(uint32_t msPassed) override;
 };

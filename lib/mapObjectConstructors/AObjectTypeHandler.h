@@ -13,8 +13,6 @@
 #include "RandomMapInfo.h"
 #include "SObjectSounds.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 namespace vstd
 {
 class RNG;
@@ -25,6 +23,9 @@ class CGObjectInstance;
 class IObjectInfo;
 class IGameInfoCallback;
 class IGameRandomizer;
+class Quest;
+class LibraryLoadContext;
+class JsonNode;
 
 /// Class responsible for creation of objects of specific type & subtype
 class DLL_LINKAGE AObjectTypeHandler : public boost::noncopyable
@@ -41,6 +42,7 @@ class DLL_LINKAGE AObjectTypeHandler : public boost::noncopyable
 
 	std::optional<si32> aiValue;
 	std::vector<BattleField> battlefields;
+	TerrainId battleTerrain = TerrainId::NONE;
 
 	std::string modScope;
 	std::string typeName;
@@ -51,15 +53,16 @@ class DLL_LINKAGE AObjectTypeHandler : public boost::noncopyable
 
 	bool blockVisit;
 	bool removable;
+	bool visitableFromTop = false;
 
 protected:
 	void preInitObject(CGObjectInstance * obj) const;
 	virtual bool objectFilter(const CGObjectInstance * obj, std::shared_ptr<const ObjectTemplate> tmpl) const;
 
 	/// initialization for classes that inherit this one
-	virtual void initTypeData(const JsonNode & input);
+	virtual void initTypeData(LibraryLoadContext & context, const JsonNode & input);
 
-	virtual void onTemplateAdded(const std::shared_ptr<const ObjectTemplate>) {}
+	virtual void onTemplateAdded(LibraryLoadContext & context, const std::shared_ptr<const ObjectTemplate>) {}
 public:
 
 	AObjectTypeHandler();
@@ -72,7 +75,7 @@ public:
 	std::string getSubTypeName() const;
 
 	/// loads generic data from Json structure and passes it towards type-specific constructors
-	void init(const JsonNode & input);
+	void init(LibraryLoadContext & context, const JsonNode & input);
 
 	/// returns full form of identifier of this object in form of modName:objectName
 	std::string getJsonKey() const;
@@ -82,8 +85,8 @@ public:
 	/// Returns object-specific name, if set
 	SObjectSounds getSounds() const;
 
-	void addTemplate(const std::shared_ptr<const ObjectTemplate> & templ);
-	void addTemplate(JsonNode config);
+	void addTemplate(LibraryLoadContext & context, const std::shared_ptr<const ObjectTemplate> & templ);
+	void addTemplate(LibraryLoadContext & context, JsonNode config);
 	void clearTemplates();
 
 	/// returns all templates matching parameters
@@ -97,7 +100,13 @@ public:
 
 	std::vector<BattleField> getBattlefields() const;
 
-	const RandomMapInfo & getRMGInfo();
+	/// terrain the battle at this object takes place on, or NONE to use the map tile's terrain
+	TerrainId getBattleTerrain() const;
+
+	const RandomMapInfo & getRMGInfo() const;
+
+	/// returns true if hero can visit objects of this type from tiles above visitable tile
+	bool isVisitableFromTop() const;
 
 	std::optional<si32> getAiValue() const;
 
@@ -113,9 +122,9 @@ public:
 	/// returns object's name in form of human-readable text
 	std::string getNameTranslated() const;
 
-	virtual bool isStaticObject();
+	virtual bool isStaticObject() const;
 
-	virtual void afterLoadFinalization();
+	virtual void afterLoadFinalization(LibraryLoadContext & context);
 
 	/// Creates object and set up core properties (like ID/subID). Object is NOT initialized
 	/// to allow creating objects before game start (e.g. map loading)
@@ -126,7 +135,9 @@ public:
 	virtual void configureObject(CGObjectInstance * object, IGameRandomizer & gameRandomizer) const = 0;
 
 	/// Returns object configuration, if available. Otherwise returns NULL
-	virtual std::unique_ptr<IObjectInfo> getObjectInfo(std::shared_ptr<const ObjectTemplate> tmpl) const;
-};
+	virtual std::unique_ptr<IObjectInfo> getObjectInfo() const;
 
-VCMI_LIB_NAMESPACE_END
+	/// Shared quest defined by this object type (keymaster border guards/gates), used to
+	/// resolve a type-quest log entry through the handler. Null for every other type.
+	virtual const Quest * getTypeQuest() const { return nullptr; }
+};

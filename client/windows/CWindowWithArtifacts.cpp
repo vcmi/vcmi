@@ -19,9 +19,9 @@
 #include "../gui/CursorHandler.h"
 #include "../gui/WindowHandler.h"
 
-#include "../render/IRenderHandler.h"
-#include "../render/CAnimation.h"
-#include "../render/IImage.h"
+#include "render/IRenderHandler.h"
+#include "render/CAnimation.h"
+#include "render/IImage.h"
 
 #include "../widgets/CComponent.h"
 
@@ -263,7 +263,10 @@ void CWindowWithArtifacts::putPickedArtifact(const CGHeroInstance & curHero, con
 		if(pickedArt->getType()->isBig())
 		{
 			// War machines cannot go to backpack
-			GAME->interface()->showInfoDialog(boost::str(boost::format(LIBRARY->generaltexth->allTexts[153]) % pickedArt->getType()->getNameTranslated()));
+			MetaString message;
+			message.appendTextID("core.genrltxt.153");
+			message.replaceName(pickedArt->getTypeId());
+			GAME->interface()->showInfoDialog(message.toString(&GAME->translator()));
 		}
 		else
 		{
@@ -277,6 +280,11 @@ void CWindowWithArtifacts::putPickedArtifact(const CGHeroInstance & curHero, con
 	else if(pickedArt->canBePutAt(&curHero, dstLoc.slot, true) && (!curHero.getArt(targetSlot) || curHero.tempOwner == GAME->interface()->playerID))
 	{
 		GAME->interface()->cb->swapArtifacts(srcLoc, dstLoc);
+	}
+	else if(pickedArt->getTypeId() == ArtifactID::ARMAGEDDONS_BLADE && !curHero.canEquipArmageddonsBlade()
+		&& vstd::contains(pickedArt->getType()->getPossibleSlots().at(ArtBearer::HERO), dstLoc.slot))
+	{
+		GAME->interface()->showInfoDialog(LIBRARY->generaltexth->translate("core.genrltxt.761"));
 	}
 }
 

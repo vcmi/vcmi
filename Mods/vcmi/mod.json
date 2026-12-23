@@ -9,6 +9,7 @@
 	"factions" : [ "config/towerFactions" ],
 	"creatures" : [ "config/towerCreature" ],
 	"spells" : [ "config/spells" ],
+	"battleActions" : [ "config/battleActions" ],
 
 	"belarusian" : {
 		"skipValidation" : true,
@@ -38,10 +39,24 @@
 		]
 	},
 
+	"tchinese" : {
+		"skipValidation" : true,
+		"translations" : [
+			"config/translations/tchinese.json"
+		]
+	},
+
 	"dutch" : {
 		"skipValidation" : true,
 		"translations" : [
 			"config/translations/dutch.json"
+		]
+	},
+
+	"faroese" : {
+		"skipValidation" : true,
+		"translations" : [
+			"config/translations/faroese.json"
 		]
 	},
 
@@ -112,6 +127,13 @@
 		"skipValidation" : true,
 		"translations" : [
 			"config/translations/latvian.json"
+		]
+	},
+
+	"lithuanian" : {
+		"skipValidation" : true,
+		"translations" : [
+			"config/translations/lithuanian.json"
 		]
 	},
 

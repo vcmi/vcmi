@@ -13,14 +13,13 @@
 
 #include "../CPlayerState.h"
 #include "../CSkillHandler.h"
+#include "../StartInfo.h"
 #include "../callback/IGameInfoCallback.h"
 #include "../constants/StringConstants.h"
 #include "../entities/artifact/ArtifactUtils.h"
 #include "../mapObjects/CGHeroInstance.h"
 #include "../networkPacks/Component.h"
 #include "../serializer/JsonSerializeFormat.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 Rewardable::Limiter::Limiter()
 	: dayOfWeek(0)
@@ -48,8 +47,8 @@ bool operator==(const Rewardable::Limiter & l, const Rewardable::Limiter & r)
 	&& l.heroLevel == r.heroLevel
 	&& l.manaPoints == r.manaPoints
 	&& l.manaPercentage == r.manaPercentage
-	&& l.movePoints == r.manaPoints
-	&& l.movePercentage == r.manaPercentage
+	&& l.movePoints == r.movePoints
+	&& l.movePercentage == r.movePercentage
 	&& l.canLearnSkills == r.canLearnSkills
 	&& l.commanderAlive == r.commanderAlive
 	&& l.hasExtraCreatures == r.hasExtraCreatures
@@ -65,6 +64,9 @@ bool operator==(const Rewardable::Limiter & l, const Rewardable::Limiter & r)
 	&& l.heroes == r.heroes
 	&& l.heroClasses == r.heroClasses
 	&& l.players == r.players
+	&& l.requiredKeys == r.requiredKeys
+	&& l.allowedDifficulties == r.allowedDifficulties
+	&& l.destroyedObjects == r.destroyedObjects
 	&& l.noneOf == r.noneOf
 	&& l.allOf == r.allOf
 	&& l.anyOf == r.anyOf;
@@ -79,13 +81,13 @@ bool Rewardable::Limiter::heroAllowed(const CGHeroInstance * hero) const
 {
 	if(dayOfWeek != 0)
 	{
-		if (hero->cb->getDate(Date::DAY_OF_WEEK) != dayOfWeek)
+		if (hero->cb->getCalendar().getDayOfWeek() != dayOfWeek)
 			return false;
 	}
 
 	if(daysPassed != 0)
 	{
-		if (hero->cb->getDate(Date::DAY) < daysPassed)
+		if (hero->cb->getCalendar().getCurrentDay() < daysPassed)
 			return false;
 	}
 
@@ -129,10 +131,11 @@ bool Rewardable::Limiter::heroAllowed(const CGHeroInstance * hero) const
 	if (canLearnSkills && !hero->canLearnSkill())
 		return false;
 
-	if (hero->manaLimit() != 0 && manaPercentage > 100 * hero->mana / hero->manaLimit())
+	// percentage checks first - limits are bonus lookups, and AI pathfinding asks limiters for every path node
+	if (manaPercentage > 0 && hero->manaLimit() != 0 && manaPercentage > 100 * hero->mana / hero->manaLimit())
 		return false;
 
-	if (hero->movementPointsLimit() != 0 && movePercentage > 100 * hero->movementPointsRemaining()/ hero->movementPointsLimit())
+	if (movePercentage > 0 && hero->movementPointsLimit() != 0 && movePercentage > 100 * hero->movementPointsRemaining()/ hero->movementPointsLimit())
 		return false;
 
 	for(size_t i=0; i<primary.size(); i++)
@@ -182,8 +185,20 @@ bool Rewardable::Limiter::heroAllowed(const CGHeroInstance * hero) const
 			// check required amount of artifacts
 			size_t artCnt = 0;
 			for(const auto & [slot, slotInfo] : hero->artifactsWorn)
+			{
+				// ignore locked slots, locate pieces when iterating over parts
+				if(slotInfo.locked)
+					continue;
+
 				if(slotInfo.getArt()->getTypeId() == elem.first)
 					artCnt++;
+				else if(slotInfo.getArt()->isCombined())
+				{
+					for(const auto & partInfo : slotInfo.getArt()->getPartsInfo())
+						if(partInfo.getArtifact()->getTypeId() == elem.first)
+							artCnt++;
+				}
+			}
 
 			for(auto & slotInfo : hero->artifactsInBackpack)
 				if(slotInfo.getArt()->getTypeId() == elem.first)
@@ -215,8 +230,22 @@ bool Rewardable::Limiter::heroAllowed(const CGHeroInstance * hero) const
 	
 	if(!heroClasses.empty() && !vstd::contains(heroClasses, hero->getHeroClassID()))
 		return false;
-		
-	
+
+	for(const auto & keySubID : requiredKeys)
+	{
+		if(!hero->cb->getPlayerState(hero->getOwner())->wasKeymasterVisited(keySubID))
+			return false;
+	}
+
+	if(!allowedDifficulties.contains(hero->cb->getStartInfo()->getDifficulty()))
+		return false;
+
+	for(const auto & destroyed : destroyedObjects)
+	{
+		if(!hero->cb->getPlayerState(hero->getOwner())->destroyedObjects.count(destroyed))
+			return false;
+	}
+
 	for(const auto & sublimiter : noneOf)
 	{
 		if (sublimiter->heroAllowed(hero))
@@ -279,11 +308,8 @@ void Rewardable::Limiter::loadComponents(std::vector<Component> & comps,
 	for(const auto & entry : heroes)
 		comps.emplace_back(ComponentType::HERO_PORTRAIT, entry);
 	
-	for (size_t i=0; i<resources.size(); i++)
-	{
-		if (resources[i] !=0)
-			comps.emplace_back(ComponentType::RESOURCE, GameResID(i), resources[i]);
-	}
+	for(const auto & [resource, amount] : resources.nonZeroEntries())
+		comps.emplace_back(ComponentType::RESOURCE, resource, amount);
 }
 
 void Rewardable::Limiter::serializeJson(JsonSerializeFormat & handler)
@@ -304,6 +330,8 @@ void Rewardable::Limiter::serializeJson(JsonSerializeFormat & handler)
 	handler.serializeIdArray("spells", spells);
 	handler.enterArray("creatures").serializeStruct(creatures);
 	handler.enterArray("primary").serializeArray(primary);
+	if(!handler.saving)
+		primary.resize(GameConstants::PRIMARY_SKILLS, 0);
 	{
 		auto a = handler.enterArray("secondary");
 		std::vector<std::pair<SecondarySkill, si32>> fieldValue(secondary.begin(), secondary.end());
@@ -315,6 +343,7 @@ void Rewardable::Limiter::serializeJson(JsonSerializeFormat & handler)
 		a.syncSize(fieldValue);
 		secondary = std::map<SecondarySkill, si32>(fieldValue.begin(), fieldValue.end());
 	}
+	allowedDifficulties.serializeJson(handler, "allowedDifficulties");
 	//sublimiters
 	auto serializeSublimitersList = [&handler](const std::string & field, LimitersList & container)
 	{
@@ -332,5 +361,3 @@ void Rewardable::Limiter::serializeJson(JsonSerializeFormat & handler)
 	serializeSublimitersList("anyOf", anyOf);
 	serializeSublimitersList("noneOf", noneOf);
 }
-
-VCMI_LIB_NAMESPACE_END

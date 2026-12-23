@@ -14,15 +14,11 @@
 #include "../lib/CSoundBase.h"
 #include "../lib/texts/MetaString.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct MoveArtifactInfo;
 struct Component;
 class CArtifactSet;
 class CGHeroInstance;
 class CStackBasicDescriptor;
-
-VCMI_LIB_NAMESPACE_END
 
 namespace UIHelper
 {
@@ -30,6 +26,6 @@ namespace UIHelper
     std::vector<Component> getSpellsComponents(const std::set<SpellID> & spells);
     soundBase::soundID getNecromancyInfoWindowSound();
     std::string getNecromancyInfoWindowText(const CStackBasicDescriptor & stack);
-    std::string getArtifactsInfoWindowText();
+    std::string getArtifactsInfoWindowText(size_t artifactsCount);
     std::string getEagleEyeInfoWindowText(const CGHeroInstance & hero, const std::set<SpellID> & spells);
 }

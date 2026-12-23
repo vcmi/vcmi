@@ -14,16 +14,21 @@
 #include "CBattleInfoCallback.h"
 #include "../mapObjects/CGHeroInstance.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 BattleStateInfoForRetreat::BattleStateInfoForRetreat():
 	canFlee(false),
 	canSurrender(false),
 	isLastTurnBeforeDie(false),
 	ourHero(nullptr),
 	enemyHero(nullptr),
-	ourSide(BattleSide::NONE)
+	ourSide(BattleSide::NONE),
+	turnsSkippedByDefense(0),
+	turnsWithoutEnemyLosses(0)
 {
+}
+
+bool BattleStateInfoForRetreat::isStalemate() const
+{
+	return turnsSkippedByDefense > 30 || turnsWithoutEnemyLosses > 30;
 }
 
 uint64_t getFightingStrength(const battle::Units & stacks, const CGHeroInstance * hero = nullptr)
@@ -32,12 +37,13 @@ uint64_t getFightingStrength(const battle::Units & stacks, const CGHeroInstance 
 
 	for(const battle::Unit * stack : stacks)
 	{
-		result += stack->creatureId().toCreature()->getAIValue() * stack->getCount();
+		result += stack->estimateCombatValue();
 	}
 
+	// unit values already include attack and defense of their hero, so only its magic is left to account for
 	if(hero)
 	{
-		result = static_cast<uint64_t>(result * hero->getFightingStrength());
+		result = static_cast<uint64_t>(result * hero->getMagicStrength());
 	}
 
 	return result;
@@ -52,5 +58,3 @@ uint64_t BattleStateInfoForRetreat::getEnemyStrength() const
 {
 	return getFightingStrength(enemyStacks, enemyHero);
 }
-
-VCMI_LIB_NAMESPACE_END

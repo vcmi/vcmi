@@ -19,39 +19,10 @@
 #include "../TerrainHandler.h"
 
 #include "../mapObjectConstructors/CRewardableConstructor.h"
-#include "../modding/IdentifierStorage.h"
+#include "../modding/IdentifierResolver.h"
 
-#include <boost/lexical_cast.hpp>
-
-VCMI_LIB_NAMESPACE_BEGIN
-
-static bool isOnVisitableFromTopList(Obj identifier, int type)
-{
-	if(type == 2 || type == 3 || type == 4 || type == 5) //creature, hero, artifact, resource
-		return true;
-
-	static const Obj visitableFromTop[] =
-		{Obj::FLOTSAM,
-		Obj::SEA_CHEST,
-		Obj::SHIPWRECK_SURVIVOR,
-		Obj::BUOY,
-		Obj::OCEAN_BOTTLE,
-		Obj::BOAT,
-		Obj::WHIRLPOOL,
-		Obj::GARRISON,
-		Obj::GARRISON2,
-		Obj::SCHOLAR,
-		Obj::CAMPFIRE,
-		Obj::BORDERGUARD,
-		Obj::BORDER_GATE,
-		Obj::QUEST_GUARD,
-		Obj::CORPSE
-	};
-	return vstd::find_pos(visitableFromTop, identifier) != -1;
-}
 
 ObjectTemplate::ObjectTemplate():
-	visitDir(8|16|32|64|128), // all but top
 	id(Obj::NO_OBJ),
 	subid(0),
 	printPriority(0),
@@ -67,15 +38,14 @@ void ObjectTemplate::afterLoadFixup()
 	{
 		setSize(1,1);
 		usedTiles[0][0] = VISITABLE | VISIBLE;
-		visitDir = 0xFF;
 	}
 }
 
-void ObjectTemplate::readTxt(CLegacyConfigParser & parser)
+void ObjectTemplate::readTxt(CLegacyConfigParser & parser, const ISimpleResourceLoader & filesystem)
 {
 	std::string data = parser.readString();
 	std::vector<std::string> strings;
-	boost::split(strings, data, boost::is_any_of(" "));
+	boost::split(strings, boost::trim_copy(data), boost::is_space(), boost::token_compress_on); // game reads this line as whitespace-separated tokens
 	assert(strings.size() == 9);
 
 	animationFile = AnimationPath::builtin(strings[0]);
@@ -117,27 +87,21 @@ void ObjectTemplate::readTxt(CLegacyConfigParser & parser)
 	//assuming that object can be placed on other land terrains
 	anyLandTerrain = allowedTerrains.size() >= 8 && !allowedTerrains.count(ETerrainId::WATER);
 
-	id    = Obj(boost::lexical_cast<int>(strings[5]));
-	subid = boost::lexical_cast<int>(strings[6]);
-	int type  = boost::lexical_cast<int>(strings[7]);
-	printPriority = boost::lexical_cast<int>(strings[8]) * 100; // to have some space in future
+	id    = Obj(std::stoi(strings[5]));
+	subid = std::stoi(strings[6]);
+	printPriority = std::stoi(strings[8]) * 100; // to have some space in future
 
-	if (isOnVisitableFromTopList(id, type))
-		visitDir = 0xff;
-	else
-		visitDir = (8|16|32|64|128);
-
-	readMsk();
+	readMsk(filesystem);
 	recalculate();
 }
 
-void ObjectTemplate::readMsk()
+void ObjectTemplate::readMsk(const ISimpleResourceLoader & filesystem)
 {
 	ResourcePath resID("Sprites/" + animationFile.getName(), EResType::MASK);
 
-	if (CResourceHandler::get()->existsResource(resID))
+	if (filesystem.existsResource(resID))
 	{
-		auto msk = CResourceHandler::get()->load(resID)->readAll();
+		auto msk = filesystem.load(resID)->readAll();
 		setSize(msk.first.get()[0], msk.first.get()[1]);
 	}
 	else //maximum possible size of H3 object //TODO: remove hardcode and move this data into modding system
@@ -185,40 +149,20 @@ void ObjectTemplate::readMap(CBinaryReader & reader)
 
 	id = Obj(reader.readUInt32());
 	subid = reader.readUInt32();
-	int type = reader.readUInt8();
+	reader.readUInt8(); // object group
 	printPriority = reader.readUInt8() * 100; // to have some space in future
 
-	if (isOnVisitableFromTopList(id, type))
-		visitDir = 0xff;
-	else
-		visitDir = (8|16|32|64|128);
-
 	reader.skip(16);
-	readMsk();
+	readMsk(*CResourceHandler::get());
 
 	afterLoadFixup();
 	recalculate();
 }
 
-void ObjectTemplate::readJson(const JsonNode &node, const bool withTerrain)
+void ObjectTemplate::readJson(const JsonNode &node, IIdentifierResolver & resolver, const bool withTerrain)
 {
 	animationFile = AnimationPath::fromJson(node["animation"]);
 	editorAnimationFile = AnimationPath::fromJson(node["editorAnimation"]);
-
-	const JsonVector & visitDirs = node["visitableFrom"].Vector();
-	if (!visitDirs.empty())
-	{
-		if (visitDirs[0].String()[0] == '+') visitDir |= 1;
-		if (visitDirs[0].String()[1] == '+') visitDir |= 2;
-		if (visitDirs[0].String()[2] == '+') visitDir |= 4;
-		if (visitDirs[1].String()[2] == '+') visitDir |= 8;
-		if (visitDirs[2].String()[2] == '+') visitDir |= 16;
-		if (visitDirs[2].String()[1] == '+') visitDir |= 32;
-		if (visitDirs[2].String()[0] == '+') visitDir |= 64;
-		if (visitDirs[1].String()[0] == '+') visitDir |= 128;
-	}
-	else
-		visitDir = 0x00;
 
 	anyLandTerrain = true;
 	if(withTerrain)
@@ -229,7 +173,7 @@ void ObjectTemplate::readJson(const JsonNode &node, const bool withTerrain)
 
 			for(const auto & entry : node["allowedTerrains"].Vector())
 			{
-				LIBRARY->identifiers()->requestIdentifierIfFound("terrain", entry, [this](int32_t identifier){
+				resolver.requestIdentifierIfFound("terrain", entry, [this](int32_t identifier){
 					allowedTerrains.insert(TerrainId(identifier));
 				});
 			}
@@ -280,26 +224,6 @@ void ObjectTemplate::writeJson(JsonNode & node, const bool withTerrain) const
 	node["animation"].String() = animationFile.getOriginalName();
 	node["editorAnimation"].String() = editorAnimationFile.getOriginalName();
 
-	if(visitDir != 0x0 && isVisitable())
-	{
-		JsonVector & visitDirs = node["visitableFrom"].Vector();
-		visitDirs.resize(3);
-
-		visitDirs[0].String().resize(3);
-		visitDirs[1].String().resize(3);
-		visitDirs[2].String().resize(3);
-
-		visitDirs[0].String()[0] = (visitDir & 1)   ? '+' : '-';
-		visitDirs[0].String()[1] = (visitDir & 2)   ? '+' : '-';
-		visitDirs[0].String()[2] = (visitDir & 4)   ? '+' : '-';
-		visitDirs[1].String()[2] = (visitDir & 8)   ? '+' : '-';
-		visitDirs[2].String()[2] = (visitDir & 16)  ? '+' : '-';
-		visitDirs[2].String()[1] = (visitDir & 32)  ? '+' : '-';
-		visitDirs[2].String()[0] = (visitDir & 64)  ? '+' : '-';
-		visitDirs[1].String()[0] = (visitDir & 128) ? '+' : '-';
-
-		visitDirs[1].String()[1] = '-';
-	}
 
 	if(withTerrain)
 	{
@@ -420,6 +344,49 @@ bool ObjectTemplate::isBlockedAt(si32 X, si32 Y) const
 	return isWithin(X, Y) && usedTiles[Y][X] & BLOCKED;
 }
 
+ui8 ObjectTemplate::getDrawLayerAt(si32 X, si32 Y) const
+{
+	if(X < 0 || Y < 0 || Y >= static_cast<si32>(drawLayers.size()) || X >= static_cast<si32>(drawLayers[Y].size()))
+		return 0;
+	return drawLayers[Y][X];
+}
+
+void ObjectTemplate::calculateDrawLayers()
+{
+	const int width = static_cast<int>(getWidth());
+	const int height = static_cast<int>(getHeight());
+
+	drawLayers.assign(height, std::vector<ui8>(width, 0));
+
+	// objects with print priority stay out of the layers - positive is drawn below everything else, negative above
+	if(printPriority != 0)
+	{
+		if(printPriority < 0)
+			drawLayers.assign(height, std::vector<ui8>(width, 255));
+		return;
+	}
+
+	// Layers of H3: a column is numbered bottom to top and restarts where blocked cell is above passable one,
+	// while passable cell that has blocked cell to its right takes over the layer of that cell
+	for(int x = 0; x < width; ++x)
+	{
+		ui8 layer = 1;
+		for(int y = 0; y < height; ++y)
+		{
+			if(y > 0 && isBlockedAt(x, y) && !isBlockedAt(x, y - 1))
+				layer = 1;
+
+			if(x > 0 && !isBlockedAt(x, y) && isBlockedAt(x - 1, y))
+				layer = drawLayers[y][x - 1];
+
+			drawLayers[y][x] = layer;
+
+			if(layer < 254)
+				++layer;
+		}
+	}
+}
+
 void ObjectTemplate::calculateBlockedOffsets()
 {
 	blockedOffsets.clear();
@@ -447,26 +414,6 @@ void ObjectTemplate::calculateBlockMapOffset()
 		}
 	}
 	blockMapOffset = int3(0, 0, 0);
-}
-
-bool ObjectTemplate::isVisitableFrom(si8 X, si8 Y) const
-{
-	// visitDir uses format
-	// 1 2 3
-	// 8   4
-	// 7 6 5
-	//TODO: static? cached?
-	int dirMap[3][3] =
-	{
-		{ visitDir &   1, visitDir &   2, visitDir &   4 },
-		{ visitDir & 128,        1      , visitDir &   8 },
-		{ visitDir &  64, visitDir &  32, visitDir &  16 }
-	};
-	// map input values to range 0..2
-	int dx = X < 0 ? 0 : X == 0 ? 1 : 2;
-	int dy = Y < 0 ? 0 : Y == 0 ? 1 : 2;
-
-	return dirMap[dy][dx] != 0;
 }
 
 void ObjectTemplate::calculateTopVisibleOffset()
@@ -551,9 +498,5 @@ void ObjectTemplate::recalculate()
 	calculateBlockMapOffset();
 	calculateVisitableOffset();
 	calculateTopVisibleOffset();
-
-	if (visitable && visitDir == 0)
-		logMod->warn("Template for %s is visitable but has no visitable directions!", animationFile.getOriginalName());
+	calculateDrawLayers();
 }
-
-VCMI_LIB_NAMESPACE_END

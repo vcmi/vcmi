@@ -11,10 +11,9 @@
 #pragma once
 
 #include "BattleUnitTurnReason.h"
+#include "UnitTurnStatus.h"
 #include "Unit.h"
 #include "../bonuses/BonusCache.h"
-
-VCMI_LIB_NAMESPACE_BEGIN
 
 class JsonSerializeFormat;
 class UnitChanges;
@@ -55,6 +54,9 @@ class DLL_LINKAGE CShots : public CAmmo
 public:
 	explicit CShots(const battle::Unit * Owner);
 
+	/// Copies state, but keeps bonus queries of this unit
+	CShots & operator=(const CShots & other);
+
 	bool isLimited() const override;
 	int32_t total() const override;
 
@@ -65,30 +67,37 @@ private:
 	BonusValueCache shooter;
 };
 
-class DLL_LINKAGE CCasts : public CAmmo
+class CCasts : public CAmmo
 {
 public:
 	explicit CCasts(const battle::Unit * Owner);
 };
 
-class DLL_LINKAGE CRetaliations : public CAmmo
+class CRetaliations : public CAmmo
 {
 public:
 	explicit CRetaliations(const battle::Unit * Owner);
 
+	/// Copies state, but keeps bonus queries of this unit
+	CRetaliations & operator=(const CRetaliations & other);
+
 	bool isLimited() const override;
 	int32_t total() const override;
 	void reset() override;
+
+	/// Whether retaliation is possible once the incoming attack removes UNTIL_BEING_ATTACKED bonuses
+	bool canUseAfterBeingAttacked() const;
 
 	void serializeJson(JsonSerializeFormat & handler) override;
 private:
 	mutable int32_t totalCache;
 
 	BonusValueCache noRetaliation;
+	BonusValueCache noRetaliationPersistent;
 	BonusValueCache unlimited;
 };
 
-class DLL_LINKAGE CHealth
+class DLL_LINKAGE CHealth final
 {
 public:
 	explicit CHealth(const battle::Unit * Owner);
@@ -112,7 +121,8 @@ public:
 	/// returns total initial health
 	int64_t total() const;
 
-	void takeResurrected();
+	/// Removes units resurrected only for this battle, optionally leaving one of them alive
+	void takeResurrected(bool keepLastUnit = false);
 
 	void serializeJson(JsonSerializeFormat & handler);
 private:
@@ -129,18 +139,12 @@ class DLL_LINKAGE CUnitState : public Unit
 {
 public:
 	bool cloned;
-	bool defending;
-	bool defendingAnim;
 	bool drainedMana;
 	bool fear;
 	bool hadMorale;
-	bool castSpellThisTurn;
 	bool ghost;
 	bool ghostPending;
-	bool movedThisRound;
 	bool summoned;
-	bool waiting;
-	bool waitedThisTurn; //"waited()" that stays true for full turn after wait - needed as UI button hackfix
 
 	CCasts casts;
 	CRetaliations counterAttacks;
@@ -184,11 +188,12 @@ public:
 
 	PlayerColor getCasterOwner() const override;
 	const CGHeroInstance * getHeroCaster() const override;
-	void getCasterName(MetaString & text) const override;
+	std::string getCasterNameTextID() const override;
 	void getCastDescription(const spells::Spell * spell, const battle::Units & attacked, MetaString & text) const override;
 	int32_t manaLimit() const override;
 
 	bool ableToRetaliate() const override;
+	bool ableToRetaliateAfterBeingAttacked() const override;
 	bool alive() const override;
 	bool isGhost() const override;
 	bool isFrozen() const override;
@@ -199,6 +204,7 @@ public:
 
 	bool isClone() const override;
 	bool hasClone() const override;
+	bool isTemporary() const override;
 
 	bool canCast() const override;
 	bool isCaster() const override;
@@ -208,9 +214,12 @@ public:
 
 	int32_t getKilled() const override;
 	int32_t getCount() const override;
+	int32_t getResurrected() const override;
 	int32_t getFirstHPleft() const override;
 	int64_t getAvailableHealth() const override;
 	int64_t getTotalHealth() const override;
+	uint64_t estimateCombatValue() const override;
+	uint64_t estimateCombatValue(const CombatValueContext & context) const override;
 	uint32_t getMaxHealth() const override;
 
 	BattleHex getPosition() const override;
@@ -228,6 +237,13 @@ public:
 	bool willMove(int turn = 0) const override;
 	bool waited(int turn = 0) const override;
 
+	UnitTurnStatus getTurnStatus() const;
+	void setTurnStatus(UnitTurnStatus status);
+	/// Waited at some point of the current round, unlike waited() also after acting since then
+	bool waitedThisRound() const;
+	bool castSpellThisTurn() const;
+	void setCastSpellThisTurn(bool value);
+
 	std::shared_ptr<Unit> acquire() const override;
 	std::shared_ptr<CUnitState> acquireState() const override;
 
@@ -241,7 +257,7 @@ public:
 	int getAttack(bool ranged) const override;
 	int getDefense(bool ranged) const override;
 
-	void save(JsonNode & data) override;
+	JsonNode save() override;
 	void load(const JsonNode & data) override;
 
 	void damage(int64_t & amount) override;
@@ -265,17 +281,22 @@ public:
 private:
 	const IUnitEnvironment * env;
 
+	UnitTurnStatus turnStatus = UnitTurnStatus::READY;
+	bool hasWaitedThisRound = false;
+	bool hasCastSpellThisTurn = false;
+
 	BonusCachePerTurn immobilizedPerTurn;
 	BonusCachePerTurn stackSpeedPerTurn;
 	UnitBonusValuesProxy bonusCache;
+	BonusDerivedValueCache combatValue;
 
 	void reset();
 };
 
-class DLL_LINKAGE CUnitStateDetached final : public CUnitState
+class CUnitStateDetached final : public CUnitState
 {
 public:
-	explicit CUnitStateDetached(const IUnitInfo * unit_, const IBonusBearer * bonus_);
+	explicit CUnitStateDetached(const IUnitInfo * unit_, const IBonusBearer * bonus_, bool snapshotBonuses = false);
 
 	CUnitStateDetached & operator= (const CUnitState & other);
 
@@ -298,8 +319,8 @@ public:
 private:
 	const IUnitInfo * unit;
 	const IBonusBearer * bonus;
+	TConstBonusListPtr bonusSnapshot;
+	int32_t bonusTreeVersion;
 };
 
 }
-
-VCMI_LIB_NAMESPACE_END

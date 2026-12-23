@@ -18,6 +18,8 @@
 namespace NK2AI
 {
 
+float evaluateMainHeroRoleScore(float heroProfileScore, uint64_t heroTotalStrength, uint64_t strongestHeroTotalStrength);
+
 class DLL_EXPORT ISecondarySkillRule
 {
 public:
@@ -99,6 +101,13 @@ class AtLeastOneMagicRule : public ISecondarySkillRule
 private:
 	static const std::vector<SecondarySkill> magicSchools;
 
+public:
+	void evaluateScore(const CGHeroInstance * hero, SecondarySkill skill, float & score) const override;
+};
+
+// Skills that grant a level-up when gained are worth an extra level
+class LevelUpGrantingSkillRule : public ISecondarySkillRule
+{
 public:
 	void evaluateScore(const CGHeroInstance * hero, SecondarySkill skill, float & score) const override;
 };

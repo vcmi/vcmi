@@ -2,7 +2,9 @@
 	//	                        VCMI                       VCMI simple        SoD/HotA                   AB                    RoE
 	"localCheats" : {
 		"color" :             [                            "vcmicolor",       "nwcphisherprice"                                                      ],
-		"gray" :              [                            "vcmigray"                                                                                ]
+		"gray" :              [                            "vcmigray"                                                                                ],
+		"battleVictory" :     [                            "vcmideathpunch"                                                                          ],
+		"aiSolo" :            [ "vcmigosolo",              "gosolo"                                                                                  ]
     },
 	"townTargetedCheats" : {
 		"buildTown" :         [ "vcmiarmenelos",           "vcmibuild",       "nwczion",                 "nwccoruscant",       "nwconlyamodel"       ]

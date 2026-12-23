@@ -11,9 +11,8 @@
 
 #include "MapInfoCallback.h"
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 struct SThievesGuildInfo;
+class ITranslator;
 class Player;
 
 class DLL_LINKAGE CGameInfoCallback : public MapInfoCallback
@@ -26,19 +25,22 @@ protected:
 public:
 	//various
 
-	int getDate(Date mode=Date::DAY)const override; //mode=0 - total days in game, mode=1 - day of week, mode=2 - current week, mode=3 - current month
+	Calendar getCalendar() const override;
+	using MapInfoCallback::getCalendar;
 	const StartInfo * getStartInfo() const override;
 	const StartInfo * getInitialStartInfo() const;
+	const scripting::Pool & getScriptContextPool() const override;
 
 	//player
 
 	virtual std::optional<PlayerColor> getPlayerID() const;
 	const Player * getPlayer(PlayerColor color) const;
-	const PlayerState * getPlayerState(PlayerColor color, bool verbose = true) const override;
+	const PlayerState * getPlayerState(PlayerColor color) const override;
+	const PlayerState * tryGetPlayerState(PlayerColor color) const override;
 	int getResource(PlayerColor Player, GameResID which) const override;
 	PlayerRelations getPlayerRelations(PlayerColor color1, PlayerColor color2) const override;
 	void getThievesGuildInfo(SThievesGuildInfo & thi, const CGObjectInstance * obj);
-	EPlayerStatus getPlayerStatus(PlayerColor player, bool verbose = true) const override;
+	EPlayerStatus getPlayerStatus(PlayerColor player) const override;
 	bool isPlayerMakingTurn(PlayerColor player) const;
 	const PlayerSettings * getPlayerSettings(PlayerColor color) const override;
 	TurnTimerInfo getPlayerTurnTime(PlayerColor color) const;
@@ -65,11 +67,13 @@ public:
 
 	//objects
 
-	const CGObjectInstance * getObj(ObjectInstanceID objId, bool verbose = true) const override; // Get with some checks and visibility checks. Raw get is MapInfoCallback::getObjInstance
+	const CGObjectInstance * tryGetObj(ObjectInstanceID objId) const override; // Get with some checks and visibility checks. Raw get is MapInfoCallback::getObjInstance
 	std::vector<const CGObjectInstance *> getBlockingObjs(int3 pos) const;
-	std::vector<const CGObjectInstance *> getVisitableObjs(int3 pos, bool verbose = true) const;
+	std::vector<const CGObjectInstance *> getVisitableObjs(int3 pos) const;
 	std::vector<const CGObjectInstance *> getAllVisitableObjs() const;
 	std::vector<const CGObjectInstance *> getFlaggableObjects(int3 pos) const;
+	/// Returns special terrain, such as Cursed Ground, covering the tile if it is visible, otherwise NONE
+	BattleField getSpecialTerrain(int3 tile) const;
 	const CGObjectInstance * getTopObj(int3 pos) const override;
 	const IMarket * getMarket(ObjectInstanceID objid) const;
 
@@ -78,19 +82,22 @@ public:
 	int3 guardingCreaturePosition (int3 pos) const override;
 	std::vector<const CGObjectInstance*> getGuardingCreatures (int3 pos) const override;
 	bool isTileGuardedUnchecked(int3 tile) const override;
-	const TerrainTile * getTile(int3 tile, bool verbose = true) const override;
+	const TerrainTile * getTile(int3 tile) const override;
+	const TerrainTile * tryGetTile(int3 tile) const override;
 	const TerrainTile * getTileUnchecked(int3 tile) const override;
 	void getVisibleTilesInRange(FowTilesType &tiles, int3 pos, int radious, int3::EDistanceFormula distanceFormula = int3::DIST_2D) const;
 	void calculatePaths(const std::shared_ptr<PathfinderConfig> & config) const override;
-	EDiggingStatus getTileDigStatus(int3 tile, bool verbose = true) const override;
+	EDiggingStatus getTileDigStatus(int3 tile) const override;
 	bool checkForVisitableDir(const int3 & src, const int3 & dst) const override;
 
 	//town
 
 	int howManyTowns(PlayerColor Player) const;
 	std::vector<const CGHeroInstance *> getAvailableHeroes(const CGObjectInstance * townOrTavern) const;
-	std::string getTavernRumor(const CGObjectInstance * townOrTavern) const;
+	std::string getTavernRumor(const CGObjectInstance * townOrTavern, const ITranslator * translator) const;
 	EBuildingState canBuildStructure(const CGTownInstance *t, BuildingID ID) const;
+	/// Returns false if grail structure can not be built in the town, e.g. if map wants it in another town
+	bool isGrailAllowed(const CGTownInstance * town) const;
 	bool getTownInfo(const CGObjectInstance * town, InfoAboutTown & dest, const CGObjectInstance * selectedObject = nullptr) const;
 
 	//from gs
@@ -116,10 +123,4 @@ public:
 	void getAllTiles(FowTilesType &tiles, std::optional<PlayerColor> player, int level, const std::function<bool(const TerrainTile *)> & filter) const override;
 
 	void getAllowedSpells(std::vector<SpellID> &out, std::optional<ui16> level = std::nullopt) const;
-
-#if SCRIPTING_ENABLED
-	virtual scripting::Pool * getGlobalContextPool() const override;
-#endif
 };
-
-VCMI_LIB_NAMESPACE_END

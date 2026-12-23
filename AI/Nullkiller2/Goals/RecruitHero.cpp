@@ -22,9 +22,9 @@ using namespace Goals;
 std::string RecruitHero::toString() const
 {
 	if(heroToBuy)
-		return "Recruit " + heroToBuy->getNameTranslated() + " at " + town->getNameTranslated();
+		return "Recruit " + heroToBuy->getNameTextID() + " at " + town->getNameTextID();
 	else
-		return "Recruit hero at " + town->getNameTranslated();
+		return "Recruit hero at " + town->getNameTextID();
 }
 
 void RecruitHero::accept(AIGateway * aiGw)
@@ -36,7 +36,7 @@ void RecruitHero::accept(AIGateway * aiGw)
 		throw cannotFulfillGoalException("No town to recruit hero!");
 	}
 
-	logAi->debug("Trying to recruit a hero in %s at %s", t->getNameTranslated(), t->visitablePos().toString());
+	logAi->debug("Trying to recruit a hero in %s at %s", t->getNameTextID(), t->visitablePos().toString());
 
 	const auto heroes = aiGw->cc->getAvailableHeroes(t);
 	if(!heroes.size())
@@ -45,17 +45,26 @@ void RecruitHero::accept(AIGateway * aiGw)
 	}
 
 	auto heroToHire = heroToBuy;
+
+	// hero may have been hired by another task planned in the same pass
+	if(heroToHire && !vstd::contains(heroes, heroToHire))
+		throw cannotFulfillGoalException("Hero " + heroToHire->getNameTextID() + " is no longer available in " + t->nodeName());
+
 	if(!heroToHire)
 	{
 		for(auto hero : heroes)
 		{
-			if(!heroToHire || hero->getTotalStrength() > heroToHire->getTotalStrength())
+			if(!heroToHire || hero->estimateHeroCombatValue() > heroToHire->estimateHeroCombatValue())
 				heroToHire = hero;
 		}
 	}
 
 	if(!heroToHire)
 		throw cannotFulfillGoalException("No hero to hire!");
+
+	// gold may have been spent by another task planned in the same pass
+	if(aiGw->cc->getResourceAmount(EGameResID::GOLD) < GameConstants::HERO_GOLD_COST)
+		throw cannotFulfillGoalException("Not enough gold to recruit hero in " + t->nodeName());
 
 	if(t->getVisitingHero())
 	{
@@ -66,6 +75,7 @@ void RecruitHero::accept(AIGateway * aiGw)
 		throw cannotFulfillGoalException("Town " + t->nodeName() + " is occupied. Cannot recruit hero!");
 
 	aiGw->cc->recruitHero(t, heroToHire);
+	aiGw->waitTillFree(); // Hiring in a town may trigger level-up dialogs from reward buildings.
 
 	{
 		// TODO: Mircea: Consider same behavior when a hero is lost? Relevant?

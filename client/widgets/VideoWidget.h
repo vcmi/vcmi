@@ -11,8 +11,8 @@
 
 #include "../gui/CIntObject.h"
 
-#include "../lib/filesystem/ResourcePath.h"
-#include "../lib/json/JsonNode.h"
+#include "../../lib/filesystem/ResourcePath.h"
+#include "../../lib/json/JsonNode.h"
 
 class IVideoHolder;
 class IVideoInstance;
@@ -41,6 +41,8 @@ protected:
 	VideoWidgetBase(const Point & position, const VideoPath & video, bool playAudio, float scaleFactor);
 
 	virtual void onPlaybackFinished() = 0;
+	/// True if ended video should start over without being reopened
+	virtual bool loopsCurrentVideo() const { return false; }
 	void playVideo(const VideoPath & video);
 
 public:
@@ -52,14 +54,16 @@ public:
 	void showAll(Canvas & to) override;
 	void tick(uint32_t msPassed) override;
 
-	void setPlaybackFinishedCallback(std::function<void()> cb);
+	void setPlaybackFinishedCallback(const std::function<void()> & cb);
 };
 
 class VideoWidget final: public VideoWidgetBase
 {
 	VideoPath loopedVideo;
+	bool playingLoopedVideo;
 
 	void onPlaybackFinished() final;
+	bool loopsCurrentVideo() const final;
 public:
 	VideoWidget(const Point & position, const VideoPath & prologue, const VideoPath & looped, bool playAudio);
 	VideoWidget(const Point & position, const VideoPath & looped, bool playAudio);

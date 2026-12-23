@@ -29,30 +29,33 @@
 #include "../gui/CursorHandler.h"
 #include "../gui/Shortcut.h"
 #include "../gui/WindowHandler.h"
-#include "../render/CAnimation.h"
-#include "../render/Canvas.h"
-#include "../render/IRenderHandler.h"
+#include "render/CAnimation.h"
+#include "render/Canvas.h"
+#include "render/IRenderHandler.h"
 #include "../widgets/Buttons.h"
 #include "../widgets/Images.h"
 #include "../windows/CCreatureWindow.h"
+#include "../windows/CMarketWindow.h"
 #include "../windows/CMessage.h"
 #include "../windows/CSpellWindow.h"
 #include "../windows/settings/SettingsMainWindow.h"
 
 #include "../../lib/CConfigHandler.h"
-#include "../../lib/CPlayerState.h"
 #include "../../lib/CStack.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/StartInfo.h"
+#include "../../lib/battle/BattleAction.h"
 #include "../../lib/battle/BattleInfo.h"
+#include "../../lib/bonuses/BonusEnum.h"
 #include "../../lib/battle/CPlayerBattleCallback.h"
 #include "../../lib/callback/CCallback.h"
-#include "../../lib/callback/CDynLibHandler.h"
 #include "../../lib/entities/artifact/CArtHandler.h"
 #include "../../lib/filesystem/ResourcePath.h"
 #include "../../lib/gameState/InfoAboutArmy.h"
 #include "../../lib/mapping/CMapHeader.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
+#include "../../lib/spells/CSpell.h"
+#include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
 
 BattleWindow::BattleWindow(BattleInterface & Owner)
@@ -102,6 +105,11 @@ BattleWindow::BattleWindow(BattleInterface & Owner)
 	addShortcut(EShortcut::BATTLE_OPEN_ACTIVE_UNIT, std::bind(&BattleWindow::bOpenActiveUnit, this));
 	addShortcut(EShortcut::BATTLE_OPEN_HOVERED_UNIT, std::bind(&BattleWindow::bOpenHoveredUnit, this));
 
+	addShortcut(EShortcut::BATTLE_TOGGLE_GRID, [this](){ this->toggleBattleSetting("cellBorders"); });
+	addShortcut(EShortcut::BATTLE_TOGGLE_MOUSE_SHADOW, [this](){ this->toggleBattleSetting("mouseShadow"); });
+	addShortcut(EShortcut::BATTLE_TOGGLE_MOVEMENT_SHADOW, [this](){ this->toggleBattleSetting("stackRange"); });
+	addShortcut(EShortcut::BATTLE_TOGGLE_STACK_INFO, [this](){ this->toggleStackInfoWindowsVisibility(); });
+
 	addShortcut(EShortcut::BATTLE_TOGGLE_QUEUE, [this](){ this->toggleQueueVisibility();});
 	addShortcut(EShortcut::BATTLE_TOGGLE_HEROES_STATS, [this](){ this->toggleStickyHeroWindowsVisibility();});
 	addShortcut(EShortcut::BATTLE_USE_CREATURE_SPELL, [this](){ this->owner.actionsController->enterCreatureCastingMode(); });
@@ -125,7 +133,7 @@ BattleWindow::BattleWindow(BattleInterface & Owner)
 	createStickyHeroInfoWindows();
 	createTimerInfoWindows();
 
-	if ( owner.tacticsMode )
+	if ( owner.isInTacticsMode() )
 		tacticPhaseStarted();
 	else
 		tacticPhaseEnded();
@@ -199,7 +207,8 @@ void BattleWindow::createQuickSpellWindow()
 	quickSpellWindow = std::make_shared<QuickSpellPanel>(owner);
 	quickSpellWindow->moveTo(Point(pos.x - 52, pos.y));
 
-	unitActionWindow = std::make_shared<UnitActionPanel>(owner);
+	if(!unitActionWindow)
+		unitActionWindow = std::make_shared<UnitActionPanel>(owner);
 	unitActionWindow->moveTo(Point(pos.x + pos.w, pos.y));
 
 	if(settings["battle"]["enableQuickSpellPanel"].Bool())
@@ -236,14 +245,11 @@ void BattleWindow::showStickyQuickSpellWindow()
 
 	auto hero = owner.getBattle()->battleGetMyHero();
 
-	bool quickSpellWindowVisible = hasSpaceForQuickActions() && hero != nullptr && hero->hasSpellbook();
+	bool quickSpellWindowVisible = hasSpaceForQuickActions() && hero != nullptr && hero->canCastSpells();
 	bool unitActionWindowVisible = hasSpaceForQuickActions();
 
 	quickSpellWindow->setEnabled(quickSpellWindowVisible);
 	unitActionWindow->setEnabled(unitActionWindowVisible);
-
-	if(owner.actionsController && unitActionWindowVisible) // needed after resize of window
-		owner.actionsController->activateStack();
 
 	createTimerInfoWindows();
 	setPositionInfoWindow();
@@ -309,6 +315,27 @@ void BattleWindow::toggleQueueVisibility()
 		hideQueue();
 	else
 		showQueue();
+}
+
+void BattleWindow::toggleBattleSetting(const std::string & name)
+{
+	Settings setting = settings.write["battle"][name];
+	setting->Bool() = !setting->Bool();
+	owner.redrawBattlefield();
+}
+
+void BattleWindow::toggleStackInfoWindowsVisibility()
+{
+	Settings setting = settings.write["battle"]["stackInfoBasicPanel"];
+	setting->Bool() = !setting->Bool();
+	bool show = setting->Bool();
+
+	if(attackerStackWindow)
+		attackerStackWindow->setEnabled(show);
+	if(defenderStackWindow)
+		defenderStackWindow->setEnabled(show);
+
+	ENGINE->windows().totalRedraw();
 }
 
 void BattleWindow::hideQueue()
@@ -390,6 +417,34 @@ void BattleWindow::updateQueue()
 	createQuickSpellWindow();
 }
 
+Rect BattleWindow::controllerPromptArea(Rect field) const
+{
+	const int center = field.center().x;
+	if(!queue->isDisabled() && queue->pos.intersectionTest(field))
+	{
+		const int bottom = queue->pos.y + queue->pos.h + 3;
+		field.h -= bottom - field.y;
+		field.y = bottom;
+	}
+	const std::array<const BattleSidePanel *, 4> panels = {
+		defenderHeroWindow.get(), attackerHeroWindow.get(), defenderStackWindow.get(), attackerStackWindow.get()};
+	for(const auto panel : panels)
+	{
+		const auto bounds = panel ? panel->visibleContentBounds() : std::nullopt;
+		if(!bounds || !bounds->intersectionTest(field))
+			continue;
+		if(bounds->center().x < center)
+		{
+			const int left = bounds->x + bounds->w + 3;
+			field.w -= left - field.x;
+			field.x = left;
+		}
+		else
+			field.w = bounds->x - 3 - field.x;
+	}
+	return field;
+}
+
 void BattleWindow::setPositionInfoWindow()
 {
 	int xOffsetAttacker = quickSpellWindow->isDisabled() ? 0 : -51;
@@ -404,6 +459,7 @@ void BattleWindow::setPositionInfoWindow()
 				? Point(pos.x + pos.w - 1 + xOffsetDefender, pos.y - 1 + yOffsetDefender)
 				: Point(pos.x + pos.w -79, pos.y + 195);
 		defenderHeroWindow->moveTo(position);
+		defenderHeroWindow->setAboveBattlefield(!placeInfoWindowsOutside());
 	}
 	if(attackerHeroWindow)
 	{
@@ -411,6 +467,7 @@ void BattleWindow::setPositionInfoWindow()
 				? Point(pos.x - 77 + xOffsetAttacker, pos.y - 1 + yOffsetAttacker)
 				: Point(pos.x + 1, pos.y + 195);
 		attackerHeroWindow->moveTo(position);
+		attackerHeroWindow->setAboveBattlefield(!placeInfoWindowsOutside());
 	}
 	if(defenderStackWindow)
 	{
@@ -418,6 +475,7 @@ void BattleWindow::setPositionInfoWindow()
 				? Point(pos.x + pos.w - 1 + xOffsetDefender, defenderHeroWindow ? defenderHeroWindow->pos.y + 210 : pos.y - 1 + yOffsetDefender)
 				: Point(pos.x + pos.w -79, defenderHeroWindow ? defenderHeroWindow->pos.y : pos.y + 195);
 		defenderStackWindow->moveTo(position);
+		defenderStackWindow->setAboveBattlefield(!placeInfoWindowsOutside());
 	}
 	if(attackerStackWindow)
 	{
@@ -425,6 +483,7 @@ void BattleWindow::setPositionInfoWindow()
 				? Point(pos.x - 77 + xOffsetAttacker, attackerHeroWindow ? attackerHeroWindow->pos.y + 210 : pos.y - 1 + yOffsetAttacker)
 				: Point(pos.x + 1, attackerHeroWindow ? attackerHeroWindow->pos.y : pos.y + 195);
 		attackerStackWindow->moveTo(position);
+		attackerStackWindow->setAboveBattlefield(!placeInfoWindowsOutside());
 	}
 }
 
@@ -438,7 +497,7 @@ void BattleWindow::updateStackInfoWindow(const CStack * stack)
 {
 	OBJECT_CONSTRUCTION;
 
-	bool showInfoWindows = settings["battle"]["stickyHeroInfoWindows"].Bool();
+	bool showInfoWindows = settings["battle"]["stackInfoBasicPanel"].Bool();
 
 	if(stack && stack->unitSide() == BattleSide::DEFENDER)
 	{
@@ -458,6 +517,7 @@ void BattleWindow::updateStackInfoWindow(const CStack * stack)
 	
 	createTimerInfoWindows();
 	setPositionInfoWindow();
+	redraw();
 }
 
 void BattleWindow::heroManaPointsChanged(const CGHeroInstance * hero)
@@ -480,6 +540,8 @@ void BattleWindow::activate()
 	ENGINE->setStatusbar(console);
 	CIntObject::activate();
 	GAME->interface()->cingconsole->activate();
+	if(owner.stacksController)
+		owner.stacksController->setAnimationsPaused(false);
 }
 
 void BattleWindow::deactivate()
@@ -487,6 +549,8 @@ void BattleWindow::deactivate()
 	ENGINE->setStatusbar(nullptr);
 	CIntObject::deactivate();
 	GAME->interface()->cingconsole->deactivate();
+	if(owner.stacksController)
+		owner.stacksController->setAnimationsPaused(true);
 }
 
 bool BattleWindow::captureThisKey(EShortcut key)
@@ -565,25 +629,63 @@ void BattleWindow::bSurrenderf()
 	if (owner.actionsController->heroSpellcastingModeActive())
 		return;
 
+	if(ownHeroLossEndsScenario())
+	{
+		owner.curInt->showInfoDialog(LIBRARY->generaltexth->translate("vcmi.battle.escapeImpossibleCritical"));
+		return;
+	}
+
 	int cost = owner.getBattle()->battleGetSurrenderCost();
 	if(cost >= 0)
 	{
-		std::string enemyHeroName = owner.getBattle()->battleGetEnemyHero().name;
-		if(enemyHeroName.empty())
+		MetaString surrenderMessage = MetaString::createFromTextID("core.genrltxt.32"); //%s states: "I will accept your surrender and grant you and your troops safe passage for the price of %d gold."
+		const InfoAboutHero enemyHero = owner.getBattle()->battleGetEnemyHero();
+		if(enemyHero.name.empty())
 		{
-			logGlobal->warn("Surrender performed without enemy hero, should not happen!");
-			enemyHeroName = "#ENEMY#";
-		}
+			// army without a hero, e.g. neutral monsters - strongest of their remaining units speaks on their behalf
+			auto enemyStacks = owner.getBattle()->battleGetStacks(CPlayerBattleCallback::ONLY_ENEMY);
+			auto strongest = vstd::maxElementByFun(enemyStacks, [](const CStack * stack){ return stack->unitType()->getAIValue(); });
 
-		std::string surrenderMessage = boost::str(boost::format(LIBRARY->generaltexth->allTexts[32]) % enemyHeroName % cost); //%s states: "I will accept your surrender and grant you and your troops safe passage for the price of %d gold."
-		owner.curInt->showYesNoDialog(surrenderMessage, [this](){ reallySurrender(); }, nullptr);
+			if(strongest != enemyStacks.end())
+				surrenderMessage.replaceNameSingular((*strongest)->unitType()->getId());
+			else
+				surrenderMessage.replaceRawString("");
+		}
+		else
+			surrenderMessage.replaceRawString(enemyHero.name.toString(&GAME->translator()));
+
+		surrenderMessage.replaceNumber(cost);
+		owner.curInt->showYesNoDialog(surrenderMessage.toString(&GAME->translator()), [this](){ reallySurrender(); }, nullptr);
 	}
+}
+
+bool BattleWindow::ownHeroLossEndsScenario() const
+{
+	if(owner.curInt->cb->getMapHeader()->battleOnly)
+		return false; // no scenario to lose
+
+	const CGHeroInstance * ownHero = nullptr;
+	if(owner.attackingHeroInstance && owner.attackingHeroInstance->tempOwner == owner.curInt->cb->getPlayerID())
+		ownHero = owner.attackingHeroInstance;
+	if(owner.defendingHeroInstance && owner.defendingHeroInstance->tempOwner == owner.curInt->cb->getPlayerID())
+		ownHero = owner.defendingHeroInstance;
+
+	if(ownHero && ownHero->isMissionCritical())
+		return true;
+
+	return owner.curInt->cb->howManyTowns() == 0 && owner.curInt->cb->howManyHeroes() == 1;
 }
 
 void BattleWindow::bFleef()
 {
 	if (owner.actionsController->heroSpellcastingModeActive())
 		return;
+
+	if(ownHeroLossEndsScenario())
+	{
+		owner.curInt->showInfoDialog(LIBRARY->generaltexth->translate("vcmi.battle.escapeImpossibleCritical"));
+		return;
+	}
 
 	if ( owner.getBattle()->battleCanFlee() )
 	{
@@ -593,42 +695,98 @@ void BattleWindow::bFleef()
 	else
 	{
 		std::vector<std::shared_ptr<CComponent>> comps;
-		std::string heroName;
+		std::string heroNameTextID;
 		//calculating fleeing hero's name
 		if (owner.attackingHeroInstance)
 			if (owner.attackingHeroInstance->tempOwner == owner.curInt->cb->getPlayerID())
-				heroName = owner.attackingHeroInstance->getNameTranslated();
+				heroNameTextID = owner.attackingHeroInstance->getNameTextID();
 		if (owner.defendingHeroInstance)
 			if (owner.defendingHeroInstance->tempOwner == owner.curInt->cb->getPlayerID())
-				heroName = owner.defendingHeroInstance->getNameTranslated();
+				heroNameTextID = owner.defendingHeroInstance->getNameTextID();
 		//calculating text
-		auto txt = boost::format(LIBRARY->generaltexth->allTexts[340]) % heroName; //The Shackles of War are present.  %s can not retreat!
+		MetaString txt = MetaString::createFromTextID("core.genrltxt.340"); //The Shackles of War are present.  %s can not retreat!
+		txt.replaceTextID(heroNameTextID);
 
 		//printing message
-		owner.curInt->showInfoDialog(boost::str(txt), comps);
+		owner.curInt->showInfoDialog(txt.toString(&GAME->translator()), comps);
 	}
 }
 
 void BattleWindow::reallyFlee()
 {
-	owner.giveCommand(EActionType::RETREAT);
+	owner.sendCommand(BattleAction::makeRetreat(owner.getBattle()->battleGetMySide()));
 	ENGINE->cursor().set(Cursor::Map::POINTER);
 }
 
-void BattleWindow::reallySurrender()
+const CGTownInstance * BattleWindow::findTownWithMarketplace() const
+{
+	for(const CGTownInstance * town : owner.curInt->cb->getTownsInfo())
+	{
+		if(town->hasBuilt(BuildingID::MARKETPLACE))
+			return town;
+	}
+
+	return nullptr;
+}
+
+bool BattleWindow::canOfferMarketplaceForSurrender() const
+{
+	// The feature can be granted either to the hero (e.g. artifact) or to the player
+	// (e.g. global/player-wide config bonus). Accept either source.
+	const CGHeroInstance * hero = owner.getBattle()->battleGetMyHero();
+	return hero && hero->hasBonusOfType(BonusType::SURRENDER_MARKETPLACE_ACCESS);
+}
+
+void BattleWindow::offerMarketplaceForSurrender()
+{
+	const CGTownInstance * townWithMarket = findTownWithMarketplace();
+	if(!townWithMarket)
+	{
+		owner.curInt->showInfoDialog(LIBRARY->generaltexth->allTexts[29]); //You don't have enough gold!
+		return;
+	}
+
+	const CGHeroInstance * hero = owner.getBattle()->battleGetMyHero();
+	const int goldBeforeMarketplace = owner.curInt->cb->getResourceAmount(EGameResID::GOLD);
+
+	owner.curInt->showYesNoDialog(
+		LIBRARY->generaltexth->translate("vcmi.battle.surrender.tryMarketplace"),
+		[this, townWithMarket, hero, goldBeforeMarketplace]()
+		{
+			ENGINE->windows().createAndPushWindow<CMarketWindow>(
+				townWithMarket,
+				hero,
+				[this, goldBeforeMarketplace]()
+				{
+					const bool soldResourcesForGold = owner.curInt->cb->getResourceAmount(EGameResID::GOLD) > goldBeforeMarketplace;
+					reallySurrender(false, soldResourcesForGold);
+				},
+				EMarketMode::RESOURCE_RESOURCE,
+				true,
+				owner.curInt.get());
+		},
+		nullptr);
+}
+
+void BattleWindow::reallySurrender(bool allowMarketplaceOffer, bool marketplaceSaleFailed)
 {
 	if (owner.curInt->cb->getResourceAmount(EGameResID::GOLD) < owner.getBattle()->battleGetSurrenderCost())
 	{
-		owner.curInt->showInfoDialog(LIBRARY->generaltexth->allTexts[29]); //You don't have enough gold!
+		if(allowMarketplaceOffer && canOfferMarketplaceForSurrender())
+			offerMarketplaceForSurrender();
+		else if(marketplaceSaleFailed)
+			owner.curInt->showInfoDialog(LIBRARY->generaltexth->translate("vcmi.battle.surrender.marketplaceFailed"));
+		else
+			owner.curInt->showInfoDialog(LIBRARY->generaltexth->allTexts[29]); //You don't have enough gold!
 	}
 	else
 	{
-		owner.giveCommand(EActionType::SURRENDER);
+		owner.sendCommand(BattleAction::makeSurrender(owner.getBattle()->battleGetMySide()));
 		ENGINE->cursor().set(Cursor::Map::POINTER);
 	}
 }
 
-void BattleWindow::setPossibleActions(const std::vector<PossiblePlayerBattleAction> & actions)
+void BattleWindow::setPossibleActions(const BattleActionEntries & actions)
 {
 	unitActionWindow->setPossibleActions(actions);
 }
@@ -647,17 +805,13 @@ void BattleWindow::bAutofightf()
 	//Stop auto-fight mode
 	if(owner.curInt->isAutoFightOn)
 	{
-		assert(owner.curInt->autofightingAI);
 		owner.curInt->isAutoFightOn = false;
 		logGlobal->trace("Stopping the autofight...");
 	}
 	else if(!owner.curInt->autofightingAI)
 	{
-		owner.curInt->isAutoFightOn = true;
 		blockUI(true);
-
-		owner.curInt->prepareAutoFightingAI(owner.getBattleID(), owner.army1, owner.army2, int3(0,0,0), owner.attackingHeroInstance, owner.defendingHeroInstance, owner.getBattle()->battleGetMySide());
-		owner.requestAutofightingAIToTakeAction();
+		owner.startAutofighting();
 	}
 }
 
@@ -692,13 +846,18 @@ void BattleWindow::bSpellf()
 		if (blockingBonus->source == BonusSource::ARTIFACT)
 		{
 			const auto artID = blockingBonus->sid.as<ArtifactID>();
+
+			//%s wields the %s, an ancient artifact which creates a pocket dead to all magic.
+			MetaString message = MetaString::createFromTextID("core.genrltxt.683");
 			//If we have artifact, put name of our hero. Otherwise assume it's the enemy.
 			//TODO check who *really* is source of bonus
-			std::string heroName = myHero->hasArt(artID, true) ? myHero->getNameTranslated() : owner.enemyHero().name;
+			if(myHero->hasArt(artID, true))
+				message.replaceTextID(myHero->getNameTextID());
+			else
+				message.replaceRawString(owner.enemyHero().name.toString(&GAME->translator()));
+			message.replaceName(artID);
 
-			//%s wields the %s, an ancient artifact which creates a p dead to all magic.
-			GAME->interface()->showInfoDialog(boost::str(boost::format(LIBRARY->generaltexth->allTexts[683])
-										% heroName % LIBRARY->artifacts()->getByIndex(artID)->getNameTranslated()));
+			GAME->interface()->showInfoDialog(message.toString(&GAME->translator()));
 		}
 		else if(blockingBonus->source == BonusSource::OBJECT_TYPE)
 		{
@@ -717,8 +876,9 @@ void BattleWindow::bWaitf()
 	if (owner.actionsController->heroSpellcastingModeActive())
 		return;
 
-	if (owner.stacksController->getActiveStack() != nullptr)
-		owner.giveCommand(EActionType::WAIT);
+	const CStack * stack = owner.stacksController->getActiveStack();
+	if (stack != nullptr)
+		owner.sendCommand(BattleAction::makeWait(stack), stack);
 }
 
 void BattleWindow::bDefencef()
@@ -726,8 +886,9 @@ void BattleWindow::bDefencef()
 	if (owner.actionsController->heroSpellcastingModeActive())
 		return;
 
-	if (owner.stacksController->getActiveStack() != nullptr)
-		owner.giveCommand(EActionType::DEFEND);
+	const CStack * stack = owner.stacksController->getActiveStack();
+	if (stack != nullptr)
+		owner.sendCommand(BattleAction::makeDefend(stack), stack);
 }
 
 void BattleWindow::bConsoleUpf()
@@ -769,22 +930,23 @@ void BattleWindow::blockUI(bool on)
 		canCastSpells = spellcastingProblem == ESpellCastProblem::OK || spellcastingProblem == ESpellCastProblem::MAGIC_IS_BLOCKED;
 	}
 
-	bool canWait = owner.stacksController->getActiveStack() ? !owner.stacksController->getActiveStack()->waitedThisTurn : false;
+	bool canWait = owner.stacksController->getActiveStack() ? !owner.stacksController->getActiveStack()->waitedThisRound() : false;
+	bool tacticsMode = owner.isInTacticsMode();
 
 	setShortcutBlocked(EShortcut::GLOBAL_OPTIONS, on);
 	setShortcutBlocked(EShortcut::BATTLE_OPEN_ACTIVE_UNIT, on);
 	setShortcutBlocked(EShortcut::BATTLE_OPEN_HOVERED_UNIT, on);
 	setShortcutBlocked(EShortcut::BATTLE_RETREAT, on || !owner.getBattle()->battleCanFlee());
 	setShortcutBlocked(EShortcut::BATTLE_SURRENDER, on || owner.getBattle()->battleGetSurrenderCost() < 0);
-	setShortcutBlocked(EShortcut::BATTLE_CAST_SPELL, on || owner.tacticsMode || !canCastSpells);
-	setShortcutBlocked(EShortcut::BATTLE_WAIT, on || owner.tacticsMode || !canWait);
-	setShortcutBlocked(EShortcut::BATTLE_DEFEND, on || owner.tacticsMode);
-	setShortcutBlocked(EShortcut::BATTLE_AUTOCOMBAT, (settings["battle"]["endWithAutocombat"].Bool() && onlyOnePlayerHuman) ? on || owner.tacticsMode || owner.actionsController->heroSpellcastingModeActive() : owner.actionsController->heroSpellcastingModeActive());
+	setShortcutBlocked(EShortcut::BATTLE_CAST_SPELL, on || tacticsMode || !canCastSpells);
+	setShortcutBlocked(EShortcut::BATTLE_WAIT, on || tacticsMode || !canWait);
+	setShortcutBlocked(EShortcut::BATTLE_DEFEND, on || tacticsMode);
+	setShortcutBlocked(EShortcut::BATTLE_AUTOCOMBAT, (settings["battle"]["endWithAutocombat"].Bool() && onlyOnePlayerHuman) ? on || tacticsMode || owner.actionsController->heroSpellcastingModeActive() : owner.actionsController->heroSpellcastingModeActive());
 	setShortcutBlocked(EShortcut::BATTLE_END_WITH_AUTOCOMBAT, on || !onlyOnePlayerHuman || owner.actionsController->heroSpellcastingModeActive());
-	setShortcutBlocked(EShortcut::BATTLE_TACTICS_END, on || !owner.tacticsMode);
-	setShortcutBlocked(EShortcut::BATTLE_TACTICS_NEXT, on || !owner.tacticsMode);
-	setShortcutBlocked(EShortcut::BATTLE_CONSOLE_DOWN, on && !owner.tacticsMode);
-	setShortcutBlocked(EShortcut::BATTLE_CONSOLE_UP, on && !owner.tacticsMode);
+	setShortcutBlocked(EShortcut::BATTLE_TACTICS_END, on || !tacticsMode);
+	setShortcutBlocked(EShortcut::BATTLE_TACTICS_NEXT, on || !tacticsMode);
+	setShortcutBlocked(EShortcut::BATTLE_CONSOLE_DOWN, on && !tacticsMode);
+	setShortcutBlocked(EShortcut::BATTLE_CONSOLE_UP, on && !tacticsMode);
 
 	quickSpellWindow->setInputEnabled(!on);
 	unitActionWindow->setInputEnabled(!on);
@@ -825,9 +987,7 @@ void BattleWindow::endWithAutocombat()
 		[this]()
 		{
 			owner.curInt->isAutoFightEndBattle = true;
-			owner.curInt->prepareAutoFightingAI(owner.getBattleID(), owner.army1, owner.army2, int3(0,0,0), owner.attackingHeroInstance, owner.defendingHeroInstance, owner.getBattle()->battleGetMySide());
-
-			owner.requestAutofightingAIToTakeAction();
+			owner.startAutofighting();
 
 			close();
 

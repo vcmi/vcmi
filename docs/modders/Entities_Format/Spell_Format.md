@@ -178,9 +178,41 @@ TODO
 	],
 	"cast" : []
 	"hit":["C20SPX"],
-	"affect":[{"defName":"C03SPA0", "verticalPosition":"bottom", "transparency" : 0.5}, "C11SPA1"]
+	"affect":[{"defName":"C03SPA0", "verticalPosition":"bottom", "transparency" : 0.5}, "C11SPA1"],
+	"affectSecondary":["C12SPF0"]
 }
 ```
+
+- `affect` — animation shown on every affected target.
+- `affectSecondary` — optional. Animation shown on secondary targets instead of `affect`. Used by spells that act on more than one unit with different roles, such as Sacrifice, where the primary (resurrected) target keeps `affect` while the sacrificed unit uses `affectSecondary`. If empty, secondary targets fall back to `affect`.
+
+### Chaining ray
+
+Some spells (such as Chain Lightning) hit several targets in a row. You can draw a
+lightning-like ray that jumps from one target to the next by adding a `ray` block to
+the animation. The ray is a bundle of colored lines with a slightly random, zig-zag
+shape. The first target still shows the full `affect` animation; the ray only connects
+the targets to each other.
+
+```json
+"animation": {
+	"affect": [ {"defName":"C03SPA0", "verticalPosition":"bottom"}, "C11SPA1" ],
+	"ray": {
+		"jaggedness": 0.2,
+		"hopDelay": 100,
+		"width": 16,
+		"colors": [
+			{ "start": [ 100, 140, 255,  96 ], "end": [ 100, 140, 255,  48 ] },
+			{ "start": [ 255, 255, 255, 255 ], "end": [ 255, 255, 255, 224 ] }
+		]
+	}
+}
+```
+
+- `jaggedness` — how strongly the ray zig-zags between targets. `0` is a straight line, higher values (around `0.2`) give a lightning look.
+- `hopDelay` — delay in milliseconds before the ray jumps to the next target. The ray appears instantly on each target, one after another, with this pause between jumps.
+- `width` — thickness of the ray in pixels.
+- `colors` — the ray's color, from its outer edge to its center. Each entry has a `start` and `end` color (the color at the beginning and at the end of the ray), given as `[red, green, blue, transparency]` with values from 0 to 255. List the outer-edge color first and the center color last; the colors in between are blended automatically and the ray is drawn symmetrically. Use a low transparency for the edges and a high one for the center to get a glowing core.
 
 ## Spell level base format
 
@@ -280,25 +312,68 @@ caster spell power * base spell power + spell mastery power(caster spell school)
 
 Where:
 
-- `caster spell school` is assumed spell school level for the spell. For unit this is value of [SPELLCASTER](../bonus/Bonus_Types.md#spellcaster) bonus. For hero this is value of [MAGIC_SCHOOL_SKILL](../bonus/Bonus_Types.md#magic_school_skill) or [SPELL](../bonus/Bonus_Types.md#spell) bonus, whichever is greater
+- `caster spell school` is assumed spell school level for the spell. For unit this is value of [SPELLCASTER](../Bonus/Bonus_Types.md#spellcaster) bonus. For hero this is value of [MAGIC_SCHOOL_SKILL](../Bonus/Bonus_Types.md#magic_school_skill) or [SPELL](../Bonus/Bonus_Types.md#spell) bonus, whichever is greater
 - `spell mastery power` is `power` parameter defined in config of corresponding mastery level of the spell
 - `base spell power` is `power` parameter, as defined in config of spell itself
-- `caster spell power` is spellpower of the hero, or [CREATURE_SPELL_POWER](../bonus/Bonus_Types.md#creature_spell_power) bonus for units
+- `caster spell power` is spellpower of the hero, or [CREATURE_SPELL_POWER](../Bonus/Bonus_Types.md#creature_spell_power) bonus for units
 
-If unit has [SPECIFIC_SPELL_POWER](../bonus/Bonus_Types.md#specific_spell_power) bonus for corresponding spell, game will use value of the bonus instead
+If unit has [SPECIFIC_SPELL_POWER](../Bonus/Bonus_Types.md#specific_spell_power) bonus for corresponding spell, game will use value of the bonus instead
 
-Power of `damage`, `heal`, `summon`, and `demonSummon` effects cast by hero can also be affected by following bonuses:
+Power of `damage`, `heal` and `demonSummon` effects cast by hero can also be affected by following bonuses:
 
-- [SPECIAL_SPELL_LEV](../bonus/Bonus_Types.md#special_spell_lev) bonus for the spell, scaled down by target level (Solmyr / Deemer)
+- [SPECIAL_SPELL_SCALING](../Bonus/Bonus_Types.md#special_spell_scaling) bonus for the spell, scaled by target level (Solmyr / Deemer). Usually configured via the `spellScalingPercentage` hero specialty shortcut
+- [SPECIAL_SPELL_LEV](../Bonus/Bonus_Types.md#special_spell_lev) bonus for the spell - legacy variant of the above with incorrect rounding, kept only for backward compatibility
+- [SPELL_DAMAGE](../Bonus/Bonus_Types.md#spell_damage) for spell school of the spell, or for any spell school (Sorcery)
+- [SPECIFIC_SPELL_DAMAGE](../Bonus/Bonus_Types.md#specific_spell_damage) for the spell (Luna / Ciele)
 
-Following bonuses will only affect `damage`, `heal` and `demonSummon` effects
+Magnitude of a buff or debuff placed by a `timed` effect cast by hero is affected by [SPECIAL_SPELL_SCALING](../Bonus/Bonus_Types.md#special_spell_scaling) for the spell (e.g. Shield, Frenzy, Forgetfulness). This is the only spell-power bonus that reaches `timed` effects - [SPELL_DAMAGE](../Bonus/Bonus_Types.md#spell_damage) and [SPECIFIC_SPELL_DAMAGE](../Bonus/Bonus_Types.md#specific_spell_damage) do not.
 
-- [SPELL_DAMAGE](../bonus/Bonus_Types.md#spell_damage) for specific spell school (Sorcery)
-- [SPECIFIC_SPELL_DAMAGE](../bonus/Bonus_Types.md#specific_spell_damage) for the spell (Luna / Ciele)
+Power of `summon` effect cast by hero is affected by [SPECIFIC_SPELL_DAMAGE](../Bonus/Bonus_Types.md#specific_spell_damage) for the spell only.
 
 ## Smart target modifier
 
 To restrict spell from casting it on "wrong" side in combat, you can use `smart` target modifier. If this flag is set, and spell has `positive` flag, it can only affect friendly units. Similarly, spells with `negative` flag and `smart` target modifier can only affect enemies. This affects both primary targets and any secondary targets in case of area of effect or massive spells.
+
+## Target conditions
+
+`targetCondition` decides which units a spell can affect. Conditions in `allOf` must all be met, at least one condition in `anyOf` must be met, and any condition in `noneOf` makes the unit immune. Value of each condition is either `"normal"`, which can be ignored by effects that negate immunities (like Orb of Vulnerability), or `"absolute"`, which can not.
+
+Supported conditions:
+
+- `"bonus.BONUS_TYPE"`: unit has bonus of this type, for example `"bonus.MIND_IMMUNITY"`
+- `"creature.creatureName"`: unit is of this creature type, for example `"creature.imp"`
+- `"spell.spellName"`: unit is affected by this spell, for example `"spell.berserk"`
+- `"healthValueSpecial"`: total health of the unit is not greater than [spell power](#spell-power) of the spell, modified by bonuses that affect spell damage. Used by Hypnotize
+
+Conditions can also be written as objects under an arbitrary name. This form supports more detailed checks, with fields named same as in equivalent [limiters](../Bonus/Bonus_Limiters.md). Field `mode` is required and accepts the same `"normal"` and `"absolute"` values:
+
+- `"bonus"`: unit has a bonus that matches all specified fields, same as `HAS_ANOTHER_BONUS_LIMITER`. Fields: `bonusType` (required), `bonusSubtype`, `bonusSourceType`, `bonusSourceID`, `bonusSourceSecondaryID`, `bonusMinValue`, `bonusMaxValue`
+- `"creature"`: unit is of this creature type, same as `CREATURE_TYPE_LIMITER`. Fields: `creature` (required), `includeUpgrades`
+- `"faction"`: unit belongs to this faction, same as `FACTION_LIMITER`. Fields: `faction` (required)
+- `"level"`: unit creature level is at least `minLevel` and below `maxLevel`, same as `CREATURE_LEVEL_LIMITER`. Fields: `minLevel`, `maxLevel`
+- `"spell"`: unit is affected by this spell. Fields: `spell` (required)
+- `"healthValueSpecial"`: same as string form of this condition
+
+For example, to make a spell that can not affect units with fire immunity or with rebirth ability:
+
+```json
+"targetCondition" : {
+	"noneOf" : {
+		"fireImmunity" : { "type" : "bonus", "mode" : "normal", "bonusType" : "SPELL_SCHOOL_IMMUNITY", "bonusSubtype" : "fire" },
+		"rebirth" : { "type" : "bonus", "mode" : "absolute", "bonusType" : "BATTLE_EVENT_TRIGGER", "bonusSubtype" : "rebirth" }
+	}
+}
+```
+
+Note that bonuses granted by a spell, such as [HYPNOTIZED](../Bonus/Bonus_Types.md#hypnotized), always affect the whole unit. To make a spell that can only affect weak units, like Hypnotize does, add `healthValueSpecial` condition to `allOf` list of the spell:
+
+```json
+"targetCondition" : {
+	"allOf" : {
+		"healthValueSpecial" : "absolute"
+	}
+}
+```
 
 ## Configurable battle effects
 
@@ -328,6 +403,27 @@ To restrict spell from casting it on "wrong" side in combat, you can use `smart`
 	// Only applicable for damage spells and only if chain length is non-zero.
 	// Multiplier for damage for each chained target
 	"chainFactor" : 0.5,
+}
+```
+
+### Attach battle event
+
+Gives every affected unit a [BATTLE_EVENT_TRIGGER](../Bonus/Bonus_Types.md#battle_event_trigger) bonus running the named [battle event script](../Lua/Battle_Event_Scripts.md) for the duration of the spell. Use it for a delayed effect that triggers on an event of the affected unit.
+
+`eventParameters` reaches the script exactly as written and is checked against the schema that script declares, so the spell has to pass whatever the script requires. Nothing about the caster is added - a script that needs to know the spell or its power has to be given it here.
+
+```json
+"firstSpellEffect" : {
+	"type": "core:attachBattleEvent",
+
+	// battle event script to attach
+	"eventScript" : "mod:spikes",
+
+	// magnitude of the ability, read by the script as self.val
+	"eventValue" : 10,
+
+	// parameters the script is initialized with, read as fields of self
+	"eventParameters" : { "poison" : true }
 }
 ```
 
@@ -391,7 +487,7 @@ Deals specified damage to all affected targets based on spell effect value:
 
 If spell has chain effect, damage dealt to chained target will be multiplied by specified `chainFactor`
 
-Target with [SPELL_DAMAGE_REDUCTION](../bonus/Bonus_Types.md#spell_damage_reduction) bonus with value greater than 100% for any of spell school of the spell are immune to this effect
+Target with [SPELL_DAMAGE_REDUCTION](../Bonus/Bonus_Types.md#spell_damage_reduction) bonus with value greater than 100% for any of spell school of the spell are immune to this effect
 
 ```json
 "firstSpellEffect":{
@@ -442,6 +538,9 @@ Spell can be used on dead units, but only if corpse is not blocked by a living u
 	/// Minimal amount of health points that this spell can restore, based on target creature health
 	"minFullUnits" : 1,
 	
+	/// If set, effect restores random amount of health points from this value to spell effect power, instead of the full amount. Used by First Aid Tent
+	"minValue" : 1,
+	
 	/// "heal" - only heals the unit, without resurrecting any creatures
 	/// "resurrect" - heals, resurrecting any dead units from stack until running out of power
 	/// "overHeal" - similar to resurrect, however it may also increase unit stack size over its initial size
@@ -455,7 +554,7 @@ Spell can be used on dead units, but only if corpse is not blocked by a living u
 
 ### Sacrifice
 
-Sacrifice spell. Allows to destroy first target, while healing the second one. Destroyed unit is completely removed from the game.
+Sacrifice spell. Heals or resurrects the first target by destroying the second one. The first target is an injured unit, or a dead unit whose hexes are not occupied by an alive unit; dead units are only accepted if `healLevel` allows resurrection. The second target is a different alive unit, which is completely removed from the game.
 
 Effect configuration is identical to [Heal effect](#heal).
 
@@ -492,7 +591,7 @@ TODO
 		"appearSound" : {},
 		"appearAnimation" : {},
 		"animation" : {},
-		"offsetY" : 0
+		"removalAnimation" : {}
 	},
 	
 	"defender" : {
@@ -501,10 +600,19 @@ TODO
 		"appearSound" : {},
 		"appearAnimation" : {},
 		"animation" : {},
-		"offsetY" : 0
+		"removalAnimation" : {}
 	}
 }
 ```
+
+Per-side fields:
+
+- `shape` — hexes occupied by the obstacle, as direction paths from the anchor hex.
+- `range` — hexes the obstacle may be placed on, as direction paths from the target hex.
+- `appearSound` — sound played when the obstacle appears.
+- `appearAnimation` — animation played when the obstacle appears.
+- `animation` — looping animation shown while the obstacle is on the battlefield.
+- `removalAnimation` — animation played when the obstacle is removed (expires or is dispelled). If empty, the obstacle reuses `appearAnimation` (played in reverse for magical obstacles) or, for plain obstacles, simply fades out.
 
 ### Moat
 
@@ -529,8 +637,7 @@ TODO
 		"range" : [],
 		"appearSound" : {},
 		"appearAnimation" : {},
-		"animation" : {},
-		"offsetY" : 0
+		"animation" : {}
 	}
 }
 ```
@@ -630,21 +737,35 @@ Timed effect gives affected units specified bonuses for duration of the spell.
 
 Duration of effect is:
 
-- Hero: Spellpower + value of [SPELL_DURATION](../bonus/Bonus_Types.md#spell_duration) + [SPELL_DURATION](../bonus/Bonus_Types.md#spell_duration) for specific spell
-- Units: value of [CREATURE_ENCHANT_POWER](../bonus/Bonus_Types.md#creature_enchant_power), or 3 if no such bonus
+- Hero: Spellpower + value of [SPELL_DURATION](../Bonus/Bonus_Types.md#spell_duration) + [SPELL_DURATION](../Bonus/Bonus_Types.md#spell_duration) for specific spell
+- Units: value of [CREATURE_ENCHANT_POWER](../Bonus/Bonus_Types.md#creature_enchant_power), or 3 if no such bonus
 
 Value of all bonuses can be affected by following bonuses:
 
-- [SPECIAL_PECULIAR_ENCHANT](../bonus/Bonus_Types.md#special_peculiar_enchant): value modified by 1-3 according to level of target unit
-- [SPECIAL_ADD_VALUE_ENCHANT](../bonus/Bonus_Types.md#special_add_value_enchant): value from addInfo is added to val of bonus
-- [SPECIAL_FIXED_VALUE_ENCHANT](../bonus/Bonus_Types.md#special_fixed_value_enchant): value from addInfo replaces val of bonus
+- [SPECIAL_PECULIAR_ENCHANT](../Bonus/Bonus_Types.md#special_peculiar_enchant): value modified according to level of target unit, using per-tier values from addInfo
+- [SPECIAL_ADD_VALUE_ENCHANT](../Bonus/Bonus_Types.md#special_add_value_enchant): value from addInfo is added to val of bonus
+- [SPECIAL_FIXED_VALUE_ENCHANT](../Bonus/Bonus_Types.md#special_fixed_value_enchant): value from addInfo replaces val of bonus
 
 ```json
 "firstSpellEffect" : {
 	"type": "core:timed",
 
 	// if set to true, recasting same spell will accumulate (and prolong) effects of previous spellcast
-	"cumulative" : false
+	"cumulative" : false,
+
+	// Optional, localizable battle log message displayed when this effect is applied.
+	// The text should contain a %s placeholder which will be replaced with the affected creature's name.
+	// Singular form is used for stacks with 1 creature, plural for stacks with multiple creatures.
+	// Plural form is also used for single creature if singular form is not set.
+	// Text IDs for translation are auto-generated as:
+	//   spell.<modName>.<spellName>.<effectName>.battleLogSingular
+	//   spell.<modName>.<spellName>.<effectName>.battleLogPlural
+	// Values starting with @ reference an existing text ID instead of registering a new string.
+	"battleLogSingular" : "The %s is frozen solid.",
+	"battleLogPlural" : "The %s are frozen solid.",
+	// OR referencing existing text IDs:
+	// "battleLogSingular" : "@core.genrltxt.558",
+	// "battleLogPlural" : "@core.genrltxt.559",
 	
 	// List of bonuses granted by this spell
 	"bonus" : {
@@ -719,7 +840,7 @@ Example:
 			"type" : "FLYING_MOVEMENT",
 			"duration" : "ONE_DAY",
 			"val" : 40,
-			"valueType" : "INDEPENDENT_MIN"
+			"valueType" : "AT_MOST"
 		}
 	}
 }
@@ -816,7 +937,7 @@ Effect moves hero to a location of owned or allied town.
 Parameters:
 
 - `movementPointsRequired` - amount of movement points that hero must have to cast this spell
-- `movementPointsTaken` - amount of movement points that will be taken on sucessful cast of the spell. If hero does not have enough movement points, they will be reduced to zero after cast
+- `movementPointsTaken` - amount of movement points that will be taken on successful cast of the spell. If hero does not have enough movement points, they will be reduced to zero after cast
 - `allowTownSelection` - if set to true, player will be able to select town to teleport to among all friendly non-occupied towns.
 - `skipOccupiedTowns` - if set to true, hero will teleport to nearest non-occupied town, ignoring any closer towns that are occupied by a visiting hero. No effect if `allowTownSelection` is set.
 

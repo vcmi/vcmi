@@ -15,8 +15,6 @@
 
 #include <boost/heap/fibonacci_heap.hpp>
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class CGHeroInstance;
 class CGObjectInstance;
 class CGameState;
@@ -26,7 +24,7 @@ struct TerrainTile;
 template<typename N>
 struct DLL_LINKAGE NodeComparer
 {
-	STRONG_INLINE
+	inline
 	bool operator()(const N * lhs, const N * rhs) const
 	{
 		return lhs->getCost() > rhs->getCost();
@@ -76,6 +74,7 @@ struct DLL_LINKAGE CGPathNode
 	EPathAccessibility accessible;
 	EPathNodeAction action;
 	bool locked;
+	uint32_t generation = 0;
 
 	CGPathNode()
 		: coord(-1),
@@ -85,7 +84,7 @@ struct DLL_LINKAGE CGPathNode
 		reset();
 	}
 
-	STRONG_INLINE
+	inline
 	void reset()
 	{
 		locked = false;
@@ -98,19 +97,19 @@ struct DLL_LINKAGE CGPathNode
 		action = EPathNodeAction::UNKNOWN;
 	}
 
-	STRONG_INLINE
+	inline
 	bool inPQ() const
 	{
 		return pq != nullptr;
 	}
 
-	STRONG_INLINE
+	inline
 	float getCost() const
 	{
 		return cost;
 	}
 
-	STRONG_INLINE
+	inline
 	void setCost(float value)
 	{
 		if(vstd::isAlmostEqual(value, cost))
@@ -132,7 +131,7 @@ struct DLL_LINKAGE CGPathNode
 		}
 	}
 
-	STRONG_INLINE
+	inline
 	void update(const int3 & Coord, const ELayer Layer, const EPathAccessibility Accessible)
 	{
 		if(layer == ELayer::WRONG)
@@ -142,13 +141,15 @@ struct DLL_LINKAGE CGPathNode
 		}
 		else
 		{
+			assert(coord == Coord);
+			assert(layer == Layer);
 			reset();
 		}
 
 		accessible = Accessible;
 	}
 
-	STRONG_INLINE
+	inline
 	bool reachable() const
 	{
 		return turns < 255;
@@ -169,6 +170,8 @@ struct DLL_LINKAGE CGPathNode
 
 struct DLL_LINKAGE CGPath
 {
+	using ELayer = EPathfindingLayer;
+
 	std::vector<CGPathNode> nodes; //just get node by node
 
 	/// Starting position of path, matches location of hero
@@ -185,12 +188,37 @@ struct DLL_LINKAGE CGPath
 	int3 startPos() const;
 	/// destination point
 	int3 endPos() const;
+	/// start layer
+	ELayer startLayer() const;
+	/// destination layer
+	ELayer endLayer() const;
 };
 
 struct DLL_LINKAGE CPathsInfo
 {
 	using ELayer = EPathfindingLayer;
 
+private:
+	friend class NodeStorage;
+
+	uint32_t currentGeneration = 1;
+	CGPathNode unreachableNode;
+
+	void beginSearch();
+
+	inline
+	CGPathNode * getNodeForWrite(const int3 & coord, const ELayer layer)
+	{
+		return &nodes[layer.getNum()][coord.z][coord.x][coord.y];
+	}
+
+	inline
+	bool isCurrent(const CGPathNode & node) const
+	{
+		return node.generation == currentGeneration;
+	}
+
+public:
 	const CGHeroInstance * hero;
 	int3 hpos;
 	int3 sizes;
@@ -200,18 +228,20 @@ struct DLL_LINKAGE CPathsInfo
 
 	CPathsInfo(const int3 & Sizes, const CGHeroInstance * hero_);
 	~CPathsInfo();
-	const CGPathNode * getPathInfo(const int3 & tile) const;
-	bool getPath(CGPath & out, const int3 & dst) const;
+	void prepareForReuse(const CGHeroInstance * hero_);
+	const CGPathNode * getPathInfo(const int3 & tile, const ELayer layer = ELayer::AUTO) const;
+	bool getPath(CGPath & out, const int3 & dst, const ELayer layer = ELayer::AUTO) const;
 	const CGPathNode * getNode(const int3 & coord) const;
 
-	STRONG_INLINE
-	CGPathNode * getNode(const int3 & coord, const ELayer layer)
+	inline
+	const CGPathNode * getNode(const int3 & coord, const ELayer layer) const
 	{
-		return &nodes[layer.getNum()][coord.z][coord.x][coord.y];
+		const auto * node = &nodes[layer.getNum()][coord.z][coord.x][coord.y];
+		return isCurrent(*node) ? node : &unreachableNode;
 	}
 };
 
-struct DLL_LINKAGE PathNodeInfo
+struct PathNodeInfo
 {
 	CGPathNode * node;
 	const CGObjectInstance * nodeObject;
@@ -232,7 +262,7 @@ struct DLL_LINKAGE PathNodeInfo
 	bool isNodeObjectVisitable() const;
 };
 
-struct DLL_LINKAGE CDestinationNodeInfo : public PathNodeInfo
+struct CDestinationNodeInfo : public PathNodeInfo
 {
 	EPathNodeAction action;
 	int turn;
@@ -247,5 +277,3 @@ struct DLL_LINKAGE CDestinationNodeInfo : public PathNodeInfo
 
 	virtual bool isBetterWay() const;
 };
-
-VCMI_LIB_NAMESPACE_END

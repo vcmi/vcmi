@@ -9,14 +9,11 @@
  */
 #pragma once
 
-VCMI_LIB_NAMESPACE_BEGIN
-
 class int3;
 class CGObjectInstance;
 class CGHeroInstance;
 class PlayerColor;
-
-VCMI_LIB_NAMESPACE_END
+class EPathfindingLayer;
 
 class IMapObjectObserver
 {
@@ -41,7 +38,7 @@ public:
 	virtual void onObjectInstantRemove(const CGObjectInstance * obj, const PlayerColor & initiator) = 0;
 
 	/// Perform hero movement animation, moving hero across terrain
-	virtual void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest) = 0;
+	virtual void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest, const EPathfindingLayer & layer) = 0;
 
 	/// Perform initialization of hero teleportation animation with terrain fade animation
 	virtual void onBeforeHeroTeleported(const CGHeroInstance * obj, const int3 & from, const int3 & dest) = 0;

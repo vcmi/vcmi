@@ -14,6 +14,7 @@
 	"description" : "My test mod that add a lot of useless stuff into the game",
 
 	// Author of mod. Can be nickname, real name or name of team
+	// Multiple authors can be listed as an array, e.g. [ "Anonymous", "Someone Else" ]
 	"author" : "Anonymous",
 
 	// Full name of license used by mod. Should be set only if you're author of mod
@@ -32,7 +33,7 @@
 
 	// Type of mod, list of all possible values:
 	// "Translation", "Town", "Test", "Templates", "Spells", "Music", "Maps", "Sounds", "Skills", "Other", "Objects", 
-	// "Mechanics", "Interface", "Heroes", "Graphical", "Expansion", "Creatures", "Compatibility", "Campaigns", "Artifacts", "AI", "Resources"
+	// "Mechanics", "Interface", "Heroes", "Graphical", "Expansion", "Creatures", "Compatibility", "Campaigns", "Artifacts", "AI", "Resources", "Demo"
 	//
 	// Some mod types have additional effects on your mod:
 	// Translation: mod of this type is only active if player uses base language of this mod. See "language" property. 
@@ -189,6 +190,18 @@ These are fields that are present only in local mod.json file
 	"mapLayers" :
 	[
 		"config/mapLayers.json"
+	],
+
+	// List of configuration files for tavern rumors
+	"rumors" :
+	[
+		"config/rumors.json"
+	],
+
+	// List of configuration files for battle actions of units
+	"battleActions" :
+	[
+		"config/battleActions.json"
 	],
 
 	// List of RMG templates defined in this mod

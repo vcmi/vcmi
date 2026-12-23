@@ -3,29 +3,26 @@
 #include <QMainWindow>
 #include <QGraphicsScene>
 #include <QStandardItemModel>
-#include <QTranslator>
 #include <QTableWidgetItem>
 #include <QComboBox>
+#include <QTranslator>
 #include "mapcontroller.h"
 #include "resourceExtractor/ResourceConverter.h"
+#include "editorstartup.h"
 
 class ObjectBrowser;
 class ObjectBrowserProxyModel;
 class MapSettings;
 
-VCMI_LIB_NAMESPACE_BEGIN
-class CConsoleHandler;
-class CBasicLogConfigurator;
 class CGObjectInstance;
-VCMI_LIB_NAMESPACE_END
 
 namespace Ui
 {
-	class MainWindow;
+	class EditorMainWindow;
 	const QString appName = "mapeditor";
 }
 
-class MainWindow : public QMainWindow
+class EditorMainWindow : public QMainWindow
 {
 	Q_OBJECT
 
@@ -33,23 +30,21 @@ class MainWindow : public QMainWindow
 	const QString mainWindowPositionSetting = "MainWindow/Position";
 	const QString lastDirectorySetting = "MainWindow/Directory";
 	const QString recentlyOpenedFilesSetting = "MainWindow/RecentlyOpenedFiles";
+	const QString objectBrowserListSetting = "MainWindow/ObjectBrowserList";
+	const QString objectBrowserIconSizeSetting = "MainWindow/ObjectBrowserIconSize";
 
 #ifdef ENABLE_QT_TRANSLATIONS
-	QTranslator translator;
 #endif
 
-#ifndef VCMI_MOBILE
-	std::unique_ptr<CConsoleHandler> console;
-#endif
-	std::unique_ptr<CBasicLogConfigurator> logConfig;
+	EditorStartup startup;
 
 public:
-	explicit MainWindow(QWidget *parent = nullptr);
-	~MainWindow();
+	explicit EditorMainWindow(QWidget *parent = nullptr);
+	~EditorMainWindow();
 
 	void initializeMap(bool isNew);
 
-	void saveMap();
+	void saveMap(bool force = false);
 	bool openMap(const QString &);
 	void openCampaign(const QString &);
 	
@@ -101,9 +96,13 @@ private slots:
 	void roadOrRiverButtonClicked(ui8 type, bool isRoad);
 	void currentCoordinatesChanged(int x, int y);
 
-	void on_terrainFilterCombo_currentIndexChanged(int index);
-
 	void on_filter_textChanged(const QString &arg1);
+
+	void on_viewModeButton_toggled(bool checked);
+
+	void on_zoomOutButton_clicked();
+
+	void on_zoomInButton_clicked();
 
 	void on_actionFill_triggered();
 
@@ -120,6 +119,7 @@ private slots:
 	void on_actionRecreate_obstacles_triggered();
 
 	void on_actionMapLayer_triggered();
+	void on_actionAddLevel_triggered();
 
 	void on_actionCut_triggered();
 
@@ -135,7 +135,9 @@ private slots:
 
 	void on_actionh3c_converter_triggered();
 
-	void on_actionLock_triggered();
+    void on_actionExit_triggered();
+
+    void on_actionLock_triggered();
 
 	void on_actionUnlock_triggered();
 
@@ -163,7 +165,7 @@ private slots:
 
 public slots:
 
-	void treeViewSelected(const QModelIndex &selected, const QModelIndex &deselected);
+	void objectBrowserSelected(const QModelIndex &selected);
 	void loadInspector(CGObjectInstance * obj, bool switchTab);
 	void mapChanged();
 	void enableUndo(bool enable);
@@ -177,6 +179,7 @@ private:
 	void preparePreview(const QModelIndex & index);
 	void addGroupIntoCatalog(const QString & groupName, bool staticOnly);
 	void addGroupIntoCatalog(const QString & groupName, bool useCustomName, bool staticOnly, int ID);
+	void addHandlerIntoCatalog(const QString & groupName, const std::string & handler);
 
 	void changeBrushState(int idx);
 	void setTitle();
@@ -191,9 +194,10 @@ private:
 	void parseCommandLine(ExtractionOptions & extractionOptions);
 
 	void updateRecentMenu(const QString & filenameSelect);
+	void refreshLevelComboBoxes();
 
 private:
-	Ui::MainWindow * ui;
+	Ui::EditorMainWindow * ui;
 	ObjectBrowserProxyModel * objectBrowser = nullptr;
 	QGraphicsScene * scenePreview;
 	MapSettings * mapSettings = nullptr;
@@ -214,6 +218,9 @@ private:
 	// command line options
 	QString mapFilePath;			// FilePath to the H3 or VCMI map to open
 
+	QTranslator translator;
+
 	void dragEnterEvent(QDragEnterEvent* event) override;
 	void dropEvent(QDropEvent* event) override;
 };
+

@@ -11,6 +11,7 @@
 #pragma once
 
 #include "../../lib/battle/Unit.h"
+#include "../../lib/json/JsonNode.h"
 
 class UnitMock : public battle::Unit
 {
@@ -28,7 +29,7 @@ public:
 	MOCK_CONST_METHOD1(getEffectValue, int64_t(const spells::Spell *));
 	MOCK_CONST_METHOD1(getEffectRange, int64_t(const spells::Spell *));
 	MOCK_CONST_METHOD0(getCasterOwner, PlayerColor());
-	MOCK_CONST_METHOD1(getCasterName, void(MetaString &));
+	MOCK_CONST_METHOD0(getCasterNameTextID, std::string());
 	MOCK_CONST_METHOD3(getCastDescription, void(const spells::Spell *, const battle::Units &, MetaString &));
 	MOCK_CONST_METHOD2(spendMana, void(ServerCallback *, const int32_t));
 	MOCK_CONST_METHOD0(manaLimit, int32_t());
@@ -53,6 +54,7 @@ public:
 	MOCK_CONST_METHOD0(creatureIconIndex, int32_t());
 
 	MOCK_CONST_METHOD0(ableToRetaliate, bool());
+	MOCK_CONST_METHOD0(ableToRetaliateAfterBeingAttacked, bool());
 	MOCK_CONST_METHOD0(alive, bool());
 	MOCK_CONST_METHOD0(isGhost, bool());
 	MOCK_CONST_METHOD0(isFrozen, bool());
@@ -61,6 +63,7 @@ public:
 	MOCK_CONST_METHOD0(isHypnotized, bool());
 	MOCK_CONST_METHOD0(isInvincible, bool());
 	MOCK_CONST_METHOD0(isClone, bool());
+	MOCK_CONST_METHOD0(isTemporary, bool());
 	MOCK_CONST_METHOD0(hasClone, bool());
 	MOCK_CONST_METHOD0(canCast, bool());
 	MOCK_CONST_METHOD0(isCaster, bool());
@@ -71,8 +74,11 @@ public:
 	MOCK_CONST_METHOD0(getCount, int32_t());
 	MOCK_CONST_METHOD0(getFirstHPleft, int32_t());
 	MOCK_CONST_METHOD0(getKilled, int32_t());
+	MOCK_CONST_METHOD0(getResurrected, int32_t());
 	MOCK_CONST_METHOD0(getAvailableHealth, int64_t());
 	MOCK_CONST_METHOD0(getTotalHealth, int64_t());
+	MOCK_CONST_METHOD0(estimateCombatValue, uint64_t());
+	MOCK_CONST_METHOD1(estimateCombatValue, uint64_t(const CombatValueContext &));
 
 	MOCK_CONST_METHOD1(getTotalAttacks, int(bool));
 
@@ -93,7 +99,7 @@ public:
 	MOCK_CONST_METHOD0(acquire, std::shared_ptr<battle::Unit>());
 	MOCK_CONST_METHOD0(acquireState, std::shared_ptr<battle::CUnitState>());
 
-	MOCK_METHOD1(save, void(JsonNode &));
+	MOCK_METHOD0(save, JsonNode());
 	MOCK_METHOD1(load, void(const JsonNode &));
 
 	MOCK_METHOD1(damage, void(int64_t &));

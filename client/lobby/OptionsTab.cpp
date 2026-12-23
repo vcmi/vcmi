@@ -17,10 +17,10 @@
 #include "../GameInstance.h"
 #include "../gui/Shortcut.h"
 #include "../gui/WindowHandler.h"
-#include "../render/Graphics.h"
-#include "../render/IFont.h"
-#include "../render/IRenderHandler.h"
-#include "../media/ISoundPlayer.h"
+#include "render/Graphics.h"
+#include "render/IFont.h"
+#include "render/IRenderHandler.h"
+#include "media/ISoundPlayer.h"
 #include "../widgets/CComponent.h"
 #include "../widgets/ComboBox.h"
 #include "../widgets/CTextInput.h"
@@ -34,7 +34,7 @@
 #include "../windows/GUIClasses.h"
 #include "../windows/InfoWindows.h"
 #include "../windows/CHeroOverview.h"
-#include "../eventsSDL/InputHandler.h"
+#include "events/InputHandler.h"
 
 #include "../../lib/entities/faction/CFaction.h"
 #include "../../lib/entities/faction/CTown.h"
@@ -75,16 +75,26 @@ void OptionsTab::recreate()
 	for (auto heroOverview : ENGINE->windows().findWindows<CHeroOverview>())
 		heroOverview->close();
 
+	const bool mapSelected = SEL->getMapInfo() && SEL->getMapInfo()->mapHeader;
+
 	for (auto selectionWindow : ENGINE->windows().findWindows<SelectionWindow>())
-		selectionWindow->reopen();
+	{
+		if (mapSelected)
+			selectionWindow->reopen();
+		else
+			selectionWindow->close();
+	}
 
 	OBJECT_CONSTRUCTION;
-	for(auto & pInfo : SEL->getStartInfo()->playerInfos)
+	if (mapSelected)
 	{
-		if(pInfo.second.isControlledByHuman())
-			humanPlayers++;
+		for(auto & pInfo : SEL->getStartInfo()->playerInfos)
+		{
+			if(pInfo.second.isControlledByHuman())
+				humanPlayers++;
 
-		entries.insert(std::make_pair(pInfo.first, std::make_shared<PlayerOptionsEntry>(pInfo.second, * this)));
+			entries.insert(std::make_pair(pInfo.first, std::make_shared<PlayerOptionsEntry>(pInfo.second, * this)));
+		}
 	}
 
 	OptionsTabBase::recreate();
@@ -114,7 +124,7 @@ size_t OptionsTab::CPlayerSettingsHelper::getImageIndex(bool big)
 		if (playerSettings.castle == FactionID::RANDOM)
 			return TOWN_RANDOM;
 
-		return (*LIBRARY->townh)[factionIndex]->town->clientInfo.icons[true][false] + (big ? 0 : 2);
+		return (*LIBRARY->townh)[factionIndex]->getTown()->clientInfo.icons[true][false] + (big ? 0 : 2);
 	}
 
 	case HERO:
@@ -126,7 +136,7 @@ size_t OptionsTab::CPlayerSettingsHelper::getImageIndex(bool big)
 			return HERO_RANDOM;
 
 		if(playerSettings.heroPortrait != HeroTypeID::NONE)
-			return playerSettings.heroPortrait;
+			return (*LIBRARY->heroh)[playerSettings.heroPortrait]->imageIndex;
 
 		auto index = playerSettings.getHeroValidated();
 		return (*LIBRARY->heroh)[index]->imageIndex;
@@ -144,7 +154,7 @@ size_t OptionsTab::CPlayerSettingsHelper::getImageIndex(bool big)
 			return GOLD;
 		case PlayerStartingBonus::RESOURCE:
 		{
-			switch((*LIBRARY->townh)[factionIndex]->town->primaryRes.toEnum())
+			switch((*LIBRARY->townh)[factionIndex]->getTown()->primaryRes.toEnum())
 			{
 			case EGameResID::WOOD_AND_ORE:
 				return WOOD_ORE;
@@ -208,7 +218,7 @@ std::string OptionsTab::CPlayerSettingsHelper::getName()
 					return LIBRARY->generaltexth->allTexts[522];
 
 			if(!playerSettings.heroNameTextId.empty())
-				return LIBRARY->generaltexth->translate(playerSettings.heroNameTextId);
+				return GAME->translator().translate(playerSettings.heroNameTextId);
 			auto index = playerSettings.getHeroValidated();
 			return (*LIBRARY->heroh)[index]->getNameTranslated();
 		}
@@ -217,7 +227,7 @@ std::string OptionsTab::CPlayerSettingsHelper::getName()
 			if (playerSettings.bonus == PlayerStartingBonus::RANDOM)
 					return LIBRARY->generaltexth->allTexts[522];
 
-			return LIBRARY->generaltexth->arraytxt[214 + static_cast<int>(playerSettings.bonus)];
+			return GAME->translator().translate("core.arraytxt", 214 + static_cast<int>(playerSettings.bonus));
 		}
 	}
 	return "";
@@ -261,7 +271,7 @@ std::string OptionsTab::CPlayerSettingsHelper::getSubtitle()
 	case HERO:
 	{
 		if(playerSettings.hero.isValid())
-			return getName() + " - " + (*LIBRARY->heroh)[heroIndex]->heroClass->getNameTranslated();
+			return getName() + " - " + (*LIBRARY->heroh)[heroIndex]->getHeroClass()->getNameTranslated();
 		return getName();
 	}
 
@@ -273,7 +283,7 @@ std::string OptionsTab::CPlayerSettingsHelper::getSubtitle()
 			return LIBRARY->generaltexth->allTexts[87]; //500-1000
 		case PlayerStartingBonus::RESOURCE:
 		{
-			switch((*LIBRARY->townh)[factionIndex]->town->primaryRes.toEnum())
+			switch((*LIBRARY->townh)[factionIndex]->getTown()->primaryRes.toEnum())
 			{
 			case EGameResID::MERCURY:
 				return LIBRARY->generaltexth->allTexts[694];
@@ -315,7 +325,7 @@ std::string OptionsTab::CPlayerSettingsHelper::getDescription()
 			return LIBRARY->generaltexth->allTexts[92]; //At the start of the game, 500-1000 gold is added to your Kingdom's resource pool
 		case PlayerStartingBonus::RESOURCE:
 		{
-			switch((*LIBRARY->townh)[factionIndex]->town->primaryRes.toEnum())
+			switch((*LIBRARY->townh)[factionIndex]->getTown()->primaryRes.toEnum())
 			{
 			case EGameResID::MERCURY:
 				return LIBRARY->generaltexth->allTexts[690];
@@ -377,7 +387,7 @@ void OptionsTab::CPlayerOptionTooltipBox::genTownWindow()
 	genHeader();
 	labelAssociatedCreatures = std::make_shared<CLabel>(pos.w / 2 + 8, 122, FONT_MEDIUM, ETextAlignment::CENTER, Colors::YELLOW, LIBRARY->generaltexth->allTexts[79]);
 	std::vector<std::shared_ptr<CComponent>> components;
-	const CTown * town = (*LIBRARY->townh)[factionIndex]->town.get();
+	const CTown * town = (*LIBRARY->townh)[factionIndex]->getTown();
 
 	for(auto & elem : town->creatures)
 	{
@@ -451,29 +461,48 @@ OptionsTab::SelectionWindow::SelectionWindow(const PlayerColor & color, SelType 
 	recreate(sliderPos);
 }
 
+int OptionsTab::SelectionWindow::getMaxElementsPerLine(int itemCount) const
+{
+	if(type == SelType::TOWN)
+	{
+		if(itemCount > MIN_ELEM_PER_LINE * MIN_LINES)
+			return std::min(MAX_ELEM_PER_LINE, std::min(MAX_LINES, static_cast<int>(std::ceil(std::sqrt(itemCount)))));
+	}
+
+	return MIN_ELEM_PER_LINE;
+}
+
 std::tuple<int, int> OptionsTab::SelectionWindow::calcLines(FactionID faction)
 {
 	int additionalItems = 1; // random
 
 	if(!faction.isValid())
+	{
+		int itemCount = static_cast<int>(allowedFactions.size()) + additionalItems;
+		int maxElementsPerLine = getMaxElementsPerLine(itemCount);
+
 		return std::make_tuple(
-			std::ceil(((double)allowedFactions.size() + additionalItems) / MAX_ELEM_PER_LINES),
-			(allowedFactions.size() + additionalItems) % MAX_ELEM_PER_LINES
+			std::ceil(static_cast<double>(itemCount) / maxElementsPerLine),
+			itemCount % maxElementsPerLine
 		);
+	}
 
 	int count = 0;
 	for(auto & elemh : allowedHeroes)
 	{
 		const CHero * type = elemh.toHeroType();
-		if(type->heroClass->faction != faction)
+		if(type->getHeroClass()->faction != faction)
 			continue;
 
 		count++;
 	}
 
+	int itemCount = count + additionalItems;
+	int maxElementsPerLine = getMaxElementsPerLine(itemCount);
+
 	return std::make_tuple(
-		std::ceil(((double)count + additionalItems) / MAX_ELEM_PER_LINES),
-		(count + additionalItems) % MAX_ELEM_PER_LINES
+		std::ceil(static_cast<double>(itemCount) / maxElementsPerLine),
+		itemCount % maxElementsPerLine
 	);
 }
 
@@ -524,14 +553,21 @@ void OptionsTab::SelectionWindow::recreate(int sliderPos)
 	else
 	{
 		std::tie(amountLines, elementsPerLine) = calcLines((type > SelType::TOWN) ? selectedFaction : FactionID::RANDOM);
-		if(amountLines > 1 || elementsPerLine == 0)
-			elementsPerLine = MAX_ELEM_PER_LINES;
+		if(type == SelType::TOWN)
+			elementsPerLine = getMaxElementsPerLine(static_cast<int>(allowedFactions.size()) + 1);
+		else if(amountLines > 1 || elementsPerLine == 0)
+			elementsPerLine = getMaxElementsPerLine(amountLines * MIN_ELEM_PER_LINE);
 	}
 
+	int visibleLines = amountLines;
+	if(type == SelType::TOWN)
+		visibleLines = std::min(amountLines, MAX_LINES);
+	else if(type == SelType::HERO)
+		visibleLines = std::min(amountLines, MIN_LINES);
 	int x = (elementsPerLine) * (ICON_BIG_WIDTH-1);
-	int y = (std::min(amountLines, MAX_LINES)) * (ICON_BIG_HEIGHT-1);
+	int y = visibleLines * (ICON_BIG_HEIGHT-1);
 
-	int sliderWidth = ((amountLines > MAX_LINES) ? 16 : 0);
+	int sliderWidth = ((amountLines > visibleLines) ? 16 : 0);
 
 	pos = Rect(pos.x, pos.y, x + sliderWidth, y);
 	backgroundTexture = std::make_shared<FilledTexturePlayerColored>(Rect(0, 0, pos.w - sliderWidth, pos.h));
@@ -544,11 +580,11 @@ void OptionsTab::SelectionWindow::recreate(int sliderPos)
 		genContentHeroes();
 	if(type == SelType::BONUS)
 		genContentBonus();
-	genContentGrid(std::min(amountLines, MAX_LINES));
+	genContentGrid(visibleLines);
 
-	if(!slider && amountLines > MAX_LINES)
+	if(!slider && amountLines > visibleLines)
 	{
-		slider = std::make_shared<CSlider>(Point(x, 0), y, std::bind(&OptionsTab::SelectionWindow::sliderMove, this, _1), MAX_LINES, amountLines, 0, Orientation::VERTICAL, CSlider::BLUE);
+		slider = std::make_shared<CSlider>(Point(x, 0), y, std::bind(&OptionsTab::SelectionWindow::sliderMove, this, _1), visibleLines, amountLines, 0, Orientation::VERTICAL, CSlider::BLUE);
 		slider->setPanningStep(ICON_BIG_HEIGHT);
 		slider->setScrollBounds(Rect(-pos.w + slider->pos.w, 0, x + slider->pos.w, y));
 		slider->scrollTo(sliderPos);
@@ -604,7 +640,7 @@ void OptionsTab::SelectionWindow::genContentFactions()
 		factions.push_back(elem);
 		i++;
 
-		if(y < 0 || y > MAX_LINES - 1)
+		if(y < 0 || y > (pos.h / (ICON_BIG_HEIGHT-1)) - 1)
 			continue;
 			
 		components.push_back(std::make_shared<CAnimImage>(helper.getImageName(true), helper.getImageIndex(true), 0, x * (ICON_BIG_WIDTH-1), y * (ICON_BIG_HEIGHT-1)));
@@ -631,7 +667,7 @@ void OptionsTab::SelectionWindow::genContentHeroes()
 	{
 		const CHero * type = elem.toHeroType();
 
-		if(type->heroClass->faction != selectedFaction)
+		if(type->getHeroClass()->faction != selectedFaction)
 			continue;
 
 		int x = i % elementsPerLine;
@@ -645,7 +681,7 @@ void OptionsTab::SelectionWindow::genContentHeroes()
 		heroes.push_back(elem);
 		i++;
 
-		if(y < 0 || y > MAX_LINES - 1)
+		if(y < 0 || y > (pos.h / (ICON_BIG_HEIGHT-1)) - 1)
 			continue;
 
 		components.push_back(std::make_shared<CAnimImage>(helper.getImageName(true), helper.getImageIndex(true), 0, x * (ICON_BIG_WIDTH-1), y * (ICON_BIG_HEIGHT-1)));
@@ -853,15 +889,14 @@ OptionsTab::HandicapWindow::HandicapWindow()
 			textinputbackgrounds.push_back(std::make_shared<TransparentFilledRectangle>(area.resize(3), ColorRGBA(0,0,0,128), ColorRGBA(64,64,64,64)));
 			textinputs[player][resource] = std::make_shared<CTextInput>(area, FONT_SMALL, ETextAlignment::CENTERLEFT, true);
 			textinputs[player][resource]->setText(std::to_string(isIncome ? ps.handicap.percentIncome : (isGrowth ? ps.handicap.percentGrowth : ps.handicap.startBonus[resource])));
-			textinputs[player][resource]->setCallback([this, player, resource, isIncome, isGrowth](const std::string & s){
+			textinputs[player][resource]->setFilterCustom([resource, isIncome, isGrowth](std::string & text, const std::string & oldText){
 				// text input processing: add/remove sign when pressing "-"; remove non digits; cut length; fill empty field with 0
-				std::string tmp = s;
-				bool negative = std::count_if( s.begin(), s.end(), []( char c ){ return c == '-'; }) == 1 && !isIncome && !isGrowth;
-				tmp.erase(std::remove_if(tmp.begin(), tmp.end(), [](char c) { return !isdigit(c); }), tmp.end());
+				bool negative = std::count_if(text.begin(), text.end(), [](char c){ return c == '-'; }) == 1 && !isIncome && !isGrowth;
+				text.erase(std::remove_if(text.begin(), text.end(), [](char c) { return !isdigit(c); }), text.end());
 				int maxLength = isIncome || isGrowth ? 3 : (resource == EGameResID::GOLD ? 6 : 5);
-				tmp = tmp.substr(0, maxLength);
-				textinputs[player][resource]->setText(tmp.length() == 0 ? "0" : (negative ? "-" : "") + std::to_string(stoi(tmp)));
-			});
+				text = text.substr(0, maxLength);
+				text = text.empty() ? "0" : (negative ? "-" : "") + std::to_string(stoi(text));
+			}, true);
 			textinputs[player][resource]->setPopupCallback([isIncome, isGrowth](){
 				// Help for the textinputs
 				if(isIncome)
@@ -943,24 +978,32 @@ void OptionsTab::SelectedBox::showPopupWindow(const Point & cursorPosition)
 		ENGINE->windows().createAndPushWindow<CPlayerOptionTooltipBox>(*this);
 }
 
-void OptionsTab::SelectedBox::clickReleased(const Point & cursorPosition)
+bool OptionsTab::SelectedBox::canChangeSelection() const
 {
 	if (!SEL)
-		return;
+		return false;
 
 	if(SEL->screenType != ESelectionScreen::newGame)
-		return;
-	
+		return false;
+
 	PlayerInfo pi = SEL->getPlayerInfo(playerSettings.color);
 	const bool foreignPlayer = GAME->server().isGuest() && !GAME->server().isMyColor(playerSettings.color);
 
 	if(selectionType == SelType::TOWN && ((pi.allowedFactions.size() < 2 && !pi.isFactionRandom) || foreignPlayer))
-		return;
+		return false;
 
 	if(selectionType == SelType::HERO && ((pi.defaultHero() == HeroTypeID::NONE || !playerSettings.castle.isValid() || foreignPlayer)))
-		return;
+		return false;
 
 	if(selectionType == SelType::BONUS && foreignPlayer)
+		return false;
+
+	return true;
+}
+
+void OptionsTab::SelectedBox::clickReleased(const Point & cursorPosition)
+{
+	if(!canChangeSelection())
 		return;
 
 	ENGINE->input().hapticFeedback();
@@ -973,6 +1016,9 @@ void OptionsTab::SelectedBox::scrollBy(int distance)
 	// because of that, panning event gets interrupted (due to destruction of element)
 	// so, currently, gesture will always move selection only by 1, and then wait for recreation from server info
 	distance = std::clamp(distance, -1, 1);
+
+	if(!canChangeSelection())
+		return;
 
 	switch(CPlayerSettingsHelper::selectionType)
 	{
@@ -1037,10 +1083,10 @@ OptionsTab::PlayerOptionsEntry::PlayerOptionsEntry(const PlayerSettings & S, con
 	else
 		labelPlayerNameEdit = std::make_shared<CTextInputWithConfirm>(Rect(6, 3, 95, 15), EFonts::FONT_SMALL, ETextAlignment::CENTER, name, false, [this](){ updateName(); });
 
-	labelWhoCanPlay = std::make_shared<CMultiLineLabel>(Rect(6, 21, 45, 26), EFonts::FONT_TINY, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->arraytxt[206 + whoCanPlay]);
+	labelWhoCanPlay = std::make_shared<CMultiLineLabel>(Rect(6, 21, 45, 26), EFonts::FONT_TINY, ETextAlignment::CENTER, Colors::WHITE, GAME->translator().translate("core.arraytxt", 206 + whoCanPlay));
 
 	auto hasHandicap = [this](){ return s->handicap.startBonus.empty() && s->handicap.percentIncome == 100 && s->handicap.percentGrowth == 100; };
-	std::string labelHandicapText = hasHandicap() ? LIBRARY->generaltexth->arraytxt[210] : MetaString::createFromTextID("vcmi.lobby.handicap").toString();
+	std::string labelHandicapText = hasHandicap() ? LIBRARY->generaltexth->translate("core.arraytxt.210") : MetaString::createFromTextID("vcmi.lobby.handicap").toString(&GAME->translator());
 	labelHandicap = std::make_shared<CMultiLineLabel>(Rect(55, 23, 46, 24), EFonts::FONT_TINY, ETextAlignment::CENTER, Colors::WHITE, labelHandicapText);
 	handicap = std::make_shared<LRClickableArea>(Rect(53, 23, 50, 24), [](){
 		if(!GAME->server().isHost())
@@ -1049,7 +1095,7 @@ OptionsTab::PlayerOptionsEntry::PlayerOptionsEntry(const PlayerSettings & S, con
 		ENGINE->windows().createAndPushWindow<HandicapWindow>();
 	}, [this, hasHandicap](){
 		if(hasHandicap())
-			CRClickPopup::createAndPush(MetaString::createFromTextID("core.help.124.help").toString());
+			CRClickPopup::createAndPush(MetaString::createFromTextID("core.help.124.help").toString(&GAME->translator()));
 		else
 		{
 			auto str = MetaString::createFromTextID("vcmi.lobby.handicap");
@@ -1076,7 +1122,7 @@ OptionsTab::PlayerOptionsEntry::PlayerOptionsEntry(const PlayerSettings & S, con
 				str.appendRawString(": ");
 				str.appendRawString(std::to_string(s->handicap.percentGrowth) + "%");
 			}
-			CRClickPopup::createAndPush(str.toString());
+			CRClickPopup::createAndPush(str.toString(&GAME->translator()));
 		}
 	});
 
