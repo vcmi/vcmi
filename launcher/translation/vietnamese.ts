@@ -934,7 +934,7 @@ Bạn có muốn bỏ qua bước kiểm tra này và thử lại không? Bạn 
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1266"/>
         <source>Display mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Chế độ hiển thị</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1295"/>
