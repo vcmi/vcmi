@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include "EnhancedMessageBox.h"
 #include "mainwindow_moc.h"
 #include "ui_mainwindow_moc.h"
 
@@ -25,6 +26,7 @@
 #include "main.h"
 #include "helper.h"
 #include "languages.h"
+#include "scrollindicatorcontroller.h"
 #include "modManager/modstatecontroller.h"
 #ifndef VCMI_MOBILE
 #include "gamepadHandler.h"
@@ -52,32 +54,10 @@ void MainWindow::load()
 	}
 	catch (const DataLoadingException & e)
 	{
-		QMessageBox::critical(this, tr("Error starting executable"), QString::fromStdString(e.what()));
+		EnhancedMessageBox::critical(this, tr("Error starting executable"), QString::fromStdString(e.what()));
 	}
 
 	Helper::loadSettings();
-}
-
-void MainWindow::computeSidePanelSizes()
-{
-	QVector<QToolButton*> widgets = {
-		ui->modslistButton,
-		ui->settingsButton,
-		ui->aboutButton,
-		ui->startGameButton
-	};
-
-	for(auto & widget : widgets)
-	{
-		QFontMetrics metrics(widget->font());
-		QSize iconSize = widget->iconSize();
-
-		// this is minimal space that is needed for our button to avoid text clipping
-		int buttonHeight = iconSize.height() + metrics.height() + 4;
-
-		widget->setMinimumHeight(buttonHeight);
-		widget->setMaximumHeight(buttonHeight * 1.2);
-	}
 }
 
 MainWindow::MainWindow(QWidget * parent)
@@ -96,6 +76,10 @@ MainWindow::MainWindow(QWidget * parent)
 	updateTranslation(); // load translation
 
 	ui->setupUi(this);
+
+	Helper::enableScrollBySwiping(ui->scrollAreaMainNavigation);
+	ScrollIndicatorController::install(ui->scrollAreaMainNavigation);
+
 	ui->setupView->setMainWindow(this);
 
 #ifndef VCMI_MOBILE
@@ -124,16 +108,14 @@ MainWindow::MainWindow(QWidget * parent)
 	setAcceptDrops(true);
 
 	setWindowIcon(QIcon{":/icons/menu-game.png"});
-	ui->modslistButton->setIcon(QIcon{":/icons/menu-mods.png"});
-	ui->settingsButton->setIcon(QIcon{":/icons/menu-settings.png"});
-	ui->aboutButton->setIcon(QIcon{":/icons/about-project.png"});
+	ui->modslistButton->setIcon(QIcon{":/icons/navigation-mods.png"});
+	ui->settingsButton->setIcon(QIcon{":/icons/navigation-settings.png"});
+	ui->aboutButton->setIcon(QIcon{":/icons/dialog-help.png"});
 	ui->startGameButton->setIcon(QIcon{":/icons/menu-game.png"});
 
 #ifndef VCMI_MOBILE
 	restoreWindowSettings();
 #endif
-
-	computeSidePanelSizes();
 
 	bool h3DataFound = CResourceHandler::get()->existsResource(ResourcePath("DATA/GENRLTXT.TXT"));
 
@@ -142,6 +124,10 @@ MainWindow::MainWindow(QWidget * parent)
 	else
 		enterSetup();
 
+	connect(ui->modlistView, &CModListView::importStateChanged, this, [this]()
+	{
+		setGamepadStartAllowed(gamepadStartAllowed);
+	});
 	setGamepadStartAllowed(h3DataFound && setupCompleted);
 
 	ui->settingsView->setDisplayList();
@@ -158,13 +144,13 @@ MainWindow::MainWindow(QWidget * parent)
 void MainWindow::setGamepadStartAllowed(bool allowed)
 {
 	gamepadStartAllowed = allowed;
-	Helper::allowGamepadStart(allowed);
+	Helper::allowGamepadStart(allowed && !ui->modlistView->isImportInProgress());
 }
 
 void MainWindow::startGameFromGamepad()
 {
 	// setup and dialogs can't be operated with a gamepad, so don't take control away from the player
-	if(!gamepadStartAllowed || QApplication::activeModalWidget())
+	if(!gamepadStartAllowed || ui->modlistView->isImportInProgress() || QApplication::activeModalWidget())
 		return;
 
 	hide();
@@ -335,7 +321,7 @@ void MainWindow::detectPreferredLanguage()
 
 void MainWindow::enterSetup(bool showGameData)
 {
-	ui->sidePanel->setVisible(false);
+	ui->scrollAreaMainNavigation->setVisible(false);
 	ui->tabListWidget->setCurrentIndex(TabRows::SETUP);
 	ui->setupView->enterSetup(showGameData);
 }
@@ -347,7 +333,7 @@ void MainWindow::exitSetup(bool goToMods)
 
 	setGamepadStartAllowed(true);
 
-	ui->sidePanel->setVisible(true);
+	ui->scrollAreaMainNavigation->setVisible(true);
 	if (goToMods)
 		switchToModsTab();
 	else
@@ -462,7 +448,7 @@ void MainWindow::manualInstallFile(QString filePath)
 	if(realFilePath.endsWith(".zip", Qt::CaseInsensitive) || realFilePath.endsWith(".exe", Qt::CaseInsensitive))
 		switchToModsTab();
 
-	QString fileName = QFileInfo{filePath}.fileName();
+	QString fileName = QFileInfo{realFilePath}.fileName();
 	if(realFilePath.endsWith(".zip", Qt::CaseInsensitive))
 	{
 		if(filePath.startsWith("content://", Qt::CaseInsensitive) || !QFileInfo(filePath).isFile())
@@ -480,8 +466,8 @@ void MainWindow::manualInstallFile(QString filePath)
 		QStringList configFile = configDir.entryList({fileName}, QDir::Filter::Files); // case insensitive check
 		if(!configFile.empty())
 		{
-			auto dialogResult = QMessageBox::warning(this, tr("Replace config file?"), tr("Do you want to replace %1?").arg(configFile[0]), QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-			if(dialogResult == QMessageBox::Yes)
+			auto dialogResult = EnhancedMessageBox::warning(this, tr("Replace config file?"), tr("Do you want to replace %1?").arg(configFile[0]), QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
+			if(dialogResult == QDialogButtonBox::Yes)
 			{
 				const auto configFilePath = configDir.filePath(configFile[0]);
 				QFile::remove(configFilePath);
@@ -508,7 +494,7 @@ ETranslationStatus MainWindow::getTranslationStatus()
 		return ETranslationStatus::NOT_AVAILABLE;
 
 	if (!getModView()->isModInstalled(modName))
-		return ETranslationStatus::NOT_INSTALLLED;
+		return ETranslationStatus::NOT_INSTALLED;
 
 	if (!getModView()->isModEnabled(modName))
 		return ETranslationStatus::DISABLED;

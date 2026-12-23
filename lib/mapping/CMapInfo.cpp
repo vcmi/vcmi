@@ -22,6 +22,7 @@
 #include "../GameLibrary.h"
 #include "../rmg/CMapGenOptions.h"
 #include "../rmg/CRmgTemplate.h"
+#include "../rmg/CRmgTemplatePackStorage.h"
 #include "../serializer/CLegacyLoadFile.h"
 #include "../serializer/CLoadFile.h"
 #include "../serializer/CMemorySerializer.h"
@@ -123,6 +124,18 @@ void CMapInfo::randomMapInit(const CMapGenOptions & options)
 
 		for(const auto & hero : temp->getEnabledHeroes())
 			mapHeader->allowedHeroes.insert(hero);
+	}
+	else if(const auto * pack = options.getTemplatePack())
+	{
+		if(!pack->getDescriptionTranslated().empty())
+		{
+			mapHeader->description.appendRawString("\n\n");
+			const auto textID = pack->getDescriptionTextID();
+			if(!textID.empty())
+				mapHeader->description.appendTextID(textID);
+			else
+				mapHeader->description.appendRawString(pack->getDescriptionTranslated());
+		}
 	}
 
 	mapHeader->difficulty = EMapDifficulty::NORMAL;

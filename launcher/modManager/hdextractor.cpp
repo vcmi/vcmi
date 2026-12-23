@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include "../EnhancedMessageBox.h"
 
 #include "hdextractor.h"
 
@@ -39,8 +40,8 @@ void HdExtractor::installHd()
 	QString tmpDir = Helper::findSteamGameInstallDir("297000", "Heroes of Might and Magic 3 - HD Edition"); // "Heroes of Might & Magic III - HD Edition" on Steam
 	if(!tmpDir.isEmpty())
 	{
-		auto reply = QMessageBox::question(parent, tr("HD Edition installation found!"), tr("Heroes III HD Edition installation was found. Install HD graphics mod using this installation?"), QMessageBox::Yes | QMessageBox::No);
-		if(reply != QMessageBox::Yes)
+		auto reply = EnhancedMessageBox::question(parent, tr("HD Edition installation found!"), tr("Heroes III HD Edition installation was found. Install HD graphics mod using this installation?"), QDialogButtonBox::Yes | QDialogButtonBox::No);
+		if(reply != QDialogButtonBox::Yes)
 			tmpDir.clear();
 	}
 
@@ -55,7 +56,7 @@ void HdExtractor::installHd()
 
 	if(!dir.exists("HOMM3 2.0.exe"))
 	{
-		QMessageBox::critical(parent, tr("Invalid folder"), tr("The selected folder does not contain HOMM3 2.0.exe! Please select the HD Edition installation folder."));
+		EnhancedMessageBox::critical(parent, tr("Invalid folder"), tr("The selected folder does not contain HOMM3 2.0.exe! Please select the HD Edition installation folder."));
 		return;
 	}
 
@@ -107,7 +108,7 @@ void HdExtractor::installHd()
 			QString destPath = contentDataDir.filePath(QFileInfo(fileName).fileName());
 			fileName.copy(contentDataDir.filePath(fileName.fileName()));
 			if(!fileName.copy(destPath))
-				QMessageBox::critical(parent, tr("Extraction error"), tr("Please delete mod and try again! Failed to copy file %1 to %2").arg(fileName.fileName(), destPath), QMessageBox::Ok, QMessageBox::Ok);
+				EnhancedMessageBox::critical(parent, tr("Extraction error"), tr("Please delete mod and try again! Failed to copy file %1 to %2").arg(fileName.fileName(), destPath));
 		}
 	}
 }

@@ -13,6 +13,7 @@
 
 #include "../CCreatureHandler.h"
 #include "../GameLibrary.h"
+#include "../IGameSettings.h"
 #include "../texts/CGeneralTextHandler.h"
 #include "../bonuses/BonusParameters.h"
 #include "../serializer/JsonDeserializer.h"
@@ -65,9 +66,24 @@ bool Unit::isAmmoCart() const
 
 int32_t Unit::getAbilitySpellLevel(int32_t abilityLevel, const spells::Spell * spell) const
 {
-	//Magic Plains raise level of spells cast by creatures, unlike battlefields of a specific magic school
-	if(spell->getLevel() > 0)
-		vstd::amax(abilityLevel, valOfBonuses(BonusType::MAGIC_SCHOOL_SKILL, BonusSubtypeID(SpellSchool::ANY)));
+	if(spell->getLevel() == 0)
+		return abilityLevel;
+
+	// only bonuses with addInfo affect creatures: in H3 school-specific terrains and hero magic skills don't
+	const auto affectsCreatures = [](const Bonus * bonus)
+	{
+		return bonus->parameters && bonus->parameters->toCustom<bool>();
+	};
+	const auto schoolLevel = [&](SpellSchool school)
+	{
+		return valOfBonuses(Selector::typeSubtype(BonusType::MAGIC_SCHOOL_SKILL, BonusSubtypeID(school)).And(affectsCreatures));
+	};
+
+	vstd::amax(abilityLevel, schoolLevel(SpellSchool::ANY));
+	spell->forEachSchool([&](const SpellSchool & school, bool &)
+	{
+		vstd::amax(abilityLevel, schoolLevel(school));
+	});
 	return abilityLevel;
 }
 
@@ -291,10 +307,11 @@ MetaString Unit::formatGeneralMessage(const int32_t baseTextId) const
 
 int Unit::getRawSurrenderCost() const
 {
-	//we pay for army-slot stacks and for war machines (ballista, ammo cart, first aid tent);
+	//we pay for army-slot stacks and, unless disabled, for war machines (ballista, ammo cart, first aid tent);
 	//summoned creatures and the free siege catapult are not paid for
 	//temporarily resurrected creatures (e.g. by First Aid Tent or a temporary resurrection spell) will vanish after combat and must not be paid for
-	if(unitSlot().validSlot() || (unitSlot() == SlotID::WAR_MACHINES_SLOT && !isCatapult()))
+	bool payForWarMachines = LIBRARY->engineSettings()->getBoolean(EGameSettings::COMBAT_SURRENDER_COST_INCLUDES_WAR_MACHINES);
+	if(unitSlot().validSlot() || (payForWarMachines && unitSlot() == SlotID::WAR_MACHINES_SLOT && !isCatapult()))
 	{
 		int32_t permanentCount = getCount() - getResurrected();
 		vstd::amax(permanentCount, 0);

@@ -1181,10 +1181,7 @@ CUniversityWindow::CItem::CItem(CUniversityWindow * _parent, int _ID, int X, int
 	skill = std::make_shared<CSecSkillPlace>(Point(), CSecSkillPlace::ImageSize::MEDIUM, _ID, 1);
 	skill->setClickPressedCallback([this](const CComponentHolder&, const Point& cursorPosition)
 		{
-			bool skillKnown = owner->hero->getSecSkillLevel(ID);
-			bool canLearn = owner->hero->canLearnSkill(ID);
-
-			if(!skillKnown && canLearn)
+			if(owner->canBuySkill(ID))
 			{
 				int goldAmount = GAME->interface()->cb->getResourceAmount(EGameResID::GOLD);
 				int goldNeeded = GAME->interface()->cb->getSettings().getInteger(EGameSettings::MARKETS_UNIVERSITY_GOLD_COST);
@@ -1196,17 +1193,20 @@ CUniversityWindow::CItem::CItem(CUniversityWindow * _parent, int _ID, int X, int
 
 void CUniversityWindow::CItem::update()
 {
-	bool skillKnown = owner->hero->getSecSkillLevel(ID);
-	bool canLearn =	owner->hero->canLearnSkill(ID);
+	int currentLevel = owner->hero->getSecSkillLevel(ID);
+	bool canBuy = owner->canBuySkill(ID);
+	int shownLevel = canBuy ? currentLevel + 1 : std::max(currentLevel, 1);
 
 	ImagePath image;
 
-	if (skillKnown)
-		image = ImagePath::builtin("UNIVGOLD");
-	else if (canLearn)
+	if (canBuy)
 		image = ImagePath::builtin("UNIVGREN");
+	else if (currentLevel)
+		image = ImagePath::builtin("UNIVGOLD");
 	else
 		image = ImagePath::builtin("UNIVRED");
+
+	skill->setLevel(shownLevel);
 
 	OBJECT_CONSTRUCTION;
 	topBar = std::make_shared<CPicture>(image, Point(-28, -22));
@@ -1214,7 +1214,7 @@ void CUniversityWindow::CItem::update()
 
 	// needs to be on top of background bars
 	name = std::make_shared<CLabel>(22, -13, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, ID.toEntity(LIBRARY)->getNameTranslated());
-	level = std::make_shared<CLabel>(22, 57, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->translate("core.skilllev.0"));
+	level = std::make_shared<CLabel>(22, 57, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->translate("core.skilllev." + std::to_string(shownLevel - 1)));
 }
 
 CUniversityWindow::CUniversityWindow(const CGHeroInstance * _hero, BuildingID building, const IMarket * _market, const std::function<void()> & onWindowClosed)
@@ -1283,6 +1283,14 @@ const CGHeroInstance * CUniversityWindow::getHero() const
 	return hero;
 }
 
+bool CUniversityWindow::canBuySkill(SecondarySkill skill) const
+{
+	int currentLevel = hero->getSecSkillLevel(skill);
+	if (currentLevel)
+		return market->allowsSkillUpgrades() && currentLevel < MasteryLevel::EXPERT;
+	return hero->canLearnSkill(skill);
+}
+
 void CUniversityWindow::updateSecondarySkills()
 {
 	for (auto const & item : items)
@@ -1301,9 +1309,12 @@ CUnivConfirmWindow::CUnivConfirmWindow(CUniversityWindow * owner_, SecondarySkil
 	OBJECT_CONSTRUCTION;
 
 	int goldNeeded = GAME->interface()->cb->getSettings().getInteger(EGameSettings::MARKETS_UNIVERSITY_GOLD_COST);
+	// index of the level the skill will have after purchase
+	const int newLevelIndex = owner->getHero()->getSecSkillLevel(SKILL);
+	const std::string levelTextID = "core.skilllev." + std::to_string(newLevelIndex);
 	MetaString speechText;
 	speechText.appendTextID("core.genrltxt.608");
-	speechText.replaceTextID("core.skilllev.0");
+	speechText.replaceTextID(levelTextID);
 	speechText.replaceName(SKILL);
 	speechText.replaceNumber(goldNeeded);
 	std::string text = speechText.toString(&GAME->translator());
@@ -1318,16 +1329,16 @@ CUnivConfirmWindow::CUnivConfirmWindow(CUniversityWindow * owner_, SecondarySkil
 	clerkSpeech = std::make_shared<CTextBox>(text, Rect(speechFrameX + clerkTextInsetX, speechFrameY + clerkTextInsetY, speechFrameWidth - 2 * clerkTextInsetX, speechFrameHeight - 2 * clerkTextInsetY), 0, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE);
 
 	name = std::make_shared<CLabel>(centerX, 37,  FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, SKILL.toEntity(LIBRARY)->getNameTranslated());
-	icon = std::make_shared<CAnimImage>(AnimationPath::builtin("SECSKILL"), SKILL.getNum()*3+3);
+	icon = std::make_shared<CAnimImage>(AnimationPath::builtin("SECSKILL"), SKILL.toSkill()->getIconIndex(newLevelIndex));
 	icon->center(Point(pos.x + centerX, pos.y + 71));
-	level = std::make_shared<CLabel>(centerX, 105, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->translate("core.skilllev.1"));
+	level = std::make_shared<CLabel>(centerX, 105, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, LIBRARY->generaltexth->translate(levelTextID));
 
 	costIcon = std::make_shared<CAnimImage>(AnimationPath::builtin("RESOURCE"), GameResID(EGameResID::GOLD));
 	costIcon->center(Point(pos.x + centerX, pos.y + 234));
 	cost = std::make_shared<CLabel>(centerX, 267, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, std::to_string(goldNeeded));
 
 	MetaString skillName;
-	skillName.appendTextID("core.skilllev.0");
+	skillName.appendTextID(levelTextID);
 	skillName.appendRawString(" ");
 	skillName.appendTextID(SKILL.toEntity(LIBRARY)->getNameTextID());
 
@@ -1338,7 +1349,7 @@ CUnivConfirmWindow::CUnivConfirmWindow(CUniversityWindow * owner_, SecondarySkil
 
 	MetaString helpText;
 	helpText.appendTextID("core.help.633.help");
-	helpText.replaceTextID("core.skilllev.0");
+	helpText.replaceTextID(levelTextID);
 	helpText.replaceName(SKILL);
 	helpText.replaceNumber(goldNeeded);
 	text = helpText.toString(&GAME->translator());
@@ -1812,7 +1823,12 @@ CObjectListWindow::CItem::CItem(CObjectListWindow * _parent, size_t _id, std::st
 
 	setRedrawParent(true);
 
-	text = std::make_shared<CLabel>(pos.w/2, pos.h/2, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, _text, 256);
+	ColorRGBA color = Colors::WHITE;
+	const int originalIndex = owner->itemsVisible[index].first;
+	if(originalIndex >= 0 && originalIndex < static_cast<int>(owner->itemColors.size()))
+		color = owner->itemColors[originalIndex];
+
+	text = std::make_shared<CLabel>(pos.w/2, pos.h/2, FONT_SMALL, ETextAlignment::CENTER, color, _text, 256);
 	select(index == owner->selected);
 }
 
@@ -1957,6 +1973,12 @@ void CObjectListWindow::setControllerActionPrompts(const std::string & acceptAct
 	ok->setControllerPrompt(buttonConfig, Point(15, 402), acceptActionText, visibilityChanged);
 	exit->setControllerPrompt(buttonConfig, Point(168, 402), cancelActionText, visibilityChanged);
 	updateControllerCursorVisibility();
+}
+
+void CObjectListWindow::setItemColors(std::vector<ColorRGBA> colors)
+{
+	itemColors = std::move(colors);
+	list->reset();
 }
 
 void CObjectListWindow::activate()

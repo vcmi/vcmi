@@ -48,6 +48,7 @@ The binary is `vcmieditor` on Linux and macOS and `VCMI_mapeditor.exe` on Window
 
 - `--generate <file>` — headless mode; output `.vmap` path. Default: GUI mode.
 - `--template <text>` — template, matched in this order: exact id; exact name, case-insensitive; substring of id or name, case-insensitive. More than one match at the first level that has any is an error that lists the matching ids. Default: random among templates that fit the options.
+- `--template-pack <text>` — template pack, matched like `--template`. Cannot be combined with `--template`. Default: unset.
 - `--width <n>`, `--height <n>` — map size; give both or neither. Default: the template's smallest size, or the generator default without a template.
 - `--levels <n>` — level count. Default: as size.
 - `--players <n>` — human-or-CPU players. Default: random.
@@ -59,7 +60,7 @@ The binary is `vcmieditor` on Linux and macOS and `VCMI_mapeditor.exe` on Window
 - `--dump <stage[,stage...]>` — write whole-map ASCII dumps after those stages (`zones` or a modificator class name). Unknown names log a warning listing valid stages; they are not a CLI error. A non-empty list forces single-thread generation. Default: off (`debug.dumpStages` in `config/randomMap.json`).
 - `--log <domain>=<level>` — set a logger domain to a level for this run only (repeatable). Invalid values exit 2. Does not write `settings.json`. Default: the levels from `settings.json` / schema.
 
-Exit codes: 0 saved; 1 generation or saving threw; 2 bad arguments, no matching template, a requested value the template does not allow, or an invalid `--log`.
+Exit codes: 0 saved; 1 generation or saving threw; 2 bad arguments, no matching template or pack, `--template` combined with `--template-pack`, a requested value the template or pack does not allow, or an invalid `--log`.
 
 ```sh
 vcmieditor --generate /abs/path/out.vmap --template 'Jebus Cross' --seed 12345 --single-thread

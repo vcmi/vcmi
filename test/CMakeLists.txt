@@ -45,6 +45,7 @@ set(test_SRCS
 
 		game/BattleSpellCastTest.cpp
 		game/HeroLevelUpTest.cpp
+		game/OwnerTurnBonusTest.cpp
 		game/HeroRecruitmentTest.cpp
 		game/HeroMovementTest.cpp
 		game/HeroSecondarySkillsTest.cpp
@@ -94,10 +95,14 @@ set(test_SRCS
 		quest/CQuestGateTest.cpp
 
 		rmg/CRmgTemplateTest.cpp
+		rmg/CRmgTemplatePackStorageTest.cpp
+		rmg/TemplatePackSelectionTest.cpp
 		rmg/MonsterJoiningOptionsTest.cpp
 		rmg/ObjectConfigTest.cpp
 		rmg/DwellingCandidatesTest.cpp
 		rmg/SeerHutTreasuresTest.cpp
+		rmg/QuestArtifactPlacerTest.cpp
+		rmg/ObjectDistributorTest.cpp
 		rmg/ModificatorSchedulerTest.cpp
 		rmg/TreasurePlacerTest.cpp
 		rmg/TreasureRewardsTest.cpp

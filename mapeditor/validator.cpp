@@ -324,7 +324,7 @@ void Validator::showValidationResults(const CMap * map)
 
 	for(auto const & issue : Validator::validate(map))
 	{
-		auto * item = new QListWidgetItem(QIcon(issue.critical ? ":/icons/mod-delete.png" : ":/icons/mod-update.png"),
+		auto * item = new QListWidgetItem(QIcon(issue.critical ? ":/icons/mapeditor-mod-delete.png" : ":/icons/dialog-warning.png"),
 			issue.message, ui->listWidget);
 
 		ui->listWidget->addItem(item);
@@ -332,7 +332,7 @@ void Validator::showValidationResults(const CMap * map)
 
 	if(ui->listWidget->count() == 0)
 	{
-		QPixmap greenTick(":/icons/mod-enabled.png");
+		QPixmap greenTick(":/icons/mapeditor-mod-enabled.png");
 		QString validMessage = tr("The map is valid and has no issues.");
 		auto * item = new QListWidgetItem(QIcon(greenTick), validMessage, ui->listWidget);
 		ui->listWidget->addItem(item);

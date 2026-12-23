@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include "EnhancedMessageBox.h"
 #include "main.h"
 #include "mainwindow_moc.h"
 #include "prepare.h"
@@ -55,6 +56,7 @@ int MAIN_EXPORT main(int argc, char * argv[])
 #endif
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 	QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+	QApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
 #endif
 #ifdef VCMI_ANDROID
 	// Initialize JNI classloader before QApplication - Qt's platform plugin
@@ -154,7 +156,7 @@ void startExecutable(QString name, const QStringList & args)
 {
 	QProcess process;
 	auto showError = [&] {
-		QMessageBox::critical(qApp->activeWindow(),
+		EnhancedMessageBox::critical(qApp->activeWindow(),
 			QObject::tr("Error starting executable"),
 			QObject::tr("Failed to start %1\nReason: %2").arg(name, process.errorString()));
 	};

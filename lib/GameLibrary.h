@@ -37,6 +37,7 @@ class RiverTypeHandler;
 class ObstacleHandler;
 class CTerrainViewPatternConfig;
 class CRmgTemplateStorage;
+class CRmgTemplatePackStorage;
 class IHandlerBase;
 class IGameSettings;
 class GameSettings;
@@ -120,6 +121,7 @@ public:
 	LibraryHandlerPtr<CIdentifierStorage> identifiersHandler;
 	LibraryHandlerPtr<CTerrainViewPatternConfig> terviewh;
 	LibraryHandlerPtr<CRmgTemplateStorage> tplh;
+	LibraryHandlerPtr<CRmgTemplatePackStorage> templatePackh;
 	LibraryHandlerPtr<BattleFieldHandler> battlefieldsHandler;
 	LibraryHandlerPtr<ObstacleHandler> obstacleHandler;
 	LibraryHandlerPtr<GameSettings> settingsHandler;

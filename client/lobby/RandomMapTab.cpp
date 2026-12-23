@@ -37,6 +37,7 @@
 #include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/mapping/CMapHeader.h"
 #include "../../lib/rmg/CMapGenOptions.h"
+#include "../../lib/rmg/CRmgTemplatePackStorage.h"
 #include "../../lib/rmg/CRmgTemplateStorage.h"
 #include "../../lib/MapLayerHandler.h"
 #include "../../lib/filesystem/Filesystem.h"
@@ -58,9 +59,25 @@ static std::string getRoadWidgetName(const std::string & jsonKey)
 	return jsonKey.substr(separator == std::string::npos ? 0 : separator + 1);
 }
 
+static std::string packListLabel(const CRmgTemplatePack * pack)
+{
+	auto name = pack->getNameTranslated();
+	if(pack->isDeclared())
+		name += " (" + std::to_string(pack->getTemplates().size()) + ")";
+	return name;
+}
+
+static std::vector<const CRmgTemplatePack *> getSortedPacks()
+{
+	auto packs = LIBRARY->templatePackh->getPacks();
+	std::ranges::sort(packs, [](const CRmgTemplatePack * a, const CRmgTemplatePack * b){
+		return a->getNameTranslated() < b->getNameTranslated();
+	});
+	return packs;
+}
+
 RandomMapTab::RandomMapTab():
-	InterfaceObjectConfigurable(),
-	templateIndex(0)
+	InterfaceObjectConfigurable()
 {
 	if(ENGINE->isRoeData())
 		return;
@@ -79,9 +96,8 @@ RandomMapTab::RandomMapTab():
 		else
 			mapGenOptions->setLevels(on ? 2 : 1);
 		mapGenOptions->resetLevelMapLayers();
-		if(mapGenOptions->getMapTemplate())
-			if(!mapGenOptions->getMapTemplate()->matchesSize(int3{mapGenOptions->getWidth(), mapGenOptions->getHeight(), mapGenOptions->getLevels()}))
-				setTemplate(nullptr);
+		if(mapGenOptions->hasTemplateSelection() && !mapGenOptions->isSizeAllowed(int3{mapGenOptions->getWidth(), mapGenOptions->getHeight(), mapGenOptions->getLevels()}))
+			setTemplatePack(nullptr);
 		customMapSizeMode = mapGenOptions->getWidth() != mapGenOptions->getHeight();
 		updateMapInfoByHost();
 	});
@@ -158,72 +174,45 @@ RandomMapTab::RandomMapTab():
 		});
 	}
 
-	//set combo box callbacks
 	if(auto w = widget<ComboBox>("templateList"))
-	{
-		auto getTemplates = [](){
-			auto templates = LIBRARY->tplh->getTemplates();
-			std::ranges::sort(templates, [](const CRmgTemplate * a, const CRmgTemplate * b){
-				return a->getName() < b->getName();
-			});
-			return templates;
-		};
-
-		w->onConstructItems = [getTemplates](std::vector<const void *> & curItems){
-			curItems.push_back(nullptr); //default template
-			
-			for(auto & t : getTemplates())
-				curItems.push_back(t);
-		};
-		
-		w->onSetItem = [&](const void * item){
-			this->setTemplate(reinterpret_cast<const CRmgTemplate *>(item));
-		};
-		
-		w->getItemText = [this](int idx, const void * item){
-			if(item)
-				return reinterpret_cast<const CRmgTemplate *>(item)->getName();
-			if(idx == 0)
-				return readText(variables["randomTemplate"]);
-			return std::string("");
-		};
-
-		w->addCallback([this, getTemplates]() // no real dropdown... - instead open dialog
-		{
-			std::vector<std::string> texts;
-			std::vector<std::string> popupTexts;
-			texts.push_back(readText(variables["randomTemplate"]));
-			popupTexts.push_back("");
-
-			auto selectedTemplate = mapGenOptions->getMapTemplate();
-			const auto& templates = getTemplates();
-			for(int i = 0; i < templates.size(); i++)
-			{
-				if(selectedTemplate)
-				{
-					if(templates[i]->getId() == selectedTemplate->getId())
-						templateIndex = i + 1;
-				}
-				else
-					templateIndex = 0;
-
-				texts.push_back(templates[i]->getName());
-				popupTexts.push_back("{" + templates[i]->getName() + "}" + (templates[i]->getDescription().empty() ? "" : "\n\n") + templates[i]->getDescriptionTranslated());
-			}
-
-			ENGINE->windows().popWindows(1);
-			auto window = std::make_shared<CObjectListWindow>(texts, nullptr, LIBRARY->generaltexth->translate("vcmi.lobby.templatesSelect.hover"), LIBRARY->generaltexth->translate("vcmi.lobby.templatesSelect.help"), [this](int index){
-				widget<ComboBox>("templateList")->setItem(index);
-			}, templateIndex, std::vector<std::shared_ptr<IImage>>(), true, true);
-			window->onPopup = [popupTexts](int index){
-				if(!popupTexts[index].empty())
-					CRClickPopup::createAndPush(popupTexts[index]);
-			};
-			ENGINE->windows().pushWindow(window);
-		});
-	}
+		w->addCallback([this](){ openTemplateSelection(); }); // no real dropdown... - instead open dialog
 	
 	loadOptions();
+}
+
+void RandomMapTab::openTemplateSelection()
+{
+	std::vector<std::string> texts;
+	std::vector<std::string> popupTexts;
+	std::vector<ColorRGBA> colors;
+	texts.push_back(readText(variables["randomTemplate"]));
+	popupTexts.emplace_back();
+	colors.push_back(Colors::WHITE);
+
+	const auto * selectedPack = mapGenOptions->getTemplatePack();
+	const auto packs = getSortedPacks();
+	size_t selectedIndex = 0;
+	for(size_t i = 0; i < packs.size(); i++)
+	{
+		if(selectedPack && packs[i]->getId() == selectedPack->getId())
+			selectedIndex = i + 1;
+
+		texts.push_back(packListLabel(packs[i]));
+		const auto description = packs[i]->getDescriptionTranslated();
+		popupTexts.push_back("{" + packs[i]->getNameTranslated() + "}" + (description.empty() ? "" : "\n\n") + description);
+		colors.push_back(packs[i]->isDeclared() ? Colors::YELLOW : Colors::WHITE);
+	}
+
+	ENGINE->windows().popWindows(1); // the combo box's own drop-down
+	auto window = std::make_shared<CObjectListWindow>(texts, nullptr, LIBRARY->generaltexth->translate("vcmi.lobby.templatesSelect.hover"), LIBRARY->generaltexth->translate("vcmi.lobby.templatesSelect.help"), [this, packs](int index){
+		setTemplatePack(index == 0 ? nullptr : packs.at(index - 1));
+	}, selectedIndex, std::vector<std::shared_ptr<IImage>>(), true, true);
+	window->setItemColors(std::move(colors));
+	window->onPopup = [popupTexts](int index){
+		if(!popupTexts[index].empty())
+			CRClickPopup::createAndPush(popupTexts[index]);
+	};
+	ENGINE->windows().pushWindow(window);
 }
 
 void RandomMapTab::extendRoadButtonHitAreas()
@@ -241,9 +230,8 @@ void RandomMapTab::onToggleMapSize(int btnId)
 		return;
 
 	auto setTemplateForSize = [this](){
-		if(mapGenOptions->getMapTemplate())
-			if(!mapGenOptions->getMapTemplate()->matchesSize(int3{mapGenOptions->getWidth(), mapGenOptions->getHeight(), mapGenOptions->getLevels()}))
-				setTemplate(nullptr);
+		if(mapGenOptions->hasTemplateSelection() && !mapGenOptions->isSizeAllowed(int3{mapGenOptions->getWidth(), mapGenOptions->getHeight(), mapGenOptions->getLevels()}))
+			setTemplatePack(nullptr);
 		updateMapInfoByHost();
 	};
 
@@ -252,15 +240,13 @@ void RandomMapTab::onToggleMapSize(int btnId)
 		// Don't create window when called from within OBJECT_CONSTRUCTION (e.g. updateAfterStateChange on network thread)
 		if(ENGINE->captureChildren)
 			return;
-		ENGINE->windows().createAndPushWindow<SetSizeWindow>(*this, int3(mapGenOptions->getWidth(), mapGenOptions->getHeight(), mapGenOptions->getLevels()), mapGenOptions->getMapTemplate(), [this, setTemplateForSize](int3 ret){
+		ENGINE->windows().createAndPushWindow<SetSizeWindow>(*this, int3(mapGenOptions->getWidth(), mapGenOptions->getHeight(), mapGenOptions->getLevels()), [this, setTemplateForSize](int3 ret){
 			if(ret.z > 2)
 			{
 				std::shared_ptr<CInfoWindow> temp = CInfoWindow::create(LIBRARY->generaltexth->translate("vcmi.lobby.customRmgSize.experimental"), PlayerColor(0), {}); //TODO: multilevel support
 				ENGINE->windows().pushWindow(temp);
 			}
-			mapGenOptions->setWidth(ret.x);
-			mapGenOptions->setHeight(ret.y);
-			mapGenOptions->setLevels(ret.z);
+			mapGenOptions->setMapSize(ret);
 			customMapSizeMode = true;
 			if(auto twoLevelsButton = widget<CToggleButton>("buttonTwoLevels"))
 				twoLevelsButton->setSelectedSilent(ret.z == 2);
@@ -273,11 +259,9 @@ void RandomMapTab::onToggleMapSize(int btnId)
 	if(!mapSize.has_value())
 		return;
 
-	mapGenOptions->setWidth(*mapSize);
-	mapGenOptions->setHeight(*mapSize);
 	customMapSizeMode = false;
 	const int targetLevelCount = mapGenOptions->getLevels() > 1 ? 2 : 1;
-	mapGenOptions->setLevels(targetLevelCount);
+	mapGenOptions->setMapSize(int3(*mapSize, *mapSize, targetLevelCount));
 	mapGenOptions->resetLevelMapLayers();
 	if(auto twoLevelsButton = widget<CToggleButton>("buttonTwoLevels"))
 		twoLevelsButton->setSelectedSilent(targetLevelCount == 2);
@@ -310,13 +294,9 @@ void RandomMapTab::setMapGenOptions(std::shared_ptr<CMapGenOptions> opts)
 			compTeamsAllowed.insert(i);
 		}
 	}
-	std::set<int> humanCountAllowed;
-
-	auto * tmpl = mapGenOptions->getMapTemplate();
-	if(tmpl)
+	if(mapGenOptions->hasTemplateSelection())
 	{
-		playerCountAllowed = tmpl->getPlayers().getNumbers();
-		humanCountAllowed = tmpl->getHumanPlayers().getNumbers(); // Unused now?
+		playerCountAllowed = mapGenOptions->getAllowedPlayerCounts();
 	}
 	
 	si8 playerLimit = opts->getPlayerLimit();
@@ -382,7 +362,7 @@ void RandomMapTab::setMapGenOptions(std::shared_ptr<CMapGenOptions> opts)
 
 				int3 size(*mapSize, *mapSize, mapGenOptions->getLevels());
 
-				bool sizeAllowed = !mapGenOptions->getMapTemplate() || mapGenOptions->getMapTemplate()->matchesSize(size);
+				bool sizeAllowed = mapGenOptions->isSizeAllowed(size);
 				button->block(!sizeAllowed);
 			}
 		}
@@ -407,14 +387,9 @@ void RandomMapTab::setMapGenOptions(std::shared_ptr<CMapGenOptions> opts)
 	}
 	if(auto w = widget<CToggleButton>("buttonTwoLevels"))
 	{
-		int possibleLevelCount = 2;
-		if(mapGenOptions->getMapTemplate())
-		{
-			auto sizes = mapGenOptions->getMapTemplate()->getMapSizes();
-			possibleLevelCount = sizes.second.z - sizes.first.z + 1;
-		}
+		const int toggledLevels = opts->getLevels() == 2 ? 1 : 2;
 		w->setSelectedSilent(opts->getLevels() == 2);
-		w->block(possibleLevelCount < 2);
+		w->block(!opts->isSizeAllowed(int3(opts->getWidth(), opts->getHeight(), toggledLevels)));
 	}
 	if(auto w = widget<CToggleGroup>("groupMaxPlayers"))
 	{
@@ -439,9 +414,10 @@ void RandomMapTab::setMapGenOptions(std::shared_ptr<CMapGenOptions> opts)
 	if(auto w = widget<CToggleGroup>("groupWaterContent"))
 	{
 		w->setSelected(opts->getWaterContent());
-		if(opts->getMapTemplate())
+		if(opts->hasTemplateSelection())
 		{
-			std::set<int> allowedWater(opts->getMapTemplate()->getWaterContentAllowed().begin(), opts->getMapTemplate()->getWaterContentAllowed().end());
+			const auto allowed = opts->getAllowedWaterContent();
+			std::set<int> allowedWater(allowed.begin(), allowed.end());
 			deactivateButtonsFrom(*w, allowedWater);
 		}
 		else
@@ -451,8 +427,8 @@ void RandomMapTab::setMapGenOptions(std::shared_ptr<CMapGenOptions> opts)
 		w->setSelected(opts->getMonsterStrength());
 	if(auto w = widget<CButton>("templateButton"))
 	{
-		if(tmpl)
-			w->setTextOverlay(tmpl->getName(), EFonts::FONT_SMALL, Colors::WHITE);
+		if(opts->getTemplatePack())
+			w->setTextOverlay(packListLabel(opts->getTemplatePack()), EFonts::FONT_SMALL, Colors::WHITE);
 		else
 			w->setTextOverlay(readText(variables["randomTemplate"]), EFonts::FONT_SMALL, Colors::WHITE);
 	}
@@ -466,23 +442,23 @@ void RandomMapTab::setMapGenOptions(std::shared_ptr<CMapGenOptions> opts)
 	}
 }
 
-void RandomMapTab::setTemplate(const CRmgTemplate * tmpl)
+void RandomMapTab::setTemplatePack(const CRmgTemplatePack * pack)
 {
-	mapGenOptions->setMapTemplate(tmpl);
+	mapGenOptions->setTemplatePack(pack);
 	customMapSizeMode = false;
 	setMapGenOptions(mapGenOptions);
 	if(auto w = widget<CButton>("templateButton"))
 	{
-		if(tmpl)
-			w->setTextOverlay(tmpl->getName(), EFonts::FONT_SMALL, Colors::WHITE);
+		if(pack)
+			w->setTextOverlay(packListLabel(pack), EFonts::FONT_SMALL, Colors::WHITE);
 		else
 			w->setTextOverlay(readText(variables["randomTemplate"]), EFonts::FONT_SMALL, Colors::WHITE);
 	}
 
 	if(auto w = widget<ComboBox>("templateList"))
 	{
-		if(tmpl)
-			w->setTextOverlay(tmpl->getName(), EFonts::FONT_SMALL, Colors::WHITE);
+		if(pack)
+			w->setTextOverlay(packListLabel(pack), EFonts::FONT_SMALL, Colors::WHITE);
 		else
 			w->setTextOverlay(readText(variables["randomTemplate"]), EFonts::FONT_SMALL, Colors::WHITE);
 	}
@@ -710,12 +686,8 @@ void RandomMapTab::loadOptions()
 		JsonDeserializer handler(nullptr, resolver, rmgSettings);
 		handler.serializeStruct("lastSettings", *mapGenOptions);
 
-		// Will check template and set other options as well
-		setTemplate(mapGenOptions->getMapTemplate());
-		if(auto w = widget<ComboBox>("templateList"))
-		{
-			w->setItem(mapGenOptions->getMapTemplate());
-		}
+		// Will check pack and set other options as well, including the template list label
+		setTemplatePack(mapGenOptions->getTemplatePack());
 	} else
 	{
 		// Default settings
@@ -728,7 +700,7 @@ void RandomMapTab::loadOptions()
 	// TODO: Save & load difficulty?
 }
 
-SetSizeWindow::SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, const CRmgTemplate * mapTemplate, std::function<void(int3)> cb)
+SetSizeWindow::SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, const std::function<void(int3)> & cb)
 	: CWindowObject(BORDERED)
 {
 	OBJECT_CONSTRUCTION;
@@ -748,8 +720,30 @@ SetSizeWindow::SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, const C
 			cb(int3(std::max(1, std::stoi(numInputs[0]->getText())), std::max(1, std::stoi(numInputs[1]->getText())), std::max(1, std::stoi(numInputs[2]->getText()))));
 	}, EShortcut::GLOBAL_ACCEPT);
 
-	int3 minSize = mapTemplate ? mapTemplate->getMapSizes().first : int3{36,36,1};
-	int3 maxSize = mapTemplate ? mapTemplate->getMapSizes().second : int3{999,999,9};
+	const auto & options = randomMapTab.obtainMapGenOptions();
+	int3 minSize{36, 36, 1};
+	int3 maxSize{999, 999, 9};
+	if(options.hasTemplateSelection())
+	{
+		const auto members = options.getMapTemplate()
+			? std::vector<const CRmgTemplate *>{options.getMapTemplate()}
+			: options.getTemplatePack()->getTemplates();
+		if(!members.empty())
+		{
+			minSize = members.front()->getMapSizes().first;
+			maxSize = members.front()->getMapSizes().second;
+			for(const auto * templ : members)
+			{
+				const auto sizes = templ->getMapSizes();
+				minSize.x = std::min(minSize.x, sizes.first.x);
+				minSize.y = std::min(minSize.y, sizes.first.y);
+				minSize.z = std::min(minSize.z, sizes.first.z);
+				maxSize.x = std::max(maxSize.x, sizes.second.x);
+				maxSize.y = std::max(maxSize.y, sizes.second.y);
+				maxSize.z = std::max(maxSize.z, sizes.second.z);
+			}
+		}
+	}
 
 	MetaString minSizeString;
 	MetaString maxSizeString;
@@ -763,12 +757,15 @@ SetSizeWindow::SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, const C
 	maxSizeString.replaceNumber(maxSize.y);
 	maxSizeString.replaceNumber(maxSize.z);
 
-	if (mapTemplate)
+	if(options.hasTemplateSelection())
 	{
 		MetaString templateTitle;
 		templateTitle.appendRawString("%s: %s");
 		templateTitle.replaceTextID("vcmi.randomMapTab.widgets.templateLabel");
-		templateTitle.replaceRawString(mapTemplate->getName());
+		if(options.getMapTemplate())
+			templateTitle.replaceRawString(options.getMapTemplate()->getName());
+		else
+			templateTitle.replaceRawString(options.getTemplatePack()->getNameTranslated());
 
 		titles.push_back(std::make_shared<CLabel>(10, 40, FONT_SMALL, ETextAlignment::CENTERLEFT, Colors::WHITE, templateTitle.toString(&GAME->translator())));
 	}
@@ -776,14 +773,15 @@ SetSizeWindow::SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, const C
 	sizeLabels.push_back(std::make_shared<CLabel>(10, 60, FONT_SMALL, ETextAlignment::CENTERLEFT, Colors::WHITE, minSizeString.toString(&GAME->translator())));
 	sizeLabels.push_back(std::make_shared<CLabel>(10, 80, FONT_SMALL, ETextAlignment::CENTERLEFT, Colors::WHITE, maxSizeString.toString(&GAME->translator())));
 
-	const auto checkTemplateSize = [this, mapTemplate](const std::string &){
+	const auto checkTemplateSize = [this, &randomMapTab](const std::string &){
 		int3 mapSize {
 			std::stoi(numInputs[0]->getText()),
 			std::stoi(numInputs[1]->getText()),
 			std::stoi(numInputs[2]->getText())
 		};
 
-		bool isSizeLegal = mapTemplate ? mapTemplate->matchesSize(mapSize) : (mapSize.x * mapSize.y >= 36*36);
+		const auto & currentOptions = randomMapTab.obtainMapGenOptions();
+		bool isSizeLegal = currentOptions.hasTemplateSelection() ? currentOptions.isSizeAllowed(mapSize) : (mapSize.x * mapSize.y >= 36*36);
 
 		buttonOk->block(!isSizeLegal);
 

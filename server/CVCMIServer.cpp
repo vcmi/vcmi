@@ -746,8 +746,8 @@ void CVCMIServer::updateStartInfoOnMapChange(std::shared_ptr<CMapInfo> mapInfo, 
 		{
 			if (si->mapGenOptions->getMapTemplate())
 				roomDescription = si->mapGenOptions->getMapTemplate()->getName();
-			// else - no template selected.
-			// TODO: handle this somehow?
+			else if (si->mapGenOptions->getTemplatePack())
+				roomDescription = si->mapGenOptions->getTemplatePack()->getNameTranslated();
 		}
 		else
 		{

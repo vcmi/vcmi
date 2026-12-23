@@ -127,7 +127,7 @@ void TavernHeroesPool::onNewDay()
 		auto heroPtr = owner->getMap().tryGetFromHeroPool(heroID);
 		assert(heroPtr);
 
-		heroPtr->removeBonusesRecursive(Bonus::OneDay);
+		heroPtr->removeBonusesRecursive(CSelector(Bonus::OneDay).Or(Bonus::UntilOwnerTurn));
 		heroPtr->reduceBonusDurations(Bonus::NDays);
 		heroPtr->reduceBonusDurations(Bonus::OneWeek);
 

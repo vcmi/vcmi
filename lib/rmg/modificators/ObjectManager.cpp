@@ -20,7 +20,6 @@
 #include "TownPlacer.h"
 #include "MinePlacer.h"
 #include "ObjectPlacer.h"
-#include "QuestArtifactPlacer.h"
 #include "../../CCreatureHandler.h"
 #include "../../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../mapObjectConstructors/CObjectClassesHandler.h"
@@ -801,33 +800,15 @@ void ObjectManager::placeObject(rmg::Object & object, bool guarded, bool updateD
 			}
 		}
 
-		switch (instance->object().ID.toEnum())
+		if(instance->object().ID == Obj::RANDOM_DWELLING)
 		{
-			case Obj::RANDOM_TREASURE_ART:
-			case Obj::RANDOM_MINOR_ART: //In OH3 quest artifacts have higher value than normal arts
-			case Obj::RANDOM_MAJOR_ART:
-			case Obj::RANDOM_RELIC_ART:
-			case Obj::PANDORAS_BOX:
+			auto * dwelling = dynamic_cast<CGDwelling *>(&instance->object());
+			if(dwelling && !dwelling->randomizationInfo)
 			{
-				if (auto * qap = zone.getModificator<QuestArtifactPlacer>())
-				{
-					qap->rememberPotentialArtifactToReplace(&instance->object(), instance->object().rmgValue);
-				}
-				break;
+				dwelling->randomizationInfo = CGDwellingRandomizationInfo();
+				if(zone.getTownType() != ETownType::NEUTRAL)
+					dwelling->randomizationInfo->allowedFactions.insert(zone.getTownType());
 			}
-			case Obj::RANDOM_DWELLING:
-			{
-				auto * dwelling = dynamic_cast<CGDwelling *>(&instance->object());
-				if (dwelling && !dwelling->randomizationInfo)
-				{
-					dwelling->randomizationInfo = CGDwellingRandomizationInfo();
-					if (zone.getTownType() != ETownType::NEUTRAL)
-						dwelling->randomizationInfo->allowedFactions.insert(zone.getTownType());
-				}
-				break;
-			}
-			default:
-				break;
 		}
 	}
 

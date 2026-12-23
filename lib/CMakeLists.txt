@@ -252,6 +252,7 @@ set(lib_MAIN_SRCS
 	rmg/CMapGenOptions.cpp
 	rmg/CRmgTemplate.cpp
 	rmg/CRmgTemplateStorage.cpp
+	rmg/CRmgTemplatePackStorage.cpp
 	rmg/CZonePlacer.cpp
 	rmg/CZoneGridPlacer.cpp
 	rmg/PlayerZoneArrangement.cpp
@@ -755,6 +756,7 @@ set(lib_MAIN_HEADERS
 	rmg/CMapGenOptions.h
 	rmg/CRmgTemplate.h
 	rmg/CRmgTemplateStorage.h
+	rmg/CRmgTemplatePackStorage.h
 	rmg/CZonePlacer.h
 	rmg/CZoneGridPlacer.h
 	rmg/PlayerZoneArrangement.h

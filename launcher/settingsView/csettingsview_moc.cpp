@@ -15,14 +15,27 @@
 #include "configeditordialog_moc.h"
 
 #include "../modManager/cmodlistview_moc.h"
+#include "../EnhancedMessageBox.h"
 #include "../updates/UpdateChecker.h"
 #include "../helper.h"
+#include "../scrollindicatorcontroller.h"
 #include "../../vcmiqt/jsonutils.h"
 #include "../languages.h"
 
 #include <QDesktopServices>
 #include <QFileInfo>
+#include <QFontMetrics>
+#ifdef VCMI_MOBILE
+#include <QGestureEvent>
+#endif
 #include <QGuiApplication>
+#include <QHash>
+#include <QLabel>
+#include <QMouseEvent>
+#include <QProxyStyle>
+#include <QResizeEvent>
+#include <QShowEvent>
+#include <QTextDocument>
 
 #include "../../lib/CConfigHandler.h"
 
@@ -99,6 +112,8 @@ void CSettingsView::setDisplayList()
 
 	ui->comboBoxDisplayIndex->clear();
 	ui->comboBoxDisplayIndex->addItems(list);
+	ui->labelDisplayIndex->setVisible(list.count() > 1);
+	ui->comboBoxDisplayIndex->setVisible(list.count() > 1);
 
 	if(list.isEmpty())
 		return;
@@ -167,7 +182,7 @@ void CSettingsView::fillValidAdventureAILibraries(QComboBox * comboBox, QString 
 void CSettingsView::fillValidAnyAILibraries(QComboBox * comboBox, QString activeAI)
 {
 	if (comboBox->count() == 0)
-		comboBox->addItem(tr("EmptyAI - No valid AI libraries found!"), "EmptyAI");
+		comboBox->addItem(tr("EmptyAI - no valid AI libraries found!"), "EmptyAI");
 
 	int indexToSelect = comboBox->findData(activeAI);
 
@@ -188,12 +203,32 @@ void CSettingsView::fillValidAILibraries()
 	fillValidCombatAILibraries(ui->comboBoxNeutralAI, QString::fromStdString(aiSettings["combatNeutralAI"].String()));
 }
 
-void CSettingsView::loadSettings()
+static void loadSliderValue(QSlider * slider, int value)
 {
-	ui->labelUpdateOnStartup->setVisible(UpdateChecker::isEnabled());
-	ui->buttonUpdateOnStartup->setVisible(UpdateChecker::isEnabled());
+	const QSignalBlocker blocker(slider);
+	slider->setValue(value);
+}
 
 #ifdef VCMI_MOBILE
+class MobileSliderStyle final : public QProxyStyle
+{
+public:
+	int styleHint(StyleHint hint, const QStyleOption * option, const QWidget * widget, QStyleHintReturn * returnData) const override
+	{
+		if(hint == SH_Slider_AbsoluteSetButtons)
+			return Qt::LeftButton;
+
+		return QProxyStyle::styleHint(hint, option, widget, returnData);
+	}
+};
+#endif
+
+void CSettingsView::loadSettings()
+{
+	ui->groupBoxUpdates->setVisible(UpdateChecker::isEnabled());
+
+#ifdef VCMI_MOBILE
+	ui->labelCursorType->setText(tr("Show cursor"));
 	ui->comboBoxDisplayMode->hide();
 	ui->labelDisplayMode->hide();
 
@@ -203,12 +238,12 @@ void CSettingsView::loadSettings()
 		ui->pushButtonResetTutorialTouchscreen->hide();		
 	}
 #else
-	ui->labelReservedArea->hide();
+	ui->widgetReservedAreaLabel->hide();
 	ui->sliderReservedArea->hide();
 	ui->labelRelativeCursorMode->hide();
 	ui->buttonRelativeCursorMode->hide();
 	ui->sliderRelativeCursorSpeed->hide();
-	ui->labelRelativeCursorSpeed->hide();
+	ui->widgetRelativeCursorSpeedLabel->hide();
 	ui->buttonHapticFeedback->hide();
 	ui->labelHapticFeedback->hide();
 	ui->labelResetTutorialTouchscreen->hide();
@@ -225,9 +260,7 @@ void CSettingsView::loadSettings()
 	ui->buttonHandleBackRightMouseButton->hide();
 	ui->labelHandleBackRightMouseButton->hide();
 #endif
-	const bool hasPhysicalKeyboardSettings = Helper::hasPhysicalKeyboardSettings();
-	ui->buttonPhysicalKeyboardSettings->setVisible(hasPhysicalKeyboardSettings);
-	ui->labelPhysicalKeyboardSettings->setVisible(hasPhysicalKeyboardSettings);
+	ui->groupBoxInputKeyboard->setVisible(Helper::hasPhysicalKeyboardSettings());
 #ifndef VCMI_IOS
 	ui->labelIgnoreMuteSwitch->hide();
 	ui->buttonIgnoreMuteSwitch->hide();
@@ -249,7 +282,7 @@ void CSettingsView::loadSettings()
 
 	ui->spinBoxFramerateLimit->setValue(settings["video"]["targetfps"].Float());
 	ui->spinBoxFramerateLimit->setDisabled(settings["video"]["vsync"].Bool());
-	ui->sliderReservedArea->setValue(std::round(settings["video"]["reservedWidth"].Float() * 100));
+	loadSliderValue(ui->sliderReservedArea, std::round(settings["video"]["reservedWidth"].Float() * 100));
 
 	ui->spinBoxNetworkPort->setValue(settings["server"]["localPort"].Integer());
 
@@ -276,16 +309,16 @@ void CSettingsView::loadSettings()
 	int downscalingFilterIndex = vstd::find_pos(downscalingFilterTypes, downscalingFilter);
 	ui->comboBoxDownscalingFilter->setCurrentIndex(downscalingFilterIndex);
 
-	ui->sliderMusicVolume->setValue(settings["general"]["music"].Integer());
-	ui->sliderSoundVolume->setValue(settings["general"]["sound"].Integer());
-	ui->sliderRelativeCursorSpeed->setValue(settings["general"]["relativePointerSpeedMultiplier"].Integer());
-	ui->sliderLongTouchDuration->setValue(settings["general"]["longTouchTimeMilliseconds"].Integer());
-	ui->slideToleranceDistanceMouse->setValue(settings["input"]["mouseToleranceDistance"].Integer());
+	loadSliderValue(ui->sliderMusicVolume, settings["general"]["music"].Integer());
+	loadSliderValue(ui->sliderSoundVolume, settings["general"]["sound"].Integer());
+	loadSliderValue(ui->sliderRelativeCursorSpeed, settings["general"]["relativePointerSpeedMultiplier"].Integer());
+	loadSliderValue(ui->sliderLongTouchDuration, settings["general"]["longTouchTimeMilliseconds"].Integer());
+	loadSliderValue(ui->slideToleranceDistanceMouse, settings["input"]["mouseToleranceDistance"].Integer());
 	ui->buttonHandleBackRightMouseButton->setChecked(settings["input"]["handleBackRightMouseButton"].Bool());
-	ui->sliderToleranceDistanceTouch->setValue(settings["input"]["touchToleranceDistance"].Integer());
-	ui->sliderToleranceDistanceController->setValue(settings["input"]["shortcutToleranceDistance"].Integer());
-	ui->sliderControllerSticksSensitivity->setValue(settings["input"]["controllerAxisSpeed"].Integer());
-	ui->sliderControllerSticksAcceleration->setValue(settings["input"]["controllerAxisScale"].Float() * 100);
+	loadSliderValue(ui->sliderToleranceDistanceTouch, settings["input"]["touchToleranceDistance"].Integer());
+	loadSliderValue(ui->sliderToleranceDistanceController, settings["input"]["shortcutToleranceDistance"].Integer());
+	loadSliderValue(ui->sliderControllerSticksSensitivity, settings["input"]["controllerAxisSpeed"].Integer());
+	loadSliderValue(ui->sliderControllerSticksAcceleration, qRound(settings["input"]["controllerAxisScale"].Float() * 100));
 	ui->lineEditGameLobbyHost->setText(QString::fromStdString(settings["lobby"]["hostname"].String()));
 	ui->spinBoxNetworkPortLobby->setValue(settings["lobby"]["port"].Integer());
 	ui->buttonVSync->setChecked(settings["video"]["vsync"].Bool());
@@ -311,7 +344,7 @@ void CSettingsView::loadToggleButtonSettings()
 {
 	setCheckbuttonState(ui->buttonShowIntro, settings["video"]["showIntro"].Bool());
 	setCheckbuttonState(ui->buttonAllowPortrait, settings["video"]["allowPortrait"].Bool());
-	setCheckbuttonState(ui->buttonAutoCheck, settings["launcher"]["autoCheckRepositories"].Bool());
+	setCheckbuttonState(ui->buttonCheckRepositoriesOnStartup, settings["launcher"]["autoCheckRepositories"].Bool());
 	setCheckbuttonState(ui->buttonUpdateOnStartup, settings["launcher"]["updateOnStartup"].Bool());
 	setCheckbuttonState(ui->buttonFullModExtraction, settings["launcher"]["fullModExtraction"].Bool());
 
@@ -338,19 +371,20 @@ void CSettingsView::loadToggleButtonSettings()
 	int cursorTypeIndex = vstd::find_pos(cursorTypesList, cursorType);
 	setCheckbuttonState(ui->buttonCursorType, cursorTypeIndex);
 	ui->sliderScalingCursor->setDisabled(cursorType == "software"); // Not supported
-	ui->labelScalingCursorValue->setDisabled(cursorType == "software"); // Not supported
+	ui->labelScalingCursor->setDisabled(cursorType == "software"); // Not supported
 
-	int fontScalingPercentage = settings["video"]["fontScalingFactor"].Float() * 100;
-	ui->sliderScalingFont->setValue(fontScalingPercentage / 5);
+	const int fontScalingPercentage = qRound(settings["video"]["fontScalingFactor"].Float() * 100);
+	loadSliderValue(ui->sliderScalingFont, fontScalingPercentage / 5);
 
-	int cursorScalingPercentage = settings["video"]["cursorScalingFactor"].Float() * 100;
-	ui->sliderScalingCursor->setValue(cursorScalingPercentage / 5);
+	const int cursorScalingPercentage = qRound(settings["video"]["cursorScalingFactor"].Float() * 100);
+	loadSliderValue(ui->sliderScalingCursor, cursorScalingPercentage / 5);
 
+	updateSliderLabels();
 }
 
 void CSettingsView::fillValidResolutions()
 {
-	fillValidResolutionsForScreen(ui->comboBoxDisplayIndex->isVisible() ? ui->comboBoxDisplayIndex->currentIndex() : 0);
+	fillValidResolutionsForScreen(std::max(0, ui->comboBoxDisplayIndex->currentIndex()));
 }
 
 QSize CSettingsView::getPreferredRenderingResolution()
@@ -403,8 +437,6 @@ static QStringList getAvailableRenderingDrivers()
 #endif
 	QStringList result;
 
-	result += QString(); // empty value for autoselection
-
 	int driversCount = SDL_GetNumRenderDrivers();
 
 	for(int it = 0; it < driversCount; it++)
@@ -441,11 +473,13 @@ void CSettingsView::fillValidRenderers()
 	ui->comboBoxRendererType->clear();
 
 	auto driversList = getAvailableRenderingDrivers();
-	ui->comboBoxRendererType->addItems(driversList);
+	ui->comboBoxRendererType->addItem(tr("Automatic"), QString());
+	for(const auto & driver : driversList)
+		ui->comboBoxRendererType->addItem(driver, driver);
 
 	std::string rendererName = settings["video"]["driver"].String();
 
-	int index = ui->comboBoxRendererType->findText(QString::fromStdString(rendererName));
+	int index = ui->comboBoxRendererType->findData(QString::fromStdString(rendererName));
 	ui->comboBoxRendererType->setCurrentIndex(index);
 }
 #else
@@ -575,17 +609,335 @@ void CSettingsView::fillValidResolutionsForScreen(int screenIndex)
 #endif
 
 CSettingsView::CSettingsView(QWidget * parent)
-	: QWidget(parent), ui(new Ui::CSettingsView)
+	: QWidget(parent)
+	, ui(new Ui::CSettingsView)
 {
 	ui->setupUi(this);
-	Helper::enableScrollBySwiping(ui->settingsScrollArea);
 
+	setupComboBoxes();
+	setupSliders();
 	loadSettings();
+	setupCategoryNavigation();
+	setupLabelToolTipPopups();
 }
 
 CSettingsView::~CSettingsView()
 {
 	delete ui;
+}
+
+void CSettingsView::setupComboBoxes()
+{
+	for(auto * comboBox : findChildren<QComboBox *>())
+	{
+		comboBox->setMaxVisibleItems(8);
+		comboBox->view()->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+		Helper::enableScrollBySwiping(comboBox->view()->viewport());
+	}
+}
+
+void CSettingsView::setupSliders()
+{
+#ifdef VCMI_MOBILE
+	auto * sliderStyle = new MobileSliderStyle;
+	sliderStyle->setParent(this);
+	for(auto * slider : findChildren<QSlider *>())
+	{
+		slider->setMinimumHeight(36);
+		slider->setStyle(sliderStyle);
+	}
+#endif
+}
+
+void CSettingsView::updateSliderLabels()
+{
+	ui->labelReservedAreaValue->setText(tr("%1%").arg(ui->sliderReservedArea->value()));
+	ui->labelMusicVolumeValue->setText(tr("%1%").arg(ui->sliderMusicVolume->value()));
+	ui->labelSoundVolumeValue->setText(tr("%1%").arg(ui->sliderSoundVolume->value()));
+	ui->labelToleranceDistanceMouseValue->setText(tr("%1 px").arg(ui->slideToleranceDistanceMouse->value()));
+	ui->labelRelativeCursorSpeedValue->setText(tr("%1%").arg(ui->sliderRelativeCursorSpeed->value()));
+	ui->labelLongTouchDurationValue->setText(tr("%1 ms").arg(ui->sliderLongTouchDuration->value()));
+	ui->labelToleranceDistanceTouchValue->setText(tr("%1 px").arg(ui->sliderToleranceDistanceTouch->value()));
+	ui->labelControllerSticksSensitivityValue->setText(QString::number(ui->sliderControllerSticksSensitivity->value()));
+	ui->labelControllerSticksAccelerationValue->setText(tr("%1x").arg(ui->sliderControllerSticksAcceleration->value() / 100.0, 0, 'f', 2));
+	ui->labelToleranceDistanceControllerValue->setText(tr("%1 px").arg(ui->sliderToleranceDistanceController->value()));
+	ui->labelScalingFontValue->setText(tr("%1%").arg(qRound(settings["video"]["fontScalingFactor"].Float() * 100)));
+	ui->labelScalingCursorValue->setText(tr("%1%").arg(qRound(settings["video"]["cursorScalingFactor"].Float() * 100)));
+}
+
+void CSettingsView::setupLabelToolTipPopups()
+{
+	helpLabelTitles.clear();
+	helpLabelPreviews.clear();
+	helpLabelOwners.clear();
+	helpSubtitleLabels =
+	{
+		{ui->labelReservedArea, ui->labelReservedAreaDescription},
+		{ui->labelMusicVolume, ui->labelMusicVolumeDescription},
+		{ui->labelSoundVolume, ui->labelSoundVolumeDescription},
+		{ui->labelToleranceDistanceMouse, ui->labelToleranceDistanceMouseDescription},
+		{ui->labelRelativeCursorSpeed, ui->labelRelativeCursorSpeedDescription},
+		{ui->labelLongTouchDuration, ui->labelLongTouchDurationDescription},
+		{ui->labelToleranceDistanceTouch, ui->labelToleranceDistanceTouchDescription},
+		{ui->labelControllerSticksSensitivity, ui->labelControllerSticksSensitivityDescription},
+		{ui->labelControllerSticksAcceleration, ui->labelControllerSticksAccelerationDescription},
+		{ui->labelToleranceDistanceController, ui->labelToleranceDistanceControllerDescription},
+		{ui->labelScalingFont, ui->labelScalingFontDescription},
+		{ui->labelScalingCursor, ui->labelScalingCursorDescription}
+	};
+
+	const QHash<QLabel *, QList<QWidget *>> toolTipSources =
+	{
+		{ui->labelFramerateLimit, {ui->buttonVSync, ui->spinBoxFramerateLimit}},
+		{ui->labelUpscalingFilter, {ui->comboBoxUpscalingFilter, ui->spinBoxUpscalingFilterSharpness}},
+		{ui->labelInterfaceScaling, {ui->buttonScalingAuto, ui->spinBoxInterfaceScaling}},
+		{ui->labelFonts, {ui->buttonFontAuto, ui->buttonFontScalable, ui->buttonFontOriginal}},
+		{ui->labelRepositoryDefault, {ui->buttonRepositoryDefault, ui->lineEditRepositoryDefault}},
+		{ui->labelRepositoryExtra, {ui->buttonRepositoryExtra, ui->lineEditRepositoryExtra}},
+		{ui->labelModsValidation, {ui->buttonValidationOff, ui->buttonValidationBasic, ui->buttonValidationFull}}
+	};
+
+	for(auto * label : findChildren<QLabel *>())
+	{
+		QList<QWidget *> sources = toolTipSources.value(label);
+		if(sources.isEmpty() && label->buddy())
+			sources.push_back(label->buddy());
+
+		QStringList toolTips;
+		for(auto * source : sources)
+		{
+			if(!source->toolTip().isEmpty() && !toolTips.contains(source->toolTip()))
+				toolTips.push_back(source->toolTip());
+		}
+		if(toolTips.isEmpty())
+			continue;
+
+		const QString helpText = toolTips.join(QStringLiteral("\n\n"));
+		QTextDocument previewDocument;
+		if(Qt::mightBeRichText(helpText))
+			previewDocument.setHtml(helpText);
+		else
+			previewDocument.setPlainText(helpText);
+		helpLabelTitles[label] = label->text();
+		helpLabelPreviews[label] = previewDocument.toPlainText().simplified();
+		helpLabelOwners[label] = label;
+		label->setToolTip(helpText);
+#ifdef VCMI_MOBILE
+		label->grabGesture(Qt::TapAndHoldGesture);
+#endif
+		label->installEventFilter(this);
+		if(auto * subtitle = helpSubtitleLabels.value(label, nullptr))
+		{
+			helpLabelTitles[subtitle] = helpLabelTitles.value(label);
+			helpLabelPreviews[subtitle] = helpLabelPreviews.value(label);
+			helpLabelOwners[subtitle] = label;
+			subtitle->setToolTip(helpText);
+#ifdef VCMI_MOBILE
+			subtitle->grabGesture(Qt::TapAndHoldGesture);
+#endif
+			subtitle->installEventFilter(this);
+		}
+		updateHelpLabelPreview(label);
+	}
+}
+
+void CSettingsView::updateSettingsColumnWidths()
+{
+	static constexpr int minimumLabelColumnWidth = 240;
+	static constexpr int maximumControlAreaWidth = 360;
+	const QList<QList<QGridLayout *>> layoutsByPage =
+	{
+		{ui->gridLayoutgroupBoxLanguage, ui->gridLayoutgroupBoxStartup, ui->gridLayoutgroupBoxSavedGames},
+		{ui->gridLayoutScreen, ui->gridLayoutgroupBoxRendering, ui->gridLayoutgroupBoxInterface},
+		{ui->gridLayoutgroupBoxSound},
+		{
+			ui->gridLayoutInputMouse,
+			ui->gridLayoutInputTouchscreen,
+			ui->gridLayoutInputKeyboard,
+			ui->gridLayoutInputController
+		},
+		{ui->gridLayoutgroupBoxAdventureMapAI, ui->gridLayoutgroupBoxBattleAI},
+		{
+			ui->gridLayoutgroupBoxConnection,
+			ui->gridLayoutModRepositories,
+			ui->gridLayoutUpdates
+		},
+		{
+			ui->gridLayoutgroupBoxModHandling,
+			ui->gridLayoutgroupBoxToolsAndIntegrations
+		}
+	};
+
+	const int pageIndex = ui->settingsStackedWidget->currentIndex();
+	if(pageIndex < 0 || pageIndex >= layoutsByPage.size())
+		return;
+
+	if(auto * pageLayout = ui->settingsStackedWidget->currentWidget()->layout())
+		pageLayout->activate();
+
+	const auto & layouts = layoutsByPage.at(pageIndex);
+	int widestLayout = 0;
+
+	for(auto * layout : layouts)
+	{
+		layout->activate();
+		const QMargins margins = layout->contentsMargins();
+		const int parentWidth = layout->parentWidget() ? layout->parentWidget()->contentsRect().width() : 0;
+		widestLayout = qMax(widestLayout, parentWidth - margins.left() - margins.right());
+	}
+
+	if(widestLayout <= 0)
+		return;
+
+	const int labelColumnWidth = qMax(minimumLabelColumnWidth, widestLayout - maximumControlAreaWidth);
+	for(auto * layout : layouts)
+	{
+		layout->setColumnMinimumWidth(0, labelColumnWidth);
+		for(int itemIndex = 0; itemIndex < layout->count(); ++itemIndex)
+		{
+			int row = 0;
+			int column = 0;
+			int rowSpan = 0;
+			int columnSpan = 0;
+			layout->getItemPosition(itemIndex, &row, &column, &rowSpan, &columnSpan);
+			if(column == 0 && columnSpan == 1 && layout->itemAt(itemIndex)->widget())
+				layout->itemAt(itemIndex)->widget()->setFixedWidth(labelColumnWidth);
+		}
+	}
+}
+
+void CSettingsView::updateHelpLabelPreview(QLabel * label)
+{
+	label = helpLabelOwners.value(label, label);
+	const QString title = helpLabelTitles.value(label);
+	const QString preview = helpLabelPreviews.value(label);
+	if(title.isEmpty() || preview.isEmpty())
+		return;
+
+	QFont previewFont = label->font();
+	QString fontSize;
+	if(previewFont.pointSizeF() > 0)
+	{
+		previewFont.setPointSizeF(qMax(1.0, previewFont.pointSizeF() * 0.85));
+		fontSize = QStringLiteral("%1pt").arg(previewFont.pointSizeF());
+	}
+	else
+	{
+		previewFont.setPixelSize(qMax(1, qRound(previewFont.pixelSize() * 0.85)));
+		fontSize = QStringLiteral("%1px").arg(previewFont.pixelSize());
+	}
+
+	auto * subtitle = helpSubtitleLabels.value(label, nullptr);
+	const int availableWidth = qMax(0, subtitle ? subtitle->contentsRect().width() : label->contentsRect().width());
+	const QString elidedPreview = QFontMetrics(previewFont).elidedText(preview, Qt::ElideRight, availableWidth);
+	QColor subtitleColor = label->palette().color(QPalette::WindowText);
+	subtitleColor.setAlphaF(0.72);
+	const QString subtitleColorCss = QStringLiteral("rgba(%1,%2,%3,%4)").arg(subtitleColor.red()).arg(subtitleColor.green()).arg(subtitleColor.blue()).arg(subtitleColor.alphaF(), 0, 'f', 2);
+	if(subtitle)
+	{
+		QPalette palette = subtitle->palette();
+		palette.setColor(QPalette::WindowText, subtitleColor);
+		subtitle->setPalette(palette);
+		subtitle->setFont(previewFont);
+		subtitle->setText(elidedPreview);
+		return;
+	}
+
+	label->setText(QStringLiteral("%1<br><span style=\"font-size:%2; color:%3\">%4</span>").arg(title.toHtmlEscaped(), fontSize, subtitleColorCss, elidedPreview.toHtmlEscaped()));
+	label->setTextFormat(Qt::RichText);
+	label->setWordWrap(false);
+	label->setMinimumHeight(QFontMetrics(label->font()).height() + QFontMetrics(previewFont).height());
+}
+
+void CSettingsView::showLabelHelp(QLabel * label)
+{
+	label = helpLabelOwners.value(label, label);
+	EnhancedMessageBox::information(this, helpLabelTitles.value(label, label->text()), label->toolTip());
+}
+
+bool CSettingsView::handleLabelHelpGesture(QLabel * label, QGestureEvent * event)
+{
+#ifdef VCMI_MOBILE
+	auto * gesture = event->gesture(Qt::TapAndHoldGesture);
+	if(gesture && gesture->state() == Qt::GestureFinished)
+	{
+		showLabelHelp(label);
+		event->accept(gesture);
+		return true;
+	}
+#else
+	Q_UNUSED(label);
+	Q_UNUSED(event);
+#endif
+	return false;
+}
+
+bool CSettingsView::handleLabelHelpClick(QLabel * label, const QMouseEvent * event)
+{
+	if(event->button() == Qt::LeftButton
+#ifdef VCMI_MOBILE
+		&& event->source() == Qt::MouseEventNotSynthesized
+#endif
+	)
+	{
+		showLabelHelp(label);
+		return true;
+	}
+	return false;
+}
+
+bool CSettingsView::handleHelpLabelResize(QLabel * label, const QEvent * event)
+{
+	if(event->type() == QEvent::Resize)
+		updateHelpLabelPreview(label);
+	return false;
+}
+
+bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
+{
+	auto * currentPage = ui->settingsStackedWidget->currentWidget();
+	auto * currentScrollArea = currentPage ? currentPage->findChild<QScrollArea *>() : nullptr;
+	if(currentScrollArea && watched == currentScrollArea->widget()
+		&& (event->type() == QEvent::Show || event->type() == QEvent::Resize))
+	{
+		updateSettingsColumnWidths();
+	}
+
+	if(auto * label = qobject_cast<QLabel *>(watched))
+	{
+		if(event->type() == QEvent::Gesture)
+			if(auto * gestureEvent = dynamic_cast<QGestureEvent *>(event); gestureEvent && handleLabelHelpGesture(label, gestureEvent))
+				return true;
+
+		if(event->type() == QEvent::MouseButtonRelease)
+			if(auto * mouseEvent = dynamic_cast<QMouseEvent *>(event); mouseEvent && handleLabelHelpClick(label, mouseEvent))
+				return true;
+
+		handleHelpLabelResize(label, event);
+	}
+
+	return QWidget::eventFilter(watched, event);
+}
+
+void CSettingsView::setupCategoryNavigation()
+{
+	Helper::enableScrollBySwiping(ui->scrollAreaSettingsCategories);
+	ScrollIndicatorController::install(ui->scrollAreaSettingsCategories);
+
+	for(int index = 0; index < ui->settingsStackedWidget->count(); ++index)
+	{
+		auto * scrollArea = ui->settingsStackedWidget->widget(index)->findChild<QScrollArea *>();
+		if(scrollArea)
+		{
+			Helper::enableScrollBySwiping(scrollArea);
+			scrollArea->widget()->installEventFilter(this);
+		}
+	}
+
+	connect(ui->buttonGroupSettingsCategories, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked), this, [this](QAbstractButton * button)
+	{
+		ui->settingsStackedWidget->setCurrentIndex(button->property("pageIndex").toInt());
+	});
 }
 
 void CSettingsView::on_comboBoxResolution_currentTextChanged(const QString & arg1)
@@ -613,11 +965,11 @@ void CSettingsView::on_comboBoxDisplayMode_currentIndexChanged(int index)
 	fillValidScalingRange();
 }
 
-void CSettingsView::on_buttonAutoCheck_toggled(bool value)
+void CSettingsView::on_buttonCheckRepositoriesOnStartup_toggled(bool value)
 {
 	Settings node = settings.write["launcher"]["autoCheckRepositories"];
 	node->Bool() = value;
-	updateCheckbuttonText(ui->buttonAutoCheck);
+	updateCheckbuttonText(ui->buttonCheckRepositoriesOnStartup);
 }
 
 void CSettingsView::on_buttonUpdateOnStartup_toggled(bool value)
@@ -727,11 +1079,111 @@ void CSettingsView::on_buttonAutoSave_toggled(bool value)
 
 void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
 {
-	Settings node = settings.write["general"]["language"];
 	QString selectedLanguage = ui->comboBoxLanguage->itemData(index).toString();
-	node->String() = selectedLanguage.toStdString();
+	QString currentLanguage = QString::fromStdString(settings["general"]["language"].String());
 
-	Helper::getMainWindow()->updateTranslation();
+	if(selectedLanguage.isEmpty() || selectedLanguage == currentLanguage)
+		return;
+
+	auto restoreCurrentLanguage = [this, &currentLanguage]()
+	{
+		QSignalBlocker guard(ui->comboBoxLanguage);
+		ui->comboBoxLanguage->setCurrentIndex(ui->comboBoxLanguage->findData(currentLanguage));
+	};
+
+	auto * mainWindow = Helper::getMainWindow();
+	assert(mainWindow);
+	if(!mainWindow)
+	{
+		restoreCurrentLanguage();
+		return;
+	}
+
+	QString dataLanguage = Languages::getHeroesDataLanguage();
+	auto * modView = mainWindow->getModView();
+	QString translationMod = modView->getTranslationModName(selectedLanguage);
+	QString languageName = ui->comboBoxLanguage->itemText(index);
+	bool translationRequired = selectedLanguage != dataLanguage;
+	bool installTranslation = false;
+
+	if(translationMod.isEmpty())
+	{
+		if(translationRequired)
+			EnhancedMessageBox::warning(this, tr("Translation unavailable"), tr(
+				"<p>A game translation for <b>%1</b> is not available.</p>"
+				"<p>The launcher language will be changed, but the game may remain untranslated or only partially translated.</p>"
+			).arg(languageName.toHtmlEscaped()));
+	}
+	else if(!modView->isModEnabled(translationMod))
+	{
+		if(modView->isModAvailable(translationMod))
+		{
+			QString prompt;
+			if(translationRequired)
+				prompt = tr(
+					"<p>A translation mod is available for <b>%1</b>.</p>"
+					"<p><b>Installing it is recommended</b> to translate the game as completely as possible.</p>"
+					"<p>You can continue without it, but the game may remain untranslated or only partially translated.</p>"
+					"<p><br>Download and install it now?</p>"
+				).arg(languageName.toHtmlEscaped());
+			else
+				prompt = tr(
+					"<p>An optional translation package is available for <b>%1</b>.</p>"
+					"<p>It includes text corrections, expanded translations and other language improvements not present in the original game data.</p>"
+					"<p>You can continue without it.</p>"
+					"<p><br>Download and install it now?</p>"
+				).arg(languageName.toHtmlEscaped());
+
+			auto answer = EnhancedMessageBox::question(this, tr("Install translation"), prompt, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::Yes);
+
+			if(answer == QDialogButtonBox::Yes)
+				installTranslation = true;
+			else
+				translationMod.clear();
+		}
+		else if(!modView->isModInstalled(translationMod))
+		{
+			if(translationRequired)
+				EnhancedMessageBox::warning(this, tr("Translation unavailable"), tr(
+					"<p>The translation mod for <b>%1</b> is not available.</p>"
+					"<p>The launcher language will be changed, but the game may remain untranslated or only partially translated.</p>"
+				).arg(languageName.toHtmlEscaped()));
+			translationMod.clear();
+		}
+	}
+
+	Settings preferredLanguage = settings.write["general"]["language"];
+	preferredLanguage->String() = selectedLanguage.toStdString();
+
+	bool translationActivated = installTranslation || translationMod.isEmpty();
+	if(!translationActivated)
+	{
+		try
+		{
+			modView->enableModByName(translationMod);
+			translationActivated = modView->isModEnabled(translationMod);
+		}
+		catch(const std::runtime_error & e)
+		{
+			logGlobal->warn("Could not activate translation mod '%s': %s", translationMod.toStdString(), e.what());
+		}
+	}
+
+	if(!translationActivated)
+	{
+		preferredLanguage->String() = currentLanguage.toStdString();
+		restoreCurrentLanguage();
+		EnhancedMessageBox::warning(this, tr("Language change failed"), tr("The translation mod could not be activated. The language was not changed."));
+		return;
+	}
+
+	if(installTranslation)
+	{
+		mainWindow->switchToModsTab();
+		modView->doInstallMod(translationMod);
+	}
+
+	mainWindow->updateTranslation();
 }
 
 void CSettingsView::changeEvent(QEvent *event)
@@ -739,17 +1191,15 @@ void CSettingsView::changeEvent(QEvent *event)
 	if(event->type() == QEvent::LanguageChange)
 	{
 		ui->retranslateUi(this);
+#ifdef VCMI_MOBILE
+		ui->labelCursorType->setText(tr("Show cursor"));
+#endif
+		setupLabelToolTipPopups();
 		Languages::fillLanguages(ui->comboBoxLanguage, false);
-		loadTranslation();
 		loadToggleButtonSettings();
+		updateSliderLabels();
 	}
 	QWidget::changeEvent(event);
-}
-
-void CSettingsView::showEvent(QShowEvent * event)
-{
-	loadTranslation();
-	QWidget::showEvent(event);
 }
 
 void CSettingsView::on_buttonCursorType_toggled(bool value)
@@ -758,55 +1208,7 @@ void CSettingsView::on_buttonCursorType_toggled(bool value)
 	node->String() = cursorTypesList[value ? 1 : 0];
 	updateCheckbuttonText(ui->buttonCursorType);
 	ui->sliderScalingCursor->setDisabled(value == 1); // Not supported
-	ui->labelScalingCursorValue->setDisabled(value == 1); // Not supported
-}
-
-void CSettingsView::loadTranslation()
-{
-	QString baseLanguage = Languages::getHeroesDataLanguage();
-
-	auto * mainWindow = Helper::getMainWindow();
-
-	if (!mainWindow)
-		return;
-
-	auto translationStatus = mainWindow->getTranslationStatus();
-	bool showTranslation = translationStatus == ETranslationStatus::DISABLED || translationStatus == ETranslationStatus::NOT_INSTALLLED;
-
-	ui->labelTranslation->setVisible(showTranslation);
-	ui->labelTranslationStatus->setVisible(showTranslation);
-	ui->pushButtonTranslation->setVisible(showTranslation);
-
-	if (translationStatus == ETranslationStatus::ACTIVE)
-	{
-		ui->labelTranslationStatus->setText(tr("Active"));
-	}
-
-	if (translationStatus == ETranslationStatus::DISABLED)
-	{
-		ui->labelTranslationStatus->setText(tr("Disabled"));
-		ui->pushButtonTranslation->setText(tr("Enable"));
-	}
-
-	if (translationStatus == ETranslationStatus::NOT_INSTALLLED)
-	{
-		ui->labelTranslationStatus->setText(tr("Not Installed"));
-		ui->pushButtonTranslation->setText(tr("Install"));
-	}
-}
-
-void CSettingsView::on_pushButtonTranslation_clicked()
-{
-	auto * mainWindow = Helper::getMainWindow();
-
-	assert(mainWindow);
-	if (!mainWindow)
-		return;
-
-	QString languageName = QString::fromStdString(settings["general"]["language"].String());
-	QString modName = mainWindow->getModView()->getTranslationModName(languageName);
-
-	enableMod(modName);
+	ui->labelScalingCursor->setDisabled(value == 1); // Not supported
 }
 
 void CSettingsView::on_pushButtonResetTutorialTouchscreen_clicked()
@@ -816,6 +1218,7 @@ void CSettingsView::on_pushButtonResetTutorialTouchscreen_clicked()
 	Settings node1 = persistentStorage.write["gui"]["tutorialCompleted1"];
 	node1->Bool() = false;
 
+	ui->labelResetTutorialTouchscreen->hide();
 	ui->pushButtonResetTutorialTouchscreen->hide();
 }
 
@@ -895,19 +1298,20 @@ void CSettingsView::on_buttonVSync_toggled(bool value)
 void CSettingsView::on_spinBoxAutoSaveLimit_valueChanged(int arg1)
 {
 	Settings node = settings.write["general"]["autosaveCountLimit"];
-	node->Float() = arg1;
+	node->Integer() = arg1;
 }
 
 void CSettingsView::on_sliderReservedArea_valueChanged(int arg1)
 {
 	Settings node = settings.write["video"]["reservedWidth"];
 	node->Float() = float(arg1) / 100; // percentage -> ratio
+	updateSliderLabels();
 }
 
-void CSettingsView::on_comboBoxRendererType_currentTextChanged(const QString &arg1)
+void CSettingsView::on_comboBoxRendererType_currentTextChanged(const QString &)
 {
 	Settings node = settings.write["video"]["driver"];
-	node->String() = arg1.toStdString();
+	node->String() = ui->comboBoxRendererType->currentData().toString().toStdString();
 }
 
 void CSettingsView::on_buttonIgnoreSslErrors_clicked(bool checked)
@@ -941,12 +1345,14 @@ void CSettingsView::on_sliderMusicVolume_valueChanged(int value)
 {
 	Settings node = settings.write["general"]["music"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_sliderSoundVolume_valueChanged(int value)
 {
 	Settings node = settings.write["general"]["sound"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_buttonRelativeCursorMode_toggled(bool value)
@@ -960,6 +1366,7 @@ void CSettingsView::on_sliderRelativeCursorSpeed_valueChanged(int value)
 {
 	Settings node = settings.write["general"]["relativePointerSpeedMultiplier"];
 	node->Float() = value / 100.0;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_buttonHapticFeedback_toggled(bool value)
@@ -973,24 +1380,28 @@ void CSettingsView::on_sliderLongTouchDuration_valueChanged(int value)
 {
 	Settings node = settings.write["general"]["longTouchTimeMilliseconds"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_slideToleranceDistanceMouse_valueChanged(int value)
 {
 	Settings node = settings.write["input"]["mouseToleranceDistance"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_sliderToleranceDistanceTouch_valueChanged(int value)
 {
 	Settings node = settings.write["input"]["touchToleranceDistance"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_sliderToleranceDistanceController_valueChanged(int value)
 {
 	Settings node = settings.write["input"]["shortcutToleranceDistance"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_lineEditGameLobbyHost_textChanged(const QString & arg1)
@@ -1008,21 +1419,23 @@ void CSettingsView::on_spinBoxNetworkPortLobby_valueChanged(int arg1)
 void CSettingsView::on_sliderControllerSticksAcceleration_valueChanged(int value)
 {
 	Settings node = settings.write["input"]["controllerAxisScale"];
-	node->Integer() = value / 100.0;
+	node->Float() = value / 100.0;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_sliderControllerSticksSensitivity_valueChanged(int value)
 {
 	Settings node = settings.write["input"]["controllerAxisSpeed"];
 	node->Integer() = value;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_sliderScalingFont_valueChanged(int value)
 {
 	int actualValuePercentage = value * 5;
-	ui->labelScalingFontValue->setText(QString("%1%").arg(actualValuePercentage));
 	Settings node = settings.write["video"]["fontScalingFactor"];
 	node->Float() = actualValuePercentage / 100.0;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_buttonFontAuto_clicked(bool checked)
@@ -1064,20 +1477,20 @@ void CSettingsView::on_buttonValidationFull_clicked(bool checked)
 void CSettingsView::on_sliderScalingCursor_valueChanged(int value)
 {
 	int actualValuePercentage = value * 5;
-	ui->labelScalingCursorValue->setText(QString("%1%").arg(actualValuePercentage));
 	Settings node = settings.write["video"]["cursorScalingFactor"];
 	node->Float() = actualValuePercentage / 100.0;
+	updateSliderLabels();
 }
 
 void CSettingsView::on_buttonScalingAuto_toggled(bool checked)
 {
 	if (checked)
 	{
-		ui->spinBoxInterfaceScaling->hide();
+		ui->spinBoxInterfaceScaling->setEnabled(false);
 	}
 	else
 	{
-		ui->spinBoxInterfaceScaling->show();
+		ui->spinBoxInterfaceScaling->setEnabled(true);
 		ui->spinBoxInterfaceScaling->setValue(100);
 	}
 	

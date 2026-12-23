@@ -41,6 +41,55 @@
 #include <limits>
 #include <set>
 
+namespace
+{
+ui16 nativeDwellingRarity(const DwellingCandidate & dwelling)
+{
+	const auto rmgInfo = LIBRARY->objtypeh->getHandlerFor(dwelling.id).getRMGInfo();
+	if(rmgInfo.value)
+		return static_cast<ui16>(rmgInfo.rarity);
+	return ObjectConfig::NATIVE_DWELLING_RARITY;
+}
+
+struct ActiveConcreteDwellings
+{
+	std::set<CompoundMapObjectID> ids;
+	std::set<const CCreature *> creatures;
+};
+
+// Concrete dwellings configured for the zone's faction take precedence over randomDwellingLvl entries for their creature
+ActiveConcreteDwellings activeConcreteDwellings(const ObjectConfig & config, FactionID zoneFaction)
+{
+	ActiveConcreteDwellings result;
+	for(const auto & object : config.getConfiguredObjects())
+	{
+		if(!appliesToZoneFaction(object.getCompoundID(), zoneFaction))
+			continue;
+		if(const auto dwelling = findDwelling(object.getCompoundID()))
+		{
+			result.ids.insert(dwelling->id);
+			result.creatures.insert(dwelling->creature);
+		}
+	}
+	return result;
+}
+
+// Explicit ban state of a dwelling (exact subtype first, then its whole type), or nullopt when not configured
+std::optional<bool> dwellingBan(const std::map<CompoundMapObjectID, bool> & bans, const CompoundMapObjectID & id)
+{
+	auto exact = bans.find(id);
+	if(exact != bans.end())
+		return exact->second;
+	if(id.secondaryID != -1)
+	{
+		auto type = bans.find(CompoundMapObjectID(id.primaryID, -1));
+		if(type != bans.end())
+			return type->second;
+	}
+	return std::nullopt;
+}
+}
+
 void TreasurePlacer::process()
 {
 	if (zone.getType() == ETemplateZoneType::SEALED)
@@ -245,16 +294,11 @@ void TreasurePlacer::addDwellings()
 		{
 			if(rmgInfo.value > zone.getMaxTreasureValue())
 				continue;
-			oi.value = dwellingValue(map, dwelling);
-			oi.probability = rmgInfo.rarity;
 			if(rmgInfo.zoneLimit != std::numeric_limits<ui32>::max())
 				oi.maxPerZone = rmgInfo.zoneLimit;
 		}
-		else
-		{
-			oi.value = dwellingValue(map, dwelling);
-			oi.probability = ObjectConfig::NATIVE_DWELLING_RARITY;
-		}
+		oi.value = dwellingValue(map, dwelling);
+		oi.probability = nativeDwellingRarity(dwelling);
 		if(!oi.templates.empty())
 			addObjectToRandomPool(oi);
 	}
@@ -276,6 +320,8 @@ void TreasurePlacer::addRandomDwellings()
 
 	const auto config = zone.getCustomObjects();
 	const auto terrain = zone.getTerrainType();
+	const auto activeConcrete = activeConcreteDwellings(config, zone.getTownType());
+
 	for(const auto & entry : config.getRandomDwellings())
 	{
 		const FactionID faction = entry.faction.value_or(zone.getTownType());
@@ -290,7 +336,7 @@ void TreasurePlacer::addRandomDwellings()
 		std::set<CompoundMapObjectID> eraseIds;
 		for(const auto & dwelling : factionDwellings(faction, terrain))
 		{
-			if(dwelling.creature->getLevel() == static_cast<int>(entry.level))
+			if(dwelling.creature->getLevel() == static_cast<int>(entry.level) && !activeConcrete.ids.count(dwelling.id))
 				eraseIds.insert(dwelling.id);
 		}
 		vstd::erase_if(objects.getPossibleObjects(), [&eraseIds](const ObjectInfo & oi)
@@ -299,17 +345,12 @@ void TreasurePlacer::addRandomDwellings()
 		});
 
 		const auto & bans = config.getObjectBans();
-		vstd::erase_if(candidates, [this, &bans, &entry](const DwellingCandidate & candidate)
+		vstd::erase_if(candidates, [this, &bans, &entry, &activeConcrete](const DwellingCandidate & candidate)
 		{
-			auto exact = bans.find(candidate.id);
-			if(exact != bans.end())
-				return exact->second;
-			if(candidate.id.secondaryID != -1)
-			{
-				auto type = bans.find(CompoundMapObjectID(candidate.id.primaryID, -1));
-				if(type != bans.end())
-					return type->second;
-			}
+			if(activeConcrete.creatures.count(candidate.creature))
+				return true;
+			if(const auto ban = dwellingBan(bans, candidate.id))
+				return *ban;
 
 			const ui32 value = entry.value.value_or(dwellingValue(map, candidate));
 			return value > zone.getMaxTreasureValue();
@@ -682,13 +723,29 @@ bool TreasurePlacer::placePile(ObjectManager & manager, rmg::Object & pile, floa
 	manager.placeObject(pile, guarded, true);
 	// Record dump tiles from the placed map objects; querying rmg::Object areas here changes the generated map
 	const auto * guard = guarded ? pile.instances().back() : nullptr;
-	for(const auto * instance : pile.instances())
+	auto * qap = zone.getModificator<QuestArtifactPlacer>();
+	for(auto * instance : pile.instances())
 	{
 		auto & target = instance == guard ? guards : treasureArea;
 		for(const auto & tile : instance->object().getBlockedPos())
 			target.add(tile);
 		if(instance->object().isVisitable())
 			target.add(instance->object().visitablePos());
+
+		if(!qap)
+			continue;
+		switch(instance->object().ID.toEnum())
+		{
+			case Obj::RANDOM_TREASURE_ART:
+			case Obj::RANDOM_MINOR_ART:
+			case Obj::RANDOM_MAJOR_ART:
+			case Obj::RANDOM_RELIC_ART:
+			case Obj::PANDORAS_BOX:
+				qap->rememberPotentialArtifactToReplace(&instance->object(), instance->object().rmgValue);
+				break;
+			default:
+				break;
+		}
 	}
 	return true;
 }
@@ -909,9 +966,16 @@ void TreasurePlacer::ObjectPool::patchWithZoneConfig(const Zone & zone, Treasure
 	}
 	*/
 	const auto config = zone.getCustomObjects();
+	const FactionID zoneFaction = zone.getTownType();
 	std::set<CompoundMapObjectID> configuredIds;
+	std::vector<ObjectInfo> configuredObjects;
 	for(const auto & object : config.getConfiguredObjects())
+	{
+		if(!appliesToZoneFaction(object.getCompoundID(), zoneFaction))
+			continue;
 		configuredIds.insert(object.getCompoundID());
+		configuredObjects.push_back(object);
+	}
 
 	vstd::erase_if(possibleObjects, [&config, &configuredIds](const ObjectInfo & oi) -> bool
 	{
@@ -924,13 +988,17 @@ void TreasurePlacer::ObjectPool::patchWithZoneConfig(const Zone & zone, Treasure
 		return false;
 	});
 
-	auto configuredObjects = config.getConfiguredObjects();
-
 	// FIXME: Access TreasurePlacer from ObjectPool
 	for (auto & object : configuredObjects)
 	{
 		tp->setBasicProperties(object, object.getCompoundID());
-		if(!TreasurePlacer::applyCommonObjectDefaults(object, LIBRARY->objtypeh->getHandlerFor(object.getCompoundID()).getRMGInfo()))
+		RandomMapInfo defaults = LIBRARY->objtypeh->getHandlerFor(object.getCompoundID()).getRMGInfo();
+		if(const auto dwelling = findDwelling(object.getCompoundID()))
+		{
+			defaults.value = dwellingValue(tp->map, *dwelling);
+			defaults.rarity = nativeDwellingRarity(*dwelling);
+		}
+		if(!TreasurePlacer::applyCommonObjectDefaults(object, defaults))
 		{
 			logRmg->error("RMG commonObjects entry for %d.%d has no value or rarity and the object has no rmg default; skipped", object.primaryID, object.secondaryID);
 			continue;

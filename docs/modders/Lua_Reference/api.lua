@@ -592,6 +592,11 @@ function BattleActionEnvironment:moveUnit(unit, destination) end
 ---@param unit Unit # Unit whose hexes are checked.
 function BattleActionEnvironment:triggerObstaclesUnder(unit) end
 
+---Spends shots of the unit. Does nothing if the unit has unlimited ammunition, such as from an Ammo Cart.
+---@param unit Unit # Unit that spends the shots.
+---@param amount integer # Number of shots to spend.
+function BattleActionEnvironment:useShots(unit, amount) end
+
 ---Returns a random integer from the random generator of the server.
 ---@param low integer # Inclusive lower bound.
 ---@param high integer # Inclusive upper bound.
@@ -1186,6 +1191,8 @@ local BonusDuration = {
     untilTakingIndirectDamage = 2048,
     ---Expires after the current attack-and-counter sequence resolves.
     untilAfterAttackSequence = 4096,
+    ---Expires at the start of the owner's next turn, or at the end of day if the bearer has no owner.
+    untilOwnerTurn = 8192,
 }
 
 ---Origin classes used by Bonus / BonusDescriptor `sourceType`.

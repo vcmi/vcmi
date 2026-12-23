@@ -24,6 +24,7 @@
 #include "../../constants/StringConstants.h"
 #include "../../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../mapObjectConstructors/CObjectClassesHandler.h"
+#include "../../mapObjects/ObjectTemplate.h"
 #include "../../modding/LibraryLoadContext.h"
 #include "../../modding/IdentifierStorage.h"
 #include "../../modding/ModScope.h"
@@ -865,6 +866,26 @@ void CTownHandler::loadObject(LibraryLoadContext & context, const std::string & 
 				JsonNode config;
 				config["animation"] = advMap["castle"];
 				context.lib.objtypeh->getHandlerFor(index, object->index).addTemplate(context, config);
+			}
+		});
+
+		// H3 factions have their random faction dwellings defined in object config, generate them for factions from mods
+		context.resolver.requestIdentifier(scope, "object", "randomDwellingFaction", [=, &context](si32 index)
+		{
+			JsonNode config = data["town"]["randomDwelling"];
+			config.setModScope(scope, false);
+			context.lib.objtypeh->loadSubObject(context, object->identifier, config, index, object->index);
+
+			auto & handler = context.lib.objtypeh->getHandlerFor(index, object->index);
+			if (!handler.getTemplates().empty())
+				return;
+
+			for (const auto & genericTemplate : context.lib.objtypeh->getHandlerFor(Obj::RANDOM_DWELLING, 0).getTemplates())
+			{
+				auto templ = std::make_shared<ObjectTemplate>(*genericTemplate);
+				templ->id = Obj::RANDOM_DWELLING_FACTION;
+				templ->subid = object->index.getNum();
+				handler.addTemplate(context, templ);
 			}
 		});
 	}

@@ -42,6 +42,7 @@
 #include "../json/JsonUtils.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../rmg/CRmgTemplateStorage.h"
+#include "../rmg/CRmgTemplatePackStorage.h"
 #include "../spells/CSpellHandler.h"
 #include "../spells/SpellSchoolHandler.h"
 #include "../scripting/ScriptHandler.h"
@@ -281,6 +282,7 @@ void CContentHandler::init()
 	handlers.insert(std::make_pair("spellSchools", ContentTypeHandler(context, context.lib.spellSchoolHandler.get(), "spellSchool")));
 	handlers.insert(std::make_pair("skills", ContentTypeHandler(context, context.lib.skillh.get(), "skill")));
 	handlers.insert(std::make_pair("templates", ContentTypeHandler(context, context.lib.tplh.get(), "template")));
+	handlers.try_emplace("templatePacks", context, context.lib.templatePackh.get(), "templatePack");
 	handlers.insert(std::make_pair("battlefields", ContentTypeHandler(context, context.lib.battlefieldsHandler.get(), "battlefield")));
 	handlers.insert(std::make_pair("terrains", ContentTypeHandler(context, context.lib.terrainTypeHandler.get(), "terrain")));
 	handlers.insert(std::make_pair("rivers", ContentTypeHandler(context, context.lib.riverTypeHandler.get(), "river")));

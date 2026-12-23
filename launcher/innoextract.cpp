@@ -10,10 +10,68 @@
 #include "StdInc.h"
 #include "innoextract.h"
 
+#include "helper.h"
+
+#include <algorithm>
+#include <span>
+
 #ifdef ENABLE_INNOEXTRACT
 #include "cli/extract.hpp"
 #include "setup/version.hpp"
 #endif
+
+QString Innoextract::checkFileMagic(InstallerType installerType, const QString & filename, const QString & filter, const QByteArray & magic, const QString & extension, bool & openFailed)
+{
+	QFile file(filename);
+	if(!file.open(QIODevice::ReadOnly))
+	{
+		if(openFailed)
+			return tr("Failed to open file: %1").arg(file.errorString());
+
+		// Some systems cannot read a selected content URI directly, but can copy it.
+		// Defer validation until the installer has been staged in a local directory.
+		logGlobal->warn("checkMagic: open failed for '%s': %s", filename.toStdString(), file.errorString().toStdString());
+		openFailed = true;
+		return {};
+	}
+
+	const quint64 fileSize = file.size();
+	const QString realFilename = Helper::getRealPath(filename);
+
+	logGlobal->info("Checking %s with size: %llu", realFilename.toStdString(), fileSize);
+
+#if defined(VCMI_MOBILE)
+	if(!realFilename.endsWith(extension, Qt::CaseInsensitive))
+		return tr("Select a %1 file.", "param is file extension").arg(extension);
+#endif
+
+	// Heroes III Complete uses a small executable plus a separate BIN file.
+	// Heroes Chronicles installers are self-contained and can legitimately be large.
+	if(installerType == InstallerType::Heroes3Complete && realFilename.endsWith(".exe", Qt::CaseInsensitive))
+	{
+		if(fileSize > 1500000) // 1.5MB
+		{
+			logGlobal->info("Unknown installer selected: %s", filename.toStdString());
+			return tr("The selected file is not a supported installer.\nSelect the offline GOG installer.");
+		}
+
+		const QByteArray data = file.peek(fileSize);
+		constexpr std::u16string_view galaxyID = u"GOG Galaxy";
+		const auto dataBytes = std::as_bytes(std::span(data.constData(), static_cast<size_t>(data.size())));
+		const auto galaxyIDBytes = std::as_bytes(std::span(galaxyID.data(), galaxyID.size()));
+
+		if(std::search(dataBytes.begin(), dataBytes.end(), galaxyIDBytes.begin(), galaxyIDBytes.end()) != dataBytes.end())
+		{
+			logGlobal->info("GOG Galaxy detected! Aborting...");
+			return tr("The selected file is a GOG Galaxy installer and does not contain the game. Download the offline backup installer instead.");
+		}
+	}
+
+	if(!file.peek(magic.length()).startsWith(magic))
+		return tr("Select a %1 file.", "param is file extension").arg(filter);
+
+	return {};
+}
 
 QString Innoextract::extract(QString installer, QString outDir, std::function<void (float percent)> cb)
 {
@@ -61,28 +119,28 @@ QString Innoextract::extract(QString installer, QString outDir, std::function<vo
 	return errorText;
 }
 
-QString Innoextract::getHashError(QString exeFile, QString binFile, QString exeFileOriginal, QString binFileOriginal)
+QString Innoextract::getHashError(InstallerType installerType, const QString & exeFile, const QString & exeFileOriginal,
+	const QString & binFile, const QString & binFileOriginal)
 {
-	enum filetype
-	{
-		H3_COMPLETE, CHR
-	};
+	constexpr auto H3_COMPLETE = InstallerType::Heroes3Complete;
+	constexpr auto CHR = InstallerType::HeroesChronicles;
+
 	struct data
 	{
-		filetype type;
+		InstallerType type;
 		std::string language;
-		int exeSize;
-		int binSize;
+		qint64 exeSize;
+		qint64 binSize;
 		std::string exe;
 		std::string bin;
 	};
 
 	struct fileinfo {
 		std::string hash;
-		int size = 0;
+		qint64 size = 0;
 	};
 	
-	std::vector<data> knownHashes = {
+	static const std::vector<data> knownHashes = {
 	//	{ H3_COMPLETE, "english", 973162040,          0, "7cf1ecec73e8c2f2c2619415cd16749be5641942", ""                                         }, // setup_homm_3_complete_4.0_(10665).exe
 	//	{ H3_COMPLETE, "french",        ???,          0, "7e5a737c51530a1888033d188ab0635825ee622f", ""                                         }, // setup_homm_3_complete_french_4.0_(10665).exe
 		{ H3_COMPLETE, "english",    822520, 1005040617, "66646a353b06417fa12c6384405688c84a315cc1", "c624e2071f4e35386765ab044ad5860ac245b7f4" }, // setup_heroes_of_might_and_magic_3_complete_4.0_(28740).exe
@@ -150,7 +208,10 @@ QString Innoextract::getHashError(QString exeFile, QString binFile, QString exeF
 	QString foundKnown;
 	QString exeLang;
 	QString binLang;
-	auto find = [exeInfo, binInfo](const data & d) { return (!d.exe.empty() && d.exe == exeInfo.hash) || (!d.bin.empty() && d.bin == binInfo.hash);};
+	auto find = [&](const data & d)
+	{
+		return d.type == installerType && ((!d.exe.empty() && d.exe == exeInfo.hash) || (!d.bin.empty() && d.bin == binInfo.hash));
+	};
 	auto it = std::find_if(knownHashes.begin(), knownHashes.end(), find);
 	while(it != knownHashes.end()){
 		auto lang = QString::fromStdString((*it).language);

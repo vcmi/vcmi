@@ -258,6 +258,10 @@
 						}
 					}
 				},
+				"randomDwelling" : {
+					"type" : "object",
+					"description" : "Map object config of random dwelling of this faction. If templates are not set, appearance of generic random dwelling is used"
+				},
 				"structures" : {
 					"type" : "object",
 					"additionalProperties" : {

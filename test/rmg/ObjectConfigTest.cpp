@@ -1421,4 +1421,151 @@ TEST_F(ObjectConfigTest, CloseObjectsMergeReplacesSameKey)
 	EXPECT_EQ(close.objects.at(refugeeCampType()).first, 0);
 }
 
+TEST_F(ObjectConfigTest, RequiredSeerHutsLoadIntoSeerHutsMap)
+{
+	/*
+	 * Asserts: requiredObjects.seerHut and closeObjects.seerHut named children with config load
+	 * into the matching set's seerHuts with count, optional guard and config; legacy count forms
+	 * still land in objects.
+	 * Pass: bigExp and nearTown are in seerHuts; "seerHut": 2 stays in objects.
+	 * Fail: a config child goes to objects, or a legacy form goes to seerHuts.
+	 */
+
+	const auto loaded = loadConfig(R"({
+		"requiredObjects" : {
+			"seerHut" : {
+				"bigExp" : { "count" : 2, "config" : { "experience" : 5000 } },
+				"angels" : { "count" : 1, "guard" : 0, "config" : { "creatures" : [ { "type" : "angel", "amount" : 2 } ], "rmg" : { "value" : 9000, "rarity" : 1 } } }
+			}
+		},
+		"closeObjects" : {
+			"seerHut" : {
+				"nearTown" : { "count" : 1, "config" : { "resources" : { "gold" : 3000 } } }
+			}
+		}
+	})");
+
+	const auto & required = loaded.getRequiredSet().seerHuts;
+	ASSERT_EQ(required.size(), 2u);
+	ASSERT_TRUE(required.count("bigExp"));
+	EXPECT_EQ(required.at("bigExp").count, 2);
+	EXPECT_FALSE(required.at("bigExp").guard.has_value());
+	EXPECT_EQ(required.at("bigExp").config["experience"].Integer(), 5000);
+	ASSERT_TRUE(required.count("angels"));
+	EXPECT_EQ(required.at("angels").count, 1);
+	ASSERT_TRUE(required.at("angels").guard.has_value());
+	EXPECT_EQ(*required.at("angels").guard, 0u);
+
+	const auto & close = loaded.getCloseSet().seerHuts;
+	ASSERT_EQ(close.size(), 1u);
+	ASSERT_TRUE(close.count("nearTown"));
+	EXPECT_EQ(close.at("nearTown").count, 1);
+
+	const auto legacy = loadConfig(R"({ "requiredObjects" : { "seerHut" : 2 } })");
+	ASSERT_TRUE(legacy.getRequiredSet().objects.count(CompoundMapObjectID(Obj::SEER_HUT, -1)));
+	EXPECT_EQ(legacy.getRequiredSet().objects.at(CompoundMapObjectID(Obj::SEER_HUT, -1)).first, 2);
+	EXPECT_TRUE(legacy.getRequiredSet().seerHuts.empty());
+
+	const auto legacySubtype = loadConfig(R"({ "requiredObjects" : { "seerHut" : { "0" : 1 } } })");
+	ASSERT_TRUE(legacySubtype.getRequiredSet().objects.count(CompoundMapObjectID(Obj::SEER_HUT, 0)));
+	EXPECT_EQ(legacySubtype.getRequiredSet().objects.at(CompoundMapObjectID(Obj::SEER_HUT, 0)).first, 1);
+	EXPECT_TRUE(legacySubtype.getRequiredSet().seerHuts.empty());
+}
+
+TEST_F(ObjectConfigTest, RequiredSeerHutMergeReplacesByNameAndCountZeroRemoves)
+{
+	/*
+	 * Asserts: a zone seerHut entry with the same name replaces the template entry, and count 0
+	 * removes it.
+	 * Pass: kept has the zone count, removed is gone, added is present.
+	 * Fail: the template entry survives a count-0 override, or an unrelated entry is lost.
+	 */
+
+	auto templateConfig = loadConfig(R"({
+		"requiredObjects" : {
+			"seerHut" : {
+				"kept" : { "count" : 1, "config" : { "experience" : 1000 } },
+				"removed" : { "count" : 2, "config" : { "experience" : 2000 } }
+			}
+		}
+	})");
+	auto zoneConfig = loadConfig(R"({
+		"requiredObjects" : {
+			"seerHut" : {
+				"kept" : { "count" : 3, "config" : { "experience" : 1000 } },
+				"removed" : { "count" : 0, "config" : {} },
+				"added" : { "count" : 1, "config" : { "experience" : 3000 } }
+			}
+		}
+	})");
+
+	const auto merged = ObjectConfig::merge(templateConfig, zoneConfig);
+	const auto & huts = merged.getRequiredSet().seerHuts;
+	ASSERT_EQ(huts.size(), 2u);
+	ASSERT_TRUE(huts.count("kept"));
+	EXPECT_EQ(huts.at("kept").count, 3);
+	EXPECT_FALSE(huts.count("removed"));
+	ASSERT_TRUE(huts.count("added"));
+	EXPECT_EQ(huts.at("added").count, 1);
+}
+
+TEST_F(ObjectConfigTest, RequiredSeerHutsRoundTrip)
+{
+	/*
+	 * Asserts: required and close seerHut named entries survive save → load.
+	 * Pass: the reloaded seerHuts equal the loaded ones.
+	 * Fail: a field is lost or the entry moves to objects.
+	 */
+
+	auto loaded = loadConfig(R"({
+		"requiredObjects" : {
+			"seerHut" : {
+				"bigExp" : { "count" : 2, "guard" : 4000, "config" : { "experience" : 5000 } }
+			}
+		},
+		"closeObjects" : {
+			"seerHut" : {
+				"nearTown" : { "count" : 1, "config" : { "resources" : { "gold" : 3000 } } }
+			}
+		}
+	})");
+
+	JsonNode saved = saveConfig(loaded);
+	saved.setModScope(ModScope::scopeBuiltin());
+	ObjectConfig reloaded;
+	{
+		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+		JsonDeserializer handler(nullptr, resolver, saved);
+		reloaded.serializeJson(handler, *LIBRARY->objtypeh);
+	}
+
+	EXPECT_EQ(reloaded.getRequiredSet().seerHuts, loaded.getRequiredSet().seerHuts);
+	EXPECT_EQ(reloaded.getCloseSet().seerHuts, loaded.getCloseSet().seerHuts);
+}
+
+TEST_F(ObjectConfigTest, IsCategoryBanned)
+{
+	/*
+	 * Asserts: isCategoryBanned is true for the listed category and for "all", and false when only
+	 * another category is listed.
+	 * Pass: questArtifact alone and all alone are true for QUEST_ARTIFACT; seerHut alone is false.
+	 * Fail: ALL does not cover questArtifact, or an unrelated category ban is treated as a hit.
+	 */
+
+	ObjectConfig quest;
+	quest.addBannedCategory(ObjectConfig::EObjectCategory::QUEST_ARTIFACT);
+	EXPECT_TRUE(quest.isCategoryBanned(ObjectConfig::EObjectCategory::QUEST_ARTIFACT));
+	EXPECT_FALSE(quest.isCategoryBanned(ObjectConfig::EObjectCategory::SEER_HUT));
+
+	ObjectConfig all;
+	all.addBannedCategory(ObjectConfig::EObjectCategory::ALL);
+	EXPECT_TRUE(all.isCategoryBanned(ObjectConfig::EObjectCategory::QUEST_ARTIFACT));
+	EXPECT_TRUE(all.isCategoryBanned(ObjectConfig::EObjectCategory::SEER_HUT));
+
+	ObjectConfig seerOnly;
+	seerOnly.addBannedCategory(ObjectConfig::EObjectCategory::SEER_HUT);
+	EXPECT_FALSE(seerOnly.isCategoryBanned(ObjectConfig::EObjectCategory::QUEST_ARTIFACT));
+	EXPECT_TRUE(seerOnly.isCategoryBanned(ObjectConfig::EObjectCategory::SEER_HUT));
+}
+
 }

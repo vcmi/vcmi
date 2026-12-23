@@ -645,6 +645,8 @@
 			"noSpellHitAndRunRounds" : 0,
 			// Cost of surrendering is recruit cost of hero army divided by this value, before any discounts are applied
 			"surrenderCostDivisor" : 2.0,
+			// If set to true, war machines (except catapult) are included in surrender cost. HotA default is false
+			"surrenderCostIncludesWarMachines" : true,
 			// The attacker retreats or is defeated after this many rounds. Zero or negative values disable the limit.
 			"maxRounds" : 0,
 

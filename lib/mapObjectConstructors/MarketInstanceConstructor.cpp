@@ -60,6 +60,7 @@ void MarketInstanceConstructor::initTypeData(LibraryLoadContext & context, const
 	marketEfficiency = input["efficiency"].isNull() ? 5 : input["efficiency"].Integer();
 	exchangeEffectiveness = input["effectiveness"].Float();
 	predefinedOffer = input["offer"];
+	skillUpgrades = input["allowSkillUpgrades"].Bool();
 
 	for(const auto & element : input["resources"].Vector())
 	{
@@ -133,4 +134,9 @@ const std::vector<GameResID> & MarketInstanceConstructor::getTradeableResources(
 double MarketInstanceConstructor::getMarketExchangeEffectiveness() const
 {
 	return exchangeEffectiveness;
+}
+
+bool MarketInstanceConstructor::allowsSkillUpgrades() const
+{
+	return skillUpgrades;
 }

@@ -9,12 +9,14 @@
  */
 #include "StdInc.h"
 
+#include "../../lib/CCreatureHandler.h"
 #include "../../lib/CRandomGenerator.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/constants/EntityIdentifiers.h"
 #include "../../lib/entities/faction/CTownHandler.h"
 #include "../../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../lib/mapObjectConstructors/CObjectClassesHandler.h"
+#include "../../lib/modding/IdentifierStorage.h"
 #include "../../lib/rmg/Functions.h"
 
 #include <set>
@@ -50,6 +52,12 @@ protected:
 				return true;
 		}
 		return false;
+	}
+
+	static CompoundMapObjectID objectId(const std::string & type, const std::string & subtype)
+	{
+		const auto & handler = LIBRARY->objtypeh->getHandlerFor(*LIBRARY->identifiers(), "core", type, subtype);
+		return CompoundMapObjectID(handler.getIndex(), handler.getSubIndex());
 	}
 };
 
@@ -193,6 +201,97 @@ TEST_F(DwellingCandidatesTest, WaterTerrainHasNoDwellings)
 	const auto terrain = TerrainId(ETerrainId::WATER);
 	EXPECT_THAT(factionDwellings(FactionID::NEUTRAL, terrain), IsEmpty());
 	EXPECT_THAT(dwellingCandidates(FactionID::NEUTRAL, 10, terrain, rng), IsEmpty());
+}
+
+TEST_F(DwellingCandidatesTest, FindDwellingPortalOfGloryIsCastleAngels)
+{
+	/*
+	 * Asserts: portalOfGlory is the Castle angel dwelling.
+	 * Pass: findDwelling returns a candidate whose creature is angel of faction castle.
+	 * Fail: nullopt, or a different creature or faction.
+	 */
+
+	const auto id = objectId("creatureGeneratorCommon", "portalOfGlory");
+	const auto dwelling = findDwelling(id);
+	ASSERT_TRUE(dwelling.has_value());
+	EXPECT_EQ(dwelling->id, id);
+	EXPECT_EQ(dwelling->creature->getJsonKey(), "core:angel");
+	EXPECT_EQ(dwelling->creature->getFactionID(), FactionID::CASTLE);
+}
+
+TEST_F(DwellingCandidatesTest, FindDwellingHydraPondIsFortressHydras)
+{
+	/*
+	 * Asserts: hydraPond is the Fortress hydra dwelling.
+	 * Pass: findDwelling returns a candidate whose creature is hydra of faction fortress.
+	 * Fail: nullopt, or a different creature or faction.
+	 */
+
+	const auto id = objectId("creatureGeneratorCommon", "hydraPond");
+	const auto dwelling = findDwelling(id);
+	ASSERT_TRUE(dwelling.has_value());
+	EXPECT_EQ(dwelling->id, id);
+	EXPECT_EQ(dwelling->creature->getJsonKey(), "core:hydra");
+	EXPECT_EQ(dwelling->creature->getFactionID(), FactionID::FORTRESS);
+}
+
+TEST_F(DwellingCandidatesTest, FindDwellingFrozenCliffsIsNeutralAzureDragons)
+{
+	/*
+	 * Asserts: frozenCliffs is the neutral azure dragon dwelling.
+	 * Pass: findDwelling returns a candidate whose creature is azureDragon of faction neutral.
+	 * Fail: nullopt, or a different creature or faction.
+	 */
+
+	const auto id = objectId("creatureGeneratorCommon", "frozenCliffs");
+	const auto dwelling = findDwelling(id);
+	ASSERT_TRUE(dwelling.has_value());
+	EXPECT_EQ(dwelling->id, id);
+	EXPECT_EQ(dwelling->creature->getJsonKey(), "core:azureDragon");
+	EXPECT_EQ(dwelling->creature->getFactionID(), FactionID::NEUTRAL);
+}
+
+TEST_F(DwellingCandidatesTest, FindDwellingIsNulloptForNonDwellingAndTypeLevel)
+{
+	/*
+	 * Asserts: a cartographer subtype is not a dwelling, and a type-level creature
+	 * generator id (secondary -1) is not a concrete dwelling.
+	 * Pass: findDwelling is nullopt for both.
+	 * Fail: either id is treated as a dwelling.
+	 */
+
+	EXPECT_FALSE(findDwelling(objectId("cartographer", "cartographerLand")).has_value());
+	EXPECT_FALSE(findDwelling(CompoundMapObjectID(Obj::CREATURE_GENERATOR1, -1)).has_value());
+}
+
+TEST_F(DwellingCandidatesTest, AppliesToZoneFactionForDwellingsAndOthers)
+{
+	/*
+	 * Asserts: a concrete dwelling applies only in zones of its creature's faction;
+	 * a non-dwelling and a type-level dwelling id apply in every zone.
+	 * Pass: portalOfGlory true for castle and false for fortress and neutral;
+	 * frozenCliffs true for neutral and false for castle; cartographer and the
+	 * type-level creature generator id true for castle, fortress and neutral.
+	 * Fail: a dwelling applies in a foreign zone, or a non-dwelling is skipped.
+	 */
+
+	const auto portalOfGlory = objectId("creatureGeneratorCommon", "portalOfGlory");
+	const auto frozenCliffs = objectId("creatureGeneratorCommon", "frozenCliffs");
+	const auto cartographer = objectId("cartographer", "cartographerLand");
+	const CompoundMapObjectID typeLevel(Obj::CREATURE_GENERATOR1, -1);
+
+	EXPECT_TRUE(appliesToZoneFaction(portalOfGlory, FactionID::CASTLE));
+	EXPECT_FALSE(appliesToZoneFaction(portalOfGlory, FactionID::FORTRESS));
+	EXPECT_FALSE(appliesToZoneFaction(portalOfGlory, FactionID::NEUTRAL));
+
+	EXPECT_TRUE(appliesToZoneFaction(frozenCliffs, FactionID::NEUTRAL));
+	EXPECT_FALSE(appliesToZoneFaction(frozenCliffs, FactionID::CASTLE));
+
+	for(const auto faction : {FactionID::CASTLE, FactionID::FORTRESS, FactionID::NEUTRAL})
+	{
+		EXPECT_TRUE(appliesToZoneFaction(cartographer, faction));
+		EXPECT_TRUE(appliesToZoneFaction(typeLevel, faction));
+	}
 }
 
 }

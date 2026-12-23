@@ -18,20 +18,6 @@
 #include "../../lib/GameConstants.h"
 #include "../../lib/VCMIDirs.h"
 
-void AboutProjectView::hideAndStretchWidget(QGridLayout * layout, QWidget * toHide, QWidget * toStretch)
-{
-	toHide->hide();
-
-	int index = layout->indexOf(toStretch);
-	int row;
-	int col;
-	int unused;
-	layout->getItemPosition(index, &row, &col, &unused, &unused);
-	layout->removeWidget(toHide);
-	layout->removeWidget(toStretch);
-	layout->addWidget(toStretch, row, col, 1, -1);
-}
-
 AboutProjectView::AboutProjectView(QWidget * parent)
 	: QWidget(parent)
 	, ui(std::make_unique<Ui::AboutProjectView>())
@@ -39,23 +25,35 @@ AboutProjectView::AboutProjectView(QWidget * parent)
 	ui->setupUi(this);
 
 	ui->lineEditUserDataDir->setText(pathToQString(VCMIDirs::get().userDataPath()));
-	ui->lineEditGameDir->setText(pathToQString(VCMIDirs::get().binaryPath()));
+	ui->lineEditGameDir->setText(pathToQString(boost::filesystem::absolute(VCMIDirs::get().dataPaths().front()).lexically_normal()));
+	ui->lineEditSavesDir->setText(pathToQString(VCMIDirs::get().userSavePath()));
 	ui->lineEditTempDir->setText(pathToQString(VCMIDirs::get().userLogsPath()));
 	ui->lineEditConfigDir->setText(pathToQString(VCMIDirs::get().userConfigPath()));
-	ui->lineEditBuildVersion->setText(QString(GameConstants::VCMI_VERSION));
-	ui->lineEditOperatingSystem->setText(QSysInfo::prettyProductName());
-	ui->updatesButton->setVisible(UpdateChecker::isEnabled());
+	connect(ui->toolButtonAdvancedInformation, &QToolButton::toggled, this, [this](bool expanded)
+	{
+		ui->groupBoxDataDirectories->setVisible(expanded);
+		ui->toolButtonAdvancedInformation->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+	});
 
 #ifdef VCMI_MOBILE
-	// On mobile platforms these directories are generally not accessible from phone itself, only via USB connection from PC
-	// Remove "Open" buttons and stretch line with text into now-empty space
-	hideAndStretchWidget(ui->gridLayout, ui->openGameDataDir, ui->lineEditGameDir);
+	ui->openGameDataDir->hide();
 #ifdef VCMI_ANDROID
-	hideAndStretchWidget(ui->gridLayout, ui->openUserDataDir, ui->lineEditUserDataDir);
-	hideAndStretchWidget(ui->gridLayout, ui->openTempDir, ui->lineEditTempDir);
-	hideAndStretchWidget(ui->gridLayout, ui->openConfigDir, ui->lineEditConfigDir);
+	ui->openUserDataDir->hide();
+	ui->openSavesDir->hide();
+	ui->openTempDir->hide();
+	ui->openConfigDir->hide();
 #endif
 #endif
+	ui->lineEditBuildVersion->setText(QString(GameConstants::VCMI_VERSION));
+	ui->lineEditOperatingSystem->setText(QSysInfo::prettyProductName());
+	const bool updateChecksEnabled = UpdateChecker::isEnabled();
+	ui->updatesButton->setVisible(updateChecksEnabled);
+	if(!updateChecksEnabled)
+	{
+		ui->gridLayoutBuild->removeWidget(ui->lineEditBuildVersion);
+		ui->gridLayoutBuild->addWidget(ui->lineEditBuildVersion, 0, 1, 1, 2);
+	}
+	Helper::enableScrollBySwiping(ui->scrollAreaHelp);
 }
 
 AboutProjectView::~AboutProjectView() = default;
@@ -88,6 +86,11 @@ void AboutProjectView::on_openUserDataDir_clicked()
 void AboutProjectView::on_openTempDir_clicked()
 {
 	Helper::revealDirectoryInFileBrowser(ui->lineEditTempDir->text());
+}
+
+void AboutProjectView::on_openSavesDir_clicked()
+{
+	Helper::revealDirectoryInFileBrowser(ui->lineEditSavesDir->text());
 }
 
 void AboutProjectView::on_openConfigDir_clicked()
