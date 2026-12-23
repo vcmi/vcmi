@@ -746,17 +746,17 @@ Do you want to turn off this check and try again? You can turn it back on at any
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
         <source>On-screen keyboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Экранная клавиатура</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
         <source>Open Android settings to allow the on-screen keyboard while a physical keyboard is connected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Откройте настройки Android, чтобы разрешить экранную клавиатуру при подключенной физической клавиатуре.</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="330"/>
         <source>Open keyboard settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Открыть настройки клавиатуры</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="437"/>
@@ -831,7 +831,7 @@ Do you want to turn off this check and try again? You can turn it back on at any
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1266"/>
         <source>Display mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Режим отображения</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1295"/>
@@ -1283,12 +1283,12 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="209"/>
         <source>Welcome to VCMI - Open Heroes 3</source>
-        <translation type="unfinished"></translation>
+        <translation>Добро пожаловать в VCMI - Открытые Герои 3</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="280"/>
         <source>What is VCMI?</source>
-        <translation type="unfinished"></translation>
+        <translation>Что такое VCMI?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="289"/>
@@ -1298,7 +1298,7 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="302"/>
         <source>What do I need?</source>
-        <translation type="unfinished"></translation>
+        <translation>Что мне нужно?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="308"/>
