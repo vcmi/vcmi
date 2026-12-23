@@ -2873,7 +2873,7 @@ Lägg till den i kartans obligatoriska moddar i Karta-&gt;Allmänna inställning
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="52"/>
         <source>Add Reward</source>
-        <translation>Lägg till belöning</translation>
+        <translation>Lägg till Belöning</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="59"/>
@@ -2898,12 +2898,12 @@ Lägg till den i kartans obligatoriska moddar i Karta-&gt;Allmänna inställning
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="113"/>
         <source>First Visit</source>
-        <translation>Första besöket</translation>
+        <translation>Första Besöket</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="141"/>
         <source>Next Visit</source>
-        <translation>Nästa besök</translation>
+        <translation>Nästa Besök</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="163"/>

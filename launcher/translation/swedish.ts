@@ -16,7 +16,7 @@
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="36"/>
         <source>VCMI on Github</source>
-        <translation>VCMI på GitHub</translation>
+        <translation>VCMI på Github</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="54"/>
@@ -969,9 +969,11 @@ Fullscreen - the game will fill your screen using the desktop resolution.
 Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</source>
         <translation>Välj ett visningsläge för spelet
 
-Fönsterläge – spelet körs i ett fönster som täcker en del av skärmen.
+Fönsterläge - spelet körs i ett fönster som täcker en del av skärmen.
 
-Helskärm – spelet fyller skärmen med skrivbordets upplösning.</translation>
+Helskärmsläge - spelet fyller hela skärmen med skrivbordets upplösning.
+
+Exklusivt helskärmsläge - spelet fyller hela skärmen och använder den valda upplösningen.</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1623"/>
@@ -1106,7 +1108,7 @@ Helskärm – spelet fyller skärmen med skrivbordets upplösning.</translation>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="409"/>
         <source>Heroes III Translation</source>
-        <translation>Översättning av Heroes III</translation>
+        <translation>Heroes III - Översättning</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="197"/>
@@ -1116,7 +1118,7 @@ Helskärm – spelet fyller skärmen med skrivbordets upplösning.</translation>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1534"/>
         <source>Fullscreen</source>
-        <translation>Visningsläge</translation>
+        <translation>Helskärm</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="296"/>
@@ -1295,7 +1297,7 @@ Helskärm – spelet fyller skärmen med skrivbordets upplösning.</translation>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="289"/>
         <source>VCMI - Open Heroes 3 is a free and open-source engine for Heroes of Might and Magic III. The name VCMI stands for &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, meaning New Heroes of Might and Magic. It preserves the classic gameplay while bringing the game to modern devices. Enjoy campaigns, scenarios and custom maps on Windows, macOS, Linux, Android and iOS with modern resolution support, interface improvements, AI opponents and extensive modding. Create your own scenarios with the included map editor. Play solo or share a device in hot-seat mode. Online multiplayer works across supported platforms.</source>
-        <translation>VCMI – Open Heroes 3 är en spelmotor med fri och öppen källkod för Heroes of Might and Magic III. Namnet VCMI står för &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, vilket betyder</translation>
+        <translation>VCMI – Open Heroes 3 är en gratis motor med öppen källkod för Heroes of Might and Magic III. Namnet VCMI står för &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, vilket betyder ”Nya Heroes of Might and Magic”. Den bevarar det klassiska spelsättet samtidigt som spelet anpassas för moderna enheter. Njut av kampanjer, scenarier och anpassade kartor på Windows, macOS, Linux, Android och iOS med stöd för moderna upplösningar, förbättrat gränssnitt, AI-motståndare och omfattande moddingmöjligheter. Skapa dina egna scenarier med den medföljande kartredigeraren. Spela ensam eller dela en enhet i hot-seat-läge. Online-multiplayer fungerar på alla plattformar som stöds.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="302"/>
@@ -1921,7 +1923,7 @@ Välj mappen med Heroes III Complete eller Shadow of Death.</translation>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1194"/>
         <source>Heroes III Merged Demo</source>
-        <translation>Heroes III Merged Demo</translation>
+        <translation>Heroes III - Sammanfogad demoversion</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1195"/>
@@ -1931,7 +1933,7 @@ Välj mappen med Heroes III Complete eller Shadow of Death.</translation>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1201"/>
         <source>Adds interface and gameplay improvements. These include a better random map interface, revisit and search buttons on the adventure map, quick hero exchange, bonus and immunity icons and additional battle actions</source>
-        <translation>Förbättrar gränssnittet och spelet. Det omfattar ett bättre gränssnitt för slumpkartor, knappar för återbesök och sökning på äventyrskartan, snabbt hjältebyte samt bonus- och immunitetsikoner.</translation>
+        <translation>Lägger till förbättringar av gränssnittet och spelupplevelsen. Dessa omfattar ett förbättrat gränssnitt för slumpade kartor, knappar för återbesök och sökning på äventyrskartan, snabbt hjälteutbyte, ikoner för bonusar och immunitet samt ytterligare stridshandlingar</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1299"/>
@@ -1956,12 +1958,12 @@ Välj mappen med Heroes III Complete eller Shadow of Death.</translation>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1217"/>
         <source>A feature-rich expansion that broadens gameplay with an alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells</source>
-        <translation>En funktionsrik expansion som breddar spelet med en alternativ enhet för var och en av de 9 standardstäderna, samt nya neutrala varelser, varelsebanker, färdigheter och besvärjelser.</translation>
+        <translation>En innehållsrik expansion som breddar spelupplevelsen med en alternativ trupp för var och en av de nio standardstäderna, samt nya neutrala varelser, varelsebanker, färdigheter och trollformler</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1222"/>
         <source>Descend into the underground realm and discover Casemate, a faction that uses mushrooms, stone and rune magic to thrive in the dark</source>
-        <translation>Stig ned i underjorden och upptäck Casemate, en fraktion som använder svamp, sten och runmagi för att frodas i mörkret.</translation>
+        <translation>Ta dig ner i underjorden och upptäck Casemate, en faktion som använder svampar, sten och runmagi för att frodas i mörkret</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1226"/>
@@ -2805,7 +2807,9 @@ Orsak: %2</translation>
         <source>VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.
 
 Do you want to continue?</source>
-        <translation>VCMI öppnar sidan för import av speldata igen så att du kan ersätta demot med Heroes III Complete eller Shadow of Death. Ditt nuvarande demo förblir tillgängligt tills fullständiga speldata har importerats.</translation>
+        <translation>VCMI kommer att öppna sidan för import av speldata igen så att du kan ersätta demoversionen med Heroes III Complete eller Shadow of Death. Din nuvarande demoversion kommer att förbli tillgänglig tills data för det fullständiga spelet har importerats.
+
+Vill du fortsätta?</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="358"/>
