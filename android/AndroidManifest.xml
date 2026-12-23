@@ -31,6 +31,7 @@
 
 	<application
 		android:name="eu.vcmi.vcmi.ApplicationBase"
+		android:appCategory="game"
 		android:hardwareAccelerated="true"
 		android:hasFragileUserData="true"
 		android:allowBackup="false"
