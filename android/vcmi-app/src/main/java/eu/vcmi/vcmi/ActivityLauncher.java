@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.Settings;
+import android.system.ErrnoException;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.WindowManager;
@@ -51,6 +52,15 @@ public class ActivityLauncher extends ActivityLauncherBase
     @Override
     public void onCreate(@Nullable final Bundle savedInstanceState)
     {
+        try
+        {
+            ActivityHelper.applyQtScaleFactor(this);
+        }
+        catch (final ErrnoException e)
+        {
+            throw new RuntimeException("Failed to set environment", e);
+        }
+
         super.onCreate(savedInstanceState);
         justLaunched = savedInstanceState == null;
         SDL.setContext(this);
