@@ -84,6 +84,10 @@ int MAIN_EXPORT main(int argc, char * argv[])
 #endif
 
 	MainWindow mainWindow;
+#ifdef VCMI_ANDROID
+	// Qt 6 adds the display cutout to the window margins, which shifts the layout away from the camera
+	mainWindow.setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
+#endif
 	mainWindow.show();
 
 #ifdef VCMI_ANDROID

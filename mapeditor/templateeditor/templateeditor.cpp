@@ -70,7 +70,7 @@ TemplateEditor::TemplateEditor(QWidget * parent): QWidget{parent},
 
 	setWindowModality(Qt::ApplicationModal);
 
-	show();
+	Helper::showEditorWindow(this);
 }
 
 TemplateEditor::~TemplateEditor()
@@ -926,7 +926,7 @@ void TemplateEditor::closeEvent(QCloseEvent *event)
 	if(getAnswerAboutUnsavedChanges())
 	{
 		if(parentWidget())
-			parentWidget()->show();
+			Helper::showEditorWindow(parentWidget());
 		QWidget::closeEvent(event);
 	}
 	else
