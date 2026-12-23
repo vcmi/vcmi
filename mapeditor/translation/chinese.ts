@@ -1111,7 +1111,7 @@ For the best experience, we recommend using the map editor on a tablet (or with 
     <message>
         <location filename="../mainwindow.cpp" line="1198"/>
         <source>All mods</source>
-        <translation>所有Mod</translation>
+        <translation>所有模组</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1199"/>
@@ -1271,27 +1271,27 @@ Warning: levels cannot be removed once added.</source>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
         <source>Terrain Selector</source>
-        <translation type="unfinished">地形选择器</translation>
+        <translation>地形选择器</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
         <source>Spell Selector</source>
-        <translation type="unfinished">法术选择器</translation>
+        <translation>法术选择器</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
         <source>Artifact Selector</source>
-        <translation type="unfinished">宝物选择器</translation>
+        <translation>宝物选择器</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
         <source>Skill Selector</source>
-        <translation type="unfinished">技能选择器</translation>
+        <translation>技能选择器</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
         <source>Hero Type Selector</source>
-        <translation type="unfinished">英雄类型选择器</translation>
+        <translation>英雄类型选择器</translation>
     </message>
 </context>
 <context>
@@ -1595,7 +1595,7 @@ Warning: levels cannot be removed once added.</source>
     <message>
         <location filename="../mapcontroller.cpp" line="685"/>
         <source>Missing Required Mod</source>
-        <translation>依赖的Mod不全</translation>
+        <translation>地图未将该模组列为依赖</translation>
     </message>
     <message>
         <location filename="../mapcontroller.cpp" line="685"/>
@@ -1926,7 +1926,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="197"/>
         <source>Banned</source>
-        <translation type="unfinished"></translation>
+        <translation>禁用</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="241"/>
@@ -2518,7 +2518,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../mapcontroller.cpp" line="708"/>
         <source> (submod of %1)</source>
-        <translation> （子模组%1）</translation>
+        <translation> （%1的子模组）</translation>
     </message>
     <message>
         <location filename="../mapcontroller.cpp" line="710"/>
@@ -2761,12 +2761,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../helper.cpp" line="117"/>
         <source>Confirmation</source>
-        <translation type="unfinished">确认</translation>
+        <translation>确认</translation>
     </message>
     <message>
         <location filename="../helper.cpp" line="117"/>
         <source>Unsaved changes will be lost, are you sure?</source>
-        <translation type="unfinished">未保存的改动会丢失，你确定要这么做吗？</translation>
+        <translation>未保存的改动将会丢失，确定要继续吗？</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.cpp" line="216"/>
@@ -2813,7 +2813,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.cpp" line="599"/>
         <source>Kill enemy: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>消灭敌人：%1</translation>
     </message>
 </context>
 <context>
@@ -2826,17 +2826,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="47"/>
         <source>First visit</source>
-        <translation type="unfinished"></translation>
+        <translation>首次访问</translation>
     </message>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="57"/>
         <source>Next visit</source>
-        <translation type="unfinished"></translation>
+        <translation>再次访问</translation>
     </message>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="67"/>
         <source>Completed</source>
-        <translation type="unfinished">完成</translation>
+        <translation>完成</translation>
     </message>
 </context>
 <context>
@@ -2844,17 +2844,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="128"/>
         <source>%1 quest on position %2</source>
-        <translation type="unfinished">%1 任务在 %2点</translation>
+        <translation>%1任务（序号：%2）</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="212"/>
         <source>Add reward</source>
-        <translation type="unfinished">增加奖励</translation>
+        <translation>增加奖励</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="212"/>
         <source>Remove reward</source>
-        <translation type="unfinished">删除奖励</translation>
+        <translation>删除奖励</translation>
     </message>
 </context>
 <context>
@@ -2917,7 +2917,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="19"/>
         <source>Repetable</source>
-        <translation type="unfinished"></translation>
+        <translation>可重复</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="29"/>
@@ -4582,7 +4582,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="469"/>
         <source>One-way portal</source>
-        <translation type="unfinished"></translation>
+        <translation>单向传送门</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="471"/>
@@ -5677,72 +5677,72 @@ Guard: %3</source>
     <message>
         <location filename="../randommapcli.cpp" line="49"/>
         <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
-        <translation type="unfinished"></translation>
+        <translation>生成随机地图并保存到 &lt;file&gt;，不打开窗口。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="50"/>
         <source>Random map template (id, name, or substring).</source>
-        <translation type="unfinished"></translation>
+        <translation>随机地图模板（可输入模板ID或名称，也可只输入其中一部分）。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="51"/>
         <source>Map width in tiles. Must be given together with --height.</source>
-        <translation type="unfinished"></translation>
+        <translation>地图宽度（格数）。必须与 --height 一起指定。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="52"/>
         <source>Map height in tiles. Must be given together with --width.</source>
-        <translation type="unfinished"></translation>
+        <translation>地图高度（格数）。必须与 --width 一起指定。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="53"/>
         <source>Number of map levels.</source>
-        <translation type="unfinished"></translation>
+        <translation>地图层数。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="54"/>
         <source>Human-or-CPU player count.</source>
-        <translation type="unfinished"></translation>
+        <translation>可由人类或电脑控制的玩家数量。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="55"/>
         <source>Computer-only player count.</source>
-        <translation type="unfinished"></translation>
+        <translation>仅由电脑控制的玩家数量。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="56"/>
         <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
-        <translation type="unfinished"></translation>
+        <translation>水域面积可选随机、无、一般、岛屿。默认为无，若模板要求有水域，则按模板设置。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="57"/>
         <source>Monster strength: random, weak, normal, strong.</source>
-        <translation type="unfinished"></translation>
+        <translation>怪物力量可选随机、弱、一般、强。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="58"/>
         <source>RNG seed.</source>
-        <translation type="unfinished"></translation>
+        <translation>随机数种子。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="59"/>
         <source>Run the random map generator on one thread.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用单线程运行随机地图生成器。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="60"/>
         <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
-        <translation type="unfinished"></translation>
+        <translation>在指定的生成阶段结束后，以ASCII格式输出整张地图。多个阶段名用逗号分隔。遇到未知的阶段名时会发出警告。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="61"/>
         <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
-        <translation type="unfinished"></translation>
+        <translation>设置本次运行中指定日志域的日志级别。可多次指定，格式为 domain=level。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="421"/>
         <source>Generate a random map without opening the editor window.</source>
-        <translation type="unfinished"></translation>
+        <translation>生成随机地图，不打开编辑器窗口。</translation>
     </message>
 </context>
 </TS>
