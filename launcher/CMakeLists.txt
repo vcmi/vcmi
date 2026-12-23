@@ -191,7 +191,7 @@ endif()
 # to always look for includes there:
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-if(ANDROID AND QT_VERSION_MAJOR GREATER_EQUAL 6)
+if(QT_VERSION_MAJOR GREATER_EQUAL 6)
 	qt_add_executable(vcmilauncher WIN32 ${launcher_QM} ${launcher_ICON})
 elseif(ANDROID)
 	add_library(vcmilauncher SHARED ${launcher_QM})
@@ -303,6 +303,7 @@ endif()
 vcmi_set_output_dir(vcmilauncher "")
 enable_pch(vcmilauncher)
 
+# TODO: change for all platforms
 if(ANDROID AND ENABLE_SINGLE_APP_BUILD AND ENABLE_EDITOR)
 	target_link_libraries(vcmilauncher PRIVATE vcmieditor)
 endif()
