@@ -17,3 +17,4 @@ Lifetime selectors used by Bonus / BonusDescriptor `duration`.
 | `untilOwnAttack` | 1024 | Expires when the bearer initiates an attack (not counter-attack). |
 | `untilTakingIndirectDamage` | 2048 | Expires when the bearer takes spell or environmental damage. |
 | `untilAfterAttackSequence` | 4096 | Expires after the current attack-and-counter sequence resolves. |
+| `untilOwnerTurn` | 8192 | Expires at the start of the owner's next turn, or at the end of day if the bearer has no owner. |

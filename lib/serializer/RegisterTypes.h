@@ -326,4 +326,5 @@ void registerTypes(Serializer &s)
 	s.template registerType<LobbyQuickLoadInfo>(279);
 	s.template registerType<LobbyNextCampaignScenario>(280);
 	s.template registerType<LobbyReloadMods>(281);
+	s.template registerType<ExpireOwnerTurnBonuses>(282);
 }

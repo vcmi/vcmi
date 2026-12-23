@@ -126,7 +126,8 @@
 				"maxRounds" :                   { "type" : "number" },
 				"areaShotCanTargetEmptyHex" :   { "type" : "boolean" },
 				"noSpellHitAndRunRounds" :      { "type" : "number" },
-				"surrenderCostDivisor" :        { "type" : "number" }
+				"surrenderCostDivisor" :        { "type" : "number" },
+				"surrenderCostIncludesWarMachines" : { "type" : "boolean" }
 			}
 		},
 		"creatures": {

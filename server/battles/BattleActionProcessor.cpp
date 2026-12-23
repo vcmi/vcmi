@@ -279,6 +279,23 @@ public:
 		processor.gameHandler->useChargeBasedSpell(hero->id, spell->getId());
 	}
 
+	void useShots(const battle::Unit & unit, int amount) override
+	{
+		// negative amount from a script would give the unit more shots than it can have
+		if(amount < 0)
+			throw std::runtime_error("useShots: negative amount " + std::to_string(amount) + " for unit " + unit.getDescription());
+
+		auto state = unit.acquireState();
+		state->shots.use(amount);
+
+		BattleUnitsChanged pack;
+		pack.battleID = battle.getBattle()->getBattleID();
+		UnitChanges info(unit.unitId(), UnitChanges::EOperation::UPDATE);
+		info.data = state->save();
+		pack.changedStacks.push_back(info);
+		processor.gameHandler->sendAndApply(pack);
+	}
+
 	vstd::RNG & getRandom() override
 	{
 		return processor.gameHandler->getRandomGenerator();

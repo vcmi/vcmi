@@ -95,6 +95,7 @@ private:
 	//void visitBattleUpdateGateState(BattleUpdateGateState & pack) override;
 	//void visitPlayerCheated(PlayerCheated & pack) override;
 	//void visitDaysWithoutTown(DaysWithoutTown & pack) override;
+	//void visitExpireOwnerTurnBonuses(ExpireOwnerTurnBonuses & pack) override;
 	//void visitStartAction(StartAction & pack) override;
 	//void visitSetRewardableConfiguration(SetRewardableConfiguration & pack) override;
 	//void visitBattleSetStackProperty(BattleSetStackProperty & pack) override;

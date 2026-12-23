@@ -120,6 +120,10 @@ bool SurrenderAction::validate(const IGameInfoCallback & game, const CBattleInfo
 void SurrenderAction::apply(IBattleActionEnvironment & env, const CBattleInfoCallback & battle, const BattleAction & action) const
 {
 	PlayerColor player = battle.sideToPlayer(action.side);
-	env.giveResource(player, EGameResID::GOLD, -battle.battleGetSurrenderCost(player));
+	PlayerColor victor = battle.sideToPlayer(battle.otherSide(action.side));
+	int cost = battle.battleGetSurrenderCost(player);
+	env.giveResource(player, EGameResID::GOLD, -cost);
+	if(victor.isValidPlayer())
+		env.giveResource(victor, EGameResID::GOLD, cost);
 	env.endBattle(EBattleResult::SURRENDER, battle.otherSide(action.side));
 }

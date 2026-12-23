@@ -107,6 +107,11 @@ void PlayerStartsTurn::visitTyped(ICPackVisitor & visitor)
 	visitor.visitPlayerStartsTurn(*this);
 }
 
+void ExpireOwnerTurnBonuses::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitExpireOwnerTurnBonuses(*this);
+}
+
 void DaysWithoutTown::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitDaysWithoutTown(*this);

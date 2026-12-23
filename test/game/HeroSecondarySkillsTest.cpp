@@ -158,6 +158,10 @@ TEST_F(HeroSecondarySkillsTest, experienceToGainLevelsSpansWholeLevels)
 	EXPECT_EQ(hero->experienceToGainLevels(2), heroes.reqExp(hero->level + 2) - heroes.reqExp(hero->level));
 	EXPECT_EQ(hero->experienceToGainLevels(0), 0u);
 
+	// pending level-ups: gaps are counted from the level implied by experience
+	hero->exp = heroes.reqExp(hero->level + 3) + 100;
+	EXPECT_EQ(hero->experienceToGainLevels(1), heroes.reqExp(hero->level + 4) - heroes.reqExp(hero->level + 3));
+
 	hero->level = heroes.maxSupportedLevel();
 	EXPECT_EQ(hero->experienceToGainLevels(1), 0u);
 }

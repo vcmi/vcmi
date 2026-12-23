@@ -57,6 +57,8 @@ public:
 	virtual void fireBattleEvent(BattleEventType event, const battle::Unit * unit, const battle::Unit * other, const CSpell * spell) = 0;
 	/// Triggers obstacles on the hexes the unit occupies
 	virtual void triggerObstaclesUnder(const battle::Unit & unit) = 0;
+	/// Spends shots of the unit, if its ammunition is limited
+	virtual void useShots(const battle::Unit & unit, int amount) = 0;
 	/// Moves the unit to the hex, stopping early at obstacles on the way. Fires BEFORE_MOVE and AFTER_MOVE
 	virtual UnitMoveResult moveUnit(const battle::Unit & unit, const BattleHex & destination) = 0;
 	/// Makes the strikes of a melee attack at the hex of the defender, with first strike and extra attacks, and retaliation if it is allowed. Distance is the one moved before the attack

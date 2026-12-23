@@ -136,6 +136,16 @@ Each town requires a set of buildings (Around 30-45 buildings)
 		}
 	},
 
+	// Optional, map object config of random dwelling of this faction, uses same format as other map objects
+	// If no templates are set, appearance of generic random dwelling is used
+	"randomDwelling" :
+	{
+		"templates" : {
+			// See Map Object Format for description of template fields
+			"normal" : { "animation" : "", "mask" : [ "VVV", "BBA" ] }
+		}
+	},
+
 	//icons, small and big. Built versions indicate constructed during this turn building.
 	"icons" : 
 	{

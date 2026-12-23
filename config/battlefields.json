@@ -15,7 +15,8 @@
 				"type" : "MAGIC_SCHOOL_SKILL",
 				"subtype" : "any",
 				"val" : 3,
-				"valueType" : "BASE_NUMBER"
+				"valueType" : "BASE_NUMBER",
+				"addInfo" : true // also affects spells cast by creatures
 			}
 		]
 	},

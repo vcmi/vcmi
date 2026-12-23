@@ -502,6 +502,8 @@ void BattleResultProcessor::battleFinalize(const BattleID & battleID, const Batt
 		addArtifactToDischarging(winnerHero->artifactsWorn, winnerHero->id);
 		if(const auto commander = winnerHero->getCommander())
 			addArtifactToDischarging(commander->artifactsWorn, winnerHero->id, winnerHero->findStack(winnerHero->getCommander()));
+		for(const auto & [slot, stack] : winnerHero->Slots())
+			addArtifactToDischarging(stack->artifactsWorn, winnerHero->id, slot);
 
 		// Necromancy handling
 		// Give raised units to winner, if any were raised, units will be given after casualties are taken
@@ -517,6 +519,8 @@ void BattleResultProcessor::battleFinalize(const BattleID & battleID, const Batt
 		addArtifactToDischarging(loserHero->artifactsWorn, loserHero->id);
 		if(const auto commander = loserHero->getCommander())
 			addArtifactToDischarging(commander->artifactsWorn, loserHero->id, loserHero->findStack(loserHero->getCommander()));
+		for(const auto & [slot, stack] : loserHero->Slots())
+			addArtifactToDischarging(stack->artifactsWorn, loserHero->id, slot);
 	}
 
 	// Moving artifacts handling

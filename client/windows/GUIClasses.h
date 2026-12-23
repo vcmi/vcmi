@@ -416,6 +416,8 @@ public:
 	static int getUniversityItemPosX(size_t itemIndex, size_t skillCount, int windowWidth);
 	CUniversityWindow(const CGHeroInstance * _hero, BuildingID building, const IMarket * _market, const std::function<void()> & onWindowClosed);
 	const CGHeroInstance * getHero() const;
+	/// True if hero can learn the skill, or upgrade it if market allows upgrades
+	bool canBuySkill(SecondarySkill skill) const;
 
 	void makeDeal(SecondarySkill skill);
 	void close() override;
