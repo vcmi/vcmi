@@ -6,32 +6,32 @@
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="22"/>
         <source>VCMI on Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI á Discord</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="29"/>
         <source>Have a question? Found a bug? Want to help? Join us!</source>
-        <translation type="unfinished"></translation>
+        <translation>Hevur spurningar? funnið eitt brek? Vilt tú hjálpa? kom við!</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="36"/>
         <source>VCMI on Github</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI á Github</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="54"/>
         <source>Our Community</source>
-        <translation type="unfinished"></translation>
+        <translation>Okkara felagskapur</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="220"/>
         <source>Build Information</source>
-        <translation type="unfinished"></translation>
+        <translation>Uppbygnaðarupplýsingar</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="182"/>
         <source>User data directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Brúkarafíluskrá</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="88"/>
@@ -39,80 +39,80 @@
         <location filename="../aboutProject/aboutproject_moc.ui" line="161"/>
         <location filename="../aboutProject/aboutproject_moc.ui" line="247"/>
         <source>Open</source>
-        <translation type="unfinished"></translation>
+        <translation>Opna</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="121"/>
         <source>Check for updates</source>
-        <translation type="unfinished"></translation>
+        <translation>Dagføra</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="189"/>
         <source>Game version</source>
-        <translation type="unfinished"></translation>
+        <translation>Spælútgáva</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="114"/>
         <source>Log files directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Gerðalistarskrá</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="107"/>
         <source>Data Directories</source>
-        <translation type="unfinished"></translation>
+        <translation>Fíluskrá</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="168"/>
         <source>Game data directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Spælfíluskrá</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="175"/>
         <source>Operating System</source>
-        <translation type="unfinished"></translation>
+        <translation>Stýriskipan</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="227"/>
         <source>Configuration files directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Uppseting til Fíluskrá</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="290"/>
         <source>Project homepage</source>
-        <translation type="unfinished"></translation>
+        <translation>Verkætlanarheimasíða</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="303"/>
         <source>Report a bug</source>
-        <translation type="unfinished"></translation>
+        <translation>Melda eitt brek</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="316"/>
         <source>Export logs</source>
-        <translation type="unfinished"></translation>
+        <translation>Flyta gerðalistar úr</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="329"/>
         <location filename="../aboutProject/dataexporter.cpp" line="311"/>
         <source>Export saves</source>
-        <translation type="unfinished"></translation>
+        <translation>Flyta goymd spøl út</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="311"/>
         <source>Zip archives (*.zip)</source>
-        <translation type="unfinished"></translation>
+        <translation>Balla fílgoymslu</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="284"/>
         <location filename="../aboutProject/dataexporter.cpp" line="401"/>
         <source>Error</source>
-        <translation type="unfinished"></translation>
+        <translation>villa</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="280"/>
         <location filename="../aboutProject/dataexporter.cpp" line="317"/>
         <source>Saves exported to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Goymd spøl flutt til %1</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="284"/>
@@ -144,7 +144,7 @@
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="333"/>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>Ógilda</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="334"/>
@@ -161,7 +161,7 @@
         <location filename="../aboutProject/dataexporter.cpp" line="317"/>
         <location filename="../aboutProject/dataexporter.cpp" line="410"/>
         <source>Success</source>
-        <translation type="unfinished"></translation>
+        <translation>Eydnaðist</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="410"/>
@@ -182,82 +182,82 @@
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="43"/>
         <source>Filter</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtur</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="69"/>
         <source>All mods</source>
-        <translation type="unfinished"></translation>
+        <translation>Øll modd</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="74"/>
         <source>Downloadable</source>
-        <translation type="unfinished"></translation>
+        <translation>Kann takast niður</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="79"/>
         <source>Installed</source>
-        <translation type="unfinished"></translation>
+        <translation>Innlagt</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="84"/>
         <source>Updatable</source>
-        <translation type="unfinished"></translation>
+        <translation>Kann dagførast</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="89"/>
         <source>Active</source>
-        <translation type="unfinished"></translation>
+        <translation>Virkin</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="94"/>
         <source>Inactive</source>
-        <translation type="unfinished"></translation>
+        <translation>Óvirkin</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="166"/>
         <source>Description</source>
-        <translation type="unfinished"></translation>
+        <translation>Lýsing</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="214"/>
         <source>Changelog</source>
-        <translation type="unfinished"></translation>
+        <translation>Broytingarskrá</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="236"/>
         <source>Screenshots</source>
-        <translation type="unfinished"></translation>
+        <translation>Skýggjamyndir</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="428"/>
         <location filename="../modManager/cmodlistview_moc.cpp" line="609"/>
         <source>Uninstall</source>
-        <translation type="unfinished"></translation>
+        <translation>Taka burtur</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="459"/>
         <location filename="../modManager/cmodlistview_moc.cpp" line="599"/>
         <source>Enable</source>
-        <translation type="unfinished"></translation>
+        <translation>Ger virki</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="490"/>
         <location filename="../modManager/cmodlistview_moc.cpp" line="594"/>
         <source>Disable</source>
-        <translation type="unfinished"></translation>
+        <translation>Ger óvirki</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="397"/>
         <location filename="../modManager/cmodlistview_moc.cpp" line="614"/>
         <source>Update</source>
-        <translation type="unfinished"></translation>
+        <translation>Dagføra</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="521"/>
         <location filename="../modManager/cmodlistview_moc.cpp" line="604"/>
         <source>Install</source>
-        <translation type="unfinished"></translation>
+        <translation>Legg in</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="335"/>
@@ -272,50 +272,50 @@
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="348"/>
         <source>Abort</source>
-        <translation type="unfinished"></translation>
+        <translation>Steðga</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="388"/>
         <location filename="../modManager/cmodlistview_moc.cpp" line="394"/>
         <source>Installed version</source>
-        <translation type="unfinished"></translation>
+        <translation>Innløgd útgáva</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="389"/>
         <location filename="../modManager/cmodlistview_moc.cpp" line="396"/>
         <source>Latest version</source>
-        <translation type="unfinished"></translation>
+        <translation>Seinaðsta útgáva</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="405"/>
         <source>Download size</source>
-        <translation type="unfinished"></translation>
+        <translation>Stødd á niðurtøku</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="407"/>
         <source>Authors</source>
-        <translation type="unfinished"></translation>
+        <translation>Høvundar</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="410"/>
         <source>License</source>
-        <translation type="unfinished"></translation>
+        <translation>Loyvi</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="413"/>
         <source>Contact</source>
-        <translation type="unfinished"></translation>
+        <translation>Samband</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="427"/>
         <source>Compatibility</source>
-        <translation type="unfinished"></translation>
+        <translation>Háttlíki</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="429"/>
         <location filename="../modManager/cmodlistview_moc.cpp" line="431"/>
         <source>Required VCMI version</source>
-        <translation type="unfinished"></translation>
+        <translation>Treytað VCMI útgáva</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="252"/>
@@ -333,27 +333,27 @@
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="465"/>
         <source>Required mods</source>
-        <translation type="unfinished"></translation>
+        <translation>Treytað modd</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="466"/>
         <source>Conflicting mods</source>
-        <translation type="unfinished"></translation>
+        <translation>ósamsvarandi modd</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="493"/>
         <source>Notes</source>
-        <translation type="unfinished"></translation>
+        <translation>Viðmerkingar</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="576"/>
         <source>Context menu</source>
-        <translation type="unfinished"></translation>
+        <translation>Høpisvalmynd</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="619"/>
         <source>Open directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Opna skrá</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="624"/>
@@ -381,7 +381,7 @@
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="965"/>
         <source>Download failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Niðurtøka miseydnaðis</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="966"/>
@@ -470,7 +470,7 @@ Reason: %2</source>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1612"/>
         <source>Mods disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Óvirkin modd</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1613"/>
@@ -589,7 +589,7 @@ Reason: %2</source>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="453"/>
         <source>Translation</source>
-        <translation type="unfinished"></translation>
+        <translation>Umseting</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="468"/>
@@ -673,7 +673,7 @@ Do you want to turn off this check and try again? You can turn it back on at any
         <location filename="../settingsView/csettingsview_moc.ui" line="166"/>
         <location filename="../settingsView/csettingsview_moc.cpp" line="130"/>
         <source>Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Fyri</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="437"/>
@@ -740,7 +740,7 @@ Do you want to turn off this check and try again? You can turn it back on at any
         <location filename="../settingsView/csettingsview_moc.ui" line="692"/>
         <location filename="../settingsView/csettingsview_moc.ui" line="939"/>
         <source>Automatic</source>
-        <translation type="unfinished"></translation>
+        <translation>Sjálvirkandi</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="351"/>
