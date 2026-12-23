@@ -26,6 +26,7 @@ public class ActivityMapEditor extends ActivityMapEditorBase
 	// Prevents prepareAndroid() from re-copying APK assets (launcher already did it)
 	public boolean justLaunched = false;
 
+	private static final int MIN_UI_HEIGHT_PX = 600;
 	private static final int REQUEST_OPEN_FILE = 200;
 	private static final int REQUEST_SAVE_FILE = 201;
 
@@ -40,7 +41,7 @@ public class ActivityMapEditor extends ActivityMapEditorBase
 		try
 		{
 			Os.setenv("VCMI_LAUNCH_MAP_EDITOR", "1", true);
-			ActivityHelper.applyQtScaleFactor(this);
+			ActivityHelper.applyQtScaleFactor(this, MIN_UI_HEIGHT_PX);
 		}
 		catch (ErrnoException e)
 		{

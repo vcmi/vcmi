@@ -39,6 +39,7 @@ import org.libsdl.app.SDL;
  */
 public class ActivityLauncher extends ActivityLauncherBase
 {
+    private static final int MIN_UI_HEIGHT_PX = 500;
     private static final int PICK_EXTERNAL_VCMI_DATA_TO_COPY = 1;
     // qt requests permissions through this activity as well and counts its codes up from 0
     // (nextRequestCode() in qtbase/src/corelib/kernel/qjnihelpers.cpp), so stay out of that range
@@ -54,7 +55,7 @@ public class ActivityLauncher extends ActivityLauncherBase
     {
         try
         {
-            ActivityHelper.applyQtScaleFactor(this);
+            ActivityHelper.applyQtScaleFactor(this, MIN_UI_HEIGHT_PX);
         }
         catch (final ErrnoException e)
         {

@@ -19,20 +19,18 @@ import java.util.Locale;
  */
 public class ActivityHelper
 {
-	private static final int MIN_UI_HEIGHT_PX = 600;
-
 	/**
-	 * Scales the Qt UI down on small screens so that its logical height is at least MIN_UI_HEIGHT_PX.
+	 * Scales the Qt UI down on small screens so that its logical height is at least minUiHeightPx.
 	 * Call before super.onCreate() of a Qt Activity, which starts the thread running native main().
 	 */
-	public static void applyQtScaleFactor(Activity activity) throws ErrnoException
+	public static void applyQtScaleFactor(Activity activity, int minUiHeightPx) throws ErrnoException
 	{
 		// Qt logical height = physical_px / (density * QT_SCALE_FACTOR)
-		// We need logical height >= MIN_UI_HEIGHT_PX, so:
-		// QT_SCALE_FACTOR <= physical_px / (density * MIN_UI_HEIGHT_PX)
+		// We need logical height >= minUiHeightPx, so:
+		// QT_SCALE_FACTOR <= physical_px / (density * minUiHeightPx)
 		DisplayMetrics dm = activity.getResources().getDisplayMetrics();
 		int screenHeightPx = Math.min(dm.widthPixels, dm.heightPixels);
-		double scale = Math.min(1.0, (double) screenHeightPx / (dm.density * MIN_UI_HEIGHT_PX));
+		double scale = Math.min(1.0, (double) screenHeightPx / (dm.density * minUiHeightPx));
 		Os.setenv("QT_SCALE_FACTOR", String.format(Locale.US, "%.4f", scale), true);
 	}
 
