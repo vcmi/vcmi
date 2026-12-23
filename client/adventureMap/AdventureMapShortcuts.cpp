@@ -738,7 +738,7 @@ bool AdventureMapShortcuts::optionHeroSelected()
 
 bool AdventureMapShortcuts::optionHeroCanCastSpells()
 {
-	return optionHeroSelected() && GAME->interface()->localState->getCurrentHero()->canCastSpells();
+	return optionHeroSelected() && GAME->interface()->localState->getCurrentHero()->canCastAdventureSpells();
 }
 
 bool AdventureMapShortcuts::optionHeroCanMove()

@@ -176,6 +176,8 @@ public:
 	bool hasSpellbook() const;
 	/// Hero has spellbook or any spell that can be cast without spellbook
 	bool canCastSpells() const;
+	/// Like canCastSpells, but also accounts for adventure spells from artifacts that may not need spellbook
+	bool canCastAdventureSpells() const;
 	int maxSpellLevel() const;
 	void addSpellToSpellbook(const SpellID & spell);
 	void removeSpellFromSpellbook(const SpellID & spell);

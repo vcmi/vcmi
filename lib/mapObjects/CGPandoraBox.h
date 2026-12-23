@@ -75,6 +75,9 @@ public:
 		h & humanActivate;
 	}
 
+	/// True if owner of this hero may trigger the event
+	bool isActivatableBy(const CGHeroInstance * h) const;
+
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const BattleResult &result) const override;
 protected:

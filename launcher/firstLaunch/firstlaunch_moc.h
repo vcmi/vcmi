@@ -64,6 +64,8 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 
 	void dataMigrationUpdate();
 	QString dataMigrationBlockerText(DataMigration::Blocker blocker) const;
+	/// Exception text for log, in UTF-8
+	static std::string describeError(const std::exception & e);
 	void restartAfterDataMigration();
 
 	// Tab Heroes III Data
@@ -95,7 +97,6 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 
 	QVector<ModPreset> modPresets;
 	std::unique_ptr<QButtonGroup> requiredPresetGroup;
-	std::unique_ptr<QButtonGroup> requiredTranslationGroup;
 
 	void modPresetUpdate();
 	bool checkCanInstallPreset(const QString & modID);

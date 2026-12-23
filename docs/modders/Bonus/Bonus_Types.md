@@ -488,7 +488,7 @@ Changes duration of timed spells cast by affected hero
 
 ### SPELL
 
-Allows affected heroes to cast specified spell, even if this spell is banned in map options or set to "special". Hero must have a spellbook, unless addInfo is set to true.
+Allows affected heroes to cast specified spell, even if this spell is banned in map options or set to "special". Hero must have a spellbook, unless addInfo is set to true or game setting `h3BugAdventureSpellsWithoutSpellbook` allows casting adventure spells without it.
 
 - subtype: spell identifier
 - val: skill level mastery (0 - 3)
@@ -496,13 +496,13 @@ Allows affected heroes to cast specified spell, even if this spell is banned in 
 
 ### SPELLS_OF_LEVEL
 
-Allows affected heroes to cast any spell of specified level. Does not grant spells banned in map options. Hero must have a spellbook.
+Allows affected heroes to cast any spell of specified level. Does not grant spells banned in map options. Hero must have a spellbook, except for adventure spells when game setting `h3BugAdventureSpellsWithoutSpellbook` is enabled.
 
 - subtype: spell level, in form "spellLevelX" where X is desired level (1-5)
 
 ### SPELLS_OF_SCHOOL
 
-Allows affected heroes to cast any spell of specified school. Does not grant spells banned in map options. Hero must have a spellbook.
+Allows affected heroes to cast any spell of specified school. Does not grant spells banned in map options. Hero must have a spellbook, except for adventure spells when game setting `h3BugAdventureSpellsWithoutSpellbook` is enabled.
 
 - subtype: spell school
 
@@ -1238,6 +1238,8 @@ DEPRECATED. Configs and saves declaring it are converted to the [rebirth](../Lua
 ```
 
 - `guaranteed`: true for the old `rebirthSpecial` subtype; false for `rebirthRegular`
+
+The converted ability resurrects the stack at most once per battle and ignores `CASTS` of the creature, while the old bonus spent one cast per rebirth. Several rebirth bonuses on one creature, for example from its ability and from stack experience, no longer add up: only one of them takes effect.
 
 ### ENCHANTED
 

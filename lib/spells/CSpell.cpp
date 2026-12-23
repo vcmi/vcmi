@@ -352,9 +352,6 @@ void CSpell::getEffects(std::vector<Bonus> & lst, const int schoolLevel, const b
 		auto b = JsonUtils::parseBonus(bonusNode, resolver);
 		if(!b)
 			continue;
-		const bool usePowerAsValue = bonusNode["val"].isNull();
-		if(usePowerAsValue)
-			b->val = levelObject.power;
 		b->sid = BonusSourceID(id);
 		b->source = BonusSource::SPELL_EFFECT;
 

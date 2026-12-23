@@ -16,6 +16,8 @@
 
 #include "../LuaComponent.h"
 #include "../../../lib/GameLibrary.h"
+#include "../../../lib/IGameSettings.h"
+#include "../../../lib/callback/IGameInfoCallback.h"
 #include "../LuaMetaString.h"
 
 #include <vcmi/Artifact.h>
@@ -185,7 +187,9 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		{
 			{"hero",     "Hero whose army shrinks."},
 			{"creature", "Creature to remove, as returned by Services:getCreatureByName."},
-			{"count",    "How many to remove. If the hero has fewer, all of them are removed. Emptied stacks disappear."}
+			{"count",    "How many to remove. If the hero has fewer, all of them are removed. Emptied stacks disappear."},
+			{"mayEmptyArmy", "True if the hero may be left without creatures, e.g. when the script gives other creatures in return. "
+				"If nil, follows the game setting that lets Seer Huts take the entire army."}
 		}, {},
 		"Removes creatures of one type from a hero's army.");
 	R.function<&AdventureServerProxy::grantWarMachine>("grantWarMachine",
@@ -499,7 +503,7 @@ void AdventureServerProxy::grantCreatures(IGameEventCallback & object, const CGH
 		logCreaturesLost(hero, creature, count);
 }
 
-void AdventureServerProxy::takeCreatures(IGameEventCallback & object, const CGHeroInstance & hero, const Creature & creature, int count)
+void AdventureServerProxy::takeCreatures(IGameEventCallback & object, const CGHeroInstance & hero, const Creature & creature, int count, const std::optional<bool> & mayEmptyArmy)
 {
 	if(count <= 0)
 	{
@@ -507,7 +511,8 @@ void AdventureServerProxy::takeCreatures(IGameEventCallback & object, const CGHe
 		return;
 	}
 
-	object.takeCreatures(hero.id, {CStackBasicDescriptor(creature.getId(), count)});
+	bool forceRemoval = mayEmptyArmy.value_or(hero.cb->getSettings().getBoolean(EGameSettings::MAP_OBJECTS_H3_BUG_QUEST_TAKES_ENTIRE_ARMY));
+	object.takeCreatures(hero.id, {CStackBasicDescriptor(creature.getId(), count)}, forceRemoval);
 }
 
 void AdventureServerProxy::grantWarMachine(IGameEventCallback & object, const CGHeroInstance & hero, const Artifact & machine)

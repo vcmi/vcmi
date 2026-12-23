@@ -36,7 +36,18 @@ AboutProjectView::AboutProjectView(QWidget * parent)
 	: QWidget(parent)
 	, ui(std::make_unique<Ui::AboutProjectView>())
 {
-	ui->setupUi(this);
+	auto * content = new QWidget;
+	ui->setupUi(content);
+
+	auto * scrollArea = new QScrollArea;
+	scrollArea->setWidgetResizable(true);
+	scrollArea->setFrameShape(QFrame::NoFrame);
+	scrollArea->setWidget(content);
+	Helper::enableScrollBySwiping(scrollArea);
+
+	auto * mainLayout = new QVBoxLayout(this);
+	mainLayout->setContentsMargins({});
+	mainLayout->addWidget(scrollArea);
 
 	ui->lineEditUserDataDir->setText(pathToQString(VCMIDirs::get().userDataPath()));
 	ui->lineEditGameDir->setText(pathToQString(VCMIDirs::get().binaryPath()));
@@ -50,6 +61,7 @@ AboutProjectView::AboutProjectView(QWidget * parent)
 	// On mobile platforms these directories are generally not accessible from phone itself, only via USB connection from PC
 	// Remove "Open" buttons and stretch line with text into now-empty space
 	hideAndStretchWidget(ui->gridLayout, ui->openGameDataDir, ui->lineEditGameDir);
+	ui->lineEditGameDir->setReadOnly(true);
 #ifdef VCMI_ANDROID
 	hideAndStretchWidget(ui->gridLayout, ui->openUserDataDir, ui->lineEditUserDataDir);
 	hideAndStretchWidget(ui->gridLayout, ui->openTempDir, ui->lineEditTempDir);

@@ -339,6 +339,9 @@ void CClient::handlePack(CPackForClient & pack)
 
 	pack.visit(beforeVisitor);
 	logNetwork->trace("\tMade first apply on cl: %s", typeid(pack).name());
+	// gamestate ignores request receipts, and they often arrive right after an AI took the shared lock
+	// for its turn - waiting here would freeze the UI until that AI finishes its first planning pass
+	if(!dynamic_cast<PackageApplied *>(&pack) && !dynamic_cast<PackageReceived *>(&pack))
 	{
 		std::unique_lock lock(CGameState::mutex);
 		gameState().apply(pack);

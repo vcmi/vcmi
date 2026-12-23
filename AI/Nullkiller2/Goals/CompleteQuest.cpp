@@ -118,7 +118,9 @@ TGoalVec CompleteQuest::tryCompleteQuest(const Nullkiller * aiNk) const
 		paths,
 		[&](const AIPath & path) -> bool
 		{
-			return !q.getQuest(aiNk->cc.get())->checkQuest(path.targetHero);
+			const auto * quest = q.getQuest(aiNk->cc.get());
+			// condition of a scripted quest lives in the map script, its empty mission always passes
+			return quest->missionKind == EQuestMission::HOTA_SCRIPTED || !quest->checkQuest(path.targetHero);
 		}
 	);
 

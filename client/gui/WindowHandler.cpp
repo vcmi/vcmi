@@ -135,8 +135,11 @@ void WindowHandler::processPendingRedraws()
 
 	Canvas target = ENGINE->screenHandler().getScreenCanvas();
 
+	// a window closed since the request is kept alive in 'disposed' until the end of the frame,
+	// but what its widgets draw from (e.g. the BattleInterface of a finished battle) may be gone
 	for(CIntObject * object : pending)
-		object->showAll(target);
+		if(object->isActive())
+			object->showAll(target);
 }
 
 void WindowHandler::totalRedrawImpl()

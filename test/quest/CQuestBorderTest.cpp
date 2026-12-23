@@ -13,6 +13,8 @@
 #include "QuestTest.h"
 
 #include "../../lib/CPlayerState.h"
+#include "../../lib/GameLibrary.h"
+#include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/gameState/CGameState.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/Quest.h"
@@ -211,6 +213,33 @@ TEST_F(QuestBorderTest, BorderGuard_AfterKeymaster_promptsRemovalDialog)
 
 	EXPECT_EQ(gameEvents().blockingDialogs.size(), 1u)
 		<< "border guard should prompt the player whether to demolish";
+	EXPECT_TRUE(gameEvents().infoWindows.empty())
+		<< "a guard visited with the key must not first say that the key is missing";
+}
+
+TEST_F(QuestBorderTest, BorderGuard_HoverShowsColorAndKeyStatus)
+{
+	auto s = questBorderGuard();
+	ASSERT_NO_FATAL_FAILURE(startWithMap(std::move(s.builder)));
+
+	auto * hero        = findHeroAt(s.heroPos);
+	auto * keymaster   = findObjectAt(s.questPos);
+	auto * borderGuard = findObjectAt(s.questPos2);
+	ASSERT_NE(hero,        nullptr);
+	ASSERT_NE(keymaster,   nullptr);
+	ASSERT_NE(borderGuard, nullptr);
+
+	const auto * texts = LIBRARY->staticTexts();
+	const std::string color = LIBRARY->generaltexth->translate("core.tentcolr", borderGuard->subID.getNum());
+	const std::string name = borderGuard->getObjectName().toString(texts);
+	EXPECT_EQ(name.rfind(color + " ", 0), 0u) << name;
+
+	const std::string notVisited = LIBRARY->generaltexth->translate("core.genrltxt", 353);
+	const std::string visited = LIBRARY->generaltexth->translate("core.genrltxt", 352);
+	EXPECT_EQ(borderGuard->getHoverText(PlayerColor(0)).toString(texts), name + "\n" + notVisited);
+
+	visit(hero, keymaster);
+	EXPECT_EQ(borderGuard->getHoverText(PlayerColor(0)).toString(texts), name + "\n" + visited);
 }
 
 TEST_F(QuestBorderTest, BorderGuard_AnsweredYes_removesObject)
@@ -304,4 +333,64 @@ TEST_F(QuestBorderTest, BorderGuard_TypeQuestSurvivesAllSiblingsDestroyed)
 
 	EXPECT_EQ(gameState()->players.at(PlayerColor(0)).quests.size(), 1u)
 		<< "a keymaster colour type quest persists with no border instances left";
+}
+
+/// Puts a border guard or gate into the state a 1.7 save loads it into, then restores its quest
+static void reloadAsLegacy(CGObjectInstance * object)
+{
+	auto * source = dynamic_cast<QuestSource *>(object);
+	ASSERT_NE(source, nullptr);
+	source->allQuestsEditor() = { std::make_shared<Quest>() };
+	source->configuration = {};
+	source->restoreLegacyKeyGuardQuest();
+}
+
+TEST_F(QuestBorderTest, LegacyBorderGuard_canBeRemovedAfterKeymaster)
+{
+	auto s = questBorderGuard();
+	ASSERT_NO_FATAL_FAILURE(startWithMap(std::move(s.builder)));
+
+	auto * hero        = findHeroAt(s.heroPos);
+	auto * keymaster   = findObjectAt(s.questPos);
+	auto * borderGuard = findObjectAt(s.questPos2);
+	ASSERT_NE(hero,        nullptr);
+	ASSERT_NE(keymaster,   nullptr);
+	ASSERT_NE(borderGuard, nullptr);
+	ASSERT_NO_FATAL_FAILURE(reloadAsLegacy(borderGuard));
+
+	visit(hero, borderGuard);
+	ASSERT_EQ(gameEvents().infoWindows.size(), 1u);
+	EXPECT_FALSE(gameEvents().infoWindows.front().text.empty()) << "visit without the key must explain what is missing";
+	EXPECT_TRUE(gameEvents().blockingDialogs.empty());
+
+	visit(hero, keymaster);
+	visit(hero, borderGuard);
+	ASSERT_EQ(gameEvents().blockingDialogs.size(), 1u);
+	answerDialog(hero, /*yes*/ 1);
+
+	EXPECT_EQ(findObjectAt(s.questPos2), nullptr);
+}
+
+TEST_F(QuestBorderTest, LegacyBorderGate_isKeymasterQuest)
+{
+	auto s = questBorderGate();
+	ASSERT_NO_FATAL_FAILURE(startWithMap(std::move(s.builder)));
+
+	auto * hero      = findHeroAt(s.heroPos);
+	auto * keymaster = findObjectAt(s.questPos);
+	auto * gate      = findObjectAt(s.questPos2);
+	ASSERT_NE(hero,      nullptr);
+	ASSERT_NE(keymaster, nullptr);
+	ASSERT_NE(gate,      nullptr);
+	ASSERT_NO_FATAL_FAILURE(reloadAsLegacy(gate));
+
+	const Quest * quest = gate->asQuestSource()->getActiveQuest();
+	ASSERT_NE(quest, nullptr);
+	EXPECT_EQ(quest->missionKind, EQuestMission::KEYMASTER);
+	EXPECT_FALSE(quest->firstVisitText.empty()) << "visit without the key must explain what is missing";
+
+	visit(hero, keymaster);
+	EXPECT_TRUE(gate->passableFor(PlayerColor(0)));
+	EXPECT_EQ(pathActionAt(hero, gate->visitablePos()), EPathNodeAction::VISIT)
+		<< "with the key the hero is routed through a gate not visited before";
 }

@@ -196,6 +196,9 @@ public:
 	/// Called when map audio should be resume, opposite to onPaused
 	void onAudioResumed();
 
+	/// Called when someone else stopped all audio, to play again what is expected at the moment
+	void onAudioStoppedExternally();
+
 	/// Requests to display provided information inside infobox
 	void showInfoBoxMessage(const std::vector<Component> & components, std::string message, int timer);
 

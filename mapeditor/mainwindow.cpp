@@ -67,14 +67,9 @@
 #include "randommapcli.h"
 
 #ifdef VCMI_ANDROID
-#include <QAndroidJniObject>
-#include <QtAndroid>
-#endif
-
-#ifdef VCMI_ANDROID
 static void androidFinishActivity()
 {
-	QAndroidJniObject activity = QtAndroid::androidActivity();
+	auto activity = QT_ACTIVITY;
 	if(activity.isValid())
 	{
 		activity.callMethod<void>("finishAffinity");
@@ -1842,10 +1837,10 @@ void EditorMainWindow::on_actionLock_triggered()
 	{
 		if(controller.scene(mapLevel)->selectionObjectsView.getSelection().empty())
 		{
-			for(auto obj : controller.map()->objects)
+			for(auto * obj : controller.map()->getObjects())
 			{
-				controller.scene(mapLevel)->selectionObjectsView.setLockObject(obj.get(), true);
-				controller.scene(mapLevel)->objectsView.setLockObject(obj.get(), true);
+				controller.scene(mapLevel)->selectionObjectsView.setLockObject(obj, true);
+				controller.scene(mapLevel)->objectsView.setLockObject(obj, true);
 			}
 		}
 		else

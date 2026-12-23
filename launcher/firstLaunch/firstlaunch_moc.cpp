@@ -46,8 +46,9 @@ ProgressOverlay * FirstLaunchView::createOverlay(const QString & title, bool ind
 {
 	auto * overlay = createOverlayWidget(this, title, indeterminate);
 	ui->labelDataTitle->setVisible(false);
-	connect(overlay, &QObject::destroyed, this, [this](){
-		ui->labelDataTitle->setVisible(true);
+	// overlay pending deleteLater can be destroyed as child of this view, after ui is already gone
+	connect(overlay, &QObject::destroyed, ui->labelDataTitle, [label = ui->labelDataTitle](){
+		label->setVisible(true);
 	});
 	return overlay;
 }
@@ -70,7 +71,7 @@ FirstLaunchView::FirstLaunchView(QWidget * parent)
 		catch(const std::exception & e)
 		{
 			// keep migration tab, so player can see the problem there
-			logGlobal->error("Failed to check legacy data location: %s", e.what());
+			logGlobal->error("Failed to check legacy data location: %s", describeError(e));
 		}
 		ui->lineEditMigrationLegacy->setText(pathToQString(*legacyPath));
 		ui->lineEditMigrationTarget->setText(pathToQString(VCMIDirs::get().userDataPath()));
@@ -432,21 +433,13 @@ void FirstLaunchView::dataMigrationUpdate()
 	// descriptions are set only here, since they are replaced with blocker reasons that retranslateUi would not restore
 	try
 	{
-		QString copyBlocker = dataMigrationBlockerText(dataMigration->copyBlocker());
-		if(copyBlocker.isEmpty())
-		{
-			const auto required = dataMigration->bytesToCopy();
-			if(required > dataMigration->availableSpace())
-				copyBlocker = tr("Not available: %1 of free space is required.").arg(QLocale().formattedDataSize(required));
-		}
-
-		showBlocker(ui->pushButtonMigrationMove, ui->labelMigrationMoveDescr, tr("Recommended. Moves all data to the new location instantly."), dataMigrationBlockerText(dataMigration->moveBlocker()));
-		showBlocker(ui->pushButtonMigrationCopy, ui->labelMigrationCopyDescr, tr("Copies all data to the new location. Old data remains in the Documents folder and can be removed manually."), copyBlocker);
+		showBlocker(ui->pushButtonMigrationMove, ui->labelMigrationMoveDescr, tr("Recommended. Keeps your saved games, settings and mods. Takes only a moment."), dataMigrationBlockerText(dataMigration->moveBlocker()));
+		showBlocker(ui->pushButtonMigrationCopy, ui->labelMigrationCopyDescr, tr("Keeps your saved games, settings and mods. The original files are left where they are."), dataMigrationBlockerText(dataMigration->copyBlocker()));
 	}
 	catch(const std::exception & e)
 	{
-		logGlobal->error("Failed to check legacy data location: %s", e.what());
-		const QString error = tr("Not available: failed to access old location (%1).").arg(QString::fromStdString(e.what()));
+		logGlobal->error("Failed to check legacy data location: %s", describeError(e));
+		const QString error = tr("Not available: your old data could not be read.");
 		ui->pushButtonMigrationMove->setEnabled(false);
 		ui->pushButtonMigrationCopy->setEnabled(false);
 		ui->labelMigrationMoveDescr->setText(error);
@@ -459,15 +452,28 @@ QString FirstLaunchView::dataMigrationBlockerText(DataMigration::Blocker blocker
 	switch(blocker)
 	{
 		case DataMigration::Blocker::LEGACY_UNAVAILABLE:
-			return tr("Not available: the old location links to a folder that cannot be accessed. Connect the drive containing this folder and restart the launcher.");
+			return tr("Not available: your old data is on a drive that is not connected. Connect it and restart the launcher.");
 		case DataMigration::Blocker::DIFFERENT_VOLUME:
-			return tr("Not available: old and new locations are on different drives.");
 		case DataMigration::Blocker::TARGET_NOT_EMPTY:
-			return tr("Not available: new location already contains data.");
+			return tr("Not available. Use \"Copy data\" instead.");
 		case DataMigration::Blocker::NONE:
 			break;
 	}
 	return {};
+}
+
+std::string FirstLaunchView::describeError(const std::exception & e)
+{
+	// boost formats what() and error messages in the ANSI code page on Windows, while logs expect UTF-8
+	const auto * fsError = dynamic_cast<const boost::filesystem::filesystem_error *>(&e);
+	if(!fsError)
+		return QString::fromLocal8Bit(e.what()).toStdString();
+
+	return QString("%1 (code %2): '%3', '%4'")
+		.arg(QString::fromLocal8Bit(fsError->code().message().c_str()))
+		.arg(fsError->code().value())
+		.arg(pathToQString(fsError->path1()), pathToQString(fsError->path2()))
+		.toStdString();
 }
 
 void FirstLaunchView::restartAfterDataMigration()
@@ -488,8 +494,8 @@ void FirstLaunchView::on_pushButtonMigrationMove_clicked()
 	}
 	catch(const std::exception & e)
 	{
-		logGlobal->error("Failed to move user data: %s", e.what());
-		MessageBoxCustom::critical(this, tr("Failed to move data"), tr("Please close all other VCMI windows and try again. Data that was already moved is in the new location, the rest remains in the old one.\n\n%1").arg(QString::fromStdString(e.what())));
+		logGlobal->error("Failed to move user data: %s", describeError(e));
+		MessageBoxCustom::critical(this, tr("Could not move your data"), tr("Close all other VCMI windows and try again."));
 		dataMigrationUpdate();
 		return;
 	}
@@ -498,10 +504,19 @@ void FirstLaunchView::on_pushButtonMigrationMove_clicked()
 
 void FirstLaunchView::on_pushButtonMigrationCopy_clicked()
 {
-	QScopedPointer<ProgressOverlay> overlay(createOverlayWidget(this, tr("Copying data..."), false));
+	QScopedPointer<ProgressOverlay> overlay(createOverlayWidget(this, tr("Copying your data..."), false));
 	overlay->setRange(100);
 	try
 	{
+		// checked only here, since it walks every file and would freeze the page on large data
+		const auto required = dataMigration->bytesToCopy();
+		if(required > dataMigration->availableSpace())
+		{
+			overlay.reset();
+			MessageBoxCustom::critical(this, tr("Could not copy your data"), tr("Not enough free disk space: %1 required.").arg(QLocale().formattedDataSize(required)));
+			return;
+		}
+
 		dataMigration->copy([&overlay](float progress)
 		{
 			overlay->setValue(static_cast<int>(progress * 100));
@@ -511,8 +526,8 @@ void FirstLaunchView::on_pushButtonMigrationCopy_clicked()
 	catch(const std::exception & e)
 	{
 		overlay.reset();
-		logGlobal->error("Failed to copy user data: %s", e.what());
-		MessageBoxCustom::critical(this, tr("Failed to copy data"), tr("Please make sure that all files in the old location are available and try again. Files that were already copied will not be copied again.\n\n%1").arg(QString::fromStdString(e.what())));
+		logGlobal->error("Failed to copy user data: %s", describeError(e));
+		MessageBoxCustom::critical(this, tr("Could not copy your data"), tr("Some files could not be read. Make sure your Documents folder is fully downloaded to this computer, then try again."));
 		dataMigrationUpdate();
 		return;
 	}
@@ -1218,11 +1233,10 @@ void FirstLaunchView::loadModPresets()
 void FirstLaunchView::createModPresetWidgets()
 {
 	requiredPresetGroup = std::make_unique<QButtonGroup>();
-	requiredTranslationGroup = std::make_unique<QButtonGroup>();
 	int row = 2;
 	for(auto & preset : modPresets)
 	{
-		auto button = std::make_unique<QToolButton>(ui->scrollAreaPresetModsContents);
+		auto button = new QToolButton;
 		button->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 		button->setMinimumHeight(32);
 		QFont buttonFont = button->font();
@@ -1237,19 +1251,19 @@ void FirstLaunchView::createModPresetWidgets()
 		button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
 		button->setAutoRaise(false);
 		if(preset.modID == "demo-support")
-			requiredPresetGroup->addButton(button.get());
+			requiredPresetGroup->addButton(button);
 
-		auto description = std::make_unique<QLabel>(ui->scrollAreaPresetModsContents);
+		auto description = new QLabel;
 		description->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 		description->setWordWrap(true);
 		description->setProperty("wizardPanel", true);
 		description->setMargin(8);
 
-		ui->gridLayoutModsPreset->addWidget(button.get(), row, 0);
-		ui->gridLayoutModsPreset->addWidget(description.get(), row, 1);
+		ui->gridLayoutModsPreset->addWidget(button, row, 0);
+		ui->gridLayoutModsPreset->addWidget(description, row, 1);
 
-		preset.button = button.release();
-		preset.descriptionLabel = description.release();
+		preset.button = button;
+		preset.descriptionLabel = description;
 
 		++row;
 	}
@@ -1270,14 +1284,10 @@ void FirstLaunchView::updateModPresetTexts()
 void FirstLaunchView::modPresetUpdate()
 {
 	bool translationExists = !findTranslationModName().isEmpty();
-	auto * mainWindow = dynamic_cast<MainWindow *>(QApplication::activeWindow());
-	const bool nativeLanguage = mainWindow && mainWindow->getTranslationStatus() == ETranslationStatus::NATIVE_LANGUAGE;
-	if(nativeLanguage)
-		requiredTranslationGroup->removeButton(ui->buttonPresetLanguage);
-	else
+	const bool nativeLanguage = mainWindow->getTranslationStatus() == ETranslationStatus::NATIVE_LANGUAGE;
+	if(!nativeLanguage)
 	{
 		ui->buttonPresetLanguage->setChecked(true);
-		requiredTranslationGroup->addButton(ui->buttonPresetLanguage);
 	}
 
 	ui->labelPresetLanguageDescr->setVisible(translationExists);

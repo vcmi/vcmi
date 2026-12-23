@@ -700,7 +700,8 @@ bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGO
 			if(source && q == source->getQuestIdentity())
 			{
 				const auto * quest = source->getActiveQuest();
-				if(quest && quest->checkQuest(hero))
+				// condition of a scripted quest lives in the map script, its empty mission always passes
+				if(quest && quest->missionKind != EQuestMission::HOTA_SCRIPTED && quest->checkQuest(hero))
 					return true; //we completed the quest
 				else
 					return false; //we can't complete this quest

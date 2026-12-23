@@ -591,8 +591,7 @@ TODO
 		"appearSound" : {},
 		"appearAnimation" : {},
 		"animation" : {},
-		"removalAnimation" : {},
-		"offsetY" : 0
+		"removalAnimation" : {}
 	},
 	
 	"defender" : {
@@ -601,8 +600,7 @@ TODO
 		"appearSound" : {},
 		"appearAnimation" : {},
 		"animation" : {},
-		"removalAnimation" : {},
-		"offsetY" : 0
+		"removalAnimation" : {}
 	}
 }
 ```
@@ -615,7 +613,6 @@ Per-side fields:
 - `appearAnimation` — animation played when the obstacle appears.
 - `animation` — looping animation shown while the obstacle is on the battlefield.
 - `removalAnimation` — animation played when the obstacle is removed (expires or is dispelled). If empty, the obstacle reuses `appearAnimation` (played in reverse for magical obstacles) or, for plain obstacles, simply fades out.
-- `offsetY` — vertical offset of the obstacle sprite, in pixels.
 
 ### Moat
 
@@ -640,8 +637,7 @@ TODO
 		"range" : [],
 		"appearSound" : {},
 		"appearAnimation" : {},
-		"animation" : {},
-		"offsetY" : 0
+		"animation" : {}
 	}
 }
 ```

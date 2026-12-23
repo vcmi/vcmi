@@ -103,29 +103,28 @@ std::vector<int> AbstractSettings::getHeroTargetObjectIndexes(const CMap & map)
 
 int AbstractSettings::getHeroTargetObjectByPos(const CMap & map, const int3 & pos)
 {
-	for(const auto * hero : map.getObjects<CGHeroInstance>())
+	const auto findMatching = [&map](const auto & matches) -> int
 	{
-		const bool matchesPosition =
-			hero->anchorPos() == pos ||
-			(hero->isVisitable() && hero->visitableAt(pos)) ||
-			hero->coveringAt(pos);
+		for(const auto * hero : map.getObjects<CGHeroInstance>())
+			if(matches(hero))
+				return hero->id.getNum();
 
-		if(matchesPosition)
-			return hero->id.getNum();
-	}
+		for(const auto * placeholder : map.getObjects<CGHeroPlaceholder>())
+			if(matches(placeholder))
+				return placeholder->id.getNum();
 
-	for(const auto * placeholder : map.getObjects<CGHeroPlaceholder>())
+		return -1;
+	};
+
+	// a hero next to the target also covers its position, so an exact match must win
+	const int exactMatch = findMatching([&pos](const CGObjectInstance * obj){ return obj->anchorPos() == pos; });
+	if(exactMatch != -1)
+		return exactMatch;
+
+	return findMatching([&pos](const CGObjectInstance * obj)
 	{
-		const bool matchesPosition =
-			placeholder->anchorPos() == pos ||
-			(placeholder->isVisitable() && placeholder->visitableAt(pos)) ||
-			placeholder->coveringAt(pos);
-
-		if(matchesPosition)
-			return placeholder->id.getNum();
-	}
-
-	return -1;
+		return (obj->isVisitable() && obj->visitableAt(pos)) || obj->coveringAt(pos);
+	});
 }
 
 bool AbstractSettings::isHeroTargetObject(const CGObjectInstance * obj)

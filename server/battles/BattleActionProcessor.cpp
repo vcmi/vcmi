@@ -1212,7 +1212,7 @@ void BattleActionProcessor::collectEventTriggers(const CBattleInfoCallback & bat
 	};
 
 	// predefined reactions name the event they react to in their subtype, and declare no priority
-	for (const auto & bonus : *self->getBonusesOfType(BonusType::ON_COMBAT_EVENT, BonusCustomSubtype(static_cast<int>(event))))
+	for(const auto matchingBonuses = self->getBonusesOfType(BonusType::ON_COMBAT_EVENT, BonusCustomSubtype(static_cast<int>(event))); const auto & bonus : *matchingBonuses)
 	{
 		// what to do is the entire content of such a bonus, and the schema requires it, so one
 		// without it is content that already failed validation and reacts to nothing
@@ -1222,7 +1222,7 @@ void BattleActionProcessor::collectEventTriggers(const CBattleInfoCallback & bat
 
 	// a script instead reacts to every event it implements, so which script to run - the subtype -
 	// is not part of the selector here
-	for (const auto & bonus : *self->getBonusesOfType(BonusType::BATTLE_EVENT_TRIGGER))
+	for(const auto matchingBonuses = self->getBonusesOfType(BonusType::BATTLE_EVENT_TRIGGER); const auto & bonus : *matchingBonuses)
 	{
 		ScriptID scriptID = bonus->subtype.as<ScriptID>();
 

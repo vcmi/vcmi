@@ -12,7 +12,7 @@ local HEAL_POWER_FROM_STRING = {
 	permanent = ENUM.HealPower.permanent,
 }
 function Script:getHealLevel()
-	return HEAL_LEVEL_FROM_STRING[self.healLevel] or ENUM.HealLevel.resurrect
+	return HEAL_LEVEL_FROM_STRING[self.healLevel] or ENUM.HealLevel.heal
 end
 function Script:getHealPower()
 	return HEAL_POWER_FROM_STRING[self.healPower] or ENUM.HealPower.permanent

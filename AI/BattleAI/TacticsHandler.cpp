@@ -95,7 +95,7 @@ bool TacticsHandler::canHandle() const
 			if(static_cast<float>(CalcStackValue(stack)) / myArmyValue < settings.vipThreshold)
 				return false;
 
-			for(const auto & bonus : *stack->getBonusesOfType(BonusType::SPELL_LIKE_ATTACK))
+			for(const auto matchingBonuses = stack->getBonusesOfType(BonusType::SPELL_LIKE_ATTACK); const auto & bonus : *matchingBonuses)
 			{
 				const auto spellID = bonus->subtype.as<SpellID>();
 				if(spellID == SpellID::FIREBALL || (spellID == SpellID::DEATH_CLOUD && !immuneToDeathCloud))
@@ -563,6 +563,10 @@ bool TacticsHandler::moveNextGuardAwayFromCorners()
 	vipsToMove.clear();
 	for(const auto * vip : vips)
 	{
+		// server does not let a unit that can't move change its position, even during tactics
+		if(vip->getMovementRange() == 0)
+			continue;
+
 		if(vipsToMove.size() < 2 && !vip->coversPos(specialHexes.corner1) && !vip->coversPos(specialHexes.corner2))
 			vipsToMove.push_back(vip);
 	}

@@ -236,6 +236,11 @@ void MapAudioPlayer::onAudioResumed()
 	update();
 }
 
+void MapAudioPlayer::onAudioStoppedExternally()
+{
+	update();
+}
+
 void MapAudioPlayer::onPlayerTurnStarted()
 {
 	enemyMakingTurn = false;

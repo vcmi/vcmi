@@ -87,12 +87,14 @@ function Script:preview(battle, option, context)
 	local estimation = estimate.attack
 	local targetMayBeKilled = estimation.kills.max == target:getCount()
 
-	-- breath and other multi-hex attacks also strike other units: their kills are added to the estimate
+	-- breath and other multi-hex attacks also strike other units: their damage and kills are added to the estimate
 	local affectedUnits = {}
 	for _, unit in ipairs(self:getSplashUnits(battle, attacker, context.hoveredHex, from)) do
 		if unit ~= target then
 			table.insert(affectedUnits, unit)
 			local splash = self:estimate(battle, attacker, unit, from, false).attack
+			estimation.damage.min = estimation.damage.min + splash.damage.min
+			estimation.damage.max = estimation.damage.max + splash.damage.max
 			estimation.kills.min = estimation.kills.min + splash.kills.min
 			estimation.kills.max = estimation.kills.max + splash.kills.max
 		end

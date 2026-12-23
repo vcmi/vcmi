@@ -68,6 +68,15 @@ TEST_F(TextOperationsTest, ToUnicodeReusesDescriptor)
 	ASSERT_EQ(failures, 0);
 }
 
+TEST_F(TextOperationsTest, ToUnicodeSkipsInvalidCharacters)
+{
+	// 0x98 has no character in CP1251, the rest of the text must survive
+	ASSERT_EQ(TextOperations::toUnicode("\xcf\x98\xf0\xe8", "CP1251"), "\xd0\x9f\xd1\x80\xd0\xb8");
+	ASSERT_EQ(TextOperations::toUnicode("A\xff" "B", "UTF-8"), "AB");
+	// truncated multi-byte character at the end
+	ASSERT_EQ(TextOperations::toUnicode("A\xd0", "UTF-8"), "A");
+}
+
 TEST_F(TextOperationsTest, SingleByteCodepoint)
 {
 	ASSERT_EQ(TextOperations::getUnicodeCodepoint('A', "GBK"), 0x41u);

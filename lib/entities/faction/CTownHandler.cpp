@@ -335,7 +335,17 @@ void CTownHandler::loadBuilding(LibraryLoadContext & context, CTown * town, cons
 		ret->fortifications.hasMoat = fortifications["hasMoat"].Bool();
 	}
 
-	loadBuildingBonuses(context, source["bonuses"], ret->buildingBonuses, ret);
+	JsonNode bonuses = source["bonuses"];
+	// MOD COMPATIBILITY: remove after 1.8 release. Schema validation reports this to modders
+	if(source["type"].String() == "escapeTunnel")
+	{
+		JsonNode canFlee;
+		canFlee["type"].String() = "BATTLE_CAN_FLEE";
+		canFlee["val"].Integer() = 10;
+		canFlee.setModScope(source.getModScope());
+		bonuses.Vector().push_back(canFlee);
+	}
+	loadBuildingBonuses(context, bonuses, ret->buildingBonuses, ret);
 
 	if(!source["mapObjectLikeBonuses"].isNull())
 	{

@@ -84,7 +84,7 @@ CampaignEditor::CampaignEditor(EditorCallback * cb, QWidget * parent): QWidget{p
 
 	setWindowModality(Qt::ApplicationModal);
 
-	show();
+	Helper::showEditorWindow(this);
 }
 
 CampaignEditor::~CampaignEditor()
@@ -404,7 +404,7 @@ void CampaignEditor::closeEvent(QCloseEvent *event)
 	if(getAnswerAboutUnsavedChanges())
 	{
 		if(parentWidget())
-			parentWidget()->show();
+			Helper::showEditorWindow(parentWidget());
 		QWidget::closeEvent(event);
 	}
 	else
