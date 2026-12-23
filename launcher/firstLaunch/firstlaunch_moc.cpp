@@ -962,7 +962,7 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 		if(!copied)
 		{
 			logGlobal->error("Failed to copy '%s' -> '%s'", item.source.toStdString(), item.destination.toStdString());
-			EnhancedMessageBox::information(this, tr("Failed to import game data"), tr("VCMI could not copy %1. Check that the source files are accessible, that the data directory is writable and that enough storage space is available.").arg(QFileInfo(Helper::getRealPath(plan[i].source)).fileName()), EnhancedMessageBox::IconType::Error);
+			EnhancedMessageBox::information(this, tr("Failed to import game data"), tr("VCMI could not copy %1. Check that the source files are accessible, that the data directory is writable and that enough storage space is available.").arg(QFileInfo(Helper::getRealPath(item.source.toStdString().fileName()), EnhancedMessageBox::IconType::Error);
 			return false;
 		}
 	}
