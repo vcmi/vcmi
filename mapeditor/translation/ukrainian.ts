@@ -1271,27 +1271,27 @@ Warning: levels cannot be removed once added.</source>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
         <source>Terrain Selector</source>
-        <translation type="unfinished">Вибір ґрунту</translation>
+        <translation>Вибір ґрунту</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
         <source>Spell Selector</source>
-        <translation type="unfinished">Вибір заклять</translation>
+        <translation>Вибір заклять</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
         <source>Artifact Selector</source>
-        <translation type="unfinished">Вибір артефактів</translation>
+        <translation>Вибір артефактів</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
         <source>Skill Selector</source>
-        <translation type="unfinished">Вибір вторинних навичок</translation>
+        <translation>Вибір вторинних навичок</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
         <source>Hero Type Selector</source>
-        <translation type="unfinished">Вибір типу героя</translation>
+        <translation>Вибір типу героя</translation>
     </message>
 </context>
 <context>
@@ -1435,7 +1435,7 @@ Warning: levels cannot be removed once added.</source>
     <message>
         <location filename="../inspector/heroskillswidget.ui" line="14"/>
         <source>Hero skills</source>
-        <translation>Вміння героя</translation>
+        <translation>Навички героя</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.ui" line="28"/>
@@ -1458,7 +1458,7 @@ Warning: levels cannot be removed once added.</source>
     <message>
         <location filename="../inspector/heroskillswidget.ui" line="153"/>
         <source>Skill</source>
-        <translation>Вміння</translation>
+        <translation>Навичка</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.ui" line="158"/>
@@ -1926,7 +1926,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="197"/>
         <source>Banned</source>
-        <translation type="unfinished"></translation>
+        <translation>Заборонені</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="241"/>
@@ -2176,7 +2176,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../inspector/inspector.cpp" line="341"/>
         <source>Skills</source>
-        <translation>Вміння</translation>
+        <translation>Навички</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="343"/>
@@ -2763,12 +2763,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../helper.cpp" line="117"/>
         <source>Confirmation</source>
-        <translation type="unfinished"></translation>
+        <translation>Підтвердження</translation>
     </message>
     <message>
         <location filename="../helper.cpp" line="117"/>
         <source>Unsaved changes will be lost, are you sure?</source>
-        <translation type="unfinished"></translation>
+        <translation>Незбережені зміни буде втрачено. Ви впевнені?</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.cpp" line="216"/>
@@ -2815,7 +2815,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.cpp" line="599"/>
         <source>Kill enemy: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Вбити ворога: %1</translation>
     </message>
 </context>
 <context>
@@ -2828,17 +2828,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="47"/>
         <source>First visit</source>
-        <translation type="unfinished"></translation>
+        <translation>Перше відвідування</translation>
     </message>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="57"/>
         <source>Next visit</source>
-        <translation type="unfinished"></translation>
+        <translation>Наступні відвідування</translation>
     </message>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="67"/>
         <source>Completed</source>
-        <translation type="unfinished">Виконано</translation>
+        <translation>Виконано</translation>
     </message>
 </context>
 <context>
@@ -2846,17 +2846,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="128"/>
         <source>%1 quest on position %2</source>
-        <translation type="unfinished">%1 завдання на позиції %2</translation>
+        <translation>%1 завдання на позиції %2</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="212"/>
         <source>Add reward</source>
-        <translation type="unfinished">Додати нагороду</translation>
+        <translation>Додати нагороду</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="212"/>
         <source>Remove reward</source>
-        <translation type="unfinished">Видалити нагороду</translation>
+        <translation>Видалити нагороду</translation>
     </message>
 </context>
 <context>
@@ -2919,7 +2919,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="19"/>
         <source>Repetable</source>
-        <translation type="unfinished"></translation>
+        <translation>Повторюване</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="29"/>
@@ -3009,7 +3009,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="419"/>
         <source>Skills</source>
-        <translation>Вміння</translation>
+        <translation>Навички</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="459"/>
@@ -3371,7 +3371,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="627"/>
         <source>Skills</source>
-        <translation>Вміння</translation>
+        <translation>Навички</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="667"/>
@@ -3757,7 +3757,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/scholarwidget.ui" line="105"/>
         <source>Primary Skill</source>
-        <translation>Основна навичка</translation>
+        <translation>Первинна навичка</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.ui" line="138"/>
@@ -4154,7 +4154,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="524"/>
         <source>Banned Skills</source>
-        <translation>Заборонені вторинні вміння</translation>
+        <translation>Заборонені вторинні навички</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="531"/>
@@ -4584,7 +4584,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="469"/>
         <source>One-way portal</source>
-        <translation type="unfinished"></translation>
+        <translation>Односторонній портал</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="471"/>
@@ -5378,7 +5378,7 @@ Guard: %3</source>
     <message>
         <location filename="../mapsettings/victoryconditions.cpp" line="44"/>
         <source>Hire creatures</source>
-        <translation>Найняти істот</translation>
+        <translation>Завербувати істот</translation>
     </message>
     <message>
         <location filename="../mapsettings/victoryconditions.cpp" line="45"/>
@@ -5679,72 +5679,72 @@ Guard: %3</source>
     <message>
         <location filename="../randommapcli.cpp" line="49"/>
         <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
-        <translation type="unfinished"></translation>
+        <translation>Згенерувати випадкову мапу та зберегти її у &lt;file&gt; (без вікна).</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="50"/>
         <source>Random map template (id, name, or substring).</source>
-        <translation type="unfinished"></translation>
+        <translation>Шаблон випадкової мапи (ідентифікатор, назва або її частина).</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="51"/>
         <source>Map width in tiles. Must be given together with --height.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ширина мапи в клітинках. Потрібно вказувати разом із --height.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="52"/>
         <source>Map height in tiles. Must be given together with --width.</source>
-        <translation type="unfinished"></translation>
+        <translation>Висота мапи в клітинках. Потрібно вказувати разом із --width.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="53"/>
         <source>Number of map levels.</source>
-        <translation type="unfinished"></translation>
+        <translation>Кількість рівнів мапи.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="54"/>
         <source>Human-or-CPU player count.</source>
-        <translation type="unfinished"></translation>
+        <translation>Кількість гравців (людина або комп&apos;ютер).</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="55"/>
         <source>Computer-only player count.</source>
-        <translation type="unfinished"></translation>
+        <translation>Кількість гравців лише під керуванням комп&apos;ютера.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="56"/>
         <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вода: random, none, normal, islands. Типово: none або вибір шаблону, якщо він потребує води.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="57"/>
         <source>Monster strength: random, weak, normal, strong.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сила монстрів: random, weak, normal, strong.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="58"/>
         <source>RNG seed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Зерно генератора випадкових чисел.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="59"/>
         <source>Run the random map generator on one thread.</source>
-        <translation type="unfinished"></translation>
+        <translation>Запускати генератор випадкових мап в одному потоці.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="60"/>
         <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
-        <translation type="unfinished"></translation>
+        <translation>Записувати ASCII-дампи всієї мапи після вказаних етапів генерації (через кому). Невідомі назви спричиняють лише попередження.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="61"/>
         <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
-        <translation type="unfinished"></translation>
+        <translation>Встановити рівень журналювання для домену на цей запуск (можна повторювати). Формат: domain=level.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="421"/>
         <source>Generate a random map without opening the editor window.</source>
-        <translation type="unfinished"></translation>
+        <translation>Згенерувати випадкову мапу, не відкриваючи вікна редактора.</translation>
     </message>
 </context>
 </TS>

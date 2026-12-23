@@ -16,7 +16,7 @@
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="36"/>
         <source>VCMI on Github</source>
-        <translation>VCMI на Github</translation>
+        <translation>VCMI на GitHub</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="54"/>
@@ -44,7 +44,7 @@
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="121"/>
         <source>Check for updates</source>
-        <translation>Перевірити на оновлення</translation>
+        <translation>Перевірити оновлення</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="189"/>
@@ -372,7 +372,7 @@
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="923"/>
         <source>Downloading %1. %p% (%v MB out of %m MB) finished</source>
-        <translation>Завантажується %1. %p% (%v MB з %m MB) завершено</translation>
+        <translation>Завантаження %1. Завершено %p% (%v МБ з %m МБ)</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="958"/>
@@ -868,17 +868,17 @@ Do you want to turn off this check and try again? You can turn it back on at any
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
         <source>On-screen keyboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Екранна клавіатура</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
         <source>Open Android settings to allow the on-screen keyboard while a physical keyboard is connected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Відкрийте налаштування Android, щоб дозволити екранну клавіатуру, коли підключено фізичну клавіатуру.</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="330"/>
         <source>Open keyboard settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Відкрити налаштування клавіатури</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="402"/>
@@ -943,7 +943,7 @@ Do you want to turn off this check and try again? You can turn it back on at any
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1266"/>
         <source>Display mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Режим відображення</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1295"/>
@@ -974,7 +974,13 @@ Windowed - the game will run inside a window that covers part of your screen.
 Fullscreen - the game will fill your screen using the desktop resolution.
 
 Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</source>
-        <translation type="unfinished"></translation>
+        <translation>Виберіть режим відображення гри
+
+У вікні — гра працюватиме у вікні, що займає частину екрана.
+
+Повноекранний режим — гра заповнить екран, використовуючи роздільну здатність робочого столу.
+
+Повноекранний (ексклюзивно) — гра заповнить екран і використовуватиме вибрану роздільну здатність.</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1623"/>
@@ -1283,53 +1289,53 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="209"/>
         <source>Welcome to VCMI - Open Heroes 3</source>
-        <translation type="unfinished"></translation>
+        <translation>Ласкаво просимо до VCMI - Open Heroes 3</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="280"/>
         <source>What is VCMI?</source>
-        <translation type="unfinished"></translation>
+        <translation>Що таке VCMI?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="289"/>
         <source>VCMI - Open Heroes 3 is a free and open-source engine for Heroes of Might and Magic III. The name VCMI stands for &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, meaning New Heroes of Might and Magic. It preserves the classic gameplay while bringing the game to modern devices. Enjoy campaigns, scenarios and custom maps on Windows, macOS, Linux, Android and iOS with modern resolution support, interface improvements, AI opponents and extensive modding. Create your own scenarios with the included map editor. Play solo or share a device in hot-seat mode. Online multiplayer works across supported platforms.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI - Open Heroes 3 — це безкоштовний рушій з відкритим кодом для Heroes of Might and Magic III. Назва VCMI розшифровується як &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, що означає «Нові Герої Магії та Меча». Він зберігає класичний ігровий процес і водночас переносить гру на сучасні пристрої. Грайте кампанії, сценарії та власні мапи на Windows, macOS, Linux, Android та iOS з підтримкою сучасних роздільних здатностей, покращеним інтерфейсом, суперниками під керуванням ШІ та широкими можливостями модифікацій. Створюйте власні сценарії у вбудованому редакторі мап. Грайте самі або по черзі на одному пристрої. Мережева гра працює між усіма підтримуваними платформами.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="302"/>
         <source>What do I need?</source>
-        <translation type="unfinished"></translation>
+        <translation>Що мені потрібно?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="308"/>
         <source>VCMI does not include the original game. You need data files from Heroes III Complete or Shadow of Death. You can import them from a GOG offline installer or an existing game installation. Heroes III HD Edition cannot be used as the required game data. If you do not have the full game available, you can install the free demo with limited content.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI не містить оригінальної гри. Вам потрібні файли даних Heroes III Complete або Shadow of Death. Їх можна імпортувати з офлайн-інсталятора GOG або з наявної інсталяції гри. Дані Heroes III HD Edition не підходять. Якщо у вас немає повної гри, можна встановити безкоштовну демоверсію з обмеженим вмістом.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="419"/>
         <source>Import Heroes III game data</source>
-        <translation type="unfinished"></translation>
+        <translation>Імпорт даних гри Heroes III</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="429"/>
         <source>Choose where your game files come from.</source>
-        <translation type="unfinished"></translation>
+        <translation>Виберіть, звідки взяти файли гри.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="485"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="210"/>
         <source>Detected Heroes III installation</source>
-        <translation type="unfinished"></translation>
+        <translation>Знайдено встановлену Heroes III</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="491"/>
         <source>An installed copy of Heroes III was found on this computer. You can import its game data directly or choose another option below.</source>
-        <translation type="unfinished"></translation>
+        <translation>На цьому комп&apos;ютері знайдено встановлену копію Heroes III. Можна імпортувати її дані безпосередньо або вибрати інший варіант нижче.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="501"/>
         <source>Show detected installation details</source>
-        <translation type="unfinished"></translation>
+        <translation>Показати подробиці знайденої інсталяції</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="504"/>
@@ -1338,228 +1344,228 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="691"/>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="787"/>
         <source>?</source>
-        <translation type="unfinished">?</translation>
+        <translation>?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="523"/>
         <source>Use detected installation</source>
-        <translation type="unfinished"></translation>
+        <translation>Використати знайдену інсталяцію</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="533"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="248"/>
         <source>Existing game installation</source>
-        <translation type="unfinished"></translation>
+        <translation>Наявна інсталяція гри</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="539"/>
         <source>Copy the required files from Heroes III Complete or Shadow of Death.</source>
-        <translation type="unfinished"></translation>
+        <translation>Скопіювати потрібні файли з Heroes III Complete або Shadow of Death.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="549"/>
         <source>Which folder should I select?</source>
-        <translation type="unfinished"></translation>
+        <translation>Яку теку вибрати?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="571"/>
         <source>Select game folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Вибрати теку гри</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="581"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="283"/>
         <source>GOG offline installer</source>
-        <translation type="unfinished"></translation>
+        <translation>Офлайн-інсталятор GOG</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="587"/>
         <source>Use the offline backup installer for Heroes III Complete. Select both the .EXE file and its matching .BIN file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Використайте резервний офлайн-інсталятор Heroes III Complete. Виберіть і файл .EXE, і відповідний йому файл .BIN.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="597"/>
         <source>Where to get the GOG offline installer</source>
-        <translation type="unfinished"></translation>
+        <translation>Де взяти офлайн-інсталятор GOG</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="619"/>
         <source>Select installer files</source>
-        <translation type="unfinished"></translation>
+        <translation>Вибрати файли інсталятора</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="651"/>
         <source>Advanced options</source>
-        <translation type="unfinished"></translation>
+        <translation>Додаткові параметри</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="670"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="181"/>
         <source>Manual import</source>
-        <translation type="unfinished"></translation>
+        <translation>Ручний імпорт</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="678"/>
         <source>Copy the Data, Maps and MP3 folders to a VCMI data folder shown below.</source>
-        <translation type="unfinished"></translation>
+        <translation>Скопіюйте теки Data, Maps і MP3 до однієї з тек даних VCMI, показаних нижче.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="688"/>
         <source>How does manual import work?</source>
-        <translation type="unfinished"></translation>
+        <translation>Як працює ручний імпорт?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="710"/>
         <source>Check for game data</source>
-        <translation type="unfinished"></translation>
+        <translation>Перевірити дані гри</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="719"/>
         <source>VCMI data folders</source>
-        <translation type="unfinished"></translation>
+        <translation>Теки даних VCMI</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="735"/>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="753"/>
         <source>Open</source>
-        <translation type="unfinished">Відкрити</translation>
+        <translation>Відкрити</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="768"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="317"/>
         <source>Free demo</source>
-        <translation type="unfinished"></translation>
+        <translation>Безкоштовна демоверсія</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="774"/>
         <source>Try VCMI with limited content if you do not have the full game.</source>
-        <translation type="unfinished"></translation>
+        <translation>Спробуйте VCMI з обмеженим вмістом, якщо у вас немає повної гри.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="784"/>
         <source>What is included in the demo?</source>
-        <translation type="unfinished"></translation>
+        <translation>Що входить до демоверсії?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="806"/>
         <source>Download the demo</source>
-        <translation type="unfinished"></translation>
+        <translation>Завантажити демоверсію</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="954"/>
         <source>Choose recommended mods</source>
-        <translation type="unfinished"></translation>
+        <translation>Вибір рекомендованих модифікацій</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="964"/>
         <source>Recommended mods provide translations and compatibility support as well as optional improvements. You can change your selections at any time in the Mods section of VCMI Launcher.</source>
-        <translation type="unfinished"></translation>
+        <translation>Рекомендовані модифікації містять переклади, підтримку сумісності та необов&apos;язкові покращення. Ви будь-коли можете змінити свій вибір у розділі «Модифікації» лаунчера VCMI.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1035"/>
         <source>Heroes III translation</source>
-        <translation type="unfinished"></translation>
+        <translation>Переклад Heroes III</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1068"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1299"/>
         <source>Play Heroes III in your preferred language</source>
-        <translation type="unfinished"></translation>
+        <translation>Грайте в Heroes III зручною для вас мовою</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1176"/>
         <source>VCMI - Open Heroes 3 is ready</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI - Open Heroes 3 готовий до гри</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1247"/>
         <source>Your setup is complete</source>
-        <translation type="unfinished"></translation>
+        <translation>Налаштування завершено</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1253"/>
         <source>Select Finish to save your choices and open VCMI Launcher. If you selected any recommended mods, the launcher will download them next.</source>
-        <translation type="unfinished"></translation>
+        <translation>Натисніть «Завершити», щоб зберегти свій вибір і відкрити лаунчер VCMI. Якщо ви вибрали рекомендовані модифікації, лаунчер одразу їх завантажить.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1266"/>
         <source>What can I do in the launcher?</source>
-        <translation type="unfinished"></translation>
+        <translation>Що можна робити в лаунчері?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1272"/>
         <source>Use VCMI Launcher to start the game, manage mods and adjust graphics and other settings. You can also import maps, campaigns, mods, saved games, configuration files and Heroes Chronicles.</source>
-        <translation type="unfinished"></translation>
+        <translation>У лаунчері VCMI можна запускати гру, керувати модифікаціями, налаштовувати графіку та інші параметри. Також можна імпортувати мапи, кампанії, модифікації, збереження, файли конфігурації та Хроніки Героїв.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1285"/>
         <source>Need help or want to get involved?</source>
-        <translation type="unfinished"></translation>
+        <translation>Потрібна допомога чи хочете долучитися?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1297"/>
         <source>VCMI - Open Heroes 3 is built by an open-source community. Read the documentation or talk to other players if you need help. You can also help improve the project or tell us when something does not work.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI - Open Heroes 3 створює спільнота відкритого коду. Якщо потрібна допомога, прочитайте документацію або поспілкуйтеся з іншими гравцями. Ви також можете допомогти покращити проєкт або повідомити нам, якщо щось не працює.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1309"/>
         <source>Help and documentation</source>
-        <translation type="unfinished"></translation>
+        <translation>Довідка та документація</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1326"/>
         <source>Join us on Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>Приєднуйтеся до нас у Discord</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1343"/>
         <source>VCMI on GitHub</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI на GitHub</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1360"/>
         <source>Report a bug</source>
-        <translation type="unfinished">Повідомити про проблему</translation>
+        <translation>Повідомити про проблему</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1477"/>
         <source>Keep your existing VCMI data</source>
-        <translation type="unfinished"></translation>
+        <translation>Збереження наявних даних VCMI</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1490"/>
         <source>Your saved games, settings and mods from an earlier VCMI installation were found. Choose what to do with them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Знайдено ваші збереження, налаштування та модифікації з попередньої інсталяції VCMI. Виберіть, що з ними зробити.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1516"/>
         <source>Old location</source>
-        <translation type="unfinished"></translation>
+        <translation>Старе розташування</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1533"/>
         <source>New location</source>
-        <translation type="unfinished"></translation>
+        <translation>Нове розташування</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1550"/>
         <source>Move data</source>
-        <translation type="unfinished"></translation>
+        <translation>Перемістити дані</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1573"/>
         <source>Copy data</source>
-        <translation type="unfinished"></translation>
+        <translation>Скопіювати дані</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1596"/>
         <source>Start fresh</source>
-        <translation type="unfinished"></translation>
+        <translation>Почати з нуля</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1609"/>
         <source>Set up VCMI from scratch. Your old data is not used, but is not deleted either.</source>
-        <translation type="unfinished"></translation>
+        <translation>Налаштувати VCMI з нуля. Старі дані не використовуються, але й не видаляються.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="635"/>
@@ -1643,152 +1649,153 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="169"/>
         <source>&lt;p&gt;Manual import is intended for game files that you copy into a VCMI data directory yourself.&lt;/p&gt;&lt;ol&gt;&lt;li&gt;Open one of the directories shown below.&lt;/li&gt;&lt;li&gt;Copy the original &lt;b&gt;Data&lt;/b&gt;, &lt;b&gt;Maps&lt;/b&gt; and &lt;b&gt;Mp3&lt;/b&gt; folders into it.&lt;/li&gt;&lt;li&gt;Return here and select &lt;b&gt;Check for game data&lt;/b&gt;.&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;&lt;b&gt;Check for game data&lt;/b&gt; scans the configured VCMI data directories again and verifies that supported Heroes III Complete or Shadow of Death data is available. It does not copy, move or delete any files.&lt;/p&gt;&lt;p&gt;When valid game data is found, the wizard enables &lt;b&gt;Next&lt;/b&gt;.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;Ручний імпорт призначено для файлів гри, які ви самостійно копіюєте до теки даних VCMI.&lt;/p&gt;&lt;ol&gt;&lt;li&gt;Відкрийте одну з тек, показаних нижче.&lt;/li&gt;&lt;li&gt;Скопіюйте до неї оригінальні теки &lt;b&gt;Data&lt;/b&gt;, &lt;b&gt;Maps&lt;/b&gt; і &lt;b&gt;Mp3&lt;/b&gt;.&lt;/li&gt;&lt;li&gt;Поверніться сюди й натисніть &lt;b&gt;Перевірити дані гри&lt;/b&gt;.&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;&lt;b&gt;Перевірити дані гри&lt;/b&gt; повторно переглядає налаштовані теки даних VCMI й перевіряє, чи є в них підтримувані дані Heroes III Complete або Shadow of Death. Ця дія не копіює, не переміщує й не видаляє жодних файлів.&lt;/p&gt;&lt;p&gt;Щойно буде знайдено придатні дані гри, кнопка &lt;b&gt;Далі&lt;/b&gt; стане доступною.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="201"/>
         <source>&lt;p&gt;VCMI found an installed copy of Heroes III on this computer.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Location&lt;/b&gt;&lt;br&gt;&lt;code&gt;%1&lt;/code&gt;&lt;/p&gt;&lt;p&gt;&lt;b&gt;Source&lt;/b&gt;&lt;br&gt;%2&lt;/p&gt;&lt;p&gt;&lt;b&gt;Game data&lt;/b&gt;&lt;br&gt;%3&lt;/p&gt;&lt;p&gt;When you choose &lt;b&gt;Use detected installation&lt;/b&gt;, VCMI copies the required &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; and &lt;b&gt;SND&lt;/b&gt; archives, maps, campaigns and music into the VCMI user data directory. The detected installation and its files are not changed.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;VCMI знайшов на цьому комп&apos;ютері встановлену копію Heroes III.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Розташування&lt;/b&gt;&lt;br&gt;&lt;code&gt;%1&lt;/code&gt;&lt;/p&gt;&lt;p&gt;&lt;b&gt;Джерело&lt;/b&gt;&lt;br&gt;%2&lt;/p&gt;&lt;p&gt;&lt;b&gt;Дані гри&lt;/b&gt;&lt;br&gt;%3&lt;/p&gt;&lt;p&gt;Якщо вибрати &lt;b&gt;Використати знайдену інсталяцію&lt;/b&gt;, VCMI скопіює потрібні архіви &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; і &lt;b&gt;SND&lt;/b&gt;, мапи, кампанії та музику до теки даних користувача VCMI. Знайдена інсталяція та її файли не змінюються.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="227"/>
         <source>&lt;p&gt;Select the main folder of an installed or prepared copy of &lt;b&gt;Heroes III Complete&lt;/b&gt; or &lt;b&gt;Heroes III: The Shadow of Death&lt;/b&gt;. Heroes III HD Edition is not supported.&lt;/p&gt;&lt;p&gt;&lt;b&gt;What the folder must contain&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Data&lt;/b&gt; with the original &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; and &lt;b&gt;SND&lt;/b&gt; game archives. A supported installation includes the &lt;code&gt;H3ab*.lod&lt;/code&gt; archives.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Maps&lt;/b&gt; for the original maps and campaigns.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Mp3&lt;/b&gt; for the original music.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;You can select either the main game folder or its &lt;b&gt;Data&lt;/b&gt; folder. If you select &lt;b&gt;Data&lt;/b&gt;, VCMI also imports the neighboring &lt;b&gt;Maps&lt;/b&gt; and &lt;b&gt;Mp3&lt;/b&gt; folders when they are present.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Two-CD editions&lt;/b&gt;&lt;/p&gt;&lt;p&gt;This option cannot import the two raw discs directly. First use the installer on CD 1 to create one game folder. Then open the &lt;code&gt;Heroes3/Data&lt;/code&gt; folder on CD 2 and copy these files into the &lt;b&gt;Data&lt;/b&gt; folder of that installation:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;code&gt;Heroes3.vid&lt;/code&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;Heroes3.snd&lt;/code&gt;, renamed to &lt;code&gt;Heroes3-cd2.snd&lt;/code&gt; so it does not overwrite the sound archive from CD 1&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;After both discs have been combined, select the prepared main game folder here.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;Виберіть головну теку встановленої або підготовленої копії &lt;b&gt;Heroes III Complete&lt;/b&gt; чи &lt;b&gt;Heroes III: The Shadow of Death&lt;/b&gt;. Heroes III HD Edition не підтримується.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Що має містити тека&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Data&lt;/b&gt; з оригінальними архівами гри &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; і &lt;b&gt;SND&lt;/b&gt;. Підтримувана інсталяція містить архіви &lt;code&gt;H3ab*.lod&lt;/code&gt;.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Maps&lt;/b&gt; з оригінальними мапами й кампаніями.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Mp3&lt;/b&gt; з оригінальною музикою.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Можна вибрати як головну теку гри, так і її теку &lt;b&gt;Data&lt;/b&gt;. Якщо вибрати &lt;b&gt;Data&lt;/b&gt;, VCMI також імпортує сусідні теки &lt;b&gt;Maps&lt;/b&gt; і &lt;b&gt;Mp3&lt;/b&gt;, якщо вони є.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Видання на двох CD&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Цей варіант не може імпортувати безпосередньо з двох дисків. Спершу запустіть інсталятор з CD 1, щоб створити теку гри. Потім відкрийте теку &lt;code&gt;Heroes3/Data&lt;/code&gt; на CD 2 і скопіюйте ці файли до теки &lt;b&gt;Data&lt;/b&gt; цієї інсталяції:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;code&gt;Heroes3.vid&lt;/code&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;Heroes3.snd&lt;/code&gt;, перейменувавши його на &lt;code&gt;Heroes3-cd2.snd&lt;/code&gt;, щоб він не перезаписав звуковий архів з CD 1&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Після об&apos;єднання обох дисків виберіть тут підготовлену головну теку гри.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="268"/>
         <source>&lt;p&gt;Use the &lt;b&gt;offline backup installer&lt;/b&gt; for Heroes III Complete. Do not use the GOG Galaxy installer.&lt;/p&gt;&lt;p&gt;If the game is already installed through GOG Galaxy, return to this page and use &lt;b&gt;Existing game installation&lt;/b&gt; instead.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Download the installer&lt;/b&gt;&lt;/p&gt;&lt;p&gt;The links below use the %1 version. They work only when you are signed in to GOG.com in a browser with an account that owns the game.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&quot;%2installer0&quot;&gt;Download the EXE installer&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&quot;%2installer1&quot;&gt;Download the BIN data file&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Both files are required. Keep them in the same folder, then select both files using &lt;b&gt;Select installer files&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Do not own the game?&lt;/b&gt;&lt;/p&gt;&lt;p&gt;You can &lt;a href=&quot;https://www.gog.com/en/game/heroes_of_might_and_magic_3_complete_edition&quot;&gt;buy Heroes of Might and Magic III Complete on GOG.com&lt;/a&gt;.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;Використовуйте &lt;b&gt;резервний офлайн-інсталятор&lt;/b&gt; Heroes III Complete. Не використовуйте інсталятор GOG Galaxy.&lt;/p&gt;&lt;p&gt;Якщо гру вже встановлено через GOG Galaxy, поверніться на цю сторінку й виберіть натомість &lt;b&gt;Наявна інсталяція гри&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Завантаження інсталятора&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Посилання нижче ведуть на версію мовою: %1. Вони працюють, лише якщо ви увійшли на GOG.com у браузері з обліковим записом, у якому є ця гра.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&quot;%2installer0&quot;&gt;Завантажити інсталятор EXE&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&quot;%2installer1&quot;&gt;Завантажити файл даних BIN&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Потрібні обидва файли. Тримайте їх в одній теці, а потім виберіть обидва за допомогою &lt;b&gt;Вибрати файли інсталятора&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Не маєте гри?&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Ви можете &lt;a href=&quot;https://www.gog.com/en/game/heroes_of_might_and_magic_3_complete_edition&quot;&gt;придбати Heroes of Might and Magic III Complete на GOG.com&lt;/a&gt;.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="288"/>
         <source>Downloading Heroes III demo...</source>
-        <translation type="unfinished"></translation>
+        <translation>Завантаження демоверсії Heroes III...</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="299"/>
         <source>&lt;p&gt;The free demo lets you try VCMI without owning the full version of Heroes III. It uses the official Linux demo released by Loki Software on January 26, 2000 and is based on Heroes of Might and Magic III: The Restoration of Erathia.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Available content&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;One single-player scenario: &lt;b&gt;Dead and Buried&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Limitations&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;No other maps or campaigns are available&lt;/li&gt;&lt;li&gt;The map editor is not available&lt;/li&gt;&lt;li&gt;Multiplayer is not available&lt;/li&gt;&lt;li&gt;High scores are not recorded&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;You can replace the demo data later by importing Heroes III Complete or Shadow of Death. You do not need to reinstall VCMI.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;Безкоштовна демоверсія дає змогу спробувати VCMI без повної версії Heroes III. Вона використовує офіційну демоверсію для Linux, яку Loki Software випустила 26 січня 2000 року, і базується на грі «Герої Магії та Меча 3: Відродження Ератії».&lt;/p&gt;&lt;p&gt;&lt;b&gt;Доступний вміст&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Один сценарій для одного гравця: &lt;b&gt;Dead and Buried&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Обмеження&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Інші мапи та кампанії недоступні&lt;/li&gt;&lt;li&gt;Редактор мап недоступний&lt;/li&gt;&lt;li&gt;Багатокористувацька гра недоступна&lt;/li&gt;&lt;li&gt;Таблиця рекордів не ведеться&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Пізніше можна замінити дані демоверсії, імпортувавши Heroes III Complete або Shadow of Death. Перевстановлювати VCMI не потрібно.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="332"/>
         <source>Failed to install demo</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося встановити демоверсію</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="332"/>
         <source>The demo could not be downloaded, verified or installed. Check your internet connection and available storage, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося завантажити, перевірити або встановити демоверсію. Перевірте підключення до інтернету та вільне місце на пристрої, потім спробуйте ще раз.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="435"/>
         <source>Recommended. Keeps your saved games, settings and mods. Takes only a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Рекомендовано. Переносить ваші збереження, налаштування та модифікації. Займає лише мить.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="436"/>
         <source>Keeps your saved games, settings and mods. The original files are left where they are.</source>
-        <translation type="unfinished"></translation>
+        <translation>Копіює ваші збереження, налаштування та модифікації. Оригінальні файли залишаються на місці.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="441"/>
         <source>Not available: your old data could not be read.</source>
-        <translation type="unfinished"></translation>
+        <translation>Недоступно: не вдалося прочитати старі дані.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="454"/>
         <source>Not available: your old data is on a drive that is not connected. Connect it and restart the launcher.</source>
-        <translation type="unfinished"></translation>
+        <translation>Недоступно: старі дані на диску, який зараз не підключено. Підключіть його та перезапустіть лаунчер.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="457"/>
         <source>Not available. Use &quot;Copy data&quot; instead.</source>
-        <translation type="unfinished"></translation>
+        <translation>Недоступно. Натомість скористайтеся «Скопіювати дані».</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="497"/>
         <source>Could not move your data</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося перемістити дані</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="497"/>
         <source>Close all other VCMI windows and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Закрийте всі інші вікна VCMI та спробуйте ще раз.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="506"/>
         <source>Copying your data...</source>
-        <translation type="unfinished"></translation>
+        <translation>Копіювання даних...</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="515"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
         <source>Could not copy your data</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося скопіювати дані</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="515"/>
         <source>Not enough free disk space: %1 required.</source>
-        <translation type="unfinished"></translation>
+        <translation>Недостатньо вільного місця на диску: потрібно %1.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
         <source>Some files could not be read. Make sure your Documents folder is fully downloaded to this computer, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Деякі файли не вдалося прочитати. Переконайтеся, що теку «Документи» повністю завантажено на цей комп&apos;ютер, і спробуйте ще раз.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="622"/>
         <source>You are currently using demo game data. Import Heroes III Complete or Shadow of Death to access the full game.</source>
-        <translation type="unfinished"></translation>
+        <translation>Зараз ви використовуєте дані демоверсії. Імпортуйте Heroes III Complete або Shadow of Death, щоб отримати доступ до повної гри.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="676"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="708"/>
         <source>Heroes III Complete</source>
-        <translation type="unfinished"></translation>
+        <translation>Heroes III Complete</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="676"/>
         <source>Heroes III Complete or Shadow of Death</source>
-        <translation type="unfinished"></translation>
+        <translation>Heroes III Complete або Shadow of Death</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="681"/>
         <source>GOG.com</source>
-        <translation type="unfinished"></translation>
+        <translation>GOG.com</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="684"/>
         <source>Original retail installation</source>
-        <translation type="unfinished"></translation>
+        <translation>Інсталяція з коробкового видання</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="687"/>
         <source>Ubisoft Connect</source>
-        <translation type="unfinished"></translation>
+        <translation>Ubisoft Connect</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="707"/>
         <source>Steam</source>
-        <translation type="unfinished"></translation>
+        <translation>Steam</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="775"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="801"/>
         <source>Select a %1 file.</source>
         <comment>param is file extension</comment>
-        <translation type="unfinished"></translation>
+        <translation>Виберіть файл %1.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="783"/>
         <source>The selected file is not a supported installer.
 Select the offline GOG installer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вибраний файл не є підтримуваним інсталятором.
+Виберіть офлайн-інсталятор GOG.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="795"/>
         <source>The selected file is a GOG Galaxy installer and does not contain the game. Download the offline backup installer instead.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вибраний файл є інсталятором GOG Galaxy і не містить гри. Натомість завантажте резервний офлайн-інсталятор.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="824"/>
@@ -1818,82 +1825,85 @@ Select the offline GOG installer.</source>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="924"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1143"/>
         <source>Heroes III data not found</source>
-        <translation type="unfinished"></translation>
+        <translation>Дані Heroes III не знайдено</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="880"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="913"/>
         <source>No valid Heroes III data was found in the selected folder.
 Select the folder containing your Heroes III installation.</source>
-        <translation type="unfinished"></translation>
+        <translation>У вибраній теці не знайдено придатних даних Heroes III.
+Виберіть теку з інсталяцією Heroes III.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="916"/>
         <source>Heroes III HD Edition files are not supported by VCMI.
 Select the folder containing Heroes III Complete or Shadow of Death.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI не підтримує файли Heroes III HD Edition.
+Виберіть теку з Heroes III Complete або Shadow of Death.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="918"/>
         <source>An unknown or unsupported version of Heroes III was found.
 Select the folder containing Heroes III Complete or Shadow of Death.</source>
-        <translation type="unfinished"></translation>
+        <translation>Знайдено невідому або непідтримувану версію Heroes III.
+Виберіть теку з Heroes III Complete або Shadow of Death.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="936"/>
         <source>Failed to replace demo data</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося замінити дані демоверсії</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="936"/>
         <source>VCMI could not remove the existing demo data. Check that the data directory is writable and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI не вдалося видалити наявні дані демоверсії. Перевірте, чи можна записувати до теки даних, і спробуйте ще раз.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="962"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="989"/>
         <source>Failed to import game data</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося імпортувати дані гри</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="962"/>
         <source>VCMI could not create the destination folder. Check that the data directory is writable and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI не вдалося створити цільову теку. Перевірте, чи можна записувати до теки даних, і спробуйте ще раз.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1135"/>
         <source>Failed to extract installer</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося видобути файли з інсталятора</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1139"/>
         <source>Failed to verify files</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося перевірити файли</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1143"/>
         <source>The selected files do not contain Heroes III data.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вибрані файли не містять даних Heroes III.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1194"/>
         <source>Heroes III Merged Demo</source>
-        <translation type="unfinished"></translation>
+        <translation>Об&apos;єднана демоверсія Heroes III</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1195"/>
         <source>Adds support for the Heroes III demo that combines data from the Windows and macOS demos.</source>
-        <translation type="unfinished"></translation>
+        <translation>Додає підтримку демоверсії Heroes III, що поєднує дані демоверсій для Windows і macOS.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1201"/>
         <source>Adds interface and gameplay improvements. These include a better random map interface, revisit and search buttons on the adventure map, quick hero exchange, bonus and immunity icons and additional battle actions</source>
-        <translation type="unfinished"></translation>
+        <translation>Додає покращення інтерфейсу та ігрового процесу. Серед них — зручніший інтерфейс випадкових мап, кнопки повторного відвідування та пошуку на мапі пригод, швидкий обмін між героями, значки бонусів та імунітетів і додаткові дії в бою</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1299"/>
         <source>Installs an improved version of your existing Heroes III translation with text corrections, expanded translations and other language improvements.</source>
-        <translation type="unfinished"></translation>
+        <translation>Встановлює покращену версію наявного перекладу Heroes III з виправленнями тексту, розширеним перекладом та іншими мовними покращеннями.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="973"/>
@@ -1904,7 +1914,7 @@ Select the folder containing Heroes III Complete or Shadow of Death.</source>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="989"/>
         <source>VCMI could not copy %1. Check that the source files are accessible, that the data directory is writable and that enough storage space is available.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI не вдалося скопіювати %1. Перевірте, чи доступні вихідні файли, чи можна записувати до теки даних і чи достатньо вільного місця.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1025"/>
@@ -1915,17 +1925,17 @@ Select the folder containing Heroes III Complete or Shadow of Death.</source>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1061"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1079"/>
         <source>Failed to prepare installer</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося підготувати інсталятор</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1061"/>
         <source>VCMI could not copy the selected installer to its temporary directory. Check that the file is accessible and that enough storage space is available.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI не вдалося скопіювати вибраний інсталятор до тимчасової теки. Перевірте, чи доступний файл і чи достатньо вільного місця.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1079"/>
         <source>VCMI could not copy the selected installer data to its temporary directory. Check that the file is accessible and that enough storage space is available.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI не вдалося скопіювати дані вибраного інсталятора до тимчасової теки. Перевірте, чи доступний файл і чи достатньо вільного місця.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1098"/>
@@ -1950,12 +1960,12 @@ Select the folder containing Heroes III Complete or Shadow of Death.</source>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1217"/>
         <source>A feature-rich expansion that broadens gameplay with an alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells</source>
-        <translation type="unfinished"></translation>
+        <translation>Багате на можливості розширення, що додає альтернативну істоту для кожного з 9 стандартних міст, а також нових нейтральних істот, банки істот, навички та закляття</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1222"/>
         <source>Descend into the underground realm and discover Casemate, a faction that uses mushrooms, stone and rune magic to thrive in the dark</source>
-        <translation type="unfinished"></translation>
+        <translation>Спустіться в підземне царство й відкрийте Каземат — фракцію, що використовує гриби, камінь і рунічну магію, аби процвітати в темряві</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1226"/>
@@ -2026,7 +2036,7 @@ error reason: </source>
     <message>
         <location filename="../innoextract.cpp" line="55"/>
         <source>Not a supported Inno Setup installer!</source>
-        <translation>Не підтримуваний інсталятор Inno Setup!</translation>
+        <translation>Непідтримуваний інсталятор Inno Setup!</translation>
     </message>
     <message>
         <location filename="../innoextract.cpp" line="58"/>
@@ -2160,12 +2170,12 @@ Bin (%n байтів):
     <message>
         <location filename="../languages.cpp" line="30"/>
         <source>Faroese</source>
-        <translation type="unfinished"></translation>
+        <translation>Фарерська</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="31"/>
         <source>Filipino</source>
-        <translation>Філіппінки</translation>
+        <translation>Філіппінська</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="32"/>
@@ -2480,7 +2490,7 @@ Bin (%n байтів):
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="45"/>
         <source>Skills</source>
-        <translation>Вміння</translation>
+        <translation>Навички</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="46"/>
@@ -2640,7 +2650,7 @@ Reason: %2</source>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="318"/>
         <source>Install full game</source>
-        <translation type="unfinished"></translation>
+        <translation>Встановити повну гру</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="448"/>
@@ -2808,7 +2818,9 @@ Reason: %2</source>
         <source>VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.
 
 Do you want to continue?</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI знову відкриє сторінку імпорту даних гри, щоб ви могли замінити демоверсію на Heroes III Complete або Shadow of Death. Поточна демоверсія залишатиметься доступною, доки не буде імпортовано дані повної гри.
+
+Продовжити?</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="358"/>
@@ -2953,23 +2965,23 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="100"/>
         <source>Downloaded file has size %1 instead of %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Розмір завантаженого файлу %1 замість %2</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="107"/>
         <source>Downloaded file is damaged</source>
-        <translation type="unfinished"></translation>
+        <translation>Завантажений файл пошкоджено</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="118"/>
         <location filename="../updates/UpdateInstaller.cpp" line="144"/>
         <source>VCMI installation was not found</source>
-        <translation type="unfinished"></translation>
+        <translation>Інсталяцію VCMI не знайдено</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="138"/>
         <source>Failed to start the installer</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося запустити інсталятор</translation>
     </message>
 </context>
 <context>
@@ -3007,17 +3019,17 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateView.cpp" line="70"/>
         <source>VCMI will download the update, close and install it. Windows may ask for permission to make changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI завантажить оновлення, закриється та встановить його. Windows може запитати дозвіл на внесення змін.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
         <source>Cancel</source>
-        <translation type="unfinished">Скасувати</translation>
+        <translation>Скасувати</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
         <source>Install Update</source>
-        <translation type="unfinished"></translation>
+        <translation>Встановити оновлення</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="77"/>
@@ -3082,7 +3094,7 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateView.cpp" line="124"/>
         <source>Failed to install the update: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося встановити оновлення: %1</translation>
     </message>
 </context>
 </TS>
