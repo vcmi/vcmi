@@ -188,6 +188,12 @@ void TownRewardableBuildingInstance::onHeroVisit(IGameEventCallback & gameEvents
 		doHeroVisit(gameEvents, h);
 }
 
+bool TownRewardableBuildingInstance::isVisitedDeliberately() const
+{
+	// other buildings are visited automatically whenever a hero enters the town
+	return town->getTown()->buildings.at(getBuildingType())->manualHeroVisit;
+}
+
 const IObjectInterface * TownRewardableBuildingInstance::getObject() const
 {
 	return this;

@@ -363,6 +363,11 @@ void Rewardable::Interface::showRewardMessage(IGameEventCallback & gameEvents, c
 	vi.reward.loadComponents(iw.components, contextHero);
 	iw.type = configuration.infoWindowType;
 	configureInfoWindow(iw, contextHero, index);
+
+	// automatic visits show no window if there is no text or component
+	if(!isVisitedDeliberately() && iw.text.empty() && iw.components.empty())
+		return;
+
 	gameEvents.showInfoDialog(&iw);
 }
 
@@ -438,7 +443,7 @@ void Rewardable::Interface::doHeroVisit(IGameEventCallback & gameEvents, const C
 				auto emptyRewards = getAvailableRewards(h, Rewardable::EEventType::EVENT_NOT_AVAILABLE);
 				if (!emptyRewards.empty())
 					grantRewardWithMessage(gameEvents, h, emptyRewards[0], false);
-				else
+				else if(isVisitedDeliberately())
 					logMod->warn("No applicable message for visiting empty object!");
 				break;
 			}
@@ -494,7 +499,7 @@ void Rewardable::Interface::doHeroVisit(IGameEventCallback & gameEvents, const C
 		auto visitedRewards = getAvailableRewards(h, Rewardable::EEventType::EVENT_ALREADY_VISITED);
 		if (!visitedRewards.empty())
 			grantRewardWithMessage(gameEvents, h, visitedRewards[0], false);
-		else
+		else if(isVisitedDeliberately())
 			logMod->warn("No applicable message for visiting already visited object!");
 	}
 }
