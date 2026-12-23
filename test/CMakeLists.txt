@@ -94,6 +94,8 @@ set(test_SRCS
 		quest/CQuestGateTest.cpp
 
 		rmg/CRmgTemplateTest.cpp
+		rmg/CRmgTemplatePackStorageTest.cpp
+		rmg/TemplatePackSelectionTest.cpp
 		rmg/MonsterJoiningOptionsTest.cpp
 		rmg/ObjectConfigTest.cpp
 		rmg/DwellingCandidatesTest.cpp

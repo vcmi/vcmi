@@ -209,6 +209,12 @@ These are fields that are present only in local mod.json file
 	[
 		"config/templates.json"
 	],
+
+	// List of RMG template packs defined in this mod
+	"templatePacks" :
+	[
+		"config/templatePacks.json"
+	],
 	
 	// Optional, primaly used by translation mods
 	// Defines strings that are translated by mod into base language specified in 'language' field

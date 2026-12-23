@@ -1812,7 +1812,12 @@ CObjectListWindow::CItem::CItem(CObjectListWindow * _parent, size_t _id, std::st
 
 	setRedrawParent(true);
 
-	text = std::make_shared<CLabel>(pos.w/2, pos.h/2, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, _text, 256);
+	ColorRGBA color = Colors::WHITE;
+	const int originalIndex = owner->itemsVisible[index].first;
+	if(originalIndex >= 0 && originalIndex < static_cast<int>(owner->itemColors.size()))
+		color = owner->itemColors[originalIndex];
+
+	text = std::make_shared<CLabel>(pos.w/2, pos.h/2, FONT_SMALL, ETextAlignment::CENTER, color, _text, 256);
 	select(index == owner->selected);
 }
 
@@ -1957,6 +1962,12 @@ void CObjectListWindow::setControllerActionPrompts(const std::string & acceptAct
 	ok->setControllerPrompt(buttonConfig, Point(15, 402), acceptActionText, visibilityChanged);
 	exit->setControllerPrompt(buttonConfig, Point(168, 402), cancelActionText, visibilityChanged);
 	updateControllerCursorVisibility();
+}
+
+void CObjectListWindow::setItemColors(std::vector<ColorRGBA> colors)
+{
+	itemColors = std::move(colors);
+	list->reset();
 }
 
 void CObjectListWindow::activate()

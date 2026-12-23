@@ -1,0 +1,31 @@
+{
+	"mix" :
+	{
+		"name" : "Mix Pack",
+		"description" : "A mix of inline and referenced templates",
+		"templates" :
+		[
+			{
+				"minSize" : "l",
+				"maxSize" : "l",
+				"players" : "2",
+				"zones" : { "1" : { "type" : "treasure", "size" : 10 } },
+				"connections" : []
+			},
+			{
+				"minSize" : "xl",
+				"maxSize" : "xl",
+				"players" : "3",
+				"zones" : { "1" : { "type" : "treasure", "size" : 10 } },
+				"connections" : []
+			},
+			"sharedTemplate",
+			"missingTemplate"
+		]
+	},
+	"alsoShared" :
+	{
+		"name" : "Also Shared",
+		"templates" : [ "sharedTemplate" ]
+	}
+}

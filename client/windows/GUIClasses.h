@@ -11,6 +11,7 @@
 
 #include "CWindowObject.h"
 #include "../../lib/ResourceSet.h"
+#include "../render/Colors.h"
 #include "../widgets/Images.h"
 #include "../widgets/IVideoHolder.h"
 
@@ -216,6 +217,7 @@ class CObjectListWindow : public CWindowObject
 
 	std::vector< std::pair<int, std::string> > items; //all items present in list
 	std::vector< std::pair<int, std::string> > itemsVisible; //visible items present in list
+	std::vector<ColorRGBA> itemColors;
 
 	void init(std::shared_ptr<CIntObject> titleWidget_, const std::string & _title, const std::string & _descr, bool searchBoxEnabled, bool blue);
 	void trimTextIfTooWide(std::string & text, bool preserveCountSuffix) const; // trim item's text to fit within window's width
@@ -238,6 +240,8 @@ public:
 	/// Creates a lazy loader that loads and caches small hero portraits (PortraitsSmall) on demand.
 	static std::function<std::shared_ptr<IImage>(size_t)> makeLazyHeroPortraitLoader(std::vector<int32_t> iconIndices);
 	void setControllerActionPrompts(const std::string & acceptActionText, const std::string & cancelActionText);
+	/// Text colour of each item, indexed like the constructor's item list. Items past the end stay white.
+	void setItemColors(std::vector<ColorRGBA> colors);
 	void activate() override;
 	void deactivate() override;
 
