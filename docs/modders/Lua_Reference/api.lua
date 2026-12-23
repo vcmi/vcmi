@@ -733,6 +733,11 @@ function BattleServer:removeObstacle(battle, obstacle) end
 ---@param isTeleport boolean # Pass true to use teleport semantics (no path walk).
 function BattleServer:moveUnit(battle, unit, destination, isTeleport) end
 
+---Triggers obstacles under the unit, such as mines or fire walls, as if it had moved onto them.
+---@param battle Battle # Battle in which the unit is located.
+---@param unit Unit # Unit whose hexes trigger their obstacles.
+function BattleServer:triggerObstaclesUnder(battle, unit) end
+
 ---Appends a formatted log entry to the battle log.
 ---@param battle Battle # Battle whose log is being appended.
 ---@param message MetaString # Formatted log line (use `MetaString`).

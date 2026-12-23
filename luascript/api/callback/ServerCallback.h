@@ -48,6 +48,7 @@ public:
 	static void removeUnit(ServerCallback & object, const IBattleInfoCallback & battle, const battle::Unit & unit);
 	static void removeObstacle(ServerCallback & object, const IBattleInfoCallback & battle, std::shared_ptr<const CObstacleInstance> obstacle);
 	static void moveUnit(ServerCallback & object, const IBattleInfoCallback & battle, const battle::Unit & unit, BattleHex destination, bool isTeleport);
+	static void triggerObstaclesUnder(ServerCallback & object, const IBattleInfoCallback & battle, const battle::Unit & unit);
 	static void appendLog(ServerCallback & object, const IBattleInfoCallback & battle, const LuaMetaString & config);
 	static bool describeChanges(ServerCallback & object);
 	static void removeUnitBonuses(ServerCallback & object, const IBattleInfoCallback & battle, const battle::Unit & unit, const BonusList & bonusList);
