@@ -92,14 +92,15 @@ function Script:applicableTarget(mechanics, problem, target)
 
 	if #target == 0 then return noRoomToPlace(mechanics, problem) end
 
-	local battle = mechanics:getBattle()
-	local opts   = sideOptions(self, mechanics:getCasterSide())
-	local shapes = shapesFor(opts)
+	local battle      = mechanics:getBattle()
+	local opts        = sideOptions(self, mechanics:getCasterSide())
+	local shapes      = shapesFor(opts)
+	local mustBeClear = mechanics:requiresClearTiles()
 
 	for _, dest in ipairs(target) do
 		for _, shape in ipairs(shapes) do
 			local hex = applyShape(dest.hex, shape)
-			if not isHexAvailable(battle, hex, true) then
+			if not isHexAvailable(battle, hex, mustBeClear) then
 				return noRoomToPlace(mechanics, problem)
 			end
 		end

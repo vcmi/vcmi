@@ -1874,6 +1874,10 @@ function SpellMechanics:isSmart() end
 ---@return boolean
 function SpellMechanics:isMassive() end
 
+---True if the spell can only target hexes free of units and obstacles.
+---@return boolean
+function SpellMechanics:requiresClearTiles() end
+
 ---True if the first selected target is always considered hit, ignoring magic resistance.
 ---@return boolean
 function SpellMechanics:alwaysHitFirstTarget() end
