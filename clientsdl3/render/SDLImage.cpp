@@ -169,7 +169,7 @@ void SDLImageShared::dropTexture() const
 	texture = nullptr;
 }
 
-SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
+SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette, uint64_t paletteId) const
 {
 	SDL_Renderer * renderer = GpuResources::get().renderer();
 
@@ -179,13 +179,14 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 	// an upscaled image is plain RGBA - the palette never reaches its texture, so keying the
 	// cache on it would rebuild the texture for every instance that shares the image
 	SDL_Palette * effectivePalette = CSDL_Ext::getPalette(surf) ? palette : nullptr;
+	const uint64_t effectivePaletteId = effectivePalette ? paletteId : 0;
 
 	// effectivePalette is mutated in place by its owner (overlay/effect colors, recoloring, ...),
-	// so the pointer alone does not tell a stale build from a current one - its SDL-maintained
+	// so its id alone does not tell a stale build from a current one - its SDL-maintained
 	// version does, since every actual color change goes through SDL_SetPaletteColors()
 	const uint32_t effectivePaletteVersion = effectivePalette ? effectivePalette->version : 0;
 
-	if(texture && textureGeneration == GpuResources::get().generation() && texturePalette == effectivePalette && texturePaletteVersion == effectivePaletteVersion)
+	if(texture && textureGeneration == GpuResources::get().generation() && texturePaletteId == effectivePaletteId && texturePaletteVersion == effectivePaletteVersion)
 		return texture;
 
 	dropTexture();
@@ -201,19 +202,19 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 	if(texture == nullptr)
 		logGlobal->error("Failed to create texture from image '%s' (%dx%d)! %s", sourceName, surf->w, surf->h, SDL_GetError());
 
-	texturePalette = effectivePalette;
+	texturePaletteId = effectivePaletteId;
 	texturePaletteVersion = effectivePaletteVersion;
 	textureGeneration = GpuResources::get().generation();
 
 	return texture;
 }
 
-bool SDLImageShared::scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & scaleTo, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const
+bool SDLImageShared::scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * palette, uint64_t paletteId, const Point & scaleTo, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const
 {
 	if(upscalingInProgress || !surf)
 		return false;
 
-	SDL_Texture * source = getTexture(palette);
+	SDL_Texture * source = getTexture(palette, paletteId);
 	if(!source)
 		return false;
 
@@ -284,11 +285,11 @@ bool SDLImageShared::scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * pa
 	return true;
 }
 
-bool SDLImageShared::drawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const
+bool SDLImageShared::drawTexture(SDL_Renderer * renderer, SDL_Palette * palette, uint64_t paletteId, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const
 {
 	// drawing at native size is the scaled path with a scale of one, and the geometry
 	// there reduces exactly to the unscaled case
-	return scaledDrawTexture(renderer, palette, dimensions(), dest, src, colorMultiplier, alpha, mode, flip);
+	return scaledDrawTexture(renderer, palette, paletteId, dimensions(), dest, src, colorMultiplier, alpha, mode, flip);
 }
 
 void SDLImageShared::draw(SDL_Surface * where, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const

@@ -98,7 +98,9 @@ ScalableImageParameters::ScalableImageParameters(const SDL_Palette * originalPal
 {
 	if (originalPalette)
 	{
+		static std::atomic<uint64_t> nextPaletteId = 1;
 		palette = SDL_CreatePalette(256);
+		paletteId = nextPaletteId++;
 		SDL_SetPaletteColors(palette, originalPalette->colors, 0, originalPalette->ncolors);
 		preparePalette(originalPalette, blitMode);
 	}
@@ -417,11 +419,11 @@ bool ScalableImageShared::drawTexture(SDL_Renderer * renderer, const Point & des
 	return forEachLayer(scalingFactor, parameters, mirrorWhileDrawing,
 		[&](const ImageType & image, const ColorRGBA & color, uint8_t alpha, const ImageFlip & flip)
 		{
-			return image->scaledDrawTexture(renderer, parameters.palette, dimensions() * scalingFactor, dest, src, color, alpha, locator.layer, flip);
+			return image->scaledDrawTexture(renderer, parameters.palette, parameters.paletteId, dimensions() * scalingFactor, dest, src, color, alpha, locator.layer, flip);
 		},
 		[&](const ImageType & image, const ColorRGBA & color, uint8_t alpha, const ImageFlip & flip)
 		{
-			return image->drawTexture(renderer, parameters.palette, dest, src, color, alpha, locator.layer, flip);
+			return image->drawTexture(renderer, parameters.palette, parameters.paletteId, dest, src, color, alpha, locator.layer, flip);
 		});
 }
 
