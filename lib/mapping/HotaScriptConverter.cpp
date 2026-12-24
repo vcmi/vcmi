@@ -322,9 +322,10 @@ local function playerStartingFaction(game, player, faction)
 	return game:getPlayerFaction(player) == faction
 end
 
+-- looked up by id that init stored, since a destroyed object can no longer be found by its name
 local function playerDestroyedObject(game, player, objectName)
-	local target = game:getObjectByName(objectName)
-	return target ~= nil and game:playerDestroyedObject(player, target)
+	local variable = "questObjectId." .. objectName
+	return game:hasMapVariable(variable) and game:playerDestroyedObjectById(player, game:getMapVariable(variable))
 end
 
 -- Negative if the current difficulty is easier than the reference, zero if equal, positive if harder.
@@ -1339,6 +1340,14 @@ std::string HotaScriptConverter::loadQuestReferences(CMap * map, const std::map<
 		table += std::string("\t[\"") + hex + "\"] = \"" + name + "\",\n";
 	}
 	table += "}\n\n";
+
+	// ids in map file change whenever it is saved after an object was deleted in editor, so they are taken at game start
+	table += "function Map:init(setup)\n";
+	table += "\tfor _, name in pairs(questObjects) do\n";
+	table += "\t\tlocal id = setup:getObjectId(name)\n";
+	table += "\t\tif id then setup:setMapVariable(\"questObjectId.\" .. name, id) end\n";
+	table += "\tend\n";
+	table += "end\n\n";
 
 	return table;
 }

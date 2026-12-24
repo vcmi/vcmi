@@ -20,6 +20,9 @@
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapObjects/Quest.h"
 #include "../../lib/mapObjects/army/CStackInstance.h"
+#include "../../lib/mapping/CMap.h"
+#include "../../lib/modding/ModScope.h"
+#include "../../lib/networkPacks/PacksForClient.h"
 
 #include <vcmi/scripting/MapEventDispatcher.h>
 #include <vcmi/scripting/Service.h>
@@ -159,6 +162,14 @@ return Map
 constexpr auto PREDICATE_SCRIPT = R"lua(
 local Map = {}
 
+-- ids are taken at game start, while every object can still be found by its name
+function Map:init(setup)
+	for _, object in ipairs(setup:objects()) do
+		local name = object:getInstanceName()
+		setup:setMapVariable("id." .. name, setup:getObjectId(name))
+	end
+end
+
 function Map:checkOwnsTown(game, server, object, hero)
 	local player = hero:getOwner()
 	local town = game:getObjectByName(object:getInstanceName())
@@ -168,7 +179,7 @@ end
 
 function Map:checkDefeatedMonster(game, server, object, hero)
 	local player = hero:getOwner()
-	local killed = game:playerDestroyedObject(player, object)
+	local killed = game:playerDestroyedObjectById(player, game:getMapVariable("id." .. game:getMapVariable("monsterName")))
 	server:giveResource(player, LIBRARY:getResourceByName("gold"), killed and 100 or 5)
 end
 
@@ -446,14 +457,17 @@ TEST_F(MapScriptTest, playerDefeatedMonsterReadsDestroyedObjects)
 
 	const int baseGold = gold();
 
+	gameState()->getMap().getScriptVariables().set(ModScope::scopeMap(), "monsterName", JsonNode(monster->instanceName));
+
 	// Not defeated yet -> false branch grants 5 gold.
-	dispatcher->onObjectVisit(*gameEventCallback, "checkDefeatedMonster", monster, hero);
+	dispatcher->onObjectVisit(*gameEventCallback, "checkDefeatedMonster", hero, hero);
 	EXPECT_EQ(gold(), baseGold + 5) << "an undefeated monster must read as not-defeated";
 
-	// Record the defeat and fire again -> true branch grants 100 gold.
-	gameState()->players.at(PLAYER).destroyedObjects.insert(monster->id);
-	dispatcher->onObjectVisit(*gameEventCallback, "checkDefeatedMonster", monster, hero);
-	EXPECT_EQ(gold(), baseGold + 5 + 100) << "a monster in the player's destroyedObjects must read as defeated";
+	// Defeat removes the monster from the map, together with its name
+	RemoveObject removal(monster->id, PLAYER);
+	gameState()->apply(removal);
+	dispatcher->onObjectVisit(*gameEventCallback, "checkDefeatedMonster", hero, hero);
+	EXPECT_EQ(gold(), baseGold + 5 + 100) << "a monster removed by the player must read as defeated";
 }
 
 TEST_F(MapScriptTest, grantPointsRespectMode)

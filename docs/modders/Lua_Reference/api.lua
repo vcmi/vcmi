@@ -1546,6 +1546,12 @@ function Game:getHeroByType(heroType) end
 ---@return boolean # True when that player destroyed the object.
 function Game:playerDestroyedObject(player, target) end
 
+---Tells whether the given player destroyed the map object with the given id.
+---@param player integer # Player to check.
+---@param target integer # Id of the map object to check, as returned by MapSetup:getObjectId. An id stays valid after the object is removed.
+---@return boolean # True when that player destroyed the object.
+function Game:playerDestroyedObjectById(player, target) end
+
 ---Looks up a map object by its instance name.
 ---@param objectName string # Instance name of the object, as resolved through the questObjects table.
 ---@return MapObject # The map object with that instance name, or nil when the name is empty or unknown.
@@ -1672,6 +1678,16 @@ function MapSetup:attachEventScript(funcName, objectName) end
 ---Returns all objects on the map so the script can find the ones to attach handlers to (match on getInstanceName).
 ---@return MapObject[] # Every object currently placed on the map.
 function MapSetup:objects() end
+
+---Returns id of the map object with given instance name.
+---@param objectName string # Instance name of the object.
+---@return integer? # Id of the object, which unlike its name stays valid after the object is removed, or nil if no object has that name.
+function MapSetup:getObjectId(objectName) end
+
+---Stores a named value that persists in the save file and can be read back later with Game:getMapVariable.
+---@param name string # Name of the variable.
+---@param value any # Value to store.
+function MapSetup:setMapVariable(name, value) end
 
 ---Object for constructing strings with translation support. Supports appending text via `append` field and `replaceStrings` / `replaceNumbers` to fill the %s and %d placeholders. Used in all places that expect translatable string with formattingsuch as battle log and spell-problem messages. In case of multiplayer, string is translated on each client according to their language settings
 ---@class MetaString

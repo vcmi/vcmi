@@ -14,3 +14,18 @@ Binds one of the script's handler functions to a map event object: visiting that
 Returns all objects on the map so the script can find the ones to attach handlers to (match on getInstanceName).
 
 - returns [`MapObject[]`](MapObject.md) — Every object currently placed on the map.
+
+### getObjectId
+
+Returns id of the map object with given instance name.
+
+- param `objectName`: `string` — Instance name of the object.
+
+- returns `integer?` — Id of the object, which unlike its name stays valid after the object is removed, or nil if no object has that name.
+
+### setMapVariable
+
+Stores a named value that persists in the save file and can be read back later with Game:getMapVariable.
+
+- param `name`: `string` — Name of the variable.
+- param `value`: `any` — Value to store.

@@ -17,6 +17,7 @@
 
 class CMap;
 class CGObjectInstance;
+class JsonNode;
 
 namespace scripting::api
 {
@@ -33,6 +34,8 @@ class MapScriptInitProxy : public RawPointerWrapper<MapScriptInit, MapScriptInit
 {
 	static void attachEventScript(MapScriptInit & object, const std::string & funcName, const std::string & objectName);
 	static std::vector<const CGObjectInstance *> objects(const MapScriptInit & object);
+	static std::optional<int> getObjectId(const MapScriptInit & object, const std::string & objectName);
+	static void setMapVariable(MapScriptInit & object, const std::string & name, const JsonNode & value);
 
 public:
 	static constexpr std::string_view luaName = "MapSetup";
