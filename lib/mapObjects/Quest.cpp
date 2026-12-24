@@ -374,6 +374,7 @@ void Quest::serializeJson(JsonSerializeFormat & handler)
 
 	handler.serializeInt("timeLimit", lastDay, -1);
 	handler.serializeString("timeoutText", timeoutTextID);
+	handler.serializeString("scriptHandler", scriptHandler);
 	handler.serializeStruct("limiter", mission);
 	if (handler.saving && reward)
 	{

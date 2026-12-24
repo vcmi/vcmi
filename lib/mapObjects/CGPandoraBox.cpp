@@ -278,6 +278,7 @@ void CGPandoraBox::serializeJsonOptions(JsonSerializeFormat & handler)
 	CRewardableObject::serializeJsonOptions(handler);
 	
 	handler.serializeStruct("guardMessage", message);
+	handler.serializeString("scriptHandler", heroVisitScriptHandler);
 	
 	if(!handler.saving)
 	{

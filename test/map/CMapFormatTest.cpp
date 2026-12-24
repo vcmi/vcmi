@@ -15,6 +15,8 @@
 #include "../../lib/callback/EditorCallback.h"
 #include "../../lib/mapping/CMap.h"
 #include "../../lib/mapping/MapFormatJson.h"
+#include "../../lib/mapObjects/CGPandoraBox.h"
+#include "../../lib/mapObjects/Quest.h"
 
 #include "../../lib/VCMIDirs.h"
 
@@ -166,4 +168,62 @@ TEST(MapFormat, Terrain)
 		c.compare("surface", actualSurface, expectedSurface);
 		c.compare("underground", actualUnderground, expectedUnderground);
 	}
+}
+
+// links of HotA map events, boxes and quests to the map script must survive saving as .vmap
+TEST(MapFormat, ScriptHandlersRoundTrip)
+{
+	static const std::string MAP_DATA_PATH = "test/ObjectPropertyTest/";
+
+	const JsonNode header(JsonPath::builtin(MAP_DATA_PATH + CMapFormatJson::HEADER_FILE_NAME));
+	const JsonNode objects(JsonPath::builtin(MAP_DATA_PATH + CMapFormatJson::OBJECTS_FILE_NAME));
+	const JsonNode surface(JsonPath::builtin(MAP_DATA_PATH + "surface_terrain.json"));
+	const JsonNode underground(JsonPath::builtin(MAP_DATA_PATH + "underground_terrain.json"));
+
+	const auto findObject = []<typename T>(CMap & map, const std::string & prefix) -> T *
+	{
+		for(auto * object : map.getObjects<T>())
+			if(object->instanceName.starts_with(prefix))
+				return object;
+		return nullptr;
+	};
+
+	std::unique_ptr<CMap> original = loadOriginal(header, objects, surface, underground);
+	auto * pandora = findObject.operator()<CGPandoraBox>(*original, "pandoraBox");
+	auto * hut = findObject.operator()<SeerHut>(*original, "seerHut");
+	ASSERT_NE(pandora, nullptr);
+	ASSERT_NE(hut, nullptr);
+	ASSERT_FALSE(hut->allQuests().empty());
+
+	pandora->heroVisitScriptHandler = "heroEvents_1";
+	hut->allQuestsEditor().front()->scriptHandler = "questEvents_2";
+	original->events.emplace_back();
+	original->events.back().scriptHandler = "playerEvents_3";
+	original->events.back().affectedDifficulties = MapDifficultySet(1);
+	original->scriptVariableDefinitions.push_back({"counter", JsonNode(5), true, false});
+
+	CMemoryBuffer buffer;
+	{
+		CMapSaverJson saver(&buffer);
+		saver.saveMap(original);
+	}
+	buffer.seek(0);
+
+	static EditorCallback cb(nullptr);
+	CMapLoaderJson loader(&buffer);
+	auto loaded = loader.loadMap(&cb);
+
+	auto * loadedPandora = findObject.operator()<CGPandoraBox>(*loaded, pandora->instanceName);
+	auto * loadedHut = findObject.operator()<SeerHut>(*loaded, hut->instanceName);
+	ASSERT_NE(loadedPandora, nullptr);
+	ASSERT_NE(loadedHut, nullptr);
+	EXPECT_EQ(loadedPandora->heroVisitScriptHandler, "heroEvents_1");
+	EXPECT_EQ(loadedHut->allQuests().front()->scriptHandler, "questEvents_2");
+	ASSERT_FALSE(loaded->events.empty());
+	EXPECT_EQ(loaded->events.back().scriptHandler, "playerEvents_3");
+	EXPECT_EQ(loaded->events.back().affectedDifficulties, MapDifficultySet(1));
+	ASSERT_EQ(loaded->scriptVariableDefinitions.size(), 1u);
+	EXPECT_EQ(loaded->scriptVariableDefinitions[0].name, "counter");
+	EXPECT_EQ(loaded->scriptVariableDefinitions[0].initialValue.Integer(), 5);
+	EXPECT_TRUE(loaded->scriptVariableDefinitions[0].persistInCampaign);
 }

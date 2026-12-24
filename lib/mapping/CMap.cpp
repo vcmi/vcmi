@@ -158,6 +158,8 @@ void CMapEvent::serializeJson(JsonSerializeFormat & handler)
 	handler.serializeInt("firstOccurrence", firstOccurrence);
 	handler.serializeInt("nextOccurrence", nextOccurrence);
 	resources.serializeJson(handler, "resources");
+	handler.serializeString("scriptHandler", scriptHandler);
+	affectedDifficulties.serializeJson(handler, "affectedDifficulties");
 
 	auto deletedObjects = handler.enterArray("deletedObjectsInstances");
 	deletedObjects.serializeArray(deletedObjectsInstances);
