@@ -113,9 +113,6 @@ private:
 	/// dim interface if some windows opened
 	void dim(Canvas & to);
 
-	/// exits disembark mode
-	void exitDisembarkMode();
-
 	/// performs disembark to specified location
 	void performDisembark(const int3 & destTarget);
 
@@ -242,6 +239,8 @@ public:
 
 	/// called by shortcut handler to enter disembark mode
 	void enterDisembarkMode();
+	/// exits disembark mode
+	void exitDisembarkMode();
 };
 
 extern std::shared_ptr<AdventureMapInterface> adventureInt;

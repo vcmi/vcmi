@@ -59,6 +59,7 @@ class AdventureMapShortcuts
 	void showSpellbook();
 	void adventureOptions();
 	void systemOptions();
+	void cancel();
 	void firstHero();
 	void nextHero();
 	void endTurn();
