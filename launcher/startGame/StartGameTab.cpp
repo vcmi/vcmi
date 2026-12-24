@@ -26,6 +26,10 @@
 
 #include "../../lib/filesystem/Filesystem.h"
 #include "../../lib/GameConstants.h"
+#include "../../lib/json/JsonNode.h"
+#include "../../lib/json/JsonValidator.h"
+#include "../../lib/mapping/ScenarioListEntry.h"
+#include "../../lib/texts/Languages.h"
 #include "../../lib/VCMIDirs.h"
 #include "../../vcmiqt/MessageBox.h"
 #include "../../vcmiqt/convpathqstring.h"
@@ -68,7 +72,12 @@ StartGameTab::StartGameTab(QWidget * parent)
 
 	refreshState();
 
-	ui->buttonGameResume->setVisible(false); // TODO: implement
+	// on mobile launcher stays alive while the game runs, so its last save may change
+	connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state)
+	{
+		if(state == Qt::ApplicationActive)
+			refreshResume();
+	});
 
 #ifndef ENABLE_EDITOR
 	ui->buttonGameEditor->hide();
@@ -128,6 +137,7 @@ void StartGameTab::refreshState()
 		refreshMods();
 
 	refreshPresets();
+	refreshResume();
 
 	if (settings["launcher"]["trackClipboardState"].Bool())
 		clipboardDataChanged();
@@ -323,6 +333,52 @@ void StartGameTab::on_buttonGameStart_clicked()
 {
 	Helper::getMainWindow()->hide();
 	startGame({});
+}
+
+void StartGameTab::refreshResume()
+{
+	// written by server to user config, which is not mounted to the main filesystem
+	const auto * userConfigs = CResourceHandler::get("config");
+	const JsonPath serverSettings = JsonPath::builtin("config/serverSettings.json");
+	resumeSave = userConfigs->existsResource(serverSettings) ? JsonNode(serverSettings, *userConfigs)["lastSaves"]["newest"].String() : "";
+
+	std::optional<ScenarioListEntry> entry;
+	if(!resumeSave.empty())
+	{
+		try
+		{
+			JsonValidator validator;
+			entry = ScenarioListEntry::fromSave(ResourcePath(resumeSave, EResType::SAVEGAME), validator);
+		}
+		catch(const std::exception & e)
+		{
+			logGlobal->warn("Can not resume from %s: %s", resumeSave, e.what());
+		}
+	}
+
+	// saves before 1.8 have no save time, other human players can not be seated by launcher
+	const bool canResume = entry && !entry->metadata["saveTime"].isNull() && entry->getHumanPlayersInSave() == 1;
+	ui->buttonGameResume->setVisible(canResume);
+	if(!canResume)
+		return;
+
+	// game library is not loaded in launcher, so use texts of the map directly
+	const auto & translations = entry->metadata["map"]["name"]["translations"].Struct();
+	const auto preferred = translations.find(Languages::getPreferredLanguage());
+	QString mapName;
+	if(preferred != translations.end())
+		mapName = QString::fromStdString(preferred->second.String());
+	else if(!translations.empty())
+		mapName = QString::fromStdString(translations.begin()->second.String());
+
+	const auto day = entry->metadata["game"]["day"].Integer();
+	ui->buttonGameResume->setToolTip(mapName.isEmpty() ? tr("Day %1").arg(day) : tr("%1, day %2").arg(mapName).arg(day));
+}
+
+void StartGameTab::on_buttonGameResume_clicked()
+{
+	Helper::getMainWindow()->hide();
+	startGame({"--resume", QString::fromStdString(resumeSave)});
 }
 
 void StartGameTab::on_buttonUpdateCheck_clicked()

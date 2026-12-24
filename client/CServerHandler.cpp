@@ -163,14 +163,19 @@ void CServerHandler::reloadLibrary(const LobbyReloadMods & pack)
 		if(serverRunner)
 			serverRunner->onLibraryReloaded(success);
 
+		// game started without lobby continues to the loading screen
+		const bool showLobby = !(success && scenarioToStart);
+
 		// reload has closed all windows
-		showMainMenu();
+		if(showLobby)
+			showMainMenu();
 
 		if(success || (serverRunner && serverRunner->sharesLibrary()))
 		{
 			// new lobby screen loads its list on the first state, as for a client that has just connected
 			hostClientId = GameConnectionID::INVALID;
-			openLobbyScreen();
+			if(showLobby)
+				openLobbyScreen();
 		}
 		else
 			sendClientDisconnecting(); // server has its new library, so the lobby can not continue with the previous one

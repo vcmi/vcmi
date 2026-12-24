@@ -132,7 +132,9 @@ void startGame(const QStringList & args)
 	}
 	qApp->quit();
 #elif defined(VCMI_ANDROID)
-	QtAndroid::androidActivity().callMethod<void>("onLaunchGameBtnPressed");
+	// file names can not contain new lines, so they separate the arguments
+	auto jargs = QAndroidJniObject::fromString(args.join('\n'));
+	QtAndroid::androidActivity().callMethod<void>("onLaunchGameBtnPressed", "(Ljava/lang/String;)V", jargs.object<jstring>());
 #else
 	startExecutable(pathToQString(VCMIDirs::get().clientPath()), args);
 #endif
