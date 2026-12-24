@@ -138,6 +138,9 @@ namespace Selector
 	CSelector DLL_LINKAGE valueType(BonusValueType valType);
 	CSelector DLL_LINKAGE typeSubtypeValueType(BonusType Type, BonusSubtypeID Subtype, BonusValueType valType);
 
+	/// Selects bonuses that are removed together with the given one, e.g. by dispel
+	CSelector DLL_LINKAGE removedWith(const Bonus & removed);
+
 	/**
 	 * Selects all bonuses
 	 * Usage example: Selector::all.And(<functor>).And(<functor>)...)
