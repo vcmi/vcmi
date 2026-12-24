@@ -343,6 +343,6 @@ public:
 	}
 };
 
-/// wrapper functions to register string into the map and stores its translation
+/// wrapper functions to register string into the map and stores its translation. Return text identifier, or empty string for empty text
 std::string DLL_LINKAGE mapRegisterLocalizedString(const std::string & modContext, CMapHeader & mapHeader, const TextIdentifier & UID, const std::string & localized);
 std::string DLL_LINKAGE mapRegisterLocalizedString(const std::string & modContext, CMapHeader & mapHeader, const TextIdentifier & UID, const std::string & localized, const std::string & language);

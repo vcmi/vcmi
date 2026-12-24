@@ -223,6 +223,9 @@ public:
 	 */
 	void readTranslations();
 
+	/// Clears texts that refer only to an empty translation, which older editor saved for cleared texts
+	void dropEmptyTexts(JsonNode & node) const;
+
 	static void readTerrainTile(const std::string & src, TerrainTile & tile);
 
 	void readTerrainLevel(const JsonNode & src, const int index);
