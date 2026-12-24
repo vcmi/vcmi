@@ -274,6 +274,10 @@ public:
 	void handleActivityResult(int req, int res, const QJNI_OBJECT_CLASS & data) override
 	{
 		auto cb = std::exchange(onDone, {}); // guarantee single-use
+		// a quick double tap starts two pickers, and the first result already consumed the callback
+		if(!cb)
+			return;
+
 		if(req != kFolderPickerReqCode || res != -1 /*RESULT_OK*/ || !data.isValid())
 		{
 			QMetaObject::invokeMethod(qApp, [cb]{ cb({}); }, Qt::QueuedConnection);
