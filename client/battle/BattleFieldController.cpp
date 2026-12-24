@@ -632,13 +632,20 @@ bool BattleFieldController::usesGpuLayer() const
 	return ENGINE->screenHandler().isGpuRenderingEnabled();
 }
 
+bool BattleFieldController::isBackgroundCanvasStale() const
+{
+	return !backgroundWithHexes
+		|| backgroundOnGpu != usesGpuLayer()
+		|| backgroundGeneration != ENGINE->screenHandler().offscreenCanvasGeneration();
+}
+
 void BattleFieldController::ensureBackgroundCanvas()
 {
-	const bool useGpu = usesGpuLayer();
-	if(backgroundWithHexes && backgroundOnGpu == useGpu)
+	if(!isBackgroundCanvasStale())
 		return;
 
-	backgroundOnGpu = useGpu;
+	backgroundOnGpu = usesGpuLayer();
+	backgroundGeneration = ENGINE->screenHandler().offscreenCanvasGeneration();
 	const Point size(background->width(), background->height());
 
 	// createOffscreenCanvas already picks a render target or a plain surface depending on the backend
@@ -647,8 +654,8 @@ void BattleFieldController::ensureBackgroundCanvas()
 
 void BattleFieldController::showBackgroundImageWithHexes(Canvas & canvas)
 {
-	// a colour scheme change flips usesGpuLayer() without touching backgroundNeedsRebuild
-	if(backgroundNeedsRebuild || backgroundOnGpu != usesGpuLayer())
+	// a colour scheme change or graphics device reset does not set backgroundNeedsRebuild
+	if(backgroundNeedsRebuild || isBackgroundCanvasStale())
 		rebuildBackgroundWithHexes();
 
 	canvas.draw(*backgroundWithHexes, Point(0, 0));

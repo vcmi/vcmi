@@ -55,6 +55,7 @@ void CursorSoftware::createTexture(const Point & dimensions)
 
 	SDL_SetSurfaceBlendMode(cursorSurface, SDL_BLENDMODE_NONE);
 	SDL_SetTextureBlendMode(cursorTexture, SDL_BLENDMODE_BLEND);
+	cursorTextureGeneration = GpuResources::get().generation();
 }
 
 void CursorSoftware::updateTexture()
@@ -64,7 +65,8 @@ void CursorSoftware::updateTexture()
 
 	Point currentSize = Point(cursorSurface->w, cursorSurface->h);
 
-	if (currentSize != cursorImage->dimensions() * ENGINE->screenHandler().getScalingFactor())
+	// graphics device reset discards texture contents, including streaming ones
+	if (currentSize != cursorImage->dimensions() * ENGINE->screenHandler().getScalingFactor() || cursorTextureGeneration != GpuResources::get().generation())
 		createTexture(cursorImage->dimensions() * ENGINE->screenHandler().getScalingFactor());
 
 	CSDL_Ext::fillSurface(cursorSurface, CSDL_Ext::toSDL(Colors::TRANSPARENCY));

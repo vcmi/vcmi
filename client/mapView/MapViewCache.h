@@ -69,6 +69,9 @@ class MapViewCache
 	/// Size the cache canvas was created for - at native tile size it follows the zoom level
 	Point cachedCanvasDimensions;
 
+	/// Value of IScreenHandler::offscreenCanvasGeneration() the canvases were created under
+	uint32_t canvasGeneration = 0;
+
 	/// Set by update(), cleared by render(). Lets a caller that already filled the cache
 	/// this frame skip doing it again, which would re-checksum every visible tile.
 	bool updatedThisFrame = false;

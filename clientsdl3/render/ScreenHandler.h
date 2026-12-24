@@ -69,6 +69,9 @@ class ScreenHandler final : public IScreenHandler
 	/// asynchronously, so it can differ from the window we are actually drawing into.
 	Point buffersRenderResolution;
 
+	/// Raised whenever the graphics device discards contents of render targets
+	uint32_t canvasGeneration = 0;
+
 	EUpscalingFilter upscalingFilter = EUpscalingFilter::AUTO;
 	ColorScheme colorScheme = ColorScheme::NONE;
 
@@ -135,6 +138,7 @@ public:
 
 	/// Updates and potentially recreates target screen to match selected fullscreen status
 	bool onScreenResize(bool keepWindowResolution) final;
+	void onRenderDeviceReset(bool texturesLost) final;
 
 	/// Fills screen with black color, erasing any existing content
 	void clearScreen() final;
@@ -162,6 +166,7 @@ public:
 	void releaseLayer(GpuRenderLayer layer) final;
 	void clearReleasedLayers() final;
 	Canvas createOffscreenCanvas(const Point & size) const final;
+	uint32_t offscreenCanvasGeneration() const final { return canvasGeneration; }
 	int maxOffscreenCanvasSize() const final;
 	void flushRenderCommands() final;
 	void presentFromCanvas(GpuRenderLayer layer, const Canvas & source, const std::vector<PresentedRegion> & regions) final;

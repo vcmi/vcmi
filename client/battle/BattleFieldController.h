@@ -75,7 +75,13 @@ class BattleFieldController : public CIntObject
 	/// on each rebuild since a colour-scheme change can flip GPU rendering mid-battle
 	bool backgroundOnGpu = false;
 
-	/// Allocates backgroundWithHexes on first use, or recreates it if the GPU/software mode changed.
+	/// Value of IScreenHandler::offscreenCanvasGeneration() backgroundWithHexes was created under
+	uint32_t backgroundGeneration = 0;
+
+	/// True if backgroundWithHexes does not exist, was built for another GPU/software mode, or lost its contents
+	bool isBackgroundCanvasStale() const;
+
+	/// Allocates backgroundWithHexes on first use, or recreates it if it is stale.
 	/// Deferred out of the constructor, which runs on the network thread where creating a render
 	/// target would steal the GL context
 	void ensureBackgroundCanvas();
