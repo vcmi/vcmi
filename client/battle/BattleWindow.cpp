@@ -790,7 +790,7 @@ void BattleWindow::setPossibleActions(const BattleActionEntries & actions)
 
 void BattleWindow::bAutofightf()
 {
-	if (owner.actionsController->heroSpellcastingModeActive())
+	if (owner.isSpectator() || owner.actionsController->heroSpellcastingModeActive())
 		return;
 
 	if(settings["battle"]["endWithAutocombat"].Bool() && onlyOnePlayerHuman)
@@ -929,6 +929,8 @@ void BattleWindow::blockUI(bool on)
 
 	bool canWait = owner.stacksController->getActiveStack() ? !owner.stacksController->getActiveStack()->waitedThisRound() : false;
 	bool tacticsMode = owner.isInTacticsMode();
+	const bool blockAutocombat = owner.isSpectator() || owner.actionsController->heroSpellcastingModeActive();
+	const bool finishImmediately = settings["battle"]["endWithAutocombat"].Bool() && onlyOnePlayerHuman;
 
 	setShortcutBlocked(EShortcut::GLOBAL_OPTIONS, on);
 	setShortcutBlocked(EShortcut::BATTLE_OPEN_ACTIVE_UNIT, on);
@@ -938,8 +940,8 @@ void BattleWindow::blockUI(bool on)
 	setShortcutBlocked(EShortcut::BATTLE_CAST_SPELL, on || tacticsMode || !canCastSpells);
 	setShortcutBlocked(EShortcut::BATTLE_WAIT, on || tacticsMode || !canWait);
 	setShortcutBlocked(EShortcut::BATTLE_DEFEND, on || tacticsMode);
-	setShortcutBlocked(EShortcut::BATTLE_AUTOCOMBAT, (settings["battle"]["endWithAutocombat"].Bool() && onlyOnePlayerHuman) ? on || tacticsMode || owner.actionsController->heroSpellcastingModeActive() : owner.actionsController->heroSpellcastingModeActive());
-	setShortcutBlocked(EShortcut::BATTLE_END_WITH_AUTOCOMBAT, on || !onlyOnePlayerHuman || owner.actionsController->heroSpellcastingModeActive());
+	setShortcutBlocked(EShortcut::BATTLE_AUTOCOMBAT, blockAutocombat || (finishImmediately && (on || tacticsMode)));
+	setShortcutBlocked(EShortcut::BATTLE_END_WITH_AUTOCOMBAT, blockAutocombat || on || !onlyOnePlayerHuman);
 	setShortcutBlocked(EShortcut::BATTLE_TACTICS_END, on || !tacticsMode);
 	setShortcutBlocked(EShortcut::BATTLE_TACTICS_NEXT, on || !tacticsMode);
 	setShortcutBlocked(EShortcut::BATTLE_CONSOLE_DOWN, on && !tacticsMode);
@@ -976,7 +978,7 @@ std::optional<uint32_t> BattleWindow::getQueueHoveredUnitId()
 
 void BattleWindow::endWithAutocombat() 
 {
-	if(!owner.makingTurn())
+	if(owner.isSpectator() || !owner.makingTurn())
 		return;
 
 	GAME->interface()->showYesNoDialog(
