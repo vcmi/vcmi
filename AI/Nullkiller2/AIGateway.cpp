@@ -886,10 +886,20 @@ bool AIGateway::makePossibleUpgrades(const CArmedInstance * obj)
 
 					if(newValue > oldValue && nullkiller->getFreeResources().canAfford(upgradeInfo.getUpgradeCostsFor(upgID) * s->getCount()))
 					{
+						const CreatureID oldID = s->getId();
 						cc->upgradeCreature(obj, SlotID(i), upgID);
+
+						// rejected request leaves the stack as it was, so asking again would never end
+						s = obj->getStackPtr(SlotID(i));
+						if(!s || s->getId() == oldID)
+						{
+							logAi->error("Failed to upgrade %s in slot %d of %s", oldID.toCreature()->getNamePluralTranslated(), i, obj->getObjectNameTextID());
+							break;
+						}
+
 						upgraded = true;
-						logAi->debug("Upgraded %d %s to %s", s->getCount(), upgradeInfo.oldID.toCreature()->getNamePluralTranslated(),
-							upgradeInfo.getUpgrade().toCreature()->getNamePluralTranslated());
+						logAi->debug("Upgraded %d %s to %s", s->getCount(), oldID.toCreature()->getNamePluralTranslated(),
+							s->getCreature()->getNamePluralTranslated());
 					}
 					else
 						break;
