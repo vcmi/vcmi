@@ -927,19 +927,9 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 	}
 
 	QDir targetRoot = pathToQString(VCMIDirs::get().userDataPath());
+	const bool replacesDemo = demoDataActive;
 	if(demoDataActive)
-	{
-		for(const QString folder : {"Data", "Maps", "Mp3", "Video"})
-		{
-			QDir demoDir(targetRoot.filePath(folder));
-			if(demoDir.exists() && !demoDir.removeRecursively())
-			{
-				MessageBoxCustom::critical(this, tr("Failed to replace demo data"), tr("VCMI could not remove the existing demo data. Check that the data directory is writable and try again."));
-				return false;
-			}
-		}
 		heroesDataMissing();
-	}
 
 	// 3) Plan destination, create target dirs on demand
 	QSet<QString> created;
@@ -997,6 +987,29 @@ bool FirstLaunchView::performCopyFlow(const QString& path, ProgressOverlay* over
 	// 5) Optional cleanup
 	if(removeSource)
 		QDir(path).removeRecursively();
+
+	// some demo files have no counterpart in the full game, and others may differ from it only in case,
+	// which a case-sensitive file system keeps as a separate file
+	if(replacesDemo)
+	{
+		const auto isCopied = [&plan](const QFileInfo & file)
+		{
+			// QFileInfo comparison follows case sensitivity of the platform
+			return std::any_of(plan.begin(), plan.end(), [&file](const CopyItem & item){ return QFileInfo(item.destination) == file; });
+		};
+
+		for(const QString & demoFile : DemoInstaller::installedFiles())
+		{
+			const QFileInfo demoInfo(targetRoot.filePath(demoFile));
+			const QDir dir = demoInfo.absoluteDir();
+			for(const QString & name : dir.entryList(QDir::Files))
+			{
+				const QFileInfo file(dir.filePath(name));
+				if(name.compare(demoInfo.fileName(), Qt::CaseInsensitive) == 0 && !isCopied(file))
+					QFile::remove(file.filePath());
+			}
+		}
+	}
 
 	if(!CModListView::isMergedDemoDataPresent() && !CModListView::isDemoDataPresent())
 	{
