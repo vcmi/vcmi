@@ -29,6 +29,7 @@
 #include "../mapObjects/ObjectTemplate.h"
 #include "../mapObjects/CGHeroInstance.h"
 #include "../mapObjects/CGTownInstance.h"
+#include "CCastleEvent.h"
 #include "../mapObjects/MiscObjects.h"
 #include "../modding/ModScope.h"
 #include "../modding/ModUtility.h"
@@ -891,9 +892,33 @@ void CMapLoaderJson::readMap()
 	map->initTerrain();
 	readTerrain();
 	readObjects();
+	resolveEventTargets();
 	readScript();
 
 	map->calculateGuardingGreaturePositions();
+}
+
+void CMapLoaderJson::resolveEventTargets()
+{
+	const auto resolve = [this](CMapEvent & event)
+	{
+		for(const auto & name : event.deletedObjectsNames)
+		{
+			auto it = map->instanceNames.find(name);
+			if(it == map->instanceNames.end())
+				logGlobal->warn("Map '%s': event '%s' removes unknown object '%s'", mapName, event.name, name);
+			else
+				event.deletedObjectsInstances.push_back(it->second->id);
+		}
+		event.deletedObjectsNames.clear();
+	};
+
+	for(auto & event : map->events)
+		resolve(event);
+
+	for(auto * town : map->getObjects<CGTownInstance>())
+		for(auto & event : town->events)
+			resolve(event);
 }
 
 void CMapLoaderJson::readScript()

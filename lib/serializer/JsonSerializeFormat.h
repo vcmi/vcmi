@@ -429,6 +429,12 @@ public:
 		}
 	}
 
+	/// Instance name of the map object with given id, or empty string if there is no such object
+	std::string encodeInstance(si32 id) const
+	{
+		return instanceResolver->encode(id);
+	}
+
 	///any serializable object <-> Json struct
 	template <typename T>
 	void serializeStruct(const std::string & fieldName, T & value)

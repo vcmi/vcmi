@@ -17,6 +17,8 @@
 #include "../../lib/mapping/MapFormatJson.h"
 #include "../../lib/mapObjects/CGPandoraBox.h"
 #include "../../lib/mapObjects/Quest.h"
+#include "../../lib/mapObjects/CGTownInstance.h"
+#include "../../lib/mapping/CCastleEvent.h"
 
 #include "../../lib/VCMIDirs.h"
 
@@ -226,4 +228,60 @@ TEST(MapFormat, ScriptHandlersRoundTrip)
 	EXPECT_EQ(loaded->scriptVariableDefinitions[0].name, "counter");
 	EXPECT_EQ(loaded->scriptVariableDefinitions[0].initialValue.Integer(), 5);
 	EXPECT_TRUE(loaded->scriptVariableDefinitions[0].persistInCampaign);
+}
+
+// ids of objects change on saving once an object was deleted in the editor, so events must refer to their targets by name
+TEST(MapFormat, TimedEventTargetSurvivesDeletionOfEarlierObject)
+{
+	static const std::string MAP_DATA_PATH = "test/ObjectPropertyTest/";
+
+	const JsonNode header(JsonPath::builtin(MAP_DATA_PATH + CMapFormatJson::HEADER_FILE_NAME));
+	const JsonNode objects(JsonPath::builtin(MAP_DATA_PATH + CMapFormatJson::OBJECTS_FILE_NAME));
+	const JsonNode surface(JsonPath::builtin(MAP_DATA_PATH + "surface_terrain.json"));
+	const JsonNode underground(JsonPath::builtin(MAP_DATA_PATH + "underground_terrain.json"));
+
+	std::unique_ptr<CMap> original = loadOriginal(header, objects, surface, underground);
+	ASSERT_GT(original->objects.size(), 3u);
+
+	// editor leaves an empty slot in place of deleted object, to keep ids for undo
+	original->eraseObject(ObjectInstanceID(0));
+	const auto * target = original->objects.at(2).get();
+	ASSERT_NE(target, nullptr);
+	const std::string targetName = target->instanceName;
+
+	original->events.emplace_back();
+	original->events.back().deletedObjectsInstances.push_back(target->id);
+	auto * town = original->getObjects<CGTownInstance>().front();
+	town->events.emplace_back();
+	town->events.back().deletedObjectsInstances.push_back(target->id);
+	const std::string townName = town->instanceName;
+
+	CMemoryBuffer buffer;
+	{
+		CMapSaverJson saver(&buffer);
+		saver.saveMap(original);
+	}
+	buffer.seek(0);
+
+	static EditorCallback cb(nullptr);
+	CMapLoaderJson loader(&buffer);
+	auto loaded = loader.loadMap(&cb);
+
+	const auto nameOf = [&loaded](const std::vector<ObjectInstanceID> & ids) -> std::string
+	{
+		if(ids.size() != 1 || !loaded->getObject(ids.front()))
+			return {};
+		return loaded->getObject(ids.front())->instanceName;
+	};
+
+	ASSERT_FALSE(loaded->events.empty());
+	EXPECT_EQ(nameOf(loaded->events.back().deletedObjectsInstances), targetName);
+
+	const CGTownInstance * loadedTown = nullptr;
+	for(const auto * candidate : loaded->getObjects<CGTownInstance>())
+		if(candidate->instanceName == townName)
+			loadedTown = candidate;
+	ASSERT_NE(loadedTown, nullptr);
+	ASSERT_FALSE(loadedTown->events.empty());
+	EXPECT_EQ(nameOf(loadedTown->events.back().deletedObjectsInstances), targetName);
 }

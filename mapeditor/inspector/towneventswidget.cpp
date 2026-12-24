@@ -82,6 +82,7 @@ QVariant toVariant(const CCastleEvent& event)
 	result["resources"] = toVariant(event.resources);
 	result["buildings"] = toVariant(event.buildings);
 	result["creatures"] = toVariant(event.creatures);
+	result["deletedObjectsInstances"] = toVariant(event.deletedObjectsInstances);
 	result["affectedDifficulties"] = toVariant(event.affectedDifficulties);
 	result["scriptHandler"] = QString::fromStdString(event.scriptHandler);
 
@@ -103,6 +104,7 @@ CCastleEvent eventFromVariant(CMapHeader& map, const CGTownInstance& town, const
 	result.resources = resourcesFromVariant(v.value("resources"));
 	result.buildings = buildingsFromVariant(v.value("buildings"));
 	result.creatures = creaturesFromVariant(v.value("creatures"));
+	result.deletedObjectsInstances = deletedObjectsIdsFromVariant(v.value("deletedObjectsInstances"));
 	result.affectedDifficulties = difficultiesFromVariant(v.value("affectedDifficulties"));
 	result.scriptHandler = v.value("scriptHandler").toString().toStdString();
 	return result;

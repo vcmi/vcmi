@@ -239,6 +239,8 @@ public:
 
 	/// Loads the map's `script.lua` archive entry, if present, into map->scriptSource.
 	void readScript();
+	/// Resolves objects removed by map and town events, which are stored by instance name
+	void resolveEventTargets();
 
 	bool isExistArchive(const std::string & archiveFilename);
 	JsonNode getFromArchive(const std::string & archiveFilename);

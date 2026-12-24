@@ -161,8 +161,28 @@ void CMapEvent::serializeJson(JsonSerializeFormat & handler)
 	handler.serializeString("scriptHandler", scriptHandler);
 	affectedDifficulties.serializeJson(handler, "affectedDifficulties");
 
-	auto deletedObjects = handler.enterArray("deletedObjectsInstances");
-	deletedObjects.serializeArray(deletedObjectsInstances);
+	// stored by instance name, since ids of objects change when objects deleted in the editor are dropped on saving
+	std::vector<std::string> names;
+	if(handler.saving)
+	{
+		for(const auto & id : deletedObjectsInstances)
+			if(auto name = handler.encodeInstance(id.getNum()); !name.empty())
+				names.push_back(name);
+	}
+	else
+	{
+		// maps saved by 1.8.0 and older store ids
+		auto deletedObjects = handler.enterArray("deletedObjectsInstances");
+		deletedObjects.serializeArray(deletedObjectsInstances);
+	}
+
+	auto deletedObjects = handler.enterArray("deletedObjects");
+	deletedObjects.syncSize(names);
+	for(size_t i = 0; i < names.size(); ++i)
+		deletedObjects.serializeString(i, names[i]);
+
+	if(!handler.saving)
+		deletedObjectsNames = names;
 }
 
 void CCastleEvent::serializeJson(JsonSerializeFormat & handler)
