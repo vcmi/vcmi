@@ -374,16 +374,22 @@ void CLogConsoleTarget::write(const LogRecord & record)
 		return;
 	}
 
-	os_log_t currentLog;
-	static std::unordered_map<std::string, decltype(currentLog)> logs;
-	const auto& domainName = record.domain.getName();
-	auto logIt = logs.find(domainName);
-	if (logIt != logs.end())
-		currentLog = logIt->second;
-	else
+	struct LogHandles
 	{
-		currentLog = os_log_create(iOS_utils::bundleIdentifier(), domainName.c_str());
-		logs.insert({domainName, currentLog});
+		std::mutex mx; // targets are only protected by mutex of a logger, which is different for every domain
+		std::unordered_map<std::string, os_log_t> handles;
+	};
+	// Intentionally leaked, since other threads may still write to log during static destruction phase
+	static auto & logs = *new LogHandles;
+
+	os_log_t currentLog;
+	{
+		std::lock_guard _(logs.mx);
+		const auto & domainName = record.domain.getName();
+		auto logIt = logs.handles.find(domainName);
+		if(logIt == logs.handles.end())
+			logIt = logs.handles.emplace(domainName, os_log_create(iOS_utils::bundleIdentifier(), domainName.c_str())).first;
+		currentLog = logIt->second;
 	}
 	os_log_with_type(currentLog, type, "%{public}s", message.c_str());
 #else
