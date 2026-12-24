@@ -334,13 +334,13 @@ local function compareDifficulty(game, reference)
 end
 
 -- HotA scripted quest (a seer hut / quest guard whose condition and reward are script-driven
--- instead of the engine's built-in mission types). Evaluated fresh on every visit: shows the
--- completion message and runs the reward once the condition holds, otherwise the proposal (first
--- time) or progression (repeat visits) message, tracked per player via markQuestProposed.
+-- instead of the engine's built-in mission types). Evaluated fresh on every visit: once the condition
+-- holds, asks with the completion message whether to complete the quest, as built-in quests do, and
+-- runs the reward if accepted; otherwise shows the proposal (first time) or progression (repeat
+-- visits) message, tracked per player via markQuestProposed.
 local function registerQuest(game, server, player, object, opts)
 	if opts.condition() then
-		server:showMessage(player, opts.completion, {})
-		opts.reward()
+		server:showQuestion{ text = opts.completion, onYes = opts.reward }
 	elseif game:wasQuestProposed(object, player) then
 		server:showMessage(player, opts.progression, {})
 	else
