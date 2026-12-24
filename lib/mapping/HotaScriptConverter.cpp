@@ -820,7 +820,7 @@ std::string HotaScriptConverter::loadActions(int indent)
 				std::string onYes = loadActions(indent + 2);
 				std::string onNo = loadActions(indent + 2);
 				std::string onCancel;
-				bool hasCancel = mode == HotaQuestionMode::CAN_EXIT;
+				const bool hasCancel = mode == HotaQuestionMode::CAN_EXIT;
 				if(hasCancel)
 					onCancel = loadActions(indent + 2);
 
@@ -829,7 +829,8 @@ std::string HotaScriptConverter::loadActions(int indent)
 					numberOfImages = reader.readInt32();
 				std::string components = loadImageList(numberOfImages, false);
 
-				if(mode == HotaQuestionMode::NO_EXIT || mode == HotaQuestionMode::CAN_EXIT)
+				const bool selection = mode == HotaQuestionMode::NO_EXIT || hasCancel;
+				if(selection)
 				{
 					reader.readBool(); // show OR between images
 					// TODO: images shown besides the two choices, unclear where HotA displays them
@@ -843,6 +844,8 @@ std::string HotaScriptConverter::loadActions(int indent)
 
 				result += pad + "server:showQuestion{\n";
 				result += inner + "text = " + text + ",\n";
+				if(selection)
+					result += inner + "selection = true,\n";
 				result += inner + "components = " + components + ",\n";
 				result += inner + "onYes = function()\n" + onYes + inner + "end,\n";
 				result += inner + "onNo = function()\n" + onNo + inner + "end,\n";

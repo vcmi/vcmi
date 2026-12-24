@@ -9,17 +9,22 @@
  */
 #include "StdInc.h"
 
+#include "../mock/TinyH3MWriter.h"
 #include "../mock/TinyMapGameTest.h"
 #include "../mock/mock_IGameEventCallback.h"
 
 #include "../../lib/CPlayerState.h"
 #include "../../lib/GameLibrary.h"
+#include "../../lib/filesystem/CBinaryReader.h"
+#include "../../lib/filesystem/CMemoryStream.h"
 #include "../../lib/mapObjects/CGCreature.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGPandoraBox.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapObjects/Quest.h"
 #include "../../lib/mapObjects/army/CStackInstance.h"
+#include "../../lib/mapping/HotaScriptConverter.h"
+#include "../../lib/mapping/MapReaderH3M.h"
 
 #include <vcmi/scripting/MapEventDispatcher.h>
 #include <vcmi/scripting/Service.h>
@@ -204,6 +209,14 @@ function Map:invalidComponent(game, server, object, hero)
 	server:showMessage(hero:getOwner(), {append = {"invalid"}}, {{type = ENUM.ComponentType.spell, subType = -1}})
 end
 
+function Map:missingChoice(game, server, object, hero)
+	server:showQuestion{
+		text = {append = {"Choose"}},
+		selection = true,
+		components = {{type = ENUM.ComponentType.resource, subType = 6, value = 100}},
+	}
+end
+
 return Map
 )lua";
 
@@ -329,6 +342,113 @@ TEST_F(MapScriptTest, showQuestionPausesUntilAnswered)
 	EXPECT_TRUE(finished) << "the coroutine finishes once the reward is granted";
 	EXPECT_EQ(gold(), baseGold + 100) << "onYes must grant 100 gold";
 	EXPECT_EQ(gems(), baseGems + 1) << "the sibling after showQuestion must run after the answer";
+}
+
+TEST_F(MapScriptTest, hotaQuestionAnswersDependOnDialogType)
+{
+	constexpr int noImages = 0;
+	constexpr int noExit = 1;
+	constexpr int canExit = 2;
+	constexpr int specifyImages = 3;
+	TinyH3M::TinyH3MWriter writer;
+	auto writeBlock = [&]()
+	{
+		writer.writeInt32(1); // block marker
+		writer.writeInt8(0);
+		writer.writeInt32(1); // one action
+	};
+	auto giveGold = [&](int amount)
+	{
+		writeBlock();
+		writer.writeInt32(4); // RESOURCES
+		writer.writeInt8(0); // ADD
+		for(int i = 0; i < GameConstants::RESOURCE_QUANTITY; ++i)
+		{
+			writer.writeBool(false);
+			writer.writeInt32(i == GameResID::GOLD ? amount : 0);
+		}
+		writer.writeBool(false);
+	};
+
+	writer.writeInt32(0); // hero events
+	writer.writeInt32(4); // one player event per question mode
+	for(int mode : {noImages, noExit, canExit, specifyImages})
+	{
+		writer.writeInt32(mode); // event ID
+		writeBlock();
+		writer.writeInt32(12); // SHOW_QUESTION
+		writer.writeInt8(mode);
+		writer.writeBaseString("Choose");
+		giveGold(100);
+		giveGold(50);
+		if(mode == canExit)
+			giveGold(5);
+
+		if(mode == noImages || mode == specifyImages)
+			writer.writeInt32(mode == noImages ? 0 : 2);
+		if(mode != noImages)
+		{
+			for(int amount : {100, 50})
+			{
+				writer.writeInt32(0); // resource image
+				writer.writeInt32(GameResID::GOLD);
+				writer.writeBool(false);
+				writer.writeInt32(amount);
+			}
+		}
+		if(mode == noExit || mode == canExit)
+		{
+			writer.writeBool(true); // show OR
+			writer.writeInt32(0); // extra images
+		}
+		writer.writeBaseString("Question");
+	}
+	writer.writeInt32(0); // town events
+	writer.writeInt32(0); // quest events
+	writer.skipZero(5 * sizeof(int32_t)); // next IDs
+	writer.writeInt32(0); // variables
+	writer.skipZero(5 * sizeof(int32_t)); // empty bindings
+
+	CMemoryStream stream(writer.buffer().data(), writer.buffer().size());
+	MapReaderH3M reader(&stream, "Questions");
+	reader.setFormatLevel(MapFormatFeaturesH3M::find(EMapFormat::HOTA, 9));
+	HotaScriptConverter converter(reader, "Questions", [&](const TextIdentifier &) { return reader.readBaseString(); });
+	converter.readScript();
+	CMap map(gameState().get());
+	converter.convert(&map, {});
+	startWithMap(baseMap(EMapFormat::SOD, map.scriptSource));
+
+	auto * dispatcher = gameState()->getMapEventDispatcher();
+	ASSERT_NE(dispatcher, nullptr);
+	auto answer = [&](int mode, int reply, int expectedGold)
+	{
+		SCOPED_TRACE("mode " + std::to_string(mode) + ", reply " + std::to_string(reply));
+		const int before = gold();
+		auto handle = dispatcher->onPlayerTurnStart(*gameEventCallback, HotaScriptConverter::eventHandlerName("playerEvents", mode), PLAYER);
+		ASSERT_TRUE(handle.has_value());
+		ASSERT_EQ(gameEventCallback->blockingDialogs.size(), 1u);
+		const auto & dialog = gameEventCallback->blockingDialogs.front();
+		EXPECT_EQ(dialog.selection(), mode == noExit || mode == canExit);
+		EXPECT_EQ(dialog.cancel(), mode != noExit);
+		ASSERT_EQ(dialog.components.size(), mode == noImages ? 0u : 2u);
+		if(mode != noImages)
+		{
+			EXPECT_EQ(dialog.components[0].value, 100);
+			EXPECT_EQ(dialog.components[1].value, 50);
+		}
+		gameEventCallback->blockingDialogs.clear();
+		EXPECT_TRUE(dispatcher->resumeCoroutine(*gameEventCallback, *handle, reply));
+		EXPECT_EQ(gold() - before, expectedGold);
+	};
+	answer(noImages, 0, 50);
+	answer(noImages, 1, 100);
+	answer(specifyImages, 0, 50);
+	answer(specifyImages, 1, 100);
+	answer(noExit, 1, 100);
+	answer(noExit, 2, 50);
+	answer(canExit, 1, 100);
+	answer(canExit, 2, 50);
+	answer(canExit, 0, 5);
 }
 
 TEST_F(MapScriptTest, startBattleReplacesGarrisonAndPauses)
@@ -524,6 +644,9 @@ TEST_F(MapScriptTest, showMessageBuildsComponentsAndRejectsInvalidOnes)
 
 	dispatcher->onObjectVisit(*gameEventCallback, "invalidComponent", hero, hero);
 	EXPECT_EQ(gameEventCallback->infoWindows.size(), 1u) << "a component no client can show must not be sent";
+
+	EXPECT_FALSE(dispatcher->onObjectVisit(*gameEventCallback, "missingChoice", hero, hero).has_value());
+	EXPECT_TRUE(gameEventCallback->blockingDialogs.empty());
 }
 
 TEST_F(MapScriptTest, scriptedQuestHintCarriesComponentsToTheQuestLog)
