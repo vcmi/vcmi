@@ -33,5 +33,10 @@
 	{
 		"disabled" : true,
 		"graphics" : null
+	},
+	// upgrades below are disabled - neutral stacks or Hill Fort would bring them into battle without animation
+	"core:orc" :
+	{
+		"upgrades" : []
 	}
 }

@@ -8,7 +8,6 @@
  *
  */
 #pragma once
-#include <QWidget>
 
 #include "../StdInc.h"
 #include "../../lib/constants/EntityIdentifiers.h"
@@ -22,16 +21,17 @@ class FactionSelector : public QDialog
 	Q_OBJECT
 
 public:
-	explicit FactionSelector(std::set<FactionID> & factions);
+	explicit FactionSelector(QWidget * parent, std::set<FactionID> & factions);
+	~FactionSelector() override;
 
-	static void showFactionSelector(std::set<FactionID> & factions);
+	static void showFactionSelector(QWidget * parent, std::set<FactionID> & factions);
 
 private slots:
 	void on_buttonBoxResult_accepted();
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::FactionSelector *ui;
+	std::unique_ptr<Ui::FactionSelector> ui;
 
 	std::set<FactionID> & factionsSelected;
 };

@@ -200,13 +200,13 @@ void CPlayerInterface::closeAllDialogs()
 	{
 		auto adventureWindow = ENGINE->windows().topWindow<AdventureMapInterface>();
 		auto settingsWindow = ENGINE->windows().topWindow<SettingsMainWindow>();
-		auto infoWindow = ENGINE->windows().topWindow<CInfoWindow>();
 		auto topWindow = ENGINE->windows().topWindow<WindowBase>();
 
 		if(adventureWindow != nullptr)
 			break;
 
-		if(infoWindow && infoWindow->ID != QuestionID::NONE)
+		// e.g. a level-up from a defensive battle, unanswered when the turn starts
+		if(topWindow && topWindow->awaitsAnswer())
 			break;
 
 		if (settingsWindow)
@@ -1657,6 +1657,11 @@ void CPlayerInterface::gameOver(PlayerColor player, const EVictoryLossCheckResul
 
 	if (player == playerID)
 	{
+		// e.g. an ally's victory ends the game while our level-up is open, and the server will never resolve it
+		vstd::erase_if(dialogs, [](const PendingDialog & dialog){ return dialog.isLevelUpDialog(); });
+		levelUpChainPendingContinuation = false;
+		closeActiveLevelUpDialog();
+
 		if (victoryLossCheckResult.loss())
 			showInfoDialog(LIBRARY->generaltexth->allTexts[95]);
 
@@ -1881,6 +1886,10 @@ void CPlayerInterface::showShipyardDialogOrProblemPopup(const IShipyard *obj)
 
 void CPlayerInterface::askToAssembleArtifact(const ArtifactLocation &al)
 {
+	// the replayed session is torn down without waiting for the question thread
+	if(GAME->server().isReplayActive())
+		return;
+
 	artifactController->askToAssemble(al, true, true);
 }
 

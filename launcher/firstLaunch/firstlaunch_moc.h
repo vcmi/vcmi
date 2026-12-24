@@ -63,6 +63,8 @@ class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 
 	void dataMigrationUpdate();
 	QString dataMigrationBlockerText(DataMigration::Blocker blocker) const;
+	/// Exception text for log, in UTF-8
+	static std::string describeError(const std::exception & e);
 	void restartAfterDataMigration();
 
 	// Tab Heroes III Data

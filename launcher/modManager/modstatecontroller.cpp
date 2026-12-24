@@ -155,7 +155,8 @@ QString detectModArchive(QString path, QString modName, std::vector<std::string>
 
 QString ModStateController::modIdFromArchivePath(const QString & archivePath, bool removeGithubSuffix)
 {
-	QString name = QFileInfo(archivePath).completeBaseName().toLower();
+	// '.' separates a mod from its submods, so the game ignores mod directories that contain it
+	QString name = QFileInfo(archivePath).fileName().section('.', 0, 0).toLower();
 	if(removeGithubSuffix)
 	{
 		name.remove(QRegularExpression("-[0-9a-f]{40}$"));

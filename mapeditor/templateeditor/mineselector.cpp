@@ -21,8 +21,9 @@
 
 auto resourcesToShow = std::vector<EGameResID>{EGameResID::GOLD, EGameResID::WOOD, EGameResID::MERCURY, EGameResID::ORE, EGameResID::SULFUR, EGameResID::CRYSTAL, EGameResID::GEMS}; //todo: configurable resource support
 
-MineSelector::MineSelector(std::map<GameResID, ui16> & mines) :
-	ui(new Ui::MineSelector),
+MineSelector::MineSelector(QWidget * parent, std::map<GameResID, ui16> & mines) :
+	QDialog(parent),
+	ui(std::make_unique<Ui::MineSelector>()),
 	minesSelected(mines)
 {
 	ui->setupUi(this);
@@ -48,14 +49,14 @@ MineSelector::MineSelector(std::map<GameResID, ui16> & mines) :
 	}
 	ui->tableWidgetMines->resizeColumnsToContents();
 
-	show();
 }
 
-void MineSelector::showMineSelector(std::map<GameResID, ui16> & mines)
+MineSelector::~MineSelector() = default;
+
+void MineSelector::showMineSelector(QWidget * parent, std::map<GameResID, ui16> & mines)
 {
-	auto * dialog = new MineSelector(mines);
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-	dialog->exec();
+	MineSelector dialog(parent, mines);
+	dialog.exec();
 }
 
 void MineSelector::on_buttonBoxResult_accepted()
@@ -63,10 +64,10 @@ void MineSelector::on_buttonBoxResult_accepted()
 	for (int row = 0; row < resourcesToShow.size(); ++row)
 		minesSelected[resourcesToShow[row]] = static_cast<QSpinBox *>(ui->tableWidgetMines->cellWidget(row, 1))->value();
 
-	close();
+	accept();
 }
 
 void MineSelector::on_buttonBoxResult_rejected()
 {
-	close();
+	reject();
 }

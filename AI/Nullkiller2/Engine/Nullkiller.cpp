@@ -357,7 +357,10 @@ void Nullkiller::updateState()
 	buildAnalyzer->update();
 	methodToElapsedMs.emplace("buildAnalyzer->update", timeElapsed(startMethod));
 
-	if(!pathfinderInvalidated && dangerHitMap->isHitMapUpToDate() && dangerHitMap->isTileOwnersUpToDate())
+	// only hero recruitment reads tile owners, and calculating them is a pathfinding run from every known town
+	const bool tileOwnersNeeded = std::ranges::any_of(cc->getTownsInfo(), [this](const CGTownInstance * town){ return heroManager->canRecruitHero(town); });
+
+	if(!pathfinderInvalidated && dangerHitMap->isHitMapUpToDate() && (!tileOwnersNeeded || dangerHitMap->isTileOwnersUpToDate()))
 		logAi->trace("Skipping full state regeneration - up to date");
 	else
 	{
@@ -368,7 +371,8 @@ void Nullkiller::updateState()
 		dangerHitMap->updateHitMap();
 		methodToElapsedMs.emplace("dangerHitMap->updateHitMap()", timeElapsed(startMethod));
 		startMethod = std::chrono::high_resolution_clock::now();
-		dangerHitMap->calculateTileOwners();
+		if(tileOwnersNeeded)
+			dangerHitMap->calculateTileOwners();
 		methodToElapsedMs.emplace("dangerHitMap->calculateTileOwners()", timeElapsed(startMethod));
 
 		startMethod = std::chrono::high_resolution_clock::now();

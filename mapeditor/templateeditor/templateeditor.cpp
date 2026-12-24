@@ -70,7 +70,7 @@ TemplateEditor::TemplateEditor(QWidget * parent): QWidget{parent},
 
 	setWindowModality(Qt::ApplicationModal);
 
-	show();
+	Helper::showEditorWindow(this);
 }
 
 TemplateEditor::~TemplateEditor()
@@ -710,7 +710,7 @@ bool TemplateEditor::validate()
 				});
 				if(!hasConnection)
 				{
-					QMessageBox::critical(nullptr, vf, tr("Zone %1 has no connections.").arg(QString::number(zoneId)));
+					QMessageBox::critical(this, vf, tr("Zone %1 has no connections.").arg(QString::number(zoneId)));
 					return false;
 				}
 			}
@@ -926,7 +926,7 @@ void TemplateEditor::closeEvent(QCloseEvent *event)
 	if(getAnswerAboutUnsavedChanges())
 	{
 		if(parentWidget())
-			parentWidget()->show();
+			Helper::showEditorWindow(parentWidget());
 		QWidget::closeEvent(event);
 	}
 	else
@@ -1234,83 +1234,83 @@ void TemplateEditor::on_pushButtonConnectionAdd_clicked()
 void TemplateEditor::on_pushButtonOpenTerrainTypes_clicked()
 {
 	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->getZones().at(selectedZone)->terrainTypes);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonOpenBannedTerrainTypes_clicked()
 {
 	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->getZones().at(selectedZone)->bannedTerrains);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonAllowedTowns_clicked()
 {
-	FactionSelector::showFactionSelector(templates[selectedTemplate]->getZones().at(selectedZone)->townTypes);
+	FactionSelector::showFactionSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->townTypes);
 }
 
 void TemplateEditor::on_pushButtonBannedTowns_clicked()
 {
-	FactionSelector::showFactionSelector(templates[selectedTemplate]->getZones().at(selectedZone)->bannedTownTypes);
+	FactionSelector::showFactionSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->bannedTownTypes);
 }
 
 void TemplateEditor::on_pushButtonTownHints_clicked()
 {
-	TownHintSelector::showTownHintSelector(templates[selectedTemplate]->getZones().at(selectedZone)->townHints);
+	TownHintSelector::showTownHintSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->townHints);
 }
 
 void TemplateEditor::on_pushButtonAllowedMonsters_clicked()
 {
-	FactionSelector::showFactionSelector(templates[selectedTemplate]->getZones().at(selectedZone)->monsterTypes);
+	FactionSelector::showFactionSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->monsterTypes);
 }
 
 void TemplateEditor::on_pushButtonBannedMonsters_clicked()
 {
-	FactionSelector::showFactionSelector(templates[selectedTemplate]->getZones().at(selectedZone)->bannedMonsters);
+	FactionSelector::showFactionSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->bannedMonsters);
 }
 
 void TemplateEditor::on_pushButtonTreasure_clicked()
 {
-	TreasureSelector::showTreasureSelector(templates[selectedTemplate]->getZones().at(selectedZone)->treasureInfo);
+	TreasureSelector::showTreasureSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->treasureInfo);
 }
 
 void TemplateEditor::on_pushButtonMines_clicked()
 {
-	MineSelector::showMineSelector(templates[selectedTemplate]->getZones().at(selectedZone)->mines);
+	MineSelector::showMineSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->mines);
 	updateZoneCards(selectedZone);
 }
 
 void TemplateEditor::on_pushButtonCustomObjects_clicked()
 {
-	ObjectSelector::showObjectSelector(templates[selectedTemplate]->getZones().at(selectedZone)->objectConfig);
+	ObjectSelector::showObjectSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->objectConfig);
 }
 
 void TemplateEditor::on_pushButtonEntitiesBannedSpells_clicked()
 {
 	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.spells);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonEntitiesBannedArtifacts_clicked()
 {
 	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.artifacts);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonEntitiesBannedSkills_clicked()
 {
 	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.skills);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonEntitiesBannedHeroes_clicked()
 {
 	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.heroes);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonEntitiesCustomObjects_clicked()
 {
-	ObjectSelector::showObjectSelector(templates[selectedTemplate]->objectConfig);
+	ObjectSelector::showObjectSelector(this, templates[selectedTemplate]->objectConfig);
 	changed();
 }
 

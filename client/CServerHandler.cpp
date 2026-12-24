@@ -235,6 +235,7 @@ void CServerHandler::resetStateForLobby(EStartMode mode, ESelectionScreen screen
 	lobbyTextOverlays.clear();
 	hotseatMode = false;
 	battleMode = false;
+	lobbyPreviewMode = false;
 	th = std::make_unique<CStopWatch>();
 	closeConnection();
 	si = std::make_shared<StartInfo>();

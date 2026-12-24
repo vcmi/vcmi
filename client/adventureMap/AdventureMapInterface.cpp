@@ -97,6 +97,11 @@ void AdventureMapInterface::onAudioResumed()
 	mapAudio->onAudioResumed();
 }
 
+void AdventureMapInterface::onAudioStoppedExternally()
+{
+	mapAudio->onAudioStoppedExternally();
+}
+
 void AdventureMapInterface::onAudioPaused()
 {
 	mapAudio->onAudioPaused();
@@ -925,7 +930,7 @@ void AdventureMapInterface::showMoveDetailsInStatusbar(const CGHeroInstance & he
 		auto turnInfo = hero.getTurnInfo(i);
 		if (pathNode.layer == EPathfindingLayer::SAIL)
 			totalMovementCost += turnInfo->getMovePointsLimitWater();
-		if (pathNode.layer == EPathfindingLayer::AVIATE)
+		else if (pathNode.layer == EPathfindingLayer::AVIATE)
 			totalMovementCost += turnInfo->getMovePointsLimitAir();
 		else
 			totalMovementCost += turnInfo->getMovePointsLimitLand();

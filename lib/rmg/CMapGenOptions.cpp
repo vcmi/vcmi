@@ -1074,6 +1074,9 @@ void CMapGenOptions::serializeJson(JsonSerializeFormat & handler)
 	}
 	if (!handler.saving)
 	{
+		// Settings of 1.7 have no layers, so defaults may not match the loaded level count
+		syncLevelMapLayersSize();
+
 		// Player settings won't be saved
 		resetPlayersMap();
 	}

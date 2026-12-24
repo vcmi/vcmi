@@ -176,6 +176,7 @@ public:
 	void updateLevelUpData(CPlayerInterface * askedInterface, const CGHeroInstance * heroInstance, PrimarySkill pskill, const std::vector<SecondarySkill> & availableSkills, bool moreLevels, QuestionID question);
 
 	void close() override;
+	bool awaitsAnswer() const override;
 
 private:
 	bool selectionSubmitted = false;

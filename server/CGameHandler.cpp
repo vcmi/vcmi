@@ -4017,7 +4017,8 @@ void CGameHandler::checkVictoryLossConditionsForPlayer(PlayerColor player)
 	if(!p || p->status != EPlayerStatus::INGAME)
 		return;
 
-	if(activities->topActivity(player))
+	// pending rewards can't change a surrender, and a kicked player never answers
+	if(activities->topActivity(player) && !p->enteredLosingCheatCode)
 		return;
 
 	if(gameState().getMap().battleOnly)

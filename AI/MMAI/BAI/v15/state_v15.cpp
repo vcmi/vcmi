@@ -320,10 +320,14 @@ namespace
 			const auto & jparams = b->parameters->toCustom<JsonNode>();
 			ASSERT(jparams.isStruct(), "death stare bonus params is not a struct");
 			auto it = jparams.Struct().find("situation");
-			ASSERT(it != jparams.Struct().end(), "death stare bonus params does not contain 'situation' key");
-			ASSERT(it->second.isString(), "death stare bonus param value for 'situation' is not a string");
+			// the death stare script treats a missing situation as melee
+			std::string situation = "melee";
+			if(it != jparams.Struct().end())
+			{
+				ASSERT(it->second.isString(), "death stare bonus param value for 'situation' is not a string");
+				situation = it->second.String();
+			}
 
-			auto situation = it->second.String();
 			if(situation == "melee")
 				vMelee += b->val;
 			else if(situation == "rangedDistanceAndWallPenalty")
@@ -2225,7 +2229,7 @@ namespace
 			auto [targets, _] = battle.getAttackedCreatures(&stack, ohex->bhex, true, stack.getPosition());
 
 			// Handle spell-like attacks
-			for(const auto & bonus : *stack.getBonusesOfType(BonusType::SPELL_LIKE_ATTACK))
+			for(const auto matchingBonuses = stack.getBonusesOfType(BonusType::SPELL_LIKE_ATTACK); const auto & bonus : *matchingBonuses)
 			{
 				// Stolen from CBattleInfoCallback::estimateSpellLikeAttackDamage
 				const auto * spell = bonus->subtype.as<SpellID>().toSpell();

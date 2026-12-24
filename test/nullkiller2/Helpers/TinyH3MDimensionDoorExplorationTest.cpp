@@ -150,3 +150,46 @@ TEST_F(TinyH3MDimensionDoorExplorationTest, GeneratedDimensionDoorHeroDoesNotPro
 	EXPECT_TRUE(helper.canUseDimensionDoor());
 	EXPECT_FALSE(helper.considerDimensionDoorExplorationTargets());
 }
+
+TEST_F(TinyH3MDimensionDoorExplorationTest, HiddenTileCountsMatchSightRangeAroundEveryTile)
+{
+	startWithMap(makeDimensionDoorExplorationMap(true));
+
+	auto * hero = findHeroByOwner(PLAYER);
+	ASSERT_NE(hero, nullptr);
+
+	// irregular fog, so that a shifted or mirrored sight area gives different counts
+	setMapVisibility(PLAYER, false);
+	for(int x = 0; x < 36; ++x)
+		for(int y = 0; y < 36; ++y)
+			if((x * 7 + y * 3) % 5 == 0 || x > 20)
+				setTileVisible(PLAYER, {x, y, 0}, true);
+
+	const auto gateway = makeGateway(PLAYER);
+	NK2AI::ExplorationHelper helper(hero, gateway->nullkiller.get());
+	const int sightRadius = hero->getSightRadius();
+	const auto & fow = gameState()->getPlayerTeam(PLAYER)->fogOfWarMap;
+
+	// the hero stands near the map corner, so the area is clipped by the map border
+	const int3 center = hero->visitablePos();
+	const auto counts = helper.countHiddenTilesInArea(center, 10, 9);
+	ASSERT_EQ(counts.origin, int3(0, 0, 0));
+
+	int checked = 0;
+	for(int x = 0; x <= center.x + 10; ++x)
+	{
+		for(int y = 0; y <= center.y + 9; ++y)
+		{
+			const int3 pos(x, y, 0);
+			int expected = 0;
+			for(int tx = x - sightRadius; tx <= x + sightRadius; ++tx)
+				for(int ty = y - sightRadius; ty <= y + sightRadius; ++ty)
+					if(map()->isInTheMap({tx, ty, 0}) && pos.dist2d({tx, ty, 0}) - 0.5 < sightRadius && !fow[int3(tx, ty, 0)])
+						++expected;
+
+			EXPECT_EQ(counts.at(pos), expected) << pos.toString();
+			++checked;
+		}
+	}
+	EXPECT_EQ(checked, static_cast<int>(counts.counts.size()));
+}

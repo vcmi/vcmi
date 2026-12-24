@@ -88,6 +88,7 @@ enum class ESerializationVersion : int32_t
 	SCENARIO_LIST_STATUS, // scenario list includes entries incompatible with active mods, with the reason
 	HERO_MOVEMENT_LAYER, // hero movement packets store the pathfinding layer used by the movement step
 	COMPACT_SAVES, // saves no longer duplicate map data, and keep compressed replay snapshots in a chunk of their own
+	REPEATABLE_QUESTS, // quests store whether they can be completed more than once
 	MAP_GEN_TEMPLATE_PACK, // CMapGenOptions selected template pack id
 
 	RELEASE_170 = HOTA_MAP_STACK_COUNT,

@@ -70,6 +70,8 @@ private:
 
 	/// Error for a field whose meaning is not known yet, naming the map and the event being converted
 	std::runtime_error unsupported(const std::string & message) const;
+	/// Warning for an action that was read in full but can not be converted, so it is left out
+	void skipUnsupported(const std::string & message) const;
 
 	std::string luaString(const std::string & value) const;
 	std::string bucketName(int eventType) const;

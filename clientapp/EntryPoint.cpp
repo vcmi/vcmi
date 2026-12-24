@@ -325,6 +325,57 @@ int main(int argc, char * argv[])
 
 		if (ENGINE)
 			ENGINE->setEngineUser(GAME.get());
+
+		// GAME already runs network thread - failed initialization must stop it too, not leave it to static destruction
+		const auto & cleanupEngine = [&logConfigurator]()
+		{
+			if(settings["session"]["headless"].Bool() && GAME->server().client)
+				GAME->server().endGameplay();
+
+			if(ENGINE)
+			{
+				//aquire interfaceMutex to prevent undefined behavior on vstd::makeUnlockGuard(ENGINE->interfaceMutex)
+				std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
+				GAME->server().endNetwork();
+			}
+			else
+			{
+				GAME->server().endNetwork();
+			}
+
+			if(!settings["session"]["headless"].Bool())
+			{
+				if(GAME->server().client)
+					GAME->server().endGameplay();
+
+				if (ENGINE)
+					ENGINE->windows().clear();
+			}
+
+			GAME.reset();
+
+			if(!settings["session"]["headless"].Bool())
+			{
+				CMessage::dispose();
+				delete graphics;
+				graphics = nullptr;
+			}
+
+			if(ENGINE)
+			{
+				// must be executed before reset - since unique_ptr resets pointer to null before calling destructor
+				ENGINE->async().wait();
+
+				ENGINE.reset();
+			}
+
+			setGameLibrary(nullptr);
+			logConfigurator.deconfigure();
+
+			std::cout << "Ending...\n";
+		};
+
+		auto onExit = vstd::makeScopeGuard(cleanupEngine);
 	
 #ifndef VCMI_NO_THREADED_LOAD
 		//we can properly play intro only in the main thread, so we have to move loading to the separate thread
@@ -415,55 +466,6 @@ int main(int argc, char * argv[])
 			}
 		};
 
-		const auto & cleanupEngine = [&logConfigurator]()
-		{
-			if(settings["session"]["headless"].Bool() && GAME->server().client)
-				GAME->server().endGameplay();
-
-			if(ENGINE)
-			{
-				//aquire interfaceMutex to prevent undefined behavior on vstd::makeUnlockGuard(ENGINE->interfaceMutex)
-				std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
-				GAME->server().endNetwork();
-			}
-			else
-			{
-				GAME->server().endNetwork();
-			}
-
-			if(!settings["session"]["headless"].Bool())
-			{
-				if(GAME->server().client)
-					GAME->server().endGameplay();
-
-				if (ENGINE)
-					ENGINE->windows().clear();
-			}
-
-			GAME.reset();
-
-			if(!settings["session"]["headless"].Bool())
-			{
-				CMessage::dispose();
-				delete graphics;
-				graphics = nullptr;
-			}
-
-			if(ENGINE)
-			{
-				// must be executed before reset - since unique_ptr resets pointer to null before calling destructor
-				ENGINE->async().wait();
-
-				ENGINE.reset();
-			}
-
-			setGameLibrary(nullptr);
-			logConfigurator.deconfigure();
-
-			std::cout << "Ending...\n";
-		};
-
-		auto onExit = vstd::makeScopeGuard(cleanupEngine);
 		runMainLoop();
 	}
 	catch (const GameShutdownException &)

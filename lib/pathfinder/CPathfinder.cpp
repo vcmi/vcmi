@@ -607,13 +607,14 @@ void CPathfinderHelper::getNeighbours(
 		int3(-1, -1, +0),	int3(0, -1, +0),	int3(+1, -1, +0)
 	};
 
+	// pathfinding runs on the whole game state, so tiles are only checked against map bounds
 	for(const auto & dir : dirs)
 	{
 		const int3 destCoord = srcCoord + dir;
-		if(!gameInfo.isInTheMap(destCoord))
+		const TerrainTile * destTile = gameInfo.getTileUnchecked(destCoord);
+		if(!destTile)
 			continue;
 
-		const TerrainTile * destTile = gameInfo.getTile(destCoord);
 		const TerrainType * destTerrain = destTile->getTerrain();
 		if(!destTerrain->isPassable())
 			continue;
@@ -623,7 +624,7 @@ void CPathfinderHelper::getNeighbours(
 		{
 			const int3 horizontalNeighbour = srcCoord + int3{dir.x, 0, 0};
 			const int3 verticalNeighbour = srcCoord + int3{0, dir.y, 0};
-			if(gameInfo.getTile(horizontalNeighbour)->isLand() || gameInfo.getTile(verticalNeighbour)->isLand())
+			if(gameInfo.getTileUnchecked(horizontalNeighbour)->isLand() || gameInfo.getTileUnchecked(verticalNeighbour)->isLand())
 				continue;
 		}
 

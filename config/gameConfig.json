@@ -177,7 +177,8 @@
 				"iconIndex" : 0,
 				"settings": {
 					"spells": {
-						"tomesGrantBannedSpells" : true
+						"tomesGrantBannedSpells" : true,
+						"h3BugAdventureSpellsWithoutSpellbook" : true
 					}
 				},
 				"buildingsCommon": {
@@ -850,6 +851,9 @@
 		{
 			// if enabled, dimension door will initiate a fight upon landing on tile adjacent to neutral creature
 			"dimensionDoorTriggersGuards" : false,
+			// if enabled, hero without spellbook can cast adventure spells granted by artifacts, such as spell scrolls (H3 behavior)
+			// NOTE: this value only affects random maps and .vmap's. For h3m's value is loaded from map format configuration
+			"h3BugAdventureSpellsWithoutSpellbook" : false,
 			// if enabled, SPELLS_OF_SCHOOL bonus (Tomes of Water/Air/Earth/Fire Magic)
 			// and SPELLS_OF_LEVEL bonus (Spellbinder Hat) will grant spells that are banned on map (SoD behavior)
 			// NOTE: this value only affects random maps and .vmap's. For h3m's value is loaded from map format configuration

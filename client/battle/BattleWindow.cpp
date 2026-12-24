@@ -661,6 +661,9 @@ void BattleWindow::bSurrenderf()
 
 bool BattleWindow::ownHeroLossEndsScenario() const
 {
+	if(owner.curInt->cb->getMapHeader()->battleOnly)
+		return false; // no scenario to lose
+
 	const CGHeroInstance * ownHero = nullptr;
 	if(owner.attackingHeroInstance && owner.attackingHeroInstance->tempOwner == owner.curInt->cb->getPlayerID())
 		ownHero = owner.attackingHeroInstance;

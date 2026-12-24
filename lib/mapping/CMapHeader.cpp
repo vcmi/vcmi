@@ -135,11 +135,6 @@ CMapHeader::CMapHeader()
 
 CMapHeader::~CMapHeader() = default;
 
-ui8 CMapHeader::levels() const
-{
-	return mapLayers.size();
-}
-
 void CMapHeader::registerMapStrings()
 {
 	//get supported languages. Assuming that translation containing most strings is the base language

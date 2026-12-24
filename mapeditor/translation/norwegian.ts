@@ -75,7 +75,7 @@
     <name>CampaignEditor</name>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="14"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="183"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="175"/>
         <source>VCMI Campaign Editor</source>
         <translation type="unfinished">VCMI kampanjeredigerer</translation>
     </message>
@@ -163,83 +163,69 @@
         <translation type="unfinished">Scenarioredigerer</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="171"/>
-        <source>Confirmation</source>
-        <translation type="unfinished">Bekreftelse</translation>
-    </message>
-    <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="171"/>
-        <source>Unsaved changes will be lost, are you sure?</source>
-        <translation type="unfinished">Ulagrede endringer vil gå tapt, er du sikker?</translation>
-    </message>
-    <message>
         <location filename="../campaigneditor/campaigneditor.cpp" line="77"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="451"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="443"/>
         <source>Failed to open campaign</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="197"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="189"/>
         <source>Validation failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="197"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="189"/>
         <source>Campaign has no maps defined.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open map</source>
-        <translation type="obsolete">Åpne kart</translation>
-    </message>
-    <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="275"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="267"/>
         <source>Open campaign</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="277"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="269"/>
         <source>All supported campaigns (*.vcmp *.h3c);;VCMI campaigns(*.vcmp);;HoMM3 campaigns(*.h3c)</source>
         <translation type="unfinished">Alle støttede kampanjer (*.vcmp *.h3c);;VCMI-kampanjer(*.vcmp);;HoMM3-kampanjer(*.h3c)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="306"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="298"/>
         <source>Open Campaign set</source>
         <translation type="unfinished">Åpne kampanjesett</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="306"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="298"/>
         <source>Select Campaign set</source>
         <translation type="unfinished">Velg kampanjesett</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="320"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="312"/>
         <source>Open Campaign</source>
         <translation type="unfinished">Åpne kampanje</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="320"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="312"/>
         <source>Select Campaign</source>
         <translation type="unfinished">Velg kampanje</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="336"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="328"/>
         <source>Save campaign</source>
         <translation type="unfinished">Lagre kampanje</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="338"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="330"/>
         <source>VCMI campaigns (*.vcmp)</source>
         <translation type="unfinished">VCMI-kampanjer (*.vcmp)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="469"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="461"/>
         <source>Mods are required</source>
         <translation>Modifikasjoner kreves</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="477"/>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="482"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="469"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="474"/>
         <source>Failed to open map</source>
         <translation>Kunne ikke åpne kart</translation>
     </message>
@@ -248,7 +234,7 @@
     <name>CampaignProperties</name>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="14"/>
-        <location filename="../campaigneditor/campaignproperties.cpp" line="30"/>
+        <location filename="../campaigneditor/campaignproperties.cpp" line="31"/>
         <source>Campaign Properties</source>
         <translation type="unfinished">Kampanjeegenskaper</translation>
     </message>
@@ -369,42 +355,42 @@
         <translation type="unfinished">Utrovideo</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaignproperties.cpp" line="59"/>
+        <location filename="../campaigneditor/campaignproperties.cpp" line="60"/>
         <source>Custom</source>
         <translation type="unfinished">Egendefinert</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaignproperties.cpp" line="151"/>
+        <location filename="../campaigneditor/campaignproperties.cpp" line="149"/>
         <source>Infix</source>
         <translation type="unfinished">Infix</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaignproperties.cpp" line="151"/>
+        <location filename="../campaigneditor/campaignproperties.cpp" line="149"/>
         <source>X</source>
         <translation type="unfinished">X</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaignproperties.cpp" line="151"/>
+        <location filename="../campaigneditor/campaignproperties.cpp" line="149"/>
         <source>Y</source>
         <translation type="unfinished">Y</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaignproperties.cpp" line="151"/>
+        <location filename="../campaigneditor/campaignproperties.cpp" line="149"/>
         <source>Label Pos X</source>
         <translation type="unfinished">Etikettposisjon X</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaignproperties.cpp" line="151"/>
+        <location filename="../campaigneditor/campaignproperties.cpp" line="149"/>
         <source>Label Pos Y</source>
         <translation type="unfinished">Etikettposisjon Y</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaignproperties.cpp" line="203"/>
+        <location filename="../campaigneditor/campaignproperties.cpp" line="201"/>
         <source>Fewer Scenarios</source>
         <translation type="unfinished">Færre scenarier</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaignproperties.cpp" line="203"/>
+        <location filename="../campaigneditor/campaignproperties.cpp" line="201"/>
         <source>New Region setup supports fewer scenarios than before. Some will removed. Continue?</source>
         <translation type="unfinished">Ny regionoppsett støtter færre scenarier enn før. Noen vil bli fjernet. Fortsette?</translation>
     </message>
@@ -413,7 +399,7 @@
     <name>EditorMainWindow</name>
     <message>
         <location filename="../mainwindow.ui" line="14"/>
-        <location filename="../mainwindow.cpp" line="491"/>
+        <location filename="../mainwindow.cpp" line="483"/>
         <source>VCMI Map Editor</source>
         <translation>VCMI-kartredigeringsprogram</translation>
     </message>
@@ -739,22 +725,22 @@
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1270"/>
-        <location filename="../mainwindow.cpp" line="1637"/>
+        <location filename="../mainwindow.cpp" line="1629"/>
         <source>Select map layer type</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1281"/>
-        <location filename="../mainwindow.cpp" line="1577"/>
-        <location filename="../mainwindow.cpp" line="1592"/>
+        <location filename="../mainwindow.cpp" line="1569"/>
+        <location filename="../mainwindow.cpp" line="1584"/>
         <source>Add level</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1289"/>
-        <location filename="../mainwindow.cpp" line="1486"/>
-        <location filename="../mainwindow.cpp" line="1490"/>
-        <location filename="../mainwindow.cpp" line="1548"/>
+        <location filename="../mainwindow.cpp" line="1478"/>
+        <location filename="../mainwindow.cpp" line="1482"/>
+        <location filename="../mainwindow.cpp" line="1540"/>
         <source>Update appearance</source>
         <translation type="unfinished">Oppdater utseende</translation>
     </message>
@@ -969,317 +955,303 @@ For the best experience, we recommend using the map editor on a tablet (or with 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="457"/>
-        <source>Confirmation</source>
-        <translation type="unfinished">Bekreftelse</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="457"/>
-        <source>Unsaved changes will be lost, are you sure?</source>
-        <translation type="unfinished">Ulagrede endringer vil gå tapt, er du sikker?</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="1565"/>
-        <location filename="../mainwindow.cpp" line="1654"/>
+        <location filename="../mainwindow.cpp" line="1557"/>
+        <location filename="../mainwindow.cpp" line="1646"/>
         <source>Level %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="550"/>
+        <location filename="../mainwindow.cpp" line="542"/>
         <source>Mods are required</source>
         <translation type="unfinished">Modifikasjoner kreves</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="558"/>
-        <location filename="../mainwindow.cpp" line="564"/>
+        <location filename="../mainwindow.cpp" line="550"/>
+        <location filename="../mainwindow.cpp" line="556"/>
         <source>Failed to open map</source>
         <translation type="unfinished">Kunne ikke åpne kart</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="595"/>
+        <location filename="../mainwindow.cpp" line="587"/>
         <source>Open map</source>
         <translation type="unfinished">Åpne kart</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="597"/>
+        <location filename="../mainwindow.cpp" line="589"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
         <translation type="unfinished">Alle støttede kart (*.vmap *.h3m);;VCMI-kart(*.vmap);;HoMM3-kart(*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="652"/>
+        <location filename="../mainwindow.cpp" line="644"/>
         <source>Recently Opened Files</source>
         <translation type="unfinished">Nylig åpnete filer</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="705"/>
+        <location filename="../mainwindow.cpp" line="697"/>
         <source>Map validation</source>
         <translation type="unfinished">Kartvalidering</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="707"/>
+        <location filename="../mainwindow.cpp" line="699"/>
         <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
         <translation type="unfinished">Kartet har kritiske problemer og vil sannsynligvis ikke være spillbart. Åpne Validator fra Kart-menyen for å se funnene</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="709"/>
+        <location filename="../mainwindow.cpp" line="701"/>
         <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
         <translation type="unfinished">Kartet har noen feil. Åpne Validator fra Kart-menyen for å se funnene</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="736"/>
+        <location filename="../mainwindow.cpp" line="728"/>
         <source>Failed to save map</source>
         <translation type="unfinished">Kunne ikke lagre kart</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="749"/>
+        <location filename="../mainwindow.cpp" line="741"/>
         <source>Save map</source>
         <translation type="unfinished">Lagre kart</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="750"/>
+        <location filename="../mainwindow.cpp" line="742"/>
         <source>VCMI maps (*.vmap)</source>
         <translation type="unfinished">VCMI-kart (*.vmap)</translation>
     </message>
     <message>
-        <source>Type</source>
-        <translation type="obsolete">Type</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.cpp" line="985"/>
+        <location filename="../mainwindow.cpp" line="977"/>
         <source>Towns</source>
         <translation type="unfinished">Byer</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="986"/>
+        <location filename="../mainwindow.cpp" line="978"/>
         <source>Objects</source>
         <translation type="unfinished">Objekter</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="987"/>
+        <location filename="../mainwindow.cpp" line="979"/>
         <source>Heroes</source>
         <translation type="unfinished">Helter</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="988"/>
+        <location filename="../mainwindow.cpp" line="980"/>
         <source>Artifacts</source>
         <translation type="unfinished">Gjenstander</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="989"/>
+        <location filename="../mainwindow.cpp" line="981"/>
         <source>Resources</source>
         <translation type="unfinished">Ressurser</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="990"/>
+        <location filename="../mainwindow.cpp" line="982"/>
         <source>Banks</source>
         <translation type="unfinished">Banker</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="991"/>
+        <location filename="../mainwindow.cpp" line="983"/>
         <source>Dwellings</source>
         <translation type="unfinished">Boliger</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="992"/>
+        <location filename="../mainwindow.cpp" line="984"/>
         <source>Grounds</source>
         <translation type="unfinished">Bakker</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="993"/>
+        <location filename="../mainwindow.cpp" line="985"/>
         <source>Teleports</source>
         <translation type="unfinished">Teleportere</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="994"/>
+        <location filename="../mainwindow.cpp" line="986"/>
         <source>Mines</source>
         <translation type="unfinished">Gruver</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="995"/>
+        <location filename="../mainwindow.cpp" line="987"/>
         <source>Triggers</source>
         <translation type="unfinished">Utløsere</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="996"/>
+        <location filename="../mainwindow.cpp" line="988"/>
         <source>Monsters</source>
         <translation type="unfinished">Monstre</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="997"/>
+        <location filename="../mainwindow.cpp" line="989"/>
         <source>Quests</source>
         <translation type="unfinished">Oppdrag</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="998"/>
+        <location filename="../mainwindow.cpp" line="990"/>
         <source>Wog Objects</source>
         <translation type="unfinished">Wog-objekter</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="999"/>
+        <location filename="../mainwindow.cpp" line="991"/>
         <source>Obstacles</source>
         <translation type="unfinished">Hindringer</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1000"/>
+        <location filename="../mainwindow.cpp" line="992"/>
         <source>Other</source>
         <translation type="unfinished">Annet</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1145"/>
+        <location filename="../mainwindow.cpp" line="1137"/>
         <source>Mods loading problem</source>
         <translation type="unfinished">Problem med lasting av modifikasjoner</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1145"/>
+        <location filename="../mainwindow.cpp" line="1137"/>
         <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
         <translation type="unfinished">Kritisk feil under lasting av modifikasjoner. Deaktiver ugyldige mods og start på nytt.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1206"/>
+        <location filename="../mainwindow.cpp" line="1198"/>
         <source>All mods</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1207"/>
+        <location filename="../mainwindow.cpp" line="1199"/>
         <source>Heroes III (core)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1221"/>
+        <location filename="../mainwindow.cpp" line="1213"/>
         <source>Undo clicked</source>
         <translation type="unfinished">Angre klikket</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1232"/>
+        <location filename="../mainwindow.cpp" line="1224"/>
         <source>Redo clicked</source>
         <translation type="unfinished">Gjør om klikket</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1243"/>
+        <location filename="../mainwindow.cpp" line="1235"/>
         <source>Passability clicked</source>
         <translation type="unfinished">Fremkommelighet klikket</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1256"/>
+        <location filename="../mainwindow.cpp" line="1248"/>
         <source>Grid clicked</source>
         <translation type="unfinished">Rutenett klikket</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1336"/>
+        <location filename="../mainwindow.cpp" line="1328"/>
         <source>Fill clicked</source>
         <translation type="unfinished">Fyll klikket</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1486"/>
+        <location filename="../mainwindow.cpp" line="1478"/>
         <source>No objects selected</source>
         <translation type="unfinished">Ingen objekter valgt</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1490"/>
+        <location filename="../mainwindow.cpp" line="1482"/>
         <source>This operation is irreversible. Do you want to continue?</source>
         <translation type="unfinished">Denne handlingen kan ikke angres. Vil du fortsette?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1548"/>
+        <location filename="../mainwindow.cpp" line="1540"/>
         <source>Errors occurred. %1 objects were not updated</source>
         <translation type="unfinished">Det oppsto feil. %1 objekter ble ikke oppdatert</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1577"/>
+        <location filename="../mainwindow.cpp" line="1569"/>
         <source>This map already has the maximum number of levels supported by the editor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1593"/>
+        <location filename="../mainwindow.cpp" line="1585"/>
         <source>Select the type of the new level.
 
 Warning: levels cannot be removed once added.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1638"/>
+        <location filename="../mainwindow.cpp" line="1630"/>
         <source>Type:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1699"/>
+        <location filename="../mainwindow.cpp" line="1691"/>
         <source>Image format</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1700"/>
+        <location filename="../mainwindow.cpp" line="1692"/>
         <source>Select image format:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1714"/>
-        <location filename="../mainwindow.cpp" line="1718"/>
+        <location filename="../mainwindow.cpp" line="1706"/>
+        <location filename="../mainwindow.cpp" line="1710"/>
         <source>Save to image</source>
         <translation type="unfinished">Lagre som bilde</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1760"/>
+        <location filename="../mainwindow.cpp" line="1752"/>
         <source>Failed to save image</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1760"/>
+        <location filename="../mainwindow.cpp" line="1752"/>
         <source>Cannot save image to %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1780"/>
+        <location filename="../mainwindow.cpp" line="1772"/>
         <source>Select maps to convert</source>
         <translation type="unfinished">Velg kart å konvertere</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1782"/>
+        <location filename="../mainwindow.cpp" line="1774"/>
         <source>HoMM3 maps(*.h3m)</source>
         <translation type="unfinished">HoMM3-kart (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1788"/>
-        <location filename="../mainwindow.cpp" line="1795"/>
+        <location filename="../mainwindow.cpp" line="1780"/>
+        <location filename="../mainwindow.cpp" line="1787"/>
         <source>Choose directory to save converted maps</source>
         <translation type="unfinished">Velg mappe for å lagre konverterte kart</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1790"/>
+        <location filename="../mainwindow.cpp" line="1782"/>
         <source>Directory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1811"/>
+        <location filename="../mainwindow.cpp" line="1803"/>
         <source>Operation completed</source>
         <translation type="unfinished">Operasjon fullført</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1811"/>
+        <location filename="../mainwindow.cpp" line="1803"/>
         <source>Successfully converted %1 maps</source>
         <translation type="unfinished">Vellykket konvertering av %1 kart</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1815"/>
+        <location filename="../mainwindow.cpp" line="1807"/>
         <source>Failed to convert the map. Abort operation</source>
         <translation type="unfinished">Kunne ikke konvertere kartet. Avbryter operasjonen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1823"/>
+        <location filename="../mainwindow.cpp" line="1815"/>
         <source>Select campaign to convert</source>
         <translation type="unfinished">Velg kampanje å konvertere</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1824"/>
+        <location filename="../mainwindow.cpp" line="1816"/>
         <source>HoMM3 campaigns (*.h3c)</source>
         <translation type="unfinished">HoMM3-kampanjer (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1830"/>
+        <location filename="../mainwindow.cpp" line="1822"/>
         <source>Select destination file</source>
         <translation type="unfinished">Velg måldokument</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1831"/>
+        <location filename="../mainwindow.cpp" line="1823"/>
         <source>VCMI campaigns (*.vcmp)</source>
         <translation type="unfinished">VCMI-kampanjer (*.vcmp)</translation>
     </message>
@@ -1291,6 +1263,31 @@ Warning: levels cannot be removed once added.</source>
         <location filename="../templateeditor/entitiesselector.ui" line="20"/>
         <source>Select Entities</source>
         <translation type="unfinished">Velg entiteter</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
+        <source>Terrain Selector</source>
+        <translation type="unfinished">Terrengvelger</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
+        <source>Spell Selector</source>
+        <translation type="unfinished">Trylleformel-velger</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
+        <source>Artifact Selector</source>
+        <translation type="unfinished">Artefakt-velger</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
+        <source>Skill Selector</source>
+        <translation type="unfinished">Ferdighets-velger</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
+        <source>Hero Type Selector</source>
+        <translation type="unfinished">Helttype-velger</translation>
     </message>
 </context>
 <context>
@@ -1330,7 +1327,7 @@ Warning: levels cannot be removed once added.</source>
         <translation type="unfinished">Velg fraksjoner</translation>
     </message>
     <message>
-        <location filename="../templateeditor/factionselector.cpp" line="26"/>
+        <location filename="../templateeditor/factionselector.cpp" line="27"/>
         <source>Faction Selector</source>
         <translation type="unfinished">Fraksjonsvelger</translation>
     </message>
@@ -1713,13 +1710,6 @@ Vil du gjøre det nå?</translation>
     </message>
 </context>
 <context>
-    <name>MapView</name>
-    <message>
-        <source>Can&apos;t place object</source>
-        <translation type="obsolete">Kan ikke plassere objekt</translation>
-    </message>
-</context>
-<context>
     <name>MessageWidget</name>
     <message>
         <location filename="../inspector/messagewidget.ui" line="23"/>
@@ -1736,17 +1726,17 @@ Vil du gjøre det nå?</translation>
         <translation type="unfinished">Velg gruver</translation>
     </message>
     <message>
-        <location filename="../templateeditor/mineselector.cpp" line="30"/>
+        <location filename="../templateeditor/mineselector.cpp" line="31"/>
         <source>Mine Selector</source>
         <translation type="unfinished">Gruvevelger</translation>
     </message>
     <message>
-        <location filename="../templateeditor/mineselector.cpp" line="36"/>
+        <location filename="../templateeditor/mineselector.cpp" line="37"/>
         <source>Resource</source>
         <translation>Ressurs</translation>
     </message>
     <message>
-        <location filename="../templateeditor/mineselector.cpp" line="36"/>
+        <location filename="../templateeditor/mineselector.cpp" line="37"/>
         <source>Mines</source>
         <translation>Gruver</translation>
     </message>
@@ -1827,7 +1817,7 @@ Vil du gjøre det nå?</translation>
         <translation type="unfinished">Forbudte objektkategorier</translation>
     </message>
     <message>
-        <location filename="../templateeditor/objectselector.cpp" line="37"/>
+        <location filename="../templateeditor/objectselector.cpp" line="38"/>
         <source>Object Selector</source>
         <translation type="unfinished">Objektvelger</translation>
     </message>
@@ -2455,10 +2445,6 @@ Vil du gjøre det nå?</translation>
         <translation type="unfinished">Karakter</translation>
     </message>
     <message>
-        <source>Abilities</source>
-        <translation type="obsolete">Ferdigheter</translation>
-    </message>
-    <message>
         <location filename="../inspector/inspector.cpp" line="520"/>
         <location filename="../inspector/inspector.cpp" line="661"/>
         <source>Available for</source>
@@ -2510,26 +2496,6 @@ Vil du gjøre det nå?</translation>
         <location filename="../inspector/inspector.cpp" line="658"/>
         <source>Cpu trigger</source>
         <translation type="unfinished">CPU-utløsning</translation>
-    </message>
-    <message>
-        <source>First visit text</source>
-        <translation type="obsolete">Tekst ved første besøk</translation>
-    </message>
-    <message>
-        <source>Next visit text</source>
-        <translation type="obsolete">Tekst ved neste besøk</translation>
-    </message>
-    <message>
-        <source>Completed text</source>
-        <translation type="obsolete">Fullført tekst</translation>
-    </message>
-    <message>
-        <source>Repeat quest</source>
-        <translation type="obsolete">Gjenta oppdrag</translation>
-    </message>
-    <message>
-        <source>Time limit</source>
-        <translation type="obsolete">Tidsbegrensning</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="945"/>
@@ -2585,10 +2551,6 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <translation type="unfinished">Egendefinert</translation>
     </message>
     <message>
-        <source>Quest:</source>
-        <translation type="obsolete">Oppdrag:</translation>
-    </message>
-    <message>
         <location filename="../inspector/questwidget.cpp" line="523"/>
         <location filename="../inspector/segments/questwidget.cpp" line="500"/>
         <source>Day of Week: %1</source>
@@ -2602,7 +2564,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="527"/>
-        <location filename="../inspector/rewardswidget.cpp" line="574"/>
+        <location filename="../inspector/rewardswidget.cpp" line="582"/>
         <location filename="../inspector/segments/questwidget.cpp" line="504"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="429"/>
         <source>Hero Level: %1</source>
@@ -2610,7 +2572,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="529"/>
-        <location filename="../inspector/rewardswidget.cpp" line="575"/>
+        <location filename="../inspector/rewardswidget.cpp" line="583"/>
         <location filename="../inspector/segments/questwidget.cpp" line="506"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="431"/>
         <source>Hero Experience: %1</source>
@@ -2624,7 +2586,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="533"/>
-        <location filename="../inspector/rewardswidget.cpp" line="577"/>
+        <location filename="../inspector/rewardswidget.cpp" line="585"/>
         <location filename="../inspector/segments/questwidget.cpp" line="510"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="435"/>
         <source>Mana Percentage: %1</source>
@@ -2632,7 +2594,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="535"/>
-        <location filename="../inspector/rewardswidget.cpp" line="580"/>
+        <location filename="../inspector/rewardswidget.cpp" line="588"/>
         <location filename="../inspector/segments/questwidget.cpp" line="512"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="441"/>
         <source>Primary Skills: %1/%2/%3/%4</source>
@@ -2640,7 +2602,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="546"/>
-        <location filename="../inspector/rewardswidget.cpp" line="590"/>
+        <location filename="../inspector/rewardswidget.cpp" line="598"/>
         <location filename="../inspector/segments/questwidget.cpp" line="523"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="452"/>
         <source>Resources: %1</source>
@@ -2648,7 +2610,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="555"/>
-        <location filename="../inspector/rewardswidget.cpp" line="596"/>
+        <location filename="../inspector/rewardswidget.cpp" line="604"/>
         <location filename="../inspector/segments/questwidget.cpp" line="532"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="459"/>
         <source>Artifacts: %1</source>
@@ -2656,7 +2618,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="565"/>
-        <location filename="../inspector/rewardswidget.cpp" line="602"/>
+        <location filename="../inspector/rewardswidget.cpp" line="610"/>
         <location filename="../inspector/segments/questwidget.cpp" line="542"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="467"/>
         <source>Spells: %1</source>
@@ -2664,7 +2626,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="575"/>
-        <location filename="../inspector/rewardswidget.cpp" line="608"/>
+        <location filename="../inspector/rewardswidget.cpp" line="616"/>
         <location filename="../inspector/segments/questwidget.cpp" line="552"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="476"/>
         <source>Secondary Skills: %1</source>
@@ -2672,7 +2634,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="585"/>
-        <location filename="../inspector/rewardswidget.cpp" line="614"/>
+        <location filename="../inspector/rewardswidget.cpp" line="622"/>
         <location filename="../inspector/segments/questwidget.cpp" line="562"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="485"/>
         <source>Creatures: %1</source>
@@ -2697,41 +2659,41 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <translation type="unfinished">Spillere: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="570"/>
+        <location filename="../inspector/rewardswidget.cpp" line="578"/>
         <source>Rewards:</source>
         <translation type="unfinished">Belønninger:</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="573"/>
+        <location filename="../inspector/rewardswidget.cpp" line="581"/>
         <source>Reward Message: %1</source>
         <translation type="unfinished">Belønningsmelding: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="576"/>
+        <location filename="../inspector/rewardswidget.cpp" line="584"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="433"/>
         <source>Mana Diff: %1</source>
         <translation type="unfinished">Mana-differanse: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="578"/>
+        <location filename="../inspector/rewardswidget.cpp" line="586"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="437"/>
         <source>Move Points: %1</source>
         <translation type="unfinished">Bevegelsespunkter: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="579"/>
+        <location filename="../inspector/rewardswidget.cpp" line="587"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="439"/>
         <source>Move Percentage: %1</source>
         <translation type="unfinished">Bevegelsesprosent: %1</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="617"/>
+        <location filename="../inspector/rewardswidget.cpp" line="625"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="489"/>
         <source>Spell Cast: %1 (%2)</source>
         <translation type="unfinished">Trylleformular brukt: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../inspector/rewardswidget.cpp" line="625"/>
+        <location filename="../inspector/rewardswidget.cpp" line="633"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="500"/>
         <source>Bonuses: %1</source>
         <translation type="unfinished">Bonuser: %1</translation>
@@ -2762,29 +2724,29 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <translation type="unfinished">Mulig:</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/campaigneditor.cpp" line="244"/>
+        <location filename="../campaigneditor/campaigneditor.cpp" line="236"/>
         <source>Failed to open campaign</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="36"/>
+        <location filename="../androidfilepicker.cpp" line="34"/>
         <source>Where do you want to open the file from?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="37"/>
-        <location filename="../androidfilepicker.cpp" line="98"/>
+        <location filename="../androidfilepicker.cpp" line="35"/>
+        <location filename="../androidfilepicker.cpp" line="96"/>
         <source>Internal</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="38"/>
-        <location filename="../androidfilepicker.cpp" line="99"/>
+        <location filename="../androidfilepicker.cpp" line="36"/>
+        <location filename="../androidfilepicker.cpp" line="97"/>
         <source>External</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="97"/>
+        <location filename="../androidfilepicker.cpp" line="95"/>
         <source>Where do you want to save the file?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2792,6 +2754,16 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <location filename="../helper.cpp" line="97"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../helper.cpp" line="117"/>
+        <source>Confirmation</source>
+        <translation type="unfinished">Bekreftelse</translation>
+    </message>
+    <message>
+        <location filename="../helper.cpp" line="117"/>
+        <source>Unsaved changes will be lost, are you sure?</source>
+        <translation type="unfinished">Ulagrede endringer vil gå tapt, er du sikker?</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.cpp" line="216"/>
@@ -2863,106 +2835,6 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <source>Completed</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Day of week</source>
-        <translation type="obsolete">Ukedag</translation>
-    </message>
-    <message>
-        <source>Days passed</source>
-        <translation type="obsolete">Dager gått</translation>
-    </message>
-    <message>
-        <source>Hero level</source>
-        <translation type="obsolete">Heltenivå</translation>
-    </message>
-    <message>
-        <source>Hero experience</source>
-        <translation type="obsolete">Helteerfaring</translation>
-    </message>
-    <message>
-        <source>Spell points</source>
-        <translation type="obsolete">Tryllepunkter</translation>
-    </message>
-    <message>
-        <source>%</source>
-        <translation type="obsolete">%</translation>
-    </message>
-    <message>
-        <source>Kill hero/monster</source>
-        <translation type="obsolete">Drep helt/monster</translation>
-    </message>
-    <message>
-        <source>...</source>
-        <translation type="obsolete">...</translation>
-    </message>
-    <message>
-        <source>Primary skills</source>
-        <translation type="obsolete">Primære ferdigheter</translation>
-    </message>
-    <message>
-        <source>Attack</source>
-        <translation type="obsolete">Angrep</translation>
-    </message>
-    <message>
-        <source>Defence</source>
-        <translation type="obsolete">Forsvar</translation>
-    </message>
-    <message>
-        <source>Spell power</source>
-        <translation type="obsolete">Tryllekraft</translation>
-    </message>
-    <message>
-        <source>Knowledge</source>
-        <translation type="obsolete">Kunnskap</translation>
-    </message>
-    <message>
-        <source>Resources</source>
-        <translation type="obsolete">Ressurser</translation>
-    </message>
-    <message>
-        <source>Artifacts</source>
-        <translation type="obsolete">Gjenstander</translation>
-    </message>
-    <message>
-        <source>Spells</source>
-        <translation type="obsolete">Trylleformularer</translation>
-    </message>
-    <message>
-        <source>Skills</source>
-        <translation type="obsolete">Ferdigheter</translation>
-    </message>
-    <message>
-        <source>Creatures</source>
-        <translation type="obsolete">Enheter</translation>
-    </message>
-    <message>
-        <source>Add</source>
-        <translation type="obsolete">Legg til</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation type="obsolete">Fjern</translation>
-    </message>
-    <message>
-        <source>Heroes</source>
-        <translation type="obsolete">Helter</translation>
-    </message>
-    <message>
-        <source>Hero classes</source>
-        <translation type="obsolete">Heltklasser</translation>
-    </message>
-    <message>
-        <source>Players</source>
-        <translation type="obsolete">Spillere</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation type="obsolete">Ingen</translation>
-    </message>
-    <message>
-        <source>Day %1</source>
-        <translation type="obsolete">Dag %1</translation>
-    </message>
 </context>
 <context>
     <name>QuestSourceWidget</name>
@@ -2984,14 +2856,6 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
 </context>
 <context>
     <name>QuestWidget</name>
-    <message>
-        <source>Mission goal</source>
-        <translation type="obsolete">Oppdragsmål</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation type="obsolete">Slett</translation>
-    </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="17"/>
         <source>Missions</source>
@@ -3460,18 +3324,6 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <translation type="unfinished">%</translation>
     </message>
     <message>
-        <source>Overflow</source>
-        <translation type="obsolete">Overflyt</translation>
-    </message>
-    <message>
-        <source>Movement</source>
-        <translation type="obsolete">Bevegelse</translation>
-    </message>
-    <message>
-        <source>Remove object</source>
-        <translation type="obsolete">Fjern objekt</translation>
-    </message>
-    <message>
         <location filename="../inspector/rewardswidget.ui" line="443"/>
         <source>Primary skills</source>
         <translation type="unfinished">Primære ferdigheter</translation>
@@ -3522,38 +3374,6 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <translation type="unfinished">Enheter</translation>
     </message>
     <message>
-        <source>Bonuses</source>
-        <translation type="obsolete">Bonuser</translation>
-    </message>
-    <message>
-        <source>Duration</source>
-        <translation type="obsolete">Varighet</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation type="obsolete">Type</translation>
-    </message>
-    <message>
-        <source>Value</source>
-        <translation type="obsolete">Verdi</translation>
-    </message>
-    <message>
-        <source>Cast</source>
-        <translation type="obsolete">Kast</translation>
-    </message>
-    <message>
-        <source>Cast an adventure map spell</source>
-        <translation type="obsolete">Kast en eventyrkart-trylleformular</translation>
-    </message>
-    <message>
-        <source>Spell</source>
-        <translation type="obsolete">Trylleformular</translation>
-    </message>
-    <message>
-        <source>Magic school level</source>
-        <translation type="obsolete">Magiskole-nivå</translation>
-    </message>
-    <message>
         <location filename="../inspector/rewardswidget.ui" line="270"/>
         <source>Limiter</source>
         <translation type="unfinished">Begrensning</translation>
@@ -3595,7 +3415,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="219"/>
-        <location filename="../inspector/rewardswidget.cpp" line="450"/>
+        <location filename="../inspector/rewardswidget.cpp" line="454"/>
         <source>Reward %1</source>
         <translation type="unfinished">Belønning %1</translation>
     </message>
@@ -3632,7 +3452,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     <name>ScenarioProperties</name>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="14"/>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="40"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="41"/>
         <source>Scenario Properties</source>
         <translation type="unfinished">Scenarioegenskaper</translation>
     </message>
@@ -3707,14 +3527,6 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <location filename="../campaigneditor/scenarioproperties.ui" line="276"/>
         <source>Enabled</source>
         <translation type="unfinished">Aktivert</translation>
-    </message>
-    <message>
-        <source>Video</source>
-        <translation type="obsolete">Video</translation>
-    </message>
-    <message>
-        <source>Video 2</source>
-        <translation type="obsolete">Video 2</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="192"/>
@@ -3827,8 +3639,8 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="545"/>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="486"/>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="496"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="484"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="494"/>
         <source>Player position</source>
         <translation type="unfinished">Spillerposisjon</translation>
     </message>
@@ -3853,74 +3665,74 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <translation type="unfinished">Rediger...</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="126"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="127"/>
         <source>Strongest</source>
         <translation type="unfinished">Sterkest</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="127"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="128"/>
         <source>Generated</source>
         <translation type="unfinished">Generert</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="128"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="129"/>
         <source>Random</source>
         <translation type="unfinished">Tilfeldig</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="154"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="153"/>
         <source>No map</source>
         <translation type="unfinished">Intet kart</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="197"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="196"/>
         <source>Player</source>
         <translation type="unfinished">Spiller</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="405"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="403"/>
         <source>Open map</source>
         <translation type="unfinished">Åpne kart</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="407"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="405"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
         <translation type="unfinished">Alle støttede kart (*.vmap *.h3m);;VCMI-kart(*.vmap);;HoMM3-kart(*.h3m)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="416"/>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="455"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="414"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="453"/>
         <source>Error</source>
         <translation type="unfinished">Feil</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="416"/>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="455"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="414"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="453"/>
         <source>Could not open the file.</source>
         <translation type="unfinished">Kunne ikke åpne filen.</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="443"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="441"/>
         <source>Save map</source>
         <translation type="unfinished">Lagre kart</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="445"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="443"/>
         <source>VCMI maps (*.vmap);</source>
         <translation type="unfinished">VCMI-kart (*.vmap);</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="445"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="443"/>
         <source>HoMM3 maps (*.h3m);</source>
         <translation type="unfinished">HoMM3-kart (*.h3m);</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="486"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="484"/>
         <source>Source scenario</source>
         <translation type="unfinished">Kilde-scenario</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/scenarioproperties.cpp" line="496"/>
+        <location filename="../campaigneditor/scenarioproperties.cpp" line="494"/>
         <source>Hero</source>
         <translation type="unfinished">Helt</translation>
     </message>
@@ -4019,7 +3831,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <location filename="../campaigneditor/startingbonus.ui" line="41"/>
         <location filename="../campaigneditor/startingbonus.ui" line="184"/>
         <location filename="../campaigneditor/startingbonus.ui" line="190"/>
-        <location filename="../campaigneditor/startingbonus.cpp" line="365"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="363"/>
         <source>Building</source>
         <translation type="unfinished">Bygning</translation>
     </message>
@@ -4046,14 +3858,14 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <location filename="../campaigneditor/startingbonus.ui" line="69"/>
         <location filename="../campaigneditor/startingbonus.ui" line="364"/>
         <location filename="../campaigneditor/startingbonus.ui" line="380"/>
-        <location filename="../campaigneditor/startingbonus.cpp" line="389"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="387"/>
         <source>Secondary skill</source>
         <translation type="unfinished">Sekundær ferdighet</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="76"/>
         <location filename="../campaigneditor/startingbonus.ui" line="414"/>
-        <location filename="../campaigneditor/startingbonus.cpp" line="393"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="391"/>
         <source>Resource</source>
         <translation type="unfinished">Ressurs</translation>
     </message>
@@ -4109,82 +3921,82 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
         <translation type="unfinished">Ressurstype</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="36"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="37"/>
         <source>Edit Starting Bonus</source>
         <translation type="unfinished">Rediger startbonus</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="64"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="63"/>
         <source>Strongest</source>
         <translation type="unfinished">Sterkest</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="65"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="64"/>
         <source>Generated</source>
         <translation type="unfinished">Generert</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="66"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="65"/>
         <source>Random</source>
         <translation type="unfinished">Tilfeldig</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="97"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="96"/>
         <source>Main town is of random faction</source>
         <translation type="unfinished">Hovedbyen er av en tilfeldig fraksjon</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="109"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="108"/>
         <source>Player does not have a main town!</source>
         <translation type="unfinished">Spilleren har ingen hovedby!</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="134"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="133"/>
         <source>Common (%1 and %2)</source>
         <translation type="unfinished">vanlig (%1 og %2)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="139"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="138"/>
         <source>Rare (%1, %2, %3, %4)</source>
         <translation type="unfinished">sjeldne (%1, %2, %3, %4)</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="321"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="319"/>
         <source>strongest hero</source>
         <translation type="unfinished">sterkeste helt</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="323"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="321"/>
         <source>generated hero</source>
         <translation type="unfinished">generert helt</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="325"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="323"/>
         <source>random hero</source>
         <translation type="unfinished">tilfeldig helt</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="356"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="354"/>
         <source>%1 spell for %2</source>
         <translation type="unfinished">%1 trylleformular for %2</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="361"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="359"/>
         <source>%1 %2 for %3</source>
         <translation type="unfinished">%1 %2 for %3</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="370"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="368"/>
         <source>%1 artifact for %2</source>
         <translation type="unfinished">%1 gjenstand for %2</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="375"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="373"/>
         <source>%1 spell scroll for %2</source>
         <translation type="unfinished">%1 trylleformularrull for %2</translation>
     </message>
     <message>
-        <location filename="../campaigneditor/startingbonus.cpp" line="380"/>
+        <location filename="../campaigneditor/startingbonus.cpp" line="378"/>
         <source>Primary skill (Attack: %1, Defense: %2, Spell: %3, Knowledge: %4) for %5</source>
         <translation type="unfinished">Primær ferdighet (Angrep: %1, Forsvar: %2, Trylle: %3, Kunnskap: %4) for %5</translation>
     </message>
@@ -4193,7 +4005,7 @@ Legg den til i kartets påkrevde modifikasjoner under Kart→Generelle innstilli
     <name>TemplateEditor</name>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="14"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="662"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="654"/>
         <source>VCMI Template Editor</source>
         <translation type="unfinished">VCMI Malredigerer</translation>
     </message>
@@ -4789,114 +4601,104 @@ Sone B: %2
 Vakt: %3</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="650"/>
-        <source>Confirmation</source>
-        <translation>Bekreftelse</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="650"/>
-        <source>Unsaved changes will be lost, are you sure?</source>
-        <translation>Ulagrede endringer vil gå tapt, er du sikker?</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="674"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="666"/>
         <source>Validation failed!</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="679"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="671"/>
         <source>No player range defined.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="686"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="678"/>
         <source>Invalid range for players.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="694"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="686"/>
         <source>Invalid range for human players.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="709"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="701"/>
         <source>Connection references non-existing zone(s): %1 - %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="721"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="713"/>
         <source>Zone %1 has no connections.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="745"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="737"/>
         <source>Player %1 must have exactly one player start zone (found %2).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="792"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="784"/>
         <source>Open template</source>
         <translation type="unfinished">Åpne mal</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="794"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="786"/>
         <source>VCMI templates(*.json)</source>
         <translation type="unfinished">VCMI-maler (*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="806"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="798"/>
         <source>Failed to open template</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="820"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="812"/>
         <source>Save template</source>
         <translation type="unfinished">Lagre mal</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="821"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="813"/>
         <source>VCMI templates (*.json)</source>
         <translation type="unfinished">VCMI-maler (*.json)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="954"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="995"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="946"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="987"/>
         <source>Enter Name</source>
         <translation type="unfinished">Angi navn</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="954"/>
-        <location filename="../templateeditor/templateeditor.cpp" line="995"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="946"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="987"/>
         <source>Name:</source>
         <translation type="unfinished">Navn:</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="953"/>
         <source>Already existing!</source>
         <translation type="unfinished">Finnes allerede!</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="961"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="953"/>
         <source>A template with this name is already existing.</source>
         <translation type="unfinished">En mal med dette navnet finnes allerede.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="978"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="970"/>
         <source>Too few templates!</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="978"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="970"/>
         <source>At least one template should remain after removing.</source>
         <translation type="unfinished">Minst én mal må bli igjen etter fjerning.</translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1228"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1220"/>
         <source>Too few zones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../templateeditor/templateeditor.cpp" line="1228"/>
+        <location filename="../templateeditor/templateeditor.cpp" line="1220"/>
         <source>Create at least two zones before adding a connection.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5159,47 +4961,47 @@ Vakt: %3</translation>
         <translation type="unfinished">Bytips</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="25"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="26"/>
         <source>Town hint Selector</source>
         <translation type="unfinished">Bytips-velger</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="31"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="32"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="31"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="32"/>
         <source>Value</source>
         <translation>Verdi</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="31"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="32"/>
         <source>Action</source>
         <translation type="unfinished">Handling</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="34"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="35"/>
         <source>Like Zone</source>
         <translation type="unfinished">Som sone</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="35"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="36"/>
         <source>Not like zone (comma separated)</source>
         <translation type="unfinished">Ikke som sone (kommaseparert)</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="36"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="37"/>
         <source>Related to zone terrain</source>
         <translation type="unfinished">Relatert til sonens terreng</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="61"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="62"/>
         <source>Delete</source>
         <translation type="unfinished">Slett</translation>
     </message>
     <message>
-        <location filename="../templateeditor/townhintselector.cpp" line="100"/>
+        <location filename="../templateeditor/townhintselector.cpp" line="101"/>
         <source>Add</source>
         <translation type="unfinished">Legg til</translation>
     </message>
@@ -5313,67 +5115,39 @@ Vakt: %3</translation>
         <translation type="unfinished">Velg skatter</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="27"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="28"/>
         <source>Treasure Selector</source>
         <translation type="unfinished">Skatt-velger</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="33"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="34"/>
         <source>Min</source>
         <translation type="unfinished">Min</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="33"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="34"/>
         <source>Max</source>
         <translation type="unfinished">Maks</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="33"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="34"/>
         <source>Density</source>
         <translation type="unfinished">Tetthet</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="33"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="34"/>
         <source>Action</source>
         <translation type="unfinished">Handling</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="51"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="52"/>
         <source>Delete</source>
         <translation type="unfinished">Slett</translation>
     </message>
     <message>
-        <location filename="../templateeditor/treasureselector.cpp" line="66"/>
+        <location filename="../templateeditor/treasureselector.cpp" line="67"/>
         <source>Add</source>
         <translation type="unfinished">Legg til</translation>
-    </message>
-</context>
-<context>
-    <name>Ts</name>
-    <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="77"/>
-        <source>Terrain Selector</source>
-        <translation type="unfinished">Terrengvelger</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="81"/>
-        <source>Spell Selector</source>
-        <translation type="unfinished">Trylleformel-velger</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="85"/>
-        <source>Artifact Selector</source>
-        <translation type="unfinished">Artefakt-velger</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="89"/>
-        <source>Skill Selector</source>
-        <translation type="unfinished">Ferdighets-velger</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="93"/>
-        <source>Hero Type Selector</source>
-        <translation type="unfinished">Helttype-velger</translation>
     </message>
 </context>
 <context>
@@ -5966,29 +5740,6 @@ Vakt: %3</translation>
         <location filename="../randommapcli.cpp" line="421"/>
         <source>Generate a random map without opening the editor window.</source>
         <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>std</name>
-    <message>
-        <source>Terrain Selector</source>
-        <translation type="obsolete">Terrengvelger</translation>
-    </message>
-    <message>
-        <source>Spell Selector</source>
-        <translation type="obsolete">Trylleformel-velger</translation>
-    </message>
-    <message>
-        <source>Artifact Selector</source>
-        <translation type="obsolete">Artefakt-velger</translation>
-    </message>
-    <message>
-        <source>Skill Selector</source>
-        <translation type="obsolete">Ferdighets-velger</translation>
-    </message>
-    <message>
-        <source>Hero Type Selector</source>
-        <translation type="obsolete">Helttype-velger</translation>
     </message>
 </context>
 </TS>

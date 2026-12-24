@@ -229,7 +229,7 @@ public:
 	CMapHeader();
 	virtual ~CMapHeader();
 
-	ui8 levels() const;
+	ui8 levels() const { return mapLayers.size(); }
 
 	void banWaterHeroes(bool isWaterMap);
 

@@ -130,10 +130,8 @@ void BattleObstacleController::obstacleRemoved(const ObstacleChanges & oi)
 
 void BattleObstacleController::obstaclePlaced(const std::shared_ptr<const CObstacleInstance> & oi)
 {
-	auto side = owner.getBattle()->playerToSide(owner.curInt->playerID);
-
 	// second animation from the same spell - enqueue it
-	if(oi->visibleForSide(side, owner.getBattle()->battleHasNativeStack(side)))
+	if(owner.getBattle()->battleIsObstacleVisibleForSide(*oi, owner.getBattle()->battleGetMySide()))
 		obstaclePlacementQueue.push_back(oi);
 
 	placeNextObstacle();

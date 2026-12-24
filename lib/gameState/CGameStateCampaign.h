@@ -58,6 +58,8 @@ class CGameStateCampaign : public Serializeable
 	/// Turns Mutare into Mutare Drake when placing her as a crossover hero in Dragon's Blood scenario 4.
 	/// No-op for any other hero, campaign, or scenario.
 	void transformMutareIntoDrakeIfApplicable(CGHeroInstance & hero, const CampaignState & campaignState) const;
+	/// Hero type that the given hero type has after transformMutareIntoDrakeIfApplicable
+	HeroTypeID getTransformedHeroType(HeroTypeID heroType, const CampaignState & campaignState) const;
 
 	void giveCampaignBonusToHero(CGHeroInstance * hero);
 

@@ -6,7 +6,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.system.ErrnoException;
 import android.system.Os;
-import android.util.DisplayMetrics;
 import androidx.annotation.Nullable;
 
 import eu.vcmi.vcmi.util.ActivityHelper;
@@ -18,12 +17,11 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.IOException;
-import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 
 import eu.vcmi.vcmi.util.FileUtil;
 
-public class ActivityMapEditor extends org.qtproject.qt5.android.bindings.QtActivity
+public class ActivityMapEditor extends ActivityMapEditorBase
 {
 	// Prevents prepareAndroid() from re-copying APK assets (launcher already did it)
 	public boolean justLaunched = false;
@@ -43,14 +41,7 @@ public class ActivityMapEditor extends org.qtproject.qt5.android.bindings.QtActi
 		try
 		{
 			Os.setenv("VCMI_LAUNCH_MAP_EDITOR", "1", true);
-
-			// Qt logical height = physical_px / (density * QT_SCALE_FACTOR)
-			// We need logical height >= MIN_UI_HEIGHT_PX, so:
-			// QT_SCALE_FACTOR <= physical_px / (density * MIN_UI_HEIGHT_PX)
-			DisplayMetrics dm = getResources().getDisplayMetrics();
-			int screenHeightPx = Math.min(dm.widthPixels, dm.heightPixels);
-			double scale = Math.min(1.0, (double) screenHeightPx / (dm.density * MIN_UI_HEIGHT_PX));
-			Os.setenv("QT_SCALE_FACTOR", String.format(Locale.US, "%.4f", scale), true);
+			ActivityHelper.applyQtScaleFactor(this, MIN_UI_HEIGHT_PX);
 		}
 		catch (ErrnoException e)
 		{

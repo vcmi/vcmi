@@ -16,8 +16,11 @@ on:
 
 env:
   VCMI_ENABLE_LTO: ${{ (github.ref == 'refs/heads/master' || inputs.enable_lto) && 'ON' || 'OFF' }}
-  CCACHE_COMPRESSLEVEL: '5'
+  CCACHE_COMPRESSLEVEL: '12'
   SCCACHE_CACHE_ZSTD_LEVEL: '10'
+  # Quota fits caches of only develop and beta; release builds on master always start clean
+  CACHE_RESTORE: ${{ contains(fromJSON('["develop", "beta"]'), github.base_ref || github.ref_name) }}
+  CACHE_SAVE: ${{ github.event_name == 'push' && contains(fromJSON('["develop", "beta"]'), github.ref_name) }}
 
 defaults:
   run:
@@ -25,7 +28,8 @@ defaults:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Run every merge in order: each one must upload builds for bisection, and reuse caches of the previous one
+  queue: max
 
 jobs:
   build:
@@ -144,7 +148,8 @@ jobs:
             preset: android-conan-ninja-release
             conan_profile: android-64
             conan_prebuilts: dependencies-android-arm64-v8a
-            conan_options: --profile=dependencies/conan_profiles/base/android-system
+            conan_options: --profile=dependencies/conan_profiles/base/android-system --options="&:qt_version=None"
+            aqt_arch: android_arm64_v8a
             artifact_platform: arm64-v8a
             update_platform: android-arm64
 
@@ -155,7 +160,8 @@ jobs:
             preset: android-conan-ninja-release
             conan_profile: android-x64
             conan_prebuilts: dependencies-android-x64
-            conan_options: --profile=dependencies/conan_profiles/base/android-system
+            conan_options: --profile=dependencies/conan_profiles/base/android-system --options="&:qt_version=None"
+            aqt_arch: android_x86_64
             artifact_platform: x64
             update_platform: android-x64
 
@@ -197,7 +203,7 @@ jobs:
       run: mkdir -p "$RUNNER_TEMP/apt-cache"
 
     - name: APT cache restore
-      if: contains(matrix.os, 'ubuntu')
+      if: contains(matrix.os, 'ubuntu') && env.CACHE_RESTORE == 'true'
       id: aptcache
       uses: actions/cache/restore@v6
       with:
@@ -243,7 +249,7 @@ jobs:
 
     # Save only on cache miss, GitHub caches are immutable per key
     - name: APT cache save
-      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && env.CACHE_SAVE == 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/apt-cache
@@ -294,7 +300,8 @@ jobs:
           ${{ matrix.platform }}-
         create-symlink: ${{ !startsWith(matrix.platform, 'msvc') }}
         max-size: '5G'
-        save: ${{ github.event_name != 'pull_request' }}
+        restore: ${{ env.CACHE_RESTORE }}
+        save: ${{ env.CACHE_SAVE }}
         append-timestamp: false
         update-package-index: ${{ contains(matrix.os, 'ubuntu') }}
         verbose: 2
@@ -332,7 +339,7 @@ jobs:
 
     # Can't be set in Gradle project
     - name: Configure enableUncompressedNativeLibs
-      if: ${{ startsWith(matrix.platform, 'android') }}
+      if: ${{ matrix.platform == 'android-32' }}
       run: mkdir -p ~/.gradle && echo "android.bundle.enableUncompressedNativeLibs=true" > ~/.gradle/gradle.properties
 
     - name: Install Java
@@ -346,9 +353,25 @@ jobs:
       if: ${{ startsWith(matrix.platform, 'android') }}
       uses: gradle/actions/setup-gradle@v6
       with:
-        cache-read-only: ${{ github.event_name == 'pull_request' }}
+        cache-disabled: ${{ env.CACHE_RESTORE != 'true' }}
+        cache-read-only: ${{ env.CACHE_SAVE != 'true' }}
         cache-provider: basic
         add-job-summary: 'never'
+
+    - name: Download official prebuilt Qt
+      if: ${{ matrix.aqt_arch }}
+      uses: jurplel/install-qt-action@v4
+      with:
+        version: 6.12.1
+        target: android
+        arch: ${{ matrix.aqt_arch }}
+        # qtdeclarative: rcc/uic link to libQtQml, icu: rcc/uic link to it on Linux
+        # alternatively just use "modules: qtbase", but it'd install some useless things
+        archives: >-
+          qtbase qtsvg qttools qttranslations
+          qtdeclarative icu
+        cache: true
+        setup-python: false
 
     # Frees 10+GB on linux runners by removing unused tools (.NET, Haskell compiler)
     - name: Free up disk space
@@ -420,7 +443,12 @@ jobs:
           sleep "$delay"
         done
 
-        OUTPUT_DIRECTORY="$BUILD_DIR/android-build/vcmi-app/build/outputs"
+        if [ -d "$BUILD_DIR/android-build" ] ; then
+          androidBuildBaseDir="$BUILD_DIR"
+        else
+          androidBuildBaseDir="$BUILD_DIR/launcher"
+        fi
+        OUTPUT_DIRECTORY="$androidBuildBaseDir/android-build/vcmi-app/build/outputs"
         mv "$OUTPUT_DIRECTORY/apk/release/vcmi-release.apk" "$BUILD_DIR/${{ env.VCMI_PACKAGE_FILE_NAME }}.apk"
         mv "$OUTPUT_DIRECTORY/bundle/release/vcmi-release.aab" "$BUILD_DIR/${{ env.VCMI_PACKAGE_FILE_NAME }}.aab"
       env:
@@ -563,7 +591,7 @@ jobs:
         path: .summary/${{ matrix.platform }}.json
 
     - name: Replace compiler cache
-      if: ${{ success() && github.event_name != 'pull_request' }}
+      if: ${{ success() && env.CACHE_SAVE == 'true' }}
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
@@ -669,7 +697,7 @@ jobs:
       run: mkdir -p "$RUNNER_TEMP/apt-cache"
 
     - name: APT cache restore
-      if: contains(matrix.os, 'ubuntu')
+      if: contains(matrix.os, 'ubuntu') && env.CACHE_RESTORE == 'true'
       id: aptcache
       uses: actions/cache/restore@v6
       with:
@@ -682,7 +710,7 @@ jobs:
       run: source '${{ github.workspace }}/CI/before_install/${{ matrix.before_install }}'
 
     - name: APT cache save
-      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true' && env.CACHE_SAVE == 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/apt-cache
@@ -696,7 +724,8 @@ jobs:
           ${{ matrix.platform }}-branch-${{ github.base_ref || github.ref_name }}
           ${{ matrix.platform }}-
         max-size: '5G'
-        save: ${{ github.event_name != 'pull_request' }}
+        restore: ${{ env.CACHE_RESTORE }}
+        save: ${{ env.CACHE_SAVE }}
         append-timestamp: false
         update-package-index: ${{ contains(matrix.os, 'ubuntu') }}
         verbose: 2
@@ -709,9 +738,10 @@ jobs:
         mkdir -p ~/.local/share/vcmi/
         7za x -o"$HOME/.local/share/vcmi/" heroes3.7z
 
+    # -g1: line tables are enough for test backtraces and halve ccache size of debug builds
     - name: Configure
       run: |
-        cmake -DENABLE_CCACHE:BOOL=ON -DCMAKE_C_COMPILER=${{ matrix.compiler_cc }} -DCMAKE_CXX_COMPILER=${{ matrix.compiler_cxx }} ${{ matrix.cmake_options }} --preset ${{ matrix.preset }}
+        cmake -DENABLE_CCACHE:BOOL=ON -DCMAKE_C_FLAGS_DEBUG=-g1 -DCMAKE_CXX_FLAGS_DEBUG=-g1 -DCMAKE_C_COMPILER=${{ matrix.compiler_cc }} -DCMAKE_CXX_COMPILER=${{ matrix.compiler_cxx }} ${{ matrix.cmake_options }} --preset ${{ matrix.preset }}
 
     - name: Build
       run: |
@@ -749,7 +779,7 @@ jobs:
         path: .summary/test-${{ matrix.platform }}.json
 
     - name: Replace compiler cache
-      if: ${{ success() && github.event_name != 'pull_request' }}
+      if: ${{ success() && env.CACHE_SAVE == 'true' }}
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |

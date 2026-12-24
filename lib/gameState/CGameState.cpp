@@ -1070,6 +1070,7 @@ void CGameState::initMapObjects(IGameRandomizer & gameRandomizer)
 	CGSubterraneanGate::postInit(this); //pairing subterranean gates
 
 	map->calculateGuardingGreaturePositions(); //calculate once again when all the guards are placed and initialized
+	map->calculateSpecialTerrain();
 }
 
 void CGameState::initHeroBoats(IGameRandomizer & gameRandomizer)
@@ -1193,12 +1194,7 @@ BattleInfo * CGameState::getBattle(const BattleID & battle)
 
 BattleField CGameState::getSpecialTerrainAt(const int3 & tile) const
 {
-	//look only for magical terrain-like objects covering given tile
-	for(auto & obj : map->getObjects<CGTerrainPatch>())
-		if(obj->coveringAt(tile) && obj->getBattlefield() != BattleField::NONE)
-			return obj->getBattlefield();
-
-	return BattleField::NONE;
+	return map->getSpecialTerrain(tile);
 }
 
 CBonusSystemNode & CGameState::getSpecialTerrainNode(BattleField terrain)
@@ -1757,6 +1753,11 @@ void CGameState::buildBonusSystemTree()
 	buildGlobalTeamPlayerTree();
 	for(auto & armed : map->getObjects<CGObjectInstance>())
 		armed->attachToBonusSystem(*this);
+}
+
+void CGameState::calculateSpecialTerrain()
+{
+	map->calculateSpecialTerrain();
 }
 
 void CGameState::restoreBonusSystemTree()

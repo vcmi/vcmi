@@ -818,7 +818,7 @@ void BattleInterface::startAutofighting()
 
 		if(auto tacticsDist = battle->battleGetTacticDist())
 			ai->yourTacticPhase(battleID, tacticsDist);
-		else if(const auto * unit = battle->battleActiveUnit(); unit && unit->unitOwner() == curInt->playerID)
+		else if(const auto * unit = battle->battleActiveUnit(); unit && battle->battleGetOwner(unit) == curInt->playerID)
 			ai->activeStack(battleID, battle->battleGetStackByID(unit->unitId()));
 		// otherwise enemy is acting, AI will be activated via CPlayerInterface::activeStack
 	};

@@ -8,8 +8,8 @@
  *
  */
 #pragma once
-#include <QDialog>
 
+#include "../StdInc.h"
 #include "../../lib/rmg/CRmgTemplate.h"
 
 namespace Ui {
@@ -21,16 +21,17 @@ class TownHintSelector : public QDialog
 	Q_OBJECT
 
 public:
-	explicit TownHintSelector(std::vector<rmg::ZoneOptions::CTownHints> & townHints);
+	explicit TownHintSelector(QWidget * parent, std::vector<rmg::ZoneOptions::CTownHints> & townHints);
+	~TownHintSelector() override;
 
-	static void showTownHintSelector(std::vector<rmg::ZoneOptions::CTownHints> & townHints);
+	static void showTownHintSelector(QWidget * parent, std::vector<rmg::ZoneOptions::CTownHints> & townHints);
 
 private slots:
 	void on_buttonBoxResult_accepted();
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::TownHintSelector *ui;
+	std::unique_ptr<Ui::TownHintSelector> ui;
 
 	std::vector<rmg::ZoneOptions::CTownHints> & townHints;
 };

@@ -677,9 +677,15 @@ void CLevelWindow::answer(ui32 selection)
 		owner->cb->selectionMade(selection, questionID);
 }
 
+bool CLevelWindow::awaitsAnswer() const
+{
+	// even with no skill to offer the server waits for the answer
+	return questionID.hasValue() && !selectionSubmitted;
+}
+
 void CLevelWindow::close()
 {
-	if(!selectionSubmitted && !skills.empty())
+	if(awaitsAnswer())
 		return;
 
 	CWindowObject::close();
