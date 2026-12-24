@@ -186,6 +186,26 @@ end
 return Map
 )lua";
 
+/// Question between two images with an exit option: 100 gold for the second image, 5 on exit.
+constexpr auto SELECTION_SCRIPT = R"lua(
+local Map = {}
+
+function Map:onVisit(game, server, object, hero)
+	local player = hero:getOwner()
+	local gold = LIBRARY:getResourceByName("gold")
+	server:showQuestion{
+		text = {append = {"question"}},
+		selection = true,
+		components = game:getMapVariable("images"),
+		onYes = function() server:giveResource(player, gold, 1) end,
+		onNo = function() server:giveResource(player, gold, 100) end,
+		onCancel = function() server:giveResource(player, gold, 5) end,
+	}
+end
+
+return Map
+)lua";
+
 /// Spell/movement-point grants in each of the three modes. Fired with the hero as `object`.
 constexpr auto GRANT_POINTS_SCRIPT = R"lua(
 local Map = {}
@@ -468,6 +488,41 @@ TEST_F(MapScriptTest, playerDefeatedMonsterReadsDestroyedObjects)
 	gameState()->apply(removal);
 	dispatcher->onObjectVisit(*gameEventCallback, "checkDefeatedMonster", hero, hero);
 	EXPECT_EQ(gold(), baseGold + 5 + 100) << "a monster removed by the player must read as defeated";
+}
+
+TEST_F(MapScriptTest, selectionQuestionCanBeCancelled)
+{
+	auto builder = baseMap(EMapFormat::SOD, SELECTION_SCRIPT);
+	builder.pandora({10, 10, 0});
+	startWithMap(builder);
+
+	auto * dispatcher = gameState()->getMapEventDispatcher();
+	CGPandoraBox * pandora = findFirst<CGPandoraBox>();
+	CGHeroInstance * hero = findFirst<CGHeroInstance>();
+	ASSERT_NE(dispatcher, nullptr);
+	ASSERT_NE(pandora, nullptr);
+	ASSERT_NE(hero, nullptr);
+	const int baseGold = gold();
+
+	JsonNode image;
+	image["type"].Integer() = static_cast<int>(ComponentType::EXPERIENCE);
+	image["value"].Integer() = 100;
+	JsonNode images;
+	images.Vector() = {image, image};
+	gameState()->getMap().getScriptVariables().set(ModScope::scopeMap(), "images", images);
+
+	auto handle = dispatcher->onObjectVisit(*gameEventCallback, "onVisit", pandora, hero);
+	ASSERT_TRUE(handle.has_value());
+	ASSERT_EQ(gameEventCallback->blockingDialogs.size(), 1u);
+	EXPECT_TRUE(gameEventCallback->blockingDialogs.back().selection());
+	EXPECT_TRUE(gameEventCallback->blockingDialogs.back().cancel());
+	dispatcher->resumeCoroutine(*gameEventCallback, *handle, 0);
+	EXPECT_EQ(gold(), baseGold + 5) << "cancelling must run the exit branch";
+
+	handle = dispatcher->onObjectVisit(*gameEventCallback, "onVisit", pandora, hero);
+	ASSERT_TRUE(handle.has_value());
+	dispatcher->resumeCoroutine(*gameEventCallback, *handle, 2);
+	EXPECT_EQ(gold(), baseGold + 5 + 100) << "picking the second image must run the second branch";
 }
 
 TEST_F(MapScriptTest, grantPointsRespectMode)

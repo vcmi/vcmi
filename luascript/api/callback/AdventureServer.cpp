@@ -272,7 +272,7 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		{
 			{"player",     "Player who must answer the dialog."},
 			{"text",       "The dialog text, built with MetaString."},
-			{"mode",       "0 shows a plain acknowledge box; any other value shows a yes/no question."},
+			{"mode",       "0 shows a plain acknowledge box, 2 a choice between the components, 3 the same choice that can be cancelled; any other value shows a yes/no question."},
 			{"components", "Optional icons shown under the text."}
 		}, {},
 		"Internal plumbing for the blocking showQuestion / showRewardsMessage helpers: shows a modal dialog and "
@@ -615,8 +615,9 @@ void AdventureServerProxy::showMessage(IGameEventCallback & object, PlayerColor 
 void AdventureServerProxy::spawnDialog(IGameEventCallback & object, PlayerColor player, const LuaMetaString & text,
 	int mode, const std::optional<std::vector<LuaComponent>> & components)
 {
-	// mode 0 is an acknowledge-only reward box; anything else is a yes/no question.
-	BlockingDialog bd(mode != 0, false);
+	// mode 0 is an acknowledge-only reward box, 2 and 3 a choice between components; anything else is a yes/no question.
+	const bool selection = mode == 2 || mode == 3;
+	BlockingDialog bd(selection ? mode == 3 : mode != 0, selection);
 	bd.player = player;
 	bd.text = text.toMetaString();
 	if(components)

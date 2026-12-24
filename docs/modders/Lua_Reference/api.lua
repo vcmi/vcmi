@@ -208,7 +208,7 @@ function AdventureServer:showMessage(player, text, components, soundID, windowTy
 ---Internal plumbing for the blocking showQuestion / showRewardsMessage helpers: shows a modal dialog and registers the question whose answer resumes the paused script. Scripts should call showQuestion / showRewardsMessage instead.
 ---@param player integer # Player who must answer the dialog.
 ---@param text MetaString # The dialog text, built with MetaString.
----@param mode integer # 0 shows a plain acknowledge box; any other value shows a yes/no question.
+---@param mode integer # 0 shows a plain acknowledge box, 2 a choice between the components, 3 the same choice that can be cancelled; any other value shows a yes/no question.
 ---@param components Component[]? # Optional icons shown under the text.
 function AdventureServer:spawnDialog(player, text, mode, components) end
 
@@ -1640,6 +1640,11 @@ function HeroInstance:hasArtifact(artifact) end
 ---@param artifact Artifact # Artifact, as returned by Services:getArtifactByName.
 ---@return integer # Number of copies of that artifact the hero carries.
 function HeroInstance:ownedArtifacts(artifact) end
+
+---Returns how many spell scrolls with the given spell the hero owns, counting both equipped slots and the backpack.
+---@param spell Spell # Spell, as returned by Services:getSpellByName.
+---@return integer # Number of scrolls with that spell the hero carries.
+function HeroInstance:ownedScrolls(spell) end
 
 ---Returns how many creatures of the given type are in the hero's army across all unit stacks.
 ---@param creature integer # Creature JSON key.

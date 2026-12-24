@@ -862,6 +862,8 @@ std::string HotaScriptConverter::loadActions(int indent)
 
 				result += pad + "server:showQuestion{\n";
 				result += inner + "text = " + text + ",\n";
+				if(mode == HotaQuestionMode::NO_EXIT || mode == HotaQuestionMode::CAN_EXIT)
+					result += inner + "selection = true,\n";
 				result += inner + "components = " + components + ",\n";
 				result += inner + "onYes = function()\n" + onYes + inner + "end,\n";
 				result += inner + "onNo = function()\n" + onNo + inner + "end,\n";
@@ -1173,7 +1175,9 @@ std::string HotaScriptConverter::loadConditionInternal()
 		case HotaScriptCondition::HAS_ARTIFACT:
 		{
 			ArtifactID artifact = reader.readArtifact32();
-			reader.readSpell32(); // scroll spell - carried in a separate slot, not needed for the check
+			SpellID scrollSpell = reader.readSpell32();
+			if(artifact == ArtifactID::SPELL_SCROLL && scrollSpell.getNum() >= 0)
+				return heroCondition("(hero:ownedScrolls(" + entityRef("getSpellByName", scrollSpell) + ") > 0)");
 			return heroCondition("hero:hasArtifact(" + entityRef("getArtifactByName", artifact) + ")");
 		}
 		case HotaScriptCondition::CURRENT_PLAYER:
@@ -1314,7 +1318,9 @@ std::string HotaScriptConverter::loadExpressionInternal()
 		case HotaScriptExpression::HERO_OWNED_ARTIFACTS:
 		{
 			ArtifactID artifact = reader.readArtifact32();
-			reader.readSpell32(); // scroll spell slot, unused for the count
+			SpellID scrollSpell = reader.readSpell32();
+			if(artifact == ArtifactID::SPELL_SCROLL && scrollSpell.getNum() >= 0)
+				return heroValue("hero:ownedScrolls(" + entityRef("getSpellByName", scrollSpell) + ")");
 			return heroValue("hero:ownedArtifacts(" + entityRef("getArtifactByName", artifact) + ")");
 		}
 		default:
