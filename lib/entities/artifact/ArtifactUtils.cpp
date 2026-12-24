@@ -256,14 +256,16 @@ DLL_LINKAGE void ArtifactUtils::insertScrrollSpellName(std::string & description
 {
 	std::string replacement = sid.getNum() >= 0 ? sid.toEntity(LIBRARY)->getNameTranslated()
 												: LIBRARY->generaltexth->translate("artifact.core.spellScroll.spellName.default");
-	const static std::string placeholder = "[spell name]";
+	// translations use their own placeholder text, e.g. "[Spruchname]" in German
+	const auto nameStart = description.find('[');
+	const auto nameEnd = description.find(']', nameStart);
+	if(nameStart == std::string::npos || nameEnd == std::string::npos)
+		return;
 
-	MetaString text = MetaString::createFromRawString(description);
+	size_t length = nameEnd - nameStart + 1;
+	// in most languages if replacement is empty we need to remove additional space after placeholder
+	if(replacement.empty() && nameEnd + 1 < description.size() && description[nameEnd + 1] == ' ')
+		++length;
 
-	if (replacement.empty())
-		text.replaceTokenRawString(placeholder + " ", replacement);	// in most languages if replacement is empty we need to remove additional space after placeholder
-
-	text.replaceTokenRawString(placeholder, replacement);
-
-	description = text.toString(LIBRARY->staticTexts());
+	description.replace(nameStart, length, replacement);
 }
