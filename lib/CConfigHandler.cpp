@@ -105,8 +105,25 @@ void SettingsStorage::invalidateNode(const std::vector<std::string> &changedPath
 	if(!schema.isNull())
 		JsonUtils::minimize(savedConf, schema);
 
-	std::fstream file(CResourceHandler::get("config")->getResourceName(JsonPath::builtin(dataFilename))->c_str(), std::ofstream::out | std::ofstream::trunc);
-	file << savedConf.toString();
+	// called from destructor of Settings, where an escaped exception terminates the application
+	try
+	{
+		auto * userConfigs = CResourceHandler::get("config");
+		const JsonPath confName = JsonPath::builtin(dataFilename);
+
+		// config filesystem may have been recreated since init, e.g. by launcher when it looks for game data
+		if(!userConfigs->existsResource(confName) && !userConfigs->createResource(dataFilename))
+			throw std::runtime_error("Can not create file " + dataFilename);
+
+		std::fstream file(userConfigs->getResourceName(confName)->c_str(), std::ofstream::out | std::ofstream::trunc);
+		file << savedConf.toString() << std::flush;
+		if(!file)
+			throw std::runtime_error("Can not write to file " + dataFilename);
+	}
+	catch(const std::exception & e)
+	{
+		logGlobal->error("Failed to save settings: %s", e.what());
+	}
 }
 
 JsonNode & SettingsStorage::getNode(const std::vector<std::string> & path)
