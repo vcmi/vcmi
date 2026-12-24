@@ -1482,6 +1482,98 @@ TEST_F(LevelUpActivityTest, severalLevelsAreAskedAboutByOneRoutineThatStaysOnThe
 	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
 }
 
+TEST_F(LevelUpActivityTest, scriptQuestionAfterExperienceWaitsForLevelUps)
+{
+	const PlayerColor player(0);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(player)
+		.hero(int3(5, 5, 0), HeroTypeID(0), player)
+		.pandora(int3(6, 5, 0))
+		.withScript(R"lua(
+local Map = {}
+
+function Map:onVisit(game, server, object, hero)
+	local player = hero:getOwner()
+	server:giveExperience(hero, 100000)
+	server:showQuestion{
+		text = {append = {"question"}},
+		onYes = function() server:giveResource(player, LIBRARY:getResourceByName("gold"), 100) end,
+	}
+end
+
+return Map
+)lua");
+	startWithMap(std::move(builder));
+
+	auto * hero = findHeroByOwner(player);
+	auto * pandora = findFirst<CGPandoraBox>();
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(pandora, nullptr);
+	pandora->heroVisitScriptHandler = "onVisit";
+
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	const auto goldBefore = gameState()->getPlayerState(player)->resources[GameResID::GOLD];
+
+	gameHandler.objectVisited(pandora, hero);
+
+	int levelUps = 0;
+	auto pending = gameHandler.activities->topActivity(player);
+	while(pending && pending->getType() == ActivityType::HeroLevelUpDialog)
+	{
+		ASSERT_EQ(gameHandler.activities->submitReply(pending->getActiveQuestionID(), player, 0), ReplyOutcome::Accepted);
+		ASSERT_LT(++levelUps, 50);
+		pending = gameHandler.activities->topActivity(player);
+	}
+	EXPECT_GT(levelUps, 0);
+
+	ASSERT_NE(pending, nullptr) << "question of the script must be asked once the level-ups are done";
+	ASSERT_EQ(gameHandler.activities->submitReply(pending->getActiveQuestionID(), player, 1), ReplyOutcome::Accepted);
+	EXPECT_EQ(gameState()->getPlayerState(player)->resources[GameResID::GOLD], goldBefore + 100);
+	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
+}
+
+TEST_F(LevelUpActivityTest, experienceForHeroOfAnotherPlayerDoesNotPauseScript)
+{
+	const PlayerColor player(0);
+	const PlayerColor otherPlayer(1);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(player)
+		.playerActive(otherPlayer)
+		.hero(int3(5, 5, 0), HeroTypeID(0), player)
+		.hero(int3(15, 15, 0), HeroTypeID(1), otherPlayer)
+		.pandora(int3(6, 5, 0))
+		.withScript(R"lua(
+local Map = {}
+
+function Map:onVisit(game, server, object, hero)
+	server:giveExperience(game:getHeroByType(LIBRARY:getHeroTypeByName("valeska")), 100000)
+	server:giveResource(hero:getOwner(), LIBRARY:getResourceByName("gold"), 100)
+end
+
+return Map
+)lua");
+	startWithMap(std::move(builder));
+
+	auto * hero = findHeroByOwner(player);
+	auto * pandora = findFirst<CGPandoraBox>();
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(pandora, nullptr);
+	pandora->heroVisitScriptHandler = "onVisit";
+
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	const auto goldBefore = gameState()->getPlayerState(player)->resources[GameResID::GOLD];
+
+	gameHandler.objectVisited(pandora, hero);
+
+	EXPECT_NE(gameHandler.activities->topActivity(otherPlayer), nullptr) << "the other player chooses skills of the new levels";
+	EXPECT_EQ(gameState()->getPlayerState(player)->resources[GameResID::GOLD], goldBefore + 100);
+	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
+}
+
 TEST_F(LevelUpActivityTest, answerNamingASupersededQuestionIsIgnored)
 {
 	const PlayerColor player(0);
