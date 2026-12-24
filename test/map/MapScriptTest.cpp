@@ -83,6 +83,21 @@ function Map:onVisit(game, server, object, hero)
 	server:giveResource(player, LIBRARY:getResourceByName("gems"), 1) -- sibling after the question; must run only after the answer
 end
 
+function Map:chooseImage(game, server, player)
+	local question = {
+		text = {append = {"Choose"}},
+		selection = true,
+		components = {
+			{type = ENUM.ComponentType.morale, value = 1},
+			{type = ENUM.ComponentType.luck, value = 1},
+		},
+		onNo = function() server:showMessage(player, {append = {"Luck"}}, {}) end,
+	}
+	server:showQuestion(question)
+	question.onCancel = function() server:showMessage(player, {append = {"Cancelled"}}, {}) end
+	server:showQuestion(question)
+end
+
 return Map
 )lua";
 
@@ -202,6 +217,14 @@ end
 
 function Map:invalidComponent(game, server, object, hero)
 	server:showMessage(hero:getOwner(), {append = {"invalid"}}, {{type = ENUM.ComponentType.spell, subType = -1}})
+end
+
+function Map:missingChoice(game, server, object, hero)
+	server:showQuestion{
+		text = {append = {"Choose"}},
+		selection = true,
+		components = {{type = ENUM.ComponentType.morale, value = 1}},
+	}
 end
 
 return Map
@@ -329,6 +352,32 @@ TEST_F(MapScriptTest, showQuestionPausesUntilAnswered)
 	EXPECT_TRUE(finished) << "the coroutine finishes once the reward is granted";
 	EXPECT_EQ(gold(), baseGold + 100) << "onYes must grant 100 gold";
 	EXPECT_EQ(gems(), baseGems + 1) << "the sibling after showQuestion must run after the answer";
+}
+
+TEST_F(MapScriptTest, showQuestionDistinguishesSecondChoiceFromCancel)
+{
+	startWithMap(baseMap(EMapFormat::SOD, QUESTION_SCRIPT));
+	auto * dispatcher = gameState()->getMapEventDispatcher();
+	ASSERT_NE(dispatcher, nullptr);
+
+	const auto & dialogs = gameEventCallback->blockingDialogs;
+	const auto & messages = gameEventCallback->infoWindows;
+	auto handle = dispatcher->onPlayerTurnStart(*gameEventCallback, "chooseImage", PLAYER);
+	ASSERT_TRUE(handle.has_value());
+	ASSERT_EQ(dialogs.size(), 1u);
+	EXPECT_TRUE(dialogs.back().selection());
+	EXPECT_FALSE(dialogs.back().cancel());
+
+	ASSERT_FALSE(dispatcher->resumeCoroutine(*gameEventCallback, *handle, 2));
+	ASSERT_EQ(messages.size(), 1u);
+	EXPECT_EQ(messages.back().text.toString(LIBRARY->staticTexts()), "Luck");
+	ASSERT_EQ(dialogs.size(), 2u);
+	EXPECT_TRUE(dialogs.back().selection());
+	EXPECT_TRUE(dialogs.back().cancel());
+
+	EXPECT_TRUE(dispatcher->resumeCoroutine(*gameEventCallback, *handle, 0));
+	ASSERT_EQ(messages.size(), 2u);
+	EXPECT_EQ(messages.back().text.toString(LIBRARY->staticTexts()), "Cancelled");
 }
 
 TEST_F(MapScriptTest, startBattleReplacesGarrisonAndPauses)
@@ -524,6 +573,9 @@ TEST_F(MapScriptTest, showMessageBuildsComponentsAndRejectsInvalidOnes)
 
 	dispatcher->onObjectVisit(*gameEventCallback, "invalidComponent", hero, hero);
 	EXPECT_EQ(gameEventCallback->infoWindows.size(), 1u) << "a component no client can show must not be sent";
+
+	EXPECT_FALSE(dispatcher->onObjectVisit(*gameEventCallback, "missingChoice", hero, hero).has_value());
+	EXPECT_TRUE(gameEventCallback->blockingDialogs.empty());
 }
 
 TEST_F(MapScriptTest, scriptedQuestHintCarriesComponentsToTheQuestLog)

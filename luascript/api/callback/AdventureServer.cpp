@@ -268,8 +268,8 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		{
 			{"player",     "Player who must answer the dialog."},
 			{"text",       "The dialog text, built with MetaString."},
-			{"mode",       "0 shows a plain acknowledge box; any other value shows a yes/no question."},
-			{"components", "Optional icons shown under the text."}
+			{"mode",       "0 shows an OK button. 1 asks a yes/no question. 2 requires a choice between two icons. 3 also allows the player to cancel."},
+			{"components", "The two choices for modes 2 and 3, or optional icons for modes 0 and 1."}
 		}, {},
 		"Internal plumbing for the blocking showQuestion / showRewardsMessage helpers: shows a modal dialog and "
 		"registers the question whose answer resumes the paused script. Scripts should call showQuestion / showRewardsMessage instead.");
@@ -610,8 +610,10 @@ void AdventureServerProxy::showMessage(IGameEventCallback & object, PlayerColor 
 void AdventureServerProxy::spawnDialog(IGameEventCallback & object, PlayerColor player, const LuaMetaString & text,
 	int mode, const std::optional<std::vector<LuaComponent>> & components)
 {
-	// mode 0 is an acknowledge-only reward box; anything else is a yes/no question.
-	BlockingDialog bd(mode != 0, false);
+	BlockingDialog bd(mode & BlockingDialog::ALLOW_CANCEL, mode & BlockingDialog::SELECTION);
+	if(bd.selection() && (!components || components->size() != 2))
+		throw LuaApiException("spawnDialog requires two components for a choice");
+
 	bd.player = player;
 	bd.text = text.toMetaString();
 	if(components)
