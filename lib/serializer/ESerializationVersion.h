@@ -89,13 +89,14 @@ enum class ESerializationVersion : int32_t
 	HERO_MOVEMENT_LAYER, // hero movement packets store the pathfinding layer used by the movement step
 	COMPACT_SAVES, // saves no longer duplicate map data, and keep compressed replay snapshots in a chunk of their own
 	REPEATABLE_QUESTS, // quests store whether they can be completed more than once
+	TURN_START_PENDING, // turn order stores players whose turn-start events have not run yet
 
 	RELEASE_170 = HOTA_MAP_STACK_COUNT,
 	RELEASE_174 = CUSTOM_GARRISON_TITLE,
 
 	MINIMAL = RELEASE_170,
 	MINIMAL_LOBBY = SCENARIO_LIST_STATUS, // client and server of lobby reject each other below this version
-	CURRENT = REPEATABLE_QUESTS,
+	CURRENT = TURN_START_PENDING,
 };
 
 static_assert(ESerializationVersion::MINIMAL <= ESerializationVersion::CURRENT, "Invalid serialization version definition!");

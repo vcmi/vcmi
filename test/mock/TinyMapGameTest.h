@@ -102,6 +102,8 @@ protected:
 	virtual const Services * gameServices() { return &services; }
 	/// Applied to every player of the scenario, for tests that need a specific starting setup.
 	virtual void configurePlayer(PlayerSettings & settings) const {}
+	/// Applied to the start info of the scenario before the game state is initialized.
+	virtual void configureStartInfo(StartInfo & startInfo) const {}
 
 	const std::shared_ptr<CGameState> & gameState() const { return currentGameState; }
 	CMap * map() const { return loadedMap; }

@@ -18,6 +18,7 @@
 #include "../../lib/mapObjects/TownBuildingInstance.h"
 #include "../../lib/networkPacks/PacksForClient.h"
 #include "../CGameHandler.h"
+#include "../processors/TurnOrderProcessor.h"
 #include "../processors/NewTurnProcessor.h"
 #include "ActivityProcessor.h"
 
@@ -204,6 +205,7 @@ StepResult TurnStartRoutine::advance()
 			// The step is left before the events run: a script that opens a dialog suspends
 			// the routine, which must then continue with the visits and not run them again
 			activeStep = Step::CollectVisits;
+			gh->turnOrder->onTurnStartEventsStarted(getPlayers().front());
 			gh->newTurnProcessor->handleTurnStartEvents(getPlayers().front());
 			return StepResult::Continue;
 
