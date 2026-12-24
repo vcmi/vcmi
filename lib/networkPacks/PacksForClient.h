@@ -468,12 +468,12 @@ struct DLL_LINKAGE SetAvailableHero : public CPackForClient
 		army.clearSlots();
 	}
 
-	TavernHeroSlot slotID;
-	TavernSlotRole roleID;
+	TavernHeroSlot slotID = TavernHeroSlot::NONE;
+	TavernSlotRole roleID = TavernSlotRole::NONE;
 	PlayerColor player;
 	HeroTypeID hid; //HeroTypeID::NONE if no hero
 	CSimpleArmy army;
-	bool replenishPoints;
+	bool replenishPoints = false;
 
 	void visitTyped(ICPackVisitor & visitor) override;
 
