@@ -9,17 +9,22 @@
  */
 #include "StdInc.h"
 
+#include "../mock/TinyH3MWriter.h"
 #include "../mock/TinyMapGameTest.h"
 #include "../mock/mock_IGameEventCallback.h"
 
 #include "../../lib/CPlayerState.h"
 #include "../../lib/GameLibrary.h"
+#include "../../lib/filesystem/CBinaryReader.h"
+#include "../../lib/filesystem/CMemoryStream.h"
 #include "../../lib/mapObjects/CGCreature.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGPandoraBox.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapObjects/Quest.h"
 #include "../../lib/mapObjects/army/CStackInstance.h"
+#include "../../lib/mapping/HotaScriptConverter.h"
+#include "../../lib/mapping/MapReaderH3M.h"
 
 #include <vcmi/scripting/MapEventDispatcher.h>
 #include <vcmi/scripting/Service.h>
@@ -273,6 +278,78 @@ protected:
 
 	std::shared_ptr<GameEventCallbackMock> gameEventCallback = std::make_shared<GameEventCallbackMock>(this);
 };
+
+TEST_F(MapScriptTest, hotaDivisionRoundsTowardZero)
+{
+	// A HotA resource action stores one expression per resource in map order.
+	constexpr int divide = 7;
+	constexpr int remainder = 8;
+	struct Expression
+	{
+		int operation;
+		int dividend;
+		int divisor;
+		int expected;
+	};
+	constexpr Expression amounts[] = {
+		{divide, 3, 2, 1},
+		{divide, -1, 2, 0},
+		{remainder, -3, -2, -1},
+		{divide, 3, -2, -1},
+		{remainder, 3, -2, 1},
+		{remainder, -3, 2, -1},
+		{divide, -3, 2, -1},
+	};
+
+	TinyH3M::TinyH3MWriter writer;
+	writer.writeInt32(0); // hero events
+	writer.writeInt32(1); // player events
+	writer.writeInt32(1); // event ID
+	writer.writeInt32(1); // action block
+	writer.writeInt8(0);
+	writer.writeInt32(1); // action count
+	writer.writeInt32(4); // RESOURCES
+	writer.writeInt8(0); // ADD
+	for(const auto & amount : amounts)
+	{
+		writer.writeBool(true); // expression
+		writer.writeBool(true); // node marker
+		writer.writeInt32(amount.operation);
+		for(int operand : {amount.dividend, amount.divisor})
+		{
+			writer.writeBool(true);
+			writer.writeInt32(0); // INTEGER_VALUE
+			writer.writeInt32(operand);
+		}
+	}
+	writer.writeBool(false); // show message
+	writer.writeBaseString("Signed division");
+	writer.writeInt32(0); // town events
+	writer.writeInt32(0); // quest events
+	writer.skipZero(5 * sizeof(int32_t)); // next IDs
+	writer.writeInt32(0); // variables
+	writer.skipZero(5 * sizeof(int32_t)); // empty bindings
+
+	CMemoryStream stream(writer.buffer().data(), writer.buffer().size());
+	MapReaderH3M reader(&stream, "Signed division");
+	HotaScriptConverter converter(reader, "Signed division", {});
+	converter.readScript();
+	CMap map(gameState().get());
+	converter.convert(&map, {});
+	startWithMap(baseMap(EMapFormat::SOD, map.scriptSource));
+
+	auto * dispatcher = gameState()->getMapEventDispatcher();
+	ASSERT_NE(dispatcher, nullptr);
+	const auto & resources = gameState()->players.at(PLAYER).resources;
+	const auto before = resources;
+	dispatcher->onPlayerTurnStart(*gameEventCallback, "playerEvents_1", PLAYER);
+	for(int i = 0; i < std::size(amounts); ++i)
+	{
+		const auto & amount = amounts[i];
+		EXPECT_EQ(resources[GameResID(i)] - before[GameResID(i)], amount.expected)
+			<< amount.dividend << (amount.operation == divide ? " / " : " % ") << amount.divisor;
+	}
+}
 
 TEST_F(MapScriptTest, initBindsHandlerToPandoraByInstanceName)
 {
