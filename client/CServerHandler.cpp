@@ -238,6 +238,12 @@ void CServerHandler::resetStateForLobby(EStartMode mode, ESelectionScreen screen
 	lobbyPreviewMode = false;
 	th = std::make_unique<CStopWatch>();
 	closeConnection();
+	// server of previous session may still run, e.g. of a won campaign scenario whose next lobby never opened
+	if(serverRunner)
+	{
+		serverRunner->shutdown();
+		waitForServerShutdown();
+	}
 	si = std::make_shared<StartInfo>();
 	mi.reset();
 	localPlayerNames.clear();
