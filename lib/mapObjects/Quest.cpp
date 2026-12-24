@@ -871,11 +871,17 @@ void SeerHut::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRan
 		gameEvents.setObjPropertyValue(id, ObjProperty::SEERHUT_ADVANCE, true);
 }
 
-void SeerHut::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+void SeerHut::onVisitStarted(IGameEventCallback & gameEvents) const
 {
-	// advance past a finished / expired active quest so the next one is offered
+	// advance past a finished / expired active quest so the next one is offered, and the script
+	// of a finished scripted quest is not run again
 	if(!isEmpty() && (advancePending || !isQuestAvailable(getQuest())))
 		gameEvents.setObjPropertyValue(id, ObjProperty::SEERHUT_ADVANCE, true);
+}
+
+void SeerHut::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+{
+	onVisitStarted(gameEvents);
 
 	// scripted quest is handled by its map script, which only runs when the visit starts
 	if(!getVisitScriptHandler().empty())

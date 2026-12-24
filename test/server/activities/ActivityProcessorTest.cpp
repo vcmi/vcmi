@@ -1041,6 +1041,47 @@ TEST_F(MapObjectVisitTest, unguardedVisitFinishesAndLeavesNothingOnTheStack)
 	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
 }
 
+TEST_F(MapObjectVisitTest, finishedScriptedQuestIsNotRunAgainOnNextVisit)
+{
+	const PlayerColor player(0);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::HOTA);
+	builder.size(36, false)
+		.playerActive(player)
+		.hero(int3(5, 5, 0), HeroTypeID(0), player)
+		.seerHutMulti(int3(6, 5, 0), {
+			{TinyH3M::TinyH3MBuilder::missionScripted(7), TinyH3M::TinyH3MBuilder::rewardNothing()},
+			{TinyH3M::TinyH3MBuilder::missionLevel(50), TinyH3M::TinyH3MBuilder::rewardNothing()},
+		})
+		.withScript(R"lua(
+local Map = {}
+
+function Map:questEvents_7(game, server, object, hero)
+	server:giveResource(hero:getOwner(), LIBRARY:getResourceByName("gold"), 100)
+	server:finishQuestOrRemoveObject(object)
+end
+
+return Map
+)lua");
+	startWithMap(std::move(builder));
+
+	auto * hero = findHeroByOwner(player);
+	auto * hut = findFirst<SeerHut>();
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(hut, nullptr);
+
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	const auto goldBefore = gameState()->getPlayerState(player)->resources[GameResID::GOLD];
+
+	gameHandler.objectVisited(hut, hero);
+	ASSERT_EQ(gameState()->getPlayerState(player)->resources[GameResID::GOLD], goldBefore + 100);
+
+	// next quest must become active without a new day
+	gameHandler.objectVisited(hut, hero);
+	EXPECT_EQ(gameState()->getPlayerState(player)->resources[GameResID::GOLD], goldBefore + 100);
+	EXPECT_EQ(hut->getActiveQuest()->missionKind, EQuestMission::LEVEL);
+}
+
 TEST_F(MapObjectVisitTest, visitResumesAndCompletesAfterTheDialogItStarted)
 {
 	const PlayerColor player(0);

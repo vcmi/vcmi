@@ -81,6 +81,7 @@ void MapObjectVisitActivity::startVisit()
 
 	// The object continues from here. A dialog or battle that it starts is pushed on top
 	// of this routine, which resumes once that child is done.
+	object->onVisitStarted(*gh);
 	std::string scriptHandler = object->getVisitScriptHandler();
 	auto * dispatcher = gh->gameState().getMapEventDispatcher();
 

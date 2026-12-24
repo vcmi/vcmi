@@ -88,6 +88,8 @@ public:
 
 	/// Map-script handler to run instead of onHeroVisit, or empty when this object has none.
 	virtual std::string getVisitScriptHandler() const { return {}; }
+	/// Called when a visit starts, before the map-script handler of the visit is chosen.
+	virtual void onVisitStarted(IGameEventCallback & gameEvents) const {}
 
 	std::set<int3> getBlockedPos() const; //returns set of positions blocked by this object
 	const std::set<int3> & getBlockedOffsets() const; //returns set of relative positions blocked by this object
