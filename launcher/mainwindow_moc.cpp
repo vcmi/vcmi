@@ -115,8 +115,12 @@ MainWindow::MainWindow(QWidget * parent)
 	{
 		if(auto * handle = windowHandle())
 		{
+			// on start the launcher follows the game's monitor, so a launcher restored elsewhere does not override it
+			const int gameScreen = settings["video"]["displayIndex"].Integer();
+			if(QGuiApplication::screens().indexOf(handle->screen()) != gameScreen)
+				moveToScreen(gameScreen);
+
 			connect(handle, &QWindow::screenChanged, this, &MainWindow::updateDisplayIndex);
-			updateDisplayIndex(handle->screen());
 		}
 	});
 #endif
