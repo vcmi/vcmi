@@ -45,8 +45,8 @@ function AdventureServer:setMapVariable(name, value) end
 ---@param target MapObject # Map object to remove.
 function AdventureServer:removeObject(target) end
 
----Ends the current quest of the given object. A seer hut's active quest is marked complete and cleared, without removing the hut itself; a quest guard is removed from the map. Errors when the object is not a quest source - use removeObject for plain events and pandoras.
----@param target MapObject # The quest source (seer hut / quest guard) that just finished its quest.
+---Ends the current quest of the given object. A seer hut's active quest is marked complete and cleared, without removing the hut itself; a quest guard is removed from the map; a quest gate opens for everyone. Errors when the object is not a quest source - use removeObject for plain events and pandoras.
+---@param target MapObject # The quest source (seer hut / quest guard / quest gate) that just finished its quest.
 function AdventureServer:finishQuestOrRemoveObject(target) end
 
 ---Internal plumbing for registerQuest: remembers that a player has already been offered this quest, so a later visit shows the progression text instead of the proposal text again.

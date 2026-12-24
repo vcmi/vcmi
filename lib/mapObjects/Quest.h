@@ -414,6 +414,10 @@ public:
 protected:
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 
+private:
+	/// Gate of HotA scripted quest, which only its script can open
+	bool isScripted() const;
+
 public:
 
 	template <typename Handler> void serialize(Handler & h)
