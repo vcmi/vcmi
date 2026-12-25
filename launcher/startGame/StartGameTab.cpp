@@ -288,7 +288,7 @@ void StartGameTab::refreshUpdateStatus()
 	const UpdateChecker * checker = Helper::getMainWindow()->getUpdateChecker();
 
 	ui->labelTitleEngine->setText(QString(GameConstants::VCMI_PROJECT_NAME_VERSIONED));
-	ui->buttonUpdateCheck->setVisible(checker->getState() != EUpdateCheckState::DISABLED && checker->getState() != EUpdateCheckState::UPDATE_AVAILABLE);
+	ui->buttonUpdateCheck->setVisible(checker->getState() != EUpdateCheckState::DISABLED);
 	ui->buttonUpdateCheck->setEnabled(checker->getState() != EUpdateCheckState::CHECKING);
 	ui->buttonUpdateAvailable->setVisible(checker->getState() == EUpdateCheckState::UPDATE_AVAILABLE);
 	ui->labelUpdateStatus->hide();
@@ -312,9 +312,7 @@ void StartGameTab::refreshUpdateStatus()
 			ui->labelUpdateStatus->show();
 			break;
 		case EUpdateCheckState::UPDATE_AVAILABLE:
-			ui->buttonUpdateAvailable->setText(tr("View update"));
-			ui->labelUpdateStatus->setText(tr("Update %1 is available").arg(checker->getUpdate().version));
-			ui->labelUpdateStatus->show();
+			ui->buttonUpdateAvailable->setText(tr("View update %1").arg(checker->getUpdate().version));
 			break;
 	}
 }
