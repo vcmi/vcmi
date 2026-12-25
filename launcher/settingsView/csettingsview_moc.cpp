@@ -24,18 +24,12 @@
 
 #include <QDesktopServices>
 #include <QFileInfo>
-#include <QFontMetrics>
-#ifdef VCMI_MOBILE
-#include <QGestureEvent>
-#endif
 #include <QGuiApplication>
 #include <QHash>
 #include <QLabel>
-#include <QMouseEvent>
 #include <QProxyStyle>
 #include <QResizeEvent>
 #include <QShowEvent>
-#include <QTextDocument>
 
 #include "../../lib/CConfigHandler.h"
 
@@ -235,7 +229,6 @@ void CSettingsView::loadSettings()
 	ui->groupBoxUpdates->setVisible(UpdateChecker::isEnabled());
 
 #ifdef VCMI_MOBILE
-	ui->labelCursorType->setText(tr("Show cursor"));
 	ui->comboBoxDisplayMode->hide();
 	ui->labelDisplayMode->hide();
 
@@ -625,7 +618,7 @@ CSettingsView::CSettingsView(QWidget * parent)
 	setupSliders();
 	loadSettings();
 	setupCategoryNavigation();
-	setupLabelToolTipPopups();
+	setupLabelHelp();
 }
 
 CSettingsView::~CSettingsView()
@@ -674,12 +667,13 @@ void CSettingsView::updateSliderLabels()
 	ui->labelScalingCursorValue->setText(tr("%1%").arg(qRound(settings["video"]["cursorScalingFactor"].Float() * 100)));
 }
 
-void CSettingsView::setupLabelToolTipPopups()
+void CSettingsView::setupLabelHelp()
 {
-	helpLabelTitles.clear();
-	helpLabelPreviews.clear();
-	helpLabelOwners.clear();
-	helpSubtitleLabels =
+#ifdef VCMI_MOBILE
+	// Set here, as setting it in loadSettings would drop the summary added below
+	ui->labelCursorType->setText(tr("Show cursor"));
+#endif
+	const QHash<QLabel *, QLabel *> descriptionLabels =
 	{
 		{ui->labelReservedArea, ui->labelReservedAreaDescription},
 		{ui->labelMusicVolume, ui->labelMusicVolumeDescription},
@@ -695,58 +689,48 @@ void CSettingsView::setupLabelToolTipPopups()
 		{ui->labelScalingCursor, ui->labelScalingCursorDescription}
 	};
 
-	const QHash<QLabel *, QList<QWidget *>> toolTipSources =
-	{
-		{ui->labelFramerateLimit, {ui->buttonVSync, ui->spinBoxFramerateLimit}},
-		{ui->labelUpscalingFilter, {ui->comboBoxUpscalingFilter, ui->spinBoxUpscalingFilterSharpness}},
-		{ui->labelInterfaceScaling, {ui->buttonScalingAuto, ui->spinBoxInterfaceScaling}},
-		{ui->labelFonts, {ui->buttonFontAuto, ui->buttonFontScalable, ui->buttonFontOriginal}},
-		{ui->labelRepositoryDefault, {ui->buttonRepositoryDefault, ui->lineEditRepositoryDefault}},
-		{ui->labelRepositoryExtra, {ui->buttonRepositoryExtra, ui->lineEditRepositoryExtra}},
-		{ui->labelModsValidation, {ui->buttonValidationOff, ui->buttonValidationBasic, ui->buttonValidationFull}}
-	};
-
 	for(auto * label : findChildren<QLabel *>())
 	{
-		QList<QWidget *> sources = toolTipSources.value(label);
-		if(sources.isEmpty() && label->buddy())
-			sources.push_back(label->buddy());
-
-		QStringList toolTips;
-		for(auto * source : sources)
-		{
-			if(!source->toolTip().isEmpty() && !toolTips.contains(source->toolTip()))
-				toolTips.push_back(source->toolTip());
-		}
-		if(toolTips.isEmpty())
+		// A row with several controls is described by its label, other rows by their control
+		const QWidget * source = label->toolTip().isEmpty() ? label->buddy() : label;
+		if(!source || source->toolTip().isEmpty())
 			continue;
 
-		const QString helpText = toolTips.join(QStringLiteral("\n\n"));
-		QTextDocument previewDocument;
-		if(Qt::mightBeRichText(helpText))
-			previewDocument.setHtml(helpText);
+		const QString title = label->text();
+		const QString summary = source->toolTip();
+		const QString details = source->whatsThis();
+		QString text = summary.toHtmlEscaped();
+		if(!details.isEmpty())
+			text += QStringLiteral(" <a href=\"details\">%1</a>").arg(tr("Details"));
+
+		QColor summaryColor = label->palette().color(QPalette::WindowText);
+		summaryColor.setAlphaF(0.72);
+
+		QLabel * target = descriptionLabels.value(label, label);
+		target->setTextFormat(Qt::RichText);
+		target->setWordWrap(true);
+		if(target == label)
+			label->setText(QStringLiteral("%1<br><small style=\"color:%2\">%3</small>").arg(title.toHtmlEscaped(), summaryColor.name(QColor::HexArgb), text));
 		else
-			previewDocument.setPlainText(helpText);
-		helpLabelTitles[label] = label->text();
-		helpLabelPreviews[label] = previewDocument.toPlainText().simplified();
-		helpLabelOwners[label] = label;
-		label->setToolTip(helpText);
-#ifdef VCMI_MOBILE
-		label->grabGesture(Qt::TapAndHoldGesture);
-#endif
-		label->installEventFilter(this);
-		if(auto * subtitle = helpSubtitleLabels.value(label, nullptr))
 		{
-			helpLabelTitles[subtitle] = helpLabelTitles.value(label);
-			helpLabelPreviews[subtitle] = helpLabelPreviews.value(label);
-			helpLabelOwners[subtitle] = label;
-			subtitle->setToolTip(helpText);
-#ifdef VCMI_MOBILE
-			subtitle->grabGesture(Qt::TapAndHoldGesture);
-#endif
-			subtitle->installEventFilter(this);
+			QPalette palette = target->palette();
+			palette.setColor(QPalette::WindowText, summaryColor);
+			target->setPalette(palette);
+			target->setText(text);
 		}
-		updateHelpLabelPreview(label);
+
+		if(details.isEmpty())
+			continue;
+		if(!target->property("helpTitle").isValid())
+		{
+			connect(target, &QLabel::linkActivated, this, [this, target]()
+			{
+				EnhancedMessageBox::show(this, target->property("helpTitle").toString(), target->property("helpText").toString(), EnhancedMessageBox::IconType::Help);
+			});
+		}
+		const QString detailsHtml = Qt::mightBeRichText(details) ? details : Qt::convertFromPlainText(details, Qt::WhiteSpaceNormal);
+		target->setProperty("helpTitle", title);
+		target->setProperty("helpText", QStringLiteral("<p>%1</p>").arg(summary.toHtmlEscaped()) + detailsHtml);
 	}
 }
 
@@ -815,92 +799,6 @@ void CSettingsView::updateSettingsColumnWidths()
 	}
 }
 
-void CSettingsView::updateHelpLabelPreview(QLabel * label)
-{
-	label = helpLabelOwners.value(label, label);
-	const QString title = helpLabelTitles.value(label);
-	const QString preview = helpLabelPreviews.value(label);
-	if(title.isEmpty() || preview.isEmpty())
-		return;
-
-	QFont previewFont = label->font();
-	QString fontSize;
-	if(previewFont.pointSizeF() > 0)
-	{
-		previewFont.setPointSizeF(qMax(1.0, previewFont.pointSizeF() * 0.85));
-		fontSize = QStringLiteral("%1pt").arg(previewFont.pointSizeF());
-	}
-	else
-	{
-		previewFont.setPixelSize(qMax(1, qRound(previewFont.pixelSize() * 0.85)));
-		fontSize = QStringLiteral("%1px").arg(previewFont.pixelSize());
-	}
-
-	auto * subtitle = helpSubtitleLabels.value(label, nullptr);
-	const int availableWidth = qMax(0, subtitle ? subtitle->contentsRect().width() : label->contentsRect().width());
-	const QString elidedPreview = QFontMetrics(previewFont).elidedText(preview, Qt::ElideRight, availableWidth);
-	QColor subtitleColor = label->palette().color(QPalette::WindowText);
-	subtitleColor.setAlphaF(0.72);
-	const QString subtitleColorCss = QStringLiteral("rgba(%1,%2,%3,%4)").arg(subtitleColor.red()).arg(subtitleColor.green()).arg(subtitleColor.blue()).arg(subtitleColor.alphaF(), 0, 'f', 2);
-	if(subtitle)
-	{
-		QPalette palette = subtitle->palette();
-		palette.setColor(QPalette::WindowText, subtitleColor);
-		subtitle->setPalette(palette);
-		subtitle->setFont(previewFont);
-		subtitle->setText(elidedPreview);
-		return;
-	}
-
-	label->setText(QStringLiteral("%1<br><span style=\"font-size:%2; color:%3\">%4</span>").arg(title.toHtmlEscaped(), fontSize, subtitleColorCss, elidedPreview.toHtmlEscaped()));
-	label->setTextFormat(Qt::RichText);
-	label->setWordWrap(false);
-	label->setMinimumHeight(QFontMetrics(label->font()).height() + QFontMetrics(previewFont).height());
-}
-
-void CSettingsView::showLabelHelp(QLabel * label)
-{
-	label = helpLabelOwners.value(label, label);
-	EnhancedMessageBox::show(this, helpLabelTitles.value(label, label->text()), label->toolTip(), EnhancedMessageBox::IconType::Help);
-}
-
-bool CSettingsView::handleLabelHelpGesture(QLabel * label, QGestureEvent * event)
-{
-#ifdef VCMI_MOBILE
-	auto * gesture = event->gesture(Qt::TapAndHoldGesture);
-	if(gesture && gesture->state() == Qt::GestureFinished)
-	{
-		showLabelHelp(label);
-		event->accept(gesture);
-		return true;
-	}
-#else
-	Q_UNUSED(label);
-	Q_UNUSED(event);
-#endif
-	return false;
-}
-
-bool CSettingsView::handleLabelHelpClick(QLabel * label, const QMouseEvent * event)
-{
-	if(event->button() == Qt::LeftButton
-#ifdef VCMI_MOBILE
-		&& event->source() == Qt::MouseEventNotSynthesized
-#endif
-	)
-	{
-		showLabelHelp(label);
-		return true;
-	}
-	return false;
-}
-
-bool CSettingsView::handleHelpLabelResize(QLabel * label, const QEvent * event)
-{
-	if(event->type() == QEvent::Resize)
-		updateHelpLabelPreview(label);
-	return false;
-}
 
 bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 {
@@ -918,19 +816,6 @@ bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 	{
 		event->ignore();
 		return true;
-	}
-
-	if(auto * label = qobject_cast<QLabel *>(watched))
-	{
-		if(event->type() == QEvent::Gesture)
-			if(auto * gestureEvent = dynamic_cast<QGestureEvent *>(event); gestureEvent && handleLabelHelpGesture(label, gestureEvent))
-				return true;
-
-		if(event->type() == QEvent::MouseButtonRelease)
-			if(auto * mouseEvent = dynamic_cast<QMouseEvent *>(event); mouseEvent && handleLabelHelpClick(label, mouseEvent))
-				return true;
-
-		handleHelpLabelResize(label, event);
 	}
 
 	return QWidget::eventFilter(watched, event);
@@ -1192,10 +1077,7 @@ void CSettingsView::changeEvent(QEvent *event)
 	{
 		ui->retranslateUi(this);
 		Helper::fitNavigationButtons(ui->scrollAreaSettingsCategories);
-#ifdef VCMI_MOBILE
-		ui->labelCursorType->setText(tr("Show cursor"));
-#endif
-		setupLabelToolTipPopups();
+		setupLabelHelp();
 		Languages::fillLanguages(ui->comboBoxLanguage, false);
 		loadToggleButtonSettings();
 		updateSliderLabels();

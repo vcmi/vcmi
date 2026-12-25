@@ -9,17 +9,13 @@
  */
 #pragma once
 
-#include <QHash>
-
 namespace Ui
 {
 class CSettingsView;
 }
 
 class MainWindow;
-class QGestureEvent;
 class QLabel;
-class QMouseEvent;
 
 class CSettingsView : public QWidget
 {
@@ -111,22 +107,12 @@ private slots:
 
 private:
 	Ui::CSettingsView * ui;
-	QHash<QLabel *, QString> helpLabelTitles;
-	QHash<QLabel *, QString> helpLabelPreviews;
-	QHash<QLabel *, QLabel *> helpLabelOwners;
-	QHash<QLabel *, QLabel *> helpSubtitleLabels;
-	QHash<QLabel *, QPushButton *> helpButtons;
 
 	void setupCategoryNavigation();
 	void setupComboBoxes();
 	void setupSliders();
-	void setupLabelToolTipPopups();
+	void setupLabelHelp();
 	void updateSettingsColumnWidths();
-	void updateHelpLabelPreview(QLabel * label);
-	void showLabelHelp(QLabel * label);
-	bool handleLabelHelpGesture(QLabel * label, QGestureEvent * event);
-	bool handleLabelHelpClick(QLabel * label, const QMouseEvent * event);
-	bool handleHelpLabelResize(QLabel * label, const QEvent * event);
 	void updateSliderLabels();
 	void fillValidRenderers();
 	void fillValidResolutionsForScreen(int screenIndex);
