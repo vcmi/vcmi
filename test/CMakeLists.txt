@@ -162,6 +162,7 @@ set(test_SRCS
 		server/battles/HotaAbilitiesTest.cpp
 		server/battles/HypnotizeTest.cpp
 		server/battles/LifeDrainTest.cpp
+		server/battles/MaxHealthChangeTest.cpp
 		server/battles/WarMachineResurrectionTest.cpp
 		server/battles/ResurrectionCasualtiesTest.cpp
 		server/battles/MeleeActionTest.cpp
