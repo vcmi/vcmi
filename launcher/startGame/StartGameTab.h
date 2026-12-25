@@ -72,6 +72,10 @@ private:
 	QStringList selectImportFiles();
 	QStringList stageUnreadableFiles(const QStringList & files);
 	void importPreparedFiles(const QStringList & files);
+	QString missingGameDataMessage(const QLabel * label) const;
+
+	/// labels of game data problems found by the last refresh
+	QList<QLabel *> missingGameData;
 
 	Ui::StartGameTab * ui;
 };

@@ -163,11 +163,11 @@ void StartGameTab::refreshGameData()
 	if (demoDataPresent)
 	{
 		ui->labelGameDataStatus->setText(tr("Demo data"));
-		ui->labelGameDataStatus->setStyleSheet(QStringLiteral("color: #a45b00;"));
 		ui->labelGameDataStatus->show();
-		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/dialog-warning.png")));
+		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/dialog-information.png")));
 		ui->labelGameDataStatusIcon->show();
 		ui->labelGameDataDescription->setText(tr("Install the full game to access all content."));
+		ui->labelGameDataDescription->show();
 		for (QWidget * child : ui->widgetGameDataContents->findChildren<QWidget*>())
 			child->setVisible(child == ui->buttonInstallGame);
 		return;
@@ -215,36 +215,60 @@ void StartGameTab::refreshGameData()
 			missingCampaigns |= !CResourceHandler::get()->existsResource(ResourcePath(filename, EResType::CAMPAIGN));
 	}
 
-	const bool missingRequiredData = missingGameFiles || missingCampaigns || missingVideoFiles || missingSoundtrack;
-	const bool gameDataNeedsAttention = mergedDemoDataPresent || missingRequiredData;
-	ui->labelGameDataStatus->setVisible(gameDataNeedsAttention);
-	ui->labelGameDataStatusIcon->setVisible(gameDataNeedsAttention);
-	if(gameDataNeedsAttention)
+	struct GameDataProblem
 	{
-		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/dialog-warning.png")));
-		ui->labelGameDataStatus->setText(mergedDemoDataPresent ? tr("Merged demo data") : tr("Attention required"));
-	}
-	QString gameDataDescription = tr("All required game data is available. You can update your mods or import additional files if needed.");
+		bool missing;
+		QLabel * label;
+		QPushButton * helpButton;
+	};
+	const GameDataProblem problems[] = {
+		{missingSoundtrack, ui->labelMissingSoundtrack, ui->buttonMissingSoundtrackHelp},
+		{missingVideoFiles, ui->labelMissingVideo, ui->buttonMissingVideoHelp},
+		{missingGameFiles, ui->labelMissingFiles, ui->buttonMissingFilesHelp},
+		{missingCampaigns, ui->labelMissingCampaigns, ui->buttonMissingCampaignsHelp},
+	};
+
+	missingGameData.clear();
+	for(const auto & problem : problems)
+		if(problem.missing)
+			missingGameData.push_back(problem.label);
+
+#ifdef VCMI_MOBILE
+	// Not enough room for a row per problem: the status names them, its help button explains them
+	constexpr bool listProblemsInline = false;
+#else
+	constexpr bool listProblemsInline = true;
+#endif
+
+	const bool showStatus = mergedDemoDataPresent || !missingGameData.empty();
+	ui->labelGameDataStatus->setVisible(showStatus);
+	ui->labelGameDataStatusIcon->setVisible(showStatus);
+	ui->buttonGameDataHelp->setVisible(mergedDemoDataPresent || (!listProblemsInline && !missingGameData.empty()));
 	if(mergedDemoDataPresent)
 	{
-		gameDataDescription = tr("Install the full game to access all content.");
+		// A supported setup rather than a problem
+		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/dialog-information.png")));
+		ui->labelGameDataStatus->setText(tr("Merged demo data"));
 	}
-	else if(missingRequiredData)
+	else if(!missingGameData.empty())
 	{
-		gameDataDescription = tr("Some game data is missing or unavailable.");
+		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/dialog-warning.png")));
+		ui->labelGameDataStatus->setText(missingGameData.size() == 1 ? missingGameData.front()->text() : tr("%n game data problems", "", missingGameData.size()));
 	}
-	ui->labelGameDataStatus->setStyleSheet(gameDataNeedsAttention ? QStringLiteral("color: #a45b00;") : QStringLiteral("color: #16752b;"));
+
+	QString gameDataDescription = tr("All required game data is available. You can update your mods or import additional files if needed.");
+	if(mergedDemoDataPresent)
+		gameDataDescription = tr("Install the full game to access all content.");
+	else if(!missingGameData.empty())
+		gameDataDescription = tr("Some game data is missing or unavailable.");
 	ui->labelGameDataDescription->setText(gameDataDescription);
+	ui->labelGameDataDescription->setVisible(listProblemsInline || mergedDemoDataPresent);
 
-	ui->labelMissingCampaigns->setVisible(missingCampaigns);
-	ui->labelMissingFiles->setVisible(missingGameFiles);
-	ui->labelMissingVideo->setVisible(missingVideoFiles);
-	ui->labelMissingSoundtrack->setVisible(missingSoundtrack);
-
-	ui->buttonMissingCampaignsHelp->setVisible(missingCampaigns);
-	ui->buttonMissingFilesHelp->setVisible(missingGameFiles);
-	ui->buttonMissingVideoHelp->setVisible(missingVideoFiles);
-	ui->buttonMissingSoundtrackHelp->setVisible(missingSoundtrack);
+	for(const auto & problem : problems)
+	{
+		problem.label->setVisible(listProblemsInline && problem.missing);
+		problem.helpButton->setVisible(listProblemsInline && problem.missing);
+	}
 }
 
 void StartGameTab::refreshTranslation(ETranslationStatus status)
@@ -527,6 +551,15 @@ void StartGameTab::on_buttonUpdateMods_clicked()
 
 void StartGameTab::on_buttonGameDataHelp_clicked()
 {
+	if(!CModListView::isAnyDemoDataPresent())
+	{
+		QString message;
+		for(const auto * label : missingGameData)
+			message += QStringLiteral("<h4>%1</h4>").arg(label->text().toHtmlEscaped()) + missingGameDataMessage(label);
+		EnhancedMessageBox::information(this, ui->labelGameDataStatus->text(), message, EnhancedMessageBox::IconType::Warning);
+		return;
+	}
+
 	if(CModListView::isMergedDemoDataPresent())
 	{
 		const QString message = tr(
@@ -653,55 +686,64 @@ void StartGameTab::on_buttonChroniclesHelp_clicked()
 	EnhancedMessageBox::information(this, tr("Heroes Chronicles"), message);
 }
 
+QString StartGameTab::missingGameDataMessage(const QLabel * label) const
+{
+	if(label == ui->labelMissingSoundtrack)
+		return tr(
+			"<p>Heroes III music files were not found.</p>"
+			"<p>You can continue playing, but music will not be available.</p>"
+			"<p><b>How to restore music</b></p>"
+			"<p>Re‑import data from a complete Heroes III installation or manually copy the missing <code>.mp3</code> files into the VCMI data directory.</p>"
+		);
+	if(label == ui->labelMissingVideo)
+		return tr(
+			"<p>VCMI could not find or read the required Heroes III video content. "
+			"The <code>VIDEO.VID</code> file may be missing, incomplete or corrupted.</p>"
+			"<p>You can continue playing, but in‑game cinematics will not be available.</p>"
+			"<p><b>How to restore videos</b></p>"
+			"<p>Re‑import data from a complete Heroes III installation or manually copy a valid <code>VIDEO.VID</code> file into the VCMI data directory.</p>"
+			);
+	if(label == ui->labelMissingFiles)
+		return tr(
+			"<p>Some required Heroes III data files are missing, unsupported or corrupted.</p>"
+			"<p>VCMI may not start correctly and could crash during gameplay.</p>"
+			"<p><b>How to fix the problem</b></p>"
+			"<p>Import the game data again from one of these supported editions:</p>"
+			"<ul>"
+			"<li>Heroes of Might and Magic III: Complete</li>"
+			"<li>Heroes of Might and Magic III: The Shadow of Death</li>"
+			"</ul>"
+			"<p>The GOG version of Heroes III Complete is supported. "
+			"Heroes III HD Edition cannot provide the required base game data.</p>"
+		);
+	if(label == ui->labelMissingCampaigns)
+		return tr(
+			"<p>The Armageddon's Blade campaign files were not found.</p>"
+			"<p>VCMI will continue to work normally, but the Armageddon's Blade campaigns will not be available.</p>"
+			"<p><b>How to restore the campaigns</b></p>"
+			"<p>Re‑import data from Heroes III Complete or manually copy the missing campaign files from a complete Heroes III installation into the VCMI data directory.</p>"
+		);
+	return {};
+}
+
 void StartGameTab::on_buttonMissingSoundtrackHelp_clicked()
 {
-	QString message = tr(
-		"<p>Heroes III music files were not found.</p>"
-		"<p>You can continue playing, but music will not be available.</p>"
-		"<p><b>How to restore music</b></p>"
-		"<p>Re‑import data from a complete Heroes III installation or manually copy the missing <code>.mp3</code> files into the VCMI data directory.</p>"
-	);
-	EnhancedMessageBox::information(this, ui->labelMissingSoundtrack->text(), message);
+	EnhancedMessageBox::information(this, ui->labelMissingSoundtrack->text(), missingGameDataMessage(ui->labelMissingSoundtrack));
 }
 
 void StartGameTab::on_buttonMissingVideoHelp_clicked()
 {
-	QString message = tr(
-		"<p>VCMI could not find or read the required Heroes III video content. "
-		"The <code>VIDEO.VID</code> file may be missing, incomplete or corrupted.</p>"
-		"<p>You can continue playing, but in‑game cinematics will not be available.</p>"
-		"<p><b>How to restore videos</b></p>"
-		"<p>Re‑import data from a complete Heroes III installation or manually copy a valid <code>VIDEO.VID</code> file into the VCMI data directory.</p>"
-		);
-	EnhancedMessageBox::information(this, ui->labelMissingVideo->text(), message);
+	EnhancedMessageBox::information(this, ui->labelMissingVideo->text(), missingGameDataMessage(ui->labelMissingVideo));
 }
 
 void StartGameTab::on_buttonMissingFilesHelp_clicked()
 {
-	QString message = tr(
-		"<p>Some required Heroes III data files are missing, unsupported or corrupted.</p>"
-		"<p>VCMI may not start correctly and could crash during gameplay.</p>"
-		"<p><b>How to fix the problem</b></p>"
-		"<p>Import the game data again from one of these supported editions:</p>"
-		"<ul>"
-		"<li>Heroes of Might and Magic III: Complete</li>"
-		"<li>Heroes of Might and Magic III: The Shadow of Death</li>"
-		"</ul>"
-		"<p>The GOG version of Heroes III Complete is supported. "
-		"Heroes III HD Edition cannot provide the required base game data.</p>"
-	);
-	EnhancedMessageBox::information(this, ui->labelMissingFiles->text(), message);
+	EnhancedMessageBox::information(this, ui->labelMissingFiles->text(), missingGameDataMessage(ui->labelMissingFiles));
 }
 
 void StartGameTab::on_buttonMissingCampaignsHelp_clicked()
 {
-	QString message = tr(
-		"<p>The Armageddon's Blade campaign files were not found.</p>"
-		"<p>VCMI will continue to work normally, but the Armageddon's Blade campaigns will not be available.</p>"
-		"<p><b>How to restore the campaigns</b></p>"
-		"<p>Re‑import data from Heroes III Complete or manually copy the missing campaign files from a complete Heroes III installation into the VCMI data directory.</p>"
-	);
-	EnhancedMessageBox::information(this, ui->labelMissingCampaigns->text(), message);
+	EnhancedMessageBox::information(this, ui->labelMissingCampaigns->text(), missingGameDataMessage(ui->labelMissingCampaigns));
 }
 
 void StartGameTab::on_buttonInstallHdEditionHelp_clicked()
