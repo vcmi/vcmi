@@ -212,8 +212,6 @@ static bool advanceProgress(QProgressDialog & progress, int & value)
 
 #if defined(VCMI_MOBILE)
 constexpr int shareArchiveAction = 2;
-// QDialogButtonBox places ResetRole before its spacer on all supported platform layouts.
-constexpr auto leftAlignedButtonRole = QDialogButtonBox::ResetRole;
 
 struct MobileArchiveExport
 {
@@ -254,11 +252,13 @@ static int chooseMobileArchiveAction(AboutProjectView * view, const MobileArchiv
 		"<p><b>Share</b> opens the system sharing menu. <b>Save</b> stores the archive as <code>%2</code> in a folder you select.</p>"
 		"<p><br>What would you like to do?</p>"
 	).arg(archive.description, archive.fileName);
-	return EnhancedMessageBox::question(view, archive.dialogTitle, message, QDialogButtonBox::Save, QDialogButtonBox::Save, {{QDialogButtonBox::Cancel, view->tr("Cancel"), leftAlignedButtonRole}, {shareArchiveAction, view->tr("Share"), QDialogButtonBox::AcceptRole}});
+	return EnhancedMessageBox::question(view, archive.dialogTitle, message, QDialogButtonBox::Save | QDialogButtonBox::Cancel, QDialogButtonBox::Save, {{shareArchiveAction, view->tr("Share"), QDialogButtonBox::AcceptRole}});
 }
 
-static void handleMobileArchiveDestination(AboutProjectView * view, const MobileArchiveExport & archive, const QString & outPath, int action)
+// Asked only once the archive exists, so a failed export never follows a choice already made
+static void handleMobileArchiveDestination(AboutProjectView * view, const MobileArchiveExport & archive, const QString & outPath)
 {
+	const int action = chooseMobileArchiveAction(view, archive);
 	if(action == shareArchiveAction)
 	{
 		Helper::sendFileToApp(outPath);
@@ -328,15 +328,11 @@ void AboutProjectView::on_pushButtonExportSaves_clicked()
 {
 #if defined(VCMI_MOBILE)
 	const MobileArchiveExport archive = saveGameArchiveExport(this);
-	const int action = chooseMobileArchiveAction(this, archive);
-	if(action != shareArchiveAction && action != QDialogButtonBox::Save)
-		return;
-
 	const QString cacheDir = pathToQString(VCMIDirs::get().userCachePath());
 	const QString cacheArchivePath = QDir(cacheDir).filePath(QStringLiteral("vcmi-saves-export.zip"));
 	QFile::remove(cacheArchivePath);
 	if(exportSavesToLocalArchive(this, cacheArchivePath))
-		handleMobileArchiveDestination(this, archive, cacheArchivePath, action);
+		handleMobileArchiveDestination(this, archive, cacheArchivePath);
 #else
 	auto ensureZipSuffix = [](QString path)
 	{
@@ -360,9 +356,6 @@ void AboutProjectView::on_pushButtonExportLogs_clicked()
 {
 #if defined(VCMI_MOBILE)
 	const MobileArchiveExport archive = logArchiveExport(this);
-	const int action = chooseMobileArchiveAction(this, archive);
-	if(action != shareArchiveAction && action != QDialogButtonBox::Save)
-		return;
 #endif
 
 	QDir tempDir(ui->lineEditTempDir->text());
@@ -460,7 +453,7 @@ void AboutProjectView::on_pushButtonExportLogs_clicked()
 
 	// On mobile platforms, let user choose between share and saving to selected destination.
 #if defined(VCMI_MOBILE)
-	handleMobileArchiveDestination(this, archive, outPath, action);
+	handleMobileArchiveDestination(this, archive, outPath);
 #else
 	// desktop: notify user and do not auto-send
 	const QString message = tr(
