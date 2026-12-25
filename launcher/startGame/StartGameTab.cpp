@@ -43,6 +43,21 @@ void StartGameTab::changeEvent(QEvent *event)
 	QWidget::changeEvent(event);
 }
 
+bool StartGameTab::eventFilter(QObject * watched, QEvent * event)
+{
+	if(watched == ui->groupBoxModPreset && event->type() == QEvent::Resize)
+		updatePresetManagementLayout();
+	return QWidget::eventFilter(watched, event);
+}
+
+void StartGameTab::updatePresetManagementLayout()
+{
+	// Checked without letting the buttons widen the page
+	const bool buttonsFit = ui->widgetPresetManagement->minimumSizeHint().width() <= ui->verticalLayoutModPreset->contentsRect().width();
+	ui->widgetPresetManagement->setVisible(buttonsFit);
+	ui->buttonPresetManage->setVisible(!buttonsFit);
+}
+
 StartGameTab::StartGameTab(QWidget * parent)
 	: QWidget(parent)
 	, ui(new Ui::StartGameTab)
@@ -52,10 +67,20 @@ StartGameTab::StartGameTab(QWidget * parent)
 	Helper::enableScrollBySwiping(ui->scrollAreaGamePage);
 	ScrollIndicatorController::install(ui->scrollAreaGamePage);
 
-	connect(ui->buttonPresetManage, &QToolButton::toggled, this, [this](bool expanded)
+	ui->groupBoxModPreset->installEventFilter(this);
+	auto * presetMenu = new QMenu(ui->buttonPresetManage);
+	ui->buttonPresetManage->setMenu(presetMenu);
+	// Menu entries follow the buttons, so a hidden or disabled action is hidden or disabled in the menu too
+	connect(presetMenu, &QMenu::aboutToShow, this, [this, presetMenu]()
 	{
-		ui->widgetPresetManagement->setVisible(expanded);
-		ui->buttonPresetManage->setArrowType(expanded ? Qt::UpArrow : Qt::DownArrow);
+		presetMenu->clear();
+		for(auto * button : {ui->buttonPresetRename, ui->buttonPresetDelete, ui->buttonPresetImport, ui->buttonPresetExport})
+		{
+			if(button->isHidden())
+				continue;
+			auto * action = presetMenu->addAction(button->icon(), button->text(), button, &QPushButton::click);
+			action->setEnabled(button->isEnabled());
+		}
 	});
 
 #ifdef VCMI_MOBILE
@@ -142,6 +167,7 @@ void StartGameTab::refreshPresets()
 	ui->comboBoxModPresets->addItems(allPresets);
 	ui->comboBoxModPresets->setCurrentText(Helper::getMainWindow()->getModView()->getActivePreset());
 	ui->buttonPresetDelete->setVisible(allPresets.size() > 1);
+	updatePresetManagementLayout();
 	ui->labelLaunchSummary->setText(tr("Mod preset: %1").arg(ui->comboBoxModPresets->currentText()));
 }
 

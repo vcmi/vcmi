@@ -31,6 +31,8 @@ class StartGameTab : public QWidget
 	void refreshGameData();
 
 	void changeEvent(QEvent *event) override;
+	bool eventFilter(QObject * watched, QEvent * event) override;
+	void updatePresetManagementLayout();
 public:
 	explicit StartGameTab(QWidget * parent = nullptr);
 	~StartGameTab();

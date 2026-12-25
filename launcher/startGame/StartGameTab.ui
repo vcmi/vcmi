@@ -819,11 +819,8 @@ QPushButton#buttonUpdateStatusHelp:hover {
                 <property name="text">
                  <string>Manage…</string>
                 </property>
-                <property name="checkable">
-                 <bool>true</bool>
-                </property>
-                <property name="arrowType">
-                 <enum>Qt::DownArrow</enum>
+                <property name="popupMode">
+                 <enum>QToolButton::InstantPopup</enum>
                 </property>
                 <property name="toolButtonStyle">
                  <enum>Qt::ToolButtonTextBesideIcon</enum>
@@ -834,8 +831,11 @@ QPushButton#buttonUpdateStatusHelp:hover {
             </item>
             <item>
              <widget class="QWidget" name="widgetPresetManagement">
-              <property name="visible">
-               <bool>false</bool>
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Ignored" vsizetype="Preferred">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
               </property>
               <layout class="QGridLayout" name="gridLayoutPresetManagement">
                <property name="leftMargin">
