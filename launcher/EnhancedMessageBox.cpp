@@ -89,8 +89,16 @@ EnhancedMessageBox::EnhancedMessageBox(QWidget * parent, const QString & title, 
 	iconPixmap.setDevicePixelRatio(pixelRatio);
 	ui->iconLabel->setPixmap(iconPixmap);
 	setWindowTitle(title);
+#ifdef VCMI_MOBILE
 	setWindowFlag(Qt::FramelessWindowHint, true);
 	setAttribute(Qt::WA_TranslucentBackground);
+#else
+	// A regular window frame lets the dialog be moved aside and resized for long content
+	setWindowFlag(Qt::WindowContextHelpButtonHint, false);
+	setStyleSheet(QStringLiteral("QFrame#contentPanel { background: palette(window); border: none; }"));
+	// The window frame already shows the title
+	ui->titleLabel->hide();
+#endif
 	ui->titleLabel->setTextFormat(Qt::PlainText);
 	ui->titleLabel->setText(title);
 	configureButtons(buttons, defaultButton, customActions);
@@ -118,7 +126,8 @@ EnhancedMessageBox::EnhancedMessageBox(QWidget * parent, const QString & title, 
 	else
 		resize(dialogSize);
 #else
-	setFixedSize(dialogSize);
+	resize(dialogSize);
+	setMinimumSize(qMin(dialogSize.width(), 320), qMin(dialogSize.height(), 160));
 #endif
 
 #ifndef VCMI_MOBILE
@@ -197,7 +206,7 @@ QSize EnhancedMessageBox::calculateDialogSize(const QRect & available, const QSt
 	const int documentHeight = qCeil(measurement.documentLayout()->documentSize().height());
 	const QMargins titleMargins = ui->headerTitleLayout->contentsMargins();
 	const int titleWidth = qMax(1, textViewportWidth - titleMargins.left() - titleMargins.right());
-	const int titleHeight = ui->titleLabel->heightForWidth(titleWidth);
+	const int titleHeight = ui->titleLabel->isHidden() ? 0 : ui->titleLabel->heightForWidth(titleWidth);
 	const int headerHeight = std::max({ui->headerWidget->minimumHeight(), ui->headerWidget->minimumSizeHint().height(), titleHeight});
 	const int layoutChromeHeight = dialogMargins.top() + dialogMargins.bottom() + 2 * panelFrameWidth + panelMargins.top() + panelMargins.bottom() + 2 * panelSpacing + headerHeight + ui->buttonBox->sizeHint().height();
 	const int dialogHeight = qMin(maximumHeight, layoutChromeHeight + documentHeight + browserDecorationHeight);
@@ -313,7 +322,8 @@ QString EnhancedMessageBox::getText(QWidget * parent, const QString & title, con
 	panelSize.setHeight(qMin(dialog.screen()->availableGeometry().height() - 48, panelSize.height() + addedHeight));
 	dialog.ui->contentPanel->setFixedSize(panelSize);
 #else
-	dialog.setFixedHeight(dialog.height() + addedHeight);
+	dialog.setMinimumHeight(dialog.minimumHeight() + addedHeight);
+	dialog.resize(dialog.width(), dialog.height() + addedHeight);
 #endif
 
 	QObject::connect(lineEdit, &QLineEdit::returnPressed, &dialog, [&dialog, okButton]()
