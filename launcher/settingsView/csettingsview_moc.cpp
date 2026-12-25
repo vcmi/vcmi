@@ -226,7 +226,8 @@ public:
 
 void CSettingsView::loadSettings()
 {
-	ui->groupBoxUpdates->setVisible(UpdateChecker::isEnabled());
+	for(auto * widget : std::initializer_list<QWidget *>{ui->labelSectionUpdates, ui->labelUpdateOnStartup, ui->buttonUpdateOnStartup})
+		widget->setVisible(UpdateChecker::isEnabled());
 
 #ifdef VCMI_MOBILE
 	ui->comboBoxDisplayMode->hide();
@@ -260,7 +261,8 @@ void CSettingsView::loadSettings()
 	ui->buttonHandleBackRightMouseButton->hide();
 	ui->labelHandleBackRightMouseButton->hide();
 #endif
-	ui->groupBoxInputKeyboard->setVisible(Helper::hasPhysicalKeyboardSettings());
+	for(auto * widget : std::initializer_list<QWidget *>{ui->labelSectionInputKeyboard, ui->labelPhysicalKeyboardSettings, ui->buttonPhysicalKeyboardSettings})
+		widget->setVisible(Helper::hasPhysicalKeyboardSettings());
 #ifndef VCMI_IOS
 	ui->labelIgnoreMuteSwitch->hide();
 	ui->buttonIgnoreMuteSwitch->hide();
@@ -734,82 +736,9 @@ void CSettingsView::setupLabelHelp()
 	}
 }
 
-void CSettingsView::updateSettingsColumnWidths()
-{
-	static constexpr int minimumLabelColumnWidth = 240;
-	static constexpr int maximumControlAreaWidth = 360;
-	const QList<QList<QGridLayout *>> layoutsByPage =
-	{
-		{ui->gridLayoutgroupBoxLanguage, ui->gridLayoutgroupBoxStartup, ui->gridLayoutgroupBoxSavedGames},
-		{ui->gridLayoutScreen, ui->gridLayoutgroupBoxRendering, ui->gridLayoutgroupBoxInterface},
-		{ui->gridLayoutgroupBoxSound},
-		{
-			ui->gridLayoutInputMouse,
-			ui->gridLayoutInputTouchscreen,
-			ui->gridLayoutInputKeyboard,
-			ui->gridLayoutInputController
-		},
-		{ui->gridLayoutgroupBoxAdventureMapAI, ui->gridLayoutgroupBoxBattleAI},
-		{
-			ui->gridLayoutgroupBoxConnection,
-			ui->gridLayoutModRepositories,
-			ui->gridLayoutUpdates
-		},
-		{
-			ui->gridLayoutgroupBoxModHandling,
-			ui->gridLayoutgroupBoxToolsAndIntegrations
-		}
-	};
-
-	const int pageIndex = ui->settingsStackedWidget->currentIndex();
-	if(pageIndex < 0 || pageIndex >= layoutsByPage.size())
-		return;
-
-	if(auto * pageLayout = ui->settingsStackedWidget->currentWidget()->layout())
-		pageLayout->activate();
-
-	const auto & layouts = layoutsByPage.at(pageIndex);
-	int widestLayout = 0;
-
-	for(auto * layout : layouts)
-	{
-		layout->activate();
-		const QMargins margins = layout->contentsMargins();
-		const int parentWidth = layout->parentWidget() ? layout->parentWidget()->contentsRect().width() : 0;
-		widestLayout = qMax(widestLayout, parentWidth - margins.left() - margins.right());
-	}
-
-	if(widestLayout <= 0)
-		return;
-
-	const int labelColumnWidth = qMax(minimumLabelColumnWidth, widestLayout - maximumControlAreaWidth);
-	for(auto * layout : layouts)
-	{
-		layout->setColumnMinimumWidth(0, labelColumnWidth);
-		for(int itemIndex = 0; itemIndex < layout->count(); ++itemIndex)
-		{
-			int row = 0;
-			int column = 0;
-			int rowSpan = 0;
-			int columnSpan = 0;
-			layout->getItemPosition(itemIndex, &row, &column, &rowSpan, &columnSpan);
-			if(column == 0 && columnSpan == 1 && layout->itemAt(itemIndex)->widget())
-				layout->itemAt(itemIndex)->widget()->setFixedWidth(labelColumnWidth);
-		}
-	}
-}
-
 
 bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 {
-	auto * currentPage = ui->settingsStackedWidget->currentWidget();
-	auto * currentScrollArea = currentPage ? currentPage->findChild<QScrollArea *>() : nullptr;
-	if(currentScrollArea && watched == currentScrollArea->widget()
-		&& (event->type() == QEvent::Show || event->type() == QEvent::Resize))
-	{
-		updateSettingsColumnWidths();
-	}
-
 	// Scrolling the page over a combo box must not change its value, and every language step may open a dialog
 	if(auto * comboBox = qobject_cast<QComboBox *>(watched); comboBox && event->type() == QEvent::Wheel
 		&& (!comboBox->hasFocus() || comboBox == ui->comboBoxLanguage))
@@ -829,12 +758,8 @@ void CSettingsView::setupCategoryNavigation()
 
 	for(int index = 0; index < ui->settingsStackedWidget->count(); ++index)
 	{
-		auto * scrollArea = ui->settingsStackedWidget->widget(index)->findChild<QScrollArea *>();
-		if(scrollArea)
-		{
+		if(auto * scrollArea = ui->settingsStackedWidget->widget(index)->findChild<QScrollArea *>())
 			Helper::enableScrollBySwiping(scrollArea);
-			scrollArea->widget()->installEventFilter(this);
-		}
 	}
 
 	connect(ui->buttonGroupSettingsCategories, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked), this, [this](QAbstractButton * button)

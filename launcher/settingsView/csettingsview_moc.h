@@ -112,7 +112,6 @@ private:
 	void setupComboBoxes();
 	void setupSliders();
 	void setupLabelHelp();
-	void updateSettingsColumnWidths();
 	void updateSliderLabels();
 	void fillValidRenderers();
 	void fillValidResolutionsForScreen(int screenIndex);
