@@ -50,8 +50,6 @@ class CModListView : public QWidget
 	void setupFilterModel();
 	void setupModsView();
 
-	void checkManagerErrors();
-
 	/// replace mod ID's with proper human-readable mod names
 	QStringList getModNames(QString queryingMod, QStringList input);
 
@@ -78,6 +76,9 @@ class CModListView : public QWidget
 
 public:
 	explicit CModListView(QWidget * parent = nullptr);
+
+	/// shows errors reported by the mod manager since the last call, if any
+	void checkManagerErrors();
 	~CModListView();
 
 	void loadScreenshots();

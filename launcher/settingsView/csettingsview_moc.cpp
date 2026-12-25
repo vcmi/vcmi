@@ -631,6 +631,8 @@ void CSettingsView::setupComboBoxes()
 	for(auto * comboBox : findChildren<QComboBox *>())
 	{
 		comboBox->setMaxVisibleItems(8);
+		comboBox->setFocusPolicy(Qt::StrongFocus);
+		comboBox->installEventFilter(this);
 		comboBox->view()->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
 		Helper::enableScrollBySwiping(comboBox->view()->viewport());
 	}
@@ -903,6 +905,14 @@ bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 		updateSettingsColumnWidths();
 	}
 
+	// Scrolling the page over a combo box must not change its value, and every language step may open a dialog
+	if(auto * comboBox = qobject_cast<QComboBox *>(watched); comboBox && event->type() == QEvent::Wheel
+		&& (!comboBox->hasFocus() || comboBox == ui->comboBoxLanguage))
+	{
+		event->ignore();
+		return true;
+	}
+
 	if(auto * label = qobject_cast<QLabel *>(watched))
 	{
 		if(event->type() == QEvent::Gesture)
@@ -1077,7 +1087,7 @@ void CSettingsView::on_buttonAutoSave_toggled(bool value)
 	ui->spinBoxAutoSaveLimit->setEnabled(value);
 }
 
-void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
+void CSettingsView::on_comboBoxLanguage_activated(int index)
 {
 	QString selectedLanguage = ui->comboBoxLanguage->itemData(index).toString();
 	QString currentLanguage = QString::fromStdString(settings["general"]["language"].String());
@@ -1085,19 +1095,8 @@ void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
 	if(selectedLanguage.isEmpty() || selectedLanguage == currentLanguage)
 		return;
 
-	auto restoreCurrentLanguage = [this, &currentLanguage]()
-	{
-		QSignalBlocker guard(ui->comboBoxLanguage);
-		ui->comboBoxLanguage->setCurrentIndex(ui->comboBoxLanguage->findData(currentLanguage));
-	};
-
 	auto * mainWindow = Helper::getMainWindow();
 	assert(mainWindow);
-	if(!mainWindow)
-	{
-		restoreCurrentLanguage();
-		return;
-	}
 
 	QString dataLanguage = Languages::getHeroesDataLanguage();
 	auto * modView = mainWindow->getModView();
@@ -1155,26 +1154,19 @@ void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
 	Settings preferredLanguage = settings.write["general"]["language"];
 	preferredLanguage->String() = selectedLanguage.toStdString();
 
-	bool translationActivated = installTranslation || translationMod.isEmpty();
-	if(!translationActivated)
+	// A broken translation mod must not prevent changing the launcher language
+	if(!installTranslation && !translationMod.isEmpty())
 	{
 		try
 		{
 			modView->enableModByName(translationMod);
-			translationActivated = modView->isModEnabled(translationMod);
+			modView->checkManagerErrors();
 		}
 		catch(const std::runtime_error & e)
 		{
 			logGlobal->warn("Could not activate translation mod '%s': %s", translationMod.toStdString(), e.what());
+			EnhancedMessageBox::warning(this, tr("Translation not activated"), tr("The translation mod could not be activated:\n\n%1").arg(QString::fromUtf8(e.what())));
 		}
-	}
-
-	if(!translationActivated)
-	{
-		preferredLanguage->String() = currentLanguage.toStdString();
-		restoreCurrentLanguage();
-		EnhancedMessageBox::warning(this, tr("Language change failed"), tr("The translation mod could not be activated. The language was not changed."));
-		return;
 	}
 
 	if(installTranslation)
