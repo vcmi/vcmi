@@ -504,6 +504,23 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
+              <item row="2" column="0">
+               <widget class="QLabel" name="labelTranslation">
+                <property name="text">
+                 <string>Game translation</string>
+                </property>
+               </widget>
+              </item>
+              <item row="2" column="1" colspan="3">
+               <widget class="QLabel" name="labelTranslationStatus">
+                <property name="wordWrap">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item row="2" column="4" colspan="2">
+               <widget class="QPushButton" name="pushButtonTranslation"/>
+              </item>
               <item row="1" column="0">
                <widget class="QLabel" name="labelLanguage">
                 <property name="text">
@@ -514,7 +531,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
               <item row="1" column="1" colspan="5">
                <widget class="QComboBox" name="comboBoxLanguage"/>
               </item>
-              <item row="2" column="0" colspan="6">
+              <item row="3" column="0" colspan="6">
                <widget class="QLabel" name="labelSectionStartup">
                 <property name="text">
                  <string>Startup</string>
@@ -524,7 +541,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="3" column="0">
+              <item row="4" column="0">
                <widget class="QLabel" name="labelShowIntro">
                 <property name="buddy">
                  <cstring>buttonShowIntro</cstring>
@@ -534,7 +551,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="3" column="1" colspan="5">
+              <item row="4" column="1" colspan="5">
                <widget class="QToolButton" name="buttonShowIntro">
                 <property name="toolTip">
                  <string>Show the iconic Heroes III intro video when the game starts.</string>
@@ -565,7 +582,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="4" column="0">
+              <item row="5" column="0">
                <widget class="QLabel" name="labelResetTutorialTouchscreen">
                 <property name="buddy">
                  <cstring>pushButtonResetTutorialTouchscreen</cstring>
@@ -575,7 +592,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="4" column="1" colspan="5">
+              <item row="5" column="1" colspan="5">
                <widget class="QPushButton" name="pushButtonResetTutorialTouchscreen">
                 <property name="toolTip">
                  <string>Reset the completed touchscreen tutorials so they are shown again when you start the game.</string>
@@ -603,7 +620,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="5" column="0" colspan="6">
+              <item row="6" column="0" colspan="6">
                <widget class="QLabel" name="labelSectionSavedGames">
                 <property name="text">
                  <string>Saved games</string>
@@ -613,7 +630,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="6" column="0">
+              <item row="7" column="0">
                <widget class="QLabel" name="labelAutoSave">
                 <property name="buddy">
                  <cstring>buttonAutoSave</cstring>
@@ -623,7 +640,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="6" column="1">
+              <item row="7" column="1">
                <widget class="QToolButton" name="buttonAutoSave">
                 <property name="toolTip">
                  <string>Create an automatic save at the start of each turn.</string>
@@ -654,7 +671,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="7" column="0">
+              <item row="8" column="0">
                <widget class="QLabel" name="labelAutoSaveLimit">
                 <property name="buddy">
                  <cstring>spinBoxAutoSaveLimit</cstring>
@@ -664,7 +681,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="7" column="1" colspan="5">
+              <item row="8" column="1" colspan="5">
                <widget class="QSpinBox" name="spinBoxAutoSaveLimit">
                 <property name="toolTip">
                  <string>Set how many automatic saves are retained.</string>
@@ -689,7 +706,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="8" column="0">
+              <item row="9" column="0">
                <widget class="QLabel" name="labelSaveBeforeVisit">
                 <property name="buddy">
                  <cstring>buttonSaveBeforeVisit</cstring>
@@ -699,7 +716,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="8" column="1">
+              <item row="9" column="1">
                <widget class="QToolButton" name="buttonSaveBeforeVisit">
                 <property name="toolTip">
                  <string>Create a special save before a hero visits an adventure‑map object or enters a guarded interaction.</string>

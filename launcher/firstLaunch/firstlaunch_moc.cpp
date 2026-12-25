@@ -1225,7 +1225,8 @@ void FirstLaunchView::updateModPresetTexts()
 void FirstLaunchView::modPresetUpdate()
 {
 	bool translationExists = !findTranslationModName().isEmpty();
-	const bool nativeLanguage = mainWindow->getTranslationStatus() == ETranslationStatus::NATIVE_LANGUAGE;
+	const auto status = mainWindow->getTranslationStatus();
+	const bool nativeLanguage = status == ETranslationStatus::NATIVE_LANGUAGE || status == ETranslationStatus::NATIVE_IMPROVABLE;
 	if(!nativeLanguage)
 		ui->buttonPresetLanguage->setChecked(true);
 

@@ -47,12 +47,10 @@ private slots:
 	void on_buttonGameEditor_clicked();
 	void on_buttonImportFiles_clicked();
 	void on_buttonInstallTranslation_clicked();
-	void on_buttonActivateTranslation_clicked();
 	void on_buttonUpdateMods_clicked();
 	void on_buttonGameDataHelp_clicked();
 	void on_buttonHelpImportFiles_clicked();
 	void on_buttonInstallTranslationHelp_clicked();
-	void on_buttonActivateTranslationHelp_clicked();
 	void on_buttonUpdateModsHelp_clicked();
 	void on_buttonChroniclesHelp_clicked();
 	void on_buttonMissingSoundtrackHelp_clicked();

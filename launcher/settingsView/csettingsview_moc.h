@@ -31,6 +31,8 @@ public:
 	void loadToggleButtonSettings();
 	void setDisplayList();
 	void changeEvent(QEvent *event) override;
+	void showEvent(QShowEvent * event) override;
+	void loadTranslation();
 
 	void setCheckbuttonState(QToolButton * button, bool checked);
 	void updateCheckbuttonText(QToolButton * button);
@@ -57,6 +59,7 @@ private slots:
 	void on_comboBoxDisplayIndex_currentIndexChanged(int index);
 	void on_buttonAutoSave_toggled(bool value);
 	void on_comboBoxLanguage_activated(int index);
+	void on_pushButtonTranslation_clicked();
 	void on_buttonCursorType_toggled(bool value);
 	void on_pushButtonResetTutorialTouchscreen_clicked();
 	void on_buttonPhysicalKeyboardSettings_clicked();

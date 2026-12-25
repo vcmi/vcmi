@@ -488,19 +488,40 @@ ETranslationStatus MainWindow::getTranslationStatus()
 	QString installedlanguage = Languages::getHeroesDataLanguage();
 	QString modName = getModView()->getTranslationModName(preferredlanguage);
 
-	if (preferredlanguage == installedlanguage && (modName.isEmpty() || !getModView()->isModInstalled(modName)))
-		return ETranslationStatus::NATIVE_LANGUAGE;
-
 	if (modName.isEmpty())
-		return ETranslationStatus::NOT_AVAILABLE;
+		return preferredlanguage == installedlanguage ? ETranslationStatus::NATIVE_LANGUAGE : ETranslationStatus::NOT_AVAILABLE;
 
 	if (!getModView()->isModInstalled(modName))
-		return ETranslationStatus::NOT_INSTALLED;
+		return preferredlanguage == installedlanguage ? ETranslationStatus::NATIVE_IMPROVABLE : ETranslationStatus::NOT_INSTALLED;
 
 	if (!getModView()->isModEnabled(modName))
 		return ETranslationStatus::DISABLED;
 
 	return ETranslationStatus::ACTIVE;
+}
+
+void MainWindow::installOrEnableTranslation()
+{
+	auto * modView = getModView();
+	const QString modName = modView->getTranslationModName(QString::fromStdString(settings["general"]["language"].String()));
+	if(modView->isModInstalled(modName))
+	{
+		try
+		{
+			modView->enableModByName(modName);
+			modView->checkManagerErrors();
+		}
+		catch(const std::runtime_error & e)
+		{
+			logGlobal->warn("Could not activate translation mod '%s': %s", modName.toStdString(), e.what());
+			EnhancedMessageBox::show(this, tr("Translation not activated"), tr("The translation mod could not be activated:\n\n%1").arg(QString::fromUtf8(e.what())), EnhancedMessageBox::IconType::Warning);
+		}
+	}
+	else
+	{
+		switchToModsTab();
+		modView->doInstallMod(modName);
+	}
 }
 
 void MainWindow::updateTranslation()

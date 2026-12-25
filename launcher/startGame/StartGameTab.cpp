@@ -299,14 +299,12 @@ void StartGameTab::refreshGameData()
 
 void StartGameTab::refreshTranslation(ETranslationStatus status)
 {
-	const QString preferredLanguage = QString::fromStdString(settings["general"]["language"].String());
-	auto * modView = Helper::getMainWindow()->getModView();
-	const bool canInstall = status == ETranslationStatus::NOT_INSTALLED || (status == ETranslationStatus::NATIVE_LANGUAGE && !modView->getTranslationModName(preferredLanguage).isEmpty());
-	ui->buttonInstallTranslation->setVisible(canInstall);
-	ui->buttonInstallTranslationHelp->setVisible(canInstall);
-
-	ui->buttonActivateTranslation->setVisible(status == ETranslationStatus::DISABLED);
-	ui->buttonActivateTranslationHelp->setVisible(status == ETranslationStatus::DISABLED);
+	const bool disabled = status == ETranslationStatus::DISABLED;
+	const bool visible = disabled || status == ETranslationStatus::NOT_INSTALLED || status == ETranslationStatus::NATIVE_IMPROVABLE;
+	ui->buttonInstallTranslation->setVisible(visible);
+	ui->buttonInstallTranslationHelp->setVisible(visible);
+	ui->buttonInstallTranslation->setText(disabled ? tr("Activate Translation") : tr("Install Translation"));
+	ui->buttonInstallTranslation->setIcon(QIcon(disabled ? QStringLiteral(":/icons/mod-disabled.png") : QStringLiteral(":/icons/mod-download.png")));
 }
 
 void StartGameTab::refreshMods()
@@ -540,26 +538,8 @@ void StartGameTab::on_buttonImportFiles_clicked()
 
 void StartGameTab::on_buttonInstallTranslation_clicked()
 {
-	auto * mainWindow = Helper::getMainWindow();
-	auto * modView = mainWindow->getModView();
-	const QString preferredLanguage = QString::fromStdString(settings["general"]["language"].String());
-	const QString modName = modView->getTranslationModName(preferredLanguage);
-	if(modName.isEmpty() || modView->isModInstalled(modName))
-		return;
-
-	mainWindow->switchToModsTab();
-	modView->doInstallMod(modName);
-}
-
-void StartGameTab::on_buttonActivateTranslation_clicked()
-{
-	QString preferredlanguage = QString::fromStdString(settings["general"]["language"].String());
-	QString modName = Helper::getMainWindow()->getModView()->getTranslationModName(preferredlanguage);
-	auto * modView = Helper::getMainWindow()->getModView();
-	modView->enableModByName(modName);
-
-	if(modView->isModEnabled(modName))
-		refreshState();
+	Helper::getMainWindow()->installOrEnableTranslation();
+	refreshState();
 }
 
 void StartGameTab::on_buttonUpdateMods_clicked()
@@ -647,29 +627,31 @@ void StartGameTab::on_buttonHelpImportFiles_clicked()
 
 void StartGameTab::on_buttonInstallTranslationHelp_clicked()
 {
-	QString message = tr(
-		"Your Heroes III version uses different language. "
-		"VCMI provides translations of the game into various languages that you can use. "
-		"Use this option to automatically install such translation to your language."
-	);
-	if(Helper::getMainWindow()->getTranslationStatus() == ETranslationStatus::NATIVE_LANGUAGE)
-		message = tr(
-			"<p>VCMI detected that your Heroes III data is already in your selected language. You can play using the original game texts.</p>"
-			"<p>The optional translation mod corrects existing texts and translates additional content that may still appear in another language.</p>"
-			"<p>Select <b>Install Translation</b> to download and install the language pack.</p>"
-		);
+	QString message;
+	switch(Helper::getMainWindow()->getTranslationStatus())
+	{
+		case ETranslationStatus::DISABLED:
+			message = tr(
+				"<p>The language pack for your selected language is installed, but currently disabled.</p>"
+				"<p>The game can still be started without it, but parts of the interface, campaigns or other content may remain untranslated or use a different language. This can significantly reduce your enjoyment of the game.</p>"
+				"<p>Select <b>Activate Translation</b> to enable the installed language pack.</p>"
+			);
+			break;
+		case ETranslationStatus::NATIVE_IMPROVABLE:
+			message = tr(
+				"<p>VCMI detected that your Heroes III data is already in your selected language. You can play using the original game texts.</p>"
+				"<p>The optional translation mod corrects existing texts and translates additional content that may still appear in another language.</p>"
+				"<p>Select <b>Install Translation</b> to download and install the language pack.</p>"
+			);
+			break;
+		default:
+			message = tr(
+				"Your Heroes III version uses different language. "
+				"VCMI provides translations of the game into various languages that you can use. "
+				"Use this option to automatically install such translation to your language."
+			);
+	}
 	EnhancedMessageBox::show(this, ui->buttonInstallTranslation->text(), message, EnhancedMessageBox::IconType::Help);
-}
-
-void StartGameTab::on_buttonActivateTranslationHelp_clicked()
-{
-	QString message = tr(
-		"<p>The language pack for your selected language is installed, but currently disabled.</p>"
-		"<p>The game can still be started without it, but parts of the interface, campaigns or other content may remain untranslated or use a different language. This can significantly reduce your enjoyment of the game.</p>"
-		"<p>Select <b>Activate Translation</b> to enable the installed language pack.</p>"
-	);
-
-	EnhancedMessageBox::show(this, ui->buttonActivateTranslation->text(), message, EnhancedMessageBox::IconType::Help);
 }
 
 void StartGameTab::on_buttonUpdateModsHelp_clicked()

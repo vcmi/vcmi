@@ -32,7 +32,8 @@ enum class ETranslationStatus : int8_t
 	NOT_AVAILABLE, // translation for this language was not found in mod list. Could also happen if player is offline or disabled repository checkout
 	NOT_INSTALLED, // translation mod found, but it is not installed
 	DISABLED, // translation mod found, and installed, but toggled off
-	NATIVE_LANGUAGE, // game data is already in the selected language; an improved translation mod may still be available
+	NATIVE_LANGUAGE, // game data is already in the selected language, and no translation mod exists for it
+	NATIVE_IMPROVABLE, // game data is already in the selected language, and an improved translation mod can be installed
 	ACTIVE // translation mod is installed and active
 };
 
@@ -95,6 +96,8 @@ public:
 
 	void manualInstallFile(QString filePath);
 	ETranslationStatus getTranslationStatus();
+	/// downloads the translation mod for the preferred language, or enables it if it is already installed
+	void installOrEnableTranslation();
 
 protected:
 	void changeEvent(QEvent * event) override;

@@ -739,7 +739,7 @@ void CSettingsView::setupLabelHelp()
 
 bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 {
-	// Scrolling the page over a combo box must not change its value, and every language step may open a dialog
+	// Scrolling the page over a combo box must not change its value, and every language step retranslates the launcher
 	if(auto * comboBox = qobject_cast<QComboBox *>(watched); comboBox && event->type() == QEvent::Wheel
 		&& (!comboBox->hasFocus() || comboBox == ui->comboBoxLanguage))
 	{
@@ -907,93 +907,67 @@ void CSettingsView::on_buttonAutoSave_toggled(bool value)
 
 void CSettingsView::on_comboBoxLanguage_activated(int index)
 {
-	QString selectedLanguage = ui->comboBoxLanguage->itemData(index).toString();
-	QString currentLanguage = QString::fromStdString(settings["general"]["language"].String());
-
-	if(selectedLanguage.isEmpty() || selectedLanguage == currentLanguage)
+	const QString selectedLanguage = ui->comboBoxLanguage->itemData(index).toString();
+	if(selectedLanguage.isEmpty() || selectedLanguage == QString::fromStdString(settings["general"]["language"].String()))
 		return;
 
+	Settings node = settings.write["general"]["language"];
+	node->String() = selectedLanguage.toStdString();
+
+	// An installed translation is what the player expects to get; anything else is offered by the status line
 	auto * mainWindow = Helper::getMainWindow();
-	assert(mainWindow);
-
-	QString dataLanguage = Languages::getHeroesDataLanguage();
-	auto * modView = mainWindow->getModView();
-	QString translationMod = modView->getTranslationModName(selectedLanguage);
-	QString languageName = ui->comboBoxLanguage->itemText(index);
-	bool translationRequired = selectedLanguage != dataLanguage;
-	bool installTranslation = false;
-
-	if(translationMod.isEmpty())
-	{
-		if(translationRequired)
-			EnhancedMessageBox::showModal(this, tr("Translation unavailable"), tr(
-				"<p>A game translation for <b>%1</b> is not available.</p>"
-				"<p>The launcher language will be changed, but the game may remain untranslated or only partially translated.</p>"
-			).arg(languageName.toHtmlEscaped()), EnhancedMessageBox::IconType::Warning);
-	}
-	else if(!modView->isModEnabled(translationMod))
-	{
-		if(modView->isModAvailable(translationMod))
-		{
-			QString prompt;
-			if(translationRequired)
-				prompt = tr(
-					"<p>A translation mod is available for <b>%1</b>.</p>"
-					"<p><b>Installing it is recommended</b> to translate the game as completely as possible.</p>"
-					"<p>You can continue without it, but the game may remain untranslated or only partially translated.</p>"
-					"<p><br>Download and install it now?</p>"
-				).arg(languageName.toHtmlEscaped());
-			else
-				prompt = tr(
-					"<p>An optional translation package is available for <b>%1</b>.</p>"
-					"<p>It includes text corrections, expanded translations and other language improvements not present in the original game data.</p>"
-					"<p>You can continue without it.</p>"
-					"<p><br>Download and install it now?</p>"
-				).arg(languageName.toHtmlEscaped());
-
-			auto answer = EnhancedMessageBox::showModal(this, tr("Install translation"), prompt, EnhancedMessageBox::IconType::Help, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::Yes);
-
-			if(answer == QDialogButtonBox::Yes)
-				installTranslation = true;
-			else
-				translationMod.clear();
-		}
-		else if(!modView->isModInstalled(translationMod))
-		{
-			if(translationRequired)
-				EnhancedMessageBox::showModal(this, tr("Translation unavailable"), tr(
-					"<p>The translation mod for <b>%1</b> is not available.</p>"
-					"<p>The launcher language will be changed, but the game may remain untranslated or only partially translated.</p>"
-				).arg(languageName.toHtmlEscaped()), EnhancedMessageBox::IconType::Warning);
-			translationMod.clear();
-		}
-	}
-
-	Settings preferredLanguage = settings.write["general"]["language"];
-	preferredLanguage->String() = selectedLanguage.toStdString();
-
-	// A broken translation mod must not prevent changing the launcher language
-	if(!installTranslation && !translationMod.isEmpty())
-	{
-		try
-		{
-			modView->enableModByName(translationMod);
-			modView->checkManagerErrors();
-		}
-		catch(const std::runtime_error & e)
-		{
-			logGlobal->warn("Could not activate translation mod '%s': %s", translationMod.toStdString(), e.what());
-			EnhancedMessageBox::showModal(this, tr("Translation not activated"), tr("The translation mod could not be activated:\n\n%1").arg(QString::fromUtf8(e.what())), EnhancedMessageBox::IconType::Warning);
-		}
-	}
-
-	if(installTranslation)
-	{
-		mainWindow->switchToModsTab();
-		modView->doInstallMod(translationMod);
-	}
+	if(mainWindow->getTranslationStatus() == ETranslationStatus::DISABLED)
+		mainWindow->installOrEnableTranslation();
 
 	mainWindow->updateTranslation();
+	loadTranslation();
+}
+
+void CSettingsView::loadTranslation()
+{
+	auto * mainWindow = Helper::getMainWindow();
+	QString status;
+	QString action;
+	switch(mainWindow->getTranslationStatus())
+	{
+		case ETranslationStatus::NOT_AVAILABLE:
+			status = tr("Not available for this language");
+			break;
+		case ETranslationStatus::NOT_INSTALLED:
+			status = tr("Not installed");
+			action = tr("Install");
+			break;
+		case ETranslationStatus::DISABLED:
+			status = tr("Installed, but disabled");
+			action = tr("Enable");
+			break;
+		case ETranslationStatus::NATIVE_LANGUAGE:
+			status = tr("Game data is in this language");
+			break;
+		case ETranslationStatus::NATIVE_IMPROVABLE:
+			status = tr("Game data is in this language, an improved translation is available");
+			action = tr("Install");
+			break;
+		case ETranslationStatus::ACTIVE:
+			status = tr("Active");
+			break;
+	}
+	ui->labelTranslationStatus->setText(status);
+	ui->pushButtonTranslation->setText(action);
+	ui->pushButtonTranslation->setVisible(!action.isEmpty());
+}
+
+void CSettingsView::on_pushButtonTranslation_clicked()
+{
+	Helper::getMainWindow()->installOrEnableTranslation();
+	loadTranslation();
+}
+
+void CSettingsView::showEvent(QShowEvent * event)
+{
+	// Translations are installed and enabled from other tabs as well
+	loadTranslation();
+	QWidget::showEvent(event);
 }
 
 void CSettingsView::changeEvent(QEvent *event)
@@ -1005,6 +979,7 @@ void CSettingsView::changeEvent(QEvent *event)
 		setupLabelHelp();
 		Languages::fillLanguages(ui->comboBoxLanguage, false);
 		loadToggleButtonSettings();
+		loadTranslation();
 		updateSliderLabels();
 	}
 	QWidget::changeEvent(event);
