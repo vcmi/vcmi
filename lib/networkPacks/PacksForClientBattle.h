@@ -484,7 +484,7 @@ struct DLL_LINKAGE BattleSetStackProperty : public CPackForClient
 	BattleID battleID = BattleID::NONE;
 	int stackID = 0;
 	BattleStackProperty which = CASTS;
-	int val = 0;
+	int val = 0; ///< for UNBIND - ID of the binding unit
 	int absolute = 0;
 
 	template <typename Handler> void serialize(Handler & h)

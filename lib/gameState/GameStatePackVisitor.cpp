@@ -18,6 +18,7 @@
 #include "../CStack.h"
 #include "../IGameSettings.h"
 
+#include "../bonuses/BonusParameters.h"
 #include "../campaign/CampaignState.h"
 #include "../entities/artifact/ArtifactUtils.h"
 #include "../entities/artifact/CArtifact.h"
@@ -1714,7 +1715,10 @@ void GameStatePackVisitor::visitBattleSetStackProperty(BattleSetStackProperty & 
 		}
 		case BattleSetStackProperty::UNBIND:
 		{
-			stack->removeBonusesRecursive(Selector::type()(BonusType::BIND_EFFECT));
+			stack->removeBonusesRecursive([&pack](const Bonus * b)
+			{
+				return b->type == BonusType::BIND_EFFECT && b->parameters && b->parameters->toNumber() == pack.val;
+			});
 			break;
 		}
 		case BattleSetStackProperty::CLONED:

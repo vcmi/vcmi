@@ -421,29 +421,24 @@ void BattleFlowProcessor::tryUnbindStack(const CBattleInfoCallback & battle, con
 	if (!st->alive() || !st->hasBonusOfType(BonusType::BIND_EFFECT))
 		return;
 
-	bool unbind = true;
 	BonusList bl = *(st->getBonusesOfType(BonusType::BIND_EFFECT));
 	auto adjacent = battle.battleAdjacentUnits(st);
 
 	for (const auto & b : bl)
 	{
-		if(b->parameters)
-		{
-			const CStack * stack = battle.battleGetStackByID(b->parameters->toNumber()); //binding stack must be alive and adjacent
-			if(stack && vstd::contains(adjacent, stack)) //binding stack is still present
-				unbind = false;
-		}
-		else
-		{
-			unbind = false;
-		}
-	}
-	if (unbind)
-	{
+		if(!b->parameters)
+			continue;
+
+		const int binderID = b->parameters->toNumber();
+		const CStack * binder = battle.battleGetStackByID(binderID); //binding stack must be alive and adjacent
+		if(binder && vstd::contains(adjacent, binder))
+			continue;
+
 		BattleSetStackProperty ssp;
 		ssp.battleID = battle.getBattle()->getBattleID();
 		ssp.which = BattleSetStackProperty::UNBIND;
 		ssp.stackID = st->unitId();
+		ssp.val = binderID;
 		gameHandler->sendAndApply(ssp);
 	}
 }
