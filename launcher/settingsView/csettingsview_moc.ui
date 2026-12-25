@@ -22,6 +22,15 @@
 QLabel[firstSection="true"] {
  padding-top: 0;
 }
+QPushButton[help="true"] {
+ min-width: 28px;
+ max-width: 28px;
+ border: 1px solid palette(mid);
+ border-radius: 14px;
+ background-color: palette(button);
+ font-weight: bold;
+ padding: 0;
+}
 QStackedWidget#settingsStackedWidget QPushButton,
 QStackedWidget#settingsStackedWidget QToolButton {
  min-height: 28px;
@@ -490,8 +499,8 @@ QStackedWidget#settingsStackedWidget QComboBox {
            </property>
            <item>
             <widget class="QWidget" name="GeneralSections">
-             <layout class="QGridLayout" name="gridLayoutGeneralSections" columnstretch="5,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0">
-              <item row="0" column="0" colspan="6">
+             <layout class="QGridLayout" name="gridLayoutGeneralSections" columnstretch="5,0,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0,0">
+              <item row="0" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionLanguage">
                 <property name="text">
                  <string>Language</string>
@@ -511,14 +520,14 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="2" column="1" colspan="3">
+              <item row="2" column="2" colspan="3">
                <widget class="QLabel" name="labelTranslationStatus">
                 <property name="wordWrap">
                  <bool>true</bool>
                 </property>
                </widget>
               </item>
-              <item row="2" column="4" colspan="2">
+              <item row="2" column="5" colspan="2">
                <widget class="QPushButton" name="pushButtonTranslation"/>
               </item>
               <item row="1" column="0">
@@ -528,10 +537,10 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="1" column="1" colspan="5">
+              <item row="1" column="2" colspan="5">
                <widget class="QComboBox" name="comboBoxLanguage"/>
               </item>
-              <item row="3" column="0" colspan="6">
+              <item row="3" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionStartup">
                 <property name="text">
                  <string>Startup</string>
@@ -551,7 +560,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="4" column="1" colspan="5">
+              <item row="4" column="2" colspan="5">
                <widget class="QToolButton" name="buttonShowIntro">
                 <property name="toolTip">
                  <string>Show the iconic Heroes III intro video when the game starts.</string>
@@ -592,7 +601,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="5" column="1" colspan="5">
+              <item row="5" column="2" colspan="5">
                <widget class="QPushButton" name="pushButtonResetTutorialTouchscreen">
                 <property name="toolTip">
                  <string>Reset the completed touchscreen tutorials so they are shown again when you start the game.</string>
@@ -620,7 +629,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="6" column="0" colspan="6">
+              <item row="6" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionSavedGames">
                 <property name="text">
                  <string>Saved games</string>
@@ -640,7 +649,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="7" column="1">
+              <item row="7" column="2">
                <widget class="QToolButton" name="buttonAutoSave">
                 <property name="toolTip">
                  <string>Create an automatic save at the start of each turn.</string>
@@ -681,13 +690,10 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="8" column="1" colspan="5">
+              <item row="8" column="2" colspan="5">
                <widget class="QSpinBox" name="spinBoxAutoSaveLimit">
                 <property name="toolTip">
-                 <string>Set how many automatic saves are retained.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>Older autosaves are removed when this limit is exceeded. Set the limit to 0 for unlimited autosaves.</string>
+                 <string>Older autosaves are deleted once this limit is exceeded. Set to 0 to keep all of them.</string>
                 </property>
                 <property name="minimumSize">
                  <size>
@@ -716,7 +722,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="9" column="1">
+              <item row="9" column="2">
                <widget class="QToolButton" name="buttonSaveBeforeVisit">
                 <property name="toolTip">
                  <string>Create a special save before a hero visits an adventure‑map object or enters a guarded interaction.</string>
@@ -810,8 +816,8 @@ QStackedWidget#settingsStackedWidget QComboBox {
            </property>
            <item>
             <widget class="QWidget" name="DisplaySections">
-             <layout class="QGridLayout" name="gridLayoutDisplaySections" columnstretch="5,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0">
-              <item row="0" column="0" colspan="6">
+             <layout class="QGridLayout" name="gridLayoutDisplaySections" columnstretch="5,0,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0,0">
+              <item row="0" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionScreen">
                 <property name="text">
                  <string>Screen</string>
@@ -834,7 +840,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="1" column="1" colspan="5">
+              <item row="1" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutDisplayMode">
                 <property name="spacing">
                  <number>0</number>
@@ -864,10 +870,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                    </sizepolicy>
                   </property>
                   <property name="toolTip">
-                   <string>Select a display mode for the game</string>
-                  </property>
-                  <property name="whatsThis">
-                   <string>&lt;p&gt;&lt;b&gt;Windowed&lt;/b&gt; - the game will run inside a window that covers part of your screen.&lt;br&gt;&lt;b&gt;Fullscreen&lt;/b&gt; - the game will fill your screen using the desktop resolution.&lt;br&gt;&lt;b&gt;Exclusive Fullscreen&lt;/b&gt; - the game will fill your screen and use the selected resolution.&lt;/p&gt;</string>
+                   <string>Fullscreen uses your desktop resolution; exclusive fullscreen switches the screen to the selected resolution.</string>
                   </property>
                   <property name="currentIndex">
                    <number>0</number>
@@ -898,7 +901,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="2" column="1" colspan="5">
+              <item row="2" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutResolution">
                 <property name="spacing">
                  <number>0</number>
@@ -938,7 +941,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="3" column="1" colspan="5">
+              <item row="3" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutDisplayIndex">
                 <property name="spacing">
                  <number>0</number>
@@ -981,7 +984,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="4" column="1" colspan="5" alignment="Qt::AlignLeft">
+              <item row="4" column="2" colspan="5" alignment="Qt::AlignLeft">
                <widget class="QToolButton" name="buttonAllowPortrait">
                 <property name="toolTip">
                  <string>Allow the game window to use portrait orientation on supported mobile devices.</string>
@@ -1012,7 +1015,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="5" column="0" colspan="6">
+              <item row="5" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionRendering">
                 <property name="text">
                  <string>Rendering</string>
@@ -1032,7 +1035,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 </property>
                </widget>
               </item>
-              <item row="6" column="1" colspan="5">
+              <item row="6" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutRendererType" stretch="1,0">
                 <property name="leftMargin">
                  <number>1</number>
@@ -1040,9 +1043,6 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 <item>
                  <widget class="QComboBox" name="comboBoxRendererType">
                   <property name="toolTip">
-                   <string>Select the graphics rendering backend.</string>
-                  </property>
-                  <property name="whatsThis">
                    <string>Automatic is recommended. Change this only to troubleshoot graphics or performance problems.</string>
                   </property>
                   <property name="sizePolicy">
@@ -1074,14 +1074,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
               <item row="7" column="0">
                <widget class="QLabel" name="labelFramerateLimit">
                 <property name="toolTip">
-                 <string>Synchronize rendering with the display refresh rate to reduce screen tearing.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>When enabled, the custom framerate limit is not used.
-
-Set the maximum frames per second when VSync is disabled.
-
-A lower limit can reduce power usage.</string>
+                 <string>Limits frames per second; a lower limit saves power. Not used while VSync is on.</string>
                 </property>
                 <property name="buddy">
                  <cstring>spinBoxFramerateLimit</cstring>
@@ -1091,7 +1084,7 @@ A lower limit can reduce power usage.</string>
                 </property>
                </widget>
               </item>
-              <item row="7" column="1" colspan="5">
+              <item row="7" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutFramerateLimit" stretch="1,0">
                 <item>
                  <widget class="QToolButton" name="buttonVSync">
@@ -1149,16 +1142,10 @@ A lower limit can reduce power usage.</string>
               <item row="8" column="0">
                <widget class="QLabel" name="labelUpscalingFilter">
                 <property name="toolTip">
-                 <string>Upscaling enlarges the original low‑resolution game graphics to match your window or screen.</string>
+                 <string>Choose how the original low‑resolution graphics are enlarged.</string>
                 </property>
                 <property name="whatsThis">
-                 <string>Use an xBRZ filter if you want smoother edges and improved‑looking graphics at higher resolutions. Variants named + Sharpen add extra definition.
-
-Automatic is recommended when you do not need a specific visual style.
-
-Adjust sharpening for upscaling filters named + Sharpen.
-
-Lower values produce stronger sharpening. Higher values produce a softer image.</string>
+                 <string>&lt;p&gt;&lt;b&gt;xBRZ&lt;/b&gt; filters smooth the edges of the enlarged graphics. Variants named &lt;b&gt;+ Sharpen&lt;/b&gt; add extra definition; the sharpness value next to the filter sets how much: lower values sharpen more, higher values give a softer image.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Automatic&lt;/b&gt; is recommended when you do not need a specific visual style.&lt;/p&gt;</string>
                 </property>
                 <property name="buddy">
                  <cstring>comboBoxUpscalingFilter</cstring>
@@ -1168,7 +1155,17 @@ Lower values produce stronger sharpening. Higher values produce a softer image.<
                 </property>
                </widget>
               </item>
-              <item row="8" column="1" colspan="5">
+              <item row="8" column="1">
+               <widget class="QPushButton" name="help_labelUpscalingFilter">
+                <property name="text">
+                 <string notr="true">?</string>
+                </property>
+                <property name="help" stdset="0">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item row="8" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutUpscalingFilter" stretch="1,0">
                 <property name="leftMargin">
                  <number>1</number>
@@ -1278,7 +1275,7 @@ Lower values produce stronger sharpening. Higher values produce a softer image.<
                 </property>
                </widget>
               </item>
-              <item row="9" column="1" colspan="5">
+              <item row="9" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutDownscalingFilter" stretch="1,0">
                 <property name="leftMargin">
                  <number>1</number>
@@ -1286,10 +1283,7 @@ Lower values produce stronger sharpening. Higher values produce a softer image.<
                 <item>
                  <widget class="QComboBox" name="comboBoxDownscalingFilter">
                   <property name="toolTip">
-                   <string>Select how the game image is reduced when it is larger than the output resolution.</string>
-                  </property>
-                  <property name="whatsThis">
-                   <string>Smoother filters reduce jagged edges but may soften the image.</string>
+                   <string>How the image is reduced when it is larger than the screen. Smoother filters reduce jagged edges but soften the image.</string>
                   </property>
                   <property name="sizePolicy">
                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
@@ -1332,7 +1326,7 @@ Lower values produce stronger sharpening. Higher values produce a softer image.<
                 </item>
                </layout>
               </item>
-              <item row="10" column="0" colspan="6">
+              <item row="10" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionInterface">
                 <property name="text">
                  <string>Interface</string>
@@ -1345,22 +1339,10 @@ Lower values produce stronger sharpening. Higher values produce a softer image.<
               <item row="11" column="0">
                <widget class="QLabel" name="labelInterfaceScaling">
                 <property name="toolTip">
-                 <string>Interface scaling changes the logical resolution used to draw the game interface.</string>
+                 <string>A larger scale makes the interface bigger but shows less of the map.</string>
                 </property>
                 <property name="whatsThis">
-                 <string>A higher scale makes windows, buttons and map objects larger, but less of the map fits on screen.
-
-Automatic selects a suitable scale from the available resolution while preserving the minimum game area and space for extended interface elements.
-
-You can also change interface scaling while playing from Adventure Map settings.
-
-Set the logical scale used to draw the game interface.
-
-Values above 100% make windows, buttons and map objects larger. Values below 100% make them smaller and allow more of the map to fit on screen.
-
-This setting does not change the selected output resolution.
-
-You can also change interface scaling while playing from Adventure Map settings.</string>
+                 <string>&lt;p&gt;&lt;b&gt;Automatic&lt;/b&gt; picks a suitable scale for the available resolution while keeping the minimum game area and room for extended interface elements.&lt;/p&gt;&lt;p&gt;A manual value above 100% makes windows, buttons and map objects larger; below 100% makes them smaller, so more of the map fits on screen.&lt;/p&gt;&lt;p&gt;Scaling does not change the output resolution. You can also change it while playing from Adventure Map settings.&lt;/p&gt;</string>
                 </property>
                 <property name="buddy">
                  <cstring>spinBoxInterfaceScaling</cstring>
@@ -1370,7 +1352,17 @@ You can also change interface scaling while playing from Adventure Map settings.
                 </property>
                </widget>
               </item>
-              <item row="11" column="1" colspan="5">
+              <item row="11" column="1">
+               <widget class="QPushButton" name="help_labelInterfaceScaling">
+                <property name="text">
+                 <string notr="true">?</string>
+                </property>
+                <property name="help" stdset="0">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item row="11" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutInterfaceScaling" stretch="1,0">
                 <item>
                  <widget class="QToolButton" name="buttonScalingAuto">
@@ -1504,13 +1496,10 @@ You can also change interface scaling while playing from Adventure Map settings.
                 </layout>
                </widget>
               </item>
-              <item row="12" column="1" colspan="5">
+              <item row="12" column="2" colspan="5">
                <widget class="QSlider" name="sliderReservedArea">
                 <property name="toolTip">
-                 <string>Reserve part of the screen width.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>Use this when game content overlaps a display cutout or system controls on a mobile device.</string>
+                 <string>Keeps game content clear of display cutouts or system controls.</string>
                 </property>
                 <property name="maximum">
                  <number>25</number>
@@ -1536,13 +1525,10 @@ You can also change interface scaling while playing from Adventure Map settings.
                 </property>
                </widget>
               </item>
-              <item row="13" column="1" colspan="5">
+              <item row="13" column="2" colspan="5">
                <widget class="QToolButton" name="buttonCursorType">
                 <property name="toolTip">
-                 <string>Use a cursor drawn by the game instead of the operating‑system cursor.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>Enable this if the hardware cursor is missing or displayed incorrectly.</string>
+                 <string>Draws the cursor in the game. Enable this if the system cursor is missing or shown incorrectly.</string>
                 </property>
                 <property name="minimumSize">
                  <size>
@@ -1638,7 +1624,7 @@ You can also change interface scaling while playing from Adventure Map settings.
                 </layout>
                </widget>
               </item>
-              <item row="14" column="1" colspan="5">
+              <item row="14" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutCursorScaling">
                 <property name="leftMargin">
                  <number>1</number>
@@ -1646,10 +1632,7 @@ You can also change interface scaling while playing from Adventure Map settings.
                 <item>
                  <widget class="QSlider" name="sliderScalingCursor">
                   <property name="toolTip">
-                   <string>Change the size of the hardware cursor.</string>
-                  </property>
-                  <property name="whatsThis">
-                   <string>Cursor scaling is not available when the software cursor is enabled.</string>
+                   <string>Changes the size of the system cursor. Not available with the software cursor.</string>
                   </property>
                   <property name="minimum">
                    <number>10</number>
@@ -1685,12 +1668,7 @@ You can also change interface scaling while playing from Adventure Map settings.
               <item row="15" column="0">
                <widget class="QLabel" name="labelFonts">
                 <property name="toolTip">
-                 <string>Let VCMI choose between original bitmap fonts and scalable fonts.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>Use scalable fonts that remain smooth at larger interface scales.
-
-Use the original Heroes III bitmap fonts for the most authentic appearance.</string>
+                 <string>Scalable fonts stay smooth at larger interface scales; original fonts keep the authentic Heroes III look.</string>
                 </property>
                 <property name="buddy">
                  <cstring>buttonFontAuto</cstring>
@@ -1700,7 +1678,7 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </property>
                </widget>
               </item>
-              <item row="15" column="1" colspan="5">
+              <item row="15" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutFontType" stretch="1,1,1">
                 <property name="spacing">
                  <number>0</number>
@@ -1850,7 +1828,7 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </layout>
                </widget>
               </item>
-              <item row="16" column="1" colspan="5">
+              <item row="16" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutFontScaling">
                 <property name="leftMargin">
                  <number>1</number>
@@ -1954,8 +1932,8 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
            </property>
            <item>
             <widget class="QWidget" name="AudioSections">
-             <layout class="QGridLayout" name="gridLayoutAudioSections" columnstretch="5,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0">
-              <item row="0" column="0" colspan="6">
+             <layout class="QGridLayout" name="gridLayoutAudioSections" columnstretch="5,0,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0,0">
+              <item row="0" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionSound">
                 <property name="text">
                  <string>Audio</string>
@@ -2036,7 +2014,7 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </layout>
                </widget>
               </item>
-              <item row="1" column="1" colspan="5">
+              <item row="1" column="2" colspan="5">
                <widget class="QSlider" name="sliderMusicVolume">
                 <property name="maximum">
                  <number>100</number>
@@ -2120,7 +2098,7 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </layout>
                </widget>
               </item>
-              <item row="2" column="1" colspan="5">
+              <item row="2" column="2" colspan="5">
                <widget class="QSlider" name="sliderSoundVolume">
                 <property name="maximum">
                  <number>100</number>
@@ -2146,7 +2124,7 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </property>
                </widget>
               </item>
-              <item row="3" column="1">
+              <item row="3" column="2">
                <widget class="QToolButton" name="buttonIgnoreMuteSwitch">
                 <property name="toolTip">
                  <string>Play game audio even when the iOS device is in Silent mode.</string>
@@ -2237,8 +2215,8 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
            </property>
            <item>
             <widget class="QWidget" name="controlsSections">
-             <layout class="QGridLayout" name="gridLayoutControlsSections" columnstretch="5,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0">
-              <item row="0" column="0" colspan="6">
+             <layout class="QGridLayout" name="gridLayoutControlsSections" columnstretch="5,0,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0,0">
+              <item row="0" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionInputMouse">
                 <property name="text">
                  <string>Mouse</string>
@@ -2319,13 +2297,10 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </layout>
                </widget>
               </item>
-              <item row="1" column="1" colspan="5">
+              <item row="1" column="2" colspan="5">
                <widget class="QSlider" name="slideToleranceDistanceMouse">
                 <property name="toolTip">
-                 <string>Set how far the mouse pointer may move between press and release.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>Movement within this distance is still treated as a click.</string>
+                 <string>How far the pointer may move between press and release and still count as a click.</string>
                 </property>
                 <property name="minimum">
                  <number>0</number>
@@ -2363,13 +2338,10 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </property>
                </widget>
               </item>
-              <item row="2" column="1">
+              <item row="2" column="2">
                <widget class="QToolButton" name="buttonHandleBackRightMouseButton">
                 <property name="toolTip">
-                 <string>Enable this if the right mouse button closes the current screen instead of performing a right‑click.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>Some Android devices report the right mouse button as the Back input. This option converts that input back into a right‑click.</string>
+                 <string>Some Android devices report the right mouse button as Back. Enable this if right‑click closes the current screen.</string>
                 </property>
                 <property name="minimumSize">
                  <size>
@@ -2397,7 +2369,7 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </property>
                </widget>
               </item>
-              <item row="3" column="0" colspan="6">
+              <item row="3" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionInputTouchscreen">
                 <property name="text">
                  <string>Touchscreen</string>
@@ -2417,7 +2389,7 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </property>
                </widget>
               </item>
-              <item row="5" column="1">
+              <item row="5" column="2">
                <widget class="QToolButton" name="buttonRelativeCursorMode">
                 <property name="toolTip">
                  <string>Move the cursor relative to finger movement, like a touchpad.</string>
@@ -2516,7 +2488,7 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </layout>
                </widget>
               </item>
-              <item row="6" column="1" colspan="5">
+              <item row="6" column="2" colspan="5">
                <widget class="QSlider" name="sliderRelativeCursorSpeed">
                 <property name="toolTip">
                  <string>Adjust cursor movement speed when relative pointer mode is enabled.</string>
@@ -2548,7 +2520,7 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </property>
                </widget>
               </item>
-              <item row="7" column="1">
+              <item row="7" column="2">
                <widget class="QToolButton" name="buttonHapticFeedback">
                 <property name="toolTip">
                  <string>Vibrate the device briefly when supported touch actions are recognized.</string>
@@ -2647,7 +2619,7 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </layout>
                </widget>
               </item>
-              <item row="8" column="1" colspan="5">
+              <item row="8" column="2" colspan="5">
                <widget class="QSlider" name="sliderLongTouchDuration">
                 <property name="toolTip">
                  <string>Set how long a touch must be held before it is treated as a long press.</string>
@@ -2743,13 +2715,10 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </layout>
                </widget>
               </item>
-              <item row="9" column="1" colspan="5">
+              <item row="9" column="2" colspan="5">
                <widget class="QSlider" name="sliderToleranceDistanceTouch">
                 <property name="toolTip">
-                 <string>Set how far a finger may move between touch and release.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>Movement within this distance is still treated as a tap.</string>
+                 <string>How far a finger may move between touch and release and still count as a tap.</string>
                 </property>
                 <property name="minimum">
                  <number>0</number>
@@ -2777,7 +2746,7 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </property>
                </widget>
               </item>
-              <item row="10" column="0" colspan="6">
+              <item row="10" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionInputKeyboard">
                 <property name="text">
                  <string>Keyboard</string>
@@ -2797,22 +2766,30 @@ Use the original Heroes III bitmap fonts for the most authentic appearance.</str
                 </property>
                </widget>
               </item>
-              <item row="11" column="1" colspan="5">
+              <item row="11" column="1">
+               <widget class="QPushButton" name="help_labelPhysicalKeyboardSettings">
+                <property name="text">
+                 <string notr="true">?</string>
+                </property>
+                <property name="help" stdset="0">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item row="11" column="2" colspan="5">
                <widget class="QPushButton" name="buttonPhysicalKeyboardSettings">
                 <property name="toolTip">
-                 <string>Open Android settings to keep the on‑screen keyboard available while a physical keyboard is connected.</string>
+                 <string>Keep the on‑screen keyboard available while Android detects a physical keyboard.</string>
                 </property>
                 <property name="whatsThis">
-                 <string>Some USB or Bluetooth mice identify themselves as combined mouse and keyboard devices. Android may then hide the on‑screen keyboard even when you are only using a mouse.
-
-Enable the on‑screen keyboard in Android settings to keep it visible in this situation.</string>
+                 <string>&lt;p&gt;Some USB or Bluetooth mice identify themselves as combined mouse and keyboard devices. Android may then hide the on‑screen keyboard even when you are only using a mouse.&lt;/p&gt;&lt;p&gt;This button opens Android settings, where you can keep the on‑screen keyboard visible in this situation.&lt;/p&gt;</string>
                 </property>
                 <property name="text">
                  <string>Open</string>
                 </property>
                </widget>
               </item>
-              <item row="12" column="0" colspan="6">
+              <item row="12" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionInputController">
                 <property name="text">
                  <string>Controller</string>
@@ -2890,7 +2867,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </layout>
                </widget>
               </item>
-              <item row="13" column="1" colspan="5">
+              <item row="13" column="2" colspan="5">
                <widget class="QSlider" name="sliderControllerSticksSensitivity">
                 <property name="toolTip">
                  <string>Set the base cursor movement speed when using a controller stick.</string>
@@ -2989,13 +2966,10 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </layout>
                </widget>
               </item>
-              <item row="14" column="1" colspan="5">
+              <item row="14" column="2" colspan="5">
                <widget class="QSlider" name="sliderControllerSticksAcceleration">
                 <property name="toolTip">
-                 <string>Set how strongly cursor movement accelerates.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>Higher values make the cursor move faster as the controller stick is pushed farther from the center.</string>
+                 <string>Higher values move the cursor faster the farther the stick is pushed.</string>
                 </property>
                 <property name="minimum">
                  <number>100</number>
@@ -3091,13 +3065,10 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </layout>
                </widget>
               </item>
-              <item row="15" column="1" colspan="5">
+              <item row="15" column="2" colspan="5">
                <widget class="QSlider" name="sliderToleranceDistanceController">
                 <property name="toolTip">
-                 <string>Set how far the controller‑driven cursor may move during a button action.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>Movement within this distance is still treated as a click.</string>
+                 <string>How far the controller cursor may move during a button press and still count as a click.</string>
                 </property>
                 <property name="minimum">
                  <number>0</number>
@@ -3188,8 +3159,8 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
            </property>
            <item>
             <widget class="QWidget" name="AISections">
-             <layout class="QGridLayout" name="gridLayoutAISections" columnstretch="5,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0">
-              <item row="0" column="0" colspan="6">
+             <layout class="QGridLayout" name="gridLayoutAISections" columnstretch="5,0,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0,0">
+              <item row="0" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionAdventureMapAI">
                 <property name="text">
                  <string>Adventure map</string>
@@ -3212,7 +3183,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="1" column="1" colspan="5">
+              <item row="1" column="2" colspan="5">
                <widget class="QComboBox" name="comboBoxEnemyPlayerAI">
                 <property name="toolTip">
                  <string>Select the adventure‑map AI used for computer‑controlled enemy players.</string>
@@ -3232,7 +3203,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="2" column="1" colspan="5">
+              <item row="2" column="2" colspan="5">
                <widget class="QComboBox" name="comboBoxAlliedPlayerAI">
                 <property name="toolTip">
                  <string>Select the adventure‑map AI used for computer‑controlled allied players.</string>
@@ -3242,7 +3213,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="3" column="0" colspan="6">
+              <item row="3" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionBattleAI">
                 <property name="text">
                  <string>Battles</string>
@@ -3262,7 +3233,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="4" column="1" colspan="5">
+              <item row="4" column="2" colspan="5">
                <widget class="QComboBox" name="comboBoxNeutralAI">
                 <property name="toolTip">
                  <string>Select the battle AI used for neutral creatures.</string>
@@ -3282,7 +3253,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="5" column="1" colspan="5">
+              <item row="5" column="2" colspan="5">
                <widget class="QComboBox" name="comboBoxFriendlyAI">
                 <property name="toolTip">
                  <string>Select the battle AI used to control your side during automatic combat.</string>
@@ -3305,7 +3276,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="6" column="1" colspan="5">
+              <item row="6" column="2" colspan="5">
                <widget class="QComboBox" name="comboBoxEnemyAI">
                 <property name="toolTip">
                  <string>Select the battle AI used for enemy heroes and armies.</string>
@@ -3381,8 +3352,8 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
            </property>
            <item>
             <widget class="QWidget" name="NetworkSections">
-             <layout class="QGridLayout" name="gridLayoutNetworkSections" columnstretch="5,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0">
-              <item row="0" column="0" colspan="6">
+             <layout class="QGridLayout" name="gridLayoutNetworkSections" columnstretch="5,0,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0,0">
+              <item row="0" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionConnection">
                 <property name="text">
                  <string>Connection</string>
@@ -3405,13 +3376,10 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="1" column="1" colspan="5">
+              <item row="1" column="2" colspan="5">
                <widget class="QSpinBox" name="spinBoxNetworkPort">
                 <property name="toolTip">
-                 <string>Set the local port used when hosting a multiplayer game.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>The port may need to be allowed through your firewall or router.</string>
+                 <string>Local port used when you host a multiplayer game. You may need to allow it through your firewall or router.</string>
                 </property>
                 <property name="minimumSize">
                  <size>
@@ -3446,7 +3414,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="2" column="1" colspan="5">
+              <item row="2" column="2" colspan="5">
                <widget class="QLineEdit" name="lineEditGameLobbyHost">
                 <property name="toolTip">
                  <string>Set the server address used to connect to the VCMI online lobby.</string>
@@ -3466,7 +3434,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="3" column="1" colspan="5">
+              <item row="3" column="2" colspan="5">
                <widget class="QSpinBox" name="spinBoxNetworkPortLobby">
                 <property name="toolTip">
                  <string>Set the network port used to connect to the online lobby server.</string>
@@ -3504,13 +3472,10 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="4" column="1" colspan="4">
+              <item row="4" column="2" colspan="4">
                <widget class="QLineEdit" name="lineEditHttpProxy">
                 <property name="toolTip">
-                 <string>Set the proxy server used for downloads, for example http://host:port or socks5h://host:port.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>When empty, VCMI uses proxy settings from environment variables.</string>
+                 <string>For example http://host:port or socks5h://host:port. When empty, proxy settings from environment variables are used.</string>
                 </property>
                 <property name="text">
                  <string notr="true"/>
@@ -3520,7 +3485,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="4" column="5">
+              <item row="4" column="6">
                <widget class="QPushButton" name="buttonHttpProxyHelp">
                 <property name="text">
                  <string>Open help</string>
@@ -3537,13 +3502,10 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="5" column="1">
+              <item row="5" column="2">
                <widget class="QToolButton" name="buttonIgnoreSslErrors">
                 <property name="toolTip">
-                 <string>Continue downloads when a server certificate cannot be verified.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>This reduces connection security and should normally remain off.</string>
+                 <string>Continues downloads when a server certificate can't be verified. This reduces security; normally leave it off.</string>
                 </property>
                 <property name="enabled">
                  <bool>true</bool>
@@ -3577,7 +3539,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="6" column="0" colspan="6">
+              <item row="6" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionModRepositories">
                 <property name="text">
                  <string>Mod repositories</string>
@@ -3597,7 +3559,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="7" column="1">
+              <item row="7" column="2">
                <widget class="QToolButton" name="buttonRepositoryDefault">
                 <property name="toolTip">
                  <string>Enable the primary mod repository used to find and download mods.</string>
@@ -3634,7 +3596,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="8" column="0" colspan="6">
+              <item row="8" column="0" colspan="7">
                <widget class="QLineEdit" name="lineEditRepositoryDefault">
                 <property name="toolTip">
                  <string>Address of the default mod repository provided by VCMI.</string>
@@ -3657,7 +3619,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="9" column="1">
+              <item row="9" column="2">
                <widget class="QToolButton" name="buttonRepositoryExtra">
                 <property name="toolTip">
                  <string>Enable an additional mod repository alongside the primary repository.</string>
@@ -3691,7 +3653,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="10" column="0" colspan="6">
+              <item row="10" column="0" colspan="7">
                <widget class="QLineEdit" name="lineEditRepositoryExtra">
                 <property name="toolTip">
                  <string>Address of an optional additional mod repository index.</string>
@@ -3711,7 +3673,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="11" column="1">
+              <item row="11" column="2">
                <widget class="QPushButton" name="refreshRepositoriesButton">
                 <property name="toolTip">
                  <string>Download the latest mod lists and metadata from all enabled repositories now.</string>
@@ -3731,7 +3693,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="12" column="1">
+              <item row="12" column="2">
                <widget class="QToolButton" name="buttonCheckRepositoriesOnStartup">
                 <property name="toolTip">
                  <string>Refresh enabled mod repositories whenever VCMI Launcher starts.</string>
@@ -3768,7 +3730,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="13" column="0" colspan="6">
+              <item row="13" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionUpdates">
                 <property name="text">
                  <string>Updates</string>
@@ -3788,7 +3750,7 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                 </property>
                </widget>
               </item>
-              <item row="14" column="1" colspan="5">
+              <item row="14" column="2" colspan="5">
                <widget class="QToolButton" name="buttonUpdateOnStartup">
                 <property name="toolTip">
                  <string>Check whether a newer VCMI version is available when the launcher starts.</string>
@@ -3888,8 +3850,8 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
            </property>
            <item>
             <widget class="QWidget" name="AdvancedSections">
-             <layout class="QGridLayout" name="gridLayoutAdvancedSections" columnstretch="5,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0">
-              <item row="0" column="0" colspan="6">
+             <layout class="QGridLayout" name="gridLayoutAdvancedSections" columnstretch="5,0,1,1,1,1,1" columnminimumwidth="240,0,0,0,0,0,0">
+              <item row="0" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionModHandling">
                 <property name="text">
                  <string>Mod handling</string>
@@ -3905,18 +3867,10 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
               <item row="1" column="0">
                <widget class="QLabel" name="labelModsValidation">
                 <property name="toolTip">
-                 <string>Skip mod content validation.</string>
+                 <string>Choose how thoroughly mods are checked for errors at startup.</string>
                 </property>
                 <property name="whatsThis">
-                 <string>This starts faster but may allow broken mod data to cause errors or crashes.
-
-Validate new and changed mods and reuse previous successful results.
-
-Recommended for normal use.
-
-Perform the most thorough validation, including checks between mods.
-
-This can increase startup time.</string>
+                 <string>&lt;p&gt;&lt;b&gt;Off&lt;/b&gt; skips validation. The game starts faster, but broken mod data may cause errors or crashes.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Basic&lt;/b&gt; validates new and changed mods and reuses previous successful results. Recommended for normal use.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Full&lt;/b&gt; performs the most thorough validation, including checks between mods. This can increase startup time.&lt;/p&gt;</string>
                 </property>
                 <property name="buddy">
                  <cstring>buttonValidationBasic</cstring>
@@ -3926,7 +3880,17 @@ This can increase startup time.</string>
                 </property>
                </widget>
               </item>
-              <item row="1" column="1" colspan="5">
+              <item row="1" column="1">
+               <widget class="QPushButton" name="help_labelModsValidation">
+                <property name="text">
+                 <string notr="true">?</string>
+                </property>
+                <property name="help" stdset="0">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="2" colspan="5">
                <layout class="QHBoxLayout" name="horizontalLayoutModValidation" stretch="1,1,1">
                 <property name="spacing">
                  <number>0</number>
@@ -4033,15 +3997,10 @@ This can increase startup time.</string>
                 </property>
                </widget>
               </item>
-              <item row="2" column="1">
+              <item row="2" column="2">
                <widget class="QToolButton" name="buttonFullModExtraction">
                 <property name="toolTip">
-                 <string>Intended for mod developers.</string>
-                </property>
-                <property name="whatsThis">
-                 <string>During installation, VCMI automatically extracts every Content.zip archive found in a mod package. The unpacked files can then be inspected and edited directly.
-
-For normal play, leave this option off. Keeping mod content packed allows the game to start faster.</string>
+                 <string>Unpacks mod archives on install so their files can be edited. Leave off for normal play: packed mods start faster.</string>
                 </property>
                 <property name="enabled">
                  <bool>true</bool>
@@ -4075,7 +4034,7 @@ For normal play, leave this option off. Keeping mod content packed allows the ga
                 </property>
                </widget>
               </item>
-              <item row="3" column="0" colspan="6">
+              <item row="3" column="0" colspan="7">
                <widget class="QLabel" name="labelSectionToolsAndIntegrations">
                 <property name="text">
                  <string>Tools and integrations</string>
@@ -4095,7 +4054,7 @@ For normal play, leave this option off. Keeping mod content packed allows the ga
                 </property>
                </widget>
               </item>
-              <item row="4" column="1" colspan="5">
+              <item row="4" column="2" colspan="5">
                <widget class="QToolButton" name="buttonEnableDiscordRichPresence">
                 <property name="toolTip">
                  <string>Allow Discord to show your current VCMI activity in your profile status.</string>
@@ -4127,7 +4086,7 @@ For normal play, leave this option off. Keeping mod content packed allows the ga
                 </property>
                </widget>
               </item>
-              <item row="5" column="1" colspan="5">
+              <item row="5" column="2" colspan="5">
                <widget class="QPushButton" name="buttonConfigEditor">
                 <property name="minimumSize">
                  <size>

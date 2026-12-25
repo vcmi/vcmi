@@ -115,6 +115,7 @@ private:
 	void setupComboBoxes();
 	void setupSliders();
 	void setupLabelHelp();
+	void setupHelpButtons();
 	void updateSliderLabels();
 	void fillValidRenderers();
 	void fillValidResolutionsForScreen(int screenIndex);

@@ -621,6 +621,7 @@ CSettingsView::CSettingsView(QWidget * parent)
 	loadSettings();
 	setupCategoryNavigation();
 	setupLabelHelp();
+	setupHelpButtons();
 }
 
 CSettingsView::~CSettingsView()
@@ -698,41 +699,39 @@ void CSettingsView::setupLabelHelp()
 		if(!source || source->toolTip().isEmpty())
 			continue;
 
-		const QString title = label->text();
-		const QString summary = source->toolTip();
-		const QString details = source->whatsThis();
-		QString text = summary.toHtmlEscaped();
-		if(!details.isEmpty())
-			text += QStringLiteral(" <a href=\"details\">%1</a>").arg(tr("Details"));
-
 		QColor summaryColor = label->palette().color(QPalette::WindowText);
 		summaryColor.setAlphaF(0.72);
+		const QString summary = QStringLiteral("<small style=\"color:%1\">%2</small>").arg(summaryColor.name(QColor::HexArgb), source->toolTip().toHtmlEscaped());
 
-		QLabel * target = descriptionLabels.value(label, label);
-		target->setTextFormat(Qt::RichText);
-		target->setWordWrap(true);
-		if(target == label)
-			label->setText(QStringLiteral("%1<br><small style=\"color:%2\">%3</small>").arg(title.toHtmlEscaped(), summaryColor.name(QColor::HexArgb), text));
+		auto * description = descriptionLabels.value(label, nullptr);
+		label->setProperty("helpTitle", label->text());
+		if(description)
+			description->setText(summary);
 		else
-		{
-			QPalette palette = target->palette();
-			palette.setColor(QPalette::WindowText, summaryColor);
-			target->setPalette(palette);
-			target->setText(text);
-		}
+			label->setText(label->text().toHtmlEscaped() + QStringLiteral("<br>") + summary);
+		(description ? description : label)->setWordWrap(true);
+	}
+}
 
-		if(details.isEmpty())
+void CSettingsView::setupHelpButtons()
+{
+	// Help buttons are named after the label of their row and show the details of that row
+	for(auto * button : findChildren<QPushButton *>())
+	{
+		if(!button->property("help").toBool())
 			continue;
-		if(!target->property("helpTitle").isValid())
+		auto * label = findChild<QLabel *>(button->objectName().mid(QStringLiteral("help_").size()));
+		if(!label)
+			throw std::runtime_error("Settings help button " + button->objectName().toStdString() + " has no matching label");
+		// Rows of options that don't apply to this platform are hidden, and so are their help buttons
+		button->setVisible(label->isVisibleTo(button->parentWidget()));
+		connect(button, &QPushButton::clicked, this, [this, label]()
 		{
-			connect(target, &QLabel::linkActivated, this, [this, target]()
-			{
-				EnhancedMessageBox::show(this, target->property("helpTitle").toString(), target->property("helpText").toString(), EnhancedMessageBox::IconType::Help);
-			});
-		}
-		const QString detailsHtml = Qt::mightBeRichText(details) ? details : Qt::convertFromPlainText(details, Qt::WhiteSpaceNormal);
-		target->setProperty("helpTitle", title);
-		target->setProperty("helpText", QStringLiteral("<p>%1</p>").arg(summary.toHtmlEscaped()) + detailsHtml);
+			const QWidget * source = label->toolTip().isEmpty() ? label->buddy() : label;
+			const QString details = source->whatsThis();
+			const QString text = QStringLiteral("<p>%1</p>").arg(source->toolTip().toHtmlEscaped()) + (Qt::mightBeRichText(details) ? details : Qt::convertFromPlainText(details, Qt::WhiteSpaceNormal));
+			EnhancedMessageBox::show(this, label->property("helpTitle").toString(), text, EnhancedMessageBox::IconType::Help);
+		});
 	}
 }
 
