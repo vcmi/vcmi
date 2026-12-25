@@ -78,6 +78,7 @@ MainWindow::MainWindow(QWidget * parent)
 	ui->setupUi(this);
 
 	Helper::enableScrollBySwiping(ui->scrollAreaMainNavigation);
+	Helper::fitNavigationButtons(ui->scrollAreaMainNavigation);
 	ScrollIndicatorController::install(ui->scrollAreaMainNavigation);
 
 	ui->setupView->setMainWindow(this);
@@ -370,6 +371,7 @@ void MainWindow::changeEvent(QEvent * event)
 	if(event->type() == QEvent::LanguageChange)
 	{
 		ui->retranslateUi(this);
+		Helper::fitNavigationButtons(ui->scrollAreaMainNavigation);
 	}
 	QMainWindow::changeEvent(event);
 }

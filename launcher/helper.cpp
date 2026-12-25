@@ -83,6 +83,47 @@ void reLoadSettings()
 	getMainWindow()->getModView()->reload();
 }
 
+void fitNavigationButtons(QScrollArea * panel)
+{
+	const QList<QToolButton *> buttons = panel->widget()->findChildren<QToolButton *>();
+	if(buttons.isEmpty())
+		return;
+
+	static constexpr int textPadding = 12;
+	// Size of the buttons in the .ui files; their minimum size is replaced here, so it can't be read back
+	static constexpr int minimumButtonWidth = 94;
+	static constexpr int minimumButtonHeight = 76;
+	const int panelMargin = panel->minimumWidth() - buttons.front()->minimumWidth();
+	int buttonWidth = minimumButtonWidth;
+
+	for(auto * button : buttons)
+	{
+		button->ensurePolished();
+		for(const QString & word : button->text().split(' ', Qt::SkipEmptyParts))
+			buttonWidth = std::max(buttonWidth, button->fontMetrics().horizontalAdvance(word) + textPadding);
+	}
+
+	int buttonHeight = minimumButtonHeight;
+	for(auto * button : buttons)
+	{
+		const QFontMetrics metrics = button->fontMetrics();
+		QStringList lines;
+		for(const QString & word : button->text().split(' ', Qt::SkipEmptyParts))
+		{
+			if(!lines.isEmpty() && metrics.horizontalAdvance(lines.back() + ' ' + word) + textPadding <= buttonWidth)
+				lines.back() += ' ' + word;
+			else
+				lines.push_back(word);
+		}
+		button->setText(lines.join('\n'));
+		buttonHeight = std::max(buttonHeight, button->iconSize().height() + static_cast<int>(lines.size()) * metrics.lineSpacing() + textPadding);
+	}
+
+	for(auto * button : buttons)
+		button->setFixedSize(buttonWidth, buttonHeight);
+	panel->setFixedWidth(buttonWidth + panelMargin);
+}
+
 void enableScrollBySwiping(QObject * scrollTarget)
 {
 #ifdef VCMI_MOBILE

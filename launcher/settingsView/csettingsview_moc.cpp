@@ -932,6 +932,7 @@ bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 void CSettingsView::setupCategoryNavigation()
 {
 	Helper::enableScrollBySwiping(ui->scrollAreaSettingsCategories);
+	Helper::fitNavigationButtons(ui->scrollAreaSettingsCategories);
 	ScrollIndicatorController::install(ui->scrollAreaSettingsCategories);
 
 	for(int index = 0; index < ui->settingsStackedWidget->count(); ++index)
@@ -1183,6 +1184,7 @@ void CSettingsView::changeEvent(QEvent *event)
 	if(event->type() == QEvent::LanguageChange)
 	{
 		ui->retranslateUi(this);
+		Helper::fitNavigationButtons(ui->scrollAreaSettingsCategories);
 #ifdef VCMI_MOBILE
 		ui->labelCursorType->setText(tr("Show cursor"));
 #endif
