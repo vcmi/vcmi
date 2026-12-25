@@ -54,6 +54,12 @@ void RecordingGameServer::applyPack(CPackForClient & pack)
 /// belonging to the next attack closes the window again.
 void RecordingGameServer::record(CPackForClient & pack)
 {
+	if(dynamic_cast<const BattleSetActiveStack *>(&pack))
+	{
+		++stackActivations;
+		return;
+	}
+
 	if(const auto * catapultAttack = dynamic_cast<const CatapultAttack *>(&pack))
 	{
 		catapultAttacks.push_back(*catapultAttack);

@@ -348,11 +348,11 @@ bool BattleProcessor::makePlayerBattleAction(const BattleID & battleID, PlayerCo
 {
 	const auto * battle = gameHandler->gameState().getBattle(battleID);
 
-	if (!battle)
+	if (!battle || !actionsProcessor->canMakePlayerBattleAction(*battle, player, ba))
 		return false;
 
 	const bool tacticsPhase = battle->battleGetTacticDist() != 0;
-	bool result = actionsProcessor->makePlayerBattleAction(*battle, player, ba);
+	const bool result = actionsProcessor->makeBattleAction(*battle, ba);
 	if (gameHandler->gameState().getBattle(battleID) == nullptr || resultProcessor->battleIsEnding(*battle))
 		return result;
 
@@ -410,7 +410,7 @@ void BattleProcessor::setBattleResult(const CBattleInfoCallback & battle, EBattl
 
 bool BattleProcessor::makeAutomaticBattleAction(const CBattleInfoCallback & battle, const BattleAction &ba)
 {
-	return actionsProcessor->makeAutomaticBattleAction(battle, ba);
+	return actionsProcessor->makeBattleAction(battle, ba);
 }
 
 void BattleProcessor::processBattleEventTriggers(const CBattleInfoCallback & battle, BattleEventType event, const battle::Unit * target, const battle::Unit * secondary)
