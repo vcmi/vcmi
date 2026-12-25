@@ -25,6 +25,8 @@ public:
 
 	void draw(SDL_Surface * where, const Point & pos, const Rect * src, int scalingFactor) const override;
 	void scaleTo(const Point & size, EScalingAlgorithm algorithm) override;
+	/// Resizes the surface to the given size in pixels, regardless of the scaling policy
+	void resizePixels(const Point & pixelSize, EScalingAlgorithm algorithm);
 	void exportBitmap(const boost::filesystem::path & path) const override;
 	Rect contentRect() const override;
 	Point dimensions() const override;
