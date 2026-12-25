@@ -517,7 +517,7 @@ QStackedWidget#settingsStackedWidget QComboBox {
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelLanguage">
                    <property name="text">
-                    <string>VCMI language</string>
+                    <string>Language</string>
                    </property>
                   </widget>
                  </item>
@@ -535,11 +535,11 @@ QStackedWidget#settingsStackedWidget QComboBox {
                 <layout class="QGridLayout" name="gridLayoutgroupBoxStartup" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelShowIntro">
-                    <property name="buddy">
-                     <cstring>buttonShowIntro</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonShowIntro</cstring>
+                   </property>
                    <property name="text">
-                    <string>Show intro</string>
+                    <string>Play intro videos</string>
                    </property>
                   </widget>
                  </item>
@@ -578,11 +578,11 @@ You can skip the video at any time by clicking or pressing a key.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelResetTutorialTouchscreen">
-                    <property name="buddy">
-                     <cstring>pushButtonResetTutorialTouchscreen</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>pushButtonResetTutorialTouchscreen</cstring>
+                   </property>
                    <property name="text">
-                    <string>Show tutorial again</string>
+                    <string>Touchscreen tutorial</string>
                    </property>
                   </widget>
                  </item>
@@ -610,7 +610,7 @@ You can skip the video at any time by clicking or pressing a key.</string>
                     </sizepolicy>
                    </property>
                    <property name="text">
-                    <string>Reset</string>
+                    <string>Show again</string>
                    </property>
                   </widget>
                  </item>
@@ -625,11 +625,11 @@ You can skip the video at any time by clicking or pressing a key.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxSavedGames" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelAutoSave">
-                    <property name="buddy">
-                     <cstring>buttonAutoSave</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonAutoSave</cstring>
+                   </property>
                    <property name="text">
-                    <string>Autosave</string>
+                    <string>Autosave each turn</string>
                    </property>
                   </widget>
                  </item>
@@ -666,9 +666,9 @@ You can skip the video at any time by clicking or pressing a key.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelAutoSaveLimit">
-                    <property name="buddy">
-                     <cstring>spinBoxAutoSaveLimit</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>spinBoxAutoSaveLimit</cstring>
+                   </property>
                    <property name="text">
                     <string>Autosaves to keep</string>
                    </property>
@@ -700,11 +700,11 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelSaveBeforeVisit">
-                    <property name="buddy">
-                     <cstring>buttonSaveBeforeVisit</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonSaveBeforeVisit</cstring>
+                   </property>
                    <property name="text">
-                    <string>Save before visit</string>
+                    <string>Save before visiting objects</string>
                    </property>
                   </widget>
                  </item>
@@ -826,9 +826,9 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                 <layout class="QGridLayout" name="gridLayoutScreen" columnstretch="0,1" columnminimumwidth="240,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelDisplayMode">
-                    <property name="buddy">
-                     <cstring>comboBoxDisplayMode</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>comboBoxDisplayMode</cstring>
+                   </property>
                    <property name="text">
                     <string>Display mode</string>
                    </property>
@@ -931,7 +931,7 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelDisplayIndex">
                    <property name="text">
-                    <string>Display index</string>
+                    <string>Monitor</string>
                    </property>
                   </widget>
                  </item>
@@ -970,11 +970,11 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                  </item>
                  <item row="3" column="0">
                   <widget class="QLabel" name="labelAllowPortrait">
-                    <property name="buddy">
-                     <cstring>buttonAllowPortrait</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonAllowPortrait</cstring>
+                   </property>
                    <property name="text">
-                    <string>Portrait mode</string>
+                    <string>Allow portrait orientation</string>
                    </property>
                   </widget>
                  </item>
@@ -1020,11 +1020,11 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                 <layout class="QGridLayout" name="gridLayoutgroupBoxRendering" columnstretch="0,1" columnminimumwidth="240,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelRendererType">
-                    <property name="buddy">
-                     <cstring>comboBoxRendererType</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>comboBoxRendererType</cstring>
+                   </property>
                    <property name="text">
-                    <string>Renderer</string>
+                    <string>Graphics backend</string>
                    </property>
                   </widget>
                  </item>
@@ -1068,11 +1068,11 @@ Automatic is recommended. Change this only to troubleshoot graphics or performan
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelFramerateLimit">
-                    <property name="buddy">
-                     <cstring>spinBoxFramerateLimit</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>spinBoxFramerateLimit</cstring>
+                   </property>
                    <property name="text">
-                    <string>Framerate limit</string>
+                    <string>Frame rate limit</string>
                    </property>
                   </widget>
                  </item>
@@ -1133,9 +1133,9 @@ A lower limit can reduce power usage.</string>
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelUpscalingFilter">
-                    <property name="buddy">
-                     <cstring>comboBoxUpscalingFilter</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>comboBoxUpscalingFilter</cstring>
+                   </property>
                    <property name="text">
                     <string>Upscaling filter</string>
                    </property>
@@ -1243,9 +1243,9 @@ Lower values produce stronger sharpening. Higher values produce a softer image.<
                  </item>
                  <item row="3" column="0">
                   <widget class="QLabel" name="labelDownscalingFilter">
-                    <property name="buddy">
-                     <cstring>comboBoxDownscalingFilter</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>comboBoxDownscalingFilter</cstring>
+                   </property>
                    <property name="text">
                     <string>Downscaling filter</string>
                    </property>
@@ -1315,9 +1315,9 @@ Smoother filters reduce jagged edges but may soften the image.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxInterface" columnstretch="0,1" columnminimumwidth="240,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelInterfaceScaling">
-                    <property name="buddy">
-                     <cstring>spinBoxInterfaceScaling</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>spinBoxInterfaceScaling</cstring>
+                   </property>
                    <property name="text">
                     <string>Interface scaling</string>
                    </property>
@@ -1392,37 +1392,66 @@ You can also change interface scaling while playing from Adventure Map settings.
                  <item row="1" column="0">
                   <widget class="QWidget" name="widgetReservedAreaLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutReservedAreaLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutReservedAreaLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelReservedArea">
-                        <property name="text"><string>Reserved screen area</string></property>
-                        <property name="buddy"><cstring>sliderReservedArea</cstring></property>
+                        <property name="text">
+                         <string>Side margin for screen cutouts</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>sliderReservedArea</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerReservedAreaLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelReservedAreaValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelReservedAreaDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -1451,18 +1480,18 @@ Use this when game content overlaps a display cutout or system controls on a mob
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelCursorType">
-                    <property name="buddy">
-                     <cstring>buttonCursorType</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonCursorType</cstring>
+                   </property>
                    <property name="text">
-                    <string>Software cursor</string>
+                    <string>Use software cursor</string>
                    </property>
                   </widget>
                  </item>
                  <item row="2" column="1">
                   <widget class="QToolButton" name="buttonCursorType">
                    <property name="toolTip">
-                     <string>Use a cursor drawn by the game instead of the operating‑system cursor.
+                    <string>Use a cursor drawn by the game instead of the operating‑system cursor.
 
 Enable this if the hardware cursor is missing or displayed incorrectly.</string>
                    </property>
@@ -1495,37 +1524,66 @@ Enable this if the hardware cursor is missing or displayed incorrectly.</string>
                  <item row="3" column="0">
                   <widget class="QWidget" name="widgetScalingCursorLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutScalingCursorLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutScalingCursorLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelScalingCursor">
-                        <property name="text"><string>Cursor scaling</string></property>
-                        <property name="buddy"><cstring>sliderScalingCursor</cstring></property>
+                        <property name="text">
+                         <string>Cursor scaling</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>sliderScalingCursor</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerScalingCursorLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelScalingCursorValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelScalingCursorDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -1576,11 +1634,11 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                  </item>
                  <item row="4" column="0">
                   <widget class="QLabel" name="labelFonts">
-                    <property name="buddy">
-                     <cstring>buttonFontAuto</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonFontAuto</cstring>
+                   </property>
                    <property name="text">
-                    <string>Font rendering</string>
+                    <string>Font style</string>
                    </property>
                   </widget>
                  </item>
@@ -1669,37 +1727,66 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                  <item row="5" column="0">
                   <widget class="QWidget" name="widgetScalingFontLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutScalingFontLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutScalingFontLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelScalingFont">
-                        <property name="text"><string>Font scaling</string></property>
-                        <property name="buddy"><cstring>sliderScalingFont</cstring></property>
+                        <property name="text">
+                         <string>Font scaling</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>sliderScalingFont</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerScalingFontLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelScalingFontValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelScalingFontDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -1834,37 +1921,66 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                  <item row="0" column="0">
                   <widget class="QWidget" name="widgetMusicVolumeLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutMusicVolumeLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutMusicVolumeLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelMusicVolume">
-                        <property name="text"><string>Music volume</string></property>
-                        <property name="buddy"><cstring>sliderMusicVolume</cstring></property>
+                        <property name="text">
+                         <string>Music volume</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>sliderMusicVolume</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerMusicVolumeLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelMusicVolumeValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelMusicVolumeDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -1889,37 +2005,66 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                  <item row="1" column="0">
                   <widget class="QWidget" name="widgetSoundVolumeLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutSoundVolumeLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutSoundVolumeLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelSoundVolume">
-                        <property name="text"><string>Sound volume</string></property>
-                        <property name="buddy"><cstring>sliderSoundVolume</cstring></property>
+                        <property name="text">
+                         <string>Sound volume</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>sliderSoundVolume</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerSoundVolumeLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelSoundVolumeValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelSoundVolumeDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -1943,11 +2088,11 @@ Cursor scaling is not available when the software cursor is enabled.</string>
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelIgnoreMuteSwitch">
-                    <property name="buddy">
-                     <cstring>buttonIgnoreMuteSwitch</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonIgnoreMuteSwitch</cstring>
+                   </property>
                    <property name="text">
-                    <string>Ignore mute switch</string>
+                    <string>Play sound in Silent mode</string>
                    </property>
                   </widget>
                  </item>
@@ -2069,37 +2214,66 @@ When disabled, VCMI respects Silent mode and mutes game audio.</string>
                  <item row="0" column="0">
                   <widget class="QWidget" name="widgetToleranceDistanceMouseLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutToleranceDistanceMouseLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutToleranceDistanceMouseLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelToleranceDistanceMouse">
-                        <property name="text"><string>Mouse click tolerance</string></property>
-                        <property name="buddy"><cstring>slideToleranceDistanceMouse</cstring></property>
+                        <property name="text">
+                         <string>Click tolerance</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>slideToleranceDistanceMouse</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerToleranceDistanceMouseLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelToleranceDistanceMouseValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelToleranceDistanceMouseDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -2140,18 +2314,18 @@ Movement within this distance is still treated as a click.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelHandleBackRightMouseButton">
-                    <property name="buddy">
-                     <cstring>buttonHandleBackRightMouseButton</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonHandleBackRightMouseButton</cstring>
+                   </property>
                    <property name="text">
-                    <string>Fix right mouse button</string>
+                    <string>Fix right click acting as Back</string>
                    </property>
                   </widget>
                  </item>
                  <item row="1" column="1">
                   <widget class="QToolButton" name="buttonHandleBackRightMouseButton">
                    <property name="toolTip">
-                     <string>Enable this if the right mouse button closes the current screen instead of performing a right‑click.
+                    <string>Enable this if the right mouse button closes the current screen instead of performing a right‑click.
 
 Some Android devices report the right mouse button as the Back input. This option converts that input back into a right‑click.</string>
                    </property>
@@ -2192,11 +2366,11 @@ Some Android devices report the right mouse button as the Back input. This optio
                 <layout class="QGridLayout" name="gridLayoutInputTouchscreen" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelRelativeCursorMode">
-                    <property name="buddy">
-                     <cstring>buttonRelativeCursorMode</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonRelativeCursorMode</cstring>
+                   </property>
                    <property name="text">
-                    <string>Use relative pointer mode</string>
+                    <string>Touchpad-style cursor</string>
                    </property>
                   </widget>
                  </item>
@@ -2236,37 +2410,66 @@ When disabled, the cursor is placed directly under the touch point.</string>
                  <item row="2" column="0">
                   <widget class="QWidget" name="widgetRelativeCursorSpeedLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutRelativeCursorSpeedLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutRelativeCursorSpeedLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelRelativeCursorSpeed">
-                        <property name="text"><string>Relative pointer speed</string></property>
-                        <property name="buddy"><cstring>sliderRelativeCursorSpeed</cstring></property>
+                        <property name="text">
+                         <string>Cursor speed</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>sliderRelativeCursorSpeed</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerRelativeCursorSpeedLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelRelativeCursorSpeedValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelRelativeCursorSpeedDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -2296,11 +2499,11 @@ When disabled, the cursor is placed directly under the touch point.</string>
                  </item>
                  <item row="3" column="0">
                   <widget class="QLabel" name="labelHapticFeedback">
-                    <property name="buddy">
-                     <cstring>buttonHapticFeedback</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonHapticFeedback</cstring>
+                   </property>
                    <property name="text">
-                    <string>Haptic feedback</string>
+                    <string>Vibration</string>
                    </property>
                   </widget>
                  </item>
@@ -2338,37 +2541,66 @@ When disabled, the cursor is placed directly under the touch point.</string>
                  <item row="4" column="0">
                   <widget class="QWidget" name="widgetLongTouchDurationLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutLongTouchDurationLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutLongTouchDurationLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelLongTouchDuration">
-                        <property name="text"><string>Long touch duration</string></property>
-                        <property name="buddy"><cstring>sliderLongTouchDuration</cstring></property>
+                        <property name="text">
+                         <string>Long-press delay</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>sliderLongTouchDuration</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerLongTouchDurationLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelLongTouchDurationValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelLongTouchDurationDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -2405,37 +2637,66 @@ When disabled, the cursor is placed directly under the touch point.</string>
                  <item row="5" column="0">
                   <widget class="QWidget" name="widgetToleranceDistanceTouchLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutToleranceDistanceTouchLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutToleranceDistanceTouchLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelToleranceDistanceTouch">
-                        <property name="text"><string>Touch tap tolerance</string></property>
-                        <property name="buddy"><cstring>sliderToleranceDistanceTouch</cstring></property>
+                        <property name="text">
+                         <string>Tap tolerance</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>sliderToleranceDistanceTouch</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerToleranceDistanceTouchLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelToleranceDistanceTouchValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelToleranceDistanceTouchDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -2485,11 +2746,11 @@ Movement within this distance is still treated as a tap.</string>
                 <layout class="QGridLayout" name="gridLayoutInputKeyboard" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelPhysicalKeyboardSettings">
-                    <property name="buddy">
-                     <cstring>buttonPhysicalKeyboardSettings</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonPhysicalKeyboardSettings</cstring>
+                   </property>
                    <property name="text">
-                    <string>On‑screen keyboard</string>
+                    <string>On‑screen keyboard settings</string>
                    </property>
                   </widget>
                  </item>
@@ -2503,7 +2764,7 @@ Some USB or Bluetooth mice identify themselves as combined mouse and keyboard de
 Enable the on‑screen keyboard in Android settings to keep it visible in this situation.</string>
                    </property>
                    <property name="text">
-                    <string>Open keyboard settings</string>
+                    <string>Open</string>
                    </property>
                   </widget>
                  </item>
@@ -2519,37 +2780,66 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                  <item row="0" column="0">
                   <widget class="QWidget" name="widgetControllerSticksSensitivityLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutControllerSticksSensitivityLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutControllerSticksSensitivityLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelControllerSticksSensitivity">
-                        <property name="text"><string>Sticks sensitivity</string></property>
-                        <property name="buddy"><cstring>sliderControllerSticksSensitivity</cstring></property>
+                        <property name="text">
+                         <string>Stick speed</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>sliderControllerSticksSensitivity</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerControllerSticksSensitivityLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelControllerSticksSensitivityValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelControllerSticksSensitivityDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -2589,37 +2879,66 @@ Enable the on‑screen keyboard in Android settings to keep it visible in this s
                  <item row="1" column="0">
                   <widget class="QWidget" name="widgetControllerSticksAccelerationLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutControllerSticksAccelerationLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutControllerSticksAccelerationLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelControllerSticksAcceleration">
-                        <property name="text"><string>Sticks acceleration</string></property>
-                        <property name="buddy"><cstring>sliderControllerSticksAcceleration</cstring></property>
+                        <property name="text">
+                         <string>Stick acceleration</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>sliderControllerSticksAcceleration</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerControllerSticksAccelerationLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelControllerSticksAccelerationValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelControllerSticksAccelerationDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -2661,37 +2980,66 @@ Higher values make the cursor move faster as the controller stick is pushed fart
                  <item row="2" column="0">
                   <widget class="QWidget" name="widgetToleranceDistanceControllerLabel">
                    <layout class="QVBoxLayout" name="verticalLayoutToleranceDistanceControllerLabel">
-                    <property name="leftMargin"><number>0</number></property>
-                    <property name="topMargin"><number>0</number></property>
-                    <property name="rightMargin"><number>0</number></property>
-                    <property name="bottomMargin"><number>0</number></property>
-                    <property name="spacing"><number>0</number></property>
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="spacing">
+                     <number>0</number>
+                    </property>
                     <item>
                      <layout class="QHBoxLayout" name="horizontalLayoutToleranceDistanceControllerLabel">
-                      <property name="spacing"><number>6</number></property>
+                      <property name="spacing">
+                       <number>6</number>
+                      </property>
                       <item>
                        <widget class="QLabel" name="labelToleranceDistanceController">
-                        <property name="text"><string>Controller click tolerance</string></property>
-                        <property name="buddy"><cstring>sliderToleranceDistanceController</cstring></property>
+                        <property name="text">
+                         <string>Click tolerance</string>
+                        </property>
+                        <property name="buddy">
+                         <cstring>sliderToleranceDistanceController</cstring>
+                        </property>
                        </widget>
                       </item>
                       <item>
                        <spacer name="horizontalSpacerToleranceDistanceControllerLabel">
-                        <property name="orientation"><enum>Qt::Horizontal</enum></property>
-                        <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+                        <property name="orientation">
+                         <enum>Qt::Horizontal</enum>
+                        </property>
+                        <property name="sizeHint" stdset="0">
+                         <size>
+                          <width>0</width>
+                          <height>0</height>
+                         </size>
+                        </property>
                        </spacer>
                       </item>
                       <item>
                        <widget class="QLabel" name="labelToleranceDistanceControllerValue">
-                        <property name="text"><string notr="true">0%</string></property>
-                        <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+                        <property name="text">
+                         <string notr="true">0%</string>
+                        </property>
+                        <property name="alignment">
+                         <set>Qt::AlignRight|Qt::AlignVCenter</set>
+                        </property>
                        </widget>
                       </item>
                      </layout>
                     </item>
                     <item>
                      <widget class="QLabel" name="labelToleranceDistanceControllerDescription">
-                      <property name="text"><string/></property>
+                      <property name="text">
+                       <string/>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -2817,18 +3165,18 @@ Movement within this distance is still treated as a click.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxAdventureMapAI" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelEnemyPlayerAI">
-                    <property name="buddy">
-                     <cstring>comboBoxEnemyPlayerAI</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>comboBoxEnemyPlayerAI</cstring>
+                   </property>
                    <property name="text">
-                    <string>Enemies</string>
+                    <string>Enemy players</string>
                    </property>
                   </widget>
                  </item>
                  <item row="0" column="1" colspan="5">
                   <widget class="QComboBox" name="comboBoxEnemyPlayerAI">
                    <property name="toolTip">
-                     <string>Select the adventure‑map AI used for computer‑controlled enemy players.</string>
+                    <string>Select the adventure‑map AI used for computer‑controlled enemy players.</string>
                    </property>
                    <property name="currentText">
                     <string notr="true"/>
@@ -2837,18 +3185,18 @@ Movement within this distance is still treated as a click.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelAlliedPlayerAI">
-                    <property name="buddy">
-                     <cstring>comboBoxAlliedPlayerAI</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>comboBoxAlliedPlayerAI</cstring>
+                   </property>
                    <property name="text">
-                    <string>Allies</string>
+                    <string>Allied players</string>
                    </property>
                   </widget>
                  </item>
                  <item row="1" column="1" colspan="5">
                   <widget class="QComboBox" name="comboBoxAlliedPlayerAI">
                    <property name="toolTip">
-                     <string>Select the adventure‑map AI used for computer‑controlled allied players.</string>
+                    <string>Select the adventure‑map AI used for computer‑controlled allied players.</string>
                    </property>
                    <property name="currentText">
                     <string notr="true"/>
@@ -2866,11 +3214,11 @@ Movement within this distance is still treated as a click.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxBattleAI" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelNeutralAI">
-                    <property name="buddy">
-                     <cstring>comboBoxNeutralAI</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>comboBoxNeutralAI</cstring>
+                   </property>
                    <property name="text">
-                    <string>Neutral Creatures</string>
+                    <string>Neutral creatures</string>
                    </property>
                   </widget>
                  </item>
@@ -2886,11 +3234,11 @@ Movement within this distance is still treated as a click.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelFriendlyAI">
-                    <property name="buddy">
-                     <cstring>comboBoxFriendlyAI</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>comboBoxFriendlyAI</cstring>
+                   </property>
                    <property name="text">
-                    <string>Autocombat</string>
+                    <string>Your army (autocombat)</string>
                    </property>
                   </widget>
                  </item>
@@ -2909,11 +3257,11 @@ Movement within this distance is still treated as a click.</string>
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelEnemyAI">
-                    <property name="buddy">
-                     <cstring>comboBoxEnemyAI</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>comboBoxEnemyAI</cstring>
+                   </property>
                    <property name="text">
-                    <string>Enemy</string>
+                    <string>Enemy heroes</string>
                    </property>
                   </widget>
                  </item>
@@ -3017,11 +3365,11 @@ Movement within this distance is still treated as a click.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxConnection" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelNetworkPort">
-                    <property name="buddy">
-                     <cstring>spinBoxNetworkPort</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>spinBoxNetworkPort</cstring>
+                   </property>
                    <property name="text">
-                    <string>Network port</string>
+                    <string>Port for hosting games</string>
                    </property>
                   </widget>
                  </item>
@@ -3057,11 +3405,11 @@ The port may need to be allowed through your firewall or router.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelGameLobbyHost">
-                    <property name="buddy">
-                     <cstring>lineEditGameLobbyHost</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>lineEditGameLobbyHost</cstring>
+                   </property>
                    <property name="text">
-                    <string>Online lobby address</string>
+                    <string>Lobby server address</string>
                    </property>
                   </widget>
                  </item>
@@ -3079,11 +3427,11 @@ Keep the default unless you use another lobby server.</string>
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelNetworkPortLobby">
-                    <property name="buddy">
-                     <cstring>spinBoxNetworkPortLobby</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>spinBoxNetworkPortLobby</cstring>
+                   </property>
                    <property name="text">
-                    <string>Online lobby port</string>
+                    <string>Lobby server port</string>
                    </property>
                   </widget>
                  </item>
@@ -3117,11 +3465,11 @@ Keep the default unless you use another lobby server.</string>
                  </item>
                  <item row="3" column="0">
                   <widget class="QLabel" name="labelHttpProxy">
-                    <property name="buddy">
-                     <cstring>lineEditHttpProxy</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>lineEditHttpProxy</cstring>
+                   </property>
                    <property name="text">
-                    <string>HTTP proxy</string>
+                    <string>Proxy server</string>
                    </property>
                   </widget>
                  </item>
@@ -3149,11 +3497,11 @@ When empty, VCMI uses proxy settings from environment variables.</string>
                  </item>
                  <item row="4" column="0">
                   <widget class="QLabel" name="labelIgnoreSslErrors">
-                    <property name="buddy">
-                     <cstring>buttonIgnoreSslErrors</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonIgnoreSslErrors</cstring>
+                   </property>
                    <property name="text">
-                    <string>Ignore SSL errors</string>
+                    <string>Ignore certificate errors (unsafe)</string>
                    </property>
                   </widget>
                  </item>
@@ -3207,11 +3555,11 @@ This reduces connection security and should normally remain off.</string>
                 <layout class="QGridLayout" name="gridLayoutModRepositories" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelRepositoryDefault">
-                    <property name="buddy">
-                     <cstring>buttonRepositoryDefault</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonRepositoryDefault</cstring>
+                   </property>
                    <property name="text">
-                    <string>Default repository</string>
+                    <string>VCMI mod repository</string>
                    </property>
                   </widget>
                  </item>
@@ -3267,11 +3615,11 @@ This reduces connection security and should normally remain off.</string>
                  </item>
                  <item row="2" column="0">
                   <widget class="QLabel" name="labelRepositoryExtra">
-                    <property name="buddy">
-                     <cstring>buttonRepositoryExtra</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonRepositoryExtra</cstring>
+                   </property>
                    <property name="text">
-                    <string>Additional repository</string>
+                    <string>Extra mod repository</string>
                    </property>
                   </widget>
                  </item>
@@ -3321,11 +3669,11 @@ This reduces connection security and should normally remain off.</string>
                  </item>
                  <item row="4" column="0">
                   <widget class="QLabel" name="labelRefreshRepositories">
-                    <property name="buddy">
-                     <cstring>refreshRepositoriesButton</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>refreshRepositoriesButton</cstring>
+                   </property>
                    <property name="text">
-                    <string>Repository data</string>
+                    <string>Mod list</string>
                    </property>
                   </widget>
                  </item>
@@ -3341,11 +3689,11 @@ This reduces connection security and should normally remain off.</string>
                  </item>
                  <item row="5" column="0">
                   <widget class="QLabel" name="labelCheckRepositoriesOnStartup">
-                    <property name="buddy">
-                     <cstring>buttonCheckRepositoriesOnStartup</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonCheckRepositoriesOnStartup</cstring>
+                   </property>
                    <property name="text">
-                    <string>Check repositories on startup</string>
+                    <string>Refresh mod list on startup</string>
                    </property>
                   </widget>
                  </item>
@@ -3397,9 +3745,9 @@ This reduces connection security and should normally remain off.</string>
                 <layout class="QGridLayout" name="gridLayoutUpdates" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelUpdateOnStartup">
-                    <property name="buddy">
-                     <cstring>buttonUpdateOnStartup</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonUpdateOnStartup</cstring>
+                   </property>
                    <property name="text">
                     <string>Check for updates on startup</string>
                    </property>
@@ -3529,9 +3877,9 @@ This reduces connection security and should normally remain off.</string>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxModHandling" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelModsValidation">
-                    <property name="buddy">
-                     <cstring>buttonValidationBasic</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonValidationBasic</cstring>
+                   </property>
                    <property name="text">
                     <string>Mod validation</string>
                    </property>
@@ -3636,11 +3984,11 @@ This can increase startup time.</string>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelFullModExtraction">
-                    <property name="buddy">
-                     <cstring>buttonFullModExtraction</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonFullModExtraction</cstring>
+                   </property>
                    <property name="text">
-                    <string>Full mod extraction</string>
+                    <string>Unpack mod archives (for mod authors)</string>
                    </property>
                   </widget>
                  </item>
@@ -3696,9 +4044,9 @@ For normal play, leave this option off. Keeping mod content packed allows the ga
                 <layout class="QGridLayout" name="gridLayoutgroupBoxToolsAndIntegrations" columnstretch="0,1,1,1,1,2" columnminimumwidth="240,0,0,0,0,0">
                  <item row="0" column="0">
                   <widget class="QLabel" name="labelDiscordRichPresence">
-                    <property name="buddy">
-                     <cstring>buttonEnableDiscordRichPresence</cstring>
-                    </property>
+                   <property name="buddy">
+                    <cstring>buttonEnableDiscordRichPresence</cstring>
+                   </property>
                    <property name="text">
                     <string>Show status in Discord</string>
                    </property>
@@ -3732,7 +4080,7 @@ For normal play, leave this option off. Keeping mod content packed allows the ga
                  <item row="1" column="0">
                   <widget class="QLabel" name="labelConfigEditor">
                    <property name="text">
-                    <string>Config editor</string>
+                    <string>Edit configuration files</string>
                    </property>
                   </widget>
                  </item>
