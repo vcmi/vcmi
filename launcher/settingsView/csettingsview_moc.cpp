@@ -210,14 +210,21 @@ static void loadSliderValue(QSlider * slider, int value)
 }
 
 #ifdef VCMI_MOBILE
+/// Makes a touch on the slider track behave like the native slider of the platform
 class MobileSliderStyle final : public QProxyStyle
 {
 public:
 	int styleHint(StyleHint hint, const QStyleOption * option, const QWidget * widget, QStyleHintReturn * returnData) const override
 	{
+#ifdef VCMI_ANDROID
+		// Android sliders jump to the touched position; QScroller holds the press back until it is clear the touch is not a swipe
 		if(hint == SH_Slider_AbsoluteSetButtons)
 			return Qt::LeftButton;
-
+#else
+		// iOS sliders move only by dragging their thumb, touching the track does nothing
+		if(hint == SH_Slider_AbsoluteSetButtons || hint == SH_Slider_PageSetButtons)
+			return Qt::NoButton;
+#endif
 		return QProxyStyle::styleHint(hint, option, widget, returnData);
 	}
 };

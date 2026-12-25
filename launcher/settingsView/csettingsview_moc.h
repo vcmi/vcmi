@@ -115,6 +115,7 @@ private:
 	QHash<QLabel *, QString> helpLabelPreviews;
 	QHash<QLabel *, QLabel *> helpLabelOwners;
 	QHash<QLabel *, QLabel *> helpSubtitleLabels;
+	QHash<QLabel *, QPushButton *> helpButtons;
 
 	void setupCategoryNavigation();
 	void setupComboBoxes();
