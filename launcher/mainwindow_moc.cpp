@@ -54,7 +54,7 @@ void MainWindow::load()
 	}
 	catch (const DataLoadingException & e)
 	{
-		EnhancedMessageBox::critical(this, tr("Error starting executable"), QString::fromStdString(e.what()));
+		EnhancedMessageBox::show(this, tr("Error starting executable"), QString::fromStdString(e.what()), EnhancedMessageBox::IconType::Error);
 	}
 
 	Helper::loadSettings();
@@ -467,7 +467,7 @@ void MainWindow::manualInstallFile(QString filePath)
 		QStringList configFile = configDir.entryList({fileName}, QDir::Filter::Files); // case insensitive check
 		if(!configFile.empty())
 		{
-			auto dialogResult = EnhancedMessageBox::warning(this, tr("Replace config file?"), tr("Do you want to replace %1?").arg(configFile[0]), QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
+			auto dialogResult = EnhancedMessageBox::showModal(this, tr("Replace config file?"), tr("Do you want to replace %1?").arg(configFile[0]), EnhancedMessageBox::IconType::Warning, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
 			if(dialogResult == QDialogButtonBox::Yes)
 			{
 				const auto configFilePath = configDir.filePath(configFile[0]);

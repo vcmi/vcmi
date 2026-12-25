@@ -390,7 +390,7 @@ void StartGameTab::on_buttonUpdateStatusHelp_clicked()
 	const QString details = Helper::getMainWindow()->getUpdateChecker()->getErrorMessage();
 	if(!details.isEmpty())
 		message += tr("<p><b>Technical details</b></p>") + Qt::convertFromPlainText(details, Qt::WhiteSpaceNormal);
-	EnhancedMessageBox::information(this, ui->labelUpdateStatus->text(), message, EnhancedMessageBox::IconType::Error);
+	EnhancedMessageBox::show(this, ui->labelUpdateStatus->text(), message, EnhancedMessageBox::IconType::Error);
 }
 
 void StartGameTab::on_buttonGameEditor_clicked()
@@ -424,10 +424,10 @@ QStringList StartGameTab::selectImportFiles()
 
 void StartGameTab::on_buttonInstallGame_clicked()
 {
-	const auto result = EnhancedMessageBox::question(
+	const auto result = EnhancedMessageBox::showModal(
 		this,
 		tr("Install Heroes III"),
-		tr("VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.\n\nDo you want to continue?"),
+		tr("VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.\n\nDo you want to continue?"), EnhancedMessageBox::IconType::Help,
 		QDialogButtonBox::Yes | QDialogButtonBox::No,
 		QDialogButtonBox::No
 	);
@@ -489,7 +489,7 @@ QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
 
 			if(!Helper::performNativeCopy(file, stagedPath))
 			{
-				EnhancedMessageBox::warning(this, tr("Import failed"), tr("Failed to prepare file for import: %1").arg(Helper::getRealPath(file)));
+				EnhancedMessageBox::showModal(this, tr("Import failed"), tr("Failed to prepare file for import: %1").arg(Helper::getRealPath(file)), EnhancedMessageBox::IconType::Warning);
 				continue;
 			}
 			importPath = stagedPath;
@@ -579,7 +579,7 @@ void StartGameTab::on_buttonGameDataHelp_clicked()
 		QString message;
 		for(const auto * label : missingGameData)
 			message += QStringLiteral("<h4>%1</h4>").arg(label->text().toHtmlEscaped()) + missingGameDataMessage(label);
-		EnhancedMessageBox::information(this, ui->labelGameDataStatus->text(), message, EnhancedMessageBox::IconType::Warning);
+		EnhancedMessageBox::show(this, ui->labelGameDataStatus->text(), message, EnhancedMessageBox::IconType::Warning);
 		return;
 	}
 
@@ -601,7 +601,7 @@ void StartGameTab::on_buttonGameDataHelp_clicked()
 			"<p>You can install the full version later by selecting <b>Install full game</b> and importing Heroes III Complete or Shadow of Death. You do not need to reinstall VCMI.</p>"
 		);
 
-		EnhancedMessageBox::information(this, tr("Merged demo data"), message);
+		EnhancedMessageBox::show(this, tr("Merged demo data"), message, EnhancedMessageBox::IconType::Help);
 		return;
 	}
 
@@ -623,7 +623,7 @@ void StartGameTab::on_buttonGameDataHelp_clicked()
 		"You do not need to reinstall VCMI.</p>"
 	);
 
-	EnhancedMessageBox::information(this, tr("Free demo"), message);
+	EnhancedMessageBox::show(this, tr("Free demo"), message, EnhancedMessageBox::IconType::Help);
 }
 
 void StartGameTab::on_buttonHelpImportFiles_clicked()
@@ -642,7 +642,7 @@ void StartGameTab::on_buttonHelpImportFiles_clicked()
 		"<p>You can select multiple files at once.</p>"
 	);
 
-	EnhancedMessageBox::information(this, ui->buttonImportFiles->text(), message, EnhancedMessageBox::IconType::Custom, QStringLiteral(":/icons/import-files.png"));
+	EnhancedMessageBox::show(this, ui->buttonImportFiles->text(), message, EnhancedMessageBox::IconType::Custom, QStringLiteral(":/icons/import-files.png"));
 }
 
 void StartGameTab::on_buttonInstallTranslationHelp_clicked()
@@ -658,7 +658,7 @@ void StartGameTab::on_buttonInstallTranslationHelp_clicked()
 			"<p>The optional translation mod corrects existing texts and translates additional content that may still appear in another language.</p>"
 			"<p>Select <b>Install Translation</b> to download and install the language pack.</p>"
 		);
-	EnhancedMessageBox::information(this, ui->buttonInstallTranslation->text(), message);
+	EnhancedMessageBox::show(this, ui->buttonInstallTranslation->text(), message, EnhancedMessageBox::IconType::Help);
 }
 
 void StartGameTab::on_buttonActivateTranslationHelp_clicked()
@@ -669,7 +669,7 @@ void StartGameTab::on_buttonActivateTranslationHelp_clicked()
 		"<p>Select <b>Activate Translation</b> to enable the installed language pack.</p>"
 	);
 
-	EnhancedMessageBox::information(this, ui->buttonActivateTranslation->text(), message);
+	EnhancedMessageBox::show(this, ui->buttonActivateTranslation->text(), message, EnhancedMessageBox::IconType::Help);
 }
 
 void StartGameTab::on_buttonUpdateModsHelp_clicked()
@@ -682,7 +682,7 @@ void StartGameTab::on_buttonUpdateModsHelp_clicked()
 		"Consider finishing ongoing games before updating their mods.</p>"
 		);
 
-	EnhancedMessageBox::information(this, ui->buttonUpdateMods->text(), message, EnhancedMessageBox::IconType::Information);
+	EnhancedMessageBox::show(this, ui->buttonUpdateMods->text(), message, EnhancedMessageBox::IconType::Information);
 }
 
 void StartGameTab::on_buttonChroniclesHelp_clicked()
@@ -706,7 +706,7 @@ void StartGameTab::on_buttonChroniclesHelp_clicked()
 		"You can return later and import any remaining chapters.</p>"
 	).arg(installedCount).arg(chroniclesCount);
 
-	EnhancedMessageBox::information(this, tr("Heroes Chronicles"), message);
+	EnhancedMessageBox::show(this, tr("Heroes Chronicles"), message, EnhancedMessageBox::IconType::Help);
 }
 
 QString StartGameTab::missingGameDataMessage(const QLabel * label) const
@@ -751,22 +751,22 @@ QString StartGameTab::missingGameDataMessage(const QLabel * label) const
 
 void StartGameTab::on_buttonMissingSoundtrackHelp_clicked()
 {
-	EnhancedMessageBox::information(this, ui->labelMissingSoundtrack->text(), missingGameDataMessage(ui->labelMissingSoundtrack));
+	EnhancedMessageBox::show(this, ui->labelMissingSoundtrack->text(), missingGameDataMessage(ui->labelMissingSoundtrack), EnhancedMessageBox::IconType::Help);
 }
 
 void StartGameTab::on_buttonMissingVideoHelp_clicked()
 {
-	EnhancedMessageBox::information(this, ui->labelMissingVideo->text(), missingGameDataMessage(ui->labelMissingVideo));
+	EnhancedMessageBox::show(this, ui->labelMissingVideo->text(), missingGameDataMessage(ui->labelMissingVideo), EnhancedMessageBox::IconType::Help);
 }
 
 void StartGameTab::on_buttonMissingFilesHelp_clicked()
 {
-	EnhancedMessageBox::information(this, ui->labelMissingFiles->text(), missingGameDataMessage(ui->labelMissingFiles));
+	EnhancedMessageBox::show(this, ui->labelMissingFiles->text(), missingGameDataMessage(ui->labelMissingFiles), EnhancedMessageBox::IconType::Help);
 }
 
 void StartGameTab::on_buttonMissingCampaignsHelp_clicked()
 {
-	EnhancedMessageBox::information(this, ui->labelMissingCampaigns->text(), missingGameDataMessage(ui->labelMissingCampaigns));
+	EnhancedMessageBox::show(this, ui->labelMissingCampaigns->text(), missingGameDataMessage(ui->labelMissingCampaigns), EnhancedMessageBox::IconType::Help);
 }
 
 void StartGameTab::on_buttonInstallHdEditionHelp_clicked()
@@ -784,7 +784,7 @@ void StartGameTab::on_buttonInstallHdEditionHelp_clicked()
 		"<p>Heroes III HD Edition provides only optional graphical assets. "
 		"It cannot replace the required Heroes III Complete or Shadow of Death game data.</p>"
 	);
-	EnhancedMessageBox::information(this, ui->buttonInstallHdEdition->text(), message, EnhancedMessageBox::IconType::Custom, QStringLiteral(":/icons/community-steam.png"));
+	EnhancedMessageBox::show(this, ui->buttonInstallHdEdition->text(), message, EnhancedMessageBox::IconType::Custom, QStringLiteral(":/icons/community-steam.png"));
 }
 
 void StartGameTab::on_buttonInstallHdEdition_clicked()
@@ -831,7 +831,7 @@ void StartGameTab::on_buttonPresetImport_clicked()
 
 	if (!presetString.startsWith("{"))
 	{
-		EnhancedMessageBox::acknowledge(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not look like a mod preset!"));
+		EnhancedMessageBox::show(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not look like a mod preset!"), EnhancedMessageBox::IconType::Information);
 		return;
 	}
 
@@ -840,7 +840,7 @@ void StartGameTab::on_buttonPresetImport_clicked()
 
 	if (presetJson["name"].String().empty() || presetJson["mods"].Vector().empty())
 	{
-		EnhancedMessageBox::acknowledge(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not look like a mod preset!"));
+		EnhancedMessageBox::show(this, tr("Preset import failed"), tr("Failed to import preset - data in clipboard does not look like a mod preset!"), EnhancedMessageBox::IconType::Information);
 		return;
 	}
 
@@ -880,10 +880,10 @@ void StartGameTab::on_buttonPresetDelete_clicked()
 	if(allPresets.empty())
 		return;
 
-	const auto result = EnhancedMessageBox::warning(
+	const auto result = EnhancedMessageBox::showModal(
 		this,
 		tr("Delete preset"),
-		tr("Are you sure you want to delete preset '%1'?").arg(activePresetBefore),
+		tr("Are you sure you want to delete preset '%1'?").arg(activePresetBefore), EnhancedMessageBox::IconType::Warning,
 		QDialogButtonBox::Yes | QDialogButtonBox::No,
 		QDialogButtonBox::No);
 	if(result != QDialogButtonBox::Yes)

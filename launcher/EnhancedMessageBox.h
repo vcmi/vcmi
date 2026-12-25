@@ -9,11 +9,9 @@
 
 #pragma once
 
-#include <initializer_list>
-#include <memory>
-
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QMap>
 
 namespace Ui
 {
@@ -28,7 +26,6 @@ public:
 	enum class IconType
 	{
 		Help,
-		Disabled,
 		Information,
 		Warning,
 		Error,
@@ -38,23 +35,19 @@ public:
 	using Button = QDialogButtonBox::StandardButton;
 	using Buttons = QDialogButtonBox::StandardButtons;
 
-	struct CustomAction
-	{
-		// Used for actions or placement that have no matching Qt standard button.
-		int result;
-		QString text;
-		QDialogButtonBox::ButtonRole role;
-	};
+	/// replacement labels for standard buttons that have no fitting standard text, such as Share
+	using ButtonTexts = QMap<Button, QString>;
 
 private:
 	std::unique_ptr<Ui::EnhancedMessageBox> ui;
 	Button escapeButton = QDialogButtonBox::NoButton;
 
-	EnhancedMessageBox(QWidget * parent, const QString & title, const QString & html, IconType icon, const QString & customIcon, Buttons buttons, Button defaultButton, std::initializer_list<CustomAction> customActions);
-	void configureButtons(Buttons buttons, Button defaultButton, std::initializer_list<CustomAction> customActions);
-	QSize calculateDialogSize(const QRect & available, const QString & html);
-	static int run(QWidget * parent, const QString & title, const QString & html, IconType icon, const QString & customIcon, Buttons buttons, Button defaultButton, std::initializer_list<CustomAction> customActions = {});
-	static void show(QWidget * parent, const QString & title, const QString & text, IconType icon, const QString & customIcon = {});
+	EnhancedMessageBox(QWidget * parent, const QString & title, const QString & html, IconType icon, const QString & customIcon, Buttons buttons, Button defaultButton, const ButtonTexts & buttonTexts);
+	void configureButtons(Buttons buttons, Button defaultButton, const ButtonTexts & buttonTexts);
+	/// sizes and places the dialog for its current content
+	void fitToContent();
+	QSize calculateDialogSize(const QRect & available);
+	static int run(QWidget * parent, const QString & title, const QString & html, IconType icon, const QString & customIcon, Buttons buttons, Button defaultButton, const ButtonTexts & buttonTexts = {});
 	static QString toHtml(const QString & text);
 	static void releaseButton(QAbstractButton * button);
 	static QString iconResource(IconType icon, const QString & customIcon);
@@ -64,10 +57,9 @@ private:
 public:
 	~EnhancedMessageBox() override;
 
-	static void information(QWidget * parent, const QString & title, const QString & text, IconType icon = IconType::Help, const QString & customIcon = QString());
-	static Button question(QWidget * parent, const QString & title, const QString & text, Buttons buttons, Button defaultButton = QDialogButtonBox::NoButton, std::initializer_list<CustomAction> customActions = {}, IconType icon = IconType::Help);
-	static void acknowledge(QWidget * parent, const QString & title, const QString & text);
-	static Button warning(QWidget * parent, const QString & title, const QString & text, Buttons buttons = QDialogButtonBox::Ok, Button defaultButton = QDialogButtonBox::NoButton);
-	static void critical(QWidget * parent, const QString & title, const QString & text);
+	/// shows a message once the parent can display dialogs, without waiting for it to be closed
+	static void show(QWidget * parent, const QString & title, const QString & text, IconType icon, const QString & customIcon = {});
+	/// shows a message and returns the button it was closed with; blocks, so consecutive messages appear in order
+	static Button showModal(QWidget * parent, const QString & title, const QString & text, IconType icon, Buttons buttons = QDialogButtonBox::Ok, Button defaultButton = QDialogButtonBox::NoButton, const ButtonTexts & buttonTexts = {});
 	static QString getText(QWidget * parent, const QString & title, const QString & label, const QString & initialText, bool * accepted, const QString & customIcon = {});
 };

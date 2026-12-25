@@ -854,7 +854,7 @@ void CSettingsView::updateHelpLabelPreview(QLabel * label)
 void CSettingsView::showLabelHelp(QLabel * label)
 {
 	label = helpLabelOwners.value(label, label);
-	EnhancedMessageBox::information(this, helpLabelTitles.value(label, label->text()), label->toolTip());
+	EnhancedMessageBox::show(this, helpLabelTitles.value(label, label->text()), label->toolTip(), EnhancedMessageBox::IconType::Help);
 }
 
 bool CSettingsView::handleLabelHelpGesture(QLabel * label, QGestureEvent * event)
@@ -1109,10 +1109,10 @@ void CSettingsView::on_comboBoxLanguage_activated(int index)
 	if(translationMod.isEmpty())
 	{
 		if(translationRequired)
-			EnhancedMessageBox::warning(this, tr("Translation unavailable"), tr(
+			EnhancedMessageBox::showModal(this, tr("Translation unavailable"), tr(
 				"<p>A game translation for <b>%1</b> is not available.</p>"
 				"<p>The launcher language will be changed, but the game may remain untranslated or only partially translated.</p>"
-			).arg(languageName.toHtmlEscaped()));
+			).arg(languageName.toHtmlEscaped()), EnhancedMessageBox::IconType::Warning);
 	}
 	else if(!modView->isModEnabled(translationMod))
 	{
@@ -1134,7 +1134,7 @@ void CSettingsView::on_comboBoxLanguage_activated(int index)
 					"<p><br>Download and install it now?</p>"
 				).arg(languageName.toHtmlEscaped());
 
-			auto answer = EnhancedMessageBox::question(this, tr("Install translation"), prompt, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::Yes);
+			auto answer = EnhancedMessageBox::showModal(this, tr("Install translation"), prompt, EnhancedMessageBox::IconType::Help, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::Yes);
 
 			if(answer == QDialogButtonBox::Yes)
 				installTranslation = true;
@@ -1144,10 +1144,10 @@ void CSettingsView::on_comboBoxLanguage_activated(int index)
 		else if(!modView->isModInstalled(translationMod))
 		{
 			if(translationRequired)
-				EnhancedMessageBox::warning(this, tr("Translation unavailable"), tr(
+				EnhancedMessageBox::showModal(this, tr("Translation unavailable"), tr(
 					"<p>The translation mod for <b>%1</b> is not available.</p>"
 					"<p>The launcher language will be changed, but the game may remain untranslated or only partially translated.</p>"
-				).arg(languageName.toHtmlEscaped()));
+				).arg(languageName.toHtmlEscaped()), EnhancedMessageBox::IconType::Warning);
 			translationMod.clear();
 		}
 	}
@@ -1166,7 +1166,7 @@ void CSettingsView::on_comboBoxLanguage_activated(int index)
 		catch(const std::runtime_error & e)
 		{
 			logGlobal->warn("Could not activate translation mod '%s': %s", translationMod.toStdString(), e.what());
-			EnhancedMessageBox::warning(this, tr("Translation not activated"), tr("The translation mod could not be activated:\n\n%1").arg(QString::fromUtf8(e.what())));
+			EnhancedMessageBox::showModal(this, tr("Translation not activated"), tr("The translation mod could not be activated:\n\n%1").arg(QString::fromUtf8(e.what())), EnhancedMessageBox::IconType::Warning);
 		}
 	}
 

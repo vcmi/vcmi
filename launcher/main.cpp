@@ -157,9 +157,9 @@ void startExecutable(QString name, const QStringList & args)
 {
 	QProcess process;
 	auto showError = [&] {
-		EnhancedMessageBox::critical(qApp->activeWindow(),
+		EnhancedMessageBox::show(qApp->activeWindow(),
 			QObject::tr("Error starting executable"),
-			QObject::tr("Failed to start %1\nReason: %2").arg(name, process.errorString()));
+			QObject::tr("Failed to start %1\nReason: %2").arg(name, process.errorString()), EnhancedMessageBox::IconType::Error);
 	};
 
 #if defined(VCMI_MAC) || defined(VCMI_WINDOWS)
