@@ -1041,8 +1041,17 @@ void CStackWindow::initBonusesList()
 
 		std::copy_if(receivedBonuses.begin(), receivedBonuses.end(), std::back_inserter(groupedBonuses.back()), sameBonusPredicate);
 		receivedBonuses.remove_if(Selector::typeSubtype(currentBonus->type, currentBonus->subtype));
-		// FIXME: potential edge case: unit has ability that is propagated away (and needs to be displayed), but also receives same bonus from someplace else
-		abilities.remove_if(Selector::typeSubtype(currentBonus->type, currentBonus->subtype));
+
+		// only drop abilities that reach this unit, e.g. fear aura of a unit that is also immune to fear stays visible
+		const auto & receivedGroup = groupedBonuses.back();
+		abilities.remove_if([&receivedGroup](const Bonus * ability)
+		{
+			return std::ranges::any_of(receivedGroup, [ability](const std::shared_ptr<Bonus> & received)
+			{
+				// propagation with an updater creates a new bonus, so pointers can not be compared
+				return received.get() == ability || (ability->propagationUpdater && received->propagationUpdater == ability->propagationUpdater);
+			});
+		});
 	}
 
 	// Add any remaining abilities of this unit that don't affect it at the moment, such as abilities that are propagated away, e.g. to other side in combat
@@ -1082,6 +1091,13 @@ void CStackWindow::initBonusesList()
 		// For example, orb of vulnerability on unit without any resistances
 		if (!usedGroup.empty())
 			visibleBonuses.push_back(usedGroup.front());
+		else
+		{
+			// own described ability, such as immunity to fear, is shown even if there is nothing for it to block yet
+			auto ownAbility = std::ranges::find_if(group, [&isOwnDescribedAbility](const std::shared_ptr<Bonus> & b){ return isOwnDescribedAbility(b.get()); });
+			if (ownAbility != group.end())
+				visibleBonuses.push_back(*ownAbility);
+		}
 	}
 
 	std::sort(visibleBonuses.begin(), visibleBonuses.end(), bonusSortingPredicate);
