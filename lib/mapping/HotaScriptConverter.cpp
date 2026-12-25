@@ -1274,8 +1274,9 @@ std::string HotaScriptConverter::loadExpressionInternal()
 				case HotaScriptExpression::ADD: return "(" + left + " + " + right + ")";
 				case HotaScriptExpression::SUBSTRACT: return "(" + left + " - " + right + ")";
 				case HotaScriptExpression::MULTIPLY: return "(" + left + " * " + right + ")";
-				case HotaScriptExpression::DIVIDE: return "math.floor(" + left + " / " + right + ")"; // HotA expressions are integer
-				default: return "(" + left + " % " + right + ")";
+				// HotA truncates toward zero. Parentheses keep only the integer part returned by math.modf.
+				case HotaScriptExpression::DIVIDE: return "(math.modf(" + left + " / " + right + "))";
+				default: return "math.fmod(" + left + ", " + right + ")";
 			}
 		}
 		case HotaScriptExpression::RESOURCE:
