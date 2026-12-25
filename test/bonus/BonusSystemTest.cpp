@@ -381,3 +381,53 @@ TEST(BonusValueTypeTest, AtLeastAndAtMostBounds)
 }
 
 }
+
+static std::shared_ptr<Bonus> moraleBonus(int value, BonusValueType valueType = BonusValueType::ADDITIVE_VALUE)
+{
+	auto bonus = std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::MORALE, BonusSource::ARTIFACT, value, ArtifactID(0));
+	bonus->valType = valueType;
+	return bonus;
+}
+
+TEST(BonusListDecisiveLimitTest, LimitThatChangesTotalIsDecisive)
+{
+	auto oppression = moraleBonus(0, BonusValueType::INDEPENDENT_MIN);
+	BonusList list;
+	list.push_back(moraleBonus(2));
+	list.push_back(oppression);
+
+	EXPECT_EQ(list.getDecisiveLimit(), oppression);
+}
+
+TEST(BonusListDecisiveLimitTest, LimitWithoutEffectIsNotDecisive)
+{
+	BonusList list;
+	list.push_back(moraleBonus(-2));
+	list.push_back(moraleBonus(0, BonusValueType::INDEPENDENT_MIN));
+	EXPECT_EQ(list.getDecisiveLimit(), nullptr) << "morale is already below the limit";
+
+	BonusList onlyLimit;
+	onlyLimit.push_back(moraleBonus(0, BonusValueType::INDEPENDENT_MIN));
+	EXPECT_EQ(onlyLimit.getDecisiveLimit(), nullptr) << "there is nothing to limit";
+}
+
+TEST(BonusListDecisiveLimitTest, StricterOfTwoUpperLimitsIsDecisive)
+{
+	auto lowerLimit = moraleBonus(1, BonusValueType::INDEPENDENT_MIN);
+	BonusList list;
+	list.push_back(moraleBonus(3));
+	list.push_back(moraleBonus(2, BonusValueType::INDEPENDENT_MIN));
+	list.push_back(lowerLimit);
+
+	EXPECT_EQ(list.getDecisiveLimit(), lowerLimit);
+}
+
+TEST(BonusListDecisiveLimitTest, LowerLimitIsDecisive)
+{
+	auto floor = moraleBonus(0, BonusValueType::INDEPENDENT_MAX);
+	BonusList list;
+	list.push_back(moraleBonus(-3));
+	list.push_back(floor);
+
+	EXPECT_EQ(list.getDecisiveLimit(), floor);
+}

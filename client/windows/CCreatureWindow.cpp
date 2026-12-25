@@ -1064,40 +1064,21 @@ void CStackWindow::initBonusesList()
 		// Try to find the bonus in the group that represents the final effect in the best way.
 		std::sort(group.begin(), group.end(), bonusSortingPredicate);
 
-		BonusList groupIndepMin = group;
-		BonusList groupIndepMax = group;
-		BonusList groupNoMinMax = group;
-		BonusList groupBaseOnly = group;
+		const auto isBase = Selector::valueType(BonusValueType::ADDITIVE_VALUE).Or(Selector::valueType(BonusValueType::BASE_NUMBER));
 
-		groupIndepMin.remove_if([](const Bonus * b) { return b->valType != BonusValueType::INDEPENDENT_MIN; });
-		groupIndepMax.remove_if([](const Bonus * b) { return b->valType != BonusValueType::INDEPENDENT_MAX; });
-		groupNoMinMax.remove_if([](const Bonus * b) { return b->valType == BonusValueType::INDEPENDENT_MAX || b->valType == BonusValueType::INDEPENDENT_MIN; });
-		groupBaseOnly.remove_if([](const Bonus * b) { return b->valType != BonusValueType::ADDITIVE_VALUE && b->valType != BonusValueType::BASE_NUMBER; });
+		auto shownBonus = group.getDecisiveLimit();
 
-		int valIndepMin = groupIndepMin.totalValue();
-		int valIndepMax = groupIndepMax.totalValue();
-		int valNoMinMax = groupNoMinMax.totalValue();
+		// value is not limited and has bonuses other than percent to base / percent to all - show first non-independent bonus
+		if (!shownBonus && group.getFirst(isBase))
+			shownBonus = group.getFirst(Selector::valueLimit().Not());
 
-		BonusList usedGroup;
+		// own described ability, such as immunity to fear, is shown even if it does not change the total value
+		if (!shownBonus)
+			shownBonus = group.getFirst(isOwnDescribedAbility);
 
-		if (!groupIndepMin.empty() && valNoMinMax != valIndepMin)
-			usedGroup = groupIndepMin; // bonus value was limited due to INDEPENDENT_MIN bonus -> show this bonus
-		else if (!groupIndepMax.empty() && valNoMinMax != valIndepMax)
-			usedGroup = groupIndepMax; // bonus value was limited due to INDEPENDENT_MAX bonus -> show this bonus
-		else if (!groupBaseOnly.empty())
-			usedGroup = groupNoMinMax; // bonus value is not limited and has bonuses other than percent to base / percent to all - show first non-independent bonus
-
-		// It is possible that empty group was selected. For example, there is only INDEPENDENT effect with value of 0, which does not actually has any effect on this unit
-		// For example, orb of vulnerability on unit without any resistances
-		if (!usedGroup.empty())
-			visibleBonuses.push_back(usedGroup.front());
-		else
-		{
-			// own described ability, such as immunity to fear, is shown even if there is nothing for it to block yet
-			auto ownAbility = std::ranges::find_if(group, [&isOwnDescribedAbility](const std::shared_ptr<Bonus> & b){ return isOwnDescribedAbility(b.get()); });
-			if (ownAbility != group.end())
-				visibleBonuses.push_back(*ownAbility);
-		}
+		// Nothing is shown for a limit without any effect on this unit, for example, orb of vulnerability on unit without any resistances
+		if (shownBonus)
+			visibleBonuses.push_back(shownBonus);
 	}
 
 	std::sort(visibleBonuses.begin(), visibleBonuses.end(), bonusSortingPredicate);

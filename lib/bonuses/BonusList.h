@@ -53,6 +53,8 @@ public:
 	// BonusList functions
 	void stackBonuses();
 	int totalValue(int baseValue = 0) const;
+	/// Independent min or max bonus that limits the total, such as Spirit of Oppression for morale, or nullptr if none does
+	std::shared_ptr<Bonus> getDecisiveLimit() const;
 	void getBonuses(BonusList &out, const CSelector &selector) const;
 	void getAllBonuses(BonusList &out) const;
 
