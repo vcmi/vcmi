@@ -446,15 +446,13 @@ void MainWindow::manualInstallFile(QString filePath)
 {
 	QString realFilePath = Helper::getRealPath(filePath);
 
-	if(realFilePath.endsWith(".zip", Qt::CaseInsensitive) || realFilePath.endsWith(".exe", Qt::CaseInsensitive))
-		switchToModsTab();
-
 	QString fileName = QFileInfo{realFilePath}.fileName();
 	if(realFilePath.endsWith(".zip", Qt::CaseInsensitive))
 	{
 		if(filePath.startsWith("content://", Qt::CaseInsensitive) || !QFileInfo(filePath).isFile())
 		{
-			// URI sources need a local copy before minizip can open them.
+			// URI sources need a local copy before minizip can open them; the copy progress is shown in the mod list.
+			switchToModsTab();
 			const QString archiveName = ModStateController::modIdFromArchivePath(realFilePath, true) + ".zip";
 			getModView()->downloadFile(archiveName, QUrl::fromLocalFile(filePath), tr("mod archive"));
 		}

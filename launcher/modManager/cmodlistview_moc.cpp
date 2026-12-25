@@ -1221,7 +1221,6 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 		return Helper::getRealPath(file).endsWith(".zip", Qt::CaseInsensitive);
 	}))
 	{
-		Helper::getMainWindow()->switchToModsTab();
 		ui->progressWidget->setVisible(true);
 		ui->progressBar->setFormat(tr("Inspecting archive..."));
 		ui->progressBar->setRange(0, 0);
@@ -1349,6 +1348,10 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 		JsonUtils::jsonToFile(repositoryCachePath, modStateModel->getRepositoryData());
 		logGlobal->info("Installing repository: ended");
 	}
+
+	// Only mods appear in the mod list; imported maps and saves are visible only in the game
+	if(!mods.empty() || !exe.empty())
+		Helper::getMainWindow()->switchToModsTab();
 
 	if(!mods.empty())
 	{
@@ -2130,7 +2133,7 @@ JsonNode CModListView::exportCurrentPreset() const
 	return modStateModel->exportCurrentPreset();
 }
 
-void CModListView::importPreset(const JsonNode & data)
+bool CModListView::importPreset(const JsonNode & data)
 {
 	const auto & [presetName, modList] = modStateModel->importPreset(data);
 
@@ -2138,14 +2141,14 @@ void CModListView::importPreset(const JsonNode & data)
 	{
 		modStateModel->activatePreset(presetName);
 		modStateModel->reloadLocalState({});
+		return false;
 	}
-	else
+
+	activatingPreset = presetName;
+	for (const auto & modID : modList)
 	{
-		activatingPreset = presetName;
-		for (const auto & modID : modList)
-		{
-			if (modStateModel->isModExists(modID))
-				doInstallMod(modID);
-		}
+		if (modStateModel->isModExists(modID))
+			doInstallMod(modID);
 	}
+	return true;
 }

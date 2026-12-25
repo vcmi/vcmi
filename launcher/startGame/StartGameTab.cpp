@@ -492,9 +492,7 @@ void StartGameTab::importPreparedFiles(const QStringList & files)
 
 	if(!chroniclesInstallers.empty())
 	{
-		auto * mainWindow = Helper::getMainWindow();
-		mainWindow->switchToModsTab();
-		mainWindow->getModView()->installFiles(chroniclesInstallers);
+		Helper::getMainWindow()->getModView()->installFiles(chroniclesInstallers);
 	}
 }
 
@@ -506,7 +504,6 @@ void StartGameTab::on_buttonImportFiles_clicked()
 		if(files.isEmpty())
 			return;
 
-		Helper::getMainWindow()->switchToModsTab();
 		importPreparedFiles(stageUnreadableFiles(files));
 	};
 
@@ -821,8 +818,8 @@ void StartGameTab::on_buttonPresetImport_clicked()
 		return;
 	}
 
-	Helper::getMainWindow()->getModView()->importPreset(presetJson);
-	Helper::getMainWindow()->switchToModsTab();
+	if(Helper::getMainWindow()->getModView()->importPreset(presetJson))
+		Helper::getMainWindow()->switchToModsTab();
 	refreshPresets();
 }
 

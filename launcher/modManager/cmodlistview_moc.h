@@ -128,7 +128,8 @@ public:
 	QString getActivePreset() const;
 
 	JsonNode exportCurrentPreset() const;
-	void importPreset(const JsonNode & data);
+	/// returns true if the preset has mods that are not installed
+	bool importPreset(const JsonNode & data);
 
 	/// returns true if mod is currently enabled
 	bool isModEnabled(const QString & modName);
