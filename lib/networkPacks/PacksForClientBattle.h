@@ -361,6 +361,7 @@ struct DLL_LINKAGE BattleSpellCast : public CPackForClient
 	std::set<ui32> resistedCres; // creatures that resisted the spell (e.g. Dwarves)
 	std::set<ui32> reflectedCres; // creatures that reflected the spell (e.g. Magic Mirror spell)
 	si32 casterStack = -1; // -1 if not cated by creature, >=0 caster stack ID
+	std::vector<ui32> supportingCasters; // units that play cast animation along with the caster without casting, e.g. other Enchanters
 	bool castByHero = true; //if true - spell has been cast by hero, otherwise by a creature
 
 	void visitTyped(ICPackVisitor & visitor) override;
@@ -378,6 +379,8 @@ struct DLL_LINKAGE BattleSpellCast : public CPackForClient
 		h & casterStack;
 		h & castByHero;
 		h & activeCast;
+		if(h.version >= Handler::Version::SPELL_CAST_SUPPORTING_CASTERS)
+			h & supportingCasters;
 		assert(battleID != BattleID::NONE);
 	}
 };

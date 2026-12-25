@@ -427,10 +427,18 @@ void BattleInterface::spellCast(const BattleSpellCast * sc)
 				});
 			}
 
-			addToAnimationStage(EAnimationEvents::BEFORE_HIT, [this, casterStack, targetedTile, spell]()
+			std::vector<const CStack *> animatedCasters = { casterStack };
+			for(auto unitID : sc->supportingCasters)
+				if(const CStack * supporter = getBattle()->battleGetStackByID(unitID))
+					animatedCasters.push_back(supporter);
+
+			addToAnimationStage(EAnimationEvents::BEFORE_HIT, [this, animatedCasters, targetedTile, spell]()
 			{
-				stacksController->addNewAnim(new CastAnimation(*this, casterStack, targetedTile, getBattle()->battleGetStackByPos(targetedTile), spell));
-				displaySpellCast(spell, casterStack->getPosition());
+				for(const CStack * caster : animatedCasters)
+				{
+					stacksController->addNewAnim(new CastAnimation(*this, caster, targetedTile, getBattle()->battleGetStackByPos(targetedTile), spell));
+					displaySpellCast(spell, caster->getPosition());
+				}
 			});
 		}
 		else

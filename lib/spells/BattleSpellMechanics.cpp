@@ -400,6 +400,22 @@ void BattleSpellMechanics::cast(ServerCallback * server, const Target & target)
 		sc.activeCast = true;
 	}
 
+	// H3: only one Enchanter casts, but all Enchanters of its side that can act play cast animation
+	if(mode == Mode::ENCHANTER)
+	{
+		const auto * casterUnit = battle()->battleGetUnitByID(sc.casterStack);
+		auto enchanters = battle()->battleGetUnitsIf([casterUnit](const battle::Unit * unit)
+		{
+			return unit != casterUnit
+				&& unit->controllingSide() == casterUnit->controllingSide()
+				&& unit->canMove()
+				&& unit->hasBonusOfType(BonusType::ENCHANTER);
+		});
+
+		for(const auto * unit : enchanters)
+			sc.supportingCasters.push_back(unit->unitId());
+	}
+
 	beforeCast(sc, *server->getRNG(), target);
 
 	BattleLogMessage castDescription;
