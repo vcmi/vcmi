@@ -20,6 +20,12 @@
 #include <QScroller>
 #include <QFileDialog>
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QInputDevice>
+#else
+#include <QTouchDevice>
+#endif
+
 #ifdef VCMI_ANDROID
 #	include "android/androidutils.h"
 #	if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
@@ -64,6 +70,20 @@ static QString safeEncode(QString uri)
 
 namespace Helper
 {
+bool hasTouchscreen()
+{
+#ifdef VCMI_MOBILE
+	return true;
+#elif QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+	for(const auto * device : QInputDevice::devices())
+		if(device->type() == QInputDevice::DeviceType::TouchScreen)
+			return true;
+	return false;
+#else
+	return !QTouchDevice::devices().isEmpty();
+#endif
+}
+
 void loadSettings()
 {
 	settings.init("config/settings.json", "vcmi:settings");

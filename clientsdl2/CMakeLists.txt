@@ -100,6 +100,8 @@ if(WIN32)
 		target_link_libraries(vcmisdl2 SDL2::SDL2main)
 	endif()
 	target_compile_definitions(vcmisdl2 PRIVATE WINDOWS_IGNORE_PACKING_MISMATCH)
+	target_sources(vcmisdl2 PRIVATE ../win/WindowsTouchKeyboard.cpp ../win/WindowsTouchKeyboard.h)
+	target_link_libraries(vcmisdl2 PRIVATE ole32 shell32 user32)
 elseif(IOS)
 	target_link_libraries(vcmisdl2 PRIVATE
 		iOS_utils
