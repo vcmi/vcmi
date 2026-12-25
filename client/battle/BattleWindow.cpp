@@ -131,7 +131,6 @@ BattleWindow::BattleWindow(BattleInterface & Owner)
 	createQueue();
 	createQuickSpellWindow();
 	createStickyHeroInfoWindows();
-	createTimerInfoWindows();
 
 	if ( owner.isInTacticsMode() )
 		tacticPhaseStarted();
@@ -205,11 +204,9 @@ void BattleWindow::createQuickSpellWindow()
 	OBJECT_CONSTRUCTION;
 
 	quickSpellWindow = std::make_shared<QuickSpellPanel>(owner);
-	quickSpellWindow->moveTo(Point(pos.x - 52, pos.y));
 
 	if(!unitActionWindow)
 		unitActionWindow = std::make_shared<UnitActionPanel>(owner);
-	unitActionWindow->moveTo(Point(pos.x + pos.w, pos.y));
 
 	if(settings["battle"]["enableQuickSpellPanel"].Bool())
 		showStickyQuickSpellWindow();
@@ -233,7 +230,6 @@ void BattleWindow::hideStickyQuickSpellWindow()
 	quickSpellWindow->disable();
 	unitActionWindow->disable();
 
-	createTimerInfoWindows();
 	setPositionInfoWindow();
 	ENGINE->windows().totalRedraw();
 }
@@ -251,7 +247,6 @@ void BattleWindow::showStickyQuickSpellWindow()
 	quickSpellWindow->setEnabled(quickSpellWindowVisible);
 	unitActionWindow->setEnabled(unitActionWindowVisible);
 
-	createTimerInfoWindows();
 	setPositionInfoWindow();
 	ENGINE->windows().totalRedraw();
 }
@@ -369,8 +364,6 @@ void BattleWindow::showQueue()
 
 	createQueue();
 	updateQueue();
-	setPositionInfoWindow();
-	ENGINE->windows().totalRedraw();
 }
 
 void BattleWindow::toggleStickyHeroWindowsVisibility()
@@ -447,6 +440,12 @@ Rect BattleWindow::controllerPromptArea(Rect field) const
 
 void BattleWindow::setPositionInfoWindow()
 {
+	createTimerInfoWindows();
+
+	// these panels are outside of the window, so they do not follow changes of its height
+	quickSpellWindow->moveTo(Point(pos.x - 52, pos.y));
+	unitActionWindow->moveTo(Point(pos.x + pos.w, pos.y));
+
 	int xOffsetAttacker = quickSpellWindow->isDisabled() ? 0 : -51;
 	int xOffsetDefender = unitActionWindow->isDisabled() ? 0 : 51;
 
@@ -515,7 +514,6 @@ void BattleWindow::updateStackInfoWindow(const CStack * stack)
 	else
 		attackerStackWindow = nullptr;
 	
-	createTimerInfoWindows();
 	setPositionInfoWindow();
 	redraw();
 }
