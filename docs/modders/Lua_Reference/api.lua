@@ -297,6 +297,11 @@ function Battle:isAccessibleForUnit(unit, hex) end
 ---@return boolean
 function Battle:isAccessibleForNewUnit(hex, creature, side) end
 
+---False if the side has reached the `combat.maxUnitsPerSide` limit. Check before summoning or cloning a unit.
+---@param side BattleSide # Battle side that would receive the new unit.
+---@return boolean
+function Battle:canAddUnit(side) end
+
 ---Returns the number of hex columns on the battlefield, including the two edge columns that units cannot stand on.
 ---@return integer
 function Battle:getFieldWidth() end

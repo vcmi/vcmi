@@ -650,6 +650,8 @@
 			"surrenderCostIncludesWarMachines" : true,
 			// The attacker retreats or is defeated after this many rounds. Zero or negative values disable the limit.
 			"maxRounds" : 0,
+			// Summoning or cloning a unit fails if its side already has this many units, dead ones included. Zero disables the limit. H3 default is 20
+			"maxUnitsPerSide" : 0,
 
 			// Positions of units on start of the combat
 			// If battle does not defines specific configuration, 'default' configuration will be used

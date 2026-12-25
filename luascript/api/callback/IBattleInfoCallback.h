@@ -52,6 +52,7 @@ public:
 	static int getUnitsIf(lua_State * L);
 	static bool isAccessibleForUnit(const IBattleInfoCallback & object, const battle::Unit & unit, BattleHex hex);
 	static bool isAccessibleForNewUnit(const IBattleInfoCallback & object, BattleHex hex, const Creature & creature, BattleSide side);
+	static bool canAddUnit(const IBattleInfoCallback & object, BattleSide side);
 	static int getFieldWidth(const IBattleInfoCallback & object);
 	static bool hasPenaltyOnLine(const IBattleInfoCallback & object, BattleHex from, BattleHex dest, bool checkWall, bool checkMoat);
 	static bool isMeleeAttackPossible(const IBattleInfoCallback & object, const battle::Unit & attacker, const battle::Unit & defender, std::optional<BattleHex> attackerHex);
