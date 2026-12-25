@@ -341,7 +341,7 @@ void BattleInterface::battleFinished(const BattleResult& br, QuestionID question
 	curInt->waitWhileDialog();
 
 	// a spectator watches a battle it has no side in, so the question belongs to whoever fights it
-	const bool ownsQuestion = attackerInt || defenderInt;
+	const bool ownsQuestion = !isSpectator();
 
 	if(settings["session"]["spectate"].Bool() && settings["session"]["spectate-skip-battle-result"].Bool())
 	{
@@ -658,6 +658,11 @@ void BattleInterface::activateStack()
 bool BattleInterface::makingTurn() const
 {
 	return stacksController->getActiveStack() != nullptr;
+}
+
+bool BattleInterface::isSpectator() const
+{
+	return !attackerInt && !defenderInt;
 }
 
 BattleID BattleInterface::getBattleID() const
