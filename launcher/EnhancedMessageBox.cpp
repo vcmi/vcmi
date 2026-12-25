@@ -168,8 +168,6 @@ void EnhancedMessageBox::configureButtons(Buttons buttons, Button defaultButton,
 	else if(buttons == QDialogButtonBox::Ok && customActions.size() == 0)
 		escapeButton = QDialogButtonBox::Ok;
 
-	if(defaultButton == QDialogButtonBox::NoButton && buttons.testFlag(QDialogButtonBox::Yes))
-		defaultButton = QDialogButtonBox::Yes;
 	if(auto * button = ui->buttonBox->button(defaultButton))
 	{
 		button->setDefault(true);

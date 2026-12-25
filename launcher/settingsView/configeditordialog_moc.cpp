@@ -67,7 +67,7 @@ void ConfigEditorDialog::showConfigEditorDialog()
 
 bool ConfigEditorDialog::askUnsavedChanges(QWidget *parent)
 {
-	auto reply = EnhancedMessageBox::question(parent, tr("Unsaved changes"), tr("Do you want to discard changes?"), QDialogButtonBox::Yes | QDialogButtonBox::No);
+	auto reply = EnhancedMessageBox::question(parent, tr("Unsaved changes"), tr("Do you want to discard changes?"), QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
 	return reply != QDialogButtonBox::Yes;
 }
 
