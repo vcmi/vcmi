@@ -24,18 +24,12 @@
 
 #include <QDesktopServices>
 #include <QFileInfo>
-#include <QFontMetrics>
-#ifdef VCMI_MOBILE
-#include <QGestureEvent>
-#endif
 #include <QGuiApplication>
 #include <QHash>
 #include <QLabel>
-#include <QMouseEvent>
 #include <QProxyStyle>
 #include <QResizeEvent>
 #include <QShowEvent>
-#include <QTextDocument>
 
 #include "../../lib/CConfigHandler.h"
 
@@ -210,14 +204,21 @@ static void loadSliderValue(QSlider * slider, int value)
 }
 
 #ifdef VCMI_MOBILE
+/// Makes a touch on the slider track behave like the native slider of the platform
 class MobileSliderStyle final : public QProxyStyle
 {
 public:
 	int styleHint(StyleHint hint, const QStyleOption * option, const QWidget * widget, QStyleHintReturn * returnData) const override
 	{
+#ifdef VCMI_ANDROID
+		// Android sliders jump to the touched position; QScroller holds the press back until it is clear the touch is not a swipe
 		if(hint == SH_Slider_AbsoluteSetButtons)
 			return Qt::LeftButton;
-
+#else
+		// iOS sliders move only by dragging their thumb, touching the track does nothing
+		if(hint == SH_Slider_AbsoluteSetButtons || hint == SH_Slider_PageSetButtons)
+			return Qt::NoButton;
+#endif
 		return QProxyStyle::styleHint(hint, option, widget, returnData);
 	}
 };
@@ -225,10 +226,10 @@ public:
 
 void CSettingsView::loadSettings()
 {
-	ui->groupBoxUpdates->setVisible(UpdateChecker::isEnabled());
+	for(auto * widget : std::initializer_list<QWidget *>{ui->labelSectionUpdates, ui->labelUpdateOnStartup, ui->buttonUpdateOnStartup})
+		widget->setVisible(UpdateChecker::isEnabled());
 
 #ifdef VCMI_MOBILE
-	ui->labelCursorType->setText(tr("Show cursor"));
 	ui->comboBoxDisplayMode->hide();
 	ui->labelDisplayMode->hide();
 
@@ -260,7 +261,8 @@ void CSettingsView::loadSettings()
 	ui->buttonHandleBackRightMouseButton->hide();
 	ui->labelHandleBackRightMouseButton->hide();
 #endif
-	ui->groupBoxInputKeyboard->setVisible(Helper::hasPhysicalKeyboardSettings());
+	for(auto * widget : std::initializer_list<QWidget *>{ui->labelSectionInputKeyboard, ui->labelPhysicalKeyboardSettings, ui->buttonPhysicalKeyboardSettings})
+		widget->setVisible(Helper::hasPhysicalKeyboardSettings());
 #ifndef VCMI_IOS
 	ui->labelIgnoreMuteSwitch->hide();
 	ui->buttonIgnoreMuteSwitch->hide();
@@ -618,7 +620,8 @@ CSettingsView::CSettingsView(QWidget * parent)
 	setupSliders();
 	loadSettings();
 	setupCategoryNavigation();
-	setupLabelToolTipPopups();
+	setupLabelHelp();
+	setupHelpButtons();
 }
 
 CSettingsView::~CSettingsView()
@@ -631,6 +634,8 @@ void CSettingsView::setupComboBoxes()
 	for(auto * comboBox : findChildren<QComboBox *>())
 	{
 		comboBox->setMaxVisibleItems(8);
+		comboBox->setFocusPolicy(Qt::StrongFocus);
+		comboBox->installEventFilter(this);
 		comboBox->view()->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
 		Helper::enableScrollBySwiping(comboBox->view()->viewport());
 	}
@@ -665,12 +670,13 @@ void CSettingsView::updateSliderLabels()
 	ui->labelScalingCursorValue->setText(tr("%1%").arg(qRound(settings["video"]["cursorScalingFactor"].Float() * 100)));
 }
 
-void CSettingsView::setupLabelToolTipPopups()
+void CSettingsView::setupLabelHelp()
 {
-	helpLabelTitles.clear();
-	helpLabelPreviews.clear();
-	helpLabelOwners.clear();
-	helpSubtitleLabels =
+#ifdef VCMI_MOBILE
+	// Set here, as setting it in loadSettings would drop the summary added below
+	ui->labelCursorType->setText(tr("Show cursor"));
+#endif
+	const QHash<QLabel *, QLabel *> descriptionLabels =
 	{
 		{ui->labelReservedArea, ui->labelReservedAreaDescription},
 		{ui->labelMusicVolume, ui->labelMusicVolumeDescription},
@@ -686,234 +692,58 @@ void CSettingsView::setupLabelToolTipPopups()
 		{ui->labelScalingCursor, ui->labelScalingCursorDescription}
 	};
 
-	const QHash<QLabel *, QList<QWidget *>> toolTipSources =
-	{
-		{ui->labelFramerateLimit, {ui->buttonVSync, ui->spinBoxFramerateLimit}},
-		{ui->labelUpscalingFilter, {ui->comboBoxUpscalingFilter, ui->spinBoxUpscalingFilterSharpness}},
-		{ui->labelInterfaceScaling, {ui->buttonScalingAuto, ui->spinBoxInterfaceScaling}},
-		{ui->labelFonts, {ui->buttonFontAuto, ui->buttonFontScalable, ui->buttonFontOriginal}},
-		{ui->labelRepositoryDefault, {ui->buttonRepositoryDefault, ui->lineEditRepositoryDefault}},
-		{ui->labelRepositoryExtra, {ui->buttonRepositoryExtra, ui->lineEditRepositoryExtra}},
-		{ui->labelModsValidation, {ui->buttonValidationOff, ui->buttonValidationBasic, ui->buttonValidationFull}}
-	};
-
 	for(auto * label : findChildren<QLabel *>())
 	{
-		QList<QWidget *> sources = toolTipSources.value(label);
-		if(sources.isEmpty() && label->buddy())
-			sources.push_back(label->buddy());
-
-		QStringList toolTips;
-		for(auto * source : sources)
-		{
-			if(!source->toolTip().isEmpty() && !toolTips.contains(source->toolTip()))
-				toolTips.push_back(source->toolTip());
-		}
-		if(toolTips.isEmpty())
+		// A row with several controls is described by its label, other rows by their control
+		const QWidget * source = label->toolTip().isEmpty() ? label->buddy() : label;
+		if(!source || source->toolTip().isEmpty())
 			continue;
 
-		const QString helpText = toolTips.join(QStringLiteral("\n\n"));
-		QTextDocument previewDocument;
-		if(Qt::mightBeRichText(helpText))
-			previewDocument.setHtml(helpText);
+		QColor summaryColor = label->palette().color(QPalette::WindowText);
+		summaryColor.setAlphaF(0.72);
+		const QString summary = QStringLiteral("<small style=\"color:%1\">%2</small>").arg(summaryColor.name(QColor::HexArgb), source->toolTip().toHtmlEscaped());
+
+		auto * description = descriptionLabels.value(label, nullptr);
+		label->setProperty("helpTitle", label->text());
+		if(description)
+			description->setText(summary);
 		else
-			previewDocument.setPlainText(helpText);
-		helpLabelTitles[label] = label->text();
-		helpLabelPreviews[label] = previewDocument.toPlainText().simplified();
-		helpLabelOwners[label] = label;
-		label->setToolTip(helpText);
-#ifdef VCMI_MOBILE
-		label->grabGesture(Qt::TapAndHoldGesture);
-#endif
-		label->installEventFilter(this);
-		if(auto * subtitle = helpSubtitleLabels.value(label, nullptr))
+			label->setText(label->text().toHtmlEscaped() + QStringLiteral("<br>") + summary);
+		(description ? description : label)->setWordWrap(true);
+	}
+}
+
+void CSettingsView::setupHelpButtons()
+{
+	// Help buttons are named after the label of their row and show the details of that row
+	for(auto * button : findChildren<QPushButton *>())
+	{
+		if(!button->property("help").toBool())
+			continue;
+		auto * label = findChild<QLabel *>(button->objectName().mid(QStringLiteral("help_").size()));
+		if(!label)
+			throw std::runtime_error("Settings help button " + button->objectName().toStdString() + " has no matching label");
+		// Rows of options that don't apply to this platform are hidden, and so are their help buttons
+		button->setVisible(label->isVisibleTo(button->parentWidget()));
+		connect(button, &QPushButton::clicked, this, [this, label]()
 		{
-			helpLabelTitles[subtitle] = helpLabelTitles.value(label);
-			helpLabelPreviews[subtitle] = helpLabelPreviews.value(label);
-			helpLabelOwners[subtitle] = label;
-			subtitle->setToolTip(helpText);
-#ifdef VCMI_MOBILE
-			subtitle->grabGesture(Qt::TapAndHoldGesture);
-#endif
-			subtitle->installEventFilter(this);
-		}
-		updateHelpLabelPreview(label);
+			const QWidget * source = label->toolTip().isEmpty() ? label->buddy() : label;
+			const QString details = source->whatsThis();
+			const QString text = QStringLiteral("<p>%1</p>").arg(source->toolTip().toHtmlEscaped()) + (Qt::mightBeRichText(details) ? details : Qt::convertFromPlainText(details, Qt::WhiteSpaceNormal));
+			EnhancedMessageBox::show(this, label->property("helpTitle").toString(), text, EnhancedMessageBox::IconType::Help);
+		});
 	}
 }
 
-void CSettingsView::updateSettingsColumnWidths()
-{
-	static constexpr int minimumLabelColumnWidth = 240;
-	static constexpr int maximumControlAreaWidth = 360;
-	const QList<QList<QGridLayout *>> layoutsByPage =
-	{
-		{ui->gridLayoutgroupBoxLanguage, ui->gridLayoutgroupBoxStartup, ui->gridLayoutgroupBoxSavedGames},
-		{ui->gridLayoutScreen, ui->gridLayoutgroupBoxRendering, ui->gridLayoutgroupBoxInterface},
-		{ui->gridLayoutgroupBoxSound},
-		{
-			ui->gridLayoutInputMouse,
-			ui->gridLayoutInputTouchscreen,
-			ui->gridLayoutInputKeyboard,
-			ui->gridLayoutInputController
-		},
-		{ui->gridLayoutgroupBoxAdventureMapAI, ui->gridLayoutgroupBoxBattleAI},
-		{
-			ui->gridLayoutgroupBoxConnection,
-			ui->gridLayoutModRepositories,
-			ui->gridLayoutUpdates
-		},
-		{
-			ui->gridLayoutgroupBoxModHandling,
-			ui->gridLayoutgroupBoxToolsAndIntegrations
-		}
-	};
-
-	const int pageIndex = ui->settingsStackedWidget->currentIndex();
-	if(pageIndex < 0 || pageIndex >= layoutsByPage.size())
-		return;
-
-	if(auto * pageLayout = ui->settingsStackedWidget->currentWidget()->layout())
-		pageLayout->activate();
-
-	const auto & layouts = layoutsByPage.at(pageIndex);
-	int widestLayout = 0;
-
-	for(auto * layout : layouts)
-	{
-		layout->activate();
-		const QMargins margins = layout->contentsMargins();
-		const int parentWidth = layout->parentWidget() ? layout->parentWidget()->contentsRect().width() : 0;
-		widestLayout = qMax(widestLayout, parentWidth - margins.left() - margins.right());
-	}
-
-	if(widestLayout <= 0)
-		return;
-
-	const int labelColumnWidth = qMax(minimumLabelColumnWidth, widestLayout - maximumControlAreaWidth);
-	for(auto * layout : layouts)
-	{
-		layout->setColumnMinimumWidth(0, labelColumnWidth);
-		for(int itemIndex = 0; itemIndex < layout->count(); ++itemIndex)
-		{
-			int row = 0;
-			int column = 0;
-			int rowSpan = 0;
-			int columnSpan = 0;
-			layout->getItemPosition(itemIndex, &row, &column, &rowSpan, &columnSpan);
-			if(column == 0 && columnSpan == 1 && layout->itemAt(itemIndex)->widget())
-				layout->itemAt(itemIndex)->widget()->setFixedWidth(labelColumnWidth);
-		}
-	}
-}
-
-void CSettingsView::updateHelpLabelPreview(QLabel * label)
-{
-	label = helpLabelOwners.value(label, label);
-	const QString title = helpLabelTitles.value(label);
-	const QString preview = helpLabelPreviews.value(label);
-	if(title.isEmpty() || preview.isEmpty())
-		return;
-
-	QFont previewFont = label->font();
-	QString fontSize;
-	if(previewFont.pointSizeF() > 0)
-	{
-		previewFont.setPointSizeF(qMax(1.0, previewFont.pointSizeF() * 0.85));
-		fontSize = QStringLiteral("%1pt").arg(previewFont.pointSizeF());
-	}
-	else
-	{
-		previewFont.setPixelSize(qMax(1, qRound(previewFont.pixelSize() * 0.85)));
-		fontSize = QStringLiteral("%1px").arg(previewFont.pixelSize());
-	}
-
-	auto * subtitle = helpSubtitleLabels.value(label, nullptr);
-	const int availableWidth = qMax(0, subtitle ? subtitle->contentsRect().width() : label->contentsRect().width());
-	const QString elidedPreview = QFontMetrics(previewFont).elidedText(preview, Qt::ElideRight, availableWidth);
-	QColor subtitleColor = label->palette().color(QPalette::WindowText);
-	subtitleColor.setAlphaF(0.72);
-	const QString subtitleColorCss = QStringLiteral("rgba(%1,%2,%3,%4)").arg(subtitleColor.red()).arg(subtitleColor.green()).arg(subtitleColor.blue()).arg(subtitleColor.alphaF(), 0, 'f', 2);
-	if(subtitle)
-	{
-		QPalette palette = subtitle->palette();
-		palette.setColor(QPalette::WindowText, subtitleColor);
-		subtitle->setPalette(palette);
-		subtitle->setFont(previewFont);
-		subtitle->setText(elidedPreview);
-		return;
-	}
-
-	label->setText(QStringLiteral("%1<br><span style=\"font-size:%2; color:%3\">%4</span>").arg(title.toHtmlEscaped(), fontSize, subtitleColorCss, elidedPreview.toHtmlEscaped()));
-	label->setTextFormat(Qt::RichText);
-	label->setWordWrap(false);
-	label->setMinimumHeight(QFontMetrics(label->font()).height() + QFontMetrics(previewFont).height());
-}
-
-void CSettingsView::showLabelHelp(QLabel * label)
-{
-	label = helpLabelOwners.value(label, label);
-	EnhancedMessageBox::information(this, helpLabelTitles.value(label, label->text()), label->toolTip());
-}
-
-bool CSettingsView::handleLabelHelpGesture(QLabel * label, QGestureEvent * event)
-{
-#ifdef VCMI_MOBILE
-	auto * gesture = event->gesture(Qt::TapAndHoldGesture);
-	if(gesture && gesture->state() == Qt::GestureFinished)
-	{
-		showLabelHelp(label);
-		event->accept(gesture);
-		return true;
-	}
-#else
-	Q_UNUSED(label);
-	Q_UNUSED(event);
-#endif
-	return false;
-}
-
-bool CSettingsView::handleLabelHelpClick(QLabel * label, const QMouseEvent * event)
-{
-	if(event->button() == Qt::LeftButton
-#ifdef VCMI_MOBILE
-		&& event->source() == Qt::MouseEventNotSynthesized
-#endif
-	)
-	{
-		showLabelHelp(label);
-		return true;
-	}
-	return false;
-}
-
-bool CSettingsView::handleHelpLabelResize(QLabel * label, const QEvent * event)
-{
-	if(event->type() == QEvent::Resize)
-		updateHelpLabelPreview(label);
-	return false;
-}
 
 bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 {
-	auto * currentPage = ui->settingsStackedWidget->currentWidget();
-	auto * currentScrollArea = currentPage ? currentPage->findChild<QScrollArea *>() : nullptr;
-	if(currentScrollArea && watched == currentScrollArea->widget()
-		&& (event->type() == QEvent::Show || event->type() == QEvent::Resize))
+	// Scrolling the page over a combo box must not change its value, and every language step retranslates the launcher
+	if(auto * comboBox = qobject_cast<QComboBox *>(watched); comboBox && event->type() == QEvent::Wheel
+		&& (!comboBox->hasFocus() || comboBox == ui->comboBoxLanguage))
 	{
-		updateSettingsColumnWidths();
-	}
-
-	if(auto * label = qobject_cast<QLabel *>(watched))
-	{
-		if(event->type() == QEvent::Gesture)
-			if(auto * gestureEvent = dynamic_cast<QGestureEvent *>(event); gestureEvent && handleLabelHelpGesture(label, gestureEvent))
-				return true;
-
-		if(event->type() == QEvent::MouseButtonRelease)
-			if(auto * mouseEvent = dynamic_cast<QMouseEvent *>(event); mouseEvent && handleLabelHelpClick(label, mouseEvent))
-				return true;
-
-		handleHelpLabelResize(label, event);
+		event->ignore();
+		return true;
 	}
 
 	return QWidget::eventFilter(watched, event);
@@ -922,16 +752,13 @@ bool CSettingsView::eventFilter(QObject * watched, QEvent * event)
 void CSettingsView::setupCategoryNavigation()
 {
 	Helper::enableScrollBySwiping(ui->scrollAreaSettingsCategories);
+	Helper::fitNavigationButtons(ui->scrollAreaSettingsCategories);
 	ScrollIndicatorController::install(ui->scrollAreaSettingsCategories);
 
 	for(int index = 0; index < ui->settingsStackedWidget->count(); ++index)
 	{
-		auto * scrollArea = ui->settingsStackedWidget->widget(index)->findChild<QScrollArea *>();
-		if(scrollArea)
-		{
+		if(auto * scrollArea = ui->settingsStackedWidget->widget(index)->findChild<QScrollArea *>())
 			Helper::enableScrollBySwiping(scrollArea);
-			scrollArea->widget()->installEventFilter(this);
-		}
 	}
 
 	connect(ui->buttonGroupSettingsCategories, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked), this, [this](QAbstractButton * button)
@@ -1077,113 +904,69 @@ void CSettingsView::on_buttonAutoSave_toggled(bool value)
 	ui->spinBoxAutoSaveLimit->setEnabled(value);
 }
 
-void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
+void CSettingsView::on_comboBoxLanguage_activated(int index)
 {
-	QString selectedLanguage = ui->comboBoxLanguage->itemData(index).toString();
-	QString currentLanguage = QString::fromStdString(settings["general"]["language"].String());
-
-	if(selectedLanguage.isEmpty() || selectedLanguage == currentLanguage)
+	const QString selectedLanguage = ui->comboBoxLanguage->itemData(index).toString();
+	if(selectedLanguage.isEmpty() || selectedLanguage == QString::fromStdString(settings["general"]["language"].String()))
 		return;
 
-	auto restoreCurrentLanguage = [this, &currentLanguage]()
-	{
-		QSignalBlocker guard(ui->comboBoxLanguage);
-		ui->comboBoxLanguage->setCurrentIndex(ui->comboBoxLanguage->findData(currentLanguage));
-	};
+	Settings node = settings.write["general"]["language"];
+	node->String() = selectedLanguage.toStdString();
 
+	// An installed translation is what the player expects to get; anything else is offered by the status line
 	auto * mainWindow = Helper::getMainWindow();
-	assert(mainWindow);
-	if(!mainWindow)
-	{
-		restoreCurrentLanguage();
-		return;
-	}
-
-	QString dataLanguage = Languages::getHeroesDataLanguage();
-	auto * modView = mainWindow->getModView();
-	QString translationMod = modView->getTranslationModName(selectedLanguage);
-	QString languageName = ui->comboBoxLanguage->itemText(index);
-	bool translationRequired = selectedLanguage != dataLanguage;
-	bool installTranslation = false;
-
-	if(translationMod.isEmpty())
-	{
-		if(translationRequired)
-			EnhancedMessageBox::warning(this, tr("Translation unavailable"), tr(
-				"<p>A game translation for <b>%1</b> is not available.</p>"
-				"<p>The launcher language will be changed, but the game may remain untranslated or only partially translated.</p>"
-			).arg(languageName.toHtmlEscaped()));
-	}
-	else if(!modView->isModEnabled(translationMod))
-	{
-		if(modView->isModAvailable(translationMod))
-		{
-			QString prompt;
-			if(translationRequired)
-				prompt = tr(
-					"<p>A translation mod is available for <b>%1</b>.</p>"
-					"<p><b>Installing it is recommended</b> to translate the game as completely as possible.</p>"
-					"<p>You can continue without it, but the game may remain untranslated or only partially translated.</p>"
-					"<p><br>Download and install it now?</p>"
-				).arg(languageName.toHtmlEscaped());
-			else
-				prompt = tr(
-					"<p>An optional translation package is available for <b>%1</b>.</p>"
-					"<p>It includes text corrections, expanded translations and other language improvements not present in the original game data.</p>"
-					"<p>You can continue without it.</p>"
-					"<p><br>Download and install it now?</p>"
-				).arg(languageName.toHtmlEscaped());
-
-			auto answer = EnhancedMessageBox::question(this, tr("Install translation"), prompt, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::Yes);
-
-			if(answer == QDialogButtonBox::Yes)
-				installTranslation = true;
-			else
-				translationMod.clear();
-		}
-		else if(!modView->isModInstalled(translationMod))
-		{
-			if(translationRequired)
-				EnhancedMessageBox::warning(this, tr("Translation unavailable"), tr(
-					"<p>The translation mod for <b>%1</b> is not available.</p>"
-					"<p>The launcher language will be changed, but the game may remain untranslated or only partially translated.</p>"
-				).arg(languageName.toHtmlEscaped()));
-			translationMod.clear();
-		}
-	}
-
-	Settings preferredLanguage = settings.write["general"]["language"];
-	preferredLanguage->String() = selectedLanguage.toStdString();
-
-	bool translationActivated = installTranslation || translationMod.isEmpty();
-	if(!translationActivated)
-	{
-		try
-		{
-			modView->enableModByName(translationMod);
-			translationActivated = modView->isModEnabled(translationMod);
-		}
-		catch(const std::runtime_error & e)
-		{
-			logGlobal->warn("Could not activate translation mod '%s': %s", translationMod.toStdString(), e.what());
-		}
-	}
-
-	if(!translationActivated)
-	{
-		preferredLanguage->String() = currentLanguage.toStdString();
-		restoreCurrentLanguage();
-		EnhancedMessageBox::warning(this, tr("Language change failed"), tr("The translation mod could not be activated. The language was not changed."));
-		return;
-	}
-
-	if(installTranslation)
-	{
-		mainWindow->switchToModsTab();
-		modView->doInstallMod(translationMod);
-	}
+	if(mainWindow->getTranslationStatus() == ETranslationStatus::DISABLED)
+		mainWindow->installOrEnableTranslation();
 
 	mainWindow->updateTranslation();
+	loadTranslation();
+}
+
+void CSettingsView::loadTranslation()
+{
+	auto * mainWindow = Helper::getMainWindow();
+	QString status;
+	QString action;
+	switch(mainWindow->getTranslationStatus())
+	{
+		case ETranslationStatus::NOT_AVAILABLE:
+			status = tr("Not available for this language");
+			break;
+		case ETranslationStatus::NOT_INSTALLED:
+			status = tr("Not installed");
+			action = tr("Install");
+			break;
+		case ETranslationStatus::DISABLED:
+			status = tr("Installed, but disabled");
+			action = tr("Enable");
+			break;
+		case ETranslationStatus::NATIVE_LANGUAGE:
+			status = tr("Game data is in this language");
+			break;
+		case ETranslationStatus::NATIVE_IMPROVABLE:
+			status = tr("Game data is in this language, an improved translation is available");
+			action = tr("Install");
+			break;
+		case ETranslationStatus::ACTIVE:
+			status = tr("Active");
+			break;
+	}
+	ui->labelTranslationStatus->setText(status);
+	ui->pushButtonTranslation->setText(action);
+	ui->pushButtonTranslation->setVisible(!action.isEmpty());
+}
+
+void CSettingsView::on_pushButtonTranslation_clicked()
+{
+	Helper::getMainWindow()->installOrEnableTranslation();
+	loadTranslation();
+}
+
+void CSettingsView::showEvent(QShowEvent * event)
+{
+	// Translations are installed and enabled from other tabs as well
+	loadTranslation();
+	QWidget::showEvent(event);
 }
 
 void CSettingsView::changeEvent(QEvent *event)
@@ -1191,12 +974,11 @@ void CSettingsView::changeEvent(QEvent *event)
 	if(event->type() == QEvent::LanguageChange)
 	{
 		ui->retranslateUi(this);
-#ifdef VCMI_MOBILE
-		ui->labelCursorType->setText(tr("Show cursor"));
-#endif
-		setupLabelToolTipPopups();
+		Helper::fitNavigationButtons(ui->scrollAreaSettingsCategories);
+		setupLabelHelp();
 		Languages::fillLanguages(ui->comboBoxLanguage, false);
 		loadToggleButtonSettings();
+		loadTranslation();
 		updateSliderLabels();
 	}
 	QWidget::changeEvent(event);

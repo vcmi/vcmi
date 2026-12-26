@@ -74,7 +74,7 @@ static bool exportSavesToLocalArchive(AboutProjectView * view, const QString & o
 	if(!savesDir.exists())
 	{
 		logGlobal->warn("Save export failed: saves directory does not exist at %s", savesDir.absolutePath().toStdString());
-		EnhancedMessageBox::warning(view, view->tr("Error"), view->tr("Saves directory does not exist"));
+		EnhancedMessageBox::show(view, view->tr("Error"), view->tr("Saves directory does not exist"), EnhancedMessageBox::IconType::Warning);
 		return false;
 	}
 
@@ -90,7 +90,7 @@ static bool exportSavesToLocalArchive(AboutProjectView * view, const QString & o
 	if(saveFiles.empty())
 	{
 		logGlobal->warn("Save export failed: no save files found in %s", savesDir.absolutePath().toStdString());
-		EnhancedMessageBox::warning(view, view->tr("Error"), view->tr("No save files were found"));
+		EnhancedMessageBox::show(view, view->tr("Error"), view->tr("No save files were found"), EnhancedMessageBox::IconType::Warning);
 		return false;
 	}
 
@@ -142,7 +142,7 @@ static bool exportSavesToLocalArchive(AboutProjectView * view, const QString & o
 		{
 			QFile::remove(outPath);
 			logGlobal->error("Save export failed: none of the save files could be read");
-			EnhancedMessageBox::critical(view, view->tr("Save export failed"), view->tr("VCMI could not read any of the saved games."));
+			EnhancedMessageBox::show(view, view->tr("Save export failed"), view->tr("VCMI could not read any of the saved games."), EnhancedMessageBox::IconType::Error);
 			return false;
 		}
 
@@ -152,7 +152,7 @@ static bool exportSavesToLocalArchive(AboutProjectView * view, const QString & o
 	{
 		QFile::remove(outPath);
 		logGlobal->error("Save export failed while creating archive %s. Reason: %s", outPath.toStdString(), e.what());
-		EnhancedMessageBox::critical(view, view->tr("Error"), view->tr("Failed to create archive: %1").arg(QString::fromUtf8(e.what())));
+		EnhancedMessageBox::show(view, view->tr("Error"), view->tr("Failed to create archive: %1").arg(QString::fromUtf8(e.what())), EnhancedMessageBox::IconType::Error);
 		return false;
 	}
 
@@ -211,9 +211,8 @@ static bool advanceProgress(QProgressDialog & progress, int & value)
 }
 
 #if defined(VCMI_MOBILE)
-constexpr int shareArchiveAction = 2;
-// QDialogButtonBox places ResetRole before its spacer on all supported platform layouts.
-constexpr auto leftAlignedButtonRole = QDialogButtonBox::ResetRole;
+// Qt has no standard Share button; Apply is relabelled to stand in for it
+constexpr auto shareArchiveAction = QDialogButtonBox::Apply;
 
 struct MobileArchiveExport
 {
@@ -238,12 +237,12 @@ static void saveArchiveToDestination(AboutProjectView * view, const MobileArchiv
 			"<p><b>Location</b><br><code>%2</code></p>"
 			"<p>%3</p>"
 		).arg(archive.successDescription, Helper::getRealPath(targetPath).toHtmlEscaped(), archive.successAdvice);
-		EnhancedMessageBox::acknowledge(view, archive.successTitle, message);
+		EnhancedMessageBox::show(view, archive.successTitle, message, EnhancedMessageBox::IconType::Information);
 	}
 	else
 	{
 		logGlobal->error("%s export failed: could not copy archive from %s to %s", archive.logName.toStdString(), sourcePath.toStdString(), targetPath.toStdString());
-		EnhancedMessageBox::critical(view, archive.failureTitle, archive.copyFailure);
+		EnhancedMessageBox::show(view, archive.failureTitle, archive.copyFailure, EnhancedMessageBox::IconType::Error);
 	}
 }
 
@@ -254,11 +253,13 @@ static int chooseMobileArchiveAction(AboutProjectView * view, const MobileArchiv
 		"<p><b>Share</b> opens the system sharing menu. <b>Save</b> stores the archive as <code>%2</code> in a folder you select.</p>"
 		"<p><br>What would you like to do?</p>"
 	).arg(archive.description, archive.fileName);
-	return EnhancedMessageBox::question(view, archive.dialogTitle, message, QDialogButtonBox::Save, QDialogButtonBox::Save, {{QDialogButtonBox::Cancel, view->tr("Cancel"), leftAlignedButtonRole}, {shareArchiveAction, view->tr("Share"), QDialogButtonBox::AcceptRole}});
+	return EnhancedMessageBox::showModal(view, archive.dialogTitle, message, EnhancedMessageBox::IconType::Help, QDialogButtonBox::Save | shareArchiveAction | QDialogButtonBox::Cancel, QDialogButtonBox::Save, {{shareArchiveAction, view->tr("Share")}});
 }
 
-static void handleMobileArchiveDestination(AboutProjectView * view, const MobileArchiveExport & archive, const QString & outPath, int action)
+// Asked only once the archive exists, so a failed export never follows a choice already made
+static void handleMobileArchiveDestination(AboutProjectView * view, const MobileArchiveExport & archive, const QString & outPath)
 {
+	const int action = chooseMobileArchiveAction(view, archive);
 	if(action == shareArchiveAction)
 	{
 		Helper::sendFileToApp(outPath);
@@ -279,7 +280,7 @@ static void handleMobileArchiveDestination(AboutProjectView * view, const Mobile
 			if(destination.isEmpty())
 			{
 				logGlobal->error("%s export failed: could not create the destination file", archive.logName.toStdString());
-				EnhancedMessageBox::critical(view, archive.failureTitle, archive.creationFailure);
+				EnhancedMessageBox::show(view, archive.failureTitle, archive.creationFailure, EnhancedMessageBox::IconType::Error);
 				return;
 			}
 			saveArchiveToDestination(view, archive, outPath, destination);
@@ -289,7 +290,7 @@ static void handleMobileArchiveDestination(AboutProjectView * view, const Mobile
 
 	logGlobal->warn("%s export: folder picker unavailable, using manual file selection fallback", archive.logName.toStdString());
 	// Keep this dialog synchronous: the file picker must not open before the user acknowledges the instructions.
-	EnhancedMessageBox::question(view, view->tr("Select destination file"), view->tr("Please select a destination and save the archive as %1.").arg(archive.fileName), QDialogButtonBox::Ok, QDialogButtonBox::Ok, {}, EnhancedMessageBox::IconType::Information);
+	EnhancedMessageBox::showModal(view, view->tr("Select destination file"), view->tr("Please select a destination and save the archive as %1.").arg(archive.fileName), EnhancedMessageBox::IconType::Information);
 	const QString defaultName = QDir::home().filePath(archive.fileName);
 	QString pickedPath = QFileDialog::getSaveFileName(view, view->tr("Select destination file"), defaultName, view->tr("Zip archives (*.zip);;All files (*.*)"));
 	if(pickedPath.isEmpty())
@@ -328,15 +329,11 @@ void AboutProjectView::on_pushButtonExportSaves_clicked()
 {
 #if defined(VCMI_MOBILE)
 	const MobileArchiveExport archive = saveGameArchiveExport(this);
-	const int action = chooseMobileArchiveAction(this, archive);
-	if(action != shareArchiveAction && action != QDialogButtonBox::Save)
-		return;
-
 	const QString cacheDir = pathToQString(VCMIDirs::get().userCachePath());
 	const QString cacheArchivePath = QDir(cacheDir).filePath(QStringLiteral("vcmi-saves-export.zip"));
 	QFile::remove(cacheArchivePath);
 	if(exportSavesToLocalArchive(this, cacheArchivePath))
-		handleMobileArchiveDestination(this, archive, cacheArchivePath, action);
+		handleMobileArchiveDestination(this, archive, cacheArchivePath);
 #else
 	auto ensureZipSuffix = [](QString path)
 	{
@@ -352,7 +349,7 @@ void AboutProjectView::on_pushButtonExportSaves_clicked()
 
 	outPath = ensureZipSuffix(outPath);
 	if(exportSavesToLocalArchive(this, outPath))
-		EnhancedMessageBox::acknowledge(this, tr("Success"), tr("Saves exported to %1").arg(Helper::getRealPath(outPath)));
+		EnhancedMessageBox::show(this, tr("Success"), tr("Saves exported to %1").arg(Helper::getRealPath(outPath)), EnhancedMessageBox::IconType::Information);
 #endif
 }
 
@@ -360,9 +357,6 @@ void AboutProjectView::on_pushButtonExportLogs_clicked()
 {
 #if defined(VCMI_MOBILE)
 	const MobileArchiveExport archive = logArchiveExport(this);
-	const int action = chooseMobileArchiveAction(this, archive);
-	if(action != shareArchiveAction && action != QDialogButtonBox::Save)
-		return;
 #endif
 
 	QDir tempDir(ui->lineEditTempDir->text());
@@ -454,13 +448,13 @@ void AboutProjectView::on_pushButtonExportLogs_clicked()
 	{
 		QFile::remove(outPath);
 		logGlobal->error("Log export failed while creating archive %s. Reason: %s", outPath.toStdString(), e.what());
-		EnhancedMessageBox::critical(this, tr("Error"), tr("Failed to create archive: %1").arg(QString::fromUtf8(e.what())));
+		EnhancedMessageBox::show(this, tr("Error"), tr("Failed to create archive: %1").arg(QString::fromUtf8(e.what())), EnhancedMessageBox::IconType::Error);
 		return;
 	}
 
 	// On mobile platforms, let user choose between share and saving to selected destination.
 #if defined(VCMI_MOBILE)
-	handleMobileArchiveDestination(this, archive, outPath, action);
+	handleMobileArchiveDestination(this, archive, outPath);
 #else
 	// desktop: notify user and do not auto-send
 	const QString message = tr(
@@ -468,6 +462,6 @@ void AboutProjectView::on_pushButtonExportLogs_clicked()
 		"<p><b>Location</b><br><code>%1</code></p>"
 		"<p>You can attach this archive when reporting a problem to the VCMI developers.</p>"
 	).arg(Helper::getRealPath(outPath).toHtmlEscaped());
-	EnhancedMessageBox::acknowledge(this, tr("Logs saved"), message);
+	EnhancedMessageBox::show(this, tr("Logs saved"), message, EnhancedMessageBox::IconType::Information);
 #endif
 }

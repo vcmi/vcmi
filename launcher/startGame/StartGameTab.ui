@@ -34,7 +34,6 @@ QGroupBox::title {
 QGroupBox * { font-weight: normal; }
 QPushButton, QComboBox, QToolButton { min-height: 28px; max-height: 28px; }
 QLabel#labelGameDataStatus {
- color: #16752b;
  font-weight: bold;
 }
 QToolButton#buttonGameEditor, QToolButton#buttonGameStart {
@@ -60,7 +59,6 @@ QToolButton#buttonGameResume {
 QPushButton#buttonUpdateMods,
 QPushButton#buttonImportFiles,
 QPushButton#buttonInstallTranslation,
-QPushButton#buttonActivateTranslation,
 QPushButton#buttonInstallGame,
 QPushButton#buttonPresetNew,
 QPushButton#buttonPresetRename,
@@ -78,7 +76,6 @@ QPushButton#buttonUpdateModsHelp,
 QPushButton#buttonHelpImportFiles,
 QPushButton#buttonGameDataHelp,
 QPushButton#buttonInstallTranslationHelp,
-QPushButton#buttonActivateTranslationHelp,
 QPushButton#buttonChroniclesHelp,
 QPushButton#buttonMissingSoundtrackHelp,
 QPushButton#buttonMissingVideoHelp,
@@ -100,7 +97,6 @@ QPushButton#buttonUpdateModsHelp:hover,
 QPushButton#buttonHelpImportFiles:hover,
 QPushButton#buttonGameDataHelp:hover,
 QPushButton#buttonInstallTranslationHelp:hover,
-QPushButton#buttonActivateTranslationHelp:hover,
 QPushButton#buttonChroniclesHelp:hover,
 QPushButton#buttonMissingSoundtrackHelp:hover,
 QPushButton#buttonMissingVideoHelp:hover,
@@ -546,36 +542,6 @@ QPushButton#buttonUpdateStatusHelp:hover {
                 </widget>
                </item>
                <item row="4" column="0">
-                <widget class="QPushButton" name="buttonActivateTranslation">
-                 <property name="text">
-                  <string>Activate Translation</string>
-                 </property>
-                 <property name="icon">
-                  <iconset resource="../launcher.qrc">
-                   <normaloff>:/icons/mod-disabled.png</normaloff>:/icons/mod-disabled.png</iconset>
-                 </property>
-                 <property name="iconSize">
-                  <size>
-                   <width>24</width>
-                   <height>24</height>
-                  </size>
-                 </property>
-                </widget>
-               </item>
-               <item row="4" column="1">
-                <widget class="QPushButton" name="buttonActivateTranslationHelp">
-                 <property name="maximumSize">
-                  <size>
-                   <width>40</width>
-                   <height>16777215</height>
-                  </size>
-                 </property>
-                 <property name="text">
-                  <string>?</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="5" column="0">
                 <widget class="QPushButton" name="buttonInstallHdEdition">
                  <property name="text">
                   <string>Install HD Edition</string>
@@ -592,7 +558,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                  </property>
                 </widget>
                </item>
-               <item row="5" column="1">
+               <item row="4" column="1">
                 <widget class="QPushButton" name="buttonInstallHdEditionHelp">
                  <property name="maximumSize">
                   <size>
@@ -628,7 +594,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                  </property>
                 </widget>
                </item>
-               <item row="6" column="0">
+               <item row="5" column="0">
                 <widget class="QLabel" name="labelMissingSoundtrack">
                  <property name="text">
                   <string>No soundtrack detected!</string>
@@ -638,7 +604,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                  </property>
                 </widget>
                </item>
-               <item row="6" column="1">
+               <item row="5" column="1">
                 <widget class="QPushButton" name="buttonMissingSoundtrackHelp">
                  <property name="maximumSize">
                   <size>
@@ -651,7 +617,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                  </property>
                 </widget>
                </item>
-               <item row="7" column="0">
+               <item row="6" column="0">
                 <widget class="QLabel" name="labelMissingVideo">
                  <property name="text">
                   <string>No video files detected!</string>
@@ -661,7 +627,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                  </property>
                 </widget>
                </item>
-               <item row="7" column="1">
+               <item row="6" column="1">
                 <widget class="QPushButton" name="buttonMissingVideoHelp">
                  <property name="maximumSize">
                   <size>
@@ -674,7 +640,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                  </property>
                 </widget>
                </item>
-               <item row="8" column="0">
+               <item row="7" column="0">
                 <widget class="QLabel" name="labelMissingFiles">
                  <property name="text">
                   <string>Unsupported or corrupted game data detected!</string>
@@ -684,7 +650,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                  </property>
                 </widget>
                </item>
-               <item row="8" column="1">
+               <item row="7" column="1">
                 <widget class="QPushButton" name="buttonMissingFilesHelp">
                  <property name="maximumSize">
                   <size>
@@ -697,7 +663,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                  </property>
                 </widget>
                </item>
-               <item row="9" column="0">
+               <item row="8" column="0">
                 <widget class="QLabel" name="labelMissingCampaigns">
                  <property name="text">
                   <string>Armageddon's Blade campaigns are missing!</string>
@@ -707,7 +673,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                  </property>
                 </widget>
                </item>
-               <item row="9" column="1">
+               <item row="8" column="1">
                 <widget class="QPushButton" name="buttonMissingCampaignsHelp">
                  <property name="maximumSize">
                   <size>
@@ -720,7 +686,7 @@ QPushButton#buttonUpdateStatusHelp:hover {
                  </property>
                 </widget>
                </item>
-               <item row="10" column="0" colspan="2">
+               <item row="9" column="0" colspan="2">
                 <widget class="QPushButton" name="buttonInstallGame">
                  <property name="text">
                   <string>Install full game</string>
@@ -820,11 +786,8 @@ QPushButton#buttonUpdateStatusHelp:hover {
                 <property name="text">
                  <string>Manage…</string>
                 </property>
-                <property name="checkable">
-                 <bool>true</bool>
-                </property>
-                <property name="arrowType">
-                 <enum>Qt::DownArrow</enum>
+                <property name="popupMode">
+                 <enum>QToolButton::InstantPopup</enum>
                 </property>
                 <property name="toolButtonStyle">
                  <enum>Qt::ToolButtonTextBesideIcon</enum>
@@ -835,8 +798,11 @@ QPushButton#buttonUpdateStatusHelp:hover {
             </item>
             <item>
              <widget class="QWidget" name="widgetPresetManagement">
-              <property name="visible">
-               <bool>false</bool>
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Ignored" vsizetype="Preferred">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
               </property>
               <layout class="QGridLayout" name="gridLayoutPresetManagement">
                <property name="leftMargin">

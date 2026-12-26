@@ -54,7 +54,7 @@ void MainWindow::load()
 	}
 	catch (const DataLoadingException & e)
 	{
-		EnhancedMessageBox::critical(this, tr("Error starting executable"), QString::fromStdString(e.what()));
+		EnhancedMessageBox::show(this, tr("Error starting executable"), QString::fromStdString(e.what()), EnhancedMessageBox::IconType::Error);
 	}
 
 	Helper::loadSettings();
@@ -78,6 +78,7 @@ MainWindow::MainWindow(QWidget * parent)
 	ui->setupUi(this);
 
 	Helper::enableScrollBySwiping(ui->scrollAreaMainNavigation);
+	Helper::fitNavigationButtons(ui->scrollAreaMainNavigation);
 	ScrollIndicatorController::install(ui->scrollAreaMainNavigation);
 
 	ui->setupView->setMainWindow(this);
@@ -370,6 +371,7 @@ void MainWindow::changeEvent(QEvent * event)
 	if(event->type() == QEvent::LanguageChange)
 	{
 		ui->retranslateUi(this);
+		Helper::fitNavigationButtons(ui->scrollAreaMainNavigation);
 	}
 	QMainWindow::changeEvent(event);
 }
@@ -446,15 +448,13 @@ void MainWindow::manualInstallFile(QString filePath)
 {
 	QString realFilePath = Helper::getRealPath(filePath);
 
-	if(realFilePath.endsWith(".zip", Qt::CaseInsensitive) || realFilePath.endsWith(".exe", Qt::CaseInsensitive))
-		switchToModsTab();
-
 	QString fileName = QFileInfo{realFilePath}.fileName();
 	if(realFilePath.endsWith(".zip", Qt::CaseInsensitive))
 	{
 		if(filePath.startsWith("content://", Qt::CaseInsensitive) || !QFileInfo(filePath).isFile())
 		{
-			// URI sources need a local copy before minizip can open them.
+			// URI sources need a local copy before minizip can open them; the copy progress is shown in the mod list.
+			switchToModsTab();
 			const QString archiveName = ModStateController::modIdFromArchivePath(realFilePath, true) + ".zip";
 			getModView()->downloadFile(archiveName, QUrl::fromLocalFile(filePath), tr("mod archive"));
 		}
@@ -467,7 +467,7 @@ void MainWindow::manualInstallFile(QString filePath)
 		QStringList configFile = configDir.entryList({fileName}, QDir::Filter::Files); // case insensitive check
 		if(!configFile.empty())
 		{
-			auto dialogResult = EnhancedMessageBox::warning(this, tr("Replace config file?"), tr("Do you want to replace %1?").arg(configFile[0]), QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
+			auto dialogResult = EnhancedMessageBox::showModal(this, tr("Replace config file?"), tr("Do you want to replace %1?").arg(configFile[0]), EnhancedMessageBox::IconType::Warning, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
 			if(dialogResult == QDialogButtonBox::Yes)
 			{
 				const auto configFilePath = configDir.filePath(configFile[0]);
@@ -488,19 +488,40 @@ ETranslationStatus MainWindow::getTranslationStatus()
 	QString installedlanguage = Languages::getHeroesDataLanguage();
 	QString modName = getModView()->getTranslationModName(preferredlanguage);
 
-	if (preferredlanguage == installedlanguage && (modName.isEmpty() || !getModView()->isModInstalled(modName)))
-		return ETranslationStatus::NATIVE_LANGUAGE;
-
 	if (modName.isEmpty())
-		return ETranslationStatus::NOT_AVAILABLE;
+		return preferredlanguage == installedlanguage ? ETranslationStatus::NATIVE_LANGUAGE : ETranslationStatus::NOT_AVAILABLE;
 
 	if (!getModView()->isModInstalled(modName))
-		return ETranslationStatus::NOT_INSTALLED;
+		return preferredlanguage == installedlanguage ? ETranslationStatus::NATIVE_IMPROVABLE : ETranslationStatus::NOT_INSTALLED;
 
 	if (!getModView()->isModEnabled(modName))
 		return ETranslationStatus::DISABLED;
 
 	return ETranslationStatus::ACTIVE;
+}
+
+void MainWindow::installOrEnableTranslation()
+{
+	auto * modView = getModView();
+	const QString modName = modView->getTranslationModName(QString::fromStdString(settings["general"]["language"].String()));
+	if(modView->isModInstalled(modName))
+	{
+		try
+		{
+			modView->enableModByName(modName);
+			modView->checkManagerErrors();
+		}
+		catch(const std::runtime_error & e)
+		{
+			logGlobal->warn("Could not activate translation mod '%s': %s", modName.toStdString(), e.what());
+			EnhancedMessageBox::show(this, tr("Translation not activated"), tr("The translation mod could not be activated:\n\n%1").arg(QString::fromUtf8(e.what())), EnhancedMessageBox::IconType::Warning);
+		}
+	}
+	else
+	{
+		switchToModsTab();
+		modView->doInstallMod(modName);
+	}
 }
 
 void MainWindow::updateTranslation()

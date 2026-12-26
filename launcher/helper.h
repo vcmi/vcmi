@@ -12,6 +12,7 @@
 #include <QString>
 
 class QObject;
+class QScrollArea;
 class MainWindow;
 
 namespace Helper
@@ -19,6 +20,8 @@ namespace Helper
 	void loadSettings();
 	void reLoadSettings();
 	void enableScrollBySwiping(QObject * scrollTarget);
+	/// sizes the icon buttons of a navigation panel to fit their translated labels, wrapping labels at spaces when needed
+	void fitNavigationButtons(QScrollArea * panel);
 	QString getRealPath(QString path);
 	bool performNativeCopy(QString src, QString dst);
 	QString createFile(QString target, QString fileName, QString mime);

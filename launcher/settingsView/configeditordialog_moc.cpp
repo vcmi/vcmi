@@ -67,7 +67,7 @@ void ConfigEditorDialog::showConfigEditorDialog()
 
 bool ConfigEditorDialog::askUnsavedChanges(QWidget *parent)
 {
-	auto reply = EnhancedMessageBox::question(parent, tr("Unsaved changes"), tr("Do you want to discard changes?"), QDialogButtonBox::Yes | QDialogButtonBox::No);
+	auto reply = EnhancedMessageBox::showModal(parent, tr("Unsaved changes"), tr("Do you want to discard changes?"), EnhancedMessageBox::IconType::Help, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
 	return reply != QDialogButtonBox::Yes;
 }
 
@@ -121,7 +121,7 @@ void ConfigEditorDialog::onSaveButtonClicked()
 	}
 	catch(const JsonFormatException& e)
 	{
-		EnhancedMessageBox::critical(this, tr("JSON file is not valid!"), e.what());
+		EnhancedMessageBox::show(this, tr("JSON file is not valid!"), e.what(), EnhancedMessageBox::IconType::Error);
 		return;
 	}
 
