@@ -1,0 +1,46 @@
+{
+	"type" : "object",
+	"$schema" : "http://json-schema.org/draft-04/schema",
+	"additionalProperties" : false,
+	"required" : [ "mainWindow", "allModsView" ],
+	"properties" : {
+		"mainWindow" : {
+			"type" : "object",
+			"default" : {},
+			"additionalProperties" : false,
+			"required" : [ "geometry" ],
+			"properties" : {
+				"geometry" : {
+					"type" : "object",
+					"default" : {},
+					"additionalProperties" : false,
+					"required" : [ "width", "height" ],
+					"properties" : {
+						"x" : { "type" : "number" },
+						"y" : { "type" : "number" },
+						"width" : { "type" : "number", "default" : 0 },
+						"height" : { "type" : "number", "default" : 0 }
+					}
+				}
+			}
+		},
+		"allModsView" : {
+			"type" : "object",
+			"default" : {},
+			"additionalProperties" : false,
+			"required" : [ "columnOrder", "sortColumn", "sortDescending" ],
+			"properties" : {
+				"columnOrder" : {
+					"type" : "array",
+					"items" : { "type" : "string", "enum" : [ "name", "enabled", "update", "type", "stars" ] },
+					"minItems" : 5,
+					"maxItems" : 5,
+					"uniqueItems" : true,
+					"default" : [ "name", "enabled", "update", "type", "stars" ]
+				},
+				"sortColumn" : { "type" : "string", "enum" : [ "name", "enabled", "update", "type", "stars" ], "default" : "stars" },
+				"sortDescending" : { "type" : "boolean", "default" : false }
+			}
+		}
+	}
+}

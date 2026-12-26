@@ -15,6 +15,11 @@
 class CConsoleHandler;
 class CBasicLogConfigurator;
 class GameLibrary;
+class SettingsStorage;
+
+/// Map Editor-specific UI state.
+SettingsStorage & getMapEditorStorage();
+
 class ModManager;
 
 struct EditorStartup
