@@ -13,10 +13,6 @@
 #include "../ScopeGuard.h"
 #include "../texts/TextOperations.h"
 
-#include <boost/filesystem/fstream.hpp>
-
-#include <array>
-
 namespace
 {
 /// Performance optimization: every unzOpen scans up to 64 KB at the end of the archive for its central directory.
@@ -56,7 +52,7 @@ bool forEachZipEntry(unzFile archive, const Visitor & visitor)
 
 		name.resize(info.size_filename);
 		if(!name.empty() && name.find('\0') == std::string::npos)
-			visitor(std::move(name), info, position);
+			visitor(std::move(name), position);
 
 		result = unzGoToNextFile(archive);
 	}
@@ -133,7 +129,7 @@ std::unordered_map<ResourcePath, unz64_file_pos> CZipLoader::listFiles(const std
 	}
 
 	auto closeArchive = vstd::makeScopeGuard([file]() { unzClose(file); });
-	const bool success = forEachZipEntry(file, [&ret, &mountPoint](const std::string & name, const unz_file_info64 &, const unz64_file_pos & position)
+	const bool success = forEachZipEntry(file, [&ret, &mountPoint](const std::string & name, const unz64_file_pos & position)
 	{
 		const auto fullName = mountPoint + name;
 		const auto resource = boost::algorithm::ends_with(name, "/") ? ResourcePath(fullName, EResType::DIRECTORY) : ResourcePath(fullName);
@@ -197,6 +193,36 @@ std::time_t CZipLoader::getLastWriteTime(const ResourcePath& resourceName) const
 	return  boost::filesystem::last_write_time(path);
 }
 
+/// extracts currently selected file from zip into stream "where"
+static bool extractCurrent(unzFile file, std::ostream & where)
+{
+	std::array<char, 8 * 1024> buffer{};
+
+	unzOpenCurrentFile(file);
+
+	while(true)
+	{
+		int readSize = unzReadCurrentFile(file, buffer.data(), static_cast<unsigned int>(buffer.size()));
+
+		if (readSize < 0) // error
+			break;
+
+		if (readSize == 0) // end-of-file. Also performs CRC check
+			return unzCloseCurrentFile(file) == UNZ_OK;
+
+		if (readSize > 0) // successful read
+		{
+			where.write(buffer.data(), readSize);
+			if (!where.good())
+				break;
+		}
+	}
+
+	// extraction failed. Close file and exit
+	unzCloseCurrentFile(file);
+	return false;
+}
+
 boost::filesystem::path zipFilenameToFilesystemPath(const std::string & filename, bool isUtf8)
 {
 #ifdef VCMI_WINDOWS
@@ -209,17 +235,12 @@ boost::filesystem::path zipFilenameToFilesystemPath(const std::string & filename
 #endif
 }
 
-const std::vector<ZipArchive::Entry> & ZipArchive::entries()
-{
-	return indexedEntries;
-}
-
 std::vector<std::string> ZipArchive::listFiles()
 {
 	std::vector<std::string> result;
-	result.reserve(indexedEntries.size());
-	for(const auto & entry : entries())
-		result.push_back(entry.name);
+	result.reserve(filePositions.size());
+	for(const auto & entry : filePositions)
+		result.push_back(entry.first);
 	return result;
 }
 
@@ -239,13 +260,9 @@ ZipArchive::ZipArchive(const boost::filesystem::path & from)
 		throw std::runtime_error("Failed to open file '" + TextOperations::filesystemPathToUtf8(from));
 
 	std::unique_ptr<std::remove_pointer_t<unzFile>, decltype(&unzClose)> archiveGuard(archive, &unzClose);
-	const bool success = forEachZipEntry(archive, [this](std::string name, const unz_file_info64 & info, const unz64_file_pos & position)
+	const bool success = forEachZipEntry(archive, [this](std::string name, const unz64_file_pos & position)
 	{
-		constexpr uLong ZIP_UTF8_FILENAME_FLAG = 1 << 11;
-		const bool directory = name.back() == '/';
-		const bool isUtf8Filename = (info.flag & ZIP_UTF8_FILENAME_FLAG) != 0;
-		entryIndices.emplace(name, indexedEntries.size());
-		indexedEntries.push_back({std::move(name), info.uncompressed_size, directory, isUtf8Filename, position});
+		filePositions.emplace(std::move(name), position);
 	});
 	if(!success)
 		logGlobal->error("Failed to read zip directory in '%s'", TextOperations::filesystemPathToUtf8(from));
@@ -255,99 +272,6 @@ ZipArchive::ZipArchive(const boost::filesystem::path & from)
 ZipArchive::~ZipArchive()
 {
 	unzClose(archive);
-}
-
-namespace
-{
-bool isSafeRelativePath(const boost::filesystem::path & path)
-{
-	if(path.empty() || path.is_absolute() || path.has_root_name() || path.has_root_directory())
-		return false;
-
-	for(const auto & part : path)
-		if(part == "..")
-			return false;
-
-	return true;
-}
-}
-
-bool ZipArchive::extractTo(const boost::filesystem::path & where, size_t entryIndex, const std::string & relativeName, const Progress & progress)
-{
-	if(entryIndex >= indexedEntries.size())
-		return false;
-
-	const auto & entry = indexedEntries.at(entryIndex);
-	const auto relativePath = zipFilenameToFilesystemPath(relativeName, entry.isUtf8Filename);
-	if(relativePath.empty())
-		return entry.directory;
-	if(!isSafeRelativePath(relativePath))
-		return false;
-
-	try
-	{
-		const auto destination = where / relativePath;
-		if(entry.directory)
-		{
-			boost::filesystem::create_directories(destination);
-			return true;
-		}
-
-		boost::filesystem::create_directories(destination.parent_path());
-		if(unzGoToFilePos64(archive, &entry.position) != UNZ_OK || unzOpenCurrentFile(archive) != UNZ_OK)
-			return false;
-
-		bool entryOpen = true;
-		bool success = false;
-		boost::filesystem::ofstream output(destination, std::ios::out | std::ios::binary | std::ios::trunc);
-		auto cleanup = vstd::makeScopeGuard([&]()
-		{
-			if(entryOpen)
-				unzCloseCurrentFile(archive);
-			if(output.is_open())
-				output.close();
-			if(!success)
-			{
-				boost::system::error_code error;
-				boost::filesystem::remove(destination, error);
-			}
-		});
-		if(!output.good())
-			return false;
-
-		std::array<char, 64 * 1024> buffer;
-		while(true)
-		{
-			const int count = unzReadCurrentFile(archive, buffer.data(), static_cast<unsigned int>(buffer.size()));
-			if(count < 0)
-				return false;
-			if(count == 0)
-				break;
-
-			output.write(buffer.data(), count);
-			if(!output.good())
-				return false;
-			if(progress)
-				progress(static_cast<uint64_t>(count));
-		}
-
-		const int closeResult = unzCloseCurrentFile(archive);
-		entryOpen = false;
-		output.flush();
-		if(closeResult != UNZ_OK || !output.good())
-			return false;
-		output.close();
-		if(output.fail())
-			return false;
-
-		success = true;
-		return true;
-	}
-	catch(const std::exception & exception)
-	{
-		logGlobal->error("Failed to extract '%s': %s", relativeName.c_str(), exception.what());
-		return false;
-	}
 }
 
 bool ZipArchive::extract(const boost::filesystem::path & where, const std::vector<std::string> & what)
@@ -361,8 +285,49 @@ bool ZipArchive::extract(const boost::filesystem::path & where, const std::vecto
 
 bool ZipArchive::extract(const boost::filesystem::path & where, const std::string & file)
 {
-	const auto found = entryIndices.find(file);
-	if(found == entryIndices.end())
+	const auto found = filePositions.find(file);
+	if(found == filePositions.end() || unzGoToFilePos64(archive, &found->second) != UNZ_OK)
 		return false;
-	return extractTo(where, found->second, file);
+
+	unz_file_info64 info;
+	unzGetCurrentFileInfo64(archive, &info, nullptr, 0, nullptr, 0, nullptr, 0);
+
+	constexpr uLong ZIP_UTF8_FILENAME_FLAG = 1 << 11;
+	const bool isUtf8Filename = (info.flag & ZIP_UTF8_FILENAME_FLAG) != 0;
+
+	const boost::filesystem::path relativeName = zipFilenameToFilesystemPath(file, isUtf8Filename);
+	const boost::filesystem::path fullName = where / relativeName;
+	const boost::filesystem::path fullPath = fullName.parent_path();
+
+	boost::system::error_code error;
+	boost::filesystem::create_directories(fullPath, error);
+	if (error)
+	{
+		logGlobal->error("Failed to create directory '%s'. Reason: %s", TextOperations::filesystemPathToUtf8(fullPath), error.message());
+		return false;
+	}
+
+	// directory. No file to extract
+	// TODO: better way to detect directory? Probably check return value of unzOpenCurrentFile?
+	if (boost::algorithm::ends_with(file, "/"))
+		return true;
+
+	std::fstream destFile(fullName.c_str(), std::ios::out | std::ios::binary);
+	if (!destFile.good())
+	{
+#ifdef VCMI_WINDOWS
+		if (fullName.size() < 260)
+			logGlobal->error("Failed to open file '%s'", TextOperations::filesystemPathToUtf8(fullName));
+		else
+			logGlobal->error("Failed to open file with long path '%s' (%d characters)", TextOperations::filesystemPathToUtf8(fullName), fullName.size());
+#else
+		logGlobal->error("Failed to open file '%s'", fullName.c_str());
+#endif
+
+		return false;
+	}
+
+	if (!extractCurrent(archive, destFile))
+		return false;
+	return true;
 }

@@ -19,26 +19,27 @@
 #include "../../lib/filesystem/CZipLoader.h"
 #include "../../lib/modding/CModHandler.h"
 #include "../../lib/modding/IdentifierStorage.h"
+#include "../../lib/modding/ModScope.h"
 #include "../../lib/json/JsonNode.h"
 #include "../../lib/texts/Languages.h"
 
 #include "../../vcmiqt/jsonutils.h"
 #include "../../vcmiqt/launcherdirs.h"
 
-#include <QCoreApplication>
 #include <QRegularExpression>
-
-#include <algorithm>
-#include <cctype>
-#include <limits>
-#include <memory>
-#include <stdexcept>
-#include <string>
-#include <string_view>
-#include <vector>
 
 namespace
 {
+bool isSafeArchivePath(const std::string & path)
+{
+	// ZIP paths use forward slashes on every platform.
+	if(path.empty() || path.front() == '/' || path.find_first_of("\\:") != std::string::npos)
+		return false;
+
+	return path != ".." && !path.starts_with("../") && !path.ends_with("/..")
+		&& path.find("/../") == std::string::npos;
+}
+
 void findContentArchives(const QDir & currentDir, QVector<QString> & archives)
 {
 	const QFileInfoList entries = currentDir.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot);
@@ -55,42 +56,48 @@ void findContentArchives(const QDir & currentDir, QVector<QString> & archives)
 	}
 }
 
-bool extractContentArchives(const QString & modPath, ModStateController::ArchiveImportProgress & progress)
+bool extractContentArchives(ModStateController * controller, const QString & modName, const QString & modPath)
 {
 	QVector<QString> archives;
 	findContentArchives(QDir(modPath), archives);
 
-	for(const QString & archivePath : archives)
+	for(qint64 archiveIndex = 0; archiveIndex < archives.size(); ++archiveIndex)
 	{
+		controller->contentExtractionProgress(modName, archiveIndex + 1, archives.size());
+		qApp->processEvents();
+
+		const QString archivePath = archives[archiveIndex];
 		const QFileInfo archiveInfo(archivePath);
 		const QString contentDirPath = archiveInfo.dir().filePath("content");
 
-		if(!QDir(contentDirPath).exists() && !archiveInfo.dir().mkpath("content"))
+		QDir contentDir(contentDirPath);
+		if(!contentDir.exists() && !archiveInfo.dir().mkpath("content"))
 		{
 			logGlobal->error("Failed to create content directory for '%s'", archivePath.toStdString().c_str());
 			return false;
 		}
 
+		auto futureExtract = std::async(std::launch::async, [archivePath, contentDirPath]()
 		{
 			ZipArchive archive(qstringToPath(archivePath));
-			const auto & entries = archive.entries();
-
-			for(const auto & entry : entries)
-				progress.totalBytes += entry.uncompressedSize;
-
-			for(size_t index = 0; index < entries.size(); ++index)
+			for(const auto & file : archive.listFiles())
 			{
-				const auto progressCallback = [&progress](uint64_t amount)
+				if(!isSafeArchivePath(file) || !archive.extract(qstringToPath(contentDirPath), file))
 				{
-					progress.completedBytes += amount;
-				};
-				if(!archive.extractTo(qstringToPath(contentDirPath), index, entries[index].name, progressCallback))
-				{
-					logGlobal->error("Failed to extract '%s' from '%s'", entries[index].name.c_str(), archivePath.toStdString().c_str());
+					logGlobal->error("Failed to extract '%s' from '%s'", file, archivePath.toStdString().c_str());
 					return false;
 				}
 			}
+			return true;
+		});
+
+		while(futureExtract.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
+		{
+			qApp->processEvents();
 		}
+
+		if(!futureExtract.get())
+			return false;
 
 		if(!QFile::remove(archivePath))
 		{
@@ -99,136 +106,68 @@ bool extractContentArchives(const QString & modPath, ModStateController::Archive
 		}
 	}
 
+	controller->contentExtractionProgress(modName, archives.size(), archives.size());
+	qApp->processEvents();
 	return true;
 }
 
-bool asciiEqualsNoCase(std::string_view value, std::string_view expected)
+bool extractNestedModArchives(ModStateController * controller, const QString & modName, const QString & modPath)
 {
-	if(value.size() != expected.size())
-		return false;
-
-	for(size_t index = 0; index < value.size(); ++index)
+	try
 	{
-		if(std::tolower(static_cast<unsigned char>(value[index])) != std::tolower(static_cast<unsigned char>(expected[index])))
-			return false;
+		return extractContentArchives(controller, modName, modPath);
 	}
-	return true;
-}
-
-bool asciiEndsWithNoCase(std::string_view value, std::string_view suffix)
-{
-	if(value.size() < suffix.size())
-		return false;
-	return asciiEqualsNoCase(value.substr(value.size() - suffix.size()), suffix);
-}
-
-bool asciiStartsWithNoCase(std::string_view value, std::string_view prefix)
-{
-	if(value.size() < prefix.size())
-		return false;
-	return asciiEqualsNoCase(value.substr(0, prefix.size()), prefix);
-}
-
-std::string normalizeZipName(const std::string & name)
-{
-	std::string result = name;
-	std::replace(result.begin(), result.end(), '\\', '/');
-	return result;
-}
-
-bool isUnderRoot(const std::string & name, const std::string & root)
-{
-	if(root.empty())
-		return true;
-	return name == root || (name.size() > root.size() && name.compare(0, root.size(), root) == 0 && name[root.size()] == '/');
-}
-
-std::string relativeToRoot(const std::string & name, const std::string & root)
-{
-	if(root.empty())
-		return name;
-	if(name == root)
-		return {};
-	return name.substr(root.size() + 1);
-}
-
-std::vector<std::string> detectModRoots(const std::vector<ZipArchive::Entry> & entries, const std::vector<std::string> & names)
-{
-	size_t minDepth = std::numeric_limits<size_t>::max();
-	for(size_t index = 0; index < entries.size(); ++index)
+	catch(const std::runtime_error & e)
 	{
-		const auto & name = names[index];
-		if(entries[index].directory || (!asciiEqualsNoCase(name, "mod.json") && !asciiEndsWithNoCase(name, "/mod.json")))
-			continue;
+		logGlobal->error("Failed to extract nested mod archive. Reason: %s", e.what());
+		return false;
+	}
+}
+}
 
-		const size_t depth = static_cast<size_t>(std::count(name.begin(), name.end(), '/')) + 1;
-		minDepth = std::min(minDepth, depth);
+std::vector<ModStateController::ArchiveMod> ModStateController::detectMods(const std::vector<std::string> & files,
+                                                                        const QString & archiveId)
+{
+	std::set<std::string> roots;
+	for(const auto & file : files)
+	{
+		const auto slash = file.rfind('/');
+		const auto nameStart = slash == std::string::npos ? 0 : slash + 1;
+		if(boost::iequals(std::string_view(file).substr(nameStart), "mod.json"))
+			roots.insert(file.substr(0, nameStart));
 	}
 
-	std::vector<std::string> roots;
-	if(minDepth == std::numeric_limits<size_t>::max())
-		return roots;
-
-	for(size_t index = 0; index < entries.size(); ++index)
+	std::vector<ArchiveMod> mods;
+	std::string parent;
+	for(const auto & root : roots)
 	{
-		const auto & name = names[index];
-		if(entries[index].directory || (!asciiEqualsNoCase(name, "mod.json") && !asciiEndsWithNoCase(name, "/mod.json")))
+		// Sorted prefixes put a mod before all of its submods, even in a mixed-depth collection.
+		if(!mods.empty() && root.starts_with(parent))
 			continue;
+		parent = root;
 
-		const size_t depth = static_cast<size_t>(std::count(name.begin(), name.end(), '/')) + 1;
-		if(depth != minDepth)
-			continue;
-
-		const size_t slash = name.rfind('/');
-		const std::string root = slash == std::string::npos ? std::string{} : name.substr(0, slash);
-		if(std::find(roots.begin(), roots.end(), root) == roots.end())
-			roots.push_back(root);
+		// ZipArchive lists files in name order, so each mod occupies one contiguous range.
+		const auto first = std::lower_bound(files.begin(), files.end(), root);
+		const auto last = std::find_if_not(first, files.end(), [&root](const auto & file)
+		{
+			return file.starts_with(root);
+		});
+		QString directory = QString::fromStdString(root);
+		directory.chop(1); // Remove the trailing slash.
+		mods.push_back({directory.section('/', -1).toLower(), directory, {first, last}});
 	}
 
-	return roots;
-}
-
-bool isModsCollectionRoot(const std::string & root)
-{
-	std::string lower = root;
-	std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char character)
+	// Single-mod downloads use the archive name unless explicitly packaged under Mods/.
+	if(mods.size() == 1)
 	{
-		return static_cast<char>(std::tolower(character));
-	});
-	return lower == "mods" || lower.rfind("mods/", 0) == 0 || lower.find("/mods/") != std::string::npos;
+		auto & mod = mods.front();
+		const QString parentPath = mod.directory.section('/', 0, -2);
+		if(!parentPath.split('/').contains("Mods", Qt::CaseInsensitive))
+			mod.id = archiveId;
+	}
+	return mods;
 }
 
-QString modIdForRoot(const std::string & root, const QString & hint, size_t rootCount)
-{
-	// A single mod keeps the archive filename as its ID, the same convention the launcher used before bundles were supported.
-	// An explicit Mods/ wrapper describes a collection, so the directory name is the ID instead.
-	if(rootCount == 1 && !hint.isEmpty() && !isModsCollectionRoot(root))
-		return hint.toLower();
-	if(root.empty())
-		return hint.toLower();
-
-	const size_t slash = root.rfind('/');
-	return QString::fromStdString(root.substr(slash == std::string::npos ? 0 : slash + 1)).toLower();
-}
-
-bool isValidModId(const QString & id)
-{
-	return !id.isEmpty() && id != "." && id != ".." && !id.contains('/') && !id.contains('\\');
-}
-
-QString importTranslate(const char * text)
-{
-	return QCoreApplication::translate("ModStateController", text);
-}
-
-struct ModPlan
-{
-	std::string root;
-	QString id;
-	std::vector<size_t> entries;
-	quint64 totalBytes = 0;
-};
-}
 
 QString ModStateController::modIdFromArchivePath(const QString & archivePath, bool removeGithubSuffix)
 {
@@ -284,18 +223,6 @@ bool ModStateController::enableMods(QStringList modlist)
 	return true;
 }
 
-void ModStateController::enableAvailableMods(QStringList modlist)
-{
-	QStringList availableMods;
-
-	for(const auto & modname : modlist)
-		if(canEnableMod(modname, false))
-			availableMods.push_back(modname);
-
-	if(!availableMods.empty())
-		modList->doEnableMods(availableMods);
-}
-
 bool ModStateController::disableMod(QString modname)
 {
 	if (!canDisableMod(modname))
@@ -339,7 +266,7 @@ bool ModStateController::isModManageable(QString modname)
 	return getUnmanageableReason(modname).isEmpty();
 }
 
-bool ModStateController::canEnableMod(QString modname, bool reportError)
+bool ModStateController::canEnableMod(QString modname)
 {
 	if (!modList->isModExists(modname))
 		return false;
@@ -347,22 +274,22 @@ bool ModStateController::canEnableMod(QString modname, bool reportError)
 	auto mod = modList->getMod(modname);
 
 	if(modList->isModEnabled(modname))
-		return reportError ? addError(modname, tr("Mod is already enabled")) : false;
+		return addError(modname, tr("Mod is already enabled"));
 
 	if(!mod.isInstalled())
-		return reportError ? addError(modname, tr("Mod must be installed first")) : false;
+		return addError(modname, tr("Mod must be installed first"));
 
 	//check for compatibility
 	if(!mod.isCompatible())
-		return reportError ? addError(modname, tr("Mod is not compatible, please update VCMI and check the latest mod revisions")) : false;
+		return addError(modname, tr("Mod is not compatible, please update VCMI and check the latest mod revisions"));
 
 	if (mod.isTranslation() && Languages::getPreferredLanguage() != mod.getBaseLanguage().toStdString())
-		return reportError ? addError(modname, tr("Can not enable translation mod for a different language!")) : false;
+		return addError(modname, tr("Can not enable translation mod for a different language!"));
 
 	for(const auto & modEntry : mod.getDependencies())
 	{
-		if(!modList->isModInstalled(modEntry)) // required mod is not installed
-			return reportError ? addError(modname, tr("Required mod %1 is missing").arg(modEntry)) : false;
+		if(!modList->isModExists(modEntry)) // required mod is not available
+			return addError(modname, tr("Required mod %1 is missing").arg(modEntry));
 	}
 
 	return true;
@@ -400,190 +327,116 @@ QString ModStateController::findModDirectory(const QString & modname)
 	return {};
 }
 
-ModStateController::ArchiveImportResult ModStateController::installArchive(const QString & archivePath, const QString & modIdHint,
-	bool fullModExtraction, const QStringList & protectedMods, ArchiveImportProgress & progress)
+QStringList ModStateController::installMods(ZipArchive & archive, const std::vector<ArchiveMod> & mods)
 {
-	ArchiveImportResult result;
-	progress.completedBytes = 0;
-	progress.totalBytes = 0;
-	progress.completedMods = 0;
-	progress.totalMods = 0;
-
-	if(!QFile::exists(archivePath))
+	QStringList installed;
+	QSet<QString> seen;
+	int current = 0;
+	for(const auto & mod : mods)
 	{
-		result.errors.push_back(importTranslate("Mod archive is missing"));
-		return result;
-	}
-
-	std::unique_ptr<ZipArchive> archive;
-	try
-	{
-		archive = std::make_unique<ZipArchive>(qstringToPath(archivePath));
-	}
-	catch(const std::exception & exception)
-	{
-		result.errors.push_back(importTranslate("Mod archive is invalid or corrupted: %1").arg(QString::fromUtf8(exception.what())));
-		return result;
-	}
-
-	const auto & archiveEntries = archive->entries();
-	std::vector<std::string> normalizedNames;
-	normalizedNames.reserve(archiveEntries.size());
-	for(const auto & entry : archiveEntries)
-		normalizedNames.push_back(normalizeZipName(entry.name));
-
-	const auto roots = detectModRoots(archiveEntries, normalizedNames);
-	if(roots.empty())
-	{
-		bool hasMaps = false;
-		bool hasSaves = false;
-		for(const auto & name : normalizedNames)
+		++current;
+		if(seen.contains(mod.id))
 		{
-			hasMaps |= asciiEndsWithNoCase(name, ".h3m")
-				|| asciiEndsWithNoCase(name, ".h3c")
-				|| asciiEndsWithNoCase(name, ".vmap")
-				|| asciiEndsWithNoCase(name, ".vcmp");
-			hasSaves |= asciiEndsWithNoCase(name, ".vsgm1");
-		}
-		result.mapArchive = hasMaps;
-		result.saveArchive = !hasMaps && hasSaves;
-		if(!result.mapArchive && !result.saveArchive)
-			result.errors.push_back(importTranslate("Archive does not contain mods, maps or saves"));
-		return result;
-	}
-
-	QString hint = modIdHint.toLower();
-	if(hint.isEmpty())
-		hint = modIdFromArchivePath(archivePath);
-
-	std::vector<ModPlan> plans;
-	QStringList plannedIds;
-	for(const auto & root : roots)
-	{
-		const QString id = modIdForRoot(root, hint, roots.size());
-		if(!isValidModId(id))
-		{
-			result.errors.push_back(importTranslate("Archive contains an invalid mod ID: %1").arg(id));
+			addError(mod.id, tr("Duplicate mod ID in archive"));
 			continue;
 		}
-		if(plannedIds.contains(id, Qt::CaseInsensitive))
-		{
-			result.errors.push_back(importTranslate("Archive contains more than one mod with ID %1").arg(id));
-			continue;
-		}
-		plannedIds.push_back(id);
+		seen.insert(mod.id);
 
-		ModPlan plan;
-		plan.root = root;
-		plan.id = id;
-		plans.push_back(std::move(plan));
-	}
-
-	for(size_t index = 0; index < archiveEntries.size(); ++index)
-	{
-		const auto & name = normalizedNames[index];
-		for(auto & plan : plans)
-		{
-			if(!isUnderRoot(name, plan.root))
-				continue;
-
-			const auto relative = relativeToRoot(name, plan.root);
-			if(!relative.empty()
-				&& !asciiEqualsNoCase(relative, ".github")
-				&& !asciiStartsWithNoCase(relative, ".github/"))
-			{
-				plan.entries.push_back(index);
-				plan.totalBytes += archiveEntries[index].uncompressedSize;
-			}
-			break;
-		}
-	}
-
-	for(const auto & plan : plans)
-		progress.totalBytes += plan.totalBytes;
-	progress.totalMods = static_cast<int>(plans.size());
-
-	for(const auto & plan : plans)
-	{
-		if(protectedMods.contains(plan.id, Qt::CaseInsensitive) && !findModDirectory(plan.id).isEmpty())
-		{
-			result.errors.push_back(importTranslate("Mod %1 can not be managed by launcher").arg(plan.id));
-			++progress.completedMods;
-			continue;
-		}
-
-		logGlobal->info("Installing mod '%s' from '%s'", plan.id.toStdString(), archivePath.toStdString());
-		progress.setCurrentMod(plan.id);
-
-		const QString stagingPath = getStagingPath(plan.id);
-		const QString backupPath = getBackupPath(plan.id);
-		bool stagingExists = false;
-
+		logGlobal->info("Installing mod '%s'", mod.id.toStdString());
+		emit modInstallationStarted(mod.id, current, static_cast<int>(mods.size()));
 		try
 		{
-			// leftovers of an installation that was interrupted, e.g. by a crash
-			for(const auto & path : {stagingPath, backupPath})
-				if(QDir(path).exists() && !removeModDir(path))
-					throw std::runtime_error(importTranslate("Failed to remove directory %1").arg(path).toStdString());
-
-			if(!QDir().mkpath(stagingPath))
-				throw std::runtime_error(importTranslate("Failed to create directory %1").arg(stagingPath).toStdString());
-			stagingExists = true;
-
-			auto removeStaging = vstd::makeScopeGuard([&stagingExists, &stagingPath]()
-			{
-				if(stagingExists && !removeModDir(stagingPath))
-					logGlobal->error("Failed to remove directory '%s'", stagingPath.toStdString());
-			});
-
-			for(const size_t index : plan.entries)
-			{
-				const auto progressCallback = [&progress](uint64_t amount)
-				{
-					progress.completedBytes += amount;
-				};
-				const std::string relative = relativeToRoot(normalizedNames[index], plan.root);
-				if(!archive->extractTo(qstringToPath(stagingPath), index, relative, progressCallback))
-					throw std::runtime_error(importTranslate("Failed to extract archive entry: %1").arg(QString::fromStdString(relative)).toStdString());
-			}
-
-			if(fullModExtraction && !extractContentArchives(stagingPath, progress))
-				throw std::runtime_error(importTranslate("Failed to extract mod data").toStdString());
-
-			QDir githubDir(stagingPath + "/.github");
-			if(githubDir.exists())
-				githubDir.removeRecursively();
-
-			// Existing mod is renamed instead of deleted, so a locked directory fails without leaving a partially removed mod
-			const QString lockedDirectoryError = importTranslate("Failed to replace directory %1. Close all applications that may be using it, such as file explorer, and try again.");
-			const QString existingDirectory = findModDirectory(plan.id);
-			const QString targetDirectory = CLauncherDirs::modsPath() + '/' + plan.id;
-
-			if(!existingDirectory.isEmpty() && !QDir().rename(existingDirectory, backupPath))
-				throw std::runtime_error(lockedDirectoryError.arg(existingDirectory).toStdString());
-
-			if(!QDir().rename(stagingPath, targetDirectory))
-			{
-				if(!existingDirectory.isEmpty() && !QDir().rename(backupPath, existingDirectory))
-					logGlobal->error("Failed to restore previous version of mod '%s' from '%s'", plan.id.toStdString(), backupPath.toStdString());
-				throw std::runtime_error(lockedDirectoryError.arg(targetDirectory).toStdString());
-			}
-			stagingExists = false;
-
-			if(!existingDirectory.isEmpty() && !removeModDir(backupPath))
-				logGlobal->error("Failed to remove previous version of mod '%s' from '%s'", plan.id.toStdString(), backupPath.toStdString());
-
-			result.installedMods.push_back(plan.id);
+			if(installMod(archive, mod))
+				installed.push_back(mod.id);
 		}
-		catch(const std::exception & exception)
+		catch(const std::exception & e)
 		{
-			result.errors.push_back(QStringLiteral("%1: %2").arg(plan.id, QString::fromUtf8(exception.what())));
+			addError(mod.id, QString::fromUtf8(e.what()));
 		}
+	}
+	return installed;
+}
 
-		++progress.completedMods;
+bool ModStateController::installMod(ZipArchive & archive, const ArchiveMod & mod)
+{
+	const QString & modname = mod.id;
+	if(modname.isEmpty() || modname.contains('.') || modname.contains('/') || modname.contains('\\')
+		|| modname.contains(':') || ModScope::isScopeReserved(modname.toStdString()))
+		return addError(modname, tr("Invalid mod ID in archive"));
+
+	if(modList->isModInstalled(modname) && !isModManageable(modname))
+		return addError(modname, getUnmanageableReason(modname));
+
+	const QString stagingPath = getStagingPath(modname);
+	const QString backupPath = getBackupPath(modname);
+
+	// leftovers of an installation that was interrupted, e.g. by a crash
+	for(const auto & path : {stagingPath, backupPath})
+		if(QDir(path).exists() && !removeModDir(path))
+			return addError(modname, tr("Failed to remove directory %1").arg(path));
+
+	if(!QDir().mkpath(stagingPath))
+		return addError(modname, tr("Failed to create directory %1").arg(stagingPath));
+
+	auto removeStaging = vstd::makeScopeGuard([this, &stagingPath]()
+	{
+		if(QDir(stagingPath).exists() && !removeModDir(stagingPath))
+			logGlobal->error("Failed to remove directory '%s'", stagingPath.toStdString());
+	});
+
+	std::atomic<int> filesCounter = 0;
+	const auto & filesToExtract = mod.files;
+
+	auto futureExtract = std::async(std::launch::async, [&archive, &stagingPath, &filesCounter, &filesToExtract]()
+	{
+		const auto destDirFsPath = qstringToPath(stagingPath);
+		for(const auto & file : filesToExtract)
+		{
+			if(!isSafeArchivePath(file) || !archive.extract(destDirFsPath, file))
+				return false;
+			++filesCounter;
+		}
+		return true;
+	});
+
+	while(futureExtract.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
+	{
+		extractionProgress(filesCounter, filesToExtract.size());
+		qApp->processEvents();
 	}
 
-	return result;
+	const QDir extractedDir(stagingPath + '/' + mod.directory);
+
+	if(!futureExtract.get())
+		return addError(modname, tr("Failed to extract mod data"));
+	extractionProgress(filesToExtract.size(), filesToExtract.size());
+
+	if(settings["launcher"]["fullModExtraction"].Bool() && !extractNestedModArchives(this, modname, extractedDir.path()))
+		return addError(modname, tr("Failed to extract mod data"));
+
+	QDir githubDir(extractedDir.filePath(".github"));
+	if (githubDir.exists())
+		githubDir.removeRecursively();
+
+	// Existing mod is renamed instead of deleted, so a locked directory fails without leaving a partially removed mod
+	const QString lockedDirectoryError = tr("Failed to replace directory %1. Close all applications that may be using it, such as file explorer, and try again.");
+	const QString existingDirectory = findModDirectory(modname);
+	const QString targetDirectory = CLauncherDirs::modsPath() + '/' + modname;
+
+	if(!existingDirectory.isEmpty() && !QDir().rename(existingDirectory, backupPath))
+		return addError(modname, lockedDirectoryError.arg(existingDirectory));
+
+	if(!QDir().rename(extractedDir.path(), targetDirectory))
+	{
+		if(!existingDirectory.isEmpty() && !QDir().rename(backupPath, existingDirectory))
+			logGlobal->error("Failed to restore previous version of mod '%s' from '%s'", modname.toStdString(), backupPath.toStdString());
+		return addError(modname, lockedDirectoryError.arg(targetDirectory));
+	}
+
+	if(!existingDirectory.isEmpty() && !removeModDir(backupPath))
+		logGlobal->error("Failed to remove previous version of mod '%s' from '%s'", modname.toStdString(), backupPath.toStdString());
+
+	return true;
 }
 
 bool ModStateController::doUninstallMod(QString modname)

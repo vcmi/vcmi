@@ -64,7 +64,7 @@ class CModListView : public QWidget
 	bool askOverwriteDialog(const QString & windowTitle, const QString & message, int conflictCount, bool & applyToAll, bool & overwriteAll);
 
 	void installDownloadedFiles(QStringList files);
-	void installMods(QStringList archives, bool removeGithubSuffix);
+	void finishModInstallation(const QStringList & modNames);
 	void installMaps(QStringList maps);
 	void installSaves(QStringList saves);
 
@@ -168,6 +168,7 @@ private slots:
 	void downloadProgress(QString currentFile, qint64 current, qint64 max);
 	void onDownloadFileFinished(QString fileName);
 	void extractionProgress(qint64 current, qint64 max);
+	void contentExtractionProgress(QString modName, qint64 current, qint64 max);
 	void downloadFinished(QStringList savedFiles, QStringList failedFiles, QStringList errors);
 	void modelReset();
 	void hideProgressBar();
