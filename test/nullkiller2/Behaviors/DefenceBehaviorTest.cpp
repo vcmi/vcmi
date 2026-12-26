@@ -427,3 +427,55 @@ TEST_F(Nullkiller2_Behaviors_DefenceBehaviorMap, visitingHeroIsNotSentToTownTile
 	for(const auto & task : tasks)
 		EXPECT_EQ(task->toString().find(chainOfVisitingHero), std::string::npos) << task->toString();
 }
+
+TEST_F(Nullkiller2_Behaviors_DefenceBehaviorMap, heroBehindBorderGuardIsSentToTownOnlyWithQuestForKey)
+{
+	const int3 wall(20, 0, 0);
+	const int3 borderGuard(20, 15, 0);
+
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder
+		.size(36, false)
+		.playerActive(PLAYER)
+		.playerActive(ENEMY)
+		.town({16, 15, 0}, FactionID::CASTLE, PLAYER)
+		.hero({10, 25, 0}, HeroTypeID(0), PLAYER)
+		.heroGarrison({{CreatureID::ARCHER, 100}})
+		.hero({23, 15, 0}, HeroTypeID(1), PLAYER)
+		.heroExperience(100000)
+		.heroGarrison({{CreatureID::ARCHER, 1}})
+		.hero({14, 21, 0}, HeroTypeID(2), ENEMY)
+		.heroGarrison({{CreatureID::ARCHER, 100}})
+		.keymaster({30, 25, 0}, 0)
+		.borderGuard(borderGuard, 0);
+	for(int y = 0; y < 36; ++y)
+		if(y != borderGuard.y)
+			builder.terrain({wall.x, y, 0}, TerrainId::ROCK);
+	startWithMap(std::move(builder));
+	revealMap(PLAYER);
+
+	auto * town = findFirst<CGTownInstance>();
+	auto * defender = findHeroAt({10, 25, 0});
+	const auto * mainHero = findHeroAt({23, 15, 0});
+	ASSERT_NE(town, nullptr);
+	ASSERT_NE(defender, nullptr);
+	ASSERT_NE(mainHero, nullptr);
+	putHeroInTown(*defender, *town);
+	ASSERT_EQ(town->getUpperArmy()->stacksCount(), 0);
+
+	auto gateway = makeGateway(PLAYER);
+	auto & ai = *gateway->nullkiller;
+	NK2AI::NullkillerTestAccess::prepareState(ai);
+
+	bool isMainHeroSent = false;
+	for(const auto & task : NK2AI::Goals::DefenceBehavior().decompose(&ai))
+	{
+		const std::string description = task->toString();
+		if(description.find("by " + mainHero->getNameTextID()) == std::string::npos)
+			continue;
+
+		isMainHeroSent = true;
+		EXPECT_NE(description.find("Complete quest"), std::string::npos) << description;
+	}
+	EXPECT_TRUE(isMainHeroSent);
+}
