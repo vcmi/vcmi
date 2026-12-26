@@ -26,7 +26,7 @@
     <message>
         <location filename="../inspector/abilitieswidget.ui" line="97"/>
         <source>&lt;font color=&apos;red&apos;&gt;Displayed skills assume default witch hut implementation. Mods can overwrite it.&lt;/font&gt;</source>
-        <translation>&lt;font color=&apos;red&apos;&gt;顯示的技能基於女巫小屋的預設機制推算，模組可能會覆蓋此設定。&lt;/font&gt;</translation>
+        <translation>&lt;font color=&apos;red&apos;&gt;顯示的技能基於女巫的小屋的預設機制推算，模組可能會覆蓋此設定。&lt;/font&gt;</translation>
     </message>
 </context>
 <context>
@@ -457,22 +457,22 @@
     <message>
         <location filename="../mainwindow.ui" line="349"/>
         <source>Search</source>
-        <translation type="unfinished"></translation>
+        <translation>搜尋</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="359"/>
         <source>Smaller icons</source>
-        <translation type="unfinished"></translation>
+        <translation>縮小圖示</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="366"/>
         <source>Larger icons</source>
-        <translation type="unfinished"></translation>
+        <translation>放大圖示</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="373"/>
         <source>Show as list</source>
-        <translation type="unfinished"></translation>
+        <translation>以清單顯示</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="411"/>
@@ -1066,7 +1066,7 @@ For the best experience, we recommend using the map editor on a tablet (or with 
     <message>
         <location filename="../mainwindow.cpp" line="986"/>
         <source>Mines</source>
-        <translation>礦井</translation>
+        <translation>礦坑</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="987"/>
@@ -1111,12 +1111,12 @@ For the best experience, we recommend using the map editor on a tablet (or with 
     <message>
         <location filename="../mainwindow.cpp" line="1198"/>
         <source>All mods</source>
-        <translation type="unfinished"></translation>
+        <translation>所有模組</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1199"/>
         <source>Heroes III (core)</source>
-        <translation type="unfinished"></translation>
+        <translation>英雄無敵3（核心）</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1213"/>
@@ -1271,27 +1271,27 @@ Warning: levels cannot be removed once added.</source>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
         <source>Terrain Selector</source>
-        <translation type="unfinished">地形選擇器</translation>
+        <translation>地形選擇器</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
         <source>Spell Selector</source>
-        <translation type="unfinished">法術選擇器</translation>
+        <translation>法術選擇器</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
         <source>Artifact Selector</source>
-        <translation type="unfinished">神器選擇器</translation>
+        <translation>神器選擇器</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
         <source>Skill Selector</source>
-        <translation type="unfinished">技能選擇器</translation>
+        <translation>技能選擇器</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
         <source>Hero Type Selector</source>
-        <translation type="unfinished">英雄類型選擇器</translation>
+        <translation>英雄類型選擇器</translation>
     </message>
 </context>
 <context>
@@ -1476,12 +1476,12 @@ Warning: levels cannot be removed once added.</source>
     <message>
         <location filename="../inspector/herospellwidget.ui" line="29"/>
         <source>Spells</source>
-        <translation>魔法</translation>
+        <translation>法術</translation>
     </message>
     <message>
         <location filename="../inspector/herospellwidget.ui" line="47"/>
         <source>Customize spells</source>
-        <translation>自訂魔法</translation>
+        <translation>自訂法術</translation>
     </message>
     <message>
         <location filename="../inspector/herospellwidget.ui" line="79"/>
@@ -1590,12 +1590,12 @@ Warning: levels cannot be removed once added.</source>
     <message>
         <location filename="../mapcontroller.cpp" line="668"/>
         <source>Hero cannot be placed at the entrance of this town, because it is the main town of its owner and a hero is generated there on game start. Disable &quot;Generate hero at main&quot; in player settings first.</source>
-        <translation type="unfinished"></translation>
+        <translation>這座城鎮是玩家的主城，遊戲開始時會在入口生成英雄，因此無法在此放置英雄。請先到玩家設定中取消勾選「在主城生成英雄」。</translation>
     </message>
     <message>
         <location filename="../mapcontroller.cpp" line="685"/>
         <source>Missing Required Mod</source>
-        <translation>缺少必需的模組</translation>
+        <translation>地圖未將此模組列為必要模組</translation>
     </message>
     <message>
         <location filename="../mapcontroller.cpp" line="685"/>
@@ -1694,7 +1694,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../mapsettings/mapsettings.ui" line="214"/>
         <source>Spells</source>
-        <translation>魔法</translation>
+        <translation>法術</translation>
     </message>
     <message>
         <location filename="../mapsettings/mapsettings.ui" line="249"/>
@@ -1726,12 +1726,12 @@ Do you want to do that now ?</source>
         <location filename="../templateeditor/mineselector.ui" line="14"/>
         <location filename="../templateeditor/mineselector.ui" line="20"/>
         <source>Select Mines</source>
-        <translation>選擇礦井</translation>
+        <translation>選擇礦坑</translation>
     </message>
     <message>
         <location filename="../templateeditor/mineselector.cpp" line="31"/>
         <source>Mine Selector</source>
-        <translation>礦井選擇器</translation>
+        <translation>礦坑選擇器</translation>
     </message>
     <message>
         <location filename="../templateeditor/mineselector.cpp" line="37"/>
@@ -1741,7 +1741,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../templateeditor/mineselector.cpp" line="37"/>
         <source>Mines</source>
-        <translation>礦井</translation>
+        <translation>礦坑</translation>
     </message>
 </context>
 <context>
@@ -1856,7 +1856,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="144"/>
         <source>Creature bank</source>
-        <translation>生物寶屋</translation>
+        <translation>生物群</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="145"/>
@@ -1881,7 +1881,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="149"/>
         <source>Spell scroll</source>
-        <translation>魔法卷軸</translation>
+        <translation>法術卷軸</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="150"/>
@@ -1901,7 +1901,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="153"/>
         <source>Seer hut</source>
-        <translation>先知小屋</translation>
+        <translation>預言家的小屋</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="121"/>
@@ -1926,7 +1926,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="197"/>
         <source>Banned</source>
-        <translation type="unfinished"></translation>
+        <translation>禁用</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="241"/>
@@ -2014,7 +2014,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../playerparams.cpp" line="173"/>
         <source>Hero %1 is already placed at the entrance of this town</source>
-        <translation type="unfinished"></translation>
+        <translation>這座城鎮的入口已放置英雄 %1</translation>
     </message>
 </context>
 <context>
@@ -2100,44 +2100,44 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="24"/>
         <source>Beginner</source>
-        <translation>初級</translation>
+        <translation>基本</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="25"/>
         <source>Advanced</source>
-        <translation>中級</translation>
+        <translation>進階</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="26"/>
         <source>Expert</source>
-        <translation>高級</translation>
+        <translation>專業</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="173"/>
         <source>Default secondary skills:</source>
-        <translation>預設輔助技能：</translation>
+        <translation>預設次要技能：</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="178"/>
         <source>Random hero secondary skills</source>
-        <translation>隨機英雄輔助技能</translation>
+        <translation>隨機英雄次要技能</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="184"/>
         <source>Secondary skills:</source>
-        <translation>輔助技能：</translation>
+        <translation>次要技能：</translation>
     </message>
     <message>
         <location filename="../inspector/herospellwidget.cpp" line="219"/>
         <location filename="../inspector/townspellswidget.cpp" line="180"/>
         <source>Custom Spells:</source>
-        <translation>自訂魔法：</translation>
+        <translation>自訂法術：</translation>
     </message>
     <message>
         <location filename="../inspector/herospellwidget.cpp" line="228"/>
         <location filename="../inspector/townspellswidget.cpp" line="200"/>
         <source>Default Spells</source>
-        <translation>預設魔法</translation>
+        <translation>預設法術</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="254"/>
@@ -2257,7 +2257,7 @@ Do you want to do that now ?</source>
         <location filename="../inspector/inspector.cpp" line="342"/>
         <location filename="../inspector/inspector.cpp" line="379"/>
         <source>Spells</source>
-        <translation>魔法</translation>
+        <translation>法術</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="343"/>
@@ -2311,7 +2311,7 @@ Do you want to do that now ?</source>
         <location filename="../inspector/inspector.cpp" line="384"/>
         <location filename="../inspector/inspector.cpp" line="693"/>
         <source>Exclude player&apos;s faction</source>
-        <translation type="unfinished"></translation>
+        <translation>排除玩家的陣營</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="392"/>
@@ -2330,7 +2330,7 @@ Do you want to do that now ?</source>
         <location filename="../inspector/inspector.cpp" line="412"/>
         <location filename="../inspector/inspector.cpp" line="722"/>
         <source>Spell</source>
-        <translation>魔法</translation>
+        <translation>法術</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="423"/>
@@ -2567,7 +2567,7 @@ Do you want to do that now ?</source>
         <location filename="../inspector/questwidget.cpp" line="531"/>
         <location filename="../inspector/segments/questwidget.cpp" line="508"/>
         <source>Mana Points: %1</source>
-        <translation>魔法值：%1</translation>
+        <translation>法力點數：%1</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="533"/>
@@ -2575,7 +2575,7 @@ Do you want to do that now ?</source>
         <location filename="../inspector/segments/questwidget.cpp" line="510"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="435"/>
         <source>Mana Percentage: %1</source>
-        <translation>魔法值百分比：%1</translation>
+        <translation>法力點數百分比：%1</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="535"/>
@@ -2583,7 +2583,7 @@ Do you want to do that now ?</source>
         <location filename="../inspector/segments/questwidget.cpp" line="512"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="441"/>
         <source>Primary Skills: %1/%2/%3/%4</source>
-        <translation>主屬性：%1/%2/%3/%4</translation>
+        <translation>主要技能：%1/%2/%3/%4</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="546"/>
@@ -2607,7 +2607,7 @@ Do you want to do that now ?</source>
         <location filename="../inspector/segments/questwidget.cpp" line="542"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="467"/>
         <source>Spells: %1</source>
-        <translation>魔法：%1</translation>
+        <translation>法術：%1</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="575"/>
@@ -2615,7 +2615,7 @@ Do you want to do that now ?</source>
         <location filename="../inspector/segments/questwidget.cpp" line="552"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="476"/>
         <source>Secondary Skills: %1</source>
-        <translation>輔助技能：%1</translation>
+        <translation>次要技能：%1</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="585"/>
@@ -2657,7 +2657,7 @@ Do you want to do that now ?</source>
         <location filename="../inspector/rewardswidget.cpp" line="584"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="433"/>
         <source>Mana Diff: %1</source>
-        <translation>魔法值變動：%1</translation>
+        <translation>法力點數變動：%1</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="586"/>
@@ -2721,7 +2721,7 @@ Do you want to do that now ?</source>
     <message>
         <location filename="../mapcontroller.cpp" line="708"/>
         <source> (submod of %1)</source>
-        <translation> （子模組%1）</translation>
+        <translation> （%1的子模組）</translation>
     </message>
     <message>
         <location filename="../mapcontroller.cpp" line="710"/>
@@ -2761,12 +2761,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../helper.cpp" line="117"/>
         <source>Confirmation</source>
-        <translation type="unfinished">確認</translation>
+        <translation>確認</translation>
     </message>
     <message>
         <location filename="../helper.cpp" line="117"/>
         <source>Unsaved changes will be lost, are you sure?</source>
-        <translation type="unfinished">未儲存的變更將會遺失，您確定要這麼做嗎？</translation>
+        <translation>未儲存的變更將會遺失，確定要繼續嗎？</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.cpp" line="216"/>
@@ -2803,17 +2803,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../inspector/questwidget.cpp" line="623"/>
         <location filename="../inspector/segments/questwidget.cpp" line="604"/>
         <source>Empty Quest</source>
-        <translation type="unfinished"></translation>
+        <translation>空任務</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.cpp" line="506"/>
         <source>Empty Reward</source>
-        <translation type="unfinished"></translation>
+        <translation>無獎勵</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.cpp" line="599"/>
         <source>Kill enemy: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>消滅敵人：%1</translation>
     </message>
 </context>
 <context>
@@ -2821,22 +2821,22 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="17"/>
         <source>Mission goal</source>
-        <translation type="unfinished">任務目標</translation>
+        <translation>任務目標</translation>
     </message>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="47"/>
         <source>First visit</source>
-        <translation type="unfinished"></translation>
+        <translation>初次到訪</translation>
     </message>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="57"/>
         <source>Next visit</source>
-        <translation type="unfinished"></translation>
+        <translation>下次到訪</translation>
     </message>
     <message>
         <location filename="../inspector/questguardwidget.ui" line="67"/>
         <source>Completed</source>
-        <translation type="unfinished">已完成</translation>
+        <translation>已完成</translation>
     </message>
 </context>
 <context>
@@ -2844,17 +2844,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="128"/>
         <source>%1 quest on position %2</source>
-        <translation type="unfinished">位於 %2 的 %1 任務</translation>
+        <translation>%1任務（序號：%2）</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="212"/>
         <source>Add reward</source>
-        <translation type="unfinished"></translation>
+        <translation>新增獎勵</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="212"/>
         <source>Remove reward</source>
-        <translation type="unfinished"></translation>
+        <translation>移除獎勵</translation>
     </message>
 </context>
 <context>
@@ -2862,37 +2862,37 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="17"/>
         <source>Missions</source>
-        <translation type="unfinished"></translation>
+        <translation>任務</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="35"/>
         <source>Reward</source>
-        <translation type="unfinished">獎勵</translation>
+        <translation>獎勵</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="52"/>
         <source>Add Reward</source>
-        <translation type="unfinished"></translation>
+        <translation>新增獎勵</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="59"/>
         <source>Add Quest</source>
-        <translation type="unfinished"></translation>
+        <translation>新增任務</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="66"/>
         <source>Delete Quest</source>
-        <translation type="unfinished"></translation>
+        <translation>刪除任務</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="93"/>
         <source>Move up</source>
-        <translation type="unfinished"></translation>
+        <translation>上移</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="100"/>
         <source>Move down</source>
-        <translation type="unfinished"></translation>
+        <translation>下移</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="113"/>
@@ -2912,12 +2912,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/questsourcewidget.ui" line="199"/>
         <source>Quest</source>
-        <translation type="unfinished">任務</translation>
+        <translation>任務</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="19"/>
         <source>Repetable</source>
-        <translation type="unfinished"></translation>
+        <translation>可重複</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="29"/>
@@ -2947,7 +2947,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="151"/>
         <source>Spell points</source>
-        <translation>魔法值</translation>
+        <translation>法力點數</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="171"/>
@@ -2967,22 +2967,22 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="223"/>
         <source>Primary skills</source>
-        <translation>主屬性</translation>
+        <translation>主要技能</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="238"/>
         <source>Attack</source>
-        <translation>攻擊力</translation>
+        <translation>攻擊技能</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="248"/>
         <source>Defence</source>
-        <translation>防禦力</translation>
+        <translation>防禦技能</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="258"/>
         <source>Spell power</source>
-        <translation>力量</translation>
+        <translation>魔法</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="268"/>
@@ -3002,7 +3002,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="387"/>
         <source>Spells</source>
-        <translation>魔法</translation>
+        <translation>法術</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="419"/>
@@ -3054,17 +3054,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/questwidget.cpp" line="324"/>
         <source>%1 quest on position %2</source>
-        <translation>位於 %2 的 %1 任務</translation>
+        <translation>%1任務（序號：%2）</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="516"/>
         <source>Add reward</source>
-        <translation type="unfinished"></translation>
+        <translation>新增獎勵</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="516"/>
         <source>Remove reward</source>
-        <translation type="unfinished"></translation>
+        <translation>移除獎勵</translation>
     </message>
 </context>
 <context>
@@ -3072,144 +3072,144 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="19"/>
         <source>Hero level</source>
-        <translation type="unfinished">英雄等級</translation>
+        <translation>英雄等級</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="36"/>
         <source>Hero experience</source>
-        <translation type="unfinished">英雄經驗</translation>
+        <translation>英雄經驗</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="76"/>
         <source>Spell points</source>
-        <translation type="unfinished">魔法值</translation>
+        <translation>法力點數</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="99"/>
         <location filename="../inspector/segments/rewardwidget.ui" line="119"/>
         <location filename="../inspector/segments/rewardwidget.ui" line="153"/>
         <source>%</source>
-        <translation type="unfinished">%</translation>
+        <translation>%</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="112"/>
         <source>Overflow</source>
-        <translation type="unfinished">溢位</translation>
+        <translation>允許超出上限</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="136"/>
         <source>Movement</source>
-        <translation type="unfinished">移動力</translation>
+        <translation>移動力</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="179"/>
         <source>Remove object</source>
-        <translation type="unfinished">移除物體</translation>
+        <translation>移除物體</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="188"/>
         <source>Primary skills</source>
-        <translation type="unfinished">主屬性</translation>
+        <translation>主要技能</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="203"/>
         <source>Attack</source>
-        <translation type="unfinished">攻擊力</translation>
+        <translation>攻擊技能</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="217"/>
         <source>Defence</source>
-        <translation type="unfinished">防禦力</translation>
+        <translation>防禦技能</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="231"/>
         <source>Spell power</source>
-        <translation type="unfinished">力量</translation>
+        <translation>魔法</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="245"/>
         <source>Knowledge</source>
-        <translation type="unfinished">知識</translation>
+        <translation>知識</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="275"/>
         <source>Resources</source>
-        <translation type="unfinished">資源</translation>
+        <translation>資源</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="324"/>
         <source>Artifacts</source>
-        <translation type="unfinished">神器</translation>
+        <translation>神器</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="356"/>
         <source>Spells</source>
-        <translation type="unfinished">魔法</translation>
+        <translation>法術</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="388"/>
         <source>Skills</source>
-        <translation type="unfinished">技能</translation>
+        <translation>技能</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="428"/>
         <source>Creatures</source>
-        <translation type="unfinished">生物</translation>
+        <translation>生物</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="477"/>
         <location filename="../inspector/segments/rewardwidget.ui" line="606"/>
         <source>Add</source>
-        <translation type="unfinished">新增</translation>
+        <translation>新增</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="484"/>
         <location filename="../inspector/segments/rewardwidget.ui" line="613"/>
         <source>Remove</source>
-        <translation type="unfinished">移除</translation>
+        <translation>移除</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="521"/>
         <source>Bonuses</source>
-        <translation type="unfinished">狀態</translation>
+        <translation>額外獎勵</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="538"/>
         <location filename="../inspector/segments/rewardwidget.ui" line="644"/>
         <source>Duration</source>
-        <translation type="unfinished">持續時間</translation>
+        <translation>持續時間</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="555"/>
         <location filename="../inspector/segments/rewardwidget.ui" line="649"/>
         <source>Type</source>
-        <translation type="unfinished">類型</translation>
+        <translation>類型</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="572"/>
         <location filename="../inspector/segments/rewardwidget.ui" line="654"/>
         <source>Value</source>
-        <translation type="unfinished">值</translation>
+        <translation>值</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="663"/>
         <source>Cast</source>
-        <translation type="unfinished">施法</translation>
+        <translation>施法</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="669"/>
         <source>Cast an adventure map spell</source>
-        <translation type="unfinished">在冒險地圖施放法術</translation>
+        <translation>在冒險地圖施放法術</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="678"/>
         <source>Spell</source>
-        <translation type="unfinished"></translation>
+        <translation>法術</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="699"/>
         <source>Magic school level</source>
-        <translation type="unfinished">法術等級</translation>
+        <translation>魔法派系等級</translation>
     </message>
 </context>
 <context>
@@ -3319,7 +3319,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="398"/>
         <source>Spell points</source>
-        <translation>魔法值</translation>
+        <translation>法力點數</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="418"/>
@@ -3329,22 +3329,22 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="443"/>
         <source>Primary skills</source>
-        <translation>主屬性</translation>
+        <translation>主要技能</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="458"/>
         <source>Attack</source>
-        <translation>攻擊力</translation>
+        <translation>攻擊技能</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="468"/>
         <source>Defence</source>
-        <translation>防禦力</translation>
+        <translation>防禦技能</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="478"/>
         <source>Spell power</source>
-        <translation>力量</translation>
+        <translation>魔法</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="488"/>
@@ -3364,7 +3364,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="595"/>
         <source>Spells</source>
-        <translation>魔法</translation>
+        <translation>法術</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="627"/>
@@ -3578,17 +3578,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="377"/>
         <source>Primary skills</source>
-        <translation>主屬性</translation>
+        <translation>主要技能</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="384"/>
         <source>Secondary skills</source>
-        <translation>輔助技能</translation>
+        <translation>次要技能</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="391"/>
         <source>Spells</source>
-        <translation>魔法</translation>
+        <translation>法術</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="398"/>
@@ -3755,12 +3755,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/scholarwidget.ui" line="105"/>
         <source>Primary Skill</source>
-        <translation>主要屬性</translation>
+        <translation>主要技能</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.ui" line="138"/>
         <source>Secondary Skill</source>
-        <translation>輔助技能</translation>
+        <translation>次要技能</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.ui" line="174"/>
@@ -3822,7 +3822,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/startingbonus.ui" line="110"/>
         <location filename="../campaigneditor/startingbonus.ui" line="270"/>
         <source>Spell</source>
-        <translation>魔法</translation>
+        <translation>法術</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="34"/>
@@ -3849,13 +3849,13 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/startingbonus.ui" line="55"/>
         <location filename="../campaigneditor/startingbonus.ui" line="254"/>
         <source>Spell scroll</source>
-        <translation>魔法卷軸</translation>
+        <translation>法術卷軸</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="62"/>
         <location filename="../campaigneditor/startingbonus.ui" line="294"/>
         <source>Primary skill</source>
-        <translation>主屬性</translation>
+        <translation>主要技能</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="69"/>
@@ -3863,7 +3863,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/startingbonus.ui" line="380"/>
         <location filename="../campaigneditor/startingbonus.cpp" line="387"/>
         <source>Secondary skill</source>
-        <translation>輔助技能</translation>
+        <translation>次要技能</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="76"/>
@@ -3896,17 +3896,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="310"/>
         <source>Attack skill</source>
-        <translation>攻擊力</translation>
+        <translation>攻擊技能</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="320"/>
         <source>Defense skill</source>
-        <translation>防禦力</translation>
+        <translation>防禦技能</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="330"/>
         <source>Spell power</source>
-        <translation>力量</translation>
+        <translation>魔法</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="340"/>
@@ -3981,7 +3981,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="354"/>
         <source>%1 spell for %2</source>
-        <translation>%2 的%1魔法</translation>
+        <translation>%2 的%1法術</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="359"/>
@@ -3996,12 +3996,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="373"/>
         <source>%1 spell scroll for %2</source>
-        <translation>%2的%1魔法卷軸</translation>
+        <translation>%2的%1法術卷軸</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="378"/>
         <source>Primary skill (Attack: %1, Defense: %2, Spell: %3, Knowledge: %4) for %5</source>
-        <translation>%5的主屬性（攻擊力：%1，防禦力%2，魔法：%3，知識：%4）</translation>
+        <translation>%5的主要技能（攻擊技能：%1，防禦技能：%2，魔法：%3，知識：%4）</translation>
     </message>
 </context>
 <context>
@@ -4211,7 +4211,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../templateeditor/templateeditor.ui" line="1254"/>
         <location filename="../templateeditor/templateeditor.ui" line="1260"/>
         <source>Mines</source>
-        <translation>礦井</translation>
+        <translation>礦坑</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="538"/>
@@ -4582,7 +4582,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="469"/>
         <source>One-way portal</source>
-        <translation type="unfinished"></translation>
+        <translation>單向傳送門</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="471"/>
@@ -4651,7 +4651,7 @@ Guard: %3</source>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="798"/>
         <source>Failed to open template</source>
-        <translation type="unfinished"></translation>
+        <translation>無法開啟模板</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="812"/>
@@ -4877,7 +4877,7 @@ Guard: %3</source>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="164"/>
         <source>affects neutral town</source>
-        <translation type="unfinished"></translation>
+        <translation>影響中立城鎮</translation>
     </message>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="173"/>
@@ -5014,12 +5014,12 @@ Guard: %3</source>
     <message>
         <location filename="../inspector/townspellswidget.ui" line="29"/>
         <source>Spells</source>
-        <translation>魔法</translation>
+        <translation>法術</translation>
     </message>
     <message>
         <location filename="../inspector/townspellswidget.ui" line="47"/>
         <source>Customize spells</source>
-        <translation>自訂魔法</translation>
+        <translation>自訂法術</translation>
     </message>
     <message>
         <location filename="../inspector/townspellswidget.ui" line="76"/>
@@ -5033,7 +5033,7 @@ Guard: %3</source>
         <location filename="../inspector/townspellswidget.ui" line="231"/>
         <location filename="../inspector/townspellswidget.ui" line="277"/>
         <source>Spell that may appear in mage guild</source>
-        <translation>允許出現在魔法行會的魔法</translation>
+        <translation>允許出現在法師工會的法術</translation>
     </message>
     <message>
         <location filename="../inspector/townspellswidget.ui" line="100"/>
@@ -5042,7 +5042,7 @@ Guard: %3</source>
         <location filename="../inspector/townspellswidget.ui" line="238"/>
         <location filename="../inspector/townspellswidget.ui" line="284"/>
         <source>Spell that must appear in mage guild</source>
-        <translation>必須出現在魔法行會的魔法</translation>
+        <translation>必須出現在法師工會的法術</translation>
     </message>
     <message>
         <location filename="../inspector/townspellswidget.ui" line="122"/>
@@ -5203,7 +5203,7 @@ Guard: %3</source>
     <message>
         <location filename="../validator.cpp" line="118"/>
         <source>Hero %1 is placed in main town of player %2, which is set to generate hero at main town. Starting hero will not be generated</source>
-        <translation type="unfinished"></translation>
+        <translation>玩家 %2 已設定在主城生成英雄，但主城已有英雄 %1，因此不會再生成起始英雄</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="127"/>
@@ -5233,12 +5233,12 @@ Guard: %3</source>
     <message>
         <location filename="../validator.cpp" line="156"/>
         <source>Spell scroll %1 is prohibited by map settings</source>
-        <translation>魔法卷軸 %1 被地圖設定禁止</translation>
+        <translation>法術卷軸 %1 被地圖設定禁止</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="159"/>
         <source>Spell scroll %1 doesn&apos;t have instance assigned and must be removed</source>
-        <translation>魔法卷軸 %1 沒有指派任何實例，需要被移除</translation>
+        <translation>法術卷軸 %1 沒有指派任何實例，需要被移除</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="165"/>
@@ -5248,12 +5248,12 @@ Guard: %3</source>
     <message>
         <location filename="../validator.cpp" line="174"/>
         <source>A witch hut at x: %1 y: %2 on %3 layer holds an invalid reward.</source>
-        <translation>位於第 %3 層 x: %1 y: %2 的女巫小屋包含無效的獎勵。</translation>
+        <translation>位於第 %3 層 x: %1 y: %2 的女巫的小屋包含無效的獎勵。</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="179"/>
         <source>A witch hut at x: %1 y: %2 on %3 cannot be validated by the editor.</source>
-        <translation>位於第 %3 層 x: %1 y: %2 的女巫小屋無法被編輯器驗證。</translation>
+        <translation>位於第 %3 層 x: %1 y: %2 的女巫的小屋無法被編輯器驗證。</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="192"/>
@@ -5278,7 +5278,7 @@ Guard: %3</source>
     <message>
         <location filename="../validator.cpp" line="221"/>
         <source>A shrine at x: %1 y: %2 on layer %3 grants a spell prohibited by map setting. Is it intentional?</source>
-        <translation>位於第 %3 層 x: %1 y: %2 的神殿會傳授地圖設定所禁止的獎勵，是故意這樣設定的嗎？</translation>
+        <translation>位於第 %3 層 x: %1 y: %2 的神殿會傳授地圖設定中禁用的法術，確定要這樣設定嗎？</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="235"/>
@@ -5677,72 +5677,72 @@ Guard: %3</source>
     <message>
         <location filename="../randommapcli.cpp" line="49"/>
         <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
-        <translation type="unfinished"></translation>
+        <translation>產生隨機地圖並儲存至 &lt;file&gt;，不開啟視窗。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="50"/>
         <source>Random map template (id, name, or substring).</source>
-        <translation type="unfinished"></translation>
+        <translation>隨機地圖模板（可輸入模板 ID 或名稱的全部或一部分）。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="51"/>
         <source>Map width in tiles. Must be given together with --height.</source>
-        <translation type="unfinished"></translation>
+        <translation>地圖寬度（格數）。必須同時指定 --height。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="52"/>
         <source>Map height in tiles. Must be given together with --width.</source>
-        <translation type="unfinished"></translation>
+        <translation>地圖高度（格數）。必須同時指定 --width。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="53"/>
         <source>Number of map levels.</source>
-        <translation type="unfinished"></translation>
+        <translation>地圖層數。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="54"/>
         <source>Human-or-CPU player count.</source>
-        <translation type="unfinished"></translation>
+        <translation>可由人類或電腦控制的玩家數量。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="55"/>
         <source>Computer-only player count.</source>
-        <translation type="unfinished"></translation>
+        <translation>僅由電腦控制的玩家數量。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="56"/>
         <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
-        <translation type="unfinished"></translation>
+        <translation>水域面積可選隨機、無、一般、島嶼。預設為無，若模板要求有水域，則依模板設定。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="57"/>
         <source>Monster strength: random, weak, normal, strong.</source>
-        <translation type="unfinished"></translation>
+        <translation>怪物力量可選隨機、弱、一般、強。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="58"/>
         <source>RNG seed.</source>
-        <translation type="unfinished"></translation>
+        <translation>亂數種子。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="59"/>
         <source>Run the random map generator on one thread.</source>
-        <translation type="unfinished"></translation>
+        <translation>以單一執行緒執行隨機地圖產生器。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="60"/>
         <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
-        <translation type="unfinished"></translation>
+        <translation>在指定的產生階段結束後，以 ASCII 格式輸出整張地圖。多個階段名稱請以逗號分隔。遇到未知的階段名稱時會發出警告。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="61"/>
         <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
-        <translation type="unfinished"></translation>
+        <translation>設定指定日誌類別的記錄層級，僅適用於本次執行。可多次指定，格式為 domain=level。</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="421"/>
         <source>Generate a random map without opening the editor window.</source>
-        <translation type="unfinished"></translation>
+        <translation>產生隨機地圖，不開啟編輯器視窗。</translation>
     </message>
 </context>
 </TS>

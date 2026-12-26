@@ -227,7 +227,7 @@
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="214"/>
         <source>Changelog</source>
-        <translation>更新日誌</translation>
+        <translation>更新記錄</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="236"/>
@@ -333,7 +333,7 @@
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="465"/>
         <source>Required mods</source>
-        <translation>所需的模組</translation>
+        <translation>必要模組</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="466"/>
@@ -364,7 +364,7 @@
         <location filename="../modManager/cmodlistview_moc.cpp" line="921"/>
         <source>Downloading %n mods. %p% (%v MB out of %m MB) finished</source>
         <translation>
-            <numerusform>正在下載 %n 個模組。 %p%（%v MB / %m MB）已完成</numerusform>
+            <numerusform>正在下載 %n 個模組，已完成 %p%（%v MB / %m MB）</numerusform>
         </translation>
     </message>
     <message>
@@ -502,14 +502,14 @@ Reason: %2</source>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1597"/>
         <source>Failed to enable mod</source>
-        <translation>無法啟用模組</translation>
+        <translation>啟用模組失敗</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1598"/>
         <source>One or more installed mods could not be enabled:
 
 %1</source>
-        <translation>一個或多個已安裝的模組無法啟用：
+        <translation>有一或多個已安裝的模組無法啟用：
 
 %1</translation>
     </message>
@@ -523,7 +523,7 @@ Reason: %2</source>
         <source>Following mods were disabled due to changes in installed mods:
 
 %1</source>
-        <translation>由於已安裝模組有更改，以下模組已停用：
+        <translation>由於已安裝的模組有所變更，以下模組已停用：
 
 %1</translation>
     </message>
@@ -547,87 +547,87 @@ Reason: %2</source>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="399"/>
         <source>Last updated</source>
-        <translation type="unfinished"></translation>
+        <translation>上次更新</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="402"/>
         <source>Installed size</source>
-        <translation type="unfinished"></translation>
+        <translation>安裝後大小</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="417"/>
         <source>GitHub repository</source>
-        <translation type="unfinished"></translation>
+        <translation>GitHub 儲存庫</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="420"/>
         <source>GitHub stars</source>
-        <translation type="unfinished"></translation>
+        <translation>GitHub 星號數</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="427"/>
         <source>Not compatible with this VCMI version</source>
-        <translation type="unfinished"></translation>
+        <translation>與目前的 VCMI 版本不相容</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="431"/>
         <source>%1 or newer</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 或更新版本</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="433"/>
         <source>up to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>最高支援 %1</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="435"/>
         <source>%1 - %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 - %2</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="447"/>
         <source>%1, complete</source>
-        <translation type="unfinished"></translation>
+        <translation>%1，已翻譯完成</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="449"/>
         <source>%1, %2% translated</source>
-        <translation type="unfinished"></translation>
+        <translation>%1，已翻譯 %2%</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="451"/>
         <source>%1, available</source>
-        <translation type="unfinished"></translation>
+        <translation>%1，可供翻譯</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="453"/>
         <source>Translation</source>
-        <translation type="unfinished">本地化</translation>
+        <translation>翻譯</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="468"/>
         <source>This translation cannot be enabled because it is for a different language than the one selected in settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>此翻譯的語言與設定中選取的語言不同，無法啟用。</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="469"/>
         <source>This mod cannot be enabled because these required mods are missing</source>
-        <translation type="unfinished"></translation>
+        <translation>缺少下列必要模組，無法啟用此模組</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="470"/>
         <source>This mod cannot be installed because these required mods are missing</source>
-        <translation type="unfinished"></translation>
+        <translation>缺少下列必要模組，無法安裝此模組</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="471"/>
         <source>This is a submod. It cannot be installed or uninstalled separately from its parent mod.</source>
-        <translation type="unfinished"></translation>
+        <translation>這是子模組，無法與主模組分開安裝或解除安裝。</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="487"/>
         <source>This mod failed automatic validation and may not work correctly.</source>
-        <translation type="unfinished"></translation>
+        <translation>此模組未通過自動驗證，可能無法正常運作。</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1114"/>
@@ -643,7 +643,7 @@ Reason: %2</source>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1721"/>
         <source>%n map(s) successfully imported.</source>
         <translation>
-            <numerusform>已成功匯入 %1 張地圖。</numerusform>
+            <numerusform>已成功匯入 %n 張地圖。</numerusform>
         </translation>
     </message>
     <message>
@@ -752,17 +752,17 @@ Reason: %2</source>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
         <source>On-screen keyboard</source>
-        <translation type="unfinished"></translation>
+        <translation>螢幕鍵盤</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
         <source>Open Android settings to allow the on-screen keyboard while a physical keyboard is connected.</source>
-        <translation type="unfinished"></translation>
+        <translation>開啟 Android 設定，允許在連接實體鍵盤時使用螢幕鍵盤。</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="330"/>
         <source>Open keyboard settings</source>
-        <translation type="unfinished"></translation>
+        <translation>開啟鍵盤設定</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="337"/>
@@ -817,7 +817,7 @@ Reason: %2</source>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="454"/>
         <source>Full mod extraction</source>
-        <translation>完全解壓縮模組</translation>
+        <translation>完整解壓縮模組</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="483"/>
@@ -904,7 +904,7 @@ Reason: %2</source>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="702"/>
         <source>Touch Tap Tolerance</source>
-        <translation>觸控點擊靈敏度</translation>
+        <translation>觸控點選靈敏度</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="709"/>
@@ -934,7 +934,7 @@ Reason: %2</source>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="778"/>
         <source>Mouse Click Tolerance</source>
-        <translation>滑鼠點擊靈敏度</translation>
+        <translation>滑鼠點選靈敏度</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="836"/>
@@ -954,12 +954,12 @@ Reason: %2</source>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1215"/>
         <source>Check for VCMI updates on startup</source>
-        <translation type="unfinished"></translation>
+        <translation>啟動時檢查 VCMI 更新</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1266"/>
         <source>Display mode</source>
-        <translation type="unfinished"></translation>
+        <translation>顯示模式</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1295"/>
@@ -1050,7 +1050,13 @@ Windowed - the game will run inside a window that covers part of your screen.
 Fullscreen - the game will fill your screen using the desktop resolution.
 
 Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</source>
-        <translation type="unfinished"></translation>
+        <translation>選擇遊戲的顯示模式
+
+視窗模式：遊戲在視窗中執行，只佔用部分螢幕。
+
+全螢幕：遊戲以桌面解析度填滿整個螢幕。
+
+獨佔全螢幕：遊戲以您選擇的解析度填滿整個螢幕。</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1534"/>
@@ -1301,53 +1307,53 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="209"/>
         <source>Welcome to VCMI - Open Heroes 3</source>
-        <translation type="unfinished"></translation>
+        <translation>歡迎使用 VCMI（開源英雄無敵3）</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="280"/>
         <source>What is VCMI?</source>
-        <translation type="unfinished"></translation>
+        <translation>什麼是 VCMI？</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="289"/>
         <source>VCMI - Open Heroes 3 is a free and open-source engine for Heroes of Might and Magic III. The name VCMI stands for &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, meaning New Heroes of Might and Magic. It preserves the classic gameplay while bringing the game to modern devices. Enjoy campaigns, scenarios and custom maps on Windows, macOS, Linux, Android and iOS with modern resolution support, interface improvements, AI opponents and extensive modding. Create your own scenarios with the included map editor. Play solo or share a device in hot-seat mode. Online multiplayer works across supported platforms.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI（開源英雄無敵3）是《英雄無敵3》的免費開放原始碼引擎。VCMI 是 &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo 的縮寫，意為「新英雄無敵」。它保留了原作的經典玩法，讓您在現代裝置上也能暢玩這款遊戲。您可以在 Windows、macOS、Linux、Android 和 iOS 上遊玩戰役、場景和自訂地圖。VCMI 支援高解析度，改良了遊戲介面，還能讓您與電腦對戰、安裝各式模組，或用隨附的地圖編輯器製作自己的場景。您可以獨自遊玩，也可以和朋友共用一台裝置輪流遊玩，或透過網路跨平台對戰。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="302"/>
         <source>What do I need?</source>
-        <translation type="unfinished"></translation>
+        <translation>我需要準備什麼？</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="308"/>
         <source>VCMI does not include the original game. You need data files from Heroes III Complete or Shadow of Death. You can import them from a GOG offline installer or an existing game installation. Heroes III HD Edition cannot be used as the required game data. If you do not have the full game available, you can install the free demo with limited content.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 未附原版遊戲。您需要英雄無敵3完全版或死亡陰影的資料檔案，可從 GOG 離線安裝程式或已安裝的遊戲匯入。英雄無敵3高畫質版不含所需的遊戲資料。如果您沒有完整遊戲，也可以先安裝內容有限的免費試玩版。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="419"/>
         <source>Import Heroes III game data</source>
-        <translation type="unfinished"></translation>
+        <translation>匯入英雄無敵3遊戲資料</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="429"/>
         <source>Choose where your game files come from.</source>
-        <translation type="unfinished"></translation>
+        <translation>請選擇遊戲檔案的來源。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="485"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="210"/>
         <source>Detected Heroes III installation</source>
-        <translation type="unfinished"></translation>
+        <translation>偵測到已安裝的英雄無敵3</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="491"/>
         <source>An installed copy of Heroes III was found on this computer. You can import its game data directly or choose another option below.</source>
-        <translation type="unfinished"></translation>
+        <translation>在這台電腦上找到了已安裝的英雄無敵3。您可以直接匯入遊戲資料，或選擇下方的其他匯入方式。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="501"/>
         <source>Show detected installation details</source>
-        <translation type="unfinished"></translation>
+        <translation>檢視偵測到的安裝資訊</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="504"/>
@@ -1356,228 +1362,228 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="691"/>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="787"/>
         <source>?</source>
-        <translation type="unfinished">?</translation>
+        <translation>?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="523"/>
         <source>Use detected installation</source>
-        <translation type="unfinished"></translation>
+        <translation>使用偵測到的安裝版本</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="533"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="248"/>
         <source>Existing game installation</source>
-        <translation type="unfinished"></translation>
+        <translation>已安裝的遊戲</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="539"/>
         <source>Copy the required files from Heroes III Complete or Shadow of Death.</source>
-        <translation type="unfinished"></translation>
+        <translation>從英雄無敵3完全版或死亡陰影複製所需的檔案。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="549"/>
         <source>Which folder should I select?</source>
-        <translation type="unfinished"></translation>
+        <translation>我應該選擇哪個資料夾？</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="571"/>
         <source>Select game folder</source>
-        <translation type="unfinished"></translation>
+        <translation>選擇遊戲資料夾</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="581"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="283"/>
         <source>GOG offline installer</source>
-        <translation type="unfinished"></translation>
+        <translation>GOG 離線安裝程式</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="587"/>
         <source>Use the offline backup installer for Heroes III Complete. Select both the .EXE file and its matching .BIN file.</source>
-        <translation type="unfinished"></translation>
+        <translation>請使用英雄無敵3完全版的離線備份安裝程式，選取 .EXE 檔案及其對應的 .BIN 檔案。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="597"/>
         <source>Where to get the GOG offline installer</source>
-        <translation type="unfinished"></translation>
+        <translation>如何取得 GOG 離線安裝程式？</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="619"/>
         <source>Select installer files</source>
-        <translation type="unfinished"></translation>
+        <translation>選擇安裝檔案</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="651"/>
         <source>Advanced options</source>
-        <translation type="unfinished"></translation>
+        <translation>進階選項</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="670"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="181"/>
         <source>Manual import</source>
-        <translation type="unfinished"></translation>
+        <translation>手動匯入</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="678"/>
         <source>Copy the Data, Maps and MP3 folders to a VCMI data folder shown below.</source>
-        <translation type="unfinished"></translation>
+        <translation>將 Data、Maps 和 MP3 資料夾複製到下方列出的任一個 VCMI 資料目錄中。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="688"/>
         <source>How does manual import work?</source>
-        <translation type="unfinished"></translation>
+        <translation>如何手動匯入？</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="710"/>
         <source>Check for game data</source>
-        <translation type="unfinished"></translation>
+        <translation>檢查遊戲資料</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="719"/>
         <source>VCMI data folders</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 資料目錄</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="735"/>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="753"/>
         <source>Open</source>
-        <translation type="unfinished">開啟</translation>
+        <translation>開啟</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="768"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="317"/>
         <source>Free demo</source>
-        <translation type="unfinished"></translation>
+        <translation>免費試玩版</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="774"/>
         <source>Try VCMI with limited content if you do not have the full game.</source>
-        <translation type="unfinished"></translation>
+        <translation>如果您沒有完整遊戲，可以先體驗 VCMI 的部分內容。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="784"/>
         <source>What is included in the demo?</source>
-        <translation type="unfinished"></translation>
+        <translation>試玩版包含哪些內容？</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="806"/>
         <source>Download the demo</source>
-        <translation type="unfinished"></translation>
+        <translation>下載試玩版</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="954"/>
         <source>Choose recommended mods</source>
-        <translation type="unfinished"></translation>
+        <translation>選擇推薦的模組</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="964"/>
         <source>Recommended mods provide translations and compatibility support as well as optional improvements. You can change your selections at any time in the Mods section of VCMI Launcher.</source>
-        <translation type="unfinished"></translation>
+        <translation>推薦模組提供翻譯、相容性支援及可選用的改良功能。您隨時都能在 VCMI 啟動器的「模組」頁面變更選擇。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1035"/>
         <source>Heroes III translation</source>
-        <translation type="unfinished"></translation>
+        <translation>英雄無敵3翻譯</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1068"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1299"/>
         <source>Play Heroes III in your preferred language</source>
-        <translation type="unfinished"></translation>
+        <translation>使用您喜歡的語言暢玩英雄無敵3</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1176"/>
         <source>VCMI - Open Heroes 3 is ready</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI（開源英雄無敵3）已準備就緒</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1247"/>
         <source>Your setup is complete</source>
-        <translation type="unfinished"></translation>
+        <translation>設定已完成</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1253"/>
         <source>Select Finish to save your choices and open VCMI Launcher. If you selected any recommended mods, the launcher will download them next.</source>
-        <translation type="unfinished"></translation>
+        <translation>按一下「完成」即可儲存您的選擇並開啟 VCMI 啟動器。如果您選擇了推薦模組，啟動器就會開始下載這些模組。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1266"/>
         <source>What can I do in the launcher?</source>
-        <translation type="unfinished"></translation>
+        <translation>我可以在啟動器中做什麼？</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1272"/>
         <source>Use VCMI Launcher to start the game, manage mods and adjust graphics and other settings. You can also import maps, campaigns, mods, saved games, configuration files and Heroes Chronicles.</source>
-        <translation type="unfinished"></translation>
+        <translation>您可以在 VCMI 啟動器中啟動遊戲、管理模組、調整畫面和其他設定，也能匯入地圖、戰役、模組、存檔、設定檔和魔法門英雄誌。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1285"/>
         <source>Need help or want to get involved?</source>
-        <translation type="unfinished"></translation>
+        <translation>需要協助，或想加入我們？</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1297"/>
         <source>VCMI - Open Heroes 3 is built by an open-source community. Read the documentation or talk to other players if you need help. You can also help improve the project or tell us when something does not work.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI（開源英雄無敵3）由開源社群共同開發。遇到問題時，您可以查閱說明文件，或與其他玩家交流。您也可以協助改進專案，或向我們回報問題。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1309"/>
         <source>Help and documentation</source>
-        <translation type="unfinished"></translation>
+        <translation>說明與文件</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1326"/>
         <source>Join us on Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>加入我們的 Discord 社群</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1343"/>
         <source>VCMI on GitHub</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 的 GitHub 首頁</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1360"/>
         <source>Report a bug</source>
-        <translation type="unfinished">回報錯誤</translation>
+        <translation>回報錯誤</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1477"/>
         <source>Keep your existing VCMI data</source>
-        <translation type="unfinished"></translation>
+        <translation>保留現有的 VCMI 資料</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1490"/>
         <source>Your saved games, settings and mods from an earlier VCMI installation were found. Choose what to do with them.</source>
-        <translation type="unfinished"></translation>
+        <translation>偵測到您上次安裝 VCMI 時留下的存檔、設定和模組。請選擇如何處理這些資料。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1516"/>
         <source>Old location</source>
-        <translation type="unfinished"></translation>
+        <translation>原位置</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1533"/>
         <source>New location</source>
-        <translation type="unfinished"></translation>
+        <translation>新位置</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1550"/>
         <source>Move data</source>
-        <translation type="unfinished"></translation>
+        <translation>移動資料</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1573"/>
         <source>Copy data</source>
-        <translation type="unfinished"></translation>
+        <translation>複製資料</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1596"/>
         <source>Start fresh</source>
-        <translation type="unfinished"></translation>
+        <translation>不移轉資料</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="1609"/>
         <source>Set up VCMI from scratch. Your old data is not used, but is not deleted either.</source>
-        <translation type="unfinished"></translation>
+        <translation>重新設定 VCMI。原有資料會保留在原處，但不會使用。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1206"/>
@@ -1607,7 +1613,7 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1217"/>
         <source>A feature-rich expansion that broadens gameplay with an alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells</source>
-        <translation type="unfinished"></translation>
+        <translation>這款資料片為原版的 9 座城鎮各新增一種替代兵種，並加入新的中立生物、生物群、技能和魔法，讓遊戲玩法更豐富</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1221"/>
@@ -1627,152 +1633,153 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="169"/>
         <source>&lt;p&gt;Manual import is intended for game files that you copy into a VCMI data directory yourself.&lt;/p&gt;&lt;ol&gt;&lt;li&gt;Open one of the directories shown below.&lt;/li&gt;&lt;li&gt;Copy the original &lt;b&gt;Data&lt;/b&gt;, &lt;b&gt;Maps&lt;/b&gt; and &lt;b&gt;Mp3&lt;/b&gt; folders into it.&lt;/li&gt;&lt;li&gt;Return here and select &lt;b&gt;Check for game data&lt;/b&gt;.&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;&lt;b&gt;Check for game data&lt;/b&gt; scans the configured VCMI data directories again and verifies that supported Heroes III Complete or Shadow of Death data is available. It does not copy, move or delete any files.&lt;/p&gt;&lt;p&gt;When valid game data is found, the wizard enables &lt;b&gt;Next&lt;/b&gt;.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;如果您想自行將遊戲檔案複製到 VCMI 資料目錄，請使用手動匯入。&lt;/p&gt;&lt;ol&gt;&lt;li&gt;開啟下方列出的任一目錄。&lt;/li&gt;&lt;li&gt;將原版遊戲的 &lt;b&gt;Data&lt;/b&gt;、&lt;b&gt;Maps&lt;/b&gt; 和 &lt;b&gt;Mp3&lt;/b&gt; 資料夾複製到該目錄中。&lt;/li&gt;&lt;li&gt;回到這裡，選擇&lt;b&gt;檢查遊戲資料&lt;/b&gt;。&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;選擇&lt;b&gt;檢查遊戲資料&lt;/b&gt;後，VCMI 會重新掃描已設定的資料目錄，檢查是否有可用的英雄無敵3完全版或死亡陰影資料。這項操作不會複製、移動或刪除任何檔案。&lt;/p&gt;&lt;p&gt;找到有效的遊戲資料後，您可以選擇&lt;b&gt;下一步&lt;/b&gt;繼續。&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="201"/>
         <source>&lt;p&gt;VCMI found an installed copy of Heroes III on this computer.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Location&lt;/b&gt;&lt;br&gt;&lt;code&gt;%1&lt;/code&gt;&lt;/p&gt;&lt;p&gt;&lt;b&gt;Source&lt;/b&gt;&lt;br&gt;%2&lt;/p&gt;&lt;p&gt;&lt;b&gt;Game data&lt;/b&gt;&lt;br&gt;%3&lt;/p&gt;&lt;p&gt;When you choose &lt;b&gt;Use detected installation&lt;/b&gt;, VCMI copies the required &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; and &lt;b&gt;SND&lt;/b&gt; archives, maps, campaigns and music into the VCMI user data directory. The detected installation and its files are not changed.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;VCMI 在這台電腦上找到了已安裝的英雄無敵3。&lt;/p&gt;&lt;p&gt;&lt;b&gt;位置&lt;/b&gt;&lt;br&gt;&lt;code&gt;%1&lt;/code&gt;&lt;/p&gt;&lt;p&gt;&lt;b&gt;來源&lt;/b&gt;&lt;br&gt;%2&lt;/p&gt;&lt;p&gt;&lt;b&gt;遊戲資料&lt;/b&gt;&lt;br&gt;%3&lt;/p&gt;&lt;p&gt;選擇&lt;b&gt;使用偵測到的安裝版本&lt;/b&gt;後，VCMI 會將所需的 &lt;b&gt;LOD&lt;/b&gt;、&lt;b&gt;VID&lt;/b&gt; 和 &lt;b&gt;SND&lt;/b&gt; 資源檔，以及地圖、戰役和音樂檔案複製到 VCMI 的使用者資料目錄。原安裝目錄及其中的檔案都不會變更。&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="227"/>
         <source>&lt;p&gt;Select the main folder of an installed or prepared copy of &lt;b&gt;Heroes III Complete&lt;/b&gt; or &lt;b&gt;Heroes III: The Shadow of Death&lt;/b&gt;. Heroes III HD Edition is not supported.&lt;/p&gt;&lt;p&gt;&lt;b&gt;What the folder must contain&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Data&lt;/b&gt; with the original &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; and &lt;b&gt;SND&lt;/b&gt; game archives. A supported installation includes the &lt;code&gt;H3ab*.lod&lt;/code&gt; archives.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Maps&lt;/b&gt; for the original maps and campaigns.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Mp3&lt;/b&gt; for the original music.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;You can select either the main game folder or its &lt;b&gt;Data&lt;/b&gt; folder. If you select &lt;b&gt;Data&lt;/b&gt;, VCMI also imports the neighboring &lt;b&gt;Maps&lt;/b&gt; and &lt;b&gt;Mp3&lt;/b&gt; folders when they are present.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Two-CD editions&lt;/b&gt;&lt;/p&gt;&lt;p&gt;This option cannot import the two raw discs directly. First use the installer on CD 1 to create one game folder. Then open the &lt;code&gt;Heroes3/Data&lt;/code&gt; folder on CD 2 and copy these files into the &lt;b&gt;Data&lt;/b&gt; folder of that installation:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;code&gt;Heroes3.vid&lt;/code&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;Heroes3.snd&lt;/code&gt;, renamed to &lt;code&gt;Heroes3-cd2.snd&lt;/code&gt; so it does not overwrite the sound archive from CD 1&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;After both discs have been combined, select the prepared main game folder here.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;請選擇已安裝或已準備好的&lt;b&gt;英雄無敵3完全版&lt;/b&gt;或&lt;b&gt;英雄無敵3：死亡陰影&lt;/b&gt;主資料夾。VCMI 不支援英雄無敵3高畫質版。&lt;/p&gt;&lt;p&gt;&lt;b&gt;主資料夾中必須包含下列內容&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Data&lt;/b&gt;：存放原版遊戲的 &lt;b&gt;LOD&lt;/b&gt;、&lt;b&gt;VID&lt;/b&gt; 和 &lt;b&gt;SND&lt;/b&gt; 資源檔。受支援的遊戲版本應包含 &lt;code&gt;H3ab*.lod&lt;/code&gt; 檔案。&lt;/li&gt;&lt;li&gt;&lt;b&gt;Maps&lt;/b&gt;：存放原版地圖和戰役。&lt;/li&gt;&lt;li&gt;&lt;b&gt;Mp3&lt;/b&gt;：存放原版音樂。&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;您可以選擇遊戲主資料夾，也可以直接選擇其中的 &lt;b&gt;Data&lt;/b&gt; 資料夾。如果選擇 &lt;b&gt;Data&lt;/b&gt;，VCMI 也會一併匯入同一層目錄下的 &lt;b&gt;Maps&lt;/b&gt; 和 &lt;b&gt;Mp3&lt;/b&gt; 資料夾。&lt;/p&gt;&lt;p&gt;&lt;b&gt;雙光碟版&lt;/b&gt;&lt;/p&gt;&lt;p&gt;此選項無法直接從兩張原版光碟匯入遊戲。請先用第 1 張光碟上的安裝程式將遊戲安裝到一個資料夾中。接著開啟第 2 張光碟上的 &lt;code&gt;Heroes3/Data&lt;/code&gt; 資料夾，將下列檔案複製到遊戲安裝目錄的 &lt;b&gt;Data&lt;/b&gt; 資料夾中：&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;code&gt;Heroes3.vid&lt;/code&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;Heroes3.snd&lt;/code&gt;，複製時請將此檔案另存為 &lt;code&gt;Heroes3-cd2.snd&lt;/code&gt;，以免覆寫第 1 張光碟中的音效檔案。&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;合併兩張光碟的檔案後，請在這裡選擇準備好的遊戲主資料夾。&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="268"/>
         <source>&lt;p&gt;Use the &lt;b&gt;offline backup installer&lt;/b&gt; for Heroes III Complete. Do not use the GOG Galaxy installer.&lt;/p&gt;&lt;p&gt;If the game is already installed through GOG Galaxy, return to this page and use &lt;b&gt;Existing game installation&lt;/b&gt; instead.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Download the installer&lt;/b&gt;&lt;/p&gt;&lt;p&gt;The links below use the %1 version. They work only when you are signed in to GOG.com in a browser with an account that owns the game.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&quot;%2installer0&quot;&gt;Download the EXE installer&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&quot;%2installer1&quot;&gt;Download the BIN data file&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Both files are required. Keep them in the same folder, then select both files using &lt;b&gt;Select installer files&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Do not own the game?&lt;/b&gt;&lt;/p&gt;&lt;p&gt;You can &lt;a href=&quot;https://www.gog.com/en/game/heroes_of_might_and_magic_3_complete_edition&quot;&gt;buy Heroes of Might and Magic III Complete on GOG.com&lt;/a&gt;.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;請使用英雄無敵3完全版的&lt;b&gt;離線備份安裝程式&lt;/b&gt;。請勿使用 GOG Galaxy 安裝程式。&lt;/p&gt;&lt;p&gt;如果您已透過 GOG Galaxy 安裝遊戲，請回到這個頁面，選擇&lt;b&gt;已安裝的遊戲&lt;/b&gt;。&lt;/p&gt;&lt;p&gt;&lt;b&gt;下載安裝程式&lt;/b&gt;&lt;/p&gt;&lt;p&gt;下列連結提供的是 %1 版。請先在瀏覽器中使用已購買這款遊戲的帳號登入 GOG.com，再開啟這些連結。&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&quot;%2installer0&quot;&gt;下載 EXE 安裝程式&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&quot;%2installer1&quot;&gt;下載 BIN 資料檔&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;兩個檔案缺一不可。請將它們放在同一個資料夾中，按一下&lt;b&gt;選擇安裝檔案&lt;/b&gt;，再依序選取這兩個檔案。&lt;/p&gt;&lt;p&gt;&lt;b&gt;還沒有這款遊戲？&lt;/b&gt;&lt;/p&gt;&lt;p&gt;您可以&lt;a href=&quot;https://www.gog.com/en/game/heroes_of_might_and_magic_3_complete_edition&quot;&gt;在 GOG.com 購買英雄無敵3完全版&lt;/a&gt;。&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="288"/>
         <source>Downloading Heroes III demo...</source>
-        <translation type="unfinished"></translation>
+        <translation>正在下載英雄無敵3試玩版…</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="299"/>
         <source>&lt;p&gt;The free demo lets you try VCMI without owning the full version of Heroes III. It uses the official Linux demo released by Loki Software on January 26, 2000 and is based on Heroes of Might and Magic III: The Restoration of Erathia.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Available content&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;One single-player scenario: &lt;b&gt;Dead and Buried&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Limitations&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;No other maps or campaigns are available&lt;/li&gt;&lt;li&gt;The map editor is not available&lt;/li&gt;&lt;li&gt;Multiplayer is not available&lt;/li&gt;&lt;li&gt;High scores are not recorded&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;You can replace the demo data later by importing Heroes III Complete or Shadow of Death. You do not need to reinstall VCMI.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;即使沒有英雄無敵3完整遊戲，您也能透過免費試玩版體驗 VCMI。試玩版採用洛基軟體公司於 2000 年 1 月 26 日發布的官方 Linux 試玩版資料，以《英雄無敵3：光復伊拉西亞》為基礎。&lt;/p&gt;&lt;p&gt;&lt;b&gt;試玩內容&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;一個單人場景：&lt;b&gt;埋葬死亡&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;試玩限制&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;無法遊玩其他地圖或戰役&lt;/li&gt;&lt;li&gt;無法使用地圖編輯器&lt;/li&gt;&lt;li&gt;無法進行多人遊戲&lt;/li&gt;&lt;li&gt;不記錄高分&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;日後您可以匯入英雄無敵3完全版或死亡陰影來取代試玩版資料，無須重新安裝 VCMI。&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="332"/>
         <source>Failed to install demo</source>
-        <translation type="unfinished"></translation>
+        <translation>試玩版安裝失敗</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="332"/>
         <source>The demo could not be downloaded, verified or installed. Check your internet connection and available storage, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法完成試玩版的下載、驗證或安裝。請檢查網路連線及可用的儲存空間，然後再試一次。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="435"/>
         <source>Recommended. Keeps your saved games, settings and mods. Takes only a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>建議使用。只需片刻，您的存檔、設定和模組都會保留。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="436"/>
         <source>Keeps your saved games, settings and mods. The original files are left where they are.</source>
-        <translation type="unfinished"></translation>
+        <translation>保留您的存檔、設定和模組，原始檔案仍會留在原處。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="441"/>
         <source>Not available: your old data could not be read.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法使用此選項，因為無法讀取您的舊資料。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="454"/>
         <source>Not available: your old data is on a drive that is not connected. Connect it and restart the launcher.</source>
-        <translation type="unfinished"></translation>
+        <translation>存放舊資料的磁碟機尚未連接，無法使用此選項。請接上該磁碟機，再重新開啟啟動器。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="457"/>
         <source>Not available. Use &quot;Copy data&quot; instead.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法使用此選項。請選擇「複製資料」。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="497"/>
         <source>Could not move your data</source>
-        <translation type="unfinished"></translation>
+        <translation>無法移動您的資料</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="497"/>
         <source>Close all other VCMI windows and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>請關閉其他所有 VCMI 視窗，然後再試一次。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="506"/>
         <source>Copying your data...</source>
-        <translation type="unfinished"></translation>
+        <translation>正在複製您的資料…</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="515"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
         <source>Could not copy your data</source>
-        <translation type="unfinished"></translation>
+        <translation>無法複製您的資料</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="515"/>
         <source>Not enough free disk space: %1 required.</source>
-        <translation type="unfinished"></translation>
+        <translation>磁碟空間不足。需要 %1 的可用空間。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
         <source>Some files could not be read. Make sure your Documents folder is fully downloaded to this computer, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法讀取部分檔案。請確認「文件」資料夾中的所有內容都已下載到這台電腦，再試一次。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="622"/>
         <source>You are currently using demo game data. Import Heroes III Complete or Shadow of Death to access the full game.</source>
-        <translation type="unfinished"></translation>
+        <translation>您目前使用的是試玩版資料。匯入英雄無敵3完全版或死亡陰影即可體驗完整遊戲。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="676"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="708"/>
         <source>Heroes III Complete</source>
-        <translation type="unfinished"></translation>
+        <translation>英雄無敵3完全版</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="676"/>
         <source>Heroes III Complete or Shadow of Death</source>
-        <translation type="unfinished"></translation>
+        <translation>英雄無敵3完全版或死亡陰影</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="681"/>
         <source>GOG.com</source>
-        <translation type="unfinished"></translation>
+        <translation>GOG.com</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="684"/>
         <source>Original retail installation</source>
-        <translation type="unfinished"></translation>
+        <translation>零售版遊戲</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="687"/>
         <source>Ubisoft Connect</source>
-        <translation type="unfinished"></translation>
+        <translation>Ubisoft Connect</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="707"/>
         <source>Steam</source>
-        <translation type="unfinished"></translation>
+        <translation>Steam</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="775"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="801"/>
         <source>Select a %1 file.</source>
         <comment>param is file extension</comment>
-        <translation type="unfinished"></translation>
+        <translation>請選擇一個 %1 檔案。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="783"/>
         <source>The selected file is not a supported installer.
 Select the offline GOG installer.</source>
-        <translation type="unfinished"></translation>
+        <translation>不支援所選的安裝程式。
+請選擇 GOG 離線安裝程式。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="795"/>
         <source>The selected file is a GOG Galaxy installer and does not contain the game. Download the offline backup installer instead.</source>
-        <translation type="unfinished"></translation>
+        <translation>您選取的是 GOG Galaxy 安裝程式，其中不含遊戲檔案。請下載離線備份安裝程式。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="811"/>
@@ -1793,7 +1800,7 @@ Select the offline GOG installer.</source>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="824"/>
         <source>Select the offline GOG installer (.exe)</source>
-        <translation>選取離線GOG安裝程式(.exe)</translation>
+        <translation>選擇 GOG 離線安裝程式（.exe）</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="833"/>
@@ -1811,7 +1818,7 @@ Select the offline GOG installer.</source>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="840"/>
         <source>Select the offline GOG installer data file: %1</source>
         <comment>param is file name</comment>
-        <translation>選擇離線GOG安裝程式資料檔案：%1</translation>
+        <translation>選擇 GOG 離線安裝程式的資料檔：%1</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="860"/>
@@ -1824,82 +1831,85 @@ Select the offline GOG installer.</source>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="924"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1143"/>
         <source>Heroes III data not found</source>
-        <translation type="unfinished"></translation>
+        <translation>找不到英雄無敵3遊戲資料</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="880"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="913"/>
         <source>No valid Heroes III data was found in the selected folder.
 Select the folder containing your Heroes III installation.</source>
-        <translation type="unfinished"></translation>
+        <translation>在所選資料夾中找不到有效的英雄無敵3遊戲資料。
+請選擇英雄無敵3的安裝資料夾。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="916"/>
         <source>Heroes III HD Edition files are not supported by VCMI.
 Select the folder containing Heroes III Complete or Shadow of Death.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 不支援英雄無敵3高畫質版的檔案。
+請選擇英雄無敵3完全版或死亡陰影的安裝資料夾。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="918"/>
         <source>An unknown or unsupported version of Heroes III was found.
 Select the folder containing Heroes III Complete or Shadow of Death.</source>
-        <translation type="unfinished"></translation>
+        <translation>偵測到未知或不支援的英雄無敵3版本。
+請選擇包含英雄無敵3完全版或死亡陰影的資料夾。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="936"/>
         <source>Failed to replace demo data</source>
-        <translation type="unfinished"></translation>
+        <translation>取代試玩版資料失敗</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="936"/>
         <source>VCMI could not remove the existing demo data. Check that the data directory is writable and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 無法刪除現有的試玩版資料。請確認您有權寫入資料目錄，再試一次。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="962"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="989"/>
         <source>Failed to import game data</source>
-        <translation type="unfinished"></translation>
+        <translation>匯入遊戲資料失敗</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="962"/>
         <source>VCMI could not create the destination folder. Check that the data directory is writable and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 無法建立目的資料夾。請確認您有權寫入資料目錄，再試一次。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1135"/>
         <source>Failed to extract installer</source>
-        <translation type="unfinished"></translation>
+        <translation>解壓縮安裝檔失敗</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1139"/>
         <source>Failed to verify files</source>
-        <translation type="unfinished"></translation>
+        <translation>驗證檔案失敗</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1143"/>
         <source>The selected files do not contain Heroes III data.</source>
-        <translation type="unfinished"></translation>
+        <translation>所選檔案中沒有英雄無敵3的遊戲資料。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1194"/>
         <source>Heroes III Merged Demo</source>
-        <translation type="unfinished"></translation>
+        <translation>英雄無敵3合併試玩版</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1195"/>
         <source>Adds support for the Heroes III demo that combines data from the Windows and macOS demos.</source>
-        <translation type="unfinished"></translation>
+        <translation>支援英雄無敵3試玩版，此版本整合了 Windows 和 macOS 兩個試玩版的資料。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1201"/>
         <source>Adds interface and gameplay improvements. These include a better random map interface, revisit and search buttons on the adventure map, quick hero exchange, bonus and immunity icons and additional battle actions</source>
-        <translation type="unfinished"></translation>
+        <translation>改良遊戲介面和玩法，包括改善隨機地圖介面、在冒險地圖上新增「重新訪問」和「搜尋地圖物體」按鈕、讓英雄快速交換部隊和神器、顯示增益和免疫圖示，以及提供更多戰鬥操作</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1299"/>
         <source>Installs an improved version of your existing Heroes III translation with text corrections, expanded translations and other language improvements.</source>
-        <translation type="unfinished"></translation>
+        <translation>安裝目前語言的英雄無敵3改良版翻譯，修正錯字、補齊缺漏的譯文並潤飾文字。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="973"/>
@@ -1910,33 +1920,33 @@ Select the folder containing Heroes III Complete or Shadow of Death.</source>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="989"/>
         <source>VCMI could not copy %1. Check that the source files are accessible, that the data directory is writable and that enough storage space is available.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 無法複製 %1。請確認原始檔案可供讀取、資料目錄可供寫入，且有足夠的儲存空間。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1025"/>
         <source>Preparing installer...</source>
-        <translation>準備安裝程式...</translation>
+        <translation>正在準備安裝程式……</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1061"/>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1079"/>
         <source>Failed to prepare installer</source>
-        <translation type="unfinished"></translation>
+        <translation>準備安裝檔失敗</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1061"/>
         <source>VCMI could not copy the selected installer to its temporary directory. Check that the file is accessible and that enough storage space is available.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 無法將所選的安裝程式複製到暫存目錄。請確認檔案可供讀取，且有足夠的儲存空間。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1079"/>
         <source>VCMI could not copy the selected installer data to its temporary directory. Check that the file is accessible and that enough storage space is available.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 無法將所選安裝程式的資料檔複製到暫存目錄。請確認檔案可供讀取，且有足夠的儲存空間。</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1098"/>
         <source>Extracting installer...</source>
-        <translation>提取安裝程式...</translation>
+        <translation>正在解壓縮安裝檔……</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1168"/>
@@ -1951,7 +1961,7 @@ Select the folder containing Heroes III Complete or Shadow of Death.</source>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1222"/>
         <source>Descend into the underground realm and discover Casemate, a faction that uses mushrooms, stone and rune magic to thrive in the dark</source>
-        <translation type="unfinished"></translation>
+        <translation>深入地下世界，結識暗堡一族。他們憑藉蘑菇、岩石和符文魔法，在黑暗中繁衍生息</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1226"/>
@@ -1961,7 +1971,7 @@ Select the folder containing Heroes III Complete or Shadow of Death.</source>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1227"/>
         <source>A fan-made expansion inspired by Heroes V that adds alternate creature upgrades, Light and Dark Magic, Gating, a higher secondary skill cap and redesigned Conflux gameplay to Heroes III</source>
-        <translation>這是一個受《英雄無敵5》啟發而製作的《英雄無敵3》玩家自製資料片，引入了生物的替代升級形態、光暗魔法、傳送門、更高的副技能等級上限，並重塑了元素城的遊戲玩法</translation>
+        <translation>這是一個受《英雄無敵5》啟發而製作的《英雄無敵3》玩家自製資料片，引入了生物的替代升級形態、光暗魔法、傳送門、更高的次要技能等級上限，並重塑了合流的遊戲玩法</translation>
     </message>
 </context>
 <context>
@@ -1969,12 +1979,12 @@ Select the folder containing Heroes III Complete or Shadow of Death.</source>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="42"/>
         <source>HD Edition installation found!</source>
-        <translation>偵測到已安裝高清版！</translation>
+        <translation>偵測到已安裝高畫質版！</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="42"/>
         <source>Heroes III HD Edition installation was found. Install HD graphics mod using this installation?</source>
-        <translation>偵測到已安裝《英雄無敵3 HD版》。是否使用此安裝來安裝 HD 圖形模組？</translation>
+        <translation>偵測到已安裝英雄無敵3高畫質版。是否使用該版本的遊戲檔案安裝高畫質圖像模組？</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="49"/>
@@ -1999,7 +2009,7 @@ Select the folder containing Heroes III Complete or Shadow of Death.</source>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="110"/>
         <source>Please delete mod and try again! Failed to copy file %1 to %2</source>
-        <translation>請刪除該模組並重試！無法將檔案 %1 複製到 %2</translation>
+        <translation>無法將檔案 %1 複製到 %2。請刪除此模組後再試一次！</translation>
     </message>
 </context>
 <context>
@@ -2144,7 +2154,7 @@ Bin (%n位元組):
     <message>
         <location filename="../languages.cpp" line="30"/>
         <source>Faroese</source>
-        <translation type="unfinished"></translation>
+        <translation>法羅語</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="31"/>
@@ -2297,7 +2307,7 @@ Bin (%n位元組):
     <message>
         <location filename="../mainwindow_moc.cpp" line="472"/>
         <source>mod archive</source>
-        <translation type="unfinished"></translation>
+        <translation>模組壓縮檔</translation>
     </message>
     <message>
         <location filename="../mainwindow_moc.cpp" line="483"/>
@@ -2338,12 +2348,12 @@ Bin (%n位元組):
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="238"/>
         <source>Mod is not located in user data directory and can not be managed by launcher</source>
-        <translation>模組不是存放在使用者資料夾中，無法由啟動器管理</translation>
+        <translation>模組不在使用者資料目錄中，啟動器無法管理此模組</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="242"/>
         <source>Mod directory is a git repository and can not be managed by launcher</source>
-        <translation>模組資料夾是 Git 儲存庫，無法由啟動器管理</translation>
+        <translation>模組目錄是 Git 儲存庫，啟動器無法管理此模組</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="260"/>
@@ -2354,22 +2364,22 @@ Bin (%n位元組):
         <location filename="../modManager/modstatecontroller.cpp" line="263"/>
         <location filename="../modManager/modstatecontroller.cpp" line="289"/>
         <source>Mod must be installed first</source>
-        <translation>需要先安裝模組</translation>
+        <translation>請先安裝模組</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="267"/>
         <source>Mod is not compatible, please update VCMI and check the latest mod revisions</source>
-        <translation>模組不相容，請更新VCMI並取得模組最新版本</translation>
+        <translation>模組不相容，請更新 VCMI 並檢查模組是否有新版本</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="270"/>
         <source>Can not enable translation mod for a different language!</source>
-        <translation>無法啟用不同語言的模組！</translation>
+        <translation>無法啟用其他語言的翻譯模組！</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="275"/>
         <source>Required mod %1 is missing</source>
-        <translation>需要的模組%1未找到</translation>
+        <translation>找不到必要模組 %1</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="286"/>
@@ -2379,12 +2389,12 @@ Bin (%n位元組):
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="319"/>
         <source>Mod archive is missing</source>
-        <translation>找不到模組封存檔</translation>
+        <translation>找不到模組壓縮檔</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="324"/>
         <source>Mod archive is invalid or corrupted</source>
-        <translation>模組封存檔無效或已損毀</translation>
+        <translation>模組壓縮檔無效或已損毀</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="332"/>
@@ -2409,13 +2419,13 @@ Bin (%n位元組):
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="401"/>
         <source>Mod data was not found</source>
-        <translation>未找到模組資料</translation>
+        <translation>找不到模組資料</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="405"/>
         <source>Mod is located in a protected directory, please remove it manually:
 </source>
-        <translation>模組位於受保護的目錄，請手動刪除它：
+        <translation>模組位於受保護的目錄中，請手動刪除下列路徑的模組資料夾：
 </translation>
     </message>
 </context>
@@ -2609,7 +2619,7 @@ Reason: %2</source>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="258"/>
         <source>Armaggedon&apos;s Blade campaigns are missing!</source>
-        <translation>末日之刃戰役缺失！</translation>
+        <translation>毀滅之劍戰役缺失！</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="280"/>
@@ -2619,7 +2629,7 @@ Reason: %2</source>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="318"/>
         <source>Install full game</source>
-        <translation type="unfinished"></translation>
+        <translation>安裝完整遊戲</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="350"/>
@@ -2673,7 +2683,7 @@ Reason: %2</source>
         <location filename="../startGame/StartGameTab.cpp" line="258"/>
         <location filename="../startGame/StartGameTab.cpp" line="263"/>
         <source>Check for Updates</source>
-        <translation type="unfinished"></translation>
+        <translation>檢查更新</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="259"/>
@@ -2707,14 +2717,14 @@ Reason: %2</source>
         <source>Heroes Chronicles:
 %n/%1 installed</source>
         <translation>
-            <numerusform>英雄無敵歷代記：
+            <numerusform>魔法門英雄誌：
 %n/%1 已安裝</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="321"/>
         <source>Select files (configs, mods, saves, maps, campaigns, gog files) to install...</source>
-        <translation>選擇要安裝的檔案（設定檔、模組、存檔、地圖、戰役、GOG 檔案）…</translation>
+        <translation>選擇要安裝的檔案（設定檔、模組、存檔、地圖、戰役、GOG 檔案）……</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="330"/>
@@ -2729,22 +2739,22 @@ Reason: %2</source>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="250"/>
         <source>Checking for Updates...</source>
-        <translation type="unfinished"></translation>
+        <translation>正在檢查更新……</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="254"/>
         <source>Could not check for updates</source>
-        <translation type="unfinished"></translation>
+        <translation>無法檢查更新</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="264"/>
         <source>Update to %1 Available</source>
-        <translation type="unfinished"></translation>
+        <translation>可更新至 %1</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="290"/>
         <source>VCMI could not contact the update server. Make sure that you are connected to the internet and try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 無法連線至更新伺服器。請確認已連上網際網路，再試一次。</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="309"/>
@@ -2786,7 +2796,9 @@ Reason: %2</source>
         <source>VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.
 
 Do you want to continue?</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 會重新開啟遊戲資料匯入頁面，讓您以英雄無敵3完全版或死亡陰影取代試玩版。匯入完整遊戲資料前，您仍可繼續使用試玩版。
+
+是否繼續？</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="358"/>
@@ -2807,7 +2819,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="384"/>
         <source>Failed to prepare file for import: %1</source>
-        <translation>準備文件匯入失敗：%1</translation>
+        <translation>準備匯入檔案失敗：%1</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="452"/>
@@ -2821,15 +2833,15 @@ Do you want to continue?</source>
  - VCMI save files (.vsgm1)
  - VCMI configuration files (.json)
 </source>
-        <translation>此選項可讓你將額外的資料檔案匯入至 VCMI 安裝。目前支援以下選項：
+        <translation>您可以將其他資料檔案匯入 VCMI。目前支援下列檔案：
 
-- 《英雄無敵 3》地圖（.h3m 或 .vmap）。 
-- 《英雄無敵 3》戰役（.h3c 或 .vcmp）。 
-- 來自 GOG.com 離線備份安裝程式（.exe）的《英雄無敵3：歷代記》（Heroes III Chronicles）。 
-- Zip 格式的 VCMI 模組（.zip）。
-- Zip 格式的 VCMI 存檔封存（.zip）。
-- VCMI 存檔（.vsgm1）。
-- VCMI 設定檔（.json）。
+ - 英雄無敵3地圖（.h3m 或 .vmap）。
+ - 英雄無敵3戰役（.h3c 或 .vcmp）。
+ - 從 GOG.com 下載的魔法門英雄誌離線備份安裝程式（.exe）。
+ - ZIP 格式的 VCMI 模組（.zip）。
+ - ZIP 格式的 VCMI 存檔壓縮檔（.zip）。
+ - VCMI 存檔（.vsgm1）。
+ - VCMI 設定檔（.json）。
 </translation>
     </message>
     <message>
@@ -2847,16 +2859,16 @@ Do you want to continue?</source>
         <source>A new version of some of the mods that you have installed is now available in mod repository. Use this option to automatically update all your mods to latest version.
 
 WARNING: In some cases, updated versions of mods may not be compatible with your existing saves. You may want to postpone mod update until you finish any of your ongoing games.</source>
-        <translation>您已安裝的部分模組現在有新版本可從模組來源取得。使用此選項可以自動將您的所有模組更新到最新版本。
+        <translation>您已安裝的部分模組有新版本可供下載。使用此選項可自動將所有模組更新至最新版本。
 
-警告：在某些情況下，模組的更新版本可能與您現有的存檔不相容。建議您在完成目前的遊戲後再更新模組。</translation>
+警告：新版模組可能與現有的存檔不相容。建議您先完成目前的遊戲，再更新模組。</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="501"/>
         <source>If you own Heroes Chronicles on gog.com, you can use offline backup installers provided by gog to import Heroes Chronicles data into VCMI as custom campaigns.
 To import Heroes Chronicles, download offline backup installer of each chronicle that you wish to install, select &apos;Import files&apos; option and select downloaded file. This will generate and install mod for VCMI that contains imported chronicles.</source>
-        <translation>如果你在gog.com擁有英雄無敵歷代記，可以使用GOG提供的離線備份安裝套件，將英雄無敵歷代記的資料匯入VCMI，並作為自訂戰役使用。
-要匯入英雄無敵歷代記，請下載你想安裝的每一部歷代記對應的離線備份安裝套件，選擇「匯入檔案」選項，然後選取已下載的檔案。系統將為VCMI自動產生並安裝包含這些歷代記內容的模組。</translation>
+        <translation>如果您已在 GOG.com 購買魔法門英雄誌，可以使用 GOG 提供的離線備份安裝程式，將遊戲資料匯入 VCMI，作為自訂戰役遊玩。
+請為您想安裝的每一部作品下載離線備份安裝程式，按一下「匯入檔案」，再選取已下載的檔案。系統會自動建立並安裝包含這些戰役的 VCMI 模組。</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="514"/>
@@ -2890,7 +2902,7 @@ To resolve this problem, please reinstall game and reimport data files using sup
         <source>VCMI has detected that some of Heroes III: Armageddon&apos;s Blade data files are missing from your installation. VCMI will work, but Armageddon&apos;s Blade campaigns will not be available.
 
 To resolve this problem, please copy missing data files from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
-        <translation>VCMI偵測到目前安裝中缺少部分英雄無敵3末日之刃資料檔案。VCMI仍可正常執行，但末日之刃戰役將無法使用。
+        <translation>VCMI偵測到目前安裝中缺少部分英雄無敵3毀滅之劍資料檔案。VCMI仍可正常執行，但毀滅之劍戰役將無法使用。
 
 要解決此問題，請手動將英雄無敵3中的缺失資料檔案複製到VCMI的資料檔案目錄，或重新安裝VCMI並重新匯入英雄無敵3的資料檔案。</translation>
     </message>
@@ -2899,9 +2911,9 @@ To resolve this problem, please copy missing data files from Heroes III to VCMI 
         <source>To improve graphics quality in VCMI, you can install files from the official Heroes III HD version on Steam.Select the Heroes HD folder from Steam.
 
 After installation, you need to set the upscaling filter to x2 or higher in order to actually see the HD graphics.</source>
-        <translation>要改善 VCMI 的畫質，你可以從 Steam 安裝來來自官方的英雄無敵 3 高清版檔案。選擇 Steam 上的英雄無敵 3 高清版資料夾。
+        <translation>若要提高 VCMI 的畫質，您可以從 Steam 官方發行的英雄無敵3高畫質版安裝圖像檔案。請選擇 Steam 中的英雄無敵3高畫質版資料夾。
 
-完成安裝後，你需要將圖像放大演算法設為 x2 或更上才能看到高清版圖像。</translation>
+安裝完成後，請將圖像放大演算法設為 x2 或更高，才能顯示高畫質圖像。</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="597"/>
@@ -2913,7 +2925,7 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
         <location filename="../startGame/StartGameTab.cpp" line="597"/>
         <location filename="../startGame/StartGameTab.cpp" line="606"/>
         <source>Failed to import preset - data in clipboard does not looks like mod preset!</source>
-        <translation>匯入預設失敗——剪貼簿中的資料並非模組預設資料！</translation>
+        <translation>匯入預設失敗，剪貼簿中的內容不是有效的模組預設。</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="622"/>
@@ -2931,23 +2943,23 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="100"/>
         <source>Downloaded file has size %1 instead of %2</source>
-        <translation type="unfinished"></translation>
+        <translation>下載的檔案大小為 %1 位元組，應為 %2 位元組</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="107"/>
         <source>Downloaded file is damaged</source>
-        <translation type="unfinished"></translation>
+        <translation>下載的檔案已損毀</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="118"/>
         <location filename="../updates/UpdateInstaller.cpp" line="144"/>
         <source>VCMI installation was not found</source>
-        <translation type="unfinished"></translation>
+        <translation>找不到已安裝的 VCMI</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="138"/>
         <source>Failed to start the installer</source>
-        <translation type="unfinished"></translation>
+        <translation>無法啟動安裝程式</translation>
     </message>
 </context>
 <context>
@@ -2955,112 +2967,112 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateView.ui" line="50"/>
         <source>Changelog</source>
-        <translation type="unfinished">更新日誌</translation>
+        <translation>更新記錄</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.ui" line="92"/>
         <source>Back</source>
-        <translation type="unfinished">返回</translation>
+        <translation>返回</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.ui" line="112"/>
         <source>Full Changelog</source>
-        <translation type="unfinished"></translation>
+        <translation>完整更新記錄</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="60"/>
         <source>VCMI %1 is available. You have %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI %1 已推出。您目前使用的是 %2。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="83"/>
         <source>Download Update</source>
-        <translation type="unfinished"></translation>
+        <translation>下載更新</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="75"/>
         <source>Your browser will download the update as a ZIP archive. Close VCMI, then extract the archive into your VCMI folder, replacing existing files.</source>
-        <translation type="unfinished"></translation>
+        <translation>瀏覽器會下載 ZIP 格式的更新檔。請關閉 VCMI，再將壓縮檔解壓縮到 VCMI 資料夾，覆寫現有的檔案。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="70"/>
         <source>VCMI will download the update, close and install it. Windows may ask for permission to make changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI 會下載更新，然後自動關閉並安裝更新。Windows 可能會詢問您是否允許此應用程式變更裝置。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
         <source>Cancel</source>
-        <translation type="unfinished">取消</translation>
+        <translation>取消</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
         <source>Install Update</source>
-        <translation type="unfinished"></translation>
+        <translation>安裝更新</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="77"/>
         <source>Your browser will download the update as an APK file. Open it to install the update over the current version. Android may ask you to allow your browser to install apps.</source>
-        <translation type="unfinished"></translation>
+        <translation>瀏覽器會下載 APK 格式的更新檔。請開啟檔案，將目前的版本更新至新版。Android 可能會要求您允許瀏覽器安裝應用程式。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="79"/>
         <source>Your browser will download a disk image. Close VCMI, open it and replace your current VCMI app with the one inside.</source>
-        <translation type="unfinished"></translation>
+        <translation>瀏覽器會下載磁碟映像檔。請關閉 VCMI，開啟映像檔，再以其中的 VCMI 應用程式取代目前的版本。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="81"/>
         <source>Your browser will download the update as an AppImage. Allow it to run as a program, for example with &apos;chmod +x&apos;, and start it.</source>
-        <translation type="unfinished"></translation>
+        <translation>瀏覽器會下載 AppImage 格式的更新檔。請先授予檔案執行權限（例如使用 &apos;chmod +x&apos;），再執行檔案。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="87"/>
         <source>Open Store</source>
-        <translation type="unfinished"></translation>
+        <translation>開啟應用程式商店</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="91"/>
         <source>Update VCMI in Google Play. Google Play releases updates gradually, so the new version may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>請在 Google Play 更新 VCMI。Google Play 會分批發布更新，您可能要等幾天才會看到新版本。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="96"/>
         <source>Update VCMI in your F-Droid app. F-Droid builds new versions itself, so the update may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>請在 F-Droid 應用程式中更新 VCMI。F-Droid 會自行建置新版本，因此可能要等幾天才會看到更新。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="100"/>
         <source>Update VCMI in the TestFlight app. New versions may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>請在 TestFlight 應用程式中更新 VCMI。您可能要等幾天才會看到新版本。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="105"/>
         <source>Update VCMI in your software center or with &apos;flatpak update eu.vcmi.VCMI&apos;. New versions may take a few days to appear on Flathub.</source>
-        <translation type="unfinished"></translation>
+        <translation>請在軟體中心更新 VCMI，或執行 &apos;flatpak update eu.vcmi.VCMI&apos;。新版本可能要過幾天才會出現在 Flathub 上。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="110"/>
         <source>Update VCMI with the package manager of your distribution. Some distributions take a long time to ship new versions.</source>
-        <translation type="unfinished"></translation>
+        <translation>請使用您所用發行版的套件管理員更新 VCMI。部分發行版較晚才會提供新版本。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="112"/>
         <source>Update VCMI the same way you installed it.</source>
-        <translation type="unfinished"></translation>
+        <translation>請使用當初安裝 VCMI 的方式進行更新。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="114"/>
         <source>Open Download Page</source>
-        <translation type="unfinished"></translation>
+        <translation>開啟下載頁面</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="122"/>
         <source>Your saves, settings and mods are kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>您的存檔、設定和模組都會保留。</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="124"/>
         <source>Failed to install the update: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>安裝更新失敗：%1</translation>
     </message>
 </context>
 </TS>

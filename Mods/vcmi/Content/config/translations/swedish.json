@@ -1035,7 +1035,7 @@
 	"vcmi.optionsTab.accumulate": "Ackumulera",
 	"vcmi.optionsTab.cheatAllowed.help": "{Tillåt fusk}\nTillåter inmatning av fuskkoder under spelets gång.",
 	"vcmi.optionsTab.cheatAllowed.hover": "Tillåt fusk",
-	"vcmi.optionsTab.chessFieldBase.help": "Används när {Turtimer} når 0. Ställs in en gång vid spelets start. När värdet når noll avslutas den aktuella turen. Alla pågående strider avslutas med förlust.",
+	"vcmi.optionsTab.chessFieldBase.help": "Används när {Turn Timer} når 0. Ställs in en gång vid spelets start. När värdet når noll avslutas den aktuella turen. Alla pågående strider kommer att avslutas med förlust.",
 	"vcmi.optionsTab.chessFieldBase.hover": "Bastimer",
 	"vcmi.optionsTab.chessFieldBattle.help": "Används i strider med AI:n eller i PvP-strid när {Enhetstimer} löper ut. Återställs i början av varje strid.",
 	"vcmi.optionsTab.chessFieldBattle.hover": "Stridstimer",

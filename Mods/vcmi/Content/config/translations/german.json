@@ -348,7 +348,7 @@
 	"vcmi.adventureOptions.mapScrollSpeed6.help": "Geschwindigkeit des Kartenbildlaufs auf sofort einstellen.",
 	"vcmi.adventureOptions.mapScrollSpeed6.hover": "Stellt die Kartenscrollgeschwindigkeit der Karte auf sofort ein.",
 	"vcmi.adventureOptions.minimapShowIcons.help": "{Zeige Symbole auf der Minikarte}\n\nZeigt Symbole für alle auf der Minikarte sichtbaren Helden und Städte an, um sie auf großen Karten leichter erkennbar zu machen.",
-	"vcmi.adventureOptions.minimapShowIcons.hover": "Zeige Symbole auf der Minikarte",
+	"vcmi.adventureOptions.minimapShowIcons.hover": "Symbole auf der Karte",
 	"vcmi.adventureOptions.numericQuantities.help": "{Numerische Kreaturenmengen}\n\n Zeigt die ungefähre Menge der feindlichen Kreaturen im numerischen Format A-B an.",
 	"vcmi.adventureOptions.numericQuantities.hover": "Numerische Kreaturenmengen",
 	"vcmi.adventureOptions.replayShowBattles.help": "{Kämpfe in Wiederholungen anzeigen}\n\nJeder Kampf, der während des wiedergegebenen Zuges stattgefunden hat, wird nachgespielt. Ist diese Option deaktiviert, werden solche Kämpfe übersprungen.",
