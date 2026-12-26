@@ -186,8 +186,11 @@ void HeroMovementController::onTryMoveHero(const CGHeroInstance * hero, const Tr
 
 	if(details.stopMovement())
 	{
-		if(duringMovement)
-			endMove(hero);
+		if(duringMovement && hero == currentlyMovingHero)
+		{
+			stoppedByServer = true;
+			stopMovementSound();
+		}
 		return;
 	}
 
@@ -246,10 +249,18 @@ void HeroMovementController::onMoveHeroApplied()
 	if(waitingForQueryApplyReply)
 		return;
 
+	assert(currentlyMovingHero);
+
+	// keep player input received in the meantime, e.g. selection of the next destination
+	if(stoppedByServer)
+	{
+		endMove(currentlyMovingHero);
+		return;
+	}
+
 	if(ENGINE->input().ignoreEventsUntilInput())
 		stoppingMovement = true;
 
-	assert(currentlyMovingHero);
 	const auto * hero = currentlyMovingHero;
 
 	bool canMove = GAME->interface()->localState->hasPath(hero) && GAME->interface()->localState->getPath(hero).nextNode().turns == 0 && !GAME->interface()->showingDialog->isBusy();
@@ -278,6 +289,7 @@ void HeroMovementController::endMove(const CGHeroInstance * hero)
 	assert(currentlyMovingHero != nullptr);
 	duringMovement = false;
 	stoppingMovement = false;
+	stoppedByServer = false;
 	currentlyMovingHero = nullptr;
 	stopMovementSound();
 	adventureInt->onHeroChanged(hero);
