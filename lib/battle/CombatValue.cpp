@@ -304,8 +304,9 @@ CombatValue::CombatValue(const GameLibrary & library)
 
 	std::vector<const CCreature *> builtinCreatures;
 
+	// not filtered by "special" flag, since mods use it to ban creatures, up to all creatures of the base game
 	for(const auto & creature : library.creh->getObjects())
-		if(!creature->special && creature->getModScope() == ModScope::scopeBuiltin())
+		if(creature->getGrowth() > 0 && creature->getModScope() == ModScope::scopeBuiltin())
 			builtinCreatures.push_back(creature);
 
 	weighBattleEvents(library);
