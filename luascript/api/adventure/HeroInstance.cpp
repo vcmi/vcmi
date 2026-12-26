@@ -68,6 +68,10 @@ void HeroInstanceProxy::registerMethods(MethodRegistrar & R)
 		{{"artifact", "Artifact, as returned by Services:getArtifactByName."}},
 		{"Number of copies of that artifact the hero carries."},
 		"Returns how many copies of the given artifact the hero owns, counting both equipped slots and the backpack.");
+	R.function<&HeroInstanceProxy::ownedScrolls>("ownedScrolls",
+		{{"spell", "Spell, as returned by Services:getSpellByName."}},
+		{"Number of scrolls with that spell the hero carries."},
+		"Returns how many spell scrolls with the given spell the hero owns, counting both equipped slots and the backpack.");
 	R.function<&HeroInstanceProxy::creatureCountInArmy>("creatureCountInArmy",
 		{{"creature", "Creature JSON key."}},
 		{"Total number of that creature across the hero's army."},
@@ -122,6 +126,23 @@ int HeroInstanceProxy::ownedArtifacts(const CGHeroInstance & hero, const Artifac
 			++total;
 	for(const auto & slot : hero.artifactsInBackpack)
 		if(slot.getArt() && slot.getArt()->getTypeId() == artifact.getId())
+			++total;
+	return total;
+}
+
+int HeroInstanceProxy::ownedScrolls(const CGHeroInstance & hero, const spells::Spell & spell)
+{
+	const auto isScroll = [&spell](const CArtifactInstance * art)
+	{
+		return art && art->getTypeId() == ArtifactID::SPELL_SCROLL && art->getScrollSpellID() == spell.getId();
+	};
+
+	int total = 0;
+	for(const auto & [pos, slot] : hero.artifactsWorn)
+		if(isScroll(slot.getArt()))
+			++total;
+	for(const auto & slot : hero.artifactsInBackpack)
+		if(isScroll(slot.getArt()))
 			++total;
 	return total;
 }

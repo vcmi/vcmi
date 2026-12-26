@@ -46,10 +46,11 @@ ObjectSelector::ObjectSelector(QWidget * parent, ObjectConfig & obj) :
 
 }
 
-QMainWindow* getMainWindow()
+// on mobile the editor runs inside the launcher, whose main window is a QMainWindow too
+EditorMainWindow* getMainWindow()
 {
 	foreach (QWidget *w, qApp->topLevelWidgets())
-		if (QMainWindow* mainWin = qobject_cast<QMainWindow*>(w))
+		if (auto * mainWin = qobject_cast<EditorMainWindow*>(w))
 			return mainWin;
 	return nullptr;
 }
@@ -57,7 +58,7 @@ QMainWindow* getMainWindow()
 std::map<CompoundMapObjectID, QString> ObjectSelector::getAdventureMapItems()
 {
 	std::map<CompoundMapObjectID, QString> objects;
-	auto& controller = qobject_cast<EditorMainWindow *>(getMainWindow())->controller;
+	auto& controller = getMainWindow()->controller;
 
 	auto knownObjects = LIBRARY->objtypeh->knownObjects();
 	for(auto & id : knownObjects)

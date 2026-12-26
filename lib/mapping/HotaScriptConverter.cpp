@@ -322,9 +322,10 @@ local function playerStartingFaction(game, player, faction)
 	return game:getPlayerFaction(player) == faction
 end
 
+-- looked up by id that init stored, since a destroyed object can no longer be found by its name
 local function playerDestroyedObject(game, player, objectName)
-	local target = game:getObjectByName(objectName)
-	return target ~= nil and game:playerDestroyedObject(player, target)
+	local variable = "questObjectId." .. objectName
+	return game:hasMapVariable(variable) and game:playerDestroyedObjectById(player, game:getMapVariable(variable))
 end
 
 -- Negative if the current difficulty is easier than the reference, zero if equal, positive if harder.
@@ -333,13 +334,13 @@ local function compareDifficulty(game, reference)
 end
 
 -- HotA scripted quest (a seer hut / quest guard whose condition and reward are script-driven
--- instead of the engine's built-in mission types). Evaluated fresh on every visit: shows the
--- completion message and runs the reward once the condition holds, otherwise the proposal (first
--- time) or progression (repeat visits) message, tracked per player via markQuestProposed.
+-- instead of the engine's built-in mission types). Evaluated fresh on every visit: once the condition
+-- holds, asks with the completion message whether to complete the quest, as built-in quests do, and
+-- runs the reward if accepted; otherwise shows the proposal (first time) or progression (repeat
+-- visits) message, tracked per player via markQuestProposed.
 local function registerQuest(game, server, player, object, opts)
 	if opts.condition() then
-		server:showMessage(player, opts.completion, {})
-		opts.reward()
+		server:showQuestion{ text = opts.completion, onYes = opts.reward }
 	elseif game:wasQuestProposed(object, player) then
 		server:showMessage(player, opts.progression, {})
 	else
@@ -861,6 +862,8 @@ std::string HotaScriptConverter::loadActions(int indent)
 
 				result += pad + "server:showQuestion{\n";
 				result += inner + "text = " + text + ",\n";
+				if(mode == HotaQuestionMode::NO_EXIT || mode == HotaQuestionMode::CAN_EXIT)
+					result += inner + "selection = true,\n";
 				result += inner + "components = " + components + ",\n";
 				result += inner + "onYes = function()\n" + onYes + inner + "end,\n";
 				result += inner + "onNo = function()\n" + onNo + inner + "end,\n";
@@ -1172,7 +1175,9 @@ std::string HotaScriptConverter::loadConditionInternal()
 		case HotaScriptCondition::HAS_ARTIFACT:
 		{
 			ArtifactID artifact = reader.readArtifact32();
-			reader.readSpell32(); // scroll spell - carried in a separate slot, not needed for the check
+			SpellID scrollSpell = reader.readSpell32();
+			if(artifact == ArtifactID::SPELL_SCROLL && scrollSpell.getNum() >= 0)
+				return heroCondition("(hero:ownedScrolls(" + entityRef("getSpellByName", scrollSpell) + ") > 0)");
 			return heroCondition("hero:hasArtifact(" + entityRef("getArtifactByName", artifact) + ")");
 		}
 		case HotaScriptCondition::CURRENT_PLAYER:
@@ -1313,7 +1318,9 @@ std::string HotaScriptConverter::loadExpressionInternal()
 		case HotaScriptExpression::HERO_OWNED_ARTIFACTS:
 		{
 			ArtifactID artifact = reader.readArtifact32();
-			reader.readSpell32(); // scroll spell slot, unused for the count
+			SpellID scrollSpell = reader.readSpell32();
+			if(artifact == ArtifactID::SPELL_SCROLL && scrollSpell.getNum() >= 0)
+				return heroValue("hero:ownedScrolls(" + entityRef("getSpellByName", scrollSpell) + ")");
 			return heroValue("hero:ownedArtifacts(" + entityRef("getArtifactByName", artifact) + ")");
 		}
 		default:
@@ -1339,6 +1346,14 @@ std::string HotaScriptConverter::loadQuestReferences(CMap * map, const std::map<
 		table += std::string("\t[\"") + hex + "\"] = \"" + name + "\",\n";
 	}
 	table += "}\n\n";
+
+	// ids in map file change whenever it is saved after an object was deleted in editor, so they are taken at game start
+	table += "function Map:init(setup)\n";
+	table += "\tfor _, name in pairs(questObjects) do\n";
+	table += "\t\tlocal id = setup:getObjectId(name)\n";
+	table += "\t\tif id then setup:setMapVariable(\"questObjectId.\" .. name, id) end\n";
+	table += "\tend\n";
+	table += "end\n\n";
 
 	return table;
 }

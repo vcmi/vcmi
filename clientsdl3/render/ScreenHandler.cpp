@@ -781,6 +781,15 @@ std::string ScreenHandler::getPreferredRenderingDriver() const
 	return result;
 }
 
+void ScreenHandler::onRenderDeviceReset(bool texturesLost)
+{
+	if(texturesLost)
+		GpuResources::get().invalidateTextures();
+	++canvasGeneration;
+	destroyScreenBuffers();
+	initializeScreenBuffers();
+}
+
 void ScreenHandler::destroyScreenBuffers()
 {
 	if(nullptr != screen)

@@ -374,6 +374,7 @@ void Quest::serializeJson(JsonSerializeFormat & handler)
 
 	handler.serializeInt("timeLimit", lastDay, -1);
 	handler.serializeString("timeoutText", timeoutTextID);
+	handler.serializeString("scriptHandler", scriptHandler);
 	handler.serializeStruct("limiter", mission);
 	if (handler.saving && reward)
 	{
@@ -836,6 +837,8 @@ void QuestSource::setPropertyDer(ObjProperty what, ObjPropertyID identifier)
 {
 	if(what == ObjProperty::SEERHUT_VISITED)
 		getQuest().activeForPlayers.emplace(identifier.as<PlayerColor>());
+	if(what == ObjProperty::SEERHUT_COMPLETE)
+		getQuest().isCompleted = true;
 }
 
 void SeerHut::setPropertyDer(ObjProperty what, ObjPropertyID identifier)
@@ -871,11 +874,17 @@ void SeerHut::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRan
 		gameEvents.setObjPropertyValue(id, ObjProperty::SEERHUT_ADVANCE, true);
 }
 
-void SeerHut::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+void SeerHut::onVisitStarted(IGameEventCallback & gameEvents) const
 {
-	// advance past a finished / expired active quest so the next one is offered
+	// advance past a finished / expired active quest so the next one is offered, and the script
+	// of a finished scripted quest is not run again
 	if(!isEmpty() && (advancePending || !isQuestAvailable(getQuest())))
 		gameEvents.setObjPropertyValue(id, ObjProperty::SEERHUT_ADVANCE, true);
+}
+
+void SeerHut::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+{
+	onVisitStarted(gameEvents);
 
 	// scripted quest is handled by its map script, which only runs when the visit starts
 	if(!getVisitScriptHandler().empty())
@@ -1193,9 +1202,15 @@ bool QuestGate::requiresVisitBeforePassing(PlayerColor player) const
 	return quest && !quest->isKnownTo(player) && quest->missionKind != EQuestMission::KEYMASTER;
 }
 
+bool QuestGate::isScripted() const
+{
+	return !allQuests().empty() && getQuest().missionKind == EQuestMission::HOTA_SCRIPTED;
+}
+
 void QuestGate::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
 {
-	if(allQuests().empty())
+	// open scripted gate has no visit effect
+	if(allQuests().empty() || isScripted())
 		return;
 
 	// deadline passed or quest not offered on this difficulty - it can never be met, so the gate stays shut
@@ -1243,6 +1258,10 @@ bool QuestGate::passableFor(PlayerColor color) const
 	if(allQuests().empty())
 		return true;
 
+	// limiter of a scripted quest is empty, the gate is opened only by its script
+	if(isScripted())
+		return getQuest().isCompleted;
+
 	if(!isQuestAvailable(getQuest()))
 		return false;
 
@@ -1260,6 +1279,9 @@ bool QuestGate::passableFor(const CGHeroInstance * hero) const
 	// currently holds the goods (i.e. can pay); checkQuest re-checks every pass.
 	if(allQuests().empty())
 		return true;
+
+	if(isScripted())
+		return getQuest().isCompleted;
 
 	return isQuestAvailable(getQuest()) && checkQuest(hero);
 }

@@ -404,10 +404,11 @@ void PlayerLocalState::deserialize(const JsonNode & source)
 		if (hero["sleeping"].Bool())
 			sleepingHeroes.push_back(heroPtr);
 
-		if (hero["path"]["x"].isNumber() && hero["path"]["y"].isNumber() && hero["path"]["z"].isNumber() && hero["path"]["layer"].isNumber())
+		if (hero["path"]["x"].isNumber() && hero["path"]["y"].isNumber() && hero["path"]["z"].isNumber())
 		{
 			int3 pathTarget(hero["path"]["x"].Integer(), hero["path"]["y"].Integer(), hero["path"]["z"].Integer());
-			EPathfindingLayer pathLayer = static_cast<EPathfindingLayer>(hero["path"]["layer"].Integer());
+			// saves from 1.7 have no layer
+			EPathfindingLayer pathLayer = hero["path"]["layer"].isNumber() ? static_cast<EPathfindingLayer>(hero["path"]["layer"].Integer()) : EPathfindingLayer::AUTO;
 			setPath(heroPtr, pathTarget, pathLayer);
 		}
 	}

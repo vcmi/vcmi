@@ -67,6 +67,9 @@ function Script:apply(mechanics, server, target)
 	local unit    = target[1].unit
 	local destHex = target[2].hex
 	server:moveUnit(mechanics:getBattle(), unit, destHex, true)
+	if self.triggerObstacles then
+		server:triggerObstaclesUnder(mechanics:getBattle(), unit)
+	end
 end
 
 return Script

@@ -43,6 +43,15 @@ void GpuResources::destroyRenderer()
 	pendingTextureDestruction.clear();
 }
 
+void GpuResources::invalidateTextures()
+{
+	// old textures are freed only together with the renderer, which is acceptable for a rare event
+	if(uploadTexture)
+		SDL_DestroyTexture(uploadTexture);
+	uploadTexture = nullptr;
+	++rendererGeneration;
+}
+
 SDL_Texture * GpuResources::acquireUploadTexture(const Point & size)
 {
 	const bool sameRenderer = uploadTexture && uploadTextureGeneration == rendererGeneration;

@@ -45,6 +45,9 @@ class BattleActionsController
 	/// Active unit, deactivated while the partial target is not empty
 	const CStack * suspendedStack = nullptr;
 
+	/// true after the player narrowed actions of the active unit to its spells or shots, e.g. via "F" hotkey
+	bool creatureCastingModeEntered = false;
+
 	/// cached message that was set by this class in status bar
 	std::string currentConsoleMsg;
 
@@ -100,6 +103,9 @@ public:
 
 	/// ends casting spell (eg. when spell has been cast or canceled)
 	void endCastingSpell();
+
+	/// returns true if the player has chosen a spell or a target that cancelling would undo
+	bool hasCancellableAction() const;
 
 	const battle::Target & getPartialTarget() const;
 	/// Adds a destination chosen for the target of the entry, which stays the only entry until its action is sent or cancelled

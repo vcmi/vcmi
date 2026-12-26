@@ -17,7 +17,6 @@
 #include "../battle/Unit.h"
 #include "../CCreatureHandler.h"
 #include "../bonuses/BonusList.h"
-#include "../bonuses/BonusMigration.h"
 #include "../bonuses/BonusParameters.h"
 #include "../bonuses/BonusSelector.h"
 #include "../bonuses/Limiters.h"
@@ -366,18 +365,6 @@ protected:
 	}
 };
 
-/// Retired bonus types never appear on units, so a condition on them would silently never match
-static bool warnIfRetiredBonus(const std::string & bonusType)
-{
-	std::string_view script = BonusMigration::retiredAbilityScript(bonusType);
-
-	if(script.empty())
-		return false;
-
-	logMod->warn("Bonus %s in spell target condition was retired. Use condition { \"type\" : \"bonus\", \"bonusType\" : \"BATTLE_EVENT_TRIGGER\", \"bonusSubtype\" : \"%s\" } instead", bonusType, script);
-	return true;
-}
-
 class DefaultTargetConditionItemFactory : public TargetConditionItemFactory
 {
 	const CIdentifierStorage & identifiers;
@@ -438,11 +425,14 @@ public:
 	{
 		if(type == "bonus")
 		{
-			std::optional bonusID(identifiers.getIdentifier(scope, "bonus", identifier, true));
-			if (bonusID)
-				return std::make_shared<BonusCondition>(std::make_shared<HasAnotherBonusLimiter>(static_cast<BonusType>(*bonusID)));
-			else if (!warnIfRetiredBonus(identifier))
-				logMod->error("Invalid bonus %s type in spell target condition.", identifier);
+			// parsed as limiter, so that retired bonus types are converted to their scripts
+			JsonNode config;
+			config["bonusType"].String() = identifier;
+			config.setModScope(scope);
+
+			auto limiter = parseAsLimiter<HasAnotherBonusLimiter>(config, "HAS_ANOTHER_BONUS_LIMITER");
+			if(limiter && limiter->type != BonusType::NONE)
+				return std::make_shared<BonusCondition>(limiter);
 		}
 		else if(type == "creature")
 		{
@@ -480,9 +470,6 @@ public:
 
 		if(type == "bonus")
 		{
-			if(warnIfRetiredBonus(config["bonusType"].String()))
-				return Object();
-
 			auto limiter = parseAsLimiter<HasAnotherBonusLimiter>(config, "HAS_ANOTHER_BONUS_LIMITER");
 			if(limiter && limiter->type != BonusType::NONE)
 				return std::make_shared<BonusCondition>(limiter);

@@ -54,6 +54,9 @@ public:
 	/// Updates window state after fullscreen state has been changed in settings
 	virtual bool onScreenResize(bool keepWindowResolution) = 0;
 
+	/// Recreates screen buffers after graphics device has discarded their contents, and all textures if they were lost too
+	virtual void onRenderDeviceReset(bool texturesLost) = 0;
+
 	/// Fills screen with black color, erasing any existing content
 	virtual void clearScreen() = 0;
 
@@ -116,6 +119,9 @@ public:
 	/// Offscreen canvas of the given logical size. Drawn by the GPU where this backend
 	/// supports it, into a plain surface otherwise. The canvas owns whatever backs it.
 	virtual Canvas createOffscreenCanvas(const Point & size) const = 0;
+
+	/// Changes whenever contents of offscreen canvases were lost. Canvases created under another value must be recreated
+	virtual uint32_t offscreenCanvasGeneration() const = 0;
 
 	/// Largest render target the GPU driver will create, in pixels along one dimension.
 	/// A caller sizing an offscreen canvas from map or window state should stay under this,

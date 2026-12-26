@@ -53,6 +53,9 @@ namespace JsonUtils
 	/// opposed to minimize, adds all missing, required entries that have default value and replaces invalid ones with it
 	DLL_LINKAGE void maximize(JsonNode & node, const std::string & schemaName);
 
+	/// Returns parts of node that differ from base, or null node if there are none. Entries missing from node are ignored
+	DLL_LINKAGE JsonNode difference(const JsonNode & node, const JsonNode & base);
+
 	/// detects potential conflicts - json entries present in both nodes
 	/// returns JsonNode that contains list of conflicting keys
 	/// For each conflict - list of conflicting mods and list of conflicting json values

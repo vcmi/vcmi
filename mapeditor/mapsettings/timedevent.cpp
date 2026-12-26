@@ -78,7 +78,8 @@ TimedEvent::~TimedEvent()
 
 void TimedEvent::on_TimedEvent_finished(int result)
 {
-	QVariantMap descriptor;
+	// keep properties that this dialog can not edit
+	QVariantMap descriptor = target->data(Qt::UserRole).toMap();
 	descriptor["name"] = ui->eventNameText->text();
 	descriptor["message"] = ui->eventMessageText->toPlainText();
 	descriptor["humanAffected"] = QVariant::fromValue(ui->eventAffectsHuman->isChecked());

@@ -29,6 +29,7 @@
 #include "../mapObjects/ObjectTemplate.h"
 #include "../mapObjects/CGHeroInstance.h"
 #include "../mapObjects/CGTownInstance.h"
+#include "CCastleEvent.h"
 #include "../mapObjects/MiscObjects.h"
 #include "../modding/ModScope.h"
 #include "../modding/ModUtility.h"
@@ -778,6 +779,11 @@ void CMapFormatJson::serializeOptions(JsonSerializeFormat & handler)
 
 	serializePredefinedHeroes(handler);
 
+	{
+		auto variables = handler.enterArray("scriptVariables");
+		variables.serializeStruct(map->scriptVariableDefinitions);
+	}
+
 	handler.serializeLIC("allowedAbilities", &SecondarySkill::decode, &SecondarySkill::encode, LIBRARY->skillh->getDefaultAllowed(), map->allowedAbilities);
 
 	handler.serializeLIC("allowedArtifacts",  &ArtifactID::decode, &ArtifactID::encode, LIBRARY->arth->getDefaultAllowed(), map->allowedArtifact);
@@ -886,9 +892,33 @@ void CMapLoaderJson::readMap()
 	map->initTerrain();
 	readTerrain();
 	readObjects();
+	resolveEventTargets();
 	readScript();
 
 	map->calculateGuardingGreaturePositions();
+}
+
+void CMapLoaderJson::resolveEventTargets()
+{
+	const auto resolve = [this](CMapEvent & event)
+	{
+		for(const auto & name : event.deletedObjectsNames)
+		{
+			auto it = map->instanceNames.find(name);
+			if(it == map->instanceNames.end())
+				logGlobal->warn("Map '%s': event '%s' removes unknown object '%s'", mapName, event.name, name);
+			else
+				event.deletedObjectsInstances.push_back(it->second->id);
+		}
+		event.deletedObjectsNames.clear();
+	};
+
+	for(auto & event : map->events)
+		resolve(event);
+
+	for(auto * town : map->getObjects<CGTownInstance>())
+		for(auto & event : town->events)
+			resolve(event);
 }
 
 void CMapLoaderJson::readScript()
@@ -1005,6 +1035,7 @@ void CMapLoaderJson::readHeader(const bool complete)
 
 	// Load translations BEFORE deserializing header so that header.name etc. can be translated
 	readTranslations();
+	dropEmptyTexts(header);
 
 	serializeHeader(handler);
 
@@ -1272,6 +1303,7 @@ void CMapLoaderJson::readObjects()
 		std::string mapPrefix = "map." + actualMapName + ".";
 		fixStringsTextIDInJson(data, mapPrefix, false);
 	}
+	dropEmptyTexts(data);
 
 	//get raw data
 	if (fileVersionMajor <= 2)
@@ -1336,6 +1368,52 @@ void CMapLoaderJson::readTranslations()
 	}
 }
 
+void CMapLoaderJson::dropEmptyTexts(JsonNode & node) const
+{
+	if(node.isVector())
+	{
+		for(auto & element : node.Vector())
+			dropEmptyTexts(element);
+		return;
+	}
+
+	if(!node.isStruct())
+		return;
+
+	const auto isEmptyText = [this](const std::string & textID)
+	{
+		bool found = false;
+		for(const auto & language : mapHeader->translations.Struct())
+		{
+			const auto & text = std::as_const(language.second)[textID];
+			if(text.isNull())
+				continue;
+			if(!text.String().empty())
+				return false;
+			found = true;
+		}
+		return found;
+	};
+
+	// MetaString::EMessage::APPEND_TEXTID_STRING, its numeric value is part of the map format
+	constexpr int appendTextID = 2;
+
+	const auto & message = std::as_const(node)["message"];
+	const auto & textIDs = std::as_const(node)["stringsTextID"];
+	const bool singleTextID = message.isVector() && message.Vector().size() == 1
+		&& message.Vector()[0].isNumber() && message.Vector()[0].Integer() == appendTextID
+		&& textIDs.isVector() && textIDs.Vector().size() == 1 && textIDs.Vector()[0].isString();
+
+	if(singleTextID && isEmptyText(textIDs.Vector()[0].String()))
+	{
+		node["message"].Vector().clear();
+		node["stringsTextID"].Vector().clear();
+		return;
+	}
+
+	for(auto & child : node.Struct())
+		dropEmptyTexts(child.second);
+}
 
 ///CMapSaverJson
 CMapSaverJson::CMapSaverJson(CInputOutputStream * stream)

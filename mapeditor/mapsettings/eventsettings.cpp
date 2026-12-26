@@ -43,6 +43,22 @@ std::set<PlayerColor> playersFromVariant(const QVariant & v)
 	return result;
 }
 
+QVariant toVariant(const MapDifficultySet & difficulties)
+{
+	QStringList result;
+	for(const auto & name : difficulties.toNames())
+		result.push_back(QString::fromStdString(name));
+	return result;
+}
+
+MapDifficultySet difficultiesFromVariant(const QVariant & v)
+{
+	std::vector<std::string> names;
+	for(const auto & name : v.toStringList())
+		names.push_back(name.toStdString());
+	return MapDifficultySet::fromNames(names);
+}
+
 QVariant toVariant(const TResources & resources)
 {
 	QVariantMap result;
@@ -97,6 +113,8 @@ QVariant toVariant(const CMapEvent & event)
 	result["nextOccurrence"] = QVariant::fromValue(event.nextOccurrence);
 	result["resources"] = toVariant(event.resources);
 	result["deletedObjectsInstances"] = toVariant(event.deletedObjectsInstances);
+	result["affectedDifficulties"] = toVariant(event.affectedDifficulties);
+	result["scriptHandler"] = QString::fromStdString(event.scriptHandler);
 	return QVariant(result);
 }
 
@@ -113,6 +131,8 @@ CMapEvent eventFromVariant(CMapHeader & mapHeader, const QVariant & variant)
 	result.nextOccurrence = v.value("nextOccurrence").toInt();
 	result.resources = resourcesFromVariant(v.value("resources"));
 	result.deletedObjectsInstances = deletedObjectsIdsFromVariant(v.value("deletedObjectsInstances"));
+	result.affectedDifficulties = difficultiesFromVariant(v.value("affectedDifficulties"));
+	result.scriptHandler = v.value("scriptHandler").toString().toStdString();
 	return result;
 }
 

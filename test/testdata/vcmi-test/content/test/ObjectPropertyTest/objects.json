@@ -296,7 +296,6 @@
 							"manaDiff": -777,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -534,7 +533,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -647,7 +645,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -860,7 +857,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -1002,7 +998,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -1265,7 +1260,6 @@
 							"manaDiff": 999,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -2059,7 +2053,6 @@
 							"manaDiff": -555,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -2161,7 +2154,6 @@
 							"manaDiff": 100,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -2272,7 +2264,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -2405,7 +2396,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -6671,7 +6661,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -6813,7 +6802,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -6955,7 +6943,6 @@
 							"manaDiff": 999,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -7098,7 +7085,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -7241,7 +7227,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -7386,7 +7371,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -7536,7 +7520,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -7687,7 +7670,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -7840,7 +7822,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -7985,7 +7966,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [
@@ -8145,7 +8125,6 @@
 							"manaDiff": 0,
 							"manaOverflowFactor": 0,
 							"manaPercentage": -1,
-							"moveOverflowFactor": 100,
 							"movePercentage": -1,
 							"movePoints": 0,
 							"primary": [

@@ -399,12 +399,18 @@ CCreatureHandler::CCreatureHandler(LibraryLoadContext & context)
 
 void CCreatureHandler::loadCommanders(LibraryLoadContext & context)
 {
-	const auto & parseBonusWithCompatibility = [&context](const JsonNode & node)
+	bool deprecationReported = false;
+	const auto & parseBonusWithCompatibility = [&context, &deprecationReported](const JsonNode & node)
 	{
 		// MOD COMPATIBILITY: 1.6 mods use old, vector format.
 		// NOTE: please also remove parseBonus itself - commanders is the last place that uses it
 		if (node.isVector())
+		{
+			// list format skips conversion of retired bonuses, so e.g. FIRE_SHIELD or DEATH_STARE silently stop working
+			if (!std::exchange(deprecationReported, true))
+				logMod->warn("Mod '%s': commander bonuses in list format are deprecated and do not support retired bonus types. Use bonus format with named fields instead", node.getModScope());
 			return JsonUtils::parseBonus(node.Vector(), context);
+		}
 		else
 			return JsonUtils::parseBonus(node, context);
 	};

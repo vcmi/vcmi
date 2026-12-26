@@ -86,6 +86,27 @@ namespace Selector
 				.And(valueType(valType));
 	}
 
+	CSelector DLL_LINKAGE removedWith(const Bonus & removed)
+	{
+		return CSelector([one = removed](const Bonus * b)
+		{
+			//compare everything but turnsRemain, limiter and propagator
+			if(one.duration != b->duration
+				|| one.type != b->type
+				|| one.subtype != b->subtype
+				|| one.source != b->source
+				|| one.valType != b->valType
+				|| one.effectRange != b->effectRange)
+				return false;
+
+			// getBonuses() returns only the strongest cast of a spell, so match all casts of that spell
+			if(one.source == BonusSource::SPELL_EFFECT && one.type != BonusType::SPELL_CAST_COUNTER)
+				return one.sid.as<SpellWithMasteryID>().getSpellID() == b->sid.as<SpellWithMasteryID>().getSpellID();
+
+			return one.val == b->val && one.sid == b->sid;
+		});
+	}
+
 	DLL_LINKAGE CSelector all([](const Bonus * b){return true;});
 	DLL_LINKAGE CSelector none([](const Bonus * b){return false;});
 }

@@ -195,7 +195,9 @@ void Rewardable::Reward::serializeJson(JsonSerializeFormat & handler)
 	handler.serializeInt("manaDiff", manaDiff);
 	handler.serializeInt("manaOverflowFactor", manaOverflowFactor);
 	handler.serializeInt("movePoints", movePoints);
-	handler.serializeInt("moveOverflowFactor", moveOverflowFactor);
+	// 1.7 editor stored mana overflow factor under "moveOverflowFactor" key. 1.8.0 stored correct value there,
+	// but its maps can not be told apart from 1.7 ones, so old key is always ignored
+	handler.serializeInt("movePointsOverflowFactor", moveOverflowFactor, 100);
 	handler.serializeIdArray("artifacts", grantedArtifacts);
 	handler.serializeIdArray("takenArtifacts", takenArtifacts);
 	handler.serializeIdArray("takenArtifactSlots", takenArtifactSlots);

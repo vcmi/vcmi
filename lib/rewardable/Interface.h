@@ -44,6 +44,8 @@ protected:
 	virtual void showRewardMessage(IGameEventCallback & gameEvents, const CGHeroInstance * contextHero, int rewardIndex) const;
 	virtual void showSpellRewardMessage(IGameEventCallback & gameEvents, const Rewardable::VisitInfo & reward, const CGHeroInstance * contextHero) const;
 	virtual void configureInfoWindow(InfoWindow & infoWindow, const CGHeroInstance * contextHero, int rewardIndex) const;
+	/// False if the game visits object on its own, without player asking for it
+	virtual bool isVisitedDeliberately() const { return true; }
 	void selectRewardWithMessage(IGameEventCallback & gameEvents, const CGHeroInstance * contextHero, const std::vector<ui32> & rewardIndices, const MetaString & dialog) const;
 	/// Grants rewards in order. Returns true if one suspended the visit, which then keeps the rest for later.
 	bool grantRewardsWithMessage(IGameEventCallback & gameEvents, const CGHeroInstance * contextHero, const std::vector<ui32> & rewardIndices) const;

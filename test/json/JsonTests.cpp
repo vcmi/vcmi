@@ -234,3 +234,22 @@ TEST(JsonTest, floatsWithMoreDigitsThanADoubleHoldsDoNotOverflow)
 	EXPECT_NEAR(json["a"].Float() / 0.12345678901234567890123456789, 1.0, 1e-15);
 	EXPECT_NEAR(json["b"].Float() / 9007199254740993.5, 1.0, 1e-15);
 }
+
+TEST(JsonTest, differenceKeepsOnlyChangedEntries)
+{
+	constexpr char textUser[] = R"({ "keyboard" : { "same" : "O", "changed" : "A", "added" : [ "B" ] }, "joystick" : { "same" : "start" } })";
+	constexpr char textBase[] = R"({ "keyboard" : { "same" : "O", "changed" : [ "O", "Escape" ], "missing" : "C" }, "joystick" : { "same" : "start" } })";
+
+	JsonNode user(textUser, std::size(textUser), "user");
+	JsonNode base(textBase, std::size(textBase), "base");
+
+	JsonNode result = JsonUtils::difference(user, base);
+
+	ASSERT_TRUE(result.isStruct());
+	EXPECT_EQ(result.Struct().size(), 1);
+	EXPECT_EQ(result["keyboard"].Struct().size(), 2);
+	EXPECT_EQ(result["keyboard"]["changed"].String(), "A");
+	EXPECT_EQ(result["keyboard"]["added"].Vector().size(), 1);
+
+	EXPECT_TRUE(JsonUtils::difference(base, base).isNull());
+}

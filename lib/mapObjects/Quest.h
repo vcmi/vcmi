@@ -334,6 +334,7 @@ public:
 
 	void initObj(IGameRandomizer & gameRandomizer) override;
 	void newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const override;
+	void onVisitStarted(IGameEventCallback & gameEvents) const override;
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const override;
 	void experienceApplied(IGameEventCallback & gameEvents, const CGHeroInstance * hero, const JsonNode & visitState) const override;
@@ -412,6 +413,10 @@ public:
 
 protected:
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
+
+private:
+	/// Gate of HotA scripted quest, which only its script can open
+	bool isScripted() const;
 
 public:
 

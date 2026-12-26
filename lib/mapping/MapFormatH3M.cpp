@@ -2995,6 +2995,11 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readTown(const int3 & position,
 			event.creatures[i] = reader->readUInt16();
 
 		reader->skipZero(4);
+
+		// a script runs for a player, and it is not known what HotA does for a neutral town
+		if(event.neutralAffected && !event.scriptHandler.empty())
+			logGlobal->warn("Map '%s': scripted event of town at %s does not run while the town is neutral!", mapName, position.toString());
+
 		object->events.push_back(event);
 	}
 

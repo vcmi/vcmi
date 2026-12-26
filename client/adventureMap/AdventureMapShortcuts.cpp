@@ -74,6 +74,7 @@ std::vector<AdventureMapShortcutState> AdventureMapShortcuts::getShortcuts()
 	std::vector<AdventureMapShortcutState> result = {
 		{ EShortcut::ADVENTURE_KINGDOM_OVERVIEW, optionInMapView(),      [this]() { this->showOverview(); } },
 		{ EShortcut::ADVENTURE_EXIT_WORLD_VIEW,  optionInWorldView(),    [this]() { this->worldViewBack(); } },
+		{ EShortcut::GLOBAL_CANCEL,              true,                   [this]() { this->cancel(); } },
 		{ EShortcut::ADVENTURE_VIEW_WORLD,       optionInMapView(),      [this]() { this->worldViewScale1x(); } },
 		{ EShortcut::ADVENTURE_VIEW_WORLD_X1,    optionInWorldView(),    [this]() { this->worldViewScale1x(); } },
 		{ EShortcut::ADVENTURE_VIEW_WORLD_X2,    optionInWorldView(),    [this]() { this->worldViewScale2x(); } },
@@ -138,6 +139,28 @@ std::vector<AdventureMapShortcutState> AdventureMapShortcuts::getShortcuts()
 void AdventureMapShortcuts::showOverview()
 {
 	ENGINE->windows().createAndPushWindow<CKingdomInterface>();
+}
+
+// single handler for every use of cancel, so one press cannot both leave a mode and open the menu
+void AdventureMapShortcuts::cancel()
+{
+	switch(state)
+	{
+		case EAdventureState::CASTING_SPELL:
+			owner.hotkeyAbortCastingMode();
+			break;
+		case EAdventureState::DISEMBARKING:
+			owner.exitDisembarkMode();
+			break;
+		case EAdventureState::WORLD_VIEW:
+			worldViewBack();
+			break;
+		case EAdventureState::MAKING_TURN:
+			systemOptions();
+			break;
+		default:
+			break;
+	}
 }
 
 void AdventureMapShortcuts::worldViewBack()

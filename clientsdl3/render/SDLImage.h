@@ -48,9 +48,10 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	/// GPU copy of surf, built on first use by getTexture()
 	mutable SDL_Texture * texture = nullptr;
 	/// Palette the texture was built with, and the renderer generation it belongs to. The
-	/// palette is mutated in place (recoloring, overlay pulses, ...), so its own pointer never
+	/// palette is mutated in place (recoloring, overlay pulses, ...), so its identity never
 	/// changes - SDL_Palette::version is what actually tells a stale build from a current one.
-	mutable SDL_Palette * texturePalette = nullptr;
+	/// Address is not unique: a new palette may reuse freed memory and reach the same version
+	mutable uint64_t texturePaletteId = 0;
 	mutable uint32_t texturePaletteVersion = 0;
 	mutable uint32_t textureGeneration = 0;
 
@@ -79,12 +80,12 @@ public:
 
 	void scaledDraw(SDL_Surface * where, SDL_Palette * palette, const Point & scaling, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const override;
 	void draw(SDL_Surface * where, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const override;
-	bool drawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const override;
-	bool scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & scaleTo, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const override;
+	bool drawTexture(SDL_Renderer * renderer, SDL_Palette * palette, uint64_t paletteId, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const override;
+	bool scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * palette, uint64_t paletteId, const Point & scaleTo, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const override;
 
 	/// Returns a GPU texture holding this image, or nullptr if one cannot be created.
 	/// Owned by this image; never destroy the returned pointer.
-	SDL_Texture * getTexture(SDL_Palette * palette) const;
+	SDL_Texture * getTexture(SDL_Palette * palette, uint64_t paletteId) const;
 
 	void exportBitmap(const boost::filesystem::path & path, SDL_Palette * palette) const override;
 	Point dimensions() const override;
