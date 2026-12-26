@@ -277,18 +277,8 @@ void TurnOrderProcessor::doStartNewDay()
 
 	gameHandler->onNewTurn();
 
-	bool activePlayer = false;
-	for (auto player : actedPlayers)
-	{
-		if (gameHandler->gameInfo().getPlayerState(player)->status == EPlayerStatus::INGAME)
-			activePlayer = true;
-	}
-
-	if(!activePlayer)
-	{
-		gameHandler->gameServer().setState(EServerState::SHUTDOWN);
+	if(gameHandler->checkNoPlayersLeftInGame())
 		return;
-	}
 
 	std::swap(actedPlayers, awaitingPlayers);
 
@@ -334,8 +324,18 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 			return;
 		}
 
+		ExpireOwnerTurnBonuses expire;
+		expire.player = which;
+		gameHandler->sendAndApply(expire);
+
 		gameHandler->turnTimerHandler->onPlayerGetTurn(which);
-		gameHandler->activities->addActivity(std::make_shared<TurnStartRoutine>(gameHandler, which, turnPause));
+
+		// A level-up from a defensive battle in the previous turn may still be unanswered.
+		// Turn-start visits pushed above it would have to be answered first, while the client
+		// shows questions in the order they were asked.
+		if(turnPause && gameHandler->activities->topActivity(which))
+			gameHandler->activities->addActivity(std::exchange(turnPause, nullptr)); // client answers it right after accepting the turn
+		gameHandler->activities->addActivityWhenIdle(std::make_shared<TurnStartRoutine>(gameHandler, which, turnPause));
 	};
 
 	if(isHuman)

@@ -212,7 +212,7 @@ struct BattleStackAttacked
 	ui32 killedAmount = 0;
 	int64_t damageAmount = 0;
 	UnitChanges newState;
-	enum EFlags { KILLED = 1, SECONDARY = 2, /* 4 was REBIRTH, now a combat script */ CLONE_KILLED = 8, SPELL_EFFECT = 16, };
+	enum EFlags { KILLED = 1, SECONDARY = 2, /* 4 was REBIRTH, now a battle event script */ CLONE_KILLED = 8, SPELL_EFFECT = 16, };
 	ui32 flags = 0; //uses EFlags (above)
 	SpellID spellID = SpellID::NONE; //only if flag SPELL_EFFECT is set
 

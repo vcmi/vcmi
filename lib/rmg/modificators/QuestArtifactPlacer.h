@@ -13,16 +13,26 @@
 #include "../Functions.h"
 #include "../../mapObjects/ObjectTemplate.h"
 
+#include <functional>
+
 class QuestArtifactPlacer : public Modificator
 {
 public:
 	MODIFICATOR(QuestArtifactPlacer);
 
+	struct TargetZoneTiers
+	{
+		std::vector<TRmgTemplateZoneId> preferred; ///< accepting zones 2 steps away
+		std::vector<TRmgTemplateZoneId> fallback;  ///< accepting zones 1 step away
+	};
+
 	void process() override;
 	void init() override;
 
-	void addQuestArtZone(std::shared_ptr<Zone> otherZone);
-	void findZonesForQuestArts();
+	/// not water, not sealed, and no questArtifact (or "all") category ban
+	static bool acceptsQuestArtifacts(const Zone & zone);
+	/// distances: one row of the zone placer's distance map
+	static TargetZoneTiers targetZoneTiers(const std::map<int, size_t> & distances, const std::function<bool(TRmgTemplateZoneId)> & accepts);
 
 	void addQuestArtifact(const ArtifactID& id, ui32 desiredValue);
 	void removeQuestArtifact(const ArtifactID& id);
@@ -49,7 +59,7 @@ protected:
 		ui32 value;
 	};
 
-	std::vector<std::weak_ptr<Zone>> questArtZones; //artifacts required for Seer Huts will be placed here - or not if null
+	TargetZoneTiers questArtTiers;
 	std::vector<QuestArtifactRequest> questArtifactsToPlace;
 	std::vector<ReplacementCandidate> artifactsToReplace; //Common artifacts which may be replaced by quest artifacts from other zones
 

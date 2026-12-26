@@ -1,0 +1,35 @@
+{
+	"type" : "object",
+	"$schema" : "http://json-schema.org/draft-04/schema",
+	"title" : "VCMI random map template pack format",
+	"description" : "Named set of random map templates, listed inline or by reference",
+	"required" : [ "templates" ],
+	"additionalProperties" : false,
+	"properties" :
+	{
+		"name" :
+		{
+			"type" : "string",
+			"description" : "Display name of the pack"
+		},
+		"description" :
+		{
+			"type" : "string",
+			"description" : "Text shown with the pack in the random map menu"
+		},
+		"templates" :
+		{
+			"type" : "array",
+			"description" : "Inline template objects or ids of templates declared elsewhere",
+			"minItems" : 1,
+			"items" :
+			{
+				"anyOf" :
+				[
+					{ "type" : "string" },
+					{ "$ref" : "template.json" }
+				]
+			}
+		}
+	}
+}

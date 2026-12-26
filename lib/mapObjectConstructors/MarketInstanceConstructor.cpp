@@ -10,7 +10,6 @@
 #include "StdInc.h"
 #include "MarketInstanceConstructor.h"
 
-#include "../CConfigHandler.h"
 #include "../GameLibrary.h"
 #include "../constants/StringConstants.h"
 #include "../json/JsonRandom.h"
@@ -21,8 +20,8 @@
 
 void MarketInstanceConstructor::initTypeData(LibraryLoadContext & context, const JsonNode & input)
 {
-	if (settings["mods"]["validation"].String() != "off")
-		JsonUtils::validate(input, "vcmi:market", getJsonKey());
+	if (context.validation != EContentValidation::OFF)
+		context.validator.validate(input, "vcmi:market", getJsonKey());
 
 	if (!input["description"].isNull())
 	{
@@ -61,6 +60,7 @@ void MarketInstanceConstructor::initTypeData(LibraryLoadContext & context, const
 	marketEfficiency = input["efficiency"].isNull() ? 5 : input["efficiency"].Integer();
 	exchangeEffectiveness = input["effectiveness"].Float();
 	predefinedOffer = input["offer"];
+	skillUpgrades = input["allowSkillUpgrades"].Bool();
 
 	for(const auto & element : input["resources"].Vector())
 	{
@@ -110,11 +110,8 @@ void MarketInstanceConstructor::randomizeObject(CGMarket * object, IGameRandomiz
 
 	if(auto * university = dynamic_cast<CGUniversity *>(object))
 	{
-		for (auto skillConfig : predefinedOffer.Vector())
-		{
-			const auto & skill = randomizer.loadSecondary(skillConfig, emptyVariables);
-			university->skills.push_back(skill);
-		}
+		for(const auto & skill : randomizer.loadSecondaries(predefinedOffer, emptyVariables))
+			university->skills.push_back(skill.first);
 	}
 }
 
@@ -137,4 +134,9 @@ const std::vector<GameResID> & MarketInstanceConstructor::getTradeableResources(
 double MarketInstanceConstructor::getMarketExchangeEffectiveness() const
 {
 	return exchangeEffectiveness;
+}
+
+bool MarketInstanceConstructor::allowsSkillUpgrades() const
+{
+	return skillUpgrades;
 }

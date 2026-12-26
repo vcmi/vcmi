@@ -1,0 +1,28 @@
+def taskName = "generateBaseClasses"
+def genDir = layout.buildDirectory.dir("generated/extends_qt")
+
+tasks.register(taskName) {
+	outputs.dir(genDir)
+	doLast {
+		def qtPackageSuffix = (QT_VERSION_MAJOR as Integer) >= 6 ? "" : "5"
+		[
+			[className: "ActivityLauncher", qtBaseClassName: "QtActivity"],
+			[className: "ActivityMapEditor", qtBaseClassName: "QtActivity"],
+			[className: "Application", qtBaseClassName: "QtApplication"],
+		].each { i ->
+			def baseClassName = "${i.className}Base"
+			def f = new File(genDir.get().asFile, "eu/vcmi/vcmi/${baseClassName}.java")
+			f.parentFile.mkdirs()
+			f.text = """
+package eu.vcmi.vcmi;
+public class $baseClassName extends org.qtproject.qt${qtPackageSuffix}.android.bindings.${i.qtBaseClassName} {}
+"""
+			}
+	}
+}
+
+android.applicationVariants.all { variant ->
+	variant.registerJavaGeneratingTask(
+		tasks.named(taskName).get(),
+		genDir.get().asFile)
+}

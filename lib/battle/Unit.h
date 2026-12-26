@@ -81,6 +81,8 @@ public:
 	virtual int32_t creatureIconIndex() const = 0;
 
 	virtual bool ableToRetaliate() const = 0;
+	/// Whether unit can retaliate once the incoming attack removes UNTIL_BEING_ATTACKED bonuses, such as petrification
+	virtual bool ableToRetaliateAfterBeingAttacked() const = 0;
 	virtual bool alive() const = 0;
 	virtual bool isGhost() const = 0;
 	virtual bool isFrozen() const = 0;
@@ -91,7 +93,7 @@ public:
 	bool isBallista() const;
 	bool isFirstAidTent() const;
 	bool isAmmoCart() const;
-	/// Level of a spell that the unit casts through an ability of the given level, raised by Magic Plains
+	/// Level of a spell that the unit casts through an ability of the given level, raised by magic terrains
 	int32_t getAbilitySpellLevel(int32_t abilityLevel, const spells::Spell * spell) const;
 	virtual bool isValidTarget(bool allowDead = false) const = 0; //non-turret non-ghost stacks (can be attacked or be object of magic effect)
 
@@ -99,6 +101,8 @@ public:
 	virtual bool isInvincible() const = 0;
 
 	virtual bool isClone() const = 0;
+	/// True if the unit is removed from its army once the battle is over
+	virtual bool isTemporary() const = 0;
 	virtual bool hasClone() const = 0;
 
 	virtual bool canCast() const = 0;
@@ -107,7 +111,8 @@ public:
 	virtual bool canShoot() const = 0;
 	virtual bool isShooter() const = 0;
 	bool isMeleeAttacker() const;
-	bool isSummoned() const;
+	/// True if the unit was added during battle, e.g. by a summon or transmutation, temporary or not
+	bool isAddedInBattle() const;
 	/// Side whose player controls the unit, which differs from its own side while it is hypnotized
 	BattleSide controllingSide() const;
 	bool isCommander() const;

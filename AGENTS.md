@@ -101,7 +101,7 @@ Battle logic is split:
 - `server/battles/` - Server-side processing
 - `client/battle/` - Rendering and UI
 
-Changes to rules should go in `lib/battle/` (especially `BattleInfo.h`, `CBattleInfoCallback.h`, etc.), except for how much damage an attack deals - that is a Lua script, `scripts/damage/damageCalculator.lua`. See [`docs/developers/Battlefield.md`](docs/developers/Battlefield.md) for details on the battle system.
+Changes to rules should go in `lib/battle/` (especially `BattleInfo.h`, `CBattleInfoCallback.h`, etc.), except for how much damage an attack deals - that is a Lua script, `scripts/damage/damageCalculator.lua`. Spell effects (`battleEffects` types such as `core:catapult`, `core:damage`, `core:timed`) are also Lua scripts, in `scripts/spells/`; `lib/spells/effects/` only holds their C++ base classes. See [`docs/developers/Battlefield.md`](docs/developers/Battlefield.md) for details on the battle system.
 
 ### Working with Configuration Files
 
@@ -229,7 +229,7 @@ See [`docs/developers/Code_Structure.md`](docs/developers/Code_Structure.md) for
 - **AI/** - AI modules, each built as a static archive and linked into the `vcmi` facade. They are constructed by name through `AIFactory` in `lib/callback/AIFactory.h`; there is no dynamic library loading.
   - **BattleAI/** - combat AI (default)
   - **Nullkiller2/** - Modern adventure map AI (default)
-  - **MMAI/** - Machine-learning-based combat AI (experimental)
+  - **MMAI/** - Machine-learning-based combat AI
   - **StupidAI/** - Minimal combat AI for neutral/passive players
   - **EmptyAI/** - Stub AI (no-op, used for testing)
 

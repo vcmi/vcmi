@@ -35,6 +35,7 @@ public:
 	virtual void visitPlayerCheated(PlayerCheated & pack) {}
 	virtual void visitPlayerStartsTurn(PlayerStartsTurn & pack) {}
 	virtual void visitDaysWithoutTown(DaysWithoutTown & pack) {}
+	virtual void visitExpireOwnerTurnBonuses(ExpireOwnerTurnBonuses & pack) {}
 	virtual void visitTurnTimeUpdate(TurnTimeUpdate & pack) {}
 	virtual void visitGamePause(GamePause & pack) {}
 	virtual void visitEntitiesChanged(EntitiesChanged & pack) {}
@@ -167,19 +168,26 @@ public:
 	virtual void visitPlayerMessageClient(PlayerMessageClient & pack) {}
 	virtual void visitCenterView(CenterView & pack) {}
 	virtual	void visitLobbyQuickLoadGame(LobbyQuickLoadGame & pack) {}
+	virtual void visitLobbyRequestQuickLoadInfo(LobbyRequestQuickLoadInfo & pack) {}
+	virtual void visitLobbyQuickLoadInfo(LobbyQuickLoadInfo & pack) {}
 	virtual void visitLobbyClientConnected(LobbyClientConnected & pack) {}
 	virtual void visitLobbyClientDisconnected(LobbyClientDisconnected & pack) {}
 	virtual void visitLobbyChatMessage(LobbyChatMessage & pack) {}
 	virtual void visitLobbyGuiAction(LobbyGuiAction & pack) {}
 	virtual void visitLobbyLoadProgress(LobbyLoadProgress & pack) {}
 	virtual void visitLobbyRestartGame(LobbyRestartGame & pack) {}
+	virtual void visitLobbyNextCampaignScenario(LobbyNextCampaignScenario & pack) {}
 	virtual void visitLobbyPrepareStartGame(LobbyPrepareStartGame & pack) {}
 	virtual void visitLobbyStartGame(LobbyStartGame & pack) {}
-	virtual void visitLobbyChangeHost(LobbyChangeHost & pack) {}
 	virtual void visitLobbyQueryState(LobbyQueryState & pack) {}
 	virtual void visitLobbyModsCheck(LobbyModsCheck & pack) {}
 	virtual void visitLobbyUpdateState(LobbyUpdateState & pack) {}
 	virtual void visitLobbyUpdateMapInfo(LobbyUpdateMapInfo & pack) {}
+	virtual void visitLobbyReloadMods(LobbyReloadMods & pack) {}
+	virtual void visitLobbyRequestScenarioList(LobbyRequestScenarioList & pack) {}
+	virtual void visitLobbyScenarioList(LobbyScenarioList & pack) {}
+	virtual void visitLobbyRequestScenarioInfo(LobbyRequestScenarioInfo & pack) {}
+	virtual void visitLobbyScenarioInfo(LobbyScenarioInfo & pack) {}
 	virtual void visitLobbySetMap(LobbySetMap & pack) {}
 	virtual void visitLobbySetCampaign(LobbySetCampaign & pack) {}
 	virtual void visitLobbySetCampaignMap(LobbySetCampaignMap & pack) {}

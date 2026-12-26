@@ -37,6 +37,12 @@ Point TextTextureCache::getAlignmentOffset(EFonts font, ETextAlignment alignment
 	}
 }
 
+void TextTextureCache::clear()
+{
+	entries.clear();
+	order.clear();
+}
+
 std::shared_ptr<SDLImageShared> TextTextureCache::getImage(EFonts font, const std::string & text)
 {
 	Key key{ static_cast<int>(font), text };

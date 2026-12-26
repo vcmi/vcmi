@@ -53,7 +53,7 @@ public:
 	void onAfterHeroEmbark(const CGHeroInstance * obj, const int3 & from, const int3 & dest);
 	void onBeforeHeroDisembark(const CGHeroInstance * obj, const int3 & from, const int3 & dest);
 	void onAfterHeroDisembark(const CGHeroInstance * obj, const int3 & from, const int3 & dest);
-	void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest);
+	void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest, const EPathfindingLayer & layer);
 
 	/// Add object to receive notifications on any changes in visible map state
 	void addMapObserver(IMapObjectObserver * observer);

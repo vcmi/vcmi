@@ -25,6 +25,25 @@ MetaString LuaMetaString::toMetaString() const
 		result.replaceTextID(textID);
 	for(int64_t number : replaceNumbers)
 		result.replaceNumber(number);
+
+	for(const auto & step : steps)
+	{
+		if(step.token.empty())
+		{
+			if(step.lineBreak)
+				result.appendEOL();
+			else if(!step.raw.empty())
+				result.appendRawString(step.raw);
+			else
+				result.appendTextID(step.textID);
+		}
+		else if(step.number)
+			result.replaceTokenNumber(step.token, *step.number);
+		else if(!step.raw.empty())
+			result.replaceTokenRawString(step.token, step.raw);
+		else
+			result.replaceTokenTextID(step.token, step.textID);
+	}
 	return result;
 }
 

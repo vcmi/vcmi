@@ -141,7 +141,7 @@ void PathNodeInfo::setNode(const IGameInfoCallback & gameInfo, CGPathNode * n)
 		assert(node->coord.isValid());
 
 		coord = node->coord;
-		tile = gameInfo.getTile(coord);
+		tile = gameInfo.getTileUnchecked(coord);
 		nodeObject = nullptr;
 		nodeHero = nullptr;
 

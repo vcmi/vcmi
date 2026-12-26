@@ -36,16 +36,22 @@ end
 function Script:applicableGeneral(mechanics, problem)
 	local creature = LIBRARY:getCreatureByName(self.id)
 
+	if creature == nil then
+		print("Summon: creature '" .. tostring(self.id) .. "' does not exist or is ambiguous")
+		problem:addGeneric(mechanics)
+		return false
+	end
+
 	if self:summonedCreatureAmount(mechanics) == 0 then
 		problem:addGeneric(mechanics)
 		return false
 	end
 
 	-- check if there are summoned creatures of other type
-	if self.exclusive then
+	if self.exclusive ~= false then
 		local elementals = mechanics:getBattle():getUnitsIf(function(unit)
 			return (unit:getOwner() == mechanics:getCasterColor())
-				and (unit:isSummoned())
+				and (unit:isAddedInBattle())
 				and (not unit:isClone())
 				and (unit:getCreature():getJsonKey() ~= creature:getJsonKey())
 		end)
@@ -119,7 +125,7 @@ function Script:transformTarget(mechanics, aimPoint, spellTarget)
 	local sameSummoned = battle:getUnitsIf(function(unit)
 		return (unit:getOwner() == mechanics:getCasterColor())
 			and (battle:getUnitController(unit) == mechanics:getCasterColor())
-			and (unit:isSummoned())
+			and (unit:isAddedInBattle())
 			and (not unit:isClone())
 			and (unit:getCreature():getJsonKey() == creature:getJsonKey())
 			and (unit:isAlive())

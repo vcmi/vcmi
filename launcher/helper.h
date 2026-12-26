@@ -27,6 +27,8 @@ namespace Helper
 	void keepScreenOn(bool isEnabled);
 	/// on Android, gamepad input is handled by the activity - tell it whether starting the game is possible right now
 	void allowGamepadStart(bool isEnabled);
+	void openPhysicalKeyboardSettings();
+	bool hasPhysicalKeyboardSettings();
 	bool canUseFolderPicker();
 	void nativeFolderPicker(QWidget *parent, std::function<void(QString)>&& cb);
 	QStringList findFilesForCopy(const QString &treeUri);
@@ -34,6 +36,7 @@ namespace Helper
 	/// looks up a Steam game's install directory by AppID (Windows only - returns empty string elsewhere or if not found)
 	QString findSteamGameInstallDir(const QString & appId, const QString & fallbackInstallDir = QString());
 #ifdef VCMI_ANDROID
-	bool isInstalledFromGooglePlay();
+	/// package name of the app that installed VCMI, e.g. a store; empty if not recorded
+	QString getInstallerPackageName();
 #endif
 }

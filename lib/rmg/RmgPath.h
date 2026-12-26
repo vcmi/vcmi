@@ -21,10 +21,14 @@ class Path
 {
 public:
 	using MoveCostFunction = std::function<float(const int3 &, const int3 &)>;
+	using PassableFunction = std::function<bool(const int3 &)>;
 	const static MoveCostFunction DEFAULT_MOVEMENT_FUNCTION;
 	
 	Path(const Area & area);
 	Path(const Area & area, const int3 & src);
+	/// VCM-169: search over tiles accepted by `passable`, ending at any tile of `target` or connected by this Path.
+	Path(PassableFunction passable, const Area & target);
+	Path(PassableFunction passable, Area && target) = delete; //target is kept by reference
 	Path(const Path & path) = default;
 	Path & operator= (const Path & path);
 	bool valid() const;
@@ -42,14 +46,29 @@ public:
 	const Area & getPathArea() const;
 	
 	static Path invalid();
-	static MoveCostFunction createCurvedCostFunction(const Area & border);
-	static MoveCostFunction createBezierCostFunction(const int3 & p0, const int3 & p1, const int3 & p2, const int3 & p3);
 	static float nonEuclideanCostFunction(const int3& src, const int3& dst, const int3& center);
-	static float distanceToCubicBezier(const int3 & point, const int3 & p0, const int3 & p1, const int3 & p2, const int3 & p3);
 	
 private:
+	Path() = default;
+	bool isTarget(const int3 & tile) const;
+	int3 nearestTarget(const int3 & tile) const;
 	
-	const Area * dArea = nullptr;
+	PassableFunction dPassable; //empty: this Path cannot search
+	const Area * dTarget = nullptr; //tiles ending a search besides dPath, owned by the caller
 	Area dPath;
+};
+
+struct BezierCurve
+{
+	int3 p0; // road node
+	int3 p1; // first control point
+	int3 p2; // second control point
+	int3 p3; // zone.getPos()
+	int3 pointAt(float t) const;
+	float distanceSq(const int3 & tile) const;
+	int minSampledRing(const DistanceMap & borderDistance, int minRing) const;
+	static float borderPenalty(const DistanceMap & borderDistance, const int3 & tile);
+	// Inside joinBand the curve deviation is free, so the search takes the shortest way to a nearby road.
+	Path::MoveCostFunction costFunction(const DistanceMap & borderDistance = {}, const Area & joinBand = {}) const;
 };
 }

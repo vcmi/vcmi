@@ -48,6 +48,7 @@ public:
 	uint32_t closeTimeLeft = 0; // ms, 0 keeps the window open until a button is pressed
 
 	void close() override;
+	bool awaitsAnswer() const override;
 	void showAll(Canvas & to) override;
 	void tick(uint32_t msPassed) override;
 

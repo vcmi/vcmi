@@ -96,14 +96,14 @@ namespace
 }
 
 // Factory method for versioned derived NNModel (e.g. NNModel::V1)
-std::shared_ptr<MMAI::Schema::IModel> CreateNNModel(const std::string & path, float temperature, uint64_t seed)
+std::shared_ptr<MMAI::Schema::IModel> CreateNNModel(const std::string & path, float temperature, uint64_t seed, double shootActionWeight)
 {
 	auto container = CreateNNContainer(path);
 
 	if(container->version == 13)
 		return std::make_shared<V13::NNModel>(container, temperature, seed);
 	if(container->version == 15)
-		return std::make_shared<V15::NNModel>(container, temperature, seed);
+		return std::make_shared<V15::NNModel>(container, temperature, seed, shootActionWeight);
 	else
 		throw std::runtime_error("CreateNNModel: unsupported schema version: " + std::to_string(container->version));
 }
@@ -113,6 +113,7 @@ std::shared_ptr<CBattleGameInterface> CreateBAI(
 	Schema::IModel * model,
 	const std::shared_ptr<Environment> & env,
 	const std::shared_ptr<CBattleCallback> & cb,
+	double fallbackValueThreshold,
 	bool useCreatureSpells,
 	bool useHeroSpells,
 	bool enableTactics
@@ -124,7 +125,7 @@ std::shared_ptr<CBattleGameInterface> CreateBAI(
 	if(version == 13)
 		return std::make_shared<V13::BAI>(model, version, env, cb, useHeroSpells);
 	else if(version == 15)
-		return std::make_shared<V15::BAI>(model, version, env, cb, useCreatureSpells, useHeroSpells, enableTactics);
+		return std::make_shared<V15::BAI>(model, version, env, cb, fallbackValueThreshold, useCreatureSpells, useHeroSpells, enableTactics);
 	else
 		throw std::runtime_error("CreateBAI: unsupported schema version: " + std::to_string(version));
 

@@ -34,7 +34,7 @@ void SpellProxy::registerMethods(MethodRegistrar & R)
 	R.method<&Spell::isAdventure>("isAdventure", {},
 		"True if the spell can only be cast on the adventure map.");
 	R.method<&Spell::isCombat>("isCombat", {},
-		"True if the spell can only be cast during combat.");
+		"True if the spell can only be cast in battle.");
 	R.method<&Spell::isCreatureAbility>("isCreatureAbility", {},
 		"True if the spell is a creature's innate ability rather than a learnable spell.");
 	R.method<&Spell::isPositive>("isPositive", {},

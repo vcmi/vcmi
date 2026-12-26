@@ -173,7 +173,7 @@
 						"appearAnimation" : { "type" : "string", "description" : "Animation played when the obstacle appears" },
 						"appearSound" : { "type" : "string", "description" : "Sound played when the obstacle appears" },
 						"removalAnimation" : { "type" : "string", "description" : "Animation played when the obstacle is removed. Falls back to appearAnimation if empty" },
-						"offsetY" : { "type" : "number", "description" : "Vertical offset of the obstacle sprite, in pixels" },
+						"offsetY" : { "deprecated" : "offsetY is no longer used, obstacle images are aligned to the bottom of their hex" },
 						"shape" : { "type" : "array", "description" : "Hexes occupied by the obstacle, as direction paths from the anchor hex", "items" : { "type" : "array", "items" : { "type" : "string" } } },
 						"range" : { "type" : "array", "description" : "Hexes the obstacle may be placed on, as direction paths from the target hex", "items" : { "type" : "array", "items" : { "type" : "string" } } }
 					}
@@ -187,7 +187,7 @@
 						"appearAnimation" : { "type" : "string", "description" : "Animation played when the obstacle appears" },
 						"appearSound" : { "type" : "string", "description" : "Sound played when the obstacle appears" },
 						"removalAnimation" : { "type" : "string", "description" : "Animation played when the obstacle is removed. Falls back to appearAnimation if empty" },
-						"offsetY" : { "type" : "number", "description" : "Vertical offset of the obstacle sprite, in pixels" },
+						"offsetY" : { "deprecated" : "offsetY is no longer used, obstacle images are aligned to the bottom of their hex" },
 						"shape" : { "type" : "array", "description" : "Hexes occupied by the obstacle, as direction paths from the anchor hex", "items" : { "type" : "array", "items" : { "type" : "string" } } },
 						"range" : { "type" : "array", "description" : "Hexes the obstacle may be placed on, as direction paths from the target hex", "items" : { "type" : "array", "items" : { "type" : "string" } } }
 					}
@@ -248,9 +248,10 @@
 			"additionalProperties" : false
 		}
 	},
-	"attachCombatScript" : {
+	"attachBattleEvent" : {
 		"implements" : "spellEffect",
-		"script" : "spells/attachCombatScript",
+		"compatibilityIdentifiers" : [ "attachCombatScript" ], // MOD COMPATIBILITY: remove after 1.8 release
+		"script" : "spells/attachBattleEvent",
 		"patches" : [ ],
 		"schema" : {
 			"properties" : {

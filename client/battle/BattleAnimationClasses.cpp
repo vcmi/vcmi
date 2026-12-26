@@ -144,11 +144,11 @@ bool StackActionAnimation::init()
 	{
 		myAnim->playOnce(currGroup);
 		myAnim->onAnimationReset += [&](){ delete this; };
+		return true;
 	}
-	else
-		delete this;
 
-	return true;
+	delete this;
+	return false;
 }
 
 StackActionAnimation::~StackActionAnimation()
@@ -445,6 +445,18 @@ void MovementAnimation::tick(uint32_t msPassed)
 	}
 }
 
+void MovementAnimation::setPaused(bool paused)
+{
+	// animations stop ticking while a popup is open, so the looped sound would play until it closes
+	if(paused)
+	{
+		ENGINE->sound().stopSound(moveSoundHandler);
+		moveSoundHandler = -1;
+	}
+	else if(initialized && moveSoundHandler == -1)
+		moveSoundHandler = ENGINE->sound().playSoundLooped(stack->unitType()->sounds.move);
+}
+
 MovementAnimation::~MovementAnimation()
 {
 	assert(stack);
@@ -686,7 +698,12 @@ bool RangedAttackAnimation::init()
 	setAnimationGroup();
 	initializeProjectile();
 
-	return AttackAnimation::init();
+	if (!AttackAnimation::init())
+		return false;
+
+	// stack frames are incremented before animations tick, so the climax limit must be set before the first increment
+	myAnim->playUntil(getAttackClimaxFrame());
+	return true;
 }
 
 void RangedAttackAnimation::setAnimationGroup()
@@ -1139,7 +1156,10 @@ bool HeroCastAnimation::init()
 {
 	hero->setPhase(EHeroAnimType::CAST_SPELL);
 
-	hero->onPhaseFinished([&](){
+	hero->onPhaseFinished([this](){
+		// cast animation may end before reaching its middle (frame skip, short mod sprite);
+		// unreleased projectile would block every later hero cast in this battle
+		emitProjectile();
 		delete this;
 	});
 

@@ -135,7 +135,9 @@ std::unordered_map<ResourcePath, unz64_file_pos> CZipLoader::listFiles(const std
 	auto closeArchive = vstd::makeScopeGuard([file]() { unzClose(file); });
 	const bool success = forEachZipEntry(file, [&ret, &mountPoint](const std::string & name, const unz_file_info64 &, const unz64_file_pos & position)
 	{
-		ret.insert_or_assign(ResourcePath(mountPoint + name), position);
+		const auto fullName = mountPoint + name;
+		const auto resource = boost::algorithm::ends_with(name, "/") ? ResourcePath(fullName, EResType::DIRECTORY) : ResourcePath(fullName);
+		ret.insert_or_assign(resource, position);
 	});
 	if(!success)
 		logGlobal->error("Failed to read zip directory in '%s'", TextOperations::filesystemPathToUtf8(archive));
@@ -298,14 +300,13 @@ bool ZipArchive::extractTo(const boost::filesystem::path & where, size_t entryIn
 		bool entryOpen = true;
 		bool success = false;
 		boost::filesystem::ofstream output(destination, std::ios::out | std::ios::binary | std::ios::trunc);
-		const bool outputOpened = output.is_open();
 		auto cleanup = vstd::makeScopeGuard([&]()
 		{
 			if(entryOpen)
 				unzCloseCurrentFile(archive);
 			if(output.is_open())
 				output.close();
-			if(!success && outputOpened)
+			if(!success)
 			{
 				boost::system::error_code error;
 				boost::filesystem::remove(destination, error);
@@ -326,8 +327,8 @@ bool ZipArchive::extractTo(const boost::filesystem::path & where, size_t entryIn
 			output.write(buffer.data(), count);
 			if(!output.good())
 				return false;
-			if(progress && !progress(static_cast<uint64_t>(count)))
-				return false;
+			if(progress)
+				progress(static_cast<uint64_t>(count));
 		}
 
 		const int closeResult = unzCloseCurrentFile(archive);

@@ -35,6 +35,7 @@ public:
 	MOCK_METHOD(bool, hasBothPlayersAtSameConnection, (PlayerColor left, PlayerColor right), (const, override));
 	MOCK_METHOD(void, applyPack, (CPackForClient & pack), (override));
 	MOCK_METHOD(void, sendPack, (CPackForClient & pack, GameConnectionID connectionID), (override));
+	MOCK_METHOD(bool, canSaveGame, (), (const, override));
 };
 
 }

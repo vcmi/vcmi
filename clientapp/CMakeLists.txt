@@ -24,13 +24,10 @@ endif()
 assign_source_group(${clientapp_SRCS} ${clientapp_HEADERS})
 
 if(ANDROID)
-	add_library(vcmiclient SHARED ${clientapp_SRCS} ${clientapp_HEADERS})
-	set_target_properties(vcmiclient PROPERTIES
-		OUTPUT_NAME "vcmiclient_${ANDROID_ABI}" # required by Qt
-	)
+	add_library(vcmiclient OBJECT ${clientapp_SRCS} ${clientapp_HEADERS})
 	# ffmpeg requires -Bsymbolic on 64-bit Android for assembler functions to compile
 	if(ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64")
-		target_link_options(vcmiclient PRIVATE -Wl,-Bsymbolic)
+		target_link_options(vcmiclient PUBLIC -Wl,-Bsymbolic)
 	endif()
 else()
 	add_executable(vcmiclient ${clientapp_SRCS} ${clientapp_HEADERS})
@@ -52,11 +49,11 @@ else()
 	target_link_libraries(vcmiclient PRIVATE SDL2::SDL2)
 endif()
 
-if(ENABLE_SINGLE_APP_BUILD AND ENABLE_LAUNCHER)
+if(NOT ANDROID AND ENABLE_SINGLE_APP_BUILD AND ENABLE_LAUNCHER)
 	target_link_libraries(vcmiclient PRIVATE vcmilauncher)
 endif()
 
-if(ENABLE_SINGLE_APP_BUILD AND ENABLE_EDITOR)
+if(NOT ANDROID AND ENABLE_SINGLE_APP_BUILD AND ENABLE_EDITOR)
 	target_link_libraries(vcmiclient PRIVATE vcmieditor)
 endif()
 
@@ -120,20 +117,7 @@ if(IOS)
 		WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 	)
 	install(TARGETS vcmiclient DESTINATION Payload COMPONENT app) # for ipa generation with cpack
-elseif(ANDROID)
-	find_program(androidDeployQt androiddeployqt
-		PATHS "${qtBinDir}"
-	)
-	add_custom_target(android_deploy ALL
-		COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --config "$<CONFIG>" --prefix "${androidQtBuildDir}"
-		COMMAND ${CMAKE_COMMAND} -E env "ORG_GRADLE_PROJECT_SDL_JAVA_SRC_DIR=${SDL_JAVA_SRC_DIR}" --
-			"${androidDeployQt}" --input "${CMAKE_BINARY_DIR}/androiddeployqt.json" --output "${androidQtBuildDir}" --android-platform "android-${ANDROID_TARGET_SDK_VERSION}" --verbose $<$<NOT:$<CONFIG:Debug>>:--release> ${ANDROIDDEPLOYQT_OPTIONS}
-		COMMAND_EXPAND_LISTS
-		VERBATIM
-		COMMENT "Create android package"
-	)
-	add_dependencies(android_deploy vcmiclient)
-else()
+elseif(NOT ANDROID)
 	install(TARGETS vcmiclient DESTINATION ${BIN_DIR})
 endif()
 

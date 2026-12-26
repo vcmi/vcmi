@@ -4,7 +4,7 @@
     "title" : "MMAI settings format",
     "description" : "Format used to define settings for the MMAI mod",
     "additionalProperties" : false,
-    "required" : [ "models", "fallback", "useCreatureSpells", "temperature", "seed" ],
+    "required" : [ "models", "fallback", "fallbackValueThreshold", "shootActionWeight", "useCreatureSpells", "temperature", "seed" ],
     "properties" : {
         "$comment" : {
             "type" : "array",
@@ -29,16 +29,27 @@
             "default" : "BattleAI",
             "enum" : [ "BattleAI", "StupidAI" ]
         },
+        "fallbackValueThreshold": {
+            "type" : "number",
+            "default" : -1.4
+        },
+        "shootActionWeight": {
+            "type" : "number",
+            "minimum" : 1.0,
+            "default" : 2.0
+        },
         "useCreatureSpells": {
             "type" : "boolean",
             "default" : true
         },
         "temperature" : {
             "type" : "number",
+            "minimum" : 0.0,
             "default" : 0.5
         },
         "seed" : {
             "type" : "number",
+            "minimum": 0,
             "default" : 0
         }
     }

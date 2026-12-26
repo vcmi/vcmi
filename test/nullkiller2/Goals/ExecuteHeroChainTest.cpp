@@ -39,10 +39,15 @@ public:
 		if(dynamic_cast<const MoveHero *>(&request))
 			++movementRequests;
 
-		return GameHandlerTestClient::sendRequest(request, player, waitTillRealize);
+		const int result = GameHandlerTestClient::sendRequest(request, player, waitTillRealize);
+		// client invalidates paths on applied packs such as TryMoveHero and RemoveObject
+		if(gateway)
+			gateway->invalidatePaths();
+		return result;
 	}
 
 	int movementRequests = 0;
+	NK2AI::AIGateway * gateway = nullptr;
 };
 
 class ExecuteHeroChainMovementTest : public NullkillerTest
@@ -65,7 +70,7 @@ protected:
 };
 }
 
-TEST_F(ExecuteHeroChainMovementTest, blockingVisitOnRouteStopsChainForReplanning)
+TEST_F(ExecuteHeroChainMovementTest, pickupOnRouteDoesNotStopChain)
 {
 	startGame();
 	revealMap(PLAYER);
@@ -81,6 +86,7 @@ TEST_F(ExecuteHeroChainMovementTest, blockingVisitOnRouteStopsChainForReplanning
 
 	MoveCountingClient client(gameState(), PLAYER);
 	auto gateway = makeGateway(PLAYER, &client);
+	client.gateway = gateway.get();
 
 	NK2AI::AIPath path;
 	path.targetHero = hero;
@@ -92,8 +98,8 @@ TEST_F(ExecuteHeroChainMovementTest, blockingVisitOnRouteStopsChainForReplanning
 
 	EXPECT_NO_THROW(NK2AI::Goals::ExecuteHeroChain(path).accept(gateway.get()));
 	EXPECT_EQ(gameState()->getObjInstance(scrollID), nullptr) << "the hero must pick up the scroll";
-	EXPECT_EQ(hero->visitablePos(), HERO_POS) << "picking up a scroll does not move the hero";
-	EXPECT_EQ(client.movementRequests, 1) << "the chain must stop after the pickup instead of following the stale route";
+	EXPECT_EQ(hero->visitablePos(), BEYOND_SCROLL_POS) << "the chain must continue through the tile freed by the pickup";
+	EXPECT_EQ(client.movementRequests, 3);
 }
 
 TEST_F(ExecuteHeroChainMovementTest, repeatedIdleChainFailsForReplanning)

@@ -18,7 +18,6 @@
 #include "../Markers/ExplorationPoint.h"
 #include "../../../lib/CPlayerState.h"
 #include "../../../lib/IGameSettings.h"
-#include "../../../lib/ScopeGuard.h"
 #include "../Behaviors/CaptureObjectsBehavior.h"
 #include "DimensionDoorUtils.h"
 #include "../Goals/ExploreNeighbourTile.h"
@@ -126,7 +125,6 @@ DimensionDoorExplorationEvaluation evaluateDimensionDoorExplorationCandidate(
 
 	if(!candidate.tilesDiscovered
 		&& !candidate.continuationTilesDiscovered
-		&& !candidate.chainTilesDiscovered
 		&& candidate.strategicScore <= 0.0f)
 		return evaluation;
 
@@ -147,15 +145,14 @@ DimensionDoorExplorationEvaluation evaluateDimensionDoorExplorationCandidate(
 	const float movementCost = std::max(0.1f, movementSpent / movementLimit);
 	const float discoveryValue = candidate.tilesDiscovered * candidate.tilesDiscovered;
 	const float continuationValue = candidate.continuationTilesDiscovered * candidate.continuationTilesDiscovered;
-	const float chainValue = candidate.chainTilesDiscovered * candidate.chainTilesDiscovered;
-	const float value = (discoveryValue + continuationValue + chainValue + candidate.strategicScore * 25.0f) / movementCost;
+	const float value = (discoveryValue + continuationValue + candidate.strategicScore * 25.0f) / movementCost;
 
 	if(value <= candidate.currentBestValue)
 		return evaluation;
 
 	evaluation.accepted = true;
 	evaluation.value = value;
-	evaluation.tilesDiscovered = std::max(1, candidate.tilesDiscovered + candidate.chainTilesDiscovered);
+	evaluation.tilesDiscovered = std::max(1, candidate.tilesDiscovered);
 	return evaluation;
 }
 
@@ -273,13 +270,6 @@ bool ExplorationHelper::considerDimensionDoorExplorationTargets()
 	if(!hero || hero->movementPointsRemaining() <= 0)
 		return false;
 
-	const bool allowDeadEndCancellationBefore = allowDeadEndCancellation;
-	allowDeadEndCancellation = false;
-	auto restoreAllowDeadEndCancellation = vstd::makeScopeGuard([this, allowDeadEndCancellationBefore]()
-	{
-		allowDeadEndCancellation = allowDeadEndCancellationBefore;
-	});
-
 	forEachDimensionDoorSpell(hero, [this](const CSpell * spell, const auto & mechanics, const DimensionDoorEffect * effect)
 	{
 		spells::detail::ProblemImpl problem;
@@ -287,9 +277,11 @@ bool ExplorationHelper::considerDimensionDoorExplorationTargets()
 			return;
 
 		const int3 source = hero->getSightCenter();
-		forEachTileInMapSquare(cc, source, effect->getRangeX(), effect->getRangeY(), [this, spell, effect](const int3 & tile)
+		// one tile wider than the spell range to cover neighbours of the farthest landings
+		const auto hiddenTiles = countHiddenTilesInArea(source, effect->getRangeX() + 1, effect->getRangeY() + 1);
+		forEachTileInMapSquare(cc, source, effect->getRangeX(), effect->getRangeY(), [this, spell, effect, &hiddenTiles](const int3 & tile)
 		{
-			scanDimensionDoorTile(spell, effect, tile);
+			scanDimensionDoorTile(spell, effect, hiddenTiles, tile);
 		});
 	});
 
@@ -433,9 +425,13 @@ void ExplorationHelper::scanTile(const int3 & tile)
 		++stats.noUsableRoute;
 }
 
-void ExplorationHelper::scanDimensionDoorTile(const CSpell * spell, const DimensionDoorEffect * effect, const int3 & tile)
+void ExplorationHelper::scanDimensionDoorTile(
+	const CSpell * spell,
+	const DimensionDoorEffect * effect,
+	const HiddenTileCounts & hiddenTiles,
+	const int3 & tile)
 {
-	if(tile == ourPos)
+	if(tile == ourPos || aiNk->isDestinationKnownToFail(hero->id, tile))
 		return;
 
 	spells::detail::ProblemImpl problem;
@@ -443,34 +439,18 @@ void ExplorationHelper::scanDimensionDoorTile(const CSpell * spell, const Dimens
 		return;
 
 	const bool visible = ts->fogOfWarMap[tile];
-	const int tilesDiscovered = howManyTilesWillBeDiscovered(tile);
-	const float strategicScore = getDimensionDoorStrategicScore(tile);
 
 	DimensionDoorExplorationCandidate candidate;
 	candidate.visible = visible;
-	candidate.tilesDiscovered = tilesDiscovered;
+	candidate.tilesDiscovered = hiddenTiles.at(tile);
 	candidate.reachableWithoutDimensionDoor = visible && hasNormalSameDayPath(tile);
 	if(candidate.reachableWithoutDimensionDoor)
 		return;
 
-	const int remainingCasts = getRemainingDimensionDoorCasts(spell);
 	const int movementPointsTaken = std::min(hero->movementPointsRemaining(), effect->getMovementPointsTaken());
 	const int movementPointsAfterCast = std::max(0, hero->movementPointsRemaining() - movementPointsTaken);
-	candidate.continuationTilesDiscovered = estimateDimensionDoorContinuationValue(tile, effect, movementPointsAfterCast);
-	if(remainingCasts > 1)
-	{
-		std::set<int3> revealedTiles;
-		markHiddenTilesAround(tile, revealedTiles);
-		std::set<int3> visitedLandings = { hero->visitablePos(), tile };
-		candidate.chainTilesDiscovered = estimateDimensionDoorChainValue(
-			effect,
-			tile,
-			remainingCasts - 1,
-			movementPointsAfterCast,
-			revealedTiles,
-			visitedLandings);
-	}
-	candidate.strategicScore = strategicScore;
+	candidate.continuationTilesDiscovered = estimateDimensionDoorContinuationValue(tile, hiddenTiles, movementPointsAfterCast);
+	candidate.strategicScore = getDimensionDoorStrategicScore(tile);
 	candidate.dimensionDoorTriggersGuards = cc->getSettings().getBoolean(EGameSettings::SPELLS_DIMENSION_DOOR_TRIGGERS_GUARDS);
 	candidate.movementPointsRemaining = hero->movementPointsRemaining();
 	candidate.movementPointsLimit = hero->movementPointsLimit();
@@ -526,119 +506,6 @@ bool ExplorationHelper::hasNormalSameDayPath(const int3 & tile) const
 	return false;
 }
 
-int ExplorationHelper::getRemainingDimensionDoorCasts(const CSpell * spell) const
-{
-	const int manaCost = hero->getSpellCost(spell);
-	if(manaCost <= 0)
-		return 0;
-
-	const auto & mechanics = spell->getAdventureMechanics();
-	const int castsByMana = hero->mana / manaCost;
-	const int castsLimit = mechanics.getCastsLimit(hero, cc->getMapSize());
-	const int castsAlreadyPerformed = mechanics.getCastsAlreadyPerformed(hero);
-	const int castsByLimit = castsLimit > 0
-		? std::max(0, castsLimit - castsAlreadyPerformed)
-		: castsByMana;
-
-	return std::min(castsByMana, castsByLimit);
-}
-
-bool ExplorationHelper::isDimensionDoorLandingSafe(const int3 & tile) const
-{
-	if(!cc->getSettings().getBoolean(EGameSettings::SPELLS_DIMENSION_DOOR_TRIGGERS_GUARDS))
-		return true;
-
-	if(!ts->fogOfWarMap[tile])
-		return false;
-
-	const uint64_t guardedLandingDanger = aiNk->dangerEvaluator->evaluateDanger(tile, hero, true);
-	return guardedLandingDanger == 0
-		|| isSafeToVisit(hero, guardedLandingDanger, aiNk->settings->getSafeAttackRatio());
-}
-
-int ExplorationHelper::estimateDimensionDoorChainValue(
-	const DimensionDoorEffect * effect,
-	const int3 & source,
-	int remainingCasts,
-	int movementPointsRemaining,
-	const std::set<int3> & revealedTiles,
-	const std::set<int3> & visitedLandings) const
-{
-	if(remainingCasts <= 0 || movementPointsRemaining <= effect->getMovementPointsRequired())
-		return 0;
-
-	struct ChainCandidate
-	{
-		int3 tile;
-		int value = 0;
-	};
-
-	constexpr size_t maxCandidatesPerDepth = 12;
-	std::vector<ChainCandidate> candidates;
-
-	forEachTileInMapSquare(
-		cc,
-		source,
-		effect->getRangeX(),
-		effect->getRangeY(),
-		[this, effect, source, movementPointsRemaining, &revealedTiles, &visitedLandings, &candidates](const int3 & destination)
-	{
-		if(destination == source || visitedLandings.contains(destination))
-			return;
-
-		if(!effect->isValidTargetFrom(cc, hero, source, destination))
-			return;
-
-		if(!isDimensionDoorLandingSafe(destination))
-			return;
-
-		const int movementTaken = std::min(movementPointsRemaining, effect->getMovementPointsTaken());
-		const int movementPointsAfterCast = std::max(0, movementPointsRemaining - movementTaken);
-		const int newTiles = countHiddenTilesAround(destination, revealedTiles);
-		const int continuation = estimateDimensionDoorContinuationValue(destination, effect, movementPointsAfterCast, revealedTiles);
-		if(newTiles <= 0 && continuation <= 0)
-			return;
-
-		candidates.push_back({ destination, newTiles + continuation });
-	});
-
-	std::sort(candidates.begin(), candidates.end(), [](const ChainCandidate & lhs, const ChainCandidate & rhs)
-	{
-		if(lhs.value != rhs.value)
-			return lhs.value > rhs.value;
-
-		return lhs.tile < rhs.tile;
-	});
-
-	if(candidates.size() > maxCandidatesPerDepth)
-		candidates.resize(maxCandidatesPerDepth);
-
-	int bestChainValue = 0;
-	for(const ChainCandidate & candidate : candidates)
-	{
-		auto branchRevealedTiles = revealedTiles;
-		const int newTiles = markHiddenTilesAround(candidate.tile, branchRevealedTiles);
-		const int movementTaken = std::min(movementPointsRemaining, effect->getMovementPointsTaken());
-		const int movementPointsAfterCast = std::max(0, movementPointsRemaining - movementTaken);
-		const int continuation = estimateDimensionDoorContinuationValue(candidate.tile, effect, movementPointsAfterCast, branchRevealedTiles);
-
-		auto branchVisitedLandings = visitedLandings;
-		branchVisitedLandings.insert(candidate.tile);
-
-		const int futureValue = estimateDimensionDoorChainValue(
-			effect,
-			candidate.tile,
-			remainingCasts - 1,
-			movementPointsAfterCast,
-			branchRevealedTiles,
-			branchVisitedLandings);
-
-		bestChainValue = std::max(bestChainValue, newTiles + continuation + futureValue);
-	}
-
-	return bestChainValue;
-}
-
 float ExplorationHelper::getDimensionDoorStrategicScore(const int3 & tile) const
 {
 	float score = 0.0f;
@@ -681,17 +548,8 @@ float ExplorationHelper::getDimensionDoorStrategicScore(const int3 & tile) const
 
 int ExplorationHelper::estimateDimensionDoorContinuationValue(
 	const int3 & tile,
-	const DimensionDoorEffect * effect,
+	const HiddenTileCounts & hiddenTiles,
 	int movementPointsRemaining) const
-{
-	return estimateDimensionDoorContinuationValue(tile, effect, movementPointsRemaining, {});
-}
-
-int ExplorationHelper::estimateDimensionDoorContinuationValue(
-	const int3 & tile,
-	const DimensionDoorEffect * effect,
-	int movementPointsRemaining,
-	const std::set<int3> & revealedTiles) const
 {
 	if(movementPointsRemaining <= 0)
 		return 0;
@@ -712,34 +570,47 @@ int ExplorationHelper::estimateDimensionDoorContinuationValue(
 		if(!neighbourTile || !neighbourTile->isClear(sourceTile))
 			continue;
 
-		bestContinuation = std::max(bestContinuation, countHiddenTilesAround(neighbour, revealedTiles));
+		bestContinuation = std::max(bestContinuation, hiddenTiles.at(neighbour));
 	}
 
 	return bestContinuation;
 }
 
-int ExplorationHelper::countHiddenTilesAround(const int3 & pos, const std::set<int3> & excludedTiles) const
+HiddenTileCounts ExplorationHelper::countHiddenTilesInArea(const int3 & center, int rangeX, int rangeY) const
 {
-	int result = 0;
+	const int3 mapSize = cc->getMapSize();
+	const auto & fow = ts->fogOfWarMap;
 
-	forEachHiddenTileInSightRange(cc, ts, pos, sightRadius, [&excludedTiles, &result](const int3 & tile)
+	std::vector<int3> sightOffsets;
+	for(int dx = -sightRadius; dx <= sightRadius; ++dx)
 	{
-		if(!excludedTiles.contains(tile))
-			result++;
-	});
+		for(int dy = -sightRadius; dy <= sightRadius; ++dy)
+		{
+			if(int3().dist2d(int3(dx, dy, 0)) - 0.5 < sightRadius)
+				sightOffsets.emplace_back(dx, dy, 0);
+		}
+	}
 
-	return result;
-}
+	HiddenTileCounts result;
+	result.origin = int3(std::max(0, center.x - rangeX), std::max(0, center.y - rangeY), center.z);
+	const int maxX = std::min(mapSize.x - 1, center.x + rangeX);
+	const int maxY = std::min(mapSize.y - 1, center.y + rangeY);
+	result.width = maxX - result.origin.x + 1;
 
-int ExplorationHelper::markHiddenTilesAround(const int3 & pos, std::set<int3> & revealedTiles) const
-{
-	int result = 0;
-
-	forEachHiddenTileInSightRange(cc, ts, pos, sightRadius, [&revealedTiles, &result](const int3 & tile)
+	for(int y = result.origin.y; y <= maxY; ++y)
 	{
-		if(revealedTiles.insert(tile).second)
-			result++;
-	});
+		for(int x = result.origin.x; x <= maxX; ++x)
+		{
+			int hidden = 0;
+			for(const int3 & offset : sightOffsets)
+			{
+				const int3 tile = int3(x, y, center.z) + offset;
+				if(tile.x >= 0 && tile.y >= 0 && tile.x < mapSize.x && tile.y < mapSize.y && !fow[tile])
+					++hidden;
+			}
+			result.counts.push_back(hidden);
+		}
+	}
 
 	return result;
 }

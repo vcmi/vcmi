@@ -122,7 +122,7 @@ RewardsWidget::RewardsWidget(CMap & m, CRewardableObject & p, QWidget *parent) :
 	}
 	
 	//fill creatures
-	for(auto & creature : LIBRARY->creh->objects)
+	for(const auto * creature : LIBRARY->creh->getObjects())
 	{
 		ui->lCreatureId->addItem(QString::fromStdString(creature->getNameSingularTranslated()));
 		ui->lCreatureId->setItemData(ui->lCreatureId->count() - 1, creature->getIndex());
@@ -447,8 +447,16 @@ void RewardsWidget::onCreatureAdd(QTableWidget * listWidget, QComboBox * comboWi
 
 void RewardsWidget::on_addVisitInfo_clicked()
 {
+	int current = ui->visitInfoList->currentRow();
+	if(current >= 0)
+		saveCurrentVisitInfo(current);
+
 	ui->visitInfoList->addItem(tr("Reward %1").arg(ui->visitInfoList->count() + 1));
 	object.configuration.info.emplace_back();
+
+	// emplace_back may reallocate, so the reward widget needs a fresh pointer
+	if(current >= 0)
+		loadCurrentVisitInfo(current);
 }
 
 

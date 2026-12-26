@@ -23,14 +23,9 @@
 				"music",
 				"sound",
 				"saveRandomMaps",
-				"lastMap",
 				"language",
 				"gameDataLanguage",
-				"lastSave",
-				"lastScenarioSave",
-				"lastCampaignSave",
 				"lastSettingsTab",
-				"lastCampaign",
 				"lastDifficulty",
 				"saveFrequency",
 				"notifications",
@@ -50,6 +45,7 @@
 				"ignoreMuteSwitch",
 				"highscoreEntriesCap",
 				"highscoreStatisticEntriesCap",
+				"chatInputHistoryLimit",
 				"enableDiscordRichPresence"
 			],
 			"properties" : {
@@ -73,39 +69,19 @@
 					"type" : "boolean",
 					"default" : false
 				},
-				"lastMap" : {
-					"type" : "string",
-					"default" : "Maps/Arrogance"
-				},
 				"language" : {
 					"type" : "string",
-					"enum" : [ "english", "belarusian", "bulgarian", "czech", "chinese", "tchinese", "dutch", "filipino", "finnish", "french", "german", "greek", "hungarian", "italian", "japanese", "korean", "latvian", "lithuanian", "norwegian", "polish", "portuguese", "romanian", "russian", "serbian", "spanish", "swedish", "turkish", "ukrainian", "vietnamese" ],
+					"enum" : [ "english", "belarusian", "bulgarian", "czech", "chinese", "tchinese", "dutch", "faroese", "filipino", "finnish", "french", "german", "greek", "hungarian", "italian", "japanese", "korean", "latvian", "lithuanian", "norwegian", "polish", "portuguese", "romanian", "russian", "serbian", "spanish", "swedish", "turkish", "ukrainian", "vietnamese" ],
 					"default" : "english"
 				},
 				"gameDataLanguage" : {
 					"type" : "string",
-					"enum" : [ "auto", "english", "belarusian", "bulgarian", "czech", "chinese", "tchinese", "dutch", "filipino", "finnish", "french", "german", "greek", "hungarian", "italian", "japanese", "korean", "latvian", "lithuanian", "norwegian", "polish", "portuguese", "romanian", "russian", "serbian", "spanish", "swedish", "turkish", "ukrainian", "vietnamese" ],
+					"enum" : [ "auto", "english", "belarusian", "bulgarian", "czech", "chinese", "tchinese", "dutch", "faroese", "filipino", "finnish", "french", "german", "greek", "hungarian", "italian", "japanese", "korean", "latvian", "lithuanian", "norwegian", "polish", "portuguese", "romanian", "russian", "serbian", "spanish", "swedish", "turkish", "ukrainian", "vietnamese" ],
 					"default" : "auto"
-				},
-				"lastSave" : {
-					"type" : "string",
-					"default" : "NEWGAME"
-				},
-				"lastScenarioSave" : {
-					"type" : "string",
-					"default" : ""
-				},
-				"lastCampaignSave" : {
-					"type" : "string",
-					"default" : ""
 				},
 				"lastSettingsTab" : {
 					"type" : "number",
 					"default" : 0
-				},
-				"lastCampaign" : {
-					"type" : "string",
-					"default" : ""
 				},
 				"lastDifficulty" : {
 					"type" : "number",
@@ -183,6 +159,10 @@
 					"type" : "number",
 					"default" : 15
 				},
+				"chatInputHistoryLimit" : {
+					"type" : "number",
+					"default" : 10
+				},
 				"enableDiscordRichPresence" : {
 					"type" : "boolean",
 					"default" : true
@@ -214,7 +194,8 @@
 				"resolution",
 				"reservedWidth",
 				"fullscreen",
-				"realFullscreen",
+				"fullscreenExclusive",
+				"windowMaximized",
 				"cursor",
 				"showIntro",
 				"spellbookAnimation",
@@ -254,7 +235,11 @@
 					"type" : "boolean",
 					"default" : true
 				},
-				"realFullscreen" : {
+				"fullscreenExclusive" : {
+					"type" : "boolean",
+					"default" : false
+				},
+				"windowMaximized" : {
 					"type" : "boolean",
 					"default" : false
 				},
@@ -429,7 +414,7 @@
 			"type" : "object",
 			"additionalProperties" : false,
 			"default" : {},
-			"required" : [ "heroMoveTime", "enemyMoveTime", "scrollSpeedPixels", "heroReminder", "quickCombat", "objectAnimation", "terrainAnimation", "forceQuickCombat", "borderScroll", "leftButtonDrag", "rightButtonDrag", "smoothDragging", "backgroundDimLevel", "hideBackground", "backgroundDimSmallWindows", "tileZoom", "minimapShowHeroes", "showMovePath", "replayShowBattles" ],
+			"required" : [ "heroMoveTime", "enemyMoveTime", "scrollSpeedPixels", "heroReminder", "quickCombat", "objectAnimation", "terrainAnimation", "forceQuickCombat", "borderScroll", "leftButtonDrag", "rightButtonDrag", "smoothDragging", "backgroundDimLevel", "hideBackground", "backgroundDimSmallWindows", "tileZoom", "minimapShowIcons", "showMovePath", "replayShowBattles" ],
 			"properties" : {
 				"heroMoveTime" : {
 					"type" : "number",
@@ -494,7 +479,7 @@
 					"type" : "boolean",
 					"default" : false
 				},
-				"minimapShowHeroes" : {
+				"minimapShowIcons" : {
 					"type" : "boolean",
 					"default" : true
 				},
@@ -719,7 +704,7 @@
 				},
 				"loggers" : {
 					"type" : "array",
-					"default" : [ { "domain" : "global", "level" : "trace" }, { "domain" : "rng", "level" : "info" } ],
+					"default" : [ { "domain" : "global", "level" : "trace" }, { "domain" : "rng", "level" : "info" }, { "domain" : "rmg", "level" : "info" } ],
 					"items" : {
 						"type" : "object",
 						"additionalProperties" : false,
@@ -795,7 +780,7 @@
 				},
 				"updateConfigUrl" : {
 					"type" : "string",
-					"default" : "https://raw.githubusercontent.com/vcmi/vcmi-updates/master/vcmi-updates.json"
+					"default" : "https://updates.vcmi.eu/autoupdate.json"
 				},
 				"trackClipboardState" : {
 					"type" : "boolean",

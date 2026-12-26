@@ -8,11 +8,13 @@
  *
  */
 #include "StdInc.h"
+#include "EnhancedMessageBox.h"
 #include "main.h"
 #include "mainwindow_moc.h"
 #include "prepare.h"
 
 #include "../lib/VCMIDirs.h"
+#include "../vcmiqt/InputEventHelper.h"
 
 #include <QApplication>
 
@@ -27,10 +29,7 @@
 int argcForClient;
 char ** argvForClient;
 #elif defined(VCMI_ANDROID)
-# include <QAndroidJniEnvironment>
-# include <QAndroidJniObject>
-# include <QtAndroid>
-# include "../lib/CAndroidVMHelper.h"
+# include "android/androidutils.h"
 # ifdef ENABLE_EDITOR
 #  include "../mapeditor/editorbridge.h"
 # endif
@@ -54,16 +53,23 @@ int MAIN_EXPORT main(int argc, char * argv[])
 #endif
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 	QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+	QApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
 #endif
 #ifdef VCMI_ANDROID
 	// Initialize JNI classloader before QApplication - Qt's platform plugin
 	// may trigger VCMIDirs::get() which needs CAndroidVMHelper
-	{
-		QAndroidJniEnvironment jniEnv;
-		CAndroidVMHelper::initClassloader(static_cast<JNIEnv *>(jniEnv));
-	}
+	android::initClassloader();
 #endif
 	QApplication app(argc, argv);
+	installInputEventHelper(&app);
+
+#if defined(Q_OS_MACOS) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+	// Qt 5 native macOS style fails to paint QProgressBar on macOS 26 (Tahoe).
+	// Styling only progress bars makes Qt use its own painting, leaving the rest of the UI native.
+	app.setStyleSheet(
+		"QProgressBar { border: 1px solid palette(mid); border-radius: 4px; background-color: palette(base); text-align: center; color: palette(text); }"
+		"QProgressBar::chunk { background-color: palette(highlight); border-radius: 3px; }");
+#endif
 
 	launcher::prepare();
 
@@ -80,11 +86,18 @@ int MAIN_EXPORT main(int argc, char * argv[])
 #endif
 
 	MainWindow mainWindow;
+#ifdef VCMI_ANDROID
+	// Qt 6 adds the display cutout to the window margins, which shifts the layout away from the camera
+	mainWindow.setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
+#endif
 	mainWindow.show();
 
 #ifdef VCMI_ANDROID
-	// changing language causes window to increase size over the bounds, force it back to proper value
-	// TODO: check in Qt 6 if the hack is still needed
+	mainWindow.windowHandle()->setWindowState(Qt::WindowFullScreen);
+
+	// force window back to proper size when it increases over the bounds
+	// Qt 5: changing language
+	// Qt 6: after passing the initial setup
 	auto appWindow = app.focusWindow();
 	auto resizeWindowToScreen = [appWindow]{
 		appWindow->resize(appWindow->screen()->availableSize());
@@ -120,7 +133,7 @@ void startGame(const QStringList & args)
 	}
 	qApp->quit();
 #elif defined(VCMI_ANDROID)
-	QtAndroid::androidActivity().callMethod<void>("onLaunchGameBtnPressed");
+	QT_ACTIVITY.callMethod<void>("onLaunchGameBtnPressed");
 #else
 	startExecutable(pathToQString(VCMIDirs::get().clientPath()), args);
 #endif
@@ -130,7 +143,7 @@ void startEditor(const QStringList & args, QWidget * parent)
 {
 #ifdef ENABLE_EDITOR
 # ifdef VCMI_ANDROID
-	QtAndroid::androidActivity().callMethod<void>("openMapEditor");
+	QT_ACTIVITY.callMethod<void>("openMapEditor");
 # elif defined(VCMI_IOS)
 	openMapEditor(parent);
 # else
@@ -144,7 +157,7 @@ void startExecutable(QString name, const QStringList & args)
 {
 	QProcess process;
 	auto showError = [&] {
-		QMessageBox::critical(qApp->activeWindow(),
+		EnhancedMessageBox::critical(qApp->activeWindow(),
 			QObject::tr("Error starting executable"),
 			QObject::tr("Failed to start %1\nReason: %2").arg(name, process.errorString()));
 	};

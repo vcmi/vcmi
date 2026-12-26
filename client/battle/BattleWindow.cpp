@@ -540,6 +540,8 @@ void BattleWindow::activate()
 	ENGINE->setStatusbar(console);
 	CIntObject::activate();
 	GAME->interface()->cingconsole->activate();
+	if(owner.stacksController)
+		owner.stacksController->setAnimationsPaused(false);
 }
 
 void BattleWindow::deactivate()
@@ -547,6 +549,8 @@ void BattleWindow::deactivate()
 	ENGINE->setStatusbar(nullptr);
 	CIntObject::deactivate();
 	GAME->interface()->cingconsole->deactivate();
+	if(owner.stacksController)
+		owner.stacksController->setAnimationsPaused(true);
 }
 
 bool BattleWindow::captureThisKey(EShortcut key)
@@ -657,6 +661,9 @@ void BattleWindow::bSurrenderf()
 
 bool BattleWindow::ownHeroLossEndsScenario() const
 {
+	if(owner.curInt->cb->getMapHeader()->battleOnly)
+		return false; // no scenario to lose
+
 	const CGHeroInstance * ownHero = nullptr;
 	if(owner.attackingHeroInstance && owner.attackingHeroInstance->tempOwner == owner.curInt->cb->getPlayerID())
 		ownHero = owner.attackingHeroInstance;
@@ -798,17 +805,13 @@ void BattleWindow::bAutofightf()
 	//Stop auto-fight mode
 	if(owner.curInt->isAutoFightOn)
 	{
-		assert(owner.curInt->autofightingAI);
 		owner.curInt->isAutoFightOn = false;
 		logGlobal->trace("Stopping the autofight...");
 	}
 	else if(!owner.curInt->autofightingAI)
 	{
-		owner.curInt->isAutoFightOn = true;
 		blockUI(true);
-
-		owner.curInt->prepareAutoFightingAI(owner.getBattleID(), owner.army1, owner.army2, int3(0,0,0), owner.attackingHeroInstance, owner.defendingHeroInstance, owner.getBattle()->battleGetMySide());
-		owner.requestAutofightingAIToTakeAction();
+		owner.startAutofighting();
 	}
 }
 
@@ -984,9 +987,7 @@ void BattleWindow::endWithAutocombat()
 		[this]()
 		{
 			owner.curInt->isAutoFightEndBattle = true;
-			owner.curInt->prepareAutoFightingAI(owner.getBattleID(), owner.army1, owner.army2, int3(0,0,0), owner.attackingHeroInstance, owner.defendingHeroInstance, owner.getBattle()->battleGetMySide());
-
-			owner.requestAutofightingAIToTakeAction();
+			owner.startAutofighting();
 
 			close();
 

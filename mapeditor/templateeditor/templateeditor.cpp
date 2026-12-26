@@ -23,11 +23,6 @@
 #include "../helper.h"
 #include "../editorfiledialog.h"
 
-#ifdef VCMI_ANDROID
-#include <QAndroidJniObject>
-#include <QtAndroid>
-#endif
-
 #include "../../lib/VCMIDirs.h"
 #include "../../lib/rmg/CRmgTemplate.h"
 #include "../../lib/texts/MetaString.h"
@@ -43,7 +38,7 @@ TemplateEditor::TemplateEditor(QWidget * parent): QWidget{parent},
 	ui->menubar->setNativeMenuBar(false);
 #endif
 
-	setWindowIcon(QIcon{":/icons/menu-game.png"});
+	setWindowIcon(QIcon{":/icons/dice.png"});
 	ui->actionOpen->setIcon(QIcon{":/icons/document-open.png"});
 	ui->actionSave->setIcon(QIcon{":/icons/document-save.png"});
 	ui->actionNew->setIcon(QIcon{":/icons/document-new.png"});
@@ -75,7 +70,7 @@ TemplateEditor::TemplateEditor(QWidget * parent): QWidget{parent},
 
 	setWindowModality(Qt::ApplicationModal);
 
-	show();
+	Helper::showEditorWindow(this);
 }
 
 TemplateEditor::~TemplateEditor()
@@ -471,6 +466,7 @@ void TemplateEditor::loadZoneConnectionMenuContent()
 		connectionType->addItem(tr("Repulsive"), QVariant(static_cast<int>(rmg::EConnectionType::REPULSIVE)));
 		connectionType->addItem(tr("Wide"), QVariant(static_cast<int>(rmg::EConnectionType::WIDE)));
 		connectionType->addItem(tr("Force portal"), QVariant(static_cast<int>(rmg::EConnectionType::FORCE_PORTAL)));
+		connectionType->addItem(tr("One-way portal"), QVariant(static_cast<int>(rmg::EConnectionType::ONE_WAY)));
 		hasRoad->addItem(tr("Random"), QVariant(static_cast<int>(rmg::ERoadOption::ROAD_RANDOM)));
 		hasRoad->addItem(tr("Yes"), QVariant(static_cast<int>(rmg::ERoadOption::ROAD_TRUE)));
 		hasRoad->addItem(tr("No"), QVariant(static_cast<int>(rmg::ERoadOption::ROAD_FALSE)));
@@ -615,12 +611,15 @@ void TemplateEditor::updateConnectionLines(bool recreate)
 		lines[i]->setLine(QLineF(posA.x(), posA.y(), posB.x(), posB.y()));
 		lines[i]->setText(QString::number(connection.getGuardStrength()));
 
+		QPen oneWayPen(Qt::black, 5, Qt::CustomDashLine, Qt::SquareCap, Qt::BevelJoin);
+		oneWayPen.setDashPattern(QVector<qreal>{8, 3, 2, 3, 2, 3});
 		std::map<rmg::EConnectionType, QPen> pens = {
 			{rmg::EConnectionType::GUARDED, QPen(Qt::black, 5, Qt::SolidLine, Qt::SquareCap, Qt::BevelJoin)},
 			{rmg::EConnectionType::FICTIVE, QPen(Qt::black, 5, Qt::DashLine, Qt::SquareCap, Qt::BevelJoin)},
 			{rmg::EConnectionType::REPULSIVE, QPen(Qt::black, 5, Qt::DashDotLine, Qt::SquareCap, Qt::BevelJoin)},
 			{rmg::EConnectionType::WIDE, QPen(Qt::black, 5, Qt::DotLine, Qt::SquareCap, Qt::BevelJoin)},
-			{rmg::EConnectionType::FORCE_PORTAL, QPen(Qt::black, 5, Qt::DashDotDotLine, Qt::SquareCap, Qt::BevelJoin)}
+			{rmg::EConnectionType::FORCE_PORTAL, QPen(Qt::black, 5, Qt::DashDotDotLine, Qt::SquareCap, Qt::BevelJoin)},
+			{rmg::EConnectionType::ONE_WAY, oneWayPen}
 		};
 		lines[i]->setPen(pens[connection.connectionType]);
 	}
@@ -646,15 +645,7 @@ void TemplateEditor::saveContent()
 
 bool TemplateEditor::getAnswerAboutUnsavedChanges()
 {
-	if(unsaved)
-	{
-		auto sure = QMessageBox::question(this, tr("Confirmation"), tr("Unsaved changes will be lost, are you sure?"));
-		if(sure == QMessageBox::No)
-		{
-			return false;
-		}
-	}
-	return true;
+	return Helper::getAnswerAboutUnsavedChanges(this, unsaved);
 }
 
 void TemplateEditor::setTitle()
@@ -719,7 +710,7 @@ bool TemplateEditor::validate()
 				});
 				if(!hasConnection)
 				{
-					QMessageBox::critical(nullptr, vf, tr("Zone %1 has no connections.").arg(QString::number(zoneId)));
+					QMessageBox::critical(this, vf, tr("Zone %1 has no connections.").arg(QString::number(zoneId)));
 					return false;
 				}
 			}
@@ -749,6 +740,16 @@ bool TemplateEditor::validate()
 					}
 				}
 			}
+		}
+
+		try
+		{
+			tpl.second->validate();
+		}
+		catch(const std::exception & e)
+		{
+			QMessageBox::critical(this, vf, QString::fromStdString(e.what()));
+			return false;
 		}
 	}
 
@@ -788,7 +789,15 @@ void TemplateEditor::on_actionOpen_triggered()
 	if(filenameSelect.isEmpty())
 		return;
 
-	templates = Helper::openTemplateInternal(filenameSelect);
+	try
+	{
+		templates = Helper::openTemplateInternal(filenameSelect);
+	}
+	catch(const std::exception & e)
+	{
+		QMessageBox::critical(this, tr("Failed to open template"), QString::fromStdString(e.what()));
+		return;
+	}
 
 	initContent();
 	loadContent();
@@ -916,15 +925,9 @@ void TemplateEditor::closeEvent(QCloseEvent *event)
 {
 	if(getAnswerAboutUnsavedChanges())
 	{
+		if(parentWidget())
+			Helper::showEditorWindow(parentWidget());
 		QWidget::closeEvent(event);
-#ifdef VCMI_ANDROID
-		QApplication::quit();
-		QAndroidJniObject activity = QtAndroid::androidActivity();
-		if(activity.isValid())
-			activity.callMethod<void>("finishAffinity");
-#else
-		parentWidget()->show();
-#endif
 	}
 	else
 		event->ignore();
@@ -1231,78 +1234,84 @@ void TemplateEditor::on_pushButtonConnectionAdd_clicked()
 void TemplateEditor::on_pushButtonOpenTerrainTypes_clicked()
 {
 	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->getZones().at(selectedZone)->terrainTypes);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonOpenBannedTerrainTypes_clicked()
 {
 	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->getZones().at(selectedZone)->bannedTerrains);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonAllowedTowns_clicked()
 {
-	FactionSelector::showFactionSelector(templates[selectedTemplate]->getZones().at(selectedZone)->townTypes);
+	FactionSelector::showFactionSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->townTypes);
 }
 
 void TemplateEditor::on_pushButtonBannedTowns_clicked()
 {
-	FactionSelector::showFactionSelector(templates[selectedTemplate]->getZones().at(selectedZone)->bannedTownTypes);
+	FactionSelector::showFactionSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->bannedTownTypes);
 }
 
 void TemplateEditor::on_pushButtonTownHints_clicked()
 {
-	TownHintSelector::showTownHintSelector(templates[selectedTemplate]->getZones().at(selectedZone)->townHints);
+	TownHintSelector::showTownHintSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->townHints);
 }
 
 void TemplateEditor::on_pushButtonAllowedMonsters_clicked()
 {
-	FactionSelector::showFactionSelector(templates[selectedTemplate]->getZones().at(selectedZone)->monsterTypes);
+	FactionSelector::showFactionSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->monsterTypes);
 }
 
 void TemplateEditor::on_pushButtonBannedMonsters_clicked()
 {
-	FactionSelector::showFactionSelector(templates[selectedTemplate]->getZones().at(selectedZone)->bannedMonsters);
+	FactionSelector::showFactionSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->bannedMonsters);
 }
 
 void TemplateEditor::on_pushButtonTreasure_clicked()
 {
-	TreasureSelector::showTreasureSelector(templates[selectedTemplate]->getZones().at(selectedZone)->treasureInfo);
+	TreasureSelector::showTreasureSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->treasureInfo);
 }
 
 void TemplateEditor::on_pushButtonMines_clicked()
 {
-	MineSelector::showMineSelector(templates[selectedTemplate]->getZones().at(selectedZone)->mines);
+	MineSelector::showMineSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->mines);
 	updateZoneCards(selectedZone);
 }
 
 void TemplateEditor::on_pushButtonCustomObjects_clicked()
 {
-	ObjectSelector::showObjectSelector(templates[selectedTemplate]->getZones().at(selectedZone)->objectConfig);
+	ObjectSelector::showObjectSelector(this, templates[selectedTemplate]->getZones().at(selectedZone)->objectConfig);
 }
 
 void TemplateEditor::on_pushButtonEntitiesBannedSpells_clicked()
 {
-	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->bannedSpells);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.spells);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonEntitiesBannedArtifacts_clicked()
 {
-	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->bannedArtifacts);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.artifacts);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonEntitiesBannedSkills_clicked()
 {
-	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->bannedSkills);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.skills);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
 }
 
 void TemplateEditor::on_pushButtonEntitiesBannedHeroes_clicked()
 {
-	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->bannedHeroes);
-	EntitiesSelector::showEntitiesSelector(entitiesVariant);
+	EntityIds entitiesVariant = std::ref(templates[selectedTemplate]->banned.heroes);
+	EntitiesSelector::showEntitiesSelector(this, entitiesVariant);
+}
+
+void TemplateEditor::on_pushButtonEntitiesCustomObjects_clicked()
+{
+	ObjectSelector::showObjectSelector(this, templates[selectedTemplate]->objectConfig);
+	changed();
 }
 
 void TemplateEditor::on_actionExit_triggered()

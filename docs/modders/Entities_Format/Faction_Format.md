@@ -55,7 +55,7 @@ Each town requires a set of buildings (Around 30-45 buildings)
 	// Optional but it should be present for playable faction
 	"town" : { ... },
 
-	// Native terrain for creatures. Can be single value or array.
+	// List of native terrains for creatures. Use empty list for a faction without native terrain.
 	// Creatures fighting on native terrain receive several bonuses
 	"nativeTerrain" : ["grass", "dirt"],
 
@@ -133,6 +133,16 @@ Each town requires a set of buildings (Around 30-45 buildings)
 			"village" : { "animation" : "" },
 			"castle"  : { "animation" : "" },
 			"capitol" : { "animation" : "" }
+		}
+	},
+
+	// Optional, map object config of random dwelling of this faction, uses same format as other map objects
+	// If no templates are set, appearance of generic random dwelling is used
+	"randomDwelling" :
+	{
+		"templates" : {
+			// See Map Object Format for description of template fields
+			"normal" : { "animation" : "", "mask" : [ "VVV", "BBA" ] }
 		}
 	},
 

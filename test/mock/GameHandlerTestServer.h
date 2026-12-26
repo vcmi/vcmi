@@ -32,6 +32,7 @@ public:
 	bool hasBothPlayersAtSameConnection(PlayerColor left, PlayerColor right) const override;
 	void applyPack(CPackForClient & pack) override;
 	void sendPack(CPackForClient & pack, GameConnectionID connectionID) override;
+	bool canSaveGame() const override { return false; }
 
 	/// Question ids of the level-up dialogs that the server sent, in order.
 	std::vector<QuestionID> levelUpPromptIDs;
@@ -41,6 +42,9 @@ public:
 
 	/// Question ids that the server reported as resolved, in order.
 	std::vector<QuestionID> resolvedQuestionIDs;
+
+	/// Teleport dialogs that the server sent, in order.
+	std::vector<TeleportDialog> teleportDialogs;
 
 	/// Number of battles whose result the server actually applied.
 	int battlesConfirmed = 0;

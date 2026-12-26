@@ -19,3 +19,9 @@ Values that fill %s placeholders in the appended tokens, in order.
 Values that fill %d placeholders in the appended tokens, in order.
 
 - type: `integer[]`
+
+### steps
+
+Appends and token replacements applied in order after the other fields, for texts built from several parts.
+
+- type: [`MetaStringStep[]`](MetaStringStep.md)

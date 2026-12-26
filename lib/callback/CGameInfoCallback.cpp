@@ -333,12 +333,12 @@ bool CGameInfoCallback::getHeroInfo(const CGObjectInstance * hero, InfoAboutHero
 			int maxAIValue = 0;
 			const CCreature * mostStrong = nullptr;
 
-			for(const auto & creature : LIBRARY->creh->objects)
+			for(const auto & creature : LIBRARY->creh->getObjects())
 			{
 				if(creature->getFactionID() == factionIndex && static_cast<int>(creature->getAIValue()) > maxAIValue)
 				{
 					maxAIValue = creature->getAIValue();
-					mostStrong = creature.get();
+					mostStrong = creature;
 				}
 			}
 
@@ -505,10 +505,26 @@ const TerrainTile * CGameInfoCallback::tryGetTile(int3 tile) const
 
 const TerrainTile * CGameInfoCallback::getTileUnchecked(int3 tile) const
 {
-	if (isInTheMap(tile))
-		return &gameState().getMap().getTile(tile);
+	// pathfinder calls it for every neighbour of every node
+	const CMap & map = gameState().getMap();
+	if (map.isInTheMap(tile))
+		return &map.getTile(tile);
 
 	return nullptr;
+}
+
+BattleField CGameInfoCallback::getSpecialTerrain(int3 tile) const
+{
+	const CMap & map = gameState().getMap();
+	if(!map.isInTheMap(tile))
+		return BattleField::NONE;
+
+	// most tiles have no special terrain, and visibility is the expensive check
+	const BattleField terrain = map.getSpecialTerrain(tile);
+	if(terrain == BattleField::NONE || !isVisible(tile))
+		return BattleField::NONE;
+
+	return terrain;
 }
 
 EDiggingStatus CGameInfoCallback::getTileDigStatus(int3 tile) const
@@ -645,34 +661,14 @@ EPlayerStatus CGameInfoCallback::getPlayerStatus(PlayerColor player) const
 
 std::string CGameInfoCallback::getTavernRumor(const CGObjectInstance * townOrTavern, const ITranslator * translator) const
 {
+	const MetaString & rumor = gameState().currentRumor.text;
+	if(rumor.empty())
+		return {};
+
+	// rumor may contain map-defined texts, so only the caller's translator can resolve it
 	MetaString text;
 	text.appendTextID("core.genrltxt.216");
-
-	std::string extraText;
-	if(gameState().currentRumor.type == RumorState::TYPE_NONE)
-		return text.toString(translator);
-
-	auto rumor = gameState().currentRumor.last.at(gameState().currentRumor.type);
-	switch(gameState().currentRumor.type)
-	{
-	case RumorState::TYPE_SPECIAL:
-		text.replaceLocalString(EMetaText::GENERAL_TXT, rumor.first);
-		if(rumor.first == RumorState::RUMOR_GRAIL)
-			text.replaceTextID(TerrainId(rumor.second).toEntity(LIBRARY)->grailRumorTextID);
-		else
-			text.replaceTextID("core.plcolors", rumor.second);
-
-		break;
-	case RumorState::TYPE_MAP:
-		// rumor text is map-defined, so only the caller's translator can resolve it
-		text.replaceRawString(gameState().getMap().rumors[rumor.first].text.toString(translator));
-		break;
-
-	case RumorState::TYPE_RAND:
-		text.replaceTextID("core.randtvrn", rumor.first);
-		break;
-	}
-
+	text.replaceRawString(rumor.toString(translator));
 	return text.toString(translator);
 }
 

@@ -13,7 +13,6 @@
 #include "ContentTypeHandler.h"
 #include "LibraryLoadContext.h"
 #include "ModDescription.h"
-#include "ModManager.h"
 #include "ModScope.h"
 
 #include "../CConfigHandler.h"
@@ -22,6 +21,7 @@
 #include "../GameLibrary.h"
 #include "../filesystem/Filesystem.h"
 #include "../json/JsonUtils.h"
+#include "../json/JsonValidator.h"
 #include "../texts/CGeneralTextHandler.h"
 #include "../texts/Languages.h"
 
@@ -29,31 +29,47 @@
 #include <tbb/parallel_invoke.h>
 #include <zlib.h>
 
-CModHandler::CModHandler(bool useTestPreset)
-	: modManager(std::make_unique<ModManager>(JsonNode(), useTestPreset))
+CModHandler::CModHandler(ModSnapshot mods)
+	: mods(std::move(mods))
 {
 }
 
 CModHandler::~CModHandler() = default;
+
+const CResourceHandler & CModHandler::getFilesystem() const
+{
+	assert(filesystem);
+	return *filesystem;
+}
+
+const ISimpleResourceLoader & CModHandler::getRootFilesystem() const
+{
+	return *getFilesystem().getLoader("root");
+}
 
 const std::vector<TModID> & CModHandler::getModsWithFailedRequests() const
 {
 	return modsWithFailedRequests;
 }
 
-std::vector<std::string> CModHandler::getAllMods() const
+const ModSnapshot & CModHandler::getModList() const
 {
-	return modManager->getAllMods();
+	return mods;
+}
+
+std::vector<std::string> CModHandler::getInstalledMods() const
+{
+	return mods.getInstalledMods();
 }
 
 const std::vector<std::string> & CModHandler::getActiveMods() const
 {
-	return modManager->getActiveMods();
+	return mods.getActiveMods();
 }
 
 const ModDescription & CModHandler::getModInfo(const TModID & modId) const
 {
-	return modManager->getModDescription(modId);
+	return mods.getModDescription(modId);
 }
 
 static JsonNode genDefaultFS()
@@ -90,7 +106,7 @@ struct ModFiles
 };
 
 /// Reads all files from provided list and merges them into a single node, in the order in which mod.json lists them
-static ModFiles assembleModFiles(const TModID & modName, const JsonNode & fileList)
+static ModFiles assembleModFiles(const ISimpleResourceLoader & modFilesystem, const JsonNode & fileList)
 {
 	ModFiles result;
 
@@ -109,14 +125,14 @@ static ModFiles assembleModFiles(const TModID & modName, const JsonNode & fileLi
 	{
 		JsonPath path = JsonPath::builtinTODO(fileNames[i]);
 
-		if (!CResourceHandler::get(modName)->existsResource(path))
+		if (!modFilesystem.existsResource(path))
 		{
 			logMod->error("Failed to find file %s", fileNames[i]);
 			result.valid = false;
 			continue;
 		}
 
-		fileContents[i] = CResourceHandler::get(modName)->load(path)->readAll();
+		fileContents[i] = modFilesystem.load(path)->readAll();
 		checksum = crc32(checksum, fileContents[i].first.get(), static_cast<uInt>(fileContents[i].second));
 	}
 
@@ -148,31 +164,28 @@ static std::unique_ptr<ISimpleResourceLoader> genModFilesystem(const std::string
 
 void CModHandler::loadModFilesystems()
 {
-	CGeneralTextHandler::detectInstallParameters();
-
-	const auto & activeMods = modManager->getActiveMods();
+	// virtual mod 'core' has no filesystem on its own - shared with base install
+	std::vector<TModID> modsToMount;
+	std::ranges::copy_if(mods.getActiveMods(), std::back_inserter(modsToMount), [](const TModID & modName){ return modName != ModScope::scopeBuiltin(); });
 
 	// mod filesystems are independent from each other, and their creation is dominated by reading of archive indexes
-	std::vector<std::unique_ptr<ISimpleResourceLoader>> loadedFilesystems(activeMods.size());
-	tbb::parallel_for(tbb::blocked_range<size_t>(0, activeMods.size()), [this, &activeMods, &loadedFilesystems](const tbb::blocked_range<size_t> & range)
+	TModFilesystems modFilesystems(modsToMount.size());
+	tbb::parallel_for(tbb::blocked_range<size_t>(0, modsToMount.size()), [&](const tbb::blocked_range<size_t> & range)
 	{
 		for(size_t i = range.begin(); i != range.end(); ++i)
-			loadedFilesystems[i] = genModFilesystem(activeMods[i], getModInfo(activeMods[i]).getFilesystemConfig());
+		{
+			const TModID & modName = modsToMount[i];
+			modFilesystems[i] = {modName, genModFilesystem(modName, getModInfo(modName).getFilesystemConfig())};
+		}
 	});
-
-	std::map<TModID, std::unique_ptr<ISimpleResourceLoader>> modFilesystems;
-	for(size_t i = 0; i < activeMods.size(); ++i)
-		modFilesystems[activeMods[i]] = std::move(loadedFilesystems[i]);
 
 	if (settings["mods"]["validation"].String() == "full")
 		checkModFilesystemsConflicts(modFilesystems);
 
-	for(const TModID & modName : activeMods)
-		if (modName != "core") // virtual mod 'core' has no filesystem on its own - shared with base install
-			CResourceHandler::addFilesystem("data", modName, std::move(modFilesystems[modName]));
+	filesystem = CResourceHandler::createLibraryFilesystem(modFilesystems);
 }
 
-void CModHandler::checkModFilesystemsConflicts(const std::map<TModID, std::unique_ptr<ISimpleResourceLoader>> & modFilesystems)
+void CModHandler::checkModFilesystemsConflicts(const TModFilesystems & modFilesystems)
 {
 	for(const auto & [leftName, leftFilesystem] : modFilesystems)
 	{
@@ -203,25 +216,19 @@ void CModHandler::checkModFilesystemsConflicts(const std::map<TModID, std::uniqu
 
 TModID CModHandler::findResourceOrigin(const ResourcePath & name) const
 {
-	try
+	const auto & activeMode = mods.getActiveMods();
+	for(const auto & modID : std::views::reverse(activeMode))
 	{
-		const auto & activeMode = modManager->getActiveMods();
-		for(const auto & modID : std::views::reverse(activeMode))
-		{
-			if(CResourceHandler::get(modID)->existsResource(name))
-				return modID;
-		}
-
-		if(CResourceHandler::get("core")->existsResource(name))
-			return "core";
-
-		if(CResourceHandler::get("mapEditor")->existsResource(name))
-			return "mapEditor"; // Workaround for loading maps via map editor
+		if(filesystem->getLoader(modID)->existsResource(name))
+			return modID;
 	}
-	catch( const std::out_of_range & e)
-	{
-		// no-op
-	}
+
+	if(filesystem->getLoader(ModScope::scopeBuiltin())->existsResource(name))
+		return "core";
+
+	if(filesystem->hasLoader("mapEditor") && filesystem->getLoader("mapEditor")->existsResource(name))
+		return "mapEditor"; // Workaround for loading maps via map editor
+
 	throw std::runtime_error("Resource with name " + name.getName() + " and type " + EResTypeHelper::getEResTypeAsString(name.getType()) + " wasn't found.");
 }
 
@@ -248,7 +255,7 @@ std::string CModHandler::getResourceEncoding(const ResourcePath & resource, cons
 		// in this case, this file may be in user-preferred language, and not in same language as the rest of H3 data
 		// however at the moment we have no way to detect that for sure - file can be either in English or in user-preferred language
 		// but since all known H3 encodings (Win125X or GBK) are supersets of ASCII, we can safely load English data using encoding of user-preferred language
-		std::string preferredLanguage = CGeneralTextHandler::getPreferredLanguage();
+		std::string preferredLanguage = Languages::getPreferredLanguage();
 		std::string fileEncoding = Languages::getLanguageOptions(preferredLanguage).encoding;
 		return fileEncoding;
 	}
@@ -264,9 +271,9 @@ std::string CModHandler::getModLanguage(const TModID& modId) const
 	if(modId == "core")
 		return CGeneralTextHandler::getInstalledLanguage();
 	if(modId == "map")
-		return CGeneralTextHandler::getPreferredLanguage();
+		return Languages::getPreferredLanguage();
 	if(modId == "mapEditor")
-		return CGeneralTextHandler::getPreferredLanguage();
+		return Languages::getPreferredLanguage();
 	return getModInfo(modId).getBaseLanguage();
 }
 
@@ -280,24 +287,118 @@ const std::set<TModID> & CModHandler::getModDependencies(const TModID & modId, b
 {
 	static const std::set<TModID> noDependencies;
 
-	isModFound = modManager->isModActive(modId);
+	isModFound = mods.isModActive(modId);
 	if (isModFound)
-		return modManager->getModDescription(modId).getDependencies();
+		return mods.getModDescription(modId).getDependencies();
 
 	logMod->error("Mod not found: '%s'", modId);
 	return noDependencies;
 }
 
+static bool testFilePresence(const CModHandler & modHandler, const std::string & scope, const ResourcePath & resource)
+{
+	std::set<std::string> allowedScopes = { scope }; // mods can use their own files
+	if(scope != ModScope::scopeBuiltin())
+	{
+		//NOTE: recursive dependencies are not allowed at the moment - update code if this changes
+		bool found = false;
+		const auto & dependencies = modHandler.getModDependencies(scope, found);
+		if(!found)
+			throw std::runtime_error("Failed to test presence of file '" + resource.getOriginalName() + "': '" + scope + "' is not an active mod");
+
+		allowedScopes.insert(dependencies.begin(), dependencies.end());
+		allowedScopes.insert(ModScope::scopeBuiltin()); // all mods can use H3 files
+	}
+
+	for(const auto & entry : allowedScopes)
+	{
+		try
+		{
+			if (modHandler.getFilesystem().getLoader(entry)->existsResource(resource))
+				return true;
+		}
+		catch (const std::out_of_range &)
+		{
+			throw std::out_of_range("Failed to find filesystem of mod '" + entry + "' when testing file '" + resource.getOriginalName() + "' for mod '" + scope + "'");
+		}
+	}
+
+	return false;
+}
+
+#define TEST_FILE(scope, prefix, file, type) \
+	if (testFilePresence(modHandler, scope, ResourcePath(prefix + file, type))) \
+	return ""
+
+static std::string testAnimation(const CModHandler & modHandler, const std::string & path, const std::string & scope)
+{
+	TEST_FILE(scope, "Sprites/", path, EResType::ANIMATION);
+	TEST_FILE(scope, "Sprites/", path, EResType::JSON);
+	return "Animation file \"" + path + "\" was not found";
+}
+
+static std::string textFile(const CModHandler & modHandler, const JsonNode & node)
+{
+	TEST_FILE(node.getModScope(), "", node.String(), EResType::JSON);
+	return "Text file \"" + node.String() + "\" was not found";
+}
+
+static std::string musicFile(const CModHandler & modHandler, const JsonNode & node)
+{
+	TEST_FILE(node.getModScope(), "Music/", node.String(), EResType::SOUND);
+	TEST_FILE(node.getModScope(), "", node.String(), EResType::SOUND);
+	return "Music file \"" + node.String() + "\" was not found";
+}
+
+static std::string soundFile(const CModHandler & modHandler, const JsonNode & node)
+{
+	TEST_FILE(node.getModScope(), "Sounds/", node.String(), EResType::SOUND);
+	return "Sound file \"" + node.String() + "\" was not found";
+}
+
+static std::string animationFile(const CModHandler & modHandler, const JsonNode & node)
+{
+	return testAnimation(modHandler, node.String(), node.getModScope());
+}
+
+static std::string imageFile(const CModHandler & modHandler, const JsonNode & node)
+{
+	TEST_FILE(node.getModScope(), "Data/", node.String(), EResType::IMAGE);
+	TEST_FILE(node.getModScope(), "Sprites/", node.String(), EResType::IMAGE);
+	if (node.String().find(':') != std::string::npos)
+		return testAnimation(modHandler, node.String().substr(0, node.String().find(':')), node.getModScope());
+	return "Image file \"" + node.String() + "\" was not found";
+}
+
+static std::string videoFile(const CModHandler & modHandler, const JsonNode & node)
+{
+	TEST_FILE(node.getModScope(), "Video/", node.String(), EResType::VIDEO);
+	TEST_FILE(node.getModScope(), "Video/", node.String(), EResType::VIDEO_LOW_QUALITY);
+	return "Video file \"" + node.String() + "\" was not found";
+}
+#undef TEST_FILE
+
+
+void CModHandler::addFileFormats(JsonValidator & validator) const
+{
+	validator.addFormat("textFile", [this](const JsonNode & node){ return textFile(*this, node); });
+	validator.addFormat("musicFile", [this](const JsonNode & node){ return musicFile(*this, node); });
+	validator.addFormat("soundFile", [this](const JsonNode & node){ return soundFile(*this, node); });
+	validator.addFormat("animationFile", [this](const JsonNode & node){ return animationFile(*this, node); });
+	validator.addFormat("imageFile", [this](const JsonNode & node){ return imageFile(*this, node); });
+	validator.addFormat("videoFile", [this](const JsonNode & node){ return videoFile(*this, node); });
+}
+
 std::set<TModID> CModHandler::getModSoftDependencies(const TModID & modId) const
 {
-	return modManager->getModDescription(modId).getSoftDependencies();
+	return mods.getModDescription(modId).getSoftDependencies();
 }
 
 std::set<TModID> CModHandler::getModEnabledSoftDependencies(const TModID & modId) const
 {
 	std::set<TModID> softDependencies = getModSoftDependencies(modId);
 
-	vstd::erase_if(softDependencies, [this](const TModID & dependency){ return !modManager->isModActive(dependency);});
+	vstd::erase_if(softDependencies, [this](const TModID & dependency){ return !mods.isModActive(dependency);});
 
 	return softDependencies;
 }
@@ -307,8 +408,12 @@ void CModHandler::initializeConfig(LibraryLoadContext & context)
 	for(const TModID & modName : getActiveMods())
 	{
 		const auto & mod = getModInfo(modName);
-		if (!mod.getLocalConfig()["settings"].isNull())
-			context.lib.settingsHandler->loadBase(mod.getLocalConfig()["settings"]);
+		const JsonNode & modSettings = mod.getLocalConfig()["settings"];
+		if (!modSettings.isNull())
+		{
+			context.validator.validate(modSettings, "vcmi:gameSettings", modName);
+			context.lib.settingsHandler->loadBase(modSettings);
+		}
 	}
 }
 
@@ -317,13 +422,14 @@ JsonNode CModHandler::loadModContent(const TModID & modName, const std::vector<s
 	const auto & mod = getModInfo(modName);
 	const JsonNode & modConfig = mod.getLocalConfig();
 	const std::string & modBaseLanguage = mod.getBaseLanguage();
+	const ISimpleResourceLoader & modFilesystem = *filesystem->getLoader(modName);
 
 	// content of one type does not depend on content of any other type, so all types can be loaded in parallel
 	std::vector<ModFiles> contentFiles(contentTypes.size());
 	tbb::parallel_for(tbb::blocked_range<size_t>(0, contentTypes.size()), [&](const tbb::blocked_range<size_t> & range)
 	{
 		for (size_t i = range.begin(); i != range.end(); ++i)
-			contentFiles[i] = assembleModFiles(modName, modConfig[contentTypes[i]]);
+			contentFiles[i] = assembleModFiles(modFilesystem, modConfig[contentTypes[i]]);
 	});
 
 	// translations are usually the largest files that a mod provides, so load all languages at once
@@ -332,11 +438,11 @@ JsonNode CModHandler::loadModContent(const TModID & modName, const std::vector<s
 	ModFiles fallbackTranslation;
 
 	tbb::parallel_invoke(
-		[&]{ baseTranslation = assembleModFiles(modName, modConfig["translations"]); },
-		[&]{ extraTranslation = assembleModFiles(modName, modConfig[preferredLanguage]["translations"]); },
+		[&]{ baseTranslation = assembleModFiles(modFilesystem, modConfig["translations"]); },
+		[&]{ extraTranslation = assembleModFiles(modFilesystem, modConfig[preferredLanguage]["translations"]); },
 		[&]{
 			if (preferredLanguage != modBaseLanguage)
-				fallbackTranslation = assembleModFiles(modName, modConfig[modBaseLanguage]["translations"]);
+				fallbackTranslation = assembleModFiles(modFilesystem, modConfig[modBaseLanguage]["translations"]);
 		});
 
 	uLong modChecksum = 0;
@@ -392,7 +498,7 @@ JsonNode CModHandler::loadModContent(const TModID & modName, const std::vector<s
 void CModHandler::loadModContent(LibraryLoadContext & context) const
 {
 	const auto & activeMods = getActiveMods();
-	const std::string preferredLanguage = CGeneralTextHandler::getPreferredLanguage();
+	const std::string preferredLanguage = Languages::getPreferredLanguage();
 	const std::vector<std::string> contentTypes = context.content.getContentTypeNames();
 
 	std::vector<JsonNode> loadedContent(activeMods.size());
@@ -427,7 +533,7 @@ void CModHandler::loadTranslation(LibraryLoadContext & context, const TModID & m
 	const JsonNode & translations = context.modContent.at(modName);
 
 	context.lib.generaltexth->loadTranslationOverrides(modName, getModInfo(modName).getBaseLanguage(), translations["translations"]);
-	context.lib.generaltexth->loadTranslationOverrides(modName, CGeneralTextHandler::getPreferredLanguage(), translations[CGeneralTextHandler::getPreferredLanguage()]["translations"]);
+	context.lib.generaltexth->loadTranslationOverrides(modName, Languages::getPreferredLanguage(), translations[Languages::getPreferredLanguage()]["translations"]);
 }
 
 void CModHandler::load(LibraryLoadContext & context)
@@ -476,7 +582,6 @@ void CModHandler::load(LibraryLoadContext & context)
 	context.content.loadCustom();
 
 	logMod->info("\tLoading mod data");
-	context.lib.creh->loadCrExpMod(context);
 	context.resolver.finalize();
 	logMod->info("\tResolving identifiers");
 
@@ -487,33 +592,32 @@ void CModHandler::load(LibraryLoadContext & context)
 	context.modContent.clear();
 	modsWithFailedRequests = context.resolver.getModsWithFailedRequests();
 
+	for(const TModID & modName : activeMods)
+	{
+		if(context.validationPassed.count(modName))
+			validatedChecksums[modName] = context.modChecksums.at(modName);
+		else
+			validatedChecksums[modName] = std::nullopt;
+	}
+
 	logMod->info("\tHandlers post-load finalization");
 	logMod->info("\tAll game content loaded");
 }
 
-void CModHandler::afterLoad(const LibraryLoadContext & context)
+const std::map<TModID, std::optional<uint32_t>> & CModHandler::getValidatedChecksums() const
 {
-	JsonNode modSettings;
-	for (const auto & modEntry : getActiveMods())
-	{
-		if (context.validationPassed.count(modEntry))
-			modManager->setValidatedChecksum(modEntry, context.modChecksums.at(modEntry));
-		else
-			modManager->setValidatedChecksum(modEntry, std::nullopt);
-	}
-
-	modManager->saveConfigurationState();
+	return validatedChecksums;
 }
 
 bool CModHandler::isModValidationNeeded(const LibraryLoadContext & context, const ModDescription & mod) const
 {
-	if (settings["mods"]["validation"].String() == "full")
+	if (context.validation == EContentValidation::FULL)
 		return true;
 
-	if (modManager->getValidatedChecksum(mod.getID()) == context.modChecksums.at(mod.getID()))
+	if (mods.getValidatedChecksum(mod.getID()) == context.modChecksums.at(mod.getID()))
 		return false;
 
-	if (settings["mods"]["validation"].String() == "off")
+	if (context.validation == EContentValidation::OFF)
 		return false;
 
 	return true;

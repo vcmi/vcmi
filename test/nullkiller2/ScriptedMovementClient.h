@@ -39,6 +39,18 @@ public:
 			return ++requestID;
 		}
 
+		if(const auto * teleport = dynamic_cast<const CastleTeleportHero *>(&request))
+		{
+			auto * hero = gameState->getHero(teleport->hid);
+			const auto * town = gameState->getMap().getObject(teleport->dest);
+			if(hero && town)
+			{
+				++castleTeleportRequests;
+				applyMovement(*hero, hero->convertFromVisitablePos(town->visitablePos()), TryMoveHero::TELEPORTATION);
+			}
+			return ++requestID;
+		}
+
 		const auto * movement = dynamic_cast<const MoveHero *>(&request);
 		auto * hero = movement ? gameState->getHero(movement->hid) : nullptr;
 		if(!hero || movement->path.empty())
@@ -47,19 +59,7 @@ public:
 		++movementRequests;
 		const int3 destination = movement->path.front();
 		requestedTiles.push_back(hero->convertToVisitablePos(destination));
-
-		TryMoveHero reply;
-		reply.id = hero->id;
-		reply.start = hero->pos;
-		reply.end = destination;
-		reply.result = failing ? TryMoveHero::FAILED : TryMoveHero::SUCCESS;
-		reply.movePoints = movementLeft.value_or(hero->movementPointsRemaining());
-
-		gameState->apply(reply);
-		if(afterMovement)
-			afterMovement();
-		if(gateway)
-			gateway->heroMoved(reply, false);
+		applyMovement(*hero, destination, TryMoveHero::SUCCESS);
 
 		return ++requestID;
 	}
@@ -88,11 +88,28 @@ public:
 	}
 
 	int movementRequests = 0;
+	int castleTeleportRequests = 0;
 
 	/// Runs after every applied movement, e.g. to emulate a map event visited on the way
 	std::function<void()> afterMovement;
 
 private:
+	void applyMovement(CGHeroInstance & hero, const int3 & destination, TryMoveHero::EResult result)
+	{
+		TryMoveHero reply;
+		reply.id = hero.id;
+		reply.start = hero.pos;
+		reply.end = destination;
+		reply.result = failing ? TryMoveHero::FAILED : result;
+		reply.movePoints = movementLeft.value_or(hero.movementPointsRemaining());
+
+		gameState->apply(reply);
+		if(afterMovement)
+			afterMovement();
+		if(gateway)
+			gateway->heroMoved(reply, false);
+	}
+
 	std::shared_ptr<CGameState> gameState;
 	NK2AI::AIGateway * gateway = nullptr;
 	std::vector<int3> requestedTiles;

@@ -31,11 +31,3 @@ public:
 	virtual ~IBinaryReader() = default;
 	virtual int read(std::byte * data, unsigned size) = 0;
 };
-
-/// Base class for serializers
-class IBinaryWriter
-{
-public:
-	virtual ~IBinaryWriter() = default;
-	virtual int write(const std::byte * data, unsigned size) = 0;
-};

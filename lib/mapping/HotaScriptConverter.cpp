@@ -162,14 +162,22 @@ static std::string boolStr(bool value)
 	return value ? "true" : "false";
 }
 
-/// Renders a string as a quoted Lua literal. Only used for editor-supplied variable names, which
-/// are expected to be plain identifiers - anything needing escaping means a malformed map.
+/// Renders a string as a quoted Lua literal
 std::string HotaScriptConverter::luaString(const std::string & value) const
 {
-	if(value.find_first_of("\\\"\n\r") != std::string::npos)
-		throw std::runtime_error("Map '" + mapName + "': Script variable name contains unsupported characters: " + value);
-
-	return '"' + value + '"';
+	std::string result = "\"";
+	for(char c : value)
+	{
+		switch(c)
+		{
+			case '\\': result += "\\\\"; break;
+			case '"': result += "\\\""; break;
+			case '\n': result += "\\n"; break;
+			case '\r': result += "\\r"; break;
+			default: result += c;
+		}
+	}
+	return result + '"';
 }
 
 /// Reference to a script variable by its HotA unique id, resolved to a name through the
@@ -482,9 +490,9 @@ std::string HotaScriptConverter::loadVariables()
 		declaration.persistInCampaign = reader.readBool();
 		declaration.importFromPreviousScenario = reader.readBool();
 
-		// an imported variable starts with whatever the previous scenario left, so no initial value is stored
-		if(!declaration.importFromPreviousScenario)
-			declaration.initialValue.Integer() = reader.readInt32();
+		// an imported variable starts with whatever the previous scenario left, so no initial value is stored;
+		// 0 covers a scenario played on its own or a variable the previous scenario never saved
+		declaration.initialValue.Integer() = declaration.importFromPreviousScenario ? 0 : reader.readInt32();
 
 		result += "\t[" + std::to_string(uniqueID) + "] = " + luaString(declaration.name) + ",\n";
 	}
@@ -502,6 +510,11 @@ void HotaScriptConverter::loadEventMap()
 std::runtime_error HotaScriptConverter::unsupported(const std::string & message) const
 {
 	return std::runtime_error("Map '" + mapName + "', " + currentBucket + " id " + std::to_string(currentEventID) + ": " + message);
+}
+
+void HotaScriptConverter::skipUnsupported(const std::string & message) const
+{
+	logGlobal->warn("Map '%s', %s id %d: %s, action skipped", mapName, currentBucket, currentEventID, message);
 }
 
 std::string HotaScriptConverter::localizedText(const std::string & role)
@@ -710,6 +723,11 @@ std::string HotaScriptConverter::loadActions(int indent)
 	std::string inner(indent + 1, '\t');
 	std::string result;
 
+	// a block that takes creatures and gives others in return, e.g. an upgrade, may take the whole army,
+	// as a Seer Hut that rewards creatures does. Whether it gives any is known only after the whole block
+	static const std::string mayEmptyArmyMarker = "\x01";
+	bool grantsCreatures = false;
+
 	int actionsCount = reader.readInt32();
 	for(int j = 0; j < actionsCount; ++j)
 	{
@@ -895,7 +913,13 @@ std::string HotaScriptConverter::loadActions(int indent)
 				CreatureID creature = reader.readCreature32();
 				std::string count = loadExpression();
 				reader.readBool(); // showMessage flag
-				result += heroStatement(pad, std::string("server:") + (take ? "takeCreatures" : "grantCreatures") + "(hero, " + entityRef("getCreatureByName", creature) + ", " + count + ")");
+				if(take)
+					result += heroStatement(pad, "server:takeCreatures(hero, " + entityRef("getCreatureByName", creature) + ", " + count + mayEmptyArmyMarker + ")");
+				else
+				{
+					result += heroStatement(pad, "server:grantCreatures(hero, " + entityRef("getCreatureByName", creature) + ", " + count + ")");
+					grantsCreatures = true;
+				}
 				break;
 			}
 			case HotaScriptActions::START_COMBAT:
@@ -909,7 +933,7 @@ std::string HotaScriptConverter::loadActions(int indent)
 						slots += ", ";
 					slots += "{" + count + ", " + entityKey(creature) + "}";
 				}
-				result += heroStatement(pad, "server:startCombat(hero, {" + slots + "})");
+				result += heroStatement(pad, "server:startBattle(hero, {" + slots + "})");
 				break;
 			}
 			case HotaScriptActions::SECONDARY_SKILL:
@@ -964,7 +988,10 @@ std::string HotaScriptConverter::loadActions(int indent)
 				int unknown = reader.readInt32(); // TODO: meaning unknown, possibly factory 8th dwelling marker
 				reader.readBool(); // showMessage flag
 				if(unknown != -1)
-					throw unsupported("CREATURES_TO_HIRE with unknown field set to " + num(unknown));
+				{
+					skipUnsupported("CREATURES_TO_HIRE with unknown field set to " + num(unknown));
+					break;
+				}
 
 				result += pad + "server:grantCreaturesToHire(town, " + num(static_cast<int>(level)) + ", " + amount + ")\n";
 				break;
@@ -981,12 +1008,18 @@ std::string HotaScriptConverter::loadActions(int indent)
 				{
 					faction = reader.toFaction(rawFaction);
 					if(!faction->hasValue())
-						throw unsupported("CONSTRUCT_BUILDING with unknown faction " + num(rawFaction));
+					{
+						skipUnsupported("CONSTRUCT_BUILDING with unknown faction " + num(rawFaction));
+						break;
+					}
 				}
 
 				BuildingID building = reader.toBuilding(rawBuilding, faction);
 				if(building == BuildingID::NONE)
-					throw unsupported("CONSTRUCT_BUILDING with unknown building " + num(rawBuilding) + " for faction " + num(rawFaction));
+				{
+					skipUnsupported("CONSTRUCT_BUILDING with unknown building " + num(rawBuilding) + " for faction " + num(rawFaction));
+					break;
+				}
 
 				std::string construct = "server:constructBuilding(town, " + num(building.getNum()) + ")";
 				// a faction-specific id names a building slot that holds something else in other factions
@@ -1009,7 +1042,10 @@ std::string HotaScriptConverter::loadActions(int indent)
 				if(targetBucket == "playerEvents")
 					args = bucketTraits(targetBucket).args;
 				else if(bucketTraits(targetBucket).args != args)
-					throw unsupported("EXECUTE_EVENT targeting " + targetBucket + ", which takes different parameters");
+				{
+					skipUnsupported("EXECUTE_EVENT targeting " + targetBucket + ", which takes different parameters");
+					break;
+				}
 
 				result += pad + "Map:" + eventHandlerName(targetBucket, eventID) + "(" + args + ")\n";
 				break;
@@ -1030,7 +1066,7 @@ std::string HotaScriptConverter::loadActions(int indent)
 				else if(mode == HotaChangeMode::ADD || mode == HotaChangeMode::SUBTRACT)
 					result += pad + "changeResources(server, player, {" + amounts + "}, " + (mode == HotaChangeMode::ADD ? "1" : "-1") + ")\n";
 				else
-					throw unsupported("RESOURCES with mode " + num(static_cast<int>(mode)));
+					skipUnsupported("RESOURCES with mode " + num(static_cast<int>(mode)));
 				break;
 			}
 			case HotaScriptActions::PRIMARY_SKILL:
@@ -1073,6 +1109,7 @@ std::string HotaScriptConverter::loadActions(int indent)
 				throw unsupported("Unknown event action code " + std::to_string(static_cast<int>(actionType)));
 		}
 	}
+	boost::replace_all(result, mayEmptyArmyMarker, grantsCreatures ? ", true" : "");
 	return result;
 }
 

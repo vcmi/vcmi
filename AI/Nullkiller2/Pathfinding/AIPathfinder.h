@@ -50,6 +50,7 @@ public:
 	explicit AIPathfinder(Nullkiller * aiNk);
 	void calculatePathInfo(std::vector<AIPath> & paths, const int3 & tile, bool includeGraph = false) const;
 	void calculatePathSummaries(std::vector<AIPathSummary> & summaries, const int3 & tile) const;
+	void calculateTileReach(std::vector<AITileReach> & result, const int3 & tile) const;
 	bool calculatePathInfo(AIPath & path, const AIPathSummary & summary) const;
 	bool isTileAccessible(const HeroPtr & hero, const int3 & tile) const;
 	void updatePaths(const HeroMap<HeroRole> & heroes, PathfinderSettings pathfinderSettings);

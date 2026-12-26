@@ -17,7 +17,7 @@ class MarketInstanceConstructor;
 class CGMarket : public CGObjectInstance, public IMarket
 {
 protected:
-	std::shared_ptr<MarketInstanceConstructor> getMarketHandler() const;
+	const MarketInstanceConstructor * getMarketHandler() const;
 
 public:
 	CGMarket(IGameInfoCallback *cb);
@@ -35,6 +35,7 @@ public:
 	std::vector<TradeItemBuy> availableItemsIds(EMarketMode mode) const override;
 	std::set<EMarketMode> availableModes() const override;
 	double getMarketExchangeEffectiveness() const override;
+	bool allowsSkillUpgrades() const override;
 };
 
 class DLL_LINKAGE CGBlackMarket : public CGMarket
@@ -44,8 +45,11 @@ public:
 
 	std::vector<ArtifactID> artifacts; //available artifacts
 
+	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const override; //reset artifacts for black market every month
 	std::vector<TradeItemBuy> availableItemsIds(EMarketMode mode) const override;
+	MetaString getPopupText(PlayerColor player) const override;
+	std::vector<Component> getPopupComponents(PlayerColor player) const override;
 
 	template <typename Handler> void serialize(Handler &h)
 	{

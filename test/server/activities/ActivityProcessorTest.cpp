@@ -1868,7 +1868,7 @@ TEST_F(MapObjectVisitTest, aRewardSkillThatGrantsALevelEndsTheVisitOnceTheLevelI
 	ASSERT_NE(hero, nullptr);
 	ASSERT_NE(pandora, nullptr);
 
-	const auto & skills = LIBRARY->skillh->objects;
+	const auto & skills = LIBRARY->skillh->getObjects();
 	const auto found = std::ranges::find_if(skills, [](const auto & s){ return s->getJsonKey() == "vcmi-test:levelGranting"; });
 	ASSERT_NE(found, skills.end());
 	const SecondarySkill skill = (*found)->getId();
@@ -2049,6 +2049,37 @@ TEST_F(MapObjectVisitTest, turnStartVisitsWaitForThePlayerToAcceptTheTurn)
 	auto levelUp = gameHandler.activities->topActivity(player);
 	ASSERT_NE(levelUp, nullptr) << "the turn-start visit never ran";
 	EXPECT_EQ(levelUp->getType(), ActivityType::HeroLevelUpDialog);
+}
+
+TEST_F(MapObjectVisitTest, turnStartWaitsForAQuestionLeftFromThePreviousTurn)
+{
+	const PlayerColor player(0);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(player)
+		.playerActive(PlayerColor(1)) // an opponent, so that the victory check run when the player becomes idle does not end the game
+		.hero(int3(5, 5, 0), HeroTypeID(0), player)
+		.hero(int3(20, 20, 0), HeroTypeID(1), PlayerColor(1));
+	startWithMap(std::move(builder));
+
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+
+	// e.g. a level-up from a defensive battle during the enemy turn
+	auto leftover = std::make_shared<TestDialogActivity>(&gameHandler, player, ActivityType::HeroLevelUpDialog);
+	gameHandler.activities->addActivity(leftover);
+
+	auto turnStart = std::make_shared<TestActivity>(&gameHandler, player, ActivityType::MapObjectVisit);
+	gameHandler.activities->addActivityWhenIdle(turnStart);
+
+	// Above the question it would have to be answered first, while the client shows questions in order
+	EXPECT_EQ(gameHandler.activities->topActivity(player), leftover);
+	EXPECT_EQ(turnStart->onAddedCalls, 0);
+
+	ASSERT_EQ(gameHandler.activities->submitReply(leftover->getActiveQuestionID(), player, 0), ReplyOutcome::Accepted);
+
+	EXPECT_EQ(gameHandler.activities->topActivity(player), turnStart);
+	EXPECT_EQ(turnStart->onAddedCalls, 1);
 }
 
 TEST_F(MapObjectVisitTest, aSeerHutOffersItsNextQuestOnlyAfterTheRewardLevelUp)

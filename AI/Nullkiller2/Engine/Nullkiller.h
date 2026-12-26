@@ -109,6 +109,7 @@ private:
 	bool useObjectGraph;
 	bool pathfinderInvalidated;
 	bool lastTaskFailureHadPath;
+	bool lastTaskFailureStalePlan; ///< last task failed because its path was calculated before an earlier task of the pass
 
 public:
 	static std::unique_ptr<ObjectGraph> baseGraph;
@@ -145,6 +146,8 @@ public:
 	HeroPtr getActiveHero() { return HeroPtr(activeHero, cc.get()); }
 	HeroLockedReason getHeroLockedReason(const CGHeroInstance * hero) const;
 	int3 getTargetTile() const { return targetTile; }
+	/// Whether the hero already failed to get to this tile during the current turn
+	bool isDestinationKnownToFail(const ObjectInstanceID & hero, const int3 & tile) const;
 	ObjectInstanceID getTargetObject() const { return targetObject; }
 	void setTargetObject(int objid) { targetObject = ObjectInstanceID(objid); }
 	void setActive(const CGHeroInstance * hero, int3 tile)
@@ -166,6 +169,10 @@ public:
 	bool arePathHeroesLocked(const AIPath & path, const CGHeroInstance * releasedDefender = nullptr) const;
 	/// Records an interaction that left the hero in place; true if it already happened this turn
 	bool repeatsIdleInteraction(const CGHeroInstance * hero, const int3 & tile);
+	/// Returns true if the server allows swapping garrison and visiting heroes of the town
+	bool canSwapGarrisonHero(const CGTownInstance * town) const;
+	/// Hero that would have to leave a town garrison while the wandering heroes limit is reached, if any
+	const CGHeroInstance * findHeroUnableToLeaveGarrison(const Goals::TTask & task) const;
 	TResources getFreeResources() const;
 	int32_t getFreeGold() const { return getFreeResources()[EGameResID::GOLD]; }
 	void lockResources(const TResources & res);

@@ -65,8 +65,8 @@ std::vector<JsonNode> CArtHandler::loadLegacyData(LibraryLoadContext & context)
 	static const std::map<char, std::string> classes =
 		{{'S',"SPECIAL"}, {'T',"TREASURE"},{'N',"MINOR"},{'J',"MAJOR"},{'R',"RELIC"},};
 
-	CLegacyConfigParser parser(TextPath::builtin("DATA/ARTRAITS.TXT"), *context.lib.modh);
-	CLegacyConfigParser events(TextPath::builtin("DATA/ARTEVENT.TXT"), *context.lib.modh);
+	CLegacyConfigParser parser(TextPath::builtin("DATA/ARTRAITS.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::SPREADSHEET);
+	CLegacyConfigParser events(TextPath::builtin("DATA/ARTEVENT.TXT"), *context.lib.modh, CLegacyConfigParser::EFormat::TEXT);
 
 	parser.endLine(); // header
 	for(int i = 0; i < 7; i++)
@@ -79,7 +79,7 @@ std::vector<JsonNode> CArtHandler::loadLegacyData(LibraryLoadContext & context)
 
 	JsonNode roeMapping;
 	if(isRoe)
-		roeMapping = JsonNode(JsonPath::builtin("config/roeStringMapping.json"));
+		roeMapping = JsonNode(JsonPath::builtin("config/roeStringMapping.json"), context.filesystem);
 	const JsonVector & artNewLines = roeMapping["newLines"]["DATA/ARTRAITS.TXT"].Vector();
 
 	for (size_t i = 0; i < dataSize; i++)
@@ -235,7 +235,7 @@ std::shared_ptr<CArtifact> CArtHandler::loadFromJson(LibraryLoadContext & contex
 			art->warMachine = CreatureID(id);
 
 			//this assumes that creature object is stored before registration
-			context.lib.creh->objects.at(id)->warMachine = art->id;
+			context.lib.creh->getObjectForLoading(CreatureID(id))->warMachine = art->id;
 		});
 	}
 
@@ -254,7 +254,7 @@ std::shared_ptr<CArtifact> CArtHandler::loadFromJson(LibraryLoadContext & contex
 
 			// add new template.
 			// Necessary for objects added via mods that don't have any templates in H3
-			context.lib.objtypeh->getHandlerFor(Obj::ARTIFACT, art->getIndex())->addTemplate(context, templ);
+			context.lib.objtypeh->getHandlerFor(Obj::ARTIFACT, art->getIndex()).addTemplate(context, templ);
 		}
 	});
 
@@ -436,7 +436,7 @@ void CArtHandler::loadComponents(LibraryLoadContext & context, CArtifact * art, 
 			{
 				// when this code is called both combinational art as well as component are loaded
 				// so it is safe to access any of them
-				art->constituents.push_back(ArtifactID(id).toArtifact());
+				art->constituents.push_back(objects[id].get());
 				objects[id]->partOf.insert(art);
 			});
 		}

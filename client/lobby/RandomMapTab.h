@@ -19,6 +19,7 @@
 #include <optional>
 
 class CMapGenOptions;
+class CRmgTemplatePack;
 
 class CToggleButton;
 class CLabel;
@@ -35,7 +36,7 @@ public:
 
 	void updateMapInfoByHost();
 	void setMapGenOptions(std::shared_ptr<CMapGenOptions> opts);
-	void setTemplate(const CRmgTemplate *);
+	void setTemplatePack(const CRmgTemplatePack *);
 
 	void saveOptions(const CMapGenOptions & options);
 	void loadOptions();
@@ -43,7 +44,7 @@ public:
 	bool isCustomMapSizeMode() const { return customMapSizeMode; }
 	size_t getCustomMapSizeIconFrame() const;
 
-	CFunctionList<void(std::shared_ptr<CMapInfo>, std::shared_ptr<CMapGenOptions>)> mapInfoChanged;
+	CFunctionList<void(std::shared_ptr<CMapGenOptions>)> mapGenOptionsChanged;
 
 private:
 	void deactivateButtonsFrom(CToggleGroup & group, const std::set<int> & allowed);
@@ -52,8 +53,8 @@ private:
 	bool isCustomSizeButtonId(int btnId) const;
 	void onToggleMapSize(int btnId);
 	void extendRoadButtonHitAreas();
+	void openTemplateSelection();
 
-	std::shared_ptr<CMapInfo> mapInfo;
 	std::shared_ptr<CMapGenOptions> mapGenOptions;
 	
 	//options allowed - need to store as impact each other
@@ -63,7 +64,6 @@ private:
 	std::set<int> compTeamsAllowed;
 	bool customMapSizeMode = false;
 
-	int templateIndex;
 };
 
 class TeamAlignmentsWidget: public InterfaceObjectConfigurable
@@ -103,7 +103,7 @@ class SetSizeWindow: public CWindowObject
 	std::vector<std::shared_ptr<CTextInput>> numInputs;
 	std::vector<std::shared_ptr<TransparentFilledRectangle>> rectangles;
 public:
-	SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, const CRmgTemplate * mapTemplate, std::function<void(int3)> cb);
+	SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, const std::function<void(int3)> & cb);
 };
 
 class MapLayerSelection : public CWindowObject

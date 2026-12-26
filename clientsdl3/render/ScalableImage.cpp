@@ -161,10 +161,17 @@ void ScalableImageParameters::preparePalette(const SDL_Palette * originalPalette
 			setOverlayColor(originalPalette, Colors::TRANSPARENCY, false);
 			break;
 		case EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION:
-		case EImageBlitMode::ONLY_BODY_HIDE_SELECTION:
-		case EImageBlitMode::GRAYSCALE_BODY_HIDE_SELECTION:
 			setOverlayColor(originalPalette, Colors::TRANSPARENCY, true);
 			break;
+		case EImageBlitMode::ONLY_BODY_HIDE_SELECTION:
+		case EImageBlitMode::GRAYSCALE_BODY_HIDE_SELECTION:
+		{
+			// shadow below selection belongs to the shadow layer - keeping it here would draw it twice
+			setOverlayColor(originalPalette, Colors::TRANSPARENCY, false);
+			const std::array<SDL_Color, 2> transparent = { CSDL_Ext::toSDL(Colors::TRANSPARENCY), CSDL_Ext::toSDL(Colors::TRANSPARENCY) };
+			SDL_SetPaletteColors(palette, transparent.data(), 6, transparent.size());
+			break;
+		}
 	}
 }
 
@@ -316,11 +323,25 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 	const ImageFlip flip = mirrorWhileDrawing ? ImageFlip{parameters.flipVertical, parameters.flipHorizontal} : ImageFlip{};
 
 	// something is being drawn from us again after the memory cache gave us up - build back what
-	// it takes. The upscale runs on a worker, so the check below stands in until it lands.
-	if(variantsReleased)
+	// it takes. Instances of different players share this image, so each player slot is rebuilt
+	// on its own. The upscale runs on a worker, so the check below stands in until it lands.
+	if(releasedVariants.any())
 	{
-		variantsReleased = false;
-		loadScaledImages(scalingFactor, parameters.player);
+		const size_t playerSlot = parameters.player == PlayerColor::NEUTRAL
+			? PlayerColor::PLAYER_LIMIT_I + 1
+			: (parameters.player.isValidPlayer() ? 1 + parameters.player.getNum() : 0);
+
+		if(releasedVariants.test(playerSlot))
+		{
+			releasedVariants.reset(playerSlot);
+			loadScaledImages(scalingFactor, parameters.player);
+		}
+
+		if(releasedVariants.test(effectSlot) && parameters.effectColorMultiplier.a != ColorRGBA::ALPHA_TRANSPARENT)
+		{
+			releasedVariants.reset(effectSlot);
+			prepareEffectImage();
+		}
 	}
 
 	const bool extraLayersOnly = drawsOnlyExtraLayers(locator.layer, parameters.palette);
@@ -423,7 +444,7 @@ void ScalableImageShared::releaseMemory()
 		variant = ScaledImage{};
 
 	scaled[1].body[0] = source;
-	variantsReleased = true;
+	releasedVariants.set();
 }
 
 size_t ScalableImageShared::bytesUsed() const

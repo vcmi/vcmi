@@ -13,29 +13,37 @@
 
 class CModHandler;
 
-/// Parser for any text files from H3
+/// Parser for text files from H3, which are either lists of strings, one per line, or spreadsheets with tab-separated cells
 class CLegacyConfigParser
 {
+public:
+	enum class EFormat
+	{
+		TEXT, ///< one string per line, such as genrltxt.txt
+		SPREADSHEET ///< tab-separated cells, such as crtraits.txt
+	};
+
+private:
 	std::string fileEncoding;
 
-	std::unique_ptr<char[]> data;
-	const char * curr;
-	const char * end;
+	std::vector<std::vector<std::string>> rows;
+	size_t row = 0;
+	size_t column = 0;
 
-	/// extracts part of quoted string.
-	std::string extractQuotedPart();
+	/// returns index of last line of a string that starts at line 'first'
+	static size_t findStringEnd(const std::vector<std::string> & lines, size_t first);
 
-	/// extracts quoted string. Any end of lines are ignored, double-quote is considered as "escaping"
-	std::string extractQuotedString();
+	/// removes enclosing quotes and quote escaping
+	static std::string unquote(std::string text);
 
-	/// extracts non-quoted string
-	std::string extractNormalString();
+	/// returns true if text ends with a quote, ignoring spaces after it
+	static bool hasClosingQuote(const std::string & text);
+
+	/// removes tabs left at the end of line by empty spreadsheet columns
+	static void trimTrailingTabs(std::string & text);
 
 	/// reads "raw" string without encoding conversion
 	std::string readRawString();
-
-	/// returns true if position points at the end of current line or file
-	bool isEndOfLine(const char * position) const;
 
 public:
 	/// read one entry from current line. Return ""/0 if end of line reached
@@ -58,5 +66,5 @@ public:
 	/// end current line
 	bool endLine();
 
-	CLegacyConfigParser(const TextPath & URI, const CModHandler & modHandler);
+	CLegacyConfigParser(const TextPath & URI, const CModHandler & modHandler, EFormat format);
 };

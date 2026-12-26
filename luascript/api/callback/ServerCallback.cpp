@@ -164,6 +164,16 @@ void ServerCallbackProxy::registerMethods(MethodRegistrar & R)
 		"Rolls the same chance many times over and returns how many succeeded. Use this rather "
 		"than a loop over `rngInt` for abilities that roll once per creature in a stack, which "
 		"can number in the thousands.");
+	R.function<&ServerCallbackProxy::rollAbility>("rollAbility",
+		{
+			{"battle",           "Battle the acting unit fights in."},
+			{"actor",            "Unit whose ability is being rolled."},
+			{"percentageChance", "Chance to succeed, in percent."}
+		},
+		{"True if the ability triggers."},
+		"Rolls a chance-based ability of a unit. Use this instead of `rngInt` for abilities that "
+		"trigger with a percentage chance - it draws from the per-army biased sequence.");
+	// MOD COMPATIBILITY: remove after 1.8 release
 	R.function<&ServerCallbackProxy::rollCombatAbility>("rollCombatAbility",
 		{
 			{"battle",           "Battle the acting unit fights in."},
@@ -171,8 +181,7 @@ void ServerCallbackProxy::registerMethods(MethodRegistrar & R)
 			{"percentageChance", "Chance to succeed, in percent."}
 		},
 		{"True if the ability triggers."},
-		"Rolls a chance-based combat ability. Use this rather than `rngInt` for abilities that "
-		"trigger with a percentage chance - it draws from the per-army biased sequence");
+		"Deprecated, renamed to `rollAbility`.");
 	R.function<&ServerCallbackProxy::castSpell>("castSpell",
 		{
 			{"battle",      "Battle the spell is cast in."},
@@ -183,7 +192,7 @@ void ServerCallbackProxy::registerMethods(MethodRegistrar & R)
 		}, {},
 		"Casts a spell as a passive ability of the caster: announces it so that clients play its "
 		"animation and sound, filters the targets through the spell's own immunity rules, and "
-		"applies its effects with the given magnitude. Casting this way never fires a combat "
+		"applies its effects with the given magnitude. Casting this way never fires a battle "
 		"event, so a script that casts cannot re-enter itself.");
 	R.function<&ServerCallbackProxy::applySpellEffects>("applySpellEffects",
 		{
@@ -225,8 +234,16 @@ bool ServerCallbackProxy::describeChanges(ServerCallback & object)
 	return object.describeChanges();
 }
 
+bool ServerCallbackProxy::rollAbility(ServerCallback & object, const IBattleInfoCallback & battle, const battle::Unit & actor, int percentageChance)
+{
+	return object.rollCombatAbility(battle, actor, percentageChance);
+}
+
+// MOD COMPATIBILITY: remove after 1.8 release
 bool ServerCallbackProxy::rollCombatAbility(ServerCallback & object, const IBattleInfoCallback & battle, const battle::Unit & actor, int percentageChance)
 {
+	static std::once_flag reported;
+	std::call_once(reported, []{ logMod->warn("BattleServer:rollCombatAbility was renamed to rollAbility"); });
 	return object.rollCombatAbility(battle, actor, percentageChance);
 }
 

@@ -14,6 +14,7 @@
 #include "../mock/TinyMapGameTest.h"
 
 #include "../../lib/GameLibrary.h"
+#include "../../lib/IGameSettings.h"
 #include "../../lib/callback/EditorCallback.h"
 #include "../../lib/callback/GameRandomizer.h"
 #include "../../lib/campaign/CampaignState.h"
@@ -78,6 +79,39 @@ TEST(TinyH3MBuilderTest, TwoLevelMapHasTwoLayers)
 	auto header = loadHeader(std::move(bytes));
 	ASSERT_NE(header, nullptr);
 	EXPECT_EQ(header->mapLayers.size(), 2u);
+}
+
+TEST(TinyH3MBuilderTest, HotaAllowedDifficulties)
+{
+	// normal and expert only
+	auto bytes = TinyH3M::TinyH3MBuilder(EMapFormat::HOTA)
+		.hotaVersion(5)
+		.size(36, /*twoLevel*/ false)
+		.allowedDifficulties(0b01010)
+		.buildAndDump("HotaAllowedDifficulties");
+
+	auto header = loadHeader(std::move(bytes));
+	ASSERT_NE(header, nullptr);
+	const auto & allowed = header->allowedDifficulties;
+	EXPECT_FALSE(allowed.contains(EMapDifficulty::EASY));
+	EXPECT_TRUE(allowed.contains(EMapDifficulty::NORMAL));
+	EXPECT_EQ(allowed.closest(EMapDifficulty::EASY), EMapDifficulty::NORMAL);
+	EXPECT_EQ(allowed.closest(EMapDifficulty::HARD), EMapDifficulty::EXPERT);
+	EXPECT_EQ(allowed.closest(EMapDifficulty::IMPOSSIBLE), EMapDifficulty::EXPERT);
+	EXPECT_EQ(allowed.closest(EMapDifficulty::EXPERT), EMapDifficulty::EXPERT);
+}
+
+TEST(TinyH3MBuilderTest, HotaCombatRoundLimit)
+{
+	for(const int limit : {100, -1})
+	{
+		auto bytes = TinyH3M::TinyH3MBuilder(EMapFormat::HOTA)
+			.combatRoundLimit(limit)
+			.build();
+		auto loaded = loadMap(std::move(bytes));
+		ASSERT_NE(loaded.map, nullptr);
+		EXPECT_EQ(loaded.map->getSettings().getInteger(EGameSettings::COMBAT_MAX_ROUNDS), limit);
+	}
 }
 
 TEST(TinyH3MBuilderTest, EmptyROEFullLoad)
@@ -315,8 +349,7 @@ TEST_F(HotaHeroLevelTest, CampaignCrossoverKeepsLevelAndExperienceLock)
 	auto * hero = startWithHero([](auto & builder) { builder.heroHotaLevel(10).heroHotaCannotGainXP(true); });
 	ASSERT_NE(hero, nullptr);
 
-	CampaignState campaign;
-	auto carried = campaign.crossoverDeserialize(campaign.crossoverSerialize(hero), map());
+	auto carried = CampaignState::crossoverDeserialize(CampaignState::crossoverSerialize(hero), map());
 	GameRandomizer randomizer(*gameState());
 	carried->initHero(randomizer);
 

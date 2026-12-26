@@ -14,6 +14,8 @@
 #include "Activity.h"
 #include "VisitActivities.h"
 
+#include "../../lib/callback/IGameInfoCallback.h"
+
 ActivityProcessor::ActivityProcessor(CGameHandler & gameHandler)
 	: gameHandler(gameHandler)
 {
@@ -71,6 +73,48 @@ void ActivityProcessor::addActivity(PlayerColor player, ActivityPtr activity)
 
 	stack.push_back(activity);
 	markStackChanged(player);
+}
+
+void ActivityProcessor::addActivityWhenIdle(ActivityPtr activity)
+{
+	if(!activity || activity->players.size() != 1)
+		throw std::runtime_error("Only an activity of a single player can wait for that player to become idle");
+
+	const auto player = activity->players.front();
+	if(!topActivity(player))
+	{
+		addActivity(activity);
+		return;
+	}
+
+	LOG_TRACE_PARAMS(logGlobal, "player='%d', activity='%s'", player.getNum() % activity->toString());
+	waitingForIdle.at(player.getNum()).push_back(std::move(activity));
+}
+
+bool ActivityProcessor::addActivitiesWaitingForIdle()
+{
+	for(size_t idx = 0; idx < waitingForIdle.size(); ++idx)
+	{
+		auto & waiting = waitingForIdle.at(idx);
+		const PlayerColor player(static_cast<int32_t>(idx));
+
+		if(waiting.empty() || !activities.at(idx).empty())
+			continue;
+
+		auto activity = waiting.front();
+		waiting.pop_front();
+
+		// e.g. the player lost the game while answering the question that held the activity back
+		if(gameHandler.gameInfo().getPlayerStatus(player) != EPlayerStatus::INGAME)
+		{
+			waiting.clear();
+			continue;
+		}
+
+		addActivity(activity);
+		return true;
+	}
+	return false;
 }
 
 ActivityPtr ActivityProcessor::topActivity(PlayerColor player)
@@ -297,6 +341,9 @@ void ActivityProcessor::settle()
 			continue;
 
 		if(runVictoryChecks())
+			continue;
+
+		if(addActivitiesWaitingForIdle())
 			continue;
 
 		return;

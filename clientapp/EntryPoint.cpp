@@ -16,17 +16,15 @@
 
 #include "../client/ClientCommandManager.h"
 #include "../client/CMT.h"
+#include "../client/ClientLibraries.h"
 #include "../client/CPlayerInterface.h"
 #include "../client/CServerHandler.h"
 #include "../client/GameEngine.h"
 #include "../client/GameInstance.h"
-#include "../client/gui/CursorHandler.h"
 #include "../client/gui/WindowHandler.h"
 #include "../client/mainmenu/CMainMenu.h"
 #include "render/Graphics.h"
-#include "render/IRenderHandler.h"
 #include "../client/windows/CMessage.h"
-#include "../client/windows/InfoWindows.h"
 
 #include "../lib/AsyncRunner.h"
 #include "../lib/CConsoleHandler.h"
@@ -37,9 +35,8 @@
 #include "../lib/logging/CBasicLogConfigurator.h"
 #include "../lib/texts/TextOperations.h"
 #include "../lib/modding/CModHandler.h"
-#include "../lib/modding/ModDescription.h"
+#include "../lib/modding/ModManager.h"
 #include "../lib/texts/CGeneralTextHandler.h"
-#include "../lib/texts/MetaString.h"
 #include "../lib/GameLibrary.h"
 #include "../lib/ScopeGuard.h"
 #include "../lib/VCMIDirs.h"
@@ -83,12 +80,12 @@ namespace po_style = boost::program_options::command_line_style;
 
 static std::optional<std::string> criticalInitializationError;
 
-static void init()
+static void init(GameLibrary & library)
 {
 	try
 	{
 		CStopWatch tmh;
-		LIBRARY->initializeLibrary();
+		library.initializeLibrary();
 		logGlobal->info("Initializing VCMI_Lib: %d ms", tmh.getDiff());
 	}
 	catch (const DataLoadingException & e)
@@ -100,23 +97,6 @@ static void init()
 	// Debug code to load all maps on start
 	//ClientCommandManager commandController;
 	//commandController.processCommand("translate maps", false);
-}
-
-static void checkForModLoadingFailure()
-{
-	const auto & brokenMods = LIBRARY->modh->getModsWithFailedRequests();
-	if (!brokenMods.empty())
-	{
-		MetaString messageText;
-		messageText.appendTextID("vcmi.client.errors.modLoadingFailure");
-
-		for (const auto & modID : brokenMods)
-		{
-			messageText.appendRawString(LIBRARY->modh->getModInfo(modID).getName());
-			messageText.appendEOL();
-		}
-		CInfoWindow::showInfoDialog(messageText.toString(&GAME->translator()), {});
-	}
 }
 
 static void prog_version()
@@ -260,10 +240,13 @@ int main(int argc, char * argv[])
 #endif
 
 	// Init filesystem and settings
+	auto library = std::make_unique<GameLibrary>();
+	std::unique_ptr<ModManager> mods;
 	try
 	{
-		LIBRARY = new GameLibrary;
-		LIBRARY->initializeFilesystem(false);
+		initializeBaseFilesystem(false);
+		mods = std::make_unique<ModManager>();
+		library->initializeFilesystem(mods->createSnapshot());
 	}
 	catch (const DataLoadingException & e)
 	{
@@ -318,9 +301,9 @@ int main(int argc, char * argv[])
 	try
 	{
 		// Some basic data validation to produce better error messages in cases of incorrect install
-		auto testFile = [](const std::string & filename, const std::string & message)
+		auto testFile = [&library](const std::string & filename, const std::string & message)
 		{
-			if (!CResourceHandler::get()->existsResource(ResourcePath(filename)))
+			if (!library->modh->getRootFilesystem().existsResource(ResourcePath(filename)))
 				handleFatalError(message, false);
 		};
 
@@ -332,114 +315,18 @@ int main(int argc, char * argv[])
 
 		if(!settings["session"]["headless"].Bool())
 		{
-			if(LIBRARY->getGameDataMode() == GameLibrary::GameDataMode::ROE)
+			if(library->getGameDataMode() == GameLibrary::GameDataMode::ROE)
 				handleFatalError("Heroes III: Restoration of Erathia (including HD Edition) data files are not supported!", false);
 
 			ENGINE = std::make_unique<GameEngine>();
 		}
 
-		GAME = std::make_unique<GameInstance>();
+		GAME = std::make_unique<GameInstance>(std::move(mods));
 
 		if (ENGINE)
 			ENGINE->setEngineUser(GAME.get());
-	
-#ifndef VCMI_NO_THREADED_LOAD
-		//we can properly play intro only in the main thread, so we have to move loading to the separate thread
-		std::thread loading([]()
-		{
-			setThreadName("initialize");
-			init();
-		});
-#else
-		init();
-#endif
 
-#ifndef VCMI_NO_THREADED_LOAD
-	#ifdef VCMI_ANDROID // android loads the data quite slowly so we display native progressbar to prevent having only black screen for few seconds
-		{
-			CAndroidVMHelper vmHelper;
-			vmHelper.callStaticVoidMethod(CAndroidVMHelper::NATIVE_METHODS_DEFAULT_CLASS, "showProgress");
-	#endif // ANDROID
-			loading.join();
-	#ifdef VCMI_ANDROID
-			vmHelper.callStaticVoidMethod(CAndroidVMHelper::NATIVE_METHODS_DEFAULT_CLASS, "hideProgress");
-		}
-	#endif // ANDROID
-#endif // THREADED
-
-		if (criticalInitializationError.has_value())
-		{
-			handleFatalError(criticalInitializationError.value(), false);
-		}
-
-		if (ENGINE)
-		{
-			pomtime.getDiff();
-			graphics = new Graphics(); // should be before curh
-			ENGINE->renderHandler().onLibraryLoadingFinished(LIBRARY);
-
-			CMessage::init();
-			logGlobal->info("Message handler: %d ms", pomtime.getDiff());
-
-			ENGINE->cursor().init();
-			ENGINE->cursor().show();
-		}
-
-		logGlobal->info("Initialization of VCMI (together): %d ms", total.getDiff());
-
-		session["autoSkip"].Bool()  = vm.count("autoSkip");
-		session["oneGoodAI"].Bool() = vm.count("oneGoodAI");
-		session["aiSolo"].Bool() = false;
-	
-		if(vm.count("testmap"))
-		{
-			session["testmap"].String() = vm["testmap"].as<std::string>();
-			session["onlyai"].Bool() = true;
-			GAME->server().debugStartTest(session["testmap"].String(), false);
-		}
-		else if(vm.count("testsave"))
-		{
-			session["testsave"].String() = vm["testsave"].as<std::string>();
-			session["onlyai"].Bool() = true;
-			GAME->server().debugStartTest(session["testsave"].String(), true);
-		}
-		else if (!settings["session"]["headless"].Bool())
-		{
-			GAME->mainmenu()->makeActiveInterface();
-
-			bool playIntroVideo = !vm.count("battle") && !vm.count("nointro") && settings["video"]["showIntro"].Bool();
-			if(playIntroVideo)
-				GAME->mainmenu()->playIntroVideos();
-			else
-				GAME->mainmenu()->playMusic();
-		}
-	
-#ifndef VCMI_UNIX
-		// on Linux, name of main thread is also name of our process. Which we don't want to change
-		setThreadName("MainGUI");
-#endif
-
-		const auto & runMainLoop = []()
-		{
-			try
-			{
-				if (ENGINE)
-				{
-					checkForModLoadingFailure();
-					ENGINE->mainLoop();
-				}
-				else
-				{
-					GAME->server().waitForNetworkThread();
-				}
-			}
-			catch (const GameShutdownException & )
-			{
-				// no-op - just break out of main loop
-				logGlobal->info("Main loop termination requested");
-			}
-		};
-
+		// GAME already runs network thread - failed initialization must stop it too, not leave it to static destruction
 		const auto & cleanupEngine = [&logConfigurator]()
 		{
 			if(settings["session"]["headless"].Bool() && GAME->server().client)
@@ -482,14 +369,103 @@ int main(int argc, char * argv[])
 				ENGINE.reset();
 			}
 
-			delete LIBRARY;
-			LIBRARY = nullptr;
+			setGameLibrary(nullptr);
 			logConfigurator.deconfigure();
 
 			std::cout << "Ending...\n";
 		};
 
 		auto onExit = vstd::makeScopeGuard(cleanupEngine);
+	
+#ifndef VCMI_NO_THREADED_LOAD
+		//we can properly play intro only in the main thread, so we have to move loading to the separate thread
+		std::thread loading([&library]()
+		{
+			setThreadName("initialize");
+			init(*library);
+		});
+#else
+		init(*library);
+#endif
+
+#ifndef VCMI_NO_THREADED_LOAD
+	#ifdef VCMI_ANDROID // android loads the data quite slowly so we display native progressbar to prevent having only black screen for few seconds
+		{
+			CAndroidVMHelper vmHelper;
+			vmHelper.callStaticVoidMethod(CAndroidVMHelper::NATIVE_METHODS_DEFAULT_CLASS, "showProgress");
+	#endif // ANDROID
+			loading.join();
+	#ifdef VCMI_ANDROID
+			vmHelper.callStaticVoidMethod(CAndroidVMHelper::NATIVE_METHODS_DEFAULT_CLASS, "hideProgress");
+		}
+	#endif // ANDROID
+#endif // THREADED
+
+		if (criticalInitializationError.has_value())
+		{
+			handleFatalError(criticalInitializationError.value(), false);
+		}
+
+		GAME->libraries().mods().setValidatedChecksums(library->modh->getValidatedChecksums());
+		setGameLibrary(std::move(library));
+
+		GAME->createLibraryClientState();
+
+		logGlobal->info("Initialization of VCMI (together): %d ms", total.getDiff());
+
+		session["autoSkip"].Bool()  = vm.count("autoSkip");
+		session["oneGoodAI"].Bool() = vm.count("oneGoodAI");
+		session["aiSolo"].Bool() = false;
+	
+		if(vm.count("testmap"))
+		{
+			session["testmap"].String() = vm["testmap"].as<std::string>();
+			session["onlyai"].Bool() = true;
+			GAME->server().debugStartTest(session["testmap"].String(), false);
+		}
+		else if(vm.count("testsave"))
+		{
+			session["testsave"].String() = vm["testsave"].as<std::string>();
+			session["onlyai"].Bool() = true;
+			GAME->server().debugStartTest(session["testsave"].String(), true);
+		}
+		else if (!settings["session"]["headless"].Bool())
+		{
+			GAME->mainmenu()->makeActiveInterface();
+
+			bool playIntroVideo = !vm.count("battle") && !vm.count("nointro") && settings["video"]["showIntro"].Bool();
+			if(playIntroVideo)
+				GAME->mainmenu()->playIntroVideos();
+			else
+				GAME->mainmenu()->playMusic();
+		}
+	
+#ifndef VCMI_UNIX
+		// on Linux, name of main thread is also name of our process. Which we don't want to change
+		setThreadName("MainGUI");
+#endif
+
+		const auto & runMainLoop = []()
+		{
+			try
+			{
+				if (ENGINE)
+				{
+					GAME->checkForModLoadingFailure();
+					ENGINE->mainLoop();
+				}
+				else
+				{
+					GAME->server().waitForNetworkThread();
+				}
+			}
+			catch (const GameShutdownException & )
+			{
+				// no-op - just break out of main loop
+				logGlobal->info("Main loop termination requested");
+			}
+		};
+
 		runMainLoop();
 	}
 	catch (const GameShutdownException &)

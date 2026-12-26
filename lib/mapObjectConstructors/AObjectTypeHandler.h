@@ -53,6 +53,7 @@ class DLL_LINKAGE AObjectTypeHandler : public boost::noncopyable
 
 	bool blockVisit;
 	bool removable;
+	bool visitableFromTop = false;
 
 protected:
 	void preInitObject(CGObjectInstance * obj) const;
@@ -61,7 +62,7 @@ protected:
 	/// initialization for classes that inherit this one
 	virtual void initTypeData(LibraryLoadContext & context, const JsonNode & input);
 
-	virtual void onTemplateAdded(const std::shared_ptr<const ObjectTemplate>) {}
+	virtual void onTemplateAdded(LibraryLoadContext & context, const std::shared_ptr<const ObjectTemplate>) {}
 public:
 
 	AObjectTypeHandler();
@@ -84,7 +85,7 @@ public:
 	/// Returns object-specific name, if set
 	SObjectSounds getSounds() const;
 
-	void addTemplate(const std::shared_ptr<const ObjectTemplate> & templ);
+	void addTemplate(LibraryLoadContext & context, const std::shared_ptr<const ObjectTemplate> & templ);
 	void addTemplate(LibraryLoadContext & context, JsonNode config);
 	void clearTemplates();
 
@@ -102,7 +103,10 @@ public:
 	/// terrain the battle at this object takes place on, or NONE to use the map tile's terrain
 	TerrainId getBattleTerrain() const;
 
-	const RandomMapInfo & getRMGInfo();
+	const RandomMapInfo & getRMGInfo() const;
+
+	/// returns true if hero can visit objects of this type from tiles above visitable tile
+	bool isVisitableFromTop() const;
 
 	std::optional<si32> getAiValue() const;
 
@@ -118,7 +122,7 @@ public:
 	/// returns object's name in form of human-readable text
 	std::string getNameTranslated() const;
 
-	virtual bool isStaticObject();
+	virtual bool isStaticObject() const;
 
 	virtual void afterLoadFinalization(LibraryLoadContext & context);
 

@@ -59,7 +59,7 @@ If detection fails:
    - `Maps`
    - `Mp3`
 
-   into: "%USERPROFILE%\Documents\My Games\vcmi"
+   into: "%LOCALAPPDATA%\vcmi" (paste this path into the Explorer address bar; Launcher also shows it on this setup step)
 
 3. Return to Launcher and press **Scan again**.
 
@@ -69,9 +69,19 @@ Follow the instructions shown in the Launcher to complete installation and optio
 
 VCMI is now ready to play.
 
+## Upgrading from older VCMI versions
+
+Older VCMI versions stored their data in `%USERPROFILE%\Documents\My Games\vcmi`. Cloud synchronization services such as OneDrive often lock files in this folder, which causes errors in VCMI, so data is now stored in `%LOCALAPPDATA%\vcmi`.
+
+If data in the old location is found, Launcher offers to transfer it during setup:
+
+- **Move data** - recommended, instant. Only available if both locations are on the same drive and the new location does not contain data yet.
+- **Copy data** - copies all data and leaves the old folder in place. You can delete the old folder afterwards.
+- **Start fresh** - ignores the old data. It remains in the Documents folder but is not used.
+
 ## Changing VCMI data directory
 
-By default, VCMI stores imported Heroes III files, mods, saves, settings and logs in `%USERPROFILE%\Documents\My Games\vcmi`. Advanced users can change these locations by creating `<VCMI installation directory>\config\dirs.json`
+By default, VCMI stores imported Heroes III files, mods, saves, settings and logs in `%LOCALAPPDATA%\vcmi`. Advanced users can change these locations by creating `<VCMI installation directory>\config\dirs.json`
 
 Example:
 

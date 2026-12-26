@@ -82,6 +82,12 @@ private:
 	/// Runs victory/loss checks for players that just became idle. Returns true if a stack changed.
 	bool runVictoryChecks();
 
+	/// Activities held back by addActivityWhenIdle(), oldest first
+	std::array<std::deque<ActivityPtr>, PlayerColor::PLAYER_LIMIT_I> waitingForIdle;
+
+	/// Adds the oldest held back activity of a player who became idle. Returns true if a stack changed.
+	bool addActivitiesWaitingForIdle();
+
 	/// Runs everything that must not happen while the stacks are still changing: resolving
 	/// answered activities, stepping routines and victory/loss checks. Loops until nothing
 	/// changes, so callers always observe a settled state.
@@ -103,6 +109,8 @@ private:
 
 public:
 	void addActivity(ActivityPtr activity);
+	/// Adds a single-player activity once nothing else is on that player's stack
+	void addActivityWhenIdle(ActivityPtr activity);
 
 	/// Marks the activity as done; it is removed from each stack once it is on top
 	void finishActivity(Activity & activity);

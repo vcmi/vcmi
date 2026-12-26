@@ -10,13 +10,28 @@
 #include "StdInc.h"
 #include "LibraryLoadContext.h"
 
+#include "CModHandler.h"
 #include "IdentifierStorage.h"
 
+#include "../CConfigHandler.h"
 #include "../GameLibrary.h"
+
+static EContentValidation readValidationSetting()
+{
+	const std::string & value = settings["mods"]["validation"].String();
+	if (value == "off")
+		return EContentValidation::OFF;
+	if (value == "full")
+		return EContentValidation::FULL;
+	return EContentValidation::BASIC;
+}
 
 LibraryLoadContext::LibraryLoadContext(GameLibrary & lib)
 	: lib(lib)
+	, filesystem(lib.modh->getRootFilesystem())
+	, validation(readValidationSetting())
 	, resolver(*lib.identifiersHandler)
 	, content(*this)
 {
+	lib.modh->addFileFormats(validator);
 }

@@ -17,3 +17,4 @@ Bonus may have any of these durations. They acts in disjunction.
 - UNTIL_OWN_ATTACK: removed after attack (not counterattack) is performed
 - UNTIL_TAKING_INDIRECT_DAMAGE: removed after unit takes indirect damage (anything except direct meele and range attacks of creatures, towers or war machines)
 - UNTIL_AFTER_ATTACK_SEQUENCE: removed on both the attacker and defendant after a full attacks and counterattack exchange is performed (including creature attacks, towers and war machines)
+- UNTIL_OWNER_TURN: removed at the start of the next turn of the bearer's owner. Bearers without an owner, such as heroes in a tavern or prison, lose it at the end of day

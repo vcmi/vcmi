@@ -1,0 +1,20 @@
+{
+	"core:move" : {
+		"button" : { "order" : 0, "icon" : "battle/actionMove", "tooltip" : "@vcmi.battle.action.move" }
+	},
+	"core:rangedAttack" : {
+		"button" : { "order" : 3, "icon" : "battle/actionShoot", "tooltip" : "@vcmi.battle.action.shoot" }
+	},
+	"core:meleeAttack" : {
+		"button" : { "order" : 2, "icon" : "battle/actionAttack", "tooltip" : "@vcmi.battle.action.attack" }
+	},
+	"core:meleeAttackAndReturn" : {
+		"button" : { "order" : 1, "icon" : "battle/actionReturn", "tooltip" : "@vcmi.battle.action.return" }
+	},
+	"core:longWeaponAttack" : {
+		"button" : { "order" : 5, "icon" : "battle/actionLongWeapon", "tooltip" : "@vcmi.battle.action.attackLongWeapon" }
+	},
+	"core:randomSpell" : {
+		"button" : { "order" : 4, "icon" : "battle/actionGenie", "tooltip" : "@vcmi.battle.action.genie" }
+	}
+}

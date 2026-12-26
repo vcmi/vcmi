@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include "../SeerHutTreasures.h"
 #include "../Zone.h"
 #include "../RmgObject.h"
 
@@ -24,6 +25,9 @@ class ObjectDistributor : public Modificator
 
 public:
 	MODIFICATOR(ObjectDistributor);
+
+	/// quest artifact budget per zone, same order as the input: required reservations first, then pool reservations, while available lasts; then the rest split evenly with today's rounding
+	static std::vector<size_t> questArtifactBudgets(const std::vector<SeerHutTreasures::Reservation> & reservations, size_t available);
 
 	void process() override;
 	void init() override;

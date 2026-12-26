@@ -179,7 +179,7 @@ void BattleSpellMechanics::applyEffects(ServerCallback * server, const Target & 
 bool BattleSpellMechanics::canBeCast(Problem & problem) const
 {
 	auto genProblem = battle()->battleCanCastSpell(caster, mode);
-	// Orb of Inhibition (BLOCK_ALL_MAGIC) must not block level-0 creature abilities (stone gaze, death stare, ...)
+	// Orb of Inhibition (BLOCK_ALL_MAGIC) must not block level-0 creature abilities (death stare, acid breath, ...)
 	if(genProblem == ESpellCastProblem::MAGIC_IS_BLOCKED && getSpellLevel() <= 0)
 		genProblem = ESpellCastProblem::OK;
 	if(genProblem != ESpellCastProblem::OK)
@@ -228,8 +228,8 @@ bool BattleSpellMechanics::canBeCast(Problem & problem) const
 
 	//effect like Recanter's Cloak. Blocks also passive casting.
 	//TODO: check any possible caster
-
-	if(battle()->battleMaxSpellLevel(side) < getSpellLevel() || battle()->battleMinSpellLevel(side) > getSpellLevel())
+	//like Orb of Inhibition, spell level limits never block level-0 creature abilities
+	if(getSpellLevel() > 0 && (battle()->battleMaxSpellLevel(side) < getSpellLevel() || battle()->battleMinSpellLevel(side) > getSpellLevel()))
 		return adaptProblem(ESpellCastProblem::SPELL_LEVEL_LIMIT_EXCEEDED, problem);
 
 	return effects->applicable(problem, this);
@@ -433,6 +433,18 @@ void BattleSpellMechanics::cast(ServerCallback * server, const Target & target)
 			unitsBeforeCast.push_back(unit->acquireState());
 	}
 
+	// paid before any effect is applied, since the spell may change casts or mana of its own caster
+	if(sc.activeCast)
+	{
+		caster->spendMana(server, spellCost);
+
+		if(sc.manaGained > 0)
+		{
+			assert(otherHero);
+			otherHero->spendMana(server, -sc.manaGained);
+		}
+	}
+
 	doRemoveEffects(server, affectedUnits, std::bind(&BattleSpellMechanics::counteringSelector, this, _1));
 
 	for(auto & unit : affectedUnits)
@@ -445,17 +457,6 @@ void BattleSpellMechanics::cast(ServerCallback * server, const Target & target)
 
 	for(auto & p : effectsToApply)
 		p.first->apply(server, this, p.second);
-
-	if(sc.activeCast)
-	{
-		caster->spendMana(server, spellCost);
-
-		if(sc.manaGained > 0)
-		{
-			assert(otherHero);
-			otherHero->spendMana(server, -sc.manaGained);
-		}
-	}
 
 	// send empty event to client
 	// temporary(?) workaround to force animations to trigger

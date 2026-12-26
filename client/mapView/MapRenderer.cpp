@@ -165,10 +165,10 @@ int MapTileStorage::groupCount(size_t fileIndex, size_t rotationIndex, size_t im
 }
 
 MapRendererTerrain::MapRendererTerrain()
-	: storage(LIBRARY->terrainTypeHandler->objects.size())
+	: storage(LIBRARY->terrainTypeHandler->size())
 {
 	logGlobal->debug("Loading map terrains");
-	for(const auto & terrain : LIBRARY->terrainTypeHandler->objects)
+	for(const auto & terrain : LIBRARY->terrainTypeHandler->getObjects())
 		storage.load(terrain->getIndex(), AnimationPath::builtin(terrain->tilesFilename.getName() + (terrain->paletteAnimation.size() ? "_Shifted": "")), EImageBlitMode::OPAQUE);
 	logGlobal->debug("Done loading map terrains");
 }
@@ -204,10 +204,10 @@ uint8_t MapRendererTerrain::checksum(IMapRendererContext & context, const int3 &
 }
 
 MapRendererRiver::MapRendererRiver()
-	: storage(LIBRARY->riverTypeHandler->objects.size())
+	: storage(LIBRARY->riverTypeHandler->size())
 {
 	logGlobal->debug("Loading map rivers");
-	for(const auto & river : LIBRARY->riverTypeHandler->objects)
+	for(const auto & river : LIBRARY->riverTypeHandler->getObjects())
 		storage.load(river->getIndex(), AnimationPath::builtin(river->tilesFilename.getName() + (river->paletteAnimation.size() ? "_Shifted": "")), EImageBlitMode::COLORKEY);
 	logGlobal->debug("Done loading map rivers");
 }
@@ -239,10 +239,10 @@ uint8_t MapRendererRiver::checksum(IMapRendererContext & context, const int3 & c
 }
 
 MapRendererRoad::MapRendererRoad()
-	: storage(LIBRARY->roadTypeHandler->objects.size())
+	: storage(LIBRARY->roadTypeHandler->size())
 {
 	logGlobal->debug("Loading map roads");
-	for(const auto & road : LIBRARY->roadTypeHandler->objects)
+	for(const auto & road : LIBRARY->roadTypeHandler->getObjects())
 		storage.load(road->getIndex(), road->tilesFilename, EImageBlitMode::COLORKEY);
 	logGlobal->debug("Done loading map roads");
 }
@@ -542,7 +542,7 @@ std::shared_ptr<IImage> MapRendererObjects::getImageToRender(const IMapRendererC
 	if(attackerPos != -1)
 	{
 		const auto * creature = dynamic_cast<const CArmedInstance *>(obj);
-		auto const & creatureType = LIBRARY->creh->objects[creature->appearance->subid];
+		auto const & creatureType = (*LIBRARY->creh)[creature->appearance->subid];
 		auto dir = std::vector<int>({1, 2, 7, 8});
 		ImagePath imgPath = std::count(dir.begin(), dir.end(), attackerPos) ? creatureType->mapAttackFromRight : creatureType->mapAttackFromLeft;
 		if(!imgPath.empty())
@@ -554,7 +554,7 @@ std::shared_ptr<IImage> MapRendererObjects::getImageToRender(const IMapRendererC
 	return animation->getImage(frameIndex, groupIndex);
 }
 
-void MapRendererObjects::renderImage(IMapRendererContext & context, Canvas & target, const int3 & coordinates, const CGObjectInstance * object, const std::shared_ptr<IImage>& image, double transparencyFactor, bool applyOwnerColor)
+void MapRendererObjects::renderImage(IMapRendererContext & context, Canvas & target, const int3 & coordinates, const CGObjectInstance * object, const std::shared_ptr<IImage>& image, double transparencyFactor, bool applyOwnerColor, const Point & imageOffset)
 {
 	if(!image)
 		return;
@@ -574,7 +574,7 @@ void MapRendererObjects::renderImage(IMapRendererContext & context, Canvas & tar
 			image->setOverlayColor(graphics->neutralColor);
 	}
 
-	Point offsetPixels = context.objectImageOffset(object->id, coordinates);
+	Point offsetPixels = context.objectImageOffset(object->id, coordinates) + imageOffset;
 
 	if ( offsetPixels.x < image->dimensions().x && offsetPixels.y < image->dimensions().y)
 	{
@@ -597,7 +597,7 @@ void MapRendererObjects::renderObject(IMapRendererContext & context, Canvas & ta
 	renderImage(context, target, coordinates, instance, images[LAYER_BODY], transparencyFactor, images[LAYER_COLOR_OVERLAY] == nullptr);
 
 	for(auto layer : {LAYER_COLOR_OVERLAY, LAYER_FLAG, LAYER_OVERLAY})
-		renderImage(context, target, coordinates, instance, images[layer], transparencyFactor);
+		renderImage(context, target, coordinates, instance, images[layer], transparencyFactor, true, layer == LAYER_FLAG ? context.objectFlagOffset(instance->id) : Point());
 }
 
 void MapRendererObjects::renderGround(IMapRendererContext & context, Canvas & target, const int3 & coordinates)
@@ -616,8 +616,8 @@ void MapRendererObjects::renderGround(IMapRendererContext & context, Canvas & ta
 
 void MapRendererObjects::renderTile(IMapRendererContext & context, Canvas & target, const int3 & coordinates)
 {
-	const CGObjectInstance * activeHero = nullptr;
-	bool activeHeroCovered = false;
+	const CGObjectInstance * topObject = nullptr;
+	bool topObjectCovered = false;
 
 	MapObjectDrawOrder::drawTile(context.getObjects(coordinates), coordinates,
 		[&](ObjectInstanceID objectID)
@@ -640,18 +640,18 @@ void MapRendererObjects::renderTile(IMapRendererContext & context, Canvas & targ
 		},
 		[&](const CGObjectInstance * object)
 		{
-			if(context.isActiveHero(object))
-				activeHero = object;
-			else if(activeHero)
-				activeHeroCovered = true;
+			if(context.isObjectOnTop(object))
+				topObject = object;
+			else if(topObject)
+				topObjectCovered = true;
 
 			renderObject(context, target, coordinates, object);
 		});
 
-	// Like H3, draw the active hero a second time on top of the objects that cover him,
-	// so he stays visible behind obstacles - e.g. a town, or anything he flies over
-	if(activeHeroCovered)
-		renderObject(context, target, coordinates, activeHero, activeHeroTransparency);
+	// Preserve H3 rendering by redrawing a covered active hero translucently above obstacles.
+	// Objects that fly above obstacles use the same second pass, but remain fully opaque.
+	if(topObjectCovered)
+		renderObject(context, target, coordinates, topObject, context.isActiveHero(topObject) ? activeHeroTransparency : 1.0);
 }
 
 void MapRendererObjects::prepareFrame()

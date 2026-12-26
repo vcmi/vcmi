@@ -56,6 +56,7 @@ public:
 	bool hasPlayerAt(PlayerColor, GameConnectionID) const override { return true; }
 	bool hasBothPlayersAtSameConnection(PlayerColor, PlayerColor) const override { return true; }
 	void sendPack(CPackForClient &, GameConnectionID) override {}
+	bool canSaveGame() const override { return false; }
 	void applyPack(CPackForClient & pack) override;
 
 	/// Casts of one spell, in the order they happened.
@@ -107,7 +108,7 @@ public:
 
 	/// Melee attack of the given stack against whatever stands on `targetHex`.
 	bool attack(const CStack * attacker, const BattleHex & targetHex);
-	/// Moves the attacker to `fromHex` before attacking `targetHex`
+	/// Moves the attacker to `fromHex` before attacking `targetHex`, with the attack option that clicking the target from there selects
 	bool attackFrom(const CStack * attacker, const BattleHex & targetHex, const BattleHex & fromHex);
 	/// Moves the stack to `destination`
 	bool move(const CStack * stack, const BattleHex & destination);
@@ -123,11 +124,11 @@ public:
 	/// Options the client offers for the unit, which becomes the active one
 	std::vector<ActionOption> optionsOf(const CStack * unit) const;
 	/// Option of the given action type, failing the test if there is none
-	ActionOption optionOf(const CStack * unit, EActionType actionType) const;
+	ActionOption optionOf(const CStack * unit, BattleActionID actionType) const;
 	bool isLegal(const ActionOption & option, const ActionContext & context) const;
 	ActionPreview preview(const ActionOption & option, const ActionContext & context) const;
 	/// Preview of the unit's option of the given action type on the hovered hex
-	ActionPreview previewOf(const CStack * unit, EActionType actionType, const BattleHex & hex) const;
+	ActionPreview previewOf(const CStack * unit, BattleActionID actionType, const BattleHex & hex) const;
 
 	/// Hidden quicksand of the defender, which stops a unit that walks into it.
 	void addQuicksand(const BattleHex & hex);
@@ -179,7 +180,7 @@ public:
 
 protected:
 	/// A battle runs real game logic, which the mocked services cannot answer.
-	Services * gameServices() override;
+	const Services * gameServices() override;
 
 private:
 	static void makeNeutral(CGHeroInstance * hero);

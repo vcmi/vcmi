@@ -48,10 +48,8 @@
 #include "../CMT.h"
 
 #include "../../lib/texts/CGeneralTextHandler.h"
-#include "../../lib/campaign/CampaignHandler.h"
 #include "../../lib/filesystem/Filesystem.h"
 #include "../../lib/filesystem/CCompressedStream.h"
-#include "../../lib/mapping/CMapInfo.h"
 #include "../../lib/modding/CModHandler.h"
 #include "../../lib/VCMIDirs.h"
 #include "../../lib/CStopWatch.h"
@@ -345,8 +343,7 @@ CMainMenuConfig::CMainMenuConfig()
 
 const CMainMenuConfig & CMainMenuConfig::get()
 {
-	static const CMainMenuConfig config;
-	return config;
+	return GAME->mainMenuConfig();
 }
 
 const JsonNode & CMainMenuConfig::getConfig() const
@@ -443,17 +440,10 @@ void CMainMenu::openLobby(ESelectionScreen screenType, bool host, const std::vec
 	ENGINE->windows().createAndPushWindow<CSimpleJoinScreen>(host, server, port);
 }
 
-void CMainMenu::openCampaignLobby(const std::string & campaignFileName, std::string campaignSet)
-{
-	auto ourCampaign = CampaignHandler::getCampaign(campaignFileName);
-	ourCampaign->campaignSet = campaignSet;
-	openCampaignLobby(ourCampaign);
-}
-
-void CMainMenu::openCampaignLobby(std::shared_ptr<CampaignState> campaign)
+void CMainMenu::openCampaignLobby(const std::string & campaignFileName, const std::string & campaignSet)
 {
 	GAME->server().resetStateForLobby(EStartMode::CAMPAIGN, ESelectionScreen::campaignList, EServerMode::LOCAL, {});
-	GAME->server().campaignStateToSend = campaign;
+	GAME->server().campaignToStart = CServerHandler::CampaignToStart{campaignFileName, campaignSet};
 	ENGINE->windows().createAndPushWindow<CSimpleJoinScreen>();
 }
 
@@ -479,10 +469,11 @@ void CMainMenu::startTutorial()
 		return;
 	}
 		
-	auto mapInfo = std::make_shared<CMapInfo>();
-	mapInfo->mapInit(tutorialMap.getName());
+	ScenarioSelection selection;
+	selection.type = ScenarioSelection::EType::MAP;
+	selection.fileURI = tutorialMap.getName();
 	CMainMenu::openLobby(ESelectionScreen::newGame, true, {}, ELoadMode::TUTORIAL, false);
-	GAME->server().startMapAfterConnection(mapInfo);
+	GAME->server().startScenarioAfterConnection(selection);
 }
 
 void CMainMenu::openHighScoreScreen()
@@ -740,7 +731,10 @@ void CMultiPlayers::enterSelectionScreen()
 CSimpleJoinScreen::CSimpleJoinScreen(bool host, const std::string & server, ui16 port)
 {
 	OBJECT_CONSTRUCTION;
-	if(!ENGINE->isRoeData())
+	// a server process may fail to start, then only the cancel button of the window ends the connection attempts
+	const bool connectsToServerThread = host && !settings["session"]["donotstartserver"].Bool() && !settings["server"]["useProcess"].Bool();
+	const bool invisible = ENGINE->isRoeData() || connectsToServerThread;
+	if(!invisible)
 	{
 		background = std::make_shared<CPicture>(ImagePath::builtin("MUDIALOG.bmp")); // address background
 		pos = background->center(); //center, window has size of bg graphic (x,y = 396,278 w=232 h=212)
@@ -772,7 +766,7 @@ CSimpleJoinScreen::CSimpleJoinScreen(bool host, const std::string & server, ui16
 		if(inputAddress)
 			inputAddress->giveFocus();
 	}
-	if(!ENGINE->isRoeData())
+	if(!invisible)
 	{
 		inputAddress->setText(host ? GAME->server().getLocalHostname() : GAME->server().getRemoteHostname());
 		inputPort->setText(std::to_string(host ? GAME->server().getLocalPort() : GAME->server().getRemotePort()));
@@ -804,7 +798,7 @@ void CSimpleJoinScreen::connectToServer()
 void CSimpleJoinScreen::leaveScreen()
 {
 	textTitle->setText(LIBRARY->generaltexth->translate("vcmi.mainMenu.serverClosing"));
-	GAME->server().setState(EClientState::CONNECTION_CANCELLED);
+	GAME->server().cancelConnection();
 	close();
 }
 

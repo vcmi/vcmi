@@ -1,6 +1,9 @@
 package eu.vcmi.vcmi.util;
 
 import android.app.Activity;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -9,11 +12,28 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import java.util.Locale;
+
 /**
  * Shared helpers for VCMI Activities.
  */
 public class ActivityHelper
 {
+	/**
+	 * Scales the Qt UI down on small screens so that its logical height is at least minUiHeightPx.
+	 * Call before super.onCreate() of a Qt Activity, which starts the thread running native main().
+	 */
+	public static void applyQtScaleFactor(Activity activity, int minUiHeightPx) throws ErrnoException
+	{
+		// Qt logical height = physical_px / (density * QT_SCALE_FACTOR)
+		// We need logical height >= minUiHeightPx, so:
+		// QT_SCALE_FACTOR <= physical_px / (density * minUiHeightPx)
+		DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+		int screenHeightPx = Math.min(dm.widthPixels, dm.heightPixels);
+		double scale = Math.min(1.0, (double) screenHeightPx / (dm.density * minUiHeightPx));
+		Os.setenv("QT_SCALE_FACTOR", String.format(Locale.US, "%.4f", scale), true);
+	}
+
 	/**
 	 * Applies immersive full-screen mode (hide navigation + status bar)
 	 * to the given Activity. Call from onCreate() and onWindowFocusChanged().

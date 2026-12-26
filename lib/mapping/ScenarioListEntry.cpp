@@ -15,7 +15,10 @@
 #include "MapFormat.h"
 #include "ScenarioMetadata.h"
 
+#include "../GameLibrary.h"
+#include "../IGameSettings.h"
 #include "../StartInfo.h"
+#include "../campaign/CampaignHandler.h"
 #include "../filesystem/Filesystem.h"
 #include "../gameState/SaveMetadata.h"
 #include "../serializer/CLegacyLoadFile.h"
@@ -36,7 +39,22 @@ ScenarioListEntry ScenarioListEntry::fromMap(const ResourcePath & file)
 	return result;
 }
 
-ScenarioListEntry ScenarioListEntry::fromSave(const ResourcePath & file)
+ScenarioListEntry ScenarioListEntry::fromCampaign(const ResourcePath & file)
+{
+	const auto campaign = CampaignHandler::getHeader(file.getOriginalName());
+
+	ScenarioListEntry result;
+	result.type = EType::CAMPAIGN;
+	result.fileURI = file.getOriginalName();
+	result.originalFileURI = file.getOriginalName();
+	result.lastWrite = CResourceHandler::get()->getLastWriteTime(file);
+	result.metadata["campaign"] = ScenarioMetadata::campaignToJson(*campaign);
+	// campaign maps are not parsed for the list, so mods required by them are unknown
+	result.metadata["mods"].Struct();
+	return result;
+}
+
+ScenarioListEntry ScenarioListEntry::fromSave(const ResourcePath & file, JsonValidator & validator)
 {
 	const auto saveFile = CResourceHandler::get()->getResourceName(file);
 	if(!saveFile)
@@ -59,39 +77,95 @@ ScenarioListEntry ScenarioListEntry::fromSave(const ResourcePath & file)
 	else
 	{
 		CLoadFile loader(*saveFile);
-		result.metadata = SaveMetadata::parse(loader.readChunk(SaveFileFormat::CHUNK_METADATA), file.getOriginalName());
+		result.metadata = SaveMetadata::parse(loader.readChunk(SaveFileFormat::CHUNK_METADATA), file.getOriginalName(), validator);
 	}
 	return result;
 }
 
-std::string ScenarioListEntry::getMapName(const ITranslator * translator) const
+ScenarioListEntry::EStatus ScenarioListEntry::getStatus() const
 {
-	return ScenarioMetadata::textToString(metadata["map"]["name"], translator);
+	if(problem == EProblem::NONE)
+		return EStatus::COMPATIBLE;
+	if(problem != EProblem::MODS)
+		return EStatus::INCOMPATIBLE;
+
+	bool hasInactiveMods = false;
+	for(const auto & [modID, status] : mods)
+	{
+		if(status == ModVerificationStatus::DISABLED || status == ModVerificationStatus::EXCESSIVE)
+			hasInactiveMods = true;
+		else if(status != ModVerificationStatus::VERSION_MISMATCH)
+			return EStatus::INCOMPATIBLE;
+	}
+	return hasInactiveMods ? EStatus::MODS_INACTIVE : EStatus::COMPATIBLE;
 }
 
-std::string ScenarioListEntry::getMapAuthor(const ITranslator * translator) const
+bool ScenarioListEntry::isExactModList() const
 {
-	return ScenarioMetadata::textToString(metadata["map"]["author"], translator);
+	return type == EType::SAVE;
 }
 
-std::string ScenarioListEntry::getMapAuthorContact(const ITranslator * translator) const
+const JsonNode & ScenarioListEntry::getDescription() const
 {
-	return ScenarioMetadata::textToString(metadata["map"]["authorContact"], translator);
+	return metadata[type == EType::CAMPAIGN ? "campaign" : "map"];
 }
 
-std::string ScenarioListEntry::getMapVersion(const ITranslator * translator) const
+bool ScenarioListEntry::hasDescription() const
 {
-	return ScenarioMetadata::textToString(metadata["map"]["mapVersion"], translator);
+	return !getDescription().isNull();
 }
 
-std::time_t ScenarioListEntry::getMapCreationTime() const
+std::string ScenarioListEntry::getName(const ITranslator * translator) const
 {
-	return metadata["map"]["creationDateTime"].Integer();
+	return ScenarioMetadata::textToString(getDescription()["name"], translator);
+}
+
+std::string ScenarioListEntry::getAuthor(const ITranslator * translator) const
+{
+	return ScenarioMetadata::textToString(getDescription()["author"], translator);
+}
+
+std::string ScenarioListEntry::getAuthorContact(const ITranslator * translator) const
+{
+	return ScenarioMetadata::textToString(getDescription()["authorContact"], translator);
+}
+
+std::string ScenarioListEntry::getVersion(const ITranslator * translator) const
+{
+	return ScenarioMetadata::textToString(getDescription()[type == EType::CAMPAIGN ? "campaignVersion" : "mapVersion"], translator);
+}
+
+std::time_t ScenarioListEntry::getCreationTime() const
+{
+	return getDescription()["creationDateTime"].Integer();
 }
 
 EMapFormat ScenarioListEntry::getMapFormat() const
 {
-	return static_cast<EMapFormat>(metadata["map"]["format"].Integer());
+	return static_cast<EMapFormat>(getDescription()["format"].Integer());
+}
+
+const JsonNode & ScenarioListEntry::getMapFormatSettings() const
+{
+	switch(getMapFormat())
+	{
+		case EMapFormat::ROE:
+			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_RESTORATION_OF_ERATHIA);
+		case EMapFormat::AB:
+			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_ARMAGEDDONS_BLADE);
+		case EMapFormat::SOD:
+			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_SHADOW_OF_DEATH);
+		case EMapFormat::CHR:
+			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_CHRONICLES);
+		case EMapFormat::WOG:
+			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_IN_THE_WAKE_OF_GODS);
+		case EMapFormat::HOTA:
+			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_HORN_OF_THE_ABYSS);
+		case EMapFormat::VCMI:
+			return LIBRARY->engineSettings()->getValue(EGameSettings::MAP_FORMAT_JSON_VCMI);
+	}
+	static const JsonNode unknownFormat;
+	return unknownFormat;
 }
 
 int ScenarioListEntry::getMapWidth() const
@@ -132,4 +206,19 @@ bool ScenarioListEntry::isTutorialSave() const
 int ScenarioListEntry::getHumanPlayersInSave() const
 {
 	return metadata["game"]["humanPlayers"].Integer();
+}
+
+std::string ScenarioListEntry::getMapFileInSave() const
+{
+	return metadata["game"]["mapFile"].String();
+}
+
+int ScenarioListEntry::getCampaignScenarioInSave() const
+{
+	return metadata["game"]["campaignScenario"].Integer();
+}
+
+int ScenarioListEntry::getCampaignScenarios() const
+{
+	return metadata["campaign"]["scenarios"].Integer();
 }

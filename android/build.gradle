@@ -2,13 +2,19 @@
 buildscript {
 	repositories {
 		google()
+		// Maven Central rate-limits shared CI runner IPs (HTTP 429)
+		maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
 		mavenCentral()
-		maven {
-			url 'https://www.jitpack.io'
+		// Only on JitPack; without the filter every build first queries Maven Central for it
+		exclusiveContent {
+			forRepository {
+				maven { url 'https://www.jitpack.io' }
+			}
+			filter { includeGroup 'com.github.zellius' }
 		}
 	}
 	dependencies {
-		classpath 'com.android.tools.build:gradle:8.11.0'
+		classpath 'com.android.tools.build:gradle:8.13.2'
 		classpath 'com.github.zellius:android-shortcut-gradle-plugin:0.1.2'
 
 		// NOTE: Do not place your application dependencies here; they belong

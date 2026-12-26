@@ -1,0 +1,18 @@
+{
+	"sharedTemplate" :
+	{
+		"minSize" : "m",
+		"maxSize" : "m",
+		"players" : "2",
+		"zones" : { "1" : { "type" : "treasure", "size" : 10 } },
+		"connections" : []
+	},
+	"otherTemplate" :
+	{
+		"minSize" : "s",
+		"maxSize" : "s",
+		"players" : "2",
+		"zones" : { "1" : { "type" : "treasure", "size" : 10 } },
+		"connections" : []
+	}
+}

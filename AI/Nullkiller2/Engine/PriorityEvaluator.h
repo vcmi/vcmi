@@ -41,7 +41,7 @@ public:
 	float getSkillReward(const CGObjectInstance * target, const CGHeroInstance * hero, HeroRole role) const;
 	int32_t getGoldReward(const CGObjectInstance * target, const CGHeroInstance * hero) const;
 	uint64_t getUpgradeArmyReward(const CGTownInstance * town, const BuildingInfo & bi) const;
-	const HitMapInfo & getEnemyHeroDanger(const int3 & tile, uint8_t turn) const;
+	const HitMapInfo & getEnemyHeroDanger(const int3 & tile, uint8_t turn, bool approachingOnly) const;
 	uint64_t townArmyGrowth(const CGTownInstance * town) const;
 	float getManaRecoveryArmyReward(const CGHeroInstance * hero) const;
 };
@@ -78,6 +78,7 @@ struct DLL_EXPORT EvaluationContext
 	bool isHero;
 	bool isEnemy;
 	bool isOneWayPortalProbe;
+	bool knownToFail; ///< hero chain of the task already failed to reach its destination during this turn
 	int explorePriority; // 1 important, 2 medium, 3 lowest importance
 	float powerRatio; // Ratio of the committed army's strength to the total power of matching creatures available to the AI
 

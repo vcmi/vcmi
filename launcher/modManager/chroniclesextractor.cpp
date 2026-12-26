@@ -12,12 +12,13 @@
 #include "chroniclesextractor.h"
 
 #include "../../lib/VCMIDirs.h"
+#include "../../lib/ScopeGuard.h"
 #include "../../lib/filesystem/CArchiveLoader.h"
 
 #include "../innoextract.h"
 #include "../helper.h"
 
-ChroniclesExtractor::ChroniclesExtractor(QWidget *p, std::function<void(float percent)> cb) :
+ChroniclesExtractor::ChroniclesExtractor(const std::function<void(float percent)> & cb) :
 	cb{cb}
 {
 }
@@ -25,14 +26,16 @@ ChroniclesExtractor::ChroniclesExtractor(QWidget *p, std::function<void(float pe
 bool ChroniclesExtractor::createTempDir()
 {
 	tempDir = QDir(pathToQString(VCMIDirs::get().userDataPath()));
-	if(tempDir.cd("tmp"))
-	{
-		tempDir.removeRecursively(); // remove if already exists (e.g. previous run)
-		tempDir.cdUp();
-	}
-	tempDir.mkdir("tmp");
-	if(!tempDir.cd("tmp"))
+	if(!tempDir.mkpath(QStringLiteral("tmp")) || !tempDir.cd(QStringLiteral("tmp")))
 		return false; // should not happen - but avoid deleting wrong folder in any case
+
+	// Other import workflows keep their staged content in tmp as well. Use a
+	// dedicated child so cleanup never removes an installer we are about to read.
+	QDir chroniclesDir(tempDir.filePath(QStringLiteral("chronicles")));
+	if(chroniclesDir.exists() && !chroniclesDir.removeRecursively())
+		return false;
+	if(!tempDir.mkdir(QStringLiteral("chronicles")) || !tempDir.cd(QStringLiteral("chronicles")))
+		return false;
 
 	return true;
 }
@@ -44,7 +47,7 @@ void ChroniclesExtractor::removeTempDir()
 
 std::vector<int> ChroniclesExtractor::getChronicleNo()
 {
-	// supports "All in one" and seperate installers
+	// Supports "all-in-one" and separate installers.
 	QStringList appDirCandidates = tempDir.entryList({"app"}, QDir::Filter::Dirs);
 	std::vector<int> tmp;
 
@@ -74,13 +77,7 @@ bool ChroniclesExtractor::extractGogInstaller(QString file)
 
 	if(!errorText.isEmpty())
 	{
-		logGlobal->error("Gog chronicles installer extraction failure! Reason: %s", errorText.toStdString());
-
-		QString hashError = Innoextract::getHashError(file, {}, {}, {});
-		if(!hashError.isEmpty())
-		{
-			logGlobal->error("Hash error: %s", hashError.toStdString());
-		}
+		logGlobal->error("GOG Chronicles installer extraction failure! Reason: %s", errorText.toStdString());
 		return false;
 	}
 
@@ -183,7 +180,7 @@ void ChroniclesExtractor::extractFiles(int no) const
 
 	auto extract = [](QDir scrDir, QDir dest, QString file, std::vector<std::string> files = {}){
 		if(scrDir.entryList({file}).isEmpty())
-			return; // file does not exists (needed for "All in one" installer)
+			return; // File does not exist in every installer (notably the all-in-one installer).
 
 		CArchiveLoader archive("", qstringToPath(scrDir.filePath(scrDir.entryList({file}).front())), false);
 		for(auto & entry : archive.getEntries())
@@ -254,12 +251,26 @@ int ChroniclesExtractor::installChronicles(QStringList exe)
 	for(QString f : exe)
 	{
 		extractionFile++;
+		if(cb)
+			cb(static_cast<float>(extractionFile) / static_cast<float>(fileCount));
 
 		logGlobal->info("Creating temporary directory");
 		if(!createTempDir())
 			continue;
+		auto removeTemporaryFiles = vstd::makeScopeGuard([this]() { removeTempDir(); });
+
+		bool needPostCopyCheck = false;
+		const QString installerFilter = tr("GOG installer") + " (*.exe)";
+		const QString validationError = Innoextract::checkFileMagic(Innoextract::InstallerType::HeroesChronicles, f, installerFilter, QByteArray{"MZP"}, "EXE", needPostCopyCheck);
+		if(!validationError.isEmpty())
+		{
+			logGlobal->error("Invalid Heroes Chronicles installer: %s", validationError.toStdString());
+			result |= ChroniclesInstallResultMask::InvalidFile;
+			continue;
+		}
 		
-		// FIXME: this is required at the moment for Android (and possibly iOS)
+		// Staging is required for Android content URIs (and possibly iOS), which
+		// innoextract cannot open directly. It also keeps both import flows identical.
 		// Incoming file names are in content URI form, e.g. content://media/internal/chronicles.exe
 		// Qt can handle those like it does regular files
 		// however, innoextract fails to open such files
@@ -267,12 +278,30 @@ int ChroniclesExtractor::installChronicles(QStringList exe)
 		QString filepath = tempDir.filePath("chr.exe");
 		logGlobal->info("Copying offline installer from '%s' to '%s'", f.toStdString(), filepath.toStdString());
 
-		Helper::performNativeCopy(f, filepath);
-		QFile file(filepath);
+		if(!Helper::performNativeCopy(f, filepath))
+		{
+			logGlobal->error("Failed to copy Heroes Chronicles installer '%s' to '%s'", f.toStdString(), filepath.toStdString());
+			result |= ChroniclesInstallResultMask::ExtractError;
+			continue;
+		}
+
+		if(needPostCopyCheck)
+		{
+			const QString postCopyError = Innoextract::checkFileMagic(Innoextract::InstallerType::HeroesChronicles, filepath, installerFilter, QByteArray{"MZP"}, "EXE", needPostCopyCheck);
+			if(!postCopyError.isEmpty())
+			{
+				logGlobal->error("Invalid staged Heroes Chronicles installer: %s", postCopyError.toStdString());
+				result |= ChroniclesInstallResultMask::InvalidFile;
+				continue;
+			}
+		}
 
 		logGlobal->info("Extracting offline installer");
 		if(!extractGogInstaller(filepath))
 		{
+			const QString hashError = Innoextract::getHashError(Innoextract::InstallerType::HeroesChronicles, filepath, f);
+			if(!hashError.isEmpty())
+				logGlobal->error("Heroes Chronicles installer verification failed: %s", hashError.toStdString());
 			result |= ChroniclesInstallResultMask::ExtractError;
 			continue;
 		}
@@ -295,7 +324,6 @@ int ChroniclesExtractor::installChronicles(QStringList exe)
 		}
 
 		logGlobal->info("Removing temporary directory");
-		removeTempDir();
 	}
 
 	logGlobal->info("Chronicles installed");

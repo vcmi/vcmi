@@ -170,7 +170,7 @@ std::string InfoBoxAbstractHeroData::getNameText()
 	case HERO_EXPERIENCE:
 		return LIBRARY->generaltexth->translate("core.jktext.6");
 	case HERO_SPECIAL:
-		return LIBRARY->heroh->objects[getSubID()]->getSpecialtyNameTranslated();
+		return (*LIBRARY->heroh)[getSubID()]->getSpecialtyNameTranslated();
 	case HERO_SECONDARY_SKILL:
 		if (getValue())
 			return LIBRARY->skillh->getByIndex(getSubID())->getNameTranslated();
@@ -236,7 +236,7 @@ size_t InfoBoxAbstractHeroData::getImageIndex()
 	switch (type)
 	{
 	case HERO_SPECIAL:
-		return LIBRARY->heroh->objects[getSubID()]->imageIndex;
+		return (*LIBRARY->heroh)[getSubID()]->imageIndex;
 	case HERO_PRIMARY_SKILL:
 		return getSubID();
 	case HERO_MANA:
@@ -263,7 +263,7 @@ void InfoBoxAbstractHeroData::prepareMessage(std::string & text, std::shared_ptr
 	switch (type)
 	{
 	case HERO_SPECIAL:
-		text = LIBRARY->heroh->objects[getSubID()]->getSpecialtyDescriptionTranslated();
+		text = (*LIBRARY->heroh)[getSubID()]->getSpecialtyDescriptionTranslated();
 		break;
 	case HERO_PRIMARY_SKILL:
 		text = GAME->translator().translate("core.arraytxt", 2+getSubID());
@@ -515,35 +515,48 @@ void CKingdomInterface::generateObjectsList(const std::vector<const CGObjectInst
 	idToImage[std::make_pair( 20, 0)] = 86;//Conflux
 	idToImage[std::make_pair( 87, 0)] = 87;//Harbor
 
-	std::map<int, OwnedObjectInfo> visibleObjects;
+	// dwellings are grouped by creature and ordered by town and creature level, special objects follow them
+	using ObjectSortKey = std::tuple<bool, bool, FactionID, int32_t, CreatureID, int>;
+
+	const auto dwellingKey = [](const CGDwelling * dwelling) -> ObjectSortKey
+	{
+		const auto * creature = dwelling->providedCreatures().at(0).toCreature();
+		const bool withoutTown = !creature->getFactionID().toFaction()->hasTown();
+		return {false, withoutTown, creature->getFactionID(), creature->getLevel(), creature->getId(), 0};
+	};
+
+	std::map<ObjectSortKey, OwnedObjectInfo> visibleObjects;
 	for(const CGObjectInstance * object : ownedObjects)
 	{
 		if(!object)
 			continue;
 
-		//Dwellings
-		if(auto * dwelling = dynamic_cast<const CGDwelling *>(object))
+		const auto * dwelling = dynamic_cast<const CGDwelling *>(object);
+		const auto * ownable = object->asOwnable();
+		const auto kingdomOverviewImage = ownable ? ownable->getKingdomOverviewImage() : AnimationPath{};
+		if(!kingdomOverviewImage.empty())
 		{
-			auto kingdomOverviewImage = dwelling->getKingdomOverviewImage();
-
-			if(!kingdomOverviewImage.empty())
+			const auto key = dwelling
+				? dwellingKey(dwelling)
+				: ObjectSortKey{true, false, FactionID::NONE, 0, CreatureID::NONE, -1 - object->ID.getNum()};
+			OwnedObjectInfo & info = visibleObjects[key];
+			if(info.count++ == 0)
 			{
-				OwnedObjectInfo & info = visibleObjects[object->subID];
-				if(info.count++ == 0)
-				{
-					info.hoverText = object->getObjectName().toString(&GAME->translator());
-					info.imagePath = kingdomOverviewImage;
-					info.imageID = 0;
-				}
+				info.hoverText = object->getObjectName().toString(&GAME->translator());
+				info.imagePath = kingdomOverviewImage;
+				info.imageID = 0;
 			}
-			else if(object->ID == Obj::CREATURE_GENERATOR1)
+			continue;
+		}
+
+		//Dwellings
+		if(dwelling && object->ID == Obj::CREATURE_GENERATOR1)
+		{
+			OwnedObjectInfo & info = visibleObjects[dwellingKey(dwelling)];
+			if(info.count++ == 0)
 			{
-				OwnedObjectInfo & info = visibleObjects[object->subID];
-				if(info.count++ == 0)
-				{
-					info.hoverText = object->getObjectName().toString(&GAME->translator());
-					info.imageID = object->subID;
-				}
+				info.hoverText = object->getObjectName().toString(&GAME->translator());
+				info.imageID = object->subID;
 			}
 		}
 
@@ -551,7 +564,7 @@ void CKingdomInterface::generateObjectsList(const std::vector<const CGObjectInst
 		auto iter = idToImage.find(std::make_pair(object->ID, object->subID));
 		if(iter != idToImage.end())
 		{
-			OwnedObjectInfo & info = visibleObjects[iter->second];
+			OwnedObjectInfo & info = visibleObjects[{true, false, FactionID::NONE, 0, CreatureID::NONE, iter->second}];
 			if(info.count++ == 0)
 			{
 				info.hoverText = object->getObjectName().toString(&GAME->translator());
@@ -610,12 +623,12 @@ std::shared_ptr<CIntObject> CKingdomInterface::createMainTab(size_t index)
 	}
 }
 
-std::shared_ptr<MineInstanceConstructor> CKingdomInterface::getMineHandler(const GameResID & res)
+const MineInstanceConstructor * CKingdomInterface::getMineHandler(const GameResID & res)
 {
-	std::shared_ptr<MineInstanceConstructor> mineHandler;
+	const MineInstanceConstructor * mineHandler = nullptr;
 	for(auto & subObjID : LIBRARY->objtypeh->knownSubObjects(Obj::MINE))
 	{
-		auto handler = std::dynamic_pointer_cast<MineInstanceConstructor>(LIBRARY->objtypeh->getHandlerFor(Obj::MINE, subObjID));
+		const auto * handler = dynamic_cast<const MineInstanceConstructor *>(&LIBRARY->objtypeh->getHandlerFor(Obj::MINE, subObjID));
 		if(handler->getResourceType() == res)
 			mineHandler = handler;
 	}
@@ -655,7 +668,7 @@ void CKingdomInterface::generateMinesList(const std::vector<const CGObjectInstan
 
 	//if player has some modded boosts we want to show that as well
 	const auto * playerSettings = GAME->interface()->cb->getPlayerSettings(GAME->interface()->playerID);
-	const auto & towns = GAME->interface()->cb->getTownsInfo(true);
+	const auto & towns = GAME->interface()->cb->getTownsInfo();
 	totalIncome += GAME->interface()->cb->getPlayerState(GAME->interface()->playerID)->valOfBonuses(BonusType::RESOURCES_CONSTANT_BOOST, BonusSubtypeID(GameResID(EGameResID::GOLD))) * playerSettings->handicap.percentIncome / 100;
 	totalIncome += GAME->interface()->cb->getPlayerState(GAME->interface()->playerID)->valOfBonuses(BonusType::RESOURCES_TOWN_MULTIPLYING_BOOST, BonusSubtypeID(GameResID(EGameResID::GOLD))) * towns.size() * playerSettings->handicap.percentIncome / 100;
 
@@ -900,7 +913,7 @@ CTownItem::CTownItem(const CGTownInstance * Town)
 
 	fastMarket = std::make_shared<LRClickableArea>(Rect(153, 6, 65, 64), []()
 	{
-		std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo(true);
+		std::vector<const CGTownInstance*> towns = GAME->interface()->cb->getTownsInfo();
 		for(auto & town : towns)
 		{
 			if(town->hasBuilt(BuildingID::MARKETPLACE))

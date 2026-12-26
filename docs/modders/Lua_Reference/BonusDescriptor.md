@@ -121,3 +121,9 @@ Rules for recalculation of bonus parameters (e.g. scales with stack count).
 Updater applied to bonuses produced by this one's propagator.
 
 - type: `any`
+
+### sourceSecondaryID
+
+Secondary ID of the bonus source, such as the mastery level of a spell.
+
+- type: `any`

@@ -339,6 +339,9 @@ void CClient::handlePack(CPackForClient & pack)
 
 	pack.visit(beforeVisitor);
 	logNetwork->trace("\tMade first apply on cl: %s", typeid(pack).name());
+	// gamestate ignores request receipts, and they often arrive right after an AI took the shared lock
+	// for its turn - waiting here would freeze the UI until that AI finishes its first planning pass
+	if(!dynamic_cast<PackageApplied *>(&pack) && !dynamic_cast<PackageReceived *>(&pack))
 	{
 		std::unique_lock lock(CGameState::mutex);
 		gameState().apply(pack);
@@ -573,7 +576,7 @@ void CClient::battleStarted(const BattleID & battleID)
 
 				if(interface->playerID == info->getSide(info->tacticsSide).color)
 				{
-					auto action = BattleAction::makeEndOFTacticPhase(side);
+					auto action = BattleAction::makeEndTacticsPhase(side);
 					interface->cb->battleMakeTacticAction(info->battleID, action);
 				}
 			}
@@ -681,12 +684,12 @@ void CClient::removeGUI() const
 	GAME->setInterfaceInstance(nullptr);
 }
 
-void CClient::registerBattleInterface(std::shared_ptr<IBattleEventsReceiver> battleEvents, PlayerColor color)
+void CClient::registerBattleInterface(std::shared_ptr<IBattlePacksReceiver> battleEvents, PlayerColor color)
 {
 	additionalBattleInts[color].push_back(battleEvents);
 }
 
-void CClient::unregisterBattleInterface(std::shared_ptr<IBattleEventsReceiver> battleEvents, PlayerColor color)
+void CClient::unregisterBattleInterface(std::shared_ptr<IBattlePacksReceiver> battleEvents, PlayerColor color)
 {
 	additionalBattleInts[color] -= battleEvents;
 }

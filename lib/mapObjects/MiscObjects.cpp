@@ -30,6 +30,7 @@
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../mapObjectConstructors/CommonConstructors.h"
+#include "../mapObjectConstructors/ShipyardInstanceConstructor.h"
 #include "CGHeroInstance.h"
 #include "../networkPacks/PacksForClient.h"
 #include "../networkPacks/PacksForClientBattle.h"
@@ -76,11 +77,9 @@ bool CTeamVisited::wasVisited(const TeamID & team) const
 }
 
 //CGMine
-std::shared_ptr<MineInstanceConstructor> CGMine::getResourceHandler() const
+const MineInstanceConstructor * CGMine::getResourceHandler() const
 {
-	const auto & baseHandler = getObjectHandler();
-	const auto & ourHandler = std::dynamic_pointer_cast<MineInstanceConstructor>(baseHandler);
-	return ourHandler;
+	return dynamic_cast<const MineInstanceConstructor *>(&getObjectHandler());
 }
 
 void CGMine::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
@@ -182,10 +181,7 @@ ResourceSet CGMine::dailyIncome() const
 
 MetaString CGMine::getObjectName() const
 {
-	if(getResourceHandler()->getResourceType() == GameResID::NONE || getObjTypeIndex() < GameConstants::RESOURCE_QUANTITY)
-		return MetaString::createFromTextID("core.minename", getObjTypeIndex());
-	else
-		return MetaString::createFromTextID(getResourceHandler()->getNameTextID());
+	return MetaString::createFromTextID(getResourceHandler()->getNameTextID());
 }
 
 MetaString CGMine::getHoverText(PlayerColor player) const
@@ -352,10 +348,6 @@ bool CGTeleport::isConnected(const CGObjectInstance * src, const CGObjectInstanc
 
 bool CGTeleport::isExitPassable(const IGameInfoCallback & gameInfo, const CGHeroInstance * h, const CGObjectInstance * obj)
 {
-	// a template with no visitable tile, used by maps as decoration, has no tile to leave it from
-	if(!obj->isVisitable())
-		return false;
-
 	ObjectInstanceID topObjectID = gameInfo.getTile(obj->visitablePos())->topVisitableObj();
 	const CGObjectInstance * topObject = gameInfo.getObjInstance(topObjectID);
 
@@ -415,6 +407,10 @@ void CGTeleport::addToChannel(std::map<TeleportChannelID, std::shared_ptr<Telepo
 	}
 	else
 		tc = channelsList[obj->channel];
+
+	// a template with no visitable tile, used by maps as decoration, can be neither entered nor left
+	if(!obj->isVisitable())
+		return;
 
 	if(obj->isEntrance() && !vstd::contains(tc->entrances, obj->id))
 		tc->entrances.push_back(obj->id);
@@ -557,6 +553,57 @@ void CGSubterraneanGate::initObj(IGameRandomizer & gameRandomizer)
 	type = BOTH;
 }
 
+std::vector<int> CGSubterraneanGate::pairByPosition(const std::vector<int3> & sortedPositions)
+{
+	std::vector<int> partners(sortedPositions.size(), -1);
+	std::vector<bool> assigned(sortedPositions.size(), false);
+
+	for(size_t i = 0; i < sortedPositions.size(); i++)
+	{
+		if(assigned[i])
+			continue;
+
+		const int3 & current = sortedPositions[i];
+
+		// find nearest gate on any other layer
+		std::pair<int, si32> best(-1, std::numeric_limits<si32>::max()); //pair<pos_in_vector, distance^2>
+		for(size_t j = 0; j < sortedPositions.size(); j++)
+		{
+			if(i == j)
+				continue;
+
+			if(assigned[j])
+				continue;
+
+			const int3 & checked = sortedPositions[j];
+
+			// Prefer pairing surface → underground
+			if(current.z > checked.z)
+				continue;
+
+			if(checked.z == current.z)
+				continue;
+
+			si32 hlp = checked.dist2dSQ(current);
+			if(hlp < best.second)
+			{
+				best.first = static_cast<int>(j);
+				best.second = hlp;
+			}
+		}
+
+		assigned[i] = true;
+		if(best.first >= 0) //found pair
+		{
+			partners[i] = best.first;
+			partners[best.first] = static_cast<int>(i);
+			assigned[best.first] = true;
+		}
+	}
+
+	return partners;
+}
+
 void CGSubterraneanGate::postInit(IGameInfoCallback * cb) //matches subterranean gates into pairs
 {
 	// for > 2 layers it's still choosing the nearest in x/y axis independent from level
@@ -584,6 +631,11 @@ void CGSubterraneanGate::postInit(IGameInfoCallback * cb) //matches subterranean
 		}
 	};
 
+	std::vector<int3> positions;
+	for(const auto * gate : allGates)
+		positions.push_back(gate->visitablePos());
+	const auto partners = pairByPosition(positions);
+
 	for(size_t i = 0; i < allGates.size(); i++)
 	{
 		CGSubterraneanGate * objCurrent = allGates[i];
@@ -591,38 +643,11 @@ void CGSubterraneanGate::postInit(IGameInfoCallback * cb) //matches subterranean
 		if(objCurrent->channel != TeleportChannelID())
 			continue;
 
-		// find nearest gate on any other layer
-		std::pair<int, si32> best(-1, std::numeric_limits<si32>::max()); //pair<pos_in_vector, distance^2>
-		for(size_t j = 0; j < allGates.size(); j++)
-		{
-			if(i == j)
-				continue;
-
-			CGSubterraneanGate * checked = allGates[j];
-
-			if(checked->channel != TeleportChannelID())
-				continue;
-
-			// Prefer pairing surface → underground
-			if(objCurrent->visitablePos().z > checked->visitablePos().z)
-				continue;
-
-			if(checked->visitablePos().z == objCurrent->visitablePos().z)
-				continue;
-
-			si32 hlp = checked->visitablePos().dist2dSQ(objCurrent->visitablePos());
-			if(hlp < best.second)
-			{
-				best.first = static_cast<int>(j);
-				best.second = hlp;
-			}
-		}
-
 		assignToChannel(objCurrent);
-		if(best.first >= 0) //found pair
+		if(partners[i] >= 0) //found pair
 		{
-			allGates[best.first]->channel = objCurrent->channel;
-			addToChannel(cb->gameState().getMap().teleportChannels, allGates[best.first]);
+			allGates[partners[i]]->channel = objCurrent->channel;
+			addToChannel(cb->gameState().getMap().teleportChannels, allGates[partners[i]]);
 		}
 	}
 
@@ -724,9 +749,14 @@ TTeleportExitsList CGWhirlpool::getPassableExitTiles(const IGameInfoCallback & g
 
 bool CGWhirlpool::isProtected(const CGHeroInstance * h)
 {
+	return isProtected(h, *h);
+}
+
+bool CGWhirlpool::isProtected(const CGHeroInstance * h, const CCreatureSet & army)
+{
 	return h->hasBonusOfType(BonusType::WHIRLPOOL_PROTECTION)
-		|| (h->stacksCount() == 1 && h->Slots().begin()->second->getCount() == 1)
-		|| (h->stacksCount() == 0 && h->getCommander() && h->getCommander()->alive);
+		|| (army.stacksCount() == 1 && army.Slots().begin()->second->getCount() == 1)
+		|| (army.stacksCount() == 0 && h->getCommander() && h->getCommander()->alive);
 }
 
 const CArtifactInstance * CGArtifact::getArtifactInstance() const
@@ -1155,6 +1185,16 @@ const CGHeroInstance * CGBoat::getBoardedHero() const
 		return nullptr;
 }
 
+const BoatMovementAnimation & CGBoat::getMovementAnimation() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(getObjectHandler()).getMovementAnimation();
+}
+
+AudioPath CGBoat::getMovementSound() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(getObjectHandler()).getMovementSound();
+}
+
 void CGSirens::initObj(IGameRandomizer & gameRandomizer)
 {
 	blockVisit = true;
@@ -1268,24 +1308,30 @@ BoatId CGShipyard::getBoatType() const
 	return createdBoat;
 }
 
-EPathfindingLayer CGShipyard::getBoatLayer() const
+AnimationPath CGShipyard::getKingdomOverviewImage() const
 {
-	auto handler = LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType());
-	auto boatConstructor = std::dynamic_pointer_cast<const BoatInstanceConstructor>(handler);
-	return boatConstructor->getLayer();
+	const auto * ourHandler = dynamic_cast<const ShipyardInstanceConstructor *>(&getObjectHandler());
+	return ourHandler ? ourHandler->getKingdomOverviewImage() : AnimationPath{};
 }
 
-void CGShipyard::getBoatCost(ResourceSet & cost) const
+std::string CGShipyard::getShipyardDialogTitleTextID() const
 {
-	if (getBoatLayer() == EPathfindingLayer::AVIATE)
-	{
-		cost[EGameResID::WOOD] = 20;
-		cost[EGameResID::GOLD] = 5000;
-	}
-	else
-	{
-		IShipyard::getBoatCost(cost);
-	}
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardDialogTitleTextID();
+}
+
+std::string CGShipyard::getShipyardBuildButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardBuildButtonTooltipTextID();
+}
+
+std::string CGShipyard::getShipyardCancelButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardCancelButtonTooltipTextID();
+}
+
+EPathfindingLayer CGShipyard::getBoatLayer() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getLayer();
 }
 
 const IOwnableObject * CGShipyard::asOwnable() const
@@ -1417,11 +1463,11 @@ MetaString HillFort::getPopupText(const CGHeroInstance * hero) const
 
 std::string HillFort::getDescriptionToolTip() const
 {
-	return TextIdentifier(getObjectHandler()->getBaseTextID(), "description").get();
+	return TextIdentifier(getObjectHandler().getBaseTextID(), "description").get();
 }
 
 std::string HillFort::getUnavailableUpgradeMessage() const
 {
-	assert(getObjectHandler()->getModScope() != "core");
-	return TextIdentifier(getObjectHandler()->getBaseTextID(), "unavailableUpgradeMessage").get();
+	assert(getObjectHandler().getModScope() != "core");
+	return TextIdentifier(getObjectHandler().getBaseTextID(), "unavailableUpgradeMessage").get();
 }

@@ -42,6 +42,7 @@ public:
 	bool needFullUpdate;
 
 	BasicMapView(const Point & offset, const Point & dimensions, bool useGpuLayer);
+	BasicMapView(const Point & offset, const Point & dimensions, const BasicMapView & previous);
 	~BasicMapView() override;
 
 	void tick(uint32_t msPassed) override;
@@ -70,6 +71,8 @@ public:
 	void show(Canvas & to) override;
 
 	MapView(const Point & offset, const Point & dimensions);
+	MapView(const Point & offset, const Point & dimensions, const MapView & previous);
+	int getMapLevel() const;
 
 	/// Moves current view to another level, preserving position
 	void onMapLevelSwitched();

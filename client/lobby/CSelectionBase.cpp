@@ -148,8 +148,7 @@ void CSelectionBase::toggleTab(std::shared_ptr<CIntObject> tab)
 	if(tabSel->showRandom && tab != tabOpt)
 	{
 		tabSel->showRandom = false;
-		tabSel->setCurrentFolder("");
-		tabSel->filter(0, true);
+		tabSel->openFolder("", [this](){ tabSel->filter(0, true); });
 	}
 
 	ENGINE->windows().totalRedraw();
@@ -282,9 +281,9 @@ void InfoCard::changeSelection()
 	flagbox->recreate();
 	labelDifficulty->setText(GAME->translator().translate("core.arraytxt", 142 + vstd::to_underlying(mapInfo->mapHeader->difficulty)));
 	iconDifficulty->setSelected(SEL->getCurrentDifficulty());
-	if(SEL->screenType == ESelectionScreen::loadGame || SEL->screenType == ESelectionScreen::saveGame)
-		for(auto & button : iconDifficulty->buttons)
-			button.second->setEnabled(button.first == SEL->getCurrentDifficulty());
+	bool isSavedGame = SEL->screenType == ESelectionScreen::loadGame || SEL->screenType == ESelectionScreen::saveGame;
+	for(auto & [id, button] : iconDifficulty->buttons)
+		button->setEnabled(isSavedGame ? id == SEL->getCurrentDifficulty() : header->allowedDifficulties.contains(static_cast<EMapDifficulty>(id)));
 
 	const std::array<std::string, 5> difficultyPercent = {"80%", "100%", "130%", "160%", "200%"};
 	labelDifficultyPercent->setText(difficultyPercent[SEL->getCurrentDifficulty()]);
@@ -546,13 +545,13 @@ void TownSelector::updateListItems()
 	{
 		if(y >= line && (y - line) < 3)
 		{
-			auto getImageIndex = [](FactionID targetFactionID, bool enabled){ return targetFactionID.toFaction()->town->clientInfo.icons[true][!enabled] + 2; };
+			auto getImageIndex = [](FactionID targetFactionID, bool enabled){ return targetFactionID.toFaction()->getTown()->clientInfo.icons[true][!enabled] + 2; };
 			towns[factionID] = std::make_shared<CAnimImage>(AnimationPath::builtin("ITPA"), getImageIndex(factionID, townsEnabled[factionID]), 0, x_offset + 48 * x, 32 * (y - line));
 			townsArea[factionID] = std::make_shared<LRClickableArea>(Rect(x_offset + 48 * x, 32 * (y - line), 48, 32), [this, getImageIndex, factionID](){
 				townsEnabled[factionID] = !townsEnabled[factionID];
 				towns[factionID]->setFrame(getImageIndex(factionID, townsEnabled[factionID]));
 				redraw();
-			}, [factionID](){ CRClickPopup::createAndPush(factionID.toFaction()->town->faction->getNameTranslated()); });
+			}, [factionID](){ CRClickPopup::createAndPush(factionID.toFaction()->getTown()->getFaction()->getNameTranslated()); });
 		}
 
 		if (x < 2)

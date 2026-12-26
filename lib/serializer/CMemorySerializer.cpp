@@ -12,6 +12,7 @@
 
 int CMemorySerializer::read(std::byte * data, unsigned size)
 {
+	const auto & buffer = oser.getBuffer();
 	if(buffer.size() < readPos + size)
 		throw std::runtime_error(boost::str(boost::format("Cannot read past the buffer (accessing index %d, while size is %d)!") % (readPos + size - 1) % buffer.size()));
 
@@ -20,32 +21,22 @@ int CMemorySerializer::read(std::byte * data, unsigned size)
 	return size;
 }
 
-int CMemorySerializer::write(const std::byte * data, unsigned size)
-{
-	auto oldSize = buffer.size(); //and the pos to write from
-	buffer.resize(oldSize + size);
-	std::copy_n(data, size, buffer.data() + oldSize);
-	return size;
-}
-
 CMemorySerializer::CMemorySerializer(): CMemorySerializer(std::vector<std::byte>())
 {
 }
 
-CMemorySerializer::CMemorySerializer(std::vector<std::byte> data): buffer(std::move(data)), readPos(0), iser(this), oser(this)
+CMemorySerializer::CMemorySerializer(std::vector<std::byte> data): readPos(0), iser(this), oser(std::move(data))
 {
 	iser.version = ESerializationVersion::CURRENT;
 }
 
 bool CMemorySerializer::isFullyRead() const
 {
-	return readPos == buffer.size();
+	return readPos == oser.getBuffer().size();
 }
 
 std::vector<std::byte> CMemorySerializer::extractBuffer()
 {
-	std::vector<std::byte> result = std::move(buffer);
-	buffer.clear();
 	readPos = 0;
-	return result;
+	return oser.extractBuffer();
 }

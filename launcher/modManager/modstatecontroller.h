@@ -13,10 +13,6 @@
 #include <QStringList>
 #include <QVector>
 
-#include <atomic>
-#include <memory>
-#include <mutex>
-
 class JsonNode;
 
 class ModStateModel;
@@ -30,7 +26,6 @@ public:
 	{
 		QStringList installedMods;
 		QStringList errors;
-		bool canceled = false;
 		bool mapArchive = false;
 		bool saveArchive = false;
 	};
@@ -41,7 +36,6 @@ public:
 		std::atomic<quint64> totalBytes{0};
 		std::atomic<int> completedMods{0};
 		std::atomic<int> totalMods{0};
-		std::atomic<bool> canceled{false};
 
 		void setCurrentMod(const QString & name)
 		{

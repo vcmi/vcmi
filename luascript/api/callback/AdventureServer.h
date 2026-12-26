@@ -64,7 +64,7 @@ public:
 	static void grantScroll(IGameEventCallback & object, const CGHeroInstance & hero, const spells::Spell & spell);
 	static void takeArtifact(IGameEventCallback & object, const CGHeroInstance & hero, const Artifact & artifact);
 	static void grantCreatures(IGameEventCallback & object, const CGHeroInstance & hero, const Creature & creature, int count);
-	static void takeCreatures(IGameEventCallback & object, const CGHeroInstance & hero, const Creature & creature, int count);
+	static void takeCreatures(IGameEventCallback & object, const CGHeroInstance & hero, const Creature & creature, int count, const std::optional<bool> & mayEmptyArmy);
 	static void grantWarMachine(IGameEventCallback & object, const CGHeroInstance & hero, const Artifact & machine);
 	static void takeWarMachine(IGameEventCallback & object, const CGHeroInstance & hero, const Artifact & machine);
 	static void grantSpellbook(IGameEventCallback & object, const CGHeroInstance & hero);
@@ -81,7 +81,10 @@ public:
 
 	static void spawnDialog(IGameEventCallback & object, PlayerColor player, const LuaMetaString & text,
 		int mode, const std::optional<std::vector<LuaComponent>> & components);
-	static void spawnCombat(IGameEventCallback & object, const CGObjectInstance & host, const CGHeroInstance & hero, const JsonNode & army);
+	static void spawnBattle(IGameEventCallback & object, const CGObjectInstance & host, const CGHeroInstance & hero, const JsonNode & army);
+	static bool spawnCreatureGrant(IGameEventCallback & object, const CGObjectInstance & host, const CGHeroInstance & hero, const Creature & creature, int count);
+	static bool spawnTownCreatureGrant(IGameEventCallback & object, const CGTownInstance & town, const CGHeroInstance & hero, const Creature & creature, int count);
+	static void discardArmy(IGameEventCallback & object, const CGObjectInstance & host);
 };
 
 }
