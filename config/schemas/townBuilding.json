@@ -68,7 +68,7 @@
 			"type" : "boolean"
 		},
 		"manualHeroVisit" : {
-			"description" : "If set to true, this building will not automatically activate on new day or on entering town and needs to be activated manually on click",
+			"description" : "If set to true, this building will not automatically activate on entering town or opening town screen and needs to be activated manually on click",
 			"type" : "boolean"
 		},
 		"mapObjectLikeBonuses" : {

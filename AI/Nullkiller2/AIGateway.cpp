@@ -691,8 +691,10 @@ void AIGateway::showBlockingDialog(const std::string & text, const std::vector<C
 
 			//yes&no -> always answer yes, we are a brave AI :)
 			bool answer = true;
-			// dialogs that are not caused by visit, e.g. commander resurrection, have no target tile
-			auto objects = target.isValid() && cc->isVisible(target) ? cc->getVisitableObjs(target) : std::vector<const CGObjectInstance *>();
+			// target tile is irrelevant for dialogs that are not caused by object visit, e.g. commander resurrection
+			std::vector<const CGObjectInstance *> objects;
+			if(visitedObjectID.hasValue() && target.isValid() && cc->isVisible(target))
+				objects = cc->getVisitableObjs(target);
 
 			if(heroPtr.isVerified() && !objects.empty())
 			{
@@ -910,6 +912,7 @@ void AIGateway::makeTurn()
 		logAi->info("Player %d (%s) starting turn, day %d", playerID, playerID.toString(), day);
 
 		std::shared_lock gsLock(CGameState::mutex);
+		visitTownsWithHeroes(); // before planning, which depends on movement points and mana
 		cheatMapReveal(nullkiller);
 		memorizeVisitableObjs(nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
 		memorizeRevisitableObjs(nullkiller->memory, playerID, cc);
@@ -1174,6 +1177,15 @@ std::vector<const CGObjectInstance *> AIGateway::getFlaggedObjects() const
 			ret.push_back(obj);
 	}
 	return ret;
+}
+
+void AIGateway::visitTownsWithHeroes()
+{
+	for(const auto * town : cc->getTownsInfo())
+	{
+		cc->visitTown(town);
+		waitTillFree(); // visit may cause level-up or commander resurrection offer
+	}
 }
 
 HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & heroPtr)

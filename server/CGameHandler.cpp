@@ -2648,18 +2648,29 @@ bool CGameHandler::buildStructure(ObjectInstanceID tid, BuildingID requestedID, 
 
 	if (!force)
 	{
-		//garrison hero first - consistent with original H3 Mana Vortex and Battle Scholar Academy levelup windows order
-		std::vector<const CGHeroInstance *> visitors;
-		if (t->getGarrisonHero())
-			visitors.push_back(t->getGarrisonHero());
-		if (t->getVisitingHero())
-			visitors.push_back(t->getVisitingHero());
-
+		const auto visitors = t->getHeroesInside();
 		if (!visitors.empty())
 			visitCastleObjects(t, visitors);
 	}
 
 	checkVictoryLossConditionsForPlayer(t->tempOwner);
+	return true;
+}
+
+bool CGameHandler::visitTown(ObjectInstanceID tid, PlayerColor player)
+{
+	const CGTownInstance * t = gameInfo().getTown(tid);
+
+	if(!t)
+		COMPLAIN_RET("Town not found!");
+
+	auto visitors = t->getHeroesInside();
+	vstd::erase_if(visitors, [player](const CGHeroInstance * hero){ return hero->getOwner() != player; });
+
+	if(visitors.empty())
+		COMPLAIN_RET("No heroes to visit the town!");
+
+	activities->addActivity(std::make_shared<TownVisitActivity>(this, t, visitors));
 	return true;
 }
 

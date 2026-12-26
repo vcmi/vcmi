@@ -927,6 +927,7 @@ CTownItem::CTownItem(const CGTownInstance * Town)
 	fastTown = std::make_shared<LRClickableArea>(Rect(67, 6, 165, 20), [&]()
 	{
 		ENGINE->windows().createAndPushWindow<CCastleInterface>(town);
+		GAME->interface()->visitTown(town);
 	});
 
 	labelCreatureGrowth = std::make_shared<CMultiLineLabel>(Rect(4, 76, 50, 35), EFonts::FONT_SMALL, ETextAlignment::CENTERLEFT, Colors::YELLOW, LIBRARY->generaltexth->translate("core.genrltxt.265"));

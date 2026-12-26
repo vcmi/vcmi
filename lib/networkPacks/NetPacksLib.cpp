@@ -631,6 +631,11 @@ void RazeStructure::visitTyped(ICPackVisitor & visitor)
 	visitor.visitRazeStructure(*this);
 }
 
+void VisitTown::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitVisitTown(*this);
+}
+
 void SpellResearch::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitSpellResearch(*this);
