@@ -32,7 +32,7 @@
 static EImageBlitMode getModeForFlags( uint8_t flags)
 {
 	if (flags & CCreatureAnim::CREATURE_MODE)
-		return EImageBlitMode::WITH_SHADOW_AND_SELECTION;
+		return EImageBlitMode::WITH_SHADOW_AND_OVERLAY;
 	if (flags & CCreatureAnim::MAP_OBJECT_MODE)
 		return EImageBlitMode::WITH_SHADOW;
 
@@ -458,7 +458,7 @@ void CShowableAnim::blitImage(size_t frame, size_t group, Canvas & to)
 	if(img)
 	{
 		img->setAlpha(alpha);
-		if (getModeForFlags(flags) == EImageBlitMode::WITH_SHADOW_AND_SELECTION)
+		if (getModeForFlags(flags) == EImageBlitMode::WITH_SHADOW_AND_OVERLAY)
 			img->setOverlayColor(Colors::TRANSPARENCY);
 		to.draw(img, pos.topLeft(), src);
 	}

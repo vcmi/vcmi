@@ -194,27 +194,7 @@ RenderHandler::AnimationLayoutMap & RenderHandler::getAnimationLayout(const Anim
 	auto it = animationLayouts.find(actualPath);
 
 	if (it != animationLayouts.end() && (settings["video"]["useHdTextures"].Bool() || scalingFactor == 1))
-	{
-		const auto modeIt = animationLayoutModes.find(actualPath);
-		if (modeIt == animationLayoutModes.end() || modeIt->second == mode)
-			return it->second;
-
-		// locators of json animations carry the mode they were created with. The same file can be
-		// requested in several modes (e.g. shadow, body and player color layers of a map object)
-		auto & variants = animationLayoutVariants[actualPath];
-		auto variantIt = variants.find(mode);
-		if (variantIt == variants.end())
-		{
-			AnimationLayoutMap variant = it->second;
-			for (auto & group : variant)
-				for (auto & locator : group.second)
-					if (locator.layer == modeIt->second)
-						locator.layer = mode;
-
-			variantIt = variants.emplace(mode, std::move(variant)).first;
-		}
-		return variantIt->second;
-	}
+		return it->second;
 
 	AnimationLayoutMap result;
 
@@ -242,8 +222,6 @@ RenderHandler::AnimationLayoutMap & RenderHandler::getAnimationLayout(const Anim
 	}
 
 	animationLayouts[actualPath] = result;
-	animationLayoutModes[actualPath] = mode;
-	animationLayoutVariants.erase(actualPath);
 	return animationLayouts[actualPath];
 }
 
@@ -262,15 +240,21 @@ ImageLocator RenderHandler::getLocatorForAnimationFrame(const AnimationPath & pa
 	if (frame >= layout.at(group).size())
 		return ImageLocator();
 
-	const auto & locator = layout.at(group).at(frame);
-	if (locator.image || locator.defFile)
-		return locator;
+	ImageLocator locator = layout.at(group).at(frame);
+	if (!locator.image && !locator.defFile)
+		return ImageLocator(path, frame, group, mode);
 
-	return ImageLocator(path, frame, group, mode);
+	// the same layout is shared by all modes in which this animation is used
+	locator.layer = mode;
+	return locator;
 }
 
-std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLocator & locator)
+std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLocator & requestedLocator)
 {
+	// image is shared by all modes that need the same layers to be loaded from file
+	ImageLocator locator = requestedLocator;
+	locator.layer = sharedImageMode(requestedLocator.layer);
+
 	{
 		std::lock_guard lock(imageCacheMutex);
 		auto it = imageFiles.find(locator);
@@ -282,36 +266,47 @@ std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLoc
 		}
 	}
 
-	auto sdlImage = loadImageFromFileUncached(locator);
-	auto scaledImage = std::make_shared<ScalableImageShared>(locator, sdlImage);
+	auto scaledImage = std::make_shared<ScalableImageShared>(locator, loadImageFromFileUncached(locator));
 
 	storeCachedImage(locator, scaledImage);
 	return scaledImage;
 }
 
-std::shared_ptr<ISharedImage> RenderHandler::loadImageFromFileUncached(const ImageLocator & locator)
+ImageLayers RenderHandler::loadImageFromFileUncached(const ImageLocator & locator)
 {
+	const bool loadShadow = blitModeHasShadow(locator.layer);
+	const bool loadOverlay = blitModeHasOverlay(locator.layer);
+
 	if(locator.image)
 	{
 		auto imagePath = *locator.image;
 		auto imagePathSprites = imagePath.addPrefix("SPRITES/");
 		auto imagePathData = imagePath.addPrefix("DATA/");
 
+		const auto & loadBitmap = [&](const ImagePath & path)
+		{
+			auto image = std::make_shared<SDLImageShared>(path);
+			ImageLayers result{image, nullptr, nullptr};
+			if (loadShadow || loadOverlay)
+				std::tie(result.shadow, result.overlay) = image->extractShadowAndOverlay(loadShadow, loadOverlay);
+			return result;
+		};
+
 		if(CResourceHandler::get()->existsResource(imagePathSprites))
-			return std::make_shared<SDLImageShared>(imagePathSprites);
+			return loadBitmap(imagePathSprites);
 
 		if(CResourceHandler::get()->existsResource(imagePathData))
-			return std::make_shared<SDLImageShared>(imagePathData);
+			return loadBitmap(imagePathData);
 
 		auto generated = assetGenerator->generateImage(imagePath);
 		if (generated)
 		{
 			generated->setAsyncUpscale(false); // do not async upscale base image for generated images -> fixes #6201
-			return generated;
+			return {generated, nullptr, nullptr};
 		}
 
 		logGlobal->error("Failed to load image '%s'", locator.image->getOriginalName().c_str());
-		return std::make_shared<SDLImageShared>(ImagePath::builtin("DEFAULT"));
+		return {std::make_shared<SDLImageShared>(ImagePath::builtin("DEFAULT")), nullptr, nullptr};
 	}
 
 	if(locator.defFile)
@@ -319,19 +314,33 @@ std::shared_ptr<ISharedImage> RenderHandler::loadImageFromFileUncached(const Ima
 		auto defFile = getAnimationFile(*locator.defFile);
 		if(defFile && defFile->hasFrame(locator.defFrame, locator.defGroup))
 		{
-			auto img = std::make_shared<SDLImageShared>(defFile.get(), locator.defFrame, locator.defGroup);
+			const DefFrame frame = defFile->loadFrame(locator.defFrame, locator.defGroup);
+
+			std::shared_ptr<SDLImageShared> body = std::make_shared<SDLImageShared>(frame, frame.body, defFile->getPalette());
+			std::shared_ptr<SDLImageShared> shadow;
+			std::shared_ptr<SDLImageShared> overlay;
+
+			if(loadShadow && !frame.shadow.empty())
+				shadow = std::make_shared<SDLImageShared>(frame, frame.shadow, CDefFile::getShadowPalette());
+			if(loadOverlay && !frame.overlay.empty())
+				overlay = std::make_shared<SDLImageShared>(frame, frame.overlay, CDefFile::getOverlayPalette());
 
 			auto pathForDefFrame = getAnimationFrameName(*locator.defFile, locator.defFrame, locator.defGroup);
 			if(hdImageLoader->exists(pathForDefFrame))
-				img->setAsyncUpscale(false); // avoids flickering graphics when hd textures are enabled
+			{
+				// avoids flickering graphics when hd textures are enabled
+				for (const auto & layer : {body, shadow, overlay})
+					if (layer)
+						layer->setAsyncUpscale(false);
+			}
 
-			return img;
+			return {body, shadow, overlay};
 		}
 		else
 		{
 			logGlobal->error("Frame %d in group %d not found in file: %s", 
 				locator.defFrame, locator.defGroup, locator.defFile->getName().c_str());
-			return std::make_shared<SDLImageShared>(ImagePath::builtin("DEFAULT"));
+			return {std::make_shared<SDLImageShared>(ImagePath::builtin("DEFAULT")), nullptr, nullptr};
 		}
 	}
 
@@ -418,8 +427,8 @@ std::shared_ptr<SDLImageShared> RenderHandler::loadScaledImage(const ImageLocato
 
 	bool generateShadow = locator.generateShadow && (*locator.generateShadow) != SharedImageLocator::ShadowMode::SHADOW_NONE;
 	bool generateOverlay = locator.generateOverlay && (*locator.generateOverlay) != SharedImageLocator::OverlayMode::OVERLAY_NONE;
-	bool isShadow = locator.layer == EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION || locator.layer == EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR;
-	bool isOverlay = locator.layer == EImageBlitMode::ONLY_FLAG_COLOR || locator.layer == EImageBlitMode::ONLY_SELECTION;
+	bool isShadow = locator.layer == EImageBlitMode::ONLY_SHADOW;
+	bool isOverlay = locator.layer == EImageBlitMode::ONLY_OVERLAY;
 	bool optimizeImage = !(isShadow && generateShadow) && !(isOverlay && generateOverlay); // images needs to expanded
 	bool overlay = isOverlay && !generateOverlay;
 	bool shadow = isShadow && !generateShadow;
@@ -444,10 +453,7 @@ std::shared_ptr<SDLImageShared> RenderHandler::loadScaledImage(const ImageLocato
 	if(!img && CResourceHandler::get()->existsResource(imagePathData) && (settings["video"]["useHdTextures"].Bool() || locator.scalingFactor == 1))
 		img = std::make_shared<SDLImageShared>(imagePathData, optimizeImage);
 	if(!img && hdImageLoader->exists(imagePathOriginal) && settings["video"]["useHdTextures"].Bool() && locator.scalingFactor > 1)
-	{
-		if((!isOverlay || !isShadow) || overlay || shadow)
-			img = hdImageLoader->getImage(imagePathOriginal, defFullSize, defMargins, shadow, overlay);
-	}
+		img = hdImageLoader->getImage(imagePathOriginal, defFullSize, defMargins, shadow, overlay);
 	if(!img && locator.scalingFactor == 1)
 		img = std::dynamic_pointer_cast<SDLImageShared>(assetGenerator->generateImage(imagePath));
 
@@ -490,10 +496,10 @@ std::shared_ptr<IImage> RenderHandler::loadImage(const ImageLocator & locator)
 		auto scaledLocator = adjustedLocator;
 		scaledLocator.scalingFactor = getScalingFactor();
 
-		result = loadImageImpl(scaledLocator)->createImageReference();
+		result = loadImageImpl(scaledLocator)->createImageReference(locator.layer);
 	}
 	else
-		result = loadImageImpl(adjustedLocator)->createImageReference();
+		result = loadImageImpl(adjustedLocator)->createImageReference(locator.layer);
 
 	if (locator.horizontalFlip)
 		result->horizontalFlip();
@@ -560,7 +566,7 @@ void RenderHandler::addImageListEntries(const EntityService * service)
 			if (index >= layout[group].size())
 				layout[group].resize(index + 1);
 
-			layout[group][index] = ImageLocator(entry, EImageBlitMode::SIMPLE);
+			layout[group][index] = ImageLocator(entry, EImageBlitMode::WITH_SHADOW);
 		});
 	});
 }
@@ -653,8 +659,6 @@ void RenderHandler::onLibraryUnloading()
 	animationSpriteDefs.clear();
 	animationFiles.clear();
 	animationLayouts.clear();
-	animationLayoutModes.clear();
-	animationLayoutVariants.clear();
 	imageFiles.clear();
 	fonts.clear();
 	paletteShiftedFrames.clear();
@@ -717,7 +721,5 @@ void RenderHandler::updateGeneratedAssets()
 	for(const auto & [key, value] : assetGenerator->generateAllAnimations())
 	{
 		animationLayouts[key] = value;
-		animationLayoutModes.erase(key);
-		animationLayoutVariants.erase(key);
 	}
 }

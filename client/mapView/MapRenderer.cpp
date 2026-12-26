@@ -346,7 +346,7 @@ uint8_t MapRendererBorder::checksum(IMapRendererContext & context, const int3 & 
 MapRendererFow::MapRendererFow()
 {
 	fogOfWarFullHide = ENGINE->renderHandler().loadAnimation(AnimationPath::builtin("TSHRC"), EImageBlitMode::OPAQUE);
-	fogOfWarPartialHide = ENGINE->renderHandler().loadAnimation(AnimationPath::builtin("TSHRE"), EImageBlitMode::SIMPLE);
+	fogOfWarPartialHide = ENGINE->renderHandler().loadAnimation(AnimationPath::builtin("TSHRE"), EImageBlitMode::WITH_SHADOW);
 
 	static const std::vector<int> rotations = {22, 15, 2, 13, 12, 16, 28, 17, 20, 19, 7, 24, 26, 25, 30, 32, 27};
 
@@ -423,8 +423,9 @@ std::shared_ptr<CAnimation> MapRendererObjects::getBodyAnimation(const CGObjectI
 	bool generateMovementGroups = (info->id == Obj::BOAT) || (info->id == Obj::HERO);
 
 	EImageBlitMode mode = EImageBlitMode::WITH_SHADOW;
+	// objects that can not be owned, e.g. decorations that reuse a dwelling image, do not show the flag at all
 	if(objectIsSplitIntoLayers(obj))
-		mode = objectIsFlaggable(obj) ? EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR : EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY;
+		mode = EImageBlitMode::ONLY_BODY;
 
 	// Boat appearance files only contain single, unanimated image
 	// proper boat animations are actually in different file
@@ -442,7 +443,7 @@ std::shared_ptr<CAnimation> MapRendererObjects::getShadowAnimation(const CGObjec
 	if(!objectIsSplitIntoLayers(obj) || info->animationFile.empty())
 		return nullptr;
 
-	return getAnimation(info->animationFile, false, objectIsFlaggable(obj) ? EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR : EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION);
+	return getAnimation(info->animationFile, false, EImageBlitMode::ONLY_SHADOW);
 }
 
 std::shared_ptr<CAnimation> MapRendererObjects::getColorOverlayAnimation(const CGObjectInstance * obj)
@@ -452,7 +453,7 @@ std::shared_ptr<CAnimation> MapRendererObjects::getColorOverlayAnimation(const C
 	if(!objectIsSplitIntoLayers(obj) || !objectIsFlaggable(obj) || info->animationFile.empty())
 		return nullptr;
 
-	return getAnimation(info->animationFile, false, EImageBlitMode::ONLY_FLAG_COLOR);
+	return getAnimation(info->animationFile, false, EImageBlitMode::ONLY_OVERLAY);
 }
 
 std::shared_ptr<CAnimation> MapRendererObjects::getAnimation(const AnimationPath & filename, bool generateMovementGroups, EImageBlitMode mode)
@@ -486,7 +487,7 @@ std::shared_ptr<IImage> MapRendererObjects::getImage(const ImagePath & filename)
 	if(it != images.end())
 		return it->second;
 
-	auto ret = ENGINE->renderHandler().loadImage(filename, EImageBlitMode::SIMPLE);
+	auto ret = ENGINE->renderHandler().loadImage(filename, EImageBlitMode::WITH_SHADOW);
 	images[filename] = ret;
 
 	return ret;
@@ -822,7 +823,7 @@ uint8_t MapRendererOverlay::checksum(IMapRendererContext & context, const int3 &
 }
 
 MapRendererPath::MapRendererPath()
-	: pathNodes(ENGINE->renderHandler().loadAnimation(AnimationPath::builtin("ADAG"), EImageBlitMode::SIMPLE))
+	: pathNodes(ENGINE->renderHandler().loadAnimation(AnimationPath::builtin("ADAG"), EImageBlitMode::WITH_SHADOW))
 {
 }
 

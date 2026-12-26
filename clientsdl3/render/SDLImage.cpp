@@ -12,7 +12,6 @@
 #include "GpuResources.h"
 #include "RenderHandler.h"
 
-#include "SDLImageLoader.h"
 #include "SDLImageScaler.h"
 #include "SDL_Extensions.h"
 
@@ -34,7 +33,6 @@
 #include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_version.h>
 
-class SDLImageLoader;
 
 int IImage::width() const
 {
@@ -46,15 +44,85 @@ int IImage::height() const
 	return dimensions().y;
 }
 
-SDLImageShared::SDLImageShared(const CDefFile * data, const AnimationPath & filename, size_t frame, size_t group)
-	: margins(0, 0),
-	fullSize(0, 0),
-	sourceName(filename.getOriginalName() + ", group " + std::to_string(group) + ", frame " + std::to_string(frame) + " (" + data->getName(frame, group) + ")")
+SDLImageShared::SDLImageShared(const DefFrame & frame, const std::vector<uint8_t> & pixels, const SDL_Color * palette, const std::string & name)
+	: margins(frame.margins),
+	fullSize(frame.fullSize),
+	sourceName(name)
 {
-	SDLImageLoader loader(this);
-	data->loadFrame(frame, group, loader);
+	surf = SDL_CreateSurface(frame.size.x, frame.size.y, SDL_PIXELFORMAT_INDEX8);
+	SDL_SetPaletteColors(SDL_CreateSurfacePalette(surf), palette, 0, 256);
+
+	for(int y = 0; y < frame.size.y; ++y)
+		std::memcpy(static_cast<uint8_t *>(surf->pixels) + y * surf->pitch, pixels.data() + y * frame.size.x, frame.size.x);
+
+	SDL_SetSurfaceColorKey(surf, true, 0);
 
 	savePalette();
+}
+
+std::pair<std::shared_ptr<SDLImageShared>, std::shared_ptr<SDLImageShared>> SDLImageShared::extractShadowAndOverlay(bool shadow, bool overlay)
+{
+	// colors that H3 sprites use for shadow and overlay. Images may use these indices for normal colors instead
+	static constexpr std::array<SDL_Color, 8> specialColors = {{
+		{0,   255, 255, SDL_ALPHA_OPAQUE},
+		{255, 150, 255, SDL_ALPHA_OPAQUE},
+		{255, 100, 255, SDL_ALPHA_OPAQUE},
+		{255, 50,  255, SDL_ALPHA_OPAQUE},
+		{255, 0,   255, SDL_ALPHA_OPAQUE},
+		{255, 255, 0,   SDL_ALPHA_OPAQUE},
+		{180, 0,   255, SDL_ALPHA_OPAQUE},
+		{0,   255, 0,   SDL_ALPHA_OPAQUE}
+	}};
+
+	// H3 does not require exact match, possibly because it uses 16-bit (565) colors
+	const auto & colorsSimilar = [](const SDL_Color & lhs, const SDL_Color & rhs)
+	{
+		static constexpr int threshold = 8;
+		return std::abs(lhs.r - rhs.r) < threshold && std::abs(lhs.g - rhs.g) < threshold && std::abs(lhs.b - rhs.b) < threshold;
+	};
+
+	const SDL_Palette * palette = CSDL_Ext::getPalette(surf);
+	if (!palette || surf->w == 0 || surf->h == 0)
+		return {};
+
+	std::array<bool, 8> isSpecial = {};
+	for (int i = 1; i < 8 && i < palette->ncolors; ++i)
+		isSpecial[i] = colorsSimilar(palette->colors[i], specialColors[i]);
+
+	DefFrame frame;
+	frame.size = Point(surf->w, surf->h);
+	frame.margins = margins;
+	frame.fullSize = fullSize;
+
+	for (int y = 0; y < surf->h; ++y)
+	{
+		uint8_t * row = static_cast<uint8_t *>(surf->pixels) + y * surf->pitch;
+		for (int x = 0; x < surf->w; ++x)
+		{
+			const uint8_t color = row[x];
+			if (color >= 8 || !isSpecial[color])
+				continue;
+
+			if (shadow && CDefFile::isShadowColor(color))
+			{
+				frame.shadow.resize(surf->w * surf->h);
+				frame.shadow[y * surf->w + x] = color;
+			}
+			if (overlay && CDefFile::isOverlayColor(color))
+			{
+				frame.overlay.resize(surf->w * surf->h);
+				frame.overlay[y * surf->w + x] = color;
+			}
+			row[x] = 0;
+		}
+	}
+
+	std::pair<std::shared_ptr<SDLImageShared>, std::shared_ptr<SDLImageShared>> result;
+	if (!frame.shadow.empty())
+		result.first = std::make_shared<SDLImageShared>(frame, frame.shadow, CDefFile::getShadowPalette(), sourceName + " (shadow)");
+	if (!frame.overlay.empty())
+		result.second = std::make_shared<SDLImageShared>(frame, frame.overlay, CDefFile::getOverlayPalette(), sourceName + " (overlay)");
+	return result;
 }
 
 SDLImageShared::SDLImageShared(SDL_Surface * from, bool premultipliedAlpha)
@@ -131,10 +199,17 @@ void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, cons
 
 	destShift += dest;
 
+	blit(where, palette, sourceRect, Rect(destShift, destScale), colorMultiplier, alpha, mode);
+}
+
+void SDLImageShared::blit(SDL_Surface * where, SDL_Palette * palette, const Rect & source, const Rect & dest, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const
+{
+	const bool palettedAlpha = CSDL_Ext::getPalette(surf) && mode != EImageBlitMode::OPAQUE && mode != EImageBlitMode::COLORKEY;
+
 	SDL_SetSurfaceColorMod(surf, colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
 	SDL_SetSurfaceAlphaMod(surf, alpha);
 
-	if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
+	if (alpha != SDL_ALPHA_OPAQUE || palettedAlpha || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
 		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_BLEND);
 	else
 		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_NONE);
@@ -142,18 +217,26 @@ void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, cons
 	if (palette && CSDL_Ext::getPalette(surf))
 		SDL_SetSurfacePalette(surf, palette);
 
-	SDL_Rect srcRect = CSDL_Ext::toSDL(sourceRect);
-	SDL_Rect dstRect = CSDL_Ext::toSDL(Rect(destShift, destScale));
+	// with color key at full alpha SDL picks a blitter that ignores palette alpha
+	uint32_t colorKey = 0;
+	const bool disableColorKey = palettedAlpha && SDL_GetSurfaceColorKey(surf, &colorKey);
+	if (disableColorKey)
+		SDL_SetSurfaceColorKey(surf, false, 0);
 
-	if (sourceRect.dimensions() * scaleTo / dimensions() != destScale)
-		logGlobal->info("???");
+	SDL_Rect srcRect = CSDL_Ext::toSDL(source);
+	SDL_Rect dstRect = CSDL_Ext::toSDL(dest);
 
-	SDL_Surface * tempSurface = SDL_ConvertSurface(surf, where->format);
-	bool result = SDL_BlitSurfaceScaled(tempSurface, &srcRect, where, &dstRect, SDL_SCALEMODE_NEAREST);
+	bool result;
+	if (source.dimensions() == dest.dimensions())
+		result = SDL_BlitSurface(surf, &srcRect, where, &dstRect);
+	else
+		result = SDL_BlitSurfaceScaled(surf, &srcRect, where, &dstRect, SDL_SCALEMODE_NEAREST);
 
-	SDL_DestroySurface(tempSurface);
 	if (!result)
-		logGlobal->error("SDL_BlitSurfaceScaled failed! %s", SDL_GetError());
+		logGlobal->error("Failed to blit image '%s'! %s", sourceName, SDL_GetError());
+
+	if (disableColorKey)
+		SDL_SetSurfaceColorKey(surf, true, colorKey);
 
 	if (CSDL_Ext::getPalette(surf))
 		SDL_SetSurfacePalette(surf, originalPalette);
@@ -320,28 +403,7 @@ void SDLImageShared::draw(SDL_Surface * where, SDL_Palette * palette, const Poin
 
 	destShift += dest;
 
-	SDL_SetSurfaceColorMod(surf, colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
-	SDL_SetSurfaceAlphaMod(surf, alpha);
-
-	if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_BLEND);
-	else
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_NONE);
-
-	if (palette && CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, palette);
-
-	if(CSDL_Ext::getPalette(surf) && mode != EImageBlitMode::OPAQUE && mode != EImageBlitMode::COLORKEY)
-	{
-		CSDL_Ext::blit8bppAlphaTo24bpp(surf, sourceRect, where, destShift, alpha);
-	}
-	else
-	{
-		CSDL_Ext::blitSurface(surf, sourceRect, where, destShift);
-	}
-
-	if (CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
+	blit(where, palette, sourceRect, Rect(destShift, sourceRect.dimensions()), colorMultiplier, alpha, mode);
 }
 
 void SDLImageShared::optimizeSurface()
@@ -376,7 +438,7 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 
 	// simple heuristics to differentiate tileable UI elements from map object / combat assets
 	EScalingAlgorithm algorithm;
-	if (mode == EImageBlitMode::OPAQUE || mode == EImageBlitMode::COLORKEY || mode == EImageBlitMode::SIMPLE)
+	if (mode == EImageBlitMode::OPAQUE || mode == EImageBlitMode::COLORKEY)
 		algorithm = EScalingAlgorithm::XBRZ_OPAQUE;
 	else
 		algorithm = EScalingAlgorithm::XBRZ_ALPHA;

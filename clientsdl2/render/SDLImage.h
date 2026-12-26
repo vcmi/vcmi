@@ -16,7 +16,8 @@
 
 class JsonNode;
 
-class CDefFile;
+struct DefFrame;
+struct SDL_Color;
 
 struct SDL_Surface;
 struct SDL_Palette;
@@ -47,8 +48,8 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	std::shared_ptr<SDLImageShared> generateCropped(const std::function<SDL_Surface *(SDL_Surface *)> & generate, int border, double shearX) const;
 
 public:
-	//Load image from def file
-	SDLImageShared(const CDefFile *data, size_t frame, size_t group=0);
+	/// Creates indexed image from pixels of one layer of a def frame
+	SDLImageShared(const DefFrame & frame, const std::vector<uint8_t> & pixels, const SDL_Color * palette);
 	//Load from bitmap file
 	SDLImageShared(const ImagePath & filename, bool optimizeImage=true);
 	//Create using existing surface, extraRef will increase refcount on SDL_Surface
@@ -77,11 +78,13 @@ public:
 	[[nodiscard]] std::shared_ptr<const ISharedImage> scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode blitMode) const override;
 	[[nodiscard]] std::shared_ptr<const ISharedImage> scaleTo(const Point & size, SDL_Palette * palette) const override;
 
+	/// Moves pixels of H3 shadow and overlay colors of an indexed image into separate images, which may be null
+	std::pair<std::shared_ptr<SDLImageShared>, std::shared_ptr<SDLImageShared>> extractShadowAndOverlay(bool shadow, bool overlay);
+
 	std::shared_ptr<SDLImageShared> drawShadow(bool doSheer) const;
 	std::shared_ptr<SDLImageShared> drawOutline(const ColorRGBA & color, int thickness) const;
 
 	void setMargins(const Point & newMargins);
 	void setFullSize(const Point & newSize);
 
-	friend class SDLImageLoader;
 };

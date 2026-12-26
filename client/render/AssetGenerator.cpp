@@ -12,7 +12,6 @@
 
 #include "../GameEngine.h"
 #include "render/IImage.h"
-#include "IImageLoader.h"
 #include "render/Canvas.h"
 #include "render/CanvasImage.h"
 #include "ColorFilter.h"
@@ -556,8 +555,7 @@ void AssetGenerator::createPaletteShiftedSprites()
 		for(auto & animEntity : entity->paletteAnimation)
 			paletteShifts.push_back({animEntity.start, animEntity.length});
 
-		generatePaletteShiftedAnimation(entity->tilesFilename, paletteShifts);
-
+		generatePaletteShiftedAnimation(entity->tilesFilename, paletteShifts, EImageBlitMode::OPAQUE);
 	}
 	for(auto entity : LIBRARY->riverTypeHandler->getObjects())
 	{
@@ -568,11 +566,11 @@ void AssetGenerator::createPaletteShiftedSprites()
 		for(auto & animEntity : entity->paletteAnimation)
 			paletteShifts.push_back({animEntity.start, animEntity.length});
 
-		generatePaletteShiftedAnimation(entity->tilesFilename, paletteShifts);
+		generatePaletteShiftedAnimation(entity->tilesFilename, paletteShifts, EImageBlitMode::COLORKEY);
 	}
 }
 
-void AssetGenerator::generatePaletteShiftedAnimation(const AnimationPath & sprite, const std::vector<PaletteAnimation> & paletteAnimations)
+void AssetGenerator::generatePaletteShiftedAnimation(const AnimationPath & sprite, const std::vector<PaletteAnimation> & paletteAnimations, EImageBlitMode mode)
 {
 	AnimationLayoutMap layout;
 
@@ -589,7 +587,7 @@ void AssetGenerator::generatePaletteShiftedAnimation(const AnimationPath & sprit
 		for(int paletteIndex = 0; paletteIndex < paletteTransformLength; paletteIndex++)
 		{
 			ImagePath spriteName = ImagePath::builtin(sprite.getName() + boost::str(boost::format("%02d") % tileIndex) + "_" + std::to_string(paletteIndex) + ".png");
-			layout[paletteIndex].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+			layout[paletteIndex].push_back(ImageLocator(spriteName, mode));
 			paletteShiftedFrames.back().push_back(layout[paletteIndex].back());
 
 			imageFiles[spriteName] = [this, sprite, paletteAnimations, tileIndex, paletteIndex](){
@@ -742,7 +740,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createAdventureMapButton(cons
 
 			if(color == PlayerColor(0))
 			{
-				layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+				layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
 				imageFiles[spriteName] = imageFiles[spriteNameColor];
 			}
 		}
@@ -886,7 +884,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createSliderBar(bool brown, b
 			}
 		};
 
-		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
 	}
 
 	return layout;
@@ -1149,7 +1147,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createGSPButtonClear()
 			return newImg;
 		};
 
-		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
 	}
 
 	return layout;
@@ -1173,7 +1171,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createGSPButton2Arrow()
 			return newImg;
 		};
 
-		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
 	}
 
 	return layout;
@@ -1332,7 +1330,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createQuickRecruitmentMinButt
 			return newImage;
 		};
 
-		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
 	}
 
 	return layout;
@@ -1550,7 +1548,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createAdventureOptionsButton(
             return newImg;
         };
 
-        layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+        layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
     }
     return layout;
 }

@@ -11,7 +11,6 @@
 #include "SDLImage.h"
 #include "RenderHandler.h"
 
-#include "SDLImageLoader.h"
 #include "SDLImageScaler.h"
 #include "SDL_Extensions.h"
 
@@ -31,7 +30,6 @@
 #include <SDL_surface.h>
 #include <SDL_version.h>
 
-class SDLImageLoader;
 
 int IImage::width() const
 {
@@ -43,16 +41,86 @@ int IImage::height() const
 	return dimensions().y;
 }
 
-SDLImageShared::SDLImageShared(const CDefFile * data, size_t frame, size_t group)
+SDLImageShared::SDLImageShared(const DefFrame & frame, const std::vector<uint8_t> & pixels, const SDL_Color * palette)
 	: surf(nullptr),
-	margins(0, 0),
-	fullSize(0, 0),
+	margins(frame.margins),
+	fullSize(frame.fullSize),
 	originalPalette(nullptr)
 {
-	SDLImageLoader loader(this);
-	data->loadFrame(frame, group, loader);
+	surf = SDL_CreateRGBSurface(0, frame.size.x, frame.size.y, 8, 0, 0, 0, 0);
+	SDL_SetPaletteColors(surf->format->palette, palette, 0, 256);
+
+	for(int y = 0; y < frame.size.y; ++y)
+		std::memcpy(static_cast<uint8_t *>(surf->pixels) + y * surf->pitch, pixels.data() + y * frame.size.x, frame.size.x);
+
+	SDL_SetColorKey(surf, SDL_TRUE, 0);
 
 	savePalette();
+}
+
+std::pair<std::shared_ptr<SDLImageShared>, std::shared_ptr<SDLImageShared>> SDLImageShared::extractShadowAndOverlay(bool shadow, bool overlay)
+{
+	// colors that H3 sprites use for shadow and overlay. Images may use these indices for normal colors instead
+	static constexpr std::array<SDL_Color, 8> specialColors = {{
+		{0,   255, 255, SDL_ALPHA_OPAQUE},
+		{255, 150, 255, SDL_ALPHA_OPAQUE},
+		{255, 100, 255, SDL_ALPHA_OPAQUE},
+		{255, 50,  255, SDL_ALPHA_OPAQUE},
+		{255, 0,   255, SDL_ALPHA_OPAQUE},
+		{255, 255, 0,   SDL_ALPHA_OPAQUE},
+		{180, 0,   255, SDL_ALPHA_OPAQUE},
+		{0,   255, 0,   SDL_ALPHA_OPAQUE}
+	}};
+
+	// H3 does not require exact match, possibly because it uses 16-bit (565) colors
+	const auto & colorsSimilar = [](const SDL_Color & lhs, const SDL_Color & rhs)
+	{
+		static constexpr int threshold = 8;
+		return std::abs(lhs.r - rhs.r) < threshold && std::abs(lhs.g - rhs.g) < threshold && std::abs(lhs.b - rhs.b) < threshold;
+	};
+
+	const SDL_Palette * palette = surf->format->palette;
+	if (!palette || surf->w == 0 || surf->h == 0)
+		return {};
+
+	std::array<bool, 8> isSpecial = {};
+	for (int i = 1; i < 8 && i < palette->ncolors; ++i)
+		isSpecial[i] = colorsSimilar(palette->colors[i], specialColors[i]);
+
+	DefFrame frame;
+	frame.size = Point(surf->w, surf->h);
+	frame.margins = margins;
+	frame.fullSize = fullSize;
+
+	for (int y = 0; y < surf->h; ++y)
+	{
+		uint8_t * row = static_cast<uint8_t *>(surf->pixels) + y * surf->pitch;
+		for (int x = 0; x < surf->w; ++x)
+		{
+			const uint8_t color = row[x];
+			if (color >= 8 || !isSpecial[color])
+				continue;
+
+			if (shadow && CDefFile::isShadowColor(color))
+			{
+				frame.shadow.resize(surf->w * surf->h);
+				frame.shadow[y * surf->w + x] = color;
+			}
+			if (overlay && CDefFile::isOverlayColor(color))
+			{
+				frame.overlay.resize(surf->w * surf->h);
+				frame.overlay[y * surf->w + x] = color;
+			}
+			row[x] = 0;
+		}
+	}
+
+	std::pair<std::shared_ptr<SDLImageShared>, std::shared_ptr<SDLImageShared>> result;
+	if (!frame.shadow.empty())
+		result.first = std::make_shared<SDLImageShared>(frame, frame.shadow, CDefFile::getShadowPalette());
+	if (!frame.overlay.empty())
+		result.second = std::make_shared<SDLImageShared>(frame, frame.overlay, CDefFile::getOverlayPalette());
+	return result;
 }
 
 SDLImageShared::SDLImageShared(SDL_Surface * from)
@@ -244,7 +312,7 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 
 	// simple heuristics to differentiate tileable UI elements from map object / combat assets
 	EScalingAlgorithm algorithm;
-	if (mode == EImageBlitMode::OPAQUE || mode == EImageBlitMode::COLORKEY || mode == EImageBlitMode::SIMPLE)
+	if (mode == EImageBlitMode::OPAQUE || mode == EImageBlitMode::COLORKEY)
 		algorithm = EScalingAlgorithm::XBRZ_OPAQUE;
 	else
 		algorithm = EScalingAlgorithm::XBRZ_ALPHA;

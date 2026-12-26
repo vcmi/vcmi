@@ -36,43 +36,25 @@ struct ImageFlip
 
 enum class EImageBlitMode : uint8_t
 {
-	/// Preferred for images that don't need any background
-	/// Indexed or RGBA: Image can have no transparency and can be only used as background
+	/// Image has no transparency and can be only used as background
 	OPAQUE,
 
-	/// Preferred for images that may need transparency
-	/// Indexed: Image can have only a single color as transparency and has no semi-transparent areas
-	/// RGBA: full alpha transparency range, e.g. shadows
+	/// Only body of the image, with single color (indexed) or alpha (RGBA) transparency
 	COLORKEY,
 
-	/// Full transparency including shadow, but treated as a single image
-	/// Indexed: Image can have alpha transparency, e.g. shadow
-	/// RGBA: full alpha transparency range, e.g. shadows
-	/// Upscaled form: single image, no option to display shadow separately
-	SIMPLE,
-
-	/// RGBA, may consist from 2 separate parts: base and shadow, overlay not preset or treated as part of body
+	/// Body and shadow
 	WITH_SHADOW,
 
-	/// RGBA, may consist from 3 separate parts: base, shadow, and overlay
-	WITH_SHADOW_AND_SELECTION,
-	WITH_SHADOW_AND_FLAG_COLOR,
+	/// Body, shadow and overlay (selection highlight or player flag)
+	WITH_SHADOW_AND_OVERLAY,
 
-	/// RGBA, contains only body, with shadow and overlay disabled
-	GRAYSCALE_BODY_HIDE_SELECTION,
-	ONLY_BODY_HIDE_SELECTION,
-	ONLY_BODY_HIDE_FLAG_COLOR,
+	/// Single layer of the image, for drawing layers of many images separately
+	ONLY_BODY,
+	ONLY_SHADOW,
+	ONLY_OVERLAY,
 
-	/// RGBA, contains only body, with shadow disabled and overlay treated as part of body
-	ONLY_BODY_IGNORE_OVERLAY,
-
-	/// RGBA, contains only shadow
-	ONLY_SHADOW_HIDE_SELECTION,
-	ONLY_SHADOW_HIDE_FLAG_COLOR,
-
-	/// RGBA, contains only overlay
-	ONLY_SELECTION,
-	ONLY_FLAG_COLOR,
+	/// Grayscale body, for special effects in combat
+	GRAYSCALE_BODY,
 };
 
 enum class EScalingAlgorithm : int8_t

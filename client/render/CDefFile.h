@@ -13,11 +13,20 @@
 
 #include "../../lib/vcmi_endian.h"
 #include "../../lib/filesystem/ResourcePath.h"
+#include "../../lib/Point.h"
 
-class Point;
-
-class IImageLoader;
 struct SDL_Color;
+
+/// Pixels of a single def frame, as palette indices, size.x * size.y each, row by row
+struct DefFrame
+{
+	Point size; /// size of pixel data, borders excluded
+	Point margins;
+	Point fullSize;
+	std::vector<uint8_t> body; /// indices into def palette
+	std::vector<uint8_t> shadow; /// indices into shadow palette, empty if frame has no shadow
+	std::vector<uint8_t> overlay; /// indices into overlay palette, empty if frame has no overlay
+};
 
 /// Class for def loading
 /// After loading will store general info (palette and frame offsets) and pointer to file itself
@@ -46,6 +55,10 @@ private:
 	std::unique_ptr<ui8[]>       data;
 	size_t                       dataSize = 0;
 	std::unique_ptr<SDL_Color[]> palette;
+	std::string fileName;
+
+	/// Returns pointer to `bytes` bytes at `position` in file, throws if file is too short
+	const ui8 * dataAt(size_t position, size_t bytes) const;
 
 public:
 	CDefFile(const AnimationPath & Name);
@@ -54,8 +67,16 @@ public:
 	size_t bytesUsed() const override;
 	~CDefFile() override;
 
-	//load frame as SDL_Surface
-	void loadFrame(size_t frame, size_t group, IImageLoader &loader) const;
+	DefFrame loadFrame(size_t frame, size_t group) const;
+	/// 256 colors of body of all frames of this file
+	const SDL_Color * getPalette() const;
+
+	/// H3 uses palette indices 1-7 for shadow and for overlay (selection or player flag)
+	static bool isShadowColor(uint8_t index);
+	static bool isOverlayColor(uint8_t index);
+	/// 256 colors for shadow and overlay layers. Overlay is white, to be tinted by its user
+	static const SDL_Color * getShadowPalette();
+	static const SDL_Color * getOverlayPalette();
 	bool hasFrame(size_t frame, size_t group) const;
 	std::string getName(size_t frame, size_t group) const;
 	SSpriteDef getFrameInfo(size_t frame, size_t group) const;
