@@ -196,7 +196,7 @@ public:
 	/// print enemy turn progress
 	void startEnemyTurn(PlayerColor color);
 
-	/// reset to default view - selected object
+	/// reset to default view - selected object, or progress of enemy turn
 	void showSelection();
 
 	/// show hero\town information

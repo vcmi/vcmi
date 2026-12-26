@@ -410,11 +410,18 @@ void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 	if (centerView)
 		centerOnObject(sel);
 
+	// player can not select anything during AI turn, but selection also changes when selected hero or town is lost
+	if(getState() == EAdventureState::AI_PLAYER_TURN)
+		widget->getInfoBar()->showSelection();
+	else if(sel->ID == Obj::TOWN)
+		widget->getInfoBar()->showTownSelection(dynamic_cast<const CGTownInstance*>(sel));
+	else
+		widget->getInfoBar()->showHeroSelection(dynamic_cast<const CGHeroInstance*>(sel));
+
 	if(sel->ID==Obj::TOWN)
 	{
 		auto town = dynamic_cast<const CGTownInstance*>(sel);
 
-		widget->getInfoBar()->showTownSelection(town);
 		widget->getTownList()->updateWidget();
 		widget->getTownList()->select(town);
 		widget->getHeroList()->select(nullptr);
@@ -424,7 +431,6 @@ void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 	{
 		auto hero = dynamic_cast<const CGHeroInstance*>(sel);
 
-		widget->getInfoBar()->showHeroSelection(hero);
 		widget->getHeroList()->select(hero);
 		widget->getTownList()->select(nullptr);
 
@@ -1129,10 +1135,7 @@ void AdventureMapInterface::onScreenResize()
 	widget->updateActiveState();
 	widget->getMinimap()->setAIRadar(getState() == EAdventureState::AI_PLAYER_TURN || getState() == EAdventureState::HOTSEAT_WAIT);
 
-	if(enemyTurnPlayerID.isValidPlayer())
-		widget->getInfoBar()->startEnemyTurn(enemyTurnPlayerID);
-	else
-		widget->getInfoBar()->showSelection();
+	widget->getInfoBar()->showSelection();
 
 	adjustActiveness();
 

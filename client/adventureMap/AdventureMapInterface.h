@@ -146,6 +146,9 @@ protected:
 public:
 	AdventureMapInterface();
 
+	/// Returns player whose turn info bar should show, or invalid player if there is none
+	PlayerColor getEnemyTurnPlayer() const { return enemyTurnPlayerID; }
+
 	/// Provides access to the shortcut/action registry (callbacks + enabled states)
 	AdventureMapShortcuts & getAdventureShortcuts() const { return *shortcuts; }
 

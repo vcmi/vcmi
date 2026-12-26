@@ -272,6 +272,16 @@ void CInfoBar::reset()
 void CInfoBar::showSelection()
 {
 	OBJECT_CONSTRUCTION;
+
+	// keep showing enemy turn, unless player has selected a hero or town
+	const PlayerColor enemy = adventureInt ? adventureInt->getEnemyTurnPlayer() : PlayerColor();
+	if(enemy.isValidPlayer() && state != EState::HERO && state != EState::TOWN)
+	{
+		if(state != EState::AITURN)
+			startEnemyTurn(enemy);
+		return;
+	}
+
 	if(GAME->interface()->localState->getCurrentHero())
 	{
 		showHeroSelection(GAME->interface()->localState->getCurrentHero());
