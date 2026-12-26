@@ -511,6 +511,8 @@ void AdventureMapInterface::adjustActiveness()
 
 	widget->setInputEnabled(widgetMustBeActive);
 	widget->getMapView()->setInputEnabled(mapViewMustBeActive);
+	// disabled input also blocks timers, which would freeze progress of enemy turn
+	widget->getInfoBar()->setInputEnabled(widgetMustBeActive || (isActive() && getState() == EAdventureState::AI_PLAYER_TURN));
 }
 
 void AdventureMapInterface::onCurrentPlayerChanged(PlayerColor playerID)

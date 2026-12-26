@@ -1604,6 +1604,23 @@ PlayerColor CGameState::checkForStandardWin() const
 	return supposedWinner;
 }
 
+int CGameState::getRemainingMovementPercent(PlayerColor player) const
+{
+	int movementPoints = 0;
+	int movementPointsLimit = 0;
+	for(const auto * hero : getHeroes(player))
+	{
+		movementPoints += hero->movementPointsRemaining();
+		movementPointsLimit += hero->movementPointsLimit();
+	}
+
+	if(movementPointsLimit == 0)
+		return 0;
+
+	// limit to 100 - ignore overflow conditions: if hero unequips boots of speed or visits rally flag he will end up with movement points over 100%
+	return std::min(100, movementPoints * 100 / movementPointsLimit);
+}
+
 bool CGameState::checkForStandardLoss(const PlayerColor & player) const
 {
 	//std loss condition is: player lost all towns and heroes

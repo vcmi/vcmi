@@ -95,10 +95,19 @@ private:
 	class VisibleEnemyTurnInfo : public CVisibleInfo
 	{
 		std::shared_ptr<CAnimImage> banner;
-		std::shared_ptr<CShowableAnim> glass;
+		std::shared_ptr<CAnimImage> glass;
 		std::shared_ptr<CShowableAnim> sand;
+
+		PlayerColor player;
+		int glassFrame = 0;
+		uint32_t updateDelay = 0;
+
+		/// updates hourglass to show how many movement points player has already used
+		void updateProgress();
 	public:
 		VisibleEnemyTurnInfo(PlayerColor player);
+
+		void tick(uint32_t msPassed) override;
 	};
 
 	class VisibleGameStatusInfo : public CVisibleInfo
