@@ -255,6 +255,10 @@ void CGameState::init(const IMapService * mapService, StartInfo * si, IGameRando
 		map->obelisksVisited[elem.first] = 0;
 	}
 
+	// only a warning - mapmaker might have made the Grail unobtainable on purpose
+	if(map->grailPos.isValid() && !map->canEverDigAt(map->grailPos))
+		logGlobal->warn("Grail at %s can never be dug up: tile is blocked or has unsuitable terrain!", map->grailPos.toString());
+
 	logGlobal->debug("\tChecking objectives");
 	map->checkForObjectives(); //needs to be run when all objects are properly placed
 	rebuildObjectControlHistory();

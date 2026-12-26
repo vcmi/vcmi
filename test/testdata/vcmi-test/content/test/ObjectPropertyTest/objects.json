@@ -12422,5 +12422,15 @@
 		"type": "witchHut",
 		"x": 23,
 		"y": 8
+	},
+	{
+		"instanceName": "grail",
+		"l": 0,
+		"options": {
+			"radius": 5
+		},
+		"type": "grail",
+		"x": 30,
+		"y": 30
 	}
 ]
