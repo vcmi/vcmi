@@ -11,6 +11,8 @@
 
 #include "GameStateTest.h"
 
+#include "mock/TinyMapGameTest.h"
+
 #include "../../lib/CPlayerState.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapping/TerrainTile.h"
@@ -132,4 +134,63 @@ TEST_F(MovementCostTest, pathfinderAndExecutorUseSameSailCost)
 		hero->getOwner(),
 		destinationNode->layer));
 	EXPECT_EQ(hero->movementPointsRemaining(), expectedMovementPoints);
+}
+
+class PathShapeTest : public TinyMapGameTest
+{
+};
+
+TEST_F(PathShapeTest, pathWithinOneTurnHasNoDetours)
+{
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(PlayerColor(0))
+		.hero(int3(18, 18, 0), HeroTypeID(0), PlayerColor(0));
+	startWithMap(std::move(builder));
+
+	auto * hero = findHeroAt(int3(18, 18, 0));
+	ASSERT_NE(hero, nullptr);
+	for(auto & tile : gameState()->getPlayerTeam(PlayerColor(0))->fogOfWarMap)
+		tile = 1;
+
+	int detours = 0;
+	std::string firstDetour;
+
+	// All paths that use up movement points of a turn cost the same, no matter how long they are
+	for(int movePoints = 300; movePoints < 1500; movePoints += 97)
+	{
+		hero->setMovementPoints(movePoints);
+		CPathsInfo paths(gameState()->getMapSize(), hero);
+		CPathfinder pathfinder(*gameState(), std::make_shared<SingleHeroPathfinderConfig>(paths, *gameState(), hero));
+		pathfinder.calculatePaths();
+
+		for(int x = 0; x < 36; ++x)
+		{
+			for(int y = 0; y < 36; ++y)
+			{
+				CGPath path;
+				const int3 target(x, y, 0);
+				if(!paths.getPath(path, target) || path.nodes.front().turns != 0)
+					continue;
+
+				const int3 delta = target - hero->visitablePos();
+				const int expectedSteps = std::max(std::abs(delta.x), std::abs(delta.y));
+				const int expectedDiagonals = std::min(std::abs(delta.x), std::abs(delta.y));
+				int diagonals = 0;
+				for(size_t i = 1; i < path.nodes.size(); ++i)
+				{
+					const int3 step = path.nodes[i].coord - path.nodes[i - 1].coord;
+					diagonals += step.x != 0 && step.y != 0;
+				}
+
+				if(path.nodes.size() - 1 != expectedSteps || diagonals != expectedDiagonals)
+				{
+					++detours;
+					if(firstDetour.empty())
+						firstDetour = "to " + target.toString() + " with " + std::to_string(movePoints) + " points";
+				}
+			}
+		}
+	}
+	EXPECT_EQ(detours, 0) << "first detour is " << firstDetour;
 }
