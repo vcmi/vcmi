@@ -2147,6 +2147,14 @@ bool CGameHandler::bulkMoveArmy(ObjectInstanceID srcArmy, ObjectInstanceID destA
 	auto freeSlots = armyDest->getFreeSlots();
 	bool allTroopsMoved = true;
 
+	const auto requiredSlots = std::ranges::count_if(armySrc->Slots(), [armyDest](const auto & slot)
+	{
+		return armyDest->slotEmpty(armyDest->getSlotFor(slot.second->getCreature()));
+	});
+	// keep stacks split by player as they are, unless there is not enough space for all of them
+	const bool mergeStacks = requiredSlots > freeSlots.size();
+	std::map<CreatureID, SlotID> mergeTargets;
+
 	BulkRebalanceStacks bulkRS;
 
 	for (const auto & slot : armySrc->Slots())
@@ -2155,14 +2163,24 @@ bool CGameHandler::bulkMoveArmy(ObjectInstanceID srcArmy, ObjectInstanceID destA
 
 		if (armyDest->slotEmpty(targetSlot))
 		{
-			if (freeSlots.empty())
+			const auto mergeTarget = mergeTargets.find(slot.second->getCreatureID());
+
+			if (mergeTarget != mergeTargets.end())
+			{
+				targetSlot = mergeTarget->second;
+			}
+			else if (freeSlots.empty())
 			{
 				allTroopsMoved = false;
 				continue; // no more free slots, but we might still have units that are present in both armies
 			}
-
-			targetSlot = freeSlots.front();
-			freeSlots.erase(freeSlots.begin());
+			else
+			{
+				targetSlot = freeSlots.front();
+				freeSlots.erase(freeSlots.begin());
+				if (mergeStacks)
+					mergeTargets[slot.second->getCreatureID()] = targetSlot;
+			}
 		}
 
 		RebalanceStacks rs;
