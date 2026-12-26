@@ -9,7 +9,8 @@ The following instructions apply to **v1.8 and later**. For earlier versions see
 1. CMake 3.26+: download from your package manager or from <https://cmake.org/download/>
 2. JDK 17: any distribution, not necessarily from Oracle
 3. Android command line tools or Android Studio for your OS: <https://developer.android.com/studio/>
-4. Optional:
+4. 64-bit builds use Qt 6 by default, currently we don't provide prebuilts for it. But you can get prebuilt binaries for example from the [official Qt Online Installer](https://www.qt.io/development/download-qt-installer-oss) or by using [aqt](https://github.com/miurahr/aqtinstall) tool. (or [build from source](https://doc.qt.io/qt-6/android-building.html) manually, of course)
+5. Optional:
     - Ninja: download from your package manager or from <https://github.com/ninja-build/ninja/releases>
     - Ccache: download from your package manager or from <https://github.com/ccache/ccache/releases>
 
@@ -23,7 +24,7 @@ git clone --recurse-submodules https://github.com/vcmi/vcmi.git
 
 ## Obtaining dependencies
 
-We use Conan package manager to build/consume dependencies, find detailed usage instructions [here](./Conan.md). Note that the link points to the state of the current branch, for the latest release check the same document in the [master branch](https://github.com/vcmi/vcmi/blob/master/docs/developers/Conan.md).
+We use Conan package manager to build/consume dependencies, find detailed usage instructions [on this page](./Conan.md). Note that the link points to the state of the current branch, for the latest release check the same document in the [master branch](https://github.com/vcmi/vcmi/blob/master/docs/developers/Conan.md).
 
 On the step where you need to replace **PROFILE**, choose one of the profiles:
 
@@ -32,6 +33,8 @@ On the step where you need to replace **PROFILE**, choose one of the profiles:
 - `android-x64-ndk` to build for Intel 64-bit (x86_64)
 
 Advanced users may choose profile without `-ndk` suffix to use NDK that's already installed in their system.
+
+And make sure to pass `--options="&:qt_version=None"` if building for 64-bit.
 
 ### NDK and Conan
 
@@ -46,18 +49,23 @@ conan install -c tools.android:ndk_path=/path/to/ndk ...
 
 ## Build process
 
-Before starting the build, local Gradle configuration must be created (it's a requirement for Qt 5):
-
-```sh
-mkdir ~/.gradle
-echo "android.bundle.enableUncompressedNativeLibs=true" > ~/.gradle/gradle.properties
-```
-
 Building for Android is a 2-step process. First, native C++ code is compiled to a shared library (unlike an executable on other platforms), then Java code is compiled to an actual executable which will be loading the native shared library at runtime.
 
 This is a traditional CMake project, you can build it from command line or some IDE. You're not required to pass any custom options (except Conan toolchain file), defaults are already good.
 
-The Java code (located in the `android` directory of the repo) will be built automatically after the native code using the `androiddeployqt` tool. APK will appear in `<build dir>/android-build/vcmi-app/build/outputs/apk/<build configuration>` directory.
+The Java code (located in the `android` directory of the repo) will be built automatically after the native code using the `androiddeployqt` tool. APK will appear in `<base dir>/vcmi-app/build/outputs/apk/<build configuration>` directory where `<base dir>` is:
+
+- `<build dir>/launcher` if building with Qt 6 or later
+- `<build dir>` if building with Qt 5
+
+### Preparing to build
+
+If you're building with Qt 5 (default for 32-bit), local Gradle configuration must be created:
+
+```sh
+mkdir ~/.gradle
+echo "android.bundle.enableUncompressedNativeLibs=true" >> ~/.gradle/gradle.properties
+```
 
 ### Building and running in Qt Creator
 
@@ -180,7 +188,7 @@ After the build Qt Creator may show dialog "Found some build errors in current t
 Requirements:
 
 1. Set `JAVA_HOME` environment variable pointing to your JDK installation
-2. Set `ANDROID_HOME` environment variable pointing to your Android SDK installation or pass `-D ANDROID_SDK=...` to the CMake *configure* invocation
+2. Set `ANDROID_HOME` environment variable pointing to your Android SDK installation or pass `-D ANDROID_SDK_ROOT=...` to the CMake *configure* invocation
 
 - to build just APK (the usual use case): pass `--target build_apk` to the CMake *build* invocation
 - to build AAB and APK: pass `--target build_aab` to the CMake *build* invocation

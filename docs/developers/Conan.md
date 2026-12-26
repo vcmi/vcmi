@@ -15,13 +15,13 @@ The following platforms are supported and known to work, others might require ch
   - x86 - target Windows 7
   - arm64 - target Windows 10 1709
 - **Android**:
-  - arvm7 / armeabi-v7a (32-bit ARM) - target 5.0 (API level 21), but should also be possible to build for 4.4
-  - arm64 / aarch64-v8a (64-bit ARM) - target 5.0 (API level 21)
-  - x86_64 (64-bit Intel) - target 5.0 (API level 21)
+  - arvm7 / armeabi-v7a (32-bit ARM) - target 5.0 (API level 21). Last VCMI version that can be built for 4.4 (API level 19) is 1.7.5.
+  - arm64 / aarch64-v8a (64-bit ARM) - target 9.0 (API level 28)
+  - x86_64 (64-bit Intel) - target 9.0 (API level 28)
 
 ## Getting started
 
-1. [Install Conan](https://docs.conan.io/2/installation.html). For example: `pip3 install conan`
+1. [Install Conan](https://docs.conan.io/2/installation.html). For example: `pip install conan`
 2. Execute in terminal: `conan profile detect`. It will create *build profile* for your machine.
 
 ## Download dependencies
@@ -29,8 +29,8 @@ The following platforms are supported and known to work, others might require ch
 0. If your platform is not on the list of supported ones or you don't want to use our prebuilt binaries, you can still build dependencies from source or try consuming prebuilt binaries from the central Conan repository - [ConanCenter](https://conan.io/center/). In this case skip to the [next section](#generate-cmake-integration) directly.
 
 1. Check if your build environment can use the prebuilt binaries: basically, that your compiler version (or Xcode major version) matches the information below. If you're unsure, simply advance to the next step.
-    - *macOS*: libraries are built with Apple clang 16 (Xcode 16.2), should be consumable by Xcode / Xcode CLT 16.x and later
-    - *iOS*: libraries are built with Apple clang 16 (Xcode 16.2), should be consumable by Xcode 16.x and later
+    - *macOS*: libraries are built with Apple clang 17 (Xcode 26.2), should be consumable by Xcode / Xcode CLT 26.x and later
+    - *iOS*: libraries are built with Apple clang 17 (Xcode 26.2), should be consumable by Xcode 26.x and later
     - *Windows*: libraries are built with MSVC 19.29 (v142 toolset) for Intel and with MSVC 19.4x (v143 toolset) for ARM64, should be consumable using this or any later toolset
     - *Android*: libraries are built with NDK r29 (29.0.14206865)
 
@@ -44,7 +44,7 @@ The following platforms are supported and known to work, others might require ch
 
 Follow this subsection only if any of the following applies to you, otherwise skip to the [next section](#generate-cmake-integration) directly.
 
-- you're trying to build for Android and your OS is not Linux amd64 / x86_64
+- you're trying to build for Android with Qt 5 (default for 32-bit builds) and your OS is not Linux amd64 / x86_64
 - you're trying to build for iOS and you have Intel Mac
 
 Qt 5 has some utilities required for the build process (`moc`, `uic` etc.) that are built for your desktop OS. Our CI (GitHub Actions) makes Android builds on Ubuntu Linux amd64 and iOS builds on an Apple Silicon Mac, therefore those Qt utilities are built for Linux amd64 and macOS arm64 respectively and can't be used/run on other OS / CPU architectures. To solve that, you must add/replace those utilities built for your desktop OS.
@@ -63,7 +63,7 @@ Building all those executables is rather fast as it doesn't require building who
 
 ```sh
 # set Qt version that you're going to download and build
-qtVer=5.15.18
+qtVer=5.15.19
 
 # for Android:
 # ensure that ANDROID_HOME environment variable is set pointing to Android SDK directory
@@ -134,11 +134,11 @@ The highlighted parts can be adjusted:
 
   - if you want to consume our prebuilt binaries for Apple platforms (macOS / iOS), pass `--profile=dependencies/conan_profiles/base/apple-system`
   - if you want to consume our prebuilt binaries for Android, pass `--profile=dependencies/conan_profiles/base/android-system`
+  - if you're building for Android 64-bit, also pass `--options="&:qt_version=None"`
   - if your intention is to make a Debug build, pass `-s "&:build_type=Debug"` (using `RelWithDebInfo` instead of `Debug` is also possible)
-  - if you're building on (or for) Windows ARM64, pass `-o "&:lua_lib=lua"`
   - if you're building on (or for) Windows < 10, pass `-o "&:target_pre_windows10=True"`
 
-If you use `--build=never` and this command fails, then it means that you can't use prebuilt binaries out of the box. For example, try using `--build=missing` instead.
+If you use `--build=never` and this command fails, then it means that you can't use prebuilt binaries out of the box. For example, try using `--build=missing` instead, see section below.
 
 VCMI "recipe" also has some options that you can specify. For example, if you don't care about game videos, you can disable FFmpeg dependency by passing `-o "&:with_ffmpeg=False"`. Check [the recipe](https://github.com/vcmi/vcmi-dependencies/tree/main/conanfile.py) for details.
 
@@ -152,49 +152,43 @@ You must adjust the above `conan install` command by replacing ***dependencies/c
 
 ### Building dependencies from source
 
-In most cases the only thing you need to do is to run the above `conan install` command with `--build=missing` instead of `--build=never`. For desktop systems you can also simply use your default Conan profile instead of ours.
+You have 2 options: either build exactly like our CI does or rely on `--build=missing`.
 
-Also, when building for mobiles, it's better to pass the minimal required iOS deployment target / Android API level for your device where you intend to run self-built VCMI instead of relying on the setting from our profiles. The reason is that we try to cover as many devices as possible by setting low values for that, but if you have, say iOS device running 18.x or Android device running 12.x, you don't really need to build with support for iOS 12.0 or Android 5.0. Additionally, you won't need to use custom patches for some dependencies most likely. So, to achieve that, you'd pass on the command line (or place this value in your host profile):
+When building for mobiles, it's better to pass the minimal required iOS deployment target / Android API level for your device where you intend to run self-built VCMI instead of relying on the setting from our profiles. The reason is that we try to cover as many devices as possible by setting low values for that, but if you have, say iOS device running 18.x or Android device running 12.x, you don't really need to build with support for iOS 12.0 or Android 5.0. Additionally, you won't need to use custom patches for some dependencies most likely, therefore you won't really need to go the "build as CI" route. So, to achieve that, you'd pass on the command line (or place this value in your host profile):
 
 - for iOS: `-s os.version=18.0`
-- for Android (use <https://apilevels.com/> for reference): `-s os.api_level=31`
-
-Note that if you wish to build LuaJIT (needed for scripting support) for mobiles, you must build it separately first, see below for details. Not required if you decide to use the script described in the next paragraph. Scripting is optional right now though, you can build VCMI without it.
-
-But in case such approach doesn't fit you or you simply want to build everything just like our CI does, you'd need to execute just a single command. Please refer to [submodule's readme](../../dependencies/README.md) for details.
+- for Android 12 (use <https://apilevels.com/> for reference): `-s os.api_level=31`
 
 Don't hesitate to ask for support in our Discord channel or in GitHub issues!
 
+#### To match CI build
+
+You need to execute just a single command. Please refer to [submodule's readme](../../dependencies/README.md) for details.
+
+#### To build with `conan install --build=missing`
+
+In most cases the only thing you need to do is to run the above `conan install` command with `--build=missing` instead of `--build=never`. For desktop systems you can also simply use your default Conan profile instead of ours.
+
 Below some platform details are described.
 
-#### Building for macOS/iOS
+##### Building for macOS/iOS
 
 Building `onnx` for iOS < 13 or macOS < 10.15 requires a patch, see [here](https://github.com/vcmi/vcmi-dependencies/blob/main/conan_patches/onnx/patches).
 
-#### Building for Android
+##### Building for Android
 
 Android requires a few patches, but they are needed only for specific use cases, so you may evaluate whether you need them. The patches can be found in the [dependencies submodule](../../dependencies/conan_patches/).
 
-##### Qt patches
+###### Qt patches
 
 1. [Safety measure for Xiaomi devices](../../dependencies/conan_patches/qt/patches/xiaomi.diff). It's unclear whether it's really needed, but without it [I faced a crash once](https://bugreports.qt.io/browse/QTBUG-111960).
 2. [Fix running on Android 5.0-5.1](../../dependencies/conan_patches/qt/patches/android-21-22.diff) (API level 21-22).
-3. [legacy] Enable running on Android 4.4 (API level 19-20, 32-bit only, requires NDK r25c): [patch 1](https://github.com/vcmi/vcmi-dependencies/blob/1bfe97e7290ac9491eb0ec09cf5e6c33e1e36812/conan_patches/qt/patches/android-19-jar.diff), [patch 2](https://github.com/vcmi/vcmi-dependencies/blob/1bfe97e7290ac9491eb0ec09cf5e6c33e1e36812/conan_patches/qt/patches/android-19-java.diff).
 
-##### Patches for other libraries
+###### Patches for other libraries
 
 - Minizip requires patch to be able to build it for 32-bit targeting API Level < 24
-- [legacy] Flac requires patch to be able to build it for 32-bit targeting API Level < 21
 
 Also, to build Flac, Luajit and Opusfile for 32-bit targeting API Level < 24, a couple of C defines must be added to your Conan profile - see our [profile for ARM 32-bit](../../dependencies/conan_profiles/android-32).
-
-#### Building LuaJIT for mobiles
-
-First, you must build separate libraries with `conan create` if you want to build LuaJIT for iOS or Android. Upstream Conan recipe doesn't support this yet (but there's a [pull request](https://github.com/conan-io/conan-center-index/pull/26577)), so you'll have to use [fork](https://github.com/kambala-decapitator/conan-center-index/tree/package/luajit) where it works. You must also pass `--core-conf core.sources.patch:extra_path=<patches path>` parameter where `<patches path>` is the path to the patches directory, ours is located at [dependencies/conan_patches](../../dependencies/conan_patches).
-
-*Note*: to build for 32-bit architecture (e.g. Android armv7) your OS must be able to run 32-bit executables, see [this issue](https://github.com/LuaJIT/LuaJIT/issues/664) for details (for example, macOS since 10.15 can't do that); on Linux amd64 you'll have to install `libc6-dev-i386` package.
-
-After that you can execute `conan install` to build the rest of the dependencies.
 
 ## Configure project for building
 
@@ -243,6 +237,7 @@ conan install . \
   --build=never \
   --profile=dependencies/conan_profiles/android-64-ndk \
   --profile=dependencies/conan_profiles/base/android-system \
+  --options="&:qt_version=None" \
   -s "&:build_type=Debug"
 
 cmake -S . -B build -G Ninja \

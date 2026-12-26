@@ -2,8 +2,12 @@
 
 ## Prerequisites
 
-- Android 5.0 or newer is required.
-- VCMI requires original *Heroes of Might and Magic III: Shadow of Death* or *Complete* data files.
+VCMI requires original *Heroes of Might and Magic III: Shadow of Death* or *Complete* data files.
+
+Android version requirements:
+
+- 64-bit devices: 9 or newer (API level 28)
+- 32-bit ones: 5.0 or newer (API level 21)
 
 ## Step 1: Download and install VCMI
 
