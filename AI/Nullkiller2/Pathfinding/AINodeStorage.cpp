@@ -1516,6 +1516,7 @@ struct TownPortalFinder
 			if(aiNode->actor->baseActor != actor
 				|| node->layer != EPathfindingLayer::LAND
 				|| node->moveRemains < movementNeeded
+				|| aiNode->manaCost + hero->getSpellCost(townPortal) > hero->mana
 				|| nodeStorage->isSpellLevelBlockedAt(hero, townPortal, node->coord))
 			{
 				continue;
@@ -1564,6 +1565,7 @@ struct TownPortalFinder
 				DO_NOT_SAVE_TO_COMMITTED_TILES);
 
 			node->theNodeBefore = bestNode;
+			node->manaCost += hero->getSpellCost(townPortal);
 			node->addSpecialAction(std::make_shared<AIPathfinding::TownPortalAction>(targetTown, spellID));
 		}
 
