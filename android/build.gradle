@@ -29,3 +29,15 @@ allprojects {
 task clean(type: Delete) {
 	delete rootProject.buildDir
 }
+
+if (project.hasProperty("disableDebugBundleTasks")) {
+	gradle.taskGraph.whenReady {
+		it.allTasks.findAll { task ->
+			return task.name.contains("Debug") && !task.name.contains("Release")
+		}
+		.each { task ->
+			println "Disabling debug task: ${task.name}"
+			task.enabled = false
+		}
+	}
+}
