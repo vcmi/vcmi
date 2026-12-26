@@ -134,6 +134,7 @@ public:
 	int32_t getActiveStackID() const override;
 
 	battle::Units getUnitsIf(const battle::UnitFilter & predicate) const override;
+	const battle::Unit * battleGetUnitByID(uint32_t ID) const override;
 
 	void nextRound() override;
 	void nextTurn(uint32_t unitId, BattleUnitTurnReason reason) override;

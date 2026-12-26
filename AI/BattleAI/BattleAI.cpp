@@ -24,6 +24,7 @@
 #include "../../lib/battle/BattleAction.h"
 #include "../../lib/battle/BattleStateInfoForRetreat.h"
 #include "../../lib/battle/CObstacleInstance.h"
+#include "../../lib/CRandomGenerator.h"
 #include "../../lib/StartInfo.h"
 #include "../../lib/CStack.h" // TODO: remove
                               // Eventually only IBattleInfoCallback and battle::Unit should be used,
@@ -48,7 +49,7 @@ void logHexNumbers()
 #endif
 }
 
-void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB)
+void CBattleAI::setCallbacks(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB)
 {
 	env = ENV;
 	cb = CB;
@@ -57,10 +58,26 @@ void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::share
 	logHexNumbers();
 }
 
+void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB)
+{
+	setCallbacks(ENV, CB);
+	loadSettings(playerID == PlayerColor::NEUTRAL ? "neutral" : "enemy");
+}
+
 void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB, AutocombatPreferences autocombatPreferences)
 {
-	initBattleInterface(ENV, CB);
+	setCallbacks(ENV, CB);
 	autobattlePreferences = autocombatPreferences;
+	loadSettings("autocombat");
+	// for auto-combat this is set by the game option instead of the config
+	settings.useSpells = autocombatPreferences.enableSpellsUsage;
+	lopsidedBattleSettings.useSpells = autocombatPreferences.enableSpellsUsage;
+}
+
+void CBattleAI::loadSettings(const std::string & aiType)
+{
+	settings = BattleAISettings::load(aiType, env->game()->getStartInfo()->difficulty);
+	lopsidedBattleSettings = BattleAISettings::load(aiType, 0);
 }
 
 void CBattleAI::yourTacticPhase(const BattleID & battleID, int distance)
@@ -94,11 +111,6 @@ float CBattleAI::getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, Battl
 	return enemy == 0 ? 1.0f : static_cast<float>(our) / enemy;
 }
 
-int getSimulationTurnsCount(const StartInfo * startInfo)
-{
-	return startInfo->difficulty < 4 ? 2 : 10;
-}
-
 void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 {
 	LOG_TRACE_PARAMS(logAi, "stack: %s", stack->nodeName());
@@ -130,15 +142,22 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 	logAi->trace("Build evaluator and targets");
 #endif
 
+	const float strengthRatio = getStrengthRatio(cb->getBattle(battleID), state.side);
+	const bool lopsided = settings.lopsidedStrengthRatio > 0 && strengthRatio > settings.lopsidedStrengthRatio;
+	const auto & currentSettings = lopsided ? lopsidedBattleSettings : settings;
+
 	BattleEvaluator evaluator(
 		env, cb, stack, playerID, battleID, state.side,
-		getStrengthRatio(cb->getBattle(battleID), state.side),
-		getSimulationTurnsCount(env->game()->getStartInfo()));
+		strengthRatio,
+		currentSettings);
 
 	result = evaluator.selectStackAction(stack);
 
 	// re-evaluating spells after each cast is slow when hero has many casts per turn (e.g. from cheats)
-	if(autobattlePreferences.enableSpellsUsage && state.heroCastBeforeUnit != stack->unitId() && evaluator.canCastSpell())
+	if(currentSettings.useSpells
+		&& state.heroCastBeforeUnit != stack->unitId()
+		&& evaluator.canCastSpell()
+		&& shouldConsiderCasting(state, cb->getBattle(battleID)->battleGetRound(), currentSettings))
 	{
 		auto spelCasted = evaluator.attemptCastingSpell(stack);
 
@@ -173,6 +192,18 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 	logAi->trace("BattleAI decision made in %lld", timeElapsed(start));
 
 	cb->battleMakeUnitAction(battleID, result);
+}
+
+bool CBattleAI::shouldConsiderCasting(BattleState & state, int round, const BattleAISettings & currentSettings) const
+{
+	// always true once per round, otherwise the hero may never cast
+	if(state.spellsConsideredRound != round)
+	{
+		state.spellsConsideredRound = round;
+		return true;
+	}
+
+	return CRandomGenerator::getDefault().nextInt(0, 99) < currentSettings.spellCastChance;
 }
 
 BattleAction CBattleAI::useCatapult(const BattleID & battleID, const CStack * stack)

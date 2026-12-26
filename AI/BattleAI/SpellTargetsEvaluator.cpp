@@ -15,6 +15,8 @@
 #include "SpellTargetsEvaluator.h"
 #include <vcmi/spells/Spell.h>
 
+#include <tbb/parallel_for.h>
+
 using namespace spells;
 
 std::vector<Target> SpellTargetEvaluator::getViableTargets(const Mechanics * spellMechanics)
@@ -76,7 +78,10 @@ std::vector<Target> SpellTargetEvaluator::theBestLocationCasts(const spells::Mec
 	std::vector<Target> result;
 	std::map<BattleHex, std::set<const CStack *>> allCasts;
 	std::map<BattleHex, std::set<const CStack *>> bestCasts;
-	for(int i = 0; i < GameConstants::BFIELD_SIZE; i++)
+
+	// parallel, since area spells check all hexes
+	std::array<std::optional<std::set<const CStack *>>, GameConstants::BFIELD_SIZE> castsPerHex;
+	tbb::parallel_for(0, static_cast<int>(GameConstants::BFIELD_SIZE), [&](int i)
 	{
 		BattleHex dest(i);
 		if(canBeCastAt(spellMechanics, dest))
@@ -84,9 +89,14 @@ std::vector<Target> SpellTargetEvaluator::theBestLocationCasts(const spells::Mec
 			Target target;
 			target.emplace_back(dest);
 			auto temp = spellMechanics->getAffectedStacks(target);
-			std::set<const CStack *> affectedStacks(temp.begin(), temp.end());
-			allCasts[dest] = affectedStacks;
+			castsPerHex[i].emplace(temp.begin(), temp.end());
 		}
+	});
+
+	for(int i = 0; i < GameConstants::BFIELD_SIZE; i++)
+	{
+		if(castsPerHex[i])
+			allCasts[BattleHex(i)] = std::move(*castsPerHex[i]);
 	}
 
 	for(const auto & cast : allCasts)

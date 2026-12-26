@@ -131,8 +131,13 @@ SlotID StackWithBonuses::unitSlot() const
 
 TConstBonusListPtr StackWithBonuses::getAllBonuses(const CSelector & selector, const std::string & cachingStr) const
 {
-	auto ret = std::make_shared<BonusList>();
 	TConstBonusListPtr originalList = origBearer->getAllBonuses(selector, cachingStr);
+
+	// most simulated units have no bonus changes, and copying the list on every query is slow
+	if(bonusesToAdd.empty() && bonusesToUpdate.empty() && bonusesToRemove.empty())
+		return originalList;
+
+	auto ret = std::make_shared<BonusList>();
 
 	vstd::copy_if(*originalList, std::back_inserter(*ret), [this](const std::shared_ptr<Bonus> & b)
 	{
@@ -218,10 +223,12 @@ void StackWithBonuses::removeUnitBonus(const CSelector & selector)
 	for(auto b : *toRemove)
 		bonusesToRemove.insert(b);
 
-	vstd::erase_if(bonusesToAdd, [&](const Bonus & b){return selector(&b);});
-	vstd::erase_if(bonusesToUpdate, [&](const Bonus & b){return selector(&b);});
+	const auto erasedAdded = std::erase_if(bonusesToAdd, [&](const Bonus & b){return selector(&b);});
+	const auto erasedUpdated = std::erase_if(bonusesToUpdate, [&](const Bonus & b){return selector(&b);});
 
-	treeVersionLocal++;
+	// called after every simulated attack, and changing the version invalidates cached bonus values
+	if(!toRemove->empty() || erasedAdded || erasedUpdated)
+		treeVersionLocal++;
 }
 
 std::string StackWithBonuses::getDescription() const
@@ -301,13 +308,21 @@ battle::Units HypotheticBattle::getUnitsIf(const battle::UnitFilter & predicate)
 			ret.push_back(unit);
 	}
 
-	for(auto id_unit : stackStates)
+	for(const auto & id_unit : stackStates)
 	{
 		if(predicate(id_unit.second.get()))
 			ret.push_back(id_unit.second.get());
 	}
 
 	return ret;
+}
+
+const battle::Unit * HypotheticBattle::battleGetUnitByID(uint32_t ID) const
+{
+	// base implementation iterates over all units of every nested battle
+	auto iter = stackStates.find(ID);
+
+	return iter == stackStates.end() ? subject->battleGetUnitByID(ID) : iter->second.get();
 }
 
 BattleID HypotheticBattle::getBattleID() const

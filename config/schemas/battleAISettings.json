@@ -1,0 +1,54 @@
+{
+	"type" : "object",
+	"$schema" : "http://json-schema.org/draft-04/schema",
+	"title" : "BattleAI settings format",
+	"description" : "Settings of BattleAI for one type of AI at one difficulty",
+	"additionalProperties" : false,
+	"required" : [ "useSpells", "simulationTurns", "spellCastChance", "topCasts", "waitedAttacks", "moveTowardsUnreachableWithAttack", "blockingCheckTurns", "recomputeAllDamageAfterCast", "lopsidedStrengthRatio" ],
+	"properties" : {
+		"useSpells" : {
+			"type" : "boolean",
+			"description" : "Whether hero casts spells. Ignored for auto-combat, where the game option is used instead"
+		},
+		"simulationTurns" : {
+			"type" : "number",
+			"minimum" : 1,
+			"description" : "Rounds of combat simulated to evaluate an attack"
+		},
+		"spellCastChance" : {
+			"type" : "number",
+			"minimum" : 0,
+			"maximum" : 100,
+			"description" : "Chance in percent to consider casting a spell on a turn of our unit after the first one in a round, on which casting is always considered"
+		},
+		"topCasts" : {
+			"type" : "number",
+			"minimum" : 0,
+			"description" : "Number of casts with the best direct effect that are evaluated together with the following actions of the active unit, other casts are not considered. 0 evaluates all casts"
+		},
+		"waitedAttacks" : {
+			"type" : "number",
+			"minimum" : -1,
+			"description" : "Number of best attacks evaluated also as attacks after waiting. -1 evaluates all attacks, 0 none"
+		},
+		"moveTowardsUnreachableWithAttack" : {
+			"type" : "boolean",
+			"description" : "Whether movement towards enemies that are unreachable this turn is evaluated for units that can attack"
+		},
+		"blockingCheckTurns" : {
+			"type" : "number",
+			"minimum" : 0,
+			"maximum" : 2,
+			"description" : "Number of turns checked for positions that block stronger allied units. 0 disables the check"
+		},
+		"recomputeAllDamageAfterCast" : {
+			"type" : "boolean",
+			"description" : "Whether damage between all units is estimated again for the battle after a simulated cast, and not only damage of units that the cast changed"
+		},
+		"lopsidedStrengthRatio" : {
+			"type" : "number",
+			"minimum" : 0,
+			"description" : "Ratio of strength of our army to the enemy one above which settings of the lowest difficulty are used. 0 disables it"
+		}
+	}
+}

@@ -13,6 +13,7 @@
 #include "PossibleSpellcast.h"
 #include "PotentialTargets.h"
 #include "TacticsHandler.h"
+#include "BattleAISettings.h"
 
 class CSpell;
 
@@ -59,12 +60,18 @@ class CBattleAI : public CBattleGameInterface
 		/// Unit that was active when hero cast a spell, which is then activated again
 		std::optional<uint32_t> heroCastBeforeUnit;
 		bool heroCanBreachWalls = false;
+		/// Round in which casting was last considered
+		std::optional<int> spellsConsideredRound;
 		std::unique_ptr<TacticsHandler> tacticsHandler;
 	};
 
 	std::shared_ptr<CBattleCallback> cb;
 	std::shared_ptr<Environment> env;
 	std::map<BattleID, BattleState> battles;
+
+	void setCallbacks(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB);
+	void loadSettings(const std::string & aiType);
+	bool shouldConsiderCasting(BattleState & state, int round, const BattleAISettings & currentSettings) const;
 
 public:
 	CBattleAI();
@@ -85,5 +92,8 @@ public:
 	void actionFinished(const BattleID & battleID, const BattleAction & action) override;
 	void battleEnd(const BattleID & battleID, const BattleResult * br, QuestionID queryID) override;
 	AutocombatPreferences autobattlePreferences = AutocombatPreferences();
+	BattleAISettings settings;
+	/// Settings of the lowest difficulty, used while our army is much stronger than the enemy one
+	BattleAISettings lopsidedBattleSettings;
 	static float getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side);
 };

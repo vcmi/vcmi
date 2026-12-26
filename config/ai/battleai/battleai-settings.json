@@ -1,0 +1,61 @@
+{
+	// AI types. "base" contains every setting, difficulty entries contain only overrides of "base"
+	// see config/schemas/battleAISettings.json for descriptions of settings
+	// Battle AI of computer players
+	"enemy" : {
+		"base" : {
+			"useSpells" : true,
+			"simulationTurns" : 2,
+			"spellCastChance" : 100,
+			"topCasts" : 0,
+			"waitedAttacks" : -1,
+			"moveTowardsUnreachableWithAttack" : true,
+			"blockingCheckTurns" : 2,
+			"recomputeAllDamageAfterCast" : false,
+			"lopsidedStrengthRatio" : 4
+		},
+		"pawn" : { "spellCastChance" : 0, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
+		"knight" : { "spellCastChance" : 0, "topCasts" : 2, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
+		"rook" : { "spellCastChance" : 25, "topCasts" : 3, "waitedAttacks" : 3, "blockingCheckTurns" : 1 },
+		"queen" : { "spellCastChance" : 50, "topCasts" : 3, "waitedAttacks" : 3, "blockingCheckTurns" : 1 },
+		"king" : { "simulationTurns" : 10, "recomputeAllDamageAfterCast" : true }
+	},
+	// Battle AI of neutral creatures
+	"neutral" : {
+		"base" : {
+			"useSpells" : true,
+			"simulationTurns" : 2,
+			"spellCastChance" : 100,
+			"topCasts" : 0,
+			"waitedAttacks" : -1,
+			"moveTowardsUnreachableWithAttack" : true,
+			"blockingCheckTurns" : 2,
+			"recomputeAllDamageAfterCast" : false,
+			"lopsidedStrengthRatio" : 4
+		},
+		"pawn" : { "spellCastChance" : 0, "topCasts" : 1, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
+		"knight" : { "spellCastChance" : 0, "topCasts" : 2, "waitedAttacks" : 0, "moveTowardsUnreachableWithAttack" : false, "blockingCheckTurns" : 0 },
+		"rook" : { "spellCastChance" : 25, "topCasts" : 3, "waitedAttacks" : 3, "blockingCheckTurns" : 1 },
+		"queen" : { "spellCastChance" : 50, "topCasts" : 3, "waitedAttacks" : 3, "blockingCheckTurns" : 1 },
+		"king" : { "simulationTurns" : 10, "recomputeAllDamageAfterCast" : true }
+	},
+	// Auto-combat of human players
+	"autocombat" : {
+		"base" : {
+			"useSpells" : true,
+			"simulationTurns" : 2,
+			"spellCastChance" : 100,
+			"topCasts" : 0,
+			"waitedAttacks" : -1,
+			"moveTowardsUnreachableWithAttack" : true,
+			"blockingCheckTurns" : 2,
+			"recomputeAllDamageAfterCast" : true,
+			"lopsidedStrengthRatio" : 0
+		},
+		"pawn" : {},
+		"knight" : {},
+		"rook" : {},
+		"queen" : {},
+		"king" : { "simulationTurns" : 10 }
+	}
+}
