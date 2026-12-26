@@ -2048,6 +2048,38 @@ TEST_F(MapObjectVisitTest, townIsVisitedOnRequestAndNotOnTurnStart)
 	EXPECT_FALSE(gameHandler.visitTown(town->id, PlayerColor(1)));
 }
 
+TEST_F(MapObjectVisitTest, cartographerCanBeRevisitedAfterVisitWithoutEnoughGold)
+{
+	const PlayerColor player(0);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(player)
+		.hero(int3(5, 5, 0), HeroTypeID(0), player);
+	startWithMap(std::move(builder));
+
+	auto * hero = findHeroByOwner(player);
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	auto & resources = gameState()->getPlayerState(player)->resources;
+
+	auto created = gameHandler.createNewObject(int3(10, 10, 0), Obj::CARTOGRAPHER, 1);
+	gameHandler.newObject(created, PlayerColor::NEUTRAL);
+	const auto * cartographer = gameState()->getObjInstance(created->id);
+
+	resources[GameResID::GOLD] = 0;
+	gameHandler.objectVisited(cartographer, hero);
+	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
+	EXPECT_FALSE(cartographer->wasVisited(player));
+
+	resources[GameResID::GOLD] = 1000;
+	gameHandler.objectVisited(cartographer, hero);
+	auto offer = gameHandler.activities->topActivity(player);
+	ASSERT_NE(offer, nullptr) << "maps were not offered";
+	ASSERT_EQ(gameHandler.activities->submitReply(offer->getActiveQuestionID(), player, 1), ReplyOutcome::Accepted);
+	EXPECT_EQ(resources[GameResID::GOLD], 0);
+	EXPECT_TRUE(cartographer->wasVisited(player));
+}
+
 TEST_F(MapObjectVisitTest, commanderResurrectionIsOfferedOnlyWhenAffordable)
 {
 	const PlayerColor player(0);

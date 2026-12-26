@@ -481,7 +481,10 @@ void Rewardable::Interface::doHeroVisit(IGameEventCallback & gameEvents, const C
 			}
 		}
 
-		if(!objectRemovalPossible && getAvailableRewards(h, Rewardable::EEventType::EVENT_FIRST_VISIT).empty())
+		// scouting counts as a visit in these modes and would block later visits, e.g. with enough gold
+		const bool visitBlocksReward = configuration.visitMode == Rewardable::VISIT_PLAYER || configuration.visitMode == Rewardable::VISIT_PLAYER_GLOBAL;
+
+		if(!objectRemovalPossible && !visitBlocksReward && getAvailableRewards(h, Rewardable::EEventType::EVENT_FIRST_VISIT).empty())
 			markAsScouted(gameEvents, h);
 	}
 	else
