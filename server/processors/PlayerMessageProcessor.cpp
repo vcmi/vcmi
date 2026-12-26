@@ -64,8 +64,8 @@ void PlayerMessageProcessor::playerMessage(PlayerColor player, const std::string
 			broadcastSystemMessage(txt);
 		}
 
-		if(!player.isSpectator())
-			gameHandler->checkVictoryLossConditionsForPlayer(player); //Player enter win code or got required art\creature
+		// cheat may target another player, e.g. "vcmilose purple"
+		gameHandler->checkVictoryLossConditionsForAll();
 
 		return;
 	}
