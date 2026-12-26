@@ -1,5 +1,5 @@
 {
-	"core:bron":       { "special" : true },
+	"core:bron":       { "special" : true, "army" : [ { "creature" : "gnoll", "min" : 10, "max" : 20 } ] },
 	"core:drakon":     { "special" : true },
 	"core:wystan":     { "special" : true },
 	"core:tazar":      { "special" : true },

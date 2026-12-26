@@ -130,6 +130,8 @@ private:
 	// Placed subterranean gates, each with the squared 2D distance to its committed partner (see reserveGatePair)
 	std::vector<ReservedGate> reservedGates;
 	mutable std::mutex gateReservationMutex;
+	/// Quest artifacts are drawn and returned by zones that are filled in parallel
+	std::mutex questArtifactMutex;
 
 	/// canReserveGatePair without taking the lock.
 	bool canReserveGatePairLocked(const int3 & posA, const int3 & posB) const;

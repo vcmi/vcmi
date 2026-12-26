@@ -58,6 +58,24 @@ void DwellingInstanceConstructor::initTypeData(LibraryLoadContext & context, con
 		onTemplateAdded(context, mapTemplate);
 }
 
+void DwellingInstanceConstructor::afterLoadFinalization(LibraryLoadContext & context)
+{
+	for(auto & level : availableCreatures)
+	{
+		// creatures that no loaded mod provides, already reported as errors when their identifiers were resolved
+		vstd::erase(level, nullptr);
+
+		// every level must have at least one creature
+		if(level.empty())
+		{
+			const CCreature * placeholder = (*context.lib.creh)[0];
+			logMod->error("Dwelling %s has a level without valid creatures, using %s instead", getJsonKey(), placeholder->getJsonKey());
+			level.push_back(placeholder);
+			bannedForRandomDwelling = true; // or it may be picked as a dwelling of the placeholder creature
+		}
+	}
+}
+
 void DwellingInstanceConstructor::onTemplateAdded(LibraryLoadContext & context, const std::shared_ptr<const ObjectTemplate> mapTemplate)
 {
 	if (bannedForRandomDwelling || context.validation == EContentValidation::OFF)

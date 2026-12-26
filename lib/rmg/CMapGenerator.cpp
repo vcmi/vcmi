@@ -613,11 +613,13 @@ const std::vector<HeroTypeID> CMapGenerator::getAllPossibleHeroes() const
 
 void CMapGenerator::banQuestArt(const ArtifactID & id)
 {
+	std::lock_guard lock(questArtifactMutex);
 	map->getMap(this).allowedArtifact.erase(id);
 }
 
 void CMapGenerator::unbanQuestArt(const ArtifactID & id)
 {
+	std::lock_guard lock(questArtifactMutex);
 	map->getMap(this).allowedArtifact.insert(id);
 }
 

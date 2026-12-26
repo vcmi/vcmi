@@ -113,7 +113,9 @@ void ClientLibraries::finishReload(const std::function<void(bool success)> & onF
 	setGameLibrary(std::move(loadedLibrary));
 	GAME->createLibraryClientState();
 	onFinished(true);
-	GAME->checkForModLoadingFailure();
+
+	if(ENGINE)
+		GAME->checkForModLoadingFailure();
 }
 
 void ClientLibraries::requestReturnToHomeLibrary()

@@ -920,6 +920,12 @@ void CCreatureHandler::afterLoadFinalization(LibraryLoadContext & context)
 		if (!creature)
 			continue;
 
+		// creatures without graphics, e.g. those missing from demo version, can not be shown in battle
+		vstd::erase_if(creature->upgrades, [this](const CreatureID & upgrade)
+		{
+			return objects.at(upgrade.getNum())->animDefName.empty();
+		});
+
 		creature->alignment = context.lib.factions()->getById(creature->getFactionID())->getAlignment();
 
 		std::vector<CreatureID> upgradesToTest(creature->upgrades.begin(), creature->upgrades.end());

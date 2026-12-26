@@ -646,6 +646,7 @@ bool ObjectManager::createRequiredObjects()
 			{
 				logRmg->error("Failed to connect nearby object %s at %s",
 					instance->object().getObjectNameTextID(), instance->getPosition(true).toString());
+				vstd::erase(objects, &instance->object());
 				mapProxy->removeObject(&instance->object());
 			}
 		}

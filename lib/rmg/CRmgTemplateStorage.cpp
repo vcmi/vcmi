@@ -36,11 +36,11 @@ void CRmgTemplateStorage::afterLoadFinalization(LibraryLoadContext & context)
 
 void CRmgTemplateStorage::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data)
 {
+	auto loadedTemplate = std::make_shared<CRmgTemplate>();
 	try
 	{
 		JsonDeserializer handler(nullptr, context.resolver, data);
 		auto fullKey = scope + ":" + name; //actually it's not used
-		auto loadedTemplate = std::make_shared<CRmgTemplate>();
 		loadedTemplate->setId(fullKey);
 		loadedTemplate->serializeJson(handler, *context.lib.objtypeh);
 		loadedTemplate->setName(name);
@@ -53,6 +53,7 @@ void CRmgTemplateStorage::loadObject(LibraryLoadContext & context, const std::st
 	}
 	catch(const std::exception & e)
 	{
+		context.discardedObjects.push_back(loadedTemplate);
 		logMod->error("Mod '%s': random map template '%s' is invalid and will not be loaded: %s", scope, name, e.what());
 	}
 }

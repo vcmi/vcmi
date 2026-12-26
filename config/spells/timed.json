@@ -1749,7 +1749,12 @@
 						"bonus" : {
 							"attacksNearestCreature" : {
 								"type" : "ATTACKS_NEAREST_CREATURE",
-								"duration" : "UNTIL_OWN_ATTACK"
+								//unit that can not reach anybody would stay berserk forever
+								"duration" : [
+									"UNTIL_OWN_ATTACK",
+									"N_TURNS"
+								],
+								"turns" : 255
 							}
 						}
 					}

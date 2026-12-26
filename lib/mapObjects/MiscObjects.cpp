@@ -756,7 +756,7 @@ bool CGWhirlpool::isProtected(const CGHeroInstance * h, const CCreatureSet & arm
 {
 	return h->hasBonusOfType(BonusType::WHIRLPOOL_PROTECTION)
 		|| (army.stacksCount() == 1 && army.Slots().begin()->second->getCount() == 1)
-		|| (army.stacksCount() == 0 && h->getCommander() && h->getCommander()->alive);
+		|| army.stacksCount() == 0;
 }
 
 const CArtifactInstance * CGArtifact::getArtifactInstance() const
