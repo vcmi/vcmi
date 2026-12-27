@@ -90,6 +90,7 @@ Engine documentation: (NOTE: may be outdated)
 
 - [Development with Qt Creator](developers/Development_with_Qt_Creator.md)
 - [Coding Guidelines](developers/Coding_Guidelines.md)
+- [3D Graphics](developers/3D_Graphics.md)
 - [Bonus System](developers/Bonus_System.md)
 - [Code Structure](developers/Code_Structure.md)
 - [Logging API](developers/Logging_API.md)

@@ -1,0 +1,85 @@
+# 3D Graphics
+
+Optional rendering of the adventure map and battles in 3D. Town screens and all other windows are not changed. It is switched off by default and only replaces how a view is drawn. Game logic, server and saved games are not affected.
+
+## Structure
+
+- `hd2d/`: static library with the renderer. It does not include any VCMI or SDL header. Its input is `hd::World` (`hd2d/scene.h`), its output is an OpenGL texture.
+  - `apple/`: the OpenGL functions used by the renderer, implemented with Metal for iOS
+- `client/hd2d/`: fills `hd::World` from the client classes and contains the settings window.
+  - `Hd2d.cpp`: startup, settings, drawing of a scene in place of a layer
+  - `HdMap.cpp`, `HdBattle.cpp`: adventure map, battle
+  - `Pictures.cpp`: loading of images and animations from the game and from mods
+  - `HdMenu.cpp`: settings window
+  - `Disabled.cpp`: compiled instead of the other files if the build does not include the renderer
+- `clientsdl3/render/ScreenHandler`: creates a second OpenGL context that shares textures with the SDL renderer, and composites the resulting texture with the interface. On Apple devices, `SharedGlApple` does this.
+
+## Build
+
+- `ENABLE_HD2D` (default `ON`): requires the SDL3 backend.
+- Without it, the functions in `client/hd2d/Disabled.cpp` report that nothing is drawn in 3D, so the client needs no conditional compilation.
+
+## Fallback
+
+The original graphics are used in these cases:
+
+- 3D graphics are switched off
+- the driver does not support OpenGL 4.1 or OpenGL ES 3.2, or a shader fails to compile
+- the iPhone or iPad uses iOS 12 or a processor older than the A11, which can't write to enough color buffers at once
+
+The functions `drawMap` and `drawBattle` return `false` in these cases and the client draws the view itself.
+
+The SDL renderer has to use OpenGL to share textures. If 3D graphics are enabled at startup, the client requests an OpenGL driver. Otherwise the default driver of SDL is used, and enabling 3D graphics takes effect after a restart.
+
+## Apple devices
+
+The SDL renderer uses Metal on macOS and iOS. `clientsdl3/render/SharedGlApple` copies each picture to a surface that both sides can access.
+
+macOS provides OpenGL 4.1, but SDL uses OpenGL 2.1 there, which can't share textures with newer versions. So the renderer gets an independent OpenGL context.
+
+iOS only provides OpenGL ES 3.0. The renderer has a single code path for all platforms, so `hd2d/apple/MetalGl.mm` provides the OpenGL functions it uses (`HD_GL` in `hd2d/gl.h`) with Metal. It reports itself as OpenGL ES 3.2. Only what the renderer needs is implemented, so new OpenGL functions or formats in the renderer have to be added there as well.
+
+`hd2d/apple/MetalShader.cpp` translates the shaders when they are loaded. Metal shaders are C++: types and functions of GLSL are declared in a header (`PRELUDE`), and the shader becomes a struct whose members are its inputs and outputs. Only declarations are rewritten, so the shaders must follow these rules:
+
+- one declaration per line, outside of functions
+- `#ifdef` and `#ifndef` are the only conditions
+- constructors don't change the type and join values in one step: `ivec3(ivec2(v), i)` instead of `ivec3(v, i)`
+
+Differences between OpenGL and Metal are handled in these places:
+
+- Rows and depth range: the end of the vertex shader mirrors the picture and converts the depth, so that textures have the same content as with OpenGL.
+- Texture borders and filtering of 32 bit depth are not available on all devices, so the shaders do it.
+- A11 to A13 processors have less memory per pixel. The wave simulation uses 16 bit instead of 32 bit values there.
+
+## Mods
+
+No 3D models or additional images are required from mods. All images are read with the image loader of the client, so replaced and added graphics are used:
+
+- Terrain, rivers and roads: the ground is built from the tile images. Hills, shores and river beds are derived from the terrain types. An unknown terrain uses the appearance of the most similar original terrain.
+- Map objects and creatures: depth is estimated from the opaque pixels of the image and the blocked tiles of the object.
+- Battlefields: the background image is projected on the ground. The surroundings are selected by terrain. If a mod paints its own background, everything above the ground is placed behind the field instead. This applies to images whose names do not start with `CmBk`, and can be switched off.
+- Sieges: the walls are built in the style of the town. Towns from mods use the walls of Castle.
+
+An image that can't be loaded is reported once in the log and is not drawn.
+
+## Frame
+
+`FrameRenderer` in `hd2d/hd.cpp` draws one frame in these passes:
+
+1. Shadow map of the sun
+2. Scene: color, albedo, normal, emission, depth, motion and material
+3. Ambient occlusion, smoke, lighting
+4. Depth of field, light shafts, bloom, tone mapping
+5. Temporal anti-aliasing and sharpening
+
+Before that, `hd2d/poses.cpp` can draw poses between two images of a creature animation (setting "Smoother creatures", off by default): the motion between the images is estimated per block of 8 x 8 pixels, and both images are moved along it and blended.
+
+Shaders are written in GLSL. `gl_program` in `hd2d/gl.cpp` adds the header for OpenGL or OpenGL ES. For iOS they are translated, see above.
+
+On mobile devices the smoke is not available, and shadows, ambient occlusion and resolution are reduced.
+
+## Settings
+
+The settings window opens with the button "3D graphics" in the settings window of the game or with Ctrl+O. On mobile devices, the adventure map also has a button for it while 3D graphics are on.
+
+Settings are listed in `hd2d/config.cpp`. Values that differ from the defaults are stored in `persistentStorage.json` under `hd2d`. Names and descriptions use the translation keys `vcmi.hd2d.*`.
