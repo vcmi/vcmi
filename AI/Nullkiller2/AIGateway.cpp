@@ -1086,13 +1086,34 @@ void AIGateway::pickBestCreatures(const CArmedInstance * destinationArmy, const 
 void AIGateway::recruitCreatures(const CGDwelling * d, const CArmedInstance * recruiter)
 {
 	//now used only for visited dwellings / towns, not BuyArmy goal
-	for(int i = 0; i < d->creatures.size(); i++)
+	std::vector<int> levels(d->creatures.size());
+	std::iota(levels.begin(), levels.end(), 0);
+
+	// recruits replace the weakest stack of a full army, so the most valuable level goes first
+	if(d->ID != Obj::TOWN)
+	{
+		std::ranges::stable_sort(levels, std::greater<>(), [&](int level) -> int64_t
+		{
+			const auto & [available, creatures] = d->creatures[level];
+			if(creatures.empty())
+				return 0;
+
+			const auto * creature = creatures.back().toCreature();
+			const int affordable = std::min<int>(available, cc->getResourceAmount().affordableCount(creature->getFullRecruitCost()));
+			return LIBRARY->creh->getCombatValue().getAIValue(creature) * affordable;
+		});
+	}
+
+	for(const int i : levels)
 	{
 		if(!d->creatures[i].second.size())
 			continue;
 
-		int count = d->creatures[i].first;
 		CreatureID creID = d->creatures[i].second.back();
+		int count = std::min<int>(d->creatures[i].first, cc->getResourceAmount().affordableCount(creID.toCreature()->getFullRecruitCost()));
+		if(count <= 0)
+			continue;
+
 		ArtifactID warMachine = creID.toCreature()->warMachine;
 
 		if(warMachine.hasValue())
@@ -1121,13 +1142,19 @@ void AIGateway::recruitCreatures(const CGDwelling * d, const CArmedInstance * re
 
 			if(!recruiter->getSlotFor(creID).validSlot())
 			{
-				continue;
+				// in towns weak stacks stay available for transfer to other heroes
+				if(d->ID == Obj::TOWN)
+					continue;
+
+				const SlotID replaced = findStackToReplace(*recruiter, creID, count);
+				if(!replaced.validSlot())
+					continue;
+
+				cc->dismissCreature(recruiter, replaced);
 			}
 		}
 
-		vstd::amin(count, cc->getResourceAmount().affordableCount(creID.toCreature()->getFullRecruitCost()));
-		if(count > 0)
-			cc->recruitCreatures(d, recruiter, creID, count, i);
+		cc->recruitCreatures(d, recruiter, creID, count, i);
 	}
 }
 

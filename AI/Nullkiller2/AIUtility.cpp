@@ -14,6 +14,7 @@
 #include "Goals/Goals.h"
 
 #include "../../lib/UnlockGuard.h"
+#include "../../lib/battle/CombatValue.h"
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/CPlayerState.h"
 #include "../../lib/entities/artifact/CArtifact.h"
@@ -663,6 +664,17 @@ int getDuplicatingSlots(const CArmedInstance * army)
 	return duplicatingSlots;
 }
 
+SlotID findStackToReplace(const CCreatureSet & army, const CreatureID & recruit, int count)
+{
+	const auto weakest = std::ranges::min_element(army.Slots(), {}, [](const auto & slot)
+	{
+		return slot.second->estimateCombatValue();
+	});
+	const uint64_t recruitsValue = LIBRARY->creh->getCombatValue().getAIValue(recruit.toCreature()) * static_cast<uint64_t>(count);
+
+	return weakest->second->estimateCombatValue() < recruitsValue ? weakest->first : SlotID();
+}
+
 // todo: move to obj manager
 bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGObjectInstance * obj)
 {
@@ -722,15 +734,21 @@ bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGO
 
 		for(auto level : d->creatures)
 		{
-			for(auto c : level.second)
-			{
-				if(level.first
-					&& (hero->getSlotFor(CreatureID(c)) != SlotID() || duplicatingSlotsCount > 0)
-					&& aiNk->cc->getResourceAmount().canAfford(c.toCreature()->getFullRecruitCost()))
-				{
-					return true;
-				}
-			}
+			if(level.second.empty())
+				continue;
+
+			// only the last creature of a level is recruited
+			const CreatureID recruit = level.second.back();
+			const int affordable = std::min<int>(level.first, aiNk->cc->getResourceAmount().affordableCount(recruit.toCreature()->getFullRecruitCost()));
+			if(affordable <= 0)
+				continue;
+
+			if(hero->getSlotFor(recruit).validSlot() || duplicatingSlotsCount > 0)
+				return true;
+
+			// level 1 creatures are added without a recruitment window, and only into a free slot
+			if(recruit.toCreature()->getLevel() != 1 && findStackToReplace(*hero, recruit, affordable).validSlot())
+				return true;
 		}
 
 		return false;
