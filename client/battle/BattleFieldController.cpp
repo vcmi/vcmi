@@ -538,7 +538,9 @@ void BattleFieldController::wheelScrolled(int distance)
 void BattleFieldController::mouseMoved(const Point & cursorPosition, const Point & lastUpdateDistance)
 {
 	const bool overField = isOverField(cursorPosition);
-	currentAttackOriginPoint = !hd2d::battles() ? cursorPosition : overField ? onField(cursorPosition) : Point::makeInvalid();
+	currentAttackOriginPoint = cursorPosition;
+	if(hd2d::battles())
+		currentAttackOriginPoint = overField ? onField(cursorPosition) : Point::makeInvalid();
 
 	// hex rects of the bottom rows extend under the command panel, so only treat the cursor as hovering a hex
 	// when it is actually over the battlefield - otherwise hovering the panel leaks a unit range highlight.

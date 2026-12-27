@@ -68,7 +68,7 @@ struct Picture
 };
 
 /// Returns the image from the atlas, without shadow
-const Picture & picture(Animation & animation, size_t group, size_t frame, int flag);
+const Picture & picture(const Animation & animation, size_t group, size_t frame, int flag);
 const Picture & picture(const ImagePath & path);
 
 /// Returns the number of the depth shape (for hd::Spr), based on the tiles the object blocks. Without object (hero or boat)

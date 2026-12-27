@@ -180,9 +180,9 @@ static int depthOf(const std::vector<uint8_t> & m, int w, int h, int below, int 
 	}
 	else
 	{
-		float base[N];
-		float b[N];
-		bool any[N];
+		std::array<float, N> base;
+		std::array<float, N> b;
+		std::array<bool, N> any;
 		int lowest = H;
 		for(int i = 0; i < N; i++)
 		{
@@ -282,9 +282,16 @@ static const Cut & cut(const CutKey & key, Kind kind, int foot, const std::funct
 	return known[key] = c;
 }
 
+static std::string nameOf(const ImageLocator & l)
+{
+	if(l.image)
+		return l.image->getName();
+	return l.defFile ? l.defFile->getName() : "";
+}
+
 static CutKey keyOf(const ImageLocator & l, int kind, int foot, int player)
 {
-	return {l.image ? l.image->getName() : l.defFile ? l.defFile->getName() : "", l.defFrame, l.defGroup, kind, foot, player};
+	return {nameOf(l), l.defFrame, l.defGroup, kind, foot, player};
 }
 
 static const Cut & cut(const ImageLocator & l, Kind kind, int foot, PlayerColor player = PlayerColor::CANNOT_DETERMINE)
@@ -329,7 +336,7 @@ static int feet(const CAnimation & a)
 		return usual;
 
 	const ImageLocator l = a.getImageLocator(0, group);
-	const auto [it, fresh] = known.try_emplace(l.image ? l.image->getName() : l.defFile ? l.defFile->getName() : "", usual);
+	const auto [it, fresh] = known.try_emplace(nameOf(l), usual);
 	Frame f;
 	if(fresh && readFrame(l, f))
 		for(int y = f.rect.h - 1; y >= 0; y--)
@@ -391,7 +398,7 @@ struct Kit
 	uint32_t leaf[3]; ///< 0xRRGGBB
 };
 
-static const Kit KITS[12] = {
+static const auto KITS = std::to_array<Kit>({
 	// Indexed by hd::T_..
 	{"OPOPO", "BBROB", 260, 1,    {{.32f, .48f, .68f}, {.70f, .74f, .74f}}, {.44f, .38f, .33f, .6f},  {0x5c7a2c, 0xa8702c, 0x7d8434}},
 	{"AAC",   "CRRCA", 60,  .8f,  {{.38f, .56f, .78f}, {.90f, .82f, .66f}}, {.72f, .52f, .34f, 0},    {0x6d8c3c, 0x7f9440, 0x5c7a34}},
@@ -405,7 +412,7 @@ static const Kit KITS[12] = {
 	{"OOP",   "BBR",   200, 1,    {{.28f, .48f, .74f}, {.72f, .80f, .84f}}, {.42f, .42f, .40f, .8f},  {0x4e7f2a, 0x6b9434, 0x3f6d2c}},
 	{"PPOPO", "BRRBP", 240, 1.4f, {{.28f, .48f, .74f}, {.72f, .80f, .84f}}, {.45f, .44f, .43f, 1.2f}, {0x44702c, 0x5b8432, 0x3a6034}},
 	{"DDR",   "RRCDR", 90,  .9f,  {{.42f, .48f, .58f}, {.82f, .68f, .52f}}, {.58f, .40f, .27f, 0},    {0x7d7434, 0x8c7c30, 0x66652c}},
-};
+});
 static const Kit COVE = {
 	"AWAO",
 	"BBRB",
@@ -481,7 +488,7 @@ static void makePlants(hd::MapData & m, int seed)
 		return hash(seed & 0xffff, ++n * 31 + 7);
 	};
 
-	const auto put = [&](const char * set, float x, float y, float size)
+	const auto put = [&](std::string_view set, float x, float y, float size)
 	{
 		struct Sort
 		{
@@ -504,11 +511,9 @@ static void makePlants(hd::MapData & m, int seed)
 			{'C', M_CACTUS,  1, 30, 150, .8f },
 			{'Y', M_CRYSTAL, 1, 24, 78,  .9f }
 		};
-		const int count = static_cast<int>(strlen(set));
+		const int count = static_cast<int>(set.size());
 		const char c = set[std::min(static_cast<int>(rnd() * count), count - 1)];
-		const Sort * q = SORTS;
-		while(q->c != c)
-			q++;
+		const Sort * q = std::ranges::find(SORTS, c, &Sort::c);
 		size *= q->size * (.75f + .5f * rnd());
 		if(c == 'R' && set == k.tall)
 			size *= 2.4f;
@@ -935,7 +940,11 @@ struct BattleGatherer
 		m->cell.resize(static_cast<size_t>(m->w) * m->h * 4);
 		m->ground = terrain ? landKind(*terrain) : hd::T_GRASS;
 		m->siege = siege ? 1 + townKind(*siege->getSiegedTown()) : 0;
-		m->deck = siege ? 0 : name == "ship" ? 1 : name == "ship_to_ship" ? 2 : 0;
+		m->deck = 0;
+		if(!siege && name == "ship")
+			m->deck = 1;
+		else if(!siege && name == "ship_to_ship")
+			m->deck = 2;
 		if(m->deck)
 			m->ground = hd::T_WATER;
 		else if(m->ground == hd::T_WATER || m->ground == hd::T_ROCK)
@@ -1001,7 +1010,7 @@ struct BattleGatherer
 			for(auto & color : m->sky)
 				for(int i = 0; i < 3; i++)
 					color[i] = (m->back[PAINT_W / 2] >> (8 * i) & 255) / 255.f;
-		uint64_t sum[3] = {};
+		std::array<uint64_t, 3> sum = {};
 		for(size_t i = static_cast<size_t>(PAINT_W) * 131; i < m->paint.size(); i++)
 			for(int s = 0; s < 3; s++)
 				sum[s] += m->paint[i] >> (8 * s) & 255;
@@ -1193,7 +1202,7 @@ struct BattleGatherer
 			const Point full = fullSize(l);
 			const Point at = battle.fieldController->hexPositionLocal(o->pos).bottomLeft() - Point(0, o->getAnimationYOffset(full.y));
 			const uint32_t uid = 0x20000000 + o->uniqueID * 4;
-			hd::Spr * s;
+			const hd::Spr * s;
 			if(o->obstacleType == CObstacleInstance::USUAL)
 			{
 				const bool lies = !o->getInfo().isForegroundObstacle;
@@ -1395,15 +1404,22 @@ struct BattleGatherer
 		const BattleSiegeController & all = *battle.siegeController;
 		to.town = w.map->siege - 1;
 		to.flag = flagOf(all.town->getOwner());
-		for(uint8_t & part : to.part)
-			part = 2;
+		to.part.fill(2);
 		for(const auto & [part, number] : parts)
 		{
 			const EWallState state = battle.getBattle()->battleGetWallState(part);
-			to.part[number] = state == EWallState::DESTROYED ? 0 : state == EWallState::DAMAGED ? 1 : 2;
+			if(state == EWallState::DESTROYED)
+				to.part[number] = 0;
+			else if(state == EWallState::DAMAGED)
+				to.part[number] = 1;
 		}
 		const EGateState gate = battle.getBattle()->battleGetGateState();
-		to.gate = gate == EGateState::DESTROYED ? 0 : gate == EGateState::OPENED ? 1 : all.wallPieceImages[EWallVisual::GATE] ? 2 : 3;
+		if(gate == EGateState::DESTROYED)
+			to.gate = 0;
+		else if(gate == EGateState::OPENED)
+			to.gate = 1;
+		else
+			to.gate = all.wallPieceImages[EWallVisual::GATE] ? 2 : 3;
 
 		for(size_t i = 0; i < battlements.size(); i++)
 			if(all.getWallPieceExistence(battlements[i]))
@@ -1414,7 +1430,7 @@ struct BattleGatherer
 
 	static uint32_t flagOf(const PlayerColor & player)
 	{
-		static constexpr uint32_t colors[9] = {0xd02020, 0x2050d8, 0xb89060, 0x20a030, 0xe88020, 0x9030b0, 0x20a0a8, 0xe080a0, 0x909090};
+		static constexpr std::array<uint32_t, 9> colors = {0xd02020, 0x2050d8, 0xb89060, 0x20a030, 0xe88020, 0x9030b0, 0x20a0a8, 0xe080a0, 0x909090};
 		return colors[player.isValidPlayer() ? player.getNum() : 8];
 	}
 

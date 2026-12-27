@@ -20,7 +20,9 @@ namespace hd
 
 struct V3
 {
-	float x, y, z;
+	float x;
+	float y;
+	float z;
 };
 static V3 operator+(V3 a, V3 b)
 {
@@ -54,39 +56,107 @@ static V3 norm(V3 a)
 }
 
 // Programs (p_), textures and render targets (t_), other state (s_)
-static GLuint p_compose, p_ground, p_gshadow, p_sea, p_card, p_cshadow, p_ao, p_blur, p_light, p_shaft, p_down, p_up, p_tone, p_taa, p_sharp, p_battle, p_grass,
-	p_focus, p_dof, p_dofmix, p_smoke, p_fogs;
-static GLuint s_vao, s_cards, s_inst, s_inst_wet, s_shadow_sampler, s_nodepth_fbo;
+static GLuint p_compose;
+static GLuint p_ground;
+static GLuint p_gshadow;
+static GLuint p_sea;
+static GLuint p_card;
+static GLuint p_cshadow;
+static GLuint p_ao;
+static GLuint p_blur;
+static GLuint p_light;
+static GLuint p_shaft;
+static GLuint p_down;
+static GLuint p_up;
+static GLuint p_tone;
+static GLuint p_taa;
+static GLuint p_sharp;
+static GLuint p_battle;
+static GLuint p_grass;
+static GLuint p_focus;
+static GLuint p_dof;
+static GLuint p_dofmix;
+static GLuint p_smoke;
+static GLuint p_fogs;
+static GLuint s_vao;
+static GLuint s_cards;
+static GLuint s_inst;
+static GLuint s_inst_wet;
+static GLuint s_shadow_sampler;
+static GLuint s_nodepth_fbo;
 static int s_card_n; ///< a sprite is a grid of s_card_n x s_card_n quads
 static size_t s_inst_size;
-static GLuint t_hgt[2], t_shore[2], t_cell, t_tiles, t_paint, t_hexes, t_fog, t_noise, t_rand, t_vol, t_atlas, t_shape;
+static std::array<GLuint, 2> t_hgt;
+static std::array<GLuint, 2> t_shore;
+static GLuint t_cell;
+static GLuint t_tiles;
+static GLuint t_paint;
+static GLuint t_hexes;
+static GLuint t_fog;
+static GLuint t_noise;
+static GLuint t_rand;
+static GLuint t_vol;
+static GLuint t_atlas;
+static GLuint t_shape;
 static uint32_t s_map;
-static int s_mapw, s_maph, s_level = -1;
+static int s_mapw;
+static int s_maph;
+static int s_level = -1;
 static struct
 {
-	GLuint fbo, tex[2];
-	int w, h, x, y;
+	GLuint fbo;
+	GLuint tex[2];
+	int w;
+	int h;
+	int x;
+	int y;
 	uint32_t key;
 } s_comp; ///< visible ground tiles, one texel per original pixel
-static Target t_scene, t_mirror, t_shadow, t_ao, t_ao2, t_fogs, t_smoke, t_hdr, t_shaft, t_ldr, t_hist[2], t_out, t_focus[2], t_dofh, t_dof, t_bloom[6];
-static int s_hist, s_focus, s_fno;
-static bool s_hist_valid, s_focus_valid, s_prev_valid, s_shadow_ok;
+static Target t_scene;
+static Target t_mirror;
+static Target t_shadow;
+static Target t_ao;
+static Target t_ao2;
+static Target t_fogs;
+static Target t_smoke;
+static Target t_hdr;
+static Target t_shaft;
+static Target t_ldr;
+static Target t_hist[2];
+static Target t_out;
+static Target t_focus[2];
+static Target t_dofh;
+static Target t_dof;
+static Target t_bloom[6];
+static int s_hist;
+static int s_focus;
+static int s_fno;
+static bool s_hist_valid;
+static bool s_focus_valid;
+static bool s_prev_valid;
+static bool s_shadow_ok;
 static Camera s_cam;
 struct Eye
 {
 	V3 e; ///< position
-	float s, c; ///< sine and cosine of the pitch
+	float s; ///< sine of the pitch
+	float c; ///< cosine of the pitch
 	float f; ///< focal length in pixels
-	float y, ys, yc; ///< yaw, its sine and cosine
+	float y; ///< yaw
+	float ys; ///< sine of the yaw
+	float yc; ///< cosine of the yaw
 };
-static Eye s_eye, s_prev;
+static Eye s_eye;
+static Eye s_prev;
 static float s_shadow_far;
-static float s_lview[16], s_lworld[16]; ///< from view space and from world space to the shadow map
-static V3 s_shadow_axis[3];
-static float s_shadow_shift[3];
+static std::array<float, 16> s_lview; ///< from view space to the shadow map
+static std::array<float, 16> s_lworld; ///< from world space to the shadow map
+static std::array<V3, 3> s_shadow_axis;
+static std::array<float, 3> s_shadow_shift;
 struct Drawn
 {
-	float x, y;
+	float x;
+	float y;
 	uint32_t pic;
 };
 static std::unordered_map<uint32_t, Drawn> s_drawn; ///< position and image of each object in the last frame, for motion vectors
@@ -97,7 +167,8 @@ struct Light
 	V3 c;
 };
 static std::vector<Light> s_lights;
-static std::vector<float> s_fog, s_fog_to; ///< visibility of the tiles, shown and target
+static std::vector<float> s_fog; ///< visibility of the tiles, as shown
+static std::vector<float> s_fog_to; ///< visibility of the tiles, target
 static bool s_fog_moves;
 static float s_day = -1;
 
@@ -123,7 +194,7 @@ static void target(Target & t, int w, int h, std::initializer_list<GLenum> f, GL
 	t.resize(std::max(w, 1), std::max(h, 1));
 }
 
-static void bind_target(Target & t)
+static void bind_target(const Target & t)
 {
 	glBindFramebuffer(GL_FRAMEBUFFER, t.fbo);
 	glViewport(0, 0, t.w, t.h);
@@ -135,11 +206,11 @@ void fs_pass()
 	glDrawArrays(GL_TRIANGLES, 0, 3);
 }
 
-static void clear_target(Target & t, float v)
+static void clear_target(const Target & t, float v)
 {
-	float c[4] = {v, v, v, v};
+	const std::array<float, 4> c = {v, v, v, v};
 	for(int i = 0; i < t.n; i++)
-		glClearNamedFramebufferfv(t.fbo, GL_COLOR, i, c);
+		glClearNamedFramebufferfv(t.fbo, GL_COLOR, i, c.data());
 }
 
 static GLuint map_texture(GLenum fmt, int w, int h, GLenum filter, int levels = 1, GLenum wrap = GL_CLAMP_TO_EDGE)
@@ -180,17 +251,21 @@ static void make_noise()
 		for(int y = 0; y < 256; y++)
 			for(int x = 0; x < 256; x++)
 			{
-				float s = 0, amp = .5f;
+				float s = 0;
+				float amp = .5f;
 				for(int n = 6; n <= 96; n *= 2, amp *= .5f)
 				{
-					const float fx = x * n / 256.f, fy = y * n / 256.f;
-					const int a = (int)fx, b = (int)fy;
-					float u = fx - a, v = fy - b;
+					const float fx = x * n / 256.f;
+					const float fy = y * n / 256.f;
+					const int a = (int)fx;
+					const int b = (int)fy;
+					float u = fx - a;
+					float v = fy - b;
 					u = u * u * (3 - 2 * u);
 					v = v * v * (3 - 2 * v);
 					s += amp * ((h(a, b, n) * (1 - u) + h(a + 1, b, n) * u) * (1 - v) + (h(a, b + 1, n) * (1 - u) + h(a + 1, b + 1, n) * u) * v);
 				}
-				o[(y * 256 + x) * 2 + k] = (uint8_t)std::clamp((s - .484f) * 1.7f * 255 + 127.5f, 0.f, 255.f);
+				o[(y * 256 + x) * 2 + k] = static_cast<uint8_t>(std::clamp((s - .484f) * 1.7f * 255 + 127.5f, 0.f, 255.f));
 			}
 	}
 	t_noise = map_texture(GL_RG8, 256, 256, GL_LINEAR, 1, GL_REPEAT);
@@ -210,22 +285,28 @@ static void make_noise()
 static void make_volume()
 {
 	const int N = 64;
-	std::vector<uint8_t> o((size_t)N * N * N * 2);
+	std::vector<uint8_t> o(static_cast<size_t>(N) * N * N * 2);
 	auto cells = [](float x, float y, float z, int n)
 	{
 		// 1 at the feature points, 0 far from them
 		x *= n;
 		y *= n;
 		z *= n;
-		const int i = (int)x, j = (int)y, k = (int)z;
+		const int i = (int)x;
+		const int j = (int)y;
+		const int k = (int)z;
 		float best = 9;
 		for(int c = 0; c < 27; c++)
 		{
-			const int a = i + c % 3 - 1, b = j + c / 3 % 3 - 1, d = k + c / 9 - 1;
+			const int a = i + c % 3 - 1;
+			const int b = j + c / 3 % 3 - 1;
+			const int d = k + c / 9 - 1;
 			uint32_t h = ((a + n) % n) * 374761393u + ((b + n) % n) * 668265263u + ((d + n) % n) * 2246822519u + n * 97531u;
 			h = (h ^ h >> 13) * 1274126177u;
 			h ^= h >> 16;
-			const float u = a + (h & 1023) / 1023.f - x, v = b + (h >> 10 & 1023) / 1023.f - y, w = d + (h >> 20 & 1023) / 1023.f - z;
+			const float u = a + (h & 1023) / 1023.f - x;
+			const float v = b + (h >> 10 & 1023) / 1023.f - y;
+			const float w = d + (h >> 20 & 1023) / 1023.f - z;
 			best = std::min(best, u * u + v * v + w * w);
 		}
 		return std::max(1 - sqrtf(best), 0.f);
@@ -236,11 +317,14 @@ static void make_volume()
 			for(int y = 0; y < N; y++)
 				for(int x = 0; x < N; x++)
 				{
-					const float a = (x + .5f) / N, b = (y + .5f) / N, c = (z + .5f) / N;
-					const float f8 = cells(a, b, c, 8), f16 = cells(a, b, c, 16),
-								v[2] = {cells(a, b, c, 4) * .62f + f8 * .26f + f16 * .12f, f8 * .55f + f16 * .45f};
+					const float a = (x + .5f) / N;
+					const float b = (y + .5f) / N;
+					const float c = (z + .5f) / N;
+					const float f8 = cells(a, b, c, 8);
+					const float f16 = cells(a, b, c, 16);
+					const float v[2] = {cells(a, b, c, 4) * .62f + f8 * .26f + f16 * .12f, f8 * .55f + f16 * .45f};
 					for(int k = 0; k < 2; k++)
-						o[(((size_t)z * N + y) * N + x) * 2 + k] = (uint8_t)std::clamp((v[k] - .12f) * 1.5f * 255, 0.f, 255.f);
+						o[((static_cast<size_t>(z) * N + y) * N + x) * 2 + k] = static_cast<uint8_t>(std::clamp((v[k] - .12f) * 1.5f * 255, 0.f, 255.f));
 				}
 	};
 	std::vector<std::thread> th;
@@ -262,7 +346,8 @@ bool hd_init()
 {
 	s_card_n = g_mobile ? 6 : 12;
 	const std::string card_vs = "#define CARD_N " + std::to_string(s_card_n) + "\n";
-	const std::string sc = SCENE, sh = std::string("#define SHADOW\n") + SCENE;
+	const std::string sc = SCENE;
+	const std::string sh = std::string("#define SHADOW\n") + SCENE;
 	p_compose = gl_program(
 		"ground tiles",
 		{
@@ -394,22 +479,33 @@ static V3 from_view(V3 v)
 /// View space position of a point of a sprite: x and up are pixels of the image, back selects the rear surface. Must match CARD_VS
 static V3 card_point(const Land & l, const Inst & s, float x, float up, int back)
 {
-	const Shape & q = g_shapes[(int)s.c[3]];
-	const float u = x / s.b[2], v = up / s.b[3], front = shape_at(q, u, v, 0), at_ = shape_at(q, u, v, 2), k = s.e[2], T = thing_height();
-	const float px = (s.a[0] + ((int)s.d[2] & 128 ? s.b[2] - x : x) - s.e[0]) * k, foot = s.a[1] - s.e[1], py = (up - foot) * T * k,
-				base = (at_ - foot) * T * k, depth = (front - at_) * k;
+	const Shape & q = g_shapes[static_cast<int>(s.c[3])];
+	const float u = x / s.b[2];
+	const float v = up / s.b[3];
+	const float front = shape_at(q, u, v, 0);
+	const float at_ = shape_at(q, u, v, 2);
+	const float k = s.e[2];
+	const float T = thing_height();
+	const float px = (s.a[0] + ((int)s.d[2] & 128 ? s.b[2] - x : x) - s.e[0]) * k;
+	const float foot = s.a[1] - s.e[1];
+	const float py = (up - foot) * T * k;
+	const float base = (at_ - foot) * T * k;
+	const float depth = (front - at_) * k;
 	const bool turns = s.e[3] > .5f;
 	V3 A = to_view(V3{s.e[0] + (turns ? 0 : px), s.e[1], land_height(l, s.e[0], s.e[1]) + std::max(s.e[3] - 1, 0.f)});
 	if(turns)
 		A.x += px;
-	const V3 N = {0, s_eye.s, s_eye.c}, U = {0, s_eye.c, -s_eye.s}; // Must match stand()
-	const float H = std::max(-dot(A, U), 1.f), g = H / std::max(H - std::min(py, base) * s_eye.c, H * .2f);
+	const V3 N = {0, s_eye.s, s_eye.c};
+	const V3 U = {0, s_eye.c, -s_eye.s}; // Must match stand()
+	const float H = std::max(-dot(A, U), 1.f);
+	const float g = H / std::max(H - std::min(py, base) * s_eye.c, H * .2f);
 	V3 P = A + V3{0, py, 0};
 	if(py <= base)
 		P = P * g;
 	else
 	{
-		const float over = std::max(atan2f(H, dot(A, N)) - 1.19f, 0.f), high = H - py * s_eye.c;
+		const float over = std::max(atan2f(H, dot(A, N)) - 1.19f, 0.f);
+		const float high = H - py * s_eye.c;
 		const V3 n = N * cosf(over) - U * sinf(over);
 		float m = (dot((A + V3{0, base, 0}) * g, n) + depth * cosf(over)) / std::max(dot(P, n), 1.f);
 		if(high > H * .2f)
@@ -443,7 +539,7 @@ static void blur_fog(const std::vector<float> & f, int w, int h, std::vector<flo
 	for(int pass = 0; pass < 2; pass++)
 	{
 		for(int y = 0; y < h; y++)
-			line(&o[(size_t)y * w], w, 1);
+			line(&o[static_cast<size_t>(y) * w], w, 1);
 		for(int x = 0; x < w; x++)
 			line(&o[x], h, w);
 	}
@@ -471,8 +567,8 @@ static void upload_fog(float dt)
 	std::vector<uint8_t> px(s_fog.size() * 2);
 	for(size_t i = 0; i < s_fog.size(); i++)
 	{
-		px[i * 2] = (uint8_t)(s_fog[i] * 255 + .5f);
-		px[i * 2 + 1] = (uint8_t)(std::clamp(wide[i], 0.f, 1.f) * 255 + .5f);
+		px[i * 2] = static_cast<uint8_t>(s_fog[i] * 255 + .5f);
+		px[i * 2 + 1] = static_cast<uint8_t>(std::clamp(wide[i], 0.f, 1.f) * 255 + .5f);
 	}
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	glTextureSubImage2D(t_fog, 0, 0, 0, s_mapw, s_maph, GL_RG, GL_UNSIGNED_BYTE, px.data());
@@ -511,8 +607,8 @@ void hd_upload(const World & f)
 		s_mapw = m.w;
 		s_maph = m.h;
 		fresh = true;
-		glDeleteTextures(2, t_hgt);
-		glDeleteTextures(2, t_shore);
+		glDeleteTextures(2, t_hgt.data());
+		glDeleteTextures(2, t_shore.data());
 		glDeleteTextures(1, &t_cell);
 		glDeleteTextures(1, &t_tiles);
 		glDeleteTextures(1, &t_fog);
@@ -537,9 +633,9 @@ void hd_upload(const World & f)
 			glTextureSubImage2D(t_paint, 0, 0, 0, PAINT_W, PAINT_H, GL_RGBA, GL_UNSIGNED_BYTE, m.paint.data());
 		}
 		t_fog = map_texture(GL_RG8, m.w, m.h, GL_LINEAR, 1, GL_CLAMP_TO_BORDER);
-		const float one[4] = {1, 1, 1, 1};
+		const std::array<float, 4> one = {1, 1, 1, 1};
 		glBindTexture(GL_TEXTURE_2D, t_fog);
-		glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, one);
+		glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, one.data());
 	}
 	if(f.z != s_level)
 	{
@@ -550,7 +646,7 @@ void hd_upload(const World & f)
 	for(size_t i = 0; i < f.fog.size(); i++)
 	{
 		const float v = f.fog[i] / 255.f;
-		if(v != s_fog_to[i])
+		if(fabsf(v - s_fog_to[i]) > .001f)
 		{
 			s_fog_to[i] = v;
 			s_fog_moves = true;
@@ -568,8 +664,9 @@ void hd_upload(const World & f)
 /// Draws the visible ground tiles into s_comp
 static void compose(const World & f)
 {
-	const uint32_t key = (uint32_t)(f.wx + 64) | (uint32_t)(f.wy + 64) << 9 | (uint32_t)f.z << 18 | 1u << 31;
-	const int w = f.wn * 32, h = f.wm * 32;
+	const uint32_t key = static_cast<uint32_t>(f.wx + 64) | static_cast<uint32_t>(f.wy + 64) << 9 | static_cast<uint32_t>(f.z) << 18 | 1u << 31;
+	const int w = f.wn * 32;
+	const int h = f.wm * 32;
 	if(w <= 0 || h <= 0 || (key == s_comp.key && w <= s_comp.w && h <= s_comp.h))
 		return;
 	s_comp.key = key;
@@ -595,9 +692,15 @@ static void compose(const World & f)
 	if(const MapData & m = *f.map; !m.paint.empty())
 	{
 		glUseProgram(p_battle);
-		glUniform4f(L(p_battle, "u_arena"), (float)m.ox, (float)m.oy, (float)m.ground, (float)((m.siege > 0) + (m.deck ? 2 : 0) + (m.deck == 2 ? 4 : 0)));
+		glUniform4f(
+			L(p_battle, "u_arena"),
+			static_cast<float>(m.ox),
+			static_cast<float>(m.oy),
+			static_cast<float>(m.ground),
+			static_cast<float>((m.siege > 0) + (m.deck ? 2 : 0) + (m.deck == 2 ? 4 : 0))
+		);
 		glUniform1i(L(p_battle, "u_special"), m.special);
-		glUniform1f(L(p_battle, "u_top"), (float)m.top);
+		glUniform1f(L(p_battle, "u_top"), static_cast<float>(m.top));
 		glBindTextureUnit(0, t_paint);
 	}
 	else
@@ -618,7 +721,7 @@ static void card_source(GLuint buffer, int first)
 {
 	glBindBuffer(GL_ARRAY_BUFFER, buffer);
 	for(int i = 0; i < 7; i++)
-		glVertexAttribPointer(i, 4, GL_FLOAT, GL_FALSE, sizeof(Inst), (void *)(first * sizeof(Inst) + i * 16));
+		glVertexAttribPointer(i, 4, GL_FLOAT, GL_FALSE, sizeof(Inst), reinterpret_cast<void *>(first * sizeof(Inst) + i * 16));
 }
 
 static float s_sea_level = -4;
@@ -627,12 +730,12 @@ static void scene_uniforms(GLuint p, int w, int h, float jx, float jy, float tim
 	glUseProgram(p);
 	glUniform4f(L(p, "u_eye"), s_eye.e.x, s_eye.e.y, s_eye.e.z, time);
 	glUniform4f(L(p, "u_cam"), s_eye.s, s_eye.c, s_eye.f, s_eye.y);
-	glUniform4f(L(p, "u_view"), (float)w, (float)h, jx, jy);
+	glUniform4f(L(p, "u_view"), static_cast<float>(w), static_cast<float>(h), jx, jy);
 	glUniform4f(L(p, "u_peye"), s_prev.e.x, s_prev.e.y, s_prev.e.z, 0);
 	glUniform4f(L(p, "u_pcam"), s_prev.s, s_prev.c, s_prev.f, s_prev.y);
 	glUniform1f(L(p, "u_level"), s_sea_level);
-	glUniform4f(L(p, "u_win"), (float)s_comp.x, (float)s_comp.y, 1.f / s_comp.w, 1.f / s_comp.h);
-	glUniform4f(L(p, "u_lev"), (float)s_mapw, (float)s_maph, (float)s_level, cfg.detail);
+	glUniform4f(L(p, "u_win"), static_cast<float>(s_comp.x), static_cast<float>(s_comp.y), 1.f / s_comp.w, 1.f / s_comp.h);
+	glUniform4f(L(p, "u_lev"), static_cast<float>(s_mapw), static_cast<float>(s_maph), static_cast<float>(s_level), cfg.detail);
 	glUniform1f(L(p, "u_tall"), thing_height());
 	glUniform1f(L(p, "u_crisp"), cfg.sharpen * 1.6f);
 	glBindTextureUnit(0, t_hgt[s_level]);
@@ -646,7 +749,7 @@ static void set_common(GLuint p, int vw, int vh, int tw, int th)
 {
 	glUseProgram(p);
 	glUniform4f(L(p, "u_proj"), vw / 2.f - .5f, vh / 2.f - .5f, s_eye.f, s_eye.f);
-	glUniform4f(L(p, "u_game"), (float)vw, (float)vh, (float)tw, (float)th);
+	glUniform4f(L(p, "u_game"), static_cast<float>(vw), static_cast<float>(vh), static_cast<float>(tw), static_cast<float>(th));
 }
 
 static void reprojection(GLuint p, float jx, float jy)
@@ -666,7 +769,8 @@ static void tex(GLuint p, int unit, const char * name, GLuint t)
 
 static float halton(int i, int b)
 {
-	float f = 1, r = 0;
+	float f = 1;
+	float r = 0;
 	for(; i > 0; i /= b)
 	{
 		f /= b;
@@ -677,7 +781,7 @@ static float halton(int i, int b)
 
 static int scaled(int size)
 {
-	return std::max(64, (int)(size * std::clamp(cfg.render_scale, .25f, 2.f) + .5f));
+	return std::max(64, static_cast<int>(size * std::clamp(cfg.render_scale, .25f, 2.f) + .5f));
 }
 
 /// Upper limit of the light arrays in the shaders
@@ -690,7 +794,8 @@ class FrameRenderer
 	struct Plume
 	{
 		V3 p;
-		float distance, seed;
+		float distance;
+		float seed;
 		const Vent * vent;
 	};
 
@@ -699,36 +804,52 @@ class FrameRenderer
 	const double now;
 	const Land & land;
 	const Battle * const fight;
-	const int sw, sh; ///< size of the 3D view
-	const int aw, ah; ///< size of the passes at half resolution
+	const int sw; ///< width of the 3D view
+	const int sh; ///< height of the 3D view
+	const int aw; ///< width of the passes at half resolution
+	const int ah; ///< height of the passes at half resolution
 	const float time;
 	float dt = 0;
 	int fno = 0; ///< frame number, varies the noise and the jitter
-	float jx = 0, jy = 0; ///< TAA jitter in clip space
+	float jx = 0; ///< TAA jitter in clip space
+	float jy = 0;
 	int part = 0; ///< size of a smoke pixel, 0: no smoke
-	float partx = 0, party = 0; ///< offset of the smoke pixels in this frame. TAA combines them to the full detail
+	float partx = 0; ///< offset of the smoke pixels in this frame. TAA combines them to the full detail
+	float party = 0;
 	bool reproj_ok = false; ///< the last frame can be reprojected
 
 	bool under = false; ///< underground lighting
-	V3 sunw = {}, sun = {}; ///< direction to the sun in world space and in view space
-	V3 sunc = {}, ambient = {}; ///< colours of the direct and of the ambient light
-	V3 skyh = {}, skyz = {}; ///< sky colours at the horizon and at the zenith
-	float power = 0, warm = 0, daylight = 0, sky = 0, share = 0, all = 0;
+	V3 sunw = {}; ///< direction to the sun in world space
+	V3 sun = {}; ///< direction to the sun in view space
+	V3 sunc = {}; ///< colour of the direct light
+	V3 ambient = {}; ///< colour of the ambient light
+	V3 skyh = {}; ///< sky colour at the horizon
+	V3 skyz = {}; ///< sky colour at the zenith
+	float power = 0;
+	float warm = 0;
+	float daylight = 0;
+	float sky = 0;
+	float share = 0;
+	float all = 0;
 	float night = 0; ///< 0..1
 
-	const int nd = b.flats, nc = b.stands, np = static_cast<int>(b.spr.size()) - nd - nc; ///< sprites that lie flat, that stand, and marks above them
+	const int nd = b.flats; ///< sprites that lie flat
+	const int nc = b.stands; ///< sprites that stand
+	const int np = static_cast<int>(b.spr.size()) - nd - nc; ///< marks above the sprites
 	const int card = s_card_n * s_card_n * 6; ///< vertices of a sprite
 	std::vector<Inst> in;
 	std::unordered_map<uint32_t, Drawn> drawn;
 	std::vector<Plume> plumes;
 	std::vector<Inst> wet; ///< sprites that are reflected in water
-	inline static int shore_[4]; ///< bounds of the visible water
+	inline static std::array<int, 4> shore_; ///< bounds of the visible water
 	bool sea = false; ///< water is visible
 
 	// Grid of the ground mesh: origin, cell size in pixels, number of cells
 	static constexpr float step = 8;
-	const float gx0 = b.wx * 32.f, gy0 = b.wy * 32.f;
-	const int gcx = b.wn * 4, gcy = b.wm * 4;
+	const float gx0 = b.wx * 32.f;
+	const float gy0 = b.wy * 32.f;
+	const int gcx = b.wn * 4;
+	const int gcy = b.wm * 4;
 
 	GLuint picture = 0; ///< result of the last pass
 	bool shafts = false;
@@ -774,7 +895,7 @@ FrameRenderer::FrameRenderer(const World & b, int width, int height, double now)
 	, sh(scaled(height))
 	, aw(std::max(1, sw / 2))
 	, ah(std::max(1, sh / 2))
-	, time((float)fmod(now, 3600.0))
+	, time(static_cast<float>(fmod(now, 3600.0)))
 {
 }
 
@@ -807,7 +928,7 @@ GLuint FrameRenderer::render()
 void FrameRenderer::beginFrame()
 {
 	static double before;
-	dt = (float)std::clamp(now - before, 0.0, .1);
+	dt = static_cast<float>(std::clamp(now - before, 0.0, .1));
 	before = now;
 	static float gr;
 	const float g1 = land_height(land, b.cx, b.cy);
@@ -821,7 +942,7 @@ void FrameRenderer::beginFrame()
 	s_eye.ys = sinf(s_cam.yaw);
 	s_eye.yc = cosf(s_cam.yaw);
 	s_eye.e = V3{s_cam.tx, s_cam.ty, s_cam.tz} + unturn({0, s_cam.dist * s_eye.c, s_cam.dist * s_eye.s});
-	if(!s_prev_valid || fabsf(s_prev.e.x - s_eye.e.x) > 400 || fabsf(s_prev.e.y - s_eye.e.y) > 400 || s_prev.f != s_eye.f)
+	if(!s_prev_valid || fabsf(s_prev.e.x - s_eye.e.x) > 400 || fabsf(s_prev.e.y - s_eye.e.y) > 400 || fabsf(s_prev.f - s_eye.f) > .01f)
 	{
 		s_prev = s_eye;
 		s_hist_valid = false;
@@ -832,7 +953,8 @@ void FrameRenderer::beginFrame()
 	glBindTextureUnit(15, t_rand);
 	upload_fog(dt);
 	fno = ++s_fno;
-	const float jpx = h.taa ? halton(fno % 8 + 1, 2) - .5f : 0, jpy = h.taa ? halton(fno % 8 + 1, 3) - .5f : 0;
+	const float jpx = h.taa ? halton(fno % 8 + 1, 2) - .5f : 0;
+	const float jpy = h.taa ? halton(fno % 8 + 1, 3) - .5f : 0;
 	jx = jpx * 2 / sw;
 	jy = jpy * 2 / sh;
 	partx = h.taa ? halton(fno % 16 + 1, 2) - .5f : 0;
@@ -842,10 +964,11 @@ void FrameRenderer::beginFrame()
 void FrameRenderer::setSun()
 {
 	under = b.under || (fight && b.map->ground == T_CAVE);
-	const float day = h.week ? std::clamp((float)b.day, 1.f, 7.f) : 4.f;
+	const float day = h.week ? std::clamp(static_cast<float>(b.day), 1.f, 7.f) : 4.f;
 	s_day = s_day < 0 ? day : s_day + (day - s_day) * (1 - expf(-dt * 1.2f));
 	const float d4 = (s_day - 4) / 3; // -1..1
-	const float az = (h.sun_azimuth + d4 * 26) / 57.29578f, el = (under ? 76.f : std::clamp(h.sun_elevation + 6 - 16 * d4 * d4, 5.f, 89.f)) / 57.29578f;
+	const float az = (h.sun_azimuth + d4 * 26) / 57.29578f;
+	const float el = (under ? 76.f : std::clamp(h.sun_elevation + 6 - 16 * d4 * d4, 5.f, 89.f)) / 57.29578f;
 	sunw = {sinf(az) * cosf(el), -cosf(az) * cosf(el), sinf(el)};
 	sun = dir_view(sunw);
 	power = h.sun * (under ? .45f : 1.f);
@@ -898,9 +1021,15 @@ void FrameRenderer::collectSprites()
 	for(size_t i = 0; i < b.spr.size(); i++)
 	{
 		const Spr & s = b.spr[i];
-		const float X = s.x, Y = s.y, AX = s.ax, AY = s.ay;
-		float mx = 0, my = 0, fresh = 0;
-		const float px = fight ? AX : X, py = fight ? AY : Y;
+		const float X = s.x;
+		const float Y = s.y;
+		const float AX = s.ax;
+		const float AY = s.ay;
+		float mx = 0;
+		float my = 0;
+		float fresh = 0;
+		const float px = fight ? AX : X;
+		const float py = fight ? AY : Y;
 		if(s.uid)
 		{
 			const uint32_t pic = pic_key(s.u, s.v, s.layer);
@@ -918,15 +1047,16 @@ void FrameRenderer::collectSprites()
 			drawn[s.uid] = {px, py, pic};
 		}
 		const bool shaped = s.shape < MAX_SHAPES;
-		const float W = shaped ? g_shapes[s.shape].w : 32, H = shaped ? g_shapes[s.shape].h : 32;
+		const float W = shaped ? g_shapes[s.shape].w : 32;
+		const float H = shaped ? g_shapes[s.shape].h : 32;
 		in[i] = {
-			{X,					  Y,						   (float)s.ox,                  (float)s.oy                   },
-			{(float)s.w,             (float)s.h,                  W,                            H                             },
-			{(float)s.u,             (float)s.v,                  (float)s.layer,               shaped ? (float)s.shape : -1.f},
-			{mx,					 my,						  (float)s.fx,                  fresh * 2 + s.fade / 256.f    },
-			{AX,					 AY,						  s.scale ? s.scale : 1.f,      s.turn                        },
-			{(s.line & 255) / 255.f, (s.line >> 8 & 255) / 255.f, (s.line >> 16 & 255) / 255.f, (s.line >> 24) / 255.f        },
-			{(s.tint & 255) / 255.f, (s.tint >> 8 & 255) / 255.f, (s.tint >> 16 & 255) / 255.f, (s.tint >> 24) / 255.f        }
+			{X,					   Y,						   static_cast<float>(s.ox),     static_cast<float>(s.oy)                   },
+			{static_cast<float>(s.w), static_cast<float>(s.h),     W,                            H                                          },
+			{static_cast<float>(s.u), static_cast<float>(s.v),     static_cast<float>(s.layer),  shaped ? static_cast<float>(s.shape) : -1.f},
+			{mx,					  my,						  static_cast<float>(s.fx),     fresh * 2 + s.fade / 256.f                 },
+			{AX,					  AY,						  s.scale ? s.scale : 1.f,      s.turn                                     },
+			{(s.line & 255) / 255.f,  (s.line >> 8 & 255) / 255.f, (s.line >> 16 & 255) / 255.f, (s.line >> 24) / 255.f                     },
+			{(s.tint & 255) / 255.f,  (s.tint >> 8 & 255) / 255.f, (s.tint >> 16 & 255) / 255.f, (s.tint >> 24) / 255.f                     }
 		};
 		if((s.fx & FX_GLOW || (s.fx & FX_LAMP && night > .1f)) && s.emit > 6 && shaped && h.lights > 0)
 		{
@@ -936,18 +1066,18 @@ void FrameRenderer::collectSprites()
 			if(!(s.fx & FX_GLOW))
 				c = V3{1.f, .66f, .30f} * night;
 			addLight(
-				((int)i < nd ? V3{X + s.ex, Y - s.ey, land_height(land, X + s.ex, Y - s.ey)} : from_view(card_point(land, in[i], s.ex, s.ey, 0)))
+				(static_cast<int>(i) < nd ? V3{X + s.ex, Y - s.ey, land_height(land, X + s.ex, Y - s.ey)} : from_view(card_point(land, in[i], s.ex, s.ey, 0)))
 					+ V3{0, 10, 6},
 				80 + 130 * amp,
 				c * (2.1f * amp)
 			);
 		}
-		if(s.vent && shaped && (int)i >= nd)
+		if(s.vent && shaped && static_cast<int>(i) >= nd)
 		{
 			const Vent & v = VENTS[s.vent - 1];
 			const V3 q = card_point(land, in[i], v.x, H - v.y, 0);
 			// Moved toward the camera, in front of the sprite
-			plumes.push_back({from_view(q * (1 - (v.r0 + 4) / std::max(q.z, 100.f))), q.z, (float)(s.uid * 37 % 101) * .173f, &v});
+			plumes.push_back({from_view(q * (1 - (v.r0 + 4) / std::max(q.z, 100.f))), q.z, static_cast<float>(s.uid * 37 % 101) * .173f, &v});
 			if(h.lights > 0 && h.volcano_glow > 0)
 				addLight(
 					from_view(q) + V3{0, 12, 10},
@@ -991,7 +1121,10 @@ void FrameRenderer::limitLights()
 void FrameRenderer::uploadSprites()
 {
 	if(in.size() * sizeof(Inst) > s_inst_size)
-		glNamedBufferData(s_inst, s_inst_size = in.size() * sizeof(Inst) * 3 / 2, nullptr, GL_STREAM_DRAW);
+	{
+		s_inst_size = in.size() * sizeof(Inst) * 3 / 2;
+		glNamedBufferData(s_inst, s_inst_size, nullptr, GL_STREAM_DRAW);
+	}
 	poses_begin(b.map->id, fight ? h.creature_interp : 0, dt);
 	if(fight)
 	{
@@ -1019,13 +1152,20 @@ void FrameRenderer::uploadSprites()
 
 void FrameRenderer::fitShadowMap(int size)
 {
-	const V3 lf = sunw * -1.f, lr = norm(cross(V3{0, 0, 1}, lf)), lu = cross(lf, lr);
-	float a0 = 1e9f, a1 = -1e9f, b0 = 1e9f, b1 = -1e9f;
-	const float tx = tanf(s_cam.fov / 2) * s_cam.aspect, ty = tanf(s_cam.fov / 2);
+	const V3 lf = sunw * -1.f;
+	const V3 lr = norm(cross(V3{0, 0, 1}, lf));
+	const V3 lu = cross(lf, lr);
+	float a0 = 1e9f;
+	float a1 = -1e9f;
+	float b0 = 1e9f;
+	float b1 = -1e9f;
+	const float tx = tanf(s_cam.fov / 2) * s_cam.aspect;
+	const float ty = tanf(s_cam.fov / 2);
 	for(int k = 0; k < 8; k++)
 	{
 		// Corners of the view frustum at the lowest and at the highest ground
-		const float vx = k & 1 ? tx : -tx, vy = k & 2 ? ty : -ty;
+		const float vx = k & 1 ? tx : -tx;
+		const float vy = k & 2 ? ty : -ty;
 		const V3 d = unturn({vx, -vy * s_eye.s - s_eye.c, vy * s_eye.c - s_eye.s});
 		const float gz = s_cam.tz + (k & 4 ? 200.f : -40.f);
 		float q = d.z < -1e-3f ? (gz - s_eye.e.z) / d.z : s_shadow_far;
@@ -1037,13 +1177,18 @@ void FrameRenderer::fitShadowMap(int size)
 		b1 = std::max(b1, dot(p, lu));
 	}
 	// Aligned to whole texels to keep the shadow edges stable while the view scrolls
-	const float ea = (a1 - a0) / size, eb = (b1 - b0) / size;
+	const float ea = (a1 - a0) / size;
+	const float eb = (b1 - b0) / size;
 	a0 = floorf(a0 / ea) * ea;
 	a1 = a0 + ea * size;
 	b0 = floorf(b0 / eb) * eb;
 	b1 = b0 + eb * size;
-	const float mid = dot(V3{s_cam.tx, s_cam.ty, s_cam.tz}, lf), c0 = mid - 3000, c1 = mid + 3000;
-	const float sa = 2 / (a1 - a0), sb = 2 / (b1 - b0), sc = 1 / (c1 - c0);
+	const float mid = dot(V3{s_cam.tx, s_cam.ty, s_cam.tz}, lf);
+	const float c0 = mid - 3000;
+	const float c1 = mid + 3000;
+	const float sa = 2 / (a1 - a0);
+	const float sb = 2 / (b1 - b0);
+	const float sc = 1 / (c1 - c0);
 	s_shadow_axis[0] = lr * sa;
 	s_shadow_axis[1] = lu * sb;
 	s_shadow_axis[2] = lf * sc;
@@ -1051,10 +1196,9 @@ void FrameRenderer::fitShadowMap(int size)
 	s_shadow_shift[1] = -(b0 + b1) / (b1 - b0);
 	s_shadow_shift[2] = -c0 * sc;
 	const auto & [A, B, C] = s_shadow_axis;
-	const float W[16] = {A.x, B.x, C.x, 0, A.y, B.y, C.y, 0, A.z, B.z, C.z, 0, s_shadow_shift[0], s_shadow_shift[1], s_shadow_shift[2], 1};
-	memcpy(s_lworld, W, sizeof W);
+	s_lworld = {A.x, B.x, C.x, 0, A.y, B.y, C.y, 0, A.z, B.z, C.z, 0, s_shadow_shift[0], s_shadow_shift[1], s_shadow_shift[2], 1};
 	for(int i = 2; i < 16; i += 4)
-		s_lworld[i] = s_lworld[i] * 2 - (i == 14); // Clip space depth is -1..1
+		s_lworld[i] = s_lworld[i] * 2 - (i == 14 ? 1 : 0); // Clip space depth is -1..1
 }
 
 void FrameRenderer::drawShadowMap()
@@ -1065,11 +1209,13 @@ void FrameRenderer::drawShadowMap()
 
 	s_shadow_far = s_cam.dist * (fight ? 2.6f : 2.1f);
 	const int size = g_mobile ? 1024 : h.shadows >= 2 ? 4096 : 2048;
-	static uint32_t age, of;
+	static uint32_t age;
+	static uint32_t of;
 	static int level;
 	const uint32_t it = b.map->id;
 	// Mobile devices redraw the shadow map only every few frames
-	const bool fresh = !g_mobile || ++age >= 3 || of != it || level != b.z;
+	age++;
+	const bool fresh = !g_mobile || age >= 3 || of != it || level != b.z;
 	if(fresh)
 	{
 		age = 0;
@@ -1079,7 +1225,9 @@ void FrameRenderer::drawShadowMap()
 	}
 
 	// Matrix from view space to the shadow map
-	const V3 vr = unturn({1, 0, 0}), vu = unturn({0, -s_eye.s, s_eye.c}), vf = unturn({0, -s_eye.c, -s_eye.s});
+	const V3 vr = unturn({1, 0, 0});
+	const V3 vu = unturn({0, -s_eye.s, s_eye.c});
+	const V3 vf = unturn({0, -s_eye.c, -s_eye.s});
 	for(int i = 0; i < 3; i++)
 	{
 		s_lview[i] = dot(s_shadow_axis[i], vr);
@@ -1105,11 +1253,11 @@ void FrameRenderer::drawShadowMap()
 	glPolygonOffset(1.5f, 3.f);
 	glBindVertexArray(s_vao);
 	scene_uniforms(p_gshadow, size, size, 0, 0, time);
-	glUniformMatrix4fv(L(p_gshadow, "u_lmat"), 1, GL_FALSE, s_lworld);
+	glUniformMatrix4fv(L(p_gshadow, "u_lmat"), 1, GL_FALSE, s_lworld.data());
 	glUniform4f(L(p_gshadow, "u_grid"), gx0, gy0, step, 0);
 	glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 2 * (gcx + 1), gcy);
 	scene_uniforms(p_cshadow, size, size, 0, 0, time);
-	glUniformMatrix4fv(L(p_cshadow, "u_lmat"), 1, GL_FALSE, s_lworld);
+	glUniformMatrix4fv(L(p_cshadow, "u_lmat"), 1, GL_FALSE, s_lworld.data());
 	glBindVertexArray(s_cards);
 	card_source(s_inst, nd);
 	glBindTextureUnit(8, t_atlas);
@@ -1124,7 +1272,7 @@ void FrameRenderer::drawShadowMap()
 	{
 		const GLuint p = nature_program(true);
 		scene_uniforms(p, size, size, 0, 0, time);
-		glUniformMatrix4fv(L(p, "u_lmat"), 1, GL_FALSE, s_lworld);
+		glUniformMatrix4fv(L(p, "u_lmat"), 1, GL_FALSE, s_lworld.data());
 		nature_draw(*b.map, fight->siege, night);
 	}
 	glDisable(GL_POLYGON_OFFSET_FILL);
@@ -1182,33 +1330,50 @@ void FrameRenderer::drawGround()
 	glUniform4f(L(p_ground, "u_grid"), gx0, gy0, step, 0);
 	glUniform3f(L(p_ground, "u_sunw"), sunw.x, sunw.y, sunw.z);
 	glUniform4fv(L(p_ground, "u_rock"), 1, b.map->rock);
-	glUniform4f(L(p_ground, "u_fight"), (float)b.map->ox, (float)b.map->oy, h.battle_hexes, !fight ? 0.f : b.map->special == 6 ? 2.f : 1.f);
+	glUniform4f(
+		L(p_ground, "u_fight"),
+		static_cast<float>(b.map->ox),
+		static_cast<float>(b.map->oy),
+		h.battle_hexes,
+		!fight                ? 0.f
+		: b.map->special == 6 ? 2.f
+							  : 1.f
+	);
 	if(fight)
 	{
-		static float s[187][4];
-		for(int i = 0; i < 187; i++)
+		static std::array<std::array<float, 4>, 17 * 11> s;
+		for(size_t i = 0; i < s.size(); i++)
 			for(int k = 0; k < 4; k++)
 			{
-				const float to = k < 3 ? (float)(fight->hex[i] >> k & 1) : (float)fight->grid;
-				s[i][k] = s_prev_valid ? s[i][k] + (to - s[i][k]) * (1 - expf(-dt * (to > s[i][k] ? 16 : 9))) : to;
+				const float to = k < 3 ? static_cast<float>(fight->hex[i] >> k & 1) : static_cast<float>(fight->grid);
+				float & v = s[i][k];
+				const float speed = to > v ? 16.f : 9.f;
+				v = s_prev_valid ? v + (to - v) * (1 - expf(-dt * speed)) : to;
 			}
-		glTextureSubImage2D(t_hexes, 0, 0, 0, 17, 11, GL_RGBA, GL_FLOAT, s);
+		glTextureSubImage2D(t_hexes, 0, 0, 0, 17, 11, GL_RGBA, GL_FLOAT, s.data());
 		glBindTextureUnit(4, t_hexes);
 	}
 	glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 2 * (gcx + 1), gcy);
 	if(fight && h.battle_grass > 0)
 	{
-		static const float MUCH[12] = {.30f, .03f, 1, 0, .7f, .4f, 0, 0, 0, 0, 1, .12f}; // By terrain, T_*
+		static const std::array<float, 12> MUCH = {.30f, .03f, 1, 0, .7f, .4f, 0, 0, 0, 0, 1, .12f}; // By terrain, T_*
 		const int sp = b.map->special;
-		const int red = b.map->avg & 255, green = b.map->avg >> 8 & 255, blue = b.map->avg >> 16 & 255;
+		const int red = b.map->avg & 255;
+		const int green = b.map->avg >> 8 & 255;
+		const int blue = b.map->avg >> 16 & 255;
 		const bool hall = !b.map->back.empty() && green < std::max(red, blue) * 1.03f; // Battlefield of a mod that is not green
-		const float much =
-			hall ? 0.f : (sp == 5 || sp == 3 ? .8f : sp >= 0 && sp != 6 ? 0.f : MUCH[std::clamp(b.map->ground, 0, 11)]) * (b.map->siege ? .5f : 1.f);
-		if(much > 0)
+		float much = 0;
+		if(sp == 5 || sp == 3)
+			much = .8f;
+		else if(sp < 0 || sp == 6)
+			much = MUCH[std::clamp(b.map->ground, 0, 11)];
+		if(b.map->siege)
+			much *= .5f;
+		if(much > 0 && !hall)
 		{
 			scene_uniforms(p_grass, sw, sh, jx, jy, time);
 			glUniform4f(L(p_grass, "u_grid"), b.map->ox - 520.f, b.map->oy - 420.f, 7, 262);
-			glUniform4f(L(p_grass, "u_field"), (float)b.map->ox, (float)b.map->oy, h.battle_grass, much);
+			glUniform4f(L(p_grass, "u_field"), static_cast<float>(b.map->ox), static_cast<float>(b.map->oy), h.battle_grass, much);
 			glDrawArraysInstanced(GL_TRIANGLES, 0, 9, 262 * 170);
 		}
 	}
@@ -1217,15 +1382,15 @@ void FrameRenderer::drawGround()
 /// Bounds of the visible water in cells of 4 pixels
 void FrameRenderer::findSea()
 {
-	static int of_[6];
-	if(const int now_[6] = {(int)b.map->id, b.z, b.wx, b.wy, b.wn, b.wm}; memcmp(of_, now_, sizeof of_))
+	static std::array<int, 6> of_;
+	if(const std::array<int, 6> now_ = {static_cast<int>(b.map->id), b.z, b.wx, b.wy, b.wn, b.wm}; of_ != now_)
 	{
-		memcpy(of_, now_, sizeof of_);
+		of_ = now_;
 		shore_[0] = shore_[1] = 1 << 30;
 		shore_[2] = shore_[3] = -1;
 		for(int y = b.wy * 8; y < (b.wy + b.wm) * 8 && y < land.sh; y += 2)
 			for(int x = b.wx * 8; x < (b.wx + b.wn) * 8 && x < land.sw; x += 2)
-				if(land.shore[(size_t)y * land.sw + x] > 0)
+				if(land.shore[static_cast<size_t>(y) * land.sw + x] > 0)
 				{
 					shore_[0] = std::min(shore_[0], x);
 					shore_[1] = std::min(shore_[1], y);
@@ -1308,8 +1473,9 @@ void FrameRenderer::drawReflections()
 			bool near_ = false;
 			for(int k = 0; k < 15 && !near_; k++)
 			{
-				const int x = (int)(s.a[0] + s.a[2] + s.b[0] * (k % 3) / 2) / 4, y = (int)(s.e[1] + s.b[1] * (k / 3 - .5f) / 3) / 4;
-				near_ = x >= 0 && y >= 0 && x < land.sw && y < land.sh && land.shore[(size_t)y * land.sw + x] > -2;
+				const int x = (int)(s.a[0] + s.a[2] + s.b[0] * (k % 3) / 2) / 4;
+				const int y = (int)(s.e[1] + s.b[1] * (k / 3 - .5f) / 3) / 4;
+				near_ = x >= 0 && y >= 0 && x < land.sw && y < land.sh && land.shore[static_cast<size_t>(y) * land.sw + x] > -2;
 			}
 			if(near_)
 				wet.push_back(s);
@@ -1322,14 +1488,16 @@ void FrameRenderer::drawReflections()
 		glNamedBufferData(s_inst_wet, wet.size() * sizeof(Inst), wet.data(), GL_STREAM_DRAW);
 		bind_target(t_mirror);
 		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-		drawCards(6, 0, (int)wet.size(), card, s_inst_wet);
+		drawCards(6, 0, static_cast<int>(wet.size()), card, s_inst_wet);
 	}
 }
 
 void FrameRenderer::drawAmbientOcclusion()
 {
-	const GLuint depth = t_scene.tex[4], normal = t_scene.tex[2];
-	const int an = h.ao > 0 ? aw : 1, am = h.ao > 0 ? ah : 1;
+	const GLuint depth = t_scene.tex[4];
+	const GLuint normal = t_scene.tex[2];
+	const int an = h.ao > 0 ? aw : 1;
+	const int am = h.ao > 0 ? ah : 1;
 	target(t_ao, an, am, {GL_R8});
 	target(t_ao2, an, am, {GL_R8});
 	if(h.ao > 0)
@@ -1338,7 +1506,7 @@ void FrameRenderer::drawAmbientOcclusion()
 		set_common(p_ao, sw, sh, aw, ah);
 		tex(p_ao, 0, "u_depth", depth);
 		tex(p_ao, 1, "u_normal", normal);
-		glUniform4f(L(p_ao, "u_ao"), h.ao_radius, 1.f, (float)(fno % 64), 0);
+		glUniform4f(L(p_ao, "u_ao"), h.ao_radius, 1.f, static_cast<float>(fno % 64), 0);
 		fs_pass();
 		for(int pass = 0; pass < 2; pass++)
 		{
@@ -1356,11 +1524,12 @@ void FrameRenderer::drawAmbientOcclusion()
 
 void FrameRenderer::lightUniforms(GLuint p)
 {
-	const int nl = (int)s_lights.size();
+	const int nl = static_cast<int>(s_lights.size());
 	glUniform1i(L(p, "u_nlights"), nl);
 	if(!nl)
 		return;
-	float lp[MAX_LIGHTS * 4], lc[MAX_LIGHTS * 4];
+	float lp[MAX_LIGHTS * 4];
+	float lc[MAX_LIGHTS * 4];
 	for(int i = 0; i < nl; i++)
 	{
 		const Light & l = s_lights[i];
@@ -1385,21 +1554,28 @@ void FrameRenderer::drawSmoke()
 	if((h.fog_smoke != 1 && plumes.empty()) || (fight && explored))
 		return;
 	part = g_mobile ? 4 : 3;
-	const int mw = std::max(1, sw / part), mh = std::max(1, sh / part);
+	const int mw = std::max(1, sw / part);
+	const int mh = std::max(1, sh / part);
 	target(t_smoke, mw, mh, {GL_RGBA16F});
 	bind_target(t_smoke);
 
 	const GLuint depth = t_scene.tex[4];
 	set_common(p_smoke, sw, sh, mw, mh);
-	glUniform3f(L(p_smoke, "u_part"), partx, party, (float)part);
+	glUniform3f(L(p_smoke, "u_part"), partx, party, static_cast<float>(part));
 	glUniform1f(L(p_smoke, "u_time"), time);
 	tex(p_smoke, 0, "u_depth", depth);
 	tex(p_smoke, 1, "u_fog", t_fogs.tex[0]);
 	tex(p_smoke, 2, "u_noise", t_noise);
 	tex(p_smoke, 3, "u_vol", t_vol);
-	glUniform4f(L(p_smoke, "u_cloud"), h.fog_smoke == 1 ? h.cloud_height : -1.f, h.cloud_light * (under ? .45f : 1.f), (float)drift, (float)(fno % 64));
+	glUniform4f(
+		L(p_smoke, "u_cloud"),
+		h.fog_smoke == 1 ? h.cloud_height : -1.f,
+		h.cloud_light * (under ? .45f : 1.f),
+		static_cast<float>(drift),
+		static_cast<float>(fno % 64)
+	);
 	glUniform4f(L(p_smoke, "u_eye"), s_eye.e.x, s_eye.e.y, s_eye.e.z, s_eye.y);
-	glUniform4f(L(p_smoke, "u_pitch"), s_eye.s, s_eye.c, (float)s_mapw, (float)s_maph);
+	glUniform4f(L(p_smoke, "u_pitch"), s_eye.s, s_eye.c, static_cast<float>(s_mapw), static_cast<float>(s_maph));
 	glUniform4f(L(p_smoke, "u_sunw"), sunw.x, sunw.y, sunw.z, power);
 	glUniform3f(L(p_smoke, "u_sunc"), sunc.x, sunc.y, sunc.z);
 	glUniform3f(L(p_smoke, "u_ambient"), ambient.x, ambient.y, ambient.z);
@@ -1418,28 +1594,30 @@ void FrameRenderer::drawSmoke()
 	);
 	if(plumes.size() > MAX_VENTS)
 		plumes.resize(MAX_VENTS);
-	float vp[MAX_VENTS * 4], vs[MAX_VENTS * 4];
+	float vp[MAX_VENTS * 4];
+	float vs[MAX_VENTS * 4];
 	for(size_t i = 0; i < plumes.size(); i++)
 	{
 		const Plume & c = plumes[i];
-		const float q[] = {c.p.x, c.p.y, c.p.z, c.seed},
-					r[] = {c.vent->h * h.volcano_height, c.vent->r0, std::max(c.vent->r1 * h.volcano_width, c.vent->r0), c.vent->thick * h.volcano};
+		const float q[] = {c.p.x, c.p.y, c.p.z, c.seed};
+		const float r[] = {c.vent->h * h.volcano_height, c.vent->r0, std::max(c.vent->r1 * h.volcano_width, c.vent->r0), c.vent->thick * h.volcano};
 		memcpy(vp + i * 4, q, 16);
 		memcpy(vs + i * 4, r, 16);
 	}
-	glUniform1i(L(p_smoke, "u_nvents"), (int)plumes.size());
+	glUniform1i(L(p_smoke, "u_nvents"), static_cast<int>(plumes.size()));
 	if(!plumes.empty())
 	{
-		glUniform4fv(L(p_smoke, "u_vent"), (int)plumes.size(), vp);
-		glUniform4fv(L(p_smoke, "u_vsize"), (int)plumes.size(), vs);
+		glUniform4fv(L(p_smoke, "u_vent"), static_cast<int>(plumes.size()), vp);
+		glUniform4fv(L(p_smoke, "u_vsize"), static_cast<int>(plumes.size()), vs);
 	}
-	glUniform4f(L(p_smoke, "u_puff"), h.volcano_puffs, (float)rise, h.volcano_wind, h.lights > 0 ? h.volcano_glow : 0);
+	glUniform4f(L(p_smoke, "u_puff"), h.volcano_puffs, static_cast<float>(rise), h.volcano_wind, h.lights > 0 ? h.volcano_glow : 0);
 	fs_pass();
 }
 
 void FrameRenderer::drawLighting()
 {
-	const GLuint depth = t_scene.tex[4], normal = t_scene.tex[2];
+	const GLuint depth = t_scene.tex[4];
+	const GLuint normal = t_scene.tex[2];
 	target(t_hdr, sw, sh, {GL_RGBA16F});
 	bind_target(t_hdr);
 	set_common(p_light, sw, sh, sw, sh);
@@ -1450,7 +1628,7 @@ void FrameRenderer::drawLighting()
 	tex(p_light, 4, "u_aotex", t_ao.tex[0]);
 	tex(p_light, 5, "u_shadow", s_shadow_ok ? t_shadow.depth : 0);
 	glBindSampler(5, s_shadow_sampler);
-	glUniformMatrix4fv(L(p_light, "u_lmat"), 1, GL_FALSE, s_lview);
+	glUniformMatrix4fv(L(p_light, "u_lmat"), 1, GL_FALSE, s_lview.data());
 	glUniform4f(L(p_light, "u_sun"), sun.x, sun.y, sun.z, power);
 	glUniform3f(L(p_light, "u_sunc"), sunc.x, sunc.y, sunc.z);
 	glUniform3f(L(p_light, "u_ambient"), ambient.x, ambient.y, ambient.z);
@@ -1467,10 +1645,12 @@ void FrameRenderer::drawLighting()
 	glUniform4f(L(p_light, "u_day"), daylight, sky, all, share);
 	tex(p_light, 11, "u_emit", t_scene.tex[3]);
 	tex(p_light, 12, "u_smoke", part ? t_smoke.tex[0] : 0);
-	glUniform3f(L(p_light, "u_part"), partx, party, (float)part);
-	glUniform4f(L(p_light, "u_light"), h.ao, h.lights, (float)(fno % 64), 0);
-	const float *q0 = b.map->sky[0], *q1 = b.map->sky[1];
-	const V3 sk0 = {q0[0], q0[1], q0[2]}, sk1 = {q1[0], q1[1], q1[2]};
+	glUniform3f(L(p_light, "u_part"), partx, party, static_cast<float>(part));
+	glUniform4f(L(p_light, "u_light"), h.ao, h.lights, static_cast<float>(fno % 64), 0);
+	const float * q0 = b.map->sky[0];
+	const float * q1 = b.map->sky[1];
+	const V3 sk0 = {q0[0], q0[1], q0[2]};
+	const V3 sk1 = {q1[0], q1[1], q1[2]};
 	glUniform4f(L(p_light, "u_sky0"), sk0.x, sk0.y, sk0.z, fight ? 1.f : 0.f);
 	glUniform4f(L(p_light, "u_sky1"), sk1.x, sk1.y, sk1.z, under ? 1.f : 0.f);
 	glUniform4f(L(p_light, "u_sunw"), sunw.x, sunw.y, sunw.z, power);
@@ -1504,7 +1684,7 @@ void FrameRenderer::drawLighting()
 	else
 		glUniform3f(L(p_light, "u_hazecol"), .60f + .22f * warm, .68f - .04f * warm, .74f - .18f * warm);
 	glUniform4f(L(p_light, "u_eye"), s_eye.e.x, s_eye.e.y, s_eye.e.z, s_eye.y);
-	glUniform4f(L(p_light, "u_pitch"), s_eye.s, s_eye.c, (float)s_mapw, (float)s_maph);
+	glUniform4f(L(p_light, "u_pitch"), s_eye.s, s_eye.c, static_cast<float>(s_mapw), static_cast<float>(s_maph));
 	glUniform4f(
 		L(p_light, "u_cloud"),
 		h.fog_smoke == 1 ? h.cloud_height : h.fog_smoke == 2 ? -2.f : -1.f,
@@ -1531,7 +1711,7 @@ void FrameRenderer::drawDepthOfField()
 
 	const GLuint depth = t_scene.tex[4];
 	static double last;
-	const float dt = (float)std::clamp(now - last, 0.0, .5);
+	const float dt = static_cast<float>(std::clamp(now - last, 0.0, .5));
 	last = now;
 	const int fc = s_focus ^ 1;
 	target(t_focus[0], 1, 1, {GL_R32F});
@@ -1589,10 +1769,10 @@ void FrameRenderer::drawShafts()
 	tex(p_shaft, 2, "u_lit", t_hdr.tex[0]);
 	glUniform1f(L(p_shaft, "u_keep"), h.fog_smoke == 1 || fight);
 	glBindSampler(1, s_shadow_sampler);
-	glUniformMatrix4fv(L(p_shaft, "u_lmat"), 1, GL_FALSE, s_lview);
+	glUniformMatrix4fv(L(p_shaft, "u_lmat"), 1, GL_FALSE, s_lview.data());
 	glUniform4f(L(p_shaft, "u_sun"), sun.x, sun.y, sun.z, h.shafts);
 	glUniform3f(L(p_shaft, "u_down"), s_eye.s, s_eye.c, fight ? 0.f : s_eye.e.z);
-	glUniform4f(L(p_shaft, "u_march"), s_shadow_far, (float)(fno % 64), s_cam.dist * .5f, 0);
+	glUniform4f(L(p_shaft, "u_march"), s_shadow_far, static_cast<float>(fno % 64), s_cam.dist * .5f, 0);
 	fs_pass();
 	glBindSampler(1, 0);
 }
@@ -1603,7 +1783,7 @@ void FrameRenderer::drawBloom()
 	{
 		bw = std::max(1, bw / 2);
 		bh = std::max(1, bh / 2);
-		target(t_bloom[i], bw, bh, {GLenum(g_mobile ? GL_R11F_G11F_B10F : GL_RGBA16F)});
+		target(t_bloom[i], bw, bh, {static_cast<GLenum>(g_mobile ? GL_R11F_G11F_B10F : GL_RGBA16F)});
 	}
 	if(h.bloom <= 0)
 	{
@@ -1637,7 +1817,7 @@ void FrameRenderer::drawBloom()
 
 void FrameRenderer::toneMap()
 {
-	target(t_ldr, sw, sh, {GLenum(g_mobile ? GL_RGB10_A2 : GL_RGBA16F)});
+	target(t_ldr, sw, sh, {static_cast<GLenum>(g_mobile ? GL_RGB10_A2 : GL_RGBA16F)});
 	bind_target(t_ldr);
 	set_common(p_tone, sw, sh, sw, sh);
 	tex(p_tone, 0, "u_src", picture);

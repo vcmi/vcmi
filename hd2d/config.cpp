@@ -11,6 +11,7 @@
 #include "config.h"
 #include "hd.h"
 #include <algorithm>
+#include <iterator>
 namespace hd
 {
 
@@ -86,22 +87,22 @@ const Opt OPTS[] = {
 	F(volcano_wind, 0, 3),
 	F(volcano_glow, 0, 3),
 };
-const int N_OPTS = sizeof OPTS / sizeof *OPTS;
+const int N_OPTS = std::size(OPTS);
 
 float config_get(const Opt & o, const Config & c)
 {
-	return o.i ? (float)(c.*o.i) : c.*o.f;
+	return o.i ? static_cast<float>(c.*o.i) : c.*o.f;
 }
 bool config_set(const char * key, float v)
 {
 	for(const Opt & o : OPTS)
 		if(o.key && !strcmp(o.key, key))
 		{
-			if(!(v == v))
+			if(std::isnan(v))
 				return false;
 			v = std::clamp(v, o.lo, o.hi);
 			if(o.i)
-				cfg.*o.i = (int)v;
+				cfg.*o.i = static_cast<int>(v);
 			else
 				cfg.*o.f = v;
 			return true;

@@ -85,9 +85,14 @@ void glClearNamedFramebufferfv(GLuint f, GLenum what, GLint i, const float * v);
 /// Framebuffer with its textures
 struct Target
 {
-	GLuint fbo = 0, tex[8] = {}, depth = 0;
-	GLenum fmt[8] = {}, depth_fmt = 0;
-	int n = 0, w = 0, h = 0;
+	GLuint fbo = 0;
+	GLuint tex[8] = {};
+	GLuint depth = 0;
+	GLenum fmt[8] = {};
+	GLenum depth_fmt = 0;
+	int n = 0;
+	int w = 0;
+	int h = 0;
 	void resize(int w, int h);
 };
 extern bool g_gl_failed; ///< A shader program failed to link; the renderer can't be used

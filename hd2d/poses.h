@@ -16,19 +16,22 @@ namespace hd
 /// Position of the stored part of a sprite relative to its foot, not mirrored, px, y down
 inline int pose_left(const Spr & s)
 {
-	return (int)lroundf(s.fx & 128 ? s.ax - s.x - s.w : s.x - s.ax);
+	return static_cast<int>(lroundf(s.fx & 128 ? s.ax - s.x - s.w : s.x - s.ax));
 }
 inline int pose_top(const Spr & s)
 {
-	return (int)lroundf(s.y - s.oy - s.h - s.ay);
+	return static_cast<int>(lroundf(s.y - s.oy - s.h - s.ay));
 }
 
 /// Animation state of one creature
 struct PoseTrack
 {
 	uint32_t uid = 0; ///< Spr::uid, 0: unused
-	Spr from{}, to{}; ///< The last two images
-	double changed = 0, start = 0, duration = 0;
+	Spr from{}; ///< The image before the last one
+	Spr to{}; ///< The last image
+	double changed = 0;
+	double start = 0;
+	double duration = 0;
 	int steps = 1; ///< Parts into which the change from one image to the next is divided
 	int rendered = 0; ///< Step that is stored in the texture, 0: none
 	bool seen = false;

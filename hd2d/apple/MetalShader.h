@@ -18,12 +18,16 @@ struct MetalLayout
 {
 	struct Uniform
 	{
-		std::string name, type;
-		int at, count; ///< First 16 byte slot and number of array elements; for samplers the first texture index
+		std::string name;
+		std::string type;
+		int at; ///< First 16 byte slot; for samplers the first texture index
+		int count; ///< Number of array elements
 	};
-	std::vector<Uniform> uniforms, samplers;
+	std::vector<Uniform> uniforms;
+	std::vector<Uniform> samplers;
 	unsigned attributes = 0; ///< Bit mask of the vertex attributes in use
-	int slots = 0, textures = 0;
+	int slots = 0;
+	int textures = 0;
 };
 
 /// Translates a GLSL stage of the renderer to the Metal shading language. Both are C-like and Metal is C++, so that types and

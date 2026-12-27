@@ -11,6 +11,7 @@
 // it renders a World (scene.h) with OpenGL 4.1 or OpenGL ES 3.2; client/hd2d fills the World from the game.
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>

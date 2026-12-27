@@ -28,15 +28,22 @@ namespace hd
 
 namespace
 {
-	const int FN = 256, FC = 3;
-	const float FLEN[FC] = {32768.f / 73, 32768.f / 293, 32768.f / 1171}; // Tile sizes: 448.9, 111.8, 27.98 game units
-	const float BAND[FC + 1] = {1e9f, 56.f, 14.f, 0.f}; // Wavelength bounds of the cascades, game units
-	const float FCELLS[FC] = {109, 437, 1725}; // Stochastic tiling cells across the map per cascade; a cell is 2/3 of a tile
+	const int FN = 256;
+	const int FC = 3;
+	const std::array<float, FC> FLEN = {32768.f / 73, 32768.f / 293, 32768.f / 1171}; // Tile sizes: 448.9, 111.8, 27.98 game units
+	const std::array<float, FC + 1> BAND = {1e9f, 56.f, 14.f, 0.f}; // Wavelength bounds of the cascades, game units
+	const std::array<float, FC> FCELLS = {109, 437, 1725}; // Stochastic tiling cells across the map per cascade; a cell is 2/3 of a tile
 	const float LOOP = 3600.f; // Period of the whole animation, seconds
 }
 
-static GLuint t_h0, t_slope, t_aux, p_spec, p_fft, p_finish, s_fbo;
-static Target s_work[2]; ///< Per cascade: (slope x + i slope z, Dxx + i Dzz), (Dxz + i h, 0)
+static GLuint t_h0;
+static GLuint t_slope;
+static GLuint t_aux;
+static GLuint p_spec;
+static GLuint p_fft;
+static GLuint p_finish;
+static GLuint s_fbo;
+static std::array<Target, 2> s_work; ///< Per cascade: (slope x + i slope z, Dxx + i Dzz), (Dxz + i h, 0)
 
 static const char * SPECTRUM_FS = R"(
 uniform sampler2DArray u_h0; // h0(k), conj h0(-k)
@@ -193,7 +200,8 @@ static void init()
 	}
 
 	// Initial spectrum h0(k), seeded the same on every run
-	std::vector<float> h0((size_t)FC * FN * FN * 4), amp2((size_t)FC * FN * FN * 2);
+	std::vector<float> h0((size_t)FC * FN * FN * 4);
+	std::vector<float> amp2((size_t)FC * FN * FN * 2);
 	uint32_t seed = 0x2545f491u;
 	auto rnd = [&]
 	{
@@ -202,11 +210,19 @@ static void init()
 		seed ^= seed << 5;
 		return ((seed & 0xffffff) + 0.5f) / 16777216.f;
 	};
-	const float PI = 3.14159265f, G = 9.81f, U = 6.f, FETCH = 50000.f, GAMMA = 3.3f, WIND = 0.6f, SPREAD = 5.f;
-	const float alpha = 0.076f * powf(U * U / (FETCH * G), 0.22f), wp = 22.f * powf(G * G / (U * FETCH), 1.f / 3);
+	const float PI = 3.14159265f;
+	const float G = 9.81f;
+	const float U = 6.f;
+	const float FETCH = 50000.f;
+	const float GAMMA = 3.3f;
+	const float WIND = 0.6f;
+	const float SPREAD = 5.f;
+	const float alpha = 0.076f * powf(U * U / (FETCH * G), 0.22f);
+	const float wp = 22.f * powf(G * G / (U * FETCH), 1.f / 3);
 	auto gauss = [&]
 	{
-		const float u = rnd(), v = rnd(); // In this order with every compiler
+		const float u = rnd();
+		const float v = rnd(); // In this order with every compiler
 		return sqrtf(-2 * logf(u)) * cosf(2 * PI * v);
 	};
 	float norm = 0; // Integral of the cos^2s spreading over the circle, for normalization
@@ -218,13 +234,19 @@ static void init()
 		for(int v = 0; v < FN; v++)
 			for(int u = 0; u < FN; u++)
 			{
-				const float g1 = gauss(), g2 = gauss();
-				int nx = u < FN / 2 ? u : u - FN, nz = v < FN / 2 ? v : v - FN;
-				float kx = nx * dk, kz = nz * dk, k = sqrtf(kx * kx + kz * kz), lambda = k > 0 ? 2 * PI / k : 1e9f;
+				const float g1 = gauss();
+				const float g2 = gauss();
+				int nx = u < FN / 2 ? u : u - FN;
+				int nz = v < FN / 2 ? v : v - FN;
+				float kx = nx * dk;
+				float kz = nz * dk;
+				float k = sqrtf(kx * kx + kz * kz);
+				float lambda = k > 0 ? 2 * PI / k : 1e9f;
 				float a = 0;
 				if(k > 0 && nx != -FN / 2 && nz != -FN / 2 && lambda < BAND[c] && lambda >= BAND[c + 1])
 				{
-					float km = k * 30, w = sqrtf(G * km); // Wavenumber per metre and angular frequency
+					float km = k * 30;
+					float w = sqrtf(G * km); // Wavenumber per metre and angular frequency
 					float sigma = w <= wp ? 0.07f : 0.09f;
 					float r = expf(-(w - wp) * (w - wp) / (2 * sigma * sigma * wp * wp));
 					float sw = alpha * G * G / powf(w, 5) * expf(-1.25f * powf(wp / w, 4)) * powf(GAMMA, r);
@@ -234,14 +256,15 @@ static void init()
 					float s = sk * d / km; // Per unit area of wavenumber space
 					a = sqrtf(2 * s * (dk * 30) * (dk * 30)) * 30; // Metres to game units
 				}
-				size_t i = (((size_t)c * FN + v) * FN + u);
+				size_t i = ((static_cast<size_t>(c) * FN + v) * FN + u);
 				amp2[i * 2] = g1 * a / sqrtf(2.f);
 				amp2[i * 2 + 1] = g2 * a / sqrtf(2.f);
 			}
 		for(int v = 0; v < FN; v++)
 			for(int u = 0; u < FN; u++)
 			{
-				size_t i = (((size_t)c * FN + v) * FN + u), j = (((size_t)c * FN + (FN - v) % FN) * FN + (FN - u) % FN);
+				size_t i = (static_cast<size_t>(c) * FN + v) * FN + u;
+				size_t j = (((size_t)c * FN + (FN - v) % FN) * FN + (FN - u) % FN);
 				h0[i * 4] = amp2[i * 2];
 				h0[i * 4 + 1] = amp2[i * 2 + 1];
 				h0[i * 4 + 2] = amp2[j * 2];
@@ -287,7 +310,7 @@ void fft_waves_update(double time)
 	glViewport(0, 0, FN, FN);
 	glUseProgram(p_spec);
 	glUniform4f(L(p_spec, "u_len"), FLEN[0], FLEN[1], FLEN[2], 0);
-	glUniform1f(L(p_spec, "u_loop"), (float)(fmod(time, LOOP) / LOOP));
+	glUniform1f(L(p_spec, "u_loop"), static_cast<float>(fmod(time, LOOP) / LOOP));
 	glBindTextureUnit(0, t_h0);
 	glBindFramebuffer(GL_FRAMEBUFFER, s_work[0].fbo);
 	fs_pass();

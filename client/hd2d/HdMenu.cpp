@@ -66,11 +66,16 @@ namespace
 		return LIBRARY->generaltexth->translate("vcmi.hd2d." + key);
 	}
 
+	bool isSwitch(const hd::Opt & o)
+	{
+		return o.i && !o.names && static_cast<int>(o.lo) == 0 && static_cast<int>(o.hi) == 1;
+	}
+
 	std::string shownValue(const hd::Opt & o, float value)
 	{
 		if(o.names)
 			return text(std::string(o.key) + ".value" + std::to_string(static_cast<int>(value)));
-		if(o.i && o.lo == 0 && o.hi == 1)
+		if(isSwitch(o))
 			return text(value > 0 ? "menu.on" : "menu.off");
 		return boost::str(boost::format(o.i || o.hi >= 20 ? "%.0f" : "%.2f") % value);
 	}
@@ -83,10 +88,6 @@ class Line : public CIntObject
 	const hd::Opt & o;
 	bool sliding = false;
 
-	bool isSwitch() const
-	{
-		return o.i && o.lo == 0 && o.hi == 1 && !o.names;
-	}
 	Rect bar() const
 	{
 		return Rect(pos.x + NAME, pos.y + 3, pos.w - NAME, pos.h - 6);
@@ -110,7 +111,7 @@ public:
 	{
 		const int value = static_cast<int>(hd::config_get(o));
 		const int count = static_cast<int>(o.hi - o.lo) + 1;
-		if(isSwitch())
+		if(isSwitch(o))
 		{
 			hd::config_set(o.key, !value);
 			ENGINE->windows().totalRedraw(); // The client may have to redraw the screen itself now
@@ -142,7 +143,7 @@ public:
 
 	void gesture(bool on, const Point & from, const Point & to) override
 	{
-		sliding = on && !isSwitch() && !o.names && from.x >= bar().x;
+		sliding = on && !isSwitch(o) && !o.names && from.x >= bar().x;
 		if(!on)
 			saveSettings();
 	}
@@ -168,9 +169,9 @@ public:
 		const Rect b = bar();
 		const Rect inner = b.resize(-2);
 		to.drawColorBlended(b, ColorRGBA(0, 0, 0, 130));
-		if(isSwitch() && value > 0)
+		if(isSwitch(o) && value > 0)
 			to.drawColorBlended(inner, ColorRGBA(150, 110, 30, 190));
-		else if(!isSwitch() && !o.names)
+		else if(!isSwitch(o) && !o.names)
 			to.drawColorBlended(
 				Rect(inner.topLeft(), Point(static_cast<int>(inner.w * (value - o.lo) / (o.hi - o.lo)), inner.h)), ColorRGBA(150, 110, 30, 190)
 			);
@@ -256,7 +257,8 @@ Menu::Menu() : CWindowObject(BORDERED | SHADOW_DISABLED)
 	tabs = std::make_shared<CToggleGroup>(
 		[this](int number)
 		{
-			pages->setActive(lastPage = number);
+			lastPage = number;
+			pages->setActive(number);
 		}
 	);
 	for(int i = 0; i < static_cast<int>(list.size()); i++)

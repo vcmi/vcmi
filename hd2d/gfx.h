@@ -18,7 +18,13 @@ namespace hd
 /// Vertex attributes of a sprite, see CARD_VS
 struct Inst
 {
-	float a[4], b[4], c[4], d[4], e[4], f[4], g[4];
+	float a[4];
+	float b[4];
+	float c[4];
+	float d[4];
+	float e[4];
+	float f[4];
+	float g[4];
 };
 
 // hd.cpp; all functions need the renderer's context to be current

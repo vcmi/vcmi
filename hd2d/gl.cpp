@@ -27,21 +27,21 @@ bool g_es;
 bool g_mobile;
 static std::set<std::string> s_ext;
 static std::vector<uint8_t> s_kind; // Indexed by texture name: 0 2D, 1 2D array, 2 3D
-static const GLenum KIND[3] = {GL_TEXTURE_2D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_3D};
+static const std::array<GLenum, 3> KIND = {GL_TEXTURE_2D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_3D};
 constexpr GLuint SPARE = 31; // Texture unit used for modifications
 
 void (*g_log)(const char *);
 void hdlog(const char * fmt, ...)
 {
-	char b[4096];
+	std::array<char, 4096> b;
 	va_list a;
 	va_start(a, fmt);
-	vsnprintf(b, sizeof b, fmt, a);
+	vsnprintf(b.data(), b.size(), fmt, a);
 	va_end(a);
 	if(g_log)
-		g_log(b);
+		g_log(b.data());
 	else
-		fprintf(stderr, "%s\n", b);
+		fprintf(stderr, "%s\n", b.data());
 }
 
 bool gl_init(void * (*get)(const char *))
@@ -56,18 +56,21 @@ bool gl_init(void * (*get)(const char *))
 	HD_GL(X)
 #	undef X
 #endif
-	const char * v = (const char *)glGetString(GL_VERSION);
+	const char * v = reinterpret_cast<const char *>(glGetString(GL_VERSION));
 	if(!v)
 		return false;
 	g_es = strstr(v, "OpenGL ES") != nullptr;
-	GLint major = 0, minor = 0, n = 0, bufs = 0;
+	GLint major = 0;
+	GLint minor = 0;
+	GLint n = 0;
+	GLint bufs = 0;
 	glGetIntegerv(GL_MAJOR_VERSION, &major);
 	glGetIntegerv(GL_MINOR_VERSION, &minor);
 	glGetIntegerv(GL_NUM_EXTENSIONS, &n);
 	glGetIntegerv(GL_MAX_DRAW_BUFFERS, &bufs);
 	s_ext.clear();
 	for(int i = 0; i < n; i++)
-		s_ext.insert((const char *)glGetStringi(GL_EXTENSIONS, i));
+		s_ext.emplace(reinterpret_cast<const char *>(glGetStringi(GL_EXTENSIONS, i)));
 	hdlog("%s on %s, %d colour buffers", v, glGetString(GL_RENDERER), bufs);
 	if(major * 10 + minor < (g_es ? 32 : 41))
 	{
@@ -160,7 +163,7 @@ void glNamedFramebufferTexture(GLuint f, GLenum at, GLuint t)
 }
 void glNamedFramebufferDrawBuffers(GLuint f, int n)
 {
-	static const GLenum B[8] = {
+	static const std::array<GLenum, 8> B = {
 		GL_COLOR_ATTACHMENT0,
 		GL_COLOR_ATTACHMENT1,
 		GL_COLOR_ATTACHMENT2,
@@ -171,7 +174,7 @@ void glNamedFramebufferDrawBuffers(GLuint f, int n)
 		GL_COLOR_ATTACHMENT7
 	};
 	glBindFramebuffer(GL_FRAMEBUFFER, f);
-	glDrawBuffers(n, B);
+	glDrawBuffers(n, B.data());
 }
 void glClearNamedFramebufferfv(GLuint f, GLenum what, GLint i, const float * v)
 {
@@ -245,7 +248,7 @@ GLuint gl_program(const char * name, std::initializer_list<std::pair<GLenum, std
 	const std::string head = lang + (g_mobile ? "#define MOBILE\n" : "");
 	const GLuint p = glCreateProgram();
 	std::vector<GLuint> sh;
-	char log[4096];
+	std::array<char, 4096> log;
 	GLint ok;
 	for(auto & st : stages)
 	{
@@ -257,8 +260,8 @@ GLuint gl_program(const char * name, std::initializer_list<std::pair<GLenum, std
 		glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
 		if(!ok)
 		{
-			glGetShaderInfoLog(s, sizeof log, nullptr, log);
-			hdlog("Failed to compile shader %s (stage %x):\n%s", name, st.first, log);
+			glGetShaderInfoLog(s, log.size(), nullptr, log.data());
+			hdlog("Failed to compile shader %s (stage %x):\n%s", name, st.first, log.data());
 		}
 		glAttachShader(p, s);
 		sh.push_back(s);
@@ -274,8 +277,8 @@ GLuint gl_program(const char * name, std::initializer_list<std::pair<GLenum, std
 			glUniform1i(L(p, u.name), u.unit);
 		return p;
 	}
-	glGetProgramInfoLog(p, sizeof log, nullptr, log);
-	hdlog("Failed to link program %s:\n%s", name, log);
+	glGetProgramInfoLog(p, log.size(), nullptr, log.data());
+	hdlog("Failed to link program %s:\n%s", name, log.data());
 	glDeleteProgram(p);
 	g_gl_failed = true;
 	return 0;

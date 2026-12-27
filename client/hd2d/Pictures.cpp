@@ -75,7 +75,8 @@ struct FrameLoader final : IImageLoader
 	}
 	void endLine() override
 	{
-		at = line += f.rect.w;
+		line += f.rect.w;
+		at = line;
 	}
 };
 
@@ -200,19 +201,29 @@ Animation & animation(const AnimationPath & path, bool withMovement)
 
 // Atlas
 
-static constexpr uint32_t flagColor[9] =
+static constexpr std::array<uint32_t, 9> FLAG_COLORS =
 	{0xff0000ff, 0xffff5231, 0xff52739c, 0xff299442, 0xff0084ff, 0xffa5298c, 0xffa59c08, 0xff8c7bc6, 0xff848484}; // ABGR; index 8: no owner
+
+static uint32_t flagColor(int flag)
+{
+	return FLAG_COLORS[flag < 0 || flag > 7 ? 8 : flag];
+}
 
 static uint32_t foamed(uint32_t c)
 {
-	const int r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255;
+	const int r = c & 255;
+	const int g = c >> 8 & 255;
+	const int b = c >> 16 & 255;
 	return b > 60 && b > r * 5 / 4 && b >= g ? 0xffd8d0b8 : c;
 }
 
 /// Replaces the purple of river mouths and lakes with the river color
 static uint32_t river(uint32_t c)
 {
-	const int r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255, l = r + g + b;
+	const int r = c & 255;
+	const int g = c >> 8 & 255;
+	const int b = c >> 16 & 255;
+	const int l = r + g + b;
 	return b > r * 5 / 4 && b > g * 5 / 4 ? 0xff000000 | std::min(l * 112 / 380, 255) << 16 | std::min(l * 86 / 380, 255) << 8 | l * 50 / 380 : c;
 }
 
@@ -280,7 +291,10 @@ hd::Img cutOut(Frame & f, int flag, int vent, bool soft, std::vector<uint8_t> * 
 	for(const size_t i : lone)
 		solid[i] = 0;
 
-	int x0 = W, y0 = H, x1 = -1, y1 = -1;
+	int x0 = W;
+	int y0 = H;
+	int x1 = -1;
+	int y1 = -1;
 	for(int y = 0; y < H; y++)
 		for(int x = 0; x < W; x++)
 			if(solid[static_cast<size_t>(y) * W + x])
@@ -314,10 +328,13 @@ hd::Img cutOut(Frame & f, int flag, int vent, bool soft, std::vector<uint8_t> * 
 			}
 			const uint32_t c = f.color[i] | 0xff000000u;
 			const bool isFlag = !f.index.empty() && f.index[i] == 5 && flag >= FLAG_NEUTRAL && f.bright(5);
-			px[static_cast<size_t>(y) * w + x] = isFlag             ? flagColor[flag < 0 || flag > 7 ? 8 : flag]
-											   : flag == FLAG_SEA   ? foamed(c)
-											   : flag == FLAG_RIVER ? river(c)
-																	: c;
+			uint32_t & to = px[static_cast<size_t>(y) * w + x];
+			if(isFlag)
+				to = flagColor(flag);
+			else if(flag == FLAG_SEA)
+				to = foamed(c);
+			else
+				to = flag == FLAG_RIVER ? river(c) : c;
 		}
 
 	if(result)
@@ -327,7 +344,7 @@ hd::Img cutOut(Frame & f, int flag, int vent, bool soft, std::vector<uint8_t> * 
 			(*result)[i] = px[i] >> 24 > 127;
 	}
 
-	hd::Img m = hd::atlas_add(px.data(), w, h, flag < FLAG_NEUTRAL ? 0 : flagColor[flag < 0 || flag > 7 ? 8 : flag]);
+	hd::Img m = hd::atlas_add(px.data(), w, h, flag < FLAG_NEUTRAL ? 0 : flagColor(flag));
 	m.ox = f.rect.x + x0;
 	m.oy = f.full.y - (f.rect.y + y1 + 1);
 	m.ex += m.ox;
@@ -355,7 +372,7 @@ static const Picture & cached(std::map<Key, Picture> & known, int & generation, 
 	return known[key] = made;
 }
 
-const Picture & picture(Animation & a, size_t group, size_t frame, int flag)
+const Picture & picture(const Animation & a, size_t group, size_t frame, int flag)
 {
 	static std::map<std::tuple<uint32_t, size_t, size_t, int>, Picture> known;
 	static int generation;

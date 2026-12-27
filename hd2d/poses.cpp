@@ -14,7 +14,8 @@ namespace hd
 {
 
 static constexpr int COUNT = 32; ///< Creatures that can change their pose at the same time; others keep their images
-static constexpr int WIDTH = 464, HEIGHT = 416; ///< Image of an original creature is 450 x 400, plus a margin
+static constexpr int WIDTH = 464; ///< Image of an original creature is 450 x 400, plus a margin
+static constexpr int HEIGHT = 416;
 static constexpr int MARGIN = 4; ///< Empty pixels around a pose, for texture filtering
 static constexpr int BLOCK = 8; ///< The motion is estimated once per 8 x 8 px
 
@@ -80,11 +81,15 @@ void main()
 }
 )";
 
-static PoseTrack s_tracks[COUNT];
+static std::array<PoseTrack, COUNT> s_tracks;
 static uint32_t s_map;
 static int s_mode;
 static double s_frame_time = 1. / 60;
-static GLuint p_motion, p_pose, t_flow, t_poses, s_fbo;
+static GLuint p_motion;
+static GLuint p_pose;
+static GLuint t_flow;
+static GLuint t_poses;
+static GLuint s_fbo;
 
 int PoseTrack::advance(const Spr & s, int mode, double now, double frame_time)
 {
@@ -94,14 +99,14 @@ int PoseTrack::advance(const Spr & s, int mode, double now, double frame_time)
 	if(!same || s.frame != to.frame || new_image)
 	{
 		const double interval = now - changed;
-		const int gap = std::abs((int)s.frame - to.frame);
+		const int gap = std::abs(static_cast<int>(s.frame) - to.frame);
 		steps = 1;
 		if(same && new_image && (gap == 1 || gap == s.frames - 1) && interval >= .005 && interval <= .25)
 		{
 			from = to;
 			start = now;
 			duration = std::min(interval, .12);
-			steps = mode == 1 ? 2 : mode == 2 ? 4 : std::clamp((int)(duration / std::max(frame_time, .001) + .5), 1, 8);
+			steps = mode == 1 ? 2 : mode == 2 ? 4 : std::clamp(static_cast<int>(duration / std::max(frame_time, .001) + .5), 1, 8);
 		}
 		changed = now;
 		rendered = 0;
@@ -109,7 +114,7 @@ int PoseTrack::advance(const Spr & s, int mode, double now, double frame_time)
 	to = s;
 	if(steps == 1 || now < start || now >= start + duration)
 		return steps;
-	return std::min(steps, 1 + (int)((now - start) * steps / duration + 1e-6)); // Rounding must not repeat a step
+	return std::min(steps, 1 + static_cast<int>((now - start) * steps / duration + 1e-6)); // Rounding must not repeat a step
 }
 
 void poses_reset()
@@ -181,7 +186,7 @@ static void render(int layer, const PoseTrack & t, int left, int top, int w, int
 		glUniform4f(L(program, "u_crop[1]"), pose_left(t.to) - left, pose_top(t.to) - top, t.to.w, t.to.h);
 		glUniform2f(L(program, "u_size"), w, h);
 		glUniform1f(L(program, "u_layer"), layer);
-		glUniform1f(L(program, "u_phase"), (float)step / t.steps);
+		glUniform1f(L(program, "u_phase"), static_cast<float>(step) / t.steps);
 		glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, to, 0, layer);
 		glViewport(0, 0, vw, vh);
 		fs_pass();
@@ -220,7 +225,8 @@ void poses_apply(const Spr & s, Inst & card, double now, GLuint atlas)
 		t->rendered = 0;
 		return;
 	}
-	const int left = std::min(pose_left(t->from), pose_left(s)), top = std::min(pose_top(t->from), pose_top(s));
+	const int left = std::min(pose_left(t->from), pose_left(s));
+	const int top = std::min(pose_top(t->from), pose_top(s));
 	const int w = std::max(pose_left(t->from) + t->from.w, pose_left(s) + s.w) - left;
 	const int h = std::max(pose_top(t->from) + t->from.h, pose_top(s) + s.h) - top;
 	if(w + 2 * MARGIN > WIDTH || h + 2 * MARGIN > HEIGHT) // Large images of mods
@@ -229,7 +235,7 @@ void poses_apply(const Spr & s, Inst & card, double now, GLuint atlas)
 		init();
 	if(g_gl_failed)
 		return;
-	const int layer = (int)(t - s_tracks);
+	const int layer = static_cast<int>(t - s_tracks.data());
 	if(t->rendered != step)
 	{
 		render(layer, *t, left, top, w, h, step, atlas);
@@ -239,10 +245,10 @@ void poses_apply(const Spr & s, Inst & card, double now, GLuint atlas)
 	// The card grows around the same foot
 	card.a[2] += left - pose_left(s);
 	card.a[3] += pose_top(s) + s.h - top - h;
-	card.b[0] = (float)w;
-	card.b[1] = (float)h;
+	card.b[0] = static_cast<float>(w);
+	card.b[1] = static_cast<float>(h);
 	card.c[0] = card.c[1] = MARGIN;
-	card.c[2] = (float)(-1 - layer);
+	card.c[2] = static_cast<float>(-1 - layer);
 }
 
 void poses_bind(GLuint atlas)

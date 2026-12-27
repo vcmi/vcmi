@@ -30,29 +30,45 @@ enum
 /// One sprite on the map or the battlefield
 struct Spr
 {
-	float x, y; ///< Left and lower edge of the full picture, map px; the lower edge is the south side of its lowest row of tiles
-	uint16_t u, v, w, h; ///< Rectangle of the stored pixels in the atlas
-	int16_t ox, oy; ///< Left and lower edge of that rectangle within the full picture
-	uint8_t layer, fx; ///< Atlas layer; FX_ flags, 128: mirrored
+	float x; ///< Left edge of the full picture, map px
+	float y; ///< Lower edge of the full picture, map px: the south side of its lowest row of tiles
+	uint16_t u; ///< Position of the stored pixels in the atlas
+	uint16_t v;
+	uint16_t w; ///< Width of the stored pixels
+	uint16_t h; ///< Height of the stored pixels
+	int16_t ox; ///< Left edge of the stored pixels within the full picture
+	int16_t oy; ///< Lower edge of the stored pixels within the full picture
+	uint8_t layer; ///< Atlas layer
+	uint8_t fx; ///< FX_ flags, 128: mirrored
 	uint16_t shape; ///< Shape slot with the depth data; MAX_SHAPES or more: none
 	uint16_t type; ///< Object type ID
 	uint32_t uid; ///< Identifies the same object in consecutive frames; 0: unknown
-	float ex, ey, emit; ///< Centre of the glowing pixels (full picture, y up) and their count
+	float ex; ///< Centre of the glowing pixels in the full picture, y up
+	float ey;
+	float emit; ///< Number of glowing pixels
 	uint32_t glow; ///< Average colour of the glowing pixels, ABGR
-	float ax, ay, scale; ///< Ground point it stands on, map px; size factor relative to the picture, 0 counts as 1
+	float ax; ///< Ground point it stands on, map px
+	float ay;
+	float scale; ///< Size factor relative to the picture, 0 counts as 1
 	uint32_t line; ///< Outline colour, ABGR; 0: no outline
 	float turn; ///< Battles. 1: rotates around (ax, ay) to face the camera; above 1: also raised by turn - 1 px
 	uint8_t vent; ///< 1 + index into VENTS; 0: no volcano smoke
 	uint8_t fade; ///< Transparency of the whole sprite, 0 (opaque) to 255
 	uint32_t tint; ///< Battles, spell effects: ABGR colour that replaces the hue, keeping luminance; alpha is the strength
 	uint32_t anim; ///< Battles: identifies the animation of a standing creature, 0: none
-	uint16_t frame, frames; ///< Current image of that animation and their number
+	uint16_t frame; ///< Current image of that animation
+	uint16_t frames; ///< Number of images in that animation
 };
 /// Smoke emitter of one volcano picture
 struct Vent
 {
 	char name[13]; ///< Animation file name
-	float x, y, r0, r1, h, thick; ///< Crater in the full picture (y down), crater radius, radius of the cloud above, its height, density
+	float x; ///< Crater in the full picture, y down
+	float y;
+	float r0; ///< Radius of the crater
+	float r1; ///< Radius of the cloud above it
+	float h; ///< Height of the cloud
+	float thick; ///< Density of the cloud
 	int cut; ///< Rows above this one show painted smoke and are removed; 0: none
 };
 inline constexpr Vent VENTS[] = {
@@ -70,30 +86,37 @@ constexpr int SHAPE = 32;
 struct Shape
 {
 	uint8_t d[SHAPE * SHAPE][3]; ///< Row 0 is the lowest. Front, back, and ground contact of the column, px north of the picture's lower edge
-	uint16_t w, h, foot; ///< Full picture size; lowest ground contact
+	uint16_t w; ///< Full picture width
+	uint16_t h; ///< Full picture height
+	uint16_t foot; ///< Lowest ground contact
 };
 /// Samples channel `back` (index into Shape::d) at u, v (0..1) with bilinear filtering, as the texture lookup does
 inline float shape_at(const Shape & s, float u, float v, int back)
 {
 	u = std::clamp(u * SHAPE - .5f, 0.f, SHAPE - 1.f);
 	v = std::clamp(v * SHAPE - .5f, 0.f, SHAPE - 1.f);
-	const int x = std::min((int)u, SHAPE - 2), y = std::min((int)v, SHAPE - 2);
-	const float f = u - x, g = v - y;
+	const int x = std::min(static_cast<int>(u), SHAPE - 2);
+	const int y = std::min(static_cast<int>(v), SHAPE - 2);
+	const float f = u - x;
+	const float g = v - y;
 	auto q = [&](int i, int j)
 	{
-		return (float)s.d[(y + j) * SHAPE + x + i][back];
+		return s.d[(y + j) * SHAPE + x + i][back];
 	};
 	return (q(0, 0) * (1 - f) + q(1, 0) * f) * (1 - g) + (q(0, 1) * (1 - f) + q(1, 1) * f) * g;
 }
 /// Key of one picture in the atlas
 inline uint32_t pic_key(int u, int v, int layer)
 {
-	return (uint32_t)u | (uint32_t)v << 13 | (uint32_t)layer << 26;
+	return static_cast<uint32_t>(u | v << 13 | layer << 26);
 }
 /// Pixels to copy into the atlas
 struct SprUpload
 {
-	uint16_t u, v, w, h;
+	uint16_t u;
+	uint16_t v;
+	uint16_t w;
+	uint16_t h;
 	uint8_t layer;
 	std::vector<uint32_t> px;
 };
@@ -125,9 +148,11 @@ enum
 /// Ground surface of one map level (terrain.cpp)
 struct Land
 {
-	int w = 0, h = 0; ///< Size of z, one height every 8 px
+	int w = 0; ///< Width of z, one height every 8 px
+	int h = 0; ///< Height of z
 	std::vector<float> z;
-	int sw = 0, sh = 0; ///< Size of shore, one value every 4 px
+	int sw = 0; ///< Width of shore, one value every 4 px
+	int sh = 0; ///< Height of shore
 	std::vector<float> shore; ///< Signed distance to the shore in px: positive in water, negative on land
 };
 /// Models of battlefield scenery; the gap to the next value is the number of variants
@@ -150,34 +175,48 @@ enum
 /// One instance of a scenery model
 struct Plant
 {
-	float x, y, z, turn, r, g, b, size; ///< Position in map px, rotation in radians, colour, scale
+	float x; ///< Position, map px
+	float y;
+	float z;
+	float turn; ///< Rotation in radians
+	float r; ///< Colour
+	float g;
+	float b;
+	float size; ///< Scale
 	int kind; ///< M_ model
 };
 /// Data that stays the same between frames of one map or battlefield
 struct MapData
 {
 	uint32_t id = 0;
-	int w = 0, h = 0, levels = 1; ///< Size in tiles
+	int w = 0; ///< Width in tiles
+	int h = 0; ///< Height in tiles
+	int levels = 1;
 	std::vector<uint16_t> cell; ///< 4 per tile: land, river, road (index into px + 1, 0: none; bits 14, 15: mirrored in x, y), terrain type
 	int n = 0; ///< Number of tile pictures in px
 	std::vector<uint32_t> px; ///< Tile pictures, 32 x 32 each
-	Land land[2];
+	std::array<Land, 2> land;
 	/// Battlefield background, PAINT_W x PAINT_H ABGR, seen from above except for the horizon at its top; empty on the adventure map
 	std::vector<uint32_t> paint;
 	/// Position of the background on the map, T_ terrain, special terrain of the battlefield:
 	/// -1 none, 2 cursed ground, 4 evil fog, 6 lucid pools, 7 fiery fields, 8 rocklands, 9 magic clouds
-	int ox = 0, oy = 0, ground = 0, special = -1;
+	int ox = 0;
+	int oy = 0;
+	int ground = 0;
+	int special = -1;
 	int top = 90; ///< Row of the background where the ground begins
 	/// Battlefields of mods: what is painted above that row, with more sky added, PAINT_W wide, ABGR. Empty: land is generated instead
 	std::vector<uint32_t> back;
 	int siege = 0; ///< 1 + town type of a siege; 0: none
 	int deck = 0; ///< 1: on a ship, 2: on two ships side by side
 	std::vector<Plant> plants; ///< Surrounding scenery (nature.cpp)
-	float sky[2][3] = {}, rock[4] = {}; ///< Sky RGB overhead and at the horizon; mountain RGB and amount of snow on them
+	float sky[2][3] = {}; ///< Sky RGB overhead and at the horizon
+	float rock[4] = {}; ///< Mountain RGB and amount of snow on them
 	uint32_t avg = 0; ///< Average ground colour
 	bool moonlit = false; ///< Painted as a night scene: snow is dimmed
 };
-constexpr int PAINT_W = 800, PAINT_H = 556;
+constexpr int PAINT_W = 800;
+constexpr int PAINT_H = 556;
 constexpr float SHIP_Y = 262; ///< Centre line of a ship that lies along x, in battlefield px; half width 350
 /// Ship to ship battle: x of the inner edge of one ship's deck at y; side: -1 left, 1 right
 inline float ship_gap(int side, float y)
@@ -189,10 +228,11 @@ inline float ship_gap(int side, float y)
 struct Siege
 {
 	int ship = 0; ///< Same as MapData::deck
-	int town = -1, gate = 3; ///< Town type, -1: none. Gate: 3 closed, 2 opening, 1 open, 0 destroyed
+	int town = -1; ///< Town type, -1: none
+	int gate = 3; ///< 3 closed, 2 opening, 1 open, 0 destroyed
 	/// State of the wall parts: 0 destroyed, 1 damaged, 2 intact.
 	/// Indices: 5 upper tower, 6 upper wall, 8 over gate, 10 below gate, 12 bottom wall, 13 bottom tower, 14 keep
-	uint8_t part[18] = {};
+	std::array<uint8_t, 18> part = {};
 	uint32_t flag = 0; ///< Owner colour, 0xRRGGBB
 
 	bool operator==(const Siege &) const = default;
@@ -200,13 +240,15 @@ struct Siege
 /// Creature count label
 struct Label
 {
-	float x, y, hp; ///< x, y: ground point in map px
+	float x; ///< Ground point, map px
+	float y;
+	float hp;
 	int n; ///< Number of creatures
 	uint32_t col;
 };
 struct Battle
 {
-	uint8_t hex[17 * 11] = {}; ///< Flags: 1 reachable by the active stack, 2 hovered or targeted, 4 movement range of the hovered stack
+	std::array<uint8_t, 17 * 11> hex = {}; ///< Flags: 1 reachable by the active stack, 2 hovered or targeted, 4 movement range of the hovered stack
 	bool grid = false; ///< Show all hex borders
 	std::vector<Label> labels;
 	Siege siege;
@@ -223,28 +265,43 @@ struct World
 	std::shared_ptr<const MapData> map;
 	int z = 0; ///< Map level
 	bool under = false; ///< Underground level
-	float cx = 0, cy = 0; ///< Centre of the original view, map px
-	int rw = 0, rh = 0; ///< Size of that view on the game screen
+	float cx = 0; ///< Centre of the original view, map px
+	float cy = 0;
+	int rw = 0; ///< Width of that view on the game screen
+	int rh = 0; ///< Height of that view on the game screen
 	std::vector<Spr> spr; ///< In drawing order: flat sprites, standing sprites, path and range marks
-	int flats = 0, stands = 0; ///< Number of flat and of standing sprites in spr
+	int flats = 0; ///< Number of flat sprites in spr
+	int stands = 0; ///< Number of standing sprites in spr
 	std::vector<uint8_t> fog; ///< One byte per map tile, 255: not explored
 	int day = 1; ///< Day of the week, 1..7
-	int wx = 0, wy = 0, wn = 0, wm = 0; ///< Gathered tile rectangle: x, y, width, height
+	int wx = 0; ///< First column of the gathered tiles
+	int wy = 0; ///< First row of the gathered tiles
+	int wn = 0; ///< Number of gathered columns
+	int wm = 0; ///< Number of gathered rows
 	std::shared_ptr<const Battle> battle; ///< Set for a battle
 	bool hero = false; ///< A hero is selected, at hx, hy
-	float hx = 0, hy = 0;
+	float hx = 0;
+	float hy = 0;
 };
-constexpr int ATLAS = 4096, ATLAS_LAYERS = 3, MAX_SHAPES = 2048;
+constexpr int ATLAS = 4096;
+constexpr int ATLAS_LAYERS = 3;
+constexpr int MAX_SHAPES = 2048;
 
 // atlas.cpp: the sprite atlas and the depth data of the sprites
 
 /// Location of a picture in the atlas
 struct Img
 {
-	uint16_t u = 0, v = 0, w = 0, h = 0;
-	int16_t ox = 0, oy = 0;
+	uint16_t u = 0;
+	uint16_t v = 0;
+	uint16_t w = 0;
+	uint16_t h = 0;
+	int16_t ox = 0;
+	int16_t oy = 0;
 	uint8_t layer = 0;
-	float ex = 0, ey = 0, emit = 0;
+	float ex = 0;
+	float ey = 0;
+	float emit = 0;
 	uint32_t glow = 0;
 }; // ox to glow: as in Spr
 /// px: premultiplied ABGR, top row first; flag: a colour excluded from the glowing pixels
@@ -264,7 +321,7 @@ inline int shape_slot(int n)
 }
 /// False once shape n is about to be overwritten by newer shapes
 bool shape_live(int n);
-extern Shape g_shapes[MAX_SHAPES];
+extern std::array<Shape, MAX_SHAPES> g_shapes;
 uint32_t scene_no();
 double now();
 struct Camera;
@@ -278,17 +335,26 @@ void scene_uploads(std::vector<SprUpload> & out, std::vector<std::pair<int, Shap
 /// Perspective camera
 struct Camera
 {
-	float tx, ty, tz; ///< Point looked at, map px
-	float pitch, fov, dist; ///< Downward angle and vertical field of view in radians, distance to the target in px
+	float tx; ///< Point looked at, map px
+	float ty;
+	float tz;
+	float pitch; ///< Downward angle, radians
+	float fov; ///< Vertical field of view, radians
+	float dist; ///< Distance to the target, px
 	float aspect; ///< Width / height
 	float yaw; ///< Radians, clockwise from north
 };
 /// Mouse adjustment of the battle camera, relative to the settings
 struct BattleCam
 {
-	float yaw, pitch, zoom, x, y; ///< Radians, radians, factor, px, px
+	float yaw; ///< Radians
+	float pitch; ///< Radians
+	float zoom; ///< Factor
+	float x; ///< px
+	float y;
 };
-extern BattleCam g_bcam, g_bcam_to; ///< Current value and the target it is eased toward
+extern BattleCam g_bcam; ///< Current value
+extern BattleCam g_bcam_to; ///< Target it is eased toward
 Camera battle_camera(const World & w);
 /// Projects a world point to view coordinates u, v (0..1, v down); far_: depth along the view axis. False if behind the camera
 bool camera_project(const Camera & c, float x, float y, float z, float & u, float & v, float & far_);

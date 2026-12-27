@@ -345,7 +345,10 @@ void BattleStacksController::showStackAmountBox(Canvas & canvas, const CStack * 
 		}
 		amountBG = large;
 		boxPosition = *place - amountBG->dimensions() / 2;
-		font = larger > 1.7 ? EFonts::FONT_MEDIUM : larger > 1.3 ? EFonts::FONT_SMALL : font;
+		if(larger > 1.7)
+			font = EFonts::FONT_MEDIUM;
+		else if(larger > 1.3)
+			font = EFonts::FONT_SMALL;
 	}
 
 	Point textPosition = Point(amountBG->dimensions().x/2 + boxPosition.x, boxPosition.y + amountBG->dimensions().y/2);

@@ -54,7 +54,11 @@ TEST(Hd2dTest, CameraPicksProjectedPoint)
 	for(float x : {600.f, 800.f, 1000.f})
 		for(float y : {700.f, 800.f, 900.f})
 		{
-			float u, v, depth, px, py;
+			float u;
+			float v;
+			float depth;
+			float px;
+			float py;
 			ASSERT_TRUE(camera_project(camera, x, y, 0, u, v, depth));
 			ASSERT_TRUE(camera_pick(camera, flat, u, v, px, py));
 			EXPECT_NEAR(px, x, 1);

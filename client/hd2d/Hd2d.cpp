@@ -46,7 +46,7 @@ void saveSettings()
 	const hd::Config defaults = hd::config_defaults();
 	JsonNode changed;
 	for(int i = 0; i < hd::N_OPTS; i++)
-		if(const hd::Opt & o = hd::OPTS[i]; o.key && hd::config_shown(o) && hd::config_get(o) != hd::config_get(o, defaults))
+		if(const hd::Opt & o = hd::OPTS[i]; o.key && hd::config_shown(o) && std::abs(hd::config_get(o) - hd::config_get(o, defaults)) > .0001f)
 			changed[o.key].Float() = hd::config_get(o);
 
 	Settings storage = persistentStorage.write["hd2d"];

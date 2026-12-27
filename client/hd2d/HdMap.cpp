@@ -70,7 +70,11 @@ int landKind(const TerrainType & t)
 	if(const auto it = known.find(key.substr(key.find(':') + 1)); it != known.end())
 		return it->second;
 
-	int best = t.isWater() ? hd::T_WATER : t.isRock() ? hd::T_ROCK : -1;
+	int best = -1;
+	if(t.isWater())
+		best = hd::T_WATER;
+	else if(t.isRock())
+		best = hd::T_ROCK;
 	if(best < 0) // Compare minimap colors
 	{
 		int nearest = INT_MAX;
@@ -120,7 +124,7 @@ public:
 		if(fresh)
 		{
 			Frame f;
-			Animation & a = animation(tiles);
+			const Animation & a = animation(tiles);
 			if(image >= static_cast<int>(a.size(0)) || map.n >= 0x3ffe || !readFrame(a.layout->getImageLocator(image, 0), f))
 				logOnce("Missing terrain images in " + tiles.getName());
 			else
@@ -320,7 +324,7 @@ static std::shared_ptr<const hd::MapData> groundOf(const CMap & map, int level)
 					{static_cast<uint64_t>(t.terrainType.getNum()) << 40 | static_cast<uint64_t>(t.riverType.getNum() & 0xff) << 32
 						 | static_cast<uint64_t>(t.roadType.getNum() & 0xff) << 24,
 					 static_cast<uint64_t>(t.terView) << 24 | t.riverDir << 16 | t.roadDir << 8 | (t.extTileFlags & 63)})
-					hash = (hash ^ v) * 1099511628211ull;
+					hash = (hash ^ v) * 1099511628211ULL;
 			}
 		if(!l.data || hash != l.hash)
 		{
@@ -655,7 +659,10 @@ static std::shared_ptr<hd::World> gather(IMapRendererContext & context, const Ma
 	w->cx = camera.tx;
 	w->cy = camera.ty;
 
-	int x0, y0, x1, y1;
+	int x0;
+	int y0;
+	int x1;
+	int y1;
 	hd::camera_window(camera, x0, y0, x1, y1);
 	x0 = std::clamp(x0, 0, map.width);
 	y0 = std::clamp(y0, 0, map.height);

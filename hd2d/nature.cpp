@@ -21,7 +21,9 @@ namespace
 {
 	struct P3
 	{
-		float x, y, z;
+		float x;
+		float y;
+		float z;
 	};
 	P3 operator+(P3 a, P3 b)
 	{
@@ -74,14 +76,20 @@ namespace
 	{
 		P3 p;
 		P3 n;
-		float sway, u, v, mat, shade;
+		float sway;
+		float u;
+		float v;
+		float mat;
+		float shade;
 	};
 	std::vector<Vtx> V;
 	std::vector<uint32_t> I;
 	struct Mesh
 	{
-		uint32_t first, count;
-	} s_mesh[M_COUNT];
+		uint32_t first;
+		uint32_t count;
+	};
+	std::array<Mesh, M_COUNT> s_mesh;
 
 	uint32_t s_r;
 	float rnd()
@@ -101,17 +109,17 @@ namespace
 	/// u runs 0..1 along a-b, v -1..1 along a-d; s0, s1: sway at edge a-d and at edge b-c
 	void quad(P3 a, P3 b, P3 c, P3 d, P3 n, float s0, float s1, int mat, float shade)
 	{
-		const uint32_t k = (uint32_t)V.size();
-		V.push_back({a, n, s0, 0, -1, (float)mat, shade});
-		V.push_back({b, n, s1, 1, -1, (float)mat, shade});
-		V.push_back({c, n, s1, 1, 1, (float)mat, shade});
-		V.push_back({d, n, s0, 0, 1, (float)mat, shade});
+		const uint32_t k = static_cast<uint32_t>(V.size());
+		V.push_back({a, n, s0, 0, -1, static_cast<float>(mat), shade});
+		V.push_back({b, n, s1, 1, -1, static_cast<float>(mat), shade});
+		V.push_back({c, n, s1, 1, 1, static_cast<float>(mat), shade});
+		V.push_back({d, n, s0, 0, 1, static_cast<float>(mat), shade});
 		for(uint32_t i : {0, 1, 2, 0, 2, 3})
 			I.push_back(k + i);
 	}
 	void tube(const std::vector<P3> & c, const std::vector<float> & r, int sides, int mat, float sway = 0)
 	{
-		const uint32_t k = (uint32_t)V.size();
+		const uint32_t k = static_cast<uint32_t>(V.size());
 		P3 side = {1, 0, 0};
 		float along = 0;
 		for(size_t i = 0; i < c.size(); i++)
@@ -125,13 +133,14 @@ namespace
 			{
 				const float a = s * 6.2831853f / sides;
 				const P3 n = side * cosf(a) + up * sinf(a);
-				V.push_back({c[i] + n * r[i], n, sway * i / c.size(), s * 6.f / sides, along / 9, (float)mat, 1});
+				V.push_back({c[i] + n * r[i], n, sway * i / c.size(), s * 6.f / sides, along / 9, static_cast<float>(mat), 1});
 			}
 		}
 		for(uint32_t i = 0; i + 1 < c.size(); i++)
 			for(int s = 0; s < sides; s++)
 			{
-				const uint32_t a = k + i * (sides + 1) + s, b = a + sides + 1;
+				const uint32_t a = k + i * (sides + 1) + s;
+				const uint32_t b = a + sides + 1;
 				for(uint32_t x : {a, a + 1, b + 1, a, b + 1, b})
 					I.push_back(x);
 			}
@@ -165,7 +174,8 @@ namespace
 		for(int k = 0; k < kids; k++)
 		{
 			const float az = turn0 + k * 6.2831853f / kids + rnd(-.4f, .4f);
-			const P3 side = norm(cross(d, fabsf(d.z) > .9f ? P3{1, 0, 0} : P3{0, 0, 1})), up = cross(side, d);
+			const P3 side = norm(cross(d, fabsf(d.z) > .9f ? P3{1, 0, 0} : P3{0, 0, 1}));
+			const P3 up = cross(side, d);
 			const P3 e = norm(d * rnd(.55f, .85f) + (side * cosf(az) + up * sinf(az)) * rnd(.6f, .95f) + P3{0, 0, .18f});
 			branch(mix(c[n - 1], c[n], rnd()), e, l * rnd(.55f, .75f), r * .42f, depth - 1, tips, wild);
 		}
@@ -182,11 +192,14 @@ namespace
 		for(const Tip & t : tips)
 			for(int i = 0; i < per; i++)
 			{
-				const P3 o = dir(rnd(0, 6.2832f), asinf(rnd(-.75f, 1))) * (radius * powf(rnd(), .45f)), p = t.p + P3{o.x, o.y, o.z * .78f};
+				const P3 o = dir(rnd(0, 6.2832f), asinf(rnd(-.75f, 1))) * (radius * powf(rnd(), .45f));
+				const P3 p = t.p + P3{o.x, o.y, o.z * .78f};
 				const P3 n = norm(norm(p - mid) * .9f + o * (1 / radius) + P3{0, 0, .25f});
-				const P3 u = norm(cross(n, dir(rnd(0, 6.28f), rnd(-1, 1)))), v = norm(cross(n + dir(rnd(0, 6.28f), rnd(-1, 1)) * .7f, u));
-				const float s = size * rnd(.75f, 1.25f), deep = std::clamp(len(p - mid) / R, 0.f, 1.f),
-							shade = (.45f + .55f * deep * deep) * (.8f + .28f * std::clamp((p.z - mid.z) / R * .5f + .5f, 0.f, 1.f));
+				const P3 u = norm(cross(n, dir(rnd(0, 6.28f), rnd(-1, 1))));
+				const P3 v = norm(cross(n + dir(rnd(0, 6.28f), rnd(-1, 1)) * .7f, u));
+				const float s = size * rnd(.75f, 1.25f);
+				const float deep = std::clamp(len(p - mid) / R, 0.f, 1.f);
+				const float shade = (.45f + .55f * deep * deep) * (.8f + .28f * std::clamp((p.z - mid.z) / R * .5f + .5f, 0.f, 1.f));
 				quad(p - u * s - v * s * .8f, p + u * s - v * s * .8f, p + u * s + v * s * .8f, p - u * s + v * s * .8f, n, .5f, 1, LEAF, shade);
 			}
 	}
@@ -198,7 +211,8 @@ namespace
 		const float lean = rnd(-.12f, .12f);
 		std::vector<P3> c;
 		std::vector<float> r;
-		const float r0 = kind == 3 ? 12.f : 15.f, trunk = H * (kind == 3 ? .42f : .36f);
+		const float r0 = kind == 3 ? 12.f : 15.f;
+		const float trunk = H * (kind == 3 ? .42f : .36f);
 		for(int i = 0; i <= 5; i++)
 		{
 			const float t = i / 5.f;
@@ -222,9 +236,15 @@ namespace
 			for(const Tip & t : tips)
 				for(int i = 0; i < 11; i++)
 				{
-					const P3 o = {rnd(-26, 26), rnd(-26, 26), rnd(-8, 20)}, a = t.p + o, out = norm(P3{a.x - mid.x, a.y - mid.y, 0});
-					const float l = rnd(60, 120), az = rnd(0, 3.14f), w = rnd(7, 11);
-					const P3 s = P3{cosf(az), sinf(az), 0} * w, b = a + out * 14 + P3{0, 0, -l * .45f}, e = a + out * 20 + P3{0, 0, -l};
+					const P3 o = {rnd(-26, 26), rnd(-26, 26), rnd(-8, 20)};
+					const P3 a = t.p + o;
+					const P3 out = norm(P3{a.x - mid.x, a.y - mid.y, 0});
+					const float l = rnd(60, 120);
+					const float az = rnd(0, 3.14f);
+					const float w = rnd(7, 11);
+					const P3 s = P3{cosf(az), sinf(az), 0} * w;
+					const P3 b = a + out * 14 + P3{0, 0, -l * .45f};
+					const P3 e = a + out * 20 + P3{0, 0, -l};
 					const P3 n = norm(out + P3{0, 0, .35f});
 					const float sh = rnd(.6f, 1.05f);
 					quad(a - s, b - s, b + s, a + s, n, .2f, .8f, STRAND, sh);
@@ -237,7 +257,8 @@ namespace
 	}
 	void pine()
 	{
-		const float H = rnd(330, 390), wide = rnd(.21f, .27f);
+		const float H = rnd(330, 390);
+		const float wide = rnd(.21f, .27f);
 		tube(
 			{
 				{0, 0, -6},
@@ -251,16 +272,26 @@ namespace
 		const int rows = 21;
 		for(int i = 0; i < rows; i++)
 		{
-			const float t = i / (rows - 1.f), z = H * (.10f + .89f * t), L = H * wide * powf(1 - t, .85f) * rnd(.88f, 1.1f) + 6, a0 = rnd(0, 6.28f);
-			const int n = 5 + (int)(8 * (1 - t));
+			const float t = i / (rows - 1.f);
+			const float z = H * (.10f + .89f * t);
+			const float L = H * wide * powf(1 - t, .85f) * rnd(.88f, 1.1f) + 6;
+			const float a0 = rnd(0, 6.28f);
+			const int n = 5 + static_cast<int>(8 * (1 - t));
 			for(int k = 0; k < n; k++)
 			{
-				const float az = a0 + k * 6.2831853f / n + rnd(-.2f, .2f), l = L * rnd(.8f, 1.15f), drop = .30f + .35f * (1 - t);
-				const P3 d = {cosf(az), sinf(az), 0}, s = {-d.y, d.x, 0}, a = {0, 0, z}, m = a + d * (l * .55f) + P3{0, 0, -l * drop * .35f},
-						 e = a + d * l + P3{0, 0, -l * drop * .55f};
-				const float w = l * .26f + 3, sh = .55f + .5f * t;
-				const P3 no = norm(d * .75f + P3{0, 0, .75f}), up = {0, 0, w * .55f};
-				const uint32_t q = (uint32_t)V.size();
+				const float az = a0 + k * 6.2831853f / n + rnd(-.2f, .2f);
+				const float l = L * rnd(.8f, 1.15f);
+				const float drop = .30f + .35f * (1 - t);
+				const P3 d = {cosf(az), sinf(az), 0};
+				const P3 s = {-d.y, d.x, 0};
+				const P3 a = {0, 0, z};
+				const P3 m = a + d * (l * .55f) + P3{0, 0, -l * drop * .35f};
+				const P3 e = a + d * l + P3{0, 0, -l * drop * .55f};
+				const float w = l * .26f + 3;
+				const float sh = .55f + .5f * t;
+				const P3 no = norm(d * .75f + P3{0, 0, .75f});
+				const P3 up = {0, 0, w * .55f};
+				const uint32_t q = static_cast<uint32_t>(V.size());
 				quad(a - s * w * .5f, m - s * w, m + s * w, a + s * w * .5f, no, 0, .4f, NEEDLE, sh * .8f);
 				quad(m - s * w, e - s * w * .5f, e + s * w * .5f, m + s * w, no, .4f, .8f, NEEDLE, sh);
 				quad(a - up * .4f, m - up, m + up * .7f, a + up * .4f, norm(s + P3{0, 0, .6f}), 0, .4f, NEEDLE, sh * .7f);
@@ -276,7 +307,8 @@ namespace
 	}
 	void palm()
 	{
-		const float H = rnd(230, 290), lean = rnd(30, 70);
+		const float H = rnd(230, 290);
+		const float lean = rnd(30, 70);
 		std::vector<P3> c;
 		std::vector<float> r;
 		for(int i = 0; i <= 7; i++)
@@ -289,17 +321,22 @@ namespace
 		const P3 top = c.back();
 		for(int k = 0; k < 15; k++)
 		{
-			const float az = k * 2.399f + rnd(-.2f, .2f), el = rnd(-.1f, 1.0f), l = rnd(90, 125);
-			P3 p = top, d = dir(az, el);
+			const float az = k * 2.399f + rnd(-.2f, .2f);
+			const float el = rnd(-.1f, 1.0f);
+			const float l = rnd(90, 125);
+			P3 p = top;
+			P3 d = dir(az, el);
 			const P3 s = P3{-sinf(az), cosf(az), 0};
 			for(int j = 0; j < 6; j++)
 			{
 				const P3 q = p + d * (l / 6);
-				const float w0 = 20 * sinf((j + .4f) / 6.6f * 3.1416f) + 3, w1 = 20 * sinf((j + 1.4f) / 6.6f * 3.1416f) + 2;
-				const P3 n = norm(cross(d, s)), sag = {0, 0, -5};
+				const float w0 = 20 * sinf((j + .4f) / 6.6f * 3.1416f) + 3;
+				const float w1 = 20 * sinf((j + 1.4f) / 6.6f * 3.1416f) + 2;
+				const P3 n = norm(cross(d, s));
+				const P3 sag = {0, 0, -5};
 				for(int e = -1; e <= 1; e += 2)
 				{ // Two halves, folded down along the rib
-					const uint32_t f = (uint32_t)V.size();
+					const uint32_t f = static_cast<uint32_t>(V.size());
 					quad(p, q, q + s * (e * w1) + sag, p + s * (e * w0) + sag, n.z < 0 ? n * -1.f : n, .3f + j * .1f, .4f + j * .1f, FROND, .75f + .04f * j);
 					for(int i = 0; i < 4; i++)
 					{
@@ -317,7 +354,8 @@ namespace
 		std::vector<Tip> t;
 		for(int i = 0; i < 7; i++)
 		{
-			const float a = rnd(0, 6.28f), d = rnd(4, 26);
+			const float a = rnd(0, 6.28f);
+			const float d = rnd(4, 26);
 			t.push_back({
 				{cosf(a) * d, sinf(a) * d, rnd(12, 30)},
                 1
@@ -334,8 +372,13 @@ namespace
 	}
 	float n3(P3 p)
 	{
-		const int i = (int)floorf(p.x), j = (int)floorf(p.y), k = (int)floorf(p.z);
-		float u = p.x - i, v = p.y - j, w = p.z - k, r = 0;
+		const int i = (int)floorf(p.x);
+		const int j = (int)floorf(p.y);
+		const int k = (int)floorf(p.z);
+		float u = p.x - i;
+		float v = p.y - j;
+		float w = p.z - k;
+		float r = 0;
 		u = u * u * (3 - 2 * u);
 		v = v * v * (3 - 2 * v);
 		w = w * w * (3 - 2 * w);
@@ -347,17 +390,23 @@ namespace
 	/// Closed surface; at(u, v) returns the point for u 0..1 around and v 0..1 from the top
 	void blob(int nu, int nv, int mat, F at)
 	{
-		const uint32_t k = (uint32_t)V.size();
+		const uint32_t k = static_cast<uint32_t>(V.size());
 		for(int j = 0; j <= nv; j++)
 			for(int i = 0; i <= nu; i++)
 				V.push_back({
-					at((i % nu) / (float)nu, j / (float)nv), {0, 0, 0},
-                            0, i / (float)nu, j / (float)nv, (float)mat, 1
+					at((i % nu) / static_cast<float>(nu), j / static_cast<float>(nv)),
+					{0, 0, 0},
+					0,
+					i / static_cast<float>(nu),
+					j / static_cast<float>(nv),
+					static_cast<float>(mat),
+					1
 				});
 		for(int j = 0; j < nv; j++)
 			for(int i = 0; i < nu; i++)
 			{
-				const uint32_t a = k + j * (nu + 1) + i, b = a + nu + 1;
+				const uint32_t a = k + j * (nu + 1) + i;
+				const uint32_t b = a + nu + 1;
 				for(uint32_t t : {a, b, a + 1, a + 1, b, b + 1})
 					I.push_back(t);
 				const P3 n = cross(V[b].p - V[a].p, V[a + 1].p - V[a].p) + cross(V[b + 1].p - V[b].p, V[a + 1].p - V[b].p);
@@ -376,7 +425,8 @@ namespace
 		{
 			P3 n;
 			float d;
-		} cut[9]; // Clipping planes, which give rocks flat fracture faces
+		};
+		std::array<Cut, 9> cut; // Clipping planes, which give rocks flat fracture faces
 		for(Cut & c : cut)
 			c = {dir(rnd(0, 6.28f), rnd(-.2f, 1.3f)), rnd(.62f, .92f)};
 		blob(
@@ -399,7 +449,9 @@ namespace
 	}
 	void spike(float x, float y, float R, float H, int mat)
 	{
-		const float s = rnd(0, 90), lx = rnd(-.12f, .12f), ly = rnd(-.12f, .12f);
+		const float s = rnd(0, 90);
+		const float lx = rnd(-.12f, .12f);
+		const float ly = rnd(-.12f, .12f);
 		if(mat == CRYSTAL)
 		{
 			const float a0 = rnd(0, 6);
@@ -408,7 +460,7 @@ namespace
                 {x + lx * H * 2.4f, y + ly * H * 2.4f, H * .8f},
                 {x + lx * H * 3,    y + ly * H * 3,    H      }
 			};
-			const uint32_t k = (uint32_t)V.size();
+			const uint32_t k = static_cast<uint32_t>(V.size());
 			tube(c, {R * .8f, R, .2f}, 6, mat);
 			for(size_t i = k; i < V.size(); i++)
 				V[i].u += a0;
@@ -420,7 +472,9 @@ namespace
 			mat,
 			[&](float u, float v)
 			{
-				const float a = u * 6.2831853f, z = H * (1 - v), q = powf(v, 1.35f) + .02f;
+				const float a = u * 6.2831853f;
+				const float z = H * (1 - v);
+				const float q = powf(v, 1.35f) + .02f;
 				const float r = R * q * (.8f + .45f * n3({cosf(a) * 1.4f + s, sinf(a) * 1.4f, z / 34}) + .08f * sinf(z / 5.5f)) + R * .5f * powf(v, 9);
 				return P3{x + lx * z + cosf(a) * r, y + ly * z + sinf(a) * r, z - 6};
 			}
@@ -428,7 +482,7 @@ namespace
 	}
 	void cactus()
 	{
-		auto arm = [](std::vector<P3> c, float r)
+		auto arm = [](const std::vector<P3> & c, float r)
 		{
 			std::vector<float> w(c.size(), r);
 			w.back() = r * .25f;
@@ -447,7 +501,9 @@ namespace
 		);
 		for(int k = 0; k < 3; k++)
 		{
-			const float az = k * 2.4f + rnd(0, 1), z = rnd(40, 82), h = rnd(28, 52);
+			const float az = k * 2.4f + rnd(0, 1);
+			const float z = rnd(40, 82);
+			const float h = rnd(28, 52);
 			const P3 d = {cosf(az), sinf(az), 0};
 			arm(
 				{
@@ -477,13 +533,15 @@ namespace
 	};
 	struct Style
 	{
-		float stone[3], roof[3], wood[3];
+		float stone[3];
+		float roof[3];
+		float wood[3];
 		bool logs;
 		float top[4];
 		float spire;
 	};
 	/// Indexed by town type. top: colour and amount of the cover on top of surfaces; spire: roof height factor
-	const Style STYLES[12] = {
+	const auto STYLES = std::to_array<Style>({
 		{{.64f, .57f, .44f}, {.32f, .35f, .45f}, {.42f, .29f, .18f}, false, {.30f, .33f, .16f, .25f}, 1.00f},
 		{{.52f, .52f, .43f}, {.30f, .43f, .20f}, {.40f, .30f, .18f}, false, {.21f, .30f, .11f, .60f}, 1.15f},
 		{{.72f, .77f, .86f}, {.22f, .36f, .66f}, {.44f, .36f, .30f}, false, {.92f, .95f, 1.f, 1.f},   2.00f},
@@ -496,8 +554,8 @@ namespace
 		{{.42f, .40f, .38f}, {.30f, .24f, .19f}, {.34f, .25f, .18f}, true,  {.22f, .30f, .16f, .5f},  0.80f},
 		{{.58f, .40f, .30f}, {.34f, .31f, .30f}, {.40f, .28f, .19f}, false, {.55f, .42f, .27f, .3f},  1.00f},
 		{{.62f, .64f, .68f}, {.40f, .32f, .26f}, {.46f, .34f, .23f}, true,  {.90f, .94f, 1.f, .9f},   1.20f},
-	};
-	std::vector<uint32_t> G[G_COUNT];
+	});
+	std::array<std::vector<uint32_t>, G_COUNT> G;
 	const Style * st;
 	template<class F>
 	void in(int g, F f)
@@ -510,18 +568,21 @@ namespace
 	void face(P3 a, P3 b, P3 c, P3 d, int mat, float u0 = 0, float v0 = 0, float shade = 1)
 	{
 		const P3 n = norm(cross(b - a, d - a));
-		const float w = len(b - a), h0 = len(d - a), h1 = len(c - b);
-		const uint32_t k = (uint32_t)V.size();
-		V.push_back({a, n, 0, u0, v0, (float)mat, shade});
-		V.push_back({b, n, 0, u0 + w, v0, (float)mat, shade});
-		V.push_back({c, n, 0, u0 + w, v0 + h1, (float)mat, shade});
-		V.push_back({d, n, 0, u0, v0 + h0, (float)mat, shade});
+		const float w = len(b - a);
+		const float h0 = len(d - a);
+		const float h1 = len(c - b);
+		const uint32_t k = static_cast<uint32_t>(V.size());
+		V.push_back({a, n, 0, u0, v0, static_cast<float>(mat), shade});
+		V.push_back({b, n, 0, u0 + w, v0, static_cast<float>(mat), shade});
+		V.push_back({c, n, 0, u0 + w, v0 + h1, static_cast<float>(mat), shade});
+		V.push_back({d, n, 0, u0, v0 + h0, static_cast<float>(mat), shade});
 		for(uint32_t i : {0, 1, 2, 0, 2, 3})
 			I.push_back(k + i);
 	}
 	void box(float x, float y, float az, float hx, float hy, float z0, float z1, int mat, float flare = 0)
 	{
-		const float c = cosf(az), s = sinf(az);
+		const float c = cosf(az);
+		const float s = sinf(az);
 		auto P = [&](float a, float b, float z, float f)
 		{
 			a *= hx + f;
@@ -550,32 +611,35 @@ namespace
 	/// Round wall from radius r0 at z0 to r1 at z1; jag: share of the height missing irregularly at the upper edge
 	void ring(float x, float y, float r0, float r1, float z0, float z1, int mat, int n = 28, float jag = 0)
 	{
-		const uint32_t k = (uint32_t)V.size();
-		const float s = rnd(0, 90), slope = (r0 - r1) / std::max(z1 - z0, 1.f);
+		const uint32_t k = static_cast<uint32_t>(V.size());
+		const float s = rnd(0, 90);
+		const float slope = (r0 - r1) / std::max(z1 - z0, 1.f);
 		for(int i = 0; i <= n; i++)
 		{
-			const float a = i * 6.2831853f / n, t = jag > 0 ? 1 - jag * n3({cosf(a) * 2.2f + s, sinf(a) * 2.2f + s, 0}) - jag * .5f * h3(i % n, 3, 7) : 1;
-			const P3 d = {cosf(a), sinf(a), 0}, no = norm(d + P3{0, 0, slope});
+			const float a = i * 6.2831853f / n;
+			const float t = jag > 0 ? 1 - jag * n3({cosf(a) * 2.2f + s, sinf(a) * 2.2f + s, 0}) - jag * .5f * h3(i % n, 3, 7) : 1;
+			const P3 d = {cosf(a), sinf(a), 0};
+			const P3 no = norm(d + P3{0, 0, slope});
 			for(int e = 0; e < 2; e++)
 			{
 				const float q = e ? t : 0;
 				V.push_back({
 					P3{x, y, z0 + (z1 - z0) * q}
-                    + d * (r0 + (r1 - r0) * q), no, 0, a * std::max(r0, r1), z0 + (z1 - z0) * q, (float)mat, 1
+                    + d * (r0 + (r1 - r0) * q), no, 0, a * std::max(r0, r1), z0 + (z1 - z0) * q, static_cast<float>(mat), 1
 				});
 			}
 		}
-		for(uint32_t i = 0; i < (uint32_t)n; i++)
+		for(uint32_t i = 0; i < static_cast<uint32_t>(n); i++)
 			for(uint32_t q : {0, 2, 3, 0, 3, 1})
 				I.push_back(k + i * 2 + q);
 	}
 	void disc(float x, float y, float r, float z, int mat, int n = 28)
 	{
-		const uint32_t k = (uint32_t)V.size();
+		const uint32_t k = static_cast<uint32_t>(V.size());
 		V.push_back({
 			{x, y, z},
             {0, 0, 1},
-            0, 0, 0, (float)mat, 1
+            0, 0, 0, static_cast<float>(mat), 1
 		});
 		for(int i = 0; i <= n; i++)
 		{
@@ -583,17 +647,19 @@ namespace
 			V.push_back({
 				{x + cosf(a) * r, y + sinf(a) * r, z},
                 {0,               0,               1},
-                0, cosf(a) * r, sinf(a) * r, (float)mat, 1
+                0, cosf(a) * r, sinf(a) * r, static_cast<float>(mat), 1
 			});
 		}
-		for(uint32_t i = 0; i < (uint32_t)n; i++)
+		for(uint32_t i = 0; i < static_cast<uint32_t>(n); i++)
 			for(uint32_t q : {0u, i + 1, i + 2})
 				I.push_back(k + q);
 	}
 	/// Window on a wall at distance r from x, y, facing az; z: lower edge, w: half width, h: height
 	void window(float x, float y, float az, float r, float z, float w, float h)
 	{
-		const P3 d = {cosf(az), sinf(az), 0}, s = {-d.y, d.x, 0}, m = P3{x, y, z} + d * (r + .6f);
+		const P3 d = {cosf(az), sinf(az), 0};
+		const P3 s = {-d.y, d.x, 0};
+		const P3 m = P3{x, y, z} + d * (r + .6f);
 		in(G_CLOTH,
 		   [&]
 		   {
@@ -605,7 +671,7 @@ namespace
 		in(G_STONE,
 		   [&]
 		   {
-			   const int n = std::max((int)(r * 6.28f / 13), 6);
+			   const int n = std::max(static_cast<int>(r * 6.28f / 13), 6);
 			   for(int i = 0; i < n; i++)
 			   {
 				   const float a = (i + .5f) * 6.2831853f / n;
@@ -631,7 +697,7 @@ namespace
 		in(G_CLOTH,
 		   [&]
 		   {
-			   const uint32_t k = (uint32_t)V.size();
+			   const uint32_t k = static_cast<uint32_t>(V.size());
 			   for(int i = 0; i <= 6; i++)
 				   for(int e = 0; e < 2; e++)
 					   V.push_back({
@@ -639,7 +705,7 @@ namespace
 						   {0,                   .9f,                       .4f												},
 						   i * .16f,
 						   i / 6.f,
-						   (float)e,
+						   static_cast<float>(e),
 						   CLOTH,
 						   1
 					   });
@@ -692,7 +758,8 @@ namespace
 	/// Gable roof with the ridge along the local x axis, up above z
 	void gable(float x, float y, float az, float hx, float hy, float z, float up)
 	{
-		const float c = cosf(az), s = sinf(az);
+		const float c = cosf(az);
+		const float s = sinf(az);
 		auto P = [&](float a, float b, float h)
 		{
 			return P3{x + a * c - b * s, y + a * s + b * c, z + h};
@@ -718,10 +785,11 @@ namespace
 			   box(x, y, az, hx, hy, -6, h, st->logs ? PLANK : BRICK);
 		   });
 		gable(x, y, az, hx, hy, h, up);
-		for(int i = 0; i < (int)(hx / 13); i++)
+		for(int i = 0; i < static_cast<int>(hx / 13); i++)
 			for(int e = 0; e < 2; e++)
 			{
-				const float a = -hx + 13 + i * 26, b = az + 1.5707963f + e * 3.1415927f;
+				const float a = -hx + 13 + i * 26;
+				const float b = az + 1.5707963f + e * 3.1415927f;
 				window(x + a * cosf(az), y + a * sinf(az), b, hy, h * .42f, 3.6f, 10);
 			}
 		in(G_STONE,
@@ -738,20 +806,25 @@ namespace
 		std::vector<P3> p;
 		for(size_t i = 0; i + 1 < path.size(); i++)
 		{
-			const int n = std::max((int)(len(path[i + 1] - path[i]) / 5), 1);
+			const int n = std::max(static_cast<int>(len(path[i + 1] - path[i]) / 5), 1);
 			for(int k = 0; k < n; k++)
-				p.push_back(mix(path[i], path[i + 1], k / (float)n));
+				p.push_back(mix(path[i], path[i + 1], k / static_cast<float>(n)));
 		}
 		p.push_back(path.back());
-		const int n = (int)p.size(), body = st->logs ? G_WOOD : G_STONE, mat = st->logs ? PLANK : BRICK;
+		const int n = (int)p.size();
+		const int body = st->logs ? G_WOOD : G_STONE;
+		const int mat = st->logs ? PLANK : BRICK;
 		std::vector<P3> side(n);
-		std::vector<float> h(n), at(n);
+		std::vector<float> h(n);
+		std::vector<float> at(n);
 		for(int i = 0; i < n; i++)
 		{
 			const P3 d = norm(p[std::min(i + 1, n - 1)] - p[std::max(i - 1, 0)]);
 			side[i] = {d.y, -d.x, 0};
 			at[i] = i ? at[i - 1] + len(p[i] - p[i - 1]) : 0;
-			const float away = len(p[i] - breach), j = h3(i, 5, 11), k = std::clamp((away - 13) / 26, 0.f, 1.f);
+			const float away = len(p[i] - breach);
+			const float j = h3(i, 5, 11);
+			const float k = std::clamp((away - 13) / 26, 0.f, 1.f);
 			h[i] = WALL_H;
 			if(state == 1)
 				h[i] *= 1 - .42f * (1 - std::clamp((away - 6) / 34, 0.f, 1.f)) - .10f * j * (away < 40);
@@ -766,8 +839,12 @@ namespace
 			   {
 				   if(h[i] <= 0 || h[i + 1] <= 0)
 					   continue;
-				   const P3 a0 = p[i] + side[i] * (T + 3), b0 = p[i + 1] + side[i + 1] * (T + 3), a1 = p[i] + side[i] * T, b1 = p[i + 1] + side[i + 1] * T,
-							a2 = p[i] - side[i] * T, b2 = p[i + 1] - side[i + 1] * T;
+				   const P3 a0 = p[i] + side[i] * (T + 3);
+				   const P3 b0 = p[i + 1] + side[i + 1] * (T + 3);
+				   const P3 a1 = p[i] + side[i] * T;
+				   const P3 b1 = p[i + 1] + side[i + 1] * T;
+				   const P3 a2 = p[i] - side[i] * T;
+				   const P3 b2 = p[i + 1] - side[i + 1] * T;
 				   auto z = [](P3 q, float v)
 				   {
 					   q.z = v;
@@ -792,7 +869,7 @@ namespace
 				   }
 			   }
 			   if(st->logs)
-				   for(float s = 4; s < at.back(); s += 8)
+				   for(int s = 4; s < at.back(); s += 8)
 				   { // Pointed logs
 					   int i = 0;
 					   while(i + 2 < n && at[i + 1] < s)
@@ -800,8 +877,8 @@ namespace
 					   if(h[i] <= 0)
 						   continue;
 					   const P3 q = mix(p[i], p[i + 1], (s - at[i]) / std::max(at[i + 1] - at[i], .1f)) + side[i] * (T + 1);
-					   ring(q.x, q.y, 4.4f, 4.2f, -4, h[i] + 8 + 5 * h3((int)s, 1, 2), PLANK, 8);
-					   ring(q.x, q.y, 4.2f, .2f, h[i] + 8 + 5 * h3((int)s, 1, 2), h[i] + 20, PLANK, 8);
+					   ring(q.x, q.y, 4.4f, 4.2f, -4, h[i] + 8 + 5 * h3(s, 1, 2), PLANK, 8);
+					   ring(q.x, q.y, 4.2f, .2f, h[i] + 8 + 5 * h3(s, 1, 2), h[i] + 20, PLANK, 8);
 				   }
 		   });
 		if(state < 2)
@@ -810,7 +887,9 @@ namespace
 			   {
 				   for(int i = 0; i < (state ? 7 : 22); i++)
 				   {
-					   const float a = rnd(0, 6.28f), d = rnd(4, state ? 30.f : 36.f), r = rnd(2.5f, state ? 5.f : 8.f);
+					   const float a = rnd(0, 6.28f);
+					   const float d = rnd(4, state ? 30.f : 36.f);
+					   const float r = rnd(2.5f, state ? 5.f : 8.f);
 					   rock(breach.x + cosf(a) * d - (state ? 20 : 4), breach.y + sinf(a) * d * .8f, r, .8f);
 				   }
 			   });
@@ -818,7 +897,10 @@ namespace
 	/// Gate in the west wall. state: 3 closed, 2 opening, 1 open, 0 destroyed
 	void gate(int state)
 	{
-		const float x = 494, y0 = 299, y1 = 347, H = 92;
+		const float x = 494;
+		const float y0 = 299;
+		const float y1 = 347;
+		const float H = 92;
 		for(float y : {y0, y1})
 		{
 			in(G_STONE,
@@ -847,11 +929,18 @@ namespace
 				   box(x, 323 + cosf(a) * 13.5f, 0, 14, 3.4f, 48 + sinf(a) * 9, 63, BRICK);
 			   } // Arch
 		   });
-		const float open = state == 3 ? 0.f : state == 2 ? .8f : 1.5707963f;
+		float open = 1.5707963f;
+		if(state == 3)
+			open = 0;
+		else if(state == 2)
+			open = .8f;
 		in(G_WOOD,
 		   [&]
 		   { // Drawbridge, hinged at its lower edge
-			   const P3 a = {x - 21, 311, 1}, b = {x - 21, 335, 1}, up = P3{-sinf(open), 0, cosf(open)} * 50.f, t = P3{-cosf(open), 0, -sinf(open)} * -2.f;
+			   const P3 a = {x - 21, 311, 1};
+			   const P3 b = {x - 21, 335, 1};
+			   const P3 up = P3{-sinf(open), 0, cosf(open)} * 50.f;
+			   const P3 t = P3{-cosf(open), 0, -sinf(open)} * -2.f;
 			   if(state)
 			   {
 				   face(a, b, b + up, a + up, PLANK);
@@ -881,9 +970,15 @@ namespace
 		st = &STYLES[std::clamp(s.town, 0, 11)];
 		s_r = 4711;
 		const bool logs = st->logs;
-		const P3 top = {600, 108, 0}, c1 = {545, 200, 0}, r1 = {523, 240, 0}, g0 = {497, 290, 0}, g1 = {497, 356, 0}, r2 = {541, 448, 0}, c2 = {566, 490, 0},
-				 bot = {640, 566, 0};
-		auto west = [&](std::vector<P3> p, int part, P3 at)
+		const P3 top = {600, 108, 0};
+		const P3 c1 = {545, 200, 0};
+		const P3 r1 = {523, 240, 0};
+		const P3 g0 = {497, 290, 0};
+		const P3 g1 = {497, 356, 0};
+		const P3 r2 = {541, 448, 0};
+		const P3 c2 = {566, 490, 0};
+		const P3 bot = {640, 566, 0};
+		auto west = [&](const std::vector<P3> & p, int part, P3 at)
 		{
 			wall(p, part < 0 ? 2 : s.part[part], at);
 		};
@@ -930,7 +1025,8 @@ namespace
 		tower(top.x, top.y, 25, 118, 0, s.part[5]);
 		tower(bot.x, bot.y, 25, 108, 0, s.part[13]);
 		// Keep and the buildings around it
-		const float kx = 862, ky = 330;
+		const float kx = 862;
+		const float ky = 330;
 		const float ruin = s.part[14] ? 1.f : .6f;
 		in(G_STONE,
 		   [&]
@@ -1007,8 +1103,13 @@ namespace
 			   float at = 0;
 			   for(size_t i = 0; i + 1 < path.size(); i++)
 			   {
-				   const P3 a = path[i], b = path[i + 1], d = norm(b - a), o = {d.y, -d.x, 0}, up = {0, 0, 1};
-				   const float w = len(b - a), y = (a.y + b.y) / 2;
+				   const P3 a = path[i];
+				   const P3 b = path[i + 1];
+				   const P3 d = norm(b - a);
+				   const P3 o = {d.y, -d.x, 0};
+				   const P3 up = {0, 0, 1};
+				   const float w = len(b - a);
+				   const float y = (a.y + b.y) / 2;
 				   const float H = fabsf(y - gap0) < 19 || fabsf(y - gap1) < 19 ? 0 : h;
 				   auto strip = [&](float o0, float z0, float o1, float z1, float shade = 1)
 				   {
@@ -1150,9 +1251,12 @@ namespace
 		for(int e = -1; e <= 1; e += 2)
 		{ // Shrouds
 			const P3 top = {x + e * 5, y - 4, 330};
-			P3 f[5];
+			std::array<P3, 5> f;
 			for(int i = 0; i < 5; i++)
-				rope(f[i] = P3{x + e * (34.f + i * 21), rail, 14}, top, 1);
+			{
+				f[i] = {x + e * (34.f + i * 21), rail, 14};
+				rope(f[i], top, 1);
+			}
 			for(int k = 1; k < 21; k++)
 				rope(mix(f[0], top, k / 24.f), mix(f[4], top, k / 24.f), .55f);
 		}
@@ -1165,8 +1269,9 @@ namespace
 		{
 			const float y0 = SHIP_Y - 350;
 			std::vector<P3> p;
-			for(float x = -640; x <= 1421; x += 40)
+			for(int i = -640; i <= 1421; i += 40)
 			{
+				const auto x = static_cast<float>(i);
 				const float t = std::max({(x - 1000) / 420, (-x - 420) / 420, 0.f});
 				p.push_back({x, SHIP_Y - (350 - 330 * std::min(t * t, 1.f)), 0});
 			}
@@ -1195,7 +1300,8 @@ namespace
 			   { // Raised decks at both ends
 				   for(int e = 0; e < 2; e++)
 				   {
-					   const float x = e ? 1240.f : -420.f, near_ = e ? x - 180 : x + 180;
+					   const float x = e ? 1240.f : -420.f;
+					   const float near_ = e ? x - 180 : x + 180;
 					   box(x, SHIP_Y, 0, 180, 330, 0, 96, PLANK);
 					   box(near_, SHIP_Y, 0, 4, 334, 88, 97, PLANK);
 					   for(int i = 0; i < 17; i++)
@@ -1210,10 +1316,13 @@ namespace
 					window(e ? 1060.f : -240.f, y, e ? 3.1415927f : 0.f, 1, 40, 11, 26);
 			return;
 		}
-		const float G0 = 198, G1 = 446;
-		std::vector<P3> l, r;
-		for(float y = -420; y <= 1000; y += 20)
+		const float G0 = 198;
+		const float G1 = 446;
+		std::vector<P3> l;
+		std::vector<P3> r;
+		for(int i = -420; i <= 1000; i += 20)
 		{
+			const auto y = static_cast<float>(i);
 			l.push_back({ship_gap(-1, y), y, 0});
 			r.push_back({ship_gap(1, y), y, 0});
 		}
@@ -1264,7 +1373,12 @@ namespace
 	}
 }
 
-static GLuint s_vao, s_buf[3], p_mesh, p_shadow, s_town_vao, s_town_buf[3];
+static GLuint s_vao;
+static GLuint s_buf[3];
+static GLuint p_mesh;
+static GLuint p_shadow;
+static GLuint s_town_vao;
+static GLuint s_town_buf[3];
 static size_t s_room;
 
 static const char * MESH_VS = R"(
@@ -1461,7 +1575,7 @@ static void layout(GLuint vao, const GLuint * buf)
 		if(i > 2)
 			glVertexAttribDivisor(i, 1); // See draw()
 		else
-			glVertexAttribPointer(i, at[i][0], GL_FLOAT, GL_FALSE, sizeof(Vtx), (void *)(size_t)at[i][1]);
+			glVertexAttribPointer(i, at[i][0], GL_FLOAT, GL_FALSE, sizeof(Vtx), reinterpret_cast<void *>(static_cast<size_t>(at[i][1])));
 	}
 }
 /// Draws n instances, starting at instance `from` of the buffer `places`; the vertex array must be bound
@@ -1469,17 +1583,17 @@ static void draw(GLuint places, int first, int count, int n, int from)
 {
 	glBindBuffer(GL_ARRAY_BUFFER, places);
 	for(int i = 0; i < 2; i++)
-		glVertexAttribPointer(3 + i, 4, GL_FLOAT, GL_FALSE, sizeof(Plant), (void *)(from * sizeof(Plant) + i * 16));
-	glDrawElementsInstanced(GL_TRIANGLES, count, GL_UNSIGNED_INT, (void *)(size_t)(first * 4), n);
+		glVertexAttribPointer(3 + i, 4, GL_FLOAT, GL_FALSE, sizeof(Plant), reinterpret_cast<void *>(from * sizeof(Plant) + i * 16));
+	glDrawElementsInstanced(GL_TRIANGLES, count, GL_UNSIGNED_INT, (void *)static_cast<size_t>(first * 4), n);
 }
 static void nature_init()
 {
 	auto make = [](int id, auto f)
 	{
 		s_r = 7919u * (id + 3);
-		s_mesh[id].first = (uint32_t)I.size();
+		s_mesh[id].first = static_cast<uint32_t>(I.size());
 		f();
-		s_mesh[id].count = (uint32_t)I.size() - s_mesh[id].first;
+		s_mesh[id].count = static_cast<uint32_t>(I.size()) - s_mesh[id].first;
 	};
 	for(int k = 0; k < 3; k++)
 	{
@@ -1546,7 +1660,8 @@ static void nature_init()
 				spike(0, 0, 38, 210, ROCK);
 				for(int i = 0; i < 4; i++)
 				{
-					const float a = rnd(0, 6.28f), d = rnd(30, 62);
+					const float a = rnd(0, 6.28f);
+					const float d = rnd(30, 62);
 					spike(cosf(a) * d, sinf(a) * d, rnd(12, 24), rnd(40, 120), ROCK);
 				}
 			}
@@ -1565,7 +1680,8 @@ static void nature_init()
 		{
 			for(int i = 0; i < 8; i++)
 			{
-				const float a = rnd(0, 6.28f), d = i ? rnd(8, 26) : 0;
+				const float a = rnd(0, 6.28f);
+				const float d = i ? rnd(8, 26) : 0;
 				spike(cosf(a) * d, sinf(a) * d, i ? rnd(4, 8) : 11, i ? rnd(24, 52) : 78, CRYSTAL);
 			}
 		}
@@ -1588,11 +1704,14 @@ static void nature_init()
 			ring(0, 0, 6.6f, 6.6f, 61, 63.5f, BRICK, 10);
 			for(int i = 0; i < 3; i++)
 			{
-				const float a = i * 1.0471976f, c = cosf(a) * 11, s = sinf(a) * 11;
-				const uint32_t k = (uint32_t)V.size();
+				const float a = i * 1.0471976f;
+				const float c = cosf(a) * 11;
+				const float s = sinf(a) * 11;
+				const uint32_t k = static_cast<uint32_t>(V.size());
 				for(int q = 0; q < 4; q++)
 				{
-					const float x = q & 1 ? 1.f : -1.f, y = q & 2 ? 1.f : 0.f;
+					const float x = q & 1 ? 1.f : -1.f;
+					const float y = q & 2 ? 1.f : 0.f;
 					V.push_back({
 						{c * x, s * x, 57 + 34 * y},
                         {0,     .7f,   .7f        },
@@ -1613,7 +1732,9 @@ static void nature_init()
 			ring(0, 0, 5, .5f, 17, 24, BRICK, 8);
 			for(int i = 0; i < 4; i++)
 			{
-				const P3 d = {cosf(i * 1.5707963f), sinf(i * 1.5707963f), 0}, s = {-d.y, d.x, 0}, m = d * 4.f + P3{0, 0, 1.6f};
+				const P3 d = {cosf(i * 1.5707963f), sinf(i * 1.5707963f), 0};
+				const P3 s = {-d.y, d.x, 0};
+				const P3 m = d * 4.f + P3{0, 0, 1.6f};
 				face(m - s * 3.4f, m + s * 3.4f, m + s * 3.4f + P3{0, 0, 13}, m - s * 3.4f + P3{0, 0, 13}, WINDOW);
 			}
 		}
@@ -1623,7 +1744,8 @@ static void nature_init()
 	glNamedBufferData(s_buf[0], V.size() * sizeof(Vtx), V.data(), GL_STATIC_DRAW);
 	glNamedBufferData(s_buf[1], I.size() * 4, I.data(), GL_STATIC_DRAW);
 	layout(s_vao, s_buf);
-	const std::string sc = SCENE, sh = std::string("#define SHADOW\n") + SCENE;
+	const std::string sc = SCENE;
+	const std::string sh = std::string("#define SHADOW\n") + SCENE;
 	p_mesh = gl_program(
 		"nature",
 		{
@@ -1653,14 +1775,16 @@ void nature_draw(const MapData & m, const Siege & siege, float night)
 	static uint32_t last;
 	static struct
 	{
-		uint32_t first, n;
+		uint32_t first;
+		uint32_t n;
 	} part[M_COUNT];
 	if(last != m.id)
 	{
 		last = m.id;
 		if(m.plants.size() > s_room)
 			glNamedBufferData(s_buf[2], (s_room = m.plants.size() * 2) * sizeof(Plant), nullptr, GL_STATIC_DRAW);
-		std::vector<Plant> o(m.plants), by(m.plants);
+		std::vector<Plant> o(m.plants);
+		std::vector<Plant> by(m.plants);
 		std::sort(
 			by.begin(),
 			by.end(),
@@ -1698,7 +1822,8 @@ void nature_draw(const MapData & m, const Siege & siege, float night)
 	};
 	GLint p;
 	glGetIntegerv(GL_CURRENT_PROGRAM, &p);
-	const float *t = TOP[std::clamp(m.ground, 0, 11)], dim[3] = {m.moonlit ? .27f : 1, m.moonlit ? .42f : 1, m.moonlit ? .50f : 1};
+	const float * t = TOP[std::clamp(m.ground, 0, 11)];
+	const float dim[3] = {m.moonlit ? .27f : 1, m.moonlit ? .42f : 1, m.moonlit ? .50f : 1};
 	glUniform4f(L(p, "u_top"), t[0] * dim[0], t[1] * dim[1], t[2] * dim[2], t[3]);
 	glUniform1f(L(p, "u_hot"), m.ground == T_LAVA ? 1.f : 0.f);
 	glUniform1f(L(p, "u_night"), night);
@@ -1710,7 +1835,7 @@ void nature_draw(const MapData & m, const Siege & siege, float night)
 		return;
 	const Style & s = siege.ship ? SHIP : STYLES[std::clamp(siege.town, 0, 11)];
 	static Siege was;
-	static uint32_t first[G_COUNT + 1];
+	static std::array<uint32_t, G_COUNT + 1> first;
 	if(was != siege)
 	{ // Rebuild the geometry when the siege state changes
 		was = siege;
@@ -1723,16 +1848,16 @@ void nature_draw(const MapData & m, const Siege & siege, float night)
 		std::vector<uint32_t> all;
 		for(int g = 0; g < G_COUNT; g++)
 		{
-			first[g] = (uint32_t)all.size();
+			first[g] = static_cast<uint32_t>(all.size());
 			all.insert(all.end(), G[g].begin(), G[g].end());
 			G[g].clear();
 		}
-		first[G_COUNT] = (uint32_t)all.size();
-		Plant at[G_COUNT];
-		const float flag[3] = {(siege.flag >> 16 & 255) / 255.f, (siege.flag >> 8 & 255) / 255.f, (siege.flag & 255) / 255.f},
-					*c[G_COUNT] = {s.stone, s.roof, s.wood, flag};
+		first[G_COUNT] = static_cast<uint32_t>(all.size());
+		std::array<Plant, G_COUNT> at;
+		const float flag[3] = {(siege.flag >> 16 & 255) / 255.f, (siege.flag >> 8 & 255) / 255.f, (siege.flag & 255) / 255.f};
+		const float * c[G_COUNT] = {s.stone, s.roof, s.wood, flag};
 		for(int g = 0; g < G_COUNT; g++)
-			at[g] = {(float)m.ox, (float)m.oy, 0, 0, c[g][0], c[g][1], c[g][2], 1, 0};
+			at[g] = {static_cast<float>(m.ox), static_cast<float>(m.oy), 0, 0, c[g][0], c[g][1], c[g][2], 1, 0};
 		if(!s_town_vao)
 		{
 			glGenVertexArrays(1, &s_town_vao);
@@ -1741,7 +1866,7 @@ void nature_draw(const MapData & m, const Siege & siege, float night)
 		}
 		glNamedBufferData(s_town_buf[0], V.size() * sizeof(Vtx), V.data(), GL_STATIC_DRAW);
 		glNamedBufferData(s_town_buf[1], all.size() * 4, all.data(), GL_STATIC_DRAW);
-		glNamedBufferData(s_town_buf[2], sizeof at, at, GL_STATIC_DRAW);
+		glNamedBufferData(s_town_buf[2], sizeof at, at.data(), GL_STATIC_DRAW);
 		V.clear();
 	}
 	glUniform4fv(L(p, "u_top"), 1, s.top);

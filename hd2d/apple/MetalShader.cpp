@@ -72,7 +72,8 @@ inline vec4 texture(sampler3D x, vec3 p) { return x.t.sample(x.s, p LEVEL); }
 /// Removes comments, #version, precision and what #ifdef and #ifndef exclude. The shaders have no other conditions
 static std::vector<std::string> preprocess(const std::string & glsl)
 {
-	static const std::regex directive(R"(^\s*#\s*(\w+)\s*(\w*).*)"), precision(R"(^\s*precision\s.*)");
+	static const std::regex directive(R"(^\s*#\s*(\w+)\s*(\w*).*)");
+	static const std::regex precision(R"(^\s*precision\s.*)");
 	std::vector<std::string> lines;
 	std::vector<bool> active;
 	std::set<std::string> defined;
@@ -156,7 +157,14 @@ std::string metal_shader(const std::string & glsl, bool vertex, MetalLayout & la
 		all += line + "\n";
 	all = arrays(all);
 
-	std::string constants, members, body, attributes, varyings, targets, before, after;
+	std::string constants;
+	std::string members;
+	std::string body;
+	std::string attributes;
+	std::string varyings;
+	std::string targets;
+	std::string before;
+	std::string after;
 	std::istringstream in(all);
 	int depth = 0;
 	bool constant = false; ///< In a global constant, which can have several lines
@@ -165,7 +173,10 @@ std::string metal_shader(const std::string & glsl, bool vertex, MetalLayout & la
 		std::smatch m;
 		if(depth == 0 && std::regex_match(line, m, declaration))
 		{
-			const std::string location = m[1], kind = m[3], type = m[4], names = m[5];
+			const std::string location = m[1];
+			const std::string kind = m[3];
+			const std::string type = m[4];
+			const std::string names = m[5];
 			const bool flat = m[2].matched;
 			for(std::sregex_iterator d(names.begin(), names.end(), declarator), end; d != end; ++d)
 			{
@@ -235,7 +246,9 @@ std::string metal_shader(const std::string & glsl, bool vertex, MetalLayout & la
 	}
 
 	// Metal has no global variables, so the resources are passed on to the struct that contains the shader
-	std::string resources, arguments, values;
+	std::string resources;
+	std::string arguments;
+	std::string values;
 	for(const auto & s : layout.samplers)
 		for(int i = s.at; i < s.at + s.count; i++)
 		{
