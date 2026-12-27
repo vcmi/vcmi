@@ -50,6 +50,9 @@ public class ActivityLauncher extends ActivityLauncherBase
     // set from the Qt thread, so it must not be cached by the UI thread
     private volatile boolean gamepadStartEnabled = false;
 
+    // set from the Qt thread or the UI thread, never reset since the process does not outlive the game
+    private static volatile boolean gameStarted = false;
+
     @Override
     public void onCreate(@Nullable final Bundle savedInstanceState)
     {
@@ -69,6 +72,16 @@ public class ActivityLauncher extends ActivityLauncherBase
         ActivityHelper.applyImmersiveFullscreen(this);
 
         requestNotificationPermission();
+    }
+
+    @Override
+    protected void onDestroy()
+    {
+        // Qt exits the process here, which would run static destructors while the game thread may still be running
+        if (gameStarted && !isChangingConfigurations())
+            android.os.Process.killProcess(android.os.Process.myPid());
+
+        super.onDestroy();
     }
 
     /**
@@ -198,6 +211,7 @@ public class ActivityLauncher extends ActivityLauncherBase
 
     public void onLaunchGameBtnPressed()
     {
+        gameStarted = true;
         startActivity(new Intent(ActivityLauncher.this, VcmiSDLActivity.class));
     }
 
