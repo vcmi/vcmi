@@ -394,7 +394,14 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 
 								// e.g. quest guard that is still closed or own hero standing on a teleport exit
 								if(aiGw->nullkiller->repeatsIdleInteraction(hero, node->coord))
+								{
+									// army exchange never moves the hero, so a repeated one is not an error
+									const auto * occupant = aiGw->cc->getTopObj(node->coord);
+									if(occupant && occupant->ID == Obj::HERO && occupant->getOwner() == aiGw->playerID)
+										throw unreachableTargetException("Heroes have already met this turn.");
+
 									throw cannotFulfillGoalException("Repeated interaction did not move the hero.");
+								}
 
 								// picked up resource or defeated monster no longer blocks an intermediate node, retry it
 								if(i > 0 && aiGw->cc->getVisitableObjs(node->coord).empty())
