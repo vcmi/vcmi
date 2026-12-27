@@ -110,6 +110,10 @@ public:
 	enum EGeneratorState {GOOD, BOAT_ALREADY_BUILT, TILE_BLOCKED, NO_WATER, UNKNOWN};
 	virtual EGeneratorState shipyardStatus() const;
 	void getProblemText(MetaString &out, const CGHeroInstance *visitor = nullptr) const;
+
+protected:
+	/// Whether a tile with a boat or hero on it still is the boat location
+	virtual bool occupiedTileIsLocation() const { return false; }
 };
 
 class DLL_LINKAGE IShipyard : public IBoatGenerator
@@ -119,4 +123,8 @@ public:
 	virtual std::string getShipyardDialogTitleTextID() const = 0;
 	virtual std::string getShipyardBuildButtonTooltipTextID() const = 0;
 	virtual std::string getShipyardCancelButtonTooltipTextID() const = 0;
+
+protected:
+	// needed to detect an already built boat
+	bool occupiedTileIsLocation() const override { return true; }
 };

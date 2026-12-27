@@ -898,8 +898,8 @@ void AdventureMapInterface::onTileHovered(const int3 &targetPosition)
 		case EPathNodeAction::EMBARK:
 			{
 				const CGBoat * boat = dynamic_cast<const CGBoat*>(objAtTile);
-				assert(boat);
-				ENGINE->cursor().set(boat->layer == EPathfindingLayer::AVIATE ? cursorAviate[turns] : cursorSail[turns]);
+				// older saves may have another hero on top of the boat
+				ENGINE->cursor().set(boat && boat->layer == EPathfindingLayer::AVIATE ? cursorAviate[turns] : cursorSail[turns]);
 			}
 			break;
 
