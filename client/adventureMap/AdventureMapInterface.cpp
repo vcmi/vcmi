@@ -421,6 +421,8 @@ void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 		auto hero = dynamic_cast<const CGHeroInstance*>(sel);
 
 		widget->getInfoBar()->showHeroSelection(hero);
+		// in hotseat, list may still contain heroes of previous player, and selecting one would replace selection of this player
+		widget->getHeroList()->updateWidget();
 		widget->getHeroList()->select(hero);
 		widget->getTownList()->select(nullptr);
 
