@@ -325,7 +325,15 @@ void CObjectClassesHandler::loadObject(LibraryLoadContext & context, const std::
 
 void CObjectClassesHandler::loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, size_t index)
 {
-	assert(mapObjectTypes.at(index) == nullptr); // ensure that this id was not loaded before
+	const auto & existingObject = mapObjectTypes.at(index);
+
+	// existing object can not be replaced, since pending identifier requests still point to its types
+	if (existingObject != nullptr)
+	{
+		logMod->error("Map objects %s and %s:%s have same index %d! Index of the latter will be ignored", existingObject->getJsonKey(), scope, name, index);
+		loadObject(context, scope, name, data);
+		return;
+	}
 
 	mapObjectTypes.at(index) = loadFromJson(context, scope, data, name, index);
 	context.lib.identifiersHandler->registerObject(scope, "object", name, mapObjectTypes.at(index)->id);
