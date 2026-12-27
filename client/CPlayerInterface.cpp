@@ -795,10 +795,11 @@ void CPlayerInterface::activeStack(const BattleID & battleID, const CStack * sta
 
 	if (autofightingAI)
 	{
-		//FIXME: we want client rendering to proceed while AI is making actions
-		// so unlock mutex while AI is busy since this might take quite a while, especially if hero has many spells
-		auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
-		autofightingAI->activeStack(battleID, stack);
+		// client rendering proceeds while AI is busy, which might take quite a while, especially if hero has many spells
+		GAME->server().runBattleAIUnlocked([ai = autofightingAI, &battleID, stack]()
+		{
+			ai->activeStack(battleID, stack);
+		});
 		return;
 	}
 

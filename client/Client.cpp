@@ -665,22 +665,9 @@ void CClient::startPlayerBattleAction(const BattleID & battleID, PlayerColor col
 	};
 
 	if (!battleint->human)
-	{
-		// we want to avoid locking gamestate and causing UI to freeze while AI is making turn
-		if(ENGINE)
-		{
-			auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
-			activateStack();
-		}
-		else
-		{
-			activateStack();
-		}
-	}
+		GAME->server().runBattleAIUnlocked(activateStack); // UI must not freeze while AI is making turn
 	else
-	{
 		activateStack();
-	}
 }
 
 void CClient::removeGUI() const
