@@ -55,7 +55,7 @@ static V3 norm(V3 a)
 
 // Programs (p_), textures and render targets (t_), other state (s_)
 static GLuint p_compose, p_ground, p_gshadow, p_sea, p_card, p_cshadow, p_ao, p_blur, p_light, p_shaft, p_down, p_up, p_tone, p_taa, p_sharp, p_battle, p_grass,
-	p_focus, p_dof, p_dofmix, p_smoke;
+	p_focus, p_dof, p_dofmix, p_smoke, p_fogs;
 static GLuint s_vao, s_cards, s_inst, s_inst_wet, s_shadow_sampler, s_nodepth_fbo;
 static int s_card_n; ///< a sprite is a grid of s_card_n x s_card_n quads
 static size_t s_inst_size;
@@ -68,7 +68,7 @@ static struct
 	int w, h, x, y;
 	uint32_t key;
 } s_comp; ///< visible ground tiles, one texel per original pixel
-static Target t_scene, t_mirror, t_shadow, t_ao, t_ao2, t_smoke, t_hdr, t_shaft, t_ldr, t_hist[2], t_out, t_focus[2], t_dofh, t_dof, t_bloom[6];
+static Target t_scene, t_mirror, t_shadow, t_ao, t_ao2, t_fogs, t_smoke, t_hdr, t_shaft, t_ldr, t_hist[2], t_out, t_focus[2], t_dofh, t_dof, t_bloom[6];
 static int s_hist, s_focus, s_fno;
 static bool s_hist_valid, s_focus_valid, s_prev_valid, s_shadow_ok;
 static Camera s_cam;
@@ -335,6 +335,7 @@ bool hd_init()
 	p_dof = program("depth of field", DOF_FS);
 	p_dofmix = program("depth of field mix", DOFMIX_FS);
 	p_smoke = program("smoke", SMOKE_FS);
+	p_fogs = program("unexplored areas", FOG_FS);
 	glGenVertexArrays(1, &s_vao);
 	glGenVertexArrays(1, &s_cards);
 	glGenBuffers(1, &s_inst);
@@ -418,28 +419,34 @@ static V3 card_point(const Land & l, const Inst & s, float x, float up, int back
 	return back ? P + N * ((shape_at(q, u, v, 1) - front) * k) : P;
 }
 
-/// Blurs over about 4 tiles. Tiles outside the map count as 1
+/// Blurs over about 4 tiles with running sums. Tiles outside the map count as 1
 static void blur_fog(const std::vector<float> & f, int w, int h, std::vector<float> & o)
 {
 	const int R = 3;
-	std::vector<float> a = f;
+	o = f;
+	std::vector<float> l(std::max(w, h) + 2 * R + 1, 1.f);
+	const auto line = [&](float * p, int n, int step)
+	{
+		for(int i = 0; i < n; i++)
+			l[R + i] = p[i * step];
+		std::fill(l.begin() + R + n, l.begin() + n + 2 * R + 1, 1.f);
+		float sum = 0;
+		for(int i = 0; i < 2 * R; i++)
+			sum += l[i];
+		for(int i = 0; i < n; i++)
+		{
+			sum += l[i + 2 * R];
+			p[i * step] = sum / (2 * R + 1);
+			sum -= l[i];
+		}
+	};
 	for(int pass = 0; pass < 2; pass++)
 	{
-		o.assign(f.size(), 0);
 		for(int y = 0; y < h; y++)
-			for(int x = 0; x < w; x++)
-				for(int k = -R; k <= R; k++)
-					o[(size_t)y * w + x] += x + k < 0 || x + k >= w ? 1 : a[(size_t)y * w + x + k];
-		a.assign(f.size(), 0);
-		for(int y = 0; y < h; y++)
-			for(int x = 0; x < w; x++)
-			{
-				for(int k = -R; k <= R; k++)
-					a[(size_t)y * w + x] += y + k < 0 || y + k >= h ? 2 * R + 1.f : o[(size_t)(y + k) * w + x];
-				a[(size_t)y * w + x] /= (2 * R + 1) * (2 * R + 1);
-			}
+			line(&o[(size_t)y * w], w, 1);
+		for(int x = 0; x < w; x++)
+			line(&o[x], h, w);
 	}
-	o.swap(a);
 }
 
 static void upload_fog(float dt)
@@ -469,6 +476,13 @@ static void upload_fog(float dt)
 	}
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	glTextureSubImage2D(t_fog, 0, 0, 0, s_mapw, s_maph, GL_RG, GL_UNSIGNED_BYTE, px.data());
+	target(t_fogs, (s_mapw + 4) * 4, (s_maph + 4) * 4, {GL_RG16F});
+	bind_target(t_fogs);
+	glUseProgram(p_fogs);
+	glBindTextureUnit(0, t_fog);
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_BLEND);
+	fs_pass();
 }
 
 static void upload_sprites(const std::vector<SprUpload> & up, const std::vector<std::pair<int, Shape>> & sh)
@@ -691,6 +705,8 @@ class FrameRenderer
 	float dt = 0;
 	int fno = 0; ///< frame number, varies the noise and the jitter
 	float jx = 0, jy = 0; ///< TAA jitter in clip space
+	int part = 0; ///< size of a smoke pixel, 0: no smoke
+	float partx = 0, party = 0; ///< offset of the smoke pixels in this frame. TAA combines them to the full detail
 	bool reproj_ok = false; ///< the last frame can be reprojected
 
 	bool under = false; ///< underground lighting
@@ -819,6 +835,8 @@ void FrameRenderer::beginFrame()
 	const float jpx = h.taa ? halton(fno % 8 + 1, 2) - .5f : 0, jpy = h.taa ? halton(fno % 8 + 1, 3) - .5f : 0;
 	jx = jpx * 2 / sw;
 	jy = jpy * 2 / sh;
+	partx = h.taa ? halton(fno % 16 + 1, 2) - .5f : 0;
+	party = h.taa ? halton(fno % 16 + 1, 3) - .5f : 0;
 }
 
 void FrameRenderer::setSun()
@@ -1363,20 +1381,20 @@ void FrameRenderer::drawSmoke()
 {
 	static double drift;
 	drift = fmod(drift + dt * std::max(h.cloud_speed, 0.f), 36000.);
-	target(t_smoke, g_mobile ? 1 : aw, g_mobile ? 1 : ah, {GL_RGBA16F});
-	bind_target(t_smoke);
 	const bool explored = std::count(b.fog.begin(), b.fog.end(), 0) == (ptrdiff_t)b.fog.size();
-	if(g_mobile || (h.fog_smoke != 1 && plumes.empty()) || (fight && explored))
-	{
-		float none[4] = {0, 0, 0, 1};
-		glClearNamedFramebufferfv(t_smoke.fbo, GL_COLOR, 0, none);
+	if((h.fog_smoke != 1 && plumes.empty()) || (fight && explored))
 		return;
-	}
+	part = g_mobile ? 4 : 3;
+	const int mw = std::max(1, sw / part), mh = std::max(1, sh / part);
+	target(t_smoke, mw, mh, {GL_RGBA16F});
+	bind_target(t_smoke);
 
 	const GLuint depth = t_scene.tex[4];
-	set_common(p_smoke, sw, sh, aw, ah);
+	set_common(p_smoke, sw, sh, mw, mh);
+	glUniform3f(L(p_smoke, "u_part"), partx, party, (float)part);
+	glUniform1f(L(p_smoke, "u_time"), time);
 	tex(p_smoke, 0, "u_depth", depth);
-	tex(p_smoke, 1, "u_fog", t_fog);
+	tex(p_smoke, 1, "u_fog", t_fogs.tex[0]);
 	tex(p_smoke, 2, "u_noise", t_noise);
 	tex(p_smoke, 3, "u_vol", t_vol);
 	glUniform4f(L(p_smoke, "u_cloud"), h.fog_smoke == 1 ? h.cloud_height : -1.f, h.cloud_light * (under ? .45f : 1.f), (float)drift, (float)(fno % 64));
@@ -1444,11 +1462,12 @@ void FrameRenderer::drawLighting()
 		s_shadow_far
 	);
 	glUniform1f(L(p_light, "u_smap"), s_shadow_ok);
-	tex(p_light, 9, "u_fog", t_fog);
+	tex(p_light, 9, "u_fog", t_fogs.tex[0]);
 	tex(p_light, 10, "u_noise", t_noise);
 	glUniform4f(L(p_light, "u_day"), daylight, sky, all, share);
 	tex(p_light, 11, "u_emit", t_scene.tex[3]);
-	tex(p_light, 12, "u_smoke", t_smoke.tex[0]);
+	tex(p_light, 12, "u_smoke", part ? t_smoke.tex[0] : 0);
+	glUniform3f(L(p_light, "u_part"), partx, party, (float)part);
 	glUniform4f(L(p_light, "u_light"), h.ao, h.lights, (float)(fno % 64), 0);
 	const float *q0 = b.map->sky[0], *q1 = b.map->sky[1];
 	const V3 sk0 = {q0[0], q0[1], q0[2]}, sk1 = {q1[0], q1[1], q1[2]};

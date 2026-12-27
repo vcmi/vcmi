@@ -38,11 +38,6 @@ void start()
 	for(const auto & [key, value] : persistentStorage["hd2d"].Struct())
 		hd::config_set(key.c_str(), value.Float());
 
-	if(hd::g_mobile) // Plain black fog and the original volcano images are cheaper
-	{
-		hd::cfg.fog_smoke = 0;
-		hd::cfg.volcano = 0;
-	}
 	enabledAtStart = hd::cfg.on;
 }
 

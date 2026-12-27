@@ -80,7 +80,7 @@ Before that, `hd2d/poses.cpp` can draw poses between two images of a creature an
 
 Shaders are written in GLSL. `gl_program` in `hd2d/gl.cpp` adds the header for OpenGL or OpenGL ES. For iOS they are translated, see above.
 
-On mobile devices the smoke is not available, and shadows, ambient occlusion and resolution are reduced.
+On mobile devices the smoke over unexplored areas is off by default, volcano clouds are not available, and shadows, ambient occlusion and resolution are reduced.
 
 ## Settings
 

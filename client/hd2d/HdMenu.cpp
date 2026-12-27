@@ -344,7 +344,7 @@ void menuKeys(const std::vector<EShortcut> & pressed)
 		menu();
 
 	int * setting = vstd::contains(pressed, EShortcut::HD2D_PICTURE)                ? &hd::cfg.on
-				  : vstd::contains(pressed, EShortcut::HD2D_SMOKE) && !hd::g_mobile ? &hd::cfg.fog_smoke
+				  : vstd::contains(pressed, EShortcut::HD2D_SMOKE) ? &hd::cfg.fog_smoke
 																					: nullptr;
 	if(setting)
 	{

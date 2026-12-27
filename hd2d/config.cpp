@@ -117,7 +117,7 @@ bool config_shown(const Opt & o)
 				return true;
 		return false;
 	}
-	return !g_mobile || (strcmp(o.key, "fog_smoke") && strncmp(o.key, "cloud_", 6) && strncmp(o.key, "star_", 5) && strncmp(o.key, "volcano", 7));
+	return !g_mobile || strncmp(o.key, "volcano", 7);
 }
 Config config_defaults()
 {
@@ -129,6 +129,8 @@ Config config_defaults()
 		c.ao = 0;
 		c.contact = 0;
 		c.shafts = 0;
+		c.fog_smoke = 0;
+		c.volcano = 0;
 	}
 	return c;
 }
