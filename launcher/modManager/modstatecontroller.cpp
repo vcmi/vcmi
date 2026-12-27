@@ -133,7 +133,7 @@ std::vector<ModStateController::ArchiveMod> ModStateController::detectMods(const
 	{
 		const auto slash = file.rfind('/');
 		const auto nameStart = slash == std::string::npos ? 0 : slash + 1;
-		if(boost::iequals(std::string_view(file).substr(nameStart), "mod.json"))
+		if(boost::iequals(std::string_view{file}.substr(nameStart), "mod.json"))
 			roots.insert(file.substr(0, nameStart));
 	}
 
@@ -349,7 +349,7 @@ QStringList ModStateController::installMods(ZipArchive & archive, const std::vec
 			if(installMod(archive, mod))
 				installed.push_back(mod.id);
 		}
-		catch(const std::exception & e)
+		catch(const std::runtime_error & e)
 		{
 			addError(mod.id, QString::fromUtf8(e.what()));
 		}

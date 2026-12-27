@@ -1259,7 +1259,7 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 				const QString archiveId = ModStateController::modIdFromArchivePath(realFilename, removeGithubSuffix);
 				std::unique_ptr<ZipArchive> archive;
 				std::vector<ModStateController::ArchiveMod> mods;
-				auto inspection = std::async(std::launch::async, [&]()
+				auto inspection = std::async(std::launch::async, [&archive, &realFilename, &archiveId, &mods]()
 				{
 					archive = std::make_unique<ZipArchive>(qstringToPath(realFilename));
 					return classifyZipArchive(archive->listFiles(), archiveId, mods);
@@ -1650,7 +1650,7 @@ void CModListView::finishModInstallation(const QStringList & modNames)
 	{
 		reload(modNames.back(), modsToEnable);
 	}
-	catch(const std::exception & e)
+	catch(const std::runtime_error & e)
 	{
 		EnhancedMessageBox::warning(this, tr("Import failed"),
 			tr("Failed to update mod list: %1").arg(QString::fromUtf8(e.what())));
