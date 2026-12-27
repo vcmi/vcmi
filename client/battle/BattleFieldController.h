@@ -18,6 +18,12 @@
 class CStack;
 class Rect;
 
+namespace hd2d
+{
+struct BattleGatherer;
+struct BattleScene;
+}
+
 class BattleHero;
 class CAnimation;
 class Canvas;
@@ -27,7 +33,21 @@ class BattleInterface;
 /// Handles battlefield grid as well as rendering of background layer of battle interface
 class BattleFieldController : public CIntObject
 {
+	friend struct hd2d::BattleGatherer;
+
 	BattleInterface & owner;
+
+	/// 3D battle scene, fills the screen independently of the size of this widget
+	std::shared_ptr<hd2d::BattleScene> scene;
+	bool sceneDrawn = false; ///< the scene is already drawn since the last update
+	bool cameraMoved = false; ///< the current gesture has turned the camera
+
+	/// Cursor test and cursor position on the field, in the coordinates of the 2D battlefield at pos, also in 3D
+	bool isOverField(const Point & cursor) const;
+	Point onField(const Point & cursor, bool bodies = true) const;
+	/// Moves the cursor to a point of the field
+	void aimAt(const Point & onField);
+	void showAboveScene(Canvas & canvas);
 
 	ControllerPrompt::Renderer promptRenderer;
 	void showControllerPrompts(Canvas & canvas);
@@ -88,6 +108,9 @@ class BattleFieldController : public CIntObject
 
 	void rebuildBackgroundWithHexes();
 
+	/// Hexes the active stack can move to or attack
+	BattleHexArray getShadedHexes();
+
 	/// direction which will be used to perform attack with current cursor position
 	Point currentAttackOriginPoint;
 
@@ -126,6 +149,9 @@ class BattleFieldController : public CIntObject
 	/// get an array that has for each hex in range, an array with all directions where an outside neighbour hex exists
 	std::vector<std::vector<BattleHex::EDir>> getOutsideNeighbourDirectionsForLimitHexes(const BattleHexArray & rangeHexes, const BattleHexArray & rangeLimitHexes) const;
 
+	/// Frame of the range limit images for a hex with outside neighbours in these directions
+	static size_t rangeLimitFrame(const std::vector<BattleHex::EDir> & directions);
+
 	/// calculates what image to use as range limit, depending on the direction of neighbours
 	/// a mask is used internally to mark the directions of all neighbours
 	/// based on this mask the corresponding image is selected
@@ -148,6 +174,8 @@ class BattleFieldController : public CIntObject
 
 	void gesture(bool on, const Point & initialPosition, const Point & finalPosition) override;
 	void gesturePanning(const Point & initialPosition, const Point & currentPosition, const Point & lastUpdateDistance) override;
+	void gesturePinch(const Point & centerPosition, double lastUpdateFactor) override;
+	void wheelScrolled(int distance) override;
 	void mouseMoved(const Point & cursorPosition, const Point & lastUpdateDistance) override;
 	void clickPressed(const Point & cursorPosition) override;
 	void showPopupWindow(const Point & cursorPosition) override;

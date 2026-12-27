@@ -11,6 +11,8 @@
 
 #include "../../lib/Color.h"
 
+namespace hd2d { struct BattleGatherer; }
+
 class BattleHex;
 class BattleHexArray;
 class BattleAction;
@@ -30,6 +32,7 @@ class CreatureAnimation;
 class BattleAnimation;
 class BattleRenderer;
 class IImage;
+class CanvasImage;
 
 struct BattleStackFilterEffect
 {
@@ -46,12 +49,15 @@ struct BattleStackFilterEffect
 /// And any other effect applied to stacks
 class BattleStacksController
 {
+	friend struct hd2d::BattleGatherer;
+
 	BattleInterface & owner;
 
 	std::shared_ptr<IImage> amountNormal;
 	std::shared_ptr<IImage> amountNegative;
 	std::shared_ptr<IImage> amountPositive;
 	std::shared_ptr<IImage> amountEffNeutral;
+	std::map<std::shared_ptr<IImage>, std::shared_ptr<CanvasImage>> amountLarge; ///< amount boxes for 3D battles, where creatures are larger
 
 	/// currently displayed animations <anim, initialized>
 	std::vector<BattleAnimation *> currentAnimations;

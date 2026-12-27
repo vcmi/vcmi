@@ -10,6 +10,7 @@
 
 #include "StdInc.h"
 #include "FramerateManager.h"
+#include "../hd2d/Hd2d.h"
 
 #include "../../lib/CConfigHandler.h"
 
@@ -27,7 +28,11 @@ void FramerateManager::framerateDelay()
 {
 	Duration timeSpentBusy = Clock::now() - lastTimePoint;
 
-	if(!vsyncEnabled && timeSpentBusy < targetFrameTime)
+	// Phones wake from sleep late and can miss the next display refresh: wake 3 ms earlier, vsync waits for the rest
+	if(vsyncEnabled && hd2d::saving())
+		timeSpentBusy += std::chrono::milliseconds(3);
+
+	if((!vsyncEnabled || hd2d::saving()) && timeSpentBusy < targetFrameTime)
 	{
 		// if FPS is higher than it should be, then wait some time
 		std::this_thread::sleep_for(targetFrameTime - timeSpentBusy);

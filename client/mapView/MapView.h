@@ -69,6 +69,7 @@ class MapView : public BasicMapView
 public:
 	void tick(uint32_t msPassed) override;
 	void show(Canvas & to) override;
+	void showAll(Canvas & to) override;
 
 	MapView(const Point & offset, const Point & dimensions);
 	MapView(const Point & offset, const Point & dimensions, const MapView & previous);

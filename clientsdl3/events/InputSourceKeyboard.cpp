@@ -18,6 +18,7 @@
 #include "gui/EventDispatcher.h"
 #include "gui/Shortcut.h"
 #include "gui/ShortcutHandler.h"
+#include "hd2d/HdMenu.h"
 
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_events.h>
@@ -110,6 +111,8 @@ void InputSourceKeyboard::handleEventKeyDown(const SDL_KeyboardEvent & key)
 
 	if (vstd::contains(shortcutsVector, EShortcut::GLOBAL_SCREENSHOT))
 		ENGINE->screenHandler().screenShot();
+
+	hd2d::menuKeys(shortcutsVector);
 
 	if (vstd::contains(shortcutsVector, EShortcut::SPECTATE_TRACK_HERO))
 	{

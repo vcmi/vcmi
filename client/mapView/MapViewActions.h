@@ -21,17 +21,20 @@ class MapViewActions : public CIntObject
 	MapView & owner;
 	std::shared_ptr<MapViewModel> model;
 	std::shared_ptr<IMapRendererContext> context;
+	std::shared_ptr<CIntObject> menuButton;
 
 	Point dragDistance;
 	double pinchZoomFactor;
 
 	void handleHover(const Point & cursorPosition);
+	int3 tileAt(const Point & cursorPosition) const;
 
 public:
 	MapViewActions(MapView & owner, const std::shared_ptr<MapViewModel> & model);
 
 	void setContext(const std::shared_ptr<IMapRendererContext> & context);
 
+	bool receiveEvent(const Point & position, int eventType) const override;
 	void clickPressed(const Point & cursorPosition) override;
 	void clickReleased(const Point & cursorPosition) override;
 	void clickCancel(const Point & cursorPosition) override;

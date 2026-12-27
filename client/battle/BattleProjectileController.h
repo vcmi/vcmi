@@ -13,6 +13,8 @@
 #include "../../lib/Point.h"
 #include "../../lib/filesystem/ResourcePath.h"
 
+namespace hd2d { struct BattleGatherer; }
+
 class CStack;
 class CSpell;
 
@@ -86,6 +88,8 @@ struct ProjectileRay : ProjectileBase
 /// ... even though in H3 only 1 projectile can be on screen at any point of time
 class BattleProjectileController
 {
+	friend struct hd2d::BattleGatherer;
+
 	BattleInterface & owner;
 
 	/// all projectiles loaded during current battle

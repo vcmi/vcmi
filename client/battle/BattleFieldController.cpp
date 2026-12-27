@@ -36,6 +36,7 @@
 #include "../../lib/texts/CGeneralTextHandler.h"
 #include "../gui/EventDispatcher.h"
 #include "../gui/WindowHandler.h"
+#include "../hd2d/HdBattle.h"
 #include "../windows/CCreatureWindow.h"
 #include "../windows/InfoWindows.h"
 #include "events/InputHandler.h"
@@ -176,7 +177,24 @@ BattleFieldController::BattleFieldController(BattleInterface & owner):
 	pos.h = background->height();
 
 	updateAccessibleHexes();
-	addUsedEvents(LCLICK | SHOW_POPUP | MOVE | TIME | GESTURE | KEYBOARD | INPUT_MODE_CHANGE | CONTROLLER_AXIS);
+	addUsedEvents(LCLICK | SHOW_POPUP | MOVE | TIME | GESTURE | WHEEL | KEYBOARD | INPUT_MODE_CHANGE | CONTROLLER_AXIS);
+	hd2d::battleBegins();
+}
+
+bool BattleFieldController::isOverField(const Point & cursor) const
+{
+	return hd2d::battles() ? !owner.windowObject->covers(cursor) : pos.isInside(cursor);
+}
+
+Point BattleFieldController::onField(const Point & cursor, bool bodies) const
+{
+	const auto point = hd2d::battlePoint(cursor, bodies && !usesNativeController() ? &owner : nullptr);
+	return point ? *point + pos.topLeft() : cursor;
+}
+
+void BattleFieldController::aimAt(const Point & onField)
+{
+	ENGINE->input().setCursorPosition(hd2d::battlePlace(onField).value_or(onField + pos.topLeft()));
 }
 
 bool BattleFieldController::usesNativeController() const
@@ -245,7 +263,7 @@ void BattleFieldController::inputModeChanged(InputMode mode)
 void BattleFieldController::focusHex(BattleHex hex)
 {
 	if(hex.isValid())
-		ENGINE->input().setCursorPosition(hexPositionAbsolute(hex).center());
+		aimAt(hexPositionLocal(hex).center());
 }
 
 bool BattleFieldController::controllerAxisMoved(EShortcut axis, double value)
@@ -406,7 +424,7 @@ bool BattleFieldController::cycleControllerAttackDirection(int step)
 			controllerActor = nullptr;
 			// Aim inside the target hex using the same direction geometry as pointer hover.
 			const Point center = hexPositionAbsolute(hoveredHex).center();
-			ENGINE->input().setCursorPosition(center + (approach - center) / 3);
+			aimAt(center + (approach - center) / 3 - pos.topLeft());
 			return true;
 		}
 	}
@@ -469,37 +487,67 @@ void BattleFieldController::createHeroes()
 
 void BattleFieldController::gesture(bool on, const Point & initialPosition, const Point & finalPosition)
 {
-	if (!on && pos.isInside(finalPosition))
+	if (on)
+		cameraMoved = false;
+	else if (hd2d::battles() && ENGINE->input().getCurrentInputMode() == InputMode::KEYBOARD_AND_MOUSE)
+	{
+		if (!cameraMoved) // Middle button click without dragging
+			hd2d::battleCameraHome();
+	}
+	else if (!cameraMoved && isOverField(finalPosition))
 		clickPressed(finalPosition);
 }
 
 void BattleFieldController::gesturePanning(const Point & initialPosition, const Point & currentPosition, const Point & lastUpdateDistance)
 {
+	if (cameraMoved || (hd2d::battles() && (ENGINE->input().getCurrentInputMode() == InputMode::KEYBOARD_AND_MOUSE || getHexAtPosition(onField(initialPosition)) == BattleHex::INVALID)))
+	{
+		// In 3D, dragging with the middle button, or with a finger that started outside the hexes, turns the camera
+		cameraMoved = true;
+		hoveredHex = BattleHex::INVALID;
+		hd2d::battleTurn(-lastUpdateDistance);
+		return;
+	}
+
 	Point distance = currentPosition - initialPosition;
 
 	if (distance.length() < settings["battle"]["swipeAttackDistance"].Float())
-		hoveredHex = getHexAtPosition(initialPosition);
+		hoveredHex = getHexAtPosition(onField(initialPosition));
 	else
 		hoveredHex = BattleHex::INVALID;
 
 	currentAttackOriginPoint = currentPosition;
+	if (hd2d::battles() && hoveredHex.isValid())
+		currentAttackOriginPoint = hexPositionAbsolute(hoveredHex).center() + onField(currentPosition, false) - onField(initialPosition, false);
 
-	if (pos.isInside(initialPosition))
+	if (isOverField(initialPosition))
 		owner.actionsController->onHexHovered(getHoveredHex());
+}
+
+void BattleFieldController::gesturePinch(const Point & centerPosition, double lastUpdateFactor)
+{
+	cameraMoved = cameraMoved || hd2d::battles();
+	hd2d::battleZoom(centerPosition, lastUpdateFactor);
+}
+
+void BattleFieldController::wheelScrolled(int distance)
+{
+	hd2d::battleZoom(ENGINE->getCursorPosition(), std::pow(1.12f, distance));
 }
 
 void BattleFieldController::mouseMoved(const Point & cursorPosition, const Point & lastUpdateDistance)
 {
-	currentAttackOriginPoint = cursorPosition;
+	const bool overField = isOverField(cursorPosition);
+	currentAttackOriginPoint = !hd2d::battles() ? cursorPosition : overField ? onField(cursorPosition) : Point::makeInvalid();
 
 	// hex rects of the bottom rows extend under the command panel, so only treat the cursor as hovering a hex
 	// when it is actually over the battlefield - otherwise hovering the panel leaks a unit range highlight.
 	// This handler is also invoked when the cursor is over the battle queue: in that case keep the cursor and
 	// status bar in sync with the queue-hovered stack, so that pointing at the queue is equivalent to pointing
 	// at the stack on the battlefield.
-	if (pos.isInside(cursorPosition))
+	if (overField)
 	{
-		hoveredHex = getHexAtPosition(cursorPosition);
+		hoveredHex = getHexAtPosition(currentAttackOriginPoint);
 		if(usesNativeController() && !allowsControllerPrimaryAction())
 			owner.actionsController->onHexRightHovered(getHoveredHex());
 		else
@@ -564,6 +612,9 @@ void BattleFieldController::activateHoveredHex()
 void BattleFieldController::showPopupWindow(const Point & cursorPosition)
 {
 	BattleHex selectedHex = getHoveredHex();
+	if(const auto point = hd2d::battles() ? hd2d::battlePoint(cursorPosition, &owner, true) : std::nullopt)
+		// Unlike for clicks, the body of the active stack counts here, so its info can be opened
+		selectedHex = getHexAtPosition(*point + pos.topLeft());
 
 	if (selectedHex != BattleHex::INVALID)
 		owner.actionsController->onHexRightClicked(selectedHex);
@@ -620,6 +671,7 @@ void BattleFieldController::showBackgroundImage(Canvas & canvas)
 void BattleFieldController::deactivate()
 {
 	resetControllerPress();
+	sceneDrawn = false;
 	ENGINE->cursor().show();
 	// Released on deactivation rather than in the destructor, which runs after the window is
 	// already gone. A window that is merely covered reclaims the layer on the next redraw.
@@ -661,24 +713,15 @@ void BattleFieldController::redrawBackgroundWithHexes()
 	backgroundNeedsRebuild = true;
 }
 
-void BattleFieldController::rebuildBackgroundWithHexes()
+BattleHexArray BattleFieldController::getShadedHexes()
 {
-	backgroundNeedsRebuild = false;
-	ensureBackgroundCanvas();
-
+	BattleHexArray result;
 	const CStack *activeStack = owner.stacksController->getActiveStack();
 	if(activeStack)
 		availableHexes = owner.getBattle()->battleGetAvailableHexes(activeStack, false);
 	else
 		availableHexes.clear();
 
-	// prepare background graphic with hexes and shaded hexes
-	backgroundWithHexes->draw(background, Point(0,0));
-	owner.obstacleController->showAbsoluteObstacles(*backgroundWithHexes);
-	if(owner.siegeController)
-		owner.siegeController->showAbsoluteObstacles(*backgroundWithHexes);
-
-	// show shaded hexes for active's stack valid movement and the hexes that it can attack
 	if(activeStack && settings["battle"]["stackRange"].Bool())
 	{
 		auto occupiableHexes = owner.getBattle()->battleGetOccupiableHexes(availableHexes, activeStack);
@@ -690,9 +733,26 @@ void BattleFieldController::rebuildBackgroundWithHexes()
 					owner.getBattle()->battleCanAttackHex(availableHexes, activeStack, hex)) ||
 				(owner.getBattle()->battleGetStackByPos(hex, true) &&
 					owner.getBattle()->battleCanShoot(activeStack, hex)))
-				showHighlightedHex(*backgroundWithHexes, cellShade, hex, false);
+				result.insert(hex);
 		}
 	}
+	return result;
+}
+
+void BattleFieldController::rebuildBackgroundWithHexes()
+{
+	backgroundNeedsRebuild = false;
+	ensureBackgroundCanvas();
+
+	// prepare background graphic with hexes and shaded hexes
+	backgroundWithHexes->draw(background, Point(0,0));
+	owner.obstacleController->showAbsoluteObstacles(*backgroundWithHexes);
+	if(owner.siegeController)
+		owner.siegeController->showAbsoluteObstacles(*backgroundWithHexes);
+
+	// show shaded hexes for active's stack valid movement and the hexes that it can attack
+	for(const BattleHex & hex : getShadedHexes())
+		showHighlightedHex(*backgroundWithHexes, cellShade, hex, false);
 
 	// draw cell borders
 	if(settings["battle"]["cellBorders"].Bool())
@@ -820,6 +880,17 @@ std::vector<std::vector<BattleHex::EDir>> BattleFieldController::getOutsideNeigh
 	return output;
 }
 
+size_t BattleFieldController::rangeLimitFrame(const std::vector<BattleHex::EDir> & directions)
+{
+	std::bitset<6> mask;
+
+	// convert directions to mask
+	for(auto direction : directions)
+		mask.set(direction);
+
+	return hexEdgeMaskToFrameIndex.at(static_cast<uint8_t>(mask.to_ulong()));
+}
+
 std::vector<std::shared_ptr<IImage>> BattleFieldController::calculateRangeLimitHighlightImages(std::vector<std::vector<BattleHex::EDir>> hexesNeighbourDirections, std::shared_ptr<CAnimation> limitImages)
 {
 	std::vector<std::shared_ptr<IImage>> output; // if no image is to be shown an empty image is still added to help with traverssing the range
@@ -828,16 +899,7 @@ std::vector<std::shared_ptr<IImage>> BattleFieldController::calculateRangeLimitH
 		return output;
 
 	for(auto & directions : hexesNeighbourDirections)
-	{
-		std::bitset<6> mask;
-		
-		// convert directions to mask
-		for(auto direction : directions)
-			mask.set(direction);
-
-		uint8_t imageKey = static_cast<uint8_t>(mask.to_ulong());
-		output.push_back(limitImages->getImage(hexEdgeMaskToFrameIndex.at(imageKey)));
-	}
+		output.push_back(limitImages->getImage(rangeLimitFrame(directions)));
 
 	return output;
 }
@@ -1140,6 +1202,7 @@ void BattleFieldController::tick(uint32_t msPassed)
 			unitNavigationRepeat = unitNavigationRepeat == 0 ? 320 : 110;
 		}
 	}
+	sceneDrawn = false;
 	updateShake();
 	updateAccessibleHexes();
 	owner.stacksController->tick(msPassed);
@@ -1152,7 +1215,7 @@ void BattleFieldController::showControllerPrompts(Canvas & canvas)
 	if(!isActive() || ENGINE->input().getCurrentInputMode() != InputMode::CONTROLLER)
 		return;
 
-	const Rect available = owner.windowObject->controllerPromptArea(pos);
+	const Rect available = hd2d::battles() ? Rect(Point(), ENGINE->screenDimensions()) : owner.windowObject->controllerPromptArea(pos);
 
 	if(!nativeController)
 	{
@@ -1224,7 +1287,9 @@ void BattleFieldController::showControllerPrompts(Canvas & canvas)
 		height += row.height + 2;
 		width = std::max(width, row.width);
 	}
-	const auto hex = hexPositionAbsolute(hoveredHex);
+	auto hex = hexPositionAbsolute(hoveredHex);
+	if(const auto place = hd2d::battlePlace(hexPositionLocal(hoveredHex).center()))
+		hex.moveTo(*place - hex.dimensions() / 2);
 	const int x = std::clamp(hex.center().x - width / 2, available.x + 4, std::max(available.x + 4, available.x + available.w - width - 4));
 	int y = hex.y + hex.h + 3;
 	if(y + height > available.y + available.h - 4)
@@ -1253,8 +1318,26 @@ void BattleFieldController::showControllerPrompts(Canvas & canvas)
 	}
 }
 
+void BattleFieldController::showAboveScene(Canvas & canvas)
+{
+	const BattleHex hex = getHoveredHex();
+	if(isActive() && ((isGesturing() && !cameraMoved) || (usesNativeController() && owner.stacksController->getActiveStack())) && hex != BattleHex::INVALID)
+		if(const auto place = hd2d::battlePlace(hexPositionLocal(hex).center()))
+			canvas.draw(ENGINE->cursor().getCurrentImage(), *place - ENGINE->cursor().getPivotOffset());
+
+	showControllerPrompts(canvas);
+	GAME->interface()->cingconsole->show(canvas);
+}
+
 void BattleFieldController::show(Canvas & to)
 {
+	if(hd2d::battles() && (sceneDrawn || hd2d::drawBattle(owner, scene, [this](Canvas & canvas){ showAboveScene(canvas); })))
+	{
+		// Stays false while another window covers the battle: show() is rare then and follows changes, so redraw each time
+		sceneDrawn = isActive();
+		return;
+	}
+
 	if(usesGpuLayer())
 	{
 		// the battlefield is composited from its own GPU layer, so the software screen only
@@ -1290,5 +1373,7 @@ bool BattleFieldController::receiveEvent(const Point & position, int eventType) 
 {
 	if (eventType == HOVER)
 		return true;
+	if (hd2d::battles())
+		return isOverField(position);
 	return CIntObject::receiveEvent(position, eventType);
 }

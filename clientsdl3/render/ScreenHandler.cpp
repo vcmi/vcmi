@@ -25,6 +25,7 @@
 #include "Canvas.h"
 #include "SDLImage.h"
 #include "render/IRenderHandler.h"
+#include "hd2d/Hd2d.h"
 
 #include "lib/CConfigHandler.h"
 #include "lib/GameConstants.h"
@@ -325,6 +326,7 @@ ScreenHandler::ScreenHandler()
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
 #endif // VCMI_ANDROID
 
+	hd2d::start();
 	validateSettings();
 	recreateWindowAndScreenBuffers();
 }
@@ -462,7 +464,20 @@ void ScreenHandler::initializeWindow()
 
 	// create first available renderer if no preferred one is set
 	std::string preferredDriver = getPreferredRenderingDriver();
-	GpuResources::get().setRenderer(SDL_CreateRenderer(mainWindow, preferredDriver.empty() ? nullptr : preferredDriver.c_str()));
+
+	// The 3D rendering shares textures with the renderer
+	if(hd2d::enabled())
+	{
+#ifdef VCMI_APPLE
+		GpuResources::get().setRenderer(SDL_CreateRenderer(mainWindow, "metal"));
+#elif defined(VCMI_MOBILE)
+		GpuResources::get().setRenderer(SDL_CreateRenderer(mainWindow, "opengles2"));
+#else
+		GpuResources::get().setRenderer(SDL_CreateRenderer(mainWindow, "opengl"));
+#endif
+	}
+	if(GpuResources::get().renderer() == nullptr)
+		GpuResources::get().setRenderer(SDL_CreateRenderer(mainWindow, preferredDriver.empty() ? nullptr : preferredDriver.c_str()));
 
 	if(GpuResources::get().renderer() == nullptr)
 	{
@@ -832,6 +847,7 @@ void ScreenHandler::initializeLayerTextures(const Point & logicalSize)
 {
 	// whatever was registered referred to canvases sized for the previous resolution
 	presentedCanvases = {};
+	destroyPresentedTextures();
 
 	SDL_Renderer * renderer = GpuResources::get().renderer();
 
@@ -890,6 +906,10 @@ void ScreenHandler::destroyWindow()
 	if(nullptr != GpuResources::get().renderer())
 	{
 		presentedCanvases = {};
+		destroyPresentedTextures();
+		if(sharedContext)
+			SDL_GL_DestroyContext(sharedContext);
+		sharedContext = nullptr;
 		GpuResources::get().destroyRenderer();
 	}
 
@@ -941,8 +961,20 @@ Canvas ScreenHandler::getLayerCanvas(GpuRenderLayer layer)
 	layerReleasedMask &= ~(1u << index);
 
 	// this layer is drawn the ordinary way from now on
+	if(presentedTextures.at(index).shown)
+		clearLayer(index);
 	presentedCanvases.at(index) = PresentedCanvas{};
+	presentedTextures.at(index).shown = false;
 
+	return Canvas::createFromRenderTarget(layerTextures.at(index), getLogicalResolution(), CanvasScalingPolicy::AUTO);
+}
+
+Canvas ScreenHandler::getCanvasOver(GpuRenderLayer layer)
+{
+	const size_t index = static_cast<size_t>(layer);
+
+	layerActive.at(index) = true;
+	clearLayer(index);
 	return Canvas::createFromRenderTarget(layerTextures.at(index), getLogicalResolution(), CanvasScalingPolicy::AUTO);
 }
 
@@ -967,6 +999,7 @@ void ScreenHandler::clearReleasedLayers()
 
 		clearLayer(i);
 		layerActive[i] = false;
+		presentedTextures[i].shown = false;
 	}
 
 	SDL_SetRenderTarget(GpuResources::get().renderer(), nullptr);
@@ -1054,6 +1087,7 @@ void ScreenHandler::presentFromCanvas(GpuRenderLayer layer, const Canvas & sourc
 
 	PresentedCanvas & presented = presentedCanvases.at(index);
 
+	presentedTextures.at(index).shown = false;
 	presented.source = source.getRenderTargetTexture();
 	presented.regions = presented.source ? regions : std::vector<PresentedRegion>{};
 
@@ -1067,6 +1101,137 @@ void ScreenHandler::presentFromCanvas(GpuRenderLayer layer, const Canvas & sourc
 void ScreenHandler::clearPresentedCanvas(GpuRenderLayer layer)
 {
 	presentedCanvases.at(static_cast<size_t>(layer)) = PresentedCanvas{};
+	presentedTextures.at(static_cast<size_t>(layer)).shown = false;
+}
+
+bool ScreenHandler::enterGl()
+{
+	SDL_Renderer * renderer = GpuResources::get().renderer();
+
+	if(sharedContextFailed || !isGpuRenderingEnabled())
+		return false;
+
+#ifdef VCMI_APPLE
+	return appleGl.enter(renderer);
+#else
+	SDL_FlushRenderer(renderer);
+
+	if(!sharedContext)
+	{
+		sharedContextFailed = true;
+		const std::string driver = SDL_GetRendererName(renderer);
+		rendererContext = SDL_GL_GetCurrentContext();
+		if((driver != "opengl" && driver != "opengles2") || !rendererContext)
+		{
+			logGlobal->warn("Renderer '%s' has no OpenGL context to share", driver);
+			return false;
+		}
+
+		const bool es = driver == "opengles2";
+		SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, es ? SDL_GL_CONTEXT_PROFILE_ES : SDL_GL_CONTEXT_PROFILE_CORE);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, es ? 3 : 4);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, es ? 2 : 1);
+		sharedContext = SDL_GL_CreateContext(mainWindow);
+		if(!sharedContext)
+		{
+			logGlobal->warn("No OpenGL context for 3D: %s", SDL_GetError());
+			SDL_GL_MakeCurrent(mainWindow, nullptr); // The failed attempt can leave none current without SDL noticing
+			SDL_GL_MakeCurrent(mainWindow, rendererContext);
+			return false;
+		}
+		sharedContextFailed = false;
+	}
+
+	if(!SDL_GL_MakeCurrent(mainWindow, sharedContext))
+	{
+		logGlobal->warn("Can't use the OpenGL context for 3D: %s", SDL_GetError());
+		SDL_GL_MakeCurrent(mainWindow, rendererContext);
+		sharedContextFailed = true;
+		return false;
+	}
+	return true;
+#endif
+}
+
+void ScreenHandler::leaveGl()
+{
+#ifdef VCMI_APPLE
+	appleGl.leave();
+#else
+	// Switching the context also flushes the commands of the 3D context
+	SDL_GL_MakeCurrent(mainWindow, rendererContext);
+#endif
+}
+
+void * ScreenHandler::glFunction(const char * name) const
+{
+#ifdef VCMI_APPLE
+	return SharedGlApple::function(name);
+#else
+	return reinterpret_cast<void *>(SDL_GL_GetProcAddress(name));
+#endif
+}
+
+void ScreenHandler::presentTexture(GpuRenderLayer layer, uint32_t texture, const Point & size, const Rect & target)
+{
+	const size_t index = static_cast<size_t>(layer);
+	PresentedTexture & presented = presentedTextures.at(index);
+
+#ifdef VCMI_APPLE
+	const bool changed = !presented.wrapper || presented.size != size;
+#else
+	const bool changed = !presented.wrapper || presented.texture != texture || presented.size != size;
+#endif
+	if(changed)
+	{
+		destroyPresentedTexture(presented);
+		presented.size = size;
+#ifdef VCMI_APPLE
+		presented.wrapper = appleGl.createTexture(GpuResources::get().renderer(), size.x, size.y, presented.texture);
+#else
+		SDL_PropertiesID properties = SDL_CreateProperties();
+		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_FORMAT_NUMBER, SDL_PIXELFORMAT_ABGR8888);
+		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_ACCESS_NUMBER, SDL_TEXTUREACCESS_STATIC);
+		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_WIDTH_NUMBER, size.x);
+		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_HEIGHT_NUMBER, size.y);
+		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_OPENGL_TEXTURE_NUMBER, texture);
+		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_OPENGLES2_TEXTURE_NUMBER, texture);
+		presented.wrapper = SDL_CreateTextureWithProperties(GpuResources::get().renderer(), properties);
+		SDL_DestroyProperties(properties);
+		presented.texture = texture;
+#endif
+		if(!presented.wrapper)
+			logGlobal->error("Can't show what was drawn in 3D: %s", SDL_GetError());
+		else
+			SDL_SetTextureBlendMode(presented.wrapper, SDL_BLENDMODE_NONE);
+	}
+#ifdef VCMI_APPLE
+	if(presented.wrapper)
+		appleGl.copy(texture, presented.texture, size.x, size.y);
+#endif
+
+	presented.target = target * getScalingFactor();
+	presented.shown = presented.wrapper != nullptr;
+	presentedCanvases.at(index) = PresentedCanvas{};
+	layerActive.at(index) = false;
+	layerReleasedMask &= ~(1u << index);
+}
+
+void ScreenHandler::destroyPresentedTexture(PresentedTexture & presented)
+{
+	if(presented.wrapper)
+		SDL_DestroyTexture(presented.wrapper);
+#ifdef VCMI_APPLE
+	appleGl.deleteTexture(presented.texture);
+#endif
+	presented = PresentedTexture();
+}
+
+void ScreenHandler::destroyPresentedTextures()
+{
+	for(PresentedTexture & presented : presentedTextures)
+		destroyPresentedTexture(presented);
 }
 
 void ScreenHandler::presentScreenTexture()
@@ -1082,6 +1247,7 @@ void ScreenHandler::presentScreenTexture()
 
 	composeFrame();
 	ENGINE->cursor().render();
+
 	SDL_RenderPresent(renderer);
 }
 
@@ -1101,6 +1267,13 @@ void ScreenHandler::composeFrame() const
 		// into the layer in the middle of the frame, where reading a render target makes a tiling
 		// GPU resolve it and, on some drivers, stalls every process on the device.
 		const PresentedCanvas & presented = presentedCanvases[i];
+
+		if(presentedTextures[i].shown)
+		{
+			const SDL_FRect to = CSDL_Ext::toSDLFloat(presentedTextures[i].target);
+			if(!SDL_RenderTextureRotated(renderer, presentedTextures[i].wrapper, nullptr, &to, 0, nullptr, SDL_FLIP_VERTICAL))
+				logGlobal->error("Failed to compose what was drawn in 3D: %s", SDL_GetError());
+		}
 
 		// This draw carries the same downscale the layer would have been composited with, so it
 		// needs that filter too - nearest drops rows of the map, shifting as the view scrolls.

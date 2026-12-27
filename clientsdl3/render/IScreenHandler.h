@@ -105,6 +105,9 @@ public:
 	/// Requesting it marks the layer as having content to composite.
 	virtual Canvas getLayerCanvas(GpuRenderLayer layer) = 0;
 
+	/// Like getLayerCanvas, but cleared, and composited over the texture of presentTexture()
+	virtual Canvas getCanvasOver(GpuRenderLayer layer) = 0;
+
 	/// Gives a layer back once its owner is gone, so that its last frame stops showing
 	/// through. Safe to call from any thread; acted on at the start of the next frame.
 	virtual void releaseLayer(GpuRenderLayer layer) = 0;
@@ -150,4 +153,14 @@ public:
 	/// Forgets what presentFromCanvas() registered. Must be called before the canvas it refers to
 	/// is destroyed, since only the caller knows when that happens.
 	virtual void clearPresentedCanvas(GpuRenderLayer layer) = 0;
+
+	/// Makes a second OpenGL context current, which shares textures with the renderer, for 3D rendering.
+	/// False if not available; otherwise leaveGl() must follow
+	virtual bool enterGl() { return false; }
+	virtual void leaveGl() {}
+	virtual void * glFunction(const char * name) const { return nullptr; }
+
+	/// Draws an OpenGL texture (first row is the lowest) in place of the given layer, until the layer
+	/// is drawn in another way. Only valid after a successful enterGl()
+	virtual void presentTexture(GpuRenderLayer layer, uint32_t texture, const Point & size, const Rect & target) {}
 };

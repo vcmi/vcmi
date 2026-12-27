@@ -21,6 +21,7 @@
 #include "AdventureMapWidget.h"
 #include "AdventureMapShortcuts.h"
 
+#include "../hd2d/HdMenu.h"
 #include "../mapView/mapHandler.h"
 #include "../mapView/MapView.h"
 #include "../replay/GameplayReplayer.h"
@@ -200,7 +201,7 @@ void AdventureMapInterface::dim(Canvas & to)
 		}
 	for (auto window : ENGINE->windows().findWindows<CIntObject>())
 	{
-		if (!std::dynamic_pointer_cast<AdventureMapInterface>(window) && !std::dynamic_pointer_cast<RadialMenu>(window) && !window->isPopupWindow() && (settings["adventure"]["backgroundDimSmallWindows"].Bool() || isBigWindow(window) || shortcuts->getState() == EAdventureState::HOTSEAT_WAIT))
+		if (!std::dynamic_pointer_cast<AdventureMapInterface>(window) && !std::dynamic_pointer_cast<RadialMenu>(window) && !hd2d::isMenu(*window) && !window->isPopupWindow() && (settings["adventure"]["backgroundDimSmallWindows"].Bool() || isBigWindow(window) || shortcuts->getState() == EAdventureState::HOTSEAT_WAIT))
 		{
 			Rect targetRect(0, 0, ENGINE->screenDimensions().x, ENGINE->screenDimensions().y);
 			ColorRGBA colorToFill(0, 0, 0, std::clamp<int>(backgroundDimLevel, 0, 255));

@@ -25,6 +25,7 @@
 #include "BattleWindow.h"
 #include "CreatureAnimation.h"
 
+#include "../hd2d/HdMenu.h"
 #include "../CPlayerInterface.h"
 #include "../GameEngine.h"
 #include "../CServerHandler.h"
@@ -358,6 +359,8 @@ void BattleInterface::battleFinished(const BattleResult& br, QuestionID question
 				curInt->cb->selectionMade(selection, questionID);
 			};
 		}
+		// The result window removes the battle window only if no other window lies over it
+		hd2d::menuCloses();
 		ENGINE->windows().pushWindow(wnd);
 
 		curInt->waitWhileDialog(); // Avoid freeze when AI end turn after battle. Check bug #1897

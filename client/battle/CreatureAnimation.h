@@ -14,6 +14,8 @@
 #include "../widgets/Images.h"
 #include "render/IImage.h"
 
+namespace hd2d { struct BattleGatherer; }
+
 class CIntObject;
 class CreatureAnimation;
 class Canvas;
@@ -65,6 +67,8 @@ namespace AnimationControls
 /// TODO: split into constant image container and class that does *control* of animation
 class CreatureAnimation : public CIntObject
 {
+	friend struct hd2d::BattleGatherer;
+
 public:
 	using TSpeedController = std::function<float(CreatureAnimation *, ECreatureAnimType)>;
 

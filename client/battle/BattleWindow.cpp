@@ -29,6 +29,7 @@
 #include "../gui/CursorHandler.h"
 #include "../gui/Shortcut.h"
 #include "../gui/WindowHandler.h"
+#include "../hd2d/HdBattle.h"
 #include "render/CAnimation.h"
 #include "render/Canvas.h"
 #include "render/IRenderHandler.h"
@@ -120,6 +121,7 @@ BattleWindow::BattleWindow(BattleInterface & Owner)
 			GAME->interface()->proposeQuickLoadingGame(); });
 
 	build(config);
+	bar = children;
 	
 	console = widget<BattleConsole>("console");
 
@@ -132,6 +134,7 @@ BattleWindow::BattleWindow(BattleInterface & Owner)
 	createQuickSpellWindow();
 	createStickyHeroInfoWindows();
 	createTimerInfoWindows();
+	setPositionInfoWindow();
 
 	if ( owner.isInTacticsMode() )
 		tacticPhaseStarted();
@@ -164,6 +167,7 @@ void BattleWindow::createQueue()
 	}
 	if(showQueue)
 		pos = center();
+	queueOffset = queue->pos.topLeft() - owner.fieldController->pos.topLeft();
 
 	if (!showQueue)
 		queue->disable();
@@ -445,8 +449,53 @@ Rect BattleWindow::controllerPromptArea(Rect field) const
 	return field;
 }
 
+bool BattleWindow::covers(const Point & position) const
+{
+	return std::any_of(children.begin(), children.end(), [&](const CIntObject * child)
+	{
+		return child != owner.fieldController.get() && !child->isDisabled() && child->pos.isInside(position);
+	});
+}
+
+bool BattleWindow::receiveEvent(const Point & position, int eventType) const
+{
+	return in3d || CIntObject::receiveEvent(position, eventType);
+}
+
 void BattleWindow::setPositionInfoWindow()
 {
+	in3d = hd2d::battles();
+
+	const Point screen = ENGINE->screenDimensions();
+	const Point field = owner.fieldController->pos.topLeft();
+	const Point barMoves = (in3d ? Point((screen.x - 800) / 2 + 1, screen.y - 45) : field + Point(1, 555)) - widget<CIntObject>("menuBattle")->pos.topLeft();
+	for(const auto item : bar)
+		item->moveBy(barMoves);
+	queue->moveTo(in3d ? Point((screen.x - queue->pos.w) / 2, 0) : field + queueOffset);
+
+	if(in3d)
+	{
+		quickSpellWindow->moveTo(Point(0, 0));
+		unitActionWindow->moveTo(Point(screen.x - unitActionWindow->pos.w, 0));
+
+		const auto stack = [](int x, std::initializer_list<CIntObject *> panels)
+		{
+			int y = 0;
+			for(const auto panel : panels)
+				if(panel && !panel->isDisabled())
+				{
+					panel->moveTo(Point(x, y));
+					y += panel->pos.h + 9;
+				}
+		};
+		for(BattleSidePanel * panel : std::initializer_list<BattleSidePanel *>{attackerHeroWindow.get(), defenderHeroWindow.get(), attackerStackWindow.get(), defenderStackWindow.get()})
+			if(panel)
+				panel->setAboveBattlefield(false);
+		stack(quickSpellWindow->isDisabled() ? 1 : 53, {attackerTimerWidget.get(), attackerHeroWindow.get(), attackerStackWindow.get()});
+		stack(screen.x - (unitActionWindow->isDisabled() ? 79 : 131), {defenderTimerWidget.get(), defenderHeroWindow.get(), defenderStackWindow.get()});
+		return;
+	}
+
 	int xOffsetAttacker = quickSpellWindow->isDisabled() ? 0 : -51;
 	int xOffsetDefender = unitActionWindow->isDisabled() ? 0 : 51;
 
@@ -999,6 +1048,15 @@ void BattleWindow::endWithAutocombat()
 
 void BattleWindow::showAll(Canvas & to)
 {
+	if(in3d != hd2d::battles()) // 3D was switched in the settings, or drawing failed
+		createQuickSpellWindow();
+	if(in3d)
+	{
+		to.drawColor(Rect(Point(), ENGINE->screenDimensions()), ColorRGBA(0, 0, 0, 0)); // Transparent: the 3D battle is below
+		CIntObject::showAll(to);
+		return;
+	}
+
 	if(owner.curInt->cb->getMapHeader()->battleOnly)
 		to.fillTexture(ENGINE->renderHandler().loadImage(ImagePath::builtin("DiBoxBck"), EImageBlitMode::OPAQUE));
 	CIntObject::showAll(to);
@@ -1009,8 +1067,15 @@ void BattleWindow::showAll(Canvas & to)
 
 void BattleWindow::show(Canvas & to)
 {
+	if(in3d != hd2d::battles())
+	{
+		createQuickSpellWindow();
+		// A redraw requested while drawing is ignored, so defer it
+		ENGINE->dispatchMainThread([](){ ENGINE->windows().totalRedraw(); });
+	}
 	CIntObject::show(to);
-	GAME->interface()->cingconsole->show(to);
+	if(!in3d)
+		GAME->interface()->cingconsole->show(to);
 }
 
 void BattleWindow::onScreenResize()

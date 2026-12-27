@@ -94,6 +94,11 @@ class BattleWindow : public InterfaceObjectConfigurable
 
 	bool onlyOnePlayerHuman;
 
+	/// The battle is drawn in 3D over the whole screen, the window elements are placed along the screen edges
+	bool in3d = false;
+	std::vector<CIntObject *> bar; ///< buttons below the field
+	Point queueOffset; ///< position of the queue relative to the field, when not in 3D
+
 	bool hasSpaceForQuickActions() const;
 	bool quickActionsPanelActive() const;
 	bool placeInfoWindowsOutside() const;
@@ -103,6 +108,10 @@ public:
 
 	/// Battlefield area available for prompts, excluding visible queue and side panels.
 	Rect controllerPromptArea(Rect field) const;
+
+	/// In 3D: true if an element of this window covers the battlefield at this position
+	bool covers(const Point & position) const;
+	bool receiveEvent(const Point & position, int eventType) const override;
 
 	/// Closes window once battle finished
 	void close();
