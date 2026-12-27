@@ -514,6 +514,7 @@
 * Game configs are now only loaded from game data, and user config files are only loaded from the user config directory
 * Added support for more detailed spell target conditions
 * Added support for creature level limits in spell target conditions
+* Removed deprecated `immunity`, `absoluteImmunity`, `limit` and `absoluteLimit` spell properties, use `targetCondition` instead
 * `visitDir` in object templates is now deprecated in favour of the `visitableFromTop` flag in object type
 * It is now possible to use fused artifacts as components of combined artifacts
 * Stack experience values are no longer read from WoG CREXPMOD.TXT and are now configured as game settings
