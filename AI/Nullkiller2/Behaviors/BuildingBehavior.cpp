@@ -22,6 +22,12 @@ namespace NK2AI
 
 using namespace Goals;
 
+namespace
+{
+	/// Buildings that cost at most 1/N of free gold are built even under high gold pressure
+	constexpr int CHEAP_BUILDING_RATIO = 4;
+}
+
 std::string BuildingBehavior::toString() const
 {
 	return "Build";
@@ -77,7 +83,12 @@ Goals::TGoalVec BuildingBehavior::decompose(const Nullkiller * aiNk) const
 		{
 			for (auto& buildingInfo : developmentInfo.toBuild)
 			{
-				if (isGoldPressureLow || buildingInfo.dailyIncome[EGameResID::GOLD] > 0)
+				// weekly army of a developed town keeps gold pressure high nearly all the time.
+				// Army purchase has higher priority than these buildings
+				const bool isCheap = buildingInfo.buildCost[EGameResID::GOLD] * CHEAP_BUILDING_RATIO <= availableResources[EGameResID::GOLD];
+				const bool isWorthBuildingNow = !buildingInfo.isMissingResources && (isCheap || buildingInfo.dailyIncome.nonZero());
+
+				if (isGoldPressureLow || buildingInfo.dailyIncome[EGameResID::GOLD] > 0 || isWorthBuildingNow)
 				{
 					if (buildingInfo.isMissingResources)
 					{
