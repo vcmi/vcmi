@@ -293,6 +293,7 @@ if(ENABLE_NULLKILLER2_AI)
 		nullkiller2/Pathfinding/ArmyLossTest.cpp
 		nullkiller2/Pathfinding/DimensionDoorActionTest.cpp
 		nullkiller2/Pathfinding/GuardedObjectTest.cpp
+		nullkiller2/Pathfinding/HiddenGuardTest.cpp
 		nullkiller2/Pathfinding/DimensionDoorPathsTest.cpp
 		nullkiller2/Pathfinding/TileReachTest.cpp
 		nullkiller2/Pathfinding/QuestActionTest.cpp

@@ -31,6 +31,7 @@
 #include "../Goals/Composition.h"
 #include "../Goals/ExchangeSwapTownHeroes.h"
 #include "../Goals/Invalid.h"
+#include "../Pathfinding/Rules/HiddenGuardRule.h"
 #include "Goals/RecruitHero.h"
 #include "ResourceTrader.h"
 
@@ -127,8 +128,10 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	// only a protected hero chooses the whirlpool exit, an unprotected one is routed onto the whirlpool and continues from where he lands
 	pathfinderOptions.useTeleportWhirlpool = true;
 
+	// AIPath contains only key tiles, so hidden guards on tiles in between are checked by paths used for movement
+	const std::vector<std::shared_ptr<IPathfindingRule>> movementRules = { std::make_shared<AIPathfinding::HiddenGuardRule>(this) };
 	// heroes are processed one after another, so paths of earlier ones are rarely requested again before the next invalidation
-	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions, sharedState->pathsInfoPool, 2);
+	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions, sharedState->pathsInfoPool, 2, movementRules);
 
 	if(canUseOpenMap(cc, playerID))
 	{

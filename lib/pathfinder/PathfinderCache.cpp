@@ -20,6 +20,7 @@ std::shared_ptr<PathfinderConfig> PathfinderCache::createConfig(const CGHeroInst
 {
 	auto config = std::make_shared<SingleHeroPathfinderConfig>(out, *cb, h);
 	config->options = options;
+	config->rules.insert(config->rules.begin(), extraRules.begin(), extraRules.end());
 
 	return config;
 }
@@ -61,11 +62,12 @@ std::shared_ptr<CPathsInfo> PathfinderCache::buildPaths(const CGHeroInstance * h
 	return result;
 }
 
-PathfinderCache::PathfinderCache(const IGameInfoCallback * cb, const PathfinderOptions & options, std::shared_ptr<PathsInfoPool> pool, size_t maxCachedHeroes)
+PathfinderCache::PathfinderCache(const IGameInfoCallback * cb, const PathfinderOptions & options, std::shared_ptr<PathsInfoPool> pool, size_t maxCachedHeroes, const std::vector<std::shared_ptr<IPathfindingRule>> & extraRules)
 	: cb(cb)
 	, pool(std::move(pool))
 	, options(options)
 	, maxCachedHeroes(maxCachedHeroes)
+	, extraRules(extraRules)
 {
 }
 

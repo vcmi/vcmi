@@ -596,17 +596,19 @@ void AIGateway::initGameInterface(std::shared_ptr<Environment> env, std::shared_
 	cc->waitTillRealize = true;
 
 	nullkiller->init(callback, this);
-	nullkiller->memory->loadOneWayPortalState(
-		(*cc->getPlayerState(playerID)->playerLocalSettings)["nullkiller2"]["oneWayPortals"]);
+	const JsonNode & storedMemory = (*cc->getPlayerState(playerID)->playerLocalSettings)["nullkiller2"];
+	nullkiller->memory->loadOneWayPortalState(storedMemory["oneWayPortals"]);
+	nullkiller->memory->loadHiddenGuards(storedMemory["hiddenGuards"]);
 	nullkiller->memory->removeStaleOneWayPortalJourneys(*cc);
 	memorizeVisitableObjs(nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
 }
 
-void AIGateway::saveOneWayPortalState()
+void AIGateway::saveMemory()
 {
 	const JsonNode & storedState = *cc->getPlayerState(playerID)->playerLocalSettings;
 	JsonNode localState = storedState;
 	nullkiller->memory->saveOneWayPortalState(localState["nullkiller2"]["oneWayPortals"]);
+	nullkiller->memory->saveHiddenGuards(localState["nullkiller2"]["hiddenGuards"]);
 	if(localState != storedState)
 		cc->saveLocalState(localState);
 }
@@ -919,7 +921,7 @@ void AIGateway::makeTurn()
 
 		const auto start = std::chrono::high_resolution_clock::now();
 		nullkiller->makeTurn();
-		saveOneWayPortalState();
+		saveMemory();
 		// paths are computed again next turn - meanwhile other AI players can use the buffers
 		nullkiller->invalidatePaths();
 		const auto timeElapsedMs = timeElapsed(start);
@@ -1165,6 +1167,12 @@ void AIGateway::battleStart(const BattleID & battleID, const CCreatureSet * army
 	// battle tile may be hidden, e.g. when teleporting via monolith into enemy hero on fog-covered exit
 	const CGObjectInstance * presumedEnemy = cc->isVisible(tile) ? vstd::backOrNull(cc->getVisitableObjs(tile)) : nullptr;
 	battlename = boost::str(boost::format("Starting battle of %s attacking %s at %s") % (hero1 ? hero1->getNameTextID() : "a army") % (presumedEnemy ? presumedEnemy->getObjectNameTextID() : "unknown enemy") % tile.toString());
+
+	// map events are not visible to players, so their guards are known only after a battle
+	const auto * defender = dynamic_cast<const CArmedInstance *>(army2);
+	if(defender && defender->ID == Obj::EVENT)
+		nullkiller->memory->rememberHiddenGuard(tile, defender->estimateCombatValue());
+
 	CAdventureAI::battleStart(battleID, army1, army2, tile, hero1, hero2, side, replayAllowed);
 }
 
@@ -1175,6 +1183,9 @@ void AIGateway::battleEnd(const BattleID & battleID, const BattleResult * br, Qu
 	bool won = br->winner == cc->getBattle(battleID)->battleGetMySide();
 	logAi->debug("Player %d (%s): I %s the %s!", playerID, playerID.toString(), (won ? "won" : "lost"), battlename);
 	battlename.clear();
+
+	if(won)
+		nullkiller->memory->forgetHiddenGuard(cc->getBattle(battleID)->getBattle()->getLocation());
 
 	CAdventureAI::battleEnd(battleID, br, questionID);
 
@@ -1500,14 +1511,16 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 				isConnected = CGTeleport::isConnected(nextObjectTop, getObj(path.nodes[i - 2].coord, false));
 				isNextObjectTeleport = CGTeleport::isTeleport(nextObjectTop) && !dynamic_cast<const CGWhirlpool *>(nextObjectTop);
 			}
-			if(isConnected || isNextObjectTeleport || nextNode.layer == EPathfindingLayer::AIR)
-				// Hero should be able to go through object if it's allow transit
-				doMovement(nextCoord, true, nextNode.layer);
-			else
-				doMovement(nextCoord, false, nextNode.layer);
+			// Hero should be able to go through object if it's allow transit
+			const bool transit = isConnected || isNextObjectTeleport || nextNode.layer == EPathfindingLayer::AIR;
+			doMovement(nextCoord, transit, nextNode.layer);
 
 			afterMovementCheck();
 			throwOnFailedMovement();
+
+			// guards of a map event may have been defeated by another player, then there is no battle
+			if(!transit && heroPtr->visitablePos() == nextCoord)
+				nullkiller->memory->forgetHiddenGuard(nextCoord);
 
 			auto movementResult = status.getLastMovementResult(heroPtr->id);
 			if(movementResult && movementResult->result == TryMoveHero::BLOCKING_VISIT)

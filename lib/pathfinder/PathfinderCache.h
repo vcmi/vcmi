@@ -38,6 +38,7 @@ class DLL_LINKAGE PathfinderCache
 	std::shared_ptr<PathsInfoPool> pool;
 	PathfinderOptions options;
 	size_t maxCachedHeroes;
+	std::vector<std::shared_ptr<IPathfindingRule>> extraRules; ///< checked before the standard rules
 
 	/// Returns paths to the pool unless they are referenced outside the cache
 	void release(std::shared_ptr<CPathsInfo> paths);
@@ -48,7 +49,7 @@ public:
 	static constexpr size_t UNLIMITED = std::numeric_limits<size_t>::max();
 
 	/// Keeps paths of at most maxCachedHeroes heroes, dropping the least recently used ones
-	PathfinderCache(const IGameInfoCallback * cb, const PathfinderOptions & options, std::shared_ptr<PathsInfoPool> pool = std::make_shared<PathsInfoPool>(), size_t maxCachedHeroes = UNLIMITED);
+	PathfinderCache(const IGameInfoCallback * cb, const PathfinderOptions & options, std::shared_ptr<PathsInfoPool> pool = std::make_shared<PathsInfoPool>(), size_t maxCachedHeroes = UNLIMITED, const std::vector<std::shared_ptr<IPathfindingRule>> & extraRules = {});
 
 	/// Invalidates and erases all existing paths from the cache, returning buffers not referenced outside the cache to the pool
 	void invalidatePaths();
