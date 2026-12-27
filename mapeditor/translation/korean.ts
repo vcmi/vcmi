@@ -399,7 +399,7 @@
     <name>EditorMainWindow</name>
     <message>
         <location filename="../mainwindow.ui" line="14"/>
-        <location filename="../mainwindow.cpp" line="483"/>
+        <location filename="../mainwindow.cpp" line="478"/>
         <source>VCMI Map Editor</source>
         <translation>VCMI 맵 편집기</translation>
     </message>
@@ -725,22 +725,22 @@
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1270"/>
-        <location filename="../mainwindow.cpp" line="1629"/>
+        <location filename="../mainwindow.cpp" line="1624"/>
         <source>Select map layer type</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1281"/>
-        <location filename="../mainwindow.cpp" line="1569"/>
-        <location filename="../mainwindow.cpp" line="1584"/>
+        <location filename="../mainwindow.cpp" line="1564"/>
+        <location filename="../mainwindow.cpp" line="1579"/>
         <source>Add level</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1289"/>
-        <location filename="../mainwindow.cpp" line="1478"/>
-        <location filename="../mainwindow.cpp" line="1482"/>
-        <location filename="../mainwindow.cpp" line="1540"/>
+        <location filename="../mainwindow.cpp" line="1473"/>
+        <location filename="../mainwindow.cpp" line="1477"/>
+        <location filename="../mainwindow.cpp" line="1535"/>
         <source>Update appearance</source>
         <translation type="unfinished">외형 업데이트</translation>
     </message>
@@ -943,315 +943,315 @@
         <translation type="unfinished">Ctrl+Shift+=</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="429"/>
+        <location filename="../mainwindow.cpp" line="424"/>
         <source>Mapeditor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="430"/>
+        <location filename="../mainwindow.cpp" line="425"/>
         <source>Mapeditor on Android is experimental.
 
 For the best experience, we recommend using the map editor on a tablet (or with a mouse/pen).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1557"/>
-        <location filename="../mainwindow.cpp" line="1646"/>
+        <location filename="../mainwindow.cpp" line="1552"/>
+        <location filename="../mainwindow.cpp" line="1641"/>
         <source>Level %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="542"/>
+        <location filename="../mainwindow.cpp" line="537"/>
         <source>Mods are required</source>
         <translation type="unfinished">필수 모드가 필요합니다</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="550"/>
-        <location filename="../mainwindow.cpp" line="556"/>
+        <location filename="../mainwindow.cpp" line="545"/>
+        <location filename="../mainwindow.cpp" line="551"/>
         <source>Failed to open map</source>
         <translation type="unfinished">맵 열기에 실패했습니다</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="587"/>
+        <location filename="../mainwindow.cpp" line="582"/>
         <source>Open map</source>
         <translation type="unfinished">맵 열기</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="589"/>
+        <location filename="../mainwindow.cpp" line="584"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
         <translation type="unfinished">지원되는 모든 맵 (*.vmap *.h3m);;VCMI 맵(*.vmap);;HoMM3 맵(*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="644"/>
+        <location filename="../mainwindow.cpp" line="639"/>
         <source>Recently Opened Files</source>
         <translation type="unfinished">최근에 연 파일</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="697"/>
+        <location filename="../mainwindow.cpp" line="692"/>
         <source>Map validation</source>
         <translation type="unfinished">맵 유효성 검사</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="699"/>
+        <location filename="../mainwindow.cpp" line="694"/>
         <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
         <translation type="unfinished">맵에 치명적인 문제가 있어 플레이할 수 없</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="701"/>
+        <location filename="../mainwindow.cpp" line="696"/>
         <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
         <translation type="unfinished">지도에 오류가 있습니다. 지도 메뉴의 검증기를 열어 발견된 문제를 확인하세요</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="728"/>
+        <location filename="../mainwindow.cpp" line="723"/>
         <source>Failed to save map</source>
         <translation type="unfinished">지도를 저장하지 못했습니다</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="741"/>
+        <location filename="../mainwindow.cpp" line="736"/>
         <source>Save map</source>
         <translation>맵 저장</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="742"/>
+        <location filename="../mainwindow.cpp" line="737"/>
         <source>VCMI maps (*.vmap)</source>
         <translation type="unfinished">VCMI 지도 (*.vmap)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="977"/>
+        <location filename="../mainwindow.cpp" line="972"/>
         <source>Towns</source>
         <translation type="unfinished">타운</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="978"/>
+        <location filename="../mainwindow.cpp" line="973"/>
         <source>Objects</source>
         <translation type="unfinished">오브젝트</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="979"/>
+        <location filename="../mainwindow.cpp" line="974"/>
         <source>Heroes</source>
         <translation>영웅</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="980"/>
+        <location filename="../mainwindow.cpp" line="975"/>
         <source>Artifacts</source>
         <translation>아티팩트</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="981"/>
+        <location filename="../mainwindow.cpp" line="976"/>
         <source>Resources</source>
         <translation>자원</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="982"/>
+        <location filename="../mainwindow.cpp" line="977"/>
         <source>Banks</source>
         <translation type="unfinished">은행</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="983"/>
+        <location filename="../mainwindow.cpp" line="978"/>
         <source>Dwellings</source>
         <translation type="unfinished">주거지</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="984"/>
+        <location filename="../mainwindow.cpp" line="979"/>
         <source>Grounds</source>
         <translation type="unfinished">지면</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="985"/>
+        <location filename="../mainwindow.cpp" line="980"/>
         <source>Teleports</source>
         <translation type="unfinished">전송</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="986"/>
+        <location filename="../mainwindow.cpp" line="981"/>
         <source>Mines</source>
         <translation type="unfinished">광산</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="987"/>
+        <location filename="../mainwindow.cpp" line="982"/>
         <source>Triggers</source>
         <translation type="unfinished">트리거</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="988"/>
+        <location filename="../mainwindow.cpp" line="983"/>
         <source>Monsters</source>
         <translation type="unfinished">몬스터</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="989"/>
+        <location filename="../mainwindow.cpp" line="984"/>
         <source>Quests</source>
         <translation type="unfinished">퀘스트</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="990"/>
+        <location filename="../mainwindow.cpp" line="985"/>
         <source>Wog Objects</source>
         <translation type="unfinished">Wog 오브젝트</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="991"/>
+        <location filename="../mainwindow.cpp" line="986"/>
         <source>Obstacles</source>
         <translation type="unfinished">장애물</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="992"/>
+        <location filename="../mainwindow.cpp" line="987"/>
         <source>Other</source>
         <translation type="unfinished">기타</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1137"/>
+        <location filename="../mainwindow.cpp" line="1132"/>
         <source>Mods loading problem</source>
         <translation type="unfinished">모드 로딩 문제</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1137"/>
+        <location filename="../mainwindow.cpp" line="1132"/>
         <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
         <translation type="unfinished">모드를 불러오는 중 치명적인 오류가 발생했습니다. 잘못된 모드를 비활성화하고 다시 시작하세요.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1198"/>
+        <location filename="../mainwindow.cpp" line="1193"/>
         <source>All mods</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1199"/>
+        <location filename="../mainwindow.cpp" line="1194"/>
         <source>Heroes III (core)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1213"/>
+        <location filename="../mainwindow.cpp" line="1208"/>
         <source>Undo clicked</source>
         <translation type="unfinished">되돌리기 클릭</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1224"/>
+        <location filename="../mainwindow.cpp" line="1219"/>
         <source>Redo clicked</source>
         <translation type="unfinished">다시 실행 클릭</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1235"/>
+        <location filename="../mainwindow.cpp" line="1230"/>
         <source>Passability clicked</source>
         <translation type="unfinished">통행 가능성 클릭</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1248"/>
+        <location filename="../mainwindow.cpp" line="1243"/>
         <source>Grid clicked</source>
         <translation type="unfinished">그리드 클릭</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1328"/>
+        <location filename="../mainwindow.cpp" line="1323"/>
         <source>Fill clicked</source>
         <translation type="unfinished">채우기 클릭</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1478"/>
+        <location filename="../mainwindow.cpp" line="1473"/>
         <source>No objects selected</source>
         <translation type="unfinished">선택된 오브젝트 없음</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1482"/>
+        <location filename="../mainwindow.cpp" line="1477"/>
         <source>This operation is irreversible. Do you want to continue?</source>
         <translation type="unfinished">이 작업은 되돌릴 수 없습니다. 계속하시겠습니까?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1540"/>
+        <location filename="../mainwindow.cpp" line="1535"/>
         <source>Errors occurred. %1 objects were not updated</source>
         <translation type="unfinished">오류가 발생했습니다. %1개의 오브젝트가 업데이트되지 않았습니다</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1569"/>
+        <location filename="../mainwindow.cpp" line="1564"/>
         <source>This map already has the maximum number of levels supported by the editor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1585"/>
+        <location filename="../mainwindow.cpp" line="1580"/>
         <source>Select the type of the new level.
 
 Warning: levels cannot be removed once added.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1630"/>
+        <location filename="../mainwindow.cpp" line="1625"/>
         <source>Type:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1691"/>
+        <location filename="../mainwindow.cpp" line="1686"/>
         <source>Image format</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1692"/>
+        <location filename="../mainwindow.cpp" line="1687"/>
         <source>Select image format:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1706"/>
-        <location filename="../mainwindow.cpp" line="1710"/>
+        <location filename="../mainwindow.cpp" line="1701"/>
+        <location filename="../mainwindow.cpp" line="1705"/>
         <source>Save to image</source>
         <translation type="unfinished">이미지로 저장</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1752"/>
+        <location filename="../mainwindow.cpp" line="1747"/>
         <source>Failed to save image</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1752"/>
+        <location filename="../mainwindow.cpp" line="1747"/>
         <source>Cannot save image to %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1772"/>
+        <location filename="../mainwindow.cpp" line="1767"/>
         <source>Select maps to convert</source>
         <translation type="unfinished">변환할 맵 선택</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1774"/>
+        <location filename="../mainwindow.cpp" line="1769"/>
         <source>HoMM3 maps(*.h3m)</source>
         <translation type="unfinished">HoMM3 맵(*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1780"/>
-        <location filename="../mainwindow.cpp" line="1787"/>
+        <location filename="../mainwindow.cpp" line="1775"/>
+        <location filename="../mainwindow.cpp" line="1782"/>
         <source>Choose directory to save converted maps</source>
         <translation type="unfinished">변환된 맵을 저장할 디렉토리 선택</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1782"/>
+        <location filename="../mainwindow.cpp" line="1777"/>
         <source>Directory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1803"/>
+        <location filename="../mainwindow.cpp" line="1798"/>
         <source>Operation completed</source>
         <translation type="unfinished">작업 완료</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1803"/>
+        <location filename="../mainwindow.cpp" line="1798"/>
         <source>Successfully converted %1 maps</source>
         <translation type="unfinished">%1개의 맵이 성공적으로 변환되었습니다</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1807"/>
+        <location filename="../mainwindow.cpp" line="1802"/>
         <source>Failed to convert the map. Abort operation</source>
         <translation type="unfinished">맵 변환 실패. 작업을 중단합니다</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1815"/>
+        <location filename="../mainwindow.cpp" line="1810"/>
         <source>Select campaign to convert</source>
         <translation type="unfinished">변환할 캠페인 선택</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1816"/>
+        <location filename="../mainwindow.cpp" line="1811"/>
         <source>HoMM3 campaigns (*.h3c)</source>
         <translation type="unfinished">HoMM3 캠페인 (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1822"/>
+        <location filename="../mainwindow.cpp" line="1817"/>
         <source>Select destination file</source>
         <translation type="unfinished">대상 파일 선택</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1823"/>
+        <location filename="../mainwindow.cpp" line="1818"/>
         <source>VCMI campaigns (*.vcmp)</source>
         <translation type="unfinished">VCMI 캠페인 (*.vcmp)</translation>
     </message>
@@ -1265,29 +1265,24 @@ Warning: levels cannot be removed once added.</source>
         <translation type="unfinished">엔티티 선택</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
         <source>Terrain Selector</source>
-        <translation type="unfinished">지형 선택기</translation>
+        <translation type="obsolete">지형 선택기</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
         <source>Spell Selector</source>
-        <translation type="unfinished">마법 선택기</translation>
+        <translation type="obsolete">마법 선택기</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
         <source>Artifact Selector</source>
-        <translation type="unfinished">유물 선택기</translation>
+        <translation type="obsolete">유물 선택기</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
         <source>Skill Selector</source>
-        <translation type="unfinished">기술 선택기</translation>
+        <translation type="obsolete">기술 선택기</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
         <source>Hero Type Selector</source>
-        <translation type="unfinished">영웅 유형 선택기</translation>
+        <translation type="obsolete">영웅 유형 선택기</translation>
     </message>
 </context>
 <context>
@@ -2537,14 +2532,14 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation type="unfinished">기본 주문</translation>
     </message>
     <message>
-        <location filename="../inspector/abilitieswidget.cpp" line="216"/>
+        <location filename="../inspector/abilitieswidget.cpp" line="226"/>
         <location filename="../inspector/portraitwidget.cpp" line="153"/>
         <location filename="../inspector/scholarwidget.cpp" line="207"/>
         <source>Default</source>
         <translation type="unfinished">기본값</translation>
     </message>
     <message>
-        <location filename="../inspector/abilitieswidget.cpp" line="218"/>
+        <location filename="../inspector/abilitieswidget.cpp" line="228"/>
         <location filename="../inspector/inspector.cpp" line="1045"/>
         <source>Custom</source>
         <translation type="unfinished">사용자 정의</translation>
@@ -2728,24 +2723,24 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="34"/>
+        <location filename="../androidfilepicker.cpp" line="31"/>
         <source>Where do you want to open the file from?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="35"/>
-        <location filename="../androidfilepicker.cpp" line="96"/>
+        <location filename="../androidfilepicker.cpp" line="32"/>
+        <location filename="../androidfilepicker.cpp" line="93"/>
         <source>Internal</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="36"/>
-        <location filename="../androidfilepicker.cpp" line="97"/>
+        <location filename="../androidfilepicker.cpp" line="33"/>
+        <location filename="../androidfilepicker.cpp" line="94"/>
         <source>External</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="95"/>
+        <location filename="../androidfilepicker.cpp" line="92"/>
         <source>Where do you want to save the file?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2755,12 +2750,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../helper.cpp" line="117"/>
+        <location filename="../helper.cpp" line="128"/>
         <source>Confirmation</source>
         <translation type="unfinished">확인</translation>
     </message>
     <message>
-        <location filename="../helper.cpp" line="117"/>
+        <location filename="../helper.cpp" line="128"/>
         <source>Unsaved changes will be lost, are you sure?</source>
         <translation type="unfinished">저장되지 않은 변경 사항이 손실됩니다. 계속하시겠습니까?</translation>
     </message>
@@ -2921,117 +2916,117 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="43"/>
+        <location filename="../inspector/segments/questwidget.ui" line="47"/>
         <source>Day of week</source>
         <translation type="unfinished">요일</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="60"/>
+        <location filename="../inspector/segments/questwidget.ui" line="64"/>
         <source>Days passed</source>
         <translation type="unfinished">경과 일수</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="94"/>
+        <location filename="../inspector/segments/questwidget.ui" line="98"/>
         <source>Hero level</source>
         <translation type="unfinished">영웅 레벨</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="111"/>
+        <location filename="../inspector/segments/questwidget.ui" line="115"/>
         <source>Hero experience</source>
         <translation type="unfinished">영웅 경험치</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="151"/>
+        <location filename="../inspector/segments/questwidget.ui" line="155"/>
         <source>Spell points</source>
         <translation type="unfinished">주문 포인트</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="171"/>
+        <location filename="../inspector/segments/questwidget.ui" line="175"/>
         <source>%</source>
         <translation type="unfinished">%</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="199"/>
+        <location filename="../inspector/segments/questwidget.ui" line="203"/>
         <source>Kill hero/monster</source>
         <translation type="unfinished">영웅/몬스터 처치</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="213"/>
+        <location filename="../inspector/segments/questwidget.ui" line="217"/>
         <source>...</source>
         <translation type="unfinished">...</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="223"/>
+        <location filename="../inspector/segments/questwidget.ui" line="227"/>
         <source>Primary skills</source>
         <translation type="unfinished">기본 기술</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="238"/>
+        <location filename="../inspector/segments/questwidget.ui" line="242"/>
         <source>Attack</source>
         <translation type="unfinished">공격</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="248"/>
+        <location filename="../inspector/segments/questwidget.ui" line="252"/>
         <source>Defence</source>
         <translation type="unfinished">방어</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="258"/>
+        <location filename="../inspector/segments/questwidget.ui" line="262"/>
         <source>Spell power</source>
         <translation type="unfinished">주문력</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="268"/>
+        <location filename="../inspector/segments/questwidget.ui" line="272"/>
         <source>Knowledge</source>
         <translation type="unfinished">지식</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="306"/>
+        <location filename="../inspector/segments/questwidget.ui" line="310"/>
         <source>Resources</source>
         <translation type="unfinished">자원</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="355"/>
+        <location filename="../inspector/segments/questwidget.ui" line="359"/>
         <source>Artifacts</source>
         <translation type="unfinished">아티팩트</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="387"/>
+        <location filename="../inspector/segments/questwidget.ui" line="391"/>
         <source>Spells</source>
         <translation type="unfinished">주문</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="419"/>
+        <location filename="../inspector/segments/questwidget.ui" line="423"/>
         <source>Skills</source>
         <translation type="unfinished">기술</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="459"/>
+        <location filename="../inspector/segments/questwidget.ui" line="463"/>
         <source>Creatures</source>
         <translation type="unfinished">생물</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="508"/>
+        <location filename="../inspector/segments/questwidget.ui" line="512"/>
         <source>Add</source>
         <translation type="unfinished">추가</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="515"/>
+        <location filename="../inspector/segments/questwidget.ui" line="519"/>
         <source>Remove</source>
         <translation type="unfinished">제거</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="555"/>
+        <location filename="../inspector/segments/questwidget.ui" line="559"/>
         <source>Heroes</source>
         <translation type="unfinished">영웅</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="587"/>
+        <location filename="../inspector/segments/questwidget.ui" line="591"/>
         <source>Hero classes</source>
         <translation type="unfinished">영웅 클래스</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="619"/>
+        <location filename="../inspector/segments/questwidget.ui" line="623"/>
         <source>Players</source>
         <translation type="unfinished">플레이어</translation>
     </message>
@@ -5150,6 +5145,34 @@ Guard: %3</source>
     </message>
 </context>
 <context>
+    <name>Ts</name>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
+        <source>Terrain Selector</source>
+        <translation type="unfinished">지형 선택기</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
+        <source>Spell Selector</source>
+        <translation type="unfinished">마법 선택기</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
+        <source>Artifact Selector</source>
+        <translation type="unfinished">유물 선택기</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
+        <source>Skill Selector</source>
+        <translation type="unfinished">기술 선택기</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
+        <source>Hero Type Selector</source>
+        <translation type="unfinished">영웅 유형 선택기</translation>
+    </message>
+</context>
+<context>
     <name>Validator</name>
     <message>
         <location filename="../validator.ui" line="17"/>
@@ -5646,97 +5669,102 @@ Guard: %3</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../mainwindow.cpp" line="180"/>
+        <location filename="../mainwindow.cpp" line="175"/>
         <source>Filepath of the map to open.</source>
         <translation type="unfinished">열 맵의 파일 경로.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="183"/>
+        <location filename="../mainwindow.cpp" line="178"/>
         <source>Extract original H3 archives into a separate folder.</source>
         <translation type="unfinished">원본 H3 아카이브를 별도의 폴더에 추출합니다.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="184"/>
+        <location filename="../mainwindow.cpp" line="179"/>
         <source>From an extracted archive, it Splits TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 and Un44 into individual PNG&apos;s.</source>
         <translation type="unfinished">추출된 아카이브에서 TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 및 Un44를 개별 PNG로 분할합니다.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="185"/>
+        <location filename="../mainwindow.cpp" line="180"/>
         <source>From an extracted archive, Converts single Images (found in Images folder) from .pcx to png.</source>
         <translation type="unfinished">추출된 아카이브에서 Images 폴더에 있는 단일 이미지(.pcx)를 PNG로 변환합니다.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="186"/>
+        <location filename="../mainwindow.cpp" line="181"/>
         <source>Delete original files, for the ones split / converted.</source>
         <translation type="unfinished">분할/변환된 파일에 대해 원본 파일을 삭제합니다.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="49"/>
+        <location filename="../randommapcli.cpp" line="50"/>
         <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="50"/>
+        <location filename="../randommapcli.cpp" line="51"/>
         <source>Random map template (id, name, or substring).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="51"/>
-        <source>Map width in tiles. Must be given together with --height.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../randommapcli.cpp" line="52"/>
-        <source>Map height in tiles. Must be given together with --width.</source>
+        <source>Random map template pack (id, name, or substring).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="53"/>
-        <source>Number of map levels.</source>
+        <source>Map width in tiles. Must be given together with --height.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="54"/>
-        <source>Human-or-CPU player count.</source>
+        <source>Map height in tiles. Must be given together with --width.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="55"/>
-        <source>Computer-only player count.</source>
+        <source>Number of map levels.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="56"/>
-        <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
+        <source>Human-or-CPU player count.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="57"/>
-        <source>Monster strength: random, weak, normal, strong.</source>
+        <source>Computer-only player count.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="58"/>
-        <source>RNG seed.</source>
+        <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="59"/>
-        <source>Run the random map generator on one thread.</source>
+        <source>Monster strength: random, weak, normal, strong.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="60"/>
-        <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
+        <source>RNG seed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="61"/>
+        <source>Run the random map generator on one thread.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="62"/>
+        <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="63"/>
         <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="421"/>
+        <location filename="../randommapcli.cpp" line="533"/>
         <source>Generate a random map without opening the editor window.</source>
         <translation type="unfinished"></translation>
     </message>

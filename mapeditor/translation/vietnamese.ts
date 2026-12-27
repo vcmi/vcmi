@@ -399,7 +399,7 @@
     <name>EditorMainWindow</name>
     <message>
         <location filename="../mainwindow.ui" line="14"/>
-        <location filename="../mainwindow.cpp" line="483"/>
+        <location filename="../mainwindow.cpp" line="478"/>
         <source>VCMI Map Editor</source>
         <translation>Bộ tạo bản đồ VCMI</translation>
     </message>
@@ -725,22 +725,22 @@
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1270"/>
-        <location filename="../mainwindow.cpp" line="1629"/>
+        <location filename="../mainwindow.cpp" line="1624"/>
         <source>Select map layer type</source>
         <translation>Chọn tầng bản đồ</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1281"/>
-        <location filename="../mainwindow.cpp" line="1569"/>
-        <location filename="../mainwindow.cpp" line="1584"/>
+        <location filename="../mainwindow.cpp" line="1564"/>
+        <location filename="../mainwindow.cpp" line="1579"/>
         <source>Add level</source>
         <translation>Thêm tầng bản đồ</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1289"/>
-        <location filename="../mainwindow.cpp" line="1478"/>
-        <location filename="../mainwindow.cpp" line="1482"/>
-        <location filename="../mainwindow.cpp" line="1540"/>
+        <location filename="../mainwindow.cpp" line="1473"/>
+        <location filename="../mainwindow.cpp" line="1477"/>
+        <location filename="../mainwindow.cpp" line="1535"/>
         <source>Update appearance</source>
         <translation>Cập nhật hiện thị</translation>
     </message>
@@ -943,12 +943,12 @@
         <translation type="unfinished">Ctrl+Shift+=</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="429"/>
+        <location filename="../mainwindow.cpp" line="424"/>
         <source>Mapeditor</source>
         <translation>Chỉnh sửa bản đồ</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="430"/>
+        <location filename="../mainwindow.cpp" line="425"/>
         <source>Mapeditor on Android is experimental.
 
 For the best experience, we recommend using the map editor on a tablet (or with a mouse/pen).</source>
@@ -957,214 +957,214 @@ For the best experience, we recommend using the map editor on a tablet (or with 
 Để có trải nghiệm tốt nhất, chúng tôi khuyên bạn nên sử dụng trình chỉnh sửa bản đồ trên máy tính bảng (hoặc sử dụng chuột/bút cảm ứng).</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1557"/>
-        <location filename="../mainwindow.cpp" line="1646"/>
+        <location filename="../mainwindow.cpp" line="1552"/>
+        <location filename="../mainwindow.cpp" line="1641"/>
         <source>Level %1: %2</source>
         <translation>Tầng %1: %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="542"/>
+        <location filename="../mainwindow.cpp" line="537"/>
         <source>Mods are required</source>
         <translation type="unfinished">Cần có các mod</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="550"/>
-        <location filename="../mainwindow.cpp" line="556"/>
+        <location filename="../mainwindow.cpp" line="545"/>
+        <location filename="../mainwindow.cpp" line="551"/>
         <source>Failed to open map</source>
         <translation type="unfinished">Không mở được bản đồ</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="587"/>
+        <location filename="../mainwindow.cpp" line="582"/>
         <source>Open map</source>
         <translation>Mở bản đồ</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="589"/>
+        <location filename="../mainwindow.cpp" line="584"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
         <translation>Tất cả bản đồ hỗ trợ (*.vmap *.h3m);;Bản đồ VCMI (*.vmap);;Bản đồ HoMM3 (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="644"/>
+        <location filename="../mainwindow.cpp" line="639"/>
         <source>Recently Opened Files</source>
         <translation type="unfinished">Tệp đã mở gần đây</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="697"/>
+        <location filename="../mainwindow.cpp" line="692"/>
         <source>Map validation</source>
         <translation type="unfinished">Xác minh bản đồ</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="699"/>
+        <location filename="../mainwindow.cpp" line="694"/>
         <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
         <translation>Bản đồ có lỗi nghiêm trọng và có thể sẽ không chơi được nữa. Mở Kiểm tra bản đồ từ menu Bản đồ để xem lỗi.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="701"/>
+        <location filename="../mainwindow.cpp" line="696"/>
         <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
         <translation>Bản đồ có một số lỗi. Mở Kiểm tra bản đồ từ menu Bản đồ để xem lỗi.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="728"/>
+        <location filename="../mainwindow.cpp" line="723"/>
         <source>Failed to save map</source>
         <translation type="unfinished">Lưu bản đồ thất bại</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="741"/>
+        <location filename="../mainwindow.cpp" line="736"/>
         <source>Save map</source>
         <translation>Lưu bản đồ</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="742"/>
+        <location filename="../mainwindow.cpp" line="737"/>
         <source>VCMI maps (*.vmap)</source>
         <translation>Bản đồ VCMI (*.vmap)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="977"/>
+        <location filename="../mainwindow.cpp" line="972"/>
         <source>Towns</source>
         <translation type="unfinished">Thành phố</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="978"/>
+        <location filename="../mainwindow.cpp" line="973"/>
         <source>Objects</source>
         <translation type="unfinished">Đối tượng</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="979"/>
+        <location filename="../mainwindow.cpp" line="974"/>
         <source>Heroes</source>
         <translation>Tướng</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="980"/>
+        <location filename="../mainwindow.cpp" line="975"/>
         <source>Artifacts</source>
         <translation>Báu vật</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="981"/>
+        <location filename="../mainwindow.cpp" line="976"/>
         <source>Resources</source>
         <translation type="unfinished">Tài nguyên</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="982"/>
+        <location filename="../mainwindow.cpp" line="977"/>
         <source>Banks</source>
         <translation type="unfinished">Ngân hàng</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="983"/>
+        <location filename="../mainwindow.cpp" line="978"/>
         <source>Dwellings</source>
         <translation type="unfinished">Nơi cư trú</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="984"/>
+        <location filename="../mainwindow.cpp" line="979"/>
         <source>Grounds</source>
         <translation type="unfinished">Địa hình</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="985"/>
+        <location filename="../mainwindow.cpp" line="980"/>
         <source>Teleports</source>
         <translation type="unfinished">Dịch chuyển</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="986"/>
+        <location filename="../mainwindow.cpp" line="981"/>
         <source>Mines</source>
         <translation type="unfinished">Mỏ</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="987"/>
+        <location filename="../mainwindow.cpp" line="982"/>
         <source>Triggers</source>
         <translation type="unfinished">Kích hoạt</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="988"/>
+        <location filename="../mainwindow.cpp" line="983"/>
         <source>Monsters</source>
         <translation type="unfinished">Quái vật</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="989"/>
+        <location filename="../mainwindow.cpp" line="984"/>
         <source>Quests</source>
         <translation type="unfinished">Nhiệm vụ</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="990"/>
+        <location filename="../mainwindow.cpp" line="985"/>
         <source>Wog Objects</source>
         <translation type="unfinished">Đối tượng WoG</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="991"/>
+        <location filename="../mainwindow.cpp" line="986"/>
         <source>Obstacles</source>
         <translation type="unfinished">Chướng ngại vật</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="992"/>
+        <location filename="../mainwindow.cpp" line="987"/>
         <source>Other</source>
         <translation type="unfinished">Khác</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1137"/>
+        <location filename="../mainwindow.cpp" line="1132"/>
         <source>Mods loading problem</source>
         <translation type="unfinished">Lỗi tải mod</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1137"/>
+        <location filename="../mainwindow.cpp" line="1132"/>
         <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
         <translation type="unfinished">Lỗi nghiêm trọng khi tải mod. Vô hiệu hóa các mod không hợp lệ và khởi động lại.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1198"/>
+        <location filename="../mainwindow.cpp" line="1193"/>
         <source>All mods</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1199"/>
+        <location filename="../mainwindow.cpp" line="1194"/>
         <source>Heroes III (core)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1213"/>
+        <location filename="../mainwindow.cpp" line="1208"/>
         <source>Undo clicked</source>
         <translation type="unfinished">Đã nhấn Hoàn tác</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1224"/>
+        <location filename="../mainwindow.cpp" line="1219"/>
         <source>Redo clicked</source>
         <translation type="unfinished">Đã nhấn Làm lại</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1235"/>
+        <location filename="../mainwindow.cpp" line="1230"/>
         <source>Passability clicked</source>
         <translation type="unfinished">Đã nhấn Khả năng đi qua</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1248"/>
+        <location filename="../mainwindow.cpp" line="1243"/>
         <source>Grid clicked</source>
         <translation type="unfinished">Đã nhấn Lưới</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1328"/>
+        <location filename="../mainwindow.cpp" line="1323"/>
         <source>Fill clicked</source>
         <translation type="unfinished">Đã nhấn Tô</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1478"/>
+        <location filename="../mainwindow.cpp" line="1473"/>
         <source>No objects selected</source>
         <translation>Không mục tiêu được chọn</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1482"/>
+        <location filename="../mainwindow.cpp" line="1477"/>
         <source>This operation is irreversible. Do you want to continue?</source>
         <translation>Thao tác này không thể đảo ngược. Bạn muốn tiếp tục?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1540"/>
+        <location filename="../mainwindow.cpp" line="1535"/>
         <source>Errors occurred. %1 objects were not updated</source>
         <translation>Xảy ra lỗi. %1 mục tiêu không được cập nhật</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1569"/>
+        <location filename="../mainwindow.cpp" line="1564"/>
         <source>This map already has the maximum number of levels supported by the editor.</source>
         <translation>Bản đồ này đã đạt đến số tầng tối đa được hỗ trợ.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1585"/>
+        <location filename="../mainwindow.cpp" line="1580"/>
         <source>Select the type of the new level.
 
 Warning: levels cannot be removed once added.</source>
@@ -1173,89 +1173,89 @@ Warning: levels cannot be removed once added.</source>
 Cảnh báo: Không thể xóa tầng bản đồ sau khi đã thêm.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1630"/>
+        <location filename="../mainwindow.cpp" line="1625"/>
         <source>Type:</source>
         <translation>Loại:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1691"/>
+        <location filename="../mainwindow.cpp" line="1686"/>
         <source>Image format</source>
         <translation>Định dạng ảnh</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1692"/>
+        <location filename="../mainwindow.cpp" line="1687"/>
         <source>Select image format:</source>
         <translation>Chọn định dạng ảnh:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1706"/>
-        <location filename="../mainwindow.cpp" line="1710"/>
+        <location filename="../mainwindow.cpp" line="1701"/>
+        <location filename="../mainwindow.cpp" line="1705"/>
         <source>Save to image</source>
         <translation>Lưu thành ảnh</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1752"/>
+        <location filename="../mainwindow.cpp" line="1747"/>
         <source>Failed to save image</source>
         <translation>Không thể lưu hình ảnh</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1752"/>
+        <location filename="../mainwindow.cpp" line="1747"/>
         <source>Cannot save image to %1.</source>
         <translation>Không thể lưu hình ảnh vào %1.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1772"/>
+        <location filename="../mainwindow.cpp" line="1767"/>
         <source>Select maps to convert</source>
         <translation type="unfinished">Chọn bản đồ để chuyển đổi</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1774"/>
+        <location filename="../mainwindow.cpp" line="1769"/>
         <source>HoMM3 maps(*.h3m)</source>
         <translation type="unfinished">Bản đồ HoMM3 (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1780"/>
-        <location filename="../mainwindow.cpp" line="1787"/>
+        <location filename="../mainwindow.cpp" line="1775"/>
+        <location filename="../mainwindow.cpp" line="1782"/>
         <source>Choose directory to save converted maps</source>
         <translation type="unfinished">Chọn thư mục để lưu bản đồ đã chuyển đổi</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1782"/>
+        <location filename="../mainwindow.cpp" line="1777"/>
         <source>Directory</source>
         <translation>Thư mục</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1803"/>
+        <location filename="../mainwindow.cpp" line="1798"/>
         <source>Operation completed</source>
         <translation type="unfinished">Hoàn tất thao tác</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1803"/>
+        <location filename="../mainwindow.cpp" line="1798"/>
         <source>Successfully converted %1 maps</source>
         <translation type="unfinished">Đã chuyển đổi thành công %1 bản đồ</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1807"/>
+        <location filename="../mainwindow.cpp" line="1802"/>
         <source>Failed to convert the map. Abort operation</source>
         <translation type="unfinished">Không thể chuyển đổi bản đồ. Huỷ thao tác</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1815"/>
+        <location filename="../mainwindow.cpp" line="1810"/>
         <source>Select campaign to convert</source>
         <translation type="unfinished">Chọn chiến dịch để chuyển đổi</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1816"/>
+        <location filename="../mainwindow.cpp" line="1811"/>
         <source>HoMM3 campaigns (*.h3c)</source>
         <translation type="unfinished">Chiến dịch HoMM3 (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1822"/>
+        <location filename="../mainwindow.cpp" line="1817"/>
         <source>Select destination file</source>
         <translation type="unfinished">Chọn tệp đích</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1823"/>
+        <location filename="../mainwindow.cpp" line="1818"/>
         <source>VCMI campaigns (*.vcmp)</source>
         <translation type="unfinished">Chiến dịch VCMI (*.vcmp)</translation>
     </message>
@@ -1269,29 +1269,20 @@ Cảnh báo: Không thể xóa tầng bản đồ sau khi đã thêm.</translati
         <translation type="unfinished">Chọn thực thể</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
         <source>Terrain Selector</source>
-        <translation type="unfinished">Bộ chọn địa hình</translation>
+        <translation type="obsolete">Bộ chọn địa hình</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
         <source>Spell Selector</source>
-        <translation type="unfinished">Bộ chọn phép</translation>
+        <translation type="obsolete">Bộ chọn phép</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
         <source>Artifact Selector</source>
-        <translation type="unfinished">Bộ chọn báu vật</translation>
+        <translation type="obsolete">Bộ chọn báu vật</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
         <source>Skill Selector</source>
-        <translation type="unfinished">Bộ chọn kỹ năng</translation>
-    </message>
-    <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
-        <source>Hero Type Selector</source>
-        <translation type="unfinished"></translation>
+        <translation type="obsolete">Bộ chọn kỹ năng</translation>
     </message>
 </context>
 <context>
@@ -2541,14 +2532,14 @@ Thêm nó vào danh sách mod yêu cầu trong Bản đồ → Thiết lập chu
         <translation type="unfinished">Phép thuật mặc định</translation>
     </message>
     <message>
-        <location filename="../inspector/abilitieswidget.cpp" line="216"/>
+        <location filename="../inspector/abilitieswidget.cpp" line="226"/>
         <location filename="../inspector/portraitwidget.cpp" line="153"/>
         <location filename="../inspector/scholarwidget.cpp" line="207"/>
         <source>Default</source>
         <translation type="unfinished">Mặc định</translation>
     </message>
     <message>
-        <location filename="../inspector/abilitieswidget.cpp" line="218"/>
+        <location filename="../inspector/abilitieswidget.cpp" line="228"/>
         <location filename="../inspector/inspector.cpp" line="1045"/>
         <source>Custom</source>
         <translation type="unfinished">Tùy chỉnh</translation>
@@ -2732,24 +2723,24 @@ Thêm nó vào danh sách mod yêu cầu trong Bản đồ → Thiết lập chu
         <translation>Không thể mở chiến dịch</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="34"/>
+        <location filename="../androidfilepicker.cpp" line="31"/>
         <source>Where do you want to open the file from?</source>
         <translation>Bạn muốn mở tập tin từ đâu?</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="35"/>
-        <location filename="../androidfilepicker.cpp" line="96"/>
+        <location filename="../androidfilepicker.cpp" line="32"/>
+        <location filename="../androidfilepicker.cpp" line="93"/>
         <source>Internal</source>
         <translation>Bên trong</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="36"/>
-        <location filename="../androidfilepicker.cpp" line="97"/>
+        <location filename="../androidfilepicker.cpp" line="33"/>
+        <location filename="../androidfilepicker.cpp" line="94"/>
         <source>External</source>
         <translation>Bên ngoài</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="95"/>
+        <location filename="../androidfilepicker.cpp" line="92"/>
         <source>Where do you want to save the file?</source>
         <translation>Bạn muốn lưu tập tin ở đâu?</translation>
     </message>
@@ -2759,12 +2750,12 @@ Thêm nó vào danh sách mod yêu cầu trong Bản đồ → Thiết lập chu
         <translation>Đóng</translation>
     </message>
     <message>
-        <location filename="../helper.cpp" line="117"/>
+        <location filename="../helper.cpp" line="128"/>
         <source>Confirmation</source>
         <translation type="unfinished">Xác nhận</translation>
     </message>
     <message>
-        <location filename="../helper.cpp" line="117"/>
+        <location filename="../helper.cpp" line="128"/>
         <source>Unsaved changes will be lost, are you sure?</source>
         <translation type="unfinished">Thay đổi chưa lưu sẽ bị mất, bạn có chắc chắn?</translation>
     </message>
@@ -2925,117 +2916,117 @@ Thêm nó vào danh sách mod yêu cầu trong Bản đồ → Thiết lập chu
         <translation>Đặt thời hạn</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="43"/>
+        <location filename="../inspector/segments/questwidget.ui" line="47"/>
         <source>Day of week</source>
         <translation type="unfinished">Ngày trong tuần</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="60"/>
+        <location filename="../inspector/segments/questwidget.ui" line="64"/>
         <source>Days passed</source>
         <translation type="unfinished">Số ngày đã qua</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="94"/>
+        <location filename="../inspector/segments/questwidget.ui" line="98"/>
         <source>Hero level</source>
         <translation>Cấp độ tướng</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="111"/>
+        <location filename="../inspector/segments/questwidget.ui" line="115"/>
         <source>Hero experience</source>
         <translation>Kinh nghiệm của tướng</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="151"/>
+        <location filename="../inspector/segments/questwidget.ui" line="155"/>
         <source>Spell points</source>
         <translation>Năng lượng</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="171"/>
+        <location filename="../inspector/segments/questwidget.ui" line="175"/>
         <source>%</source>
         <translation type="unfinished">%</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="199"/>
+        <location filename="../inspector/segments/questwidget.ui" line="203"/>
         <source>Kill hero/monster</source>
         <translation>Giết tướng/quái vật</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="213"/>
+        <location filename="../inspector/segments/questwidget.ui" line="217"/>
         <source>...</source>
         <translation type="unfinished">...</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="223"/>
+        <location filename="../inspector/segments/questwidget.ui" line="227"/>
         <source>Primary skills</source>
         <translation type="unfinished">Kỹ năng chính</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="238"/>
+        <location filename="../inspector/segments/questwidget.ui" line="242"/>
         <source>Attack</source>
         <translation type="unfinished">Tấn công</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="248"/>
+        <location filename="../inspector/segments/questwidget.ui" line="252"/>
         <source>Defence</source>
         <translation type="unfinished">Phòng thủ</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="258"/>
+        <location filename="../inspector/segments/questwidget.ui" line="262"/>
         <source>Spell power</source>
         <translation>Lực phép</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="268"/>
+        <location filename="../inspector/segments/questwidget.ui" line="272"/>
         <source>Knowledge</source>
         <translation type="unfinished">Kiến thức</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="306"/>
+        <location filename="../inspector/segments/questwidget.ui" line="310"/>
         <source>Resources</source>
         <translation type="unfinished">Tài nguyên</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="355"/>
+        <location filename="../inspector/segments/questwidget.ui" line="359"/>
         <source>Artifacts</source>
         <translation>Báu vật</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="387"/>
+        <location filename="../inspector/segments/questwidget.ui" line="391"/>
         <source>Spells</source>
         <translation>Phép</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="419"/>
+        <location filename="../inspector/segments/questwidget.ui" line="423"/>
         <source>Skills</source>
         <translation type="unfinished">Kỹ năng</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="459"/>
+        <location filename="../inspector/segments/questwidget.ui" line="463"/>
         <source>Creatures</source>
         <translation>Quân</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="508"/>
+        <location filename="../inspector/segments/questwidget.ui" line="512"/>
         <source>Add</source>
         <translation type="unfinished">Thêm</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="515"/>
+        <location filename="../inspector/segments/questwidget.ui" line="519"/>
         <source>Remove</source>
         <translation type="unfinished">Xoá</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="555"/>
+        <location filename="../inspector/segments/questwidget.ui" line="559"/>
         <source>Heroes</source>
         <translation>Tướng</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="587"/>
+        <location filename="../inspector/segments/questwidget.ui" line="591"/>
         <source>Hero classes</source>
         <translation>Lớp tướng</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="619"/>
+        <location filename="../inspector/segments/questwidget.ui" line="623"/>
         <source>Players</source>
         <translation>Người chơi</translation>
     </message>
@@ -5154,6 +5145,34 @@ Lính gác: %3</translation>
     </message>
 </context>
 <context>
+    <name>Ts</name>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
+        <source>Terrain Selector</source>
+        <translation type="unfinished">Bộ chọn địa hình</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
+        <source>Spell Selector</source>
+        <translation type="unfinished">Bộ chọn phép</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
+        <source>Artifact Selector</source>
+        <translation type="unfinished">Bộ chọn báu vật</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
+        <source>Skill Selector</source>
+        <translation type="unfinished">Bộ chọn kỹ năng</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
+        <source>Hero Type Selector</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Validator</name>
     <message>
         <location filename="../validator.ui" line="17"/>
@@ -5650,97 +5669,102 @@ Lính gác: %3</translation>
 <context>
     <name>main</name>
     <message>
-        <location filename="../mainwindow.cpp" line="180"/>
+        <location filename="../mainwindow.cpp" line="175"/>
         <source>Filepath of the map to open.</source>
         <translation>Đường dẫn bản đồ.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="183"/>
+        <location filename="../mainwindow.cpp" line="178"/>
         <source>Extract original H3 archives into a separate folder.</source>
         <translation>Giải nén dữ liệu H3 gốc vào 1 thư mục riêng.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="184"/>
+        <location filename="../mainwindow.cpp" line="179"/>
         <source>From an extracted archive, it Splits TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 and Un44 into individual PNG&apos;s.</source>
         <translation>Từ dữ liệu giải nén, chia TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 và Un44 thành những hình PNG riêng lẻ.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="185"/>
+        <location filename="../mainwindow.cpp" line="180"/>
         <source>From an extracted archive, Converts single Images (found in Images folder) from .pcx to png.</source>
         <translation>Từ dữ liệu giải nén, chuyển đổi các hình đơn (được tìm thấy trong thư mục Images) từ .pcx sang .png.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="186"/>
+        <location filename="../mainwindow.cpp" line="181"/>
         <source>Delete original files, for the ones split / converted.</source>
         <translation>Xóa các tập tin gốc đã được phân chia / chuyển đổi.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="49"/>
+        <location filename="../randommapcli.cpp" line="50"/>
         <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="50"/>
+        <location filename="../randommapcli.cpp" line="51"/>
         <source>Random map template (id, name, or substring).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="51"/>
-        <source>Map width in tiles. Must be given together with --height.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../randommapcli.cpp" line="52"/>
-        <source>Map height in tiles. Must be given together with --width.</source>
+        <source>Random map template pack (id, name, or substring).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="53"/>
-        <source>Number of map levels.</source>
+        <source>Map width in tiles. Must be given together with --height.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="54"/>
-        <source>Human-or-CPU player count.</source>
+        <source>Map height in tiles. Must be given together with --width.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="55"/>
-        <source>Computer-only player count.</source>
+        <source>Number of map levels.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="56"/>
-        <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
+        <source>Human-or-CPU player count.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="57"/>
-        <source>Monster strength: random, weak, normal, strong.</source>
+        <source>Computer-only player count.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="58"/>
-        <source>RNG seed.</source>
+        <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="59"/>
-        <source>Run the random map generator on one thread.</source>
+        <source>Monster strength: random, weak, normal, strong.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="60"/>
-        <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
+        <source>RNG seed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="61"/>
+        <source>Run the random map generator on one thread.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="62"/>
+        <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="63"/>
         <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="421"/>
+        <location filename="../randommapcli.cpp" line="533"/>
         <source>Generate a random map without opening the editor window.</source>
         <translation type="unfinished"></translation>
     </message>

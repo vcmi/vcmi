@@ -399,7 +399,7 @@
     <name>EditorMainWindow</name>
     <message>
         <location filename="../mainwindow.ui" line="14"/>
-        <location filename="../mainwindow.cpp" line="483"/>
+        <location filename="../mainwindow.cpp" line="478"/>
         <source>VCMI Map Editor</source>
         <translation>Редактор мап VCMI</translation>
     </message>
@@ -725,22 +725,22 @@
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1270"/>
-        <location filename="../mainwindow.cpp" line="1629"/>
+        <location filename="../mainwindow.cpp" line="1624"/>
         <source>Select map layer type</source>
         <translation>Оберіть тип рівня мапи</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1281"/>
-        <location filename="../mainwindow.cpp" line="1569"/>
-        <location filename="../mainwindow.cpp" line="1584"/>
+        <location filename="../mainwindow.cpp" line="1564"/>
+        <location filename="../mainwindow.cpp" line="1579"/>
         <source>Add level</source>
         <translation>Додати рівень</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1289"/>
-        <location filename="../mainwindow.cpp" line="1478"/>
-        <location filename="../mainwindow.cpp" line="1482"/>
-        <location filename="../mainwindow.cpp" line="1540"/>
+        <location filename="../mainwindow.cpp" line="1473"/>
+        <location filename="../mainwindow.cpp" line="1477"/>
+        <location filename="../mainwindow.cpp" line="1535"/>
         <source>Update appearance</source>
         <translation>Оновити вигляд</translation>
     </message>
@@ -943,12 +943,12 @@
         <translation>Ctrl+Shift+=</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="429"/>
+        <location filename="../mainwindow.cpp" line="424"/>
         <source>Mapeditor</source>
         <translation>Редактор карт</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="430"/>
+        <location filename="../mainwindow.cpp" line="425"/>
         <source>Mapeditor on Android is experimental.
 
 For the best experience, we recommend using the map editor on a tablet (or with a mouse/pen).</source>
@@ -957,214 +957,214 @@ For the best experience, we recommend using the map editor on a tablet (or with 
 Для найкращого досвіду рекомендуємо використовувати редактор карт на планшеті (або з мишею чи стилусом).</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1557"/>
-        <location filename="../mainwindow.cpp" line="1646"/>
+        <location filename="../mainwindow.cpp" line="1552"/>
+        <location filename="../mainwindow.cpp" line="1641"/>
         <source>Level %1: %2</source>
         <translation>Рівень %1: %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="542"/>
+        <location filename="../mainwindow.cpp" line="537"/>
         <source>Mods are required</source>
         <translation>Є необхідні модифікації</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="550"/>
-        <location filename="../mainwindow.cpp" line="556"/>
+        <location filename="../mainwindow.cpp" line="545"/>
+        <location filename="../mainwindow.cpp" line="551"/>
         <source>Failed to open map</source>
         <translation>Не вдалося відкрити мапу</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="587"/>
+        <location filename="../mainwindow.cpp" line="582"/>
         <source>Open map</source>
         <translation>Відкрити мапу</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="589"/>
+        <location filename="../mainwindow.cpp" line="584"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
         <translation>Всі підтримувані мапи (*.vmap *.h3m);;Мапи VCMI (*.vmap);;Мапи HoMM3 (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="644"/>
+        <location filename="../mainwindow.cpp" line="639"/>
         <source>Recently Opened Files</source>
         <translation>Нещодавні файли</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="697"/>
+        <location filename="../mainwindow.cpp" line="692"/>
         <source>Map validation</source>
         <translation>Валідація мапи</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="699"/>
+        <location filename="../mainwindow.cpp" line="694"/>
         <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
         <translation>На мапі знайдено критичні помилки і, ймовірно, вона не буде придатна для гри. Відкрийте валідатор у меню Мапа щоб побачити знайдені проблеми</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="701"/>
+        <location filename="../mainwindow.cpp" line="696"/>
         <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
         <translation>На мапі знайдено деякі помилки. Відкрийте валідатор у меню Мапа, щоб побачити знайдені проблеми</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="728"/>
+        <location filename="../mainwindow.cpp" line="723"/>
         <source>Failed to save map</source>
         <translation>Не вдалося зберегти мапу</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="741"/>
+        <location filename="../mainwindow.cpp" line="736"/>
         <source>Save map</source>
         <translation>Зберегти мапу</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="742"/>
+        <location filename="../mainwindow.cpp" line="737"/>
         <source>VCMI maps (*.vmap)</source>
         <translation>Мапи VCMI</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="977"/>
+        <location filename="../mainwindow.cpp" line="972"/>
         <source>Towns</source>
         <translation>Міста</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="978"/>
+        <location filename="../mainwindow.cpp" line="973"/>
         <source>Objects</source>
         <translation>Об’єкти</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="979"/>
+        <location filename="../mainwindow.cpp" line="974"/>
         <source>Heroes</source>
         <translation>Герої</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="980"/>
+        <location filename="../mainwindow.cpp" line="975"/>
         <source>Artifacts</source>
         <translation>Артефакти</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="981"/>
+        <location filename="../mainwindow.cpp" line="976"/>
         <source>Resources</source>
         <translation>Ресурси</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="982"/>
+        <location filename="../mainwindow.cpp" line="977"/>
         <source>Banks</source>
         <translation>Банки істот</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="983"/>
+        <location filename="../mainwindow.cpp" line="978"/>
         <source>Dwellings</source>
         <translation>Зовнішні житла</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="984"/>
+        <location filename="../mainwindow.cpp" line="979"/>
         <source>Grounds</source>
         <translation>Ґрунти</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="985"/>
+        <location filename="../mainwindow.cpp" line="980"/>
         <source>Teleports</source>
         <translation>Телепорти</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="986"/>
+        <location filename="../mainwindow.cpp" line="981"/>
         <source>Mines</source>
         <translation>Шахти</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="987"/>
+        <location filename="../mainwindow.cpp" line="982"/>
         <source>Triggers</source>
         <translation>Тригери</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="988"/>
+        <location filename="../mainwindow.cpp" line="983"/>
         <source>Monsters</source>
         <translation>Істоти</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="989"/>
+        <location filename="../mainwindow.cpp" line="984"/>
         <source>Quests</source>
         <translation>Завдання</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="990"/>
+        <location filename="../mainwindow.cpp" line="985"/>
         <source>Wog Objects</source>
         <translation>об’єкти WoG</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="991"/>
+        <location filename="../mainwindow.cpp" line="986"/>
         <source>Obstacles</source>
         <translation>Перешкоди</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="992"/>
+        <location filename="../mainwindow.cpp" line="987"/>
         <source>Other</source>
         <translation>Інші</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1137"/>
+        <location filename="../mainwindow.cpp" line="1132"/>
         <source>Mods loading problem</source>
         <translation>Проблема з завантаженням модифікацій</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1137"/>
+        <location filename="../mainwindow.cpp" line="1132"/>
         <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
         <translation>Критична помилка під час завантаження модифікацій. Вимкніть недійсні модифікації та перезапустіть.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1198"/>
+        <location filename="../mainwindow.cpp" line="1193"/>
         <source>All mods</source>
         <translation>Усі модифікації</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1199"/>
+        <location filename="../mainwindow.cpp" line="1194"/>
         <source>Heroes III (core)</source>
         <translation>Heroes III (основна гра)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1213"/>
+        <location filename="../mainwindow.cpp" line="1208"/>
         <source>Undo clicked</source>
         <translation>Дія відмінена</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1224"/>
+        <location filename="../mainwindow.cpp" line="1219"/>
         <source>Redo clicked</source>
         <translation>Дія повторена</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1235"/>
+        <location filename="../mainwindow.cpp" line="1230"/>
         <source>Passability clicked</source>
         <translation>Прохідність переключена</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1248"/>
+        <location filename="../mainwindow.cpp" line="1243"/>
         <source>Grid clicked</source>
         <translation>Сітка переключена</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1328"/>
+        <location filename="../mainwindow.cpp" line="1323"/>
         <source>Fill clicked</source>
         <translation>Заповнення переключено</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1478"/>
+        <location filename="../mainwindow.cpp" line="1473"/>
         <source>No objects selected</source>
         <translation>Немає обраних об&apos;єктів</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1482"/>
+        <location filename="../mainwindow.cpp" line="1477"/>
         <source>This operation is irreversible. Do you want to continue?</source>
         <translation>Ця операція незворотна. Ви впевнені що бажаєте продовжити?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1540"/>
+        <location filename="../mainwindow.cpp" line="1535"/>
         <source>Errors occurred. %1 objects were not updated</source>
         <translation>Сталися помилки. %1 об’єкт(ів) не було оновлено</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1569"/>
+        <location filename="../mainwindow.cpp" line="1564"/>
         <source>This map already has the maximum number of levels supported by the editor.</source>
         <translation>Ця мапа вже має максимальну кількість рівнів, підтримувану редактором.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1585"/>
+        <location filename="../mainwindow.cpp" line="1580"/>
         <source>Select the type of the new level.
 
 Warning: levels cannot be removed once added.</source>
@@ -1173,89 +1173,89 @@ Warning: levels cannot be removed once added.</source>
 Увага: додані рівні не можна видалити.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1630"/>
+        <location filename="../mainwindow.cpp" line="1625"/>
         <source>Type:</source>
         <translation>Тип:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1691"/>
+        <location filename="../mainwindow.cpp" line="1686"/>
         <source>Image format</source>
         <translation>Формат зображення</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1692"/>
+        <location filename="../mainwindow.cpp" line="1687"/>
         <source>Select image format:</source>
         <translation>Виберіть формат зображення:</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1706"/>
-        <location filename="../mainwindow.cpp" line="1710"/>
+        <location filename="../mainwindow.cpp" line="1701"/>
+        <location filename="../mainwindow.cpp" line="1705"/>
         <source>Save to image</source>
         <translation>Зберегти як зображення</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1752"/>
+        <location filename="../mainwindow.cpp" line="1747"/>
         <source>Failed to save image</source>
         <translation>Не вдалося зберегти зображення</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1752"/>
+        <location filename="../mainwindow.cpp" line="1747"/>
         <source>Cannot save image to %1.</source>
         <translation>Не вдається зберегти зображення до %1.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1772"/>
+        <location filename="../mainwindow.cpp" line="1767"/>
         <source>Select maps to convert</source>
         <translation>Виберіть мапи для перетворення</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1774"/>
+        <location filename="../mainwindow.cpp" line="1769"/>
         <source>HoMM3 maps(*.h3m)</source>
         <translation>Мапи HoMM3 (*.h3m)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1780"/>
-        <location filename="../mainwindow.cpp" line="1787"/>
+        <location filename="../mainwindow.cpp" line="1775"/>
+        <location filename="../mainwindow.cpp" line="1782"/>
         <source>Choose directory to save converted maps</source>
         <translation>Виберіть теку для збереження перетворених мап</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1782"/>
+        <location filename="../mainwindow.cpp" line="1777"/>
         <source>Directory</source>
         <translation>Тека</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1803"/>
+        <location filename="../mainwindow.cpp" line="1798"/>
         <source>Operation completed</source>
         <translation>Операція виконана</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1803"/>
+        <location filename="../mainwindow.cpp" line="1798"/>
         <source>Successfully converted %1 maps</source>
         <translation>Успішно перетворено %1 мап(и)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1807"/>
+        <location filename="../mainwindow.cpp" line="1802"/>
         <source>Failed to convert the map. Abort operation</source>
         <translation>Не вдалося перетворити мапу. Операції перервано</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1815"/>
+        <location filename="../mainwindow.cpp" line="1810"/>
         <source>Select campaign to convert</source>
         <translation>Виберіть кампанію для перетворення</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1816"/>
+        <location filename="../mainwindow.cpp" line="1811"/>
         <source>HoMM3 campaigns (*.h3c)</source>
         <translation>Кампанії HoMM3 (*.h3c)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1822"/>
+        <location filename="../mainwindow.cpp" line="1817"/>
         <source>Select destination file</source>
         <translation>Виберіть файл призначення</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1823"/>
+        <location filename="../mainwindow.cpp" line="1818"/>
         <source>VCMI campaigns (*.vcmp)</source>
         <translation>Кампанії VCMI (*.vcmp)</translation>
     </message>
@@ -1269,29 +1269,24 @@ Warning: levels cannot be removed once added.</source>
         <translation>Виберіть об&apos;єкти</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
         <source>Terrain Selector</source>
-        <translation>Вибір ґрунту</translation>
+        <translation type="vanished">Вибір ґрунту</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
         <source>Spell Selector</source>
-        <translation>Вибір заклять</translation>
+        <translation type="vanished">Вибір заклять</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
         <source>Artifact Selector</source>
-        <translation>Вибір артефактів</translation>
+        <translation type="vanished">Вибір артефактів</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
         <source>Skill Selector</source>
-        <translation>Вибір вторинних навичок</translation>
+        <translation type="vanished">Вибір вторинних навичок</translation>
     </message>
     <message>
-        <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
         <source>Hero Type Selector</source>
-        <translation>Вибір типу героя</translation>
+        <translation type="vanished">Вибір типу героя</translation>
     </message>
 </context>
 <context>
@@ -2543,14 +2538,14 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation>Початкові закляття</translation>
     </message>
     <message>
-        <location filename="../inspector/abilitieswidget.cpp" line="216"/>
+        <location filename="../inspector/abilitieswidget.cpp" line="226"/>
         <location filename="../inspector/portraitwidget.cpp" line="153"/>
         <location filename="../inspector/scholarwidget.cpp" line="207"/>
         <source>Default</source>
         <translation>Типово</translation>
     </message>
     <message>
-        <location filename="../inspector/abilitieswidget.cpp" line="218"/>
+        <location filename="../inspector/abilitieswidget.cpp" line="228"/>
         <location filename="../inspector/inspector.cpp" line="1045"/>
         <source>Custom</source>
         <translation>Користувацьке</translation>
@@ -2734,24 +2729,24 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation>Не вдалося відкрити кампанію</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="34"/>
+        <location filename="../androidfilepicker.cpp" line="31"/>
         <source>Where do you want to open the file from?</source>
         <translation>Звідки ви хочете відкрити файл?</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="35"/>
-        <location filename="../androidfilepicker.cpp" line="96"/>
+        <location filename="../androidfilepicker.cpp" line="32"/>
+        <location filename="../androidfilepicker.cpp" line="93"/>
         <source>Internal</source>
         <translation>Внутрішня</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="36"/>
-        <location filename="../androidfilepicker.cpp" line="97"/>
+        <location filename="../androidfilepicker.cpp" line="33"/>
+        <location filename="../androidfilepicker.cpp" line="94"/>
         <source>External</source>
         <translation>Зовнішня</translation>
     </message>
     <message>
-        <location filename="../androidfilepicker.cpp" line="95"/>
+        <location filename="../androidfilepicker.cpp" line="92"/>
         <source>Where do you want to save the file?</source>
         <translation>Куди ви хочете зберегти файл?</translation>
     </message>
@@ -2761,12 +2756,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation>Закрити</translation>
     </message>
     <message>
-        <location filename="../helper.cpp" line="117"/>
+        <location filename="../helper.cpp" line="128"/>
         <source>Confirmation</source>
         <translation>Підтвердження</translation>
     </message>
     <message>
-        <location filename="../helper.cpp" line="117"/>
+        <location filename="../helper.cpp" line="128"/>
         <source>Unsaved changes will be lost, are you sure?</source>
         <translation>Незбережені зміни буде втрачено. Ви впевнені?</translation>
     </message>
@@ -2927,117 +2922,117 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <translation>Встановити термін</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="43"/>
+        <location filename="../inspector/segments/questwidget.ui" line="47"/>
         <source>Day of week</source>
         <translation>День тижня</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="60"/>
+        <location filename="../inspector/segments/questwidget.ui" line="64"/>
         <source>Days passed</source>
         <translation>Минуло днів</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="94"/>
+        <location filename="../inspector/segments/questwidget.ui" line="98"/>
         <source>Hero level</source>
         <translation>Рівень героя</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="111"/>
+        <location filename="../inspector/segments/questwidget.ui" line="115"/>
         <source>Hero experience</source>
         <translation>Досвід героя</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="151"/>
+        <location filename="../inspector/segments/questwidget.ui" line="155"/>
         <source>Spell points</source>
         <translation>Очки мани</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="171"/>
+        <location filename="../inspector/segments/questwidget.ui" line="175"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="199"/>
+        <location filename="../inspector/segments/questwidget.ui" line="203"/>
         <source>Kill hero/monster</source>
         <translation>Вбити героя/істоту</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="213"/>
+        <location filename="../inspector/segments/questwidget.ui" line="217"/>
         <source>...</source>
         <translation>...</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="223"/>
+        <location filename="../inspector/segments/questwidget.ui" line="227"/>
         <source>Primary skills</source>
         <translation>Первинні навички</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="238"/>
+        <location filename="../inspector/segments/questwidget.ui" line="242"/>
         <source>Attack</source>
         <translation>Атака</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="248"/>
+        <location filename="../inspector/segments/questwidget.ui" line="252"/>
         <source>Defence</source>
         <translation>Захист</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="258"/>
+        <location filename="../inspector/segments/questwidget.ui" line="262"/>
         <source>Spell power</source>
         <translation>Сила магії</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="268"/>
+        <location filename="../inspector/segments/questwidget.ui" line="272"/>
         <source>Knowledge</source>
         <translation>Знання</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="306"/>
+        <location filename="../inspector/segments/questwidget.ui" line="310"/>
         <source>Resources</source>
         <translation>Ресурси</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="355"/>
+        <location filename="../inspector/segments/questwidget.ui" line="359"/>
         <source>Artifacts</source>
         <translation>Артефакти</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="387"/>
+        <location filename="../inspector/segments/questwidget.ui" line="391"/>
         <source>Spells</source>
         <translation>Закляття</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="419"/>
+        <location filename="../inspector/segments/questwidget.ui" line="423"/>
         <source>Skills</source>
         <translation>Навички</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="459"/>
+        <location filename="../inspector/segments/questwidget.ui" line="463"/>
         <source>Creatures</source>
         <translation>Істоти</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="508"/>
+        <location filename="../inspector/segments/questwidget.ui" line="512"/>
         <source>Add</source>
         <translation>Додати</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="515"/>
+        <location filename="../inspector/segments/questwidget.ui" line="519"/>
         <source>Remove</source>
         <translation>Видалити</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="555"/>
+        <location filename="../inspector/segments/questwidget.ui" line="559"/>
         <source>Heroes</source>
         <translation>Герої</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="587"/>
+        <location filename="../inspector/segments/questwidget.ui" line="591"/>
         <source>Hero classes</source>
         <translation>Класи героїв</translation>
     </message>
     <message>
-        <location filename="../inspector/segments/questwidget.ui" line="619"/>
+        <location filename="../inspector/segments/questwidget.ui" line="623"/>
         <source>Players</source>
         <translation>Гравці</translation>
     </message>
@@ -5156,6 +5151,34 @@ Guard: %3</source>
     </message>
 </context>
 <context>
+    <name>Ts</name>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
+        <source>Terrain Selector</source>
+        <translation type="unfinished">Вибір ґрунту</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
+        <source>Spell Selector</source>
+        <translation type="unfinished">Вибір заклять</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
+        <source>Artifact Selector</source>
+        <translation type="unfinished">Вибір артефактів</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
+        <source>Skill Selector</source>
+        <translation type="unfinished">Вибір вторинних навичок</translation>
+    </message>
+    <message>
+        <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
+        <source>Hero Type Selector</source>
+        <translation type="unfinished">Вибір типу героя</translation>
+    </message>
+</context>
+<context>
     <name>Validator</name>
     <message>
         <location filename="../validator.ui" line="17"/>
@@ -5652,97 +5675,102 @@ Guard: %3</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../mainwindow.cpp" line="180"/>
+        <location filename="../mainwindow.cpp" line="175"/>
         <source>Filepath of the map to open.</source>
         <translation>Шлях до файлу мапи, яку слід відкрити.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="183"/>
+        <location filename="../mainwindow.cpp" line="178"/>
         <source>Extract original H3 archives into a separate folder.</source>
         <translation>Розпакувати оригінальні архіви H3 у окрему теку.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="184"/>
+        <location filename="../mainwindow.cpp" line="179"/>
         <source>From an extracted archive, it Splits TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 and Un44 into individual PNG&apos;s.</source>
         <translation>З розпакованого архіву розділити TwCrPort, CPRSMALL, FlagPort, ITPA, ITPt, Un32 та Un44 на окремі PNG файли.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="185"/>
+        <location filename="../mainwindow.cpp" line="180"/>
         <source>From an extracted archive, Converts single Images (found in Images folder) from .pcx to png.</source>
         <translation>З розпакованого архіву перетворити окремі зображення (з теки Images) з .pcx у .png.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="186"/>
+        <location filename="../mainwindow.cpp" line="181"/>
         <source>Delete original files, for the ones split / converted.</source>
         <translation>Видалити вихідні файли для тих, які були розділені або перетворені.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="49"/>
+        <location filename="../randommapcli.cpp" line="50"/>
         <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
         <translation>Згенерувати випадкову мапу та зберегти її у &lt;file&gt; (без вікна).</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="50"/>
+        <location filename="../randommapcli.cpp" line="51"/>
         <source>Random map template (id, name, or substring).</source>
         <translation>Шаблон випадкової мапи (ідентифікатор, назва або її частина).</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="51"/>
+        <location filename="../randommapcli.cpp" line="52"/>
+        <source>Random map template pack (id, name, or substring).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../randommapcli.cpp" line="53"/>
         <source>Map width in tiles. Must be given together with --height.</source>
         <translation>Ширина мапи в клітинках. Потрібно вказувати разом із --height.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="52"/>
+        <location filename="../randommapcli.cpp" line="54"/>
         <source>Map height in tiles. Must be given together with --width.</source>
         <translation>Висота мапи в клітинках. Потрібно вказувати разом із --width.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="53"/>
+        <location filename="../randommapcli.cpp" line="55"/>
         <source>Number of map levels.</source>
         <translation>Кількість рівнів мапи.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="54"/>
+        <location filename="../randommapcli.cpp" line="56"/>
         <source>Human-or-CPU player count.</source>
         <translation>Кількість гравців (людина або комп&apos;ютер).</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="55"/>
+        <location filename="../randommapcli.cpp" line="57"/>
         <source>Computer-only player count.</source>
         <translation>Кількість гравців лише під керуванням комп&apos;ютера.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="56"/>
+        <location filename="../randommapcli.cpp" line="58"/>
         <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
         <translation>Вода: random, none, normal, islands. Типово: none або вибір шаблону, якщо він потребує води.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="57"/>
+        <location filename="../randommapcli.cpp" line="59"/>
         <source>Monster strength: random, weak, normal, strong.</source>
         <translation>Сила монстрів: random, weak, normal, strong.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="58"/>
+        <location filename="../randommapcli.cpp" line="60"/>
         <source>RNG seed.</source>
         <translation>Зерно генератора випадкових чисел.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="59"/>
+        <location filename="../randommapcli.cpp" line="61"/>
         <source>Run the random map generator on one thread.</source>
         <translation>Запускати генератор випадкових мап в одному потоці.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="60"/>
+        <location filename="../randommapcli.cpp" line="62"/>
         <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
         <translation>Записувати ASCII-дампи всієї мапи після вказаних етапів генерації (через кому). Невідомі назви спричиняють лише попередження.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="61"/>
+        <location filename="../randommapcli.cpp" line="63"/>
         <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
         <translation>Встановити рівень журналювання для домену на цей запуск (можна повторювати). Формат: domain=level.</translation>
     </message>
     <message>
-        <location filename="../randommapcli.cpp" line="421"/>
+        <location filename="../randommapcli.cpp" line="533"/>
         <source>Generate a random map without opening the editor window.</source>
         <translation>Згенерувати випадкову мапу, не відкриваючи вікна редактора.</translation>
     </message>
