@@ -452,9 +452,19 @@ void CClient::toggleAiSolo(EAiSoloMode mode, bool ownVision)
 				turnOwner = color;
 		}
 
-		// giveTurnLocally puts the adventure map that removeGUI() dropped back onto the window stack
+		// playerStartsTurn puts the adventure map that removeGUI() dropped back onto the window stack
 		ENGINE->windows().totalRedraw();
-		giveTurnLocally(turnOwner);
+		if(gameState().actingPlayers.count(turnOwner))
+		{
+			giveTurnLocally(turnOwner);
+		}
+		else
+		{
+			// turn of human player has already ended under AI control, so only show who acts now
+			for(const auto & actingPlayer : gameState().actingPlayers)
+				for(const auto & color : humanPlayers)
+					playerint.at(color)->playerStartsTurn(actingPlayer);
+		}
 		return;
 	}
 

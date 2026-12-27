@@ -254,6 +254,8 @@ Following HotA buildings can be used as unique building for a town. Functionalit
 
 In addition to above, it is possible to use same format as [Rewardable](../Map_Objects/Rewardable.md) map objects for town buildings. In order to do that, configuration of a rewardable object must be placed into `configuration` json node in building config.
 
+Buildings without `manualHeroVisit` are visited automatically whenever a hero enters the town. Such buildings may omit `onEmptyMessage` and `onVisitedMessage` (or leave them empty), in which case visits that grant nothing are silent, for example when hero does not pass reward limiters, or has already received reward this week.
+
 ### Town Structure node
 
 ```json

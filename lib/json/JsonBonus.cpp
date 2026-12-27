@@ -24,6 +24,7 @@
 #include "../modding/IdentifierResolver.h"
 #include "../modding/IdentifierStorage.h"
 #include "../modding/LibraryLoadContext.h"
+#include "../modding/ModScope.h"
 #include "../scripting/ScriptService.h"
 
 
@@ -588,8 +589,8 @@ static std::shared_ptr<const ILimiter> parseHasAnotherBonusLimiter(const JsonNod
 	auto bonusLimiter = std::make_shared<HasAnotherBonusLimiter>();
 
 	const JsonNode & parameters = limiter["parameters"];
-	const JsonNode & jsonType = limiter.Struct().count("bonusType") ? limiter["bonusType"] : parameters[0];
-	const JsonNode & jsonSubtype = limiter.Struct().count("bonusSubtype") ? limiter["bonusSubtype"] : parameters[1];
+	JsonNode jsonType = limiter.Struct().count("bonusType") ? limiter["bonusType"] : parameters[0];
+	JsonNode jsonSubtype = limiter.Struct().count("bonusSubtype") ? limiter["bonusSubtype"] : parameters[1];
 	const JsonNode & jsonSourceType = limiter.Struct().count("bonusSourceType") ? limiter["bonusSourceType"] : parameters[2]["type"];
 	const JsonNode & jsonSourceID = limiter.Struct().count("bonusSourceID") ? limiter["bonusSourceID"] : parameters[2]["id"];
 	const JsonNode & jsonSourceSecondaryId = limiter["bonusSourceSecondaryID"];
@@ -601,6 +602,22 @@ static std::shared_ptr<const ILimiter> parseHasAnotherBonusLimiter(const JsonNod
 
 	if (!jsonMaxValue.isNull())
 		bonusLimiter->maxValue = jsonMaxValue.Integer();
+
+	// retired bonuses are loaded as battle event scripts, so match the script instead
+	if (!jsonType.isNull())
+	{
+		std::string_view script = BonusMigration::retiredAbilityScript(jsonType.String());
+		if (!script.empty())
+		{
+			logMod->warn("Mod '%s': limiter refers to retired bonus %s. Use bonus BATTLE_EVENT_TRIGGER with subtype '%s' instead", limiter.getModScope(), jsonType.String(), script);
+			// subtype of retired bonus is now part of script parameters, which limiter can not check
+			if(!jsonSubtype.isNull())
+				logMod->warn("Mod '%s': subtype %s of retired bonus %s in limiter is ignored", limiter.getModScope(), jsonSubtype.toCompactString(), jsonType.String());
+			jsonType.String() = "BATTLE_EVENT_TRIGGER";
+			jsonSubtype.String() = std::string(script);
+			jsonSubtype.setModScope(ModScope::scopeGame());
+		}
+	}
 
 	if (!jsonType.isNull())
 	{

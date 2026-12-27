@@ -88,6 +88,7 @@ void TinyMapGameTest::startWithMap(TinyH3M::TinyH3MBuilder builder, EMapDifficul
 
 	GameRandomizer randomizer(*currentGameState);
 	Load::ProgressAccumulator progressTracker;
+	configureStartInfo(startInfo);
 	currentGameState->init(mapService.get(), &startInfo, randomizer, progressTracker, false);
 
 	ASSERT_NE(loadedMap, nullptr) << "gameState init did not populate the CMap";

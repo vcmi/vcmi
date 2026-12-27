@@ -77,8 +77,9 @@ void MapViewCache::ensureCanvases()
 	const Point cacheDimensions = model->getCacheDimensionsPixels();
 
 	const bool dimensionsStale = cachedCanvasDimensions != cacheDimensions;
+	const uint32_t currentGeneration = ENGINE->screenHandler().offscreenCanvasGeneration();
 
-	if(terrain && canvasesOnGpu == useGpu && cachedAtNativeSize == cacheAtNativeSize && !dimensionsStale)
+	if(terrain && canvasesOnGpu == useGpu && cachedAtNativeSize == cacheAtNativeSize && !dimensionsStale && canvasGeneration == currentGeneration)
 		return;
 
 	// Must run on the rendering thread: this object is constructed while handling a
@@ -89,6 +90,7 @@ void MapViewCache::ensureCanvases()
 	canvasesOnGpu = useGpu;
 	cachedAtNativeSize = cacheAtNativeSize;
 	cachedCanvasDimensions = cacheDimensions;
+	canvasGeneration = currentGeneration;
 
 	intermediate = createCanvas(MapViewModel::getNativeTileSize());
 	terrain = createCanvas(cacheDimensions);

@@ -23,6 +23,8 @@
 #include "gui/CursorHandler.h"
 #include "gui/EventDispatcher.h"
 #include "gui/MouseButton.h"
+#include "gui/WindowHandler.h"
+#include "render/IScreenHandler.h"
 #include "../media/IMusicPlayer.h"
 #include "../media/ISoundPlayer.h"
 #include "CMT.h"
@@ -313,6 +315,17 @@ void InputHandler::preprocessEvent(const SDL_Event & ev)
 #else
 		ENGINE->user().onShutdownRequested(true);
 #endif
+		return;
+	}
+	else if(ev.type == SDL_EVENT_RENDER_DEVICE_RESET || ev.type == SDL_EVENT_RENDER_TARGETS_RESET)
+	{
+		// targets reset loses only contents of render targets, other textures stay valid
+		const bool texturesLost = ev.type == SDL_EVENT_RENDER_DEVICE_RESET;
+		std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
+		logGlobal->warn(texturesLost ? "Graphics device was reset, recreating textures" : "Render targets were reset, recreating screen buffers");
+		ENGINE->screenHandler().onRenderDeviceReset(texturesLost);
+		ENGINE->cursor().onScreenResize();
+		ENGINE->windows().totalRedraw();
 		return;
 	}
 	else if(ev.type == SDL_EVENT_WILL_ENTER_BACKGROUND)

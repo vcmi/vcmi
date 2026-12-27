@@ -261,3 +261,23 @@ TEST_F(QuestGateTest, BlockedVisitStatesRequirement)
 	EXPECT_FALSE(window.components.empty());
 	EXPECT_FALSE(gate->getPopupComponents(PlayerColor(0)).empty()) << "a known gate shows its requirement on right-click";
 }
+
+// limiter of a HotA scripted quest is empty, so only the script may open the gate
+TEST_F(QuestGateTest, ScriptedGateStaysClosedUntilQuestIsCompleted)
+{
+	auto s = gateScenario(B::missionScripted(7));
+	ASSERT_NO_FATAL_FAILURE(startWithMap(std::move(s)));
+
+	auto * hero = findHeroAt(kHeroPos);
+	auto * gate = expectAt<QuestGate>(kGatePos);
+	ASSERT_NE(hero, nullptr);
+	ASSERT_EQ(gate->getQuest().missionKind, EQuestMission::HOTA_SCRIPTED);
+
+	EXPECT_FALSE(gate->passableFor(hero));
+	EXPECT_FALSE(gate->passableFor(PlayerColor(0)));
+
+	gate->setProperty(ObjProperty::SEERHUT_COMPLETE, ObjPropertyID(NumericID(1)));
+
+	EXPECT_TRUE(gate->passableFor(hero));
+	EXPECT_TRUE(gate->passableFor(PlayerColor(1)));
+}

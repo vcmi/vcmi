@@ -64,6 +64,13 @@ Moves the unit to the destination hex.
 - param `destination`: [`BattleHex`](BattleHex.md) — Target hex of the move.
 - param `isTeleport`: `boolean` — Pass true to use teleport semantics (no path walk).
 
+### triggerObstaclesUnder
+
+Triggers obstacles under the unit, such as mines or fire walls, as if it had moved onto them.
+
+- param `battle`: [`Battle`](Battle.md) — Battle in which the unit is located.
+- param `unit`: [`Unit`](Unit.md) — Unit whose hexes trigger their obstacles.
+
 ### appendLog
 
 Appends a formatted log entry to the battle log.

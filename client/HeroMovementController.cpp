@@ -306,8 +306,11 @@ AudioPath HeroMovementController::getMovementSoundFor(const CGHeroInstance * her
 	if(hero->hasBonusOfType(BonusType::FLYING_MOVEMENT) && !hero->inBoat())
 		return AudioPath::builtin("HORSE10.wav");
 
-	auto prevTile = GAME->interface()->cb->getTile(posPrev);
-	auto nextTile = GAME->interface()->cb->getTile(posNext);
+	// path may lead through tiles hidden since it was planned, e.g. by Cover of Darkness of a player acting simultaneously
+	auto prevTile = GAME->interface()->cb->tryGetTile(posPrev);
+	auto nextTile = GAME->interface()->cb->tryGetTile(posNext);
+	if(!prevTile || !nextTile)
+		return {};
 
 	bool movingOnRoad = prevTile->hasRoad() && nextTile->hasRoad();
 
@@ -421,6 +424,9 @@ void HeroMovementController::sendMovementRequest(const CGHeroInstance * h, const
 
 			int3 coord = h->convertFromVisitablePos(node.coord);
 			pathToMove.push_back(coord);
+
+			if (!GAME->interface()->cb->isVisible(node.coord))
+				break; // tile was hidden after the path was planned, its objects are unknown
 
 			if (GAME->interface()->cb->guardingCreaturePosition(node.coord) != int3(-1, -1, -1))
 				break; // we reached zone-of-control of wandering monster

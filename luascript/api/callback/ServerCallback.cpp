@@ -105,6 +105,12 @@ void ServerCallbackProxy::registerMethods(MethodRegistrar & R)
 			{"isTeleport",  "Pass true to use teleport semantics (no path walk)."}
 		}, {},
 		"Moves the unit to the destination hex.");
+	R.function<&ServerCallbackProxy::triggerObstaclesUnder>("triggerObstaclesUnder",
+		{
+			{"battle", "Battle in which the unit is located."},
+			{"unit",   "Unit whose hexes trigger their obstacles."}
+		}, {},
+		"Triggers obstacles under the unit, such as mines or fire walls, as if it had moved onto them.");
 	R.function<&ServerCallbackProxy::appendLog>("appendLog",
 		{
 			{"battle",  "Battle whose log is being appended."},
@@ -452,6 +458,16 @@ void ServerCallbackProxy::moveUnit(ServerCallback & object, const IBattleInfoCal
 	tiles.insert(destination);
 	pack.tilesToMove = tiles;
 	object.apply(pack);
+}
+
+void ServerCallbackProxy::triggerObstaclesUnder(ServerCallback & object, const IBattleInfoCallback & battle, const battle::Unit & unit)
+{
+	const auto * cb = dynamic_cast<const CBattleInfoCallback *>(&battle);
+	auto * spellEnv = dynamic_cast<SpellCastEnvironment *>(&object);
+	if(!cb || !spellEnv)
+		throw std::runtime_error("Attempt to trigger obstacles outside of a battle!");
+
+	cb->handleObstacleTriggersForUnit(*spellEnv, unit);
 }
 
 void ServerCallbackProxy::appendLog(ServerCallback & object, const IBattleInfoCallback & battle, const LuaMetaString & config)

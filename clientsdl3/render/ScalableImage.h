@@ -24,6 +24,8 @@ class CanvasImage;
 struct ScalableImageParameters : boost::noncopyable
 {
 	SDL_Palette * palette = nullptr;
+	/// unique for each created palette, unlike its address
+	uint64_t paletteId = 0;
 
 	ColorRGBA colorMultiplier = Colors::WHITE_TRUE;
 	ColorRGBA ovelayColorMultiplier = Colors::WHITE_TRUE;

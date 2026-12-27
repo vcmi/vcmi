@@ -194,20 +194,7 @@ void StackWithBonuses::removeUnitBonus(const std::vector<Bonus> & bonus)
 {
 	for(auto & one : bonus)
 	{
-		CSelector selector([&one](const Bonus * b) -> bool
-		{
-			//compare everything but turnsRemain, limiter and propagator
-			return one.duration == b->duration
-				&& one.type == b->type
-				&& one.subtype == b->subtype
-				&& one.source == b->source
-				&& one.val == b->val
-				&& one.sid == b->sid
-				&& one.valType == b->valType
-				&& one.effectRange == b->effectRange;
-		});
-
-		removeUnitBonus(selector);
+		removeUnitBonus(Selector::removedWith(one));
 	}
 }
 

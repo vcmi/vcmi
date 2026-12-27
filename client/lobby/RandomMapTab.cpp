@@ -742,10 +742,15 @@ SetSizeWindow::SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, const C
 	backgroundTexture = std::make_shared<FilledTexturePlayerColored>(Rect(0, 0, pos.w, pos.h));
 	backgroundTexture->setPlayerColor(PlayerColor(1));
 	buttonCancel = std::make_shared<CButton>(Point(160, 160), AnimationPath::builtin("MuBcanc"), CButton::tooltip(), [this](){ close();}, EShortcut::GLOBAL_CANCEL);
-	buttonOk = std::make_shared<CButton>(Point(70, 160), AnimationPath::builtin("MuBchck"), CButton::tooltip(), [this, cb](){
+	mapLayers = randomMapTab.obtainMapGenOptions().getLevelMapLayers();
+	buttonOk = std::make_shared<CButton>(Point(70, 160), AnimationPath::builtin("MuBchck"), CButton::tooltip(), [this, cb, &randomMapTab](){
 		close();
+		int3 size(std::max(1, std::stoi(numInputs[0]->getText())), std::max(1, std::stoi(numInputs[1]->getText())), std::max(1, std::stoi(numInputs[2]->getText())));
+		auto & options = randomMapTab.obtainMapGenOptions();
+		options.setLevels(size.z);
+		options.setLevelMapLayers(mapLayers);
 		if(cb)
-			cb(int3(std::max(1, std::stoi(numInputs[0]->getText())), std::max(1, std::stoi(numInputs[1]->getText())), std::max(1, std::stoi(numInputs[2]->getText()))));
+			cb(size);
 	}, EShortcut::GLOBAL_ACCEPT);
 
 	int3 minSize = mapTemplate ? mapTemplate->getMapSizes().first : int3{36,36,1};
@@ -809,21 +814,20 @@ SetSizeWindow::SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, const C
 	numInputs[1]->setText(std::to_string(initSize.y));
 	numInputs[2]->setText(std::to_string(initSize.z));
 
-	buttonMapLayers = std::make_shared<CButton>(Point(10, 135), AnimationPath::builtin("GSPBUT2"), CButton::tooltip(), [levelInput = numInputs[2], &randomMapTab](){
+	buttonMapLayers = std::make_shared<CButton>(Point(10, 135), AnimationPath::builtin("GSPBUT2"), CButton::tooltip(), [this, levelInput = numInputs[2]](){
 		int levels = std::max(1, std::stoi(levelInput->getText()));
-		ENGINE->windows().createAndPushWindow<MapLayerSelection>(randomMapTab, levels);
+		ENGINE->windows().createAndPushWindow<MapLayerSelection>(mapLayers, levels);
 	});
 	buttonMapLayers->setTextOverlay(LIBRARY->generaltexth->translate("vcmi.lobby.customRmgSize.2"), EFonts::FONT_SMALL, Colors::WHITE);
 }
 
-MapLayerSelection::MapLayerSelection(RandomMapTab & randomMapTab, int initialLevels)
+MapLayerSelection::MapLayerSelection(std::vector<MapLayerId> & mapLayers, int initialLevels)
 	: CWindowObject(BORDERED)
 {
 	OBJECT_CONSTRUCTION;
 
-	auto & options = randomMapTab.obtainMapGenOptions();
 	int levels = initialLevels;
-	selectedLayers = options.getLevelMapLayers();
+	selectedLayers = mapLayers;
 	// Pad with defaults if the level count increased
 	if(selectedLayers.size() > levels)
 		selectedLayers.resize(levels);
@@ -855,8 +859,8 @@ MapLayerSelection::MapLayerSelection(RandomMapTab & randomMapTab, int initialLev
 		LIBRARY->generaltexth->translate("vcmi.lobby.customRmgSize.2")));
 
 	buttonCancel = std::make_shared<CButton>(Point(centerX + 10, pos.h - 40), AnimationPath::builtin("MuBcanc"), CButton::tooltip(), [this](){ close(); }, EShortcut::GLOBAL_CANCEL);
-	buttonOk = std::make_shared<CButton>(Point(centerX - 80, pos.h - 40), AnimationPath::builtin("MuBchck"), CButton::tooltip(), [this, &randomMapTab](){
-		randomMapTab.obtainMapGenOptions().setLevelMapLayers(selectedLayers);
+	buttonOk = std::make_shared<CButton>(Point(centerX - 80, pos.h - 40), AnimationPath::builtin("MuBchck"), CButton::tooltip(), [this, &mapLayers](){
+		mapLayers = selectedLayers;
 		close();
 	}, EShortcut::GLOBAL_ACCEPT);
 

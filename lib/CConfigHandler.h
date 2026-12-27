@@ -39,6 +39,8 @@ class DLL_LINKAGE SettingsStorage
 
 	std::set<SettingsListener*> listeners;
 	JsonNode config;
+	/// values shipped with the game, never written to user config
+	JsonNode defaults;
 
 	std::string dataFilename;
 	JsonNode schema;
@@ -47,6 +49,9 @@ class DLL_LINKAGE SettingsStorage
 
 	// Calls all required listeners
 	void invalidateNode(const std::vector<std::string> &changedPath);
+
+	/// Returns config in the form it is written to the user config file
+	JsonNode getSavedConfig() const;
 
 	Settings get(const std::vector<std::string> & path);
 

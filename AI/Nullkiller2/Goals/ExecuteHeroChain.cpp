@@ -23,9 +23,18 @@ using namespace Goals;
 
 namespace
 {
+/// Objects on a tile of the planned path. The tile may have become hidden since planning, e.g. by Cover of Darkness of a player acting simultaneously
+std::vector<const CGObjectInstance *> pathTileObjects(const AIGateway * aiGw, const int3 & pos)
+{
+	if(!aiGw->cc->isVisible(pos))
+		throw stalePlanException("Tile " + pos.toString() + " on the path is no longer visible.");
+
+	return aiGw->cc->getVisitableObjs(pos);
+}
+
 const CGWhirlpool * whirlpoolAt(const AIGateway * aiGw, const int3 & pos)
 {
-	return dynamic_cast<const CGWhirlpool *>(findObjectOfType(aiGw->cc->getVisitableObjs(pos), Obj::WHIRLPOOL));
+	return dynamic_cast<const CGWhirlpool *>(findObjectOfType(pathTileObjects(aiGw, pos), Obj::WHIRLPOOL));
 }
 
 bool isDimensionDoorAction(const SpecialAction & action)
@@ -176,7 +185,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 	auto targetObject = aiGw->cc->tryGetObj(static_cast<ObjectInstanceID>(objid));
 	// entrances are terminal path nodes, so only the last tile can hold one
 	const auto * pathEntrance = findObjectOfType(
-		aiGw->cc->getVisitableObjs(chainPath.targetTile()),
+		pathTileObjects(aiGw, chainPath.targetTile()),
 		Obj::MONOLITH_ONE_WAY_ENTRANCE);
 	// a battle or exchange with a hero standing on the entrance does not move the chain hero onto its tile
 	const bool targetHeroOnEntrance = pathEntrance && targetObject && targetObject->ID == Obj::HERO
@@ -397,7 +406,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 									throw cannotFulfillGoalException("Repeated interaction did not move the hero.");
 
 								// picked up resource or defeated monster no longer blocks an intermediate node, retry it
-								if(i > 0 && aiGw->cc->getVisitableObjs(node->coord).empty())
+								if(i > 0 && pathTileObjects(aiGw, node->coord).empty())
 								{
 									i++;
 									continue;

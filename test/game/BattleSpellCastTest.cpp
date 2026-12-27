@@ -644,6 +644,70 @@ TEST_F(BattleSpellCastTest, advancedSpellsOverrideBasicOnes)
 	ASSERT_EQ(unit->getBonuses(sel)->totalValue(), 0);
 }
 
+TEST_F(BattleSpellCastTest, removingSpellEffectAlsoRemovesHiddenWeakerCast)
+{
+	startTestGame();
+
+	auto attacker = getHeroByOwner(PlayerColor(0));
+	auto defender = getHeroByOwner(PlayerColor(1));
+	ASSERT_NE(attacker, nullptr);
+	ASSERT_NE(defender, nullptr);
+
+	attacker->addSpellToSpellbook(SpellID::BLOODLUST);
+	attacker->setPrimarySkill(PrimarySkill::SPELL_POWER, 8, ChangeValueMode::ABSOLUTE);
+	attacker->setPrimarySkill(PrimarySkill::KNOWLEDGE, 20, ChangeValueMode::ABSOLUTE);
+	attacker->mana = attacker->manaLimit();
+
+	{
+		NewArtifact na;
+		na.artHolder = attacker->id;
+		na.artId = ArtifactID::SPELLBOOK;
+		na.pos = ArtifactPosition::SPELLBOOK;
+		gameEventCallback->sendAndApply(na);
+	}
+
+	startTestBattle(attacker, defender);
+	addStack(BattleSide::DEFENDER, CreatureID(13), 10);
+
+	CStack * unit = addStack(BattleSide::ATTACKER, CreatureID(90), 10);
+	CStack * casterStack = addStack(BattleSide::ATTACKER, CreatureID(91), 10); //ogreMagi
+	ASSERT_NE(unit, nullptr);
+
+	{
+		using namespace ::testing;
+
+		spells::ProblemMock problemMock;
+		EXPECT_CALL(problemMock, add(_)).Times(AnyNumber());
+
+		const CSpell * spell = SpellID(SpellID::BLOODLUST).toSpell();
+		ASSERT_NE(spell, nullptr);
+
+		spells::BattleCast heroCast(gameState->currentBattles.front().get(), attacker, spells::Mode::HERO, spell);
+		spells::BattleCast stackCast(gameState->currentBattles.front().get(), casterStack, spells::Mode::CREATURE_ACTIVE, spell);
+
+		spells::Target target;
+		target.emplace_back(unit);
+
+		heroCast.cast(this, target);
+		stackCast.cast(this, target);
+	}
+
+	auto sel = Selector::typeSubtype(BonusType::PRIMARY_SKILL, PrimarySkill::ATTACK)
+				   .And(Selector::source(BonusSource::SPELL_EFFECT, BonusSourceID(SpellID(SpellID::BLOODLUST))));
+	ASSERT_GT(unit->getBonuses(sel)->totalValue(), 0);
+
+	// remove only the bonuses returned by getBonuses(), as dispel does
+	SetStackEffect sse;
+	sse.battleID = BattleID(battleId);
+	std::vector<Bonus> visible;
+	for(const auto & bonus : *unit->getBonuses(Selector::sourceTypeSel(BonusSource::SPELL_EFFECT)))
+		visible.push_back(*bonus);
+	sse.toRemove.emplace_back(unit->unitId(), visible);
+	gameEventCallback->sendAndApply(sse);
+
+	EXPECT_EQ(unit->getBonuses(sel)->totalValue(), 0);
+}
+
 TEST_F(BattleSpellCastTest, battleResurrection)
 {
 	startTestGame();

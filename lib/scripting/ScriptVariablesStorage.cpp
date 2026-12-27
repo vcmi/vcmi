@@ -11,6 +11,16 @@
 
 #include "ScriptVariablesStorage.h"
 
+#include "../serializer/JsonSerializeFormat.h"
+
+void ScriptVariableDefinition::serializeJson(JsonSerializeFormat & handler)
+{
+	handler.serializeString("name", name);
+	handler.serializeRaw("initialValue", initialValue, std::nullopt);
+	handler.serializeBool("persistInCampaign", persistInCampaign, false);
+	handler.serializeBool("importFromPreviousScenario", importFromPreviousScenario, false);
+}
+
 const JsonNode & ScriptVariablesStorage::get(const std::string & scope, const std::string & name) const
 {
 	return variables[scope][name];

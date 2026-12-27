@@ -101,6 +101,8 @@ class SetSizeWindow: public CWindowObject
 
 	std::vector<std::shared_ptr<CTextInput>> numInputs;
 	std::vector<std::shared_ptr<TransparentFilledRectangle>> rectangles;
+	/// Layers chosen for new level count, applied only together with it
+	std::vector<MapLayerId> mapLayers;
 public:
 	SetSizeWindow(RandomMapTab & randomMapTab, int3 initSize, const CRmgTemplate * mapTemplate, std::function<void(int3)> cb);
 };
@@ -117,5 +119,5 @@ class MapLayerSelection : public CWindowObject
 	std::vector<std::shared_ptr<CButton>> nextButtons;
 	std::vector<MapLayerId> selectedLayers;
 public:
-	MapLayerSelection(RandomMapTab & randomMapTab, int initialLevels);
+	MapLayerSelection(std::vector<MapLayerId> & mapLayers, int initialLevels);
 };

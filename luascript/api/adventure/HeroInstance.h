@@ -13,6 +13,7 @@
 #include <vcmi/Artifact.h>
 #include <vcmi/HeroClass.h>
 #include <vcmi/Skill.h>
+#include <vcmi/spells/Spell.h>
 
 #include "../../LuaWrapper.h"
 #include "../MethodRegistrar.h"
@@ -33,6 +34,7 @@ class HeroInstanceProxy : public RawPointerWrapper<const CGHeroInstance, HeroIns
 	static int getSecondarySkill(const CGHeroInstance & hero, const Skill & skill);
 	static bool hasArtifact(const CGHeroInstance & hero, const Artifact & artifact);
 	static int ownedArtifacts(const CGHeroInstance & hero, const Artifact & artifact);
+	static int ownedScrolls(const CGHeroInstance & hero, const spells::Spell & spell);
 	static int creatureCountInArmy(const CGHeroInstance & hero, CreatureID creature);
 
 public:

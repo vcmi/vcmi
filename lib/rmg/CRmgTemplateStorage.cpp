@@ -28,9 +28,20 @@ void CRmgTemplateStorage::loadObject(LibraryLoadContext & context, const std::st
 
 void CRmgTemplateStorage::afterLoadFinalization(LibraryLoadContext & context)
 {
-	for (auto& temp : templates)
+	// zone links are validated only after load, since pending identifier requests still write into loaded templates
+	for (auto it = templates.begin(); it != templates.end();)
 	{
-		temp.second->afterLoad(context.lib);
+		try
+		{
+			it->second->validate();
+			it->second->afterLoad(context.lib);
+			++it;
+		}
+		catch(const std::exception & e)
+		{
+			logMod->error("Random map template '%s' is invalid and will not be loaded: %s", it->first, e.what());
+			it = templates.erase(it);
+		}
 	}
 }
 
@@ -44,7 +55,6 @@ void CRmgTemplateStorage::loadObject(LibraryLoadContext & context, const std::st
 		loadedTemplate->setId(fullKey);
 		loadedTemplate->serializeJson(handler, *context.lib.objtypeh);
 		loadedTemplate->setName(name);
-		loadedTemplate->validate();
 
 		if (!loadedTemplate->getDescription().empty())
 			context.lib.generaltexth->registerString(scope, loadedTemplate->getDescriptionTextID(), data["description"]);
