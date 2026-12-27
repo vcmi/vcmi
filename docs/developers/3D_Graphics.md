@@ -5,14 +5,14 @@ Optional rendering of the adventure map and battles in 3D. Town screens and all 
 ## Structure
 
 - `hd2d/`: static library with the renderer. It does not include any VCMI or SDL header. Its input is `hd::World` (`hd2d/scene.h`), its output is an OpenGL texture.
-  - `apple/`: the OpenGL functions used by the renderer, implemented with Metal for iOS
+  - `apple/`: the OpenGL functions used by the renderer, implemented with Metal; and the exchange of pictures between OpenGL contexts on macOS
 - `client/hd2d/`: fills `hd::World` from the client classes and contains the settings window.
   - `Hd2d.cpp`: startup, settings, drawing of a scene in place of a layer
   - `HdMap.cpp`, `HdBattle.cpp`: adventure map, battle
   - `Pictures.cpp`: loading of images and animations from the game and from mods
   - `HdMenu.cpp`: settings window
   - `Disabled.cpp`: compiled instead of the other files if the build does not include the renderer
-- `clientsdl3/render/ScreenHandler`: creates a second OpenGL context that shares textures with the SDL renderer, and composites the resulting texture with the interface. On Apple devices, `SharedGlApple` does this.
+- `clientsdl3/render/ScreenHandler`: creates a second OpenGL context that shares textures with the SDL renderer, and composites the resulting texture with the interface. Apple devices need more, see below.
 
 ## Build
 
@@ -29,15 +29,18 @@ The original graphics are used in these cases:
 
 The functions `drawMap` and `drawBattle` return `false` in these cases and the client draws the view itself.
 
-The SDL renderer has to use OpenGL to share textures. If 3D graphics are enabled at startup, the client requests an OpenGL driver. Otherwise the default driver of SDL is used, and enabling 3D graphics takes effect after a restart.
+The SDL renderer has to use OpenGL to share textures. If 3D graphics are enabled at startup, the client requests an OpenGL driver. On Apple devices, it requests Metal unless the player has chosen OpenGL. Otherwise the default driver of SDL is used, and enabling 3D graphics takes effect after a restart.
 
 ## Apple devices
 
-The SDL renderer uses Metal on macOS and iOS. `clientsdl3/render/SharedGlApple` copies each picture to a surface that both sides can access.
+The renderer uses the same API as the SDL renderer:
 
-macOS provides OpenGL 4.1, but SDL uses OpenGL 2.1 there, which can't share textures with newer versions. So the renderer gets an independent OpenGL context.
+| SDL renderer | 3D renderer | Exchange of the picture |
+| --- | --- | --- |
+| `metal` (macOS, iOS) | Metal | `metal_texture` creates a `CVPixelBuffer`, which the SDL renderer uses as a texture. `metal_copy` copies each picture to it. |
+| `opengl` (macOS) | OpenGL 4.1 | SDL uses OpenGL 2.1, which can't share textures with newer versions. `hd2d/apple/GlSurface.mm` copies each picture to an `IOSurface` and from there to the texture of SDL. |
 
-iOS only provides OpenGL ES 3.0. The renderer has a single code path for all platforms, so `hd2d/apple/MetalGl.mm` provides the OpenGL functions it uses (`HD_GL` in `hd2d/gl.h`) with Metal. It reports itself as OpenGL ES 3.2. Only what the renderer needs is implemented, so new OpenGL functions or formats in the renderer have to be added there as well.
+iOS only provides OpenGL ES 3.0, so it always needs Metal. The renderer has a single code path for all platforms: `hd2d/apple/MetalGl.mm` provides the OpenGL functions it uses (`HD_GL` in `hd2d/gl.h`) with Metal. It reports itself as OpenGL ES 3.2. Only what the renderer needs is implemented, so new OpenGL functions or formats in the renderer have to be added there as well.
 
 `hd2d/apple/MetalShader.cpp` translates the shaders when they are loaded. Metal shaders are C++: types and functions of GLSL are declared in a header (`PRELUDE`), and the shader becomes a struct whose members are its inputs and outputs. Only declarations are rewritten, so the shaders must follow these rules:
 

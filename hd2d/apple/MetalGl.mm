@@ -13,7 +13,7 @@
 #include <array>
 #include <cstring>
 #include <map>
-#import <IOSurface/IOSurfaceRef.h>
+#import <CoreVideo/CoreVideo.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
 
@@ -26,6 +26,7 @@ struct Texture
 {
 	id<MTLTexture> texture;
 	id<MTLSamplerState> sampler; ///< Created on first use
+	id pixels; ///< The CVPixelBuffer of metal_texture()
 	GLenum format = 0;
 	GLint filter[2] = {GL_NEAREST_MIPMAP_LINEAR, GL_LINEAR}, wrap[3] = {GL_REPEAT, GL_REPEAT, GL_REPEAT}; ///< min, mag; s, t, r
 	GLint compare = 0; ///< Comparison function, only for sampler objects
@@ -952,8 +953,8 @@ bool metal_start(void * layer)
 		sufficient = [d supportsFamily:MTLGPUFamilyApple4];
 		s_wide = [d supportsFamily:MTLGPUFamilyApple7];
 	}
-#else // Every Mac. VCMI uses OpenGL there, but this makes tests possible
-	sufficient = s_wide = true;
+#else // Every Mac
+	sufficient = s_wide = linear = true;
 #endif
 	if(@available(iOS 14.0, macOS 11.0, *))
 		linear = d.supports32BitFloatFiltering;
@@ -998,24 +999,26 @@ void * metal_function(const char * name)
 	return it == functions.end() ? nullptr : it->second;
 }
 
-uint32_t metal_texture(void * io_surface)
+void * metal_texture(int width, int height, uint32_t & name)
 {
 	using namespace metal;
-	const IOSurfaceRef surface = static_cast<IOSurfaceRef>(io_surface);
-	if(!s_device || !surface)
-		return 0;
-	MTLTextureDescriptor * d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-																				  width:IOSurfaceGetWidth(surface)
-																				 height:IOSurfaceGetHeight(surface)
-																			  mipmapped:NO];
+	name = 0;
+	NSDictionary * options = @{(id)kCVPixelBufferIOSurfacePropertiesKey: @{}, (id)kCVPixelBufferMetalCompatibilityKey: @YES};
+	CVPixelBufferRef buffer = nullptr;
+	CVPixelBufferCreate(nullptr, width, height, kCVPixelFormatType_32BGRA, (__bridge CFDictionaryRef)options, &buffer);
+	const id pixels = CFBridgingRelease(buffer);
+	if(!s_device || !pixels)
+		return nullptr;
+
+	MTLTextureDescriptor * d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:width height:height mipmapped:NO];
 	d.usage = MTLTextureUsageRenderTarget;
-	const id<MTLTexture> texture = [s_device newTextureWithDescriptor:d iosurface:surface plane:0];
+	const id<MTLTexture> texture = [s_device newTextureWithDescriptor:d iosurface:CVPixelBufferGetIOSurface(buffer) plane:0];
 	if(!texture)
-		return 0;
-	GLuint name = 0;
+		return nullptr;
 	GenTextures(1, &name);
 	s_textures[name].texture = texture;
-	return name;
+	s_textures[name].pixels = pixels;
+	return buffer;
 }
 
 void metal_delete(uint32_t texture)

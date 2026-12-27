@@ -26,6 +26,10 @@
 #include "SDLImage.h"
 #include "render/IRenderHandler.h"
 #include "hd2d/Hd2d.h"
+#ifdef VCMI_APPLE
+#	include "../../hd2d/apple/GlSurface.h"
+#	include "../../hd2d/apple/MetalGl.h"
+#endif
 
 #include "lib/CConfigHandler.h"
 #include "lib/GameConstants.h"
@@ -469,7 +473,7 @@ void ScreenHandler::initializeWindow()
 	if(hd2d::enabled())
 	{
 #ifdef VCMI_APPLE
-		GpuResources::get().setRenderer(SDL_CreateRenderer(mainWindow, "metal"));
+		GpuResources::get().setRenderer(SDL_CreateRenderer(mainWindow, preferredDriver == "opengl" ? "opengl" : "metal"));
 #elif defined(VCMI_MOBILE)
 		GpuResources::get().setRenderer(SDL_CreateRenderer(mainWindow, "opengles2"));
 #else
@@ -1112,8 +1116,13 @@ bool ScreenHandler::enterGl()
 		return false;
 
 #ifdef VCMI_APPLE
-	return appleGl.enter(renderer);
-#else
+	if(void * layer = SDL_GetRenderMetalLayer(renderer))
+	{
+		usesMetal = hd::metal_start(layer);
+		sharedContextFailed = !usesMetal;
+		return usesMetal;
+	}
+#endif
 	SDL_FlushRenderer(renderer);
 
 	if(!sharedContext)
@@ -1128,7 +1137,11 @@ bool ScreenHandler::enterGl()
 		}
 
 		const bool es = driver == "opengles2";
+#ifdef VCMI_APPLE
+		SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0); // Not possible, see copyTexture()
+#else
 		SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1);
+#endif
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, es ? SDL_GL_CONTEXT_PROFILE_ES : SDL_GL_CONTEXT_PROFILE_CORE);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, es ? 3 : 4);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, es ? 2 : 1);
@@ -1151,27 +1164,46 @@ bool ScreenHandler::enterGl()
 		return false;
 	}
 	return true;
-#endif
 }
 
 void ScreenHandler::leaveGl()
 {
-#ifdef VCMI_APPLE
-	appleGl.leave();
-#else
 	// Switching the context also flushes the commands of the 3D context
-	SDL_GL_MakeCurrent(mainWindow, rendererContext);
-#endif
+	if(!usesMetal)
+		SDL_GL_MakeCurrent(mainWindow, rendererContext);
 }
 
 void * ScreenHandler::glFunction(const char * name) const
 {
 #ifdef VCMI_APPLE
-	return SharedGlApple::function(name);
-#else
+	if(usesMetal)
+		return hd::metal_function(name);
+#endif
 	return reinterpret_cast<void *>(SDL_GL_GetProcAddress(name));
+}
+
+#ifdef VCMI_APPLE
+bool ScreenHandler::copyTexture(uint32_t texture, PresentedTexture & presented)
+{
+	if(usesMetal)
+		return hd::metal_copy(texture, presented.texture);
+
+#ifdef VCMI_MAC
+	// SDL uses OpenGL 2.1, which can't share textures with newer versions
+	if(!presented.surface)
+		presented.surface = hd::gl_surface(presented.size.x, presented.size.y);
+	if(!presented.surface || !enterGl())
+		return false;
+	hd::gl_surface_write(presented.surface.get(), texture);
+	leaveGl();
+	const auto properties = SDL_GetTextureProperties(presented.wrapper);
+	hd::gl_surface_read(presented.surface.get(), SDL_GetNumberProperty(properties, SDL_PROP_TEXTURE_OPENGL_TEXTURE_NUMBER, 0));
+	return true;
+#else
+	return false;
 #endif
 }
+#endif
 
 void ScreenHandler::presentTexture(GpuRenderLayer layer, uint32_t texture, const Point & size, const Rect & target)
 {
@@ -1187,32 +1219,32 @@ void ScreenHandler::presentTexture(GpuRenderLayer layer, uint32_t texture, const
 	{
 		destroyPresentedTexture(presented);
 		presented.size = size;
-#ifdef VCMI_APPLE
-		presented.wrapper = appleGl.createTexture(GpuResources::get().renderer(), size.x, size.y, presented.texture);
-#else
 		SDL_PropertiesID properties = SDL_CreateProperties();
-		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_FORMAT_NUMBER, SDL_PIXELFORMAT_ABGR8888);
 		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_ACCESS_NUMBER, SDL_TEXTUREACCESS_STATIC);
 		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_WIDTH_NUMBER, size.x);
 		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_HEIGHT_NUMBER, size.y);
+		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_FORMAT_NUMBER, usesMetal ? SDL_PIXELFORMAT_ARGB8888 : SDL_PIXELFORMAT_ABGR8888);
+#ifdef VCMI_APPLE
+		if(usesMetal)
+			SDL_SetPointerProperty(properties, SDL_PROP_TEXTURE_CREATE_METAL_PIXELBUFFER_POINTER, hd::metal_texture(size.x, size.y, presented.texture));
+#else
+		presented.texture = texture;
 		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_OPENGL_TEXTURE_NUMBER, texture);
 		SDL_SetNumberProperty(properties, SDL_PROP_TEXTURE_CREATE_OPENGLES2_TEXTURE_NUMBER, texture);
+#endif
 		presented.wrapper = SDL_CreateTextureWithProperties(GpuResources::get().renderer(), properties);
 		SDL_DestroyProperties(properties);
-		presented.texture = texture;
-#endif
 		if(!presented.wrapper)
 			logGlobal->error("Can't show what was drawn in 3D: %s", SDL_GetError());
 		else
 			SDL_SetTextureBlendMode(presented.wrapper, SDL_BLENDMODE_NONE);
 	}
-#ifdef VCMI_APPLE
-	if(presented.wrapper)
-		appleGl.copy(texture, presented.texture, size.x, size.y);
-#endif
 
 	presented.target = target * getScalingFactor();
 	presented.shown = presented.wrapper != nullptr;
+#ifdef VCMI_APPLE
+	presented.shown = presented.shown && copyTexture(texture, presented);
+#endif
 	presentedCanvases.at(index) = PresentedCanvas{};
 	layerActive.at(index) = false;
 	layerReleasedMask &= ~(1u << index);
@@ -1223,7 +1255,7 @@ void ScreenHandler::destroyPresentedTexture(PresentedTexture & presented)
 	if(presented.wrapper)
 		SDL_DestroyTexture(presented.wrapper);
 #ifdef VCMI_APPLE
-	appleGl.deleteTexture(presented.texture);
+	hd::metal_delete(presented.texture); // 0 if SDL uses OpenGL
 #endif
 	presented = PresentedTexture();
 }

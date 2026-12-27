@@ -15,9 +15,19 @@
 #include "../../lib/int3.h"
 
 /// Compiled instead of the other files of this folder when ENABLE_HD2D is off: the client always draws its own graphics
-#ifdef VCMI_IOS
-namespace hd // hd2d/apple/MetalGl.h, for SharedGlApple
+#ifdef VCMI_APPLE
+namespace hd // hd2d/apple, for ScreenHandler
 {
+std::shared_ptr<void> gl_surface(int width, int height)
+{
+	return nullptr;
+}
+void gl_surface_write(void * surface, uint32_t texture)
+{
+}
+void gl_surface_read(void * surface, uint32_t texture)
+{
+}
 bool metal_start(void * layer)
 {
 	return false;
@@ -26,9 +36,9 @@ void * metal_function(const char * name)
 {
 	return nullptr;
 }
-uint32_t metal_texture(void * io_surface)
+void * metal_texture(int width, int height, uint32_t & name)
 {
-	return 0;
+	return nullptr;
 }
 void metal_delete(uint32_t texture)
 {

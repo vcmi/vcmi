@@ -78,11 +78,6 @@ set(vcmisdl3_HEADERS
 	render/SDL_PixelAccess.h
 )
 
-if(APPLE)
-	list(APPEND vcmisdl3_SRCS render/SharedGlApple.cpp)
-	list(APPEND vcmisdl3_HEADERS render/SharedGlApple.h)
-endif()
-
 assign_source_group(${vcmisdl3_SRCS} ${vcmisdl3_HEADERS})
 add_library(vcmisdl3 STATIC ${vcmisdl3_SRCS} ${vcmisdl3_HEADERS})
 
@@ -96,12 +91,6 @@ if(WIN32)
 		target_link_libraries(vcmisdl3 SDL3::SDL3main)
 	endif()
 	target_compile_definitions(vcmisdl3 PRIVATE WINDOWS_IGNORE_PACKING_MISMATCH)
-elseif(MACOS)
-	target_link_libraries(vcmisdl3 PRIVATE
-		"-framework CoreVideo"
-		"-framework IOSurface"
-		"-framework OpenGL"
-	)
 elseif(IOS)
 	target_link_libraries(vcmisdl3 PRIVATE
 		iOS_utils
@@ -113,7 +102,6 @@ elseif(IOS)
 		"-framework AudioToolbox"
 		"-framework AVFoundation"
 		"-framework CoreMedia"
-		"-framework CoreVideo"
 		"-framework VideoToolbox"
 	)
 endif()

@@ -1,8 +1,12 @@
-# Renderer of the optional 3D graphics. Does not depend on the client, requires OpenGL 4.1, OpenGL ES 3.2 or, on iOS, Metal
+# Renderer of the optional 3D graphics. Does not depend on the client, requires OpenGL 4.1, OpenGL ES 3.2 or, on Apple devices, Metal
 file(GLOB hd2d_SRCS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/*.h ${CMAKE_CURRENT_SOURCE_DIR}/apple/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/apple/*.h)
-if(IOS)
-	list(APPEND hd2d_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/apple/MetalGl.mm)
-	set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/apple/MetalGl.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+if(APPLE)
+	set(hd2d_OBJC ${CMAKE_CURRENT_SOURCE_DIR}/apple/MetalGl.mm)
+	if(NOT IOS)
+		list(APPEND hd2d_OBJC ${CMAKE_CURRENT_SOURCE_DIR}/apple/GlSurface.mm)
+	endif()
+	set_source_files_properties(${hd2d_OBJC} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+	list(APPEND hd2d_SRCS ${hd2d_OBJC})
 endif()
 add_library(hd2d STATIC ${hd2d_SRCS})
 target_compile_features(hd2d PUBLIC cxx_std_20)
@@ -16,12 +20,16 @@ if(ANDROID)
 else()
 	target_include_directories(hd2d SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/khronos)
 endif()
-if(IOS)
+if(APPLE)
 	target_link_libraries(hd2d PUBLIC
+		"-framework CoreVideo"
 		"-framework Foundation"
 		"-framework IOSurface"
 		"-framework Metal"
 		"-framework QuartzCore"
 	)
+	if(NOT IOS)
+		target_link_libraries(hd2d PUBLIC "-framework OpenGL")
+	endif()
 endif()
 vcmi_set_output_dir(hd2d "")

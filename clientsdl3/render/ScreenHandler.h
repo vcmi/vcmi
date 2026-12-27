@@ -13,9 +13,6 @@
 #include "lib/CConfigHandler.h"
 #include "lib/Point.h"
 #include "IScreenHandler.h"
-#ifdef VCMI_APPLE
-#	include "SharedGlApple.h"
-#endif
 
 struct SDL_Texture;
 struct SDL_Window;
@@ -69,25 +66,27 @@ class ScreenHandler final : public IScreenHandler
 	std::atomic<uint32_t> layerReleasedMask{0};
 	SDL_Surface * screen = nullptr;
 
-	/// Textures registered by presentTexture(), per layer. The OpenGL texture is not owned (except on Apple devices, where it is a copy), only its SDL wrapper
+	/// Textures registered by presentTexture(), per layer. The OpenGL texture is not owned, only its SDL wrapper
 	struct PresentedTexture
 	{
 		SDL_Texture * wrapper = nullptr;
 		uint32_t texture = 0;
+		std::shared_ptr<void> surface; ///< macOS, see copyTexture()
 		Point size;
 		Rect target;
 		bool shown = false;
 	};
 	std::array<PresentedTexture, static_cast<size_t>(GpuRenderLayer::COUNT)> presentedTextures;
 
-#ifdef VCMI_APPLE
-	SharedGlApple appleGl;
-#else
 	SDL_GLContextState * rendererContext = nullptr;
-#endif
 	SDL_GLContextState * sharedContext = nullptr;
 	bool sharedContextFailed = false;
+	bool usesMetal = false; ///< No context, the OpenGL functions are implemented with Metal. Only on Apple devices
 
+#ifdef VCMI_APPLE
+	/// Copies a texture to that of the SDL renderer, which can't share it. False on failure
+	bool copyTexture(uint32_t texture, PresentedTexture & presented);
+#endif
 	void destroyPresentedTexture(PresentedTexture & presented);
 	void destroyPresentedTextures();
 
