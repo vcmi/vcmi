@@ -58,14 +58,19 @@ void saveSettings()
 	storage->Struct() = changed.Struct();
 }
 
+bool requested()
+{
+	return hd::cfg.on;
+}
+
 bool enabled()
 {
-	return hd::cfg.on && !failed;
+	return hd::cfg.on && !failed && ENGINE->screenHandler().isGpuRenderingEnabled();
 }
 
 bool unable()
 {
-	return failed;
+	return failed || !ENGINE->screenHandler().isGpuRenderingEnabled();
 }
 
 bool needsRestart()

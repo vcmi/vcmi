@@ -62,6 +62,10 @@ bool available()
 	return false;
 }
 void start() {}
+bool requested()
+{
+	return false;
+}
 bool enabled()
 {
 	return false;

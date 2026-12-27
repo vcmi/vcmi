@@ -35,9 +35,11 @@ void start();
 /// Stores the settings that differ from the defaults
 void saveSettings();
 
-/// Enabled in the settings and no failure so far
+/// Enabled in the settings, even if it doesn't work
+bool requested();
+/// Enabled in the settings, no failure so far and the screen is drawn by the GPU
 bool enabled();
-/// True after a failure: original graphics are used until restart
+/// True after a failure or if the screen is not drawn by the GPU: original graphics are used
 bool unable();
 
 /// True if the 3D rendering was switched on while a renderer other than OpenGL is in use

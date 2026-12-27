@@ -24,12 +24,13 @@ Optional rendering of the adventure map and battles in 3D. Town screens and all 
 The original graphics are used in these cases:
 
 - 3D graphics are switched off
+- the SDL renderer is `software`, or a color scheme is active: the screen is not drawn by the GPU then
 - the driver does not support OpenGL 4.1 or OpenGL ES 3.2, or a shader fails to compile
 - the iPhone or iPad uses iOS 12 or a processor older than the A11, which can't write to enough color buffers at once
 
 The functions `drawMap` and `drawBattle` return `false` in these cases and the client draws the view itself.
 
-The SDL renderer has to use OpenGL to share textures. If 3D graphics are enabled at startup, the client requests an OpenGL driver. On Apple devices, it requests Metal unless the player has chosen OpenGL. Otherwise the default driver of SDL is used, and enabling 3D graphics takes effect after a restart.
+The SDL renderer has to use OpenGL to share textures. If 3D graphics are enabled at startup, the client requests an OpenGL driver. On Apple devices, it requests Metal unless the player has chosen OpenGL. If the player has chosen the `software` renderer, it is kept. Otherwise the default driver of SDL is used, and enabling 3D graphics takes effect after a restart.
 
 ## Apple devices
 
@@ -38,7 +39,7 @@ The renderer uses the same API as the SDL renderer:
 | SDL renderer | 3D renderer | Exchange of the picture |
 | --- | --- | --- |
 | `metal` (macOS, iOS) | Metal | `metal_texture` creates a `CVPixelBuffer`, which the SDL renderer uses as a texture. `metal_copy` copies each picture to it. |
-| `opengl` (macOS) | OpenGL 4.1 | SDL uses OpenGL 2.1, which can't share textures with newer versions. `hd2d/apple/GlSurface.mm` copies each picture to an `IOSurface` and from there to the texture of SDL. |
+| `opengl` (macOS) | OpenGL 4.1 | SDL requests OpenGL 2.1 on all platforms. Only macOS provides exactly this version, which can't share textures with newer ones. `hd2d/apple/GlSurface.mm` copies each picture to an `IOSurface` and from there to the texture of SDL. |
 
 iOS only provides OpenGL ES 3.0, so it always needs Metal. The renderer has a single code path for all platforms: `hd2d/apple/MetalGl.mm` provides the OpenGL functions it uses (`HD_GL` in `hd2d/gl.h`) with Metal. It reports itself as OpenGL ES 3.2. Only what the renderer needs is implemented, so new OpenGL functions or formats in the renderer have to be added there as well.
 

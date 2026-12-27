@@ -469,8 +469,8 @@ void ScreenHandler::initializeWindow()
 	// create first available renderer if no preferred one is set
 	std::string preferredDriver = getPreferredRenderingDriver();
 
-	// The 3D rendering shares textures with the renderer
-	if(hd2d::enabled())
+	// The 3D rendering shares textures with the renderer. This is impossible with the software renderer, so keep it if the player chose it
+	if(hd2d::requested() && preferredDriver != "software")
 	{
 #ifdef VCMI_APPLE
 		GpuResources::get().setRenderer(SDL_CreateRenderer(mainWindow, preferredDriver == "opengl" ? "opengl" : "metal"));
@@ -1189,7 +1189,7 @@ bool ScreenHandler::copyTexture(uint32_t texture, PresentedTexture & presented)
 		return hd::metal_copy(texture, presented.texture);
 
 #ifdef VCMI_MAC
-	// SDL uses OpenGL 2.1, which can't share textures with newer versions
+	// SDL requests OpenGL 2.1 on all platforms. Only macOS provides exactly this version, which can't share textures with newer ones
 	if(!presented.surface)
 		presented.surface = hd::gl_surface(presented.size.x, presented.size.y);
 	if(!presented.surface || !enterGl())

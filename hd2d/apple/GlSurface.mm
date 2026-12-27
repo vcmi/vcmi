@@ -9,6 +9,7 @@
  */
 #define GL_SILENCE_DEPRECATION
 #include "GlSurface.h"
+#import <CoreVideo/CoreVideo.h>
 #import <IOSurface/IOSurfaceObjC.h>
 #import <OpenGL/CGLIOSurface.h>
 #import <OpenGL/OpenGL.h>
@@ -22,17 +23,17 @@ std::shared_ptr<void> gl_surface(int width, int height)
 		IOSurfacePropertyKeyWidth: @(width),
 		IOSurfacePropertyKeyHeight: @(height),
 		IOSurfacePropertyKeyBytesPerElement: @4,
-		IOSurfacePropertyKeyPixelFormat: @((uint32_t)'BGRA')
+		IOSurfacePropertyKeyPixelFormat: @(kCVPixelFormatType_32BGRA)
 	}];
 	if(!surface)
 		return nullptr;
-	return {const_cast<void *>(CFBridgingRetain(surface)), CFRelease};
+	return std::make_shared<IOSurface *>(surface);
 }
 
 /// The state of the context is the same afterwards, because the renderer of SDL relies on it
 static void copy(void * p, GLuint texture, bool read)
 {
-	IOSurface * surface = (__bridge IOSurface *)p;
+	IOSurface * surface = *static_cast<IOSurface * __strong *>(p);
 	const GLsizei w = (GLsizei)surface.width;
 	const GLsizei h = (GLsizei)surface.height;
 	GLint from = 0;

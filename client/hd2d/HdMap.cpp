@@ -742,7 +742,7 @@ void mapLeft()
 std::optional<int3> mapTileAt(const MapViewModel & model, const Point & position)
 {
 	const Point size = model.getPixelsVisibleDimensions();
-	if(!shown || size.x < 1 || size.y < 1)
+	if(!enabled() || !shown || size.x < 1 || size.y < 1)
 		return std::nullopt;
 
 	const float u = (position.x + .5f) / size.x;
