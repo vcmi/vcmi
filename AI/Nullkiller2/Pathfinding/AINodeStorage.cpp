@@ -781,6 +781,10 @@ void HeroChainCalculationTask::calculateHeroChain(
 			continue;
 		}
 
+		// tile is occupied by the carrier until the exchange, so a boat can not be summoned or built here
+		if(node->action == EPathNodeAction::EMBARK && node->specialAction)
+			continue;
+
 		if(node->turns > heroChainTurn
 			|| (node->action == EPathNodeAction::UNKNOWN && node->actor->hero)
 			|| (node->actor->chainMask & srcNode->actor->chainMask) != 0)

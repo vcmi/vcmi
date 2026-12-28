@@ -92,3 +92,46 @@ TEST_F(Nullkiller2_Pathfinding_SummonBoat, planUsesExistingBoatMovedByTheSpell)
 		for(const auto & node : path.nodes)
 			EXPECT_FALSE(node.coord == boatPos && std::dynamic_pointer_cast<const NK2AI::AIPathfinding::SummonBoatAction>(node.specialAction)) << path.toString();
 }
+
+TEST_F(Nullkiller2_Pathfinding_SummonBoat, heroesDoNotMeetOnTileWhereBoatHasToAppear)
+{
+	startOnShore({{int3(SHORE_X, 5, 0), 100}, {int3(SHORE_X, 9, 0), 50}});
+	auto * sailor = heroes[0];
+	gameHandler->createBoat(int3(SHORE_X + 1, 5, 0), BoatId::CASTLE, PLAYER);
+	// away from the shore, where the other hero could reach him without a boat
+	for(int x = SHORE_X + 1; x <= SHORE_X + 4; ++x)
+	{
+		gameHandler->setMovePoints(sailor->id, 2000);
+		ASSERT_TRUE(gameHandler->moveHero(sailor->id, sailor->convertFromVisitablePos(int3(x, 5, 0)), EMovementMode::STANDARD, false, PLAYER, EPathfindingLayer::SAIL));
+	}
+	gameHandler->setMovePoints(sailor->id, 2000);
+
+	auto gateway = makeGateway(PLAYER);
+	auto & ai = *gateway->nullkiller;
+	NK2AI::NullkillerTestAccess::prepareState(ai);
+
+	bool summonsBoat = false;
+	for(int y = 0; y < 20; ++y)
+	{
+		for(const auto & path : ai.pathfinder->getPathInfo(int3(SHORE_X + 1, y, 0)))
+		{
+			for(auto node = path.nodes.begin(); node != path.nodes.end(); ++node)
+			{
+				if(!std::dynamic_pointer_cast<const NK2AI::AIPathfinding::SummonBoatAction>(node->specialAction))
+					continue;
+
+				summonsBoat = true;
+				// nodes are executed from the last one, so the closest node of another hero is the tile he waits on
+				std::set<const CGHeroInstance *> checkedHeroes = {node->targetHero};
+				for(auto earlier = node + 1; earlier != path.nodes.end(); ++earlier)
+				{
+					if(checkedHeroes.insert(earlier->targetHero).second)
+					{
+						EXPECT_NE(earlier->coord, node->coord) << path.toString();
+					}
+				}
+			}
+		}
+	}
+	EXPECT_TRUE(summonsBoat) << "a boat can still be summoned when nobody waits on its tile";
+}
