@@ -11,6 +11,7 @@
 
 #include "BattleTestFixture.h"
 
+#include "mock/InitiativeModuleGuard.h"
 #include "mock/TinyH3MBuilder.h"
 
 #include "../../../server/CGameHandler.h"
@@ -238,6 +239,42 @@ TEST_F(TurnOrderTest, specialtyDoesNotOvertakeFasterEnemyInRealBattle)
 	EXPECT_EQ(findStack(BattleSide::ATTACKER, marksman)->getInitiative(), 6 + 1);
 
 	checkOrder(playRounds(2));
+}
+
+/// Standard creatures have no initiative of their own, so enabling initiative module should not affect them
+TEST_F(TurnOrderTest, initiativeModuleKeepsOrderOfCreaturesWithoutInitiative)
+{
+	InitiativeModuleGuard module;
+	startGameWithArmies(orrin, {{marksman, 10}, {marksman, 10}}, valeska, {{archer, 31}});
+
+	EXPECT_EQ(defenderSideHero->getStackPtr(SlotID(0))->getInitiative(), 4 + 1);
+
+	gameHandler->battles->startBattle(attackerSideHero, defenderSideHero);
+
+	ASSERT_EQ(gameState()->currentBattles.size(), 1u);
+	ASSERT_EQ(battle()->getTerrainType(), ETerrainId::GRASS);
+	EXPECT_EQ(findStack(BattleSide::DEFENDER, archer)->getInitiative(), 4 + 1 + 1);
+	EXPECT_EQ(findStack(BattleSide::ATTACKER, marksman)->getInitiative(), 6 + 1);
+
+	checkOrder(playRounds(2));
+}
+
+/// Creature with initiative in its config acts by it once module is active, and by speed otherwise
+TEST_F(TurnOrderTest, initiativeFromCreatureConfigNeedsModule)
+{
+	const CreatureID creature = creatureByName("vcmi-test:testJuggernaut");
+	const auto * type = creature.toCreature();
+	ASSERT_EQ(type->getBaseInitiative(), 12);
+	ASSERT_NE(type->getBaseSpeed(), 12);
+
+	startGame();
+	startBattle();
+	EXPECT_EQ(addStack(BattleSide::ATTACKER, creature, leftHex, 1)->getInitiative(), type->getBaseSpeed());
+
+	InitiativeModuleGuard module;
+	const auto * unit = addStack(BattleSide::ATTACKER, creature, leftHex + 3 * GameConstants::BFIELD_WIDTH, 1);
+	EXPECT_EQ(unit->getInitiative(), 12);
+	EXPECT_EQ(unit->getMovementRange(), type->getBaseSpeed());
 }
 
 /// Same check, but battle is started the way the adventure map starts it, through the battle processor

@@ -425,7 +425,7 @@
 		"special" : true,
 		"doubleWide" : true,
 		"name" : { "singular" : "Test Juggernaut", "plural" : "Test Juggernauts" },
-		"attack" : 10, "defense" : 10, "hitPoints" : 100, "speed" : 10,
+		"attack" : 10, "defense" : 10, "hitPoints" : 100, "speed" : 10, "initiative" : 12,
 		"damage" : { "min" : 10, "max" : 10 },
 		"cost" : { "gold" : 100 },
 		"fightValue" : 100, "aiValue" : 100,

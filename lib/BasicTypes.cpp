@@ -149,15 +149,17 @@ ui32 ACreature::getMovementRange() const
 
 int32_t ACreature::getInitiative(int turn) const
 {
+	// creatures without their own initiative use speed instead
+	static const auto ownInitiative = Selector::type()(BonusType::STACKS_INITIATIVE).And(Selector::sourceTypeSel(BonusSource::CREATURE_ABILITY));
+	const bool useInitiative = LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE)
+		&& getBonusBearer()->hasBonus(ownInitiative, "ownInitiative");
+	const auto type = useInitiative ? BonusType::STACKS_INITIATIVE : BonusType::STACKS_SPEED;
+
 	if (turn == 0)
-	{
-		return getBonusBearer()->valOfBonuses(BonusType::STACKS_SPEED);
-	}
-	else
-	{
-		const std::string cachingStrSS = "type_STACKS_SPEED_turns_" + std::to_string(turn);
-		return getBonusBearer()->valOfBonuses(Selector::type()(BonusType::STACKS_SPEED).And(Selector::turns(turn)), cachingStrSS);
-	}
+		return getBonusBearer()->valOfBonuses(type);
+
+	const std::string cachingStr = (useInitiative ? "type_STACKS_INITIATIVE_turns_" : "type_STACKS_SPEED_turns_") + std::to_string(turn);
+	return getBonusBearer()->valOfBonuses(Selector::type()(type).And(Selector::turns(turn)), cachingStr);
 }
 
 ui32 ACreature::getMovementRange(int turn) const

@@ -9,6 +9,7 @@
  */
 
 #include "StdInc.h"
+#include "mock/InitiativeModuleGuard.h"
 #include "mock/mock_BonusBearer.h"
 #include "mock/mock_UnitInfo.h"
 #include "mock/mock_UnitEnvironment.h"
@@ -326,6 +327,83 @@ TEST_F(UnitStateTest, noRetaliationAfterBeingAttackedWhenAlreadyUsed)
 	bonusMock.addNewBonus(petrified);
 
 	EXPECT_FALSE(subject.ableToRetaliateAfterBeingAttacked());
+}
+
+/// Common part of initiative tests: adds bonus to tested unit
+class UnitInitiativeTest : public UnitStateTest
+{
+public:
+	void addBonus(BonusType type, BonusSource source, int value)
+	{
+		bonusMock.addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, type, source, value, BonusSourceID()));
+	}
+
+	void addTimedBonus(BonusType type, int value, int turns)
+	{
+		auto bonus = std::make_shared<Bonus>(BonusDuration::N_TURNS, type, BonusSource::SPELL_EFFECT, value, BonusSourceID());
+		bonus->turnsRemain = turns;
+		bonusMock.addNewBonus(bonus);
+	}
+
+	/// Unit state and generic creature code must agree with each other
+	void expectInitiative(int turn, int expected)
+	{
+		EXPECT_EQ(subject.getInitiative(turn), expected);
+		EXPECT_EQ(subject.ACreature::getInitiative(turn), expected);
+	}
+};
+
+// guard is the first base, so module is active before unit is constructed
+class UnitInitiativeModuleTest : private InitiativeModuleGuard, public UnitInitiativeTest
+{
+};
+
+TEST_F(UnitInitiativeTest, disabledModuleIgnoresInitiative)
+{
+	setDefaultExpectations();
+	initUnit();
+	addBonus(BonusType::STACKS_INITIATIVE, BonusSource::CREATURE_ABILITY, 20);
+	addBonus(BonusType::STACKS_INITIATIVE, BonusSource::HERO_SPECIAL, 1);
+
+	expectInitiative(0, DEFAULT_SPEED);
+	expectInitiative(1, DEFAULT_SPEED);
+}
+
+TEST_F(UnitInitiativeModuleTest, unitWithoutInitiativeUsesCurrentSpeed)
+{
+	setDefaultExpectations();
+	initUnit();
+	expectInitiative(0, DEFAULT_SPEED);
+
+	addTimedBonus(BonusType::STACKS_SPEED, 5, 1);
+	expectInitiative(0, DEFAULT_SPEED + 5);
+	expectInitiative(1, DEFAULT_SPEED);
+}
+
+TEST_F(UnitInitiativeModuleTest, unitWithoutInitiativeIgnoresInitiativeBonuses)
+{
+	setDefaultExpectations();
+	initUnit();
+	for(auto source : {BonusSource::TERRAIN_NATIVE, BonusSource::HERO_SPECIAL})
+	{
+		addBonus(BonusType::STACKS_SPEED, source, 1);
+		addBonus(BonusType::STACKS_INITIATIVE, source, 1);
+	}
+
+	expectInitiative(0, DEFAULT_SPEED + 2);
+	expectInitiative(1, DEFAULT_SPEED + 2);
+}
+
+TEST_F(UnitInitiativeModuleTest, unitWithOwnInitiativeIgnoresSpeed)
+{
+	setDefaultExpectations();
+	initUnit();
+	addBonus(BonusType::STACKS_INITIATIVE, BonusSource::CREATURE_ABILITY, 4);
+	addBonus(BonusType::STACKS_INITIATIVE, BonusSource::TERRAIN_NATIVE, 1);
+	addTimedBonus(BonusType::STACKS_SPEED, 5, 1);
+
+	expectInitiative(0, 5);
+	expectInitiative(1, 5);
 }
 
 }
