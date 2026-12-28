@@ -778,7 +778,7 @@ std::vector<ObjectInstanceID> CGameInfoCallback::getVisibleTeleportObjects(std::
 	vstd::erase_if(ids, [&](const ObjectInstanceID & id) -> bool
 	{
 		const auto * obj = tryGetObj(id);
-		return player != PlayerColor::UNFLAGGABLE && (!obj || !isVisibleFor(obj->visitablePos(), player));
+		return !obj || (player != PlayerColor::UNFLAGGABLE && !isVisibleFor(obj->visitablePos(), player));
 	});
 	return ids;
 }
