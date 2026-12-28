@@ -154,6 +154,21 @@ SDL_Surface * BitmapHandler::loadBitmapFromDir(const ImagePath & path)
 				}
 			}
 
+			// SDL3_image keeps 16 bits per channel, but the engine and SDL color keys only support up to 4 bytes per pixel
+			if (CSDL_Ext::getBytesPerPixel(ret) > 4)
+			{
+				SDL_Surface * reduced = SDL_ConvertSurface(ret, SDL_ISPIXELFORMAT_ALPHA(ret->format) ? SDL_PIXELFORMAT_RGBA32 : SDL_PIXELFORMAT_RGB24);
+				SDL_DestroySurface(ret);
+				ret = reduced;
+
+				if (!ret)
+				{
+					logGlobal->error("Failed to reduce %s to 8 bits per channel", path.getOriginalName());
+					logGlobal->error("Reason: %s", SDL_GetError());
+					return nullptr;
+				}
+			}
+
 			SDL_Palette * palette = CSDL_Ext::getPalette(ret);
 			if (palette)
 			{

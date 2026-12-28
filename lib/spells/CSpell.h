@@ -123,9 +123,6 @@ public:
 		TargetInfo(const CSpell * spell, const int32_t level, spells::Mode mode);
 	};
 
-	using BTVector = std::vector<BonusType>;
-
-
 	std::set<SpellSchool> schools;
 	std::map<FactionID, si32> probabilities; //% chance to gain for castles
 
@@ -234,8 +231,6 @@ public://internal, for use only by Mechanics classes
 private:
 	void setIsOffensive(const bool val);
 	void setIsRising(const bool val);
-
-	JsonNode convertTargetCondition(const BTVector & immunity, const BTVector & absImmunity, const BTVector & limit, const BTVector & absLimit) const;
 
 	//call this after load or deserialization. cant be done in constructor.
 	void setupMechanics(LibraryLoadContext & context);

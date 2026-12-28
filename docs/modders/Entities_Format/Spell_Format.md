@@ -85,19 +85,6 @@
 		// If true, spell won't be available on a map without water
 		"onlyOnWaterMap" : true,
 
-		//TODO: DEPRECATED | optional| no default | flags structure of bonus names,any one of these bonus grants immunity. Negatable by the Orb.
-		"immunity": {"BONUS_NAME":true, ...},
-			
-		//TODO: DEPRECATED | optional| no default | flags structure of bonus names
-		//any one of these bonus grants immunity, cant be negated
-		"absoluteImmunity": {"BONUS_NAME": true, ...},
-
-		//TODO: DEPRECATED | optional| no default | flags structure of bonus names, presence of all bonuses required to be affected by. Negatable by the Orb.
-		"limit": {"BONUS_NAME": true, ...},
-
-		//TODO: DEPRECATED | optional| no default | flags structure of bonus names, presence of all bonuses required to be affected by. Cant be negated
-		"absoluteLimit": {"BONUS_NAME": true, ...},
-		
 		//TODO: optional | default no limit no immunity
 		//
 		"targetCondition" {
@@ -106,13 +93,13 @@
 				//generic format
 				"mod:metaClassName.typeName":"absolute",//"normal", null or empty ignored - use for overrides
 			},
-			//all required to be affected (like [absolute]limit)
+			//all required to be affected
 			"allOf" : {
 				//bonus type format
 				"bonus.BONUS_TYPE":"absolute"//"normal" Short bonus type format
 				"modId:bonus.bonusTypeName":"absolute"//"normal" Future bonus format for configurable bonuses
 			},
-			//at least one grants immunity	(like [absolute]immunity)
+			//at least one grants immunity
 			"noneOf": {
 				//some more examples
 				"core:creature.imp":"absolute", //[to be in initial version] this creature explicitly absolutely immune
