@@ -2125,8 +2125,10 @@ void LabeledValue::init(std::string nameText, std::string descr, int min, int ma
 		if(min != max)
 			valueText += '-' + std::to_string(max);
 	}
-	name = std::make_shared<CLabel>(3, 0, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, nameText);
-	value = std::make_shared<CLabel>(pos.w-3, pos.h-2, FONT_SMALL, ETextAlignment::BOTTOMRIGHT, Colors::WHITE, valueText);
+	// The bottom two pixels of the row are reserved for the divider.
+	const int rowCenter = (pos.h - 2) / 2;
+	name = std::make_shared<CLabel>(3, rowCenter, FONT_SMALL, ETextAlignment::CENTERLEFT, Colors::WHITE, nameText);
+	value = std::make_shared<CLabel>(pos.w-3, rowCenter, FONT_SMALL, ETextAlignment::CENTERRIGHT, Colors::WHITE, valueText);
 }
 
 void LabeledValue::hover(bool on)
