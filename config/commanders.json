@@ -19,7 +19,8 @@
 		{"name": "SPEED", "levels": [1, 2, 3, 4, 6]}, //4
 		{"name": "SPELL_POWER", "levels": [1, 3, 6, 14, 29]}, //5
 		{"name": "CASTS", "levels": [1, 2, 3, 4, 5]},
-		{"name": "RESISTANCE", "levels": [5, 15, 35, 60, 90]}
+		{"name": "RESISTANCE", "levels": [5, 15, 35, 60, 90]},
+		{"name": "INITIATIVE", "levels": [1, 2, 3, 4, 6]} //8, only for commanders with their own initiative
 	],
 	"abilityRequirements":
 	//Two secondary skills needed for each special ability

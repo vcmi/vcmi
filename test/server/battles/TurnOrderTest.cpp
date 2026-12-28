@@ -21,8 +21,14 @@
 #include "../../../lib/GameLibrary.h"
 #include "../../../lib/TerrainHandler.h"
 #include "../../../lib/battle/BattleAction.h"
+#include "../../../lib/bonuses/BonusParameters.h"
+#include "../../../lib/bonuses/Limiters.h"
+#include "../../../lib/bonuses/Propagators.h"
+#include "../../../lib/bonuses/Updaters.h"
 #include "../../../lib/callback/GameRandomizer.h"
 #include "../../../lib/mapObjects/CGHeroInstance.h"
+#include "../../../lib/mapObjects/army/CCommanderInstance.h"
+#include "../../../lib/serializer/CMemorySerializer.h"
 
 namespace
 {
@@ -289,6 +295,40 @@ TEST_F(TurnOrderTest, initiativeFromCreatureConfigNeedsModule)
 	const auto * unit = addStack(BattleSide::ATTACKER, creature, leftHex + 3 * GameConstants::BFIELD_WIDTH, 1);
 	EXPECT_EQ(unit->getInitiative(), 12);
 	EXPECT_EQ(unit->getMovementRange(), type->getBaseSpeed());
+}
+
+/// Initiative skill is of use only to commanders that have initiative
+TEST_F(TurnOrderTest, commanderInitiativeSkill)
+{
+	startGame();
+	CCommanderInstance commander(gameState().get(), creatureByName("vcmi-test:testJuggernaut"));
+	CCommanderInstance withoutInitiative(gameState().get(), pikeman);
+	EXPECT_FALSE(vstd::contains(commander.getLevelUpSkillChoices(), ECommander::INITIATIVE));
+
+	InitiativeModuleGuard module;
+	EXPECT_TRUE(vstd::contains(commander.getLevelUpSkillChoices(), ECommander::INITIATIVE));
+	EXPECT_FALSE(vstd::contains(withoutInitiative.getLevelUpSkillChoices(), ECommander::INITIATIVE));
+
+	commander.secondarySkills.at(ECommander::INITIATIVE) = 1;
+	const auto bonuses = commander.getSkillBonuses(ECommander::INITIATIVE);
+	ASSERT_EQ(bonuses.size(), 1u);
+	EXPECT_EQ(bonuses.front().type, BonusType::STACKS_INITIATIVE);
+	EXPECT_EQ(bonuses.front().val, 1);
+}
+
+/// Saves made before initiative skill was added store fewer skills
+TEST_F(TurnOrderTest, commanderFromOlderSaveCanLevelUp)
+{
+	startGame();
+	CCommanderInstance commander(gameState().get(), pikeman);
+	commander.secondarySkills = {0, 0, 0, 0, 0, 3};
+
+	const auto loaded = CMemorySerializer::deepCopy(commander, gameState().get());
+	EXPECT_EQ(loaded->secondarySkills.at(ECommander::SPELL_POWER), 3);
+	EXPECT_EQ(loaded->secondarySkills.at(ECommander::INITIATIVE), 0);
+
+	InitiativeModuleGuard module;
+	EXPECT_EQ(loaded->getLevelUpSkillChoices().size(), 6u);
 }
 
 /// Same check, but battle is started the way the adventure map starts it, through the battle processor

@@ -198,7 +198,7 @@ void CGameHandler::applyCommanderLevelUp(const CCommanderInstance * c, int skill
 		return;
 	}
 
-	scp.which = skill <= ECommander::SPELL_POWER ? SetCommanderProperty::BONUS : SetCommanderProperty::SPECIAL_SKILL;
+	scp.which = skill <= ECommander::INITIATIVE ? SetCommanderProperty::BONUS : SetCommanderProperty::SPECIAL_SKILL;
 	scp.additionalInfo = skill;
 	for(const auto & bonus : c->getSkillBonuses(skill))
 	{
@@ -206,7 +206,7 @@ void CGameHandler::applyCommanderLevelUp(const CCommanderInstance * c, int skill
 		sendAndApply(scp);
 	}
 
-	if (skill <= ECommander::SPELL_POWER)
+	if (skill <= ECommander::INITIATIVE)
 	{
 		scp.which = SetCommanderProperty::SECONDARY_SKILL;
 		scp.amount = c->secondarySkills.at(skill) + 1;

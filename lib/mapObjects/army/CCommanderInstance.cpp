@@ -11,6 +11,7 @@
 #include "CCommanderInstance.h"
 
 #include "../../GameLibrary.h"
+#include "../../IGameSettings.h"
 #include "../../callback/IGameInfoCallback.h"
 #include "../../entities/hero/CHeroHandler.h"
 
@@ -26,7 +27,7 @@ CCommanderInstance::CCommanderInstance(IGameInfoCallback * cb, const CreatureID 
 	alive = true;
 	setCount(1);
 	setType(nullptr);
-	secondarySkills.resize(ECommander::SPELL_POWER + 1);
+	secondarySkills.resize(ECommander::INITIATIVE + 1);
 	setType(id);
 	//TODO - parse them
 }
@@ -87,7 +88,7 @@ void CCommanderInstance::levelUpAutomatically(vstd::RNG & rand)
 	for(const auto & bonus : getSkillBonuses(skill))
 		accumulateBonus(std::make_shared<Bonus>(bonus));
 
-	if(skill <= ECommander::SPELL_POWER)
+	if(skill <= ECommander::INITIATIVE)
 		secondarySkills.at(skill) += 1;
 	else
 		specialSkills.insert(skill);
@@ -102,6 +103,10 @@ std::vector<int> CCommanderInstance::getLevelUpSkillChoices() const
 		if(secondarySkills.at(i) < ECommander::MAX_SKILL_LEVEL)
 			result.push_back(i);
 	}
+
+	if(LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE) && getCreature()->getBaseInitiative() != 0
+		&& secondarySkills.at(ECommander::INITIATIVE) < ECommander::MAX_SKILL_LEVEL)
+		result.push_back(ECommander::INITIATIVE);
 
 	int i = 100;
 	for(const auto & specialSkill : LIBRARY->creh->skillRequirements)
@@ -119,7 +124,7 @@ std::vector<Bonus> CCommanderInstance::getSkillBonuses(int skill) const
 {
 	std::vector<Bonus> result;
 
-	if(skill > ECommander::SPELL_POWER)
+	if(skill > ECommander::INITIATIVE)
 	{
 		for(const auto & bonus : LIBRARY->creh->skillRequirements.at(skill - 100).first)
 			result.push_back(*bonus);
@@ -128,7 +133,7 @@ std::vector<Bonus> CCommanderInstance::getSkillBonuses(int skill) const
 
 	const auto difference = [this](int skillToTest) -> int
 	{
-		int s = std::min(skillToTest, static_cast<int>(ECommander::SPELL_POWER)); //spell power level controls also casts and resistance
+		int s = skillToTest == ECommander::INITIATIVE ? skillToTest : std::min(skillToTest, static_cast<int>(ECommander::SPELL_POWER)); //spell power level controls also casts and resistance
 		const auto & skillLevels = LIBRARY->creh->skillLevels.at(skillToTest);
 		return skillLevels.at(secondarySkills.at(s)) - (secondarySkills.at(s) ? skillLevels.at(secondarySkills.at(s) - 1) : 0);
 	};
@@ -158,6 +163,9 @@ std::vector<Bonus> CCommanderInstance::getSkillBonuses(int skill) const
 			break;
 		case ECommander::SPEED:
 			bonus.type = BonusType::STACKS_SPEED;
+			break;
+		case ECommander::INITIATIVE:
+			bonus.type = BonusType::STACKS_INITIATIVE;
 			break;
 		case ECommander::SPELL_POWER:
 			bonus.type = BonusType::SPELL_DAMAGE_REDUCTION;
