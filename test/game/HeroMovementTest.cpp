@@ -210,6 +210,43 @@ TEST_F(HeroMovementTest, waterWalkingHeroAvoidsTileOfTheBoatHeLeft)
 	EXPECT_EQ(hero->visitablePos(), tentTile);
 }
 
+TEST_F(HeroMovementTest, boatIsNotSummonedOntoTileOfAnotherHero)
+{
+	const PlayerColor player(0);
+	const int3 casterTile(10, 5, 0);
+	const int3 sailorTile(11, 4, 0); // checked by the spell before other tiles of the sea
+
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder
+		.size(36, false)
+		.playerActive(player)
+		.hero(casterTile + int3(1, 0, 0), HeroTypeID(0), player)
+		.hero(int3(11, 4, 0), HeroTypeID(1), player);
+	startWithMap(std::move(builder));
+	revealMap(player);
+
+	const auto * caster = findHeroAt(casterTile + int3(1, 0, 0));
+	const auto * sailor = findHeroAt(int3(11, 4, 0));
+	ASSERT_NE(caster, nullptr);
+	ASSERT_NE(sailor, nullptr);
+
+	for(int x = sailorTile.x; x < 36; ++x)
+		for(int y = 0; y < 36; ++y)
+			map()->getTile(int3(x, y, 0)).terrainType = ETerrainId::WATER;
+	ASSERT_EQ(caster->bestLocation(), sailorTile);
+
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	gameHandler.createBoat(sailorTile, BoatId::CASTLE, player);
+	EXPECT_NE(caster->bestLocation(), sailorTile) << "there is a boat already";
+
+	gameHandler.setMovePoints(sailor->id, 3000);
+	ASSERT_TRUE(gameHandler.moveHero(sailor->id, sailor->convertFromVisitablePos(sailorTile), EMovementMode::STANDARD, false, player, EPathfindingLayer::SAIL));
+	ASSERT_TRUE(sailor->inBoat());
+	EXPECT_NE(caster->bestLocation(), sailorTile) << "there is a hero in a boat";
+	EXPECT_TRUE(caster->bestLocation().isValid());
+}
+
 TEST_F(HeroMovementTest, cursedGroundBlocksHighLevelAdventureSpells)
 {
 	const PlayerColor player(0);
