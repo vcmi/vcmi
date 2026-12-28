@@ -158,6 +158,9 @@ class CStackWindow : public CWindowObject
 		void addStatLabel(EStat index, int64_t value1, int64_t value2);
 		void addStatLabel(EStat index, int64_t value);
 
+		/// Returns row in which the stat is shown. Initiative is placed between speed and mana
+		static int getStatRow(EStat index);
+
 		static ImagePath getBackgroundName(bool showExp, bool showArt);
 
 		std::array<std::string, 9> statNames;

@@ -682,7 +682,7 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 	};
 	const int statsCount = isInitiativeEnabled() ? 9 : 8;
 	for(int i = 0; i < statsCount; i++)
-		statIcons[i] = std::make_shared<CPicture>(ImagePath::builtin(iconNames[i]), 117, iconY[i]);
+		statIcons[i] = std::make_shared<CPicture>(ImagePath::builtin(iconNames[i]), 117, iconY.at(getStatRow(static_cast<EStat>(i))));
 
 	morale = std::make_shared<MoraleLuckBox>(true, Rect(Point(321, 32), Point(42, 42) ));
 	luck = std::make_shared<MoraleLuckBox>(false,  Rect(Point(375, 32), Point(42, 42) ));
@@ -814,7 +814,7 @@ ImagePath CStackWindow::MainSection::getBackgroundName(bool showExp, bool showAr
 
 void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value1, int64_t value2)
 {
-	const int rowCenter = 40 + static_cast<int>(index) * 19;
+	const int rowCenter = 40 + getStatRow(index) * 19;
 	const auto title = statNames.at(static_cast<size_t>(index));
 	stats.push_back(std::make_shared<CLabel>(145, rowCenter, FONT_SMALL, ETextAlignment::CENTERLEFT, Colors::WHITE, title));
 
@@ -831,6 +831,18 @@ void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value1, int64_
 void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value)
 {
 	addStatLabel(index, value, value);
+}
+
+int CStackWindow::MainSection::getStatRow(EStat index)
+{
+	if(isInitiativeEnabled())
+	{
+		if(index == EStat::INITIATIVE)
+			return static_cast<int>(EStat::MANA);
+		if(index == EStat::MANA)
+			return static_cast<int>(EStat::INITIATIVE);
+	}
+	return static_cast<int>(index);
 }
 
 CStackWindow::CStackWindow(const CStack * stack, bool popup, EShortcut closeShortcut)
