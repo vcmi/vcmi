@@ -340,7 +340,7 @@ void main()
 		for (int i = 0; i < 4; i++) {
 			ivec2 k = ivec2(i & 1, i >> 1), q = clamp(ivec2(floor(hp)) + k, ivec2(0), textureSize(u_smoke, 0) - 1);
 			float zn = texelFetch(u_depth, ivec2((vec2(q) + 0.5 + u_part.xy) * u_part.z), 0).r;
-			float w = (k.x == 0 ? 1.0 - hf.x : hf.x) * (k.y == 0 ? 1.0 - hf.y : hf.y) * (0.002 + smoothstep(48.0, 12.0, abs(zn - zs))) + 1e-5;
+			float w = (k.x == 0 ? 1.0 - hf.x : hf.x) * (k.y == 0 ? 1.0 - hf.y : hf.y) * (0.002 + (1.0 - smoothstep(12.0, 48.0, abs(zn - zs)))) + 1e-5;
 			smoke += texelFetch(u_smoke, q, 0) * w, hw += w;
 		}
 		smoke /= hw;
@@ -392,7 +392,7 @@ float body(vec3 w, vec2 f, out float top)
 {
 	float n = textureLod(u_vol, vec3(w.xy / 460.0, w.z / 330.0 - u_cloud.z * 0.021), 0.0).r;
 	top = 8.0 + u_cloud.x * 1.75 * smoothstep(0.05, 0.95, f.g) * (0.18 + 1.05 * n);
-	return w.z > top ? 0.0 : smoothstep(0.30, 0.72, f.r + (n - 0.5) * 0.7) * smoothstep(top, top * 0.45, w.z);
+	return w.z > top ? 0.0 : smoothstep(0.30, 0.72, f.r + (n - 0.5) * 0.7) * (1.0 - smoothstep(top * 0.45, top, w.z));
 }
 
 // Volcano clouds: puffs that leave the crater, rise, slow down and grow, with noise billows moving with them
@@ -435,7 +435,7 @@ float ventAt(vec3 q, int i, bool fine)
 		f -= ((1.0 - b1) * 0.30 + (1.0 - textureLod(u_vol, w.yxz * 4.3, 0.0).g) * 0.16) * rough;
 		g_fold = mix(1.0, smoothstep(0.15, 0.75, b0 * 0.6 + b1 * 0.4), min(u_puff.x, 1.0));
 	}
-	return smoothstep(0.0, 0.16, f) * smoothstep(1.22, 0.45, h) * smoothstep(-0.02, 0.03, h) * s.w;
+	return smoothstep(0.0, 0.16, f) * (1.0 - smoothstep(0.45, 1.22, h)) * smoothstep(-0.02, 0.03, h) * s.w;
 }
 vec2 box(vec3 e, vec3 inv, int i) // Entry and exit distances of a ray through the bounding box of cloud i
 {
@@ -682,8 +682,7 @@ void main()
 {
 	vec2 texel = 1.0 / u_game.zw;
 	vec3 c = texture(u_src, v_uv).rgb;
-	vec2 dz0 = texture(u_depth, v_uv).rg;
-	if (u_cur.z < 0.5 || dz0.r <= 0.0) { o = vec4(c, 1.0); return; } // Interface: unchanged
+	if (u_cur.z < 0.5) { o = vec4(c, 1.0); return; }
 	// Nearest depth of the 3x3, so edges keep the motion of the foreground
 	float z = texture(u_depth, v_uv).r;
 	vec3 m1 = vec3(0.0), m2 = vec3(0.0);
@@ -695,7 +694,8 @@ void main()
 			float zs = texture(u_depth, uv).r;
 			if (zs > 0.0 && (z <= 0.0 || zs < z)) z = zs;
 		}
-	vec2 puv = prevUV(v_uv - u_jit, z);
+	// Without the jitter of this frame: the history has none, so it would move a little in every frame
+	vec2 puv = prevUV(v_uv, z);
 	if (any(lessThan(puv, vec2(0.0))) || any(greaterThan(puv, vec2(1.0)))) { o = vec4(c, 1.0); return; }
 	vec3 h = ycocg(texture(u_hist, puv).rgb);
 	vec3 mu = m1 / 9.0, sigma = sqrt(max(m2 / 9.0 - mu * mu, 0.0));

@@ -179,7 +179,7 @@ void main()
 	if (kind == 7) o_kind.r = smoothstep(0.12, 0.45, c.r - max(c.g, c.b)) * 0.45;
 	if (u_special == 7) o_kind.r = smoothstep(0.42, 0.72, c.r) * 0.22;
 	if (kind == 3) o_kind.b = 0.16;
-	if (kind == 4) o_kind.g = 0.35 * smoothstep(0.30, 0.16, dot(c, vec3(0.3, 0.6, 0.1)));
+	if (kind == 4) o_kind.g = 0.35 * (1.0 - smoothstep(0.16, 0.30, dot(c, vec3(0.3, 0.6, 0.1))));
 }
 )";
 
@@ -417,7 +417,7 @@ void main()
 	if (u_fight.w > 0.5) { // Mountains around a battlefield
 		float r = fbm(v_w.xy / 46.0), s = fbm(vec2(v_w.x * 0.7 + v_w.y * 0.4, v_w.z * 2.2 + r * 30.0) / 17.0), g = fbm(v_w.xy / 9.0), steep = 1.0 - n.z;
 		c = mix(c, u_rock.rgb * (0.30 + 0.75 * s + 0.65 * g), smoothstep(0.05, 0.17, steep + (r - 0.5) * 0.16) * smoothstep(20.0, 90.0, v_w.z));
-		c = mix(c, vec3(0.90, 0.94, 1.0) * (0.8 + 0.3 * g), clamp(u_rock.a, 0.0, 1.0) * smoothstep(330.0, 450.0, v_w.z * max(u_rock.a, 1.0) + (r - 0.5) * 240.0) * smoothstep(0.62, 0.30, steep));
+		c = mix(c, vec3(0.90, 0.94, 1.0) * (0.8 + 0.3 * g), clamp(u_rock.a, 0.0, 1.0) * smoothstep(330.0, 450.0, v_w.z * max(u_rock.a, 1.0) + (r - 0.5) * 240.0) * (1.0 - smoothstep(0.30, 0.62, steep)));
 	}
 	float wet = shoreAt(v_w.xy);
 	c *= 1.0 - 0.3 * smoothstep(-9.0, -1.0, wet); // Damp bank
@@ -481,7 +481,7 @@ void main()
 	body = mix(body, vec3(0.085, 0.215, 0.33) * (0.8 + 0.5 * fbm(p * 0.09 - t * vec2(0.05, 0.08))), 0.72 * (1.0 - wide) * (1.0 - mud)); // Bluer tint so rivers do not look like wet ground
 	body *= clamp(1.0 + dot(nw.xy, u_sunw.xy) * 0.75 * u_sea.w, 0.78, 1.45); // Swell shading toward and away from the sun
 	vec3 cj = chop * rip * 1.2;
-	float fold = (1.0 - cj.x) * (1.0 - cj.y) - cj.z * cj.z, crest = smoothstep(0.45, 0.05, fold) * 0.6 * wide;
+	float fold = (1.0 - cj.x) * (1.0 - cj.y) - cj.z * cj.z, crest = (1.0 - smoothstep(0.05, 0.45, fold)) * 0.6 * wide;
 	float pattern = fbm(p * 0.07 + vec2(t * 0.07, t * 0.05)), lace = fbm(p * 0.19 - vec2(t * 0.11, t * 0.08));
 	float open_ = smoothstep(14.0, 40.0, shoreAt(p + 26.0 * normalize(vec2(shoreAt(p + vec2(6, 0)) - shoreAt(p - vec2(6, 0)), shoreAt(p + vec2(0, 6)) - shoreAt(p - vec2(0, 6))) + 1e-4)));
 	float swash = 3.0 + 2.2 * sin(t * 0.8 + pattern * 7.0), shore = 1.0 - smoothstep(0.0, swash, d);
@@ -716,7 +716,7 @@ void main()
 		if (near_ > a) {
 			if (near_ < 0.01) discard;
 			vec3 q = mix(v_line.rgb, c.rgb / max(c.a, 1e-3), a);
-			o_color = o_albedo = vec4(q, near_), o_normal = vec4(dirView(v_n), step(0.5, near_)), o_emit = vec4(v_line.rgb * 0.8 * (1.0 - a), near_);
+			o_color = vec4(q, near_), o_albedo = vec4(q, step(0.5, near_)), o_normal = vec4(dirView(v_n), step(0.5, near_)), o_emit = vec4(v_line.rgb * 0.8 * (1.0 - a), near_);
 			o_depth = vec4(v_view.z - 0.5, 3.0, 0.0, step(0.5, near_)), o_more = vec4(10.0, 0.0, 0.0, step(0.5, near_)), o_motion = vec4(v_motion, 0.0, step(0.5, near_));
 			return;
 		}
@@ -759,7 +759,7 @@ void main()
 	}
 	if ((v_fx & 16) != 0) e = rgb * (flat_ ? 0.35 : 0.08); // Path and range marks, painted background of a battlefield
 	float d = step(0.5, a);
-	o_color = o_albedo = vec4(rgb, a);
+	o_color = vec4(rgb, a), o_albedo = vec4(rgb, d); // Of water, the albedo is the foam: soft edges must not change it
 	o_normal = vec4(dirView(n), d);
 	o_emit = vec4(e, a);
 	o_depth = vec4(v_view.z - (flat_ ? 0.0 : 0.5), flat_ ? 1.0 : 3.0, 0.0, d), o_more = vec4(flat_ ? 0.0 : 10.0, 0.0, 0.0, d);
@@ -770,7 +770,6 @@ void main()
 
 /// Reprojection: UV of a point in the last frame
 inline constexpr const char * REPROJ = R"(
-uniform vec2 u_jit;   // Jitter of this frame (UV)
 uniform vec4 u_cur;   // z: history valid, w: blend
 uniform vec4 u_peye, u_pcam, u_eye2, u_cam2; // Last and current camera: position; sin, cos, focal length, yaw
 uniform sampler2D u_motion; // Motion of the objects themselves

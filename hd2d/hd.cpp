@@ -752,9 +752,8 @@ static void set_common(GLuint p, int vw, int vh, int tw, int th)
 	glUniform4f(L(p, "u_game"), static_cast<float>(vw), static_cast<float>(vh), static_cast<float>(tw), static_cast<float>(th));
 }
 
-static void reprojection(GLuint p, float jx, float jy)
+static void reprojection(GLuint p)
 {
-	glUniform2f(L(p, "u_jit"), jx * .5f, jy * .5f);
 	glUniform4f(L(p, "u_peye"), s_prev.e.x, s_prev.e.y, s_prev.e.z, 0);
 	glUniform4f(L(p, "u_pcam"), s_prev.s, s_prev.c, s_prev.f, s_prev.y);
 	glUniform4f(L(p, "u_eye2"), s_eye.e.x, s_eye.e.y, s_eye.e.z, 0);
@@ -1037,7 +1036,7 @@ void FrameRenderer::collectSprites()
 			{
 				mx = px - it->second.x;
 				my = py - it->second.y;
-				fresh = pic != it->second.pic;
+				fresh = pic != it->second.pic && (fight || s.fx & FX_HERO); // Other objects blend into their next picture
 				if(fabsf(mx) + fabsf(my) > 80)
 				{
 					mx = my = 0;
@@ -1857,7 +1856,7 @@ void FrameRenderer::resolve()
 		tex(p_taa, 1, "u_hist", t_hist[s_hist].tex[0]);
 		tex(p_taa, 2, "u_depth", t_scene.tex[4]);
 		tex(p_taa, 3, "u_motion", t_scene.tex[5]);
-		reprojection(p_taa, jx, jy);
+		reprojection(p_taa);
 		glUniform4f(L(p_taa, "u_cur"), 0, 0, reproj_ok ? 1.f : 0.f, .1f);
 		fs_pass();
 		s_hist = cur;

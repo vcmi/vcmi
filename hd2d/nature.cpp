@@ -1426,7 +1426,7 @@ float leaf(vec2 t, out float shine)
 	float s = p.y < 0.0 ? -1.0 : 1.0, y = abs(p.y), q = (p.x - y * 0.55 + (s > 0.0 ? 0.20 : 0.0)) / 0.46, i = floor(q), f = (fract(q) - 0.5) * 0.46;
 	float L = (0.55 + 0.4 * hash(vec2(i * 3.0 + s, floor(v_o.z * 0.1)))) * sqrt(max(1.0 - pow(abs(i * 0.46 + 0.2), 3.0), 0.0)), k = clamp(y / max(L, 0.01), 0.0, 1.0);
 	float w = 0.215 * sqrt(max(sin(k * 3.14159), 0.0)) * (1.15 - 0.45 * k) * step(y, L);
-	shine = 0.80 + 0.42 * hash(vec2(i, s) + floor(v_o.xy * 0.2)) + 0.18 * smoothstep(0.03, 0.0, abs(f)) - 0.12 * smoothstep(0.0, 0.05, f);
+	shine = 0.80 + 0.42 * hash(vec2(i, s) + floor(v_o.xy * 0.2)) + 0.18 * (1.0 - smoothstep(0.0, 0.03, abs(f))) - 0.12 * smoothstep(0.0, 0.05, f);
 	float d = w - abs(f);
 	return abs(p.x) > 0.98 ? -1.0 : max(d, 0.022 - abs(p.y) - max(p.x - 0.5, 0.0));
 }
@@ -1498,7 +1498,7 @@ void main()
 		float top = smoothstep(0.45, 0.80, n.z + 0.5 * (s - 0.5)) * u_top.a;
 		c = mix(c, u_top.rgb * (0.75 + 0.5 * smoothNoise(v_o * 0.9)), top);
 		c *= mix(0.55, 1.0, smoothstep(0.0, 16.0, v_z)); // Darker near the ground
-		if (u_hot > 0.0) { float k = smoothstep(0.032, 0.004, crack) * smoothstep(90.0, 10.0, v_z); e = mix(vec3(0.95, 0.13, 0.01), vec3(1.0, 0.62, 0.15), k) * k * 1.6 * (0.8 + 0.2 * sin(u_eye.w * 1.4 + v_o.x * 0.05)); c = mix(c, e, k); }
+		if (u_hot > 0.0) { float k = (1.0 - smoothstep(0.004, 0.032, crack)) * (1.0 - smoothstep(10.0, 90.0, v_z)); e = mix(vec3(0.95, 0.13, 0.01), vec3(1.0, 0.62, 0.15), k) * k * 1.6 * (0.8 + 0.2 * sin(u_eye.w * 1.4 + v_o.x * 0.05)); c = mix(c, e, k); }
 	} else if (v_mat == 5) {
 		float r = abs(fract(v_t.x * 2.0) - 0.5) * 2.0;
 		c = v_tint * mix(0.5, 1.15, r) * (0.85 + 0.3 * vnoise(vec2(v_t.x * 9.0, v_t.y * 3.0)));
@@ -1519,11 +1519,11 @@ void main()
 		float far_ = smoothstep(0.12, 0.55, max(fwidth(v_t.y) / 7.0, fwidth(v_t.x) / wide)), r = hash(i + 0.5), s = stone(v_o * 1.4);
 		float edge = smoothstep(0.1, 0.9, d + 0.7 * (vnoise(v_t * 0.9) - 0.5)), big = vnoise(v_t * vec2(0.045, 0.06)) * 0.6 + vnoise(v_t * 0.17) * 0.4;
 		vec3 grey = vec3(dot(v_tint, vec3(0.33))) * vec3(0.92, 0.96, 1.05);
-		c = mix(v_tint, grey, clamp(0.62 * smoothstep(58.0, 14.0, v_z) + 0.7 * (hash(i + 7.0) - 0.62), 0.0, 0.85)); // Lower stones are greyer
+		c = mix(v_tint, grey, clamp(0.62 * (1.0 - smoothstep(14.0, 58.0, v_z)) + 0.7 * (hash(i + 7.0) - 0.62), 0.0, 0.85)); // Lower stones are greyer
 		c *= mix(0.74 + 0.40 * r, 0.94, far_ * 0.5) * (0.70 + 0.60 * s) * (0.78 + 0.44 * big) * mix(mix(0.56, 1.0, edge), 0.94, far_);
 		c *= mix(0.55, 1.0, smoothstep(-2.0, 20.0, v_z + 10.0 * (vnoise(v_t * 0.12) - 0.5))) * (0.86 + 0.28 * vnoise(vec2(v_t.x * 0.09, v_t.y * 0.018))); // Damp base and streaks
 		vec3 g = relief(s, 1.4, 0.9);
-		n = normalize(n - (g - n * dot(g, n)) * 2.6 * (1.0 - far_ * 0.7) + vec3(0.0, 0.0, 1.0) * (f.y > 0.5 ? 1.0 : -1.0) * smoothstep(1.7, 0.2, dy) * 0.40 * (1.0 - far_) * step(abs(n.z), 0.7));
+		n = normalize(n - (g - n * dot(g, n)) * 2.6 * (1.0 - far_ * 0.7) + vec3(0.0, 0.0, 1.0) * (f.y > 0.5 ? 1.0 : -1.0) * (1.0 - smoothstep(0.2, 1.7, dy)) * 0.40 * (1.0 - far_) * step(abs(n.z), 0.7));
 		c = mix(c, u_top.rgb * (0.75 + 0.5 * vnoise(v_o.xy * 0.5)), u_top.a * smoothstep(0.55, 0.85, n.z + 0.4 * (s - 0.5)) * 0.9);
 		c = mix(c, u_top.rgb * 0.8, u_top.a * step(u_top.r, 0.5) * 0.7 * smoothstep(0.60, 0.74, vnoise(v_t * 0.05) * 0.65 + vnoise(v_t * 0.21) * 0.25 + vnoise(v_t * 0.9) * 0.1)); // Moss and ivy
 	} else if (v_mat == 9) { // Roof tiles
