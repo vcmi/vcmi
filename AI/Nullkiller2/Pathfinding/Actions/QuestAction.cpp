@@ -65,7 +65,7 @@ namespace AIPathfinding
 			throw cannotFulfillGoalException("Quest object is no longer available.");
 
 		if(aiGw->moveHeroToTile(object->visitablePos(), HeroPtr(hero, aiGw->cc.get())) == HeroMovementResult::BLOCKED)
-			throw cannotFulfillGoalException("Unable to reach quest target.");
+			throw unreachableTargetException("Unable to reach quest target.");
 	}
 
 	std::string QuestAction::toString() const

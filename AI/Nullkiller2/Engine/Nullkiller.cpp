@@ -1056,6 +1056,7 @@ bool Nullkiller::executeTask(const Goals::TTask & task)
 	auto start = std::chrono::high_resolution_clock::now();
 	std::string taskDescr = task->toString();
 	resetTaskExecutionContext();
+	const bool plannedOnOutdatedPaths = pathfinderInvalidated;
 
 	// previous task may have opened a question, e.g. building that levels up visiting hero,
 	// and server rejects any action until it is answered
@@ -1084,7 +1085,11 @@ bool Nullkiller::executeTask(const Goals::TTask & task)
 	}
 	catch(unreachableTargetException & e)
 	{
-		lastTaskFailureHadPath = rememberActivePathFailure();
+		// tile may be blocked by a hero moved earlier in this pass, target is rejected only if it is unreachable with fresh paths
+		if(plannedOnOutdatedPaths)
+			lastTaskFailureStalePlan = true;
+		else
+			lastTaskFailureHadPath = rememberActivePathFailure();
 		invalidatePathfinderData();
 		logAi->warn("Task %s can not reach its target: %s", taskDescr, e.what());
 		return false;

@@ -441,7 +441,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 								hero->getNameTextID(),
 								node->coord.toString());
 
-							throw cannotFulfillGoalException("Hero cannot reach hero chain target.");
+							throw unreachableTargetException("Hero cannot reach hero chain target.");
 						}
 					}
 					catch(const cannotFulfillGoalException &)
