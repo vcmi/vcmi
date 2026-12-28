@@ -259,6 +259,20 @@ TEST_F(TurnOrderTest, initiativeModuleKeepsOrderOfCreaturesWithoutInitiative)
 	checkOrder(playRounds(2));
 }
 
+/// Archers are the specialty of Valeska, and both creatures fight on their native terrain
+TEST_F(TurnOrderTest, disabledInitiativeModuleAddsNoInitiativeBonuses)
+{
+	startGameWithArmies(orrin, {{marksman, 10}}, valeska, {{archer, 31}});
+	gameHandler->battles->startBattle(attackerSideHero, defenderSideHero);
+
+	ASSERT_EQ(gameState()->currentBattles.size(), 1u);
+	for(const auto * unit : {findStack(BattleSide::ATTACKER, marksman), findStack(BattleSide::DEFENDER, archer)})
+	{
+		EXPECT_TRUE(unit->hasBonus(Selector::type()(BonusType::STACKS_SPEED).And(Selector::sourceTypeSel(BonusSource::TERRAIN_NATIVE))));
+		EXPECT_FALSE(unit->hasBonusOfType(BonusType::STACKS_INITIATIVE));
+	}
+}
+
 /// Creature with initiative in its config acts by it once module is active, and by speed otherwise
 TEST_F(TurnOrderTest, initiativeFromCreatureConfigNeedsModule)
 {
