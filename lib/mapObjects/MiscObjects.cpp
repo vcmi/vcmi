@@ -88,8 +88,8 @@ void CGMine::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance *
 
 	if(relations == PlayerRelations::SAME_PLAYER) //we're visiting our mine
 	{
-		gameEvents.showGarrisonDialog(id, h->id, MetaString());
-		return;
+		if(LIBRARY->getGameDataMode() != GameLibrary::GameDataMode::DEMO_ROE)
+			gameEvents.showGarrisonDialog(id, h->id, MetaString());
 	}
 	else if (relations == PlayerRelations::ALLIES)//ally
 		return;
