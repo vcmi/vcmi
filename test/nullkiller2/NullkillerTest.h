@@ -13,6 +13,8 @@
 #include "../../AI/Nullkiller2/AIGateway.h"
 #include "../../AI/Nullkiller2/Engine/Nullkiller.h"
 
+#include <shared_mutex>
+
 namespace NK2AI
 {
 /// Exposes private Nullkiller steps of makeTurn to tests
@@ -35,6 +37,9 @@ public:
 class NullkillerTest : public TinyMapGameTest
 {
 protected:
+	/// AI code expects its caller to hold this lock, and releases it while waiting for the server
+	std::shared_lock<std::shared_mutex> gsLock{CGameState::mutex};
+
 	static NK2AI::AIPathNodeInfo pathNode(const CGHeroInstance & hero, const int3 & coordinate)
 	{
 		NK2AI::AIPathNodeInfo node{};

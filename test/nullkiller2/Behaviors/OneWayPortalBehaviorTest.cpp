@@ -15,6 +15,8 @@
 #include "nullkiller2/NullkillerTest.h"
 #include "nullkiller2/ScriptedMovementClient.h"
 
+#include "../../../lib/UnlockGuard.h"
+
 namespace
 {
 const PlayerColor PLAYER = PlayerColor(0);
@@ -305,6 +307,8 @@ public:
 		for(auto * hero : heroesByStrength())
 			hero->setMovementPoints(0);
 
+		// makeTurn locks the game state itself
+		auto unlock = vstd::makeUnlockSharedGuard(CGameState::mutex);
 		gateway->makeTurn();
 	}
 
