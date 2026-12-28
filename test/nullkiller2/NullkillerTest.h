@@ -37,9 +37,6 @@ public:
 class NullkillerTest : public TinyMapGameTest
 {
 protected:
-	/// AI code expects its caller to hold this lock, and releases it while waiting for the server
-	std::shared_lock<std::shared_mutex> gsLock{CGameState::mutex};
-
 	static NK2AI::AIPathNodeInfo pathNode(const CGHeroInstance & hero, const int3 & coordinate)
 	{
 		NK2AI::AIPathNodeInfo node{};
@@ -76,4 +73,8 @@ protected:
 	{
 		return makeGateway(makeCallback(player, client));
 	}
+
+private:
+	/// AI code expects its caller to hold this lock, and releases it while waiting for the server
+	std::shared_lock<std::shared_mutex> gsLock{CGameState::mutex};
 };
