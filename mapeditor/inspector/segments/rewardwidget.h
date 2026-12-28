@@ -17,13 +17,15 @@ namespace Ui {
 class RewardWidget;
 }
 
+class MapController;
+
 class RewardWidget : public QWidget
 {
 	Q_OBJECT
 
 public:
 
-	explicit RewardWidget(CMap & m, ObjectInstanceID id, QWidget *parent);
+	explicit RewardWidget(MapController & controller, ObjectInstanceID id, QWidget *parent);
 	~RewardWidget();
 
 	void loadReward(Rewardable::Reward * reward);
@@ -41,15 +43,20 @@ private slots:
 	void on_castSpellCheck_toggled(bool checked);
 	void on_bonusAdd_clicked();
 	void on_bonusRemove_clicked();
+	void on_removedObjectAdd_clicked();
+	void on_removedObjectRemove_clicked();
+	void onRemovedObjectPicked(const CGObjectInstance * obj);
 
 private:
 
 	void onCreatureAdd(QTableWidget * listWidget, QComboBox * comboWidget, QSpinBox * spinWidget);
 	void showData(Rewardable::Reward * reward);
 	void printRewardInformation();
+	void addRemovedObject(const CGObjectInstance * obj);
 
 	Ui::RewardWidget *ui;
 	ObjectInstanceID id;
 	Rewardable::Reward * reward = nullptr;
+	MapController & controller;
 	CMap & map;
 };

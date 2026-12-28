@@ -24,6 +24,9 @@
 #include "lib/mapObjects/CGPandoraBox.h"
 #include "lib/mapObjects/Quest.h"
 #include "translator.h"
+#include "mapcontroller.h"
+#include "mapeditorroles.h"
+#include "mapview.h"
 
 #include <vcmi/ArtifactService.h>
 #include <vcmi/HeroTypeService.h>
@@ -33,9 +36,10 @@
 #include <vcmi/spells/Service.h>
 #include <vcmi/spells/Spell.h>
 
-RewardWidget::RewardWidget(CMap & m, ObjectInstanceID id, QWidget *parent) :
+RewardWidget::RewardWidget(MapController & controller, ObjectInstanceID id, QWidget *parent) :
 	QWidget(parent),
-	map(m),
+	controller(controller),
+	map(*controller.map()),
 	id(id),
 	ui(new Ui::RewardWidget)
 {
@@ -166,6 +170,11 @@ void RewardWidget::showData(Rewardable::Reward * reward)
 
 	ui->creatures->setRowCount(0);
 	ui->bonuses->setRowCount(0);
+
+	ui->removedObjects->clear();
+	for(const auto & objectID : reward->removedObjects)
+		if(const auto * obj = map.getObject(objectID))
+			addRemovedObject(obj);
 
 	ui->heroLevel->setValue(reward->heroLevel);
 	ui->heroExperience->setValue(reward->heroExperience);
@@ -314,6 +323,9 @@ void RewardWidget::commit()
 		reward->heroBonuses.push_back(std::make_shared<Bonus>(dur, typ, BonusSource::OBJECT_INSTANCE, val, BonusSourceID(id))); // to fix
 	}
 
+	reward->removedObjects.clear();
+	for(int i = 0; i < ui->removedObjects->count(); ++i)
+		reward->removedObjects.emplace_back(ui->removedObjects->item(i)->data(MapEditorRoles::ObjectInstanceIDRole).toInt());
 }
 
 void RewardWidget::clearData()
@@ -416,6 +428,53 @@ void RewardWidget::on_bonusRemove_clicked()
 		ui->bonuses->removeRow(i);
 }
 
+void RewardWidget::on_removedObjectAdd_clicked()
+{
+	auto pred = [this](const CGObjectInstance * obj)
+	{
+		static const std::array<MapObjectID, 5> excluded = {Obj::HERO, Obj::RANDOM_HERO, Obj::HERO_PLACEHOLDER, Obj::TOWN, Obj::RANDOM_TOWN};
+		return obj->id != id && !vstd::contains(excluded, obj->ID);
+	};
+
+	for(MapScene * level : controller.getScenes())
+	{
+		auto & l = level->objectPickerView;
+		l.highlight(pred);
+		l.update();
+		QObject::connect(&l, &ObjectPickerLayer::selectionMade, this, &RewardWidget::onRemovedObjectPicked);
+	}
+	window()->hide();
+}
+
+void RewardWidget::onRemovedObjectPicked(const CGObjectInstance * obj)
+{
+	window()->show();
+
+	for(MapScene * level : controller.getScenes())
+	{
+		auto & l = level->objectPickerView;
+		l.clear();
+		l.update();
+		QObject::disconnect(&l, &ObjectPickerLayer::selectionMade, this, &RewardWidget::onRemovedObjectPicked);
+	}
+
+	if(obj)
+		addRemovedObject(obj);
+}
+
+void RewardWidget::on_removedObjectRemove_clicked()
+{
+	delete ui->removedObjects->takeItem(ui->removedObjects->currentRow());
+}
+
+void RewardWidget::addRemovedObject(const CGObjectInstance * obj)
+{
+	QString objectLabel = QString("%1, x: %2, y: %3, z: %4").arg(QString::fromStdString(obj->getObjectName().toString(&Translator::instance()))).arg(obj->pos.x).arg(obj->pos.y).arg(obj->pos.z);
+	auto * item = new QListWidgetItem(objectLabel);
+	item->setData(MapEditorRoles::ObjectInstanceIDRole, QVariant::fromValue(obj->id.getNum()));
+	ui->removedObjects->addItem(item);
+}
+
 
 void RewardWidget::printRewardInformation()
 {
@@ -499,6 +558,9 @@ void RewardWidget::printRewardInformation()
 		}
 		textList += QObject::tr("Bonuses: %1").arg(bonusesList.join(", "));
 	}
+
+	if (!reward->removedObjects.empty())
+		textList += QObject::tr("Removed Objects: %1").arg(reward->removedObjects.size());
 
 	if (!textList.isEmpty())
 		ui->rewardInfo->setText(textList.join("\n"));
