@@ -44,6 +44,10 @@ public:
 		CDestinationNodeInfo & destination,
 		const PathfinderConfig * pathfinderConfig,
 		CPathfinderHelper * pathfinderHelper) const override;
+
+protected:
+	/// True if destination is a water tile on which the hero has left the boat earlier on this path
+	static bool isTileOfLeftBoat(const PathNodeInfo & source, const CDestinationNodeInfo & destination);
 };
 
 class DestinationActionRule : public IPathfindingRule

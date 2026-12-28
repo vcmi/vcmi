@@ -359,8 +359,12 @@ void AINodeStorage::commit(CDestinationNodeInfo & destination, const PathNodeInf
 			&& (!isTeleport || source.isInitialPosition)
 			&& !isWhirlpoolProtected(*dstNode->actor);
 
+		// last SAIL node must stay in the path, its tile is checked in LayerTransitionRule
+		const bool leavesBoat = destination.action == EPathNodeAction::DISEMBARK;
+
 		if(srcNode->specialAction
 			|| srcNode->chainOther
+			|| leavesBoat
 			|| entersUnprotectedWhirlpool)
 		{
 			// there is some action on source tile which should be performed before we can bypass it

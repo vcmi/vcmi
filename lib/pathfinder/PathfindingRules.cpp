@@ -398,12 +398,31 @@ PathfinderBlockingRule::BlockingReason MovementToDestinationRule::getBlockingRea
 	return BlockingReason::NONE;
 }
 
+bool LayerTransitionRule::isTileOfLeftBoat(const PathNodeInfo & source, const CDestinationNodeInfo & destination)
+{
+	if(destination.node->layer != EPathfindingLayer::WATER)
+		return false;
+
+	const CGPathNode * previous = source.node;
+	while(previous && previous->layer != EPathfindingLayer::SAIL)
+		previous = previous->theNodeBefore;
+
+	return previous && previous->coord == destination.coord;
+}
+
 void LayerTransitionRule::process(
 	const PathNodeInfo & source,
 	CDestinationNodeInfo & destination,
 	const PathfinderConfig * pathfinderConfig,
 	CPathfinderHelper * pathfinderHelper) const
 {
+	// walking on water over this tile would board the boat again
+	if(isTileOfLeftBoat(source, destination))
+	{
+		destination.blocked = true;
+		return;
+	}
+
 	if(source.node->layer == destination.node->layer)
 		return;
 

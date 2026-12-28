@@ -45,6 +45,10 @@ namespace AIPathfinding
 		);
 #endif
 
+		// a cast of Water Walk does not make this tile passable
+		if(destination.blocked && isTileOfLeftBoat(source, destination))
+			return;
+
 		if(!destination.blocked)
 		{
 			if(source.node->layer == EPathfindingLayer::LAND

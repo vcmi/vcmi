@@ -19,6 +19,7 @@
 #include "lib/mapObjects/CGHeroInstance.h"
 #include "lib/mapObjects/MiscObjects.h"
 #include "lib/mapping/CMap.h"
+#include "lib/pathfinder/CGPathNode.h"
 #include "server/CGameHandler.h"
 
 namespace
@@ -91,6 +92,55 @@ TEST_F(Nullkiller2_Pathfinding_SummonBoat, planUsesExistingBoatMovedByTheSpell)
 	for(const auto & path : paths)
 		for(const auto & node : path.nodes)
 			EXPECT_FALSE(node.coord == boatPos && std::dynamic_pointer_cast<const NK2AI::AIPathfinding::SummonBoatAction>(node.specialAction)) << path.toString();
+}
+
+TEST_F(Nullkiller2_Pathfinding_SummonBoat, waterWalkingHeroDoesNotReturnOverTileOfTheBoatHeLeft)
+{
+	const int3 shore(SHORE_X, 16, 0);
+	const int3 boatTile(SHORE_X + 1, 15, 0);
+	const int3 tent(SHORE_X, 14, 0); // hero can not disembark onto a visitable object
+
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder
+		.size(36, false)
+		.playerActive(PLAYER)
+		.keymaster(tent, 0)
+		.hero(shore + int3(1, 0, 0), HeroTypeID(0), PLAYER)
+		.heroSpells({SpellID(SpellID::decode("core:waterWalk"))})
+		.heroEquipped({{ArtifactPosition::SPELLBOOK, ArtifactID::SPELLBOOK}});
+	for(int y = 0; y < 36; ++y)
+	{
+		for(int x = SHORE_X + 1; x < 36; ++x)
+			builder.terrain({x, y, 0}, TerrainId::WATER);
+		// tile of the boat is the only one that connects the sea to the shore and to the tent
+		if(y != boatTile.y)
+			builder.terrain({boatTile.x, y, 0}, TerrainId::ROCK);
+	}
+	for(const auto & rock : {int3(9, 13, 0), int3(10, 13, 0), int3(9, 14, 0), int3(9, 15, 0), int3(10, 15, 0)})
+		builder.terrain(rock, TerrainId::ROCK);
+	startWithMap(std::move(builder));
+	revealMap(PLAYER);
+
+	auto * hero = findHeroByOwner(PLAYER);
+	ASSERT_NE(hero, nullptr);
+	hero->mana = 200;
+
+	server = std::make_unique<GameHandlerTestServer>(gameState(), PLAYER);
+	gameHandler = std::make_unique<CGameHandler>(*server, gameState());
+	gameHandler->createBoat(boatTile, BoatId::CASTLE, PLAYER);
+	for(int x = boatTile.x; x <= boatTile.x + 2; ++x)
+	{
+		gameHandler->setMovePoints(hero->id, 3000);
+		ASSERT_TRUE(gameHandler->moveHero(hero->id, hero->convertFromVisitablePos(int3(x, boatTile.y, 0)), EMovementMode::STANDARD, false, PLAYER, EPathfindingLayer::SAIL));
+	}
+	gameHandler->setMovePoints(hero->id, 3000);
+
+	auto gateway = makeGateway(PLAYER);
+	auto & ai = *gateway->nullkiller;
+	NK2AI::NullkillerTestAccess::prepareState(ai);
+
+	EXPECT_FALSE(ai.pathfinder->getPathInfo(shore).empty());
+	EXPECT_TRUE(ai.pathfinder->getPathInfo(tent).empty()) << "path that can not be followed would be rejected only during its execution";
 }
 
 TEST_F(Nullkiller2_Pathfinding_SummonBoat, heroesDoNotMeetOnTileWhereBoatHasToAppear)
