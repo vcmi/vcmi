@@ -151,8 +151,9 @@ static Eye s_prev;
 static float s_shadow_far;
 static std::array<float, 16> s_lview; ///< from view space to the shadow map
 static std::array<float, 16> s_lworld; ///< from world space to the shadow map
-static std::array<V3, 3> s_shadow_axis;
-static std::array<float, 3> s_shadow_shift;
+static std::array<V3, 4> s_shadow_axis;
+static std::array<float, 4> s_shadow_shift;
+static float s_meet; ///< how fast the sun rays converge, see fitShadowMap()
 struct Drawn
 {
 	float x;
@@ -1147,57 +1148,71 @@ void FrameRenderer::uploadSprites()
 		glNamedBufferSubData(s_inst, 0, in.size() * sizeof(Inst), in.data());
 }
 
-/// Orthographic projection along the sunlight that covers the visible ground and what can cast a shadow on it
-
+/// Projection along the sunlight that covers the visible ground and what can cast a shadow on it.
+/// Sprites stand upright on the screen wherever they are, so parallel rays would throw all shadows toward one point of the picture.
+/// These rays meet in the plane of the camera instead: shadows fall the same way everywhere on the screen.
+/// In the middle of the view they have the direction of the sun
 void FrameRenderer::fitShadowMap(int size)
 {
 	const V3 lf = sunw * -1.f;
 	const V3 lr = norm(cross(V3{0, 0, 1}, lf));
 	const V3 lu = cross(lf, lr);
-	float a0 = 1e9f;
-	float a1 = -1e9f;
-	float b0 = 1e9f;
-	float b1 = -1e9f;
+	const V3 mid{s_cam.tx, s_cam.ty, s_cam.tz};
 	const float tx = tanf(s_cam.fov / 2) * s_cam.aspect;
 	const float ty = tanf(s_cam.fov / 2);
+	std::array<V3, 8> seen; // Corners of the view frustum at the lowest and at the highest ground, relative to the middle
+	float least = -1;
+	float most = 1;
 	for(int k = 0; k < 8; k++)
 	{
-		// Corners of the view frustum at the lowest and at the highest ground
 		const float vx = k & 1 ? tx : -tx;
 		const float vy = k & 2 ? ty : -ty;
 		const V3 d = unturn({vx, -vy * s_eye.s - s_eye.c, vy * s_eye.c - s_eye.s});
 		const float gz = s_cam.tz + (k & 4 ? 200.f : -40.f);
-		float q = d.z < -1e-3f ? (gz - s_eye.e.z) / d.z : s_shadow_far;
-		q = std::clamp(q, 0.f, s_shadow_far);
-		const V3 p = s_eye.e + d * q;
-		a0 = std::min(a0, dot(p, lr));
-		a1 = std::max(a1, dot(p, lr));
-		b0 = std::min(b0, dot(p, lu));
-		b1 = std::max(b1, dot(p, lu));
+		const float q = d.z < -1e-3f ? (gz - s_eye.e.z) / d.z : s_shadow_far;
+		seen[k] = s_eye.e + d * std::clamp(q, 0.f, s_shadow_far) - mid;
+		least = std::min(least, dot(seen[k], sunw));
+		most = std::max(most, dot(seen[k], sunw));
+	}
+	s_meet = std::clamp(-sun.z / s_cam.dist, .7f / least, .7f / most);
+
+	float a0 = 1e9f;
+	float a1 = -1e9f;
+	float b0 = 1e9f;
+	float b1 = -1e9f;
+	for(const V3 & p : seen)
+	{
+		const float w = 1 - s_meet * dot(p, sunw);
+		a0 = std::min(a0, dot(p, lr) / w);
+		a1 = std::max(a1, dot(p, lr) / w);
+		b0 = std::min(b0, dot(p, lu) / w);
+		b1 = std::max(b1, dot(p, lu) / w);
 	}
 	// Aligned to whole texels to keep the shadow edges stable while the view scrolls
 	const float ea = (a1 - a0) / size;
 	const float eb = (b1 - b0) / size;
-	a0 = floorf(a0 / ea) * ea;
+	const float ma = dot(mid, lr);
+	const float mb = dot(mid, lu);
+	a0 = floorf((a0 + ma) / ea) * ea - ma;
 	a1 = a0 + ea * size;
-	b0 = floorf(b0 / eb) * eb;
+	b0 = floorf((b0 + mb) / eb) * eb - mb;
 	b1 = b0 + eb * size;
-	const float mid = dot(V3{s_cam.tx, s_cam.ty, s_cam.tz}, lf);
-	const float c0 = mid - 3000;
-	const float c1 = mid + 3000;
-	const float sa = 2 / (a1 - a0);
-	const float sb = 2 / (b1 - b0);
-	const float sc = 1 / (c1 - c0);
-	s_shadow_axis[0] = lr * sa;
-	s_shadow_axis[1] = lu * sb;
-	s_shadow_axis[2] = lf * sc;
-	s_shadow_shift[0] = -(a0 + a1) / (a1 - a0);
-	s_shadow_shift[1] = -(b0 + b1) / (b1 - b0);
-	s_shadow_shift[2] = -c0 * sc;
-	const auto & [A, B, C] = s_shadow_axis;
-	s_lworld = {A.x, B.x, C.x, 0, A.y, B.y, C.y, 0, A.z, B.z, C.z, 0, s_shadow_shift[0], s_shadow_shift[1], s_shadow_shift[2], 1};
+
+	// Rows of the matrix; the shift is the value in the middle first
+	const V3 w = sunw * -s_meet;
+	s_shadow_shift = {-(a0 + a1) / (a1 - a0), -(b0 + b1) / (b1 - b0), .5f, 1};
+	s_shadow_axis = {lr * (2 / (a1 - a0)) + w * s_shadow_shift[0], lu * (2 / (b1 - b0)) + w * s_shadow_shift[1], lf * (1 / 6000.f) + w * .5f, w};
+	for(int i = 0; i < 4; i++)
+	{
+		const V3 & row = s_shadow_axis[i];
+		s_shadow_shift[i] -= dot(row, mid);
+		s_lworld[i] = row.x;
+		s_lworld[4 + i] = row.y;
+		s_lworld[8 + i] = row.z;
+		s_lworld[12 + i] = s_shadow_shift[i];
+	}
 	for(int i = 2; i < 16; i += 4)
-		s_lworld[i] = s_lworld[i] * 2 - (i == 14 ? 1 : 0); // Clip space depth is -1..1
+		s_lworld[i] = s_lworld[i] * 2 - s_lworld[i + 1]; // Clip space depth is -1..1
 }
 
 void FrameRenderer::drawShadowMap()
@@ -1227,15 +1242,13 @@ void FrameRenderer::drawShadowMap()
 	const V3 vr = unturn({1, 0, 0});
 	const V3 vu = unturn({0, -s_eye.s, s_eye.c});
 	const V3 vf = unturn({0, -s_eye.c, -s_eye.s});
-	for(int i = 0; i < 3; i++)
+	for(int i = 0; i < 4; i++)
 	{
 		s_lview[i] = dot(s_shadow_axis[i], vr);
 		s_lview[4 + i] = dot(s_shadow_axis[i], vu);
 		s_lview[8 + i] = dot(s_shadow_axis[i], vf);
 		s_lview[12 + i] = dot(s_shadow_axis[i], s_eye.e) + s_shadow_shift[i];
 	}
-	s_lview[3] = s_lview[7] = s_lview[11] = 0;
-	s_lview[15] = 1;
 	if(!fresh)
 		return;
 
@@ -1628,6 +1641,7 @@ void FrameRenderer::drawLighting()
 	tex(p_light, 5, "u_shadow", s_shadow_ok ? t_shadow.depth : 0);
 	glBindSampler(5, s_shadow_sampler);
 	glUniformMatrix4fv(L(p_light, "u_lmat"), 1, GL_FALSE, s_lview.data());
+	glUniform4f(L(p_light, "u_rays"), sun.x, sun.y, sun.z + s_meet * s_cam.dist, -s_meet);
 	glUniform4f(L(p_light, "u_sun"), sun.x, sun.y, sun.z, power);
 	glUniform3f(L(p_light, "u_sunc"), sunc.x, sunc.y, sunc.z);
 	glUniform3f(L(p_light, "u_ambient"), ambient.x, ambient.y, ambient.z);

@@ -119,6 +119,7 @@ uniform sampler2D u_aotex;
 uniform sampler2DShadow u_shadow;
 uniform mat4 u_lmat;
 uniform vec4 u_sun;     // xyz: direction toward the sun (view), w: strength
+uniform vec4 u_rays;    // Direction toward the sun from p for shadows: xyz + w * p
 uniform vec4 u_shadowp; // x: strength, y: softness (shadow texels), z, w: fade start and end (view depth)
 uniform vec4 u_light;   // x: AO strength, y: point light strength, z: frame noise
 uniform sampler2D u_more; // Ground: relief + 4 * gloss; standing sprites: shadow lookup offset toward the sun (map px)
@@ -156,8 +157,9 @@ float sunShadow(vec3 p, vec3 n, float tag, float z)
 	if (u_smap < 0.5) return 1.0;
 	// Normal offset against shadow acne. Standing sprites are also offset toward the sun so they do not shadow themselves
 	float texel = 1.0 / float(textureSize(u_shadow, 0).x);
-	vec3 q = p + n * (z * 0.0025) + (tag > 1.5 && tag < 3.5 ? u_sun.xyz * texture(u_more, v_uv).r : vec3(0.0));
+	vec3 q = p + n * (z * 0.0025) + (tag > 1.5 && tag < 3.5 ? normalize(u_rays.xyz + u_rays.w * p) * texture(u_more, v_uv).r : vec3(0.0));
 	vec4 lc = u_lmat * vec4(q, 1.0);
+	lc /= lc.w;
 	vec3 s = vec3(lc.xy * 0.5 + 0.5, lc.z);
 	if (any(lessThan(s.xy, vec2(0.0))) || any(greaterThan(s.xy, vec2(1.0))) || s.z > 1.0) return 1.0;
 	float a = ign(gl_FragCoord.xy + u_light.z * 7.0) * 6.2831853;
@@ -585,6 +587,7 @@ void main()
 	for (int i = 0; i < N; i++) {
 		float t = mix(t0, tmax, (float(i) + j) / float(N));
 		vec4 lc = u_lmat * vec4(dir * t, 1.0);
+		lc /= lc.w;
 		vec3 s = vec3(lc.xy * 0.5 + 0.5, lc.z);
 		float v = (any(lessThan(s.xy, vec2(0.0))) || any(greaterThan(s.xy, vec2(1.0))) || s.z > 1.0) ? 1.0 : texture(u_shadow, s);
 		lit += v;
