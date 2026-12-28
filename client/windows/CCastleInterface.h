@@ -348,6 +348,7 @@ class CFortScreen : public CStatusbarWindow
 
 		std::vector<std::shared_ptr<LabeledValue>> values;
 		std::shared_ptr<CPicture> icons;
+		std::shared_ptr<CPicture> initiativeIcon;
 		std::shared_ptr<CAnimImage> buildingIcon;
 		std::shared_ptr<CLabel> buildingName;
 

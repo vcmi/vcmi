@@ -136,6 +136,7 @@ class CStackWindow : public CWindowObject
 			HEALTH_LEFT,
 			SPEED,
 			MANA,
+			INITIATIVE, // only if initiative module is active
 			AFTER_LAST
 		};
 
@@ -143,7 +144,7 @@ class CStackWindow : public CWindowObject
 		std::shared_ptr<CPicture> deadCommanderOverlay;
 		std::shared_ptr<LRClickableArea> animationArea;
 		std::shared_ptr<CLabel> name;
-		std::array<std::shared_ptr<CPicture>, 8> statIcons;
+		std::array<std::shared_ptr<CPicture>, 9> statIcons;
 		std::shared_ptr<CPicture> icons;
 		std::shared_ptr<MoraleLuckBox> morale;
 		std::shared_ptr<MoraleLuckBox> luck;
@@ -159,8 +160,8 @@ class CStackWindow : public CWindowObject
 
 		static ImagePath getBackgroundName(bool showExp, bool showArt);
 
-		std::array<std::string, 8> statNames;
-		std::array<std::string, 8> statFormats;
+		std::array<std::string, 9> statNames;
+		std::array<std::string, 9> statFormats;
 	public:
 		MainSection(CStackWindow * owner, int yOffset, bool showExp, bool showArt);
 	};
