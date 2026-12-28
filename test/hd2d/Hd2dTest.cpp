@@ -84,6 +84,38 @@ TEST(Hd2dTest, CameraStaysOnMap)
 	}
 }
 
+TEST(Hd2dTest, CameraTurnsWithoutJumps)
+{
+	for(int width : {36, 252})
+		for(int height : {36, 252})
+			for(float position : {0.f, .05f, .5f, 1.f})
+			{
+				const float x = width * 32 * position;
+				const float y = height * 32 * position;
+				Camera last;
+				for(int i = 0; i <= 470; i++)
+				{
+					Camera camera = camera_for(x, y, 0, 1600, 900);
+					camera.pitch = (28 + i * .1f) / 57.29578f;
+					camera_edges(camera, width, height);
+					if(i > 0)
+					{
+						ASSERT_NEAR(camera.tx, last.tx, 32);
+						ASSERT_NEAR(camera.ty, last.ty, 32);
+					}
+					last = camera;
+
+					// The centre of the original view stays visible
+					float u;
+					float v;
+					float depth;
+					ASSERT_TRUE(camera_project(camera, x, y, 0, u, v, depth));
+					ASSERT_NEAR(u, .5f, .501f);
+					ASSERT_NEAR(v, .5f, .501f);
+				}
+			}
+}
+
 TEST(Hd2dTest, SettingsAreClamped)
 {
 	const Config before = cfg;

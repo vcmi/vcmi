@@ -68,15 +68,16 @@ Camera camera_for(float cx, float cy, float ground, int rw, int rh)
 	return c;
 }
 
-/// Camera centre on one axis. v: centre of the original view, g1: map size, c0, c1: range allowed for the camera, all in px.
+/// Camera centre on one axis. v: centre of the original view, g1: map size, c0, c1: range allowed for the camera,
+/// mid: centre to approach if the range is empty because the whole map is in view, all in px.
 /// Keeps the view from extending far past the map edge: near the range limits the camera moves at half the scroll speed,
 /// so it never stops while the original view scrolls
-static float edge(float v, float g1, float c0, float c1)
+static float edge(float v, float g1, float c0, float c1, float mid)
 {
 	if(c0 > c1)
-		c0 = c1 = g1 / 2;
-	c0 = std::max(c0, 0.f);
-	c1 = std::min(c1, g1);
+		c0 = c1 = std::clamp(mid, c1, c0);
+	c0 = std::clamp(c0, 0.f, g1);
+	c1 = std::clamp(c1, 0.f, g1);
 	const float e0 = c0;
 	const float e1 = g1 - c1;
 	if(2 * (e0 + e1) >= g1)
@@ -89,13 +90,29 @@ static float edge(float v, float g1, float c0, float c1)
 }
 void camera_edges(Camera & c, int w, int h)
 {
+	// All limits must be continuous in pitch, field of view and zoom, otherwise the view jumps when these change
+	const float width = w * 32.f;
+	const float height = h * 32.f;
+	const float t = tanf(c.fov / 2);
+	const float k = cosf(c.pitch);
 	const float eye = c.dist * sinf(c.pitch);
-	const float back = c.dist * cosf(c.pitch);
-	const float x = c.dist * tanf(c.fov / 2) * c.aspect;
-	const float n = eye / tanf(c.pitch - c.fov / 2) - back;
-	const float s = back - eye / tanf(std::min(c.pitch + c.fov / 2, 3.f)); // Visible ground north and south of the centre
-	c.tx = edge(c.tx, w * 32.f, x - 160, w * 32 + 160 - x);
-	c.ty = edge(c.ty, h * 32.f, n - 420, h * 32 + 110 - s);
+	const float back = c.dist * k;
+	const float x = c.dist * t * c.aspect;
+	const float s = back - eye / tanf(std::min(c.pitch + c.fov / 2, 3.f)); // Visible ground south of the centre
+
+	// The northern map edge stays above 0.7 of the way from the centre of the screen to its top, less at low angles, where
+	// the visible ground reaches the horizon. At steep angles, at most 420 px beyond the edge are visible
+	const float up = std::min(.7f * t, .5f * tanf(c.pitch));
+	float n = up / (sinf(c.pitch) - up * k) * c.dist;
+	if(c.pitch - c.fov / 2 > .001f)
+		n = std::min(n, eye / tanf(c.pitch - c.fov / 2) - back - 420);
+
+	const float side = std::min(x - 160, x * (1 - s * k / c.dist) - 32); // Less is visible at the bottom of the screen
+	c.tx = edge(c.tx, width, side, width - side, width / 2);
+
+	const float m = c.dist - height * k;
+	const float mid = (sqrtf(m * m + 2 * k * height * c.dist) - m) / (2 * k); // Both edges equally far from the centre on screen
+	c.ty = edge(c.ty, height, n, height + 110 - s, mid);
 }
 
 void camera_window(const Camera & c, int & x0, int & y0, int & x1, int & y1)

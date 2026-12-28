@@ -656,6 +656,8 @@
 	"vcmi.hd2d.volcano_width.hover": "Volcano smoke width",
 	"vcmi.hd2d.volcano_wind.hover": "Volcano smoke wind",
 	"vcmi.hd2d.water_clarity.hover": "Water clarity",
+	"vcmi.hd2d.water_scale.help": "Larger: broader waves and a pattern that repeats less often.",
+	"vcmi.hd2d.water_scale.hover": "Water scale",
 	"vcmi.hd2d.wave_height.hover": "Waves",
 	"vcmi.hd2d.week.help": "Morning on day 1, evening on day 7.",
 	"vcmi.hd2d.week.hover": "Sun follows the week",

@@ -44,6 +44,7 @@ struct Config
 	float sharpen = 0.27f;
 	float detail = 1.71f; // fine structure added to the ground
 	float wave_height = 2.34f;
+	float water_scale = 1; ///< Size of the waves and patterns of the water
 	float foam = 2;
 	float water_clarity = 1.93f;
 	float mirror = 1.01f;

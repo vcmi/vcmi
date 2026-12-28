@@ -57,6 +57,7 @@ const Opt OPTS[] = {
 	H("ground"),
 	F(detail, 0, 2),
 	F(wave_height, 0, 2.5f),
+	F(water_scale, .4f, 4),
 	F(foam, 0, 2),
 	F(water_clarity, .2f, 3),
 	F(mirror, 0, 2),

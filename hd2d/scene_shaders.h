@@ -442,6 +442,7 @@ void main()
 inline constexpr const char * SEA_FS = R"(
 in vec3 v_w;
 uniform vec4 u_sea;   // x: wave height, y: foam, z: clarity, w: sun strength
+uniform vec2 u_tide;  // x: 1 / water_scale, y: time of the sea
 uniform vec3 u_deep, u_shallow, u_sunw;
 float caustic(vec2 p, float t)
 {
@@ -455,8 +456,8 @@ float caustic(vec2 p, float t)
 }
 void main()
 {
-	vec2 p = v_w.xy, dx = dFdx(p), dy = dFdy(p);
-	float t = u_eye.w, d = shoreAt(p) + (vnoise(p * 0.21) - 0.5) * 1.6;
+	vec2 p = v_w.xy, w = p * u_tide.x, dx = dFdx(w), dy = dFdy(w);
+	float t = u_tide.y, d = shoreAt(p) + (vnoise(p * 0.21) - 0.5) * 1.6;
 	if (d < -1.2) discard;
 	vec4 kind = texture(u_ckind, (p - u_win.xy) * u_win.zw);
 	if (kind.r > 0.25) discard; // lava
@@ -465,24 +466,24 @@ void main()
 	vec2 slope;
 	float var;
 	vec3 chop;
-	fftWaves(p * 1.6, dx * 1.6, dy * 1.6, slope, var, chop);
+	fftWaves(w * 1.6, dx * 1.6, dy * 1.6, slope, var, chop);
 	float wide = smoothstep(8.0, 60.0, d);  // Narrow water (rivers) only ripples
-	float gust = mix(0.5, 1.3, smoothstep(0.25, 0.75, fbm(p / 420.0 + t * vec2(0.012, 0.006))));
+	float gust = mix(0.5, 1.3, smoothstep(0.25, 0.75, fbm(w / 420.0 + t * vec2(0.012, 0.006))));
 	float rip = smoothstep(-1.0, 9.0, d) * u_sea.x * gust * mix(0.35, 0.95, wide) * (1.0 - 0.6 * mud);
 	slope *= rip;
 	vec3 nw = normalize(vec3(-slope, 1.0)), V = -normalize(v);
 	float cosv = max(dot(V, dirView(vec3(0, 0, 1))), 0.15), bedd = clamp(d * 0.62, 0.0, 30.0) * mix(1.6, 1.0, wide);
 	vec3 bed = bedAt(p + nw.xy * min(d, 16.0) * 1.2) * mix(0.8, 0.55, smoothstep(0.0, 6.0, d));
-	bed *= 1.0 + u_sea.w * exp(-bedd / 30.0) * (caustic(p * 0.05, t) * 1.2 - 0.2);
+	bed *= 1.0 + u_sea.w * exp(-bedd / 30.0) * (caustic(w * 0.05, t) * 1.2 - 0.2);
 	vec3 T = exp(-vec3(0.16, 0.075, 0.058) / max(u_sea.z, 0.05) * bedd / cosv);
 	vec3 deep = mix(u_shallow, u_deep, smoothstep(4.0, 70.0, d));
 	vec3 body = bed * T + deep * (1.0 - T);
-	body = mix(body, vec3(0.20, 0.13, 0.07) * (0.7 + 0.6 * fbm(p * 0.07 + t * 0.05)), mud);
-	body = mix(body, vec3(0.085, 0.215, 0.33) * (0.8 + 0.5 * fbm(p * 0.09 - t * vec2(0.05, 0.08))), 0.72 * (1.0 - wide) * (1.0 - mud)); // Bluer tint so rivers do not look like wet ground
+	body = mix(body, vec3(0.20, 0.13, 0.07) * (0.7 + 0.6 * fbm(w * 0.07 + t * 0.05)), mud);
+	body = mix(body, vec3(0.085, 0.215, 0.33) * (0.8 + 0.5 * fbm(w * 0.09 - t * vec2(0.05, 0.08))), 0.72 * (1.0 - wide) * (1.0 - mud)); // Bluer tint so rivers do not look like wet ground
 	body *= clamp(1.0 + dot(nw.xy, u_sunw.xy) * 0.75 * u_sea.w, 0.78, 1.45); // Swell shading toward and away from the sun
 	vec3 cj = chop * rip * 1.2;
 	float fold = (1.0 - cj.x) * (1.0 - cj.y) - cj.z * cj.z, crest = (1.0 - smoothstep(0.05, 0.45, fold)) * 0.6 * wide;
-	float pattern = fbm(p * 0.07 + vec2(t * 0.07, t * 0.05)), lace = fbm(p * 0.19 - vec2(t * 0.11, t * 0.08));
+	float pattern = fbm(w * 0.07 + vec2(t * 0.07, t * 0.05)), lace = fbm(w * 0.19 - vec2(t * 0.11, t * 0.08));
 	float open_ = smoothstep(14.0, 40.0, shoreAt(p + 26.0 * normalize(vec2(shoreAt(p + vec2(6, 0)) - shoreAt(p - vec2(6, 0)), shoreAt(p + vec2(0, 6)) - shoreAt(p - vec2(0, 6))) + 1e-4)));
 	float swash = 3.0 + 2.2 * sin(t * 0.8 + pattern * 7.0), shore = 1.0 - smoothstep(0.0, swash, d);
 	float bands = (1.0 - smoothstep(8.0, 34.0, d)) * smoothstep(0.6, 0.95, sin(d * 0.42 + t * 0.9 + pattern * 3.0) * 0.5 + 0.5);

@@ -172,6 +172,7 @@ static std::vector<float> s_fog; ///< visibility of the tiles, as shown
 static std::vector<float> s_fog_to; ///< visibility of the tiles, target
 static bool s_fog_moves;
 static float s_day = -1;
+static double s_tide; ///< Time of the sea in seconds. Broader waves are slower, so it depends on water_scale
 
 static GLuint program(const char * name, const std::string & fs)
 {
@@ -911,7 +912,10 @@ GLuint FrameRenderer::render()
 	compose(b);
 	findSea();
 	if(sea)
-		fft_waves_update(now);
+	{
+		s_tide += dt / sqrtf(h.water_scale);
+		fft_waves_update(s_tide);
+	}
 	drawShadowMap();
 	drawScene();
 	drawAmbientOcclusion();
@@ -1427,6 +1431,7 @@ void FrameRenderer::drawSea()
 		std::min(gy0 + gcy * step, shore_[3] * 4 + 32.f)
 	);
 	glUniform4f(L(p_sea, "u_sea"), h.wave_height * (under ? .4f : 1.f), h.foam * (under ? .5f : 1.f), h.water_clarity, std::min(power, 1.5f));
+	glUniform2f(L(p_sea, "u_tide"), 1 / h.water_scale, static_cast<float>(fmod(s_tide, 3600.0)));
 	glUniform3f(L(p_sea, "u_deep"), .020f, .135f, .240f);
 	glUniform3f(L(p_sea, "u_shallow"), .07f, .29f, .36f);
 	glUniform3f(L(p_sea, "u_sunw"), sunw.x, sunw.y, sunw.z);
