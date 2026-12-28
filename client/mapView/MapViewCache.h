@@ -81,8 +81,14 @@ class MapViewCache
 
 	std::unique_ptr<Canvas> terrain;
 	std::unique_ptr<Canvas> terrainTransition;
-	std::unique_ptr<Canvas> intermediate;
 	std::unique_ptr<MapRenderer> mapRenderer;
+
+	/// Tiles drawn at native size, waiting to be scaled into the terrain cache together
+	std::unique_ptr<Canvas> intermediate;
+	std::vector<int3> pendingTiles;
+
+	/// Number of tiles along each side of the intermediate canvas
+	int batchSide = 1;
 
 	/// Canvas of the given logical size, drawing onto a GPU render target when this view
 	/// uses the GPU layer and onto a plain surface otherwise
@@ -95,6 +101,8 @@ class MapViewCache
 	std::shared_ptr<CAnimation> iconsStorage;
 
 	Canvas getTile(const int3 & coordinates);
+	Canvas getIntermediateTile(size_t index);
+	void flushPendingTiles();
 	void updateTile(const std::shared_ptr<IMapRendererContext> & context, const int3 & coordinates);
 
 	/// Walks the visible window of the cache. Because tiles are stored wrapped around on both

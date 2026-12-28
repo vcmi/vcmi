@@ -58,6 +58,10 @@ std::unique_ptr<Canvas> MapViewCache::createCanvas(const Point & size) const
 	return std::make_unique<Canvas>(size, CanvasScalingPolicy::AUTO);
 }
 
+/// On a tiling GPU every switch of render target reloads the whole target, so tiles that need scaling
+/// are drawn in batches. A larger batch saves few further switches, but takes a lot more memory.
+static constexpr int maximalBatchSide = 16;
+
 void MapViewCache::ensureCanvases()
 {
 	const bool useGpu = useGpuLayer && ENGINE->screenHandler().isGpuRenderingEnabled();
@@ -92,7 +96,12 @@ void MapViewCache::ensureCanvases()
 	cachedCanvasDimensions = cacheDimensions;
 	canvasGeneration = currentGeneration;
 
-	intermediate = createCanvas(MapViewModel::getNativeTileSize());
+	// surfaces have no switching cost that a batch could save
+	const int tilePixels = MapViewModel::getNativeTileSize().x * ENGINE->screenHandler().getScalingFactor();
+	batchSide = useGpu ? std::clamp(maxCanvasSize / tilePixels, 1, maximalBatchSide) : 1;
+
+	// created on first use - most zoom levels never need it
+	intermediate.reset();
 	terrain = createCanvas(cacheDimensions);
 	terrainTransition = createCanvas(model->getPixelsVisibleDimensions());
 
@@ -104,6 +113,24 @@ void MapViewCache::ensureCanvases()
 Canvas MapViewCache::getTile(const int3 & coordinates)
 {
 	return Canvas(*terrain, model->getCacheTileArea(coordinates));
+}
+
+Canvas MapViewCache::getIntermediateTile(size_t index)
+{
+	const Point tileSize = MapViewModel::getNativeTileSize();
+
+	if(!intermediate)
+		intermediate = createCanvas(tileSize * batchSide);
+
+	return Canvas(*intermediate, Rect(Point(index % batchSide, index / batchSide) * tileSize, tileSize));
+}
+
+void MapViewCache::flushPendingTiles()
+{
+	for(size_t i = 0; i < pendingTiles.size(); ++i)
+		getTile(pendingTiles[i]).drawScaled(getIntermediateTile(i), Point(0, 0), model->getCacheTileSize());
+
+	pendingTiles.clear();
 }
 
 std::shared_ptr<IImage> MapViewCache::getOverlayImageForTile(const std::shared_ptr<IMapRendererContext> & context, const int3 & coordinates)
@@ -184,22 +211,22 @@ void MapViewCache::updateTile(const std::shared_ptr<IMapRendererContext> & conte
 		++animatedTilesRedrawn;
 	}
 
-	Canvas target = getTile(coordinates);
+	const bool needsScaling = model->getCacheTileSize() != MapViewModel::getNativeTileSize();
+	Canvas target = needsScaling ? getIntermediateTile(pendingTiles.size()) : getTile(coordinates);
 
 	const uint32_t placeholdersBefore = ENGINE->renderHandler().getPlaceholderDrawCount();
 
-	if(model->getCacheTileSize() == MapViewModel::getNativeTileSize())
-	{
-		mapRenderer->renderTile(*context, target, coordinates, true);
-	}
-	else
-	{
-		mapRenderer->renderTile(*context, *intermediate, coordinates, true);
-		target.drawScaled(*intermediate, Point(0, 0), model->getCacheTileSize());
-	}
+	mapRenderer->renderTile(*context, target, coordinates, true);
 
 	if(context->filterGrayscale())
 		target.applyGrayscale();
+
+	if(needsScaling)
+	{
+		pendingTiles.push_back(coordinates);
+		if(pendingTiles.size() == batchSide * batchSide)
+			flushPendingTiles();
+	}
 
 	// A tile drawn from a stretched stand-in is not final. Leaving its checksum empty keeps
 	// it out of the cache, so it is drawn again until the upscale it waits for has finished.
@@ -245,6 +272,8 @@ void MapViewCache::update(const std::shared_ptr<IMapRendererContext> & context)
 	for(int y = dimensions.top(); y < dimensions.bottom(); ++y)
 		for(int x = dimensions.left(); x < dimensions.right(); ++x)
 			updateTile(context, {x, y, model->getLevel()});
+
+	flushPendingTiles();
 
 	drainingAnimationBurst = animatedTilesDirty > animatedTilesRedrawn;
 	animatedTilesDirtyBefore = animatedTilesDirty;
