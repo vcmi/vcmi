@@ -27,8 +27,8 @@
 #include "render/IRenderHandler.h"
 #include "hd2d/Hd2d.h"
 #ifdef VCMI_APPLE
-#	include "../../hd2d/apple/GlSurface.h"
-#	include "../../hd2d/apple/MetalGl.h"
+#	include "../../client/lib/hd2d/apple/GlSurface.h"
+#	include "../../client/lib/hd2d/apple/MetalGl.h"
 #endif
 
 #include "lib/CConfigHandler.h"

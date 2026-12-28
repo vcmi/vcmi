@@ -16,7 +16,7 @@
 
 /// Compiled instead of the other files of this folder when ENABLE_HD2D is off: the client always draws its own graphics
 #ifdef VCMI_APPLE
-namespace hd // hd2d/apple, for ScreenHandler
+namespace hd // client/lib/hd2d/apple, for ScreenHandler
 {
 std::shared_ptr<void> gl_surface(int width, int height)
 {

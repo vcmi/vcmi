@@ -9,7 +9,7 @@
  */
 #pragma once
 
-#include "../../hd2d/scene.h"
+#include "../lib/hd2d/scene.h"
 #include "../../lib/Rect.h"
 #include "../render/ImageLocator.h"
 

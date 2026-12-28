@@ -10,8 +10,8 @@
 #include "StdInc.h"
 #include "Pictures.h"
 
-#include "../../hd2d/config.h"
-#include "../../hd2d/hd.h"
+#include "../lib/hd2d/config.h"
+#include "../lib/hd2d/hd.h"
 #include "../../lib/filesystem/Filesystem.h"
 #include "../../lib/mapObjects/ObjectTemplate.h"
 #include "../GameEngine.h"

@@ -477,6 +477,8 @@ endif()
 
 target_link_libraries(vcmiclientcommon PRIVATE vcmiservercommon)
 if(ENABLE_HD2D)
+	add_subdirectory(lib/hd2d)
+	vcmi_set_output_dir(hd2d "")
 	target_link_libraries(vcmiclientcommon PRIVATE hd2d)
 endif()
 

@@ -32,7 +32,7 @@
 #include "../../lib/GameLibrary.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
 
-#include "../../hd2d/gfx.h"
+#include "../lib/hd2d/gfx.h"
 
 namespace hd2d
 {

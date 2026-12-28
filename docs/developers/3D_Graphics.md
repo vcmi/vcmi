@@ -4,7 +4,7 @@ Optional rendering of the adventure map and battles in 3D. Town screens and all 
 
 ## Structure
 
-- `hd2d/`: static library with the renderer. It does not include any VCMI or SDL header. Its input is `hd::World` (`hd2d/scene.h`), its output is an OpenGL texture.
+- `client/lib/hd2d/`: static library with the renderer, a git submodule from [heroes3d-renderer](https://github.com/flamacore/heroes3d-renderer). It does not include any VCMI or SDL header. Its input is `hd::World` (`client/lib/hd2d/scene.h`), its output is an OpenGL texture.
   - `apple/`: the OpenGL functions used by the renderer, implemented with Metal; and the exchange of pictures between OpenGL contexts on macOS
 - `client/hd2d/`: fills `hd::World` from the client classes and contains the settings window.
   - `Hd2d.cpp`: startup, settings, drawing of a scene in place of a layer
@@ -39,11 +39,11 @@ The renderer uses the same API as the SDL renderer:
 | SDL renderer | 3D renderer | Exchange of the picture |
 | --- | --- | --- |
 | `metal` (macOS, iOS) | Metal | `metal_texture` creates a `CVPixelBuffer`, which the SDL renderer uses as a texture. `metal_copy` copies each picture to it. |
-| `opengl` (macOS) | OpenGL 4.1 | SDL requests OpenGL 2.1 on all platforms. Only macOS provides exactly this version, which can't share textures with newer ones. `hd2d/apple/GlSurface.mm` copies each picture to an `IOSurface` and from there to the texture of SDL. |
+| `opengl` (macOS) | OpenGL 4.1 | SDL requests OpenGL 2.1 on all platforms. Only macOS provides exactly this version, which can't share textures with newer ones. `client/lib/hd2d/apple/GlSurface.mm` copies each picture to an `IOSurface` and from there to the texture of SDL. |
 
-iOS only provides OpenGL ES 3.0, so it always needs Metal. The renderer has a single code path for all platforms: `hd2d/apple/MetalGl.mm` provides the OpenGL functions it uses (`HD_GL` in `hd2d/gl.h`) with Metal. It reports itself as OpenGL ES 3.2. Only what the renderer needs is implemented, so new OpenGL functions or formats in the renderer have to be added there as well.
+iOS only provides OpenGL ES 3.0, so it always needs Metal. The renderer has a single code path for all platforms: `client/lib/hd2d/apple/MetalGl.mm` provides the OpenGL functions it uses (`HD_GL` in `client/lib/hd2d/gl.h`) with Metal. It reports itself as OpenGL ES 3.2. Only what the renderer needs is implemented, so new OpenGL functions or formats in the renderer have to be added there as well.
 
-`hd2d/apple/MetalShader.cpp` translates the shaders when they are loaded. Metal shaders are C++: types and functions of GLSL are declared in a header (`PRELUDE`), and the shader becomes a struct whose members are its inputs and outputs. Only declarations are rewritten, so the shaders must follow these rules:
+`client/lib/hd2d/apple/MetalShader.cpp` translates the shaders when they are loaded. Metal shaders are C++: types and functions of GLSL are declared in a header (`PRELUDE`), and the shader becomes a struct whose members are its inputs and outputs. Only declarations are rewritten, so the shaders must follow these rules:
 
 - one declaration per line, outside of functions
 - `#ifdef` and `#ifndef` are the only conditions
@@ -68,7 +68,7 @@ An image that can't be loaded is reported once in the log and is not drawn.
 
 ## Frame
 
-`FrameRenderer` in `hd2d/hd.cpp` draws one frame in these passes:
+`FrameRenderer` in `client/lib/hd2d/hd.cpp` draws one frame in these passes:
 
 1. Shadow map of the sun
 2. Scene: color, albedo, normal, emission, depth, motion and material
@@ -76,9 +76,9 @@ An image that can't be loaded is reported once in the log and is not drawn.
 4. Depth of field, light shafts, bloom, tone mapping
 5. Temporal anti-aliasing and sharpening
 
-Before that, `hd2d/poses.cpp` can draw poses between two images of a creature animation (setting "Smoother creatures", off by default): the motion between the images is estimated per block of 8 x 8 pixels, and both images are moved along it and blended.
+Before that, `client/lib/hd2d/poses.cpp` can draw poses between two images of a creature animation (setting "Smoother creatures", off by default): the motion between the images is estimated per block of 8 x 8 pixels, and both images are moved along it and blended.
 
-Shaders are written in GLSL. `gl_program` in `hd2d/gl.cpp` adds the header for OpenGL or OpenGL ES. For iOS they are translated, see above.
+Shaders are written in GLSL. `gl_program` in `client/lib/hd2d/gl.cpp` adds the header for OpenGL or OpenGL ES. For iOS they are translated, see above.
 
 On mobile devices the smoke over unexplored areas is off by default, volcano clouds are not available, and shadows, ambient occlusion and resolution are reduced.
 
@@ -86,4 +86,4 @@ On mobile devices the smoke over unexplored areas is off by default, volcano clo
 
 The settings window opens with the button "3D graphics" in the settings window of the game or with Ctrl+O. On mobile devices, the adventure map also has a button for it while 3D graphics are on.
 
-Settings are listed in `hd2d/config.cpp`. Values that differ from the defaults are stored in `persistentStorage.json` under `hd2d`. Names and descriptions use the translation keys `vcmi.hd2d.*`.
+Settings are listed in `client/lib/hd2d/config.cpp`. Values that differ from the defaults are stored in `persistentStorage.json` under `hd2d`. Names and descriptions use the translation keys `vcmi.hd2d.*`.

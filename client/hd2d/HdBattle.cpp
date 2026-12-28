@@ -49,7 +49,7 @@
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
 
-#include "../../hd2d/gfx.h"
+#include "../lib/hd2d/gfx.h"
 
 namespace hd2d
 {

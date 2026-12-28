@@ -9,10 +9,10 @@
  */
 #include "StdInc.h"
 
-#include "../../hd2d/config.h"
-#include "../../hd2d/apple/MetalShader.h"
-#include "../../hd2d/poses.h"
-#include "../../hd2d/scene.h"
+#include "../../client/lib/hd2d/config.h"
+#include "../../client/lib/hd2d/apple/MetalShader.h"
+#include "../../client/lib/hd2d/poses.h"
+#include "../../client/lib/hd2d/scene.h"
 
 using namespace hd;
 

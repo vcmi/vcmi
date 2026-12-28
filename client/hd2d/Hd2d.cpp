@@ -10,7 +10,7 @@
 #include "StdInc.h"
 #include "Hd2d.h"
 
-#include "../../hd2d/gfx.h"
+#include "../lib/hd2d/gfx.h"
 #include "../../lib/CConfigHandler.h"
 #include "../GameEngine.h"
 

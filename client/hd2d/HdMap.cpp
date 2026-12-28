@@ -37,7 +37,7 @@
 #include "../../lib/mapping/CMap.h"
 #include "../../lib/mapping/TerrainTile.h"
 
-#include "../../hd2d/gfx.h"
+#include "../lib/hd2d/gfx.h"
 #include "../../lib/ScopeGuard.h"
 
 namespace hd2d
