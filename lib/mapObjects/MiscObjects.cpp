@@ -90,6 +90,7 @@ void CGMine::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance *
 	{
 		if(LIBRARY->getGameDataMode() != GameLibrary::GameDataMode::DEMO_ROE)
 			gameEvents.showGarrisonDialog(id, h->id, MetaString());
+		return;
 	}
 	else if (relations == PlayerRelations::ALLIES)//ally
 		return;
