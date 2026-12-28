@@ -541,6 +541,10 @@
 								0,
 								0
 							],
+							"removedObjects": [
+								"event_100",
+								"witchHut_19"
+							],
 							"secondary": [],
 							"spellCast": {
 								"level": 0
