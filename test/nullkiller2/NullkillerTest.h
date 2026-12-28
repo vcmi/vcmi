@@ -26,6 +26,11 @@ public:
 		return ai.executeTask(task);
 	}
 
+	static void updateState(Nullkiller & ai)
+	{
+		ai.updateState();
+	}
+
 	static void prepareState(Nullkiller & ai)
 	{
 		ai.resetState();

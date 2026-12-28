@@ -90,6 +90,8 @@ void AdventureSpellCast::accept(AIGateway * aiGw)
 	// Restore only afterwards: a battle started by the cast suspends waiting and restores it on its own end
 	aiGw->waitTillFree();
 	aiGw->cc->waitTillRealize = wait;
+	// Summon Boat may move an existing boat, which does not invalidate planner paths by itself
+	aiGw->nullkiller->invalidatePathfinderData();
 
 	// the server may refuse a cast that looked possible here; reporting it as done would make
 	// the planner pick the same cast again and again
