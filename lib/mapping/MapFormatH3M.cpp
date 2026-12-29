@@ -159,9 +159,6 @@ void CMapLoaderH3M::readHeader()
 			int32_t townTypesCount = reader->readUInt32();
 			int8_t allowedDifficultiesMask = reader->readInt8Checked(1, 31);
 
-			// wrong assumption and this is not related to factions?
-			// assert(features.factionsCount == townTypesCount);
-
 			if (features.factionsCount != townTypesCount)
 				logGlobal->warn("Map '%s': Expected %d factions, but %d found!", mapName, features.factionsCount, townTypesCount);
 

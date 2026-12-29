@@ -174,7 +174,7 @@ MapFormatFeaturesH3M MapFormatFeaturesH3M::getFeaturesHOTA(uint32_t hotaVersion)
 
 		result.heroesBytes = 25;
 	}
-	if (hotaVersion >= 7)
+	if (hotaVersion >= 9)
 	{
 		result.factionsCount = 12; // + Bulwark
 		result.creaturesCount = 200; // + 14 Bulwark
