@@ -1837,14 +1837,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readBlackMarket(const int3 & ma
 	{
 		for (int i = 0; i < 7; ++i)
 		{
-			ArtifactID artifact = reader->readArtifact();
-			reader->readSpell16(); // spell of a scroll. Not used by any known map
-
-			if (artifact == ArtifactID::SPELL_SCROLL)
-			{
-				logGlobal->warn("Map '%s': Black Market at %s: option to sell scroll is not implemented", mapName, mapPosition.toString());
-				artifact = ArtifactID::NONE;
-			}
+			ArtifactID artifact = reader->readArtifact32();
 
 			if (market)
 				market->startingArtifacts.push_back(artifact);
