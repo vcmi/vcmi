@@ -127,6 +127,7 @@ static TBonusParametersPtr loadBonusAddInfo(BonusType type, const std::string & 
 		case BonusType::PRIMARY_SKILL:
 		case BonusType::SLAYER:
 		case BonusType::SPELL_IMMUNITY:
+		case BonusType::LEVEL_SPELL_IMMUNITY:
 		case BonusType::DARKNESS:
 		case BonusType::FULL_MAP_SCOUTING:
 		case BonusType::FULL_MAP_DARKNESS:

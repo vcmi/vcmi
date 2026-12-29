@@ -412,6 +412,7 @@
 							"PRIMARY_SKILL", 
 							"SLAYER",
 							"SPELL_IMMUNITY",
+							"LEVEL_SPELL_IMMUNITY",
 							"DARKNESS", 
 							"FULL_MAP_SCOUTING", 
 							"FULL_MAP_DARKNESS", 

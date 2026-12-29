@@ -178,19 +178,13 @@ protected:
 		if (m->getSpellLevel() <= 0)
 			return true;
 
-		bool hasAbsoluteImmunity = false;
+		// natural immunity can be negated by Orb of Vulnerability, so it is checked separately in NormalLevelCondition
+		const auto isAbsolute = [](const Bonus * bonus)
+		{
+			return bonus->parameters && bonus->parameters->toNumber() == 1;
+		};
 
-		const auto & levelImmunities = target->getBonusesOfType(BonusType::LEVEL_SPELL_IMMUNITY);
-		for (const auto & bonus : *levelImmunities)
-			if (bonus->parameters && bonus->parameters->toNumber() == 1)
-				hasAbsoluteImmunity = true;
-
-		if (!hasAbsoluteImmunity)
-			return true;
-
-		return levelImmunities->totalValue() < m->getSpellLevel();
-
-		return true;
+		return target->getBonusesOfType(BonusType::LEVEL_SPELL_IMMUNITY)->valOfBonuses(isAbsolute) < m->getSpellLevel();
 	}
 };
 
