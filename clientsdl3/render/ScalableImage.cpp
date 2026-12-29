@@ -177,8 +177,10 @@ void ScalableImageParameters::preparePalette(const SDL_Palette * originalPalette
 		{
 			// shadow below selection belongs to the shadow layer - keeping it here would draw it twice
 			setOverlayColor(originalPalette, Colors::TRANSPARENCY, false);
-			const std::array<SDL_Color, 2> transparent = { CSDL_Ext::toSDL(Colors::TRANSPARENCY), CSDL_Ext::toSDL(Colors::TRANSPARENCY) };
-			SDL_SetPaletteColors(palette, transparent.data(), 6, transparent.size());
+			const SDL_Color transparent = CSDL_Ext::toSDL(Colors::TRANSPARENCY);
+			for (int i : {6,7})
+				if (colorsSimilar(originalPalette->colors[i], sourcePalette[i]))
+					setPaletteColors(palette, &transparent, i, 1);
 			break;
 		}
 	}
@@ -195,6 +197,10 @@ void ScalableImageParameters::setOverlayColor(const SDL_Palette * originalPalett
 	{
 		for (int i : {6,7})
 		{
+			// many sprites use these for the body, unlike color 5
+			if (!colorsSimilar(originalPalette->colors[i], sourcePalette[i]))
+				continue;
+
 			SDL_Color shadowColor = CSDL_Ext::toSDL(addColors(targetPalette[i], color));
 			setPaletteColors(palette, &shadowColor, i, 1);
 		}
