@@ -159,7 +159,7 @@ void CSettingsView::fillValidCombatAILibraries(QComboBox * comboBox, QString act
 #endif
 
 #ifdef ENABLE_MMAI
-	comboBox->addItem(tr("MMAI"), "MMAI");
+	comboBox->addItem("MMAI", "MMAI");
 #endif
 
 	fillValidAnyAILibraries(comboBox, activeAI);
