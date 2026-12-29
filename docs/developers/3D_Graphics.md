@@ -86,4 +86,4 @@ On mobile devices the smoke over unexplored areas is off by default, volcano clo
 
 The settings window opens with the button "3D graphics" in the settings window of the game or with Ctrl+O. On mobile devices, the adventure map also has a button for it while 3D graphics are on.
 
-Settings are listed in `client/lib/hd2d/config.cpp`. Values that differ from the defaults are stored in `persistentStorage.json` under `hd2d`. Names and descriptions use the translation keys `vcmi.hd2d.*`.
+Settings are listed in `client/lib/hd2d/config.cpp`. Values that differ from the defaults are stored in `persistentStorage.json` under `hd2d`. The main switch is `graphics3D` under `video` in `settings.json`, because the launcher has it too. Names and descriptions use the translation keys `vcmi.hd2d.*`.

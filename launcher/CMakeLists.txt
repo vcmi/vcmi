@@ -290,6 +290,10 @@ elseif(NOT ANDROID AND NOT IOS)
 	target_link_libraries(vcmilauncher PRIVATE SDL2::SDL2)
 endif()
 
+if(ENABLE_HD2D)
+	target_compile_definitions(vcmilauncher PRIVATE ENABLE_HD2D)
+endif()
+
 if(ENABLE_STATIC_LIBS OR NOT (ENABLE_EDITOR AND ENABLE_LAUNCHER))
 	target_compile_definitions(vcmilauncher PRIVATE VCMIQT_STATIC)
 endif()

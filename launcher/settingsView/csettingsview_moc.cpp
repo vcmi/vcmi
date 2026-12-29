@@ -271,6 +271,11 @@ void CSettingsView::loadSettings()
 	ui->buttonEnableDiscordRichPresence->hide();
 #endif
 
+#ifndef ENABLE_HD2D
+	ui->labelGraphics3D->hide();
+	ui->buttonGraphics3D->hide();
+#endif
+
 	fillValidScalingRange();
 	fillValidAILibraries();
 
@@ -344,6 +349,7 @@ void CSettingsView::loadToggleButtonSettings()
 {
 	setCheckbuttonState(ui->buttonShowIntro, settings["video"]["showIntro"].Bool());
 	setCheckbuttonState(ui->buttonAllowPortrait, settings["video"]["allowPortrait"].Bool());
+	setCheckbuttonState(ui->buttonGraphics3D, settings["video"]["graphics3D"].Bool());
 	setCheckbuttonState(ui->buttonCheckRepositoriesOnStartup, settings["launcher"]["autoCheckRepositories"].Bool());
 	setCheckbuttonState(ui->buttonUpdateOnStartup, settings["launcher"]["updateOnStartup"].Bool());
 	setCheckbuttonState(ui->buttonFullModExtraction, settings["launcher"]["fullModExtraction"].Bool());
@@ -1067,6 +1073,13 @@ void CSettingsView::on_buttonAllowPortrait_toggled(bool value)
 	Settings node = settings.write["video"]["allowPortrait"];
 	node->Bool() = value;
 	updateCheckbuttonText(ui->buttonAllowPortrait);
+}
+
+void CSettingsView::on_buttonGraphics3D_toggled(bool value)
+{
+	Settings node = settings.write["video"]["graphics3D"];
+	node->Bool() = value;
+	updateCheckbuttonText(ui->buttonGraphics3D);
 }
 
 void CSettingsView::on_buttonAutoSave_toggled(bool value)

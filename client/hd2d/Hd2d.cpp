@@ -38,6 +38,7 @@ void start()
 	for(const auto & [key, value] : persistentStorage["hd2d"].Struct())
 		hd::config_set(key.c_str(), value.Float());
 
+	hd::cfg.on = settings["video"]["graphics3D"].Bool(); // Also in the launcher
 	enabledAtStart = hd::cfg.on;
 }
 
@@ -46,11 +47,17 @@ void saveSettings()
 	const hd::Config defaults = hd::config_defaults();
 	JsonNode changed;
 	for(int i = 0; i < hd::N_OPTS; i++)
-		if(const hd::Opt & o = hd::OPTS[i]; o.key && hd::config_shown(o) && std::abs(hd::config_get(o) - hd::config_get(o, defaults)) > .0001f)
+		if(const hd::Opt & o = hd::OPTS[i]; o.key && o.i != &hd::Config::on && hd::config_shown(o) && std::abs(hd::config_get(o) - hd::config_get(o, defaults)) > .0001f)
 			changed[o.key].Float() = hd::config_get(o);
 
 	Settings storage = persistentStorage.write["hd2d"];
 	storage->Struct() = changed.Struct();
+
+	if(settings["video"]["graphics3D"].Bool() != static_cast<bool>(hd::cfg.on))
+	{
+		Settings on = settings.write["video"]["graphics3D"];
+		on->Bool() = hd::cfg.on;
+	}
 }
 
 bool requested()

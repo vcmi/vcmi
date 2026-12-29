@@ -55,6 +55,7 @@ private slots:
 	void on_buttonSaveBeforeVisit_toggled(bool value);
 	void on_buttonShowIntro_toggled(bool value);
 	void on_buttonAllowPortrait_toggled(bool value);
+	void on_buttonGraphics3D_toggled(bool value);
 	void on_buttonCheckRepositoriesOnStartup_toggled(bool value);
 	void on_buttonUpdateOnStartup_toggled(bool value);
 	void on_buttonFullModExtraction_toggled(bool value);
