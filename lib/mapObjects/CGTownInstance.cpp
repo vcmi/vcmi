@@ -338,14 +338,23 @@ void CGTownInstance::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroIn
 	else
 	{
 		assert(h->visitablePos() == this->visitablePos());
+		const bool isArriving = getVisitingHero() != h && getGarrisonHero() != h;
 		gameEvents.heroVisitCastle(this, h);
 		if(h->getCommander() && !h->getCommander()->alive)
 		{
+			const auto & resurrectionPrice = LIBRARY->creh->getCommanderResurrectionPrice(h->getCommander()->getCreature());
+			if(!cb->getPlayerState(h->getOwner())->resources.canAfford(resurrectionPrice))
+			{
+				// visit repeats whenever town screen is opened
+				if(isArriving)
+					showCommanderResurrectionUnaffordable(gameEvents, h);
+				return;
+			}
+
 			BlockingDialog dialog(true, false);
 			dialog.player = h->tempOwner;
 			dialog.text.appendTextID("vcmi.commander.resurrectionOffer");
 			dialog.components.emplace_back(ComponentType::CREATURE, h->getCommander()->getId(), h->getCommander()->getCount());
-			const auto & resurrectionPrice = LIBRARY->creh->getCommanderResurrectionPrice(h->getCommander()->getCreature());
 			for(const auto & resource : LIBRARY->resourceTypeHandler->getAllObjects())
 			{
 				if(resurrectionPrice[resource] > 0)
@@ -356,6 +365,14 @@ void CGTownInstance::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroIn
 	}
 }
 
+void CGTownInstance::showCommanderResurrectionUnaffordable(IGameEventCallback & gameEvents, const CGHeroInstance * hero) const
+{
+	InfoWindow dialog;
+	dialog.player = hero->tempOwner;
+	dialog.text.appendTextID("vcmi.commander.insufficientResources");
+	gameEvents.showInfoDialog(&dialog);
+}
+
 void CGTownInstance::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance * hero, int32_t answer, const JsonNode & visitState) const
 {
 	if(!answer || !hero->getCommander() || hero->getCommander()->alive)
@@ -364,10 +381,7 @@ void CGTownInstance::blockingDialogAnswered(IGameEventCallback & gameEvents, con
 	const auto & resurrectionPrice = LIBRARY->creh->getCommanderResurrectionPrice(hero->getCommander()->getCreature());
 	if(!cb->getPlayerState(hero->tempOwner)->resources.canAfford(resurrectionPrice))
 	{
-		InfoWindow dialog;
-		dialog.player = hero->tempOwner;
-		dialog.text.appendTextID("vcmi.commander.insufficientResources");
-		gameEvents.showInfoDialog(&dialog);
+		showCommanderResurrectionUnaffordable(gameEvents, hero);
 		return;
 	}
 
@@ -828,6 +842,16 @@ void CGTownInstance::setGarrisonedHero(CGHeroInstance *h)
 {
 	setTownHero(garrisonHero, h, true);
 	updateMoraleBonusFromArmy(); //avoid giving morale bonus for same army twice
+}
+
+std::vector<const CGHeroInstance *> CGTownInstance::getHeroesInside() const
+{
+	// garrison hero first - consistent with original H3 Mana Vortex and Battle Scholar Academy levelup windows order
+	std::vector<const CGHeroInstance *> result;
+	for(const auto * hero : {getGarrisonHero(), getVisitingHero()})
+		if(hero)
+			result.push_back(hero);
+	return result;
 }
 
 const CGHeroInstance * CGTownInstance::getVisitingHero() const

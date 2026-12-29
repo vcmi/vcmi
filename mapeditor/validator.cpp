@@ -81,6 +81,16 @@ std::set<Validator::Issue> Validator::validate(const CMap * map)
 
 		std::set<const CHero * > allHeroesOnMap; //used to find hero duplicated
 
+		const auto checkGrail = [map, &issues](const int3 & pos)
+		{
+			if(!map->canEverDigAt(pos))
+				issues.emplace(tr("Grail at %1 can never be dug up: tile is blocked or has unsuitable terrain").arg(QString::fromStdString(pos.toString())), false);
+		};
+
+		// position of the Grail in loaded map, where it is not an object. With radius set, game picks a valid tile nearby
+		if(map->grailPos.isValid() && map->grailRadius == 0)
+			checkGrail(map->grailPos);
+
 		//checking all objects in the map
 		for(auto o : map->objects)
 		{
@@ -91,6 +101,9 @@ std::set<Validator::Issue> Validator::validate(const CMap * map)
 				issues.emplace(tr("Object's %1 visitable position %2 is outside of the map bounds")
 					.arg(o->instanceName.c_str())
 					.arg(QString::fromStdString(o->visitablePos().toString())), false);
+
+			if(o->ID == Obj::GRAIL)
+				checkGrail(o->visitablePos());
 
 			//owners for objects
 			if(o->getOwner() == PlayerColor::UNFLAGGABLE)

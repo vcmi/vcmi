@@ -537,7 +537,9 @@ void CCreatureSet::setToArmy(CSimpleArmy & src)
 std::unique_ptr<CStackInstance> CCreatureSet::detachStack(const SlotID & slot)
 {
 	assert(hasStackAtSlot(slot));
-	std::unique_ptr<CStackInstance> ret = std::move(stacks[slot]);
+	// bonuses are recalculated in setArmy, and must not encounter an empty slot
+	auto node = stacks.extract(slot);
+	std::unique_ptr<CStackInstance> ret = node ? std::move(node.mapped()) : nullptr;
 
 	if(ret)
 	{
@@ -545,7 +547,6 @@ std::unique_ptr<CStackInstance> CCreatureSet::detachStack(const SlotID & slot)
 		assert(!ret->getArmy()); //we failed detaching?
 	}
 
-	stacks.erase(slot);
 	armyChanged();
 	return ret;
 }

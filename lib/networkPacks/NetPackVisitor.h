@@ -140,6 +140,7 @@ public:
 	virtual void visitDisbandCreature(DisbandCreature & pack) {}
 	virtual void visitBuildStructure(BuildStructure & pack) {}
 	virtual void visitVisitTownBuilding(VisitTownBuilding & pack) {}
+	virtual void visitVisitTown(VisitTown & pack) {}
 	virtual void visitRazeStructure(RazeStructure & pack) {}
 	virtual void visitSpellResearch(SpellResearch & pack) {}
 	virtual void visitRecruitCreatures(RecruitCreatures & pack) {}

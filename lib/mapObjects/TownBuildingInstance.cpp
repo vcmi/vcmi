@@ -184,8 +184,20 @@ void TownRewardableBuildingInstance::onHeroVisit(IGameEventCallback & gameEvents
 {
 	assert(town->hasBuilt(getBuildingType()));
 
-	if(town->hasBuilt(getBuildingType()))
-		doHeroVisit(gameEvents, h);
+	if(!town->hasBuilt(getBuildingType()))
+		return;
+
+	// town screen can be reopened at any time, so skip visits without reward or message
+	if(!town->getTown()->buildings.at(getBuildingType())->manualHeroVisit)
+	{
+		if(wasVisitedBefore(h))
+			return;
+
+		if(getAvailableRewards(h, Rewardable::EEventType::EVENT_FIRST_VISIT).empty() && getAvailableRewards(h, Rewardable::EEventType::EVENT_NOT_AVAILABLE).empty())
+			return;
+	}
+
+	doHeroVisit(gameEvents, h);
 }
 
 const IObjectInterface * TownRewardableBuildingInstance::getObject() const

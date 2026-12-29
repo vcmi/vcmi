@@ -684,13 +684,20 @@ int CPathfinderHelper::getMovementCost(
 		if(srcTile->hasFavorableWinds())
 			movementCost = static_cast<int>(movementCost * 2.0 / 3);
 	}
+	else if(isWaterLayer && ti->hasWaterWalking())
+		movementCost = static_cast<int>(movementCost * (100.0 + ti->getWaterWalkingValue()) / 100.0);
 	else if(isAirLayer)
 	{
 		int baseCost = gameInfo.getSettings().getInteger(EGameSettings::HEROES_MOVEMENT_COST_BASE);
-		vstd::amin(movementCost, baseCost + ti->getFlyingMovementValue());
+		const int flyingCost = baseCost + ti->getFlyingMovementValue();
+		const bool isObstacle = dstTile->isWater() || (dstTile->blocked() && !dstTile->visitable());
+
+		// flying penalty applies only to tiles that can not be walked on, other tiles use the lower of two costs
+		if(isObstacle)
+			movementCost = flyingCost;
+		else
+			vstd::amin(movementCost, flyingCost);
 	}
-	else if(isWaterLayer && ti->hasWaterWalking())
-		movementCost = static_cast<int>(movementCost * (100.0 + ti->getWaterWalkingValue()) / 100.0);
 	else if(isAviateLayer)
 	{
 		int baseCost = gameInfo.getSettings().getInteger(EGameSettings::HEROES_MOVEMENT_COST_BASE);

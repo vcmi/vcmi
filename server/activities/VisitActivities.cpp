@@ -10,7 +10,6 @@
 #include "StdInc.h"
 #include "VisitActivities.h"
 
-#include "../../lib/CPlayerState.h"
 #include "../../lib/gameState/CGameState.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGPandoraBox.h"
@@ -183,6 +182,40 @@ StepResult TownBuildingVisitActivity::advance()
 	return StepResult::Continue;
 }
 
+TownVisitActivity::TownVisitActivity(CGameHandler * owner, const CGTownInstance * Obj, const std::vector<const CGHeroInstance *> & visitors)
+	: ObjectInteractionActivity(owner, visitors.front(), TYPE)
+	, town(Obj->id)
+{
+	for(const auto * hero : visitors)
+		heroes.push_back(hero->id);
+}
+
+StepResult TownVisitActivity::advance()
+{
+	if(cursor >= heroes.size())
+		return StepResult::Done;
+
+	const auto * visitedTown = gh->gameInfo().getTown(town);
+	const auto * hero = gh->gameState().getHero(heroes.at(cursor++));
+
+	// Either may be gone, e.g. due to actions of another player during simultaneous turns
+	if(!visitedTown || !hero || hero->getVisitedTown() != visitedTown)
+		return StepResult::Continue;
+
+	visitingHero = hero->id;
+	visitedTown->onHeroVisit(*gh, hero);
+	return StepResult::Continue;
+}
+
+void TownVisitActivity::onChildCompleted(const ActivityPtr & child)
+{
+	const auto * visitedTown = gh->gameInfo().getTown(town);
+	const auto * hero = gh->gameState().getHero(visitingHero);
+
+	if(visitedTown && hero)
+		child->notifyObjectAboutRemoval(visitedTown, hero, std::exchange(visitState, {}));
+}
+
 TurnStartRoutine::TurnStartRoutine(CGameHandler * owner, PlayerColor player, ActivityPtr turnPause)
 	: Activity(owner, TYPE)
 	, turnPause(std::move(turnPause))
@@ -192,70 +225,17 @@ TurnStartRoutine::TurnStartRoutine(CGameHandler * owner, PlayerColor player, Act
 
 StepResult TurnStartRoutine::advance()
 {
-	switch(activeStep)
+	if(turnPause)
 	{
-		case Step::Pause:
-			activeStep = Step::Events;
-			if(turnPause)
-				owner->addActivity(std::exchange(turnPause, nullptr));
-			return StepResult::Continue;
-
-		case Step::Events:
-			// The step is left before the events run: a script that opens a dialog suspends
-			// the routine, which must then continue with the visits and not run them again
-			activeStep = Step::CollectVisits;
-			gh->newTurnProcessor->handleTurnStartEvents(getPlayers().front());
-			return StepResult::Continue;
-
-		case Step::CollectVisits:
-			activeStep = Step::Visits;
-			collectVisits();
-			return StepResult::Continue;
-
-		default:
-			return visitNext();
+		owner->addActivity(std::exchange(turnPause, nullptr));
+		return StepResult::Continue;
 	}
-}
 
-void TurnStartRoutine::collectVisits()
-{
-	const auto * playerState = gh->gameInfo().tryGetPlayerState(getPlayers().front());
-	if(!playerState)
-		return;
-
-	for(const auto * town : playerState->getTowns())
-	{
-		//garrison hero first - consistent with original H3 Mana Vortex and Battle Scholar Academy levelup windows order
-		if(town->getGarrisonHero() != nullptr)
-			visits.push_back({town->id, town->getGarrisonHero()->id});
-
-		if(town->getVisitingHero() != nullptr)
-			visits.push_back({town->id, town->getVisitingHero()->id});
-	}
-}
-
-StepResult TurnStartRoutine::visitNext()
-{
-	if(cursor >= visits.size())
+	if(eventsHandled)
 		return StepResult::Done;
 
-	const auto & visit = visits.at(cursor++);
-
-	const auto * object = gh->gameState().getObjInstance(visit.object);
-	const auto * hero = gh->gameState().getHero(visit.hero);
-
-	// The town may have been captured, or the hero moved away or died, between collecting
-	// the visits and reaching this one.
-	if(!object || !hero)
-		return StepResult::Continue;
-
-	if(hero->visitablePos() != object->visitablePos())
-		return StepResult::Continue;
-
-	if(gh->getVisitingHero(object) != nullptr)
-		return StepResult::Continue;
-
-	gh->objectVisited(object, hero);
-
+	// Set in advance, since advance() is called again after a dialog opened by an event
+	eventsHandled = true;
+	gh->newTurnProcessor->handleTurnStartEvents(getPlayers().front());
 	return StepResult::Continue;
 }

@@ -2147,6 +2147,14 @@ bool CGameHandler::bulkMoveArmy(ObjectInstanceID srcArmy, ObjectInstanceID destA
 	auto freeSlots = armyDest->getFreeSlots();
 	bool allTroopsMoved = true;
 
+	const auto requiredSlots = std::ranges::count_if(armySrc->Slots(), [armyDest](const auto & slot)
+	{
+		return armyDest->slotEmpty(armyDest->getSlotFor(slot.second->getCreature()));
+	});
+	// keep stacks split by player as they are, unless there is not enough space for all of them
+	const bool mergeStacks = requiredSlots > freeSlots.size();
+	std::map<CreatureID, SlotID> mergeTargets;
+
 	BulkRebalanceStacks bulkRS;
 
 	for (const auto & slot : armySrc->Slots())
@@ -2155,14 +2163,24 @@ bool CGameHandler::bulkMoveArmy(ObjectInstanceID srcArmy, ObjectInstanceID destA
 
 		if (armyDest->slotEmpty(targetSlot))
 		{
-			if (freeSlots.empty())
+			const auto mergeTarget = mergeTargets.find(slot.second->getCreatureID());
+
+			if (mergeTarget != mergeTargets.end())
+			{
+				targetSlot = mergeTarget->second;
+			}
+			else if (freeSlots.empty())
 			{
 				allTroopsMoved = false;
 				continue; // no more free slots, but we might still have units that are present in both armies
 			}
-
-			targetSlot = freeSlots.front();
-			freeSlots.erase(freeSlots.begin());
+			else
+			{
+				targetSlot = freeSlots.front();
+				freeSlots.erase(freeSlots.begin());
+				if (mergeStacks)
+					mergeTargets[slot.second->getCreatureID()] = targetSlot;
+			}
 		}
 
 		RebalanceStacks rs;
@@ -2630,18 +2648,29 @@ bool CGameHandler::buildStructure(ObjectInstanceID tid, BuildingID requestedID, 
 
 	if (!force)
 	{
-		//garrison hero first - consistent with original H3 Mana Vortex and Battle Scholar Academy levelup windows order
-		std::vector<const CGHeroInstance *> visitors;
-		if (t->getGarrisonHero())
-			visitors.push_back(t->getGarrisonHero());
-		if (t->getVisitingHero())
-			visitors.push_back(t->getVisitingHero());
-
+		const auto visitors = t->getHeroesInside();
 		if (!visitors.empty())
 			visitCastleObjects(t, visitors);
 	}
 
 	checkVictoryLossConditionsForPlayer(t->tempOwner);
+	return true;
+}
+
+bool CGameHandler::visitTown(ObjectInstanceID tid, PlayerColor player)
+{
+	const CGTownInstance * t = gameInfo().getTown(tid);
+
+	if(!t)
+		COMPLAIN_RET("Town not found!");
+
+	auto visitors = t->getHeroesInside();
+	vstd::erase_if(visitors, [player](const CGHeroInstance * hero){ return hero->getOwner() != player; });
+
+	if(visitors.empty())
+		COMPLAIN_RET("No heroes to visit the town!");
+
+	activities->addActivity(std::make_shared<TownVisitActivity>(this, t, visitors));
 	return true;
 }
 

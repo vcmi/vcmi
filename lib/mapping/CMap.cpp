@@ -264,6 +264,22 @@ bool CMap::isHoleAt(const int3 & pos) const
 	return holePositions.contains(pos);
 }
 
+bool CMap::canEverDigAt(const int3 & pos) const
+{
+	if(!isInTheMap(pos))
+		return false;
+
+	const TerrainTile & tile = getTile(pos);
+	if(tile.isWater() || !tile.getTerrain()->isPassable())
+		return false;
+
+	// visitable objects, such as resources or monsters, might be removed later. Obstacles stay forever
+	return std::ranges::all_of(tile.blockingObjects, [&tile](const ObjectInstanceID & id)
+	{
+		return vstd::contains(tile.visitableObjects, id);
+	});
+}
+
 void CMap::hideObject(CGObjectInstance * obj)
 {
 	if(obj->ID == Obj::HOLE)

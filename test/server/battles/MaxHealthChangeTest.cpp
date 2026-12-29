@@ -13,7 +13,10 @@
 
 #include "../../../server/CGameHandler.h"
 #include "../../../lib/bonuses/Bonus.h"
+#include "../../../lib/bonuses/Updaters.h"
+#include "../../../lib/mapObjects/CGHeroInstance.h"
 #include "../../../lib/networkPacks/SetStackEffect.h"
+#include "../../../lib/networkPacks/StackLocation.h"
 
 /// Verifies that current health is recalculated properly when STACK_HEALTH bonus is applied
 class MaxHealthChangeTest : public BattleTestFixture
@@ -76,4 +79,35 @@ TEST_F(MaxHealthChangeTest, updatesCurrentHealth)
 	ASSERT_EQ(healthyUnit->getFirstHPleft(), maxHealth / 2 + 1);
 
 	EXPECT_FALSE(killedUnit->alive());
+}
+
+TEST_F(MaxHealthChangeTest, erasingStackUpdatesBonusesThatCountArmySize)
+{
+	startGame();
+
+	auto * hero = attackerSideHero;
+	hero->clearSlots();
+	hero->setCreature(SlotID(0), CreatureID(0), 10);
+	hero->setCreature(SlotID(1), CreatureID(0), 5);
+
+	auto bonus = std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::STACK_HEALTH, BonusSource::OTHER, 1, BonusSourceID());
+	auto updater = std::make_shared<TimesArmySizeUpdater>();
+	updater->minimum = 0;
+	updater->maximum = 100;
+	updater->stepSize = 1;
+	bonus->updater = updater;
+	hero->addNewBonus(bonus);
+
+	startBattle();
+	const auto units = battle()->battleGetStacksIf([base = hero->getStackPtr(SlotID(0))](const CStack * stack)
+	{
+		return stack->base == base;
+	});
+	ASSERT_EQ(units.size(), 1);
+	const auto * unit = units.front();
+	const int32_t healthWithBothStacks = unit->getMaxHealth();
+
+	// Unit health is recalculated while the stack is being detached from the army
+	gameHandler->eraseStack(StackLocation(hero->id, SlotID(1)), true);
+	EXPECT_EQ(unit->getMaxHealth(), healthWithBothStacks - 5);
 }

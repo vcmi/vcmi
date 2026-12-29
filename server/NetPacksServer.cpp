@@ -168,6 +168,14 @@ void ApplyGhNetPackVisitor::visitVisitTownBuilding(VisitTownBuilding & pack)
 	result = gh.visitTownBuilding(pack.tid, pack.bid, pack.player);
 }
 
+void ApplyGhNetPackVisitor::visitVisitTown(VisitTown & pack)
+{
+	gh.throwIfWrongPlayer(connection, &pack);
+	gh.throwIfPlayerNotActive(connection, &pack);
+
+	result = gh.visitTown(pack.tid, pack.player);
+}
+
 void ApplyGhNetPackVisitor::visitRecruitCreatures(RecruitCreatures & pack)
 {
 	gh.throwIfWrongPlayer(connection, &pack);

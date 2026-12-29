@@ -61,7 +61,7 @@ private:
 	/// Players whose stack changed since the last victory checks
 	std::array<bool, PlayerColor::PLAYER_LIMIT_I> stackChanged = {};
 
-	/// Bound on total settle() work, far above a turn start that visits every building of every town
+	/// Bound on total settle() work, far above what any legitimate sequence of activities needs
 	static constexpr int MAX_SETTLE_ROUNDS = 100000;
 
 	/// Steps a routine may take in one go before it is assumed to be stuck

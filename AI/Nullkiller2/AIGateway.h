@@ -192,6 +192,8 @@ public:
 	void performObjectInteraction(const CGObjectInstance * obj, HeroPtr heroPtr);
 	bool makePossibleUpgrades(const CArmedInstance * obj);
 
+	/// Visits all towns that already have own heroes inside, to receive bonuses such as Stables
+	void visitTownsWithHeroes();
 	HeroMovementResult moveHeroToTile(int3 dst, const HeroPtr & heroPtr);
 	void buildStructure(const CGTownInstance * t, BuildingID building);
 

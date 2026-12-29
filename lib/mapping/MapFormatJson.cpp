@@ -1182,7 +1182,7 @@ void CMapLoaderJson::MapObjectLoader::construct()
 	{
 		owner->map->grailPos = pos;
 
-		owner->map->grailRadius = static_cast<int>(configuration["options"]["grailRadius"].Float());
+		owner->map->grailRadius = static_cast<int>(configuration["options"]["radius"].Float());
 		return;
 	}
 	else if(subtypeName.empty())

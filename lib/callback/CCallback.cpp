@@ -243,6 +243,21 @@ bool CCallback::visitTownBuilding(const CGTownInstance *town, BuildingID buildin
 	return true;
 }
 
+bool CCallback::visitTown(const CGTownInstance *town)
+{
+	const auto isOwnHero = [this](const CGHeroInstance * hero)
+	{
+		return hero && hero->getOwner() == getPlayerID();
+	};
+
+	if(!isOwnHero(town->getGarrisonHero()) && !isOwnHero(town->getVisitingHero()))
+		return false;
+
+	VisitTown pack(town->id);
+	sendRequest(pack);
+	return true;
+}
+
 void CCallback::spellResearch( const CGTownInstance *town, SpellID spellAtSlot, bool accepted )
 {
 	SpellResearch pack(town->id, spellAtSlot, accepted);
