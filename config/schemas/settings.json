@@ -338,7 +338,7 @@
 				"lowMemoryMode" : {
 					"type" : "boolean",
 					"description" : "Shadows are not upscaled, but drawn stretched from their original size. Applies to images loaded after the change, restart to apply it to all images",
-					"default" : false
+					"default" : true
 				}
 			}
 		},
