@@ -55,6 +55,9 @@ public:
 	/// Only used on start of the game, so not stored in saves
 	int64_t targetAIValue = 0;
 
+	/// Total AI value of monster that guards objects of provided value. Monster strength is in range from 0 (weakest) to 4 (strongest)
+	static int64_t getGuardStrength(int64_t guardedValue, int monsterStrength);
+
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	MetaString getHoverText(PlayerColor player) const override;
 	MetaString getHoverText(const CGHeroInstance * hero) const override;

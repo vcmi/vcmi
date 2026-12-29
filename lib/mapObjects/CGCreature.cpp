@@ -253,6 +253,20 @@ TQuantity CGCreature::getJoiningAmount() const
 	return std::max(static_cast<int64_t>(1), static_cast<int64_t>(getStackCount(SlotID(0))) * getEffectiveJoiningPercentage() / 100);
 }
 
+int64_t CGCreature::getGuardStrength(int64_t guardedValue, int monsterStrength)
+{
+	// formula from http://forum.vcmi.eu/viewtopic.php?p=12426#12426
+	static constexpr std::array<int, 5> value1{2500, 1500, 1000, 500, 0};
+	static constexpr std::array<int, 5> value2{7500, 7500, 7500, 5000, 5000};
+	static constexpr std::array<float, 5> multiplier1{0.5, 0.75, 1.0, 1.5, 1.5};
+	static constexpr std::array<float, 5> multiplier2{0.5, 0.75, 1.0, 1.0, 1.5};
+
+	const auto strength1 = static_cast<int64_t>(std::max(0.f, (guardedValue - value1.at(monsterStrength)) * multiplier1.at(monsterStrength)));
+	const auto strength2 = static_cast<int64_t>(std::max(0.f, (guardedValue - value2.at(monsterStrength)) * multiplier2.at(monsterStrength)));
+
+	return strength1 + strength2;
+}
+
 void CGCreature::pickRandomObject(IGameRandomizer & gameRandomizer)
 {
 	const auto rollCreature = [&](std::optional<int> tier)
