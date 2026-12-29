@@ -216,12 +216,13 @@ void ScalableImageParameters::setShadowTransparency(const SDL_Palette * original
 	ColorRGBA shadow50(0, 0, 0, 128 * factor);
 	ColorRGBA shadow25(0, 0, 0,  64 * factor);
 
+	// not the original colors - some of them can already be hidden by preparePalette()
 	std::array<SDL_Color, 5> colorsSDL = {
-		originalPalette->colors[0],
-		originalPalette->colors[1],
-		originalPalette->colors[2],
-		originalPalette->colors[3],
-		originalPalette->colors[4]
+		palette->colors[0],
+		palette->colors[1],
+		palette->colors[2],
+		palette->colors[3],
+		palette->colors[4]
 	};
 
 	// seems to be used unconditionally
