@@ -12,6 +12,7 @@
 
 #include "../GameConstants.h"
 #include "../ResourceSet.h"
+#include "MapDifficulty.h"
 #include "MapFeaturesH3M.h"
 #include "MapIdentifiersH3M.h"
 
@@ -55,6 +56,7 @@ public:
 	PlayerColor readPlayer();
 
 	PlayerColor readPlayer32();
+	MapDifficultySet readDifficulties32();
 
 	/// validate and remap already read raw value, for fields that may contain garbage depending on other fields
 	ArtifactID toArtifact(int32_t raw);

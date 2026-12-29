@@ -122,7 +122,7 @@ public:
 	const std::string & script() const { return mapScript; }
 
 	/// HotA sub-format version. Ignored unless the format is EMapFormat::HOTA.
-	/// Versions 0..5 are emittable; higher values throw at build() time.
+	/// Versions 0..6 are emittable; higher values throw at build() time.
 	TinyH3MBuilder & hotaVersion(uint32_t version);
 
 	TinyH3MBuilder & combatRoundLimit(int32_t limit);
@@ -219,6 +219,9 @@ public:
 
 	/// Empty map event, available to all players including AI.
 	TinyH3MBuilder & event(const int3 & pos);
+
+	/// HotA v6+ raw bitmask of difficulties on which the last event or Pandora's Box is present
+	TinyH3MBuilder & presentOnDifficulties(uint32_t mask);
 
 	/// Place a terrain overlay without object data, such as Cursed Ground or Magic Plains
 	TinyH3MBuilder & terrainOverlay(const int3 & pos, MapObjectID id);
@@ -367,6 +370,9 @@ private:
 
 		// PANDORAS_BOX
 		std::vector<std::pair<CreatureID, uint16_t>> pandoraCreatures;
+
+		// EVENT / PANDORAS_BOX
+		uint32_t       difficultyMask = 31;
 
 		// GARRISON
 		std::vector<std::pair<CreatureID, uint16_t>> garrisonStacks;

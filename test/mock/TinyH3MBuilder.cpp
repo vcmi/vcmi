@@ -462,6 +462,14 @@ TinyH3MBuilder & TinyH3MBuilder::event(const int3 & pos)
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::presentOnDifficulties(uint32_t mask)
+{
+	auto & spec = lastObject();
+	assert(spec.id == Obj::EVENT || spec.id == Obj::PANDORAS_BOX);
+	spec.difficultyMask = mask;
+	return *this;
+}
+
 TinyH3MBuilder & TinyH3MBuilder::terrainOverlay(const int3 & pos, MapObjectID id)
 {
 	ObjectSpec spec;
@@ -842,8 +850,8 @@ uint32_t TinyH3MBuilder::registerTemplate(MapObjectID id, MapObjectSubID subid)
 
 std::vector<uint8_t> TinyH3MBuilder::build()
 {
-	if(format == EMapFormat::HOTA && hotaFormatVersion > 5)
-		throw std::runtime_error("TinyH3MBuilder: only HotA sub-format versions 0..5 are implemented");
+	if(format == EMapFormat::HOTA && hotaFormatVersion > 6)
+		throw std::runtime_error("TinyH3MBuilder: only HotA sub-format versions 0..6 are implemented");
 
 	TinyH3MWriter w;
 	auto features = featuresFor(format, hotaFormatVersion);
@@ -1328,7 +1336,7 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 					w.writeInt32(0);                                   // movement amount
 				}
 				if(features.levelHOTA6)
-					w.writeInt32(31);                                  // allowed difficulties; reader rejects 0
+					w.writeUInt32(obj.difficultyMask);
 				if(features.levelHOTA9)
 					w.writeBool(false);                                // does not use the event system
 				break;
