@@ -205,6 +205,9 @@ public:
 	/// Monster stack on the adventure map. `character` is 0..4 (compliant..savage).
 	TinyH3MBuilder & monster(const int3 & pos, CreatureID creature, uint16_t count, int8_t character = 2);
 
+	/// HotA 1.7.0+ option of the last monster: size is selected by value of objects that it guards.
+	TinyH3MBuilder & monsterGuardedValue(int32_t value);
+
 	/// Resource pile. amount=0 means "use default".
 	TinyH3MBuilder & resource(const int3 & pos, GameResID resource, uint32_t amount = 0);
 
@@ -333,6 +336,7 @@ private:
 		// Body-specific payload. Only the fields appropriate for `id` are read.
 		uint16_t       monsterCount      = 0;
 		int8_t         monsterCharacter  = 0;
+		std::optional<int32_t> monsterGuardedValue;
 		uint32_t       resourceAmount    = 0;
 		HeroTypeID     heroType;            // HERO / RANDOM_HERO
 		SpellID        scrollSpell;         // SPELL_SCROLL

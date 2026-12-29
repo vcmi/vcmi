@@ -94,6 +94,8 @@ class DLL_LINKAGE GameRandomizer final : public IGameRandomizer
 	std::map<ObjectInstanceID, RandomGeneratorWithBias> badLuckSeed;
 	std::map<ObjectInstanceID, RandomGeneratorWithBias> combatAbilitySeed;
 
+	/// Creatures, optionally only of specified tier, that may be placed on map via randomization
+	std::vector<const CCreature *> getRandomizableCreatures(std::optional<int> tier) const;
 	bool rollMoraleLuck(std::map<ObjectInstanceID, RandomGeneratorWithBias> & seeds, ObjectInstanceID actor, int moraleLuckValue, EGameSettings biasValue, EGameSettings diceSize, EGameSettings diceWeights);
 
 public:
@@ -113,6 +115,7 @@ public:
 
 	CreatureID rollCreature() override;
 	CreatureID rollCreature(int tier) override;
+	CreatureID rollCreatureForAIValue(std::optional<int> tier, int64_t totalAIValue, bool preferUsualSize) override;
 
 	ArtifactID rollArtifact() override;
 	ArtifactID rollArtifact(EArtifactClass type) override;

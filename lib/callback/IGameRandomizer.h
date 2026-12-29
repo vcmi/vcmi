@@ -36,6 +36,9 @@ public:
 
 	virtual CreatureID rollCreature() = 0;
 	virtual CreatureID rollCreature(int tier) = 0;
+	/// Rolls creature for a stack with provided total AI value
+	/// If requested, avoids creatures for which such stack would be smaller than their usual size on adventure map
+	virtual CreatureID rollCreatureForAIValue(std::optional<int> tier, int64_t totalAIValue, bool preferUsualSize) = 0;
 
 	virtual PrimarySkill rollPrimarySkillForLevelup(const CGHeroInstance * hero) = 0;
 	virtual SecondarySkill rollSecondarySkillForLevelup(const CGHeroInstance * hero, const std::set<SecondarySkill> & candidates) = 0;

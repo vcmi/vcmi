@@ -419,6 +419,14 @@ TinyH3MBuilder & TinyH3MBuilder::monster(const int3 & pos, CreatureID creature, 
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::monsterGuardedValue(int32_t value)
+{
+	auto & spec = lastObject();
+	assert(spec.id == Obj::MONSTER);
+	spec.monsterGuardedValue = value;
+	return *this;
+}
+
 TinyH3MBuilder & TinyH3MBuilder::resource(const int3 & pos, GameResID resource, uint32_t amount)
 {
 	ObjectSpec spec;
@@ -1224,6 +1232,19 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 				w.writeBool(false);                                    // neverFlees
 				w.writeBool(false);                                    // notGrowingTeam
 				w.skipZero(2);
+				if(features.levelHOTA3)
+				{
+					w.writeInt32(-1);                                  // aggression
+					w.writeBool(false);                                // joinOnlyForMoney
+					w.writeInt32(100);                                 // joiningPercentage
+					w.writeInt32(-1);                                  // upgradedStackPresence
+					w.writeInt32(-1);                                  // stacksCount
+				}
+				if(features.levelHOTA5)
+				{
+					w.writeBool(obj.monsterGuardedValue.has_value());
+					w.writeInt32(obj.monsterGuardedValue.value_or(-1)); // garbage unless flag is set
+				}
 				break;
 
 			case Obj::RESOURCE:

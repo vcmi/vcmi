@@ -185,6 +185,7 @@ set(test_SRCS
 		server/activities/ActivityProcessorTest.cpp
 		mapObjects/CGCreatureJoiningTest.cpp
 		mapObjects/PyramidTest.cpp
+		mapObjects/CGCreatureSizeTest.cpp
 		server/ArmyManagementTest.cpp
 		server/NeutralTownEventsTest.cpp
 		server/SimultaneousTurnsTest.cpp
