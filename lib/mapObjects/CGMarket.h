@@ -44,6 +44,8 @@ public:
 	using CGMarket::CGMarket;
 
 	std::vector<ArtifactID> artifacts; //available artifacts
+	/// Stock on the first day, set by the map. Missing and NONE entries are random. Not stored in saves
+	std::vector<ArtifactID> startingArtifacts;
 
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const override; //reset artifacts for black market every month
@@ -56,6 +58,9 @@ public:
 		h & static_cast<CGMarket&>(*this);
 		h & artifacts;
 	}
+
+protected:
+	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 };
 
 class DLL_LINKAGE CGUniversity : public CGMarket

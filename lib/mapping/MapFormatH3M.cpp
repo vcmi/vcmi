@@ -1818,23 +1818,27 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readRewardWithArtifact(const in
 
 std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readBlackMarket(const int3 & mapPosition, std::shared_ptr<const ObjectTemplate> objectTemplate)
 {
+	auto object = readGeneric(mapPosition, objectTemplate);
+	auto market = std::dynamic_pointer_cast<CGBlackMarket>(object);
+
 	if(features.levelHOTA5)
 	{
 		for (int i = 0; i < 7; ++i)
 		{
 			ArtifactID artifact = reader->readArtifact();
-			SpellID spellID = reader->readSpell16();
+			reader->readSpell16(); // spell of a scroll. Not used by any known map
 
-			if (artifact.hasValue())
+			if (artifact == ArtifactID::SPELL_SCROLL)
 			{
-				if (artifact != ArtifactID::SPELL_SCROLL)
-					logGlobal->warn("Map '%s': Black Market at %s: option to sell artifact %s is not implemented", mapName, mapPosition.toString(), artifact.toEntity(LIBRARY)->getJsonKey());
-				else
-					logGlobal->warn("Map '%s': Black Market at %s: option to sell scroll %s is not implemented", mapName, mapPosition.toString(), spellID.toEntity(LIBRARY)->getJsonKey());
+				logGlobal->warn("Map '%s': Black Market at %s: option to sell scroll is not implemented", mapName, mapPosition.toString());
+				artifact = ArtifactID::NONE;
 			}
+
+			if (market)
+				market->startingArtifacts.push_back(artifact);
 		}
 	}
-	return readGeneric(mapPosition, objectTemplate);
+	return object;
 }
 
 std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readUniversity(const int3 & mapPosition, std::shared_ptr<const ObjectTemplate> objectTemplate)

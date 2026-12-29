@@ -25,6 +25,7 @@
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../mapObjectConstructors/MarketInstanceConstructor.h"
 #include "../networkPacks/PacksForClient.h"
+#include "../serializer/JsonSerializeFormat.h"
 #include "../texts/TextIdentifier.h"
 
 ObjectInstanceID CGMarket::getObjInstanceID() const
@@ -158,11 +159,17 @@ void CGBlackMarket::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & g
 
 	SetAvailableArtifacts saa;
 	saa.id = id;
-	saa.arts = gameRandomizer.rollMarketArtifactSet();
+	saa.arts = gameRandomizer.rollMarketArtifactSet(isFirstDay ? startingArtifacts : std::vector<ArtifactID>());
 	gameEvents.sendAndApply(saa);
 
 	ChangeObjectVisitors clearVisitors(ChangeObjectVisitors::VISITOR_CLEAR, id);
 	gameEvents.sendAndApply(clearVisitors);
+}
+
+void CGBlackMarket::serializeJsonOptions(JsonSerializeFormat & handler)
+{
+	CGMarket::serializeJsonOptions(handler);
+	handler.serializeIdArray("artifacts", startingArtifacts);
 }
 
 MetaString CGBlackMarket::getPopupText(PlayerColor player) const

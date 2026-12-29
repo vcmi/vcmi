@@ -232,17 +232,31 @@ ArtifactID GameRandomizer::rollArtifact(std::set<ArtifactID> potentialPicks)
 	return artID;
 }
 
-std::vector<ArtifactID> GameRandomizer::rollMarketArtifactSet()
+std::vector<ArtifactID> GameRandomizer::rollMarketArtifactSet(const std::vector<ArtifactID> & fixed)
 {
-	return {
-		rollArtifact(EArtifactClass::ART_TREASURE),
-		rollArtifact(EArtifactClass::ART_TREASURE),
-		rollArtifact(EArtifactClass::ART_TREASURE),
-		rollArtifact(EArtifactClass::ART_MINOR),
-		rollArtifact(EArtifactClass::ART_MINOR),
-		rollArtifact(EArtifactClass::ART_MINOR),
-		rollArtifact(EArtifactClass::ART_MAJOR)
+	static constexpr std::array slotClasses = {
+		EArtifactClass::ART_TREASURE,
+		EArtifactClass::ART_TREASURE,
+		EArtifactClass::ART_TREASURE,
+		EArtifactClass::ART_MINOR,
+		EArtifactClass::ART_MINOR,
+		EArtifactClass::ART_MINOR,
+		EArtifactClass::ART_MAJOR
 	};
+
+	std::vector<ArtifactID> result = fixed;
+	result.resize(slotClasses.size(), ArtifactID::NONE);
+
+	// fixed artifacts count as already used, so that random slots avoid them
+	for(const auto & artifact : result)
+		if(artifact.hasValue())
+			allocatedArtifacts[artifact] += 1;
+
+	for(size_t i = 0; i < slotClasses.size(); ++i)
+		if(!result[i].hasValue())
+			result[i] = rollArtifact(slotClasses[i]);
+
+	return result;
 }
 
 vstd::RNG & GameRandomizer::getDefault()

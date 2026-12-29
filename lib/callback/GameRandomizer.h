@@ -117,7 +117,7 @@ public:
 	ArtifactID rollArtifact() override;
 	ArtifactID rollArtifact(EArtifactClass type) override;
 	ArtifactID rollArtifact(std::set<ArtifactID> filtered) override;
-	std::vector<ArtifactID> rollMarketArtifactSet() override;
+	std::vector<ArtifactID> rollMarketArtifactSet(const std::vector<ArtifactID> & fixed) override;
 
 	vstd::RNG & getDefault() override;
 

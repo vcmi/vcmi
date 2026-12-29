@@ -371,6 +371,9 @@ public:
 
 			for(size_t i = 0; i < fieldValue.size(); ++i)
 			{
+				if(fieldValue[i].String().empty())
+					continue; // NONE is saved as empty string
+
 				getIdentifierResolver().requestIdentifier(E::entityType(), fieldValue[i], [&value, i](int32_t index){
 					value[i] = T(index);
 				});

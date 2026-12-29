@@ -672,7 +672,7 @@ void CGameHandler::onNewTurn()
 	{
 		SetAvailableArtifacts saa;
 		saa.id = ObjectInstanceID::NONE;
-		saa.arts = randomizer->rollMarketArtifactSet();
+		saa.arts = randomizer->rollMarketArtifactSet({});
 		sendAndApply(saa);
 	}
 
