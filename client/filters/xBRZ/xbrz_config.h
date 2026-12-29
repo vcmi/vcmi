@@ -29,6 +29,7 @@ struct ScalerCfg
     double dominantDirectionThreshold = 3.6;
     double steepDirectionThreshold    = 2.2;
     double newTestAttribute           = 0; //unused; test new parameters
+    bool   colorDistanceTable         = false; //take color distances from a table of 64 MB instead of computing them, the result is the same
 };
 }
 

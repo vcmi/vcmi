@@ -234,6 +234,38 @@ double distYCbCrBuffered(uint32_t pix1, uint32_t pix2)
 }
 
 
+//same result as distYCbCrBuffered(), but without its table
+inline
+double distYCbCrDirect(uint32_t pix1, uint32_t pix2)
+{
+    //same precision reduction as in the index of the table
+    const int r_diff = (static_cast<int>(getRed  (pix1)) - getRed  (pix2)) / 2 * 2;
+    const int g_diff = (static_cast<int>(getGreen(pix1)) - getGreen(pix2)) / 2 * 2;
+    const int b_diff = (static_cast<int>(getBlue (pix1)) - getBlue (pix2)) / 2 * 2;
+
+    const double k_b = 0.0593; //ITU-R BT.2020 conversion
+    const double k_r = 0.2627; //
+    const double k_g = 1 - k_b - k_r;
+
+    const double scale_b = 0.5 / (1 - k_b);
+    const double scale_r = 0.5 / (1 - k_r);
+
+    const double y   = k_r * r_diff + k_g * g_diff + k_b * b_diff; //[!], analog YCbCr!
+    const double c_b = scale_b * (b_diff - y);
+    const double c_r = scale_r * (r_diff - y);
+
+    //calculated as double and rounded to float: otherwise distances that should be equal may differ, which changes the blending
+    return static_cast<float>(std::sqrt(square(y) + square(c_b) + square(c_r)));
+}
+
+
+inline
+double distYCbCrReduced(uint32_t pix1, uint32_t pix2, const xbrz::ScalerCfg& cfg)
+{
+    return cfg.colorDistanceTable ? distYCbCrBuffered(pix1, pix2) : distYCbCrDirect(pix1, pix2);
+}
+
+
 #if defined _MSC_VER && !defined NDEBUG
     const int debugPixelX = -1;
     const int debugPixelY = 58;
@@ -304,7 +336,7 @@ BlendResult preProcessCorners(const Kernel_4x4& ker, const xbrz::ScalerCfg& cfg)
          ker.g == ker.k))
         return result;
 
-    auto dist = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg.luminanceWeight); };
+    auto dist = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg); };
 
     double jg = dist(ker.i, ker.f) + dist(ker.f, ker.c) + dist(ker.n, ker.k) + dist(ker.k, ker.h) + cfg.centerDirectionBias * dist(ker.j, ker.g);
     double fk = dist(ker.e, ker.j) + dist(ker.j, ker.o) + dist(ker.b, ker.g) + dist(ker.g, ker.l) + cfg.centerDirectionBias * dist(ker.f, ker.k);
@@ -415,8 +447,8 @@ void blendPixel(const Kernel_3x3& ker,
 
     if (getBottomR(blend) >= BLEND_NORMAL)
     {
-        auto eq   = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg.luminanceWeight) < cfg.equalColorTolerance; };
-        auto dist = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg.luminanceWeight); };
+        auto eq   = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg) < cfg.equalColorTolerance; };
+        auto dist = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg); };
 
         const bool doLineBlend = [&]() -> bool
         {
@@ -1095,9 +1127,9 @@ struct Scaler6x : public ColorGradient
 
 struct ColorDistanceRGB
 {
-    static double dist(uint32_t pix1, uint32_t pix2, double luminanceWeight)
+    static double dist(uint32_t pix1, uint32_t pix2, const xbrz::ScalerCfg& cfg)
     {
-        return distYCbCrBuffered(pix1, pix2);
+        return distYCbCrReduced(pix1, pix2, cfg);
 
         //if (pix1 == pix2) //about 4% perf boost
         //    return 0;
@@ -1107,7 +1139,7 @@ struct ColorDistanceRGB
 
 struct ColorDistanceARGB
 {
-    static double dist(uint32_t pix1, uint32_t pix2, double luminanceWeight)
+    static double dist(uint32_t pix1, uint32_t pix2, const xbrz::ScalerCfg& cfg)
     {
         const double a1 = getAlpha(pix1) / 255.0 ;
         const double a2 = getAlpha(pix2) / 255.0 ;
@@ -1121,7 +1153,7 @@ struct ColorDistanceARGB
 
         //return std::min(a1, a2) * distYCbCrBuffered(pix1, pix2) + 255 * abs(a1 - a2);
         //=> following code is 15% faster:
-        const double d = distYCbCrBuffered(pix1, pix2);
+        const double d = distYCbCrReduced(pix1, pix2, cfg);
         if (a1 < a2)
             return a1 * d + 255 * (a2 - a1);
         else
@@ -1134,12 +1166,12 @@ struct ColorDistanceARGB
 
 struct ColorDistanceUnbufferedARGB
 {
-    static double dist(uint32_t pix1, uint32_t pix2, double luminanceWeight)
+    static double dist(uint32_t pix1, uint32_t pix2, const xbrz::ScalerCfg& cfg)
     {
         const double a1 = getAlpha(pix1) / 255.0 ;
         const double a2 = getAlpha(pix2) / 255.0 ;
 
-        const double d = distYCbCr(pix1, pix2, luminanceWeight);
+        const double d = distYCbCr(pix1, pix2, cfg.luminanceWeight);
         if (a1 < a2)
             return a1 * d + 255 * (a2 - a1);
         else
@@ -1252,12 +1284,12 @@ bool xbrz::equalColorTest(uint32_t col1, uint32_t col2, ColorFormat colFmt, doub
     switch (colFmt)
     {
         case ColorFormat::RGB:
-            return ColorDistanceRGB::dist(col1, col2, luminanceWeight) < equalColorTolerance;
+            return ColorDistanceRGB::dist(col1, col2, ScalerCfg{luminanceWeight}) < equalColorTolerance;
         case ColorFormat::ARGB:
         case ColorFormat::ARGB_CLAMPED:
-            return ColorDistanceARGB::dist(col1, col2, luminanceWeight) < equalColorTolerance;
+            return ColorDistanceARGB::dist(col1, col2, ScalerCfg{luminanceWeight}) < equalColorTolerance;
         case ColorFormat::ARGB_UNBUFFERED:
-            return ColorDistanceUnbufferedARGB::dist(col1, col2, luminanceWeight) < equalColorTolerance;
+            return ColorDistanceUnbufferedARGB::dist(col1, col2, ScalerCfg{luminanceWeight}) < equalColorTolerance;
     }
     assert(false);
     return false;

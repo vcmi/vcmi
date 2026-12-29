@@ -16,6 +16,8 @@
 #include "filters/xBRZ/xbrz.h"
 #include "filters/FSR/fsr_rcas.h"
 
+#include "lib/CConfigHandler.h"
+
 #include <tbb/parallel_for.h>
 #include <SDL3/SDL_surface.h>
 
@@ -195,18 +197,23 @@ void SDLImageScaler::scaleSurfaceIntegerFactor(int factor, EScalingAlgorithm alg
 		{
 			auto format = algorithm == EScalingAlgorithm::XBRZ_OPAQUE ? xbrz::ColorFormat::ARGB_CLAMPED : xbrz::ColorFormat::ARGB;
 
+			// read only once, since scaling runs on worker threads
+			static const bool colorDistanceTable = settings["video"]["xbrzColorDistanceTable"].Bool();
+			xbrz::ScalerCfg config;
+			config.colorDistanceTable = colorDistanceTable;
+
 			if(intermediate->h < 32)
 			{
 				// for tiny images tbb incurs too high overhead
-				xbrz::scale(factor, srcPixels, dstPixels, intermediate->w, intermediate->h, format, {});
+				xbrz::scale(factor, srcPixels, dstPixels, intermediate->w, intermediate->h, format, config);
 			}
 			else
 			{
 				// xbrz recommends granulation of 16, but according to tests, for smaller images granulation of 4 is actually the best option
 				const int granulation = intermediate->h > 400 ? 16 : 4;
-				tbb::parallel_for(tbb::blocked_range<size_t>(0, intermediate->h, granulation), [this, factor, srcPixels, dstPixels, format](const tbb::blocked_range<size_t> & r)
+				tbb::parallel_for(tbb::blocked_range<size_t>(0, intermediate->h, granulation), [this, factor, srcPixels, dstPixels, format, &config](const tbb::blocked_range<size_t> & r)
 								  {
-									  xbrz::scale(factor, srcPixels, dstPixels, intermediate->w, intermediate->h, format, {}, r.begin(), r.end());
+									  xbrz::scale(factor, srcPixels, dstPixels, intermediate->w, intermediate->h, format, config, r.begin(), r.end());
 								  });
 			}
 
