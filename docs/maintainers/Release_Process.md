@@ -46,7 +46,7 @@ Should be done 1 week before release. Release date should be decided at this poi
 - Make sure to announce codebase freeze deadline (1 day before release) to all developers
 - Create pull request for release preparation tasks targeting `beta`:
 - - Update [changelog](https://github.com/vcmi/vcmi/blob/develop/ChangeLog.md)
-- - Update release date in `debian/changelog`
+- - Update release date in `packaging/ubuntu*/changelog`
 - - Update release date in `launcher/eu.vcmi.VCMI.metainfo.xml`
 - - Update build ID `android/vcmi-app/build.gradle`
 - - Update downloads counter in `docs/readme.md`
