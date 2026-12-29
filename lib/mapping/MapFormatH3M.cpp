@@ -1843,19 +1843,21 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readBlackMarket(const int3 & ma
 
 std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readUniversity(const int3 & mapPosition, std::shared_ptr<const ObjectTemplate> objectTemplate)
 {
+	auto object = readGeneric(mapPosition, objectTemplate);
+	auto university = std::dynamic_pointer_cast<CGUniversity>(object);
+
 	if(features.levelHOTA5)
 	{
-		int32_t customized = reader->readInt32();
+		// -1 = default offer, 0 = offer is rolled from allowed skills
+		int32_t customized = reader->readInt32Checked(-1, 0);
 
 		std::set<SecondarySkill> allowedSkills;
 		reader->readBitmaskSkills(allowedSkills, false);
 
-		// NOTE: check how this interacts with hota Seafaring Academy that is guaranteed to give Navigation
-		if (customized != -1)
-			logGlobal->warn("Map '%s': University at %s: option to give specific skills out of %d is not implemented", mapName, mapPosition.toString(), allowedSkills.size());
-		assert(customized == -1 || customized == 0);
+		if (customized == 0 && university)
+			university->possibleSkills = allowedSkills;
 	}
-	return readGeneric(mapPosition, objectTemplate);
+	return object;
 }
 
 CMapLoaderH3M::HotaRewardBlock CMapLoaderH3M::readHotaRewardBlock()

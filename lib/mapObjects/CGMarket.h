@@ -71,6 +71,8 @@ public:
 	std::string getSpeechTranslated() const;
 
 	std::vector<TradeItemBuy> skills; //available skills
+	/// If not empty, skills set by the map from which the offer is rolled on start of the game. Not stored in saves
+	std::set<SecondarySkill> possibleSkills;
 
 	std::vector<TradeItemBuy> availableItemsIds(EMarketMode mode) const override;
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override; //open window
@@ -82,4 +84,7 @@ public:
 		h & static_cast<CGMarket&>(*this);
 		h & skills;
 	}
+
+protected:
+	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 };
