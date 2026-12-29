@@ -745,7 +745,7 @@ ScalableImageShared::ImageType ScalableImageShared::loadUnscaledShadow(EImageBli
 	if (!parameters.palette)
 		return nullptr;
 
-	ImageType result = scaled[1].body->withPalette(parameters.palette);
+	ImageType result = scaled[1].body->extractShadow(parameters.palette);
 	if (!keepPixelsInMemory)
 		result->allowPixelRelease();
 	return result;

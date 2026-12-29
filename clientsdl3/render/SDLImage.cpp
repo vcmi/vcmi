@@ -36,6 +36,22 @@
 
 class SDLImageLoader;
 
+/// Black colors with alpha equal to their index. One palette for textures of all shadows, rendering thread only
+static SDL_Palette * shadowMaskPalette()
+{
+	static SDL_Palette * const palette = []()
+	{
+		std::array<SDL_Color, 256> colors{};
+		for (size_t i = 0; i < colors.size(); ++i)
+			colors[i].a = i;
+
+		SDL_Palette * result = SDL_CreatePalette(colors.size());
+		SDL_SetPaletteColors(result, colors.data(), 0, colors.size());
+		return result;
+	}();
+	return palette;
+}
+
 int IImage::width() const
 {
 	return dimensions().x;
@@ -131,7 +147,7 @@ void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, cons
 	SDL_SetSurfaceColorMod(view.get(), colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
 	SDL_SetSurfaceAlphaMod(view.get(), alpha);
 
-	if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
+	if (alpha != SDL_ALPHA_OPAQUE || shadowMask || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
 		SDL_SetSurfaceBlendMode(view.get(), SDL_BLENDMODE_BLEND);
 	else
 		SDL_SetSurfaceBlendMode(view.get(), SDL_BLENDMODE_NONE);
@@ -174,6 +190,11 @@ Point SDLImageShared::pixelSize() const
 	return releasedPixelSize;
 }
 
+bool SDLImageShared::usesPaletteOfDraw() const
+{
+	return surf && !shadowMask && CSDL_Ext::getPalette(surf);
+}
+
 SDLImageShared::SurfaceView SDLImageShared::createView(SDL_Palette * palette) const
 {
 	SDL_Surface * view = SDL_CreateSurfaceFrom(surf->w, surf->h, surf->format, surf->pixels, surf->pitch);
@@ -181,7 +202,7 @@ SDLImageShared::SurfaceView SDLImageShared::createView(SDL_Palette * palette) co
 		throw std::runtime_error("Failed to create view of image '" + sourceName + "': " + SDL_GetError());
 
 	if(SDL_Palette * own = CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(view, palette ? palette : own);
+		SDL_SetSurfacePalette(view, palette && !shadowMask ? palette : own);
 
 	if(SDL_SurfaceHasColorKey(surf))
 	{
@@ -202,7 +223,7 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 
 	// an upscaled image is plain RGBA - the palette never reaches its texture, so keying the
 	// cache on it would rebuild the texture for every instance that shares the image
-	SDL_Palette * effectivePalette = (surf && CSDL_Ext::getPalette(surf)) ? palette : nullptr;
+	SDL_Palette * effectivePalette = usesPaletteOfDraw() ? palette : nullptr;
 
 	// effectivePalette is mutated in place by its owner (overlay/effect colors, recoloring, ...),
 	// so the pointer alone does not tell a stale build from a current one - its SDL-maintained
@@ -252,11 +273,19 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 		return nullptr;
 	}
 
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+	// SDL 3.4 has 8-bit textures and makes a copy of the palette for each, which can take more memory than the shadow itself.
+	// Older versions make a 32-bit texture
+	if(SDL_ISPIXELFORMAT_INDEXED(texture->format) && shadowMask)
+		SDL_SetTexturePalette(texture, shadowMaskPalette());
+#endif
+
+	textureBytesPerPixel = SDL_BYTESPERPIXEL(texture->format);
 	textures.push_back(PaletteTexture{texture, effectivePalette, effectivePaletteVersion, generation});
 	textureCount = textures.size();
 
-	// a palette image needs its pixels for every palette change, so only RGBA images are freed
-	if(pixelReleaseAllowed && CSDL_Ext::getPalette(surf) == nullptr)
+	// an image drawn with changing palettes needs its pixels for every change
+	if(pixelReleaseAllowed && !usesPaletteOfDraw())
 	{
 		std::lock_guard lock(pixelMutex);
 		releasedPixelSize = Point(surf->w, surf->h);
@@ -491,7 +520,7 @@ size_t SDLImageShared::bytesUsed() const
 	if(surf == nullptr)
 	{
 		if(pixelsReleased)
-			return textureCount * static_cast<size_t>(releasedPixelSize.x) * releasedPixelSize.y * 4 / imageOwners + sizeof(SDLImageShared);
+			return textureCount * static_cast<size_t>(releasedPixelSize.x) * releasedPixelSize.y * textureBytesPerPixel / imageOwners + sizeof(SDLImageShared);
 
 		return sizeof(SDLImageShared);
 	}
@@ -503,11 +532,11 @@ size_t SDLImageShared::bytesUsed() const
 	if(SDL_Palette * palette = CSDL_Ext::getPalette(surf))
 		paletteBytes = static_cast<size_t>(palette->ncolors) * sizeof(SDL_Color);
 
-	// A texture holds the same pixels a second time, always 32 bit. It comes out of the same RAM
+	// A texture holds the same pixels a second time. It comes out of the same RAM
 	// as everything else on a mobile GPU, so leaving it out would let the budget govern half of what
 	// an image really costs - and for a palette image, where the surface is a quarter of the texture,
 	// closer to a fifth.
-	const size_t textureBytes = textureCount * static_cast<size_t>(surf->w) * surf->h * 4 / imageOwners;
+	const size_t textureBytes = textureCount * static_cast<size_t>(surf->w) * surf->h * textureBytesPerPixel / imageOwners;
 
 	return pixelBytes + paletteBytes + textureBytes + sizeof(SDLImageShared);
 }
@@ -538,7 +567,7 @@ void SDLImageShared::releaseTexture(SDL_Palette * palette) const
 	if(pixelsReleased || !surf)
 		return;
 
-	const SDL_Palette * effectivePalette = CSDL_Ext::getPalette(surf) ? palette : nullptr;
+	const SDL_Palette * effectivePalette = usesPaletteOfDraw() ? palette : nullptr;
 	auto entry = std::find_if(textures.begin(), textures.end(), [effectivePalette](const PaletteTexture & e){ return e.palette == effectivePalette; });
 	if(entry == textures.end())
 		return;
@@ -588,7 +617,7 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleTo(const Point & size, 
 	return ret;
 }
 
-std::shared_ptr<const ISharedImage> SDLImageShared::withPalette(SDL_Palette * palette) const
+std::shared_ptr<const ISharedImage> SDLImageShared::extractShadow(SDL_Palette * palette) const
 {
 	if(upscalingInProgress)
 		throw std::runtime_error("Attempt to access images that is still being loaded!");
@@ -596,21 +625,32 @@ std::shared_ptr<const ISharedImage> SDLImageShared::withPalette(SDL_Palette * pa
 	if (!surf)
 		return shared_from_this();
 
-	// conversion applies alpha of the palette, then the transparent border is cut from the RGBA copy
-	SDL_Surface * converted = SDL_ConvertSurface(createView(palette).get(), SDL_PIXELFORMAT_ARGB8888);
+	assert(CSDL_Ext::getBytesPerPixel(surf) == 1);
 
-	if (!converted)
-		throw std::runtime_error("Failed to convert image '" + sourceName + "': " + SDL_GetError());
+	SDL_Surface * mask = SDL_CreateSurface(surf->w, surf->h, SDL_PIXELFORMAT_INDEX8);
+	if (!mask)
+		throw std::runtime_error("Failed to create shadow of image '" + sourceName + "': " + SDL_GetError());
 
-	SDLImageOptimizer optimizer(converted, Rect(margins, fullSize));
-	optimizer.optimizeSurface(converted);
+	// only colors are copied - the shared palette itself may be used by rendering thread only
+	SDL_SetPaletteColors(SDL_CreateSurfacePalette(mask), shadowMaskPalette()->colors, 0, shadowMaskPalette()->ncolors);
+
+	for (int y = 0; y < surf->h; ++y)
+	{
+		const auto * source = static_cast<const uint8_t *>(surf->pixels) + y * surf->pitch;
+		auto * target = static_cast<uint8_t *>(mask->pixels) + y * mask->pitch;
+		std::transform(source, source + surf->w, target, [palette](uint8_t index){ return palette->colors[index].a; });
+	}
+
+	SDLImageOptimizer optimizer(mask, Rect(margins, fullSize));
+	optimizer.optimizeSurface(mask);
 	SDL_Surface * result = optimizer.acquireResultSurface();
-	SDL_DestroySurface(converted);
+	SDL_DestroySurface(mask);
 
 	auto ret = std::make_shared<SDLImageShared>(result);
 	ret->sourceName = sourceName;
 	ret->fullSize = fullSize;
 	ret->margins = optimizer.getResultDimensions().topLeft();
+	ret->shadowMask = true;
 
 	// the image keeps its own reference to the surface
 	SDL_DestroySurface(result);
@@ -700,6 +740,7 @@ std::shared_ptr<const ISharedImage> SDLImageShared::horizontalFlip() const
 	ret->margins.x = margins.x;
 	ret->margins.y = fullSize.y - surf->h - margins.y;
 	ret->fullSize = fullSize;
+	ret->shadowMask = shadowMask;
 
 	// erase our own reference
 	SDL_DestroySurface(flipped);
@@ -722,6 +763,7 @@ std::shared_ptr<const ISharedImage> SDLImageShared::verticalFlip() const
 	ret->margins.x = fullSize.x - surf->w - margins.x;
 	ret->margins.y = margins.y;
 	ret->fullSize = fullSize;
+	ret->shadowMask = shadowMask;
 
 	// erase our own reference
 	SDL_DestroySurface(flipped);

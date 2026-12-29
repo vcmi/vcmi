@@ -44,6 +44,9 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	/// onto a transparent surface leaves it - such a texture must not be multiplied a second time
 	bool premultipliedAlpha = false;
 
+	/// Set for a black image with 8-bit pixels that hold alpha. It has a palette of its own, palettes passed to draws are ignored
+	bool shadowMask = false;
+
 	/// GPU copy of surf drawn with one palette. The palette is changed in place (recoloring, overlay pulses, ...),
 	/// so its pointer stays the same - a stale build is detected by SDL_Palette::version instead
 	struct PaletteTexture
@@ -61,6 +64,7 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	mutable std::vector<PaletteTexture> textures;
 	/// Number of textures, for bytesUsed() which runs on other threads
 	mutable std::atomic<size_t> textureCount = 0;
+	mutable std::atomic<size_t> textureBytesPerPixel = 4;
 
 	mutable std::atomic_bool pixelReleaseAllowed = false;
 	/// Set once the pixels were freed, after which the texture is the only copy of the image
@@ -72,6 +76,9 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 
 	/// Size of the image without empty borders, also known after its pixels were freed
 	Point pixelSize() const;
+
+	/// True if colors of the image come from the palette passed to a draw
+	bool usesPaletteOfDraw() const;
 
 	using SurfaceView = std::unique_ptr<SDL_Surface, void(*)(SDL_Surface *)>;
 
@@ -130,7 +137,7 @@ public:
 	[[nodiscard]] std::shared_ptr<const ISharedImage> verticalFlip() const override;
 	[[nodiscard]] std::shared_ptr<const ISharedImage> scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode blitMode, bool async) const override;
 	[[nodiscard]] std::shared_ptr<const ISharedImage> scaleTo(const Point & size, SDL_Palette * palette) const override;
-	[[nodiscard]] std::shared_ptr<const ISharedImage> withPalette(SDL_Palette * palette) const override;
+	[[nodiscard]] std::shared_ptr<const ISharedImage> extractShadow(SDL_Palette * palette) const override;
 
 	std::shared_ptr<SDLImageShared> drawShadow(bool doSheer) const;
 	std::shared_ptr<SDLImageShared> drawOutline(const ColorRGBA & color, int thickness) const;
