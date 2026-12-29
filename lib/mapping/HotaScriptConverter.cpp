@@ -1041,6 +1041,9 @@ std::string HotaScriptConverter::loadActions(int indent)
 			{
 				int eventType = reader.readInt32();
 				int eventID = reader.readInt32();
+				if(eventID < 0)
+					break; // no event was selected in the editor, so there is nothing to execute
+
 				std::string targetBucket = bucketName(eventType);
 
 				// The call forwards the caller's locals, so the target handler must take the same
