@@ -176,9 +176,10 @@ namespace
 		if(obstacle.obstacleType != CObstacleInstance::SPELL_CREATED || !obstacle.triggersEffects())
 			return false;
 
-		const auto * spell = SpellID(obstacle.ID).toSpell();
-		if(spell == nullptr)
+		const SpellID spellID(obstacle.ID);
+		if(!spellID.hasValue())
 			return false;
+		const auto * spell = spellID.toSpell();
 		if(spell->identifier == "fireWall")
 			return true;
 		if(spell->identifier != "landMine" && spell->identifier != "towerMoat")

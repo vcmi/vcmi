@@ -135,6 +135,7 @@ public:
 	/// Castle moat, which stops a unit that walks into it and damages a unit that acts inside it.
 	void addMoat(const BattleHex & hex);
 	void addForceField(const BattleHex & hex);
+	void addObstacle(SpellCreatedObstacle & obstacle);
 
 	/// Takes health from the stack, killing it when the damage covers all it has.
 	void injure(const CStack * stack, int64_t damage);
@@ -185,5 +186,4 @@ protected:
 private:
 	static void makeNeutral(CGHeroInstance * hero);
 	void setupBattle(BattleSideArray<const CGHeroInstance *> heroes, BattleSideArray<const CArmedInstance *> armies, const CGTownInstance * town, TerrainId terrain);
-	void addObstacle(SpellCreatedObstacle & obstacle);
 };
