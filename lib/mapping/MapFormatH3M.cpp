@@ -1629,18 +1629,16 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHeroPlaceholder(const int3 
 
 	if(features.levelHOTA5)
 	{
-		bool customizedStatingUnits = reader->readBool();
-
-		if (customizedStatingUnits)
-			logGlobal->warn("Map '%s': Hero placeholder: not implemented option to customize starting units", mapName);
+		// army slots are only filled if this flag is set
+		bool customizedStartingUnits = reader->readBool();
 
 		for (int i = 0; i < 7; ++i)
 		{
 			int32_t unitAmount = reader->readInt32();
 			CreatureID unitToGive = reader->readCreature32();
 
-			if (unitToGive.hasValue())
-				logGlobal->warn("Map '%s': Hero placeholder: not implemented option to give %d units of type %d on map start to slot %d is not implemented!", mapName, unitAmount, unitToGive.toEntity(LIBRARY)->getJsonKey(), i);
+			if (customizedStartingUnits)
+				object->startingArmy.emplace_back(unitToGive, unitAmount);
 		}
 
 		int32_t artifactsToGive	= reader->readInt32();
@@ -1655,8 +1653,12 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readHeroPlaceholder(const int3 
 		for (int i = 0; i < artifactsToGive; ++i)
 		{
 			ArtifactID startingArtifact = reader->readArtifact();
-			reader->readSpell16(); // spell of a spell scroll
-			logGlobal->warn("Map '%s': Hero placeholder: not implemented option to give hero artifact %d", mapName, startingArtifact.getNum());
+			SpellID scrollSpell = reader->readSpell16();
+
+			if (startingArtifact == ArtifactID::SPELL_SCROLL)
+				object->startingScrolls.push_back(scrollSpell);
+			else if (startingArtifact.hasValue())
+				object->startingArtifacts.push_back(startingArtifact);
 		}
 	}
 

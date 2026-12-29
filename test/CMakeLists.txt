@@ -46,6 +46,7 @@ set(test_SRCS
 		game/BattleSpellCastTest.cpp
 		game/HeroLevelUpTest.cpp
 		game/OwnerTurnBonusTest.cpp
+		game/HeroPlaceholderTest.cpp
 		game/HeroRecruitmentTest.cpp
 		game/HeroMovementTest.cpp
 		game/SpecialTerrainTest.cpp

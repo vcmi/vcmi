@@ -79,6 +79,33 @@ void CGHeroPlaceholder::serializeJsonOptions(JsonSerializeFormat & handler)
 		handler.serializeId("heroType", heroType.value(), HeroTypeID::NONE);
 	else
 		handler.serializeInt("powerRank", powerRank.value());
+
+	if(!handler.saving || !startingArmy.empty())
+		handler.enterArray("startingArmy").serializeStruct(startingArmy);
+	handler.serializeIdArray("startingArtifacts", startingArtifacts);
+	handler.serializeIdArray("startingScrolls", startingScrolls);
+}
+
+void CGHeroPlaceholder::giveStartingItems(CGHeroInstance & hero) const
+{
+	// starting army replaces entire army that hero had in previous scenario, while artifacts are added to transferred ones
+	if(!startingArmy.empty())
+		hero.clearSlots();
+
+	for(size_t i = 0; i < startingArmy.size(); ++i)
+		if(startingArmy[i].getId().hasValue() && startingArmy[i].getCount() > 0)
+			hero.setCreature(SlotID(i), startingArmy[i].getId(), startingArmy[i].getCount());
+
+	const auto giveArtifact = [&](const ArtifactID & artifact, const SpellID & scrollSpell)
+	{
+		if(!cb->gameState().giveHeroArtifact(&hero, artifact, scrollSpell))
+			logGlobal->error("Cannot give starting artifact %s to hero %s - no free slots!", ArtifactID::encode(artifact.getNum()), hero.getHeroTypeName());
+	};
+
+	for(const auto & artifact : startingArtifacts)
+		giveArtifact(artifact, SpellID::NONE);
+	for(const auto & spell : startingScrolls)
+		giveArtifact(ArtifactID::SPELL_SCROLL, spell);
 }
 
 FactionID CGHeroInstance::getFactionID() const
