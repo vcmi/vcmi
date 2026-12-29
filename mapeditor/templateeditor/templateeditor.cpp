@@ -28,7 +28,8 @@
 #include "../../lib/texts/MetaString.h"
 #include "../translator.h"
 
-TemplateEditor::TemplateEditor(QWidget * parent): QWidget{parent},
+TemplateEditor::TemplateEditor(QWidget * mainWindow):
+	mainWindow(mainWindow),
 	ui(new Ui::TemplateEditor)
 {
 	ui->setupUi(this);
@@ -925,8 +926,8 @@ void TemplateEditor::closeEvent(QCloseEvent *event)
 {
 	if(getAnswerAboutUnsavedChanges())
 	{
-		if(parentWidget())
-			Helper::showEditorWindow(parentWidget());
+		if(mainWindow)
+			Helper::showEditorWindow(mainWindow);
 		QWidget::closeEvent(event);
 	}
 	else
