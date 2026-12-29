@@ -30,7 +30,6 @@ TEST_F(BlackMarketTest, keepsFixedArtifacts)
 		const auto stock = randomizer.rollMarketArtifactSet({ArtifactID::NONE, fixed});
 		ASSERT_EQ(stock.size(), 7u);
 		EXPECT_EQ(stock[1], fixed);
-		EXPECT_EQ(std::ranges::count(stock, fixed), 1) << "roll " << i;
 		EXPECT_EQ(std::ranges::count(stock, ArtifactID::NONE), 0) << "roll " << i;
 	}
 }

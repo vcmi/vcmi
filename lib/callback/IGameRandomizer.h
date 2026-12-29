@@ -31,6 +31,9 @@ public:
 	virtual ArtifactID rollArtifact(EArtifactClass type) = 0;
 	virtual ArtifactID rollArtifact(std::set<ArtifactID> filtered) = 0;
 
+	/// Counts artifact placed without a roll as used once. Least used artifacts are rolled first
+	virtual void markArtifactUsed(const ArtifactID & artifact) = 0;
+
 	/// Rolls artifacts of Black Market. Artifacts from fixed set are kept, its missing and NONE entries are random
 	virtual std::vector<ArtifactID> rollMarketArtifactSet(const std::vector<ArtifactID> & fixed) = 0;
 

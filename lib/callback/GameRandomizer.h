@@ -83,7 +83,7 @@ class DLL_LINKAGE GameRandomizer final : public IGameRandomizer
 	/// Global RNG, for use when there is no specialized instance
 	CRandomGenerator globalRandomNumberGenerator;
 
-	/// Stores number of times each artifact was placed on map via randomization
+	/// Stores number of times each artifact was placed on map via randomization. Non-random artifacts of the map are counted once
 	std::map<ArtifactID, int> allocatedArtifacts;
 
 	std::map<HeroTypeID, HeroSkillRandomizer> heroSkillSeed;
@@ -120,6 +120,7 @@ public:
 	ArtifactID rollArtifact() override;
 	ArtifactID rollArtifact(EArtifactClass type) override;
 	ArtifactID rollArtifact(std::set<ArtifactID> filtered) override;
+	void markArtifactUsed(const ArtifactID & artifact) override;
 	std::vector<ArtifactID> rollMarketArtifactSet(const std::vector<ArtifactID> & fixed) override;
 
 	vstd::RNG & getDefault() override;

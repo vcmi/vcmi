@@ -74,6 +74,7 @@ public:
 	void blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const override;
 
 	void initObj(IGameRandomizer & gameRandomizer) override;
+	void markFixedArtifacts(IGameRandomizer & gameRandomizer) const override;
 
 	bool isCoastVisitable() const override;
 

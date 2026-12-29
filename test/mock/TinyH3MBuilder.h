@@ -229,6 +229,9 @@ public:
 	/// Specific artifact pickup.
 	TinyH3MBuilder & artifact(const int3 & pos, ArtifactID artifact);
 
+	/// Random artifact of specified kind, such as Obj::RANDOM_TREASURE_ART
+	TinyH3MBuilder & randomArtifact(const int3 & pos, MapObjectID kind);
+
 	/// HotA 1.7.0+ pickup conditions of the last artifact: 0 - none, 1 - random, 2 - selected by flags
 	TinyH3MBuilder & artifactPickup(uint32_t mode, uint8_t flags);
 

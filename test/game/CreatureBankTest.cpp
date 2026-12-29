@@ -84,5 +84,4 @@ TEST_F(CreatureBankTest, fixedArtifacts)
 	ASSERT_EQ(granted.size(), 4u);
 	EXPECT_EQ(granted[2], fixed);
 	EXPECT_EQ(granted[3].toArtifact()->aClass, EArtifactClass::ART_RELIC);
-	EXPECT_EQ(std::ranges::count(granted, fixed), 1) << "random treasure must not repeat fixed artifact";
 }

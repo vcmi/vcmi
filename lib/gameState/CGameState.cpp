@@ -596,6 +596,10 @@ void CGameState::initRandomFactionsForPlayers(vstd::RNG & randomGenerator)
 
 void CGameState::randomizeMapObjects(IGameRandomizer & gameRandomizer)
 {
+	// as in H3, artifacts placed on map are excluded from random rolls until their class is exhausted
+	for(const auto & object : map->getObjects())
+		object->markFixedArtifacts(gameRandomizer);
+
 	logGlobal->debug("\tRandomizing objects");
 	for(const auto & object : map->getObjects())
 	{

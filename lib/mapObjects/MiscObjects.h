@@ -134,6 +134,7 @@ public:
 	void pick(IGameEventCallback & gameEvents, const CGHeroInstance * h) const;
 	void initObj(IGameRandomizer & gameRandomizer) override;
 	void pickRandomObject(IGameRandomizer & gameRandomizer) override;
+	void markFixedArtifacts(IGameRandomizer & gameRandomizer) const override;
 
 	BattleField getBattlefield() const override;
 

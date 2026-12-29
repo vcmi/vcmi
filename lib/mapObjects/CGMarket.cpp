@@ -166,6 +166,12 @@ void CGBlackMarket::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & g
 	gameEvents.sendAndApply(clearVisitors);
 }
 
+void CGBlackMarket::markFixedArtifacts(IGameRandomizer & gameRandomizer) const
+{
+	for(const auto & artifact : startingArtifacts)
+		gameRandomizer.markArtifactUsed(artifact);
+}
+
 void CGBlackMarket::serializeJsonOptions(JsonSerializeFormat & handler)
 {
 	CGMarket::serializeJsonOptions(handler);

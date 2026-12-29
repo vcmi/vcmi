@@ -807,6 +807,12 @@ void CGArtifact::pickRandomObject(IGameRandomizer & gameRandomizer)
 		ID = MapObjectID::ARTIFACT;
 }
 
+void CGArtifact::markFixedArtifacts(IGameRandomizer & gameRandomizer) const
+{
+	if(ID == Obj::ARTIFACT)
+		gameRandomizer.markArtifactUsed(getArtifactType());
+}
+
 void CGArtifact::setArtifactInstance(const CArtifactInstance * instance)
 {
 	storedArtifact = instance->getId();

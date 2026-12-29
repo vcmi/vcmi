@@ -253,6 +253,12 @@ ArtifactID GameRandomizer::rollArtifact(std::set<ArtifactID> potentialPicks)
 	return artID;
 }
 
+void GameRandomizer::markArtifactUsed(const ArtifactID & artifact)
+{
+	if(artifact.hasValue())
+		vstd::amax(allocatedArtifacts[artifact], 1);
+}
+
 std::vector<ArtifactID> GameRandomizer::rollMarketArtifactSet(const std::vector<ArtifactID> & fixed)
 {
 	static constexpr std::array slotClasses = {
@@ -267,11 +273,6 @@ std::vector<ArtifactID> GameRandomizer::rollMarketArtifactSet(const std::vector<
 
 	std::vector<ArtifactID> result = fixed;
 	result.resize(slotClasses.size(), ArtifactID::NONE);
-
-	// fixed artifacts count as already used, so that random slots avoid them
-	for(const auto & artifact : result)
-		if(artifact.hasValue())
-			allocatedArtifacts[artifact] += 1;
 
 	for(size_t i = 0; i < slotClasses.size(); ++i)
 		if(!result[i].hasValue())

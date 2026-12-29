@@ -16,11 +16,13 @@
 #include "../battle/BattleLayout.h"
 #include "../callback/IGameInfoCallback.h"
 #include "../callback/IGameEventCallback.h"
+#include "../callback/IGameRandomizer.h"
 #include "../json/JsonNode.h"
 #include "../gameState/CGameState.h"
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CRewardableConstructor.h"
 #include "CGHeroInstance.h"
+#include "../modding/IdentifierStorage.h"
 #include "../networkPacks/PacksForClient.h"
 #include "../networkPacks/PacksForClientBattle.h"
 #include "../networkPacks/StackLocation.h"
@@ -383,6 +385,19 @@ void CRewardableObject::newTurn(IGameEventCallback & gameEvents, IGameRandomizer
 void CRewardableObject::initObj(IGameRandomizer & gameRandomizer)
 {
 	getObjectHandler().configureObject(this, gameRandomizer);
+}
+
+void CRewardableObject::markFixedArtifacts(IGameRandomizer & gameRandomizer) const
+{
+	const auto markUsed = [&gameRandomizer](const JsonNode & artifact)
+	{
+		if(artifact.isString())
+			gameRandomizer.markArtifactUsed(ArtifactID(LIBRARY->identifiers()->getIdentifier(ArtifactID::entityType(), artifact).value_or(ArtifactID::NONE)));
+	};
+
+	markUsed(configuration.getPresetVariable("artifact", "gainedArtifact"));
+	for(const auto & artifact : configuration.getPresetVariable("map", "artifacts").Vector())
+		markUsed(artifact);
 }
 
 CRewardableObject::CRewardableObject(IGameInfoCallback *cb)

@@ -489,6 +489,17 @@ TinyH3MBuilder & TinyH3MBuilder::artifact(const int3 & pos, ArtifactID artifact)
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::randomArtifact(const int3 & pos, MapObjectID kind)
+{
+	ObjectSpec spec;
+	spec.id            = kind;
+	spec.subid         = MapObjectSubID(0);
+	spec.position      = pos;
+	spec.templateIndex = registerTemplate(spec.id, spec.subid);
+	registerObject(std::move(spec));
+	return *this;
+}
+
 TinyH3MBuilder & TinyH3MBuilder::artifactPickup(uint32_t mode, uint8_t flags)
 {
 	auto & spec = lastObject();

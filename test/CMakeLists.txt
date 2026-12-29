@@ -53,6 +53,7 @@ set(test_SRCS
 		game/HeroSecondarySkillsTest.cpp
 		game/StartingHeroTest.cpp
 		game/AdventureSpellWithoutSpellbookTest.cpp
+		game/ArtifactPlacementTest.cpp
 		game/BlackMarketTest.cpp
 		game/CreatureBankTest.cpp
 		game/UniversityTest.cpp
