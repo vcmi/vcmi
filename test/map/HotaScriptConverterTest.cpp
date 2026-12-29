@@ -80,3 +80,9 @@ TEST_F(HotaScriptConverterTest, givesScroll)
 {
 	EXPECT_THAT(convertAction(artifactAction(false, ArtifactID::SPELL_SCROLL, 0)), ::testing::HasSubstr(R"(server:grantScroll(hero, LIBRARY:getSpellByName("core:summonBoat")))"));
 }
+
+TEST_F(HotaScriptConverterTest, takesOnlyScrollWithSpecifiedSpell)
+{
+	EXPECT_THAT(convertAction(artifactAction(true, ArtifactID::SPELL_SCROLL, 0)), ::testing::HasSubstr(R"(server:takeScroll(hero, LIBRARY:getSpellByName("core:summonBoat")))"));
+	EXPECT_THAT(convertAction(artifactAction(true, ArtifactID(7), 0)), ::testing::HasSubstr(R"(server:takeArtifact(hero, LIBRARY:getArtifactByName("core:centaurAxe")))"));
+}

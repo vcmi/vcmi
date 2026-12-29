@@ -133,6 +133,11 @@ function AdventureServer:grantScroll(hero, spell) end
 ---@param artifact Artifact # Artifact to remove, as returned by Services:getArtifactByName.
 function AdventureServer:takeArtifact(hero, artifact) end
 
+---Removes one spell scroll with the given spell from a hero, whether it is equipped or sitting in the backpack. Does nothing if the hero does not own such a scroll.
+---@param hero HeroInstance # Hero that loses the scroll.
+---@param spell Spell # Spell written on the scroll, as returned by Services:getSpellByName.
+function AdventureServer:takeScroll(hero, spell) end
+
 ---Adds creatures to a hero's army.
 ---@param hero HeroInstance # Hero whose army grows.
 ---@param creature Creature # Creature to add, as returned by Services:getCreatureByName.

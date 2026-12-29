@@ -174,6 +174,13 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		"Removes an artifact from a hero, whether it is equipped or sitting in the backpack. If the artifact is a part of an "
 		"assembled combination artifact, the combination is taken apart first and the remaining parts stay with the hero. "
 		"Does nothing if the hero does not own the artifact.");
+	R.function<&AdventureServerProxy::takeScroll>("takeScroll",
+		{
+			{"hero",  "Hero that loses the scroll."},
+			{"spell", "Spell written on the scroll, as returned by Services:getSpellByName."}
+		}, {},
+		"Removes one spell scroll with the given spell from a hero, whether it is equipped or sitting in the backpack. "
+		"Does nothing if the hero does not own such a scroll.");
 	R.function<&AdventureServerProxy::grantCreatures>("grantCreatures",
 		{
 			{"hero",     "Hero whose army grows."},
@@ -457,6 +464,12 @@ void removeHeroArtifact(IGameEventCallback & object, const CGHeroInstance & hero
 void AdventureServerProxy::takeArtifact(IGameEventCallback & object, const CGHeroInstance & hero, const Artifact & artifact)
 {
 	removeHeroArtifact(object, hero, artifact.getId());
+}
+
+void AdventureServerProxy::takeScroll(IGameEventCallback & object, const CGHeroInstance & hero, const spells::Spell & spell)
+{
+	if(hero.hasScroll(spell.getId(), false))
+		object.removeArtifact(ArtifactLocation(hero.id, hero.getScrollPos(spell.getId(), false)));
 }
 
 namespace
