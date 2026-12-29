@@ -229,6 +229,9 @@ public:
 	/// Specific artifact pickup.
 	TinyH3MBuilder & artifact(const int3 & pos, ArtifactID artifact);
 
+	/// HotA 1.7.0+ pickup conditions of the last artifact: 0 - none, 1 - random, 2 - selected by flags
+	TinyH3MBuilder & artifactPickup(uint32_t mode, uint8_t flags);
+
 	/// Spell scroll pickup containing the given spell.
 	TinyH3MBuilder & scroll(const int3 & pos, SpellID spell);
 
@@ -338,6 +341,8 @@ private:
 		int8_t         monsterCharacter  = 0;
 		std::optional<int32_t> monsterGuardedValue;
 		uint32_t       resourceAmount    = 0;
+		uint32_t       artifactPickupMode = 0;
+		uint8_t        artifactPickupFlags = 0;
 		HeroTypeID     heroType;            // HERO / RANDOM_HERO
 		SpellID        scrollSpell;         // SPELL_SCROLL
 		Quest          quest;               // QUEST_GUARD / QUEST_GATE

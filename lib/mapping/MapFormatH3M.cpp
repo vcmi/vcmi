@@ -1464,12 +1464,28 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readArtifact(const int3 & mapPo
 
 	if(features.levelHOTA5)
 	{
-		uint32_t pickupMode = reader->readUInt32();
+		// 0 = no conditions, 1 = random condition, 2 = one of conditions selected by flags. Flags are garbage in other modes
+		uint32_t pickupMode = reader->readInt32Checked(0, 2);
 		uint8_t pickupFlags = reader->readUInt8();
 
-		if (pickupMode != 0)
-			logGlobal->warn("Map '%s': Artifact %s: not implemented pickup mode %d (flags: %d)", mapName, mapPosition.toString(), pickupMode, static_cast<int>(pickupFlags));
-		assert(pickupMode == 0 || pickupMode == 1 || pickupMode == 2); // DISABLED, RANDOM, CUSTOM
+		using Condition = CGArtifact::PickupCondition;
+		static constexpr std::array flagToCondition = {
+			Condition::GUARDS,
+			Condition::WISDOM,
+			Condition::LEADERSHIP,
+			Condition::PRICE_TREASURE,
+			Condition::PRICE_MINOR,
+			Condition::PRICE_MAJOR,
+			Condition::NONE
+		};
+
+		if (pickupMode == 1)
+			object->possiblePickupConditions = { Condition::GUARDS, Condition::WISDOM, Condition::LEADERSHIP, Condition::PRICE_BY_CLASS, Condition::NONE };
+
+		if (pickupMode == 2)
+			for (size_t i = 0; i < flagToCondition.size(); ++i)
+				if (pickupFlags & (1 << i))
+					object->possiblePickupConditions.push_back(flagToCondition[i]);
 	}
 
 	if (artID.hasValue())

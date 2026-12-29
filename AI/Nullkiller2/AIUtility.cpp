@@ -778,6 +778,13 @@ bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGO
 			return false;
 		break;
 	}
+	case Obj::ARTIFACT:
+	{
+		const auto * artifact = dynamic_cast<const CGArtifact *>(obj);
+		if(!artifact->meetsPickupCondition(hero) || !aiNk->getFreeResources().canAfford(artifact->getPickupPrice()))
+			return false;
+		break;
+	}
 	case Obj::MAGIC_WELL:
 		return hero->mana < hero->manaLimit();
 	case Obj::PRISON:

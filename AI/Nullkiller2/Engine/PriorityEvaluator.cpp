@@ -384,6 +384,8 @@ int RewardEvaluator::getGoldCost(const CGObjectInstance * target, const CGHeroIn
 	case Obj::SCHOOL_OF_MAGIC:
 	case Obj::SCHOOL_OF_WAR:
 		return 1000;
+	case Obj::ARTIFACT:
+		return dynamic_cast<const CGArtifact *>(target)->getPickupPrice()[EGameResID::GOLD];
 	case Obj::CREATURE_GENERATOR1:
 	case Obj::CREATURE_GENERATOR2:
 	case Obj::CREATURE_GENERATOR3:

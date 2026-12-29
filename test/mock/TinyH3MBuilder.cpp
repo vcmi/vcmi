@@ -489,6 +489,15 @@ TinyH3MBuilder & TinyH3MBuilder::artifact(const int3 & pos, ArtifactID artifact)
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::artifactPickup(uint32_t mode, uint8_t flags)
+{
+	auto & spec = lastObject();
+	assert(spec.id == Obj::ARTIFACT);
+	spec.artifactPickupMode = mode;
+	spec.artifactPickupFlags = flags;
+	return *this;
+}
+
 TinyH3MBuilder & TinyH3MBuilder::abandonedMine(const int3 & pos, CreatureID guard, int32_t minAmount, int32_t maxAmount)
 {
 	ObjectSpec spec;
@@ -1320,6 +1329,11 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 			case Obj::RANDOM_MAJOR_ART:
 			case Obj::RANDOM_RELIC_ART:
 				w.writeBool(false);                                    // hasMessage
+				if(features.levelHOTA5)
+				{
+					w.writeUInt32(obj.artifactPickupMode);
+					w.writeUInt8(obj.artifactPickupFlags);
+				}
 				break;
 
 			case Obj::HERO:
