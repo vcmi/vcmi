@@ -137,10 +137,10 @@ void CMapLoaderH3M::readHeader()
 			bool isMirrorMap = reader->readBool();
 			bool isArenaMap = reader->readBool();
 
-			//TODO: HotA
 			if (isMirrorMap)
 				logGlobal->warn("Map '%s': Mirror maps are not yet supported!", mapName);
 
+			// TODO: arena - map for a single fight between two heroes, winner of which wins the game
 			if (isArenaMap)
 				logGlobal->warn("Map '%s': Arena maps are not supported!", mapName);
 		}
@@ -1129,7 +1129,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readPandora(const int3 & mapPos
 	readBoxContent(object.get(), mapPosition, idToBeGiven);
 
 	if(features.levelHOTA5)
-		reader->skipZero(1); // Unknown value, always 0 so far
+		reader->skipZero(1); // unknown value, 0 in all known maps
 
 	readBoxHotaContent(object.get(), mapPosition, idToBeGiven);
 
@@ -1261,7 +1261,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readMonster(const int3 & mapPos
 	//type will be set during initialization
 	object->putStack(SlotID(0), std::move(hlp));
 
-	//TODO: 0-4 is h3 range. 5 is hota extension for exact aggression?
+	// 5 is HotA extension - exact value of aggression, which is defined below
 	object->initialCharacter = static_cast<CGCreature::Character>(reader->readInt8Checked(0, 5));
 
 	bool hasMessage = reader->readBool();
@@ -1277,8 +1277,6 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readMonster(const int3 & mapPos
 
 	if(features.levelHOTA3)
 	{
-		//TODO: HotA
-
 		// -1 = default, 1-10 = possible values range
 		object->agression = reader->readInt32();
 		// if true, monsters will only join for money
@@ -1813,7 +1811,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readRewardWithArtifact(const in
 	if(features.levelHOTA5)
 	{
 		int32_t content = reader->readInt32();
-		int32_t artifactRaw = reader->readInt32(); // garbage unless content selects artifact reward. NOTE: might be 2 byte artifact + 2 bytes scroll spell
+		int32_t artifactRaw = reader->readInt32(); // garbage unless content selects artifact reward
 
 		if(content != -1 && rewardable)
 		{
