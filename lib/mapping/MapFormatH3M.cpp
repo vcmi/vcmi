@@ -1729,10 +1729,7 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readBank(const int3 & mapPositi
 		// presence of upgraded stack: -1 = random, 0 = never, 1 = always
 		int8_t upgradedStackPresence = reader->readInt8Checked(-1, 1);
 
-		// list of possible artifacts in reward
-		// - if list is empty, artifacts are either not present in reward or random
-		// - if non-empty, then list always have same number of elements as number of artifacts in bank
-		// - ArtifactID::NONE indictates random artifact, other values indicate artifact that should be used as reward
+		// artifacts in reward, starting from relics. Slots past end of list, and ArtifactID::NONE entries, are random
 		std::vector<ArtifactID> artifacts;
 		int artNumber = reader->readUInt32();
 		for(int yy = 0; yy < artNumber; ++yy)
@@ -1744,8 +1741,14 @@ std::shared_ptr<CGObjectInstance> CMapLoaderH3M::readBank(const int3 & mapPositi
 		if(rewardable && upgradedStackPresence != -1)
 			rewardable->configuration.presetVariable("map", "upgradedStack", JsonNode(upgradedStackPresence == 1));
 
-		if(!artifacts.empty())
-			logGlobal->warn("Map '%s': creature bank at %s: custom artifacts are not implemented!", mapName, mapPosition.toString());
+		if(rewardable && !artifacts.empty())
+		{
+			JsonNode fixedArtifacts;
+			for(const auto & artifact : artifacts)
+				fixedArtifacts.Vector().push_back(artifact.hasValue() ? JsonNode(artifact.toArtifact()->getJsonKey()) : JsonNode());
+			fixedArtifacts.setModScope(ModScope::scopeGame());
+			rewardable->configuration.presetVariable("map", "artifacts", fixedArtifacts);
+		}
 	}
 
 	return object;

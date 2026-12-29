@@ -212,11 +212,15 @@ ArtifactID JsonRandom::loadArtifact(const JsonNode & value, const Variables & va
 
 std::vector<ArtifactID> JsonRandom::loadArtifacts(const JsonNode & value, const Variables & variables)
 {
-	std::vector<ArtifactID> ret;
-	for(const JsonNode & entry : value.Vector())
-	{
-		ret.push_back(loadArtifact(entry, variables));
-	}
+	const JsonVector & entries = value.Vector();
+	std::vector<ArtifactID> ret(entries.size());
+
+	// specific artifacts go first, so that random ones avoid them
+	for(const bool specific : {true, false})
+		for(size_t i = 0; i < entries.size(); ++i)
+			if(entries[i].isString() == specific)
+				ret[i] = loadArtifact(entries[i], variables);
+
 	return ret;
 }
 
