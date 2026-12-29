@@ -52,9 +52,8 @@
 							{ "amount" : 10, "type" : "diamondGolem" },
 							{ "amount" : 10, "type" : "diamondGolem" }
 						]
-					}
-				],
-				"onEmpty" : [
+					},
+					// Like in H3, spell is lost if hero that has defeated guards can not learn it
 					{
 						"limiter" : {
 							"spells" : [

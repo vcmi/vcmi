@@ -465,6 +465,11 @@ TinyH3MBuilder & TinyH3MBuilder::terrainOverlay(const int3 & pos, MapObjectID id
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::pyramid(const int3 & pos)
+{
+	return terrainOverlay(pos, Obj::PYRAMID); // before HotA it has no object data either
+}
+
 TinyH3MBuilder & TinyH3MBuilder::artifact(const int3 & pos, ArtifactID artifact)
 {
 	ObjectSpec spec;
@@ -1323,6 +1328,7 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 			case Obj::MONOLITH_ONE_WAY_ENTRANCE:
 			case Obj::MONOLITH_ONE_WAY_EXIT:
 			case Obj::WHIRLPOOL:
+			case Obj::PYRAMID:
 				// readGeneric — no body bytes. Object-specific data lives in the template.
 				break;
 
