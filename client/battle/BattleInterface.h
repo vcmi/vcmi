@@ -64,6 +64,7 @@ struct StackAttackedInfo
 	SpellID spellEffect;
 
 	bool indirectAttack; //if true, stack was attacked indirectly - spell or ranged attack
+	bool secondary; //if true, stack was not the main target of the attack, e.g. hit by dragon breath
 	bool killed; //if true, stack has been killed
 	bool cloneKilled;
 };

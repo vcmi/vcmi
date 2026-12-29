@@ -918,6 +918,7 @@ void CPlayerInterface::battleStacksAttacked(const BattleID & battleID, const std
 		info.amountKilled   = elem.killedAmount;
 		info.spellEffect    = SpellID::NONE;
 		info.indirectAttack = ranged;
+		info.secondary      = elem.isSecondary();
 		info.killed         = elem.killed();
 		info.cloneKilled    = elem.cloneKilled();
 

@@ -72,6 +72,11 @@ void IBattleInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 		}, {},
 		"True if a unit of the given creature could be placed on the given hex. Use before summoning "
 		"a unit; unlike `isAccessibleForUnit` it needs no existing unit to ask about.");
+	R.function<&IBattleInfoCallbackProxy::canAddUnit>("canAddUnit",
+		{
+			{"side", "Battle side that would receive the new unit."}
+		}, {},
+		"False if the side has reached the `combat.maxUnitsPerSide` limit. Check before summoning or cloning a unit.");
 	R.function<&IBattleInfoCallbackProxy::getFieldWidth>("getFieldWidth", {},
 		"Returns the number of hex columns on the battlefield, including the two edge columns that units cannot stand on.");
 	R.function<&IBattleInfoCallbackProxy::hasPenaltyOnLine>("hasPenaltyOnLine",
@@ -351,6 +356,11 @@ bool IBattleInfoCallbackProxy::isAccessibleForNewUnit(const IBattleInfoCallback 
 {
 	const auto & cb = dynamic_cast<const CBattleInfoCallback &>(object);
 	return cb.getAccessibility().accessible(hex, creature.isDoubleWide(), side, side == BattleSide::DEFENDER);
+}
+
+bool IBattleInfoCallbackProxy::canAddUnit(const IBattleInfoCallback & object, BattleSide side)
+{
+	return dynamic_cast<const CBattleInfoCallback &>(object).battleCanAddUnit(side);
 }
 
 int IBattleInfoCallbackProxy::getFieldWidth(const IBattleInfoCallback &)

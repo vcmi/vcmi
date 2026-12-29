@@ -1518,6 +1518,20 @@ BattleHex CBattleInfoCallback::getAvailableHex(const Creature * creature, Battle
 	return BattleHex::getClosestTile(side, pos, occupyable);
 }
 
+bool CBattleInfoCallback::battleCanAddUnit(BattleSide side) const
+{
+	const int limit = LIBRARY->engineSettings()->getInteger(EGameSettings::COMBAT_MAX_UNITS_PER_SIDE);
+	if(limit <= 0)
+		return true;
+
+	// H3 counts dead units towards the limit
+	auto units = battleGetUnitsIf([side](const battle::Unit * unit)
+	{
+		return unit->unitSide() == side && !unit->isGhost() && !unit->isTurret();
+	});
+	return std::ssize(units) < limit;
+}
+
 si8 CBattleInfoCallback::battleGetTacticDist() const
 {
 	THROW_IF_NOT_BATTLE();

@@ -79,6 +79,11 @@ namespace Selector
 		return CSelectFieldEqual<BonusValueType>(&Bonus::valType)(valType);
 	}
 
+	CSelector DLL_LINKAGE valueLimit()
+	{
+		return valueType(BonusValueType::INDEPENDENT_MIN).Or(valueType(BonusValueType::INDEPENDENT_MAX));
+	}
+
 	CSelector DLL_LINKAGE typeSubtypeValueType(BonusType Type, BonusSubtypeID Subtype, BonusValueType valType)
 	{
 		return type()(Type)

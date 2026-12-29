@@ -129,6 +129,7 @@
 				"battleEffects" : {
 					"binding" : {
 						"type" : "timed",
+						"cumulative" : true,
 						"battleLogSingular" : "@core.genrltxt.560",
 						"battleLogPlural" : "@core.genrltxt.560",
 						"bonus" : {
