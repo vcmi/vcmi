@@ -61,6 +61,8 @@ MapReaderH3M::MapReaderH3M(CInputStream * stream, const std::string & mapName)
 {
 }
 
+MapReaderH3M::~MapReaderH3M() = default;
+
 void MapReaderH3M::setFormatLevel(const MapFormatFeaturesH3M & newFeatures)
 {
 	features = newFeatures;

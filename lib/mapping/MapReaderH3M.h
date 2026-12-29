@@ -22,10 +22,11 @@ struct MapFormatFeaturesH3M;
 class int3;
 enum class EMapFormat : uint8_t;
 
-class MapReaderH3M
+class DLL_LINKAGE MapReaderH3M
 {
 public:
 	MapReaderH3M(CInputStream * stream, const std::string & mapName);
+	~MapReaderH3M();
 
 	void setFormatLevel(const MapFormatFeaturesH3M & features);
 	void setIdentifierRemapper(const MapIdentifiersH3M & remapper);

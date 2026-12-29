@@ -880,7 +880,7 @@ std::string HotaScriptConverter::loadActions(int indent)
 				reader.readBool(); // showMessage flag - always shown by the granting call
 				if(take)
 					result += heroStatement(pad, "server:takeArtifact(hero, " + entityRef("getArtifactByName", artifact) + ")");
-				else if(scrollSpell.getNum() >= 0)
+				else if(artifact == ArtifactID::SPELL_SCROLL) // spell may be set to 0 for other artifacts
 					result += heroStatement(pad, "server:grantScroll(hero, " + entityRef("getSpellByName", scrollSpell) + ")");
 				else
 					result += heroStatement(pad, "server:grantArtifact(hero, " + entityRef("getArtifactByName", artifact) + ")");
