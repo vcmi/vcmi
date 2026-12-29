@@ -1282,6 +1282,7 @@
 	"vcmi.systemOptions.townsGroup": "Town Screen",
 	"vcmi.systemOptions.videoGroup": "Video Settings",
 	"vcmi.tavernWindow.inviteHero": "Invite hero",
+	"vcmi.tavernWindow.recruitmentForbidden": "Cannot recruit. You are not allowed to hire heroes on this map.",
 	"vcmi.townHall.missingBase": "Base building %s must be built first",
 	"vcmi.townHall.noCreaturesToRecruit": "There are no creatures to recruit!",
 	"vcmi.townStructure.bank.borrow": "You enter the bank. A banker sees you and says: \"We have made a special offer for you. You can take a loan of 2500 gold from us for 5 days. You will have to repay 500 gold every day.\"",

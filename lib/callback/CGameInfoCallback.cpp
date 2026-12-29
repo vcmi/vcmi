@@ -482,8 +482,12 @@ std::vector<const CGHeroInstance *> CGameInfoCallback::getAvailableHeroes(const 
 	//TODO: town needs to be owned, advmap tavern needs to be visited; to be reimplemented when visit tracking is done
 	const CGTownInstance * town = getTown(townOrTavern->id);
 
+	const PlayerColor player = getPlayerID().value();
+	if(gameState().getMap().players.at(player.getNum()).heroRecruitmentForbidden)
+		return ret;
+
 	if(townOrTavern->ID == Obj::TAVERN || (town && town->hasBuilt(BuildingID::TAVERN)))
-		return gameState().heroesPool->getHeroesFor(getPlayerID().value());
+		return gameState().heroesPool->getHeroesFor(player);
 
 	return ret;
 }

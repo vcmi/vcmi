@@ -779,10 +779,7 @@ void CMapLoaderH3M::readMapOptions()
 	{
 		for (int i = 0; i < PlayerColor::PLAYER_LIMIT_I; ++i)
 		{
-			// unconfirmed, but only remainig option according to changelog
-			bool heroRecruitmentBlocked = reader->readBool();
-			if (heroRecruitmentBlocked)
-				logGlobal->warn("Map '%s': option to ban hero recruitment for %s is not implemented!!", mapName, PlayerColor(i).toString());
+			mapHeader->players[i].heroRecruitmentForbidden = reader->readBool();
 		}
 	}
 
