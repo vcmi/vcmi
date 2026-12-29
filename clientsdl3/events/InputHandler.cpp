@@ -477,8 +477,8 @@ void InputHandler::fetchEvents()
 
 	while(SDL_PollEvent(&ev))
 	{
-		// touch events stay normalized and are left alone
 		InputSourceMouse::convertToRenderCoordinates(ev);
+		InputSourceTouch::convertToInterfaceCoordinates(ev);
 
 		preprocessEvent(ev);
 	}
