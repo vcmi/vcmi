@@ -113,3 +113,45 @@ TEST_F(Nullkiller2_Goals_CompleteQuest, levelMissionSkipsKnownSeerAskingForAnoth
 	EXPECT_FALSE(std::ranges::any_of(goals, [seer](const NK2AI::Goals::TSubgoal & goal){ return goal->objid == seer->id.getNum(); }))
 		<< "a seer that grants experience only to another hero must not be revisited";
 }
+
+TEST_F(Nullkiller2_Goals_CompleteQuest, scrollMissionVisitsOnlyRequiredScroll)
+{
+	const int3 requiredPos(10, 5, 0);
+	const int3 otherPos(5, 10, 0);
+
+	B builder(EMapFormat::HOTA);
+	builder.hotaVersion(5)
+		.size(36, false)
+		.playerActive(PLAYER)
+		.playerActive(ENEMY)
+		.hero(HERO_POS, HeroTypeID(0), PLAYER)
+		.heroGarrison({{CreatureID(27), 1}})
+		.hero({30, 30, 0}, HeroTypeID(1), ENEMY)
+		.questGuard(GUARD_POS, B::missionArtifacts({}, {SpellID(SpellID::MAGIC_ARROW)}))
+		.scroll(requiredPos, SpellID(SpellID::MAGIC_ARROW))
+		.scroll(otherPos, SpellID(SpellID::FIREBALL));
+	startWithMap(std::move(builder));
+	revealMap(PLAYER);
+
+	const auto * guard = findObjectAt(GUARD_POS);
+	const auto * required = findObjectAt(requiredPos);
+	const auto * other = findObjectAt(otherPos);
+	ASSERT_NE(guard, nullptr);
+	ASSERT_NE(required, nullptr);
+	ASSERT_NE(other, nullptr);
+
+	const auto gateway = makeGateway(PLAYER);
+	auto * ai = gateway->nullkiller.get();
+	ai->memory->addVisitableObject(required);
+	ai->memory->addVisitableObject(other);
+	NK2AI::HeroMap<NK2AI::HeroRole> heroes;
+	heroes[findHeroByOwner(PLAYER)] = NK2AI::HeroRole::MAIN;
+	ai->pathfinder->updatePaths(heroes, NK2AI::PathfinderSettings());
+
+	NK2AI::Goals::TGoalVec visits;
+	for(const auto & goal : NK2AI::Goals::CompleteQuest(QuestInfo(guard->id), *gateway->cc).decompose(ai))
+		vstd::concatenate(visits, goal->decompose(ai));
+
+	ASSERT_FALSE(visits.empty());
+	EXPECT_TRUE(std::ranges::all_of(visits, [required](const NK2AI::Goals::TSubgoal & goal){ return goal->objid == required->id.getNum(); }));
+}

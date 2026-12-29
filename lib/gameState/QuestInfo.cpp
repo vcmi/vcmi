@@ -64,8 +64,10 @@ std::vector<int3> QuestInfo::getMarkerTiles(CGameInfoCallback *cb) const
 	// Heroes are matched by the limiter itself (heroAllowed), which unifies the
 	// level / primary / hero-type / hero-class / creatures / artifact cases into one
 	// predicate. We only sweep for heroes when the limiter actually constrains them.
+	// Scrolls on the map are not marked, since their spell is not visible to player before pickup
 	const bool markArtifacts = !limiter.artifacts.empty();
 	const bool markHeroes = markArtifacts
+		|| !limiter.scrolls.empty()
 		|| limiter.heroLevel > 0
 		|| limiter.heroExperience > 0
 		|| std::any_of(limiter.primary.begin(), limiter.primary.end(), [](si32 v){ return v > 0; })

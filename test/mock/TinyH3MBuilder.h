@@ -36,6 +36,7 @@ struct Quest
 {
 	EQuestMission                                kind = EQuestMission::NONE;
 	std::vector<ArtifactID>                      artifacts;       // ARTIFACT
+	std::vector<SpellID>                         scrolls;         // ARTIFACT (spells of required scrolls, HotA 1.7.0+)
 	std::vector<std::pair<CreatureID, uint16_t>> creatures;       // ARMY (creature + count)
 	std::array<uint32_t, 7>                      resources{};     // RESOURCES (per-resource amount)
 	std::array<uint8_t, 4>                       primarySkills{}; // PRIMARY_SKILL (attack, defense, spell power, knowledge)
@@ -290,7 +291,7 @@ public:
 
 	// ---- mission factories (for .questGuard / .seerHut) -----------------
 
-	static Quest missionArtifacts(std::vector<ArtifactID> artifacts);
+	static Quest missionArtifacts(std::vector<ArtifactID> artifacts, std::vector<SpellID> scrolls = {});
 	static Quest missionArmy(std::vector<std::pair<CreatureID, uint16_t>> stacks);
 	static Quest missionResources(std::array<uint32_t, 7> amounts);
 	static Quest missionPrimarySkills(uint8_t attack, uint8_t defense, uint8_t spellPower, uint8_t knowledge);

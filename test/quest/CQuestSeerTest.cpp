@@ -300,6 +300,44 @@ TEST_F(QuestSeerTest, BringArtifact_completesAndTakesArtifact)
 		<< "quest should have stripped the Ambassadors' Sash from the hero";
 }
 
+TEST_F(QuestSeerTest, BringArtifactAndScroll_namesAndTakesBoth)
+{
+	const int3 heroPos(5, 5, 0);
+	const int3 seerPos(10, 10, 0);
+
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::HOTA);
+	builder.hotaVersion(5)
+		.playerActive(PlayerColor(0))
+		.randomTown(int3(2, 2, 0), PlayerColor(0))
+		.hero(heroPos, kHeroChristian, PlayerColor(0))
+		.seerHut(seerPos,
+			TinyH3M::TinyH3MBuilder::missionArtifacts({kArtifactSash}, {SpellID(SpellID::MAGIC_ARROW)}),
+			TinyH3M::TinyH3MBuilder::rewardExperience(1000));
+	ASSERT_NO_FATAL_FAILURE(startWithMap(std::move(builder)));
+
+	auto * hero = findHeroAt(heroPos);
+	auto * seer = expectAt<SeerHut>(seerPos);
+	ASSERT_NE(hero, nullptr);
+
+	gameState()->giveHeroArtifact(hero, kArtifactSash);
+	gameState()->giveHeroArtifact(hero, ArtifactID::SPELL_SCROLL, SpellID::FIREBALL);
+	visit(hero, seer);
+	ASSERT_TRUE(gameEvents().blockingDialogs.empty()) << "scroll with another spell must not be accepted";
+	ASSERT_EQ(gameEvents().infoWindows.size(), 1u);
+	const std::string text = gameEvents().infoWindows.back().text.toString(LIBRARY->staticTexts());
+	EXPECT_NE(text.find("Ambassador's Sash and Scroll of Magic Arrow"), std::string::npos) << text;
+	EXPECT_EQ(gameEvents().infoWindows.back().components.size(), 2u);
+
+	gameState()->giveHeroArtifact(hero, ArtifactID::SPELL_SCROLL, SpellID::MAGIC_ARROW);
+	visit(hero, seer);
+	ASSERT_EQ(gameEvents().blockingDialogs.size(), 1u);
+	answerDialog(hero, 1);
+
+	EXPECT_FALSE(hero->hasArt(kArtifactSash));
+	EXPECT_FALSE(hero->hasScroll(SpellID::MAGIC_ARROW, false));
+	EXPECT_TRUE(hero->hasScroll(SpellID::FIREBALL, false)) << "only the requested scroll is taken";
+}
+
 TEST_F(QuestSeerTest, BringArtifact_componentOfAssemblyInBackpack_disassembles)
 {
 	// Carrying the assembly in the backpack, a hero can hand the requested

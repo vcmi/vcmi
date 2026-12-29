@@ -691,11 +691,12 @@ ObjectHandle TinyH3MBuilder::lastHandle() const
 	return ObjectHandle{objects.back().wireIdentifier};
 }
 
-Quest TinyH3MBuilder::missionArtifacts(std::vector<ArtifactID> artifacts)
+Quest TinyH3MBuilder::missionArtifacts(std::vector<ArtifactID> artifacts, std::vector<SpellID> scrolls)
 {
 	Quest q;
 	q.kind = EQuestMission::ARTIFACT;
 	q.artifacts = std::move(artifacts);
+	q.scrolls = std::move(scrolls);
 	return q;
 }
 
@@ -1603,6 +1604,8 @@ void TinyH3MBuilder::writeQuestBody(TinyH3MWriter & w, const Quest & quest) cons
 		|| quest.kind == EQuestMission::HOTA_SCRIPTED;
 	w.writeInt8(static_cast<int8_t>(isHotaMission ? EQuestMission::HOTA_MULTI_PLACEHOLDER : quest.kind));
 
+	const auto features = featuresFor(format, hotaFormatVersion);
+
 	switch(quest.kind)
 	{
 		case EQuestMission::PRIMARY_SKILL:
@@ -1615,10 +1618,19 @@ void TinyH3MBuilder::writeQuestBody(TinyH3MWriter & w, const Quest & quest) cons
 			break;
 
 		case EQuestMission::ARTIFACT:
-			w.writeUInt8(static_cast<uint8_t>(quest.artifacts.size()));
+			assert((features.levelHOTA5 || quest.scrolls.empty()) && "older formats can't store required scrolls");
+			w.writeUInt8(static_cast<uint8_t>(quest.artifacts.size() + quest.scrolls.size()));
 			for(ArtifactID art : quest.artifacts)
+			{
 				w.writeArtifact(art);          // 1 byte ROE, 2 bytes AB+
-			// HOTA5+ trailing scroll spell not emitted (builder is non-HOTA).
+				if(features.levelHOTA5)
+					w.writeUInt16(0);          // spell of a scroll, unused for other artifacts
+			}
+			for(SpellID spell : quest.scrolls)
+			{
+				w.writeArtifact(ArtifactID::SPELL_SCROLL);
+				w.writeUInt16(static_cast<uint16_t>(spell.getNum()));
+			}
 			break;
 
 		case EQuestMission::ARMY:

@@ -71,7 +71,7 @@ const std::array<MissionKindEntry, 16> missionKinds = {{
 	{ EQuestMission::PRIMARY_SKILL,          "primarySkill",   [](const Quest & q){ return std::any_of(q.mission.primary.begin(), q.mission.primary.end(), [](si32 s){ return s != 0; }); } },
 	{ EQuestMission::KILL_HERO,              "killHero",       [](const Quest & q){ return !q.mission.destroyedObjects.empty() && !q.heroNameTextID.empty(); } },
 	{ EQuestMission::KILL_CREATURE,          "killCreature",   [](const Quest & q){ return !q.mission.destroyedObjects.empty() && q.stackToKill != CreatureID::NONE; } },
-	{ EQuestMission::ARTIFACT,               "bringArt",       [](const Quest & q){ return !q.mission.artifacts.empty(); } },
+	{ EQuestMission::ARTIFACT,               "bringArt",       [](const Quest & q){ return !q.mission.artifacts.empty() || !q.mission.scrolls.empty(); } },
 	{ EQuestMission::ARMY,                   "bringCreature",  [](const Quest & q){ return !q.mission.creatures.empty(); } },
 	{ EQuestMission::RESOURCES,              "bringResources", [](const Quest & q){ return q.mission.resources.nonZero(); } },
 	{ EQuestMission::HERO,                   "bringHero",      [](const Quest & q){ return !q.mission.heroes.empty(); } },
@@ -139,6 +139,14 @@ void Quest::takeRequirements(IGameEventCallback & gameEvents, const CGHeroInstan
 			logGlobal->error("Failed to find artifact %s in inventory of hero %s", elem.toEntity(LIBRARY)->getJsonKey(), h->getHeroTypeID());
 	}
 
+	for(const auto & spell : mission.scrolls)
+	{
+		if(h->hasScroll(spell, false))
+			gameEvents.removeArtifact(ArtifactLocation(h->id, h->getScrollPos(spell, false)));
+		else
+			logGlobal->error("Failed to find scroll with spell %s in inventory of hero %s", spell.toEntity(LIBRARY)->getJsonKey(), h->getHeroTypeID());
+	}
+
 	gameEvents.takeCreatures(h->id, mission.creatures, allowFullArmyRemoval);
 	gameEvents.giveResources(h->getOwner(), -mission.resources);
 }
@@ -192,13 +200,18 @@ void Quest::addTextReplacements(const IGameInfoCallback * cb, MetaString & text,
 	if(!mission.heroes.empty())
 		text.replaceTextID(heroNameTextID.empty() ? LIBRARY->heroh->getById(mission.heroes.front())->getNameTextID() : heroNameTextID);
 	
-	if(!mission.artifacts.empty())
+	if(!mission.artifacts.empty() || !mission.scrolls.empty())
 	{
 		MetaString loot;
 		for(const auto & elem : mission.artifacts)
 		{
 			loot.appendRawString("%s");
 			loot.replaceName(elem);
+		}
+		for(const auto & spell : mission.scrolls)
+		{
+			loot.appendTextID("vcmi.artifact.spellScroll");
+			loot.replaceName(spell);
 		}
 		text.replaceRawString(loot.buildList(LIBRARY->staticTexts()));
 	}
@@ -351,7 +364,7 @@ void Quest::defineQuestName()
 
 bool Quest::isToll() const
 {
-	return mission.resources.nonZero() || !mission.artifacts.empty() || !mission.creatures.empty();
+	return mission.resources.nonZero() || !mission.artifacts.empty() || !mission.scrolls.empty() || !mission.creatures.empty();
 }
 
 void Quest::addKillTargetReplacements(MetaString &out) const

@@ -55,6 +55,7 @@ TEST(QuestGateToll, consumableLimiterIsTollPredicateIsNot)
 
 	EXPECT_TRUE (isToll([](Quest & q){ q.mission.resources[GameResID::WOOD] = 10; }));
 	EXPECT_TRUE (isToll([](Quest & q){ q.mission.artifacts.push_back(ArtifactID(0)); }));
+	EXPECT_TRUE (isToll([](Quest & q){ q.mission.scrolls.push_back(SpellID(0)); }));
 	EXPECT_TRUE (isToll([](Quest & q){ q.mission.creatures.emplace_back(CreatureID(0), 1); }));
 
 	EXPECT_FALSE(isToll([](Quest &){}));

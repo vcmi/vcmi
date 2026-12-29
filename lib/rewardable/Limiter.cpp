@@ -296,6 +296,9 @@ void Rewardable::Limiter::loadComponents(std::vector<Component> & comps,
 	for(const auto & entry : artifacts)
 		comps.emplace_back(ComponentType::ARTIFACT, entry);
 
+	for(const auto & entry : scrolls)
+		comps.emplace_back(ComponentType::SPELL_SCROLL, entry);
+
 	for(const auto & entry : spells)
 		comps.emplace_back(ComponentType::SPELL, entry);
 
@@ -327,6 +330,7 @@ void Rewardable::Limiter::serializeJson(JsonSerializeFormat & handler)
 	handler.serializeInt("movePoints", movePoints);
 	handler.serializeInt("movePercentage", movePercentage);
 	handler.serializeIdArray("artifacts", artifacts);
+	handler.serializeIdArray("scrolls", scrolls);
 	handler.serializeIdArray("spells", spells);
 	handler.enterArray("creatures").serializeStruct(creatures);
 	handler.enterArray("primary").serializeArray(primary);

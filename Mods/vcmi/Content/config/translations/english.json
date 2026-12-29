@@ -362,6 +362,7 @@
 	"vcmi.adventureOptions.smoothDragging.hover": "Smooth Map Dragging",
 	"vcmi.artifact.charges": "Charges",
 	"vcmi.artifact.disabledCombination": "It is rumored that elsewhere, this artifact can be combined with others into %s, but nothing like that is possible here.",
+	"vcmi.artifact.spellScroll": "Scroll of %s",
 	"vcmi.battle.action.attack": "Use melee attack",
 	"vcmi.battle.action.attackLongWeapon": "Use Long Weapon attack",
 	"vcmi.battle.action.genie": "Cast random beneficial spell",

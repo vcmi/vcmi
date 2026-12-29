@@ -46,7 +46,7 @@ TGoalVec CompleteQuest::decompose(const Nullkiller * aiNk) const
 	logAi->debug("Trying to realize quest: %s", questToString());
 	const auto quest = q.getQuest(aiNk->cc.get());
 
-	if(!quest->mission.artifacts.empty())
+	if(!quest->mission.artifacts.empty() || !quest->mission.scrolls.empty())
 		return missionArt(aiNk);
 
 	if(!quest->mission.heroes.empty())
@@ -137,11 +137,22 @@ TGoalVec CompleteQuest::missionArt(const Nullkiller * aiNk) const
 	if(!solutions.empty())
 		return solutions;
 
-	CaptureObjectsBehavior findArts;
+	const auto & mission = q.getQuest(aiNk->cc.get())->mission;
 
-	for(auto art : q.getQuest(aiNk->cc.get())->mission.artifacts)
+	for(auto art : mission.artifacts)
 	{
 		solutions.push_back(sptr(CaptureObjectsBehavior().ofType(Obj::ARTIFACT, art.getNum())));
+	}
+
+	// spell is not part of object type, so scrolls have to be selected one by one
+	for(const auto * obj : aiNk->memory->visitableIdsToObjsVector(*aiNk->cc))
+	{
+		if(obj->ID != Obj::SPELL_SCROLL)
+			continue;
+
+		const auto * scroll = dynamic_cast<const CGArtifact *>(obj);
+		if(scroll && vstd::contains(mission.scrolls, scroll->getArtifactInstance()->getScrollSpellID()))
+			solutions.push_back(sptr(CaptureObjectsBehavior(obj).withoutForcedVisit()));
 	}
 
 	return solutions;
