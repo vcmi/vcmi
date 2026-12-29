@@ -28,8 +28,8 @@ protected:
 		startWithMap(std::move(builder));
 
 		auto * hero = findHeroByOwner(PlayerColor(0));
-		hero->putArtifact(ArtifactPosition::MISC1, gameState()->createScroll(DIMENSION_DOOR));
-		hero->putArtifact(ArtifactPosition::MISC2, gameState()->createScroll(SpellID::MAGIC_ARROW));
+		hero->putArtifact(ArtifactPosition::MISC1, gameState()->createArtifact(ArtifactID::SPELL_SCROLL, DIMENSION_DOOR));
+		hero->putArtifact(ArtifactPosition::MISC2, gameState()->createArtifact(ArtifactID::SPELL_SCROLL, SpellID::MAGIC_ARROW));
 		return hero;
 	}
 };
