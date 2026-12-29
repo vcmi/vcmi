@@ -468,4 +468,52 @@ TEST_F(BattleEvaluatorSiegeTest, CannotBreachWallsUnderSpellLevelLimit)
 	decideSpell(ours);
 	EXPECT_FALSE(canBreachWalls);
 }
+
+class BattleEvaluatorTeleportTest : public BattleEvaluatorSiegeTest
+{
+public:
+	/// Slow unit with Expert Teleport, standing in front of intact walls
+	CStack * addTeleporter()
+	{
+		auto * caster = addStack(BattleSide::ATTACKER, creatureByName("core:pikeman"), BattleHex(1, 1), 1);
+		caster->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::SPELLCASTER, BonusSource::OTHER, 3, BonusSourceID(), BonusSubtypeID(SpellID(SpellID::TELEPORT))));
+		caster->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::CASTS, BonusSource::OTHER, 99, BonusSourceID()));
+		return caster;
+	}
+
+	BattleAction decide(const CStack * activeStack)
+	{
+		auto battleCallback = std::make_shared<CBattleCallback>(attackerSideHero->getOwner(), nullptr);
+		battleCallback->onBattleStarted(battle());
+		BattleEvaluator evaluator(gameHandler, battleCallback, activeStack, attackerSideHero->getOwner(), BattleID(0), BattleSide::ATTACKER, 1.0f, BattleAISettings());
+		return evaluator.selectStackAction(activeStack);
+	}
+};
+
+TEST_F(BattleEvaluatorTeleportTest, BringsStrongAllyToEnemyBehindWalls)
+{
+	auto * caster = addTeleporter();
+	auto * behemoth = addStack(BattleSide::ATTACKER, creatureByName("core:behemoth"), BattleHex(3, 5), 30);
+	auto * archer = addStack(BattleSide::DEFENDER, creatureByName("core:archer"), BattleHex(14, 5), 20);
+
+	const auto action = decide(caster);
+
+	ASSERT_EQ(action.actionType, BattleActionID::UNIT_SPELL);
+	EXPECT_EQ(action.spell, SpellID(SpellID::TELEPORT));
+	ASSERT_EQ(action.target.size(), 2);
+	EXPECT_EQ(action.target[0].unitValue, behemoth->unitId());
+	EXPECT_TRUE(archer->getAttackableHexes(behemoth).contains(action.target[1].hexValue));
+	EXPECT_TRUE(act(action)) << "server must accept the action";
+	EXPECT_EQ(behemoth->getPosition(), action.target[1].hexValue);
+}
+
+TEST_F(BattleEvaluatorTeleportTest, DoesNotSendWeakAllyToStrongEnemy)
+{
+	auto * caster = addTeleporter();
+	addStack(BattleSide::ATTACKER, creatureByName("core:pikeman"), BattleHex(3, 5), 1);
+	addStack(BattleSide::DEFENDER, creatureByName("core:behemoth"), BattleHex(14, 5), 50);
+
+	EXPECT_NE(decide(caster).actionType, BattleActionID::UNIT_SPELL);
+}
+
 }

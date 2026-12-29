@@ -49,6 +49,8 @@ public:
 	std::optional<PossibleSpellcast> findBestCreatureSpell(const CStack * stack);
 	/// Returns positions where the stack blocks a stronger allied stack
 	BattleHexArray findBlockingPositions(const CStack * stack, const BattleHexArray & positions);
+	/// Best way to bring an ally that can not reach any enemy on its own next to one
+	std::optional<PossibleSpellcast> findBestTeleport(const spells::Mechanics & mechanics, const CSpell * spell);
 	BattleAction goTowardsNearest(
 		const CStack * stack,
 		const BattleHexArray & movementTargets,

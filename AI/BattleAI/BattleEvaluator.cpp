@@ -22,6 +22,7 @@
 #include "../../lib/entities/building/TownFortifications.h"
 #include "../../lib/spells/BattleSpellMechanics.h"
 #include "../../lib/spells/ISpellMechanics.h"
+#include "../../lib/spells/Problem.h"
 #include "../../lib/spells/CSpellHandler.h"
 #include "../../lib/battle/BattleStateInfoForRetreat.h"
 #include "../../lib/battle/CObstacleInstance.h"
@@ -197,7 +198,16 @@ std::optional<PossibleSpellcast> BattleEvaluator::findBestCreatureSpell(const CS
 			continue;
 
 		spells::BattleCast temp(cb->getBattle(battleID).get(), stack, spells::Mode::CREATURE_ACTIVE, spell);
-		for(const auto & target : SpellTargetEvaluator::getViableTargets(spell->battleMechanics(&temp).get()))
+		const auto mechanics = spell->battleMechanics(&temp);
+
+		if(mechanics->getTargetTypes() == std::vector{spells::AimType::CREATURE, spells::AimType::LOCATION})
+		{
+			if(auto teleport = findBestTeleport(*mechanics, spell))
+				possibleCasts.push_back(*teleport);
+			continue;
+		}
+
+		for(const auto & target : SpellTargetEvaluator::getViableTargets(mechanics.get()))
 		{
 			// refreshing a spell that still has turns left only wastes the action
 			const auto * targetUnit = !target.empty() ? cb->getBattle(battleID)->battleGetUnitByPos(target.front().hexValue, true) : nullptr;
@@ -224,6 +234,47 @@ std::optional<PossibleSpellcast> BattleEvaluator::findBestCreatureSpell(const CS
 		return possibleCasts.front();
 
 	return std::nullopt;
+}
+
+std::optional<PossibleSpellcast> BattleEvaluator::findBestTeleport(const spells::Mechanics & mechanics, const CSpell * spell)
+{
+	std::optional<PossibleSpellcast> best;
+	scoreEvaluator.updateReachabilityMap(hb);
+
+	for(const auto * unit : hb->battleAliveUnits(side))
+	{
+		// shooters fight from a distance, and units without movement would be stuck at destination
+		if(unit->isTurret() || unit->getMovementRange() == 0 || hb->battleCanShoot(unit))
+			continue;
+
+		PotentialTargets unitTargets(unit, damageCache, hb);
+		if(!unitTargets.possibleAttacks.empty())
+			continue;
+
+		for(const auto * enemy : unitTargets.unreachableEnemies)
+		{
+			for(const auto & hex : enemy->getAttackableHexes(unit))
+			{
+				const spells::Target target{spells::Destination(unit), spells::Destination(hex)};
+				spells::detail::ProblemImpl ignored;
+				if(!mechanics.canBeCastAt(target, ignored))
+					continue;
+
+				const auto attack = AttackPossibility::evaluate(BattleAttackInfo(unit, enemy, 0, false), hex, damageCache, hb);
+				const float value = scoreEvaluator.evaluateExchange(attack, unit->moved() ? 1 : 0, unitTargets, damageCache, hb);
+
+				if(value > 0 && (!best || value > best->value))
+				{
+					best.emplace();
+					best->spell = spell;
+					best->dest = target;
+					best->value = value;
+				}
+			}
+		}
+	}
+
+	return best;
 }
 
 BattleAction BattleEvaluator::selectStackAction(const CStack * stack)
