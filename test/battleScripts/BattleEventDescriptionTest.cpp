@@ -45,6 +45,13 @@ TEST_F(BattleEventDescriptionTest, ValueIsSubstituted)
 	EXPECT_EQ(description.find("${"), std::string::npos) << description;
 }
 
+/// Mods can only patch bonus types that have an entry in config/bonuses.json
+TEST_F(BattleEventDescriptionTest, UsedBonusTypesHaveConfig)
+{
+	for(auto type : {BonusType::BATTLE_EVENT_TRIGGER, BonusType::GRANTS_SPELLBOOK, BonusType::BLOCK_NATIVE_TERRAIN_BONUS})
+		EXPECT_FALSE(LIBRARY->bth->bonusToString(type).empty()) << static_cast<int>(type);
+}
+
 /// Everything that is not a magnitude stays a named script parameter.
 TEST_F(BattleEventDescriptionTest, ParametersAreSubstitutedByName)
 {
