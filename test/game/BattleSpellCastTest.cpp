@@ -713,6 +713,28 @@ TEST_F(BattleSpellCastTest, battleResurrection)
 	EXPECT_EQ(unit->health.getResurrected(), 0);
 }
 
+TEST_F(BattleSpellCastTest, deathCloudTargetsInUnitIdOrder)
+{
+	startTestGame();
+	startTestBattle(getHeroByOwner(PlayerColor(0)), getHeroByOwner(PlayerColor(1)));
+
+	auto * lich = addStack(BattleSide::ATTACKER, CreatureID(CreatureID::decode("core:lich")), 4);
+	auto * right = addStack(BattleSide::DEFENDER, CreatureID::ARCHER, 10);
+	auto * center = addStack(BattleSide::DEFENDER, CreatureID::ARCHER, 10);
+	auto * left = addStack(BattleSide::DEFENDER, CreatureID::ARCHER, 10);
+	right->position = BattleHex(9, 5);
+	center->position = BattleHex(8, 5);
+	left->position = BattleHex(7, 5);
+
+	const auto * spell = SpellID(SpellID::DEATH_CLOUD).toSpell();
+	spells::BattleCast cast(gameState->currentBattles.front().get(), lich, spells::Mode::SPELL_LIKE_ATTACK, spell);
+	cast.setSpellLevel(0);
+	spells::Target target;
+	target.emplace_back(center, center->getPosition());
+	const auto affected = spell->battleMechanics(&cast)->getAffectedStacks(target);
+	EXPECT_THAT(affected, ::testing::ElementsAre(right, center, left));
+}
+
 class OverlappingCorpsesResurrectionTest : public BattleSpellCastTest, public ::testing::WithParamInterface<std::string>
 {
 };
