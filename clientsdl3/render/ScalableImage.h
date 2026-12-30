@@ -34,7 +34,7 @@ struct ScalableImageParameters : boost::noncopyable
 {
 	const EImageBlitMode blitMode;
 
-	/// Colors of the body, null if it is not indexed
+	/// Changed colors of the body. Null if they are not changed, so that all such instances share one texture
 	SDL_Palette * palette = nullptr;
 
 	ColorRGBA overlayColorMultiplier = Colors::WHITE_TRUE;
@@ -46,12 +46,19 @@ struct ScalableImageParameters : boost::noncopyable
 	bool flipVertical = false;
 	bool flipHorizontal = false;
 
+	/// Original palette is null if image is not indexed. In this case its colors can not be changed
 	ScalableImageParameters(const SDL_Palette * originalPalette, EImageBlitMode blitMode);
 	~ScalableImageParameters();
 
-	void shiftPalette(const SDL_Palette * originalPalette, uint32_t firstColorID, uint32_t colorsToMove, uint32_t distanceToMove);
-	void playerColored(PlayerColor player);
-	void adjustPalette(const SDL_Palette * originalPalette, const ColorFilter & shifter, uint32_t colorsToSkipMask);
+	void shiftPalette(uint32_t firstColorID, uint32_t colorsToMove, uint32_t distanceToMove);
+	void recolorForPlayer(PlayerColor player);
+	void adjustPalette(const ColorFilter & shifter, uint32_t colorsToSkipMask);
+
+private:
+	const SDL_Palette * originalPalette;
+
+	/// Creates palette, unless image has none. Returns whether palette exists
+	bool createPalette();
 };
 
 /// Image shared by everything that draws the same source, no matter in which mode. Layers are loaded and upscaled when first needed

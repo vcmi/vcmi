@@ -46,12 +46,8 @@ static void setPaletteColors(SDL_Palette * palette, const SDL_Color * colors, in
 
 ScalableImageParameters::ScalableImageParameters(const SDL_Palette * originalPalette, EImageBlitMode blitMode)
 	:blitMode(blitMode)
+	,originalPalette(originalPalette)
 {
-	if (originalPalette)
-	{
-		palette = SDL_CreatePalette(256);
-		SDL_SetPaletteColors(palette, originalPalette->colors, 0, originalPalette->ncolors);
-	}
 }
 
 ScalableImageParameters::~ScalableImageParameters()
@@ -60,8 +56,21 @@ ScalableImageParameters::~ScalableImageParameters()
 		SDL_DestroyPalette(palette);
 }
 
-void ScalableImageParameters::shiftPalette(const SDL_Palette * originalPalette, uint32_t firstColorID, uint32_t colorsToMove, uint32_t distanceToMove)
+bool ScalableImageParameters::createPalette()
 {
+	if (!palette && originalPalette)
+	{
+		palette = SDL_CreatePalette(256);
+		SDL_SetPaletteColors(palette, originalPalette->colors, 0, originalPalette->ncolors);
+	}
+	return palette != nullptr;
+}
+
+void ScalableImageParameters::shiftPalette(uint32_t firstColorID, uint32_t colorsToMove, uint32_t distanceToMove)
+{
+	if (!createPalette())
+		return;
+
 	std::vector<SDL_Color> shifterColors(colorsToMove);
 
 	for(uint32_t i=0; i<colorsToMove; ++i)
@@ -70,8 +79,17 @@ void ScalableImageParameters::shiftPalette(const SDL_Palette * originalPalette, 
 	setPaletteColors(palette, shifterColors.data(), firstColorID, colorsToMove);
 }
 
-void ScalableImageParameters::adjustPalette(const SDL_Palette * originalPalette, const ColorFilter & shifter, uint32_t colorsToSkipMask)
+void ScalableImageParameters::recolorForPlayer(PlayerColor playerColor)
 {
+	if (createPalette())
+		graphics->setPlayerPalette(palette, playerColor);
+}
+
+void ScalableImageParameters::adjustPalette(const ColorFilter & shifter, uint32_t colorsToSkipMask)
+{
+	if (!createPalette())
+		return;
+
 	for(int i = 0; i < originalPalette->ncolors; i++)
 	{
 		// transparent color, or shadow in an image that is not split into layers
@@ -384,15 +402,17 @@ void ScalableImageInstance::setOverlayColor(const ColorRGBA & color)
 
 void ScalableImageInstance::setEffectColor(const ColorRGBA & color)
 {
+	const bool hadEffect = parameters.effectColorMultiplier.a != ColorRGBA::ALPHA_TRANSPARENT;
+	const bool hasEffect = color.a != ColorRGBA::ALPHA_TRANSPARENT;
 	parameters.effectColorMultiplier = color;
 
-	if (parameters.palette)
+	if (hadEffect || hasEffect)
 	{
 		const auto effectStrengthFilter = ColorFilter::genRangeShifter( 0, 0, 0, color.r / 255.f, color.g / 255.f, color.b / 255.f);
 		const auto effectFilter = ColorFilter::genCombined(grayscaleFilter(), effectStrengthFilter);
 		const auto effectiveFilter = ColorFilter::genInterpolated(ColorFilter::genEmptyShifter(), effectFilter, color.a / 255.f);
 
-		parameters.adjustPalette(image->getPalette(), effectiveFilter, 0);
+		parameters.adjustPalette(effectiveFilter, 0);
 	}
 
 	image->prepareLayers(parameters);
@@ -401,28 +421,18 @@ void ScalableImageInstance::setEffectColor(const ColorRGBA & color)
 void ScalableImageInstance::playerColored(const PlayerColor & player)
 {
 	parameters.player = player;
-
-	if (parameters.palette)
-		parameters.playerColored(player);
-
+	parameters.recolorForPlayer(player);
 	image->prepareLayers(parameters);
-}
-
-void ScalableImageParameters::playerColored(PlayerColor playerColor)
-{
-	graphics->setPlayerPalette(palette, playerColor);
 }
 
 void ScalableImageInstance::shiftPalette(uint32_t firstColorID, uint32_t colorsToMove, uint32_t distanceToMove)
 {
-	if (parameters.palette)
-		parameters.shiftPalette(image->getPalette(),firstColorID, colorsToMove, distanceToMove);
+	parameters.shiftPalette(firstColorID, colorsToMove, distanceToMove);
 }
 
 void ScalableImageInstance::adjustPalette(const ColorFilter & shifter, uint32_t colorsToSkipMask)
 {
-	if (parameters.palette)
-		parameters.adjustPalette(image->getPalette(), shifter, colorsToSkipMask);
+	parameters.adjustPalette(shifter, colorsToSkipMask);
 }
 
 void ScalableImageInstance::horizontalFlip()
@@ -502,10 +512,10 @@ ScalableImageShared::ImageType ScalableImageShared::generateLayer(Layer layer, i
 		return original;
 
 	ScalableImageParameters parameters(original == source.body ? getPalette() : nullptr, locator.layer);
-	if (parameters.palette && isPlayerColored)
-		parameters.playerColored(getPlayer(layer));
-	if (parameters.palette && layer == GRAYSCALE)
-		parameters.adjustPalette(getPalette(), grayscaleFilter(), 0);
+	if (isPlayerColored)
+		parameters.recolorForPlayer(getPlayer(layer));
+	if (layer == GRAYSCALE)
+		parameters.adjustPalette(grayscaleFilter(), 0);
 
 	// a draw onto a surface uses the upscaled pixels right away
 	return original->scaleInteger(scalingFactor, parameters.palette, locator.layer, !keepPixelsInMemory);
