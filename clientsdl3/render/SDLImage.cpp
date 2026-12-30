@@ -197,6 +197,9 @@ bool SDLImageShared::usesPaletteOfDraw() const
 
 SDLImageShared::SurfaceView SDLImageShared::createView(SDL_Palette * palette) const
 {
+	if(!surf)
+		return SurfaceView(nullptr, &SDL_DestroySurface);
+
 	SDL_Surface * view = SDL_CreateSurfaceFrom(surf->w, surf->h, surf->format, surf->pixels, surf->pitch);
 	if(!view)
 		throw std::runtime_error("Failed to create view of image '" + sourceName + "': " + SDL_GetError());

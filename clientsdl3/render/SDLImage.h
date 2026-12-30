@@ -82,7 +82,7 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 
 	using SurfaceView = std::unique_ptr<SDL_Surface, void(*)(SDL_Surface *)>;
 
-	/// Surface over the pixels of this image, with the given palette or the original one if null. Nothing is copied.
+	/// Surface over the pixels of this image, with the given palette or the original one if null. Nothing is copied. Null for an empty image
 	/// The image is used through it instead of changing its own surface, which other threads may read at the same time
 	SurfaceView createView(SDL_Palette * palette) const;
 
