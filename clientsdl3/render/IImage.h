@@ -144,7 +144,6 @@ public:
 
 	/// When disabled upscaling needs to be done in sync (e.g. because there is no 1x base image)
 	virtual void setAsyncUpscale(bool on) = 0;
-	virtual bool getAsyncUpscale() const = 0;
 
 	/// Allows freeing the pixels once they are uploaded to a texture. Only for images that can be generated again
 	virtual void allowPixelRelease() const = 0;

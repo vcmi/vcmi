@@ -106,9 +106,6 @@ public:
 	SDLImageShared(SDL_Surface * from, bool premultipliedAlpha = false);
 	~SDLImageShared();
 
-	/// Creates image at specified scaling factor from source image
-	static std::shared_ptr<SDLImageShared> createScaled(const SDLImageShared * from, SDL_Surface * source, int integerScaleFactor, EScalingAlgorithm algorithm, bool async);
-
 	void scaledDraw(SDL_Surface * where, SDL_Palette * palette, const Point & scaling, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const override;
 	void draw(SDL_Surface * where, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const override;
 	bool drawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const override;
@@ -126,7 +123,6 @@ public:
 	bool isLoading() const override;
 	size_t bytesUsed() const override;
 	void setAsyncUpscale(bool on) override;
-	bool getAsyncUpscale() const override;
 	void allowPixelRelease() const override;
 	bool isLost() const override;
 	void releaseTexture(SDL_Palette * palette) const override;

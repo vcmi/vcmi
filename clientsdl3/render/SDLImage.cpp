@@ -478,39 +478,34 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 	else
 		algorithm = EScalingAlgorithm::XBRZ_ALPHA;
 
+	auto result = std::make_shared<SDLImageShared>(nullptr);
+	result->sourceName = sourceName;
+	result->upscalingInProgress = true;
+
+	// the result is plain RGBA, so visibility of its pixels comes from the palette of the view.
+	// The scaler copies the pixels it uses, the view is not used afterwards
 	auto view = createView(palette);
-	return SDLImageShared::createScaled(this, view.get(), factor, algorithm, async);
-}
+	auto scaler = std::make_shared<SDLImageScaler>(view.get(), Rect(margins, fullSize), EImageCropping::TRANSPARENT_IN_CURRENT_PALETTE);
 
-std::shared_ptr<SDLImageShared> SDLImageShared::createScaled(const SDLImageShared * from, SDL_Surface * source, int integerScaleFactor, EScalingAlgorithm algorithm, bool async)
-{
-	auto self = std::make_shared<SDLImageShared>(nullptr);
-	self->sourceName = from->sourceName;
-	self->upscalingInProgress = true;
-
-	// the result is plain RGBA, so visibility of its pixels comes from the palette of the source.
-	// The scaler copies the pixels it uses, the source is not used afterwards
-	auto scaler = std::make_shared<SDLImageScaler>(source, Rect(from->margins, from->fullSize), EImageCropping::TRANSPARENT_IN_CURRENT_PALETTE);
-
-	const auto & scalingTask = [self, algorithm, scaler]()
+	const auto & scalingTask = [result, factor, algorithm, scaler]()
 	{
-		scaler->scaleSurfaceIntegerFactor(ENGINE->screenHandler().getScalingFactor(), algorithm);
+		scaler->scaleSurfaceIntegerFactor(factor, algorithm);
 
 		if (ENGINE->screenHandler().isSharpeningEnabled())
 			scaler->sharpenResult(ENGINE->screenHandler().getSharpeningStrength());
 
-		self->surf = scaler->acquireResultSurface();
-		self->fullSize = scaler->getResultDimensions().dimensions();
-		self->margins = scaler->getResultDimensions().topLeft();
-		self->upscalingInProgress = false;
+		result->surf = scaler->acquireResultSurface();
+		result->fullSize = scaler->getResultDimensions().dimensions();
+		result->margins = scaler->getResultDimensions().topLeft();
+		result->upscalingInProgress = false;
 	};
 
-	if(settings["video"]["asyncUpscaling"].Bool() && async && from->getAsyncUpscale())
+	if(settings["video"]["asyncUpscaling"].Bool() && async && asyncUpscale)
 		ENGINE->async().run(scalingTask);
 	else
 		scalingTask();
 
-	return self;
+	return result;
 }
 
 size_t SDLImageShared::bytesUsed() const
@@ -552,11 +547,6 @@ bool SDLImageShared::isLoading() const
 void SDLImageShared::setAsyncUpscale(bool on)
 {
 	asyncUpscale = on;
-}
-
-bool SDLImageShared::getAsyncUpscale() const
-{
-	return asyncUpscale;
 }
 
 void SDLImageShared::allowPixelRelease() const
