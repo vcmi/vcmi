@@ -38,6 +38,47 @@ enum class DefType : uint32_t
  *  DefFile, class used for def loading                                  *
  *************************************************************************/
 
+/// First colors of H3 palettes have special meaning
+struct SpecialColor
+{
+	SDL_Color marker; ///< color that this index has in palettes of H3
+	uint8_t shadowAlpha;
+	bool isOverlay;
+
+	bool matches(const SDL_Color & color) const
+	{
+		// H3 does not require exact match, possibly because it uses 16-bit (565) colors
+		static constexpr int threshold = 8;
+		return std::abs(marker.r - color.r) < threshold && std::abs(marker.g - color.g) < threshold && std::abs(marker.b - color.b) < threshold;
+	}
+};
+
+static constexpr std::array<SpecialColor, 8> specialColors = {{
+	{{0,   255, 255, SDL_ALPHA_OPAQUE}, 0,   false}, // transparency
+	{{255, 150, 255, SDL_ALPHA_OPAQUE}, 64,  false}, // shadow border
+	{{255, 100, 255, SDL_ALPHA_OPAQUE}, 64,  false}, // shadow border, used by fog of war
+	{{255, 50,  255, SDL_ALPHA_OPAQUE}, 128, false}, // shadow body, used by fog of war
+	{{255, 0,   255, SDL_ALPHA_OPAQUE}, 128, false}, // shadow body
+	{{255, 255, 0,   SDL_ALPHA_OPAQUE}, 0,   true }, // selection in combat or owner flag on adventure map
+	{{180, 0,   255, SDL_ALPHA_OPAQUE}, 128, true }, // shadow body below selection
+	{{0,   255, 0,   SDL_ALPHA_OPAQUE}, 64,  true }  // shadow border below selection
+}};
+
+/// Marks pixels of a special color in shadow and overlay layers, creating a layer on its first pixel
+static void addSpecialPixels(DefFrame & frame, uint8_t color, size_t position, size_t count)
+{
+	const auto & fill = [&](std::vector<uint8_t> & layer, uint8_t alpha)
+	{
+		layer.resize(frame.body.size());
+		std::memset(layer.data() + position, alpha, count);
+	};
+
+	if (specialColors[color].shadowAlpha != 0)
+		fill(frame.shadow, specialColors[color].shadowAlpha);
+	if (specialColors[color].isOverlay)
+		fill(frame.overlay, SDL_ALPHA_OPAQUE);
+}
+
 CDefFile::CDefFile(const AnimationPath & Name):
 	data(nullptr),
 	palette(nullptr),
@@ -81,7 +122,12 @@ void CDefFile::loadHeader()
 		palette[i].b = paletteData[i * 3 + 2];
 		palette[i].a = SDL_ALPHA_OPAQUE;
 	}
-	palette[0].a = SDL_ALPHA_TRANSPARENT;
+	palette[0] = {0, 0, 0, SDL_ALPHA_TRANSPARENT}; // has to be equal to pixels outside of the image, which are read when it is upscaled
+
+	// for frames that are not split into layers, e.g. fog of war
+	for (size_t i = 1; i < specialColors.size(); ++i)
+		if (specialColors[i].shadowAlpha != 0 && specialColors[i].matches(palette[i]))
+			palette[i] = {0, 0, 0, specialColors[i].shadowAlpha};
 	it += 256 * 3;
 
 	for (ui32 i=0; i<totalBlocks; i++)
@@ -128,7 +174,51 @@ const SDL_Color * CDefFile::getPalette() const
 	return palette.get();
 }
 
-DefFrame CDefFile::loadFrame(size_t frame, size_t group) const
+template<uint8_t colorValue>
+static const SDL_Color * getAlphaPalette()
+{
+	static const auto alphaPalette = []()
+	{
+		std::array<SDL_Color, 256> result;
+		for (size_t i = 0; i < result.size(); ++i)
+			result[i] = {colorValue, colorValue, colorValue, static_cast<uint8_t>(i)};
+		result[0] = {0, 0, 0, 0}; // SDL can not copy surfaces with entirely white palette
+		return result;
+	}();
+	return alphaPalette.data();
+}
+
+const SDL_Color * CDefFile::getShadowPalette()
+{
+	return getAlphaPalette<0>();
+}
+
+const SDL_Color * CDefFile::getOverlayPalette()
+{
+	return getAlphaPalette<255>();
+}
+
+void CDefFile::splitLayersByColor(DefFrame & frame, const SDL_Color * palette)
+{
+	// moved pixels are replaced with color 0
+	if (palette[0].a != SDL_ALPHA_TRANSPARENT)
+		return;
+
+	std::array<bool, 256> isSpecial = {};
+	for (size_t i = 1; i < specialColors.size(); ++i)
+		isSpecial[i] = specialColors[i].matches(palette[i]);
+
+	for (size_t i = 0; i < frame.body.size(); ++i)
+	{
+		if (!isSpecial[frame.body[i]])
+			continue;
+
+		addSpecialPixels(frame, frame.body[i], i, 1);
+		frame.body[i] = 0;
+	}
+}
+
+DefFrame CDefFile::loadFrame(size_t frame, size_t group, bool splitLayers) const
 {
 	assert(hasFrame(frame, group));		// hasFrame() should be called before calling loadFrame()
 
@@ -158,31 +248,36 @@ DefFrame CDefFile::loadFrame(size_t frame, size_t group) const
 	result.size = Point(sprite.width, sprite.height);
 	result.margins = Point(sprite.leftMargin, sprite.topMargin);
 	result.fullSize = Point(sprite.fullWidth, sprite.fullHeight);
-	result.pixels.resize(width * height);
+	result.body.resize(width * height);
 
 	// empty frames, such as null.def placeholders in mods, may have no pixel data at all
-	if(result.pixels.empty())
+	if(result.body.empty())
 		return result;
 
 	// segments that run past the end of the row are cut, instead of spilling into the next one
 	const auto & decodeRow = [&](size_t row, size_t position, auto && readSegment)
 	{
-		ui8 * output = result.pixels.data() + row * width;
 		size_t column = 0;
 
 		while(column < width)
 		{
 			auto [length, color, isRaw] = readSegment(position);
 			const size_t written = std::min(length, width - column);
+			const size_t target = row * width + column;
 
 			if(isRaw)
 			{
-				std::memcpy(output + column, dataAt(position, length), written);
+				// never split: many mods use indices of special colors for colors of the body, but only in raw pixels
+				std::memcpy(result.body.data() + target, dataAt(position, length), written);
 				position += length;
+			}
+			else if(splitLayers && color > 0 && color < specialColors.size())
+			{
+				addSpecialPixels(result, color, target, written);
 			}
 			else
 			{
-				std::memset(output + column, color, written);
+				std::memset(result.body.data() + target, color, written);
 			}
 			column += written;
 		}
@@ -212,7 +307,7 @@ DefFrame CDefFile::loadFrame(size_t frame, size_t group) const
 		case 0:
 			{
 				//pixel data is not compressed, copy data to surface
-				std::memcpy(result.pixels.data(), dataAt(baseOffset, width * height), width * height);
+				std::memcpy(result.body.data(), dataAt(baseOffset, width * height), width * height);
 				break;
 			}
 		case 1:

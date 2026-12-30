@@ -19,6 +19,7 @@ class EntityService;
 class CDefFile;
 class SDLImageShared;
 class ScalableImageShared;
+struct ImageLayers;
 class AssetGenerator;
 class HdImageLoader;
 
@@ -43,8 +44,8 @@ class RenderHandler final : public IRenderHandler
 	/// Copies of animationLayouts with locators of the original mode switched to the requested one
 	std::map<AnimationPath, std::map<EImageBlitMode, AnimationLayoutMap>> animationLayoutVariants;
 	WeakCache<SharedImageLocator, ScalableImageShared> imageFiles;
-	/// Decoded images by source, shared by all layers of a sprite - layers differ only in the palette they are drawn with
-	WeakCache<SharedImageLocator, ISharedImage> decodedImages;
+	/// Decoded images by source, shared by all modes that use the same layers
+	WeakCache<SharedImageLocator, ImageLayers> decodedImages;
 	std::map<EFonts, std::shared_ptr<const IFont>> fonts;
 	std::shared_ptr<AssetGenerator> assetGenerator;
 	std::shared_ptr<HdImageLoader> hdImageLoader;
@@ -76,9 +77,9 @@ class RenderHandler final : public IRenderHandler
 
 	std::vector<std::shared_ptr<ScalableImageShared>> paletteShiftedFrames;
 
-	std::shared_ptr<ISharedImage> loadImageFromFileUncached(const ImageLocator & locator);
-	/// Returns image decoded from the source of the locator, shared with other layers of the same source
-	std::shared_ptr<ISharedImage> loadDecodedImage(const ImageLocator & locator);
+	ImageLayers loadImageFromFileUncached(const ImageLocator & locator);
+	/// Returns layers decoded from the source of the locator, shared with other modes of the same source
+	std::shared_ptr<ImageLayers> loadDecodedImage(const ImageLocator & locator);
 
 	ImageLocator getLocatorForAnimationFrame(const AnimationPath & path, int frame, int group, int scaling, EImageBlitMode mode);
 

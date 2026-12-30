@@ -17,13 +17,15 @@
 
 struct SDL_Color;
 
-/// Pixels of a single def frame, as indices into def palette
+/// Pixels of a single frame. Every layer has size.x * size.y of them, row by row
 struct DefFrame
 {
 	Point size; /// size of pixel data, borders excluded
 	Point margins;
 	Point fullSize;
-	std::vector<uint8_t> pixels; /// size.x * size.y, row by row
+	std::vector<uint8_t> body; /// indices into palette
+	std::vector<uint8_t> shadow; /// alpha, empty if there is no shadow
+	std::vector<uint8_t> overlay; /// alpha, empty if there is no overlay (selection or owner flag)
 };
 
 /// Class for def loading
@@ -66,9 +68,18 @@ public:
 	size_t bytesUsed() const override;
 	~CDefFile() override;
 
-	DefFrame loadFrame(size_t frame, size_t group) const;
-	/// 256 colors used by all frames of this file
+	/// If splitLayers is not set, the entire frame is loaded as body
+	DefFrame loadFrame(size_t frame, size_t group, bool splitLayers) const;
+	/// 256 colors used by body of all frames of this file
 	const SDL_Color * getPalette() const;
+
+	/// Moves shadow and overlay out of the body of an image that is not a def. They can only be recognized by their colors
+	static void splitLayersByColor(DefFrame & frame, const SDL_Color * palette);
+
+	/// 256 colors with alpha equal to their index, to draw shadow (black) and overlay (white, tinted when drawn)
+	static const SDL_Color * getShadowPalette();
+	static const SDL_Color * getOverlayPalette();
+
 	bool hasFrame(size_t frame, size_t group) const;
 	std::string getName(size_t frame, size_t group) const;
 	SSpriteDef getFrameInfo(size_t frame, size_t group) const;

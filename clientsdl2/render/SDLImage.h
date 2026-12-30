@@ -16,7 +16,8 @@
 
 class JsonNode;
 
-class CDefFile;
+struct DefFrame;
+struct SDL_Color;
 
 struct SDL_Surface;
 struct SDL_Palette;
@@ -47,8 +48,8 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	std::shared_ptr<SDLImageShared> generateCropped(const std::function<SDL_Surface *(SDL_Surface *)> & generate, int border, double shearX) const;
 
 public:
-	//Load image from def file
-	SDLImageShared(const CDefFile *data, size_t frame, size_t group=0);
+	/// Creates indexed image from a layer of the frame, without its transparent borders
+	SDLImageShared(const DefFrame & frame, const std::vector<uint8_t> & layer, const SDL_Color * palette);
 	//Load from bitmap file
 	SDLImageShared(const ImagePath & filename, bool optimizeImage=true);
 	//Create using existing surface, extraRef will increase refcount on SDL_Surface
@@ -71,6 +72,8 @@ public:
 	bool getAsyncUpscale() const override;
 
 	const SDL_Palette * getPalette() const override;
+	/// Returns copy of the image as body of a frame, which is empty if image is not indexed
+	DefFrame getIndexedPixels() const;
 
 	[[nodiscard]] std::shared_ptr<const ISharedImage> horizontalFlip() const override;
 	[[nodiscard]] std::shared_ptr<const ISharedImage> verticalFlip() const override;

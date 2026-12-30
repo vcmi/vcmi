@@ -588,7 +588,7 @@ void AssetGenerator::generatePaletteShiftedAnimation(const AnimationPath & sprit
 		for(int paletteIndex = 0; paletteIndex < paletteTransformLength; paletteIndex++)
 		{
 			ImagePath spriteName = ImagePath::builtin(sprite.getName() + boost::str(boost::format("%02d") % tileIndex) + "_" + std::to_string(paletteIndex) + ".png");
-			layout[paletteIndex].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+			layout[paletteIndex].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
 			paletteShiftedFrames.back().push_back(layout[paletteIndex].back());
 
 			imageFiles[spriteName] = [this, sprite, paletteAnimations, tileIndex, paletteIndex](){
@@ -741,7 +741,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createAdventureMapButton(cons
 
 			if(color == PlayerColor(0))
 			{
-				layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+				layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
 				imageFiles[spriteName] = imageFiles[spriteNameColor];
 			}
 		}
@@ -885,7 +885,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createSliderBar(bool brown, b
 			}
 		};
 
-		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
 	}
 
 	return layout;
@@ -1148,7 +1148,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createGSPButtonClear()
 			return newImg;
 		};
 
-		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
 	}
 
 	return layout;
@@ -1172,7 +1172,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createGSPButton2Arrow()
 			return newImg;
 		};
 
-		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
 	}
 
 	return layout;
@@ -1331,7 +1331,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createQuickRecruitmentMinButt
 			return newImage;
 		};
 
-		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+		layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
 	}
 
 	return layout;
@@ -1549,7 +1549,7 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createAdventureOptionsButton(
             return newImg;
         };
 
-        layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::SIMPLE));
+        layout[0].push_back(ImageLocator(spriteName, EImageBlitMode::COLORKEY));
     }
     return layout;
 }

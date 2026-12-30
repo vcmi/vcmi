@@ -16,8 +16,9 @@
 
 class JsonNode;
 
-class CDefFile;
+struct DefFrame;
 
+struct SDL_Color;
 struct SDL_Surface;
 struct SDL_Palette;
 struct SDL_Texture;
@@ -44,7 +45,7 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	/// onto a transparent surface leaves it - such a texture must not be multiplied a second time
 	bool premultipliedAlpha = false;
 
-	/// Set for a black image with 8-bit pixels that hold alpha. It has a palette of its own, palettes passed to draws are ignored
+	/// Set for an image that uses CDefFile::getShadowPalette()
 	bool shadowMask = false;
 
 	/// GPU copy of surf drawn with one palette. The palette is changed in place (recoloring, overlay pulses, ...),
@@ -88,8 +89,8 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	std::shared_ptr<SDLImageShared> generateCropped(const std::function<SDL_Surface *(SDL_Surface *)> & generate, int border, double shearX) const;
 
 public:
-	//Load image from def file
-	SDLImageShared(const CDefFile * data, const AnimationPath & filename, size_t frame, size_t group = 0);
+	/// Creates indexed image from a layer of the frame, without its transparent borders
+	SDLImageShared(const DefFrame & frame, const std::vector<uint8_t> & layer, const SDL_Color * palette, const std::string & name);
 	//Load from bitmap file
 	SDLImageShared(const ImagePath & filename, bool optimizeImage=true);
 	//Create using existing surface, extraRef will increase refcount on SDL_Surface
@@ -117,12 +118,13 @@ public:
 	void releaseTexture(const SDL_Palette * palette) const override;
 
 	const SDL_Palette * getPalette() const override;
+	/// Returns copy of the image as body of a frame, which is empty if image is not indexed
+	DefFrame getIndexedPixels() const;
 
 	[[nodiscard]] std::shared_ptr<const ISharedImage> horizontalFlip() const override;
 	[[nodiscard]] std::shared_ptr<const ISharedImage> verticalFlip() const override;
 	[[nodiscard]] std::shared_ptr<const ISharedImage> scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode blitMode, bool async) const override;
 	[[nodiscard]] std::shared_ptr<const ISharedImage> scaleTo(const Point & size, SDL_Palette * palette) const override;
-	[[nodiscard]] std::shared_ptr<const ISharedImage> extractShadow(SDL_Palette * palette) const override;
 
 	std::shared_ptr<SDLImageShared> drawShadow(bool doSheer) const;
 	std::shared_ptr<SDLImageShared> drawOutline(const ColorRGBA & color, int thickness) const;

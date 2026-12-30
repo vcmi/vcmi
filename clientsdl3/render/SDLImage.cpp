@@ -33,17 +33,13 @@
 #include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_version.h>
 
-/// Black colors with alpha equal to their index. One palette for textures of all shadows, rendering thread only
+/// One palette for textures of all shadows, rendering thread only
 static SDL_Palette * shadowMaskPalette()
 {
 	static SDL_Palette * const palette = []()
 	{
-		std::array<SDL_Color, 256> colors{};
-		for (size_t i = 0; i < colors.size(); ++i)
-			colors[i].a = i;
-
-		SDL_Palette * result = SDL_CreatePalette(colors.size());
-		SDL_SetPaletteColors(result, colors.data(), 0, colors.size());
+		SDL_Palette * result = SDL_CreatePalette(256);
+		SDL_SetPaletteColors(result, CDefFile::getShadowPalette(), 0, 256);
 		return result;
 	}();
 	return palette;
@@ -59,23 +55,22 @@ int IImage::height() const
 	return dimensions().y;
 }
 
-SDLImageShared::SDLImageShared(const CDefFile * data, const AnimationPath & filename, size_t frame, size_t group)
-	: margins(0, 0),
-	fullSize(0, 0),
-	sourceName(filename.getOriginalName() + ", group " + std::to_string(group) + ", frame " + std::to_string(frame) + " (" + data->getName(frame, group) + ")")
+SDLImageShared::SDLImageShared(const DefFrame & frame, const std::vector<uint8_t> & layer, const SDL_Color * palette, const std::string & name)
+	: margins(frame.margins),
+	fullSize(frame.fullSize),
+	sourceName(name),
+	shadowMask(palette == CDefFile::getShadowPalette())
 {
-	const DefFrame frameData = data->loadFrame(frame, group);
+	surf = SDL_CreateSurface(frame.size.x, frame.size.y, SDL_PIXELFORMAT_INDEX8);
+	SDL_SetPaletteColors(SDL_CreateSurfacePalette(surf), palette, 0, 256);
 
-	surf = SDL_CreateSurface(frameData.size.x, frameData.size.y, SDL_PIXELFORMAT_INDEX8);
-	margins = frameData.margins;
-	fullSize = frameData.fullSize;
+	for(int y = 0; y < frame.size.y; ++y)
+		std::memcpy(static_cast<uint8_t *>(surf->pixels) + y * surf->pitch, layer.data() + y * frame.size.x, frame.size.x);
 
-	SDL_SetPaletteColors(SDL_CreateSurfacePalette(surf), data->getPalette(), 0, 256);
+	if(!shadowMask) // SDL can not use 8-bit textures for surfaces with a color key
+		SDL_SetSurfaceColorKey(surf, true, 0);
 
-	for(int y = 0; y < frameData.size.y; ++y)
-		std::memcpy(static_cast<uint8_t *>(surf->pixels) + y * surf->pitch, frameData.pixels.data() + y * frameData.size.x, frameData.size.x);
-
-	SDL_SetSurfaceColorKey(surf, true, 0);
+	optimizeSurface();
 }
 
 SDLImageShared::SDLImageShared(SDL_Surface * from, bool premultipliedAlpha)
@@ -189,7 +184,7 @@ void SDLImageShared::destroyTexture(const PaletteTexture & entry)
 
 bool SDLImageShared::usesPaletteOfDraw() const
 {
-	return surf && !shadowMask && CSDL_Ext::getPalette(surf);
+	return surf && CSDL_Ext::getPalette(surf);
 }
 
 SDLImageShared::SurfaceView SDLImageShared::createView(SDL_Palette * palette) const
@@ -202,7 +197,7 @@ SDLImageShared::SurfaceView SDLImageShared::createView(SDL_Palette * palette) co
 		throw std::runtime_error("Failed to create view of image '" + sourceName + "': " + SDL_GetError());
 
 	if(SDL_Palette * own = CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(view, palette && !shadowMask ? palette : own);
+		SDL_SetSurfacePalette(view, palette ? palette : own);
 
 	if(SDL_SurfaceHasColorKey(surf))
 	{
@@ -417,12 +412,8 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 	if (!surf)
 		return shared_from_this();
 
-	// simple heuristics to differentiate tileable UI elements from map object / combat assets
-	EScalingAlgorithm algorithm;
-	if (mode == EImageBlitMode::OPAQUE || mode == EImageBlitMode::COLORKEY || mode == EImageBlitMode::SIMPLE)
-		algorithm = EScalingAlgorithm::XBRZ_OPAQUE;
-	else
-		algorithm = EScalingAlgorithm::XBRZ_ALPHA;
+	// interface images can be tiled, e.g. background and borders of dialogs or fog of war
+	const EScalingAlgorithm algorithm = isSpriteMode(mode) ? EScalingAlgorithm::XBRZ_ALPHA : EScalingAlgorithm::XBRZ_OPAQUE;
 
 	auto result = std::make_shared<SDLImageShared>(nullptr);
 	result->sourceName = sourceName;
@@ -544,47 +535,6 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleTo(const Point & size, 
 	return ret;
 }
 
-std::shared_ptr<const ISharedImage> SDLImageShared::extractShadow(SDL_Palette * palette) const
-{
-	if(upscalingInProgress)
-		throw std::runtime_error("Attempt to access images that is still being loaded!");
-
-	if (!surf)
-		return shared_from_this();
-
-	assert(CSDL_Ext::getBytesPerPixel(surf) == 1);
-
-	SDL_Surface * mask = SDL_CreateSurface(surf->w, surf->h, SDL_PIXELFORMAT_INDEX8);
-	if (!mask)
-		throw std::runtime_error("Failed to create shadow of image '" + sourceName + "': " + SDL_GetError());
-
-	// only colors are copied - the shared palette itself may be used by rendering thread only
-	SDL_SetPaletteColors(SDL_CreateSurfacePalette(mask), shadowMaskPalette()->colors, 0, shadowMaskPalette()->ncolors);
-
-	for (int y = 0; y < surf->h; ++y)
-	{
-		const auto * source = static_cast<const uint8_t *>(surf->pixels) + y * surf->pitch;
-		auto * target = static_cast<uint8_t *>(mask->pixels) + y * mask->pitch;
-		std::transform(source, source + surf->w, target, [palette](uint8_t index){ return palette->colors[index].a; });
-	}
-
-	SDLImageOptimizer optimizer(mask, Rect(margins, fullSize));
-	optimizer.optimizeSurface(mask);
-	SDL_Surface * result = optimizer.acquireResultSurface();
-	SDL_DestroySurface(mask);
-
-	auto ret = std::make_shared<SDLImageShared>(result);
-	ret->sourceName = sourceName;
-	ret->fullSize = fullSize;
-	ret->margins = optimizer.getResultDimensions().topLeft();
-	ret->shadowMask = true;
-
-	// the image keeps its own reference to the surface
-	SDL_DestroySurface(result);
-
-	return ret;
-}
-
 void SDLImageShared::exportBitmap(const boost::filesystem::path& path, SDL_Palette * palette) const
 {
 	auto directory = path;
@@ -642,6 +592,25 @@ const SDL_Palette * SDLImageShared::getPalette() const
 
 	// never changes, draws with other palettes use createView()
 	return CSDL_Ext::getPalette(surf);
+}
+
+DefFrame SDLImageShared::getIndexedPixels() const
+{
+	DefFrame result;
+	if (!getPalette())
+		return result;
+
+	result.size = Point(surf->w, surf->h);
+	result.margins = margins;
+	result.fullSize = fullSize;
+	result.body.reserve(surf->w * surf->h);
+
+	for (int y = 0; y < surf->h; ++y)
+	{
+		const auto * row = static_cast<const uint8_t *>(surf->pixels) + y * surf->pitch;
+		result.body.insert(result.body.end(), row, row + surf->w);
+	}
+	return result;
 }
 
 Point SDLImageShared::dimensions() const

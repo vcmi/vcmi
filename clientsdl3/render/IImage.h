@@ -36,44 +36,32 @@ struct ImageFlip
 
 enum class EImageBlitMode : uint8_t
 {
-	/// Preferred for images that don't need any background
-	/// Indexed or RGBA: Image can have no transparency and can be only used as background
+	/// Image has no transparency and can be only used as background
 	OPAQUE,
 
-	/// Preferred for images that may need transparency
-	/// Indexed: Image can have only a single color as transparency and has no semi-transparent areas
-	/// RGBA: full alpha transparency range, e.g. shadows
+	/// Entire image, without splitting it into layers. For interface and for tiles: edges of upscaled image match those of its neighbours
 	COLORKEY,
 
-	/// Full transparency including shadow, but treated as a single image
-	/// Indexed: Image can have alpha transparency, e.g. shadow
-	/// RGBA: full alpha transparency range, e.g. shadows
-	/// Upscaled form: single image, no option to display shadow separately
-	SIMPLE,
-
-	/// RGBA, may consist from 2 separate parts: base and shadow, overlay not preset or treated as part of body
+	/// Sprite without its overlay
 	WITH_SHADOW,
 
-	/// RGBA, may consist from 3 separate parts: base, shadow, and overlay
-	WITH_SHADOW_AND_SELECTION,
-	WITH_SHADOW_AND_FLAG_COLOR,
+	/// Sprite with overlay (selection highlight or player flag), color of which is set separately
+	WITH_SHADOW_AND_OVERLAY,
 
-	/// RGBA, contains only body, with shadow and overlay disabled
-	GRAYSCALE_BODY_HIDE_SELECTION,
-	ONLY_BODY_HIDE_SELECTION,
-	ONLY_BODY_HIDE_FLAG_COLOR,
+	/// Single layer of a sprite, to draw layers of many sprites one after another
+	ONLY_BODY,
+	ONLY_SHADOW,
+	ONLY_OVERLAY,
 
-	/// RGBA, contains only body, with shadow disabled and overlay treated as part of body
-	ONLY_BODY_IGNORE_OVERLAY,
-
-	/// RGBA, contains only shadow
-	ONLY_SHADOW_HIDE_SELECTION,
-	ONLY_SHADOW_HIDE_FLAG_COLOR,
-
-	/// RGBA, contains only overlay
-	ONLY_SELECTION,
-	ONLY_FLAG_COLOR,
+	/// Grayscale body, for special effects in combat. Internal use only
+	GRAYSCALE_BODY,
 };
+
+/// Interface images are drawn as a whole, sprites consist of separate body, shadow and overlay
+inline bool isSpriteMode(EImageBlitMode mode)
+{
+	return mode != EImageBlitMode::OPAQUE && mode != EImageBlitMode::COLORKEY;
+}
 
 enum class EScalingAlgorithm : int8_t
 {
@@ -159,8 +147,6 @@ public:
 	/// With async set, upscaling runs on a worker thread unless disabled by setAsyncUpscale() or settings
 	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode blitMode, bool async) const = 0;
 	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> scaleTo(const Point & size, SDL_Palette * palette) const = 0;
-	/// Returns 8-bit copy of an indexed image whose pixels hold alpha of its colors. Everything except shadows must be transparent in the palette
-	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> extractShadow(SDL_Palette * palette) const = 0;
 
 	/// Same as draw(), but onto the renderer's current target. False if no texture is available.
 	virtual bool drawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const = 0;

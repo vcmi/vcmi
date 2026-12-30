@@ -30,7 +30,6 @@
 #include <SDL_surface.h>
 #include <SDL_version.h>
 
-
 int IImage::width() const
 {
 	return dimensions().x;
@@ -41,26 +40,22 @@ int IImage::height() const
 	return dimensions().y;
 }
 
-SDLImageShared::SDLImageShared(const CDefFile * data, size_t frame, size_t group)
+SDLImageShared::SDLImageShared(const DefFrame & frame, const std::vector<uint8_t> & layer, const SDL_Color * palette)
 	: surf(nullptr),
-	margins(0, 0),
-	fullSize(0, 0),
+	margins(frame.margins),
+	fullSize(frame.fullSize),
 	originalPalette(nullptr)
 {
-	const DefFrame frameData = data->loadFrame(frame, group);
+	surf = SDL_CreateRGBSurface(0, frame.size.x, frame.size.y, 8, 0, 0, 0, 0);
+	SDL_SetPaletteColors(surf->format->palette, palette, 0, 256);
 
-	surf = SDL_CreateRGBSurface(0, frameData.size.x, frameData.size.y, 8, 0, 0, 0, 0);
-	margins = frameData.margins;
-	fullSize = frameData.fullSize;
-
-	SDL_SetPaletteColors(surf->format->palette, data->getPalette(), 0, 256);
-
-	for(int y = 0; y < frameData.size.y; ++y)
-		std::memcpy(static_cast<uint8_t *>(surf->pixels) + y * surf->pitch, frameData.pixels.data() + y * frameData.size.x, frameData.size.x);
+	for(int y = 0; y < frame.size.y; ++y)
+		std::memcpy(static_cast<uint8_t *>(surf->pixels) + y * surf->pitch, layer.data() + y * frame.size.x, frame.size.x);
 
 	SDL_SetColorKey(surf, SDL_TRUE, 0);
 
 	savePalette();
+	optimizeSurface();
 }
 
 SDLImageShared::SDLImageShared(SDL_Surface * from)
@@ -207,7 +202,7 @@ void SDLImageShared::draw(SDL_Surface * where, SDL_Palette * palette, const Poin
 	if (palette && surf->format->palette)
 		SDL_SetSurfacePalette(surf, palette);
 
-	if(surf->format->palette && mode != EImageBlitMode::OPAQUE && mode != EImageBlitMode::COLORKEY)
+	if(surf->format->palette && mode != EImageBlitMode::OPAQUE)
 	{
 		CSDL_Ext::blit8bppAlphaTo24bpp(surf, sourceRect, where, destShift, alpha);
 	}
@@ -250,12 +245,8 @@ std::shared_ptr<const ISharedImage> SDLImageShared::scaleInteger(int factor, SDL
 	if (palette && surf->format->palette)
 		SDL_SetSurfacePalette(surf, palette);
 
-	// simple heuristics to differentiate tileable UI elements from map object / combat assets
-	EScalingAlgorithm algorithm;
-	if (mode == EImageBlitMode::OPAQUE || mode == EImageBlitMode::COLORKEY || mode == EImageBlitMode::SIMPLE)
-		algorithm = EScalingAlgorithm::XBRZ_OPAQUE;
-	else
-		algorithm = EScalingAlgorithm::XBRZ_ALPHA;
+	// interface images can be tiled, e.g. background and borders of dialogs or fog of war
+	const EScalingAlgorithm algorithm = isSpriteMode(mode) ? EScalingAlgorithm::XBRZ_ALPHA : EScalingAlgorithm::XBRZ_OPAQUE;
 
 	auto result = SDLImageShared::createScaled(this, factor, algorithm);
 
@@ -402,6 +393,25 @@ const SDL_Palette * SDLImageShared::getPalette() const
 	if (!surf)
 		return nullptr;
 	return surf->format->palette;
+}
+
+DefFrame SDLImageShared::getIndexedPixels() const
+{
+	DefFrame result;
+	if (!getPalette())
+		return result;
+
+	result.size = Point(surf->w, surf->h);
+	result.margins = margins;
+	result.fullSize = fullSize;
+	result.body.reserve(surf->w * surf->h);
+
+	for (int y = 0; y < surf->h; ++y)
+	{
+		const auto * row = static_cast<const uint8_t *>(surf->pixels) + y * surf->pitch;
+		result.body.insert(result.body.end(), row, row + surf->w);
+	}
+	return result;
 }
 
 Point SDLImageShared::dimensions() const
