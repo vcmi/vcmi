@@ -131,6 +131,9 @@ public:
 	size_t bytesUsed() const override;
 	void releaseMemory() override;
 
+	/// Frees textures made for the given palette
+	void releaseTextures(const SDL_Palette * palette) const;
+
 	/// Makes the image keep all its variants when cache drops it
 	void setPermanent();
 
@@ -153,6 +156,7 @@ class ScalableImageInstance final : public IImage
 
 public:
 	ScalableImageInstance(const std::shared_ptr<ScalableImageShared> & image, EImageBlitMode blitMode);
+	~ScalableImageInstance();
 
 	void scaleTo(const Point & size, EScalingAlgorithm algorithm) override;
 	void exportBitmap(const boost::filesystem::path & path) const override;

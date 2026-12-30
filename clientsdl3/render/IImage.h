@@ -147,8 +147,8 @@ public:
 
 	/// Allows freeing the pixels once they are uploaded to a texture. Only for images that can be generated again
 	virtual void allowPixelRelease() const = 0;
-	/// Frees the texture made for the palette of an image that still has its pixels, the next draw uploads them again. Rendering thread only
-	virtual void releaseTexture(SDL_Palette * palette) const = 0;
+	/// Frees the texture made for the given palette (null for an image without palette) if the image still has its pixels
+	virtual void releaseTexture(const SDL_Palette * palette) const = 0;
 
 	virtual ~ISharedImage() = default;
 

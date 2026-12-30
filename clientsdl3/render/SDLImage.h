@@ -55,27 +55,20 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 		SDL_Palette * palette; ///< null for an image without palette
 		uint32_t paletteVersion;
 		uint32_t generation; ///< generation of the renderer the texture belongs to
+		size_t bytes;
 	};
 
 	/// Images shared by several layers are drawn with a palette for each of them
 	static constexpr size_t MAX_TEXTURES = 4;
 
-	/// Built on first use by getTexture(), least recently used first. Rendering thread only
+	/// Built on first use by getTexture(), least recently used first. Guarded by pixelMutex
 	mutable std::vector<PaletteTexture> textures;
-	/// Number of textures, for bytesUsed() which runs on other threads
-	mutable std::atomic<size_t> textureCount = 0;
-	mutable std::atomic<size_t> textureBytesPerPixel = 4;
 
 	mutable std::atomic_bool pixelReleaseAllowed = false;
 	/// Set once the pixels were freed, after which the texture is the only copy of the image
 	mutable std::atomic_bool pixelsReleased = false;
-	/// Size of the freed surface
-	mutable Point releasedPixelSize;
-	/// Guards freeing of the surface against bytesUsed(), which runs on other threads
+	/// Guards textures and freeing of the surface against bytesUsed() and releaseTexture(), which run on other threads
 	mutable std::mutex pixelMutex;
-
-	/// Size of the image without empty borders, also known after its pixels were freed
-	Point pixelSize() const;
 
 	/// True if colors of the image come from the palette passed to a draw
 	bool usesPaletteOfDraw() const;
@@ -86,11 +79,8 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	/// The image is used through it instead of changing its own surface, which other threads may read at the same time
 	SurfaceView createView(SDL_Palette * palette) const;
 
-	/// Frees the texture unless the renderer that owned it is already gone
+	/// Frees the texture, unless its renderer was already destroyed
 	static void destroyTexture(const PaletteTexture & entry);
-	/// Frees all textures
-	void dropTexture() const;
-
 
 	void optimizeSurface();
 
@@ -124,7 +114,7 @@ public:
 	size_t bytesUsed() const override;
 	void setAsyncUpscale(bool on) override;
 	void allowPixelRelease() const override;
-	void releaseTexture(SDL_Palette * palette) const override;
+	void releaseTexture(const SDL_Palette * palette) const override;
 
 	const SDL_Palette * getPalette() const override;
 

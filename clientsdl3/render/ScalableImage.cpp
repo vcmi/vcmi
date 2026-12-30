@@ -470,6 +470,26 @@ void ScalableImageShared::releaseMemory()
 	dropVariants();
 }
 
+void ScalableImageShared::releaseTextures(const SDL_Palette * palette) const
+{
+	const auto & release = [palette](const ImageType & image)
+	{
+		if(image)
+			image->releaseTexture(palette);
+	};
+
+	for(const auto & variant : scaled)
+	{
+		release(variant.shadow);
+		release(variant.body);
+		release(variant.overlay);
+		release(variant.bodyGrayscale);
+
+		for(const auto & image : variant.playerColored)
+			release(image);
+	}
+}
+
 size_t ScalableImageShared::bytesUsed() const
 {
 	size_t result = sizeof(ScalableImageShared);
@@ -509,6 +529,13 @@ ScalableImageInstance::ScalableImageInstance(const std::shared_ptr<ScalableImage
 	,blitMode(blitMode)
 {
 	assert(image);
+}
+
+ScalableImageInstance::~ScalableImageInstance()
+{
+	// textures are looked up by address and version of the palette, and a palette created later can have the same ones
+	if (parameters.palette)
+		image->releaseTextures(parameters.palette);
 }
 
 void ScalableImageInstance::scaleTo(const Point & size, EScalingAlgorithm algorithm)
