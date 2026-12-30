@@ -348,10 +348,10 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 		releasedVariants.set();
 	}
 
-	// something is being drawn from us again after the memory cache gave us up - build back what
-	// it takes. Instances of different players share this image, so each player slot is rebuilt
-	// on its own. The upscale runs on a worker, so the check below stands in until it lands.
-	if(releasedVariants.any())
+	// Instances of different players share this image, so each player slot is generated on its own.
+	// Upscaling runs on a worker thread, the check below draws the 1x image until it is finished.
+	// Images composed at 1x need only the 1x image, variants of the interface scale stay released after such draw
+	if(releasedVariants.any() && scalingFactor == ENGINE->screenHandler().getScalingFactor())
 	{
 		const size_t playerSlot = parameters.player == PlayerColor::NEUTRAL
 			? PlayerColor::PLAYER_LIMIT_I + 1
